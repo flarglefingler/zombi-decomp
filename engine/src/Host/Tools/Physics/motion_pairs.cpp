@@ -14,8 +14,7 @@
 #include "MotionLibrary/Body.h"
 #include "MotionLibrary/Collision/Narrowphase.h"
 #include "MotionLibrary/RigidBody.h"
-#include "MotionLibrary/Shapes/shape_capsule.h"
-#include "MotionLibrary/Shapes/shape_sphere.h"
+#include "MotionLibrary/Shapes/Shapes.h"
 #include "MotionLibrary/MotWorld.h"
 
 namespace Host::Tools {

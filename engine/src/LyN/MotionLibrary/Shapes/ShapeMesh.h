@@ -1,20 +1,28 @@
 #pragma once
 
+#include <memory>
+#include <vector>
 #include <array>
 #include <optional>
-#include <vector>
 
+#include "MotionLibrary/Shapes/Shapes.h"
 #include "Gear/Types.h"
 #include "MotionLibrary/Math.h"
 #include "MotionLibrary/Shapes/MeshTree.h"
+
+// ShapeMesh (header): ShapeMesh, MeshData.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   shape_mesh.h                      ShapeMesh
+//   mesh_data.h                       MeshData
+
+namespace LyN::MotionLibrary {
 
 // A triangle mesh's shared data (0x887860, 0x78 bytes; docs/formats/motion_library.md 8.1): its
 // points (+0x18, a u16 count), its triangles (+0x24, three u16 each) without the degenerate ones
 // (0x887C50), the map back to the original triangle indices that hits report (+0x34, only when a
 // triangle was dropped), the coplanar patch of each triangle (+0x3C, 0x889A10) and the quantised
 // AABB tree (0x889880, mesh_tree.h). Shared by every mesh shape made from one .geo.
-namespace LyN::MotionLibrary {
-
 class MeshData {
 public:
     // The .geo's points and its triangles (three point indices each, across the elements in
@@ -60,6 +68,34 @@ private:
     std::vector<u16> patches_;
     Vec3 min_, size_;
     std::optional<MeshTree> tree_;
+};
+
+// The triangle mesh (type 6, vtable 0xCB2ACC, 0x38 bytes; 0x881D10 -> 0x8F3620): the shared mesh
+// data (+0x18), a material table and per-triangle material indices (+0x1C..+0x28), the scale
+// (+0x2C, (1, 1, 1) by default: the engine scales the points itself). Not volumetric: it has no
+// mass, and collides only on a static or keyframed body.
+class ShapeMesh final : public Shape {
+public:
+    explicit ShapeMesh(std::shared_ptr<const MeshData> data) : Shape(kTriMesh), data(std::move(data)) {}
+    Aabb aabb(const Transform& world) const override;  // 0x8F38B0
+
+    // 0x8F3B30 -> 0x8881A0 (MotionLibrary/Queries/Rays.cpp)
+    bool castRay(const QueryRecord& q, ShapeHits& hits) const override;
+    bool anyRayHit(const QueryRecord& q) const override;                 // 0x8F3B10 -> 0x8883A0
+
+    std::shared_ptr<const MeshData> data;  // +0x18
+
+    // +0x1C / +0x20: the materials its triangles pick, and +0x24 / +0x28 the pick of each kept
+    // triangle (0x881E60 -> 0x8818B0, 0x881810); empty when it has none (the shape's own material)
+    std::vector<const Material*> triangleMaterials;
+    std::vector<u8> triangleMaterial;
+    Vec3 scale{1, 1, 1};                   // +0x2C
+
+    // The material of a kept triangle (the contacts' 0x90C6D0 / 0x90B4C0)
+    const Material* materialOf(u32 triangle) const {
+        if (triangleMaterial.empty()) return material;
+        return triangleMaterials[triangleMaterial[triangle]];
+    }
 };
 
 }  // namespace LyN::MotionLibrary

@@ -5,12 +5,9 @@
 #include <vector>
 
 #include "MotionLibrary/Collision/Gjk.h"
-#include "MotionLibrary/Shapes/ShapesShape.h"
-#include "MotionLibrary/Shapes/shape_box.h"
-#include "MotionLibrary/Shapes/shape_capsule.h"
-#include "MotionLibrary/Shapes/shape_sphere.h"
+#include "MotionLibrary/Shapes/Shapes.h"
 #include "MotionLibrary/Body.h"
-#include "MotionLibrary/Shapes/shape_mesh.h"
+#include "MotionLibrary/Shapes/ShapeMesh.h"
 #include "MotionLibrary/Collision/CollideTriangle.h"
 
 // Overlaps (source): the yes/no overlap tests of the pair table (sphere, capsule, box, hull and triangle-mesh pairs),

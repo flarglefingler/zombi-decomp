@@ -1,8 +1,7 @@
 #include "Zones/ZoneModifier.h"
 
 #include "MotionLibrary/RigidBody.h"
-#include "MotionLibrary/Shapes/shape_box.h"
-#include "MotionLibrary/Shapes/shape_sphere.h"
+#include "MotionLibrary/Shapes/Shapes.h"
 #include "Motion/physics.h"
 #include "Motion/physics_body.h"
 #include "Motion/physics_entity.h"

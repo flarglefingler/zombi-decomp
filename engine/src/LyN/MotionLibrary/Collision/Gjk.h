@@ -4,7 +4,7 @@
 
 #include "Gear/Types.h"
 #include "MotionLibrary/Math.h"
-#include "MotionLibrary/Shapes/ShapeConvex.h"
+#include "MotionLibrary/Shapes/Shapes.h"
 #include "MotionLibrary/Collision/Narrowphase.h"
 
 // Gjk (header): the library's GJK distance and the Minkowski portal overlap test.

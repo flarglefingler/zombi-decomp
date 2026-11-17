@@ -1,6 +1,6 @@
 #pragma once
 
-#include "MotionLibrary/Queries/query_record.h"
+#include "MotionLibrary/Queries/QueryRecord.h"
 
 // A ray brought near a shape before its cast, so a far origin doesn't cost the cast its precision
 // (0x8EF8B0 for the sphere, 0x8EF1D0 for the capsule; docs/formats/motion_library.md 9.3): when the

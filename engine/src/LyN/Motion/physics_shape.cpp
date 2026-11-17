@@ -2,9 +2,7 @@
 
 #include "Gear/Logging/NanTrace.h"
 #include "MotionLibrary/Body.h"
-#include "MotionLibrary/Shapes/shape_box.h"
-#include "MotionLibrary/Shapes/shape_capsule.h"
-#include "MotionLibrary/Shapes/shape_sphere.h"
+#include "MotionLibrary/Shapes/Shapes.h"
 #include "MotionLibrary/MotWorld.h"
 #include "Motion/collision_group.h"
 #include "Motion/physics_body.h"

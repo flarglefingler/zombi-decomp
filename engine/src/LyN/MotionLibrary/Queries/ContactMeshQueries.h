@@ -5,7 +5,7 @@
 #include "MotionLibrary/Collision/Contacts.h"
 #include "MotionLibrary/Queries/ContactQueries.h"
 #include "MotionLibrary/Math.h"
-#include "MotionLibrary/Shapes/shape_mesh.h"
+#include "MotionLibrary/Shapes/ShapeMesh.h"
 
 // ContactMeshQueries (header): the contact queries of a sphere, a capsule and a box against a triangle mesh, and the
 // face routines they and the box queries share.

@@ -5,16 +5,12 @@
 #include <bit>
 
 #include "MotionLibrary/Body.h"
-#include "MotionLibrary/Shapes/ShapesShape.h"
+#include "MotionLibrary/Shapes/Shapes.h"
 #include "MotionLibrary/MotWorld.h"
 #include "MotionLibrary/Queries/ContactMeshQueries.h"
 #include "MotionLibrary/Collision/CollideConvex.h"
 #include "MotionLibrary/Collision/Gjk.h"
-#include "MotionLibrary/Shapes/shape_box.h"
-#include "MotionLibrary/Shapes/shape_capsule.h"
-#include "MotionLibrary/Shapes/ShapeConvex.h"
-#include "MotionLibrary/Shapes/shape_mesh.h"
-#include "MotionLibrary/Shapes/shape_sphere.h"
+#include "MotionLibrary/Shapes/ShapeMesh.h"
 
 // ContactQueries (source): the contact queries the CCD pass casts, as one file in four parts.
 //   1. runContactQuery: the broadphase's candidates for the cast, each body's shape entries tested in turn (the

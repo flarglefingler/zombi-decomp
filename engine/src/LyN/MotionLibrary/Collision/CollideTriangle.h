@@ -1,7 +1,7 @@
 #pragma once
 
 #include "MotionLibrary/Collision/Contacts.h"
-#include "MotionLibrary/Shapes/shape_box.h"
+#include "MotionLibrary/Shapes/Shapes.h"
 #include "MotionLibrary/Math.h"
 #include "MotionLibrary/Collision/Polytope.h"
 

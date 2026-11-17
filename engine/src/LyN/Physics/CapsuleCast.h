@@ -5,7 +5,7 @@
 // [I] The extraction's ray against a body's spheres and capsules (Motion/Extraction.cpp: the
 // library's ray against an entity, physics::Interface vt+0x80 with the flags' 0x2, the hits from
 // inside and the exits, isn't transcribed; the queries' casts are the library's,
-// MotionLibrary/Queries/world_query.h). Distances in float.
+// MotionLibrary/Queries/WorldQuery.h). Distances in float.
 namespace LyN::Physics {
 
 struct CapsuleContact {

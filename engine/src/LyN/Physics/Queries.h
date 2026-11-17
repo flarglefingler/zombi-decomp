@@ -19,7 +19,7 @@ class Objects;
 
 // The engine's physics::Interface (Abi/Physics.h; the exe's object 0x63FB60): the queries the
 // gamecode makes of the physics library. Its rays (vt+0x84), sphere sweeps (vt+0x8C) and capsule
-// sweeps (vt+0x94) are the library's casts on MOTION's world (MotionLibrary/Queries/world_query.h,
+// sweeps (vt+0x94) are the library's casts on MOTION's world (MotionLibrary/Queries/WorldQuery.h,
 // docs/formats/motion_library.md 9), queued in their context and run when the context's queries
 // are run (vt+0xFC), as in the exe; each library hit becomes the engine's (0x7348A0).
 namespace LyN::Physics {
@@ -57,7 +57,7 @@ public:
     void sphereRelease(::physics::Sphere* sphere) override;
 
     // vt+0xB4 (0x732F30) / vt+0xB0 (0x732DB0): a box against a world / against some bodies, like the
-    // sphere's (the library's box overlaps, MotionLibrary/Queries/world_overlaps.cpp); vt+0xEC / +0xF0 the box
+    // sphere's (the library's box overlaps, MotionLibrary/Queries/WorldQuery.cpp); vt+0xEC / +0xF0 the box
     ::physics::Result* overlapBoxWorld(i32 context, ::physics::World* world, ::physics::Box* box, i32 maxHits,
                                        ::physics::QueryParams* params) override;
     ::physics::Result* overlapBoxBodies(i32 context, ::physics::Body* const* bodies, u32 bodyCount, ::physics::Box* box,
@@ -103,7 +103,7 @@ private:
     std::map<const LyN::Motion::Modifier*, std::unique_ptr<EntityImplementation>> entities_;
 
     // A cast's hits: the library's ray, sphere or capsule sweep against the world's bodies
-    // (MotionLibrary/Queries/world_query.h), nearest first, at most maxHits
+    // (MotionLibrary/Queries/WorldQuery.h), nearest first, at most maxHits
     void libraryCast(const Cast& c);
 
     // A library hit on `body`'s shape entry `entry` (at `triangle`) into the engine's (0x7348A0):

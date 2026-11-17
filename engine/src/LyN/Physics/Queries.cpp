@@ -5,7 +5,7 @@
 
 #include "Gear/Logging/DebugSwitches.h"
 #include "MotionLibrary/Body.h"
-#include "MotionLibrary/Queries/world_query.h"
+#include "MotionLibrary/Queries/WorldQuery.h"
 #include "Motion/collision_group.h"
 #include "Motion/hit_surface.h"
 #include "Motion/Joint.h"
@@ -570,7 +570,7 @@ OBJ* Queries::levelObjectOf(const LyN::Motion::Modifier& m) {
 }
 
 void Queries::libraryCast(const Cast& c) {
-    // The library's cast (0x87E790, run by the context: MotionLibrary/Queries/world_query.h) against the
+    // The library's cast (0x87E790, run by the context: MotionLibrary/Queries/WorldQuery.h) against the
     // world's bodies, the params' filter, at most maxHits hits (casts nearest first, overlaps
     // in discovery order); each library hit into
     // the engine's (0x7348A0): its entity (+4), body wrapper (+8), shape wrapper (+0xC), entry

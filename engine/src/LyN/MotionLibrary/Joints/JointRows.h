@@ -2,7 +2,7 @@
 
 #include "MotionLibrary/Math.h"
 #include "MotionLibrary/RigidBody.h"
-#include "MotionLibrary/Solver/solver_rows.h"
+#include "MotionLibrary/Solver/Solver.h"
 #include "MotionLibrary/Joints/Constraint.h"
 
 // JointRows (header): the solver rows the joints' setups share, and the CCD constraint.

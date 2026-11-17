@@ -3,7 +3,7 @@
 #include <cmath>
 
 #include "MotionLibrary/RigidBody.h"
-#include "MotionLibrary/Shapes/ShapesShape.h"
+#include "MotionLibrary/Shapes/Shapes.h"
 #include "MotionLibrary/MotWorld.h"
 #include "MotionLibrary/Collision/Contacts.h"
 #include "MotionLibrary/Collision/Overlaps.h"

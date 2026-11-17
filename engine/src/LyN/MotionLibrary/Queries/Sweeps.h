@@ -3,7 +3,7 @@
 #include <bit>
 #include <vector>
 
-#include "MotionLibrary/Queries/query_record.h"
+#include "MotionLibrary/Queries/QueryRecord.h"
 #include "MotionLibrary/Math.h"
 #include "MotionLibrary/Collision/Gjk.h"
 #include "Gear/Types.h"

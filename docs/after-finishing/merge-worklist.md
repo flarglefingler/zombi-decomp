@@ -132,7 +132,7 @@ Five sites per kind:
 **snake_case locals** (14); five sites, from the five families with the most:
 
 - `LyN/K3D/RenderParamsManager.cpp:168` (LyN/K3D): `const f32 before_now = v.now;`
-- `LyN/MotionLibrary/Collision/CollideConvex.cpp:384` (LyN/MotionLibrary): `const V4 out_n = -m;`
+- `LyN/MotionLibrary/Collision/CollideConvex.cpp:383` (LyN/MotionLibrary): `const V4 out_n = -m;`
 - `LyN/K3D/Occluder/OccluderNarrow.cpp:37` (LyN/K3D): `f32 local_c = 0, local_38 = 0, local_3c = 0, local_68 = 0, param_2 = 0;`
 - `LyN/K3D/Occluder/OccluderNarrow.cpp:39` (LyN/K3D): `bool local_40 = false;`
 - `LyN/K3D/Occluder/occluder.cpp:167` (LyN/K3D): `f32 local_c = fVar9 * fVar11 + fVar10;`
@@ -721,6 +721,8 @@ Batches (about 50 sources each, cut between groups): **5.1a** (47 sources: `Body
 
 **Status (5.1c merged, 2026-11-17)**: `Overlaps`, `JointSpherical`, `Constraint`, `JointRows`, `Sweeps`, `ContactQueries` and `ContactMeshQueries` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.1c"); all built with `-ffp-contract=off`, all in one namespace. `Constraint` went through a temporary name (the target differs from the old `constraint` source by case only); three headers put a type before its first user (`Sweeps.h`, `Overlaps.h`, `ContactQueries.h`). The rewrite (14 files, 3,506 to 4,043 lines) cut no function either.
 
+**Status (5.1d merged, 2026-11-17)**: `QueryRecord`, `WorldQuery`, `Rays`, `ShapeMesh`, `MeshTree`, `Shapes`, `ConvexPolytope`, `Islands` and `Solver` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.1d"); all built with `-ffp-contract=off`, all in one namespace. `WorldQuery` is two headers: `QueryRecord.h` (the old `query_record` alone, which the shapes include) and `WorldQuery.h` (the old `world_query` and `query_filter`, which include the shapes); one header would have been a cycle. `Solver` went through a temporary name (case-only target); `ShapeMesh.h` and `Solver.h` put a type before its first user.
+
 Groups (the folder is the target's folder; a file that only moves is not listed):
 
 `LyN/MotionLibrary/`
@@ -763,15 +765,16 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 | `Sweeps` | 839 | `CcdPass` 180; `sweep_mesh` 168; `sweep_shapes` 91; `world_sweeps` 254; `conservative_advance` 108; `sweep_convex` 38 |  |
 | `ContactQueries` | 721 | `box_descriptor` 79; `contact_box` 110; `contact_query` 232; `contact_round` 40; `contact_shapes` 260 |  |
 | `ContactMeshQueries` | 409 | `contact_mesh` 174; `contact_polytope` 198; `mesh_candidates` 37 |  |
-| `WorldQuery` | 532 | `query_filter` 46; `query_record` 92; `world_query` 296; `world_overlaps` 98 |  |
-| `Rays` | 698 | `ray_box` 150; `ray_capsule` 198; `ray_hull` 80; `ray_mesh` 160; `ray_near` 28; `ray_sphere` 66; `Rays` 16 | pair split by name (`Rays.h` / `ray_box.cpp`) |
+| `QueryRecord` | 92 | `query_record` 92 | split from the map's `WorldQuery` in 5.1d (the shapes include it) |
+| `WorldQuery` | 440 | `world_query` 296; `query_filter` 46; `world_overlaps` 98 | the header includes the shapes |
+| `Rays` | 698 | `ray_box` 150; `ray_capsule` 198; `ray_hull` 80; `ray_mesh` 160; `ray_near` 28; `ray_sphere` 66; `Rays` 16 | pair split by name (`Rays.h` / `Rays.cpp`) |
 
 `LyN/MotionLibrary/Shapes/`
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
 | `ShapeMesh` | 314 | `mesh_data` 253; `shape_mesh` 61 |  |
-| `MeshTree` | 715 | `mesh_tree` 430; `mesh_tree_walk` 219; `MeshTree` 66 | pair split by name (`MeshTree.h` / `mesh_tree.cpp`) |
+| `MeshTree` | 715 | `mesh_tree` 430; `mesh_tree_walk` 219; `MeshTree` 66 | pair split by name (`MeshTree.h` / `MeshTree.cpp`) |
 | `Shapes` | 432 | `ShapesShape` 65; `shape_box` 80; `shape_capsule` 84; `ShapeConvex` 130; `shape_sphere` 73 |  |
 
 `LyN/MotionLibrary/Shapes/Convex/`

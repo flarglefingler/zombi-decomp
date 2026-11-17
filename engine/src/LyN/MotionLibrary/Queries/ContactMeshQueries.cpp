@@ -4,7 +4,7 @@
 
 #include "MotionLibrary/Collision/Gjk.h"
 #include "MotionLibrary/Queries/ContactQueries.h"
-#include "MotionLibrary/Shapes/shape_mesh.h"
+#include "MotionLibrary/Shapes/ShapeMesh.h"
 
 // ContactMeshQueries (source): the contact queries against a triangle mesh and the face routines they use.
 //   - triangleFace: a triangle as a polytope face (its plane and its three side planes), 0x8C74D0 / 0x8C7890.

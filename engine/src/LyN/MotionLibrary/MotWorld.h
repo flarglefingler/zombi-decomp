@@ -7,7 +7,7 @@
 
 #include "Gear/Types.h"
 #include "MotionLibrary/Collision/Broadphase.h"
-#include "MotionLibrary/Solver/island_manager.h"
+#include "MotionLibrary/Solver/Islands.h"
 #include "MotionLibrary/Collision/Narrowphase.h"
 #include "MotionLibrary/Math.h"
 

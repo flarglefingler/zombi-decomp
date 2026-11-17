@@ -5,15 +5,20 @@
 #include "Gear/Types.h"
 #include "MotionLibrary/Math.h"
 
+// QueryRecord (header): RayDescriptor, SphereDescriptor, CapsuleDescriptor, BoxDescriptor, QueryRecord, ShapeHit.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   query_record.h                    RayDescriptor, SphereDescriptor, CapsuleDescriptor, BoxDescriptor, QueryRecord, ShapeHit
+
+namespace LyN::MotionLibrary {
+
+struct Material;
+
 // A query's record as the library's casts read it (0x80 bytes for a ray, 0x87CC00; 0x98 a sphere
 // sweep, 0x87CCA0; 0xA8 a capsule sweep, 0x87CB90; docs/formats/motion_library.md 9.1): its flags,
 // its filter, its capacity and its descriptor, which the per-body tests bring into each shape's
 // frame before the shape's cast reads it (0x8D41F0, 0x8D47F0, 0x8D3950). A shape's hit (0x24 bytes, the local
 // hits' 0x889640) is in the shape's frame; the world's insert (0x8E0A30) takes it into the world.
-namespace LyN::MotionLibrary {
-
-struct Material;
-
 // The ray's descriptor (vtable 0xCB24C0, at the record's +0x58): +0x60 the unit direction, +0x6C
 // the length, +0x70 the origin
 struct RayDescriptor {

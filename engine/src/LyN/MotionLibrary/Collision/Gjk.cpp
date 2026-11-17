@@ -8,8 +8,7 @@
 #include <cstdlib>
 #include <utility>
 
-#include "MotionLibrary/Shapes/ShapeConvex.h"
-#include "MotionLibrary/Shapes/ShapesShape.h"
+#include "MotionLibrary/Shapes/Shapes.h"
 #include "Gear/Logging/DebugSwitches.h"
 
 // Gjk (source): the simplex solver the GJK distance walks, the three contact routines' supports, and the

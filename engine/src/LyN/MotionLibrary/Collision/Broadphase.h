@@ -54,7 +54,7 @@ public:
     u32 step = 0;  // +4: the world's step counter at the last collide
 
     // The proxies, in the order they joined: [I] what the queries' tree walks visit (vt+0x40
-    // 0x913A60, vt+0x44 0x9132D0) in place of the tree's order (MotionLibrary/Queries/world_query.h)
+    // 0x913A60, vt+0x44 0x9132D0) in place of the tree's order (MotionLibrary/Queries/WorldQuery.h)
     const std::vector<Body*>& proxies() const { return proxies_; }
 
     // 0x914970: whether a and b pair at this step (before their boxes)

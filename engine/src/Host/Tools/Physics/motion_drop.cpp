@@ -10,7 +10,7 @@
 #include "K3D/Scene.h"
 #include "MotionLibrary/Body.h"
 #include "MotionLibrary/Collision/Contacts.h"
-#include "MotionLibrary/Solver/island.h"
+#include "MotionLibrary/Solver/Islands.h"
 #include "MotionLibrary/RigidBody.h"
 #include "MotionLibrary/MotWorld.h"
 #include "Motion/MotionSetup/MotionSetupModifier.h"

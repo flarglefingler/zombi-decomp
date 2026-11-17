@@ -5,7 +5,7 @@
 #include "MotionLibrary/Collision/Narrowphase.h"
 #include "Gear/Types.h"
 #include "MotionLibrary/Body.h"
-#include "MotionLibrary/Shapes/ShapesShape.h"
+#include "MotionLibrary/Shapes/Shapes.h"
 #include "MotionLibrary/Math.h"
 
 // Overlaps (header): the yes/no overlap tests of the pair table, and the overlap records of the zones.

@@ -6,7 +6,7 @@ namespace Host::Tools {
 // answers (tools/motion_mesh_golden.py). The file's meshes are invented and were built by the exe's
 // loader under an x86 emulator; the engine builds the same ones. Checks, per line type:
 //   S the sphere against a mesh (0x91CF20, MotionLibrary/Collision/Overlaps.h): the answer
-//   T the tree's box query (0x886F40, MotionLibrary/Shapes/mesh_data.h query): the triangles in the exe's order
+//   T the tree's box query (0x886F40, MotionLibrary/Shapes/ShapeMesh.h query): the triangles in the exe's order
 // plus, per mesh, the kept count.
 int motionMeshCheck(const char* path);
 

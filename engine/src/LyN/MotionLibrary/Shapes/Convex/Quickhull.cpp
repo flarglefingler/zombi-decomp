@@ -3,7 +3,7 @@
 #include <cmath>
 #include <utility>
 
-#include "MotionLibrary/Shapes/Convex/point_box.h"
+#include "MotionLibrary/Shapes/Convex/ConvexPolytope.h"
 
 namespace LyN::MotionLibrary {
 

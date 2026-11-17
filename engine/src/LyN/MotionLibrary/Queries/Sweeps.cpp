@@ -7,15 +7,11 @@
 #include <cstdlib>
 #include <memory>
 
-#include "MotionLibrary/Shapes/shape_box.h"
-#include "MotionLibrary/Shapes/shape_capsule.h"
-#include "MotionLibrary/Shapes/ShapeConvex.h"
-#include "MotionLibrary/Shapes/shape_mesh.h"
-#include "MotionLibrary/Shapes/shape_sphere.h"
+#include "MotionLibrary/Shapes/Shapes.h"
+#include "MotionLibrary/Shapes/ShapeMesh.h"
 #include "MotionLibrary/Body.h"
 #include "MotionLibrary/Queries/ContactMeshQueries.h"
-#include "MotionLibrary/Queries/query_filter.h"
-#include "MotionLibrary/Queries/world_query.h"
+#include "MotionLibrary/Queries/WorldQuery.h"
 #include "MotionLibrary/MotWorld.h"
 #include "MotionLibrary/RigidBody.h"
 #include "MotionLibrary/Joints/JointRows.h"
@@ -280,7 +276,7 @@ bool sweepCapsuleMesh(const QueryRecord& record, const ShapeMesh& mesh, V4 p0, V
 
 // The world's sweeps (docs/formats/motion_library.md 9.2, 9.3): a sphere (0x87DCB0 -> 0x87D5E0,
 // run by 0x8D6250 -> 0x8D7CA0 -> 0x8D47F0) or a capsule (0x87D810 -> 0x87D3E0, run by 0x8D5DC0 ->
-// 0x8D76D0 -> 0x8D3950) against the candidate bodies, as the ray (MotionLibrary/Queries/world_query.cpp)
+// 0x8D76D0 -> 0x8D3950) against the candidate bodies, as the ray (MotionLibrary/Queries/WorldQuery.cpp)
 // but for the kind tested first, the early-out against the body's box widened by the swept
 // shape's (0x8DFB90, 0x8DF870), the descriptor's save and restore (0x8CF210, 0x8CF130 /
 // 0x87D270) and the shape's frame (0x8E1C50, 0x8E19F0: the centre, the axis and the direction

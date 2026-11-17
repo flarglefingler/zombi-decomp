@@ -5,7 +5,7 @@
 #include "BigFile/Archive.h"
 #include "Gear/Logging/Log.h"
 #include "K3D/Visual/visual.h"
-#include "MotionLibrary/Shapes/mesh_data.h"
+#include "MotionLibrary/Shapes/ShapeMesh.h"
 #include "Resource/ResourceContainer.h"
 
 namespace LyN::Motion {

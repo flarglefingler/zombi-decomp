@@ -4,11 +4,9 @@
 #include <cmath>
 
 #include "MotionLibrary/Collision/Polytope.h"
-#include "MotionLibrary/Shapes/shape_box.h"
+#include "MotionLibrary/Shapes/Shapes.h"
 #include "MotionLibrary/Collision/Gjk.h"
 #include "MotionLibrary/Collision/PolytopeContacts.h"
-#include "MotionLibrary/Shapes/shape_capsule.h"
-#include "MotionLibrary/Shapes/ShapeConvex.h"
 
 // CollideBox (source): the contact routines of a box against a box, a capsule and a convex hull.
 //   - collideBoxBox: the box pair (0x927D10): the faces' separating axes (faceAxes), the reference face's side planes

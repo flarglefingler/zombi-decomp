@@ -6,6 +6,32 @@
 #include "Gear/Types.h"
 #include "MotionLibrary/Math.h"
 
+// Solver (header): ContactConstants, SolverState, NormalRow, FrictionRow, PatchRow, NormalRow2, FrictionRow2, PatchRow2, BlockRow, BlockRow2, BoundedRow, BoundedRow2, HingeRow, HingeRow2, SolverRows.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   solver.h                          (no class of its own)
+//   solver_contacts.h                 ContactConstants
+//   solver_rows.h                     SolverState, NormalRow, FrictionRow, PatchRow, NormalRow2, FrictionRow2, PatchRow2, BlockRow, BlockRow2, BoundedRow, BoundedRow2, HingeRow, HingeRow2, SolverRows
+
+namespace LyN::MotionLibrary {
+
+class Island;
+struct WorldDesc;
+struct Manifold;
+struct PatchRow;
+struct PatchRow2;
+
+// An island's solve (0x90D7F0 -> 0x90CF70; docs/formats/motion_library.md 4): the bodies' world
+// inverse inertia and velocities with gravity and damping (0x90D210), the contact rows from the
+// island's records (0x90D4C0: a manifold of more than one point as a patch, 0x90B4C0 / 0x90AA60,
+// else a normal and two friction rows per point, 0x90C6D0 / 0x90BD90; the second of each when
+// body B moves too), the joints' rows (0x90D470, motion_library.md 5.2), the rows prepared once
+// (effective masses, the normal impulses' warm start) and iterated (the description's velocity
+// iterations: the joints' rows, then the normals, the patches and the 1D frictions, each type's
+// two-body rows first), the normal impulses kept for the next step (0x90D170), the velocities
+// written back (0x90D0E0), then the island's sleep test and integration (0x8FB7E0).
+void solveIsland(Island& island, f32 h, const WorldDesc& desc);
+
 // The solver's state and its rows (docs/formats/motion_library.md 4.1–4.3): per body its world
 // inverse inertia and inverse mass (M, 0x40 bytes) and its velocities (V, 0x20 bytes), a λ block
 // of four lanes per row slot, and the rows by type, even against a static body, odd between two
@@ -13,8 +39,6 @@
 // solved as a normal), 10 / 11 (an anchor's 3D block), 12 / 13 (an orientation motor, the same
 // block), 14 / 15 (a bounded 1D motor), 22 / 23 (a hinge's 5-DOF block). Each prepare and solve
 // keeps the exe's packed operation order.
-namespace LyN::MotionLibrary {
-
 struct SolverState {
     std::vector<M34> invInertia;  // M: the world inverse inertia's rows
     std::vector<V4> invMass;      // M +0x30: the inverse mass, splat
@@ -23,8 +47,6 @@ struct SolverState {
     std::vector<V4> lambda;       // S+0x170: the λ blocks (zeroed), by slot
     u32 nextSlot = 0;             // S+0x178
 };
-
-struct PatchRow;
 
 // Type 0 (0x60 bytes): a contact's normal against a static body; λ ≥ 0
 struct NormalRow {
@@ -57,8 +79,6 @@ struct PatchRow {
     V4 sum;   // +0xB0: this iteration's normal impulses
     V4 mu;    // +0xC0, splat
 };
-
-struct PatchRow2;
 
 // Type 1 (0x70 bytes): a contact's normal between two moving bodies; λ ≥ 0. B's Jacobian is −Jl
 // and JaB
@@ -216,5 +236,28 @@ void solveRow(BoundedRow& r, SolverState& s);      // 0x952090
 void solveRow(BoundedRow2& r, SolverState& s);     // 0x951C70
 void solveRow(HingeRow& r, SolverState& s);        // 0x950B30
 void solveRow(HingeRow2& r, SolverState& s);       // 0x9507C0
+
+
+// The contact rows of a manifold (docs/formats/motion_library.md 4.4), chosen by 0x90D4C0 on body
+// B: static, per point a normal row and two friction rows (0x90C6D0), or a normal row per point and
+// one patch row for the manifold (0x90B4C0); moving, the same with both bodies' Jacobians
+// (0x90BD90, 0x90AA60). The friction is √(μA·μB) (0x90A030, mode 5), the restitution the
+// larger; a mesh's material is the one of the triangle of the manifold's first point. Each point's
+// λ slot is noted in the manifold for the store (0x90D170).
+// The solver's constants for the contacts (S[3], S[5], S[7], S[8])
+struct ContactConstants {
+    f32 invH = 0;
+    f32 baumgarte = 0;
+    f32 allowedPenetration = 0;
+    f32 restitutionCut = 0;
+};
+
+void setupContactPoints(Manifold& m, const ContactConstants& c, SolverState& s, SolverRows& rows);  // 0x90C6D0
+void setupContactPatch(Manifold& m, const ContactConstants& c, SolverState& s, SolverRows& rows);   // 0x90B4C0
+
+// Body B moving too: per point a type 1 normal and two type 7 frictions (0x90BD90), or a type 1
+// normal per point and one type 5 patch (0x90AA60)
+void setupContactPoints2(Manifold& m, const ContactConstants& c, SolverState& s, SolverRows& rows);  // 0x90BD90
+void setupContactPatch2(Manifold& m, const ContactConstants& c, SolverState& s, SolverRows& rows);   // 0x90AA60
 
 }  // namespace LyN::MotionLibrary

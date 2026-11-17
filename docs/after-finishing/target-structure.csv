@@ -713,64 +713,64 @@ engine/src/lyn/mot/queries/contact_round.h,engine/src/LyN/MotionLibrary/Queries/
 engine/src/lyn/mot/queries/contact_shapes.cpp,engine/src/LyN/MotionLibrary/Queries/ContactQueries.cpp,move,,LyN::MotionLibrary,merged in wave 5 (merge 4/5)
 engine/src/lyn/mot/queries/contact_shapes.h,engine/src/LyN/MotionLibrary/Queries/ContactQueries.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 4/5)
 engine/src/lyn/mot/queries/mesh_candidates.h,engine/src/LyN/MotionLibrary/Queries/ContactMeshQueries.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 3/3)
-engine/src/lyn/mot/queries/query_filter.h,engine/src/LyN/MotionLibrary/Queries/WorldQuery.h,merge-into,MotionLibrary/Queries/WorldQuery,LyN::MotionLibrary,merge 3/4
-engine/src/lyn/mot/queries/query_record.h,engine/src/LyN/MotionLibrary/Queries/WorldQuery.h,merge-into,MotionLibrary/Queries/WorldQuery,LyN::MotionLibrary,merge 4/4
-engine/src/lyn/mot/queries/ray_box.cpp,engine/src/LyN/MotionLibrary/Queries/Rays.cpp,merge-into,MotionLibrary/Queries/Rays,LyN::MotionLibrary,merge 1/7
-engine/src/lyn/mot/queries/ray_capsule.cpp,engine/src/LyN/MotionLibrary/Queries/Rays.cpp,merge-into,MotionLibrary/Queries/Rays,LyN::MotionLibrary,merge 2/7
-engine/src/lyn/mot/queries/ray_hull.cpp,engine/src/LyN/MotionLibrary/Queries/Rays.cpp,merge-into,MotionLibrary/Queries/Rays,LyN::MotionLibrary,merge 3/7
-engine/src/lyn/mot/queries/ray_mesh.cpp,engine/src/LyN/MotionLibrary/Queries/Rays.cpp,merge-into,MotionLibrary/Queries/Rays,LyN::MotionLibrary,merge 4/7
-engine/src/lyn/mot/queries/ray_near.cpp,engine/src/LyN/MotionLibrary/Queries/Rays.cpp,merge-into,MotionLibrary/Queries/Rays,LyN::MotionLibrary,merge 6/7
+engine/src/lyn/mot/queries/query_filter.h,engine/src/LyN/MotionLibrary/Queries/WorldQuery.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 2/2)
+engine/src/lyn/mot/queries/query_record.h,engine/src/LyN/MotionLibrary/Queries/QueryRecord.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 1/1; split from WorldQuery in wave 5.1d (the shapes include the record types and WorldQuery.h includes the shapes))
+engine/src/lyn/mot/queries/ray_box.cpp,engine/src/LyN/MotionLibrary/Queries/Rays.cpp,move,,LyN::MotionLibrary,merged in wave 5 (merge 1/7)
+engine/src/lyn/mot/queries/ray_capsule.cpp,engine/src/LyN/MotionLibrary/Queries/Rays.cpp,move,,LyN::MotionLibrary,merged in wave 5 (merge 2/7)
+engine/src/lyn/mot/queries/ray_hull.cpp,engine/src/LyN/MotionLibrary/Queries/Rays.cpp,move,,LyN::MotionLibrary,merged in wave 5 (merge 3/7)
+engine/src/lyn/mot/queries/ray_mesh.cpp,engine/src/LyN/MotionLibrary/Queries/Rays.cpp,move,,LyN::MotionLibrary,merged in wave 5 (merge 4/7)
+engine/src/lyn/mot/queries/ray_near.cpp,engine/src/LyN/MotionLibrary/Queries/Rays.cpp,move,,LyN::MotionLibrary,merged in wave 5 (merge 6/7)
 engine/src/lyn/mot/queries/ray_near.h,engine/src/LyN/MotionLibrary/Queries/Rays.h,move,,LyN::MotionLibrary,
-engine/src/lyn/mot/queries/ray_sphere.cpp,engine/src/LyN/MotionLibrary/Queries/Rays.cpp,merge-into,MotionLibrary/Queries/Rays,LyN::MotionLibrary,merge 7/7
+engine/src/lyn/mot/queries/ray_sphere.cpp,engine/src/LyN/MotionLibrary/Queries/Rays.cpp,move,,LyN::MotionLibrary,merged in wave 5 (merge 7/7)
 engine/src/lyn/mot/queries/sweep_convex.h,engine/src/LyN/MotionLibrary/Queries/Sweeps.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 2/6)
 engine/src/lyn/mot/queries/sweep_mesh.cpp,engine/src/LyN/MotionLibrary/Queries/Sweeps.cpp,move,,LyN::MotionLibrary,merged in wave 5 (merge 3/6)
 engine/src/lyn/mot/queries/sweep_shapes.cpp,engine/src/LyN/MotionLibrary/Queries/Sweeps.cpp,move,,LyN::MotionLibrary,merged in wave 5 (merge 1/6)
 engine/src/lyn/mot/queries/sweep_shapes.h,engine/src/LyN/MotionLibrary/Queries/Sweeps.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 1/6)
-engine/src/lyn/mot/queries/world_overlaps.cpp,engine/src/LyN/MotionLibrary/Queries/WorldQuery.cpp,merge-into,MotionLibrary/Queries/WorldQuery,LyN::MotionLibrary,merge 2/4
-engine/src/lyn/mot/queries/world_query.cpp,engine/src/LyN/MotionLibrary/Queries/WorldQuery.cpp,merge-into,MotionLibrary/Queries/WorldQuery,LyN::MotionLibrary,merge 1/4
-engine/src/lyn/mot/queries/world_query.h,engine/src/LyN/MotionLibrary/Queries/WorldQuery.h,merge-into,MotionLibrary/Queries/WorldQuery,LyN::MotionLibrary,merge 1/4
+engine/src/lyn/mot/queries/world_overlaps.cpp,engine/src/LyN/MotionLibrary/Queries/WorldQuery.cpp,move,,LyN::MotionLibrary,merged in wave 5 (merge 2/2)
+engine/src/lyn/mot/queries/world_query.cpp,engine/src/LyN/MotionLibrary/Queries/WorldQuery.cpp,move,,LyN::MotionLibrary,merged in wave 5 (merge 1/2)
+engine/src/lyn/mot/queries/world_query.h,engine/src/LyN/MotionLibrary/Queries/WorldQuery.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 1/2)
 engine/src/lyn/mot/queries/world_sweeps.cpp,engine/src/LyN/MotionLibrary/Queries/Sweeps.cpp,move,,LyN::MotionLibrary,merged in wave 5 (merge 5/6)
 engine/src/lyn/mot/rigid_body.cpp,engine/src/LyN/MotionLibrary/RigidBody.cpp,move,,LyN::MotionLibrary,
 engine/src/lyn/mot/rigid_body.h,engine/src/LyN/MotionLibrary/RigidBody.h,move,,LyN::MotionLibrary,
 engine/src/lyn/mot/rotation.cpp,engine/src/LyN/MotionLibrary/RigidBody.cpp,move,,LyN::MotionLibrary,merged in wave 5 (merge 3/3)
 engine/src/lyn/mot/rotation.h,engine/src/LyN/MotionLibrary/RigidBody.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 3/3)
-engine/src/lyn/mot/shapes/convex/convex_polytope.cpp,engine/src/LyN/MotionLibrary/Shapes/Convex/ConvexPolytope.cpp,merge-into,MotionLibrary/Shapes/Convex/ConvexPolytope,LyN::MotionLibrary,merge 1/5
-engine/src/lyn/mot/shapes/convex/convex_polytope.h,engine/src/LyN/MotionLibrary/Shapes/Convex/ConvexPolytope.h,merge-into,MotionLibrary/Shapes/Convex/ConvexPolytope,LyN::MotionLibrary,merge 1/5
-engine/src/lyn/mot/shapes/convex/face_planes.cpp,engine/src/LyN/MotionLibrary/Shapes/Convex/ConvexPolytope.cpp,merge-into,MotionLibrary/Shapes/Convex/ConvexPolytope,LyN::MotionLibrary,merge 2/5
-engine/src/lyn/mot/shapes/convex/face_planes.h,engine/src/LyN/MotionLibrary/Shapes/Convex/ConvexPolytope.h,merge-into,MotionLibrary/Shapes/Convex/ConvexPolytope,LyN::MotionLibrary,merge 2/5
-engine/src/lyn/mot/shapes/convex/mass_properties.cpp,engine/src/LyN/MotionLibrary/Shapes/Convex/ConvexPolytope.cpp,merge-into,MotionLibrary/Shapes/Convex/ConvexPolytope,LyN::MotionLibrary,merge 5/5
-engine/src/lyn/mot/shapes/convex/mass_properties.h,engine/src/LyN/MotionLibrary/Shapes/Convex/ConvexPolytope.h,merge-into,MotionLibrary/Shapes/Convex/ConvexPolytope,LyN::MotionLibrary,merge 5/5
-engine/src/lyn/mot/shapes/convex/point_box.h,engine/src/LyN/MotionLibrary/Shapes/Convex/ConvexPolytope.h,merge-into,MotionLibrary/Shapes/Convex/ConvexPolytope,LyN::MotionLibrary,merge 3/5
+engine/src/lyn/mot/shapes/convex/convex_polytope.cpp,engine/src/LyN/MotionLibrary/Shapes/Convex/ConvexPolytope.cpp,move,,LyN::MotionLibrary,merged in wave 5 (merge 1/5)
+engine/src/lyn/mot/shapes/convex/convex_polytope.h,engine/src/LyN/MotionLibrary/Shapes/Convex/ConvexPolytope.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 1/5)
+engine/src/lyn/mot/shapes/convex/face_planes.cpp,engine/src/LyN/MotionLibrary/Shapes/Convex/ConvexPolytope.cpp,move,,LyN::MotionLibrary,merged in wave 5 (merge 2/5)
+engine/src/lyn/mot/shapes/convex/face_planes.h,engine/src/LyN/MotionLibrary/Shapes/Convex/ConvexPolytope.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 2/5)
+engine/src/lyn/mot/shapes/convex/mass_properties.cpp,engine/src/LyN/MotionLibrary/Shapes/Convex/ConvexPolytope.cpp,move,,LyN::MotionLibrary,merged in wave 5 (merge 5/5)
+engine/src/lyn/mot/shapes/convex/mass_properties.h,engine/src/LyN/MotionLibrary/Shapes/Convex/ConvexPolytope.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 5/5)
+engine/src/lyn/mot/shapes/convex/point_box.h,engine/src/LyN/MotionLibrary/Shapes/Convex/ConvexPolytope.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 3/5)
 engine/src/lyn/mot/shapes/convex/quickhull.cpp,engine/src/LyN/MotionLibrary/Shapes/Convex/Quickhull.cpp,move,,LyN::MotionLibrary,
 engine/src/lyn/mot/shapes/convex/quickhull.h,engine/src/LyN/MotionLibrary/Shapes/Convex/Quickhull.h,move,,LyN::MotionLibrary,
-engine/src/lyn/mot/shapes/convex/support_map.cpp,engine/src/LyN/MotionLibrary/Shapes/Convex/ConvexPolytope.cpp,merge-into,MotionLibrary/Shapes/Convex/ConvexPolytope,LyN::MotionLibrary,merge 4/5
-engine/src/lyn/mot/shapes/convex/support_map.h,engine/src/LyN/MotionLibrary/Shapes/Convex/ConvexPolytope.h,merge-into,MotionLibrary/Shapes/Convex/ConvexPolytope,LyN::MotionLibrary,merge 4/5
-engine/src/lyn/mot/shapes/mesh_data.cpp,engine/src/LyN/MotionLibrary/Shapes/ShapeMesh.cpp,merge-into,MotionLibrary/Shapes/ShapeMesh,LyN::MotionLibrary,merge 2/2
-engine/src/lyn/mot/shapes/mesh_data.h,engine/src/LyN/MotionLibrary/Shapes/ShapeMesh.h,merge-into,MotionLibrary/Shapes/ShapeMesh,LyN::MotionLibrary,merge 2/2
-engine/src/lyn/mot/shapes/mesh_tree.cpp,engine/src/LyN/MotionLibrary/Shapes/MeshTree.cpp,merge-into,MotionLibrary/Shapes/MeshTree,LyN::MotionLibrary,merge 2/3
+engine/src/lyn/mot/shapes/convex/support_map.cpp,engine/src/LyN/MotionLibrary/Shapes/Convex/ConvexPolytope.cpp,move,,LyN::MotionLibrary,merged in wave 5 (merge 4/5)
+engine/src/lyn/mot/shapes/convex/support_map.h,engine/src/LyN/MotionLibrary/Shapes/Convex/ConvexPolytope.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 4/5)
+engine/src/lyn/mot/shapes/mesh_data.cpp,engine/src/LyN/MotionLibrary/Shapes/ShapeMesh.cpp,move,,LyN::MotionLibrary,merged in wave 5 (merge 2/2)
+engine/src/lyn/mot/shapes/mesh_data.h,engine/src/LyN/MotionLibrary/Shapes/ShapeMesh.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 2/2)
+engine/src/lyn/mot/shapes/mesh_tree.cpp,engine/src/LyN/MotionLibrary/Shapes/MeshTree.cpp,move,,LyN::MotionLibrary,merged in wave 5 (merge 2/3)
 engine/src/lyn/mot/shapes/mesh_tree.h,engine/src/LyN/MotionLibrary/Shapes/MeshTree.h,move,,LyN::MotionLibrary,
-engine/src/lyn/mot/shapes/mesh_tree_walk.cpp,engine/src/LyN/MotionLibrary/Shapes/MeshTree.cpp,merge-into,MotionLibrary/Shapes/MeshTree,LyN::MotionLibrary,merge 3/3
-engine/src/lyn/mot/shapes/shape.h,engine/src/LyN/MotionLibrary/Shapes/Shapes.h,merge-into,MotionLibrary/Shapes/Shapes,LyN::MotionLibrary,merge 1/5; file=ShapesShape.h
-engine/src/lyn/mot/shapes/shape_box.cpp,engine/src/LyN/MotionLibrary/Shapes/Shapes.cpp,merge-into,MotionLibrary/Shapes/Shapes,LyN::MotionLibrary,merge 3/5
-engine/src/lyn/mot/shapes/shape_box.h,engine/src/LyN/MotionLibrary/Shapes/Shapes.h,merge-into,MotionLibrary/Shapes/Shapes,LyN::MotionLibrary,merge 3/5
-engine/src/lyn/mot/shapes/shape_capsule.cpp,engine/src/LyN/MotionLibrary/Shapes/Shapes.cpp,merge-into,MotionLibrary/Shapes/Shapes,LyN::MotionLibrary,merge 4/5
-engine/src/lyn/mot/shapes/shape_capsule.h,engine/src/LyN/MotionLibrary/Shapes/Shapes.h,merge-into,MotionLibrary/Shapes/Shapes,LyN::MotionLibrary,merge 4/5
-engine/src/lyn/mot/shapes/shape_convex.cpp,engine/src/LyN/MotionLibrary/Shapes/Shapes.cpp,merge-into,MotionLibrary/Shapes/Shapes,LyN::MotionLibrary,merge 2/5; file=ShapeConvex.cpp
-engine/src/lyn/mot/shapes/shape_convex.h,engine/src/LyN/MotionLibrary/Shapes/Shapes.h,merge-into,MotionLibrary/Shapes/Shapes,LyN::MotionLibrary,merge 2/5; file=ShapeConvex.h
-engine/src/lyn/mot/shapes/shape_mesh.cpp,engine/src/LyN/MotionLibrary/Shapes/ShapeMesh.cpp,merge-into,MotionLibrary/Shapes/ShapeMesh,LyN::MotionLibrary,merge 1/2
-engine/src/lyn/mot/shapes/shape_mesh.h,engine/src/LyN/MotionLibrary/Shapes/ShapeMesh.h,merge-into,MotionLibrary/Shapes/ShapeMesh,LyN::MotionLibrary,merge 1/2
-engine/src/lyn/mot/shapes/shape_sphere.cpp,engine/src/LyN/MotionLibrary/Shapes/Shapes.cpp,merge-into,MotionLibrary/Shapes/Shapes,LyN::MotionLibrary,merge 5/5
-engine/src/lyn/mot/shapes/shape_sphere.h,engine/src/LyN/MotionLibrary/Shapes/Shapes.h,merge-into,MotionLibrary/Shapes/Shapes,LyN::MotionLibrary,merge 5/5
-engine/src/lyn/mot/solver/island.cpp,engine/src/LyN/MotionLibrary/Solver/Islands.cpp,merge-into,MotionLibrary/Solver/Islands,LyN::MotionLibrary,merge 1/2
-engine/src/lyn/mot/solver/island.h,engine/src/LyN/MotionLibrary/Solver/Islands.h,merge-into,MotionLibrary/Solver/Islands,LyN::MotionLibrary,merge 1/2
-engine/src/lyn/mot/solver/island_manager.cpp,engine/src/LyN/MotionLibrary/Solver/Islands.cpp,merge-into,MotionLibrary/Solver/Islands,LyN::MotionLibrary,merge 2/2
-engine/src/lyn/mot/solver/island_manager.h,engine/src/LyN/MotionLibrary/Solver/Islands.h,merge-into,MotionLibrary/Solver/Islands,LyN::MotionLibrary,merge 2/2
-engine/src/lyn/mot/solver/solver.cpp,engine/src/LyN/MotionLibrary/Solver/Solver.cpp,merge-into,MotionLibrary/Solver/Solver,LyN::MotionLibrary,merge 1/3
-engine/src/lyn/mot/solver/solver.h,engine/src/LyN/MotionLibrary/Solver/Solver.h,merge-into,MotionLibrary/Solver/Solver,LyN::MotionLibrary,merge 1/3
-engine/src/lyn/mot/solver/solver_contacts.cpp,engine/src/LyN/MotionLibrary/Solver/Solver.cpp,merge-into,MotionLibrary/Solver/Solver,LyN::MotionLibrary,merge 2/3
-engine/src/lyn/mot/solver/solver_contacts.h,engine/src/LyN/MotionLibrary/Solver/Solver.h,merge-into,MotionLibrary/Solver/Solver,LyN::MotionLibrary,merge 2/3
-engine/src/lyn/mot/solver/solver_rows.cpp,engine/src/LyN/MotionLibrary/Solver/Solver.cpp,merge-into,MotionLibrary/Solver/Solver,LyN::MotionLibrary,merge 3/3
-engine/src/lyn/mot/solver/solver_rows.h,engine/src/LyN/MotionLibrary/Solver/Solver.h,merge-into,MotionLibrary/Solver/Solver,LyN::MotionLibrary,merge 3/3
+engine/src/lyn/mot/shapes/mesh_tree_walk.cpp,engine/src/LyN/MotionLibrary/Shapes/MeshTree.cpp,move,,LyN::MotionLibrary,merged in wave 5 (merge 3/3)
+engine/src/lyn/mot/shapes/shape.h,engine/src/LyN/MotionLibrary/Shapes/Shapes.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 1/5)
+engine/src/lyn/mot/shapes/shape_box.cpp,engine/src/LyN/MotionLibrary/Shapes/Shapes.cpp,move,,LyN::MotionLibrary,merged in wave 5 (merge 3/5)
+engine/src/lyn/mot/shapes/shape_box.h,engine/src/LyN/MotionLibrary/Shapes/Shapes.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 3/5)
+engine/src/lyn/mot/shapes/shape_capsule.cpp,engine/src/LyN/MotionLibrary/Shapes/Shapes.cpp,move,,LyN::MotionLibrary,merged in wave 5 (merge 4/5)
+engine/src/lyn/mot/shapes/shape_capsule.h,engine/src/LyN/MotionLibrary/Shapes/Shapes.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 4/5)
+engine/src/lyn/mot/shapes/shape_convex.cpp,engine/src/LyN/MotionLibrary/Shapes/Shapes.cpp,move,,LyN::MotionLibrary,merged in wave 5 (merge 2/5)
+engine/src/lyn/mot/shapes/shape_convex.h,engine/src/LyN/MotionLibrary/Shapes/Shapes.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 2/5)
+engine/src/lyn/mot/shapes/shape_mesh.cpp,engine/src/LyN/MotionLibrary/Shapes/ShapeMesh.cpp,move,,LyN::MotionLibrary,merged in wave 5 (merge 1/2)
+engine/src/lyn/mot/shapes/shape_mesh.h,engine/src/LyN/MotionLibrary/Shapes/ShapeMesh.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 1/2)
+engine/src/lyn/mot/shapes/shape_sphere.cpp,engine/src/LyN/MotionLibrary/Shapes/Shapes.cpp,move,,LyN::MotionLibrary,merged in wave 5 (merge 5/5)
+engine/src/lyn/mot/shapes/shape_sphere.h,engine/src/LyN/MotionLibrary/Shapes/Shapes.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 5/5)
+engine/src/lyn/mot/solver/island.cpp,engine/src/LyN/MotionLibrary/Solver/Islands.cpp,move,,LyN::MotionLibrary,merged in wave 5 (merge 1/2)
+engine/src/lyn/mot/solver/island.h,engine/src/LyN/MotionLibrary/Solver/Islands.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 1/2)
+engine/src/lyn/mot/solver/island_manager.cpp,engine/src/LyN/MotionLibrary/Solver/Islands.cpp,move,,LyN::MotionLibrary,merged in wave 5 (merge 2/2)
+engine/src/lyn/mot/solver/island_manager.h,engine/src/LyN/MotionLibrary/Solver/Islands.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 2/2)
+engine/src/lyn/mot/solver/solver.cpp,engine/src/LyN/MotionLibrary/Solver/Solver.cpp,move,,LyN::MotionLibrary,merged in wave 5 (merge 1/3)
+engine/src/lyn/mot/solver/solver.h,engine/src/LyN/MotionLibrary/Solver/Solver.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 1/3)
+engine/src/lyn/mot/solver/solver_contacts.cpp,engine/src/LyN/MotionLibrary/Solver/Solver.cpp,move,,LyN::MotionLibrary,merged in wave 5 (merge 2/3)
+engine/src/lyn/mot/solver/solver_contacts.h,engine/src/LyN/MotionLibrary/Solver/Solver.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 2/3)
+engine/src/lyn/mot/solver/solver_rows.cpp,engine/src/LyN/MotionLibrary/Solver/Solver.cpp,move,,LyN::MotionLibrary,merged in wave 5 (merge 3/3)
+engine/src/lyn/mot/solver/solver_rows.h,engine/src/LyN/MotionLibrary/Solver/Solver.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 3/3)
 engine/src/lyn/mot/v4.h,engine/src/LyN/MotionLibrary/Math.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 2/2)
 engine/src/lyn/mot/world.cpp,engine/src/LyN/MotionLibrary/MotWorld.cpp,move,,LyN::MotionLibrary,
 engine/src/lyn/mot/world.h,engine/src/LyN/MotionLibrary/MotWorld.h,move,,LyN::MotionLibrary,merged in wave 5 (merge 2/3)

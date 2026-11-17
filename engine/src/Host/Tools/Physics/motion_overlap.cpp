@@ -10,13 +10,9 @@
 #include "MotionLibrary/Collision/Narrowphase.h"
 #include "MotionLibrary/Collision/Overlaps.h"
 #include "MotionLibrary/RigidBody.h"
-#include "MotionLibrary/Queries/world_query.h"
-#include "MotionLibrary/Shapes/mesh_data.h"
-#include "MotionLibrary/Shapes/shape_box.h"
-#include "MotionLibrary/Shapes/shape_capsule.h"
-#include "MotionLibrary/Shapes/ShapeConvex.h"
-#include "MotionLibrary/Shapes/shape_mesh.h"
-#include "MotionLibrary/Shapes/shape_sphere.h"
+#include "MotionLibrary/Queries/WorldQuery.h"
+#include "MotionLibrary/Shapes/ShapeMesh.h"
+#include "MotionLibrary/Shapes/Shapes.h"
 #include "MotionLibrary/MotWorld.h"
 
 namespace Host::Tools {

@@ -5,7 +5,7 @@
 #include "Gear/Types.h"
 #include "MotionLibrary/Collision/Narrowphase.h"
 #include "MotionLibrary/Collision/Contacts.h"
-#include "MotionLibrary/Queries/query_record.h"
+#include "MotionLibrary/Queries/QueryRecord.h"
 #include "MotionLibrary/Math.h"
 #include "MotionLibrary/Collision/Gjk.h"
 
