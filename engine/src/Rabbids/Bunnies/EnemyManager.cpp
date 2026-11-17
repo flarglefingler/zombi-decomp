@@ -11,7 +11,7 @@
 #include <cstdio>
 
 #include "Rabbids/Entity/ActorDetector.h"
-#include "Rabbids/UserInterface/Menus/debug_text.h"
+#include "Rabbids/UserInterface/Menus/DeveloperMenus.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Managers/AIManager.h"

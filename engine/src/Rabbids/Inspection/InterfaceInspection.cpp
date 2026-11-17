@@ -34,7 +34,7 @@
 #include "Rabbids/Gameplay/Loot/RessourcesManager.h"
 #include "Rabbids/Gameplay/Doors/Door.h"
 #include "Rabbids/Flow/Universe.h"
-#include "Rabbids/UserInterface/Menus/debug_text.h"
+#include "Rabbids/UserInterface/Menus/DeveloperMenus.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
 #include "Rabbids/Bunnies/Spawning/PlayerZombieSpawner.h"
 #include "Rabbids/Gameplay/Interactive/SafeHouseStations.h"

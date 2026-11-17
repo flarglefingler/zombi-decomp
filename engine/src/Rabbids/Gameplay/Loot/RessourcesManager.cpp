@@ -15,7 +15,7 @@
 #include "Rabbids/UserInterface/GamePad/MacroMap/APPMacroMap.h"
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
-#include "Rabbids/UserInterface/Menus/MainMenu/menu_list.h"
+#include "Rabbids/UserInterface/Menus/MainMenu/MenuControls.h"
 #include "Rabbids/Save/SaveManager/SaveManager.h"
 #include "Rabbids/Gameplay/Loot/LootSpawners.h"
 #include "Rabbids/Gameplay/Loot/AI_InteractiveObjectCallback.h"

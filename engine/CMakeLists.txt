@@ -653,14 +653,10 @@ add_library(rabbids SHARED
   src/Rabbids/Effects/WeatherManager.cpp
   src/Rabbids/Flow/LevelManager.cpp
   src/Rabbids/Flow/Universe.cpp
-  src/Rabbids/UserInterface/Menus/MainMenu/main_menu_launcher.cpp
+  src/Rabbids/UserInterface/Menus/MainMenu/MainMenu.cpp
   src/Rabbids/Flow/Cheats.cpp
   src/Rabbids/Flow/GameFlow/GameFlowDeath.cpp
-  src/Rabbids/UserInterface/Menus/debug_text.cpp
-  src/Rabbids/UserInterface/Menus/debug_input.cpp
-  src/Rabbids/UserInterface/Menus/developer_menus.cpp
-  src/Rabbids/UserInterface/Menus/debug_menu.cpp
-  src/Rabbids/UserInterface/Menus/cheat_menu.cpp
+  src/Rabbids/UserInterface/Menus/DeveloperMenus.cpp
   src/Rabbids/Gameplay/Interactive/InteractiveObjects.cpp
   src/Rabbids/Gameplay/Interactive/InteractiveObjectsManager.cpp
   src/Rabbids/Gameplay/AI_Mover.cpp
@@ -693,12 +689,9 @@ add_library(rabbids SHARED
   src/Rabbids/UserInterface/GamePad/DrcManager/drc_manager_macro_map.cpp
   src/Rabbids/Flow/GameFlow/GameFlow.cpp
   src/Rabbids/Flow/GameFlow/GameFlowSession.cpp
-  src/Rabbids/UserInterface/Menus/MainMenu/main_menu.cpp
-  src/Rabbids/UserInterface/Menus/MainMenu/main_menu_loading.cpp
   src/Rabbids/UserInterface/Menus/MainMenu/MainMenuOptions.cpp
   src/Rabbids/UserInterface/Menus/MainMenu/MainMenuSlots.cpp
-  src/Rabbids/UserInterface/Menus/MainMenu/menu_input.cpp
-  src/Rabbids/UserInterface/Menus/MainMenu/menu_list.cpp
+  src/Rabbids/UserInterface/Menus/MainMenu/MenuControls.cpp
   src/Rabbids/Flow/Loading/LoadingManager.cpp
   src/Rabbids/Save/SaveManager/SaveManager.cpp
   src/Rabbids/Save/SaveManager/SaveManagerOptions.cpp

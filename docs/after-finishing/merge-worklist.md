@@ -562,7 +562,7 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `MainMenu` | 1298 | `main_menu` 859; `main_menu_launcher` 117; `main_menu_loading` 49; `MainMenu` 273 | pair split by name (`MainMenu.h` / `main_menu.cpp`); 1025 lines in one file |
+| `MainMenu` | 1298 | `main_menu` 859; `main_menu_launcher` 117; `main_menu_loading` 49; `MainMenu` 273 | pair split by name (`MainMenu.h` / `MainMenu.cpp`); 1025 lines in one file |
 | `MenuControls` | 655 | `menu_input` 328; `menu_list` 327 |  |
 
 `Rabbids/UserInterface/Hud/`

@@ -1,15 +1,13 @@
-// rabbids' PC menus (GF+0xCC): the machine, the start screen, the top menu, the pause list and the
-// menu music. The options pages are main_menu_options.cpp, the save slots main_menu_slots.cpp.
-
 #include "Rabbids/UserInterface/Menus/MainMenu/MainMenu.h"
 
 #include <cstdio>
+#include <array>
+#include <cstring>
 
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
-#include "Rabbids/UserInterface/Menus/MainMenu/menu_input.h"
-#include "Rabbids/UserInterface/Menus/MainMenu/menu_list.h"
+#include "Rabbids/UserInterface/Menus/MainMenu/MenuControls.h"
 #include "Rabbids/Save/SaveManager/SaveManager.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Camera/ViewportManager.h"
@@ -18,8 +16,17 @@
 #include "Rabbids/Triggers/ActivatorEvent.h"
 #include "Rabbids/UserInterface/StringStruct.h"
 
+// MainMenu (source): see the parts below.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   main_menu.cpp                  (no class of its own)
+//   main_menu_launcher.cpp         (no class of its own)
+//   main_menu_loading.cpp          (no class of its own)
+
 namespace Rabbids {
 
+// rabbids' PC menus (GF+0xCC): the machine, the start screen, the top menu, the pause list and the
+// menu music. The options pages are main_menu_options.cpp, the save slots main_menu_slots.cpp.
 namespace {
 constexpr f32 kTransition = 0.7f;  // 0x3F333333: a page's selection transition
 
@@ -852,6 +859,148 @@ void MainMenu::slotEraseUpdate() {
 void MainMenu::readyEnter() {
     // 0x101AC6C0 -> the game flow's 0x1019CDE0: the local players made before event 9
     if (GameFlow* flow = GameFlow::instance()) flow->playersMake();
+}
+
+// The developer's level list, the menu machine's state 0xA (enter 0x101ACAA0, exit 0x101ACC20,
+// update 0x101AC930; its list 0x101AC7D0): the top menu's MAP LAUNCHER row (action 4, shown only with
+// the Universe's +0x113A, which nothing in retail sets) lists the Universe's m_missionList, the 26
+// rabbids::mapLauncherParams {m_wogKey, m_wogName} of rabbids_Universe.reflx, and loads the chosen
+// level state as a new session. ZD_MAP_LAUNCHER=1 (or ZD_DEBUG=launcher) sets +0x113A.
+namespace {
+const std::vector<Universe::MapLauncherEntry>& entries() {
+    static const std::vector<Universe::MapLauncherEntry> none;
+    const Universe* universe = Universe::instance();
+    return universe ? universe->mapLauncherList() : none;
+}
+}  // namespace
+
+void MainMenu::mapLauncherShow() {
+    // 0x101AC7D0 -> 0x10008490(names, count, selection, &start, ...): the start row scrolled to keep the
+    // selection in view, the eight rows from it and the footer BACK-style pair "Previous" / "Load"
+    const std::vector<Universe::MapLauncherEntry>& list = entries();
+    const u32 count = u32(list.size());
+    const u32 selection = u32(selection_);
+    u32 start = launcherStart_;
+
+    if (start == 0 || start < selection) {
+        if (count > 7 && count - 7 > start && start + 6 <= selection) {
+            start = selection < count - 1 ? selection - 5 : count - 7;
+            launcherStart_ = start;
+        }
+    } else if (selection == 0) {
+        launcherStart_ = start = 0;
+    } else {
+        launcherStart_ = start = selection - 1;
+    }
+
+    std::array<std::string, 21> a{};
+    a[0] = "1";
+    a[1] = std::to_string(i32(selection - start) + 1);
+    a[2] = "0";
+    a[3] = "0";
+    a[4] = "0";  // 0x102DC9D0(0): the online (Uplay) menu skin
+    for (u32 j = 0; j < 8; ++j)
+        if (start + j < count) a[6 + j] = list[start + j].name;  // "%s" (0x10319798)
+    a[14] = "4";
+    a[15] = "Previous";
+    a[16] = "5";
+    a[17] = "Load";
+    a[18] = "10";
+    a[19] = "";
+    a[20] = "0";
+    std::array<const char*, 21> argv{};
+    for (size_t j = 0; j < a.size(); ++j) argv[j] = a[j].c_str();
+    if (g_FIRe_FIRe_Interface) g_FIRe_FIRe_Interface->eventCall(8, "displaySoloMultiEvent", 21, argv.data());
+    menuEvent(7, "displaySoloMultiDRCEvent", {"1", "0"});
+    menuEvent(8, "hideMultiplayerElementsEvent", {});
+    menuEvent(7, "hideMultiplayerElementsDRCEvent", {});
+}
+
+void MainMenu::mapLauncherEnter() {
+    // 0x101ACAA0: the selection, the start row and the input's timer cleared, the list shown
+    selection_ = 0;
+    launcherStart_ = 0;
+    timer_ = 0;
+    mapLauncherShow();
+}
+
+void MainMenu::mapLauncherUpdate() {
+    // 0x101AC930
+    const i32 count = i32(entries().size());
+    const i32 code = menuInputRead(&selection_, u32(count), &timer_, false, 0xFFFF);
+    switch (code) {
+        case kMenuConfirm:
+        case kMenuStart: {
+            menuSound(2);
+            if (selection_ < 0 || selection_ >= count) return;
+            const Universe::MapLauncherEntry& entry = entries()[size_t(selection_)];
+
+            // The name holds "M0" or "M1" (every shipped entry does) -> a single-player start; else the
+            // versus flag (GF+0x84 bit 6) would be set. 0x101AFEE0(&{wogKey}, 0, versus, !versus): the state
+            // to load (+0xA8), no map (+0xAC), the flag, and +0xB4 = the developer's list
+            const bool versus =
+                entry.name.find("M0") == std::string::npos && entry.name.find("M1") == std::string::npos;
+            stateToLoad_ = entry.wogKey;
+            mapToLoad_ = 0;
+            if (GameFlow* flow = GameFlow::instance()) flow->flagsSet(GameFlow::kFlagMultiplayer, versus);
+            developerList_ = !versus;
+            machine_.post(6);  // -> 0x1D, a game chosen
+
+            break;
+        }
+        case kMenuBack:
+            // The top menu again after the transition (event 7, 0.7 s), its frame shown (0x101AFAD0(-1))
+            menuSound(3);
+            transitionQueue(7, 0.7f, -1);
+            break;
+        case kMenuDown:
+        case kMenuUp:
+        case kMenuStickDown:
+        case kMenuStickUp:
+            menuSound(0);
+            mapLauncherShow();
+            break;
+        default:
+            break;
+    }
+}
+
+// rabbids' PC menus (GF+0xCC): the loading and saving screens on the HUD_MENU movie (FIRe's player
+// 8, its MC_LOADING: the title twice, offset, over the screen's corner) and the saving movie
+// (player 9), which the game flow's update shows (0x101A0D00, Rabbids/Flow/GameFlow/GameFlow.cpp).
+// docs/gameplay/flow/streaming.md, The loading text.
+void MainMenu::loadingScreenShow(bool full, const std::string& text) {
+    // 0x101A4420. [I] The full screen (the game flow's +0x20: its loading states) first takes the
+    // game players' cameras out of the views (the views manager's +0x8C 1, then 2 without 4, each
+    // with its layout 0x102DF440) and switches the TV's view off (0x102DF750(0), 0x102E0020:
+    // lynutils::DisplayInterface vt+0x40), which the menu's close gives back (0x101A6B30, from the
+    // loading's end 0x1019DB40): neither half is mirrored (docs/deviations.md T168)
+    // Single player (the game flow's +0x84 without 0x40): the four strings, the last the full
+    // screen's (the movie's needBackground: its mc_MenuChoose hidden);
+    // [I] the multiplayer's twenty (its players' texts, 0x101A69E0) aren't mirrored, nor is its
+    // banner's string (0x102FDC20 into a buffer nothing reads here)
+    Universe* u = Universe::instance();
+    if (!(u && (u->gameFlow().flags() & GameFlow::kFlagMultiplayer)))
+        menuEvent(8, "displayLoadingScreenEvent", {"1", "0", text.c_str(), full ? "1" : "0"});
+    menuEvent(9, "displaySavingScreenEvent", {"0"});
+}
+
+void MainMenu::savingScreenShow(bool paused, const std::string& text) {
+    // 0x101A48B0: with the saving movie running (FIRe vt+0x34(9)) its screen and the loading screen
+    // hidden; without it, the text on the loading screen
+    FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
+    if (fire && fire->movieRunGet(9)) {
+        menuEvent(9, "displaySavingScreenEvent", {"1", text.c_str(), paused ? "1" : "0"});
+        menuEvent(8, "displayLoadingScreenEvent", {"0"});
+    } else {
+        menuEvent(8, "displayLoadingScreenEvent", {"1", "0", text.c_str(), paused ? "1" : "0"});
+    }
+}
+
+void MainMenu::loadingScreensHide() {
+    // 0x101A6BC0
+    menuEvent(8, "displayLoadingScreenEvent", {"0"});
+    menuEvent(9, "displaySavingScreenEvent", {"0"});
 }
 
 }  // namespace Rabbids

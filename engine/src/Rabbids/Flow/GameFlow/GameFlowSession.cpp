@@ -3,7 +3,7 @@
 #include <string>
 
 #include "Rabbids/UserInterface/DialogManager.h"
-#include "Rabbids/UserInterface/Menus/debug_text.h"
+#include "Rabbids/UserInterface/Menus/DeveloperMenus.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Flow/Loading/LoadingManager.h"
@@ -19,8 +19,7 @@
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Library/MsvcRuntime.h"
 #include "Rabbids/Effects/SFXManager.h"
-#include "Rabbids/UserInterface/Menus/MainMenu/menu_list.h"
-#include "Rabbids/UserInterface/Menus/MainMenu/menu_input.h"
+#include "Rabbids/UserInterface/Menus/MainMenu/MenuControls.h"
 #include "Rabbids/UserInterface/Hud/fire_manager.h"
 #include "Rabbids/UserInterface/StringStruct.h"
 

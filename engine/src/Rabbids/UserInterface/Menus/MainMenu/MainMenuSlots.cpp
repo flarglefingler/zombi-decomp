@@ -4,8 +4,7 @@
 
 #include "Rabbids/UserInterface/Menus/MainMenu/MainMenu.h"
 
-#include "Rabbids/UserInterface/Menus/MainMenu/menu_input.h"
-#include "Rabbids/UserInterface/Menus/MainMenu/menu_list.h"
+#include "Rabbids/UserInterface/Menus/MainMenu/MenuControls.h"
 #include "Rabbids/Save/SaveManager/SaveManager.h"
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Library/Library.h"

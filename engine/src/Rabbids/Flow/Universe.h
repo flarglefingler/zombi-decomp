@@ -7,7 +7,7 @@
 #include "Abi/AiModel.h"
 #include "Rabbids/Flow/Cheats.h"
 #include "Rabbids/Reflection/Reflection.h"
-#include "Rabbids/UserInterface/Menus/developer_menus.h"
+#include "Rabbids/UserInterface/Menus/DeveloperMenus.h"
 #include "Gear/Types.h"
 #include "Abi/Inspection.h"
 

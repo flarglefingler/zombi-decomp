@@ -1328,7 +1328,7 @@ address,size,module,cluster,status,evidence (first citation),note,gap
 0x69ee60,0x20,snf_rt,"SNF field object (update 0x69DE00 / 0x69DF10, alone-update, class)",TRIVIAL,,,
 0x69ee80,0xa0,snf_rt,"SNF field object (update 0x69DE00 / 0x69DF10, alone-update, class)",MIRRORED,engine/src/LyN/Objects/modifier.h:76,,
 0x69ef20,0x540,snf_rt,"SNF field object (update 0x69DE00 / 0x69DF10, alone-update, class)",MIRRORED,engine/src/LyN/Tables/TableModifier.cpp:183,,
-0x6db370,0x20,snf_layers,"SNF layers: area ray, binds, slots, progressions, loader lookup",MIRRORED,engine/src/Rabbids/UserInterface/Menus/MainMenu/menu_input.cpp:78,,
+0x6db370,0x20,snf_layers,"SNF layers: area ray, binds, slots, progressions, loader lookup",MIRRORED,engine/src/Rabbids/UserInterface/Menus/MainMenu/MenuControls.cpp:90,,
 0x6db390,0x20,snf_layers,"SNF layers: area ray, binds, slots, progressions, loader lookup",TRIVIAL,,,
 0x6db3b0,0x20,snf_layers,"SNF layers: area ray, binds, slots, progressions, loader lookup",MIRRORED,engine/src/Abi/AiEngineInterface.h:72,,
 0x6db3d0,0x330,snf_layers,"SNF layers: area ray, binds, slots, progressions, loader lookup",DOC-ONLY,docs/recon.md:47,,

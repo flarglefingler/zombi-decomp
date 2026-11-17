@@ -3,8 +3,7 @@
 #include <cmath>
 
 #include "Gear/Logging/DebugSwitches.h"
-#include "Rabbids/UserInterface/Menus/debug_input.h"
-#include "Rabbids/UserInterface/Menus/debug_text.h"
+#include "Rabbids/UserInterface/Menus/DeveloperMenus.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
 #include "Rabbids/Flow/Loading/LoadingManager.h"
 #include "Rabbids/Save/SaveManager/SaveManager.h"

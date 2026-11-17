@@ -1,8 +1,20 @@
 #pragma once
 
 #include <string>
+#include <vector>
 
 #include "Gear/Types.h"
+
+// DeveloperMenus (header): DebugMenuList, CheatMenu, DebugMenu, PauseDebugMenu, DeveloperMenus, DebugInput, DebugTextLine, DebugText.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   developer_menus.h              DebugMenuList, CheatMenu, DebugMenu, PauseDebugMenu, DeveloperMenus
+//   debug_input.h                  DebugInput
+//   debug_text.h                   DebugTextLine, DebugText
+
+namespace Rabbids {
+
+class DeveloperMenus;
 
 // The three developer menus of rabbids::BasicGlobal (_global.obj's AI, 0x1018DB00): the pause menu
 // (+0x3C, vtable 0x1032C3EC, ctor 0x10122B20), the Debug pages (+0x38, vtable 0x1032C03C, ctor
@@ -13,8 +25,6 @@
 // draw with, so retail never shows them (docs/debug_features.md, 1). ZD_DEBUG=menu does both: the
 // window's F10 posts the event ([I], docs/deviations.md T346), the host prints the text over the
 // frame.
-namespace Rabbids {
-
 // The pages' list: the selection moved down or up with a wrap (0x10122110, 0x101236F0, 0x10124950)
 struct DebugMenuList {
     i32 selection = 0, first = 0, count = 0;
@@ -31,8 +41,6 @@ struct DebugMenuList {
         count = items;
     }
 };
-
-class DeveloperMenus;
 
 // BasicGlobal +0x40: the CHEAT page (0x101244A0 and its drawing and toggles)
 class CheatMenu {
@@ -165,6 +173,48 @@ private:
     PauseDebugMenu pause_;
     DebugMenu debug_;
     CheatMenu cheat_;
+};
+
+// What the developer menus read as buttons. The DLL's pages read the pads' LyN masks (io::Interface
+// vt+0xA4: A 1, B 2, X 4, Y 8, Start 0x200, up 0x1000, right 0x2000, down 0x4000, left 0x8000) and
+// the controller's menu actions 0x200..0x207; a keyboard has neither in the menus' set, so the host's
+// keys (the arrows and W, A, S, D, Return, Backspace/Escape: tools.cpp's debugMenuKey) are added
+// as the same buttons ([I], docs/deviations.md T346).
+class DebugInput {
+public:
+    // kFlyCombo is not a menu button: it stands for the pad's LB and RB held together (the Fly cheat's
+    // combination, action 1), which a keyboard has no key for; the host sends it every frame the key is held
+    enum Button : u8 { kUp, kDown, kLeft, kRight, kConfirm, kBack, kStart, kX, kY, kFlyCombo, kCount };
+
+    // A key the host saw (any thread of the frame's update)
+    static void hostPress(Button button);
+
+    // Once a frame: the pads' presses and the host's become this frame's
+    static void frame();
+
+    // This frame's press of the button
+    static bool pressed(Button button);
+};
+
+// DAT_10397C88: the printer the DLL's developer menus and debug displays draw their text with
+// (vtable +0x18: this, x, y, 0, ARGB colour, 0, text). On Wii U it was the developer overlay's; on PC
+// nothing in the DLL or the exe ever sets it, so retail draws none of it (docs/debug_features.md).
+// With the developer features on, the host draws what was printed over the frame: x and y are
+// fractions of the screen, the colour is ARGB. The lines of a frame are those printed between two
+// beginFrame calls (the Universe's update); lastFrame is the complete previous frame.
+struct DebugTextLine {
+    f32 x = 0, y = 0;
+    u32 argb = 0xFFFFFFFF;
+    std::string text;
+};
+
+class DebugText {
+public:
+    // The pointer's null test: false unless ZD_DEBUG turned a developer feature on
+    static bool available();
+    static void print(f32 x, f32 y, u32 argb, const std::string& text);
+    static void beginFrame();
+    static const std::vector<DebugTextLine>& lastFrame();
 };
 
 }  // namespace Rabbids

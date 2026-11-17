@@ -344,8 +344,8 @@ path	docs/formats/sound.md	mixer/voice.cpp
 path	docs/formats/video.md	core/VideoPlayer.fx
 path	docs/formats/video.md	core/bink.fx
 path	docs/gameplay/character_id.md	rabbids/flow/SaveManager.cpp
-path	docs/gameplay/flow/front_end.md	main_menu/menu_input.cpp
-path	docs/gameplay/flow/front_end.md	main_menu/menu_list.cpp
+path	docs/gameplay/flow/front_end.md	main_menu/MenuControls.cpp
+path	docs/gameplay/flow/front_end.md	main_menu/MenuControls.cpp
 path	docs/gameplay/game_manual.md	rabbids/flow/SaveManager.cpp
 path	docs/gameplay/gore.md	core/textureProjection.fx
 path	docs/gameplay/inventory.md	managers/drc_manager_minimap.cpp

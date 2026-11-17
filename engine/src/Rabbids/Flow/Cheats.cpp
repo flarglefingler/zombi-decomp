@@ -1,7 +1,7 @@
 #include "Rabbids/Flow/Cheats.h"
 
 #include "Rabbids/Flow/Universe.h"
-#include "Rabbids/UserInterface/Menus/debug_input.h"
+#include "Rabbids/UserInterface/Menus/DeveloperMenus.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Puppet/Puppet.h"
 #include "Gear/Logging/DebugSwitches.h"

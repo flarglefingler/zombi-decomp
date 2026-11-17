@@ -14,7 +14,7 @@ namespace Rabbids {
 // context +0x1C) runs the front end's pages and the in-game pause list on the shipped HUD_MENU
 // movie (FIRe player 8) and its HUD_MENU_COMMANDER companion (player 7); a second machine (+0x44,
 // context +0x5C, 0x101A38E0) holds the overlays (a lost pad's screen). docs/gameplay/flow/
-// front_end.md. The pages are split by concept: main_menu.cpp (the machine, the start screen, the
+// front_end.md. The pages are split by concept: MainMenu.cpp (the machine, the start screen, the
 // top menu, the pause list, the music), main_menu_options.cpp (the options and their pages),
 // main_menu_slots.cpp (the save slots).
 class MainMenu {
@@ -105,7 +105,7 @@ public:
     // and parameter 0xA9 at 0 before the music starts
     void musicSet(bool on);  // 0x101AF840
 
-    // The loading and saving screens (main_menu_loading.cpp), which the game flow's update shows
+    // The loading and saving screens (MainMenu.cpp), which the game flow's update shows
     // (0x101A0D00). 0x101A4420: the loading screen with `text`, `full` the flow's loading states'
     // (the TV's view off behind it); 0x101A48B0: the saving screen (`paused`: the flow's pause flag);
     // 0x101A6BC0: both hidden
@@ -123,7 +123,7 @@ public:
     void creditsMusicSet(bool on);  // 0x101AB600, also called by GameFlow credits
 
 private:
-    // main_menu.cpp
+    // MainMenu.cpp
     void startScreenEnter();   // 0x101AEB30
     void startScreenExit();    // 0x101AF180
     void startScreenUpdate();  // 0x101AE920
@@ -136,7 +136,7 @@ private:
     void profileWaitExit();    // 0x101AAC30
     void profileWaitUpdate();  // 0x101AAB30
 
-    // main_menu_launcher.cpp: the developer's level list (state 0xA)
+    // MainMenu.cpp: the developer's level list (state 0xA)
     void mapLauncherEnter();   // 0x101ACAA0
     void mapLauncherShow();    // 0x101AC7D0
     void mapLauncherUpdate();  // 0x101AC930

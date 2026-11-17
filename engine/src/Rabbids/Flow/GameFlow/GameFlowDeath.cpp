@@ -22,7 +22,7 @@
 #include "Rabbids/UserInterface/StringStruct.h"
 #include "Rabbids/Effects/SFXManager.h"
 #include "Gear/Logging/DebugSwitches.h"
-#include "Rabbids/UserInterface/Menus/debug_input.h"
+#include "Rabbids/UserInterface/Menus/DeveloperMenus.h"
 
 // The game flow's end of a life (the class is in GameFlow.h): what happens when the survivor dies, and the
 // rebirth rule that decides what comes next. This file holds:
