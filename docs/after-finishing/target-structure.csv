@@ -932,20 +932,20 @@ engine/src/lyn/scr/evaluator.cpp,engine/src/LyN/Script/Evaluator.cpp,move,,LyN::
 engine/src/lyn/scr/evaluator.h,engine/src/LyN/Script/Evaluator.h,move,,LyN::Script,
 engine/src/lyn/scr/format.cpp,engine/src/LyN/Script/Format.cpp,move,,LyN::Script,
 engine/src/lyn/scr/format.h,engine/src/LyN/Script/Format.h,move,,LyN::Script,
-engine/src/lyn/scr/modifier.cpp,engine/src/LyN/Script/ScriptModifier.cpp,merge-into,Script/ScriptModifier,LyN::Script,merge 1/3
-engine/src/lyn/scr/modifier.h,engine/src/LyN/Script/ScriptModifier.h,merge-into,Script/ScriptModifier,LyN::Script,merge 1/3
+engine/src/lyn/scr/modifier.cpp,engine/src/LyN/Script/ScriptModifier.cpp,merge-into,Script/ScriptModifier,LyN::Script,merge 1/2
+engine/src/lyn/scr/modifier.h,engine/src/LyN/Script/ScriptModifier.h,merge-into,Script/ScriptModifier,LyN::Script,merge 1/2
 engine/src/lyn/scr/natives.cpp,engine/src/LyN/Script/Registry.cpp,merge-into,Script/Registry,LyN::Script,merge 2/3; file=ScriptNatives.cpp
 engine/src/lyn/scr/natives.h,engine/src/LyN/Script/Registry.h,merge-into,Script/Registry,LyN::Script,merge 2/3; file=ScriptNatives.h
-engine/src/lyn/scr/program.cpp,engine/src/LyN/Script/ScriptModifier.cpp,merge-into,Script/ScriptModifier,LyN::Script,merge 3/3; file=Program.cpp
-engine/src/lyn/scr/program.h,engine/src/LyN/Script/ScriptModifier.h,merge-into,Script/ScriptModifier,LyN::Script,merge 3/3; file=Program.h
+engine/src/lyn/scr/program.cpp,engine/src/LyN/Script/ScriptRuntime.cpp,merge-into,Script/ScriptRuntime,LyN::Script,merge 3/3; file=Program.cpp; moved from ScriptModifier in wave 5.6 (include cycle: ScriptRuntime.h includes Program.h)
+engine/src/lyn/scr/program.h,engine/src/LyN/Script/ScriptRuntime.h,merge-into,Script/ScriptRuntime,LyN::Script,merge 3/3; file=Program.h; moved from ScriptModifier in wave 5.6 (include cycle: ScriptRuntime.h includes Program.h)
 engine/src/lyn/scr/registry.cpp,engine/src/LyN/Script/Registry.cpp,move,,LyN::Script,
 engine/src/lyn/scr/registry.h,engine/src/LyN/Script/Registry.h,move,,LyN::Script,
-engine/src/lyn/scr/rule_states.cpp,engine/src/LyN/Script/ScriptRuntime.cpp,merge-into,Script/ScriptRuntime,LyN::Script,merge 2/2; file=RuleStates.cpp
-engine/src/lyn/scr/rule_states.h,engine/src/LyN/Script/ScriptRuntime.h,merge-into,Script/ScriptRuntime,LyN::Script,merge 2/2; file=RuleStates.h
+engine/src/lyn/scr/rule_states.cpp,engine/src/LyN/Script/ScriptRuntime.cpp,merge-into,Script/ScriptRuntime,LyN::Script,merge 2/3; file=RuleStates.cpp
+engine/src/lyn/scr/rule_states.h,engine/src/LyN/Script/ScriptRuntime.h,merge-into,Script/ScriptRuntime,LyN::Script,merge 2/3; file=RuleStates.h
 engine/src/lyn/scr/runtime.cpp,engine/src/LyN/Script/ScriptRuntime.cpp,move,,LyN::Script,
 engine/src/lyn/scr/runtime.h,engine/src/LyN/Script/ScriptRuntime.h,move,,LyN::Script,
-engine/src/lyn/scr/world_reinit.cpp,engine/src/LyN/Script/ScriptModifier.cpp,merge-into,Script/ScriptModifier,LyN::Script,merge 2/3
-engine/src/lyn/scr/world_reinit.h,engine/src/LyN/Script/ScriptModifier.h,merge-into,Script/ScriptModifier,LyN::Script,merge 2/3
+engine/src/lyn/scr/world_reinit.cpp,engine/src/LyN/Script/ScriptModifier.cpp,merge-into,Script/ScriptModifier,LyN::Script,merge 2/2
+engine/src/lyn/scr/world_reinit.h,engine/src/LyN/Script/ScriptModifier.h,merge-into,Script/ScriptModifier,LyN::Script,merge 2/2
 engine/src/lyn/skl/modifier.cpp,engine/src/LyN/Skeleton/SkeletonModifier.cpp,move,,LyN::Skeleton,
 engine/src/lyn/skl/modifier.h,engine/src/LyN/Skeleton/SkeletonModifier.h,move,,LyN::Skeleton,
 engine/src/lyn/skl/natives.cpp,engine/src/LyN/Skeleton/Skeleton.cpp,merge-into,Skeleton/Skeleton,LyN::Skeleton,merge 2/2; file=SkeletonNatives.cpp
