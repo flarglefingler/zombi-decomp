@@ -111,6 +111,7 @@ type,LyN::MotionLibrary,,PairData,engine/src/LyN/MotionLibrary/Solver/Solver.cpp
 type,LyN::MotionLibrary,,PairData2,engine/src/LyN/MotionLibrary/Solver/Solver.cpp,,,invented,,"added: wave 5.1d readability rewrite: file-local constants, steps and renamed names of QueryRecord, WorldQuery, Rays, ShapeMesh, MeshTree, Shapes, ConvexPolytope, Islands, Solver",applied
 type,LyN::MotionLibrary,Common,,engine/src/LyN/MotionLibrary/Solver/Solver.cpp,,,invented,renamed or folded by the rewrite,"removed: wave 5.1d readability rewrite: file-local constants, steps and renamed names of QueryRecord, WorldQuery, Rays, ShapeMesh, MeshTree, Shapes, ConvexPolytope, Islands, Solver",applied
 type,LyN::MotionLibrary,Common2,,engine/src/LyN/MotionLibrary/Solver/Solver.cpp,,,invented,renamed or folded by the rewrite,"removed: wave 5.1d readability rewrite: file-local constants, steps and renamed names of QueryRecord, WorldQuery, Rays, ShapeMesh, MeshTree, Shapes, ConvexPolytope, Islands, Solver",applied
+type,LyN::Sound::SoundKit,,LocalizerMode,engine/src/LyN/Sound/SnkKit.h,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
 type,Rabbids,,BehaviourId,engine/src/Rabbids/Behaviours/Behaviour.h,,,invented,,"added: wave 4 readability rewrite (4.1a-b): a literal, a step or a type gets a name",applied
 type,Rabbids,,FinishAction,engine/src/Rabbids/Behaviours/Player/PlayerFinishHim.cpp,,,invented,,"added: wave 4 readability rewrite (4.1a-b): a literal, a step or a type gets a name",applied
 type,Rabbids,,Pull,engine/src/Rabbids/Behaviours/Player/PlayerFinishHim.cpp,,,invented,,"added: wave 4 readability rewrite (4.1a-b): a literal, a step or a type gets a name",applied
@@ -756,6 +757,17 @@ method,FIRe::Model,zd_Start,start,engine/src/abi/ai_model.h,,,invented,,"D1: the
 method,FIRe::Model,zd_Update,update,engine/src/abi/ai_model.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 method,LyN::MotionLibrary::Builder,,maxNaNToNew,engine/src/LyN/MotionLibrary/Shapes/MeshTree.cpp,,,invented,,"added: wave 5.1d readability rewrite: file-local constants, steps and renamed names of QueryRecord, WorldQuery, Rays, ShapeMesh, MeshTree, Shapes, ConvexPolytope, Islands, Solver",applied
 method,LyN::MotionLibrary::Builder,hi,,engine/src/LyN/MotionLibrary/Shapes/MeshTree.cpp,,,invented,renamed or folded by the rewrite,"removed: wave 5.1d readability rewrite: file-local constants, steps and renamed names of QueryRecord, WorldQuery, Rays, ShapeMesh, MeshTree, Shapes, ConvexPolytope, Islands, Solver",applied
+method,LyN::Sound,,ringAdvance,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+method,LyN::Sound,,ringBehind,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+method,LyN::Sound,,roomSettings,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+method,LyN::Sound,,toMilliseconds,engine/src/LyN/Sound/SLib/Mixer/Mixer.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+method,LyN::Sound,,musicOf,engine/src/LyN/Sound/SnlModifier.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+method,LyN::Sound,advance,,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,renamed or folded by the rewrite,removed: wave 5.5a readability rewrite: a name the rewrite renamed or dropped,applied
+method,LyN::Sound,behind,,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,renamed or folded by the rewrite,removed: wave 5.5a readability rewrite: a name the rewrite renamed or dropped,applied
+method,LyN::Sound,ms,,engine/src/LyN/Sound/SLib/Mixer/Mixer.cpp,,,invented,renamed or folded by the rewrite,removed: wave 5.5a readability rewrite: a name the rewrite renamed or dropped,applied
+method,LyN::Sound,music,,engine/src/LyN/Sound/SnlModifier.cpp,,,invented,renamed or folded by the rewrite,removed: wave 5.5a readability rewrite: a name the rewrite renamed or dropped,applied
+method,LyN::Sound,roundAwayFromZero,,engine/src/LyN/Sound/SLib/Mixer/Volume.cpp,,,invented,renamed or folded by the rewrite,removed: wave 5.5a readability rewrite: a name the rewrite renamed or dropped,applied
+method,LyN::Sound,settings,,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,renamed or folded by the rewrite,removed: wave 5.5a readability rewrite: a name the rewrite renamed or dropped,applied
 method,Rabbids::ActorDetector,,attackerForgetIfDying,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
 method,Rabbids::ActorDetector,,detectedPlayerMemory,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
 method,Rabbids::ActorDetector,,omniscienceTimerTick,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
@@ -1868,6 +1880,10 @@ member,LyN::MotionLibrary::RigidBody,,centerOfMass_,engine/src/LyN/MotionLibrary
 member,LyN::MotionLibrary::RigidBody,,inverseInertia_,engine/src/LyN/MotionLibrary/RigidBody.h,,,invented,,"added: wave 5.1a readability rewrite: file-local constants, steps and renamed names of Body, Math, RigidBody, MotWorld, Polytope, PolytopeContacts, CollideTriangle, CollideBox, Broadphase",applied
 member,LyN::MotionLibrary::RigidBody,,inverseMass_,engine/src/LyN/MotionLibrary/RigidBody.h,,,invented,,"added: wave 5.1a readability rewrite: file-local constants, steps and renamed names of Body, Math, RigidBody, MotWorld, Polytope, PolytopeContacts, CollideTriangle, CollideBox, Broadphase",applied
 member,LyN::MotionLibrary::RigidBody,com_,,engine/src/LyN/MotionLibrary/RigidBody.h,,,invented,renamed or folded by the rewrite,"removed: wave 5.1a readability rewrite: file-local constants, steps and renamed names of Body, Math, RigidBody, MotWorld, Polytope, PolytopeContacts, CollideTriangle, CollideBox, Broadphase",applied
+member,LyN::Sound::SnlModifier,,curr_,engine/src/LyN/Sound/SnlModifier.h,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+member,LyN::Sound::SnlModifier,,nextIdx_,engine/src/LyN/Sound/SnlModifier.h,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+member,LyN::Sound::SnlModifier,,next_,engine/src/LyN/Sound/SnlModifier.h,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+member,LyN::Sound::SnlModifier,,old_,engine/src/LyN/Sound/SnlModifier.h,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
 member,Rabbids::AI_Paffable,,banking_,engine/src/Rabbids/Gameplay/Hazards/Paffable.h,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 member,Rabbids::AI_Paffable,,initialBanking_,engine/src/Rabbids/Gameplay/Hazards/Paffable.h,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 member,Rabbids::AI_Paffable,,initialSight_,engine/src/Rabbids/Gameplay/Hazards/Paffable.h,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
@@ -3418,6 +3434,212 @@ constant,LyN::Physics,,kExeFlagAbsent,engine/src/LyN/Physics/Queries.cpp,,,inven
 constant,LyN::Physics,,kMoveModeKeyframed,engine/src/LyN/Physics/Queries.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
 constant,LyN::Physics,,kNoContactTime,engine/src/LyN/Physics/Queries.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
 constant,LyN::Physics,,kHighWordShift,engine/src/LyN/Physics/Queries.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kBitsPerByte,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kBitsPerWord,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kByteMask,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kCombDelayDivisor,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kCombDelaySeconds,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kDampMax,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kDampMin,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kDbToLogGain,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kDecayEndGain,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kDecayMax,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kDecayMin,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kDensityMax,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kDensityPerCent,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kDeviceOutputBase,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kEchoMaxDelayMs,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kEchoMillisecondsPerSecond,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kEchoMinDelayMs,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kEffectEcho,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kEffectNone,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kEffectReverb,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kFallbackStepPerUpdate,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kFeedbackBase,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kFeedbackDensityShare,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kFilterHzMax,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kFilterHzMin,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kFirstFloatWord,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kFirstPackedWord,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kLateOutputGain,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kMaxGroupDepth,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kMillisecondsPerSecond,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kMinPresetWeight,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kPredelayDivisor,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kPresetFloatTolerance,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kReflectionDelayMaxMs,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kReflectionOutputGain,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kReverbDelayMaxMs,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kRoomGainDbMax,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kRoomLevelDbMax,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kRoomLevelDbMin,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kRoomSizeMax,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kRoomSizeMin,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kRoomSizeReference,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kSecondsPerMillisecond,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kSendOverride,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kSendRelative,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kSwapFirstUpdateLimit,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kCategoryEditorNameBytes,engine/src/LyN/Sound/SLib/Mixer/Mix.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kCategoryFileVersion,engine/src/LyN/Sound/SLib/Mixer/Mix.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kCategoryNodeVersion,engine/src/LyN/Sound/SLib/Mixer/Mix.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kFirstGlobalSource,engine/src/LyN/Sound/SLib/Mixer/Mix.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kLastGlobalSource,engine/src/LyN/Sound/SLib/Mixer/Mix.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kLastInstanceSource,engine/src/LyN/Sound/SLib/Mixer/Mix.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kMaxCategories,engine/src/LyN/Sound/SLib/Mixer/Mix.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kMaxCategoryDepth,engine/src/LyN/Sound/SLib/Mixer/Mix.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kModeHold,engine/src/LyN/Sound/SLib/Mixer/Mix.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kModeMoveToTarget,engine/src/LyN/Sound/SLib/Mixer/Mix.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kModeWrap,engine/src/LyN/Sound/SLib/Mixer/Mix.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kPerOwnerBit,engine/src/LyN/Sound/SLib/Mixer/Mix.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kStateFollowing,engine/src/LyN/Sound/SLib/Mixer/Mix.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kStateHeld,engine/src/LyN/Sound/SLib/Mixer/Mix.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kStateMoving,engine/src/LyN/Sound/SLib/Mixer/Mix.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kBlackmanConstant,engine/src/LyN/Sound/SLib/Mixer/Mixer.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kBlackmanFirstCosine,engine/src/LyN/Sound/SLib/Mixer/Mixer.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kBlackmanSecondCosine,engine/src/LyN/Sound/SLib/Mixer/Mixer.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kNanosecondsPerMicrosecond,engine/src/LyN/Sound/SLib/Mixer/Mixer.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kNanosecondsPerMillisecond,engine/src/LyN/Sound/SLib/Mixer/Mixer.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kNanosecondsPerSecond,engine/src/LyN/Sound/SLib/Mixer/Mixer.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kSincZeroLimit,engine/src/LyN/Sound/SLib/Mixer/Mixer.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kBoxAxisBits,engine/src/LyN/Sound/SLib/Mixer/Positioning.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kLogMillibelsPerDecade,engine/src/LyN/Sound/SLib/Mixer/Positioning.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kPanDynamicBit,engine/src/LyN/Sound/SLib/Mixer/Positioning.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kPanModeDistanceBlend,engine/src/LyN/Sound/SLib/Mixer/Positioning.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kPanModeDynamic,engine/src/LyN/Sound/SLib/Mixer/Positioning.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kPanModeFixed,engine/src/LyN/Sound/SLib/Mixer/Positioning.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kPanModeMask,engine/src/LyN/Sound/SLib/Mixer/Positioning.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kPanRandomPosition,engine/src/LyN/Sound/SLib/Mixer/Positioning.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kPanReverseBlend,engine/src/LyN/Sound/SLib/Mixer/Positioning.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kPanTableHalfSpan,engine/src/LyN/Sound/SLib/Mixer/Positioning.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kPanTableLast,engine/src/LyN/Sound/SLib/Mixer/Positioning.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kPanTableLastSegment,engine/src/LyN/Sound/SLib/Mixer/Positioning.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kPanTableMillibels,engine/src/LyN/Sound/SLib/Mixer/Positioning.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kPanChannels,engine/src/LyN/Sound/SLib/Mixer/Positioning.h,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kFirstVoiceId,engine/src/LyN/Sound/SLib/Mixer/SLibMixer.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kMaxCutoffHz,engine/src/LyN/Sound/SLib/Mixer/SLibMixer.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kMaxOneOverQ,engine/src/LyN/Sound/SLib/Mixer/SLibMixer.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kMaxPitch,engine/src/LyN/Sound/SLib/Mixer/SLibMixer.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kMinCutoffHz,engine/src/LyN/Sound/SLib/Mixer/SLibMixer.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kMinOneOverQ,engine/src/LyN/Sound/SLib/Mixer/SLibMixer.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kMinPitch,engine/src/LyN/Sound/SLib/Mixer/SLibMixer.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kHistoryFrames,engine/src/LyN/Sound/SLib/Mixer/Voice.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kGainTableDivisor,engine/src/LyN/Sound/SLib/Mixer/Volume.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kGainTableEntries,engine/src/LyN/Sound/SLib/Mixer/Volume.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kGainTableSteps,engine/src/LyN/Sound/SLib/Mixer/Volume.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kGainToUnits,engine/src/LyN/Sound/SLib/Mixer/Volume.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kGainUnitsPerStep,engine/src/LyN/Sound/SLib/Mixer/Volume.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kLevelOfZeroGain,engine/src/LyN/Sound/SLib/Mixer/Volume.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kLevelUnitsPerLog10,engine/src/LyN/Sound/SLib/Mixer/Volume.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kLog10Entries,engine/src/LyN/Sound/SLib/Mixer/Volume.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kLog10LastIndex,engine/src/LyN/Sound/SLib/Mixer/Volume.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kLog10Sentinel,engine/src/LyN/Sound/SLib/Mixer/Volume.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kSignShift,engine/src/LyN/Sound/SLib/Mixer/Volume.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kDefaultBlockAlign,engine/src/LyN/Sound/SLib/SLibStream.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kFlushPassLimit,engine/src/LyN/Sound/SLib/SLibStream.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kReadyFilledSamples,engine/src/LyN/Sound/SLib/SLibStream.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kRingSampleBits,engine/src/LyN/Sound/SLib/SLibStream.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kInstanceParamCount,engine/src/LyN/Sound/SLib/SlibAI.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kInstanceParamFirst,engine/src/LyN/Sound/SLib/SlibAI.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kMergeSourceWins,engine/src/LyN/Sound/SLib/SlibAI.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kSlibTypeMultiPlayer,engine/src/LyN/Sound/SLib/SlibAI.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kSpyCodeSndInstanceOwnerSet,engine/src/LyN/Sound/SLib/SlibAI.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kSpyCodeSndInstanceParamSet,engine/src/LyN/Sound/SLib/SlibAI.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kSpyCodeSndInstancePause,engine/src/LyN/Sound/SLib/SlibAI.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kSpyCodeSndInstancePosSet,engine/src/LyN/Sound/SLib/SlibAI.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kSpyCodeSndInstanceResume,engine/src/LyN/Sound/SLib/SlibAI.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kSpyCodeSndInstanceStop,engine/src/LyN/Sound/SLib/SlibAI.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kSpyCodeSndPlay,engine/src/LyN/Sound/SLib/SlibAI.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kSwitchVariableLimit,engine/src/LyN/Sound/SLib/SlibAI.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kFileMinusOne,engine/src/LyN/Sound/SnkKit.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kMinimumKitVersion,engine/src/LyN/Sound/SnkKit.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kTriggerHeaderSize,engine/src/LyN/Sound/SnkKit.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kTriggerSizeMask,engine/src/LyN/Sound/SnkKit.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kObjectFlagSectorOff,engine/src/LyN/Sound/SnkKitModifier.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kLinkVersionFadeScales,engine/src/LyN/Sound/SnlModifier.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kLinkVersionMixAndBackDelays,engine/src/LyN/Sound/SnlModifier.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kLinkVersionTransitionMode,engine/src/LyN/Sound/SnlModifier.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kLinkVersionUnsupported,engine/src/LyN/Sound/SnlModifier.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kMillibelPerDecibel,engine/src/LyN/Sound/SnlModifier.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kNearlySilentVolume,engine/src/LyN/Sound/SnlModifier.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kSilentVolume,engine/src/LyN/Sound/SnlModifier.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kFollowOrientation,engine/src/LyN/Sound/SoundNatives.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kFollowPosition,engine/src/LyN/Sound/SoundNatives.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kFollowWholeObject,engine/src/LyN/Sound/SoundNatives.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kPlayFlagNoLoop,engine/src/LyN/Sound/SoundNatives.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kScriptWordSndPlay,engine/src/LyN/Sound/SoundNatives.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kScriptWordSndStop,engine/src/LyN/Sound/SoundNatives.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kSignalSoundPlayFlags,engine/src/LyN/Sound/SoundNatives.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kSlibPlayLoop,engine/src/LyN/Sound/SoundNatives.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kSlibPlayNoLoop,engine/src/LyN/Sound/SoundNatives.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kCameraMicroId,engine/src/LyN/Sound/SoundWorld.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kControlActiveFromAnySector,engine/src/LyN/Sound/SoundWorld.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kControlActiveFromAnySectorInFile,engine/src/LyN/Sound/SoundWorld.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kFieldFlagGlobal,engine/src/LyN/Sound/SoundWorld.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kFieldFlagGlobalNotEnabled,engine/src/LyN/Sound/SoundWorld.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kFieldFlagLayer0,engine/src/LyN/Sound/SoundWorld.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kFieldFlagLayer1,engine/src/LyN/Sound/SoundWorld.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kFollowWholeObject,engine/src/LyN/Sound/SoundWorld.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kLayerCount,engine/src/LyN/Sound/SoundWorld.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kLimitKindCount,engine/src/LyN/Sound/SoundWorld.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kLimitKindCountResets,engine/src/LyN/Sound/SoundWorld.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kLimitKindCustom,engine/src/LyN/Sound/SoundWorld.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kLimitKindNone,engine/src/LyN/Sound/SoundWorld.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kLocalizerObjectsMode3,engine/src/LyN/Sound/SoundWorld.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kLocalizerObjectsMode4,engine/src/LyN/Sound/SoundWorld.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kLocalizerObjectsMode7,engine/src/LyN/Sound/SoundWorld.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kLocalizerRandomZonePoint,engine/src/LyN/Sound/SoundWorld.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kNoZoneIndex,engine/src/LyN/Sound/SoundWorld.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kOcclusionOpenFrequency,engine/src/LyN/Sound/SoundWorld.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kSignalActivate,engine/src/LyN/Sound/SoundWorld.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kSignalControlActivate,engine/src/LyN/Sound/SoundWorld.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kSignalControlDeactivate,engine/src/LyN/Sound/SoundWorld.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kSignalDeactivate,engine/src/LyN/Sound/SoundWorld.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kSlotCount,engine/src/LyN/Sound/SoundWorld.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kStateInitial,engine/src/LyN/Sound/SoundWorld.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kStateLimitReached,engine/src/LyN/Sound/SoundWorld.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kStateNothingToDo,engine/src/LyN/Sound/SoundWorld.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kStatePlayDone,engine/src/LyN/Sound/SoundWorld.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kStatePlaying,engine/src/LyN/Sound/SoundWorld.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kStatePlayingStoppable,engine/src/LyN/Sound/SoundWorld.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kStateRearm,engine/src/LyN/Sound/SoundWorld.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kStateWaitingToPlay,engine/src/LyN/Sound/SoundWorld.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kStopModeInvertMask,engine/src/LyN/Sound/SoundWorld.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kStopModeInverted,engine/src/LyN/Sound/SoundWorld.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kStopModeLimitKindCountResets,engine/src/LyN/Sound/SoundWorld.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kStopModeLimitKindMask,engine/src/LyN/Sound/SoundWorld.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kStopUpdateLimit,engine/src/LyN/Sound/SoundWorld.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kTriggerUnavailable,engine/src/LyN/Sound/SoundWorld.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kBindTypeLine,engine/src/LyN/Sound/SoundWorldInspect.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kBindTypePerimeter,engine/src/LyN/Sound/SoundWorldInspect.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kGridStep,engine/src/LyN/Sound/SoundWorldInspect.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kJumpThreshold,engine/src/LyN/Sound/SoundWorldInspect.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kMaxGridSide,engine/src/LyN/Sound/SoundWorldInspect.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kOffGridValue,engine/src/LyN/Sound/SoundWorldInspect.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,,kProbeHeightAboveFloor,engine/src/LyN/Sound/SoundWorldInspect.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound,kScale,,engine/src/LyN/Sound/SLib/Mixer/Volume.cpp,,,invented,renamed or folded by the rewrite,removed: wave 5.5a readability rewrite: a name the rewrite renamed or dropped,applied
+constant,LyN::Sound::GroupInserts,,kMaxGroupDepth,engine/src/LyN/Sound/SLib/Mixer/Mix.h,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound::GroupInserts,,kOutputDevice,engine/src/LyN/Sound/SLib/Mixer/Mix.h,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound::GroupInserts,,kTypeLowPassCutoff,engine/src/LyN/Sound/SLib/Mixer/Mix.h,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound::GroupInserts,,kTypePanBounds,engine/src/LyN/Sound/SLib/Mixer/Mix.h,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound::GroupInserts,,kTypeVolume3dScale,engine/src/LyN/Sound/SLib/Mixer/Mix.h,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound::MixerCommandBatch,,kCommandCapacity,engine/src/LyN/Sound/SLib/Mixer/Mixer.h,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound::MixerCommandBatch,,kMatrixCapacity,engine/src/LyN/Sound/SLib/Mixer/Mixer.h,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound::MixerStats,,kDefaultPeriodSeconds,engine/src/LyN/Sound/SLib/Mixer/Mixer.h,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound::PanThresholds,,kDefaultInner,engine/src/LyN/Sound/SLib/Mixer/Positioning.h,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound::PanThresholds,,kDefaultOuter,engine/src/LyN/Sound/SLib/Mixer/Positioning.h,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound::Reverb,,kCombCount,engine/src/LyN/Sound/SLib/Mixer/AuxBus.h,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound::SlibAi,,kListenerCount,engine/src/LyN/Sound/SLib/SlibAI.h,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound::SnlModifier,,kDefaultPlayFlags,engine/src/LyN/Sound/SnlModifier.h,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound::SnlModifier,,kPlayFlagStartAtNextUpdate,engine/src/LyN/Sound/SnlModifier.h,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound::SnlModifier,,kStateChangeBack,engine/src/LyN/Sound/SnlModifier.h,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound::SnlModifier,,kStateChanging,engine/src/LyN/Sound/SnlModifier.h,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound::SnlModifier,,kStateIdle,engine/src/LyN/Sound/SnlModifier.h,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound::SnlModifier,,kStatePlaying,engine/src/LyN/Sound/SnlModifier.h,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound::SnlModifier,,kStateStopped,engine/src/LyN/Sound/SnlModifier.h,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound::SnlModifier,,kStateWaitingForCue,engine/src/LyN/Sound/SnlModifier.h,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound::SoundKit,,kLocalizerRangeObject,engine/src/LyN/Sound/SnkKit.h,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Sound::SoundKit,,kLocalizerZoneNone,engine/src/LyN/Sound/SnkKit.h,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
 constant,Rabbids,,kLogPlayerAsks,engine/src/Rabbids/Audio/Music.cpp,,,invented,,"added: wave 4 readability rewrite (4.9a): a literal, a step or a type gets a name",applied
 constant,Rabbids,,kLogRequestRefused,engine/src/Rabbids/Audio/Music.cpp,,,invented,,"added: wave 4 readability rewrite (4.9a): a literal, a step or a type gets a name",applied
 constant,Rabbids,,kLogRequestStarted,engine/src/Rabbids/Audio/Music.cpp,,,invented,,"added: wave 4 readability rewrite (4.9a): a literal, a step or a type gets a name",applied
@@ -9559,6 +9781,10 @@ constant,sharedLib::test,,kStateLeft,engine/src/Rabbids/Triggers/TriggerTestObje
 constant,sharedLib::test,,kStateOutside,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
 constant,sharedLib::test,,kZoneModifierCount,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
 constant,sharedLib::test,,kZoneObjectCapacity,engine/src/Rabbids/Triggers/TriggerTestObjects.cpp,,,invented,,"added: wave 4 readability rewrite (4.6b): a literal, a step or a type gets a name",applied
+enumerator,LyN::Sound::SoundKit::LocalizerMode,,kLocalizerChannelCentres,engine/src/LyN/Sound/SnkKit.h,,,invented,enum LocalizerMode,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+enumerator,LyN::Sound::SoundKit::LocalizerMode,,kLocalizerChannelObjects,engine/src/LyN/Sound/SnkKit.h,,,invented,enum LocalizerMode,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+enumerator,LyN::Sound::SoundKit::LocalizerMode,,kLocalizerTowardsCentre,engine/src/LyN/Sound/SnkKit.h,,,invented,enum LocalizerMode,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+enumerator,LyN::Sound::SoundKit::LocalizerMode,,kLocalizerWeightedCentre,engine/src/LyN/Sound/SnkKit.h,,,invented,enum LocalizerMode,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
 enumerator,Rabbids::AiDirectorItem,,kAiDirectorItemCount,engine/src/Rabbids/UserInterface/Menus/DeveloperMenus.cpp,,,invented,enum AiDirectorItem,"added: wave 4 readability rewrite (4.7c): a literal, a step or a type gets a name",applied
 enumerator,Rabbids::AiDirectorItem,,kAiDirectorItemDifficultyMax,engine/src/Rabbids/UserInterface/Menus/DeveloperMenus.cpp,,,invented,enum AiDirectorItem,"added: wave 4 readability rewrite (4.7c): a literal, a step or a type gets a name",applied
 enumerator,Rabbids::AiDirectorItem,,kAiDirectorItemDisplayNotes,engine/src/Rabbids/UserInterface/Menus/DeveloperMenus.cpp,,,invented,enum AiDirectorItem,"added: wave 4 readability rewrite (4.7c): a literal, a step or a type gets a name",applied

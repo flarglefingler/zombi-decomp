@@ -13,11 +13,14 @@
 #include "Sound/SLib/Mixer/SLibMixer.h"
 #include "Sound/SLib/Resources/Wave.h"
 
-// Wave data for voices, loaded on a background thread (the original's "SLib Streaming
-// Thread", 0x5D3900). Waves in the SndStream_Common archives (ambience beds, music, voice)
-// and very long ones are streamed: a ring buffer per voice is refilled from the archive in
-// small reads, so a 57-second bed never sits unpacked in memory. The rest are loaded whole
-// once and kept, like SLib's resident waves.
+// The wave data of the voices, loaded on a background thread (the original's "SLib Streaming Thread", 0x5D3900).
+//   Streamer   hands a voice its Source: a wave in a SndStream_Common archive (ambience beds, music, voice) and a very
+//              long one is streamed (a ring buffer per voice, refilled from the archive in small reads, so a
+//              57-second bed never sits unpacked in memory); the rest are loaded whole once and kept, like SLib's
+//              resident waves. Streamer::StreamSource is the streamed Source (defined in SLibStream.cpp).
+// Not merged from other files (SLibStream.h / SLibStream.cpp). Docs: docs/formats/sound.md, docs/performance_report.md
+// (the audio thread), docs/after-finishing/lyn-log-codes.md (the 9004 and 9005 lines).
+
 namespace LyN::Sound {
 
 class Streamer {

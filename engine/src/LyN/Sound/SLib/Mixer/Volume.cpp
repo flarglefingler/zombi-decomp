@@ -1,19 +1,40 @@
+#include "Sound/SLib/Mixer/Volume.h"
+
 #include <array>
 #include <bit>
 #include <cmath>
 
-#include "Sound/SLib/Mixer/Volume.h"
+// The exe's two table conversions of the volume maths: linearToMb (0x5C2C30, a linear gain to millibels through a
+// table of 256 steps) and log10Table (0x5C4BB0, log10 of a value in (0, 1] through a 512-entry table). Both
+// interpolate the exe's own tables, so every conversion rounds as the exe does. Built with -ffp-contract=off: no float
+// expression here may be split, factored or reassociated, and the tables are the exe's data (Volume.h declares both
+// functions).
+// Was: GainTables.cpp.
 
 namespace LyN::Sound {
 
 namespace {
+
+// The sizes of the exe's tables
+constexpr size_t kLog10Entries = 512;      // 0x5C4BB0: samples of log10 over (0.0076, 1]
+constexpr u32 kLog10LastIndex = 511;       // the last sample, the smallest x it reads
+constexpr size_t kGainTableEntries = 257;  // 0x5C2C30: 256 steps and the unread entry past them
+constexpr u32 kGainTableSteps = 256;       // the steps of 1 / 128 of the gain
+
+// The generator of the gain table (see GainTable)
+constexpr f64 kGainTableDivisor = 128.0;        // the gain of step k is k / 128
+constexpr f64 kGainUnitsPerStep = 781.25;       // 100000 / 128: a step's gain in 1e-5
+constexpr f64 kLevelUnitsPerLog10 = 2000000.0;  // 2000 mB per decade, in thousandths of a millibel
+constexpr i32 kLevelOfZeroGain = -8000000;      // step 0's level (-8000 mB), where log10 has no value
 
 // 0x5C4BB0's table: 512 samples of log10 over (0.0076, 1], the sample points (DAT_00C8A298) and the
 // values (DAT_00C8AA98), as float bits. The points are 1 - k x 0.9 / 255 for k below 256 and
 // 0.1 x 0.99^(k - 255) from there (every one rounds to the exe's float), and a value is the float of
 // log10 of its point except seven entries, 1 to 4 ulp away from the correctly rounded one (their
 // log10 was taken near 1, where the exe's tool lost bits), so both tables are kept as the exe has them.
-constexpr std::array<u32, 512> kLog10Points = {
+// Header row of both tables (names, not data): the entry k is read as std::bit_cast<f32>(kLog10Points[k]) = x_k
+// and std::bit_cast<f32>(kLog10Values[k]) = log10(x_k); nine entries to a row, so a row starts at k = 9 x row.
+constexpr std::array<u32, kLog10Entries> kLog10Points = {
     0x3F800000, 0x3F7F18B2, 0x3F7E3165, 0x3F7D4A17, 0x3F7C62C9, 0x3F7B7B7B, 0x3F7A942E, 0x3F79ACE0, 0x3F78C592,
     0x3F77DE45, 0x3F76F6F7, 0x3F760FA9, 0x3F75285C, 0x3F74410E, 0x3F7359C0, 0x3F727272, 0x3F718B25, 0x3F70A3D7,
     0x3F6FBC89, 0x3F6ED53C, 0x3F6DEDEE, 0x3F6D06A0, 0x3F6C1F53, 0x3F6B3805, 0x3F6A50B7, 0x3F696969, 0x3F68821C,
@@ -73,7 +94,7 @@ constexpr std::array<u32, 512> kLog10Points = {
     0x3C0625D3, 0x3C04CE68, 0x3C037A6C, 0x3C0229D6, 0x3C00DC9F, 0x3BFF2577, 0x3BFC984B, 0x3BFA11A6,
 };
 
-constexpr std::array<u32, 512> kLog10Values = {
+constexpr std::array<u32, kLog10Entries> kLog10Values = {
     0x00000000, 0xBAC94355, 0xBB499EC1, 0xBB977BF3, 0xBBCA56E0, 0xBBFD607E, 0xBC184C91, 0xBC320093, 0xBC4BCC70,
     0xBC65B054, 0xBC7FAC6C, 0xBC8CE073, 0xBC99F6F8, 0xBCA719DC, 0xBCB44935, 0xBCC1851E, 0xBCCECDAC, 0xBCDC22FA,
     0xBCE9851E, 0xBCF6F432, 0xBD023827, 0xBD08FCC7, 0xBD0FC805, 0xBD1699EE, 0xBD1D728F, 0xBD2451F5, 0xBD2B382E,
@@ -138,18 +159,20 @@ constexpr std::array<u32, 512> kLog10Values = {
 // -8,000,000 for k = 0) at 256 steps of 1 / 128. Both are generated from those formulas, which match the
 // exe's tables entry for entry (tools/sound_rng_golden.py checks the function over them).
 struct GainTable {
-    std::array<i32, 257> gain{};
-    std::array<i32, 257> level{};
+    std::array<i32, kGainTableEntries> gain{};   // DAT_00C89840: step k's gain in 1e-5
+    std::array<i32, kGainTableEntries> level{};  // DAT_00C89C40: step k's level in thousandths of a millibel
+
     GainTable() {
-        level[0] = -8000000;
-        for (u32 k = 0; k < 256; k++) {
-            gain[k] = i32(f64(k) * 781.25);
-            if (k) level[k] = i32(2000000.0 * std::log10(f64(k) / 128.0));
+        level[0] = kLevelOfZeroGain;
+
+        for (u32 k = 0; k < kGainTableSteps; k++) {
+            gain[k] = i32(f64(k) * kGainUnitsPerStep);
+            if (k) level[k] = i32(kLevelUnitsPerLog10 * std::log10(f64(k) / kGainTableDivisor));
         }
 
         // The exe's tables are followed by other data: the entry past the last gain is never read, since a
         // gain of 199,218 (index 255) or more answers +600 first
-        gain[256] = level[256] = 0;
+        gain[kGainTableSteps] = level[kGainTableSteps] = 0;
     }
 };
 
@@ -158,30 +181,38 @@ const GainTable& gainTable() {
     return table;
 }
 
-constexpr f32 kScale = 100000.0f;       // DAT_00D25104
-constexpr f32 kStepsPerUnit = 128.0f;   // DAT_00C72A84
+// The float constants of 0x5C2C30 (their data addresses are the exe's)
+constexpr f32 kGainToUnits = 100000.0f;     // DAT_00D25104: a linear gain in 1e-5
+constexpr f32 kStepsPerUnit = 128.0f;       // DAT_00C72A84: the table's steps per 1.0 of gain
 constexpr f32 kGainUnit = 9.99999975e-06f;  // DAT_00C6C3B0: 1e-5
-constexpr f32 kLevelUnit = 0.001f;      // DAT_00D2506C
-constexpr f32 kHalf = 0.5f;             // DAT_00D2509C
+constexpr f32 kLevelUnit = 0.001f;          // DAT_00D2506C: a table level in millibels
+constexpr f32 kHalf = 0.5f;                 // DAT_00D2509C
 
-i32 roundAwayFromZero(f32 f) { return i32(f <= 0.0f ? f - kHalf : f + kHalf); }
+// 0x5C4BB0: log10 of a value at or below the table's last sample (0.0076314984) is this sentinel, which ends up
+// as silence
+constexpr f32 kLog10Sentinel = -1000.0f;
+
+// The shift that spreads a 32-bit integer's sign bit over the word (0x5C2C30's branch-free select)
+constexpr int kSignShift = 31;
 
 }  // namespace
 
 Millibel linearToMb(f32 gain) {
     const GainTable& table = gainTable();
-    const i32 scaled = roundAwayFromZero(gain * kScale);
+    const i32 scaled = roundAway(gain * kGainToUnits);
     if (table.gain[255] <= scaled) return kMaxVolume;
     if (scaled <= table.gain[0]) return kSilence;
-    const u32 step = u32(roundAwayFromZero(gain * kStepsPerUnit));
+
+    const u32 step = u32(roundAway(gain * kStepsPerUnit));
 
     // The step whose gain is below the value, by a mask the exe computes without a branch
-    const u32 below = u32((table.gain[step] - scaled) >> 31);
-    const u32 k = ((step - 1) & ~below) | (step & below);
-    const f32 level0 = f32(table.level[k]) * kLevelUnit;
-    const f32 level1 = f32(table.level[k + 1]) * kLevelUnit;
-    const f32 gain0 = f32(table.gain[k]) * kGainUnit;
-    const f32 gain1 = f32(table.gain[k + 1]) * kGainUnit;
+    const u32 below = u32((table.gain[step] - scaled) >> kSignShift);
+    const u32 lowerStep = ((step - 1) & ~below) | (step & below);
+
+    const f32 level0 = f32(table.level[lowerStep]) * kLevelUnit;
+    const f32 level1 = f32(table.level[lowerStep + 1]) * kLevelUnit;
+    const f32 gain0 = f32(table.gain[lowerStep]) * kGainUnit;
+    const f32 gain1 = f32(table.gain[lowerStep + 1]) * kGainUnit;
     const f32 mb = ((level0 - level1) / (gain0 - gain1)) * (gain - gain0) + level0;
 
     return mb > 0.0f ? i32(mb + kHalf) : i32(mb - kHalf);
@@ -189,8 +220,11 @@ Millibel linearToMb(f32 gain) {
 
 f32 log10Table(f32 x) {
     if (1.0f <= x) return 0.0f;
-    if (x <= std::bit_cast<f32>(kLog10Points[511])) return -1000.0f;
-    u32 low = 0, high = 511;
+    if (x <= std::bit_cast<f32>(kLog10Points[kLog10LastIndex])) return kLog10Sentinel;
+
+    // Bisect for the two samples around x (the points fall from 1)
+    u32 low = 0;
+    u32 high = kLog10LastIndex;
     do {
         const u32 middle = (low + high) >> 1;
         if (x - std::bit_cast<f32>(kLog10Points[middle]) < 0.0f) {
@@ -199,8 +233,12 @@ f32 log10Table(f32 x) {
             high = middle;
         }
     } while (high - low > 1);
-    const f32 x0 = std::bit_cast<f32>(kLog10Points[low]), x1 = std::bit_cast<f32>(kLog10Points[high]);
-    const f32 y0 = std::bit_cast<f32>(kLog10Values[low]), y1 = std::bit_cast<f32>(kLog10Values[high]);
+
+    // The line through the two samples (x0, y0) and (x1, y1), read at x; x_k is a point, y_k its log10
+    const f32 x0 = std::bit_cast<f32>(kLog10Points[low]);
+    const f32 x1 = std::bit_cast<f32>(kLog10Points[high]);
+    const f32 y0 = std::bit_cast<f32>(kLog10Values[low]);
+    const f32 y1 = std::bit_cast<f32>(kLog10Values[high]);
 
     return ((y0 - y1) / (x0 - x1)) * (x - x0) + y0;
 }

@@ -971,7 +971,7 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 Batches (about 50 sources each, cut between groups): **5.5a** (52 sources: `SoundNatives`, `SnkKit`, `SnlModifier`, `SoundWorld`, `SlibAI`, `SLibStream`, ...); **5.5b** (46 sources: `ChainSource`, `PlayModes`, `Set`, `Wave`, `Smx`, `Propagation`, ...).
 
-**Status (5.5a merged, 2026-11-17)**: `SnkKit`, `SnkKitModifier`, `SnlModifier`, `Positioning`, `Mix`, `AuxBus` and `Mixer` are merged and `Volume` renamed ([cleanup-plan.md](cleanup-plan.md) section 12, "5.5a"); the map changed in four places because of include cycles (the kit player and the sound system; `volume` and `Set`) and one rename (`Positioning`). The tables below are the groups as merged.
+**Status (5.5a merged, 2026-11-17)**: `SnkKit`, `SnkKitModifier`, `SnlModifier`, `Positioning`, `Mix`, `AuxBus` and `Mixer` are merged and `Volume` renamed ([cleanup-plan.md](cleanup-plan.md) section 12, "5.5a"); the map changed in four places because of include cycles (the kit player and the sound system; `volume` and `Set`) and one rename (`Positioning`). The rewrite (29 files, 6,326 to 7,466 lines) cut no function. 5.5b is next. The tables below are the groups as merged.
 
 Groups (the folder is the target's folder; a file that only moves is not listed):
 

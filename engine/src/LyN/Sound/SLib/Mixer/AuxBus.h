@@ -1,22 +1,25 @@
 #pragma once
 
+#include <array>
 #include <functional>
 #include <memory>
 #include <optional>
 #include <unordered_map>
 #include <vector>
-#include <array>
 
+#include "Gear/Types.h"
 #include "K3D/Curve.h"
 #include "Sound/SLib/Resources/Smx.h"
-#include "Gear/Types.h"
 
-// AuxBus (header): AuxBus, EchoSettings, Echo, ReverbSettings, Reverb.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   AuxBus.h                           AuxBus
-//   Echo.h                             EchoSettings, Echo
-//   Reverb.h                           ReverbSettings, Reverb
+// SLib's auxiliary buses and the two effects they run (the room reverb and the echo).
+//   EchoSettings, Echo       the echo of an aux slot (effect class 0): its parameters and a delay-line model of it.
+//   ReverbSettings, Reverb   the room reverb of an aux slot (effect class 1): its parameters and a stereo comb model.
+//   AuxBus                   one bus per aux slot: picks the snapshot's effect preset, sums the group sends and runs
+//                            the effect's own transition (0x5DDF90); it hands the mixer the settings to apply.
+// Was: Echo.h (EchoSettings, Echo), Reverb.h (ReverbSettings, Reverb), AuxBus.h (AuxBus). The AuxBus block comes
+// last so that the effect classes it returns are declared before it.
+// Docs: docs/deviations.md (11: the effects are functional models, not XAPOFX bit-exact),
+// docs/formats/sound.md (Environmental processing, the project mix's class 3).
 
 namespace LyN::Sound {
 
@@ -28,7 +31,7 @@ namespace LyN::Sound {
 // public (docs/deviations.md 11).
 struct EchoSettings {
     bool enabled = false;
-    f32 wetGain = 0;   // the aux voice's volume (linear)
+    f32 wetGain = 0;  // the aux voice's volume (linear)
     f32 delayMs = 100;
     f32 feedback = 0.5f;
 };
@@ -73,6 +76,9 @@ public:
     void process(f32* output, const f32* sends, u32 frames);
 
 private:
+    // The parallel feedback combs of the late reverb (each one a delay line with a damping filter)
+    static constexpr int kCombCount = 4;
+
     struct Comb {
         std::vector<f32> delay;
         size_t cursor = 0;
@@ -83,7 +89,7 @@ private:
     ReverbSettings settings_;
     std::vector<f32> predelay_;
     size_t preCursor_ = 0;
-    std::array<Comb, 4> combs_;
+    std::array<Comb, kCombCount> combs_;
 };
 
 // SLib's auxiliary bus (0x5DDF90): snapshot selection and the effect's own transition. One bus per aux

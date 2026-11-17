@@ -1,18 +1,20 @@
 #pragma once
 
-#include <vector>
 #include <atomic>
 #include <chrono>
 #include <span>
+#include <vector>
 
 #include "Gear/Types.h"
 
-// Mixer (header): MixerKernel, MixerStats, MixerCommand, MixerCommandBatch.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   kernel.h                           MixerKernel
-//   stats.h                            MixerStats
-//   commands.h                         MixerCommand, MixerCommandBatch
+// The audio mixer's own parts, the ones that do not mirror a game class (the mixer itself is in SLibMixer.h).
+//   MixerKernel        the windowed-sinc interpolation table a voice resamples with, and mixerKernelForStep().
+//   MixerStats         ZD_AUDIO_STATS: how the render callback is doing (nothing here is the game's).
+//   MixerCommand       what the game thread asks of a voice, kept in order until the audio thread applies it.
+//   MixerCommandBatch  the two lists of commands the game thread and the audio thread swap.
+// Was: kernel.h (MixerKernel), stats.h (MixerStats), commands.h (MixerCommand, MixerCommandBatch).
+// Docs: docs/formats/sound.md (Output), docs/engine.md (Profiling and loading: ZD_AUDIO_STATS),
+// docs/performance_report.md (the audio thread).
 
 namespace LyN::Sound {
 
@@ -26,7 +28,7 @@ struct MixerKernel {
     f32 cutoff = 1;         // relative to the source's Nyquist frequency
     std::vector<f32> rows;  // (kPhases + 1) x kTaps
 
-    explicit MixerKernel(f32 fc);
+    explicit MixerKernel(f32 cutoffFraction);
 };
 
 // The kernels a voice can use. A source played faster than the output rate needs a lower cutoff against
@@ -58,8 +60,11 @@ public:
     void report(bool final = false);
 
 private:
+    // The seconds between two reports when ZD_AUDIO_STATS is 1 (a larger value is the period itself)
+    static constexpr int kDefaultPeriodSeconds = 10;
+
     bool enabled_ = false;
-    Clock::duration period_ = std::chrono::seconds(10);
+    Clock::duration period_ = std::chrono::seconds(kDefaultPeriodSeconds);
     Clock::time_point lastReport_;
     std::atomic<u64> callbacks_{0};
     std::atomic<i64> maxNs_{0};
@@ -80,10 +85,10 @@ private:
 struct MixerCommand {
     enum class Kind : u8 { Gain, Matrix, Pitch, Filter, ReverbSend, EchoSend, Stop, Pause };
     Kind kind = Kind::Stop;
-    bool flag = false;     // Pause: paused
+    bool flag = false;  // Pause: paused
     u32 voice = 0;
     f32 a = 0, b = 0, c = 0;  // Gain: left, right. Pitch: pitch. Filter: low, high, 1/Q. A send: gain
-    u32 matrixAt = 0;      // Matrix: where its gains are in the batch's float list, and how many
+    u32 matrixAt = 0;         // Matrix: where its gains are in the batch's float list, and how many
     u32 matrixCount = 0;
 };
 
@@ -94,9 +99,13 @@ struct MixerCommandBatch {
     std::vector<MixerCommand> commands;
     std::vector<f32> matrices;  // the Matrix commands' gains, one run after the other
 
+    // What the two lists reserve, so that they rarely grow on the audio thread's side
+    static constexpr size_t kCommandCapacity = 4096;
+    static constexpr size_t kMatrixCapacity = 16384;
+
     MixerCommandBatch() {
-        commands.reserve(4096);
-        matrices.reserve(16384);
+        commands.reserve(kCommandCapacity);
+        matrices.reserve(kMatrixCapacity);
     }
 
     void add(const MixerCommand& command) { commands.push_back(command); }

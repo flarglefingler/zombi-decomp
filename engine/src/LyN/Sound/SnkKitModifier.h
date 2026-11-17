@@ -6,21 +6,23 @@
 #include <vector>
 
 #include "Abi/Reflection.h"
+#include "Abi/SnkInterface.h"
+#include "BigFile/Archive.h"
 #include "Gear/Math/Math.h"
 #include "K3D/Visibility.h"
+#include "Objects/modifier.h"
 #include "Sound/SLib/System/system.h"
 #include "Sound/SnkKit.h"
 #include "Zones/Zone.h"
-#include "BigFile/Archive.h"
-#include "Objects/modifier.h"
-#include "Abi/SnkInterface.h"
 
-// SnkKitModifier (header): KitModifier, SnkInterface.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   SnkKitModifier.h                       (no class of its own)
-//   SnkKitModifier.h                     KitModifier
-//   SnkInterface.h                     SnkInterface
+// The sound kit modifier of a run-time object, the sound kit player it steps, and the engine's snk::Interface.
+//   KitPlayer     a sound kit's player: the data at the kit component's +0x48 that the per-frame update 0x6E0240
+//                 steps (play and stop timers and counts, the object's zones, the instances it started).
+//   KitModifier   the sound kit modifier (component class 22, .skm): a run-time object's kit and its player.
+//   SnkInterface  the engine's snk::Interface: the banks of a run-time object's kits, loaded through the sound system.
+// Was: kit_player.h (KitPlayer), kit_modifier.h / kit_modifier.cpp (KitModifier), SnkInterface.h / SnkInterface.cpp
+// (SnkInterface).
+// Docs: docs/formats/sound.md (the sound kit and its player).
 
 namespace LyN::Sound {
 
@@ -28,6 +30,7 @@ class System;
 
 }  // namespace LyN::Sound
 
+// Forward declarations of the types of other modules that the code below names.
 namespace LyN::Objects {
 class GameObject;
 }
@@ -35,12 +38,12 @@ namespace LyN::Zones {
 class Modifier;
 }
 
+namespace LyN::Sound {
+
 // A sound kit's player: the data at the kit component's +0x48 (created by the loader 0x80B8B0, reset by 0x813BE0)
 // that the per-frame update 0x6E0240 (the modifier's vt+0x38) steps. The scene's sound objects keep theirs in
 // snd::SoundWorld; a run-time object's kit modifier keeps its own (Sound/SnkKitModifier.h), stepped by its object's
 // apply at the object's turn, which is where the exe runs it.
-namespace LyN::Sound {
-
 struct KitPlayer {
     u32 objectKey = 0;
     u32 componentKey = 0;
@@ -50,16 +53,19 @@ struct KitPlayer {
     Gear::Mat4 transform;
     Gear::Vec3 position;
     Gear::Vec3 axes[3];
-    bool applied = false;             // active at load: the player runs
-    std::vector<LyN::Zones::Zone> zones;     // the object's event zones, in component order
-    std::vector<const LyN::Zones::Modifier*>
-        zoneModifiers;  // a run-time object's: the zones' modifiers, in the same order
-    int state = 0;                    // +0x64
-    f32 playTimer = 0;                // +0x68
-    f32 stopTimer = 0;                // +0x6C
-    u16 playCount = 0;                // +0x70
-    u16 stopCount = 0;                // +0x72
-    u32 signals = 0;                  // +0x54: 1/4 activation, 2/8 deactivation
+    bool applied = false;  // active at load: the player runs
+
+    std::vector<LyN::Zones::Zone> zones;  // the object's event zones, in component order
+
+    // a run-time object's: the zones' modifiers, in the same order
+    std::vector<const LyN::Zones::Modifier*> zoneModifiers;
+
+    int state = 0;                              // +0x64
+    f32 playTimer = 0;                          // +0x68
+    f32 stopTimer = 0;                          // +0x6C
+    u16 playCount = 0;                          // +0x70
+    u16 stopCount = 0;                          // +0x72
+    u32 signals = 0;                            // +0x54: 1/4 activation, 2/8 deactivation
     std::vector<System::InstanceId> instances;  // +0x5C list
 
     // The instance list's nodes (0x14 bytes) also keep, for localizer mode 1, the offset of the sound from the object
@@ -71,7 +77,8 @@ struct KitPlayer {
     LyN::Objects::GameObject* owner = nullptr;
 
     // Whose switch values its instances read (SLib's instance +0x14C): a run-time kit's is its modifier (what the
-    // gamecode's SND_SwitchSet names, Sound/SLib/System/modifier_owner.h), the scene's the player itself; 0: the player's address
+    // gamecode's SND_SwitchSet names, Sound/SLib/System/modifier_owner.h), the scene's the player itself; 0: the
+    // player's address
     Owner switchOwner = 0;
 
     // The scene's sound objects the gamecode doesn't run (no AI instance, so no engine object): the object pass's
@@ -84,10 +91,6 @@ struct KitPlayer {
     bool sectorOff = false;
     bool sectorHeld = false;
 };
-
-}  // namespace LyN::Sound
-
-namespace LyN::Sound {
 
 // The sound kit modifier (component class 22, .skm; vtable 0xCA4B50, loader 0x80B8B0) of a
 // run-time object (World/Objects.h): its kit, whose banks (+0x3C, count +0x38) the gamecode plays
@@ -103,14 +106,16 @@ public:
     }
 
     // A copy has the kit, not its player: that is made when it first steps
-    KitModifier(const KitModifier& o) : LyN::Objects::Modifier(o), kit_(o.kit_), merged_(o.merged_) {}
+    KitModifier(const KitModifier& other) : LyN::Objects::Modifier(other), kit_(other.kit_), merged_(other.merged_) {}
 
     // The unload (vt+0x10, 0x75F140): the player's instances destroyed
     ~KitModifier() override;
 
     // Reads the .skm. Throws core::LoadError.
     static std::unique_ptr<KitModifier> load(const LyN::BigFile::Library& library, u32 skmKey, u32 objectKey);
+
     std::unique_ptr<LyN::Objects::Modifier> copy() const override { return std::make_unique<KitModifier>(*this); }
+
     void applyChanged(bool applies, bool flag) override;
 
     // vt+0x38 (0x6E0240): the kit player's update
@@ -118,6 +123,7 @@ public:
 
     // The kit's player (the data at +0x48): none until the modifier first steps in a sound world
     KitPlayer* player() const { return player_.get(); }
+
     void playerSet(std::unique_ptr<KitPlayer> player) { player_ = std::move(player); }
 
     const SoundKit& kit() const { return kit_; }
@@ -125,6 +131,7 @@ public:
     // [I] A bank of this kit a merge replaced (snk::Interface::kitBankSet), owned by the sound system;
     // null for the kit's own
     const SnkBank* mergedBank(u32 bank) const { return bank < merged_.size() ? merged_[bank] : nullptr; }
+
     void mergedBankSet(u32 bank, const SnkBank* merged) {
         if (merged_.size() <= bank) merged_.resize(bank + 1, nullptr);
         merged_[bank] = merged;
@@ -145,6 +152,7 @@ public:
 
     // 0x6E5C40: the kit's bank of that index (the bank the System caches, as the handle).
     const SnkBank* kitBankGet(MDF* kit, u32 bank) override;
+
     void kitBankSet(MDF* kit, u32 bank, const SnkBank* merged) override;
 
 private:

@@ -2,21 +2,30 @@
 
 #include "Gear/Logging/Log.h"
 #include "Objects/GameObject.h"
-#include "Sound/SoundWorld.h"
 #include "Objects/modifier.h"
 #include "Sound/SLib/System/system.h"
+#include "Sound/SoundWorld.h"
 
-// SnkKitModifier (source): see the parts below.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   SnkKitModifier.cpp                   (no class of its own)
-//   SnkInterface.cpp                   (no class of its own)
+// The run-time sound kit modifier and the engine's snk::Interface.
+//   KitModifier   load reads the .skm (parseSoundKit); the apply and the unload hand the kit's player to the sound
+//                 world (SoundWorld::kitApply, kitApplyChanged, kitPlayerRelease), which steps it.
+//   SnkInterface  0x6E5C40: the kit's bank of an index, by way of the sound system's bank cache.
+// Was: kit_modifier.cpp (KitModifier), SnkInterface.cpp (SnkInterface).
+// Docs: docs/formats/sound.md (the sound kit and its player).
 
 namespace LyN::Sound {
+
+namespace {
+
+// +0x18 of a run-time object: the inactive bit (the object's sector went inactive, 0x632E70; KitPlayer::sectorOff)
+constexpr u32 kObjectFlagSectorOff = 0x10000;
+
+}  // namespace
 
 std::unique_ptr<KitModifier> KitModifier::load(const LyN::BigFile::Library& library, u32 skmKey, u32 objectKey) {
     auto bytes = library.read(skmKey);
     if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", skmKey));
+
     return std::make_unique<KitModifier>(skmKey, objectKey, parseSoundKit(LyN::Resource::Resource(std::move(*bytes))));
 }
 
@@ -31,7 +40,8 @@ void KitModifier::applyChanged(bool applies, bool flag) {
     // ZOMBI.exe 0x75EFC0, the sound-kit modifier's vtable +0x9C.
     if (!owner()) return;
     if (flag && !(owner()->control & LyN::Objects::GameObject::kControlApplied)) return;
-    if (!flag && (owner()->flags & 0x10000)) return;
+    if (!flag && (owner()->flags & kObjectFlagSectorOff)) return;
+
     if (SoundWorld* world = SoundWorld::active()) world->kitApplyChanged(*this, applies, flag);
 }
 
@@ -41,15 +51,18 @@ void KitModifier::apply(f32 dt) {
 }
 
 const SnkBank* SnkInterface::kitBankGet(MDF* kit, u32 bank) {
-    const auto* k = dynamic_cast<const KitModifier*>(LyN::Objects::Modifier::from(kit));
-    if (!k || !system_ || !k->kit().useBank || bank >= k->kit().banks.size()) return nullptr;
-    if (const SnkBank* merged = k->mergedBank(bank)) return merged;
-    return reinterpret_cast<const SnkBank*>(system_->bank(k->kit().banks[bank]).get());
+    const auto* kitModifier = dynamic_cast<const KitModifier*>(LyN::Objects::Modifier::from(kit));
+    if (!kitModifier || !system_ || !kitModifier->kit().useBank || bank >= kitModifier->kit().banks.size())
+        return nullptr;
+
+    if (const SnkBank* merged = kitModifier->mergedBank(bank)) return merged;
+
+    return reinterpret_cast<const SnkBank*>(system_->bank(kitModifier->kit().banks[bank]).get());
 }
 
 void SnkInterface::kitBankSet(MDF* kit, u32 bank, const SnkBank* merged) {
-    auto* k = dynamic_cast<KitModifier*>(LyN::Objects::Modifier::from(kit));
-    if (k && merged) k->mergedBankSet(bank, merged);
+    auto* kitModifier = dynamic_cast<KitModifier*>(LyN::Objects::Modifier::from(kit));
+    if (kitModifier && merged) kitModifier->mergedBankSet(bank, merged);
 }
 
 }  // namespace LyN::Sound

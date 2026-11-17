@@ -8,10 +8,14 @@
 #include "Abi/SLibAi.h"
 #include "Sound/SLib/System/system.h"
 
-// The engine's slib::ai (Abi/SLibAi.h; the exe's slib::ai_Implementation, 0xD20FB0) over the
-// sound system (Sound/SLib/System/system.h): the gamecode's plays of bank items, switch variables, instance
-// parameters and the instances that follow an object. The SND_* natives go through it too
-// (Sound/SoundNatives.h), as the exe's go through DAT_00DF81FC.
+// The engine's slib::ai (Abi/SLibAi.h; the exe's slib::ai_Implementation, 0xD20FB0) over the sound system
+// (Sound/SLib/System/system.h).
+//   SlibAi  the gamecode's plays of bank items, switch variables, instance parameters, the instances that follow an
+//           object, the listeners it sets and the output's mute and volume. The SND_* natives go through it too
+//           (Sound/SoundNatives.h), as the exe's go through DAT_00DF81FC.
+// Not merged with another file (no "Was:" line).
+// Docs: docs/formats/sound.md (the gamecode's interface).
+
 namespace LyN::Sound {
 
 class SlibAi final : public slib::ai {
@@ -25,18 +29,19 @@ public:
     System* system() const { return system_; }
 
     // --- slib::ai ---
-    void stop(const SLibSound* sound, OBJ* owner) override;                     // 0xC32280
-    f32 soundDurationGet(const SLibSound* sound) override;                        // 0xC323A0
-    void switchSet(MDF* owner, i32 variable, i32 value) override;                  // 0xC32510
-    i32 play(const SLibSound* sound, u32 flags, MDF* owner) override;          // 0xC33040
-    void instanceStop(i32 instance) override { stop(instance); }                      // 0xC32D60
-    void instancePause(i32 instance) override;                                        // 0xC32950
-    void instanceResume(i32 instance) override;                                       // 0xC32A10
-    void instanceParamSet(i32 instance, u32 id, f32 value) override;                  // 0xC32B90
+    void stop(const SLibSound* sound, OBJ* owner) override;                  // 0xC32280
+    f32 soundDurationGet(const SLibSound* sound) override;                   // 0xC323A0
+    void switchSet(MDF* owner, i32 variable, i32 value) override;            // 0xC32510
+    i32 play(const SLibSound* sound, u32 flags, MDF* owner) override;        // 0xC33040
+    void instanceStop(i32 instance) override { stop(instance); }             // 0xC32D60
+    void instancePause(i32 instance) override;                               // 0xC32950
+    void instanceResume(i32 instance) override;                              // 0xC32A10
+    void instanceParamSet(i32 instance, u32 id, f32 value) override;         // 0xC32B90
 
     // 0xC32AF0
     void instanceOwnerSet(i32 instance, OBJ* object, i32 position, i32 orientation, i32 mode) override;
-    void instancePosSet(i32 instance, const Gear::Vec3* position) override;           // 0xC32C10
+
+    void instancePosSet(i32 instance, const Gear::Vec3* position) override;  // 0xC32C10
     const SLibSound* bankItemGet(const SnkBank* bank, u32 item) override;    // 0xC33180
 
     // 0xC33120
@@ -48,10 +53,11 @@ public:
         return system_ && system_->signalTest(trackMask, u32(id));
     }  // 0xC32380
 
-    void listenerPositionSet(u32 listener, const Gear::Vec3* position) override;     // 0xC333E0
-    void listenerObjectSet(u32 listener, OBJ* object) override;                   // 0xC333C0
+    void listenerPositionSet(u32 listener, const Gear::Vec3* position) override;          // 0xC333E0
+    void listenerObjectSet(u32 listener, OBJ* object) override;                           // 0xC333C0
     void environmentListenerSet(OBJ* object) override { environmentListener_ = object; }  // 0xC337B0
-    void emitterRegister(OBJ* object, u32 bone) override;                          // 0xC33640
+    void emitterRegister(OBJ* object, u32 bone) override;                                 // 0xC33640
+
     void outputMuteSet(bool mute) override {
         outputMuted_ = mute;
         if (system_) system_->mixer().setMasterGain(outputMuted_ ? 0.0f : outputGain_);
@@ -79,19 +85,23 @@ public:
     std::vector<System::InstanceId> takeStarted() { return std::exchange(started_, {}); }
 
 private:
+    // The number of listeners (0xC333E0 and 0xC333C0 take a listener below 16)
+    static constexpr u32 kListenerCount = 16;
+
     System* system_ = nullptr;
 
     // The merged banks (bankMerge), which the kits that took them point at: kept as long as the interface
     std::vector<std::unique_ptr<Bank>> mergedBanks_;
     f32 outputGain_ = 1.0f;
     bool outputMuted_ = false;
+
     struct Listener {
         OBJ* object = nullptr;
         Gear::Vec3 position{};
         bool positionFixed = false;
     };
 
-    Listener listeners_[16];
+    Listener listeners_[kListenerCount];
     OBJ* environmentListener_ = nullptr;
 
     // The instances following an object, by the object's reference: [I] one destroyed (an

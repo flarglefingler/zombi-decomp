@@ -137,3 +137,5 @@ address 0x51E2BAEB 3
 address 0xF70A8149 3
 # wave 5.2b, the rewrite of COB, Reaper, Dyn, CollisionModifier, DynamicsModifier and Queries: the "none" index 0xFFFFFFFF of the loaders and the reaper became one named constant per file (kNone, kNoTriangle, kNoMaterialId, ...); the comments that cite it keep the rest
 address 0xFFFFFFFF 17
+# wave 5.5a, the rewrite of SoundWorld: the stop mode's limit-kind byte mask 0x00FF0000 became a named constant (kStopModeLimitKindMask); the comment that cites it keeps the other
+address 0x00FF0000 1

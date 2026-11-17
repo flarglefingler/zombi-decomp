@@ -2,14 +2,39 @@
 
 #include <functional>
 
-// Mix (source): see the parts below.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   Mix.cpp                      (no class of its own)
-//   Mix.cpp               (no class of its own)
-//   Category.cpp                       (no class of its own)
+// The scene-mix tables of Mix.h: MixFiles' per-file records, the tag-19 volume of a game value (startParamVolume,
+// stepParamVolume) and the category file's reader (parseCategories). MixDucking and GroupInserts are inline in the
+// header. The spec of the snapshots is docs/formats/sound.md.
+// Was: mix_files.cpp, mix_param_volume.cpp, Category.cpp.
 
 namespace LyN::Sound {
+
+namespace {
+
+// 0x5EF840: the sources a tag-19 object can name (source 0 is the time)
+constexpr u32 kLastInstanceSource = 0x10;  // sources 1..16 are the instance parameters 0..15
+constexpr u32 kFirstGlobalSource = 0x11;   // sources 0x11..0x30 are the global parameters 0..31
+constexpr u32 kLastGlobalSource = 0x30;    // the last source that names a parameter
+
+// 0x5EF6D0: the states of a tag-19 object (ParamVolumeState::state)
+constexpr int kStateFollowing = 0;  // follows the source and reads the curve
+constexpr int kStateHeld = 1;       // holds the curve's last value
+constexpr int kStateMoving = 2;     // moves to the object's target
+
+// 0x5EF8B0: what the object does when the smoothed x leaves the curve's range (SceneMix::ParamVolume::mode)
+constexpr u32 kModeWrap = 0;          // wraps around
+constexpr u32 kModeHold = 1;          // holds the end and stops following
+constexpr u32 kModeMoveToTarget = 3;  // moves to the object's target (any other mode clamps)
+
+// The category file (Categories.sca, 0x5CB200)
+constexpr u32 kCategoryFileVersion = 5;          // the version word the file starts with
+constexpr u16 kCategoryNodeVersion = 1;          // the version word each node starts with
+constexpr u32 kMaxCategoryDepth = 16;  // [I] a limit of the reader, not of the exe: it guards a corrupt tree
+constexpr size_t kMaxCategories = 256;  // [I] a limit of the reader, not of the exe
+constexpr size_t kCategoryEditorNameBytes = 64;  // the node's editor name field
+constexpr u32 kPerOwnerBit = 1;  // category +8 bit 0 at 0x5CB200
+
+}  // namespace
 
 void MixFiles::begin() {
     registered_ = nullptr;
@@ -21,6 +46,7 @@ bool MixFiles::registerExcluded(const SceneMix& mix) {
     if (!registered_) {
         registered_ = &mix;
         excluded_.insert(mix.excludedKeys.begin(), mix.excludedKeys.end());  // zd_AIRegistry_Register
+
         return true;
     }
 
@@ -32,7 +58,8 @@ bool MixFiles::excludes(u32 setKey) const { return registered_ && excluded_.coun
 void MixFiles::add(const SceneMix& mix, f32 weight) {
     for (const SceneMix::MixFile& file : mix.mixFileLevels) {
         if (records_.size() >= kRecords) return;  // the table is full: the rest of the list is not looked at
-        Record& record = records_[file.key];      // a new record starts at zero
+
+        Record& record = records_[file.key];  // a new record starts at zero
         if (!mix.overriding) {
             record.sum += roundAway(f32(file.level) * weight);
             continue;
@@ -43,6 +70,7 @@ void MixFiles::add(const SceneMix& mix, f32 weight) {
             record.priority[1] = record.priority[0];
             record.level[1] = record.level[0];
             record.weight[1] = record.weight[0];
+
             record.priority[0] = mix.priority;
             record.level[0] = file.level;
             record.weight[0] = weight;
@@ -55,9 +83,10 @@ void MixFiles::add(const SceneMix& mix, f32 weight) {
 }
 
 Millibel MixFiles::level(u32 setKey, Millibel base) const {
-    const auto it = records_.find(setKey);
-    if (it == records_.end()) return base;
-    const Record& record = it->second;
+    const auto found = records_.find(setKey);
+    if (found == records_.end()) return base;
+
+    const Record& record = found->second;
     if (record.priority[0] == 0) return base + record.sum;
 
     // Overriding: the lower priority first, then the higher one on that result, each moving the level
@@ -82,10 +111,10 @@ void follow(ParamVolumeState& state, const SceneMix::ParamVolume& config, const 
     const u32 source = config.source;
     if (source == 0) {
         state.source += dt;
-    } else if (source <= 0x10) {
+    } else if (source <= kLastInstanceSource) {
         state.source = sources.instance ? sources.instance[source - 1] : 0.0f;  // instance +0xD8 + source x 4
-    } else if (source <= 0x30) {
-        state.source = sources.global ? sources.global[source - 0x11] : 0.0f;   // 0xD9C79C + source x 4
+    } else if (source <= kLastGlobalSource) {
+        state.source = sources.global ? sources.global[source - kFirstGlobalSource] : 0.0f;  // 0xD9C79C + source x 4
     }
 
     state.smoothed = (state.source - state.smoothed) * config.smooth + state.smoothed;
@@ -102,7 +131,7 @@ void evaluate(ParamVolumeState& state, const SceneMix::ParamVolume& config, cons
 
     const f32 bound = x < lo ? lo : hi;
     switch (config.mode) {
-        case 0:  // wraps around
+        case kModeWrap:
             if (x < lo) {
                 do x += hi - lo;
                 while (x < lo);
@@ -114,13 +143,14 @@ void evaluate(ParamVolumeState& state, const SceneMix::ParamVolume& config, cons
             state.smoothed = x;
             state.y = curve.evaluate(x);
             return;
-        case 1:  // holds the end and stops following
+        case kModeHold:
             state.smoothed = bound;
             state.y = curve.evaluate(bound);
-            state.state = 1;
+            state.state = kStateHeld;
             return;
-        case 3:  // moves from the value it has to the object's target at a rate of target - y over `rate` s
-            state.state = 2;
+        case kModeMoveToTarget:
+            // moves from the value it has to the object's target at a rate of target - y over `rate` s
+            state.state = kStateMoving;
             state.smoothed = (config.target - state.y) / config.rate;
             return;
         default:  // clamps
@@ -133,6 +163,7 @@ void evaluate(ParamVolumeState& state, const SceneMix::ParamVolume& config, cons
 // 0x5EF7F0: unless the object is muted, round(y x 100) mB
 Millibel apply(const ParamVolumeState& state, const SceneMix::ParamVolume& config) {
     if (config.mute != 0) return 0;
+
     return roundAway(state.y * 100.0f);
 }
 
@@ -151,18 +182,20 @@ ParamVolumeState startParamVolume(const LyN::K3D::Curve* curve) {
 Millibel stepParamVolume(ParamVolumeState& state, const SceneMix::ParamVolume& config, const LyN::K3D::Curve* curve,
                          const ParamVolumeSources& sources, f32 dt) {
     switch (state.state) {
-        case 0:
+        case kStateFollowing:
             if (!curve) return 0;  // the object's curve (+0x18) is 0: nothing happens
+
             follow(state, config, sources, dt);
             evaluate(state, config, *curve);
+
             return apply(state, config);
-        case 1:
+        case kStateHeld:
             return apply(state, config);
-        case 2: {
+        case kStateMoving: {
             const f32 speed = state.smoothed;
             state.y = dt * speed + state.y;
             if ((0.0f < speed && config.target <= state.y) || (speed < 0.0f && state.y <= config.target)) {
-                state.state = 1;
+                state.state = kStateHeld;
                 state.y = config.target;
             }
 
@@ -175,31 +208,41 @@ Millibel stepParamVolume(ParamVolumeState& state, const SceneMix::ParamVolume& c
 
 std::vector<Category> parseCategories(const LyN::Resource::Resource& resource) {
     resource.expectTag("SCA_");
-    LyN::Resource::Reader r(resource.data());
-    if (r.readU32() != 5) throw Gear::LoadError("category file version is not 5");
-    const u32 roots = r.readU32();
+
+    LyN::Resource::Reader reader(resource.data());
+    if (reader.readU32() != kCategoryFileVersion) throw Gear::LoadError("category file version is not 5");
+
+    const u32 roots = reader.readU32();
     std::vector<Category> categories;
+
     std::function<void(u32, u32)> readNode = [&](u32 parent, u32 depth) {
-        if (depth > 16 || categories.size() >= 256) throw Gear::LoadError("category tree exceeds limits");
-        if (r.readU16() != 1) throw Gear::LoadError("category node version is not 1");
-        r.readFixedString(64); // editor name, the key below is the run-time identity
-        r.readU32();           // colour
-        Category c;
-        c.id = r.readU32();
-        c.parent = parent;
-        c.maximum = r.readU32();
-        r.readU32();           // unused field
-        c.perOwner = (r.readU32() & 1) != 0;
-        r.readU32();           // unused field
-        r.readU32();           // enabled in all shipped nodes
-        c.stealEqual = r.readU32() != 0;
-        const u32 children = r.readU32();
-        categories.push_back(c);
-        for (u32 i = 0; i < children; i++) readNode(c.id, depth + 1);
+        if (depth > kMaxCategoryDepth || categories.size() >= kMaxCategories)
+            throw Gear::LoadError("category tree exceeds limits");
+        if (reader.readU16() != kCategoryNodeVersion) throw Gear::LoadError("category node version is not 1");
+
+        reader.readFixedString(kCategoryEditorNameBytes);  // editor name, the key below is the run-time identity
+        reader.readU32();  // colour
+
+        Category category;
+        category.id = reader.readU32();
+        category.parent = parent;
+        category.maximum = reader.readU32();
+        reader.readU32();  // unused field
+        category.perOwner = (reader.readU32() & kPerOwnerBit) != 0;
+        reader.readU32();  // unused field
+        reader.readU32();  // enabled in all shipped nodes
+        category.stealEqual = reader.readU32() != 0;
+
+        const u32 children = reader.readU32();
+        categories.push_back(category);
+
+        for (u32 i = 0; i < children; i++) readNode(category.id, depth + 1);
     };
 
     for (u32 i = 0; i < roots; i++) readNode(0, 0);
-    if (r.remaining()) throw Gear::LoadError("category file has trailing data");
+
+    if (reader.remaining()) throw Gear::LoadError("category file has trailing data");
+
     return categories;
 }
 

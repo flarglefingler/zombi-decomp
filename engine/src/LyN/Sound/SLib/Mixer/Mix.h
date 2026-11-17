@@ -1,23 +1,27 @@
 #pragma once
 
 #include <array>
+#include <bit>
 #include <unordered_map>
 #include <unordered_set>
-#include <bit>
 #include <vector>
 
 #include "Sound/SLib/Resources/Smx.h"
 #include "K3D/Curve.h"
 #include "Resource/ResourceContainer.h"
 
-// Mix (header): MixFiles, MixDucking, ActiveGroupInsert, GroupInserts, ParamVolumeState, ParamVolumeSources, Category.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   Mix.h                        MixFiles
-//   Mix.h                      MixDucking
-//   Mix.h                ActiveGroupInsert, GroupInserts
-//   Mix.h                 ParamVolumeState, ParamVolumeSources
-//   Category.h                         Category
+// What the scene-mix snapshots (SceneMix, Smx.h) add to the mixer each frame, and the playing-limit categories.
+// The first four are SLib tables that the frame's reset (0x5DF870) clears and the snapshots' updates fill
+// (0x5DBF40, 0x5DFB20):
+//   MixFiles           the per-file levels and the excluded files of the snapshots (tags 14, 17, 18)
+//   MixDucking         the cap on the summed weights of a mix's instances (tag 20, exclusive ducking)
+//   GroupInserts       the pan-bounds, low-pass and 3D-volume inserts that a snapshot puts on a bus group
+//   ParamVolumeState   the volume taken from a curve of a game value (tag 19), started and stepped by
+//                      startParamVolume and stepParamVolume
+//   Category           the tree of playing limits of Categories.sca, read by parseCategories
+// Was: mix_files.h / mix_files.cpp, mix_ducking.h, mix_group_inserts.h, mix_param_volume.h / mix_param_volume.cpp,
+// Category.h / Category.cpp.
+// Specified in docs/formats/sound.md (the scene-mix snapshots).
 
 namespace LyN::Sound {
 
@@ -59,12 +63,13 @@ public:
     size_t recordCount() const { return records_.size(); }
 
 private:
-    static constexpr size_t kRecords = 0x40;
+    static constexpr size_t kRecords = 0x40;  // files a frame (0x5E04B0): the table is full after 64 records
+
     struct Record {
-        i32 sum = 0;                // +0x00: the additive levels
-        u32 priority[2] = {0, 0};   // +0x04, +0x10: the two highest priorities (overriding)
-        i32 level[2] = {0, 0};      // +0x08, +0x14
-        f32 weight[2] = {0, 0};     // +0x0C, +0x18
+        i32 sum = 0;               // +0x00: the additive levels
+        u32 priority[2] = {0, 0};  // +0x04, +0x10: the two highest priorities (overriding)
+        i32 level[2] = {0, 0};     // +0x08, +0x14
+        f32 weight[2] = {0, 0};    // +0x0C, +0x18
     };
 
     const SceneMix* registered_ = nullptr;
@@ -86,8 +91,10 @@ public:
     // inserts, aux sends and per-file levels use. Mixes without the flag are not capped.
     f32 cap(const SceneMix& mix, f32 weight) {
         if (!mix.autoDucking) return weight;
+
         f32& sum = sums_[&mix];
         if (1.0f <= weight + sum) weight = 1.0f - sum;
+
         sum += weight;
 
         return weight;
@@ -117,6 +124,11 @@ struct ActiveGroupInsert {
 
 class GroupInserts {
 public:
+    // The insert types of a group (the type word of 0x5DFB20's call), as the list above numbers them
+    static constexpr u32 kTypePanBounds = 0;      // six floats: the pan insert's bounds (0x5F26E0)
+    static constexpr u32 kTypeLowPassCutoff = 1;  // one u32: the set's final low-pass cutoff (0x5F52A0)
+    static constexpr u32 kTypeVolume3dScale = 2;  // four floats: the 3D volume insert's scales (0x5F3830)
+
     void begin() { active_.clear(); }
 
     // 0x5DFB20: the snapshot's insert of `type` on `group`
@@ -124,24 +136,31 @@ public:
         ActiveGroupInsert insert;
 
         // The constructors' defaults (0x5FB5D0, 0x5FB440), which a version-0 insert keeps
-        if (type == 0) insert.values = {1, 1, -1, -1, 1, 1};
-        if (type == 2) insert.values = {1, 1, 1, 1, 0, 0};
+        if (type == kTypePanBounds) insert.values = {1, 1, -1, -1, 1, 1};
+        if (type == kTypeVolume3dScale) insert.values = {1, 1, 1, 1, 0, 0};
+
         insert.priority = priority;
+
         for (size_t i = 0; i < words.size() && i < insert.values.size(); i++)
             insert.values[i] = std::bit_cast<f32>(words[i]);
+
         insert.weight = weight;
-        auto [it, added] = active_.try_emplace(key(type, group), insert);
-        if (!added && it->second.priority < priority) it->second = insert;
+
+        auto [slot, added] = active_.try_emplace(key(type, group), insert);
+        if (!added && slot->second.priority < priority) slot->second = insert;
     }
 
     // 0x5E0430: the insert of `type` at the outermost bus above `group` (itself included) that has one.
     const ActiveGroupInsert* resolve(u32 type, u32 group, const SceneMix& tree) const {
         const ActiveGroupInsert* found = nullptr;
-        for (int depth = 0; depth < 16; depth++) {  // the tree is shallow; guards against cycles
-            if (const auto it = active_.find(key(type, group)); it != active_.end()) found = &it->second;
-            const SceneMix::Group* g = tree.find(group);
-            if (!g || g->output >= 0x80000000u || g->output == g->id) break;
-            group = g->output;
+
+        for (int depth = 0; depth < kMaxGroupDepth; depth++) {  // the tree is shallow; guards against cycles
+            if (const auto entry = active_.find(key(type, group)); entry != active_.end()) found = &entry->second;
+
+            const SceneMix::Group* node = tree.find(group);
+            if (!node || node->output >= kOutputDevice || node->output == node->id) break;
+
+            group = node->output;
         }
 
         return found;
@@ -150,7 +169,11 @@ public:
     bool empty() const { return active_.empty(); }
 
 private:
+    static constexpr int kMaxGroupDepth = 16;          // levels of the bus tree that resolve() climbs
+    static constexpr u32 kOutputDevice = 0x80000000u;  // an output id from here up is the device (SceneMix::Group)
+
     static u64 key(u32 type, u32 group) { return (u64(type) << 32) | group; }
+
     std::unordered_map<u64, ActiveGroupInsert> active_;
 };
 
@@ -186,8 +209,8 @@ struct Category {
     u32 id = 0;
     u32 parent = 0;
     u32 maximum = 0;
-    bool perOwner = false;   // category +8 bit 0 at 0x5CB200
-    bool stealEqual = false; // category +0x14 at 0x5C90D0
+    bool perOwner = false;    // category +8 bit 0 at 0x5CB200
+    bool stealEqual = false;  // category +0x14 at 0x5C90D0
 };
 
 std::vector<Category> parseCategories(const LyN::Resource::Resource& resource);

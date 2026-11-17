@@ -11,6 +11,15 @@
 #include "Sound/SLib/Mixer/AuxBus.h"
 #include "Sound/SLib/Mixer/Mixer.h"
 
+// SLibMixer (header): the native mixer that stands in for SLib's mixer thread, and the interface of the PCM
+// sources it plays.
+//  - Source: the PCM of one voice, read on the audio thread (the resident waves, the streams and the chained
+//    sources implement it).
+//  - Mixer: the voice list, the commands the game thread queues, the two aux effects and the master gain.
+// The voices themselves are MixerVoice (Sound/SLib/Mixer/Voice.h); the command queue and the statistics are in
+// Sound/SLib/Mixer/Mixer.h and the aux effects in Sound/SLib/Mixer/AuxBus.h. The player of the voices is
+// snd::System (Sound/SLib/System/system.h). Specified in docs/formats/sound.md (the audio output and the mixer).
+//
 // The software voice graph that replaces SLib's XAudio2 voices (0x5C1700 creates the XAudio2
 // 2.7 engine with a 48 kHz mastering voice). Voices are PCM sources, resampled to the output
 // rate (32 kHz -> 48 kHz for nearly every wave) with a windowed-sinc filter and mixed to
@@ -26,6 +35,8 @@
 // what the last block left.
 namespace LyN::Sound {
 
+class MixerVoice;
+
 // PCM for one voice, read on the audio thread.
 class Source {
 public:
@@ -38,12 +49,11 @@ public:
 
     // Copies up to `frames` interleaved PCM16 frames; fewer (or 0) when the data ends or a
     // stream is starved.
-    virtual u32 read(i16* dst, u32 frames) = 0;
+    virtual u32 read(i16* destination, u32 frames) = 0;
     virtual bool ended() const = 0;  // nothing more will ever be read
 };
 
-class MixerVoice;
-
+// The mixer: owns the voices and renders them into stereo float blocks (see the file comment for its threads).
 class Mixer {
 public:
     using VoiceId = u32;  // 0 = none
@@ -134,24 +144,24 @@ private:
     MixerCommandBatch queued_;
     std::optional<ReverbSettings> queuedReverb_;
     std::optional<EchoSettings> queuedEcho_;
-    std::vector<VoicePosition> published_;                // the voices the last block left, in play order
-    std::vector<VoiceId> taken_;                          // taken by the running block, not yet published
-    std::vector<std::unique_ptr<MixerVoice>> retired_;    // finished on the audio thread, to be freed
+    std::vector<VoicePosition> published_;               // the voices the last block left, in play order
+    std::vector<VoiceId> taken_;                         // taken by the running block, not yet published
+    std::vector<std::unique_ptr<MixerVoice>> retired_;   // finished on the audio thread, to be freed
 
     // The audio thread's (or, offline, the game thread's inside render())
-    std::vector<std::unique_ptr<MixerVoice>> voices_;     // in play order, so by id
-    MixerCommandBatch batch_;
-    std::vector<std::unique_ptr<MixerVoice>> incoming_;
-    std::vector<VoicePosition> snapshot_;
-    std::vector<std::unique_ptr<MixerVoice>> retiring_;
-    Reverb reverb_;
-    std::vector<f32> reverbSends_;
-    Echo echo_;
-    std::vector<f32> echoSends_;
+    std::vector<std::unique_ptr<MixerVoice>> voices_;    // in play order, so by id
+    MixerCommandBatch batch_;                            // the queue the running block took, applied in order
+    std::vector<std::unique_ptr<MixerVoice>> incoming_;  // the new voices the running block took
+    std::vector<VoicePosition> snapshot_;                // what the running block will publish
+    std::vector<std::unique_ptr<MixerVoice>> retiring_;  // finished in the running block, handed over at its end
+    Reverb reverb_;                                      // the first aux slot's effect
+    std::vector<f32> reverbSends_;                       // the block's sends to it, interleaved stereo
+    Echo echo_;                                          // the second aux slot's effect
+    std::vector<f32> echoSends_;                         // the block's sends to it, interleaved stereo
     std::atomic<f32> masterGain_{1.0f};
 
-    std::mutex reapMutex_;
-    std::vector<std::unique_ptr<MixerVoice>> reaped_;
+    std::mutex reapMutex_;                               // one reaper at a time
+    std::vector<std::unique_ptr<MixerVoice>> reaped_;    // the retired voices being freed, outside mutex_
     MixerStats stats_;
 };
 
