@@ -135,3 +135,7 @@ b154534c4c309834c6e8c129523659aec58bdb08
 cd1ee4ddedc6a929a7be38d9ea2998b8f3e03983
 # wave 4.8b: the readability rewrite of the GamePad apps (DRC manager, maps, workbench, mounted weapon, inventory screens)
 806699a8c58e8a60bf43ef70d00f153ee322beb1
+# wave 5.1a: the readability rewrite of MotionLibrary (Body, Math, RigidBody, MotWorld, Polytope, CollideTriangle, CollideBox)
+7bb65fb32dcd92e32c9610ac09379f19344db88e
+# wave 5.1b: the readability rewrite of MotionLibrary (CollideConvex, CollideMesh, CollideSphere, Narrowphase, Contacts, Gjk)
+777dc045c4560ee7b4aa36d10abefbcb46e1429f
