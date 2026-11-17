@@ -33,7 +33,7 @@ public:
     // Its elements by their place from +0x08 (3: +0x14, dps_healthBar), null past them
     HudElement* element(size_t i) const { return i < elements_.size() ? elements_[i].get() : nullptr; }
 
-    // The scanner's (Rabbids/UserInterface/Hud/hud_drc_scanner.cpp; docs/gameplay/scanner.md 6), on the TV HUD (FIRe's
+    // The scanner's (Rabbids/UserInterface/Hud/HudDrc.cpp; docs/gameplay/scanner.md 6), on the TV HUD (FIRe's
     // player 4):
     // 0x1012A650: displayScannerEvent when one of its values changed (+0xB8..+0xD4)
     void scannerDisplay(bool shown, i32 progress, const std::string& name, const std::string& line1,
@@ -49,7 +49,7 @@ public:
     // setScannerLight shows or hides its blue light button (BLUE_LIGHT_BUTTON_CONTENT) at that frame
     static void scannerLight(i32 visible, i32 state);
 
-    // The minimap's (Rabbids/UserInterface/Hud/hud_drc_minimap.cpp; docs/gameplay/minimap.md 4), on HUD_MENU_COMMANDER
+    // The minimap's (Rabbids/UserInterface/Hud/HudDrc.cpp; docs/gameplay/minimap.md 4), on HUD_MENU_COMMANDER
     // (FIRe's player 7), the numbers as "%d" (DAT_10319260):
     // 0x10129E40 / 0x10129EB0 / 0x10129DD0: a marker's icon miniMap_%d (AddMiniMapItemEvent), an
     // objective's miniMapObj_%d or its arrow miniMapObjArrow_%d, a danger's miniMapDanger_%d (the last

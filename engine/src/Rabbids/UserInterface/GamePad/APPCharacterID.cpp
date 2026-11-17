@@ -6,7 +6,7 @@
 #include "Rabbids/Save/SaveManager/SaveManager.h"
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/UserInterface/Hud/Hud.h"
-#include "Rabbids/UserInterface/Hud/string_format.h"
+#include "Rabbids/UserInterface/Hud/HudElement.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Player/Inventory.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"

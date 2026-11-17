@@ -4,12 +4,12 @@
 #include "Rabbids/UserInterface/GamePad/MiniMap/MiniMap.h"
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Gameplay/MiniMapElements.h"
-#include "Rabbids/UserInterface/Hud/hud_element.h"
+#include "Rabbids/UserInterface/Hud/HudElement.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
-#include "Rabbids/UserInterface/StringStruct.h"
+#include "Rabbids/UserInterface/DialogManager.h"
 
 namespace Rabbids {
 

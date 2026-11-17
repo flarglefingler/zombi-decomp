@@ -21,7 +21,7 @@
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Puppet/SoftCol.h"
-#include "Rabbids/UserInterface/StringStruct.h"
+#include "Rabbids/UserInterface/DialogManager.h"
 #include "Rabbids/Behaviours/Player/PlayerPosture.h"
 #include "Rabbids/Behaviours/Player/PlayerTraversal.h"
 #include "Rabbids/Gameplay/Traversal/MovementAreas.h"

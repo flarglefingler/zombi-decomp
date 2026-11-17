@@ -5,10 +5,9 @@
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Flow/Loading/LoadingKinds.h"
-#include "Rabbids/UserInterface/Hud/hud_element.h"
-#include "Rabbids/UserInterface/Hud/string_format.h"
+#include "Rabbids/UserInterface/Hud/HudElement.h"
 #include "Rabbids/Managers/GameManager.h"
-#include "Rabbids/UserInterface/StringStruct.h"
+#include "Rabbids/UserInterface/DialogManager.h"
 
 namespace Rabbids {
 

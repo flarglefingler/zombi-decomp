@@ -2,7 +2,7 @@
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Puppet/Outfits/CharactersCyclingManager.h"
 #include "Rabbids/UserInterface/Hud/Hud.h"
-#include "Rabbids/UserInterface/Hud/HudCrosshair.h"
+#include "Rabbids/UserInterface/Hud/HudElement.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Puppet/Outfits/Shape_Manager.h"

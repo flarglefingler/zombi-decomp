@@ -2,7 +2,7 @@
 
 #include <string>
 
-#include "Rabbids/UserInterface/Hud/hud_element.h"
+#include "Rabbids/UserInterface/Hud/HudElement.h"
 
 // A bag item element (0x94 bytes, constructor 0x101259B0, vtable 0x1032C9F4; no RTTI, so the name is ours): a
 // HUD element (the slot's clip) with four parts of its own, the content (the item's icon, a frame

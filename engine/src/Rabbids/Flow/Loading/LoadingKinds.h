@@ -5,7 +5,7 @@
 #include "Rabbids/Triggers/Trigger.h"
 #include "Rabbids/Reflection/Reflection.h"
 #include "Rabbids/Gameplay/Interactive/InteractiveCallback.h"
-#include "Rabbids/UserInterface/StringStruct.h"
+#include "Rabbids/UserInterface/DialogManager.h"
 
 // LoadingKinds (header): the three objects of the data that start a load.
 //   DynLoading       the streaming inside an area: a trigger zone asks the loading manager for a state

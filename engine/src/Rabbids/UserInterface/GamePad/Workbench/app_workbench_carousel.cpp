@@ -6,7 +6,7 @@
 // docs/gameplay/workbench.md 4.
 #include "Rabbids/UserInterface/GamePad/Workbench/APPWorkbench.h"
 
-#include "Rabbids/UserInterface/Hud/string_format.h"
+#include "Rabbids/UserInterface/Hud/HudElement.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"

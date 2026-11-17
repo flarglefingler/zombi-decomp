@@ -6,14 +6,20 @@
 #include "Abi/FIRe.h"
 #include "Rabbids/Reflection/Reflection.h"
 
+// FireManager (header): FireManager, FireLocalizer.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   fire_manager.h                 FireManager
+//   fire_localizer.h               FireLocalizer
+
+namespace Rabbids {
+
 // rabbids::FireManager (hash 0x2AD92AA1, size 0x58, registration 0x102F3760, constructor
 // 0x102F31B0, vtable 0x10350338; the AI of FireGlobalMng.obj in the kit world _kit_fixe): the
 // listener of the movies' fscommand2 (its +0x30, vtable 0x103503B8), which it registers with
 // FIRe's interface when it's made, and what those commands left for the gamecode to poll
 // (0x102F33F0): the notebook's page and flip, and one-shot flags (ClearCross, which the HUD's
 // update reads; docs/formats/fire.md 7.1). Its constructor makes it the global DAT_10397118.
-namespace Rabbids {
-
 class FireManager final : public ai::Model {
 public:
     static constexpr const char* kClassName = "rabbids::FireManager";
@@ -52,6 +58,29 @@ private:
     i32 flipProceeded_ = 0;       // +0x4C
     i32 creditsFinished_ = 0;     // +0x50
     i32 clearCross_ = 0;          // +0x54
+};
+
+// rabbids::FireLocalizer (hash 0xDD4F10E0, size 0x38, registration 0x1024FA40, constructor
+// 0x1024FA10, vtables 0x103452D8 / 0x10345320 / 0x1034534C; its defaults rabbids_FireLocalizer.rflxi):
+// the texts FIRe's Localizer.getText asks for. No object holds one: the exe's FIRe localizer makes
+// it by name (0x710380 -> 0x61DEC0: "<the first AI library>::FireLocalizer", 0x61E310) on its own
+// AI modifier, and its lookup (0x708280) asks the instance's vt+0x3C for the localizer (its +0x30)
+// and calls that one's vt+4 (0x1024F640).
+class FireLocalizer final : public ai::Model, public FIRe::Localizer {
+public:
+    static constexpr const char* kClassName = "rabbids::FireLocalizer";
+
+    // 0x1024FA10 (the base's constructor, the three vtables)
+    explicit FireLocalizer(const reflx::View& values);
+
+    // vt+0x3C (0x1024F4C0): its +0x30
+    FIRe::Localizer* fireLocalizerGet() override { return this; }
+
+    // +0x30's vt+4 (0x1024F640)
+    const char* localize(const char* reference) override;
+
+private:
+    std::string text_;  // [I] the returned text's storage, until the next call (the original's is the TXT's)
 };
 
 }  // namespace Rabbids

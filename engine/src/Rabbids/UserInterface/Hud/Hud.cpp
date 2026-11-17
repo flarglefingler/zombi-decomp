@@ -1,16 +1,22 @@
 #include "Rabbids/UserInterface/Hud/Hud.h"
-
-#include "Rabbids/UserInterface/Hud/fire_manager.h"
-#include "Rabbids/UserInterface/Hud/HudCrosshair.h"
+#include "Rabbids/UserInterface/Hud/FireManager.h"
+#include "Rabbids/UserInterface/Hud/HudElement.h"
 #include "Rabbids/UserInterface/Hud/HudDrc.h"
-#include "Rabbids/UserInterface/Hud/hud_element.h"
-#include "Rabbids/UserInterface/Hud/hud_hit_screen.h"
+#include "Rabbids/UserInterface/Hud/HudLogs.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Save/SaveManager/SaveManager.h"
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
-#include "Rabbids/UserInterface/Hud/string_format.h"
-#include "Rabbids/UserInterface/StringStruct.h"
+#include "Rabbids/UserInterface/DialogManager.h"
+#include "Rabbids/UserInterface/Hud/TutorialManager.h"
+
+// Hud (source): see the parts below.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   hud.cpp                        (no class of its own)
+//   hud_reset.cpp                  (no class of its own)
+//   hud_recap.cpp                  (no class of its own)
+//   hud_cctv_log.cpp               (no class of its own)
 
 namespace Rabbids {
 
@@ -408,6 +414,135 @@ i32 Hud::icon(i32 type, i32 action, i32 press) {
     }
 
     return 0;
+}
+
+// The game manager's HUD reset (Hud's 0x1012DAD0): every variable of the HUD's movie sent back to
+// its blank value, as the game flow's front-end return does (0x1019F7F0, docs/gameplay/flow/death.md).
+namespace {
+constexpr u32 kDrcFirePlayer = 8;  // watchYourDRCEvent's player (0x1012DB2B: the call's first argument)
+
+// The game flow's +0xFC, 7 from its constructor (0x1019B040): the human and zombie point events send it
+// (0x1012CC90, 0x1012CE00). [I] Nothing else is known to write it in the campaign: not mirrored as a
+// member, taken at its constructor's value (docs/deviations.md T330)
+constexpr i32 kFlowPointsValue = 7;
+
+std::string numberWide(i32 v) { return formatW(8, 7, "%d", v); }  // L"%d" 0x10319260
+}  // namespace
+
+void Hud::pointEvent(const char* name, i32 points, i32 level) {
+    // 0x1012CC90 (displayHumanPointEvent) and 0x1012CE00 (displayZombiePointEvent): the points, the level
+    // clamped to 0..5, the game flow's +0xFC and the two team names of the scoreboard manager
+    // (DAT_1039713C, 0x64B377B9: +0x34 and +0x5C, the pair chosen by its +0x80 and +0x58). [I] The
+    // campaign never gives it names (the multiplayer's), so both are empty
+    level = level < 0 ? 0 : level > 5 ? 5 : level;
+    const std::string a = numberWide(points), b = formatW(0x20, 0x1F, "%d", level);
+    const std::string c = formatW(0x20, 0x1F, "%d", kFlowPointsValue);
+    event(firePlayer_, name, {a, b, c, std::string(), std::string()});
+
+    // With +0xDD and +0xDC both set the same event goes to FIRe's player 0 too
+    if (drcHud_ && drcMode_) event(0, name, {a, b, c, std::string(), std::string()});
+}
+
+void Hud::reset() {
+    // 0x1012DAD0: the FIRe player's display back to the game player's; the active text emptied (icon −1)
+    // and sent (0x1012E530(0, "", −1), 0x1012EEE0(0, 0)); the GamePad's HUD flags (+0xDC, +0xDD) cleared;
+    // the subtitle emptied (0x1012ED30(0, "", 0)); the tutorial window sent again (0x102F1980(1)); then
+    // the movie's variables blanked, in this order
+    if (g_FIRe_FIRe_Interface) g_FIRe_FIRe_Interface->playerDisplaySet(firePlayer_, i16(player_));  // vt+0x4C
+    activeTextSet(false, std::string(), -1);
+    activeTextSend(0, false);
+    drcMode_ = false;
+    drcHud_ = false;
+    hudSubtitle(false, "", 0.0f);
+    if (TutorialManager* t = TutorialManager::instance()) t->windowRefresh(true);
+    event(kDrcFirePlayer, "watchYourDRCEvent", {numberWide(0), std::string()});
+    event(firePlayer_, "updatePlayerStatusEvent", {numberWide(0), numberWide(0), numberWide(0)});
+    cctvLogShow(false, std::string());
+    recapDisplay(0, 1);
+    weaponDisplay(0);
+    event(firePlayer_, "displaySkillEvent", {numberWide(0), std::string()});
+
+    // 0x10130A70(0, 0, 0, 0): updateComboEvent (the third and fourth "+%d" of 0x1032E1E4 when not blank)
+    event(firePlayer_, "updateComboEvent",
+          {numberWide(0), formatW(0x20, 0x1F, "+%d", 0), std::string(), std::string(), std::string()});
+    event(firePlayer_, "updateChronoTextEvent", {numberWide(0), std::string()});
+    event(firePlayer_, "displayInfoScoreEvent", {numberWide(0), std::string()});
+    pointEvent("displayHumanPointEvent", 0, 0);
+    pointEvent("displayZombiePointEvent", 0, 0);
+    dpadInventoryDisplay(0, 0, 0, 0, 0, 5, 5, 5, 5);
+    event(firePlayer_, "displayDeadScreenMultiEvent", {numberWide(0), std::string(), std::string(), std::string()});
+
+    // 0x10130B60(0, "", 1): updateScoreDeathmatchEvent (the scoreboard manager's name last)
+    event(firePlayer_, "updateScoreDeathmatchEvent", {numberWide(0), std::string(), numberWide(1), std::string()});
+
+    // updatePowerTimerEvent twice: (0, "1", 1, "1") and (0, "2", 1, "1") (L"1" 0x10318CF8, L"2" 0x10318CFC)
+    event(firePlayer_, "updatePowerTimerEvent", {numberWide(0), "1", numberWide(1), "1"});
+    event(firePlayer_, "updatePowerTimerEvent", {numberWide(0), "2", numberWide(1), "1"});
+    recapHideAll(1);
+    lootLogClear();  // 0x1012E070
+    infoLogClear();  // 0x1012DF50
+
+    // (+0x08 set: 0x1012D0A0(0), which does nothing with +0xDD clear)
+    partsDelete();   // 0x1012E190
+}
+
+// The HUD's missions recap (Hud's 0x1012D9B0, 0x1012DA40, 0x1012ECC0, 0x1012F530): the mission
+// manager's banners to the HUD movie (FIRe vt+0xC on the HUD's FIRe player, +4).
+namespace {
+void recapEvent(u32 player, const char* name, std::initializer_list<std::string> args) {
+    if (!g_FIRe_FIRe_Interface) return;
+    const char* argv[4] = {};
+    u16 n = 0;
+    for (const std::string& a : args) argv[n++] = a.c_str();
+    g_FIRe_FIRe_Interface->eventCall(player, name, n, argv);
+}
+
+// The state's word (0x102FDC20 of it into a 0x104 buffer)
+const char* stateWord(i32 state) {
+    switch (state) {
+        case 1:
+            return "on";
+        case 2:
+            return "off";
+        case 3:
+            return "validate";
+        case 4:
+            return "offToutNu";
+        default:
+            return "";  // ([I] the original sends its buffer unwritten)
+    }
+}
+}  // namespace
+
+void Hud::recapDisplay(i32 a, i32 b) {
+    // 0x1012ECC0 (L"%d" 0x10319260, L"1" 0x10318CF8)
+    recapEvent(firePlayer_, "displayRecapEvent", {formatW(8, 7, "%d", a), "1", "MAIN MISSION", formatW(8, 7, "%d", b)});
+}
+
+void Hud::recapHideAll(u8 v) {
+    // 0x1012F530
+    recapEvent(firePlayer_, "hideAllRecapEvent", {formatW(8, 7, "%d", i32(v))});
+}
+
+void Hud::recapSubDisplay(const std::string& text, i32 state) {
+    // 0x1012D9B0
+    recapEvent(firePlayer_, "displayRecapSubEvent", {stateWord(state), text});
+}
+
+void Hud::recapObjectiveDisplay(const std::string& text, i32 state) {
+    // 0x1012DA40
+    recapEvent(firePlayer_, "displayRecapObjectiveEvent", {stateWord(state), text});
+}
+
+// The HUD's CCTV log (Hud's 0x1012E9A0): the resources manager's notice that the areas'
+// resources were dealt again (docs/gameplay/loot.md 8), to the HUD movie (FIRe vt+0xC on the HUD's
+// FIRe player, +4).
+void Hud::cctvLogShow(bool shown, const std::string& text) {
+    // 0x1012E9A0: displayCCTVLogEvent(L"%d" 0x10319260 of shown, the text)
+    if (!g_FIRe_FIRe_Interface) return;
+    const std::string flag = formatW(8, 7, "%d", i32(shown));
+    const char* argv[2] = {flag.c_str(), text.c_str()};
+    g_FIRe_FIRe_Interface->eventCall(firePlayer_, "displayCCTVLogEvent", 2, argv);
 }
 
 }  // namespace Rabbids

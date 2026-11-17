@@ -9,14 +9,14 @@
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Gameplay/MountedWeapon.h"
 #include "Rabbids/UserInterface/Hud/Hud.h"
-#include "Rabbids/UserInterface/Hud/HudCrosshair.h"
+#include "Rabbids/UserInterface/Hud/HudElement.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Camera/ViewportManager.h"
 #include "Rabbids/Effects/WeatherManager.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
-#include "Rabbids/UserInterface/StringStruct.h"
+#include "Rabbids/UserInterface/DialogManager.h"
 #include "Rabbids/Reflection/Reflection.h"
 
 namespace Rabbids {

@@ -20,8 +20,7 @@
 #include "Rabbids/Library/MsvcRuntime.h"
 #include "Rabbids/Effects/SFXManager.h"
 #include "Rabbids/UserInterface/Menus/MainMenu/MenuControls.h"
-#include "Rabbids/UserInterface/Hud/fire_manager.h"
-#include "Rabbids/UserInterface/StringStruct.h"
+#include "Rabbids/UserInterface/Hud/FireManager.h"
 
 // GameFlowSession.cpp: the game flow's state handlers (the enter, exit and update of each state, members of
 // GameFlow) for a single-player session and for the front end around it. The machine, its states and its

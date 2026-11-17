@@ -17,7 +17,7 @@
 #include "Rabbids/Gameplay/Loot/RessourcesManager.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Triggers/Trigger.h"
-#include "Rabbids/UserInterface/StringStruct.h"
+#include "Rabbids/UserInterface/DialogManager.h"
 
 namespace Rabbids {
 

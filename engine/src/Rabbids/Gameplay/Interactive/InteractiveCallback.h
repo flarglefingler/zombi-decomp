@@ -3,7 +3,7 @@
 #include <functional>
 
 #include "Rabbids/Gameplay/Interactive/InteractiveTemplate.h"
-#include "Rabbids/UserInterface/StringStruct.h"
+#include "Rabbids/UserInterface/DialogManager.h"
 
 // InteractiveCallback.h (was interactive_callback.h): the interactive template whose values are data, the one doors,
 // ladders, pickups and the zombies' finishing blow embed. Its code is InteractiveCallback.cpp; the base it extends

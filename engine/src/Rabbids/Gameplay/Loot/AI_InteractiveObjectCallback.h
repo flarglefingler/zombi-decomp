@@ -7,7 +7,7 @@
 #include "Rabbids/Gameplay/Interactive/InteractiveCallback.h"
 #include "Rabbids/Gameplay/Loot/LootSpawners.h"
 #include "Rabbids/Audio/SoundPlayers.h"
-#include "Rabbids/UserInterface/StringStruct.h"
+#include "Rabbids/UserInterface/DialogManager.h"
 #include "Gear/Types.h"
 
 // The loot container, and the diagnostic that follows its use. rabbids::AI_InteractiveObjectCallback

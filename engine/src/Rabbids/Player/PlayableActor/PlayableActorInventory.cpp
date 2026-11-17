@@ -4,7 +4,7 @@
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
-#include "Rabbids/UserInterface/StringStruct.h"
+#include "Rabbids/UserInterface/DialogManager.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 #include "Rabbids/Behaviours/Player/PlayerWeapons.h"
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"

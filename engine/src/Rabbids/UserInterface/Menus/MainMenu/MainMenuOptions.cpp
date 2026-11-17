@@ -18,11 +18,11 @@
 #include "Rabbids/UserInterface/Menus/MainMenu/MenuControls.h"
 #include "Rabbids/Save/SaveManager/SaveManager.h"
 #include "Rabbids/Flow/Universe.h"
-#include "Rabbids/UserInterface/Hud/fire_manager.h"
+#include "Rabbids/UserInterface/Hud/FireManager.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Flow/LevelManager.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
-#include "Rabbids/UserInterface/StringStruct.h"
+#include "Rabbids/UserInterface/DialogManager.h"
 
 namespace Rabbids {
 

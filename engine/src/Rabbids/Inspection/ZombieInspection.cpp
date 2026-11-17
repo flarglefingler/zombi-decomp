@@ -41,7 +41,7 @@
 #include "Rabbids/Gameplay/Loot/PickableObject.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/UserInterface/Hud/Hud.h"
-#include "Rabbids/UserInterface/Hud/hud_element.h"
+#include "Rabbids/UserInterface/Hud/HudElement.h"
 #include "Rabbids/Gameplay/Interactive/InteractiveObjects.h"
 #include "Rabbids/Flow/Missions/MissionManager.h"
 #include "Rabbids/Camera/CAM_PlayableActorCamera.h"
@@ -49,7 +49,7 @@
 #include "Rabbids/Player/HumanPuppetThird/HumanPuppetThird.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
-#include "Rabbids/UserInterface/StringStruct.h"
+#include "Rabbids/UserInterface/DialogManager.h"
 #include "Rabbids/Weapons/Projectiles/Effect_Base.h"
 #include "Rabbids/Weapons/Projectiles/Projectile_Base.h"
 

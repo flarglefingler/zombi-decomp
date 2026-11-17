@@ -14,7 +14,7 @@
 #include "Rabbids/Flow/LevelManager.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Triggers/ActivatorEvent.h"
-#include "Rabbids/UserInterface/StringStruct.h"
+#include "Rabbids/UserInterface/DialogManager.h"
 
 // MainMenu (source): the PC menus' machine (GF+0xCC), its states' handlers and the loading and saving screens.
 //   - The constructor builds the two machines: the menu's pages (state ids in MainMenu.h) and the overlays'.

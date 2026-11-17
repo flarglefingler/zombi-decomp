@@ -2,12 +2,22 @@
 
 #include <deque>
 #include <vector>
+#include <string>
 
 #include "Abi/AiModel.h"
 #include "Abi/Handles.h"
 #include "Abi/Texts.h"
 #include "Rabbids/Reflection/Reflection.h"
 #include "Rabbids/Audio/SoundPlayers.h"
+
+// DialogManager (header): DialogManager, Dialog, StringStruct.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   DialogManager.h                DialogManager
+//   Dialog.h                       Dialog
+//   StringStruct.h                 StringStruct
+
+namespace Rabbids {
 
 // rabbids::DialogManager (Mng_Dialog.obj in _kit_fixe; hash 0x5D2EB805, size 0x110, registration
 // 0x10299A40, constructor 0x10297EC0 setting DAT_1038EAFC, vtable 0x10349440: reset vt+0x10
@@ -17,8 +27,6 @@
 // is preceded by the Prepper radio's click and static (SND_PrepperVoice_Radio's kit) and followed by
 // its end; the subtitle (the HUD's player 9) is shown when the option allows. The levels' scripts ask
 // whether the voice still plays (Test_IsDialogFinished). docs/gameplay/flow/dialogues.md.
-namespace Rabbids {
-
 class DialogManager final : public ai::Model {
 public:
     static constexpr const char* kClassName = "rabbids::DialogManager";
@@ -100,7 +108,7 @@ private:
     // 0x10298BF0: the radio's static stopped and its end (item 2 of the bank) played
     void radioEnd();
 
-    // The subtitles (Rabbids/UserInterface/dialog_manager_subtitles.cpp)
+    // The subtitles (Rabbids/UserInterface/DialogManager.cpp)
     // 0x10298D60: shown on the HUD (0x1012ED30) when m_Subtitles_Display and player 0, and kept with
     // its time: the voice's × m_Subtitles_Overtime below m_Subtitles_Max_Duration, else plus
     // m_Long_Subtitles_Overtime
@@ -151,6 +159,83 @@ private:
     f32 voiceLeft_ = 0;               // +0x100: the voice's duration, counted down once the click is over
     OBJRef* radio_ = nullptr;      // +0x104: SND_PrepperVoice_Radio.obj (C2D02887, _kit_NPC)
     i32 radioClick_ = 0;              // +0x108: the click's instance (item 1)
+};
+
+// rabbids::Dialog (hash 0xE3CFD15F, size 0x58, registration 0x1017AF00, constructor 0x1017AE70,
+// vtable 0x10333FD8; base rabbids::AIBasic): a level's dialogue lines (LD_Dials_Root_M01.obj...), its
+// object's TXT modifiers, each a file of lines by rank. The scripts play a line with Exec_Dialog_Play
+// through the dialogue manager (Rabbids/UserInterface/DialogManager.h); with m_RandomSpeech it plays a random
+// line of its own every m_RandomSpeech_Delay. docs/gameplay/flow/dialogues.md 2.
+class Dialog final : public ai::Model {
+public:
+    static constexpr const char* kClassName = "rabbids::Dialog";
+
+    // 0x1017AE70 with the reflected fields (0x1017AF00)
+    explicit Dialog(const reflx::View& values);
+
+    // 0x1017AF00's methods (vt+0x28): Exec_Dialog_Play (0x1017A6C0 -> 0x1017A800)
+    static void methodsRegister();
+
+    // vt+0x10 (0x1017ACD0): the random speech's timer (+0x50 = m_RandomSpeech_Delay); an entry per TXT
+    // modifier of the object (class 8, in their ranks' order: its rank the TXT modifiers' count before
+    // it), each on its text file (TeXTs vt+0x20) of the survivor's gender: player 0's +0x3E8 (0 or 1)
+    // modulo the modifier's file count (vt+0x24), the last modifier's taken for all
+    void reset() override;
+
+    // vt+0x1C (0x10251910): vt+0x48 (0x1017A7C0: with m_RandomSpeech, a random line of the entry
+    // m_RandomSpeech_TxtRank from m_RandomSpeech_TxdRank, priority 0, each time the timer is over); vt+0x4C
+    // and vt+0x50 nothing (0x1019F8A0)
+    void update(f32 dt) override;
+
+    // 0x1017A940: the entry of that rank, when it's enabled (+0x2C), played by the dialogue manager
+    // (0x10298AA0 on DAT_1038EAFC)
+    void play(i32 rank, bool random, i32 txdRank, i32 sub, i32 priority);
+
+private:
+    // An entry (0x30 bytes, +0x44 / count +0x48): its TXT modifier, the service's cursor on its file
+    // (+4), its rank (+0x28), enabled (+0x2C)
+    struct Entry {
+        MDF* txt = nullptr;
+        TeXTs::TextCursor cursor;
+        i32 rank = 0;
+        bool enabled = true;
+    };
+
+    bool m_RandomSpeech = false;     // +0x30 m_RandomSpeech
+    f32 m_RandomSpeech_Delay = 0;     // +0x34 m_RandomSpeech_Delay
+    i32 m_RandomSpeech_TxtRank = 0;   // +0x38 m_RandomSpeech_TxtRank
+    i32 m_RandomSpeech_TxdRank = 0;   // +0x3C m_RandomSpeech_TxdRank
+    std::vector<Entry> entries_;    // +0x44
+    f32 timer_ = 0;                 // +0x50
+};
+
+// rabbids::StringStruct (hash 0xFC3E4161, size 0x14, registration 0x1003ABA0): a localised text
+// named by its owner object's text modifier and two ranks (m_String_TxtOwner +0, an object
+// reference; m_String_TxtRank +8, the owner's text file; m_String_TxdRank +0xC, the file's entry;
+// m_String_TxdSubRank +0x10, a sub-entry, −1 none). The interactive templates' prompts are ones.
+struct StringStruct {
+    StringStruct() = default;
+
+    // The struct field `name` of a reflected instance
+    StringStruct(const reflx::View& values, const char* name);
+
+    u32 owner = 0;      // +0: the owner object's key (InteractiveText.obj for the prompts)
+    i32 txtRank = 0;    // +8
+    i32 txdRank = -1;   // +0xC
+    i32 subRank = -1;   // +0x10
+
+    // TextGet (0x10010D10): the text through TeXTs::DialogSDK (the owner's text modifier, class 8,
+    // OBJ_MDFGet), L"MISSING OASIS ID" for a rank of −1; empty without an owner, a modifier or a
+    // line. [I] The owner is resolved through ai::EngineInterface's stand-in (docs/deviations.md T9).
+    std::string text() const;
+
+    // TextGet with the owner object itself (an application's own object, +0x1C)
+    static std::string textOf(OBJ* owner, i32 txtRank, i32 txdRank, i32 subRank);
+
+    // 0x10010C50: its text entry's +0x3C (TeXTs::DialogSDK vt+0x3C, mu16_User0: 1 for the prompts
+    // that are messages, "Locked Door"...), through the same chain as text(); 0 without an owner
+    // or a text modifier, 0xFFFFFFFF without an entry
+    u32 user0() const;
 };
 
 }  // namespace Rabbids

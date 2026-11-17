@@ -1342,12 +1342,12 @@ engine/src/rabbids/camera/cam_playable_actor_camera_modes.cpp,engine/src/Rabbids
 engine/src/rabbids/camera/cam_playable_actor_camera_third.cpp,engine/src/Rabbids/Camera/CAM_PlayableActorCamera.cpp,move,,Rabbids,merged in wave 4 (merge 6/6)
 engine/src/rabbids/class_registration.h,engine/src/Rabbids/Library/Library.h,move,,Rabbids,merged in wave 4 (merge 3/3)
 engine/src/rabbids/curves.h,engine/src/Rabbids/Math/Vector.h,move,,Rabbids,merged in wave 4 (merge 2/2)
-engine/src/rabbids/dialog/dialog.cpp,engine/src/Rabbids/UserInterface/DialogManager.cpp,merge-into,UserInterface/DialogManager,Rabbids,merge 5/6; file=Dialog.cpp
-engine/src/rabbids/dialog/dialog.h,engine/src/Rabbids/UserInterface/DialogManager.h,merge-into,UserInterface/DialogManager,Rabbids,merge 5/6; file=Dialog.h
-engine/src/rabbids/dialog/dialog_manager.cpp,engine/src/Rabbids/UserInterface/DialogManager.cpp,merge-into,UserInterface/DialogManager,Rabbids,merge 2/6
+engine/src/rabbids/dialog/dialog.cpp,engine/src/Rabbids/UserInterface/DialogManager.cpp,move,,Rabbids,merged in wave 4 (merge 5/6)
+engine/src/rabbids/dialog/dialog.h,engine/src/Rabbids/UserInterface/DialogManager.h,move,,Rabbids,merged in wave 4 (merge 5/6)
+engine/src/rabbids/dialog/dialog_manager.cpp,engine/src/Rabbids/UserInterface/DialogManager.cpp,move,,Rabbids,merged in wave 4 (merge 2/6)
 engine/src/rabbids/dialog/dialog_manager.h,engine/src/Rabbids/UserInterface/DialogManager.h,move,,Rabbids,
-engine/src/rabbids/dialog/dialog_manager_line.cpp,engine/src/Rabbids/UserInterface/DialogManager.cpp,merge-into,UserInterface/DialogManager,Rabbids,merge 3/6
-engine/src/rabbids/dialog/dialog_manager_subtitles.cpp,engine/src/Rabbids/UserInterface/DialogManager.cpp,merge-into,UserInterface/DialogManager,Rabbids,merge 4/6
+engine/src/rabbids/dialog/dialog_manager_line.cpp,engine/src/Rabbids/UserInterface/DialogManager.cpp,move,,Rabbids,merged in wave 4 (merge 3/6)
+engine/src/rabbids/dialog/dialog_manager_subtitles.cpp,engine/src/Rabbids/UserInterface/DialogManager.cpp,move,,Rabbids,merged in wave 4 (merge 4/6)
 engine/src/rabbids/drc/app_aim.cpp,engine/src/Rabbids/UserInterface/GamePad/AppAim/APPAim.cpp,merge-into,UserInterface/GamePad/AppAim/APPAim,Rabbids,merge 2/3
 engine/src/rabbids/drc/app_aim.h,engine/src/Rabbids/UserInterface/GamePad/AppAim/APPAim.h,move,,Rabbids,
 engine/src/rabbids/drc/app_aim_scan.cpp,engine/src/Rabbids/UserInterface/GamePad/AppAim/AppAimScan.cpp,merge-into,UserInterface/GamePad/AppAim/AppAimScan,Rabbids,merge 1/2
@@ -1614,33 +1614,33 @@ engine/src/rabbids/gpe/workbench.cpp,engine/src/Rabbids/Gameplay/Interactive/Saf
 engine/src/rabbids/gpe/workbench.h,engine/src/Rabbids/Gameplay/Interactive/SafeHouseStations.h,move,,Rabbids,merged in wave 4 (merge 2/3)
 engine/src/rabbids/gpe/zone_paf/zone_paf.cpp,engine/src/Rabbids/Gameplay/Hazards/Paffable.cpp,move,,Rabbids,merged in wave 4 (merge 3/3)
 engine/src/rabbids/gpe/zone_paf/zone_paf.h,engine/src/Rabbids/Gameplay/Hazards/Paffable.h,move,,Rabbids,merged in wave 4 (merge 3/3)
-engine/src/rabbids/hud/fire_localizer.cpp,engine/src/Rabbids/UserInterface/Hud/FireManager.cpp,merge-into,UserInterface/Hud/FireManager,Rabbids,merge 2/2
-engine/src/rabbids/hud/fire_localizer.h,engine/src/Rabbids/UserInterface/Hud/FireManager.h,merge-into,UserInterface/Hud/FireManager,Rabbids,merge 2/2
-engine/src/rabbids/hud/fire_manager.cpp,engine/src/Rabbids/UserInterface/Hud/FireManager.cpp,merge-into,UserInterface/Hud/FireManager,Rabbids,merge 1/2
-engine/src/rabbids/hud/fire_manager.h,engine/src/Rabbids/UserInterface/Hud/FireManager.h,merge-into,UserInterface/Hud/FireManager,Rabbids,merge 1/2
-engine/src/rabbids/hud/hud.cpp,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,merge-into,UserInterface/Hud/Hud,Rabbids,merge 2/5
+engine/src/rabbids/hud/fire_localizer.cpp,engine/src/Rabbids/UserInterface/Hud/FireManager.cpp,move,,Rabbids,merged in wave 4 (merge 2/2)
+engine/src/rabbids/hud/fire_localizer.h,engine/src/Rabbids/UserInterface/Hud/FireManager.h,move,,Rabbids,merged in wave 4 (merge 2/2)
+engine/src/rabbids/hud/fire_manager.cpp,engine/src/Rabbids/UserInterface/Hud/FireManager.cpp,move,,Rabbids,merged in wave 4 (merge 1/2)
+engine/src/rabbids/hud/fire_manager.h,engine/src/Rabbids/UserInterface/Hud/FireManager.h,move,,Rabbids,merged in wave 4 (merge 1/2)
+engine/src/rabbids/hud/hud.cpp,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,move,,Rabbids,merged in wave 4 (merge 2/5)
 engine/src/rabbids/hud/hud.h,engine/src/Rabbids/UserInterface/Hud/Hud.h,move,,Rabbids,
 engine/src/rabbids/hud/hud_bag_item.cpp,engine/src/Rabbids/UserInterface/Hud/HudBagItem.cpp,move,,Rabbids,
 engine/src/rabbids/hud/hud_bag_item.h,engine/src/Rabbids/UserInterface/Hud/HudBagItem.h,move,,Rabbids,
-engine/src/rabbids/hud/hud_cctv_log.cpp,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,merge-into,UserInterface/Hud/Hud,Rabbids,merge 5/5
-engine/src/rabbids/hud/hud_crosshair.cpp,engine/src/Rabbids/UserInterface/Hud/HudElement.cpp,merge-into,UserInterface/Hud/HudElement,Rabbids,merge 3/3; file=HudCrosshair.cpp
-engine/src/rabbids/hud/hud_crosshair.h,engine/src/Rabbids/UserInterface/Hud/HudElement.h,merge-into,UserInterface/Hud/HudElement,Rabbids,merge 3/3; file=HudCrosshair.h
-engine/src/rabbids/hud/hud_drc.cpp,engine/src/Rabbids/UserInterface/Hud/HudDrc.cpp,merge-into,UserInterface/Hud/HudDrc,Rabbids,merge 2/4
+engine/src/rabbids/hud/hud_cctv_log.cpp,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,move,,Rabbids,merged in wave 4 (merge 5/5)
+engine/src/rabbids/hud/hud_crosshair.cpp,engine/src/Rabbids/UserInterface/Hud/HudElement.cpp,move,,Rabbids,merged in wave 4 (merge 3/3)
+engine/src/rabbids/hud/hud_crosshair.h,engine/src/Rabbids/UserInterface/Hud/HudElement.h,move,,Rabbids,merged in wave 4 (merge 3/3)
+engine/src/rabbids/hud/hud_drc.cpp,engine/src/Rabbids/UserInterface/Hud/HudDrc.cpp,move,,Rabbids,merged in wave 4 (merge 2/4)
 engine/src/rabbids/hud/hud_drc.h,engine/src/Rabbids/UserInterface/Hud/HudDrc.h,move,,Rabbids,
-engine/src/rabbids/hud/hud_drc_minimap.cpp,engine/src/Rabbids/UserInterface/Hud/HudDrc.cpp,merge-into,UserInterface/Hud/HudDrc,Rabbids,merge 3/4
-engine/src/rabbids/hud/hud_drc_scanner.cpp,engine/src/Rabbids/UserInterface/Hud/HudDrc.cpp,merge-into,UserInterface/Hud/HudDrc,Rabbids,merge 4/4
-engine/src/rabbids/hud/hud_element.cpp,engine/src/Rabbids/UserInterface/Hud/HudElement.cpp,merge-into,UserInterface/Hud/HudElement,Rabbids,merge 1/3
-engine/src/rabbids/hud/hud_element.h,engine/src/Rabbids/UserInterface/Hud/HudElement.h,merge-into,UserInterface/Hud/HudElement,Rabbids,merge 1/3
-engine/src/rabbids/hud/hud_gamertag.cpp,engine/src/Rabbids/UserInterface/Hud/HudLogs.cpp,merge-into,UserInterface/Hud/HudLogs,Rabbids,merge 2/4
-engine/src/rabbids/hud/hud_hit_screen.cpp,engine/src/Rabbids/UserInterface/Hud/HudLogs.cpp,merge-into,UserInterface/Hud/HudLogs,Rabbids,merge 4/4
-engine/src/rabbids/hud/hud_hit_screen.h,engine/src/Rabbids/UserInterface/Hud/HudLogs.h,merge-into,UserInterface/Hud/HudLogs,Rabbids,merge 4/4
-engine/src/rabbids/hud/hud_loot_log.cpp,engine/src/Rabbids/UserInterface/Hud/HudLogs.cpp,merge-into,UserInterface/Hud/HudLogs,Rabbids,merge 1/4
-engine/src/rabbids/hud/hud_recap.cpp,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,merge-into,UserInterface/Hud/Hud,Rabbids,merge 4/5
-engine/src/rabbids/hud/hud_reset.cpp,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,merge-into,UserInterface/Hud/Hud,Rabbids,merge 3/5
-engine/src/rabbids/hud/hud_subtitle.cpp,engine/src/Rabbids/UserInterface/Hud/HudLogs.cpp,merge-into,UserInterface/Hud/HudLogs,Rabbids,merge 3/4
-engine/src/rabbids/hud/hud_subtitle.h,engine/src/Rabbids/UserInterface/Hud/HudLogs.h,merge-into,UserInterface/Hud/HudLogs,Rabbids,merge 3/4
-engine/src/rabbids/hud/string_format.cpp,engine/src/Rabbids/UserInterface/Hud/HudElement.cpp,merge-into,UserInterface/Hud/HudElement,Rabbids,merge 2/3
-engine/src/rabbids/hud/string_format.h,engine/src/Rabbids/UserInterface/Hud/HudElement.h,merge-into,UserInterface/Hud/HudElement,Rabbids,merge 2/3
+engine/src/rabbids/hud/hud_drc_minimap.cpp,engine/src/Rabbids/UserInterface/Hud/HudDrc.cpp,move,,Rabbids,merged in wave 4 (merge 3/4)
+engine/src/rabbids/hud/hud_drc_scanner.cpp,engine/src/Rabbids/UserInterface/Hud/HudDrc.cpp,move,,Rabbids,merged in wave 4 (merge 4/4)
+engine/src/rabbids/hud/hud_element.cpp,engine/src/Rabbids/UserInterface/Hud/HudElement.cpp,move,,Rabbids,merged in wave 4 (merge 1/3)
+engine/src/rabbids/hud/hud_element.h,engine/src/Rabbids/UserInterface/Hud/HudElement.h,move,,Rabbids,merged in wave 4 (merge 1/3)
+engine/src/rabbids/hud/hud_gamertag.cpp,engine/src/Rabbids/UserInterface/Hud/HudLogs.cpp,move,,Rabbids,merged in wave 4 (merge 2/4)
+engine/src/rabbids/hud/hud_hit_screen.cpp,engine/src/Rabbids/UserInterface/Hud/HudLogs.cpp,move,,Rabbids,merged in wave 4 (merge 4/4)
+engine/src/rabbids/hud/hud_hit_screen.h,engine/src/Rabbids/UserInterface/Hud/HudLogs.h,move,,Rabbids,merged in wave 4 (merge 4/4)
+engine/src/rabbids/hud/hud_loot_log.cpp,engine/src/Rabbids/UserInterface/Hud/HudLogs.cpp,move,,Rabbids,merged in wave 4 (merge 1/4)
+engine/src/rabbids/hud/hud_recap.cpp,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,move,,Rabbids,merged in wave 4 (merge 4/5)
+engine/src/rabbids/hud/hud_reset.cpp,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,move,,Rabbids,merged in wave 4 (merge 3/5)
+engine/src/rabbids/hud/hud_subtitle.cpp,engine/src/Rabbids/UserInterface/Hud/HudLogs.cpp,move,,Rabbids,merged in wave 4 (merge 3/4)
+engine/src/rabbids/hud/hud_subtitle.h,engine/src/Rabbids/UserInterface/Hud/HudLogs.h,move,,Rabbids,merged in wave 4 (merge 3/4)
+engine/src/rabbids/hud/string_format.cpp,engine/src/Rabbids/UserInterface/Hud/HudElement.cpp,move,,Rabbids,merged in wave 4 (merge 2/3)
+engine/src/rabbids/hud/string_format.h,engine/src/Rabbids/UserInterface/Hud/HudElement.h,move,,Rabbids,merged in wave 4 (merge 2/3)
 engine/src/rabbids/ik_arm.h,engine/src/Rabbids/Math/InverseKinematics.h,move,,Rabbids,merged in wave 4 (merge 2/2)
 engine/src/rabbids/ik_chain.h,engine/src/Rabbids/Math/InverseKinematics.h,move,,Rabbids,merged in wave 4 (merge 1/2)
 engine/src/rabbids/interfaces.h,engine/src/Rabbids/Library/Library.h,move,,Rabbids,merged in wave 4 (merge 2/3)
@@ -1897,8 +1897,8 @@ engine/src/rabbids/sound/sound_manager.cpp,engine/src/Rabbids/Audio/SoundManager
 engine/src/rabbids/sound/sound_manager.h,engine/src/Rabbids/Audio/SoundManager.h,move,,Rabbids,
 engine/src/rabbids/state_machine.cpp,engine/src/Rabbids/Library/StateMachine.cpp,move,,Rabbids,
 engine/src/rabbids/state_machine.h,engine/src/Rabbids/Library/StateMachine.h,move,,Rabbids,
-engine/src/rabbids/string_struct.cpp,engine/src/Rabbids/UserInterface/DialogManager.cpp,merge-into,UserInterface/DialogManager,Rabbids,merge 6/6; file=StringStruct.cpp
-engine/src/rabbids/string_struct.h,engine/src/Rabbids/UserInterface/DialogManager.h,merge-into,UserInterface/DialogManager,Rabbids,merge 6/6; file=StringStruct.h
+engine/src/rabbids/string_struct.cpp,engine/src/Rabbids/UserInterface/DialogManager.cpp,move,,Rabbids,merged in wave 4 (merge 6/6)
+engine/src/rabbids/string_struct.h,engine/src/Rabbids/UserInterface/DialogManager.h,move,,Rabbids,merged in wave 4 (merge 6/6)
 engine/src/rabbids/tools.cpp,engine/src/Rabbids/Inspection/Tools.cpp,move,,Rabbids,"wave 3b: the export; the class is Inspection/Tools.h, the members by concern are in Inspection/*Inspection.cpp and TestSupport/*TestSupport.cpp"
 engine/src/rabbids/tuning.h,engine/src/Rabbids/Reflection/Reflection.h,move,,Rabbids,merged in wave 4 (merge 2/2)
 engine/src/rabbids/vector.h,engine/src/Rabbids/Math/Vector.h,move,,Rabbids,

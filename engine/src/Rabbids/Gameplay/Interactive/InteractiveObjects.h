@@ -5,7 +5,7 @@
 
 #include "Rabbids/Gameplay/Interactive/InteractiveTemplate.h"
 #include "Rabbids/Triggers/Trigger.h"
-#include "Rabbids/UserInterface/StringStruct.h"
+#include "Rabbids/UserInterface/DialogManager.h"
 #include "Abi/AiModel.h"
 #include "Gear/Math/Math.h"
 #include "Rabbids/Reflection/Reflection.h"

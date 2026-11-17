@@ -10,7 +10,7 @@
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Flow/LevelManager.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
-#include "Rabbids/UserInterface/StringStruct.h"
+#include "Rabbids/UserInterface/DialogManager.h"
 
 // The PC menus' shared input reader and row list (header: MenuControls.h; the DLL's menu code, in DLL order).
 //   - menuInputRead (0x10009A60) reads the keyboard, the pads and the mouse for the page that calls it and returns

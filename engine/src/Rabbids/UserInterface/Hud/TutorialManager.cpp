@@ -6,10 +6,10 @@
 #include <cstdio>
 #include <string>
 
-#include "Rabbids/UserInterface/Hud/string_format.h"
+#include "Rabbids/UserInterface/Hud/HudElement.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Triggers/Trigger.h"
-#include "Rabbids/UserInterface/StringStruct.h"
+#include "Rabbids/UserInterface/DialogManager.h"
 #include "Rabbids/Reflection/Reflection.h"
 
 namespace Rabbids {

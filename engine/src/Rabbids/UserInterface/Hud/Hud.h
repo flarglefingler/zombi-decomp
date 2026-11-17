@@ -13,7 +13,7 @@
 // the name is ours). Its parts here: the cross HUD's four active text slots, which the interactions' prompts
 // go to (0x1012E530) and its update sends as displayActiveTextEvent (0x1012EEE0), the crosshairs,
 // the hit screen, the ten HUD elements it moves through the interface's movie elements and the loot
-// log on the left (hud_loot_log.cpp). docs/formats/fire.md 7, docs/gameplay/inventory.md 8.
+// log on the left (HudLogs.cpp). docs/formats/fire.md 7, docs/gameplay/inventory.md 8.
 namespace Rabbids {
 
 class Crosshair;
@@ -89,15 +89,15 @@ public:
     void hitScreenAlphaSet(f32 a);
     void hitScreenVisibleSet(bool v);
 
-    // 0x1012DAD0 (hud_reset.cpp), from the game flow's front-end return (0x1019F7F0): the movie's variables
+    // 0x1012DAD0 (Hud.cpp), from the game flow's front-end return (0x1019F7F0): the movie's variables
     // sent back to their blank values, the logs emptied and the parts deleted
     void reset();
 
-    // 0x1012E070 (hud_loot_log.cpp): the loot log emptied (DisplayLogLootEvent "0", every line's
+    // 0x1012E070 (HudLogs.cpp): the loot log emptied (DisplayLogLootEvent "0", every line's
     // RemoveLogLootEvent and its element deleted); the player's death does it too
     void lootLogClear();
 
-    // 0x1012D4C0 (hud_loot_log.cpp): a line on the loot log: `text`, or with a `type` the item's name
+    // 0x1012D4C0 (HudLogs.cpp): a line on the loot log: `text`, or with a `type` the item's name
     // (GameManager::itemName); `kind` 8 a level up, 10 replacing the line of kind 10; the older lines
     // one row down, the log shown and its fade restarted. (Nothing with the game flow's +0xF4: [I]
     // clear here)
@@ -142,14 +142,14 @@ public:
     // +0xD8: the GamePad's part (hud_drc.h), which the init makes with +0xDD; null without
     HudDrc* drcPart() const { return drcPart_.get(); }
 
-    // The missions' recap (Rabbids/UserInterface/Hud/hud_recap.cpp; the mission manager's banners)
+    // The missions' recap (Rabbids/UserInterface/Hud/Hud.cpp; the mission manager's banners)
     // 0x1012ECC0: displayRecapEvent(a, "1", "MAIN MISSION", b), a and b as "%d"
     void recapDisplay(i32 a, i32 b);
 
     // 0x1012F530: hideAllRecapEvent(the byte as "%d")
     void recapHideAll(u8 v);
 
-    // The CCTV log (Rabbids/UserInterface/Hud/hud_cctv_log.cpp; the resources manager's, docs/gameplay/loot.md 8)
+    // The CCTV log (Rabbids/UserInterface/Hud/Hud.cpp; the resources manager's, docs/gameplay/loot.md 8)
     // 0x1012E9A0: displayCCTVLogEvent(shown as "%d", the text)
     void cctvLogShow(bool shown, const std::string& text);
 
@@ -158,7 +158,7 @@ public:
     void recapSubDisplay(const std::string& text, i32 state);
     void recapObjectiveDisplay(const std::string& text, i32 state);
 
-    // The survivors' name tags (hud_gamertag.cpp; the HUD's tag list, +0x90, 0xC bytes each: the tag's
+    // The survivors' name tags (HudLogs.cpp; the HUD's tag list, +0x90, 0xC bytes each: the tag's
     // element, its id, a reference to the zombie it belongs to)
     // 0x1012D2F0 (called by the former survivor's zombie, once): gamerTagAdderEvent("gamertag_<id>",
     // `name`, "<text 7/0x31> <score>", `identity` as "%d") to FIRe's player, then a HUD element of the
@@ -187,7 +187,7 @@ public:
     u32 firePlayer() const { return firePlayer_; }
 
 private:
-    // 0x1012CC90 / 0x1012CE00 (hud_reset.cpp): displayHumanPointEvent / displayZombiePointEvent
+    // 0x1012CC90 / 0x1012CE00 (Hud.cpp): displayHumanPointEvent / displayZombiePointEvent
     void pointEvent(const char* name, i32 points, i32 level);
 
     // 0x1012E190: the parts deleted
@@ -196,7 +196,7 @@ private:
     // 0x1012DF50: the info log emptied
     void infoLogClear();
 
-    // 0x10130020's loot part (hud_loot_log.cpp): while the timer runs (+0xC4 >= 0), each line below
+    // 0x10130020's loot part (HudLogs.cpp): while the timer runs (+0xC4 >= 0), each line below
     // row 4 slides 0.1 of a row a frame toward its row (y (row + ratio) × 50, its frame round((row +
     // ratio) × 0.25 × 45)), a line at row 4 removed; after 8 s the container fades 0.02 a frame, then
     // the log is emptied

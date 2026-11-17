@@ -7,7 +7,6 @@
 #include "Rabbids/Save/SaveManager/SaveManager.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
-#include "Rabbids/UserInterface/StringStruct.h"
 #include "Rabbids/UserInterface/DialogManager.h"
 #include "Rabbids/Triggers/ActivatorEvent.h"
 #include "Rabbids/Managers/GameManager.h"

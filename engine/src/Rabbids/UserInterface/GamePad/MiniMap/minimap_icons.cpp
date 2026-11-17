@@ -9,7 +9,7 @@
 #include "Rabbids/Gameplay/Scanner/ScannerPickableKinds.h"
 #include "Rabbids/Gameplay/Scanner/ScannerPickable.h"
 #include "Rabbids/UserInterface/Hud/HudDrc.h"
-#include "Rabbids/UserInterface/Hud/hud_element.h"
+#include "Rabbids/UserInterface/Hud/HudElement.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"

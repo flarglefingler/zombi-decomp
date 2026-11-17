@@ -9,7 +9,7 @@
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Flow/Missions/MissionManager.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
-#include "Rabbids/UserInterface/StringStruct.h"
+#include "Rabbids/UserInterface/DialogManager.h"
 
 // Mission (source): two parts. First, the mission and objective records read from the data (s_mission,
 // s_objective: names, activation and validation state, texts, the marker). Second, the MissionManager's recap

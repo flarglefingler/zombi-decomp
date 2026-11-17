@@ -19,7 +19,7 @@
 #include "Rabbids/Audio/Music.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
-#include "Rabbids/UserInterface/StringStruct.h"
+#include "Rabbids/UserInterface/DialogManager.h"
 #include "Rabbids/Effects/SFXManager.h"
 #include "Gear/Logging/DebugSwitches.h"
 #include "Rabbids/UserInterface/Menus/DeveloperMenus.h"

@@ -572,9 +572,9 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
 | `FireManager` | 192 | `fire_localizer` 65; `fire_manager` 127 |  |
-| `Hud` | 853 | `hud` 413; `hud_cctv_log` 19; `hud_recap` 56; `hud_reset` 88; `Hud` 277 | pair split by name (`Hud.h` / `hud.cpp`); hub: header included by 50 files |
+| `Hud` | 853 | `hud` 413; `hud_cctv_log` 19; `hud_recap` 56; `hud_reset` 88; `Hud` 277 | pair split by name (`Hud.h` / the old `hud` source); hub: header included by 50 files |
 | `HudElement` | 528 | `HudCrosshair` 192; `hud_element` 290; `string_format` 46 | hub: header included by 47 files |
-| `HudDrc` | 324 | `hud_drc` 33; `hud_drc_minimap` 96; `hud_drc_scanner` 58; `HudDrc` 137 | pair split by name (`HudDrc.h` / `hud_drc.cpp`) |
+| `HudDrc` | 324 | `hud_drc` 33; `hud_drc_minimap` 96; `hud_drc_scanner` 58; `HudDrc` 137 | pair split by name (`HudDrc.h` / `HudDrc.cpp`) |
 | `HudLogs` | 393 | `hud_gamertag` 78; `hud_hit_screen` 72; `hud_loot_log` 159; `hud_subtitle` 84 |  |
 | `TutorialManager` | 310 | `TutorialManager` 310 |  |
 
@@ -582,7 +582,7 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `DialogManager` | 857 | `Dialog` 158; `dialog_manager` 278; `dialog_manager_line` 91; `dialog_manager_subtitles` 85; `StringStruct` 89; `DialogManager` 156 | pair split by name (`DialogManager.h` / `dialog_manager.cpp`); hub: header included by 48 files |
+| `DialogManager` | 857 | `Dialog` 158; `dialog_manager` 278; `dialog_manager_line` 91; `dialog_manager_subtitles` 85; `StringStruct` 89; `DialogManager` 156 | pair split by name (`DialogManager.h` / `DialogManager.cpp`); hub: header included by 48 files |
 
 ### 4.8 UserInterface/GamePad
 

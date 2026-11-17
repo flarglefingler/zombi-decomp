@@ -6,7 +6,7 @@
 #include "Gear/Math/Math.h"
 #include "Rabbids/Gameplay/Interactive/InteractiveCallback.h"
 #include "Rabbids/Triggers/Trigger.h"
-#include "Rabbids/UserInterface/StringStruct.h"
+#include "Rabbids/UserInterface/DialogManager.h"
 #include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::DoorBlocker (hash 0x649C41A8, size 0x448, registration 0x1016E730, constructor

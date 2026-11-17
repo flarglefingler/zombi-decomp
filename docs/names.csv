@@ -443,6 +443,7 @@ function,Rabbids,,trackPress,engine/src/Rabbids/Player/PlayerManager/PlayerManag
 function,Rabbids,,partColourSet,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
 function,Rabbids,,partMaterialSet,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
 function,Rabbids,,isWaterMaterial,engine/src/Rabbids/Puppet/PuppetEffects.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+function,Rabbids,,numberWide,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,added: wave 4 merge (4.7d): the two parts of Hud each had a different `number`; the wide one (formatW) is numberWide,applied
 function,Rabbids,,displayAdjust,engine/src/Rabbids/UserInterface/Menus/MainMenu/MainMenuOptions.cpp,,,invented,,"added: wave 4 readability rewrite (4.7c): a literal, a step or a type gets a name",applied
 function,Rabbids,,elementRect,engine/src/Rabbids/UserInterface/Menus/MainMenu/MenuControls.cpp,,,invented,,"added: wave 4 readability rewrite (4.7c): a literal, a step or a type gets a name",applied
 function,Rabbids,,keyDown,engine/src/Rabbids/UserInterface/Menus/MainMenu/MenuControls.cpp,,,invented,,"added: wave 4 readability rewrite (4.7c): a literal, a step or a type gets a name",applied
@@ -481,6 +482,7 @@ function,Rabbids,enumValue,,engine/src/Rabbids/Puppet/Outfits/enum_object_manage
 function,Rabbids,enumValue,,engine/src/Rabbids/Puppet/Outfits/enum_skin_set_manager.cpp,,,invented,the first copy stays in the merged file,removed: the merge kept one copy of an identical definition that the merged files each had (wave 4.1d),applied
 function,Rabbids,enumValue,,engine/src/Rabbids/Puppet/Outfits/enum_textile_set_manager.cpp,,,invented,the first copy stays in the merged file,removed: the merge kept one copy of an identical definition that the merged files each had (wave 4.1d),applied
 function,Rabbids,event,,engine/src/Rabbids/Player/PlayableActor/PlayableActorHud.cpp,,,invented,the name is gone from the code,"removed: wave 4 (4.3b): the name does not exist any more (a merge kept one copy, or the rewrite folded it into another name)",applied
+function,Rabbids,event,,engine/src/Rabbids/UserInterface/GamePad/APPWeaponLevel.cpp,,,invented,,removed: wave 4 merge (4.7d): the identical `event` helper of two parts of Hud is kept once,applied
 function,Rabbids,has,containsBodyPart,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,,,invented,,wave 4 readability rewrite (4.1d): the name says what it is,applied
 function,Rabbids,hud,,engine/src/Rabbids/Player/PlayableActor/PlayableActorHud.cpp,,,invented,the name is gone from the code,"removed: wave 4 (4.3b): the name does not exist any more (a merge kept one copy, or the rewrite folded it into another name)",applied
 function,Rabbids,kept,keptWhilePlaying,engine/src/Rabbids/Behaviours/Player/PlayerArms.cpp,,,invented,,wave 4 readability rewrite (4.1a-b): the name says what it is,applied
@@ -508,6 +510,7 @@ function,Rabbids,moveToward0,,engine/src/Rabbids/Behaviours/Player/behaviour_sli
 function,Rabbids,mul,,engine/src/Rabbids/Weapons/Weapon_Entity/Weapon_Entity_HandToHand.cpp,,,invented,renamed or folded by the rewrite,removed: the rewrite renamed or folded this file-local name (wave 4.4a),applied
 function,Rabbids,nonNull,,engine/src/Rabbids/Behaviours/Player/behaviour_commode.cpp,,,invented,the ladder's copy in PlayerTraversal.cpp stays,removed: the merge kept one copy of an identical definition that the merged files each had (wave 4.1a),applied
 function,Rabbids,nonNull,,engine/src/Rabbids/Behaviours/Player/behaviour_obstacle.cpp,,,invented,the ladder's copy in PlayerTraversal.cpp stays,removed: the merge kept one copy of an identical definition that the merged files each had (wave 4.1a),applied
+function,Rabbids,number,,engine/src/Rabbids/UserInterface/GamePad/APPWeaponLevel.cpp,,,invented,,removed: wave 4 merge (4.7d): the wide `number` of the Hud's reset and recap parts is renamed numberWide,applied
 function,Rabbids,onOff,,engine/src/Rabbids/UserInterface/Menus/cheat_menu.cpp,,,invented,,removed: wave 4 merge (4.7c): the identical helper of two parts of DeveloperMenus is kept once,applied
 function,Rabbids,pads,,engine/src/Rabbids/UserInterface/Menus/MainMenu/MenuControls.cpp,,,invented,,removed: wave 4 readability rewrite (4.7c): a name the rewrite renamed or dropped,applied
 function,Rabbids,paramObject,,engine/src/Rabbids/Triggers/Trigger.cpp,,,invented,,removed: wave 4 merge (4.6a): the census reads the name in another kind or scope after the merge,applied

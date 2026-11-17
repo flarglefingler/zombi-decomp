@@ -665,21 +665,12 @@ add_library(rabbids SHARED
   src/Rabbids/Gameplay/Interactive/InteractiveTemplate.cpp
   src/Rabbids/Gameplay/Traversal/MovementAreas.cpp
   src/Rabbids/Gameplay/Interactive/InteractiveCallback.cpp
-  src/Rabbids/UserInterface/StringStruct.cpp
-  src/Rabbids/UserInterface/Hud/hud.cpp
-  src/Rabbids/UserInterface/Hud/hud_recap.cpp
-  src/Rabbids/UserInterface/Hud/hud_reset.cpp
-  src/Rabbids/UserInterface/Hud/hud_cctv_log.cpp
-  src/Rabbids/UserInterface/Hud/hud_gamertag.cpp
-  src/Rabbids/UserInterface/Hud/hud_loot_log.cpp
+  src/Rabbids/UserInterface/DialogManager.cpp
+  src/Rabbids/UserInterface/Hud/Hud.cpp
+  src/Rabbids/UserInterface/Hud/HudLogs.cpp
   src/Rabbids/UserInterface/Hud/HudBagItem.cpp
-  src/Rabbids/UserInterface/Hud/hud_drc.cpp
-  src/Rabbids/UserInterface/Hud/hud_drc_scanner.cpp
-  src/Rabbids/UserInterface/Hud/hud_drc_minimap.cpp
-  src/Rabbids/UserInterface/Hud/hud_element.cpp
-  src/Rabbids/UserInterface/Hud/HudCrosshair.cpp
-  src/Rabbids/UserInterface/Hud/hud_hit_screen.cpp
-  src/Rabbids/UserInterface/Hud/string_format.cpp
+  src/Rabbids/UserInterface/Hud/HudDrc.cpp
+  src/Rabbids/UserInterface/Hud/HudElement.cpp
   src/Rabbids/Player/PlayableActor/PlayableActorHud.cpp
   src/Rabbids/Weapons/Weapon_Entity/WeaponEntityHolder.cpp
   src/Rabbids/Weapons/WeaponUpgrades.cpp
@@ -711,19 +702,13 @@ add_library(rabbids SHARED
   src/Rabbids/Triggers/TriggerTest.cpp
   src/Rabbids/Triggers/TriggerTestGamePad.cpp
   src/Rabbids/Triggers/TriggerTestObjects.cpp
-  src/Rabbids/UserInterface/Dialog.cpp
   src/Rabbids/UserInterface/Hud/TutorialManager.cpp
-  src/Rabbids/UserInterface/dialog_manager.cpp
-  src/Rabbids/UserInterface/dialog_manager_line.cpp
-  src/Rabbids/UserInterface/dialog_manager_subtitles.cpp
-  src/Rabbids/UserInterface/Hud/hud_subtitle.cpp
   src/Rabbids/Triggers/Sequencer_LD.cpp
   src/Rabbids/Bunnies/Spawning/Section_LD.cpp
   src/Rabbids/Triggers/ActivatorEvent.cpp
   src/Rabbids/Flow/Missions/Mission.cpp
   src/Rabbids/Flow/Missions/MissionManager.cpp
-  src/Rabbids/UserInterface/Hud/fire_localizer.cpp
-  src/Rabbids/UserInterface/Hud/fire_manager.cpp
+  src/Rabbids/UserInterface/Hud/FireManager.cpp
   src/Rabbids/Puppet/Outfits/Shape_Manager.cpp
   src/Rabbids/Entity/Entity.cpp
   src/Rabbids/Entity/Actor.cpp
