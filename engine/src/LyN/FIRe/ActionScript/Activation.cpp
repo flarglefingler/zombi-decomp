@@ -14,7 +14,7 @@
 #include "FIRe/ActionScript/ActionNames.h"
 #include "FIRe/ActionScript/Value.h"
 #include "FIRe/ActionScript/ActionScriptObject.h"
-#include "FIRe/ActionScript/Builtins/movie_clip_methods.h"
+#include "FIRe/ActionScript/Builtins/MovieClipBuiltins.h"
 #include "FIRe/ActionScript/ActionScriptRuntime.h"
 #include "FIRe/ActionScript/StageObject.h"
 #include "FIRe/DisplayList/MovieClip.h"

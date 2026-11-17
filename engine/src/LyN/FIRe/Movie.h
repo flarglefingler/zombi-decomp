@@ -8,11 +8,8 @@
 #include <variant>
 #include <vector>
 
-#include "FIRe/Swf/EditText.h"
-#include "FIRe/Swf/PlaceObject.h"
-#include "FIRe/Swf/MorphShape.h"
 #include "FIRe/Swf/Records.h"
-#include "FIRe/Swf/SwfShape.h"
+#include "FIRe/Swf/Shape.h"
 
 // FIRe's loaded movie and the interface's operations on its elements (docs/formats/fire.md 2.1 and 3).
 // Movie: a loaded .feu, the SWF file whose tags it reads into characters by id, the sprites' frames, the exports and

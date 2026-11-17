@@ -9,7 +9,7 @@
 #include "Resource/ResourceContainer.h"
 #include "FIRe/ActionScript/StageObject.h"
 #include "FIRe/DisplayList/MovieClip.h"
-#include "FIRe/DisplayList/TextField.h"
+#include "FIRe/DisplayList/DisplayObject.h"
 
 // A loaded FIRe movie (.feu): the SWF reader that turns the file's tags into characters by id, the sprites' frames,
 // the exports and the init actions (Movie, with the character types FontDef and SpriteDef), and the interface's movie

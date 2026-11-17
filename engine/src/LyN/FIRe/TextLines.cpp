@@ -5,7 +5,7 @@
 #include <cctype>
 #include <cstdlib>
 
-#include "FIRe/Swf/EditText.h"
+#include "FIRe/Swf/Records.h"
 #include "FIRe/TextLayout.h"
 
 // The line layout of a text field, and the HTML text parser that feeds it (docs/formats/fire.md 4, 4.1):

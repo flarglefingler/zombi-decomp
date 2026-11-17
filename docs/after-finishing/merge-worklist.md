@@ -918,7 +918,9 @@ Batches (about 50 sources each, cut between groups): **5.4a** (52 sources: `FIRe
 
 **Status (5.4b merged, 2026-11-17)**: `Value`, `ActionScriptObject`, `StageObject`, `Tweens`, `Builtins`, `PrimitiveBuiltins`, `ObjectBuiltins`, `GlobalBuiltins` and `ArrayBuiltins` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.4b"). **One group of the table is not merged**: `Gc` + `ActionScriptRuntime` (an include cycle: `ActionScriptObject.h` includes `Gc.h` and the runtime's header includes `ActionScriptObject.h`; two files, renamed only). `Builtins` went through a temporary name (case-only target). 51 sources became 24 files. The rewrite (24 files, 6,450 to 7,637 lines) cut no function (four giants tried or judged; each cut changed the compiled code) and changed no instruction (all 665 objects IDENTICAL).
 
-5.4a and 5.4b are done and their full regress is clean ([cleanup-plan.md](cleanup-plan.md) section 12, "5.4 (first part)"); 5.4c (44 sources: `MovieClipBuiltins`, `DisplayObject`, `MovieClip`, `Records`, `Shape`, `Mesh`, ...) is next.
+**Status (5.4c merged, 2026-11-17)**: `MovieClipBuiltins`, `DisplayObject`, `Records`, `Shape`, `Mesh` and `Fix16Math` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.4c"); no file of `LyN/FIRe` is built with `-ffp-contract=off`, and the include-graph check over all groups of the module finds no cycle (`targets in cycles: []`). `Mesh` went through a temporary name (case-only target). 32 sources became 12 files, and `MovieClip`, `Edge`, `Strip`, `Stroke`, `Sweep` and `ShapePaths` only keep their names. Every merged file is equal by assembly except two functions of `Records` whose reader calls are inlined (`parseEditText`, `parsePlaceObject`). The rewrite (24 files, 5,437 to 6,240 lines) cut no function (`installMovieClipClass`, the one giant, changes the whole unit when cut) and changed no instruction (all 638 objects IDENTICAL). 5.4 is done.
+
+5.4a and 5.4b are done and their full regress is clean ([cleanup-plan.md](cleanup-plan.md) section 12, "5.4 (first part)"); 5.4c (44 sources: `MovieClipBuiltins`, `DisplayObject`, `MovieClip`, `Records`, `Shape`, `Mesh`, ...) is done too ("5.4c, the full regress").
 
 Groups (the folder is the target's folder; a file that only moves is not listed):
 
@@ -968,7 +970,7 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
 | `Records` | 445 | `EditText` 91; `PlaceObject` 122; `Records` 232 |  |
-| `Shape` | 547 | `MorphShape` 274; `Shape` 184; `SwfShape` 89 | pair split by name (`SwfShape.h` / `Shape.cpp`) |
+| `Shape` | 547 | `MorphShape` 274; `Shape` 184; `SwfShape` 89 | pair split by name (the old `SwfShape` header and the `Shape` source) |
 
 `LyN/FIRe/Tessellation/`
 

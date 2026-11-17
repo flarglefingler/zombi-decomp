@@ -2,8 +2,14 @@
 
 #include <vector>
 
-#include "FIRe/Swf/SwfShape.h"
-#include "FIRe/Tessellation/Segments.h"
+#include "FIRe/Swf/Shape.h"
+#include "FIRe/Tessellation/Mesh.h"
+
+// A shape read the way FIRe's path builder reads it: ShapePaths (a shape's styles numbered as the exe numbers them,
+// each with its paths and its flag byte) and StyleRef (what a numbered style is, a fill or a line of the SWF shape),
+// both made by buildShapePaths (the builder 0xB4DD40..0xB4E6E0 fed by the reader 0xB0CC50, laid out by 0xB4DFB0).
+// The meshes of the records come from tessellateFills (Mesh.h). Specified by docs/formats/fire.md 8.7, step 1.
+// Was: shape_paths.h, shape_paths.cpp.
 
 namespace LyN::FIRe::Tessellation {
 
@@ -21,6 +27,7 @@ struct ShapePaths {
     std::vector<StyleRef> styles;
 };
 
+// Numbers the shape's styles table by table, feeds its edges to the path builder and returns the laid-out records
 ShapePaths buildShapePaths(const LyN::FIRe::Shape& shape);
 
 }  // namespace LyN::FIRe::Tessellation

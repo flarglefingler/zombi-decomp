@@ -6,6 +6,15 @@
 #include "FIRe/ActionScript/StageObject.h"
 #include "FIRe/Manager.h"
 #include "Gear/Logging/DebugSwitches.h"
+#include "FIRe/Swf/Records.h"
+
+// The display list's base object and its text field (DisplayObject.h):
+//   DisplayObject  the _alpha lock of a script (deviation 13), the destructor's unlinking, the script masks'
+//                  link and unlink (0xB2E8F0 case 0xB) and the timeline's matrix set (0xB0E5D0)
+//   TextField      the field made from its tag, the setters that bump the layout revision, the text escape
+//                  of an HTML field and the merge of a TextFormat's set fields
+// Was: DisplayObject.cpp / TextField.cpp.
+// Specs: docs/formats/fire.md 3 and 8.5.
 
 namespace LyN::FIRe {
 
@@ -36,6 +45,7 @@ DisplayObject::~DisplayObject() {
 // with its clip depth cleared
 bool DisplayObject::linkMask(DisplayObject& mask) {
     if (&mask == this) return false;
+
     if (mask.maskPartner_) {
         mask.maskPartner_->maskPartner_ = nullptr;
         mask.maskPartner_->isScriptMask_ = false;
@@ -68,15 +78,100 @@ void DisplayObject::unlinkMask() {
 
 // 0xB0E5D0: the node's matrix from the timeline or the interface. With the same four elements only the
 // translation is taken; else all six, and the script side's scale and rotation are refreshed (0xAEA030)
-void DisplayObject::setMatrix(const Matrix& m) {
-    if (matrix_.a == m.a && matrix_.b == m.b && matrix_.c == m.c && matrix_.d == m.d) {
-        matrix_.tx = m.tx;
-        matrix_.ty = m.ty;
+void DisplayObject::setMatrix(const Matrix& newMatrix) {
+    if (matrix_.a == newMatrix.a && matrix_.b == newMatrix.b && matrix_.c == newMatrix.c && matrix_.d == newMatrix.d) {
+        matrix_.tx = newMatrix.tx;
+        matrix_.ty = newMatrix.ty;
         return;
     }
 
-    matrix_ = m;
+    matrix_ = newMatrix;
     scaleRotation_ = scaleRotationOf(matrix_);
+}
+
+TextField::TextField(const Movie& movie, u16 id, const EditTextDef& def)
+    : DisplayObject(Kind::TextField, movie, id), def_(def), text_(def.initialText), html_(def.has(EditTextDef::kHtml)),
+      autoSize_(def.has(EditTextDef::kAutoSize) ? kLeft : kNone), wordWrap_(def.has(EditTextDef::kWordWrap)),
+      multiline_(def.has(EditTextDef::kMultiline)), bounds_(def.bounds) {}
+
+void TextField::setBounds(const Rect& rect) {
+    bounds_ = rect;
+    revision_++;
+}
+
+void TextField::setHtml(bool isHtml) {
+    html_ = isHtml;
+    revision_++;
+}
+
+void TextField::setAutoSize(AutoSize newAutoSize) {
+    autoSize_ = newAutoSize;
+    revision_++;
+}
+
+void TextField::setWordWrap(bool wraps) {
+    wordWrap_ = wraps;
+    revision_++;
+}
+
+void TextField::setMultiline(bool isMultiline) {
+    multiline_ = isMultiline;
+    revision_++;
+}
+
+void TextField::setHtmlText(const std::string& html) {
+    text_ = html;
+    currentFormat_ = Format{};
+    revision_++;
+}
+
+void TextField::setText(const std::string& plain) {
+    if (!html()) {
+        text_ = plain;
+    } else {
+        // the plain text as HTML: its markup characters escaped, in the field's default format
+        std::string escaped;
+        for (char character : plain) {
+            if (character == '<')
+                escaped += "&lt;";
+            else if (character == '>')
+                escaped += "&gt;";
+            else if (character == '&')
+                escaped += "&amp;";
+            else
+                escaped += character;
+        }
+
+        text_ = escaped;
+    }
+
+    currentFormat_ = Format{};
+    revision_++;
+}
+
+void TextField::Format::merge(const Format& other) {
+    if (other.font) font = other.font;
+    if (other.size) size = other.size;
+    if (other.color) color = other.color;
+    if (other.bold) bold = other.bold;
+    if (other.italic) italic = other.italic;
+    if (other.underline) underline = other.underline;
+    if (other.align) align = other.align;
+    if (other.leading) leading = other.leading;
+    if (other.letterSpacing) letterSpacing = other.letterSpacing;
+    if (other.leftMargin) leftMargin = other.leftMargin;
+    if (other.rightMargin) rightMargin = other.rightMargin;
+    if (other.indent) indent = other.indent;
+}
+
+void TextField::setCurrentFormat(const Format& format) {
+    currentFormat_.merge(format);
+    revision_++;
+}
+
+void TextField::setNewFormat(const Format& format) {
+    newFormat_.merge(format);
+    revision_++;
 }
 
 }  // namespace LyN::FIRe

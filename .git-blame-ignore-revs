@@ -167,3 +167,5 @@ dba71d16f5d549ac481786a0bb26614968512388
 ce384979e28b495748f3790f09b03a0598559b75
 # wave 5.7c: the readability rewrite of CinematicTracks, Snapshot, Action, ActionSignals, ActionModifier, ActionNatives, Node, NodeAction, NodeAnim, NodeBlend, Tree
 2659b6b6bf3b335a2af3b7914aa2996de2d5c5ae
+# wave 5.4c: the readability rewrite of FIRe (MovieClipBuiltins, DisplayObject, MovieClip, Records, Shape, Mesh, Edge, Fix16Math, ShapePaths, Strip, Stroke, Sweep)
+30ed1d1917e645edc5aa6486a3626cd7ed98a6d3

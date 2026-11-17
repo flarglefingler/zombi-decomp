@@ -10,7 +10,7 @@
 #include "FIRe/Manager.h"
 #include "FIRe/DisplayList/MovieClip.h"
 #include "FIRe/FIRePlayer.h"
-#include "FIRe/DisplayList/TextField.h"
+#include "FIRe/DisplayList/DisplayObject.h"
 
 // The implementation of FIRe::FIRe_Interface the gamecode calls (the class Interface, in Interface.h),
 // plus Flash Lite's fscommand2 name table that the movies' fscommand2 action looks its command up in.

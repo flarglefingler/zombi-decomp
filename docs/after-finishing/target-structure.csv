@@ -368,16 +368,16 @@ engine/src/lyn/fire/as/builtins/fire_globals.cpp,engine/src/LyN/FIRe/ActionScrip
 engine/src/lyn/fire/as/builtins/function_class.cpp,engine/src/LyN/FIRe/ActionScript/Builtins/ObjectBuiltins.cpp,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 2/3)
 engine/src/lyn/fire/as/builtins/global_functions.cpp,engine/src/LyN/FIRe/ActionScript/Builtins/GlobalBuiltins.cpp,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 1/2)
 engine/src/lyn/fire/as/builtins/math.cpp,engine/src/LyN/FIRe/ActionScript/Builtins/GlobalBuiltins.cpp,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 2/2)
-engine/src/lyn/fire/as/builtins/movie_clip.cpp,engine/src/LyN/FIRe/ActionScript/Builtins/MovieClipBuiltins.cpp,merge-into,FIRe/ActionScript/Builtins/MovieClipBuiltins,LyN::FIRe::ActionScript,merge 1/5
-engine/src/lyn/fire/as/builtins/movie_clip_methods.h,engine/src/LyN/FIRe/ActionScript/Builtins/MovieClipBuiltins.h,merge-into,FIRe/ActionScript/Builtins/MovieClipBuiltins,LyN::FIRe::ActionScript,merge 2/5
+engine/src/lyn/fire/as/builtins/movie_clip.cpp,engine/src/LyN/FIRe/ActionScript/Builtins/MovieClipBuiltins.cpp,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 1/5)
+engine/src/lyn/fire/as/builtins/movie_clip_methods.h,engine/src/LyN/FIRe/ActionScript/Builtins/MovieClipBuiltins.h,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 2/5)
 engine/src/lyn/fire/as/builtins/number_class.cpp,engine/src/LyN/FIRe/ActionScript/Builtins/PrimitiveBuiltins.cpp,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 2/3)
 engine/src/lyn/fire/as/builtins/object_class.cpp,engine/src/LyN/FIRe/ActionScript/Builtins/ObjectBuiltins.cpp,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 3/3)
 engine/src/lyn/fire/as/builtins/sound.cpp,engine/src/LyN/FIRe/ActionScript/Builtins/Builtins.cpp,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 6/6)
 engine/src/lyn/fire/as/builtins/string_class.cpp,engine/src/LyN/FIRe/ActionScript/Builtins/PrimitiveBuiltins.cpp,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 3/3)
-engine/src/lyn/fire/as/builtins/text_field.cpp,engine/src/LyN/FIRe/ActionScript/Builtins/MovieClipBuiltins.cpp,merge-into,FIRe/ActionScript/Builtins/MovieClipBuiltins,LyN::FIRe::ActionScript,merge 3/5
-engine/src/lyn/fire/as/builtins/text_field_properties.h,engine/src/LyN/FIRe/ActionScript/Builtins/MovieClipBuiltins.h,merge-into,FIRe/ActionScript/Builtins/MovieClipBuiltins,LyN::FIRe::ActionScript,merge 4/5
-engine/src/lyn/fire/as/builtins/text_format.cpp,engine/src/LyN/FIRe/ActionScript/Builtins/MovieClipBuiltins.cpp,merge-into,FIRe/ActionScript/Builtins/MovieClipBuiltins,LyN::FIRe::ActionScript,merge 5/5
-engine/src/lyn/fire/as/builtins/text_format.h,engine/src/LyN/FIRe/ActionScript/Builtins/MovieClipBuiltins.h,merge-into,FIRe/ActionScript/Builtins/MovieClipBuiltins,LyN::FIRe::ActionScript,merge 5/5
+engine/src/lyn/fire/as/builtins/text_field.cpp,engine/src/LyN/FIRe/ActionScript/Builtins/MovieClipBuiltins.cpp,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 3/5)
+engine/src/lyn/fire/as/builtins/text_field_properties.h,engine/src/LyN/FIRe/ActionScript/Builtins/MovieClipBuiltins.h,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 4/5)
+engine/src/lyn/fire/as/builtins/text_format.cpp,engine/src/LyN/FIRe/ActionScript/Builtins/MovieClipBuiltins.cpp,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 5/5)
+engine/src/lyn/fire/as/builtins/text_format.h,engine/src/LyN/FIRe/ActionScript/Builtins/MovieClipBuiltins.h,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 5/5)
 engine/src/lyn/fire/as/conversions.cpp,engine/src/LyN/FIRe/ActionScript/Value.cpp,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 2/4)
 engine/src/lyn/fire/as/conversions.h,engine/src/LyN/FIRe/ActionScript/Value.h,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 2/4)
 engine/src/lyn/fire/as/coverage.cpp,engine/src/LyN/FIRe/ActionScript/ActionNames.cpp,move,,LyN::FIRe::ActionScript,merged in wave 5 (merge 2/2)
@@ -420,8 +420,8 @@ engine/src/lyn/fire/display_list/display_object.cpp,engine/src/LyN/FIRe/DisplayL
 engine/src/lyn/fire/display_list/display_object.h,engine/src/LyN/FIRe/DisplayList/DisplayObject.h,move,,LyN::FIRe,
 engine/src/lyn/fire/display_list/movie_clip.cpp,engine/src/LyN/FIRe/DisplayList/MovieClip.cpp,move,,LyN::FIRe,
 engine/src/lyn/fire/display_list/movie_clip.h,engine/src/LyN/FIRe/DisplayList/MovieClip.h,move,,LyN::FIRe,
-engine/src/lyn/fire/display_list/text_field.cpp,engine/src/LyN/FIRe/DisplayList/DisplayObject.cpp,merge-into,FIRe/DisplayList/DisplayObject,LyN::FIRe,merge 2/2; file=TextField.cpp
-engine/src/lyn/fire/display_list/text_field.h,engine/src/LyN/FIRe/DisplayList/DisplayObject.h,merge-into,FIRe/DisplayList/DisplayObject,LyN::FIRe,merge 2/2; file=TextField.h
+engine/src/lyn/fire/display_list/text_field.cpp,engine/src/LyN/FIRe/DisplayList/DisplayObject.cpp,move,,LyN::FIRe,merged in wave 5 (merge 2/2)
+engine/src/lyn/fire/display_list/text_field.h,engine/src/LyN/FIRe/DisplayList/DisplayObject.h,move,,LyN::FIRe,merged in wave 5 (merge 2/2)
 engine/src/lyn/fire/dps_registry.cpp,engine/src/LyN/FIRe/Manager.cpp,move,,LyN::FIRe,merged in wave 5 (merge 4/4)
 engine/src/lyn/fire/dps_registry.h,engine/src/LyN/FIRe/Manager.h,move,,LyN::FIRe,merged in wave 5 (merge 4/4)
 engine/src/lyn/fire/draw.cpp,engine/src/LyN/FIRe/Draw.cpp,move,,LyN::FIRe,
@@ -454,28 +454,28 @@ engine/src/lyn/fire/render_device.h,engine/src/LyN/FIRe/Interface.h,move,,LyN::F
 engine/src/lyn/fire/scale_rotation.cpp,engine/src/LyN/FIRe/Matrix.cpp,move,,LyN::FIRe,merged in wave 5 (merge 2/2)
 engine/src/lyn/fire/scale_rotation.h,engine/src/LyN/FIRe/Matrix.h,move,,LyN::FIRe,merged in wave 5 (merge 2/2)
 engine/src/lyn/fire/script_host.h,engine/src/LyN/FIRe/FIRePlayer.h,move,,LyN::FIRe,merged in wave 5 (merge 2/3)
-engine/src/lyn/fire/swf/edit_text.cpp,engine/src/LyN/FIRe/Swf/Records.cpp,merge-into,FIRe/Swf/Records,LyN::FIRe,merge 2/3; file=EditText.cpp
-engine/src/lyn/fire/swf/edit_text.h,engine/src/LyN/FIRe/Swf/Records.h,merge-into,FIRe/Swf/Records,LyN::FIRe,merge 2/3; file=EditText.h
-engine/src/lyn/fire/swf/morph_shape.cpp,engine/src/LyN/FIRe/Swf/Shape.cpp,merge-into,FIRe/Swf/Shape,LyN::FIRe,merge 3/3; file=MorphShape.cpp
-engine/src/lyn/fire/swf/morph_shape.h,engine/src/LyN/FIRe/Swf/Shape.h,merge-into,FIRe/Swf/Shape,LyN::FIRe,merge 3/3; file=MorphShape.h
-engine/src/lyn/fire/swf/place_object.cpp,engine/src/LyN/FIRe/Swf/Records.cpp,merge-into,FIRe/Swf/Records,LyN::FIRe,merge 3/3; file=PlaceObject.cpp
-engine/src/lyn/fire/swf/place_object.h,engine/src/LyN/FIRe/Swf/Records.h,merge-into,FIRe/Swf/Records,LyN::FIRe,merge 3/3; file=PlaceObject.h
+engine/src/lyn/fire/swf/edit_text.cpp,engine/src/LyN/FIRe/Swf/Records.cpp,move,,LyN::FIRe,merged in wave 5 (merge 2/3)
+engine/src/lyn/fire/swf/edit_text.h,engine/src/LyN/FIRe/Swf/Records.h,move,,LyN::FIRe,merged in wave 5 (merge 2/3)
+engine/src/lyn/fire/swf/morph_shape.cpp,engine/src/LyN/FIRe/Swf/Shape.cpp,move,,LyN::FIRe,merged in wave 5 (merge 3/3)
+engine/src/lyn/fire/swf/morph_shape.h,engine/src/LyN/FIRe/Swf/Shape.h,move,,LyN::FIRe,merged in wave 5 (merge 3/3)
+engine/src/lyn/fire/swf/place_object.cpp,engine/src/LyN/FIRe/Swf/Records.cpp,move,,LyN::FIRe,merged in wave 5 (merge 3/3)
+engine/src/lyn/fire/swf/place_object.h,engine/src/LyN/FIRe/Swf/Records.h,move,,LyN::FIRe,merged in wave 5 (merge 3/3)
 engine/src/lyn/fire/swf/records.cpp,engine/src/LyN/FIRe/Swf/Records.cpp,move,,LyN::FIRe,
 engine/src/lyn/fire/swf/records.h,engine/src/LyN/FIRe/Swf/Records.h,move,,LyN::FIRe,
 engine/src/lyn/fire/swf/shape.cpp,engine/src/LyN/FIRe/Swf/Shape.cpp,move,,LyN::FIRe,
-engine/src/lyn/fire/swf/shape.h,engine/src/LyN/FIRe/Swf/Shape.h,merge-into,FIRe/Swf/Shape,LyN::FIRe,merge 2/3; file=SwfShape.h
-engine/src/lyn/fire/tess/coverage.cpp,engine/src/LyN/FIRe/Tessellation/Mesh.cpp,merge-into,FIRe/Tessellation/Mesh,LyN::FIRe::Tessellation,merge 2/3
-engine/src/lyn/fire/tess/coverage.h,engine/src/LyN/FIRe/Tessellation/Mesh.h,merge-into,FIRe/Tessellation/Mesh,LyN::FIRe::Tessellation,merge 2/3
+engine/src/lyn/fire/swf/shape.h,engine/src/LyN/FIRe/Swf/Shape.h,move,,LyN::FIRe,merged in wave 5 (merge 2/3)
+engine/src/lyn/fire/tess/coverage.cpp,engine/src/LyN/FIRe/Tessellation/Mesh.cpp,move,,LyN::FIRe::Tessellation,merged in wave 5 (merge 2/3)
+engine/src/lyn/fire/tess/coverage.h,engine/src/LyN/FIRe/Tessellation/Mesh.h,move,,LyN::FIRe::Tessellation,merged in wave 5 (merge 2/3)
 engine/src/lyn/fire/tess/edge.cpp,engine/src/LyN/FIRe/Tessellation/Edge.cpp,move,,LyN::FIRe::Tessellation,
 engine/src/lyn/fire/tess/edge.h,engine/src/LyN/FIRe/Tessellation/Edge.h,move,,LyN::FIRe::Tessellation,
-engine/src/lyn/fire/tess/fix16.cpp,engine/src/LyN/FIRe/Tessellation/Fix16Math.cpp,merge-into,FIRe/Tessellation/Fix16Math,LyN::FIRe::Tessellation,merge 1/3
-engine/src/lyn/fire/tess/fix16.h,engine/src/LyN/FIRe/Tessellation/Fix16Math.h,merge-into,FIRe/Tessellation/Fix16Math,LyN::FIRe::Tessellation,merge 1/3
-engine/src/lyn/fire/tess/mesh.cpp,engine/src/LyN/FIRe/Tessellation/Mesh.cpp,merge-into,FIRe/Tessellation/Mesh,LyN::FIRe::Tessellation,merge 1/3
-engine/src/lyn/fire/tess/mesh.h,engine/src/LyN/FIRe/Tessellation/Mesh.h,merge-into,FIRe/Tessellation/Mesh,LyN::FIRe::Tessellation,merge 1/3
-engine/src/lyn/fire/tess/scale.cpp,engine/src/LyN/FIRe/Tessellation/Fix16Math.cpp,merge-into,FIRe/Tessellation/Fix16Math,LyN::FIRe::Tessellation,merge 2/3
-engine/src/lyn/fire/tess/scale.h,engine/src/LyN/FIRe/Tessellation/Fix16Math.h,merge-into,FIRe/Tessellation/Fix16Math,LyN::FIRe::Tessellation,merge 2/3
-engine/src/lyn/fire/tess/segments.cpp,engine/src/LyN/FIRe/Tessellation/Mesh.cpp,merge-into,FIRe/Tessellation/Mesh,LyN::FIRe::Tessellation,merge 3/3; file=Segments.cpp
-engine/src/lyn/fire/tess/segments.h,engine/src/LyN/FIRe/Tessellation/Mesh.h,merge-into,FIRe/Tessellation/Mesh,LyN::FIRe::Tessellation,merge 3/3; file=Segments.h
+engine/src/lyn/fire/tess/fix16.cpp,engine/src/LyN/FIRe/Tessellation/Fix16Math.cpp,move,,LyN::FIRe::Tessellation,merged in wave 5 (merge 1/3)
+engine/src/lyn/fire/tess/fix16.h,engine/src/LyN/FIRe/Tessellation/Fix16Math.h,move,,LyN::FIRe::Tessellation,merged in wave 5 (merge 1/3)
+engine/src/lyn/fire/tess/mesh.cpp,engine/src/LyN/FIRe/Tessellation/Mesh.cpp,move,,LyN::FIRe::Tessellation,merged in wave 5 (merge 1/3)
+engine/src/lyn/fire/tess/mesh.h,engine/src/LyN/FIRe/Tessellation/Mesh.h,move,,LyN::FIRe::Tessellation,merged in wave 5 (merge 1/3)
+engine/src/lyn/fire/tess/scale.cpp,engine/src/LyN/FIRe/Tessellation/Fix16Math.cpp,move,,LyN::FIRe::Tessellation,merged in wave 5 (merge 2/3)
+engine/src/lyn/fire/tess/scale.h,engine/src/LyN/FIRe/Tessellation/Fix16Math.h,move,,LyN::FIRe::Tessellation,merged in wave 5 (merge 2/3)
+engine/src/lyn/fire/tess/segments.cpp,engine/src/LyN/FIRe/Tessellation/Mesh.cpp,move,,LyN::FIRe::Tessellation,merged in wave 5 (merge 3/3)
+engine/src/lyn/fire/tess/segments.h,engine/src/LyN/FIRe/Tessellation/Mesh.h,move,,LyN::FIRe::Tessellation,merged in wave 5 (merge 3/3)
 engine/src/lyn/fire/tess/shape_paths.cpp,engine/src/LyN/FIRe/Tessellation/ShapePaths.cpp,move,,LyN::FIRe::Tessellation,
 engine/src/lyn/fire/tess/shape_paths.h,engine/src/LyN/FIRe/Tessellation/ShapePaths.h,move,,LyN::FIRe::Tessellation,
 engine/src/lyn/fire/tess/strip.cpp,engine/src/LyN/FIRe/Tessellation/Strip.cpp,move,,LyN::FIRe::Tessellation,
@@ -484,8 +484,8 @@ engine/src/lyn/fire/tess/stroke.cpp,engine/src/LyN/FIRe/Tessellation/Stroke.cpp,
 engine/src/lyn/fire/tess/stroke.h,engine/src/LyN/FIRe/Tessellation/Stroke.h,move,,LyN::FIRe::Tessellation,
 engine/src/lyn/fire/tess/sweep.cpp,engine/src/LyN/FIRe/Tessellation/Sweep.cpp,move,,LyN::FIRe::Tessellation,
 engine/src/lyn/fire/tess/sweep.h,engine/src/LyN/FIRe/Tessellation/Sweep.h,move,,LyN::FIRe::Tessellation,
-engine/src/lyn/fire/tess/trig.cpp,engine/src/LyN/FIRe/Tessellation/Fix16Math.cpp,merge-into,FIRe/Tessellation/Fix16Math,LyN::FIRe::Tessellation,merge 3/3
-engine/src/lyn/fire/tess/trig.h,engine/src/LyN/FIRe/Tessellation/Fix16Math.h,merge-into,FIRe/Tessellation/Fix16Math,LyN::FIRe::Tessellation,merge 3/3
+engine/src/lyn/fire/tess/trig.cpp,engine/src/LyN/FIRe/Tessellation/Fix16Math.cpp,move,,LyN::FIRe::Tessellation,merged in wave 5 (merge 3/3)
+engine/src/lyn/fire/tess/trig.h,engine/src/LyN/FIRe/Tessellation/Fix16Math.h,move,,LyN::FIRe::Tessellation,merged in wave 5 (merge 3/3)
 engine/src/lyn/fire/tessellator.cpp,engine/src/LyN/FIRe/Draw.cpp,move,,LyN::FIRe,merged in wave 5 (merge 3/3)
 engine/src/lyn/fire/tessellator.h,engine/src/LyN/FIRe/Draw.h,move,,LyN::FIRe,merged in wave 5 (merge 3/3)
 engine/src/lyn/fire/text_break.cpp,engine/src/LyN/FIRe/TextLayout.cpp,move,,LyN::FIRe,merged in wave 5 (merge 2/3)

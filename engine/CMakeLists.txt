@@ -286,27 +286,19 @@ add_library(zd_engine STATIC
   src/LyN/FIRe/Matrix.cpp
   src/LyN/FIRe/Swf/Records.cpp
   src/LyN/FIRe/Swf/Shape.cpp
-  src/LyN/FIRe/Swf/MorphShape.cpp
-  src/LyN/FIRe/Swf/EditText.cpp
-  src/LyN/FIRe/Swf/PlaceObject.cpp
   src/LyN/FIRe/Movie.cpp
   src/LyN/FIRe/TextLayout.cpp
   src/LyN/FIRe/Manager.cpp
   src/LyN/FIRe/Interface.cpp
   src/LyN/FIRe/DisplayList/DisplayObject.cpp
   src/LyN/FIRe/DisplayList/MovieClip.cpp
-  src/LyN/FIRe/DisplayList/TextField.cpp
   src/LyN/FIRe/Draw.cpp
-  src/LyN/FIRe/Tessellation/fix16.cpp
-  src/LyN/FIRe/Tessellation/scale.cpp
+  src/LyN/FIRe/Tessellation/Fix16Math.cpp
   src/LyN/FIRe/Tessellation/Edge.cpp
-  src/LyN/FIRe/Tessellation/Segments.cpp
+  src/LyN/FIRe/Tessellation/Mesh.cpp
   src/LyN/FIRe/Tessellation/Sweep.cpp
   src/LyN/FIRe/Tessellation/Strip.cpp
-  src/LyN/FIRe/Tessellation/mesh.cpp
-  src/LyN/FIRe/Tessellation/trig.cpp
   src/LyN/FIRe/Tessellation/Stroke.cpp
-  src/LyN/FIRe/Tessellation/coverage.cpp
   src/LyN/FIRe/Tessellation/ShapePaths.cpp
   src/LyN/FIRe/TextLines.cpp
   src/LyN/FIRe/FIRePlayer.cpp
@@ -326,9 +318,7 @@ add_library(zd_engine STATIC
   src/LyN/FIRe/ActionScript/Builtins/ArrayBuiltins.cpp
   src/LyN/FIRe/ActionScript/Builtins/PrimitiveBuiltins.cpp
   src/LyN/FIRe/ActionScript/Builtins/GlobalBuiltins.cpp
-  src/LyN/FIRe/ActionScript/Builtins/movie_clip.cpp
-  src/LyN/FIRe/ActionScript/Builtins/text_field.cpp
-  src/LyN/FIRe/ActionScript/Builtins/text_format.cpp
+  src/LyN/FIRe/ActionScript/Builtins/MovieClipBuiltins.cpp
 )
 # Includes are module-relative ("MotionLibrary/body.h"): src for abi/ and gear/, and src/LyN for LyN's modules
 # (docs/engine.md, Layout). The host's root (src/Host) isn't among them.

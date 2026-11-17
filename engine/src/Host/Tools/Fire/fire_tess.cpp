@@ -8,12 +8,9 @@
 #include <string>
 #include <vector>
 
-#include "FIRe/Tessellation/coverage.h"
+#include "FIRe/Tessellation/Mesh.h"
 #include "FIRe/Tessellation/Edge.h"
-#include "FIRe/Tessellation/fix16.h"
-#include "FIRe/Tessellation/mesh.h"
-#include "FIRe/Tessellation/scale.h"
-#include "FIRe/Tessellation/Segments.h"
+#include "FIRe/Tessellation/Fix16Math.h"
 #include "FIRe/Tessellation/Stroke.h"
 
 namespace Host::Tools {

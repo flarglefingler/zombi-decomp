@@ -5,12 +5,11 @@
 #include <iterator>
 #include <cstdlib>
 
-#include "FIRe/DisplayList/TextField.h"
+#include "FIRe/DisplayList/DisplayObject.h"
 #include "FIRe/TextLines.h"
 #include "FIRe/Movie.h"
-#include "FIRe/Swf/EditText.h"
-#include "Gear/Bytes.h"
 #include "FIRe/Swf/Records.h"
+#include "Gear/Bytes.h"
 #include "Resource/ResourceContainer.h"
 
 // TextLayout (source): a text field's text laid out as glyph quads (layoutText), the character-pair classes of the
