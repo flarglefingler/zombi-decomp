@@ -12,7 +12,7 @@
 // (docs/formats/census.md 3): a joint weighed 0 is the bind pose, 0xFF the pose, between the pose
 // towards the bind pose; a blend rescales alpha by the weights.
 // zd_dump <Data dir> --check-render-sort <file>
-// The view's list sort (K3D/render_list.h) against the exe's own results (tools/render_sort_golden.py).
+// The view's list sort (K3D/WorldVisuals.h) against the exe's own results (tools/render_sort_golden.py).
 // zd_dump <Data dir> --check-occluders <file>
 // The occluders (K3D/Occluder/) against the exe's own results (tools/occluder_golden.py).
 // zd_dump <Data dir> --check-view-pointer
@@ -68,8 +68,8 @@
 
 #include "BigFile/Archive.h"
 #include "Gear/Logging/Log.h"
-#include "K3D/light.h"
-#include "K3D/light_modifier.h"
+#include "K3D/Lights.h"
+#include "K3D/LightModifier.h"
 #include "K3D/Material.h"
 #include "K3D/Visual/skin.h"
 #include "K3D/Visual/visual.h"

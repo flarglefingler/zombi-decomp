@@ -773,7 +773,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
             // .lig header's bit 2 (vt+0x1C, 0x7592F0 -> 0x63EBC0): the Safe House's objective
             // placeholders (a green and a red spot each) don't, nor 10 more live lights; the
             // engine's world registers them when MDF_ControlRenderSet renders them
-            // (K3D/light_modifier.h)
+            // (K3D/LightModifier.h)
             for (const LyN::Resource::Ref* lig : o.components(LyN::Objects::kComponentLight)) {
                 if (hiddenAtLoad) break;
                 auto light = assets.light(lig->key);

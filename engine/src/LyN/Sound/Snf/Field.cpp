@@ -4,7 +4,7 @@
 #include <cmath>
 #include <limits>
 
-#include "K3D/light.h"  // readModifierHeader
+#include "K3D/Lights.h"  // readModifierHeader
 #include "Sound/Snf/BindShape.h"  // finishBindShape
 
 namespace LyN::Sound {

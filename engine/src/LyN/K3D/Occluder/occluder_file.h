@@ -3,7 +3,7 @@
 #include <vector>
 
 #include "Gear/Math/Math.h"
-#include "K3D/light.h"
+#include "K3D/Lights.h"
 #include "K3D/ObjectVolume.h"
 #include "Resource/ResourceContainer.h"
 

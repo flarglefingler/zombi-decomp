@@ -6,8 +6,7 @@
 #include "FIRe/FIRePlayer.h"
 #include "Strings/StringSystem.h"
 #include "Camera/display_viewport.h"
-#include "K3D/natives.h"
-#include "K3D/render_list.h"
+#include "K3D/WorldVisuals.h"
 
 #import <CoreGraphics/CoreGraphics.h>
 #import <ImageIO/ImageIO.h>

@@ -68,7 +68,7 @@ public:
     // The render flag (+0xC bit 8; MDF_ControlRenderSet 653, 0x752BE0; MDF_IsRender 663, 0x753970).
     // [I] It starts set: the files' own bit (the header's bit 2, 0x63EBC0) is read for the visuals,
     // the lights, the lens flares and the particle systems only, every object's
-    // (K3D/Visual/visual_modifier.h, K3D/light_modifier.h, K3D/lensflare_modifier.h, Particles/ParticleModifier.h).
+    // (K3D/Visual/visual_modifier.h, K3D/LightModifier.h, K3D/LensFlare.h, Particles/ParticleModifier.h).
     bool rendered() const { return rendered_; }
     void renderedSet(bool on) { rendered_ = on; }
 
@@ -138,7 +138,7 @@ public:
 
     // vt+0x40: its object's state changed (0x63DB30 hands every modifier the change flags: 1 the
     // render state, 2 the matrix, 8 the dynamic state, ...). The light and visual modifiers
-    // register their items here (K3D/light_modifier.h, K3D/Visual/visual_modifier.h), the skeleton hands
+    // register their items here (K3D/LightModifier.h, K3D/Visual/visual_modifier.h), the skeleton hands
     // its object's matrix on to the skinned visuals (Skeleton/SkeletonModifier.h).
     virtual void stateChange(u32 flags) {}
 

@@ -447,4 +447,4 @@ Formats (`zd_K3D_FormatToD3D`, `0x5BAA60`):
 
 `0x5A09C8` picks the caps-dependent formats: it defaults to DXT1/DXT5, checks the GPU vendor (AMD `0x1002`, NVIDIA `0x10DE`, Intel `0x8086`) and calls `CheckDeviceFormat` for ATI1/ATI2.
 
-25,153 textures parse exactly. The 151 cube maps (kind 6) read their six faces (`K3D/texture.cpp`).
+25,153 textures parse exactly. The 151 cube maps (kind 6) read their six faces (`K3D/Textures.cpp`).

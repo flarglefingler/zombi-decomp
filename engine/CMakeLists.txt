@@ -248,19 +248,17 @@ add_library(zd_engine STATIC
   src/LyN/World/WorldNatives.cpp
   src/LyN/World/WorldCallbacks.cpp
   src/LyN/World/QueryFilters.cpp
-  src/LyN/K3D/texture.cpp
+  src/LyN/K3D/Textures.cpp
   src/LyN/K3D/Material.cpp
   src/LyN/K3D/Visual/visual.cpp
   src/LyN/K3D/Visual/GeometricRay.cpp
   src/LyN/K3D/Curve.cpp
-  src/LyN/K3D/natives.cpp
+  src/LyN/K3D/WorldVisuals.cpp
   src/LyN/Camera/display_viewport.cpp
-  src/LyN/K3D/lensflare.cpp
-  src/LyN/K3D/lensflare_modifier.cpp
-  src/LyN/K3D/light.cpp
-  src/LyN/K3D/light_modifier.cpp
+  src/LyN/K3D/LensFlare.cpp
+  src/LyN/K3D/Lights.cpp
+  src/LyN/K3D/LightModifier.cpp
   src/LyN/K3D/EffectModifier.cpp
-  src/LyN/K3D/Trail.cpp
   src/LyN/K3D/Visual/skin.cpp
   src/LyN/K3D/Visual/visual_modifier.cpp
   src/LyN/K3D/Visual/visual_modifier_mat_anim.cpp
@@ -270,7 +268,6 @@ add_library(zd_engine STATIC
   src/LyN/K3D/MaterialAnimation/material_anim_commands.cpp
   src/LyN/K3D/MaterialAnimation/material_anim_natives.cpp
   src/LyN/K3D/Visual/natives.cpp
-  src/LyN/K3D/lightmap.cpp
   src/LyN/K3D/Visibility.cpp
   src/LyN/K3D/VisibilityInspect.cpp
   src/LyN/K3D/Occluder/hull.cpp
@@ -279,10 +276,8 @@ add_library(zd_engine STATIC
   src/LyN/K3D/Occluder/occluder_select.cpp
   src/LyN/K3D/Occluder/occluder_file.cpp
   src/LyN/K3D/Occluder/occlusion_view.cpp
-  src/LyN/K3D/render_list.cpp
   src/LyN/K3D/ObjectVolume.cpp
   src/LyN/K3D/Scene.cpp
-  src/LyN/K3D/world_visuals.cpp
   src/LyN/K3D/GpuSprite/shape_sprite_gen_file.cpp
   src/LyN/K3D/GpuSprite/shape_sprite_gen.cpp
   src/LyN/K3D/GpuSprite/shape_sprite_gen_modifier.cpp
@@ -345,8 +340,6 @@ add_library(zd_engine STATIC
   src/LyN/Particles/ParticleSystem.cpp
   src/LyN/Particles/ParticleModifier.cpp
   src/LyN/Particles/ParticleNatives.cpp
-  src/LyN/K3D/texture_projector.cpp
-  src/LyN/K3D/texture_projector_manager.cpp
   src/LyN/K3D/RenderParamsManager.cpp
   src/LyN/RenderParams/RenderParamsModifier.cpp
   src/LyN/FIRe/Matrix.cpp

@@ -1,4 +1,4 @@
-#include "K3D/light_modifier.h"
+#include "K3D/LightModifier.h"
 
 #include <algorithm>
 #include <iterator>

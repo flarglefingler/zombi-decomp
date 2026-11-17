@@ -151,7 +151,7 @@ The layer: `Gear::logCoded(tag, severity, code, fmt, ...)` writes `[Tag]SEV####:
 | `K3D` | WAR | 9007 | `event object $k%08X: %s` | `LyN/K3D/Scene.cpp` | ours |
 | `K3D` | WAR | 9008 | `event tracks $k%08X (%s): %s` | `LyN/K3D/Scene.cpp` | ours |
 | `K3D` | WAR | 9009 | `portal %s: fewer than 3 distinct vertices` | `LyN/K3D/Visibility.cpp` | ours |
-| `K3D` | WAR | 9010 | `world $k%08X (%s): %s` | `LyN/K3D/world_visuals.cpp` | ours |
+| `K3D` | WAR | 9010 | `world $k%08X (%s): %s` | `LyN/K3D/WorldVisuals.cpp` | ours |
 | `Sound` | WAR | 9001 | `zone $k%08X (%s): %s` | `LyN/Sound/SoundWorld.cpp` | ours |
 | `Sound` | WAR | 9002 | `sound component $k%08X (%s) on %s: %s` | `LyN/Sound/SoundWorld.cpp` | ours |
 | `Sound` | WAR | 9003 | `motion $k%08X: %s` | `LyN/Sound/SLib/System/PropagationWorld.cpp` | ours |

@@ -844,6 +844,8 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 Batches (about 50 sources each, cut between groups): **5.3a** (37 sources: `Scene`, `Curve`, `EffectModifier`, `LensFlare`, `Lights`, `Textures`, ...); **5.3b** (35 sources: `Visibility`, `ShapeSpriteGen`, `SpritePack`, `MaterialAnimation`, `MaterialAnimationProjector`, `Occluder`, ...); **5.3c** (32 sources: `VisualModifier`, `Visual`, `View`, `CameraModifier`, `RenderParamsModifier`, `ParticleModifier`, ...).
 
+**Status (5.3a merged, 2026-11-17)**: `Scene` (its header takes the `Assets` cache's `AssetCache`), `EffectModifier` (with `Trail`), `LensFlare`, `Textures` and `WorldVisuals` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.3a"); every file of the batch is built without `-ffp-contract=off`, so no group is mixed. **`Lights` is not merged with `LightModifier`**: the modifier's header includes `Scene.h` and `Objects/modifier.h`, which reach the occluder headers, and those include the light header; merged, the pair would be a cycle (an include graph over the contracted headers shows it as the only cycle the batch's merges make), so the two files keep their parts (`Lights`, `LightModifier`: renamed only, the CSV rows say so). `LensFlare` went through a temporary name (the target differs from the old `lensflare` source by case only); `Scene.h` puts `AssetCache` before its first user. `Curve`, `Material`, `ObjectVolume` and `RenderParamsManager` only keep their names.
+
 Groups (the folder is the target's folder; a file that only moves is not listed):
 
 `LyN/K3D/`
@@ -853,7 +855,7 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 | `Scene` | 1498 | `AssetCache` 61; `Scene` 1437 | 957 lines in one file |
 | `EffectModifier` | 415 | `EffectModifier` 165; `Trail` 250 |  |
 | `LensFlare` | 236 | `lensflare` 112; `lensflare_modifier` 124 |  |
-| `Lights` | 869 | `light` 475; `light_modifier` 394 |  |
+| `Lights` | 869 | `light` 475; `light_modifier` 394 | not merged (5.3a): an include cycle; two files, `Lights` 475 and `LightModifier` 394 |
 | `Textures` | 666 | `lightmap` 81; `texture` 194; `texture_projector` 252; `texture_projector_manager` 139 |  |
 | `WorldVisuals` | 325 | `natives` 51; `render_list` 123; `world_visuals` 151 |  |
 

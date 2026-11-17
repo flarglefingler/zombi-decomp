@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-#include "K3D/render_list.h"
+#include "K3D/WorldVisuals.h"
 
 namespace Host::Tools {
 

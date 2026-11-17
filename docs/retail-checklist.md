@@ -159,7 +159,7 @@ Needs: a **new game** (a new profile; back your real saves up first), played fro
   (b) Find a door that swings through a spot light's shadow (a Safe House or shelter door with a spot nearby) and watch its shadow while it moves.
   (c) In a lit yard and in the dark fire the pistol and the shotgun and look for a trail from the muzzle.
   Look at: (a) a change in ambience with the torch (our torch changes none; no script links the torch to those volumes); (b) the shadow updating smoothly each frame; (c) any visible bullet trail streak.
-  Same: close the player.md lines and T317 (4). Differs: (a) the volumes are linked to the torch somewhere we did not find; (b) the spot's shadow map must redraw every frame, not only when casters change (T26 (2)); (c) trails need drawing: the unapplied header read for trails is wrong (`K3D/Trail.cpp`). Repeat (a) in the supermarket (Sitting 4) and the Buckingham bunker (Sitting 6).
+  Same: close the player.md lines and T317 (4). Differs: (a) the volumes are linked to the torch somewhere we did not find; (b) the spot's shadow map must redraw every frame, not only when casters change (T26 (2)); (c) trails need drawing: the unapplied header read for trails is wrong (`K3D/EffectModifier.cpp`). Repeat (a) in the supermarket (Sitting 4) and the Buckingham bunker (Sitting 6).
 
 - [ ] **2.7 The Safe House's doors, shutters and keycards.** Settles OT-0929 (Safe House part), OT-0807 (the lone-player half), OT-0757.
   Do:

@@ -6,7 +6,7 @@
 #include <limits>
 #include <unordered_map>
 
-#include "K3D/light.h"  // readModifierHeader
+#include "K3D/Lights.h"  // readModifierHeader
 
 namespace LyN::K3D {
 namespace {

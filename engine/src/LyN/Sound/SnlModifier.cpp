@@ -4,7 +4,7 @@
 
 #include "Gear/Logging/Log.h"
 #include "K3D/Curve.h"
-#include "K3D/light.h"  // readModifierHeader
+#include "K3D/Lights.h"  // readModifierHeader
 #include "Objects/GameObject.h"
 #include "Sound/SLib/System/modifier_owner.h"
 #include "World/Objects.h"

@@ -1295,7 +1295,7 @@ address,size,module,cluster,status,evidence (first citation),note,gap
 0x5fe6e0,0x190,slib,Group-insert classes (types 0..3),PARTIAL,engine/src/LyN/Sound/SLib/Resources/Smx.cpp:142,"group insert types 0, 2, 3 parsed, not applied (type 1 applied)",SA-006
 0x5fe870,0x60,slib,Group-insert classes (types 0..3),PARTIAL,engine/src/LyN/Sound/SLib/Resources/Smx.cpp:155,"group insert types 0, 2, 3 parsed, not applied (type 1 applied)",SA-006
 0x5fe8d0,0x100,slib,Group-insert classes (types 0..3),MIRRORED,engine/src/LyN/Sound/SLib/Resources/Set.cpp:111,,
-0x5fe9d0,0x10,slib,Group-insert classes (types 0..3),MIRRORED,engine/src/LyN/World/Objects.cpp:1309,,
+0x5fe9d0,0x10,slib,Group-insert classes (types 0..3),MIRRORED,engine/src/LyN/World/Objects.cpp:1308,,
 0x5fe9e0,0x20,slib,Group-insert classes (types 0..3),TRIVIAL,,,
 0x5fea00,0x10,slib,Group-insert classes (types 0..3),TRIVIAL,,,
 0x5fea10,0x1b90,slib,World reinit gate / SLib shutdown,MIRRORED,engine/src/LyN/Motion/PhysicsWorld.h:232,,
@@ -1461,7 +1461,7 @@ address,size,module,cluster,status,evidence (first citation),note,gap
 0x738ac0,0x40,snf_mgr,Global SNF manager,TRIVIAL,,,
 0x738b00,0x40,snf_mgr,Global SNF manager,TRIVIAL,,,
 0x738b40,0x210,snf_mgr,Global SNF manager,UNATTRIBUTED,,,
-0x738d50,0x2b0,snf_mgr,Global SNF manager,MIRRORED,engine/src/LyN/World/Objects.cpp:1291,,
+0x738d50,0x2b0,snf_mgr,Global SNF manager,MIRRORED,engine/src/LyN/World/Objects.cpp:1290,,
 0x75e150,0x1e0,kit_mod,"Sound-kit modifier (component 22, apply / reset)",MIRRORED,engine/src/Abi/AiFunctionTable.h:332,,
 0x75e330,0x10,kit_mod,"Sound-kit modifier (component 22, apply / reset)",TRIVIAL,,,
 0x75e340,0x40,kit_mod,"Sound-kit modifier (component 22, apply / reset)",DOC-ONLY,docs/formats/physics.md:926,,
@@ -1477,7 +1477,7 @@ address,size,module,cluster,status,evidence (first citation),note,gap
 0x75efc0,0x150,kit_mod,"Sound-kit modifier (component 22, apply / reset)",MIRRORED,engine/src/LyN/Sound/SoundWorld.h:21,,
 0x75f110,0x30,kit_mod,"Sound-kit modifier (component 22, apply / reset)",TRIVIAL,,,
 0x75f140,0x200,kit_mod,"Sound-kit modifier (component 22, apply / reset)",MIRRORED,engine/src/LyN/Sound/kit_modifier.cpp,kit modifier unload: instances destroyed,SA-015
-0x75f340,0x180,kit_mod,"Sound-kit modifier (component 22, apply / reset)",MIRRORED,engine/src/LyN/World/Objects.cpp:1291,,
+0x75f340,0x180,kit_mod,"Sound-kit modifier (component 22, apply / reset)",MIRRORED,engine/src/LyN/World/Objects.cpp:1290,,
 0x75f4c0,0x250,kit_mod,"Sound-kit modifier (component 22, apply / reset)",HELPER,,,
 0x75f710,0x20,kit_mod,"Sound-kit modifier (component 22, apply / reset)",TRIVIAL,,,
 0x75f730,0x70,kit_mod,"Sound-kit modifier (component 22, apply / reset)",HELPER,,,
@@ -1734,7 +1734,7 @@ address,size,module,cluster,status,evidence (first citation),note,gap
 0x813be0,0x1b0,sndnat,"SND_* natives, kit-player reset",MIRRORED,engine/src/LyN/Sound/SoundWorld.h:58,,
 0x813d90,0x250,sndnat,"SND_* natives, kit-player reset",UNATTRIBUTED,,,
 0x813fe0,0x190,sndnat,"SND_* natives, kit-player reset",UNREACHABLE,,an AI-table native (data/abi_map.csv): called by no DLL function and no shipped script word,
-0x819450,0x1e0,snl_link,SNL link (.sld) loader and natives,MIRRORED,engine/src/LyN/World/Objects.cpp:338,,
+0x819450,0x1e0,snl_link,SNL link (.sld) loader and natives,MIRRORED,engine/src/LyN/World/Objects.cpp:337,,
 0x819630,0x160,snl_link,SNL link (.sld) loader and natives,UNREACHABLE,docs/deviations.md:172,"SNL cue-synchronised transitions, held sound, aux punch, natives: unused by the 42 transitions",
 0x819790,0x140,snl_link,SNL link (.sld) loader and natives,UNREACHABLE,,an AI-table native (data/abi_map.csv): called by no DLL function and no shipped script word,
 0x8198d0,0x30,snl_link,SNL link (.sld) loader and natives,UNREACHABLE,,an AI-table native (data/abi_map.csv): called by no DLL function and no shipped script word,

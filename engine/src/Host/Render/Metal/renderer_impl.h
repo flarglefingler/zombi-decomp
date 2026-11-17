@@ -24,7 +24,7 @@
 
 #include "Gear/Logging/Log.h"
 #include "Bink/BinkPlayer.h"
-#include "K3D/texture_projector.h"
+#include "K3D/Textures.h"
 #include "K3D/GpuSprite/sprite_pack_manager.h"
 #include "Particles/ParticleSystem.h"
 

@@ -1,4 +1,4 @@
-#include "K3D/light.h"
+#include "K3D/Lights.h"
 
 #include <algorithm>
 #include <cmath>

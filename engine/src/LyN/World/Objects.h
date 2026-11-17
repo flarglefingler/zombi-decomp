@@ -14,7 +14,6 @@
 #include "K3D/GpuSprite/sprite_pack_manager.h"
 #include "Events/EventModifier.h"
 #include "K3D/Scene.h"
-#include "K3D/Trail.h"
 #include "Objects/GameObject.h"
 #include "World/ObjectLists.h"
 
@@ -362,7 +361,7 @@ public:
     // vectors the world keeps between calls, valid until the next call of the same list: a caller that wants
     // to keep one copies it.
     //
-    // The light items registered by the objects' light modifiers (K3D/light_modifier.h), in object
+    // The light items registered by the objects' light modifiers (K3D/LightModifier.h), in object
     // order. [I] The view collects them sector by sector (0x4A93C0); these objects are all in
     // sector 0 so far.
     const std::vector<LyN::K3D::LightItem>& lightItems() const;

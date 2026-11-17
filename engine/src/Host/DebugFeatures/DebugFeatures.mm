@@ -7,7 +7,7 @@
 #include "Gear/Logging/DebugSwitches.h"
 #include "Overlay/TextRenderer.h"
 #include "Camera/display_viewport.h"
-#include "K3D/natives.h"
+#include "K3D/WorldVisuals.h"
 #include "Render/Renderer.h"
 #include "Tools/Play/PlayerSession.h"
 

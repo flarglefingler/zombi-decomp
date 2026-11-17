@@ -2,7 +2,7 @@
 
 #include <cstring>
 
-#include "K3D/light.h"  // readModifierHeader
+#include "K3D/Lights.h"  // readModifierHeader
 
 namespace LyN::Sound {
 namespace {

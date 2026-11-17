@@ -1,6 +1,6 @@
 #include "K3D/MaterialAnimation/material_anim_projector.h"
 
-#include "K3D/texture_projector.h"
+#include "K3D/Textures.h"
 #include "K3D/Visual/visual_modifier.h"
 
 // The matrices are the game's rows (m[4 r + c]: row r, column c; a row vector times them), in

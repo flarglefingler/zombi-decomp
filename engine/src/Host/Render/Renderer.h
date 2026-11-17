@@ -7,7 +7,7 @@
 #include "Gear/Math/Math.h"
 #include "K3D/RenderParamsManager.h"
 #include "K3D/Scene.h"
-#include "K3D/Trail.h"
+#include "K3D/EffectModifier.h"
 #include "Events/EventModifier.h"
 
 namespace LyN::Particles {

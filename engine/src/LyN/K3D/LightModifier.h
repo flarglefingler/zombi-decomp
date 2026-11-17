@@ -3,7 +3,7 @@
 #include <memory>
 
 #include "BigFile/Archive.h"
-#include "K3D/light.h"
+#include "K3D/Lights.h"
 #include "K3D/Scene.h"
 #include "Objects/modifier.h"
 

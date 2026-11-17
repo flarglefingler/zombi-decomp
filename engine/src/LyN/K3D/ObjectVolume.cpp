@@ -5,8 +5,8 @@
 #include <cstdlib>
 
 #include "K3D/EffectModifier.h"
-#include "K3D/lensflare.h"
-#include "K3D/light.h"
+#include "K3D/LensFlare.h"
+#include "K3D/Lights.h"
 #include "K3D/Scene.h"
 #include "Objects/Object.h"
 #include "Gear/Logging/DebugSwitches.h"
