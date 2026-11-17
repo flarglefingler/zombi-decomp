@@ -17,7 +17,7 @@
 // the requests to open and close (+0x62B, +0x62A: Tab, the close keys), the switch that turns the
 // current application on and the others off, starts the player's behaviour 0x43 for a group-1
 // application and runs the present applications' updates every frame, and the inventory's enter
-// and exit events (+0x6E0), the jamming (drc_manager_jamming.cpp). The GamePad's touch, its carousel
+// and exit events (+0x6E0), the jamming (DrcManagerApps.cpp). The GamePad's touch, its carousel
 // and its call buttons and the FIRe elements are mirrored (drc_manager_carousel.cpp); the touch's pulls and swipes aren't.
 namespace Rabbids {
 
@@ -82,7 +82,7 @@ public:
     bool pointerHidden() const { return current_ == 7 || current_ == 0x13; }
     static DRCManager* instance();
 
-    // 0x102AFF70's methods (vt+0x28; Rabbids/UserInterface/GamePad/DrcManager/drc_manager_methods.cpp):
+    // 0x102AFF70's methods (vt+0x28; Rabbids/UserInterface/GamePad/DrcManager/DRCManager.cpp):
     // Exec_DisplayDRCTutorial (0x102A9E50 -> 0x102AA9C0), Exec_DisplayInteractMessageWithDRC
     // (0x102A9E80 -> 0x102AAA30)
     static void methodsRegister();
@@ -122,7 +122,7 @@ public:
     // +0x1A4: the inventory's (the table's 12)
     AppInventory* inventory() const;
 
-    // --- The macro map (Rabbids/UserInterface/GamePad/DrcManager/drc_manager_macro_map.cpp; docs/gameplay/flow/macro_map.md 5) ---
+    // --- The macro map (Rabbids/UserInterface/GamePad/DrcManager/DrcManagerApps.cpp; docs/gameplay/flow/macro_map.md 5) ---
     // 0x102AAE70: the table's 24 (+0x2F4), rabbids::APPMacroMap
     APPMacroMap* macroMap() const;
 
@@ -217,7 +217,7 @@ public:
     i32 workbenchElement() const { return elements_[kWorkbench]; }
     i32 callElement() const { return callEl_; }
 
-    // --- The scanner (Rabbids/UserInterface/GamePad/DrcManager/drc_manager_scanner.cpp; docs/gameplay/scanner.md 3) ---
+    // --- The scanner (Rabbids/UserInterface/GamePad/DrcManager/DrcManagerApps.cpp; docs/gameplay/scanner.md 3) ---
     // 0x102ACAF0 (behaviour 0x47's raise, 0x10102830): unless it's current or the pad is jammed
     // (+0x660): current (+0x658 18) when its group isn't 0, nothing is current or the current one's
     // group isn't 0; turned on (vt+0x70(1)) and the scanner's enter (+0x6E0's 0x20, seen as 0x80 the
@@ -228,7 +228,7 @@ public:
     // scanner's exit (0x40, seen as 0x100: Test_ExitScanner)
     void scannerClose();
 
-    // --- The jamming (Rabbids/UserInterface/GamePad/DrcManager/drc_manager_jamming.cpp; docs/gameplay/minimap.md 4.10) ---
+    // --- The jamming (Rabbids/UserInterface/GamePad/DrcManager/DrcManagerApps.cpp; docs/gameplay/minimap.md 4.10) ---
     // +0x660: the pad jammed (the jamming 0x102AE7A0): the minimap on with the mask's 1 or the scanner on
     // with its 2, which the scanner's raise reads (0x102ACAF0)
     bool jammed() const { return jammed_; }
@@ -259,7 +259,7 @@ public:
     // 0x102ABD30: the current application is of group 1
     bool currentGroupOne() const;
 
-    // 0x102ABEA0 (Rabbids/UserInterface/GamePad/DrcManager/drc_manager_touch.cpp): the current application of group `group`
+    // 0x102ABEA0 (Rabbids/UserInterface/GamePad/DrcManager/DRCManager.cpp): the current application of group `group`
     // and the touch released this frame (+0x33A8's 0x20) on a button's zone, released there and
     // pressed there (0x101D3560, 0x10196CC0): `which` 1 the zone +0x5D4, 2 +0x5D8, else the close
     // button's +0x5D0 (the mashing's give-up, 0x1022F950, asks 0, 0)
@@ -336,7 +336,7 @@ public:
     // the open asked (+0x62B)
     void lootOpen(AI_InteractiveObjectCallback* container);
 
-    // ZD_LOOT_TRACE (drc_manager_loot_trace.cpp): one line of the manager's and the inventory
+    // ZD_LOOT_TRACE (DrcManagerApps.cpp): one line of the manager's and the inventory
     // application's state, for the loot's steps. A read only
     void lootTrace(const char* why) const;
 
@@ -419,7 +419,7 @@ private:
     // (closeButtonInput). [I] The switch to the macro map (+0x6C1) isn't mirrored
     void switchUpdate(f32 dt);
 
-    // 0x102AD010's end (Rabbids/UserInterface/GamePad/DrcManager/drc_manager_touch.cpp): a group-1 application current, the
+    // 0x102AD010's end (Rabbids/UserInterface/GamePad/DrcManager/DRCManager.cpp): a group-1 application current, the
     // touch released this frame (+0x33A8's 0x20) on the close button's zone (+0x5D0: released there,
     // 0x101D3560, and pressed there, 0x10196CC0), the inputs not locked: the close asked (+0x62A),
     // the inventory's looting ended (0x101FA320(0)), the game player's GamePad screen off
@@ -503,7 +503,7 @@ private:
     // right; a switch's start: the sound 0x11, 0x102AC690, +0x5EC; the strip's +0x5DC cleared
     void carouselInput();
 
-    // 0x102AE110 (Rabbids/UserInterface/GamePad/DrcManager/drc_manager_methods.cpp): the five GamePad tutorials' states
+    // 0x102AE110 (Rabbids/UserInterface/GamePad/DrcManager/DRCManager.cpp): the five GamePad tutorials' states
     // (+0x6C4..+0x6D4): 2 → 3 unless the current application is the aim (18), 3 → 2 when it is, 4 → 1,
     // 5: the TV's tutorial of the slot (0x102AAF90: tutorials 10 to 14) shown by the tutorial manager
     // (0x102F1410(1, id, −1)), then 6

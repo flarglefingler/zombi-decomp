@@ -1,6 +1,3 @@
-// rabbids::AppInventory's screen: HUD_COMMANDER (FIRe's player 2), its elements, their places and
-// what they show, the dragged item and the trash among them. docs/gameplay/inventory.md 9.4. The
-// drag and drop itself is app_inventory_drag.cpp's.
 #include <cstdio>
 
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
@@ -14,8 +11,16 @@
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/UserInterface/DialogManager.h"
 
+// AppInventoryScreen (source): see the parts below.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   AppInventoryScreen.cpp           (no class of its own)
+
 namespace Rabbids {
 
+// rabbids::AppInventory's screen: HUD_COMMANDER (FIRe's player 2), its elements, their places and
+// what they show, the dragged item and the trash among them. docs/gameplay/inventory.md 9.4. The
+// drag and drop itself is AppInventoryDrag.cpp's.
 namespace {
 
 constexpr u32 kPlayer = 2;  // HUD_COMMANDER

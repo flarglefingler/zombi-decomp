@@ -1,12 +1,3 @@
-// rabbids::AppInventory's keys (0x101FA990): the screen's selection, quick slots, drop, use and
-// item information while on, and the game's quick-slot keys (docs/gameplay/inventory.md 9.4). The
-// controller's tests inline in the DLL (the pad's slot +4, the game flow's sequence check
-// 0x10288D60, the set's mask, the group being the set, the binding's held vt+0x1C and changed
-// vt+0x20) are the player manager's (menuPressed, held, changed, menuStick); [I] the pad's slot and
-// the sequence check pass, as for the other keys. On PC the keys' and the pad's bindings of
-// 0x115..0x118 answer false at vt+0x8 / vt+0x10 (0x100051A0, 0x1006DA10), so each quick slot key's
-// first test never passes and its second (held and changed) is the one that runs. While looting
-// (+0x9C4) the loot side takes from the container and T switches the sides (docs/gameplay/loot.md 4).
 #include <array>
 #include <cctype>
 #include <cmath>
@@ -25,8 +16,22 @@
 #include "Rabbids/UserInterface/DialogManager.h"
 #include "Rabbids/Weapons/WeaponUpgrades.h"
 
+// AppInventoryKeys (source): see the parts below.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   AppInventoryKeys.cpp             (no class of its own)
+
 namespace Rabbids {
 
+// rabbids::AppInventory's keys (0x101FA990): the screen's selection, quick slots, drop, use and
+// item information while on, and the game's quick-slot keys (docs/gameplay/inventory.md 9.4). The
+// controller's tests inline in the DLL (the pad's slot +4, the game flow's sequence check
+// 0x10288D60, the set's mask, the group being the set, the binding's held vt+0x1C and changed
+// vt+0x20) are the player manager's (menuPressed, held, changed, menuStick); [I] the pad's slot and
+// the sequence check pass, as for the other keys. On PC the keys' and the pad's bindings of
+// 0x115..0x118 answer false at vt+0x8 / vt+0x10 (0x100051A0, 0x1006DA10), so each quick slot key's
+// first test never passes and its second (held and changed) is the one that runs. While looting
+// (+0x9C4) the loot side takes from the container and T switches the sides (docs/gameplay/loot.md 4).
 namespace {
 
 constexpr u32 kPlayer = 2;  // HUD_COMMANDER

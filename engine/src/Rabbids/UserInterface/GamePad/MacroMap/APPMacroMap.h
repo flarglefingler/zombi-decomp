@@ -32,10 +32,10 @@ public:
     // 0x10213810: its elements freed
     ~APPMacroMap() override;
 
-    // 0x10218430's methods (vt+0x28; app_macro_map_methods.cpp)
+    // 0x10218430's methods (vt+0x28; APPMacroMap.cpp)
     static void methodsRegister();
 
-    // --- Its life (app_macro_map_life.cpp) ---
+    // --- Its life (APPMacroMap.cpp) ---
     // vt+0x10 (0x10218230): the base's reset (0x101CF890); not ready, the scroll and the content's
     // size 0, not shown, the zone not pressed; every level's visited, current, sewer, shelter and pin
     // flags, the links and the regions cleared; the current place, the zombie's, the objective's and
@@ -82,7 +82,7 @@ public:
     // vt+0xA4 (0x10213AF0): travelling (+0x8B4): the manager's update leaves the touch to it
     bool vtA4() const override { return travel_; }
 
-    // --- The scripts' and the game's state (app_macro_map.cpp) ---
+    // --- The scripts' and the game's state (APPMacroMap.cpp) ---
     // 0x102153B0: the current place: the old one's current flag off, the new one (+0x7B0) visited and
     // current, its region (0x10215430) on, and its notice pending (+0x1A4, +0x1A8)
     void currentPlaceSet(i32 level);
@@ -164,7 +164,7 @@ public:
     bool sewer(i32 level) const { return levels_[size_t(level)].sewer; }          // +0x1CC (tools)
     bool shelterFlag(i32 level) const { return levels_[size_t(level)].shelter; }  // +0x1D4 (tools)
 
-    // --- The save (app_macro_map_save.cpp) ---
+    // --- The save (APPMacroMap.cpp) ---
     // 0x10214E90 (the snapshot's 0x101BFD50 -> 0x101BFC00): the levels' visited, shelter, sewer and
     // pin flags (twenty each), the links (ten), the regions' names (ten), the zombie's place, the
     // objective's, the lost items', the shelter and the current place
@@ -180,7 +180,7 @@ public:
     bool linkOpen(i32 link) const { return 0 <= link && link < kLinks && links_[size_t(link)].open; }
 
 private:
-    // --- The screen (app_macro_map_screen.cpp) ---
+    // --- The screen (AppMacroMapScreen.cpp) ---
     // 0x10215B00: the scroll kept (0x10213B00); the manager's dps_macro_map_content at the scroll + (85,
     // 48) (its y outside the travel and the quick view the carousel's 0x102AAF80, 1, × 384 + the scroll's
     // − 384); the screen frame and the black background at (85, 48); each level's part shown when
@@ -205,7 +205,7 @@ private:
     // 0x102141D0: one of the region's levels visited (0x10214860; region 0 and past 9 always)
     bool regionVisited(i32 region) const;
 
-    // --- The input (app_macro_map_input.cpp) ---
+    // --- The input (AppMacroMapScreen.cpp) ---
     // 0x10216770: the touch (on PC the mouse): travelling, a press in the zone taps the sewer buttons
     // of discovered shortcuts (within 0.1 of a button: the popup), the popup's yes (the travel chosen:
     // the manhole's vt+0xF8(0x100002E), the SFX manager's fade 0x1028E960) and no; a press starts a drag

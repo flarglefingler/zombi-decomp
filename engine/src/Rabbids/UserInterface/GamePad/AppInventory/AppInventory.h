@@ -62,7 +62,7 @@ public:
     // (vt+0x64). [I] Not the DRC manager's tutorials' states (+0x6C8 / +0x6D4).
     void update(f32 dt) override;
 
-    // vt+0x64 (0x101FD160, app_inventory_icons.cpp), the key guide while on: looting from the
+    // vt+0x64 (0x101FD160, AppInventoryDrag.cpp), the key guide while on: looting from the
     // loot's side, slot 0 the take (3) when there's room (an empty slot, a stack of the type below
     // its maximum, a quest item, a letter or map piece), the quick slots' helper hidden
     // (displayQuickslotsEvent "0") and slot 1 the side's switch (9); else by the selected slot's
@@ -298,7 +298,7 @@ public:
     static void methodsRegister();
 
 private:
-    // --- The screen (app_inventory_screen.cpp; docs/gameplay/inventory.md 9.4): HUD_COMMANDER on
+    // --- The screen (AppInventoryScreen.cpp; docs/gameplay/inventory.md 9.4): HUD_COMMANDER on
     // FIRe's player 2 ---
     // A slot's or a loot entry's screen part (the DLL's entries are 0x1C: {type, count, countMax,
     // x +0xC, y +0x10, its bag item +0x14, its sound played +0x18})
@@ -329,7 +329,7 @@ private:
     // 0x101FA190: a slot's frame (1 the equipped, 2 another, 3 not a target of the dragged item)
     void slotFrameSet(i32 slot);
 
-    // --- The keys (app_inventory_keys.cpp; docs/gameplay/inventory.md 9.4) ---
+    // --- The keys (AppInventoryKeys.cpp; docs/gameplay/inventory.md 9.4) ---
     // 0x101FA990, each update with a controller: while on (the menus' set), the selection by the
     // stick (0x110), the quick slots' keys (0x115..0x118) and their old icon's blink, R's drop
     // (0x101), E's use (0x103), the item's information and the slots' scrolling; on or off, the
@@ -346,7 +346,7 @@ private:
     // m_OasisItemInfos texts (0x101F6FC0, 0x10010D10)
     void itemInfoSend();
 
-    // 0x101FA990's loot side (app_inventory_keys.cpp): the loot list's selection and E's take
+    // 0x101FA990's loot side (AppInventoryKeys.cpp): the loot list's selection and E's take
     void lootKeys(Gear::Vec3& stick);
 
     // 0x101FA990's E while looting a chest from the slots' side: the put-in (0x10177100)
@@ -385,7 +385,7 @@ private:
     // the times (+0x9AC, +0x83C), +0x838 cleared
     void dragCancel();
 
-    // --- The drag and drop (app_inventory_drag.cpp; docs/gameplay/inventory.md 9.4): the
+    // --- The drag and drop (AppInventoryDrag.cpp; docs/gameplay/inventory.md 9.4): the
     // controller's touch, the PC's mouse ---
     // 0x101FD700, each update with a controller: the press on a slot or a loot entry, the drag's
     // start once held, the drop (onto a slot: moved, swapped or stacked; the trash; elsewhere: its
@@ -461,7 +461,7 @@ private:
     f32 dragX_ = 0, dragY_ = 0;  // +0x81C, +0x820
     f32 dragScale_ = 1;  // +0x8DC
 
-    // The drag and drop's (app_inventory_drag.cpp)
+    // The drag and drop's (AppInventoryDrag.cpp)
     u32 screenZone_ = 0x80;  // +0x82C: the whole window's zone
     u32 trashZone_ = 0x80;  // +0x924
     u32 bagZoneTop_ = 0x80;  // +0x9D4: the backpack's upper zone

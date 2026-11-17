@@ -8721,3 +8721,9 @@ member,Rabbids::APPAim,,zoomMax_,engine/src/Rabbids/UserInterface/GamePad/AppAim
 type,Rabbids,,HotkeyWord,engine/src/Rabbids/UserInterface/GamePad/AppInventory/AppInventoryItems.cpp,,,invented,,"added: wave 4 readability rewrite (4.8a): a literal, a step or a type gets a name",applied
 type,Rabbids,,PageTemplate,engine/src/Rabbids/UserInterface/GamePad/APPGameManual.cpp,,,invented,,"added: wave 4 readability rewrite (4.8a): a literal, a step or a type gets a name",applied
 type,Rabbids,,StageRectangle,engine/src/Rabbids/UserInterface/GamePad/APP_CCTV.cpp,,,invented,,"added: wave 4 readability rewrite (4.8a): a literal, a step or a type gets a name",applied
+constant,Rabbids,kPlayer,,engine/src/Rabbids/UserInterface/GamePad/Workbench/app_workbench_carousel.cpp,,,invented,,removed: wave 4 readability rewrite (4.8b): a name the rewrite renamed or dropped,applied
+function,Rabbids,isWeapon,,engine/src/Rabbids/UserInterface/GamePad/AppInventory/app_inventory_icons.cpp,,,invented,,removed: wave 4 readability rewrite (4.8b): a name the rewrite renamed or dropped,applied
+function,Rabbids,resolve,,engine/src/Rabbids/UserInterface/GamePad/MiniMap/minimap_markers.cpp,,,invented,,removed: wave 4 readability rewrite (4.8b): a name the rewrite renamed or dropped,applied
+function,Rabbids,resolve,,engine/src/Rabbids/UserInterface/GamePad/MiniMap/minimap_sonar.cpp,,,invented,,removed: wave 4 readability rewrite (4.8b): a name the rewrite renamed or dropped,applied
+function,Rabbids,signedAngle,,engine/src/Rabbids/UserInterface/GamePad/MiniMap/minimap_doors.cpp,,,invented,,removed: wave 4 readability rewrite (4.8b): a name the rewrite renamed or dropped,applied
+function,Rabbids,,signedAngleOfSight,engine/src/Rabbids/UserInterface/GamePad/MiniMap/MiniMapPlaces.cpp,,,invented,,"added: wave 4 readability rewrite (4.8b): a literal, a step or a type gets a name",applied

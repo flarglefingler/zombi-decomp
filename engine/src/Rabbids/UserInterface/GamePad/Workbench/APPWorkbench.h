@@ -126,7 +126,7 @@ private:
         i32 index = 0, number = 0;
     };
 
-    // --- app_workbench.cpp ---
+    // --- APPWorkbench.cpp ---
     void buttonZone(Button& b, bool small);   // 0x1021ECA0
     void carouselIconSet(i32 i);              // 0x1021E0D0
 
@@ -154,7 +154,7 @@ private:
     void kitPick(size_t i);              // 0x102217C0's pick of a kit (the touch's and E's)
     bool kitAvailable(const Kit& k) const;  // (0x1021F2F0 / 0x102217C0's +0x179 test)
 
-    // --- app_workbench_carousel.cpp ---
+    // --- APPWorkbench.cpp ---
     void weaponPrevious();               // 0x10220910
     void weaponNext();                   // 0x10220930
     i32 carouselRight(i32 steps);        // 0x1021F6F0

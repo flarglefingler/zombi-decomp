@@ -1,6 +1,6 @@
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
-#include "Rabbids/UserInterface/GamePad/MacroMap/APPMacroMap.h"
 
+#include "Rabbids/UserInterface/GamePad/MacroMap/APPMacroMap.h"
 #include "Rabbids/Behaviours/Player/PlayerInteraction.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
@@ -19,6 +19,14 @@
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
+#include "Rabbids/Triggers/Trigger.h"
+
+// DRCManager (source): see the parts below.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   DRCManager.cpp                    (no class of its own)
+//   DRCManager.cpp            (no class of its own)
+//   DRCManager.cpp              (no class of its own)
 
 namespace Rabbids {
 
@@ -751,6 +759,115 @@ void DRCManager::tabInput() {
     if (player_->pad == -1) return;
     if (controller_->held(5)) return;  // the scope
     if (controller_->held(25) && controller_->changed(25)) open_ = true;
+}
+
+// rabbids::DRCManager's script methods and its GamePad tutorials' states (docs/gameplay/flow/
+// tutorials.md 3).
+void DRCManager::tutorialsUpdate() {
+    // 0x102AE110
+    const i32 currentType = current_ >= 0 && size_t(current_) < entries_.size() ? entries_[size_t(current_)].type : -1;
+    for (size_t slot = 0; slot < tutorials_.size(); slot++) {
+        i32& s = tutorials_[slot];
+        switch (s) {
+            case 2:
+                if (currentType != kAim) s = 3;
+                break;
+            case 3:
+                if (currentType == kAim) s = 2;
+                break;
+            case 4:
+                s = 1;
+                break;
+            case 5:
+                // 0x102AAF90: the slot's tutorial (10 + slot, enum 6E000E50), shown on the TV with no
+                // time (−1)
+                if (TutorialManager* t = TutorialManager::instance()) t->display(true, 10 + i32(slot), -1.0f);
+                s = 6;
+
+                break;
+            default:
+                break;
+        }
+    }
+}
+
+namespace {
+i32 displayDrcTutorial(ai::Model* instance, const reflx::MethodParams* p) {
+    // Exec_DisplayDRCTutorial (0x102A9E50 -> 0x102AA9C0) {m_Type +0, m_visible +4} (0x4671AA86): the
+    // GamePad tutorial m_Type's state 2 (m_visible) or 5 (not: the update then shows its tutorial on the
+    // TV); 1
+    auto* m = dynamic_cast<DRCManager*>(instance);
+    const reflx::View* v = methodParams(p);
+    if (!m || !v) return 0;
+    const i32 type = v->i32Field("m_Type").value_or(0);
+
+    // ([I] a type past the five slots: the DLL writes past the array; ignored)
+    if (type >= 0 && type < 5) m->tutorialSet(type, v->boolField("m_visible").value_or(false));
+    return 1;
+}
+
+i32 displayInteractMessageWithDrc(ai::Model* instance, const reflx::MethodParams* p) {
+    // Exec_DisplayInteractMessageWithDRC (0x102A9E80 -> 0x102AAA30) {m_Type, m_visible}: m_Type 1 with
+    // the game player (+0x5BC): the players list's menu bank (+0x1000) file 7, entry 1 shown or hidden
+    // as the HUD's GamePad message (0x1012E9F0). [I] Not mirrored: every call of the data has m_Type 0,
+    // which does nothing; 1
+    auto* m = dynamic_cast<DRCManager*>(instance);
+    const reflx::View* v = methodParams(p);
+    if (!m || !v) return 0;
+
+    return 1;
+}
+
+reflx::Method g_methods[] = {
+    {"Exec_DisplayDRCTutorial", 0, 0, &displayDrcTutorial},
+    {"Exec_DisplayInteractMessageWithDRC", 0, 0, &displayInteractMessageWithDrc},
+};
+}  // namespace
+
+void DRCManager::methodsRegister() { Rabbids::methodsRegister(kClassName, g_methods); }
+
+// rabbids::DRCManager's touch buttons: the readiness's zones (0x102AB000) the applications' screens
+// share, on PC the mouse's left button: the close button (the X at the screen's top right) that
+// the switch reads for the group-1 applications (0x102AD010's end), and the buttons an application
+// asks for (0x102ABEA0: the mashing's give-up). docs/gameplay/inventory.md 9.4, The close button.
+bool DRCManager::buttonReleased(i32 group, i32 which) const {
+    // 0x102ABEA0
+    if (current_ < 0 || current_ >= kTypes || entries_[size_t(current_)].group != group) return false;
+    if (!controller_ || !(controller_->touchFlags() & 0x20)) return false;
+    const u32 zone = which == 1 ? zones_[kZoneButton1] : which == 2 ? zones_[kZoneButton2] : zones_[kZoneClose];
+
+    return controller_->zoneReleased(zone) && controller_->zoneStartInside(zone);  // 0x101D3560, 0x10196CC0
+}
+
+void DRCManager::closeButtonInput() {
+    // 0x102AD010's end
+    if (!currentGroupOne() || !controller_) return;
+    if (!(controller_->touchFlags() & 0x20)) return;  // (+0x620's +0x33A8)
+
+    // The zone not free (+0x2A6), the inputs not locked (0x10288D60), released there (+0x2A3; as
+    // 0x101D3560 reads them) and pressed there (0x10196CC0)
+    if (!controller_->zoneReleased(zones_[kZoneClose])) return;
+    if (!controller_->zoneStartInside(zones_[kZoneClose])) return;
+
+    // The macro map current: nothing while its popup is shown or closed this frame (0x10214850,
+    // 0x10217C20)
+    APPMacroMap* map = macroMap();
+    if (current_ == kMacroMap && map && (map->popupShown() || map->popupClosed())) return;
+    const i32 type = entries_[size_t(current_)].type;
+    close_ = true;  // +0x62A
+    if (type == kMacroMap) {
+        // Travelling: the travel's ask cleared, none current (when it's the macro map), its travel closed
+        // (0x10215A40, +0x8B4, +0x8C4)
+        if (map && map->travel()) {
+            travelAsked_ = false;
+            if (current_ == kMacroMap) current_ = -1;
+            map->travelClose();
+        }
+    } else if (type == kInventory) {
+        if (AppInventory* inv = inventory(); inv && inv->looting()) inv->lootEnd();  // 0x101FA320(0)
+    }
+
+    if (player_) player_->drcDisplaySet(false);  // 0x1019A8E0(0)
 }
 
 }  // namespace Rabbids

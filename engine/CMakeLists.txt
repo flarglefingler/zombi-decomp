@@ -676,8 +676,7 @@ add_library(rabbids SHARED
   src/Rabbids/Weapons/WeaponUpgrades.cpp
   src/Rabbids/Managers/GameManager.cpp
   src/Rabbids/Bunnies/Spawning/PlayerZombieSpawner.cpp
-  src/Rabbids/UserInterface/GamePad/DrcManager/drc_manager_jamming.cpp
-  src/Rabbids/UserInterface/GamePad/DrcManager/drc_manager_macro_map.cpp
+  src/Rabbids/UserInterface/GamePad/DrcManager/DrcManagerApps.cpp
   src/Rabbids/Flow/GameFlow/GameFlow.cpp
   src/Rabbids/Flow/GameFlow/GameFlowSession.cpp
   src/Rabbids/UserInterface/Menus/MainMenu/MainMenuOptions.cpp
@@ -778,18 +777,11 @@ add_library(rabbids SHARED
   src/Rabbids/UserInterface/GamePad/DRCApplication.cpp
   src/Rabbids/UserInterface/GamePad/AppInventory/AppInventory.cpp
   src/Rabbids/UserInterface/GamePad/AppInventory/AppInventoryItems.cpp
-  src/Rabbids/UserInterface/GamePad/AppInventory/app_inventory_screen.cpp
-  src/Rabbids/UserInterface/GamePad/AppInventory/app_inventory_icons.cpp
-  src/Rabbids/UserInterface/GamePad/AppInventory/app_inventory_keys.cpp
-  src/Rabbids/UserInterface/GamePad/AppInventory/app_inventory_drag.cpp
-  src/Rabbids/UserInterface/GamePad/MountedWeapon/app_mounted_weapon.cpp
-  src/Rabbids/UserInterface/GamePad/MountedWeapon/app_mounted_weapon_animation.cpp
-  src/Rabbids/UserInterface/GamePad/MountedWeapon/app_mounted_weapon_camera.cpp
-  src/Rabbids/UserInterface/GamePad/MountedWeapon/app_mounted_weapon_control.cpp
-  src/Rabbids/UserInterface/GamePad/MountedWeapon/app_mounted_weapon_effects.cpp
-  src/Rabbids/UserInterface/GamePad/MountedWeapon/app_mounted_weapon_fire.cpp
-  src/Rabbids/UserInterface/GamePad/MountedWeapon/app_mounted_weapon_hud.cpp
-  src/Rabbids/UserInterface/GamePad/MountedWeapon/app_mounted_weapon_look.cpp
+  src/Rabbids/UserInterface/GamePad/AppInventory/AppInventoryScreen.cpp
+  src/Rabbids/UserInterface/GamePad/AppInventory/AppInventoryDrag.cpp
+  src/Rabbids/UserInterface/GamePad/AppInventory/AppInventoryKeys.cpp
+  src/Rabbids/UserInterface/GamePad/MountedWeapon/AppMountedWeapon.cpp
+  src/Rabbids/UserInterface/GamePad/MountedWeapon/AppMountedWeaponFire.cpp
   src/Rabbids/UserInterface/GamePad/AppAim/APPAim.cpp
   src/Rabbids/UserInterface/GamePad/AppAim/AppAimScanner.cpp
   src/Rabbids/UserInterface/GamePad/AppAim/AppAimScannerHud.cpp
@@ -800,33 +792,18 @@ add_library(rabbids SHARED
   src/Rabbids/UserInterface/GamePad/APP_CCTV.cpp
   src/Rabbids/UserInterface/GamePad/APPQuestItems.cpp
   src/Rabbids/UserInterface/GamePad/DrcSmallApps.cpp
-  src/Rabbids/UserInterface/GamePad/Workbench/app_workbench.cpp
+  src/Rabbids/UserInterface/GamePad/Workbench/APPWorkbench.cpp
   src/Rabbids/UserInterface/GamePad/Workbench/AppWorkbenchPerks.cpp
-  src/Rabbids/UserInterface/GamePad/Workbench/app_workbench_carousel.cpp
   src/Rabbids/UserInterface/GamePad/MissionRecap.cpp
   src/Rabbids/UserInterface/GamePad/APPNotebook.cpp
   src/Rabbids/UserInterface/GamePad/APPGameManual.cpp
-  src/Rabbids/UserInterface/GamePad/MacroMap/app_macro_map.cpp
-  src/Rabbids/UserInterface/GamePad/MacroMap/app_macro_map_life.cpp
-  src/Rabbids/UserInterface/GamePad/MacroMap/app_macro_map_screen.cpp
-  src/Rabbids/UserInterface/GamePad/MacroMap/app_macro_map_input.cpp
-  src/Rabbids/UserInterface/GamePad/MacroMap/app_macro_map_save.cpp
-  src/Rabbids/UserInterface/GamePad/MiniMap/minimap.cpp
-  src/Rabbids/UserInterface/GamePad/MiniMap/minimap_camera.cpp
-  src/Rabbids/UserInterface/GamePad/MiniMap/minimap_dangers.cpp
-  src/Rabbids/UserInterface/GamePad/MiniMap/minimap_doors.cpp
-  src/Rabbids/UserInterface/GamePad/MiniMap/minimap_exits.cpp
-  src/Rabbids/UserInterface/GamePad/MiniMap/minimap_floors.cpp
-  src/Rabbids/UserInterface/GamePad/MiniMap/minimap_icons.cpp
-  src/Rabbids/UserInterface/GamePad/MiniMap/minimap_markers.cpp
-  src/Rabbids/UserInterface/GamePad/MiniMap/minimap_sonar.cpp
-  src/Rabbids/UserInterface/GamePad/MiniMap/minimap_trust.cpp
-  src/Rabbids/UserInterface/GamePad/MacroMap/app_macro_map_methods.cpp
-  src/Rabbids/UserInterface/GamePad/DrcManager/drc_manager.cpp
-  src/Rabbids/UserInterface/GamePad/DrcManager/drc_manager_methods.cpp
-  src/Rabbids/UserInterface/GamePad/DrcManager/drc_manager_touch.cpp
+  src/Rabbids/UserInterface/GamePad/MacroMap/APPMacroMap.cpp
+  src/Rabbids/UserInterface/GamePad/MacroMap/AppMacroMapScreen.cpp
+  src/Rabbids/UserInterface/GamePad/MiniMap/MiniMap.cpp
+  src/Rabbids/UserInterface/GamePad/MiniMap/MiniMapPlaces.cpp
+  src/Rabbids/UserInterface/GamePad/MiniMap/MiniMapIcons.cpp
+  src/Rabbids/UserInterface/GamePad/DrcManager/DRCManager.cpp
   src/Rabbids/UserInterface/GamePad/DrcManager/DrcManagerCarousel.cpp
-  src/Rabbids/UserInterface/GamePad/DrcManager/drc_manager_scanner.cpp
   src/Rabbids/Gameplay/Interactive/SafeHouseStations.cpp
   src/Rabbids/Gameplay/Scanner/ScannerPickable.cpp
   src/Rabbids/Gameplay/Scanner/ScannerPickableKinds.cpp
@@ -842,7 +819,6 @@ add_library(rabbids SHARED
   src/Rabbids/Gameplay/Hazards/Paffable.cpp
   src/Rabbids/Gameplay/Hazards/Destructible.cpp
   src/Rabbids/Gameplay/Loot/AI_InteractiveObjectCallback.cpp
-  src/Rabbids/UserInterface/GamePad/DrcManager/drc_manager_loot_trace.cpp
   src/Rabbids/Gameplay/Loot/LootSpawners.cpp
 )
 target_include_directories(rabbids PRIVATE ${ZD_GAMECODE_INCLUDE})

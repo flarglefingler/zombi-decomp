@@ -30,7 +30,7 @@ With the backpack open (Tab), V twice turns the carousel to "3 - MY MISSIONS". T
 
 ## 4. Mirrored [V, 2026-10-16]
 
-`rabbids/drc/mission_recap/mission_recap.{h,cpp}` (the class, the readiness, the reset, on), `MissionRecap.cpp` (the list and its events), `MissionRecap.cpp` (the update); the mission manager's active list (`MissionManager::activeCount`, `activeIndexAt`); the DRC manager's show (`UserInterface/GamePad/DrcManager/drc_manager.cpp`, `DRCManager::elementsShow`).
+`rabbids/drc/mission_recap/mission_recap.{h,cpp}` (the class, the readiness, the reset, on), `MissionRecap.cpp` (the list and its events), `MissionRecap.cpp` (the update); the mission manager's active list (`MissionManager::activeCount`, `activeIndexAt`); the DRC manager's show (`UserInterface/GamePad/DrcManager/DRCManager.cpp`, `DRCManager::elementsShow`).
 
 ## 5. Checks
 

@@ -1,6 +1,4 @@
-// rabbids::MiniMap's life, its on and off and its update (docs/gameplay/minimap.md 3).
 #include "Rabbids/UserInterface/GamePad/MiniMap/MiniMap.h"
-
 #include "Rabbids/Camera/BaseCameras.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Math/Vector.h"
@@ -16,9 +14,18 @@
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Triggers/Trigger.h"
 #include "Rabbids/Reflection/Reflection.h"
+#include "Rabbids/Gameplay/Scanner/ScannerPickableKinds.h"
+
+// MiniMap (source): see the parts below.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   minimap.cpp                        (no class of its own)
+//   minimap_camera.cpp                 (no class of its own)
+//   minimap_floors.cpp                 (no class of its own)
 
 namespace Rabbids {
 
+// rabbids::MiniMap's life, its on and off and its update (docs/gameplay/minimap.md 3).
 namespace {
 
 i32 hasUsedSonar(ai::Model* m, const reflx::MethodParams*) {
@@ -443,6 +450,181 @@ void MiniMap::update(f32 dt) {
     }
 
     for (auto& e : exits_) e->update(dt);  // vt+0x10
+}
+
+// rabbids::MiniMap's camera: above the player looking down, the player's sight up
+// (docs/gameplay/minimap.md 3).
+namespace {
+
+// The blend's weight kept to 0..1 as the DLL does (each bound tested against the unkept value)
+f32 kept(f32 t) {
+    f32 w = t;
+    if (t < 0.0f) w = 0.0f;
+    if (1.0f - t < 0.0f) w = 1.0f;
+    return w;
+}
+
+Gear::Vec3 lerp(const Gear::Vec3& from, const Gear::Vec3& to, f32 w) {
+    return {(to.x - from.x) * w + from.x, (to.y - from.y) * w + from.y, (to.z - from.z) * w + from.z};
+}
+
+}  // namespace
+
+void MiniMap::cameraUpdate(f32 dt) {
+    // 0x101EC570
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+
+    // The zoom's transition (2): its time over m_cameraZoomDuration; at its end the distance switched
+    // (1 toggled, 2 cleared), else the distance's difference so far
+    f32 zoom = 0.0f;
+    if (state_ & 2) {
+        zoomTime_ = dt / m_cameraZoomDuration + zoomTime_;
+        if (1.0f <= zoomTime_) {
+            state_ = (~state_ & 1u) | (state_ & ~3u);
+            zoomTime_ = 0.0f;
+        } else if (!(state_ & 1)) {
+            zoom = (m_cameraDistanceClose - m_cameraDistanceFar) * zoomTime_;
+        } else {
+            zoom = (m_cameraDistanceFar - m_cameraDistanceClose) * zoomTime_;
+        }
+    }
+
+    const Gear::Vec3 player = playerPos();   // 0x1019A150
+    const Gear::Vec3 sight = playerSight();  // 0x1019A180
+    const Gear::Vec3 moved{lastPlayer_.x - player.x, lastPlayer_.y - player.y, lastPlayer_.z - player.z};
+    const Gear::Vec3 turned{lastSight_.x - sight.x, lastSight_.y - sight.y, lastSight_.z - sight.z};
+    const bool hasMoved = ai.MTH_VecNullEpsilon(&moved) == 0;
+    const bool hasTurned = ai.MTH_VecNullEpsilon(&turned) == 0;
+
+    if (hasMoved) popupClose();  // 0x101EB770
+    const f32 distance = (state_ & 1) ? m_cameraDistanceClose : m_cameraDistanceFar;
+    if (!(state_ & 8)) {
+        if (!hasMoved && !hasTurned) {
+            // Left where it is, moved by the touch's scroll, at the distance above the last place; the
+            // recal to come from there
+            const Gear::Vec3 at = object->posGet();  // vt+0x18
+            const Gear::Vec3 pos{cameraScroll_.x + at.x, cameraScroll_.y + at.y, distance + zoom + lastPlayer_.z};
+            object->posSet(&pos);  // vt+0x1C
+            state_ |= 0x10000;
+            recalFrom_ = pos;
+            recalFromSight_ = sight;
+            recalTime_ = 0.0f;
+        } else {
+            state_ |= 8;
+        }
+    } else {
+        Gear::Vec3 pos{player.x, player.y, distance + zoom + lastPlayer_.z};
+        Gear::Vec3 up = playerSight();
+        const Gear::Vec3 down{-0.0f, -0.0f, -1.0f};  // −DAT_1035C0E8
+
+        if (state_ & 0x10000) {
+            recalTime_ = dt / m_cameraAutoRecalDuration + recalTime_;
+            if (1.0f <= recalTime_) {
+                state_ &= ~0x10000u;
+            } else {
+                const f32 t =
+                    m_cameraAutoRecalCurve ? ai.MTH_FloatCurve(m_cameraAutoRecalCurve, recalTime_) : recalTime_;
+                const f32 w = kept(t);
+                pos = lerp(recalFrom_, pos, w);
+                up = lerp(recalFromSight_, up, w);
+            }
+        }
+
+        object->posSet(&pos);                // vt+0x1C
+        object->sightBankingSet(&down, &up);  // vt+0x30
+    }
+
+    lastPlayer_ = player;
+    lastSight_ = sight;
+}
+
+// rabbids::MiniMap's floors: the player's floor and the HUD's floors' indicator (docs/gameplay/minimap.md 4.6).
+void MiniMap::floorsUpdate() {
+    // 0x101E9990
+    PlayerManager* pm = PlayerManager::instance();
+    if (!pm) return;
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    const u32 previous = floorIndex_;
+    const Gear::Vec3 player = playerPos();
+
+    // The player's floor (0x102DAE30) and its ID; its hub's floors' index of the player with a live hub
+    pm->minimapFloorOf(player, &floorIndex_);
+    const auto& floors = pm->minimapFloors();
+    OBJ* hub = nullptr;
+    if (floorIndex_ < floors.size()) {
+        floorId_ = floors[floorIndex_].floor;
+        hub = floors[floorIndex_].hub ? ai.SCR_ObjRefResolve(floors[floorIndex_].hub) : nullptr;
+    } else {
+        floorId_ = 0;
+    }
+
+    if (hub)
+        pm->minimapFloorOf(player, &hubFloorIndex_, hub);
+    else
+        hubFloorIndex_ = 0;
+    const GameManager* gm = GameManager::instance();
+    HudDrc* hud = hudDrc();
+    if (gm && !gm->hudGaugesShown()) {
+        // The HUD hidden by a cinematic (0x10288C10): the indicator reset, to send again after
+        if (hud) HudDrc::floorsReset();  // 0x1012A920
+        floorsDirty_ = true;
+        return;
+    }
+
+    // (The lowest, highest and range of the IDs asked, 0x102DA990 / 0x102DA900 / 0x102DAB00: unused)
+    const i32 idCount = pm->minimapFloorCount();  // 0x102DAA20
+
+    // The objectives on each floor: an objective's own floor (+0x110, +0x114), else its object's floor's
+    // (0x102DAE30) rank (0x102D9040), at least 0. Not the ones the lost items leave out (the save
+    // manager's +0xBF8 with the active mission of m_HasGenericObjective: all but the generic one 0xB's)
+    std::array<i32, 6> counts{};
+    for (const auto& entry : pm->minimapObjectives()) {
+        const MiniMap_Objective* objective = entry.instance;
+        OBJ* obj = entry.object ? ai.SCR_ObjRefResolve(entry.object) : nullptr;
+        if (!objective || !obj) continue;  // [I] the DLL reads a gone object's position: none listed here
+        if (objective->hiddenByLostItems()) continue;  // 0x101E9990: not counted
+        i32 rank = 0;
+        if (!objective->useObjectiveFloor()) {
+            u32 index = 0;
+            pm->minimapFloorOf(obj->posGet(), &index);
+            if (index < floors.size()) rank = pm->minimapFloorRank(floors[index].floor);
+        } else {
+            rank = pm->minimapFloorRank(objective->objectiveFloor());
+        }
+
+        if (rank < 0) rank = 0;  // MTH_IntMax(0, rank)
+        if (rank < 6) counts[size_t(rank)]++;  // ([I] a rank past 5 writes past the DLL's six: none in the data)
+    }
+
+    if (!pm->minimapFloorsChanged())
+        for (size_t i = 0; i < 6; i++)
+            if (counts[i] != floorObjectives_[i]) pm->minimapFloorsChangedSet(true);
+    if (floorsDirty_) {
+        pm->minimapFloorsChangedSet(true);
+        floorsDirty_ = false;
+    }
+
+    if (floorIndex_ == previous && !pm->minimapFloorsChanged()) return;
+    if (!hud) return;
+    pm->minimapFloorsChangedSet(false);
+    if (idCount < 2) {
+        HudDrc::floorsReset();  // 0x1012A920
+        minimapLog(11, object, idCount, -1);  // (tools)
+        return;
+    }
+
+    // setZMinimapEvent (0x1012A240): at most six floors, the player's rank twice, the IDs (0x102DABC0);
+    // then each floor's mark (0x1012A3A0): 0 without objectives, 1 on the player's floor, 2 another
+    const std::vector<i32> ids = pm->minimapFloorList();
+    const i32 rank = pm->minimapFloorRank(floorId_);
+    HudDrc::floorsSet(idCount < 6 ? idCount : 6, rank, rank, ids);
+    for (i32 i = 0; i < 6; i++) {
+        floorObjectives_[size_t(i)] = counts[size_t(i)];
+        const i32 mark = counts[size_t(i)] == 0 ? 0 : (rank != i ? 2 : 1);
+        HudDrc::floorObjectiveSet(i, mark);
+    }
+
+    minimapLog(11, object, idCount, rank);  // (tools)
 }
 
 }  // namespace Rabbids

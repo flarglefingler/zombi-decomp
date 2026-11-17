@@ -8,7 +8,7 @@ address,size,SND natives called,interfaces used,status,evidence (first citation)
 0x10039ce0,0x60,,slib::ai,MIRRORED,engine/src/Rabbids/Puppet/Puppet.cpp:462,
 0x10039d40,0xc0,,slib::ai,MIRRORED,engine/src/Rabbids/Audio/SoundPlayers.cpp:111,
 0x10039e00,0x60,,slib::ai,MIRRORED,engine/src/Rabbids/Bunnies/BunnyPuppet/BunnyPuppet.cpp:497,
-0x10039e60,0xa0,,slib::ai,MIRRORED,engine/src/Rabbids/UserInterface/GamePad/DrcManager/drc_manager_jamming.cpp:57,
+0x10039e60,0xa0,,slib::ai,MIRRORED,engine/src/Rabbids/UserInterface/GamePad/DrcManager/DrcManagerApps.cpp:71,
 0x1003a1c0,0x280,SND_Playx1,slib::ai,MIRRORED,engine/src/Rabbids/Weapons/Weapon_Puppet.h:87,
 0x1003a440,0x70,"SND_InstanceIsPlayingx1,SND_InstanceStopx1",,MIRRORED,engine/src/Rabbids/UserInterface/GamePad/AppAim/AppAimScanner.cpp:227,
 0x1003a4c0,0xc0,,"slib::ai,snk::Interface",MIRRORED,engine/src/Rabbids/UserInterface/DialogManager.cpp:328,
@@ -51,11 +51,11 @@ address,size,SND natives called,interfaces used,status,evidence (first citation)
 0x101af840,0x1e0,"SND_InstanceIsPlayingx2,SND_InstanceStopx1,SND_Playx1,SND_Stopx2",,MIRRORED,engine/src/Rabbids/UserInterface/Menus/MainMenu/MainMenu.cpp:258,
 0x101d1870,0x150,,slib::ai,NOT-A-USER,,"byte-pattern false positive (a constructor, no sound call in its body)"
 0x101d3290,0xa0,,slib::ai,NOT-A-USER,,byte-pattern false positive (a constructor)
-0x101d3560,0x200,,slib::ai,MIRRORED,engine/src/Rabbids/UserInterface/GamePad/Workbench/app_workbench_carousel.cpp:385,
+0x101d3560,0x200,,slib::ai,MIRRORED,engine/src/Rabbids/UserInterface/GamePad/Workbench/APPWorkbench.cpp:768,
 0x101dba40,0x13a0,SND_Playx1,,MIRRORED,engine/src/Rabbids/UserInterface/GamePad/AppAim/APPAim.h:169,
 0x101e8260,0x210,COB_GMATGetSoundx1,,MIRRORED,engine/src/Rabbids/UserInterface/GamePad/MiniMap/MiniMap.h:126,
-0x101ec270,0x130,COB_GMATGetSoundx1,,MIRRORED,engine/src/Rabbids/UserInterface/GamePad/MiniMap/minimap_markers.cpp:32,
-0x101ed8f0,0x120,SND_Playx1,,MIRRORED,engine/src/Rabbids/UserInterface/GamePad/MiniMap/minimap_sonar.cpp:283,
+0x101ec270,0x130,COB_GMATGetSoundx1,,MIRRORED,engine/src/Rabbids/UserInterface/GamePad/MiniMap/MiniMapIcons.cpp:404,
+0x101ed8f0,0x120,SND_Playx1,,MIRRORED,engine/src/Rabbids/UserInterface/GamePad/MiniMap/MiniMapIcons.cpp:803,
 0x101edf30,0x670,COB_GMATGetSoundx5,,MIRRORED,engine/src/Rabbids/UserInterface/GamePad/MiniMap/MiniMap.h:60,
 0x1022fb10,0x810,SND_Playx1,,MIRRORED,engine/src/Rabbids/UserInterface/GamePad/APPMashing.cpp:141,
 0x1023a470,0x100,SND_Playx1,,NOT-A-USER,,byte-pattern false positive (a copy loop)
