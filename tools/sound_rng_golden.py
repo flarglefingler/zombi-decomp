@@ -15,7 +15,7 @@ given start:
     log10     0x5C4BB0  log10 of a gain by the 512-entry table (the attenuation's)
 
 The file is the input of `zd_sound --rng-check` (tools/regress.sh, sound_rng), which runs the engine's
-transcription (Sound/SLib/Resources/RandomDraws.cpp) on the same input with the same table and compares every
+transcription (Sound/SLib/Resources/Set.cpp) on the same input with the same table and compares every
 result and the cursor after it, to the bit. Line format (floats as hex bits):
 
     table <first 8 table values>  <the sum of all 2,048 as a double's hex>

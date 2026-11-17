@@ -1,8 +1,8 @@
 #include <algorithm>
 #include <cmath>
 
-#include "Sound/SLib/Resources/RandomDraws.h"
-#include "Sound/SLib/System/system.h"
+#include "Sound/SLib/Resources/Set.h"
+#include "Sound/SLib/System/SLibSystem.h"
 #include "Sound/SLib/System/SystemState.h"
 
 // A set's play modes 2, 3, 5 and 6, the ones that play several of its files one after another (the

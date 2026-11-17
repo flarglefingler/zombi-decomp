@@ -6,8 +6,8 @@
 #include "Gear/Logging/Trace.h"
 #include "Objects/GameObject.h"
 #include "Objects/modifier.h"
-#include "Sound/SLib/Resources/Smp.h"
-#include "Sound/SLib/System/modifier_owner.h"
+#include "Sound/SLib/Resources/Wave.h"
+#include "Sound/SLib/System/SLibSystem.h"
 
 // The engine's slib::ai: the gamecode's calls into SLib (Abi/SLibAi.h, the exe's slib::ai_Implementation 0xD20FB0) over
 // the sound system. Each method cites the exe routine it mirrors; the "SPY:" lines of the script sound natives are

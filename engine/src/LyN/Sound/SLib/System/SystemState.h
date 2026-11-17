@@ -9,7 +9,7 @@
 
 #include "Sound/SLib/Resources/ChainSource.h"
 #include "Sound/SLib/Mixer/Mix.h"
-#include "Sound/SLib/System/system.h"
+#include "Sound/SLib/System/SLibSystem.h"
 
 // The instances snd::System keeps (private to the module: system.cpp and play_modes.cpp include it).
 // A set instance is SetPlay (SLib's 0x5C7980 / 0x5C8A20 object, size 0x2xx), a scene-mix instance

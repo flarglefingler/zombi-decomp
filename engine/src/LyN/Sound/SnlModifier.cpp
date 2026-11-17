@@ -6,7 +6,7 @@
 #include "K3D/Curve.h"
 #include "K3D/light.h"
 #include "Objects/GameObject.h"
-#include "Sound/SLib/System/modifier_owner.h"
+#include "Sound/SLib/System/SLibSystem.h"
 #include "World/Objects.h"
 
 // The music's code: SnlModifier's state machine (start, stop, a change from one entry to the next, the per-frame

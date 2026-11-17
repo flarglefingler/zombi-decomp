@@ -3,7 +3,7 @@
 #include "Gear/Logging/Log.h"
 #include "Objects/GameObject.h"
 #include "Objects/modifier.h"
-#include "Sound/SLib/System/system.h"
+#include "Sound/SLib/System/SLibSystem.h"
 #include "Sound/SoundWorld.h"
 
 // The run-time sound kit modifier and the engine's snk::Interface.

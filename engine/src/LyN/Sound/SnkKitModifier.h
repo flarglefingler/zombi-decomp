@@ -11,7 +11,7 @@
 #include "Gear/Math/Math.h"
 #include "K3D/Visibility.h"
 #include "Objects/modifier.h"
-#include "Sound/SLib/System/system.h"
+#include "Sound/SLib/System/SLibSystem.h"
 #include "Sound/SnkKit.h"
 #include "Zones/Zone.h"
 
@@ -77,7 +77,7 @@ struct KitPlayer {
     LyN::Objects::GameObject* owner = nullptr;
 
     // Whose switch values its instances read (SLib's instance +0x14C): a run-time kit's is its modifier (what the
-    // gamecode's SND_SwitchSet names, Sound/SLib/System/modifier_owner.h), the scene's the player itself; 0: the
+    // gamecode's SND_SwitchSet names, Sound/SLib/System/SLibSystem.h), the scene's the player itself; 0: the
     // player's address
     Owner switchOwner = 0;
 

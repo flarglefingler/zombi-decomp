@@ -9,7 +9,7 @@
 #include "K3D/Visual/GeometricRay.h"
 #include "Math/Trmatrix.h"
 #include "Sound/Snf/Field.h"
-#include "Sound/SLib/System/system.h"
+#include "Sound/SLib/System/SLibSystem.h"
 #include "Sound/SnkKit.h"
 #include "Sound/SoundWorld.h"
 

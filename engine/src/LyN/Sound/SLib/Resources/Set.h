@@ -5,14 +5,22 @@
 
 #include "Resource/ResourceContainer.h"
 #include "Sound/SLib/Mixer/Volume.h"
+#include "Gear/Math/Random.h"
+#include "Gear/Types.h"
+
+// Set (header): FileDesc, Volume3d, Insert, SoundSet.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   Set.h                              FileDesc, Volume3d, Insert, SoundSet
+//   RandomDraws.h                      (no class of its own)
+
+namespace LyN::Sound {
 
 // Sound sets (.set, tag SET_, versions 8..22; SLib type 3). Loader 0x5E9970 (the type-3
 // vtable 0xC8C4A0 + 0x18): u32 version, then {u16 tag; payload} until tag 0. Every tag read
 // sets bit `tag` of the override mask (+0x144); a set that names a parent (tag 5) inherits
 // every field whose bit isn't set (0x5E9040). Field names are the loader's labels.
 // Format notes: docs/formats/sound.md.
-namespace LyN::Sound {
-
 // SLib resource types (the factory 0x5C2E10). In sound resources a reference with flags 1
 // carries the type in its role. 4 is SLib_hole (0x5D6440), a silence of a duration: no file has
 // one, SLib makes its own (System::playHole).
@@ -175,5 +183,40 @@ SoundSet parseSet(const LyN::Resource::Resource& resource);  // throws core::Loa
 // Inserts: the parent's inserts of types the child doesn't have are added. Aux sends: a slot the
 // child neither sends on nor removes takes the parent's send.
 void inheritSet(SoundSet& child, const SoundSet& parent);
+
+// SLib's random draws. Every one of them reads the engine's shared random table and moves its one
+// cursor on (DAT_00DB9360, DAT_00DBB360: core::randomTable), the same table and cursor the
+// particles, the film grain and MTH_FloatRand read, so a draw here shifts what every later reader
+// gets. The exe has seven such readers in SLib (0x5C7980's volume and 0x5CA5E0, 0x5C9510, 0x5D4300,
+// 0x5EB6F0, 0x5F2980 and 0x5F6C10), each transcribed here or in system.cpp, in the order the table is
+// read; the checks are tools/sound_rng_golden.py (the same functions run by the exe's own code under
+// an x86 emulator) and zd_sound --rng-check. 0x5D4300's draw (a random seek on an instance started
+// with SLib play flag 8) has no caller: slib::ai's play never sets that flag (0xC33040).
+// 0x5CA5E0: a slot in [from, to) drawn with probability weight / sum; -1 (and no draw) when the weights
+// add up to 0.1 or less. The sum is the exe's: eight partial sums while at least eight weights are left,
+// then groups of four, then the rest, in that order (float addition isn't associative). The last slot
+// takes the draw the running sums leave over; the exe's loop reads one weight past the range there,
+// which is taken as 0.
+i32 weightedDraw(const std::vector<f32>& weights, u32 from, u32 to, Gear::RandomTable& table);
+
+// 0x5EB6F0: the child a random multi-player (.smp mode 1) starts. `cumulative` is its chance table
+// as the file stores it, u16 totals (the shipped files: 50, 100, 150): one draw, scaled by the last
+// total plus one and rounded half away from zero, and the first child whose total reaches it; 0 (no
+// draw) for no child or a last total of 0.
+i32 multiPlayerPick(const std::vector<u16>& cumulative, Gear::RandomTable& table);
+
+// 0x5C9510: a file's start delay f_Delay +- f_DeltaDelay, at least 0 (one draw, made for every voice
+// 0x5CA2F0 starts, and by 0x5C7EC0 for a file whose f_Delay isn't 0).
+f32 startDelayDraw(const FileDesc& file, Gear::RandomTable& table);
+
+// 0x5C7980: the set instance's volume, mi_Volume plus a draw between mi_VolRandomMin and
+// mi_VolRandomMax + 1 rounded half away from zero.
+i32 volumeDraw(const SoundSet& set, Gear::RandomTable& table);
+
+// 0x5F6C10: the pitch insert's value, a draw between its lower and upper factor that avoids the
+// resource's last value (+0x18) by min(span / 2, 0.03): a second draw when the first is too near, then
+// the last value moved by the separation. Returns the new value (the exe stores it as +0x18 and
+// returns ratio x value).
+f32 pitchDraw(const Insert& pitch, f32 last, Gear::RandomTable& table);
 
 }  // namespace LyN::Sound

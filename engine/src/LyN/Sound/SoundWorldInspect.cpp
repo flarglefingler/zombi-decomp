@@ -12,7 +12,6 @@
 
 #include "Gear/Logging/DebugSwitches.h"
 #include "Sound/SoundWorld.h"
-#include "Sound/Snf/AreaRay.h"
 #include "Sound/Snf/BindShape.h"
 #include "Sound/Snf/FieldRuntime.h"
 

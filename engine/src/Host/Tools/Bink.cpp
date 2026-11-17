@@ -22,7 +22,7 @@
 #include "Resource/ResourceContainer.h"
 #include "RenderParams/RenderParamsModifier.h"
 #include "Skeleton/SkeletonModifier.h"
-#include "Sound/SLib/System/system.h"
+#include "Sound/SLib/System/SLibSystem.h"
 #include "World/Objects.h"
 #include "Gear/Logging/Trace.h"
 

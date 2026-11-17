@@ -6,10 +6,10 @@
 #include <vector>
 
 #include "Abi/SLibAi.h"
-#include "Sound/SLib/System/system.h"
+#include "Sound/SLib/System/SLibSystem.h"
 
 // The engine's slib::ai (Abi/SLibAi.h; the exe's slib::ai_Implementation, 0xD20FB0) over the sound system
-// (Sound/SLib/System/system.h).
+// (Sound/SLib/System/SLibSystem.h).
 //   SlibAi  the gamecode's plays of bank items, switch variables, instance parameters, the instances that follow an
 //           object, the listeners it sets and the output's mute and volume. The SND_* natives go through it too
 //           (Sound/SoundNatives.h), as the exe's go through DAT_00DF81FC.

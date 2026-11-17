@@ -3,7 +3,6 @@
 #include <cstdlib>
 
 #include "Gear/Logging/Log.h"
-#include "Sound/Snf/AreaRay.h"
 #include "Sound/Snf/BindShape.h"
 #include "Sound/Snf/FieldRuntime.h"
 #include "Gear/Logging/Trace.h"

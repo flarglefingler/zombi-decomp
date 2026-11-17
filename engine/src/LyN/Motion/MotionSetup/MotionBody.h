@@ -3,7 +3,7 @@
 #include "Abi/Handles.h"
 #include "Gear/Math/Math.h"
 #include "Motion/MotionSetup/File.h"
-#include "Sound/SLib/Resources/Smp.h"
+#include "Sound/SLib/Resources/Wave.h"
 
 // MotionBody: one .mtn body at run time, owned by its MotionSetup modifier (LyN::Motion::Modifier).
 // It holds the file's data, its body wrapper (PhysicsBody, +0x10) and what the engine does with the

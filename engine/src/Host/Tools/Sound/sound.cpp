@@ -82,7 +82,7 @@
 #include "Sound/SLib/Resources/ChainSource.h"
 #include "Sound/SLib/Mixer/AuxBus.h"
 #include "Sound/SnkKit.h"
-#include "Sound/SLib/Resources/RandomDraws.h"
+#include "Sound/SLib/Resources/Set.h"
 #include "Sound/SoundWorld.h"
 #include "Sound/SLib/System/PropagationWorld.h"
 #include "Tools/Sound/sound_mixer_check.h"
@@ -563,7 +563,7 @@ int selfTestEcho() {
     return failures;
 }
 
-// --rng-check: SLib's draws (Sound/SLib/Resources/RandomDraws.h) and gain tables (Sound/SLib/Mixer/Volume.h) on the inputs of
+// --rng-check: SLib's draws (Sound/SLib/Resources/Set.h) and gain tables (Sound/SLib/Mixer/Volume.h) on the inputs of
 // tools/sound_rng_golden.txt, which the exe's own functions answered under an x86 emulator, with the same
 // table and the cursor at the same start: every result and the cursor after it must be the same bits
 int rngCheck(const std::string& path) {

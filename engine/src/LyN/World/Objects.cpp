@@ -34,7 +34,7 @@
 #include "K3D/RenderParamsManager.h"
 #include "RenderParams/RenderParamsModifier.h"
 #include "Skeleton/SkeletonModifier.h"
-#include "Sound/SLib/System/system.h"
+#include "Sound/SLib/System/SLibSystem.h"
 #include "Sound/SnkKitModifier.h"
 #include "Sound/SnlModifier.h"
 #include "Script/modifier.h"

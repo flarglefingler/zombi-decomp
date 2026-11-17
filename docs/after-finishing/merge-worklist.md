@@ -973,6 +973,8 @@ Batches (about 50 sources each, cut between groups): **5.5a** (52 sources: `Soun
 
 **Status (5.5a merged, 2026-11-17)**: `SnkKit`, `SnkKitModifier`, `SnlModifier`, `Positioning`, `Mix`, `AuxBus` and `Mixer` are merged and `Volume` renamed ([cleanup-plan.md](cleanup-plan.md) section 12, "5.5a"); the map changed in four places because of include cycles (the kit player and the sound system; `volume` and `Set`) and one rename (`Positioning`). The rewrite (29 files, 6,326 to 7,466 lines) cut no function. 5.5b is next. The tables below are the groups as merged.
 
+**Status (5.5b merged, 2026-11-17)**: `ChainSource`, `Set`, `Wave`, `Propagation`, `Micro`, `SLibSystem` (header), `SLibSystemProbes`, `BindShape` and `Field` are merged and the old `system` source is split into five files ([cleanup-plan.md](cleanup-plan.md) section 12, "5.5b"); three groups of the map changed (`PropagationWorld.h`, `FieldRuntime.h` and `BindGeometry` stay apart: a header that would make `SLibSystem.h` heavy, an include cycle and a second namespace) and the `system` source has five parts, not four.
+
 Groups (the folder is the target's folder; a file that only moves is not listed):
 
 `LyN/Sound/`
@@ -1008,12 +1010,10 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `Propagation` | 878 | `PropagationWorld` 74; `Propagation` 685; `SystemPropagation` 119 |  |
-| `Micro` | 314 | `MicAngle` 160; `MicroConfig` 122; `SystemMicro` 32 |  |
-| `SLibSystem` | 678 | `modifier_owner` 17; `system` 661 | split into parts |
-| `SLibSystemPlay` |  |  | split into parts |
-| `SLibSystemPause` |  |  | split into parts |
-| `SLibSystemUsers` |  |  | split into parts |
+| `Propagation` | 878 | `PropagationWorld` 74; `Propagation` 685; `SystemPropagation` 119 | the three sources; `PropagationWorld.h` stays its own header (it names the physics and navigation worlds; `SLibSystem.h` includes `Propagation.h` and must not pull those in) |
+| `Micro` | 314 | `MicAngle` 160; `MicroConfig` 122; `SystemMicro` 32 | flagged by `MicAngle`; equal by assembly |
+| `SLibSystem` | 678 | `modifier_owner` 17; `system` 661 | the header: the class `System` and the switch owner of a modifier |
+| `SLibSystem.cpp` and four parts | 834 + 347 + 244 + 402 + 759 | `system` 2,486 | split by what the member functions do, five files instead of the four of the map: the old second half (1,100 lines) is `SLibSystemUsers` (the inserts) and `SLibSystemUpdate` (snapshots, per frame) |
 | `SLibSystemProbes` | 325 | `SystemKeyedProbes` 254; `SystemObjects` 71 |  |
 | `SystemState` | 214 | `SystemState` 214 |  |
 
@@ -1021,8 +1021,9 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `BindGeometry` | 693 | `AreaRay` 126; `BindGeometry` 351; `BindShape` 216 |  |
-| `Field` | 700 | `Field` 341; `GlobalSnf` 143; `SnfInterface` 86; `FieldRuntime` 130 |  |
+| `BindGeometry` | 351 | `BindGeometry` 351 | stays alone: its code is in `LyN::Sound::Bindgeo`, the other bind files are in `LyN::Sound` (the census scopes a file by its first namespace) |
+| `BindShape` | 342 | `BindShape` 216; `AreaRay` 126 | both flagged |
+| `Field` | 700 | `Field` 341; `GlobalSnf` 143; `SnfInterface` 86 | `FieldRuntime.h` (130) stays its own header: it includes `SoundWorld.h`, which includes `Field.h` (a cycle) |
 
 ### 5.6 World, Objects, Script, Zones, Tables, Texts, Strings, Skeleton, Animation, EdgeAnimation
 

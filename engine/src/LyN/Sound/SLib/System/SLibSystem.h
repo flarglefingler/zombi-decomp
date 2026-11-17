@@ -15,17 +15,24 @@
 #include "Sound/SnkKit.h"
 #include "Sound/SLib/Mixer/AuxBus.h"
 #include "Sound/SLib/Mixer/Mix.h"
-#include "Sound/SLib/System/MicAngle.h"
-#include "Sound/SLib/System/MicroConfig.h"
+#include "Sound/SLib/System/Micro.h"
 #include "Sound/SLib/Mixer/SLibMixer.h"
 #include "Sound/SLib/Mixer/Positioning.h"
 #include "Sound/SLib/System/Propagation.h"
 #include "Sound/SLib/Resources/Set.h"
-#include "Sound/SLib/Resources/SignalTracks.h"
-#include "Sound/SLib/Resources/Smp.h"
+#include "Sound/SLib/Resources/ChainSource.h"
+#include "Sound/SLib/Resources/Wave.h"
 #include "Sound/SLib/Resources/Smx.h"
 #include "Sound/SLib/SLibStream.h"
-#include "Sound/SLib/Resources/Wave.h"
+#include "Objects/modifier.h"
+
+// SLibSystem (header): Config, Listener, PlayParams, System, InstanceList, ItemPlayer.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   system.h                           Config, Listener, PlayParams, System, InstanceList, ItemPlayer
+//   SLibSystem.h                   (no class of its own)
+
+namespace LyN::Sound {
 
 // The sound engine: LyN's SLib (DAT_00D9B7A4, 0x1878 bytes, created by 0x5C0700). It owns the
 // sound resources, the playing instances and the mixer. Callers play a resource by key (the
@@ -41,8 +48,6 @@
 //   slib::ai +0x4C (0xC32510)       setSwitch
 //   slib::ai +0x90                  setPosition each frame (InstanceOwnerSet makes SLib follow
 //                                   the object; here the caller moves the instance)
-namespace LyN::Sound {
-
 // The project config (default.cfg, tag CFG_, text; every SND_* key 0x5D0C70 reads, with the exe's default for a key the
 // file lacks; the engine copies it into SLib's fields at 0x5C0990). The numbers are integers in the file: the ones the
 // exe scales read as hundredths. Keys of the file the exe never reads (SND_EmulationTime, SND_XtraReroute[...],
@@ -654,5 +659,14 @@ private:
     System& system_;
     bool reset_ = true;  // +8
 };
+
+// A modifier (a sound kit, the music's) as the switch owner of its instances (SLib's instance +0x14C,
+// the owner the switch manager's values are kept for, 0x5CADB0). The exe compares the owner's address
+// (0x5CADB0 matches `puVar1[1] == param_3`), which in a long run another object made where a freed
+// one had been can come to hold, taking over the freed one's switch values. [I] The host's owner is
+// the modifier's identity instead, a number never reused, so a new kit starts at its variables' first
+// values and the run's output doesn't ride on the allocator (deviations.md T311). Bit 63 keeps it
+// apart from the addresses the other owners (the sound world's emitters, the tools') are.
+inline Owner modifierOwner(const LyN::Objects::Modifier* kit) { return kit ? (u64(1) << 63) | kit->identity() : 0; }
 
 }  // namespace LyN::Sound

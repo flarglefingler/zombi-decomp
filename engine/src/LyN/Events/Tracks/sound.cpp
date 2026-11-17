@@ -8,7 +8,7 @@
 
 #include "Events/EventModifier.h"
 #include "Objects/GameObject.h"
-#include "Sound/SLib/System/system.h"
+#include "Sound/SLib/System/SLibSystem.h"
 #include "World/Objects.h"
 #include "Gear/Logging/Trace.h"
 

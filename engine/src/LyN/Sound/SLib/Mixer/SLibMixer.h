@@ -18,7 +18,7 @@
 //  - Mixer: the voice list, the commands the game thread queues, the two aux effects and the master gain.
 // The voices themselves are MixerVoice (Sound/SLib/Mixer/Voice.h); the command queue and the statistics are in
 // Sound/SLib/Mixer/Mixer.h and the aux effects in Sound/SLib/Mixer/AuxBus.h. The player of the voices is
-// snd::System (Sound/SLib/System/system.h). Specified in docs/formats/sound.md (the audio output and the mixer).
+// snd::System (Sound/SLib/System/SLibSystem.h). Specified in docs/formats/sound.md (the audio output and the mixer).
 //
 // The software voice graph that replaces SLib's XAudio2 voices (0x5C1700 creates the XAudio2
 // 2.7 engine with a 48 kHz mastering voice). Voices are PCM sources, resampled to the output

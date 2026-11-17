@@ -243,7 +243,7 @@
 #include "Tables/TableModifier.h"
 #include "Dynamics/Dyn.h"
 #include "Dynamics/DynamicsModifier.h"
-#include "Sound/SLib/System/system.h"
+#include "Sound/SLib/System/SLibSystem.h"
 #include "Strings/StringSystem.h"
 #include "Sound/SoundWorld.h"
 #include "SaveGame/SaveImplementation.h"

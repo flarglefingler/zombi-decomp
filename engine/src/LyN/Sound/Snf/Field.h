@@ -8,6 +8,17 @@
 #include "Gear/Math/Math.h"
 #include "K3D/Visual/visual.h"
 #include "Resource/ResourceContainer.h"
+#include "Abi/SnfInterface.h"
+
+// Field (header): BindTreeNode, PerimeterRecord, SoundField, SnfInterface.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   Field.h                            BindTreeNode, PerimeterRecord, SoundField
+//   SnfInterface.h                     SnfInterface
+
+namespace LyN::Sound {
+
+class SoundWorld;
 
 // Sound fields (.snf, tag SNF, version 10): object component class 23. A flat area mesh
 // (.geo) split into named rooms ("areas") and doors ("binds"), in two layers: layer 0 picks
@@ -15,8 +26,6 @@
 // another. An area's UID is its item index in the layer's bank. Each triangle of the mesh
 // carries the area UID of both layers. Loaders 0x7A48D0 (tail) and 0x835360 (layers);
 // binds 0x84BAD0 with their shape data 0x859860. Format notes: docs/formats/sound.md.
-namespace LyN::Sound {
-
 constexpr u32 kComponentSoundField = 23;
 
 // A node of a type 4 (perimeter) shape's bind-space tree (tag 1 of the shape stream: 0x835F40 reads it into
@@ -100,5 +109,29 @@ struct SoundField {
 };
 
 SoundField parseSoundField(const LyN::Resource::Resource& resource);  // throws core::LoadError
+
+// The engine's snf::Interface (Abi/SnfInterface.h; the exe's object at vtable 0xC90010): the binds
+// of the level's sound fields, which the gamecode's doors open and close. The fields run in the
+// sound world (Sound/SoundWorld.h), built from the scene; a run-time object's sound field modifier (class
+// 23, kept in its list by wor::Objects) stands for the field of the scene's object of the same key.
+// [I] The field's state isn't the modifier's own: the level's sound objects are still the scene's
+// (docs/deviations.md T26).
+class SnfInterface final : public snf::Interface {
+public:
+    // The sound world the fields run in; null (no sound, or the headless mode without --fields) gives no
+    // field: no bind is found, none is current.
+    void setWorld(SoundWorld* world) { world_ = world; }
+
+    i32 areaCurrentGet(MDF* field, u32 layer) override;
+    i32 bindAreasGet(MDF* field, u32 layer, i32 (&areas)[4]) override;
+    i32 bindCurrentGet(MDF* field, u32 layer) override;
+    f32 progressionGet(MDF* field, u32 layer) override;
+    void bindOpenSet(MDF* field, u32 layer, i32 bind, f32 level) override;
+    i32 bindFind(MDF* field, u32 layer, const Gear::Vec3* point, f32 height) override;
+    i32 areaFind(MDF* field, u32 layer, const Gear::Vec3* point) override;
+
+private:
+    SoundWorld* world_ = nullptr;
+};
 
 }  // namespace LyN::Sound

@@ -37,7 +37,7 @@
 #include "Navigation/Implementation.h"
 #include "Physics/Queries.h"
 #include "Sound/SLib/SlibAI.h"
-#include "Sound/Snf/SnfInterface.h"
+#include "Sound/Snf/Field.h"
 #include "Sound/SnkKitModifier.h"
 #include "Sound/SnlModifier.h"
 #include "Texts/DialogSDK.h"

@@ -13,8 +13,8 @@
 #include "Sound/Snf/Field.h"
 #include "Sound/SnkKit.h"
 #include "Sound/SnkKitModifier.h"
-#include "Sound/SLib/Resources/Smp.h"
-#include "Sound/SLib/System/system.h"
+#include "Sound/SLib/Resources/Wave.h"
+#include "Sound/SLib/System/SLibSystem.h"
 
 // SoundWorld.h: the sound world of a loaded level, one per scene. It holds the scene's sound objects: a player for each
 // sound kit (an Emitter, which is the kit's KitPlayer) and a runtime for each sound field (SoundWorld::Field, declared
@@ -35,7 +35,7 @@
 //  - a field (0x69DE00 -> 0x6DF5F0 area lookup, 0x6DE8F0 / 0x6DBDC0 per layer) plays the
 //    ambience bank item of the area under the listener, and blends two areas' beds by the
 //    listener's position inside a door (bind), steepened by the bind's open level, which the
-//    gamecode's doors set through snf::Interface (Sound/Snf/SnfInterface.h).
+//    gamecode's doors set through snf::Interface (Sound/Snf/Field.h).
 namespace LyN::World {
 class Objects;
 }

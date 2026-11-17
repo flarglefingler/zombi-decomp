@@ -3,6 +3,12 @@
 #include <algorithm>
 #include <cstring>
 
+// ChainSource (source): see the parts below.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   ChainSource.cpp                    (no class of its own)
+//   SignalTracks.cpp                   (no class of its own)
+
 namespace LyN::Sound {
 
 void ChainSource::push(std::shared_ptr<Source> wave, u32 slot) {
@@ -102,6 +108,42 @@ bool ChainSource::ended() const {
     if (!sealed_ || !queue_.empty()) return false;
     if (!has_) return true;
     return playing_.wave ? playing_.wave->ended() : playing_.silence == 0;
+}
+
+void SignalTracks::add(Owner owner, u32 trackMask, u32 id) {
+    // 0x5D3130
+    if (!owners_.insert(owner).second) return;
+    for (u32 track = 0; track < kTrackCount; ++track) {
+        if (!(trackMask & (1u << track))) continue;
+        auto [entry, created] = tracks_[track].try_emplace(id, 1);
+        if (!created) ++entry->second;
+    }
+}
+
+void SignalTracks::remove(Owner owner, u32 trackMask, u32 id) {
+    // 0x5D32D0
+    if (owners_.erase(owner) == 0) return;
+    for (u32 track = 0; track < kTrackCount; ++track) {
+        if (!(trackMask & (1u << track))) continue;
+        const auto entry = tracks_[track].find(id);
+        if (entry == tracks_[track].end()) continue;
+        if (--entry->second < 1) tracks_[track].erase(entry);
+    }
+}
+
+bool SignalTracks::test(u32 trackMask, u32 id) const {
+    // 0x5D35F0
+    for (u32 track = 0; track < kTrackCount; ++track) {
+        if (!(trackMask & (1u << track))) continue;
+        if (id != 0 ? tracks_[track].count(id) != 0 : !tracks_[track].empty()) return true;
+    }
+
+    return false;
+}
+
+void SignalTracks::clear() {
+    tracks_ = {};
+    owners_.clear();
 }
 
 }  // namespace LyN::Sound

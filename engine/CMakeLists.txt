@@ -290,14 +290,9 @@ add_library(zd_engine STATIC
   src/LyN/K3D/GpuSprite/sprite_pack_manager.cpp
   src/LyN/Sound/SLib/Resources/Wave.cpp
   src/LyN/Sound/SLib/Resources/Set.cpp
-  src/LyN/Sound/SLib/Resources/Smp.cpp
-  src/LyN/Sound/SLib/Resources/RandomDraws.cpp
-  src/LyN/Sound/SLib/System/MicroConfig.cpp
-  src/LyN/Sound/SLib/System/MicAngle.cpp
-  src/LyN/Sound/SLib/System/SystemMicro.cpp
-  src/LyN/Sound/SLib/System/SystemObjects.cpp
-  src/LyN/Sound/SLib/System/SystemKeyedProbes.cpp
-  src/LyN/Sound/SLib/System/SystemPropagation.cpp
+  src/LyN/Sound/SLib/System/Micro.cpp
+  src/LyN/Sound/SLib/System/SLibSystemProbes.cpp
+  src/LyN/Sound/SLib/System/Propagation.cpp
   src/LyN/Sound/SLib/Mixer/Volume.cpp
   src/LyN/Sound/SLib/Resources/Smx.cpp
   src/LyN/Sound/SLib/Mixer/AuxBus.cpp
@@ -307,26 +302,24 @@ add_library(zd_engine STATIC
   src/LyN/Sound/SLib/Mixer/Mixer.cpp
   src/LyN/Sound/SLib/Mixer/Voice.cpp
   src/LyN/Sound/SLib/SLibStream.cpp
-  src/LyN/Sound/SLib/System/Propagation.cpp
-  src/LyN/Sound/SLib/System/PropagationWorld.cpp
   src/LyN/Sound/SLib/Resources/ChainSource.cpp
   src/LyN/Sound/SLib/Resources/PlayModes.cpp
-  src/LyN/Sound/SLib/Resources/SignalTracks.cpp
   src/LyN/Sound/SLib/System/SLibSystem.cpp
+  src/LyN/Sound/SLib/System/SLibSystemPlay.cpp
+  src/LyN/Sound/SLib/System/SLibSystemPause.cpp
+  src/LyN/Sound/SLib/System/SLibSystemUsers.cpp
+  src/LyN/Sound/SLib/System/SLibSystemUpdate.cpp
   src/LyN/Sound/SnkKit.cpp
   src/LyN/Sound/Snf/Field.cpp
   src/LyN/Sound/Snf/BindShape.cpp
   src/LyN/Sound/Snf/BindGeometry.cpp
   src/LyN/Sound/Snf/BindProgress.cpp
   src/LyN/Sound/Snf/BindPerimeter.cpp
-  src/LyN/Sound/Snf/AreaRay.cpp
   src/LyN/Sound/Snf/LayerUpdate.cpp
-  src/LyN/Sound/Snf/GlobalSnf.cpp
   src/LyN/Sound/SoundWorld.cpp
   src/LyN/Sound/SoundWorldInspect.cpp
   src/LyN/Sound/SnkKitModifier.cpp
   src/LyN/Sound/SLib/SlibAI.cpp
-  src/LyN/Sound/Snf/SnfInterface.cpp
   src/LyN/Sound/SnlModifier.cpp
   src/LyN/Sound/SoundNatives.cpp
   src/LyN/Particles/ParticleSystemDefinition.cpp
@@ -454,9 +447,9 @@ set_source_files_properties(src/LyN/Motion/MotionSetup/MotionBody.cpp src/LyN/Mo
 # And the occluders (0x4A4820, 0x4A4C80, 0x4A3A40, 0x4A5D60, 0xB72F10, the matrix routines 0x478AA0 ...: scalar SSE, no fused multiply-adds), which the golden compares to the bit.
 set_source_files_properties(src/LyN/K3D/Occluder/hull.cpp src/LyN/K3D/Occluder/occluder.cpp src/LyN/K3D/Occluder/OccluderNarrow.cpp src/LyN/K3D/Occluder/occluder_select.cpp src/LyN/K3D/Occluder/occluder_file.cpp src/LyN/K3D/Occluder/occlusion_view.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And the skin palette (0x5199A0, K3D/Visual/skin.h), the K3D mesh ray (0x512940, K3D/Visual/GeometricRay.h) and the sound fields' bind shapes (Sound/Snf/BindShape.h).
-set_source_files_properties(src/LyN/K3D/Visual/skin.cpp src/LyN/K3D/Visual/GeometricRay.cpp src/LyN/Sound/Snf/BindShape.cpp src/LyN/Sound/Snf/BindGeometry.cpp src/LyN/Sound/Snf/BindProgress.cpp src/LyN/Sound/Snf/BindPerimeter.cpp src/LyN/Sound/Snf/AreaRay.cpp src/LyN/Sound/SnkKit.cpp src/LyN/Zones/zone_point.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+set_source_files_properties(src/LyN/K3D/Visual/skin.cpp src/LyN/K3D/Visual/GeometricRay.cpp src/LyN/Sound/Snf/BindShape.cpp src/LyN/Sound/Snf/BindGeometry.cpp src/LyN/Sound/Snf/BindProgress.cpp src/LyN/Sound/Snf/BindPerimeter.cpp src/LyN/Sound/SnkKit.cpp src/LyN/Zones/zone_point.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And SLib's random draws (0x5CA5E0, 0x5EB6F0, 0x5C9510, 0x5F6C10: scalar SSE, no fused multiply-adds), which the golden compares to the bit.
-set_source_files_properties(src/LyN/Sound/SLib/Resources/RandomDraws.cpp src/LyN/Sound/SLib/Mixer/Volume.cpp src/LyN/Sound/SLib/System/MicAngle.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+set_source_files_properties(src/LyN/Sound/SLib/Resources/Set.cpp src/LyN/Sound/SLib/Mixer/Volume.cpp src/LyN/Sound/SLib/System/Micro.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And the event tracks' positions and advance (0x6FF170, 0x791060: scalar SSE; the slaved tracks' step is a difference of two positions).
 set_source_files_properties(src/LyN/Events/Transport.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And the particle systems' volume (0x538730: the emitters' boxes carried by the elements' transforms; scalar SSE, no fused multiply-adds), which its golden compares to the bit.

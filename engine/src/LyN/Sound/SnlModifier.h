@@ -7,7 +7,7 @@
 #include "BigFile/Archive.h"
 #include "Gear/Math/Math.h"
 #include "Objects/modifier.h"
-#include "Sound/SLib/System/system.h"
+#include "Sound/SLib/System/SLibSystem.h"
 #include "Abi/SnlInterface.h"
 #include "Gear/Types.h"
 #include "Resource/ResourceContainer.h"
