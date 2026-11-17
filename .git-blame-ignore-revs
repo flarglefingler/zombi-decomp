@@ -131,3 +131,7 @@ f1bc4748887f0a9295582bf11f6796d2d9ac7a25
 e382de0e591ddbcb7c5f6a952e9191eee0133476
 # wave 4.7d: the readability rewrite of the HUD and the dialogue manager
 b154534c4c309834c6e8c129523659aec58bdb08
+# wave 4.8a: the readability rewrite of the GamePad apps (aim, inventory, notebook, manual, quest items, recap, ...)
+cd1ee4ddedc6a929a7be38d9ea2998b8f3e03983
+# wave 4.8b: the readability rewrite of the GamePad apps (DRC manager, maps, workbench, mounted weapon, inventory screens)
+806699a8c58e8a60bf43ef70d00f153ee322beb1
