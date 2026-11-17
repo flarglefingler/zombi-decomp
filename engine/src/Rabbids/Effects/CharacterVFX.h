@@ -10,14 +10,14 @@
 #include "Gear/Types.h"
 #include "Abi/Inspection.h"
 
-// CharacterVFX (header): CharacterVFX, Dismemberment, FadeParams, HitEntry.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   dismemberment.h                               Dismemberment
-//   fade_params.h                                 FadeParams
-//   hit_entry.h                                   HitEntry
-//   character_vfx.h                               CharacterVFX
-//   gore_log.h                                    (no class of its own)
+// CharacterVFX (header): a character's effects and the three reflected records its fields and the effects use.
+// CharacterVFX is the zombie's m_CharacterVFX (rabbids::CharacterVFX, hash 0xDCF126E8): the blood of its hits, the
+// cut limbs, the head's stages, the rain and the water curtains, the zombie types' looks. Dismemberment is one limb
+// set's stump or pendulum template, FadeParams a screen fade the SFX manager runs, HitEntry one weapon type's hit
+// effect. The tools' gore event log (goreLogAdd, goreLogTake) is declared at the end.
+// Was: dismemberment.h, fade_params.h, hit_entry.h, character_vfx.h, gore_log.h.
+// Specified by docs/gameplay/gore.md, docs/gameplay/zombie_types.md and docs/formats/postprocess.md (the fades); the
+// [I]s are in docs/deviations.md T47, the original's defects in docs/known-bugs.md #52 and #53.
 
 namespace Rabbids {
 
@@ -29,20 +29,23 @@ class Puppet;
 struct Dismemberment {
     u32 sfxTemplate = 0;        // +0: SFXTemplate (a template's reference: [I] its key, T42 (1))
     u32 sfxTemplateJapan = 0;   // +8: SFXTemplate_JAPAN
-    bool leftLeg = false, rightLeg = false, leftArm = false, rightArm = false;  // +0x10..+0x13
+    bool leftLeg = false;       // +0x10
+    bool rightLeg = false;      // +0x11
+    bool leftArm = false;       // +0x12
+    bool rightArm = false;      // +0x13
     bool pendulum = false;      // +0x14: bPendulum
 
-    static Dismemberment read(const reflx::View& v) {
-        Dismemberment d;
-        d.sfxTemplate = v.keyField("SFXTemplate").value_or(0);
-        d.sfxTemplateJapan = v.keyField("SFXTemplate_JAPAN").value_or(0);
-        d.leftLeg = v.boolField("bLeftLeg").value_or(false);
-        d.rightLeg = v.boolField("bRightLeg").value_or(false);
-        d.leftArm = v.boolField("bLeftArm").value_or(false);
-        d.rightArm = v.boolField("bRightArm").value_or(false);
-        d.pendulum = v.boolField("bPendulum").value_or(false);
+    static Dismemberment read(const reflx::View& values) {
+        Dismemberment dismemberment;
+        dismemberment.sfxTemplate = values.keyField("SFXTemplate").value_or(0);
+        dismemberment.sfxTemplateJapan = values.keyField("SFXTemplate_JAPAN").value_or(0);
+        dismemberment.leftLeg = values.boolField("bLeftLeg").value_or(false);
+        dismemberment.rightLeg = values.boolField("bRightLeg").value_or(false);
+        dismemberment.leftArm = values.boolField("bLeftArm").value_or(false);
+        dismemberment.rightArm = values.boolField("bRightArm").value_or(false);
+        dismemberment.pendulum = values.boolField("bPendulum").value_or(false);
 
-        return d;
+        return dismemberment;
     }
 };
 
@@ -57,9 +60,9 @@ struct FadeParams {
     i32 smx = 0;        // m_SMX_ID (+0xC): the SFX manager's kit item to play, -1 its own fade sounds
 
     // The fields of a reflected FadeParams, 0 where the file has none
-    static FadeParams read(const reflx::View& v) {
-        return {v.i32Field("m_Way").value_or(0), v.f32Field("m_Duration").value_or(0.0f),
-                v.i32Field("m_Color").value_or(0), v.i32Field("m_SMX_ID").value_or(0)};
+    static FadeParams read(const reflx::View& values) {
+        return {values.i32Field("m_Way").value_or(0), values.f32Field("m_Duration").value_or(0.0f),
+                values.i32Field("m_Color").value_or(0), values.i32Field("m_SMX_ID").value_or(0)};
     }
 };
 
@@ -71,19 +74,20 @@ struct HitEntry {
     u32 sfxTemplateFire = 0;   // +0xC: SFXTemplate_Fire (paf type 0x200)
     u32 sfxTemplateArmored = 0;  // +0x14: SFXTemplate_Armored (the armour took the hit)
     bool randomRotate = false;   // +0x1C: RandomRotateSFX
-    f32 holeSizeMin = 0, holeSizeMax = 0;  // +0x20, +0x24: HoleSizeMin, HoleSizeMax
+    f32 holeSizeMin = 0;        // +0x20: HoleSizeMin
+    f32 holeSizeMax = 0;        // +0x24: HoleSizeMax
 
-    static HitEntry read(const reflx::View& v) {
-        HitEntry e;
-        e.weapon = v.i32Field("Weapon").value_or(0);
-        e.sfxTemplate = v.keyField("SFXTemplate").value_or(0);
-        e.sfxTemplateFire = v.keyField("SFXTemplate_Fire").value_or(0);
-        e.sfxTemplateArmored = v.keyField("SFXTemplate_Armored").value_or(0);
-        e.randomRotate = v.boolField("RandomRotateSFX").value_or(false);
-        e.holeSizeMin = v.f32Field("HoleSizeMin").value_or(0.0f);
-        e.holeSizeMax = v.f32Field("HoleSizeMax").value_or(0.0f);
+    static HitEntry read(const reflx::View& values) {
+        HitEntry entry;
+        entry.weapon = values.i32Field("Weapon").value_or(0);
+        entry.sfxTemplate = values.keyField("SFXTemplate").value_or(0);
+        entry.sfxTemplateFire = values.keyField("SFXTemplate_Fire").value_or(0);
+        entry.sfxTemplateArmored = values.keyField("SFXTemplate_Armored").value_or(0);
+        entry.randomRotate = values.boolField("RandomRotateSFX").value_or(false);
+        entry.holeSizeMin = values.f32Field("HoleSizeMin").value_or(0.0f);
+        entry.holeSizeMax = values.f32Field("HoleSizeMax").value_or(0.0f);
 
-        return e;
+        return entry;
     }
 };
 
@@ -239,7 +243,7 @@ public:
     // 0x10266E60: a leg cut off (LeftLeg 0x060DF401 or RightLeg 0x863D09FC in the cut set): the
     // zombie crawls (its default category 4, BunnyPuppet's crawl-ahead test 0x1008DA80) and takes
     // only the default and drop links (BunnyActor vt+0xF0, 0x10097450)
-    bool legCut() const { return boneCut(0x060DF401u) || boneCut(0x863D09FCu); }
+    bool legCut() const { return boneCut(kLeftLegBone) || boneCut(kRightLegBone); }
 
     // 0x10266D50: a bone holding a projectile (+0x2D4)
     bool boneStuck(u32 bone) const { return stuck_.count(bone) != 0; }
@@ -257,6 +261,10 @@ public:
     u32 headBone() const { return m_BoneId_Head; }           // +0x28
 
 private:
+    // The skeleton's bone hashes the cut set is asked about (the other bones are the .cpp's and CharacterVfxHits.cpp's)
+    static constexpr u32 kLeftLegBone = 0x060DF401u;   // LeftLeg
+    static constexpr u32 kRightLegBone = 0x863D09FCu;  // RightLeg
+
     // 0x102678D0: once (+0x1BA, not after the head off), m_HalfHeadshot_SFXTemplate on the bone
     void halfHead(u32 bone);
 

@@ -11,12 +11,15 @@
 #include "Rabbids/Reflection/Reflection.h"
 #include "Abi/Handles.h"
 
-// SFXManager (header): SFXManager, SFX_MaterialSetup.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   sfx_manager.h                                 SFXManager
-//   sfx_material_setup.h                          SFX_MaterialSetup
-//   MatAnimGroup.h                                (no class of its own)
+// The SFX manager and the material animation helpers of the gamecode.
+// SFXManager (the AI manager's +0x4C) plays the effects of the weapons' impacts on the environment, by weapon type and
+// game material, caps their decals, and fades the screen to and from black or white. SFX_MaterialSetup switches the
+// layers of its object's materials on or off every frame. matAnimGroupApply, matAnimGroupEnable and the two call
+// makers drive the material animation instances of an object's visuals by group (rain, blood, putrefaction...).
+//
+// Was: sfx_manager.h, sfx_material_setup.h, MatAnimGroup.h.
+// Specified by: docs/gameplay/gore.md 6.2 and 7.1, docs/formats/postprocess.md (Timed cross-fades),
+// docs/formats/material.md (Material animation instances).
 
 namespace Rabbids {
 
@@ -57,7 +60,7 @@ public:
     // manager's kit (Mng_SFX's: 0 Map_FadeOut_Standard_ 2S.smx, 1 Map_FadeIn_Standard_ 2S.smx); with -1, a
     // timed fade to the colour plays item 0 of its kit of rank 0 (+0x938), and a fade from it stops
     // that one when it still plays, else plays item 1.
-    void fade(const FadeParams& p);
+    void fade(const FadeParams& params);
 
     // 0x1028EC70: a fade's clock (+0x94C) still running is stopped (0)
     void fadeCheck();
@@ -87,10 +90,13 @@ public:
     bool decalImpactDestroyAfterMaxDisplay() const { return destroyAfterMaxDisplay_; }
 
 private:
+    // The game materials a weapon table has a template key for (m_SfxByMat's 44)
+    static constexpr i32 kMaterialCount = 44;
+
     // rabbids::SFXManager::WeaponSFX
     struct WeaponSFX {
-        std::array<u32, 44> byMat{};  // m_SfxByMat
-        u32 byDefault = 0;            // m_SfxDefault (+0x160)
+        std::array<u32, kMaterialCount> byMat{};  // m_SfxByMat
+        u32 byDefault = 0;                        // m_SfxDefault (+0x160)
     };
 
     static WeaponSFX tableRead(const reflx::View& table);
@@ -109,27 +115,29 @@ private:
     // count reaches m_DecalImpact_MaximumDisplay the oldest is retired (its effect's +0x65) and
     // dropped from the list. The count is never decremented (known-bugs.md #55).
     void cap(OBJRef* ref);
+
     bool destroyAfterMaxDisplay_ = true;  // +0x30
     i32 maximumDisplay_ = 20;             // +0x34
-    WeaponSFX m_GenericSFX;    // +0x38 m_GenericSFX
-    WeaponSFX m_PistolSFX;     // +0x1A0 m_PistolSFX
-    WeaponSFX m_ShotgunSFX;    // +0x308 m_ShotgunSFX
-    WeaponSFX m_MeleeSFX;      // +0x470 m_MeleeSFX
-    WeaponSFX m_FootSFX;       // +0x5D8 m_FootSFX
-    WeaponSFX m_ImpactOptimized;  // +0x740 m_ImpactOptimized
+    WeaponSFX m_GenericSFX;               // +0x38 m_GenericSFX
+    WeaponSFX m_PistolSFX;                // +0x1A0 m_PistolSFX
+    WeaponSFX m_ShotgunSFX;               // +0x308 m_ShotgunSFX
+    WeaponSFX m_MeleeSFX;                 // +0x470 m_MeleeSFX
+    WeaponSFX m_FootSFX;                  // +0x5D8 m_FootSFX
+    WeaponSFX m_ImpactOptimized;          // +0x740 m_ImpactOptimized
+
     struct Template {
-        i32 type = 0;   // m_SFXType
-        u32 object = 0; // m_SFXObject
+        i32 type = 0;     // m_SFXType
+        u32 object = 0;   // m_SFXObject
     };
 
     std::vector<Template> m_SFXTemplates;  // +0x8A8 m_SFXTemplates
-    i32 count_ = 0;                  // +0x8B8
-    std::vector<OBJRef*> list_;   // +0x8BC
-    SoundKitPlayer sounds_;       // +0x8D8
-    SoundInstanceList fadeList_;  // +0x924
-    i64 fadeOutInstance_ = 0;        // +0x938: the timed fade to the colour's sound
-    FadeParams fade_;                // +0x93C
-    f32 fadeStart_ = 0;              // +0x94C: the fade's clock (TIME_Get at its start), 0 none
+    i32 count_ = 0;                        // +0x8B8
+    std::vector<OBJRef*> list_;            // +0x8BC
+    SoundKitPlayer sounds_;                // +0x8D8
+    SoundInstanceList fadeList_;           // +0x924
+    i64 fadeOutInstance_ = 0;              // +0x938: the timed fade to the colour's sound
+    FadeParams fade_;                      // +0x93C
+    f32 fadeStart_ = 0;                    // +0x94C: the fade's clock (TIME_Get at its start), 0 none
 };
 
 // rabbids::SFX_MaterialSetup (hash 0xF02C30FB, size 0x50, registration 0x1011EF70, vtable 0x1032BD90;
@@ -151,9 +159,9 @@ public:
 
 private:
     std::vector<std::vector<std::vector<u8>>> m_Visual;  // +0x34: m_Visual[visual].m_Level[entry].m_Sub[layer]
-    bool m_GetVisualFromTBL = false;                             // +0x40 m_GetVisualFromTBL
-    i32 m_BoneHavingVisualInTBL = 0;  // +0x44 m_BoneHavingVisualInTBL (a name hash)
-    i32 m_BoneChannelId = 0;  // +0x48 m_BoneChannelId
+    bool m_GetVisualFromTBL = false;                     // +0x40 m_GetVisualFromTBL
+    i32 m_BoneHavingVisualInTBL = 0;                     // +0x44 m_BoneHavingVisualInTBL (a name hash)
+    i32 m_BoneChannelId = 0;                             // +0x48 m_BoneChannelId
 };
 
 // The DLL's helpers that drive the material animation instances of an object's visuals by group: the

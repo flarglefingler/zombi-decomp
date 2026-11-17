@@ -70,3 +70,13 @@ address 0x00080000 2
 
 # wave 4.4b, the merge of CharacterVfxHits: the second copy of the bone hashes of the blood part was dropped (the first part defines the same constants)
 address 0x530EC1CB 1
+
+# wave 4.4a and 4.4b, the readability rewrite of the weapons, effects and cameras: a literal that became one named constant keeps its address in the constant's comment and loses the repeats in code (the totals since the start of the wave; the last line of a token is the one that counts)
+address 0x00010006 3
+address 0x060DF401 2
+address 0x10000001 5
+address 0x10000002 2
+address 0x4D0FA0DC 1
+address 0x863D09FC 2
+address 0x9CC8DB4C 1
+address 0xFFFFFFFF 3

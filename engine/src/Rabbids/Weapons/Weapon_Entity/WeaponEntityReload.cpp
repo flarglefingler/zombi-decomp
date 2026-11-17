@@ -10,11 +10,14 @@
 #include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Audio/SoundPlayers.h"
 
-// WeaponEntityReload (source): see the parts below.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   weapon_entity_reload.cpp                      (no class of its own)
-//   weapon_entity_special_reload.cpp              (no class of its own)
+// The reload of rabbids::Weapon_Entity: the reserve (the inventory's rounds of the weapon's ammunition type) and the
+// clip, the transfer of rounds from the reserve into the clip, the HUD's reload state and the owner's RELOAD prompt,
+// and the reload's state 0xE (enter, update, exit): the reload of a whole clip at once, the one-by-one reload
+// (m_Reload_OneByOne: a round per cycle) and the special reload of the double-barrelled hunting shotgun (weapon type
+// 0xF, a barrel at a time, with its shells shown and thrown out).
+// Was: weapon_entity_reload.cpp, weapon_entity_special_reload.cpp.
+// Specified by docs/gameplay/firearms.md 6 and 6.7, docs/gameplay/inventory.md 5, docs/deviations.md T48 (6) and
+// docs/known-bugs.md #72, #78, #79.
 
 namespace Rabbids {
 
@@ -26,6 +29,108 @@ namespace Rabbids {
 // write the clip.
 // docs/gameplay/firearms.md 6; what isn't mirrored: docs/deviations.md T48 (6).
 namespace {
+
+// The events of the weapon's machine (0x100514A0), as Weapon_Entity.cpp names them
+constexpr i32 kEventReady = 9;
+constexpr i32 kEventReloadWait = 0xE;  // the reload's state 0xE
+
+// The weapon types (m_WeaponType: the inventory's item types, docs/gameplay/inventory.md 4.1; 0x10053510)
+constexpr i32 kWeaponTypeHandgun = 1;
+constexpr i32 kWeaponTypeShotgun = 2;
+constexpr i32 kWeaponTypeSniper = 3;
+constexpr i32 kWeaponTypeCrossbow = 4;
+constexpr i32 kWeaponTypeCricketBat = 6;
+constexpr i32 kWeaponTypeUnnamed8 = 8;  // [I] named by use: 0x10053510 returns it unchanged, the data names no prefab
+
+// [I] named by its ammunition: 110, the turret's (docs/gameplay/inventory.md 4.1)
+constexpr i32 kWeaponTypeTurret = 10;
+constexpr i32 kWeaponTypeUmp45 = 0xB;
+constexpr i32 kWeaponTypeMp5 = 0xC;
+constexpr i32 kWeaponTypeDesertEagle = 0xD;
+constexpr i32 kWeaponTypeP226 = 0xE;
+constexpr i32 kWeaponTypeDoubleBarrelShotgun = 0xF;
+constexpr i32 kWeaponTypeBenelli = 0x10;
+constexpr i32 kWeaponTypeLeeEnfield = 0x11;
+constexpr i32 kWeaponTypeRemington = 0x12;
+constexpr i32 kWeaponTypeAk47 = 0x13;
+constexpr i32 kWeaponTypeSa80 = 0x14;
+constexpr i32 kWeaponTypeNailedBat = 0x15;
+constexpr i32 kWeaponTypeShovel = 0x16;
+constexpr i32 kWeaponTypeGrenade = 0x51;
+constexpr i32 kWeaponTypeMolotov = 0x52;
+constexpr i32 kWeaponTypeUnnamed53 = 0x53;  // [I] named by use: its own ammunition type (0x10053510)
+constexpr i32 kWeaponTypeSniperVariant54 = 0x54;  // [I] named by its ammunition: 103, the sniper's (inventory.md 4.1)
+constexpr i32 kWeaponTypeFlare = 0x55;
+constexpr i32 kWeaponTypeTrapA = 0x12E;  // [I] 302 in the inventory (no pickup prefab); planted like the mine
+constexpr i32 kWeaponTypeMineTrap = 0x12F;  // 303 in the inventory (docs/gameplay/inventory.md 4.1)
+
+// The ammunition item types (101..110, docs/gameplay/inventory.md 4.1) that 0x10053510 returns
+constexpr i32 kAmmunitionHandgun = 0x65;
+constexpr i32 kAmmunitionShotgun = 0x66;
+constexpr i32 kAmmunitionSniper = 0x67;
+constexpr i32 kAmmunitionCrossbow = 0x68;
+constexpr i32 kAmmunitionSubmachineGun = 0x6A;
+constexpr i32 kAmmunitionAssaultRifle = 0x6B;
+constexpr i32 kAmmunitionMagnum = 0x6C;
+constexpr i32 kAmmunitionCarbine = 0x6D;
+constexpr i32 kAmmunitionTurret = 0x6E;
+
+// The reasons the weapon blocks its owner (PlayableActor's +0xDE8, docs/gameplay/firearms.md 6.5)
+constexpr u32 kBlockNoReserve = 1;
+constexpr u32 kBlockReloading = 0x10;
+constexpr u32 kBlockClipFull = 0x40;
+
+// The weapon puppet's actions (+0x47C) of a reload
+constexpr i32 kActionIdle = 0;
+constexpr i32 kActionReload = 3;
+constexpr i32 kActionReloadEnd = 4;  // ReloadEnd, which the owner's callback plays (type 2)
+constexpr i32 kActionReloadExpert = 0xD;  // 13: the reload at an expert level
+constexpr i32 kActionReloadEndExpert = 0xD;  // the end's id at an expert level: the same 13 (0x10056570 tests it)
+
+// The sound global (SND_InstanceParamSet 0x96 + 15) the reload's animation speed goes to
+constexpr i64 kReloadSpeedSoundGlobal = 0xA5;
+
+// The weapon's sound item played when a round goes into the clip (vt+0x98 into a list of its own)
+constexpr i32 kSoundItemRoundIn = 2;  // [I] named by use
+
+// A cycle of the one-by-one reload: the time into it at which the round goes in (0x10056370)
+constexpr f32 kRoundInTimePump = 0.24f;  // types 2 and 0x10: the pump shotgun, the Benelli
+constexpr f32 kRoundInTimeExpertAdvance = 0.05f;  // earlier by this much at an expert level
+
+// The special reload's puppet actions (+0x47C): begin, right barrel, left barrel, end; the expert's
+constexpr i32 kSpecialBegin = 9;
+constexpr i32 kSpecialRight = 0xA;
+constexpr i32 kSpecialLeft = 0xB;
+constexpr i32 kSpecialEnd = 0xC;
+constexpr i32 kSpecialBeginExpert = 0xE;
+constexpr i32 kSpecialRightExpert = 0xF;
+constexpr i32 kSpecialLeftExpert = 0x10;
+constexpr i32 kSpecialEndExpert = 0x11;
+
+// The holder's arms' puppet actions of the special reload, each as: the arms' own, begun from the aim, the expert's,
+// the expert's from the aim (73..75 after the behaviour's 72; 76..79 from the aim; 85..92 the expert's)
+struct ArmsActions {
+    i32 normal;
+    i32 fromAim;
+    i32 expert;
+    i32 fromAimExpert;
+};
+
+constexpr ArmsActions kArmsRight = {0x49, 0x4D, 0x56, 0x5A};
+constexpr ArmsActions kArmsLeft = {0x4A, 0x4E, 0x57, 0x5B};
+constexpr ArmsActions kArmsEnd = {0x4B, 0x4F, 0x58, 0x5C};
+
+// The arms' 76, the begin from the aim (0x100E64C0 plays it after 48 AimToNeutre)
+constexpr i32 kArmsBeginFromAim = 0x4C;
+
+// The begin's time at which the fired shells are thrown out (0x10320594)
+constexpr f32 kEjectTime = 0.58f;
+
+// The modes of Weapon_Puppet::cartridges (0x1005DA00), as WeaponPuppetCartridges.cpp names them
+constexpr i32 kCartridgesOneBarrel = 0;
+constexpr i32 kCartridgesBothBarrels = 1;
+constexpr i32 kCartridgesMake = 2;
+
 PlayableActor* playableOf(Entity* owner) {
     // The owner (+0x56C), its game player's (+0x328) actor (+0x44), the playable (vt+0x12C). [I]
     // The game player's actor is the owner itself here
@@ -38,61 +143,82 @@ i32 Weapon_Entity::reserve() const {
     // its type's ammunition (Inventory 0x1024A590(m_WeaponType), docs/gameplay/inventory.md 5); -1
     // with the unlimited ammunition
     if (ammoCheat() || clipCapacity_ == -1) return -1;
-    const PlayableActor* pa = playableOf(owner_);
-    if (!pa) return 0;
-    const Inventory* inv = pa->inventory();
 
-    return inv ? inv->ammunitionOf(m_WeaponType) : 0;
+    const PlayableActor* playable = playableOf(owner_);
+    if (!playable) return 0;
+
+    const Inventory* inventory = playable->inventory();
+
+    return inventory ? inventory->ammunitionOf(m_WeaponType) : 0;
 }
 
 i32 Weapon_Entity::ammunitionOf(i32 type) {
     // 0x10053510
     switch (type) {
-        case 1:
-        case 0xE:
-            return 0x65;
-        case 2:
-        case 0xF:
-        case 0x10:
-            return 0x66;
-        case 3:
-        case 0x54:
-            return 0x67;
-        case 4:
-            return 0x68;
-        case 6:
-            return 6;
-        case 8:
-            return 8;
-        case 10:
-            return 0x6E;
-        case 0xB:
-        case 0xC:
-            return 0x6A;
-        case 0xD:
-            return 0x6C;
-        case 0x11:
-        case 0x12:
-            return 0x6D;
-        case 0x13:
-        case 0x14:
-            return 0x6B;
-        case 0x15:
-            return 0x15;
-        case 0x16:
-            return 0x16;
-        case 0x51:
-            return 0x51;
-        case 0x52:
-            return 0x52;
-        case 0x53:
-            return 0x53;
-        case 0x55:
-            return 0x55;
-        case 0x12E:
-            return 0x12E;
-        case 0x12F:
-            return 0x12F;
+        case kWeaponTypeHandgun:
+        case kWeaponTypeP226:
+            return kAmmunitionHandgun;
+
+        case kWeaponTypeShotgun:
+        case kWeaponTypeDoubleBarrelShotgun:
+        case kWeaponTypeBenelli:
+            return kAmmunitionShotgun;
+
+        case kWeaponTypeSniper:
+        case kWeaponTypeSniperVariant54:
+            return kAmmunitionSniper;
+
+        case kWeaponTypeCrossbow:
+            return kAmmunitionCrossbow;
+
+        case kWeaponTypeCricketBat:
+            return kWeaponTypeCricketBat;
+
+        case kWeaponTypeUnnamed8:
+            return kWeaponTypeUnnamed8;
+
+        case kWeaponTypeTurret:
+            return kAmmunitionTurret;
+
+        case kWeaponTypeUmp45:
+        case kWeaponTypeMp5:
+            return kAmmunitionSubmachineGun;
+
+        case kWeaponTypeDesertEagle:
+            return kAmmunitionMagnum;
+
+        case kWeaponTypeLeeEnfield:
+        case kWeaponTypeRemington:
+            return kAmmunitionCarbine;
+
+        case kWeaponTypeAk47:
+        case kWeaponTypeSa80:
+            return kAmmunitionAssaultRifle;
+
+        case kWeaponTypeNailedBat:
+            return kWeaponTypeNailedBat;
+
+        case kWeaponTypeShovel:
+            return kWeaponTypeShovel;
+
+        case kWeaponTypeGrenade:
+            return kWeaponTypeGrenade;
+
+        case kWeaponTypeMolotov:
+            return kWeaponTypeMolotov;
+
+        case kWeaponTypeUnnamed53:
+            return kWeaponTypeUnnamed53;
+
+        case kWeaponTypeFlare:
+            return kWeaponTypeFlare;
+
+        case kWeaponTypeTrapA:
+            return kWeaponTypeTrapA;
+
+        case kWeaponTypeMineTrap:
+            return kWeaponTypeMineTrap;
+
         default:
             return -1;
     }
@@ -119,17 +245,21 @@ void Weapon_Entity::hudStateUpdate() {
     // actor's blocking flags: 1 (no reserve) and 0x40 (the clip full) set or cleared, then the
     // RELOAD prompt refreshed (0x100E6330). (+0x18's reference test, and the versus mode's part:
     // [I] taken as passing / off)
-    PlayableActor* pa = playableOf(owner_);
-    if (!pa || !pa->player() || pa->weaponInUse() != this || !gameHud()) return;
-    const i32 r = reserve();
-    u32 set = r == 0 ? 1u : 0u, clear = r != 0 ? 1u : 0u;
+    PlayableActor* playable = playableOf(owner_);
+    if (!playable || !playable->player() || playable->weaponInUse() != this || !gameHud()) return;
+
+    const i32 reserveCount = reserve();
+    u32 setBits = reserveCount == 0 ? kBlockNoReserve : 0u;
+    u32 clearBits = reserveCount != 0 ? kBlockNoReserve : 0u;
+
     if (clipFull())
-        set |= 0x40;
+        setBits |= kBlockClipFull;
     else
-        clear |= 0x40;
-    pa->weaponFlagsSet(set);      // 0x100594B0
-    pa->weaponFlagsClear(clear);  // 0x100594F0
-    pa->reloadPromptUpdate();     // 0x100E6330
+        clearBits |= kBlockClipFull;
+
+    playable->weaponFlagsSet(setBits);  // 0x100594B0
+    playable->weaponFlagsClear(clearBits);  // 0x100594F0
+    playable->reloadPromptUpdate();  // 0x100E6330
 }
 
 void Weapon_Entity::transfer(bool rumble) {
@@ -139,20 +269,25 @@ void Weapon_Entity::transfer(bool rumble) {
     // slot (0x1024A630, docs/gameplay/inventory.md 5), its blocking flag 0x10 cleared (the prompt
     // refreshed); with `rumble`, the HUD's state
     const i32 before = clip_;
+
     if (ammoCheat()) {
         // 0x100560E0 writes the clip only without the unlimited ammunition
     } else if (m_Projectile_ReserveCapacity == -1) {
         if (clipCapacity_ != -1) clip_ = clipCapacity_;
     } else {
-        i32 n = clipCapacity_ - clip_;
-        const i32 r = reserve();
-        if (r < n) n = r;
-        if (0 < r && clipCapacity_ != -1) clip_ = clip_ + n < clipCapacity_ ? clip_ + n : clipCapacity_;
+        i32 missing = clipCapacity_ - clip_;
+        const i32 reserveCount = reserve();
+        if (reserveCount < missing) missing = reserveCount;
+
+        if (0 < reserveCount && clipCapacity_ != -1) {
+            clip_ = clip_ + missing < clipCapacity_ ? clip_ + missing : clipCapacity_;
+        }
     }
 
-    if (PlayableActor* pa = playableOf(owner_); pa && pa->player()) {
-        if (Inventory* inv = pa->inventory()) inv->transfer(clip_ - before);
-        pa->weaponFlagsClear(0x10);
+    if (PlayableActor* playable = playableOf(owner_); playable && playable->player()) {
+        if (Inventory* inventory = playable->inventory()) inventory->transfer(clip_ - before);
+
+        playable->weaponFlagsClear(kBlockReloading);
     }
 
     if (rumble) {
@@ -169,33 +304,38 @@ AttackType& Weapon_Entity::currentAttack() {
 
 bool Weapon_Entity::reloadExpert() const {
     // vt+0x210 (0x100E5C90) of the owner's playable actor at the handling level (0x1019ABE0)
-    const PlayableActor* pa = playableOf(owner_);
-    const u32 level = pa && pa->player() ? pa->player()->weaponLevel(u32(handlingCategory_)) : 0;
-    return pa && pa->expertReload(i32(level));
+    const PlayableActor* playable = playableOf(owner_);
+    const u32 level = playable && playable->player() ? playable->player()->weaponLevel(u32(handlingCategory_)) : 0;
+
+    return playable && playable->expertReload(i32(level));
 }
 
 void Weapon_Entity::reloadStart(f32 length, f32 speed) {
     // 0x100DD410 (nothing with the unlimited ammunition)
     if (ammoCheat() || clipCapacity_ == -1) return;
+
     AttackType& attack = currentAttack();
     if (0.0f < length) attack.reloadingDuration = length;
     attack.reloadingAnimationSpeed = speed;
-    machine_.dispatch(0xE);  // 0x100144F0
+    machine_.dispatch(kEventReloadWait);  // 0x100144F0
 }
 
 void Weapon_Entity::reloadRound(f32 length, f32 speed, bool end) {
     // 0x10055FB0 (nothing with the unlimited ammunition)
     if (ammoCheat() || clipCapacity_ == -1) return;
+
     AttackType& attack = currentAttack();
     if (0.0f < length) attack.reloadingDuration = length;
     attack.reloadingAnimationSpeed = speed;
-    i32 a = reloadExpert() ? 0xD : 3;
-    if (end) a = 4;
-    if (puppet_ && puppet_->hasAction(a, false)) {  // 0x10272F90
-        puppet_->playAction(a, false, false, 0);   // vt+0x128
-        puppet_->actions().speedSet(a, attack.reloadingAnimationSpeed);  // 0x102735D0
-        g_AIFunctionTable->SND_InstanceParamSet(-1, 0xA5, attack.reloadingAnimationSpeed);
-        puppetAction_ = a;  // +0x47C
+
+    i32 action = reloadExpert() ? kActionReloadExpert : kActionReload;
+    if (end) action = kActionReloadEnd;
+
+    if (puppet_ && puppet_->hasAction(action, false)) {  // 0x10272F90
+        puppet_->playAction(action, false, false, 0);  // vt+0x128
+        puppet_->actions().speedSet(action, attack.reloadingAnimationSpeed);  // 0x102735D0
+        g_AIFunctionTable->SND_InstanceParamSet(-1, kReloadSpeedSoundGlobal, attack.reloadingAnimationSpeed);
+        puppetAction_ = action;  // +0x47C
     }
 }
 
@@ -212,33 +352,41 @@ void Weapon_Entity::reloadEnter() {
     // length when it has one: its length in the data, not over the speed just set
     // (docs/known-bugs.md #72); the owner's blocking flag 0x10 (the prompt hidden)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+
     reloadTransferred_ = false;
     reloadTransferNow_ = false;
 
     reloadBarrelRoundIn_ = false;
     reloadFromAim_ = false;
     reloadEjectTimer_ = 0.0f;
-    PlayableActor* pa = playableOf(owner_);
-    if (m_WeaponType == 0xF)
+
+    PlayableActor* playable = playableOf(owner_);
+
+    if (m_WeaponType == kWeaponTypeDoubleBarrelShotgun)
         specialReloadEnter();
     else
-        puppetAction_ = reloadExpert() ? 0xD : 3;
+        puppetAction_ = reloadExpert() ? kActionReloadExpert : kActionReload;
+
     AttackType& attack = currentAttack();
-    if (m_WeaponType != 2 && puppet_ && puppet_->hasAction(puppetAction_, false)) {
+
+    if (m_WeaponType != kWeaponTypeShotgun && puppet_ && puppet_->hasAction(puppetAction_, false)) {
         puppet_->playAction(puppetAction_, false, false, 0);
         puppet_->actions().speedSet(puppetAction_, attack.reloadingAnimationSpeed);
-        ai.SND_InstanceParamSet(-1, 0xA5, attack.reloadingAnimationSpeed);
+        ai.SND_InstanceParamSet(-1, kReloadSpeedSoundGlobal, attack.reloadingAnimationSpeed);
     }
 
     reloadTimer_ = 0.0f;
+
     if (!m_Reload_OneByOne) {
         reloadCount_ = 0;
     } else {
         reloadRoundIn_ = false;
-        if (m_WeaponType != 0xF) {
+
+        if (m_WeaponType != kWeaponTypeDoubleBarrelShotgun) {
             reloadCount_ = clipCapacity_ - ammunition();
-            const i32 r = reserve();  // 0x100533F0
-            if (r < reloadCount_) reloadCount_ = r;
+
+            const i32 reserveCount = reserve();  // 0x100533F0
+            if (reserveCount < reloadCount_) reloadCount_ = reserveCount;
         } else if (reloadCount_ == clipCapacity_) {
             reloadBothBarrels_ = 1;
         } else if (reloadCount_ == 1) {
@@ -248,11 +396,11 @@ void Weapon_Entity::reloadEnter() {
 
     if (!m_Reload_OneByOne && 0 <= puppetAction_ && dynamic_cast<const Weapon_Puppet*>(puppet_) &&
         puppet_->hasAction(puppetAction_, false)) {
-        const f32 d = puppet_->actionDuration(puppetAction_);  // 0x1025BD90
-        if (0.0f < d) attack.reloadingDuration = d;
+        const f32 length = puppet_->actionDuration(puppetAction_);  // 0x1025BD90
+        if (0.0f < length) attack.reloadingDuration = length;
     }
 
-    if (pa) pa->weaponFlagsSet(0x10);
+    if (playable) playable->weaponFlagsSet(kBlockReloading);
 }
 
 void Weapon_Entity::reloadUpdate(f32 dt) {
@@ -271,18 +419,19 @@ void Weapon_Entity::reloadUpdate(f32 dt) {
 
     if (transferNow && !reloadTransferred_ && reloadCount_ == 0) {
         transfer(true);
-        if (PlayableActor* pa = playableOf(owner_)) pa->weaponFlagsClear(0x10);
+        if (PlayableActor* playable = playableOf(owner_)) playable->weaponFlagsClear(kBlockReloading);
+
         reloadTransferred_ = true;
     }
 
     if (reloadCount_ == 0 && (played() || attack.reloadingDuration < reloadTimer_)) {
         if (!reloadTransferred_) {
             transfer(true);
-            if (PlayableActor* pa = playableOf(owner_)) pa->weaponFlagsClear(0x10);
+            if (PlayableActor* playable = playableOf(owner_)) playable->weaponFlagsClear(kBlockReloading);
         }
 
         reloadTransferred_ = false;
-        machine_.dispatch(9);
+        machine_.dispatch(kEventReady);
     }
 
     reloadTimer_ = dt + reloadTimer_;
@@ -291,11 +440,11 @@ void Weapon_Entity::reloadUpdate(f32 dt) {
 f32 Weapon_Entity::reloadRoundTime() const {
     // 0x10056370: 0.24 s into the cycle for types 2 and 0x10 (the pump shotgun, the Benelli), else
     // 0; 0.05 s earlier at an expert level
-    f32 t = 0.0f;
-    if (m_WeaponType == 2 || m_WeaponType == 0x10) t = 0.24f;
-    if (reloadExpert()) t = t - 0.05f;
+    f32 time = 0.0f;
+    if (m_WeaponType == kWeaponTypeShotgun || m_WeaponType == kWeaponTypeBenelli) time = kRoundInTimePump;
+    if (reloadExpert()) time = time - kRoundInTimeExpertAdvance;
 
-    return t;
+    return time;
 }
 
 void Weapon_Entity::reloadRoundInsert() {
@@ -304,14 +453,19 @@ void Weapon_Entity::reloadRoundInsert() {
     // +0x4CC set; the weapon's sound item 2 (vt+0x98, into a list of its own). (The unlimited
     // ammunition: [I] off.)
     const i32 before = clip_;
+
     reloadCount_ = reloadCount_ - 1;
     if (!ammoCheat() && clipCapacity_ != -1) clip_ = clip_ + 1 < clipCapacity_ ? clip_ + 1 : clipCapacity_;
-    if (PlayableActor* pa = playableOf(owner_); pa && pa->player())
-        if (Inventory* inv = pa->inventory()) inv->transfer(clip_ - before);
+
+    if (PlayableActor* playable = playableOf(owner_); playable && playable->player()) {
+        if (Inventory* inventory = playable->inventory()) inventory->transfer(clip_ - before);
+    }
+
     hudStateUpdate();
     reloadRoundIn_ = true;
-    SoundInstanceList l{{0}, 0};  // 0x1000EEA0
-    soundPlay(2, l, 0);
+
+    SoundInstanceList soundList{{0}, 0};  // 0x1000EEA0
+    soundPlay(kSoundItemRoundIn, soundList, 0);
 }
 
 void Weapon_Entity::reloadOneByOneUpdate(f32 dt) {
@@ -323,7 +477,7 @@ void Weapon_Entity::reloadOneByOneUpdate(f32 dt) {
     // (vt+0x12C, then 0) while it has 4 ReloadEnd (13 expert) to wait for, which the owner's
     // callback plays (type 2); without it, stopped and event 9 queued at once; with it played, event
     // 9 queued (0x100144C0)
-    if (m_WeaponType == 0xF) {
+    if (m_WeaponType == kWeaponTypeDoubleBarrelShotgun) {
         specialReloadUpdate(dt);
         return;
     }
@@ -345,27 +499,31 @@ void Weapon_Entity::reloadOneByOneUpdate(f32 dt) {
         if (0 < reloadCount_ && reserve() != 0) return;
     }
 
-    const i32 end = reloadExpert() ? 0xD : 4;
-    auto played = [&](i32 a) { return !puppet_ || puppet_->actions().notPlaying(a); };  // 0x1025BE80
-    const bool hasEnd = puppet_ && puppet_->hasAction(end, false);  // 0x10272F90
+    const i32 endAction = reloadExpert() ? kActionReloadEndExpert : kActionReloadEnd;
+    auto played = [&](i32 action) { return !puppet_ || puppet_->actions().notPlaying(action); };  // 0x1025BE80
+    const bool hasEnd = puppet_ && puppet_->hasAction(endAction, false);  // 0x10272F90
 
-    if (played(puppetAction_) && puppetAction_ != end && hasEnd) {
+    if (played(puppetAction_) && puppetAction_ != endAction && hasEnd) {
         puppet_->stopAction(puppetAction_);  // vt+0x12C
-        puppet_->stopAction(0);
+        puppet_->stopAction(kActionIdle);
+
         return;
     }
 
     if (!hasEnd) {
         if (puppet_) {
             puppet_->stopAction(puppetAction_);
-            puppet_->stopAction(0);
+            puppet_->stopAction(kActionIdle);
         }
 
-        machine_.post(9);
+        machine_.post(kEventReady);
+
         return;
     }
 
-    if (puppetAction_ == end && puppet_->actions().notPlaying(end)) machine_.post(9);  // 0x10273350
+    if (puppetAction_ == endAction && puppet_->actions().notPlaying(endAction)) {
+        machine_.post(kEventReady);  // 0x10273350
+    }
 }
 
 void Weapon_Entity::reloadExit() {
@@ -373,9 +531,12 @@ void Weapon_Entity::reloadExit() {
     // refreshed); type 0xF: its puppet's shells hidden (0x1005E5E0(0))
     reloadTransferNow_ = false;
     autoRefireArmed_ = false;
-    if (PlayableActor* pa = playableOf(owner_)) pa->weaponFlagsClear(0x10);
-    if (m_WeaponType == 0xF)
-        if (Weapon_Puppet* p = cartridgePuppet()) p->cartridgesRender(false);
+
+    if (PlayableActor* playable = playableOf(owner_)) playable->weaponFlagsClear(kBlockReloading);
+
+    if (m_WeaponType == kWeaponTypeDoubleBarrelShotgun) {
+        if (Weapon_Puppet* weaponPuppet = cartridgePuppet()) weaponPuppet->cartridgesRender(false);
+    }
 }
 
 // rabbids::Weapon_Entity's special reload: the double-barrelled hunting shotgun's (weapon type 0xF,
@@ -384,17 +545,6 @@ void Weapon_Entity::reloadExit() {
 // behaviour's 72; 76..79 begun from the aim; 85..92 the expert's), each barrel's round goes in on
 // the arms' list 1010, and the puppet's four shells are shown and hidden around them
 // (Rabbids/Weapons/WeaponPuppetCartridges.cpp). docs/gameplay/firearms.md 6.7.
-namespace {
-// The puppet's actions (+0x47C): begin, right, left, end; the expert's
-constexpr i32 kBegin = 9, kRight = 0xA, kLeft = 0xB, kEnd = 0xC;
-constexpr i32 kBeginExpert = 0xE, kRightExpert = 0xF, kLeftExpert = 0x10, kEndExpert = 0x11;
-
-// The arms' 76, the begin from the aim (0x100E64C0 plays it after 48 AimToNeutre)
-constexpr i32 kArmsBeginFromAim = 0x4C;
-
-// The begin's time at which the fired shells are thrown out (0x10320594)
-constexpr f32 kEjectTime = 0.58f;
-}  // namespace
 
 Weapon_Puppet* Weapon_Entity::cartridgePuppet() const {
     // +0xBC, which the DLL takes as a Weapon_Puppet here
@@ -414,21 +564,30 @@ void Weapon_Entity::specialReloadEnter() {
     // ammunition 0x66 the shotguns');
     // with both missing the shells made where they aren't (0x1005D9A0, 0x1005DA00(2)) and set for
     // both barrels (0x1005DA00(1)), with one for one (0x1005DA00(0))
-    if (owner_ && owner_->puppet() && owner_->puppet()->actions().action() == kArmsBeginFromAim) reloadFromAim_ = true;
-    puppetAction_ = reloadExpert() ? kBeginExpert : kBegin;
+    if (owner_ && owner_->puppet() && owner_->puppet()->actions().action() == kArmsBeginFromAim) {
+        reloadFromAim_ = true;
+    }
+
+    puppetAction_ = reloadExpert() ? kSpecialBeginExpert : kSpecialBegin;
     reloadCount_ = clipCapacity_ - ammunition();
-    const auto* pa = owner_ ? dynamic_cast<const PlayableActor*>(owner_->playableGet()) : nullptr;
-    if (pa && pa->player() && pa->weaponInUse() == this && pa->inventory() &&
-        pa->inventory()->ammunitionCount(0x66) == 1)
+
+    const auto* playable = owner_ ? dynamic_cast<const PlayableActor*>(owner_->playableGet()) : nullptr;
+    if (playable && playable->player() && playable->weaponInUse() == this && playable->inventory() &&
+        playable->inventory()->ammunitionCount(kAmmunitionShotgun) == 1) {
         reloadCount_ = 1;
-    Weapon_Puppet* p = cartridgePuppet();
-    if (!p) return;
+    }
+
+    Weapon_Puppet* weaponPuppet = cartridgePuppet();
+    if (!weaponPuppet) return;
+
     if (reloadCount_ == clipCapacity_) {
-        if (!p->cartridgesMade()) p->cartridges(2);
-        p->cartridges(1);
+        if (!weaponPuppet->cartridgesMade()) weaponPuppet->cartridges(kCartridgesMake);
+
+        weaponPuppet->cartridges(kCartridgesBothBarrels);
     } else if (reloadCount_ == 1) {
-        if (!p->cartridgesMade()) p->cartridges(2);
-        p->cartridges(0);
+        if (!weaponPuppet->cartridgesMade()) weaponPuppet->cartridges(kCartridgesMake);
+
+        weaponPuppet->cartridges(kCartridgesOneBarrel);
     }
 }
 
@@ -438,9 +597,12 @@ void Weapon_Entity::specialReloadPlay(i32 action, i32 arms, i32 armsFromAim, i32
     // (the owner's vt+0x210 at the handling level)
     puppetAction_ = action;
     if (puppet_) puppet_->playAction(action, false, false, 0);
+
     const bool expert = reloadExpert();
-    const i32 a = reloadFromAim_ ? (expert ? armsFromAimExpert : armsFromAim) : (expert ? armsExpert : arms);
-    if (owner_ && owner_->puppet()) owner_->puppet()->playAction(a, true, false, 0);
+
+    // (a nested ternary: an if chain compiles to other instructions)
+    const i32 armsAction = reloadFromAim_ ? (expert ? armsFromAimExpert : armsFromAim) : (expert ? armsExpert : arms);
+    if (owner_ && owner_->puppet()) owner_->puppet()->playAction(armsAction, true, false, 0);
 }
 
 void Weapon_Entity::specialReloadUpdate(f32 dt) {
@@ -458,42 +620,48 @@ void Weapon_Entity::specialReloadUpdate(f32 dt) {
     // own: the same sound twice, known-bugs.md #79) and the HUD's state again (0x10053DB0). Else,
     // the end played: event 9 queued (0x100144C0)
     const bool expert = reloadExpert();
-    const auto inBegin = [&] { return puppetAction_ == kBegin || puppetAction_ == kBeginExpert; };
-    const auto inRight = [&] { return puppetAction_ == kRight || puppetAction_ == kRightExpert; };
-    const auto inLeft = [&] { return puppetAction_ == kLeft || puppetAction_ == kLeftExpert; };
-    Weapon_Puppet* p = cartridgePuppet();
+    const auto inBegin = [&] { return puppetAction_ == kSpecialBegin || puppetAction_ == kSpecialBeginExpert; };
+    const auto inRight = [&] { return puppetAction_ == kSpecialRight || puppetAction_ == kSpecialRightExpert; };
+    const auto inLeft = [&] { return puppetAction_ == kSpecialLeft || puppetAction_ == kSpecialLeftExpert; };
+    Weapon_Puppet* weaponPuppet = cartridgePuppet();
     bool checkEnd = true;  // 0x1005683A, else straight to 0x1005685F
 
     if (inBegin() && !puppetActionPlayed(puppetAction_)) {
         if (0.0f <= reloadEjectTimer_ && kEjectTime <= reloadEjectTimer_) {
-            if (p) p->cartridgesEject(reloadBothBarrels_ == 1);
+            if (weaponPuppet) weaponPuppet->cartridgesEject(reloadBothBarrels_ == 1);
+
             reloadEjectTimer_ = -1.0f;
         }
 
         reloadEjectTimer_ = reloadEjectTimer_ + dt;
     } else if (inBegin() && puppetActionPlayed(puppetAction_)) {
-        const i32 a = expert ? kRightExpert : kRight;
-        puppetAction_ = a;  // (+0x47C set before the shells)
-        if (p) p->cartridgesShow(true, true);
-        specialReloadPlay(a, 0x49, 0x4D, 0x56, 0x5A);
+        const i32 action = expert ? kSpecialRightExpert : kSpecialRight;
+        puppetAction_ = action;  // (+0x47C set before the shells)
+        if (weaponPuppet) weaponPuppet->cartridgesShow(true, true);
+
+        specialReloadPlay(action, kArmsRight.normal, kArmsRight.fromAim, kArmsRight.expert, kArmsRight.fromAimExpert);
     } else if (inRight() && puppetActionPlayed(puppetAction_)) {
         if (reloadBothBarrels_ == 1) {
             reloadTransferNow_ = false;
-            if (p) p->cartridgesShownSet(true);
+            if (weaponPuppet) weaponPuppet->cartridgesShownSet(true);
+
             reloadBarrelRoundIn_ = false;
-            specialReloadPlay(expert ? kLeftExpert : kLeft, 0x4A, 0x4E, 0x57, 0x5B);
+            specialReloadPlay(expert ? kSpecialLeftExpert : kSpecialLeft, kArmsLeft.normal, kArmsLeft.fromAim,
+                              kArmsLeft.expert, kArmsLeft.fromAimExpert);
         } else {
             checkEnd = false;
         }
     }
 
-    const bool end = (checkEnd && reloadBothBarrels_ == 1 && inLeft() && puppetActionPlayed(puppetAction_)) ||
-                     (reloadBothBarrels_ == 0 && inRight() && puppetActionPlayed(puppetAction_));
-    if (end) {
+    const bool finished = (checkEnd && reloadBothBarrels_ == 1 && inLeft() && puppetActionPlayed(puppetAction_)) ||
+                          (reloadBothBarrels_ == 0 && inRight() && puppetActionPlayed(puppetAction_));
+    if (finished) {
         reloadTransferNow_ = false;
         reloadBarrelRoundIn_ = false;
-        if (p) p->cartridgesShownSet(false);
-        specialReloadPlay(expert ? kEndExpert : kEnd, 0x4B, 0x4F, 0x58, 0x5C);
+        if (weaponPuppet) weaponPuppet->cartridgesShownSet(false);
+
+        specialReloadPlay(expert ? kSpecialEndExpert : kSpecialEnd, kArmsEnd.normal, kArmsEnd.fromAim, kArmsEnd.expert,
+                          kArmsEnd.fromAimExpert);
         reloadFromAim_ = false;
 
         return;
@@ -503,14 +671,17 @@ void Weapon_Entity::specialReloadUpdate(f32 dt) {
         reloadRoundInsert();
         PadRumble::queue(rumbleReload_);  // 0x10056570 -> 0x102BE6B0, once per shell
         reloadBarrelRoundIn_ = true;
-        SoundInstanceList l{{0}, 0};  // 0x1000D3F0(0, 0)
-        soundPlay(2, l, 0);
+
+        SoundInstanceList soundList{{0}, 0};  // 0x1000D3F0(0, 0)
+        soundPlay(kSoundItemRoundIn, soundList, 0);
         hudStateUpdate();
 
         return;
     }
 
-    if ((puppetAction_ == kEnd || puppetAction_ == kEndExpert) && puppetActionPlayed(puppetAction_)) machine_.post(9);
+    if ((puppetAction_ == kSpecialEnd || puppetAction_ == kSpecialEndExpert) && puppetActionPlayed(puppetAction_)) {
+        machine_.post(kEventReady);
+    }
 }
 
 }  // namespace Rabbids

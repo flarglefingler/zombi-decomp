@@ -7,11 +7,14 @@
 #include "Rabbids/Audio/SoundPlayers.h"
 #include "Rabbids/Reflection/Reflection.h"
 
-// LightEffects (header): GFX_LightAnim, SynchronizedBlink.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   GFX_LightAnim.h                               GFX_LightAnim
-//   SynchronizedBlink.h                           SynchronizedBlink
+// The gamecode's two light animators.
+// GFX_LightAnim drives the light modifier of a muzzle flash or of a duplicated explosion light (multiplier and radius
+// curves, the particle emitters' frequency curves, the light's sound) and fades it out when it is stopped.
+// SynchronizedBlink makes a light, its materials' layers and its lens flares blink on a curve, with a beep each time
+// the value rises past 0.85 (the doors' warning lights).
+//
+// Was: GFX_LightAnim.h, SynchronizedBlink.h.
+// Specified by: docs/gameplay/scanner.md 5 (SynchronizedBlink), docs/deviations.md T67; the addresses below.
 
 namespace Rabbids {
 
@@ -22,13 +25,16 @@ class GFX_LightAnim final : public ai::Model {
 public:
     static constexpr const char* kClassName = "rabbids::GFX_LightAnim";
     explicit GFX_LightAnim(const reflx::View& values);
-    void init() override;             // BeforeDestroy_CB, 0x1013B920
-    void start() override;            // 0x1013CCE0
-    void update(f32 dt) override;      // 0x1013BDA0
-    void copiesDestroy();                 // 0x1013C300
+
+    void init() override;          // BeforeDestroy_CB, 0x1013B920
+    void start() override;         // 0x1013CCE0
+    void update(f32 dt) override;  // 0x1013BDA0
+    void copiesDestroy();          // 0x1013C300
+
     void directionSet(Gear::Vec3 direction) { direction_ = direction; }  // +0x104, 0x1003F3A0
-    void durationSet(f32 duration) { duration_ = duration; }  // +0x1AC, 0x1003F3A0
-    void stop();                         // 0x1013C600: capture the first light's multiplier
+    void durationSet(f32 duration) { duration_ = duration; }             // +0x1AC, 0x1003F3A0
+
+    void stop();  // 0x1013C600: capture the first light's multiplier
 
 private:
     struct EmitterParams {
@@ -44,26 +50,27 @@ private:
     };
 
     bool fxUpdate(f32 dt, bool start);
-    bool emitterUpdate(MDF* par, EmitterParams& emitter, f32 dt) const;
-    void decayUpdate(f32 dt);             // 0x1013BDA0 / 0x1013C390
-    MathCurve* curves_[4] = {};    // multiplier, colour, near, far
-    f32 time_[4] = {};                   // +0x19C..+0x1A8
-    bool loop_ = false;                 // +0xF0
-    bool lightIsOnObject_ = false;      // +0x30
-    Gear::Vec3 lightOffset_;            // +0x44
-    Gear::Vec3 direction_{};            // +0x104
-    bool stopping_ = false;             // +0x120
-    f32 stopMultiplier_ = 0;            // +0x124
-    f32 lastMultiplier_ = 0;            // +0x128
+    bool emitterUpdate(MDF* particles, EmitterParams& emitter, f32 dt) const;
+    void decayUpdate(f32 dt);  // 0x1013BDA0 / 0x1013C390
+
+    MathCurve* curves_[4] = {};        // multiplier, colour, near, far
+    f32 time_[4] = {};                 // +0x19C..+0x1A8
+    bool loop_ = false;                // +0xF0
+    bool lightIsOnObject_ = false;     // +0x30
+    Gear::Vec3 lightOffset_;           // +0x44
+    Gear::Vec3 direction_{};           // +0x104
+    bool stopping_ = false;            // +0x120
+    f32 stopMultiplier_ = 0;           // +0x124
+    f32 lastMultiplier_ = 0;           // +0x128
     bool soundStarted_ = false;        // +0x12C
     bool curvesFinished_ = false;      // +0x198
-    SoundInstanceList sound_;        // +0x130
-    SoundKitPlayer sounds_;          // +0x144
-    f32 duration_ = -1;                 // +0x1AC (0x1013B950)
-    std::vector<FxEmitters> m_FXs;        // +0xF4 m_FXs
-    std::vector<u32> lightTemplates_;   // +0x38
-    std::vector<OBJRef*> copies_;    // +0x110
-    std::vector<MDF*> lights_;       // +0x188
+    SoundInstanceList sound_;          // +0x130
+    SoundKitPlayer sounds_;            // +0x144
+    f32 duration_ = -1;                // +0x1AC (0x1013B950)
+    std::vector<FxEmitters> m_FXs;     // +0xF4 m_FXs
+    std::vector<u32> lightTemplates_;  // +0x38
+    std::vector<OBJRef*> copies_;      // +0x110
+    std::vector<MDF*> lights_;         // +0x188
 };
 
 // rabbids::SynchronizedBlink (hash 0xB09DF778, size 0xE0, registration 0x1024C1B0, constructor
@@ -111,19 +118,19 @@ private:
         std::vector<Layer> layers;
     };
 
-    f32 m_Timer_Blink = 0;            // +0x30 m_Timer_Blink: the curve's length in seconds
-    bool m_Timer_Loop = false;        // +0x34 m_Timer_Loop
+    f32 m_Timer_Blink = 0;               // +0x30 m_Timer_Blink: the curve's length in seconds
+    bool m_Timer_Loop = false;           // +0x34 m_Timer_Loop
     MathCurve* m_Curve_Blink = nullptr;  // +0x38 m_Curve_Blink (none: the update does nothing)
-    std::vector<Light> lights_;     // +0x40
-    std::vector<Matanim> matanims_; // +0x50
-    std::vector<u32> m_Lens_Object;       // +0x60 m_Lens_Object
+    std::vector<Light> lights_;          // +0x40
+    std::vector<Matanim> matanims_;      // +0x50
+    std::vector<u32> m_Lens_Object;      // +0x60 m_Lens_Object
 
-    f32 time_ = 0;                  // +0x70
-    f32 last_ = 0;                  // +0x78: the value of the last near-0 crossing (item 1)
-    bool played_ = false;           // +0x7C: item 0 played this frame
+    f32 time_ = 0;                     // +0x70
+    f32 last_ = 0;                     // +0x78: the value of the last near-0 crossing (item 1)
+    bool played_ = false;              // +0x7C: item 0 played this frame
     SoundInstanceList blink_{{0}, 0};  // +0x80 (one slot, 0, as the constructor's)
-    SoundKitPlayer sounds_;      // +0x94
-    bool above_ = false;            // +0xD8: the value at or above 0.85 (item 2 played on the way up)
+    SoundKitPlayer sounds_;            // +0x94
+    bool above_ = false;               // +0xD8: the value at or above 0.85 (item 2 played on the way up)
 };
 
 }  // namespace Rabbids

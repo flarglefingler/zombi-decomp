@@ -7,12 +7,14 @@
 #include "Gear/Math/Math.h"
 #include "Rabbids/Reflection/Reflection.h"
 
-// BaseCameras (header): CAM_BaseCamera, CAM_CinematicCamera, CamModeParams.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   cam_base_camera.h                             CAM_BaseCamera
-//   cam_cinematic_camera.h                        CAM_CinematicCamera
-//   cam_mode_params.h                             CamModeParams
+// The cameras of the game's views, and the parameters of the player camera's modes. Three parts:
+//   CAM_BaseCamera       a camera the views manager (ViewportManager) puts in its views; the sniper application's
+//                        camera is one, and the player's camera derives from it
+//   CAM_CinematicCamera  a camera whose view is an object hung on a bone, which a cinematic's animation plays
+//   CamModeParams        the parameters of the player camera's switch to a third-person mode (and the block
+//                        camModeParamsCustom makes for the custom camera)
+// Was: cam_base_camera.h, cam_cinematic_camera.h, cam_mode_params.h.
+// Specified by docs/player.md, Camera; docs/gameplay/flow/scripts.md, Cinematic cameras.
 
 namespace Rabbids {
 
@@ -79,21 +81,34 @@ public:
 
     friend class ViewportManager;  // 0x102E07D0/0x102E0890 call 0x10190A30's blendStart
 
+    // The values of m_cameraContext (the kind of camera the views manager lays the views out by,
+    // ViewportManager.h), as the layout (0x102DF440), the views' kinds (0x102DF700) and the display modes
+    // (0x102DFBE0) test them: 0 the first person (0x102DF700), 1 the player's third person, 2 a GamePad camera
+    // (0x102DFBE0), 3 another kind the kinds' test leaves out (0x102DF700, [I] no camera of it is known),
+    // 4, 5 and 6 an application's on the TV (the sniper's 6, 0x102DFD80)
+    static constexpr i32 kContextFirstPerson = 0;
+    static constexpr i32 kContextThirdPerson = 1;
+    static constexpr i32 kContextGamePad = 2;
+    static constexpr i32 kContextOther = 3;
+    static constexpr i32 kContextApplication4 = 4;
+    static constexpr i32 kContextApplication5 = 5;
+    static constexpr i32 kContextApplicationSniper = 6;
+
 protected:
     // vt+0x44 / vt+0x48 (0x10272340 in the base: nothing): the view's hooks, before and after the
     // blend
-    virtual void view(Gear::Mat4& m, f32 dt) {
-        (void)m;
+    virtual void view(Gear::Mat4& frame, f32 dt) {
+        (void)frame;
         (void)dt;
     }
 
-    virtual void viewAfter(Gear::Mat4& m, f32 dt) {
-        (void)m;
+    virtual void viewAfter(Gear::Mat4& frame, f32 dt) {
+        (void)frame;
         (void)dt;
     }
 
     // 0x10190AD0: the blend from +0x40 to the view, and the focal
-    void blendStep(Gear::Mat4& m, f32 dt);
+    void blendStep(Gear::Mat4& frame, f32 dt);
 
     // 0x10190A30
     void blendStart(const Gear::Mat4& from, f32 time, f32 focalTo, MathCurve* curve);
