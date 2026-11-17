@@ -63,3 +63,7 @@ address 0x00400000 2
 address 0x10000001 1
 address 0x5800ACBA 1
 address 0x5800ACC5 1
+
+# wave 4.3b, the readability rewrite of the player manager's input: the touch flags are one named constant each (`kRawMoveWhilePressed`, `kDoubleTapOpen`, ...), composed from named bits and checked against the original literals by static_asserts
+address 0x00021400 1
+address 0x00080000 2

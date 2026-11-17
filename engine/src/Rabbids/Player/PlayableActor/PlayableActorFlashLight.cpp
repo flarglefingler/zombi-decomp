@@ -12,10 +12,18 @@
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 
-// PlayableActorFlashLight (source): see the parts below.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   PlayableActorFlashLight.cpp     (no class of its own)
+// PlayableActorFlashLight (source): the player's torch, the part of rabbids::PlayableActor that owns it
+// (docs/player.md, Flashlight). flashLightCreate copies PC_SpotLight.obj at the init (0x100E72C0);
+// flashLightUpdate (0x100E36F0, at the end of every object pass through FlashLightUser) places it at the
+// first-person puppet's head, drives the battery, the intensity curves and the beams' lights, and reads the
+// Torch action; flashLightSetOn, flashLightSetBeam and torchCountSet switch it, change the beam and keep the
+// GamePad inventory's battery count. The radar jammer's curves (jammerCurveStart / Clear / Running) and
+// Exec_SwitchPlayerFlashLightMode (switchFlashLightMode) are the scripts' way to drive the intensity.
+//
+// Was: playable_actor_flash_light.cpp
+//
+// Built with -ffp-contract=off (engine/CMakeLists.txt): the torch's placement follows the DLL's SSE arithmetic
+// (Rabbids/Math/Matrix.h), no fused multiply-adds.
 
 namespace Rabbids {
 
@@ -26,11 +34,43 @@ namespace {
 constexpr i64 kLightComponent = 9;  // OBJ_MDFGet's type for a light (a .lig component)
 constexpr i64 kMultiplier = 1;      // a light's MDF_Getf / MDF_Setf parameter 1
 constexpr i64 kEnable = 2;          // a light's MDF_Seti parameter 2 (3 disables)
-constexpr i32 kTorchOn = 0x1F7, kTorchOff = 0x1F6;  // the torch's inventory types (503, 502)
+
+// The torch's inventory types (503, 502)
+constexpr i32 kTorchOn = 0x1F7;
+constexpr i32 kTorchOff = 0x1F6;
+
+// The torch object's lights, by index among the object's lights: three of the high beam from 0, three of the low
+// beam from 4 (the spot, the third-person fill, the first-person fill)
+constexpr int kLightsPerBeam = 3;
+constexpr int kLowBeamFirstLight = 4;
+
+// The effects kit's torch sounds (the items 40, 41 and 43)
+constexpr i32 kFlashlightOnSound = 0x28;      // Gpe_Flashlight_On
+constexpr i32 kFlashlightOffSound = 0x29;     // Gpe_Flashlight_Off
+constexpr i32 kFlashlightGlitchSound = 0x2B;  // Gpe_Flashlight_Glitch
+
+// The game flags (GF+0x84) that end the torch's update at once (0x100E36F0): the pause menu (bit 4), a load (bit 8)
+// and bit 3 (0x8, not traced)
+constexpr u32 kGameFlagBit3 = 0x8;
+constexpr u32 kGameFlagsHoldingTorch = GameFlow::kFlagPaused | GameFlow::kFlagLoading | kGameFlagBit3;
+
+constexpr f32 kGlitchThreshold = 0.01f;  // the Glitch sound plays when the factor crosses this
+constexpr i32 kLastJammerCurve = 2;      // the jammer curves are m_flashLight_JammerCurve[0..2]
+
+// Exec_SwitchPlayerFlashLightMode's modes (0x10022F90)
+constexpr int kModeClear = 0;
+constexpr int kModeFadeIn = 1;
+constexpr int kModeFadeOut = 2;
+constexpr int kModeBlinkFirst = 3;  // 3..12: blink curve 0..9
+constexpr int kModeBlinkLast = 12;
+constexpr int kModeCinematicFirst = 13;  // 13..22: cinematic curve 0..9
+constexpr int kModeCinematicLast = 22;
+constexpr int kModeSwitchOff = 23;
 
 // The game flags (the universe's game flow, DAT_10379E8C +0x10CC, its +0x84); 0 without a flow
 u32 gameFlags() {
     const GameFlow* flow = GameFlow::instance();
+
     return flow ? flow->flags() : 0;
 }
 }  // namespace
@@ -44,6 +84,7 @@ void PlayableActor::flashLightCreate() {
     // 0x100E72C0, after the base init (0x102562C0) and a few fields: the torch, once
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (flashLight_) return;
+
     OBJ* model = g_ai_EngineInterface->objectGet(m_flashLightTemplate);
     if (!model) {
         Gear::logCoded("Rabbids", Gear::Severity::Warning, 9007,
@@ -53,17 +94,18 @@ void PlayableActor::flashLightCreate() {
 
     flashLight_ = ai.OBJ_Duplicate(model);  // OBJ_Duplicate (0x1000B810 keeps it in +0xE68)
     if (!flashLight_) return;
+
     flashLightRef_ = ai.OBJ_ObjRefGet(flashLight_);
     flashLight_->controlRenderSet(false);  // vt+0x74(0): not rendered until the first update
 
     // Its lights by index among the object's lights, each one's base intensity (its multiplier)
-    for (int k = 0; k < 3; k++) {
+    for (int k = 0; k < kLightsPerBeam; k++) {
         highLights_[k] = ai.OBJ_MDFGet(flashLight_, kLightComponent, k);
         if (highLights_[k]) highBase_[k] = ai.MDF_Getf(highLights_[k], kMultiplier, 0);
     }
 
-    for (int k = 0; k < 3; k++) {
-        lowLights_[k] = ai.OBJ_MDFGet(flashLight_, kLightComponent, 4 + k);
+    for (int k = 0; k < kLightsPerBeam; k++) {
+        lowLights_[k] = ai.OBJ_MDFGet(flashLight_, kLightComponent, kLowBeamFirstLight + k);
         if (lowLights_[k]) {
             lowBase_[k] = ai.MDF_Getf(lowLights_[k], kMultiplier, 0);
             if (k == 0) ai.MDF_Seti(lowLights_[0], kEnable, 0, 1);  // the low spot, off in its file, on
@@ -77,9 +119,10 @@ void PlayableActor::flashLightCreate() {
 void PlayableActor::flashLightSetBeam(bool high) {
     // 0x100E2550: the flag, and the other beam's three lights to 0
     highBeam_ = high;
-    MDF* const* off = high ? lowLights_ : highLights_;
-    for (int k = 0; k < 3; k++)
-        if (off[k]) g_AIFunctionTable->MDF_Setf(off[k], kMultiplier, 0, 0.0f);
+    MDF* const* otherBeamLights = high ? lowLights_ : highLights_;
+    for (int k = 0; k < kLightsPerBeam; k++) {
+        if (otherBeamLights[k]) g_AIFunctionTable->MDF_Setf(otherBeamLights[k], kMultiplier, 0, 0.0f);
+    }
 }
 
 void PlayableActor::flashLightLoad(bool on, f32 battery) {
@@ -93,10 +136,12 @@ void PlayableActor::torchCountSet(i32 count) {
     const DRCManager* drc = DRCManager::instance();
     AppInventory* inventory = drc ? drc->inventory() : nullptr;
     if (!inventory) return;
-    if (inventory->slotFind(kTorchOn, true) >= 0)
+
+    if (inventory->slotFind(kTorchOn, true) >= 0) {
         inventory->countSet(kTorchOn, count);
-    else if (inventory->slotFind(kTorchOff, true) >= 0)
+    } else if (inventory->slotFind(kTorchOff, true) >= 0) {
         inventory->countSet(kTorchOff, count);
+    }
 }
 
 void PlayableActor::flashLightSetOn(bool on, bool drain) {
@@ -104,11 +149,10 @@ void PlayableActor::flashLightSetOn(bool on, bool drain) {
     // with a puppet: switching off plays item 41 (Gpe_Flashlight_Off), on item
     // 40 (Gpe_Flashlight_On), of the effects kit, through a list of its own (0x1000EEA0: one slot,
     // 0), which goes when it returns: the sound plays on, nothing keeps it
-    constexpr i32 kOn = 0x28, kOff = 0x29;
     SoundInstanceList list{{0}, 0};
     if (!(gameFlags() & GameFlow::kFlagMultiplayer) && puppet_) {
-        if (m_displayFlashLight && !on) playSound(kOff, list, -1, -1, 0);
-        if (!m_displayFlashLight && on) playSound(kOn, list, -1, -1, 0);
+        if (m_displayFlashLight && !on) playSound(kFlashlightOffSound, list, -1, -1, 0);
+        if (!m_displayFlashLight && on) playSound(kFlashlightOnSound, list, -1, -1, 0);
     }
 
     drainWhileOff_ = drain;  // +0xECD
@@ -129,145 +173,165 @@ Gear::Mat4 PlayableActor::flashLightFrame() const {
     // person's Head (+0x668, 0x1007EEA0, the object pass's end); without a puppet the camera
     // object's matrix (FUN_100DF330(4) -> vt+0x54 -> vt+0x3C) [I: taken as the actor's camera],
     // else the actor's.
-    Gear::Mat4 m;
-    if (puppet_)
-        if (const auto* p = dynamic_cast<const HumanPuppet*>(puppet()->puppetOfKind(0))) return p->headFrameCached();
-    if (camera_ && camera_->object)
-        camera_->object->matrixGetM44(&m);
-    else
-        object->matrixGetM44(&m);
+    Gear::Mat4 frame;
+    if (puppet_) {
+        if (const auto* firstPerson = dynamic_cast<const HumanPuppet*>(puppet()->puppetOfKind(0))) {
+            return firstPerson->headFrameCached();
+        }
+    }
 
-    return m;
+    if (camera_ && camera_->object) {
+        camera_->object->matrixGetM44(&frame);
+    } else {
+        object->matrixGetM44(&frame);
+    }
+
+    return frame;
 }
 
+// Left whole on purpose (about 200 lines): cutting it at its seams (the placement, the intensity factor, the beams'
+// lights) was tried and the compiler then calls the matrix helpers instead of inlining them (the placement step) or
+// turns a branch into a float select (the beams' lights), so the code changes in this -ffp-contract=off unit; the
+// intensity factor's steps are bound to the actor's private state. It stays one piece, in paragraphs.
 void PlayableActor::flashLightUpdate(f32 dt) {
     // 0x100E36F0. The game flags' bit 4 (0x10, the pause menu), 8 (0x100, a load) or 3 (0x8) end it
     // at once: the torch keeps its place and lights, the battery stands, the Torch action waits
-    if (gameFlags() & (0x10u | 0x100u | 0x8u)) return;
+    if (gameFlags() & kGameFlagsHoldingTorch) return;
+
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (flashLight_) {
         flashLight_->controlRenderSet(true);  // vt+0x74(1), every frame
-        Gear::Mat4 m;                           // (0x1000C8C0: the identity)
+
+        Gear::Mat4 torchMatrix;  // (0x1000C8C0: the identity)
         if (!overrideMatrix_) {
             const int view = thirdPerson() ? 1 : 0;
-            const Gear::Vec3 off = offsetPos_[view], rot = offsetRotations_[view];
+            const Gear::Vec3 offset = offsetPos_[view];
+            const Gear::Vec3 rotation = offsetRotations_[view];
             const f32 blend = blendCoef_[view];
             Gear::Mat4 current;
 
             flashLight_->matrixGetM44(&current);  // vt+0x3C
-            Gear::Mat4 r = flashLightFrame();
+            Gear::Mat4 frame = flashLightFrame();
 
             // The offset along the frame's axes, added to its position
-            const f32 wx = r.m[4] * off.y + r.m[0] * off.x + r.m[8] * off.z;
-            const f32 wy = r.m[5] * off.y + r.m[1] * off.x + r.m[9] * off.z;
-            const f32 wz = r.m[6] * off.y + r.m[2] * off.x + r.m[10] * off.z;
+            const f32 worldOffsetX = frame.m[4] * offset.y + frame.m[0] * offset.x + frame.m[8] * offset.z;
+            const f32 worldOffsetY = frame.m[5] * offset.y + frame.m[1] * offset.x + frame.m[9] * offset.z;
+            const f32 worldOffsetZ = frame.m[6] * offset.y + frame.m[2] * offset.x + frame.m[10] * offset.z;
 
-            r.m[12] = r.m[12] + wx;
-            r.m[13] = r.m[13] + wy;
-            r.m[14] = r.m[14] + wz;
-            rotateLocalZ(r, rot.z);
-            rotateLocalX(r, rot.x);
-            rotateLocalY(r, rot.y);
+            frame.m[12] = frame.m[12] + worldOffsetX;
+            frame.m[13] = frame.m[13] + worldOffsetY;
+            frame.m[14] = frame.m[14] + worldOffsetZ;
+            rotateLocalZ(frame, rotation.z);
+            rotateLocalX(frame, rotation.x);
+            rotateLocalY(frame, rotation.y);
 
             // The rotation goes from the torch's toward the frame's by blend x dt, at most all the
             // way (at 60 fps: all of it); the position is the frame's at once
-            const f32 t0 = blend * dt;
-            f32 t = t0 >= 0.0f ? t0 : 0.0f;
-            if (1.0f - t0 < 0.0f) t = 1.0f;
-            m = matrixSlerp(current, r, t);
-            m.m[12] = r.m[12];
-            m.m[13] = r.m[13];
-            m.m[14] = r.m[14];
+            const f32 blendStep = blend * dt;
+            f32 t = blendStep >= 0.0f ? blendStep : 0.0f;
+            if (1.0f - blendStep < 0.0f) t = 1.0f;
+
+            torchMatrix = matrixSlerp(current, frame, t);
+            torchMatrix.m[12] = frame.m[12];
+            torchMatrix.m[13] = frame.m[13];
+            torchMatrix.m[14] = frame.m[14];
         } else {
             overrideMatrix_ = false;
-            m = savedMatrix_;  // 0x10044650
+            torchMatrix = savedMatrix_;  // 0x10044650
         }
 
-        flashLight_->matrixSetM44(&m);  // vt+0x40: its lights follow before the frame renders
+        flashLight_->matrixSetM44(&torchMatrix);  // vt+0x40: its lights follow before the frame renders
 
         if (!highLights_[0]) {
             flashLight_->controlRenderSet(m_displayFlashLight);
         } else {
-            // The intensity factor f of the active beam
+            // The intensity factor of the active beam
             const f32 sinceOff = timeSinceOff_;
-            f32 f = 0.0f;
+            f32 factor = 0.0f;
             timeSinceOff_ = sinceOff + dt;
-            auto curveAt = [&](MathCurve* c, f32 x) { return ai.MTH_FloatCurve(c, x); };  // FUN_10011490
+            auto curveAt = [&](MathCurve* curve, f32 x) { return ai.MTH_FloatCurve(curve, x); };  // FUN_10011490
+
             if (!m_displayFlashLight) {
                 if (fadeIn_ && fadeInCurve_) {
                     // A scripted fade-in lights it while it's "off"
-                    const f32 t = curveTime_;
-                    if (ai.MTH_FloatCurveMaxXGet(fadeInCurve_) <= t) {
-                        f = 1.0f;
+                    const f32 time = curveTime_;
+                    if (ai.MTH_FloatCurveMaxXGet(fadeInCurve_) <= time) {
+                        factor = 1.0f;
                     } else {
-                        curveTime_ = t + dt;
-                        f = curveAt(fadeInCurve_, curveTime_);
+                        curveTime_ = time + dt;
+                        factor = curveAt(fadeInCurve_, curveTime_);
                     }
                 } else if (cinematicMode_ >= 0 && m_flashLight_CinematicCurve[cinematicMode_]) {
                     curveTime_ = curveTime_ + dt;
-                    f = curveAt(m_flashLight_CinematicCurve[cinematicMode_], curveTime_);
+                    factor = curveAt(m_flashLight_CinematicCurve[cinematicMode_], curveTime_);
                 } else {
                     // Off: the battery refills once it has been off for the timeout (or drains, when
                     // SetOn was told to, which no caller does)
                     if (!drainWhileOff_) {
                         if (m_flashLight_BatterieTimeout <= sinceOff + dt) {
-                            f32 b = m_flashLight_BatterieFillinSpeed * dt + battery_;
-                            if (99.0f - b < 0.0f) b = 99.0f;
-                            battery_ = b;
+                            f32 refilled = m_flashLight_BatterieFillinSpeed * dt + battery_;
+
+                            // (kBatteryFull, 99: the gauge's top)
+                            if (kBatteryFull - refilled < 0.0f) refilled = kBatteryFull;
+                            battery_ = refilled;
                         }
                     } else {
-                        f32 b = battery_ - m_flashLight_BatterieConsumeSpeed * dt;
-                        if (b < 0.0f) b = 0.0f;
-                        battery_ = b;
+                        f32 drained = battery_ - m_flashLight_BatterieConsumeSpeed * dt;
+                        if (drained < 0.0f) drained = 0.0f;
+                        battery_ = drained;
                     }
 
                     blinkTime_ = 0;
                     curveTime_ = 0;
-                    f = 0.0f;
+                    factor = 0.0f;
                 }
             } else {
                 MathCurve* curve = nullptr;  // a curve mode's curve, evaluated at curveTime_ + dt
-                bool ended = false;                // a jammer or fade-out curve past its end: dark
-                bool battery = false;              // the battery's own case
+                bool curveEnded = false;     // a jammer or fade-out curve past its end: dark
+                bool onBattery = false;      // the battery's own case
 
                 if (jammerMode_ >= 0 && m_flashLight_JammerCurve[jammerMode_]) {
-                    if (curveTime_ < ai.MTH_FloatCurveMaxXGet(m_flashLight_JammerCurve[jammerMode_]))
+                    if (curveTime_ < ai.MTH_FloatCurveMaxXGet(m_flashLight_JammerCurve[jammerMode_])) {
                         curve = m_flashLight_JammerCurve[jammerMode_];
-                    else
-                        ended = true;
+                    } else {
+                        curveEnded = true;
+                    }
                 } else if (fadeOut_ && fadeOutCurve_) {
-                    if (curveTime_ < ai.MTH_FloatCurveMaxXGet(fadeOutCurve_))
+                    if (curveTime_ < ai.MTH_FloatCurveMaxXGet(fadeOutCurve_)) {
                         curve = fadeOutCurve_;
-                    else
-                        ended = true;
+                    } else {
+                        curveEnded = true;
+                    }
                 } else if (blinkMode_ >= 0 && m_flashLight_BlinkCurve[blinkMode_]) {
                     curve = m_flashLight_BlinkCurve[blinkMode_];
                 } else if (cinematicMode_ >= 0 && m_flashLight_CinematicCurve[cinematicMode_]) {
                     curve = m_flashLight_CinematicCurve[cinematicMode_];
                 } else {
-                    battery = true;
+                    onBattery = true;
                 }
 
                 if (curve) {
                     curveTime_ = curveTime_ + dt;
-                    f = curveAt(curve, curveTime_);
-                } else if (ended) {
-                    f = 0.0f;
-                } else if (battery) {
+                    factor = curveAt(curve, curveTime_);
+                } else if (curveEnded) {
+                    factor = 0.0f;
+                } else if (onBattery) {
                     // The battery drains by the beam's speed; above MinToBlink the light is full,
                     // at or below it it follows the flicker curve (wrapping), and when it's empty
                     // the torch switches itself off
-                    f32 b = battery_ - (highBeam_ ? m_flashLight_BatterieConsumeSpeed : consumeSpeedLowBeam_) * dt;
-                    if (b < 0.0f) b = 0.0f;
-                    battery_ = b;
-                    if (0.0f < b) {
-                        if (m_flashLight_BatterieMinToBlink < b || !m_flashLight_BatterieBlink) {
-                            f = 1.0f;
+                    f32 drained =
+                        battery_ - (highBeam_ ? m_flashLight_BatterieConsumeSpeed : consumeSpeedLowBeam_) * dt;
+                    if (drained < 0.0f) drained = 0.0f;
+                    battery_ = drained;
+
+                    if (0.0f < drained) {
+                        if (m_flashLight_BatterieMinToBlink < drained || !m_flashLight_BatterieBlink) {
+                            factor = 1.0f;
                             blinkTime_ = 0;
                         } else {
-                            const f32 t = blinkTime_;
-                            blinkTime_ = dt + t;
-                            f = curveAt(m_flashLight_BatterieBlink, dt + t);
+                            const f32 previousBlinkTime = blinkTime_;
+                            blinkTime_ = dt + previousBlinkTime;
+                            factor = curveAt(m_flashLight_BatterieBlink, dt + previousBlinkTime);
                         }
 
                         timeSinceOff_ = 0;
@@ -279,15 +343,15 @@ void PlayableActor::flashLightUpdate(f32 dt) {
 
                 // The Glitch sound (item 43, Gpe_Flashlight_Glitch) when f crosses 0.01, gated by
                 // +0xECC, which is only ever written 0: never
-                if (glitchSound_ && ((std::fabs(glitchLast_) <= 0.01f && glitchLast_ != f) ||
-                                     (std::fabs(f) <= 0.01f && glitchLast_ != f))) {
-                    glitchLast_ = f;
+                if (glitchSound_ && ((std::fabs(glitchLast_) <= kGlitchThreshold && glitchLast_ != factor) ||
+                                     (std::fabs(factor) <= kGlitchThreshold && glitchLast_ != factor))) {
+                    glitchLast_ = factor;
                     SoundInstanceList list{{0}, 0};  // (FUN_1000D3F0's; [I] as SetOn's)
-                    playSound(0x2B, list, -1, -1, 0);
+                    playSound(kFlashlightGlitchSound, list, -1, -1, 0);
                 }
             }
 
-            flashLightFactor_ = f;
+            flashLightFactor_ = factor;
 
             // The active beam's lights: the spot, and the fill of the view (third person: the
             // third-person fill, else the first-person one), each its base x f, the other fill 0.
@@ -295,13 +359,13 @@ void PlayableActor::flashLightUpdate(f32 dt) {
             // +0xE78; known-bugs.md #21, both 0.42).
             const bool third = thirdPerson();
             if (!highBeam_) {
-                if (lowLights_[0]) ai.MDF_Setf(lowLights_[0], kMultiplier, 0, lowBase_[0] * f);
-                if (lowLights_[1]) ai.MDF_Setf(lowLights_[1], kMultiplier, 0, third ? lowBase_[1] * f : 0.0f);
-                if (lowLights_[2]) ai.MDF_Setf(lowLights_[2], kMultiplier, 0, third ? 0.0f : lowBase_[2] * f);
+                if (lowLights_[0]) ai.MDF_Setf(lowLights_[0], kMultiplier, 0, lowBase_[0] * factor);
+                if (lowLights_[1]) ai.MDF_Setf(lowLights_[1], kMultiplier, 0, third ? lowBase_[1] * factor : 0.0f);
+                if (lowLights_[2]) ai.MDF_Setf(lowLights_[2], kMultiplier, 0, third ? 0.0f : lowBase_[2] * factor);
             } else {
-                if (highLights_[0]) ai.MDF_Setf(highLights_[0], kMultiplier, 0, highBase_[0] * f);
-                if (highLights_[1]) ai.MDF_Setf(highLights_[1], kMultiplier, 0, third ? highBase_[1] * f : 0.0f);
-                if (highLights_[2]) ai.MDF_Setf(highLights_[2], kMultiplier, 0, third ? 0.0f : highBase_[1] * f);
+                if (highLights_[0]) ai.MDF_Setf(highLights_[0], kMultiplier, 0, highBase_[0] * factor);
+                if (highLights_[1]) ai.MDF_Setf(highLights_[1], kMultiplier, 0, third ? highBase_[1] * factor : 0.0f);
+                if (highLights_[2]) ai.MDF_Setf(highLights_[2], kMultiplier, 0, third ? 0.0f : highBase_[1] * factor);
             }
         }
 
@@ -344,13 +408,13 @@ void PlayableActor::flashLightUpdate(f32 dt) {
     }
 }
 
-void PlayableActor::jammerCurveStart(i32 i) {
+void PlayableActor::jammerCurveStart(i32 curveIndex) {
     // 0x100962C0
     fadeIn_ = false;
     fadeOut_ = false;  // (+0xEAD as a word)
     blinkMode_ = -1;
     cinematicMode_ = -1;
-    jammerMode_ = i;
+    jammerMode_ = curveIndex;
     curveTime_ = 0;
 }
 
@@ -363,8 +427,10 @@ void PlayableActor::jammerCurveClear() {
 
 bool PlayableActor::jammerCurveRunning() const {
     // 0x10097A20
-    if (jammerMode_ < 0 || jammerMode_ > 2 || !m_flashLight_JammerCurve[jammerMode_]) return false;
+    if (jammerMode_ < 0 || jammerMode_ > kLastJammerCurve || !m_flashLight_JammerCurve[jammerMode_]) return false;
+
     const f32 maxX = g_AIFunctionTable->MTH_FloatCurveMaxXGet(m_flashLight_JammerCurve[jammerMode_]);
+
     return curveTime_ <= maxX && maxX != curveTime_;
 }
 
@@ -381,18 +447,19 @@ void PlayableActor::switchFlashLightMode(int mode) {
         curveTime_ = 0;
     };
 
-    if (mode == 0)
+    if (mode == kModeClear) {
         set(false, false, -1, -1);
-    else if (mode == 1)
+    } else if (mode == kModeFadeIn) {
         set(true, false, -1, -1);
-    else if (mode == 2)
+    } else if (mode == kModeFadeOut) {
         set(false, true, -1, -1);
-    else if (mode >= 3 && mode <= 12)
-        set(false, false, mode - 3, -1);
-    else if (mode >= 13 && mode <= 22)
-        set(false, false, -1, mode - 13);
-    else if (mode == 23)
+    } else if (mode >= kModeBlinkFirst && mode <= kModeBlinkLast) {
+        set(false, false, mode - kModeBlinkFirst, -1);
+    } else if (mode >= kModeCinematicFirst && mode <= kModeCinematicLast) {
+        set(false, false, -1, mode - kModeCinematicFirst);
+    } else if (mode == kModeSwitchOff) {
         flashLightSetOn(false, false);
+    }
 }
 
 }  // namespace Rabbids

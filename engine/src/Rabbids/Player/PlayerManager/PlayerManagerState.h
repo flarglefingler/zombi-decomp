@@ -19,11 +19,26 @@ class CAM_PlayableActorCamera;
 class PlayableActor;
 struct View;
 
-// Action ids (the key table's values; docs/player.md, PC controls).
+// Action ids (the key table's values; docs/player.md, PC controls). The default keys are in the comments.
 namespace action {
-constexpr u32 Run = 2, Scope = 5, Fire = 6, Aim = 7, Push = 9, InteractSecondary = 8, InteractPrimary = 10, Reload = 20,
-              NextWeapon = 23, Scanner = 24, Inventory = 25, Forward = 26, Back = 27, Left = 28, Right = 29,
-              PreviousWeapon = 30, Torch = 31, UTurn = 32;
+constexpr u32 Run = 2,       // hold Left Shift
+    Scope = 5,               // Space
+    Fire = 6,                // left mouse (one of the attack actions 6, 9, 22, 4)
+    Aim = 7,                 // right mouse
+    Push = 9,                // an attack action: the push
+    InteractSecondary = 8,   // Q: a commode's PUSH
+    InteractPrimary = 10,    // E: use, crouch-in, vault, ladder
+    Reload = 20,             // R
+    NextWeapon = 23,         // mouse wheel up
+    Scanner = 24,            // C
+    Inventory = 25,          // Tab
+    Forward = 26,            // W
+    Back = 27,               // S
+    Left = 28,               // A
+    Right = 29,              // D
+    PreviousWeapon = 30,     // mouse wheel down
+    Torch = 31,              // F
+    UTurn = 32;              // V
 constexpr u32 kCount = 64;  // gameplay actions are below this; 0x100+ are the menus'
 }  // namespace action
 
@@ -31,17 +46,34 @@ constexpr u32 kCount = 64;  // gameplay actions are below this; 0x100+ are the m
 struct Options {
     int mouseSensitivity = 50;  // 5..100 in steps of 5
     int padSensitivity = 50;
-    int fov = 60;               // degrees, vertical; the menu offers 40..60
+    int fov = 60;  // degrees, vertical; the menu offers 40..60
     bool invertY = false;
     bool leftHanded = false;
     i32 controllerIcons = 0;
     bool invertMouse = false;
 
+    // The mouse multiplier's constants (0x1018E8F0): each step of 5 in the sensitivity (offset by 50) multiplies by
+    // 1.235, from a base of 1.5
+    static constexpr f32 kMouseStepGrowth = 1.235f;
+    static constexpr f32 kMouseBase = 1.5f;
+    static constexpr int kMouseSensitivityOffset = 50;
+    static constexpr int kMouseSensitivityStep = 5;
+
+    // The pad coefficient's constants (0x100EFA70): the neutral sensitivity and the slope per point
+    static constexpr f32 kPadNeutralSensitivity = 50.0f;
+    static constexpr f32 kPadSensitivitySlope = 0.012f;
+
     // 0x1018E8F0: 1.5 · 1.235^((S + 50) / 5), integer division
-    f32 mouseMul() const { return f32(std::pow(double(1.235f), double((mouseSensitivity + 50) / 5))) * 1.5f; }
+    f32 mouseMul() const {
+        return f32(std::pow(double(kMouseStepGrowth),
+                            double((mouseSensitivity + kMouseSensitivityOffset) / kMouseSensitivityStep))) *
+               kMouseBase;
+    }
 
     // (pad sensitivity - 50) · 0.012 + 1 (0x100EFA70)
-    f32 padSensitivityCoef() const { return (f32(padSensitivity) - 50.0f) * 0.012f + 1.0f; }
+    f32 padSensitivityCoef() const {
+        return (f32(padSensitivity) - kPadNeutralSensitivity) * kPadSensitivitySlope + 1.0f;
+    }
 };
 
 class PlayerManager;
@@ -55,10 +87,16 @@ class PlayerManager;
 // manager's +0x10E8 to the constructor 0x10199AC0: 0 for the single player); its weapon handling
 // experience +0x00..+0x14 (docs/gameplay/firearms.md 7.1).
 struct Player {
+    // The weapon handling categories 0..5 (0x1019AB40), the items-seen table's slots (0x1019A2E0) and the camera
+    // slots (0x1019A7C0)
+    static constexpr size_t kWeaponCategoryCount = 6;
+    static constexpr size_t kSeenItemCount = 0x70;
+    static constexpr size_t kCameraSlotCount = 2;
+
     // +0x00 + category × 4: the kills with each weapon handling category (0x1019AB40, from a hit's
     // kill credit, 0x1025FDE0, docs/gameplay/score.md); the save's player state's xp
     // (rabbids_save::PlayerXP's weaponsXP: written by 0x1019AA90, read by 0x1019AA30)
-    std::array<i32, 6> weaponXp{};
+    std::array<i32, kWeaponCategoryCount> weaponXp{};
 
     // 0x1019ABE0: the handling level in a category (the game manager's 0x10289C40 with this one's
     // experience), 0 past the categories or without the managers
@@ -72,8 +110,10 @@ struct Player {
     // each level that gained (0x10289C40 before and after) the score's event 8 (0x10024280 ->
     // 0x102A80E0 with +0x1C). [I] The DLL doesn't bound the category (its callers pass 0..5): past
     // the six, nothing here
-    void weaponXpAdd(u32 category, i32 n);
-    i32 state = 0;                              // +0x18
+    void weaponXpAdd(u32 category, i32 kills);
+
+    // +0x18: a state (1: the selection skips it)
+    i32 state = 0;
 
     // +0x1C: its slot in the players list (0x102D92C0's index), which its views name (0x102DFF90)
     i32 index = 0;
@@ -88,7 +128,7 @@ struct Player {
         u8 perks = 0;
     };
 
-    std::array<SeenItem, 0x70> seenItems{};
+    std::array<SeenItem, kSeenItemCount> seenItems{};
 
     // 0x10199E40: a weapon's (1..0x16) perk (0..5) on (its entry's +0x55 bit; the save's 0x101BB530
     // first). [I] Its template's weapon instance (0x10169600) isn't made, so its 0x10054460 isn't run
@@ -140,13 +180,19 @@ struct Player {
     // update sets it (0x1019A900: on a change, the views manager's layout, 0x102DF440)
     bool minimapShown = false;
     void minimapShownSet(bool on);
-    i32 pad = 0;                                // +0x2C
-    i32 type = 0;                               // +0x30: 4 the GamePad (the HUD's isDRC)
-    PlayerManager* controller = nullptr;        // +0x34: [I] the manager's input stands in for the controller
+
+    // +0x2C: the pad's index
+    i32 pad = 0;
+
+    // +0x30: the device type, 4 the GamePad (the HUD's isDRC)
+    i32 type = 0;
+
+    // +0x34: [I] the manager's input stands in for the controller
+    PlayerManager* controller = nullptr;
 
     // +0x38, +0x3C: the camera slots (0x1019A7C0): 0 the player's camera (the spawn's, 0x102DC1D0),
     // 1 an application's (the sniper's, 0x101D6CF0), which the views manager lays out (0x102DFD80)
-    std::array<CAM_BaseCamera*, 2> cameras{};
+    std::array<CAM_BaseCamera*, kCameraSlotCount> cameras{};
 
     // 0x1019A7C0: the slot's camera; the one it held has its object's apply and render off (vt+0x6C,
     // vt+0x74), the new one on; then the views manager's layout (0x102DF440)
@@ -157,8 +203,12 @@ struct Player {
 
     // +0x40: its main view among the views manager's (the one of the highest +0x10, 0x102DFF90)
     View* view = nullptr;
-    PlayableActor* actor = nullptr;             // +0x44
-    i32 localIndex = 0;                         // +0x48
+
+    // +0x44: its actor (the actor's +0x328 points back)
+    PlayableActor* actor = nullptr;
+
+    // +0x48: see the comment above the struct (the weapons' holstered state; the local players made before it)
+    i32 localIndex = 0;
 
     // +0x3D0, 0x101BE800: this life owns a copy of the profile's PlayerDna.
     reflx::Node characterDna;
@@ -178,10 +228,10 @@ struct Player {
     // kill, and 0x1019A8D0 writes +0x458 after a score award. The player state's restore
     // (0x101BE380) gives +0x454 the profile's stats.deaths (the save manager's +0xBC4), which the
     // identity card shows + 1 (0x1021D4E0)
-    double playTime = 0.0;                   // +0x448
-    u32 kills = 0;                           // +0x450
-    u32 deaths = 0;                          // +0x454
-    u32 score = 0;                           // +0x458
+    double playTime = 0.0;  // +0x448: counted while the actor is alive (0x100DB340)
+    u32 kills = 0;          // +0x450
+    u32 deaths = 0;         // +0x454
+    u32 score = 0;          // +0x458
 
     // 0x1019A820: the level set, the quest items' Prepper pad (0x208) given that count (0x10211820)
     // and the applications told (0x1019A390: [I] the quest items' 0x10210D90, the scanner's

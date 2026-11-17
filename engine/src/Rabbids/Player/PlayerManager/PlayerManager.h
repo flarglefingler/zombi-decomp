@@ -1,5 +1,14 @@
 #pragma once
 
+// PlayerManager (header): the class of the gamecode's player manager, rabbids::PlayerManager (Mng_Player.obj's
+// AI, registration 0x102DE340, size 0x11F0). It holds the key bindings and the pads' tables, the controller's
+// input of the frame (actions held / changed, the menus' sets, the touch and its zones), the player's model
+// objects and the player (actor, camera, first-person puppet), the survivor name database, the minimap's lists
+// (objectives, dangers, area texts, sonar actors, floors) and the cinematics' registration. The members are
+// defined in PlayerManager.cpp, PlayerManagerInput.cpp, PlayerManagerLists.cpp and PlayerManagerMiniMap.cpp;
+// the records the manager hands out (Player, ControlInput, Options, InventoryLayout, the action ids) are in
+// PlayerManagerState.h. Almost every gamecode file includes this header. docs/player.md.
+
 #include "Rabbids/Puppet/Outfits/Shape_Manager.h"
 #include <array>
 #include <cmath>
@@ -35,10 +44,25 @@ struct SonarActor;
 class SaveManager;
 struct View;
 
-
 class PlayerManager final : public ai::Model {
 public:
     static constexpr const char* kClassName = "rabbids::PlayerManager";
+
+    // The controller's action ids are grouped by their high byte: 0x1xx the menus' group (group 1), 0x2xx
+    // the group 2; each group's actions are the low byte, in a table of 0x21 entries (0x1000A7B0, 0x100016A0).
+    static constexpr u32 kMenuActionBase = 0x100;    // the first action of group 1 (the menus')
+    static constexpr u32 kGroup2ActionBase = 0x200;  // the first action of group 2
+    static constexpr u32 kGroupActionCount = 0x21;   // the entries of a group's table (0x100..0x120)
+
+    // The pads' double presses (groups 23 and 24, 0x10004AC0): the button masks (+0x08)
+    static constexpr u32 kDpadRightMask = 0x2000;  // the d-pad's right
+    static constexpr u32 kDpadLeftMask = 0x8000;   // the d-pad's left
+
+    // The Xbox table's button groups held (padGroupHeld_)
+    static constexpr size_t kPadGroupCount = 28;
+
+    // The fields of a survivor's body-table picks (Survivor::spawn)
+    static constexpr size_t kSurvivorSpawnFields = 11;
 
     // Mng_Player's values: the bindings, the pads' tables and the model objects.
     explicit PlayerManager(const reflx::View& manager);
@@ -96,17 +120,17 @@ public:
 
     // 0x102DC6D0 (the start's enter, 0x1019D320): an active slot's actor placed at the matrix (its
     // network entity's vt+0x3C, else the actor's vt+0x58: spawn() stands in)
-    void playerPlace(u32 index, const Gear::Mat4& m);
+    void playerPlace(u32 index, const Gear::Mat4& matrix);
 
     // +0x44 m_ForceUseNetworkPlayer, which a rabbids::MapOverwriter's init sets
     bool forceUseNetworkPlayer() const { return forceUseNetworkPlayer_; }
-    void forceUseNetworkPlayerSet(bool on) { forceUseNetworkPlayer_ = on; }
+    void forceUseNetworkPlayerSet(bool enabled) { forceUseNetworkPlayer_ = enabled; }
 
     // Tools only (Abi/Inspection.h, playerStartSet): player 0's place at the session's first start,
     // instead of the level manager's spawn (an area change's start is the level's); null the game's
-    void startOverrideSet(const Gear::Mat4* m) {
-        startOverride_ = m ? *m : Gear::Mat4::identity();
-        hasStartOverride_ = m != nullptr;
+    void startOverrideSet(const Gear::Mat4* matrix) {
+        startOverride_ = matrix ? *matrix : Gear::Mat4::identity();
+        hasStartOverride_ = matrix != nullptr;
         startOverrideUsed_ = false;
     }
 
@@ -119,11 +143,11 @@ public:
     bool createPlayer();
 
     // Spawns the player with its feet at the matrix's position, facing its sight (Y).
-    void spawn(const Gear::Mat4& start);
+    void spawn(const Gear::Mat4& startMatrix);
 
     // Viewer tool, not game behaviour: moves the spawned player to the matrix like spawn() and
     // stops its DYN (no fall speed carried over).
-    void teleport(const Gear::Mat4& to);
+    void teleport(const Gear::Mat4& destination);
     bool spawned() const { return spawned_; }
 
     // Tools only (docs/deviations.md T71): the save manager's current player state's inventory part,
@@ -139,15 +163,15 @@ public:
     ControlInput controlInput();
 
     // 0x100050A0 / 0x10196E70: action-17 axes without advancing the controller.
-    bool lookStick(Gear::Vec3* out) const;
-    bool lookMouse(Gear::Vec3* out) const;
+    bool lookStick(Gear::Vec3* outLook) const;
+    bool lookMouse(Gear::Vec3* outLook) const;
 
     // 0x1000A7B0 (the set, the action): the action counts when the controller's set is the action's
     // group (below 0x100 group 0, 0x1xx group 1, ...) and its low byte's bit is in that set's mask
     // (the controller's +0x8 / +0xC per set, filled once by its constructor, 0x101997A0, and written
     // by nothing else): set 0 holds all 64 gameplay actions, set 1 the menus' but 0x10E, 0x10F and
     // 0x11F (and 0x120), set 2 the nine of group 2 (0x200..0x208), set 3 none
-    static bool actionAllowed(i32 set, u32 action);
+    static bool actionAllowed(i32 controllerSet, u32 action);
     bool actionOn(u32 action) const { return actionAllowed(actionSet_, action); }
 
     // The actions' states from the last controlInput(): the gameplay's (below 0x100) count only
@@ -188,33 +212,36 @@ public:
     // 0x10007220(action, 1) for a menu action (0x100..0x120, the keyboard's group 1: Tab 0x11A, Q
     // 0x119, …): the controller's set is 1 (0x1000A7B0) and its key held and changed (just pressed)
     bool menuPressed(u32 action) const {
-        const u32 i = action - 0x100;
-        return i < 0x21 && actionOn(action) && menuHeld_[i] && menuChanged_[i] && !cinematicLocksInputs();
+        const u32 index = action - kMenuActionBase;
+        return index < kGroupActionCount && actionOn(action) && menuHeld_[index] && menuChanged_[index] &&
+               !cinematicLocksInputs();
     }
 
     // A set-1 action's (0x100..0x120) binding held (its vt+0x1C) or changed (vt+0x20) while the
     // controller's set is 1 (0x1000A7B0): the scope's RMB 0x10A, LMB 0x10B, R 0x10C, T 0x10D
     // (0x100F1A90)
     bool menuHeld(u32 action) const {
-        const u32 i = action - 0x100;
-        return i < 0x21 && actionOn(action) && menuHeld_[i] && !cinematicLocksInputs();
+        const u32 index = action - kMenuActionBase;
+        return index < kGroupActionCount && actionOn(action) && menuHeld_[index] && !cinematicLocksInputs();
     }
 
     bool menuChanged(u32 action) const {
-        const u32 i = action - 0x100;
-        return i < 0x21 && actionOn(action) && menuChanged_[i] && !cinematicLocksInputs();
+        const u32 index = action - kMenuActionBase;
+        return index < kGroupActionCount && actionOn(action) && menuChanged_[index] && !cinematicLocksInputs();
     }
 
     // A set-1 action's keyboard source alone (its condition's vt+0x8 held and vt+0x10 changed) or its
     // pad source alone (vt+0x4, vt+0xC), as the mashing reads action 0x103's (0x1022FB10)
     bool menuKeyPressed(u32 action) const {
-        const u32 i = action - 0x100;
-        return i < 0x21 && actionOn(action) && menuKeyHeld_[i] && menuKeyChanged_[i] && !cinematicLocksInputs();
+        const u32 index = action - kMenuActionBase;
+        return index < kGroupActionCount && actionOn(action) && menuKeyHeld_[index] && menuKeyChanged_[index] &&
+               !cinematicLocksInputs();
     }
 
     bool menuPadPressed(u32 action) const {
-        const u32 i = action - 0x100;
-        return i < 0x21 && actionOn(action) && menuPadHeld_[i] && menuPadChanged_[i] && !cinematicLocksInputs();
+        const u32 index = action - kMenuActionBase;
+        return index < kGroupActionCount && actionOn(action) && menuPadHeld_[index] && menuPadChanged_[index] &&
+               !cinematicLocksInputs();
     }
 
     // Action 0x110's vector (its binding, the Xbox table's group 17, vt+0x18 0x10004EA0 →
@@ -222,13 +249,13 @@ public:
     // stick with the menus' keys over it (0x111 up, else 0x112 down; 0x114 right, else 0x113 left:
     // W / S / D / A). False in another set, or while a cinematic locks the inputs (0x10288D60).
     // ([I] The pad's slot (+4) passes, as for the move stick.)
-    bool menuStick(Gear::Vec3* out) const;
+    bool menuStick(Gear::Vec3* outStick) const;
 
     // Action 0x107's vector (the Xbox table's group 18 in the menus' set, vt+0x18) while the controller's
     // set is its group, 1: the right stick (the left one left-handed), dead-zoned as the move stick
     // ([I] its binding's own dead zone isn't traced). False in another set or while a cinematic locks
     // the inputs
-    bool menuStickRight(Gear::Vec3* out) const;
+    bool menuStickRight(Gear::Vec3* outStick) const;
 
     // A group-1 or group-2 action's binding held (vt+0x1C) or changed (vt+0x20) read straight off the
     // controller's table (its group's +0x2C + 4 × the low byte), in any set and through a cinematic's
@@ -236,14 +263,14 @@ public:
     // keyboard's W 0x202, S 0x203, D 0x204, A 0x207 and 0x200 and the Xbox table's groups listing
     // them (A 0x200, B 0x201, up 0x202, right 0x204, down 0x203, left 0x207, Start 0x208)
     bool bindingHeld(u32 action) const {
-        if (action - 0x100 < 0x21) return menuHeld_[action - 0x100];
-        if (action - 0x200 < 0x21) return group2Held_[action - 0x200];
+        if (action - kMenuActionBase < kGroupActionCount) return menuHeld_[action - kMenuActionBase];
+        if (action - kGroup2ActionBase < kGroupActionCount) return group2Held_[action - kGroup2ActionBase];
         return false;
     }
 
     bool bindingChanged(u32 action) const {
-        if (action - 0x100 < 0x21) return menuChanged_[action - 0x100];
-        if (action - 0x200 < 0x21) return group2Changed_[action - 0x200];
+        if (action - kMenuActionBase < kGroupActionCount) return menuChanged_[action - kMenuActionBase];
+        if (action - kGroup2ActionBase < kGroupActionCount) return group2Changed_[action - kGroup2ActionBase];
         return false;
     }
 
@@ -253,14 +280,14 @@ public:
     // and the trigger's short and long presses' (groups 20 and 21, 0x10005B60) start their history
     // over (their timer and results cleared, whatever the argument)
     i32 actionSet() const { return actionSet_; }
-    void actionSetSet(i32 set);
+    void actionSetSet(i32 newSet);
 
     // The keyboard input's +0x428 (DAT_1035C184's object, which this manager stands in for; its
     // constructor 0x10001250 leaves it set): the mouse held at the game window's centre. The DRC
     // manager's readiness sets it (0x102AB000), each GamePad application's on and off flips it
     // (0x101CF350, all but the minimap, 0x13, the sniper and the scanner): an open backpack lets go
-    bool mouseHeld() const { return mouseHeld_; }           // 0x10001BA0
-    void mouseHeldSet(bool held) { mouseHeld_ = held; }     // 0x100044E0
+    bool mouseHeld() const { return mouseHeld_; }        // 0x10001BA0
+    void mouseHeldSet(bool held) { mouseHeld_ = held; }  // 0x100044E0
 
     // 0x10004500 (the player controller's update, 0x100F4380): while held and the game's window is
     // the active one (0x10001BD0's GetActiveWindow test), the cursor put at the window's centre
@@ -276,18 +303,18 @@ public:
     static constexpr u32 kZones = 0x80;  // the zones (+0x254, 0x54 bytes each); 0x80 none
     u32 touchFlags() const { return touch_.flags; }
     void touchFlagsAdd(u32 flags) { touch_.flags |= flags; }
-    bool touching() const { return touch_.down; }               // +0x29
+    bool touching() const { return touch_.down; }  // +0x29
 
     // [diagnostic, not the exe's] the zones in use (+0x2A6 clear): all 0x80 taken is a mouse that
     // no longer reaches the GamePad applications (docs/known-bugs.md, ZD_MOUSE_LOG)
     u32 zonesUsed() const {
-        u32 n = 0;
-        for (const TouchZone& z : touch_.zones) n += z.free ? 0 : 1;
-        return n;
+        u32 count = 0;
+        for (const TouchZone& zone : touch_.zones) count += zone.free ? 0 : 1;
+        return count;
     }
 
-    f32 touchTime() const { return touch_.time; }               // +0x3398: since the press
-    bool pointerShown() const { return touch_.cursor; }      // +0x33A4
+    f32 touchTime() const { return touch_.time; }        // +0x3398: since the press
+    bool pointerShown() const { return touch_.cursor; }  // +0x33A4
     Gear::Vec3 touchPosition() const { return touch_.position; }  // +0x2C68
     Gear::Vec3 touchStart() const { return touch_.start; }        // +0x3374: the press's place
     Gear::Vec3 touchLast() const { return touch_.last; }          // +0x3380: the last move's place
@@ -326,14 +353,14 @@ public:
 
     // Player slot i (0..3), null when empty: single player has slot 0 (0x102DBCF0: its +0x10C4
     // active byte)
-    Player* slot(int i) { return i == 0 && actor_ ? &player_ : nullptr; }
+    Player* slot(int slotIndex) { return slotIndex == 0 && actor_ ? &player_ : nullptr; }
 
     // 0x102DBCF0: slot i (0..3) active (+0x10C4 + i * 8)
-    bool slotActive(u32 i) const { return i == 0 && active_; }
+    bool slotActive(u32 slotIndex) const { return slotIndex == 0 && active_; }
 
     // +0x10C8 + i * 8: an active slot's game player (whether its actor is made or not)
-    const Player* player(u32 i) const { return slotActive(i) ? &player_ : nullptr; }
-    Player* player(u32 i) { return slotActive(i) ? &player_ : nullptr; }
+    const Player* player(u32 slotIndex) const { return slotActive(slotIndex) ? &player_ : nullptr; }
+    Player* player(u32 slotIndex) { return slotActive(slotIndex) ? &player_ : nullptr; }
 
     // 0x102DB6C0: the character kit (m_WogList's m_WogKey, a .wog) of a family (the m_Family enum's
     // value, 38D018F8), the null key for a family the list doesn't name
@@ -343,7 +370,8 @@ public:
     struct Survivor {
         u32 index = 0;
         bool woman = false;
-        std::array<i32, 11> spawn{}; // family, template, shape, head, skin set/color, materials/colors, voice
+        std::array<i32, kSurvivorSpawnFields>
+            spawn{};  // family, template, shape, head, skin set/color, materials/colors, voice
     };
 
     Survivor survivorNext(i32 current, std::vector<u8>& used);
@@ -373,7 +401,10 @@ public:
     // size), the last name, the job (modulo m_cJobTabIdInTxd's size, else m_cJobTab's; no draw
     // with neither) and the age (m_Age 1: m_OldAgeMin..Max, else m_YoungAgeMin..Max)
     struct Identity {
-        i32 firstName = 0, lastName = 0, job = 0, age = 0;
+        i32 firstName = 0;
+        i32 lastName = 0;
+        i32 job = 0;
+        i32 age = 0;
         bool woman = false;
     };
 
@@ -382,13 +413,13 @@ public:
     // 0x102DB110: the player nearest to `pos` (of the active slots whose actor has an object,
     // 0x1019A080), by squared distance, the first of equals; its distance into `distance`
     // (3.402822e+38 and null without one)
-    Player* nearestPlayer(Gear::Vec3 pos, f32* distance);
+    Player* nearestPlayer(Gear::Vec3 position, f32* distance);
 
     // +0x11E8 (of DAT_103952F4, the manager 0x102D75F0 makes): the HUD's flags, 2 from the start;
     // the player's death clears 2 and sets 4, which the controller's next update turns into the
     // d-pad inventory's reset (0x100EBD30); the inventory's changes set 2 | 4 ([I] no inventory)
     u32 hudFlags() const { return hudFlags_; }
-    void hudFlagsSet(u32 f) { hudFlags_ = f; }
+    void hudFlagsSet(u32 flags) { hudFlags_ = flags; }
 
     // --- the controller's input map, which the manager stands in for ([I] docs/deviations.md T10)
     // +0x2C54: the device type that picks the pad table of the HUD's icons (0x1012F200): the game's
@@ -439,8 +470,8 @@ public:
 
     // The doors list (+0x1118, count +0x111C): the doors register on their first update (flag 0x20,
     // 0x10152090) and leave it when destroyed (0x101546C0)
-    void doorAdd(Door* d) { doors_.push_back(d); }
-    void doorRemove(Door* d) { std::erase(doors_, d); }
+    void doorAdd(Door* door) { doors_.push_back(door); }
+    void doorRemove(Door* door) { std::erase(doors_, door); }
     const std::vector<Door*>& doors() const { return doors_; }
 
     // --- The minimap's lists (PlayerManagerMiniMap.cpp; docs/gameplay/minimap.md 2) ---
@@ -455,10 +486,10 @@ public:
 
     // A floor of the minimap (+0x116C, 0x14 bytes): a rabbids::NavGeometryGhost's
     struct MinimapFloor {
-        OBJRef* ghost = nullptr;         // +0x00: the ghost's object
-        i32 layer = 0;                      // +0x04: its m_pathFindLayer
-        i32 floor = 0;                      // +0x08: its m_FloorID
-        OBJRef* hub = nullptr;           // +0x0C: its m_CCTV_Hub's object
+        OBJRef* ghost = nullptr;               // +0x00: the ghost's object
+        i32 layer = 0;                         // +0x04: its m_pathFindLayer
+        i32 floor = 0;                         // +0x08: its m_FloorID
+        OBJRef* hub = nullptr;                 // +0x0C: its m_CCTV_Hub's object
         NavGeometryGhost* instance = nullptr;  // +0x10
     };
 
@@ -536,7 +567,7 @@ public:
 
     // +0x1194: the floors or what's on them changed, which the minimap's floor events read
     bool minimapFloorsChanged() const { return floorsChanged_; }
-    void minimapFloorsChangedSet(bool on) { floorsChanged_ = on; }
+    void minimapFloorsChangedSet(bool changed) { floorsChanged_ = changed; }
 
     // +0x11A0: the AI manager's frame of the floors' last change (−1 without it), which a door's kept
     // floor is checked against (0x10155D00)
@@ -587,8 +618,8 @@ public:
     // button (0x101A4950(1)); for `promptDuration` (m_SkipRTCPromptDuration, GM+0xDC) only the skip
     // keys count (+0x530), and one pressed 0.2 s or more after the first cancels the event (0x10289730)
     void cinematicSkipUpdate(f32 promptDuration);
-    bool cinematicLocksInputs() const;     // 0x10288D60
-    bool cinematicLocksPlayers() const;    // 0x10288DF0
+    bool cinematicLocksInputs() const;   // 0x10288D60
+    bool cinematicLocksPlayers() const;  // 0x10288DF0
 
     // 0x10288D00: the pause may come: in multiplayer (the flow's bit 0x40) always, else with neither
     // lock (0x10288DF0, 0x10288D60) and no current event playing (+0x518's +0xF5)
@@ -635,7 +666,10 @@ private:
     // The pads' tables: per button group, the actions it drives (m_PadMapping_Xbox360Pad +0x8B0,
     // m_PadMapping_WiiUPaddle +0xE80, m_PadMapping_WiiUDRC +0xA70, m_PadMapping_WiiUMoteWithNunchuck
     // +0xD20)
-    std::vector<std::vector<u32>> padXbox360_, padWiiUPaddle_, padWiiUDRC_, padWiiUMote_;
+    std::vector<std::vector<u32>> padXbox360_;
+    std::vector<std::vector<u32>> padWiiUPaddle_;
+    std::vector<std::vector<u32>> padWiiUDRC_;
+    std::vector<std::vector<u32>> padWiiUMote_;
 
     // The keyboard's action table (+0x210: per action, the key slot, −1 unbound) and layout
     // (+0x42C), filled once (+0x10B0)
@@ -643,10 +677,14 @@ private:
     std::vector<i32> defaultKeyTable_;
     i32 keyLayout_ = 0;
     bool keyTableFilled_ = false;
-    i32 inputType_ = 1;          // the controller's +0x2C54
-    i32 lastPlatform_ = -1;      // +0x2C5C
-    i32 platformForced_ = -1;    // +0x2C60
-    std::array<bool, action::kCount> held_{}, wasHeld_{}, changed_{};
+    i32 inputType_ = 1;        // the controller's +0x2C54
+    i32 lastPlatform_ = -1;    // +0x2C5C
+    i32 platformForced_ = -1;  // +0x2C60
+
+    // The gameplay actions' state: held now, held at the last frame, changed since the last frame
+    std::array<bool, action::kCount> held_{};
+    std::array<bool, action::kCount> wasHeld_{};
+    std::array<bool, action::kCount> changed_{};
 
     // The actions whose pad button (a group of the single-button kind, 0..16) is held: the binding's vt+4
     // (0x10005160), the pad's half of 0x10001A80's two outputs (the other is the key's), which 0x100EFA70 reads
@@ -656,21 +694,38 @@ private:
     // The menus' actions (0x100..0x120): held and changed by either source (each action's condition,
     // vt+0x1C / vt+0x20), and by its keyboard source (vt+0x8 / vt+0x10) and its pad source (vt+0x4 /
     // vt+0xC) apart
-    std::array<bool, 0x21> menuHeld_{}, menuChanged_{};
-    std::array<bool, 0x21> menuKeyHeld_{}, menuKeyChanged_{}, menuPadHeld_{}, menuPadChanged_{};
-    std::array<bool, 0x21> group2Held_{}, group2Changed_{};
-    i32 actionSet_ = 0;  // the controller's +0x250
+    std::array<bool, kGroupActionCount> menuHeld_{};
+    std::array<bool, kGroupActionCount> menuChanged_{};
+    std::array<bool, kGroupActionCount> menuKeyHeld_{};
+    std::array<bool, kGroupActionCount> menuKeyChanged_{};
+    std::array<bool, kGroupActionCount> menuPadHeld_{};
+    std::array<bool, kGroupActionCount> menuPadChanged_{};
+    std::array<bool, kGroupActionCount> group2Held_{};
+    std::array<bool, kGroupActionCount> group2Changed_{};
+
+    i32 actionSet_ = 0;      // the controller's +0x250
     bool mouseHeld_ = true;  // the keyboard input's +0x428 (0x10001250)
 
     // The touch (+0x2C68..+0x33A8, +0x29) and its zones (+0x254)
     struct TouchZone {
-        u32 shape = 0;                // +0x254: 0 a rectangle (1 a circle, 2 a quad: none made on PC)
-        Gear::Vec3 centre{};          // +0x258
-        f32 x0 = 0, y0 = 0, x1 = 0, y1 = 0;  // +0x270..+0x27C
+        u32 shape = 0;        // +0x254: 0 a rectangle (1 a circle, 2 a quad: none made on PC)
+        Gear::Vec3 centre{};  // +0x258
+
+        // +0x270..+0x27C: the rectangle's corners
+        f32 x0 = 0;
+        f32 y0 = 0;
+        f32 x1 = 0;
+        f32 y1 = 0;
 
         // +0x2A0..+0x2A7: touching, pressed, held, released, tapped, moved, free, +0x40000's
-        bool touching = false, pressed = false, held = false, released = false, tapped = false, moved = false;
-        bool free = true, flag18 = false;
+        bool touching = false;
+        bool pressed = false;
+        bool held = false;
+        bool released = false;
+        bool tapped = false;
+        bool moved = false;
+        bool free = true;
+        bool flag18 = false;
     };
 
     struct Touch {
@@ -689,10 +744,11 @@ private:
     // 0x10197FE0's touch part: the raw events turned into the frame's (none in the GamePad
     // applications' set 3), the pointer (vt+0x90: 0x101991C0 -> 0x10198190), the zones (0x10199200)
     void touchUpdate(f32 dt);
-    void pointerUpdate(f32 dt);      // 0x10198190
-    void zonesUpdate();              // 0x10199200
-    bool pointerInputUsed() const;   // 0x10197080: a menu key, the stick or the pad's pointer used
-    std::array<bool, 28> padGroupHeld_{};
+    void pointerUpdate(f32 dt);     // 0x10198190
+    void zonesUpdate();             // 0x10199200
+    bool pointerInputUsed() const;  // 0x10197080: a menu key, the stick or the pad's pointer used
+
+    std::array<bool, kPadGroupCount> padGroupHeld_{};
 
     // Groups 20 and 21, the trigger presses: one binding per action of the group (0x102D90A0 makes
     // each action's binding by vt+0x94 of the first group listing it), the short press
@@ -701,10 +757,10 @@ private:
     // (+0x18) as its update (vt+0x2C: 0x10005CC0, 0x10005C30, at the controller's update's end)
     // leaves them. Both are listeners (vt+0x28, 0x10254C80: true), like the double presses
     struct TriggerPress {
-        u32 group = 0;       // 20 short, 21 long
+        u32 group = 0;  // 20 short, 21 long
         u32 action = 0;
-        f32 timer = 0;       // +0x14: the time the button is held
-        bool result = false; // +0x18
+        f32 timer = 0;         // +0x14: the time the button is held
+        bool result = false;   // +0x18
     };
 
     std::vector<TriggerPress> triggerPress_;
@@ -741,33 +797,39 @@ private:
         bool justPressed = false;  // +0x1A: the mask just pressed at the last update
     };
 
-    std::array<DoublePress, 2> dpadDouble_{{{0x2000}, {0x8000}}};
-    u32 m_KeyPlayableModelObject = 0, cameraModel_ = 0;    // m_KeyPlayableModelObject, m_KeyCameraModelObject
-    u32 m_KeyRebirthCinePlayerModel = 0;         // m_KeyRebirthCinePlayerModel (+0x1024)
-    i32 cineBackpackLevel_ = -1;              // tools: cineBackpackShow's last size
-    OBJ* preparedCinePlayer_ = nullptr;    // host guard for the extra createPlayer() start call
-    u32 m_Uplay_ScoreToBite = 0;                    // m_Uplay_ScoreToBite (+0x1020)
-    u32 m_LoadingSoundBank = 0;                // m_LoadingSoundBank (+0x1018)
-    u32 m_LocalizationMenuBank = 0;            // m_LocalizationMenuBank (+0x1000)
+    std::array<DoublePress, 2> dpadDouble_{{{kDpadRightMask}, {kDpadLeftMask}}};
+
+    u32 m_KeyPlayableModelObject = 0;  // m_KeyPlayableModelObject
+    u32 cameraModel_ = 0;              // m_KeyCameraModelObject
+    u32 m_KeyRebirthCinePlayerModel = 0;  // m_KeyRebirthCinePlayerModel (+0x1024)
+    i32 cineBackpackLevel_ = -1;          // tools: cineBackpackShow's last size
+    OBJ* preparedCinePlayer_ = nullptr;   // host guard for the extra createPlayer() start call
+    u32 m_Uplay_ScoreToBite = 0;          // m_Uplay_ScoreToBite (+0x1020)
+    u32 m_LoadingSoundBank = 0;           // m_LoadingSoundBank (+0x1018)
+    u32 m_LocalizationMenuBank = 0;       // m_LocalizationMenuBank (+0x1000)
+
     struct ItemDiscoveryDialog {
         i32 itemType = 0;  // m_ItemType
         i32 txdRank = 0;   // m_TxdRank: PlayerItemDiscovery.txd's entry
     };
 
     std::vector<ItemDiscoveryDialog> m_ItemDiscoveryDialogs;  // m_ItemDiscoveryDialogs (+0x1008)
-    SoundKitPlayer loadingSounds_;         // +0x11A4
+    SoundKitPlayer loadingSounds_;                            // +0x11A4
+
     PlayableActor* actor_ = nullptr;
     CAM_PlayableActorCamera* camera_ = nullptr;
-    Player player_;  // slot 0
+    Player player_;        // slot 0
     bool active_ = false;  // slot 0's +0x10C4
     u32 count_ = 0;        // +0x10E4
     bool forceUseNetworkPlayer_ = false;  // +0x44
+
     Gear::Mat4 startOverride_ = Gear::Mat4::identity();
     bool hasStartOverride_ = false;
     bool startOverrideUsed_ = false;  // tools: one override per session, across player replacements
+
     u32 hudFlags_ = 2;  // +0x11E8 (0x102D75F0: 0, then | 2)
     bool spawned_ = false;
-    bool hasInventoryState_ = false;   // (tools: inventoryStateSet)
+    bool hasInventoryState_ = false;  // (tools: inventoryStateSet)
     InventoryLayout inventoryState_;
     std::vector<Door*> doors_;  // +0x1118
 
@@ -780,29 +842,39 @@ private:
     std::vector<MinimapFloor> floors_;                         // +0x1168
     std::vector<OBJRef*> shownGhosts_;                         // +0x1178
     OBJRef* currentGhost_ = nullptr;                           // +0x1188
-    u32 minimapFloorIndex_ = 0;                                   // +0x118C
-    i32 minimapFloor_ = 0;                                        // +0x1190
-    bool floorsChanged_ = false;                                  // +0x1194
-    f32 revealTime_ = 0;                                          // +0x1198
-    bool revealWaiting_ = false;                                  // +0x119C
-    bool revealBlinking_ = false;                                 // +0x119D
-    u32 floorsFrame_ = 0;                                         // +0x11A0
-    u32 m_crvMiniMapRevealBlink = 0;                                    // m_crvMiniMapRevealBlink (+0xFF8)
+    u32 minimapFloorIndex_ = 0;                                // +0x118C
+    i32 minimapFloor_ = 0;                                     // +0x1190
+    bool floorsChanged_ = false;                               // +0x1194
+    f32 revealTime_ = 0;                                       // +0x1198
+    bool revealWaiting_ = false;                               // +0x119C
+    bool revealBlinking_ = false;                              // +0x119D
+    u32 floorsFrame_ = 0;                                      // +0x11A0
+    u32 m_crvMiniMapRevealBlink = 0;                           // m_crvMiniMapRevealBlink (+0xFF8)
+
+    // The cinematics' registration (0x10289660 and the following)
     ActivatorEvent* cinematicCurrent_ = nullptr;  // +0x518
     f32 cinematicSkipStart_ = -1.0f;              // +0x52C: the first press's time, -1 none
     bool cinematicSkipArmed_ = false;             // +0x530: only the skip keys count
     std::vector<ActivatorEvent*> cinematicList_;  // +0x520, kind 0
+
     struct NameEntry {
         reflx::View spawn;
-        bool reusable = false, used = false;
+        bool reusable = false;
+        bool used = false;
         bool woman = false;
         std::string job;  // +8 m_cJob
     };
 
     // +0x48..+0x54: m_YoungAgeMin, m_YoungAgeMax, m_OldAgeMin, m_OldAgeMax
-    i32 m_YoungAgeMin = 0, youngAgeMax_ = 0, oldAgeMin_ = 0, oldAgeMax_ = 0;
+    i32 m_YoungAgeMin = 0;
+    i32 youngAgeMax_ = 0;
+    i32 oldAgeMin_ = 0;
+    i32 oldAgeMax_ = 0;
+
     std::vector<NameEntry> m_NameDatabase;  // +0x8C m_NameDatabase, 29 shipped entries
-    std::vector<std::string> femaleNames_, maleNames_, lastNames_;  // +0x58, +0x68, +0x78
+    std::vector<std::string> femaleNames_;  // +0x58
+    std::vector<std::string> maleNames_;    // +0x68
+    std::vector<std::string> lastNames_;    // +0x78
 
     // +0xA0 m_WogList (rabbids::PlayerManager::WogData, 0xC bytes: m_Family's value +0, m_WogKey +8)
     struct WogData {

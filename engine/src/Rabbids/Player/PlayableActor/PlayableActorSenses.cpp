@@ -24,126 +24,159 @@
 #include "Rabbids/Math/Vector.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
-// PlayableActorSenses (source): see the parts below.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   PlayableActorSenses.cpp     (no class of its own)
-//   PlayableActorSenses.cpp         (no class of its own)
+// PlayableActorSenses (source): the player's actor, what it takes in and what it does with the controls.
+// Two parts. The interactions (docs/player.md, Interactions): startInteraction picks the behaviour that
+// runs a template's use (0x100E0190), currentInteraction and canSelectInteraction tell whether the
+// interaction manager may select for the actor. The controller's input (docs/player.md, Movement and
+// Behaviours): the move (moveInput, 0x100EEBC0), the walk's and the run's entity commands (0x100F5A50,
+// 0x100F6020), the shot-release latch, the stick calibration, and the eye / speed answers the
+// behaviours read.
+//
+// Was: playable_actor_interaction.cpp, playable_actor_explore.cpp
+//
+// Built with -ffp-contract=off (engine/CMakeLists.txt): the DLL's SSE arithmetic, no fused multiply-adds.
 
 namespace Rabbids {
 
 // rabbids::PlayableActor's interactions (docs/player.md, Interactions): the start of a template's
 // use, the current interaction, whether the manager may select for the actor.
 namespace {
+// OBJ_MDFGet's type for an object's AI instances (component class 0x45: 69, AI)
+constexpr i64 kAiComponentClass = 0x45;
+
+// The interactive template types (m_InteractiveTemplateType, +0x30) that startInteraction (0x100E0190)
+// tells apart; the others (a door's callback, 0, and a crouch area, 2) use the default
+constexpr u32 kTemplateLadderCallback = 1;
+constexpr u32 kTemplateSlideArea = 3;
+constexpr u32 kTemplateObstacleLow = 4;
+constexpr u32 kTemplateDoorLock = 5;
+constexpr u32 kTemplateFinishHim = 6;
+constexpr u32 kTemplateExtraction = 7;
+constexpr u32 kTemplateMountedGun = 8;
+
 // 0x100D8E20: the object's first AI instance (OBJ_MDFGet, class 0x45) of class rabbids::Ladder
-Ladder* ladderOf(OBJ* o) {
-    if (!o) return nullptr;
+Ladder* ladderOf(OBJ* object) {
+    if (!object) return nullptr;
+
     for (i64 i = 0;; i++) {
-        MDF* m = g_AIFunctionTable->OBJ_MDFGet(o, 0x45, i);
-        if (!m) return nullptr;
-        if (auto* l = dynamic_cast<Ladder*>(g_ai_EngineInterface->modelGet(m))) return l;
+        MDF* instance = g_AIFunctionTable->OBJ_MDFGet(object, kAiComponentClass, i);
+        if (!instance) return nullptr;
+
+        if (auto* ladder = dynamic_cast<Ladder*>(g_ai_EngineInterface->modelGet(instance))) return ladder;
     }
 }
 }  // namespace
 
-void PlayableActor::startInteraction(InteractiveTemplate* t) {
+void PlayableActor::startInteraction(InteractiveTemplate* interactiveTemplate) {
     // 0x100E0190: by the template's type (+0x30). The behaviour started directly, its handle kept
     // (+0xE44), the template the current one (+0xE40)
-    if (!t) return;
-    BehaviourHandle h;
-    switch (t->type()) {
-        case 4: {
+    if (!interactiveTemplate) return;
+
+    BehaviourHandle handle;
+    switch (interactiveTemplate->type()) {
+        case kTemplateObstacleLow: {
             // An ObstacleLow: behaviour 0x4B (0x100D8650) on the object's AI instance of that
             // class (0x100D8F60, the template itself here)
-            auto* o = static_cast<ObstacleLow*>(t);
-            startDirect(h, std::make_unique<BehaviourObstacle>(o));
+            auto* obstacle = static_cast<ObstacleLow*>(interactiveTemplate);
+            startDirect(handle, std::make_unique<BehaviourObstacle>(obstacle));
 
             break;
         }
-        case 3: {
+        case kTemplateSlideArea: {
             // A SlideArea: behaviour 0x49 (0x100D88D0) on the object's AI instance of that class
             // (0x100D90A0, the template itself here)
-            auto* s = static_cast<SlideArea*>(t);
-            startDirect(h, std::make_unique<BehaviourSlide>(s));
+            auto* slideArea = static_cast<SlideArea*>(interactiveTemplate);
+            startDirect(handle, std::make_unique<BehaviourSlide>(slideArea));
 
             break;
         }
-        case 1: {
+        case kTemplateLadderCallback: {
             // A ladder's callback: behaviour 0x44 (0x100D8610) with the ladder and the callback when
             // the ladder is unfolded (its top callback's vt+0xA0, 0x100E0730), else the walk-in 0x34
             // (0x100D8980, 0x100E27C0: a type 3's top, whose use unfolds it)
-            Ladder* l = ladderOf(t->object);
-            if (!l) break;
-            if (l->up().reachPosition())
-                startDirect(h, std::make_unique<BehaviourLadder>(l, static_cast<InteractiveCallback*>(t)));
-            else
-                startDirect(h, std::make_unique<BehaviourInteraction>(t));
+            Ladder* ladder = ladderOf(interactiveTemplate->object);
+            if (!ladder) break;
+
+            if (ladder->up().reachPosition()) {
+                startDirect(handle, std::make_unique<BehaviourLadder>(
+                                        ladder, static_cast<InteractiveCallback*>(interactiveTemplate)));
+            } else {
+                startDirect(handle, std::make_unique<BehaviourInteraction>(interactiveTemplate));
+            }
 
             break;
         }
-        case 5: {
+        case kTemplateDoorLock: {
             // A door lock's callback (a commode's): behaviour 0x4C (0x100D8890) with the door's
             // first commode (0x100DF3C0 on the AI of class rabbids::Door of the template's object,
             // 0x100A6800) and the template
-            Door* d = t->object ? instanceOf<Door>(t->object) : nullptr;
-            DoorBlocker* l = d ? d->commode() : nullptr;
-            if (!l) break;
-            startDirect(h, std::make_unique<BehaviourCommode>(l, static_cast<InteractiveCallback*>(t)));
+            Door* door = interactiveTemplate->object ? instanceOf<Door>(interactiveTemplate->object) : nullptr;
+            DoorBlocker* commode = door ? door->commode() : nullptr;
+            if (!commode) break;
+
+            startDirect(handle, std::make_unique<BehaviourCommode>(
+                                    commode, static_cast<InteractiveCallback*>(interactiveTemplate)));
 
             break;
         }
-        case 6: {
+        case kTemplateFinishHim: {
             // A zombie's finishing blow (its m_finishHimCallback): behaviour 0x53 (0x100D87F0: the
             // actor's table's, or the class 0x1031AC84) with the template (0x100E2770)
-            std::unique_ptr<Behaviour> made = playerBehaviourTable().create(0x53);
-            std::unique_ptr<BehaviourFinishHim> b;
-            if (auto* f = dynamic_cast<BehaviourFinishHim*>(made.get())) {
-                made.release();
-                b.reset(f);
+            std::unique_ptr<Behaviour> created = playerBehaviourTable().create(kBehaviourFinishHim);
+            std::unique_ptr<BehaviourFinishHim> finishHim;
+            if (auto* fromTable = dynamic_cast<BehaviourFinishHim*>(created.get())) {
+                created.release();
+                finishHim.reset(fromTable);
             } else {
-                b = std::make_unique<BehaviourFinishHim>();
+                finishHim = std::make_unique<BehaviourFinishHim>();
             }
 
-            b->templateSet(t);
-            startDirect(h, std::move(b));
+            finishHim->templateSet(interactiveTemplate);
+            startDirect(handle, std::move(finishHim));
             break;
         }
-        case 8: {
+        case kTemplateMountedGun: {
             // 0x100E0190: a mounted gun enters 0x5B; an occupied/unavailable one uses 0x34.
-            MountedWeapon* gun = instanceOf<MountedWeapon>(t->object);
-            if (gun && canDo(0x5B, true) && !isRunning(0x5B))
-                startDirect(h, std::make_unique<BehaviourMountedWeapon>(t, gun));
-            else
-                startDirect(h, std::make_unique<BehaviourInteraction>(t));
+            MountedWeapon* gun = instanceOf<MountedWeapon>(interactiveTemplate->object);
+            if (gun && canDo(kBehaviourMountedWeapon, true) && !isRunning(kBehaviourMountedWeapon)) {
+                startDirect(handle, std::make_unique<BehaviourMountedWeapon>(interactiveTemplate, gun));
+            } else {
+                startDirect(handle, std::make_unique<BehaviourInteraction>(interactiveTemplate));
+            }
 
             break;
         }
-        case 7: {
+        case kTemplateExtraction: {
             // 0x100E0190 → 0x100D8790 / 0x100E2710: extraction, with the zombie's doctor flag.
-            const auto* zombie = t->object ? instanceOf<BunnyActor>(t->object) : nullptr;
-            startDirect(h, std::make_unique<BehaviourExtractVirucide>(t, zombie && zombie->d2e()));
+            const auto* zombie =
+                interactiveTemplate->object ? instanceOf<BunnyActor>(interactiveTemplate->object) : nullptr;
+            startDirect(handle,
+                        std::make_unique<BehaviourExtractVirucide>(interactiveTemplate, zombie && zombie->d2e()));
+
             break;
         }
         default:
             // A crouch area's type 2, a door's callback (0) and the others: 0x34 (0x100D8980), or
             // 0x35 (0x100D89E0) with the template's vt+0xE8, the template set on it (0x100E27C0)
-            if (!t->interaction35())
-                startDirect(h, std::make_unique<BehaviourInteraction>(t));
-            else
-                startDirect(h, std::make_unique<BehaviourInteraction35>(t));
+            if (!interactiveTemplate->interaction35()) {
+                startDirect(handle, std::make_unique<BehaviourInteraction>(interactiveTemplate));
+            } else {
+                startDirect(handle, std::make_unique<BehaviourInteraction35>(interactiveTemplate));
+            }
 
             break;
     }
 
-    interaction_.assign(h.record());  // 0x100942F0
-    currentTemplate_ = t;
-    currentTemplateLife_ = t ? t->life() : std::weak_ptr<const char>();
+    interaction_.assign(handle.record());  // 0x100942F0
+    currentTemplate_ = interactiveTemplate;
+    currentTemplateLife_ = interactiveTemplate ? interactiveTemplate->life() : std::weak_ptr<const char>();
 }
 
 InteractiveTemplate* PlayableActor::currentInteraction() {
     // 0x100E00D0: the template while its behaviour hasn't ended for good (0x100DC160 ->
     // 0x1025D6A0); else the handle let go, none (+0xE40 stays)
     if (!interaction_.null() && !interaction_.endedForGood()) return currentTemplate_;
+
     interaction_.release();
 
     return nullptr;
@@ -152,7 +185,7 @@ InteractiveTemplate* PlayableActor::currentInteraction() {
 bool PlayableActor::canSelectInteraction() {
     // 0x100DD070 (no DRC app 7: no DRC); the paired action 0x3D (BehaviourPairedPlayer) or the backpack's 0x43
     // (BehaviourBackpack) running holds the choice back
-    if (isRunning(0x3D) || isRunning(0x43)) return false;
+    if (isRunning(kBehaviourPairedPlayer) || isRunning(kBehaviourBackpack)) return false;
     if (!interactionsAllowed_) return false;
 
     return currentInteraction() == nullptr;
@@ -162,39 +195,68 @@ bool PlayableActor::canSelectInteraction() {
 // walk's and the run's commands (0x100F5A50, 0x100F6020) and the arrival tests the behaviours use.
 // docs/player.md, Movement and Behaviours.
 namespace {
-constexpr Gear::Vec3 kY{0, 1, 0}, kZ{0, 0, 1};  // DAT_1035C0DC / C0E8
+// The Y and Z axes: DAT_1035C0DC / C0E8
+constexpr Gear::Vec3 kY{0, 1, 0};
+constexpr Gear::Vec3 kZ{0, 0, 1};
+
+constexpr f32 kDegreesPerRadian = 57.295776f;
+constexpr f32 kRadiansPerDegree = 0.017453292f;
+constexpr f32 kPi = 3.1415927f;
+constexpr f32 kTinyValue = 1e-7f;  // the guard below which a length or a difference counts as zero
+
+// The move's tuning (0x100EEBC0)
+constexpr f32 kStickDeadZone = 0.2f;            // a stick axis below this reads as 0
+constexpr f32 kRunMinStickLength = 0.8f;        // the run needs a stick at least this long
+constexpr f32 kRunMinPadDefault = 0.1f;         // runMinPadInputToConsiderStrafing of 0 reads as this
+constexpr f32 kRunUTurnStrafeAngle = -0.3f;     // a run strafe angle below this is a U-turn
+constexpr f32 kStoppedSpeedFactor = 0.01f;      // a speed factor below this is the body stopping
+constexpr f32 kAccelScaleSlewPerSecond = 4.0f;  // the steering's acceleration scale slews at 4/s
+constexpr f32 kTimerSinceMovedMax = 1.0f;       // the time since the body started moving this way, up to 1 s
+constexpr f32 kQuarterTurnDegrees = 90.0f;      // the stick's angle is folded into 0..90 degrees
+constexpr f32 kHalfTurnDegrees = 180.0f;        // (and unfolded back around 180)
+constexpr f32 kFullTurnDegrees = 360.0f;        // the calibration curve's angle, 0 to 360
+
+// The shot-release latch's signal list: 6012 (0x177C), read by 0x100DD0E0
+constexpr i64 kShotReleaseSignalList = 0x177C;
 
 // The walk's and the run's sight and look (0x100F5A50 / 0x100F6020): the body turned by the yaw
 // input (cos / sin on its X and Y axes), the look taken into the body's frame (the matrix's
 // transpose, 0x100246B0), pitched by the pitch input about X (FUN_10301500), and back through the
 // turned axes, normalised. Both are exact.
-void turnCommand(EntityCommand& c, const Gear::Mat4& m, Gear::Vec3 look, f32 yaw, f32 pitch) {
-    const f32* r = m.m;
-    Gear::Vec3 l{r[1] * look.y + r[0] * look.x + r[2] * look.z, r[5] * look.y + r[4] * look.x + r[6] * look.z,
-                 r[9] * look.y + r[8] * look.x + r[10] * look.z};
-    const f32 cy = std::cos(yaw), sy = std::sin(yaw);
-    const Gear::Vec3 x{r[4] * sy + r[0] * cy, r[5] * sy + r[1] * cy, r[6] * sy + r[2] * cy};
-    const Gear::Vec3 y{r[4] * cy - r[0] * sy, r[5] * cy - r[1] * sy, r[6] * cy - r[2] * sy};
-    const Gear::Vec3 z{r[8], r[9], r[10]};
+void turnCommand(EntityCommand& command, const Gear::Mat4& body, Gear::Vec3 look, f32 yaw, f32 pitch) {
+    const f32* frame = body.m;
+    Gear::Vec3 lookInBody{frame[1] * look.y + frame[0] * look.x + frame[2] * look.z,
+                          frame[5] * look.y + frame[4] * look.x + frame[6] * look.z,
+                          frame[9] * look.y + frame[8] * look.x + frame[10] * look.z};
+    const f32 cosYaw = std::cos(yaw);
+    const f32 sinYaw = std::sin(yaw);
+    const Gear::Vec3 turnedX{frame[4] * sinYaw + frame[0] * cosYaw, frame[5] * sinYaw + frame[1] * cosYaw,
+                             frame[6] * sinYaw + frame[2] * cosYaw};
+    const Gear::Vec3 turnedY{frame[4] * cosYaw - frame[0] * sinYaw, frame[5] * cosYaw - frame[1] * sinYaw,
+                             frame[6] * cosYaw - frame[2] * sinYaw};
+    const Gear::Vec3 turnedZ{frame[8], frame[9], frame[10]};
 
-    c.sight.direction(y);
-    c.sight.exact = true;  // +0x80
-    l = rotateCW(l, pitch * -1.0f, {1, 0, 0});
-    const Gear::Vec3 w{y.x * l.y + x.x * l.x + z.x * l.z, y.y * l.y + x.y * l.x + z.y * l.z,
-                       y.z * l.y + x.z * l.x + z.z * l.z};
-    const f32 n = 1.0f / std::sqrt((w.y * w.y + w.x * w.x) + w.z * w.z);
+    command.sight.direction(turnedY);
+    command.sight.exact = true;  // +0x80
 
-    c.look.direction({w.x * n, w.y * n, w.z * n});
-    c.look.exact = true;  // +0xB4
+    lookInBody = rotateCW(lookInBody, pitch * -1.0f, {1, 0, 0});
+    const Gear::Vec3 lookWorld{turnedY.x * lookInBody.y + turnedX.x * lookInBody.x + turnedZ.x * lookInBody.z,
+                               turnedY.y * lookInBody.y + turnedX.y * lookInBody.x + turnedZ.y * lookInBody.z,
+                               turnedY.z * lookInBody.y + turnedX.z * lookInBody.x + turnedZ.z * lookInBody.z};
+    const f32 inverseLength =
+        1.0f / std::sqrt((lookWorld.y * lookWorld.y + lookWorld.x * lookWorld.x) + lookWorld.z * lookWorld.z);
+
+    command.look.direction({lookWorld.x * inverseLength, lookWorld.y * inverseLength, lookWorld.z * inverseLength});
+    command.look.exact = true;  // +0xB4
 }
 
 // The move part: stay for a zero move (0x1025A5D0), else a relative move at its length
-void moveCommand(EntityCommand& c, Gear::Vec3 v) {
-    if (v.x == 0.0f && v.y == 0.0f && v.z == 0.0f) {
-        c.stay();
+void moveCommand(EntityCommand& command, Gear::Vec3 velocity) {
+    if (velocity.x == 0.0f && velocity.y == 0.0f && velocity.z == 0.0f) {
+        command.stay();
     } else {
-        c.relativeMove(v);
-        c.speed.value1(std::sqrt((v.y * v.y + v.x * v.x) + v.z * v.z));
+        command.relativeMove(velocity);
+        command.speed.value1(std::sqrt((velocity.y * velocity.y + velocity.x * velocity.x) + velocity.z * velocity.z));
     }
 }
 }  // namespace
@@ -202,48 +264,58 @@ void moveCommand(EntityCommand& c, Gear::Vec3 v) {
 void PlayableActor::walkCommand() {
     // 0x100F5A50. (The controller's modes 3 and 4, +0x1A0, take the yaw and pitch from a pad's
     // stick or from +0x198 / +0x19C: not the keyboard and mouse.)
-    EntityCommand c;
-    Gear::Vec3 v = moveVelocity_;  // +0x864
-    if (isRunning(0x46)) v = v * m_Crouch_SpeedFactor;  // Crouched: × m_Crouch_SpeedFactor (+0x8E4)
-    moveCommand(c, v);
-    Gear::Mat4 m;
-    object->matrixGetM44(&m);  // vt+0x3C
-    const Gear::Vec3 look = puppet_ ? puppet()->look() : Gear::Vec3{m.m[4], m.m[5], m.m[6]};
-    turnCommand(c, m, look, yaw_, pitch_);
-    c.f50 = 2;
-    commandSubmit(c);
+    EntityCommand command;
+    Gear::Vec3 velocity = moveVelocity_;  // +0x864
+    if (isRunning(kBehaviourCrouched)) {
+        velocity = velocity * m_Crouch_SpeedFactor;  // Crouched: × m_Crouch_SpeedFactor (+0x8E4)
+    }
+
+    moveCommand(command, velocity);
+
+    Gear::Mat4 body;
+    object->matrixGetM44(&body);  // vt+0x3C
+    const Gear::Vec3 look = puppet_ ? puppet()->look() : Gear::Vec3{body.m[4], body.m[5], body.m[6]};
+    turnCommand(command, body, look, yaw_, pitch_);
+    command.f50 = 2;
+    commandSubmit(command);
 }
 
 void PlayableActor::runCommand() {
     // 0x100F6020: the walk's, without the crouch's factor (the sight before the move)
-    EntityCommand c;
-    Gear::Mat4 m;
-    object->matrixGetM44(&m);
-    const Gear::Vec3 look = puppet_ ? puppet()->look() : Gear::Vec3{m.m[4], m.m[5], m.m[6]};
-    turnCommand(c, m, look, yaw_, pitch_);
-    moveCommand(c, moveVelocity_);
-    c.f50 = 2;
-    commandSubmit(c);
+    EntityCommand command;
+    Gear::Mat4 body;
+    object->matrixGetM44(&body);
+
+    const Gear::Vec3 look = puppet_ ? puppet()->look() : Gear::Vec3{body.m[4], body.m[5], body.m[6]};
+    turnCommand(command, body, look, yaw_, pitch_);
+    moveCommand(command, moveVelocity_);
+    command.f50 = 2;
+    commandSubmit(command);
 }
 
 Gear::Vec3 PlayableActor::eye() const {
     // vt+0x5C (0x100534E0): the puppet's vt+0xF0, its cached CamProp1 position (+0x708); the
     // object's position without one
     if (!puppet_) return object->posGet();
-    const Gear::Mat4& h = puppet()->headFrameCached();
 
-    return {h.m[12], h.m[13], h.m[14]};
+    const Gear::Mat4& head = puppet()->headFrameCached();
+
+    return {head.m[12], head.m[13], head.m[14]};
 }
 
 f32 PlayableActor::maxSpeed() const { return puppet_ ? puppet()->maxSpeed() : 0.0f; }
 
-void PlayableActor::moveInput(f32 dt, const ControlInput& in) {
+// Left whole on purpose (about 150 lines): cutting it at its seams (the stick's calibration and dead zone, the axis
+// conversion, the blend, the run and strafe decision, the direction, the speed factor, the acceleration slew) was
+// tried and the compiler then lays out the stick's arithmetic differently (other float operations in this
+// -ffp-contract=off unit), so the function stays one piece, in paragraphs.
+void PlayableActor::moveInput(f32 dt, const ControlInput& controlInput) {
     // 0x100EEBC0 (its first argument, 1 from the explore state and state 8: may run). The stick is in
     // the body's frame: x right, y forward.
     HumanPuppet& puppet = *this->puppet();
     const bool canRun = true;
-    const MoveTweakData& tw = tweak_;
-    const bool canMove = true;   // FUN_100F38C0
+    const MoveTweakData& tweak = tweak_;
+    const bool canMove = true;  // FUN_100F38C0
 
     // FUN_100EC380: the Fly cheat's combination (0x100DD180: action 1, LB and RB, with m_CheatMode_Fly) blocks
     // the run and the U-turn while it is held and, every frame, tells the first-person puppet (vt+0xDC, 0x10072530)
@@ -252,156 +324,170 @@ void PlayableActor::moveInput(f32 dt, const ControlInput& in) {
     // (docs/debug_features.md, Fly); with the flag off the whole function is the one false and a vt+0xDC(0) that
     // finds nothing to undo
     const bool blocked = cheatFlyHeld(manager());
-    if (HumanPuppet* first = static_cast<HumanPuppet*>(puppet.puppetOfKind(0)))
-        if (blocked || first->unbound()) first->unboundSet(blocked);
+    if (HumanPuppet* firstPerson = static_cast<HumanPuppet*>(puppet.puppetOfKind(0))) {
+        if (blocked || firstPerson->unbound()) firstPerson->unboundSet(blocked);
+    }
+
     const bool runAllowed = canRun && !blocked;
     rawStick_ = {};
-    Gear::Vec3 v = in.stick;
+    Gear::Vec3 stick = controlInput.stick;
 
     // 0x100E3290 (m_MoveTweaks' CalibrationCurve, profile 0: none in PC_Actor.reflx, so 1)
-    const f32 calibration = calibrationFactor(tweak_.calibration, v);
-    v = {v.x * calibration, v.y * calibration, v.z * calibration};
+    const f32 calibration = calibrationFactor(tweak_.calibration, stick);
+    stick = {stick.x * calibration, stick.y * calibration, stick.z * calibration};
     if (!canMove) {
-        v = {};
+        stick = {};
     } else {
-        rawStick_ = v;
-        if (std::fabs(v.x) < 0.2f) v.x = 0;
-        if (std::fabs(v.y) < 0.2f) v.y = 0;
+        rawStick_ = stick;
+        if (std::fabs(stick.x) < kStickDeadZone) stick.x = 0;
+        if (std::fabs(stick.y) < kStickDeadZone) stick.y = 0;
     }
 
     // The stick's angle from the X axis, folded into 0..90°, through the axis conversion curve
     // (it pulls the stick toward the nearest axis), unfolded
-    const f32 len0 = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
-    const Gear::Vec3 ref{len0, 0, 0};
-    const f32 angle = vecAngle(ref, v, kZ) * 57.295776f;
+    const f32 stickLength = std::sqrt(stick.x * stick.x + stick.y * stick.y + stick.z * stick.z);
+    const Gear::Vec3 reference{stickLength, 0, 0};
+    const f32 angle = vecAngle(reference, stick, kZ) * kDegreesPerRadian;
     const f32 absAngle = std::fabs(angle);
-    f32 a = absAngle;
+    f32 foldedAngle = absAngle;
 
-    if (90.0f < absAngle) a = 180.0f - absAngle;
-    a = evalCurve(tw.axeConvertionFromPadAngle, a, 0.0f);
-    if (90.0f < absAngle) a = 180.0f - a;
-    v = rotateCW(ref, (0.0f <= angle ? 1.0f : -1.0f) * a * -0.017453292f, kZ);
+    if (kQuarterTurnDegrees < absAngle) foldedAngle = kHalfTurnDegrees - absAngle;
+    foldedAngle = evalCurve(tweak.axeConvertionFromPadAngle, foldedAngle, 0.0f);
+    if (kQuarterTurnDegrees < absAngle) foldedAngle = kHalfTurnDegrees - foldedAngle;
+    stick = rotateCW(reference, (0.0f <= angle ? 1.0f : -1.0f) * foldedAngle * -kRadiansPerDegree, kZ);
 
     // Each axis blends toward the input at BlendOnJoyForMove per second (a zero blend snaps)
-    const f32 blend = std::fmin(1.0f, tw.blendOnJoyForMove * dt);
-    blendX_ = blendX_ == 0.0f ? v.x : (v.x - blendX_) * blend + blendX_;
-    blendY_ = blendY_ == 0.0f ? v.y : (v.y - blendY_) * blend + blendY_;
-    v.x = blendX_;
-    v.y = blendY_;
-    blendedStick_ = v;  // the 5th argument 0x100EEBC0 gives back: the look input's move stick
-    f32 mag = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
+    const f32 blend = std::fmin(1.0f, tweak.blendOnJoyForMove * dt);
+    blendX_ = blendX_ == 0.0f ? stick.x : (stick.x - blendX_) * blend + blendX_;
+    blendY_ = blendY_ == 0.0f ? stick.y : (stick.y - blendY_) * blend + blendY_;
+    stick.x = blendX_;
+    stick.y = blendY_;
+    blendedStick_ = stick;  // the 5th argument 0x100EEBC0 gives back: the look input's move stick
+
+    f32 magnitude = std::sqrt(stick.x * stick.x + stick.y * stick.y + stick.z * stick.z);
     const f32 maxSpeed = puppet.maxSpeed();
     uturn_ = false;
-    const f32 fromForward = vecAngle(v, kY, kZ);  // positive when the stick is right of forward
+    const f32 fromForward = vecAngle(stick, kY, kZ);  // positive when the stick is right of forward
 
     // Running: a full stick, pushed forward, with the run action held
     run_ = false;
-    if (0.8f <= mag && tw.runYmaxValue < blendY_) {
+    if (kRunMinStickLength <= magnitude && tweak.runYmaxValue < blendY_) {
         shotReleaseLatch(true);  // 0x100EF10B: the result is not used
-        run_ = in.run;
+        run_ = controlInput.run;
     }
 
     // 0x100EEBC0: the U-turn action (V, action 32) just pressed (held and changed), not in deep
     // water (0x10273F60 on the puppet of kind 0, vt+0x94(0)) and unblocked (FUN_100EC380); the
     // run-strafe branch below asks for it too
-    const Puppet* kind0 = puppet.puppetOfKind(0);
-    const bool deepWater = kind0 && kind0->inDeepWater();
-    if (!deepWater && in.uturn && !blocked) uturn_ = true;
+    const Puppet* kindZero = puppet.puppetOfKind(0);
+    const bool deepWater = kindZero && kindZero->inDeepWater();
+    if (!deepWater && controlInput.uturn && !blocked) uturn_ = true;
+
     f32 strafe = 0;
     if (!runAllowed || !run_) {
         run_ = false;
-        strafe = evalCurve(tw.strafeAngleFromPadAngle, std::fabs(fromForward), 0.0f);
+        strafe = evalCurve(tweak.strafeAngleFromPadAngle, std::fabs(fromForward), 0.0f);
     } else {
-        f32 minPad = tw.runMinPadInputToConsiderStrafing;
-        if (minPad == 0.0f) minPad = 0.1f;
-        if (minPad < mag) {
-            strafe = evalCurve(tw.runStrafeAngleFromPadAngle, std::fabs(fromForward), 0.0f);
-            if (strafe < -0.3f) {
+        f32 minPad = tweak.runMinPadInputToConsiderStrafing;
+        if (minPad == 0.0f) minPad = kRunMinPadDefault;
+
+        if (minPad < magnitude) {
+            strafe = evalCurve(tweak.runStrafeAngleFromPadAngle, std::fabs(fromForward), 0.0f);
+            if (strafe < kRunUTurnStrafeAngle) {
                 strafe = 0;
                 uturn_ = true;
             }
         }
 
-        mag = 1.0f;
+        magnitude = 1.0f;
     }
 
-    f32 k = evalCurve(tw.speedCoefFromPad, mag, mag) * maxSpeed;
-    const Gear::Vec3 local = rotateCW(kY, (fromForward < 0.0f ? -1.0f : 1.0f) * strafe, kZ) * mag;
-    f32 mods = 1.0f;
+    f32 padSpeed = evalCurve(tweak.speedCoefFromPad, magnitude, magnitude) * maxSpeed;
+    const Gear::Vec3 local = rotateCW(kY, (fromForward < 0.0f ? -1.0f : 1.0f) * strafe, kZ) * magnitude;
+    f32 modifiers = 1.0f;
 
-    for (f32 m : speedModifiers_) mods *= m;
-    mods *= k;
+    for (f32 modifier : speedModifiers_) modifiers *= modifier;
+    modifiers *= padSpeed;
 
     // The body's velocity (vt+0x70) and whether it's on the ground (vt+0xCC)
-    Gear::Vec3 vel = puppet.steeringVelocity();
-    vel.z = 0;
-    const f32 hSpeed = std::sqrt(vel.x * vel.x + vel.y * vel.y);
+    Gear::Vec3 velocity = puppet.steeringVelocity();
+    velocity.z = 0;
+    const f32 horizontalSpeed = std::sqrt(velocity.x * velocity.x + velocity.y * velocity.y);
     const bool inAir = !puppet.onGround();
-    Gear::Vec3 dir;
+    Gear::Vec3 direction;
 
-    if (1e-7f < std::fabs(local.x) || 1e-7f < std::fabs(local.y) || 1e-7f < std::fabs(local.z)) {
-        const Gear::Vec3 x = puppet.right(), y = puppet.sight();
-        const Gear::Vec3 w = x * local.x + y * local.y;
-        dir = w * (1.0f / std::sqrt(w.x * w.x + w.y * w.y + w.z * w.z));
+    if (kTinyValue < std::fabs(local.x) || kTinyValue < std::fabs(local.y) || kTinyValue < std::fabs(local.z)) {
+        const Gear::Vec3 right = puppet.right();
+        const Gear::Vec3 sightAxis = puppet.sight();
+        const Gear::Vec3 world = right * local.x + sightAxis * local.y;
+
+        direction = world * (1.0f / std::sqrt(world.x * world.x + world.y * world.y + world.z * world.z));
     }
 
     // The time since the body started moving this way, up to 1 s
-    if (inAir || std::fabs(hSpeed) <= 1e-7f || Gear::dot(vel, dir) < 0.0f) {
+    if (inAir || std::fabs(horizontalSpeed) <= kTinyValue || Gear::dot(velocity, direction) < 0.0f) {
         timerSinceMoved_ = 0;
     } else {
         timerSinceMoved_ += dt;
-        if (1.0f - timerSinceMoved_ < 0.0f) timerSinceMoved_ = 1.0f;
+        if (kTimerSinceMovedMax - timerSinceMoved_ < 0.0f) timerSinceMoved_ = kTimerSinceMovedMax;
     }
 
     // The angle between the sight (horizontal) and the direction
     Gear::Vec3 sight = puppet.sight();
     sight.z = 0;
-    if (std::fabs(sight.x) <= 1e-7f && std::fabs(sight.y) <= 1e-7f) sight = dir;
-    const f32 lengths = Gear::dot(sight, sight) * Gear::dot(dir, dir);
+    if (std::fabs(sight.x) <= kTinyValue && std::fabs(sight.y) <= kTinyValue) sight = direction;
+
+    const f32 lengths = Gear::dot(sight, sight) * Gear::dot(direction, direction);
     f32 strafeAngle;
     if (-lengths < 0.0f) {
-        const f32 c = Gear::dot(sight, dir) / std::sqrt(lengths);
-        strafeAngle = c < 1.0f ? (-1.0f < c ? std::acos(c) : 3.1415927f) : 0.0f;
+        const f32 cosine = Gear::dot(sight, direction) / std::sqrt(lengths);
+        if (cosine < 1.0f) {
+            strafeAngle = -1.0f < cosine ? std::acos(cosine) : kPi;
+        } else {
+            strafeAngle = 0.0f;
+        }
     } else {
         strafeAngle = std::acos(0.0f);
     }
 
-    f32 f = evalCurve(tw.speedFactorFromStrafeAngle, strafeAngle, 1.0f) * mods;
+    f32 speed = evalCurve(tweak.speedFactorFromStrafeAngle, strafeAngle, 1.0f) * modifiers;
     const f32 depth = puppet.waterDepth();
     if (depth <= 0.0f) {
-        if (inAir)
-            f *= tw.speedFactorInAir != 0.0f ? tw.speedFactorInAir : 1.0f;
-        else
-            f *= evalCurve(tw.speedCoefFromTimerSinceMoved, timerSinceMoved_, 1.0f);
+        if (inAir) {
+            speed *= tweak.speedFactorInAir != 0.0f ? tweak.speedFactorInAir : 1.0f;
+        } else {
+            speed *= evalCurve(tweak.speedCoefFromTimerSinceMoved, timerSinceMoved_, 1.0f);
+        }
     } else {
-        f *= evalCurve(tw.speedFactorInWater, depth, 1.0f);
+        speed *= evalCurve(tweak.speedFactorInWater, depth, 1.0f);
     }
 
     // The steering's acceleration scale slews at 4/s toward 0.3 in the air
     f32 target = 1.0f;
     if (inAir) {
-        target = tw.frictionCoefInAir != 0.0f ? tw.frictionCoefInAir : 1.0f;
-    } else if (f < 0.01f) {
-        target = tw.frictionCoefStoppingOnGround != 0.0f ? tw.frictionCoefStoppingOnGround : 1.0f;
+        target = tweak.frictionCoefInAir != 0.0f ? tweak.frictionCoefInAir : 1.0f;
+    } else if (speed < kStoppedSpeedFactor) {
+        target = tweak.frictionCoefStoppingOnGround != 0.0f ? tweak.frictionCoefStoppingOnGround : 1.0f;
     }
 
     const f32 current = puppet.accelScale();
-    const f32 diff = target - current;
-    if (1e-7f < std::fabs(diff)) {
-        f32 step = std::fabs(diff);
-        if (dt * 4.0f - step < 0.0f) step = dt * 4.0f;
-        puppet.accelScaleSet(step * (diff < 0.0f ? -1.0f : 1.0f) + current);
+    const f32 difference = target - current;
+    if (kTinyValue < std::fabs(difference)) {
+        f32 step = std::fabs(difference);
+        if (dt * kAccelScaleSlewPerSecond - step < 0.0f) step = dt * kAccelScaleSlewPerSecond;
+
+        puppet.accelScaleSet(step * (difference < 0.0f ? -1.0f : 1.0f) + current);
     }
 
-    moveVelocity_ = dir * f;
+    moveVelocity_ = direction * speed;
 }
 
 bool PlayableActor::shotReleaseLatch(bool start) {
     // 0x100DD0E0. The puppet's (vt+0xA8(0)) signal list 6012 (0x177C: authored on 15 animations of
     // 0.77 to 1.67 s, among them the Remington 870's shot, action 40; the weapon switches also wait
     // on it, inventory.md)
-    HumanPuppet* p = puppet();
-    const bool live = p && p->signalNow(0x177C);
+    HumanPuppet* humanPuppet = puppet();
+    const bool live = humanPuppet && humanPuppet->signalNow(kShotReleaseSignalList);
     if (!shotLatchSeen_) {
         shotLatchSeen_ = live;
         if (!live) return false;
@@ -410,8 +496,8 @@ bool PlayableActor::shotReleaseLatch(bool start) {
     shotLatchNow_ = !live;
     if (!live && !shotLatchReleased_ && start) {
         // The release (0x100D8570 -> 0x10253DA0) into a handle let go at once (0x10024360)
-        BehaviourHandle h;
-        startResumable(h, 0x21);
+        BehaviourHandle handle;
+        startResumable(handle, kBehaviourShootRelease);
         shotLatchReleased_ = true;
 
         return true;
@@ -424,14 +510,14 @@ f32 PlayableActor::calibrationFactor(MathCurve* curve, const Gear::Vec3& stick) 
     // 0x100E3290 (the move's) and 0x100E33B0 (the look's): 1 unless the stick isn't null (either axis above 1e-7)
     // and the tweak has a curve; then the curve at the stick's direction's angle from X (the unit 2D direction
     // through FUN_10300540 about Z), in degrees, 0 to 360
-    if (1e-07f < std::fabs(stick.x) || 1e-07f < std::fabs(stick.y)) {
+    if (kTinyValue < std::fabs(stick.x) || kTinyValue < std::fabs(stick.y)) {
         const f32 length = std::sqrt(stick.y * stick.y + stick.x * stick.x);
         const f32 inverse = 1.0f / length;
         const Gear::Vec3 direction{inverse * stick.x, inverse * stick.y, inverse * 0.0f};
         const f32 angle = vecAngle(direction, {1, 0, 0}, kZ);
-        f32 degrees = angle * 57.295776f;
+        f32 degrees = angle * kDegreesPerRadian;
 
-        if (angle < 0.0f) degrees = degrees + 360.0f;
+        if (angle < 0.0f) degrees = degrees + kFullTurnDegrees;
         if (curve) return g_AIFunctionTable->MTH_FloatCurve(curve, degrees);
     }
 

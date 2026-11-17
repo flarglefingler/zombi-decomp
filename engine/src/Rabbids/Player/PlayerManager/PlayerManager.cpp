@@ -28,16 +28,103 @@
 #include "Rabbids/UserInterface/GamePad/AppAim/APPAim.h"
 #include "Rabbids/UserInterface/GamePad/MiniMap/MiniMap.h"
 
-// PlayerManager (source): see the parts below.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   PlayerManager.cpp                 (no class of its own)
-//   PlayerManager.cpp                 (no class of its own)
-//   PlayerManager.cpp               (no class of its own)
+// PlayerManager (source): the game's player manager, the Mng_Player model (class rabbids::PlayerManager, DLL
+// registration 0x102DE340): its construction from the model's data, the survivor's identity (the name database, the
+// DNA's texts), the player's actor and camera made and placed at the spawn, the keyboard and mouse read as actions, and
+// the controller's input for the frame. The same file holds `Player`, one of the manager's four player slots: its
+// weapon experience, its camera slots and the GamePad flags the views manager lays out from, and the Prepper pad's
+// level. The rest of the manager is in PlayerManagerInput.cpp, PlayerManagerLists.cpp and PlayerManagerMiniMap.cpp;
+// docs/player.md (Camera, The views, PC controls), docs/gameplay/inventory.md 13.
+// Was: player_manager.cpp, player_cameras.cpp, player_drc_level.cpp.
 
 namespace Rabbids {
 
 namespace {
+
+// The keyboard table and the key reads (DLL 0x10355000, read by 0x10001710, 0x10001840, 0x10001960)
+constexpr i32 kKeySlotCount = 128;   // the table's slots (m_PadMapping_KeyboardMouse has 128 rows)
+constexpr i32 kKeyTab = 9;           // DAT_10355078: Tab, which does not count as changed with a Shift held
+constexpr i32 kKeyLeftShift = 160;   // DAT_10355080
+constexpr i32 kKeyRightShift = 161;  // DAT_10355084
+
+// The action ids beyond the gameplay's (below action::kCount): the menus' group 1 (0x100..0x120, 0x10007220) and the
+// keyboard's group 2 (0x200..0x220), each a range of kGroupActionCount actions (PlayerManager::kMenuActionBase,
+// kGroup2ActionBase and kGroupActionCount, PlayerManager.h), and the menu stick's four keys (0x10004EA0)
+constexpr u32 kMenuStickUpAction = 0x111;
+constexpr u32 kMenuStickDownAction = 0x112;
+constexpr u32 kMenuStickLeftAction = 0x113;
+constexpr u32 kMenuStickRightAction = 0x114;
+
+// The action sets and their masks (0x1000A7B0, 0x101997A0): an action's id is the group in its bits above the low
+// byte and its index in the low byte, whose bit is looked up in two 32-bit words
+constexpr u32 kActionGroupBits = 0xFFFFFF00u;  // the id's bits above its low byte (zero: group 0)
+constexpr u32 kActionIndexMask = 0xFFu;        // the id's low byte
+constexpr i32 kHighestActionBit = 31;          // the search for the group's highest set bit starts here
+constexpr i32 kGroupBitBias = 7;               // group = highest set bit - 7 (0x100 is bit 8: group 1)
+constexpr i32 kLastActionSet = 3;              // the sets 0..3
+constexpr u32 kBitsPerMaskWord = 32;           // an action index below 32 is in word 0, below 64 in word 1
+constexpr u32 kBitIndexMask = 31u;
+
+// The four player slots (+0x10C4 / +0x10C8, 8 bytes each)
+constexpr i32 kPlayerSlotCount = 4;
+
+// Distance when no player is found: FLT_MAX (0x102DB110)
+constexpr f32 kNoPlayerDistance = 3.402822e+38f;
+
+// The reveal's blink "at its end" after init: 99.0 (+0x1198, 0x102DD2B0)
+constexpr f32 kRevealTimeIdle = 99.0f;
+
+// The save's loading mode in which the placed player model exists, single-player (0x102DD1E0)
+constexpr i32 kLoadedModeSinglePlayer = 3;
+
+// The name database's template ids by gender (0x102DA4C0, 0x1026E3A0): 1 and 3 male, 2 and 4 female [I: only the
+// parity is traced; 1 is the casual man (Casual_First_H_M_Reg_Test), 2 the casual woman]
+constexpr i32 kMaleTemplate = 1;
+constexpr i32 kFemaleTemplate = 2;
+constexpr i32 kMaleTemplateAlt = 3;
+constexpr i32 kFemaleTemplateAlt = 4;
+
+// CharacterIdInfos' age class "old" (m_Age, 0x102DA4C0): the old age range instead of the young one
+constexpr i32 kAgeClassOld = 1;
+
+// The picks of a name database row's spawn data (Survivor::spawn: family, template, shape, head, skin set / colour,
+// materials / colours, voice; 0x1026E3A0) and the number of voices
+constexpr size_t kSpawnTemplate = 1;
+constexpr size_t kSpawnShape = 2;
+constexpr size_t kSpawnVoice = 10;
+constexpr u32 kVoiceCount = 3;
+
+// The menus' text ids of the survivor's sex (0x102DA680) [I: named by use; the ids' texts are the localisation's]
+constexpr i32 kSexTextMan = 5;
+constexpr i32 kSexTextWoman = 6;
+
+// The outfit kinds of puppetTemplate (0x102DB3C0): the family's offset and the first survivor's fallback templates
+constexpr i32 kPuppetKindFirstPerson = 1;
+constexpr i32 kPuppetKindThirdPerson = 2;
+
+// The modifier types the new-character preview copies from the template to the placed survivor (0x102D9470, vt+0xAC)
+constexpr i32 kModifierSkeleton = 6;
+constexpr i32 kModifierTable = 7;
+constexpr i32 kModifierShapeManager = 0x45;
+constexpr i32 kModifierSoundKit = 0x16;
+
+// Body parts of the cinematic survivor's Shape_Manager (0x1027B7F0): the backpack (0x102DCDC0), and the part the
+// preview hides (0x1027B7F0(1, 0)) [I: not named by the DLL]
+constexpr u32 kBodyPartBackpack = 8;
+constexpr u32 kBodyPartHiddenInPreview = 1;
+
+// The first survivor's shape in the spawn data of a game without a save (docs/player.md, The arms; the M01a save's)
+constexpr i32 kDefaultSurvivorShape = 18;
+
+// The two puppet contexts of the actor (the first- and the third-person's, 0x1025C270)
+constexpr i32 kPuppetContextCount = 2;
+
+// The game player's weapon handling (0x1019AB40, 0x1019AC20): the six categories 0..5, the levels 0..4
+constexpr u32 kLastWeaponCategory = u32(Player::kWeaponCategoryCount) - 1;
+constexpr u32 kLastWeaponLevel = 4;
+
+// The quest items' Prepper pad (0x10211820, 0x102AA510): the item type whose count is the pad's level
+constexpr i32 kQuestItemPrepperPad = 0x208;
 
 i32 execGetPlayerObject(ai::Model* model, const reflx::MethodParams* params) {
     // 0x102D7470 -> 0x102DF010 -> 0x102DB1E0 -> 0x1019A080:
@@ -71,7 +158,8 @@ reflx::Method g_scrMethods[] = {
 // The keyboard table's slots as Windows virtual keys (DLL 0x10355000, read by 0x10001710);
 // negative entries are mouse button masks (slots 106 / 107, MWUp / MWDn, the wheel's 8 / 16), 0
 // unused (slot 102, bound to Look, is the mouse's movement). Code, not data: the bindings per slot are Mng_Player's.
-constexpr i32 kSlotKeys[128] = {
+// Sixteen slots to a row, slot 0 first.
+constexpr i32 kSlotKeys[kKeySlotCount] = {
     27,  112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 38,  40,  37,  //
     39,  42,  145, 19,  64,  15,  61,  8,   45,  36,  34,  33,  46,  35,  9,   20,  //
     160, 161, 162, 163, 164, 165, 49,  50,  51,  52,  53,  54,  55,  56,  57,  48,  //
@@ -101,18 +189,20 @@ void Player::dnaSet(const reflx::View& source) {
 PlayerManager::PlayerManager(const reflx::View& mng) {
     // 0x102D75F0: DAT_103952F4
     g_instance = this;
-    Tuning m(mng, kClassName);
+
+    Tuning tuning(mng, kClassName);
     forceUseNetworkPlayer_ = mng.boolField("m_ForceUseNetworkPlayer").value_or(false);  // +0x44
-    m_KeyPlayableModelObject = m.u("m_KeyPlayableModelObject");  // PC_Actor.obj
-    cameraModel_ = m.u("m_KeyCameraModelObject");   // CineCAM_mesh.obj
-    m_KeyRebirthCinePlayerModel = m.key("m_KeyRebirthCinePlayerModel");
-    m_YoungAgeMin = m.i("m_YoungAgeMin");
-    youngAgeMax_ = m.i("m_YoungAgeMax");
-    oldAgeMin_ = m.i("m_OldAgeMin");
-    oldAgeMax_ = m.i("m_OldAgeMax");
-    m_Uplay_ScoreToBite = m.u("m_Uplay_ScoreToBite");  // registration 0x102DEA2C
-    m_LoadingSoundBank = m.key("m_LoadingSoundBank");  // +0x1018: SND_Menu_Music_Loading.obj
-    m_LocalizationMenuBank = m.key("m_LocalizationMenuBank");  // +0x1000: the menus' texts' owner
+    m_KeyPlayableModelObject = tuning.u("m_KeyPlayableModelObject");                     // PC_Actor.obj
+    cameraModel_ = tuning.u("m_KeyCameraModelObject");                                   // CineCAM_mesh.obj
+    m_KeyRebirthCinePlayerModel = tuning.key("m_KeyRebirthCinePlayerModel");
+    m_YoungAgeMin = tuning.i("m_YoungAgeMin");
+    youngAgeMax_ = tuning.i("m_YoungAgeMax");
+    oldAgeMin_ = tuning.i("m_OldAgeMin");
+    oldAgeMax_ = tuning.i("m_OldAgeMax");
+    m_Uplay_ScoreToBite = tuning.u("m_Uplay_ScoreToBite");          // registration 0x102DEA2C
+    m_LoadingSoundBank = tuning.key("m_LoadingSoundBank");          // +0x1018: SND_Menu_Music_Loading.obj
+    m_LocalizationMenuBank = tuning.key("m_LocalizationMenuBank");  // +0x1000: the menus' texts' owner
+
     for (size_t i = 0, n = mng.arraySize("m_ItemDiscoveryDialogs"); i < n; i++) {
         const reflx::View row = mng.element("m_ItemDiscoveryDialogs", i);  // +0x1008, 8 bytes a row
         ItemDiscoveryDialog dialog;
@@ -121,10 +211,11 @@ PlayerManager::PlayerManager(const reflx::View& mng) {
         m_ItemDiscoveryDialogs.push_back(dialog);
     }
 
-    m_crvMiniMapRevealBlink = m.key("m_crvMiniMapRevealBlink");  // +0xFF8: MiniMapRevealBlink.crv
+    m_crvMiniMapRevealBlink = tuning.key("m_crvMiniMapRevealBlink");  // +0xFF8: MiniMapRevealBlink.crv
+
     for (size_t i = 0, n = mng.arraySize("m_WogList"); i < n; i++) {
-        const reflx::View w = mng.element("m_WogList", i);
-        wogList_.push_back({enumValue(w, "m_Family"), w.keyField("m_WogKey").value_or(0)});
+        const reflx::View wog = mng.element("m_WogList", i);
+        wogList_.push_back({enumValue(wog, "m_Family"), wog.keyField("m_WogKey").value_or(0)});
     }
 
     for (size_t i = 0, n = mng.arraySize("m_NameDatabase"); i < n; i++) {
@@ -139,8 +230,9 @@ PlayerManager::PlayerManager(const reflx::View& mng) {
     // 0x102DA810 indexes these three packed UTF-16 tables for the survivor's
     // display name when CharacterIdInfos has no explicit profile name.
     auto names = [&](const char* field, std::vector<std::string>& out) {
-        for (size_t i = 0, n = mng.arraySize(field); i < n; ++i)
+        for (size_t i = 0, n = mng.arraySize(field); i < n; ++i) {
             out.push_back(mng.stringElement(field, i).value_or(""));
+        }
     };
 
     names("m_cFemaleFirstNameTab", femaleNames_);
@@ -150,23 +242,27 @@ PlayerManager::PlayerManager(const reflx::View& mng) {
     // The keyboard and mouse table: per key slot, the actions it drives (0x102DDC30)
     const size_t slots = mng.arraySize("m_PadMapping_KeyboardMouse");
     bindings_.resize(slots);
-    for (size_t s = 0; s < slots; s++) {
-        const reflx::View b = mng.element("m_PadMapping_KeyboardMouse", s);
-        for (size_t i = 0, n = b.arraySize("m_BindedActions"); i < n; i++)
-            if (auto a = b.keyElement("m_BindedActions", i)) bindings_[s].push_back(*a);
+    for (size_t slotIndex = 0; slotIndex < slots; slotIndex++) {
+        const reflx::View binding = mng.element("m_PadMapping_KeyboardMouse", slotIndex);
+        for (size_t i = 0, n = binding.arraySize("m_BindedActions"); i < n; i++) {
+            if (auto boundAction = binding.keyElement("m_BindedActions", i))
+                bindings_[slotIndex].push_back(*boundAction);
+        }
     }
 
-    if (slots != 128)
+    if (slots != kKeySlotCount) {
         Gear::logCoded("Rabbids", Gear::Severity::Warning, 9008,
                        "rabbids::PlayerManager: %zu keyboard slots, expected 128", slots);
+    }
 
     // The pads' tables: per button group, its actions (the HUD's icons, 0x1012F200)
     auto pad = [&](const char* name, std::vector<std::vector<u32>>& out) {
         out.resize(mng.arraySize(name));
-        for (size_t g = 0; g < out.size(); g++) {
-            const reflx::View b = mng.element(name, g);
-            for (size_t i = 0, n = b.arraySize("m_BindedActions"); i < n; i++)
-                if (auto a = b.keyElement("m_BindedActions", i)) out[g].push_back(*a);
+        for (size_t group = 0; group < out.size(); group++) {
+            const reflx::View binding = mng.element(name, group);
+            for (size_t i = 0, n = binding.arraySize("m_BindedActions"); i < n; i++) {
+                if (auto boundAction = binding.keyElement("m_BindedActions", i)) out[group].push_back(*boundAction);
+            }
         }
     };
 
@@ -182,7 +278,7 @@ PlayerManager::~PlayerManager() {
     // [I] Its actor no longer tells it of its destruction (the worlds' swap can leave two managers,
     // docs/deviations.md T220)
     if (actor_) actor_->setManager(nullptr);
-    for (SonarActor* a : sonarActors_) a->listedIn = nullptr;
+    for (SonarActor* sonarActor : sonarActors_) sonarActor->listedIn = nullptr;
 }
 
 void PlayerManager::init() {
@@ -199,7 +295,7 @@ void PlayerManager::init() {
     objectives_.clear();   // +0x112C (0x101E1310)
     dangers_.clear();      // +0x113C (0x10293B30)
     doors_.clear();        // +0x111C
-    for (SonarActor* a : sonarActors_) a->listedIn = nullptr;
+    for (SonarActor* sonarActor : sonarActors_) sonarActor->listedIn = nullptr;
     sonarActors_.clear();  // +0x115C
 
     // (+0x1164, +0x1170's neighbour, set to 0: nothing here is that word)
@@ -207,7 +303,7 @@ void PlayerManager::init() {
     // The minimap's floor events are due (+0x1194 := 1) and the reveal's blink is at its end
     // (+0x1198 := 99.0, +0x119C := 0: not waiting, not blinking)
     floorsChanged_ = true;
-    revealTime_ = 99.0f;
+    revealTime_ = kRevealTimeIdle;
     revealWaiting_ = false;
     revealBlinking_ = false;
     //
@@ -225,7 +321,7 @@ void PlayerManager::init() {
 void PlayerManager::start() {
     // 0x102DD1E0
     Universe* universe = Universe::instance();
-    if (!universe || universe->loading().loadedMode() != 3) return;
+    if (!universe || universe->loading().loadedMode() != kLoadedModeSinglePlayer) return;
     SaveManager& saves = universe->saves();
 
     // 0x102DD1E0 calls 0x102D9470 whenever the placed model is loaded in
@@ -240,8 +336,10 @@ void PlayerManager::start() {
     // say whether 0x102D9470's preview still exists [I, T120].
     Shape_Manager* cineShape = cinePlayer ? instanceOf<Shape_Manager>(cinePlayer) : nullptr;
     if (cinePlayer && (cinePlayer != preparedCinePlayer_ || !cineShape || !cineShape->puppetAssigned()) &&
-        (!flow || !(flow->flags() & GameFlow::kFlagMultiplayer)))
+        (!flow || !(flow->flags() & GameFlow::kFlagMultiplayer))) {
         cinePreview(cinePlayer, saves);
+    }
+
     if (saves.newCharacter()) {
         // 0x101BD1A0: the new survivor's identity (0x102DA4C0, after the preview's picks), then
         // 0x101BFCC0: the name index, the identity, the spawn data, newCharacter cleared
@@ -252,6 +350,7 @@ void PlayerManager::start() {
         identity.woman = ids.boolField("m_IsWoman").value_or(false);
         identity = survivorIdentityDraw(saves.survivorIndex(), enumValue(dna.structField("m_SpawnData"), "m_Template"),
                                         identity);
+
         saves.newCharacterIdentitySet(identity.firstName, identity.lastName, identity.job, identity.age,
                                       identity.woman);
         saves.newCharacterClear();
@@ -260,28 +359,33 @@ void PlayerManager::start() {
 
 PlayerManager::Identity PlayerManager::survivorIdentityDraw(u32 index, i32 templateId, Identity identity) const {
     // 0x102DA4C0
-    if (templateId == 1 || templateId == 3)
+    if (templateId == kMaleTemplate || templateId == kMaleTemplateAlt) {
         identity.woman = false;
-    else if (templateId == 2 || templateId == 4)
+    } else if (templateId == kFemaleTemplate || templateId == kFemaleTemplateAlt) {
         identity.woman = true;
+    }
 
     // (a table's size 0 would divide by zero in the DLL; the shipped tables hold 100 names each)
     auto draw = [](size_t size) -> i32 {
-        const u32 r = g_zd_Random.step();
-        return size ? i32(r % u32(size)) : 0;
+        const u32 value = g_zd_Random.step();
+        return size ? i32(value % u32(size)) : 0;
     };
+
     identity.firstName = draw((identity.woman ? femaleNames_ : maleNames_).size());
     identity.lastName = draw(lastNames_.size());
+
     const reflx::View tables = index < m_NameDatabase.size() ? m_NameDatabase[index].spawn : reflx::View{};
     size_t jobs = tables.arraySize("m_cJobTabIdInTxd");
     if (!jobs) jobs = tables.arraySize("m_cJobTab");
     if (jobs) identity.job = draw(jobs);
-    const bool old = tables.i32Field("m_Age").value_or(0) == 1;
-    const i32 lo = old ? oldAgeMin_ : m_YoungAgeMin, hi = old ? oldAgeMax_ : youngAgeMax_;
-    const u32 r = g_zd_Random.step();
-    const i32 range = hi - lo < 0 ? lo - hi : hi - lo;
 
-    identity.age = (range ? i32(r % u32(range)) : 0) + lo;
+    const bool old = tables.i32Field("m_Age").value_or(0) == kAgeClassOld;
+    const i32 ageMin = old ? oldAgeMin_ : m_YoungAgeMin;
+    const i32 ageMax = old ? oldAgeMax_ : youngAgeMax_;
+    const u32 randomStep = g_zd_Random.step();
+    const i32 range = ageMax - ageMin < 0 ? ageMin - ageMax : ageMax - ageMin;
+
+    identity.age = (range ? i32(randomStep % u32(range)) : 0) + ageMin;
     return identity;
 }
 
@@ -308,7 +412,7 @@ std::string PlayerManager::survivorJob(const reflx::View& dna) const {
 std::string PlayerManager::survivorSex(const reflx::View& dna) const {
     // 0x102DA680
     const bool woman = dna.structField("idInfos").boolField("m_IsWoman").value_or(false);
-    return StringStruct::textOf(object, 1, woman ? 6 : 5, 0);  // 0x10006150 / 0x10010D10 on +0x1C
+    return StringStruct::textOf(object, 1, woman ? kSexTextWoman : kSexTextMan, 0);  // 0x10006150 / 0x10010D10 on +0x1C
 }
 
 OBJ* PlayerManager::cinePlayerObject() const {
@@ -320,7 +424,7 @@ void PlayerManager::cinePreview(OBJ* cinePlayer, SaveManager& saves) {
     // 0x102D9470. The name database entry's +0xE4 key (a third-person object of its own) is 0 in
     // all 29 shipped entries, so the template is always the outfit manager's (0x102BD420(family + 2,
     // template, shape)).
-    OBJ* model = puppetTemplate(2, saves.family(), saves.kind());
+    OBJ* model = puppetTemplate(kPuppetKindThirdPerson, saves.family(), saves.kind());
     if (!model) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
 
@@ -332,19 +436,22 @@ void PlayerManager::cinePreview(OBJ* cinePlayer, SaveManager& saves) {
     // vt+0xAC: the copies a previous preview inserted go first, then the skeleton, the table and
     // the Shape_Manager at 0, 1 and 2 (vt+0xA0)
     cinePlayer->mdfCopiesRemove();
-    cinePlayer->mdfCopy(preview, 6, 0, 0);
-    cinePlayer->mdfCopy(preview, 7, 0, 1);
-    cinePlayer->mdfCopy(preview, 0x45, 0, 2);
+    cinePlayer->mdfCopy(preview, kModifierSkeleton, 0, 0);
+    cinePlayer->mdfCopy(preview, kModifierTable, 0, 1);
+    cinePlayer->mdfCopy(preview, kModifierShapeManager, 0, 2);
 
     // The survivor's voice: the characters manager's sound bank object's (0x102BCE30: its +0xF4's
     // object) sound kits of ID 0 and 1 at 3 and 4
-    if (const CharactersCyclingManager* ccm = CharactersCyclingManager::instance())
-        if (const ai::Model* bank = ccm->soundBankObject(); bank && bank->object) {
-            cinePlayer->mdfCopy(bank->object, 0x16, 0, 3);
-            cinePlayer->mdfCopy(bank->object, 0x16, 1, 4);
+    if (const CharactersCyclingManager* cyclingManager = CharactersCyclingManager::instance()) {
+        if (const ai::Model* bank = cyclingManager->soundBankObject(); bank && bank->object) {
+            cinePlayer->mdfCopy(bank->object, kModifierSoundKit, 0, 3);
+            cinePlayer->mdfCopy(bank->object, kModifierSoundKit, 1, 4);
         }
+    }
+
     ai.OBJ_ControlOldPosSet(cinePlayer, 1);
     cinePlayer->reinit();  // vt+0xB0
+
     Shape_Manager* shapes = instanceOf<Shape_Manager>(cinePlayer);  // 0x100717C0
     if (shapes) {
         // RenderControlChange_CB (0x102788D0) hooked on its own AI modifier for 0x17FFFF and
@@ -368,7 +475,7 @@ void PlayerManager::cinePreview(OBJ* cinePlayer, SaveManager& saves) {
         // (0x101BCCE0 -> 0x10210B00 -> 0x102DCDC0); the head and accessory neither applied nor
         // rendered (0x10278EB0(0, 0)): the copied Neck head and its table link stay (release()
         // would destroy them); +0xF1 set, so no channel call is queued or rain switched on
-        shapes->partsShow(1, false);
+        shapes->partsShow(kBodyPartHiddenInPreview, false);
         cineBackpackShow(APPQuestItems::backpackSize(saves.backpackItem()));
         shapes->partsControlSet(false, false);
         shapes->noChannelsSet();
@@ -386,23 +493,25 @@ void PlayerManager::cineBackpackShow(i32 level) {
     OBJ* cine = cinePlayerObject();
     Shape_Manager* shapes = cine ? instanceOf<Shape_Manager>(cine) : nullptr;
     if (!shapes) return;
-    shapes->partsShow(8, -1 < level);
-    if (-1 < level) shapes->partMaterialLevelSet(8, 0, level);
+    shapes->partsShow(kBodyPartBackpack, -1 < level);
+    if (-1 < level) shapes->partMaterialLevelSet(kBodyPartBackpack, 0, level);
 }
 
 PlayerManager* PlayerManager::instance() { return g_instance; }
 
 u32 PlayerManager::wogOf(i32 family) const {
     // 0x102DB6C0: the first entry of that family's value
-    for (const WogData& w : wogList_)
-        if (w.family == family) return w.wog;
+    for (const WogData& wog : wogList_) {
+        if (wog.family == family) return wog.wog;
+    }
+
     return 0;  // DAT_10397C98
 }
 
 std::vector<u8> PlayerManager::survivorUsed() const {
     std::vector<u8> result;
     result.reserve(m_NameDatabase.size());
-    for (const NameEntry& e : m_NameDatabase) result.push_back(e.used);
+    for (const NameEntry& entry : m_NameDatabase) result.push_back(entry.used);
     return result;
 }
 
@@ -416,12 +525,12 @@ std::string PlayerManager::survivorName(const reflx::View& dna) const {
     const reflx::View identity = dna.structField("idInfos");
     const bool woman = identity.boolField("m_IsWoman").value_or(false);
     const auto& first = woman ? femaleNames_ : maleNames_;
-    const u32 fi = identity.u32Field("m_FirstName").value_or(0);
-    const u32 li = identity.u32Field("m_LastName").value_or(0);
-    const std::string a = fi < first.size() ? first[fi] : "Unknown";
-    const std::string b = li < lastNames_.size() ? lastNames_[li] : "Unknown";
+    const u32 firstIndex = identity.u32Field("m_FirstName").value_or(0);
+    const u32 lastIndex = identity.u32Field("m_LastName").value_or(0);
+    const std::string firstName = firstIndex < first.size() ? first[firstIndex] : "Unknown";
+    const std::string lastName = lastIndex < lastNames_.size() ? lastNames_[lastIndex] : "Unknown";
 
-    return a + " " + b;
+    return firstName + " " + lastName;
 }
 
 PlayerManager::Survivor PlayerManager::survivorNext(i32 current, std::vector<u8>& used) {
@@ -430,11 +539,12 @@ PlayerManager::Survivor PlayerManager::survivorNext(i32 current, std::vector<u8>
     Survivor result;
     if (m_NameDatabase.empty()) return result;
     if (used.size() == m_NameDatabase.size()) survivorUsedSet(used);
+
     size_t index = size_t(current < 0 ? 0 : current) % m_NameDatabase.size();
     for (size_t i = 0; i < m_NameDatabase.size(); i++) {
         index = (index + 1) % m_NameDatabase.size();
-        const NameEntry& e = m_NameDatabase[index];
-        if (e.reusable || !e.used) break;
+        const NameEntry& candidate = m_NameDatabase[index];
+        if (candidate.reusable || !candidate.used) break;
     }
 
     NameEntry& entry = m_NameDatabase[index];
@@ -448,7 +558,7 @@ PlayerManager::Survivor PlayerManager::survivorNext(i32 current, std::vector<u8>
                             "m_SkinSetTab",    "m_SkinColorTab",   "m_UpBodyMatTab", "m_UpBodyColorTab",
                             "m_LowBodyMatTab", "m_LowBodyColorTab"};
 
-    result.spawn[2] = -1;
+    result.spawn[kSpawnShape] = -1;
     for (size_t fieldIndex = 0; fieldIndex < std::size(tables); fieldIndex++) {
         const size_t count = data.arraySize(tables[fieldIndex]);
         if (!count) continue;
@@ -458,33 +568,36 @@ PlayerManager::Survivor PlayerManager::survivorNext(i32 current, std::vector<u8>
                                                    : i32(data.keyElement(tables[fieldIndex], choice).value_or(0));
     }
 
-    result.spawn[10] = i32(g_zd_Random.step() % 3);
-    result.woman = result.spawn[1] == 2 || result.spawn[1] == 4;
+    result.spawn[kSpawnVoice] = i32(g_zd_Random.step() % kVoiceCount);
+    result.woman =
+        result.spawn[kSpawnTemplate] == kFemaleTemplate || result.spawn[kSpawnTemplate] == kFemaleTemplateAlt;
     entry.used = true;
     used = survivorUsed();
 
     return result;
 }
 
-bool PlayerManager::actionAllowed(i32 set, u32 action) {
+bool PlayerManager::actionAllowed(i32 set, u32 actionId) {
     // 0x1000A7B0. The masks (the controller's +0x8 + 8 × set, then +0xC) as 0x101997A0 fills them
     // once: set 0 every bit of both words, set 1 0x7FFF3FFF (not bits 14, 15 and 31), set 2 0x1FF,
     // set 3 none
+    // Rows: the sets 0..3; columns: word 0 (the actions 0..31) and word 1 (32..63)
     static constexpr u32 kMasks[4][2] = {{0xFFFFFFFFu, 0xFFFFFFFFu}, {0x7FFF3FFFu, 0}, {0x1FFu, 0}, {0, 0}};
 
     // The action's group: 0 below 0x100, else the highest set bit's index less 7
     i32 group = 0;
-    if (action & 0xFFFFFF00u) {
-        i32 bit = 31;
-        while (!((action >> bit) & 1u)) bit--;
-        group = bit - 7;
+    if (actionId & kActionGroupBits) {
+        i32 highestBit = kHighestActionBit;
+        while (!((actionId >> highestBit) & 1u)) highestBit--;
+        group = highestBit - kGroupBitBias;
     }
 
-    if (set < 0 || set > 3 || set != group) return false;
-    const u32 low = action & 0xFFu;
-    const u32 bit = 1u << (low & 31);
-    if (low < 32) return (bit & kMasks[set][0]) != 0;
-    if (low < 64) return (bit & kMasks[set][1]) != 0;
+    if (set < 0 || set > kLastActionSet || set != group) return false;
+
+    const u32 low = actionId & kActionIndexMask;
+    const u32 actionBit = 1u << (low & kBitIndexMask);
+    if (low < kBitsPerMaskWord) return (actionBit & kMasks[set][0]) != 0;
+    if (low < 2 * kBitsPerMaskWord) return (actionBit & kMasks[set][1]) != 0;
 
     return false;  // (past 63 the DLL's masks are both 0)
 }
@@ -492,7 +605,8 @@ bool PlayerManager::actionAllowed(i32 set, u32 action) {
 bool slotKeyJustPressed(i32 slot, bool force) {
     // 0x100015C0
     if (!force && g_io_Interface && !g_io_Interface->windowActive()) return false;
-    if (slot < 0 || slot >= 128) return false;
+    if (slot < 0 || slot >= kKeySlotCount) return false;
+
     const i32 key = kSlotKeys[slot];
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (key < 0) {
@@ -503,11 +617,12 @@ bool slotKeyJustPressed(i32 slot, bool force) {
     return ai.IO_KeyboardKeyJustPressed(key) != 0;
 }
 
-bool PlayerManager::actionKeyHeld(u32 action) const {
+bool PlayerManager::actionKeyHeld(u32 actionId) const {
     // 0x10001A80's key half: the action's key (0x10001710: its slot in the action table, then
     // 0x10355000), a key by IO_KeyboardKeyPressed, a mouse button by IO_MouseButtonPressed
-    const i32 slot = keySlot(i32(action));
-    if (slot < 0 || slot >= 128) return false;
+    const i32 slot = keySlot(i32(actionId));
+    if (slot < 0 || slot >= kKeySlotCount) return false;
+
     const i32 key = kSlotKeys[slot];
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (key > 0) return ai.IO_KeyboardKeyPressed(key) != 0;
@@ -516,17 +631,19 @@ bool PlayerManager::actionKeyHeld(u32 action) const {
     return false;
 }
 
-bool PlayerManager::actionKeyChanged(u32 action) const {
+bool PlayerManager::actionKeyChanged(u32 actionId) const {
     // 0x10001840 | 0x10001960's key half: just pressed or just released, Tab not counting with a
     // Shift held (DAT_10355078 = 9, DAT_10355080 / 84 = 160 / 161)
-    const i32 slot = keySlot(i32(action));
-    if (slot < 0 || slot >= 128) return false;
+    const i32 slot = keySlot(i32(actionId));
+    if (slot < 0 || slot >= kKeySlotCount) return false;
+
     const i32 key = kSlotKeys[slot];
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (key > 0) {
-        const bool shift = ai.IO_KeyboardKeyPressed(160) != 0 || ai.IO_KeyboardKeyPressed(161) != 0;
+        const bool shift =
+            ai.IO_KeyboardKeyPressed(kKeyLeftShift) != 0 || ai.IO_KeyboardKeyPressed(kKeyRightShift) != 0;
         return (ai.IO_KeyboardKeyJustPressed(key) != 0 || ai.IO_KeyboardKeyJustReleased(key) != 0) &&
-               !(key == 9 && shift);
+               !(key == kKeyTab && shift);
     }
 
     if (key < 0) return ai.IO_MouseButtonJustPressed(-key) != 0 || ai.IO_MouseButtonJustReleased(-key) != 0;
@@ -537,23 +654,24 @@ Player* PlayerManager::nearestPlayer(Gear::Vec3 pos, f32* distance) {
     // 0x102DB110: the four slots (+0x10C4 active, +0x10C8 the player), each player's actor's object
     // (0x1019A080: +0x44's +0x1C) at its position (vt+0x18)
 #pragma clang fp contract(off)
-    Player* best = nullptr;
-    f32 bestD2 = 3.402822e+38f;
-    for (int i = 0; i < 4; i++) {
-        Player* p = slot(i);
-        if (!p || !p->actor || !p->actor->object) continue;
-        const Gear::Vec3 at = p->actor->object->posGet();
-        const f32 d2 =
+    Player* nearest = nullptr;
+    f32 nearestDistanceSquared = kNoPlayerDistance;
+    for (int i = 0; i < kPlayerSlotCount; i++) {
+        Player* candidate = slot(i);
+        if (!candidate || !candidate->actor || !candidate->actor->object) continue;
+
+        const Gear::Vec3 at = candidate->actor->object->posGet();
+        const f32 distanceSquared =
             (pos.x - at.x) * (pos.x - at.x) + (pos.y - at.y) * (pos.y - at.y) + (pos.z - at.z) * (pos.z - at.z);
 
-        if (d2 < bestD2) {
-            bestD2 = d2;
-            best = p;
+        if (distanceSquared < nearestDistanceSquared) {
+            nearestDistanceSquared = distanceSquared;
+            nearest = candidate;
         }
     }
 
-    *distance = best ? std::sqrt(bestD2) : 3.402822e+38f;
-    return best;
+    *distance = nearest ? std::sqrt(nearestDistanceSquared) : kNoPlayerDistance;
+    return nearest;
 }
 
 void PlayerManager::playersRemove() {
@@ -578,7 +696,7 @@ void PlayerManager::playerSpawn(u32 index) {
     // 0x102D93A0: an active slot's player; 0x102DDBA0(&player) [I] not mirrored; state 1 (the
     // commander's model, +0x10C0) or m_ForceUseNetworkPlayer (the playable model, +0x10BC): the entity
     // manager's request of a copy, its callback 0x102DC1D0 making the player
-    if (index >= 4 || index != 0 || !active_) return;
+    if (index >= u32(kPlayerSlotCount) || index != 0 || !active_) return;
 
     // 0x601BC0 deletes the previous area's duplicated player and inventory before the next
     // set-up's 0x102D93A0 request. The host has no general duplicate sweep yet; retire this
@@ -596,16 +714,19 @@ void PlayerManager::playerSpawn(u32 index) {
 
         if (Weapon_Entity* kick = actor_->frontKick()) ai.OBJ_DestroyRequest(kick->object);
         if (OBJ* torch = actor_->flashLightObject()) ai.OBJ_DestroyRequest(torch);
-        for (int i = 0; i < 2; i++)
-            if (OBJ* p = actor_->puppetContextObject(i)) {
+
+        for (int i = 0; i < kPuppetContextCount; i++) {
+            if (OBJ* puppetObject = actor_->puppetContextObject(i)) {
                 // 0x1025C270 releases the active puppet's Shape_Manager before destroying its
                 // object. Our player replacement also retires the cached inactive puppet, whose
                 // copied head is a separate world object linked through TBL_LinkCreate
                 // (0x10278FD0). Give it the same 0x1027AF40 release path or that head remains
                 // after the old puppet goes, detached from its table.
-                if (Shape_Manager* shapes = instanceOf<Shape_Manager>(p)) shapes->release();
-                ai.OBJ_DestroyRequest(p);
+                if (Shape_Manager* shapes = instanceOf<Shape_Manager>(puppetObject)) shapes->release();
+                ai.OBJ_DestroyRequest(puppetObject);
             }
+        }
+
         if (camera_) ai.OBJ_DestroyRequest(camera_->object);
         ai.OBJ_DestroyRequest(actor_->object);
         actor_ = nullptr;
@@ -636,7 +757,7 @@ void PlayerManager::actorDestroyed(PlayableActor* actor) {
     player_.cameras.fill(nullptr);
 }
 
-void PlayerManager::playerPlace(u32 index, const Gear::Mat4& m) {
+void PlayerManager::playerPlace(u32 index, const Gear::Mat4& placement) {
     // 0x102DC6D0: an active slot's player with an actor (+0x44): its network entity's vt+0x3C (none
     // here), else the actor's vt+0x58 with the matrix's position and axes (spawn() stands in)
     if (index != 0 || !active_ || !actor_) return;
@@ -645,7 +766,7 @@ void PlayerManager::playerPlace(u32 index, const Gear::Mat4& m) {
     // makes another actor, whose first placement must use the destination world's start.
     const bool useOverride = hasStartOverride_ && !startOverrideUsed_;
     if (useOverride) startOverrideUsed_ = true;
-    spawn(useOverride ? startOverride_ : m);
+    spawn(useOverride ? startOverride_ : placement);
 }
 
 bool PlayerManager::createPlayer() {
@@ -718,22 +839,30 @@ OBJ* PlayerManager::puppetTemplate(i32 kind, i32 family, i32 outfit) const {
     // and its template (0x102BD420: the first survivor family 12 template 1, Casual_First_H_M_Reg_Test,
     // the casual woman template 2, Casual_First_F_M_Reg). The spawn data is the save's. Without
     // a save or a characters manager, the first survivor's templates by name
-    if (family != 0)
-        if (const CharactersCyclingManager* ccm = CharactersCyclingManager::instance())
-            if (OBJ* o = ccm->outfitTemplate(family + kind, outfit)) return o;
-    const char* name = kind == 1 ? kCasualMan : kind == 2 ? kCasualManThird : nullptr;
+    if (family != 0) {
+        if (const CharactersCyclingManager* cyclingManager = CharactersCyclingManager::instance()) {
+            if (OBJ* outfitObject = cyclingManager->outfitTemplate(family + kind, outfit)) return outfitObject;
+        }
+    }
+
+    // (a nested ternary: an if chain compiles to branches instead of selects)
+    const char* name = kind == kPuppetKindFirstPerson   ? kCasualMan
+                       : kind == kPuppetKindThirdPerson ? kCasualManThird
+                                                        : nullptr;
 
     return name ? g_ai_EngineInterface->objectGetByName(name) : nullptr;
 }
 
 Shape_Manager::SpawnData PlayerManager::survivorSpawnData() const {
     const SaveManager* saves = Universe::instance() ? &Universe::instance()->saves() : nullptr;
-    if (saves)
+    if (saves) {
         if (const reflx::View spawn = saves->spawnData(); spawn.valid()) return Shape_Manager::spawnDataOf(spawn);
-    Shape_Manager::SpawnData d;
-    d.shape = 18;
+    }
 
-    return d;
+    Shape_Manager::SpawnData spawnData;
+    spawnData.shape = kDefaultSurvivorShape;
+
+    return spawnData;
 }
 
 void PlayerManager::spawn(const Gear::Mat4& start) {
@@ -744,14 +873,14 @@ void PlayerManager::spawn(const Gear::Mat4& start) {
     Gear::Vec3 sight{start.at(0, 1), start.at(1, 1), start.at(2, 1)};
     sight = Gear::normalize(sight - up * Gear::dot(sight, up));
     const Gear::Vec3 right = Gear::cross(sight, up);
-    Gear::Mat4 m = Gear::Mat4::identity();
+    Gear::Mat4 placement = Gear::Mat4::identity();
     const Gear::Vec3 axes[3] = {right, sight, up};
 
-    for (int c = 0; c < 3; c++) {
-        m.at(0, c) = axes[c].x;
-        m.at(1, c) = axes[c].y;
-        m.at(2, c) = axes[c].z;
-        m.at(c, 3) = start.at(c, 3);
+    for (int column = 0; column < 3; column++) {
+        placement.at(0, column) = axes[column].x;
+        placement.at(1, column) = axes[column].y;
+        placement.at(2, column) = axes[column].z;
+        placement.at(column, 3) = start.at(column, 3);
     }
 
     // 0x100E2BD0, the first spawn: the save manager's player state applied (0x101BE380: its
@@ -776,11 +905,11 @@ void PlayerManager::spawn(const Gear::Mat4& start) {
 
     // (then the front kick's weapon, +0x91C's copy: made with the actor, createPlayer, T71 (6))
     if (first && hasInventoryState_) actor_->inventoryLoad(inventoryState_);
-    if (HumanPuppet* p = actor_->puppet()) p->setMatrix(m);
+    if (HumanPuppet* currentPuppet = actor_->puppet()) currentPuppet->setMatrix(placement);
 
     // The actor's object there too, the puppet's position and the fall's reference kept
     // (0x10255A20; the actor follows its puppet after every frame, AfterPhysics_CB)
-    actor_->object->matrixSetM44(&m);
+    actor_->object->matrixSetM44(&placement);
     actor_->placed();
 
     // The game flow's spawn applies and renders the player's objects, which their files leave out
@@ -805,7 +934,7 @@ void PlayerManager::spawn(const Gear::Mat4& start) {
 
 void PlayerManager::teleport(const Gear::Mat4& to) {
     spawn(to);
-    if (HumanPuppet* p = actor_ ? actor_->puppet() : nullptr) p->stopDyn();
+    if (HumanPuppet* currentPuppet = actor_ ? actor_->puppet() : nullptr) currentPuppet->stopDyn();
 }
 
 void PlayerManager::readActions() {
@@ -831,38 +960,44 @@ void PlayerManager::readActions() {
 
     // The "changed" test (0x10001840 | 0x10001960): just pressed or just released; Tab doesn't
     // count with a Shift held (DAT_10355078 = 9 with DAT_10355080 / 84 = 160 / 161)
-    const bool shift = ai.IO_KeyboardKeyPressed(160) != 0 || ai.IO_KeyboardKeyPressed(161) != 0;
-    for (size_t s = 0; s < bindings_.size() && s < 128; s++) {
-        const i32 key = kSlotKeys[s];
+    const bool shift = ai.IO_KeyboardKeyPressed(kKeyLeftShift) != 0 || ai.IO_KeyboardKeyPressed(kKeyRightShift) != 0;
+    for (size_t slotIndex = 0; slotIndex < bindings_.size() && slotIndex < kKeySlotCount; slotIndex++) {
+        const i32 key = kSlotKeys[slotIndex];
+
+        // (a nested ternary: an if chain compiles to other instructions)
         const bool down = key > 0   ? ai.IO_KeyboardKeyPressed(key) != 0
                           : key < 0 ? ai.IO_MouseButtonPressed(-key) != 0
                                     : false;
-        bool changed = false;
+        bool justChanged = false;
 
-        if (key > 0)
-            changed = (ai.IO_KeyboardKeyJustPressed(key) != 0 || ai.IO_KeyboardKeyJustReleased(key) != 0) &&
-                      !(key == 9 && shift);
-        else if (key < 0)
-            changed = ai.IO_MouseButtonJustPressed(-key) != 0 || ai.IO_MouseButtonJustReleased(-key) != 0;
-        for (u32 a : bindings_[s]) {
-            if (a - 0x100 < 0x21) {
-                if (down) menuHeld_[a - 0x100] = menuKeyHeld_[a - 0x100] = true;
-                if (changed) menuChanged_[a - 0x100] = menuKeyChanged_[a - 0x100] = true;
+        if (key > 0) {
+            justChanged = (ai.IO_KeyboardKeyJustPressed(key) != 0 || ai.IO_KeyboardKeyJustReleased(key) != 0) &&
+                          !(key == kKeyTab && shift);
+        } else if (key < 0) {
+            justChanged = ai.IO_MouseButtonJustPressed(-key) != 0 || ai.IO_MouseButtonJustReleased(-key) != 0;
+        }
+
+        for (u32 boundAction : bindings_[slotIndex]) {
+            const u32 menuIndex = boundAction - kMenuActionBase;
+            if (menuIndex < kGroupActionCount) {
+                if (down) menuHeld_[menuIndex] = menuKeyHeld_[menuIndex] = true;
+                if (justChanged) menuChanged_[menuIndex] = menuKeyChanged_[menuIndex] = true;
             }
 
-            if (a - 0x200 < 0x21) {
-                if (down) group2Held_[a - 0x200] = true;
-                if (changed) group2Changed_[a - 0x200] = true;
+            const u32 group2Index = boundAction - kGroup2ActionBase;
+            if (group2Index < kGroupActionCount) {
+                if (down) group2Held_[group2Index] = true;
+                if (justChanged) group2Changed_[group2Index] = true;
             }
 
-            if (a >= action::kCount) continue;
+            if (boundAction >= action::kCount) continue;
 
             // An action whose binding is a short trigger press (action 9, the push) reads its
             // listener's state, which the pad's read below sets, whatever its key does
             // (0x10005070, 0x10005A50); the key only feeds that listener's timer
-            if (keyBypassed(a)) continue;
-            if (down) held_[a] = true;
-            if (changed) changed_[a] = true;
+            if (keyBypassed(boundAction)) continue;
+            if (down) held_[boundAction] = true;
+            if (justChanged) changed_[boundAction] = true;
         }
     }
 
@@ -875,15 +1010,22 @@ bool PlayerManager::menuStick(Gear::Vec3* out) const {
     *out = {};
     if (actionSet_ != 1 || cinematicLocksInputs()) return false;
     if (g_io_Interface) g_io_Interface->padStick(out, player_.pad, options.leftHanded ? 1 : 0);
-    auto held = [&](u32 a) { return menuKeyHeld_[a - 0x100]; };  // (the keys over the stick)
-    if (held(0x111))
+
+    // (the keys over the stick)
+    auto keyHeld = [&](u32 menuAction) { return menuKeyHeld_[menuAction - kMenuActionBase]; };
+
+    if (keyHeld(kMenuStickUpAction)) {
         out->y = 1;
-    else if (held(0x112))
+    } else if (keyHeld(kMenuStickDownAction)) {
         out->y = -1;
-    if (held(0x114))
+    }
+
+    if (keyHeld(kMenuStickRightAction)) {
         out->x = 1;
-    else if (held(0x113))
+    } else if (keyHeld(kMenuStickLeftAction)) {
         out->x = -1;
+    }
+
     out->z = 0;
 
     return true;
@@ -929,34 +1071,42 @@ ControlInput PlayerManager::controlInput() {
     // its touch: the frame's events, the pointer and the zones (PlayerManagerInput.cpp) [I: after
     // the actions' read here, where the pad pointer's bindings are this frame's]
     touchUpdate(g_AIFunctionTable->TIME_GetDT());
-    ControlInput c;
+    ControlInput input;
 
     // 0x10004860: the dead-zoned left stick, with W/S and D/A over its axes (W and D win), while
     // the controller's set is the move's group, 0 (0x1000A7B0; in the scope's set 1 the explore
     // reads no move)
-    if (g_io_Interface && actionSet_ == 0) g_io_Interface->padStick(&c.stick, player_.pad, options.leftHanded ? 1 : 0);
-    if (held(action::Forward))
-        c.stick.y = 1;
-    else if (held(action::Back))
-        c.stick.y = -1;
-    if (held(action::Right))
-        c.stick.x = 1;
-    else if (held(action::Left))
-        c.stick.x = -1;
-    c.run = held(action::Run);
+    if (g_io_Interface && actionSet_ == 0) {
+        g_io_Interface->padStick(&input.stick, player_.pad, options.leftHanded ? 1 : 0);
+    }
+
+    if (held(action::Forward)) {
+        input.stick.y = 1;
+    } else if (held(action::Back)) {
+        input.stick.y = -1;
+    }
+
+    if (held(action::Right)) {
+        input.stick.x = 1;
+    } else if (held(action::Left)) {
+        input.stick.x = -1;
+    }
+
+    input.run = held(action::Run);
 
     // 0x100EEBC0: the U-turn's condition held (vt+0x1C) and changed (vt+0x20), i.e. just pressed
-    c.uturn = held(action::UTurn) && changed(action::UTurn);
+    input.uturn = held(action::UTurn) && changed(action::UTurn);
 
     // FUN_10196E70: IO_MouseMove, y flipped unless inverted, × mouseMul
     Gear::Vec3 move;
     g_AIFunctionTable->IO_MouseMove(&move);
-    c.mouse = {move.x, move.y};
-    if (!options.invertMouse) c.mouse.y = c.mouse.y * -1.0f; // 0x10196E70, universe +0x10DC
-    const f32 mul = options.mouseMul();
-    c.mouse = {c.mouse.x * mul, c.mouse.y * mul};
-    c.padSensitivity = options.padSensitivityCoef();
-    c.aimPadHeld = padButtonHeld(action::Aim);  // 0x100EFA70's binding +0x48, vt+4
+    input.mouse = {move.x, move.y};
+    if (!options.invertMouse) input.mouse.y = input.mouse.y * -1.0f;  // 0x10196E70, universe +0x10DC
+
+    const f32 mouseMultiplier = options.mouseMul();
+    input.mouse = {input.mouse.x * mouseMultiplier, input.mouse.y * mouseMultiplier};
+    input.padSensitivity = options.padSensitivityCoef();
+    input.aimPadHeld = padButtonHeld(action::Aim);  // 0x100EFA70's binding +0x48, vt+4
 
     // 0x100EFA70 reads action 0x11 only in gameplay set 0. Its sole menu-set
     // fallback is action 0x107 while application 7 is current (0x102ABD10).
@@ -968,64 +1118,71 @@ ControlInput PlayerManager::controlInput() {
     // The look reads the mouse the same way (0x100F17F9..0x100F1802: 0x10196E70(out, 1, action) with
     // action 0x11, or 0x107 under the same sniper condition): with the game's window the active one
     // (0x10001BB0) and the action allowed in the current set (0x1000A7B0)
-    if (!(g_io_Interface && g_io_Interface->windowActive() && padLookAllowed)) c.mouse = {};
+    if (!(g_io_Interface && g_io_Interface->windowActive() && padLookAllowed)) input.mouse = {};
+
     Gear::Vec3 look;
     if (g_io_Interface && padLookAllowed) g_io_Interface->padStick(&look, player_.pad, options.leftHanded ? 0 : 1);
     if (options.invertY) look.y = -look.y;  // 0x100050A0, after 0x10004860
-    c.padLook = {look.x, look.y};
+    input.padLook = {look.x, look.y};
 
     // 0x100EEBC0 / 0x100EFA70 only call their move/look input callbacks when
     // 0x10288D60 allows input. 0x10196E70 applies the same gate to the mouse.
     // Keep reading the device each frame, but do not pass those axes to the
     // playable controller while a cinematic owns the input lock.
     if (cinematicLocksInputs()) {
-        c.stick = {};
-        c.padLook = {};
-        c.mouse = {};
-        c.run = false;
-        c.uturn = false;
+        input.stick = {};
+        input.padLook = {};
+        input.mouse = {};
+        input.run = false;
+        input.uturn = false;
     }
 
-    return c;
+    return input;
 }
 
 u32 Player::weaponLevel(u32 category) const {
     // 0x1019ABE0
-    if (5 < category) return 0;
-    const GameManager* g = GameManager::instance();
-    return g ? g->weaponLevel(category, weaponXp[category]) : 0;
+    if (kLastWeaponCategory < category) return 0;
+
+    const GameManager* gameManager = GameManager::instance();
+    return gameManager ? gameManager->weaponLevel(category, weaponXp[category]) : 0;
 }
 
-void Player::weaponXpAdd(u32 category, i32 n) {
+void Player::weaponXpAdd(u32 category, i32 kills) {
     // 0x1019AB40
-    if (5 < category) return;
-    const GameManager* g = GameManager::instance();
-    const i32 before = g ? i32(g->weaponLevel(category, weaponXp[category])) : 0;  // 0x10289C40
-    weaponXp[category] += n;
-    const i32 after = g ? i32(g->weaponLevel(category, weaponXp[category])) : 0;
-    for (i32 i = before; i < after; i++)
-        if (ScoreManager* s = ScoreManager::instance())
-            s->award(index, ScoreManager::kSkillLevel);  // 0x102A80E0(+0x1C, 8)
+    if (kLastWeaponCategory < category) return;
+
+    const GameManager* gameManager = GameManager::instance();
+    const i32 before = gameManager ? i32(gameManager->weaponLevel(category, weaponXp[category])) : 0;  // 0x10289C40
+    weaponXp[category] += kills;
+    const i32 after = gameManager ? i32(gameManager->weaponLevel(category, weaponXp[category])) : 0;
+    for (i32 i = before; i < after; i++) {
+        if (ScoreManager* scoreManager = ScoreManager::instance()) {
+            scoreManager->award(index, ScoreManager::kSkillLevel);  // 0x102A80E0(+0x1C, 8)
+        }
+    }
 }
 
 i32 Player::weaponProgress(u32 category) const {
     // 0x1019AC20
-    if (5 < category) return -1;
-    const GameManager* g = GameManager::instance();
-    if (!g) return 0;
-    i32 n = 0;
-    i32 xp = weaponXp[category];
-    const u32 level = g->weaponLevel(category, xp);  // 0x10289C40
+    if (kLastWeaponCategory < category) return -1;
 
-    if (level != 4) {
+    const GameManager* gameManager = GameManager::instance();
+    if (!gameManager) return 0;
+
+    i32 killsToNextLevel = 0;
+    i32 xp = weaponXp[category];
+    const u32 level = gameManager->weaponLevel(category, xp);  // 0x10289C40
+
+    if (level != kLastWeaponLevel) {
         do {
-            n++;
+            killsToNextLevel++;
             xp++;
-            if (u32(g->weaponMaxXp(category)) <= u32(xp)) return 0;  // 0x10289D20
-        } while (level == g->weaponLevel(category, xp));
+            if (u32(gameManager->weaponMaxXp(category)) <= u32(xp)) return 0;  // 0x10289D20
+        } while (level == gameManager->weaponLevel(category, xp));
     }
 
-    return n;
+    return killsToNextLevel;
 }
 
 // The game player's camera slots and GamePad screen flag, which the views manager lays its views
@@ -1033,9 +1190,9 @@ i32 Player::weaponProgress(u32 category) const {
 void Player::cameraSet(u32 slot, CAM_BaseCamera* camera) {
     // 0x1019A7C0
     if (slot >= cameras.size()) return;
-    if (CAM_BaseCamera* old = cameras[slot]) {
-        old->object->controlApplySet(false);   // vt+0x6C
-        old->object->controlRenderSet(false);  // vt+0x74
+    if (CAM_BaseCamera* previousCamera = cameras[slot]) {
+        previousCamera->object->controlApplySet(false);  // vt+0x6C
+        previousCamera->object->controlRenderSet(false);  // vt+0x74
     }
 
     cameras[slot] = camera;
@@ -1067,14 +1224,15 @@ void Player::drcDisplaySet(bool on) {
 void Player::drcLevelSet(i32 level) {
     // 0x1019A820
     drcLevel = level;
-    if (DRCManager* drc = DRCManager::instance())
-        if (APPQuestItems* q = drc->questItems()) q->countSet(0x208, drcLevel);
+    if (DRCManager* drc = DRCManager::instance()) {
+        if (APPQuestItems* questItems = drc->questItems()) questItems->countSet(kQuestItemPrepperPad, drcLevel);
+    }
 
     // 0x1019A390: with the DRC manager, the applications told: the quest items' pad (0x10210D90(0x208):
     // [I] its screen's line isn't mirrored), the scanner's levels (0x101DCFF0), the minimap's (0x101EDA10)
     if (DRCManager* drc = DRCManager::instance()) {
         if (auto* aim = dynamic_cast<APPAim*>(drc->applicationAt(DRCManager::kAim))) aim->levelsUpdate();
-        if (auto* map = dynamic_cast<MiniMap*>(drc->applicationAt(DRCManager::kMiniMap))) map->levelRead();
+        if (auto* miniMap = dynamic_cast<MiniMap*>(drc->applicationAt(DRCManager::kMiniMap))) miniMap->levelRead();
     }
 }
 

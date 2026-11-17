@@ -21,13 +21,18 @@
 #include "Rabbids/Bunnies/InterestManager.h"
 #include "Rabbids/Reflection/Tuning.h"
 
-// PlayableActorPuppets (source): see the parts below.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   PlayableActorPuppets.cpp         (no class of its own)
-//   PlayableActorPuppets.cpp         (no class of its own)
-//   PlayableActorPuppets.cpp           (no class of its own)
-//   PlayableActorPuppets.cpp         (no class of its own)
+// PlayableActorPuppets (source): the survivor's puppets and the rest of what a PlayableActor does each frame about
+// itself, as members of rabbids::PlayableActor. The file has no class of its own, so no slot id. It holds:
+//   - the puppets: which of the survivor's puppets is the actor's, the first person's or the third person's, how they
+//     are made and swapped (SetupPuppets, 0x100E47B0), the backpack shown on them (docs/player.md, The survivor's
+//     puppets, The swap);
+//   - the landing: the air time and the landing's shake and sound, and the fall's reference height (docs/player.md,
+//     Other movement sounds);
+//   - the reset: the actor's state set to what a fresh one holds (docs/player.md, Reset);
+//   - the stimuli for the zombies: its smell, its nemesis smell and its noise (docs/gameplay/zombies.md 5.8).
+// Each part keeps its own comments, addresses and markers. The file is built with -ffp-contract=off as a whole (the
+// old landing and stimuli parts needed it, the puppets and the reset did not; the unit compiles equal to all four).
+// Was: playable_actor_puppets.cpp, playable_actor_landing.cpp, playable_actor_reset.cpp, playable_actor_stimuli.cpp
 
 namespace Rabbids {
 
@@ -38,15 +43,44 @@ namespace Rabbids {
 // actor's m_PuppetsContext. docs/player.md, The survivor's puppets, The swap.
 namespace {
 
+// The puppets' kinds (Puppet::kind), which are also the bits ViewportManager::cameraKinds answers with
+constexpr i32 kKindFirstPerson = 1;
+constexpr i32 kKindThirdPerson = 2;
+
+constexpr i32 kAnyScreen = 4;        // 0x100DF330's screen argument for "the first camera there is"
+constexpr u32 kFourViewsMask = 0xF;  // the views' bits that matter (the viewport's low four)
+
+// The outfit's blood channels the headshots fill (Shape_Manager channels; 0x100E47B0)
+constexpr i32 kBloodChannelFirst = 0xE;   // the arms' and weapons' Blood Light layer (group 14)
+constexpr i32 kBloodChannelSecond = 0xF;  // [I] the second blood group (15), read the same way
+constexpr i32 kBloodValueParam = 0x1E;    // the float parameter whose value says the channel is in use
+constexpr i32 kBloodClockParam = 0x1C;    // 0x1027B490: the layer's clock (a float parameter)
+constexpr u32 kAllRegions = 0x7F;         // the regions argument of Shape_Manager::channelSet, every region
+
+// The weather's channels, put on a newly set-up puppet (0x100E47B0)
+constexpr i32 kWeatherChannelFirst = 1;
+constexpr i32 kWeatherChannelSecond = 2;
+
+// 0x100E12F0: the views the puppet change sets (vt+0xA0), out of the ones its mask names
+constexpr u32 kViewsOfThePuppet = 0x10000;
+constexpr u32 kViewsOfThePuppetMask = 0x30000;
+
+constexpr i32 kCustomBitPuppet = 2;  // the custom bit 2 of an object, set on the actor's puppet (0x100E12F0)
+
+// The backpack (0x100E35F0)
+constexpr u32 kBackpackPart = 8;                // the outfit's body part of the worn backpack
+constexpr i64 kVisualClass = 3;                 // the object's visual modifier (class 3)
+constexpr i64 kMatAnimLevelParam = 0x10000001;  // [I] the material animation's level parameter of the search prop
+
 // 0x10012C60 / 0x10012C80 on a puppet's soft collision (vt+0xE0): its zone's apply
-bool softColOn(HumanPuppet* p) {
-    const sharedLib::SoftCol* s = p ? p->softColGet() : nullptr;
-    return s && s->applied();
+bool softColOn(HumanPuppet* puppet) {
+    const sharedLib::SoftCol* softCollision = puppet ? puppet->softColGet() : nullptr;
+    return softCollision && softCollision->applied();
 }
 
-void softColSet(HumanPuppet* p, bool on) {
-    sharedLib::SoftCol* s = p ? p->softColGet() : nullptr;
-    if (s) s->applySet(on);
+void softColSet(HumanPuppet* puppet, bool on) {
+    sharedLib::SoftCol* softCollision = puppet ? puppet->softColGet() : nullptr;
+    if (softCollision) softCollision->applySet(on);
 }
 
 }  // namespace
@@ -61,8 +95,8 @@ OBJ* PlayableActor::puppetFixedPart(i32 kind) {
     const CharactersCyclingManager* characters = CharactersCyclingManager::instance();
     if (!characters) return nullptr;
 
-    const u32 key = kind == 2 ? characters->playerPuppetFixedPartThird()   // +0x88
-                              : characters->playerPuppetFixedPartFirst();  // +0x90
+    const u32 key = kind == kKindThirdPerson ? characters->playerPuppetFixedPartThird()   // +0x88
+                                             : characters->playerPuppetFixedPartFirst();  // +0x90
     OBJ* fixedPart = key ? g_ai_EngineInterface->objectGet(key) : nullptr;
 
     if (!fixedPart) return nullptr;
@@ -72,7 +106,7 @@ OBJ* PlayableActor::puppetFixedPart(i32 kind) {
     // giving every model that table changes what the animals' own ACT_KitMerge (0x10182930, from the
     // model 0x5AD05AD0) does at load. A copy of the fixed part enters the world, so its table is
     // the kit's, as the object's would be; made once and found again through its reference.
-    OBJRef*& reference = fixedPartCopy_[kind == 2 ? 1 : 0];
+    OBJRef*& reference = fixedPartCopy_[kind == kKindThirdPerson ? 1 : 0];
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     OBJ* copy = reference ? ai.SCR_ObjRefResolve(reference) : nullptr;
     if (!copy) {
@@ -88,10 +122,12 @@ CAM_BaseCamera* PlayableActor::gamePlayerCamera(i32 screen) const {
     // screen (4: any, else its m_DisplayTarget). Without one, the game manager's HUD's current
     // crosshair (+0x30 + +0xC × 4) is put at the screen's centre (vt+0x04 with 0.5, 0.5)
     if (!player_) return nullptr;
-    for (CAM_BaseCamera* c : player_->cameras)
-        if (c && (screen == 4 || c->displayTarget == screen)) return c;
-    if (const GameManager* gm = GameManager::instance())
-        if (Hud* hud = gm->hud())
+
+    for (CAM_BaseCamera* camera : player_->cameras)
+        if (camera && (screen == kAnyScreen || camera->displayTarget == screen)) return camera;
+
+    if (const GameManager* gameManager = GameManager::instance())
+        if (Hud* hud = gameManager->hud())
             if (Crosshair* crosshair = hud->crosshair()) crosshair->positionSet(0.5f, 0.5f);
 
     return nullptr;
@@ -102,22 +138,27 @@ HumanPuppet* PlayableActor::puppetOfContext(i32 kind, bool* made) {
     // third person) while it's a copy; else one made: the template (the players list's 0x102DB3C0
     // with the game player's +0x3D0, the kind and the spawn data +0xFB4) copied with the characters
     // manager's fixed part of the kind (0x102BC930) and kept in its place (0x1000B810)
-    const size_t i = (kind & 1) ? 0 : (kind & 2) ? 1 : 2;
-    if (i > 1) return nullptr;
-    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    OBJ*& o = puppetsContext_[i];
-    if (!o || ai.OBJ_IsDuplicated(o) == 0) {
-        PlayerManager* pm = PlayerManager::instance();
-        CharactersCyclingManager* cycling = CharactersCyclingManager::instance();
-        OBJ* tpl = pm ? pm->puppetTemplate(kind, survivorFamily_, survivorOutfit_) : nullptr;
-        OBJ* made_ = tpl && cycling ? cycling->puppetMake(tpl, kind) : nullptr;
+    // The context slot of the kind: 0 for the first person, 1 for the third, 2 for neither. (A nested ternary on
+    // purpose: an if chain compiles to other instructions.)
+    const size_t slot = (kind & kKindFirstPerson) ? 0 : (kind & kKindThirdPerson) ? 1 : 2;
+    if (slot > 1) return nullptr;
 
-        if (!made_) return nullptr;
-        o = made_;
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    OBJ*& contextObject = puppetsContext_[slot];
+    if (!contextObject || ai.OBJ_IsDuplicated(contextObject) == 0) {
+        PlayerManager* playerManager = PlayerManager::instance();
+        CharactersCyclingManager* cycling = CharactersCyclingManager::instance();
+        OBJ* templateObject =
+            playerManager ? playerManager->puppetTemplate(kind, survivorFamily_, survivorOutfit_) : nullptr;
+        OBJ* madeObject = templateObject && cycling ? cycling->puppetMake(templateObject, kind) : nullptr;
+
+        if (!madeObject) return nullptr;
+
+        contextObject = madeObject;
         if (made) *made = true;
     }
 
-    return instanceOf<HumanPuppet>(o);  // 0x10140E70
+    return instanceOf<HumanPuppet>(contextObject);  // 0x10140E70
 }
 
 void PlayableActor::setupPuppets() {
@@ -128,42 +169,51 @@ void PlayableActor::setupPuppets() {
     // (+0xFB4, 0x1026DED0), kept for the actor's life, through its death's late puppets
     if (!survivorAppearanceBound_) {
         survivorAppearanceBound_ = true;
-        if (PlayerManager* pm = PlayerManager::instance()) survivorLook_ = pm->survivorSpawnData();
+        if (PlayerManager* playerManager = PlayerManager::instance())
+            survivorLook_ = playerManager->survivorSpawnData();
     }
 
-    CAM_BaseCamera* cam = gamePlayerCamera(4);  // 0x100DF330(4)
-    u32 kinds = 2, mask = 0xF;
-    if (cam)
+    CAM_BaseCamera* camera = gamePlayerCamera(kAnyScreen);  // 0x100DF330(4)
+    u32 viewKinds = kKindThirdPerson;
+    u32 viewMask = kFourViewsMask;
+
+    if (camera)
         if (ViewportManager* views = ViewportManager::instance()) {
-            kinds = views->cameraKinds(cam);  // 0x102DF700
-            mask = views->cameraViews(cam);   // 0x102DF620
+            viewKinds = views->cameraKinds(camera);  // 0x102DF700
+            viewMask = views->cameraViews(camera);   // 0x102DF620
         }
+
     HumanPuppet* oldMain = puppet();
-    const i32 want = (kinds & 1) ? 1 : 2;
-    bool created = false, changed = false, softHanded = false, softOn = true;
-    bool blood = false;
+    const i32 wantedKind = (viewKinds & kKindFirstPerson) ? kKindFirstPerson : kKindThirdPerson;
+    bool created = false;
+    bool changed = false;
+    bool softHanded = false;
+    bool softOn = true;
+    bool bloodFound = false;
     i32 bloodChannel = 0;
 
     // The actor's puppet of the kind the views want
-    if (!oldMain || want != oldMain->kind()) {
+    if (!oldMain || wantedKind != oldMain->kind()) {
         if (oldMain) oldMain->controlSet(false, false);  // vt+0x84(0, 0)
-        if (HumanPuppet* p = puppetOfContext(want, &created)) {
-            puppetSet(p);  // 0x1025C780 (vt+0xC8 with the old one)
-            p->kindSet(want);
-            p->otherSet(nullptr);  // vt+0x9C(0)
+
+        if (HumanPuppet* newMain = puppetOfContext(wantedKind, &created)) {
+            puppetSet(newMain);  // 0x1025C780 (vt+0xC8 with the old one)
+            newMain->kindSet(wantedKind);
+            newMain->otherSet(nullptr);  // vt+0x9C(0)
 
             // Its outfit's blood channels (0xE, 0xF, the headshots': Shape_Manager 0x1027AB70 with
             // 0x1E): the one with a value (its 0x1C read too) switched on by the set-up below
-            if (Shape_Manager* shapes = instanceOf<Shape_Manager>(p->object)) {  // vt+0x94(0)'s, 0x100717C0
-                const f32 a = shapes->channelFloatGet(0xE, 0x1E);
-                const f32 b = shapes->channelFloatGet(0xF, 0x1E);
-                if (0.0f < a || 0.0f < b) {
-                    blood = true;
-                    shapes->channelFloatGet(a <= 0.0f ? 0xF : 0xE, 0x1C);
+            if (Shape_Manager* shapes = instanceOf<Shape_Manager>(newMain->object)) {  // vt+0x94(0)'s, 0x100717C0
+                const f32 firstValue = shapes->channelFloatGet(kBloodChannelFirst, kBloodValueParam);
+                const f32 secondValue = shapes->channelFloatGet(kBloodChannelSecond, kBloodValueParam);
+                if (0.0f < firstValue || 0.0f < secondValue) {
+                    bloodFound = true;
+                    shapes->channelFloatGet(firstValue <= 0.0f ? kBloodChannelSecond : kBloodChannelFirst,
+                                            kBloodClockParam);
                 }
 
-                bloodChannel = 0.0f < a ? 0xE : 0;
-                if (0.0f < b) bloodChannel = 0xF;
+                bloodChannel = 0.0f < firstValue ? kBloodChannelFirst : 0;
+                if (0.0f < secondValue) bloodChannel = kBloodChannelSecond;
             }
 
             // The old puppet's soft collision handed over (0x10012C60, then off, 0x10012C80(0))
@@ -174,52 +224,54 @@ void PlayableActor::setupPuppets() {
             }
 
             changed = true;
-            p->object->controlRenderSet(true);  // vt+0x74(1)
+            newMain->object->controlRenderSet(true);  // vt+0x74(1)
         }
     }
 
     // The other puppet: the kind a view needs besides the actor's
-    HumanPuppet* main = puppet();
-    if (!main) return;
-    HumanPuppet* other = main->other();  // vt+0x98
-    const u32 needOther = ~u32(want) & kinds;
-    bool setUp = changed;
+    HumanPuppet* mainPuppet = puppet();
+    if (!mainPuppet) return;
 
-    if (needOther == 0) {
-        if (other) {
-            other->controlSet(false, false);
-            main->otherSet(nullptr);
+    HumanPuppet* otherPuppet = mainPuppet->other();  // vt+0x98
+    const u32 neededOtherKind = ~u32(wantedKind) & viewKinds;
+    bool needsSetUp = changed;
+
+    if (neededOtherKind == 0) {
+        if (otherPuppet) {
+            otherPuppet->controlSet(false, false);
+            mainPuppet->otherSet(nullptr);
             if (oldMain && oldMain->softColGet()) {
                 softOn = softColOn(oldMain);
                 softColSet(oldMain, false);
             }
 
-            setUp = true;
+            needsSetUp = true;
         }
-    } else if (!other || u32(other->kind()) != needOther) {
-        main->otherSet(nullptr);
+    } else if (!otherPuppet || u32(otherPuppet->kind()) != neededOtherKind) {
+        mainPuppet->otherSet(nullptr);
+
         bool otherMade = false;
-        if (HumanPuppet* q = puppetOfContext(i32(needOther), &otherMade)) {
-            q->kindSet(i32(needOther));
-            main->otherSet(q);
+        if (HumanPuppet* newOther = puppetOfContext(i32(neededOtherKind), &otherMade)) {
+            newOther->kindSet(i32(neededOtherKind));
+            mainPuppet->otherSet(newOther);
             if (oldMain && oldMain->softColGet() && !softHanded) {
                 softOn = softColOn(oldMain);
                 softColSet(oldMain, false);
             }
 
-            setUp = true;
+            needsSetUp = true;
         }
     }
 
-    if (!setUp || !cam) return;
+    if (!needsSetUp || !camera) return;
 
     // The set-up after a change
-    main->setActor(this);  // 0x10274B00
+    mainPuppet->setActor(this);  // 0x10274B00
 
     // vt+0x84(1, 1) ([I] the versus modes' second argument, the game flags' +0xF4, T18)
-    main->controlSet(true, true);
-    softColSet(main, softOn);  // vt+0xE0, 0x10012C80
-    if (Shape_Manager* shapes = instanceOf<Shape_Manager>(main->object)) {
+    mainPuppet->controlSet(true, true);
+    softColSet(mainPuppet, softOn);  // vt+0xE0, 0x10012C80
+    if (Shape_Manager* shapes = instanceOf<Shape_Manager>(mainPuppet->object)) {
         // 0x100E47B0 calls 0x10278FD0 only for a newly made puppet (+0xF0, which the
         // material-channel init clears, 0x10278D90, isn't a guard: no TBL_SetShape again on every
         // backpack or death-camera switch)
@@ -229,7 +281,8 @@ void PlayableActor::setupPuppets() {
             // old puppet's object, the kind 1 or 2, the game flags' bit 6 [I] 0), its picks back into
             // the actor's (0x1027B930)
             shapes->spawnDataSet(survivorLook_);
-            shapes->puppetSetup(oldMain ? oldMain->object : nullptr, main->object, main->kind() == 2 ? 2 : 1, false);
+            shapes->puppetSetup(oldMain ? oldMain->object : nullptr, mainPuppet->object,
+                                mainPuppet->kind() == kKindThirdPerson ? kKindThirdPerson : kKindFirstPerson, false);
 
             // 0x1027B930(+0xFB4): the set-up's picks (a third person's skin set and colour when the
             // DNA had none) back into the actor's DNA, which the next puppet's set-up reads
@@ -237,35 +290,38 @@ void PlayableActor::setupPuppets() {
         }
 
         backpackShow();  // 0x100E35F0
-        if (blood) {
-            shapes->channelSet(bloodChannel, true, 0x7F);
-            shapes->channelFloatSet(bloodChannel, 0x1C, 0.0f);
+        if (bloodFound) {
+            shapes->channelSet(bloodChannel, true, kAllRegions);
+            shapes->channelFloatSet(bloodChannel, kBloodClockParam, 0.0f);
             bloodOn_ = false;  // +0xF88 (0x100E47B0): the headshot blood's update reads the channel again
         }
 
         // 0x100E47B0: the current weather state selects channel 1 or 2 on the
         // newly set-up puppet. The manager's 0x102BAB30 updates an existing one.
-        shapes->channelSet(1, false, 0x7F);
-        shapes->channelSet(2, false, 0x7F);
+        shapes->channelSet(kWeatherChannelFirst, false, kAllRegions);
+        shapes->channelSet(kWeatherChannelSecond, false, kAllRegions);
         if (const WeatherManager* weather = WeatherManager::instance(); weather && weather->state())
-            shapes->channelSet(weather->state(), true, 0x7F);
+            shapes->channelSet(weather->state(), true, kAllRegions);
     }
 
     puppetChanged(oldMain);  // vt+0xC8
 
     // The views: the camera's (its first-person views), or, for a third-person camera or puppet,
     // the old puppet's (vt+0x154 & 0xF)
-    if ((cam->context() != 0 || main->kind() != 1) && oldMain) mask = oldMain->viewportMask() & 0xF;
-    viewportSet(mask, 0xF);              // vt+0xA0
-    puppetPlace(false, false, true);     // vt+0xB0(0, 0, 1)
-    if (Weapon_Entity* w = weaponInHand()) {  // vt+0x1D4
-        w->puppetsSetup();                    // 0x10059200
-        w->viewportSet(mask, 0xF);            // vt+0xA0
-        main->weaponSet(weaponInUse_);        // vt+0x188(+0xDE0)
+    if ((camera->context() != 0 || mainPuppet->kind() != kKindFirstPerson) && oldMain)
+        viewMask = oldMain->viewportMask() & kFourViewsMask;
+
+    viewportSet(viewMask, kFourViewsMask);  // vt+0xA0
+    puppetPlace(false, false, true);        // vt+0xB0(0, 0, 1)
+    if (Weapon_Entity* weapon = weaponInHand()) {  // vt+0x1D4
+        weapon->puppetsSetup();  // 0x10059200
+        weapon->viewportSet(viewMask, kFourViewsMask);  // vt+0xA0
+        mainPuppet->weaponSet(weaponInUse_);  // vt+0x188(+0xDE0)
     }
 
-    if (main != oldMain && oldMain) main->stateFrom(*oldMain);  // vt+0xA0
-    if (main->kind() == 1 && weaponInUse_) main->depthRangeSet(true, false);  // vt+0x14C(1, 0)
+    if (mainPuppet != oldMain && oldMain) mainPuppet->stateFrom(*oldMain);  // vt+0xA0
+    if (mainPuppet->kind() == kKindFirstPerson && weaponInUse_)
+        mainPuppet->depthRangeSet(true, false);  // vt+0x14C(1, 0)
 
     // 0x100E1EF0(+0xF89): the weather's state on the weapon puppet the new main puppet holds
     weatherWeaponApply(weatherWeaponOn_);
@@ -277,34 +333,37 @@ void PlayableActor::puppetChanged(Puppet* old) {
     // 0x10255460 (Callback_Paf on the new puppet, then Entity's 0x1025C2D0); the views 0x10000 of
     // 0x30000 (vt+0xA0)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    if (old) ai.OBJ_CustomBitsSet(old->object, 0, 2);
-    if (puppet_) ai.OBJ_CustomBitsSet(puppet_->object, 2, 0);
+    if (old) ai.OBJ_CustomBitsSet(old->object, 0, kCustomBitPuppet);
+    if (puppet_) ai.OBJ_CustomBitsSet(puppet_->object, kCustomBitPuppet, 0);
+
     Actor::puppetChanged(old);
-    viewportSet(0x10000, 0x30000);
+    viewportSet(kViewsOfThePuppet, kViewsOfThePuppetMask);
 }
 
 void PlayableActor::backpackShow() {
     // 0x100E35F0: update both the outfit's worn backpack and the puppet's separate search prop.
-    HumanPuppet* p = puppet();
-    if (!p) return;
-    const DRCManager* drc = DRCManager::instance();
-    const APPQuestItems* q = drc ? drc->questItems() : nullptr;
-    const i32 size = q ? q->backpack() : -1;
+    HumanPuppet* humanPuppet = puppet();
+    if (!humanPuppet) return;
 
-    if (Shape_Manager* shapes = instanceOf<Shape_Manager>(p->object)) {
-        shapes->partsShow(8, size >= 0);
-        if (size >= 0) shapes->partMaterialLevelSet(8, 0, size);
+    const DRCManager* drcManager = DRCManager::instance();
+    const APPQuestItems* questItems = drcManager ? drcManager->questItems() : nullptr;
+    const i32 size = questItems ? questItems->backpack() : -1;
+
+    if (Shape_Manager* shapes = instanceOf<Shape_Manager>(humanPuppet->object)) {
+        shapes->partsShow(kBackpackPart, size >= 0);
+        if (size >= 0) shapes->partMaterialLevelSet(kBackpackPart, 0, size);
     }
 
     if (size < 0) return;
-    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    OBJ* bag = p->backpackObject();
-    MDF* visual = bag ? ai.OBJ_MDFGet(bag, 3, 0) : nullptr;
-    const i64 anim = visual ? ai.MATANIM_CreateInstanceAnim(visual, 0) : 0;
 
-    if (anim) {
-        ai.MATANIM_SetInt(anim, -1, 0x10000001, 0);
-        ai.MATANIM_SetInt(anim, size, 0x10000001, 1);
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    OBJ* bag = humanPuppet->backpackObject();
+    MDF* visual = bag ? ai.OBJ_MDFGet(bag, kVisualClass, 0) : nullptr;
+    const i64 animation = visual ? ai.MATANIM_CreateInstanceAnim(visual, 0) : 0;
+
+    if (animation) {
+        ai.MATANIM_SetInt(animation, -1, kMatAnimLevelParam, 0);
+        ai.MATANIM_SetInt(animation, size, kMatAnimLevelParam, 1);
     }
 }
 
@@ -312,11 +371,18 @@ void PlayableActor::backpackShow() {
 // the landing) and the fall's reference height its base keeps (rabbids::Entity 0x10253210):
 // docs/player.md, Other movement sounds.
 namespace {
+
 constexpr Gear::Vec3 kDown{-0.0f, -0.0f, -1.0f};  // DAT_1035C0E8 with its signs flipped
 constexpr i32 kMaterialSwitch = 4;                // the Material switch variable
 constexpr i32 kLandingShake = 0xC;                // 0x100DB575: the camera kit's landing action
 constexpr i32 kLandingShakeChannel = 2;
-constexpr f32 kShakeActionDuration = -2.0f;       // 0x100E31B0: the action's own length
+constexpr f32 kShakeActionDuration = -2.0f;  // 0x100E31B0: the action's own length
+
+constexpr f32 kLandingMinAirTime = 0.25f;  // 0x100DB340: the air time over which a landing is felt (seconds)
+constexpr f32 kMaxAirTime = 3600.0f;       // 0x100DB340: the air time counts up to this (seconds)
+constexpr i32 kFallHeightParam = 0xA0;     // 0x100DB340: sound global 10, the fall's height
+constexpr i32 kLandingSound = 5;           // the effects kit's item 5 (Land_SWITCH), played on the surface
+
 }  // namespace
 
 void PlayableActor::landing(f32 dt) {
@@ -335,13 +401,13 @@ void PlayableActor::landing(f32 dt) {
     // (known-bugs.md #243, `wake_landing`; +0xC70 is cleared only by the vault and the ladder).
     const Puppet* first = puppet_ ? puppet()->puppetOfKind(0) : nullptr;
     const bool onGround = first && first->onGround();
-    i32 m = -1;
+    i32 surfaceMaterial = -1;
 
     // 0x100DB340: before the ground transition, the actor's current position updates the
     // engine's applied-sector list (ABI 1788, 0x6C9820 -> 0x602340).
     const Gear::Vec3 actorPos = object->posGet();
-    applySectorCount_ =
-        u32(g_AIFunctionTable->ViD_SectoUpdateApply(&actorPos, 8, 0, applySectors_.data(), applySectorCount_));
+    applySectorCount_ = u32(g_AIFunctionTable->ViD_SectoUpdateApply(&actorPos, i64(kApplySectorCapacity), 0,
+                                                                    applySectors_.data(), applySectorCount_));
     if (onGround == inAir_) {
         if (!onGround) {
             inAir_ = true;
@@ -351,15 +417,18 @@ void PlayableActor::landing(f32 dt) {
             const Gear::Vec3 pos = object->posGet();
             const GMatManager* gmat = GMatManager::instance();
 
-            m = gmat ? i32(gmat->groundRay(pos, kDown, first->object, &hitObject, nullptr)) : 0;
-            if (inAir_ && 0.25f < airTime_) {
+            surfaceMaterial = gmat ? i32(gmat->groundRay(pos, kDown, first->object, &hitObject, nullptr)) : 0;
+            if (inAir_ && kLandingMinAirTime < airTime_) {
                 if (landingReactions_) {
                     shakeAdd(kLandingShake, kLandingShakeChannel, kShakeActionDuration, false);  // 0x100E31B0
-                    f32 h = fallReference_ - object->posGet().z;
-                    if (h < 0.0f) h = 0.0f;
-                    g_AIFunctionTable->SND_InstanceParamSet(-1, 0xA0, h);
-                    SoundInstanceList list{{0}, 0};  // 0x1000D3F0
-                    playSound(5, list, kMaterialSwitch, m, 0);  // vt+0x98
+
+                    f32 fallHeight = fallReference_ - object->posGet().z;
+                    if (fallHeight < 0.0f) fallHeight = 0.0f;
+
+                    g_AIFunctionTable->SND_InstanceParamSet(-1, kFallHeightParam, fallHeight);
+
+                    SoundInstanceList instances{{0}, 0};  // 0x1000D3F0
+                    playSound(kLandingSound, instances, kMaterialSwitch, surfaceMaterial, 0);  // vt+0x98
                 }
 
                 landingReactions_ = true;
@@ -369,12 +438,13 @@ void PlayableActor::landing(f32 dt) {
             airTime_ = 0;
         }
     } else {
-        f32 t = airTime_ + dt;
-        if (3600.0f - t < 0.0f) t = 3600.0f;
-        airTime_ = t;
+        f32 newAirTime = airTime_ + dt;
+        if (kMaxAirTime - newAirTime < 0.0f) newAirTime = kMaxAirTime;
+
+        airTime_ = newAirTime;
     }
 
-    landingMaterial_ = m;  // +0xC5C
+    landingMaterial_ = surfaceMaterial;  // +0xC5C
 }
 
 // rabbids::PlayableActor's reset (vt+0x10, 0x100E7C70) and the weapon state it clears through
@@ -382,6 +452,13 @@ void PlayableActor::landing(f32 dt) {
 // the modifier's init and at every WOR_Reinit (AiNative/AiNativeModifier.cpp). Also the frame a corpse's loot
 // action keeps (0x100F6900) and puts the actor back at (0x100DB340's end, 0x100E0770).
 // docs/player.md, Reset.
+namespace {
+
+constexpr i64 kDynClass = 0x15;                   // the object's DYN modifier (class 21)
+constexpr i32 kDynIterationsRanOut = 0x10000000;  // DYN_FlagsGet: the last apply ran out of iterations
+
+}  // namespace
+
 void PlayableActor::weaponsReset() {
     // 0x100E66E0 (vt+0x218)
     weaponList_.clear();         // +0xDBC (the count; the list's storage stays)
@@ -401,6 +478,7 @@ void PlayableActor::weaponsReset() {
 
 u8 PlayableActor::serializerMask(u32 kind) {
     // 0x1009FB80 (its low byte is the mask: the other bytes of the dword it returns are the kind's own)
+    // The kinds 1..7 name the low 1..7 bits, 8 names all but the lowest, any other all of them.
     switch (kind) {
         case 0:
             return 0x00;
@@ -429,9 +507,10 @@ void PlayableActor::lookSet(f32 yaw, f32 pitch) {
     // 0x100EFA70's end (and 0x100F1A53 for the front kick's pitch): each value behind its serializer, whose byte
     // mask (+0x87C, +0x890) the write makes from the kind (+0x878, +0x88C) when it's still the constructors' 0xFF.
     // The mask is read by the network's serializer only (0x1015B203), which PC doesn't run
-    if (yawMask_ == 0xFF) yawMask_ = serializerMask(yawKind_);
+    if (yawMask_ == kSerializerMaskAll) yawMask_ = serializerMask(yawKind_);
     yaw_ = yaw;
-    if (pitchMask_ == 0xFF) pitchMask_ = serializerMask(pitchKind_);
+
+    if (pitchMask_ == kSerializerMaskAll) pitchMask_ = serializerMask(pitchKind_);
     pitch_ = pitch;
 }
 
@@ -440,11 +519,11 @@ void PlayableActor::reset() {
     // the first reset makes it from the mask 0x1009FB80 answers: not kept, nothing reads it but this function.
     // +0x880 and +0x894 are written behind their serializers, whose masks the write makes: lookSet)
     moveVelocity_ = {};  // +0x864
-    if (pitchMask_ == 0xFF) pitchMask_ = serializerMask(pitchKind_);  // +0x890
-    pitch_ = 0;                                                       // +0x894
-    if (yawMask_ == 0xFF) yawMask_ = serializerMask(yawKind_);        // +0x87C
-    yaw_ = 0;                                                         // +0x880
-    weaponsReset();      // vt+0x218
+    if (pitchMask_ == kSerializerMaskAll) pitchMask_ = serializerMask(pitchKind_);  // +0x890
+    pitch_ = 0;                                                                     // +0x894
+    if (yawMask_ == kSerializerMaskAll) yawMask_ = serializerMask(yawKind_);        // +0x87C
+    yaw_ = 0;                                                                       // +0x880
+    weaponsReset();                                                                 // vt+0x218
 
     // The HUD's timers and the hit marks (the copies the hit indicators made are let go, not
     // destroyed: the reset only empties the lists, +0xD5C and +0xD6C)
@@ -465,66 +544,68 @@ void PlayableActor::reset() {
 
     // The references let go (a count down in the DLL; the objects are the world's): the water
     // screen's and the spit screen's copies, the grabber and the puncher
-    waterScreenTime_ = 0;       // +0xF7C
-    waterScreenFx_ = nullptr;   // +0xF78
-    spitScreenFx_ = nullptr;    // +0xF74
-    grabber_ = nullptr;         // +0xE50
-    puncher_ = nullptr;         // +0xE54
+    waterScreenTime_ = 0;      // +0xF7C
+    waterScreenFx_ = nullptr;  // +0xF78
+    spitScreenFx_ = nullptr;   // +0xF74
+    grabber_ = nullptr;        // +0xE50
+    puncher_ = nullptr;        // +0xE54
 
     // +0xE4E (a byte, 1) and +0xE4F: the DLL's constructor sets the word the same; nothing reads +0xE4E
-    held_ = false;              // +0xE4F
-    grabLevel_ = 0;             // +0xE5C
-    interactionsAllowed_ = true;  // +0xF60
+    held_ = false;                     // +0xE4F
+    grabLevel_ = 0;                    // +0xE5C
+    interactionsAllowed_ = true;       // +0xF60
     survivorAppearanceBound_ = false;  // +0x100C: the DNA copied again at the next SetupPuppets
 
     // +0xCC8..+0xCD4 (0, -1, 0, -1): the DLL's constructor sets the same and no code reads them.
     // The torch
     flashLight_ = nullptr;  // +0xE68 (the reference let go; 0x100E72C0 makes the torch)
     flashLightRef_ = nullptr;
-    for (MDF*& l : highLights_) l = nullptr;  // +0xE88..+0xE90
-    lowLights_[0] = nullptr;                    // +0xE94 (the other two stay: the DLL clears four words)
-    highBeam_ = false;                          // +0xEA0
-    togglePending_ = false;                     // +0xEA1
-    curveTime_ = 0;                             // +0xEBC
-    battery_ = 99.0f;                           // +0xEC0
-    timeSinceOff_ = m_flashLight_BatterieTimeout;            // +0xEC8 = +0xA6C m_flashLight_BatterieTimeout
-    blinkTime_ = 0;                             // +0xEC4
-    for (f32& b : highBase_) b = 0;             // +0xE70..+0xE78
-    fadeIn_ = false;                            // +0xEAD
-    fadeOut_ = false;                           // +0xEAE
-    drainWhileOff_ = false;                     // +0xECD
-    overrideMatrix_ = false;                    // +0xECE
-    blinkMode_ = cinematicMode_ = jammerMode_ = -1;  // +0xEB0, +0xEB4, +0xEB8
-    savedMatrix_ = Gear::Mat4::identity();      // +0xED0
+    for (MDF*& highLight : highLights_) highLight = nullptr;  // +0xE88..+0xE90
+    lowLights_[0] = nullptr;  // +0xE94 (the other two stay: the DLL clears four words)
+    highBeam_ = false;  // +0xEA0
+    togglePending_ = false;  // +0xEA1
+    curveTime_ = 0;  // +0xEBC
+    battery_ = kBatteryFull;  // +0xEC0
+    timeSinceOff_ = m_flashLight_BatterieTimeout;  // +0xEC8 = +0xA6C m_flashLight_BatterieTimeout
+    blinkTime_ = 0;  // +0xEC4
+    for (f32& base : highBase_) base = 0;  // +0xE70..+0xE78
+    fadeIn_ = false;  // +0xEAD
+    fadeOut_ = false;  // +0xEAE
+    drainWhileOff_ = false;  // +0xECD
+    overrideMatrix_ = false;  // +0xECE
+    jammerMode_ = -1;     // +0xEB8
+    cinematicMode_ = -1;  // +0xEB4
+    blinkMode_ = -1;      // +0xEB0
+    savedMatrix_ = Gear::Mat4::identity();  // +0xED0
 
     // The ammunition gauge
-    ammoRatio_ = -1.0f;   // +0xE00
-    ammoLow_ = false;     // +0xE08
+    ammoRatio_ = -1.0f;  // +0xE00
+    ammoLow_ = false;  // +0xE08
     ammoGamePad_ = false;  // +0xE09
     weaponReEquipped_ = false;  // +0xE0A
     // +0x102C (the versus modes' marks, a list count) and +0xF94 (the versus target): not kept
 
     // The landing and the stamina
     // +0xCA1 (the death flag the game flow's +0xF4 off sets, 0x100DD790): not kept
-    inAir_ = false;             // +0xC68
-    airTime_ = 0;               // +0xC6C
-    landingReactions_ = true;   // +0xC70
-    staminaLow_ = false;        // +0xC30
-    stamina_ = 1.0f;            // +0xC34
-    wallBumped_ = false;        // +0xC50
+    inAir_ = false;  // +0xC68
+    airTime_ = 0;  // +0xC6C
+    landingReactions_ = true;  // +0xC70
+    staminaLow_ = false;  // +0xC30
+    stamina_ = 1.0f;  // +0xC34
+    wallBumped_ = false;  // +0xC50
     if (puppet_) soundListStop(breath_);
-    breath_.item = -1;          // +0xC48
+    breath_.item = -1;  // +0xC48
     staminaRumbleQueued_ = false;  // +0xC51
-    refillDelay_ = 0;           // +0xC54
+    refillDelay_ = 0;  // +0xC54
 
     // +0xC58 = 1 (the stamina 0x100E09F0 left: written there, read nowhere here)
-    aiming_ = false;            // +0xCAD
+    aiming_ = false;  // +0xCAD
 
     // +0xDED: a byte cleared (no reader in the DLL's player code)
     if (puppet_) soundListStop(anxiousSounds_);
-    anxiousSounds_.item = -1;   // +0xCC0
-    anxious_ = false;           // +0xCC4
-    forcedMove_.reset();        // +0x1010
+    anxiousSounds_.item = -1;  // +0xCC0
+    anxious_ = false;  // +0xCC4
+    forcedMove_.reset();  // +0x1010
 
     // 0x10256AC0: the Actor's reset (and the Entity's, 0x1025CE00, which it calls)
     Entity::reset();
@@ -535,18 +616,18 @@ void PlayableActor::reset() {
     ladderMove_ = {};  // +0xC74
     ladderLook_ = {};  // +0xC80
     interactionFrame_ = Gear::Mat4::identity();  // +0xBC8
-    interactionFrameFrames_ = 0;                 // +0xC08
+    interactionFrameFrames_ = 0;  // +0xC08
 
     // +0xE2C..+0xE38: the versus scoreboard's four counters (0x100E1160), not kept
     currentTemplate_ = nullptr;  // +0xE40
     currentTemplateLife_.reset();
-    interaction_.release();      // +0xE44: out of its record's holders, the null record's instead
-    bloodOn_ = false;            // +0xF88
-    weatherWeaponOn_ = false;    // +0xF89
-    bloodChannel_ = 0;           // +0xF90
-    weatherWeaponState_ = 0;     // +0xF8C
-    bloodCount_ = 0;             // +0xF84
-    for (SpoolableAction& s : m_SpoolableActions) s.timer = 0;  // +0xB80, +0xB88, +0xB90
+    interaction_.release();  // +0xE44: out of its record's holders, the null record's instead
+    bloodOn_ = false;  // +0xF88
+    weatherWeaponOn_ = false;  // +0xF89
+    bloodChannel_ = 0;  // +0xF90
+    weatherWeaponState_ = 0;  // +0xF8C
+    bloodCount_ = 0;  // +0xF84
+    for (SpoolableAction& spoolable : m_SpoolableActions) spoolable.timer = 0;  // +0xB80, +0xB88, +0xB90
 }
 
 void PlayableActor::interactionFrameUpdate() {
@@ -556,27 +637,49 @@ void PlayableActor::interactionFrameUpdate() {
     // its sight (row 1) and up (row 2), the puppet not moved fully or still, the look not reset,
     // cut (0x1025C8C0(.., 0, 0, 0, 1)); the count then 0
     if (interactionFrameFrames_ == 0) return;
+
     interactionFrameFrames_--;
     if (!puppet_) return;
+
     Puppet* first = puppet_->puppetOfKind(1);  // vt+0x94(1)
     if (!first) return;
+
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    MDF* dyn = ai.OBJ_MDFGet(first->object, 0x15, 0);
-    if (!dyn || !(ai.DYN_FlagsGet(dyn) & 0x10000000)) return;
-    const f32* m = interactionFrame_.m;
-    placeAt({m[12], m[13], m[14]}, {m[4], m[5], m[6]}, {m[8], m[9], m[10]}, false, false, false, true);
+    MDF* dyn = ai.OBJ_MDFGet(first->object, kDynClass, 0);
+    if (!dyn || !(ai.DYN_FlagsGet(dyn) & kDynIterationsRanOut)) return;
+
+    // The frame's rows are the matrix's elements 12..14 (position), 4..6 (sight) and 8..10 (up)
+    const f32* frame = interactionFrame_.m;
+    placeAt({frame[12], frame[13], frame[14]}, {frame[4], frame[5], frame[6]}, {frame[8], frame[9], frame[10]}, false,
+            false, false, true);
     interactionFrameFrames_ = 0;
 }
 
 // rabbids::PlayableActor's stimuli for the zombies (docs/gameplay/zombies.md 5.8): its smell, its
 // nemesis smell and its noise, following it, and the noise's radius each frame.
+namespace {
+
+// The stimuli's types (the capability bits they reach, InterestManager::Stimulus::type) and priorities (0x100E1020)
+constexpr u32 kSmellStimulus = 1;
+constexpr u32 kNemesisSmellStimulus = 0x10000;
+constexpr u32 kNoiseStimulus = 0x10;
+constexpr i32 kSmellPriority = 2;
+constexpr i32 kNemesisSmellPriority = 4;
+constexpr i32 kNoisePriority = 2;
+
+constexpr i32 kGaitRun = 1;                  // 0x100DC590: the puppet's gait while running
+constexpr f32 kNoisePathRadiusRatio = 0.3f;  // 0x100DC590: the noise's path radius is this part of its radius
+constexpr f32 kNoiseRadiusDivisor = 5.0f;    // 0x10296360: the radii ease a fifth of the way a frame
+
+}  // namespace
+
 void PlayableActor::stimuliLoad(const reflx::View& actor) {
     // The reflected fields (0x100E88A0's +0x8C8 .. +0x8D4)
-    Tuning t(actor, kClassName);
-    m_Stimuli_SmellDistance = t.f("m_Stimuli_SmellDistance");
-    m_Stimuli_SmellNemesisDistance = t.f("m_Stimuli_SmellNemesisDistance");
-    m_Stimuli_AudioDistanceOnRun = t.f("m_Stimuli_AudioDistanceOnRun");
-    m_Stimuli_EnemyAttackFeedbackDistance = t.f("m_Stimuli_EnemyAttackFeedbackDistance");  // the anxious voice's
+    Tuning tuning(actor, kClassName);
+    m_Stimuli_SmellDistance = tuning.f("m_Stimuli_SmellDistance");
+    m_Stimuli_SmellNemesisDistance = tuning.f("m_Stimuli_SmellNemesisDistance");
+    m_Stimuli_AudioDistanceOnRun = tuning.f("m_Stimuli_AudioDistanceOnRun");
+    m_Stimuli_EnemyAttackFeedbackDistance = tuning.f("m_Stimuli_EnemyAttackFeedbackDistance");  // the anxious voice's
 }
 
 void PlayableActor::activated() {
@@ -589,13 +692,16 @@ void PlayableActor::activated() {
     // sector table is replaced). First the Actor's (0x102553C0: its paf callback) and 0x10288AD0 (the
     // views' relayout, the player manager's)
     Actor::activated();
-    InterestManager* im = InterestManager::instance();
-    if (!im) return;
-    const Gear::Vec3 p = object->posGet();
-    im->emit(p, -1.0f, m_Stimuli_SmellDistance, m_Stimuli_SmellDistance, 2, true, object, 1, nullptr);
-    im->emit(p, -1.0f, m_Stimuli_SmellNemesisDistance, m_Stimuli_SmellNemesisDistance, 4, true, object, 0x10000,
-             nullptr);
-    im->emit(p, -1.0f, 0.0f, 0.0f, 2, true, object, 0x10, nullptr);
+
+    InterestManager* interestManager = InterestManager::instance();
+    if (!interestManager) return;
+
+    const Gear::Vec3 position = object->posGet();
+    interestManager->emit(position, -1.0f, m_Stimuli_SmellDistance, m_Stimuli_SmellDistance, kSmellPriority, true,
+                          object, kSmellStimulus, nullptr);
+    interestManager->emit(position, -1.0f, m_Stimuli_SmellNemesisDistance, m_Stimuli_SmellNemesisDistance,
+                          kNemesisSmellPriority, true, object, kNemesisSmellStimulus, nullptr);
+    interestManager->emit(position, -1.0f, 0.0f, 0.0f, kNoisePriority, true, object, kNoiseStimulus, nullptr);
 }
 
 void PlayableActor::noiseUpdate() {
@@ -604,15 +710,19 @@ void PlayableActor::noiseUpdate() {
     // 0x102A8F70: the material is the ray down's, +0x2B8 by 0x10255B50, so only broken glass,
     // game material 20, makes a noise); the noise stimulus's radii eased to it and 0.3 of it
     // (0x10296360, a fifth of the way a frame)
-    HumanPuppet* p = puppet();
-    if (!p || !p->onGround()) return;
-    if (p->gait() == 1)
+    HumanPuppet* humanPuppet = puppet();
+    if (!humanPuppet || !humanPuppet->onGround()) return;
+
+    if (humanPuppet->gait() == kGaitRun)
         noise_ = m_Stimuli_AudioDistanceOnRun;
     else if (const GMatManager* gmat = GMatManager::instance())
         noise_ = gmat->audioStimulus(groundMaterial(), speed(), maxSpeed());
     else
         noise_ = 0.0f;
-    if (InterestManager* im = InterestManager::instance()) im->radiiDrive(object, 0x10, noise_, noise_ * 0.3f, 5.0f);
+
+    if (InterestManager* interestManager = InterestManager::instance())
+        interestManager->radiiDrive(object, kNoiseStimulus, noise_, noise_ * kNoisePathRadiusRatio,
+                                    kNoiseRadiusDivisor);
 }
 
 OBJ* PlayableActor::flashLightObject() const { return flashLight_; }

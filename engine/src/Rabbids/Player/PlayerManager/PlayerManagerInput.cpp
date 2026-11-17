@@ -11,12 +11,17 @@
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Camera/ViewportManager.h"
 
-// PlayerManagerInput (source): see the parts below.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   PlayerManagerInput.cpp            (no class of its own)
-//   PlayerManagerInput.cpp             (no class of its own)
-//   PlayerManagerInput.cpp           (no class of its own)
+// PlayerManagerInput.cpp: the controller side of rabbids::PlayerManager (Mng_Player.obj), the part of the class that
+// turns keys, pads and the mouse into the frame's actions. Three parts, in this order:
+//   keys:  the keyboard's action table (key slot per action), the keys' names the HUD's movies show, the events that
+//          send them to FIRe's movies (0x10001E90), the platform's glyph set sent to the movies (0x101990B0)
+//   pad:   the pads' button groups read into the held / changed arrays of the actions (0x10005210's groups), the
+//          trigger presses (groups 20 and 21) and the d-pad double presses (groups 23 and 24)
+//   touch: the controller's touch (the mouse's left button on PC), its pointer and its 128 zones
+// The table of the keys and the pads is the DLL's data; the logic is recovered code (addresses on each function).
+// Specified in docs/formats/fire.md 6 and 7.1 (the movies' key names and icons), docs/player.md (PC controls) and
+// docs/gameplay/inventory.md 9.4 (the touch).
+// Was: player_manager_keys.cpp, player_manager_pad.cpp, player_manager_touch.cpp
 
 namespace Rabbids {
 
@@ -25,9 +30,43 @@ namespace Rabbids {
 // the movies draw their buttons for.
 namespace {
 
+// The key table's shape (0x100016A0, 0x10001C30): 4 groups (0 the gameplay's, 1 the menus', 2 and 3 the other
+// sets') of 0x21 entries, each the key slot of one action, -1 for none
+constexpr i32 kKeyGroups = 4;
+constexpr i32 kKeyGroupSize = 0x21;
+constexpr size_t kKeyTableSize = size_t(kKeyGroups) * kKeyGroupSize;  // 0x84 words
+
+// The key slots (the values of the table: the index into kKeyNames)
+constexpr i32 kKeySlots = 128;
+
+// An action id of the bindings' lists that stands for no action
+constexpr u32 kNoAction = 0xFFFFFFFFu;
+
+// An action id is its group (the high bytes) and its entry (the low byte)
+constexpr u32 kActionLowByte = 0xFF;
+constexpr u32 kActionGroupBits = 0xFFFFFF00u;
+constexpr u32 kActionGroupShift = 8;
+
+// 0x100016A0's group arithmetic: the top bit of the action (31) and the bits above the low byte (24)
+constexpr i32 kTopBit = 0x1F;
+constexpr i32 kBitsAboveLowByte = 0x18;
+
+// The players the HUD's movies are sent the platform for (0x101990B0: a loop of 10) [I]: the count's meaning
+// (the movies' player slots) isn't traced
+constexpr u32 kMoviePlayers = 10;
+
 // The keys' names by slot (DLL 0x10355200), layout 0 (the US keyboard; the layouts 1-7 the
-// keyboard's Windows layout picks, 0x10001C90, aren't here [I]: docs/deviations.md T35)
-constexpr const char* kKeyNames[128] = {
+// keyboard's Windows layout picks, 0x10001C90, aren't here [I]: docs/deviations.md T35).
+// The slots, in order: 0 Esc, 1..12 F1..F12, 13..16 the arrows (up, down, left, right), 17 PrintScreen,
+// 18 ScrollLock, 19 Pause/Break, 20 the tilde, 21 minus, 22 equals, 23 Backspace, 24 Insert, 25 Home,
+// 26 PageUp, 27 PageDown, 28 Delete, 29 End, 30 Tab, 31 CapsLock, 32..33 left / right Shift, 34..35 left / right
+// Ctrl, 36..37 left / right Alt, 38..47 the digits 1..9 and 0, 48..73 the letters A..Z, 74 [, 75 ], 76 ;,
+// 77 ', 78 comma, 79 period, 80 /, 81 \, 82 space, 83..92 the keypad's digits 1..9 and 0, 93 keypad -,
+// 94 keypad +, 95 keypad ., 96 keypad /, 97 NumLock, 98 keypad *, 99 keypad Enter, 100 /, 101 Enter,
+// 102 Mouse, 103..105 the left / middle / right mouse buttons, 106..107 the wheel up / down,
+// 108..117 "MOUSE BUTTON 1" .. "MOUSE BUTTON 10", 118..127 "non US-101 (1)" .. "(10)" (the keys of a
+// non US-101 keyboard)
+constexpr const char* kKeyNames[kKeySlots] = {
     "Esc",
     "F1",
     "F2",
@@ -162,13 +201,13 @@ constexpr const char* kKeyNames[128] = {
 // leading zeros of the action: 1 for 0x1xx, 2 for 0x2xx) x 0x21 + the low byte
 size_t keyIndex(u32 action) {
     i32 group = 0;
-    if (action & 0xFFFFFF00u) {
-        i32 bit = 31;
+    if (action & kActionGroupBits) {
+        i32 bit = kTopBit;
         while (!(action >> bit)) bit--;
-        group = 0x18 - (0x1F - bit);
+        group = kBitsAboveLowByte - (kTopBit - bit);
     }
 
-    return size_t(group) * 0x21 + (action & 0xFF);
+    return size_t(group) * kKeyGroupSize + (action & kActionLowByte);
 }
 
 // 0x10001E90's events, in its order: the movie's player, the event, the index (its first
@@ -181,6 +220,7 @@ struct KeyEvent {
     i32 action;
 };
 
+// The rows are {player, event, index, action}
 constexpr KeyEvent kKeyEvents[] = {
     {2, kKey, 1, 0x101},   {2, kKey, 2, 0x106},    {2, kKey, 3, 0x10b},    {2, kKey, 4, 0x119},   {2, kKey, 5, 0x103},
     {2, kKey, 12, 0x11b},  {2, kKey, 13, 0x11c},   {2, kKey, 16, -1},      {2, kKey, 24, 0x115},  {2, kKey, 25, 0x116},
@@ -203,9 +243,9 @@ constexpr KeyEvent kKeyEvents[] = {
 };
 
 // An event with two wide-string arguments ("%d" and a name)
-void send(u32 player, const char* event, const std::string& a, const std::string& b) {
+void send(u32 player, const char* event, const std::string& firstArgument, const std::string& secondArgument) {
     if (!g_FIRe_FIRe_Interface) return;
-    const char* args[2] = {a.c_str(), b.c_str()};
+    const char* args[2] = {firstArgument.c_str(), secondArgument.c_str()};
     g_FIRe_FIRe_Interface->eventCall(player, event, 2, args);
 }
 
@@ -221,10 +261,10 @@ void PlayerManager::reset() {
     keyLayout_ = 0;  // 0x10001C90: [I] the US layout (Windows' GetKeyboardLayoutNameA isn't asked)
     if (!keyTableFilled_) {
         // (FUN_100016A0 writes the current table and the default copy, 4 x 0x21 entries each)
-        keyTable_.assign(4 * 0x21, -1);
-        for (size_t slot = 0; slot < bindings_.size() && slot < 0x80; slot++)
-            for (u32 a : bindings_[slot])
-                if (a != 0xFFFFFFFFu && keyIndex(a) < keyTable_.size()) keyTable_[keyIndex(a)] = i32(slot);
+        keyTable_.assign(kKeyTableSize, -1);
+        for (size_t slot = 0; slot < bindings_.size() && slot < kKeySlots; slot++)
+            for (u32 action : bindings_[slot])
+                if (action != kNoAction && keyIndex(action) < keyTable_.size()) keyTable_[keyIndex(action)] = i32(slot);
         defaultKeyTable_ = keyTable_;
         keyTableFilled_ = true;  // +0x10B0
     }
@@ -235,27 +275,27 @@ void PlayerManager::reset() {
 
 const char* PlayerManager::keyName(i32 action) const {
     // 0x100017C0
-    const size_t i = keyIndex(u32(action));
-    const i32 slot = i < keyTable_.size() ? keyTable_[i] : -1;
+    const size_t index = keyIndex(u32(action));
+    const i32 slot = index < keyTable_.size() ? keyTable_[index] : -1;
     if (slot < 0) return "NONE";
-    const char* name = keyLayout_ == 0 && slot < 128 ? kKeyNames[slot] : nullptr;
+    const char* name = keyLayout_ == 0 && slot < kKeySlots ? kKeyNames[slot] : nullptr;
 
     return name ? name : "~TBL~";
 }
 
 i32 PlayerManager::keySlot(i32 action) const {
-    const size_t at = keyIndex(u32(action));
-    return at < keyTable_.size() ? keyTable_[at] : -1;
+    const size_t index = keyIndex(u32(action));
+    return index < keyTable_.size() ? keyTable_[index] : -1;
 }
 
 i32 PlayerManager::keyDefaultSlot(i32 action) const {
-    const size_t at = keyIndex(u32(action));
-    return at < defaultKeyTable_.size() ? defaultKeyTable_[at] : -1;
+    const size_t index = keyIndex(u32(action));
+    return index < defaultKeyTable_.size() ? defaultKeyTable_[index] : -1;
 }
 
 const char* PlayerManager::keySlotName(i32 slot) const {
     if (slot < 0) return "NONE";
-    const char* name = keyLayout_ == 0 && slot < 128 ? kKeyNames[slot] : nullptr;
+    const char* name = keyLayout_ == 0 && slot < kKeySlots ? kKeyNames[slot] : nullptr;
     return name ? name : "~TBL~";
 }
 
@@ -263,12 +303,12 @@ bool PlayerManager::keyRemap(i32 action, i32 slot) {
     // 0x10001640 writes the current table's group + 4 and marks +0x429
     // dirty. The key tests and the name getter read this half. Keep the
     // slot-to-actions view used by readActions in step with that table.
-    const size_t at = keyIndex(u32(action));
-    if (at >= keyTable_.size() || slot < -1 || slot >= 128) return false;
-    const i32 old = keyTable_[at];
-    keyTable_[at] = slot;
-    if (old >= 0 && old < i32(bindings_.size())) {
-        auto& actions = bindings_[old];
+    const size_t index = keyIndex(u32(action));
+    if (index >= keyTable_.size() || slot < -1 || slot >= kKeySlots) return false;
+    const i32 oldSlot = keyTable_[index];
+    keyTable_[index] = slot;
+    if (oldSlot >= 0 && oldSlot < i32(bindings_.size())) {
+        auto& actions = bindings_[oldSlot];
         actions.erase(std::remove(actions.begin(), actions.end(), u32(action)), actions.end());
     }
 
@@ -285,13 +325,15 @@ void PlayerManager::keyBindingsLoad(const std::vector<i32>& slots) {
     // 0x10001C30 copies 0x84 words from Options.keyBindings and replaces
     // invalid slots with the original half of the table. Thus a deleted
     // binding (-1) returns to its default after loading, as in the DLL.
-    if (slots.size() != 0x84 || defaultKeyTable_.size() != 0x84) return;
-    for (size_t i = 0; i < slots.size(); ++i) {
-        const i32 slot = slots[i] < 0 || slots[i] > 128 ? defaultKeyTable_[i] : slots[i];
-        if (slot == keyTable_[i]) continue;
-        const i32 group = i32(i / 0x21), low = i32(i % 0x21);
-        const u32 action = u32((group << 8) | low);
-        if (slot >= 0 && slot < 128) keyRemap(i32(action), slot);
+    if (slots.size() != kKeyTableSize || defaultKeyTable_.size() != kKeyTableSize) return;
+    for (size_t index = 0; index < slots.size(); ++index) {
+        const i32 slot = slots[index] < 0 || slots[index] > kKeySlots ? defaultKeyTable_[index] : slots[index];
+        if (slot == keyTable_[index]) continue;
+        const i32 group = i32(index / kKeyGroupSize);
+        const i32 low = i32(index % kKeyGroupSize);
+        const u32 action = u32((group << kActionGroupShift) | low);
+
+        if (slot >= 0 && slot < kKeySlots) keyRemap(i32(action), slot);
     }
 
     keyMappingSend();
@@ -302,7 +344,7 @@ std::vector<i32> PlayerManager::keyBindingsSave() const { return keyTable_; }
 i32 PlayerManager::keySlotJustPressed() const {
     // 0x100013D0 scans the 128 table slots in order, from slot 0 (Escape: the remap's caller,
     // 0x101A8850, ignores it)
-    for (i32 slot = 0; slot < 128; ++slot)
+    for (i32 slot = 0; slot < kKeySlots; ++slot)
         if (slotKeyJustPressed(slot, false)) return slot;
 
     return -1;
@@ -310,10 +352,22 @@ i32 PlayerManager::keySlotJustPressed() const {
 
 void PlayerManager::keyMappingSend() const {
     // 0x10001E90
-    static const char* const kNames[] = {"setKeyMappingEvent", "setGuideKeyMappingEvent", "setTuteKeyMappingEvent"};
-    for (const KeyEvent& e : kKeyEvents)
-        send(e.player, kNames[e.event], std::to_string(e.index), e.action < 0 ? std::string() : keyName(e.action));
+    static const char* const kEventNames[] = {"setKeyMappingEvent", "setGuideKeyMappingEvent",
+                                              "setTuteKeyMappingEvent"};
+    for (const KeyEvent& keyEvent : kKeyEvents)
+        send(keyEvent.player, kEventNames[keyEvent.event], std::to_string(keyEvent.index),
+             keyEvent.action < 0 ? std::string() : keyName(keyEvent.action));
 }
+
+namespace {
+
+// The pads' tables, by the controller type padGroup() is asked for (0x1012C800, 0x1012C770, 0x1012F490, 0x1012F4E0):
+// the Xbox 360 pad's has PlayerManager::kPadGroupCount groups, the Wii U's paddle, GamePad and Wii mote's these
+constexpr size_t kWiiUPaddleGroups = 0x17;
+constexpr size_t kWiiUDrcGroups = 0x19;
+constexpr size_t kWiiUMoteGroups = 0x16;
+
+}  // namespace
 
 i32 PlayerManager::padGroup(i32 type, i32 action) const {
     const std::vector<std::vector<u32>>* table = nullptr;
@@ -321,29 +375,29 @@ i32 PlayerManager::padGroup(i32 type, i32 action) const {
     switch (type) {
         case 1:  // 0x1012C800: +0x8B0, 28 groups
             table = &padXbox360_;
-            groups = 0x1C;
+            groups = kPadGroupCount;
             break;
         case 2:
         case 3:  // 0x1012C770: +0xE80, 23 groups
             table = &padWiiUPaddle_;
-            groups = 0x17;
+            groups = kWiiUPaddleGroups;
             break;
         case 4:  // 0x1012F490: +0xA70, 25 groups
             table = &padWiiUDRC_;
-            groups = 0x19;
+            groups = kWiiUDrcGroups;
             break;
         case 5:  // 0x1012F4E0: +0xD20, 22 groups
             table = &padWiiUMote_;
-            groups = 0x16;
+            groups = kWiiUMoteGroups;
             break;
         default:
             return -1;
     }
 
-    for (size_t g = 0; g < groups && g < table->size(); g++) {
-        const std::vector<u32>& actions = (*table)[g];
+    for (size_t group = 0; group < groups && group < table->size(); group++) {
+        const std::vector<u32>& actions = (*table)[group];
         for (size_t i = actions.size(); i-- > 0;)
-            if (actions[i] == u32(action)) return i32(g);
+            if (actions[i] == u32(action)) return i32(group);
     }
 
     return -1;
@@ -357,18 +411,20 @@ void PlayerManager::initializeEventSend() {
 
     // [I] T356: and the pad is the device last used (retail shows the keyboard's keys once the keyboard
     // has been used, though no code of the exe or the DLL clears a pad's in-use flag)
-    const i32 platform = g_io_Interface && g_io_Interface->padExists(pad) && g_io_Interface->padInUse(pad) &&
-                                 g_io_Interface->padLastUsed(pad)
-                             ? options.controllerIcons + 1  // 0x101990B0, global +0x10D8
-                             : 0;
+    const bool padInUseLast = g_io_Interface && g_io_Interface->padExists(pad) && g_io_Interface->padInUse(pad) &&
+                              g_io_Interface->padLastUsed(pad);
 
-    if (Player* p = slot(0)) {
-        p->pad = pad;
-        p->type = inputType_;  // (0x102DB210: the controller's player)
+    // (0x101990B0, global +0x10D8)
+    const i32 platform = padInUseLast ? options.controllerIcons + 1 : 0;
+
+    if (Player* localPlayer = slot(0)) {
+        localPlayer->pad = pad;
+        localPlayer->type = inputType_;  // (0x102DB210: the controller's player)
     }
 
     if (lastPlatform_ == platform && platformForced_ == 0) return;
-    for (u32 player = 0; player < 10; player++) send(player, "setInitalizeEvent", std::to_string(platform), "0");
+    for (u32 player = 0; player < kMoviePlayers; player++)
+        send(player, "setInitalizeEvent", std::to_string(platform), "0");
     lastPlatform_ = platform;
     platformForced_ = 0;
 }
@@ -387,6 +443,205 @@ namespace {
 // 0x3F000000)
 constexpr u32 kShortTriggerGroup = 20, kLongTriggerGroup = 21;
 constexpr f32 kTriggerLong = 0.5f;
+
+// The pad's button masks (io::Interface::padHeld; the XInput layout, 0x10005210's groups 0..16 read them)
+constexpr u32 kPadA = 0x1;
+constexpr u32 kPadB = 0x2;
+constexpr u32 kPadX = 0x4;
+constexpr u32 kPadY = 0x8;
+constexpr u32 kPadLeftBumper = 0x10;
+constexpr u32 kPadRightBumper = 0x20;
+constexpr u32 kPadLeftTrigger = 0x40;
+constexpr u32 kPadRightTrigger = 0x80;
+constexpr u32 kPadBack = 0x100;
+constexpr u32 kPadStart = 0x200;
+constexpr u32 kPadLeftStickClick = 0x400;
+constexpr u32 kPadRightStickClick = 0x800;
+constexpr u32 kPadDpadUp = 0x1000;
+constexpr u32 kPadDpadDown = 0x4000;
+constexpr u32 kPadGearButton9 = 0x10000;  // absent on XInput
+
+// The Xbox table's button groups, by index (0x10005210's cases; the table lists the actions each one drives).
+// Groups 20 and 21 are the trigger presses (kShortTriggerGroup, kLongTriggerGroup)
+enum XboxGroup : u32 {
+    kGroupA = 0,
+    kGroupB = 1,
+    kGroupX = 2,
+    kGroupY = 3,
+    kGroupBack = 4,
+    kGroupStart = 5,
+    kGroupLeftStickClick = 6,  // 0x10004B00
+    kGroupRightStickClick = 7,
+    kGroupDpadUp = 8,
+    kGroupDpadRight = 9,
+    kGroupDpadDown = 10,
+    kGroupDpadLeft = 11,
+    kGroupGearButton9 = 12,
+    kGroupLeftBumper = 13,
+    kGroupRightBumper = 14,
+    kGroupLeftTrigger = 15,
+    kGroupRightTrigger = 16,
+    kGroupLeftStickMoved = 17,
+    kGroupRightStickMoved = 18,
+    kGroupBothBumpers = 19,          // 0x10004D50
+    kGroupRightTriggerOrStick = 22,  // 0x10004B80's two alternatives
+    kGroupDpadRightTwice = 23,
+    kGroupDpadLeftTwice = 24,
+    kGroupLeftTriggerAndUp = 25,
+    kGroupLeftTriggerAndDown = 26,
+    kGroupNoButton = 27,  // mask 0
+};
+
+// The groups that are a single button's state (0..16), whose actions also set padButtonHeld_
+constexpr size_t kLastSingleButtonGroup = 16;
+
+// One frame's reading of the pad that the groups are looked at against
+struct PadReading {
+    io::Interface& io;
+    i32 pad;
+    bool rightTrigger = false;         // RT, read first (groups 16 and 22)
+    Gear::Vec3 leftStick{};
+    Gear::Vec3 rightStick{};
+    std::array<bool, 2> doubleHeld{};  // groups 23 and 24 as their update left them (read before it)
+
+    bool held(u32 mask) const { return io.padHeld(pad, mask); }
+};
+
+// Whether the group's button is down: 0x10005210's cases, each one the binding's held test (vt+0x1C)
+bool padGroupDown(size_t group, const PadReading& reading) {
+    bool down = false;
+    switch (group) {
+        case kGroupA:
+            down = reading.held(kPadA);
+            break;
+        case kGroupB:
+            down = reading.held(kPadB);
+            break;
+        case kGroupX:
+            down = reading.held(kPadX);
+            break;
+        case kGroupY:
+            down = reading.held(kPadY);
+            break;
+        case kGroupBack:
+            down = reading.held(kPadBack);
+            break;
+        case kGroupStart:
+            down = reading.held(kPadStart);
+            break;
+        case kGroupLeftStickClick:
+            down = reading.held(kPadLeftStickClick);
+            break;
+        case kGroupRightStickClick:
+            down = reading.held(kPadRightStickClick);
+            break;
+        case kGroupDpadUp:
+            down = reading.held(kPadDpadUp);
+            break;
+        case kGroupDpadRight:
+            down = reading.held(PlayerManager::kDpadRightMask);
+            break;
+        case kGroupDpadDown:
+            down = reading.held(kPadDpadDown);
+            break;
+        case kGroupDpadLeft:
+            down = reading.held(PlayerManager::kDpadLeftMask);
+            break;
+        case kGroupGearButton9:
+            down = reading.held(kPadGearButton9);
+            break;
+        case kGroupLeftBumper:
+            down = reading.held(kPadLeftBumper);
+            break;
+        case kGroupRightBumper:
+            down = reading.held(kPadRightBumper);
+            break;
+        case kGroupLeftTrigger:
+            down = reading.held(kPadLeftTrigger);
+            break;
+        case kGroupRightTrigger:
+            down = reading.rightTrigger;
+            break;
+        case kGroupLeftStickMoved:
+            down = reading.leftStick.x != 0 || reading.leftStick.y != 0;
+            break;
+        case kGroupRightStickMoved:
+            down = reading.rightStick.x != 0 || reading.rightStick.y != 0;
+            break;
+        case kGroupBothBumpers:
+            down = reading.held(kPadLeftBumper) && reading.held(kPadRightBumper);
+            break;
+        case kGroupRightTriggerOrStick:
+            down = reading.rightTrigger || reading.held(kPadRightStickClick);
+            break;
+        case kGroupDpadRightTwice:
+            down = reading.doubleHeld[0];
+            break;
+        case kGroupDpadLeftTwice:
+            down = reading.doubleHeld[1];
+            break;
+        case kGroupLeftTriggerAndUp:
+            down = reading.held(kPadLeftTrigger) && reading.held(kPadDpadUp);
+            break;
+        case kGroupLeftTriggerAndDown:
+            down = reading.held(kPadLeftTrigger) && reading.held(kPadDpadDown);
+            break;
+        case kGroupNoButton:
+            break;
+    }
+
+    return down;
+}
+
+// The manager's arrays of the actions' states, which a group's actions are written into
+struct PadActionTables {
+    std::array<bool, action::kCount>& held;
+    std::array<bool, action::kCount>& changed;
+    std::array<bool, action::kCount>& padButtonHeld;
+    std::array<bool, PlayerManager::kGroupActionCount>& menuHeld;
+    std::array<bool, PlayerManager::kGroupActionCount>& menuChanged;
+    std::array<bool, PlayerManager::kGroupActionCount>& menuPadHeld;
+    std::array<bool, PlayerManager::kGroupActionCount>& menuPadChanged;
+    std::array<bool, PlayerManager::kGroupActionCount>& group2Held;
+    std::array<bool, PlayerManager::kGroupActionCount>& group2Changed;
+};
+
+// A group's state into each of its actions' arrays
+void applyGroupToActions(const PadActionTables& tables, const std::vector<u32>& groupActions, size_t group, bool down,
+                         bool changed) {
+    for (u32 action : groupActions) {
+        // The menus' actions (0x100..0x120: B 0x119 and Back 0x11A the screens' close, A 0x103,
+        // X 0x101, Y 0x106, LB / RB 0x11B / 0x11C, ...) take the group's binding into the same
+        // condition as their keys (0x10005210; read by 0x10007220 in the menus' set)
+        if (action - PlayerManager::kMenuActionBase < PlayerManager::kGroupActionCount) {
+            const u32 menuIndex = action - PlayerManager::kMenuActionBase;
+            if (down) {
+                tables.menuPadHeld[menuIndex] = true;
+                tables.menuHeld[menuIndex] = true;
+            }
+
+            if (changed) {
+                tables.menuPadChanged[menuIndex] = true;
+                tables.menuChanged[menuIndex] = true;
+            }
+        }
+
+        // The group-2 actions (0x200..0x208: A, B, up, down, right, left, Start) are conditions
+        // of the same kind (0x10005210): the notebook's popup scrolls with up and down (0x202,
+        // 0x203, 0x1021B700)
+        if (action - PlayerManager::kGroup2ActionBase < PlayerManager::kGroupActionCount) {
+            const u32 group2Index = action - PlayerManager::kGroup2ActionBase;
+            if (down) tables.group2Held[group2Index] = true;
+            if (changed) tables.group2Changed[group2Index] = true;
+        }
+
+        if (action >= action::kCount) continue;
+        if (down) tables.held[action] = true;
+        if (down && group <= kLastSingleButtonGroup) tables.padButtonHeld[action] = true;
+        if (changed) tables.changed[action] = true;
+    }
+}
+
 }  // namespace
 
 void PlayerManager::readPadActions(f32 dt) {
@@ -400,8 +655,8 @@ void PlayerManager::readPadActions(f32 dt) {
         return;
     }
 
-    const auto button = [&](u32 mask) { return io->padHeld(pad, mask); };
-    const bool rt = button(0x80);
+    PadReading reading{*io, pad};
+    reading.rightTrigger = reading.held(kPadRightTrigger);
 
     // Groups 23 and 24, the double presses: read as their update left them (0x10004DB0 held: the
     // button held while pressed twice; 0x100057F0 changed: the button just pressed at that update
@@ -412,127 +667,32 @@ void PlayerManager::readPadActions(f32 dt) {
     // and 9, read live) and the hotkeys' first-wins loop reaches quick slot 3 / 4 then. The engine's
     // applications read the actions of the last controlInput, the buttons too (docs/deviations.md
     // T265), so the double press read before its update keeps that frame between them
-    std::array<bool, 2> doubleHeld{}, doubleChanged{};
+    std::array<bool, 2> doubleChanged{};
     for (size_t i = 0; i < 2; i++) {
-        const DoublePress& d = dpadDouble_[i];
-        doubleHeld[i] = button(d.mask) && d.active;
-        doubleChanged[i] = d.justPressed && d.active;
+        const DoublePress& doublePress = dpadDouble_[i];
+        reading.doubleHeld[i] = reading.held(doublePress.mask) && doublePress.active;
+        doubleChanged[i] = doublePress.justPressed && doublePress.active;
     }
 
-    Gear::Vec3 left{}, right{};
-    io->padStick(&left, pad, 0);
-    io->padStick(&right, pad, 1);
-    for (size_t group = 0; group < 28 && group < padXbox360_.size(); group++) {
-        bool down = false;
-        switch (group) {
-            case 0:
-                down = button(0x1);
-                break;       // A
-            case 1:
-                down = button(0x2);
-                break;       // B
-            case 2:
-                down = button(0x4);
-                break;       // X
-            case 3:
-                down = button(0x8);
-                break;       // Y
-            case 4:
-                down = button(0x100);
-                break;     // Back
-            case 5:
-                down = button(0x200);
-                break;     // Start
-            case 6:
-                down = button(0x400);
-                break;     // left stick click (0x10004B00)
-            case 7:
-                down = button(0x800);
-                break;     // right stick click
-            case 8:
-                down = button(0x1000);
-                break;    // D-pad up
-            case 9:
-                down = button(0x2000);
-                break;    // right
-            case 10:
-                down = button(0x4000);
-                break;   // down
-            case 11:
-                down = button(0x8000);
-                break;   // left
-            case 12:
-                down = button(0x10000);
-                break;  // Gear button 9, absent on XInput
-            case 13:
-                down = button(0x10);
-                break;     // LB
-            case 14:
-                down = button(0x20);
-                break;     // RB
-            case 15:
-                down = button(0x40);
-                break;     // LT
-            case 16:
-                down = rt;
-                break;               // RT
-            case 17:
-                down = left.x != 0 || left.y != 0;
-                break;
-            case 18:
-                down = right.x != 0 || right.y != 0;
-                break;
-            case 19:
-                down = button(0x10) && button(0x20);
-                break;    // LB + RB (0x10004D50)
-            case 20:
-            case 21:  // the trigger presses: their listeners' state (triggerPressApply)
-                padGroupHeld_[group] = false;
-                continue;
-            case 22:
-                down = rt || button(0x800);
-                break;             // 0x10004B80's two alternatives
-            case 23:
-                down = doubleHeld[0];
-                break;
-            case 24:
-                down = doubleHeld[1];
-                break;
-            case 25:
-                down = button(0x40) && button(0x1000);
-                break; // LT + up
-            case 26:
-                down = button(0x40) && button(0x4000);
-                break; // LT + down
-            case 27:
-                break;                                        // mask 0
+    io->padStick(&reading.leftStick, pad, 0);
+    io->padStick(&reading.rightStick, pad, 1);
+
+    const PadActionTables tables{held_,        changed_,        padButtonHeld_, menuHeld_,     menuChanged_,
+                                 menuPadHeld_, menuPadChanged_, group2Held_,    group2Changed_};
+    for (size_t group = 0; group < kPadGroupCount && group < padXbox360_.size(); group++) {
+        if (group == kShortTriggerGroup || group == kLongTriggerGroup) {
+            // the trigger presses: their listeners' state (triggerPressApply)
+            padGroupHeld_[group] = false;
+            continue;
         }
 
+        const bool down = padGroupDown(group, reading);
         bool changed = down != padGroupHeld_[group];
-        if (group == 23 || group == 24) changed = doubleChanged[group - 23];  // (0x100057F0)
+        if (group == kGroupDpadRightTwice || group == kGroupDpadLeftTwice)
+            changed = doubleChanged[group - kGroupDpadRightTwice];  // (0x100057F0)
         padGroupHeld_[group] = down;
-        for (u32 action : padXbox360_[group]) {
-            // The menus' actions (0x100..0x120: B 0x119 and Back 0x11A the screens' close, A 0x103,
-            // X 0x101, Y 0x106, LB / RB 0x11B / 0x11C, ...) take the group's binding into the same
-            // condition as their keys (0x10005210; read by 0x10007220 in the menus' set)
-            if (action - 0x100 < 0x21) {
-                if (down) menuHeld_[action - 0x100] = menuPadHeld_[action - 0x100] = true;
-                if (changed) menuChanged_[action - 0x100] = menuPadChanged_[action - 0x100] = true;
-            }
 
-            // The group-2 actions (0x200..0x208: A, B, up, down, right, left, Start) are conditions
-            // of the same kind (0x10005210): the notebook's popup scrolls with up and down (0x202,
-            // 0x203, 0x1021B700)
-            if (action - 0x200 < 0x21) {
-                if (down) group2Held_[action - 0x200] = true;
-                if (changed) group2Changed_[action - 0x200] = true;
-            }
-
-            if (action >= action::kCount) continue;
-            if (down) held_[action] = true;
-            if (down && group <= 16) padButtonHeld_[action] = true;
-            if (changed) changed_[action] = true;
-        }
+        applyGroupToActions(tables, padXbox360_[group], group, down, changed);
     }
 
     triggerPressApply();
@@ -548,26 +708,36 @@ void PlayerManager::triggerPressApply() {
     // long press's 0x10004FC0 (a time past 0.5 s, or its action's key held) and 0x10005940 (its
     // action's key just pressed or released, or the result). Each action has its binding; the read
     // doesn't depend on a pad
-    for (const TriggerPress& t : triggerPress_) {
-        bool down = false, changed = false;
-        if (t.group == kShortTriggerGroup) {
-            down = t.result && 0 < t.timer;
-            changed = t.result;
+    for (const TriggerPress& press : triggerPress_) {
+        bool down = false;
+        bool changed = false;
+        if (press.group == kShortTriggerGroup) {
+            down = press.result && 0 < press.timer;
+            changed = press.result;
         } else {
-            down = kTriggerLong < t.timer || actionKeyHeld(t.action);
-            changed = actionKeyChanged(t.action) || t.result;
+            down = kTriggerLong < press.timer || actionKeyHeld(press.action);
+            changed = actionKeyChanged(press.action) || press.result;
         }
 
-        padGroupHeld_[t.group] = padGroupHeld_[t.group] || down;
-        const u32 action = t.action;
-        if (action - 0x100 < 0x21) {
-            if (down) menuHeld_[action - 0x100] = menuPadHeld_[action - 0x100] = true;
-            if (changed) menuChanged_[action - 0x100] = menuPadChanged_[action - 0x100] = true;
+        padGroupHeld_[press.group] = padGroupHeld_[press.group] || down;
+        const u32 action = press.action;
+        if (action - kMenuActionBase < kGroupActionCount) {
+            const u32 menuIndex = action - kMenuActionBase;
+            if (down) {
+                menuPadHeld_[menuIndex] = true;
+                menuHeld_[menuIndex] = true;
+            }
+
+            if (changed) {
+                menuPadChanged_[menuIndex] = true;
+                menuChanged_[menuIndex] = true;
+            }
         }
 
-        if (action - 0x200 < 0x21) {
-            if (down) group2Held_[action - 0x200] = true;
-            if (changed) group2Changed_[action - 0x200] = true;
+        if (action - kGroup2ActionBase < kGroupActionCount) {
+            const u32 group2Index = action - kGroup2ActionBase;
+            if (down) group2Held_[group2Index] = true;
+            if (changed) group2Changed_[group2Index] = true;
         }
 
         if (action >= action::kCount) continue;
@@ -576,25 +746,25 @@ void PlayerManager::triggerPressApply() {
     }
 }
 
-void PlayerManager::actionSetSet(i32 set) {
+void PlayerManager::actionSetSet(i32 newSet) {
     // 0x10196A90
-    if (actionSet_ == set) return;
-    actionSet_ = set;
+    if (actionSet_ == newSet) return;
+    actionSet_ = newSet;
 
     // vt+0x24 of the bindings that keep a history: 0x10005B40 (the double presses: timer, waiting,
     // pressed twice and the just-pressed flag cleared) and 0x10005B60 (the trigger's short and long
     // presses: timer and result cleared)
-    for (DoublePress& d : dpadDouble_) {
-        d.timer = 0;
-        d.waiting = false;
-        d.active = false;
-        d.justPressed = false;
+    for (DoublePress& doublePress : dpadDouble_) {
+        doublePress.timer = 0;
+        doublePress.waiting = false;
+        doublePress.active = false;
+        doublePress.justPressed = false;
     }
 
     // 0x10005B60: the trigger presses' timer and result cleared
-    for (TriggerPress& t : triggerPress_) {
-        t.timer = 0;
-        t.result = false;
+    for (TriggerPress& press : triggerPress_) {
+        press.timer = 0;
+        press.result = false;
     }
 }
 
@@ -603,25 +773,29 @@ void PlayerManager::doublePressUpdate(f32 dt) {
     // window's test is the reads', not the update's)
     io::Interface* io = g_io_Interface;
     if (!io) return;
-    for (DoublePress& d : dpadDouble_) {
-        d.justPressed = io->padJustPressed(player_.pad, d.mask);
-        if (d.active) {
-            if (io->padJustReleased(player_.pad, d.mask)) d.waiting = d.active = false;
+    for (DoublePress& doublePress : dpadDouble_) {
+        doublePress.justPressed = io->padJustPressed(player_.pad, doublePress.mask);
+        if (doublePress.active) {
+            if (io->padJustReleased(player_.pad, doublePress.mask)) {
+                doublePress.active = false;
+                doublePress.waiting = false;
+            }
+
             continue;
         }
 
-        if (!d.waiting) {
-            if (d.justPressed) d.waiting = true;
+        if (!doublePress.waiting) {
+            if (doublePress.justPressed) doublePress.waiting = true;
             continue;
         }
 
-        d.timer += dt;  // (TIME_GetDT)
-        if (d.window < d.timer) {
-            d.timer = 0;
-            d.waiting = false;
-        } else if (d.justPressed) {
-            d.timer = 0;
-            d.active = true;
+        doublePress.timer += dt;  // (TIME_GetDT)
+        if (doublePress.window < doublePress.timer) {
+            doublePress.timer = 0;
+            doublePress.waiting = false;
+        } else if (doublePress.justPressed) {
+            doublePress.timer = 0;
+            doublePress.active = true;
         }
     }
 }
@@ -629,9 +803,9 @@ void PlayerManager::doublePressUpdate(f32 dt) {
 i32 PlayerManager::padBindingGroup(u32 action) const {
     // 0x102D90A0: the groups in order, an action's binding is the first one's that lists it (the
     // later groups find it set already)
-    for (size_t g = 0; g < padXbox360_.size(); g++)
-        for (u32 a : padXbox360_[g])
-            if (a == action) return i32(g);
+    for (size_t group = 0; group < padXbox360_.size(); group++)
+        for (u32 groupAction : padXbox360_[group])
+            if (groupAction == action) return i32(group);
 
     return -1;
 }
@@ -665,39 +839,39 @@ void PlayerManager::triggerPressUpdate(f32 dt) {
     // The binding's button part (0x10004E00 -> 0x10001A80): its action's key or the pad's button
     // 0x80 (RT), read only while the game's window is the active one
     const bool windowActive = io && io->windowActive();
-    for (TriggerPress& t : triggerPress_) {
-        const bool held = windowActive && (actionKeyHeld(t.action) || io->padHeld(player_.pad, 0x80));
-        if (t.group == kShortTriggerGroup) {
+    for (TriggerPress& press : triggerPress_) {
+        const bool held = windowActive && (actionKeyHeld(press.action) || io->padHeld(player_.pad, kPadRightTrigger));
+        if (press.group == kShortTriggerGroup) {
             // 0x10005CC0: held, the time counted; let go within the threshold, the result set (the
             // time kept); the result seen for a frame, then the time cleared, then the result taken back
-            if (!t.result) {
+            if (!press.result) {
                 if (held) {
-                    t.timer = dt + t.timer;  // (TIME_GetDT)
+                    press.timer = dt + press.timer;  // (TIME_GetDT)
                     continue;
                 }
 
-                if (0 < t.timer && t.timer <= kTriggerLong) {
-                    t.result = true;
+                if (0 < press.timer && press.timer <= kTriggerLong) {
+                    press.result = true;
                     continue;
                 }
-            } else if (t.timer <= 0) {
-                t.result = false;
+            } else if (press.timer <= 0) {
+                press.result = false;
                 continue;
             }
 
-            t.timer = 0;
+            press.timer = 0;
         } else {
             // 0x10005C30: the result is set in the update that takes the time past the threshold,
             // or that finds the button let go after it was passed
-            t.result = false;
+            press.result = false;
             if (held) {
-                if (t.timer <= kTriggerLong && kTriggerLong < dt + t.timer) t.result = true;
-                t.timer = dt + t.timer;
+                if (press.timer <= kTriggerLong && kTriggerLong < dt + press.timer) press.result = true;
+                press.timer = dt + press.timer;
                 continue;
             }
 
-            if (kTriggerLong < t.timer) t.result = true;
-            t.timer = 0;
+            if (kTriggerLong < press.timer) press.result = true;
+            press.timer = 0;
         }
     }
 }
@@ -709,7 +883,111 @@ void PlayerManager::triggerPressUpdate(f32 dt) {
 // docs/gameplay/inventory.md 9.4.
 namespace {
 
-f32 touchLength(const Gear::Vec3& v) { return std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z); }
+// The touch's flags (+0x33A8; the list is in PlayerManager.h): the raw events the mouse sets, which the update
+// (0x10197FE0) turns into the frame's events
+constexpr u32 kRawTap = 0x100;
+constexpr u32 kRawPress = 0x200;  // a press, with kRawHold
+constexpr u32 kRawHold = 0x400;
+constexpr u32 kRawRelease = 0x800;
+constexpr u32 kRawMove = 0x1000;  // a move while pressed (with kRawDrag and kRawHold)
+constexpr u32 kRawHover = 0x2000;
+constexpr u32 kRawDrag = 0x20000;
+constexpr u32 kRawDoubleTap = 0x100000;
+
+// The frame's events, by the bit the zones read (zonesUpdate)
+constexpr u32 kBitTap = 2;
+constexpr u32 kBitPressed = 3;
+constexpr u32 kBitHeld = 4;
+constexpr u32 kBitReleased = 5;
+constexpr u32 kBitMoved = 6;
+constexpr u32 kBitHovered = 7;
+constexpr u32 kBitTouching = 16;
+constexpr u32 kBitDoubleTap = 18;
+constexpr u32 kFrameTap = 1u << kBitTap;
+constexpr u32 kFramePressed = 1u << kBitPressed;
+constexpr u32 kFrameHeld = 1u << kBitHeld;
+constexpr u32 kFrameReleased = 1u << kBitReleased;
+constexpr u32 kFrameMoved = 1u << kBitMoved;  // also a press that went past the click distance
+constexpr u32 kFrameHovered = 1u << kBitHovered;
+constexpr u32 kFrameTouching = 1u << kBitTouching;
+constexpr u32 kFrameDoubleTap = 1u << kBitDoubleTap;
+
+// The input map's user flag (nothing sets it on PC), the "used" mark of a press the pointer took, and the open
+// window of a double tap
+constexpr u32 kUserFlag = 0x4000;
+constexpr u32 kUsed = 0x8000;
+constexpr u32 kDoubleTapOpen = 0x80000;
+
+// A move while pressed: the raw events it sets (0x21400)
+constexpr u32 kRawMoveWhilePressed = kRawDrag | kRawMove | kRawHold;
+
+// The frame's events, dropped at the start of each update (& 0xFFFBFF13), and every touch event, dropped in the
+// GamePad applications' set 3 (& 0xFFECC0E7)
+constexpr u32 kFrameEvents = kFrameTap | kFramePressed | kFrameReleased | kFrameMoved | kFrameHovered | kFrameDoubleTap;
+constexpr u32 kAllTouchEvents = kRawTap | kRawPress | kRawHold | kRawRelease | kRawMove | kRawHover | kRawDrag |
+                                kRawDoubleTap | kFrameTouching | kFramePressed | kFrameHeld;
+static_assert(~kFrameEvents == 0xFFFBFF13u);
+static_assert(~kAllTouchEvents == 0xFFECC0E7u);
+static_assert(kRawMoveWhilePressed == 0x21400u);
+
+// touchMouse's events (0x10199460)
+constexpr i32 kMousePressed = 0;
+constexpr i32 kMouseReleased = 1;
+constexpr i32 kMouseMoved = 8;
+
+// The controller type of the GamePad (+0x2C54): the mouse isn't its touch
+constexpr i32 kInputTypeGamePad = 4;
+
+// The mouse button the touch follows (IO_MouseButtonPressed's left button, mask 1)
+constexpr i64 kTouchMouseButton = 1;
+
+// The controller's action sets (+0x250): the menus' one, the GamePad applications' (no pointer, no touch events)
+constexpr i32 kActionSetMenus = 1;
+constexpr i32 kActionSetGamePadApplications = 3;
+
+// The press's distance (0x10199460) past which a press counts as moved, the move's delta scale (+0x338C: x3), the
+// double tap's window (0x10198190) and the pointer's stick threshold (0x10197080)
+constexpr f32 kPressMovedDistance = 0.05f;
+constexpr f32 kMoveDeltaScale = 3.0f;
+constexpr f32 kDoubleTapSeconds = 0.35f;
+constexpr f32 kStickPointerThreshold = 0.45f;
+
+// The zone that no zone is ([the caller keeps it as its zone]) and the number of the warnings said at most
+constexpr u32 kNoZone = 0xFFFF;
+constexpr u32 kZoneWarningLimit = 3;
+constexpr int kZonesExhaustedCode = 9009;
+
+// The pointer's "+" (0x10198190): STR's option (0x3727C5AC) and viewport, its offset from the position, and its
+// two colours (white; red while pressed, held or released)
+constexpr i64 kPointerOption = 0x3727C5AC;
+constexpr i64 kPointerViewport = 3;
+constexpr f32 kPointerOffsetX = 0.009f;
+constexpr f32 kPointerOffsetY = 0.037f;
+constexpr const char16_t* kPointerWhite = u"/CFFFFFFFF/+";
+constexpr const char16_t* kPointerRed = u"/CFF0000FF/+";
+
+// The views manager's display bits 1-2 (+0x8C): its layout
+constexpr u32 kViewDisplayShift = 1;
+constexpr u32 kViewDisplayMask = 3;
+constexpr u32 kViewDisplayBits = 6;
+
+// The view of the GamePad (View::kind 2), whose player the pointer's taps go to (0x102DF690)
+constexpr i32 kViewKindGamePad = 2;
+
+// The menus' actions the pad's pointer reads (0x10197080): 0x100 is the pad's button 0x800 whatever the table (its
+// binding 0x1034E034), 0x110, 0x107 and 0x108 are the stick actions (a stick's group 17 or 18), 0x101..0x11E the
+// buttons held (but the sticks' 0x107, 0x108 and the run 0x10A..0x114)
+constexpr u32 kMenuActionRightStick = 0x107;
+constexpr u32 kMenuActionStickOther = 0x108;
+constexpr u32 kMenuActionLeftStick = 0x110;
+constexpr u32 kMenuActionHeldFirst = 0x101;
+constexpr u32 kMenuActionHeldLast = 0x11E;
+constexpr u32 kMenuActionSkipFirst = 0x10A;
+constexpr u32 kMenuActionSkipLast = 0x114;
+
+f32 touchLength(const Gear::Vec3& vector) {
+    return std::sqrt(vector.x * vector.x + vector.y * vector.y + vector.z * vector.z);
+}
 
 // 0x1019A060: the game manager's DRC manager's m_DRCTouch_ClickMaxDistance (+0x50)
 f32 clickMaxDistance() {
@@ -719,92 +997,105 @@ f32 clickMaxDistance() {
 
 // With the game manager, its 0x10288D60 (the inputs not locked by a cinematic)
 bool inputsRead() {
-    const GameManager* gm = GameManager::instance();
-    return !gm || gm->stickRead();
+    const GameManager* gameManager = GameManager::instance();
+    return !gameManager || gameManager->stickRead();
+}
+
+// The pad's binding of an action for a controller of type 1 (0x102D90A0: each action bound to the
+// first Xbox group that lists it; action 0x100 to the pad's button 0x800 whatever the table, its
+// binding 0x1034E034)
+i32 padGroupOf(const std::vector<std::vector<u32>>& groups, u32 action) {
+    for (size_t group = 0; group < groups.size(); group++)
+        for (u32 groupAction : groups[group])
+            if (groupAction == action) return i32(group);
+    return -1;
 }
 
 }  // namespace
 
 void PlayerManager::touchMouse(f32 x, f32 y, i32 event) {
     // 0x10199460: with the players list, for a controller other than the GamePad's (+0x2C54 != 4)
-    if (inputType_ == 4) return;
-    Touch& t = touch_;
+    if (inputType_ == kInputTypeGamePad) return;
+    Touch& touch = touch_;
     const bool owned = player_.controller == this;  // 0x102DB210: the game player of this controller
     const Gear::Vec3 at{x, y, 0};
 
-    if (event == 0) {
+    if (event == kMousePressed) {
         // Pressed: unless a press is pending (0x200), pressed and held (0x600), the press's and the
         // last move's positions here, the time and the depths 0, touching
-        if (t.flags & 0x200) return;
-        t.flags |= 0x600;
-        t.start = at;
-        t.last = at;
-        t.time = 0;
-        t.down = true;
-    } else if (event == 1) {
+        if (touch.flags & kRawPress) return;
+        touch.flags |= kRawPress | kRawHold;
+        touch.start = at;
+        touch.last = at;
+        touch.time = 0;
+        touch.down = true;
+    } else if (event == kMouseReleased) {
         // Released: held off, released (0x800), not touching; with its game player, a tap (0x100)
         // when the press moved less than the click distance
-        t.flags = (t.flags & ~0x400u) | 0x800;
-        t.down = false;
+        touch.flags = (touch.flags & ~kRawHold) | kRawRelease;
+        touch.down = false;
         if (!owned) return;
-        const Gear::Vec3 d{t.last.x - t.start.x, t.last.y - t.start.y, t.last.z - t.start.z};
-        if (touchLength(d) < clickMaxDistance()) t.flags |= 0x100;
+        const Gear::Vec3 travelled{touch.last.x - touch.start.x, touch.last.y - touch.start.y,
+                                   touch.last.z - touch.start.z};
+        if (touchLength(travelled) < clickMaxDistance()) touch.flags |= kRawTap;
 
         return;
-    } else if (event == 8 && t.down && !g_AIFunctionTable->IO_MouseButtonPressed(1)) {
+    } else if (event == kMouseMoved && touch.down && !g_AIFunctionTable->IO_MouseButtonPressed(kTouchMouseButton)) {
         // [I, T285] The host can consume the release while the play update is paused.
         // Release the pending touch without generating a click on the current UI.
-        t.flags = (t.flags & ~0x600u) | 0x800;
-        t.down = false;
-    } else if (!t.down) {
+        touch.flags = (touch.flags & ~(kRawPress | kRawHold)) | kRawRelease;
+        touch.down = false;
+    } else if (!touch.down) {
         // Neither, not touching: a hover (0x2000) when the mouse moved while it isn't held
         // (0x10001BA0: the keyboard input's +0x428 clear)
-        if (event == 8 && !mouseHeld_) {
+        if (event == kMouseMoved && !mouseHeld_) {
             Gear::Vec3 move{};
             g_AIFunctionTable->IO_MouseMove(&move);
-            if (move.x != 0 || move.y != 0) t.flags |= 0x2000;
+            if (move.x != 0 || move.y != 0) touch.flags |= kRawHover;
         }
     } else {
         // Neither, touching: the time; a move (0x21400), past 0.05 from the press 0x40; the move's
         // delta x3 (+0x338C), the last move here
-        t.time += g_AIFunctionTable->TIME_GetDT();
-        if (event != 8) return;
-        t.flags |= 0x21400;
-        const Gear::Vec3 d{t.start.x - x, t.start.y - y, t.start.z};
-        if (0.05f < touchLength(d)) t.flags |= 0x40;
-        t.delta = {(x - t.last.x) * 3.0f, (y - t.last.y) * 3.0f, -t.last.z * 3.0f};
-        t.last = at;
+        touch.time += g_AIFunctionTable->TIME_GetDT();
+
+        if (event != kMouseMoved) return;
+        touch.flags |= kRawMoveWhilePressed;
+        const Gear::Vec3 fromStart{touch.start.x - x, touch.start.y - y, touch.start.z};
+        if (kPressMovedDistance < touchLength(fromStart)) touch.flags |= kFrameMoved;
+        touch.delta = {(x - touch.last.x) * kMoveDeltaScale, (y - touch.last.y) * kMoveDeltaScale,
+                       -touch.last.z * kMoveDeltaScale};
+        touch.last = at;
     }
 
-    t.position = at;  // +0x2C68
+    touch.position = at;  // +0x2C68
 }
 
 u32 PlayerManager::zoneAdd(f32 x0, f32 y0, f32 x1, f32 y1) {
     // 0x10196AF0: the first free zone, a rectangle (shape 0), its centre, its state cleared
-    for (u32 i = 0; i < kZones; i++) {
-        TouchZone& z = touch_.zones[i];
-        if (!z.free) continue;
-        z = TouchZone{};
-        z.free = false;
-        z.shape = 0;
-        z.x0 = x0;
-        z.y0 = y0;
-        z.x1 = x1;
-        z.y1 = y1;
-        z.centre = {(x0 + x1) * 0.5f, (y0 + y1) * 0.5f, 0};
+    for (u32 index = 0; index < kZones; index++) {
+        TouchZone& zone = touch_.zones[index];
+        if (!zone.free) continue;
+        zone = TouchZone{};
+        zone.free = false;
+        zone.shape = 0;
+        zone.x0 = x0;
+        zone.y0 = y0;
+        zone.x1 = x1;
+        zone.y1 = y1;
+        zone.centre = {(x0 + x1) * 0.5f, (y0 + y1) * 0.5f, 0};
 
-        return i;
+        return index;
     }
 
     // All 128 taken: the caller keeps 0xFFFF as its zone, which nothing is ever in (the mouse then
     // reaches none of the GamePad applications). A controller made afresh with each actor (below)
     // can't run out; this says so if one ever does. [diagnostic, not the exe's; docs/known-bugs.md]
     static u32 reported = 0;
-    if (reported++ < 3)
-        Gear::logCoded("Rabbids", Gear::Severity::Warning, 9009,
+    if (reported++ < kZoneWarningLimit)
+        Gear::logCoded("Rabbids", Gear::Severity::Warning, kZonesExhaustedCode,
                        "rabbids::PlayerManager: all %u touch zones are in use: the mouse won't answer", kZones);
 
-    return 0xFFFF;
+    return kNoZone;
 }
 
 void PlayerManager::controllerRenew() {
@@ -821,7 +1112,8 @@ void PlayerManager::controllerRenew() {
 
     // The constructor (0x10196727) sets the platform sent (+0x2C5C) and the forced resend (+0x2C60)
     // to -1: the new controller's first update (0x101990B0) sends the platform to the movies again
-    lastPlatform_ = platformForced_ = -1;
+    platformForced_ = -1;
+    lastPlatform_ = -1;
     actionSetSet(0);  // 0x10196A90(0)
 }
 
@@ -834,12 +1126,12 @@ void PlayerManager::zoneRemove(u32 zone) {
 void PlayerManager::zoneMove(u32 zone, f32 x0, f32 y0, f32 x1, f32 y1) {
     // 0x10197DE0
     if (zone >= kZones) return;
-    TouchZone& z = touch_.zones[zone];
-    z.x0 = x0;
-    z.y0 = y0;
-    z.x1 = x1;
-    z.y1 = y1;
-    z.centre = {(x0 + x1) * 0.5f, (y0 + y1) * 0.5f, 0};
+    TouchZone& touchZone = touch_.zones[zone];
+    touchZone.x0 = x0;
+    touchZone.y0 = y0;
+    touchZone.x1 = x1;
+    touchZone.y1 = y1;
+    touchZone.centre = {(x0 + x1) * 0.5f, (y0 + y1) * 0.5f, 0};
 }
 
 bool PlayerManager::zonePressed(u32 zone) const {
@@ -863,18 +1155,19 @@ bool PlayerManager::zoneReleased(u32 zone) const {
 bool PlayerManager::zoneStartInside(u32 zone) const {
     // 0x10196CC0
     if (zone >= kZones) return false;
-    const TouchZone& z = touch_.zones[zone];
-    return z.x0 < touch_.start.x && touch_.start.x < z.x1 && z.y0 < touch_.start.y && touch_.start.y < z.y1;
+    const TouchZone& touchZone = touch_.zones[zone];
+    return touchZone.x0 < touch_.start.x && touch_.start.x < touchZone.x1 && touchZone.y0 < touch_.start.y &&
+           touch_.start.y < touchZone.y1;
 }
 
 namespace {
-Gear::Vec3 onScreen(const Gear::Vec3& p) {
+Gear::Vec3 onScreen(const Gear::Vec3& position) {
     // 0x10196D20's: (p - the views manager's main view origin +0x44 / +0x48) / its scale +0x38
     const ViewportManager* views = ViewportManager::instance();
-    if (!views) return {p.x, p.y, 0};
+    if (!views) return {position.x, position.y, 0};
     const f32 inverse = 1.0f / views->mainScale();
 
-    return {(p.x - views->mainOrigin(0)) * inverse, (p.y - views->mainOrigin(1)) * inverse, 0};
+    return {(position.x - views->mainOrigin(0)) * inverse, (position.y - views->mainOrigin(1)) * inverse, 0};
 }
 }  // namespace
 
@@ -886,19 +1179,19 @@ void PlayerManager::touchUpdate(f32 dt) {
     // 0x10197FE0's part after the platform and the gyro: last frame's events dropped (& 0xFFFBFF13);
     // in the GamePad applications' set 3 every touch event dropped (& 0xFFECC0E7) and no pointer;
     // else the raw events turned into the frame's, then the pointer (vt+0x90); then the zones
-    u32& f = touch_.flags;
-    f &= 0xFFFBFF13u;
-    if (actionSet_ == 3) {
-        f &= 0xFFECC0E7u;
+    u32& flags = touch_.flags;
+    flags &= ~kFrameEvents;
+    if (actionSet_ == kActionSetGamePadApplications) {
+        flags &= ~kAllTouchEvents;
     } else {
-        if (f & 0x200) f = (f & ~0x200u) | 0x18;
-        if (f & 0x400) f = (f & ~0x400u) | 0x10;
-        if (f & 0x800) f = (f & ~0x810u) | 0x20;
-        if (f & 0x100) f = (f & ~0x100u) | 4;
-        if (f & 0x100000) f = (f & ~0x100000u) | 0x40000;
-        if (f & 0x1000) f = (f & ~0x1000u) | 0x40;
-        if (f & 0x2000) f = (f & ~0x2000u) | 0x80;
-        if (f & 0x20000) f = (f & ~0x20000u) | 0x10000;
+        if (flags & kRawPress) flags = (flags & ~kRawPress) | (kFramePressed | kFrameHeld);
+        if (flags & kRawHold) flags = (flags & ~kRawHold) | kFrameHeld;
+        if (flags & kRawRelease) flags = (flags & ~(kRawRelease | kFrameHeld)) | kFrameReleased;
+        if (flags & kRawTap) flags = (flags & ~kRawTap) | kFrameTap;
+        if (flags & kRawDoubleTap) flags = (flags & ~kRawDoubleTap) | kFrameDoubleTap;
+        if (flags & kRawMove) flags = (flags & ~kRawMove) | kFrameMoved;
+        if (flags & kRawHover) flags = (flags & ~kRawHover) | kFrameHovered;
+        if (flags & kRawDrag) flags = (flags & ~kRawDrag) | kFrameTouching;
         pointerUpdate(dt);
     }
 
@@ -907,84 +1200,192 @@ void PlayerManager::touchUpdate(f32 dt) {
     // the controller's control read runs before this: [I] their place between the two, T156)
 }
 
-namespace {
-// The pad's binding of an action for a controller of type 1 (0x102D90A0: each action bound to the
-// first Xbox group that lists it; action 0x100 to the pad's button 0x800 whatever the table, its
-// binding 0x1034E034)
-i32 padGroupOf(const std::vector<std::vector<u32>>& groups, u32 action) {
-    for (size_t g = 0; g < groups.size(); g++)
-        for (u32 a : groups[g])
-            if (a == action) return i32(g);
-    return -1;
-}
-}  // namespace
-
 bool PlayerManager::pointerInputUsed() const {
     // 0x10197080: with a pad (+4), outside a cinematic's lock and in the menus' set (each action's
     // set test), the pad's stick bindings of 0x110, 0x107, 0x108 past 0.45, or its bindings of 0x100
     // (the button 0x800) .. 0x106, 0x109, 0x115 .. 0x11E held. [I] The sets' enabled masks are taken
     // as on (T81)
     io::Interface* io = g_io_Interface;
-    if (!io || !io->padExists(player_.pad) || actionSet_ != 1 || !inputsRead()) return false;
-    for (u32 action : {0x110u, 0x107u, 0x108u}) {
-        const i32 g = padGroupOf(padXbox360_, action);
-        if (g != 17 && g != 18) continue;  // (a stick's group: 0x10004EA0's value)
-        Gear::Vec3 v{};
-        io->padStick(&v, player_.pad, g == 17 ? 0 : 1);
-        if (0.45f < touchLength(v)) return true;
+    if (!io || !io->padExists(player_.pad) || actionSet_ != kActionSetMenus || !inputsRead()) return false;
+    for (u32 action : {kMenuActionLeftStick, kMenuActionRightStick, kMenuActionStickOther}) {
+        const i32 group = padGroupOf(padXbox360_, action);
+
+        // (a stick's group: 0x10004EA0's value)
+        if (group != kGroupLeftStickMoved && group != kGroupRightStickMoved) continue;
+        Gear::Vec3 stick{};
+        io->padStick(&stick, player_.pad, group == kGroupLeftStickMoved ? 0 : 1);
+        if (kStickPointerThreshold < touchLength(stick)) return true;
     }
 
-    if (io->padHeld(player_.pad, 0x800)) return true;  // 0x100
-    for (u32 action = 0x101; action <= 0x11E; action++) {
-        if ((action > 0x106 && action < 0x109) || (action > 0x109 && action < 0x115)) continue;
-        const i32 g = padGroupOf(padXbox360_, action);
-        if (0 <= g && g < i32(padGroupHeld_.size()) && padGroupHeld_[size_t(g)]) return true;
+    if (io->padHeld(player_.pad, kPadRightStickClick)) return true;  // 0x100
+    for (u32 action = kMenuActionHeldFirst; action <= kMenuActionHeldLast; action++) {
+        const bool stickAction = action >= kMenuActionRightStick && action <= kMenuActionStickOther;
+        const bool skippedRun = action >= kMenuActionSkipFirst && action <= kMenuActionSkipLast;
+        if (stickAction || skippedRun) continue;
+        const i32 group = padGroupOf(padXbox360_, action);
+        if (0 <= group && group < i32(padGroupHeld_.size()) && padGroupHeld_[size_t(group)]) return true;
     }
 
     return false;
 }
 
+namespace {
+
+// References to the fields of the manager's touch (a private type) the pointer's steps read and write
+struct TouchRefs {
+    u32& flags;
+    f32& time;
+    f32& tapTime;
+    bool& cursor;
+    const bool& down;
+    Gear::Vec3& start;
+    Gear::Vec3& last;
+    Gear::Vec3& delta;
+};
+
+// 0x10198190, a press or a move while the pointer's button is down or pressed (the part inside "(pointer && aim) ||
+// held || pressed"): a move while pressed takes the time, the move's distance from the press against the click
+// distance (0x40) and the delta x3; a press without the input map's user flag 0x4000 (nothing sets it on PC) sets
+// the views manager's display bits and the used mark and ends here; with the used mark the press ends here too;
+// else the press starts (0x200, the time 0, its place). Returns whether the position was taken (the last move's
+// place follows it)
+template <class PointerChanged>
+bool trackPress(TouchRefs& touch, const PointerChanged& pointerChanged, bool pressed, const Gear::Vec3& position,
+                const Gear::Vec3& lastPosition, f32 click, f32 dt) {
+    if (!pointerChanged() && !pressed) {
+        // A move while pressed: the time, past the click distance 0x40, the delta x3
+        if (touch.flags & kUsed) return false;
+
+        touch.flags |= kRawMoveWhilePressed;
+        touch.time += dt;
+        const Gear::Vec3 fromStart{touch.start.x - position.x, touch.start.y - position.y, touch.start.z - position.z};
+        if (click < touchLength(fromStart)) touch.flags |= kFrameMoved;
+        touch.delta = {(position.x - lastPosition.x) * kMoveDeltaScale, (position.y - lastPosition.y) * kMoveDeltaScale,
+                       (position.z - lastPosition.z) * kMoveDeltaScale};
+
+        return true;
+    }
+
+    if (!(touch.flags & kUserFlag)) {
+        // A press without the input map's user flag 0x4000 (nothing sets it on PC): the views
+        // manager's display bits 1-2 at least 1 (+0x8C), its layout, and 0x8000 (used)
+        if (ViewportManager* views = ViewportManager::instance()) {
+            u32 bits = (views->flags >> kViewDisplayShift) & kViewDisplayMask;
+            if (bits == 0) bits = 1;
+            views->flags = (views->flags & ~kViewDisplayBits) | (bits << kViewDisplayShift);
+            views->layout();
+        }
+
+        touch.flags |= kUsed;
+        return false;
+    }
+
+    if (touch.flags & kUsed) return false;
+
+    touch.flags |= kRawPress;
+    touch.time = 0;
+    touch.start = position;
+    return true;
+}
+
+// 0x10198190, a release (the touch's, or the pad's pointer button changing with action 7 held): a tap (4) when it
+// moved less than the click distance, 0x100, the double tap's 0x80000
+void releasePointer(TouchRefs& touch, f32 click) {
+    if (!(touch.flags & kUsed)) {
+        touch.flags |= kRawRelease;
+        const Gear::Vec3 travelled{touch.start.x - touch.last.x, touch.start.y - touch.last.y,
+                                   touch.start.z - touch.last.z};
+        if (!(touch.flags & kFrameMoved) && touchLength(travelled) < click) touch.flags |= kFrameTap;
+        touch.flags |= kRawTap;
+        if (!(touch.flags & kDoubleTapOpen))
+            touch.flags |= kDoubleTapOpen;
+        else  // the second tap: the window closed, a double tap (0x100100) raised
+            touch.flags = (touch.flags & ~kDoubleTapOpen) | (kRawDoubleTap | kRawTap);
+        touch.tapTime = 0;
+    }
+
+    touch.flags &= ~kUsed;
+}
+
+// (LAB_101986fe) The double tap's window: 0.35 s
+void doubleTapWindow(TouchRefs& touch, f32 dt) {
+    if (touch.flags & kDoubleTapOpen) {
+        if (touch.tapTime <= kDoubleTapSeconds)
+            touch.tapTime += dt;
+        else
+            touch.flags &= ~kDoubleTapOpen;
+    }
+}
+
+// The player of the views manager's GamePad view (kind 2), -1 without one (0x102DF690)
+i32 gamePadViewPlayer() {
+    if (const ViewportManager* views = ViewportManager::instance())
+        for (const View& view : views->views())
+            if (view.kind == kViewKindGamePad) return view.player;
+    return -1;
+}
+
+// No pointer while the current GamePad application is the sniper's or 0x13 (0x102ABE70) when the views manager's
+// GamePad view has a player
+bool pointerAllowed(i32 viewPlayer) {
+    bool draw = true;
+    if (viewPlayer != -1)
+        if (const DRCManager* drc = DRCManager::instance()) draw = !drc->pointerHidden();
+    return draw;
+}
+
+// STR's "+" in viewport 3 (option 0x3727C5AC)
+void displayPointer(const Gear::Vec3& at, const char16_t* text) {
+    g_AIFunctionTable->STR_DisplayViewport_W(text, &at, kPointerOption, kPointerViewport);
+}
+
+}  // namespace
+
 void PlayerManager::pointerUpdate(f32 dt) {
     // 0x10198190 (from 0x101991C0, its position into +0x2C68), for its game player's controller with
     // the GamePad flag (+0x25); (the second argument taken as 0: the click distance the DRC
     // manager's)
-    Touch& t = touch_;
-    Player& gp = player_;
-    if (gp.controller != this || !gp.drc) return;
+    Player& gamePadPlayer = player_;
+    if (gamePadPlayer.controller != this || !gamePadPlayer.drc) return;
+    TouchRefs touch{touch_.flags, touch_.time,  touch_.tapTime, touch_.cursor,
+                    touch_.down,  touch_.start, touch_.last,    touch_.delta};
     const f32 click = clickMaxDistance();
     io::Interface* io = g_io_Interface;
-    const i32 pad = gp.pad;  // +4: on PC the Xbox pad's index, 0 without one (0x10004BE0)
+    const i32 pad = gamePadPlayer.pad;  // +4: on PC the Xbox pad's index, 0 without one (0x10004BE0)
     const bool padThere = io && pad != -1 && io->padExists(pad);
 
     // The bindings' tests (vt+0x1C held, vt+0x20 changed): action 0x100's, the pad's button 0x800
     // (0x102D90A0 binds it for every type, binding 0x1034E034), action 7's the first Xbox group
     // listing it (+0x48: none when no group does)
-    const auto pointerHeld = [&] { return padThere && io->padHeld(pad, 0x800); };
+    const auto pointerHeld = [&] { return padThere && io->padHeld(pad, kPadRightStickClick); };
     const auto pointerChanged = [&] {
-        return padThere && (io->padJustPressed(pad, 0x800) || io->padJustReleased(pad, 0x800));
+        return padThere &&
+               (io->padJustPressed(pad, kPadRightStickClick) || io->padJustReleased(pad, kPadRightStickClick));
     };
 
-    const i32 aimGroup = padGroupOf(padXbox360_, 7);
+    const i32 aimGroup = padGroupOf(padXbox360_, action::Aim);
     const bool aimBound = aimGroup >= 0;
     const bool aimHeld =
         padThere && aimBound && aimGroup < i32(padGroupHeld_.size()) && padGroupHeld_[size_t(aimGroup)];
-    const Gear::Vec3 pos = t.position;
-    const Gear::Vec3 last0 = t.last;
-    bool released = false, pressed = false, held = false;
+    const Gear::Vec3 position = touch_.position;
+    const Gear::Vec3 lastPosition = touch.last;
+    bool released = false;
+    bool pressed = false;
+    bool held = false;
 
-    if (t.down) {
-        t.flags |= 0x10000;
-        released = (t.flags & 0x20) != 0;
-        pressed = (t.flags & 8) != 0;
-        held = (t.flags & 0x10) != 0;
-        t.time += dt;
+    if (touch.down) {
+        touch.flags |= kFrameTouching;
+        released = (touch.flags & kFrameReleased) != 0;
+        pressed = (touch.flags & kFramePressed) != 0;
+        held = (touch.flags & kFrameHeld) != 0;
+        touch.time += dt;
     }
 
-    bool end = false;  // (goto LAB_101986fe)
+    bool end = false;      // (goto LAB_101986fe)
     bool pointer = false;  // local_5
-    if (pad == -1 || !inputsRead() || actionSet_ != 1) {
+    if (pad == -1 || !inputsRead() || actionSet_ != kActionSetMenus) {
         // (LAB_1019835c: on only while touching; the sets' enabled masks taken as on, T81)
-        if (!t.down) end = true;
+        if (!touch.down) end = true;
     } else {
         pointer = pointerHeld();
     }
@@ -992,99 +1393,39 @@ void PlayerManager::pointerUpdate(f32 dt) {
     if (!end) {
         const bool aim = pad != -1 && aimBound && aimHeld;  // local_6
         if ((pointer && aim) || held || pressed) {
-            if (!pointerChanged() && !pressed) {
-                // A move while pressed: the time, past the click distance 0x40, the delta x3
-                if (t.flags & 0x8000) {
-                    end = true;
-                } else {
-                    t.flags |= 0x21400;
-                    t.time += dt;
-                    const Gear::Vec3 d{t.start.x - pos.x, t.start.y - pos.y, t.start.z - pos.z};
-                    if (click < touchLength(d)) t.flags |= 0x40;
-                    t.delta = {(pos.x - last0.x) * 3.0f, (pos.y - last0.y) * 3.0f, (pos.z - last0.z) * 3.0f};
-                }
-            } else if (!(t.flags & 0x4000)) {
-                // A press without the input map's user flag 0x4000 (nothing sets it on PC): the views
-                // manager's display bits 1-2 at least 1 (+0x8C), its layout, and 0x8000 (used)
-                if (ViewportManager* views = ViewportManager::instance()) {
-                    u32 bits = (views->flags >> 1) & 3;
-                    if (bits == 0) bits = 1;
-                    views->flags = (views->flags & ~6u) | (bits << 1);
-                    views->layout();
-                }
-
-                t.flags |= 0x8000;
-                end = true;
-            } else if (t.flags & 0x8000) {
-                end = true;
-            } else {
-                t.flags |= 0x200;
-                t.time = 0;
-                t.start = pos;
-            }
-
-            if (!end) t.last = pos;
+            if (trackPress(touch, pointerChanged, pressed, position, lastPosition, click, dt)) touch.last = position;
             end = true;
         }
 
         if (!end) {
-            // A release (the touch's, or the pad's pointer button changing with action 7 held): a
-            // tap (4) when it moved less than the click distance, 0x100, the double tap's 0x80000
-            if (released || (aim && pointerChanged())) {
-                if (!(t.flags & 0x8000)) {
-                    t.flags |= 0x800;
-                    const Gear::Vec3 d{t.start.x - t.last.x, t.start.y - t.last.y, t.start.z - t.last.z};
-                    if (!(t.flags & 0x40) && touchLength(d) < click) t.flags |= 4;
-                    t.flags |= 0x100;
-                    if (!(t.flags & 0x80000))
-                        t.flags |= 0x80000;
-                    else
-                        t.flags = (t.flags & ~0x80000u) | 0x100100;
-                    t.tapTime = 0;
-                }
+            // A release (the touch's, or the pad's pointer button changing with action 7 held)
+            if (released || (aim && pointerChanged())) releasePointer(touch, click);
 
-                t.flags &= ~0x8000u;
-            }
-
-            if (!t.down) t.flags &= ~0x10000u;
+            if (!touch.down) touch.flags &= ~kFrameTouching;
         }
     }
 
-    // (LAB_101986fe) The double tap's window: 0.35 s
-    if (t.flags & 0x80000) {
-        if (t.tapTime <= 0.35f)
-            t.tapTime += dt;
-        else
-            t.flags &= ~0x80000u;
-    }
+    doubleTapWindow(touch, dt);
 
     // The pointer: shown once a hover or a move came (0xC0) until the pad's menu input is used
     // (0x10197080); none while the current GamePad application is the sniper's or 0x13 (0x102ABE70)
     // when the views manager's GamePad view (kind 2) has a player (0x102DF690)
-    bool draw = true;
-    i32 viewPlayer = -1;
-    if (const ViewportManager* views = ViewportManager::instance())
-        for (const View& v : views->views())
-            if (v.kind == 2) {
-                viewPlayer = v.player;
-                break;
-            }
-    if (viewPlayer != -1)
-        if (const DRCManager* drc = DRCManager::instance()) draw = !drc->pointerHidden();
-    if (!t.cursor) {
-        if (t.flags & 0xC0) t.cursor = true;
+    const i32 viewPlayer = gamePadViewPlayer();
+    bool draw = pointerAllowed(viewPlayer);
+    if (!touch.cursor) {
+        if (touch.flags & (kFrameHovered | kFrameMoved)) touch.cursor = true;
     } else if (pointerInputUsed()) {
-        t.cursor = false;
+        touch.cursor = false;
     }
 
-    if (!t.cursor) draw = false;
+    if (!touch.cursor) draw = false;
 
     // STR's "+" at the position less (0.009, 0.037) in viewport 3 (option 0x3727C5AC)
-    const Gear::Vec3 at{pos.x - 0.009f, pos.y - 0.037f, 0};
-    if (!(t.flags & 0x4000) && !t.down) {
+    const Gear::Vec3 at{position.x - kPointerOffsetX, position.y - kPointerOffsetY, 0};
+    if (!(touch.flags & kUserFlag) && !touch.down) {
         // Not touching: white; the tap (4) and 0x40000 dropped
-        if (draw) g_AIFunctionTable->STR_DisplayViewport_W(u"/CFFFFFFFF/+", &at, 0x3727C5AC, 3);
-        t.flags &= 0xFFFBFFFBu;
+        if (draw) displayPointer(at, kPointerWhite);
+        touch.flags &= ~(kFrameTap | kFrameDoubleTap);
         return;
     }
 
@@ -1093,33 +1434,42 @@ void PlayerManager::pointerUpdate(f32 dt) {
     // /CFF0000FF/ while pressed, held or released
     const bool padTap = pad != -1 && aimBound && aimHeld && !pointerHeld() && pointerChanged();
     if (viewPlayer == -1) {
-        t.flags = (t.flags & ~0x100u) | (padTap ? 0x100u : 0u);
+        touch.flags = (touch.flags & ~kRawTap) | (padTap ? kRawTap : 0u);
     } else if (padTap) {
-        if (Player* p = player(u32(viewPlayer)); p && p->controller) p->controller->touch_.flags |= 0x100;
+        if (Player* viewPlayerSlot = player(u32(viewPlayer)); viewPlayerSlot && viewPlayerSlot->controller)
+            viewPlayerSlot->controller->touch_.flags |= kRawTap;
     }
 
-    const bool marked = (t.flags & 0x10) || (t.flags & 8) || (t.flags & 0x20);
-    if (draw) g_AIFunctionTable->STR_DisplayViewport_W(marked ? u"/CFF0000FF/+" : u"/CFFFFFFFF/+", &at, 0x3727C5AC, 3);
+    const bool marked = (touch.flags & kFrameHeld) || (touch.flags & kFramePressed) || (touch.flags & kFrameReleased);
+    if (draw) displayPointer(at, marked ? kPointerRed : kPointerWhite);
 }
 
 void PlayerManager::zonesUpdate() {
     // 0x10199200 (+0x2C68): every zone in use cleared, then, the position in it (a rectangle's inside,
     // its edges out), its state from the frame's flags
-    const f32 x = touch_.position.x, y = touch_.position.y;
-    const u32 f = touch_.flags;
-    for (TouchZone& z : touch_.zones) {
-        if (z.free) continue;
-        z.touching = z.pressed = z.held = z.released = z.tapped = z.moved = z.flag18 = false;
+    const f32 x = touch_.position.x;
+    const f32 y = touch_.position.y;
+    const u32 flags = touch_.flags;
+
+    for (TouchZone& zone : touch_.zones) {
+        if (zone.free) continue;
+        zone.flag18 = false;
+        zone.moved = false;
+        zone.tapped = false;
+        zone.released = false;
+        zone.held = false;
+        zone.pressed = false;
+        zone.touching = false;
         bool inside = false;
-        if (z.shape == 0) inside = z.x0 < x && x < z.x1 && z.y0 < y && y < z.y1;
+        if (zone.shape == 0) inside = zone.x0 < x && x < zone.x1 && zone.y0 < y && y < zone.y1;
         if (!inside) continue;
-        z.touching = (f >> 16) & 1;
-        z.pressed = (f >> 3) & 1;
-        if (f & 0x10) z.held = true;
-        z.released = (f >> 5) & 1;
-        z.tapped = (f >> 2) & 1;
-        z.flag18 = (f >> 18) & 1;
-        z.moved = (f >> 6) & 1;
+        zone.touching = (flags >> kBitTouching) & 1;
+        zone.pressed = (flags >> kBitPressed) & 1;
+        if (flags & kFrameHeld) zone.held = true;
+        zone.released = (flags >> kBitReleased) & 1;
+        zone.tapped = (flags >> kBitTap) & 1;
+        zone.flag18 = (flags >> kBitDoubleTap) & 1;
+        zone.moved = (flags >> kBitMoved) & 1;
     }
 }
 
