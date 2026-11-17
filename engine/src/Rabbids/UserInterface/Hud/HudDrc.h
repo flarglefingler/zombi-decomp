@@ -31,7 +31,7 @@ public:
     u32 firePlayer() const { return firePlayer_; }  // +0x90
 
     // Its elements by their place from +0x08 (3: +0x14, dps_healthBar), null past them
-    HudElement* element(size_t i) const { return i < elements_.size() ? elements_[i].get() : nullptr; }
+    HudElement* element(size_t index) const { return index < elements_.size() ? elements_[index].get() : nullptr; }
 
     // The scanner's (Rabbids/UserInterface/Hud/HudDrc.cpp; docs/gameplay/scanner.md 6), on the TV HUD (FIRe's
     // player 4):
@@ -43,7 +43,8 @@ public:
     void scannerLineDisplay(bool shown, i32 index, const std::string& text, i32 icon, bool flag);
 
     // 0x1012B170: scannerInitEvent with its four texts
-    static void scannerInit(const std::string& a, const std::string& b, const std::string& c, const std::string& d);
+    static void scannerInit(const std::string& text1, const std::string& text2, const std::string& text3,
+                            const std::string& text4);
 
     // 0x1012B1B0: setScannerLightEvent(visible, state, "") on player 4, the numbers as "%d": HUD.feu's
     // setScannerLight shows or hides its blue light button (BLUE_LIGHT_BUTTON_CONTENT) at that frame
@@ -65,8 +66,12 @@ public:
     static void dangerRemove(u32 index);
 
     // 0x1012A140: DisplayPopUpMinimapEvent (the GamePad's popup over a touched icon: its eleven values)
-    static void popupDisplay(bool shown, const std::string& a, i32 b, const std::string& c, i32 d, const std::string& e,
-                             i32 f, const std::string& g, i32 h, const std::string& i, i32 j);
+    //
+    // The names are ours ([I]): after `shown` five (text, number) pairs, in the event's order; the minimap's
+    // blanking sends empty texts and 0, 2, 2, 2, 2
+    static void popupDisplay(bool shown, const std::string& text1, i32 value1, const std::string& text2, i32 value2,
+                             const std::string& text3, i32 value3, const std::string& text4, i32 value4,
+                             const std::string& text5, i32 value5);
 
     // 0x1012A240: setZMinimapEvent: the floors' indicator, `count` floors, the player's rank + 1 twice, the
     // six IDs (666 none)
@@ -82,15 +87,15 @@ public:
 
     // Its elements (the constructor's): +0x08 dps_sonarWave, +0x0C dps_playerArrow, +0x10 dps_player,
     // +0x14 dps_healthBar, +0x20 dps_button_sonar, +0x24 dps_button_sonar_jauge, +0x48 dps_minimap_popup
-    HudElement* sonarWave() const { return elements_[0].get(); }
-    HudElement* playerArrow() const { return elements_[1].get(); }
-    HudElement* playerIcon() const { return elements_[2].get(); }
+    HudElement* sonarWave() const { return elements_[kSonarWave].get(); }
+    HudElement* playerArrow() const { return elements_[kPlayerArrow].get(); }
+    HudElement* playerIcon() const { return elements_[kPlayerIcon].get(); }
 
     // +0x14 dps_healthBar (the macro map's travel hides it)
-    HudElement* healthBar() const { return elements_[3].get(); }
-    HudElement* buttonSonar() const { return elements_[6].get(); }
-    HudElement* buttonSonarGauge() const { return elements_[7].get(); }
-    HudElement* minimapPopup() const { return elements_[16].get(); }
+    HudElement* healthBar() const { return elements_[kHealthBar].get(); }
+    HudElement* buttonSonar() const { return elements_[kButtonSonar].get(); }
+    HudElement* buttonSonarGauge() const { return elements_[kButtonSonarGauge].get(); }
+    HudElement* minimapPopup() const { return elements_[kMinimapPopup].get(); }
 
     // 0x1012C310 (the HUD's start's last step, 0x1012CF70): its elements made (vt+0x14) in its order,
     // dps_logInfoMessage_container (+0x28) shown. [I] Its touch part's (0x10128490) and characters'
@@ -103,6 +108,31 @@ public:
     void update(f32 dt);
 
 private:
+    // The place of each element in elements_, in the constructor's order of listing (+0x08...+0x50: the slot is
+    // (offset - 8) / 4; the elements' dps ids are listed at elements_)
+    enum Slot : int {
+        kSonarWave = 0,
+        kPlayerArrow = 1,
+        kPlayerIcon = 2,
+        kHealthBar = 3,
+        kMissionRecap = 4,
+        kTotoLockpick = 5,
+        kButtonSonar = 6,
+        kButtonSonarGauge = 7,
+        kLogInfoContainer = 8,
+        kPowerUpActivate = 9,
+        kSelectionScreen = 10,
+        kConfirmButton = 11,
+        kLevelUpButton = 12,
+        kXpBar = 13,
+        kLevelNumberZombie = 14,
+        kTextLevel = 15,
+        kMinimapPopup = 16,
+        kSpeedUp = 17,
+        kOrdering = 18,
+        kElementCount = 19
+    };
+
     struct ScannerShown {
         bool shown = false;
         i32 progress = 0;
@@ -130,7 +160,7 @@ private:
     // dps_logInfoMessage_container, dps_PowerUp_Activate, dps_SelectionScreen, dps_ConfirmButton,
     // dps_LevelUpButton, dps_XPBar, dps_levelNr_zombie, dps_text_level, dps_minimap_popup,
     // dps_drc_speedUp, dps_ordering
-    std::array<std::unique_ptr<HudElement>, 19> elements_;
+    std::array<std::unique_ptr<HudElement>, kElementCount> elements_;
     u32 firePlayer_ = 0;  // +0x90
 };
 

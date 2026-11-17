@@ -6,11 +6,12 @@
 #include "Abi/FIRe.h"
 #include "Rabbids/Reflection/Reflection.h"
 
-// FireManager (header): FireManager, FireLocalizer.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   fire_manager.h                 FireManager
-//   fire_localizer.h               FireLocalizer
+// FireManager (header): the two classes that sit between the FIRe movies and the gamecode. FireManager listens for the
+// movies' fscommand2 calls (the notebook's page and flip, the credits' end, the HUD's ClearCross) and keeps what they
+// left for the gamecode to poll; FireLocalizer answers FIRe's Localizer.getText with the texts of the player manager's
+// menu bank. Neither has a table slot id: both are made by name (the AI objects' class names below).
+// Was: fire_manager.h (FireManager), fire_localizer.h (FireLocalizer).
+// Specified in docs/formats/fire.md 3 (the listeners), 4 (the localizer) and 7.1 (the commands).
 
 namespace Rabbids {
 
@@ -45,7 +46,7 @@ private:
     // keeps the commands in the manager's fields by the first argument (its +0x10...+0x24 are the
     // manager's +0x40...+0x54)
     struct Listener final : FIRe::Listener {
-        explicit Listener(FireManager& m) : manager(m) {}
+        explicit Listener(FireManager& owner) : manager(owner) {}
         void fsCommand(u16 player, u16 count, const char* const* args) override;
         FireManager& manager;
         FIRe::FIRe_Interface* iface = nullptr;  // +8

@@ -7,14 +7,34 @@
 #include "Rabbids/Save/SaveManager/SaveManager.h"
 #include "Rabbids/Flow/Universe.h"
 
-// HudElement (source): see the parts below.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   hud_element.cpp                (no class of its own)
-//   string_format.cpp              (no class of its own)
-//   HudCrosshair.cpp               (no class of its own)
+// HudElement (source): the code of the HUD's clips (HudElement), of the formatter for FIRe events' arguments (formatW)
+// and of the crosshairs (Viseur, ViseurDouble). A HudElement keeps what it was asked for (position, size, scale,
+// alpha, frame, visibility) with a flag each and sends the changed ones to FIRe in its update; a crosshair sends
+// everything it holds every update.
+// Was: hud_element.cpp (HudElement), string_format.cpp (formatW), HudCrosshair.cpp (Viseur, ViseurDouble).
+// Specified in docs/formats/fire.md 3 and 7; the addresses are in the comments of HudElement.h and below.
 
 namespace Rabbids {
+
+namespace {
+
+// The HUD's stage, in the pixels the movies are placed in (the position and size methods' ratio of the screen).
+constexpr f32 kStageWidth = 1280.0f;
+constexpr f32 kStageHeight = 720.0f;
+
+// The two other screen layouts the position ratios are taken over (layout 0 and layout 1 of the callers).
+constexpr f32 kLayout0Width = 684.0f;
+constexpr f32 kLayout0Height = 384.0f;
+constexpr f32 kLayout1Width = 854.0f;
+constexpr f32 kLayout1Height = 480.0f;
+
+// A crosshair's second set of frames follows the first by this many frames (Viseur::update, 0x101287F0).
+constexpr i32 kSecondSetFrameOffset = 400;
+
+// formatW's own buffer: what the host's printf writes into before the CRT's truncation is applied.
+constexpr size_t kFormatBufferSize = 256;
+
+}  // namespace
 
 HudElement::HudElement(const std::string& dpsId, u32 player) : player_(player), dpsId_(dpsId) {}
 
@@ -31,7 +51,7 @@ void HudElement::positionSet(f32 x, f32 y) {
     // 0x10125500
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (ai.MTH_FloatNullEpsilon(x_ - x) != 0 && ai.MTH_FloatNullEpsilon(y_ - y) != 0) return;
-    flags_ |= 0x40;
+    flags_ |= kFlagPositionToSend;
     x_ = x;
     y_ = y;
     changed_ = true;
@@ -41,7 +61,7 @@ void HudElement::scaleSet(f32 x, f32 y) {
     // 0x10125640
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (ai.MTH_FloatNullEpsilon(scaleX_ - x) != 0 && ai.MTH_FloatNullEpsilon(scaleY_ - y) != 0) return;
-    flags_ |= 0x20;
+    flags_ |= kFlagScaleToSend;
     scaleX_ = x;
     scaleY_ = y;
 }
@@ -50,7 +70,7 @@ void HudElement::sizeSet(f32 width, f32 height) {
     // 0x101256B0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (ai.MTH_FloatNullEpsilon(width_ - width) != 0 && ai.MTH_FloatNullEpsilon(height_ - height) != 0) return;
-    flags_ |= 0x10;
+    flags_ |= kFlagSizeToSend;
     width_ = width;
     height_ = height;
     changed_ = true;
@@ -60,8 +80,8 @@ void HudElement::visibleSet(bool visible) {
     // 0x10098A80
     FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
     const bool shown = fire && fire->isMovieElementVisible(player_, element_);  // vt+0x90
-    if (shown != visible || (flags_ & 2) || bool(flags_ & 1) != visible)
-        flags_ = (flags_ & ~1u) | (visible ? 1u : 0u) | 2u;
+    if (shown != visible || (flags_ & kFlagVisibilityToSend) || bool(flags_ & kFlagVisible) != visible)
+        flags_ = (flags_ & ~kFlagVisible) | (visible ? kFlagVisible : 0u) | kFlagVisibilityToSend;
 }
 
 void HudElement::placeRead() {
@@ -84,17 +104,17 @@ void HudElement::placeKnow() {
 void HudElement::positionGetRatio(f32* x, f32* y, i32 layout, bool ratio) {
     // 0x10125430
     placeKnow();
-    f32 w = 1280.0f, h = 720.0f;
+    f32 screenWidth = kStageWidth, screenHeight = kStageHeight;
     if (ratio && layout == 0) {
-        w = 684.0f;
-        h = 384.0f;
+        screenWidth = kLayout0Width;
+        screenHeight = kLayout0Height;
     } else if (ratio && layout == 1) {
-        w = 854.0f;
-        h = 480.0f;
+        screenWidth = kLayout1Width;
+        screenHeight = kLayout1Height;
     }
 
-    *x = x_ / w;
-    *y = y_ / h;
+    *x = x_ / screenWidth;
+    *y = y_ / screenHeight;
 }
 
 void HudElement::textSet(const std::string& text) {
@@ -105,26 +125,26 @@ void HudElement::textSet(const std::string& text) {
 void HudElement::alphaSetIfChanged(f32 alpha) {
     // 0x100E2420
     if (g_AIFunctionTable->MTH_FloatNullEpsilon(alpha_ - alpha) != 0) return;
-    flags_ |= 0x80;
+    flags_ |= kFlagAlphaToSend;
     alpha_ = alpha;
 }
 
 void HudElement::positionSetRatio(f32 x, f32 y, i32 layout, bool ratio) {
     // 0x10125570
-    f32 w = 1280.0f;
+    f32 screenWidth = kStageWidth;
     if (!ratio) {
-        y = y * 720.0f;
+        y = y * kStageHeight;
     } else if (layout == 0) {
-        y = y * 384.0f;
-        w = 684.0f;
+        y = y * kLayout0Height;
+        screenWidth = kLayout0Width;
     } else if (layout == 1) {
-        y = y * 480.0f;
-        w = 854.0f;
+        y = y * kLayout1Height;
+        screenWidth = kLayout1Width;
     } else {
-        y = y * 720.0f;
+        y = y * kStageHeight;
     }
 
-    positionSet(w * x, y);
+    positionSet(screenWidth * x, y);
     changed_ = true;  // +0x34
 }
 
@@ -132,33 +152,34 @@ void HudElement::update(f32) {
     // 0x10125740: while the element is valid (vt+0x8C) and its player active (vt+0x24)
     FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
     if (!fire || !fire->isMovieElementValid(player_, element_) || !fire->playerActiveGet(player_)) return;
-    if (flags_ & 2) {
-        fire->movieElementSetVisible(player_, element_, (flags_ & 1) != 0);  // vt+0x74
-        flags_ &= ~2u;
+    if (flags_ & kFlagVisibilityToSend) {
+        fire->movieElementSetVisible(player_, element_, (flags_ & kFlagVisible) != 0);  // vt+0x74
+        flags_ &= ~kFlagVisibilityToSend;
     }
 
-    if (flags_ & 0x80) {
+    if (flags_ & kFlagAlphaToSend) {
         fire->movieElementSetAlpha(player_, element_, alpha_);  // vt+0x78
-        flags_ &= ~0x80u;
+        flags_ &= ~kFlagAlphaToSend;
     }
 
-    if (flags_ & 0x40) {
+    if (flags_ & kFlagPositionToSend) {
         fire->movieElementSetPosXY(player_, element_, x_, y_);  // vt+0x64
-        flags_ &= ~0x40u;
+        flags_ &= ~kFlagPositionToSend;
     }
 
-    if (flags_ & 0x20) {
+    if (flags_ & kFlagScaleToSend) {
         fire->movieElementSetScale(player_, element_, scaleX_, scaleY_);  // vt+0x68
-        flags_ &= ~0x20u;
+        flags_ &= ~kFlagScaleToSend;
     }
 
     if (0.0f <= rotation_) fire->movieElementSetRotation(player_, element_, rotation_);  // vt+0x70
-    if ((flags_ & 8) && (flags_ & 1)) {
-        if (fire->movieElementGotoFrame(player_, element_, frame_, (flags_ >> 2) & 1)) flags_ &= ~8u;  // vt+0x84
+    if ((flags_ & kFlagFrameToSend) && (flags_ & kFlagVisible)) {
+        if (fire->movieElementGotoFrame(player_, element_, frame_, (flags_ & kFlagFramePlays) != 0))  // vt+0x84
+            flags_ &= ~kFlagFrameToSend;
     }
 
-    if (flags_ & 0x10) {
-        if (fire->movieElementSetSize(player_, element_, width_, height_)) flags_ &= ~0x10u;  // vt+0x6C
+    if (flags_ & kFlagSizeToSend) {
+        if (fire->movieElementSetSize(player_, element_, width_, height_)) flags_ &= ~kFlagSizeToSend;  // vt+0x6C
     }
 }
 
@@ -169,24 +190,24 @@ void HudElement::elementCreate() {
 }
 
 std::string formatW(size_t size, size_t count, const char* format, ...) {
-    char buffer[256];
+    char buffer[kFormatBufferSize];
     va_list args;
     va_start(args, format);
-    const int n = std::vsnprintf(buffer, sizeof buffer, format, args);
+    const int written = std::vsnprintf(buffer, sizeof buffer, format, args);
     va_end(args);
-    if (n < 0) return {};
-    std::string s(buffer, size_t(n) < sizeof buffer ? size_t(n) : sizeof buffer - 1);
+    if (written < 0) return {};
+    std::string result(buffer, size_t(written) < sizeof buffer ? size_t(written) : sizeof buffer - 1);
 
     // sizeOfBuffer > count: at most count characters (the CRT's truncation); otherwise the CRT
     // refuses a result that doesn't fit the buffer (an empty string, the invalid parameter
     // handler), which no caller here reaches
     if (count < size) {
-        if (s.size() > count) s.resize(count);
-    } else if (s.size() >= size) {
-        s.clear();
+        if (result.size() > count) result.resize(count);
+    } else if (result.size() >= size) {
+        result.clear();
     }
 
-    return s;
+    return result;
 }
 
 namespace {
@@ -194,8 +215,8 @@ namespace {
 // player) are taken as clear. The universe's +0x10D4 is read from its saved options.
 constexpr bool kMultiplayerKeyboard = false;
 bool universeHidesCrosshairs() {
-    const Universe* u = Universe::instance();
-    return u && u->saves().optionBool("noCrosshair", false);
+    const Universe* universe = Universe::instance();
+    return universe && universe->saves().optionBool("noCrosshair", false);
 }
 }  // namespace
 
@@ -212,15 +233,15 @@ Viseur::~Viseur() {
 
 void Viseur::positionSet(f32 x, f32 y) {
     // 0x10128720
-    x_ = x * 1280.0f;
-    y_ = y * 720.0f;
+    x_ = x * kStageWidth;
+    y_ = y * kStageHeight;
 }
 
 void Viseur::scaleSet(f32 x, f32 y, bool send) {
     // 0x101287A0
     scaleX_ = x;
     scaleY_ = y;
-    bits_ = (bits_ & ~4u) | (send ? 4u : 0u);
+    bits_ = (bits_ & ~kBitScaleSent) | (send ? kBitScaleSent : 0u);
 }
 
 void Viseur::update(f32) {
@@ -230,10 +251,12 @@ void Viseur::update(f32) {
     FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
     if (!fire || !fire->isMovieElementValid(player_, element_)) return;
     fire->movieElementSetPosXY(player_, element_, x_, y_);
-    if (kMultiplayerKeyboard || (bits_ & 4)) fire->movieElementSetScale(player_, element_, scaleX_, scaleY_);
+    if (kMultiplayerKeyboard || (bits_ & kBitScaleSent))
+        fire->movieElementSetScale(player_, element_, scaleX_, scaleY_);
     fire->movieElementSetAlpha(player_, element_, alpha_);
-    fire->movieElementGotoFrame(player_, element_, (bits_ & 2) ? frame_ + 400 : frame_, false);
-    fire->movieElementSetVisible(player_, element_, (bits_ & 1) && !universeHidesCrosshairs());
+    fire->movieElementGotoFrame(player_, element_, (bits_ & kBitSecondSet) ? frame_ + kSecondSetFrameOffset : frame_,
+                                false);
+    fire->movieElementSetVisible(player_, element_, (bits_ & kBitShown) && !universeHidesCrosshairs());
 }
 
 void Viseur::elementCreate() {

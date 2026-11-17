@@ -4,12 +4,13 @@
 
 #include "Gear/Types.h"
 
-// HudElement (header): HudElement, Crosshair, Viseur, ViseurDouble.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   hud_element.h                  HudElement
-//   string_format.h                (no class of its own)
-//   HudCrosshair.h                 Crosshair, Viseur, ViseurDouble
+// HudElement (header): the HUD's building blocks, the clips of the FIRe movies that the gamecode changes while the game
+// runs. HudElement is one clip with the properties it was asked for (position, size, scale, alpha, frame, visibility,
+// text), each sent to FIRe by the next update; formatW is the gamecode's wide-string formatter that the HUD's callers
+// use for the arguments of FIRe events; Crosshair, Viseur and ViseurDouble are the HUD's crosshairs (the base that
+// does nothing, a clip, and the clip with a second element).
+// Was: hud_element.h (HudElement), string_format.h (formatW), HudCrosshair.h (Crosshair, Viseur, ViseurDouble).
+// Specified in docs/formats/fire.md 3 (the elements) and 7 (the crosshairs).
 
 namespace Rabbids {
 
@@ -21,6 +22,16 @@ namespace Rabbids {
 // (Rabbids/UserInterface/Hud/Hud.h) holds ten. docs/formats/fire.md 3.
 class HudElement {
 public:
+    // The flags (+0x38): what the element holds, and what its next update has still to send to FIRe.
+    static constexpr u32 kFlagVisible = 1;           // shown (the kept visibility)
+    static constexpr u32 kFlagVisibilityToSend = 2;  // the visibility to send
+    static constexpr u32 kFlagFramePlays = 4;        // the frame plays (else it stops there)
+    static constexpr u32 kFlagFrameToSend = 8;       // the frame to send
+    static constexpr u32 kFlagSizeToSend = 0x10;     // the size to send
+    static constexpr u32 kFlagScaleToSend = 0x20;    // the scale to send
+    static constexpr u32 kFlagPositionToSend = 0x40; // the position to send
+    static constexpr u32 kFlagAlphaToSend = 0x80;    // the alpha to send
+
     // 0x101252B0 -> 0x10125900: no element yet, every property unset (−1), the visibility to send
     // (flag 2) as hidden
     HudElement(const std::string& dpsId, u32 player);
@@ -75,9 +86,9 @@ public:
 
     // 0x10096440: the frame to send (+0x10, flag 8) and whether it plays (flag 4), when either differs
     void framePlaySet(i32 frame, bool play) {
-        if (frame_ != frame || bool(flags_ & 4) != play) {
+        if (frame_ != frame || bool(flags_ & kFlagFramePlays) != play) {
             frame_ = frame;
-            flags_ = (flags_ & ~4u) | (play ? 4u : 0u) | 8u;
+            flags_ = (flags_ & ~kFlagFramePlays) | (play ? kFlagFramePlays : 0u) | kFlagFrameToSend;
         }
     }
 
@@ -93,17 +104,17 @@ public:
     void alphaSetIfChanged(f32 alpha);
 
     // The flags (+0x38): 1 visible, 2 the visibility to send, 4 the frame plays, 8 the frame to
-    // send, 0x10 the size, 0x20 the scale, 0x40 the position, 0x80 the alpha
+    // send, 0x10 the size, 0x20 the scale, 0x40 the position, 0x80 the alpha (the kFlag... constants)
     u32 flags() const { return flags_; }
-    void flagsSet(u32 f) { flags_ = f; }
+    void flagsSet(u32 newFlags) { flags_ = newFlags; }
 
     // +0x10: the frame to send (with flags 8 and 1)
     i32 frame() const { return frame_; }
-    void frameSet(i32 f) { frame_ = f; }
+    void frameSet(i32 frame) { frame_ = frame; }
 
     // +0x14: the alpha (0-1) to send with flag 0x80
     f32 alpha() const { return alpha_; }
-    void alphaSet(f32 a) { alpha_ = a; }
+    void alphaSet(f32 alpha) { alpha_ = alpha; }
     u32 player() const { return player_; }   // +0x04
     i32 element() const { return element_; } // +0x0C
     f32 x() const { return x_; }             // +0x18
@@ -114,7 +125,7 @@ public:
 protected:
     // 0x10125500's position kept without its test (the bag item's override, 0x101264D0)
     void positionKeep(f32 x, f32 y) {
-        flags_ |= 0x40;
+        flags_ |= kFlagPositionToSend;
         x_ = x;
         y_ = y;
         changed_ = true;
@@ -132,7 +143,7 @@ private:
     f32 rotation_ = -1;        // +0x30
     bool changed_ = false;     // +0x34: the position or size set (0x101253C0 reads the place unless it is)
     bool sizeKnown_ = false;   // +0x35: the size read (0x101253C0)
-    u32 flags_ = 2;            // +0x38
+    u32 flags_ = kFlagVisibilityToSend;  // +0x38
 };
 
 // 0x102FDC20: the gamecode's formatting of an event's argument, _vsnwprintf_s(buffer, size, count,
@@ -143,8 +154,8 @@ private:
 // the result is UTF-8 (docs/deviations.md T35 (2)).
 std::string formatW(size_t size, size_t count, const char* format, ...);
 
-// The HUD's crosshairs (no RTTI, so the name is ours): the HUD (Rabbids/UserInterface/Hud/Hud.h) holds six, +0x30...+0x44, of
-// which +0xC is the current one (the others hidden every update). docs/formats/fire.md 7.
+// The HUD's crosshairs (no RTTI, so the name is ours): the HUD (Rabbids/UserInterface/Hud/Hud.h) holds six,
+// +0x30...+0x44, of which +0xC is the current one (the others hidden every update). docs/formats/fire.md 7.
 // The crosshairs' base (0xC bytes, vtable 0x1032CC38: +4 0, +8 FIRe's player): every method does
 // nothing (the HUD's +0x40, an empty slot)
 class Crosshair {
@@ -153,28 +164,28 @@ public:
     virtual ~Crosshair() = default;
 
     // vt+0x04: the position as ratios of the screen
-    virtual void positionSet(f32, f32) {}
+    virtual void positionSet(f32 /*x*/, f32 /*y*/) {}
 
     // vt+0x08: the alpha (+0x1C)
-    virtual void alphaSet(f32) {}
+    virtual void alphaSet(f32 /*alpha*/) {}
 
     // vt+0x0C: the scale and whether it's sent (flag 4)
-    virtual void scaleSet(f32, f32, bool) {}
+    virtual void scaleSet(f32 /*x*/, f32 /*y*/, bool /*send*/) {}
 
     // vt+0x10: the frame (+0x28)
-    virtual void frameSet(i32) {}
+    virtual void frameSet(i32 /*frame*/) {}
 
     // vt+0x14: shown or not (flag 1)
-    virtual void visibleSet(bool) {}
+    virtual void visibleSet(bool /*shown*/) {}
 
     // vt+0x18: shown
     virtual bool visible() const { return false; }
 
     // vt+0x1C: the frame's second set (flag 2: +400)
-    virtual void alternateSet(bool) {}
+    virtual void alternateSet(bool /*alternate*/) {}
 
     // vt+0x20: the update
-    virtual void update(f32) {}
+    virtual void update(f32 /*dt*/) {}
 
     // vt+0x24: its movie elements made
     virtual void elementCreate() {}
@@ -196,16 +207,24 @@ public:
 
     // 0x10128720: x 1280, y 720 (the stage's pixels)
     void positionSet(f32 x, f32 y) override;
-    void alphaSet(f32 a) override { alpha_ = a; }  // 0x10127590
-    void scaleSet(f32 x, f32 y, bool send) override;  // 0x101287A0
-    void frameSet(i32 f) override { frame_ = f; }     // 0x10128710
-    void visibleSet(bool v) override { bits_ = (bits_ & ~1u) | (v ? 1u : 0u); }  // 0x101287D0
-    bool visible() const override { return bits_ & 1; }  // 0x10128700
-    void alternateSet(bool a) override { bits_ = (bits_ & ~2u) | (a ? 2u : 0u); }  // 0x10128780
+    void alphaSet(f32 alpha) override { alpha_ = alpha; }  // 0x10127590
+    void scaleSet(f32 x, f32 y, bool send) override;       // 0x101287A0
+    void frameSet(i32 frame) override { frame_ = frame; }  // 0x10128710
+    void visibleSet(bool shown) override { bits_ = (bits_ & ~kBitShown) | (shown ? kBitShown : 0u); }  // 0x101287D0
+    bool visible() const override { return bits_ & kBitShown; }  // 0x10128700
+    void alternateSet(bool alternate) override {  // 0x10128780
+        bits_ = (bits_ & ~kBitSecondSet) | (alternate ? kBitSecondSet : 0u);
+    }
+
     void update(f32 dt) override;   // 0x101287F0
     void elementCreate() override;  // 0x101289B0
 
 protected:
+    // The bits (+0x2C)
+    static constexpr u32 kBitShown = 1;      // shown
+    static constexpr u32 kBitSecondSet = 2;  // the second set of frames (frame + 400)
+    static constexpr u32 kBitScaleSent = 4;  // the scale is sent
+
     i32 kind_ = 1;           // +0x04: 1, 2 for the double one
     std::string dpsId_;      // +0x0C
     i32 element_ = -1;       // +0x10
@@ -213,7 +232,7 @@ protected:
     f32 alpha_ = 100;        // +0x1C
     f32 scaleX_ = 1, scaleY_ = 1;  // +0x20, +0x24
     i32 frame_ = 1;          // +0x28
-    u32 bits_ = 0;           // +0x2C: 1 shown, 2 the second set of frames, 4 the scale sent
+    u32 bits_ = 0;           // +0x2C: 1 shown, 2 the second set of frames, 4 the scale sent (the kBit... constants)
 };
 
 // The double crosshair (0x4C bytes, vtable 0x1032CC88, constructor 0x10128540: viseur3 with

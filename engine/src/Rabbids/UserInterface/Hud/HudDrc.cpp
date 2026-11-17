@@ -5,14 +5,22 @@
 #include "Rabbids/UserInterface/Hud/HudElement.h"
 #include "Rabbids/Library/Library.h"
 
-// HudDrc (source): see the parts below.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   hud_drc.cpp                    (no class of its own)
-//   hud_drc_minimap.cpp            (no class of its own)
-//   hud_drc_scanner.cpp            (no class of its own)
+// HudDrc (source): the HUD's GamePad part. Its constructor makes the commander's HUD elements on the GamePad's movies;
+// start and update run them; the minimap's senders (itemAdd ... floorsReset) add and remove its icons and set the
+// floors' indicator on HUD_MENU_COMMANDER; the scanner's senders (scannerDisplay ... scannerLight) send the scanner's
+// HUD events to the TV HUD, only when a value changed.
+// Was: hud_drc.cpp, hud_drc_minimap.cpp, hud_drc_scanner.cpp.
+// Specified in docs/gameplay/inventory.md 9.1 (the part), docs/gameplay/minimap.md 4 and docs/gameplay/scanner.md 6.
 
 namespace Rabbids {
+
+namespace {
+// FIRe's players this part's elements and events go to (docs/formats/fire.md 2: the movie each one runs)
+constexpr u32 kFirePlayerAsymmetricHud = 0;   // HUD_ASYMETRIC (the header's "TV" player 0)
+constexpr u32 kFirePlayerCommander = 2;       // HUD_COMMANDER
+constexpr u32 kFirePlayerTvHud = 4;           // HUD: the scanner's events go to the TV HUD
+constexpr u32 kFirePlayerMenuCommander = 7;   // HUD_MENU_COMMANDER: the minimap's
+}  // namespace
 
 HudDrc::HudDrc(u32 firePlayer) : firePlayer_(firePlayer) {
     // 0x10128A30: the elements (0x101252B0 with the dps id and FIRe's player), in the constructor's
@@ -24,18 +32,28 @@ HudDrc::HudDrc(u32 firePlayer) : firePlayer_(firePlayer) {
         u32 player;
     };
 
-    const Made made[] = {{6, "dps_button_sonar", 7},     {7, "dps_button_sonar_jauge", 7},
-                         {16, "dps_minimap_popup", 7},   {0, "dps_sonarWave", 7},
-                         {1, "dps_playerArrow", 7},      {2, "dps_player", 7},
-                         {3, "dps_healthBar", 2},        {4, "dps_missionRecap", 2},
-                         {5, "dps_totoLockpick", 2},     {8, "dps_logInfoMessage_container", 0},
-                         {9, "dps_PowerUp_Activate", 0}, {10, "dps_SelectionScreen", 0},
-                         {12, "dps_LevelUpButton", 0},   {11, "dps_ConfirmButton", 0},
-                         {13, "dps_XPBar", 0},           {14, "dps_levelNr_zombie", 0},
-                         {15, "dps_text_level", 0},      {17, "dps_drc_speedUp", 0},
-                         {18, "dps_ordering", 0}};
+    const Made made[] = {{kButtonSonar, "dps_button_sonar", kFirePlayerMenuCommander},
+                         {kButtonSonarGauge, "dps_button_sonar_jauge", kFirePlayerMenuCommander},
+                         {kMinimapPopup, "dps_minimap_popup", kFirePlayerMenuCommander},
+                         {kSonarWave, "dps_sonarWave", kFirePlayerMenuCommander},
+                         {kPlayerArrow, "dps_playerArrow", kFirePlayerMenuCommander},
+                         {kPlayerIcon, "dps_player", kFirePlayerMenuCommander},
+                         {kHealthBar, "dps_healthBar", kFirePlayerCommander},
+                         {kMissionRecap, "dps_missionRecap", kFirePlayerCommander},
+                         {kTotoLockpick, "dps_totoLockpick", kFirePlayerCommander},
+                         {kLogInfoContainer, "dps_logInfoMessage_container", kFirePlayerAsymmetricHud},
+                         {kPowerUpActivate, "dps_PowerUp_Activate", kFirePlayerAsymmetricHud},
+                         {kSelectionScreen, "dps_SelectionScreen", kFirePlayerAsymmetricHud},
+                         {kLevelUpButton, "dps_LevelUpButton", kFirePlayerAsymmetricHud},
+                         {kConfirmButton, "dps_ConfirmButton", kFirePlayerAsymmetricHud},
+                         {kXpBar, "dps_XPBar", kFirePlayerAsymmetricHud},
+                         {kLevelNumberZombie, "dps_levelNr_zombie", kFirePlayerAsymmetricHud},
+                         {kTextLevel, "dps_text_level", kFirePlayerAsymmetricHud},
+                         {kSpeedUp, "dps_drc_speedUp", kFirePlayerAsymmetricHud},
+                         {kOrdering, "dps_ordering", kFirePlayerAsymmetricHud}};
 
-    for (const Made& m : made) elements_[m.slot] = std::make_unique<HudElement>(m.dpsId, m.player);
+    for (const Made& element : made)
+        elements_[element.slot] = std::make_unique<HudElement>(element.dpsId, element.player);
 }
 
 HudDrc::~HudDrc() = default;
@@ -44,20 +62,25 @@ HudDrc::~HudDrc() = default;
 // player 7) (docs/gameplay/minimap.md 4).
 namespace {
 
-constexpr u32 kPlayer = 7;
+// The floors' indicator (setZMinimapEvent): the floors it can show and the blank values floorsReset sends
+constexpr i32 kFloorCount = 6;
+constexpr i32 kFloorsBlankCount = 7;      // the count of floors a reset gives
+constexpr i32 kFloorsBlankRank = 1;       // [I] the player's floor (rank + 1) of a reset
+constexpr i32 kFloorsBlankRankTwo = 7;    // [I] the second rank (+ 1) of a reset
+constexpr i32 kFloorsBlankId = 1;         // each of the six floor ids of a reset
 
 void event(const char* name, std::initializer_list<std::string> values) {
     if (!g_FIRe_FIRe_Interface) return;
     std::vector<const char*> args;
-    for (const std::string& v : values) args.push_back(v.c_str());
-    g_FIRe_FIRe_Interface->eventCall(kPlayer, name, u16(args.size()), args.data());
+    for (const std::string& value : values) args.push_back(value.c_str());
+    g_FIRe_FIRe_Interface->eventCall(kFirePlayerMenuCommander, name, u16(args.size()), args.data());
 }
 
-std::string d(i32 v) { return std::to_string(v); }  // "%d" (DAT_10319260)
+std::string decimal(i32 value) { return std::to_string(value); }  // "%d" (DAT_10319260)
 
-std::unique_ptr<HudElement> added(const char* event_, const std::string& name) {
-    event(event_, {name});
-    return std::make_unique<HudElement>(name, kPlayer);  // 0x101252B0
+std::unique_ptr<HudElement> added(const char* eventName, const std::string& name) {
+    event(eventName, {name});
+    return std::make_unique<HudElement>(name, kFirePlayerMenuCommander);  // 0x101252B0
 }
 
 }  // namespace
@@ -92,42 +115,61 @@ void HudDrc::dangerRemove(u32 index) {
     event("RemoveMiniMapObjectiveEvent", {"miniMapDanger_" + std::to_string(index)});
 }
 
-void HudDrc::popupDisplay(bool shown, const std::string& a, i32 b, const std::string& c, i32 dd, const std::string& e,
-                          i32 f, const std::string& g, i32 h, const std::string& i, i32 j) {
+void HudDrc::popupDisplay(bool shown, const std::string& text1, i32 value1, const std::string& text2, i32 value2,
+                          const std::string& text3, i32 value3, const std::string& text4, i32 value4,
+                          const std::string& text5, i32 value5) {
     // 0x1012A140: the numbers as "%d" in their order with the texts between
-    event("DisplayPopUpMinimapEvent", {d(shown ? 1 : 0), a, d(b), c, d(dd), e, d(f), g, d(h), i, d(j)});
+    event("DisplayPopUpMinimapEvent", {decimal(shown ? 1 : 0), text1, decimal(value1), text2, decimal(value2), text3,
+                                       decimal(value3), text4, decimal(value4), text5, decimal(value5)});
 }
 
 void HudDrc::floorsSet(i32 count, i32 rank, i32 rank2, const std::vector<i32>& ids) {
     // 0x1012A240: the count, the ranks + 1, the list's first six
-    auto id = [&](size_t k) { return d(k < ids.size() ? ids[k] : 0); };
-    event("setZMinimapEvent", {d(count), d(rank + 1), d(rank2 + 1), id(0), id(1), id(2), id(3), id(4), id(5)});
+    auto id = [&](size_t k) { return decimal(k < ids.size() ? ids[k] : 0); };
+    event("setZMinimapEvent",
+          {decimal(count), decimal(rank + 1), decimal(rank2 + 1), id(0), id(1), id(2), id(3), id(4), id(5)});
 }
 
 void HudDrc::floorObjectiveSet(i32 rank, i32 mark) {
     // 0x1012A3A0
-    event("setZMinimapObjectiveEvent", {d(rank + 1), d(mark)});
+    event("setZMinimapObjectiveEvent", {decimal(rank + 1), decimal(mark)});
 }
 
 void HudDrc::floorsReset() {
     // 0x1012A920
-    event("setZMinimapEvent", {d(7), d(1), d(7), d(1), d(1), d(1), d(1), d(1), d(1)});
-    for (i32 floor = 1; floor <= 6; floor++) event("setZMinimapObjectiveEvent", {d(floor), d(0)});
+    event("setZMinimapEvent", {decimal(kFloorsBlankCount), decimal(kFloorsBlankRank), decimal(kFloorsBlankRankTwo),
+                               decimal(kFloorsBlankId), decimal(kFloorsBlankId), decimal(kFloorsBlankId),
+                               decimal(kFloorsBlankId), decimal(kFloorsBlankId), decimal(kFloorsBlankId)});
+    for (i32 floor = 1; floor <= kFloorCount; floor++) event("setZMinimapObjectiveEvent", {decimal(floor), decimal(0)});
 }
 
 void HudDrc::start() {
     // 0x1012C310: (0x10128490, 0x10127FB0: [I] not mirrored) the elements made in its order, +0x28 shown
-    for (size_t slot : {0, 2, 1, 3, 4, 5, 6, 7, 16, 8}) elements_[slot]->elementCreate();  // vt+0x14
-    elements_[8]->visibleSet(true);  // (the inline 0x10098A80(1))
-    for (size_t slot : {9, 10, 12, 11, 13, 14, 15, 17, 18}) elements_[slot]->elementCreate();
+    for (size_t slot : {kSonarWave, kPlayerIcon, kPlayerArrow, kHealthBar, kMissionRecap, kTotoLockpick, kButtonSonar,
+                        kButtonSonarGauge, kMinimapPopup, kLogInfoContainer})
+        elements_[slot]->elementCreate();  // vt+0x14
+    elements_[kLogInfoContainer]->visibleSet(true);  // (the inline 0x10098A80(1))
+    for (size_t slot : {kPowerUpActivate, kSelectionScreen, kLevelUpButton, kConfirmButton, kXpBar, kLevelNumberZombie,
+                        kTextLevel, kSpeedUp, kOrdering})
+        elements_[slot]->elementCreate();
 }
 
 void HudDrc::update(f32 dt) {
     // 0x10130975
-    for (size_t slot : {0, 6, 7, 16, 2, 1, 3, 4, 5}) elements_[slot]->update(dt);  // vt+0x10
+    for (size_t slot : {kSonarWave, kButtonSonar, kButtonSonarGauge, kMinimapPopup, kPlayerIcon, kPlayerArrow,
+                        kHealthBar, kMissionRecap, kTotoLockpick})
+        elements_[slot]->update(dt);  // vt+0x10
 }
 
 // The HUD's GamePad part's scanner: the TV HUD's scanner and its info lines (docs/gameplay/scanner.md 6).
+namespace {
+// The number of arguments of each scanner event
+constexpr u16 kDisplayScannerArguments = 8;
+constexpr u16 kDisplayLootArguments = 5;
+constexpr u16 kScannerInitArguments = 4;
+constexpr u16 kScannerLightArguments = 3;
+}  // namespace
+
 void HudDrc::scannerDisplay(bool shown, i32 progress, const std::string& name, const std::string& line1,
                             const std::string& line2, i32 icon, i32 level, i32 last) {
     // 0x1012A650: sent when one of them changed (0x10129270 against +0xB8..+0xD4): HUD.fir's
@@ -138,12 +180,14 @@ void HudDrc::scannerDisplay(bool shown, i32 progress, const std::string& name, c
     scanner_ = now;
     scannerSent_ = true;
     if (!g_FIRe_FIRe_Interface) return;
-    const std::string a0 = std::to_string(shown ? 1 : 0), a1 = std::to_string(progress), a3 = std::to_string(last),
-                      a6 = std::to_string(icon), a7 = std::to_string(level);
-    const char* args[8] = {a0.c_str(),    a1.c_str(),    name.c_str(), a3.c_str(),
-                           line1.c_str(), line2.c_str(), a6.c_str(),   a7.c_str()};
+    const std::string shownText = std::to_string(shown ? 1 : 0), progressText = std::to_string(progress),
+                      lastText = std::to_string(last), iconText = std::to_string(icon),
+                      levelText = std::to_string(level);
+    const char* args[kDisplayScannerArguments] = {shownText.c_str(), progressText.c_str(), name.c_str(),
+                                                  lastText.c_str(),  line1.c_str(),        line2.c_str(),
+                                                  iconText.c_str(),  levelText.c_str()};
 
-    g_FIRe_FIRe_Interface->eventCall(4, "displayScannerEvent", 8, args);
+    g_FIRe_FIRe_Interface->eventCall(kFirePlayerTvHud, "displayScannerEvent", kDisplayScannerArguments, args);
 }
 
 void HudDrc::scannerLineDisplay(bool shown, i32 index, const std::string& text, i32 icon, bool flag) {
@@ -154,27 +198,29 @@ void HudDrc::scannerLineDisplay(bool shown, i32 index, const std::string& text, 
     line_ = now;
     lineSent_ = true;
     if (!g_FIRe_FIRe_Interface) return;
-    const std::string a0 = std::to_string(shown ? 1 : 0), a1 = std::to_string(index + 1), a3 = std::to_string(icon),
-                      a4 = std::to_string(flag ? 1 : 0);
-    const char* args[5] = {a0.c_str(), a1.c_str(), text.c_str(), a3.c_str(), a4.c_str()};
+    const std::string shownText = std::to_string(shown ? 1 : 0), indexText = std::to_string(index + 1),
+                      iconText = std::to_string(icon), flagText = std::to_string(flag ? 1 : 0);
+    const char* args[kDisplayLootArguments] = {shownText.c_str(), indexText.c_str(), text.c_str(), iconText.c_str(),
+                                               flagText.c_str()};
 
-    g_FIRe_FIRe_Interface->eventCall(4, "displayLootEvent", 5, args);
+    g_FIRe_FIRe_Interface->eventCall(kFirePlayerTvHud, "displayLootEvent", kDisplayLootArguments, args);
 }
 
-void HudDrc::scannerInit(const std::string& a, const std::string& b, const std::string& c, const std::string& d) {
+void HudDrc::scannerInit(const std::string& text1, const std::string& text2, const std::string& text3,
+                         const std::string& text4) {
     // 0x1012B170: scannerInitEvent(a, b, c, d) on player 4
     if (!g_FIRe_FIRe_Interface) return;
-    const char* args[4] = {a.c_str(), b.c_str(), c.c_str(), d.c_str()};
-    g_FIRe_FIRe_Interface->eventCall(4, "scannerInitEvent", 4, args);
+    const char* args[kScannerInitArguments] = {text1.c_str(), text2.c_str(), text3.c_str(), text4.c_str()};
+    g_FIRe_FIRe_Interface->eventCall(kFirePlayerTvHud, "scannerInitEvent", kScannerInitArguments, args);
 }
 
 void HudDrc::scannerLight(i32 visible, i32 state) {
     // 0x1012B1B0: setScannerLightEvent(visible, state, text) on player 4; the text is the empty wide string
     // (0x103191A0) whatever 0x101D83E0 loaded for its page
     if (!g_FIRe_FIRe_Interface) return;
-    const std::string a0 = std::to_string(visible), a1 = std::to_string(state);
-    const char* args[3] = {a0.c_str(), a1.c_str(), ""};
-    g_FIRe_FIRe_Interface->eventCall(4, "setScannerLightEvent", 3, args);
+    const std::string visibleText = std::to_string(visible), stateText = std::to_string(state);
+    const char* args[kScannerLightArguments] = {visibleText.c_str(), stateText.c_str(), ""};
+    g_FIRe_FIRe_Interface->eventCall(kFirePlayerTvHud, "setScannerLightEvent", kScannerLightArguments, args);
 }
 
 }  // namespace Rabbids

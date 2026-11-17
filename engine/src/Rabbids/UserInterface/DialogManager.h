@@ -10,12 +10,14 @@
 #include "Rabbids/Reflection/Reflection.h"
 #include "Rabbids/Audio/SoundPlayers.h"
 
-// DialogManager (header): DialogManager, Dialog, StringStruct.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   DialogManager.h                DialogManager
-//   Dialog.h                       Dialog
-//   StringStruct.h                 StringStruct
+// DialogManager (header): the dialogue voice and the texts it plays.
+//   DialogManager  the one voice the dialogues play (priorities, the radio's click, static and end, the subtitles)
+//   Dialog         a level's dialogue lines, played by Exec_Dialog_Play, with the random speech
+//   StringStruct   a localised text named by its owner object and two ranks (the interactive prompts')
+// Specified by docs/gameplay/flow/dialogues.md. Included by about fifty files: the manager's calls (play, ownerPlay,
+// cineEnd) and StringStruct are the dialogue and prompt texts' way in.
+// Was (folded together in wave 4, docs/after-finishing/target-structure.csv): DialogManager.h, Dialog.h,
+// StringStruct.h.
 
 namespace Rabbids {
 
@@ -96,6 +98,9 @@ public:
     i32 radioState() const { return radioState_; }
 
 private:
+    // line_'s value while no line plays (+0xE0: set by reset and when the voice is over; `line()` returns it)
+    static constexpr u32 kNoLine = 0xFFFFFFFFu;
+
     // 0x102988A0: the line's voice (TeXTs vt+0x5C; nothing without one) started after the previous one
     // and the radio's static are stopped; a radio speaker's click first (the voice paused until it's
     // over); placed at the speaker; its subtitle (unless the universe's option +0x10D5 hides it)
@@ -149,7 +154,7 @@ private:
     OBJRef* m_TextOwner = nullptr;  // +0xD0: Exec_PlayDialog's m_TextOwner
     f32 cineTimer_ = -1.0f, cineTimer2_ = -1.0f;  // +0xD4, +0xD8
     bool cine_ = false;               // +0xDC
-    u32 line_ = 0xFFFFFFFFu;          // +0xE0
+    u32 line_ = kNoLine;             // +0xE0
     i32 priority_ = 0;                // +0xE4
     OBJRef* speaker_ = nullptr;    // +0xE8
     i32 skipRank_ = -1;               // +0xEC
@@ -230,7 +235,7 @@ struct StringStruct {
     std::string text() const;
 
     // TextGet with the owner object itself (an application's own object, +0x1C)
-    static std::string textOf(OBJ* owner, i32 txtRank, i32 txdRank, i32 subRank);
+    static std::string textOf(OBJ* ownerObject, i32 txtRank, i32 txdRank, i32 subRank);
 
     // 0x10010C50: its text entry's +0x3C (TeXTs::DialogSDK vt+0x3C, mu16_User0: 1 for the prompts
     // that are messages, "Locked Door"...), through the same chain as text(); 0 without an owner

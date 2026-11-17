@@ -149,6 +149,7 @@ type,Rabbids::BehaviourPairedAction,,State,engine/src/Rabbids/Behaviours/ActionB
 type,Rabbids::BehaviourPathMove,,CrossingState,engine/src/Rabbids/Behaviours/Zombies/ZombiePathMove.h,,,invented,,"added: wave 4 readability rewrite (4.1c): a literal, a step or a type gets a name",applied
 type,Rabbids::BehaviourPush,,State,engine/src/Rabbids/Behaviours/Player/PlayerShooting.h,,,invented,,"added: wave 4 readability rewrite (4.1a-b): a literal, a step or a type gets a name",applied
 type,Rabbids::GameFlow,,Event,engine/src/Rabbids/Flow/GameFlow/GameFlow.h,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+type,Rabbids::HudDrc,,Slot,engine/src/Rabbids/UserInterface/Hud/HudDrc.h,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
 type,Rabbids::ItemsDropManager,,Drop,engine/src/Rabbids/Gameplay/Loot/ItemsDropManager.h,,,invented,,"added: wave 4.5b rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 type,Rabbids::MainMenu,,Cue,engine/src/Rabbids/UserInterface/Menus/MainMenu/MainMenu.h,,,invented,,"added: wave 4 readability rewrite (4.7c): a literal, a step or a type gets a name",applied
 type,Rabbids::MainMenu,,OverlayState,engine/src/Rabbids/UserInterface/Menus/MainMenu/MainMenu.h,,,invented,,"added: wave 4 readability rewrite (4.7c): a literal, a step or a type gets a name",applied
@@ -444,6 +445,7 @@ function,Rabbids,,partColourSet,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.
 function,Rabbids,,partMaterialSet,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
 function,Rabbids,,isWaterMaterial,engine/src/Rabbids/Puppet/PuppetEffects.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
 function,Rabbids,,numberWide,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,added: wave 4 merge (4.7d): the two parts of Hud each had a different `number`; the wide one (formatW) is numberWide,applied
+function,Rabbids,,decimal,engine/src/Rabbids/UserInterface/Hud/HudDrc.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
 function,Rabbids,,displayAdjust,engine/src/Rabbids/UserInterface/Menus/MainMenu/MainMenuOptions.cpp,,,invented,,"added: wave 4 readability rewrite (4.7c): a literal, a step or a type gets a name",applied
 function,Rabbids,,elementRect,engine/src/Rabbids/UserInterface/Menus/MainMenu/MenuControls.cpp,,,invented,,"added: wave 4 readability rewrite (4.7c): a literal, a step or a type gets a name",applied
 function,Rabbids,,keyDown,engine/src/Rabbids/UserInterface/Menus/MainMenu/MenuControls.cpp,,,invented,,"added: wave 4 readability rewrite (4.7c): a literal, a step or a type gets a name",applied
@@ -474,6 +476,7 @@ function,Rabbids,callbackApplyOn,,engine/src/Rabbids/Gameplay/minimap_danger.cpp
 function,Rabbids,callbackApplyOn,,engine/src/Rabbids/Gameplay/sonar_actor_mdl.cpp,,,invented,renamed or folded by the rewrite,"removed: wave 4.5a merge: a file-local name that two merged files had, renamed per class or kept once",applied
 function,Rabbids,click,,engine/src/Rabbids/UserInterface/Menus/MainMenu/MenuControls.cpp,,,invented,,removed: wave 4 readability rewrite (4.7c): a name the rewrite renamed or dropped,applied
 function,Rabbids,controller,,engine/src/Rabbids/UserInterface/Menus/MainMenu/MenuControls.cpp,,,invented,,removed: wave 4 readability rewrite (4.7c): a name the rewrite renamed or dropped,applied
+function,Rabbids,d,,engine/src/Rabbids/UserInterface/Hud/HudDrc.cpp,,,invented,,removed: wave 4 readability rewrite (4.7d): a name the rewrite renamed or dropped,applied
 function,Rabbids,distance2,,engine/src/Rabbids/Gameplay/Hazards/Traps.cpp,,,invented,renamed or folded by the rewrite,"removed: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 function,Rabbids,door,,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,renamed or folded by the rewrite,"removed: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 function,Rabbids,dotOf,,engine/src/Rabbids/Weapons/Weapon_Entity/Weapon_Entity_HandToHand.cpp,,,invented,renamed or folded by the rewrite,removed: the rewrite renamed or folded this file-local name (wave 4.4a),applied
@@ -1833,6 +1836,7 @@ member,Rabbids::ScannerPickable,,markerWithoutGrow_,engine/src/Rabbids/Gameplay/
 member,Rabbids::ScannerPickable,,revealWithoutBlink_,engine/src/Rabbids/Gameplay/Scanner/ScannerPickable.h,,,invented,,"added: wave 4.5b rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 member,Rabbids::ScannerPickable,flagE6_,,engine/src/Rabbids/Gameplay/Scanner/ScannerPickable.h,,,invented,renamed or folded by the rewrite,"removed: wave 4.5b rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 member,Rabbids::Universe,,introCine_,engine/src/Rabbids/Flow/Universe.h,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
+member,Rabbids::Viseur,,bits_,engine/src/Rabbids/UserInterface/Hud/HudElement.h,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
 member,Rabbids::Weapon_Entity,,aimMoveCoef_,engine/src/Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h,,,invented,,"added: wave 4 readability rewrite (4.4a): a literal, a step or a type gets a name",applied
 member,Rabbids::Weapon_Entity,,ikRotationCoefAiming_,engine/src/Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h,,,invented,,"added: wave 4 readability rewrite (4.4a): a literal, a step or a type gets a name",applied
 member,Rabbids::Weapon_Entity,,ikStrafeCoefAiming_,engine/src/Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h,,,invented,,"added: wave 4 readability rewrite (4.4a): a literal, a step or a type gets a name",applied
@@ -5712,6 +5716,187 @@ constant,Rabbids,,kConnectorAnd,engine/src/Rabbids/Triggers/Sequencer_LD.cpp,,,i
 constant,Rabbids,,kConnectorOr,engine/src/Rabbids/Triggers/Sequencer_LD.cpp,,,invented,,"added: wave 4 readability rewrite (4.6a): a literal, a step or a type gets a name",applied
 constant,Rabbids,,kDetailsSequenceDone,engine/src/Rabbids/Triggers/Sequencer_LD.cpp,,,invented,,"added: wave 4 readability rewrite (4.6a): a literal, a step or a type gets a name",applied
 constant,Rabbids,,kWholeSequencer,engine/src/Rabbids/Triggers/Sequencer_LD.cpp,,,invented,,"added: wave 4 readability rewrite (4.6a): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kCueDurationOffset,engine/src/Rabbids/UserInterface/DialogManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kCueLineKeyOffset,engine/src/Rabbids/UserInterface/DialogManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kDialogLinePlayed,engine/src/Rabbids/UserInterface/DialogManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kDialogLineRefused,engine/src/Rabbids/UserInterface/DialogManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kDialogSkippedOnce,engine/src/Rabbids/UserInterface/DialogManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kDialogSubtitleHidden,engine/src/Rabbids/UserInterface/DialogManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kDialogSubtitleShown,engine/src/Rabbids/UserInterface/DialogManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kDialogVoiceOver,engine/src/Rabbids/UserInterface/DialogManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kEntryLinesCapacity,engine/src/Rabbids/UserInterface/DialogManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kFireVideoPlayers,engine/src/Rabbids/UserInterface/DialogManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kLineVoiceFlagBit,engine/src/Rabbids/UserInterface/DialogManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kMaxSubtitles,engine/src/Rabbids/UserInterface/DialogManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kMissionLoadOutIndex,engine/src/Rabbids/UserInterface/DialogManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kMissionRetrievePanaceaIndex,engine/src/Rabbids/UserInterface/DialogManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kNoEntry,engine/src/Rabbids/UserInterface/DialogManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kPlayPriorityOffset,engine/src/Rabbids/UserInterface/DialogManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kPlayRandomOffset,engine/src/Rabbids/UserInterface/DialogManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kPlayRankOffset,engine/src/Rabbids/UserInterface/DialogManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kPlaySpeakerOffset,engine/src/Rabbids/UserInterface/DialogManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kPlayTextOwnerOffset,engine/src/Rabbids/UserInterface/DialogManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kPlayTxdRankOffset,engine/src/Rabbids/UserInterface/DialogManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kPlayTxdSubRankOffset,engine/src/Rabbids/UserInterface/DialogManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kRadioClickItem,engine/src/Rabbids/UserInterface/DialogManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kRadioClickPlays,engine/src/Rabbids/UserInterface/DialogManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kRadioEndItem,engine/src/Rabbids/UserInterface/DialogManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kRadioEnds,engine/src/Rabbids/UserInterface/DialogManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kRadioStaticItem,engine/src/Rabbids/UserInterface/DialogManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kRadioVoicePlays,engine/src/Rabbids/UserInterface/DialogManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kSoundKitClass,engine/src/Rabbids/UserInterface/DialogManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kSpeakerTypeCbDrc,engine/src/Rabbids/UserInterface/DialogManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kTextModifierClass,engine/src/Rabbids/UserInterface/DialogManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kVoiceFlags,engine/src/Rabbids/UserInterface/DialogManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kReferenceNumbers,engine/src/Rabbids/UserInterface/Hud/FireManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kActiveTextVisibleUnchanged,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kCctvLogArguments,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kClockChars,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kClockSize,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kDisplayGamePad,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kDpadBlankIcon,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kDrcGroup21,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kDrcLeftBumper,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kDrcLeftTrigger,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kDrcRightBumper,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kDrcRightTrigger,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kDrcRightTriggerAlt,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kFirePlayerAsymmetricHud,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kFirePlayerCommander,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kFirePlayerDrcApplication,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kFirePlayerOnlineDrc,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kGameFlagAsymmetricMultiplayer,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kGameFlagKeyboardPlayer,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kGroupButtonA,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kGroupButtonB,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kGroupButtonX,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kGroupButtonY,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kHitScreenFrame,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kIconCrossBottom,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kIconCrossExtra1,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kIconCrossExtra2,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kIconCrossRight,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kIconDrcGroup21,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kIconKeyboardPlayer,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kIconLeftBumper,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kIconLeftTrigger,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kIconLeftTriggerHold,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kIconMessage,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kIconMoteGroup1,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kIconMoteGroup2,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kIconMoteGroup3,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kIconMoteGroup4,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kIconMoteGroup5,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kIconNone,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kIconRightBumper,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kIconRightTrigger,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kIconRightTriggerAlt,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kIconRightTriggerHold,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kLongNumberChars,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kLongNumberSize,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kMaxEventArguments,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kMaxRecapArguments,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kMenuTextFile,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kMoteGroup1,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kMoteGroup2,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kMoteGroup21,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kMoteGroup3,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kMoteGroup4,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kMoteGroup5,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kNumberChars,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kNumberSize,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kPadTypeGamePad,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kPadTypeWiiUMote,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kPadTypeWiiUPaddle,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kPadTypeWiiUPaddle2,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kPadTypeXbox360,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kPaddleLeftBumper,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kPaddleLeftTrigger,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kPaddleRightBumper,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kPaddleRightTrigger,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kPaddleRightTriggerAlt,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kPointLevelMax,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kPressHold,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kRebirthAgeLabel,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kRebirthFrameOff,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kRebirthFrameOn,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kRebirthJobLabel,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kRebirthNameLabel,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kSlotBottom,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kSlotExtra1,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kSlotExtra2,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kSlotRight,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kStateOff,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kStateOffToutNu,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kStateOn,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kStateValidate,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kXboxLeftBumper,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kXboxLeftTrigger,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kXboxRightBumper,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kXboxRightTrigger,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kXboxRightTriggerOrStick,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kCountTextSize,engine/src/Rabbids/UserInterface/Hud/HudBagItem.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kIconNone,engine/src/Rabbids/UserInterface/Hud/HudBagItem.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kIconUnknown,engine/src/Rabbids/UserInterface/Hud/HudBagItem.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kInverseWindowHeight,engine/src/Rabbids/UserInterface/Hud/HudBagItem.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kInverseWindowWidth,engine/src/Rabbids/UserInterface/Hud/HudBagItem.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kSharedIcon,engine/src/Rabbids/UserInterface/Hud/HudBagItem.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kSharedIconTypeFirst,engine/src/Rabbids/UserInterface/Hud/HudBagItem.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kSharedIconTypeLast,engine/src/Rabbids/UserInterface/Hud/HudBagItem.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kSharedIconTypeSingle,engine/src/Rabbids/UserInterface/Hud/HudBagItem.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kZoneOffsetX,engine/src/Rabbids/UserInterface/Hud/HudBagItem.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kZoneOffsetY,engine/src/Rabbids/UserInterface/Hud/HudBagItem.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kDisplayLootArguments,engine/src/Rabbids/UserInterface/Hud/HudDrc.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kDisplayScannerArguments,engine/src/Rabbids/UserInterface/Hud/HudDrc.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kFirePlayerAsymmetricHud,engine/src/Rabbids/UserInterface/Hud/HudDrc.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kFirePlayerCommander,engine/src/Rabbids/UserInterface/Hud/HudDrc.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kFirePlayerMenuCommander,engine/src/Rabbids/UserInterface/Hud/HudDrc.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kFirePlayerTvHud,engine/src/Rabbids/UserInterface/Hud/HudDrc.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kFloorCount,engine/src/Rabbids/UserInterface/Hud/HudDrc.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kFloorsBlankCount,engine/src/Rabbids/UserInterface/Hud/HudDrc.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kFloorsBlankId,engine/src/Rabbids/UserInterface/Hud/HudDrc.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kFloorsBlankRank,engine/src/Rabbids/UserInterface/Hud/HudDrc.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kFloorsBlankRankTwo,engine/src/Rabbids/UserInterface/Hud/HudDrc.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kScannerInitArguments,engine/src/Rabbids/UserInterface/Hud/HudDrc.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kScannerLightArguments,engine/src/Rabbids/UserInterface/Hud/HudDrc.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kFormatBufferSize,engine/src/Rabbids/UserInterface/Hud/HudElement.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kLayout0Height,engine/src/Rabbids/UserInterface/Hud/HudElement.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kLayout0Width,engine/src/Rabbids/UserInterface/Hud/HudElement.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kLayout1Height,engine/src/Rabbids/UserInterface/Hud/HudElement.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kLayout1Width,engine/src/Rabbids/UserInterface/Hud/HudElement.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kSecondSetFrameOffset,engine/src/Rabbids/UserInterface/Hud/HudElement.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kStageHeight,engine/src/Rabbids/UserInterface/Hud/HudElement.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kStageWidth,engine/src/Rabbids/UserInterface/Hud/HudElement.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kCheckedItemCount,engine/src/Rabbids/UserInterface/Hud/HudLogs.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kFirstCheckedItem,engine/src/Rabbids/UserInterface/Hud/HudLogs.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kGamerTagAddArguments,engine/src/Rabbids/UserInterface/Hud/HudLogs.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kGamerTagRemoveArguments,engine/src/Rabbids/UserInterface/Hud/HudLogs.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kJapaneseLanguage,engine/src/Rabbids/UserInterface/Hud/HudLogs.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kLongCount,engine/src/Rabbids/UserInterface/Hud/HudLogs.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kLongSize,engine/src/Rabbids/UserInterface/Hud/HudLogs.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kLootContainerElement,engine/src/Rabbids/UserInterface/Hud/HudLogs.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kLootIdLimit,engine/src/Rabbids/UserInterface/Hud/HudLogs.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kMaxEventArguments,engine/src/Rabbids/UserInterface/Hud/HudLogs.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kMillisecondsPerSecond,engine/src/Rabbids/UserInterface/Hud/HudLogs.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kRowShare,engine/src/Rabbids/UserInterface/Hud/HudLogs.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kShortCount,engine/src/Rabbids/UserInterface/Hud/HudLogs.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kShortSize,engine/src/Rabbids/UserInterface/Hud/HudLogs.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kSubtitlePieceLength,engine/src/Rabbids/UserInterface/Hud/HudLogs.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kTinyCount,engine/src/Rabbids/UserInterface/Hud/HudLogs.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kTinySize,engine/src/Rabbids/UserInterface/Hud/HudLogs.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kUtf8ContinuationMask,engine/src/Rabbids/UserInterface/Hud/HudLogs.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kUtf8ContinuationTag,engine/src/Rabbids/UserInterface/Hud/HudLogs.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kVideoEventArguments,engine/src/Rabbids/UserInterface/Hud/HudLogs.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kVideoEventArgumentsWithThird,engine/src/Rabbids/UserInterface/Hud/HudLogs.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kFirstGamePadTutorial,engine/src/Rabbids/UserInterface/Hud/TutorialManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kFlagTextBufferSize,engine/src/Rabbids/UserInterface/Hud/TutorialManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kFlagTextMaxLength,engine/src/Rabbids/UserInterface/Hud/TutorialManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kGamePadTutorialCount,engine/src/Rabbids/UserInterface/Hud/TutorialManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kNoText,engine/src/Rabbids/UserInterface/Hud/TutorialManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kTemplateAlways,engine/src/Rabbids/UserInterface/Hud/TutorialManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kTemplateCountedNoSave,engine/src/Rabbids/UserInterface/Hud/TutorialManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kTemplateCountedTimes,engine/src/Rabbids/UserInterface/Hud/TutorialManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kTemplateOnce,engine/src/Rabbids/UserInterface/Hud/TutorialManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
 constant,Rabbids,,kCheatRowSpacing,engine/src/Rabbids/UserInterface/Menus/DeveloperMenus.cpp,,,invented,,"added: wave 4 readability rewrite (4.7c): a literal, a step or a type gets a name",applied
 constant,Rabbids,,kDebugRowSpacing,engine/src/Rabbids/UserInterface/Menus/DeveloperMenus.cpp,,,invented,,"added: wave 4 readability rewrite (4.7c): a literal, a step or a type gets a name",applied
 constant,Rabbids,,kDifficultyEasy,engine/src/Rabbids/UserInterface/Menus/DeveloperMenus.cpp,,,invented,,"added: wave 4 readability rewrite (4.7c): a literal, a step or a type gets a name",applied
@@ -6408,6 +6593,7 @@ constant,Rabbids,kCustomTarget,,engine/src/Rabbids/Camera/CAM_PlayableActorCamer
 constant,Rabbids,kDepthRange,kDrawMaskDepthRange,engine/src/Rabbids/Puppet/Puppet.cpp,,,invented,,wave 4 readability rewrite (4.1d): the name says what it is,applied
 constant,Rabbids,kEnter,,engine/src/Rabbids/Gameplay/Interactive/SafeHouseStations.cpp,,,invented,renamed or folded by the rewrite,"removed: wave 4.5b rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 constant,Rabbids,kEvents,,engine/src/Rabbids/Flow/LevelManager.cpp,,,invented,,removed: wave 4 readability rewrite (4.7a): a name the rewrite renamed or dropped,applied
+constant,Rabbids,kFlag6,,engine/src/Rabbids/UserInterface/Hud/Hud.cpp,,,invented,,removed: wave 4 readability rewrite (4.7d): a name the rewrite renamed or dropped,applied
 constant,Rabbids,kGameManualLists,,engine/src/Rabbids/Save/SaveManager/SaveManagerRecords.cpp,,,invented,,removed: wave 4 readability rewrite (4.7b): a name the rewrite renamed or dropped,applied
 constant,Rabbids,kGenerics,kStuckGenerics,engine/src/Rabbids/Bunnies/BunnyPuppet/BunnyPuppetSpecials.cpp,,,invented,,wave 4 readability rewrite (4.2b): the name says what it is,applied
 constant,Rabbids,kHands,kHandBones,engine/src/Rabbids/Puppet/PuppetEffects.cpp,,,invented,,wave 4 readability rewrite (4.1d): the name says what it is,applied
@@ -6424,6 +6610,7 @@ constant,Rabbids,kNoFlags,,engine/src/Rabbids/Gameplay/Doors/door_states.cpp,,,i
 constant,Rabbids,kNotebookLists,,engine/src/Rabbids/Save/SaveManager/SaveManagerRecords.cpp,,,invented,,removed: wave 4 readability rewrite (4.7b): a name the rewrite renamed or dropped,applied
 constant,Rabbids,kOn,,engine/src/Rabbids/Player/PlayableActor/PlayableActorFlashLight.cpp,,,invented,the name is gone from the code,"removed: wave 4 (4.3b): the name does not exist any more (a merge kept one copy, or the rewrite folded it into another name)",applied
 constant,Rabbids,kOperationStates,,engine/src/Rabbids/Save/SaveManager/SaveManager.cpp,,,invented,,removed: wave 4 readability rewrite (4.7b): a name the rewrite renamed or dropped,applied
+constant,Rabbids,kPlayer,,engine/src/Rabbids/UserInterface/Hud/HudDrc.cpp,,,invented,,removed: wave 4 readability rewrite (4.7d): a name the rewrite renamed or dropped,applied
 constant,Rabbids,kPointBusy,,engine/src/Rabbids/Bunnies/Horde/enemy_in_wave_spawn.cpp,,,invented,the first copy stays in the merged file,removed: the merge kept one copy of an identical definition that the merged files each had (wave 4.2b),applied
 constant,Rabbids,kPush,kPushAction,engine/src/Rabbids/Behaviours/Player/PlayerShooting.cpp,,,invented,,wave 4 readability rewrite (4.1a-b): the name says what it is,applied
 constant,Rabbids,kRanges,,engine/src/Rabbids/Gameplay/Loot/ItemsDropManager.cpp,,,invented,renamed or folded by the rewrite,"removed: wave 4.5b rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
@@ -6441,6 +6628,8 @@ constant,Rabbids,kTransition,,engine/src/Rabbids/UserInterface/Menus/MainMenu/Ma
 constant,Rabbids,kVisual,,engine/src/Rabbids/Effects/SFXManager.cpp,,,invented,renamed or folded by the rewrite,removed: the rewrite renamed or folded this file-local name (wave 4.4b),applied
 constant,Rabbids,kWhite,,engine/src/Rabbids/UserInterface/Menus/cheat_menu.cpp,,,invented,,removed: wave 4 merge (4.7c): the identical helper of two parts of DeveloperMenus is kept once,applied
 constant,Rabbids,kWhite,,engine/src/Rabbids/UserInterface/Menus/debug_menu.cpp,,,invented,,removed: wave 4 merge (4.7c): the identical helper of two parts of DeveloperMenus is kept once,applied
+constant,Rabbids,kX,,engine/src/Rabbids/UserInterface/Hud/HudBagItem.cpp,,,invented,,removed: wave 4 readability rewrite (4.7d): a name the rewrite renamed or dropped,applied
+constant,Rabbids::second,kX,,engine/src/Rabbids/UserInterface/Hud/HudBagItem.cpp,,,invented,,removed: wave 4 readability rewrite (4.7d): a name the rewrite renamed or dropped,applied
 constant,Rabbids,kZde,kZdeClass,engine/src/Rabbids/Bunnies/BunnyActor/BunnyActor.cpp,,,invented,,wave 4 readability rewrite (4.2a): the name says what it is,applied
 constant,Rabbids,kZde,,engine/src/Rabbids/Puppet/Outfits/CharactersCyclingManager.cpp,,,invented,,removed: wave 4 readability rewrite (4.1d): folded into its caller or replaced by another name,applied
 constant,Rabbids::AI_InteractiveObjectCallback,,kDetachedBodyEnterAction,engine/src/Rabbids/Gameplay/Loot/AI_InteractiveObjectCallback.h,,,invented,,"added: wave 4.5b rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
@@ -6531,6 +6720,7 @@ constant,Rabbids::CommandSpeed,,kZero,engine/src/Rabbids/Entity/EntityCommand.h,
 constant,Rabbids::CrouchArea,,kPointHeight,engine/src/Rabbids/Gameplay/Traversal/MovementAreas.h,,,invented,,"added: wave 4.5b rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 constant,Rabbids::CrouchArea,,kType,engine/src/Rabbids/Gameplay/Traversal/MovementAreas.h,,,invented,,"added: wave 4.5b rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 constant,Rabbids::DebugTextLine,,kWhiteArgb,engine/src/Rabbids/UserInterface/Menus/DeveloperMenus.h,,,invented,,"added: wave 4 readability rewrite (4.7c): a literal, a step or a type gets a name",applied
+constant,Rabbids::DialogManager,,kNoLine,engine/src/Rabbids/UserInterface/DialogManager.h,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
 constant,Rabbids::EnemyManager,,kTypeSlots,engine/src/Rabbids/Bunnies/EnemyManager.h,,,invented,,"added: wave 4 readability rewrite (4.2a): a literal, a step or a type gets a name",applied
 constant,Rabbids::Entity,,kEveryView,engine/src/Rabbids/Entity/Entity.h,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
 constant,Rabbids::Entity,,kEveryViewMask,engine/src/Rabbids/Entity/Entity.h,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
@@ -6560,6 +6750,31 @@ constant,Rabbids::GameFlow,,kSlotKeyAlternate,engine/src/Rabbids/Flow/GameFlow/G
 constant,Rabbids::GameFlow,,kSlotKeyEnter,engine/src/Rabbids/Flow/GameFlow/GameFlow.h,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
 constant,Rabbids::GameFlow,,kSlotKeyEscape,engine/src/Rabbids/Flow/GameFlow/GameFlow.h,,,invented,,"added: wave 4 readability rewrite (4.7a): a literal, a step or a type gets a name",applied
 constant,Rabbids::HUB_CCTV,,kDefaultArea,engine/src/Rabbids/Gameplay/Loot/LootSpawners.h,,,invented,,"added: wave 4.5b rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids::Hud,,kCrosshairCount,engine/src/Rabbids/UserInterface/Hud/Hud.h,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids::Hud,,kElementCount,engine/src/Rabbids/UserInterface/Hud/Hud.h,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids::Hud,,kFirePlayerTv,engine/src/Rabbids/UserInterface/Hud/Hud.h,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids::Hud,,kRebirthHide,engine/src/Rabbids/UserInterface/Hud/Hud.h,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids::Hud,,kRebirthIdle,engine/src/Rabbids/UserInterface/Hud/Hud.h,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids::Hud,,kRebirthShow,engine/src/Rabbids/UserInterface/Hud/Hud.h,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids::HudBagItem,,kCountModeGreen,engine/src/Rabbids/UserInterface/Hud/HudBagItem.h,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids::HudBagItem,,kCountModeNone,engine/src/Rabbids/UserInterface/Hud/HudBagItem.h,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids::HudBagItem,,kCountModeOrange,engine/src/Rabbids/UserInterface/Hud/HudBagItem.h,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids::HudBagItem,,kCountModeRed,engine/src/Rabbids/UserInterface/Hud/HudBagItem.h,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids::HudBagItem,,kNoZone,engine/src/Rabbids/UserInterface/Hud/HudBagItem.h,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids::HudBagItem,,kPartContentFrame,engine/src/Rabbids/UserInterface/Hud/HudBagItem.h,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids::HudBagItem,,kPartCountShown,engine/src/Rabbids/UserInterface/Hud/HudBagItem.h,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids::HudBagItem,,kPartCountText,engine/src/Rabbids/UserInterface/Hud/HudBagItem.h,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids::HudBagItem,,kPartFlagsAll,engine/src/Rabbids/UserInterface/Hud/HudBagItem.h,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids::HudBagItem,,kPartSelection,engine/src/Rabbids/UserInterface/Hud/HudBagItem.h,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids::HudElement,,kFlagAlphaToSend,engine/src/Rabbids/UserInterface/Hud/HudElement.h,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids::HudElement,,kFlagFramePlays,engine/src/Rabbids/UserInterface/Hud/HudElement.h,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids::HudElement,,kFlagFrameToSend,engine/src/Rabbids/UserInterface/Hud/HudElement.h,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids::HudElement,,kFlagPositionToSend,engine/src/Rabbids/UserInterface/Hud/HudElement.h,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids::HudElement,,kFlagScaleToSend,engine/src/Rabbids/UserInterface/Hud/HudElement.h,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids::HudElement,,kFlagSizeToSend,engine/src/Rabbids/UserInterface/Hud/HudElement.h,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids::HudElement,,kFlagVisibilityToSend,engine/src/Rabbids/UserInterface/Hud/HudElement.h,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids::HudElement,,kFlagVisible,engine/src/Rabbids/UserInterface/Hud/HudElement.h,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids::HudHitScreen,,kBitShown,engine/src/Rabbids/UserInterface/Hud/HudLogs.h,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
 constant,Rabbids::HumanPuppetFPS,,kLootAction,engine/src/Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h,,,invented,,"added: wave 4 readability rewrite (4.3a): a literal, a step or a type gets a name",applied
 constant,Rabbids::HumanPuppetThird,,kFxItemCount,engine/src/Rabbids/Player/HumanPuppetThird/HumanPuppetThird.h,,,invented,,"added: wave 4 readability rewrite (4.3a): a literal, a step or a type gets a name",applied
 constant,Rabbids::HumanPuppetThird,,kLootAction,engine/src/Rabbids/Player/HumanPuppetThird/HumanPuppetThird.h,,,invented,,"added: wave 4 readability rewrite (4.3a): a literal, a step or a type gets a name",applied
@@ -6680,6 +6895,9 @@ constant,Rabbids::ViewportManager,,kViewMain,engine/src/Rabbids/Camera/ViewportM
 constant,Rabbids::ViewportManager,,kViewPip,engine/src/Rabbids/Camera/ViewportManager.h,,,invented,,"added: wave 4 readability rewrite (4.4b): a literal, a step or a type gets a name",applied
 constant,Rabbids::ViewportManager,,kViewSecond,engine/src/Rabbids/Camera/ViewportManager.h,,,invented,,"added: wave 4 readability rewrite (4.4b): a literal, a step or a type gets a name",applied
 constant,Rabbids::ViewportManager,,kViewTv,engine/src/Rabbids/Camera/ViewportManager.h,,,invented,,"added: wave 4 readability rewrite (4.4b): a literal, a step or a type gets a name",applied
+constant,Rabbids::Viseur,,kBitScaleSent,engine/src/Rabbids/UserInterface/Hud/HudElement.h,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids::Viseur,,kBitSecondSet,engine/src/Rabbids/UserInterface/Hud/HudElement.h,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+constant,Rabbids::Viseur,,kBitShown,engine/src/Rabbids/UserInterface/Hud/HudElement.h,,,invented,,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
 constant,Rabbids::Weapon_Entity,,kHandlingLevels,engine/src/Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h,,,invented,,"added: wave 4 readability rewrite (4.4a): a literal, a step or a type gets a name",applied
 constant,Rabbids::ZombiTunning,,kDefaultJammerType,engine/src/Rabbids/Bunnies/Spawning/AI_Spawner_Template.h,,,invented,,"added: wave 4 readability rewrite (4.2b): a literal, a step or a type gets a name",applied
 constant,Rabbids::ZombiTunning,,kDefaultScreamerMax,engine/src/Rabbids/Bunnies/Spawning/AI_Spawner_Template.h,,,invented,,"added: wave 4 readability rewrite (4.2b): a literal, a step or a type gets a name",applied
@@ -7200,6 +7418,26 @@ enumerator,Rabbids::GeneralItem,,kGeneralItemReinitMap,engine/src/Rabbids/UserIn
 enumerator,Rabbids::GeneralItem,,kGeneralItemSprayPaintOffline,engine/src/Rabbids/UserInterface/Menus/DeveloperMenus.cpp,,,invented,enum GeneralItem,"added: wave 4 readability rewrite (4.7c): a literal, a step or a type gets a name",applied
 enumerator,Rabbids::GeneralItem,,kGeneralItemStartAutoTest,engine/src/Rabbids/UserInterface/Menus/DeveloperMenus.cpp,,,invented,enum GeneralItem,"added: wave 4 readability rewrite (4.7c): a literal, a step or a type gets a name",applied
 enumerator,Rabbids::GeneralItem,,kGeneralItemUnlockAll,engine/src/Rabbids/UserInterface/Menus/DeveloperMenus.cpp,,,invented,enum GeneralItem,"added: wave 4 readability rewrite (4.7c): a literal, a step or a type gets a name",applied
+enumerator,Rabbids::HudDrc::Slot,,kButtonSonar,engine/src/Rabbids/UserInterface/Hud/HudDrc.h,,,invented,enum Slot,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+enumerator,Rabbids::HudDrc::Slot,,kButtonSonarGauge,engine/src/Rabbids/UserInterface/Hud/HudDrc.h,,,invented,enum Slot,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+enumerator,Rabbids::HudDrc::Slot,,kConfirmButton,engine/src/Rabbids/UserInterface/Hud/HudDrc.h,,,invented,enum Slot,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+enumerator,Rabbids::HudDrc::Slot,,kElementCount,engine/src/Rabbids/UserInterface/Hud/HudDrc.h,,,invented,enum Slot,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+enumerator,Rabbids::HudDrc::Slot,,kHealthBar,engine/src/Rabbids/UserInterface/Hud/HudDrc.h,,,invented,enum Slot,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+enumerator,Rabbids::HudDrc::Slot,,kLevelNumberZombie,engine/src/Rabbids/UserInterface/Hud/HudDrc.h,,,invented,enum Slot,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+enumerator,Rabbids::HudDrc::Slot,,kLevelUpButton,engine/src/Rabbids/UserInterface/Hud/HudDrc.h,,,invented,enum Slot,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+enumerator,Rabbids::HudDrc::Slot,,kLogInfoContainer,engine/src/Rabbids/UserInterface/Hud/HudDrc.h,,,invented,enum Slot,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+enumerator,Rabbids::HudDrc::Slot,,kMinimapPopup,engine/src/Rabbids/UserInterface/Hud/HudDrc.h,,,invented,enum Slot,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+enumerator,Rabbids::HudDrc::Slot,,kMissionRecap,engine/src/Rabbids/UserInterface/Hud/HudDrc.h,,,invented,enum Slot,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+enumerator,Rabbids::HudDrc::Slot,,kOrdering,engine/src/Rabbids/UserInterface/Hud/HudDrc.h,,,invented,enum Slot,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+enumerator,Rabbids::HudDrc::Slot,,kPlayerArrow,engine/src/Rabbids/UserInterface/Hud/HudDrc.h,,,invented,enum Slot,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+enumerator,Rabbids::HudDrc::Slot,,kPlayerIcon,engine/src/Rabbids/UserInterface/Hud/HudDrc.h,,,invented,enum Slot,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+enumerator,Rabbids::HudDrc::Slot,,kPowerUpActivate,engine/src/Rabbids/UserInterface/Hud/HudDrc.h,,,invented,enum Slot,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+enumerator,Rabbids::HudDrc::Slot,,kSelectionScreen,engine/src/Rabbids/UserInterface/Hud/HudDrc.h,,,invented,enum Slot,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+enumerator,Rabbids::HudDrc::Slot,,kSonarWave,engine/src/Rabbids/UserInterface/Hud/HudDrc.h,,,invented,enum Slot,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+enumerator,Rabbids::HudDrc::Slot,,kSpeedUp,engine/src/Rabbids/UserInterface/Hud/HudDrc.h,,,invented,enum Slot,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+enumerator,Rabbids::HudDrc::Slot,,kTextLevel,engine/src/Rabbids/UserInterface/Hud/HudDrc.h,,,invented,enum Slot,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+enumerator,Rabbids::HudDrc::Slot,,kTotoLockpick,engine/src/Rabbids/UserInterface/Hud/HudDrc.h,,,invented,enum Slot,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
+enumerator,Rabbids::HudDrc::Slot,,kXpBar,engine/src/Rabbids/UserInterface/Hud/HudDrc.h,,,invented,enum Slot,"added: wave 4 readability rewrite (4.7d): a literal, a step or a type gets a name",applied
 enumerator,Rabbids::KeyboardMouseRow,,kMouseRowInvert,engine/src/Rabbids/UserInterface/Menus/MainMenu/MainMenuOptions.cpp,,,invented,enum KeyboardMouseRow,"added: wave 4 readability rewrite (4.7c): a literal, a step or a type gets a name",applied
 enumerator,Rabbids::KeyboardMouseRow,,kMouseRowRemap,engine/src/Rabbids/UserInterface/Menus/MainMenu/MainMenuOptions.cpp,,,invented,enum KeyboardMouseRow,"added: wave 4 readability rewrite (4.7c): a literal, a step or a type gets a name",applied
 enumerator,Rabbids::KeyboardMouseRow,,kMouseRowSensitivity,engine/src/Rabbids/UserInterface/Menus/MainMenu/MainMenuOptions.cpp,,,invented,enum KeyboardMouseRow,"added: wave 4 readability rewrite (4.7c): a literal, a step or a type gets a name",applied

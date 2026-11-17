@@ -5,6 +5,11 @@
 #include "Abi/AiModel.h"
 #include "Rabbids/Reflection/Reflection.h"
 
+// TutorialManager (header): the tutorial window on the TV's HUD. One class, rabbids::TutorialManager: the list of the
+// game's 19 tutorials with how often each was shown and whether it still may be, shown or hidden by the scripts and
+// by the GamePad's inventory, kept in the save through `Record`s (capture / restore). The text and the template rules
+// are in docs/gameplay/flow/tutorials.md, the saved counts in docs/gameplay/flow/saves.md.
+
 // rabbids::TutorialManager (Mng_Tutorial.obj in _kit_fixe; hash 0x603312C2, size 0x58, registration
 // 0x102F1CD0, constructor 0x102F12A0 setting DAT_10396E60, vtable 0x1034FFB8: init vt+0x14 0x102F1770,
 // update vt+0x1C 0x102F17E0): the tutorial window on the TV's HUD. The scripts show and hide a
@@ -50,9 +55,9 @@ public:
     // 0x102F18E0 (the save manager's 0x101BE730 with its records, SM+0xD80: {id, ..., count}): each
     // recorded tutorial's count and whether it may show again; then +0x44 = 1
     struct Record {
-        i32 id = 0;
-        u8 triggered = 0;
-        u32 enumKey = 0;
+        i32 id = 0;        // the tutorial's m_TutorialId
+        u8 triggered = 0;  // how often it was shown (a byte in the save)
+        u32 enumKey = 0;   // the id's data::EnumRef key (m_enumKey)
     };
 
     void restore(const std::vector<Record>& records);

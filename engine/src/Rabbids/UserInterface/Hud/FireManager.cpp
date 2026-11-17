@@ -8,11 +8,11 @@
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/UserInterface/DialogManager.h"
 
-// FireManager (source): see the parts below.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   fire_manager.cpp               (no class of its own)
-//   fire_localizer.cpp             (no class of its own)
+// FireManager (source): FireManager registers its listener with FIRe's interface and keeps the last values of the
+// movies' fscommand2 commands (commandGet hands them out and clears the one-shot ones); FireLocalizer turns a movie's
+// text reference ("file entry sub-entry") into the menu bank's text.
+// Was: fire_manager.cpp, fire_localizer.cpp.
+// Specified in docs/formats/fire.md 3 (the listeners), 4 (the localizer) and 7.1 (the commands).
 
 namespace Rabbids {
 
@@ -86,10 +86,12 @@ const char* FireLocalizer::localize(const char* reference) {
     if (!reference || !*reference || std::strcmp(reference, "blank") == 0) return nullptr;
     int file = -1, entry = -1, sub = -1;
     char extra = 0;
-    if (std::sscanf(reference, "%d %d %d %c", &file, &entry, &sub, &extra) != 3) return nullptr;
-    const PlayerManager* pm = PlayerManager::instance();
-    if (!pm || !pm->localizationMenuBank()) return nullptr;
-    OBJ* owner = g_ai_EngineInterface->objectGet(pm->localizationMenuBank());
+    constexpr int kReferenceNumbers = 3;  // the reference is exactly these three numbers, with nothing after them
+
+    if (std::sscanf(reference, "%d %d %d %c", &file, &entry, &sub, &extra) != kReferenceNumbers) return nullptr;
+    const PlayerManager* playerManager = PlayerManager::instance();
+    if (!playerManager || !playerManager->localizationMenuBank()) return nullptr;
+    OBJ* owner = g_ai_EngineInterface->objectGet(playerManager->localizationMenuBank());
     if (!owner) return nullptr;
     text_ = StringStruct::textOf(owner, file, entry, sub);
 

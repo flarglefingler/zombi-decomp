@@ -4,11 +4,11 @@
 
 #include "Gear/Types.h"
 
-// HudLogs (header): HudHitScreen.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   hud_subtitle.h                 (no class of its own)
-//   hud_hit_screen.h               HudHitScreen
+// HudLogs (header): the HUD's overlays that are not elements of its own movie clips: hudSubtitle, the function that
+// shows a dialogue's subtitle on the TV, and HudHitScreen, the clip that flashes when the player is hit. (The loot
+// log and the name tags are members of Hud and are declared in Hud.h; their code is in HudLogs.cpp.)
+// Was: hud_subtitle.h (hudSubtitle), hud_hit_screen.h (HudHitScreen).
+// Specified in docs/gameplay/flow/dialogues.md 4 (the subtitle); the hit screen is described by its addresses below.
 
 namespace Rabbids {
 
@@ -38,12 +38,14 @@ public:
     void elementCreate();
 
     // 0x1012C690: the alpha the next updates send
-    void alphaSet(f32 a) { alpha_ = a; }
+    void alphaSet(f32 alpha) { alpha_ = alpha; }
 
     // 0x1012C6B0: shown or not (bit 1)
-    void visibleSet(bool v) { bits_ = (bits_ & ~1u) | (v ? 1u : 0u); }
+    void visibleSet(bool shown) { bits_ = (bits_ & ~kBitShown) | (shown ? kBitShown : 0u); }
 
 private:
+    static constexpr u32 kBitShown = 1;  // the bits' shown flag (+0x14)
+
     u32 player_ = 0;     // +0x00
     std::string dpsId_;  // +0x04
     i32 element_ = -1;   // +0x08
