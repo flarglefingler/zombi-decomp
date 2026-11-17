@@ -4,7 +4,7 @@
 #include "Rabbids/Behaviours/Zombies/ZombieHitReactions.h"
 #include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Bunnies/BunnyPuppet/BunnyPuppet.h"
-#include "Rabbids/Gameplay/Loot/ai_interactive_object_callback.h"
+#include "Rabbids/Gameplay/Loot/AI_InteractiveObjectCallback.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"

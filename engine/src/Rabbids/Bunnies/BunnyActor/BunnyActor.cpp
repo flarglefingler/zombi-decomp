@@ -16,7 +16,7 @@
 #include "Rabbids/Gameplay/Loot/ItemsDropManager.h"
 #include "Rabbids/Bunnies/EnemyManager.h"
 #include "Rabbids/Gameplay/Interactive/InteractiveCallback.h"
-#include "Rabbids/Gameplay/Loot/ai_interactive_object_callback.h"
+#include "Rabbids/Gameplay/Loot/AI_InteractiveObjectCallback.h"
 #include "Rabbids/Bunnies/InterestManager.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"

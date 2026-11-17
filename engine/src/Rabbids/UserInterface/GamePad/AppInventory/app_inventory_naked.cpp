@@ -6,7 +6,7 @@
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Save/SaveManager/save_manager.h"
 #include "Rabbids/Flow/Universe.h"
-#include "Rabbids/Gameplay/Loot/ai_interactive_object_callback.h"
+#include "Rabbids/Gameplay/Loot/AI_InteractiveObjectCallback.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 

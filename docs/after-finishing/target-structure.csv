@@ -1514,106 +1514,106 @@ engine/src/rabbids/flow/save_manager/save_record_nodes.cpp,engine/src/Rabbids/Sa
 engine/src/rabbids/flow/save_manager/save_record_nodes.h,engine/src/Rabbids/Save/SaveManager/SaveRecordNodes.h,move,,Rabbids,
 engine/src/rabbids/flow/universe.cpp,engine/src/Rabbids/Flow/Universe.cpp,move,,Rabbids,
 engine/src/rabbids/flow/universe.h,engine/src/Rabbids/Flow/Universe.h,move,,Rabbids,
-engine/src/rabbids/gpe/ai_paffable.cpp,engine/src/Rabbids/Gameplay/Hazards/Paffable.cpp,merge-into,Gameplay/Hazards/Paffable,Rabbids,merge 1/3
-engine/src/rabbids/gpe/ai_paffable.h,engine/src/Rabbids/Gameplay/Hazards/Paffable.h,merge-into,Gameplay/Hazards/Paffable,Rabbids,merge 1/3
+engine/src/rabbids/gpe/ai_paffable.cpp,engine/src/Rabbids/Gameplay/Hazards/Paffable.cpp,move,,Rabbids,merged in wave 4 (merge 1/3)
+engine/src/rabbids/gpe/ai_paffable.h,engine/src/Rabbids/Gameplay/Hazards/Paffable.h,move,,Rabbids,merged in wave 4 (merge 1/3)
 engine/src/rabbids/gpe/c4_wall/c4_wall.cpp,engine/src/Rabbids/Gameplay/Hazards/C4_Wall.cpp,move,,Rabbids,
 engine/src/rabbids/gpe/c4_wall/c4_wall.h,engine/src/Rabbids/Gameplay/Hazards/C4_Wall.h,move,,Rabbids,
-engine/src/rabbids/gpe/cctv_office.cpp,engine/src/Rabbids/Gameplay/Interactive/SafeHouseStations.cpp,merge-into,Gameplay/Interactive/SafeHouseStations,Rabbids,merge 1/3
-engine/src/rabbids/gpe/cctv_office.h,engine/src/Rabbids/Gameplay/Interactive/SafeHouseStations.h,merge-into,Gameplay/Interactive/SafeHouseStations,Rabbids,merge 1/3
+engine/src/rabbids/gpe/cctv_office.cpp,engine/src/Rabbids/Gameplay/Interactive/SafeHouseStations.cpp,move,,Rabbids,merged in wave 4 (merge 1/3)
+engine/src/rabbids/gpe/cctv_office.h,engine/src/Rabbids/Gameplay/Interactive/SafeHouseStations.h,move,,Rabbids,merged in wave 4 (merge 1/3)
 engine/src/rabbids/gpe/check_point.cpp,engine/src/Rabbids/Flow/LevelManager.cpp,merge-into,Flow/LevelManager,Rabbids,merge 2/4
 engine/src/rabbids/gpe/check_point.h,engine/src/Rabbids/Flow/LevelManager.h,merge-into,Flow/LevelManager,Rabbids,merge 2/4
-engine/src/rabbids/gpe/crossable_gen.cpp,engine/src/Rabbids/Gameplay/Traversal/Crossable_Gen.cpp,merge-into,Gameplay/Traversal/Crossable_Gen,Rabbids,merge 2/3
+engine/src/rabbids/gpe/crossable_gen.cpp,engine/src/Rabbids/Gameplay/Traversal/Crossable_Gen.cpp,move,,Rabbids,merged in wave 4 (merge 2/3)
 engine/src/rabbids/gpe/crossable_gen.h,engine/src/Rabbids/Gameplay/Traversal/Crossable_Gen.h,move,,Rabbids,
-engine/src/rabbids/gpe/crossable_gen_methods.cpp,engine/src/Rabbids/Gameplay/Traversal/Crossable_Gen.cpp,merge-into,Gameplay/Traversal/Crossable_Gen,Rabbids,merge 3/3
-engine/src/rabbids/gpe/crouch_area.cpp,engine/src/Rabbids/Gameplay/Traversal/MovementAreas.cpp,merge-into,Gameplay/Traversal/MovementAreas,Rabbids,merge 2/4
-engine/src/rabbids/gpe/crouch_area.h,engine/src/Rabbids/Gameplay/Traversal/MovementAreas.h,merge-into,Gameplay/Traversal/MovementAreas,Rabbids,merge 2/4
+engine/src/rabbids/gpe/crossable_gen_methods.cpp,engine/src/Rabbids/Gameplay/Traversal/Crossable_Gen.cpp,move,,Rabbids,merged in wave 4 (merge 3/3)
+engine/src/rabbids/gpe/crouch_area.cpp,engine/src/Rabbids/Gameplay/Traversal/MovementAreas.cpp,move,,Rabbids,merged in wave 4 (merge 2/4)
+engine/src/rabbids/gpe/crouch_area.h,engine/src/Rabbids/Gameplay/Traversal/MovementAreas.h,move,,Rabbids,merged in wave 4 (merge 2/4)
 engine/src/rabbids/gpe/destructible.cpp,engine/src/Rabbids/Gameplay/Hazards/Destructible.cpp,move,,Rabbids,
 engine/src/rabbids/gpe/destructible.h,engine/src/Rabbids/Gameplay/Hazards/Destructible.h,move,,Rabbids,
-engine/src/rabbids/gpe/door.cpp,engine/src/Rabbids/Gameplay/Doors/Door.cpp,merge-into,Gameplay/Doors/Door,Rabbids,merge 2/3
+engine/src/rabbids/gpe/door.cpp,engine/src/Rabbids/Gameplay/Doors/Door.cpp,move,,Rabbids,merged in wave 4 (merge 2/3)
 engine/src/rabbids/gpe/door.h,engine/src/Rabbids/Gameplay/Doors/Door.h,move,,Rabbids,
 engine/src/rabbids/gpe/door_blocker.cpp,engine/src/Rabbids/Gameplay/Doors/DoorBlocker.cpp,move,,Rabbids,
 engine/src/rabbids/gpe/door_blocker.h,engine/src/Rabbids/Gameplay/Doors/DoorBlocker.h,move,,Rabbids,
-engine/src/rabbids/gpe/door_locks.cpp,engine/src/Rabbids/Gameplay/Doors/DoorStates.cpp,merge-into,Gameplay/Doors/DoorStates,Rabbids,merge 3/3
-engine/src/rabbids/gpe/door_methods.cpp,engine/src/Rabbids/Gameplay/Doors/Door.cpp,merge-into,Gameplay/Doors/Door,Rabbids,merge 3/3
-engine/src/rabbids/gpe/door_states.cpp,engine/src/Rabbids/Gameplay/Doors/DoorStates.cpp,merge-into,Gameplay/Doors/DoorStates,Rabbids,merge 1/3
-engine/src/rabbids/gpe/door_zombies.cpp,engine/src/Rabbids/Gameplay/Doors/DoorStates.cpp,merge-into,Gameplay/Doors/DoorStates,Rabbids,merge 2/3
-engine/src/rabbids/gpe/hub_cctv.cpp,engine/src/Rabbids/Gameplay/Loot/LootSpawners.cpp,merge-into,Gameplay/Loot/LootSpawners,Rabbids,merge 1/2
-engine/src/rabbids/gpe/hub_cctv.h,engine/src/Rabbids/Gameplay/Loot/LootSpawners.h,merge-into,Gameplay/Loot/LootSpawners,Rabbids,merge 1/2
-engine/src/rabbids/gpe/interactive_bed.cpp,engine/src/Rabbids/Gameplay/Interactive/SafeHouseStations.cpp,merge-into,Gameplay/Interactive/SafeHouseStations,Rabbids,merge 3/3; file=InteractiveBed.cpp
-engine/src/rabbids/gpe/interactive_bed.h,engine/src/Rabbids/Gameplay/Interactive/SafeHouseStations.h,merge-into,Gameplay/Interactive/SafeHouseStations,Rabbids,merge 3/3; file=InteractiveBed.h
+engine/src/rabbids/gpe/door_locks.cpp,engine/src/Rabbids/Gameplay/Doors/DoorStates.cpp,move,,Rabbids,merged in wave 4 (merge 3/3)
+engine/src/rabbids/gpe/door_methods.cpp,engine/src/Rabbids/Gameplay/Doors/Door.cpp,move,,Rabbids,merged in wave 4 (merge 3/3)
+engine/src/rabbids/gpe/door_states.cpp,engine/src/Rabbids/Gameplay/Doors/DoorStates.cpp,move,,Rabbids,merged in wave 4 (merge 1/3)
+engine/src/rabbids/gpe/door_zombies.cpp,engine/src/Rabbids/Gameplay/Doors/DoorStates.cpp,move,,Rabbids,merged in wave 4 (merge 2/3)
+engine/src/rabbids/gpe/hub_cctv.cpp,engine/src/Rabbids/Gameplay/Loot/LootSpawners.cpp,move,,Rabbids,merged in wave 4 (merge 1/2)
+engine/src/rabbids/gpe/hub_cctv.h,engine/src/Rabbids/Gameplay/Loot/LootSpawners.h,move,,Rabbids,merged in wave 4 (merge 1/2)
+engine/src/rabbids/gpe/interactive_bed.cpp,engine/src/Rabbids/Gameplay/Interactive/SafeHouseStations.cpp,move,,Rabbids,merged in wave 4 (merge 3/3)
+engine/src/rabbids/gpe/interactive_bed.h,engine/src/Rabbids/Gameplay/Interactive/SafeHouseStations.h,move,,Rabbids,merged in wave 4 (merge 3/3)
 engine/src/rabbids/gpe/interactive_callback.cpp,engine/src/Rabbids/Gameplay/Interactive/InteractiveCallback.cpp,move,,Rabbids,
 engine/src/rabbids/gpe/interactive_callback.h,engine/src/Rabbids/Gameplay/Interactive/InteractiveCallback.h,move,,Rabbids,
-engine/src/rabbids/gpe/interactive_objects.cpp,engine/src/Rabbids/Gameplay/Interactive/InteractiveObjects.cpp,merge-into,Gameplay/Interactive/InteractiveObjects,Rabbids,merge 1/2
-engine/src/rabbids/gpe/interactive_objects.h,engine/src/Rabbids/Gameplay/Interactive/InteractiveObjects.h,merge-into,Gameplay/Interactive/InteractiveObjects,Rabbids,merge 1/2
-engine/src/rabbids/gpe/interactive_objects_manager.cpp,engine/src/Rabbids/Gameplay/Interactive/InteractiveObjects.cpp,merge-into,Gameplay/Interactive/InteractiveObjects,Rabbids,merge 2/2
-engine/src/rabbids/gpe/interactive_objects_manager.h,engine/src/Rabbids/Gameplay/Interactive/InteractiveObjects.h,merge-into,Gameplay/Interactive/InteractiveObjects,Rabbids,merge 2/2
+engine/src/rabbids/gpe/interactive_objects.cpp,engine/src/Rabbids/Gameplay/Interactive/InteractiveObjects.cpp,move,,Rabbids,"merged in wave 4: the header holds both classes, the source is InteractiveObjects.cpp and InteractiveObjectsManager.cpp"
+engine/src/rabbids/gpe/interactive_objects.h,engine/src/Rabbids/Gameplay/Interactive/InteractiveObjects.h,move,,Rabbids,merged in wave 4 (merge 1/2)
+engine/src/rabbids/gpe/interactive_objects_manager.cpp,engine/src/Rabbids/Gameplay/Interactive/InteractiveObjectsManager.cpp,move,,Rabbids,"split off in wave 4: built with -ffp-contract=off, InteractiveObjects.cpp is not (merged, the object's direction lost its fused arithmetic)"
+engine/src/rabbids/gpe/interactive_objects_manager.h,engine/src/Rabbids/Gameplay/Interactive/InteractiveObjects.h,move,,Rabbids,merged in wave 4 (merge 2/2)
 engine/src/rabbids/gpe/interactive_template.cpp,engine/src/Rabbids/Gameplay/Interactive/InteractiveTemplate.cpp,move,,Rabbids,
 engine/src/rabbids/gpe/interactive_template.h,engine/src/Rabbids/Gameplay/Interactive/InteractiveTemplate.h,move,,Rabbids,
-engine/src/rabbids/gpe/ladder.cpp,engine/src/Rabbids/Gameplay/Traversal/MovementAreas.cpp,merge-into,Gameplay/Traversal/MovementAreas,Rabbids,merge 1/4
-engine/src/rabbids/gpe/ladder.h,engine/src/Rabbids/Gameplay/Traversal/MovementAreas.h,merge-into,Gameplay/Traversal/MovementAreas,Rabbids,merge 1/4
-engine/src/rabbids/gpe/loot/ai_interactive_object_callback.cpp,engine/src/Rabbids/Gameplay/Loot/AI_InteractiveObjectCallback.cpp,merge-into,Gameplay/Loot/AI_InteractiveObjectCallback,Rabbids,merge 1/4
-engine/src/rabbids/gpe/loot/ai_interactive_object_callback.h,engine/src/Rabbids/Gameplay/Loot/AI_InteractiveObjectCallback.h,merge-into,Gameplay/Loot/AI_InteractiveObjectCallback,Rabbids,merge 1/4
-engine/src/rabbids/gpe/loot/ai_interactive_object_callback_parts.cpp,engine/src/Rabbids/Gameplay/Loot/AI_InteractiveObjectCallback.cpp,merge-into,Gameplay/Loot/AI_InteractiveObjectCallback,Rabbids,merge 2/4
-engine/src/rabbids/gpe/loot/ai_interactive_object_callback_use.cpp,engine/src/Rabbids/Gameplay/Loot/AI_InteractiveObjectCallback.cpp,merge-into,Gameplay/Loot/AI_InteractiveObjectCallback,Rabbids,merge 3/4
-engine/src/rabbids/gpe/loot/loot_trace.cpp,engine/src/Rabbids/Gameplay/Loot/AI_InteractiveObjectCallback.cpp,merge-into,Gameplay/Loot/AI_InteractiveObjectCallback,Rabbids,merge 4/4
-engine/src/rabbids/gpe/loot/loot_trace.h,engine/src/Rabbids/Gameplay/Loot/AI_InteractiveObjectCallback.h,merge-into,Gameplay/Loot/AI_InteractiveObjectCallback,Rabbids,merge 4/4
-engine/src/rabbids/gpe/mine_trap.cpp,engine/src/Rabbids/Gameplay/Hazards/Traps.cpp,merge-into,Gameplay/Hazards/Traps,Rabbids,merge 1/2
-engine/src/rabbids/gpe/mine_trap.h,engine/src/Rabbids/Gameplay/Hazards/Traps.h,merge-into,Gameplay/Hazards/Traps,Rabbids,merge 1/2
-engine/src/rabbids/gpe/minimap/minimap_area_text.cpp,engine/src/Rabbids/Gameplay/MiniMapElements.cpp,merge-into,Gameplay/MiniMapElements,Rabbids,merge 2/6
-engine/src/rabbids/gpe/minimap/minimap_area_text.h,engine/src/Rabbids/Gameplay/MiniMapElements.h,merge-into,Gameplay/MiniMapElements,Rabbids,merge 2/6
-engine/src/rabbids/gpe/minimap/minimap_danger.cpp,engine/src/Rabbids/Gameplay/MiniMapElements.cpp,merge-into,Gameplay/MiniMapElements,Rabbids,merge 3/6
-engine/src/rabbids/gpe/minimap/minimap_danger.h,engine/src/Rabbids/Gameplay/MiniMapElements.h,merge-into,Gameplay/MiniMapElements,Rabbids,merge 3/6
-engine/src/rabbids/gpe/minimap/minimap_sector.cpp,engine/src/Rabbids/Gameplay/MiniMapElements.cpp,merge-into,Gameplay/MiniMapElements,Rabbids,merge 1/6
-engine/src/rabbids/gpe/minimap/minimap_sector.h,engine/src/Rabbids/Gameplay/MiniMapElements.h,merge-into,Gameplay/MiniMapElements,Rabbids,merge 1/6
-engine/src/rabbids/gpe/minimap/nav_geometry_ghost.cpp,engine/src/Rabbids/Gameplay/MiniMapElements.cpp,merge-into,Gameplay/MiniMapElements,Rabbids,merge 4/6
-engine/src/rabbids/gpe/minimap/nav_geometry_ghost.h,engine/src/Rabbids/Gameplay/MiniMapElements.h,merge-into,Gameplay/MiniMapElements,Rabbids,merge 4/6
-engine/src/rabbids/gpe/minimap/sonar_actor.cpp,engine/src/Rabbids/Gameplay/MiniMapElements.cpp,merge-into,Gameplay/MiniMapElements,Rabbids,merge 5/6
-engine/src/rabbids/gpe/minimap/sonar_actor.h,engine/src/Rabbids/Gameplay/MiniMapElements.h,merge-into,Gameplay/MiniMapElements,Rabbids,merge 5/6
-engine/src/rabbids/gpe/minimap/sonar_actor_mdl.cpp,engine/src/Rabbids/Gameplay/MiniMapElements.cpp,merge-into,Gameplay/MiniMapElements,Rabbids,merge 6/6
-engine/src/rabbids/gpe/minimap/sonar_actor_mdl.h,engine/src/Rabbids/Gameplay/MiniMapElements.h,merge-into,Gameplay/MiniMapElements,Rabbids,merge 6/6
-engine/src/rabbids/gpe/mounted_weapon/mounted_weapon.cpp,engine/src/Rabbids/Gameplay/MountedWeapon.cpp,merge-into,Gameplay/MountedWeapon,Rabbids,merge 2/4
+engine/src/rabbids/gpe/ladder.cpp,engine/src/Rabbids/Gameplay/Traversal/MovementAreas.cpp,move,,Rabbids,merged in wave 4 (merge 1/4)
+engine/src/rabbids/gpe/ladder.h,engine/src/Rabbids/Gameplay/Traversal/MovementAreas.h,move,,Rabbids,merged in wave 4 (merge 1/4)
+engine/src/rabbids/gpe/loot/ai_interactive_object_callback.cpp,engine/src/Rabbids/Gameplay/Loot/AI_InteractiveObjectCallback.cpp,move,,Rabbids,merged in wave 4 (merge 1/4)
+engine/src/rabbids/gpe/loot/ai_interactive_object_callback.h,engine/src/Rabbids/Gameplay/Loot/AI_InteractiveObjectCallback.h,move,,Rabbids,merged in wave 4 (merge 1/4)
+engine/src/rabbids/gpe/loot/ai_interactive_object_callback_parts.cpp,engine/src/Rabbids/Gameplay/Loot/AI_InteractiveObjectCallback.cpp,move,,Rabbids,merged in wave 4 (merge 2/4)
+engine/src/rabbids/gpe/loot/ai_interactive_object_callback_use.cpp,engine/src/Rabbids/Gameplay/Loot/AI_InteractiveObjectCallback.cpp,move,,Rabbids,merged in wave 4 (merge 3/4)
+engine/src/rabbids/gpe/loot/loot_trace.cpp,engine/src/Rabbids/Gameplay/Loot/AI_InteractiveObjectCallback.cpp,move,,Rabbids,merged in wave 4 (merge 4/4)
+engine/src/rabbids/gpe/loot/loot_trace.h,engine/src/Rabbids/Gameplay/Loot/AI_InteractiveObjectCallback.h,move,,Rabbids,merged in wave 4 (merge 4/4)
+engine/src/rabbids/gpe/mine_trap.cpp,engine/src/Rabbids/Gameplay/Hazards/Traps.cpp,move,,Rabbids,merged in wave 4 (merge 1/2)
+engine/src/rabbids/gpe/mine_trap.h,engine/src/Rabbids/Gameplay/Hazards/Traps.h,move,,Rabbids,merged in wave 4 (merge 1/2)
+engine/src/rabbids/gpe/minimap/minimap_area_text.cpp,engine/src/Rabbids/Gameplay/MiniMapElements.cpp,move,,Rabbids,merged in wave 4 (merge 2/6)
+engine/src/rabbids/gpe/minimap/minimap_area_text.h,engine/src/Rabbids/Gameplay/MiniMapElements.h,move,,Rabbids,merged in wave 4 (merge 2/6)
+engine/src/rabbids/gpe/minimap/minimap_danger.cpp,engine/src/Rabbids/Gameplay/MiniMapElements.cpp,move,,Rabbids,merged in wave 4 (merge 3/6)
+engine/src/rabbids/gpe/minimap/minimap_danger.h,engine/src/Rabbids/Gameplay/MiniMapElements.h,move,,Rabbids,merged in wave 4 (merge 3/6)
+engine/src/rabbids/gpe/minimap/minimap_sector.cpp,engine/src/Rabbids/Gameplay/MiniMapElements.cpp,move,,Rabbids,merged in wave 4 (merge 1/6)
+engine/src/rabbids/gpe/minimap/minimap_sector.h,engine/src/Rabbids/Gameplay/MiniMapElements.h,move,,Rabbids,merged in wave 4 (merge 1/6)
+engine/src/rabbids/gpe/minimap/nav_geometry_ghost.cpp,engine/src/Rabbids/Gameplay/MiniMapElements.cpp,move,,Rabbids,merged in wave 4 (merge 4/6)
+engine/src/rabbids/gpe/minimap/nav_geometry_ghost.h,engine/src/Rabbids/Gameplay/MiniMapElements.h,move,,Rabbids,merged in wave 4 (merge 4/6)
+engine/src/rabbids/gpe/minimap/sonar_actor.cpp,engine/src/Rabbids/Gameplay/MiniMapElements.cpp,move,,Rabbids,merged in wave 4 (merge 5/6)
+engine/src/rabbids/gpe/minimap/sonar_actor.h,engine/src/Rabbids/Gameplay/MiniMapElements.h,move,,Rabbids,merged in wave 4 (merge 5/6)
+engine/src/rabbids/gpe/minimap/sonar_actor_mdl.cpp,engine/src/Rabbids/Gameplay/MiniMapElements.cpp,move,,Rabbids,merged in wave 4 (merge 6/6)
+engine/src/rabbids/gpe/minimap/sonar_actor_mdl.h,engine/src/Rabbids/Gameplay/MiniMapElements.h,move,,Rabbids,merged in wave 4 (merge 6/6)
+engine/src/rabbids/gpe/mounted_weapon/mounted_weapon.cpp,engine/src/Rabbids/Gameplay/MountedWeapon.cpp,move,,Rabbids,merged in wave 4 (merge 2/4)
 engine/src/rabbids/gpe/mounted_weapon/mounted_weapon.h,engine/src/Rabbids/Gameplay/MountedWeapon.h,move,,Rabbids,
-engine/src/rabbids/gpe/mounted_weapon/mounted_weapon_heat.cpp,engine/src/Rabbids/Gameplay/MountedWeapon.cpp,merge-into,Gameplay/MountedWeapon,Rabbids,merge 3/4
-engine/src/rabbids/gpe/mounted_weapon/mounted_weapon_target.cpp,engine/src/Rabbids/Gameplay/MountedWeapon.cpp,merge-into,Gameplay/MountedWeapon,Rabbids,merge 4/4
+engine/src/rabbids/gpe/mounted_weapon/mounted_weapon_heat.cpp,engine/src/Rabbids/Gameplay/MountedWeapon.cpp,move,,Rabbids,merged in wave 4 (merge 3/4)
+engine/src/rabbids/gpe/mounted_weapon/mounted_weapon_target.cpp,engine/src/Rabbids/Gameplay/MountedWeapon.cpp,move,,Rabbids,merged in wave 4 (merge 4/4)
 engine/src/rabbids/gpe/mover/ai_mover.cpp,engine/src/Rabbids/Gameplay/AI_Mover.cpp,move,,Rabbids,
 engine/src/rabbids/gpe/mover/ai_mover.h,engine/src/Rabbids/Gameplay/AI_Mover.h,move,,Rabbids,
-engine/src/rabbids/gpe/obstacle_low.cpp,engine/src/Rabbids/Gameplay/Traversal/MovementAreas.cpp,merge-into,Gameplay/Traversal/MovementAreas,Rabbids,merge 4/4
-engine/src/rabbids/gpe/obstacle_low.h,engine/src/Rabbids/Gameplay/Traversal/MovementAreas.h,merge-into,Gameplay/Traversal/MovementAreas,Rabbids,merge 4/4
+engine/src/rabbids/gpe/obstacle_low.cpp,engine/src/Rabbids/Gameplay/Traversal/MovementAreas.cpp,move,,Rabbids,merged in wave 4 (merge 4/4)
+engine/src/rabbids/gpe/obstacle_low.h,engine/src/Rabbids/Gameplay/Traversal/MovementAreas.h,move,,Rabbids,merged in wave 4 (merge 4/4)
 engine/src/rabbids/gpe/pickable_object.cpp,engine/src/Rabbids/Gameplay/Loot/PickableObject.cpp,move,,Rabbids,
 engine/src/rabbids/gpe/pickable_object.h,engine/src/Rabbids/Gameplay/Loot/PickableObject.h,move,,Rabbids,
 engine/src/rabbids/gpe/prohibited_player_zombie.cpp,engine/src/Rabbids/Bunnies/Spawning/PlayerZombieSpawner.cpp,move,,Rabbids,merged in wave 4 (merge 2/2)
 engine/src/rabbids/gpe/prohibited_player_zombie.h,engine/src/Rabbids/Bunnies/Spawning/PlayerZombieSpawner.h,move,,Rabbids,merged in wave 4 (merge 2/2)
-engine/src/rabbids/gpe/radar_jammer.cpp,engine/src/Rabbids/Gameplay/Hazards/Paffable.cpp,merge-into,Gameplay/Hazards/Paffable,Rabbids,merge 2/3
-engine/src/rabbids/gpe/radar_jammer.h,engine/src/Rabbids/Gameplay/Hazards/Paffable.h,merge-into,Gameplay/Hazards/Paffable,Rabbids,merge 2/3
-engine/src/rabbids/gpe/raven/gpe_raven.cpp,engine/src/Rabbids/Gameplay/GPE_Raven.cpp,merge-into,Gameplay/GPE_Raven,Rabbids,merge 2/5
+engine/src/rabbids/gpe/radar_jammer.cpp,engine/src/Rabbids/Gameplay/Hazards/Paffable.cpp,move,,Rabbids,merged in wave 4 (merge 2/3)
+engine/src/rabbids/gpe/radar_jammer.h,engine/src/Rabbids/Gameplay/Hazards/Paffable.h,move,,Rabbids,merged in wave 4 (merge 2/3)
+engine/src/rabbids/gpe/raven/gpe_raven.cpp,engine/src/Rabbids/Gameplay/GPE_Raven.cpp,move,,Rabbids,merged in wave 4 (merge 2/5)
 engine/src/rabbids/gpe/raven/gpe_raven.h,engine/src/Rabbids/Gameplay/GPE_Raven.h,move,,Rabbids,
-engine/src/rabbids/gpe/raven/gpe_raven_damage.cpp,engine/src/Rabbids/Gameplay/GPE_Raven.cpp,merge-into,Gameplay/GPE_Raven,Rabbids,merge 3/5
-engine/src/rabbids/gpe/raven/gpe_raven_fall.cpp,engine/src/Rabbids/Gameplay/GPE_Raven.cpp,merge-into,Gameplay/GPE_Raven,Rabbids,merge 4/5
-engine/src/rabbids/gpe/raven/gpe_raven_pickup.cpp,engine/src/Rabbids/Gameplay/GPE_Raven.cpp,merge-into,Gameplay/GPE_Raven,Rabbids,merge 5/5
-engine/src/rabbids/gpe/ressource_spawner.cpp,engine/src/Rabbids/Gameplay/Loot/LootSpawners.cpp,merge-into,Gameplay/Loot/LootSpawners,Rabbids,merge 2/2
-engine/src/rabbids/gpe/ressource_spawner.h,engine/src/Rabbids/Gameplay/Loot/LootSpawners.h,merge-into,Gameplay/Loot/LootSpawners,Rabbids,merge 2/2
-engine/src/rabbids/gpe/scanner/minimap_objective.cpp,engine/src/Rabbids/Gameplay/Scanner/ScannerPickableKinds.cpp,merge-into,Gameplay/Scanner/ScannerPickableKinds,Rabbids,merge 3/3; file=MiniMap_Objective.cpp
-engine/src/rabbids/gpe/scanner/minimap_objective.h,engine/src/Rabbids/Gameplay/Scanner/ScannerPickableKinds.h,merge-into,Gameplay/Scanner/ScannerPickableKinds,Rabbids,merge 3/3; file=MiniMap_Objective.h
-engine/src/rabbids/gpe/scanner/scanner_pickable.cpp,engine/src/Rabbids/Gameplay/Scanner/ScannerPickable.cpp,merge-into,Gameplay/Scanner/ScannerPickable,Rabbids,merge 2/4
+engine/src/rabbids/gpe/raven/gpe_raven_damage.cpp,engine/src/Rabbids/Gameplay/GPE_Raven.cpp,move,,Rabbids,merged in wave 4 (merge 3/5)
+engine/src/rabbids/gpe/raven/gpe_raven_fall.cpp,engine/src/Rabbids/Gameplay/GPE_Raven.cpp,move,,Rabbids,merged in wave 4 (merge 4/5)
+engine/src/rabbids/gpe/raven/gpe_raven_pickup.cpp,engine/src/Rabbids/Gameplay/GPE_Raven.cpp,move,,Rabbids,merged in wave 4 (merge 5/5)
+engine/src/rabbids/gpe/ressource_spawner.cpp,engine/src/Rabbids/Gameplay/Loot/LootSpawners.cpp,move,,Rabbids,merged in wave 4 (merge 2/2)
+engine/src/rabbids/gpe/ressource_spawner.h,engine/src/Rabbids/Gameplay/Loot/LootSpawners.h,move,,Rabbids,merged in wave 4 (merge 2/2)
+engine/src/rabbids/gpe/scanner/minimap_objective.cpp,engine/src/Rabbids/Gameplay/Scanner/ScannerPickableKinds.cpp,move,,Rabbids,merged in wave 4 (merge 3/3)
+engine/src/rabbids/gpe/scanner/minimap_objective.h,engine/src/Rabbids/Gameplay/Scanner/ScannerPickableKinds.h,move,,Rabbids,merged in wave 4 (merge 3/3)
+engine/src/rabbids/gpe/scanner/scanner_pickable.cpp,engine/src/Rabbids/Gameplay/Scanner/ScannerPickable.cpp,move,,Rabbids,merged in wave 4 (merge 2/4)
 engine/src/rabbids/gpe/scanner/scanner_pickable.h,engine/src/Rabbids/Gameplay/Scanner/ScannerPickable.h,move,,Rabbids,
-engine/src/rabbids/gpe/scanner/scanner_pickable_mark.cpp,engine/src/Rabbids/Gameplay/Scanner/ScannerPickable.cpp,merge-into,Gameplay/Scanner/ScannerPickable,Rabbids,merge 3/4
-engine/src/rabbids/gpe/scanner/scanner_pickable_marker.cpp,engine/src/Rabbids/Gameplay/Scanner/ScannerPickable.cpp,merge-into,Gameplay/Scanner/ScannerPickable,Rabbids,merge 4/4
-engine/src/rabbids/gpe/scanner/scanner_pickable_result.cpp,engine/src/Rabbids/Gameplay/Scanner/ScannerPickableKinds.cpp,merge-into,Gameplay/Scanner/ScannerPickableKinds,Rabbids,merge 1/3
-engine/src/rabbids/gpe/scanner/scanner_pickable_type.cpp,engine/src/Rabbids/Gameplay/Scanner/ScannerPickableKinds.cpp,merge-into,Gameplay/Scanner/ScannerPickableKinds,Rabbids,merge 2/3
+engine/src/rabbids/gpe/scanner/scanner_pickable_mark.cpp,engine/src/Rabbids/Gameplay/Scanner/ScannerPickable.cpp,move,,Rabbids,merged in wave 4 (merge 3/4)
+engine/src/rabbids/gpe/scanner/scanner_pickable_marker.cpp,engine/src/Rabbids/Gameplay/Scanner/ScannerPickable.cpp,move,,Rabbids,merged in wave 4 (merge 4/4)
+engine/src/rabbids/gpe/scanner/scanner_pickable_result.cpp,engine/src/Rabbids/Gameplay/Scanner/ScannerPickableKinds.cpp,move,,Rabbids,merged in wave 4 (merge 1/3)
+engine/src/rabbids/gpe/scanner/scanner_pickable_type.cpp,engine/src/Rabbids/Gameplay/Scanner/ScannerPickableKinds.cpp,move,,Rabbids,merged in wave 4 (merge 2/3)
 engine/src/rabbids/gpe/section_ld/section_ld.cpp,engine/src/Rabbids/Bunnies/Spawning/Section_LD.cpp,move,,Rabbids,merged in wave 4 (merge 2/4)
 engine/src/rabbids/gpe/section_ld/section_ld.h,engine/src/Rabbids/Bunnies/Spawning/Section_LD.h,move,,Rabbids,
 engine/src/rabbids/gpe/section_ld/section_ld_methods.cpp,engine/src/Rabbids/Bunnies/Spawning/Section_LD.cpp,move,,Rabbids,merged in wave 4 (merge 3/4)
 engine/src/rabbids/gpe/section_ld/section_ld_path.cpp,engine/src/Rabbids/Bunnies/Spawning/Section_LD.cpp,move,,Rabbids,merged in wave 4 (merge 4/4)
-engine/src/rabbids/gpe/slide_area.cpp,engine/src/Rabbids/Gameplay/Traversal/MovementAreas.cpp,merge-into,Gameplay/Traversal/MovementAreas,Rabbids,merge 3/4
-engine/src/rabbids/gpe/slide_area.h,engine/src/Rabbids/Gameplay/Traversal/MovementAreas.h,merge-into,Gameplay/Traversal/MovementAreas,Rabbids,merge 3/4
+engine/src/rabbids/gpe/slide_area.cpp,engine/src/Rabbids/Gameplay/Traversal/MovementAreas.cpp,move,,Rabbids,merged in wave 4 (merge 3/4)
+engine/src/rabbids/gpe/slide_area.h,engine/src/Rabbids/Gameplay/Traversal/MovementAreas.h,move,,Rabbids,merged in wave 4 (merge 3/4)
 engine/src/rabbids/gpe/torch_light.cpp,engine/src/Rabbids/Player/GPE_TorchLight.cpp,move,,Rabbids,merged in wave 4 ()
 engine/src/rabbids/gpe/torch_light.h,engine/src/Rabbids/Player/GPE_TorchLight.h,move,,Rabbids,merged in wave 4 ()
-engine/src/rabbids/gpe/trap.cpp,engine/src/Rabbids/Gameplay/Hazards/Traps.cpp,merge-into,Gameplay/Hazards/Traps,Rabbids,merge 2/2
-engine/src/rabbids/gpe/trap.h,engine/src/Rabbids/Gameplay/Hazards/Traps.h,merge-into,Gameplay/Hazards/Traps,Rabbids,merge 2/2
-engine/src/rabbids/gpe/workbench.cpp,engine/src/Rabbids/Gameplay/Interactive/SafeHouseStations.cpp,merge-into,Gameplay/Interactive/SafeHouseStations,Rabbids,merge 2/3
-engine/src/rabbids/gpe/workbench.h,engine/src/Rabbids/Gameplay/Interactive/SafeHouseStations.h,merge-into,Gameplay/Interactive/SafeHouseStations,Rabbids,merge 2/3
-engine/src/rabbids/gpe/zone_paf/zone_paf.cpp,engine/src/Rabbids/Gameplay/Hazards/Paffable.cpp,merge-into,Gameplay/Hazards/Paffable,Rabbids,merge 3/3
-engine/src/rabbids/gpe/zone_paf/zone_paf.h,engine/src/Rabbids/Gameplay/Hazards/Paffable.h,merge-into,Gameplay/Hazards/Paffable,Rabbids,merge 3/3
+engine/src/rabbids/gpe/trap.cpp,engine/src/Rabbids/Gameplay/Hazards/Traps.cpp,move,,Rabbids,merged in wave 4 (merge 2/2)
+engine/src/rabbids/gpe/trap.h,engine/src/Rabbids/Gameplay/Hazards/Traps.h,move,,Rabbids,merged in wave 4 (merge 2/2)
+engine/src/rabbids/gpe/workbench.cpp,engine/src/Rabbids/Gameplay/Interactive/SafeHouseStations.cpp,move,,Rabbids,merged in wave 4 (merge 2/3)
+engine/src/rabbids/gpe/workbench.h,engine/src/Rabbids/Gameplay/Interactive/SafeHouseStations.h,move,,Rabbids,merged in wave 4 (merge 2/3)
+engine/src/rabbids/gpe/zone_paf/zone_paf.cpp,engine/src/Rabbids/Gameplay/Hazards/Paffable.cpp,move,,Rabbids,merged in wave 4 (merge 3/3)
+engine/src/rabbids/gpe/zone_paf/zone_paf.h,engine/src/Rabbids/Gameplay/Hazards/Paffable.h,move,,Rabbids,merged in wave 4 (merge 3/3)
 engine/src/rabbids/hud/fire_localizer.cpp,engine/src/Rabbids/UserInterface/Hud/FireManager.cpp,merge-into,UserInterface/Hud/FireManager,Rabbids,merge 2/2
 engine/src/rabbids/hud/fire_localizer.h,engine/src/Rabbids/UserInterface/Hud/FireManager.h,merge-into,UserInterface/Hud/FireManager,Rabbids,merge 2/2
 engine/src/rabbids/hud/fire_manager.cpp,engine/src/Rabbids/UserInterface/Hud/FireManager.cpp,merge-into,UserInterface/Hud/FireManager,Rabbids,merge 1/2
@@ -1881,9 +1881,9 @@ engine/src/rabbids/scripts/trigger_test_objects.cpp,engine/src/Rabbids/Triggers/
 engine/src/rabbids/scripts/trigger_test_scanner.cpp,engine/src/Rabbids/Triggers/TriggerTestGamePad.cpp,merge-into,Triggers/TriggerTestGamePad,Rabbids,merge 4/4
 engine/src/rabbids/scripts/trigger_test_sound.cpp,engine/src/Rabbids/Triggers/TriggerTest.cpp,merge-into,Triggers/TriggerTest,Rabbids,merge 5/6
 engine/src/rabbids/scripts/trigger_test_spawners.cpp,engine/src/Rabbids/Triggers/TriggerTest.cpp,merge-into,Triggers/TriggerTest,Rabbids,merge 6/6
-engine/src/rabbids/sondra/sondra.cpp,engine/src/Rabbids/Gameplay/Sondra.cpp,merge-into,Gameplay/Sondra,Rabbids,merge 2/3
+engine/src/rabbids/sondra/sondra.cpp,engine/src/Rabbids/Gameplay/Sondra.cpp,move,,Rabbids,moved (case-only rename) in wave 4; SondraAim.cpp is its flagged half
 engine/src/rabbids/sondra/sondra.h,engine/src/Rabbids/Gameplay/Sondra.h,move,,Rabbids,
-engine/src/rabbids/sondra/sondra_aim.cpp,engine/src/Rabbids/Gameplay/Sondra.cpp,merge-into,Gameplay/Sondra,Rabbids,merge 3/3
+engine/src/rabbids/sondra/sondra_aim.cpp,engine/src/Rabbids/Gameplay/SondraAim.cpp,move,,Rabbids,"split off in wave 4: built with -ffp-contract=off, Sondra.cpp is not (merged, one half loses its fused arithmetic)"
 engine/src/rabbids/sound/snd_distance_player.cpp,engine/src/Rabbids/Audio/SoundPlayers.cpp,move,,Rabbids,merged in wave 4 (merge 1/5)
 engine/src/rabbids/sound/snd_distance_player.h,engine/src/Rabbids/Audio/SoundPlayers.h,move,,Rabbids,merged in wave 4 (merge 1/5)
 engine/src/rabbids/sound/sound_action.cpp,engine/src/Rabbids/Audio/SoundPlayers.cpp,move,,Rabbids,merged in wave 4 (merge 3/5)

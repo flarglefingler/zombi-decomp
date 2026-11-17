@@ -70,18 +70,18 @@ public:
     // commode from one side)
     void uniDirectionalSet(bool on);
 
-    // 0x1014C670: whether `o` is the object crossing it (+0x104; null: nobody is). The crosser is a
+    // 0x1014C670: whether `candidate` is the object crossing it (+0x104; null: nobody is). The crosser is a
     // reference (a weak handle): an object destroyed while it crosses lets the link go
-    bool crosser(OBJ* o) const { return crosserObject() == o; }
+    bool crosser(OBJ* candidate) const { return crosserObject() == candidate; }
 
     // 0x1014C780: the object crossing it, its flags' bit 8 with it
-    void crosserSet(OBJ* o);
+    void crosserSet(OBJ* newCrosser);
 
     i32 type() const { return m_NavLink_Type; }
     u64 clientId() const { return clientId_; }
 
     // The descriptor's ends (+0x7C, +0xA4) as the last build placed them
-    Gear::Vec3 end(int i) const { return desc_.extremities[i & 1].position; }
+    Gear::Vec3 end(int endIndex) const { return desc_.extremities[endIndex & 1].position; }
 
     // 0x1014C3D0: the NET node objects between a start and destination on opposite ends.
     std::vector<OBJ*> nodePath(Gear::Vec3 start, Gear::Vec3 destination) const;
@@ -89,7 +89,7 @@ public:
     // vt+0x60 (0x1014C6A0): the navigation's link enabled or not (Exec_NavLinkEnable); false without one
     bool linkEnableSet(bool on);
 
-    // 0x1014CA40's methods (vt+0x28; Rabbids/Gameplay/Traversal/crossable_gen_methods.cpp): Exec_NavLinkEnable and
+    // 0x1014CA40's methods (vt+0x28; Rabbids/Gameplay/Traversal/Crossable_Gen.cpp): Exec_NavLinkEnable and
     // Exec_ChangeLinkType, the two the data names
     static void methodsRegister();
 

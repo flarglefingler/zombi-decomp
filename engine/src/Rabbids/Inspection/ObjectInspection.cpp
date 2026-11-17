@@ -5,8 +5,8 @@
 
 #include <algorithm>
 #include <array>
-#include "Rabbids/Gameplay/Traversal/ladder.h"
-#include "Rabbids/Gameplay/Hazards/mine_trap.h"
+#include "Rabbids/Gameplay/Traversal/MovementAreas.h"
+#include "Rabbids/Gameplay/Hazards/Traps.h"
 #include "Rabbids/Gameplay/Hazards/C4_Wall.h"
 #include "Rabbids/Gameplay/MountedWeapon.h"
 #include "Rabbids/Gameplay/Hazards/Destructible.h"

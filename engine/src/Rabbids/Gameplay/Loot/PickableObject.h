@@ -24,6 +24,7 @@
 // map items' objective (0x102E1280), the game manager's list
 // (0x102893A0), the scanner's (m_MustBeScannedToBePickable, the display's other callers), the bat's
 // reward variants (Ubisoft's services), the versus modes' use.
+// Was: pickable_object.h / pickable_object.cpp (moved only).
 namespace Rabbids {
 
 class PickableObject : public Entity {
@@ -121,7 +122,8 @@ private:
         i32 level = -1;
     };
 
-    Layer group33_[10], group34_[10], third_[10];
+    static constexpr size_t kLayerSlots = 10;  // the .mat entries a highlight keeps (0x10169690: s < 10)
+    Layer group33_[kLayerSlots], group34_[kLayerSlots], third_[kLayerSlots];
     MDF* visual_ = nullptr;  // +0x4B0
     bool shown34_ = false;      // +0x620
     bool shown33_ = false;      // +0x621

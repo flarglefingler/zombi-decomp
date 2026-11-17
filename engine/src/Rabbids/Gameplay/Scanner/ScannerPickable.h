@@ -24,17 +24,49 @@ public:
     static constexpr const char* kClassName = "rabbids::ScannerPickable";
     static constexpr u32 kHash = 0x6BCC1851;
 
-    // The types (m_type, +0x30) the code names (docs/gameplay/scanner.md 2)
+    // The types (m_type, +0x30) the code names (docs/gameplay/scanner.md 2). 0x101E08D0 classifies them, and
+    // 0x101DA430 (the blockers), 0x101DA4B0 (the containers) and 0x101DA530 (the items) group them.
     enum Type : i32 {
         kZombie = 1,
         kDefault = 2,
+
+        // The containers, by the loot callback's m_lootType (0x101D5B10; docs/gameplay/loot.md): the loot type
+        // in each comment. [I] The names are the loot types' of docs/gameplay/loot.md; a loot type the doc does
+        // not name is named by its number.
+        kContainerMilitaryBox = 5,  // m_lootType 5
+        kContainerSuitcase = 6,     // m_lootType 4
+        kContainerMedicalBox = 7,   // m_lootType 7
+        kContainerLootType3 = 8,    // m_lootType 3 [I] untraced: the doc does not name it
+        kContainerLootType13 = 9,   // m_lootType 13 [I] untraced
         kLoot = 0xB,
         kCctvHub = 0xC,
         kCctvHubAnalysed = 0xD,
+        kC4Wall = 0xE,  // a blocker (0x101DA430) whose exploded C4 wall loses its marker (0x101DF190)
+
+        // The doors, by their last active lock that is on (0x101E08D0)
+        kDoorDigicode = 0x10,  // lock type 9
+        kDoorCardLock = 0x12,  // lock type 8
+        kDoorKeyCard = 0x14,   // lock type 7 with item 0x203
+        kDoorCardCode = 0x16,  // lock type 7 with a code card (cardCode)
+        kDoorPadlock = 0x18,   // lock type 3
         kDoor = 0x1A,
+        kContainerTrash = 0x1B,      // m_lootType 8: the trash containers
+        kContainerLootType1 = 0x1C,  // m_lootType 1 [I] untraced
+        kContainerChest = 0x1D,      // m_lootType 6: the Safe House's chest
+        kLostItemsBag = 0x21,        // m_lootType 10, and the pickup of item 516 (the lost mission items) [I]
+        kDoorCommode = 0x35,         // lock type 5
+        kDoorBar = 0x36,             // lock type 6
+        kDoorBarricade = 0x37,       // lock type 4
+        kContainerLocker = 0x39,     // m_lootType 11: the lockers and cupboards
+        kMessage = 0x4B,             // a message or code decal: persistent (0x101E08D0)
+        kManhole = 0x4C,             // a manhole (docs/gameplay/scanner.md 4)
+        kDeeCypher = 0x4D,           // Dee's cypher: its analysis raises the pad's level (0x101DFB80)
+        kHiddenUntilKnown = 0x4E,    // shown as "???" until known (0x101D9960) [I] untraced: its use
         kDestructible = 0x50,
         kDestructibleAlt = 0x51,
         kDoorHack = 0x52,
+        kDoorKeyCardQuest = 0x53,     // lock type 7 with item 0x217
+        kContainerLootType12 = 0x55,  // m_lootType 12 [I] untraced
         kMiniMapObjective = 0x56,
     };
 
@@ -119,14 +151,14 @@ public:
     // unless the analysis is the restored one's (+0xE7), and the floors changed (+0x1194)
     void relatedMiniMapsReveal();
 
-    // --- Its marker on the TV (scanner_pickable_marker.cpp) ---
+    // --- Its marker on the TV (ScannerPickableMerged.cpp) ---
     // 0x101DF630 (the camera's frame end, through the game manager's 0x10289BA0): a scanned (detected
     // or analysed) thing marked in the player's view, a small glyph of its colour at its place, fading
     // out with the distance within the scanner's m_scannerDistanceDetection
     void worldMarker();
     bool worldMarkerDraw();  // the drawing: true when a glyph was shown
 
-    // --- Its mark on the minimap (scanner_pickable_mark.cpp; docs/gameplay/minimap.md 5) ---
+    // --- Its mark on the minimap (ScannerPickableMerged.cpp; docs/gameplay/minimap.md 5) ---
     // 0x101DF190 (its restored analysis, 0x101E1350; the scanner's analysis of a persistent one,
     // 0x101DBA40): the game manager's marker of `marked` (its own object for none) with the icon of its
     // type: a door 0x17 (none once analysed and open or not shown), the door hack none, a blocker 0xB, a
@@ -184,7 +216,7 @@ public:
     static i32 lootScannerType(i32 lootType);
 
 protected:
-    // 0x101E08D0 (Rabbids/Gameplay/Scanner/scanner_pickable_type.cpp): the type, once (+0xCC)
+    // 0x101E08D0 (Rabbids/Gameplay/Scanner/ScannerPickableKinds.cpp): the type, once (+0xCC)
     void classify();
 
     i32 m_type = 0;  // +0x30 m_type
@@ -227,7 +259,8 @@ protected:
 
     // +0xE6, +0xE7: set with a restored analysis (+0xE6: its marker without the grow, 0x101DF010, which
     // clears it; +0xE7: no reveal's blink, 0x101E04B0)
-    bool flagE6_ = false, flagE7_ = false;
+    bool markerWithoutGrow_ = false;   // +0xE6
+    bool revealWithoutBlink_ = false;  // +0xE7
     bool markerShown_ = false;  // (the tools' row: the TV marker drew last frame)
 };
 

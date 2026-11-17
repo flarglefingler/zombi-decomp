@@ -12,8 +12,7 @@
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Library/MsvcRuntime.h"
-#include "Rabbids/Gameplay/Loot/ai_interactive_object_callback.h"
-#include "Rabbids/Gameplay/Loot/loot_trace.h"
+#include "Rabbids/Gameplay/Loot/AI_InteractiveObjectCallback.h"
 #include "Rabbids/Puppet/Puppet.h"
 
 // BunnyActorLoot: what a rabbids::BunnyActor (a zombie) carries and gives, as members of BunnyActor (no class of its
@@ -33,7 +32,7 @@ namespace Rabbids {
 // once a player with an inventory holds the auto-injector (0x10097840); a spawner's
 // m_VirucidePolicy forces it (1, the doctor) or rules it out (2). The Prepper pad's scanner lights
 // the carriers green (their Shape_Manager's Virucide channels, Rabbids/UserInterface/GamePad/AppAim/app_aim_scanner.cpp,
-// Rabbids/Gameplay/Scanner/scanner_pickable_result.cpp). docs/gameplay/zombie_types.md 13.
+// Rabbids/Gameplay/Scanner/ScannerPickableKinds.cpp). docs/gameplay/zombie_types.md 13.
 namespace {
 constexpr i32 kAutoInjector = 0x1FB;  // item 507
 

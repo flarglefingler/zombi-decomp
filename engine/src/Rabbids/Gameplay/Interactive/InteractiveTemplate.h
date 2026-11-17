@@ -8,6 +8,13 @@
 #include "Gear/Math/Math.h"
 #include "Rabbids/Reflection/Reflection.h"
 
+// InteractiveTemplate.h (was interactive_template.h): the base of everything the player can interact with. Its code
+// is InteractiveTemplate.cpp; the template whose values are data, which doors and ladders embed, is
+// InteractiveCallback.h.
+//
+// Was: interactive_template.h / interactive_template.cpp (moved only).
+// Spec: docs/player.md (Interactions), docs/gpe/doors.md, docs/gameplay/loot.md.
+//
 // rabbids::InteractiveTemplate (hash 0x75865BC3, size 0xD0, registration 0x10161ED0, constructor
 // 0x10161180, vtable 0x1032B060; base rabbids::AIBasic): what the player can interact with, the
 // base of the crouch areas (rabbids::CrouchArea), the low obstacles (rabbids::ObstacleLow), doors
@@ -45,7 +52,7 @@ public:
     // --- the slots ---
     // +0x54 (0x100F64C0): selected or not by the manager for the player (the user is kept unless it
     // is in use)
-    virtual void select(bool selected, Player* player);
+    virtual void select(bool isSelected, Player* player);
 
     // +0x58: the prompt shown or hidden (the HUD's active text)
     virtual void promptShow(bool show) = 0;
@@ -149,21 +156,21 @@ public:
     static void callbackBeforeDestroy(ai::Model* owner);
 
     // State, for the manager, the behaviours and the tools
-    u32 type() const { return type_; }      // +0x30 m_InteractiveTemplateType (the classes set it)
-    bool enabled() const { return enabled_; }    // +0xA1
-    bool inUse() const { return inUse_; }        // +0xA0
-    Player* user() const { return user_; }    // +0xA8
-    void userSet(Player* p) { user_ = p; }    // (a door's begin check writes it, 0x101567B0)
-    bool forced() const { return forced_; }      // +0xBC: never set in the shipped code paths
-    bool cancelled() const { return cancelled_; }  // +0xA3
+    u32 type() const { return type_; }         // +0x30 m_InteractiveTemplateType (the classes set it)
+    bool enabled() const { return enabled_; }  // +0xA1
+    bool inUse() const { return inUse_; }      // +0xA0
+    Player* user() const { return user_; }     // +0xA8
+    void userSet(Player* newUser) { user_ = newUser; }  // (a door's begin check writes it, 0x101567B0)
+    bool forced() const { return forced_; }             // +0xBC: never set in the shipped code paths
+    bool cancelled() const { return cancelled_; }       // +0xA3
     void cancelledClear() { cancelled_ = false; }
-    void cancelledSet(bool c) { cancelled_ = c; }  // (a barricade's: its use refused, a door's burst)
+    void cancelledSet(bool value) { cancelled_ = value; }  // (a barricade's: its use refused, a door's burst)
     bool needToUseThirdPersonView() const { return m_needToUseThirdPersonView; }  // +0x34
     void needToUseThirdPersonViewSet(bool on) { m_needToUseThirdPersonView = on; }  // (a barricade's begin)
 
     // 0x10161350: an object appended to the collision-exclusion objects (+0xC4; a barricade's planks)
-    void exclusionAdd(OBJ* o) { exclusions_.push_back(o); }
-    bool canUseInteractiveTemp() const { return m_CanUseInteractiveTemp; }           // +0x36
+    void exclusionAdd(OBJ* exclusion) { exclusions_.push_back(exclusion); }
+    bool canUseInteractiveTemp() const { return m_CanUseInteractiveTemp; }  // +0x36
 
     // +0x48..+0x9C: the camera of a third-person use (behaviour 0x34's enter, 0x100F8520): the
     // default mode (m_CameraModeDefault, with m_CameraActionDefault, m_CameraPivotDefault and its
@@ -171,38 +178,38 @@ public:
     // with m_CameraPivot (mode 4's object), m_CameraAction (mode 5's), m_CameraCollision,
     // m_CameraFocale, the blend times and m_CameraViewControlled (and its limits)
     struct Camera {
-        i32 modeDefault = 0;          // +0x48 m_CameraModeDefault
-        i32 actionDefault = 0;        // +0x4C m_CameraActionDefault (a body's container in water writes 0x2C0)
-        bool pivotDefault = false;    // +0x50 m_CameraPivotDefault
+        i32 modeDefault = 0;  // +0x48 m_CameraModeDefault
+        i32 actionDefault = 0;  // +0x4C m_CameraActionDefault (a body's container in water writes 0x2C0)
+        bool pivotDefault = false;  // +0x50 m_CameraPivotDefault
         Gear::Vec3 pivotDefaultOffset;  // +0x54 m_CameraPivotDefaultOffset
-        f32 blendInDefault = 0;       // +0x60 m_CameraBlendInTimeDefault
-        f32 blendOutDefault = 0;      // +0x64 m_CameraBlendOutTimeDefault
-        bool collisionDefault = true; // +0x68 m_CameraCollisionDefault
-        i32 mode = -1;                // +0x6C m_CameraMode
-        u32 pivot = 0;                // +0x70 m_CameraPivot (an object reference)
-        i32 action = 0;               // +0x78 m_CameraAction
-        bool collision = true;        // +0x7C m_CameraCollision
-        f32 focale = -1;              // +0x80 m_CameraFocale
-        f32 blendIn = 0;              // +0x84 m_CameraBlendInTime
-        f32 blendOut = 0;             // +0x88 m_CameraBlendOutTime
+        f32 blendInDefault = 0;  // +0x60 m_CameraBlendInTimeDefault
+        f32 blendOutDefault = 0;  // +0x64 m_CameraBlendOutTimeDefault
+        bool collisionDefault = true;  // +0x68 m_CameraCollisionDefault
+        i32 mode = -1;  // +0x6C m_CameraMode
+        u32 pivot = 0;  // +0x70 m_CameraPivot (an object reference)
+        i32 action = 0;  // +0x78 m_CameraAction
+        bool collision = true;  // +0x7C m_CameraCollision
+        f32 focale = -1;  // +0x80 m_CameraFocale
+        f32 blendIn = 0;  // +0x84 m_CameraBlendInTime
+        f32 blendOut = 0;  // +0x88 m_CameraBlendOutTime
         bool viewControlled = false;  // +0x8C m_CameraViewControlled
         f32 viewLimits[4] = {-1, 1, -1, 1};  // +0x90..+0x9C m_CameraViewControlledLimits (left, right, down, up)
     };
 
     const Camera& camera() const { return camera_; }
     i32 cameraActionDefault() const { return camera_.actionDefault; }
-    void cameraActionDefaultSet(i32 a) { camera_.actionDefault = a; }
+    void cameraActionDefaultSet(i32 action) { camera_.actionDefault = action; }
 
     // (a barricade's and a bar's: the door's init and the lock's, 0x101574C0, 0x1016E250)
-    void cameraModeDefaultSet(i32 m) { camera_.modeDefault = m; }  // +0x48
-    void cameraModeSet(i32 m) { camera_.mode = m; }                // +0x6C
+    void cameraModeDefaultSet(i32 mode) { camera_.modeDefault = mode; }  // +0x48
+    void cameraModeSet(i32 mode) { camera_.mode = mode; }  // +0x6C
     bool needToResetAimOrientation() const { return m_needToResetAimOrientation; }  // +0x35
 
 protected:
     // The ControlApplyOn / Off callbacks (0x1017B580 / 0x1017B570 through 0x10179720 / 0x101796F0,
     // hooked on the object's apply events 0x14FFFF / 0x15FFFF): enabled or not
-    void enabledSet(bool e) { enabled_ = e; }
-    u32 type_ = 0;                // +0x30
+    void enabledSet(bool value) { enabled_ = value; }
+    u32 type_ = 0;  // +0x30
 
 private:
     // The templates each AI modifier holds (a door's callback and its locks' share the door's)
@@ -211,24 +218,24 @@ private:
     // FUN_10161CC0: StartUse when there's a player
     void startUseFor(Player* player);
 
-    bool m_needToUseThirdPersonView = false;   // +0x34 m_needToUseThirdPersonView
-    bool m_CanUseInteractiveTemp = false;        // +0x36 m_CanUseInteractiveTemp
-    bool m_needToResetAimOrientation = false;          // +0x35 m_needToResetAimOrientation
-    Camera camera_;               // +0x48..+0x9C
-    std::vector<u32> m_CollisionExclusionObject; // +0x38 m_CollisionExclusionObject (object references)
-    std::vector<OBJ*> exclusions_;  // +0xC4: their objects (null for one that isn't there)
-    bool inUse_ = false;             // +0xA0
-    bool enabled_ = false;           // +0xA1
-    bool used_ = false;              // +0xA2: locks the user
-    bool cancelled_ = false;         // +0xA3
-    bool registered_ = false;        // +0xA4
-    Player* user_ = nullptr;      // +0xA8
-    bool selected_ = false;          // +0xAD
-    bool cooldown_ = false;          // +0xAE: 2 s after a single-press use
-    f32 cooldownTime_ = 0;           // +0xB0
-    bool holdArmed_ = false;         // +0xB4
-    f32 holdTime_ = 0;               // +0xB8
-    bool forced_ = false;            // +0xBC
+    bool m_needToUseThirdPersonView = false;      // +0x34 m_needToUseThirdPersonView
+    bool m_CanUseInteractiveTemp = false;         // +0x36 m_CanUseInteractiveTemp
+    bool m_needToResetAimOrientation = false;     // +0x35 m_needToResetAimOrientation
+    Camera camera_;                               // +0x48..+0x9C
+    std::vector<u32> m_CollisionExclusionObject;  // +0x38 m_CollisionExclusionObject (object references)
+    std::vector<OBJ*> exclusions_;                // +0xC4: their objects (null for one that isn't there)
+    bool inUse_ = false;                          // +0xA0
+    bool enabled_ = false;                        // +0xA1
+    bool used_ = false;                           // +0xA2: locks the user
+    bool cancelled_ = false;                      // +0xA3
+    bool registered_ = false;                     // +0xA4
+    Player* user_ = nullptr;                      // +0xA8
+    bool selected_ = false;                       // +0xAD
+    bool cooldown_ = false;                       // +0xAE: 2 s after a single-press use
+    f32 cooldownTime_ = 0;                        // +0xB0
+    bool holdArmed_ = false;                      // +0xB4
+    f32 holdTime_ = 0;                            // +0xB8
+    bool forced_ = false;                         // +0xBC
     std::shared_ptr<const char> life_ = std::make_shared<const char>(0);  // (tools, life)
 };
 

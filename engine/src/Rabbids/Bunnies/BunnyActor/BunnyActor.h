@@ -6,7 +6,7 @@
 
 #include "Rabbids/Entity/ActorDetector.h"
 #include "Rabbids/Bunnies/Spawning/AI_Spawner_Template.h"
-#include "Rabbids/Gameplay/sonar_actor.h"
+#include "Rabbids/Gameplay/MiniMapElements.h"
 
 // rabbids::BunnyActor (Zombie_Actor.obj's AI, Zombie_Actor.reflx; hash 0xDDE20F06, size 0xEF8,
 // registration 0x1009BF30, constructor 0x100933C0, vtable 0x10324760; base rabbids::ActorDetector):

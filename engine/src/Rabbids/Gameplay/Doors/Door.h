@@ -11,6 +11,10 @@
 #include "Rabbids/Library/StateMachine.h"
 #include "Rabbids/UserInterface/StringStruct.h"
 
+// Door.h (was door.h): the class of every door of the game; its code is Door.cpp, the states' delegates are in
+// DoorStates.cpp and its locks are rabbids::DoorBlocker (DoorBlocker.h). Spec: docs/gpe/doors.md,
+// docs/gameplay/flow/streaming.md 3, 4.
+//
 // rabbids::Door (hash 0xFB973B9B, size 0x6B8, registration 0x10158460, constructor 0x10151840,
 // vtables 0x10330CC8 / +4 0x10330DA0 / +0x30 0x10330DCC; base rabbids::Entity): every door of the
 // game. Its AI turns its own object about its initial Z axis (or slides it) at a speed read from a
@@ -18,7 +22,7 @@
 // closes it with E through the embedded rabbids::InteractiveCallback, and it swings away from the
 // opener. Its collision object and visuals follow its object (the engine's, CollisionObject/CollisionModifier.h,
 // k3d::ObjectPlacement). The fields and states: docs/gpe/doors.md 3-9. The states' delegates are in
-// door_states.cpp.
+// DoorStates.cpp.
 //
 // The ordinary doors, their sound-field door and their zone's queries, the locks'
 // own interactions (rabbids::DoorBlocker), the zombies' damage and shakes, the save, the HUD's
@@ -73,7 +77,7 @@ public:
     explicit Door(const reflx::View& values);
     ~Door() override;
 
-    // 0x10158460's methods (vt+0x28; Rabbids/Gameplay/Doors/door_methods.cpp): of its sixteen, the fourteen the
+    // 0x10158460's methods (vt+0x28; Rabbids/Gameplay/Doors/Door.cpp): of its sixteen, the fourteen the
     // scripts call. [I] CallbackPaf (0x10212D40, the hits' paf callback) and
     // BeforeDestroy_InteractiveTemplate_CB (0x10151570) aren't registered (docs/deviations.md T84)
     static void methodsRegister();
@@ -129,7 +133,7 @@ public:
     // cleared (0x1001B0F0, 0x101E0620)
     void scriptUnlockAll();
 
-    // --- The other script methods' bodies (door_locks.cpp, door_zombies.cpp) ---
+    // --- The other script methods' bodies (DoorStates.cpp, DoorStates.cpp) ---
     bool locked() const;  // 0x10155680 (Test_DoorIsLocked; Test_DoorIsUnlocked its negation): an active lock that's on
 
     // Exec_Lock's body (0x101539F0, LockDoorParam m_LockMode): mode 0 locks 2 and 3, 1 locks 4 and 5,
@@ -188,9 +192,9 @@ public:
     }
 
     // +0x644 alone (a barricade's nailing clears it, 0x1016D960)
-    void damageSet(f32 d) { damage_ = d; }
+    void damageSet(f32 amount) { damage_ = amount; }
 
-    // --- The zombies' bash (door_zombies.cpp; the path follower's 0x100A9900) ---
+    // --- The zombies' bash (DoorStates.cpp; the path follower's 0x100A9900) ---
     // 0x101524B0: a zombie's hits on the closed door: on a metal or locked door they only count
     // toward giving up (D+0x640 past 7: D+0x688, the zombies held off for 10 s); on a wooden one
     // they add to the damage once a frame (flag 0x400), with the Boom or Crac sound at each hit
@@ -203,14 +207,14 @@ public:
     f32 breaking2() const { return breaking2_; }  // m_breaking2PartTime (+0x270)
     f32 damage() const { return damage_; }  // +0x644
     f32 damageExtra() const { return damageExtra_; }  // +0x658: the locks' strength this frame
-    void damageExtraSet(f32 v) { damageExtra_ = v; }
+    void damageExtraSet(f32 amount) { damageExtra_ = amount; }
     bool displayVisual() const { return m_displayVisual; }
 
     // +0x688: the zombies gave up on it (a metal or locked door hit for 7 s), for 10 s
     bool zombiesHeldOff() const { return damageTimerOn_; }
 
     // +0x64C: where the zombie hitting it stands, which the shake and the burst push away from
-    void storedOpenerSet(Gear::Vec3 p) { storedOpener_ = p; }
+    void storedOpenerSet(Gear::Vec3 position) { storedOpener_ = position; }
 
 private:
     i32 rank() const override { return 30; }  // vt+0xC4 (0x100A09B0)
@@ -220,6 +224,14 @@ private:
 
     // The definition (0x10152FA0)
     void machineBuild();
+
+    // The steps of init() (0x101574C0), in the order it runs them (Door.cpp)
+    void interactionValuesForce();  // m_ForceInteractionParams: the callback's and the locks' values
+    void savedStateRestore();  // 0x101BDFA0: the save record read, the digicode's number drawn
+    void barricadeRuleApply();  // the barricade slots' enable rule (docs/known-bugs.md #36)
+    void gatesFind();  // the synchro, streaming and special gates
+    void navigationLinkPlace();  // the navigation link and the sound navigation placed
+    void machineStart();  // MOTION bodies, the machine started and its first event
 
     // 0x10156D40: the position and sight kept, the callback enabled while idle and no lock prompt
     // is offered on this side and no hack is armed; a special door 3's prompt hidden
@@ -236,7 +248,7 @@ private:
     // 0x10156930: the smash motion (a bash, zombies): item 3 (4 when `hit`), the noise stimulus
     void smash(bool stimulus, bool hit);
 
-    // 0x101563C0 (door_zombies.cpp): the zombies' hits' shake, Closed's last step: the shake curve
+    // 0x101563C0 (DoorStates.cpp): the zombies' hits' shake, Closed's last step: the shake curve
     // and the dust by the damage's part; a hit starts a shake (Shake, item 5) that moves the door
     // along its sight away from the hitter by the curve, with the dust's copy at its start
     void shake(f32 dt);
@@ -260,7 +272,7 @@ private:
     i32 locksOnMask() const;  // 0x10155610
     bool lockedOtherSide() const;  // 0x10155760
     bool lockPromptHere() const;  // 0x101556F0
-    bool lockSideHere(const DoorBlocker& l) const;  // 0x101529D0
+    bool lockSideHere(const DoorBlocker& lock) const;  // 0x101529D0
     bool hackArmed() const;  // 0x10155DD0
     bool triggersOk() const;  // 0x10152E60
     bool specialGameState() const;  // 0x10155C90
@@ -283,7 +295,7 @@ private:
     void promptOpenSide();
     void promptClosedSide();
 
-    // The states' delegates (door_states.cpp)
+    // The states' delegates (DoorStates.cpp)
     void closedEnter();  // 0x10153F50
     void closedExit();  // 0x10154070
     void closedUpdate(f32 dt);  // 0x10153D40
@@ -344,7 +356,9 @@ private:
     std::vector<DoorBlocker> m_Locks;  // +0x534 m_Locks
     Gear::Vec3 m_NavlinkOffset;  // +0x544 m_NavlinkOffset
     f32 navlinkHeavyDoorDelay_ = 15;  // +0x550
-    i32 m_Audio_CrossableType = 0x200;  // +0x554 m_Audio_CrossableType
+    // +0x554 m_Audio_CrossableType: the default 0x200 is the closed door's navigation type (kCrossableTypeShut in
+    // Door.cpp; the reset sets 0x200 or 1 by the sound navigation modifier)
+    i32 m_Audio_CrossableType = 0x200;
     bool m_IsDoorImpactSoundBind = true;  // +0x558 m_IsDoorImpactSoundBind
     bool m_ForceFullUpdate = false;  // +0x559 m_ForceFullUpdate
 

@@ -8,6 +8,9 @@
 #include "Abi/Handles.h"
 #include "Rabbids/Reflection/Reflection.h"
 
+// RessourcesManager (header). Was: ressources_manager.h (moved only, not folded with another file); the
+// implementation is RessourcesManager.cpp. docs/gameplay/loot.md 8.
+
 // rabbids::RessourcesManager (hash 0xECB09E84, size 0x130, registration 0x102C5270, constructor
 // 0x102C2A70, vtable 0x1034BEA0; base rabbids::AIMng; Mng_Ressources.obj in _kit_interne, the AI
 // manager's +0x9C, set by its reset): the resources put on the maps. Once the player's inventory
@@ -118,7 +121,7 @@ public:
     void death(f32 delay, f32 log, bool wait);
 
     // 0x102C4420: how many bindings are scanned (+1 each), and their count less one
-    void scannedCount(u8* last, u8* scanned) const;
+    void scannedCount(u8* lastIndex, u8* scannedTotal) const;
 
     // The profile's parts (the save manager's +0xD90 and +0xDA4)
     // 0x102C5C90: the weapons as {1, type, +4, area}, then the items
@@ -135,7 +138,9 @@ public:
     void scannedRestore(const std::vector<i32>& areas);
 
     struct WeaponMap {
-        i32 mapId = 0, type = -1, area = 0;
+        i32 mapId = 0;
+        i32 type = -1;
+        i32 area = 0;
     };
 
     // 0x10225E70: the CCTV uses the area's undiscovered placed weapons if there are no rerolled guns.
@@ -157,12 +162,13 @@ private:
     // 0x102C4E60: the four categories' counts 0
     void countsClear();
 
-    // 0x102C3740: `q` items shared: a category's floor(its percent × q × 0.01 + 0.5) one at a time,
-    // each to the seen type the random table's percent falls on, going round the seen types
-    void share(u32 q);
+    // 0x102C3740: `count` items shared: a category's floor(its percent × count × 0.01 + 0.5) one at a
+    // time, each to the seen type the random table's percent falls on, going round the seen types
+    void share(u32 count);
 
-    // 0x102C4480: category `cat`'s counts into the items of map `mapId`, each to a random area of it
-    void categoryItems(i32 cat, i32 mapId);
+    // 0x102C4480: category `category`'s counts into the items of map `mapId`, each to a random area
+    // of it
+    void categoryItems(i32 category, i32 mapId);
 
     // 0x102C3410: the map's resources to its areas' spawners
     void deliver(i32 mapId);
@@ -178,31 +184,34 @@ private:
     static bool chestHolds(i32 type);
 
     // The reflected fields
-    std::array<u32, 4> m_global_cat_distribution{};                   // +0x30 m_global_cat_distribution
-    std::array<std::vector<GlobalEntry>, 4> m_global_distribution;    // +0x40 m_global_distribution
-    std::vector<WeaponMap> m_weapon_by_map;                // +0x80 m_weapon_by_map
-    std::vector<Binding> m_HUB_Maps_Binding;                     // +0x90 m_HUB_Maps_Binding
-    MathCurve* m_AmmoQuantity_Curve = nullptr;      // +0xA0 m_AmmoQuantity_Curve
-    f32 m_timeToDisplayCCTV_Log = 0;                      // +0xA8 m_timeToDisplayCCTV_Log
+    std::array<u32, 4> m_global_cat_distribution{};                 // +0x30 m_global_cat_distribution
+    std::array<std::vector<GlobalEntry>, 4> m_global_distribution;  // +0x40 m_global_distribution
+    std::vector<WeaponMap> m_weapon_by_map;                         // +0x80 m_weapon_by_map
+    std::vector<Binding> m_HUB_Maps_Binding;                        // +0x90 m_HUB_Maps_Binding
+    MathCurve* m_AmmoQuantity_Curve = nullptr;                      // +0xA0 m_AmmoQuantity_Curve
+    f32 m_timeToDisplayCCTV_Log = 0;                                // +0xA8 m_timeToDisplayCCTV_Log
+
     struct LocalSetup {
-        i32 mapId = 0, qtyMin = 0, qtyMax = 0;
+        i32 mapId = 0;
+        i32 qtyMin = 0;
+        i32 qtyMax = 0;
     };
 
-    std::vector<LocalSetup> m_local_qty_range;             // +0xAC m_local_qty_range
-    bool m_debug_mode = false;                            // +0xBC m_debug_mode
-    i32 m_debug_localMap = 0;                             // +0xC0 m_debug_localMap
+    std::vector<LocalSetup> m_local_qty_range;  // +0xAC m_local_qty_range
+    bool m_debug_mode = false;                  // +0xBC m_debug_mode
+    i32 m_debug_localMap = 0;                   // +0xC0 m_debug_localMap
 
     // The state
-    bool dealt_ = false;          // +0xC8
-    bool delivered_ = false;      // +0xC9
+    bool dealt_ = false;             // +0xC8
+    bool delivered_ = false;         // +0xC9
     std::vector<Spawner> spawners_;  // +0xD0
     std::vector<HUB_CCTV*> hubs_;    // +0xF0
     std::vector<Weapon> weapons_;    // +0xFC
     std::vector<Item> items_;        // +0x10C
-    i32 map_ = -1;                // +0x11C
-    f32 delay_ = -1.0f;           // +0x120
-    f32 logTime_ = -1.0f;         // +0x124
-    bool waitMap_ = false;        // +0x128
+    i32 map_ = -1;                   // +0x11C
+    f32 delay_ = -1.0f;              // +0x120
+    f32 logTime_ = -1.0f;            // +0x124
+    bool waitMap_ = false;           // +0x128
 };
 
 }  // namespace Rabbids

@@ -57,7 +57,7 @@ The data calls `Exec_Move` (46 triggers, three of them stops: `AI_Mover_5`, `AI_
 
 ## 5. In the engine
 
-`rabbids/gpe/mover/ai_mover.{h,cpp}` is the DLL's state machine with the object's words as fields and the single-precision order of the operations kept. The value that is not traced is the translation's default direction (taken as the zero vector, which the class defaults hold). `ZD_MOVER_TRACE=<hex key text|1>` prints, to stderr, each start, stop, first update, leg end and point of the movers whose object's key contains the text. `ZOMBI --headless --call OBJECT,CLASS,RANK,METHOD,ARG,T[,PERIOD]` makes a script call by hand (`scriptMethodCall`, the SCR call's 0x8C-byte stock), `--object-state` / `--object-matrix NAME[,NAME]` list the objects' places and axes.
+`Rabbids/Gameplay/AI_Mover.{h,cpp}` is the DLL's state machine with the object's words as fields and the single-precision order of the operations kept. The value that is not traced is the translation's default direction (taken as the zero vector, which the class defaults hold). `ZD_MOVER_TRACE=<hex key text|1>` prints, to stderr, each start, stop, first update, leg end and point of the movers whose object's key contains the text. `ZOMBI --headless --call OBJECT,CLASS,RANK,METHOD,ARG,T[,PERIOD]` makes a script call by hand (`scriptMethodCall`, the SCR call's 0x8C-byte stock), `--object-state` / `--object-matrix NAME[,NAME]` list the objects' places and axes.
 
 `tools/check_movers.py` (regress case `movers`) holds each combination to a single-precision model written from the decompiled functions, on the shipped objects in their levels:
 

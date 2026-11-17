@@ -6,7 +6,7 @@
 #include "Rabbids/Bunnies/BaseEnemy_Puppet.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
-#include "Rabbids/Gameplay/Interactive/interactive_objects_manager.h"
+#include "Rabbids/Gameplay/Interactive/InteractiveObjects.h"
 #include "Rabbids/Gameplay/Interactive/InteractiveTemplate.h"
 #include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"

@@ -1,7 +1,7 @@
 // rabbids::MiniMap's floors: the player's floor and the HUD's floors' indicator (docs/gameplay/minimap.md 4.6).
 #include "Rabbids/UserInterface/GamePad/MiniMap/MiniMap.h"
 #include "Rabbids/Flow/flow_log.h"
-#include "Rabbids/Gameplay/Scanner/MiniMap_Objective.h"
+#include "Rabbids/Gameplay/Scanner/ScannerPickableKinds.h"
 #include "Rabbids/UserInterface/Hud/HudDrc.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Managers/GameManager.h"

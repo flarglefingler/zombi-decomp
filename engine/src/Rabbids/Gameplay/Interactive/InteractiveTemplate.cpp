@@ -1,9 +1,17 @@
+// InteractiveTemplate.cpp (was interactive_template.cpp): the code of rabbids::InteractiveTemplate (hash 0x75865BC3,
+// registration 0x10161ED0, constructor 0x10161180), what the player can interact with: its reset (0x10161D40), its
+// registration with the interactive objects' manager on the first update (0x10161300), the player tests (0x10161400)
+// and the input that starts a use (0x101614C0). The class is in InteractiveTemplate.h; its derived callback class is
+// InteractiveCallback.h.
+//
+// Was: interactive_template.h / interactive_template.cpp (moved only).
+// Spec: docs/player.md (Interactions), docs/gpe/doors.md, docs/gameplay/loot.md.
 #include "Rabbids/Gameplay/Interactive/InteractiveTemplate.h"
 
 #include <algorithm>
 
 #include "Rabbids/Managers/ai_manager.h"
-#include "Rabbids/Gameplay/Interactive/interactive_objects_manager.h"
+#include "Rabbids/Gameplay/Interactive/InteractiveObjects.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
@@ -13,9 +21,18 @@ namespace Rabbids {
 
 namespace {
 
+// How long a single-press template takes no input after a use, in seconds (0x101614C0)
+constexpr f32 kCooldownSeconds = 2.0f;
+
+// The press modes pressMode() returns (+0x94, the header's list)
+constexpr i32 kPressSingle = 0;   // a single press
+constexpr i32 kPressHold = 1;     // a hold of holdTime()
+constexpr i32 kPressRelease = 2;  // on the release
+
 InteractiveObjectsManager* manager() {
-    const AIManager* m = AIManager::instance();
-    return m ? m->interactiveObjects() : nullptr;
+    const AIManager* aiManager = AIManager::instance();
+
+    return aiManager ? aiManager->interactiveObjects() : nullptr;
 }
 
 // FUN_1019A350: the player has an actor that's alive. [I] Health isn't modelled (docs/deviations.md
@@ -25,29 +42,31 @@ bool alive(const Player* player) { return player && player->actor; }
 }  // namespace
 
 InteractiveTemplate::InteractiveTemplate(const reflx::View& values, const char* className) {
-    Tuning t(values, className);
-    type_ = t.u("m_InteractiveTemplateType");
-    m_needToUseThirdPersonView = t.b("m_needToUseThirdPersonView");
-    m_CanUseInteractiveTemp = t.b("m_CanUseInteractiveTemp");
+    Tuning tuning(values, className);
+    type_ = tuning.u("m_InteractiveTemplateType");
+    m_needToUseThirdPersonView = tuning.b("m_needToUseThirdPersonView");
+    m_CanUseInteractiveTemp = tuning.b("m_CanUseInteractiveTemp");
     m_needToResetAimOrientation = values.boolField("m_needToResetAimOrientation").value_or(false);
-    Camera& c = camera_;
-    c.modeDefault = values.i32Field("m_CameraModeDefault").value_or(0);
-    c.actionDefault = values.i32Field("m_CameraActionDefault").value_or(0);
-    c.pivotDefault = values.boolField("m_CameraPivotDefault").value_or(false);
-    c.pivotDefaultOffset = values.vec3Field("m_CameraPivotDefaultOffset").value_or(Gear::Vec3{});
-    c.blendInDefault = values.f32Field("m_CameraBlendInTimeDefault").value_or(0.0f);
-    c.blendOutDefault = values.f32Field("m_CameraBlendOutTimeDefault").value_or(0.0f);
 
-    c.collisionDefault = values.boolField("m_CameraCollisionDefault").value_or(true);
-    c.mode = values.i32Field("m_CameraMode").value_or(-1);
-    c.pivot = values.keyField("m_CameraPivot").value_or(0);
-    c.action = values.i32Field("m_CameraAction").value_or(0);
-    c.collision = values.boolField("m_CameraCollision").value_or(true);
-    c.focale = values.f32Field("m_CameraFocale").value_or(-1.0f);
-    c.blendIn = values.f32Field("m_CameraBlendInTime").value_or(0.0f);
-    c.blendOut = values.f32Field("m_CameraBlendOutTime").value_or(0.0f);
-    c.viewControlled = values.boolField("m_CameraViewControlled").value_or(false);
-    values.f32x4Field("m_CameraViewControlledLimits", c.viewLimits);
+    Camera& cameraSettings = camera_;
+    cameraSettings.modeDefault = values.i32Field("m_CameraModeDefault").value_or(0);
+    cameraSettings.actionDefault = values.i32Field("m_CameraActionDefault").value_or(0);
+    cameraSettings.pivotDefault = values.boolField("m_CameraPivotDefault").value_or(false);
+    cameraSettings.pivotDefaultOffset = values.vec3Field("m_CameraPivotDefaultOffset").value_or(Gear::Vec3{});
+    cameraSettings.blendInDefault = values.f32Field("m_CameraBlendInTimeDefault").value_or(0.0f);
+    cameraSettings.blendOutDefault = values.f32Field("m_CameraBlendOutTimeDefault").value_or(0.0f);
+
+    cameraSettings.collisionDefault = values.boolField("m_CameraCollisionDefault").value_or(true);
+    cameraSettings.mode = values.i32Field("m_CameraMode").value_or(-1);
+    cameraSettings.pivot = values.keyField("m_CameraPivot").value_or(0);
+    cameraSettings.action = values.i32Field("m_CameraAction").value_or(0);
+    cameraSettings.collision = values.boolField("m_CameraCollision").value_or(true);
+    cameraSettings.focale = values.f32Field("m_CameraFocale").value_or(-1.0f);
+    cameraSettings.blendIn = values.f32Field("m_CameraBlendInTime").value_or(0.0f);
+    cameraSettings.blendOut = values.f32Field("m_CameraBlendOutTime").value_or(0.0f);
+    cameraSettings.viewControlled = values.boolField("m_CameraViewControlled").value_or(false);
+    values.f32x4Field("m_CameraViewControlledLimits", cameraSettings.viewLimits);
+
     for (size_t i = 0, n = values.arraySize("m_CollisionExclusionObject"); i < n; i++)
         m_CollisionExclusionObject.push_back(values.keyElement("m_CollisionExclusionObject", i).value_or(0));
 }
@@ -55,22 +74,25 @@ InteractiveTemplate::InteractiveTemplate(const reflx::View& values, const char* 
 InteractiveTemplate::~InteractiveTemplate() {
     // 0x10161220
     if (modifier) {
-        auto it = holders().find(modifier);
-        if (it != holders().end()) {
-            auto& v = it->second;
-            v.erase(std::remove(v.begin(), v.end(), this), v.end());
-            if (v.empty()) holders().erase(it);
+        auto entry = holders().find(modifier);
+        if (entry != holders().end()) {
+            auto& templates = entry->second;
+            templates.erase(std::remove(templates.begin(), templates.end(), this), templates.end());
+            if (templates.empty()) holders().erase(entry);
         }
     }
 
-    if (InteractiveObjectsManager* m = manager()) m->unregisterTemplate(this, true);
+    if (InteractiveObjectsManager* interactiveManager = manager()) interactiveManager->unregisterTemplate(this, true);
 }
 
 void InteractiveTemplate::reset() {
     // 0x10161D40
     used_ = false;
-    if (registered_)
-        if (InteractiveObjectsManager* m = manager()) m->unregisterTemplate(this, true);
+    if (registered_) {
+        if (InteractiveObjectsManager* interactiveManager = manager())
+            interactiveManager->unregisterTemplate(this, true);
+    }
+
     cancelled_ = registered_ = false;
     inUse_ = false;
     user_ = nullptr;
@@ -105,15 +127,16 @@ std::unordered_map<MDF*, std::vector<InteractiveTemplate*>>& InteractiveTemplate
 void InteractiveTemplate::callbackBeforeDestroy(ai::Model* owner) {
     // The class's callback (0x10152620 for a door, 0x10183C70 for a workbench, 0x10161150's base): vt+0xF4 of
     // each template its modifier holds
-    auto it = holders().find(owner->modifier);
-    if (it == holders().end()) return;
-    const std::vector<InteractiveTemplate*> held = it->second;
-    for (InteractiveTemplate* t : held) t->beforeDestroy();
+    auto entry = holders().find(owner->modifier);
+    if (entry == holders().end()) return;
+
+    const std::vector<InteractiveTemplate*> held = entry->second;
+    for (InteractiveTemplate* heldTemplate : held) heldTemplate->beforeDestroy();
 }
 
 void InteractiveTemplate::beforeDestroy() {
     // 0x101613D0
-    if (InteractiveObjectsManager* m = manager()) m->unregisterTemplate(this, true);
+    if (InteractiveObjectsManager* interactiveManager = manager()) interactiveManager->unregisterTemplate(this, true);
 }
 
 void InteractiveTemplate::update(f32 dt) {
@@ -121,17 +144,17 @@ void InteractiveTemplate::update(f32 dt) {
     // Registered once, on the first update ([I] the original dereferences the manager without a
     // check)
     if (!registered_) {
-        if (InteractiveObjectsManager* m = manager()) m->registerTemplate(this);
+        if (InteractiveObjectsManager* interactiveManager = manager()) interactiveManager->registerTemplate(this);
         registered_ = true;
     }
 
     input(dt);
 }
 
-void InteractiveTemplate::select(bool sel, Player* player) {
+void InteractiveTemplate::select(bool isSelected, Player* player) {
     // 0x100F64C0
     if (!used_) user_ = player;
-    selected_ = sel;
+    selected_ = isSelected;
 }
 
 i32 InteractiveTemplate::ignoredCount() const { return i32(exclusions_.size()) + (object ? 1 : 0); }
@@ -147,10 +170,13 @@ bool InteractiveTemplate::canInteract(Player* player) {
     // 0x10161400: the player's actor's puppet of kind 0 (+0xBC vt+0x94(0)) in deep water
     // (0x10273F60), read first
     bool deep = false;
-    if (player && player->actor)
-        if (Puppet* p = player->actor->puppet() ? player->actor->puppet()->puppetOfKind(0) : nullptr)
-            deep = p->inDeepWater();
+    if (player && player->actor) {
+        if (Puppet* puppet = player->actor->puppet() ? player->actor->puppet()->puppetOfKind(0) : nullptr)
+            deep = puppet->inDeepWater();
+    }
+
     if (!alive(player)) return false;
+
     PlayableActor& actor = *player->actor;
     if (actor.currentInteraction() == this) return false;
     if (m_needToUseThirdPersonView && actor.inCrouchArea()) return false;
@@ -188,7 +214,7 @@ void InteractiveTemplate::input(f32 dt) {
     // 0x101614C0
     if (cooldown_) {
         cooldownTime_ = dt + cooldownTime_;
-        if (2.0f < cooldownTime_) {
+        if (kCooldownSeconds < cooldownTime_) {
             cooldown_ = false;
             cooldownTime_ = 0;
         }
@@ -196,8 +222,11 @@ void InteractiveTemplate::input(f32 dt) {
 
     if (!user_ || cooldown_) return;
     if (!alive(user_)) return;
-    const PlayerManager& ctrl = *user_->controller;
-    const i32 a = primaryAction(), b = secondaryAction();
+
+    const PlayerManager& controller = *user_->controller;
+    const i32 primary = primaryAction();
+    const i32 secondary = secondaryAction();
+
     if (useAtOnce()) {
         if (inUse_) return;
         startUseFor(user_);
@@ -205,26 +234,26 @@ void InteractiveTemplate::input(f32 dt) {
         return;
     }
 
-    if (a == -1) return;
+    if (primary == -1) return;
 
     // The binding's edge (just pressed or released) while it's held now (FUN_10006980, the binding's
     // vt+0x20 and vt+0x1C), action enabled in the controller's mode 0 (0x1000A7B0), no screen up.
     // (Action 0x16's aim block isn't these classes': not mirrored.)
-    auto pressed = [&](i32 action) { return action >= 0 && ctrl.pressed(u32(action)); };
+    auto pressed = [&](i32 action) { return action >= 0 && controller.pressed(u32(action)); };
     switch (pressMode()) {
-        case 0: {  // a single press
-            bool p = pressed(a);
-            if (!p && b != -1) p = pressed(b);
-            if (!inUse_ && p) {
+        case kPressSingle: {
+            bool triggered = pressed(primary);
+            if (!triggered && secondary != -1) triggered = pressed(secondary);
+            if (!inUse_ && triggered) {
                 startUseFor(user_);
-                cooldown_ = true;  // 2 s before this template takes input again
+                cooldown_ = true;  // 2 s before this template takes input again (kCooldownSeconds)
             }
 
             return;
         }
-        case 1: {  // a hold of holdTime(); [I] the hold bar (0x10161B70) and the third-person view
-                   // reset aren't mirrored: no HUD, no third person
-            if (!inUse_ && holdArmed_ && ctrl.held(u32(a))) {
+        case kPressHold: {  // a hold of holdTime(); [I] the hold bar (0x10161B70) and the third-person view
+                            // reset aren't mirrored: no HUD, no third person
+            if (!inUse_ && holdArmed_ && controller.held(u32(primary))) {
                 holdTime_ = holdTime_ + dt;
                 if (holdTime_ < holdTime()) return;
                 startUseFor(user_);
@@ -235,12 +264,13 @@ void InteractiveTemplate::input(f32 dt) {
             }
 
             forced_ = false;
-            if (!holdArmed_ && (ctrl.pressed(u32(a)) || ctrl.released(u32(a)))) holdArmed_ = true;
+            if (!holdArmed_ && (controller.pressed(u32(primary)) || controller.released(u32(primary))))
+                holdArmed_ = true;
             return;
         }
-        case 2:  // on the release
+        case kPressRelease:  // on the release
             if (inUse_) return;
-            if (ctrl.released(u32(a))) startUseFor(user_);
+            if (controller.released(u32(primary))) startUseFor(user_);
             return;
         default:
             return;

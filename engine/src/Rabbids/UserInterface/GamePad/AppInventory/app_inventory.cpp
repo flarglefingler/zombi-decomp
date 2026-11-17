@@ -8,7 +8,7 @@
 #include "Rabbids/Behaviours/Player/PlayerWeapons.h"
 #include "Rabbids/UserInterface/GamePad/APPQuestItems.h"
 #include "Rabbids/UserInterface/GamePad/APPNotebook.h"
-#include "Rabbids/Gameplay/Loot/loot_trace.h"
+#include "Rabbids/Gameplay/Loot/AI_InteractiveObjectCallback.h"
 #include "Rabbids/UserInterface/Hud/HudBagItem.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
 #include "Rabbids/Library/Library.h"

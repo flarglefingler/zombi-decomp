@@ -129,8 +129,8 @@ path	docs/after-finishing/cleanup-plan.md	gear/Types.h
 path	docs/after-finishing/cleanup-plan.md	gear/diagnostics
 path	docs/after-finishing/cleanup-plan.md	gear/math.h
 path	docs/after-finishing/cleanup-plan.md	gear/types.h
-path	docs/after-finishing/cleanup-plan.md	gpe/crouch_area.h
-path	docs/after-finishing/cleanup-plan.md	gpe/minimap/minimap_area_text.cpp
+path	docs/after-finishing/cleanup-plan.md	gpe/MovementAreas.h
+path	docs/after-finishing/cleanup-plan.md	gpe/minimap/MiniMapElements.cpp
 path	docs/after-finishing/cleanup-plan.md	host
 path	docs/after-finishing/cleanup-plan.md	host/app/Main.cpp
 path	docs/after-finishing/cleanup-plan.md	host/inspect

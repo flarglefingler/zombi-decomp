@@ -5,7 +5,7 @@
 
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
 #include "Rabbids/UserInterface/GamePad/APPQuestItems.h"
-#include "Rabbids/Gameplay/Loot/ai_interactive_object_callback.h"
+#include "Rabbids/Gameplay/Loot/AI_InteractiveObjectCallback.h"
 #include "Rabbids/UserInterface/Hud/HudBagItem.h"
 #include "Rabbids/Player/Inventory.h"
 #include "Rabbids/Library/Library.h"
