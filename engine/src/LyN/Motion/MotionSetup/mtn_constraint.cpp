@@ -2,9 +2,8 @@
 
 #include "MotionLibrary/Body.h"
 #include "MotionLibrary/RigidBody.h"
-#include "MotionLibrary/Joints/JointHinge.h"
-#include "MotionLibrary/Joints/joint_point_to_point.h"
-#include "MotionLibrary/Joints/joint_spherical.h"
+#include "MotionLibrary/Joints/Constraint.h"
+#include "MotionLibrary/Joints/JointSpherical.h"
 #include "MotionLibrary/MotWorld.h"
 #include "Motion/MotionSetup/File.h"
 #include "Motion/Joint.h"

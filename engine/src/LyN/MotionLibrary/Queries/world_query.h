@@ -68,7 +68,7 @@ QueryResult castRayWorld(const World& world, Vec3 origin, Vec3 dir, f32 length, 
 QueryResult castRayBodies(const std::vector<Body*>& candidates, Vec3 origin, Vec3 dir, f32 length, u32 maxHits,
                           const QueryFilter& filter);
 
-// The sweeps (MotionLibrary/Queries/world_sweeps.cpp): a sphere's or a capsule's descriptor in the world, its
+// The sweeps (MotionLibrary/Queries/Sweeps.cpp): a sphere's or a capsule's descriptor in the world, its
 // box at the start (0x87DCB0, 0x87D810), swept along the unit direction over the length against
 // the world's bodies or the given candidates (0x8D47F0, 0x8D3950)
 SphereDescriptor sphereDescriptor(Vec3 centre, f32 radius, Vec3 dir, f32 length);

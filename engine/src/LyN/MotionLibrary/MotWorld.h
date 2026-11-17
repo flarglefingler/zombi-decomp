@@ -109,7 +109,7 @@ public:
     void removeConstraint(Constraint& constraint);
 
     // The CCD set (S+0x7C: a tree of body pointers, here ordered by the bodies' serials [I]): the
-    // enabled bodies of the world with a shape entry of the flag 0x10 (MotionLibrary/Queries/CcdPass.h walks it).
+    // enabled bodies of the world with a shape entry of the flag 0x10 (MotionLibrary/Queries/Sweeps.h walks it).
     // The listeners' events 4 / 5 (0x890EB0 -> 0x892AF0, 0x8934C0) add and take out a body whose
     // flag changed; entering the world (0x892AE0) and being enabled add it, leaving and being
     // disabled (0x8934B0) take it out

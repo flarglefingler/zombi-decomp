@@ -3,14 +3,21 @@
 #include "MotionLibrary/Math.h"
 #include "MotionLibrary/RigidBody.h"
 #include "MotionLibrary/Solver/solver_rows.h"
+#include "MotionLibrary/Joints/Constraint.h"
 
-// The rows the joints' setups share (docs/formats/motion_library.md 5.2, 5.4): the anchor's 3D block
-// (0x936030's, 0x9363C0's first part), a limit (0x954C20), a bounded motor (0x955D40) and the
-// orientation motor (0x9557D0). Each row takes the next λ slot when it's made.
+// JointRows (header): JointRowContext, JointBodies, CcdConstraint.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   joint_rows.h                      JointRowContext, JointBodies
+//   joint_ccd.h                       CcdConstraint
+
 namespace LyN::MotionLibrary {
 
 class Body;
 
+// The rows the joints' setups share (docs/formats/motion_library.md 5.2, 5.4): the anchor's 3D block
+// (0x936030's, 0x9363C0's first part), a limit (0x954C20), a bounded motor (0x955D40) and the
+// orientation motor (0x9557D0). Each row takes the next λ slot when it's made.
 // The solve's constants for the joints: 1/h, h, and the joints' factor (0.4 in the velocity pass:
 // the solver's flags (S+0x34 & 0x18000000) == 0x8000000; 0 otherwise)
 struct JointRowContext {
@@ -55,5 +62,26 @@ void addMotorRow(JointRowContext& c, const JointBodies& j, u32 mode, V4 axis, V4
 // through the anchor's routines, whose linear part is I too (docs/known-bugs.md #75)
 void addOrientationMotor(JointRowContext& c, const JointBodies& j, V4 maxVelocity, V4 maxForce, const Matrix3& target,
                          const Matrix3& rel, const M34& rotationA);
+
+// The library's CCD constraint (library kind 6: 0x918AD0, vtable 0xCB3580, 0x80 bytes;
+// docs/formats/motion_library.md 7): a one-sided distance limit between a fast small body and a
+// shape its cast met, made for one step by the CCD pass (MotionLibrary/Queries/Sweeps.h) and freed after the
+// solve. It holds the two contact points in their bodies' frames (+0x50 on A, +0x60 on B) and the
+// normal from A to B (+0x70); its rows are a type 2 (B static) or type 3 normal row (0x937120)
+// whose bias lets the bodies close the gap and an allowed penetration in one step, with no
+// restitution and no friction.
+struct CcdConstraint final : Constraint {
+    // 0x918AD0(0, body, hit, &P, &N, &d): `body` the cast shape's body, `hit` the body it met, `point`
+    // the point on the hit body's shape, `normal` the normal from the hit body's shape to the cast
+    // shape's and `separation` the distance along it (the cast shape's own point is P + N·d). The
+    // bodies are put in a pair's order (0x8777A0); when `body` comes first the normal is turned.
+    CcdConstraint(Body& body, Body& hit, Vec3 point, Vec3 normal, f32 separation);
+
+    Type type() const override { return Constraint::kCcd; }
+    void setupRows(JointRowContext& c) override;  // 0x937120
+
+    V4 pointA, pointB;  // +0x50, +0x60: in the bodies' frames, w cleared
+    V4 normal;          // +0x70: from A to B
+};
 
 }  // namespace LyN::MotionLibrary

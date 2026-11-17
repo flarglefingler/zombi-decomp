@@ -2,7 +2,7 @@
 
 #include "CRuntime/Qsort.h"
 #include "MotionLibrary/Body.h"
-#include "MotionLibrary/Joints/constraint.h"
+#include "MotionLibrary/Joints/Constraint.h"
 #include "MotionLibrary/Collision/Contacts.h"
 #include "MotionLibrary/RigidBody.h"
 #include "MotionLibrary/Solver/solver.h"

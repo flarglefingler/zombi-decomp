@@ -3,7 +3,7 @@
 #include <algorithm>
 
 #include "MotionLibrary/Body.h"
-#include "MotionLibrary/Collision/overlap_tests.h"
+#include "MotionLibrary/Collision/Overlaps.h"
 #include "MotionLibrary/Queries/query_filter.h"
 #include "MotionLibrary/Shapes/shape_box.h"
 #include "MotionLibrary/Shapes/shape_sphere.h"

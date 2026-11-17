@@ -11,7 +11,7 @@
 #include <cmath>
 
 #include "MotionLibrary/Body.h"
-#include "MotionLibrary/Queries/mesh_candidates.h"
+#include "MotionLibrary/Queries/ContactMeshQueries.h"
 #include "MotionLibrary/Shapes/shape_mesh.h"
 
 namespace LyN::MotionLibrary {
@@ -80,7 +80,7 @@ bool rayTriangle(const Triangle& tri, Vec3 o, Vec3 delta, f32& t) {
     return t >= 0.0f && dd >= t * t;
 }
 
-// The triangles the segment may cross (the tree's walk 0x886F60, no extents; mesh_candidates.h), in the
+// The triangles the segment may cross (the tree's walk 0x886F60, no extents; ContactMeshQueries.h), in the
 // walk's order
 template <class Fn>
 void candidates(const ShapeMesh& m, const RayDescriptor& r, Fn&& fn) {

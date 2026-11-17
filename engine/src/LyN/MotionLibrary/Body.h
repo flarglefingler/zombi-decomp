@@ -190,7 +190,7 @@ public:
     std::vector<ContactRecord*> records;
 
     // +0x64: its overlap records (a zone's pairs), as a list from the ring's head (MotionLibrary/Collision/
-    // overlap_record.h: linkOverlap, unlinkOverlap)
+    // Overlaps.h: linkOverlap, unlinkOverlap)
     std::vector<OverlapRecord*> overlaps;
 
     // +0x68: the joints it's in, in the order they were linked (0x903250(2); a joint to the world

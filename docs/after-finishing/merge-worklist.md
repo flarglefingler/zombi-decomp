@@ -719,6 +719,8 @@ Batches (about 50 sources each, cut between groups): **5.1a** (47 sources: `Body
 
 **Status (5.1b merged and rewritten, 2026-11-17)**: `CollideConvex`, `CollideMesh`, `CollideSphere`, `Narrowphase`, `Contacts` and `Gjk` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.1b"); all are built with `-ffp-contract=off`. `Narrowphase` and `Gjk` went through a temporary name (case-only targets); the old `gjk_simplex` source is in a nested namespace (`LyN::MotionLibrary::Gjk`), so `Gjk.cpp` switches namespace between parts. The rewrite (12 files, 2,717 to 3,014 lines) cut no function either. 5.1c and 5.1d are next.
 
+**Status (5.1c merged, 2026-11-17)**: `Overlaps`, `JointSpherical`, `Constraint`, `JointRows`, `Sweeps`, `ContactQueries` and `ContactMeshQueries` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.1c"); all built with `-ffp-contract=off`, all in one namespace. `Constraint` went through a temporary name (the target differs from the old `constraint` source by case only); three headers put a type before its first user (`Sweeps.h`, `Overlaps.h`, `ContactQueries.h`).
+
 Groups (the folder is the target's folder; a file that only moves is not listed):
 
 `LyN/MotionLibrary/`

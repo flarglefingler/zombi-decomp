@@ -4,9 +4,8 @@
 
 #include "CRuntime/Qsort.h"
 #include "MotionLibrary/Body.h"
-#include "MotionLibrary/Collision/overlap_record.h"
+#include "MotionLibrary/Collision/Overlaps.h"
 #include "MotionLibrary/Shapes/ShapesShape.h"
-#include "MotionLibrary/Collision/overlap_tests.h"
 #include "MotionLibrary/Collision/CollideBox.h"
 #include "MotionLibrary/Collision/CollideConvex.h"
 #include "MotionLibrary/Collision/CollideMesh.h"

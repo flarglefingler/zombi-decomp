@@ -212,22 +212,15 @@ add_library(zd_engine STATIC
   src/LyN/MotionLibrary/Collision/Narrowphase.cpp
   src/LyN/MotionLibrary/Collision/Contacts.cpp
   src/LyN/MotionLibrary/Collision/Broadphase.cpp
-  src/LyN/MotionLibrary/Collision/overlap_record.cpp
-  src/LyN/MotionLibrary/Collision/overlap_tests.cpp
-  src/LyN/MotionLibrary/Collision/overlap_mesh_box.cpp
-  src/LyN/MotionLibrary/Collision/overlap_mesh_sphere.cpp
-  src/LyN/MotionLibrary/Collision/overlap_triangle_box.cpp
+  src/LyN/MotionLibrary/Collision/Overlaps.cpp
   src/LyN/MotionLibrary/Solver/island.cpp
   src/LyN/MotionLibrary/Solver/island_manager.cpp
   src/LyN/MotionLibrary/Solver/solver_rows.cpp
   src/LyN/MotionLibrary/Solver/solver_contacts.cpp
   src/LyN/MotionLibrary/Solver/solver.cpp
-  src/LyN/MotionLibrary/Joints/constraint.cpp
-  src/LyN/MotionLibrary/Joints/joint_rows.cpp
-  src/LyN/MotionLibrary/Joints/cone_limit.cpp
-  src/LyN/MotionLibrary/Joints/joint_point_to_point.cpp
-  src/LyN/MotionLibrary/Joints/JointHinge.cpp
-  src/LyN/MotionLibrary/Joints/joint_spherical.cpp
+  src/LyN/MotionLibrary/Joints/Constraint.cpp
+  src/LyN/MotionLibrary/Joints/JointRows.cpp
+  src/LyN/MotionLibrary/Joints/JointSpherical.cpp
   src/LyN/MotionLibrary/Queries/ray_near.cpp
   src/LyN/MotionLibrary/Queries/ray_sphere.cpp
   src/LyN/MotionLibrary/Queries/ray_box.cpp
@@ -235,19 +228,10 @@ add_library(zd_engine STATIC
   src/LyN/MotionLibrary/Queries/ray_hull.cpp
   src/LyN/MotionLibrary/Queries/ray_mesh.cpp
   src/LyN/MotionLibrary/Queries/world_query.cpp
-  src/LyN/MotionLibrary/Queries/world_sweeps.cpp
-  src/LyN/MotionLibrary/Queries/contact_query.cpp
-  src/LyN/MotionLibrary/Queries/contact_shapes.cpp
-  src/LyN/MotionLibrary/Queries/contact_round.cpp
-  src/LyN/MotionLibrary/Queries/contact_polytope.cpp
-  src/LyN/MotionLibrary/Queries/contact_mesh.cpp
-  src/LyN/MotionLibrary/Queries/contact_box.cpp
-  src/LyN/MotionLibrary/Queries/box_descriptor.cpp
-  src/LyN/MotionLibrary/Joints/joint_ccd.cpp
-  src/LyN/MotionLibrary/Queries/CcdPass.cpp
+  src/LyN/MotionLibrary/Queries/Sweeps.cpp
+  src/LyN/MotionLibrary/Queries/ContactQueries.cpp
+  src/LyN/MotionLibrary/Queries/ContactMeshQueries.cpp
   src/LyN/MotionLibrary/Queries/world_overlaps.cpp
-  src/LyN/MotionLibrary/Queries/sweep_shapes.cpp
-  src/LyN/MotionLibrary/Queries/sweep_mesh.cpp
   src/LyN/CRuntime/Libm.cpp
   src/LyN/CRuntime/Qsort.cpp
   src/LyN/Skeleton/Skeleton.cpp
@@ -509,20 +493,15 @@ set_source_files_properties(src/LyN/Motion/MotionSetup/MotionBody.cpp src/LyN/Mo
                             src/LyN/MotionLibrary/Shapes/shape_mesh.cpp src/LyN/MotionLibrary/Shapes/mesh_data.cpp src/LyN/MotionLibrary/Shapes/mesh_tree.cpp src/LyN/MotionLibrary/Shapes/mesh_tree_walk.cpp src/LyN/CRuntime/Libm.cpp
                             src/LyN/MotionLibrary/Collision/CollideTriangle.cpp src/LyN/MotionLibrary/Collision/CollideMesh.cpp
                             src/LyN/MotionLibrary/Collision/Polytope.cpp src/LyN/MotionLibrary/Collision/PolytopeContacts.cpp src/LyN/MotionLibrary/Collision/Gjk.cpp src/LyN/MotionLibrary/Collision/CollideBox.cpp src/LyN/MotionLibrary/Collision/CollideSphere.cpp src/LyN/MotionLibrary/Collision/CollideConvex.cpp
-                            src/LyN/MotionLibrary/Collision/Narrowphase.cpp src/LyN/MotionLibrary/Collision/Contacts.cpp src/LyN/MotionLibrary/Collision/Broadphase.cpp src/LyN/MotionLibrary/Collision/overlap_record.cpp src/LyN/MotionLibrary/Collision/overlap_tests.cpp
-                            src/LyN/MotionLibrary/Collision/overlap_mesh_box.cpp src/LyN/MotionLibrary/Collision/overlap_mesh_sphere.cpp src/LyN/MotionLibrary/Collision/overlap_triangle_box.cpp
+                            src/LyN/MotionLibrary/Collision/Narrowphase.cpp src/LyN/MotionLibrary/Collision/Contacts.cpp src/LyN/MotionLibrary/Collision/Broadphase.cpp src/LyN/MotionLibrary/Collision/Overlaps.cpp
                             src/LyN/MotionLibrary/Solver/island.cpp src/LyN/MotionLibrary/Solver/island_manager.cpp src/LyN/MotionLibrary/Solver/solver_rows.cpp
                             src/LyN/MotionLibrary/Solver/solver_contacts.cpp src/LyN/MotionLibrary/Solver/solver.cpp src/LyN/CRuntime/Qsort.cpp
-                            src/LyN/MotionLibrary/Joints/constraint.cpp src/LyN/MotionLibrary/Joints/joint_rows.cpp src/LyN/MotionLibrary/Joints/cone_limit.cpp
-                            src/LyN/MotionLibrary/Joints/joint_point_to_point.cpp src/LyN/MotionLibrary/Joints/JointHinge.cpp src/LyN/MotionLibrary/Joints/joint_spherical.cpp
+                            src/LyN/MotionLibrary/Joints/Constraint.cpp src/LyN/MotionLibrary/Joints/JointRows.cpp src/LyN/MotionLibrary/Joints/JointSpherical.cpp
                             src/LyN/MotionLibrary/Queries/ray_near.cpp src/LyN/MotionLibrary/Queries/ray_sphere.cpp src/LyN/MotionLibrary/Queries/ray_box.cpp
                             src/LyN/MotionLibrary/Queries/ray_capsule.cpp src/LyN/MotionLibrary/Queries/ray_hull.cpp src/LyN/MotionLibrary/Queries/ray_mesh.cpp
-                            src/LyN/MotionLibrary/Queries/world_query.cpp src/LyN/MotionLibrary/Queries/world_sweeps.cpp
-                            src/LyN/MotionLibrary/Queries/contact_query.cpp src/LyN/MotionLibrary/Queries/contact_shapes.cpp src/LyN/MotionLibrary/Queries/contact_round.cpp src/LyN/MotionLibrary/Queries/contact_polytope.cpp src/LyN/MotionLibrary/Queries/contact_mesh.cpp
-                            src/LyN/MotionLibrary/Queries/contact_box.cpp src/LyN/MotionLibrary/Queries/box_descriptor.cpp
-                            src/LyN/MotionLibrary/Joints/joint_ccd.cpp src/LyN/MotionLibrary/Queries/CcdPass.cpp
+                            src/LyN/MotionLibrary/Queries/world_query.cpp src/LyN/MotionLibrary/Queries/Sweeps.cpp
+                            src/LyN/MotionLibrary/Queries/ContactQueries.cpp src/LyN/MotionLibrary/Queries/ContactMeshQueries.cpp
   src/LyN/MotionLibrary/Queries/world_overlaps.cpp
-                            src/LyN/MotionLibrary/Queries/sweep_shapes.cpp src/LyN/MotionLibrary/Queries/sweep_mesh.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And the occluders (0x4A4820, 0x4A4C80, 0x4A3A40, 0x4A5D60, 0xB72F10, the matrix routines 0x478AA0 ...: scalar SSE, no fused multiply-adds), which the golden compares to the bit.
 set_source_files_properties(src/LyN/K3D/Occluder/hull.cpp src/LyN/K3D/Occluder/occluder.cpp src/LyN/K3D/Occluder/OccluderNarrow.cpp src/LyN/K3D/Occluder/occluder_select.cpp src/LyN/K3D/Occluder/occluder_file.cpp src/LyN/K3D/Occluder/occlusion_view.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
