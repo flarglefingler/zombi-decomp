@@ -116,28 +116,34 @@ private:
     // turned, back to the summary
     void input();
 
+    // The touch's "no zone" index (the touch holds 0x80 zones; a made one is below: 0x10235E00, 0x102346D0)
+    static constexpr u32 kNoZone = 0x80;
+
     std::array<std::vector<Page>, kLists> lists_;  // +0xD8, +0xE8, +0xF8, +0x108, +0x118
-    f32 m_distanceToSlide = 0;   // +0x128 m_distanceToSlide
-    f32 m_flipSpeed = 0;         // +0x12C m_flipSpeed
-    f32 m_gotoPageSpeed = 0;     // +0x130 m_gotoPageSpeed
-    bool ready_ = false;        // +0x134
-    HudDrc* hudDrc_ = nullptr;  // +0x138
-    u32 summaryZone_ = 0x80;    // +0x13C
-    std::unique_ptr<HudElement> summary_;  // +0x140 dps_notebook_summary
+    f32 m_distanceToSlide = 0;                     // +0x128 m_distanceToSlide
+    f32 m_flipSpeed = 0;                           // +0x12C m_flipSpeed
+    f32 m_gotoPageSpeed = 0;                       // +0x130 m_gotoPageSpeed
+    bool ready_ = false;                           // +0x134
+    HudDrc* hudDrc_ = nullptr;                     // +0x138
+    u32 summaryZone_ = kNoZone;                    // +0x13C
+    std::unique_ptr<HudElement> summary_;          // +0x140 dps_notebook_summary
+
     struct Entry {
-        i32 firstPage = -1;  // +0: its section's first page of the book, −1 none
-        u32 zone = 0x80;     // +4
+        i32 firstPage = -1;                   // +0: its section's first page of the book, -1 none
+        u32 zone = kNoZone;                   // +4
         std::unique_ptr<HudElement> element;  // +8 dps_notebook_entry_<n>
     };
 
-    std::array<Entry, 5> entries_;            // +0x144
-    i32 pageCount_ = 0;                       // +0x180
-    i32 page_ = 0;                            // +0x184: FIRe's NotebookPage
-    bool flipLeft_ = false, flipRight_ = false;  // +0x188, +0x189
-    i32 gotoPage_ = -1;                       // +0x18C
-    Gear::Vec3 lastStick_{};                  // +0x190
-    i32 summarySelection_ = 0;                // +0x19C
-    u32 leftZone_ = 0x80, rightZone_ = 0x80;  // +0x1A0, +0x1A4
+    std::array<Entry, kLists> entries_;  // +0x144: one for each list
+    i32 pageCount_ = 0;                  // +0x180
+    i32 page_ = 0;                       // +0x184: FIRe's NotebookPage
+    bool flipLeft_ = false;              // +0x188
+    bool flipRight_ = false;             // +0x189
+    i32 gotoPage_ = -1;                  // +0x18C
+    Gear::Vec3 lastStick_{};             // +0x190
+    i32 summarySelection_ = 0;           // +0x19C
+    u32 leftZone_ = kNoZone;             // +0x1A0
+    u32 rightZone_ = kNoZone;            // +0x1A4
 };
 
 }  // namespace Rabbids

@@ -28,6 +28,33 @@ struct Player;
 
 class DRCApplication : public ai::Model {
 public:
+    // +0xD0's bits: the screen's phases (opening, shown, closing: one at a time, 0x8, 0x10, 0x20), done (1: set by
+    // the closing phase) and ready (2: vt+0x80 said so)
+    static constexpr u32 kScreenDone = 1;
+    static constexpr u32 kScreenReady = 2;
+    static constexpr u32 kScreenOpening = 8;
+    static constexpr u32 kScreenShown = 0x10;
+    static constexpr u32 kScreenClosing = 0x20;
+
+    // m_status (+0x60): 0 off, 1 on, 2 closing, 3 opening
+    static constexpr i32 kStatusOff = 0;
+    static constexpr i32 kStatusOn = 1;
+    static constexpr i32 kStatusClosing = 2;
+    static constexpr i32 kStatusOpening = 3;
+
+    // The key guide: seven icons (+0x70..+0x88) and the actions the applications share (the DLL's own numbers, the
+    // glyph and label tables of iconGlyph / iconLabel are indexed by them): 1 the close key (Q), 0xB and 0xC the
+    // carousel's two keys (C and V)
+    static constexpr i32 kKeyGuideSlots = 7;
+    static constexpr i32 kKeyGuideActionClose = 1;
+    static constexpr i32 kKeyGuideActionCarouselC = 0xB;
+    static constexpr i32 kKeyGuideActionCarouselV = 0xC;
+
+    // The constructor's defaults: the type of an application the manager does not list (0x21, the table's size) and
+    // the seconds the shown phase lasts (+0x90, 10)
+    static constexpr i32 kUnlistedType = 0x21;
+    static constexpr f32 kDefaultShownSeconds = 10;
+
     // 0x101CE120 with the reflected m_status and m_nameID
     explicit DRCApplication(const reflx::View& values);
 
@@ -122,14 +149,14 @@ public:
     // vt+0x98 (0x101CF050): the shown phase (+0xD0: 0x10, 8 and 0x20 cleared)
     virtual void shownStart(f32 dt) {
         (void)dt;
-        flags_ = (flags_ & ~0x28u) | 0x10;
+        flags_ = (flags_ & ~(kScreenOpening | kScreenClosing)) | kScreenShown;
     }
 
     // vt+0x9C (0x101CF030): the opening phase (+0xD0: 8, 0x10 and 0x20 cleared), m_status 3
     virtual void openingStart(f32 dt) {
         (void)dt;
-        flags_ = (flags_ & ~0x30u) | 8;
-        m_status = 3;
+        flags_ = (flags_ & ~(kScreenShown | kScreenClosing)) | kScreenOpening;
+        m_status = kStatusOpening;
     }
 
     // vt+0xA0 (0x101CF070): once, the closing phase (+0xD0: 0x20, 8 and 0x10 cleared), m_status 2,
@@ -141,16 +168,16 @@ public:
     virtual bool vtA4() const { return false; }
 
     // vt+0xA8 (0x101CF500): +0xC0
-    virtual void fieldC0Set(i32 v) { fieldC0_ = v; }
+    virtual void fieldC0Set(i32 value) { fieldC0_ = value; }
 
     // 0x101CF340 / 0x101CF320: where the application writes its result (+0xB8: a door lock's
     // succeeded, +0x3D5; the mashing's closing writes it) and a second flag (+0xBC: a lock's +0x3E0;
     // [I] what writes through it isn't traced)
-    void resultPointerSet(bool* p) { resultPointer_ = p; }
-    void closedPointerSet(bool* p) { closedPointer_ = p; }
+    void resultPointerSet(bool* result) { resultPointer_ = result; }
+    void closedPointerSet(bool* closed) { closedPointer_ = closed; }
 
     // +0xD0's 1 cleared (a door lock's use, before its application opens)
-    void doneClear() { flags_ &= ~1u; }
+    void doneClear() { flags_ &= ~kScreenDone; }
 
     // 0x101CF150: the application's notice, its manager's sound helper's (+0x68, the manager's
     // +0x410, set by the readiness) item at the game player's camera
@@ -169,37 +196,37 @@ public:
         type_ = type;
     }
 
-    DRCManager* manager() const { return manager_; }  // +0x94
-    i32 type() const { return type_; }                // +0xC8
-    bool on() const { return on_; }                   // +0xA4
-    bool shown() const { return (flags_ & 0x10) != 0; }  // +0xD0's shown phase
-    bool isReady() const { return (flags_ & 2) != 0; }
-    bool done() const { return (flags_ & 1) != 0; }   // +0xD0's 1
-    i32 status() const { return m_status; }            // m_status (+0x60)
-    Player* player() const { return player_; }     // +0x98
-    f32 onTime() const { return onTime_; }            // +0xA8
+    DRCManager* manager() const { return manager_; }             // +0x94
+    i32 type() const { return type_; }                           // +0xC8
+    bool on() const { return on_; }                              // +0xA4
+    bool shown() const { return (flags_ & kScreenShown) != 0; }  // +0xD0's shown phase
+    bool isReady() const { return (flags_ & kScreenReady) != 0; }
+    bool done() const { return (flags_ & kScreenDone) != 0; }    // +0xD0's 1
+    i32 status() const { return m_status; }                      // m_status (+0x60)
+    Player* player() const { return player_; }                   // +0x98
+    f32 onTime() const { return onTime_; }                       // +0xA8
 
 protected:
-    i32 m_status = 0;                 // m_status (+0x60)
-    i32 m_nameID = -1;                // m_nameID (+0x64)
-    f32 time_ = 0;                   // +0x8C: the time on (the phases')
-    f32 duration_ = 10;              // +0x90 (the constructor's 10)
-    DRCManager* manager_ = nullptr;  // +0x94
-    Player* player_ = nullptr;    // +0x98
+    i32 m_status = kStatusOff;             // m_status (+0x60)
+    i32 m_nameID = -1;                     // m_nameID (+0x64)
+    f32 time_ = 0;                         // +0x8C: the time on (the phases')
+    f32 duration_ = kDefaultShownSeconds;  // +0x90 (the constructor's 10)
+    DRCManager* manager_ = nullptr;        // +0x94
+    Player* player_ = nullptr;             // +0x98
     PlayerManager* controller_ = nullptr;  // +0xA0: the game player's controller (+0x34; [I] the
                                            // player manager stands in, T10)
-    bool on_ = false;                // +0xA4
-    f32 onTime_ = -1;                // +0xA8
-    bool flagAC_ = false;            // +0xAC
-    bool flagAD_ = true;             // +0xAD (the constructor's 1)
-    i32 fieldC0_ = 0;                // +0xC0
-    i32 type_ = 0x21;                // +0xC8 (the constructor's 0x21)
-    u32 updates_ = 0;                // +0xCC
-    u32 flags_ = 0;                  // +0xD0
-    bool sounds_ = false;            // +0x68: the manager's sound helper, set by the readiness
-    bool* resultPointer_ = nullptr;  // +0xB8
-    bool* closedPointer_ = nullptr;  // +0xBC
-    i32 icons_[7] = {};              // +0x70..+0x88: the key guide's actions (iconSet)
+    bool on_ = false;                      // +0xA4
+    f32 onTime_ = -1;                      // +0xA8
+    bool flagAC_ = false;                  // +0xAC
+    bool flagAD_ = true;                   // +0xAD (the constructor's 1)
+    i32 fieldC0_ = 0;                      // +0xC0
+    i32 type_ = kUnlistedType;             // +0xC8 (the constructor's 0x21)
+    u32 updates_ = 0;                      // +0xCC
+    u32 flags_ = 0;                        // +0xD0
+    bool sounds_ = false;                  // +0x68: the manager's sound helper, set by the readiness
+    bool* resultPointer_ = nullptr;        // +0xB8
+    bool* closedPointer_ = nullptr;        // +0xBC
+    i32 icons_[kKeyGuideSlots] = {};       // +0x70..+0x88: the key guide's actions (iconSet)
 };
 
 }  // namespace Rabbids

@@ -27,6 +27,17 @@ public:
     static constexpr i32 kEntries = 0x13;
     static constexpr i32 kBackpack = 18;  // +0x178 → +0x16C
 
+    // The entries' layout: the first 18 hold the quest items then the documents (the add's search
+    // and the fit's bound, 0x102109A0, 0x10210D10), the 15 first the quest items, 15..17 the three
+    // documents (0x10210F00)
+    static constexpr i32 kListEntries = 0x12;
+    static constexpr i32 kQuestItemEntries = 15;
+    static constexpr i32 kDocumentEntries = 3;
+    static constexpr i32 kFirstDocumentEntry = 15;
+
+    // A touch zone that isn't made: the controller's zone count, PlayerManager::kZones (0x80)
+    static constexpr u32 kNoZone = 0x80;
+
     struct Entry {
         i32 type = -1;  // +0
         i32 count = 0;  // +4
@@ -108,7 +119,7 @@ public:
     i32 count(i32 type) const;
 
     // 0x10210D10: fewer than 18 entries taken (+0x1A8)
-    bool fits() const { return u32(taken_) < 0x12; }
+    bool fits() const { return u32(taken_) < u32(kListEntries); }
 
     // 0x10210AD0: the backpack held, 0 little, 1 medium, 2 big; −1 none
     i32 backpack() const;
@@ -160,16 +171,16 @@ private:
     bool flag17C_ = false;                   // +0x17C (the readiness's 0; [I] nothing reads it here)
     f32 repeat_ = 0;                         // +0x180: the stick's repeat clock, blended toward 50
     i32 selection_ = 0;                      // +0x184: the slot selected (0..14)
-    u32 touchedZone_ = 0x80;                 // +0x188: the zone of the slot the touch pressed
+    u32 touchedZone_ = kNoZone;              // +0x188: the zone of the slot the touch pressed
     i32 selectedType_ = -1;                  // +0x18C
     struct Slot {
-        i32 index = 0;   // +0
-        u32 zone = 0x80; // +4
+        i32 index = 0;                        // +0
+        u32 zone = kNoZone;                   // +4
         std::unique_ptr<HudElement> element;  // +8 dps_quest_slot_<index>
     };
 
     std::vector<Slot> slots_;                // +0x194 (19)
-    u32 closeZone_ = 0x80;                   // +0x1A0
+    u32 closeZone_ = kNoZone;                // +0x1A0
     bool ready_ = false;                     // +0x1A4
     i32 taken_ = 0;                          // +0x1A8
     i32 documents_ = 0;                      // +0x1AC

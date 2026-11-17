@@ -25,41 +25,167 @@
 #include "Rabbids/Math/Vector.h"
 #include "Rabbids/Library/MsvcRuntime.h"
 
-// AppInventoryItems (source): see the parts below.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   AppInventoryItems.cpp              (no class of its own)
-//   AppInventoryItems.cpp             (no class of its own)
-//   AppInventoryItems.cpp              (no class of its own)
+// AppInventoryItems (source): what happens to the items of the backpack screen (rabbids::AppInventory, the DRC
+// manager's application 12), in three parts. Add: an item comes in (add 0x101F31E0), the slots and holsters it fills
+// (place 0x101F77A0 with its stacks and new entries) and whether it fits (0x101F8620). Loot: a container's looting
+// starts, ends and lists its entries (0x101FA320, 0x101FD4B0). Use: what E on a slot and the quick-slot keys do
+// (use 0x101F8B30), the medicine's heal (0x101F61B0), a taken item (0x101F9580), the hotkey words and the cancel of a
+// drag (0x101F9400). The screen itself (drag, keys, layout) is in the other AppInventory files.
+// Was: app_inventory_add.cpp, app_inventory_loot.cpp, app_inventory_use.cpp.
+// Specified in docs/gameplay/inventory.md 6.2, 6.3 and 9.4, and docs/gameplay/loot.md 4.
 
 namespace Rabbids {
 
-// rabbids::AppInventory's add: an item come in (0x101F31E0), the slots it fills (0x101F77A0 and its
-// stacks and new slots) and the fit (0x101F8620). docs/gameplay/inventory.md 6.2, 6.3. The game
-// flags' bit 6 (the versus modes) is taken as 0, the campaign's (docs/deviations.md T18).
 namespace {
+
+// The item types the add, the use and the loot test (the DLL's numbers: docs/gameplay/inventory.md 2.2 and 4.1; the
+// names are the scanner's and the weapons' files'). 0..0x55 and 0x12E / 0x12F are the weapons; the ammunition, the
+// medicines and the quest items follow
+constexpr i32 kWeaponTypeHandgun = 1;
+constexpr i32 kWeaponTypeShotgun = 2;
+constexpr i32 kWeaponTypeSniper = 3;
+constexpr i32 kWeaponTypeCrossbow = 4;
+constexpr i32 kWeaponTypeCricketBat = 6;
+
+// [I] named by use: a weapon the use takes out, no pickup prefab (inventory.md 2.2)
+constexpr i32 kWeaponTypeUnnamed7 = 7;
+constexpr i32 kWeaponTypeUnnamed8 = 8;  // [I] named by use: 0x10053510 returns it unchanged, the data names no prefab
+constexpr i32 kWeaponTypeTurret = 10;
+constexpr i32 kWeaponTypeUmp45 = 0xB;
+constexpr i32 kWeaponTypeMp5 = 0xC;
+constexpr i32 kWeaponTypeDesertEagle = 0xD;
+constexpr i32 kWeaponTypeP226 = 0xE;
+constexpr i32 kWeaponTypeDoubleBarrelShotgun = 0xF;
+constexpr i32 kWeaponTypeBenelli = 0x10;
+constexpr i32 kWeaponTypeLeeEnfield = 0x11;
+constexpr i32 kWeaponTypeRemington = 0x12;
+constexpr i32 kWeaponTypeAk47 = 0x13;
+constexpr i32 kWeaponTypeSa80 = 0x14;
+constexpr i32 kWeaponTypeNailedBat = 0x15;
+constexpr i32 kWeaponTypeShovel = 0x16;
+constexpr i32 kWeaponTypeGrenade = 0x51;  // a throwable
+constexpr i32 kWeaponTypeMolotov = 0x52;  // a throwable
+constexpr i32 kWeaponTypeUnnamed53 = 0x53;  // [I] named by use: its own ammunition type (0x10053510)
+constexpr i32 kWeaponTypeSniperVariant54 = 0x54;  // [I] named by its ammunition: 103, the sniper's (inventory.md 4.1)
+constexpr i32 kWeaponTypeFlare = 0x55;  // a throwable
+constexpr i32 kWeaponTypeTrapA = 0x12E;  // [I] 302 in the inventory (no pickup prefab); planted like the mine
+constexpr i32 kWeaponTypeMineTrap = 0x12F;  // 303 in the inventory, a throwable
+
+// The weapons' range (0x100E0630): the types 0..kWeaponTypeLast (and the two traps); kWeaponTypeBeyond is one past it
+constexpr i32 kWeaponTypeLast = 0x55;
+constexpr i32 kWeaponTypeBeyond = 0x56;
+
+// The ammunition (101..110; 105 has none) and the ranges the tests take: the HUD's refresh of the weapon in hand
+// (100 up, 0xC types), the campaign's pickup stack size (100 up, 0xB types) and the fit's (101 up, ten types)
+constexpr i32 kAmmunitionHandgun = 0x65;
+constexpr i32 kAmmunitionShotgun = 0x66;
+constexpr i32 kAmmunitionSniper = 0x67;
+constexpr i32 kAmmunitionCrossbow = 0x68;
+constexpr i32 kAmmunitionSubmachineGun = 0x6A;
+constexpr i32 kAmmunitionAssaultRifle = 0x6B;
+constexpr i32 kAmmunitionMagnum = 0x6C;
+constexpr i32 kAmmunitionCarbine = 0x6D;
+constexpr i32 kAmmunitionTurret = 0x6E;
+constexpr i32 kAmmunitionRangeBase = 100;
+constexpr u32 kHudAmmunitionSpan = 0xC;
+constexpr u32 kCampaignAmmunitionSpan = 0xB;
+constexpr u32 kFitAmmunitionSpan = 10;
+
+// The medicines (0xC9..0xD0, 0xD3..0xD5; named by their decimal ids as the scanner's file does) and the power ups
+constexpr i32 kItem201 = 0xC9;  // [I] untraced: the docs name 202 and 203 only
+constexpr i32 kItemFirstAidKit = 0xCA;  // 202
+constexpr i32 kItemSmallMedikit = 0xCB;  // 203
+constexpr i32 kItemFood204 = 0xCC;
+constexpr i32 kItemFood205 = 0xCD;
+constexpr i32 kItemFood206 = 0xCE;
+constexpr i32 kItemFood207 = 0xCF;
+constexpr i32 kItemFood208 = 0xD0;
+constexpr i32 kItemPowerUp209 = 0xD1;
+constexpr i32 kItemPowerUp210 = 0xD2;
+constexpr i32 kItemRavenRatFood211 = 0xD3;  // 211..213: the heals that add the random table's value
+constexpr i32 kItemRavenRatFood212 = 0xD4;
+constexpr i32 kItemRavenRatFood213 = 0xD5;
+constexpr i32 kItemPowerUp214 = 0xD6;  // [I] a power up by its use (0x10108C30), named by its number
+
+// The torch (the flare's pickup: 502 off, 503 on), the item application 10's and the first quest items
+constexpr i32 kItemApplicationTen = 0x130;  // [I] named by use: one is taken to open the DRC manager's application 10
+constexpr i32 kItemWeaponPerkFirst = 0x1C3;  // 451..456, the weapon perks
+constexpr u32 kWeaponPerkCount = 6;
+constexpr i32 kItemTorchOff = 0x1F6;  // 502
+constexpr i32 kItemTorchOn = 0x1F7;  // 503
+constexpr i32 kItemLockPickKit = 0x1F8;  // 504
+constexpr i32 kItem507 = 0x1FB;  // [I] untraced
+constexpr i32 kItem511 = 0x1FF;  // [I] untraced
+constexpr i32 kItem512 = 0x200;  // [I] untraced
+constexpr i32 kItemLostMissionItems = 0x204;  // 516, the bag of the lost mission items
+constexpr i32 kItemPrepperPad = 0x208;  // 520
+constexpr i32 kItemWorkbenchPrepperPad = 0x209;  // 521
+constexpr i32 kItemUsbKey = 0x20A;  // 522
+constexpr i32 kItemBadge = 0x20B;  // 523 (the scanner's file calls it a key card)
+constexpr i32 kItemLittleBackpack = 0x214;  // 532..534: the backpacks
+constexpr i32 kItemMediumBackpack = 0x215;
+constexpr i32 kItemBigBackpack = 0x216;
+constexpr i32 kItemLetterOfDee = 0x218;  // 536
+
+// The map pieces, 601..614 (0x259..0x266): the first is ignored by the add, the last seven (0x260..0x266, the Queen's
+// letters) go to the quest items' application
+constexpr i32 kItemMapPieceFirst = 0x259;
+constexpr i32 kItemMapPieceLast = 0x266;
+constexpr i32 kItemQueenLetterFirst = 0x260;
+constexpr u32 kQueenLetterCount = 7;
+
+// The notices the application plays (0x101CF150): an item added, and no room for the item
+constexpr i32 kNoticeItemAdded = 1;
+constexpr i32 kNoticeFull = 0x1A;
+
+// The slots: the first twelve entries are the only ones naked (nothing taken yet, holsters or not: 0x101F6030,
+// 0x101F8620), the torch's full battery, a stack of the throwables and the loot's list (32 entries, 7 columns)
+constexpr i32 kNakedSlotCount = 12;
+constexpr i32 kTorchBatteryFull = 99;
+constexpr i32 kLootEntryCount = 32;
+constexpr i32 kLootColumnLast = 6;
+constexpr i32 kHotkeyCount = 4;
+
+// The signal list of the puppet that holds the weapon switch (0x177C): while live the take-out is not started again
+constexpr i64 kSignalListWeaponSwitch = 0x177C;
+
+// The weapon switch (behaviour 0x25) mode and the leftover item's turn: 30° (pi / 6 as the double the DLL holds)
+constexpr i32 kWeaponSwitchModeTakeOut = 2;
+constexpr double kLeftoverTurnRadians = 0.5235987901687622;
+
+// The matrix: a row holds four floats, the first three rows are the axes (the leftover's turn is about the world's Z)
+constexpr i32 kMatrixRowSize = 4;
+constexpr i32 kMatrixAxisCount = 3;
+
+// The medicine's sounds: the item the actor plays (vt+0x90) and the next the puppet plays after it (vt+0x9C)
+constexpr i32 kHealSoundBandage = 0x82;
+constexpr i32 kHealSoundFood = 0x83;
+constexpr i32 kHealSoundDrink = 0x84;
+constexpr i32 kHealNextBandage = 0x25;
+constexpr i32 kHealNextFood = 0x3C;
+constexpr i32 kHealNextHurt = 0x3B;  // after a negative heal (0xD3..0xD5)
 
 // The game player's actor (the application's +0x98 → +0x44, vt+0x12C)
 PlayableActor* playerActor() {
-    PlayerManager* m = PlayerManager::instance();
-    return m ? m->actor() : nullptr;
+    PlayerManager* playerManager = PlayerManager::instance();
+    return playerManager ? playerManager->actor() : nullptr;
 }
 
 // 0x101FFDE0: the gear's types, whose add gives the score's event 6
 bool gearType(i32 type) {
     switch (type) {
-        case 0x1F8:
-        case 0x1FB:
-        case 0x1FF:
-        case 0x200:
-        case 0x208:
-        case 0x209:
-        case 0x20A:
-        case 0x20B:
-        case 0x214:
-        case 0x215:
-        case 0x216:
-        case 0x218:
+        case kItemLockPickKit:
+        case kItem507:
+        case kItem511:
+        case kItem512:
+        case kItemPrepperPad:
+        case kItemWorkbenchPrepperPad:
+        case kItemUsbKey:
+        case kItemBadge:
+        case kItemLittleBackpack:
+        case kItemMediumBackpack:
+        case kItemBigBackpack:
+        case kItemLetterOfDee:
             return true;
         default:
             return false;
@@ -68,41 +194,48 @@ bool gearType(i32 type) {
 
 }  // namespace
 
+// rabbids::AppInventory's add: an item come in (0x101F31E0), the slots it fills (0x101F77A0 and its
+// stacks and new slots) and the fit (0x101F8620). docs/gameplay/inventory.md 6.2, 6.3. The game
+// flags' bit 6 (the versus modes) is taken as 0, the campaign's (docs/deviations.md T18).
 i32 AppInventory::add(i32 type, const Gear::Mat4& matrix, i32 count, i32 countMax) {
     // 0x101F31E0
-    if (type == -1 || type == 0x259) return 0;
+    if (type == -1 || type == kItemMapPieceFirst) return 0;
     const i32 asked = count;
-    bool kept = false;  // local_5: a throwable's or an over-full item's count kept for the return
+    bool countKept = false;  // local_5: a throwable's or an over-full item's count kept for the return
     if (countMax < count) {
-        if (type != 0x200 && (0x56 < type || type == 0x51 || type == 0x52 || type == 0x55)) {
+        if (type != kItem512 && (kWeaponTypeBeyond < type || type == kWeaponTypeGrenade || type == kWeaponTypeMolotov ||
+                                 type == kWeaponTypeFlare)) {
             if (0 < countMax) count = countMax;
-            kept = true;
+            countKept = true;
         }
     }
 
     // 0x20B (the badge): the DRC manager's GamePad tutorial of slot 4 (+0x6D4) goes to the TV (5) unless
     // it already is or was (5, 6)
-    if (type == 0x20B && manager_ && !manager_->tutorialShown(4)) manager_->tutorialStateSet(4, 5);
+    if (type == kItemBadge && manager_ && !manager_->tutorialShown(4)) manager_->tutorialStateSet(4, 5);
     const bool quest = questItem(type);
-    const bool mapPiece = type == 0x218 || (600 < type && type < 0x267);  // bVar1 (campaign)
-    if (naked_ && quest && (type == 0x214 || type == 0x215 || type == 0x216)) {
+    const bool mapPiece =
+        type == kItemLetterOfDee || (kItemMapPieceFirst <= type && type <= kItemMapPieceLast);  // bVar1 (campaign)
+
+    if (naked_ && quest && (type == kItemLittleBackpack || type == kItemMediumBackpack || type == kItemBigBackpack)) {
         // A backpack while naked: dressed again, with the bat and the torch (0x101F76A0, the
         // identity), and the specific rebirth rule cancelled (0x1019CB80)
         naked_ = false;
         const Gear::Mat4 identity = Gear::Mat4::identity();
-        place(6, 1, -1, true, false, identity);
-        place(0x1F6, 1, 99, true, false, identity);
+        place(kWeaponTypeCricketBat, 1, -1, true, false, identity);
+        place(kItemTorchOff, 1, kTorchBatteryFull, true, false, identity);
         if (GameFlow* flow = GameFlow::instance()) flow->specificRebirthCancel();
     }
 
     // A letter of Dee (0x218): the timer Test_LetterOfDee_JustPicked reads (+0x9FC = 1)
-    if (type == 0x218) letterTimer_ = 1;
+    if (type == kItemLetterOfDee) letterTimer_ = 1;
 
     // The loot log's line (the game manager's HUD, +0x508:
     // 0x1012D4C0 with no text, the kind 2, or 4 for a quest item, the type and the count as
     // clamped) unless a map piece (docs/gameplay/inventory.md 8)
-    if (!mapPiece && type != 0x218)
+    if (!mapPiece && type != kItemLetterOfDee) {
         if (Hud* hud = gameHud()) hud->lootAdd(std::string(), quest ? 4 : 2, type, count);
+    }
 
     // A letter of Dee or a piece of the Queen's letters, not naked: its notebook page acquired (the
     // DRC manager's +0x310, 0x102AAF10: the notebook; 0x1021A0E0, 0x10219560; docs/gameplay/notebook.md)
@@ -111,29 +244,32 @@ i32 AppInventory::add(i32 type, const Gear::Mat4& matrix, i32 count, i32 countMa
     // (0x101F84C0) also goes to the quest items' application
     bool questPath = quest;
     if (mapPiece && !naked_) {
-        const DRCManager* drc = DRCManager::instance();
-        if (auto* notebook = drc ? dynamic_cast<APPNotebook*>(drc->applicationAt(25)) : nullptr) {
+        const DRCManager* drcManager = DRCManager::instance();
+        if (auto* notebook = drcManager ? dynamic_cast<APPNotebook*>(drcManager->applicationAt(25)) : nullptr) {
             i32 page = 0;
             u32 key = 0;
             APPNotebook::pageOfItem(type, &page, &key);
             notebook->pageAcquire(page, key);
         }
 
-        if (u32(type - 0x260) < 7) questPath = true;
+        if (u32(type - kItemQueenLetterFirst) < kQueenLetterCount) questPath = true;
     }
 
     i32 placed = count;  // (what's returned: the count, as clamped, unless the slots say otherwise)
     if (!questPath) {
         if (!mapPiece) {
             placed = place(type, count, countMax, false, true, matrix);
-            if (0 < placed) notice(1);  // 0x101CF150 (the campaign's)
+            if (0 < placed) notice(kNoticeItemAdded);  // 0x101CF150 (the campaign's)
 
             // A weapon with nothing equipped: behaviour 0x25 (mode 2, the type) started resumably,
             // unless the puppet's signal list 0x177C is live (0x100D8920, 0x10253DA0)
-            if (((-1 < type && type < 0x56) || type == 0x12E || type == 0x12F) && equipped_ == -1) {  // 0x100E0630
-                if (PlayableActor* a = playerActor(); a && a->puppet() && !a->puppet()->signalNow(0x177C)) {
-                    BehaviourHandle h;
-                    a->startResumable(h, std::make_unique<BehaviourWeaponSwitch>(2, type));
+            if (((-1 < type && type < kWeaponTypeBeyond) || type == kWeaponTypeTrapA || type == kWeaponTypeMineTrap) &&
+                equipped_ == -1) {  // 0x100E0630
+                if (PlayableActor* actor = playerActor();
+                    actor && actor->puppet() && !actor->puppet()->signalNow(kSignalListWeaponSwitch)) {
+                    BehaviourHandle handle;
+                    actor->startResumable(handle,
+                                          std::make_unique<BehaviourWeaponSwitch>(kWeaponSwitchModeTakeOut, type));
                 }
             }
         }
@@ -141,71 +277,80 @@ i32 AppInventory::add(i32 type, const Gear::Mat4& matrix, i32 count, i32 countMa
         // A quest item, not naked: the quest items' application's (0x102AAF70), when it fits
         // (0x10210D10), its add (0x10210870: 0x204 with the count asked at most, a map piece as
         // 0x218 with it, any other with the count); none or full: 0
-        const DRCManager* drc = DRCManager::instance();
+        const DRCManager* drcManager = DRCManager::instance();
 
-        APPQuestItems* q = drc ? drc->questItems() : nullptr;
-        if (!q || !q->fits()) {
+        APPQuestItems* questItems = drcManager ? drcManager->questItems() : nullptr;
+        if (!questItems || !questItems->fits()) {
             placed = 0;
         } else {
-            i32 t = type;
-            i32 n = countMax;
-            if (type != 0x204) {
-                n = count;
-                if (u32(type - 0x260) < 7) {
-                    t = 0x218;
-                    n = countMax;
+            i32 questType = type;
+            i32 questCount = countMax;
+            if (type != kItemLostMissionItems) {
+                questCount = count;
+                if (u32(type - kItemQueenLetterFirst) < kQueenLetterCount) {
+                    questType = kItemLetterOfDee;
+                    questCount = countMax;
                 }
             }
 
-            const bool added = q->add(t, n);  // 0x10210870
-            notice(1);  // 0x101CF150 (the campaign's)
+            const bool added = questItems->add(questType, questCount);  // 0x10210870
+            notice(kNoticeItemAdded);  // 0x101CF150 (the campaign's)
 
             // Added and gear (0x101FFDE0: 0x1F8, 0x1FB, 0x1FF, 0x200, 0x208, 0x209, 0x20A, 0x20B, the
             // backpacks, 0x218; the type as given, a letter's 0x260.. none): the score's event 6 for
             // the game player (+0x98's +0x1C, 0x10024280 -> 0x102A80E0). (On (+0xA4): FIRe vt+0x84(2,
             // +0x938, 1, 1), the screen's)
-            if (added && gearType(type))
-                if (ScoreManager* s = ScoreManager::instance(); s && player_)
-                    s->award(player_->index, ScoreManager::kGear);
+            if (added && gearType(type)) {
+                if (ScoreManager* scoreManager = ScoreManager::instance(); scoreManager && player_)
+                    scoreManager->award(player_->index, ScoreManager::kGear);
+            }
         }
     }
 
     // A backpack, not naked: the players list's 0x102DCA50(0) ([I] its stats, not mirrored) and
     // the DRC manager's "has a backpack" (0x102AE950)
-    if (!naked_ && (type == 0x214 || type == 0x215 || type == 0x216))
-        if (DRCManager* drc = DRCManager::instance()) drc->backpackUpdate();
+    if (!naked_ && (type == kItemLittleBackpack || type == kItemMediumBackpack || type == kItemBigBackpack)) {
+        if (DRCManager* drcManager = DRCManager::instance()) drcManager->backpackUpdate();
+    }
+
     emptyCount();  // 0x101F91E0
 
     // Ammunition of the weapon in hand's type: its HUD state (0x10053DB0)
-    if (u32(type - 100) < 0xC) {
-        if (PlayableActor* a = playerActor())
-            if (Weapon_Entity* w = a->weaponInHand(); w && w->ammunitionType() == type) w->hudStateUpdate();
+    if (u32(type - kAmmunitionRangeBase) < kHudAmmunitionSpan) {
+        if (PlayableActor* actor = playerActor()) {
+            if (Weapon_Entity* weapon = actor->weaponInHand(); weapon && weapon->ammunitionType() == type)
+                weapon->hudStateUpdate();
+        }
     }
 
     // A weapon perk (0x1C3..0x1C8) outside the versus modes (the game flags' bit 6, [I] 0: T18),
     // whatever was placed: the score's event 5 for the game player (+0x98's +0x1C; the AI manager's
     // +0x64 inlined, 0x102A80E0)
-    if (u32(type - 0x1C3) < 6)
-        if (ScoreManager* s = ScoreManager::instance(); s && player_) s->award(player_->index, ScoreManager::kUpgrade);
+    if (u32(type - kItemWeaponPerkFirst) < kWeaponPerkCount) {
+        if (ScoreManager* scoreManager = ScoreManager::instance(); scoreManager && player_)
+            scoreManager->award(player_->index, ScoreManager::kUpgrade);
+    }
 
-    return kept ? asked : placed;
+    return countKept ? asked : placed;
 }
 
 bool AppInventory::holsterStack(i32 type, i32* n) {
     // 0x101F4210
     i32 found = -1;
-    for (i32 i = 0; i < m_NbHolster && found == -1; i++)
+    for (i32 i = 0; i < m_NbHolster && found == -1; i++) {
         if (holsters_[size_t(i)].type == type && holsters_[size_t(i)].count != holsters_[size_t(i)].countMax) found = i;
+    }
+
     if (found == -1) return false;
-    Slot& h = holsters_[size_t(found)];
-    const i32 room = h.countMax - h.count;
+    Slot& holster = holsters_[size_t(found)];
+    const i32 room = holster.countMax - holster.count;
     if (room < *n) {
         *n -= room;
-        h.count += room;
+        holster.count += room;
         return true;
     }
 
-    h.count += *n;
+    holster.count += *n;
     *n = 0;
     return true;
 }
@@ -213,18 +358,20 @@ bool AppInventory::holsterStack(i32 type, i32* n) {
 bool AppInventory::slotStack(i32 type, i32* n) {
     // 0x101F42B0
     i32 found = -1;
-    for (i32 i = 0; i < m_NbSlot && found == -1; i++)
+    for (i32 i = 0; i < m_NbSlot && found == -1; i++) {
         if (slots_[size_t(i)].type == type && slots_[size_t(i)].count != slots_[size_t(i)].countMax) found = i;
+    }
+
     if (found == -1) return false;
-    Slot& s = slots_[size_t(found)];
-    const i32 room = s.countMax - s.count;
+    Slot& slot = slots_[size_t(found)];
+    const i32 room = slot.countMax - slot.count;
     if (room <= *n) {
         *n -= room;
-        s.count += room;
+        slot.count += room;
         return true;
     }
 
-    s.count += *n;
+    slot.count += *n;
     *n = 0;
     return true;
 }
@@ -232,7 +379,7 @@ bool AppInventory::slotStack(i32 type, i32* n) {
 bool AppInventory::newHolster(i32 type, i32* n, i32 countMax) {
     // 0x101F6030: without holsters, the first free slot among the first 12 (whatever nbSlot is)
     if (m_NbHolster < 1) {
-        for (i32 i = 0; i < 12; i++) {
+        for (i32 i = 0; i < kNakedSlotCount; i++) {
             if (slots_[size_t(i)].type != -1) continue;
             slots_[size_t(i)] = {type, *n, countMax};
             *n = 0;
@@ -267,8 +414,8 @@ bool AppInventory::newSlot(i32 type, i32* n, i32 countMax) {
 i32 AppInventory::place(i32 type, i32 count, i32 countMax, bool holsterFirst, bool flag, const Gear::Mat4& matrix) {
     // 0x101F77A0
     if (count < 0) count = 1;
-    if (type == 0x1F7 || type == 0x1F6) {
-        countMax = 99;
+    if (type == kItemTorchOn || type == kItemTorchOff) {
+        countMax = kTorchBatteryFull;
         holsterFirst = true;
     }
 
@@ -278,34 +425,39 @@ i32 AppInventory::place(i32 type, i32 count, i32 countMax, bool holsterFirst, bo
     if (naked_ || !backpack()) holsterFirst = true;
 
     // Campaign ammunition (100..110): the pickup's stack size (0x1024A450)
-    if (u32(type - 100) < 0xB && inventory_) inventory_->pickableCapacity(type, nullptr, &countMax);
+    if (u32(type - kAmmunitionRangeBase) < kCampaignAmmunitionSpan && inventory_)
+        inventory_->pickableCapacity(type, nullptr, &countMax);
     bool taken = false;  // param_5's high byte: a new slot or holster taken
-    bool any;            // cVar4 at the end
-    auto weapon = [](i32 t) { return u32(t - 1) < 0x55; };
+    bool any;  // cVar4 at the end
+    auto isWeapon = [](i32 weaponType) { return u32(weaponType - 1) < u32(kWeaponTypeLast); };
 
     if (!holsterFirst) {
         // The holsters' stacks; dressed, the slots' stacks and a new slot (a weapon's even with
         // nothing left); then what's left (or a weapon's empty clip with no slot taken) a new holster
         while (0 < n && holsterStack(type, &n)) {}
+
         if (!naked_) {
             while (0 < n && slotStack(type, &n)) {}
-            if (0 < n || weapon(type)) taken = newSlot(type, &n, countMax);
+
+            if (0 < n || isWeapon(type)) taken = newSlot(type, &n, countMax);
         }
 
         if (n != 0)
             any = newHolster(type, &n, countMax);
         else if (taken)
             any = true;
-        else if (weapon(type))
+        else if (isWeapon(type))
             any = newHolster(type, &n, countMax);
         else
             any = false;
     } else {
         while (0 < n && holsterStack(type, &n)) {}
-        if (0 < n || (count == 0 && weapon(type))) taken = newHolster(type, &n, countMax);
+
+        if (0 < n || (count == 0 && isWeapon(type))) taken = newHolster(type, &n, countMax);
         if (!naked_) {
             while (0 < n && slotStack(type, &n)) {}
-            if (n < 1 && (n != 0 || taken || !weapon(type)))
+
+            if (n < 1 && (n != 0 || taken || !isWeapon(type)))
                 any = taken;
             else
                 any = newSlot(type, &n, countMax);
@@ -322,15 +474,18 @@ i32 AppInventory::place(i32 type, i32 count, i32 countMax, bool holsterFirst, bo
     // countMax, matrix): its pickup there (docs/gameplay/inventory.md 7.3)
     if (0 < n) {
 #pragma clang fp contract(off)
-        const f32 c = f32(std::cos(0.5235987901687622)), s = f32(std::sin(0.5235987901687622));
-        Gear::Mat4 m = matrix;
-        for (i32 r = 0; r < 3; r++) {
-            const f32 x = m.m[r * 4], y = m.m[r * 4 + 1];
-            m.m[r * 4 + 1] = y * c + x * s;
-            m.m[r * 4] = x * c - y * s;
+        const f32 cosine = f32(std::cos(kLeftoverTurnRadians));
+        const f32 sine = f32(std::sin(kLeftoverTurnRadians));
+        Gear::Mat4 turned = matrix;
+
+        for (i32 axis = 0; axis < kMatrixAxisCount; axis++) {
+            const f32 x = turned.m[axis * kMatrixRowSize];
+            const f32 y = turned.m[axis * kMatrixRowSize + 1];
+            turned.m[axis * kMatrixRowSize + 1] = y * cosine + x * sine;
+            turned.m[axis * kMatrixRowSize] = x * cosine - y * sine;
         }
 
-        if (PlayableActor* a = player_ ? player_->actor : nullptr) a->itemLeftover(type, n, countMax, m);
+        if (PlayableActor* actor = player_ ? player_->actor : nullptr) actor->itemLeftover(type, n, countMax, turned);
     }
 
     return count - n;
@@ -341,59 +496,59 @@ bool AppInventory::fits(i32 type, i32 count) const {
     // modes pass). Full: the application's notice 0x1A (0x101CF150) and false
     (void)count;
     auto full = [this] {
-        notice(0x1A);  // 0x101CF150
+        notice(kNoticeFull);  // 0x101CF150
         return false;
     };
 
-    if (type == 0x218 || (0x258 < type && type < 0x267)) return true;
+    if (type == kItemLetterOfDee || (kItemMapPieceFirst <= type && type <= kItemMapPieceLast)) return true;
     if (questItem(type)) {
         // Not naked, or not a little or medium backpack: the quest items' application's fit
         // (0x10210D10: its count under 18); without the application, full
-        if (!naked_ || (type != 0x214 && type != 0x215)) {
-            const DRCManager* drc = DRCManager::instance();
-            const APPQuestItems* q = drc ? drc->questItems() : nullptr;
-            return q && q->fits();
+        if (!naked_ || (type != kItemLittleBackpack && type != kItemMediumBackpack)) {
+            const DRCManager* drcManager = DRCManager::instance();
+            const APPQuestItems* questItems = drcManager ? drcManager->questItems() : nullptr;
+            return questItems && questItems->fits();
         }
 
         return true;
     }
 
     if (type == -1) return true;
-    if (u32(type - 0x65) < 10) {
+    if (u32(type - kAmmunitionHandgun) < kFitAmmunitionSpan) {
         // Ammunition: a free entry, or a stack of the type with room left (the pickup's stack size,
         // 0x1024A450, less what it holds, summed over the stacks met)
         i32 room = 0;
-        auto stackRoom = [&](const Slot& s) {
-            i32 max = 0;
-            if (inventory_) inventory_->pickableCapacity(type, nullptr, &max);
-            room += max - s.count;
+        auto stackRoom = [&](const Slot& slot) {
+            i32 capacity = 0;
+            if (inventory_) inventory_->pickableCapacity(type, nullptr, &capacity);
+            room += capacity - slot.count;
             return 0 < room;
         };
 
         if (!naked_) {
             for (i32 i = 0; i < m_NbSlot + m_NbHolster; i++) {
-                const Slot& s = entry(i);
-                if (s.type == -1) return true;
-                if (s.type == type && stackRoom(s)) return true;
+                const Slot& slot = entry(i);
+                if (slot.type == -1) return true;
+                if (slot.type == type && stackRoom(slot)) return true;
             }
 
             return full();
         }
 
         if (m_NbHolster < 1) {
-            for (i32 i = 0; i < 12; i++) {
-                const Slot& s = slots_[size_t(i)];
-                if (s.type == -1) return true;
-                if (s.type == type && stackRoom(s)) return true;
+            for (i32 i = 0; i < kNakedSlotCount; i++) {
+                const Slot& slot = slots_[size_t(i)];
+                if (slot.type == -1) return true;
+                if (slot.type == type && stackRoom(slot)) return true;
             }
 
             return full();
         }
 
         for (i32 i = 0; i < m_NbHolster; i++) {
-            const Slot& s = holsters_[size_t(i)];
-            if (s.type == -1) return true;
-            if (s.type == type && stackRoom(s)) return true;
+            const Slot& slot = holsters_[size_t(i)];
+            if (slot.type == -1) return true;
+            if (slot.type == type && stackRoom(slot)) return true;
         }
 
         return full();
@@ -402,19 +557,25 @@ bool AppInventory::fits(i32 type, i32 count) const {
     // Anything else: a free entry (dressed: among the slots in use and the holsters; naked: the
     // first 12 slots, or the holsters)
     if (!naked_) {
-        for (i32 i = 0; i < m_NbSlot + m_NbHolster; i++)
+        for (i32 i = 0; i < m_NbSlot + m_NbHolster; i++) {
             if (entry(i).type == -1) return true;
+        }
+
         return full();
     }
 
     if (m_NbHolster < 1) {
-        for (i32 i = 0; i < 12; i++)
+        for (i32 i = 0; i < kNakedSlotCount; i++) {
             if (slots_[size_t(i)].type == -1) return true;
+        }
+
         return full();
     }
 
-    for (i32 i = 0; i < m_NbHolster; i++)
+    for (i32 i = 0; i < m_NbHolster; i++) {
         if (holsters_[size_t(i)].type == -1) return true;
+    }
+
     return full();
 }
 
@@ -422,8 +583,12 @@ bool AppInventory::fits(i32 type, i32 count) const {
 // (docs/gameplay/loot.md 4). The screen's loot parts (the keys' take, the side's switch, the loot
 // entries' bag items) come with the loot screen.
 namespace {
+
 // 0x100E0630's range: a weapon
-bool weaponType(i32 t) { return (0 <= t && t <= 0x55) || t == 0x12E || t == 0x12F; }
+bool weaponType(i32 type) {
+    return (0 <= type && type <= kWeaponTypeLast) || type == kWeaponTypeTrapA || type == kWeaponTypeMineTrap;
+}
+
 }  // namespace
 
 void AppInventory::lootStart(AI_InteractiveObjectCallback* container) {
@@ -435,22 +600,22 @@ void AppInventory::lootStart(AI_InteractiveObjectCallback* container) {
 
     loot_trace::line("inventory looting STARTS: container %08X (serial %u) app on %d", container->object->saveKeyGet(),
                      container->object->debugSerialGet(), on_ ? 1 : 0);
-    lootRight_ = true;       // +0x9C5
-    lootSelection_ = 0;      // +0x868
-    lootColumnLast_ = 6;     // +0x864
-    lootColumnFirst_ = 0;    // +0x860
+    lootRight_ = true;  // +0x9C5
+    lootSelection_ = 0;  // +0x868
+    lootColumnLast_ = kLootColumnLast;  // +0x864
+    lootColumnFirst_ = 0;  // +0x860
     lootRef_ = container->object ? g_AIFunctionTable->OBJ_ObjRefGet(container->object) : nullptr;
-    looting_ = true;         // +0x9C4
-    for (Slot& s : loot_) s = Slot{-1, 0, 0};
+    looting_ = true;  // +0x9C4
+    for (Slot& slot : loot_) slot = Slot{-1, 0, 0};
 }
 
 bool AppInventory::lootStallGuard() {
-    static const bool on = [] {
-        const char* v = Gear::switchGet("ZD_LOOT_STALL_GUARD");
-        return v && *v && std::string(v) != "0";
+    static const bool enabled = [] {
+        const char* value = Gear::switchGet("ZD_LOOT_STALL_GUARD");
+        return value && *value && std::string(value) != "0";
     }();
 
-    return on;
+    return enabled;
 }
 
 void AppInventory::lootEnd() { lootEndAs(on_); }
@@ -468,7 +633,7 @@ void AppInventory::lootEndAs(bool appOn) {
             lootZonesMade_ = false;
         }
 
-        if (AI_InteractiveObjectCallback* c = lootContainer()) c->closeByApp(player_);  // 0x10177710
+        if (AI_InteractiveObjectCallback* container = lootContainer()) container->closeByApp(player_);  // 0x10177710
     }
 
     lootRef_ = nullptr;
@@ -476,22 +641,22 @@ void AppInventory::lootEndAs(bool appOn) {
 }
 
 AI_InteractiveObjectCallback* AppInventory::lootContainer() const {
-    OBJ* o = lootRef_ ? g_AIFunctionTable->SCR_ObjRefResolve(lootRef_) : nullptr;
-    return o ? instanceOf<AI_InteractiveObjectCallback>(o) : nullptr;  // 0x10093150
+    OBJ* object = lootRef_ ? g_AIFunctionTable->SCR_ObjRefResolve(lootRef_) : nullptr;
+    return object ? instanceOf<AI_InteractiveObjectCallback>(object) : nullptr;  // 0x10093150
 }
 
 void AppInventory::lootList() {
     // 0x101FD4B0
     if (!looting_) return;
-    DRCManager* drc = DRCManager::instance();
-    AI_InteractiveObjectCallback* c = lootContainer();
+    DRCManager* drcManager = DRCManager::instance();
+    AI_InteractiveObjectCallback* container = lootContainer();
     static bool announced = false;  // (ZD_LOOT_TRACE: once per looting)
 
-    if (!c) {
+    if (!container) {
         if (!announced)
             loot_trace::line("loot list: the container is GONE (reference unresolved or no loot callback): close");
         announced = true;
-        if (drc) drc->lootClose(nullptr, false);  // 0x102ACC70(0, 0)
+        if (drcManager) drcManager->lootClose(nullptr, false);  // 0x102ACC70(0, 0)
 
         return;
     }
@@ -501,41 +666,43 @@ void AppInventory::lootList() {
             loot_trace::line("loot list: the player is %s: close (the screen goes, the kneel stays until the attack "
                              "lands: no exit is started)",
                              player_->actor->grabber() ? "GRABBED" : "PUNCHED");
-            if (drc) drc->lootTrace("the zombie that holds the attack slot");
+            if (drcManager) drcManager->lootTrace("the zombie that holds the attack slot");
         }
 
         announced = true;
-        if (drc) drc->lootClose(nullptr, false);
+        if (drcManager) drcManager->lootClose(nullptr, false);
         return;
     }
 
     announced = false;
-    lootCount_ = c->slotCount();     // vt+0x60
-    lootEntries_ = c->entryCount();  // vt+0x58
+    lootCount_ = container->slotCount();  // vt+0x60
+    lootEntries_ = container->entryCount();  // vt+0x58
 
     // ([I] past 32 the DLL writes on past +0x490's entries; a chest has at most 30 typed: kept to 32)
-    const i32 n = std::min(lootCount_, 32);
-    for (i32 i = 0; i < n; i++) {
-        Slot& s = loot_[size_t(i)];
-        if (i >= lootEntries_ || c->item(i).type == -1) {
-            s = Slot{-1, -1, -1};
+    const i32 shown = std::min(lootCount_, kLootEntryCount);
+    for (i32 i = 0; i < shown; i++) {
+        Slot& slot = loot_[size_t(i)];
+        if (i >= lootEntries_ || container->item(i).type == -1) {
+            slot = Slot{-1, -1, -1};
             continue;
         }
 
-        const AI_InteractiveObjectCallback::Item& it = c->item(i);
-        s.type = it.type;
-        s.count = it.count;
-        s.countMax = 1;
+        const AI_InteractiveObjectCallback::Item& item = container->item(i);
+        slot.type = item.type;
+        slot.count = item.count;
+        slot.countMax = 1;
 
         // The type's template's pickup (0x1024A530, 0x100D9000): a weapon its item instance's clip
         // capacity (0x10169600, 0x100D9140, +0x4B0), another its m_Pickable_CapacityMax (+0x438)
-        i32 max = 0, capacity = -1;
+        i32 maxCount = 0;
+        i32 clipCapacity = -1;
         bool hasWeapon = false;
-        if (inventory_ && inventory_->templatePickable(s.type, nullptr, &max, &hasWeapon, &capacity)) {
-            if (!weaponType(s.type))
-                s.countMax = max;
+
+        if (inventory_ && inventory_->templatePickable(slot.type, nullptr, &maxCount, &hasWeapon, &clipCapacity)) {
+            if (!weaponType(slot.type))
+                slot.countMax = maxCount;
             else if (hasWeapon)
-                s.countMax = capacity;
+                slot.countMax = clipCapacity;
         }
     }
 }
@@ -546,39 +713,41 @@ void AppInventory::lootList() {
 namespace {
 
 // 0x101F8960: the medicines (0xC9..0xD0, 0xD3..0xD5)
-bool medicine(i32 t) { return (0xC9 <= t && t <= 0xD0) || (0xD3 <= t && t <= 0xD5); }
+bool medicine(i32 type) {
+    return (kItem201 <= type && type <= kItemFood208) || (kItemRavenRatFood211 <= type && type <= kItemRavenRatFood213);
+}
 
 // 0x100537A0: the weapon type of an ammunition (101..104, 106..110), a melee weapon or a throwable
 // its own; -1 others
-i32 weaponOfAmmunition(i32 t) {
-    switch (t) {
-        case 6:
-        case 8:
-        case 0x15:
-        case 0x16:
-        case 0x51:
-        case 0x52:
-        case 0x53:
-        case 0x55:
-            return t;
-        case 0x65:
-            return 1;
-        case 0x66:
-            return 2;
-        case 0x67:
-            return 3;
-        case 0x68:
-            return 4;
-        case 0x6A:
-            return 0xB;
-        case 0x6B:
-            return 0x13;
-        case 0x6C:
-            return 0xD;
-        case 0x6D:
-            return 0x12;
-        case 0x6E:
-            return 10;
+i32 weaponOfAmmunition(i32 type) {
+    switch (type) {
+        case kWeaponTypeCricketBat:
+        case kWeaponTypeUnnamed8:
+        case kWeaponTypeNailedBat:
+        case kWeaponTypeShovel:
+        case kWeaponTypeGrenade:
+        case kWeaponTypeMolotov:
+        case kWeaponTypeUnnamed53:
+        case kWeaponTypeFlare:
+            return type;
+        case kAmmunitionHandgun:
+            return kWeaponTypeHandgun;
+        case kAmmunitionShotgun:
+            return kWeaponTypeShotgun;
+        case kAmmunitionSniper:
+            return kWeaponTypeSniper;
+        case kAmmunitionCrossbow:
+            return kWeaponTypeCrossbow;
+        case kAmmunitionSubmachineGun:
+            return kWeaponTypeUmp45;
+        case kAmmunitionAssaultRifle:
+            return kWeaponTypeAk47;
+        case kAmmunitionMagnum:
+            return kWeaponTypeDesertEagle;
+        case kAmmunitionCarbine:
+            return kWeaponTypeRemington;
+        case kAmmunitionTurret:
+            return kWeaponTypeTurret;
         default:
             return -1;
     }
@@ -588,12 +757,12 @@ i32 weaponOfAmmunition(i32 t) {
 
 bool AppInventory::use(i32 slot, bool forced) {
     // 0x101F8B30
-    Slot& s = slots_[size_t(slot)];
-    const i32 type = s.type;
-    PlayableActor* a = player_ ? player_->actor : nullptr;
+    Slot& usedSlot = slots_[size_t(slot)];
+    const i32 type = usedSlot.type;
+    PlayableActor* actor = player_ ? player_->actor : nullptr;
 
-    if (!a) return false;
-    const Weapon_Entity* inHand = a->weaponInHand();  // vt+0x12C, vt+0x1D4
+    if (!actor) return false;
+    const Weapon_Entity* inHand = actor->weaponInHand();  // vt+0x12C, vt+0x1D4
 
     // A weapon or a throwable taken out: the tests (a weapon already in hand, the crouch area
     // vt+0x134, the ladder vt+0x138, deep water through the puppet's vt+0x94(0) and 0x10273F60),
@@ -603,19 +772,19 @@ bool AppInventory::use(i32 slot, bool forced) {
     // 0x10024360); the current slot and type (+0x8F4, +0x8F0) set
     auto takeOut = [&](bool throwable) {
         if (!throwable && inHand && inHand->weaponType() == type) return false;
-        const bool running2B = a->isRunning(0x2B);
-        if (a->inCrouchArea() || a->ladder()) return false;
-        HumanPuppet* p = a->puppet();
-        if (p && p->inDeepWater()) return false;
+        const bool pushRunning = actor->isRunning(kBehaviourPush);
+        if (actor->inCrouchArea() || actor->ladder()) return false;
+        HumanPuppet* puppet = actor->puppet();
+        if (puppet && puppet->inDeepWater()) return false;
         if (throwable && (slot == equipped_ || slot == currentSlot_)) return false;
-        if (!forced && !a->canDo(0x25, !running2B)) return false;
-        if (p && p->signalNow(0x177C)) return true;
+        if (!forced && !actor->canDo(kBehaviourWeaponSwitch, !pushRunning)) return false;
+        if (puppet && puppet->signalNow(kSignalListWeaponSwitch)) return true;
 
         // The equipped slot's type: [I] with nothing equipped (−1) the DLL reads the word before the
         // slots (+0x128), taken as no match
         if (!throwable && 0 <= equipped_ && slots_[size_t(equipped_)].type == type) return true;
-        BehaviourHandle h;
-        a->startResumable(h, std::make_unique<BehaviourWeaponSwitch>(2, type));
+        BehaviourHandle handle;
+        actor->startResumable(handle, std::make_unique<BehaviourWeaponSwitch>(kWeaponSwitchModeTakeOut, type));
         currentSlot_ = slot;
         currentType_ = type;
 
@@ -623,80 +792,80 @@ bool AppInventory::use(i32 slot, bool forced) {
     };
 
     switch (type) {
-        case 1:
-        case 2:
-        case 3:
-        case 4:
-        case 6:
-        case 7:
-        case 8:
-        case 0xB:
-        case 0xC:
-        case 0xD:
-        case 0xE:
-        case 0xF:
-        case 0x10:
-        case 0x11:
-        case 0x12:
-        case 0x13:
-        case 0x14:
-        case 0x15:
-        case 0x16:
-        case 0x53:
-        case 0x54:
-        case 0x12E:
+        case kWeaponTypeHandgun:
+        case kWeaponTypeShotgun:
+        case kWeaponTypeSniper:
+        case kWeaponTypeCrossbow:
+        case kWeaponTypeCricketBat:
+        case kWeaponTypeUnnamed7:
+        case kWeaponTypeUnnamed8:
+        case kWeaponTypeUmp45:
+        case kWeaponTypeMp5:
+        case kWeaponTypeDesertEagle:
+        case kWeaponTypeP226:
+        case kWeaponTypeDoubleBarrelShotgun:
+        case kWeaponTypeBenelli:
+        case kWeaponTypeLeeEnfield:
+        case kWeaponTypeRemington:
+        case kWeaponTypeAk47:
+        case kWeaponTypeSa80:
+        case kWeaponTypeNailedBat:
+        case kWeaponTypeShovel:
+        case kWeaponTypeUnnamed53:
+        case kWeaponTypeSniperVariant54:
+        case kWeaponTypeTrapA:
             return takeOut(false);
-        case 0x51:
-        case 0x52:
-        case 0x55:
-        case 0x12F:
+        case kWeaponTypeGrenade:
+        case kWeaponTypeMolotov:
+        case kWeaponTypeFlare:
+        case kWeaponTypeMineTrap:
             return takeOut(true);
-        case 0x130: {
+        case kItemApplicationTen: {
             // Application 10 (0x102ABD10, 0x102AC5F0) unless it's current; one taken (the use isn't
             // counted as handled)
-            DRCManager* drc = DRCManager::instance();
-            if (drc && drc->current() == 10) return false;
-            if (drc) drc->tenOpen();
-            consume(s, 1);
+            DRCManager* drcManager = DRCManager::instance();
+            if (drcManager && drcManager->current() == 10) return false;
+            if (drcManager) drcManager->tenOpen();
+            consume(usedSlot, 1);
 
             return false;
         }
-        case 0x1F6:
-        case 0x1F7:
+        case kItemTorchOff:
+        case kItemTorchOn:
             // The torch switched (0x100E2470(on, 0, 0)) and its type with it; not handled
-            a->flashLightSetOn(type == 0x1F6, false);
-            s.type = type == 0x1F6 ? 0x1F7 : 0x1F6;
+            actor->flashLightSetOn(type == kItemTorchOff, false);
+            usedSlot.type = type == kItemTorchOff ? kItemTorchOn : kItemTorchOff;
             return false;
-        case 0x65:
-        case 0x66:
-        case 0x67:
-        case 0x68:
-        case 0x6A:
-        case 0x6B:
-        case 0x6C:
-        case 0x6D:
+        case kAmmunitionHandgun:
+        case kAmmunitionShotgun:
+        case kAmmunitionSniper:
+        case kAmmunitionCrossbow:
+        case kAmmunitionSubmachineGun:
+        case kAmmunitionAssaultRifle:
+        case kAmmunitionMagnum:
+        case kAmmunitionCarbine:
             // Off only, with the weapon in hand of this ammunition (0x100537A0): the stack the
             // transfer takes from (+0x8E8), and the actor's inventory's reload pick set (+0x584 = 1,
             // 0x101F8D25: the weapon controller's reload request reads it)
             if (!inHand || on_) return false;
             if (inHand->weaponType() != weaponOfAmmunition(type)) return false;
             stack_ = slot;
-            if (Inventory* inventory = a->inventory()) inventory->reloadPickSet(true);
+            if (Inventory* inventory = actor->inventory()) inventory->reloadPickSet(true);
 
             return true;
-        case 0xC9:
-        case 0xCA:
-        case 0xCB:
-        case 0xCC:
-        case 0xCD:
-        case 0xCE:
-        case 0xCF:
-        case 0xD0:
-        case 0xD3:
-        case 0xD4:
-        case 0xD5: {
+        case kItem201:
+        case kItemFirstAidKit:
+        case kItemSmallMedikit:
+        case kItemFood204:
+        case kItemFood205:
+        case kItemFood206:
+        case kItemFood207:
+        case kItemFood208:
+        case kItemRavenRatFood211:
+        case kItemRavenRatFood212:
+        case kItemRavenRatFood213: {
             if (!medicineUse(type)) return false;
-            consume(s, 1);
+            consume(usedSlot, 1);
 
             // The hotkey moved to the next medicine without one: by the slot (0x101F69A0 returns the
             // slot, which the DLL then takes for the hotkey's index: docs/known-bugs.md #107)
@@ -711,13 +880,13 @@ bool AppInventory::use(i32 slot, bool forced) {
 
             return true;
         }
-        case 0xD1:
-        case 0xD2:
-        case 0xD6:
+        case kItemPowerUp209:
+        case kItemPowerUp210:
+        case kItemPowerUp214:
             // The power ups: with a game player whose state is 1 and has an actor (0x102DB5C0), its
             // 0x10108EF0 / 0x10108B30 / 0x10108C30, handled; else not. One taken either way. [I] The
             // power ups aren't mirrored: taken as no such player
-            consume(s, 1);
+            consume(usedSlot, 1);
 
             return false;
         default:
@@ -727,11 +896,11 @@ bool AppInventory::use(i32 slot, bool forced) {
 
 bool AppInventory::medicineUse(i32 type) {
     // 0x101F61B0
-    PlayableActor* a = player_ ? player_->actor : nullptr;
-    if (!a) return false;
-    const f32 health = a->healthOf(false);  // 0x10255200(0)
-    const f32 max = a->maxHealth();          // 0x10255240(0)
-    if (health == max || a->isRunning(0x3D)) return false;
+    PlayableActor* actor = player_ ? player_->actor : nullptr;
+    if (!actor) return false;
+    const f32 health = actor->healthOf(false);  // 0x10255200(0)
+    const f32 maxHealth = actor->maxHealth();  // 0x10255240(0)
+    if (health == maxHealth || actor->isRunning(kBehaviourPairedPlayer)) return false;
 
     // The template's pickup's values (0x1024A530, 0x100D9000): the heal set through the actor's
     // vt+0xE0 (not the head's, notified)
@@ -740,148 +909,186 @@ bool AppInventory::medicineUse(i32 type) {
     MathCurve* proba = nullptr;
 
     if (inventory_ && inventory_->templateHeal(type, &ratio, &proba)) {
-        if (type == 0xD3 || type == 0xD4 || type == 0xD5) {
+        if (type == kItemRavenRatFood211 || type == kItemRavenRatFood212 || type == kItemRavenRatFood213) {
             // 0x101695C0: m_Pickable_HealProba at the random table's next value (MTH_FloatCurve)
-            const f32 r = evalCurve(proba, g_zd_RandomTable.next(), 0.0f);
-            lower = r < 0.0f;
-            f32 h = health + r;
-            if (max - h < 0.0f) h = max;
-            a->healthSet(h, false, true);
+            const f32 randomHeal = evalCurve(proba, g_zd_RandomTable.next(), 0.0f);
+            lower = randomHeal < 0.0f;
+            f32 healed = health + randomHeal;
+            if (maxHealth - healed < 0.0f) healed = maxHealth;
+            actor->healthSet(healed, false, true);
         } else {
-            const f32 h = health + max * ratio;
-            a->healthSet(max - h < 0.0f ? max : h, false, true);  // 0x10006C80: the lower
+            const f32 healed = health + maxHealth * ratio;
+            actor->healthSet(maxHealth - healed < 0.0f ? maxHealth : healed, false, true);  // 0x10006C80: the lower
         }
     }
 
     // Its sounds: the puppet's next item (the actor's vt+0x9C) after the item played (vt+0x90),
     // which the puppet keeps; (0x102E1280(0x19 / 0x1A / 0x1B): the statistics, [I] not mirrored)
-    i32 item = 0, next = 0;
+    i32 item = 0;
+    i32 next = 0;
+
     switch (type) {
-        case 0xC9:
-        case 0xCA:
-        case 0xCB:
-            item = 0x82;
-            next = 0x25;
+        case kItem201:
+        case kItemFirstAidKit:
+        case kItemSmallMedikit:
+            item = kHealSoundBandage;
+            next = kHealNextBandage;
             break;
-        case 0xCC:
-        case 0xCE:
-            item = 0x83;
-            next = 0x3C;
+        case kItemFood204:
+        case kItemFood206:
+            item = kHealSoundFood;
+            next = kHealNextFood;
             break;
-        case 0xCD:
-        case 0xCF:
-        case 0xD0:
-            item = 0x84;
-            next = 0x3C;
+        case kItemFood205:
+        case kItemFood207:
+        case kItemFood208:
+            item = kHealSoundDrink;
+            next = kHealNextFood;
             break;
-        case 0xD3:
-        case 0xD4:
-        case 0xD5:
-            item = 0x83;
-            next = lower ? 0x3B : 0x3C;
+        case kItemRavenRatFood211:
+        case kItemRavenRatFood212:
+        case kItemRavenRatFood213:
+            item = kHealSoundFood;
+            next = lower ? kHealNextHurt : kHealNextFood;
             break;
         default:
             return true;
     }
 
-    a->playAfter(next, 1, item);
-    a->playItem(item, 0);
+    actor->playAfter(next, 1, item);
+    actor->playItem(item, 0);
     return true;
 }
 
-void AppInventory::consume(Slot& s, i32 n) {
+void AppInventory::consume(Slot& slot, i32 n) {
     // 0x101F9580 (the entry within the application's arrays: always here)
-    s.count -= n;
-    if (s.count < 0) s.count = 0;
-    if (s.count == 0) s = Slot{};
+    slot.count -= n;
+    if (slot.count < 0) slot.count = 0;
+    if (slot.count == 0) slot = Slot{};
 }
 
 i32 AppInventory::hotkeyHolding(i32 slot) const {
     // 0x101F69A0
-    for (i32 i = 0; i < 4; i++)
+    for (i32 i = 0; i < kHotkeyCount; i++) {
         if (hotkeys_[i] == slot) return hotkeys_[i];
+    }
+
     return -1;
 }
+
+namespace {
+
+// The words of the screen that the medicine's write reaches (docs/known-bugs.md #107): word i is at +0x894 + 4 i,
+// named for the member it is. The four hotkeys, their types and their counts come first, then the screen's own
+enum HotkeyWord : i32 {
+    kWordHotkeys = 0,  // 0..3
+    kWordHotkeyTypes = 4,  // 4..7
+    kWordHotkeyCounts = 8,  // 8..11
+    kWordQuickBlink = 12,
+    kWordQuickBlinkTimer = 13,
+    kWordTarget = 14,
+    kWordLootTarget = 15,
+    kWordIntoBag = 16,  // the low byte intoBag_, the next intoHolster_
+    kWordPressTime = 17,
+    kWordDragScale = 18,
+    kWordElementsMade = 19,
+    kWordElementsWait = 20,
+    kWordStack = 21,
+    kWordEquipped = 22,
+    kWordCurrentType = 23,
+    kWordCurrentSlot = 24,
+    kWordForward = 25,
+    kWordAlphaTarget = 26,
+    kWordAlpha = 27,
+    kWordUnused = 28,  // +0x904: nothing reads it
+    kWordYOffset = 29,
+};
+
+// A word's low byte is a flag, the next byte a second flag
+constexpr i32 kByteMask = 0xFF;
+constexpr i32 kByteBits = 8;
+
+}  // namespace
 
 void AppInventory::hotkeyWordSet(i32 i, i32 value) {
     // 0x101F8B30's write at +0x894 + 4 i (docs/known-bugs.md #107). The words past the hotkeys' array
     // are the screen's own members (the offsets above; a float's bits, a flag's low byte)
     if (i < 0) return;
-    const auto bits = [](i32 v) { return std::bit_cast<f32>(v); };
+    const auto bits = [](i32 word) { return std::bit_cast<f32>(word); };
 
     switch (i) {
-        case 0:
-        case 1:
-        case 2:
-        case 3:
-            hotkeys_[i] = value;
-            return;                // +0x894
-        case 4:
-        case 5:
-        case 6:
-        case 7:
-            hotkeyTypes_[i - 4] = value;
-            return;        // +0x8A4
-        case 8:
-        case 9:
-        case 10:
-        case 11:
-            hotkeyCounts_[i - 8] = value;
-            return;     // +0x8B4
-        case 12:
-            quickBlink_ = value;
-            return;                                       // +0x8C4
-        case 13:
-            quickBlinkTimer_ = bits(value);
-            return;                            // +0x8C8
-        case 14:
-            target_ = value;
-            return;                                           // +0x8CC
-        case 15:
-            lootTarget_ = value;
-            return;                                       // +0x8D0
-        case 16:                                                                    // +0x8D4
-            intoBag_ = (value & 0xFF) != 0;
-            intoHolster_ = ((value >> 8) & 0xFF) != 0;
+        case kWordHotkeys:
+        case kWordHotkeys + 1:
+        case kWordHotkeys + 2:
+        case kWordHotkeys + 3:
+            hotkeys_[i] = value;  // +0x894
             return;
-        case 17:
-            pressTime_ = bits(value);
-            return;                                  // +0x8D8
-        case 18:
-            dragScale_ = bits(value);
-            return;                                  // +0x8DC
-        case 19:
-            elementsMade_ = (value & 0xFF) != 0;
-            return;                       // +0x8E0
-        case 20:
-            elementsWait_ = value;
-            return;                                     // +0x8E4
-        case 21:
-            stack_ = value;
-            return;                                            // +0x8E8
-        case 22:
-            equipped_ = value;
-            return;                                         // +0x8EC
-        case 23:
-            currentType_ = value;
-            return;                                      // +0x8F0
-        case 24:
-            currentSlot_ = value;
-            return;                                      // +0x8F4
-        case 25:
-            forward_ = (value & 0xFF) != 0;
-            return;                            // +0x8F8
-        case 26:
-            alphaTarget_ = bits(value);
-            return;                                // +0x8FC
-        case 27:
-            alpha_ = bits(value);
-            return;                                      // +0x900
-        case 28:
-            return;                                                            // +0x904: nothing reads it
-        case 29:
-            yOffset_ = bits(value);
-            return;                                    // +0x908
+        case kWordHotkeyTypes:
+        case kWordHotkeyTypes + 1:
+        case kWordHotkeyTypes + 2:
+        case kWordHotkeyTypes + 3:
+            hotkeyTypes_[i - kWordHotkeyTypes] = value;  // +0x8A4
+            return;
+        case kWordHotkeyCounts:
+        case kWordHotkeyCounts + 1:
+        case kWordHotkeyCounts + 2:
+        case kWordHotkeyCounts + 3:
+            hotkeyCounts_[i - kWordHotkeyCounts] = value;  // +0x8B4
+            return;
+        case kWordQuickBlink:
+            quickBlink_ = value;  // +0x8C4
+            return;
+        case kWordQuickBlinkTimer:
+            quickBlinkTimer_ = bits(value);  // +0x8C8
+            return;
+        case kWordTarget:
+            target_ = value;  // +0x8CC
+            return;
+        case kWordLootTarget:
+            lootTarget_ = value;  // +0x8D0
+            return;
+        case kWordIntoBag:  // +0x8D4
+            intoBag_ = (value & kByteMask) != 0;
+            intoHolster_ = ((value >> kByteBits) & kByteMask) != 0;
+            return;
+        case kWordPressTime:
+            pressTime_ = bits(value);  // +0x8D8
+            return;
+        case kWordDragScale:
+            dragScale_ = bits(value);  // +0x8DC
+            return;
+        case kWordElementsMade:
+            elementsMade_ = (value & kByteMask) != 0;  // +0x8E0
+            return;
+        case kWordElementsWait:
+            elementsWait_ = value;  // +0x8E4
+            return;
+        case kWordStack:
+            stack_ = value;  // +0x8E8
+            return;
+        case kWordEquipped:
+            equipped_ = value;  // +0x8EC
+            return;
+        case kWordCurrentType:
+            currentType_ = value;  // +0x8F0
+            return;
+        case kWordCurrentSlot:
+            currentSlot_ = value;  // +0x8F4
+            return;
+        case kWordForward:
+            forward_ = (value & kByteMask) != 0;  // +0x8F8
+            return;
+        case kWordAlphaTarget:
+            alphaTarget_ = bits(value);  // +0x8FC
+            return;
+        case kWordAlpha:
+            alpha_ = bits(value);  // +0x900
+            return;
+        case kWordUnused:
+            return;  // +0x904: nothing reads it
+        case kWordYOffset:
+            yOffset_ = bits(value);  // +0x908
+            return;
         default:
             return;
     }
@@ -893,7 +1100,7 @@ void AppInventory::dragCancel() {
     draggedItem_ = Slot{};
     dragged_ = -1;
     dragEndTime_ = g_AIFunctionTable->TIME_Get();  // +0x9AC
-    dropEnded_ = false;                            // +0x838
+    dropEnded_ = false;  // +0x838
     dropEndTime_ = g_AIFunctionTable->TIME_Get();  // +0x83C
 }
 

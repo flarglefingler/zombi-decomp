@@ -1,3 +1,11 @@
+// APPAim.cpp: the GamePad's aim application (rabbids::APPAim, registered 0x101DD630), its application side:
+// the constructor reading the reflected fields, the phases (reset, update, activeSet, the opening, shown and
+// closing phases), the sniper's scope (zoom, iron sight, HUD indicators) and the view's matrix, which the
+// sniper and the scanner share (the base at the opening, its turn each shown frame, the shot's kick).
+// The scanner's own parts are in AppAimScan.cpp, AppAimScanner.cpp and AppAimScannerHud.cpp.
+// Was: app_aim.cpp, app_aim_view.cpp.
+// Docs: docs/gameplay/firearms.md 8.8, docs/gameplay/scanner.md 3.
+
 #include "Rabbids/UserInterface/GamePad/AppAim/APPAim.h"
 
 #include <cmath>
@@ -16,25 +24,58 @@
 #include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Puppet/HumanPuppet.h"
 
-// APPAim (source): see the parts below.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   APPAim.cpp                        (no class of its own)
-//   APPAim.cpp                   (no class of its own)
-
 namespace Rabbids {
 
 namespace {
+
+// The GamePad's HUD (FIRe player 4): the sniper's zoom indicators and its scope event
+constexpr u32 kGamePadHudPlayer = 4;
+
+// The player's voice kit items the sniper plays (0x101D6CF0 on opening, 0x101D74B0 on closing)
+constexpr i32 kSniperOpenVoiceItem = 0x12;
+constexpr i32 kSniperCloseVoiceItem = 0x13;
+
+// The actor's views the sight changes (0x101D8090): the first four
+constexpr u32 kActorViewsMask = 0xF;
+
+// A puppet's kind (+0x288): the third person's holds the sniper's depth range
+constexpr i32 kPuppetKindThirdPerson = 2;
+
+// The context the opening gives the object's camera in the game player's slot 1 (0x101D6CF0)
+constexpr i32 kScopeCameraContext = 6;
+
+// The worlds' post-process modifiers (class 0x28) the closing turns off: 0xCB the ordinary view's, 0xCC the
+// scanner's (0x101D8640, 0x101D88C0); 0xCD [I] untraced, only turned off here
+constexpr i64 kPostProcessModifierClass = 0x28;
+constexpr i32 kPostProcessModifierOrdinaryView = 0xCB;
+constexpr i32 kPostProcessModifierScanner = 0xCC;
+constexpr i32 kPostProcessModifierThird = 0xCD;
+
+// The mouse wheel's button masks (the shipped Mng_Player keyboard map's slots 106 / 107; actions 0x104 /
+// 0x105): [I] named by what they do here
+constexpr i64 kWheelMaskToSecondZoom = 8;
+constexpr i64 kWheelMaskToFirstZoom = 16;
+
+// 0x101D7A80: a shown frame's step of the zoom toward its endpoint
+constexpr f32 kZoomStepToMin = 0.3f;       // 30% of the remaining distance to the min endpoint
+constexpr f32 kZoomRemainingToMax = 0.7f;  // 70% of the remaining distance kept toward the max endpoint
+
+// 0x101D6100: the limits are in degrees; the scanner's view sits 0.17 m along its sight from the head
+constexpr f32 kDegreesToRadians = 0.017453292f;
+constexpr f32 kScannerViewForward = 0.17f;
+
+// An array field of the class defaults as (first, second) pairs of two integer fields of its entries
 std::vector<std::pair<i32, i32>> pairs(const reflx::View& values, const char* list, const char* first,
                                        const char* second) {
     std::vector<std::pair<i32, i32>> out;
-    for (size_t i = 0, n = values.arraySize(list); i < n; i++) {
-        const reflx::View e = values.element(list, i);
-        out.emplace_back(e.i32Field(first).value_or(-1), e.i32Field(second).value_or(-1));
+    for (size_t i = 0, count = values.arraySize(list); i < count; i++) {
+        const reflx::View entry = values.element(list, i);
+        out.emplace_back(entry.i32Field(first).value_or(-1), entry.i32Field(second).value_or(-1));
     }
 
     return out;
 }
+
 }  // namespace
 
 APPAim::APPAim(const reflx::View& values) : DRCApplication(values) {
@@ -50,24 +91,26 @@ APPAim::APPAim(const reflx::View& values) : DRCApplication(values) {
     m_Model_IronSight = values.keyField("m_Model_IronSight").value_or(0);
     duration_ = -1.0f;  // 0x101D4900 (+0x90): the aim application has no timed close
 
+    // (i32(...): make_unique takes the player as an int prvalue, as the literal was; a constant would be a reference)
     // 0x101D4900 makes both player-4 FIRe elements for the sniper's two zoom indicators.
-    zoom2Hud_ = std::make_unique<HudElement>("dps_sniper_x2", 4);
-    zoom4Hud_ = std::make_unique<HudElement>("dps_sniper_x4", 4);
+    zoom2Hud_ = std::make_unique<HudElement>("dps_sniper_x2", i32(kGamePadHudPlayer));
+    zoom4Hud_ = std::make_unique<HudElement>("dps_sniper_x4", i32(kGamePadHudPlayer));
 
     // 0x101DD630's lists (s_scannedEntity {m_scannerPickableType, m_oasisRank}, s_scannedItem
     // {m_InventoryItemType, m_oasisRank}, s_matchup_ScannerPickable_InventoryItem
     // {m_scannerPickableType, m_InventoryItemType}); the scanner's own fields aren't read
-    for (auto [t, r] : pairs(values, "m_scannedEntities", "m_scannerPickableType", "m_oasisRank"))
-        m_scannedEntities.push_back({t, r});
-    for (auto [t, r] : pairs(values, "m_scannedItems", "m_InventoryItemType", "m_oasisRank"))
-        m_scannedItems.push_back({t, r});
-    for (auto [s, t] : pairs(values, "m_matchupScannerInventory", "m_scannerPickableType", "m_InventoryItemType"))
-        m_matchupScannerInventory.push_back({s, t});
-    for (size_t i = 0, n = values.arraySize("m_scannedBlockers"); i < n; i++) {
-        const reflx::View e = values.element("m_scannedBlockers", i);
-        m_scannedBlockers.push_back({e.i32Field("m_blockerType").value_or(-1),
-                                     e.i32Field("m_unblockerType").value_or(-1),
-                                     e.i32Field("m_helpOasisRank").value_or(-1)});
+    for (auto [type, rank] : pairs(values, "m_scannedEntities", "m_scannerPickableType", "m_oasisRank"))
+        m_scannedEntities.push_back({type, rank});
+    for (auto [type, rank] : pairs(values, "m_scannedItems", "m_InventoryItemType", "m_oasisRank"))
+        m_scannedItems.push_back({type, rank});
+    for (auto [scannerType, itemType] :
+         pairs(values, "m_matchupScannerInventory", "m_scannerPickableType", "m_InventoryItemType"))
+        m_matchupScannerInventory.push_back({scannerType, itemType});
+    for (size_t i = 0, count = values.arraySize("m_scannedBlockers"); i < count; i++) {
+        const reflx::View entry = values.element("m_scannedBlockers", i);
+        m_scannedBlockers.push_back({entry.i32Field("m_blockerType").value_or(-1),
+                                     entry.i32Field("m_unblockerType").value_or(-1),
+                                     entry.i32Field("m_helpOasisRank").value_or(-1)});
     }
 
     // The scanner's fields (mode 3; docs/gameplay/scanner.md 3)
@@ -118,13 +161,14 @@ void APPAim::reset() {
     // Its sound helper on its object (0x10039B30), the scan's list untracked (0x10039B10, +0x514)
     sounds_.init(object);
     oneShots_ = {{-1}, -1};
-    if (currentType_ == 3) {
+    if (currentType_ == kModeScanner) {
         // The texts to load again (+0x4AC), the blue light's lists emptied (+0x3A8, +0x3B4), +0x3C4 −1;
         // the blue light's flares (VFX_BlueLight_Third(_Flare).obj 5800B3D0 / 5800B3D6) resolved and
         // hidden
         texts_.clear();
-        for (u32 key : {kBlueFlare, kBlueFlare2})
-            if (OBJ* f = blueFlare(key)) g_AIFunctionTable->OBJ_ControlRenderSet(f, 0);
+        for (u32 key : {kBlueFlare, kBlueFlare2}) {
+            if (OBJ* flare = blueFlare(key)) g_AIFunctionTable->OBJ_ControlRenderSet(flare, 0);
+        }
     }
 
     zoom_ = 1.0f;
@@ -139,12 +183,12 @@ void APPAim::update(f32 dt) {
     // Ready (+0xD0's 2) and on: the time on (+0x3A0) counted and, the scanner's, its scan (0x101DBA40)
     if (isReady() && on_) {
         scanTime_ = scanTime_ + dt;
-        if (currentType_ == 3) scanUpdate(dt);
+        if (currentType_ == kModeScanner) scanUpdate(dt);
     }
 
-    if (currentType_ == 1 && on_ && g_AIFunctionTable) {
-        if (g_AIFunctionTable->IO_MouseButtonJustPressed(8)) zoomAtMin_ = false;
-        if (g_AIFunctionTable->IO_MouseButtonJustPressed(16)) zoomAtMin_ = true;
+    if (currentType_ == kModeSniper && on_ && g_AIFunctionTable) {
+        if (g_AIFunctionTable->IO_MouseButtonJustPressed(kWheelMaskToSecondZoom)) zoomAtMin_ = false;
+        if (g_AIFunctionTable->IO_MouseButtonJustPressed(kWheelMaskToFirstZoom)) zoomAtMin_ = true;
     }
 
     if (zoom2Hud_) {
@@ -160,8 +204,8 @@ void APPAim::update(f32 dt) {
 
 std::string APPAim::name() const {
     // APPAim vt+0x68 (0x101D7F10): the mode's DRC title.
-    if (currentType_ == 1) return "AIM";
-    if (currentType_ == 2) return "BINOCULAR";
+    if (currentType_ == kModeSniper) return "AIM";
+    if (currentType_ == kModeBinocular) return "BINOCULAR";
     return DRCApplication::name();
 }
 
@@ -180,7 +224,7 @@ void APPAim::activeSet(bool on) {
         recoilOn_ = false;
     }
 
-    if (currentType_ == 3) {
+    if (currentType_ == kModeScanner) {
         scannerActiveSet(on);
 
         // Off: the closing phase at once (vt+0xA0(0) -> vt+0x94, 0x101D74B0)
@@ -188,7 +232,7 @@ void APPAim::activeSet(bool on) {
         return;
     }
 
-    if (currentType_ != 1) return;
+    if (currentType_ != kModeSniper) return;
 
     // Off: the closing phase at once (vt+0xA0(0), 0x101CF070 -> 0x101D74B0: the scope's end and its
     // camera out of the game player's slot 1)
@@ -209,7 +253,7 @@ bool APPAim::ready() {
 
 bool APPAim::vt84() const {
     // 0x101D82D0: true only for the binocular mode.
-    return currentType_ == 2;
+    return currentType_ == kModeBinocular;
 }
 
 void APPAim::openingPhase(f32 dt) {
@@ -217,13 +261,13 @@ void APPAim::openingPhase(f32 dt) {
     // (0x1019A7C0) with the zoom +0x2B8 and context 6, which the views manager puts in the TV's view
     // 0 in place of the player's camera (0x102DFD80, its m_DisplayTarget 1 forced to 0; docs/
     // player.md, Camera, The views); the starting zoom is 2^-m_Zoom_MinZoom.
-    if (currentType_ == 3) {
+    if (currentType_ == kModeScanner) {
         scannerOpening();
         shownStart(dt);  // vt+0x98
         return;
     }
 
-    if (currentType_ != 1 || !player_ || !player_->camera()) return;
+    if (currentType_ != kModeSniper || !player_ || !player_->camera()) return;
     sightViews();  // 0x101D8090, each opening frame
     if (!scopeOpened_) {
         zoom_ = std::ldexp(1.0f, -zoomMin_);
@@ -238,7 +282,7 @@ void APPAim::openingPhase(f32 dt) {
         // 0x101D6CF0: the actor's vt+0x98, voice kit 1 item 0x12 on opening.
         if (player_->actor) {
             SoundInstanceList list{{0}, 0};
-            player_->actor->playSound(0x12, list, -1, -1, 1);
+            player_->actor->playSound(kSniperOpenVoiceItem, list, -1, -1, 1);
         }
 
         // The player camera's third person (the actor's vt+0x12C's camera, 0x10193630(0): its
@@ -249,7 +293,7 @@ void APPAim::openingPhase(f32 dt) {
         player_->cameraSet(1, camera_);
         if (camera_) camera_->zoom = openingZoom_;
         if (ViewportManager* views = ViewportManager::instance()) views->layout();
-        if (camera_) camera_->CAM_BaseCamera::contextSet(6);  // 0x10190A00
+        if (camera_) camera_->CAM_BaseCamera::contextSet(kScopeCameraContext);  // 0x10190A00
 
         // The controller's action set 1 (0x10196A90(1), not for the scanner's mode 3): the scope's
         // keys (RMB 0x10A the aim, LMB 0x10B the shot, R 0x10C the reload, T 0x10D), the move none
@@ -268,7 +312,7 @@ void APPAim::shownStart(f32 dt) {
 void APPAim::shownPhase(f32 dt) {
     // 0x101D7460: the base, the camera matrix (0x101D6100), then its zoom (0x101D7A80).
     DRCApplication::shownPhase(dt);
-    if (currentType_ == 3) {
+    if (currentType_ == kModeScanner) {
         sightViews();  // 0x101D8090
         viewUpdate(dt);  // 0x101D6100
 
@@ -278,7 +322,7 @@ void APPAim::shownPhase(f32 dt) {
         return;
     }
 
-    if (currentType_ != 1) return;
+    if (currentType_ != kModeSniper) return;
     sightViews();  // 0x101D8090
     viewUpdate(dt);  // 0x101D6100
     scopeZoomUpdate();
@@ -288,8 +332,9 @@ void APPAim::shownPhase(f32 dt) {
 void APPAim::scopeZoomUpdate() {
     // 0x101D7A80, mode 1: bit 0 at +0x55C selects the min zoom endpoint. Its inverse branch
     // approaches the max endpoint by 70% of the remaining distance per shown frame; min uses 30%.
-    const f32 min = std::ldexp(1.0f, -zoomMin_), max = std::ldexp(1.0f, -zoomMax_);
-    zoom_ = zoomAtMin_ ? zoom_ + (min - zoom_) * 0.3f : max + (zoom_ - max) * 0.7f;
+    const f32 minZoom = std::ldexp(1.0f, -zoomMin_);
+    const f32 maxZoom = std::ldexp(1.0f, -zoomMax_);
+    zoom_ = zoomAtMin_ ? zoom_ + (minZoom - zoom_) * kZoomStepToMin : maxZoom + (zoom_ - maxZoom) * kZoomRemainingToMax;
 
     // The game player's camera slot 1's +0x34, whose focal the views manager gives its view
     // (0x102E0A60)
@@ -311,30 +356,36 @@ void APPAim::closingPhase(f32 dt) {
     // (0x1019A7C0(1, 0)) and the views laid out again; the worlds' post-process modifiers
     // 0xCB..0xCD off; the controller's action set 0 (0x10196A90(0), every mode)
     (void)dt;
-    if (currentType_ == 3) {
-        PlayableActor* a = player_ ? player_->actor : nullptr;
-        if (a && a->camera()) a->camera()->firstPersonRequest(true);  // 0x101935F0(1)
+    if (currentType_ == kModeScanner) {
+        PlayableActor* actor = player_ ? player_->actor : nullptr;
+        if (actor && actor->camera()) actor->camera()->firstPersonRequest(true);  // 0x101935F0(1)
         if (player_) player_->cameraSet(1, nullptr);
         if (ViewportManager* views = ViewportManager::instance()) views->layout();
     }
 
-    if (currentType_ == 1) {
+    if (currentType_ == kModeSniper) {
         // 0x101D74B0: the paired voice-kit item 0x13 on closing.
         if (player_ && player_->actor) {
             SoundInstanceList list{{0}, 0};
-            player_->actor->playSound(0x13, list, -1, -1, 1);
+            player_->actor->playSound(kSniperCloseVoiceItem, list, -1, -1, 1);
         }
 
         scopeEnd();
-        PlayableActor* a = player_ ? player_->actor : nullptr;
-        if (thirdDepth_ && a) {
-            if (Puppet* p = a->puppet() ? a->puppet()->puppetOfKind(2) : nullptr) p->depthRangeSet(false, true);
-            if (Weapon_Entity* w = a->weaponInHand())
-                if (Puppet* wp = w->puppet() ? w->puppet()->puppetOfKind(2) : nullptr) wp->depthRangeSet(false, true);
+        PlayableActor* actor = player_ ? player_->actor : nullptr;
+        if (thirdDepth_ && actor) {
+            Puppet* thirdPuppet = actor->puppet() ? actor->puppet()->puppetOfKind(kPuppetKindThirdPerson) : nullptr;
+            if (thirdPuppet) thirdPuppet->depthRangeSet(false, true);
+
+            if (Weapon_Entity* weapon = actor->weaponInHand()) {
+                Puppet* weaponPuppet =
+                    weapon->puppet() ? weapon->puppet()->puppetOfKind(kPuppetKindThirdPerson) : nullptr;
+                if (weaponPuppet) weaponPuppet->depthRangeSet(false, true);
+            }
+
             thirdDepth_ = false;
         }
 
-        if (a && a->camera()) a->camera()->firstPersonRequest(true);  // 0x101935F0(1)
+        if (actor && actor->camera()) actor->camera()->firstPersonRequest(true);  // 0x101935F0(1)
         if (player_) player_->cameraSet(1, nullptr);
         if (ViewportManager* views = ViewportManager::instance()) views->layout();
     }
@@ -343,24 +394,35 @@ void APPAim::closingPhase(f32 dt) {
     flags_ |= 1;  // base phase done
 
     // The worlds' modifiers 0xCB..0xCD of class 0x28 off (WOR_MDFGetByID, MDF_ControlApplySet)
-    for (i64 id : {0xCB, 0xCC, 0xCD})
-        if (MDF* m = g_AIFunctionTable->WOR_MDFGetByID(0x28, id)) g_AIFunctionTable->MDF_ControlApplySet(m, 0);
-    if (currentType_ == 3) scannerClosing();
+    for (i64 id : {kPostProcessModifierOrdinaryView, kPostProcessModifierScanner, kPostProcessModifierThird}) {
+        if (MDF* modifier = g_AIFunctionTable->WOR_MDFGetByID(kPostProcessModifierClass, id))
+            g_AIFunctionTable->MDF_ControlApplySet(modifier, 0);
+    }
+
+    if (currentType_ == kModeScanner) scannerClosing();
 }
 
 void APPAim::sightViews() {
     // 0x101D8090: the sniper's, and the scanner's before its time on counts (+0x3A0 ≤ 0)
-    if (!(currentType_ == 1 || (scanTime_ <= 0.0f && currentType_ == 3)) || !player_ || !player_->actor) return;
-    PlayableActor& a = *player_->actor;
-    Puppet* main = a.puppet() ? a.puppet()->puppetOfKind(0) : nullptr;  // vt+0x94(0)
-    if (!main) return;
-    a.viewportSet(main->viewportMask() & ~1u, 0xF);  // vt+0x154, the actor's vt+0xA0
-    if (currentType_ != 1 || thirdDepth_ || main->kind() != 2) return;
-    Weapon_Entity* w = a.weaponInHand();  // vt+0x1D4
-    Puppet* wp = w && w->puppet() ? w->puppet()->puppetOfKind(2) : nullptr;
-    if (!wp) return;
-    main->depthRangeSet(true, true);  // vt+0x14C(1, 1)
-    wp->depthRangeSet(true, true);
+    if (!(currentType_ == kModeSniper || (scanTime_ <= 0.0f && currentType_ == kModeScanner)) || !player_ ||
+        !player_->actor)
+        return;
+
+    PlayableActor& actor = *player_->actor;
+    Puppet* mainPuppet = actor.puppet() ? actor.puppet()->puppetOfKind(0) : nullptr;  // vt+0x94(0)
+    if (!mainPuppet) return;
+
+    actor.viewportSet(mainPuppet->viewportMask() & ~1u, kActorViewsMask);  // vt+0x154, the actor's vt+0xA0
+    if (currentType_ != kModeSniper || thirdDepth_ || mainPuppet->kind() != kPuppetKindThirdPerson) return;
+
+    Weapon_Entity* weapon = actor.weaponInHand();  // vt+0x1D4
+    Puppet* weaponPuppet =
+        weapon && weapon->puppet() ? weapon->puppet()->puppetOfKind(kPuppetKindThirdPerson) : nullptr;
+
+    if (!weaponPuppet) return;
+
+    mainPuppet->depthRangeSet(true, true);  // vt+0x14C(1, 1)
+    weaponPuppet->depthRangeSet(true, true);
     thirdDepth_ = true;
 }
 
@@ -369,7 +431,7 @@ void APPAim::scopeEvent(bool shown) {
     scopeShown_ = shown;
     if (!g_FIRe_FIRe_Interface) return;
     const char* arg = shown ? "1" : "0";
-    g_FIRe_FIRe_Interface->eventCall(4, "displayScopeEvent", 1, &arg);
+    g_FIRe_FIRe_Interface->eventCall(kGamePadHudPlayer, "displayScopeEvent", 1, &arg);
 }
 
 void APPAim::scopeEnd() {
@@ -390,25 +452,28 @@ OBJ* APPAim::scannerObject() const {
 std::string APPAim::text(i32 bank, i32 rank) {
     // 0x101DB0E0: the players list's m_LocalizationMenuBank (+0x1000) as the owner (0x10010D10 with
     // the file `bank`, the entry `rank`, the sub-entry 0)
-    const PlayerManager* pm = PlayerManager::instance();
-    StringStruct s;
-    s.owner = pm ? pm->localizationMenuBank() : 0;
-    s.txtRank = bank;
-    s.txdRank = rank;
-    s.subRank = 0;
+    const PlayerManager* playerManager = PlayerManager::instance();
+    StringStruct label;
+    label.owner = playerManager ? playerManager->localizationMenuBank() : 0;
+    label.txtRank = bank;
+    label.txdRank = rank;
+    label.subRank = 0;
 
-    return s.text();
+    return label.text();
 }
 
 std::string APPAim::itemName(i32 type, bool matchup) const {
     // 0x101DACA0: the first entry of the type
-    for (const Entry& e : m_scannedItems)
-        if (e.type == type) return text(0, e.rank);
+    for (const Entry& entry : m_scannedItems) {
+        if (entry.type == type) return text(0, entry.rank);
+    }
+
     if (matchup) {
         // 0x101D56A0: the first matchup of the item type, its scanner pickable type's name (0x101DB050
         // without its own matchup)
-        for (const Matchup& m : m_matchupScannerInventory)
-            if (m.inventoryItemType == type) return entityName(m.scannerPickableType, false);
+        for (const Matchup& pairing : m_matchupScannerInventory) {
+            if (pairing.inventoryItemType == type) return entityName(pairing.scannerPickableType, false);
+        }
     }
 
     return "UNKNOWN SCANNED ITEM !!!";
@@ -416,8 +481,10 @@ std::string APPAim::itemName(i32 type, bool matchup) const {
 
 std::string APPAim::entityName(i32 type, bool matchup) const {
     // 0x101DB050: the first entry of the type
-    for (const Entry& e : m_scannedEntities)
-        if (e.type == type) return text(0, e.rank);
+    for (const Entry& entry : m_scannedEntities) {
+        if (entry.type == type) return text(0, entry.rank);
+    }
+
     if (matchup) {
         // 0x101D5E80: the first matchup of the scanner type, its item's name (0x101DACA0 without its
         // own matchup)
@@ -443,12 +510,12 @@ void APPAim::viewOpen() {
     player_->camera()->viewObject()->matrixGetM44(&viewBase_);
     if (object) object->matrixSetM44(&viewBase_);
     viewYaw_ = 0.0f;
-    const PlayableActor* a = player_->actor;
-    const HumanPuppet* p = a ? a->puppet() : nullptr;
-    viewPitch_ = p ? p->pitch() : 0.0f;
+    const PlayableActor* actor = player_->actor;
+    const HumanPuppet* puppet = actor ? actor->puppet() : nullptr;
+    viewPitch_ = puppet ? puppet->pitch() : 0.0f;
     viewTurnPitch(viewBase_, -viewPitch_);
-    const Gear::Vec3 pos = a && a->object ? a->object->posGet() : Gear::Vec3{};
-    viewOffset_ = {viewBase_.m[12] - pos.x, viewBase_.m[13] - pos.y, viewBase_.m[14] - pos.z};
+    const Gear::Vec3 position = actor && actor->object ? actor->object->posGet() : Gear::Vec3{};
+    viewOffset_ = {viewBase_.m[12] - position.x, viewBase_.m[13] - position.y, viewBase_.m[14] - position.z};
 }
 
 void APPAim::viewUpdate(f32 dt) {
@@ -462,113 +529,121 @@ void APPAim::viewUpdate(f32 dt) {
     // aren't (the PC's look action is taken as on, docs/deviations.md T81)
 #pragma clang fp contract(off)
     if (!player_ || !object) return;
-    const PlayableActor* a = player_->actor;
-    const Gear::Vec2 look = a ? a->controller().look() : Gear::Vec2{};
-    f32 coef = 1.0f;  // (the binoculars', mode 2: the look unscaled)
+    const PlayableActor* actor = player_->actor;
+    const Gear::Vec2 look = actor ? actor->controller().look() : Gear::Vec2{};
+    f32 coefficient = 1.0f;  // (the binoculars', mode 2: the look unscaled)
 
-    if (currentType_ == 1)
-        coef = zoomAtMin_ ? m_Pad_CoefRotationFromAimView_SniperInZoom2 : m_Pad_CoefRotationFromAimView_SniperInZoom4;
-    else if (currentType_ == 3)
-        coef = m_Pad_CoefRotationFromAimView_Scanner;
-    const f32 dYaw = coef * (look.x * -1.0f);
-    const f32 dPitch = coef * look.y;
+    if (currentType_ == kModeSniper)
+        coefficient =
+            zoomAtMin_ ? m_Pad_CoefRotationFromAimView_SniperInZoom2 : m_Pad_CoefRotationFromAimView_SniperInZoom4;
+    else if (currentType_ == kModeScanner)
+        coefficient = m_Pad_CoefRotationFromAimView_Scanner;
+    const f32 dYaw = coefficient * (look.x * -1.0f);
+    const f32 dPitch = coefficient * look.y;
 
     // The base at the player's position with its offset
-    const Gear::Vec3 pos = a && a->object ? a->object->posGet() : Gear::Vec3{};
-    viewBase_.m[12] = pos.x + viewOffset_.x;
-    viewBase_.m[13] = pos.y + viewOffset_.y;
-    viewBase_.m[14] = pos.z + viewOffset_.z;
-    Gear::Mat4 m = viewBase_;
+    const Gear::Vec3 position = actor && actor->object ? actor->object->posGet() : Gear::Vec3{};
+    viewBase_.m[12] = position.x + viewOffset_.x;
+    viewBase_.m[13] = position.y + viewOffset_.y;
+    viewBase_.m[14] = position.z + viewOffset_.z;
+    Gear::Mat4 turned = viewBase_;
 
     // The yaw, the scanner's unlimited, else within m_MaxHorizontalAngle (+0x138); the pitch within
     // m_MaxVerticalAngle (+0x134). The base turns by this frame's angles before their limits; the
     // limited ones are kept
     const f32 yaw = viewYaw_ - 1.0f * dYaw;
-    const f32 yawLimit = m_MaxHorizontalAngle * 0.017453292f;
-    if (currentType_ == 3 || std::fabs(yaw) < yawLimit)
+    const f32 yawLimit = m_MaxHorizontalAngle * kDegreesToRadians;
+    if (currentType_ == kModeScanner || std::fabs(yaw) < yawLimit)
         viewYaw_ = yaw;
     else
         viewYaw_ = (yaw < 0.0f ? -1.0f : 1.0f) * yawLimit;
-    viewTurnYaw(m, yaw);
+    viewTurnYaw(turned, yaw);
+
     const f32 pitch = 1.0f * dPitch + viewPitch_;
-    const f32 pitchLimit = m_MaxVerticalAngle * 0.017453292f;
+    const f32 pitchLimit = m_MaxVerticalAngle * kDegreesToRadians;
     if (std::fabs(pitch) < pitchLimit)
         viewPitch_ = pitch;
     else
         viewPitch_ = (pitch < 0.0f ? -1.0f : 1.0f) * pitchLimit;
-    viewTurnPitch(m, pitch);
+    viewTurnPitch(turned, pitch);
 
-    recoilKick(dt, m);  // 0x101DCDE0
-    if (currentType_ == 3) {
+    recoilKick(dt, turned);  // 0x101DCDE0
+    if (currentType_ == kModeScanner) {
         // The scanner's at the actor's puppet's head (vt+0x94(0)'s vt+0xF0; without one the base's
         // position) 0.17 m along the sight
-        Gear::Vec3 head{m.m[12], m.m[13], m.m[14]};
-        if (a) head = a->eye();
-        m.m[12] = m.m[4] * 0.17f + head.x;
-        m.m[13] = head.y + m.m[5] * 0.17f;
-        m.m[14] = head.z + m.m[6] * 0.17f;
-    } else if (currentType_ == 1 && ironSight_) {
+        Gear::Vec3 head{turned.m[12], turned.m[13], turned.m[14]};
+        if (actor) head = actor->eye();
+        turned.m[12] = turned.m[4] * kScannerViewForward + head.x;
+        turned.m[13] = head.y + turned.m[5] * kScannerViewForward;
+        turned.m[14] = head.z + turned.m[6] * kScannerViewForward;
+    } else if (currentType_ == kModeSniper && ironSight_) {
         // The sniper's iron sight: the view's matrix offset along its Y axis by +0x280, interpolated
         // from m_Model_OffsetY_MinZoom / MaxZoom by 0x101D7A80's zoom fraction
-        Gear::Mat4 s = m;
-        const f32 min = std::ldexp(1.0f, -zoomMin_), max = std::ldexp(1.0f, -zoomMax_);
-        const f32 fraction = min != max ? (min - zoom_) / (min - max) : 0.0f;
+        Gear::Mat4 sight = turned;
+        const f32 minZoom = std::ldexp(1.0f, -zoomMin_);
+        const f32 maxZoom = std::ldexp(1.0f, -zoomMax_);
+        const f32 fraction = minZoom != maxZoom ? (minZoom - zoom_) / (minZoom - maxZoom) : 0.0f;
         const f32 offset = modelOffsetMin_ + (modelOffsetMax_ - modelOffsetMin_) * fraction;
 
-        s.m[12] = offset * m.m[4] + m.m[12];
-        s.m[13] = m.m[13] + m.m[5] * offset;
-        s.m[14] = m.m[14] + m.m[6] * offset;
-        ironSight_->matrixSetM44(&s);
+        sight.m[12] = offset * turned.m[4] + turned.m[12];
+        sight.m[13] = turned.m[13] + turned.m[5] * offset;
+        sight.m[14] = turned.m[14] + turned.m[6] * offset;
+        ironSight_->matrixSetM44(&sight);
         g_AIFunctionTable->OBJ_ControlRenderSet(ironSight_, 1);
         g_AIFunctionTable->OBJ_SetViewportVisibility(ironSight_, 1, 0);
     }
 
-    view_ = m;                    // +0x1EC
-    object->matrixSetM44(&m);  // (the object's vt+0x40)
+    view_ = turned;  // +0x1EC
+    object->matrixSetM44(&turned);  // (the object's vt+0x40)
 }
 
-void APPAim::recoilKick(f32 dt, Gear::Mat4& m) {
+void APPAim::recoilKick(f32 dt, Gear::Mat4& matrix) {
     // 0x101DCDE0
 #pragma clang fp contract(off)
     if (!recoilOn_ || !m_AimSniper_RecoilShoot) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    const f32 t = recoilTime_;
-    if (ai.MTH_FloatCurveMaxXGet(m_AimSniper_RecoilShoot) < t) {
+    const f32 kickTime = recoilTime_;
+    if (ai.MTH_FloatCurveMaxXGet(m_AimSniper_RecoilShoot) < kickTime) {
         recoilTime_ = 0.0f;
         recoilOn_ = false;
         return;
     }
 
-    const Gear::Vec3 y{m.m[4], m.m[5], m.m[6]};
-    const Gear::Vec3 x{m.m[0], m.m[1], m.m[2]};
-    f32 v = ai.MTH_FloatCurve(m_AimSniper_RecoilShoot, t);  // 0x10011490
+    const Gear::Vec3 y{matrix.m[4], matrix.m[5], matrix.m[6]};
+    const Gear::Vec3 x{matrix.m[0], matrix.m[1], matrix.m[2]};
+    f32 kick = ai.MTH_FloatCurve(m_AimSniper_RecoilShoot, kickTime);  // 0x10011490
 
-    if (!zoomAtMin_) v = v * 0.5f;               // (+0x55C bit 0 clear: the second zoom)
-    const Gear::Vec3 lifted{0.0f * v + y.x, 0.0f * v + y.y, 1.0f * v + y.z};
-    viewTurnPitch(m, signedAngle(y, lifted, x));  // 0x10300540 about X
+    if (!zoomAtMin_) kick = kick * 0.5f;  // (+0x55C bit 0 clear: the second zoom)
+    const Gear::Vec3 lifted{0.0f * kick + y.x, 0.0f * kick + y.y, 1.0f * kick + y.z};
+    viewTurnPitch(matrix, signedAngle(y, lifted, x));  // 0x10300540 about X
     recoilTime_ = dt + recoilTime_;
 }
 
-void APPAim::viewTurnYaw(Gear::Mat4& m, f32 angle) {
+void APPAim::viewTurnYaw(Gear::Mat4& matrix, f32 angle) {
     // 0x101D6100: the X, Y and Z rows' x and y turned by the angle about Z
 #pragma clang fp contract(off)
-    const f32 c = std::cos(angle), s = std::sin(angle);
-    for (int r = 0; r < 3; r++) {
-        f32* v = &m.m[r * 4];
-        const f32 x = v[0], y = v[1];
-        v[1] = c * y + x * s;
-        v[0] = x * c - s * y;
+    const f32 cosine = std::cos(angle);
+    const f32 sine = std::sin(angle);
+    for (int row = 0; row < 3; row++) {
+        f32* values = &matrix.m[row * 4];
+        const f32 x = values[0];
+        const f32 y = values[1];
+
+        values[1] = cosine * y + x * sine;
+        values[0] = x * cosine - sine * y;
     }
 }
 
-void APPAim::viewTurnPitch(Gear::Mat4& m, f32 angle) {
+void APPAim::viewTurnPitch(Gear::Mat4& matrix, f32 angle) {
     // 0x101D6100 / 0x101D6CF0: the Y row turned toward Z by the angle (Y c + Z s, Z c − Y s)
 #pragma clang fp contract(off)
-    const f32 c = std::cos(angle), s = std::sin(angle);
+    const f32 cosine = std::cos(angle);
+    const f32 sine = std::sin(angle);
     for (int i = 0; i < 3; i++) {
-        const f32 y = m.m[4 + i], z = m.m[8 + i];
-        m.m[4 + i] = s * z + y * c;
-        m.m[8 + i] = c * z - y * s;
+        const f32 y = matrix.m[4 + i];
+        const f32 z = matrix.m[8 + i];
+        matrix.m[4 + i] = sine * z + y * cosine;
+        matrix.m[8 + i] = cosine * z - y * sine;
     }
 }
 

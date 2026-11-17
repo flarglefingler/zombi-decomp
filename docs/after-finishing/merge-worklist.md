@@ -590,7 +590,7 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 96 source files become 49 files (7 are one-class files that only move or rename).
 
-**Status (4.8a merged, 2026-11-17)**: the 51 sources of the top level of `GamePad/`, `AppAim/` and `AppInventory/` (up to `AppInventoryItems`) are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "4.8a"); the identical `kPlayer` and `ranges` are kept once; no group is mixed by flag.
+**Status (4.8a merged, 2026-11-17)**: the 51 sources of the top level of `GamePad/`, `AppAim/` and `AppInventory/` (up to `AppInventoryItems`) are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "4.8a"); the identical `kPlayer` and `ranges` are kept once; no group is mixed by flag. The 28 files of the batch are rewritten (cleanup-plan.md section 12, "4.8a", 11,037 to 13,217 lines); no function was cut (every cut tried changed a compare or a call order).
 
 Batches (about 50 sources each, cut between groups): **4.8a** (51 sources: `DrcSmallApps`, `APPMashing`, `APPQuestItems`, `APP_CCTV`, `APPDigicode`, `AppDoorPicking`, ...); **4.8b** (45 sources: `AppInventoryDrag`, `AppInventoryKeys`, `AppInventoryScreen`, `DRCManager`, `DrcManagerCarousel`, `DrcManagerApps`, ...).
 

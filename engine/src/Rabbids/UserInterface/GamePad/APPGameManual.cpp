@@ -19,36 +19,134 @@
 #include "Rabbids/UserInterface/DialogManager.h"
 #include "Rabbids/UserInterface/Hud/FireManager.h"
 
-// APPGameManual (source): see the parts below.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   APPGameManual.cpp                (no class of its own)
-//   APPGameManual.cpp         (no class of its own)
-//   APPGameManual.cpp         (no class of its own)
+// The GamePad's game manual (rabbids::APPGameManual, DRC manager application 32, "MY SURVIVORS GUIDE"): the rules
+// and the controls as the pages of a book on FIRe's player 1. This file holds the class's data side (the five lists
+// of pages, a page acquired, the profile's part), its screen (the book made at the on, the summary, the page asked,
+// the key guide) and its per-frame update (vt+0x1C, 0x102351A0) with the input (0x10235940: the stick and the touch
+// open a section and turn the pages).
+// Was: app_game_manual.cpp, app_game_manual_screen.cpp, app_game_manual_update.cpp (the header was
+// app_game_manual.h).
+// Specified by docs/gameplay/game_manual.md.
 
 namespace Rabbids {
 
 // rabbids::APPGameManual: its pages, their acquiring and the profile's part. docs/gameplay/game_manual.md.
 namespace {
 
-constexpr u32 kPlayer = 1;  // HUD_DRC_APPLICATION
+constexpr u32 kPlayer = 1;  // HUD_DRC_APPLICATION: FIRe's player 1
 
-i32 addNewGameManualPage(ai::Model* instance, const reflx::MethodParams* p) {
+// The loot log's kind of the notice of an unknown page (0x10234180's call of 0x1012D4C0)
+constexpr i32 kLootKindPageNotice = 7;
+
+// The book's sections after the controls' list (the first list isn't the book's): the survival rules, the Prepper
+// pad, the backpack and the Safe House
+constexpr u32 kSections = 4;
+
+// A page of the movie is the template, the title and up to ten paragraphs (0x10233FF0, 0x10234100)
+constexpr size_t kPageArguments = 12;
+constexpr size_t kTitleArgument = 1;
+constexpr size_t kFirstParagraphArgument = 2;
+constexpr size_t kParagraphs = 10;
+
+// setSummaryEntriesEvent's arguments: the four sections' titles, then two empty (0x10234D90)
+constexpr size_t kSummaryArguments = 6;
+
+// The application object's text file 0's entries of the sections' titles, in the sections' order (0x10234D90)
+// rows: the survival rules, the Prepper pad, the backpack, the Safe House
+constexpr i32 kSectionTitleTexts[kSections] = {0x1B, 0x42, 0x4B, 0x6B};
+
+// The page templates of the pages' movie frames (0x10234380): the page's m_Template
+enum PageTemplate {
+    kTemplateBase,
+    kTemplateMappingLeft,
+    kTemplateMappingRight,
+    kTemplatePostit1,
+    kTemplatePostit2,
+    kTemplatePostit3,
+};
+
+// The touch's flags (the controller's +0x33A8)
+constexpr u32 kTouchPressed = 8;
+constexpr u32 kTouchHeld = 0x10;
+constexpr u32 kTouchReleased = 0x20;
+
+// Actions and keys of the menus' set that the screen reads (0x10235940)
+constexpr u32 kBackAction = 0x101;       // the keyboard's R: back to the summary
+constexpr u32 kConfirmAction = 0x103;    // the keyboard's E: confirm
+constexpr i32 kConfirmSlotFirst = 0x65;  // the keyboard's slots that confirm as well (0x100015C0)
+constexpr i32 kConfirmSlotSecond = 0x63;
+
+// The stick's deadzone: past it the stick counts as pushed (0x10235940)
+constexpr f32 kStickThreshold = 0.5f;
+
+// The GamePad's elements and sounds
+constexpr size_t kDrcHealthElement = 3;  // the HUD's GamePad part's health bar (its +0x14)
+constexpr i32 kPageTurnSound = 0x1E;     // the DRC manager's sound item (0x102ABF90)
+constexpr i32 kEntryFrameNormal = 1;     // an entry of a section with pages
+constexpr i32 kEntryFrameSelected = 2;   // the selected entry
+
+// The carousel's slide of the book's application element (0x102AAF80): the distance of a full slide
+constexpr f32 kCarouselSlideDistance = 384.0f;
+
+// The GamePad's screen area in the 1280 x 720 window (0x101CF2A0 / 0x101CF2E0 with 2): the touch zones' pixels
+// turn to the window's fractions through its offset
+constexpr f32 kWindowWidth = 1280.0f;
+constexpr f32 kWindowHeight = 720.0f;
+constexpr f32 kScreenOffsetX = 213.0f;
+constexpr f32 kScreenOffsetY = 120.0f;
+
+// The summary's tab zone (on the window's pixels) and the pages' zones (the window's fractions) (0x102346D0)
+constexpr f32 kSummaryTabLeft = 307.0f;
+constexpr f32 kSummaryTabTop = 213.0f;
+constexpr f32 kSummaryTabRight = 349.0f;
+constexpr f32 kSummaryTabBottom = 299.0f;
+constexpr f32 kPageZoneTop = 0.229f;
+constexpr f32 kPageZoneBottom = 0.966f;
+constexpr f32 kLeftPageLeft = 0.072f;
+constexpr f32 kPageSplit = 0.5f;  // the left page's right edge and the right page's left
+constexpr f32 kRightPageRight = 0.927f;
+
+// The touch's place on the GamePad's window and the screen's size (0x10234F10): the pixels from the centre
+// (0x101CF1A0 / 0x101CF200 with 1)
+constexpr f32 kScreenWidth = 854.0f;
+constexpr f32 kScreenHeight = 480.0f;
+constexpr f32 kScreenCentreX = 427.0f;
+constexpr f32 kScreenCentreY = 240.0f;
+
+// The key guide's actions of this screen (0x10235030): [I] each named by its use at the site; the glyphs are
+// DRCApplication::iconGlyph's (docs/gameplay/inventory.md 9.4, The key guide)
+constexpr i32 kGuideBackToSummary = 0x10;  // on the pages: R goes back to the summary
+constexpr i32 kGuideTurnBothWays = 0xF;    // before the last spread: the pages turn on and back
+constexpr i32 kGuideTurnBackOnly = 0xD;    // on the last spread
+constexpr i32 kGuideSummaryUp = 0x11;      // on the summary: the previous section only
+constexpr i32 kGuideSummaryDown = 0x12;    // the next section only
+constexpr i32 kGuideSummaryBoth = 0x13;    // both
+constexpr i32 kGuideOpenSection = 0x19;    // the selected section has pages: E opens it
+constexpr i32 kGuideFirstSpread = 0xE;     // the book has pages: [I] the turn to its first spread
+constexpr i32 kGuideShared = 1;            // the slot every application shows (DRCApplication::iconsUpdate)
+constexpr i32 kGuideGroupOneFirst = 0xB;   // the backpack's carousel keys (group 1), as the base's
+constexpr i32 kGuideGroupOneSecond = 0xC;
+constexpr i32 kGuideSlotShared = 3;  // the key guide's slots (DRCApplication::icons_)
+constexpr i32 kGuideSlotGroupOneFirst = 5;
+constexpr i32 kGuideSlotGroupOneSecond = 6;
+
+i32 addNewGameManualPage(ai::Model* instance, const reflx::MethodParams* params) {
     // Exec_AddNewGameManualPage (0x10233AB0 -> 0x10234180): a SCR call's stock (class 0xA423B612)
     // gives the page's value in its first word, with the default key (0x102FE250's DAT_10397C98:
     // [I] 0, as the notebook's); a trigger its NewGameManualPageParam's _PageId (0x10233A30); 0
     // without either
     auto* app = dynamic_cast<APPGameManual*>(instance);
     if (!app) return 0;
-    if (const auto stock = methodStock(p); !stock.empty()) return app->pageAcquire(i32(stockWord(stock, 0)), 0) ? 1 : 0;
-    const reflx::View* v = methodParams(p);
-    if (!v) return 0;
-    const reflx::View id = v->structField("_PageId");
+    if (const auto stock = methodStock(params); !stock.empty())
+        return app->pageAcquire(i32(stockWord(stock, 0)), 0) ? 1 : 0;
+    const reflx::View* values = methodParams(params);
+    if (!values) return 0;
+    const reflx::View pageId = values->structField("_PageId");
 
-    return app->pageAcquire(id.i32Field("m_value").value_or(0), id.u32Field("m_enumKey").value_or(0)) ? 1 : 0;
+    return app->pageAcquire(pageId.i32Field("m_value").value_or(0), pageId.u32Field("m_enumKey").value_or(0)) ? 1 : 0;
 }
 
-reflx::Method g_methods[] = {
+reflx::Method gameManualMethods[] = {
     {"Exec_AddNewGameManualPage", 0, 0, &addNewGameManualPage},
 };
 
@@ -58,22 +156,24 @@ constexpr const char* kListNames[APPGameManual::kLists] = {"m_controlList", "m_s
 }  // namespace
 
 APPGameManual::APPGameManual(const reflx::View& values) : DRCApplication(values) {
-    // 0x10233AE0: the lists empty, the entries {−1, 0x80}, the zones none (0x80), the page asked
+    // 0x10233AE0: the lists empty, the entries {-1, 0x80}, the zones none (0x80), the page asked
     // none, the elements on player 1; the reflected fields (0x10235EA0)
-    for (size_t l = 0; l < kLists; l++)
-        for (size_t i = 0, n = values.arraySize(kListNames[l]); i < n; i++) {
-            const reflx::View e = values.element(kListNames[l], i);
-            const reflx::View id = e.structField("m_PageId");
+    for (size_t list = 0; list < kLists; list++)
+        for (size_t i = 0, count = values.arraySize(kListNames[list]); i < count; i++) {
+            const reflx::View element = values.element(kListNames[list], i);
+            const reflx::View pageId = element.structField("m_PageId");
             Page page;
 
-            page.pageId = id.i32Field("m_value").value_or(0);
-            page.pageKey = id.u32Field("m_enumKey").value_or(0);
-            page.titleId = e.i32Field("m_TitleId").value_or(0);
-            for (size_t c = 0, m = e.arraySize("m_ContentIdList"); c < m; c++)
-                page.contentIds.push_back(i32(e.keyElement("m_ContentIdList", c).value_or(0)));  // (packed u32s)
-            page.templateId = e.i32Field("m_Template").value_or(0);
-            page.acquired = e.boolField("m_Pageacquired").value_or(false);
-            lists_[l].push_back(std::move(page));
+            page.pageId = pageId.i32Field("m_value").value_or(0);
+            page.pageKey = pageId.u32Field("m_enumKey").value_or(0);
+            page.titleId = element.i32Field("m_TitleId").value_or(0);
+            for (size_t paragraph = 0, paragraphs = element.arraySize("m_ContentIdList"); paragraph < paragraphs;
+                 paragraph++)
+                // (packed u32s)
+                page.contentIds.push_back(i32(element.keyElement("m_ContentIdList", paragraph).value_or(0)));
+            page.templateId = element.i32Field("m_Template").value_or(0);
+            page.acquired = element.boolField("m_Pageacquired").value_or(false);
+            lists_[list].push_back(std::move(page));
         }
     m_distanceToSlide = values.f32Field("m_distanceToSlide").value_or(0);
     m_flipSpeed = values.f32Field("m_flipSpeed").value_or(0);
@@ -88,12 +188,12 @@ APPGameManual::APPGameManual(const reflx::View& values) : DRCApplication(values)
 
 APPGameManual::~APPGameManual() = default;
 
-void APPGameManual::methodsRegister() { Rabbids::methodsRegister(kClassName, g_methods); }
+void APPGameManual::methodsRegister() { Rabbids::methodsRegister(kClassName, gameManualMethods); }
 
 void APPGameManual::reset() {
     // 0x10235E00
-    summaryZone_ = 0x80;
-    for (Entry& e : entries_) e.zone = 0x80;
+    summaryZone_ = kNoZone;
+    for (Entry& entry : entries_) entry.zone = kNoZone;
     DRCApplication::reset();  // 0x101CF890
     ready_ = false;
 }
@@ -103,16 +203,16 @@ bool APPGameManual::ready() {
     // local nothing uses)
     if (!DRCApplication::ready()) return false;
     PlayableActor* actor = player_ ? player_->actor : nullptr;  // (+0x98's +0x44, vt+0x12C)
-    if (!actor || !actor->inventory()) return false;               // (its +0xDB0)
-    Hud* hud = gameHud();                                     // 0x100241F0
+    if (!actor || !actor->inventory()) return false;            // (its +0xDB0)
+    Hud* hud = gameHud();                                       // 0x100241F0
     if (!hud) return false;
     hudDrc_ = hud->drcPart();
     if (!hudDrc_) return false;
     manager_ = DRCManager::instance();  // (the AI manager's +0x5C)
     if (!manager_) return false;
     summary_->elementCreate();  // vt+0x14
-    for (Entry& e : entries_) e.element->elementCreate();
-    if (Universe* u = Universe::instance()) u->saves().gameManualRestore(this);  // 0x101BE080
+    for (Entry& entry : entries_) entry.element->elementCreate();
+    if (Universe* universe = Universe::instance()) universe->saves().gameManualRestore(this);  // 0x101BE080
     page_ = 0;
 
     return true;
@@ -121,35 +221,35 @@ bool APPGameManual::ready() {
 bool APPGameManual::pageAcquire(i32 pageId, u32 pageKey) {
     // 0x10234180
     for (auto& list : lists_)
-        for (Page& p : list) {
-            if (p.pageId != pageId || p.pageKey != pageKey) continue;  // 0x102FE290
-            p.acquired = true;
-            if (Universe* u = Universe::instance()) u->saves().gameManualCapture(this);  // 0x101BFB40
+        for (Page& page : list) {
+            if (page.pageId != pageId || page.pageKey != pageKey) continue;  // 0x102FE290
+            page.acquired = true;
+            if (Universe* universe = Universe::instance()) universe->saves().gameManualCapture(this);  // 0x101BFB40
             return true;
         }
 
     // Not found: the notice (the game HUD's GamePad part, +0xD8)
     Hud* hud = gameHud();
-    if (hud && hud->drcPart()) hud->lootAdd("New Entry in you Game Manual", 7, -1, 1);  // 0x1012D4C0
+    if (hud && hud->drcPart()) hud->lootAdd("New Entry in you Game Manual", kLootKindPageNotice, -1, 1);  // 0x1012D4C0
     return false;
 }
 
 APPGameManual::Saved APPGameManual::capture() const {
     // 0x102345B0 -> 0x10234620: each list's acquired pages (the byte 1), its saved list emptied first
-    Saved out;
-    for (size_t l = 0; l < kLists; l++)
-        for (const Page& p : lists_[l])
-            if (p.acquired) out[l].push_back({p.pageId, p.pageKey});
+    Saved acquired;
+    for (size_t list = 0; list < kLists; list++)
+        for (const Page& page : lists_[list])
+            if (page.acquired) acquired[list].push_back({page.pageId, page.pageKey});
 
-    return out;
+    return acquired;
 }
 
 void APPGameManual::restore(const Saved& saved) {
     // 0x102344D0 -> 0x10234540: each saved page, the pages of its list with that id acquired
-    for (size_t l = 0; l < kLists; l++)
-        for (const auto& s : saved[l])
-            for (Page& p : lists_[l])
-                if (p.pageId == s.first && p.pageKey == s.second) p.acquired = true;
+    for (size_t list = 0; list < kLists; list++)
+        for (const auto& savedPage : saved[list])
+            for (Page& page : lists_[list])
+                if (page.pageId == savedPage.first && page.pageKey == savedPage.second) page.acquired = true;
 }
 
 // rabbids::APPGameManual's screen on FIRe's player 1 (HUD_DRC_APPLICATION, the notebook's movie): the
@@ -161,30 +261,30 @@ void event(const char* name, const std::vector<std::string>& args) {
     FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
     if (!fire) return;
     std::vector<const char*> argv;
-    for (const std::string& a : args) argv.push_back(a.c_str());
+    for (const std::string& arg : args) argv.push_back(arg.c_str());
     fire->eventCall(kPlayer, name, u16(argv.size()), argv.data());  // vt+0xC
 }
 
-std::string fixed2(f32 v) {
+std::string twoDecimals(f32 value) {
     char text[32];
-    std::snprintf(text, sizeof text, "%.2f", f64(v));
+    std::snprintf(text, sizeof text, "%.2f", f64(value));
     return text;
 }
 
 // 0x10234380: a page's template, its frame of the movie
 const char* templateName(i32 id) {
     switch (id) {
-        case 0:
+        case kTemplateBase:
             return "guidpage_base";
-        case 1:
+        case kTemplateMappingLeft:
             return "guidpage_mappingleft";
-        case 2:
+        case kTemplateMappingRight:
             return "guidpage_mappingright";
-        case 3:
+        case kTemplatePostit1:
             return "guidpage_postit_1";
-        case 4:
+        case kTemplatePostit2:
             return "guidpage_postit_2";
-        case 5:
+        case kTemplatePostit3:
             return "guidpage_postit_3";
         default:
             return "";
@@ -196,7 +296,7 @@ const char* templateName(i32 id) {
 void APPGameManual::pageAdd(const std::string& name) {
     // 0x10234100
     pageCount_++;
-    std::vector<std::string> args(12);
+    std::vector<std::string> args(kPageArguments);
     args[0] = name;
     event("addGuidebookPagesEvent", args);
 }
@@ -204,46 +304,47 @@ void APPGameManual::pageAdd(const std::string& name) {
 void APPGameManual::pageAdd(const Page& page) {
     // 0x10233FF0: the application object's (+0x1C) text file 0, sub-entry 0 (0x10010D10)
     pageCount_++;
-    std::vector<std::string> args(12);
+    std::vector<std::string> args(kPageArguments);
     args[0] = templateName(page.templateId);
-    args[1] = StringStruct::textOf(object, 0, page.titleId, 0);
-    for (size_t i = 0; i < 10; i++)
-        if (i < page.contentIds.size()) args[2 + i] = StringStruct::textOf(object, 0, page.contentIds[i], 0);
+    args[kTitleArgument] = StringStruct::textOf(object, 0, page.titleId, 0);
+    for (size_t i = 0; i < kParagraphs; i++)
+        if (i < page.contentIds.size())
+            args[kFirstParagraphArgument + i] = StringStruct::textOf(object, 0, page.contentIds[i], 0);
     event("addGuidebookPagesEvent", args);
 }
 
 void APPGameManual::sectionAdd(i32 section, const std::vector<Page>& list) {
     // 0x10235120
-    Entry& e = entries_[size_t(section)];
-    e.firstPage = pageCount_;
+    Entry& entry = entries_[size_t(section)];
+    entry.firstPage = pageCount_;
     bool any = false;
-    for (const Page& p : list)
-        if (p.acquired) {
-            pageAdd(p);
+    for (const Page& page : list)
+        if (page.acquired) {
+            pageAdd(page);
             any = true;
         }
     if (pageCount_ & 1) pageAdd("guidpage_base");
-    if (!any) e.firstPage = -1;
+    if (!any) entry.firstPage = -1;
 }
 
 void APPGameManual::gotoPage(i32 page, f32 speed) {
     // 0x10235570
     gotoPage_ = page;
-    char number[16];
-    std::snprintf(number, sizeof number, "%d", page);
-    event("gotoPageNotebookEvent", {number, fixed2(speed)});
+    char pageText[16];
+    std::snprintf(pageText, sizeof pageText, "%d", page);
+    event("gotoPageNotebookEvent", {pageText, twoDecimals(speed)});
     if (page != 0 && page != 1) return;
     summarySelection_ = 0;
     for (size_t i = 0; i < entries_.size(); i++)
-        if (entries_[i].firstPage != -1) entries_[i].element->framePlaySet(i == 0 ? 2 : 1, false);  // 0x10096440
+        if (entries_[i].firstPage != -1)
+            entries_[i].element->framePlaySet(i == 0 ? kEntryFrameSelected : kEntryFrameNormal, false);  // 0x10096440
 }
 
 void APPGameManual::summarySend() const {
     // 0x10234D90: the sections' titles, the application object's text file 0
-    static constexpr i32 kTitles[4] = {0x1B, 0x42, 0x4B, 0x6B};
-    std::vector<std::string> titles(6);
-    for (size_t i = 0; i < 4; i++)
-        if (entries_[i].firstPage != -1) titles[i] = StringStruct::textOf(object, 0, kTitles[i], 0);
+    std::vector<std::string> titles(kSummaryArguments);
+    for (size_t i = 0; i < kSections; i++)
+        if (entries_[i].firstPage != -1) titles[i] = StringStruct::textOf(object, 0, kSectionTitleTexts[i], 0);
     event("setSummaryEntriesEvent", titles);
 }
 
@@ -251,29 +352,30 @@ void APPGameManual::pointerSend() const {
     // 0x10234F10: while the touch is held (+0x33A8's 0x10), its window-normalised position (+0x2C68)
     // on 854 × 480 (0x101CF1A0 / 0x101CF200 with 1), from the centre
     f32 x = 0, y = 0;
-    if (controller_ && (controller_->touchFlags() & 0x10)) {
-        const Gear::Vec3 p = controller_->touchPosition();
-        x = p.x;
-        y = p.y;
+    if (controller_ && (controller_->touchFlags() & kTouchHeld)) {
+        const Gear::Vec3 touch = controller_->touchPosition();
+        x = touch.x;
+        y = touch.y;
     }
 
-    event("UpdateNotebookEvent", {fixed2(x * 854.0f - 427.0f), fixed2(y * 480.0f - 240.0f)});
+    event("UpdateNotebookEvent",
+          {twoDecimals(x * kScreenWidth - kScreenCentreX), twoDecimals(y * kScreenHeight - kScreenCentreY)});
 }
 
 void APPGameManual::activeSet(bool on) {
     // 0x102346D0
     DRCApplication::activeSet(on);  // 0x101CF350
-    PlayerManager* c = controller_;
-    HudElement* drcHealth = hudDrc_ ? hudDrc_->element(3) : nullptr;  // the part's +0x14
+    PlayerManager* controller = controller_;
+    HudElement* drcHealth = hudDrc_ ? hudDrc_->element(kDrcHealthElement) : nullptr;  // the part's +0x14
     auto zoneFree = [&](u32& zone) {
-        if (zone == 0x80) return;
-        if (c) c->zoneRemove(zone);  // 0x10196BE0
-        zone = 0x80;
+        if (zone == kNoZone) return;
+        if (controller) controller->zoneRemove(zone);  // 0x10196BE0
+        zone = kNoZone;
     };
 
     if (!on) {
-        for (Entry& e : entries_)
-            if (e.firstPage != -1) e.element->framePlaySet(1, false);
+        for (Entry& entry : entries_)
+            if (entry.firstPage != -1) entry.element->framePlaySet(kEntryFrameNormal, false);
         iconsClear();  // 0x101CE310
         event("displayNotebookEvent", {"0"});
         event("ResetNotebookValueEvent", {});
@@ -281,7 +383,7 @@ void APPGameManual::activeSet(bool on) {
         zoneFree(summaryZone_);
         zoneFree(leftZone_);
         zoneFree(rightZone_);
-        for (Entry& e : entries_) zoneFree(e.zone);
+        for (Entry& entry : entries_) zoneFree(entry.zone);
 
         return;
     }
@@ -304,50 +406,52 @@ void APPGameManual::activeSet(bool on) {
     pageAdd("guidpage_base");
     pageAdd("end");
     event("resetNotebookEvent", {});
-    if (c) {
+    if (controller) {
         zoneFree(leftZone_);
-        leftZone_ = c->zoneAdd(0.072f, 0.229f, 0.5f, 0.966f);  // 0x10196AF0
+        leftZone_ = controller->zoneAdd(kLeftPageLeft, kPageZoneTop, kPageSplit, kPageZoneBottom);  // 0x10196AF0
         zoneFree(rightZone_);
-        rightZone_ = c->zoneAdd(0.5f, 0.229f, 0.927f, 0.966f);
+        rightZone_ = controller->zoneAdd(kPageSplit, kPageZoneTop, kRightPageRight, kPageZoneBottom);
         zoneFree(summaryZone_);
 
         // 0x101CF2A0 / 0x101CF2E0 (…, 2)
-        summaryZone_ = c->zoneAdd(307.0f / 1280.0f, 213.0f / 720.0f, 349.0f / 1280.0f, 299.0f / 720.0f);
+        summaryZone_ = controller->zoneAdd(kSummaryTabLeft / kWindowWidth, kSummaryTabTop / kWindowHeight,
+                                           kSummaryTabRight / kWindowWidth, kSummaryTabBottom / kWindowHeight);
     }
 
     // The menus' stick as the input reads it (action 0x110's vector in set 1)
     lastStick_ = {};
-    if (c) c->menuStick(&lastStick_);
+    if (controller) controller->menuStick(&lastStick_);
     for (size_t i = 0; i < entries_.size(); i++)
         if (entries_[i].firstPage != -1)
-            entries_[i].element->framePlaySet(i == 0 ? 2 : 1, false);  // (inline 0x10096440)
+            entries_[i].element->framePlaySet(i == 0 ? kEntryFrameSelected : kEntryFrameNormal,
+                                              false);  // (inline 0x10096440)
     pageCount_ -= 3;  // (the start, the first blank and the end)
 }
 
 void APPGameManual::iconsUpdate() {
     // 0x10235030: the key guide while on
     if (!on_) return;
-    i32 a0 = 0, a1 = 0, a2 = 0;
+    i32 firstIcon = 0, secondIcon = 0, thirdIcon = 0;
     if (page_ == 0) {
-        const i32 sel = summarySelection_;
-        const bool next = u32(sel) < 4 && entries_[size_t(sel) + 1].firstPage != -1;
-        if (sel == 0)
-            a0 = next ? 0x12 : 0;
+        const i32 selection = summarySelection_;
+        const bool next = u32(selection) < kSections && entries_[size_t(selection) + 1].firstPage != -1;
+        if (selection == 0)
+            firstIcon = next ? kGuideSummaryDown : 0;
         else
-            a0 = next ? 0x13 : 0x11;
-        a1 = 2u < u32(pageCount_) ? 0xE : 0;
-        if (entries_[size_t(sel)].firstPage != -1) a2 = 0x19;
+            firstIcon = next ? kGuideSummaryBoth : kGuideSummaryUp;
+        secondIcon = 2u < u32(pageCount_) ? kGuideFirstSpread : 0;
+        if (entries_[size_t(selection)].firstPage != -1) thirdIcon = kGuideOpenSection;
     } else if (1 < page_) {
-        a0 = 0x10;
-        a1 = u32(page_) < u32(pageCount_ - 2) ? 0xF : 0xD;
+        firstIcon = kGuideBackToSummary;
+        secondIcon = u32(page_) < u32(pageCount_ - 2) ? kGuideTurnBothWays : kGuideTurnBackOnly;
     }
 
-    iconSet(0, a0);
-    iconSet(1, a1);
-    iconSet(2, a2);
-    iconSet(3, 1);
-    iconSet(5, 0xB);
-    iconSet(6, 0xC);
+    iconSet(0, firstIcon);
+    iconSet(1, secondIcon);
+    iconSet(2, thirdIcon);
+    iconSet(kGuideSlotShared, kGuideShared);
+    iconSet(kGuideSlotGroupOneFirst, kGuideGroupOneFirst);
+    iconSet(kGuideSlotGroupOneSecond, kGuideGroupOneSecond);
     iconsShow(true);  // 0x101CF510
 }
 
@@ -358,14 +462,15 @@ namespace {
 
 // 0x102F33F0 on the FIRe manager (DAT_10397118): what the movie's fscommand2 left
 i32 command(const char* name) {
-    FireManager* fm = FireManager::instance();
-    return fm ? fm->commandGet(name) : 0;
+    FireManager* fireManager = FireManager::instance();
+    return fireManager ? fireManager->commandGet(name) : 0;
 }
 
 // The summary's confirm: action 0x103 (the keyboard's E) through the menus' set (0x10007220(0x103,
 // 0)) or the keyboard's slots 0x65 and 0x63 just pressed (0x100015C0)
-bool confirmPressed(const PlayerManager* c) {
-    return (c && c->menuPressed(0x103)) || slotKeyJustPressed(0x65, false) || slotKeyJustPressed(0x63, false);
+bool confirmPressed(const PlayerManager* controller) {
+    return (controller && controller->menuPressed(kConfirmAction)) || slotKeyJustPressed(kConfirmSlotFirst, false) ||
+           slotKeyJustPressed(kConfirmSlotSecond, false);
 }
 
 }  // namespace
@@ -379,40 +484,41 @@ void APPGameManual::update(f32 dt) {
     }
 
     FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
-    PlayerManager* c = controller_;
+    PlayerManager* controller = controller_;
     if (on_ || (manager_ && manager_->askedIs(type_))) {  // 0x102ABF60
         // The carousel's slide (0x102AAF80: 1): dps_notebook_application (the manager's +0x6B0) at 0
         if (fire && manager_)
-            fire->movieElementSetPosXY(kPlayer, manager_->notebookElement(), 0.0f, (1.0f - 1.0f) * 384.0f);
+            fire->movieElementSetPosXY(kPlayer, manager_->notebookElement(), 0.0f,
+                                       (1.0f - 1.0f) * kCarouselSlideDistance);
         if (command("NotebookPage") == 0 && command("NotebookIsFlipping") == 0 && gotoPage_ == -1) {
             // On the summary: the entries of the sections with pages shown with their touch zones
             summary_->visibleSet(true);
-            for (Entry& e : entries_) {
-                if (e.firstPage == -1) {
-                    e.element->visibleSet(false);
+            for (Entry& entry : entries_) {
+                if (entry.firstPage == -1) {
+                    entry.element->visibleSet(false);
                     continue;
                 }
 
-                e.element->visibleSet(true);
-                if (e.zone != 0x80 || !c) continue;
-                e.element->placeRead();  // 0x101258C0
-                e.element->placeKnow();  // 0x101253C0
-                const f32 x0 = (e.element->x() + 213.0f) / 1280.0f;  // 0x101CF2A0(…, 2)
-                const f32 y0 = (e.element->y() + 120.0f) / 720.0f;   // 0x101CF2E0(…, 2)
-                const f32 x1 = (e.element->width() + e.element->x() + 213.0f) / 1280.0f;
-                const f32 y1 = (e.element->height() + e.element->y() + 120.0f) / 720.0f;
+                entry.element->visibleSet(true);
+                if (entry.zone != kNoZone || !controller) continue;
+                entry.element->placeRead();  // 0x101258C0
+                entry.element->placeKnow();  // 0x101253C0
+                const f32 left = (entry.element->x() + kScreenOffsetX) / kWindowWidth;  // 0x101CF2A0(…, 2)
+                const f32 top = (entry.element->y() + kScreenOffsetY) / kWindowHeight;  // 0x101CF2E0(…, 2)
+                const f32 right = (entry.element->width() + entry.element->x() + kScreenOffsetX) / kWindowWidth;
+                const f32 bottom = (entry.element->height() + entry.element->y() + kScreenOffsetY) / kWindowHeight;
 
-                e.zone = c->zoneAdd(x0, y0, x1, y1);  // 0x10196AF0
+                entry.zone = controller->zoneAdd(left, top, right, bottom);  // 0x10196AF0
             }
 
             summarySend();  // 0x10234D90
         } else {
             summary_->visibleSet(false);
-            for (Entry& e : entries_) {
-                e.element->visibleSet(false);
-                if (e.zone != 0x80) {
-                    if (c) c->zoneRemove(e.zone);  // 0x10196BE0
-                    e.zone = 0x80;
+            for (Entry& entry : entries_) {
+                entry.element->visibleSet(false);
+                if (entry.zone != kNoZone) {
+                    if (controller) controller->zoneRemove(entry.zone);  // 0x10196BE0
+                    entry.zone = kNoZone;
                 }
             }
         }
@@ -421,12 +527,12 @@ void APPGameManual::update(f32 dt) {
     }
 
     if (command("NotebookPage") == 0)
-        for (Entry& e : entries_) e.element->update(dt);  // vt+0x10
+        for (Entry& entry : entries_) entry.element->update(dt);  // vt+0x10
     const i32 page = command("NotebookPage");
     if (page != page_) {
         page_ = page;
         if (page == gotoPage_) gotoPage_ = -1;
-        if (manager_) manager_->soundPlay(0x1E);  // 0x102ABF90
+        if (manager_) manager_->soundPlay(kPageTurnSound);  // 0x102ABF90
     }
 
     summary_->update(dt);
@@ -434,37 +540,39 @@ void APPGameManual::update(f32 dt) {
 
 void APPGameManual::input() {
     // 0x10235940
-    PlayerManager* c = controller_;
+    PlayerManager* controller = controller_;
 
     // Action 0x110's vector in the menus' set (the left stick, W / S / D / A over it)
     Gear::Vec3 stick{};
-    if (c) c->menuStick(&stick);
+    if (controller) controller->menuStick(&stick);
     i32 target = page_;
-    if (gotoPage_ == -1 && c) {
+
+    if (gotoPage_ == -1 && controller) {
         f32 speed = m_flipSpeed;
-        const u32 touch = c->touchFlags();  // +0x33A8
-        if (!(touch & 0x20)) {
-            if (!(touch & 0x10)) {
-                if (stick.x <= -0.5f) {
+        const u32 touch = controller->touchFlags();  // +0x33A8
+        if (!(touch & kTouchReleased)) {
+            if (!(touch & kTouchHeld)) {
+                if (stick.x <= -kStickThreshold) {
                     // Left: the spread before
-                    if (-0.5f < lastStick_.x) target -= 2;
-                } else if (0.5f <= stick.x) {
+                    if (-kStickThreshold < lastStick_.x) target -= 2;
+                } else if (kStickThreshold <= stick.x) {
                     // Right: the next spread
-                    if (lastStick_.x < 0.5f) target += 2;
+                    if (lastStick_.x < kStickThreshold) target += 2;
                 } else if (page_ == 0 || page_ == 1) {
-                    if (!confirmPressed(c)) {
+                    if (!confirmPressed(controller)) {
                         // On the summary: up to the previous section, down to the next one with pages
                         const i32 before = summarySelection_;
-                        if (-0.5f < stick.y) {
-                            if (0.5f <= stick.y && lastStick_.y < 0.5f && before != 0) summarySelection_ = before - 1;
-                        } else if (-0.5f < lastStick_.y && u32(before) < 4 &&
+                        if (-kStickThreshold < stick.y) {
+                            if (kStickThreshold <= stick.y && lastStick_.y < kStickThreshold && before != 0)
+                                summarySelection_ = before - 1;
+                        } else if (-kStickThreshold < lastStick_.y && u32(before) < kSections &&
                                    entries_[size_t(before) + 1].firstPage != -1) {
                             summarySelection_ = before + 1;
                         }
 
                         if (before != summarySelection_) {
-                            entries_[size_t(before)].element->framePlaySet(1, false);             // 0x10096440
-                            entries_[size_t(summarySelection_)].element->framePlaySet(2, false);
+                            entries_[size_t(before)].element->framePlaySet(kEntryFrameNormal, false);  // 0x10096440
+                            entries_[size_t(summarySelection_)].element->framePlaySet(kEntryFrameSelected, false);
                         }
                     } else {
                         // Confirmed: the selected section's first page
@@ -475,20 +583,20 @@ void APPGameManual::input() {
             }
         } else {
             // The touch released (on PC the mouse's button)
-            const f32 d = c->touchLast().x - c->touchStart().x;  // +0x3380 − +0x3374
+            const f32 slide = controller->touchLast().x - controller->touchStart().x;  // +0x3380 - +0x3374
 
-            if (std::fabs(d) <= m_distanceToSlide) {
+            if (std::fabs(slide) <= m_distanceToSlide) {
                 // A tap on a summary entry: its section
                 if (page_ == 0 || page_ == 1)
-                    for (Entry& e : entries_)
-                        if (e.zone < 0x80 && c->zoneReleased(e.zone)) {  // 0x101D3560
+                    for (Entry& entry : entries_)
+                        if (entry.zone < kNoZone && controller->zoneReleased(entry.zone)) {  // 0x101D3560
                             speed = m_gotoPageSpeed;
-                            target = e.firstPage;
+                            target = entry.firstPage;
                         }
-            } else if (0.0f < d && flipLeft_) {
+            } else if (0.0f < slide && flipLeft_) {
                 // A slide to the right, begun on the left page: the spread before
                 target -= 2;
-            } else if (d < 0.0f && flipRight_) {
+            } else if (slide < 0.0f && flipRight_) {
                 // To the left, begun on the right page: the next spread
                 target += 2;
             }
@@ -507,25 +615,25 @@ void APPGameManual::input() {
 
     lastStick_ = stick;
     pointerSend();  // 0x10234F10
-    if (gotoPage_ != -1 || !c) return;
+    if (gotoPage_ != -1 || !controller) return;
     bool back = false;
-    if (!(c->touchFlags() & 8)) {
+    if (!(controller->touchFlags() & kTouchPressed)) {
         // Action 0x101's binding held and changed (the keyboard's R)
-        back = c->bindingHeld(0x101) && c->bindingChanged(0x101);
+        back = controller->bindingHeld(kBackAction) && controller->bindingChanged(kBackAction);
     } else {
         // A press: on the left page or the right one readies its slide; on the summary's tab, back
-        if (leftZone_ < 0x80 && c->zonePressed(leftZone_)) {  // 0x101CEFE0
+        if (leftZone_ < kNoZone && controller->zonePressed(leftZone_)) {  // 0x101CEFE0
             flipLeft_ = true;
             flipRight_ = false;
         }
 
-        if (rightZone_ < 0x80 && c->zonePressed(rightZone_)) {
+        if (rightZone_ < kNoZone && controller->zonePressed(rightZone_)) {
             flipLeft_ = false;
             flipRight_ = true;
         }
 
-        if (0x7F < summaryZone_) return;
-        back = c->zonePressed(summaryZone_);
+        if (kNoZone <= summaryZone_) return;
+        back = controller->zonePressed(summaryZone_);
     }
 
     if (back && page_ != 0 && page_ != 1) gotoPage(0, m_gotoPageSpeed);

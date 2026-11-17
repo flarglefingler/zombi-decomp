@@ -5,11 +5,9 @@
 #include "Rabbids/UserInterface/GamePad/DRCApplication.h"
 #include "Rabbids/Reflection/Reflection.h"
 
-// APPMashing (header): APPMashing, AppSlider.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   APPMashing.h                      APPMashing
-//   APPMashing.h                       AppSlider
+// The GamePad's mashing application (APPMashing, DRC manager application 30) and the slider application
+// (AppSlider, 16), whose slides are not mirrored. Was: app_mashing.h (APPMashing), app_slider.h (AppSlider).
+// Implemented in APPMashing.cpp.
 
 namespace Rabbids {
 
@@ -95,7 +93,7 @@ private:
     f32 keyLast_ = 0;             // +0x100: the keyboard's press source's last gauge
     f32 touchLast_ = 0;           // +0x104: the touch's
     f32 padLast_ = 0;             // +0x108: the pad's
-    u32 zone_ = 0x80;             // +0x110: the area's touch zone
+    u32 zone_ = 0x80;             // +0x110: the area's touch zone (0x80: none)
     std::unique_ptr<HudElement> area_;     // +0x114: dps_mashing_area (on)
     std::unique_ptr<HudElement> bar_;      // +0x118: dps_mashing_bar
     std::unique_ptr<HudElement> message_;  // +0x11C: dps_mashing_message

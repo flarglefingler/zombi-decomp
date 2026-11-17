@@ -3,11 +3,11 @@
 #include "Rabbids/UserInterface/GamePad/DRCApplication.h"
 #include "Rabbids/Reflection/Reflection.h"
 
-// DrcSmallApps (header): APPCharacterID, APPWeaponLevel.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   APPCharacterID.h                   APPCharacterID
-//   APPWeaponLevel.h                   APPWeaponLevel
+// DrcSmallApps (header): two small GamePad applications of the backpack's carousel, both drawn on FIRe's player 2.
+// APPCharacterID (the DRC manager's application 22) is the survivor's identity card; APPWeaponLevel (application 23)
+// is the weapons' handling skills and the HUD's weapon level notice. The code is in DrcSmallApps.cpp.
+// Was: APPCharacterID.h, APPWeaponLevel.h.
+// Specified in docs/gameplay/character_id.md and docs/gameplay/weapon_level.md.
 
 namespace Rabbids {
 
@@ -49,7 +49,7 @@ private:
     void cardSend(const std::string& name, const std::string& job, const std::string& age, const std::string& sex,
                   u32 score, u32 kills, u32 deaths, u32 best) const;
 
-    bool ready_ = false;           // +0xD8
+    bool ready_ = false;        // +0xD8
     HudDrc* hudDrc_ = nullptr;  // +0xDC
 };
 
@@ -105,14 +105,14 @@ private:
     // displayHUDWeaponLevelEvent(shown, category, level, kind)
     void noticeSend(i32 shown, i32 category, i32 level, i32 kind) const;
 
-    u32 stepAlmost_ = 0;           // +0xD8 step_Almost (1 in the data)
+    u32 stepAlmost_ = 0;        // +0xD8 step_Almost (1 in the data)
     HudDrc* hudDrc_ = nullptr;  // +0xDC
-    bool ready_ = false;           // +0xE0
-    i32 noticeShown_ = 0;          // +0xE4
-    i32 noticeCategory_ = 0;       // +0xE8
-    i32 noticeLevel_ = 0;          // +0xEC
-    i32 noticeKind_ = 0;           // +0xF0
-    f32 noticeDelay_ = 0;          // +0xF4
+    bool ready_ = false;        // +0xE0
+    i32 noticeShown_ = 0;       // +0xE4
+    i32 noticeCategory_ = 0;    // +0xE8
+    i32 noticeLevel_ = 0;       // +0xEC
+    i32 noticeKind_ = 0;        // +0xF0
+    f32 noticeDelay_ = 0;       // +0xF4
 };
 
 }  // namespace Rabbids

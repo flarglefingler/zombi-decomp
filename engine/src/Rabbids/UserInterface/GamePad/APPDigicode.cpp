@@ -13,21 +13,100 @@
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/UserInterface/DialogManager.h"
 
-// APPDigicode (source): see the parts below.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   APPDigicode.cpp                   (no class of its own)
-//   APPDigicode.cpp             (no class of its own)
+// rabbids::APPDigicode, the GamePad's keypad for a code lock (DRC manager application 29): ten digit keys, a
+// validate and a cancel key, four number slots and a green and a red lamp, all FIRe elements of the HUD_DRC_SP
+// movie. A key, the stick or a touch fills the four slots; the right code lights the green lamp and gives the
+// lock its result, a wrong one clears the slots.
+// Was: app_digicode.cpp (the class, its drawing and its update), app_digicode_input.cpp (the stick selection);
+// the header was app_digicode.h.
+// Specified in docs/gpe/doors.md.
 
 namespace Rabbids {
+
+namespace {
+
+// The touch zones: 0x80 is "no zone" (PlayerManager::kZones)
+constexpr u32 kNoZone = 0x80;
+
+// The DRC manager's application type of the keypad (currentClear)
+constexpr i32 kDigicodeApplication = 29;
+
+// The keypad clip's offset in the DRC layout and the layout's size (0x1022D860: layout 2, 1280x720)
+constexpr f32 kKeypadOffsetX = 213;
+constexpr f32 kKeypadOffsetY = 120;
+constexpr f32 kLayoutWidth = 1280;
+constexpr f32 kLayoutHeight = 720;
+
+// HudDrc::element index of the health bar, hidden while the keypad is up
+constexpr size_t kHudDrcHealthBar = 3;
+
+// The frames of the keypad's clips: at rest, or pressed (a lamp: the other one lit). A number slot shows the
+// frame (digit + 2): frame 1 is the empty slot.
+constexpr i32 kFrameRest = 1;
+constexpr i32 kFramePressed = 2;
+constexpr i32 kNumberFrameOfZero = 2;
+
+// The keypad's sounds (SoundKitPlayer items) [I]: named by where they play
+constexpr i32 kSoundPress = 0;     // every key
+constexpr i32 kSoundRefused = 1;   // a wrong code, an erase
+constexpr i32 kSoundAccepted = 2;  // the right code
+constexpr i32 kSoundClosing = 5;   // the wait after the right code is over
+
+// The notice item (DRCApplication::notice) that a move of the selection plays [I]
+constexpr i32 kNoticeSelectionMoved = 8;
+
+// The code's length
+constexpr i32 kCodeLength = 4;
+
+// The selection: 3 columns, the keys 1..9 in rows, then the cancel, the 0 and the validate key
+constexpr i32 kKeypadColumns = 3;
+constexpr i32 kSelectionCancel = 9;
+constexpr i32 kSelectionZero = 10;
+constexpr i32 kSelectionValid = 11;
+
+// The stick's repeat clock (0x1022E2D0): it climbs toward kRepeatTarget at kRepeatRate a second and a move
+// needs it past kRepeatReady
+constexpr f32 kRepeatTarget = 50.0f;
+constexpr f32 kRepeatRate = 3.0f;
+constexpr f32 kRepeatReady = 20;
+
+// The stick's length that counts as a move, and the axis value that counts as a direction
+constexpr f32 kStickMoveLength = 0.8f;
+constexpr f32 kStickDirection = 0.7f;
+
+// The seconds the green lamp stays before the application closes
+constexpr f32 kAcceptedWait = 2;
+
+// The menus' action ids of the controller (menuPressed) and the Escape key's virtual-key code
+constexpr u32 kMenuActionValidate = 0x101;  // R
+constexpr u32 kMenuActionPress = 0x103;     // E
+constexpr u32 kMenuActionCancel = 0x119;    // Q
+constexpr i64 kKeyEscape = 0x1B;
+
+// The touch flag of a press (PlayerManager::touchFlags)
+constexpr u32 kTouchPressed = 8;
+
+// The DRC manager's close button of the applications (buttonReleased group, which)
+constexpr i32 kCloseButtonGroup = 0;
+constexpr i32 kCloseButtonWhich = 1;
+
+// The text ranks of the help icons' labels, in file 5 of the menu bank (displayDigicodeEvent) [I]
+constexpr i32 kHelpTextFile = 5;
+constexpr i32 kHelpTextFirst = 0xEA;
+constexpr i32 kHelpTextSecond = 0xE9;
+constexpr i32 kHelpTextThird = 0xDF;
+
+}  // namespace
 
 APPDigicode::APPDigicode(const reflx::View& values) : DRCApplication(values) {
     valid_.element = std::make_unique<HudElement>("dps_digicode_valid", 1);
     cancel_.element = std::make_unique<HudElement>("dps_digicode_cancel", 1);
     green_ = std::make_unique<HudElement>("dps_digicode_greenLED", 1);
     red_ = std::make_unique<HudElement>("dps_digicode_redLED", 1);
+
     for (size_t i = 0; i < digits_.size(); ++i)
         digits_[i].element = std::make_unique<HudElement>("dps_digicode_touch_" + std::to_string(i), 1);
+
     for (size_t i = 0; i < numbers_.size(); ++i)
         numbers_[i] = std::make_unique<HudElement>("dps_digicode_number_" + std::to_string(i), 1);
 }
@@ -37,22 +116,29 @@ APPDigicode::~APPDigicode() = default;
 void APPDigicode::reset() {
     DRCApplication::reset();
     notice_ = false;
-    valid_.zone = cancel_.zone = 0x80;
-    for (Button& b : digits_) b.zone = 0x80;
+    valid_.zone = cancel_.zone = kNoZone;
+
+    for (Button& button : digits_) button.zone = kNoZone;
+
     selection_ = 0;
     repeat_ = 0;
 }
 
 bool APPDigicode::ready() {
     if (!DRCApplication::ready() || !player_->actor || !player_->actor->inventory()) return false;
+
     auto* hud = gameHud();
     hudDrc_ = hud ? hud->drcPart() : nullptr;
     if (!hudDrc_) return false;
+
     sounds_.init(object);
     valid_.element->elementCreate();
     cancel_.element->elementCreate();
-    for (Button& b : digits_) b.element->elementCreate();
-    for (auto& e : numbers_) e->elementCreate();
+
+    for (Button& button : digits_) button.element->elementCreate();
+
+    for (auto& number : numbers_) number->elementCreate();
+
     green_->elementCreate();
     red_->elementCreate();
     entered_ = selection_ = 0;
@@ -62,22 +148,28 @@ bool APPDigicode::ready() {
 }
 
 void APPDigicode::zonesRemove() {
-    auto remove = [&](Button& b) {
-        if (b.zone != 0x80 && controller_) controller_->zoneRemove(b.zone);
-        b.zone = 0x80;
+    auto removeZone = [&](Button& button) {
+        if (button.zone != kNoZone && controller_) controller_->zoneRemove(button.zone);
+
+        button.zone = kNoZone;
     };
 
-    remove(valid_);
-    remove(cancel_);
-    for (Button& b : digits_) remove(b);
+    removeZone(valid_);
+    removeZone(cancel_);
+
+    for (Button& button : digits_) removeZone(button);
 }
 
 void APPDigicode::activeSet(bool on) {
     DRCApplication::activeSet(on);
+
     if (!on) {
-        if (hudDrc_) hudDrc_->element(3)->visibleSet(true);
+        if (hudDrc_) hudDrc_->element(kHudDrcHealthBar)->visibleSet(true);
+
         if (manager_) manager_->callElementsShow(true, false);
+
         zonesRemove();
+
         return;
     }
 
@@ -86,28 +178,36 @@ void APPDigicode::activeSet(bool on) {
         manager_->callElementsShow(false, false);
     }
 
-    if (hudDrc_) hudDrc_->element(3)->visibleSet(false);
+    if (hudDrc_) hudDrc_->element(kHudDrcHealthBar)->visibleSet(false);
+
     entered_ = 0;
     acceptedTime_ = 0;
     accepted_ = false;
-    auto place = [&](Button& b) {
-        auto& e = *b.element;
-        e.placeRead();
-        e.visibleSet(true);
+
+    auto placeButton = [&](Button& button) {
+        auto& element = *button.element;
+        element.placeRead();
+        element.visibleSet(true);
+
         if (!controller_) return;
-        if (b.zone != 0x80) controller_->zoneRemove(b.zone);
+
+        if (button.zone != kNoZone) controller_->zoneRemove(button.zone);
 
         // 0x1022D860: the keypad clip's (213,120) offset; layout 2, 1280x720.
-        b.zone = controller_->zoneAdd((e.x() + 213) / 1280, (e.y() + 120) / 720, (e.x() + e.width() + 213) / 1280,
-                                      (e.y() + e.height() + 120) / 720);
+        button.zone = controller_->zoneAdd((element.x() + kKeypadOffsetX) / kLayoutWidth,
+                                           (element.y() + kKeypadOffsetY) / kLayoutHeight,
+                                           (element.x() + element.width() + kKeypadOffsetX) / kLayoutWidth,
+                                           (element.y() + element.height() + kKeypadOffsetY) / kLayoutHeight);
     };
 
-    place(valid_);
-    place(cancel_);
-    for (Button& b : digits_) place(b);
+    placeButton(valid_);
+    placeButton(cancel_);
+
+    for (Button& button : digits_) placeButton(button);
+
     numbersClear();
-    green_->framePlaySet(1, false);
-    red_->framePlaySet(2, false);
+    green_->framePlaySet(kFrameRest, false);
+    red_->framePlaySet(kFramePressed, false);
     green_->visibleSet(true);
     red_->visibleSet(true);
     buttonsReset();
@@ -115,20 +215,25 @@ void APPDigicode::activeSet(bool on) {
 
 void APPDigicode::iconsUpdate() {
     if (!on_) return;
-    iconsShow(false);
-    const PlayerManager* pm = PlayerManager::instance();
-    auto label = [&](i32 rank) {
-        StringStruct s;
-        s.owner = pm ? pm->localizationMenuBank() : 0;
-        s.txtRank = 5;
-        s.txdRank = rank;
-        s.subRank = 0;
 
-        return s.text();
+    iconsShow(false);
+
+    const PlayerManager* playerManager = PlayerManager::instance();
+    auto label = [&](i32 rank) {
+        StringStruct text;
+        text.owner = playerManager ? playerManager->localizationMenuBank() : 0;
+        text.txtRank = kHelpTextFile;
+        text.txdRank = rank;
+        text.subRank = 0;
+
+        return text.text();
     };
 
-    const std::string a = label(0xEA), b = label(0xE9), c = label(0xDF);
-    const char* args[] = {"1", "5", a.c_str(), "1", b.c_str(), "4", c.c_str(), "30"};
+    const std::string first = label(kHelpTextFirst);
+    const std::string second = label(kHelpTextSecond);
+    const std::string third = label(kHelpTextThird);
+    const char* args[] = {"1", "5", first.c_str(), "1", second.c_str(), "4", third.c_str(), "30"};
+
     if (auto* fire = g_FIRe_FIRe_Interface) fire->eventCall(1, "displayDigicodeEvent", 8, args);
 }
 
@@ -138,53 +243,61 @@ void APPDigicode::sound(i32 item) {
 }
 
 void APPDigicode::buttonsReset() {
-    valid_.element->framePlaySet(1, false);
-    cancel_.element->framePlaySet(1, false);
-    for (Button& b : digits_) b.element->framePlaySet(1, false);
+    valid_.element->framePlaySet(kFrameRest, false);
+    cancel_.element->framePlaySet(kFrameRest, false);
+
+    for (Button& button : digits_) button.element->framePlaySet(kFrameRest, false);
 }
 
 void APPDigicode::numbersClear() {
     values_.fill(0);
     entered_ = 0;
-    for (auto& e : numbers_) {
-        e->framePlaySet(1, false);
-        e->visibleSet(true);
+
+    for (auto& number : numbers_) {
+        number->framePlaySet(kFrameRest, false);
+        number->visibleSet(true);
     }
 }
 
 void APPDigicode::digit(i32 value) {
-    digits_[size_t(value)].element->framePlaySet(2, true);
-    sound(0);
-    if (entered_ < 4) {
+    digits_[size_t(value)].element->framePlaySet(kFramePressed, true);
+    sound(kSoundPress);
+
+    if (entered_ < kCodeLength) {
         values_[size_t(entered_)] = value;
-        numbers_[size_t(entered_)]->framePlaySet(value + 2, false);
+        numbers_[size_t(entered_)]->framePlaySet(value + kNumberFrameOfZero, false);
         ++entered_;
     }
 }
 
 void APPDigicode::erase() {
-    cancel_.element->framePlaySet(2, true);
-    sound(0);
-    sound(1);
+    cancel_.element->framePlaySet(kFramePressed, true);
+    sound(kSoundPress);
+    sound(kSoundRefused);
+
     if (entered_)
         numbersClear();
     else
-        flags_ |= 1;
+        flags_ |= kScreenDone;
 }
 
 void APPDigicode::validate() {
-    valid_.element->framePlaySet(2, true);
-    sound(0);
+    valid_.element->framePlaySet(kFramePressed, true);
+    sound(kSoundPress);
+
     const i32 entered = ((values_[0] * 10 + values_[1]) * 10 + values_[2]) * 10 + values_[3];
+
     if (code_ == entered) {
-        sound(2);
+        sound(kSoundAccepted);
+
         if (resultPointer_) *resultPointer_ = true;
-        flags_ |= 1;
-        green_->framePlaySet(2, false);
-        red_->framePlaySet(1, false);
+
+        flags_ |= kScreenDone;
+        green_->framePlaySet(kFramePressed, false);
+        red_->framePlaySet(kFrameRest, false);
         accepted_ = true;
     } else {
-        sound(1);
+        sound(kSoundRefused);
         numbersClear();
         notice_ = true;
     }
@@ -193,60 +306,79 @@ void APPDigicode::validate() {
 void APPDigicode::elementsUpdate(f32 dt) {
     valid_.element->update(dt);
     cancel_.element->update(dt);
-    for (Button& b : digits_) b.element->update(dt);
-    for (auto& e : numbers_) e->update(dt);
+
+    for (Button& button : digits_) button.element->update(dt);
+
+    for (auto& number : numbers_) number->update(dt);
+
     green_->update(dt);
     red_->update(dt);
 }
 
 void APPDigicode::selectionUpdate(f32 dt) {
     // 0x1022E2D0: the same exponential repeat clock as the backpack, toward 50 at 3/s.
-    repeat_ += (50.0f - repeat_) * dt * 3.0f;
+    repeat_ += (kRepeatTarget - repeat_) * dt * kRepeatRate;
+
     Gear::Vec3 stick{};
     controller_->menuStick(&stick);
-    if (std::sqrt(stick.x * stick.x + stick.y * stick.y + stick.z * stick.z) > 0.8f && repeat_ > 20) {
+
+    if (std::sqrt(stick.x * stick.x + stick.y * stick.y + stick.z * stick.z) > kStickMoveLength &&
+        repeat_ > kRepeatReady) {
         i32 next = selection_;
 
         // The DLL first handles diagonals, then applies its cardinal branch too.
-        if (stick.x > 0.7f && stick.y > 0.7f && selection_ % 3 != 2)
+        if (stick.x > kStickDirection && stick.y > kStickDirection && selection_ % kKeypadColumns != 2)
             next -= 2;
-        else if (stick.x < -0.7f && stick.y > 0.7f && selection_ % 3 != 0)
+        else if (stick.x < -kStickDirection && stick.y > kStickDirection && selection_ % kKeypadColumns != 0)
             next -= 4;
-        else if (stick.x > 0.7f && stick.y < -0.7f && selection_ % 3 != 2)
+        else if (stick.x > kStickDirection && stick.y < -kStickDirection && selection_ % kKeypadColumns != 2)
             next += 4;
-        else if (stick.x < -0.7f && stick.y < -0.7f && selection_ % 3 != 0)
+        else if (stick.x < -kStickDirection && stick.y < -kStickDirection && selection_ % kKeypadColumns != 0)
             next += 2;
-        if (stick.x > 0.7f && selection_ % 3 != 2)
+
+        if (stick.x > kStickDirection && selection_ % kKeypadColumns != 2)
             ++next;
-        else if (stick.x < -0.7f && selection_ % 3 != 0)
+        else if (stick.x < -kStickDirection && selection_ % kKeypadColumns != 0)
             --next;
-        else if (stick.y > 0.7f)
-            next -= 3;
-        else if (stick.y < -0.7f)
-            next += 3;
-        if (next > 11) next -= 3;
-        if (next < 0) next += 3;
+        else if (stick.y > kStickDirection)
+            next -= kKeypadColumns;
+        else if (stick.y < -kStickDirection)
+            next += kKeypadColumns;
+
+        if (next > kSelectionValid) next -= kKeypadColumns;
+
+        if (next < 0) next += kKeypadColumns;
+
         buttonsReset();
+
         if (next != selection_) {
             selection_ = next;
-            notice(8);
+            notice(kNoticeSelectionMoved);
         }
 
         repeat_ = 0;
     }
 
-    HudElement* selected = selection_ < 9     ? digits_[size_t(selection_ + 1)].element.get()
-                           : selection_ == 10 ? digits_[0].element.get()
-                           : selection_ == 11 ? valid_.element.get()
-                                              : cancel_.element.get();
+    HudElement* selected = nullptr;
 
-    selected->framePlaySet(2, false);
-    if (!controller_->menuPressed(0x103)) return;
-    if (selection_ < 9)
+    if (selection_ < kSelectionCancel)
+        selected = digits_[size_t(selection_ + 1)].element.get();
+    else if (selection_ == kSelectionZero)
+        selected = digits_[0].element.get();
+    else if (selection_ == kSelectionValid)
+        selected = valid_.element.get();
+    else
+        selected = cancel_.element.get();
+
+    selected->framePlaySet(kFramePressed, false);
+
+    if (!controller_->menuPressed(kMenuActionPress)) return;
+
+    if (selection_ < kSelectionCancel)
         digit(selection_ + 1);
-    else if (selection_ == 10)
+    else if (selection_ == kSelectionZero)
         digit(0);
-    else if (selection_ == 11)
+    else if (selection_ == kSelectionValid)
         validate();
     else
         erase();
@@ -255,25 +387,34 @@ void APPDigicode::selectionUpdate(f32 dt) {
 void APPDigicode::update(f32 dt) {
     DRCApplication::update(dt);
     iconsUpdate();
+
     if (!on_ || !isReady()) return;
-    const bool cancel =
-        controller_ && (controller_->menuPressed(0x119) || g_AIFunctionTable->IO_KeyboardKeyJustPressed(0x1B));
-    if (cancel || (manager_ && manager_->buttonReleased(0, 1))) {
-        if (manager_) manager_->currentClear(29);
-        flags_ |= 1;
+
+    const bool cancel = controller_ && (controller_->menuPressed(kMenuActionCancel) ||
+                                        g_AIFunctionTable->IO_KeyboardKeyJustPressed(kKeyEscape));
+
+    if (cancel || (manager_ && manager_->buttonReleased(kCloseButtonGroup, kCloseButtonWhich))) {
+        if (manager_) manager_->currentClear(kDigicodeApplication);
+
+        flags_ |= kScreenDone;
         notice_ = true;
+
         return;
     }
 
-    if (controller_ && controller_->menuPressed(0x101)) validate();
+    if (controller_ && controller_->menuPressed(kMenuActionValidate)) validate();
+
     if (!manager_ || !manager_->askedIs(type_)) {
         if (!accepted_ && controller_) {
-            if (controller_->touchFlags() & 8) {
+            if (controller_->touchFlags() & kTouchPressed) {
                 buttonsReset();
-                if (valid_.zone < 0x80 && controller_->zonePressed(valid_.zone)) validate();
-                if (cancel_.zone < 0x80 && controller_->zonePressed(cancel_.zone)) erase();
+
+                if (valid_.zone < kNoZone && controller_->zonePressed(valid_.zone)) validate();
+
+                if (cancel_.zone < kNoZone && controller_->zonePressed(cancel_.zone)) erase();
+
                 for (size_t i = 0; i < digits_.size(); ++i)
-                    if (digits_[i].zone < 0x80 && controller_->zonePressed(digits_[i].zone)) {
+                    if (digits_[i].zone < kNoZone && controller_->zonePressed(digits_[i].zone)) {
                         digit(i32(i));
                         break;
                     }
@@ -282,9 +423,11 @@ void APPDigicode::update(f32 dt) {
             selectionUpdate(dt);
         } else if (accepted_) {
             acceptedTime_ += dt;
-            if (acceptedTime_ > 2) {
-                if (manager_) manager_->currentClear(29);
-                sound(5);
+
+            if (acceptedTime_ > kAcceptedWait) {
+                if (manager_) manager_->currentClear(kDigicodeApplication);
+
+                sound(kSoundClosing);
             }
         }
     }

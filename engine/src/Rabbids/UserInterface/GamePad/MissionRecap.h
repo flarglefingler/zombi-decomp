@@ -30,6 +30,13 @@ public:
     ~MissionRecap() override;
     static constexpr i32 kApplication = 21;  // the DRC manager's table (+0x2A0)
 
+    // The base's flags (+0xD0) the recap sets and clears: 1 done, 2 ready (DRCApplication::done, isReady)
+    static constexpr u32 kFlagDone = 1;
+    static constexpr u32 kFlagReady = 2;
+
+    // A touch zone that isn't made: the controller's zone count, PlayerManager::kZones (0x80)
+    static constexpr u32 kNoZone = 0x80;
+
     // The mission manager's write of +0x13C as 0x101 (0x102E71B0, 0x102E83F0, 0x102E82C0, 0x102E68E0): the
     // list to remake (+0x13D) and the description to send again (+0x13C)
     void objectivesChanged() {
@@ -59,7 +66,7 @@ public:
     // vt+0x94 (0x1020E310): done (+0xD0's 1) and not ready (its 2): the readiness again
     void closingPhase(f32 dt) override {
         (void)dt;
-        flags_ = (flags_ & ~2u) | 1u;
+        flags_ = (flags_ & ~kFlagReady) | kFlagDone;
     }
 
 private:
@@ -85,7 +92,7 @@ private:
     u32 lines_ = 0;                             // +0x160: the objective lines sent
     bool scrollDrag_ = false;                   // +0x164
     std::unique_ptr<HudElement> description_;  // +0x168 dps_missionRecap_description
-    u32 scrollbarZone_ = 0x80;                  // +0x170
+    u32 scrollbarZone_ = kNoZone;                  // +0x170
     std::unique_ptr<HudElement> scrollbar_;  // +0x174 dps_missionRecap_scrollbar
     f32 lastStickY_ = 0;                        // +0x178
     i32 scrollFrame_ = 1;                       // +0x17C

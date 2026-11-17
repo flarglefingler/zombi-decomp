@@ -210,7 +210,7 @@ public:
     // the slots in use in order, then the holsters (a stack with fewer emptied and the rest taken
     // from the next; one with enough lessened, emptied at 0); whether all n were taken (a quest item
     // always says so). (The versus modes' 0x1FB, bit 6: [I] the campaign's)
-    bool take(i32 type, i32 n);
+    bool take(i32 type, i32 count);
 
     // 0x101F9E80: the slots in use for a backpack (0x214, 0x215, 0x216: m_NbSlotLittleBackpack,
     // _Medium, _Big), unchanged for another type
@@ -241,7 +241,7 @@ public:
 
     // 0x101F9240: n rounds of `ammo` moved stack by stack (the first first, 0x101F6710) into the
     // equipped slot, emptied stacks cleared
-    void transfer(i32 ammo, i32 n);
+    void transfer(i32 ammo, i32 rounds);
 
     // 0x101F4350: mounted-gun rounds from type 110 stacks, starting at the equipped slot.
     i32 mountedWeaponReload(i32 current, i32 capacity);
