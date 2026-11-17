@@ -147,3 +147,7 @@ cd1ee4ddedc6a929a7be38d9ea2998b8f3e03983
 dcb814ab2378570b44acc32e3e67c6db1bf057ea
 # wave 5.2b: the readability rewrite of MotionSetup, Physics, Dynamics, CollisionObject (MtnEffector, File, MotionSetupModifier, MotionBody, Queries, Dyn, DynamicsModifier, COB, Reaper, CollisionModifier)
 f04df1b00fce234d157c7a5428dffa510edb145f
+# wave 5.5a: the readability rewrite of Sound (SnkKit, SnkKitModifier, SnlModifier, SoundNatives, SoundWorld, SoundWorldInspect, SlibAI, SLibStream, AuxBus, Mix, Mixer, Positioning, SLibMixer, Voice, Volume)
+35d9240cb9d6be0355419275ece2df40f3f4f0e9
+# wave 5.5b: the readability rewrite of Sound (ChainSource, PlayModes, Set, Smx, Wave, Micro, Propagation, SLibSystem and its five sources, SLibSystemProbes, SystemState, the Snf bind files, Field, LayerUpdate)
+9a4a4ae15cbdd577752c4d2fb0ffa8a389de1658
