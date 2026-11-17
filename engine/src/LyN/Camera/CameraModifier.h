@@ -6,6 +6,12 @@
 #include "BigFile/Archive.h"
 #include "Objects/modifier.h"
 
+// CameraModifier (header): Modifier.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   modifier.h                         Modifier
+//   natives.h                          (no class of its own)
+
 namespace LyN::Camera {
 
 // Camera component class 0x34 (ZOMBI.exe 0x767AA0, vtable 0xCA55A0).
@@ -31,3 +37,17 @@ private:
 };
 
 }  // namespace LyN::Camera
+
+namespace LyN::Script {
+class Registry;
+}
+
+// CAM's script natives, which 0x657520 registers beside the SCR keywords: their stack wrappers
+// over the viewports (Camera/View.h)
+namespace LyN::Camera {
+
+void scrRegister(LyN::Script::Registry& registry);
+
+}  // namespace LyN::Camera
+
+namespace LyN::Camera {}  // namespace LyN::Camera

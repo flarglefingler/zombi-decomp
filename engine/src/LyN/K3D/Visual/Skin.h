@@ -8,8 +8,8 @@
 // The skin of a skinned mesh: the Skin mesh modifier (id 2 in a .geo's modifier list, the class
 // the exe names 'Skin': constructor 0x519720, vtable 0xC6EF48, load 0x519EF0 / 0x51A110), and the
 // matrix palette its draws take (0x5199A0). The vertices hold up to four bone indices into the
-// skin's bone list with their weights (the vertex format's bit 0x40, K3D/Visual/visual.cpp); a skeleton
-// binds the skin by matching the list's hashes with its bones (0x52C8A0, K3D/Visual/visual_modifier.h).
+// skin's bone list with their weights (the vertex format's bit 0x40, K3D/Visual/Visual.cpp); a skeleton
+// binds the skin by matching the list's hashes with its bones (0x52C8A0, K3D/Visual/VisualModifier.h).
 // Format notes: docs/formats/visual.md, Skinned meshes.
 namespace LyN::K3D {
 

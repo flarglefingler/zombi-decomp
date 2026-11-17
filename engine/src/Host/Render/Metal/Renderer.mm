@@ -5,7 +5,7 @@
 #include "FIRe/Draw.h"
 #include "FIRe/FIRePlayer.h"
 #include "Strings/StringSystem.h"
-#include "Camera/display_viewport.h"
+#include "Camera/View.h"
 #include "K3D/WorldVisuals.h"
 
 #import <CoreGraphics/CoreGraphics.h>

@@ -146,7 +146,7 @@ The PC build keeps its buffers as `USE_RGB10A2` (`0x4B87B0`, when `view+0x268` i
 
 ## The game's viewport in the window [V, 2026-11-10]
 
-What the exe draws into a window that isn't 16:9, from the display object `DAT_00D93F68` (`0x170` bytes, made by `0x48D200`). The engine mirrors it since 2026-11-10 (`Camera/display_viewport.cpp`, `Renderer::Impl::encode`; what's left is deviations.md T313).
+What the exe draws into a window that isn't 16:9, from the display object `DAT_00D93F68` (`0x170` bytes, made by `0x48D200`). The engine mirrors it since 2026-11-10 (`Camera/View.cpp`, `Renderer::Impl::encode`; what's left is deviations.md T313).
 
 - **The ratio.** `+4` is the screen ratio: `0x48D240` maps it to an aspect (0 free, 1 4:3, 2 2.4, **3 16:9 = 1.7777778**, 4 16:10, 5 5:4, 6 1:1, 7 3:2). The constructor sets 3. `K3D_ScreenRatio` (read at `0x600630`) could set it from the config; `default.cfg` has no such key. The gamecode's views manager calls `K3D_RatioSet(3)` (`0x6BE560`: writes `+4`) and `K3D_ClearUncoveredScreenSet(1, 0x121212)` at its init (`rabbids::ViewportManager`, `0x102E09A0`). `+0` (a stretch flag) is never set.
 - **The window.** The resize handler `0x4830D0` takes the window's size each frame: windowed, the client rectangle (`0x483D40`, `GetClientRect`); fullscreen, the chosen resolution. When it changes it stores it at `+0x14` / `+0x18`, recomputes the viewport with `0x48D2D0` and tells the listeners (`0x477F80`). So a resizable window re-letterboxes live.

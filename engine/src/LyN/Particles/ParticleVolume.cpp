@@ -4,8 +4,7 @@
 #include <memory>
 
 #include "Gear/Logging/Log.h"
-#include "Particles/ParticleEmitterDefinition.h"
-#include "Particles/ParticleSystemDefinition.h"
+#include "Particles/ParticleDefinitions.h"
 
 namespace LyN::Particles {
 

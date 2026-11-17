@@ -20,7 +20,7 @@
 
 #include "CollisionObject/CollisionModifier.h"
 #include "K3D/Visibility.h"
-#include "K3D/Visual/visual.h"
+#include "K3D/Visual/Visual.h"
 #include "Math/Trmatrix.h"
 #include "Resource/ResourceContainer.h"
 

@@ -20,7 +20,7 @@
 #include "K3D/MaterialAnimation/MaterialAnimation.h"
 #include "K3D/ObjectVolume.h"
 #include "K3D/Visibility.h"
-#include "K3D/Visual/visual.h"
+#include "K3D/Visual/Visual.h"
 #include "Math/Trmatrix.h"
 #include "Particles/ParticleVolume.h"
 #include "World/World.h"
@@ -259,7 +259,7 @@ struct LightItem {
     u32 flags = 0;  // LIG +0xA4 now
 };
 
-// A visual item of a run-time object (its visual modifier's, K3D/Visual/visual_modifier.h): the visual
+// A visual item of a run-time object (its visual modifier's, K3D/Visual/VisualModifier.h): the visual
 // instance placed by its object. It exists while it's registered with the visibility manager,
 // which is while its object shows its visuals (0x63F550); the renderer draws the registered items
 // every frame like the scene's instances (Renderer::setVisualItems). A skinned mesh a skeleton
@@ -290,7 +290,7 @@ struct VisualItem {
 
     // Its volume (vi +0x60), which the views and the spot shadow maps test through `transform`
     // (0x47D820): the visual's own (+0x10), or for a skinned visual a table links, that box in its
-    // bone's space (0x63EDD0, K3D/Visual/visual_modifier.h); volumeBone: that bone's hash, 0 for none
+    // bone's space (0x63EDD0, K3D/Visual/VisualModifier.h); volumeBone: that bone's hash, 0 for none
     RenderMesh::Volume volume;
     u32 volumeBone = 0;
 

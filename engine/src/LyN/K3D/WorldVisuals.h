@@ -38,7 +38,7 @@ std::vector<u32> stateVisuals(const LyN::BigFile::Library& library, u32 state);
 // The K3D_* natives of the AI function table (Abi/AiFunctionTable.h) that set the renderer's
 // globals; the views manager's init and update call them (rabbids::ViewportManager, 0x102E09A0,
 // 0x102E0A60). The renderer reads them: the ratio lays the game's viewport in the window
-// (display_viewport.h), and the uncovered part of the screen is cleared to the colour every frame.
+// (View.h), and the uncovered part of the screen is cleared to the colour every frame.
 // 603, exe 0x6BE560: the render's ratio (DAT_00D93F68 +4), the AI integer's low word
 void K3D_RatioSet(i64 ratio);
 

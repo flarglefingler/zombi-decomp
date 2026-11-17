@@ -5,7 +5,7 @@
 
 #include "Abi/TextureProjector.h"
 #include "K3D/MaterialAnimation/MaterialAnimation.h"
-#include "K3D/Visual/visual_modifier.h"
+#include "K3D/Visual/VisualModifier.h"
 #include "Objects/GameObject.h"
 #include "Script/Environment.h"
 #include "Script/Evaluator.h"

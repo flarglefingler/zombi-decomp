@@ -1,15 +1,15 @@
 #include "Script/Registry.h"
 
-#include "Camera/natives.h"
+#include "Camera/CameraModifier.h"
 #include "K3D/MaterialAnimation/MaterialAnimationProjector.h"
-#include "K3D/Visual/natives.h"
+#include "K3D/Visual/VisualModifier.h"
 #include "Math/MathNatives.h"
 #include "Objects/ObjectNatives.h"
 #include "Script/ScriptNatives.h"
 #include "Sound/SoundNatives.h"
 #include "Strings/StringNatives.h"
 #include "Time/Time.h"
-#include "Particles/ParticleNatives.h"
+#include "Particles/ParticleModifier.h"
 #include "World/WorldNatives.h"
 
 namespace LyN::Script {

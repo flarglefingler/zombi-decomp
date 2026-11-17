@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-#include "Camera/modifier.h"
+#include "Camera/CameraModifier.h"
 #include "Gear/Logging/Log.h"
 #include "Events/EventModifier.h"
 #include "Math/matrix.h"

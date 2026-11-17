@@ -1,4 +1,4 @@
-#include "K3D/Visual/skin.h"
+#include "K3D/Visual/Skin.h"
 
 #include "Gear/Logging/Log.h"
 

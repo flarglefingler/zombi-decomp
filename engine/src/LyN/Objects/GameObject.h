@@ -215,7 +215,7 @@ public:
     // TBL_LinkCreate linked, 0x6A0580): +0x58 holds {the table's owner, the table's skeleton
     // (+0x3C), the table}; TBL_LinkDestroy (0x6A09F0) frees it and clears the bit, and a copy
     // (OBJ_Duplicate, 0x633320) starts without it. A skinned visual of such an object takes its
-    // volume in its bone's space (K3D/Visual/visual_modifier.h, 0x63EDD0), which reads the owner.
+    // volume in its bone's space (K3D/Visual/VisualModifier.h, 0x63EDD0), which reads the owner.
     struct TableLink {
         GameObject* owner = nullptr;  // +0x58[0]
         Modifier* skeleton = nullptr;  // +0x58[1]: the table's skeleton modifier (its +0x3C)

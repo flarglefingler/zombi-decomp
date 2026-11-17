@@ -848,6 +848,8 @@ Batches (about 50 sources each, cut between groups): **5.3a** (37 sources: `Scen
 
 **Status (5.3b merged, 2026-11-17)**: `ShapeSpriteGen`, `SpritePack`, `MaterialAnimation`, `MaterialAnimationProjector`, `Occluder` and `OccluderFile` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.3b"). **The `Occluder` / `OccluderSelect` groups of the table are regrouped**: the three occluder headers would include each other, so `Occluder` holds `occluder` and `occlusion_view`, `OccluderFile` holds `occluder_file` and `hull`, and `OccluderSelect` is the old `occluder_select` alone (renamed). `ShapeSpriteGen` and `SpritePack` are mixed groups (the flagged `shape_sprite_gen` and `sprite_pack` with unflagged neighbours that have no float operation): merged flagged, equal by assembly in every float instruction. `Visibility`, `VisibilityInspect` and `OccluderNarrow` only keep their names. The rewrite (18 files, 5,435 to 6,326 lines) cut no function (`SectorSystem::build`'s cut outlined functions and was undone).
 
+**Status (5.3c merged, 2026-11-17)**: `VisualModifier`, `View`, `CameraModifier`, `ParticleModifier` and `ParticleDefinitions` are merged and `ParticleSystem` is split into `ParticleSystem`, `ParticleSimulation` and `ParticleGeometry` ([cleanup-plan.md](cleanup-plan.md) section 12, "5.3c"). **Two groups of the table are not merged**: `Visual` + `Skin` (`skin` is flagged, `visual` is not: merged, `buildFromGpu` and `cullDistance` lost their fused instructions; two files, renamed only) and `ParticleModifier` + `ParticleVolume` (an include cycle: `ParticleSystem.h` includes the volume and the modifier includes `ParticleSystem.h`; `ParticleVolume` stays its own file). `View` is mixed and merged flagged (no float operation in the unflagged parts). The split of `ParticleSystem` shares two inline routines in a private header, `ParticleSimulation.h`. `GeometricRay`, `RenderParamsModifier` only keep their names.
+
 Groups (the folder is the target's folder; a file that only moves is not listed):
 
 `LyN/K3D/`
@@ -887,7 +889,7 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
 | `VisualModifier` | 671 | `natives` 101; `visual_modifier` 483; `visual_modifier_mat_anim` 87 |  |
-| `Visual` | 1086 | `skin` 136; `visual` 950 |  |
+| `Visual` | 1086 | `skin` 136; `visual` 950 | not merged (5.3c, a flag split): `Visual` 950 and `Skin` 136 |
 
 `LyN/Camera/`
 
@@ -900,7 +902,7 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `ParticleModifier` | 664 | `ParticleModifier` 273; `ParticleNatives` 216; `ParticleVolume` 175 |  |
+| `ParticleModifier` | 664 | `ParticleModifier` 273; `ParticleNatives` 216; `ParticleVolume` 175 | `ParticleVolume` not merged (5.3c, an include cycle): `ParticleModifier` 489 and `ParticleVolume` 175 |
 | `ParticleDefinitions` | 587 | `ParticleEmitterDefinition` 456; `ParticleSystemDefinition` 131 |  |
 | `ParticleSystem` | 259 | `ParticleSystem` 259 | split into parts |
 | `ParticleSimulation` |  |  | split into parts |

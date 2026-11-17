@@ -67,7 +67,7 @@ Every component class's init starts with `0x63EBC0` (37 callers in the exe, 7 vt
 
 | Class | Files | No apply bit | No render bit | The engine |
 |---|---|---|---|---|
-| VII visual | 27,446 | 0 | 506 | reads bit 2 (scene.cpp, visual_modifier.cpp) |
+| VII visual | 27,446 | 0 | 506 | reads bit 2 (scene.cpp, VisualModifier.cpp) |
 | LIG light | 3,792 | 0 | 55 | reads bit 2 |
 | PAR particles | 763 | 22 | 18 | reads both (Particles/ParticleModifier.cpp) |
 | EVE events | 250 | 5 | 0 | reads both |

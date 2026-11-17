@@ -35,7 +35,7 @@
 // Prints character-controller shapes (.dyn, docs/formats/physics.md).
 // zd_dump <Data dir> --skin <.vii, .lod or .geo> <.skn>
 // Prints a skinned mesh's skin (docs/formats/visual.md, Skinned meshes) and checks it in the
-// skeleton's bind pose: its vertices through the palette the draws take (K3D/Visual/skin.h, with each
+// skeleton's bind pose: its vertices through the palette the draws take (K3D/Visual/Skin.h, with each
 // bone's bind matrix as its owner) and the vertex shader's blend (shaders/include/OpGeom.h), which
 // must give the mesh's own positions back. Prints the largest difference.
 
@@ -71,13 +71,12 @@
 #include "K3D/Lights.h"
 #include "K3D/LightModifier.h"
 #include "K3D/Material.h"
-#include "K3D/Visual/skin.h"
-#include "K3D/Visual/visual.h"
+#include "K3D/Visual/Skin.h"
+#include "K3D/Visual/Visual.h"
 #include "Math/matrix.h"
 #include "Skeleton/Skeleton.h"
 #include "Texts/DialogTexts.h"
-#include "Particles/ParticleEmitterDefinition.h"
-#include "Particles/ParticleSystemDefinition.h"
+#include "Particles/ParticleDefinitions.h"
 #include "World/World.h"
 #include "Gear/Logging/DebugSwitches.h"
 

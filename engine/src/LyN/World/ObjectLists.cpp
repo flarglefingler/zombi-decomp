@@ -7,7 +7,7 @@
 #include "K3D/GpuSprite/ShapeSpriteGen.h"
 #include "K3D/LensFlare.h"
 #include "K3D/LightModifier.h"
-#include "K3D/Visual/visual_modifier.h"
+#include "K3D/Visual/VisualModifier.h"
 #include "Objects/GameObject.h"
 #include "RenderParams/RenderParamsModifier.h"
 #include "Skeleton/SkeletonModifier.h"

@@ -28,7 +28,7 @@
 #include "K3D/EffectModifier.h"
 #include "K3D/RenderParamsManager.h"
 #include "K3D/Textures.h"
-#include "Camera/display_interface.h"
+#include "Camera/View.h"
 #include "UserManager/UserManager.h"
 #include "Motion/MotionSetup/MotionSetupModifier.h"
 #include "Motion/PhysicsWorld.h"

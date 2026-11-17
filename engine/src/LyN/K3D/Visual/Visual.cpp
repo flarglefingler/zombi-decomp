@@ -1,4 +1,4 @@
-#include "K3D/Visual/visual.h"
+#include "K3D/Visual/Visual.h"
 
 #include <algorithm>
 #include <cmath>
@@ -49,7 +49,7 @@ struct VertexLayout {
     int normal = -1;
     int tangent = -1;
     int color0 = -1;
-    int blendWeights = -1, blendIndices = -1;  // bit 0x40 (K3D/Visual/skin.h)
+    int blendWeights = -1, blendIndices = -1;  // bit 0x40 (K3D/Visual/Skin.h)
     bool floatWeights = false;                 // FLOAT4 weights (without 0x800), else UBYTE4N
 };
 
@@ -116,7 +116,7 @@ void readTail(LyN::Resource::Reader& r, GeometricMesh& m, GpuMesh& g);
 // when the layout allows (tailRead).
 bool readGpu(LyN::Resource::Reader& r, GeometricMesh& m) {
     // The mesh modifiers (0x54ABA0: the registry's id, then its own load), until 0xFFFFFFFF. Only
-    // the skin (K3D/Visual/skin.h) is read; a mesh with another (Sinus, Gpu Morph, Morphing, Recompute
+    // the skin (K3D/Visual/Skin.h) is read; a mesh with another (Sinus, Gpu Morph, Morphing, Recompute
     // Normals...) isn't drawn from its GPU data yet.
     for (u32 id = r.readU32(); id != 0xFFFFFFFF; id = r.readU32()) {
         if (id != kMeshModifierSkin || m.skin) return false;

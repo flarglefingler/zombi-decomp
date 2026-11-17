@@ -9,8 +9,7 @@
 #include "K3D/Curve.h"
 #include "K3D/ObjectVolume.h"
 #include "K3D/Visibility.h"
-#include "Particles/ParticleEmitterDefinition.h"
-#include "Particles/ParticleSystemDefinition.h"
+#include "Particles/ParticleDefinitions.h"
 #include "Particles/ParticleVolume.h"
 
 namespace LyN::K3D {

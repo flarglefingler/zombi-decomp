@@ -237,7 +237,7 @@
 #include "Gear/Logging/Log.h"
 #include "K3D/GpuSprite/ShapeSpriteGen.h"
 #include "K3D/Scene.h"
-#include "K3D/Visual/visual_modifier.h"
+#include "K3D/Visual/VisualModifier.h"
 #include "Math/matrix.h"
 #include "Skeleton/SkeletonModifier.h"
 #include "Tables/TableModifier.h"

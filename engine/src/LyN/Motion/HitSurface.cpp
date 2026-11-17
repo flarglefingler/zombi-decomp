@@ -10,7 +10,7 @@
 #include "Motion/PhysicsBody.h"
 #include "Motion/PhysicsEntity.h"
 #include "Resource/ResourceContainer.h"
-#include "K3D/Visual/visual.h"
+#include "K3D/Visual/Visual.h"
 #include "MotionLibrary/Shapes/ShapeMesh.h"
 
 // HitSurface (source): what a query hit reads from the body and shape it hit, the loaders of the files behind it and

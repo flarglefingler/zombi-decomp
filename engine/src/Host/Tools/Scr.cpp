@@ -16,7 +16,7 @@
 #include "K3D/MaterialAnimation/MaterialAnimation.h"
 #include "K3D/EffectModifier.h"
 #include "K3D/Visibility.h"
-#include "K3D/Visual/visual_modifier.h"
+#include "K3D/Visual/VisualModifier.h"
 #include "Script/Format.h"
 #include "Script/Evaluator.h"
 #include "Objects/GameObject.h"

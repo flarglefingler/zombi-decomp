@@ -2,12 +2,21 @@
 
 #include "Abi/Handles.h"
 #include "Gear/Math/Math.h"
+#include "Gear/Types.h"
+#include "Abi/Display.h"
+
+// View (header): View, Viewport, DisplayInterface.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   View.h                             View
+//   display_viewport.h                 Viewport
+//   display_interface.h                DisplayInterface
+
+namespace LyN::Camera {
 
 // The engine's viewports (CAM_View*: the exe's 0x615560 gives one by index; the gamecode's camera
 // manager updates viewports 0..3, 0x102E0A60 / 0x102E0C10). What the renderer's view is made of:
 // the camera object's matrix and the vertical field of view.
-namespace LyN::Camera {
-
 constexpr size_t kViewCount = 4;
 
 struct View {
@@ -23,7 +32,7 @@ struct View {
     f32 rect[4] = {0, 0, 1, 1};
     u32 flags = 0;          // +0x164: CAM_ViewFlagsSet's
 
-    // lynutils::DisplayInterface's (Camera/display_interface.h): the displays it renders to (+0x16C:
+    // lynutils::DisplayInterface's (Camera/View.h): the displays it renders to (+0x16C:
     // 0x100 the TV, 0x200 the GamePad, 1 << its index), +0x170, and on (+0x174)
     u32 displayFlags = 0;
     u32 displayFlags2 = 0;
@@ -69,5 +78,82 @@ void CAM_View2Dto3D(i64 viewport, const Gear::Vec3* in, Gear::Vec3* out);
 // projects a point; `min` and `max` the 2D box around them (x, y; z the depth; a corner behind the
 // camera at 2^31), from ±0x7F7FFFF8; true when a corner is on screen (x and y within 0..1, in front)
 bool View3Dto2DRect(i64 viewport, Gear::Vec3 lo, Gear::Vec3 hi, const Gear::Mat4& m, Gear::Vec3* min, Gear::Vec3* max);
+
+}  // namespace LyN::Camera
+
+namespace LyN::K3D {
+
+// The game's viewport in the window: the display object's (DAT_00D93F68) screen ratio and the
+// rectangle it lays the 3D view, the post chain, FIRe and every menu into (docs/formats/postprocess.md,
+// The game's viewport in the window).
+// 0x48D240: the aspect a screen ratio stands for (0 free, 1 4:3, 2 2.4, 3 16:9, 4 16:10, 5 5:4, 6 1:1,
+// 7 3:2); -1 for any other
+f32 ratioAspect(u32 ratio);
+
+struct Viewport {
+    u32 x = 0, y = 0, width = 0, height = 0;
+    bool covers(u32 windowWidth, u32 windowHeight) const {
+        return x == 0 && y == 0 && width == windowWidth && height == windowHeight;
+    }
+};
+
+// 0x48D2D0 (the stretch flag +0 is never set): the window letterboxed (taller than the ratio) or
+// pillarboxed (wider) to the ratio's aspect, centred; a free ratio (0) keeps the whole window
+Viewport displayViewport(u32 ratio, u32 windowWidth, u32 windowHeight);
+
+}  // namespace LyN::K3D
+
+namespace LyN::Camera {
+
+// The engine's lynutils::DisplayInterface (Abi/Display.h): the views' display fields (Camera/View.h).
+// [I] What the renderer then does with them (the exe's render loop over its displays, 0x480830,
+// the GamePad's buffer 0x4772B0, the PC window) is the renderer's trace; windowView() stands in for
+// it (docs/deviations.md T82).
+class DisplayInterface final : public lynutils::DisplayInterface {
+public:
+    void viewDisplaySet(u32 view, u32 value, u32 mask) override;   // 0x6D8FE0
+    void viewDisplay2Set(u32 view, u32 value, u32 mask) override;  // 0x6D9030
+    void viewDisplayOnSet(u32 view, bool on) override;             // 0x6D8F80
+    void quit() override { quitRequested_ = true; }                 // 0x6D8DD0
+    f32 gammaMinGet() const override { return 0.5f; }
+    f32 gammaMaxGet() const override { return 2.0f; }
+    void gammaSet(f32 gamma) override { gamma_ = gamma; }
+    std::vector<std::pair<u32, u32>> displayModesGet() const override { return modes_; }
+    void presentationSet(u32 width, u32 height, bool fullscreen, bool vsync) override {
+        width_ = width;
+        height_ = height;
+        fullscreen_ = fullscreen;
+        vsync_ = vsync;
+        presentationDirty_ = true;
+    }
+
+    void modesSet(std::vector<std::pair<u32, u32>> modes) { modes_ = std::move(modes); }
+    f32 gamma() const { return gamma_; }
+    bool presentationTake(u32& width, u32& height, bool& fullscreen, bool& vsync) {
+        if (!presentationDirty_) return false;
+        presentationDirty_ = false;
+        width = width_;
+        height = height_;
+        fullscreen = fullscreen_;
+        vsync = vsync_;
+
+        return true;
+    }
+
+    bool quitRequested() const { return quitRequested_; }
+
+private:
+    bool quitRequested_ = false;
+    f32 gamma_ = 1.4f;
+    std::vector<std::pair<u32, u32>> modes_;
+    u32 width_ = 1280, height_ = 720;
+    bool fullscreen_ = false, vsync_ = true, presentationDirty_ = false;
+};
+
+// [I] The view the PC window shows: the first view (by index) the views manager sends to the TV
+// (+0x16C's 0x100, the unassigned views' every display, −1, excepted) with a camera; view 0 when
+// there's none (before the manager's first layout). A stand-in until the renderer's trace of the
+// exe's PC composition (docs/deviations.md T82)
+size_t windowView();
 
 }  // namespace LyN::Camera

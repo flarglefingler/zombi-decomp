@@ -5,7 +5,7 @@
 #include <vector>
 
 #include "Gear/Math/Math.h"
-#include "K3D/Visual/skin.h"
+#include "K3D/Visual/Skin.h"
 #include "Resource/ResourceContainer.h"
 
 // Visuals (.geo / .lod, tag VISU). Loader zd_VISU_LoadCallback (0x54ABC0): visual type,
@@ -95,7 +95,7 @@ struct GeometricMesh {
     u32 version = 0;
     u32 flags = 0;
 
-    // Its Skin mesh modifier (the only mesh modifier read; K3D/Visual/skin.h), when it's skinned: 267
+    // Its Skin mesh modifier (the only mesh modifier read; K3D/Visual/Skin.h), when it's skinned: 267
     // meshes, all with the vertex format 0x487B (docs/formats/visual.md, Skinned meshes).
     std::shared_ptr<const Skin> skin;
     std::vector<Gear::Vec3> points, normals, tangents, binormals;

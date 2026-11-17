@@ -462,7 +462,7 @@ What the change could have left behind, checked after it (September 2026):
 
 ## Lightmap UVs: the GPU vertex data
 
-Each `.geo` ends with GPU data (parser: [tools/zombi/geo_gpu.py](../../tools/zombi/geo_gpu.py); engine: `K3D/Visual/visual.cpp`). It's stored **big-endian** (Wii U layout); the PC loader byte-swaps it for mesh version > 46:
+Each `.geo` ends with GPU data (parser: [tools/zombi/geo_gpu.py](../../tools/zombi/geo_gpu.py); engine: `K3D/Visual/Visual.cpp`). It's stored **big-endian** (Wii U layout); the PC loader byte-swaps it for mesh version > 46:
 
 - Vertex buffer (`0x4A1950`): marker `0xC0DE0002`, 4 × u32, raw vertices.
 - Index block (`0x4A1280`, marker version 6): groups `{index count, first index, triangle count, material (0xFFFFFFFF = element's), u32}` and two parallel u16 buffers (`0x4A1070`: marker, count, size, restart, vertex count, data). Buffer 0 indexes the GPU vertices; buffer 1 is unknown.

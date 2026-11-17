@@ -366,7 +366,7 @@ public:
     // sector 0 so far.
     const std::vector<LyN::K3D::LightItem>& lightItems() const;
 
-    // The visual items registered by the objects' visual modifiers (K3D/Visual/visual_modifier.h), in
+    // The visual items registered by the objects' visual modifiers (K3D/Visual/VisualModifier.h), in
     // object order, with this frame's skin palettes: the first-person body's parts.
     const std::vector<LyN::K3D::VisualItem>& visualItems() const;
 

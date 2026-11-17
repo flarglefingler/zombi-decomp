@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-#include "K3D/Visual/natives.h"
+#include "K3D/Visual/VisualModifier.h"
 #include "Objects/GameObject.h"
 #include "Objects/modifier.h"
 #include "Script/Environment.h"

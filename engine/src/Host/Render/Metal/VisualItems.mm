@@ -120,7 +120,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
         // tested here as the sphere around it, as for the scene's instances. The instance's volume
         // is the .geo's stored one (the visual's +0x10), or, for a skinned visual of an object a
         // table links on a bone (the outfits' parts, the zombies' heads), that box moved into the
-        // bone's space (0x63EDD0, K3D/Visual/visual_modifier.h): the object sits at the bone, and the
+        // bone's space (0x63EDD0, K3D/Visual/VisualModifier.h): the object sits at the bone, and the
         // stored box, in the skeleton's object's space, would land a bone's height too high (the
         // head linked to Neck: its box 1.5 m above the head, out of the view at close range). A
         // skinned mesh's stored box covers its animated poses (the arms 01: z 0.51 to 2.06 m, y

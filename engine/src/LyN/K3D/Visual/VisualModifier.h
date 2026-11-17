@@ -8,6 +8,15 @@
 #include "K3D/MaterialAnimation/MaterialAnimation.h"
 #include "K3D/Scene.h"
 #include "Objects/modifier.h"
+#include "Abi/Handles.h"
+
+// VisualModifier (header): VisualModifier.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   visual_modifier.h                  VisualModifier
+//   natives.h                          (no class of its own)
+
+namespace LyN::K3D {
 
 // The visual modifier (component class 3, .vii; constructor 0x756120, vtable 0xCA4150) of a
 // run-time object (World/Objects.h): its visual instance (+0x2C, 0x4D0790), which it registers with
@@ -17,8 +26,6 @@
 // skeleton's object's matrix and Hips position, and the skeleton's matrices. The renderer draws the
 // registered items (k3d::VisualItem). The level's own visuals are still the scene's (K3D/Scene.h).
 // docs/formats/visual.md, Skinned meshes.
-namespace LyN::K3D {
-
 constexpr u32 kComponentVisual = 3;
 
 class VisualModifier final : public LyN::Objects::Modifier {
@@ -125,7 +132,7 @@ public:
     // Tools: the skeleton its skin binding draws with (+0xB0's +0x58), null without a binding
     const LyN::Skeleton::Modifier* skinSkeleton() const { return binding_ ? binding_->skeleton : nullptr; }
 
-    // Material animations (K3D/MaterialAnimation/MaterialAnimation.h; K3D/Visual/visual_modifier_mat_anim.cpp). The instances live
+    // Material animations (K3D/MaterialAnimation/MaterialAnimation.h; K3D/Visual/VisualModifier.cpp). The instances live
     // with the render instance (vi +0xD4, 0x4EAD20: (instance, .mat entry) pairs in the order they were
     // registered); the run-time materials and the render list are its object's world's (wor::Objects).
     // The .mat its parts' materials come from: the .vii's (vi +0x94), else its visual's (+0x98's +0x14);
@@ -201,3 +208,34 @@ private:
 };
 
 }  // namespace LyN::K3D
+
+// The VIS_* natives of the AI function table (Abi/AiFunctionTable.h), on a visual modifier
+// (K3D/Visual/VisualModifier.h). A handle that isn't a visual modifier does nothing.
+namespace LyN::Script {
+class Registry;
+}
+
+namespace LyN::K3D {
+
+// 1692 (0x7DA590): the instance's draw mask (vi +0x18); 0 for a handle that isn't a visual modifier
+u32 VIS_DrawMaskGet(MDF* visual);
+
+// 1693 (0x7DA740 -> 0x4C2E50): the instance's draw mask (vi +0x18) |= set, &= ~clear
+void VIS_DrawMaskSet(MDF* visual, i64 set, i64 clear);
+void VIS_InstanceColorSet(MDF* visual, u32 rgba);
+void VIS_InstanceExtraSet(MDF* visual, f32 x, f32 y, f32 z);
+
+// 1758 (0x7DB960): the .mat its parts' materials come from: the .vii's own (vi +0x94), else its
+// visual's (+0x98's +0x14); null without one
+MAT* VIS_MaterialGet(MDF* visual);
+
+// 649 (0x7D7620): how many entries the .mat has (its +0xA)
+i64 MAT_SubCountGet(MAT* mat);
+
+// VIS_MaterialGet and VIS_InstanceColorSet's stack wrappers, which the visual component's
+// interface 3 registers for the scripts (0x7D7630: 0x000D0003, 0x00290003)
+void visScrRegister(LyN::Script::Registry& registry);
+
+}  // namespace LyN::K3D
+
+namespace LyN::K3D {}  // namespace LyN::K3D

@@ -10,7 +10,7 @@
 #include "Gear/Math/Random.h"
 #include "Objects/GameObject.h"
 #include "World/Objects.h"
-#include "K3D/Visual/visual.h"
+#include "K3D/Visual/Visual.h"
 #include "Sound/Snf/AreaRay.h"
 #include "Sound/Snf/BindShape.h"
 #include "Sound/Snf/FieldRuntime.h"

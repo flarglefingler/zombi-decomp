@@ -279,12 +279,12 @@ engine/src/lyn/boot_environment/boot_sequence.cpp,engine/src/LyN/BootEnvironment
 engine/src/lyn/boot_environment/boot_sequence.h,engine/src/LyN/BootEnvironment/BootEnvironment.h,merge-into,BootEnvironment/BootEnvironment,LyN::BootEnvironment,merge 2/2
 engine/src/lyn/boot_environment/implementation.cpp,engine/src/LyN/BootEnvironment/BootEnvironment.cpp,merge-into,BootEnvironment/BootEnvironment,LyN::BootEnvironment,merge 1/2
 engine/src/lyn/boot_environment/implementation.h,engine/src/LyN/BootEnvironment/BootEnvironment.h,merge-into,BootEnvironment/BootEnvironment,LyN::BootEnvironment,merge 1/2
-engine/src/lyn/cam/display_interface.cpp,engine/src/LyN/Camera/View.cpp,merge-into,Camera/View,LyN::Camera,merge 3/3
-engine/src/lyn/cam/display_interface.h,engine/src/LyN/Camera/View.h,merge-into,Camera/View,LyN::Camera,merge 3/3
-engine/src/lyn/cam/modifier.cpp,engine/src/LyN/Camera/CameraModifier.cpp,merge-into,Camera/CameraModifier,LyN::Camera,merge 1/2
-engine/src/lyn/cam/modifier.h,engine/src/LyN/Camera/CameraModifier.h,merge-into,Camera/CameraModifier,LyN::Camera,merge 1/2
-engine/src/lyn/cam/natives.cpp,engine/src/LyN/Camera/CameraModifier.cpp,merge-into,Camera/CameraModifier,LyN::Camera,merge 2/2
-engine/src/lyn/cam/natives.h,engine/src/LyN/Camera/CameraModifier.h,merge-into,Camera/CameraModifier,LyN::Camera,merge 2/2
+engine/src/lyn/cam/display_interface.cpp,engine/src/LyN/Camera/View.cpp,move,,LyN::Camera,merged in wave 5 (merge 3/3)
+engine/src/lyn/cam/display_interface.h,engine/src/LyN/Camera/View.h,move,,LyN::Camera,merged in wave 5 (merge 3/3)
+engine/src/lyn/cam/modifier.cpp,engine/src/LyN/Camera/CameraModifier.cpp,move,,LyN::Camera,merged in wave 5 (merge 1/2)
+engine/src/lyn/cam/modifier.h,engine/src/LyN/Camera/CameraModifier.h,move,,LyN::Camera,merged in wave 5 (merge 1/2)
+engine/src/lyn/cam/natives.cpp,engine/src/LyN/Camera/CameraModifier.cpp,move,,LyN::Camera,merged in wave 5 (merge 2/2)
+engine/src/lyn/cam/natives.h,engine/src/LyN/Camera/CameraModifier.h,move,,LyN::Camera,merged in wave 5 (merge 2/2)
 engine/src/lyn/cam/view.cpp,engine/src/LyN/Camera/View.cpp,move,,LyN::Camera,
 engine/src/lyn/cam/view.h,engine/src/LyN/Camera/View.h,move,,LyN::Camera,
 engine/src/lyn/cob/cob.cpp,engine/src/LyN/CollisionObject/COB.cpp,move,,LyN::CollisionObject,
@@ -503,8 +503,8 @@ engine/src/lyn/io/pad.h,engine/src/LyN/Input/Input.h,merge-into,Input/Input,LyN:
 engine/src/lyn/k3d/asset_cache.h,engine/src/LyN/K3D/Scene.h,move,,LyN::K3D,merged in wave 5 (merge 2/2)
 engine/src/lyn/k3d/curve.cpp,engine/src/LyN/K3D/Curve.cpp,move,,LyN::K3D,
 engine/src/lyn/k3d/curve.h,engine/src/LyN/K3D/Curve.h,move,,LyN::K3D,
-engine/src/lyn/k3d/display_viewport.cpp,engine/src/LyN/Camera/View.cpp,merge-into,Camera/View,LyN::Camera,merge 2/3
-engine/src/lyn/k3d/display_viewport.h,engine/src/LyN/Camera/View.h,merge-into,Camera/View,LyN::Camera,merge 2/3
+engine/src/lyn/k3d/display_viewport.cpp,engine/src/LyN/Camera/View.cpp,move,,LyN::Camera,merged in wave 5 (merge 2/3)
+engine/src/lyn/k3d/display_viewport.h,engine/src/LyN/Camera/View.h,move,,LyN::Camera,merged in wave 5 (merge 2/3)
 engine/src/lyn/k3d/effect_modifier.cpp,engine/src/LyN/K3D/EffectModifier.cpp,move,,LyN::K3D,
 engine/src/lyn/k3d/effect_modifier.h,engine/src/LyN/K3D/EffectModifier.h,move,,LyN::K3D,
 engine/src/lyn/k3d/gpu_sprite/shape_sprite_gen.cpp,engine/src/LyN/K3D/GpuSprite/ShapeSpriteGen.cpp,move,,LyN::K3D,merged in wave 5 (merge 1/3)
@@ -572,15 +572,15 @@ engine/src/lyn/k3d/visibility.cpp,engine/src/LyN/K3D/Visibility.cpp,move,,LyN::K
 engine/src/lyn/k3d/visibility.h,engine/src/LyN/K3D/Visibility.h,move,,LyN::K3D,
 engine/src/lyn/k3d/visual/geometric_ray.cpp,engine/src/LyN/K3D/Visual/GeometricRay.cpp,move,,LyN::K3D,
 engine/src/lyn/k3d/visual/geometric_ray.h,engine/src/LyN/K3D/Visual/GeometricRay.h,move,,LyN::K3D,
-engine/src/lyn/k3d/visual/natives.cpp,engine/src/LyN/K3D/Visual/VisualModifier.cpp,merge-into,K3D/Visual/VisualModifier,LyN::K3D,merge 3/3
-engine/src/lyn/k3d/visual/natives.h,engine/src/LyN/K3D/Visual/VisualModifier.h,merge-into,K3D/Visual/VisualModifier,LyN::K3D,merge 3/3
-engine/src/lyn/k3d/visual/skin.cpp,engine/src/LyN/K3D/Visual/Visual.cpp,merge-into,K3D/Visual/Visual,LyN::K3D,merge 2/2
-engine/src/lyn/k3d/visual/skin.h,engine/src/LyN/K3D/Visual/Visual.h,merge-into,K3D/Visual/Visual,LyN::K3D,merge 2/2
-engine/src/lyn/k3d/visual/visual.cpp,engine/src/LyN/K3D/Visual/Visual.cpp,merge-into,K3D/Visual/Visual,LyN::K3D,merge 1/2
-engine/src/lyn/k3d/visual/visual.h,engine/src/LyN/K3D/Visual/Visual.h,merge-into,K3D/Visual/Visual,LyN::K3D,merge 1/2
-engine/src/lyn/k3d/visual/visual_modifier.cpp,engine/src/LyN/K3D/Visual/VisualModifier.cpp,merge-into,K3D/Visual/VisualModifier,LyN::K3D,merge 1/3
-engine/src/lyn/k3d/visual/visual_modifier.h,engine/src/LyN/K3D/Visual/VisualModifier.h,merge-into,K3D/Visual/VisualModifier,LyN::K3D,merge 1/3
-engine/src/lyn/k3d/visual/visual_modifier_mat_anim.cpp,engine/src/LyN/K3D/Visual/VisualModifier.cpp,merge-into,K3D/Visual/VisualModifier,LyN::K3D,merge 2/3
+engine/src/lyn/k3d/visual/natives.cpp,engine/src/LyN/K3D/Visual/VisualModifier.cpp,move,,LyN::K3D,merged in wave 5 (merge 3/3)
+engine/src/lyn/k3d/visual/natives.h,engine/src/LyN/K3D/Visual/VisualModifier.h,move,,LyN::K3D,merged in wave 5 (merge 3/3)
+engine/src/lyn/k3d/visual/skin.cpp,engine/src/LyN/K3D/Visual/Skin.cpp,move,,LyN::K3D,"wave 5.3c: Visual and Skin are not merged: skin.cpp is built with -ffp-contract=off and visual.cpp is not (merged flagged, buildFromGpu and cullDistance lose their fused multiply-adds)"
+engine/src/lyn/k3d/visual/skin.h,engine/src/LyN/K3D/Visual/Skin.h,move,,LyN::K3D,"wave 5.3c: Visual and Skin are not merged: skin.cpp is built with -ffp-contract=off and visual.cpp is not (merged flagged, buildFromGpu and cullDistance lose their fused multiply-adds)"
+engine/src/lyn/k3d/visual/visual.cpp,engine/src/LyN/K3D/Visual/Visual.cpp,move,,LyN::K3D,"wave 5.3c: Visual and Skin are not merged: skin.cpp is built with -ffp-contract=off and visual.cpp is not (merged flagged, buildFromGpu and cullDistance lose their fused multiply-adds)"
+engine/src/lyn/k3d/visual/visual.h,engine/src/LyN/K3D/Visual/Visual.h,move,,LyN::K3D,"wave 5.3c: Visual and Skin are not merged: skin.cpp is built with -ffp-contract=off and visual.cpp is not (merged flagged, buildFromGpu and cullDistance lose their fused multiply-adds)"
+engine/src/lyn/k3d/visual/visual_modifier.cpp,engine/src/LyN/K3D/Visual/VisualModifier.cpp,move,,LyN::K3D,merged in wave 5 (merge 1/3)
+engine/src/lyn/k3d/visual/visual_modifier.h,engine/src/LyN/K3D/Visual/VisualModifier.h,move,,LyN::K3D,merged in wave 5 (merge 1/3)
+engine/src/lyn/k3d/visual/visual_modifier_mat_anim.cpp,engine/src/LyN/K3D/Visual/VisualModifier.cpp,move,,LyN::K3D,merged in wave 5 (merge 2/3)
 engine/src/lyn/k3d/world_visuals.cpp,engine/src/LyN/K3D/WorldVisuals.cpp,move,,LyN::K3D,merged in wave 5 (merge 1/3)
 engine/src/lyn/k3d/world_visuals.h,engine/src/LyN/K3D/WorldVisuals.h,move,,LyN::K3D,merged in wave 5 (merge 1/3)
 engine/src/lyn/lyn/user_manager.cpp,engine/src/LyN/UserManager/UserManager.cpp,move,,LyN::UserManager,
@@ -1080,14 +1080,14 @@ engine/src/lyn/txt/text_file.cpp,engine/src/LyN/Texts/DialogSDK.cpp,merge-into,T
 engine/src/lyn/txt/text_file.h,engine/src/LyN/Texts/DialogSDK.h,merge-into,Texts/DialogSDK,LyN::Texts,merge 3/3; file=DialogTexts.h
 engine/src/lyn/vfx/modifier.cpp,engine/src/LyN/Particles/ParticleModifier.cpp,move,,LyN::Particles,
 engine/src/lyn/vfx/modifier.h,engine/src/LyN/Particles/ParticleModifier.h,move,,LyN::Particles,
-engine/src/lyn/vfx/natives.cpp,engine/src/LyN/Particles/ParticleModifier.cpp,merge-into,Particles/ParticleModifier,LyN::Particles,merge 2/3; file=ParticleNatives.cpp
-engine/src/lyn/vfx/natives.h,engine/src/LyN/Particles/ParticleModifier.h,merge-into,Particles/ParticleModifier,LyN::Particles,merge 2/3; file=ParticleNatives.h
-engine/src/lyn/vfx/pam.cpp,engine/src/LyN/Particles/ParticleDefinitions.cpp,merge-into,Particles/ParticleDefinitions,LyN::Particles,merge 1/2; file=ParticleEmitterDefinition.cpp
-engine/src/lyn/vfx/pam.h,engine/src/LyN/Particles/ParticleDefinitions.h,merge-into,Particles/ParticleDefinitions,LyN::Particles,merge 1/2; file=ParticleEmitterDefinition.h
-engine/src/lyn/vfx/par.cpp,engine/src/LyN/Particles/ParticleDefinitions.cpp,merge-into,Particles/ParticleDefinitions,LyN::Particles,merge 2/2; file=ParticleSystemDefinition.cpp
-engine/src/lyn/vfx/par.h,engine/src/LyN/Particles/ParticleDefinitions.h,merge-into,Particles/ParticleDefinitions,LyN::Particles,merge 2/2; file=ParticleSystemDefinition.h
-engine/src/lyn/vfx/particle_volume.cpp,engine/src/LyN/Particles/ParticleModifier.cpp,merge-into,Particles/ParticleModifier,LyN::Particles,merge 3/3; file=ParticleVolume.cpp
-engine/src/lyn/vfx/particle_volume.h,engine/src/LyN/Particles/ParticleModifier.h,merge-into,Particles/ParticleModifier,LyN::Particles,merge 3/3; file=ParticleVolume.h
+engine/src/lyn/vfx/natives.cpp,engine/src/LyN/Particles/ParticleModifier.cpp,move,,LyN::Particles,merged in wave 5 (merge 2/3)
+engine/src/lyn/vfx/natives.h,engine/src/LyN/Particles/ParticleModifier.h,move,,LyN::Particles,merged in wave 5 (merge 2/3)
+engine/src/lyn/vfx/pam.cpp,engine/src/LyN/Particles/ParticleDefinitions.cpp,move,,LyN::Particles,merged in wave 5 (merge 1/2)
+engine/src/lyn/vfx/pam.h,engine/src/LyN/Particles/ParticleDefinitions.h,move,,LyN::Particles,merged in wave 5 (merge 1/2)
+engine/src/lyn/vfx/par.cpp,engine/src/LyN/Particles/ParticleDefinitions.cpp,move,,LyN::Particles,merged in wave 5 (merge 2/2)
+engine/src/lyn/vfx/par.h,engine/src/LyN/Particles/ParticleDefinitions.h,move,,LyN::Particles,merged in wave 5 (merge 2/2)
+engine/src/lyn/vfx/particle_volume.cpp,engine/src/LyN/Particles/ParticleVolume.cpp,move,,LyN::Particles,wave 5.3c: not merged: ParticleSystem.h includes the volume header and the modifier header includes ParticleSystem.h (an include cycle)
+engine/src/lyn/vfx/particle_volume.h,engine/src/LyN/Particles/ParticleVolume.h,move,,LyN::Particles,wave 5.3c: not merged: ParticleSystem.h includes the volume header and the modifier header includes ParticleSystem.h (an include cycle)
 engine/src/lyn/vfx/particles.cpp,engine/src/LyN/Particles/ParticleSystem.cpp,move,,LyN::Particles,"1,267 lines; parts by what the functions do: part 1/3, emitter definitions, systems and the particle world (lines 1 to 357)"
 engine/src/lyn/vfx/particles.cpp,engine/src/LyN/Particles/ParticleSimulation.cpp,split,,LyN::Particles,"part 2/3, emitter step, spawn, contacts, particle update (358 to 1056)"
 engine/src/lyn/vfx/particles.cpp,engine/src/LyN/Particles/ParticleGeometry.cpp,split,,LyN::Particles,"part 3/3, quad and mesh building (1057 to the end)"
