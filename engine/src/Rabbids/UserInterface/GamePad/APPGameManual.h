@@ -53,13 +53,13 @@ public:
     // not ready (+0x134)
     void reset() override;
 
-    // vt+0x1C (0x102351A0, app_game_manual_update.cpp)
+    // vt+0x1C (0x102351A0, APPGameManual.cpp)
     void update(f32 dt) override;
 
     // vt+0x64 (0x10235030): the key guide
     void iconsUpdate() override;
 
-    // vt+0x70 (0x102346D0, app_game_manual_screen.cpp): on, the book made; off, put away
+    // vt+0x70 (0x102346D0, APPGameManual.cpp): on, the book made; off, put away
     void activeSet(bool on) override;
 
     // vt+0x80 (0x102343F0): the base's (0x101CF0B0), the game player's actor with an inventory, the
@@ -86,7 +86,7 @@ public:
     i32 page() const { return page_; }                                              // tools
 
 private:
-    // app_game_manual_screen.cpp
+    // APPGameManual.cpp
     // 0x10234100(name): a page of the book without content (addGuidebookPagesEvent(name, "" × 11)),
     // the page count (+0x180) + 1
     void pageAdd(const std::string& name);
@@ -111,7 +111,7 @@ private:
     // position +0x2C68) on 854 × 480 from the centre, "%.2f"
     void pointerSend() const;
 
-    // app_game_manual_update.cpp
+    // APPGameManual.cpp
     // 0x10235940: the stick, the keys and the touch: the selection, a section opened, the pages
     // turned, back to the summary
     void input();

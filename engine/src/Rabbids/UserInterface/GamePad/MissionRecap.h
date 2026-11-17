@@ -42,7 +42,7 @@ public:
     // none, the scroll 0
     void reset() override;
 
-    // vt+0x1C (0x1020EF20, mission_recap_update.cpp)
+    // vt+0x1C (0x1020EF20, MissionRecap.cpp)
     void update(f32 dt) override;
 
     // vt+0x70 (0x1020EC30): the base's; on, +0x13D and the DRC manager's +0x6D8 cleared, its
@@ -63,7 +63,7 @@ public:
     }
 
 private:
-    // mission_recap_list.cpp
+    // MissionRecap.cpp
     // 0x1020E200: each item removed (RemoveMissionRecapItemEvent, with the HUD's GamePad part) and
     // deleted, the shown count 0, the zones freed, each objective line removed
     // (RemoveRecapObjectiveEvent)

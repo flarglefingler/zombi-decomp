@@ -1,6 +1,3 @@
-// rabbids::AppInventory: the reset, and what the inventory reads and counts of the slots
-// (docs/gameplay/inventory.md 2.2, 4, 5). The game flags' bit 6 (the versus modes) is taken as 0,
-// the campaign's, everywhere (docs/deviations.md T18).
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
 
 #include <algorithm>
@@ -19,9 +16,25 @@
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
+#include "Rabbids/Triggers/Trigger.h"
+#include "Rabbids/Save/SaveManager/SaveManager.h"
+#include "Rabbids/Flow/Universe.h"
+
+// AppInventory (source): see the parts below.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   AppInventory.cpp                  (no class of its own)
+//   AppInventory.cpp          (no class of its own)
+//   AppInventory.cpp             (no class of its own)
+//   AppInventory.cpp            (no class of its own)
+//   AppInventory.cpp           (no class of its own)
+//   AppInventory.cpp       (no class of its own)
 
 namespace Rabbids {
 
+// rabbids::AppInventory: the reset, and what the inventory reads and counts of the slots
+// (docs/gameplay/inventory.md 2.2, 4, 5). The game flags' bit 6 (the versus modes) is taken as 0,
+// the campaign's, everywhere (docs/deviations.md T18).
 namespace {
 bool melee(i32 t) { return t == 6 || t == 0x16 || t == 0x15; }
 
@@ -656,6 +669,331 @@ void AppInventory::emptyCount() {
     emptySlots_ = 0;
     for (i32 i = 0; i < m_NbSlot; i++)
         if (slots_[size_t(i)].type == -1) emptySlots_++;
+}
+
+// rabbids::AppInventory's script methods (0x101FFF00 registers them after the class): what the
+// level scripts ask of the inventory through DRC_AppInventory. docs/gameplay/inventory.md 13.
+namespace {
+
+// Each one is `function(instance, params)` (0x101F2B70...: the instance's body whatever the instance;
+// [I] none: 0, the DLL's body would read through a null instance). Its parameters are the trigger's
+// struct, decoded once (+0x78); the view stands in (Rabbids/Triggers/Trigger.h)
+
+i32 isItemInInventory(ai::Model* instance, const reflx::MethodParams* p) {
+    // 0x101F2B70 → 0x101FA800 {ItemToCheck +0, QuantityAbove +4, inverse +8}
+    // (rabbids::AppInventory::OneParamItemID, 0xD8912FA8, 0x10200670): the count (0x101F6E30) above
+    // 0 when QuantityAbove is −1, else above QuantityAbove; inverse flips it. (The data's 48BDD0FE
+    // isn't one of the struct's fields.)
+    auto* a = dynamic_cast<AppInventory*>(instance);
+    const reflx::View* v = methodParams(p);
+    if (!a || !v) return 0;
+    const i32 item = v->i32Field("ItemToCheck").value_or(0);
+    const i32 above = v->i32Field("QuantityAbove").value_or(0);
+    const bool inverse = v->boolField("inverse").value_or(false);
+    const i32 n = a->countOf(item);
+    bool r = above == -1 ? 0 < n : above < n;
+
+    if (inverse) r = !r;
+    return r ? 1 : 0;
+}
+
+i32 letterOfDeeJustPicked(ai::Model* instance, const reflx::MethodParams*) {
+    // 0x101F2BA0 → 0x101FA910: +0x9FC > 0
+    auto* a = dynamic_cast<AppInventory*>(instance);
+    return a && 0.0f < a->letterTimer() ? 1 : 0;
+}
+
+i32 hasWeaponInHand(ai::Model* instance, const reflx::MethodParams* p) {
+    // 0x101F2B40 → 0x101FA7A0 {m_Weapon} (0x647302A8, decoded by 0x101F2A60): the equipped slot's
+    // type is m_Weapon. (The DLL reads the slots' array at the equipped index whatever it is; [I] an
+    // index past the 30 slots, a holster's, is false here.)
+    auto* a = dynamic_cast<AppInventory*>(instance);
+    const reflx::View* v = methodParams(p);
+    if (!a || !v) return 0;
+    const i32 weapon = v->i32Field("m_Weapon").value_or(0);
+    const i32 e = a->equipped();
+
+    return e != -1 && e < AppInventory::kSlots && a->slot(e).type == weapon ? 1 : 0;
+}
+
+i32 hasObjectInHolsters(ai::Model* instance, const reflx::MethodParams* p) {
+    // 0x101F2B10 → 0x101FA730 {m_Object} (0x07B5EABD, decoded by 0x101F29E0): a holster holds
+    // m_Object (none without holsters)
+    auto* a = dynamic_cast<AppInventory*>(instance);
+    const reflx::View* v = methodParams(p);
+    if (!a || !v) return 0;
+    const i32 object = v->i32Field("m_Object").value_or(0);
+    for (i32 i = 0; i < a->holsterCount(); i++)
+        if (a->holster(i).type == object) return 1;
+
+    return 0;
+}
+
+i32 inventorySetNaked(ai::Model* instance, const reflx::MethodParams* p) {
+    // 0x101F2AE0 -> 0x101F6480; NakedParam (0x22239986), or SCR's raw stock.
+    auto* app = dynamic_cast<AppInventory*>(instance);
+    if (!app) return 0;
+    if (const auto stock = methodStock(p); !stock.empty()) {
+        app->setNaked(stockWord(stock, 0) != 0, stockObject(stock, 0x28));
+    } else {
+        const reflx::View* view = methodParams(p);
+        if (!view) return 0;
+        app->setNaked(view->boolField("isNaked").value_or(false), paramObject(*view, "loot"));
+    }
+
+    return 1;
+}
+
+reflx::Method g_methods[] = {
+    {"Exec_InventorySetNaked", 0, 0, &inventorySetNaked},          {"Test_IsItemInInventory", 0, 0, &isItemInInventory},
+    {"Test_LetterOfDee_JustPicked", 0, 0, &letterOfDeeJustPicked}, {"Test_HasWeaponInHand", 0, 0, &hasWeaponInHand},
+    {"Test_HasObjectInHolsters", 0, 0, &hasObjectInHolsters},
+};
+
+}  // namespace
+
+void AppInventory::methodsRegister() { Rabbids::methodsRegister(kClassName, g_methods); }
+
+// rabbids::AppInventory's load (0x101F9610): the save's inventory layout into the slots, the
+// torch's state from its item, the current item taken out (docs/gameplay/inventory.md 3.2). The game
+// flags' bit 6 (the versus modes) is taken as 0, the campaign's (docs/deviations.md T18).
+namespace {
+bool weapon(i32 t) { return (-1 < t && t < 0x56) || t == 0x12E || t == 0x12F; }
+
+// Behaviour 0x25 (mode 2, `type`) started resumably on the player, unless its puppet's signal list
+// 0x177C is live (0x100D8920 or the table's 0x1025D300, 0x10253DA0); false when not started
+bool takeOut(PlayableActor* a, i32 type) {
+    if (!a || !a->puppet() || a->puppet()->signalNow(0x177C)) return false;
+    BehaviourHandle h;
+    a->startResumable(h, std::make_unique<BehaviourWeaponSwitch>(2, type));
+    return true;
+}
+}  // namespace
+
+void AppInventory::load(const InventoryLayout& layout) {
+    // 0x101F9610. (+0x98, +0xA0, +0x90C: the game player, its pad and the Inventory, set once: the
+    // Inventory's here, Inventory::playerSet)
+    PlayerManager* manager = PlayerManager::instance();
+    PlayableActor* actor = manager ? manager->actor() : nullptr;
+    slotsLoad(layout);
+
+    // The current item: currentItem when it's a weapon slot, else the first weapon slot (0x101F6910)
+    i32 current = layout.currentItem;
+    if (current < 0 || !weapon(slots_[size_t(current)].type)) current = firstWeaponSlot();
+    if (u32(current) < u32(kSlots)) {
+        takeOut(actor, slots_[size_t(current)].type);
+    } else {
+        // (none, or a holster's): the first weapon slot's (0..0x56), once
+        for (i32 i = 0; i < kSlots; i++) {
+            const i32 t = slots_[size_t(i)].type;
+            if (-1 < t && t < 0x57) {
+                takeOut(actor, t);
+                break;
+            }
+        }
+    }
+
+    emptyCount();  // 0x101F91E0
+}
+
+void AppInventory::slotsLoad(const InventoryLayout& layout) {
+    PlayerManager* manager = PlayerManager::instance();
+    PlayableActor* actor = manager ? manager->actor() : nullptr;
+    if (layout.items.empty()) {
+        // 0x101F7BF0: the Inventory's instances' counts back into the slots. [I] Not mirrored: a
+        // level's start has none (the Inventory is new)
+    } else {
+        m_NbSlot = layout.nbSlot < kSlots ? layout.nbSlot : kSlots;  // MTH_IntMin(nb_slot, 30)
+        for (i32 k = 0; k < 4; k++) {
+            const i32 h = i32(layout.hotkeys >> (5 * k)) & 0x1F;
+            hotkeys_[k] = h == 0x1F ? -1 : h;
+        }
+
+        for (size_t i = 0; i < layout.items.size() && i < size_t(kSlots); i++) slotLoad(i32(i), layout.items[i], actor);
+    }
+}
+
+void AppInventory::slotLoad(i32 i, const InventoryLayout::Item& item, PlayableActor* actor) {
+    // 0x101F9610's loop, slot i
+    Slot& s = slots_[size_t(i)];
+    s.type = item.type;
+    if (item.type == 0x1F7 || item.type == 0x1F6) {
+        // The torch: countMax 99, the count at most 99; the actor's torch on (503) or off (502,
+        // 0x100E2470 without the drain), its battery the count; (the GamePad's battery item,
+        // 0x100E2650: the screen's)
+        s.countMax = 99;
+        s.count = item.count < 99 ? item.count : 99;
+        if (actor) actor->flashLightLoad(item.type == 0x1F7, f32(s.count));
+    } else {
+        // The type's template's PickableObject (0x1024A530, 0x100D9000): without one, the count
+        // at most the slot's countMax; with one, a weapon (0..0x55, 0x12E, 0x12F) takes its
+        // template's item instance's clip capacity (0x10169600, 0x100D9140, WE+0x4B0) when it
+        // has one, anything else the pickup's m_Pickable_CapacityMax
+        s.count = item.count;
+        const i32 t = s.type;
+        i32 max = 0, capacity = -1;
+        bool hasWeapon = false;
+
+        if (!inventory_ || !inventory_->templatePickable(t, nullptr, &max, &hasWeapon, &capacity)) {
+            s.count = s.count < s.countMax ? s.count : s.countMax;
+        } else if (!weapon(t)) {
+            if (u32(t - 100) < 0xB || s.countMax < 1 || max < s.countMax) s.countMax = max;
+            if (s.count < 0 || s.countMax < s.count) s.count = max;
+        } else if (hasWeapon) {
+            s.countMax = capacity;
+            if (s.count < 0 || capacity < s.count) s.count = capacity;
+        }
+    }
+
+    if (inventory_) inventory_->itemInstance(s.type, false);  // 0x10249EC0(type, 0)
+}
+
+bool AppInventory::slotPut(i32 type, i32 count) {
+    // Tools only (docs/deviations.md 7): the first free slot in use loaded with {type, count} as the
+    // load loads a slot
+    PlayerManager* manager = PlayerManager::instance();
+    PlayableActor* actor = manager ? manager->actor() : nullptr;
+    for (i32 i = 0; i < m_NbSlot; i++) {
+        if (slots_[size_t(i)].type != -1) continue;
+        slotLoad(i, {type, count, 0}, actor);
+        emptyCount();
+        return true;
+    }
+
+    return false;
+}
+
+void AppInventory::setNaked(bool naked, OBJ* lootObject) {
+    // 0x101F6480: a missing loot callback cancels the request without touching the inventory.
+    naked_ = naked;
+    if (!naked_) return;
+    auto* loot = instanceOf<AI_InteractiveObjectCallback>(lootObject);
+    if (!loot) {
+        naked_ = false;
+        return;
+    }
+
+    hotkeysReset();  // 0x101F3E20
+    PlayableActor* actor = player_ ? player_->actor : nullptr;
+    for (i32 index = 0; index < m_NbSlot + m_NbHolster; ++index) {
+        Slot& slot = entry(index);
+        const i32 type = slot.type;
+        if (type == -1) continue;
+        const i32 count = std::max(slot.count, 1);
+        if ((type >= 0 && type < 0x56) || type == 0x12E || type == 0x12F) {
+            if (actor) actor->weaponRemove(index);
+        }
+
+        const bool basic = type == 6 || type == 1 || type == 0x1F6 || type == 0x1F7;
+        if (basic || loot->add(type, count)) slot = Slot{};  // 0x101F6450
+    }
+
+    // 0x101BFBD0 -> 0x10178310: save the recipient's contents even when m_Save is false.
+    if (Universe* universe = Universe::instance()) {
+        std::vector<SaveManager::LootItem> saved;
+        for (i32 i = 0; i < loot->entryCount(); ++i) {
+            const auto& item = loot->item(i);
+            saved.push_back({item.type, item.count});
+        }
+
+        universe->saves().lootWrite(lootObject->saveKeyGet(), saved);
+    }
+
+    equipped_ = -1;
+    if (actor) {
+        BehaviourHandle handle;
+        actor->startResumable(handle, std::make_unique<BehaviourWeaponClear>());
+    }
+}
+
+// rabbids::AppInventory's removal of an item used up (0x101F94C0): a key card's use; and the take
+// of n of a type (0x101F4450): a plank nailed on a barricade (docs/gpe/doors.md 11.1).
+void AppInventory::itemRemove(i32 type) {
+    // 0x101F94C0: a quest item off the quest items' application's list (0x102AAF70 -> 0x10210F00)
+    if (questItem(type)) {
+        const DRCManager* drc = DRCManager::instance();
+        if (APPQuestItems* q = drc ? drc->questItems() : nullptr) q->remove(type);
+        return;
+    }
+
+    // Else its slot from the equipped one forward (0x101F6B20(type, 1)) emptied: the count 0 and,
+    // with it, the slot {−1, 0, 0} (the slots and the holsters after them, 0x1C each from +0x144)
+    const i32 i = findSlot(type, true);
+    if (i == -1) return;
+    Slot& s = i < kSlots ? slots_[size_t(i)] : holsters_[size_t(i - kSlots)];
+    s.count = 0;
+    s.type = -1;
+    s.countMax = 0;
+}
+
+bool AppInventory::take(i32 type, i32 n) {
+    // 0x101F4450
+    if (questItem(type)) {
+        const DRCManager* drc = DRCManager::instance();
+        if (APPQuestItems* q = drc ? drc->questItems() : nullptr) {
+            if (type == 0x1FB)
+                q->countTake(0x1FB, n);  // 0x102AAF70 -> 0x10210A60
+            else
+                q->remove(type);                       // 0x10210F00
+        }
+
+        return true;
+    }
+
+    if (type == -1) return false;
+    bool done = false;
+    auto from = [&](Slot& s) {
+        if (done || s.type != type) return;
+        if (s.count < n) {
+            n -= s.count;
+            s = Slot{};
+        } else {
+            s.count -= n;
+            if (s.count <= 0) s = Slot{};
+            n = 0;
+            done = true;
+        }
+    };
+
+    for (i32 i = 0; i < m_NbSlot && !done; i++) from(slots_[size_t(i)]);
+    for (i32 i = 0; i < m_NbHolster && !done; i++) from(holsters_[size_t(i)]);
+    return done;
+}
+
+bool AppInventory::replaceSpentThrowable(i32 type, bool forced) {
+    // 0x100E5060 first calls 0x101F9350(1): clear the spent equipped stack.
+    if (equipped_ >= 0 && equipped_ < kSlots) {
+        Slot& s = slots_[size_t(equipped_)];
+        if (s.type == 0x51 || s.type == 0x52 || s.type == 0x55 || s.type == 0x12F) {
+            s.type = -1;
+            s.count = s.countMax = 0;
+        }
+    }
+
+    // 0x101FA6B0: same type among the bag slots, use(...,0) even when forced.
+    for (i32 i = 0; i < m_NbSlot; i++) {
+        const Slot& s = slots_[size_t(i)];
+        if (s.type == type && (s.count > 0 || ammunition(Inventory::ammunitionTypeOf(type)) > 0)) {
+            use(i, false);
+            return true;
+        }
+    }
+
+    selectFallbackWeapon(forced);
+    return false;
+}
+
+void AppInventory::selectFallbackWeapon(bool forced) {
+    // 0x101FA530 / 0x101FA4A0 first search the holsters. m_NbHolster stays 0 in
+    // campaign (inventory.md 2.2), so both return false; the versus paths remain
+    // outside the campaign implementation (deviations.md T18).
+    // 0x101FA630, then 0x101FA670: bat, then Browning, whether loaded or empty.
+    for (i32 fallback : {6, 1})
+        for (i32 i = 0; i < m_NbSlot; i++)
+            if (slots_[size_t(i)].type == fallback) {
+                use(i, forced);
+                return;
+            }
 }
 
 }  // namespace Rabbids

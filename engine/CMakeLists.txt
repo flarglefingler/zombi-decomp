@@ -775,20 +775,13 @@ add_library(rabbids SHARED
   src/Rabbids/Gameplay/Loot/ItemsDropManager.cpp
   src/Rabbids/Gameplay/Loot/RessourcesManager.cpp
   src/Rabbids/Player/Inventory.cpp
-  src/Rabbids/UserInterface/GamePad/drc_application.cpp
-  src/Rabbids/UserInterface/GamePad/drc_application_icons.cpp
-  src/Rabbids/UserInterface/GamePad/AppInventory/app_inventory.cpp
-  src/Rabbids/UserInterface/GamePad/AppInventory/app_inventory_add.cpp
-  src/Rabbids/UserInterface/GamePad/AppInventory/app_inventory_load.cpp
-  src/Rabbids/UserInterface/GamePad/AppInventory/app_inventory_loot.cpp
-  src/Rabbids/UserInterface/GamePad/AppInventory/app_inventory_methods.cpp
-  src/Rabbids/UserInterface/GamePad/AppInventory/app_inventory_naked.cpp
+  src/Rabbids/UserInterface/GamePad/DRCApplication.cpp
+  src/Rabbids/UserInterface/GamePad/AppInventory/AppInventory.cpp
+  src/Rabbids/UserInterface/GamePad/AppInventory/AppInventoryItems.cpp
   src/Rabbids/UserInterface/GamePad/AppInventory/app_inventory_screen.cpp
   src/Rabbids/UserInterface/GamePad/AppInventory/app_inventory_icons.cpp
   src/Rabbids/UserInterface/GamePad/AppInventory/app_inventory_keys.cpp
   src/Rabbids/UserInterface/GamePad/AppInventory/app_inventory_drag.cpp
-  src/Rabbids/UserInterface/GamePad/AppInventory/app_inventory_use.cpp
-  src/Rabbids/UserInterface/GamePad/AppInventory/app_inventory_throwables.cpp
   src/Rabbids/UserInterface/GamePad/MountedWeapon/app_mounted_weapon.cpp
   src/Rabbids/UserInterface/GamePad/MountedWeapon/app_mounted_weapon_animation.cpp
   src/Rabbids/UserInterface/GamePad/MountedWeapon/app_mounted_weapon_camera.cpp
@@ -797,36 +790,22 @@ add_library(rabbids SHARED
   src/Rabbids/UserInterface/GamePad/MountedWeapon/app_mounted_weapon_fire.cpp
   src/Rabbids/UserInterface/GamePad/MountedWeapon/app_mounted_weapon_hud.cpp
   src/Rabbids/UserInterface/GamePad/MountedWeapon/app_mounted_weapon_look.cpp
-  src/Rabbids/UserInterface/GamePad/AppAim/app_aim.cpp
-  src/Rabbids/UserInterface/GamePad/AppAim/app_aim_scanner.cpp
-  src/Rabbids/UserInterface/GamePad/AppAim/app_aim_scanner_hud.cpp
-  src/Rabbids/UserInterface/GamePad/AppAim/app_aim_scan.cpp
-  src/Rabbids/UserInterface/GamePad/AppAim/app_aim_scan_target.cpp
-  src/Rabbids/UserInterface/GamePad/AppAim/app_aim_view.cpp
-  src/Rabbids/UserInterface/GamePad/AppInventory/app_inventory_remove.cpp
-  src/Rabbids/UserInterface/GamePad/app_slider.cpp
-  src/Rabbids/UserInterface/GamePad/app_door_picking.cpp
-  src/Rabbids/UserInterface/GamePad/app_door_picking_input.cpp
-  src/Rabbids/UserInterface/GamePad/app_digicode.cpp
-  src/Rabbids/UserInterface/GamePad/app_digicode_input.cpp
-  src/Rabbids/UserInterface/GamePad/app_mashing.cpp
+  src/Rabbids/UserInterface/GamePad/AppAim/APPAim.cpp
+  src/Rabbids/UserInterface/GamePad/AppAim/AppAimScanner.cpp
+  src/Rabbids/UserInterface/GamePad/AppAim/AppAimScannerHud.cpp
+  src/Rabbids/UserInterface/GamePad/AppAim/AppAimScan.cpp
+  src/Rabbids/UserInterface/GamePad/APPMashing.cpp
+  src/Rabbids/UserInterface/GamePad/AppDoorPicking.cpp
+  src/Rabbids/UserInterface/GamePad/APPDigicode.cpp
   src/Rabbids/UserInterface/GamePad/APP_CCTV.cpp
-  src/Rabbids/UserInterface/GamePad/app_quest_items.cpp
-  src/Rabbids/UserInterface/GamePad/APPCharacterID.cpp
-  src/Rabbids/UserInterface/GamePad/APPWeaponLevel.cpp
+  src/Rabbids/UserInterface/GamePad/APPQuestItems.cpp
+  src/Rabbids/UserInterface/GamePad/DrcSmallApps.cpp
   src/Rabbids/UserInterface/GamePad/Workbench/app_workbench.cpp
   src/Rabbids/UserInterface/GamePad/Workbench/AppWorkbenchPerks.cpp
   src/Rabbids/UserInterface/GamePad/Workbench/app_workbench_carousel.cpp
-  src/Rabbids/UserInterface/GamePad/app_quest_items_screen.cpp
-  src/Rabbids/UserInterface/GamePad/mission_recap.cpp
-  src/Rabbids/UserInterface/GamePad/mission_recap_list.cpp
-  src/Rabbids/UserInterface/GamePad/mission_recap_update.cpp
-  src/Rabbids/UserInterface/GamePad/app_notebook.cpp
-  src/Rabbids/UserInterface/GamePad/app_notebook_screen.cpp
-  src/Rabbids/UserInterface/GamePad/app_notebook_update.cpp
-  src/Rabbids/UserInterface/GamePad/app_game_manual.cpp
-  src/Rabbids/UserInterface/GamePad/app_game_manual_screen.cpp
-  src/Rabbids/UserInterface/GamePad/app_game_manual_update.cpp
+  src/Rabbids/UserInterface/GamePad/MissionRecap.cpp
+  src/Rabbids/UserInterface/GamePad/APPNotebook.cpp
+  src/Rabbids/UserInterface/GamePad/APPGameManual.cpp
   src/Rabbids/UserInterface/GamePad/MacroMap/app_macro_map.cpp
   src/Rabbids/UserInterface/GamePad/MacroMap/app_macro_map_life.cpp
   src/Rabbids/UserInterface/GamePad/MacroMap/app_macro_map_screen.cpp

@@ -1,5 +1,3 @@
-// rabbids::APPAim's scanner (mode 3): its levels, its activation, its look, its opening and closing,
-// the focus (docs/gameplay/scanner.md 3).
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
@@ -24,8 +22,15 @@
 #include "Rabbids/Puppet/HumanPuppet.h"
 #include "Gear/Logging/DebugSwitches.h"
 
+// AppAimScanner (source): see the parts below.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   AppAimScanner.cpp                (no class of its own)
+
 namespace Rabbids {
 
+// rabbids::APPAim's scanner (mode 3): its levels, its activation, its look, its opening and closing,
+// the focus (docs/gameplay/scanner.md 3).
 OBJ* APPAim::Target::object() const { return ref ? g_AIFunctionTable->SCR_ObjRefResolve(ref) : nullptr; }
 
 void APPAim::levelsUpdate() {

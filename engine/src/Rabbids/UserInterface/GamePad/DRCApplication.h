@@ -41,7 +41,7 @@ public:
     // phase's vt+0x8C, +0x90 or +0x94 (+0xD0's 8, 0x10, 0x20) and the time on (+0x8C) counted
     void update(f32 dt) override;
 
-    // vt+0x64 (0x101CF600, drc_application_icons.cpp), the key guide, from the applications'
+    // vt+0x64 (0x101CF600, DRCApplication.cpp), the key guide, from the applications'
     // updates that ask for it (the inventory's, the quest items', the mashing's; the macro map's,
     // 0x10217C30, isn't mirrored: T89):
     // while on, the icons (+0x70..+0x88) cleared and slots 3 and 4 action 1, with a current

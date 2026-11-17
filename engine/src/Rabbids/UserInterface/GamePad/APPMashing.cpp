@@ -1,12 +1,12 @@
-#include "Rabbids/Library/Library.h"
-#include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
-#include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
-#include "Rabbids/Flow/Loading/LoadingKinds.h"
-#include "Rabbids/UserInterface/GamePad/app_mashing.h"
+#include "Rabbids/UserInterface/GamePad/APPMashing.h"
 
 #include <cstdio>
 #include <string>
 
+#include "Rabbids/Library/Library.h"
+#include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
+#include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
+#include "Rabbids/Flow/Loading/LoadingKinds.h"
 #include "Rabbids/UserInterface/Hud/Hud.h"
 #include "Rabbids/UserInterface/Hud/HudElement.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
@@ -14,6 +14,13 @@
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/UserInterface/DialogManager.h"
+#include "Rabbids/Reflection/Reflection.h"
+
+// APPMashing (source): see the parts below.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   APPMashing.cpp                    (no class of its own)
+//   APPMashing.cpp                     (no class of its own)
 
 namespace Rabbids {
 
@@ -273,6 +280,15 @@ void APPMashing::closingPhase(f32 dt) {
         if (resultPointer_) *resultPointer_ = result_ == 1;
         flags_ |= 1u;
     }
+}
+
+AppSlider::AppSlider(const reflx::View& values) : DRCApplication(values) {
+    // 0x10206190 with the reflected fields (0x10206200). ([I] m_templates isn't read: the slides
+    // aren't mirrored)
+    Tuning tuning(values, kClassName);
+    m_ZombieMode = tuning.readBool("m_ZombieMode");
+    m_TimeToDisplayZombie = tuning.readFloat("m_TimeToDisplayZombie");
+    m_TimeToWaitDisplayingZombie = tuning.readFloat("m_TimeToWaitDisplayingZombie");
 }
 
 }  // namespace Rabbids

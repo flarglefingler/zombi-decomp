@@ -15,7 +15,7 @@
 // the quest items in order (+0x1A8 counted), 15..17 for the documents (+0x1AC counted), 18 the
 // backpack (+0x178 points to it). docs/gameplay/inventory.md 9.1. Its screen ("MY GEAR", on FIRe's
 // player 2: dps_quest_slot_0..18, the backpack's line, the 15 quest items' grid with the stick's or
-// the touch's selection and the selected item's information) is app_quest_items_screen.cpp
+// the touch's selection and the selected item's information) is APPQuestItems.cpp
 // (docs/gameplay/quest_items.md).
 namespace Rabbids {
 
@@ -42,13 +42,13 @@ public:
     // each slot's: not freed)
     void reset() override;
 
-    // vt+0x1C (0x10211C50, app_quest_items_screen.cpp): vt+0x64 (the base's key guide, 0x101CF600),
+    // vt+0x1C (0x10211C50, APPQuestItems.cpp): vt+0x64 (the base's key guide, 0x101CF600),
     // ready once vt+0x80 says so (+0x1A4); then, on or asked for by the carousel, the screen: the
     // grid at the carousel's slide, the selection by the stick (its repeat's clock) or a slot's
     // touch, the slots' frames and displayQuestItemInfoEvent
     void update(f32 dt) override;
 
-    // vt+0x70 (0x10211520, app_quest_items_screen.cpp): the base's, the selection 0, +0x188 none; on,
+    // vt+0x70 (0x10211520, APPQuestItems.cpp): the base's, the selection 0, +0x188 none; on,
     // the DRC manager's elements shown, the 18 slots shown and the 15 quest items' with their touch
     // zones; off, the zones freed
     void activeSet(bool on) override;
@@ -134,7 +134,7 @@ private:
     // "0" and the empty icon; +0x1A8 and +0x1AC 0
     void entriesClear(bool all);
 
-    // app_quest_items_screen.cpp
+    // APPQuestItems.cpp
     // 0x10211450: initQuestItemEvent("<the inventory application's file 0 entry 0x16> <its
     // m_NbSlot>", "", the backpack's picture: 1 none or little, 2 medium, 3 big, + 3 for a woman's
     // survivor, the game player's +0x3E8)

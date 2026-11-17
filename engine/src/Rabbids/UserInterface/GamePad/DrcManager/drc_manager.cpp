@@ -4,7 +4,7 @@
 #include "Rabbids/Behaviours/Player/PlayerInteraction.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
-#include "Rabbids/UserInterface/GamePad/app_mashing.h"
+#include "Rabbids/UserInterface/GamePad/APPMashing.h"
 #include "Rabbids/UserInterface/GamePad/APPQuestItems.h"
 #include "Rabbids/UserInterface/GamePad/DRCApplication.h"
 #include "Rabbids/UserInterface/GamePad/Workbench/APPWorkbench.h"

@@ -53,13 +53,13 @@ public:
     // not ready (+0x148)
     void reset() override;
 
-    // vt+0x1C (0x1021B700, app_notebook_update.cpp)
+    // vt+0x1C (0x1021B700, APPNotebook.cpp)
     void update(f32 dt) override;
 
     // vt+0x64 (0x1021B3D0): the key guide
     void iconsUpdate() override;
 
-    // vt+0x70 (0x1021A5C0, app_notebook_screen.cpp): on, the book made; off, put away
+    // vt+0x70 (0x1021A5C0, APPNotebook.cpp): on, the book made; off, put away
     void activeSet(bool on) override;
 
     // vt+0x80 (0x1021A2D0): the base's (0x101CF0B0), the game player's actor with an inventory, the
@@ -95,7 +95,7 @@ public:
     bool popupShown() const { return popup_; }                                      // tools
 
 private:
-    // app_notebook_screen.cpp
+    // APPNotebook.cpp
     // 0x10219B50(name, page): a page of the book (addNotebookPagesEvent(name)); unless "start" or
     // "end" also the pages' list (+0x1A4); the page count (+0x1B0) + 1
     void pageAdd(const std::string& name, const Page* page);

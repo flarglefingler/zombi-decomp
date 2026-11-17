@@ -146,7 +146,7 @@ private:
     // on (0x10169C50)
     void scannerOpening();
 
-    // --- The view (Rabbids/UserInterface/GamePad/AppAim/app_aim_view.cpp), the sniper's and the scanner's ---
+    // --- The view (Rabbids/UserInterface/GamePad/AppAim/APPAim.cpp), the sniper's and the scanner's ---
     // 0x101D6CF0's common part, once an activation: the view's base (the player camera's matrix,
     // levelled), its yaw 0 and its pitch the actor's puppet's, its offset from the player's position
     void viewOpen();
@@ -169,12 +169,12 @@ private:
     // released, the scanned non-persistent pickables retired (+0xC3)
     void scannerClosing();
 
-    // 0x101DBA40 (Rabbids/UserInterface/GamePad/AppAim/app_aim_scan.cpp): once a frame, the candidates (the game manager's
+    // 0x101DBA40 (Rabbids/UserInterface/GamePad/AppAim/AppAimScan.cpp): once a frame, the candidates (the game manager's
     // list within reach), their tests and the focus (0x101D8B20), the scan, its progress, its
     // analysis and result, the HUD and the sounds
     void scanUpdate(f32 dt);
 
-    // 0x101D8B20 (Rabbids/UserInterface/GamePad/AppAim/app_aim_scan_target.cpp): a candidate's test: rendered (or its custom
+    // 0x101D8B20 (Rabbids/UserInterface/GamePad/AppAim/AppAimScan.cpp): a candidate's test: rendered (or its custom
     // bit 2), in range, on screen, in sight (a ray through the look-through materials); its tag on the
     // HUD; within the validation circle the nearest to the centre focused (0x101DB380)
     bool targetTest(f32 dt, const Target& c, const Gear::Vec3& camera, const Gear::Vec3& player, u32* inCircle);
@@ -198,7 +198,7 @@ private:
     // analysable)
     bool scanOver(const ScannerPickable* p);
 
-    // 0x101D9960 (Rabbids/UserInterface/GamePad/AppAim/app_aim_scanner_hud.cpp): the HUD's scanner (the GamePad part's
+    // 0x101D9960 (Rabbids/UserInterface/GamePad/AppAim/AppAimScannerHud.cpp): the HUD's scanner (the GamePad part's
     // displayScannerEvent, 0x1012A650): shown, the progress, the target's name, lines and icon, and the
     // caller's last argument. (Its fourth, the target's count, isn't read)
     void display(bool shown, i32 progress, const Target* t, i32 last);
@@ -222,7 +222,7 @@ private:
     // 0x101DAB00 -> 0x101D5F30: the HUD's icon of a target (its type and variant)
     i32 iconOf(const Target& t, i32 count);
 
-    // 0x101DA670 (Rabbids/UserInterface/GamePad/AppAim/app_aim_scanner_hud.cpp): a target's name, details, contents' count and
+    // 0x101DA670 (Rabbids/UserInterface/GamePad/AppAim/AppAimScannerHud.cpp): a target's name, details, contents' count and
     // line icon (a zombie's and a container's contents: their `index`th entry, −1 the first five)
     void targetInfo(const Target& t, std::string* name, std::string* details, i32* count, i32 index, i32* lineIcon);
 

@@ -6,7 +6,7 @@ the Safe House's chest, and the zombies' bodies. Each is a `rabbids::AI_Interact
 application (`rabbids::AppInventory`, docs/gameplay/inventory.md 9), whose screen lists its items
 for the player to take. Traced from `Rabbids.win32.f.dll`; the addresses are the DLL's. Code:
 `engine/src/Rabbids/Gameplay/Loot/`, `gpe/ressource_spawner.*`, `gpe/hub_cctv.*`, `Bunnies/BunnyActor/BunnyActorLoot.cpp`,
-`UserInterface/GamePad/AppInventory/app_inventory_loot.cpp`, `UserInterface/GamePad/DrcManager/drc_manager.cpp`, `Gameplay/Loot/ItemsDropManager.cpp`,
+`UserInterface/GamePad/AppInventory/AppInventoryItems.cpp`, `UserInterface/GamePad/DrcManager/drc_manager.cpp`, `Gameplay/Loot/ItemsDropManager.cpp`,
 `Gameplay/Loot/RessourcesManager.cpp`.
 
 Status: the containers, their open and close, the bodies' loot and the handover to the inventory

@@ -7842,3 +7842,10 @@ file,engine/src/lyn/vfx,par.cpp,ParticleSystemDefinition.cpp,engine/src/lyn/vfx/
 file,engine/src/lyn/vfx,par.h,ParticleSystemDefinition.h,engine/src/lyn/vfx/par.h,engine/src/LyN/Particles/ParticleSystemDefinition.h,,invented,,target-structure.md 6: .par is a particle system definition,applied
 file,engine/src/rabbids,paf.cpp,DamageInfo.cpp,engine/src/rabbids/paf.cpp,engine/src/Rabbids/Weapons/DamageInfo.cpp,,invented,,target-structure.md 6: paf becomes DamageInfo,applied
 file,engine/src/rabbids,paf.h,DamageInfo.h,engine/src/rabbids/paf.h,engine/src/Rabbids/Weapons/DamageInfo.h,,invented,,target-structure.md 6: paf becomes DamageInfo,applied
+constant,Rabbids,kPlayer,,engine/src/Rabbids/UserInterface/GamePad/APPCharacterID.cpp,,,invented,,removed: wave 4 readability rewrite (4.8a): a name the rewrite renamed or dropped,applied
+constant,Rabbids,kPlayer,,engine/src/Rabbids/UserInterface/GamePad/APPWeaponLevel.cpp,,,invented,,removed: wave 4 readability rewrite (4.8a): a name the rewrite renamed or dropped,applied
+constant,Rabbids,kPlayer,,engine/src/Rabbids/UserInterface/GamePad/AppInventory/app_inventory_keys.cpp,,,invented,,removed: wave 4 readability rewrite (4.8a): a name the rewrite renamed or dropped,applied
+constant,Rabbids,kPlayer,,engine/src/Rabbids/UserInterface/GamePad/AppInventory/app_inventory_screen.cpp,,,invented,,removed: wave 4 readability rewrite (4.8a): a name the rewrite renamed or dropped,applied
+constant,Rabbids,kPlayer,,engine/src/Rabbids/UserInterface/GamePad/DrcManager/DrcManagerCarousel.cpp,,,invented,,removed: wave 4 readability rewrite (4.8a): a name the rewrite renamed or dropped,applied
+constant,Rabbids,kPlayer,,engine/src/Rabbids/UserInterface/GamePad/MacroMap/app_macro_map_screen.cpp,,,invented,,removed: wave 4 readability rewrite (4.8a): a name the rewrite renamed or dropped,applied
+constant,Rabbids,kPlayer,,engine/src/Rabbids/UserInterface/GamePad/Workbench/AppWorkbenchPerks.cpp,,,invented,,removed: wave 4 readability rewrite (4.8a): a name the rewrite renamed or dropped,applied

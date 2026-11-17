@@ -1,5 +1,3 @@
-// rabbids::APPAim's scanner on the HUD (0x101D9960, 0x101DA670, 0x101DA1B0, 0x101DAB00, 0x101D5F30,
-// 0x101DB180, 0x101DA140, 0x101DB200, 0x101DAD30; docs/gameplay/scanner.md 6).
 #include <cstdio>
 
 #include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
@@ -20,8 +18,15 @@
 #include "Rabbids/Flow/Missions/MissionManager.h"
 #include "Rabbids/Puppet/Puppet.h"
 
+// AppAimScannerHud (source): see the parts below.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   AppAimScannerHud.cpp            (no class of its own)
+
 namespace Rabbids {
 
+// rabbids::APPAim's scanner on the HUD (0x101D9960, 0x101DA670, 0x101DA1B0, 0x101DAB00, 0x101D5F30,
+// 0x101DB180, 0x101DA140, 0x101DB200, 0x101DAD30; docs/gameplay/scanner.md 6).
 namespace {
 
 // The HUD's GamePad part (the game manager's HUD +0xD8), which the scanner's HUD needs

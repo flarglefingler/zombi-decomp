@@ -5,6 +5,16 @@
 #include "Rabbids/UserInterface/GamePad/DRCApplication.h"
 #include "Rabbids/Reflection/Reflection.h"
 
+// APPMashing (header): APPMashing, AppSlider.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   APPMashing.h                      APPMashing
+//   APPMashing.h                       AppSlider
+
+namespace Rabbids {
+
+class HudElement;
+
 // rabbids::APPMashing (hash 0xE490B307, size 0x128, registration 0x102303B0, constructor 0x1022F1D0,
 // vtable 0x10342598, base rabbids::DRCApplication; DRC_AppMashing.obj, the DRC manager's application
 // 30): the GamePad's mashing: E pressed again and again (or the screen touched in its area: on PC the
@@ -15,10 +25,6 @@
 // docs/gameplay/flow/macro_map.md 5). docs/gpe/doors.md 11.1. Its screen is on
 // FIRe's player 1: dps_mashing_bar (the gauge's frame), dps_mashing_message, dps_mashing_area and
 // displayMashEvent / hideMashIconsEvent.
-namespace Rabbids {
-
-class HudElement;
-
 class APPMashing final : public DRCApplication {
 public:
     static constexpr const char* kClassName = "rabbids::APPMashing";
@@ -95,6 +101,27 @@ private:
     std::unique_ptr<HudElement> message_;  // +0x11C: dps_mashing_message
     bool wasOn_ = false;          // +0x120
     MDF* kit_ = nullptr;       // +0x124: DRC_AppMashing.skm
+};
+
+// rabbids::AppSlider (hash 0xB03866A2, size 0x178, registration 0x10206200, factory 0x10206190, base
+// rabbids::DRCApplication; DRC_AppSlider.obj in _kit_interne, the DRC manager's application 16): the
+// GamePad's slides (its m_templates: sequences of points to slide through). What's mirrored is its
+// presence in the DRC manager's table: a key-card lock's update switches the lock at the use's end
+// only with the GamePad application of its type there (0x1016C0C0: 0xE, DRC_AppDoorInteraction,
+// which the table's init never fills, else 0x10, this one; docs/gpe/doors.md 11.1). Reflected:
+// m_templates (+0xD8), m_ZombieMode (+0xE8), m_TimeToDisplayZombie (+0xEC),
+// m_TimeToWaitDisplayingZombie (+0xF0). [I] Its own slots (the slides on the GamePad's touch screen,
+// never on PC) aren't mirrored: it keeps the base's.
+class AppSlider final : public DRCApplication {
+public:
+    static constexpr const char* kClassName = "rabbids::AppSlider";
+
+    explicit AppSlider(const reflx::View& values);
+
+private:
+    bool m_ZombieMode = false;          // +0xE8 m_ZombieMode
+    f32 m_TimeToDisplayZombie = 0;      // +0xEC m_TimeToDisplayZombie
+    f32 m_TimeToWaitDisplayingZombie = 0;     // +0xF0 m_TimeToWaitDisplayingZombie
 };
 
 }  // namespace Rabbids

@@ -31,7 +31,7 @@ namespace Rabbids {
 // rabbids::BunnyActor's virucide (+0xEB0): which zombies carry it. A plain zombie's spawn rolls it
 // once a player with an inventory holds the auto-injector (0x10097840); a spawner's
 // m_VirucidePolicy forces it (1, the doctor) or rules it out (2). The Prepper pad's scanner lights
-// the carriers green (their Shape_Manager's Virucide channels, Rabbids/UserInterface/GamePad/AppAim/app_aim_scanner.cpp,
+// the carriers green (their Shape_Manager's Virucide channels, Rabbids/UserInterface/GamePad/AppAim/AppAimScanner.cpp,
 // Rabbids/Gameplay/Scanner/ScannerPickableKinds.cpp). docs/gameplay/zombie_types.md 13.
 namespace {
 constexpr i32 kAutoInjector = 0x1FB;  // item 507
