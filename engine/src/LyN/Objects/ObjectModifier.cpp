@@ -2,21 +2,27 @@
 
 #include "Gear/InlineVec.h"
 
-// ObjectModifier (source): see the parts below.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   modifier.cpp                      (no class of its own)
-//   modifier_header.cpp               (no class of its own)
+// ObjectModifier (source): the parts of Objects/ObjectModifier.h that aren't inline, in two parts.
+//   Modifier           the callbacks the AI hooks on a modifier: add, remove, and run those of one id (in order)
+//   readModifierHeader the header a modifier file starts with (0x6ECC80), in its new and its old form
+// Was: modifier.cpp (the callbacks) and modifier_header.cpp (readModifierHeader).
 
 namespace LyN::Objects {
+
+namespace {
+
+// The old header's escape (0x6ECC80): a type of 0xFFFF is followed by the type, the ID and the modifier version
+constexpr u16 kModifierTypeEscape = 0xFFFF;
+
+}  // namespace
 
 void Modifier::callbackAdd(u32 id, Modifier* aiModifier, ai::ModifierCallback callback) {
     callbacks_.push_back({id, aiModifier, callback});
 }
 
 void Modifier::callbackRemove(u32 id, Modifier* aiModifier, ai::ModifierCallback callback) {
-    std::erase_if(callbacks_, [&](const Callback& c) {
-        return c.id == id && c.aiModifier == aiModifier && c.callback == callback;
+    std::erase_if(callbacks_, [&](const Callback& hooked) {
+        return hooked.id == id && hooked.aiModifier == aiModifier && hooked.callback == callback;
     });
 }
 
@@ -29,38 +35,38 @@ void Modifier::callbacksRun(u32 id) const {
     };
 
     Gear::InlineVec<Entry, 8> run;
-    for (const Callback& c : callbacks_)
-        if (c.id == id && c.aiModifier) run.push_back({c.aiModifier, c.callback});
-    for (const Entry& c : run)
-        if (ai::Model* m = c.aiModifier->model()) c.callback(m);
+    for (const Callback& hooked : callbacks_)
+        if (hooked.id == id && hooked.aiModifier) run.push_back({hooked.aiModifier, hooked.callback});
+    for (const Entry& entry : run)
+        if (ai::Model* model = entry.aiModifier->model()) entry.callback(model);
 }
 
 ModifierHeader readModifierHeader(const LyN::Resource::Resource& resource) {
     // 0x6ECC80
-    LyN::Resource::Reader r(resource.data());
-    ModifierHeader h;
-    const u32 first = r.readU32();
+    LyN::Resource::Reader reader(resource.data());
+    ModifierHeader header;
+    const u32 firstWord = reader.readU32();
 
-    if (first == 0xC0DEC0DEu) {
-        h.version = r.readU16();
-        if (h.version == 3) r.skip(2);
-        h.flags = r.readU32();
-        h.type = r.readU16();
-        h.id = r.readU16();
+    if (firstWord == kModifierFileMagic) {
+        header.version = reader.readU16();
+        if (header.version == kModifierVersionWithPadding) reader.skip(kModifierVersionPaddingBytes);
+        header.flags = reader.readU32();
+        header.type = reader.readU16();
+        header.id = reader.readU16();
     } else {
         // The old header: flags, version, type; a type of 0xFFFF is followed by the type, the ID
         // and the modifier version, otherwise the ID is 0
-        h.flags = first;
-        r.readU16();
-        h.type = r.readU16();
-        if (h.type == 0xFFFF) {
-            h.type = r.readU16();
-            h.id = r.readU16();
-            h.version = r.readU16();
+        header.flags = firstWord;
+        reader.readU16();
+        header.type = reader.readU16();
+        if (header.type == kModifierTypeEscape) {
+            header.type = reader.readU16();
+            header.id = reader.readU16();
+            header.version = reader.readU16();
         }
     }
 
-    return h;
+    return header;
 }
 
 }  // namespace LyN::Objects

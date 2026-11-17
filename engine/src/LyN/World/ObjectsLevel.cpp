@@ -46,10 +46,23 @@
 #include "Tables/TableModifier.h"
 #include "Gear/Logging/Trace.h"
 
-// ObjectsLevel (part 2 of 5 of the old Objects source, split in wave 5.6, no function touched): the level load
-// and its init steps: the object list of a scene, the zone, component and body passes, the placed hierarchy.
+// The world's object store, second part: the level's load. In order: the load's two phases (levelLoadBegin starts
+// the adds, levelInitStep walks the init, levelLoadEnd runs the walk to its end, levelInitFinish, levelInit: the
+// exe's 0x60EF60 -> 0x601CF0 -> 0x601E90), the four passes that take the scene's placed objects into the world
+// (loadLevel for the gamecode's classes, loadLevelZones, loadLevelComponents, loadLevelBodies), the scene's placed
+// list (setPlaced) and the placed hierarchy (linkLevelHierarchy: a child hangs from its father, 0x62ED80).
+// Was: the second part of the old Objects source, split in wave 5.6 (no function touched).
+// Docs: docs/formats/world.md (the level's load); docs/deviations.md T22 (the world takes the level's objects in
+// pass by pass, where the exe's world adds every object of its worlds); docs/after-finishing/lyn-log-codes.md.
 
 namespace LyN::World {
+
+namespace {
+
+// The coded log line of this file (Gear::logCoded, tag "WORld"; docs/after-finishing/lyn-log-codes.md)
+constexpr int kLogObjectUnreadable = 9002;  // Warning: a placed object's file failed to load
+
+}  // namespace
 
 void Objects::levelLoadBegin() {
     // 0x60EF60: the loaded worlds' objects added (0x60D690 -> 0x60D560, then 0x60D790's list), each
@@ -67,12 +80,14 @@ bool Objects::levelInitStep() {
         // the scene's order, before the walk. [I] The exe's world adds every object of its worlds at
         // its own turn (the passes here take in a part of them: docs/deviations.md T22)
         while (!levelAhead_.empty()) {
-            std::vector<std::pair<size_t, u32>> left;
-            for (const auto& [key, o] : levelAhead_)
-                if (o) left.emplace_back(placedIndex_.count(key) ? placedIndex_.at(key) : SIZE_MAX, key);
-            if (left.empty()) break;
-            std::sort(left.begin(), left.end());
-            for (const auto& [index, key] : left) {
+            // (placed index, key) of each object read ahead, in the scene's order; SIZE_MAX: not a placed object
+            std::vector<std::pair<size_t, u32>> waiting;
+            for (const auto& [key, readObject] : levelAhead_)
+                if (readObject) waiting.emplace_back(placedIndex_.count(key) ? placedIndex_.at(key) : SIZE_MAX, key);
+            if (waiting.empty()) break;
+
+            std::sort(waiting.begin(), waiting.end());
+            for (const auto& [index, key] : waiting) {
                 if (index != SIZE_MAX && placed_)
                     takeIn((*placed_)[index]);
                 else
@@ -88,9 +103,9 @@ bool Objects::levelInitStep() {
     // 0x601CF0: the list walked in its order (5 ms at a time in the asynchronous load), each object
     // still waiting initialised (0x601E90); one gone before its turn is skipped
     while (levelInitAt_ < levelInits_.size()) {
-        LyN::Objects::GameObject* o = loadedObjectBySerial(levelInits_[levelInitAt_++]);
-        if (o && o->initPending) {
-            levelInit(*o);
+        LyN::Objects::GameObject* object = loadedObjectBySerial(levelInits_[levelInitAt_++]);
+        if (object && object->initPending) {
+            levelInit(*object);
             return true;
         }
     }
@@ -120,82 +135,89 @@ void Objects::levelInitFinish() {
         if (LyN::Objects::GameObject* object = loadedObjectBySerial(serial)) object->initFinishPending = false;
 }
 
-void Objects::levelInit(LyN::Objects::GameObject& o) {
+void Objects::levelInit(LyN::Objects::GameObject& object) {
     // 0x601E90: its father first while the father waits (+0xC's object, flag 0x10), then the object:
     // the flags 0x40000 and 0x80000, its init (0x632250); its placement (0x63E1E0) is made as it
     // enters the world here (enter)
-    if (o.father && o.father->initPending && !o.father->destroyed) levelInit(*o.father);
-    if (!o.initPending) return;
-    o.initPending = false;
-    initialise(o, true);
+    if (object.father && object.father->initPending && !object.father->destroyed) levelInit(*object.father);
+    if (!object.initPending) return;
+
+    object.initPending = false;
+    initialise(object, true);
 }
 
 size_t Objects::loadLevel(const std::vector<LyN::K3D::SceneAiObject>& objects) {
-    size_t n = 0;
-    for (const LyN::K3D::SceneAiObject& so : objects) {
+    size_t taken = 0;
+    for (const LyN::K3D::SceneAiObject& placedObject : objects) {
         bool registered = false;
         try {
-            auto bytes = library_.read(so.objectKey);
+            auto bytes = library_.read(placedObject.objectKey);
             if (!bytes) continue;
+
             const LyN::Objects::Object file = LyN::Objects::parse(LyN::Resource::Resource(std::move(*bytes)));
             for (const LyN::Resource::Ref* ref : file.components(LyN::AiNative::kComponent))
                 if (classes_.find(LyN::AiNative::readComponent(library_, ref->key).className)) registered = true;
-        } catch (const std::exception& e) {
-            Gear::logCoded("WORld", Gear::Severity::Warning, 9002, "object $k%08X (%s): %s", so.objectKey,
-                           library_.nameOf(so.objectKey).c_str(), e.what());
+        } catch (const std::exception& failure) {
+            Gear::logCoded("WORld", Gear::Severity::Warning, kLogObjectUnreadable, "object $k%08X (%s): %s",
+                           placedObject.objectKey, library_.nameOf(placedObject.objectKey).c_str(), failure.what());
             continue;
         }
 
         if (!registered) continue;
 
         // (already in the world when an object taken in before named it, levelObject)
-        bool in = false;
-        for (const LyN::Objects::GameObject* l : level_) in = in || l->key() == so.objectKey;
-        if (in) continue;
-        if (!takeIn(so)) continue;
-        n++;
+        bool alreadyIn = false;
+        for (const LyN::Objects::GameObject* levelObject : level_)
+            alreadyIn = alreadyIn || levelObject->key() == placedObject.objectKey;
+        if (alreadyIn) continue;
+        if (!takeIn(placedObject)) continue;
+
+        taken++;
     }
 
     linkLevelHierarchy();
-    return n;
+    return taken;
 }
 
 size_t Objects::loadLevelZones(const std::vector<LyN::K3D::SceneAiObject>& objects) {
-    size_t n = 0;
-    for (const LyN::K3D::SceneAiObject& so : objects) {
-        bool in = false;
-        for (const LyN::Objects::GameObject* l : level_) in = in || l->key() == so.objectKey;
-        if (in) continue;
-        if (takeIn(so)) n++;
+    size_t taken = 0;
+    for (const LyN::K3D::SceneAiObject& placedObject : objects) {
+        bool alreadyIn = false;
+        for (const LyN::Objects::GameObject* levelObject : level_)
+            alreadyIn = alreadyIn || levelObject->key() == placedObject.objectKey;
+        if (alreadyIn) continue;
+        if (takeIn(placedObject)) taken++;
     }
 
     linkLevelHierarchy();
-    return n;
+    return taken;
 }
 
 size_t Objects::loadLevelComponents(const std::vector<LyN::K3D::SceneAiObject>& objects) {
-    size_t n = 0;
-    for (const LyN::K3D::SceneAiObject& so : objects) {
-        bool in = false;
-        for (const LyN::Objects::GameObject* o : level_) in = in || (!o->destroyed && o->key() == so.objectKey);
-        if (!in && takeIn(so)) ++n;
+    size_t taken = 0;
+    for (const LyN::K3D::SceneAiObject& placedObject : objects) {
+        bool alreadyIn = false;
+        for (const LyN::Objects::GameObject* levelObject : level_)
+            alreadyIn = alreadyIn || (!levelObject->destroyed && levelObject->key() == placedObject.objectKey);
+        if (!alreadyIn && takeIn(placedObject)) ++taken;
     }
 
     linkLevelHierarchy();
-    return n;
+    return taken;
 }
 
 size_t Objects::loadLevelBodies(const std::vector<LyN::K3D::SceneAiObject>& objects) {
-    size_t n = 0;
-    for (const LyN::K3D::SceneAiObject& so : objects) {
-        bool in = false;
-        for (const LyN::Objects::GameObject* l : level_) in = in || l->key() == so.objectKey;
-        if (in) continue;
-        if (takeIn(so)) n++;
+    size_t taken = 0;
+    for (const LyN::K3D::SceneAiObject& placedObject : objects) {
+        bool alreadyIn = false;
+        for (const LyN::Objects::GameObject* levelObject : level_)
+            alreadyIn = alreadyIn || levelObject->key() == placedObject.objectKey;
+        if (alreadyIn) continue;
+        if (takeIn(placedObject)) taken++;
     }
 
     linkLevelHierarchy();
-    return n;
+    return taken;
 }
 
 void Objects::setPlaced(const std::vector<LyN::K3D::SceneAiObject>* placed) {
@@ -219,8 +241,8 @@ void Objects::linkLevelHierarchy() {
     auto liveRead = [&] {
         live.clear();
         live.reserve(level_.size());
-        for (LyN::Objects::GameObject* o : level_)
-            if (!o->destroyed) live.emplace(o->key(), o);
+        for (LyN::Objects::GameObject* levelObject : level_)
+            if (!levelObject->destroyed) live.emplace(levelObject->key(), levelObject);
     };
 
     liveRead();
@@ -235,11 +257,11 @@ void Objects::linkLevelHierarchy() {
         for (size_t index : placedChildren_) {
             const LyN::K3D::SceneAiObject& placed = (*placed_)[index];
             if (!live.count(placed.objectKey) || live.count(placed.fatherKey)) continue;
-            const auto f = placedIndex_.find(placed.fatherKey);
-            if (f == placedIndex_.end()) continue;
+            const auto fatherEntry = placedIndex_.find(placed.fatherKey);
+            if (fatherEntry == placedIndex_.end()) continue;
             if (levelLoad_ == LevelLoad::Adding) {
-                readAhead((*placed_)[f->second]);
-            } else if (takeIn((*placed_)[f->second])) {
+                readAhead((*placed_)[fatherEntry->second]);
+            } else if (takeIn((*placed_)[fatherEntry->second])) {
                 more = true;
             }
         }

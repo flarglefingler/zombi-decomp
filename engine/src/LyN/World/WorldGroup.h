@@ -8,11 +8,12 @@
 #include "Resource/ResourceContainer.h"
 #include "Abi/Loading.h"
 
-// WorldGroup (header): WorldGroup, KitGroup, Loading.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   WorldGroup.h                      WorldGroup, KitGroup
-//   Loading.h                         Loading
+// World groups (.wog) and the level state loader. Two parts, in this order:
+//   1. WorldGroup (a group's worlds and nested groups) with the functions that flatten it (worldsToLoad,
+//      zombieKitWorlds, kitWorlds, loadedObjects) and KitGroup (kitGroups: the kit objects that carry a prefab group);
+//   2. Loading, the gamecode's level state loader (loading::Interface, Abi/Loading.h).
+// Was: group.h (WorldGroup, KitGroup and the flattening functions), loading.h (Loading).
+// Specs: docs/formats/world.md, docs/levels.md (Streaming).
 
 namespace LyN::World {
 

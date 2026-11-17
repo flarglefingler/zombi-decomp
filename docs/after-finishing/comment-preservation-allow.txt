@@ -153,3 +153,8 @@ address 0x7FFFFFFF 4
 address 0x00150000 3
 address 0x00190000 1
 address 0x080C0000 1
+# wave 5.6a, the rewrite of LyN/World and LyN/Objects: the cross and normalize lambdas of GameObject (0x498B10, 0x498B70) are one pair of file-scope lambdas instead of three local copies, and the grey and white colour words of the render settings (0xFF808080, 0xFFFFFFFF) are the named constants kColorGrey and kColorWhite (one definition each); the comments that cite them keep the rest
+address 0x00498B10 2
+address 0x00498B70 2
+address 0xFF808080 1
+address 0xFFFFFFFF 2

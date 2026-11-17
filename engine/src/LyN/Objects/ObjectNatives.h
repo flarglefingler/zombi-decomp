@@ -82,8 +82,8 @@ MDF* OBJ_MDFGet(OBJ* object, i64 type, i64 index);          // 0x754850 -> 0x633
 MDF* OBJ_MDFGetByID(OBJ* object, i64 type, i64 id);         // 0x754830 -> 0x633930
 i64 OBJ_MdfCountGetByType(OBJ* object, i64 type);              // 0x6CF9A0 -> 0x633F00
 void OBJ_PosSetCut(OBJ* object, const Gear::Vec3* position);   // 0x6D0730
-void OBJ_VecLocalToGlobal(OBJ* object, const Gear::Vec3* v, Gear::Vec3* out);  // 0x6D3CA0
-void OBJ_VecGlobalToLocal(OBJ* object, const Gear::Vec3* v, Gear::Vec3* out);  // 0x6D3AB0
+void OBJ_VecLocalToGlobal(OBJ* object, const Gear::Vec3* vector, Gear::Vec3* out);  // 0x6D3CA0
+void OBJ_VecGlobalToLocal(OBJ* object, const Gear::Vec3* vector, Gear::Vec3* out);  // 0x6D3AB0
 OBJ* MDF_OwnerGet(MDF* modifier);                           // 0x753D60: +0x20
 void OBJ_SetViewportVisibility(OBJ* object, i64 value, i64 mask);  // 2409, 0x6D2F10 -> 0x632B40
 

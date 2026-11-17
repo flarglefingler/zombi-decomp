@@ -6,25 +6,32 @@
 #include "Gear/Math/Math.h"
 #include "Gear/Types.h"
 
-// WorldNatives (header): see the parts below.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   WorldNatives.h                    (no class of its own)
-//   QueryFilters.h                    (no class of its own)
+// WorldNatives (header): the WOR_* natives of the AI function table the game flow calls, and the world's query
+// filters.
+//   natives        the world's pause, unpause and reinit, the world-modifier queries, the object lists, and the
+//                  script wrappers (scrRegister); they act on the world set with nativesSet.
+//   QueryFilters   the filters the scripts and the gamecode queue for the next zone or ray query (SCR_AddFilter).
+// Was: natives.h / natives.cpp (the natives), query_filters.h / query_filters.cpp (QueryFilters).
+// Docs: docs/gameplay/flow/scripts.md (the WOR_* wrappers), docs/engine.md (the World and Script modules),
+// docs/deviations.md T22 and T26.
 
-namespace LyN::Script {}  // namespace LyN::Script
+// Own forward declaration first, then the foreign ones, then the code block.
+namespace LyN::World {
+class Objects;
+}  // namespace LyN::World
+namespace LyN::Script {
+class Registry;
+}  // namespace LyN::Script
+namespace LyN::Objects {
+class GameObject;
+class Modifier;
+}  // namespace LyN::Objects
+
+namespace LyN::World {
 
 // The WOR_* natives of the AI function table (Abi/AiFunctionTable.h) the game flow calls: the
 // world's pause and its reinit. Like the exe's, they act on the world (PTR_DAT_00D32724): the
 // engine's (World/Objects.h), set when it's made; without one they do nothing.
-namespace LyN::Script {
-class Registry;
-}
-
-namespace LyN::World {
-
-class Objects;
-
 void nativesSet(Objects* world);
 Objects* nativesWorld();
 
@@ -60,30 +67,19 @@ MDF* WOR_MDFGetByIndex(i64 world, i64 type, i64 index);
 // when it has none. [I] The level's objects are the scene's until named (docs/deviations.md T22): one
 // the level placed is taken into the world now (wor::Objects::levelObject without the model)
 OBJ* OBJ_IsLoaded(i64 key);
-OBJ* LST_ObjectGet(i64 list, i64 world, i64 index, i64 flags); // 616, 0x6CC520
-i64 LST_ObjectNbGet(i64 list, i64 world);  // 617, 0x6CC5F0
+OBJ* LST_ObjectGet(i64 list, i64 world, i64 index, i64 flags);  // 616, 0x6CC520
+i64 LST_ObjectNbGet(i64 list, i64 world);                       // 617, 0x6CC5F0
 
 // WOR_GetMdfWorScript, WOR_MDFGetByID and WOR_PauseIsActive's stack wrappers, which 0xB7E6E0
 // registers for the scripts (the ...FFFF words); they act on the script's world
 // (scr::Environment), not on nativesWorld
 void scrRegister(LyN::Script::Registry& registry);
 
-}  // namespace LyN::World
-
-namespace LyN::Script {}  // namespace LyN::Script
-
-namespace LyN::Objects {
-class GameObject;
-class Modifier;
-}  // namespace LyN::Objects
-
 // The world's query filters (the world's +0x6958 context, JD4's ViD::AddFilter / ClearFilter): what
 // the scripts and the gamecode queue for the next zone or ray query (SCR_AddFilter), which that
 // query tests the objects and modifiers it finds against, then clears. Filters are 5 dwords (an id,
 // its type in the low 16 bits, and up to four values), kept in one list per type (0 objects, 1
 // modifiers, up to 4; 16 each).
-namespace LyN::World {
-
 class QueryFilters {
 public:
     // 0x63C7C0: a filter added to its type's list (a type of 5 or more is dropped)
@@ -105,16 +101,21 @@ public:
     bool modifierPasses(const LyN::Objects::Modifier& modifier) const;
 
 private:
+    // One filter: its id (type in the low 16 bits) and its four values
     struct Filter {
-        u32 id = 0, a = 0, b = 0, c = 0, d = 0;
+        u32 id = 0;
+        u32 a = 0;
+        u32 b = 0;
+        u32 c = 0;
+        u32 d = 0;
     };
 
-    std::vector<Filter> lists_[5];
+    static constexpr u32 kTypeCount = 5;  // the filter types of 0x63C7C0: 0 objects, 1 modifiers, up to 4
+
+    std::vector<Filter> lists_[kTypeCount];
 };
 
 // The current world's context (its +0x6958), which SCR_AddFilter fills and the zone queries read.
 QueryFilters& queryFilters();
 
 }  // namespace LyN::World
-
-namespace LyN::Script {}  // namespace LyN::Script

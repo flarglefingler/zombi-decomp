@@ -1043,7 +1043,7 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 Batches (about 50 sources each, cut between groups): **5.6a** (33 sources: `WorldGroup`, `WorldNatives`, `ObjectLists`, `Objects`, `ObjectsLevel`, `ObjectsRegistry`, ...); **5.6b** (37 sources: `Registry`, `Evaluator`, `Format`, `ScriptModifier`, `ScriptRuntime`, `ZoneModifier`, ...); **5.6c** (32 sources: `DialogSDK`, `StringSystem`, `Layout`, `SkeletonModifier`, `Skeleton`, `AnimationModifier`, ...).
 
-**Status (5.6a merged, 2026-11-17)**: `WorldGroup`, `WorldNatives`, `ObjectLists`, `World`, `Object` and `ObjectModifier` are merged and the `Objects` source is split into `Objects`, `ObjectsLevel`, `ObjectsRegistry`, `ObjectsModifiers` and `ObjectsPass` ([cleanup-plan.md](cleanup-plan.md) section 12, "5.6a"); the private `ObjectsModifierId.h` is new (the one helper two parts share). One map change from the include-graph check is for 5.6b: `Program` goes into `ScriptRuntime`, not `ScriptModifier` (the tables below show the groups as merged where a status line says so).
+**Status (5.6a merged and rewritten, 2026-11-17)**: `WorldGroup`, `WorldNatives`, `ObjectLists`, `World`, `Object` and `ObjectModifier` are merged and the `Objects` source is split into `Objects`, `ObjectsLevel`, `ObjectsRegistry`, `ObjectsModifiers` and `ObjectsPass` ([cleanup-plan.md](cleanup-plan.md) section 12, "5.6a"); the private `ObjectsModifierId.h` is new (the one helper two parts share). One map change from the include-graph check is for 5.6b: `Program` goes into `ScriptRuntime`, not `ScriptModifier` (the tables below show the groups as merged where a status line says so).
 
 Groups (the folder is the target's folder; a file that only moves is not listed):
 

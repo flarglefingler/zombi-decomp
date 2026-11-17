@@ -46,18 +46,63 @@
 #include "Tables/TableModifier.h"
 #include "Gear/Logging/Trace.h"
 
-// ObjectsPass (part 5 of 5 of the old Objects source, split in wave 5.6, no function touched): the object pass,
-// the frame end, the references, destroying and releasing, the flush and the visual and effect items.
+// ObjectsPass: the part of the world's object set that runs and ends a frame. It holds the object pass (objectActive,
+// pass: the universe, the world modifiers and the objects by apply rank), the frame's end and render preparation
+// (endFrame, prepare), the object references and destroying (refMake, destroy, modifierRelease), the queued changes
+// and the flush that deletes destroyed objects (changed, flush, place), and the render items the world hands the
+// renderer (visualItems, particleItems, trailItems, effectItems, eventVideoFrames, renderUpdate, lightItems).
+// Was: part 5 of 5 of the old Objects source (lyn/wor, lines 1420 to the end), split in wave 5.6 with no function
+// touched. The other parts: Objects (construction), ObjectsLevel (the level load), ObjectsRegistry (taking objects in)
+// and ObjectsModifiers (the world modifiers, the pauses, the frame end).
+// Docs: docs/deviations.md T22 (the level's objects in the engine's world), T27 (the flush), T73 (material animation
+// items), T159 (the object pass's copies).
 
 namespace LyN::World {
 
-bool Objects::objectActive(const LyN::Objects::GameObject& o) const {
-    if (o.appliedByOwner || o.destroyed || o.initPending || o.initFinishPending || (o.flags & 0x300000u)) return false;
-    return sectorsActive(o.sectors, o.control) && (o.control & LyN::Objects::GameObject::kControlApplied) &&
-           !(o.control & 0x20000000u);
+namespace {
+
+// An object's run-time flags (+0x18) and control bits (+0x14) that the object pass and the flush read (0x602FE0,
+// 0x630A10, 0x632E70).
+constexpr u32 kFlagSectorInactive = 0x10000u;      // +0x18: its sectors are inactive (set and cleared by 0x632E70)
+constexpr u32 kControlApplyHeldOff = 0x20000000u;  // +0x14: with it the applied bit 0x400 doesn't count ([I] untraced)
+
+// The object pass has one list per apply rank (+0x423C + rank * 0xC): a rank is a byte (mu8_ApplyPrio, +0x24).
+constexpr size_t kApplyRankCount = 256;
+
+// The change flags an object queues for its flush (Objects::changed, 0x62F3F0): bit 1 the render state, 2 the matrix,
+// 4 the volume. The flush places an object that has any of the last three (0x63E1E0) and hands the rest, then the
+// render state last, to its modifiers (0x63DB30).
+constexpr u32 kChangeRenderState = 1u;
+constexpr u32 kChangesThatPlace = 7u;
+
+// The change a new placement hands the modifiers: bit 0x100 (registered again in the new sectors) with the render
+// state's 1.
+constexpr u32 kChangeSectorsMoved = 0x101u;
+
+// SLib's object events (0xC31AA0 cases 0xE .. 0x12) that the world sends from its passes (0x630A10, 0x6311A0).
+constexpr u32 kSoundEventDestroyed = u32(LyN::Sound::System::ObjectEvent::Destroyed);
+constexpr u32 kSoundEventSectorInactive = u32(LyN::Sound::System::ObjectEvent::SectorInactive);
+constexpr u32 kSoundEventSectorActive = u32(LyN::Sound::System::ObjectEvent::SectorActive);
+
+// An object's dynamic state (mu8_DynamicState, +0x4D) that a level visual's item carries (1 to 4); anything else is 0.
+// [I] the range is the code's own, the states of the exe's visuals aren't named.
+constexpr u8 kItemDynamicStateFirst = 1;
+constexpr u8 kItemDynamicStateLast = 4;
+
+}  // namespace
+
+bool Objects::objectActive(const LyN::Objects::GameObject& object) const {
+    if (object.appliedByOwner || object.destroyed || object.initPending || object.initFinishPending ||
+        (object.flags & (kFlagPausedLevel0 | kFlagPausedLevel1)))
+        return false;
+
+    return sectorsActive(object.sectors, object.control) &&
+           (object.control & LyN::Objects::GameObject::kControlApplied) && !(object.control & kControlApplyHeldOff);
 }
 
 void Objects::pass(f32 dt, bool loadingSession) {
+    // Kept whole (about 100 lines, under the size that asks for a cut): its steps (the universe, the worlds' modifiers,
+    // the objects by apply rank) share the pass's locals and the `applies` test.
     // 0x601010: for the main world (+8 & 1) the AI universe first (0x61DDA0: its modifier's apply),
     // whatever the pause; then (unless the engine's own pause, 0x5FE9D0) every world's own modifiers
     // (0x6A21D0: each applied one's apply, then its after-apply callbacks), then the objects
@@ -66,16 +111,18 @@ void Objects::pass(f32 dt, bool loadingSession) {
         if (universe_) universe_->apply(dt);
     }
 
-    for (const auto& m : worldModifiers_) {
+    for (const auto& worldModifier : worldModifiers_) {
         // 0x601010 skips a world's modifiers while its load flag (+0x58 & 4)
         // is set (0x60E420 / 0x60D9F0). [I, T289] With the host's sliced
         // commit, hold a fresh SCR instance through the session's deferred
         // reinit, which restores authored object flags and transforms.
         if (loadingSession || reinit_)
-            if (const auto* script = dynamic_cast<const LyN::Script::Modifier*>(m.get()); script && !script->started())
+            if (const auto* script = dynamic_cast<const LyN::Script::Modifier*>(worldModifier.get());
+                script && !script->started())
                 continue;
-        m->apply(dt);
-        m->callbacksRun(ai::kCallbackAfterApply);
+
+        worldModifier->apply(dt);
+        worldModifier->callbacksRun(ai::kCallbackAfterApply);
     }
 
     // (a table's shape objects are applied by their table, Tables/TableModifier.h.) An object applies when
@@ -84,25 +131,30 @@ void Objects::pass(f32 dt, bool loadingSession) {
     // 0x632E70; on a transition 0x630A10 tells applied modifiers and their owners. Sector 0
     // and control +0x40000 are always active. The apply bit alone must not run an upstairs
     // sleeper whose sector has no active count.
-    auto applies = [this](LyN::Objects::GameObject& o) {
-        if (o.appliedByOwner || o.destroyed || (o.flags & 0x300000u)) return false;
+    auto applies = [this](LyN::Objects::GameObject& object) {
+        if (object.appliedByOwner || object.destroyed || (object.flags & (kFlagPausedLevel0 | kFlagPausedLevel1)))
+            return false;
 
         // [I] Not before its init: the asynchronous load's walk runs in slices between the passes
         // (docs/deviations.md T22), and not before the end of the load's init either (initFinishPending)
-        if (o.initPending || o.initFinishPending) return false;
-        const bool sectorActive = sectorsActive(o.sectors, o.control);
-        const bool wasInactive = (o.flags & 0x10000u) != 0;
+        if (object.initPending || object.initFinishPending) return false;
+
+        const bool sectorActive = sectorsActive(object.sectors, object.control);
+        const bool wasInactive = (object.flags & kFlagSectorInactive) != 0;
         if (sectorActive != !wasInactive) {
             if (sectorActive)
-                o.flags &= ~0x10000u;
+                object.flags &= ~kFlagSectorInactive;
             else
-                o.flags |= 0x10000u;
-            soundObjectEvent(sectorActive ? 0x12 : 0x11, o);  // 0x630A10 tells SLib first
-            for (const auto& m : o.modifiers())
-                if (m->applied()) m->applyChanged(sectorActive, true);
+                object.flags |= kFlagSectorInactive;
+
+            // 0x630A10 tells SLib first
+            soundObjectEvent(sectorActive ? kSoundEventSectorActive : kSoundEventSectorInactive, object);
+            for (const auto& modifier : object.modifiers())
+                if (modifier->applied()) modifier->applyChanged(sectorActive, true);
         }
 
-        return sectorActive && (o.control & LyN::Objects::GameObject::kControlApplied) && !(o.control & 0x20000000u);
+        return sectorActive && (object.control & LyN::Objects::GameObject::kControlApplied) &&
+               !(object.control & kControlApplyHeldOff);
     };
 
     // The world's lists by apply rank (+0x423C + rank × 0xC), walked rank after rank with each
@@ -124,29 +176,32 @@ void Objects::pass(f32 dt, bool loadingSession) {
     // (the lists of the last pass, emptied, with their storage; a pass reached from inside the pass finds them
     // taken and makes its own)
     std::vector<std::vector<PassEntry>> lists = std::move(passLists_);
-    lists.resize(256);
+    lists.resize(kApplyRankCount);
     for (auto& list : lists) list.clear();
+
     size_t seen = objects_.size();
     for (size_t i = 0; i < seen; i++)
         lists[objects_[i]->applyRank].push_back({objects_[i].get(), applies(*objects_[i])});
+
     for (size_t rank = 0; rank < lists.size(); rank++) {
-        for (size_t k = 0; k < lists[rank].size(); k++) {
-            LyN::Objects::GameObject* o = lists[rank][k].object;
-            if (!applies(*o) && (!lists[rank][k].applied || !o->duplicated)) continue;
+        for (size_t index = 0; index < lists[rank].size(); index++) {
+            LyN::Objects::GameObject* object = lists[rank][index].object;
+            if (!applies(*object) && (!lists[rank][index].applied || !object->duplicated)) continue;
 
             // A hierarchy's child at its local in its father as he is now (Objects/GameObject.h, [I])
-            if (o->father) {
-                if (o->father->destroyed) {
-                    o->fatherSet(nullptr);
+            if (object->father) {
+                if (object->father->destroyed) {
+                    object->fatherSet(nullptr);
                 } else {
-                    const Gear::Mat4 m = LyN::Math::mul(o->hierarchyLocal, o->father->matrix);
-                    o->hierarchyMatrixSet(m);
+                    const Gear::Mat4 childWorld = LyN::Math::mul(object->hierarchyLocal, object->father->matrix);
+                    object->hierarchyMatrixSet(childWorld);
                 }
             }
 
-            applying_ = o->serial;
-            o->apply(dt);
+            applying_ = object->serial;
+            object->apply(dt);
             applying_ = 0;
+
             for (; seen < objects_.size(); seen++) {
                 LyN::Objects::GameObject& made = *objects_[seen];
                 if (applies(made) && rank <= made.applyRank) lists[made.applyRank].push_back({&made, true});
@@ -162,8 +217,8 @@ void Objects::pass(f32 dt, bool loadingSession) {
 }
 
 void Objects::endFrame() {
-    for (const auto& o : objects_)
-        for (const auto& m : o->modifiers()) m->frameEnd();
+    for (const auto& object : objects_)
+        for (const auto& modifier : object->modifiers()) modifier->frameEnd();
 }
 
 void Objects::prepare() {
@@ -175,26 +230,27 @@ void Objects::prepare() {
     // sector) and the modifier flags aren't mirrored
     // (a table's shape objects get theirs from their table, 0x69E7C0)
     for (size_t i = 0; i < objects_.size(); i++) {
-        LyN::Objects::GameObject* o = objects_[i].get();
-        if (o->appliedByOwner || o->destroyed) continue;
-        for (const auto& m : o->modifiers()) m->prepare();
+        LyN::Objects::GameObject* object = objects_[i].get();
+        if (object->appliedByOwner || object->destroyed) continue;
+
+        for (const auto& modifier : object->modifiers()) modifier->prepare();
     }
 
     // Each world's 0x6A2270: its applied own modifiers' vt+0x3C (the render-parameter blocks register,
     // RenderParams/RenderParamsModifier.h), [I] the worlds in the order their modifiers were loaded
-    for (const auto& m : worldModifiers_)
-        if (m->applied()) m->prepare();
+    for (const auto& worldModifier : worldModifiers_)
+        if (worldModifier->applied()) worldModifier->prepare();
 
     // The listeners of event 0x1000000 (0x463950): the views manager's views
     if (users_) users_->prepareEnd();
 }
 
-LyN::Objects::ObjectRef* Objects::refMake(LyN::Objects::GameObject& o) {
+LyN::Objects::ObjectRef* Objects::refMake(LyN::Objects::GameObject& object) {
     // A reference made for an object already destroyed (OBJ_ObjRefGet in a gamecode instance's
     // destructor at the flush: the DLL's lists' removals take one, 0x10006150) resolves to null like
     // those destroy() cleared, since the object is freed at the flush
     refs_.push_back(std::make_unique<LyN::Objects::ObjectRef>());
-    refs_.back()->object = o.destroyed ? nullptr : &o;
+    refs_.back()->object = object.destroyed ? nullptr : &object;
 
     return refs_.back().get();
 }
@@ -203,41 +259,47 @@ void Objects::soundObjectEvent(u32 code, const LyN::Objects::GameObject& object)
     if (eventSound_) eventSound_->objectEvent(static_cast<LyN::Sound::System::ObjectEvent>(code), &object);
 }
 
-void Objects::destroy(LyN::Objects::GameObject& o) {
+void Objects::destroy(LyN::Objects::GameObject& object) {
     // 0x632A60: flagged (+0x18 | 2), out of the world's lists, deleted later (0x614290). Its
     // pending changes are dropped; the world drops it at the next flush.
-    o.destroyed = true;
-    for (const auto& r : refs_)
-        if (r->object == &o) r->object = nullptr;
-    o.pendingChanges = 0;
-    changed_.erase(std::remove(changed_.begin(), changed_.end(), &o), changed_.end());
+    object.destroyed = true;
+    for (const auto& ref : refs_)
+        if (ref->object == &object) ref->object = nullptr;
+
+    object.pendingChanges = 0;
+    changed_.erase(std::remove(changed_.begin(), changed_.end(), &object), changed_.end());
 }
 
-void Objects::modifierRelease(std::unique_ptr<LyN::Objects::Modifier> m) {
-    if (!m) return;
-    if (auto* t = dynamic_cast<LyN::Tables::Modifier*>(m.get())) t->teardown();
-    if (worldCallbacks_) worldCallbacks_->remove(m.get());
-    if (users_) users_->modifierDestroyed(m->handle());
-    modifierForget(m.get());
-    releasedModifiers_.push_back(std::move(m));
+void Objects::modifierRelease(std::unique_ptr<LyN::Objects::Modifier> modifier) {
+    if (!modifier) return;
+
+    if (auto* table = dynamic_cast<LyN::Tables::Modifier*>(modifier.get())) table->teardown();
+    if (worldCallbacks_) worldCallbacks_->remove(modifier.get());
+    if (users_) users_->modifierDestroyed(modifier->handle());
+
+    modifierForget(modifier.get());
+    releasedModifiers_.push_back(std::move(modifier));
 }
 
-void Objects::changed(LyN::Objects::GameObject& o, u32 flags) {
+void Objects::changed(LyN::Objects::GameObject& object, u32 flags) {
     // 0x62F3F0: queued when it had no change pending (0x60CEB0)
-    if (o.pendingChanges == 0) changed_.push_back(&o);
-    o.pendingChanges |= flags;
+    if (object.pendingChanges == 0) changed_.push_back(&object);
+    object.pendingChanges |= flags;
 }
 
 void Objects::flush() {
+    // Kept whole (about 100 lines): cutting the destroyed level objects' step (the placement that hides its scene
+    // draws) into a file-local function made the compiler outline a vector's grow path as a new function (wave 5.6a,
+    // cleanup_tucheck.py), so the parity check refuses the cut.
     // 0x610AE0
-    const std::vector<LyN::Objects::GameObject*> list = std::move(changed_);
+    const std::vector<LyN::Objects::GameObject*> changedObjects = std::move(changed_);
     changed_.clear();
-    for (LyN::Objects::GameObject* o : list) {
-        const u32 c = o->pendingChanges;
-        if (c & ~1u) o->stateChange(c & ~1u);
-        if (c & 7) place(*o, true);  // 0x63E1E0
-        if (c & 1) o->stateChange(c & 1);
-        o->pendingChanges = 0;
+    for (LyN::Objects::GameObject* object : changedObjects) {
+        const u32 changes = object->pendingChanges;
+        if (changes & ~kChangeRenderState) object->stateChange(changes & ~kChangeRenderState);
+        if (changes & kChangesThatPlace) place(*object, true);  // 0x63E1E0
+        if (changes & kChangeRenderState) object->stateChange(changes & kChangeRenderState);
+        object->pendingChanges = 0;
     }
 
     // The destroyed objects go (0x632A60 queues them at the world's +0x418C, which 0x6014C0 deletes
@@ -255,68 +317,78 @@ void Objects::flush() {
 
         // (by index: a callback can bring objects in)
         for (size_t i = 0; i < objects_.size(); ++i) {
-            LyN::Objects::GameObject* o = objects_[i].get();
-            if (!o->destroyed || std::find(deleted.begin(), deleted.end(), o) != deleted.end()) continue;
-            deleted.push_back(o);
+            LyN::Objects::GameObject* object = objects_[i].get();
+            if (!object->destroyed || std::find(deleted.begin(), deleted.end(), object) != deleted.end()) continue;
+
+            deleted.push_back(object);
             more = true;
-            soundObjectEvent(0xE, *o);  // 0x6311A0: SLib's event first (the instances that follow it let go)
-            for (const auto& m : o->modifiers()) m->callbacksRun(ai::kCallbackBeforeDestroy);
-            if (o->control & LyN::Objects::GameObject::kControlDestroyRequested)
-                for (const auto& m : o->modifiers()) m->callbacksRun(ai::kCallbackBeforeDestroyRequested);
-            if (o->tableLink && o->tableLink->table) o->tableLink->table->linkForget(*o);
+            // 0x6311A0: SLib's event first (the instances that follow it let go)
+            soundObjectEvent(kSoundEventDestroyed, *object);
+            for (const auto& modifier : object->modifiers()) modifier->callbacksRun(ai::kCallbackBeforeDestroy);
+
+            if (object->control & LyN::Objects::GameObject::kControlDestroyRequested)
+                for (const auto& modifier : object->modifiers())
+                    modifier->callbacksRun(ai::kCallbackBeforeDestroyRequested);
+
+            if (object->tableLink && object->tableLink->table) object->tableLink->table->linkForget(*object);
 
             // Its table's links undone (0x6A0AA0, the table's vt+0x14): its shapes' copies destroyed
             // (they go in this flush too), the objects linked to it let go
-            for (const auto& m : o->modifiers())
-                if (auto* t = dynamic_cast<LyN::Tables::Modifier*>(m.get())) t->teardown();
+            for (const auto& modifier : object->modifiers())
+                if (auto* table = dynamic_cast<LyN::Tables::Modifier*>(modifier.get())) table->teardown();
 
             // Its AI modifiers' teardown (0x7049A0 -> 0x706450(0)) takes their world callbacks out
             // (0x6059A0)
             if (worldCallbacks_)
-                for (const auto& m : o->modifiers()) worldCallbacks_->remove(m.get());
+                for (const auto& modifier : object->modifiers()) worldCallbacks_->remove(modifier.get());
 
             // Each modifier's destructor (0x63E9F0, the modifiers' base part) tells the listeners of
             // event 0x8000000 it goes (0x463F10): the gamecode's paf listeners drop its records.
             // [I] Told here, at the deletion, rather than in the destructors
             if (users_)
-                for (const auto& m : o->modifiers()) users_->modifierDestroyed(m->handle());
+                for (const auto& modifier : object->modifiers()) users_->modifierDestroyed(modifier->handle());
 
             // A COB modifier's destructor (0x6B9A50) frees its sweep-and-prune reference (0xBB66D0): the
             // instance leaves the DYN's pairs
-            for (const auto& m : o->modifiers())
-                if (auto* c = dynamic_cast<LyN::CollisionObject::Modifier*>(m.get())) c->release();
+            for (const auto& modifier : object->modifiers())
+                if (auto* collisionModifier = dynamic_cast<LyN::CollisionObject::Modifier*>(modifier.get()))
+                    collisionModifier->release();
         }
     }
 
     // Out of the level's list too (a picked-up item is the first level object a run destroys), its
     // scene draws hidden from then on (the world drops the object and its visuals with it)
-    for (const LyN::Objects::GameObject* o : level_) {
-        if (!o->destroyed || o->unloaded) continue;
-        LyN::K3D::ObjectPlacement g;
-        g.objectKey = o->key();
-        g.transform = o->matrix;
-        g.sectors = o->sectors;
-        g.lightsVisible = false;
-        for (const auto& m : o->modifiers())
-            if (const auto* v = dynamic_cast<const LyN::K3D::VisualModifier*>(m.get()); v && v->sceneDrawn())
-                g.hiddenVisuals.push_back(v->fileKey());
-            else if (const auto* f = dynamic_cast<const LyN::K3D::LensFlareModifier*>(m.get()))
-                g.lensFlares.push_back({f->fileKey(), false, f->intensity()});  // (its instance goes with it)
-        gone_.push_back(std::move(g));
+    for (const LyN::Objects::GameObject* object : level_) {
+        if (!object->destroyed || object->unloaded) continue;
+
+        LyN::K3D::ObjectPlacement goneObject;
+        goneObject.objectKey = object->key();
+        goneObject.transform = object->matrix;
+        goneObject.sectors = object->sectors;
+        goneObject.lightsVisible = false;
+        for (const auto& modifier : object->modifiers())
+            if (const auto* visual = dynamic_cast<const LyN::K3D::VisualModifier*>(modifier.get());
+                visual && visual->sceneDrawn())
+                goneObject.hiddenVisuals.push_back(visual->fileKey());
+            else if (const auto* flare = dynamic_cast<const LyN::K3D::LensFlareModifier*>(modifier.get()))
+                goneObject.lensFlares.push_back(
+                    {flare->fileKey(), false, flare->intensity()});  // (its instance goes with it)
+        gone_.push_back(std::move(goneObject));
     }
 
     const size_t levelBefore = level_.size(), objectsBefore = objects_.size();
-    level_.erase(
-        std::remove_if(level_.begin(), level_.end(), [](const LyN::Objects::GameObject* o) { return o->destroyed; }),
-        level_.end());
+    level_.erase(std::remove_if(level_.begin(), level_.end(),
+                                [](const LyN::Objects::GameObject* object) { return object->destroyed; }),
+                 level_.end());
 
     // (out of their hierarchies first: 0x62F1D0's lists keep no deleted object)
-    for (const auto& o : objects_)
-        if (o->destroyed) o->hierarchyLeave();
+    for (const auto& object : objects_)
+        if (object->destroyed) object->hierarchyLeave();
+
     objects_.erase(std::remove_if(objects_.begin(), objects_.end(),
-                                  [&](const auto& o) {
-                                      if (!o->destroyed) return false;
-                                      serialObjects_.erase(o->serial);
+                                  [&](const auto& object) {
+                                      if (!object->destroyed) return false;
+                                      serialObjects_.erase(object->serial);
                                       return true;
                                   }),
                    objects_.end());
@@ -326,30 +398,32 @@ void Objects::flush() {
     releasedModifiers_.clear();
 }
 
-void Objects::place(LyN::Objects::GameObject& o, bool changes) const {
+void Objects::place(LyN::Objects::GameObject& object, bool changes) const {
     // 0x63E1E0: an object without a secto mask stays in sector 0 unless its exceptions add
     // sectors; with one, the sectors its volume (+0x64, obj::GameObject::volumeUpdate) overlaps, or
     // without one its position's. A table's shape object (+0x18 & 0x200) isn't placed: it keeps
     // the sectors its copy took from its owner (Tables/TableModifier.h).
-    if (o.ownerSectors) return;
-    const LyN::K3D::SectorList before = o.sectors;
-    const Gear::Vec3 pos{o.matrix.at(0, 3), o.matrix.at(1, 3), o.matrix.at(2, 3)};
-    if (o.volume && sectors_) {
+    if (object.ownerSectors) return;
+
+    const LyN::K3D::SectorList before = object.sectors;
+    const Gear::Vec3 position{object.matrix.at(0, 3), object.matrix.at(1, 3), object.matrix.at(2, 3)};
+    if (object.volume && sectors_) {
         // By its components' volume: a level object's as the scene placed it (K3D/ObjectVolume.h),
         // a run-time object's from its last flag 4 (obj::GameObject::volumeUpdate)
-        o.sectors =
-            LyN::K3D::placeObject(*sectors_, *o.volume, o.control, o.sectoMask, o.sectoExceptions, o.matrix).sectors;
+        object.sectors = LyN::K3D::placeObject(*sectors_, *object.volume, object.control, object.sectoMask,
+                                               object.sectoExceptions, object.matrix)
+                             .sectors;
     } else if (sectors_ && !sectors_->empty()) {
-        o.sectors = sectors_->objectSectors(o.sectoMask, o.sectoExceptions, nullptr, false, pos);
+        object.sectors = sectors_->objectSectors(object.sectoMask, object.sectoExceptions, nullptr, false, position);
     } else {
-        o.sectors = LyN::K3D::SectorList{};
+        object.sectors = LyN::K3D::SectorList{};
     }
 
     // A change hands the modifiers 0x101 (registered again in the new sectors). [I] Not at load
     // (the engine's first placement isn't the exe's 0x610030 path)
-    const bool same =
-        before.count == o.sectors.count && std::equal(before.sector, before.sector + before.count, o.sectors.sector);
-    if (changes && !same) o.stateChange(0x101);
+    const bool same = before.count == object.sectors.count &&
+                      std::equal(before.sector, before.sector + before.count, object.sectors.sector);
+    if (changes && !same) object.stateChange(kChangeSectorsMoved);
 }
 
 void Objects::visualItemsInto(std::vector<LyN::K3D::VisualItem>& out, bool filtered, u32 required, u32 excluded) const {
@@ -360,30 +434,37 @@ void Objects::visualItemsInto(std::vector<LyN::K3D::VisualItem>& out, bool filte
     size_t count = 0;
 
     // (the items are reused from call to call: an item's vectors keep their capacity)
-    auto next = [&]() -> LyN::K3D::VisualItem& {
+    auto nextItem = [&]() -> LyN::K3D::VisualItem& {
         if (count == out.size()) out.emplace_back();
         return out[count++];
     };
-    for (const auto& e : lists_.visuals()) {
-        const LyN::Objects::GameObject* o = e.object;
-        if (o->destroyed) continue;
-        const LyN::K3D::VisualModifier* v = e.modifier;
-        if (!v->itemShown()) continue;
-        if (check) visited.push_back(v);
+
+    for (const auto& entry : lists_.visuals()) {
+        const LyN::Objects::GameObject* object = entry.object;
+        if (object->destroyed) continue;
+
+        const LyN::K3D::VisualModifier* visual = entry.modifier;
+        if (!visual->itemShown()) continue;
+        if (check) visited.push_back(visual);
 
         // (a view's viewport test, 0x47D820, on the bits the item will carry: the others aren't made)
-        if (filtered && ((v->viewportVisibility() & required) != required || (v->viewportVisibility() & excluded) != 0))
+        if (filtered &&
+            ((visual->viewportVisibility() & required) != required || (visual->viewportVisibility() & excluded) != 0))
             continue;
-        LyN::K3D::VisualItem& it = next();
-        v->itemInto(it);
-        if (v->sceneDrawn()) {
+
+        LyN::K3D::VisualItem& item = nextItem();
+        visual->itemInto(item);
+        if (visual->sceneDrawn()) {
             // [I] A level object's visual drawn as an item (its material animation): its
             // object's flags, matrix and dynamic state aren't kept (a level object's are the
             // scene's: its changes aren't flushed), so the scene's rule for its draw
             // (placements) and its object's matrix, sectors and dynamic state stand in
-            it.transform = o->matrix;
-            it.sectors = o->sectors;
-            it.dynamicState = o->dynamicState >= 1 && o->dynamicState <= 4 ? o->dynamicState : 0;
+            item.transform = object->matrix;
+            item.sectors = object->sectors;
+            item.dynamicState =
+                object->dynamicState >= kItemDynamicStateFirst && object->dynamicState <= kItemDynamicStateLast
+                    ? object->dynamicState
+                    : 0;
         }
     }
 
@@ -406,10 +487,11 @@ const std::vector<LyN::Particles::ParticleItem>& Objects::particleItems() const 
     const bool check = ObjectsCheck::enabled();
     std::vector<const LyN::Objects::Modifier*> visited;
     particleItems_.clear();
-    for (const auto& e : lists_.particles()) {
-        if (e.object->destroyed || !e.modifier->registered()) continue;
-        if (check) visited.push_back(e.modifier);
-        particleItems_.push_back(e.modifier->item());
+    for (const auto& entry : lists_.particles()) {
+        if (entry.object->destroyed || !entry.modifier->registered()) continue;
+        if (check) visited.push_back(entry.modifier);
+
+        particleItems_.push_back(entry.modifier->item());
     }
 
     if (check) ObjectsCheck::compare("particleItems", visited, ObjectsCheck::registeredParticles(*this));
@@ -421,10 +503,11 @@ const std::vector<LyN::K3D::TrailItem>& Objects::trailItems() const {
     const bool check = ObjectsCheck::enabled();
     std::vector<const LyN::Objects::Modifier*> visited;
     trailItems_.clear();
-    for (const auto& e : lists_.trails()) {
-        if (e.object->destroyed || !e.modifier->registered()) continue;
-        if (check) visited.push_back(e.modifier);
-        trailItems_.push_back(e.modifier->item());
+    for (const auto& entry : lists_.trails()) {
+        if (entry.object->destroyed || !entry.modifier->registered()) continue;
+        if (check) visited.push_back(entry.modifier);
+
+        trailItems_.push_back(entry.modifier->item());
     }
 
     if (check) ObjectsCheck::compare("trailItems", visited, ObjectsCheck::registeredTrails(*this));
@@ -436,10 +519,11 @@ const std::vector<const LyN::K3D::EffectModifier*>& Objects::effectItems() const
     const bool check = ObjectsCheck::enabled();
     std::vector<const LyN::Objects::Modifier*> visited;
     effectItems_.clear();
-    for (const auto& e : lists_.effects()) {
-        if (e.object->destroyed || !e.modifier->registered()) continue;
-        if (check) visited.push_back(e.modifier);
-        effectItems_.push_back(e.modifier);
+    for (const auto& entry : lists_.effects()) {
+        if (entry.object->destroyed || !entry.modifier->registered()) continue;
+        if (check) visited.push_back(entry.modifier);
+
+        effectItems_.push_back(entry.modifier);
     }
 
     if (check) ObjectsCheck::compare("effectItems", visited, ObjectsCheck::registeredEffects(*this));
@@ -451,8 +535,9 @@ const std::vector<LyN::Events::EventVideoFrame>& Objects::eventVideoFrames() con
     eventVideoFrames_.clear();
 
     // (the events with video tracks only: the others give no frames)
-    for (const auto& e : lists_.videoEvents())
-        if (!e.object->destroyed) e.modifier->videoFramesAppend(eventVideoFrames_);
+    for (const auto& entry : lists_.videoEvents())
+        if (!entry.object->destroyed) entry.modifier->videoFramesAppend(eventVideoFrames_);
+
     if (ObjectsCheck::enabled()) ObjectsCheck::compareVideoFrames(eventVideoFrames_, ObjectsCheck::videoFrames(*this));
 
     return eventVideoFrames_;
@@ -473,17 +558,20 @@ void Objects::renderUpdate(f32 dt, Gear::Vec3 viewBackward) {
     // first draw, even if no bone has moved: 0x632250 queues initial flag 2, delivered to
     // the skeleton by 0x63DB30, then 0x6382C0 -> 0x63DAC0 places the skin.
     for (u32 index : lists_.levelSkeletons()) {
-        const ObjectLists::LevelEntry& e = lists_.level()[index];
-        if (e.object->destroyed) continue;
-        LyN::Skeleton::Modifier* skeleton = e.skeleton;
+        const ObjectLists::LevelEntry& entry = lists_.level()[index];
+        if (entry.object->destroyed) continue;
+
+        LyN::Skeleton::Modifier* skeleton = entry.skeleton;
         if (check) visitedSkeletons.push_back(skeleton);
+
         bool fresh = false;
-        for (u32 i = e.visuals[0]; i < e.visuals[1]; i++) {
+        for (u32 i = entry.visuals[0]; i < entry.visuals[1]; i++) {
             LyN::K3D::VisualModifier* visual = lists_.levelVisuals()[i];
             if (!visual->sceneDrawn()) continue;
             if (check) visitedSkeletons.push_back(visual);
             if (!visual->skinned() || visual->skinPosed()) continue;
             if (!skeleton->posed() && !visual->drawnAsItem()) continue;
+
             visual->skinPosedSet();
             fresh = true;
         }
@@ -497,16 +585,17 @@ void Objects::renderUpdate(f32 dt, Gear::Vec3 viewBackward) {
     const LyN::Objects::GameObject* current = nullptr;
     bool skip = false;
     for (size_t i = 0; i < lists_.renderUpdates().size(); i++) {
-        const ObjectLists::RenderUpdateEntry e = lists_.renderUpdates()[i];
-        if (e.object != current) {
-            current = e.object;
+        const ObjectLists::RenderUpdateEntry entry = lists_.renderUpdates()[i];
+        if (entry.object != current) {
+            current = entry.object;
             skip = current->destroyed;
         }
 
         if (skip) continue;
-        if (check) visitedUpdates.push_back(e.modifier);
-        if (e.trail) e.trail->setViewBackward(viewBackward);
-        e.modifier->renderUpdate(dt);
+        if (check) visitedUpdates.push_back(entry.modifier);
+        if (entry.trail) entry.trail->setViewBackward(viewBackward);
+
+        entry.modifier->renderUpdate(dt);
     }
 
     if (check) {
@@ -524,19 +613,20 @@ const std::vector<LyN::K3D::LightItem>& Objects::lightItems() const {
     const bool check = ObjectsCheck::enabled();
     std::vector<const LyN::Objects::Modifier*> visited;
     lightItems_.clear();
-    for (const auto& e : lists_.lights()) {
+    for (const auto& entry : lists_.lights()) {
         // Lights rendered from load are already in the scene's static light list. A level
         // light hidden at load is absent from that list, but OBJ_ControlRenderSet can register
         // its modifier later (0x630B40 -> 0x63DB30 -> 0x759340), as MDF_ControlRenderSet can a
         // light whose file doesn't render (0x752BE0 -> 0x6375C0). Take that registered item
         // through the same live visibility path as a duplicated object's light.
-        const LyN::Objects::GameObject* o = e.object;
-        const bool sceneLights = o->level && (o->control & LyN::Objects::kControlRenderInit);
-        const LyN::K3D::LightModifier* l = e.modifier;
+        const LyN::Objects::GameObject* object = entry.object;
+        const bool sceneLights = object->level && (object->control & LyN::Objects::kControlRenderInit);
+        const LyN::K3D::LightModifier* light = entry.modifier;
 
-        if (!l->registered() || (sceneLights && l->fileRendered())) continue;
-        if (check) visited.push_back(l);
-        lightItems_.push_back(l->item());
+        if (!light->registered() || (sceneLights && light->fileRendered())) continue;
+        if (check) visited.push_back(light);
+
+        lightItems_.push_back(light->item());
     }
 
     if (check) ObjectsCheck::compare("lightItems", visited, ObjectsCheck::registeredLights(*this));

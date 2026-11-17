@@ -8,14 +8,20 @@
 #include "Events/EventModifier.h"
 #include "K3D/Scene.h"
 
-// ObjectLists (header): see the parts below.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   ObjectLists.h                     (no class of its own)
-//   ObjectsCheck.h                    (no class of its own)
+// ObjectLists (header): the world's per-kind lists of its objects' modifiers, and the check that compares them with
+// the original sweeps.
+//   ModifierKind   the bits a modifier's kinds are made of (what the sweeps ask for), worked out once per modifier.
+//   ObjectLists    the lists themselves (visuals, particles, trails, effects, video events, lights, render updates,
+//                  and the level objects' lights, flares, visuals and skeletons), rebuilt when something came or went.
+//   ObjectsCheck   ZD_CHECK_OBJECT_LISTS=1: the original dynamic_cast sweeps, kept as the reference (the check is a
+//                  friend of Objects, which calls it only when enabled()).
+// Was: object_lists.h / object_lists.cpp (ObjectLists), objects_check.h / objects_check.cpp (ObjectsCheck).
+// Docs: docs/performance_report.md (the per-frame sweeps).
 
-namespace LyN::Objects {}  // namespace LyN::Objects
-
+// Own forward declaration first, then the foreign ones, then the code block.
+namespace LyN::World {
+class Objects;
+}  // namespace LyN::World
 namespace LyN::Objects {
 class GameObject;
 class Modifier;
@@ -29,16 +35,16 @@ class VisualModifier;
 }  // namespace LyN::K3D
 namespace LyN::Events {
 class EventModifier;
-}
+}  // namespace LyN::Events
 namespace LyN::RenderParams {
 class Modifier;
-}
+}  // namespace LyN::RenderParams
 namespace LyN::Skeleton {
 class Modifier;
-}
+}  // namespace LyN::Skeleton
 namespace LyN::Particles {
 class Modifier;
-}
+}  // namespace LyN::Particles
 
 namespace LyN::World {
 
@@ -87,8 +93,10 @@ public:
     struct LevelEntry {
         LyN::Objects::GameObject* object;
         LyN::RenderParams::Modifier* renderParams;  // its last render-parameter modifier, null for none
-        LyN::Skeleton::Modifier* skeleton;  // its last skeleton, null for none
-        u32 lights[2], flares[2], visuals[2];
+        LyN::Skeleton::Modifier* skeleton;          // its last skeleton, null for none
+        u32 lights[2];                              // [begin, end) into levelLights()
+        u32 flares[2];                              // [begin, end) into levelFlares()
+        u32 visuals[2];                             // [begin, end) into levelVisuals()
     };
 
     // The kinds of one modifier (ModifierKind): from its class the first time, then the stored answer
@@ -141,18 +149,6 @@ private:
     std::vector<std::pair<u32, const LyN::Objects::GameObject*>> levelKeys_;  // (key, object), by key, then level order
 };
 
-}  // namespace LyN::World
-
-namespace LyN::Objects {}  // namespace LyN::Objects
-
-namespace LyN::Objects {
-class Modifier;
-}
-
-namespace LyN::World {
-
-class Objects;
-
 // ZD_CHECK_OBJECT_LISTS=1 (World/ObjectLists.cpp): the original per-frame sweeps of the world's objects, each a
 // dynamic_cast per modifier, kept as the reference the per-kind lists (World/ObjectLists.h) are compared with, every
 // time a sweep runs. A friend of Objects, which calls it only when enabled().
@@ -181,5 +177,3 @@ public:
 };
 
 }  // namespace LyN::World
-
-namespace LyN::Objects {}  // namespace LyN::Objects

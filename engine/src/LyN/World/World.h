@@ -9,14 +9,25 @@
 #include "Gear/Types.h"
 #include "Gear/Math/Math.h"
 
-// World (header): HdrSettings, PostProcessSettings, RenderSettings, RenderParams, World, Sector, Portal, SectorBlock.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   World.h                           HdrSettings, PostProcessSettings, RenderSettings, RenderParams, World
-//   WorldCallbacks.h                  (no class of its own)
-//   Sector.h                          Sector, Portal, SectorBlock
+// Worlds (.wor) and their render settings, as the exe loads them. Four parts, in this order:
+//   1. the render settings a world (or a render-parameter volume, .rdp) carries: HdrSettings, PostProcessSettings,
+//      RenderSettings, RenderParams (parseRenderParams);
+//   2. the sector block after them: SectorFlags, Sector, Portal, SectorBlock (readSectors);
+//   3. World, what a .wor holds (parse);
+//   4. WorldCallbacks, the gamecode's callbacks by event of the world's frame.
+// Was: world.h (the render settings and World), sector.h (the sector block), world_callbacks.h (WorldCallbacks).
+// Specs: docs/formats/world.md, docs/formats/postprocess.md.
 
 namespace LyN::World {
+
+// Defaults of the render settings that are bit patterns (0x48A7A0).
+namespace RenderDefaults {
+constexpr u32 kColorWhite = 0xFFFFFFFF;         // bytes R, G, B, A all 255
+constexpr u32 kColorGrey = 0xFF808080;          // bytes R, G, B = 128, A = 255
+constexpr u8 kViewportsAll = 0xFF;              // +2: every viewport
+constexpr u32 kGroupsAll = 0x3FFFFFFF;          // +0x10: every parameter group (RenderSettings::groups)
+constexpr u32 kFogFlagSmog = 0x20;              // +0xFC: the default fog flags switch the smog on (bit 0 is the fog)
+}  // namespace RenderDefaults
 
 // HDR block of the render settings (0x47A920). Only the labelled vectors are named; the
 // scalars are kept in file order until their consumers are found.
@@ -56,9 +67,9 @@ struct PostProcessSettings {
     // Bloom depth fog (+0x24, version >= 0x1F; ENABLE_BLOOM_DEPTH_FOG): blends the scene toward
     // a colour ramped by the bloom, by view depth, and scales the bloom merge. Bloom group.
     bool depthFog = false;          // +0x24
-    u32 fogBloomRange = 0xFFFFFFFF; // +0xBC: bytes r, g, b: bloom value where the ramp ends
+    u32 fogBloomRange = RenderDefaults::kColorWhite; // +0xBC: bytes r, g, b: bloom value where the ramp ends
     u32 fogColorLow = 0;            // +0xB4: ramp colour at bloom 0
-    u32 fogColorHigh = 0xFFFFFFFF;  // +0xB8: ramp colour at the range
+    u32 fogColorHigh = RenderDefaults::kColorWhite;  // +0xB8: ramp colour at the range
     f32 fogSaturation = 1;          // +0xC0
     f32 bloomMergeScale = 1;        // +0xC4: multiplies the bloom in the merge
     f32 fogDensity = 1;             // +0xC8: exponent on the depth ramp
@@ -111,9 +122,9 @@ struct RenderSettings {
     // remap + saturation, 0x800 noise, 0x4000000 vignette, 0x8000000 fullscreen colour,
     // 0x10000000 chromatic aberration (see postprocess.md for the full list).
     u8 priority = 0;              // +1
-    u8 viewports = 0xFF;          // +2
+    u8 viewports = RenderDefaults::kViewportsAll;  // +2
     u8 layer = 0;                 // +4: stacking order of render-parameter volumes (0x6ACED0)
-    u32 groups = 0x3FFFFFFF;      // +0x10
+    u32 groups = RenderDefaults::kGroupsAll;  // +0x10
     f32 fadeIn = 0, fadeOut = 0;  // +8, +0xC: seconds for a group to cross-fade to / away from this block
     u32 color9C = 0;      // +0x9C: the background (FillHole, 0x4BCA80) colour, bytes R, G, B (group 0x2)
     u32 ambient = 0;      // +0xA0 -> ps_GlobalLighting.f4_Ambient (bytes R, G, B)
@@ -125,7 +136,7 @@ struct RenderSettings {
     // instance's +0xC0), which scales its lightmap's scale and offset or its SH (0x5AF630, 0x522550)
     f32 precompGroups[4] = {1, 1, 1, 1};
     f32 envIntensity = 1; // +0xC0: environment light multiplier (f4_ViewBoxCenter.w, 0x4B1490)
-    u32 rimColor = 0xFFFFFFFF;  // +0xC4 -> ps_GlobalLighting.f4_rimColor
+    u32 rimColor = RenderDefaults::kColorWhite;  // +0xC4 -> ps_GlobalLighting.f4_rimColor
 
     // 0x489B10: ambient occlusion (group 0x8). The third word at +0xD0 is saved but the
     // PC view setter only consumes the switch and contrast (0x480C82, 0x480C8F).
@@ -149,11 +160,11 @@ struct RenderSettings {
 
     // Fog and smog (0x47A650, settings +0xFC; group 0x4). Every shipped block is version 7.
     struct Fog {
-        u32 flags = 0x20;             // +0xFC: 1 fog, 0x20 smog, 0x40000000 smog debug
-        u32 color = 0xFF808080;       // +0x100: bytes R, G, B, A (no gamma)
+        u32 flags = RenderDefaults::kFogFlagSmog;  // +0xFC: 1 fog, 0x20 smog, 0x40000000 smog debug
+        u32 color = RenderDefaults::kColorGrey;  // +0x100: bytes R, G, B, A (no gamma)
         f32 density = 0;              // +0x108: k; the fog lets through (1 - k/10000)^metres
         f32 maxFog = 0;               // +0x10C: m; at most this much fog
-        u32 color2 = 0xFF808080;      // +0x104 (no PC reader found)
+        u32 color2 = RenderDefaults::kColorGrey;  // +0x104 (no PC reader found)
         f32 smogDensity = 10;         // +0x110
         f32 smogPower = 1;            // +0x114
         f32 smogTexScale[2] = {0.1f, 0.1f};  // +0x118, +0x11C
@@ -199,11 +210,6 @@ struct RenderParams {
 
 RenderParams parseRenderParams(const LyN::Resource::Resource& resource);  // throws core::LoadError
 
-// A world's sectors and portals: the block after the render settings in a .wor's section 1
-// (0x6EA230, called from zd_WOR_Load when the settings have a version). Only the areas'
-// `*_SECTO` worlds have any (11 worlds, 344 sectors, 340 portals); every other world stores an
-// empty block. What the engine does with them is K3D/Visibility.h. Format notes:
-// docs/formats/world.md (Sectors).
 // Bits of pt_Sec->flags, as 0x6028F0 hands them to the visibility manager.
 namespace SectorFlags {
 constexpr u32 kUsed = 0x1;           // the sector exists (0x6EB110 registers only these)
@@ -237,6 +243,11 @@ struct Portal {
     Gear::Vec3 vertices[4]; // at_Vertex[0..3]
 };
 
+// A world's sectors and portals: the block after the render settings in a .wor's section 1
+// (0x6EA230, called from zd_WOR_Load when the settings have a version). Only the areas'
+// `*_SECTO` worlds have any (11 worlds, 344 sectors, 340 portals); every other world stores an
+// empty block. What the engine does with them is K3D/Visibility.h. Format notes:
+// docs/formats/world.md (Sectors).
 struct SectorBlock {
     u32 version = 0;        // 12 in every shipped world
     std::vector<Sector> sectors;
@@ -293,13 +304,15 @@ public:
     void remove(const LyN::Objects::Modifier* aiModifier);
 
 private:
+    static constexpr u32 kListCount = 64;  // the world's callback lists (+0x9B6C)
+
     struct Callback {  // 0x24 bytes
         u32 event = 0;
         LyN::Objects::Modifier* aiModifier = nullptr;
         ai::ModifierCallback callback = nullptr;
     };
 
-    std::vector<Callback> lists_[64];  // each newest first
+    std::vector<Callback> lists_[kListCount];  // each newest first
 };
 
 }  // namespace LyN::World
