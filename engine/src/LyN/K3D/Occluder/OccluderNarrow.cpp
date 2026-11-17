@@ -1,6 +1,6 @@
 #include <cstring>
 
-#include "K3D/Occluder/occluder.h"
+#include "K3D/Occluder/Occluder.h"
 
 namespace LyN::K3D {
 

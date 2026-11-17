@@ -1194,7 +1194,7 @@ address,size,module,cluster,status,evidence (first citation),note,gap
 0x5f7790,0xb0,slib,Mix group and mix object classes,MIRRORED,engine/src/LyN/Sound/SLib/Resources/Smx.cpp:21,,
 0x5f7840,0x20,slib,Mix group and mix object classes,TRIVIAL,,,
 0x5f7860,0x20,slib,Mix group and mix object classes,TRIVIAL,,,
-0x5f7880,0x10,slib,Mix group and mix object classes,MIRRORED,engine/src/LyN/K3D/MaterialAnimation/material_anim_layer.h:18,,
+0x5f7880,0x10,slib,Mix group and mix object classes,MIRRORED,engine/src/LyN/K3D/MaterialAnimation/MaterialAnimation.h:179,,
 0x5f7890,0x50,slib,Mix group and mix object classes,TRIVIAL,,,
 0x5f78e0,0x130,slib,Mix group and mix object classes,HELPER,,,
 0x5f7a10,0x2f0,slib,Mix group and mix object classes,UNATTRIBUTED,,,

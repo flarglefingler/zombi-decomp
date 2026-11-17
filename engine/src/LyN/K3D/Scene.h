@@ -13,11 +13,11 @@
 #include "Events/TrackList.h"
 #include "K3D/Curve.h"
 #include "K3D/LensFlare.h"
-#include "K3D/Occluder/occluder_file.h"
+#include "K3D/Occluder/OccluderFile.h"
 #include "K3D/Lights.h"
 #include "K3D/Textures.h"
 #include "K3D/Material.h"
-#include "K3D/MaterialAnimation/material_anim.h"
+#include "K3D/MaterialAnimation/MaterialAnimation.h"
 #include "K3D/ObjectVolume.h"
 #include "K3D/Visibility.h"
 #include "K3D/Visual/visual.h"
@@ -302,7 +302,7 @@ struct VisualItem {
     Gear::Vec3 skinPosition;  // +0x40: its Hips' world position, where the SH are sampled (0x4D04E0)
     std::vector<f32> palette;  // this frame's matrices, 3 float4 per skin bone (0x5199A0)
 
-    // Its material animation instances (vi +0xD4, K3D/MaterialAnimation/material_anim.h): a part whose .mat entry has
+    // Its material animation instances (vi +0xD4, K3D/MaterialAnimation/MaterialAnimation.h): a part whose .mat entry has
     // one draws its layers instead of the material's (0x4EAAA0: the entry clamped to the last, the
     // first instance registered for it)
     std::vector<MatAnimDraw> matAnims;

@@ -25,7 +25,7 @@
 #include "Gear/Logging/Log.h"
 #include "Bink/BinkPlayer.h"
 #include "K3D/Textures.h"
-#include "K3D/GpuSprite/sprite_pack_manager.h"
+#include "K3D/GpuSprite/SpritePack.h"
 #include "Particles/ParticleSystem.h"
 
 namespace Host::Render {
@@ -714,7 +714,7 @@ struct DrawItem {
     u32 paletteBytes = 0;  // what of it the draw reads
     f32 maxZ = 1;
 
-    // A run-time object's layer of a material animation instance (K3D/MaterialAnimation/material_anim.h): its
+    // A run-time object's layer of a material animation instance (K3D/MaterialAnimation/MaterialAnimation.h): its
     // SplashRabbids values (f4_Curves at its own clock, f4_Color.w), which replace the material's
     const LyN::K3D::MatAnimDraw::Layer* matAnim = nullptr;
 

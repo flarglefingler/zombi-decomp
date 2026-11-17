@@ -101,7 +101,7 @@ A scan of `engine/src` as it is today (about 2,000 files; a line-by-line pattern
 | `Rabbids/Bunnies` | 143 | 333 |  |
 | all | 6117 | 1828 | 371 decompiler names, 14 snake_case locals, 6 snake_case functions |
 
-Notes on the counts: *names of 1 to 3 letters* counts declarations of a local, a parameter or a loop variable whose name is one to three letters and not one of the allowed ones (`i j k x y z w t u v n m a b c d f p q r s`, and the plain words `dt id it ok fn ptr end pos rot min max len key idx out src dst tmp ref ctx cmd buf obj mat tex sum rgb dir box row col pad log map set vec ang rad top low mid old fix run now`); *unnamed hex literals* are in the gamecode only, outside `constexpr`, `kName =`, enums and hash lines (the largest groups are the icon tables, the save records' type words, the generic-action ids and the menu button codes); *decompiler names* are `fVarN`, `local_X`, `param_N`, `in_`, `unaff_` (all 371 sites are in `LyN/K3D/Occluder`, the occluder's polygon code, `OccluderNarrow` and `occluder.cpp`); *snake_case free functions* are the six `libm_sse2_*` of `CRuntime`, which spell the CRT's own exports (`__libm_sse2_powf`): a name the original has, so they stay unless the register says otherwise; the *snake_case locals* are the same decompiler locals and two others. The scan finds no `FUN_`, `DAT_` or `sub_` name.
+Notes on the counts: *names of 1 to 3 letters* counts declarations of a local, a parameter or a loop variable whose name is one to three letters and not one of the allowed ones (`i j k x y z w t u v n m a b c d f p q r s`, and the plain words `dt id it ok fn ptr end pos rot min max len key idx out src dst tmp ref ctx cmd buf obj mat tex sum rgb dir box row col pad log map set vec ang rad top low mid old fix run now`); *unnamed hex literals* are in the gamecode only, outside `constexpr`, `kName =`, enums and hash lines (the largest groups are the icon tables, the save records' type words, the generic-action ids and the menu button codes); *decompiler names* are `fVarN`, `local_X`, `param_N`, `in_`, `unaff_` (all 371 sites are in `LyN/K3D/Occluder`, the occluder's polygon code, `OccluderNarrow` and the old `occluder` source, now `Occluder`); *snake_case free functions* are the six `libm_sse2_*` of `CRuntime`, which spell the CRT's own exports (`__libm_sse2_powf`): a name the original has, so they stay unless the register says otherwise; the *snake_case locals* are the same decompiler locals and two others. The scan finds no `FUN_`, `DAT_` or `sub_` name.
 
 Five sites per kind:
 
@@ -135,7 +135,7 @@ Five sites per kind:
 - `LyN/MotionLibrary/Collision/CollideConvex.cpp:383` (LyN/MotionLibrary): `const V4 out_n = -m;`
 - `LyN/K3D/Occluder/OccluderNarrow.cpp:37` (LyN/K3D): `f32 local_c = 0, local_38 = 0, local_3c = 0, local_68 = 0, param_2 = 0;`
 - `LyN/K3D/Occluder/OccluderNarrow.cpp:39` (LyN/K3D): `bool local_40 = false;`
-- `LyN/K3D/Occluder/occluder.cpp:167` (LyN/K3D): `f32 local_c = fVar9 * fVar11 + fVar10;`
+- `LyN/K3D/Occluder/Occluder.cpp:174` (LyN/K3D): `f32 local_c = fVar9 * fVar11 + fVar10;`
 
 **snake_case free functions** (6); five sites, from the five families with the most:
 
@@ -846,6 +846,8 @@ Batches (about 50 sources each, cut between groups): **5.3a** (37 sources: `Scen
 
 **Status (5.3a merged, 2026-11-17)**: `Scene` (its header takes the `Assets` cache's `AssetCache`), `EffectModifier` (with `Trail`), `LensFlare`, `Textures` and `WorldVisuals` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.3a"); every file of the batch is built without `-ffp-contract=off`, so no group is mixed. **`Lights` is not merged with `LightModifier`**: the modifier's header includes `Scene.h` and `Objects/modifier.h`, which reach the occluder headers, and those include the light header; merged, the pair would be a cycle (an include graph over the contracted headers shows it as the only cycle the batch's merges make), so the two files keep their parts (`Lights`, `LightModifier`: renamed only, the CSV rows say so). `LensFlare` went through a temporary name (the target differs from the old `lensflare` source by case only); `Scene.h` puts `AssetCache` before its first user. `Curve`, `Material`, `ObjectVolume` and `RenderParamsManager` only keep their names. The rewrite (22 files, 6,319 to 7,659 lines) cut one function, `parseLight`; `buildScene` stays whole (the cut changed the compiled code).
 
+**Status (5.3b merged, 2026-11-17)**: `ShapeSpriteGen`, `SpritePack`, `MaterialAnimation`, `MaterialAnimationProjector`, `Occluder` and `OccluderFile` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.3b"). **The `Occluder` / `OccluderSelect` groups of the table are regrouped**: the three occluder headers would include each other, so `Occluder` holds `occluder` and `occlusion_view`, `OccluderFile` holds `occluder_file` and `hull`, and `OccluderSelect` is the old `occluder_select` alone (renamed). `ShapeSpriteGen` and `SpritePack` are mixed groups (the flagged `shape_sprite_gen` and `sprite_pack` with unflagged neighbours that have no float operation): merged flagged, equal by assembly in every float instruction. `Visibility`, `VisibilityInspect` and `OccluderNarrow` only keep their names.
+
 Groups (the folder is the target's folder; a file that only moves is not listed):
 
 `LyN/K3D/`
@@ -877,8 +879,8 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `Occluder` | 910 | `hull` 223; `occluder` 568; `occluder_file` 119 |  |
-| `OccluderSelect` | 631 | `occluder_select` 318; `occlusion_view` 313 |  |
+| `Occluder` | 910 | `hull` 223; `occluder` 568; `occluder_file` 119 | regrouped (5.3b, an include cycle): `Occluder` = `occluder` + `occlusion_view`, `OccluderFile` = `occluder_file` + `hull` |
+| `OccluderSelect` | 631 | `occluder_select` 318; `occlusion_view` 313 | regrouped (5.3b): `occluder_select` alone; `occlusion_view` is in `Occluder` |
 
 `LyN/K3D/Visual/`
 

@@ -9,9 +9,9 @@
 
 #include "AiNative/curves.h"
 #include "BigFile/Archive.h"
-#include "K3D/MaterialAnimation/material_anim_commands.h"
+#include "K3D/MaterialAnimation/MaterialAnimation.h"
 #include "K3D/EffectModifier.h"
-#include "K3D/GpuSprite/sprite_pack_manager.h"
+#include "K3D/GpuSprite/SpritePack.h"
 #include "Events/EventModifier.h"
 #include "K3D/Scene.h"
 #include "Objects/GameObject.h"
@@ -384,13 +384,13 @@ public:
     // [I] The K3D render's update of the objects' registered items (obj::Modifier::renderUpdate:
     // the particle systems' steps, 0x538420; the material animations' layers, 0x529FF0 -> 0x52A470),
     // once a frame after the flush, with the frame's dt; first the render list's material-animation
-    // messages the frame posted (0xB60CF0 at the render's start, K3D/MaterialAnimation/material_anim_commands.h).
+    // messages the frame posted (0xB60CF0 at the render's start, K3D/MaterialAnimation/MaterialAnimation.h).
     void renderUpdate(f32 dt, Gear::Vec3 viewBackward);
 
-    // The render list the MATANIM natives post to (K3D/MaterialAnimation/material_anim_commands.h)
+    // The render list the MATANIM natives post to (K3D/MaterialAnimation/MaterialAnimation.h)
     LyN::K3D::MatAnimCommands& matAnimCommands() { return matAnimCommands_; }
 
-    // The GPU sprite packs (the device's DAT_00D941D0, K3D/GpuSprite/sprite_pack_manager.h), which
+    // The GPU sprite packs (the device's DAT_00D941D0, K3D/GpuSprite/SpritePack.h), which
     // the shape sprite generators fill in renderUpdate and which advance by its dt after them
     LyN::K3D::SpritePackManager& spritePacks() { return spritePacks_; }
     const LyN::K3D::SpritePackManager& spritePacks() const { return spritePacks_; }

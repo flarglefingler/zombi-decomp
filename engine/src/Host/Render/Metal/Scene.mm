@@ -25,7 +25,7 @@ void Renderer::Impl::updateSectors(const Camera& cam, const Gear::Mat4& vp, f32 
         if (depthCull.distance > 0) sc.farDistance = depthCull.distance;
 
         // The sectors' occluders (0x4A1FE0 with the device camera, 0x4A5860): the view's matrices from this camera
-        // (K3D/Occluder/occlusion_view.h). The shadow views and the sun's cascades don't take them [I]: their
+        // (K3D/Occluder/Occluder.h). The shadow views and the sun's cascades don't take them [I]: their
         // device cameras aren't traced.
         LyN::K3D::OcclusionView occlusion;
         if (debug.occluders && sectorSystem->occluderCount() > 0) {

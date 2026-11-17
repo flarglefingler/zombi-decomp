@@ -3,7 +3,7 @@
 #include <array>
 #include <vector>
 
-#include "K3D/Occluder/occluder.h"
+#include "K3D/Occluder/Occluder.h"
 
 // What the visibility manager does with the occluders as a view enters a sector (0x4A1FE0): the
 // ones in the sector are gathered (0x4A1E60), pruned against each other (0x4A52E0) and the first

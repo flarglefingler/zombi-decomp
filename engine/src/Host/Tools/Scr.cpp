@@ -13,7 +13,7 @@
 #include "BigFile/Archive.h"
 #include "AiNative/ClassRegistrator.h"
 #include "AiNative/AiNativeModifier.h"
-#include "K3D/MaterialAnimation/material_anim_commands.h"
+#include "K3D/MaterialAnimation/MaterialAnimation.h"
 #include "K3D/EffectModifier.h"
 #include "K3D/Visibility.h"
 #include "K3D/Visual/visual_modifier.h"

@@ -4,7 +4,7 @@
 #include "Camera/View.h"
 #include "Dynamics/DynamicsModifier.h"
 #include "Input/Input.h"
-#include "K3D/MaterialAnimation/material_anim_natives.h"
+#include "K3D/MaterialAnimation/MaterialAnimationProjector.h"
 #include "Events/EventNatives.h"
 #include "K3D/WorldVisuals.h"
 #include "K3D/LightModifier.h"

@@ -1,7 +1,7 @@
 #include "Script/Registry.h"
 
 #include "Camera/natives.h"
-#include "K3D/MaterialAnimation/material_anim_natives.h"
+#include "K3D/MaterialAnimation/MaterialAnimationProjector.h"
 #include "K3D/Visual/natives.h"
 #include "Math/MathNatives.h"
 #include "Objects/ObjectNatives.h"

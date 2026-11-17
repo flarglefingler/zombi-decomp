@@ -1,4 +1,4 @@
-#include "K3D/Occluder/occluder_select.h"
+#include "K3D/Occluder/OccluderSelect.h"
 
 #include <algorithm>
 #include <cmath>

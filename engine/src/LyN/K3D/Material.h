@@ -220,7 +220,7 @@ struct MaterialLayer {
     } selfIllum;
 
     // K3D_material_GPUSprite ("GPU Sprite Material", material/GPUSprite.fx; vtable 0xC6DF78, 400
-    // bytes): the GPU sprite packs' sprites (K3D/GpuSprite/sprite_pack.h). Load 0x4FC000, defaults
+    // bytes): the GPU sprite packs' sprites (K3D/GpuSprite/SpritePack.h). Load 0x4FC000, defaults
     // 0x4FB760; the draw setup 0x4FB890 and the per-frame update 0x4FC9B0 turn these into defines
     // and constants (docs/formats/gpu_sprite.md). Texture slot 0 the diffuse (+0x60, enable +0x64).
     struct GpuSprite {
@@ -358,7 +358,7 @@ struct MaterialLayer {
 
     // K3D_material_Projector (material/ProjectorMaterial.fx, "Projector"; vtable 0xC6E250, 0x450
     // bytes): the blood of the zombies' wounds, a layer that draws only the projections a material
-    // animation instance's copy of it is given (MATANIM_AddProjDesc; K3D/MaterialAnimation/material_anim_projector.h).
+    // animation instance's copy of it is given (MATANIM_AddProjDesc; K3D/MaterialAnimation/MaterialAnimationProjector.h).
     // Load 0x4FE480, defaults 0x4FDCB0; the draw setup 0x4FDDB0 turns these into defines and
     // constants. Texture slots: 0 the diffuse (+0x54, colour +0x5C, enable +0x58), 1 the normal map
     // (+0x70, colour +0x78, enable +0x74), in textureSlots / slotParams. Only the zombies' two library

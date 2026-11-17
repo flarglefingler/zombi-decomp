@@ -6,7 +6,7 @@
 
 #include "Gear/InlineVec.h"
 #include "Gear/Math/Math.h"
-#include "K3D/Occluder/occluder_select.h"
+#include "K3D/Occluder/OccluderSelect.h"
 #include "World/World.h"
 
 // Sector visibility, after K3D_VisibilityManager (0x47BFF0, DAT_00D93DCC): the render side of
@@ -60,7 +60,7 @@ struct SectorCamera {
     f32 nearDistance = 0.05f;  // DAT_00D93D64 (frustum +0xA4): how close to a portal counts as at it
     f32 farDistance = 3000;    // DAT_00D93CA4: 1.05 x the depth from the near to the far plane
 
-    // The view's occlusion state (manager matrices, near plane, direction; K3D/Occluder/occluder.h). Without
+    // The view's occlusion state (manager matrices, near plane, direction; K3D/Occluder/Occluder.h). Without
     // it the traversal gathers no occluders.
     const OcclusionView* occlusion = nullptr;
 

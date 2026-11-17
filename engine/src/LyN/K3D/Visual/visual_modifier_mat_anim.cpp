@@ -1,11 +1,11 @@
 // The visual modifier's render instance and its material animation instances (vi +0xD4; k3d/
-// material_anim/material_anim.h): MATANIM_CreateInstanceAnim's 0x4D0B30, MATANIM_CustomBitsGet's 0x4D2610,
+// material_anim/MaterialAnimation.h): MATANIM_CreateInstanceAnim's 0x4D0B30, MATANIM_CustomBitsGet's 0x4D2610,
 // VIS_MaterialGet, and the instances' update by the render collection (0x529FF0 -> 0x52A470).
 // docs/formats/material.md, Material animation instances.
 #include <algorithm>
 
 #include "Gear/InlineVec.h"
-#include "K3D/MaterialAnimation/material_anim_commands.h"
+#include "K3D/MaterialAnimation/MaterialAnimation.h"
 #include "K3D/Visual/visual_modifier.h"
 #include "Objects/GameObject.h"
 #include "World/Objects.h"

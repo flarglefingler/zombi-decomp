@@ -5,7 +5,7 @@
 #include <vector>
 
 #include "BigFile/Archive.h"
-#include "K3D/MaterialAnimation/material_anim.h"
+#include "K3D/MaterialAnimation/MaterialAnimation.h"
 #include "K3D/Scene.h"
 #include "Objects/modifier.h"
 
@@ -114,7 +114,7 @@ public:
     // instead of allocated again (the world's per-frame list keeps its items, World/Objects.h)
     void itemInto(VisualItem& out) const;
 
-    // What a Projector layer's projections follow (K3D/MaterialAnimation/material_anim_projector.h: 0x4FD980, 0x4FE8D0):
+    // What a Projector layer's projections follow (K3D/MaterialAnimation/MaterialAnimationProjector.h: 0x4FD980, 0x4FE8D0):
     // the render instance's matrix (vi +0x20), and, with a skin binding (vi +0xB0), its buffer's
     // (+0x58: the skeleton's owner matrices) bone `rank` and its matrix (+0x00, the skeleton's
     // object's). False without a binding; [I] a rank past the skeleton's bones (the exe reads past
@@ -125,7 +125,7 @@ public:
     // Tools: the skeleton its skin binding draws with (+0xB0's +0x58), null without a binding
     const LyN::Skeleton::Modifier* skinSkeleton() const { return binding_ ? binding_->skeleton : nullptr; }
 
-    // Material animations (K3D/MaterialAnimation/material_anim.h; K3D/Visual/visual_modifier_mat_anim.cpp). The instances live
+    // Material animations (K3D/MaterialAnimation/MaterialAnimation.h; K3D/Visual/visual_modifier_mat_anim.cpp). The instances live
     // with the render instance (vi +0xD4, 0x4EAD20: (instance, .mat entry) pairs in the order they were
     // registered); the run-time materials and the render list are its object's world's (wor::Objects).
     // The .mat its parts' materials come from: the .vii's (vi +0x94), else its visual's (+0x98's +0x14);

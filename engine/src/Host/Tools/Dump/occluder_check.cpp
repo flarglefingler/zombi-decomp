@@ -8,9 +8,9 @@
 #include <string>
 #include <vector>
 
-#include "K3D/Occluder/hull.h"
-#include "K3D/Occluder/occlusion_view.h"
-#include "K3D/Occluder/occluder_select.h"
+#include "K3D/Occluder/OccluderFile.h"
+#include "K3D/Occluder/Occluder.h"
+#include "K3D/Occluder/OccluderSelect.h"
 
 namespace Host::Tools {
 

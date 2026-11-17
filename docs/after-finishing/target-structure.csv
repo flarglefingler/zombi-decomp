@@ -507,16 +507,16 @@ engine/src/lyn/k3d/display_viewport.cpp,engine/src/LyN/Camera/View.cpp,merge-int
 engine/src/lyn/k3d/display_viewport.h,engine/src/LyN/Camera/View.h,merge-into,Camera/View,LyN::Camera,merge 2/3
 engine/src/lyn/k3d/effect_modifier.cpp,engine/src/LyN/K3D/EffectModifier.cpp,move,,LyN::K3D,
 engine/src/lyn/k3d/effect_modifier.h,engine/src/LyN/K3D/EffectModifier.h,move,,LyN::K3D,
-engine/src/lyn/k3d/gpu_sprite/shape_sprite_gen.cpp,engine/src/LyN/K3D/GpuSprite/ShapeSpriteGen.cpp,merge-into,K3D/GpuSprite/ShapeSpriteGen,LyN::K3D,merge 1/3
-engine/src/lyn/k3d/gpu_sprite/shape_sprite_gen.h,engine/src/LyN/K3D/GpuSprite/ShapeSpriteGen.h,merge-into,K3D/GpuSprite/ShapeSpriteGen,LyN::K3D,merge 1/3
-engine/src/lyn/k3d/gpu_sprite/shape_sprite_gen_file.cpp,engine/src/LyN/K3D/GpuSprite/ShapeSpriteGen.cpp,merge-into,K3D/GpuSprite/ShapeSpriteGen,LyN::K3D,merge 2/3
-engine/src/lyn/k3d/gpu_sprite/shape_sprite_gen_file.h,engine/src/LyN/K3D/GpuSprite/ShapeSpriteGen.h,merge-into,K3D/GpuSprite/ShapeSpriteGen,LyN::K3D,merge 2/3
-engine/src/lyn/k3d/gpu_sprite/shape_sprite_gen_modifier.cpp,engine/src/LyN/K3D/GpuSprite/ShapeSpriteGen.cpp,merge-into,K3D/GpuSprite/ShapeSpriteGen,LyN::K3D,merge 3/3
-engine/src/lyn/k3d/gpu_sprite/shape_sprite_gen_modifier.h,engine/src/LyN/K3D/GpuSprite/ShapeSpriteGen.h,merge-into,K3D/GpuSprite/ShapeSpriteGen,LyN::K3D,merge 3/3
-engine/src/lyn/k3d/gpu_sprite/sprite_pack.cpp,engine/src/LyN/K3D/GpuSprite/SpritePack.cpp,merge-into,K3D/GpuSprite/SpritePack,LyN::K3D,merge 1/2
-engine/src/lyn/k3d/gpu_sprite/sprite_pack.h,engine/src/LyN/K3D/GpuSprite/SpritePack.h,merge-into,K3D/GpuSprite/SpritePack,LyN::K3D,merge 1/2
-engine/src/lyn/k3d/gpu_sprite/sprite_pack_manager.cpp,engine/src/LyN/K3D/GpuSprite/SpritePack.cpp,merge-into,K3D/GpuSprite/SpritePack,LyN::K3D,merge 2/2
-engine/src/lyn/k3d/gpu_sprite/sprite_pack_manager.h,engine/src/LyN/K3D/GpuSprite/SpritePack.h,merge-into,K3D/GpuSprite/SpritePack,LyN::K3D,merge 2/2
+engine/src/lyn/k3d/gpu_sprite/shape_sprite_gen.cpp,engine/src/LyN/K3D/GpuSprite/ShapeSpriteGen.cpp,move,,LyN::K3D,merged in wave 5 (merge 1/3)
+engine/src/lyn/k3d/gpu_sprite/shape_sprite_gen.h,engine/src/LyN/K3D/GpuSprite/ShapeSpriteGen.h,move,,LyN::K3D,merged in wave 5 (merge 1/3)
+engine/src/lyn/k3d/gpu_sprite/shape_sprite_gen_file.cpp,engine/src/LyN/K3D/GpuSprite/ShapeSpriteGen.cpp,move,,LyN::K3D,merged in wave 5 (merge 2/3)
+engine/src/lyn/k3d/gpu_sprite/shape_sprite_gen_file.h,engine/src/LyN/K3D/GpuSprite/ShapeSpriteGen.h,move,,LyN::K3D,merged in wave 5 (merge 2/3)
+engine/src/lyn/k3d/gpu_sprite/shape_sprite_gen_modifier.cpp,engine/src/LyN/K3D/GpuSprite/ShapeSpriteGen.cpp,move,,LyN::K3D,merged in wave 5 (merge 3/3)
+engine/src/lyn/k3d/gpu_sprite/shape_sprite_gen_modifier.h,engine/src/LyN/K3D/GpuSprite/ShapeSpriteGen.h,move,,LyN::K3D,merged in wave 5 (merge 3/3)
+engine/src/lyn/k3d/gpu_sprite/sprite_pack.cpp,engine/src/LyN/K3D/GpuSprite/SpritePack.cpp,move,,LyN::K3D,merged in wave 5 (merge 1/2)
+engine/src/lyn/k3d/gpu_sprite/sprite_pack.h,engine/src/LyN/K3D/GpuSprite/SpritePack.h,move,,LyN::K3D,merged in wave 5 (merge 1/2)
+engine/src/lyn/k3d/gpu_sprite/sprite_pack_manager.cpp,engine/src/LyN/K3D/GpuSprite/SpritePack.cpp,move,,LyN::K3D,merged in wave 5 (merge 2/2)
+engine/src/lyn/k3d/gpu_sprite/sprite_pack_manager.h,engine/src/LyN/K3D/GpuSprite/SpritePack.h,move,,LyN::K3D,merged in wave 5 (merge 2/2)
 engine/src/lyn/k3d/lensflare.cpp,engine/src/LyN/K3D/LensFlare.cpp,move,,LyN::K3D,merged in wave 5 (merge 1/2)
 engine/src/lyn/k3d/lensflare.h,engine/src/LyN/K3D/LensFlare.h,move,,LyN::K3D,merged in wave 5 (merge 1/2)
 engine/src/lyn/k3d/lensflare_modifier.cpp,engine/src/LyN/K3D/LensFlare.cpp,move,,LyN::K3D,merged in wave 5 (merge 2/2)
@@ -529,31 +529,31 @@ engine/src/lyn/k3d/lightmap.cpp,engine/src/LyN/K3D/Textures.cpp,move,,LyN::K3D,m
 engine/src/lyn/k3d/lightmap.h,engine/src/LyN/K3D/Textures.h,move,,LyN::K3D,merged in wave 5 (merge 2/4)
 engine/src/lyn/k3d/material.cpp,engine/src/LyN/K3D/Material.cpp,move,,LyN::K3D,
 engine/src/lyn/k3d/material.h,engine/src/LyN/K3D/Material.h,move,,LyN::K3D,
-engine/src/lyn/k3d/material_anim/material_anim.cpp,engine/src/LyN/K3D/MaterialAnimation/MaterialAnimation.cpp,merge-into,K3D/MaterialAnimation/MaterialAnimation,LyN::K3D,merge 1/3
-engine/src/lyn/k3d/material_anim/material_anim.h,engine/src/LyN/K3D/MaterialAnimation/MaterialAnimation.h,merge-into,K3D/MaterialAnimation/MaterialAnimation,LyN::K3D,merge 1/3
-engine/src/lyn/k3d/material_anim/material_anim_commands.cpp,engine/src/LyN/K3D/MaterialAnimation/MaterialAnimation.cpp,merge-into,K3D/MaterialAnimation/MaterialAnimation,LyN::K3D,merge 2/3
-engine/src/lyn/k3d/material_anim/material_anim_commands.h,engine/src/LyN/K3D/MaterialAnimation/MaterialAnimation.h,merge-into,K3D/MaterialAnimation/MaterialAnimation,LyN::K3D,merge 2/3
-engine/src/lyn/k3d/material_anim/material_anim_layer.cpp,engine/src/LyN/K3D/MaterialAnimation/MaterialAnimation.cpp,merge-into,K3D/MaterialAnimation/MaterialAnimation,LyN::K3D,merge 3/3
-engine/src/lyn/k3d/material_anim/material_anim_layer.h,engine/src/LyN/K3D/MaterialAnimation/MaterialAnimation.h,merge-into,K3D/MaterialAnimation/MaterialAnimation,LyN::K3D,merge 3/3
-engine/src/lyn/k3d/material_anim/material_anim_natives.cpp,engine/src/LyN/K3D/MaterialAnimation/MaterialAnimationProjector.cpp,merge-into,K3D/MaterialAnimation/MaterialAnimationProjector,LyN::K3D,merge 1/2
-engine/src/lyn/k3d/material_anim/material_anim_natives.h,engine/src/LyN/K3D/MaterialAnimation/MaterialAnimationProjector.h,merge-into,K3D/MaterialAnimation/MaterialAnimationProjector,LyN::K3D,merge 1/2
-engine/src/lyn/k3d/material_anim/material_anim_projector.cpp,engine/src/LyN/K3D/MaterialAnimation/MaterialAnimationProjector.cpp,merge-into,K3D/MaterialAnimation/MaterialAnimationProjector,LyN::K3D,merge 2/2
-engine/src/lyn/k3d/material_anim/material_anim_projector.h,engine/src/LyN/K3D/MaterialAnimation/MaterialAnimationProjector.h,merge-into,K3D/MaterialAnimation/MaterialAnimationProjector,LyN::K3D,merge 2/2
+engine/src/lyn/k3d/material_anim/material_anim.cpp,engine/src/LyN/K3D/MaterialAnimation/MaterialAnimation.cpp,move,,LyN::K3D,merged in wave 5 (merge 1/3)
+engine/src/lyn/k3d/material_anim/material_anim.h,engine/src/LyN/K3D/MaterialAnimation/MaterialAnimation.h,move,,LyN::K3D,merged in wave 5 (merge 1/3)
+engine/src/lyn/k3d/material_anim/material_anim_commands.cpp,engine/src/LyN/K3D/MaterialAnimation/MaterialAnimation.cpp,move,,LyN::K3D,merged in wave 5 (merge 2/3)
+engine/src/lyn/k3d/material_anim/material_anim_commands.h,engine/src/LyN/K3D/MaterialAnimation/MaterialAnimation.h,move,,LyN::K3D,merged in wave 5 (merge 2/3)
+engine/src/lyn/k3d/material_anim/material_anim_layer.cpp,engine/src/LyN/K3D/MaterialAnimation/MaterialAnimation.cpp,move,,LyN::K3D,merged in wave 5 (merge 3/3)
+engine/src/lyn/k3d/material_anim/material_anim_layer.h,engine/src/LyN/K3D/MaterialAnimation/MaterialAnimation.h,move,,LyN::K3D,merged in wave 5 (merge 3/3)
+engine/src/lyn/k3d/material_anim/material_anim_natives.cpp,engine/src/LyN/K3D/MaterialAnimation/MaterialAnimationProjector.cpp,move,,LyN::K3D,merged in wave 5 (merge 1/2)
+engine/src/lyn/k3d/material_anim/material_anim_natives.h,engine/src/LyN/K3D/MaterialAnimation/MaterialAnimationProjector.h,move,,LyN::K3D,merged in wave 5 (merge 1/2)
+engine/src/lyn/k3d/material_anim/material_anim_projector.cpp,engine/src/LyN/K3D/MaterialAnimation/MaterialAnimationProjector.cpp,move,,LyN::K3D,merged in wave 5 (merge 2/2)
+engine/src/lyn/k3d/material_anim/material_anim_projector.h,engine/src/LyN/K3D/MaterialAnimation/MaterialAnimationProjector.h,move,,LyN::K3D,merged in wave 5 (merge 2/2)
 engine/src/lyn/k3d/natives.cpp,engine/src/LyN/K3D/WorldVisuals.cpp,move,,LyN::K3D,merged in wave 5 (merge 2/3)
 engine/src/lyn/k3d/natives.h,engine/src/LyN/K3D/WorldVisuals.h,move,,LyN::K3D,merged in wave 5 (merge 2/3)
 engine/src/lyn/k3d/object_volume.cpp,engine/src/LyN/K3D/ObjectVolume.cpp,move,,LyN::K3D,
 engine/src/lyn/k3d/object_volume.h,engine/src/LyN/K3D/ObjectVolume.h,move,,LyN::K3D,
-engine/src/lyn/k3d/occluder/hull.cpp,engine/src/LyN/K3D/Occluder/Occluder.cpp,merge-into,K3D/Occluder/Occluder,LyN::K3D,merge 3/3
-engine/src/lyn/k3d/occluder/hull.h,engine/src/LyN/K3D/Occluder/Occluder.h,merge-into,K3D/Occluder/Occluder,LyN::K3D,merge 3/3
-engine/src/lyn/k3d/occluder/occluder.cpp,engine/src/LyN/K3D/Occluder/Occluder.cpp,merge-into,K3D/Occluder/Occluder,LyN::K3D,merge 1/3
-engine/src/lyn/k3d/occluder/occluder.h,engine/src/LyN/K3D/Occluder/Occluder.h,merge-into,K3D/Occluder/Occluder,LyN::K3D,merge 1/3
-engine/src/lyn/k3d/occluder/occluder_file.cpp,engine/src/LyN/K3D/Occluder/Occluder.cpp,merge-into,K3D/Occluder/Occluder,LyN::K3D,merge 2/3
-engine/src/lyn/k3d/occluder/occluder_file.h,engine/src/LyN/K3D/Occluder/Occluder.h,merge-into,K3D/Occluder/Occluder,LyN::K3D,merge 2/3
+engine/src/lyn/k3d/occluder/hull.cpp,engine/src/LyN/K3D/Occluder/OccluderFile.cpp,move,,LyN::K3D,merged in wave 5 (merge 2/2)
+engine/src/lyn/k3d/occluder/hull.h,engine/src/LyN/K3D/Occluder/OccluderFile.h,move,,LyN::K3D,merged in wave 5 (merge 2/2)
+engine/src/lyn/k3d/occluder/occluder.cpp,engine/src/LyN/K3D/Occluder/Occluder.cpp,move,,LyN::K3D,merged in wave 5 (merge 1/2)
+engine/src/lyn/k3d/occluder/occluder.h,engine/src/LyN/K3D/Occluder/Occluder.h,move,,LyN::K3D,merged in wave 5 (merge 1/2)
+engine/src/lyn/k3d/occluder/occluder_file.cpp,engine/src/LyN/K3D/Occluder/OccluderFile.cpp,move,,LyN::K3D,merged in wave 5 (merge 1/2)
+engine/src/lyn/k3d/occluder/occluder_file.h,engine/src/LyN/K3D/Occluder/OccluderFile.h,move,,LyN::K3D,merged in wave 5 (merge 1/2)
 engine/src/lyn/k3d/occluder/occluder_narrow.cpp,engine/src/LyN/K3D/Occluder/OccluderNarrow.cpp,move,,LyN::K3D,
-engine/src/lyn/k3d/occluder/occluder_select.cpp,engine/src/LyN/K3D/Occluder/OccluderSelect.cpp,merge-into,K3D/Occluder/OccluderSelect,LyN::K3D,merge 1/2
-engine/src/lyn/k3d/occluder/occluder_select.h,engine/src/LyN/K3D/Occluder/OccluderSelect.h,merge-into,K3D/Occluder/OccluderSelect,LyN::K3D,merge 1/2
-engine/src/lyn/k3d/occluder/occlusion_view.cpp,engine/src/LyN/K3D/Occluder/OccluderSelect.cpp,merge-into,K3D/Occluder/OccluderSelect,LyN::K3D,merge 2/2
-engine/src/lyn/k3d/occluder/occlusion_view.h,engine/src/LyN/K3D/Occluder/OccluderSelect.h,merge-into,K3D/Occluder/OccluderSelect,LyN::K3D,merge 2/2
+engine/src/lyn/k3d/occluder/occluder_select.cpp,engine/src/LyN/K3D/Occluder/OccluderSelect.cpp,move,,LyN::K3D,wave 5.3b: regrouped: Occluder + OccluderSelect + OccluderFile in one header would be an include cycle (Visibility.h -> occluder_select.h -> occluder.h; occluder_file.h -> ObjectVolume.h -> Visibility.h)
+engine/src/lyn/k3d/occluder/occluder_select.h,engine/src/LyN/K3D/Occluder/OccluderSelect.h,move,,LyN::K3D,wave 5.3b: regrouped: Occluder + OccluderSelect + OccluderFile in one header would be an include cycle (Visibility.h -> occluder_select.h -> occluder.h; occluder_file.h -> ObjectVolume.h -> Visibility.h)
+engine/src/lyn/k3d/occluder/occlusion_view.cpp,engine/src/LyN/K3D/Occluder/Occluder.cpp,move,,LyN::K3D,merged in wave 5 (merge 2/2)
+engine/src/lyn/k3d/occluder/occlusion_view.h,engine/src/LyN/K3D/Occluder/Occluder.h,move,,LyN::K3D,merged in wave 5 (merge 2/2)
 engine/src/lyn/k3d/render_list.cpp,engine/src/LyN/K3D/WorldVisuals.cpp,move,,LyN::K3D,merged in wave 5 (merge 3/3)
 engine/src/lyn/k3d/render_list.h,engine/src/LyN/K3D/WorldVisuals.h,move,,LyN::K3D,merged in wave 5 (merge 3/3)
 engine/src/lyn/k3d/render_params_manager.cpp,engine/src/LyN/K3D/RenderParamsManager.cpp,move,,LyN::K3D,

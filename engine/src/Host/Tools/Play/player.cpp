@@ -235,7 +235,7 @@
 #include "Particles/ParticleModifier.h"
 #include "Gear/Math/CrtRand.h"
 #include "Gear/Logging/Log.h"
-#include "K3D/GpuSprite/shape_sprite_gen_modifier.h"
+#include "K3D/GpuSprite/ShapeSpriteGen.h"
 #include "K3D/Scene.h"
 #include "K3D/Visual/visual_modifier.h"
 #include "Math/matrix.h"

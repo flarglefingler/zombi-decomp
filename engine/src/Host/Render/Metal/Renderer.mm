@@ -1204,7 +1204,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
                 state.pipeline(d.palette ? sfxGBufferSkinned : sfxGBuffer);
                 const SfxMaterial& m = *d.material->sfx;
                 SfxUniforms u = sfxUniforms(m, d.uniforms, ForwardLights{}, false, precompFactor(d));
-                if (d.matAnim) {  // an instance's values (K3D/MaterialAnimation/material_anim.h)
+                if (d.matAnim) {  // an instance's values (K3D/MaterialAnimation/MaterialAnimation.h)
                     std::copy(d.matAnim->curves, d.matAnim->curves + 4, u.curves);
                     u.color[3] = d.matAnim->colorAlpha;
                 }

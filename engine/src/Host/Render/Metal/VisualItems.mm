@@ -4,7 +4,7 @@
 // skeleton bound it (docs/formats/visual.md, Skinned meshes), and with the depth range of draw mask
 // 0x100. The G-buffer pass draws them after the scene's opaque and alpha-tested draws, the spot
 // shadow maps after the scene's casters. A part whose .mat entry has a material animation instance
-// (K3D/MaterialAnimation/material_anim.h) draws the instance's active layers instead of its material's.
+// (K3D/MaterialAnimation/MaterialAnimation.h) draws the instance's active layers instead of its material's.
 // Every layer draws in the pass its class and settings pick, as the scene's do (the draw loop is the
 // same for every render instance, 0x5A6EA0): SplashRabbids of blend mode 0 in the G-buffer after the
 // scene's (tech_GBuffer); the other SplashRabbids and the forward BasicRabbids (a transparency, +0x58:

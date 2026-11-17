@@ -5,7 +5,7 @@
 #include <utility>
 
 #include "Gear/Logging/Log.h"
-#include "K3D/MaterialAnimation/material_anim_commands.h"
+#include "K3D/MaterialAnimation/MaterialAnimation.h"
 #include "Objects/GameObject.h"
 #include "Skeleton/SkeletonModifier.h"
 

@@ -1,11 +1,22 @@
-#include "K3D/GpuSprite/shape_sprite_gen.h"
+#include "K3D/GpuSprite/ShapeSpriteGen.h"
 
 #include <algorithm>
 #include <bit>
 
 #include "Gear/Math/Random.h"
-#include "K3D/GpuSprite/sprite_pack_manager.h"
+#include "K3D/GpuSprite/SpritePack.h"
 #include "K3D/Scene.h"
+#include "Camera/View.h"
+#include "Objects/GameObject.h"
+#include "Objects/modifier_header.h"
+#include "World/Objects.h"
+
+// ShapeSpriteGen (source): see the parts below.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   shape_sprite_gen.cpp               (no class of its own)
+//   shape_sprite_gen_file.cpp          (no class of its own)
+//   shape_sprite_gen_modifier.cpp      (no class of its own)
 
 namespace LyN::K3D {
 
@@ -347,6 +358,233 @@ void ShapeSpriteGen::update(const Gear::Mat4& world, u32 viewportMask, const std
             packs.submit(batch, n, mtaKey, mat, viewportMask);  // 0x498F30
             done += n;
         }
+    }
+}
+
+namespace {
+
+Gear::Vec3 readVec3(LyN::Resource::Reader& r) {
+    Gear::Vec3 v;
+    v.x = r.readF32();
+    v.y = r.readF32();
+    v.z = r.readF32();
+
+    return v;
+}
+
+// 0xC15F50: one subsystem, over the defaults of 0xC150B0
+ShapeSpriteGenFile::Subsystem readSubsystem(LyN::Resource::Reader& r, u32 version) {
+    ShapeSpriteGenFile::Subsystem s;
+    s.materialIndex = r.readU8();  // +4
+    if (version != 0) {
+        s.rate = r.readF32();    // +8 (and +0xC, the current rate)
+        s.radius = r.readF32();  // +0x10
+        if (version > 2) {
+            s.ahead = r.readF32();  // +0x18
+            s.fade = r.readF32();   // +0x1C
+        }
+
+        if (version > 1) {
+            s.flags = r.readU32();                 // +0
+            s.positionOffsetMin = readVec3(r);     // "m_positionOffsetMin"
+            s.positionOffsetMax = readVec3(r);     // "m_positionOffsetMax"
+            s.initSpeedMin = readVec3(r);          // "m_initSpeedMin"
+            s.initSpeedMax = readVec3(r);          // "m_initSpeedMax"
+            s.lifeMin = r.readF32();               // +0x60
+            s.lifeMax = r.readF32();               // +0x64
+            s.scaleMin[0] = r.readF32();           // "m_scaleMin"
+            s.scaleMin[1] = r.readF32();
+            s.scaleMax[0] = r.readF32();           // "m_scaleMax"
+            s.scaleMax[1] = r.readF32();
+            s.color = r.readU32();                 // +0x6C
+        }
+
+        if (version > 4) s.innerRadius = r.readF32();  // +0x14
+        if (version > 6) s.id = r.readU32();           // +0x70
+    }
+
+    if (version < 6) s.flags |= 8;
+    return s;
+}
+
+// 0xC15A50: a part's triangles, its area and its box
+ShapeSpriteGenFile::Part readPart(LyN::Resource::Reader& r) {
+    ShapeSpriteGenFile::Part p;
+    p.triangles.resize(r.readU32());
+    for (ShapeSpriteGenFile::Triangle& t : p.triangles) {
+        t.a = readVec3(r);
+        t.b = readVec3(r);
+        t.c = readVec3(r);
+        t.area = r.readF32();   // +0x24
+        t.start = r.readF32();  // +0x28
+    }
+
+    p.area = r.readF32();  // +0xC
+    p.min = readVec3(r);   // +0x1C
+    p.max = readVec3(r);   // +0x28
+    return p;
+}
+
+}  // namespace
+
+ShapeSpriteGenFile parseShapeSpriteGen(const LyN::Resource::Resource& resource) {
+    resource.expectTag("SSG");
+    LyN::Resource::Reader r(resource.data());
+
+    // The modifier header (0x6ECC80): magic 0xC0DEC0DE, mu16_MDF_Version 4, mu32_Flags,
+    // u16Type 0x56, mu16_ID and the prefab reference
+    if (r.readU32() != 0xC0DEC0DEu) throw Gear::LoadError("SSG: no modifier header");
+    if (r.readU16() != 4) throw Gear::LoadError("SSG: modifier header version");
+    r.skip(4 + 2 + 2 + 4);
+
+    // The visual item's block (u32 0x014E4235, u32 0xFFFF, u16 0x0103, u32 0 in every shipped
+    // file; [I] its reader isn't traced, nothing here uses it)
+    r.skip(14);
+
+    // 0xC15DF0
+    ShapeSpriteGenFile f;
+    f.version = r.readU32();
+    const size_t materialAt = r.pos();
+    f.materialListKey = resource.keyAt(materialAt, r.readU32());  // 0xC16600, +0x14
+    const u32 count = f.version < 4 ? 1 : r.readU32();
+    for (u32 i = 0; i < count; i++) f.subsystems.push_back(readSubsystem(r, f.version));
+    if (f.version != 0) {
+        f.shapeKey = resource.keyAt(r.pos(), r.readU32());
+
+        // 0xC15830: the parts, then the shape's box
+        f.parts.resize(r.readU32());
+        for (ShapeSpriteGenFile::Part& p : f.parts) p = readPart(r);
+        f.min = readVec3(r);  // +0x18
+        f.max = readVec3(r);  // +0x24
+    }
+
+    if (r.remaining()) throw Gear::LoadError(Gear::format("SSG: %zu trailing bytes", r.remaining()));
+    return f;
+}
+
+namespace {
+// The generator item's viewport mask (+0x1C): 0xFFFF from its constructor (0x4D06D0), which no
+// command of the class changes (its vt+0x5C, the viewport visibility, is 0xBC68D0's nothing)
+constexpr u32 kViewportMask = 0xFFFF;
+}  // namespace
+
+std::vector<ShapeSpriteGen::View> generatorViews() {
+    std::vector<ShapeSpriteGen::View> views;
+    for (size_t i = 0; i < LyN::Camera::kViewCount && views.size() < 4; i++) {
+        const LyN::Camera::View* v = LyN::Camera::view(i);
+        if (!v || (v->flags & 0x80) || (v->flags & 0x1800)) continue;
+
+        // The camera object's matrix (our columns X, Y, Z, T): the render view's third row is its
+        // Y, the sight, the fourth its translation
+        const Gear::Mat4& m = v->matrix;
+        views.push_back({{m.m[12], m.m[13], m.m[14]}, {m.m[4], m.m[5], m.m[6]}});
+    }
+
+    return views;
+}
+
+ShapeSpriteGenModifier::ShapeSpriteGenModifier(u32 fileKey, u32 objectKey, u32 headerFlags,
+                                               std::shared_ptr<const ShapeSpriteGenFile> file)
+    : LyN::Objects::Modifier(kComponent, fileKey, objectKey), headerFlags_(headerFlags), file_(std::move(file)) {}
+
+ShapeSpriteGenModifier::~ShapeSpriteGenModifier() {
+    if (commands_ && generator_) commands_->forget(generator_.get());
+}
+
+std::unique_ptr<ShapeSpriteGenModifier> ShapeSpriteGenModifier::load(const LyN::BigFile::Library& library, u32 key,
+                                                                     u32 objectKey) {
+    auto bytes = library.read(key);
+    if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", key));
+    const LyN::Resource::Resource r(std::move(*bytes));
+    const LyN::Objects::ModifierHeader header = LyN::Objects::readModifierHeader(r);
+
+    return std::make_unique<ShapeSpriteGenModifier>(key, objectKey, header.flags,
+                                                    std::make_shared<const ShapeSpriteGenFile>(parseShapeSpriteGen(r)));
+}
+
+std::unique_ptr<LyN::Objects::Modifier> ShapeSpriteGenModifier::copy() const {
+    auto m = std::make_unique<ShapeSpriteGenModifier>(fileKey(), objectKey(), headerFlags_, file_);
+    m->setId(id());
+    return m;
+}
+
+ShapeSpriteGen* ShapeSpriteGenModifier::generatorMake() const {
+    // 0x76FFB0: the item (0x4D0790) and its K3D_ShapeSpriteGen (0xC15020) with the file's data
+    if (!generator_ && owner()) generator_ = std::make_unique<ShapeSpriteGen>(file_, owner()->world().assets());
+    return generator_.get();
+}
+
+void ShapeSpriteGenModifier::init() {
+    // 0x76FE90
+    appliedSet((headerFlags_ & 1) != 0);   // 0x63EBC0: +0xC bit 2 from the header's bit 0
+    renderedSet((headerFlags_ & 4) != 0);  // and bit 8 from its bit 2
+    const LyN::Objects::GameObject* o = owner();
+    ShapeSpriteGen* g = generatorMake();
+    if (!o || !g) return;
+    registered_ = (o->control & LyN::Objects::GameObject::kControlApplied) && applied();
+    g->reset();  // the item's visual's vt+0xC (0xC152E0)
+}
+
+void ShapeSpriteGenModifier::renderUpdate(f32 dt) {
+    if (!registered_ || !generator_) return;
+    LyN::Objects::GameObject* o = owner();
+    generator_->update(o->matrix, kViewportMask, generatorViews(), dt, o->world().spritePacks());
+}
+
+void ShapeSpriteGenModifier::post(u32 parameter, u32 index, u32 bits) {
+    // The render command list's message 0x100C01 to the visual (0xB60BA0), run at the render's
+    // next start (0xB60CF0 -> vt+4, 0xC16270)
+    ShapeSpriteGen* g = generatorMake();
+    if (!g) return;
+    commands_ = &owner()->world().matAnimCommands();
+    commands_->postWords(
+        g, [](void* generator, u32 p, u32 i, u32 b) { static_cast<ShapeSpriteGen*>(generator)->command(p, i, b); }, g,
+        parameter, index, bits);
+}
+
+void ShapeSpriteGenModifier::seti(u64 key, i64 value) {
+    // 0x835000
+    if ((key & 0xFFFF) == 2) post(0x1A, u32(key >> 16), value != 0 ? 1u : 0u);  // 0xC16680
+}
+
+void ShapeSpriteGenModifier::setf(u64 key, f32 value) {
+    // 0x834F70
+    const u32 param = u32(key & 0xFFFF);
+    if (param == 1)
+        post(3, u32(key >> 16), std::bit_cast<u32>(value));       // 0xC166D0
+    else if (param == 6)
+        post(5, u32(key >> 16), std::bit_cast<u32>(value));  // 0xC16730
+}
+
+i64 ShapeSpriteGenModifier::geti(u64 key) const {
+    // 0x834ED0 (the item made first, 0x770060)
+    const ShapeSpriteGen* g = generatorMake();
+    if (!g) return 0;
+    const u32 index = u32(key >> 16);
+    switch (key & 0xFFFF) {
+        case 2:
+            return g->on(index) ? 1 : 0;  // 0xC15700
+        case 3:
+            return g->subsystemCount();   // +0x34
+        case 4:
+            return g->id(index);          // 0xC15810
+        default:
+            return 0;
+    }
+}
+
+f32 ShapeSpriteGenModifier::getf(u64 key) const {
+    // 0x834E60 (the item made first)
+    const ShapeSpriteGen* g = generatorMake();
+    if (!g) return 0.0f;
+    const u32 index = u32(key >> 16);
+    switch (key & 0xFFFF) {
+        case 1:
+            return g->rate(index);      // 0xC157D0
+        case 5:
+            return g->baseRate(index);  // 0xC157F0
+        default:
+            return 0.0f;
     }
 }
 

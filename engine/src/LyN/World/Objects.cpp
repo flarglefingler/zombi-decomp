@@ -19,7 +19,7 @@
 #include "K3D/LightModifier.h"
 #include "K3D/LensFlare.h"
 #include "K3D/EffectModifier.h"
-#include "K3D/GpuSprite/shape_sprite_gen_modifier.h"
+#include "K3D/GpuSprite/ShapeSpriteGen.h"
 #include "Events/EventModifier.h"
 #include "K3D/Visual/visual_modifier.h"
 #include "UserManager/UserManager.h"
