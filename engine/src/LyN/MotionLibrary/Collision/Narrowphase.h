@@ -10,13 +10,15 @@
 #include "MotionLibrary/Collision/Contacts.h"
 #include "MotionLibrary/Math.h"
 
-// Narrowphase (header): NarrowPhase, FilterMasks, CollisionPair.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   narrowphase.h                      NarrowPhase
-//   collision_dispatcher.h             (no class of its own)
-//   collision_filter.h                 FilterMasks
-//   collision_pair.h                   CollisionPair
+// Narrowphase (header): the narrowphase and the types it hands to the pair routines.
+//   - NarrowPhase: the contact records and the zones' overlap records of the pairs the broadphase reports, updated
+//     once per step (0x88AFC0).
+//   - collideShapes: the pair routine by shape type (0x906720's table), with the swapped orders.
+//   - FilterMasks and collisionFilter: whether two blocks of masks let their bodies collide (0x88B750).
+//   - CollisionPair: two shapes with their world frames, as the routines take them.
+// Was: narrowphase.h (NarrowPhase), collision_dispatcher.h (collideShapes), collision_filter.h (FilterMasks,
+// collisionFilter), collision_pair.h (CollisionPair).
+// Specified in docs/formats/motion_library.md 3, 8.2, 8.4, 8.5, 8.6.
 
 namespace LyN::MotionLibrary {
 
@@ -64,10 +66,10 @@ private:
 
     // The zones' overlaps (MotionLibrary/Collision/Narrowphase.cpp)
     void createOverlap(const PairEntry& pair);                     // 0x88DF90
-    void updateOverlap(const PairEntry& pair, OverlapRecord& r);  // 0x88D900
-    void freeParted();        // 0x88BFE0
-    void fileNewOverlaps();   // 0x88CF30
-    void sweepOverlaps();     // 0x88C4C0
+    void updateOverlap(const PairEntry& pair, OverlapRecord& record);  // 0x88D900
+    void freeParted();                // 0x88BFE0
+    void fileNewOverlaps();           // 0x88CF30
+    void sweepOverlaps();             // 0x88C4C0
     void removeOverlaps(Body& body);  // 0x88C800's second loop
 
     std::map<std::pair<u32, u32>, std::unique_ptr<ContactRecord>> records_;
@@ -85,28 +87,31 @@ private:
 // The pair routines by shape type (0x906720 fills the table, 0x88C150 reads it: table[A.type × 8 +
 // B.type], types 2..7; docs/formats/motion_library.md 8.4). A pair whose routine is written for
 // the other order calls it with the pair swapped and swaps the contacts back (0x90F220). Returns
-// the contacts' count, at most `max`.
+// the contacts' count, at most `maxContacts`.
 //
 // [I] Every pair is in but type 7's (the heightfield's: no .mtn shape is of that type), which gives
 // no contact (docs/deviations.md T53).
-u32 collideShapes(const CollisionPair& pair, Contact* out, u32 max);
+u32 collideShapes(const CollisionPair& pair, Contact* out, u32 maxContacts);
+
+// A block of masks: a proxy's ORs or a shape entry's (group bit, rules, local group bit, local rules)
+struct FilterMasks {
+    u64 group = 0;
+    u64 rules = 0;
+    u32 localGroup = 0;
+    u32 localRules = 0;
+};
 
 // 0x88B750: whether two blocks of masks (a proxy's ORs or a shape entry's: group bit, rules, local
 // group bit, local rules) let their bodies collide (docs/formats/motion_library.md 8.2). Two bodies
 // of different entities need a group in the other's rules; of one entity, their local groups and
 // rules too, or those alone when `localOnly` (never set).
-struct FilterMasks {
-    u64 group = 0, rules = 0;
-    u32 localGroup = 0, localRules = 0;
-};
-
 inline bool collisionFilter(const FilterMasks& a, const FilterMasks& b, bool sameEntity, bool localOnly) {
-    const bool grp = (a.rules & b.group) != 0 || (b.rules & a.group) != 0;
-    const bool loc = (a.localGroup & b.localRules) != 0 || (a.localRules & b.localGroup) != 0;
-    if (!sameEntity) return grp;
-    if (localOnly) return loc;
+    const bool groupsAllow = (a.rules & b.group) != 0 || (b.rules & a.group) != 0;
+    const bool localGroupsAllow = (a.localGroup & b.localRules) != 0 || (a.localRules & b.localGroup) != 0;
+    if (!sameEntity) return groupsAllow;
+    if (localOnly) return localGroupsAllow;
 
-    return grp && loc;
+    return groupsAllow && localGroupsAllow;
 }
 
 // Two shapes as the narrowphase hands them to a pair routine (0x88D0B0's block at [EBP−0x150],
@@ -115,7 +120,8 @@ inline bool collisionFilter(const FilterMasks& a, const FilterMasks& b, bool sam
 // routines (+0x88, always set) and the hulls' edge-edge axes (+0x89, from either body's +0x6E
 // flag 0x40).
 struct CollisionPair {
-    Frame frameA, frameB;          // +0, +0x40
+    Frame frameA;                   // +0
+    Frame frameB;                   // +0x40
     const Shape* shapeA = nullptr;  // +0x80
     const Shape* shapeB = nullptr;  // +0x84
     bool patchFilter = true;        // +0x88

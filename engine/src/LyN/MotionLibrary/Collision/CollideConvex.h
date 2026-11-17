@@ -6,12 +6,12 @@
 #include "MotionLibrary/Collision/Contacts.h"
 #include "MotionLibrary/Collision/Polytope.h"
 
-// CollideConvex (header): see the parts below.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   collide_capsule_capsule.h          (no class of its own)
-//   collide_capsule_hull.h             (no class of its own)
-//   collide_hull_hull.h                (no class of its own)
+// CollideConvex (header): the narrowphase routines of the convex pairs that have no file of their own: capsule against
+// capsule (collideCapsuleCapsule), capsule against convex hull (collideCapsuleHull) and hull against hull
+// (collideHullHull), plus the hull face's side planes (hullFaceSidePlanes) the capsule routine and the CCD contact
+// queries share. Each routine fills `Contact`s for a `CollisionPair` and returns their count.
+// Was: collide_capsule_capsule.h, collide_capsule_hull.h, collide_hull_hull.h.
+// Specified in docs/formats/motion_library.md 8.4.
 
 namespace LyN::MotionLibrary {
 
@@ -45,11 +45,11 @@ u32 collideCapsuleCapsule(const CollisionPair& pair, Contact* out, u32 max);
 // their count.
 u32 collideCapsuleHull(const CollisionPair& pair, Contact* out, u32 max);
 
-// 0x8936C0: the hull's face's side planes in the frame `f`, from its edges in the edge list's order:
+// 0x8936C0: the hull's face's side planes in the frame `frame`, from its edges in the edge list's order:
 // an edge whose first face is the face runs from its first point to its second, one whose second
 // face is runs back; the plane's normal the edge × the face's normal, normalised, its offset taken
 // at the edge's first point (the CCD contact queries take them in the hull's own frame)
-std::vector<ClipPlane> hullFaceSidePlanes(const ShapeConvex& hull, u32 face, const Frame& f);
+std::vector<ClipPlane> hullFaceSidePlanes(const ShapeConvex& hull, u32 face, const Frame& frame);
 
 // 0x92F340 -> 0x92F250: two convex hulls (their polytopes at their +0xB0), the pair's frames with
 // their w lanes masked: the separating axis (0x8B86B0, the edge pairs with the pair's +0x89 switch)

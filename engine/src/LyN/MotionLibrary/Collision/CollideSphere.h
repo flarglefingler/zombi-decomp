@@ -3,13 +3,14 @@
 #include "MotionLibrary/Collision/Narrowphase.h"
 #include "MotionLibrary/Collision/Contacts.h"
 
-// CollideSphere (header): see the parts below.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   collide_sphere_sphere.h            (no class of its own)
-//   collide_sphere_box.h               (no class of its own)
-//   collide_sphere_capsule.h           (no class of its own)
-//   collide_sphere_hull.h              (no class of its own)
+// CollideSphere (header): the narrowphase's contact routines for a sphere (shape A) against another shape (B).
+//   collideSphereSphere   two spheres
+//   collideSphereBox      a sphere and a box (the box's nearest point to the centre, or the least-deep face)
+//   collideSphereCapsule  a sphere and a capsule (the nearest point of the capsule's core segment)
+//   collideSphereHull     a sphere and a convex hull (the GJK distance to the centre)
+// Each writes one contact at most, from the sphere to the other shape, and returns how many it wrote.
+// Was: collide_sphere_sphere.h, collide_sphere_box.h, collide_sphere_capsule.h, collide_sphere_hull.h.
+// Specified in docs/formats/motion_library.md 8.4.
 
 namespace LyN::MotionLibrary {
 

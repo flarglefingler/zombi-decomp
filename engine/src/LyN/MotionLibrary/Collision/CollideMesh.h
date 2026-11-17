@@ -3,14 +3,11 @@
 #include "MotionLibrary/Collision/Narrowphase.h"
 #include "MotionLibrary/Collision/Contacts.h"
 
-// CollideMesh (header): see the parts below.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   collide_mesh_box.h                 (no class of its own)
-//   collide_mesh_capsule.h             (no class of its own)
-//   collide_mesh_hull.h                (no class of its own)
-//   collide_mesh_sphere.h              (no class of its own)
-//   mesh_patch_filter.h                (no class of its own)
+// CollideMesh (header): the narrowphase routines of a triangle mesh (shape A) against a box (collideMeshBox), a
+// capsule (collideMeshCapsule), a convex hull (collideMeshHull) and a sphere (collideMeshSphere), and the patch filter
+// they end with (filterPatches), the internal-edge fix of the contacts that touch one coplanar patch.
+// Was: collide_mesh_box.h, collide_mesh_capsule.h, collide_mesh_hull.h, collide_mesh_sphere.h, mesh_patch_filter.h.
+// Specified in docs/formats/motion_library.md 8.1, 8.4.
 
 namespace LyN::MotionLibrary {
 

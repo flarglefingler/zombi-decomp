@@ -8,13 +8,17 @@
 #include "MotionLibrary/Math.h"
 #include "MotionLibrary/RigidBody.h"
 
-// Contacts (header): Contact, ManifoldPoint, Manifold, ContactRecord.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   contact.h                          Contact
-//   manifold.h                         ManifoldPoint, Manifold
-//   contact_record.h                   ContactRecord
-//   contact_reduction.h                (no class of its own)
+// Contacts (header): what the narrowphase produces and keeps for a pair of bodies in contact.
+//   Contact         one contact point as the pair routines write it (normal, separation, points, key)
+//   ManifoldPoint,
+//   Manifold        up to four contacts kept between two shapes, in the bodies' own frames, with the impulses
+//                   the last solve left (the warm start)
+//   ContactRecord   a pair of bodies in contact: its manifolds, one per (shape pair, key)
+//   pickFour,
+//   reduceContacts  the choice of the four contacts that stand for more
+// Was: contact.h (Contact), manifold.h (ManifoldPoint, Manifold), contact_record.h (ContactRecord),
+// contact_reduction.h (pickFour, reduceContacts).
+// Specified in docs/formats/motion_library.md 3, 8.4.
 
 namespace LyN::MotionLibrary {
 
@@ -33,8 +37,11 @@ struct Contact {
     Vec3 pointB;           // +0x20
     u32 key = 0;           // +0x2C
 
-    u16 patch() const { return u16(key & 0xFFFF); }
-    u16 triangle() const { return u16(key >> 16); }
+    static constexpr u32 kPatchMask = 0xFFFF;  // the key's low half: the coplanar patch (a mesh pair)
+    static constexpr u32 kTriangleShift = 16;  // the key's high half: the triangle (a mesh pair)
+
+    u16 patch() const { return u16(key & kPatchMask); }
+    u16 triangle() const { return u16(key >> kTriangleShift); }
 };
 
 // The most contacts one pair of shapes gives (0x88BA60: the buffer of 500)
@@ -43,41 +50,45 @@ constexpr u32 kMaxContacts = 500;
 // 0x90F220: a swapped routine's contacts turned back to the pair's order (points exchanged, the
 // normal negated)
 inline void swapContacts(Contact* begin, Contact* end) {
-    for (Contact* c = begin; c < end; c++) {
-        const Vec3 a = c->pointA;
-        c->pointA = c->pointB;
-        c->pointB = a;
-        c->normal = {-c->normal.x, -c->normal.y, -c->normal.z};
+    for (Contact* contact = begin; contact < end; contact++) {
+        const Vec3 oldPointA = contact->pointA;
+        contact->pointA = contact->pointB;
+        contact->pointB = oldPointA;
+        contact->normal = {-contact->normal.x, -contact->normal.y, -contact->normal.z};
     }
 }
+
+// One point of a manifold: a contact kept in its two bodies' frames, with the impulse the last solve left on it.
+struct ManifoldPoint {           // +0x10 + 0x40·i
+    Vec3 normal;                 // +0: from A to B, in the world
+    f32 separation = 0;          // +0xC
+    Vec3 localA;                 // +0x10: the point on A in A's body frame
+    u32 featureId = 0;           // +0x1C
+    Vec3 localB;                 // +0x20: on B in B's body frame
+    u32 key = 0;                 // +0x2C
+    f32 impulse = 0;             // +0x30: the normal impulse the last solve left (0x90D170)
+    u32 rowSlot = 0;             // +0x34: its λ slot in the current solve (0x90C6D0)
+    u16 shapeA = 0, shapeB = 0;  // +0x38, +0x3A: the shapes' entry indices
+};
 
 // A contact manifold (0x120 bytes from the narrowphase's pool, 0x88B570; docs/formats/motion_library.md
 // 8.4): up to four points, each in its two bodies' frames with its normal impulse kept from the
 // last solve, the count (+0x110) and the flags (+0x114: bit 0, both shapes' entries respond).
-struct ManifoldPoint {        // +0x10 + 0x40·i
-    Vec3 normal;              // +0: from A to B, in the world
-    f32 separation = 0;       // +0xC
-    Vec3 localA;              // +0x10: the point on A in A's body frame
-    u32 featureId = 0;        // +0x1C
-    Vec3 localB;              // +0x20: on B in B's body frame
-    u32 key = 0;              // +0x2C
-    f32 impulse = 0;          // +0x30: the normal impulse the last solve left (0x90D170)
-    u32 rowSlot = 0;          // +0x34: its λ slot in the current solve (0x90C6D0)
-    u16 shapeA = 0, shapeB = 0;  // +0x38, +0x3A: the shapes' entry indices
-};
-
 struct Manifold {
-    ContactRecord* record = nullptr;  // +0
-    ManifoldPoint points[4];          // +0x10
-    u32 count = 0;                    // +0x110
+    static constexpr u32 kMaxPoints = 4;  // a manifold keeps four points at most (+0x10 + 0x40·i, i < 4)
+
+    ContactRecord* record = nullptr;   // +0
+    ManifoldPoint points[kMaxPoints];  // +0x10
+    u32 count = 0;                     // +0x110
     enum : u8 { Active = 0x1 };
-    u8 flags = 0;                     // +0x114
+    u8 flags = 0;  // +0x114
 
     // 0x909600: the contacts taken as its points (count ≤ 4): their local points relative to
     // the bodies (each component the row's dot with p − T, summed (y + x) + z), each impulse the
     // old point's of the same feature id (the old slots 3, 2, 1, 0 in turn, the lowest winning;
     // 0 when none), the slot 0
-    void update(const Body& a, const Body& b, u16 shapeA, u16 shapeB, const Contact* contacts, u32 n);
+    void update(const Body& bodyA, const Body& bodyB, u16 shapeA, u16 shapeB, const Contact* contacts,
+                u32 contactCount);
 };
 
 // The narrowphase's record of a pair of bodies in contact (0x88BC70; docs/formats/motion_library.md
@@ -137,65 +148,72 @@ struct ContactRecord {
 // (0x909880, the contacts' points on A and the first contact's normal) and the convex face
 // clipping's (0x90FC70, the clipped points and the reference face's normal) call it.
 template <class Point>
-void pickFour(u32 n, Point point, Vec3 normalIn, u32 out[4]) {
+void pickFour(u32 pointCount, Point pointOf, Vec3 normalVector, u32 picked[4]) {
+    // The greatest float, the start of the running extremes (0xCB2290)
+    constexpr f32 kLargestFloat = 3.4028235e38f;
+
+    // The turn applied to the perpendicular (0x8E7FE0)
+    constexpr u32 kTurnAngleBits = 0x3F2548D0u;  // 0.6456 rad
+
     V4 sum{0, 0, 0, 0}, num{0, 0, 0, 0};
-    for (u32 i = 0; i < n; i++) {
-        sum = sum + V4::from(point(i));
+    for (u32 i = 0; i < pointCount; i++) {
+        sum = sum + V4::from(pointOf(i));
         num = num + V4::splat(1.0f);
     }
 
     const V4 centre = sum / num;
-    const V4 normal = V4::from(normalIn);
-    const V4 t = perpendicular(normal);
-    const V4 u = (V4::splat(1.0f) / sqrt4(dot4(t, t))) * t;
-    const Matrix3 turn = axisAngle(normalIn, std::bit_cast<f32>(0x3F2548D0u));  // 0.6456 rad
+    const V4 normal = V4::from(normalVector);
+    const V4 perpendicularVector = perpendicular(normal);
+    const V4 unitPerpendicular =
+        (V4::splat(1.0f) / sqrt4(dot4(perpendicularVector, perpendicularVector))) * perpendicularVector;
+    const Matrix3 turn = axisAngle(normalVector, std::bit_cast<f32>(kTurnAngleBits));
     const M34 rows{V4::from(turn.row[0]), V4::from(turn.row[1]), V4::from(turn.row[2])};
-    const V4 dir = mulRows(rows, u);
+    const V4 direction = mulRows(rows, unitPerpendicular);
 
-    // The extremes along dir
-    V4 lo = V4::splat(3.4028235e38f), hi = V4::splat(-3.4028235e38f);
-    V4 loPoint{0, 0, 0, 0}, hiPoint{0, 0, 0, 0};
-    for (u32 i = 0; i < n; i++) {
-        const V4 p = V4::from(point(i));
-        const V4 proj = dot4(p - centre, dir);
-        if (0.0f <= (lo - proj).x) {
-            lo = proj;
-            loPoint = p;
+    // The extremes along the direction
+    V4 lowest = V4::splat(kLargestFloat), highest = V4::splat(-kLargestFloat);
+    V4 lowestPoint{0, 0, 0, 0}, highestPoint{0, 0, 0, 0};
+    for (u32 i = 0; i < pointCount; i++) {
+        const V4 point = V4::from(pointOf(i));
+        const V4 projection = dot4(point - centre, direction);
+        if (0.0f <= (lowest - projection).x) {
+            lowest = projection;
+            lowestPoint = point;
         }
 
-        if (0.0f <= (proj - hi).x) {
-            hi = proj;
-            hiPoint = p;
+        if (0.0f <= (projection - highest).x) {
+            highest = projection;
+            highestPoint = point;
         }
     }
 
     // The extremes along the line between them and across it
-    const V4 e = loPoint - hiPoint;
-    const V4 f = cross4(normal, e);
-    f32 minE = 3.4028235e38f, maxE = -3.4028235e38f, minF = 3.4028235e38f, maxF = -3.4028235e38f;
+    const V4 alongLine = lowestPoint - highestPoint;
+    const V4 acrossLine = cross4(normal, alongLine);
+    f32 minAlong = kLargestFloat, maxAlong = -kLargestFloat, minAcross = kLargestFloat, maxAcross = -kLargestFloat;
 
-    out[0] = out[1] = out[2] = out[3] = 0;
-    for (u32 i = 0; i < n; i++) {
-        const V4 d = V4::from(point(i)) - centre;
-        const f32 pe = dot3(d, e), pf = dot3(d, f);
-        if (0.0f <= minE - pe) {
-            minE = pe;
-            out[0] = i;
+    picked[0] = picked[1] = picked[2] = picked[3] = 0;
+    for (u32 i = 0; i < pointCount; i++) {
+        const V4 offset = V4::from(pointOf(i)) - centre;
+        const f32 along = dot3(offset, alongLine), across = dot3(offset, acrossLine);
+        if (0.0f <= minAlong - along) {
+            minAlong = along;
+            picked[0] = i;
         }
 
-        if (0.0f <= pe - maxE) {
-            maxE = pe;
-            out[1] = i;
+        if (0.0f <= along - maxAlong) {
+            maxAlong = along;
+            picked[1] = i;
         }
 
-        if (0.0f <= minF - pf) {
-            minF = pf;
-            out[2] = i;
+        if (0.0f <= minAcross - across) {
+            minAcross = across;
+            picked[2] = i;
         }
 
-        if (0.0f <= pf - maxF) {
-            maxF = pf;
-            out[3] = i;
+        if (0.0f <= across - maxAcross) {
+            maxAcross = across;
+            picked[3] = i;
         }
     }
 }

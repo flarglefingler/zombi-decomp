@@ -132,7 +132,7 @@ Five sites per kind:
 **snake_case locals** (14); five sites, from the five families with the most:
 
 - `LyN/K3D/RenderParamsManager.cpp:168` (LyN/K3D): `const f32 before_now = v.now;`
-- `LyN/MotionLibrary/Collision/CollideConvex.cpp:329` (LyN/MotionLibrary): `const V4 out_n = -m;`
+- `LyN/MotionLibrary/Collision/CollideConvex.cpp:384` (LyN/MotionLibrary): `const V4 out_n = -m;`
 - `LyN/K3D/Occluder/OccluderNarrow.cpp:37` (LyN/K3D): `f32 local_c = 0, local_38 = 0, local_3c = 0, local_68 = 0, param_2 = 0;`
 - `LyN/K3D/Occluder/OccluderNarrow.cpp:39` (LyN/K3D): `bool local_40 = false;`
 - `LyN/K3D/Occluder/occluder.cpp:167` (LyN/K3D): `f32 local_c = fVar9 * fVar11 + fVar10;`
@@ -717,7 +717,7 @@ Batches (about 50 sources each, cut between groups): **5.1a** (47 sources: `Body
 
 **Status (5.1a merged and rewritten, 2026-11-17)**: `Body`, `Math`, `RigidBody`, `MotWorld`, `Polytope`, `PolytopeContacts`, `CollideTriangle` and `CollideBox` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.1a"); every file of the module is built with `-ffp-contract=off`, so no group is mixed. `Polytope` is two files (the table's 953 lines were over the soft cap), `Body`, `Math` and `Polytope` went through a temporary name (the target differs from a source by case only). The rewrite (17 files, 4,129 to 5,042 lines) cut no function: the module is built with `-ffp-contract=off` and a cut changes the inlining of the helpers.
 
-**Status (5.1b merged, 2026-11-17)**: `CollideConvex`, `CollideMesh`, `CollideSphere`, `Narrowphase`, `Contacts` and `Gjk` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.1b"); all are built with `-ffp-contract=off`. `Narrowphase` and `Gjk` went through a temporary name (case-only targets); the old `gjk_simplex` source is in a nested namespace (`LyN::MotionLibrary::Gjk`), so `Gjk.cpp` switches namespace between parts.
+**Status (5.1b merged and rewritten, 2026-11-17)**: `CollideConvex`, `CollideMesh`, `CollideSphere`, `Narrowphase`, `Contacts` and `Gjk` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.1b"); all are built with `-ffp-contract=off`. `Narrowphase` and `Gjk` went through a temporary name (case-only targets); the old `gjk_simplex` source is in a nested namespace (`LyN::MotionLibrary::Gjk`), so `Gjk.cpp` switches namespace between parts. The rewrite (12 files, 2,717 to 3,014 lines) cut no function either. 5.1c and 5.1d are next.
 
 Groups (the folder is the target's folder; a file that only moves is not listed):
 

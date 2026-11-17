@@ -9,47 +9,64 @@
 #include "MotionLibrary/Collision/Gjk.h"
 #include "MotionLibrary/Shapes/ShapeConvex.h"
 
-// CollideSphere (source): see the parts below.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   collide_sphere_sphere.cpp          (no class of its own)
-//   collide_sphere_box.cpp             (no class of its own)
-//   collide_sphere_capsule.cpp         (no class of its own)
-//   collide_sphere_hull.cpp            (no class of its own)
+// CollideSphere (source): the four sphere routines of the narrowphase's pair table (sphere with sphere, box,
+// capsule and convex hull), each writing the one contact of the pair, from the sphere to the other shape.
+// Was: collide_sphere_sphere.cpp, collide_sphere_box.cpp, collide_sphere_capsule.cpp, collide_sphere_hull.cpp.
+// Specified in docs/formats/motion_library.md 8.4.
 
 namespace LyN::MotionLibrary {
 
+namespace {
+
+constexpr u32 kConvexKey = 0xFFFF0000u;  // the key of a convex pair's contact (+0x2C): no triangle, no patch
+
+// The squared distance from the centre to the box's nearest point above which the centre counts as outside the box
+// (1e−2 from it)
+constexpr f32 kCentreOutsideDistanceSquared = 1e-4f;
+
+// The GJK walk's iteration limit for the sphere centre against the hull (0x926BC0's call of 0x89ED50)
+constexpr i32 kHullPointMaxIterations = 0x10;
+
+// The distance above which the sphere and the hull's closest points are apart (0xCB37A0: FLT_EPSILON)
+constexpr f32 kFloatEpsilon = std::bit_cast<f32>(0x34000000u);
+
+// The start of the least-depth search over the hull's faces (0xCB2290: FLT_MAX)
+constexpr f32 kFloatMax = std::bit_cast<f32>(0x7F7FFFFFu);
+
+}  // namespace
+
 u32 collideSphereSphere(const CollisionPair& pair, Contact* out, u32 /*max*/) {
-    const auto& a = static_cast<const ShapeSphere&>(*pair.shapeA);
-    const auto& b = static_cast<const ShapeSphere&>(*pair.shapeB);
-    const Frame fa = masked(pair.frameA), fb = masked(pair.frameB);  // 0x925E20
-    const f32 sum = b.radius + a.radius;
-    const V4 pa = fa.t, pb = fb.t;
-    const V4 d = pb - pa;
-    const V4 d2 = dot4(d, d);
+    const auto& sphereA = static_cast<const ShapeSphere&>(*pair.shapeA);
+    const auto& sphereB = static_cast<const ShapeSphere&>(*pair.shapeB);
+    const Frame frameA = masked(pair.frameA), frameB = masked(pair.frameB);  // 0x925E20
+    const f32 radiiSum = sphereB.radius + sphereA.radius;
+    const V4 centreA = frameA.t, centreB = frameB.t;
+    const V4 centreOffset = centreB - centreA;
+    const V4 distanceSquared = dot4(centreOffset, centreOffset);
 
     // The test is on the squared distance against the squared sum, so overlapping or touching
-    if (!(d2.x <= sum * sum)) return 0;
-    const V4 length = sqrt4(d2);
-    const f32 threshold = sum * 0.5f * 1e-05f;
-    V4 n{0, 0, 1, 0};  // 0xD25170 when the centres coincide
-    V4 onA = pa, onB = pb;
+    if (!(distanceSquared.x <= radiiSum * radiiSum)) return 0;
+
+    const V4 length = sqrt4(distanceSquared);
+    const f32 threshold = radiiSum * 0.5f * 1e-05f;
+    V4 normal{0, 0, 1, 0};  // 0xD25170 when the centres coincide
+    V4 pointOnA = centreA, pointOnB = centreB;
 
     if (threshold < length.x) {
-        n = d / length;
-        onA = pa + n * V4::splat(a.radius);
-        onB = pb - n * V4::splat(b.radius);
+        normal = centreOffset / length;
+        pointOnA = centreA + normal * V4::splat(sphereA.radius);
+        pointOnB = centreB - normal * V4::splat(sphereB.radius);
     }
 
-    Contact& k = out[0];
-    k.normal = n.xyz();
+    Contact& contact = out[0];
+    contact.normal = normal.xyz();
 
     // MINPS(length − sum, 0): +0 for a separation that is not below zero
-    k.separation = min4(length - V4::splat(sum), V4{}).x;
-    k.pointA = onA.xyz();
-    k.featureId = 0;
-    k.pointB = onB.xyz();
-    k.key = 0xFFFF0000u;
+    contact.separation = min4(length - V4::splat(radiiSum), V4{}).x;
+    contact.pointA = pointOnA.xyz();
+    contact.featureId = 0;
+    contact.pointB = pointOnB.xyz();
+    contact.key = kConvexKey;
 
     return 1;
 }
@@ -58,19 +75,20 @@ namespace {
 
 // 0x925F60: the box's point nearest c, (((T + c0·r0) + c1·r1) + c2·r2), each ci its axis's
 // projection of c − T ((y + x) + z) clamped by MINPS(·, h) then MAXPS(·, −h)
-V4 closestOnBox(const Frame& f, V4 h, V4 c) {
-    const V4 d = c - f.t;
-    auto clamp = [](f32 v, f32 hi) {
-        const f32 m = v < hi ? v : hi;  // MINPS
-        return m > -hi ? m : -hi;       // MAXPS
+V4 closestOnBox(const Frame& frame, V4 halfExtents, V4 centre) {
+    const V4 offset = centre - frame.t;
+    auto clamp = [](f32 value, f32 halfExtent) {
+        const f32 minimum = value < halfExtent ? value : halfExtent;  // MINPS
+
+        return minimum > -halfExtent ? minimum : -halfExtent;  // MAXPS
     };
 
-    V4 q = f.t;
-    q = q + V4::splat(clamp(dot3(d, f.r0), h.x)) * f.r0;
-    q = q + V4::splat(clamp(dot3(d, f.r1), h.y)) * f.r1;
-    q = q + V4::splat(clamp(dot3(d, f.r2), h.z)) * f.r2;
+    V4 nearest = frame.t;
+    nearest = nearest + V4::splat(clamp(dot3(offset, frame.r0), halfExtents.x)) * frame.r0;
+    nearest = nearest + V4::splat(clamp(dot3(offset, frame.r1), halfExtents.y)) * frame.r1;
+    nearest = nearest + V4::splat(clamp(dot3(offset, frame.r2), halfExtents.z)) * frame.r2;
 
-    return q;
+    return nearest;
 }
 
 }  // namespace
@@ -78,101 +96,112 @@ V4 closestOnBox(const Frame& f, V4 h, V4 c) {
 u32 collideSphereBox(const CollisionPair& pair, Contact* out, u32 /*max*/) {
     const auto& sphere = static_cast<const ShapeSphere&>(*pair.shapeA);
     const auto& box = static_cast<const ShapeBox&>(*pair.shapeB);
-    const Frame fs = masked(pair.frameA), fb = masked(pair.frameB);
-    const V4 h = V4::from(box.halfExtents);
-    const V4 c = fs.t;
-    const V4 q = closestOnBox(fb, h, c);
-    const V4 v = q - c;
-    const V4 d2 = dot4(v, v);
-    const V4 r = V4::splat(sphere.radius);
+    const Frame sphereFrame = masked(pair.frameA), boxFrame = masked(pair.frameB);
+    const V4 halfExtents = V4::from(box.halfExtents);
+    const V4 centre = sphereFrame.t;
+    const V4 nearest = closestOnBox(boxFrame, halfExtents, centre);
+    const V4 toNearest = nearest - centre;
+    const V4 distanceSquared = dot4(toNearest, toNearest);
+    const V4 radius = V4::splat(sphere.radius);
 
-    if (!(d2.x <= r.x * r.x)) return 0;
-    Contact& k = out[0];
-    if (1e-4f < d2.x) {
+    if (!(distanceSquared.x <= radius.x * radius.x)) return 0;
+
+    Contact& contact = out[0];
+    if (kCentreOutsideDistanceSquared < distanceSquared.x) {
         // 0x926166: the centre outside the box
-        const V4 len = sqrt4(d2);
-        const V4 n = v / len;
-        const V4 s = len - r;
+        const V4 length = sqrt4(distanceSquared);
+        const V4 normal = toNearest / length;
+        const V4 separation = length - radius;
 
-        k.normal = n.xyz();
-        k.separation = s.x;
-        k.pointA = (q - n * s).xyz();
-        k.pointB = q.xyz();
+        contact.normal = normal.xyz();
+        contact.separation = separation.x;
+        contact.pointA = (nearest - normal * separation).xyz();
+        contact.pointB = nearest.xyz();
     } else {
         // 0x9261CF: inside: the face of least depth (the first of equals: x before y, x and y
         // before z)
-        const V4 l = rowDots(fb.rotation(), c - fb.t);
-        const f32 dx = h.x - std::abs(l.x), dy = h.y - std::abs(l.y), dz = h.z - std::abs(l.z);
+        const V4 local = rowDots(boxFrame.rotation(), centre - boxFrame.t);
+        const f32 depthX = halfExtents.x - std::abs(local.x);
+        const f32 depthY = halfExtents.y - std::abs(local.y);
+        const f32 depthZ = halfExtents.z - std::abs(local.z);
         u32 axis;
 
-        if (dx < dy)
-            axis = dx < dz ? 0 : 2;
+        if (depthX < depthY)
+            axis = depthX < depthZ ? 0 : 2;
         else
-            axis = dy < dz ? 1 : 2;
-        static const V4 kAxes[3] = {{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}};  // 0xD25130, 0xD25160, 0xD25170
-        const f32 depth = axis == 0 ? dx : (axis == 1 ? dy : dz);
-        const f32 la = axis == 0 ? l.x : (axis == 1 ? l.y : l.z);
-        const V4 e = la < 0.0f ? -kAxes[axis] : kAxes[axis];
-        const V4 w = mulRows(fb.rotation(), e);
+            axis = depthY < depthZ ? 1 : 2;
 
-        k.normal = (-w).xyz();
-        k.separation = -(r.x + depth);
-        k.pointA = (c - r * w).xyz();
-        k.pointB = (V4::splat(depth) * w + c).xyz();
+        static const V4 kFaceAxes[3] = {{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}};  // 0xD25130, 0xD25160, 0xD25170
+
+        // Nested ternaries kept: an if chain compiles to other instructions
+        const f32 depth = axis == 0 ? depthX : (axis == 1 ? depthY : depthZ);
+        const f32 localOnAxis = axis == 0 ? local.x : (axis == 1 ? local.y : local.z);
+
+        const V4 localAxis = localOnAxis < 0.0f ? -kFaceAxes[axis] : kFaceAxes[axis];
+        const V4 worldAxis = mulRows(boxFrame.rotation(), localAxis);
+
+        contact.normal = (-worldAxis).xyz();
+        contact.separation = -(radius.x + depth);
+        contact.pointA = (centre - radius * worldAxis).xyz();
+        contact.pointB = (V4::splat(depth) * worldAxis + centre).xyz();
     }
 
-    k.featureId = 0;
-    k.key = 0xFFFF0000u;
+    contact.featureId = 0;
+    contact.key = kConvexKey;
+
     return 1;
 }
 
 u32 collideSphereCapsule(const CollisionPair& pair, Contact* out, u32 /*max*/) {
     const auto& sphere = static_cast<const ShapeSphere&>(*pair.shapeA);
     const auto& capsule = static_cast<const ShapeCapsule&>(*pair.shapeB);
-    const Frame fs = masked(pair.frameA), fc = masked(pair.frameB);  // 0x926A40
+    const Frame sphereFrame = masked(pair.frameA), capsuleFrame = masked(pair.frameB);  // 0x926A40
     const V4 zero{};
     const V4 one = V4::splat(1.0f);  // 0xD25210
-    const f32 rs = sphere.radius, rc = capsule.radius;
-    const f32 h = capsule.halfLength;
-    const f32 low = -h, span = h + h;
+    const f32 sphereRadius = sphere.radius, capsuleRadius = capsule.radius;
+    const f32 halfLength = capsule.halfLength;
+    const f32 low = -halfLength, span = halfLength + halfLength;
 
     // The segment: p0 = (0, −h, 0) and d = (0, 2h, 0) through the frame, each as the exe adds the
     // zero products of the other two rows
-    const V4 p0 = ((fc.r2 * zero + fc.r0 * zero) + fc.t) + V4::splat(low) * fc.r1;
-    const V4 d = (fc.r2 * zero + V4::splat(span) * fc.r1) + fc.r0 * zero;
-    const V4 c = fs.t;
-    const V4 along = (c - p0) * d;
+    const V4 segmentStart =
+        ((capsuleFrame.r2 * zero + capsuleFrame.r0 * zero) + capsuleFrame.t) + V4::splat(low) * capsuleFrame.r1;
+    const V4 segmentDirection = (capsuleFrame.r2 * zero + V4::splat(span) * capsuleFrame.r1) + capsuleFrame.r0 * zero;
+    const V4 centre = sphereFrame.t;
+    const V4 along = (centre - segmentStart) * segmentDirection;
     const V4 numerator = along.sumYXZ();
-    const V4 denominator = (d * d).sumYXZ();
+    const V4 denominator = (segmentDirection * segmentDirection).sumYXZ();
     V4 t = numerator / denominator;
 
     t = max4(min4(t, one), zero);
-    const V4 q = t * d + p0;
-    const V4 toAxis = q - c;
-    const V4 d2 = dot4(toAxis, toAxis);
-    const f32 sum = rs + rc;
 
-    if (!(d2.x < sum * sum)) return 0;
-    const f32 threshold = sum * 1e-05f * 0.5f;
-    V4 n;
+    const V4 nearest = t * segmentDirection + segmentStart;
+    const V4 toAxis = nearest - centre;
+    const V4 distanceSquared = dot4(toAxis, toAxis);
+    const f32 radiiSum = sphereRadius + capsuleRadius;
+
+    if (!(distanceSquared.x < radiiSum * radiiSum)) return 0;
+
+    const f32 threshold = radiiSum * 1e-05f * 0.5f;
+    V4 normal;
     f32 separation = 0.0f;
 
-    if (std::fabs(d2.x - 0.0f) <= threshold) {
+    if (std::fabs(distanceSquared.x - 0.0f) <= threshold) {
         // The centre on the axis: a vector perpendicular to it (0x90A130), no separation
-        const V4 p = perpendicular(d);
-        n = (one / sqrt4(dot4(p, p))) * p;
+        const V4 perpendicularToAxis = perpendicular(segmentDirection);
+        normal = (one / sqrt4(dot4(perpendicularToAxis, perpendicularToAxis))) * perpendicularToAxis;
     } else {
-        separation = (sqrt4(d2) - V4::splat(sum)).x;
-        n = (one / sqrt4(dot4(toAxis, toAxis))) * toAxis;
+        separation = (sqrt4(distanceSquared) - V4::splat(radiiSum)).x;
+        normal = (one / sqrt4(dot4(toAxis, toAxis))) * toAxis;
     }
 
-    Contact& k = out[0];
-    k.normal = n.xyz();
-    k.separation = separation;
-    k.pointA = (n * V4::splat(rs) + c).xyz();
-    k.featureId = 0;
-    k.pointB = (q - n * V4::splat(rc)).xyz();
-    k.key = 0xFFFF0000u;
+    Contact& contact = out[0];
+    contact.normal = normal.xyz();
+    contact.separation = separation;
+    contact.pointA = (normal * V4::splat(sphereRadius) + centre).xyz();
+    contact.featureId = 0;
+    contact.pointB = (nearest - normal * V4::splat(capsuleRadius)).xyz();
+    contact.key = kConvexKey;
 
     return 1;
 }
@@ -180,51 +209,54 @@ u32 collideSphereCapsule(const CollisionPair& pair, Contact* out, u32 /*max*/) {
 u32 collideSphereHull(const CollisionPair& pair, Contact* out, u32 /*max*/) {
     const auto& sphere = static_cast<const ShapeSphere&>(*pair.shapeA);
     const auto& hull = static_cast<const ShapeConvex&>(*pair.shapeB);
-    const Frame fs = masked(pair.frameA), fh = masked(pair.frameB);  // 0x926F30
-    const V4 one = V4::splat(1.0f);                                   // 0xD25210
-    const V4 r = V4::splat(sphere.radius);
-    const V4 c = fs.t;
+    const Frame sphereFrame = masked(pair.frameA), hullFrame = masked(pair.frameB);  // 0x926F30
+    const V4 one = V4::splat(1.0f);                                                  // 0xD25210
+    const V4 radius = V4::splat(sphere.radius);
+    const V4 centre = sphereFrame.t;
 
     // 0x926BC0: the GJK distance from the hull to the centre; none beyond the radius
-    const GjkResult g = gjkHullPoint(fh, hull, c, 0x10);
-    if (r.x < g.distance.x) return 0;
-    Contact& k = out[0];
-    k.featureId = 0;
-    k.key = 0xFFFF0000u;
-    if (std::bit_cast<f32>(0x34000000u) < g.distance.x) {  // 0xCB37A0: FLT_EPSILON
+    const GjkResult gjk = gjkHullPoint(hullFrame, hull, centre, kHullPointMaxIterations);
+    if (radius.x < gjk.distance.x) return 0;
+
+    Contact& contact = out[0];
+    contact.featureId = 0;
+    contact.key = kConvexKey;
+
+    if (kFloatEpsilon < gjk.distance.x) {  // 0xCB37A0: FLT_EPSILON
         // 0x926CCA: apart: the normal from the centre to the hull's point
-        const V4 d = g.onA - g.onB;
-        const V4 n = (one / sqrt4(dot4(d, d))) * d;
-        k.normal = n.xyz();
-        k.separation = (g.distance - r).x;
-        k.pointA = (n * r + c).xyz();
-        k.pointB = g.onA.xyz();
+        const V4 offset = gjk.onA - gjk.onB;
+        const V4 normal = (one / sqrt4(dot4(offset, offset))) * offset;
+
+        contact.normal = normal.xyz();
+        contact.separation = (gjk.distance - radius).x;
+        contact.pointA = (normal * radius + centre).xyz();
+        contact.pointB = gjk.onA.xyz();
 
         return 1;
     }
 
     // 0x926D6A: the centre inside: the hull's face it's least deep behind (its plane in the world,
     // the depth −(c·n − d); the first of equals), the normal into that face
-    const Polytope& poly = hull.polytope();
-    f32 best = std::bit_cast<f32>(0x7F7FFFFFu);  // 0xCB2290: FLT_MAX
-    V4 bestN{};
+    const Polytope& polytope = hull.polytope();
+    f32 leastDepth = kFloatMax;  // 0xCB2290: FLT_MAX
+    V4 leastDepthNormal{};
 
-    for (u32 i = 0; i < poly.faceCount; i++) {
-        const PolytopeFace& pf = poly.faces[i];
-        const V4 n = mulRows(fh.rotation(), V4::from(pf.normal));
-        const f32 d = dot3(n, fh.t) + pf.offset;
-        const f32 depth = -(dot3(c, n) - d);
+    for (u32 i = 0; i < polytope.faceCount; i++) {
+        const PolytopeFace& face = polytope.faces[i];
+        const V4 normal = mulRows(hullFrame.rotation(), V4::from(face.normal));
+        const f32 planeOffset = dot3(normal, hullFrame.t) + face.offset;
+        const f32 depth = -(dot3(centre, normal) - planeOffset);
 
-        if (depth < best) {
-            best = depth;
-            bestN = n;
+        if (depth < leastDepth) {
+            leastDepth = depth;
+            leastDepthNormal = normal;
         }
     }
 
-    k.normal = (-bestN).xyz();
-    k.separation = -(best + r.x);
-    k.pointA = ((-r) * bestN + c).xyz();
-    k.pointB = (bestN * V4::splat(best) + c).xyz();
+    contact.normal = (-leastDepthNormal).xyz();
+    contact.separation = -(leastDepth + radius.x);
+    contact.pointA = ((-radius) * leastDepthNormal + centre).xyz();
+    contact.pointB = (leastDepthNormal * V4::splat(leastDepth) + centre).xyz();
 
     return 1;
 }
