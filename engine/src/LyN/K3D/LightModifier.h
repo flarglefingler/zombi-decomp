@@ -15,9 +15,13 @@
 // the item with the visibility manager in the object's sectors while the object shows its lights
 // and the light is active (0x63F550); the renderer draws the registered items (k3d::LightItem).
 // The level's own lights are still the scene's (K3D/Scene.h).
+// Lights.h holds the light itself; this file stays apart from it (the two were only renamed, not merged: this one
+// includes Scene.h, which includes Lights.h, so merged they would be an include cycle).
+// Was: light_modifier.h / light_modifier.cpp.
+// Specified in docs/formats/lighting.md.
 namespace LyN::K3D {
 
-constexpr u32 kComponentLight = 9;
+constexpr u32 kComponentLight = 9;  // the .lig's component class (constructor 0x7591D0)
 
 class LightModifier final : public LyN::Objects::Modifier {
 public:
@@ -34,14 +38,14 @@ public:
     // then 0x63F550: flag 2 gives the item its object's matrix (0x50A4D0), flag 1 registers it in
     // the object's sectors when the object shows its lights (+0x18 & 0x1000) and the modifier
     // renders and is active ((+0xC & 0x1008) == 8), or takes it out.
-    void stateChange(u32 flags) override;
+    void stateChange(u32 changes) override;
 
     // vt+0xA0 (0x6375C0): MDF_ControlRenderSet changed the render flag: vt+0x40 with flag 1
     void renderChanged(bool) override { stateChange(1); }
 
     // The .lig header's bit 2, which the object's init makes the modifier's render flag (vt+0x1C,
     // 0x7592F0 -> 0x63EBC0: +0xC bit 8): the scene's lights are the ones that render from it
-    bool fileRendered() const { return (file_->header.flags & 4) != 0; }
+    bool fileRendered() const { return (file_->header.flags & kModifierFlagRendered) != 0; }
     void enterWorld() override;
 
     // vt+0x1C (0x7592F0): a light with the flag 0x10000 takes back the values it kept (0x505910;

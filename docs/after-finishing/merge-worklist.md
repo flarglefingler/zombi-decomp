@@ -131,7 +131,7 @@ Five sites per kind:
 
 **snake_case locals** (14); five sites, from the five families with the most:
 
-- `LyN/K3D/RenderParamsManager.cpp:168` (LyN/K3D): `const f32 before_now = v.now;`
+- `LyN/K3D/RenderParamsManager.cpp:209` (LyN/K3D): `const f32 before_now = v.now;`
 - `LyN/MotionLibrary/Collision/CollideConvex.cpp:383` (LyN/MotionLibrary): `const V4 out_n = -m;`
 - `LyN/K3D/Occluder/OccluderNarrow.cpp:37` (LyN/K3D): `f32 local_c = 0, local_38 = 0, local_3c = 0, local_68 = 0, param_2 = 0;`
 - `LyN/K3D/Occluder/OccluderNarrow.cpp:39` (LyN/K3D): `bool local_40 = false;`
@@ -844,7 +844,7 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 Batches (about 50 sources each, cut between groups): **5.3a** (37 sources: `Scene`, `Curve`, `EffectModifier`, `LensFlare`, `Lights`, `Textures`, ...); **5.3b** (35 sources: `Visibility`, `ShapeSpriteGen`, `SpritePack`, `MaterialAnimation`, `MaterialAnimationProjector`, `Occluder`, ...); **5.3c** (32 sources: `VisualModifier`, `Visual`, `View`, `CameraModifier`, `RenderParamsModifier`, `ParticleModifier`, ...).
 
-**Status (5.3a merged, 2026-11-17)**: `Scene` (its header takes the `Assets` cache's `AssetCache`), `EffectModifier` (with `Trail`), `LensFlare`, `Textures` and `WorldVisuals` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.3a"); every file of the batch is built without `-ffp-contract=off`, so no group is mixed. **`Lights` is not merged with `LightModifier`**: the modifier's header includes `Scene.h` and `Objects/modifier.h`, which reach the occluder headers, and those include the light header; merged, the pair would be a cycle (an include graph over the contracted headers shows it as the only cycle the batch's merges make), so the two files keep their parts (`Lights`, `LightModifier`: renamed only, the CSV rows say so). `LensFlare` went through a temporary name (the target differs from the old `lensflare` source by case only); `Scene.h` puts `AssetCache` before its first user. `Curve`, `Material`, `ObjectVolume` and `RenderParamsManager` only keep their names.
+**Status (5.3a merged, 2026-11-17)**: `Scene` (its header takes the `Assets` cache's `AssetCache`), `EffectModifier` (with `Trail`), `LensFlare`, `Textures` and `WorldVisuals` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.3a"); every file of the batch is built without `-ffp-contract=off`, so no group is mixed. **`Lights` is not merged with `LightModifier`**: the modifier's header includes `Scene.h` and `Objects/modifier.h`, which reach the occluder headers, and those include the light header; merged, the pair would be a cycle (an include graph over the contracted headers shows it as the only cycle the batch's merges make), so the two files keep their parts (`Lights`, `LightModifier`: renamed only, the CSV rows say so). `LensFlare` went through a temporary name (the target differs from the old `lensflare` source by case only); `Scene.h` puts `AssetCache` before its first user. `Curve`, `Material`, `ObjectVolume` and `RenderParamsManager` only keep their names. The rewrite (22 files, 6,319 to 7,659 lines) cut one function, `parseLight`; `buildScene` stays whole (the cut changed the compiled code).
 
 Groups (the folder is the target's folder; a file that only moves is not listed):
 

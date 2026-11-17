@@ -7,308 +7,421 @@ namespace LyN::K3D {
 
 namespace {
 
-Gear::Vec3 readVec3(LyN::Resource::Reader& r) {
-    Gear::Vec3 v;
-    v.x = r.readF32();
-    v.y = r.readF32();
-    v.z = r.readF32();
+// The modifier header's first word (0x6ECC80).
+constexpr u32 kModifierMagic = 0xC0DEC0DE;
+constexpr u16 kModifierVersionWithPadding = 3;  // [I] mdfVersion 3 carries 2 more bytes after the version
+constexpr size_t kModifierVersionPaddingBytes = 2;
 
-    return v;
+// The light's version marker: a versioned file starts its light with 0x56 in the top byte and the
+// version in the low 20 bits, then the type byte; an unversioned file stores the type in the low byte.
+constexpr u32 kVersionMarkerTag = 0x56;
+constexpr u32 kVersionMask = 0xFFFFF;
+constexpr u32 kMarkerTagShift = 24;
+
+// The light type ids as u8 for the loader's switch (0x507600); type 1 and type 10 have no LightType enumerator.
+constexpr u8 kTypeOmniAlias = 1;  // type 1 loads as an omni
+constexpr u8 kTypeOmni = u8(LightType::Omni);
+constexpr u8 kTypeDirect = u8(LightType::Direct);
+constexpr u8 kTypeSpot = u8(LightType::Spot);
+constexpr u8 kTypeBoxDir = u8(LightType::BoxDir);
+constexpr u8 kTypeBoxEnv = u8(LightType::BoxEnv);
+constexpr u8 kTypeSphericEnv = u8(LightType::SphericEnv);
+constexpr u8 kTypeInfiniteEnv = u8(LightType::InfiniteEnv);
+constexpr u8 kTypeSun = u8(LightType::Sun);
+constexpr u8 kTypeUnnamed10 = 10;  // 7 floats, not drawn
+
+// Light file versions at which a field appeared or changed (0x507600; every shipped file is 0x23).
+// The comparison (above, from, below) stays the one the loader makes.
+constexpr u32 kVersionOldestSupported = 0x10;
+constexpr u32 kVersionInfiniteEnv = 0x11;            // below it a type 8 loads as an omni
+constexpr u32 kVersionLightMaskPadding = 0x12;       // below it 2 bytes follow the mask
+constexpr u32 kVersionShadowRelatedFlag = 0x1F;      // below it flag 0x800000 is forced on
+constexpr u32 kVersionNormalAttFactor = 0x22;        // from it normalAttFactor is stored; below, flag 0x20 is 0
+constexpr u32 kVersionShadowLodDist = 0x1D;          // above it mf_ShadowLodDist is stored
+constexpr u32 kVersionRenderMask = 0xB;              // from it mu32_EditableRenderMask is stored
+constexpr u32 kVersionRenderMaskDeferred = 0x1D;     // below it the render mask gets kRenderMaskDeferred
+constexpr u32 kVersionViewportVisibility = 0x1F;     // above it m_viewportVisibilityInitValue is stored
+constexpr u32 kVersionTextures = 8;                  // above it the two .tex refs are stored
+constexpr u32 kVersionSpotShaft = 9;                 // from it a spot stores its shaft modulators
+constexpr u32 kVersionBoxDirShaft = 10;              // from it a box direction light stores its shaft modulators
+constexpr u32 kVersionShadowParams = 0x20;           // above it a shadow caster stores the 2 shadow parameters
+constexpr u32 kVersionInfluence = 0x1A;              // above it the influence block follows
+constexpr u32 kVersionInfluenceVersion = 0x1B;       // above it the influence block's own version is stored
+constexpr u32 kVersionEnvNoAmbientOcclusion = 0x15;  // below it the AO flag is set (cleared for environment lights)
+constexpr u32 kVersionNoSelfIllum = 0x17;            // below it USE_SELFILLUM is cleared
+
+// The environment data (0x507160).
+constexpr u32 kVersionEnvCubemap = 0x19;  // above it the cubemap ref is stored
+constexpr u32 kVersionEnvFilter = 5;      // above it filter, contrast, pivot and saturation are stored
+
+// The sun (0x507600 case 9).
+constexpr u32 kVersionSunFarShadow = 4;               // from it +2 and +0 (the cascades) are stored
+constexpr u32 kVersionSunBiasTables = 0x18;  // below it the far shadow is full; from it the bias tables follow
+constexpr u32 kVersionSunEveryFrame = 0x13;  // from it +1 is stored
+constexpr u32 kVersionSunMode = 0x18;  // above it +3 is stored
+constexpr u32 kVersionSunVolume = 5;  // from it the volume is stored
+constexpr u32 kVersionSunThresholdSkipped = 0xC;  // from it a float is read (and dropped below 0xD)
+constexpr u32 kVersionSunThreshold = 0xD;  // from it f_ThresholdFarCulling is stored
+constexpr u32 kVersionSunOldLayout = 0xF;  // from 0xF to 0x17 the layout is not supported (none shipped)
+constexpr f32 kSunDefaultThresholdFarCulling = 7.0f;  // f_ThresholdFarCulling below version 0xD
+
+// The influence block (0x514C20), by its own version.
+constexpr u32 kInfluenceVersionFlags = 2;  // above it a flags word starts the block
+constexpr int kInfluenceWordsBeforeEntries = 5;  // 5 words
+constexpr u32 kInfluenceVersionExtraWord = 7;  // above it one more word
+constexpr size_t kInfluenceEntryBytes = 16;  // {u32, 12 bytes} entries
+constexpr u32 kInfluenceVersionShGroup = 9;  // above it a point cloud stores its SH group (+0x39)
+constexpr u32 kInfluenceVersionProbeCloud = 3;  // above it a point cloud stores its probes
+constexpr u32 kProbeCloudMinVersion = 9;  // only the tetrahedral format is read (it is the one shipped)
+
+// ProbeCloud::sample
+constexpr f32 kMinTetrahedronDeterminant = 1e-12f;  // a flatter tetrahedron has no barycentric coordinates
+
+Gear::Vec3 readVec3(LyN::Resource::Reader& reader) {
+    Gear::Vec3 vec;
+    vec.x = reader.readF32();
+    vec.y = reader.readF32();
+    vec.z = reader.readF32();
+
+    return vec;
 }
 
 // pt_Direct / pt_Omni: t_Near.f32_Radius, t_Far.f32_Radius
-void readRadii(LyN::Resource::Reader& r, Light& l) {
-    l.nearRadius = r.readF32();
-    l.farRadius = r.readF32();
+void readRadii(LyN::Resource::Reader& reader, Light& light) {
+    light.nearRadius = reader.readF32();
+    light.farRadius = reader.readF32();
 }
 
 // Environment light data shared by types 6-8 (0x507160), in file order.
-void readEnv(LyN::Resource::Reader& r, Light& l) {
-    EnvData& e = l.env;
-    if (l.version > 0x19) e.cubemap = r.readU32();  // +0x28
-    e.twist = r.readF32();                          // +0x00
-    e.offset = readVec3(r);                         // +0x14 t_OffsetRendering
-    e.cullDistance = r.readF32();                   // +0x20
-    e.background = r.readU32();                     // +0x24
-    if (l.version > 5) {
-        e.filter = r.readF32();         // +0x04
-        e.contrast = r.readF32();       // +0x08
-        e.contrastPivot = r.readF32();  // +0x0C
-        e.saturation = r.readF32();     // +0x10
+void readEnv(LyN::Resource::Reader& reader, Light& light) {
+    EnvData& env = light.env;
+    if (light.version > kVersionEnvCubemap) env.cubemap = reader.readU32();  // +0x28
+    env.twist = reader.readF32();  // +0x00
+    env.offset = readVec3(reader);  // +0x14 t_OffsetRendering
+    env.cullDistance = reader.readF32();  // +0x20
+    env.background = reader.readU32();  // +0x24
+    if (light.version > kVersionEnvFilter) {
+        env.filter = reader.readF32();  // +0x04
+        env.contrast = reader.readF32();  // +0x08
+        env.contrastPivot = reader.readF32();  // +0x0C
+        env.saturation = reader.readF32();  // +0x10
     }
 }
 
 // SH probes (the point cloud branch of 0x514C20). Only the tetrahedral format
 // (influence version >= 9) is implemented; it's the only one shipped.
-ProbeCloud readProbeCloud(LyN::Resource::Reader& r, u32 version) {
-    if (version < 9) throw Gear::LoadError(Gear::format("probe cloud version %u not supported", version));
-    ProbeCloud c;
-    u32 count = r.readU32();
-    c.probes.resize(count);
-    for (ShProbe& p : c.probes) {
-        p.position = readVec3(r);  // probe.m_pos
-        p.flags = r.readU32();
-        for (f32& v : p.sh) v = r.readF32();
+ProbeCloud readProbeCloud(LyN::Resource::Reader& reader, u32 version) {
+    if (version < kProbeCloudMinVersion) {
+        throw Gear::LoadError(Gear::format("probe cloud version %u not supported", version));
     }
 
-    u32 tetraCount = r.readU32();
-    c.tetraDets.resize(tetraCount);
-    for (f32& d : c.tetraDets) d = r.readF32();  // m_shTetraDets
-    c.tetras.resize(tetraCount);
-    for (auto& t : c.tetras) {
-        for (u16& i : t) {
-            i = r.readU16();
-            if (i >= count) throw Gear::LoadError("probe cloud tetrahedron references a missing probe");
+    ProbeCloud cloud;
+    u32 count = reader.readU32();
+    cloud.probes.resize(count);
+    for (ShProbe& probe : cloud.probes) {
+        probe.position = readVec3(reader);  // probe.m_pos
+        probe.flags = reader.readU32();
+        for (f32& coefficient : probe.sh) coefficient = reader.readF32();
+    }
+
+    u32 tetraCount = reader.readU32();
+    cloud.tetraDets.resize(tetraCount);
+    for (f32& det : cloud.tetraDets) det = reader.readF32();  // m_shTetraDets
+    cloud.tetras.resize(tetraCount);
+    for (auto& tetra : cloud.tetras) {
+        for (u16& probeIndex : tetra) {
+            probeIndex = reader.readU16();
+            if (probeIndex >= count) throw Gear::LoadError("probe cloud tetrahedron references a missing probe");
         }
     }
 
-    u32 listCount = r.readU32();
-    c.cellTetras.resize(listCount);
-    for (u16& t : c.cellTetras) t = r.readU16();
-    c.gridX = r.readU16();
-    c.gridY = r.readU16();
-    c.gridMin = {r.readF32(), r.readF32()};
-    c.gridMax = {r.readF32(), r.readF32()};
-    c.cellCounts.resize(size_t(c.gridX) * c.gridY);
+    u32 listCount = reader.readU32();
+    cloud.cellTetras.resize(listCount);
+    for (u16& tetra : cloud.cellTetras) tetra = reader.readU16();
+    cloud.gridX = reader.readU16();
+    cloud.gridY = reader.readU16();
+    cloud.gridMin = {reader.readF32(), reader.readF32()};
+    cloud.gridMax = {reader.readF32(), reader.readF32()};
+    cloud.cellCounts.resize(size_t(cloud.gridX) * cloud.gridY);
     u32 first = 0;
-    for (u16& n : c.cellCounts) {
-        n = r.readU16();
-        c.cellFirst.push_back(first);
-        first += n;
+    for (u16& cellCount : cloud.cellCounts) {
+        cellCount = reader.readU16();
+        cloud.cellFirst.push_back(first);
+        first += cellCount;
     }
 
     if (first > listCount) throw Gear::LoadError("probe cloud grid overruns its tetrahedron list");
-    return c;
+
+    return cloud;
 }
 
 // Influence volume and probes (0x514C20).
-void readInfluence(LyN::Resource::Reader& r, Light& l) {
-    u32 v = l.influenceVersion;
-    if (v > 2) r.readU32();                 // flags (bit 0 cleared on load)
-    for (int i = 0; i < 5; i++) r.readU32();
-    if (v > 7) r.readU32();
-    u32 n = r.readU32();
-    r.skip(size_t(n) * 16);                 // {u32, 12 bytes} entries
-    if (v == 0) return;
-    r.readU32();
-    l.boxHalfSize = readVec3(r);            // m_boxHalfSize
-    if (l.type == LightType::PointCloud) {
-        if (v > 9) l.shGroup = r.readU8();  // +0x39
-        if (v > 3) l.probeCloud = readProbeCloud(r, v);
+void readInfluence(LyN::Resource::Reader& reader, Light& light) {
+    u32 influenceVersion = light.influenceVersion;
+    if (influenceVersion > kInfluenceVersionFlags) reader.readU32();  // flags (bit 0 cleared on load)
+    for (int i = 0; i < kInfluenceWordsBeforeEntries; i++) reader.readU32();
+    if (influenceVersion > kInfluenceVersionExtraWord) reader.readU32();
+    u32 entryCount = reader.readU32();
+    reader.skip(size_t(entryCount) * kInfluenceEntryBytes);  // {u32, 12 bytes} entries
+    if (influenceVersion == 0) return;
+    reader.readU32();
+    light.boxHalfSize = readVec3(reader);  // m_boxHalfSize
+    if (light.type == LightType::PointCloud) {
+        if (influenceVersion > kInfluenceVersionShGroup) light.shGroup = reader.readU8();  // +0x39
+        if (influenceVersion > kInfluenceVersionProbeCloud) light.probeCloud = readProbeCloud(reader, influenceVersion);
     }
 
-    r.readU32();
-    r.readU32();
-    r.readU32();                            // optional .tex
+    reader.readU32();
+    reader.readU32();
+    reader.readU32();  // optional .tex
 }
 
-}  // namespace
-
-ModifierHeader readModifierHeader(LyN::Resource::Reader& r) {
-    if (r.readU32() != 0xC0DEC0DE) throw Gear::LoadError("modifier without 0xC0DEC0DE header");
-    ModifierHeader h;
-    h.mdfVersion = r.readU16();
-    if (h.mdfVersion == 3) r.skip(2);
-    h.flags = r.readU32();
-    h.type = r.readU16();
-    h.id = r.readU16();
-    r.readU32();  // reference slot, resolved through the reference table
-
-    return h;
-}
-
-Light parseLight(const LyN::Resource::Resource& resource) {
-    resource.expectTag("LIG");
-    LyN::Resource::Reader r(resource.data());
-    Light l;
-    l.header = readModifierHeader(r);
-
-    u32 marker = r.readU32();
+// The version marker and the type byte (0x507600); returns the type as the renderer sees it (a type 1 is an omni, and
+// below version 0x11 so is a type 8).
+u8 readVersionAndType(LyN::Resource::Reader& reader, Light& light) {
+    u32 marker = reader.readU32();
     u8 type;
-    if ((marker >> 24) == 0x56) {
-        l.version = marker & 0xFFFFF;
-        type = r.readU8();
+    if ((marker >> kMarkerTagShift) == kVersionMarkerTag) {
+        light.version = marker & kVersionMask;
+        type = reader.readU8();
     } else {
         type = u8(marker);
     }
 
-    if (type == 1) type = 0;
-    if (l.version < 0x11 && type == 8) type = 0;
-    l.type = LightType(type);
-    if (l.version < 0x10) throw Gear::LoadError(Gear::format("light version %u not supported", l.version));
+    if (type == kTypeOmniAlias) type = kTypeOmni;
+    if (light.version < kVersionInfiniteEnv && type == kTypeInfiniteEnv) type = kTypeOmni;
+    light.type = LightType(type);
+    if (light.version < kVersionOldestSupported) {
+        throw Gear::LoadError(Gear::format("light version %u not supported", light.version));
+    }
 
-    l.b91 = r.readU8();
-    l.lightMask = r.readU8();
-    if (l.version < 0x12) r.skip(2);
-    l.flags = r.readU32();
-    l.color = r.readU32();
-    l.multiplier = r.readF32();
-    if (l.version < 0x1F) l.flags |= 0x800000;
+    return type;
+}
 
-    l.bAD = r.readU8();
-    l.b92 = r.readU8();
-    l.b94 = r.readU8();
-    if (l.version < 0x22) {
-        if (l.flags & 0x20) {
-            l.flags &= ~0x20u;
-            l.normalAttFactor = 0;
+// The fields every type shares: flags, colour, multiplier, masks, shadow settings and the two textures (0x507600).
+void readCommonFields(LyN::Resource::Reader& reader, Light& light) {
+    light.b91 = reader.readU8();
+    light.lightMask = reader.readU8();
+    if (light.version < kVersionLightMaskPadding) reader.skip(2);
+    light.flags = reader.readU32();
+    light.color = reader.readU32();
+    light.multiplier = reader.readF32();
+    if (light.version < kVersionShadowRelatedFlag) light.flags |= LightFlags::kShadowRelated;
+
+    light.bAD = reader.readU8();
+    light.b92 = reader.readU8();
+    light.b94 = reader.readU8();
+    if (light.version < kVersionNormalAttFactor) {
+        if (light.flags & LightFlags::kLegacyNoNormalAtt) {
+            light.flags &= ~LightFlags::kLegacyNoNormalAtt;
+            light.normalAttFactor = 0;
         }
     } else {
-        l.normalAttFactor = r.readF32();  // mt_Params.m_normalAttFactor
+        light.normalAttFactor = reader.readF32();  // mt_Params.m_normalAttFactor
     }
 
-    if (l.version > 0x1D) l.shadowLodDist = r.readF32();  // mf_ShadowLodDist
-    if (l.version >= 0xB) {
-        l.editableRenderMask = r.readU32();  // mu32_EditableRenderMask
-        if (l.version < 0x1D) l.editableRenderMask |= 0x4000;
+    if (light.version > kVersionShadowLodDist) light.shadowLodDist = reader.readF32();  // mf_ShadowLodDist
+    if (light.version >= kVersionRenderMask) {
+        light.editableRenderMask = reader.readU32();  // mu32_EditableRenderMask
+        if (light.version < kVersionRenderMaskDeferred) light.editableRenderMask |= kRenderMaskDeferred;
     }
 
-    if (l.version > 0x1F) l.viewportVisibility = r.readU32();  // m_viewportVisibilityInitValue
-    if (l.flags & LightFlags::kVsm) {
-        l.vsmEpsilon = r.readF32();             // m_vsmEpsilon
-        l.vsmLightBleedingScale = r.readF32();  // m_vsmLightBleedingScale
+    if (light.version > kVersionViewportVisibility) {
+        light.viewportVisibility = reader.readU32();  // m_viewportVisibilityInitValue
     }
 
-    if (l.version > 8) {
-        l.textures[0] = r.readU32();
-        l.textures[1] = r.readU32();
+    if (light.flags & LightFlags::kVsm) {
+        light.vsmEpsilon = reader.readF32();  // m_vsmEpsilon
+        light.vsmLightBleedingScale = reader.readF32();  // m_vsmLightBleedingScale
     }
 
+    if (light.version > kVersionTextures) {
+        light.textures[0] = reader.readU32();
+        light.textures[1] = reader.readU32();
+    }
+}
+
+// pt_Sun (0x507600 case 9; shipped lights are version 35; the older layouts' defaults as there)
+void readSunData(LyN::Resource::Reader& reader, Light& light) {
+    light.sunMaxShadowDist = reader.readF32();  // f_MaxShadowDist (+4)
+    light.sunCascadeFactor = reader.readF32();  // f_CascadeFactor (+8)
+    if (light.version >= kVersionSunFarShadow) {
+        light.sunFarShadow = reader.readU8();  // +2
+        light.sunCascades = std::min<u8>(reader.readU8(), kSunCascadeLimit);  // +0
+        if (light.version < kVersionSunBiasTables) light.sunFarShadow = kSunFarShadowFull;
+    }
+
+    if (light.version >= kVersionSunEveryFrame) {
+        light.sunEveryFrame = std::min<u8>(reader.readU8(), kSunCascadeLimit);  // +1
+    }
+
+    if (light.version > kVersionSunMode) light.sunMode = reader.readU8();  // +3
+    if (light.version >= kVersionSunVolume) {
+        light.sunVolumeMin = readVec3(reader);  // t_SunVolumMin (+0x10)
+        light.sunVolumeMax = readVec3(reader);  // t_SunVolumMax (+0x1C)
+    }
+
+    light.sunThresholdFarCulling = kSunDefaultThresholdFarCulling;
+    if (light.version >= kVersionSunThreshold)
+        light.sunThresholdFarCulling = reader.readF32();  // f_ThresholdFarCulling (+0xC)
+    else if (light.version >= kVersionSunThresholdSkipped)
+        reader.readF32();  // read, then 7 below version 0xD
+    if (light.version >= kVersionSunBiasTables) {
+        for (f32& bias : light.sunBiasBase) bias = reader.readF32();  // f_ShwBiasBaseVP (+0x28)
+        for (f32& bias : light.sunBiasSlope) bias = reader.readF32();  // f_ShwBiasSlopeVP (+0x38)
+        for (f32& bias : light.sunBiasDist) bias = reader.readF32();  // f_ShwBiasDistVP (+0x48)
+        for (f32& split : light.sunCascadeSplit) split = reader.readF32();  // f_CascadeVP (+0x58)
+    } else if (light.version >= kVersionSunOldLayout) {
+        throw Gear::LoadError("old sun light layout not supported");
+    }
+}
+
+// The type data, by type (0x507600's switch).
+void readTypeData(LyN::Resource::Reader& reader, Light& light, u8 type) {
     switch (type) {
-        case 0:  // pt_Omni
-        case 3:  // pt_Direct
-            readRadii(r, l);
+        case kTypeOmni:  // pt_Omni
+        case kTypeDirect:  // pt_Direct
+            readRadii(reader, light);
             break;
-        case 4:  // pt_Spot
-            readRadii(r, l);
-            l.littleAlpha = r.readF32();  // f_LittleAlpha
-            l.bigAlpha = r.readF32();     // f_BigAlpha
-            if (l.version >= 9) {
-                for (f32& s : l.shaft) s = r.readF32();
+        case kTypeSpot:  // pt_Spot
+            readRadii(reader, light);
+            light.littleAlpha = reader.readF32();  // f_LittleAlpha
+            light.bigAlpha = reader.readF32();  // f_BigAlpha
+            if (light.version >= kVersionSpotShaft) {
+                for (f32& shaftParam : light.shaft) shaftParam = reader.readF32();
             } else {
-                l.shaft[0] = l.shaft[1] = l.shaft[2] = 1;
+                light.shaft[0] = light.shaft[1] = light.shaft[2] = 1;
             }
 
             break;
-        case 5:  // pt_BoxDir
-            l.boxNear = readVec3(r);
-            l.boxFar = readVec3(r);
-            if (l.version >= 10) {
-                for (f32& s : l.shaft) s = r.readF32();
+        case kTypeBoxDir:  // pt_BoxDir
+            light.boxNear = readVec3(reader);
+            light.boxFar = readVec3(reader);
+            if (light.version >= kVersionBoxDirShaft) {
+                for (f32& shaftParam : light.shaft) shaftParam = reader.readF32();
             } else {
-                l.shaft[0] = l.shaft[1] = l.shaft[2] = 1;
+                light.shaft[0] = light.shaft[1] = light.shaft[2] = 1;
             }
 
             break;
-        case 6:  // box environment: t_Near, t_Far
-            l.boxNear = readVec3(r);
-            l.boxFar = readVec3(r);
-            readEnv(r, l);
+        case kTypeBoxEnv:  // box environment: t_Near, t_Far
+            light.boxNear = readVec3(reader);
+            light.boxFar = readVec3(reader);
+            readEnv(reader, light);
             break;
-        case 7:  // spheric environment
-            l.nearRadius = r.readF32();
-            l.farRadius = r.readF32();
-            readEnv(r, l);
+        case kTypeSphericEnv:  // spheric environment
+            light.nearRadius = reader.readF32();
+            light.farRadius = reader.readF32();
+            readEnv(reader, light);
             break;
-        case 8:  // infinite environment
-            readEnv(r, l);
+        case kTypeInfiniteEnv:  // infinite environment
+            readEnv(reader, light);
             break;
-        case 9: {  // pt_Sun
-            // 0x507600 case 9 (shipped lights are version 35; the older layouts' defaults as there)
-            l.sunMaxShadowDist = r.readF32();  // f_MaxShadowDist (+4)
-            l.sunCascadeFactor = r.readF32();  // f_CascadeFactor (+8)
-            if (l.version >= 4) {
-                l.sunFarShadow = r.readU8();                         // +2
-                l.sunCascades = std::min<u8>(r.readU8(), 4);         // +0
-                if (l.version < 0x18) l.sunFarShadow = 0xFF;
-            }
-
-            if (l.version >= 0x13) l.sunEveryFrame = std::min<u8>(r.readU8(), 4);  // +1
-            if (l.version > 0x18) l.sunMode = r.readU8();            // +3
-            if (l.version >= 5) {
-                l.sunVolumeMin = readVec3(r);  // t_SunVolumMin (+0x10)
-                l.sunVolumeMax = readVec3(r);  // t_SunVolumMax (+0x1C)
-            }
-
-            l.sunThresholdFarCulling = 7.0f;
-            if (l.version >= 0xD)
-                l.sunThresholdFarCulling = r.readF32();  // f_ThresholdFarCulling (+0xC)
-            else if (l.version >= 0xC)
-                r.readF32();                       // read, then 7 below version 0xD
-            if (l.version >= 0x18) {
-                for (f32& v : l.sunBiasBase) v = r.readF32();      // f_ShwBiasBaseVP (+0x28)
-                for (f32& v : l.sunBiasSlope) v = r.readF32();     // f_ShwBiasSlopeVP (+0x38)
-                for (f32& v : l.sunBiasDist) v = r.readF32();      // f_ShwBiasDistVP (+0x48)
-                for (f32& v : l.sunCascadeSplit) v = r.readF32();  // f_CascadeVP (+0x58)
-            } else if (l.version >= 0xF) {
-                throw Gear::LoadError("old sun light layout not supported");
-            }
-
+        case kTypeSun:  // pt_Sun
+            readSunData(reader, light);
             break;
-        }
-        case 10:
-            for (f32& p : l.type10Params) p = r.readF32();
+        case kTypeUnnamed10:
+            for (f32& param : light.type10Params) param = reader.readF32();
             break;
         default:
             break;  // 12-14: no type data
     }
-
-    if (l.version > 0x20 && (l.flags & LightFlags::kCastShadows)) {
-        l.shadowParams[0] = r.readF32();
-        l.shadowParams[1] = r.readF32();
-    }
-
-    if (l.version > 0x1A) {
-        l.influenceVersion = l.version > 0x1B ? r.readU32() : 0;
-        readInfluence(r, l);
-    }
-
-    if (l.version < 0x15) {
-        if (type >= 6 && type <= 8)
-            l.flags &= ~0x2000000u;
-        else
-            l.flags |= 0x2000000;
-    }
-
-    if (l.version < 0x17) l.flags &= ~0x4000000u;
-    if (r.remaining() != 0) throw Gear::LoadError(Gear::format("%zu bytes left after the light", r.remaining()));
-    return l;
 }
 
-bool ProbeCloud::sample(Gear::Vec3 p, f32 out[16]) const {
+// What follows the type data: the shadow parameters, the influence block and the flags the older versions force
+// (0x507600).
+void readTrailer(LyN::Resource::Reader& reader, Light& light, u8 type) {
+    if (light.version > kVersionShadowParams && (light.flags & LightFlags::kCastShadows)) {
+        light.shadowParams[0] = reader.readF32();
+        light.shadowParams[1] = reader.readF32();
+    }
+
+    if (light.version > kVersionInfluence) {
+        light.influenceVersion = light.version > kVersionInfluenceVersion ? reader.readU32() : 0;
+        readInfluence(reader, light);
+    }
+
+    if (light.version < kVersionEnvNoAmbientOcclusion) {
+        if (type >= kTypeBoxEnv && type <= kTypeInfiniteEnv)
+            light.flags &= ~LightFlags::kNoAmbientOcclusion;
+        else
+            light.flags |= LightFlags::kNoAmbientOcclusion;
+    }
+
+    if (light.version < kVersionNoSelfIllum) light.flags &= ~LightFlags::kNoSelfIllum;
+    if (reader.remaining() != 0) {
+        throw Gear::LoadError(Gear::format("%zu bytes left after the light", reader.remaining()));
+    }
+}
+
+}  // namespace
+
+ModifierHeader readModifierHeader(LyN::Resource::Reader& reader) {
+    if (reader.readU32() != kModifierMagic) throw Gear::LoadError("modifier without 0xC0DEC0DE header");
+    ModifierHeader header;
+    header.mdfVersion = reader.readU16();
+    if (header.mdfVersion == kModifierVersionWithPadding) reader.skip(kModifierVersionPaddingBytes);
+    header.flags = reader.readU32();
+    header.type = reader.readU16();
+    header.id = reader.readU16();
+    reader.readU32();  // reference slot, resolved through the reference table
+
+    return header;
+}
+
+Light parseLight(const LyN::Resource::Resource& resource) {
+    resource.expectTag("LIG");
+    LyN::Resource::Reader reader(resource.data());
+    Light light;
+    light.header = readModifierHeader(reader);
+
+    const u8 type = readVersionAndType(reader, light);
+    readCommonFields(reader, light);
+    readTypeData(reader, light, type);
+    readTrailer(reader, light, type);
+
+    return light;
+}
+
+bool ProbeCloud::sample(Gear::Vec3 position, f32 out[kShCoefficientCount]) const {
     // 0x4CF790 rejects an out-of-range 64 x 64 XY cell index. Within the cell it tries
     // the cached tetrahedron, then the cell's list in order; 0x4CF8D0 accepts only a tetrahedron
     // containing the point. The caller retains SH coefficients but not a tetrahedron index,
     // so the cell's list alone suffices for sampling.
     if (probes.empty() || !gridX || !gridY || gridMax.x <= gridMin.x || gridMax.y <= gridMin.y) return false;
-    const int cx = int((p.x - gridMin.x) / (gridMax.x - gridMin.x) * gridX);
-    const int cy = int((p.y - gridMin.y) / (gridMax.y - gridMin.y) * gridY);
-    if (cx < 0 || cy < 0 || cx >= gridX || cy >= gridY) return false;
-    auto weigh = [&](const std::array<u16, 4>& t, f32 w[4]) {
-        Gear::Vec3 a = probes[t[0]].position, b = probes[t[1]].position, c = probes[t[2]].position,
-                   d = probes[t[3]].position;
-        Gear::Vec3 ab = b - a, ac = c - a, ad = d - a, ap = p - a;
+    const int cellX = int((position.x - gridMin.x) / (gridMax.x - gridMin.x) * gridX);
+    const int cellY = int((position.y - gridMin.y) / (gridMax.y - gridMin.y) * gridY);
+    if (cellX < 0 || cellY < 0 || cellX >= gridX || cellY >= gridY) return false;
+    auto barycentric = [&](const std::array<u16, 4>& tetra, f32 weights[4]) {
+        Gear::Vec3 a = probes[tetra[0]].position;
+        Gear::Vec3 b = probes[tetra[1]].position;
+        Gear::Vec3 c = probes[tetra[2]].position;
+        Gear::Vec3 d = probes[tetra[3]].position;
+        Gear::Vec3 ab = b - a;
+        Gear::Vec3 ac = c - a;
+        Gear::Vec3 ad = d - a;
+        Gear::Vec3 ap = position - a;
         f32 det = Gear::dot(ab, Gear::cross(ac, ad));
 
-        if (std::fabs(det) < 1e-12f) return false;
-        w[1] = Gear::dot(ap, Gear::cross(ac, ad)) / det;
-        w[2] = Gear::dot(ab, Gear::cross(ap, ad)) / det;
-        w[3] = Gear::dot(ab, Gear::cross(ac, ap)) / det;
-        w[0] = 1 - w[1] - w[2] - w[3];
+        if (std::fabs(det) < kMinTetrahedronDeterminant) return false;
+        weights[1] = Gear::dot(ap, Gear::cross(ac, ad)) / det;
+        weights[2] = Gear::dot(ab, Gear::cross(ap, ad)) / det;
+        weights[3] = Gear::dot(ab, Gear::cross(ac, ap)) / det;
+        weights[0] = 1 - weights[1] - weights[2] - weights[3];
 
-        return std::min({w[0], w[1], w[2], w[3]}) >= 0.0f;
+        return std::min({weights[0], weights[1], weights[2], weights[3]}) >= 0.0f;
     };
 
-    const size_t cell = size_t(cy) * gridX + cx;
+    const size_t cell = size_t(cellY) * gridX + cellX;
     for (u32 i = 0; i < cellCounts[cell]; i++) {
-        const u16 ti = cellTetras[cellFirst[cell] + i];
-        if (ti >= tetras.size()) continue;
-        f32 w[4];
-        const auto& t = tetras[ti];
-        if (!weigh(t, w)) continue;
-        for (int j = 0; j < 16; j++)
-            out[j] = probes[t[0]].sh[j] * w[0] + probes[t[1]].sh[j] * w[1] + probes[t[2]].sh[j] * w[2] +
-                     probes[t[3]].sh[j] * w[3];
+        const u16 tetraIndex = cellTetras[cellFirst[cell] + i];
+        if (tetraIndex >= tetras.size()) continue;
+        f32 weights[4];
+        const auto& tetra = tetras[tetraIndex];
+        if (!barycentric(tetra, weights)) continue;
+        for (int j = 0; j < kShCoefficientCount; j++)
+            out[j] = probes[tetra[0]].sh[j] * weights[0] + probes[tetra[1]].sh[j] * weights[1] +
+                     probes[tetra[2]].sh[j] * weights[2] + probes[tetra[3]].sh[j] * weights[3];
 
         return true;
     }

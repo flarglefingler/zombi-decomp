@@ -1,3 +1,15 @@
+// Scene (source): the asset loader, and the assembly of a scene from the worlds' objects.
+//  - Assets: the key -> parsed file loader (meshes, materials, textures, lights, curves, lens flares, occluders,
+//    particle volumes, visual instances) over the BigFile library, with the generation counters that let a level
+//    state's unused entries go (AssetCache, in the header). A key that fails to load is logged once and stays failed.
+//  - buildScene: reads the worlds (the kit worlds first), follows their objects and prefab groups, works out each
+//    object's transform, render and apply state, its sectors and every component the engine needs (visuals, lights,
+//    flares, occluders, particles, render parameters, sound, collision, MOTION, the gamecode's objects), and samples
+//    the probe clouds for the dynamic instances. sampleProbeClouds is 0x4D0570's cloud search.
+// Was: scene.cpp
+// Specified by: docs/formats/world.md, docs/formats/lighting.md, docs/formats/visual.md, docs/engine.md (scene
+// assembly).
+
 #include "K3D/Scene.h"
 
 #include <algorithm>
@@ -18,16 +30,119 @@
 
 namespace LyN::K3D {
 
-bool sampleProbeClouds(const std::vector<SceneLight>& clouds, Gear::Vec3 p, f32 out[16], u8* group) {
+namespace {
+
+// The coded log lines of this file (Gear::logCoded, tag "K3D"; docs/after-finishing/lyn-log-codes.md)
+constexpr int kLogAssetUnreadable = 9001;         // Warning: a keyed asset failed to load (logged once per key)
+constexpr int kLogWorldUnreadable = 9001;  // Error: a world failed to load (the same number, another severity)
+constexpr int kLogModifierUnreadable = 9002;  // a world's modifier (.lml, .rdp) failed to load
+constexpr int kLogKitWorldUnreadable = 9003;  // a kit world failed to load
+constexpr int kLogGroupUnreadable = 9004;  // a prefab group failed to load
+constexpr int kLogObjectUnreadable = 9005;  // an object failed to load or to be placed
+constexpr int kLogRenderParamsUnreadable = 9006;  // an object's render-parameter volume failed to load
+constexpr int kLogEventObjectUnreadable = 9007;  // an object's event modifier failed to load
+constexpr int kLogEventTracksUnreadable = 9008;  // a light object's event tracks failed to load
+
+// A resource file starts with a 0x18-byte header whose last bytes hold the tag (MAT_, MDF_, LML, RDP, TRE_...):
+// four letters, or three followed by a zero byte
+constexpr size_t kResourceHeaderSize = 0x18;
+constexpr size_t kResourceTagOffset = 0x14;
+constexpr size_t kResourceTagLength = 4;
+
+// The object components the scene tells apart that Objects/Object.h has no name for (reference roles, as its list)
+constexpr u32 kComponentAnimation = 14;  // .ani: a placed ANI must initialize and run even without AI
+constexpr u32 kComponentSoundKit = 22;  // sound kit (the sound objects are zones 19, kits 22 and fields 23)
+constexpr u32 kComponentSoundField = 23;  // sound field
+constexpr u32 kComponentNavigationActor = 0x51;  // NMOB: must register before navigation Attach
+
+// Flag bits of the files the scene reads
+// The header's mu32_Flags bit 2 of a .lig, .lns or .vii: its modifier renders
+// from the start (0x63EBC0 leaves the render flag 8 clear without it)
+constexpr u32 kModifierRendersAtStart = 4;
+constexpr u32 kGroupFlagMemberRenders = 4;  // the group's flag a member's render state needs (0x632D10)
+constexpr u32 kGroupFlagMemberApplies = 1;  // the group's flag a member's apply state needs (0x632BA0)
+constexpr u16 kTrackPlayOnLoad = 0x100;  // an event track's flag: the track runs from load (0x6FF6B0 copies it)
+
+// [I] .obj +0x50 list bit 5 (weather uses bits 5 and 6): its particle
+// system is started and driven by gamecode
+constexpr u16 kListFlagGamecodeParticles = 0x20;
+
+// Values of the object's own bytes
+constexpr u8 kSpecialObjectSectorBox = 30;  // mu8_SpecialObject 30: a sector box (helper geometry, never drawn)
+constexpr u8 kDynamicStateTakesSh = 3;  // mu8_DynamicState: 3 or more takes SH (0x529FF0); lower takes its lightmap
+
+// A mesh part's material id past the material list's end (0x4EAAA0): the default material, [I] not drawn
+constexpr u16 kDefaultMaterialId = 0xFFFF;
+
+// A LOD set's levels (LodSet::levels): level 0 is the instance's own mesh
+constexpr int kLodLevelCount = 6;
+
+// Gear::Mat4 floats: the 16 of a matrix, where its translation row and its Y axis start (rows = axes)
+constexpr size_t kMatrixFloatCount = 16;
+constexpr size_t kMatrixTranslation = 12;
+constexpr size_t kMatrixYAxis = 4;
+
+// Lightmap::rnmKeys[1] and [2] are an RNM entry's slots 2 and 3 (stages 10 and 11): the copy ends at [3]
+constexpr size_t kRnmKeysEnd = 3;
+
+// Whether a resource file's header carries `tag` (a three-letter tag is followed by a zero byte)
+bool hasTag(const std::vector<u8>& bytes, const char* tag) {
+    return bytes.size() >= kResourceHeaderSize &&
+           std::memcmp(bytes.data() + kResourceTagOffset, tag, std::strlen(tag)) == 0 &&
+           (std::strlen(tag) == kResourceTagLength || bytes[kResourceTagOffset + std::strlen(tag)] == 0);
+}
+
+// world -> its .mdf (modifier list) -> .lml (lightmap list) and .rdp (world-wide render
+// parameters, reference role 0x10028: component class 40 with flag 0x10000)
+void collectWorldModifiers(const LyN::BigFile::Library& library, const LyN::World::World& world,
+                           LightmapList& lightmaps, size_t& lightmapListCount,
+                           std::vector<SceneRenderParams>& renderParams) {
+    for (const LyN::Resource::Ref& ref : world.refs) {
+        auto modifierListBytes = library.read(ref.key);
+        if (!modifierListBytes || !hasTag(*modifierListBytes, "MDF_")) continue;
+
+        // keep alive: the loop borrows its refs
+        const LyN::Resource::Resource modifierList(std::move(*modifierListBytes));
+        for (const LyN::Resource::Ref& modifierRef : modifierList.refs()) {
+            auto bytes = library.read(modifierRef.key);
+            if (!bytes) continue;
+
+            try {
+                if (hasTag(*bytes, "LML")) {
+                    LightmapList list = parseLightmapList(LyN::Resource::Resource(std::move(*bytes)));
+                    lightmaps.insert(list.begin(), list.end());
+                    lightmapListCount++;
+                } else if (hasTag(*bytes, "RDP")) {
+                    SceneRenderParams params;
+                    params.objectKey = modifierRef.key;
+                    params.params = LyN::World::parseRenderParams(LyN::Resource::Resource(std::move(*bytes)));
+                    renderParams.push_back(std::move(params));
+                }
+            } catch (const std::exception& error) {
+                Gear::logCoded("K3D", Gear::Severity::Warning, kLogModifierUnreadable, "modifier $k%08X (%s): %s",
+                               modifierRef.key, library.nameOf(modifierRef.key).c_str(), error.what());
+            }
+        }
+    }
+}
+
+}  // namespace
+
+bool sampleProbeClouds(const std::vector<SceneLight>& clouds, Gear::Vec3 point, f32 coefficients[kShCoefficientCount],
+                       u8* group) {
     // 0x4D0570 walks the active clouds in list order. 0xB72310 first tests the point against
     // each cloud's box in the light object's space; 0x4CF790 then looks for a tetrahedron.
-    for (const SceneLight& sl : clouds) {
-        if (!sl.light || !sl.light->probeCloud) continue;
-        const Gear::Vec3 q = sl.transform.inverse().transformPoint(p);
-        const Gear::Vec3 h = sl.light->boxHalfSize;
-        if (std::fabs(q.x) > h.x || std::fabs(q.y) > h.y || std::fabs(q.z) > h.z) continue;
-        if (sl.light->probeCloud->sample(p, out)) {
-            if (group) *group = sl.light->shGroup;  // 0x4D0570: the block's +0x40
+    for (const SceneLight& cloud : clouds) {
+        if (!cloud.light || !cloud.light->probeCloud) continue;
+
+        const Gear::Vec3 local = cloud.transform.inverse().transformPoint(point);
+        const Gear::Vec3 halfSize = cloud.light->boxHalfSize;
+        if (std::fabs(local.x) > halfSize.x || std::fabs(local.y) > halfSize.y || std::fabs(local.z) > halfSize.z) {
+            continue;
+        }
+
+        if (cloud.light->probeCloud->sample(point, coefficients)) {
+            if (group) *group = cloud.light->shGroup;  // 0x4D0570: the block's +0x40
             return true;
         }
     }
@@ -36,17 +151,18 @@ bool sampleProbeClouds(const std::vector<SceneLight>& clouds, Gear::Vec3 p, f32 
 }
 
 std::optional<LyN::Resource::Resource> Assets::load(u32 key) {
-    auto bytes = lib_.read(key);
+    auto bytes = library_.read(key);
     if (!bytes) throw Gear::LoadError(Gear::format("key %08X not in any archive", key));
+
     return LyN::Resource::Resource(std::move(*bytes));
 }
 
 bool Assets::failedBefore(u32 key) { return failed_.count(key) != 0; }
 
-void Assets::markFailed(u32 key, const char* what, const std::exception& e) {
+void Assets::markFailed(u32 key, const char* what, const std::exception& error) {
     if (failed_.insert(key).second) {
-        Gear::logCoded("K3D", Gear::Severity::Warning, 9001, "%s $k%08X (%s): %s", what, key, lib_.nameOf(key).c_str(),
-                       e.what());
+        Gear::logCoded("K3D", Gear::Severity::Warning, kLogAssetUnreadable, "%s $k%08X (%s): %s", what, key,
+                       library_.nameOf(key).c_str(), error.what());
     }
 }
 
@@ -54,12 +170,13 @@ std::shared_ptr<const VisualInstance> Assets::visualInstance(u32 viiKey) {
     std::lock_guard<std::mutex> lock(mutex_);
     if (const auto* hit = visualInstances_.find(viiKey, generation_)) return *hit;
     if (failedBefore(viiKey)) return nullptr;
+
     try {
-        auto vi = std::make_shared<const VisualInstance>(parseVisualInstance(*load(viiKey)));
-        visualInstances_.put(viiKey, vi, generation_);
-        return vi;
-    } catch (const std::exception& e) {
-        markFailed(viiKey, "visual instance", e);
+        auto visualInstance = std::make_shared<const VisualInstance>(parseVisualInstance(*load(viiKey)));
+        visualInstances_.put(viiKey, visualInstance, generation_);
+        return visualInstance;
+    } catch (const std::exception& error) {
+        markFailed(viiKey, "visual instance", error);
         return nullptr;
     }
 }
@@ -68,12 +185,14 @@ std::shared_ptr<const Assets::Mesh> Assets::mesh(u32 visualKey) {
     std::lock_guard<std::mutex> lock(mutex_);
     if (const auto* hit = meshes_.find(visualKey, generation_)) return *hit;
     if (failedBefore(visualKey)) return nullptr;
+
     try {
         u32 key = visualKey;
         std::shared_ptr<const LodSet> lod;
         auto resource = load(key);
         Visual visual = parseVisual(*resource);
 
+        // A .lod names its levels: the mesh is the first one (its other levels are Mesh::lod's)
         if (visual.type == VisualType::Lod) {
             lod = std::make_shared<LodSet>(visual.lod);
             key = visual.lod.levels[0];
@@ -82,45 +201,48 @@ std::shared_ptr<const Assets::Mesh> Assets::mesh(u32 visualKey) {
             if (visual.type != VisualType::Mesh) throw Gear::LoadError("LOD level isn't a mesh");
         }
 
-        auto m = std::make_shared<Mesh>();
-        m->lod = std::move(lod);
-        m->render = buildRenderMesh(visual.mesh);
+        auto loadedMesh = std::make_shared<Mesh>();
+        loadedMesh->lod = std::move(lod);
+        loadedMesh->render = buildRenderMesh(visual.mesh);
         if (visual.mesh.skin) {
-            m->skin = visual.mesh.skin;
-            m->skinned = buildSkinnedRenderMesh(visual.mesh);
+            loadedMesh->skin = visual.mesh.skin;
+            loadedMesh->skinned = buildSkinnedRenderMesh(visual.mesh);
         }
 
+        // The mesh's material list: the first reference whose file is a MAT_
         for (const LyN::Resource::Ref& ref : resource->refs()) {
-            auto bytes = lib_.read(ref.key);
-            if (bytes && bytes->size() >= 0x18 && std::memcmp(bytes->data() + 0x14, "MAT_", 4) == 0) {
-                m->materialListKey = ref.key;
+            auto bytes = library_.read(ref.key);
+            if (bytes && bytes->size() >= kResourceHeaderSize &&
+                std::memcmp(bytes->data() + kResourceTagOffset, "MAT_", kResourceTagLength) == 0) {
+                loadedMesh->materialListKey = ref.key;
                 break;
             }
         }
 
-        meshes_.put(visualKey, m, generation_);
-        return m;
-    } catch (const std::exception& e) {
-        markFailed(visualKey, "mesh", e);
+        meshes_.put(visualKey, loadedMesh, generation_);
+        return loadedMesh;
+    } catch (const std::exception& error) {
+        markFailed(visualKey, "mesh", error);
         return nullptr;
     }
 }
 
 std::shared_ptr<const LodSet> Assets::lodSet(u32 visualKey) {
-    const auto m = mesh(visualKey);  // which reads the set
-    return m ? m->lod : nullptr;
+    const auto loadedMesh = mesh(visualKey);  // which reads the set
+    return loadedMesh ? loadedMesh->lod : nullptr;
 }
 
 std::shared_ptr<const std::vector<u32>> Assets::materialList(u32 key) {
     std::lock_guard<std::mutex> lock(mutex_);
     if (const auto* hit = materialLists_.find(key, generation_)) return *hit;
     if (failedBefore(key)) return nullptr;
+
     try {
         auto list = std::make_shared<std::vector<u32>>(parseMaterialList(*load(key)));
         materialLists_.put(key, list, generation_);
         return list;
-    } catch (const std::exception& e) {
-        markFailed(key, "material list", e);
+    } catch (const std::exception& error) {
+        markFailed(key, "material list", error);
         return nullptr;
     }
 }
@@ -129,12 +251,13 @@ std::shared_ptr<const Material> Assets::material(u32 key) {
     std::lock_guard<std::mutex> lock(mutex_);
     if (const auto* hit = materials_.find(key, generation_)) return *hit;
     if (failedBefore(key)) return nullptr;
+
     try {
-        auto m = std::make_shared<Material>(parseMaterial(*load(key)));
-        materials_.put(key, m, generation_);
-        return m;
-    } catch (const std::exception& e) {
-        markFailed(key, "material", e);
+        auto loadedMaterial = std::make_shared<Material>(parseMaterial(*load(key)));
+        materials_.put(key, loadedMaterial, generation_);
+        return loadedMaterial;
+    } catch (const std::exception& error) {
+        markFailed(key, "material", error);
         return nullptr;
     }
 }
@@ -143,15 +266,16 @@ std::shared_ptr<const Assets::Texture> Assets::texture(u32 texKey) {
     std::lock_guard<std::mutex> lock(mutex_);
     if (const auto* hit = textures_.find(texKey, generation_)) return *hit;
     if (failedBefore(texKey)) return nullptr;
-    try {
-        auto t = std::make_shared<Texture>();
-        t->desc = parseTex(*load(texKey));
-        if (!t->desc.videoKey) t->data = parseTdt(*load(t->desc.tdtKey));
-        textures_.put(texKey, t, generation_);
 
-        return t;
-    } catch (const std::exception& e) {
-        markFailed(texKey, "texture", e);
+    try {
+        auto loadedTexture = std::make_shared<Texture>();
+        loadedTexture->desc = parseTex(*load(texKey));
+        if (!loadedTexture->desc.videoKey) loadedTexture->data = parseTdt(*load(loadedTexture->desc.tdtKey));
+        textures_.put(texKey, loadedTexture, generation_);
+
+        return loadedTexture;
+    } catch (const std::exception& error) {
+        markFailed(texKey, "texture", error);
         return nullptr;
     }
 }
@@ -167,12 +291,12 @@ std::shared_ptr<const Assets::Texture> Assets::texturePixels(u32 texKey) {
     // The pixels went to the GPU and were let go (releaseTexturePixels), or the texture was never
     // asked for: read the file again. The same bytes come out; the copy isn't kept.
     try {
-        auto t = std::make_shared<Texture>();
-        t->desc = parseTex(*load(texKey));
-        if (!t->desc.videoKey) t->data = parseTdt(*load(t->desc.tdtKey));
-        return t;
-    } catch (const std::exception& e) {
-        markFailed(texKey, "texture", e);
+        auto loadedTexture = std::make_shared<Texture>();
+        loadedTexture->desc = parseTex(*load(texKey));
+        if (!loadedTexture->desc.videoKey) loadedTexture->data = parseTdt(*load(loadedTexture->desc.tdtKey));
+        return loadedTexture;
+    } catch (const std::exception& error) {
+        markFailed(texKey, "texture", error);
         return nullptr;
     }
 }
@@ -226,12 +350,13 @@ std::shared_ptr<const Light> Assets::light(u32 ligKey) {
     std::lock_guard<std::mutex> lock(mutex_);
     if (const auto* hit = lights_.find(ligKey, generation_)) return *hit;
     if (failedBefore(ligKey)) return nullptr;
+
     try {
-        auto l = std::make_shared<Light>(parseLight(*load(ligKey)));
-        lights_.put(ligKey, l, generation_);
-        return l;
-    } catch (const std::exception& e) {
-        markFailed(ligKey, "light", e);
+        auto loadedLight = std::make_shared<Light>(parseLight(*load(ligKey)));
+        lights_.put(ligKey, loadedLight, generation_);
+        return loadedLight;
+    } catch (const std::exception& error) {
+        markFailed(ligKey, "light", error);
         return nullptr;
     }
 }
@@ -240,12 +365,13 @@ std::shared_ptr<const LensFlare> Assets::lensFlare(u32 lnsKey) {
     std::lock_guard<std::mutex> lock(mutex_);
     if (const auto* hit = lensFlares_.find(lnsKey, generation_)) return *hit;
     if (failedBefore(lnsKey)) return nullptr;
+
     try {
-        auto f = std::make_shared<const LensFlare>(parseLensFlare(*load(lnsKey)));
-        lensFlares_.put(lnsKey, f, generation_);
-        return f;
-    } catch (const std::exception& e) {
-        markFailed(lnsKey, "lens flare", e);
+        auto loadedFlare = std::make_shared<const LensFlare>(parseLensFlare(*load(lnsKey)));
+        lensFlares_.put(lnsKey, loadedFlare, generation_);
+        return loadedFlare;
+    } catch (const std::exception& error) {
+        markFailed(lnsKey, "lens flare", error);
         return nullptr;
     }
 }
@@ -254,12 +380,13 @@ std::shared_ptr<const OccluderFile> Assets::occluder(u32 occKey) {
     std::lock_guard<std::mutex> lock(mutex_);
     if (const auto* hit = occluders_.find(occKey, generation_)) return *hit;
     if (failedBefore(occKey)) return nullptr;
+
     try {
-        auto f = std::make_shared<const OccluderFile>(parseOccluder(*load(occKey)));
-        occluders_.put(occKey, f, generation_);
-        return f;
-    } catch (const std::exception& e) {
-        markFailed(occKey, "occluder", e);
+        auto loadedOccluder = std::make_shared<const OccluderFile>(parseOccluder(*load(occKey)));
+        occluders_.put(occKey, loadedOccluder, generation_);
+        return loadedOccluder;
+    } catch (const std::exception& error) {
+        markFailed(occKey, "occluder", error);
         return nullptr;
     }
 }
@@ -268,13 +395,14 @@ std::shared_ptr<const LyN::Particles::ParticleVolumeData> Assets::particleVolume
     std::lock_guard<std::mutex> lock(mutex_);
     if (const auto* hit = particleVolumes_.find(parKey, generation_)) return *hit;
     if (failedBefore(parKey)) return nullptr;
+
     try {
-        auto d = std::make_shared<const LyN::Particles::ParticleVolumeData>(
-            LyN::Particles::particleVolumeData(lib_, parKey));
-        particleVolumes_.put(parKey, d, generation_);
-        return d;
-    } catch (const std::exception& e) {
-        markFailed(parKey, "particle system", e);
+        auto volumeData = std::make_shared<const LyN::Particles::ParticleVolumeData>(
+            LyN::Particles::particleVolumeData(library_, parKey));
+        particleVolumes_.put(parKey, volumeData, generation_);
+        return volumeData;
+    } catch (const std::exception& error) {
+        markFailed(parKey, "particle system", error);
         return nullptr;
     }
 }
@@ -283,60 +411,26 @@ std::shared_ptr<const Curve> Assets::curve(u32 crvKey) {
     std::lock_guard<std::mutex> lock(mutex_);
     if (const auto* hit = curves_.find(crvKey, generation_)) return *hit;
     if (failedBefore(crvKey)) return nullptr;
+
     try {
-        auto c = std::make_shared<Curve>(parseCurve(*load(crvKey)));
-        curves_.put(crvKey, c, generation_);
-        return c;
-    } catch (const std::exception& e) {
-        markFailed(crvKey, "curve", e);
+        auto loadedCurve = std::make_shared<Curve>(parseCurve(*load(crvKey)));
+        curves_.put(crvKey, loadedCurve, generation_);
+        return loadedCurve;
+    } catch (const std::exception& error) {
+        markFailed(crvKey, "curve", error);
         return nullptr;
     }
 }
 
-namespace {
-
-bool hasTag(const std::vector<u8>& bytes, const char* tag) {
-    return bytes.size() >= 0x18 && std::memcmp(bytes.data() + 0x14, tag, std::strlen(tag)) == 0 &&
-           (std::strlen(tag) == 4 || bytes[0x14 + std::strlen(tag)] == 0);
-}
-
-// world -> its .mdf (modifier list) -> .lml (lightmap list) and .rdp (world-wide render
-// parameters, reference role 0x10028: component class 40 with flag 0x10000)
-void collectWorldModifiers(const LyN::BigFile::Library& lib, const LyN::World::World& world, LightmapList& out,
-                           size_t& lists, std::vector<SceneRenderParams>& renderParams) {
-    for (const LyN::Resource::Ref& ref : world.refs) {
-        auto mdf = lib.read(ref.key);
-        if (!mdf || !hasTag(*mdf, "MDF_")) continue;
-        const LyN::Resource::Resource mdfResource(std::move(*mdf));  // keep alive: the loop borrows its refs
-        for (const LyN::Resource::Ref& mref : mdfResource.refs()) {
-            auto bytes = lib.read(mref.key);
-            if (!bytes) continue;
-            try {
-                if (hasTag(*bytes, "LML")) {
-                    LightmapList list = parseLightmapList(LyN::Resource::Resource(std::move(*bytes)));
-                    out.insert(list.begin(), list.end());
-                    lists++;
-                } else if (hasTag(*bytes, "RDP")) {
-                    SceneRenderParams sp;
-                    sp.objectKey = mref.key;
-                    sp.params = LyN::World::parseRenderParams(LyN::Resource::Resource(std::move(*bytes)));
-                    renderParams.push_back(std::move(sp));
-                }
-            } catch (const std::exception& e) {
-                Gear::logCoded("K3D", Gear::Severity::Warning, 9002, "modifier $k%08X (%s): %s", mref.key,
-                               lib.nameOf(mref.key).c_str(), e.what());
-            }
-        }
-    }
-}
-
-}  // namespace
-
+// Mirrors the exe's whole-scene walk in one routine. Cutting it into steps (loadWorlds, collectObjects, the per-object
+// collect steps, sampleDynamicInstances) changed the compiled code (the compare and call counts), so it stays whole;
+// the "Phase:" comments mark where the steps were.
 Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivity activity) {
     Scene scene;
     std::vector<Gear::Vec3> positions;
-    const LyN::BigFile::Library& lib = assets.library();
+    const LyN::BigFile::Library& library = assets.library();
 
+    // Phase: loadWorlds (the kit worlds, then the level state's)
     // Lightmap lists first: the lighting layer can come after the geometry layer.
     LightmapList lightmaps;
     std::vector<LyN::World::World> worlds;
@@ -345,16 +439,18 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
     // most contain templates the game clones; some also contain live camera effects. Their world
     // modifiers are global render settings like any other's; _kit_RDP's Culling.rdp sets the
     // camera's clip planes. They load first, like the Common group.
-    for (u32 worldKey : LyN::World::kitWorlds(lib)) {
+    for (u32 worldKey : LyN::World::kitWorlds(library)) {
         if (std::find(worldKeys.begin(), worldKeys.end(), worldKey) != worldKeys.end()) continue;
-        try {
-            auto bytes = lib.read(worldKey);
-            if (!bytes) continue;
-            const LyN::World::World kit = LyN::World::parse(worldKey, LyN::Resource::Resource(std::move(*bytes)));
-            size_t lists = 0;
-            LightmapList unused;
 
-            collectWorldModifiers(lib, kit, unused, lists, scene.worldModifiers);
+        try {
+            auto bytes = library.read(worldKey);
+            if (!bytes) continue;
+
+            const LyN::World::World kit = LyN::World::parse(worldKey, LyN::Resource::Resource(std::move(*bytes)));
+            size_t kitLightmapLists = 0;
+            LightmapList unusedLightmaps;
+
+            collectWorldModifiers(library, kit, unusedLightmaps, kitLightmapLists, scene.worldModifiers);
 
             // MAP_kit loads this world before any area (0x45B830 -> 0x610FA0).
             // These are live camera effects, not templates to duplicate. Some
@@ -365,28 +461,36 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
             // _kit_VFX_objects also contains placed objects that scripts apply
             // in place (e.g. the glyph doors' dust). Respect their authored
             // load flags and transforms, just as for the camera effects.
-            const std::string name = lib.nameOf(worldKey);
+            const std::string name = library.nameOf(worldKey);
             if (name == "_kit_VFX_camera_rain.wor" || name == "_kit_VFX_objects.wor") worlds.push_back(kit);
-        } catch (const std::exception& e) {
-            Gear::logCoded("K3D", Gear::Severity::Warning, 9003, "kit world $k%08X: %s", worldKey, e.what());
+        } catch (const std::exception& error) {
+            Gear::logCoded("K3D", Gear::Severity::Warning, kLogKitWorldUnreadable, "kit world $k%08X: %s", worldKey,
+                           error.what());
         }
     }
 
+    // Phase: loadWorlds (the level state's worlds, after the kit worlds above)
+    // The worlds the level state names
     for (u32 worldKey : worldKeys) {
         try {
-            auto bytes = lib.read(worldKey);
+            auto bytes = library.read(worldKey);
             if (!bytes) throw Gear::LoadError("not in any archive");
+
             worlds.push_back(LyN::World::parse(worldKey, LyN::Resource::Resource(std::move(*bytes))));
             if (!scene.settings && worlds.back().settings) scene.settings = worlds.back().settings;
-            collectWorldModifiers(lib, worlds.back(), lightmaps, scene.lightmapLists, scene.worldModifiers);
-        } catch (const std::exception& e) {
-            Gear::logCoded("K3D", Gear::Severity::Error, 9001, "world $k%08X: %s", worldKey, e.what());
+
+            collectWorldModifiers(library, worlds.back(), lightmaps, scene.lightmapLists, scene.worldModifiers);
+        } catch (const std::exception& error) {
+            Gear::logCoded("K3D", Gear::Severity::Error, kLogWorldUnreadable, "world $k%08X: %s", worldKey,
+                           error.what());
         }
     }
 
+    // Phase: the sectors
     // The sectors and portals (0x6EB110, 0x6028F0), before the objects are placed in them
     scene.sectors.build(worlds);
 
+    // Phase: collectObjects
     // Every object: the ones the worlds list, and the members of the prefab groups they carry
     // (component class 4). Members are in world space and no world lists them; groups nest.
     struct Loaded {
@@ -395,8 +499,8 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
         Gear::Mat4 world;  // the object's transform composed with its father's
         bool placed = false;
         int rendered = -1;  // -1 not worked out yet
-        u32 worldKey = 0;   // the world that listed it (or the group's that carried it)
-        int applied = -1;   // -1 not worked out yet
+        u32 worldKey = 0;  // the world that listed it (or the group's that carried it)
+        int applied = -1;  // -1 not worked out yet
     };
 
     std::vector<Loaded> objects;
@@ -414,73 +518,85 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
     };
 
     std::vector<Walk> walks;
-    for (const LyN::World::KitGroup& g : LyN::World::kitGroups(lib))
-        if (std::find(worldKeys.begin(), worldKeys.end(), g.worldKey) == worldKeys.end())
-            walks.push_back({g.worldKey, {g.objectKey}});
+    for (const LyN::World::KitGroup& kitGroup : LyN::World::kitGroups(library)) {
+        if (std::find(worldKeys.begin(), worldKeys.end(), kitGroup.worldKey) == worldKeys.end()) {
+            walks.push_back({kitGroup.worldKey, {kitGroup.objectKey}});
+        }
+    }
+
     for (const LyN::World::World& world : worlds) {
-        LOG_INFO("world %08X %s: %zu objects", world.key, lib.nameOf(world.key).c_str(), world.objectKeys.size());
+        LOG_INFO("world %08X %s: %zu objects", world.key, library.nameOf(world.key).c_str(), world.objectKeys.size());
         walks.push_back({world.key, world.objectKeys});
     }
 
+    // Each walk follows its objects depth first, a group's members right after the group
     for (const Walk& walk : walks) {
         std::vector<u32> queue(walk.keys.rbegin(), walk.keys.rend());
         while (!queue.empty()) {
             const u32 objectKey = queue.back();
             queue.pop_back();
             if (!queued.insert(objectKey).second) continue;
+
             scene.objectCount++;
             try {
-                auto bytes = lib.read(objectKey);
+                auto bytes = library.read(objectKey);
                 if (!bytes) throw Gear::LoadError("not in any archive");
-                LyN::Objects::Object o = LyN::Objects::parse(LyN::Resource::Resource(std::move(*bytes)));
-                if (const LyN::Resource::Ref* grp = o.component(LyN::Objects::kComponentGroup)) {
+
+                LyN::Objects::Object object = LyN::Objects::parse(LyN::Resource::Resource(std::move(*bytes)));
+                if (const LyN::Resource::Ref* groupRef = object.component(LyN::Objects::kComponentGroup)) {
                     try {
-                        auto gbytes = lib.read(grp->key);
-                        if (!gbytes) throw Gear::LoadError("not in any archive");
+                        auto groupBytes = library.read(groupRef->key);
+                        if (!groupBytes) throw Gear::LoadError("not in any archive");
+
                         LyN::Objects::Group group =
-                            LyN::Objects::parseGroup(LyN::Resource::Resource(std::move(*gbytes)));
+                            LyN::Objects::parseGroup(LyN::Resource::Resource(std::move(*groupBytes)));
                         scene.groups++;
-                        for (auto it = group.members.rbegin(); it != group.members.rend(); ++it) {
-                            if (!it->key) continue;
-                            groups[it->key] = {objectKey, group.flags};
-                            queue.push_back(it->key);
+                        for (auto member = group.members.rbegin(); member != group.members.rend(); ++member) {
+                            if (!member->key) continue;
+
+                            groups[member->key] = {objectKey, group.flags};
+                            queue.push_back(member->key);
                             scene.groupMembers++;
                         }
-                    } catch (const std::exception& e) {
-                        Gear::logCoded("K3D", Gear::Severity::Warning, 9004, "group $k%08X (%s): %s", grp->key,
-                                       lib.nameOf(grp->key).c_str(), e.what());
+                    } catch (const std::exception& error) {
+                        Gear::logCoded("K3D", Gear::Severity::Warning, kLogGroupUnreadable, "group $k%08X (%s): %s",
+                                       groupRef->key, library.nameOf(groupRef->key).c_str(), error.what());
                     }
                 }
 
                 byKey[objectKey] = objects.size();
-                objects.push_back({objectKey, std::move(o), {}, false, -1, walk.worldKey});
-            } catch (const std::exception& e) {
+                objects.push_back({objectKey, std::move(object), {}, false, -1, walk.worldKey});
+            } catch (const std::exception& error) {
                 scene.objectsFailed++;
-                Gear::logCoded("K3D", Gear::Severity::Warning, 9005, "object $k%08X (%s): %s", objectKey,
-                               lib.nameOf(objectKey).c_str(), e.what());
+                Gear::logCoded("K3D", Gear::Severity::Warning, kLogObjectUnreadable, "object $k%08X (%s): %s",
+                               objectKey, library.nameOf(objectKey).c_str(), error.what());
             }
         }
     }
 
+    // Phase: object states (place, rendered, applied)
     // A child in a hierarchy stores its transform relative to its father (zd_OBJ_CreateHierarchy,
     // 0x62ED80). The composition rule isn't traced; the usual world = father * local fits.
-    std::function<const Gear::Mat4&(size_t)> place = [&](size_t i) -> const Gear::Mat4& {
-        Loaded& l = objects[i];
-        if (l.placed) return l.world;
-        l.placed = true;  // set first: a cycle ends at the local transform
-        l.world = l.object.transform.matrix();
-        if (l.object.fatherKey) {
-            auto it = byKey.find(l.object.fatherKey);
-            if (it != byKey.end() && it->second != i) {
-                l.world = place(it->second) * l.world;
+    std::function<const Gear::Mat4&(size_t)> place = [&](size_t objectIndex) -> const Gear::Mat4& {
+        Loaded& loaded = objects[objectIndex];
+        if (loaded.placed) return loaded.world;
+
+        loaded.placed = true;  // set first: a cycle ends at the local transform
+        loaded.world = loaded.object.transform.matrix();
+        if (loaded.object.fatherKey) {
+            auto father = byKey.find(loaded.object.fatherKey);
+            if (father != byKey.end() && father->second != objectIndex) {
+                loaded.world = place(father->second) * loaded.world;
                 scene.hierarchyChildren++;
             } else {
                 scene.fatherlessChildren++;
             }
         }
-        return l.world;
+
+        return loaded.world;
     };
-    for (size_t i = 0; i < objects.size(); i++) place(i);
+
+    for (size_t objectIndex = 0; objectIndex < objects.size(); objectIndex++) place(objectIndex);
 
     // Control flag 0x10: the object renders from load (0x6322AC sets 0x20 from it; scripts toggle
     // it with OBJ_ControlRenderSet). A child renders only if its father does (0x632D10). Hidden
@@ -490,39 +606,49 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
     // to look through a closed door).
     const bool showHidden = Gear::switchGet("ZD_SHOW_HIDDEN") != nullptr;
     std::vector<std::string> hideNames;
-    if (const char* h = Gear::switchGet("ZD_HIDE")) {
-        std::string list = h;
-        for (size_t pos = 0; pos <= list.size();) {
-            size_t end = list.find(',', pos);
-            if (end == std::string::npos) end = list.size();
-            if (end > pos) hideNames.push_back(list.substr(pos, end - pos));
-            pos = end + 1;
+    if (const char* hideSpec = Gear::switchGet("ZD_HIDE")) {
+        std::string hideList = hideSpec;
+        for (size_t position = 0; position <= hideList.size();) {
+            size_t end = hideList.find(',', position);
+            if (end == std::string::npos) end = hideList.size();
+            if (end > position) hideNames.push_back(hideList.substr(position, end - position));
+            position = end + 1;
         }
     }
 
-    std::function<bool(size_t)> rendered = [&](size_t i) -> bool {
-        Loaded& l = objects[i];
-        if (l.rendered >= 0) return l.rendered != 0;
-        l.rendered =
-            (l.object.controlFlags & LyN::Objects::kControlRenderInit) ? 1 : 0;  // set first: a cycle ends here
+    std::function<bool(size_t)> rendered = [&](size_t objectIndex) -> bool {
+        Loaded& loaded = objects[objectIndex];
+        if (loaded.rendered >= 0) return loaded.rendered != 0;
+
+        // set first: a cycle ends here
+        loaded.rendered = (loaded.object.controlFlags & LyN::Objects::kControlRenderInit) ? 1 : 0;
         if (!hideNames.empty()) {
-            const std::string name = lib.nameOf(l.key);
-            for (const std::string& h : hideNames)
-                if (name.find(h) != std::string::npos) l.rendered = 0;
-        }
-        if (l.rendered && l.object.fatherKey) {
-            auto it = byKey.find(l.object.fatherKey);
-            if (it != byKey.end() && it->second != i && !rendered(it->second)) l.rendered = 0;
-        }
-        // 0x7E0B40 assigns the containing modifier (+0x60); 0x632D10
-        // requires both its render flag and its owner's rendered state.
-        if (l.rendered) {
-            if (auto g = groups.find(l.key); g != groups.end()) {
-                const auto parent = byKey.find(g->second.first);
-                if (!(g->second.second & 4) || (parent != byKey.end() && !rendered(parent->second))) l.rendered = 0;
+            const std::string name = library.nameOf(loaded.key);
+            for (const std::string& hideName : hideNames) {
+                if (name.find(hideName) != std::string::npos) loaded.rendered = 0;
             }
         }
-        return l.rendered != 0;
+
+        if (loaded.rendered && loaded.object.fatherKey) {
+            auto father = byKey.find(loaded.object.fatherKey);
+            if (father != byKey.end() && father->second != objectIndex && !rendered(father->second)) {
+                loaded.rendered = 0;
+            }
+        }
+
+        // 0x7E0B40 assigns the containing modifier (+0x60); 0x632D10
+        // requires both its render flag and its owner's rendered state.
+        if (loaded.rendered) {
+            if (auto membership = groups.find(loaded.key); membership != groups.end()) {
+                const auto owner = byKey.find(membership->second.first);
+                if (!(membership->second.second & kGroupFlagMemberRenders) ||
+                    (owner != byKey.end() && !rendered(owner->second))) {
+                    loaded.rendered = 0;
+                }
+            }
+        }
+
+        return loaded.rendered != 0;
     };
 
     // The run-time applied bit 0x400 an object's initialisation gives it: 0x632250 sets 0x8 from
@@ -532,82 +658,102 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
     // GPE_MetalShutterDoor_SafeHouse_FAKE LEF, the second Safe House shutter, the commodes' free
     // shelves, COL_M15_Bloqueur...). [I] The hierarchy link's own apply flag (+0xC & 2) is taken
     // as set; the table-shape chain (+0x18 & 0x200) is for run-time objects only
-    std::function<bool(size_t)> applied = [&](size_t i) -> bool {
-        Loaded& l = objects[i];
-        if (l.applied >= 0) return l.applied != 0;
-        l.applied = (l.object.controlFlags & LyN::Objects::kControlApplyInit) ? 1 : 0;  // set first: a cycle ends here
-        if (l.applied && l.object.fatherKey) {
-            auto it = byKey.find(l.object.fatherKey);
-            if (it != byKey.end() && it->second != i && !applied(it->second)) l.applied = 0;
-        }
-        // The corresponding activity chain (0x632BA0).
-        if (l.applied) {
-            if (auto g = groups.find(l.key); g != groups.end()) {
-                const auto parent = byKey.find(g->second.first);
-                if (!(g->second.second & 1) || (parent != byKey.end() && !applied(parent->second))) l.applied = 0;
+    std::function<bool(size_t)> applied = [&](size_t objectIndex) -> bool {
+        Loaded& loaded = objects[objectIndex];
+        if (loaded.applied >= 0) return loaded.applied != 0;
+
+        // set first: a cycle ends here
+        loaded.applied = (loaded.object.controlFlags & LyN::Objects::kControlApplyInit) ? 1 : 0;
+        if (loaded.applied && loaded.object.fatherKey) {
+            auto father = byKey.find(loaded.object.fatherKey);
+            if (father != byKey.end() && father->second != objectIndex && !applied(father->second)) {
+                loaded.applied = 0;
             }
         }
-        return l.applied != 0;
+
+        // The corresponding activity chain (0x632BA0).
+        if (loaded.applied) {
+            if (auto membership = groups.find(loaded.key); membership != groups.end()) {
+                const auto owner = byKey.find(membership->second.first);
+                if (!(membership->second.second & kGroupFlagMemberApplies) ||
+                    (owner != byKey.end() && !applied(owner->second))) {
+                    loaded.applied = 0;
+                }
+            }
+        }
+
+        return loaded.applied != 0;
     };
 
-    for (size_t li = 0; li < objects.size(); li++) {
-        const Loaded& l = objects[li];
-        const u32 objectKey = l.key;
-        const LyN::Objects::Object& o = l.object;
-        const Gear::Mat4& world = l.world;
-        const Gear::Vec3 position{world.m[12], world.m[13], world.m[14]};
+    // Phase: the object loop (render parameters, sound, collision, MOTION, the gamecode object, sectors, particles,
+    // lens flares, occluders, lights, visuals)
+    // Every placed object, in object order: what it gives the scene
+    for (size_t objectIndex = 0; objectIndex < objects.size(); objectIndex++) {
+        const Loaded& loaded = objects[objectIndex];
+        const u32 objectKey = loaded.key;
+        const LyN::Objects::Object& object = loaded.object;
+        const Gear::Mat4& world = loaded.world;
+        const Gear::Vec3 position{world.m[kMatrixTranslation], world.m[kMatrixTranslation + 1],
+                                  world.m[kMatrixTranslation + 2]};
 
         positions.push_back(position);
-        scene.placements.push_back({objectKey, position, (o.controlFlags & LyN::Objects::kControlApplyInit) != 0});
+        scene.placements.push_back({objectKey, position, (object.controlFlags & LyN::Objects::kControlApplyInit) != 0});
         try {
-            if (const LyN::Resource::Ref* rdp = o.component(LyN::Objects::kComponentRenderParams)) {
+            if (const LyN::Resource::Ref* renderParamsRef = object.component(LyN::Objects::kComponentRenderParams)) {
                 try {
-                    auto rbytes = lib.read(rdp->key);
-                    if (!rbytes) throw Gear::LoadError("not in any archive");
-                    SceneRenderParams sp;
-                    sp.objectKey = objectKey;
-                    sp.params = LyN::World::parseRenderParams(LyN::Resource::Resource(std::move(*rbytes)));
-                    sp.transform = world;
-                    scene.renderParams.push_back(std::move(sp));
-                } catch (const std::exception& e) {
-                    Gear::logCoded("K3D", Gear::Severity::Warning, 9006, "render parameters $k%08X (%s): %s", rdp->key,
-                                   lib.nameOf(rdp->key).c_str(), e.what());
+                    auto renderParamsBytes = library.read(renderParamsRef->key);
+                    if (!renderParamsBytes) throw Gear::LoadError("not in any archive");
+
+                    SceneRenderParams renderParams;
+                    renderParams.objectKey = objectKey;
+                    renderParams.params =
+                        LyN::World::parseRenderParams(LyN::Resource::Resource(std::move(*renderParamsBytes)));
+                    renderParams.transform = world;
+                    scene.renderParams.push_back(std::move(renderParams));
+                } catch (const std::exception& error) {
+                    Gear::logCoded("K3D", Gear::Severity::Warning, kLogRenderParamsUnreadable,
+                                   "render parameters $k%08X (%s): %s", renderParamsRef->key,
+                                   library.nameOf(renderParamsRef->key).c_str(), error.what());
                 }
             }
 
             // Sound components are only collected here; snd::SoundWorld reads them.
             size_t soundAt = size_t(-1);  // its sectors are placed below, with the others'
-            if (o.component(19) || o.component(22) || o.component(23)) {
+            if (object.component(LyN::Objects::kComponentZone) || object.component(kComponentSoundKit) ||
+                object.component(kComponentSoundField)) {
                 soundAt = scene.soundObjects.size();
-                scene.soundObjects.push_back({objectKey, o.controlFlags, world, o.refs});
+                scene.soundObjects.push_back({objectKey, object.controlFlags, world, object.refs});
             }
 
             // Collision objects (role 20) likewise, for cob::World: before the render filter, since
             // collision-only objects don't render
             const size_t firstCollision = scene.collisionObjects.size();
-            for (const LyN::Resource::Ref* coi : o.components(LyN::Objects::kComponentCollision)) {
-                SceneCollisionObject sc;
-                sc.objectKey = objectKey;
-                sc.coiKey = coi->key;
-                sc.controlFlags = o.controlFlags;
-                sc.hasFather = l.object.fatherKey && byKey.count(l.object.fatherKey);
-                sc.applied = applied(li);
-                if (sc.hasFather) {
-                    sc.transform = LyN::Math::TrMatrix::fromMat4(world);
+            for (const LyN::Resource::Ref* coi : object.components(LyN::Objects::kComponentCollision)) {
+                SceneCollisionObject collision;
+                collision.objectKey = objectKey;
+                collision.coiKey = coi->key;
+                collision.controlFlags = object.controlFlags;
+                collision.hasFather = loaded.object.fatherKey && byKey.count(loaded.object.fatherKey);
+                collision.applied = applied(objectIndex);
+                if (collision.hasFather) {
+                    collision.transform = LyN::Math::TrMatrix::fromMat4(world);
                 } else {
-                    const LyN::Objects::Transform& t = o.transform;
-                    std::copy(t.transform, t.transform + 16, sc.transform.m);
-                    std::copy(t.rotation, t.rotation + 16, sc.transform.r);
-                    sc.transform.t = t.translation;
-                    sc.transform.flags = t.flags;
+                    const LyN::Objects::Transform& fileTransform = object.transform;
+                    std::copy(fileTransform.transform, fileTransform.transform + kMatrixFloatCount,
+                              collision.transform.m);
+                    std::copy(fileTransform.rotation, fileTransform.rotation + kMatrixFloatCount,
+                              collision.transform.r);
+                    collision.transform.t = fileTransform.translation;
+                    collision.transform.flags = fileTransform.flags;
                 }
 
-                scene.collisionObjects.push_back(sc);
+                scene.collisionObjects.push_back(collision);
             }
 
             // MOTION components (role 68) likewise, for the rays' surface stand-in (motion/world.h)
-            for (const LyN::Resource::Ref* mtn : o.components(LyN::Objects::kComponentMotion))
-                scene.motionObjects.push_back({objectKey, mtn->key, world, l.worldKey, applied(li)});
+            for (const LyN::Resource::Ref* mtn : object.components(LyN::Objects::kComponentMotion)) {
+                scene.motionObjects.push_back({objectKey, mtn->key, world, loaded.worldKey, applied(objectIndex)});
+            }
 
             // AI components (role 69) likewise, for the objects the engine's world runs
             // and every one, for the objects the gamecode names (wor::Objects::levelObject)
@@ -617,56 +763,58 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
             // is every object, or those the init walk left in sector 0 (it placed each by its position, as made)
             // or that are active whatever their sectors (control flag 0x20000)
             bool boxAtLoad = false;
-            if (applied(li) && !o.components(LyN::Objects::kComponentParticles).empty()) {
-                boxAtLoad =
-                    activity == BuildActivity::Everywhere || (o.controlFlags & LyN::Objects::kControlActiveInit) != 0;
+            if (applied(objectIndex) && !object.components(LyN::Objects::kComponentParticles).empty()) {
+                boxAtLoad = activity == BuildActivity::Everywhere ||
+                            (object.controlFlags & LyN::Objects::kControlActiveInit) != 0;
                 if (!boxAtLoad) {
                     const SectorPlacement byPosition =
-                        placeObject(scene.sectors, objectVolume(assets, o, false), o.controlFlags, o.sectoMask,
-                                    o.sectoExceptions, world);
+                        placeObject(scene.sectors, objectVolume(assets, object, false), object.controlFlags,
+                                    object.sectoMask, object.sectoExceptions, world);
 
                     boxAtLoad = byPosition.sectors.count == 0 || byPosition.sectors.sector[0] == 0;
                 }
             }
 
-            const ObjectVolume volume = objectVolume(assets, o, boxAtLoad);
+            const ObjectVolume volume = objectVolume(assets, object, boxAtLoad);
 
             // Keep the file's parent and local matrix as well as the initially composed
             // matrix. 0x62ED80 links the child to its father; 0x62F250 / 0x62F340
             // recompute it whenever that father turns (door tags and indicator lights).
             SceneAiObject placedObject;
             placedObject.objectKey = objectKey;
-            placedObject.listFlagInit = o.listFlagInit;
+            placedObject.listFlagInit = object.listFlagInit;
             placedObject.transform = world;
             placedObject.volume = volume;
-            placedObject.worldKey = l.worldKey;
-            placedObject.fatherKey = o.fatherKey;
-            placedObject.hierarchyLocal = o.transform.matrix();
-            placedObject.controlFlags = o.controlFlags;
-            placedObject.hasAnimation = o.component(14) != nullptr;
-            placedObject.hasNavigationActor = o.component(0x51) != nullptr;
-            placedObject.hasGroup = o.component(LyN::Objects::kComponentGroup) != nullptr;
-            placedObject.sectoMask = o.sectoMask;
-            placedObject.sectoExceptions = o.sectoExceptions;
-            placedObject.renderedAtLoad = !((!showHidden || !hideNames.empty()) && !rendered(li));
+            placedObject.worldKey = loaded.worldKey;
+            placedObject.fatherKey = object.fatherKey;
+            placedObject.hierarchyLocal = object.transform.matrix();
+            placedObject.controlFlags = object.controlFlags;
+            placedObject.hasAnimation = object.component(kComponentAnimation) != nullptr;
+            placedObject.hasNavigationActor = object.component(kComponentNavigationActor) != nullptr;
+            placedObject.hasGroup = object.component(LyN::Objects::kComponentGroup) != nullptr;
+            placedObject.sectoMask = object.sectoMask;
+            placedObject.sectoExceptions = object.sectoExceptions;
+            placedObject.renderedAtLoad = !((!showHidden || !hideNames.empty()) && !rendered(objectIndex));
 
-            if (o.component(LyN::Objects::kComponentAi))
+            if (object.component(LyN::Objects::kComponentAi)) {
                 scene.aiObjects.push_back(placedObject);
-            else if (o.component(LyN::Objects::kComponentZone))
+            } else if (object.component(LyN::Objects::kComponentZone)) {
                 scene.zoneObjects.push_back(placedObject);
-            else if (const LyN::Resource::Ref* eve = o.component(LyN::Objects::kComponentEvents)) {
+            } else if (const LyN::Resource::Ref* eventRef = object.component(LyN::Objects::kComponentEvents)) {
                 // 0x6FF6B0 copies track bit 0x100 into its running state at
                 // reset. An EVE needs no AI component to run: the menu's
                 // CineEVT_CamsSnap is one such placed object.
                 try {
-                    auto event = LyN::Events::EventModifier::load(lib, eve->key, objectKey);
+                    auto event = LyN::Events::EventModifier::load(library, eventRef->key, objectKey);
                     const auto& tracks = event->component().timeline.tracks;
-                    if (std::any_of(tracks.begin(), tracks.end(),
-                                    [](const LyN::Events::EventTrackRef& t) { return (t.flags & 0x100) != 0; }))
+                    if (std::any_of(tracks.begin(), tracks.end(), [](const LyN::Events::EventTrackRef& track) {
+                            return (track.flags & kTrackPlayOnLoad) != 0;
+                        })) {
                         scene.autoEventObjects.push_back(placedObject);
-                } catch (const std::exception& e) {
-                    Gear::logCoded("K3D", Gear::Severity::Warning, 9007, "event object $k%08X: %s", objectKey,
-                                   e.what());
+                    }
+                } catch (const std::exception& error) {
+                    Gear::logCoded("K3D", Gear::Severity::Warning, kLogEventObjectUnreadable, "event object $k%08X: %s",
+                                   objectKey, error.what());
                 }
             }
 
@@ -678,10 +826,14 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
             // the gamecode shows (OBJ_ControlRenderSet: a door's commode, docs/gpe/commodes.md);
             // with ZD_HIDE nothing is kept.
             bool hiddenAtLoad = false;
-            if ((!showHidden || !hideNames.empty()) && !rendered(li)) {
-                if (!o.components(LyN::Objects::kComponentVisual).empty() || o.component(LyN::Objects::kComponentLight))
+            if ((!showHidden || !hideNames.empty()) && !rendered(objectIndex)) {
+                if (!object.components(LyN::Objects::kComponentVisual).empty() ||
+                    object.component(LyN::Objects::kComponentLight)) {
                     scene.hiddenObjects++;
+                }
+
                 if (!hideNames.empty()) continue;
+
                 hiddenAtLoad = true;
             }
 
@@ -690,81 +842,103 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
             // (K3D/ObjectVolume.h)
             SectorList sectors;
 
-            if (!scene.sectors.empty() || !o.sectoExceptions.empty()) {
-                const SectorPlacement placed =
-                    placeObject(scene.sectors, volume, o.controlFlags, o.sectoMask, o.sectoExceptions, world);
+            if (!scene.sectors.empty() || !object.sectoExceptions.empty()) {
+                const SectorPlacement placed = placeObject(scene.sectors, volume, object.controlFlags, object.sectoMask,
+                                                           object.sectoExceptions, world);
                 sectors = placed.sectors;
                 if (soundAt != size_t(-1)) scene.soundObjects[soundAt].sectors = sectors;
-                for (size_t c = firstCollision; c < scene.collisionObjects.size(); c++)
-                    scene.collisionObjects[c].sectors = sectors;
+
+                for (size_t collisionIndex = firstCollision; collisionIndex < scene.collisionObjects.size();
+                     collisionIndex++) {
+                    scene.collisionObjects[collisionIndex].sectors = sectors;
+                }
+
                 const bool byBox = placed.hasVolume && !placed.byCenter;
-                if (placed.outside && !hiddenAtLoad)
+                if (placed.outside && !hiddenAtLoad) {
                     scene.sectorless.push_back({objectKey, byBox ? placed.box.center : placed.point, sectors});
+                }
+
                 static const char* findText = Gear::switchGet("ZD_FIND");  // how the object was placed
-                if (!hiddenAtLoad && findText && lib.nameOf(objectKey).find(findText) != std::string::npos) {
-                    std::string ex, list;
-                    for (u16 e : o.sectoExceptions) ex += Gear::format("%s%+d", ex.empty() ? "" : ",", int(i16(e)));
-                    for (u8 i = 0; i < sectors.count; i++)
-                        list += Gear::format("%s%u", i ? "," : "", sectors.sector[i]);
+                if (!hiddenAtLoad && findText && library.nameOf(objectKey).find(findText) != std::string::npos) {
+                    std::string exceptionsText;
+                    std::string sectorsText;
+                    for (u16 sectoException : object.sectoExceptions) {
+                        exceptionsText +=
+                            Gear::format("%s%+d", exceptionsText.empty() ? "" : ",", int(i16(sectoException)));
+                    }
+
+                    for (u8 i = 0; i < sectors.count; i++) {
+                        sectorsText += Gear::format("%s%u", i ? "," : "", sectors.sector[i]);
+                    }
+
                     const Gear::Vec3 at = byBox ? placed.box.center : placed.point;
+
+                    // The nested ternary stays: an if chain into a `placedBy` local compiles to other instructions.
                     LOG_INFO("placed %s: control flags %08X, secto mask %02X, exceptions [%s], by %s at %.2f %.2f %.2f "
                              "(half %.2f %.2f %.2f) -> sectors [%s]%s",
-                             lib.nameOf(objectKey).c_str(), o.controlFlags, o.sectoMask, ex.c_str(),
+                             library.nameOf(objectKey).c_str(), object.controlFlags, object.sectoMask,
+                             exceptionsText.c_str(),
                              placed.infinite   ? "nothing (infinite)"
                              : byBox           ? "its volume's box"
                              : placed.byCenter ? "its volume's centre"
                                                : "its position",
                              at.x, at.y, at.z, byBox ? placed.box.half.x : 0.0f, byBox ? placed.box.half.y : 0.0f,
-                             byBox ? placed.box.half.z : 0.0f, list.empty() ? "0" : list.c_str(),
+                             byBox ? placed.box.half.z : 0.0f, sectorsText.empty() ? "0" : sectorsText.c_str(),
                              placed.outside ? " (outside every sector)" : "");
                 }
             }
 
-            for (const LyN::Resource::Ref* par : o.components(LyN::Objects::kComponentParticles)) {
+            for (const LyN::Resource::Ref* particleRef : object.components(LyN::Objects::kComponentParticles)) {
                 if (hiddenAtLoad) break;
-                SceneParticles sp;
-                sp.objectKey = objectKey;
-                sp.fatherKey = o.fatherKey;
-                sp.parKey = par->key;
-                sp.transform = world;
-                sp.scripted = o.component(LyN::Objects::kComponentAi) != nullptr || (o.listFlagInit & 0x20) != 0;
-                sp.sectors = sectors;
-                sp.applied = applied(li);
-                sp.activeAlways = (o.controlFlags & LyN::Objects::kControlActiveInit) != 0;
-                sp.boxAtLoad = boxAtLoad;
-                scene.particles.push_back(sp);
+
+                SceneParticles particles;
+                particles.objectKey = objectKey;
+                particles.fatherKey = object.fatherKey;
+                particles.parKey = particleRef->key;
+                particles.transform = world;
+                particles.scripted = object.component(LyN::Objects::kComponentAi) != nullptr ||
+                                     (object.listFlagInit & kListFlagGamecodeParticles) != 0;
+                particles.sectors = sectors;
+                particles.applied = applied(objectIndex);
+                particles.activeAlways = (object.controlFlags & LyN::Objects::kControlActiveInit) != 0;
+                particles.boxAtLoad = boxAtLoad;
+                scene.particles.push_back(particles);
             }
 
             // A flare is kept unregistered when its object isn't rendered from load or its file's
             // header lacks bit 2: a level object the engine's world runs registers it later
             // (OBJ_ControlRenderSet / MDF_ControlRenderSet, k3d::LensFlareModifier)
-            if (const LyN::Resource::Ref* lns = o.component(LyN::Objects::kComponentLensFlare)) {
-                if (auto flare = assets.lensFlare(lns->key)) {
-                    SceneLensFlare sf;
-                    sf.objectKey = objectKey;
-                    sf.lnsKey = lns->key;
-                    sf.registered = !hiddenAtLoad && (flare->modifierFlags & 4) != 0;
-                    sf.flare = flare;
-                    sf.transform = world;
-                    sf.position = position;
-                    sf.sectors = sectors;
-                    scene.lensFlares.push_back(std::move(sf));
+            if (const LyN::Resource::Ref* lensFlareRef = object.component(LyN::Objects::kComponentLensFlare)) {
+                if (auto flare = assets.lensFlare(lensFlareRef->key)) {
+                    SceneLensFlare sceneFlare;
+                    sceneFlare.objectKey = objectKey;
+                    sceneFlare.lnsKey = lensFlareRef->key;
+                    sceneFlare.registered = !hiddenAtLoad && (flare->modifierFlags & kModifierRendersAtStart) != 0;
+                    sceneFlare.flare = flare;
+                    sceneFlare.transform = world;
+                    sceneFlare.position = position;
+                    sceneFlare.sectors = sectors;
+                    scene.lensFlares.push_back(std::move(sceneFlare));
                 }
             }
 
             // Its occluders (0x7606C0): a quad or more of a rendered object is entered in the sectors
             // of the object (SectorSystem::addOccluder)
-            for (const LyN::Resource::Ref* occRef : o.components(kComponentOccluder)) {
-                auto file = assets.occluder(occRef->key);
+            for (const LyN::Resource::Ref* occluderRef : object.components(kComponentOccluder)) {
+                auto file = assets.occluder(occluderRef->key);
                 if (!file) continue;
-                SceneOccluder so;
-                so.objectKey = objectKey;
-                so.occKey = occRef->key;
-                so.polygon = file->worldPolygon(world);
-                so.sectors = sectors;
-                so.registered = file->registers(!hiddenAtLoad);
-                if (so.registered) scene.sectors.addOccluder(Occluder::make(so.polygon), sectors);
-                scene.occluders.push_back(std::move(so));
+
+                SceneOccluder sceneOccluder;
+                sceneOccluder.objectKey = objectKey;
+                sceneOccluder.occKey = occluderRef->key;
+                sceneOccluder.polygon = file->worldPolygon(world);
+                sceneOccluder.sectors = sectors;
+                sceneOccluder.registered = file->registers(!hiddenAtLoad);
+                if (sceneOccluder.registered) {
+                    scene.sectors.addOccluder(Occluder::make(sceneOccluder.polygon), sectors);
+                }
+
+                scene.occluders.push_back(std::move(sceneOccluder));
             }
 
             // Every light component (0x63DB30 hands each component the object's state, and each
@@ -774,58 +948,65 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
             // placeholders (a green and a red spot each) don't, nor 10 more live lights; the
             // engine's world registers them when MDF_ControlRenderSet renders them
             // (K3D/LightModifier.h)
-            for (const LyN::Resource::Ref* lig : o.components(LyN::Objects::kComponentLight)) {
+            for (const LyN::Resource::Ref* lightRef : object.components(LyN::Objects::kComponentLight)) {
                 if (hiddenAtLoad) break;
-                auto light = assets.light(lig->key);
-                if (light && !(light->header.flags & 4)) {
+
+                auto light = assets.light(lightRef->key);
+                if (light && !(light->header.flags & kModifierRendersAtStart)) {
                     scene.unrenderedLights++;
                     continue;
                 }
 
                 if (light && !light->live()) scene.bakeOnlyLights++;
                 if (light && light->live()) {
-                    SceneLight sl;
-                    sl.objectKey = objectKey;
-                    sl.ligKey = lig->key;
-                    sl.light = light;
-                    sl.transform = world;
-                    sl.position = position;
-                    sl.direction = Gear::normalize({world.m[4], world.m[5], world.m[6]});  // the Y axis
-                    sl.sectors = sectors;
+                    SceneLight sceneLight;
+                    sceneLight.objectKey = objectKey;
+                    sceneLight.ligKey = lightRef->key;
+                    sceneLight.light = light;
+                    sceneLight.transform = world;
+                    sceneLight.position = position;
+                    sceneLight.direction = Gear::normalize(
+                        {world.m[kMatrixYAxis], world.m[kMatrixYAxis + 1], world.m[kMatrixYAxis + 2]});  // the Y axis
+                    sceneLight.sectors = sectors;
 
                     // The object's event tracks (.eve -> .tre): only a spin is understood
-                    if (const LyN::Resource::Ref* eve = o.component(LyN::Objects::kComponentEvents)) {
+                    if (const LyN::Resource::Ref* eventRef = object.component(LyN::Objects::kComponentEvents)) {
                         try {
-                            if (auto ebytes = lib.read(eve->key)) {
-                                LyN::Resource::Resource eres(std::move(*ebytes));
-                                for (const LyN::Resource::Ref& ref : eres.refs()) {
-                                    auto tbytes = lib.read(ref.key);
-                                    if (!tbytes) continue;
-                                    LyN::Resource::Resource tres(std::move(*tbytes));
-                                    if (tres.tag() == "TRE_") sl.spin = LyN::Events::parseEventSpin(tres);
+                            if (auto eventBytes = library.read(eventRef->key)) {
+                                LyN::Resource::Resource eventResource(std::move(*eventBytes));
+                                for (const LyN::Resource::Ref& trackRef : eventResource.refs()) {
+                                    auto trackBytes = library.read(trackRef.key);
+                                    if (!trackBytes) continue;
+
+                                    LyN::Resource::Resource trackResource(std::move(*trackBytes));
+                                    if (trackResource.tag() == "TRE_") {
+                                        sceneLight.spin = LyN::Events::parseEventSpin(trackResource);
+                                    }
                                 }
                             }
-                        } catch (const std::exception& e) {
-                            Gear::logCoded("K3D", Gear::Severity::Warning, 9008, "event tracks $k%08X (%s): %s",
-                                           eve->key, lib.nameOf(eve->key).c_str(), e.what());
+                        } catch (const std::exception& error) {
+                            Gear::logCoded("K3D", Gear::Severity::Warning, kLogEventTracksUnreadable,
+                                           "event tracks $k%08X (%s): %s", eventRef->key,
+                                           library.nameOf(eventRef->key).c_str(), error.what());
                         }
                     }
 
                     if (light->type == LightType::PointCloud) {
-                        if (light->probeCloud) scene.probeClouds.push_back(std::move(sl));
+                        if (light->probeCloud) scene.probeClouds.push_back(std::move(sceneLight));
                     } else {
-                        scene.lights.push_back(std::move(sl));
+                        scene.lights.push_back(std::move(sceneLight));
                     }
                 }
             }
 
             // An object can carry several visuals (617 in the game: water surfaces with foam and
             // depth layers, for one); each is drawn.
-            const auto visuals = o.components(LyN::Objects::kComponentVisual);
+            const auto visuals = object.components(LyN::Objects::kComponentVisual);
             if (visuals.empty() && !hiddenAtLoad) scene.objectsWithoutMesh++;
+
             for (const LyN::Resource::Ref* visual : visuals) {
-                auto vi = assets.visualInstance(visual->key);
-                u32 visualKey = vi ? vi->visualKey : 0;
+                auto visualInstance = assets.visualInstance(visual->key);
+                u32 visualKey = visualInstance ? visualInstance->visualKey : 0;
                 auto mesh = visualKey ? assets.mesh(visualKey) : nullptr;
 
                 if (!mesh) {
@@ -836,7 +1017,8 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                 // Helper geometry: sector boxes (mu8_SpecialObject 30) and meshes with no material
                 // at all (collision proxies, spawner shapes). None shows in retail; how the game
                 // skips a material-less mesh isn't traced.
-                if (o.specialObject == 30 || (!mesh->materialListKey && !vi->materialListKey)) {
+                if (object.specialObject == kSpecialObjectSectorBox ||
+                    (!mesh->materialListKey && !visualInstance->materialListKey)) {
                     if (!hiddenAtLoad) scene.helperMeshes++;
                     continue;
                 }
@@ -850,111 +1032,127 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                 // as a hidden instance (with ZD_HIDE, nothing), drawn once the engine's world
                 // renders its modifier (the placements' hidden visuals, k3d::ObjectPlacement)
                 bool visualHidden = false;
-                if (!(vi->modifierFlags & 4) && !showHidden) {
+                if (!(visualInstance->modifierFlags & kModifierRendersAtStart) && !showHidden) {
                     if (!hiddenAtLoad) scene.hiddenObjects++;
                     if (!hideNames.empty()) continue;
+
                     visualHidden = true;
                 }
 
-                DrawInstance inst;
-                inst.objectKey = objectKey;
-                inst.viiKey = visual->key;
-                inst.hiddenAtLoad = hiddenAtLoad || visualHidden;
+                DrawInstance instance;
+                instance.objectKey = objectKey;
+                instance.viiKey = visual->key;
+                instance.hiddenAtLoad = hiddenAtLoad || visualHidden;
 
                 // Its lightmap (vi +0xC0), which the render instance takes only when the visual
                 // instance isn't dynamic (0x5297C0: +0x70 < 3); a dynamic one takes SH (below)
-                if (auto lm = lightmaps.find(visual->key); lm != lightmaps.end() && o.dynamicState < 3) {
-                    inst.lightmapKey = lm->second.textureKey;
-                    if (lm->second.rnm())
-                        std::copy(lm->second.rnmKeys + 1, lm->second.rnmKeys + 3, inst.lightmapRnmKeys);
-                    inst.precompGroup = vi->lightmapGroup;  // 0x529FF0: the .vii's +0x10D
+                if (auto lightmap = lightmaps.find(visual->key);
+                    lightmap != lightmaps.end() && object.dynamicState < kDynamicStateTakesSh) {
+                    instance.lightmapKey = lightmap->second.textureKey;
+                    if (lightmap->second.rnm()) {
+                        std::copy(lightmap->second.rnmKeys + 1, lightmap->second.rnmKeys + kRnmKeysEnd,
+                                  instance.lightmapRnmKeys);
+                    }
+
+                    instance.precompGroup = visualInstance->lightmapGroup;  // 0x529FF0: the .vii's +0x10D
                     if (!hiddenAtLoad) scene.instancesWithLightmap++;
                 }
 
-                inst.meshKey = visualKey;
-                inst.zList = vi->zList;
-                inst.lightMask = vi->lightMask;
-                inst.dynamicState = o.dynamicState;
-                inst.drawMask = vi->drawMask;
-                inst.viewportVisibility = vi->viewportVisibility;
-                inst.farCullFactor = vi->farCullFactor;
-                inst.instanceFlags = vi->instanceFlags;
-                vi->instanceColorRgba(inst.instanceColor);
-                std::copy(vi->extra, vi->extra + 3, inst.extraParam);
-                inst.transform = visualTransform(world, vi->instanceFlags);
-                inst.sectors = sectors;
+                instance.meshKey = visualKey;
+                instance.zList = visualInstance->zList;
+                instance.lightMask = visualInstance->lightMask;
+                instance.dynamicState = object.dynamicState;
+                instance.drawMask = visualInstance->drawMask;
+                instance.viewportVisibility = visualInstance->viewportVisibility;
+                instance.farCullFactor = visualInstance->farCullFactor;
+                instance.instanceFlags = visualInstance->instanceFlags;
+                visualInstance->instanceColorRgba(instance.instanceColor);
+                std::copy(visualInstance->extra, visualInstance->extra + kExtraParamCount, instance.extraParam);
+                instance.transform = visualTransform(world, visualInstance->instanceFlags);
+                instance.sectors = sectors;
 
                 // The .vii's own material list replaces the mesh's (zd_VIS_LoadCallback 0x7DCEB0).
                 // zd_MAT_Load (0x54B2B0) keeps a null in an empty slot; with no material there are
                 // no layers to draw the part through (19 of the game's 17,963 groups: gore zones,
                 // test tags, a collision mesh).
-                auto partMaterials = [&](const Assets::Mesh& m, std::vector<u32>& mtas, std::vector<u8>& none) {
-                    const u32 key = vi->materialListKey ? vi->materialListKey : m.materialListKey;
-                    auto list = key ? assets.materialList(key) : nullptr;
-                    for (const MeshPart& part : m.render.parts) {
+                auto partMaterials = [&](const Assets::Mesh& meshAsset, std::vector<u32>& materialKeys,
+                                         std::vector<u8>& noMaterial) {
+                    const u32 key =
+                        visualInstance->materialListKey ? visualInstance->materialListKey : meshAsset.materialListKey;
+                    auto materialList = key ? assets.materialList(key) : nullptr;
+
+                    for (const MeshPart& part : meshAsset.render.parts) {
                         // 0x4EAAA0: past the list's end its last entry (0xFFFF, the default material:
                         // [I] not drawn)
-                        u32 mta = (list && !list->empty() && part.materialId != 0xFFFF)
-                                      ? (*list)[std::min<size_t>(part.materialId, list->size() - 1)]
-                                      : 0;
+                        u32 materialKey =
+                            (materialList && !materialList->empty() && part.materialId != kDefaultMaterialId)
+                                ? (*materialList)[std::min<size_t>(part.materialId, materialList->size() - 1)]
+                                : 0;
 
-                        mtas.push_back(mta);
-                        none.push_back(list && !mta ? 1 : 0);
+                        materialKeys.push_back(materialKey);
+                        noMaterial.push_back(materialList && !materialKey ? 1 : 0);
                     }
                 };
 
-                partMaterials(*mesh, inst.partMaterials, inst.partNoMaterial);
+                partMaterials(*mesh, instance.partMaterials, instance.partNoMaterial);
 
                 // A LOD set's other levels (0x5379E0), each its own mesh with its own material list
                 if (auto lod = assets.lodSet(visualKey)) {
-                    if (std::count_if(std::begin(lod->levels), std::end(lod->levels), [](u32 k) { return k != 0; }) >
-                        1) {
-                        inst.lod = lod;
-                        inst.lodLevels.resize(6);
-                        inst.lodLevels[0] = {visualKey, inst.partMaterials, inst.partNoMaterial};
-                        for (int i = 1; i < 6; i++) {
+                    if (std::count_if(std::begin(lod->levels), std::end(lod->levels),
+                                      [](u32 levelKey) { return levelKey != 0; }) > 1) {
+                        instance.lod = lod;
+                        instance.lodLevels.resize(kLodLevelCount);
+                        instance.lodLevels[0] = {visualKey, instance.partMaterials, instance.partNoMaterial};
+                        for (int i = 1; i < kLodLevelCount; i++) {
                             auto levelMesh = lod->levels[i] ? assets.mesh(lod->levels[i]) : nullptr;
                             if (!levelMesh) continue;  // no level: the pick stops before it
-                            DrawInstance::LodLevel& level = inst.lodLevels[i];
+
+                            DrawInstance::LodLevel& level = instance.lodLevels[i];
                             level.meshKey = lod->levels[i];
                             partMaterials(*levelMesh, level.partMaterials, level.partNoMaterial);
                         }
                     }
                 }
 
-                (inst.hiddenAtLoad ? scene.hiddenInstances : scene.instances).push_back(std::move(inst));
+                (instance.hiddenAtLoad ? scene.hiddenInstances : scene.instances).push_back(std::move(instance));
             }
-        } catch (const std::exception& e) {
+        } catch (const std::exception& error) {
             scene.objectsFailed++;
-            Gear::logCoded("K3D", Gear::Severity::Warning, 9005, "object $k%08X (%s): %s", objectKey,
-                           lib.nameOf(objectKey).c_str(), e.what());
+            Gear::logCoded("K3D", Gear::Severity::Warning, kLogObjectUnreadable, "object $k%08X (%s): %s", objectKey,
+                           library.nameOf(objectKey).c_str(), error.what());
         }
     }
 
+    // Phase: sampleDynamicInstances (after the object loop)
     // Dynamic objects without a lightmap take spherical harmonics from the probe cloud, sampled
     // at their bounds centre. The visual instance update (0x529FF0) only samples the cloud
     // (0x4D04E0, which also adds USE_SH to the instance) when the visual instance's +0x70 is 3 or
     // more; that byte is the object's mu8_DynamicState (obj+0x4D, copied by 0x63F550). Static
     // objects (state 0, 22,388 of the 26,431 objects with a visual; every water surface) without
     // a lightmap get the ambient term only.
-    for (auto* list : {&scene.instances, &scene.hiddenInstances})
-        for (DrawInstance& inst : *list) {
-            if (inst.lightmapKey || inst.dynamicState < 3) continue;
+    for (auto* instanceList : {&scene.instances, &scene.hiddenInstances}) {
+        for (DrawInstance& instance : *instanceList) {
+            if (instance.lightmapKey || instance.dynamicState < kDynamicStateTakesSh) continue;
 
             // 0x529FF0 -> 0x4D04E0 adds USE_SH even on a miss. 0x5AE200 initially zeros
             // PS_SHData, and 0x4D0570 leaves it unchanged if no cloud contains this position.
-            inst.hasSh = true;
-            auto mesh = assets.mesh(inst.meshKey);
-            Gear::Vec3 c = inst.transform.transformPoint((mesh->render.boundsMin + mesh->render.boundsMax) * 0.5f);
-            sampleProbeClouds(scene.probeClouds, c, inst.sh, &inst.precompGroup);
-        }
+            instance.hasSh = true;
+            auto mesh = assets.mesh(instance.meshKey);
+            Gear::Vec3 centre =
+                instance.transform.transformPoint((mesh->render.boundsMin + mesh->render.boundsMax) * 0.5f);
 
+            sampleProbeClouds(scene.probeClouds, centre, instance.sh, &instance.precompGroup);
+        }
+    }
+
+    // Phase: the scene focus, the median of the objects positions axis by axis
     if (!positions.empty()) {
         auto median = [&](f32 Gear::Vec3::* axis) {
-            std::vector<f32> v;
-            for (auto& p : positions) v.push_back(p.*axis);
-            std::nth_element(v.begin(), v.begin() + v.size() / 2, v.end());
-            return v[v.size() / 2];
+            std::vector<f32> values;
+            for (auto& objectPosition : positions) values.push_back(objectPosition.*axis);
+
+            std::nth_element(values.begin(), values.begin() + values.size() / 2, values.end());
+            return values[values.size() / 2];
         };
 
         scene.focus = {median(&Gear::Vec3::x), median(&Gear::Vec3::y), median(&Gear::Vec3::z)};

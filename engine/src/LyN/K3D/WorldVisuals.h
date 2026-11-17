@@ -7,12 +7,13 @@
 #include "Abi/Handles.h"
 #include "Gear/Math/Math.h"
 
-// WorldVisuals (header): RenderGlobals.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   world_visuals.h                    (no class of its own)
-//   natives.h                          RenderGlobals
-//   render_list.h                      (no class of its own)
+// WorldVisuals: what the scene needs from the K3D side that belongs to no one class.
+//   worldVisuals, stateVisuals: the visual instances (.vii) of a level's objects, to prepare while it loads.
+//   RenderGlobals and the K3D_* natives that set them: the ratio, the cleared uncovered screen, the LOD offset.
+//   renderListKey, renderListDepth, renderListSort: the order the exe sorts a view's draw lists in.
+// Was: world_visuals.h / world_visuals.cpp, natives.h / natives.cpp (the K3D_* natives of the render globals),
+// render_list.h / render_list.cpp.
+// Specified in docs/formats/render_order.md and docs/performance_report.md.
 
 namespace LyN::K3D {
 
@@ -48,8 +49,10 @@ void K3D_ClearUncoveredScreenSet(i64 on, u32 colour);
 // 2426, exe 0x6BE470: the levels of detail's offset (DAT_00D9717C, a byte)
 void K3D_LodOffsetSet(i64 offset);
 
+constexpr u32 kDefaultRatio = 3;  // the display object's constructor (0x48D200) sets +4 to 3
+
 struct RenderGlobals {
-    u32 ratio = 3;  // the display object's constructor (0x48D200) sets +4 to 3
+    u32 ratio = kDefaultRatio;  // the display object's constructor (0x48D200) sets +4 to 3
     bool clearUncovered = false;
     u32 clearColour = 0;
     u8 lodOffset = 0;

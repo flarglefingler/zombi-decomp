@@ -10,13 +10,17 @@
 #include "Gear/Math/Math.h"
 #include "K3D/Visibility.h"
 
-// Textures (header): TextureLevel, TextureData, TextureDesc, LightmapEntry, TextureProjector, TextureProjectorManager.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   texture.h                          TextureLevel, TextureData, TextureDesc
-//   lightmap.h                         LightmapEntry
-//   texture_projector.h                TextureProjector
-//   texture_projector_manager.h        TextureProjectorManager
+// Textures: the K3D texture side of the engine, the data and the projectors.
+//   PixelFormat, TextureLevel, TextureData: a .tdt's pixels (the internal format codes of 0x5BAA60, the levels
+//     face-major, largest first), TextureDesc: a .tex's description (size, format, address modes, colour scale
+//     and offset, the key of its pixels), both parsed here (parseTex, parseTdt).
+//   LightmapEntry: one visual instance's lightmap (.lml), plain or the three RNM textures.
+//   TextureProjector: a texture projected along its Z axis (the K3D item 0x522330) and its texture matrix.
+//   TextureProjectorManager: K3D_TextureProjectorManager (0x5233F0), the gamecode's "Interface" in
+//     Abi/TextureProjector.h; its virtual members are that header's and keep their names.
+// Was: texture.h / texture.cpp, lightmap.h / lightmap.cpp, texture_projector.h / texture_projector.cpp,
+// texture_projector_manager.h / texture_projector_manager.cpp.
+// Specified in docs/formats/material.md, docs/formats/lighting.md and docs/gameplay/gore.md 6.3.
 
 namespace LyN::K3D {
 
@@ -34,10 +38,10 @@ enum class PixelFormat : u8 {
     BC5 = 32,  // DXT5 on GPUs without ATI2; normal maps
 };
 
-bool isBlockCompressed(PixelFormat f);
-u32 blockBytes(PixelFormat f);     // for block-compressed formats
-u32 bytesPerPixel(PixelFormat f);  // for the others
-size_t levelSize(PixelFormat f, u32 width, u32 height);
+bool isBlockCompressed(PixelFormat format);
+u32 blockBytes(PixelFormat format);     // for block-compressed formats
+u32 bytesPerPixel(PixelFormat format);  // for the others
+size_t levelSize(PixelFormat format, u32 width, u32 height);
 
 struct TextureLevel {
     u32 width = 0;
@@ -64,12 +68,16 @@ struct TextureDesc {
     u8 addressV = 1;
     f32 colorScale[4] = {1, 1, 1, 1};   // m_colorScaleAndOffset[0]; for lightmaps: PS_LMScale
     f32 colorOffset[4] = {0, 0, 0, 0};  // m_colorScaleAndOffset[1]; for lightmaps: PS_LMOffset
-    u32 tdtKey = 0;  // pixel data, streamed in by the engine
+    u32 tdtKey = 0;    // pixel data, streamed in by the engine
     u32 videoKey = 0;  // type-1 animated texture: Bink key (0x54E8E0 -> 0x4DA240)
 };
 
 TextureDesc parseTex(const LyN::Resource::Resource& resource);   // throws core::LoadError
 TextureData parseTdt(const LyN::Resource::Resource& resource);   // throws core::LoadError
+
+// How many textures a lightmap entry lists: the entry's `type`.
+constexpr u16 kLightmapPlainTextures = 1;  // a plain lightmap (USE_LIGHTMAP)
+constexpr u16 kLightmapRnmTextures = 3;    // the three RNM lightmaps (USE_RNM)
 
 // Lightmap lists (.lml, tag LML). A world's lighting layer references one through its
 // .mdf; it gives each visual instance (.vii) its own lightmap texture.
@@ -77,15 +85,15 @@ TextureData parseTdt(const LyN::Resource::Resource& resource);   // throws core:
 struct LightmapEntry {
     // slot 0 (plain) or slot 1 (RNM1): its m_colorScaleAndOffset is the shader's PS_LMScale/PS_LMOffset
     u32 textureKey = 0;
-    u16 type = 0;        // number of textures: 1 plain lightmap (USE_LIGHTMAP), 3 RNM (USE_RNM)
+    u16 type = 0;  // number of textures: 1 plain lightmap (USE_LIGHTMAP), 3 RNM (USE_RNM)
     u16 width = 0;
     u16 height = 0;
 
     // Type 3: the three RNM lightmaps by slot. 0x5297C0 fetches them with 0x4D2360(1), (2), (3) and binds them to
     // stages 9, 10 and 11; rnmKeys[0] is slot 1 (= textureKey), [1] slot 2, [2] slot 3. The file lists the three
     // in either order of its first two (the Nursery's 32 entries: slots 2, 1, 3).
-    u32 rnmKeys[3] = {};
-    bool rnm() const { return type == 3; }
+    u32 rnmKeys[kLightmapRnmTextures] = {};
+    bool rnm() const { return type == kLightmapRnmTextures; }
 };
 
 // .vii key -> lightmap
@@ -103,21 +111,29 @@ LightmapList parseLightmapList(const LyN::Resource::Resource& resource);  // thr
 // the roll about Z (0xB63EA0), at the origin. Rows X, Y, Z, T (the game's layout, core::Mat4's storage).
 Gear::Mat4 projectorMatrix(const TextureProjectorDesc& desc);
 
+// The constructor's (0x522330) defaults of a projector: the far plane +0xE8 and the light parameters' second, +0x104
+constexpr f32 kProjectorDefaultFarPlane = 10;
+constexpr f32 kProjectorDefaultLightParam = 40;
+
 struct TextureProjector {
     i32 id = -1;
-    Gear::Mat4 matrix;            // +0x20..+0x5C: X, Y, Z (the direction) and the origin
-    u32 texture = 0;              // +0x90
-    f32 halfWidth = 0.5f, halfHeight = 0.5f;  // +0xDC, +0xE0
-    f32 nearPlane = 0, farPlane = 10;         // +0xE4, +0xE8 (the constructor's 0, 10)
-    f32 alpha = 1;                // +0xEC
-    f32 fadeFraction = 0.5f;      // +0xF0
-    f32 lifetime = 0, fadeTime = 0;  // +0xF4, +0xF8
-    f32 created = 0;              // +0xFC: the render's clock at its creation
+    Gear::Mat4 matrix;  // +0x20..+0x5C: X, Y, Z (the direction) and the origin
+    u32 texture = 0;    // +0x90
+    f32 halfWidth = 0.5f;                      // +0xDC
+    f32 halfHeight = 0.5f;                     // +0xE0
+    f32 nearPlane = 0;                         // +0xE4 (the constructor's 0)
+    f32 farPlane = kProjectorDefaultFarPlane;  // +0xE8 (the constructor's 10)
+    f32 alpha = 1;                             // +0xEC
+    f32 fadeFraction = 0.5f;                   // +0xF0
+    f32 lifetime = 0;                          // +0xF4
+    f32 fadeTime = 0;                          // +0xF8
+    f32 created = 0;                           // +0xFC: the render's clock at its creation
 
     // +0x100..+0x108: the light parameters it paints (the pass's f4_LightParam: x, y × 0.01, z),
     // the constructor's (0x522330) 0, 40, 0
-    f32 lightParams[3] = {0, 40, 0};
-    u8 spotAttenuation = 0, spotId = 0;  // +0x10C, +0x10D
+    f32 lightParams[3] = {0, kProjectorDefaultLightParam, 0};
+    u8 spotAttenuation = 0;  // +0x10C
+    u8 spotId = 0;           // +0x10D
 
     // +0x9C (0x522920): world to texture, in the DLL's rows (a row vector times it): the inverse
     // of the matrix, the box's off-centre orthographic projection (0xB63A40: x / hw, y / hh, (z -
@@ -172,7 +188,7 @@ public:
 
 private:
     TextureProjector* find(i32 id);  // 0x523710
-    void place(TextureProjector& p) const;  // 0x523970's sector query and registration
+    void place(TextureProjector& projector) const;  // 0x523970's sector query and registration
 
     std::map<i32, TextureProjector> projectors_;
     i32 next_ = 0;  // 0xD9505C

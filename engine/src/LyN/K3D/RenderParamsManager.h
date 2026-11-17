@@ -7,6 +7,11 @@
 #include "Gear/Math/Math.h"
 #include "Gear/Types.h"
 
+// RenderParamsManager (one class: the file only keeps its name): the engine's K3D_RenderParamsManager, the
+// bookkeeping of which render-parameter block each parameter group of a view shows and how far its cross-fade has gone.
+// Was: render_params_manager.h / render_params_manager.cpp.
+// Docs: docs/formats/postprocess.md (Timed cross-fades, In the engine), docs/engine.md (K3D), docs/deviations.md T165.
+//
 // K3D_RenderParamsManager (constructor 0x6A6690, the K3D context's +0x417C; docs/formats/postprocess.md,
 // Timed cross-fades): the render settings' sources and, per view, which source each parameter
 // group shows and how far its cross-fade has gone. A world's own render-parameter block
@@ -21,17 +26,33 @@
 // header from them (0x6AC490: its groups, its priority, its viewports, each group's coverage at
 // +0x24 + g * 4) and registers it in the list after the world blocks (0x6A68C0), so a volume's groups win
 // and lose against the world blocks' by priority and cross-fade like theirs.
+namespace LyN::K3D {
+
+struct SceneRenderParams;
+
+}  // namespace LyN::K3D
+
 namespace LyN::World {
 struct RenderSettings;
 }
 
 namespace LyN::K3D {
 
-struct SceneRenderParams;
-
 class RenderParamsManager {
 public:
     static constexpr u32 kGroups = 30;  // groups bit 0..29 (0x3FFFFFFF)
+
+    // Every group's bit (bits 0..29): the groups the defaults' block claims (0x6A6940 sets its groups to it)
+    static constexpr u32 kAllGroups = 0x3FFFFFFF;
+
+    // A viewports byte that applies to every view (the block's header, +2)
+    static constexpr u8 kAllViewports = 0xFF;
+
+    // The views the manager keeps (the TV's is 0)
+    static constexpr u32 kViews = 4;
+
+    // The fade of the defaults' block (0x6A8AB0 through 0x489630: fades of 2 s), in and out
+    static constexpr f32 kDefaultsFadeSeconds = 2.0f;
 
     // The composite's key in a Fade (no render-parameter file has it): the renderer takes the group's
     // values from the volumes' shares (View::composite) for it
@@ -43,9 +64,10 @@ public:
     struct Block {
         u32 key = 0;
         u8 priority = 0;
-        u8 viewports = 0xFF;
+        u8 viewports = kAllViewports;
         u32 groups = 0;
-        f32 fadeIn = 0, fadeOut = 0;
+        f32 fadeIn = 0;
+        f32 fadeOut = 0;
         const LyN::World::RenderSettings* settings = nullptr;  // live settings owned by the RDP modifier (+0x2C)
     };
 
@@ -72,8 +94,10 @@ public:
     // One group's cross-fade in a view (+0xED0 + group * 0xC: the block, the start, the duration).
     // `from` is the key of the block the group showed before, for the logs; `origin` the output the blend starts from.
     struct Fade {
-        u32 from = 0, to = 0;  // render-parameter files (0: the defaults; kCompositeKey: the volumes')
-        f32 start = 0, duration = 0;
+        u32 from = 0;  // render-parameter files (0: the defaults; kCompositeKey: the volumes')
+        u32 to = 0;
+        f32 start = 0;
+        f32 duration = 0;
         std::shared_ptr<const Origin> origin;
     };
 
@@ -83,19 +107,22 @@ public:
     struct Volume {
         u32 index = 0;
         u32 key = 0;  // its object
-        u8 priority = 0, layer = 0, viewports = 0xFF;
+        u8 priority = 0;
+        u8 layer = 0;
+        u8 viewports = kAllViewports;
         u32 groups = 0;
 
         // the post-process object's effect mask (+0x518): the bloom and the grade count with theirs on
         u32 effects = 0;
         Gear::Mat4 worldToLocal;
-        f32 nearBox[3] = {}, farBox[3] = {};
+        f32 nearBox[3] = {};
+        f32 farBox[3] = {};
     };
 
     // The composite of one view (0x6AC490's block): its header and, per group, the volumes that feed it
     struct Composite {
         u8 priority = 0;      // +1: the highest of the volumes feeding colours, fog, bloom or the grade
-        u8 viewports = 0xFF;  // +2
+        u8 viewports = kAllViewports;  // +2
         u32 groups = 0;       // +0x10: the groups a volume claims
         std::array<f32, kGroups> strength{};  // +0x24 + g * 4: the group's coverage (the blend's strength)
         std::vector<Share> shares;
@@ -142,11 +169,11 @@ public:
 
     // 0x6A6940's blend factor of a group's fade at `now`: t * lerp(1, to strength, t), the strengths being 1 but the
     // composite's coverage
-    static f32 blendFactor(f32 now, const Fade& f, f32 toStrength);
+    static f32 blendFactor(f32 now, const Fade& fade, f32 toStrength);
 
-    // 0x747600: a volume's weight at `p`: per axis of the object's scaled space 1 inside the inner box
+    // 0x747600: a volume's weight at `point`: per axis of the object's scaled space 1 inside the inner box
     // falling to 0 at the outer box, the smallest of the three
-    static f32 boxWeight(const Gear::Mat4& worldToLocal, const f32 nearBox[3], const f32 farBox[3], Gear::Vec3 p);
+    static f32 boxWeight(const Gear::Mat4& worldToLocal, const f32 nearBox[3], const f32 farBox[3], Gear::Vec3 point);
 
     // 0x6ACED0: one group's volumes stacked by layer, highest first, each layer only covering what the
     // layers above left (the order is a stable sort); the weights become shares of their sum and the
@@ -158,13 +185,13 @@ private:
 
     // +0x4A70 (0x6A8AB0 through 0x489630: fades of 2 s; 0x6A6940 sets its groups to 0x3FFFFFFF and its
     // priority to 0)
-    Block defaults_{0, 0, 0xFF, 0x3FFFFFFF, 2.0f, 2.0f};
+    Block defaults_{0, 0, kAllViewports, kAllGroups, kDefaultsFadeSeconds, kDefaultsFadeSeconds};
     std::vector<const Block*> globals_;
     std::vector<Volume> volumes_;
 
     // Each view's composite block (+0x770 + view * 0x10C0), which the view's list holds by address
-    std::array<Block, 4> compositeBlocks_{};
-    std::array<View, 4> views_{};
+    std::array<Block, kViews> compositeBlocks_{};
+    std::array<View, kViews> views_{};
 };
 
 }  // namespace LyN::K3D
