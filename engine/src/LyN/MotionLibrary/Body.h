@@ -7,13 +7,20 @@
 #include "Gear/Types.h"
 #include "MotionLibrary/Math.h"
 
-// Body (header): ShapeEntry, Proxy, Body, BodyContact, BodyOverlap, Material.
+// Body (header): a body of MOTION's library and the records it hands to the engine.
+//   ShapeEntry      one shape on a body (its local transform, filters, mass and flags)
+//   Proxy           the broadphase proxy a body carries (box, filters, kind, state flags)
+//   Body            a library body: transform, shape entries, flags, and the lists of its contacts, overlaps, joints
+//   BodyContact     one contact point as the library reports it to the engine (bodyContacts)
+//   BodyOverlap     one overlap of a zone as the library lists it (bodyOverlaps)
+//   Material        a library material (friction, restitution, the pair filter materialsMeet)
+// Specs: docs/formats/motion_library.md 3, 8.1, 8.5; docs/formats/motion.md 4.7, 4.8.
 // Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
 // own comments, addresses and markers:
-//   body.h                             ShapeEntry, Proxy, Body
-//   body_contacts.h                    BodyContact
-//   body_overlaps.h                    BodyOverlap
-//   material.h                         Material
+//   Was: body.h                        ShapeEntry, Proxy, Body
+//   Was: body_contacts.h               BodyContact
+//   Was: body_overlaps.h               BodyOverlap
+//   Was: material.h                    Material
 
 namespace LyN::MotionLibrary {
 
@@ -26,10 +33,6 @@ struct ContactRecord;
 struct OverlapRecord;
 class Body;
 
-// A library body (base 0x877E10, vtable 0xCB22A0; docs/formats/motion_library.md 8.1): its
-// broadphase proxy (+0x1C), its transform (+0x20..+0x5C), its shape entries (+0x78, 0x30 bytes
-// each, u16 count at +0x7C) and its flags (+0x6C, +0x6E). A static body (0x878D90) is one of these
-// with kind 1; a rigid body (0x87EB50, MotionLibrary/RigidBody.h) adds the mass and the velocities.
 // A shape on a body (0x8E56D0's entry, 0x30 bytes)
 struct ShapeEntry {
     std::unique_ptr<Shape> shape;      // +0
@@ -47,18 +50,31 @@ struct ShapeEntry {
     enum : u8 { Volumetric = 0x1, Collidable = 0x2, Detects = 0x4, Reports = 0x8, Flag10 = 0x10 };
     u8 flags = 0;
 
-    Transform transformIn(const Transform& body) const;  // the shape's frame in the world
+    Transform transformIn(const Transform& bodyTransform) const;  // the shape's frame in the world
 };
 
 // The broadphase proxy (0x877EE0, 0x50 bytes)
 struct Proxy {
-    Aabb aabb{{-3.4028235e38f, -3.4028235e38f, -3.4028235e38f}, {3.4028235e38f, 3.4028235e38f, 3.4028235e38f}};  // +4
+    // The box a fresh proxy covers: everything (the largest finite f32 each way)
+    static constexpr f32 kUnboundedExtent = 3.4028235e38f;
+
+    // Bit 15 of the kind: a movable (rigid) body (kind 0x8002), clear on a static one (kind 1)
+    static constexpr u16 kMovableBit = 0x8000;
+
+    // The low bits of the state byte that hold the sleep state (+0x4B & 0xF)
+    static constexpr u8 kSleepStateMask = 0xF;
+
+    Aabb aabb{{-kUnboundedExtent, -kUnboundedExtent, -kUnboundedExtent},
+              {kUnboundedExtent, kUnboundedExtent, kUnboundedExtent}};  // +4
     u32 movedStep = 0;  // +0x1C: the step a static body last moved at
     Entity* entity = nullptr;  // +0x20
 
     // +0x28 ... +0x44: the ORs of its shapes' query flags, groups, rules, local groups and rules
-    u64 queryFlags = 0, group = 0, rules = 0;
-    u32 localGroup = 0, localRules = 0;
+    u64 queryFlags = 0;
+    u64 group = 0;
+    u64 rules = 0;
+    u32 localGroup = 0;
+    u32 localRules = 0;
 
     // +0x48: 1 static, 0x8002 rigid (bit 15: movable)
     u16 kind = 0;
@@ -70,13 +86,17 @@ struct Proxy {
     // +0x4B & 0xF: 0 awake, 1 ready to sleep, 2 asleep
     u8 state = 0;
     u32 serial = 0;  // +0x4C: DAT_00D427C0, counted at each proxy's creation
-    bool movable() const { return kind & 0x8000; }
+    bool movable() const { return kind & kMovableBit; }
 };
 
+// A library body (base 0x877E10, vtable 0xCB22A0; docs/formats/motion_library.md 8.1): its
+// broadphase proxy (+0x1C), its transform (+0x20..+0x5C), its shape entries (+0x78, 0x30 bytes
+// each, u16 count at +0x7C) and its flags (+0x6C, +0x6E). A static body (0x878D90) is one of these
+// with kind 1; a rigid body (0x87EB50, MotionLibrary/RigidBody.h) adds the mass and the velocities.
 class Body {
 public:
     enum Kind : u16 { kStatic = 1, kRigid = 0x8002 };
-    explicit Body(Kind kind);
+    explicit Body(Kind bodyKind);
     virtual ~Body();
     Body(const Body&) = delete;
     Body& operator=(const Body&) = delete;
@@ -93,7 +113,7 @@ public:
     virtual u32 addShape(std::unique_ptr<Shape> shape, const Transform& local);
 
     // vt+0x48 (0x8E6C00): the transform, then the AABB (vt+0x38) and the world's notice
-    virtual void setTransform(const Transform& t);
+    virtual void setTransform(const Transform& newTransform);
 
     // vt+0x58 (0x8784F0; a rigid body's 0x87F620 then its mass properties): an entry's local
     // transform (none when it's within 1e−6 of the identity in every term), then with `update` the
@@ -140,7 +160,7 @@ public:
     // shape: through the body's frame, then the entry's local one (the identity without one), lane by lane
     // ((p.x·X + p.y·Y) + p.z·Z with the axes as rows, the op order of the library's SSE), then the shape's
     // vt+0x2C
-    bool containsPoint(u32 entry, Vec3 p) const;
+    bool containsPoint(u32 entry, Vec3 point) const;
 
     const Transform& transform() const { return transform_; }
     std::vector<ShapeEntry>& entries() { return entries_; }
@@ -163,7 +183,8 @@ public:
 
     // The island it's in (+8) and its index there (+0x10, 0xFFFF none; MotionLibrary/Solver/island.h)
     Island* island = nullptr;
-    u16 islandSlot = 0xFFFF;
+    static constexpr u16 kNoIslandSlot = 0xFFFF;  // islandSlot's value for a body in no island
+    u16 islandSlot = kNoIslandSlot;
 
     // +0x60: the narrowphase's records of its contacts, in the order they were made (0x903250)
     std::vector<ContactRecord*> records;
@@ -184,9 +205,13 @@ public:
     virtual void deactivate() {}
 
     // vt+8 (0x8EC3F0) / vt+0xC (0x8ED270): the position integration and the still timer
-    virtual void integrate(f32 h) { (void)h; }
-    virtual void updateSleepTimer(f32 h, f32 duration, f32 linear, f32 angular) {
-        (void)h, (void)duration, (void)linear, (void)angular;
+    virtual void integrate(f32 timeStep) { (void)timeStep; }
+
+    virtual void updateSleepTimer(f32 timeStep, f32 duration, f32 linearThreshold, f32 angularThreshold) {
+        (void)timeStep;
+        (void)duration;
+        (void)linearThreshold;
+        (void)angularThreshold;
     }
 
     // 0x891AA0's mass step: a rigid body that stopped being keyframed gets its centre of mass and
@@ -194,7 +219,7 @@ public:
     virtual void keyframedMassProperties() {}
 
     // The proxy's state +0x4B & 0xF: 0 awake, 1 ready to sleep, 2 asleep
-    u8 sleepState() const { return proxy.state & 0xF; }
+    u8 sleepState() const { return proxy.state & Proxy::kSleepStateMask; }
 
 protected:
     Transform transform_;  // +0x20
@@ -248,7 +273,11 @@ u32 bodyOverlaps(const Body& body, std::vector<BodyOverlap>& out);
 // restitution 0).
 struct Material {
     std::string name;
-    f32 friction = 0.25f;  // +0x18
+
+    // 0x8E8DD0: the default material's friction, and the constructor's
+    static constexpr f32 kDefaultFriction = 0.25f;
+
+    f32 friction = kDefaultFriction;  // +0x18
     u32 queriesFlags = ~0u;  // +0x1C
     f32 restitution = 0;  // +0x20
     u64 group = ~0ull;  // +0x28
@@ -256,8 +285,9 @@ struct Material {
 
     // 0x8E8DD0: the shared default
     static const Material& defaultMaterial() {
-        static const Material m{"Default material", 0.25f, ~0u, 0.0f};
-        return m;
+        static const Material material{"Default material", kDefaultFriction, ~0u, 0.0f};
+
+        return material;
     }
 };
 

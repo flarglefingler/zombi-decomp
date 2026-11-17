@@ -5,347 +5,463 @@
 #include "MotionLibrary/Collision/Polytope.h"
 #include "MotionLibrary/Collision/PolytopeContacts.h"
 
-// CollideTriangle (source): see the parts below.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   collide_triangle_box.cpp           (no class of its own)
-//   collide_triangle_capsule.cpp       (no class of its own)
-//   collide_triangle_hull.cpp          (no class of its own)
-//   collide_triangle_sphere.cpp        (no class of its own)
-//   closest_point_triangle.cpp         (no class of its own)
+// CollideTriangle (source): one triangle of a mesh against a box, a capsule, a hull or a sphere, and the point of a
+// triangle nearest to a given point: the leaves of the mesh-against-shape collisions.
+//   - collideTriangleBox / collideTriangleHull: the triangle as a polytope (two faces, three edges) against the shape's
+//     polytope: the box's goes through the SIMD separating axis and contacts, the hull's through scalar copies of them.
+//   - collideTriangleCapsule (with closestSegmentEdge, segmentPiercesTriangle, crossing, sameSide): the capsule's
+//     segment against the triangle's plane, its edges and its inside.
+//   - collideTriangleSphere, closestPointOnTriangle: the sphere's one contact, and the triangle's Voronoi regions.
+// Was: collide_triangle_box.cpp, collide_triangle_capsule.cpp, collide_triangle_hull.cpp, collide_triangle_sphere.cpp,
+// closest_point_triangle.cpp.
+// Specified by docs/formats/motion_library.md 8.4 (the polytope routines, the hull-triangle and capsule-triangle
+// entries). The header lists each routine's address.
 
 namespace LyN::MotionLibrary {
 
 namespace {
 
-// The triangle's faces' points (0xCB27B0) and edges (0xDB5914)
+// The triangle's faces' points (0xCB27B0) and edges (0xDB5914): the face n (points 0, 1, 2) and the face -n (points 2,
+// 1, 0), then the edges 0-1, 1-2 and 2-0, each with the two faces it joins (the hull routine's identical copy of these
+// two tables was removed when the files were folded: collideTriangleHull below uses these)
 constexpr u16 kTriangleIndices[6] = {0, 1, 2, 2, 1, 0};
+
+// {first point, second point, first face, second face}
 constexpr PolytopeEdge kTriangleEdges[3] = {{0, 1, 0, 1}, {1, 2, 0, 1}, {2, 0, 0, 1}};
+
+// 0xCB28A0: the triangle's edges' tolerance, and the parallel test's factor
+constexpr f32 kInsideTolerance = 9.9999997e-06f;
+constexpr f32 kTinyNormal = 9.9999997e-07f;  // 0xD251B0
+constexpr f32 kFloatMax = 3.4028235e38f;     // 0xCB2290
+
+// The separating axis' type (SatResult::type) the hull routine's scalar copy returns (0x922610; 0x8B86B0 for the
+// codes)
+constexpr i32 kTriangleAxisFaceOfA = 0;    // A's face is the axis
+constexpr i32 kTriangleAxisFaceOfB = 1;    // B's face is the axis
+constexpr i32 kTriangleAxisSeparated = 3;  // the shapes are apart along a face
+
+// 0x922610: A's separation beats B's when B's x 0.98 + 0.01 is below it (the bias toward A's faces)
+constexpr f32 kFaceBiasScale = 0.98f;
+constexpr f32 kFaceBiasOffset = 0.01f;
+
+// 0x9217F0: the feature ids of the incident face's points. [I] The layout is read from the code: bits 0 to 11 the
+// reference face, 12 to 23 the incident face, 24 to 29 the point's index in the incident face, 30 and up the kind (2,
+// plus 4 when the pair is swapped)
+constexpr u32 kFeaturePointMask = 0x3F;               // the point's index in the incident face (6 bits)
+constexpr u32 kFeatureKindShift = 6;                  // [I] the kind's place above the point index
+constexpr u32 kFeatureFaceShift = 12;                 // one face index's width
+constexpr u32 kFeatureKindIncident = 2u;              // [I] the kind of a point of the incident face
+constexpr u32 kFeatureKindSwappedBit = 4u;            // [I] added to the kind when the contacts go from B to A
+constexpr u32 kHullTriangleContactKey = 0xFFFF0000u;  // [I] the key the hull routine's contacts carry
 
 }  // namespace
 
-u32 collideTriangleBox(const ShapeBox& box, const Frame& frame, Vec3 a, Vec3 b, Vec3 c, Contact* out, u32 max,
-                       bool reduce, bool edges) {
+u32 collideTriangleBox(const ShapeBox& box, const Frame& boxFrame, Vec3 vertexA, Vec3 vertexB, Vec3 vertexC,
+                       Contact* contacts, u32 maxContacts, bool reduce, bool edges) {
     // 0x8B8830: the box
-    const BoxPolytope boxPoly(box.halfExtents);
+    const BoxPolytope boxPolytope(box.halfExtents);
 
     // The triangle: its normal (b − a) × (c − a) normalised, its two faces
-    Vec3 n{(c.z - a.z) * (b.y - a.y) - (c.y - a.y) * (b.z - a.z), (c.x - a.x) * (b.z - a.z) - (c.z - a.z) * (b.x - a.x),
-           (c.y - a.y) * (b.x - a.x) - (c.x - a.x) * (b.y - a.y)};
-    const f32 k = 1.0f / std::sqrt((n.y * n.y + n.x * n.x) + n.z * n.z);
+    Vec3 normal{
+        (vertexC.z - vertexA.z) * (vertexB.y - vertexA.y) - (vertexC.y - vertexA.y) * (vertexB.z - vertexA.z),
+        (vertexC.x - vertexA.x) * (vertexB.z - vertexA.z) - (vertexC.z - vertexA.z) * (vertexB.x - vertexA.x),
+        (vertexC.y - vertexA.y) * (vertexB.x - vertexA.x) - (vertexC.x - vertexA.x) * (vertexB.y - vertexA.y),
+    };
+    const f32 inverseLength = 1.0f / std::sqrt((normal.y * normal.y + normal.x * normal.x) + normal.z * normal.z);
 
-    n = {n.x * k, n.y * k, n.z * k};
-    const Vec3 m{-n.x, -n.y, -n.z};
-    const Vec3 triPoints[3] = {a, b, c};
-    const PolytopeFace triFaces[2] = {{n, (n.y * a.y + n.x * a.x) + n.z * a.z, 3, 0},
-                                      {m, (m.y * a.y + m.x * a.x) + m.z * a.z, 3, 3}};
-    Polytope triPoly{triPoints, triFaces, kTriangleEdges, kTriangleIndices, 3, 2, 3};
+    normal = {normal.x * inverseLength, normal.y * inverseLength, normal.z * inverseLength};
+
+    const Vec3 flippedNormal{-normal.x, -normal.y, -normal.z};
+    const Vec3 trianglePoints[3] = {vertexA, vertexB, vertexC};
+    const PolytopeFace triangleFaces[2] = {
+        {normal, (normal.y * vertexA.y + normal.x * vertexA.x) + normal.z * vertexA.z, 3, 0},
+        {flippedNormal, (flippedNormal.y * vertexA.y + flippedNormal.x * vertexA.x) + flippedNormal.z * vertexA.z, 3,
+         3},
+    };
+    Polytope trianglePolytope{trianglePoints, triangleFaces, kTriangleEdges, kTriangleIndices, 3, 2, 3};
+
     const Frame identity;
-    const SatResult axis = querySat(frame, boxPoly.polytope, identity, triPoly, edges);
+    const SatResult axis = querySat(boxFrame, boxPolytope.polytope, identity, trianglePolytope, edges);
 
-    return polytopeContacts(out, max, frame, boxPoly.polytope, identity, triPoly, axis, reduce);
+    return polytopeContacts(contacts, maxContacts, boxFrame, boxPolytope.polytope, identity, trianglePolytope, axis,
+                            reduce);
 }
 
 namespace {
 
-// 0xCB28A0: the triangle's edges' tolerance, and the parallel test's factor
-constexpr f32 kInsideTolerance = 9.9999997e-06f;
-constexpr f32 kTinyNormal = 9.9999997e-07f;        // 0xD251B0
-constexpr f32 kFar = 3.4028235e38f;                // 0xCB2290
+bool allLessXyz(V4 a, V4 b) { return a.x < b.x && a.y < b.y && a.z < b.z; }
 
-bool allLess3(V4 a, V4 b) { return a.x < b.x && a.y < b.y && a.z < b.z; }
-bool allLessEqual4(V4 a, V4 b) { return a.x <= b.x && a.y <= b.y && a.z <= b.z && a.w <= b.w; }
+bool allLessEqualXyzw(V4 a, V4 b) { return a.x <= b.x && a.y <= b.y && a.z <= b.z && a.w <= b.w; }
 
 // The triangle as the routines take it: its points, its edges (b − a, c − b, a − c) and its unit
 // normal (the dispatcher's [EBP−0x80] block; the edges with their start points are its other one)
 struct Triangle {
-    V4 p[3];
-    V4 edge[3];
+    V4 points[3];
+    V4 edges[3];
     V4 normal;
 };
 
+// The closest points of a segment and an edge, and the squared distance between them
 struct SegmentEdge {
     V4 onSegment, onEdge;
-    f32 dist2 = 0;
+    f32 squaredDistance = 0;
 };
 
 // The closest points of the segment p0 + s·d (s in [0, 1]) and the edge q + t·e (t in [0, 1]), as
 // both 0x8B9000 and 0x8B9630 compute them: the unclamped solution's numerators b·f − c·e and
 // a·f − c·b over a·e − b² (the segment's s first clamped, then the edge's t, s recomputed when t
 // was), the parallel case (|a·e − b²| ≤ a·1e−5) with s = 0
-SegmentEdge closestSegmentEdge(V4 p0, V4 d, V4 q, V4 e) {
-    const V4 a = dot4(d, d);
-    const V4 eps = dot4(d, d) * V4::splat(kInsideTolerance);
-    const V4 b = dot4(d, e);
-    const V4 r = p0 - q;
-    const V4 ee = dot4(e, e);
-    const V4 c = dot4(r, d);
-    const V4 f = dot4(r, e);
-    const V4 denom = a * ee - b * b;
-    V4 sNum, tNum, sDen, tDen;
-    const V4 ad = abs4(denom);
+//
+// The letters of that description are, in the code: a = segmentLengthSquared, e = edgeLengthSquared,
+// b = segmentEdgeDot, c = segmentOffsetDot, f = edgeOffsetDot (the offset r = p0 − q).
+SegmentEdge closestSegmentEdge(V4 segmentStart, V4 segmentDirection, V4 edgeStart, V4 edgeDirection) {
+    const V4 segmentLengthSquared = dot4(segmentDirection, segmentDirection);
+    const V4 parallelTolerance = dot4(segmentDirection, segmentDirection) * V4::splat(kInsideTolerance);
+    const V4 segmentEdgeDot = dot4(segmentDirection, edgeDirection);
+    const V4 offset = segmentStart - edgeStart;
+    const V4 edgeLengthSquared = dot4(edgeDirection, edgeDirection);
+    const V4 segmentOffsetDot = dot4(offset, segmentDirection);
+    const V4 edgeOffsetDot = dot4(offset, edgeDirection);
+    const V4 determinant = segmentLengthSquared * edgeLengthSquared - segmentEdgeDot * segmentEdgeDot;
 
-    if (ad.x <= eps.x && ad.y <= eps.y && ad.z <= eps.z && ad.w <= eps.w) {
-        sNum = V4::splat(0.0f);
-        tNum = f;
-        sDen = ee;
-        tDen = ee;
+    V4 segmentNumerator;
+    V4 edgeNumerator;
+    V4 segmentDenominator;
+    V4 edgeDenominator;
+    const V4 absDeterminant = abs4(determinant);
+
+    if (absDeterminant.x <= parallelTolerance.x && absDeterminant.y <= parallelTolerance.y &&
+        absDeterminant.z <= parallelTolerance.z && absDeterminant.w <= parallelTolerance.w) {
+        segmentNumerator = V4::splat(0.0f);
+        edgeNumerator = edgeOffsetDot;
+        segmentDenominator = edgeLengthSquared;
+        edgeDenominator = edgeLengthSquared;
     } else {
-        sNum = f * b - c * ee;
-        tNum = a * f - c * b;
-        sDen = tDen = denom;
-        if (allLess3(sNum, V4::splat(0.0f))) {
-            sNum = V4::splat(0.0f);
-            tNum = f;
-            tDen = ee;
-        } else if (allLess3(denom, sNum)) {
-            sNum = denom;
-            tNum = f + b;
-            tDen = ee;
+        segmentNumerator = edgeOffsetDot * segmentEdgeDot - segmentOffsetDot * edgeLengthSquared;
+        edgeNumerator = segmentLengthSquared * edgeOffsetDot - segmentOffsetDot * segmentEdgeDot;
+        edgeDenominator = determinant;
+        segmentDenominator = determinant;
+
+        if (allLessXyz(segmentNumerator, V4::splat(0.0f))) {
+            segmentNumerator = V4::splat(0.0f);
+            edgeNumerator = edgeOffsetDot;
+            edgeDenominator = edgeLengthSquared;
+        } else if (allLessXyz(determinant, segmentNumerator)) {
+            segmentNumerator = determinant;
+            edgeNumerator = edgeOffsetDot + segmentEdgeDot;
+            edgeDenominator = edgeLengthSquared;
         }
     }
 
-    V4 s, t;
-    const V4 zero = V4::splat(0.0f), one = V4::splat(1.0f);
-    if (allLess3(tNum, zero)) {
-        t = zero;
-        const V4 mc = -c;
-        if (allLess3(mc, zero))
-            s = zero;
-        else if (allLess3(a, mc))
-            s = one;
-        else
-            s = mc / a;
-    } else if (allLess3(tDen, tNum)) {
-        t = one;
-        const V4 x = -c + b;
-        if (allLess3(x, zero))
-            s = zero;
-        else if (allLess3(a, x))
-            s = one;
-        else
-            s = x / a;
+    V4 segmentParameter;
+    V4 edgeParameter;
+    const V4 zero = V4::splat(0.0f);
+    const V4 one = V4::splat(1.0f);
+
+    if (allLessXyz(edgeNumerator, zero)) {
+        edgeParameter = zero;
+
+        const V4 negatedOffsetDot = -segmentOffsetDot;
+
+        if (allLessXyz(negatedOffsetDot, zero)) {
+            segmentParameter = zero;
+        } else if (allLessXyz(segmentLengthSquared, negatedOffsetDot)) {
+            segmentParameter = one;
+        } else {
+            segmentParameter = negatedOffsetDot / segmentLengthSquared;
+        }
+    } else if (allLessXyz(edgeDenominator, edgeNumerator)) {
+        edgeParameter = one;
+
+        const V4 endNumerator = -segmentOffsetDot + segmentEdgeDot;
+
+        if (allLessXyz(endNumerator, zero)) {
+            segmentParameter = zero;
+        } else if (allLessXyz(segmentLengthSquared, endNumerator)) {
+            segmentParameter = one;
+        } else {
+            segmentParameter = endNumerator / segmentLengthSquared;
+        }
     } else {
-        s = sNum / sDen;
-        t = tNum / tDen;
+        segmentParameter = segmentNumerator / segmentDenominator;
+        edgeParameter = edgeNumerator / edgeDenominator;
     }
 
-    const V4 ds = d * s, et = e * t;
-    SegmentEdge out;
-    out.onSegment = p0 + ds;
-    out.onEdge = et + q;
-    const V4 gap = (r + ds) - et;
-    out.dist2 = dot3(gap, gap);
+    const V4 segmentStep = segmentDirection * segmentParameter;
+    const V4 edgeStep = edgeDirection * edgeParameter;
+    SegmentEdge result;
 
-    return out;
+    result.onSegment = segmentStart + segmentStep;
+    result.onEdge = edgeStep + edgeStart;
+
+    const V4 gap = (offset + segmentStep) - edgeStep;
+    result.squaredDistance = dot3(gap, gap);
+
+    return result;
 }
 
 // 0x8D9BF0: whether the segment p0 + s·d pierces the triangle (Möller–Trumbore along the unit
-// direction, barycentric tolerance `eps`, 0 ≤ t ≤ |d|)
-bool segmentPiercesTriangle(V4 p0, V4 d, const Triangle& tri, f32 eps) {
-    const V4 dir = (V4::splat(1.0f) / sqrt4(dot4(d, d))) * d;
-    const V4 e2 = tri.p[2] - tri.p[0], e1 = tri.p[1] - tri.p[0];
-    const V4 pvec = cross4(dir, e2);
-    const V4 det = dot4(pvec, e1);
+// direction, barycentric tolerance `tolerance`, 0 ≤ t ≤ |d|)
+bool segmentPiercesTriangle(V4 segmentStart, V4 segmentDirection, const Triangle& triangle, f32 tolerance) {
+    const V4 unitDirection = (V4::splat(1.0f) / sqrt4(dot4(segmentDirection, segmentDirection))) * segmentDirection;
+    const V4 edgeAC = triangle.points[2] - triangle.points[0];
+    const V4 edgeAB = triangle.points[1] - triangle.points[0];
+    const V4 directionCross = cross4(unitDirection, edgeAC);
+    const V4 determinant = dot4(directionCross, edgeAB);
 
-    if (det.x == 0.0f && det.y == 0.0f && det.z == 0.0f && det.w == 0.0f) return false;
-    const V4 invDet = (V4::splat(1.0f) / det).masked();
-    const V4 tvec = p0 - tri.p[0];
-    const V4 u = dot4(tvec, pvec) * invDet;
-    const V4 lo = V4::splat(-eps), hi = V4::splat(eps) + V4::splat(1.0f);
+    if (determinant.x == 0.0f && determinant.y == 0.0f && determinant.z == 0.0f && determinant.w == 0.0f) return false;
 
-    if (allLess3(u, lo)) return false;
-    if (allLess3(hi, u)) return false;
-    const V4 qvec = cross4(tvec, e1);
-    const V4 v = dot4(qvec, dir) * invDet;
-    if (allLess3(v, lo)) return false;
-    if (allLess3(hi, v + u)) return false;
-    const V4 len2 = dot4(d, d);
-    const V4 t = dot4(e2, qvec) * invDet;
+    const V4 inverseDeterminant = (V4::splat(1.0f) / determinant).masked();
+    const V4 offsetFromA = segmentStart - triangle.points[0];
+    const V4 barycentricU = dot4(offsetFromA, directionCross) * inverseDeterminant;
+    const V4 lowerBound = V4::splat(-tolerance);
+    const V4 upperBound = V4::splat(tolerance) + V4::splat(1.0f);
 
-    return allLessEqual4(V4::splat(0.0f), t) && allLessEqual4(t * t, len2);
+    if (allLessXyz(barycentricU, lowerBound)) return false;
+    if (allLessXyz(upperBound, barycentricU)) return false;
+
+    const V4 offsetCross = cross4(offsetFromA, edgeAB);
+    const V4 barycentricV = dot4(offsetCross, unitDirection) * inverseDeterminant;
+
+    if (allLessXyz(barycentricV, lowerBound)) return false;
+    if (allLessXyz(upperBound, barycentricV + barycentricU)) return false;
+
+    const V4 segmentLengthSquared = dot4(segmentDirection, segmentDirection);
+    const V4 distanceAlongDirection = dot4(edgeAC, offsetCross) * inverseDeterminant;
+
+    return allLessEqualXyzw(V4::splat(0.0f), distanceAlongDirection) &&
+           allLessEqualXyzw(distanceAlongDirection * distanceAlongDirection, segmentLengthSquared);
 }
 
-void emit(Contact& out, V4 normal, f32 separation, V4 onMesh, V4 onCapsule, const Frame& mesh, u32 key) {
-    out.normal = mulRows(mesh.rotation(), normal).xyz();
-    out.separation = separation;
-    out.pointA = mesh.apply(onMesh).xyz();
-    out.featureId = 0;
-    out.pointB = mesh.apply(onCapsule).xyz();
-    out.key = key;
+// One capsule contact (feature id 0): the normal and the points go from the mesh's frame into the world
+void writeContact(Contact& contact, V4 normal, f32 separation, V4 pointOnMesh, V4 pointOnCapsule, const Frame& mesh,
+                  u32 key) {
+    contact.normal = mulRows(mesh.rotation(), normal).xyz();
+    contact.separation = separation;
+    contact.pointA = mesh.apply(pointOnMesh).xyz();
+    contact.featureId = 0;
+    contact.pointB = mesh.apply(pointOnCapsule).xyz();
+    contact.key = key;
 }
 
 // The unit direction p − q, or the triangle's normal when every component is within 1e−6
-V4 directionOr(V4 v, V4 fallback) {
-    const V4 m = abs4(v);
-    const V4 tiny = V4::splat(kTinyNormal);
-    if (allLessEqual4(m, tiny)) return fallback;
-    return (V4::splat(1.0f) / sqrt4(dot4(v, v))) * v;
+V4 directionOrFallback(V4 vector, V4 fallback) {
+    const V4 magnitude = abs4(vector);
+    const V4 tinyLimit = V4::splat(kTinyNormal);
+
+    if (allLessEqualXyzw(magnitude, tinyLimit)) return fallback;
+
+    return (V4::splat(1.0f) / sqrt4(dot4(vector, vector))) * vector;
 }
 
 // 0x8B9000: the segment crosses the triangle's plane
-u32 crossing(const CapsuleSegment& seg, f32 radius, const V4 dist[2], const Triangle& tri, const Frame& mesh,
-             Contact* out, u32 key) {
-    V4 best = V4::splat(kFar), onSegment, onEdge;
+u32 crossing(const CapsuleSegment& segment, f32 radius, const V4 endDistances[2], const Triangle& triangle,
+             const Frame& mesh, Contact* contacts, u32 key) {
+    V4 bestSquaredDistance = V4::splat(kFloatMax);
+    V4 nearestOnSegment;
+    V4 nearestOnEdge;
+
     for (int k = 0; k < 3; k++) {
-        const SegmentEdge se = closestSegmentEdge(seg.p0, seg.d, tri.p[k], tri.edge[k]);
-        if (allLess3(V4::splat(se.dist2), best)) {
-            best = V4::splat(se.dist2);
-            onSegment = se.onSegment;
-            onEdge = se.onEdge;
+        const SegmentEdge closest = closestSegmentEdge(segment.p0, segment.d, triangle.points[k], triangle.edges[k]);
+
+        if (allLessXyz(V4::splat(closest.squaredDistance), bestSquaredDistance)) {
+            bestSquaredDistance = V4::splat(closest.squaredDistance);
+            nearestOnSegment = closest.onSegment;
+            nearestOnEdge = closest.onEdge;
         }
     }
 
-    V4 p, q, n;
+    V4 capsulePoint;
+    V4 meshPoint;
+    V4 normal;
     f32 separation;
-    const V4 r = V4::splat(radius);
+    const V4 radiusVector = V4::splat(radius);
 
-    if (segmentPiercesTriangle(seg.p0, seg.d, tri, kInsideTolerance)) {
+    if (segmentPiercesTriangle(segment.p0, segment.d, triangle, kInsideTolerance)) {
         // The end nearest the plane, projected on it, when nearer than the edges
-        p = onSegment;
-        q = onEdge;
-        const V4 ends[2] = {seg.p0, seg.p1};
+        capsulePoint = nearestOnSegment;
+        meshPoint = nearestOnEdge;
+
+        const V4 segmentEnds[2] = {segment.p0, segment.p1};
+
         for (int i = 0; i < 2; i++) {
-            const V4 s2 = dist[i] * dist[i];
-            if (!allLess3(s2, best)) continue;
-            q = ends[i] - tri.normal * dist[i];
-            p = ends[i];
-            best = s2;
+            const V4 squaredDistance = endDistances[i] * endDistances[i];
+
+            if (!allLessXyz(squaredDistance, bestSquaredDistance)) continue;
+
+            meshPoint = segmentEnds[i] - triangle.normal * endDistances[i];
+            capsulePoint = segmentEnds[i];
+            bestSquaredDistance = squaredDistance;
         }
 
-        const V4 v = q - p;
-        n = directionOr(v, tri.normal);
-        const V4 len = sqrt4(dot4(v, v));
-        separation = (-len - r).x;
+        const V4 pointToMesh = meshPoint - capsulePoint;
+        normal = directionOrFallback(pointToMesh, triangle.normal);
+
+        const V4 distance = sqrt4(dot4(pointToMesh, pointToMesh));
+        separation = (-distance - radiusVector).x;
     } else {
-        p = onSegment;
-        q = onEdge;
-        n = directionOr(p - q, tri.normal);
-        const V4 gap = q - p;
-        const V4 sep = sqrt4(dot4(gap, gap)) - r;
-        if (!allLessEqual4(sep, V4::splat(0.0f))) return 0;
-        separation = sep.x;
+        capsulePoint = nearestOnSegment;
+        meshPoint = nearestOnEdge;
+        normal = directionOrFallback(capsulePoint - meshPoint, triangle.normal);
+
+        const V4 gap = meshPoint - capsulePoint;
+        const V4 separationVector = sqrt4(dot4(gap, gap)) - radiusVector;
+
+        if (!allLessEqualXyzw(separationVector, V4::splat(0.0f))) return 0;
+
+        separation = separationVector.x;
     }
 
-    emit(out[0], n, separation, q, p - r * n, mesh, key);
+    writeContact(contacts[0], normal, separation, meshPoint, capsulePoint - radiusVector * normal, mesh, key);
+
     return 1;
 }
 
 // 0x8B9630: both ends on one side of the plane
-u32 sameSide(const CapsuleSegment& seg, f32 halfLength, f32 radius, const V4 dist[2], const Triangle& tri,
-             const Frame& mesh, Contact* out, u32 max, u32 key) {
-    const V4 ends[2] = {seg.p0, seg.p1};
-    const V4 negEps = -V4::splat(kInsideTolerance);
-    bool inside[2];
-    u32 insideCount = 0, outsideCount = 0;
+u32 sameSide(const CapsuleSegment& segment, f32 halfLength, f32 radius, const V4 endDistances[2],
+             const Triangle& triangle, const Frame& mesh, Contact* contacts, u32 maxContacts, u32 key) {
+    const V4 segmentEnds[2] = {segment.p0, segment.p1};
+    const V4 negativeTolerance = -V4::splat(kInsideTolerance);
+    bool endInside[2];
+    u32 insideCount = 0;
+    u32 outsideCount = 0;
 
     for (int i = 0; i < 2; i++) {
-        bool in = true;
-        for (int k = 0; k < 3 && in; k++) {
-            const V4 m = cross4(tri.normal, tri.edge[k]);
-            const V4 t = dot4(ends[i] - tri.p[k], m);
-            in = allLessEqual4(negEps, t);
+        bool inside = true;
+
+        for (int k = 0; k < 3 && inside; k++) {
+            const V4 edgeSideNormal = cross4(triangle.normal, triangle.edges[k]);
+            const V4 sideDistance = dot4(segmentEnds[i] - triangle.points[k], edgeSideNormal);
+            inside = allLessEqualXyzw(negativeTolerance, sideDistance);
         }
 
-        inside[i] = in;
-        if (in)
+        endInside[i] = inside;
+
+        if (inside) {
             insideCount++;
-        else
+        } else {
             outsideCount++;
+        }
     }
 
-    u32 count = 0;
-    const V4 r = V4::splat(radius);
+    u32 contactCount = 0;
+    const V4 radiusVector = V4::splat(radius);
+
     if (insideCount != 0) {
         // The capsule's reach below an inside end along the side's normal n': the radius when the
         // other end is farther from the plane, else from the axis' slope (cos limit L/√(L² + r²))
-        const V4 l = V4::splat(halfLength);
-        const V4 L = l + l;
-        const V4 L2 = L * L;
-        const V4 cosLimit = L / sqrt4(L2 + r * r);
-        const V4 sum = dist[1] + dist[0];
-        const V4 side = selectLess(sum, V4::splat(0.0f), -tri.normal, tri.normal);
+        const V4 halfLengthVector = V4::splat(halfLength);
+        const V4 segmentLength = halfLengthVector + halfLengthVector;
+        const V4 segmentLengthSquared = segmentLength * segmentLength;
+        const V4 cosineLimit = segmentLength / sqrt4(segmentLengthSquared + radiusVector * radiusVector);
+        const V4 distanceSum = endDistances[1] + endDistances[0];
+        const V4 facingNormal = selectLess(distanceSum, V4::splat(0.0f), -triangle.normal, triangle.normal);
 
         for (int i = 0; i < 2; i++) {
-            if (max <= count) return count;
-            if (!inside[i]) continue;
-            const V4 p = ends[i];
-            const V4 h = dot4(p - tri.p[0], tri.normal);
-            const V4 q = p - h * tri.normal;
-            const V4 axis = ends[1 - i] - p;
-            const V4 u = (V4::splat(1.0f) / sqrt4(dot4(axis, axis))) * axis;
-            const V4 cosT = -dot4(u, side);
-            const V4 Lc = L * cosT;
+            if (maxContacts <= contactCount) return contactCount;
+            if (!endInside[i]) continue;
+
+            const V4 endPoint = segmentEnds[i];
+            const V4 heightAbovePlane = dot4(endPoint - triangle.points[0], triangle.normal);
+            const V4 projection = endPoint - heightAbovePlane * triangle.normal;
+            const V4 axis = segmentEnds[1 - i] - endPoint;
+            const V4 unitAxis = (V4::splat(1.0f) / sqrt4(dot4(axis, axis))) * axis;
+            const V4 cosineTheta = -dot4(unitAxis, facingNormal);
+            const V4 lengthCosine = segmentLength * cosineTheta;
             V4 reach;
 
-            if (allLessEqual4(cosT, V4::splat(0.0f)))
-                reach = r;
-            else if (allLessEqual4(cosT, cosLimit))
-                reach = r / sqrt4(V4::splat(1.0f) - cosT * cosT);
-            else
-                reach = sqrt4((r * r - L2) + Lc * Lc) + Lc;
-            const V4 gap = q - p;
-            const V4 sep = sqrt4(dot4(gap, gap)) - r;
-            if (!allLessEqual4(sep, V4::splat(0.0f))) continue;
-            emit(out[count], side, sep.x, q, p - reach * side, mesh, key);
-            count++;
+            if (allLessEqualXyzw(cosineTheta, V4::splat(0.0f))) {
+                reach = radiusVector;
+            } else if (allLessEqualXyzw(cosineTheta, cosineLimit)) {
+                reach = radiusVector / sqrt4(V4::splat(1.0f) - cosineTheta * cosineTheta);
+            } else {
+                reach = sqrt4((radiusVector * radiusVector - segmentLengthSquared) + lengthCosine * lengthCosine) +
+                        lengthCosine;
+            }
+
+            const V4 gap = projection - endPoint;
+            const V4 separationVector = sqrt4(dot4(gap, gap)) - radiusVector;
+
+            if (!allLessEqualXyzw(separationVector, V4::splat(0.0f))) continue;
+
+            writeContact(contacts[contactCount], facingNormal, separationVector.x, projection,
+                         endPoint - reach * facingNormal, mesh, key);
+            contactCount++;
         }
     }
 
-    if (outsideCount == 0 || max <= count) return count;
+    if (outsideCount == 0 || maxContacts <= contactCount) return contactCount;
 
     // The nearest edge (one end outside) or the two nearest (both)
-    SegmentEdge se[3];
-    for (int k = 0; k < 3; k++) se[k] = closestSegmentEdge(seg.p0, seg.d, tri.p[k], tri.edge[k]);
-    const f32 d0 = se[0].dist2, d1 = se[1].dist2, d2 = se[2].dist2;
-    int pick[2] = {0, 0};
+    SegmentEdge edgeClosest[3];
+
+    for (int k = 0; k < 3; k++) {
+        edgeClosest[k] = closestSegmentEdge(segment.p0, segment.d, triangle.points[k], triangle.edges[k]);
+    }
+
+    const f32 squaredDistance0 = edgeClosest[0].squaredDistance;
+    const f32 squaredDistance1 = edgeClosest[1].squaredDistance;
+    const f32 squaredDistance2 = edgeClosest[2].squaredDistance;
+    int pickedEdge[2] = {0, 0};
+
     if (outsideCount == 1) {
-        if (d0 < d1)
-            pick[0] = d0 < d2 ? 0 : 2;
-        else
-            pick[0] = d1 < d2 ? 1 : 2;
-    } else if (d0 < d1) {
-        pick[0] = 0;
-        pick[1] = d2 < d1 ? 2 : 1;
+        if (squaredDistance0 < squaredDistance1) {
+            pickedEdge[0] = squaredDistance0 < squaredDistance2 ? 0 : 2;
+        } else {
+            pickedEdge[0] = squaredDistance1 < squaredDistance2 ? 1 : 2;
+        }
+    } else if (squaredDistance0 < squaredDistance1) {
+        pickedEdge[0] = 0;
+        pickedEdge[1] = squaredDistance2 < squaredDistance1 ? 2 : 1;
     } else {
-        pick[0] = 1;
-        pick[1] = d2 < d0 ? 2 : 0;
+        pickedEdge[0] = 1;
+        pickedEdge[1] = squaredDistance2 < squaredDistance0 ? 2 : 0;
     }
 
     for (u32 j = 0; j < outsideCount; j++) {
-        if (max <= count) return count;
-        const SegmentEdge& e = se[pick[j]];
-        const V4 p = e.onSegment, q = e.onEdge;
-        const V4 n = directionOr(p - q, tri.normal);
-        const V4 gap = q - p;
-        const V4 sep = sqrt4(dot4(gap, gap)) - r;
+        if (maxContacts <= contactCount) return contactCount;
 
-        if (!allLessEqual4(sep, V4::splat(0.0f))) continue;
-        emit(out[count], n, sep.x, q, p - r * n, mesh, key);
-        count++;
+        const SegmentEdge& closest = edgeClosest[pickedEdge[j]];
+        const V4 capsulePoint = closest.onSegment;
+        const V4 meshPoint = closest.onEdge;
+        const V4 normal = directionOrFallback(capsulePoint - meshPoint, triangle.normal);
+        const V4 gap = meshPoint - capsulePoint;
+        const V4 separationVector = sqrt4(dot4(gap, gap)) - radiusVector;
+
+        if (!allLessEqualXyzw(separationVector, V4::splat(0.0f))) continue;
+
+        writeContact(contacts[contactCount], normal, separationVector.x, meshPoint,
+                     capsulePoint - radiusVector * normal, mesh, key);
+        contactCount++;
     }
 
-    return count;
+    return contactCount;
 }
 
 }  // namespace
 
-u32 collideTriangleCapsule(const CapsuleSegment& seg, f32 halfLength, f32 radius, V4 a, V4 b, V4 c, const Frame& mesh,
-                           Contact* out, u32 max, u32 key) {
-    Triangle tri;
-    tri.p[0] = a;
-    tri.p[1] = b;
-    tri.p[2] = c;
-    tri.edge[0] = b - a;
-    tri.edge[1] = c - b;
-    tri.edge[2] = a - c;
-    const V4 n = cross4(tri.edge[0], tri.edge[1]);
-    tri.normal = n * (V4::splat(1.0f) / sqrt4(dot4(n, n)));
-    const V4 dist[2] = {dot4(tri.normal, seg.p0 - a), dot4(tri.normal, seg.p1 - a)};
-    const V4 prod = dist[1] * dist[0];
-    if (allLessEqual4(V4::splat(0.0f), prod)) return sameSide(seg, halfLength, radius, dist, tri, mesh, out, max, key);
+u32 collideTriangleCapsule(const CapsuleSegment& segment, f32 halfLength, f32 radius, V4 vertexA, V4 vertexB,
+                           V4 vertexC, const Frame& mesh, Contact* contacts, u32 maxContacts, u32 key) {
+    Triangle triangle;
+    triangle.points[0] = vertexA;
+    triangle.points[1] = vertexB;
+    triangle.points[2] = vertexC;
+    triangle.edges[0] = vertexB - vertexA;
+    triangle.edges[1] = vertexC - vertexB;
+    triangle.edges[2] = vertexA - vertexC;
 
-    return crossing(seg, radius, dist, tri, mesh, out, key);
+    const V4 rawNormal = cross4(triangle.edges[0], triangle.edges[1]);
+    triangle.normal = rawNormal * (V4::splat(1.0f) / sqrt4(dot4(rawNormal, rawNormal)));
+
+    const V4 endDistances[2] = {dot4(triangle.normal, segment.p0 - vertexA),
+                                dot4(triangle.normal, segment.p1 - vertexA)};
+    const V4 distanceProduct = endDistances[1] * endDistances[0];
+
+    if (allLessEqualXyzw(V4::splat(0.0f), distanceProduct)) {
+        return sameSide(segment, halfLength, radius, endDistances, triangle, mesh, contacts, maxContacts, key);
+    }
+
+    return crossing(segment, radius, endDistances, triangle, mesh, contacts, key);
 }
 
 namespace {
@@ -354,45 +470,56 @@ namespace {
 // above (the hull routine's copy was identical, kept once)
 
 // A direction through a frame's rotation, the scalar sums: (r0·v.x + r1·v.y) + r2·v.z
-Vec3 rotateS(const Frame& f, Vec3 v) {
-    return {(f.r0.x * v.x + f.r1.x * v.y) + f.r2.x * v.z, (f.r0.y * v.x + f.r1.y * v.y) + f.r2.y * v.z,
-            (f.r0.z * v.x + f.r1.z * v.y) + f.r2.z * v.z};
+Vec3 rotateScalar(const Frame& frame, Vec3 vector) {
+    return {
+        (frame.r0.x * vector.x + frame.r1.x * vector.y) + frame.r2.x * vector.z,
+        (frame.r0.y * vector.x + frame.r1.y * vector.y) + frame.r2.y * vector.z,
+        (frame.r0.z * vector.x + frame.r1.z * vector.y) + frame.r2.z * vector.z,
+    };
 }
 
 // A point through a frame, the scalar sums: ((r0·p.x + r1·p.y) + r2·p.z) + T
-Vec3 applyS(const Frame& f, Vec3 p) {
-    const Vec3 r = rotateS(f, p);
-    return {r.x + f.t.x, r.y + f.t.y, r.z + f.t.z};
+Vec3 applyScalar(const Frame& frame, Vec3 point) {
+    const Vec3 rotated = rotateScalar(frame, point);
+
+    return {rotated.x + frame.t.x, rotated.y + frame.t.y, rotated.z + frame.t.z};
 }
 
 // (a.y·b.y + a.x·b.x) + a.z·b.z
-f32 dotS(Vec3 a, Vec3 b) { return (a.y * b.y + a.x * b.x) + a.z * b.z; }
+f32 dotScalar(Vec3 a, Vec3 b) { return (a.y * b.y + a.x * b.x) + a.z * b.z; }
 
 // 0x9233D0: A's faces against B (FaceQuery as 0x8CC1F0's)
-FaceQuery queryFacesS(const Frame& fa, const Polytope& a, const Frame& fb, const Polytope& b) {
+FaceQuery queryFacesScalar(const Frame& frameA, const Polytope& a, const Frame& frameB, const Polytope& b) {
     FaceQuery best;
+
     for (u32 i = 0; i < a.faceCount; i++) {
         const PolytopeFace& face = a.faces[i];
-        const Vec3 n = rotateS(fa, face.normal);
-        const f32 d = dotS(fa.t.xyz(), n) + face.offset;
-        const Vec3 m{-n.x, -n.y, -n.z};
-        const Vec3 dl{(fb.r0.x * m.x + fb.r0.y * m.y) + fb.r0.z * m.z, (fb.r1.x * m.x + fb.r1.y * m.y) + fb.r1.z * m.z,
-                      (fb.r2.x * m.x + fb.r2.y * m.y) + fb.r2.z * m.z};
-        f32 most = -3.4028235e38f;
-        i32 support = -1;
+        const Vec3 worldNormal = rotateScalar(frameA, face.normal);
+        const f32 worldOffset = dotScalar(frameA.t.xyz(), worldNormal) + face.offset;
+        const Vec3 flippedNormal{-worldNormal.x, -worldNormal.y, -worldNormal.z};
+
+        const Vec3 directionInB{
+            (frameB.r0.x * flippedNormal.x + frameB.r0.y * flippedNormal.y) + frameB.r0.z * flippedNormal.z,
+            (frameB.r1.x * flippedNormal.x + frameB.r1.y * flippedNormal.y) + frameB.r1.z * flippedNormal.z,
+            (frameB.r2.x * flippedNormal.x + frameB.r2.y * flippedNormal.y) + frameB.r2.z * flippedNormal.z,
+        };
+        f32 highest = -kFloatMax;
+        i32 supportIndex = -1;
 
         for (u32 j = 0; j < b.pointCount; j++) {
-            const f32 s = dotS(b.points[j], dl);
-            if (s > most) {  // COMISS, JBE
-                most = s;
-                support = i32(j);
+            const f32 projection = dotScalar(b.points[j], directionInB);
+
+            if (projection > highest) {  // COMISS, JBE
+                highest = projection;
+                supportIndex = i32(j);
             }
         }
 
         // (no support only for a NaN direction: the exe reads the point before B's first, and the
         // separation is NaN whichever it is)
-        const Vec3 p = support < 0 ? Vec3{} : applyS(fb, b.points[support]);
-        const f32 separation = dotS(p, n) - d;
+        const Vec3 supportPoint = supportIndex < 0 ? Vec3{} : applyScalar(frameB, b.points[supportIndex]);
+        const f32 separation = dotScalar(supportPoint, worldNormal) - worldOffset;
+
         if (separation > 0.0f) return {separation, i32(i)};
         if (separation > best.separation) best = {separation, i32(i)};
     }
@@ -401,47 +528,60 @@ FaceQuery queryFacesS(const Frame& fa, const Polytope& a, const Frame& fb, const
 }
 
 // 0x922610 (the edge pairs left out: CollideTriangle.h)
-SatResult querySatS(const Frame& fa, const Polytope& a, const Frame& fb, const Polytope& b) {
-    const FaceQuery qa = queryFacesS(fa, a, fb, b);
-    if (0.0f < qa.separation) return {3, qa.face, -1, qa.separation};
-    const FaceQuery qb = queryFacesS(fb, b, fa, a);
-    if (!(qb.separation <= 0.0f)) return {3, -1, qb.face, qb.separation};
-    if (qb.separation * 0.98f + 0.01f < qa.separation) return {0, qa.face, -1, qa.separation};
+SatResult querySatScalar(const Frame& frameA, const Polytope& a, const Frame& frameB, const Polytope& b) {
+    const FaceQuery queryA = queryFacesScalar(frameA, a, frameB, b);
 
-    return {1, -1, qb.face, qb.separation};
+    if (0.0f < queryA.separation) return {kTriangleAxisSeparated, queryA.face, -1, queryA.separation};
+
+    const FaceQuery queryB = queryFacesScalar(frameB, b, frameA, a);
+
+    if (!(queryB.separation <= 0.0f)) return {kTriangleAxisSeparated, -1, queryB.face, queryB.separation};
+
+    if (queryB.separation * kFaceBiasScale + kFaceBiasOffset < queryA.separation) {
+        return {kTriangleAxisFaceOfA, queryA.face, -1, queryA.separation};
+    }
+
+    return {kTriangleAxisFaceOfB, -1, queryB.face, queryB.separation};
 }
 
-// 0x922270: A's face `ref` against B (as 0x894190, scalar)
-u32 faceContactsS(Contact* out, u32 max, const Frame& fa, const Polytope& a, const Frame& fb, const Polytope& b,
-                  u32 ref, bool reduce, bool swapped) {
-    const PolytopeFace& face = a.faces[ref];
-    const Vec3 m = face.normal;
-    const Vec3 nw = rotateS(fa, m);
-    const f32 dw = dotS(fa.t.xyz(), nw) + face.offset;
+// 0x922270: A's face `referenceFaceIndex` against B (as 0x894190, scalar)
+u32 faceContactsScalar(Contact* contacts, u32 maxContacts, const Frame& frameA, const Polytope& a, const Frame& frameB,
+                       const Polytope& b, u32 referenceFaceIndex, bool reduce, bool swapped) {
+    const PolytopeFace& referenceFace = a.faces[referenceFaceIndex];
+    const Vec3 localNormal = referenceFace.normal;
+    const Vec3 worldNormal = rotateScalar(frameA, localNormal);
+    const f32 worldOffset = dotScalar(frameA.t.xyz(), worldNormal) + referenceFace.offset;
 
     // B's face most opposed to it (the first of equals)
-    const Vec3 l{dotS(fb.r0.xyz(), nw), dotS(fb.r1.xyz(), nw), dotS(fb.r2.xyz(), nw)};
-    u32 inc = 0;
-    f32 least = dotS(b.faces[0].normal, l);
+    const Vec3 normalInB{dotScalar(frameB.r0.xyz(), worldNormal), dotScalar(frameB.r1.xyz(), worldNormal),
+                         dotScalar(frameB.r2.xyz(), worldNormal)};
+    u32 incidentFaceIndex = 0;
+    f32 leastDot = dotScalar(b.faces[0].normal, normalInB);
 
     for (u32 i = 1; i < b.faceCount; i++) {
-        const f32 s = dotS(b.faces[i].normal, l);
-        if (least > s) {
-            least = s;
-            inc = i;
+        const f32 faceDot = dotScalar(b.faces[i].normal, normalInB);
+
+        if (leastDot > faceDot) {
+            leastDot = faceDot;
+            incidentFaceIndex = i;
         }
     }
 
     // 0x9217F0: the incident face's points in the world, their feature ids
-    ClipPoint poly[kClipMax];
-    u32 n = 0;
+    ClipPoint polygon[kClipMax];
+    u32 polygonCount = 0;
     {
-        const PolytopeFace& f = b.faces[inc];
-        for (u32 k = 0; k < f.count; k++) {
-            const Vec3 p = applyS(fb, b.points[b.indices[f.first + k]]);
-            poly[n++] = {p.x, p.y, p.z,
-                         ((((k & 0x3F) | (((swapped ? 4u : 0u) + 2u) << 6)) << 12 | (inc & 0xFFF)) << 12) |
-                             (ref & 0xFFF)};
+        const PolytopeFace& incidentFace = b.faces[incidentFaceIndex];
+
+        for (u32 k = 0; k < incidentFace.count; k++) {
+            const Vec3 worldPoint = applyScalar(frameB, b.points[b.indices[incidentFace.first + k]]);
+            const u32 pointBits = k & kFeaturePointMask;
+            const u32 kindBits = ((swapped ? kFeatureKindSwappedBit : 0u) + kFeatureKindIncident) << kFeatureKindShift;
+            const u32 pointAndKind = pointBits | kindBits;
+            const u32 withIncident = (pointAndKind << kFeatureFaceShift) | (incidentFaceIndex & kFeatureFaceMask);
+            const u32 featureId = (withIncident << kFeatureFaceShift) | (referenceFaceIndex & kFeatureFaceMask);
+
+            polygon[polygonCount++] = {worldPoint.x, worldPoint.y, worldPoint.z, featureId};
         }
     }
 
@@ -449,132 +589,184 @@ u32 faceContactsS(Contact* out, u32 max, const Frame& fa, const Polytope& a, con
     ClipPlane planes[kClipMax];
     u32 planeCount = 0;
     {
-        Vec3 prev = a.points[a.indices[face.first + face.count - 1]];
-        for (u32 k = 0; k < face.count; k++) {
-            const Vec3 cur = a.points[a.indices[face.first + k]];
-            const Vec3 e{cur.x - prev.x, cur.y - prev.y, cur.z - prev.z};
-            Vec3 c{e.y * m.z - e.z * m.y, e.z * m.x - e.x * m.z, e.x * m.y - e.y * m.x};
-            const f32 kk = 1.0f / std::sqrt((c.y * c.y + c.x * c.x) + c.z * c.z);
+        Vec3 previousPoint = a.points[a.indices[referenceFace.first + referenceFace.count - 1]];
 
-            c = {c.x * kk, c.y * kk, c.z * kk};
-            const Vec3 cw = rotateS(fa, c);
-            planes[planeCount++] = {cw, ((fa.t.x * cw.x + fa.t.y * cw.y) + fa.t.z * cw.z) + dotS(c, prev)};
-            prev = cur;
+        for (u32 k = 0; k < referenceFace.count; k++) {
+            const Vec3 currentPoint = a.points[a.indices[referenceFace.first + k]];
+            const Vec3 edgeVector{currentPoint.x - previousPoint.x, currentPoint.y - previousPoint.y,
+                                  currentPoint.z - previousPoint.z};
+
+            Vec3 sideNormal{
+                edgeVector.y * localNormal.z - edgeVector.z * localNormal.y,
+                edgeVector.z * localNormal.x - edgeVector.x * localNormal.z,
+                edgeVector.x * localNormal.y - edgeVector.y * localNormal.x,
+            };
+            const f32 inverseLength = 1.0f / std::sqrt((sideNormal.y * sideNormal.y + sideNormal.x * sideNormal.x) +
+                                                       sideNormal.z * sideNormal.z);
+
+            sideNormal = {sideNormal.x * inverseLength, sideNormal.y * inverseLength, sideNormal.z * inverseLength};
+
+            const Vec3 worldSideNormal = rotateScalar(frameA, sideNormal);
+            planes[planeCount++] = {
+                worldSideNormal,
+                ((frameA.t.x * worldSideNormal.x + frameA.t.y * worldSideNormal.y) + frameA.t.z * worldSideNormal.z) +
+                    dotScalar(sideNormal, previousPoint),
+            };
+            previousPoint = currentPoint;
         }
     }
 
-    n = clipPolygon(poly, n, planes, planeCount);
-    f32 sep[kClipMax];
-    const u32 kept = filterClipped(sep, poly, n, {nw, dw}, reduce);
-    u32 count = 0;
+    polygonCount = clipPolygon(polygon, polygonCount, planes, planeCount);
 
-    for (u32 i = 0; i < kept; i++) {
-        if (max <= count) return count;
-        const ClipPoint& p = poly[i];
-        const f32 s = sep[i];
-        const Vec3 onA{p.x - nw.x * s, p.y - nw.y * s, p.z - nw.z * s};
-        Contact& c = out[count++];
+    f32 separations[kClipMax];
+    const u32 keptCount = filterClipped(separations, polygon, polygonCount, {worldNormal, worldOffset}, reduce);
+    u32 contactCount = 0;
+
+    for (u32 i = 0; i < keptCount; i++) {
+        if (maxContacts <= contactCount) return contactCount;
+
+        const ClipPoint& point = polygon[i];
+        const f32 separation = separations[i];
+        const Vec3 pointOnA{point.x - worldNormal.x * separation, point.y - worldNormal.y * separation,
+                            point.z - worldNormal.z * separation};
+        Contact& contact = contacts[contactCount++];
 
         if (!swapped) {
-            c.normal = nw;
-            c.pointA = onA;
-            c.pointB = {p.x, p.y, p.z};
+            contact.normal = worldNormal;
+            contact.pointA = pointOnA;
+            contact.pointB = {point.x, point.y, point.z};
         } else {
-            c.normal = {-nw.x, -nw.y, -nw.z};
-            c.pointA = {p.x, p.y, p.z};
-            c.pointB = onA;
+            contact.normal = {-worldNormal.x, -worldNormal.y, -worldNormal.z};
+            contact.pointA = {point.x, point.y, point.z};
+            contact.pointB = pointOnA;
         }
 
-        c.separation = s;
-        c.featureId = 0;
-        c.key = 0xFFFF0000u;
+        contact.separation = separation;
+        contact.featureId = 0;
+        contact.key = kHullTriangleContactKey;
     }
 
-    return count;
+    return contactCount;
 }
 
 }  // namespace
 
-u32 collideTriangleHull(const Polytope& hull, const Frame& frame, Vec3 a, Vec3 b, Vec3 c, Contact* out, u32 max,
-                        bool reduce, bool /*edges*/) {
+u32 collideTriangleHull(const Polytope& hull, const Frame& hullFrame, Vec3 vertexA, Vec3 vertexB, Vec3 vertexC,
+                        Contact* contacts, u32 maxContacts, bool reduce, bool /*edges*/) {
     // 0x922790: the triangle's normal (b − a) × (c − a) normalised, its two faces
-    Vec3 n{(c.z - a.z) * (b.y - a.y) - (c.y - a.y) * (b.z - a.z), (c.x - a.x) * (b.z - a.z) - (c.z - a.z) * (b.x - a.x),
-           (c.y - a.y) * (b.x - a.x) - (c.x - a.x) * (b.y - a.y)};
-    const f32 k = 1.0f / std::sqrt((n.y * n.y + n.x * n.x) + n.z * n.z);
+    Vec3 normal{
+        (vertexC.z - vertexA.z) * (vertexB.y - vertexA.y) - (vertexC.y - vertexA.y) * (vertexB.z - vertexA.z),
+        (vertexC.x - vertexA.x) * (vertexB.z - vertexA.z) - (vertexC.z - vertexA.z) * (vertexB.x - vertexA.x),
+        (vertexC.y - vertexA.y) * (vertexB.x - vertexA.x) - (vertexC.x - vertexA.x) * (vertexB.y - vertexA.y),
+    };
+    const f32 inverseLength = 1.0f / std::sqrt((normal.y * normal.y + normal.x * normal.x) + normal.z * normal.z);
 
-    n = {n.x * k, n.y * k, n.z * k};
-    const Vec3 m{-n.x, -n.y, -n.z};
-    const Vec3 triPoints[3] = {a, b, c};
-    const PolytopeFace triFaces[2] = {{n, (a.y * n.y + a.x * n.x) + a.z * n.z, 3, 0},
-                                      {m, (m.y * a.y + m.x * a.x) + m.z * a.z, 3, 3}};
-    const Polytope tri{triPoints, triFaces, kTriangleEdges, kTriangleIndices, 3, 2, 3};
+    normal = {normal.x * inverseLength, normal.y * inverseLength, normal.z * inverseLength};
+
+    const Vec3 flippedNormal{-normal.x, -normal.y, -normal.z};
+    const Vec3 trianglePoints[3] = {vertexA, vertexB, vertexC};
+    const PolytopeFace triangleFaces[2] = {
+        {normal, (vertexA.y * normal.y + vertexA.x * normal.x) + vertexA.z * normal.z, 3, 0},
+        {flippedNormal, (flippedNormal.y * vertexA.y + flippedNormal.x * vertexA.x) + flippedNormal.z * vertexA.z, 3,
+         3},
+    };
+    const Polytope trianglePolytope{trianglePoints, triangleFaces, kTriangleEdges, kTriangleIndices, 3, 2, 3};
+
     const Frame identity;
-    const SatResult axis = querySatS(frame, hull, identity, tri);
+    const SatResult axis = querySatScalar(hullFrame, hull, identity, trianglePolytope);
 
     // 0x921940
     switch (axis.type) {
-        case 0:
-            return faceContactsS(out, max, frame, hull, identity, tri, u32(axis.a), reduce, false);
-        case 1:
-            return faceContactsS(out, max, identity, tri, frame, hull, u32(axis.b), reduce, true);
+        case kTriangleAxisFaceOfA:
+            return faceContactsScalar(contacts, maxContacts, hullFrame, hull, identity, trianglePolytope, u32(axis.a),
+                                      reduce, false);
+        case kTriangleAxisFaceOfB:
+            return faceContactsScalar(contacts, maxContacts, identity, trianglePolytope, hullFrame, hull, u32(axis.b),
+                                      reduce, true);
         default:
             return 0;
     }
 }
 
-u32 collideTriangleSphere(V4 centre, f32 radius, V4 a, V4 b, V4 c, const Frame& mesh, u32 key, Contact& out) {
-    const V4 q = closestPointOnTriangle(centre, a, b, c);
-    const V4 d = centre - q;
-    const V4 dist2 = dot4(d, d);
-    const f32 r2 = radius * radius;
+u32 collideTriangleSphere(V4 centre, f32 radius, V4 vertexA, V4 vertexB, V4 vertexC, const Frame& mesh, u32 key,
+                          Contact& contact) {
+    const V4 nearestPoint = closestPointOnTriangle(centre, vertexA, vertexB, vertexC);
+    const V4 towardCentre = centre - nearestPoint;
+    const V4 squaredDistance = dot4(towardCentre, towardCentre);
+    const f32 radiusSquared = radius * radius;
 
-    if (r2 < dist2.x && r2 < dist2.y && r2 < dist2.z) return 0;
+    if (radiusSquared < squaredDistance.x && radiusSquared < squaredDistance.y && radiusSquared < squaredDistance.z) {
+        return 0;
+    }
 
     // The direction from the triangle to the centre, or the face's normal when the centre is on it
-    const V4 face = cross4(b - c, c - a);
-    V4 n = selectLess(-dist2, V4::splat(0.0f), d, face);
-    n = (V4::splat(1.0f) / sqrt4(dot4(n, n))) * n;
-    const V4 e = centre - n * V4::splat(radius);  // the sphere's deepest point
-    const V4 gap = e - q;
+    const V4 faceNormal = cross4(vertexB - vertexC, vertexC - vertexA);
+    V4 normal = selectLess(-squaredDistance, V4::splat(0.0f), towardCentre, faceNormal);
+    normal = (V4::splat(1.0f) / sqrt4(dot4(normal, normal))) * normal;
+
+    const V4 deepestPoint = centre - normal * V4::splat(radius);  // the sphere's deepest point
+    const V4 gap = deepestPoint - nearestPoint;
     const f32 depth = sqrt4(dot4(gap, gap)).x;
 
-    out.normal = mulRows(mesh.rotation(), n).xyz();
-    out.separation = -depth;
-    out.pointA = mesh.apply(q).xyz();
-    out.featureId = 0;
-    out.pointB = mesh.apply(e).xyz();
-    out.key = key;
+    contact.normal = mulRows(mesh.rotation(), normal).xyz();
+    contact.separation = -depth;
+    contact.pointA = mesh.apply(nearestPoint).xyz();
+    contact.featureId = 0;
+    contact.pointB = mesh.apply(deepestPoint).xyz();
+    contact.key = key;
 
     return 1;
 }
 
-V4 closestPointOnTriangle(V4 p, V4 a, V4 b, V4 c) {
-    const V4 ab = b - a, ac = c - a, bc = c - b;
-    const V4 ap = a - p, bp = b - p, cp = c - p;  // the vertices relative to p
-    const f32 d1 = -dot3(ap, ab);                  // (p − a)·ab
-    const f32 e3 = dot3(bp, ab);                   // (b − p)·ab
-    const f32 d2 = -dot3(ap, ac);                  // (p − a)·ac
-    const f32 e6 = dot3(cp, ac);                   // (c − p)·ac
+V4 closestPointOnTriangle(V4 point, V4 vertexA, V4 vertexB, V4 vertexC) {
+    const V4 edgeAB = vertexB - vertexA;
+    const V4 edgeAC = vertexC - vertexA;
+    const V4 edgeBC = vertexC - vertexB;
 
-    if (d1 <= 0.0f && d2 <= 0.0f) return a;
-    const f32 e1 = -dot3(bp, bc);  // (p − b)·bc
-    const f32 e2 = dot3(cp, bc);   // (c − p)·bc
-    if (e3 <= 0.0f && e1 <= 0.0f) return b;
-    if (e6 <= 0.0f && e2 <= 0.0f) return c;
-    const V4 n = cross4(ab, ac);
-    const f32 vc = dot3(cross4(ap, bp), n);
-    if (vc <= 0.0f && 0.0f <= d1 && 0.0f <= e3) return a + (ab * V4::splat(d1)) / V4::splat(e3 + d1);
-    const f32 va = dot3(cross4(bp, cp), n);
-    if (va <= 0.0f && 0.0f <= e1 && 0.0f <= e2) return b + (bc * V4::splat(e1)) / V4::splat(e2 + e1);
-    const f32 vb = dot3(cross4(cp, ap), n);
-    if (vb <= 0.0f && 0.0f <= d2 && 0.0f <= e6) return a + (ac * V4::splat(d2)) / V4::splat(e6 + d2);
+    // The vertices relative to the point
+    const V4 relativeA = vertexA - point;
+    const V4 relativeB = vertexB - point;
+    const V4 relativeC = vertexC - point;
 
-    // The face: a, b and c weighed by va, vb and the rest of 1
-    const V4 inv = (V4::splat(1.0f) / V4::splat((va + vb) + vc)).masked();
-    const V4 v = V4::splat(va) * inv, w = inv * V4::splat(vb);
-    const V4 u = (V4::splat(1.0f) - v) - w;
+    const f32 alongABFromA = -dot3(relativeA, edgeAB);  // (p − a)·ab
+    const f32 alongABFromB = dot3(relativeB, edgeAB);   // (b − p)·ab
+    const f32 alongACFromA = -dot3(relativeA, edgeAC);  // (p − a)·ac
+    const f32 alongACFromC = dot3(relativeC, edgeAC);   // (c − p)·ac
 
-    return (a * v + b * w) + c * u;
+    if (alongABFromA <= 0.0f && alongACFromA <= 0.0f) return vertexA;
+
+    const f32 alongBCFromB = -dot3(relativeB, edgeBC);  // (p − b)·bc
+    const f32 alongBCFromC = dot3(relativeC, edgeBC);   // (c − p)·bc
+
+    if (alongABFromB <= 0.0f && alongBCFromB <= 0.0f) return vertexB;
+    if (alongACFromC <= 0.0f && alongBCFromC <= 0.0f) return vertexC;
+
+    const V4 faceCross = cross4(edgeAB, edgeAC);
+    const f32 sideAB = dot3(cross4(relativeA, relativeB), faceCross);
+
+    if (sideAB <= 0.0f && 0.0f <= alongABFromA && 0.0f <= alongABFromB) {
+        return vertexA + (edgeAB * V4::splat(alongABFromA)) / V4::splat(alongABFromB + alongABFromA);
+    }
+
+    const f32 sideBC = dot3(cross4(relativeB, relativeC), faceCross);
+
+    if (sideBC <= 0.0f && 0.0f <= alongBCFromB && 0.0f <= alongBCFromC) {
+        return vertexB + (edgeBC * V4::splat(alongBCFromB)) / V4::splat(alongBCFromC + alongBCFromB);
+    }
+
+    const f32 sideCA = dot3(cross4(relativeC, relativeA), faceCross);
+
+    if (sideCA <= 0.0f && 0.0f <= alongACFromA && 0.0f <= alongACFromC) {
+        return vertexA + (edgeAC * V4::splat(alongACFromA)) / V4::splat(alongACFromC + alongACFromA);
+    }
+
+    // The face: a, b and c weighed by sideBC, sideCA and the rest of 1
+    const V4 inverseSum = (V4::splat(1.0f) / V4::splat((sideBC + sideCA) + sideAB)).masked();
+    const V4 weightA = V4::splat(sideBC) * inverseSum;
+    const V4 weightB = inverseSum * V4::splat(sideCA);
+    const V4 weightC = (V4::splat(1.0f) - weightA) - weightB;
+
+    return (vertexA * weightA + vertexB * weightB) + vertexC * weightC;
 }
 
 }  // namespace LyN::MotionLibrary

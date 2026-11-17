@@ -8,12 +8,14 @@
 #include "Gear/Types.h"
 #include "MotionLibrary/Math.h"
 
-// RigidBody (header): RigidBody, Entity, Quaternion.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   RigidBody.h                        RigidBody
-//   Entity.h                           Entity
-//   Rotation.h                         Quaternion
+// The motion library's rigid body, its entity and the scalar 3x3 rotation helpers.
+// RigidBody is the dynamic body (mass, centre of mass, inertia, velocities, sleep timer, impulses, one integration
+// step); Entity is the group of bodies and joints the pair filter and the queries' ignore lists name; the free
+// functions at the end are the library's scalar 3x3 helpers (axis-angle rotation, product, inverse, the angle about
+// an axis, the matrix's quaternion), which the integration and the joints use.
+//
+// Was: RigidBody.h (RigidBody), Entity.h (Entity), Rotation.h (the 3x3 helpers and Quaternion).
+// Specified in docs/formats/motion_library.md 4, 6 and 8.2.
 
 namespace LyN::MotionLibrary {
 
@@ -44,34 +46,34 @@ public:
 
     // 0x8EC3F0: the centre of mass moved by v·h, the rotation turned by ω·h about it (0x8E7FE0,
     // 0x8E8540) and re-orthonormalised (X, then Y less its X part, Z = X × Y, Y = Z × X), all in
-    // scalar single precision
-    void integrate(f32 h) override;
+    // scalar single precision (h is `dt`, the step)
+    void integrate(f32 dt) override;
 
     // 0x8ED270: the still timer against the body's thresholds (−1: the world's): reset when the
     // body never sleeps or moves at least as fast as either; else it runs, and past the duration the
     // body is ready to sleep (state 1)
-    void updateSleepTimer(f32 h, f32 duration, f32 linear, f32 angular) override;
+    void updateSleepTimer(f32 dt, f32 duration, f32 linearThreshold, f32 angularThreshold) override;
 
     // 0x8EC100: the volumetric entries' volumes summed
     f32 volume() const;
 
     // 0x880160 -> 0x8EC930: every volumetric entry's mass scaled by m / the old mass, the mass and
     // its inverse, the inertia (0x8ECB10); the body woken
-    void setMass(f32 m);
+    void setMass(f32 newMass);
     f32 mass() const { return mass_; }
     f32 inverseMass() const { return inverseMass_; }
 
-    // 0x8EBEE0: an impulse through the centre of mass: v += j / m, unless keyframed
-    void applyLinearImpulse(Vec3 j);
+    // 0x8EBEE0: an impulse through the centre of mass: v += j / m, unless keyframed (j is `impulse`)
+    void applyLinearImpulse(Vec3 impulse);
 
     // 0x8EBCA0: an impulse `j` at the world point `p`, unless keyframed: v += j / m as 0x8EBEE0;
     // ω += (p − the centre of mass in the world) × j through the world's inverse inertia, Rᵀ·I⁻¹·R
-    // (0x8E86F0, then 0x8E8540)
-    void applyImpulse(Vec3 j, Vec3 p);
+    // (0x8E86F0, then 0x8E8540); j is `impulse`, p is `point`
+    void applyImpulse(Vec3 impulse, Vec3 point);
 
     // +0xC8: the centre of mass in the body's frame; 0x880050 sets it alone
-    Vec3 localCenterOfMass() const { return com_; }
-    void setLocalCenterOfMass(Vec3 c);
+    Vec3 localCenterOfMass() const { return centerOfMass_; }
+    void setLocalCenterOfMass(Vec3 centerOfMass);
 
     // 0x8EC9A0: the centre of mass from the volumetric shapes (the inertia isn't recomputed)
     void recomputeCenterOfMass() { updateCenter(); }
@@ -102,12 +104,15 @@ public:
     f32 sleepThresholds[3] = {-1, -1, -1};
 
 private:
-    void sumMass();          // 0x87A360
-    void updateCenter();     // 0x8EC9A0
-    void updateInertia();    // 0x8ECB10 (then 0x8ED050)
-    f32 mass_ = 0, inverseMass_ = 0;  // +0xC0, +0xC4
-    Vec3 com_;                        // +0xC8
-    Matrix3 inertia_{}, inverseInertia_{};  // +0xE0, +0x110
+    void sumMass();        // 0x87A360
+    void updateCenter();   // 0x8EC9A0
+    void updateInertia();  // 0x8ECB10 (then 0x8ED050)
+
+    f32 mass_ = 0;                // +0xC0
+    f32 inverseMass_ = 0;         // +0xC4
+    Vec3 centerOfMass_;           // +0xC8
+    Matrix3 inertia_{};           // +0xE0
+    Matrix3 inverseInertia_{};    // +0x110
 };
 
 // A library entity (0x877D10 -> 0x8E4150, vtable 0xCB2984): a group of bodies, which the pair
@@ -131,10 +136,10 @@ public:
     // 0x8E4420: a joint between two of its bodies joins its list (+0x3C) and its bodies' (with a
     // body B); in a world, into the islands (the listener's event 2, 0x8914F0) when its bodies are
     // enabled and A isn't keyframed or B moves and isn't
-    Constraint& addConstraint(std::unique_ptr<Constraint> c);
+    Constraint& addConstraint(std::unique_ptr<Constraint> constraint);
 
     // 0x8E47E0: out of the islands (event 3) and the lists, freed
-    void removeConstraint(Constraint& c);
+    void removeConstraint(Constraint& constraint);
     const std::vector<std::unique_ptr<Constraint>>& constraints() const { return constraints_; }
     World* world() const { return world_; }  // +0x10 while in a world
 
@@ -161,19 +166,20 @@ Matrix3 product(const Matrix3& left, const Matrix3& right);
 
 // 0x8E82F0: the inverse by cofactors; the determinant (a0·c00 − (a1·a10 − a2·a9)·a4) + a8·c02, the
 // cofactors kept as they are when it's within 1e−6 of 1
-Matrix3 invert(const Matrix3& m);
+Matrix3 invert(const Matrix3& matrix);
 
 // 0x916D50: the angle from c to b about a, atan2(b·(a × c), b·c) (the dot products summed
-// (y + x) + z, __libm_sse2_atan2 in double), splat
-V4 angleAbout(V4 a, V4 b, V4 c);
+// (y + x) + z, __libm_sse2_atan2 in double), splat (a is `axis`, b `target`, c `source`)
+V4 angleAbout(V4 axis, V4 target, V4 source);
 
-// 0x8F3400: a rotation's quaternion (x, y, z, w) from its largest of the trace and the three
-// diagonal differences: s = √(that + 1)·0.5 on its own component, the others the matching sums or
-// differences of the off-diagonal terms × 0.25/s
+// A quaternion (x, y, z, w), the identity by default.
 struct Quaternion {
     f32 x = 0, y = 0, z = 0, w = 1;
 };
 
-Quaternion quaternionOf(const Matrix3& m);
+// 0x8F3400: a rotation's quaternion (x, y, z, w) from its largest of the trace and the three
+// diagonal differences: s = √(that + 1)·0.5 on its own component, the others the matching sums or
+// differences of the off-diagonal terms × 0.25/s
+Quaternion quaternionOf(const Matrix3& matrix);
 
 }  // namespace LyN::MotionLibrary

@@ -11,11 +11,12 @@
 #include "MotionLibrary/Collision/narrowphase.h"
 #include "MotionLibrary/Math.h"
 
-// MotWorld (header): WorldDesc, World.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   world_desc.h                       WorldDesc
-//   world.h                            World
+// MotWorld (header): the library's world and its description.
+// WorldDesc holds the tuning of one world (gravity, sleeping, solver iterations, Baumgarte factors); World owns the
+// entities' membership, the world's joints, the broadphase, the narrowphase and the island manager, runs one step
+// (collide, then solve) and answers the listeners' events (a body moved, was enabled, made keyframed, a joint added).
+// Was: world_desc.h (WorldDesc), world.h (World).
+// Specified by docs/formats/motion_library.md 2, 3.
 
 namespace LyN::MotionLibrary {
 
@@ -33,7 +34,8 @@ struct WorldDesc {
     f32 allowedPenetration = -0.01f;     // +0x18: added to the depth
     bool skipSolve = false;              // +0x1C: islands only integrate
     bool warmStart = true;               // +0x1D: the contacts' normal impulses kept
-    bool flag1E = true, flag1F = true;   // +0x1E, +0x1F [open]
+    bool flag1E = true;                  // +0x1E [open]
+    bool flag1F = true;                  // +0x1F [open]
     bool flag20 = false;                 // +0x20 [open]
     u32 frictionModel = 0;               // +0x24: 0 a patch block per manifold of more than one point
     u16 velocityIterations = 8;          // +0x28
@@ -63,7 +65,7 @@ public:
     const WorldDesc& desc() const { return desc_; }
 
     // 0x877B90: the description's gravity
-    void setGravity(Vec3 g) { desc_.gravity = g; }
+    void setGravity(Vec3 gravity) { desc_.gravity = gravity; }
 
     // 0x877A30 -> 0x890DA0: the entity enters the world, its enabled bodies into the islands
     // (0x88F070) and the broadphase
@@ -73,8 +75,8 @@ public:
     void removeEntity(Entity& entity);
     const std::vector<Entity*>& entities() const { return entities_; }
 
-    // 0x877990: one step of h seconds
-    void step(f32 h);
+    // 0x877990: one step of dt seconds
+    void step(f32 dt);
     u32 stepCounter() const { return stepCounter_; }  // +0x24
     u32 state() const { return state_; }              // +0x20: 1 colliding, 2 collided, 3 solving, 0 idle
 
@@ -96,15 +98,15 @@ public:
     // 0x890D00: a joint between bodies of two entities joins the world's list (+0x58, 0x892130, its
     // bodies' too) and, when its bodies are enabled and A isn't keyframed or B moves and isn't, the
     // islands (0x88F1C0)
-    Constraint& addConstraint(std::unique_ptr<Constraint> c);
+    Constraint& addConstraint(std::unique_ptr<Constraint> constraint);
 
     // The constraint listener (0x8914F0): event 2, a joint into the islands; 3, out of its island
-    void constraintAdded(Constraint& c);
-    void constraintRemoved(Constraint& c);
+    void constraintAdded(Constraint& constraint);
+    void constraintRemoved(Constraint& constraint);
 
     // 0x891800: a joint of the world's list out of it (0x892DB0: the lists, the bodies' links) and out
     // of its island (0x88FCD0), freed
-    void removeConstraint(Constraint& c);
+    void removeConstraint(Constraint& constraint);
 
     // The CCD set (S+0x7C: a tree of body pointers, here ordered by the bodies' serials [I]): the
     // enabled bodies of the world with a shape entry of the flag 0x10 (MotionLibrary/Queries/CcdPass.h walks it).
@@ -113,7 +115,7 @@ public:
     // disabled (0x8934B0) take it out
     void ccdChanged(Body& body, bool flagged);
     struct SerialLess {
-        bool operator()(const Body* a, const Body* b) const;
+        bool operator()(const Body* first, const Body* second) const;
     };
 
     const std::set<Body*, SerialLess>& ccdBodies() const { return ccdBodies_; }
@@ -124,8 +126,8 @@ public:
     IslandManager& islands() { return islands_; }
 
 private:
-    void collide();       // 0x891610
-    void solve(f32 h);    // 0x891B50
+    void collide();                 // 0x891610
+    void solve(f32 dt);             // 0x891B50
     void dropContacts(Body& body);  // 0x8910B0
     void release(std::vector<std::unique_ptr<ContactRecord>>& records);  // 0x903310: unlinked, freed
 

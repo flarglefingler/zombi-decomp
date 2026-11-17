@@ -107,7 +107,7 @@ Five sites per kind:
 
 **names of 1 to 3 letters** (6117); five sites, from the five families with the most:
 
-- `LyN/MotionLibrary/RigidBody.cpp:396` (LyN/MotionLibrary): `const u32 at = body.indexInEntity;`
+- `LyN/MotionLibrary/RigidBody.cpp:497` (LyN/MotionLibrary): `const u32 at = body.indexInEntity;`
 - `Host/Tools/Dump/particle_volume_check.cpp:67` (Host/Tools): `LyN::Particles::VolumeEmitter e;`
 - `Rabbids/UserInterface/GamePad/DRCApplication.cpp:97` (Rabbids/UserInterface): `const PlayerManager* pm = PlayerManager::instance();`
 - `Host/Render/Renderer.h:43` (Host/Render): `f32 yaw = 0;`
@@ -715,7 +715,7 @@ Sittings of about 50 sources, by module: **5.1** MotionLibrary (190 sources into
 
 Batches (about 50 sources each, cut between groups): **5.1a** (47 sources: `Body`, `RigidBody`, `Math`, `MotWorld`, `Polytope`, `Broadphase`, ...); **5.1b** (46 sources: `CollideConvex`, `CollideMesh`, `CollideSphere`, `Narrowphase`, `Contacts`, `Gjk`); **5.1c** (48 sources: `Overlaps`, `JointSpherical`, `Constraint`, `JointRows`, `Sweeps`, `ContactQueries`, ...); **5.1d** (49 sources: `WorldQuery`, `Rays`, `ShapeMesh`, `MeshTree`, `Shapes`, `ConvexPolytope`, ...).
 
-**Status (5.1a merged, 2026-11-17)**: `Body`, `Math`, `RigidBody`, `MotWorld`, `Polytope`, `PolytopeContacts`, `CollideTriangle` and `CollideBox` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.1a"); every file of the module is built with `-ffp-contract=off`, so no group is mixed. `Polytope` is two files (the table's 953 lines were over the soft cap), `Body`, `Math` and `Polytope` went through a temporary name (the target differs from a source by case only).
+**Status (5.1a merged and rewritten, 2026-11-17)**: `Body`, `Math`, `RigidBody`, `MotWorld`, `Polytope`, `PolytopeContacts`, `CollideTriangle` and `CollideBox` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.1a"); every file of the module is built with `-ffp-contract=off`, so no group is mixed. `Polytope` is two files (the table's 953 lines were over the soft cap), `Body`, `Math` and `Polytope` went through a temporary name (the target differs from a source by case only). The rewrite (17 files, 4,129 to 5,042 lines) cut no function: the module is built with `-ffp-contract=off` and a cut changes the inlining of the helpers.
 
 Groups (the folder is the target's folder; a file that only moves is not listed):
 

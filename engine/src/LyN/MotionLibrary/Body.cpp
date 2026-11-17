@@ -8,163 +8,222 @@
 #include "MotionLibrary/Collision/contact_record.h"
 #include "MotionLibrary/Collision/overlap_record.h"
 
-// Body (source): see the parts below.
+// Body (source): the library body's methods and the two lists it hands to the engine.
+//   ShapeEntry::transformIn   a shape entry's frame in the world
+//   Body                      construction, the shape entries (add, local transform, filters, box), the keyframed,
+//                             enabled, can-sleep and CCD switches, and the point-in-shape test
+//   bodyContacts              every contact point of a body's records, from its side (docs/formats/motion.md 4.7)
+//   bodyOverlaps              a body's overlap records (docs/formats/motion.md 4.8)
+// Specs: docs/formats/motion_library.md 3, 8.1, 8.5; the class is in Body.h.
 // Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
 // own comments, addresses and markers:
-//   body.cpp                           (no class of its own)
-//   body_contacts.cpp                  (no class of its own)
-//   body_overlaps.cpp                  (no class of its own)
+//   Was: body.cpp                      the Body and ShapeEntry methods
+//   Was: body_contacts.cpp             bodyContacts
+//   Was: body_overlaps.cpp             bodyOverlaps
 
 namespace LyN::MotionLibrary {
 
 namespace {
 
-u32 g_nextSerial = 0;  // DAT_00D427C0
+u32 nextProxySerial = 0;  // DAT_00D427C0
+
+// A shape's mass is its volume times this density (the library's default, 1000)
+constexpr f32 kDefaultShapeDensity = 1000.0f;
+
+// The flags a shape entry starts with: volumetric (0x1), collidable (0x2), detects collision (0x4) and reports
+// contacts (0x8); the .mtn shape flag (0x10) is cleared
+constexpr i32 kDefaultEntryFlags = 0xF;
+
+// A local transform is kept only when one of its terms differs from the identity by more than this
+constexpr f32 kIdentityTolerance = 1e-6f;
+
+// Whether a term of a local transform differs from the wanted identity term by more than the tolerance
+bool termDiffers(f32 value, f32 wanted) { return kIdentityTolerance < std::fabs(value - wanted); }
+
+// ((r1·l.y + r0·l.x) + r2·l.z) + t, component by component
+Vec3 pointInWorld(const Transform& frame, Vec3 localPoint) {
+    return {((frame.y.x * localPoint.y + frame.x.x * localPoint.x) + frame.z.x * localPoint.z) + frame.t.x,
+            ((frame.y.y * localPoint.y + frame.x.y * localPoint.x) + frame.z.y * localPoint.z) + frame.t.y,
+            ((frame.y.z * localPoint.y + frame.x.z * localPoint.x) + frame.z.z * localPoint.z) + frame.t.z};
+}
 
 }  // namespace
 
-bool Body::containsPoint(u32 entry, Vec3 p) const {
+bool Body::containsPoint(u32 entry, Vec3 point) const {
     // 0x87B020. The body's frame: the point less its origin dotted with each axis (+0x20, +0x30, +0x40), the
     // first sum (y·ay + x·ax) + z·az; then the entry's local frame (+4's rows +0, +0x10, +0x20, origin +0x30)
     // the same way
-    const ShapeEntry& e = entries_[entry];
-    const Transform& b = transform_;
-    const Vec3 d{p.x - b.t.x, p.y - b.t.y, p.z - b.t.z};
-    auto dot = [](Vec3 v, const Vec3& a) { return (v.y * a.y + v.x * a.x) + v.z * a.z; };
-    const Vec3 inBody{dot(d, b.x), dot(d, b.y), dot(d, b.z)};
-    static const Transform identity;
-    const Transform& l = e.local ? *e.local : identity;
-    const Vec3 d2{inBody.x - l.t.x, inBody.y - l.t.y, inBody.z - l.t.z};
-    const Vec3 inShape{dot(d2, l.x), dot(d2, l.y), dot(d2, l.z)};
+    const ShapeEntry& shapeEntry = entries_[entry];
+    const Transform& bodyTransform = transform_;
+    const Vec3 offsetFromBody{point.x - bodyTransform.t.x, point.y - bodyTransform.t.y, point.z - bodyTransform.t.z};
 
-    return e.shape && e.shape->containsPoint(inShape);
+    auto dotWithAxis = [](Vec3 offset, const Vec3& axis) {
+        return (offset.y * axis.y + offset.x * axis.x) + offset.z * axis.z;
+    };
+
+    const Vec3 inBodyFrame{dotWithAxis(offsetFromBody, bodyTransform.x), dotWithAxis(offsetFromBody, bodyTransform.y),
+                           dotWithAxis(offsetFromBody, bodyTransform.z)};
+
+    static const Transform identityTransform;
+    const Transform& entryLocal = shapeEntry.local ? *shapeEntry.local : identityTransform;
+    const Vec3 offsetFromLocalOrigin{inBodyFrame.x - entryLocal.t.x, inBodyFrame.y - entryLocal.t.y,
+                                     inBodyFrame.z - entryLocal.t.z};
+    const Vec3 inShapeFrame{dotWithAxis(offsetFromLocalOrigin, entryLocal.x),
+                            dotWithAxis(offsetFromLocalOrigin, entryLocal.y),
+                            dotWithAxis(offsetFromLocalOrigin, entryLocal.z)};
+
+    return shapeEntry.shape && shapeEntry.shape->containsPoint(inShapeFrame);
 }
 
-Transform ShapeEntry::transformIn(const Transform& b) const {
-    if (!local) return b;
+Transform ShapeEntry::transformIn(const Transform& bodyTransform) const {
+    if (!local) return bodyTransform;
 
     // 0x8E6D60 with 0x8E8540: the rows of the local rotation through the body's, the local origin
     // through the body's transform
-    Transform w;
-    w.x = b.rotate(local->x);
-    w.y = b.rotate(local->y);
-    w.z = b.rotate(local->z);
-    w.t = b.apply(local->t);
+    Transform world;
+    world.x = bodyTransform.rotate(local->x);
+    world.y = bodyTransform.rotate(local->y);
+    world.z = bodyTransform.rotate(local->z);
+    world.t = bodyTransform.apply(local->t);
 
-    return w;
+    return world;
 }
 
-Body::Body(Kind kind) {
+Body::Body(Kind bodyKind) {
     // 0x877E10 -> 0x877EE0 (the proxy, its serial), then the kind (0x878D90: 1; 0x87EB50: 0x8002)
-    proxy.serial = g_nextSerial++;
-    proxy.kind = kind;
+    proxy.serial = nextProxySerial++;
+    proxy.kind = bodyKind;
 }
 
 Body::~Body() = default;
 
 World* Body::world() const { return proxy.entity ? proxy.entity->world() : nullptr; }
 
-u32 Body::addShape(std::unique_ptr<Shape> shape, const Transform& t) {
+u32 Body::addShape(std::unique_ptr<Shape> shape, const Transform& local) {
     // 0x8E56D0: the first free entry, else a new one
     u32 index = 0;
     while (index < entries_.size() && entries_[index].shape) index++;
     if (index == entries_.size()) entries_.emplace_back();
-    ShapeEntry& e = entries_[index];
+    ShapeEntry& shapeEntry = entries_[index];
 
     // A local transform only when it differs from the identity by more than 1e−6 in a term
-    auto off = [](f32 v, f32 want) { return 1e-6f < std::fabs(v - want); };
-    if (off(t.x.x, 1) || off(t.x.y, 0) || off(t.x.z, 0) || off(t.y.x, 0) || off(t.y.y, 1) || off(t.y.z, 0) ||
-        off(t.z.x, 0) || off(t.z.y, 0) || off(t.z.z, 1) || off(t.t.x, 0) || off(t.t.y, 0) || off(t.t.z, 0))
-        e.local = std::make_unique<Transform>(t);
+    if (termDiffers(local.x.x, 1) || termDiffers(local.x.y, 0) || termDiffers(local.x.z, 0) ||
+        termDiffers(local.y.x, 0) || termDiffers(local.y.y, 1) || termDiffers(local.y.z, 0) ||
+        termDiffers(local.z.x, 0) || termDiffers(local.z.y, 0) || termDiffers(local.z.z, 1) ||
+        termDiffers(local.t.x, 0) || termDiffers(local.t.y, 0) || termDiffers(local.t.z, 0))
+        shapeEntry.local = std::make_unique<Transform>(local);
     else
-        e.local.reset();
-    e.queryFlags = e.group = e.rules = ~0ull;
-    e.localGroup = e.localRules = ~0u;
+        shapeEntry.local.reset();
+
+    shapeEntry.queryFlags = shapeEntry.group = shapeEntry.rules = ~0ull;
+    shapeEntry.localGroup = shapeEntry.localRules = ~0u;
 
     // A volumetric shape's mass at density 1000 (vt+0x30 × 1000)
-    e.mass = shape && shape->volumetric() ? shape->volume() * 1000.0f : 0.0f;
-    e.flags = u8((e.flags & ~ShapeEntry::Flag10) | 0xF);
+    shapeEntry.mass = shape && shape->volumetric() ? shape->volume() * kDefaultShapeDensity : 0.0f;
+    shapeEntry.flags = u8((shapeEntry.flags & ~ShapeEntry::Flag10) | kDefaultEntryFlags);
     const bool volumetric = shape && shape->volumetric();
-    e.shape = std::move(shape);
+    shapeEntry.shape = std::move(shape);
+
     if (!volumetric) {
         // Collidable on a static or a keyframed body only
-        e.flags &= u8(~ShapeEntry::Volumetric);
+        shapeEntry.flags &= u8(~ShapeEntry::Volumetric);
         const bool collidable = !proxy.movable() || keyframed();
-        e.flags = u8((e.flags & ~ShapeEntry::Collidable) | (collidable ? ShapeEntry::Collidable : 0));
+        shapeEntry.flags = u8((shapeEntry.flags & ~ShapeEntry::Collidable) | (collidable ? ShapeEntry::Collidable : 0));
     }
 
     updateFilter();
     updateAabb();  // vt+0x38
-    if (World* w = world()) w->bodyChanged(*this);  // the listeners' event 0 (DAT_00DB5AC0)
+
+    if (World* owningWorld = world()) owningWorld->bodyChanged(*this);  // the listeners' event 0 (DAT_00DB5AC0)
+
     return index;
 }
 
 void Body::updateFilter() {
     // The tail of 0x8E56D0
-    u64 query = 0, group = 0, rules = 0;
-    u32 localGroup = 0, localRules = 0;
-    for (const ShapeEntry& e : entries_) {
-        if (!e.shape) continue;
-        query |= e.queryFlags;
-        group |= e.group;
-        rules |= e.rules;
-        localGroup |= e.localGroup;
-        localRules |= e.localRules;
+    u64 queryFlags = 0;
+    u64 group = 0;
+    u64 rules = 0;
+    u32 localGroup = 0;
+    u32 localRules = 0;
+
+    for (const ShapeEntry& shapeEntry : entries_) {
+        if (!shapeEntry.shape) continue;
+
+        queryFlags |= shapeEntry.queryFlags;
+        group |= shapeEntry.group;
+        rules |= shapeEntry.rules;
+        localGroup |= shapeEntry.localGroup;
+        localRules |= shapeEntry.localRules;
     }
 
-    proxy.queryFlags = query;
+    proxy.queryFlags = queryFlags;
     proxy.group = group;
     proxy.rules = rules;
     proxy.localGroup = localGroup;
     proxy.localRules = localRules;
-    bool detects = false, reports = false;
-    for (const ShapeEntry& e : entries_) detects = detects || (e.shape && (e.flags & ShapeEntry::Detects));
+
+    bool detects = false;
+    bool reports = false;
+    for (const ShapeEntry& shapeEntry : entries_) {
+        detects = detects || (shapeEntry.shape && (shapeEntry.flags & ShapeEntry::Detects));
+    }
+
     proxy.flags = u8(detects ? proxy.flags & ~Proxy::NoDetection : proxy.flags | Proxy::NoDetection);
-    for (const ShapeEntry& e : entries_) reports = reports || (e.shape && (e.flags & ShapeEntry::Reports));
+
+    for (const ShapeEntry& shapeEntry : entries_) {
+        reports = reports || (shapeEntry.shape && (shapeEntry.flags & ShapeEntry::Reports));
+    }
+
     flags6E = u8(reports ? flags6E & ~NoReports : flags6E | NoReports);
 }
 
 void Body::updateCcd() {
     // 0x8794B0: the first entry with a shape and the flag 0x10
-    bool any = false;
-    for (const ShapeEntry& e : entries_) {
-        if (e.shape && (e.flags & ShapeEntry::Flag10)) {
-            any = true;
+    bool anyCcdEntry = false;
+    for (const ShapeEntry& shapeEntry : entries_) {
+        if (shapeEntry.shape && (shapeEntry.flags & ShapeEntry::Flag10)) {
+            anyCcdEntry = true;
             break;
         }
     }
 
-    if (any) {
+    if (anyCcdEntry) {
         if (ccd_) return;
+
         ccd_ = true;
-        if (proxy.entity)
-            if (World* w = world()) w->ccdChanged(*this, true);  // the listeners' event 4
+        if (proxy.entity) {
+            if (World* owningWorld = world()) owningWorld->ccdChanged(*this, true);  // the listeners' event 4
+        }
     } else if (ccd_) {
-        if (proxy.entity)
-            if (World* w = world()) w->ccdChanged(*this, false);  // event 5
+        if (proxy.entity) {
+            if (World* owningWorld = world()) owningWorld->ccdChanged(*this, false);  // event 5
+        }
+
         ccd_ = false;
     }
 }
 
-void Body::setTransform(const Transform& t) {
+void Body::setTransform(const Transform& newTransform) {
     // 0x8E6C00: the listeners' event 0xC before, 0 after
-    transform_ = t;
+    transform_ = newTransform;
     updateAabb();
-    if (World* w = world()) w->bodyChanged(*this);
+
+    if (World* owningWorld = world()) owningWorld->bodyChanged(*this);
 }
 
-void Body::setShapeTransform(u32 entry, const Transform& t, bool update) {
+void Body::setShapeTransform(u32 entry, const Transform& local, bool update) {
     // 0x8784F0
-    ShapeEntry& e = entries_[entry];
-    auto off = [](f32 v, f32 want) { return 1e-6f < std::fabs(v - want); };
-    const bool identity =
-        !(off(t.x.x, 1) || off(t.x.y, 0) || off(t.x.z, 0) || off(t.y.x, 0) || off(t.y.y, 1) || off(t.y.z, 0) ||
-          off(t.z.x, 0) || off(t.z.y, 0) || off(t.z.z, 1) || off(t.t.x, 0) || off(t.t.y, 0) || off(t.t.z, 0));
+    ShapeEntry& shapeEntry = entries_[entry];
+    const bool identity = !(termDiffers(local.x.x, 1) || termDiffers(local.x.y, 0) || termDiffers(local.x.z, 0) ||
+                            termDiffers(local.y.x, 0) || termDiffers(local.y.y, 1) || termDiffers(local.y.z, 0) ||
+                            termDiffers(local.z.x, 0) || termDiffers(local.z.y, 0) || termDiffers(local.z.z, 1) ||
+                            termDiffers(local.t.x, 0) || termDiffers(local.t.y, 0) || termDiffers(local.t.z, 0));
 
     if (identity)
-        e.local.reset();
+        shapeEntry.local.reset();
     else
-        e.local = std::make_unique<Transform>(t);
+        shapeEntry.local = std::make_unique<Transform>(local);
 
     // [I] +0x70, set to !update, isn't read by anything mirrored
     if (update) changed();
@@ -172,7 +231,8 @@ void Body::setShapeTransform(u32 entry, const Transform& t, bool update) {
 
 void Body::changed() {
     updateAabb();
-    if (World* w = world()) w->bodyChanged(*this);
+
+    if (World* owningWorld = world()) owningWorld->bodyChanged(*this);
 }
 
 void Body::updateAabb() {
@@ -186,6 +246,7 @@ void Body::updateAabb() {
     size_t first = 0;
     while (first < entries_.size() && !entries_[first].shape) first++;
     if (first == entries_.size()) first = 0;  // [I] every entry empty: the exe reads entry 0's shape
+
     if (!entries_[first].shape) {
         proxy.aabb = {transform_.t, transform_.t};
         return;
@@ -194,13 +255,14 @@ void Body::updateAabb() {
     Aabb box = entries_[first].shape->aabb(entries_[first].transformIn(transform_));
     for (size_t i = first + 1; i < entries_.size(); i++) {
         if (!entries_[i].shape) continue;
-        const Aabb b = entries_[i].shape->aabb(entries_[i].transformIn(transform_));
-        if (b.min.x - box.min.x < 0.0f) box.min.x = b.min.x;
-        if (b.min.y - box.min.y < 0.0f) box.min.y = b.min.y;
-        if (b.min.z - box.min.z < 0.0f) box.min.z = b.min.z;
-        if (!(b.max.x - box.max.x < 0.0f)) box.max.x = b.max.x;
-        if (!(b.max.y - box.max.y < 0.0f)) box.max.y = b.max.y;
-        if (!(b.max.z - box.max.z < 0.0f)) box.max.z = b.max.z;
+
+        const Aabb entryBox = entries_[i].shape->aabb(entries_[i].transformIn(transform_));
+        if (entryBox.min.x - box.min.x < 0.0f) box.min.x = entryBox.min.x;
+        if (entryBox.min.y - box.min.y < 0.0f) box.min.y = entryBox.min.y;
+        if (entryBox.min.z - box.min.z < 0.0f) box.min.z = entryBox.min.z;
+        if (!(entryBox.max.x - box.max.x < 0.0f)) box.max.x = entryBox.max.x;
+        if (!(entryBox.max.y - box.max.y < 0.0f)) box.max.y = entryBox.max.y;
+        if (!(entryBox.max.z - box.max.z < 0.0f)) box.max.z = entryBox.max.z;
     }
 
     proxy.aabb = box;
@@ -211,90 +273,91 @@ void Body::setKeyframed(bool on) {
     // collidable when volumetric or keyframed
     if (keyframed() != on) {
         proxy.flags = u8(on ? proxy.flags | Proxy::Keyframed : proxy.flags & ~Proxy::Keyframed);
-        if (World* w = world()) w->bodyKeyframed(*this, on);
+
+        if (World* owningWorld = world()) owningWorld->bodyKeyframed(*this, on);
     }
 
-    for (ShapeEntry& e : entries_) {
-        const bool collidable = (e.flags & ShapeEntry::Volumetric) || on;
-        e.flags = u8((e.flags & ~ShapeEntry::Collidable) | (collidable ? ShapeEntry::Collidable : 0));
+    for (ShapeEntry& shapeEntry : entries_) {
+        const bool collidable = (shapeEntry.flags & ShapeEntry::Volumetric) || on;
+        shapeEntry.flags = u8((shapeEntry.flags & ~ShapeEntry::Collidable) | (collidable ? ShapeEntry::Collidable : 0));
     }
 }
 
 void Body::setEnabled(bool on) {
     // 0x878440
     if (on == enabled()) return;
+
     if (on) {
         proxy.flags &= u8(~Proxy::Disabled);
-        if (World* w = world()) w->bodyEnabled(*this, true);  // 0x8782E0(6)
+
+        if (World* owningWorld = world()) owningWorld->bodyEnabled(*this, true);  // 0x8782E0(6)
+
         return;
     }
 
-    if (World* w = world()) w->bodyEnabled(*this, false);  // 0x8782E0(7)
+    if (World* owningWorld = world()) owningWorld->bodyEnabled(*this, false);  // 0x8782E0(7)
+
     proxy.flags |= Proxy::Disabled;
 }
 
 void Body::setCanSleep(bool on) {
     // 0x878B90, then the body woken when its entity is in a world (0x890C60)
     flags6E = u8(on ? flags6E & ~NeverSleeps : flags6E | NeverSleeps);
-    if (World* w = world()) w->wakeBody(*this);
+
+    if (World* owningWorld = world()) owningWorld->wakeBody(*this);
 }
-
-namespace {
-
-// ((r1·l.y + r0·l.x) + r2·l.z) + t, component by component
-Vec3 world(const Transform& f, Vec3 l) {
-    return {((f.y.x * l.y + f.x.x * l.x) + f.z.x * l.z) + f.t.x, ((f.y.y * l.y + f.x.y * l.x) + f.z.y * l.z) + f.t.y,
-            ((f.y.z * l.y + f.x.z * l.x) + f.z.z * l.z) + f.t.z};
-}
-
-}  // namespace
 
 u32 bodyContacts(const Body& body, std::vector<BodyContact>& out) {
-    u32 n = 0;
-    for (const ContactRecord* r : body.records) {
-        const bool flip = r->bodyA != &body;  // 0x8E71F0's last argument
-        for (const ContactRecord::Slot& s : r->manifolds) {
-            const Manifold& m = *s.manifold;
-            for (u32 i = 0; i < m.count; i++) {
-                const ManifoldPoint& p = m.points[i];
-                BodyContact c;
-                c.body = r->bodyA;
-                c.other = r->bodyB;
-                c.shape = p.shapeA;
-                c.otherShape = p.shapeB;
-                c.local = p.localA;
-                c.otherLocal = p.localB;
-                c.point = world(r->bodyA->transform(), p.localA);
-                c.otherPoint = world(r->bodyB->transform(), p.localB);
-                c.normal = p.normal;
-                c.separation = p.separation;
-                if (flip) {
-                    std::swap(c.body, c.other);
-                    std::swap(c.shape, c.otherShape);
-                    std::swap(c.local, c.otherLocal);
-                    std::swap(c.point, c.otherPoint);
-                    c.normal = {-c.normal.x, -c.normal.y, -c.normal.z};
+    u32 appended = 0;
+    for (const ContactRecord* record : body.records) {
+        const bool flipped = record->bodyA != &body;  // 0x8E71F0's last argument
+
+        for (const ContactRecord::Slot& slot : record->manifolds) {
+            const Manifold& manifold = *slot.manifold;
+
+            for (u32 i = 0; i < manifold.count; i++) {
+                const ManifoldPoint& manifoldPoint = manifold.points[i];
+
+                BodyContact contact;
+                contact.body = record->bodyA;
+                contact.other = record->bodyB;
+                contact.shape = manifoldPoint.shapeA;
+                contact.otherShape = manifoldPoint.shapeB;
+                contact.local = manifoldPoint.localA;
+                contact.otherLocal = manifoldPoint.localB;
+                contact.point = pointInWorld(record->bodyA->transform(), manifoldPoint.localA);
+                contact.otherPoint = pointInWorld(record->bodyB->transform(), manifoldPoint.localB);
+                contact.normal = manifoldPoint.normal;
+                contact.separation = manifoldPoint.separation;
+
+                if (flipped) {
+                    std::swap(contact.body, contact.other);
+                    std::swap(contact.shape, contact.otherShape);
+                    std::swap(contact.local, contact.otherLocal);
+                    std::swap(contact.point, contact.otherPoint);
+                    contact.normal = {-contact.normal.x, -contact.normal.y, -contact.normal.z};
                 }
 
-                out.push_back(c);
-                n++;
+                out.push_back(contact);
+                appended++;
             }
         }
     }
 
-    return n;
+    return appended;
 }
 
 u32 bodyOverlaps(const Body& body, std::vector<BodyOverlap>& out) {
-    u32 n = 0;
-    for (const OverlapRecord* r : body.overlaps) {
+    u32 appended = 0;
+    for (const OverlapRecord* record : body.overlaps) {
         // 0x9039A0: the other body is B unless the body is B
         Body* self = const_cast<Body*>(&body);
-        out.push_back({self, r->bodyA == &body ? r->bodyB : r->bodyA, r->state, u32(r->pairs.size())});
-        n++;
+        out.push_back(
+            {self, record->bodyA == &body ? record->bodyB : record->bodyA, record->state, u32(record->pairs.size())});
+        appended++;
     }
 
-    return n;
+    return appended;
 }
 
 }  // namespace LyN::MotionLibrary
