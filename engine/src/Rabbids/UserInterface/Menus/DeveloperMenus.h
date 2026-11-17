@@ -5,12 +5,16 @@
 
 #include "Gear/Types.h"
 
-// DeveloperMenus (header): DebugMenuList, CheatMenu, DebugMenu, PauseDebugMenu, DeveloperMenus, DebugInput, DebugTextLine, DebugText.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   developer_menus.h              DebugMenuList, CheatMenu, DebugMenu, PauseDebugMenu, DeveloperMenus
-//   debug_input.h                  DebugInput
-//   debug_text.h                   DebugTextLine, DebugText
+// DeveloperMenus (header): the DLL's developer menus and the debug text they draw with. Only shown with ZD_DEBUG=menu.
+//   DebugMenuList    the selection of a page's rows, with wrap-around
+//   CheatMenu        the CHEAT page (BasicGlobal +0x40)
+//   DebugMenu        the DEBUG pages (BasicGlobal +0x38)
+//   PauseDebugMenu   the pause menu (BasicGlobal +0x3C)
+//   DeveloperMenus   the three menus together
+//   DebugInput       the buttons the pages read: the pads' masks and the host's keys
+//   DebugTextLine / DebugText   the printed lines, drawn by the host over the frame
+// Was: developer_menus.h, debug_input.h, debug_text.h (docs/after-finishing/target-structure.csv; each part keeps its
+// own comments, addresses and markers).
 
 namespace Rabbids {
 
@@ -27,7 +31,10 @@ class DeveloperMenus;
 // frame.
 // The pages' list: the selection moved down or up with a wrap (0x10122110, 0x101236F0, 0x10124950)
 struct DebugMenuList {
-    i32 selection = 0, first = 0, count = 0;
+    i32 selection = 0;
+    i32 first = 0;
+    i32 count = 0;
+
     void down() {
         if (++selection > count - 1) selection = first;
     }
@@ -203,8 +210,11 @@ public:
 // fractions of the screen, the colour is ARGB. The lines of a frame are those printed between two
 // beginFrame calls (the Universe's update); lastFrame is the complete previous frame.
 struct DebugTextLine {
-    f32 x = 0, y = 0;
-    u32 argb = 0xFFFFFFFF;
+    static constexpr u32 kWhiteArgb = 0xFFFFFFFF;
+
+    f32 x = 0;
+    f32 y = 0;
+    u32 argb = kWhiteArgb;
     std::string text;
 };
 

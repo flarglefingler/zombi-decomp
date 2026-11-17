@@ -16,162 +16,274 @@
 #include "Rabbids/Triggers/ActivatorEvent.h"
 #include "Rabbids/UserInterface/StringStruct.h"
 
-// MainMenu (source): see the parts below.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   main_menu.cpp                  (no class of its own)
-//   main_menu_launcher.cpp         (no class of its own)
-//   main_menu_loading.cpp          (no class of its own)
+// MainMenu (source): the PC menus' machine (GF+0xCC), its states' handlers and the loading and saving screens.
+//   - The constructor builds the two machines: the menu's pages (state ids in MainMenu.h) and the overlays'.
+//   - The start screen ("Press <8> to start"), its idle attract movie and the profile's wait (the first pages).
+//   - The top menu (Campaign, Options, Quit; the developer's Map Launcher) and the in-game pause list.
+//   - The slots' parents (the listing, the continue's load, the erase) and the ready state.
+//   - The developer's level list (the map launcher's state), the menu music and the loading / saving screens.
+// The options pages are MainMenuOptions.cpp, the save slots MainMenuSlots.cpp, the input and the lists
+// MenuControls.cpp.
+// Was: main_menu.cpp, main_menu_launcher.cpp, main_menu_loading.cpp (folded together in wave 4; each part keeps its
+// own comments, addresses and markers; docs/after-finishing/target-structure.csv).
 
 namespace Rabbids {
 
 // rabbids' PC menus (GF+0xCC): the machine, the start screen, the top menu, the pause list and the
-// menu music. The options pages are main_menu_options.cpp, the save slots main_menu_slots.cpp.
+// menu music. The options pages are MainMenuOptions.cpp, the save slots MainMenuSlots.cpp.
 namespace {
-constexpr f32 kTransition = 0.7f;  // 0x3F333333: a page's selection transition
+// GF+0x84 bit 0: a game session runs (the menu cues' and the backgrounds' test). [I] Named by its use.
+constexpr u32 kFlagInSession = 1u;
+
+// The FIRe players the reset switches on (GameFlow::firePlayersSet masks: one bit per player, 0x101A0990)
+constexpr u32 kFirePlayersVideo = 0x240u;  // players 6 and 9: a video's (the start screen without the HUD's gauges)
+constexpr u32 kFirePlayersMenu = 0x180u;   // players 7 and 8: HUD_MENU_COMMANDER and HUD_MENU
+
+// The views manager's flag bits the reset changes (ViewportManager::flags, +0x8C)
+constexpr u32 kViewsCleared = ViewportManager::kFlagCleared;                // 4: cleared
+constexpr u32 kViewsApplicationReady = ViewportManager::kFlagApplicationReady;  // 2: set
+
+// The overlay machine's events (0x101A38E0). [I] The names are ours: what the transition they start does.
+constexpr i32 kOverlayEventDone = 6;       // a screen is done: back to nothing shown
+constexpr i32 kOverlayEventLostPad = 0x19;  // a lost pad's screen (overlayUpdate's event, 0x101B0190)
+constexpr i32 kOverlayEventScreen8 = 0x1A;  // the screen of state 8 (0x101AA9A0): not mirrored
+constexpr i32 kOverlayEventScreen9 = 0x1B;  // the screen of state 9 (0x101AA790): not mirrored
+
+// The game flow's event that leaves the pause (GameFlow::kEventResume, 0x101AD5F0)
+constexpr i32 kFlowEventResume = 0x13;
+
+// The music (0x101AF840: SND_Mus_StartScreen). [I] The names are ours.
+constexpr u32 kStartScreenMusicObject = 0x8B0108E4;  // SND_Mus_StartScreen($91D).obj, in _kit_fixe
+constexpr i32 kSoundKitModifier = 0x16;              // the object's sound kit (MDF class 0x16)
+constexpr i32 kMusicItem = 0;                        // the kit's item played
+constexpr i32 kMusicItemOnlineSkin = 1;  // the online skin's item (never played here), stopped with item 0
+constexpr i32 kMusicLayerParameter = 0xA9;  // the sound parameter of the screen's layer (0x101AEB30...)
+constexpr f32 kMusicLayerStartScreen = 0.0f;  // the start screen
+constexpr f32 kMusicLayerTop = 1.0f;  // the top menu
+constexpr f32 kMusicLayerSlots = 2.0f;  // the save screen's layer
+
+// The worlds' render-parameter blocks the start screen switches off (WOR_CountGet / WOR_MDFGetByIndex)
+constexpr i32 kRenderParameterClass = 0x28;  // the modifier class of the render-parameter blocks
+constexpr i32 kFadeBlackId = 10;  // the ID of FadeBlack
+constexpr i32 kCinematicInterfaceId = 0x1A5;  // the render-parameter block the attract movie's end switches off
+
+// The start screen's (0x101AEB30) and the attract movie's (0x101A7690) numbers
+constexpr i32 kStartPromptRank = 0x9D;  // "Press <8> to start"
+constexpr u32 kPadStart = 0x200;  // padsJustPressed's masks (0x101A13A0): pad Start
+constexpr u32 kPadA = 1;  // pad A
+constexpr u32 kPadB = 2;  // pad B
+constexpr u32 kPadX = 4;  // pad X
+constexpr u32 kPadY = 8;  // pad Y
+
+// The profile's wait (0x101AAB30): the loading screen's text and its delay
+constexpr f32 kProfileLoadingDelay = 0.5f;  // seconds before the loading screen shows
+constexpr i32 kLoadingTextFile = 7;  // the bank's file of the loading texts
+constexpr i32 kProfileLoadingRank = 0x33;  // the rank of the profile's loading text
+
+// The top menu (0x101ADC40) and the pause list (0x101B03E0): the action each row returns (menuListAction)
+// [I] The names are ours: what the row does.
+enum ListAction : i32 {
+    kActionCampaign = 0,  // the save slots
+    kActionMultiplayer = 1,  // not in this list
+    kActionUplay = 2,  // not in this list
+    kActionOptions = 3,
+    kActionMapLauncher = 4,  // the developer's list (only with the universe's +0x113A)
+    kActionResume = 5,
+    kActionQuit = 6,
+};
+
+// The rows' label and description ranks (the menu bank, file 5): list.add(label, action, description)
+constexpr i32 kTopCampaignLabel = 1;
+constexpr i32 kTopCampaignDescription = 2;
+constexpr i32 kOptionsLabel = 0xB;  // the top menu's OPTIONS
+constexpr i32 kOptionsDescription = 0xC;
+constexpr i32 kTopQuitLabel = 0xB1;
+constexpr i32 kTopQuitDescription = 0xB2;
+constexpr i32 kPauseResumeLabel = 0x55;
+constexpr i32 kPauseResumeDescription = 0x72;
+constexpr i32 kPauseOptionsLabel = 0x39;
+constexpr i32 kPauseQuitLabel = 0x56;
+constexpr i32 kPauseQuitDescription = 0x71;
+
+// The exit popups' titles (the buttons are MainMenu::kTextYes / kTextNo)
+constexpr i32 kQuitPopupTitle = 0x105;  // the top menu's
+constexpr i32 kPauseQuitPopupTitle = 0x104;  // the pause list's
+
+// The GamePad's info box (0x101AE2B0): file 8's ranks, each after "\n\n"
+constexpr i32 kInfoTextFile = 8;
+constexpr i32 kInfoBoxFirstRank = 0x44;
+constexpr i32 kInfoBoxSecondRank = 0x45;
+constexpr i32 kInfoBoxThirdRank = 0x46;
+
+// The developer's level list (0x101AC7D0 -> 0x10008490): eight rows shown from the start row, in the event's 21 strings
+constexpr u32 kEventStringCount = 21;  // displaySoloMultiEvent's strings
+constexpr u32 kVisibleRows = 8;  // the rows shown from the start row
+constexpr u32 kStringSelectedRow = 1;  // the selected row, counted from the start row, plus 1
+constexpr u32 kStringFirstRow = 6;  // the first of the eight row strings
+constexpr u32 kStringFirstButton = 14;  // the footer's three buttons: a style string, then its label
+constexpr u32 kScrollLastStart = 7;  // [I] the start row's last position: the count minus this
+constexpr u32 kScrollFollow = 6;  // [I] the selection this far from the start row moves it
+constexpr u32 kScrollBehind = 5;  // [I] the start row follows the selection at this distance
 
 bool inSession() {
-    Universe* u = Universe::instance();
-    return u && (u->gameFlow().flags() & 1u);
+    Universe* universe = Universe::instance();
+    return universe && (universe->gameFlow().flags() & kFlagInSession);
 }
 }  // namespace
 
+// The constructor stays whole (126 lines): it is the DLL's state table, 0x101A16C0, in its order, and a cut would
+// move the order of the stateAdd / transitionAdd calls.
 MainMenu::MainMenu() {
     // 0x101A16C0: the states and transitions in its order (a parent's first child its default)
-    StateMachine& m = machine_;
-    using D = StateMachine::Delegate;
-    const auto h = [this](void (MainMenu::*f)()) -> D { return [this, f](f32) { (this->*f)(); }; };
-    m.stateAdd(kRoot, -1);
-    m.stateAdd(kStartScreen, kRoot, h(&MainMenu::startScreenEnter), h(&MainMenu::startScreenExit),
-               h(&MainMenu::startScreenUpdate));
-    m.transitionAdd(kStartScreen, kProfileWait, 6);
-    m.transitionAdd(kStartScreen, kAttract, 0x1D);
-    m.stateAdd(kProfileWait, kRoot, h(&MainMenu::profileWaitEnter), h(&MainMenu::profileWaitExit),
-               h(&MainMenu::profileWaitUpdate));
-    m.transitionAdd(kProfileWait, kTop, 6);
-    m.stateAdd(kPause, kRoot, h(&MainMenu::pauseEnter), h(&MainMenu::pauseExit), h(&MainMenu::pauseUpdate));
-    m.transitionAdd(kPause, kOptions, 0xA);
-    m.transitionAdd(kRoot, kPause, 0x18);
+    StateMachine& machine = machine_;
+    using Delegate = StateMachine::Delegate;
+    const auto handler = [this](void (MainMenu::*member)()) -> Delegate {
+        return [this, member](f32) { (this->*member)(); };
+    };
+    machine.stateAdd(kRoot, -1);
+    machine.stateAdd(kStartScreen, kRoot, handler(&MainMenu::startScreenEnter), handler(&MainMenu::startScreenExit),
+                     handler(&MainMenu::startScreenUpdate));
+    machine.transitionAdd(kStartScreen, kProfileWait, kEventForward);
+    machine.transitionAdd(kStartScreen, kAttract, kEventAttract);
+    machine.stateAdd(kProfileWait, kRoot, handler(&MainMenu::profileWaitEnter), handler(&MainMenu::profileWaitExit),
+                     handler(&MainMenu::profileWaitUpdate));
+    machine.transitionAdd(kProfileWait, kTop, kEventForward);
+    machine.stateAdd(kPause, kRoot, handler(&MainMenu::pauseEnter), handler(&MainMenu::pauseExit),
+                     handler(&MainMenu::pauseUpdate));
+    machine.transitionAdd(kPause, kOptions, kEventOptions);
+    machine.transitionAdd(kRoot, kPause, kEventPause);
 
     // [I] 0x101AF790, the multiplayer's (not reached in single player)
-    m.stateAdd(kMultiplayer, kRoot);
-    m.transitionAdd(kMultiplayer, kStartScreen, 0x1E);
-    m.transitionAdd(kRoot, kMultiplayer, 0x1A);
-    m.stateAdd(kTop, kRoot, h(&MainMenu::topEnter), h(&MainMenu::topExit), h(&MainMenu::topUpdate));
-    m.transitionAdd(kTop, kMapLauncher, 0xD);
-    m.transitionAdd(kTop, kOptions, 0xA);
-    m.transitionAdd(kTop, kDebug, 0xB);
-    m.transitionAdd(kTop, kSlotsRoot, 6);
-    m.transitionAdd(kTop, kStartScreen, 7);
-    m.stateAdd(kSlotsRoot, kRoot, h(&MainMenu::slotsRootEnter), [](f32) { menuListsHide(); });  // 0x101ACC20
-    m.stateAdd(kSlotsRefresh, kSlotsRoot, h(&MainMenu::slotsRefreshEnter), {}, h(&MainMenu::slotsRefreshUpdate));
-    m.transitionAdd(kSlotsRefresh, kSlots, 6);
-    m.stateAdd(kSlots, kSlotsRoot, h(&MainMenu::slotsEnter), {}, h(&MainMenu::slotsUpdate));
-    m.transitionAdd(kSlots, kTop, 7);
-    m.transitionAdd(kSlots, kReadyRoot, 6);
-    m.transitionAdd(kSlots, kContinueLoad, 8);
-    m.transitionAdd(kSlots, kSlotErase, 9);
-    m.stateAdd(kContinueLoad, kSlotsRoot, {}, {}, h(&MainMenu::continueLoadUpdate));
-    m.transitionAdd(kContinueLoad, kSlotsRefresh, 7);
-    m.transitionAdd(kContinueLoad, kReadyRoot, 6);
-    m.stateAdd(kSlotErase, kSlotsRoot, {}, {}, h(&MainMenu::slotEraseUpdate));
-    m.transitionAdd(kSlotErase, kSlotsRefresh, 7);
-    m.transitionAdd(kSlotErase, kSlotsRefresh, 6);
+    machine.stateAdd(kMultiplayer, kRoot);
+    machine.transitionAdd(kMultiplayer, kStartScreen, kEventBackToStartScreen);
+    machine.transitionAdd(kRoot, kMultiplayer, kEventMultiplayer);
+    machine.stateAdd(kTop, kRoot, handler(&MainMenu::topEnter), handler(&MainMenu::topExit),
+                     handler(&MainMenu::topUpdate));
+    machine.transitionAdd(kTop, kMapLauncher, kEventMapLauncher);
+    machine.transitionAdd(kTop, kOptions, kEventOptions);
+    machine.transitionAdd(kTop, kDebug, kEventDebug);
+    machine.transitionAdd(kTop, kSlotsRoot, kEventForward);
+    machine.transitionAdd(kTop, kStartScreen, kEventBack);
+    machine.stateAdd(kSlotsRoot, kRoot, handler(&MainMenu::slotsRootEnter),
+                     [](f32) { menuListsHide(); });  // 0x101ACC20
+
+    machine.stateAdd(kSlotsRefresh, kSlotsRoot, handler(&MainMenu::slotsRefreshEnter), {},
+                     handler(&MainMenu::slotsRefreshUpdate));
+    machine.transitionAdd(kSlotsRefresh, kSlots, kEventForward);
+    machine.stateAdd(kSlots, kSlotsRoot, handler(&MainMenu::slotsEnter), {}, handler(&MainMenu::slotsUpdate));
+    machine.transitionAdd(kSlots, kTop, kEventBack);
+    machine.transitionAdd(kSlots, kReadyRoot, kEventForward);
+    machine.transitionAdd(kSlots, kContinueLoad, kEventContinue);
+    machine.transitionAdd(kSlots, kSlotErase, kEventErase);
+    machine.stateAdd(kContinueLoad, kSlotsRoot, {}, {}, handler(&MainMenu::continueLoadUpdate));
+    machine.transitionAdd(kContinueLoad, kSlotsRefresh, kEventBack);
+    machine.transitionAdd(kContinueLoad, kReadyRoot, kEventForward);
+    machine.stateAdd(kSlotErase, kSlotsRoot, {}, {}, handler(&MainMenu::slotEraseUpdate));
+    machine.transitionAdd(kSlotErase, kSlotsRefresh, kEventBack);
+    machine.transitionAdd(kSlotErase, kSlotsRefresh, kEventForward);
 
     // 0x101ACAA0 / 0x101ACC20 / 0x101AC930: the developer's level list (the top menu's action 4 with the
     // universe's +0x113A debug flag, off in retail; ZD_MAP_LAUNCHER)
-    m.stateAdd(
-        kMapLauncher, kRoot, h(&MainMenu::mapLauncherEnter), [](f32) { menuListsHide(); },
-        h(&MainMenu::mapLauncherUpdate));
-    m.transitionAdd(kMapLauncher, kTop, 7);
-    m.transitionAdd(kMapLauncher, kReadyRoot, 6);
-    m.stateAdd(kReadyRoot, kRoot);
-    m.stateAdd(kReady, kReadyRoot, h(&MainMenu::readyEnter));
+    machine.stateAdd(
+        kMapLauncher, kRoot, handler(&MainMenu::mapLauncherEnter), [](f32) { menuListsHide(); },
+        handler(&MainMenu::mapLauncherUpdate));
+    machine.transitionAdd(kMapLauncher, kTop, kEventBack);
+    machine.transitionAdd(kMapLauncher, kReadyRoot, kEventForward);
+    machine.stateAdd(kReadyRoot, kRoot);
+    machine.stateAdd(kReady, kReadyRoot, handler(&MainMenu::readyEnter));
 
     // [I] 0x101AB7B0... the developer pages (no retail path posts 0xB)
-    m.stateAdd(kDebug, kRoot);
-    m.transitionAdd(kDebug, kTop, 7);
-    m.stateAdd(kDebugList, kDebug);
-    m.transitionAdd(kDebugList, kDebugPage, 6);
-    m.transitionAdd(kDebugList, kTop, 6);
-    m.stateAdd(kDebugPage, kDebug);
+    machine.stateAdd(kDebug, kRoot);
+    machine.transitionAdd(kDebug, kTop, kEventBack);
+    machine.stateAdd(kDebugList, kDebug);
+    machine.transitionAdd(kDebugList, kDebugPage, kEventForward);
+    machine.transitionAdd(kDebugList, kTop, kEventForward);
+    machine.stateAdd(kDebugPage, kDebug);
 
     // 0x101AAA90
-    m.stateAdd(kOptionsRoot, kRoot, h(&MainMenu::optionsRootEnter), [this](f32) { optionsSnapshot_.clear(); });
-    m.stateAdd(kOptions, kOptionsRoot, h(&MainMenu::optionsEnter), {}, h(&MainMenu::optionsUpdate));
+    machine.stateAdd(kOptionsRoot, kRoot, handler(&MainMenu::optionsRootEnter),
+                     [this](f32) { optionsSnapshot_.clear(); });
+    machine.stateAdd(kOptions, kOptionsRoot, handler(&MainMenu::optionsEnter), {}, handler(&MainMenu::optionsUpdate));
 
     // 0x101A6CA0 / 0x101A6CC0: back to the pause in session, else to the top menu
-    m.transitionAdd(kOptions, kPause, 7, [] { return inSession(); });
-    m.transitionAdd(kOptions, kTop, 7, [] { return !inSession(); });
-    m.transitionAdd(kOptions, kController, 0xF);
-    m.transitionAdd(kOptions, kControls, 0x10);
-    m.transitionAdd(kOptions, kKeyboardMouse, 0x11);
-    m.transitionAdd(kOptions, kDisplay, 0x13);
-    m.transitionAdd(kOptions, kSound, 0x14);
-    m.transitionAdd(kOptions, kLanguage, 0x15);
-    m.transitionAdd(kOptions, kCredits, 0x16);
-    m.transitionAdd(kOptions, kRewards, 0x17);
-    m.stateAdd(kController, kOptionsRoot, h(&MainMenu::controllerEnter), h(&MainMenu::controlsExit),
-               h(&MainMenu::controllerUpdate));
-    m.transitionAdd(kController, kOptions, 7);
-    m.stateAdd(kControls, kOptionsRoot, h(&MainMenu::controlsEnter), h(&MainMenu::controlsExit),
-               h(&MainMenu::controlsUpdate));
+    machine.transitionAdd(kOptions, kPause, kEventBack, [] { return inSession(); });
+    machine.transitionAdd(kOptions, kTop, kEventBack, [] { return !inSession(); });
+    machine.transitionAdd(kOptions, kController, kEventController);
+    machine.transitionAdd(kOptions, kControls, kEventControls);
+    machine.transitionAdd(kOptions, kKeyboardMouse, kEventKeyboardMouse);
+    machine.transitionAdd(kOptions, kDisplay, kEventDisplay);
+    machine.transitionAdd(kOptions, kSound, kEventSound);
+    machine.transitionAdd(kOptions, kLanguage, kEventLanguage);
+    machine.transitionAdd(kOptions, kCredits, kEventCredits);
+    machine.transitionAdd(kOptions, kRewards, kEventRewards);
+    machine.stateAdd(kController, kOptionsRoot, handler(&MainMenu::controllerEnter), handler(&MainMenu::controlsExit),
+                     handler(&MainMenu::controllerUpdate));
+    machine.transitionAdd(kController, kOptions, kEventBack);
+    machine.stateAdd(kControls, kOptionsRoot, handler(&MainMenu::controlsEnter), handler(&MainMenu::controlsExit),
+                     handler(&MainMenu::controlsUpdate));
 
-    m.transitionAdd(kControls, kOptions, 7);
-    m.stateAdd(kKeyboardMouse, kOptionsRoot, h(&MainMenu::keyboardMouseEnter), {}, h(&MainMenu::keyboardMouseUpdate));
-    m.transitionAdd(kKeyboardMouse, kOptions, 7);
-    m.transitionAdd(kKeyboardMouse, kRemap, 0x12);
-    m.stateAdd(kRemap, kOptionsRoot, h(&MainMenu::remapEnter), h(&MainMenu::remapExit), h(&MainMenu::remapUpdate));
-    m.transitionAdd(kRemap, kKeyboardMouse, 7);
-    m.stateAdd(kDisplay, kOptionsRoot, h(&MainMenu::displayEnter), h(&MainMenu::displayExit),
-               h(&MainMenu::displayUpdate));
-    m.transitionAdd(kDisplay, kOptions, 7);
-    m.stateAdd(kSound, kOptionsRoot, h(&MainMenu::soundEnter), h(&MainMenu::soundExit), h(&MainMenu::soundUpdate));
-    m.transitionAdd(kSound, kOptions, 7);
-    m.stateAdd(kLanguage, kOptionsRoot, h(&MainMenu::languageEnter), {}, h(&MainMenu::languageUpdate));
-    m.transitionAdd(kLanguage, kOptions, 7);
-    m.stateAdd(kCredits, kOptionsRoot, h(&MainMenu::creditsEnter), h(&MainMenu::creditsExit),
-               h(&MainMenu::creditsUpdate));
-    m.transitionAdd(kCredits, kOptions, 7);
-    m.stateAdd(kRewards, kOptionsRoot, h(&MainMenu::rewardsEnter), {}, h(&MainMenu::rewardsUpdate));
-    m.transitionAdd(kRewards, kOptions, 7);
+    machine.transitionAdd(kControls, kOptions, kEventBack);
+    machine.stateAdd(kKeyboardMouse, kOptionsRoot, handler(&MainMenu::keyboardMouseEnter), {},
+                     handler(&MainMenu::keyboardMouseUpdate));
+    machine.transitionAdd(kKeyboardMouse, kOptions, kEventBack);
+    machine.transitionAdd(kKeyboardMouse, kRemap, kEventRemap);
+    machine.stateAdd(kRemap, kOptionsRoot, handler(&MainMenu::remapEnter), handler(&MainMenu::remapExit),
+                     handler(&MainMenu::remapUpdate));
+    machine.transitionAdd(kRemap, kKeyboardMouse, kEventBack);
+    machine.stateAdd(kDisplay, kOptionsRoot, handler(&MainMenu::displayEnter), handler(&MainMenu::displayExit),
+                     handler(&MainMenu::displayUpdate));
+    machine.transitionAdd(kDisplay, kOptions, kEventBack);
+    machine.stateAdd(kSound, kOptionsRoot, handler(&MainMenu::soundEnter), handler(&MainMenu::soundExit),
+                     handler(&MainMenu::soundUpdate));
+    machine.transitionAdd(kSound, kOptions, kEventBack);
+    machine.stateAdd(kLanguage, kOptionsRoot, handler(&MainMenu::languageEnter), {},
+                     handler(&MainMenu::languageUpdate));
+    machine.transitionAdd(kLanguage, kOptions, kEventBack);
+    machine.stateAdd(kCredits, kOptionsRoot, handler(&MainMenu::creditsEnter), handler(&MainMenu::creditsExit),
+                     handler(&MainMenu::creditsUpdate));
+    machine.transitionAdd(kCredits, kOptions, kEventBack);
+    machine.stateAdd(kRewards, kOptionsRoot, handler(&MainMenu::rewardsEnter), {}, handler(&MainMenu::rewardsUpdate));
+    machine.transitionAdd(kRewards, kOptions, kEventBack);
 
     // 0x101A7800 / 0x101A7890 / 0x101A7690: the start screen's idle movie (event 0x1D after 30 s,
     // docs/gameplay/flow/front_end.md); any input or its end posts 0x1E, back to the start screen
-    m.stateAdd(kAttract, kRoot, h(&MainMenu::attractEnter), h(&MainMenu::attractExit), h(&MainMenu::attractUpdate));
-    m.transitionAdd(kAttract, kStartScreen, 0x1E);
+    machine.stateAdd(kAttract, kRoot, handler(&MainMenu::attractEnter), handler(&MainMenu::attractExit),
+                     handler(&MainMenu::attractUpdate));
+    machine.transitionAdd(kAttract, kStartScreen, kEventBackToStartScreen);
 
     // 0x101A38E0: the overlays' machine, started now. [I] Its screens (7: a lost pad's, 0x101AA5B0;
     // 8: 0x101AA9A0; 9: 0x101AA790) aren't mirrored: only a lost pad's event 0x19 reaches it
     // (overlayUpdate), with the menu's pad index (+0xC8), which stays -1 here (0x101AEB30)
-    StateMachine& o = overlay_;
-    o.stateAdd(4, -1);
-    o.stateAdd(5, 4);
-    o.stateAdd(6, 4);
-    o.stateAdd(8, 6);
-    o.transitionAdd(8, 5, 6);
-    o.transitionAdd(5, 8, 0x1A);
-    o.stateAdd(7, 6);
-    o.transitionAdd(7, 5, 6);
-    o.transitionAdd(5, 7, 0x19);
-    o.transitionAdd(7, 8, 0x1A);
-    o.stateAdd(9, 6);
-    o.transitionAdd(9, 5, 6);
-    o.transitionAdd(5, 9, 0x1B);
-    o.transitionAdd(9, 8, 0x1A);
-    o.transitionAdd(9, 7, 0x19);
-    o.start();
+    StateMachine& overlay = overlay_;
+    overlay.stateAdd(kOverlayRoot, -1);
+    overlay.stateAdd(kOverlayIdle, kOverlayRoot);
+    overlay.stateAdd(kOverlayShown, kOverlayRoot);
+    overlay.stateAdd(kOverlayScreen8, kOverlayShown);
+    overlay.transitionAdd(kOverlayScreen8, kOverlayIdle, kOverlayEventDone);
+    overlay.transitionAdd(kOverlayIdle, kOverlayScreen8, kOverlayEventScreen8);
+    overlay.stateAdd(kOverlayLostPad, kOverlayShown);
+    overlay.transitionAdd(kOverlayLostPad, kOverlayIdle, kOverlayEventDone);
+    overlay.transitionAdd(kOverlayIdle, kOverlayLostPad, kOverlayEventLostPad);
+    overlay.transitionAdd(kOverlayLostPad, kOverlayScreen8, kOverlayEventScreen8);
+    overlay.stateAdd(kOverlayScreen9, kOverlayShown);
+    overlay.transitionAdd(kOverlayScreen9, kOverlayIdle, kOverlayEventDone);
+    overlay.transitionAdd(kOverlayIdle, kOverlayScreen9, kOverlayEventScreen9);
+    overlay.transitionAdd(kOverlayScreen9, kOverlayScreen8, kOverlayEventScreen8);
+    overlay.transitionAdd(kOverlayScreen9, kOverlayLostPad, kOverlayEventLostPad);
+    overlay.start();
 }
 
 void MainMenu::reset(bool start) {
     // 0x101AFF50
     selection_ = 0;
+
+    // (a right-to-left chain, as the original stores it)
     optionsSelection_ = pauseSelection_ = topSelection_ = 0;
 
     // The views manager's +0x8C: 4 cleared, 2 set (as DRCApplication::ready does), then its layout
     // (0x102DF440)
     if (ViewportManager* views = ViewportManager::instance()) {
-        views->flags = (views->flags & ~4u) | 2u;
+        views->flags = (views->flags & ~kViewsCleared) | kViewsApplicationReady;
         views->layout();
     }
 
@@ -179,8 +291,9 @@ void MainMenu::reset(bool start) {
     mapToLoad_ = 0;
     developerList_ = false;  // +0xB4
     if (GameFlow* flow = GameFlow::instance()) {
-        const GameManager* gm = GameManager::instance();
-        flow->firePlayersSet(gm && !gm->hudGaugesShown() ? 0x240u : 0x180u);  // 0x101A0990
+        const GameManager* gameManager = GameManager::instance();
+        flow->firePlayersSet(gameManager && !gameManager->hudGaugesShown() ? kFirePlayersVideo
+                                                                           : kFirePlayersMenu);  // 0x101A0990
     }
 
     // (io::Interface vt+0x18 / +0x20 and the menu's controller, 0x102D90A0: [I] T122)
@@ -188,15 +301,15 @@ void MainMenu::reset(bool start) {
     machine_.reset();
     if (start) machine_.start();
     if (!firstReset_)
-        machine_.dispatch(6);
+        machine_.dispatch(kEventForward);
     else
         firstReset_ = false;
     resetting_ = false;
 
     // (the two movies' player objects, +0x214 / +0x218 vt+0x14: [I] not mirrored, FIRe's players are
     // the game flow's mask)
-    menuEvent(8, "displaySoloMultiScrollbarEvent", {"0"});
-    menuEvent(7, "displaySoloMultiScrollbarDRCEvent", {"0"});
+    menuEvent(kHudMenuPlayer, "displaySoloMultiScrollbarEvent", {"0"});
+    menuEvent(kHudCommanderPlayer, "displaySoloMultiScrollbarDRCEvent", {"0"});
     // (DAT_1037B2F4's once: the boot environment's and platform player's texts: not mirrored)
 }
 
@@ -209,10 +322,10 @@ void MainMenu::close() {
 
 void MainMenu::hideEverything() {
     // 0x101A6A40
-    menuEvent(8, "displaySoloMultiScrollbarEvent", {"0"});
-    menuEvent(7, "displaySoloMultiScrollbarDRCEvent", {"0"});
-    menuEvent(8, "hideEverythingEvent", {""});
-    menuEvent(7, "hideEverythingEvent", {""});
+    menuEvent(kHudMenuPlayer, "displaySoloMultiScrollbarEvent", {"0"});
+    menuEvent(kHudCommanderPlayer, "displaySoloMultiScrollbarDRCEvent", {"0"});
+    menuEvent(kHudMenuPlayer, "hideEverythingEvent", {""});
+    menuEvent(kHudCommanderPlayer, "hideEverythingEvent", {""});
     popupShown_ = false;
 }
 
@@ -225,7 +338,7 @@ void MainMenu::sessionExit() {
 void MainMenu::update(f32 dt) {
     // 0x101B0230 (the controller's vt+0x9C: T122), after the base update's first step, 0x101990B0
     // (0x10197FE0): the platform to the movies when it changed
-    if (PlayerManager* pm = PlayerManager::instance()) pm->initializeEventSend();
+    if (PlayerManager* playerManager = PlayerManager::instance()) playerManager->initializeEventSend();
     dt_ = dt;
     timer_ += dt;
     if (transitionTime_ <= 0.0f) {
@@ -256,9 +369,9 @@ void MainMenu::pauseReset() {
     optionsSelection_ = pauseSelection_ = topSelection_ = 0;
     machine_.reset();
     machine_.start();
-    machine_.dispatch(0x18);
-    menuEvent(8, "displaySoloMultiScrollbarEvent", {"0"});
-    menuEvent(7, "displaySoloMultiScrollbarDRCEvent", {"0"});
+    machine_.dispatch(kEventPause);
+    menuEvent(kHudMenuPlayer, "displaySoloMultiScrollbarEvent", {"0"});
+    menuEvent(kHudCommanderPlayer, "displaySoloMultiScrollbarDRCEvent", {"0"});
 }
 
 void MainMenu::transitionQueue(i32 event, f32 seconds, i32 selection) {
@@ -273,19 +386,19 @@ void MainMenu::musicSet(bool on) {
     // never here) played following that object, flags 0. Off: the instance stopped, then whatever of
     // items 0 and 1 still follows the object (SND_Stop)
     if (!g_AIFunctionTable || !g_ai_EngineInterface) return;
-    OBJ* source = g_ai_EngineInterface->levelObjectGet(0x8B0108E4);
-    MDF* kit = source ? g_AIFunctionTable->OBJ_MDFGet(source, 0x16, 0) : nullptr;
+    OBJ* source = g_ai_EngineInterface->levelObjectGet(kStartScreenMusicObject);
+    MDF* kit = source ? g_AIFunctionTable->OBJ_MDFGet(source, kSoundKitModifier, 0) : nullptr;
     if (!kit) return;
     if (on) {
         if (musicInstance_ != -1 && g_AIFunctionTable->SND_InstanceIsPlaying(musicInstance_)) return;
-        musicInstance_ = g_AIFunctionTable->SND_Play(kit, 0, source, 0);
+        musicInstance_ = g_AIFunctionTable->SND_Play(kit, kMusicItem, source, 0);
         return;
     }
 
     if (musicInstance_ != -1) g_AIFunctionTable->SND_InstanceStop(musicInstance_);
     musicInstance_ = -1;
-    g_AIFunctionTable->SND_Stop(kit, 0, source, 0);
-    g_AIFunctionTable->SND_Stop(kit, 1, source, 0);
+    g_AIFunctionTable->SND_Stop(kit, kMusicItem, source, 0);
+    g_AIFunctionTable->SND_Stop(kit, kMusicItemOnlineSkin, source, 0);
 }
 
 // --- The start screen (5) and the profile's wait (0x16) ---
@@ -302,22 +415,24 @@ void MainMenu::startScreenEnter() {
     // (WOR_CountGet / WOR_MDFGetByIndex). (The profile interface's: not mirrored.)
     // Unless the reset runs it (+0x255) the menu's pad (+0xC8) is -1 (io vt+0x60(1), the controller: T122)
     if (g_AIFunctionTable) {
-        const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-        for (i64 w = 0; w < ai.WOR_CountGet(); ++w)
-            for (i64 i = 0; MDF* m = ai.WOR_MDFGetByIndex(w, 0x28, i); ++i)
-                if (ai.MDF_IDGet(m) == 10) ai.MDF_ControlApplySet(m, 0);
+        const ai::AIFunctionTable& table = *g_AIFunctionTable;
+        for (i64 world = 0; world < table.WOR_CountGet(); ++world)
+            for (i64 index = 0; MDF* block = table.WOR_MDFGetByIndex(world, kRenderParameterClass, index); ++index)
+                if (table.MDF_IDGet(block) == kFadeBlackId) table.MDF_ControlApplySet(block, 0);
     }
 
     // 0x101990B0 (the menu controller's): the movies' glyph set, sent before the prompt shows, so
     // that a pad connected and untouched has "Press <8>" drawn as the pad's button
-    if (PlayerManager* pm = PlayerManager::instance()) pm->initializeEventSend();
+    if (PlayerManager* playerManager = PlayerManager::instance()) playerManager->initializeEventSend();
 
     // The prompt: the menu bank's rank 0x9D ("Press <8> to start"; '<' becomes '4' when the pad's
     // buttons are swapped, never on PC)
-    const std::string prompt = menuText(0x9D);
-    menuEvent(8, "displayStartScreenEvent", {"1", "0", prompt.c_str()});
-    menuEvent(7, "displayStartScreenEvent", {"1", "0", prompt.c_str()});
-    if (g_AIFunctionTable) g_AIFunctionTable->SND_InstanceParamSet(0, 0xA9, 0.0f);  // slib::ai vt+0x88(0, 0xA9, 0)
+    const std::string prompt = menuText(kStartPromptRank);
+    menuEvent(kHudMenuPlayer, "displayStartScreenEvent", {"1", "0", prompt.c_str()});
+    menuEvent(kHudCommanderPlayer, "displayStartScreenEvent", {"1", "0", prompt.c_str()});
+    if (g_AIFunctionTable)
+        g_AIFunctionTable->SND_InstanceParamSet(0, kMusicLayerParameter,
+                                                kMusicLayerStartScreen);  // slib::ai vt+0x88(0, 0xA9, 0)
 
     // (+0xC4 = 0x80: the controller's; the first time (+0x9C) the error interface's or the tracking's
     // start: not mirrored)
@@ -327,8 +442,8 @@ void MainMenu::startScreenEnter() {
 
 void MainMenu::startScreenExit() {
     // 0x101AF180 (the controller's +0xC4: T122)
-    menuEvent(8, "displayStartScreenEvent", {"0"});
-    menuEvent(7, "displayStartScreenEvent", {"0"});
+    menuEvent(kHudMenuPlayer, "displayStartScreenEvent", {"0"});
+    menuEvent(kHudCommanderPlayer, "displayStartScreenEvent", {"0"});
 }
 
 void MainMenu::startScreenUpdate() {
@@ -343,7 +458,7 @@ void MainMenu::startScreenUpdate() {
     // that user goes), clears the idle time ahead of the read; nothing in the menu's code
     // (0x101A0000..0x101B1000) sets it, so it stays 0 on PC. With the memory notice up, a confirm
     // or back closes it and goes on
-    const i32 code = menuInputRead(&selection_, 0, &timer_, false, 0xFFFF);
+    const i32 code = menuInputRead(&selection_, 0, &timer_, false, kInputAllDevices);
 
     if (!popup_) {
         switch (code) {
@@ -365,7 +480,7 @@ void MainMenu::startScreenUpdate() {
             case kMenuPadX:
                 if (!attract_) {
                     idle_ += dt_;
-                    if (kAttractIdleTime <= idle_) machine_.post(0x1D);
+                    if (kAttractIdleTime <= idle_) machine_.post(kEventAttract);
                 }
 
                 break;
@@ -379,11 +494,11 @@ void MainMenu::startScreenUpdate() {
     if (code == kMenuConfirm || code == kMenuBack || code == kMenuClickValue || code == kMenuClickLabel) {
         menuPopupHide(false);
         popupShown_ = false;
-        menuSound(3);
-        menuEvent(8, "resetSoloMultiEvent", {});  // 0x101AFA20
-        menuEvent(8, "displaySoloMultiScrollbarEvent", {"0"});
-        menuEvent(7, "displaySoloMultiScrollbarDRCEvent", {"0"});
-        machine_.post(6);
+        menuSound(kCueBack);
+        menuEvent(kHudMenuPlayer, "resetSoloMultiEvent", {});  // 0x101AFA20
+        menuEvent(kHudMenuPlayer, "displaySoloMultiScrollbarEvent", {"0"});
+        menuEvent(kHudCommanderPlayer, "displaySoloMultiScrollbarDRCEvent", {"0"});
+        machine_.post(kEventForward);
         popup_ = false;
     }
 }
@@ -394,8 +509,8 @@ OBJ* MainMenu::attractObject() const {
     // 0x101A7800 / 0x101A7890 / 0x101A7690 each ask ai::EngineInterface vt+0x18 for the object the
     // universe's m_LoadingCine (+0x54, which a continue's loading screen plays too) names, the one
     // the level state's loads made
-    const Universe* u = Universe::instance();
-    const u32 key = u ? u->loadingCine() : 0;
+    const Universe* universe = Universe::instance();
+    const u32 key = universe ? universe->loadingCine() : 0;
 
     return key && g_ai_EngineInterface ? g_ai_EngineInterface->levelObjectGet(key) : nullptr;
 }
@@ -409,8 +524,8 @@ void MainMenu::attractEnter() {
     std::snprintf(note.text, sizeof(note.text), "menu: the start screen's idle movie begins (idle %.2f s)", idle_);
     flowLogAdd(note);
     if (OBJ* object = attractObject()) {
-        object->reinit();                 // vt+0xB0
-        object->controlApplySet(true);    // vt+0x6C
+        object->reinit();  // vt+0xB0
+        object->controlApplySet(true);  // vt+0x6C
         object->controlRenderSet(false);  // vt+0x74
     }
 }
@@ -438,14 +553,15 @@ void MainMenu::attractUpdate() {
     // vt+0x68, comes after the call: the object pass) is applied again and the update goes no
     // further; once applied, its event over (the instance's +0xFC) posts 0x1E
     OBJ* object = attractObject();
-    const PlayerManager* pm = PlayerManager::instance();
-    const bool input = padsJustPressed(0x200) || padsJustPressed(1) || padsJustPressed(2) || padsJustPressed(4) ||
-                       padsJustPressed(8) || (pm && pm->keySlotJustPressed() != -1);
+    const PlayerManager* playerManager = PlayerManager::instance();
+    const bool input = padsJustPressed(kPadStart) || padsJustPressed(kPadA) || padsJustPressed(kPadB) ||
+                       padsJustPressed(kPadX) || padsJustPressed(kPadY) ||
+                       (playerManager && playerManager->keySlotJustPressed() != -1);
 
     if (input) {
         if (object && instanceOf<ActivatorEvent>(object))
-            if (MDF* bars = g_AIFunctionTable->WOR_MDFGetByID(0x28, 0x1A5))
-                g_AIFunctionTable->MDF_ControlApplySet(bars, 0);
+            if (MDF* interface = g_AIFunctionTable->WOR_MDFGetByID(kRenderParameterClass, kCinematicInterfaceId))
+                g_AIFunctionTable->MDF_ControlApplySet(interface, 0);
     } else if (object) {
         if (!object->controlAppliedGet()) {
             object->controlApplySet(true);
@@ -453,11 +569,11 @@ void MainMenu::attractUpdate() {
             return;
         }
 
-        const ActivatorEvent* event = instanceOf<ActivatorEvent>(object);
-        if (!event || !event->over()) return;
+        const ActivatorEvent* activator = instanceOf<ActivatorEvent>(object);
+        if (!activator || !activator->over()) return;
     }
 
-    machine_.post(0x1E);
+    machine_.post(kEventBackToStartScreen);
 }
 
 void MainMenu::startPressed() {
@@ -465,15 +581,15 @@ void MainMenu::startPressed() {
     // under 0x60000000 and HasEnteredMenuOnce clear: [I] the host's memory isn't asked, T124), else
     // the list reset and event 6. HasEnteredMenuOnce (universe +0x1121, the options' +0x51) set and
     // the global saved (0x101BCDE0) the first time
-    menuSound(1);
-    menuEvent(8, "resetSoloMultiEvent", {});
-    menuEvent(8, "displaySoloMultiScrollbarEvent", {"0"});
-    menuEvent(7, "displaySoloMultiScrollbarDRCEvent", {"0"});
-    machine_.post(6);
-    if (Universe* u = Universe::instance())
-        if (!u->saves().optionBool("HasEnteredMenuOnce", false)) {
-            u->saves().optionBoolSet("HasEnteredMenuOnce", true);
-            u->saves().changed();
+    menuSound(kCueStart);
+    menuEvent(kHudMenuPlayer, "resetSoloMultiEvent", {});
+    menuEvent(kHudMenuPlayer, "displaySoloMultiScrollbarEvent", {"0"});
+    menuEvent(kHudCommanderPlayer, "displaySoloMultiScrollbarDRCEvent", {"0"});
+    machine_.post(kEventForward);
+    if (Universe* universe = Universe::instance())
+        if (!universe->saves().optionBool("HasEnteredMenuOnce", false)) {
+            universe->saves().optionBoolSet("HasEnteredMenuOnce", true);
+            universe->saves().changed();
         }
 }
 
@@ -485,25 +601,26 @@ void MainMenu::profileWaitEnter() {
 
 void MainMenu::profileWaitExit() {
     // 0x101AAC30: the loading and saving screens hidden
-    menuEvent(8, "displayLoadingScreenEvent", {"0"});
-    menuEvent(9, "displaySavingScreenEvent", {"0"});
+    menuEvent(kHudMenuPlayer, "displayLoadingScreenEvent", {"0"});
+    menuEvent(kSavingPlayer, "displaySavingScreenEvent", {"0"});
 }
 
 void MainMenu::profileWaitUpdate() {
     // 0x101AAB30: on with event 6 once the save manager has listed the slots (universe +0xFCB, its
     // +0xF27); else, after 0.5 s, the loading screen (0x101A4420 with the bank's file 7 rank 0x33)
-    Universe* u = Universe::instance();
-    if (u && u->saves().listed()) {
-        machine_.post(6);
+    Universe* universe = Universe::instance();
+    if (universe && universe->saves().listed()) {
+        machine_.post(kEventForward);
         return;
     }
 
-    if (!profileTextShown_ && timer_ > 0.5f) {
+    if (!profileTextShown_ && timer_ > kProfileLoadingDelay) {
         profileTextShown_ = true;
-        const PlayerManager* pm = PlayerManager::instance();
-        const u32 bank = pm ? pm->localizationMenuBank() : 0;
-        const std::string text = StringStruct::textOf(
-            bank && g_ai_EngineInterface ? g_ai_EngineInterface->objectGet(bank) : nullptr, 7, 0x33, 0);
+        const PlayerManager* playerManager = PlayerManager::instance();
+        const u32 bank = playerManager ? playerManager->localizationMenuBank() : 0;
+        const std::string text =
+            StringStruct::textOf(bank && g_ai_EngineInterface ? g_ai_EngineInterface->objectGet(bank) : nullptr,
+                                 kLoadingTextFile, kProfileLoadingRank, 0);
 
         loadingScreenShow(false, text);  // 0x101A4420(0, text)
     }
@@ -516,7 +633,7 @@ void MainMenu::topEnter() {
     // at the first update), the player's name (+0xF4, 0x10009CF0: not mirrored), parameter 0xA9 at 1
     selection_ = -1;
     timer_ = 0;
-    if (g_AIFunctionTable) g_AIFunctionTable->SND_InstanceParamSet(0, 0xA9, 1.0f);
+    if (g_AIFunctionTable) g_AIFunctionTable->SND_InstanceParamSet(0, kMusicLayerParameter, kMusicLayerTop);
     quitPopup_ = false;
     topEntered_ = true;
 }
@@ -524,38 +641,40 @@ void MainMenu::topEnter() {
 void MainMenu::topExit() {
     // 0x101AE2B0: the lists hidden, the GamePad's info box (file 8 ranks 0x44..0x46 at 0x10336140,
     // each after "\n\n")
-    menuEvent(8, "displaySoloMultiEvent", {"0"});
-    menuEvent(7, "displaySoloMultiDRCEvent", {"0"});
-    const PlayerManager* pm = PlayerManager::instance();
-    const u32 bank = pm ? pm->localizationMenuBank() : 0;
+    menuEvent(kHudMenuPlayer, "displaySoloMultiEvent", {"0"});
+    menuEvent(kHudCommanderPlayer, "displaySoloMultiDRCEvent", {"0"});
+    const PlayerManager* playerManager = PlayerManager::instance();
+    const u32 bank = playerManager ? playerManager->localizationMenuBank() : 0;
     OBJ* owner = bank && g_ai_EngineInterface ? g_ai_EngineInterface->objectGet(bank) : nullptr;
     std::string box;
 
-    for (i32 rank : {0x44, 0x45, 0x46}) box += "\n\n" + StringStruct::textOf(owner, 8, rank, 0);
-    menuEvent(7, "displayMultiInfoTextBoxDRCEvent", {"1", box.c_str()});
+    for (i32 rank : {kInfoBoxFirstRank, kInfoBoxSecondRank, kInfoBoxThirdRank})
+        box += "\n\n" + StringStruct::textOf(owner, kInfoTextFile, rank, 0);
+    menuEvent(kHudCommanderPlayer, "displayMultiInfoTextBoxDRCEvent", {"1", box.c_str()});
 }
 
 void MainMenu::topShow() {
     // 0x101ADC40: CAMPAIGN, (Uplay when UbiServices is up: [I] no UbiServices here, T128), OPTIONS,
     // (the developer's MAP LAUNCHER with the universe's +0x113A), QUIT
     MenuList list;
-    list.add(1, 0, 2);
-    list.add(0xB, 3, 0xC);
+    list.add(kTopCampaignLabel, kActionCampaign, kTopCampaignDescription);
+    list.add(kOptionsLabel, kActionOptions, kOptionsDescription);
     if (const Universe* universe = Universe::instance(); universe && universe->mapLauncher())
-        list.addText("MAP LAUNCHER", 4, "");  // 0x10006380(L"MAP LAUNCHER", 4, 0), with +0x113A
-    list.add(0xB1, 6, 0xB2);
+        list.addText("MAP LAUNCHER", kActionMapLauncher, "");  // 0x10006380(L"MAP LAUNCHER", 4, 0), with +0x113A
+    list.add(kTopQuitLabel, kActionQuit, kTopQuitDescription);
     list.show(selection_, 0, false, true);
-    menuEvent(7, "displaySoloMultiDRCEvent", {"1", "0"});
-    menuEvent(8, "hideMultiplayerElementsEvent", {});
-    menuEvent(7, "hideMultiplayerElementsDRCEvent", {});
+    menuEvent(kHudCommanderPlayer, "displaySoloMultiDRCEvent", {"1", "0"});
+    menuEvent(kHudMenuPlayer, "hideMultiplayerElementsEvent", {});
+    menuEvent(kHudCommanderPlayer, "hideMultiplayerElementsDRCEvent", {});
 }
 
 void MainMenu::quitPopupShow() {
-    const std::string title = menuText(0x105), yes = menuText(0x53), no = menuText(0x54);
+    const std::string title = menuText(kQuitPopupTitle), yes = menuText(kTextYes), no = menuText(kTextNo);
     menuPopupShow(title, yes, no, popupChoice_ ? 1 : 0, false);
     popupShown_ = true;
 }
 
+// topUpdate stays whole (100 lines): its two halves (the list, the exit popup) share the code's reads and returns.
 void MainMenu::topUpdate() {
     // 0x101ADD70
     if (selection_ == -1) {
@@ -564,36 +683,38 @@ void MainMenu::topUpdate() {
     }
 
     if (!quitPopup_) {
-        const i32 code = menuInputRead(&selection_, menuListCount(), &timer_, false, 0xFFFF);
-        i32 shown = selection_;
+        const i32 code = menuInputRead(&selection_, menuListCount(), &timer_, false, kInputAllDevices);
+        i32 transitionSelection = selection_;
         switch (code) {
             case kMenuConfirm:
             case kMenuStart:
-                menuSound(2);
+                menuSound(kCueConfirm);
                 topSelection_ = selection_;
                 switch (menuListAction(selection_)) {
-                    case 0:  // CAMPAIGN: the save slots (event 6), the camera's transition 0 and cue 5
-                        transitionQueue(6, kTransition, selection_);
-                        if (OutgameManager* out = OutgameManager::instance())
-                            if (out->transition(0)) menuSound(5);
+                    case kActionCampaign:  // CAMPAIGN: the save slots (event 6), the camera's transition 0 and cue 5
+                        transitionQueue(kEventForward, kTransitionTime, selection_);
+                        if (OutgameManager* outgame = OutgameManager::instance())
+                            if (outgame->transition(0)) menuSound(kCueCameraTransition);
                         return;
-                    case 3:  // OPTIONS: event 0xA, transition 3 (empty on PC)
-                        transitionQueue(0xA, kTransition, selection_);
-                        if (OutgameManager* out = OutgameManager::instance())
-                            if (out->transition(3)) menuSound(5);
+                    case kActionOptions:  // OPTIONS: event 0xA, transition 3 (empty on PC)
+                        transitionQueue(kEventOptions, kTransitionTime, selection_);
+                        if (OutgameManager* outgame = OutgameManager::instance())
+                            if (outgame->transition(3)) menuSound(kCueCameraTransition);
                         return;
-                    case 6:  // QUIT: its popup on "No" (cue 2 again)
-                        menuSound(2);
+                    case kActionQuit:  // QUIT: its popup on "No" (cue 2 again)
+                        menuSound(kCueConfirm);
                         popupRow_ = selection_;
                         popupChoice_ = true;
                         quitPopupShow();
                         quitPopup_ = true;
 
                         return;
-                    case 4: {  // the developer's MAP LAUNCHER (0x101ADD70: only with +0x113A): event 0xD, 0.7 s
+
+                    // the developer's MAP LAUNCHER (0x101ADD70: only with +0x113A): event 0xD, 0.7 s
+                    case kActionMapLauncher: {
                         const Universe* universe = Universe::instance();
                         if (!universe || !universe->mapLauncher()) return;
-                        transitionQueue(0xD, kTransition, selection_);
+                        transitionQueue(kEventMapLauncher, kTransitionTime, selection_);
                         return;
                     }
                     default:  // (1 multiplayer, 2 Uplay: not in this list)
@@ -601,33 +722,33 @@ void MainMenu::topUpdate() {
                 }
             case kMenuBack:  // back to the start screen (event 7)
                 topSelection_ = 0;
-                menuSound(3);
-                transitionEvent_ = 7;
-                shown = -1;
+                menuSound(kCueBack);
+                transitionEvent_ = kEventBack;
+                transitionSelection = -1;
 
                 break;
             case kMenuDown:
             case kMenuUp:
             case kMenuStickDown:
             case kMenuStickUp:
-                menuSound(0);
+                menuSound(kCueMove);
                 topShow();
                 return;
             default:
                 return;
         }
 
-        transitionTime_ = kTransition;
-        menuTransitionShow(shown);
+        transitionTime_ = kTransitionTime;
+        menuTransitionShow(transitionSelection);
         return;
     }
 
     // The exit popup: Yes quits (DisplayInterface vt+0x48), No or back closes it, the arrows toggle it
-    const i32 code = menuInputRead(&selection_, menuListCount(), &timer_, false, 0xFFFF);
+    const i32 code = menuInputRead(&selection_, menuListCount(), &timer_, false, kInputAllDevices);
     switch (code) {
         case kMenuConfirm:
         case kMenuStart:
-            menuSound(2);
+            menuSound(kCueConfirm);
             if (!popupChoice_) {
                 if (g_lynutils_DisplayInterface) g_lynutils_DisplayInterface->quit();
                 return;
@@ -636,7 +757,7 @@ void MainMenu::topUpdate() {
             quitPopup_ = false;
             break;
         case kMenuBack:
-            menuSound(3);
+            menuSound(kCueBack);
             quitPopup_ = false;
             break;
         case kMenuRight:
@@ -644,7 +765,7 @@ void MainMenu::topUpdate() {
         case kMenuStickRight:
         case kMenuStickLeft:
             popupChoice_ = !popupChoice_;
-            menuSound(0);
+            menuSound(kCueMove);
             quitPopupShow();
             return;
         default:
@@ -663,7 +784,7 @@ void MainMenu::pauseEnter() {
     // 0x101ACF90: the saved selection, the title shown, the list sent at the next update
     selection_ = pauseSelection_;
     timer_ = 0;
-    menuEvent(8, "displayTitleEvent", {"1"});
+    menuEvent(kHudMenuPlayer, "displayTitleEvent", {"1"});
     popup_ = false;
     popupChoice_ = true;
     pauseRedisplay_ = true;
@@ -673,26 +794,26 @@ void MainMenu::pauseExit() {
     // 0x101ACFF0: the popup, the GamePad's pause, the list and the title hidden
     menuPopupHide(false);
     popupShown_ = false;
-    menuEvent(7, "displayPauseScreenEvent", {"0"});
-    menuEvent(8, "displaySoloMultiEvent", {"0"});
-    menuEvent(7, "displaySoloMultiDRCEvent", {"0"});
-    menuEvent(8, "displayTitleEvent", {"0"});
+    menuEvent(kHudCommanderPlayer, "displayPauseScreenEvent", {"0"});
+    menuEvent(kHudMenuPlayer, "displaySoloMultiEvent", {"0"});
+    menuEvent(kHudCommanderPlayer, "displaySoloMultiDRCEvent", {"0"});
+    menuEvent(kHudMenuPlayer, "displayTitleEvent", {"0"});
 }
 
 void MainMenu::pauseShow() {
     // 0x101B03E0: RESUME, OPTIONS, (Uplay with UbiServices: T128), QUIT
     MenuList list;
-    list.add(0x55, 5, 0x72);
-    list.add(0x39, 3, 0x0C);
-    list.add(0x56, 6, 0x71);
+    list.add(kPauseResumeLabel, kActionResume, kPauseResumeDescription);
+    list.add(kPauseOptionsLabel, kActionOptions, kOptionsDescription);
+    list.add(kPauseQuitLabel, kActionQuit, kPauseQuitDescription);
     list.show(selection_, 0, false, true);
-    menuEvent(7, "displaySoloMultiDRCEvent", {"1", "1"});
-    menuEvent(8, "hideMultiplayerElementsEvent", {});
-    menuEvent(7, "hideMultiplayerElementsDRCEvent", {});
+    menuEvent(kHudCommanderPlayer, "displaySoloMultiDRCEvent", {"1", "1"});
+    menuEvent(kHudMenuPlayer, "hideMultiplayerElementsEvent", {});
+    menuEvent(kHudCommanderPlayer, "hideMultiplayerElementsDRCEvent", {});
 }
 
 void MainMenu::pausePopupShow() {
-    const std::string title = menuText(0x104), yes = menuText(0x53), no = menuText(0x54);
+    const std::string title = menuText(kPauseQuitPopupTitle), yes = menuText(kTextYes), no = menuText(kTextNo);
     menuPopupShow(title, yes, no, popupChoice_ ? 1 : 0, false);
     popupShown_ = true;
 }
@@ -702,14 +823,15 @@ void MainMenu::resume() {
     pauseSelection_ = 0;
     optionsSelection_ = 0;
     menuTransitionShow(selection_);
-    if (GameFlow* flow = GameFlow::instance()) flow->post(0x13);
+    if (GameFlow* flow = GameFlow::instance()) flow->post(kFlowEventResume);
 }
 
+// pauseUpdate stays whole (103 lines): one switch on the input code, with the popup's and the list's cases mixed.
 void MainMenu::pauseUpdate() {
     // 0x101ACF40 -> 0x101AD630 (single player; 0x101AD0E0 is the multiplayer's), then the list sent
     // again when asked (+0x24C)
     const u32 count = popup_ ? 2 : menuListCount();
-    const i32 code = menuInputRead(&selection_, count, &timer_, false, 0xFFFF);
+    const i32 code = menuInputRead(&selection_, count, &timer_, false, kInputAllDevices);
     const auto closePopup = [this] {
         menuPopupHide(false);
         selection_ = pauseSelection_;
@@ -727,24 +849,24 @@ void MainMenu::pauseUpdate() {
                     selection_ = pauseSelection_;
                 }
 
-                menuSound(2);
+                menuSound(kCueConfirm);
                 resume();
                 break;
             }
 
             [[fallthrough]];
         case kMenuConfirm:
-            menuSound(2);
+            menuSound(kCueConfirm);
             if (!popup_) {
                 pauseSelection_ = selection_;
                 switch (menuListAction(selection_)) {
-                    case 3:  // OPTIONS
-                        transitionQueue(0xA, kTransition, selection_);
+                    case kActionOptions:
+                        transitionQueue(kEventOptions, kTransitionTime, selection_);
                         break;
-                    case 5:  // RESUME
+                    case kActionResume:
                         resume();
                         break;
-                    case 6:  // QUIT: its popup on "No"
+                    case kActionQuit:  // QUIT: its popup on "No"
                         popupChoice_ = true;
                         pausePopupShow();
                         popup_ = true;
@@ -761,7 +883,7 @@ void MainMenu::pauseUpdate() {
                 pauseSelection_ = 0;
                 popup_ = false;
                 menuTransitionShow(row);
-                menuEvent(8, "displayTitleEvent", {"0"});
+                menuEvent(kHudMenuPlayer, "displayTitleEvent", {"0"});
                 if (GameFlow* flow = GameFlow::instance()) flow->quitToMenu();
             } else {
                 closePopup();
@@ -775,7 +897,7 @@ void MainMenu::pauseUpdate() {
             }
 
             pauseSelection_ = 0;
-            menuSound(3);
+            menuSound(kCueBack);
             resume();
             break;
         case kMenuDown:
@@ -783,7 +905,7 @@ void MainMenu::pauseUpdate() {
         case kMenuStickDown:
         case kMenuStickUp:
             if (!popup_) {
-                menuSound(0);
+                menuSound(kCueMove);
                 pauseRedisplay_ = true;
             }
 
@@ -794,7 +916,7 @@ void MainMenu::pauseUpdate() {
         case kMenuStickLeft:
             if (popup_) {
                 popupChoice_ = !popupChoice_;
-                menuSound(0);
+                menuSound(kCueMove);
                 pausePopupShow();
             }
 
@@ -817,43 +939,43 @@ void MainMenu::slotsRootEnter() {
     // read again: SaveManager::slotInfo reads them when asked)
     selection_ = 0;
     timer_ = 0;
-    if (g_AIFunctionTable) g_AIFunctionTable->SND_InstanceParamSet(0, 0xA9, 2.0f);
+    if (g_AIFunctionTable) g_AIFunctionTable->SND_InstanceParamSet(0, kMusicLayerParameter, kMusicLayerSlots);
 }
 
 void MainMenu::slotsRefreshEnter() {
     // 0x101ADC20: (0x101ACAD0, the slots' developer labels: not shown) the save manager's listing
     // asked (0x101BDDD0)
-    if (Universe* u = Universe::instance()) u->saves().listRequest();
+    if (Universe* universe = Universe::instance()) universe->saves().listRequest();
 }
 
 void MainMenu::slotsRefreshUpdate() {
     // 0x101ADBB0: on (event 6) once the save manager's listing is done (0x101BD1B0)
-    Universe* u = Universe::instance();
-    if (u && !u->saves().listing()) machine_.post(6);
+    Universe* universe = Universe::instance();
+    if (universe && !universe->saves().listing()) machine_.post(kEventForward);
 }
 
 void MainMenu::continueLoadUpdate() {
     // 0x101AC6E0: once the profile is read (0x101BD160), a profile (0x101BCE10) and its resume state
     // (0x101BE240 -> +0xA8 / +0xAC): event 6 after the 0.7 s transition, else back (7)
-    Universe* u = Universe::instance();
-    if (!u || u->saves().loadingProfile()) return;
-    if (u->saves().hasProfile()) {
-        stateToLoad_ = u->saves().resumeWog();
-        mapToLoad_ = u->saves().resumeMapId();
+    Universe* universe = Universe::instance();
+    if (!universe || universe->saves().loadingProfile()) return;
+    if (universe->saves().hasProfile()) {
+        stateToLoad_ = universe->saves().resumeWog();
+        mapToLoad_ = universe->saves().resumeMapId();
         if (stateToLoad_ != 0) {
-            transitionQueue(6, kTransition, selection_);
+            transitionQueue(kEventForward, kTransitionTime, selection_);
             return;
         }
     }
 
-    machine_.post(7);
+    machine_.post(kEventBack);
 }
 
 void MainMenu::slotEraseUpdate() {
     // 0x101AA460: once the save manager is idle (0x101BD0A0): 6 when the slot is empty, else 7
-    Universe* u = Universe::instance();
-    if (!u || u->saves().erasing()) return;
-    machine_.post(u->saves().slotInfo(u32(selection_)).present ? 7 : 6);
+    Universe* universe = Universe::instance();
+    if (!universe || universe->saves().erasing()) return;
+    machine_.post(universe->saves().slotInfo(u32(selection_)).present ? kEventBack : kEventForward);
 }
 
 void MainMenu::readyEnter() {
@@ -883,8 +1005,8 @@ void MainMenu::mapLauncherShow() {
     u32 start = launcherStart_;
 
     if (start == 0 || start < selection) {
-        if (count > 7 && count - 7 > start && start + 6 <= selection) {
-            start = selection < count - 1 ? selection - 5 : count - 7;
+        if (count > kScrollLastStart && count - kScrollLastStart > start && start + kScrollFollow <= selection) {
+            start = selection < count - 1 ? selection - kScrollBehind : count - kScrollLastStart;
             launcherStart_ = start;
         }
     } else if (selection == 0) {
@@ -893,27 +1015,28 @@ void MainMenu::mapLauncherShow() {
         launcherStart_ = start = selection - 1;
     }
 
-    std::array<std::string, 21> a{};
-    a[0] = "1";
-    a[1] = std::to_string(i32(selection - start) + 1);
-    a[2] = "0";
-    a[3] = "0";
-    a[4] = "0";  // 0x102DC9D0(0): the online (Uplay) menu skin
-    for (u32 j = 0; j < 8; ++j)
-        if (start + j < count) a[6 + j] = list[start + j].name;  // "%s" (0x10319798)
-    a[14] = "4";
-    a[15] = "Previous";
-    a[16] = "5";
-    a[17] = "Load";
-    a[18] = "10";
-    a[19] = "";
-    a[20] = "0";
-    std::array<const char*, 21> argv{};
-    for (size_t j = 0; j < a.size(); ++j) argv[j] = a[j].c_str();
-    if (g_FIRe_FIRe_Interface) g_FIRe_FIRe_Interface->eventCall(8, "displaySoloMultiEvent", 21, argv.data());
-    menuEvent(7, "displaySoloMultiDRCEvent", {"1", "0"});
-    menuEvent(8, "hideMultiplayerElementsEvent", {});
-    menuEvent(7, "hideMultiplayerElementsDRCEvent", {});
+    std::array<std::string, kEventStringCount> strings{};
+    strings[0] = "1";  // the list is shown
+    strings[kStringSelectedRow] = std::to_string(i32(selection - start) + 1);
+    strings[2] = "0";
+    strings[3] = "0";
+    strings[4] = "0";  // 0x102DC9D0(0): the online (Uplay) menu skin
+    for (u32 j = 0; j < kVisibleRows; ++j)
+        if (start + j < count) strings[kStringFirstRow + j] = list[start + j].name;  // "%s" (0x10319798)
+    strings[kStringFirstButton] = "4";  // the footer's first button: style 4
+    strings[kStringFirstButton + 1] = "Previous";
+    strings[kStringFirstButton + 2] = "5";  // the second button: style 5
+    strings[kStringFirstButton + 3] = "Load";
+    strings[kStringFirstButton + 4] = "10";  // the third button: style 10, no label
+    strings[kStringFirstButton + 5] = "";
+    strings[kStringFirstButton + 6] = "0";
+    std::array<const char*, kEventStringCount> arguments{};
+    for (size_t j = 0; j < strings.size(); ++j) arguments[j] = strings[j].c_str();
+    if (g_FIRe_FIRe_Interface)
+        g_FIRe_FIRe_Interface->eventCall(kHudMenuPlayer, "displaySoloMultiEvent", kEventStringCount, arguments.data());
+    menuEvent(kHudCommanderPlayer, "displaySoloMultiDRCEvent", {"1", "0"});
+    menuEvent(kHudMenuPlayer, "hideMultiplayerElementsEvent", {});
+    menuEvent(kHudCommanderPlayer, "hideMultiplayerElementsDRCEvent", {});
 }
 
 void MainMenu::mapLauncherEnter() {
@@ -927,11 +1050,11 @@ void MainMenu::mapLauncherEnter() {
 void MainMenu::mapLauncherUpdate() {
     // 0x101AC930
     const i32 count = i32(entries().size());
-    const i32 code = menuInputRead(&selection_, u32(count), &timer_, false, 0xFFFF);
+    const i32 code = menuInputRead(&selection_, u32(count), &timer_, false, kInputAllDevices);
     switch (code) {
         case kMenuConfirm:
         case kMenuStart: {
-            menuSound(2);
+            menuSound(kCueConfirm);
             if (selection_ < 0 || selection_ >= count) return;
             const Universe::MapLauncherEntry& entry = entries()[size_t(selection_)];
 
@@ -944,20 +1067,20 @@ void MainMenu::mapLauncherUpdate() {
             mapToLoad_ = 0;
             if (GameFlow* flow = GameFlow::instance()) flow->flagsSet(GameFlow::kFlagMultiplayer, versus);
             developerList_ = !versus;
-            machine_.post(6);  // -> 0x1D, a game chosen
+            machine_.post(kEventForward);  // -> 0x1D, a game chosen
 
             break;
         }
         case kMenuBack:
             // The top menu again after the transition (event 7, 0.7 s), its frame shown (0x101AFAD0(-1))
-            menuSound(3);
-            transitionQueue(7, 0.7f, -1);
+            menuSound(kCueBack);
+            transitionQueue(kEventBack, kTransitionTime, -1);
             break;
         case kMenuDown:
         case kMenuUp:
         case kMenuStickDown:
         case kMenuStickUp:
-            menuSound(0);
+            menuSound(kCueMove);
             mapLauncherShow();
             break;
         default:
@@ -979,28 +1102,28 @@ void MainMenu::loadingScreenShow(bool full, const std::string& text) {
     // screen's (the movie's needBackground: its mc_MenuChoose hidden);
     // [I] the multiplayer's twenty (its players' texts, 0x101A69E0) aren't mirrored, nor is its
     // banner's string (0x102FDC20 into a buffer nothing reads here)
-    Universe* u = Universe::instance();
-    if (!(u && (u->gameFlow().flags() & GameFlow::kFlagMultiplayer)))
-        menuEvent(8, "displayLoadingScreenEvent", {"1", "0", text.c_str(), full ? "1" : "0"});
-    menuEvent(9, "displaySavingScreenEvent", {"0"});
+    Universe* universe = Universe::instance();
+    if (!(universe && (universe->gameFlow().flags() & GameFlow::kFlagMultiplayer)))
+        menuEvent(kHudMenuPlayer, "displayLoadingScreenEvent", {"1", "0", text.c_str(), full ? "1" : "0"});
+    menuEvent(kSavingPlayer, "displaySavingScreenEvent", {"0"});
 }
 
 void MainMenu::savingScreenShow(bool paused, const std::string& text) {
     // 0x101A48B0: with the saving movie running (FIRe vt+0x34(9)) its screen and the loading screen
     // hidden; without it, the text on the loading screen
     FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
-    if (fire && fire->movieRunGet(9)) {
-        menuEvent(9, "displaySavingScreenEvent", {"1", text.c_str(), paused ? "1" : "0"});
-        menuEvent(8, "displayLoadingScreenEvent", {"0"});
+    if (fire && fire->movieRunGet(kSavingPlayer)) {
+        menuEvent(kSavingPlayer, "displaySavingScreenEvent", {"1", text.c_str(), paused ? "1" : "0"});
+        menuEvent(kHudMenuPlayer, "displayLoadingScreenEvent", {"0"});
     } else {
-        menuEvent(8, "displayLoadingScreenEvent", {"1", "0", text.c_str(), paused ? "1" : "0"});
+        menuEvent(kHudMenuPlayer, "displayLoadingScreenEvent", {"1", "0", text.c_str(), paused ? "1" : "0"});
     }
 }
 
 void MainMenu::loadingScreensHide() {
     // 0x101A6BC0
-    menuEvent(8, "displayLoadingScreenEvent", {"0"});
-    menuEvent(9, "displaySavingScreenEvent", {"0"});
+    menuEvent(kHudMenuPlayer, "displayLoadingScreenEvent", {"0"});
+    menuEvent(kSavingPlayer, "displaySavingScreenEvent", {"0"});
 }
 
 }  // namespace Rabbids

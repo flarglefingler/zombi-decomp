@@ -13,20 +13,145 @@
 #include "Rabbids/Puppet/HumanPuppet.h"
 #include "Rabbids/Bunnies/EnemyManager.h"
 
-// DeveloperMenus (source): see the parts below.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   developer_menus.cpp            (no class of its own)
-//   debug_input.cpp                (no class of its own)
-//   debug_text.cpp                 (no class of its own)
-//   cheat_menu.cpp                 (no class of its own)
-//   debug_menu.cpp                 (no class of its own)
+// DeveloperMenus (source): the DLL's developer menus and the debug text they draw with. Only shown with ZD_DEBUG=menu
+// (docs/debug_features.md, 1).
+//   DeveloperMenus   opens, updates and closes the three menus together (BasicGlobal +0x38, +0x3C, +0x40)
+//   PauseDebugMenu   the pause menu: RESUME, OPTIONS, DEBUG, CHEAT, RESTART, and the OPTIONS page
+//   DebugMenu        the DEBUG pages: top, General, Difficulty, Display, Tracking, Ai Director
+//   CheatMenu        the CHEAT page: thirteen cheat toggles and levels
+//   DebugInput       the buttons the pages read (the pads' LyN masks and the host's keys)
+//   DebugText        the lines of text the pages print, drawn by the host over the frame
+// Was: developer_menus.cpp, debug_input.cpp, debug_text.cpp, cheat_menu.cpp, debug_menu.cpp (each part below keeps its
+// own comments, addresses and markers; docs/after-finishing/target-structure.csv).
 
 namespace Rabbids {
 
 namespace {
+
+// ARGB colours of the printed rows
 constexpr u32 kWhite = 0xFFFFFFFF;
 constexpr u32 kSelected = 0xFF00FFFF;  // the selected row (cyan)
+
+// Where the pages print (fractions of the screen: x across, y down). The title, the header above it and the
+// footer's three buttons are the same on every page
+constexpr f32 kTitleX = 0.5f;
+constexpr f32 kHeaderY = 0.05f;  // "Pause" or "Pause -> Debug"
+constexpr f32 kTitleY = 0.15f;   // the page's name
+constexpr f32 kFooterY = 0.9f;
+constexpr f32 kFooterExitX = 0.1f;
+constexpr f32 kFooterConfirmX = 0.6f;
+constexpr f32 kFooterBackX = 0.8f;
+constexpr f32 kRowsTopY = 0.3f;  // the first row of every page
+
+// Row spacing and columns of each menu
+constexpr f32 kPauseRowX = 0.4f;
+constexpr f32 kPauseRowSpacing = 0.08f;
+constexpr f32 kCheatRowSpacing = 0.04f;
+constexpr f32 kDebugRowSpacing = 0.06f;
+constexpr f32 kLabelX = 0.2f;   // the Cheat and Debug pages' label column
+constexpr f32 kValueX = 0.6f;   // and their value column
+constexpr f32 kMarkerX = 0.9f;  // the Cheat page's marker column
+
+// The pause menu's rows (0x10123C20): the list, then the OPTIONS page
+enum PauseItem : i32 {
+    kPauseItemResume,
+    kPauseItemOptions,
+    kPauseItemDebug,
+    kPauseItemCheat,
+    kPauseItemRestart,
+    kPauseItemCount
+};
+
+enum OptionsItem : i32 {
+    kOptionsItemInverseAim,
+    kOptionsItemPadType,
+    kOptionsItemDisplayTarget,
+    kOptionsItemForceUseDrc,
+    kOptionsItemGyroscope,
+    kOptionsItemLanguage,
+    kOptionsItemCount
+};
+
+// The Cheat page's rows (0x10124FE0), kItems in the class
+enum CheatItem : i32 {
+    kCheatItemGodMode,
+    kCheatItemBuddhaMode,
+    kCheatItemInvisible,
+    kCheatItemFlyMode,
+    kCheatItemSpeedMode,
+    kCheatItemUnlimitedAmmo,
+    kCheatItemUnlimitedAdrenalin,
+    kCheatItemSwitchWeapons,
+    kCheatItemFullfillFeverMeter,
+    kCheatItemUnlimitedStamina,
+    kCheatItemWeaponXpLevel,
+    kCheatItemDrcUpgradeLevel,
+    kCheatItemForcePerkWeapon
+};
+
+// The Debug pages' rows (0x10122500): the top page, then each page
+enum TopItem : i32 {
+    kTopItemGeneral,
+    kTopItemDifficulty,
+    kTopItemDisplay,
+    kTopItemTracking,
+    kTopItemAiDirector,
+    kTopItemCount
+};
+
+enum GeneralItem : i32 {
+    kGeneralItemReinitMap,
+    kGeneralItemKillAllBunnies,
+    kGeneralItemAllowBonus,
+    kGeneralItemActivateRts,
+    kGeneralItemUnlockAll,
+    kGeneralItemForceGameOver,
+    kGeneralItemStartAutoTest,
+    kGeneralItemSprayPaintOffline,
+    kGeneralItemCount
+};
+
+constexpr i32 kDifficultyItemCount = 3;  // Difficulty Min, Difficulty Max, Player Level (no case in 0x10122740)
+
+enum DisplayItem : i32 {
+    kDisplayItemDebugHelp,
+    kDisplayItemHud,
+    kDisplayItemDrcViewport,
+    kDisplayItemLookAtHud,
+    kDisplayItemPadMotionInfo,
+    kDisplayItemMapping,
+    kDisplayItemWeaponsXp,
+    kDisplayItemDrcTouch,
+    kDisplayItemScoreUpdates,
+    kDisplayItemEnemyCount,
+    kDisplayItemCount
+};
+
+enum TrackingItem : i32 { kTrackingItemCurves, kTrackingItemStatistics, kTrackingItemAnim, kTrackingItemCount };
+
+enum AiDirectorItem : i32 {
+    kAiDirectorItemDisplayNotes,
+    kAiDirectorItemForceInitLevel,
+    kAiDirectorItemDifficultyMax,
+    kAiDirectorItemCount
+};
+
+// The Cheat page's levels
+constexpr i32 kWeaponXpStateCount = 6;  // inactive (-1) and the levels 0..4
+constexpr i32 kDrcUpgradeMaxLevel = 5;  // past it the cheat goes back to inactive (-1)
+
+// The Display Mapping flag is a byte whose sign says off: 0x80 and up (CheatModes::kDisplayedMappingOff is 0xFF)
+constexpr i32 kDisplayedMappingLastOn = 0x7F;
+
+// The difficulty names the Ai Director rows show (0x101220E0: 1 Easy, 2 Medium, any other Hard) and the
+// Force Init Level's cycle (v % 3 + 1)
+constexpr i32 kDifficultyEasy = 1;
+constexpr i32 kDifficultyMedium = 2;
+constexpr i32 kDifficultyLevelCycle = 3;
+
+// The game flow's events the pause and Debug pages post
+constexpr i32 kEventResume = GameFlow::kEventResume;   // 0x13: back to play
+constexpr i32 kEventGameOver = GameFlow::kEventDeath;  // 0x15: game over (0x1019F8B0)
 
 CheatModes* modes() {
     Universe* universe = Universe::instance();
@@ -75,13 +200,15 @@ void PauseDebugMenu::show() {
     active_ = true;
     suspended_ = false;
     page_ = kList;
-    list_.reset(5);
+    list_.reset(kPauseItemCount);
 }
 
 void PauseDebugMenu::hide() {
     // 0x10123BA0: the selection back at 0, the controller's action set restored
-    if (active_)
+    if (active_) {
         if (PlayerManager* controller = PlayerManager::instance()) controller->actionSetSet(savedActionSet_);
+    }
+
     active_ = false;
     suspended_ = false;
     list_.selection = 0;
@@ -102,7 +229,7 @@ void PauseDebugMenu::update() {
     if (page_ == kOptions && DebugInput::pressed(DebugInput::kBack)) {
         // 0x10123390: B (0x201) leaves OPTIONS for the list (event 8)
         page_ = kList;
-        list_.reset(5);
+        list_.reset(kPauseItemCount);
         draw(page_);
 
         return;
@@ -116,21 +243,21 @@ std::string PauseDebugMenu::label(Page page, i32 item) const {
     // 0x10123C20
     if (page == kList) {
         static const char* const names[] = {"Resume", "Options", "Debug", "Cheat", "Restart"};
-        return item >= 0 && item < 5 ? names[item] : "";
+        return item >= 0 && item < kPauseItemCount ? names[item] : "";
     }
 
     switch (item) {
-        case 0:
+        case kOptionsItemInverseAim:
             return "Inverse Aim";
-        case 1:
+        case kOptionsItemPadType:
             return "Pad type : X360";  // 0x102DB2E0(0): the pad type of player 0; [I] the X360 pad
-        case 2:
-            return "BAD TARGET !!!";   // the GamePad's display target (0x10024240(0)): none on PC
-        case 3:
+        case kOptionsItemDisplayTarget:
+            return "BAD TARGET !!!";  // the GamePad's display target (0x10024240(0)): none on PC
+        case kOptionsItemForceUseDrc:
             return forceUseDrc_ ? "Force use DRC : YES" : "Force use DRC : NO";
-        case 4:
+        case kOptionsItemGyroscope:
             return "Use gyroscope : NO";  // the pad's +0x33A8 bit 0
-        case 5:
+        case kOptionsItemLanguage:
             return "Language";
         default:
             return "";
@@ -142,22 +269,22 @@ void PauseDebugMenu::confirm(Page page, i32 item) {
     GameFlow* flow = GameFlow::instance();
     if (page == kList) {
         switch (item) {
-            case 0:  // RESUME: the game flow's event 0x13
-                if (flow) flow->post(0x13);
+            case kPauseItemResume:  // RESUME: the game flow's event 0x13
+                if (flow) flow->post(kEventResume);
                 break;
-            case 1:  // OPTIONS: event 6 -> state 7
+            case kPauseItemOptions:  // OPTIONS: event 6 -> state 7
                 page_ = kOptions;
-                list_.reset(6);
+                list_.reset(kOptionsItemCount);
                 break;
-            case 2:  // DEBUG: events 9 and 0xB, 0x10123070: the Debug menu has the screen
+            case kPauseItemDebug:  // DEBUG: events 9 and 0xB, 0x10123070: the Debug menu has the screen
                 suspended_ = true;
                 owner_.debug().start();
                 break;
-            case 3:  // CHEAT: events 10 and 0xB, 0x10123040
+            case kPauseItemCheat:  // CHEAT: events 10 and 0xB, 0x10123040
                 suspended_ = true;
                 owner_.cheat().start();
                 break;
-            case 4:  // RESTART (0x10123C00): GF+0xD8 = 0, +0xD9 = 1 and the world reinit
+            case kPauseItemRestart:  // RESTART (0x10123C00): GF+0xD8 = 0, +0xD9 = 1 and the world reinit
                 if (flow) flow->debugRestart();
                 break;
         }
@@ -167,53 +294,71 @@ void PauseDebugMenu::confirm(Page page, i32 item) {
 
     // OPTIONS: only the DRC switch has a state to flip here (the pad type, the display target and the
     // gyroscope are the GamePad's: 0x102D8880, 0x102DF440, the pad object's +0x33A8)
-    if (item == 3) forceUseDrc_ = !forceUseDrc_;
+    if (item == kOptionsItemForceUseDrc) forceUseDrc_ = !forceUseDrc_;
 }
 
 void PauseDebugMenu::draw(Page page) const {
     // 0x101230A0 / 0x10123390: the title, the footer, the rows
     if (page == kList) {
-        DebugText::print(0.5f, 0.15f, kWhite, "PAUSE");
+        DebugText::print(kTitleX, kTitleY, kWhite, "PAUSE");
     } else {
-        DebugText::print(0.5f, 0.05f, kWhite, "Pause");
-        DebugText::print(0.5f, 0.15f, kWhite, "OPTIONS");
+        DebugText::print(kTitleX, kHeaderY, kWhite, "Pause");
+        DebugText::print(kTitleX, kTitleY, kWhite, "OPTIONS");
     }
 
     // 0x10123620: "Exit (Back & B)", "Confirm (A)" and, with the list, "Leave (Start)" ("Back (B)")
-    DebugText::print(0.1f, 0.9f, kWhite, "Exit (Back & B)");
-    DebugText::print(0.6f, 0.9f, kWhite, "Confirm (A)");
-    DebugText::print(0.8f, 0.9f, kWhite, page == kList ? "Leave (Start)" : "Back (B)");
+    DebugText::print(kFooterExitX, kFooterY, kWhite, "Exit (Back & B)");
+    DebugText::print(kFooterConfirmX, kFooterY, kWhite, "Confirm (A)");
+    DebugText::print(kFooterBackX, kFooterY, kWhite, page == kList ? "Leave (Start)" : "Back (B)");
 
     // 0x10123510: the rows from y = 0.3, 0.08 apart
-    f32 y = 0.3f;
-    for (i32 item = list_.first; item < list_.count; ++item, y += 0.08f)
-        DebugText::print(0.4f, y, item == list_.selection ? kSelected : kWhite, label(page, item));
+    f32 y = kRowsTopY;
+    for (i32 item = list_.first; item < list_.count; ++item, y += kPauseRowSpacing)
+        DebugText::print(kPauseRowX, y, item == list_.selection ? kSelected : kWhite, label(page, item));
 }
 
 namespace {
-std::array<bool, DebugInput::kCount> g_host{}, g_now{};
+std::array<bool, DebugInput::kCount> g_hostPresses{}, g_framePresses{};
 
-// The LyN pad masks (io::Interface vt+0xA4)
-constexpr u32 kMask[DebugInput::kCount] = {0x1000, 0x4000, 0x8000, 0x2000, 1, 2, 0x200, 4, 8, 0};
+// The LyN pad masks (io::Interface vt+0xA4), as listed in the header's DebugInput comment
+constexpr u32 kPadMaskA = 1;
+constexpr u32 kPadMaskB = 2;
+constexpr u32 kPadMaskX = 4;
+constexpr u32 kPadMaskY = 8;
+constexpr u32 kPadMaskStart = 0x200;
+constexpr u32 kPadMaskUp = 0x1000;
+constexpr u32 kPadMaskRight = 0x2000;
+constexpr u32 kPadMaskDown = 0x4000;
+constexpr u32 kPadMaskLeft = 0x8000;
+constexpr u32 kNoPadMask = 0;  // kFlyCombo is the host's key only: no pad mask reads it
+
+constexpr i32 kPadCount = 7;  // the pads io::Interface is asked about
+
+// The mask of each DebugInput::Button, in its order: up, down, left, right, confirm, back, start, X, Y, fly combo
+constexpr u32 kMask[DebugInput::kCount] = {kPadMaskUp, kPadMaskDown,  kPadMaskLeft, kPadMaskRight, kPadMaskA,
+                                           kPadMaskB,  kPadMaskStart, kPadMaskX,    kPadMaskY,     kNoPadMask};
 }  // namespace
 
-void DebugInput::hostPress(Button button) { g_host[button] = true; }
+void DebugInput::hostPress(Button button) { g_hostPresses[button] = true; }
 
 void DebugInput::frame() {
-    g_now = g_host;
-    g_host = {};
+    g_framePresses = g_hostPresses;
+    g_hostPresses = {};
     if (!g_io_Interface) return;
-    for (i32 pad = 0, n = 7; pad < n; ++pad) {
+
+    for (i32 pad = 0, padCount = kPadCount; pad < padCount; ++pad) {
         if (!g_io_Interface->padExists(pad)) continue;
-        for (u8 b = 0; b < kFlyCombo; ++b)  // (the pad's own LB + RB is action 1, read by the controller)
-            if (g_io_Interface->padJustPressed(pad, kMask[b])) g_now[b] = true;
+
+        for (u8 button = 0; button < kFlyCombo;
+             ++button)  // (the pad's own LB + RB is action 1, read by the controller)
+            if (g_io_Interface->padJustPressed(pad, kMask[button])) g_framePresses[button] = true;
     }
 }
 
-bool DebugInput::pressed(Button button) { return g_now[button]; }
+bool DebugInput::pressed(Button button) { return g_framePresses[button]; }
 
 namespace {
-std::vector<DebugTextLine> g_current, g_last;
+std::vector<DebugTextLine> g_currentLines, g_lastLines;
 }
 
 bool DebugText::available() {
@@ -224,15 +369,15 @@ bool DebugText::available() {
 
 void DebugText::print(f32 x, f32 y, u32 argb, const std::string& text) {
     if (!available()) return;
-    g_current.push_back({x, y, argb, text});
+    g_currentLines.push_back({x, y, argb, text});
 }
 
 void DebugText::beginFrame() {
-    g_last.swap(g_current);
-    g_current.clear();
+    g_lastLines.swap(g_currentLines);
+    g_currentLines.clear();
 }
 
-const std::vector<DebugTextLine>& DebugText::lastFrame() { return g_last; }
+const std::vector<DebugTextLine>& DebugText::lastFrame() { return g_lastLines; }
 
 namespace {
 
@@ -248,7 +393,7 @@ const Puppet* firstPersonPuppet() {
 void CheatMenu::start() {
     // 0x10124210 stores the pause menu's context and posts event 7; the page's enter (0x10125260)
     // starts the machine, shows state 6 and turns the Switch Weapons cheat on (+0x106E = 1)
-    if (CheatModes* c = modes()) c->switchWeapon = true;
+    if (CheatModes* cheats = modes()) cheats->switchWeapon = true;
     active_ = true;
     skip_ = true;
     list_.reset(kItems);
@@ -301,32 +446,32 @@ std::string CheatMenu::label(i32 item) const {
 
 std::string CheatMenu::value(i32 item) const {
     // 0x10124BE0
-    const CheatModes* c = modes();
-    if (!c) return "";
+    const CheatModes* cheats = modes();
+    if (!cheats) return "";
 
     switch (item) {
-        case 0:
+        case kCheatItemGodMode:
             return onOff(cheatProtected(firstPersonPuppet()));  // 0x101242B0
-        case 1:
-            return onOff(c->buddha);
-        case 2:
-            return onOff(c->invisible);
-        case 3:
-            return onOff(c->fly);
-        case 4:
-            return onOff(c->doubleSpeed);
-        case 5:
-            return onOff(c->ammoUnlimited);
-        case 6:
-            return onOff(c->adrenalinUnlimited);
-        case 7:
-            return onOff(c->switchWeapon);
-        case 8:
+        case kCheatItemBuddhaMode:
+            return onOff(cheats->buddha);
+        case kCheatItemInvisible:
+            return onOff(cheats->invisible);
+        case kCheatItemFlyMode:
+            return onOff(cheats->fly);
+        case kCheatItemSpeedMode:
+            return onOff(cheats->doubleSpeed);
+        case kCheatItemUnlimitedAmmo:
+            return onOff(cheats->ammoUnlimited);
+        case kCheatItemUnlimitedAdrenalin:
+            return onOff(cheats->adrenalinUnlimited);
+        case kCheatItemSwitchWeapons:
+            return onOff(cheats->switchWeapon);
+        case kCheatItemFullfillFeverMeter:
             return "";
-        case 9:
-            return onOff(c->staminaUnlimited);
-        case 10:
-            switch (c->weaponXPLevel) {
+        case kCheatItemUnlimitedStamina:
+            return onOff(cheats->staminaUnlimited);
+        case kCheatItemWeaponXpLevel:
+            switch (cheats->weaponXPLevel) {
                 case -1:
                     return "inactive";
                 case 0:
@@ -334,12 +479,12 @@ std::string CheatMenu::value(i32 item) const {
                 case 2:
                 case 3:
                 case 4:
-                    return "level " + std::to_string(c->weaponXPLevel);
+                    return "level " + std::to_string(cheats->weaponXPLevel);
                 default:
                     return "level > 4 (weird)";
             }
-        case 11:
-            switch (c->drcUpgradeLevel) {
+        case kCheatItemDrcUpgradeLevel:
+            switch (cheats->drcUpgradeLevel) {
                 case 0:
                     return "0 : NO DRC";
                 case 1:
@@ -364,8 +509,8 @@ std::string CheatMenu::value(i32 item) const {
                 default:
                     return "level not between 0 and 5 (ERROR !!!???)";
             }
-        case 12:
-            return onOff(c->forcePerk);
+        case kCheatItemForcePerkWeapon:
+            return onOff(cheats->forcePerk);
         default:
             return "Unknown selection";
     }
@@ -373,47 +518,49 @@ std::string CheatMenu::value(i32 item) const {
 
 void CheatMenu::change(i32 item) {
     // 0x101250B0
-    CheatModes* c = modes();
-    if (!c) return;
+    CheatModes* cheats = modes();
+    if (!cheats) return;
 
     switch (item) {
-        case 0:
-            c->god = !cheatProtected(firstPersonPuppet());
+        case kCheatItemGodMode:
+            cheats->god = !cheatProtected(firstPersonPuppet());
             break;  // +0x106B = (0x101242B0() == 0)
-        case 1:
-            c->buddha = !c->buddha;
+        case kCheatItemBuddhaMode:
+            cheats->buddha = !cheats->buddha;
             break;
-        case 2:
-            c->invisible = !c->invisible;
+        case kCheatItemInvisible:
+            cheats->invisible = !cheats->invisible;
             break;
-        case 3:
-            c->fly = !c->fly;
+        case kCheatItemFlyMode:
+            cheats->fly = !cheats->fly;
             break;
-        case 4:
-            c->doubleSpeed = !c->doubleSpeed;
+        case kCheatItemSpeedMode:
+            cheats->doubleSpeed = !cheats->doubleSpeed;
             break;
-        case 5:
-            c->ammoUnlimited = !c->ammoUnlimited;
+        case kCheatItemUnlimitedAmmo:
+            cheats->ammoUnlimited = !cheats->ammoUnlimited;
             break;
-        case 6:
-            c->adrenalinUnlimited = !c->adrenalinUnlimited;
+        case kCheatItemUnlimitedAdrenalin:
+            cheats->adrenalinUnlimited = !cheats->adrenalinUnlimited;
             break;
-        case 7:
-            c->switchWeapon = !c->switchWeapon;
+        case kCheatItemSwitchWeapons:
+            cheats->switchWeapon = !cheats->switchWeapon;
             break;
-        case 9:
-            c->staminaUnlimited = !c->staminaUnlimited;
+        case kCheatItemUnlimitedStamina:
+            cheats->staminaUnlimited = !cheats->staminaUnlimited;
             break;
-        case 10:
-            c->weaponXPLevel = (c->weaponXPLevel + 2) % 6 - 1;
+        case kCheatItemWeaponXpLevel:
+            cheats->weaponXPLevel = (cheats->weaponXPLevel + 2) % kWeaponXpStateCount - 1;
             break;  // -1, 0..4
-        case 11:
+        case kCheatItemDrcUpgradeLevel:
             // +0x107C + 1, past 5 back to -1; 0x10124250 stores it and 0x1019A390 re-tells the GamePad's
             // applications (which read the player's own level)
-            c->drcUpgradeLevel = c->drcUpgradeLevel + 1 > 5 ? -1 : c->drcUpgradeLevel + 1;
+            cheats->drcUpgradeLevel =
+                cheats->drcUpgradeLevel + 1 > kDrcUpgradeMaxLevel ? -1 : cheats->drcUpgradeLevel + 1;
+
             break;
-        case 12:
-            c->forcePerk = !c->forcePerk;
+        case kCheatItemForcePerkWeapon:
+            cheats->forcePerk = !cheats->forcePerk;
             break;
         default:
             break;  // 8 (Fullfill Fever meter) has no case
@@ -423,32 +570,37 @@ void CheatMenu::change(i32 item) {
 void CheatMenu::draw() const {
     // 0x101244A0: the title; 0x101248A0: the footer; 0x101246B0: the rows from y = 0.3, 0.04 apart, the
     // label at x = 0.2, the value at x = 0.6, a marker column at x = 0.9
-    DebugText::print(0.5f, 0.05f, kWhite, "Pause");
-    DebugText::print(0.5f, 0.15f, kWhite, "CHEAT");
-    DebugText::print(0.1f, 0.9f, kWhite, "Exit (Back & A)");
-    DebugText::print(0.6f, 0.9f, kWhite, "Confirm (A)");
-    DebugText::print(0.8f, 0.9f, kWhite, "Change (B)");
-    f32 y = 0.3f;
-    for (i32 item = list_.first; item < list_.count; ++item, y += 0.04f) {
+    DebugText::print(kTitleX, kHeaderY, kWhite, "Pause");
+    DebugText::print(kTitleX, kTitleY, kWhite, "CHEAT");
+    DebugText::print(kFooterExitX, kFooterY, kWhite, "Exit (Back & A)");
+    DebugText::print(kFooterConfirmX, kFooterY, kWhite, "Confirm (A)");
+    DebugText::print(kFooterBackX, kFooterY, kWhite, "Change (B)");
+
+    f32 y = kRowsTopY;
+    for (i32 item = list_.first; item < list_.count; ++item, y += kCheatRowSpacing) {
         const bool selected = item == list_.selection;
-        DebugText::print(0.9f, y, kWhite, " |");
-        if (selected) DebugText::print(0.9f, y, kWhite, "O");
-        DebugText::print(0.2f, y, selected ? kSelected : kWhite, label(item));
-        DebugText::print(0.6f, y, selected ? kSelected : kWhite, value(item));
+        DebugText::print(kMarkerX, y, kWhite, " |");
+        if (selected) DebugText::print(kMarkerX, y, kWhite, "O");
+        DebugText::print(kLabelX, y, selected ? kSelected : kWhite, label(item));
+        DebugText::print(kValueX, y, selected ? kSelected : kWhite, value(item));
     }
 }
 
 namespace {
 
 // 0x101220E0: the difficulty's name
-const char* levelName(i32 level) { return level == 1 ? "Easy" : level == 2 ? "Medium" : "Hard"; }
+const char* levelName(i32 level) {
+    if (level == kDifficultyEasy) return "Easy";
+    if (level == kDifficultyMedium) return "Medium";
+    return "Hard";
+}
 }  // namespace
 
 void DebugMenu::start() {
     // 0x10124210 on this menu: the context stored, event 7 posted -> the page's enter
     active_ = true;
     enter(kTop);  // (updated before the pause menu: its opening press is over by its next update)
-    draw();  // (no frame without the page's text)
+    draw();       // (no frame without the page's text)
 }
 
 void DebugMenu::stop() { active_ = false; }
@@ -457,17 +609,17 @@ i32 DebugMenu::itemCount(Page page) {
     // 0x10121F00 .. 0x10122110's thunks (the pages' enter): the item counts
     switch (page) {
         case kTop:
-            return 5;
+            return kTopItemCount;
         case kGeneral:
-            return 8;
+            return kGeneralItemCount;
         case kDifficulty:
-            return 3;
+            return kDifficultyItemCount;
         case kDisplay:
-            return 10;
+            return kDisplayItemCount;
         case kTracking:
-            return 3;
+            return kTrackingItemCount;
         case kAiDirector:
-            return 3;
+            return kAiDirectorItemCount;
     }
 
     return 0;
@@ -512,7 +664,7 @@ std::string DebugMenu::label(Page page, i32 item) const {
     switch (page) {
         case kTop: {
             static const char* const names[] = {"General", "Difficulty", "Display", "Tracking", "Ai Director"};
-            return item >= 0 && item < 5 ? names[item] : "";
+            return item >= 0 && item < kTopItemCount ? names[item] : "";
         }
         case kGeneral: {
             static const char* const names[] = {"Re-init Map",
@@ -524,11 +676,11 @@ std::string DebugMenu::label(Page page, i32 item) const {
                                                 "Start AutoTest (unavailable)",
                                                 "Can spray paint offline"};
 
-            return item >= 0 && item < 8 ? names[item] : "";
+            return item >= 0 && item < kGeneralItemCount ? names[item] : "";
         }
         case kDifficulty: {
             static const char* const names[] = {"Difficulty Min", "Difficulty Max", "Player Level"};
-            return item >= 0 && item < 3 ? names[item] : "";
+            return item >= 0 && item < kDifficultyItemCount ? names[item] : "";
         }
         case kDisplay: {
             static const char* const names[] = {"Display Debug Help",
@@ -542,17 +694,17 @@ std::string DebugMenu::label(Page page, i32 item) const {
                                                 "Display Score updates",
                                                 "Display Enemy Count"};
 
-            return item >= 0 && item < 10 ? names[item] : "";
+            return item >= 0 && item < kDisplayItemCount ? names[item] : "";
         }
         case kTracking: {
-            if (item == 0) return "Curves";
-            if (item == 1) return "Statistics";
-            if (item == 2) return animTracker() ? "Anim [X]" : "Anim [ ]";
+            if (item == kTrackingItemCurves) return "Curves";
+            if (item == kTrackingItemStatistics) return "Statistics";
+            if (item == kTrackingItemAnim) return animTracker() ? "Anim [X]" : "Anim [ ]";
             return "";
         }
         case kAiDirector: {
             static const char* const names[] = {"Display notes", "Force Init Level", "Difficulty Max"};
-            return item >= 0 && item < 3 ? names[item] : "";
+            return item >= 0 && item < kAiDirectorItemCount ? names[item] : "";
         }
     }
 
@@ -560,25 +712,25 @@ std::string DebugMenu::label(Page page, i32 item) const {
 }
 
 bool DebugMenu::animTracker() const {
-    const CheatModes* c = modes();
-    return c && c->animTracker;
+    const CheatModes* cheats = modes();
+    return cheats && cheats->animTracker;
 }
 
 std::string DebugMenu::value(Page page, i32 item) const {
     // 0x101221C0
-    const CheatModes* c = modes();
+    const CheatModes* cheats = modes();
     const GameFlow* flow = GameFlow::instance();
-    if (!c) return "";
+    if (!cheats) return "";
     if (page == kGeneral) {
         switch (item) {
-            case 2:
-                return onOff(c->allowBonus);
-            case 3:
+            case kGeneralItemAllowBonus:
+                return onOff(cheats->allowBonus);
+            case kGeneralItemActivateRts:
                 return onOff(flow && (flow->flags() & GameFlow::kFlagMultiplayer));  // GF+0x84 bit 6
-            case 4:
+            case kGeneralItemUnlockAll:
                 return "Unavailable";
-            case 7:
-                return onOff(c->sprayPaintOffline);
+            case kGeneralItemSprayPaintOffline:
+                return onOff(cheats->sprayPaintOffline);
             default:
                 return "";
         }
@@ -586,26 +738,26 @@ std::string DebugMenu::value(Page page, i32 item) const {
 
     if (page == kDisplay) {
         switch (item) {
-            case 0:
-                return onOff(c->feedbackDisplay);
-            case 1:
-                return onOff(c->hudDisplay);
-            case 2:
-                return onOff(c->drcDisplay);
-            case 3:
-                return onOff(c->lookAtHud);
-            case 4:
-                return onOff(c->padMotionInfo);
-            case 5:
-                return c->displayedMapping > 0x7F ? "Off" : "On";  // (the byte's sign)
-            case 6:
-                return onOff(c->weaponsXP);
-            case 7:
-                return onOff(c->drcTouch);
-            case 8:
-                return onOff(c->scoreUpdates);
-            case 9:
-                return onOff(c->enemyCount);
+            case kDisplayItemDebugHelp:
+                return onOff(cheats->feedbackDisplay);
+            case kDisplayItemHud:
+                return onOff(cheats->hudDisplay);
+            case kDisplayItemDrcViewport:
+                return onOff(cheats->drcDisplay);
+            case kDisplayItemLookAtHud:
+                return onOff(cheats->lookAtHud);
+            case kDisplayItemPadMotionInfo:
+                return onOff(cheats->padMotionInfo);
+            case kDisplayItemMapping:
+                return cheats->displayedMapping > kDisplayedMappingLastOn ? "Off" : "On";  // (the byte's sign)
+            case kDisplayItemWeaponsXp:
+                return onOff(cheats->weaponsXP);
+            case kDisplayItemDrcTouch:
+                return onOff(cheats->drcTouch);
+            case kDisplayItemScoreUpdates:
+                return onOff(cheats->scoreUpdates);
+            case kDisplayItemEnemyCount:
+                return onOff(cheats->enemyCount);
             default:
                 return "";
         }
@@ -616,12 +768,12 @@ std::string DebugMenu::value(Page page, i32 item) const {
         // 0x1029B3A0 (its tuning's +0x398 / +0x39C against its +0x264, which start() zeroes; the tuning is
         // the data's and the director isn't mirrored: [I] "Medium", docs/deviations.md T346)
         switch (item) {
-            case 0:
+            case kAiDirectorItemDisplayNotes:
                 return onOff(displayNotes_);
-            case 1:
+            case kAiDirectorItemForceInitLevel:
                 return levelName(forceInitLevel_);
-            case 2:
-                return levelName(2);
+            case kAiDirectorItemDifficultyMax:
+                return levelName(kDifficultyMedium);
             default:
                 return "";
         }
@@ -632,26 +784,26 @@ std::string DebugMenu::value(Page page, i32 item) const {
 
 void DebugMenu::pick(Page page, i32 item) {
     // 0x10122740
-    CheatModes* c = modes();
+    CheatModes* cheats = modes();
     GameFlow* flow = GameFlow::instance();
-    if (!c) return;
+    if (!cheats) return;
     switch (page) {
         case kTop:
             // events 8, 9, 10, 0xB, 0xF -> the pages
             switch (item) {
-                case 0:
+                case kTopItemGeneral:
                     enter(kGeneral);
                     break;
-                case 1:
+                case kTopItemDifficulty:
                     enter(kDifficulty);
                     break;
-                case 2:
+                case kTopItemDisplay:
                     enter(kDisplay);
                     break;
-                case 3:
+                case kTopItemTracking:
                     enter(kTracking);
                     break;
-                case 4:
+                case kTopItemAiDirector:
                     enter(kAiDirector);
                     break;
             }
@@ -659,30 +811,31 @@ void DebugMenu::pick(Page page, i32 item) {
             break;
         case kGeneral:
             switch (item) {
-                case 0:
+                case kGeneralItemReinitMap:
                     g_AIFunctionTable->WOR_Reinit();
                     break;  // the world's reinit
-                case 1:
+                case kGeneralItemKillAllBunnies:
                     // FUN_1002FC90 (the AI manager's +0x54) and 0x102928A0: every registered enemy's object
                     // is asked to be destroyed
-                    if (EnemyManager* enemies = EnemyManager::instance())
+                    if (EnemyManager* enemies = EnemyManager::instance()) {
                         for (const EnemyManager::Enemy& enemy : enemies->alive())
                             if (enemy.object) g_AIFunctionTable->OBJ_DestroyRequest(enemy.object);
+                    }
 
                     break;
-                case 2:
-                    c->allowBonus = !c->allowBonus;
+                case kGeneralItemAllowBonus:
+                    cheats->allowBonus = !cheats->allowBonus;
                     break;
-                case 3:
+                case kGeneralItemActivateRts:
                     // 0x10122A90: GF+0x84 ^= 0x40 (the versus flag), then the world's reinit
                     if (flow) flow->flagsToggle(GameFlow::kFlagMultiplayer);
                     g_AIFunctionTable->WOR_Reinit();
                     break;
-                case 5:
-                    if (flow) flow->post(0x15);
+                case kGeneralItemForceGameOver:
+                    if (flow) flow->post(kEventGameOver);
                     break;  // 0x1019F8B0: the game flow's event 0x15 (game over)
-                case 7:
-                    c->sprayPaintOffline = !c->sprayPaintOffline;
+                case kGeneralItemSprayPaintOffline:
+                    cheats->sprayPaintOffline = !cheats->sprayPaintOffline;
                     break;
                 default:
                     break;  // 4 (no case), 6 (AutoTest: unavailable)
@@ -691,39 +844,40 @@ void DebugMenu::pick(Page page, i32 item) {
             break;
         case kDisplay:
             switch (item) {
-                case 0:
-                    c->feedbackDisplay = !c->feedbackDisplay;
+                case kDisplayItemDebugHelp:
+                    cheats->feedbackDisplay = !cheats->feedbackDisplay;
                     break;
-                case 1:
-                    c->hudDisplay = !c->hudDisplay;
+                case kDisplayItemHud:
+                    cheats->hudDisplay = !cheats->hudDisplay;
                     break;
-                case 2:
-                    c->drcDisplay = !c->drcDisplay;
+                case kDisplayItemDrcViewport:
+                    cheats->drcDisplay = !cheats->drcDisplay;
                     break;
-                case 3:
-                    c->lookAtHud = !c->lookAtHud;
+                case kDisplayItemLookAtHud:
+                    cheats->lookAtHud = !cheats->lookAtHud;
                     break;
-                case 4:
-                    c->padMotionInfo = !c->padMotionInfo;
+                case kDisplayItemPadMotionInfo:
+                    cheats->padMotionInfo = !cheats->padMotionInfo;
                     break;
-                case 5:
-                    c->displayedMapping = c->displayedMapping > 0x7F ? 0 : 0xFF;
+                case kDisplayItemMapping:
+                    cheats->displayedMapping =
+                        cheats->displayedMapping > kDisplayedMappingLastOn ? 0 : CheatModes::kDisplayedMappingOff;
                     break;
-                case 6:
-                    c->weaponsXP = !c->weaponsXP;
+                case kDisplayItemWeaponsXp:
+                    cheats->weaponsXP = !cheats->weaponsXP;
                     break;
-                case 7:
-                    c->drcTouch = !c->drcTouch;
+                case kDisplayItemDrcTouch:
+                    cheats->drcTouch = !cheats->drcTouch;
                     break;
-                case 8:
+                case kDisplayItemScoreUpdates:
                     // (no break in the DLL: Display Score updates flips +0x108B and then falls into the next
                     // case, which flips Display Enemy Count, +0x1080, too)
-                    c->scoreUpdates = !c->scoreUpdates;
-                    c->enemyCount = !c->enemyCount;
+                    cheats->scoreUpdates = !cheats->scoreUpdates;
+                    cheats->enemyCount = !cheats->enemyCount;
 
                     break;
-                case 9:
-                    c->enemyCount = !c->enemyCount;
+                case kDisplayItemEnemyCount:
+                    cheats->enemyCount = !cheats->enemyCount;
                     break;
             }
 
@@ -731,14 +885,15 @@ void DebugMenu::pick(Page page, i32 item) {
         case kTracking:
             // Curves / Statistics post the events that open the tracking graphs (0x1028B6B0 ...: not
             // mirrored); Anim toggles +0x108A
-            if (item == 2) c->animTracker = !c->animTracker;
+            if (item == kTrackingItemAnim) cheats->animTracker = !cheats->animTracker;
             break;
         case kAiDirector:
             // 0x10122740's case 0xF: item 0 flips +0x27C ((v + 1) & 0x80000001: 0 or 1); item 1 steps +0x27D
             // through 1 Easy, 2 Medium, 3 Hard (v % 3 + 1: from the constructor's 100 it goes to 2); item 2 has
             // no case
-            if (item == 0) displayNotes_ = !displayNotes_;
-            if (item == 1) forceInitLevel_ = u8(forceInitLevel_ % 3 + 1);
+            if (item == kAiDirectorItemDisplayNotes) displayNotes_ = !displayNotes_;
+            if (item == kAiDirectorItemForceInitLevel)
+                forceInitLevel_ = u8(forceInitLevel_ % kDifficultyLevelCycle + 1);
 
             break;
         case kDifficulty:
@@ -752,27 +907,31 @@ void DebugMenu::draw() const {
     // pages), the rows (0x10121F20: label at x = 0.2, value at x = 0.6, from y = 0.3, 0.06 apart),
     // the footer (0x10122030)
     if (page_ == kTop) {
-        DebugText::print(0.5f, 0.05f, kWhite, "Pause");
-        DebugText::print(0.5f, 0.15f, kWhite, "DEBUG");
+        DebugText::print(kTitleX, kHeaderY, kWhite, "Pause");
+        DebugText::print(kTitleX, kTitleY, kWhite, "DEBUG");
     } else {
-        DebugText::print(0.5f, 0.05f, kWhite, "Pause -> Debug");
+        DebugText::print(kTitleX, kHeaderY, kWhite, "Pause -> Debug");
+
+        // (the last arm, "DIFFICULTY", is also what the Ai Director page prints: it has no arm of its own. The
+        // ternary chain stays: an if chain compiles to other instructions, checked with cleanup_tucheck.py)
         const char* title = page_ == kGeneral      ? "GENERAL"
                             : page_ == kDifficulty ? "DIFFICULTY"
                             : page_ == kDisplay    ? "DISPLAY"
                             : page_ == kTracking   ? "TRACKING"
                                                    : "DIFFICULTY";
 
-        DebugText::print(0.5f, 0.15f, kWhite, title);
+        DebugText::print(kTitleX, kTitleY, kWhite, title);
     }
 
-    DebugText::print(0.1f, 0.9f, kWhite, "Exit (Back & B)");
-    DebugText::print(0.6f, 0.9f, kWhite, "Confirm (A)");
-    DebugText::print(0.8f, 0.9f, kWhite, "Back (B)");
-    f32 y = 0.3f;
-    for (i32 item = list_.first; item < list_.count; ++item, y += 0.06f) {
+    DebugText::print(kFooterExitX, kFooterY, kWhite, "Exit (Back & B)");
+    DebugText::print(kFooterConfirmX, kFooterY, kWhite, "Confirm (A)");
+    DebugText::print(kFooterBackX, kFooterY, kWhite, "Back (B)");
+
+    f32 y = kRowsTopY;
+    for (i32 item = list_.first; item < list_.count; ++item, y += kDebugRowSpacing) {
         const bool selected = item == list_.selection;
-        DebugText::print(0.2f, y, selected ? kSelected : kWhite, label(page_, item));
-        DebugText::print(0.6f, y, kWhite, value(page_, item));
+        DebugText::print(kLabelX, y, selected ? kSelected : kWhite, label(page_, item));
+        DebugText::print(kValueX, y, kWhite, value(page_, item));
     }
 }
 

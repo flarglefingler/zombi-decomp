@@ -5,11 +5,14 @@
 
 #include "Gear/Types.h"
 
-// MenuControls (header): MenuList.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   menu_input.h                   (no class of its own)
-//   menu_list.h                    MenuList
+// What every PC menu page shares: the input reader, the row list and the HUD_MENU events.
+//   - menuInputRead() reads the menu's input from the keyboard, the pads and the mouse and gives one MenuCode
+//     (the DLL's 0x10009A60).
+//   - MenuList is the row list a page fills and shows as displaySoloMultiEvent (0x100060C0 and 0x10006550).
+//   - the menu* free functions send the small HUD_MENU events (text, cues, popups, value strips) that the pages
+//     build the same way every time.
+// Was: menu_input.h (no class of its own), menu_list.h (MenuList).
+// Specified in docs/gameplay/flow/front_end.md (sections 2 and 3).
 
 namespace Rabbids {
 
@@ -30,14 +33,23 @@ enum MenuCode : i32 {
     kMenuLeft = 7,        // Left, pad left / left stick left
     kMenuStickDown = 8,   // the right stick down (+ 1)
     kMenuStickUp = 9,     // the right stick up (− 1)
-    kMenuStickRight = 10,
-    kMenuStickLeft = 11,
+    kMenuStickRight = 10,  // the right stick right
+    kMenuStickLeft = 11,   // the right stick left
     kMenuClickValue = 0xC,  // a click right of a row's label (its value)
     kMenuClickLabel = 0xD,  // a click on a row's label
     kMenuScrollUp = 0xE,    // a click beside a list of more than eight rows, in the upper half
     kMenuScrollDown = 0xF,  // ... in the lower half
     kMenuDelete = 0x10,     // Delete, pad Y
     kMenuPadX = 0x11,       // pad X
+};
+
+// The mask bits of menuInputRead's last argument: the devices that call may read, tried in the order keyboard,
+// the menu's own controller, the pads, the mouse (0x10009A60).
+enum MenuInputDevice : u32 {
+    kMenuInputMouse = 1,       // the popup's buttons (0x100081F0), then the rows (0x10007F70)
+    kMenuInputController = 2,  // the menu's own controller (0x10007270)
+    kMenuInputKeyboard = 4,    // 0x10007D40
+    kMenuInputPads = 8,        // 0x100079B0
 };
 
 // 0x10009A60(selection, count, timer, zones, mask, device, pad): the code. `selection` moves with
@@ -47,7 +59,7 @@ enum MenuCode : i32 {
 // 0.2 s, and a move resets it. `zones` (its fourth argument) makes a click left or right of a
 // row's right edge give 0xD or 0xC. The pointer is drawn (STR "/FFFFFFFF/+") once any input has
 // given a code: the menu's flag +0xCC (0x101A6CE0 / 0x101AFED0), set by the first code, keeps it.
-i32 menuInputRead(i32* selection, u32 count, f32* timer, bool zones, u32 mask);
+i32 menuInputRead(i32* selection, u32 count, f32* timer, bool zones, u32 mask);  // `mask`: MenuInputDevice bits
 
 // The PC menus' row list and the HUD_MENU events built from it (docs/gameplay/flow/front_end.md 3).
 // The pages fill a list on the stack (0x100060C0), one row at a time (0x100062E0, the remap's
@@ -58,6 +70,12 @@ i32 menuInputRead(i32* selection, u32 count, f32* timer, bool zones, u32 mask);
 class MenuList {
 public:
     static constexpr u32 kRows = 32;  // 0x20 entries (0x10006550 copies all of them)
+
+    // The footer's default buttons (0x100060C0): BACK is style 4 with text rank 0x52, OK style 5 with rank 99
+    static constexpr i32 kBackButtonStyle = 4;
+    static constexpr i32 kBackButtonRank = 0x52;
+    static constexpr i32 kOkButtonStyle = 5;
+    static constexpr i32 kOkButtonRank = 99;
 
     // 0x100060C0: empty, the footer BACK (style 4, rank 0x52) and OK (style 5, rank 99)
     MenuList();
@@ -101,8 +119,8 @@ private:
     std::array<std::string, kRows> keys_{};         // +0x90
     std::array<std::string, kRows> descriptions_{}; // +0x110
     std::array<i32, kRows> actions_{};              // +0x190
-    std::array<i32, 3> buttonStyles_{4, 5, 0};      // +0x210
-    std::array<i32, 3> buttonRanks_{0x52, 99, 0};   // +0x21C
+    std::array<i32, 3> buttonStyles_{kBackButtonStyle, kOkButtonStyle, 0};  // +0x210
+    std::array<i32, 3> buttonRanks_{kBackButtonRank, kOkButtonRank, 0};     // +0x21C
 };
 
 // 0x100063E0: the action of the shown list's row (DAT_1035C1B8). [I] The DLL's list is a stack
