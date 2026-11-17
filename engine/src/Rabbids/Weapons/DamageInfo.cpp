@@ -4,10 +4,25 @@
 
 #include "Rabbids/Entity/Entity.h"
 #include "Rabbids/Library/Library.h"
+#include "Rabbids/Math/Vector.h"
+#include "Rabbids/Reflection/Reflection.h"
+
+// DamageInfo.cpp: the damage message (the "paf") and the weapon attack record.
+//   the paf listeners   the list of {modifier, instance, method} records, pafListenerAdd / pafListenerRemove, and
+//                       pafMessageSend, which builds a DamageInfo and hands it to every listener of the modifier
+//                       (docs/gameplay/melee.md 5.2); the list is one of the engine's users (Users)
+//   AttackType          (rabbids::AttackType) what one attack of a weapon does, read from its reflected fields
+//                       (docs/gameplay/melee.md 2.2)
+// Was: DamageInfo.cpp (originally paf.cpp), attack_type.cpp.
 
 namespace Rabbids {
 
 namespace {
+
+// The events the list asks the user manager for (0x1000ED60): the world's reinit (4) and a modifier's destruction
+// (0x8000000), 0x8000004 together
+constexpr u32 kListenerEvents =
+    LyNUserManagerInterface::kWorldReinitBegin | LyNUserManagerInterface::kModifierDestroyed;
 
 // DAT_1035C364's list: 12-byte records {the target modifier, the instance, its method}
 struct Listener {
@@ -17,8 +32,8 @@ struct Listener {
 };
 
 std::vector<Listener>& listeners() {
-    static std::vector<Listener> l;
-    return l;
+    static std::vector<Listener> list;
+    return list;
 }
 
 // The list as one of the engine's users (its vtable 0x1031AF00)
@@ -31,27 +46,27 @@ public:
     // vt+0x30 (0x10010BD0), event 0x8000000: every record of the destroyed modifier taken out, each
     // replaced by the last one (which is then checked in its place)
     void modifierDestroyed(MDF* modifier) override {
-        std::vector<Listener>& l = listeners();
-        for (size_t i = 0; i < l.size();) {
-            if (l[i].target != modifier) {
+        std::vector<Listener>& list = listeners();
+        for (size_t i = 0; i < list.size();) {
+            if (list[i].target != modifier) {
                 ++i;
                 continue;
             }
 
-            l[i] = l.back();
-            l.pop_back();
+            list[i] = list.back();
+            list.pop_back();
         }
     }
 };
 
 Users& users() {
-    static Users u;
-    return u;
+    static Users instance;
+    return instance;
 }
 
 std::vector<DamageInfo>& sent() {
-    static std::vector<DamageInfo> s;
-    return s;
+    static std::vector<DamageInfo> pafs;
+    return pafs;
 }
 
 }  // namespace
@@ -70,28 +85,30 @@ void pafListenerAdd(MDF* target, ai::Model* instance, PafCallback callback) {
 
 void pafListenersRegister() {
     // 0x1000ED60: (g_LyNUserManagerInterface vt+0xC)(DAT_1035C364, 0x8000004)
-    if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->userAdd(&users(), 0x8000004);
+    if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->userAdd(&users(), kListenerEvents);
 }
 
 size_t pafListenerCount(MDF* target, ai::Model* instance, PafCallback callback) {
-    size_t n = 0;
-    for (const Listener& r : listeners())
-        if (r.target == target && r.instance == instance && r.callback == callback) ++n;
-    return n;
+    size_t count = 0;
+    for (const Listener& listener : listeners()) {
+        if (listener.target == target && listener.instance == instance && listener.callback == callback) ++count;
+    }
+
+    return count;
 }
 
 void pafListenerRemove(MDF* target, ai::Model* instance, PafCallback callback) {
     // 0x10010840: the first record equal to {target, instance, method} (0x10010420) erased
-    std::vector<Listener>& l = listeners();
-    auto it = std::find_if(l.begin(), l.end(), [&](const Listener& r) {
-        return r.target == target && r.instance == instance && r.callback == callback;
+    std::vector<Listener>& list = listeners();
+    auto it = std::find_if(list.begin(), list.end(), [&](const Listener& listener) {
+        return listener.target == target && listener.instance == instance && listener.callback == callback;
     });
 
-    if (it != l.end()) l.erase(it);
+    if (it != list.end()) list.erase(it);
 }
 
 void pafMessageSend(MDF* target, u32 type, Gear::Vec3 dir, f32 damage, f32 impulse, Entity* sender, Gear::Vec3 pos,
-                    i32 weaponType, i32 f2C, i32 f30, const DamageInfoBodyPart& part, OBJRef* f50) {
+                    i32 weaponType, i32 field2C, i32 field30, const DamageInfoBodyPart& part, OBJRef* objectRef) {
     // 0x10010780 -> 0x10010500: the message (its records the one part), the sender's handle
     // (0x1025C820: 0x10259B20 when there's one)
     DamageInfo paf;
@@ -102,24 +119,41 @@ void pafMessageSend(MDF* target, u32 type, Gear::Vec3 dir, f32 damage, f32 impul
     paf.impulse = impulse;
     paf.pos = pos;
     paf.weaponType = weaponType;
-    paf.f2C = f2C;
-    paf.f30 = f30;
+    paf.f2C = field2C;
+    paf.f30 = field30;
     if (sender) paf.sender = sender->handle();
     paf.parts.push_back(part);
-    paf.f50 = f50;
+    paf.f50 = objectRef;
     sent().push_back(paf);
 
     // Every listener of that modifier, the list's count read again each time
     for (size_t i = 0; i < listeners().size(); i++) {
-        const Listener r = listeners()[i];
-        if (r.target == target) r.callback(r.instance, paf);
+        const Listener listener = listeners()[i];
+        if (listener.target == target) listener.callback(listener.instance, paf);
     }
 }
 
 std::vector<DamageInfo> pafsTake() {
-    std::vector<DamageInfo> s = std::move(sent());
+    std::vector<DamageInfo> taken = std::move(sent());
     sent().clear();
-    return s;
+    return taken;
+}
+
+AttackType::AttackType(const reflx::View& values) {
+    // 0x1004D5C0's fields
+    Tuning tuning(values, "rabbids::AttackType");
+    shootAnimTimerBeforeSkip = tuning.f("m_ShootAnimTimer_BeforeSkip");
+    shootAnimTimerBeforeSkipWithPerk = tuning.f("m_ShootAnimTimer_BeforeSkip_WithPerk");
+    firingAnimationSpeed = tuning.f("m_Firing_AnimationSpeed");
+    reloadingDuration = tuning.f("m_Reloading_Duration");
+    reloadingAnimationSpeed = tuning.f("m_Reloading_AnimationSpeed");
+    chargingDuration = tuning.f("m_Charging_Duration");
+    shootIsContinue = tuning.b("m_ShootIsContinue");
+    damageCoefByDistance = curveGet(tuning.key("m_Damage_CoefByDistance"));
+    damageNormal = tuning.f("m_Damage_Normal");
+    damageNormalPerk = tuning.f("m_Damage_Normal_Perk");
+    penetrationReduction = tuning.f("m_Damage_PenetrationPercentReductionAfterFirst");
+    physicsImpulse = tuning.f("m_PhysicsImpulse");
 }
 
 }  // namespace Rabbids

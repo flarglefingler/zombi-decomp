@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Rabbids/Weapons/DamageInfo.h"
-#include "Rabbids/Weapons/Projectiles/projectile_throwing.h"
+#include "Rabbids/Weapons/Projectiles/ProjectileKinds.h"
 
 namespace physics {
 class Entity;

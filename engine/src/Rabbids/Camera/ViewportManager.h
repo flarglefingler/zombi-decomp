@@ -18,6 +18,10 @@
 // camera's matrix and the sound's listeners at the frame's end (event 0x1000000, 0x102E0C10). The
 // player's puppets ask it which kinds of view a camera is in and in which views (0x102DF700,
 // 0x102DF620). docs/player.md, Camera, The views.
+// Its code is in two files: ViewportManager.cpp (the views, the focal, the frame end, the cinematic cameras'
+// screens; built with -ffp-contract=off) and ViewportManagerLayout.cpp (the layout, its parts and the display
+// modes). Was: viewport_manager.cpp (ViewportManager.cpp), viewport_manager_display.cpp and
+// viewport_manager_layout.cpp (ViewportManagerLayout.cpp).
 namespace Rabbids {
 
 class CAM_BaseCamera;
@@ -39,6 +43,29 @@ struct View {
 class ViewportManager final : public ai::Model {
 public:
     static constexpr const char* kClassName = "rabbids::ViewportManager";
+
+    // The engine's four views (View::index; views_ is in this order of index, 0x102DF130): the TV's, the GamePad's
+    // picture in picture, its main view and its second (0x102DF440)
+    static constexpr size_t kViewCount = 4;
+    static constexpr size_t kViewTv = 0;
+    static constexpr size_t kViewPip = 1;
+    static constexpr size_t kViewMain = 2;
+    static constexpr size_t kViewSecond = 3;
+
+    // The views' kinds (View::kind, 0x102E0040): the TV's, the GamePad's (main and picture in picture), the second
+    // GamePad view's, and none
+    static constexpr i32 kKindTv = 0;
+    static constexpr i32 kKindGamePad = 1;
+    static constexpr i32 kKindGamePadSecond = 2;
+    static constexpr i32 kKindNone = 3;
+
+    // The screens a camera is put on (CAM_BaseCamera::displayTarget, 0x102DFBE0): 0 view 0, 1 views 2, 1 and 3
+    // (the GamePad), 2 view 2 with the GamePad flag; the manager keeps a slot for a camera of its own for each of
+    // kScreenCount (screenCameras_, 0x102DF9E0)
+    static constexpr i32 kScreenTv = 0;
+    static constexpr i32 kScreenGamePad = 1;
+    static constexpr i32 kScreenGamePadSecond = 2;
+    static constexpr size_t kScreenCount = 4;
 
     // 0x102DF130: the global, the four views ({0, 0}, {1, 1}, {2, 2}, {3, 3}, no camera, no player,
     // no rank), the user manager's listener on event 0x1000000, the GamePad scale 1, the picture
@@ -86,8 +113,11 @@ public:
     // +0x8C: 2 an application is ready (DRCApplication::ready, 0x101CF0B0, which clears 4); 1 the
     // game players' cameras left out of the layout; the display modes test 6
     u32 flags = 0;
+    static constexpr u32 kFlagCamerasLeftOut = 1;
+    static constexpr u32 kFlagApplicationReady = 2;
+    static constexpr u32 kFlagCleared = 4;  // [I] named by use: the bit DRCApplication::ready clears
 
-    const std::array<View, 4>& views() const { return views_; }
+    const std::array<View, kViewCount>& views() const { return views_; }
 
     // The GamePad's main view's scale (+0x38) and origin (+0x44, +0x48), which the touch's positions
     // on the GamePad's screen read (0x10196D20)
@@ -108,7 +138,7 @@ private:
     // vt+0xF0 (vt+0x110)
     void frameEnd();
 
-    // The layout's parts (viewport_manager_layout.cpp). Each takes the four views it hands out: the
+    // The layout's parts (ViewportManagerLayout.cpp). Each takes the four views it hands out: the
     // TV's (view 0), the GamePad's main (2), its picture in picture (1) and its second (3)
     struct Taken {
         View* tv = nullptr;
@@ -119,24 +149,24 @@ private:
 
     // 0x102DF9E0: the screens' own cameras (+0x7C the TV's: mode 7 for context 1, else 2; +0x84 the
     // GamePad's second screen's: the main, picture in picture and second views, mode 0)
-    void screensCameras(Taken& t);
+    void screensCameras(Taken& taken);
 
     // 0x102DFE30: the game players' cameras: the first of state 1 (0x102DB5C0), then up to two of
     // state 0 (0x102DB610), each 0x102DFD80
-    void playersCameras(Taken& t);
+    void playersCameras(Taken& taken);
 
     // 0x102DFD80: a game player's camera slots: slot 1's alone, on the TV (its m_DisplayTarget 0),
     // for context 4, 5 or 6; else slot 0's on its screen, and slot 1's on its own when that differs
     // (screen 1 for context 2); a GamePad screen shown makes the main view's scale 2/3
-    void playerCameras(Taken& t, Player& player);
+    void playerCameras(Taken& taken, Player& player);
 
     // 0x102DFBE0: a camera on a screen (0 view 0; 1 views 2, 1 and 3; 2 view 2 with the GamePad
     // flag +0x25), unless the screen has its own camera or its views are taken: the display mode by
     // the camera's context and the player, the view's rank, the camera, the player
-    void cameraPut(Taken& t, Player& player, CAM_BaseCamera* camera, i32 screen);
+    void cameraPut(Taken& taken, Player& player, CAM_BaseCamera* camera, i32 screen);
 
     // 0x102DFAE0: the views not taken: view 0 mode 1, the others mode 0, no camera, no player
-    void viewsDefault(Taken& t);
+    void viewsDefault(Taken& taken);
 
     // 0x102DF990: every view mode 0, no rank, no camera, no player
     void viewsRelease();
@@ -154,7 +184,7 @@ private:
     // ranks higher (a lower one is let go, 0x102DFF90(−1))
     void playerSet(View& view, i32 player);
 
-    // 0x102E0040 (viewport_manager_display.cpp): the view's displays and flags by the mode
+    // 0x102E0040 (ViewportManagerLayout.cpp): the view's displays and flags by the mode
     void displayModeSet(View& view, u32 mode);
 
     // The focal 0x102DFEE0 / 0x102E0A60 give a view's camera (0 when it isn't positive)
@@ -171,10 +201,10 @@ private:
     MDF* soundKit_ = nullptr;     // +0x60
     MDF* volume65_ = nullptr;     // +0x64
     MDF* volume66_ = nullptr;     // +0x68
-    std::array<View, 4> views_;   // +0x6C..+0x78 (pointers there)
+    std::array<View, kViewCount> views_;   // +0x6C..+0x78 (pointers there)
 
     // +0x7C..+0x88: each screen's own camera, ahead of the players' (0x102DFBE0).
-    std::array<CAM_BaseCamera*, 4> screenCameras_{};
+    std::array<CAM_BaseCamera*, kScreenCount> screenCameras_{};
 };
 
 }  // namespace Rabbids

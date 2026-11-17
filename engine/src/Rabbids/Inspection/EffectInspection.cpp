@@ -12,7 +12,6 @@
 #include <string>
 #include "Abi/Inspection.h"
 #include "Rabbids/Managers/ai_manager.h"
-#include "Rabbids/Weapons/aiming_help_manager.h"
 #include "Rabbids/Weapons/AimingHelper.h"
 #include "Rabbids/Behaviours/Zombies/ZombiePathMove.h"
 #include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
@@ -36,17 +35,17 @@
 #include "Rabbids/Gameplay/Interactive/workbench.h"
 #include "Rabbids/Gameplay/Loot/ai_interactive_object_callback.h"
 #include "Rabbids/Managers/GameManager.h"
-#include "Rabbids/Effects/gore_log.h"
+#include "Rabbids/Effects/CharacterVFX.h"
 #include "Rabbids/UserInterface/Hud/Hud.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
 #include "Rabbids/Gameplay/Interactive/interactive_objects_manager.h"
-#include "Rabbids/Effects/MatAnimGroup.h"
+#include "Rabbids/Effects/SFXManager.h"
 #include "Rabbids/Flow/Missions/MissionManager.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/HumanPuppetThird/HumanPuppetThird.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
-#include "Rabbids/Weapons/Projectiles/Effect_BulletImpact.h"
+#include "Rabbids/Weapons/Projectiles/Effect_Base.h"
 #include "Rabbids/Weapons/Weapon_Puppet.h"
 
 namespace Rabbids::Inspection {

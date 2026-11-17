@@ -22,7 +22,7 @@
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Library/MsvcRuntime.h"
-#include "Rabbids/Effects/sfx_manager.h"
+#include "Rabbids/Effects/SFXManager.h"
 
 namespace Rabbids {
 

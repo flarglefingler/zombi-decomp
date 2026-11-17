@@ -1,5 +1,12 @@
 #pragma once
 
+// WeatherManager (rabbids::WeatherManager, 0x102BB210): the rain. It holds the weather state (dry, light, heavy:
+// stateSet; the level's Exec_*Weather natives and the MapOverwriter set it), the value 0..2 that follows it
+// (managerUpdate, 0x102B9220) and the rain objects of object lists 5 and 6 that the value drives; the readers below
+// (state, value, covered, the camera rain's probes) are the tools' and the gamecode's window on it.
+// Was: weather_manager.h (the implementation: WeatherManager.cpp, was weather_manager.cpp).
+// Docs: docs/gameplay/weather.md; docs/known-bugs.md #166, #167, #168; docs/deviations.md T106.
+
 #include <array>
 #include <vector>
 

@@ -99,6 +99,14 @@ private:
     bool capsuleHits(WeaponHits& hits);
     bool pushHits(WeaponHits& hits);
 
+    // The steps of capsuleHits (0x10066970): the capsule the bone's turn sweeps since the last matrix (false when it
+    // did not turn; `tangent` the swing's tangent, the walls' impulse direction), then the cast and its hits
+    // (a crow or rat, a wall once, two entities at most)
+    bool swingCapsule(const Gear::Mat4& matrix, Sweep& capsule, Gear::Vec3& tangent) const;
+    bool sweepSwing(WeaponHits& hits, const Sweep& capsuleFrame, Gear::Vec3 tangent);
+    void wallImpulse(WeaponHits& hits, const physics::CastHit& cast, u32 material, Gear::Vec3 tangent);
+    bool swingEntityHit(WeaponHits& hits, const physics::CastHit& cast, Entity& entity, u8 kind, u8 part, u32 material);
+
     // 0x100673F2..0x100674AC: the capsule's hit on a crow or rat (a GPE_Raven object, no entity): the
     // paf of type 0 and 100 damage sent to it at once
     void animalHit(OBJ* animal, const physics::CastHit& hit);

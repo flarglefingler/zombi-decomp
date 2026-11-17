@@ -1,7 +1,7 @@
 // rabbids::MiniMap's life, its on and off and its update (docs/gameplay/minimap.md 3).
 #include "Rabbids/UserInterface/GamePad/MiniMap/MiniMap.h"
 
-#include "Rabbids/Camera/cam_base_camera.h"
+#include "Rabbids/Camera/BaseCameras.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Math/Vector.h"
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"

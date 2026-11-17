@@ -343,6 +343,10 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 99 source files become 45 files (3 are one-class files that only move or rename).
 
+**Status (4.4a merged and rewritten, 2026-11-17)**: `AimingHelper`, `DamageInfo`, `WeaponUpgrades`, `Weapon_Puppet`, `Effect_Base`, `Effect_Explosion`, `ProjectileKinds`, `WeaponEntityHolder`, `Weapon_Entity_HandToHand` and `WeaponEntityShots` are merged, `Weapon_Entity.cpp` and `Weapon_Entity_Disposable.cpp` renamed ([cleanup-plan.md](cleanup-plan.md) section 12, "4.4a"). **`Weapon_Puppet` is two files**: `Weapon_Puppet` and `WeaponPuppetCartridges` (the shotgun's shells, built with `-ffp-contract=off`; the rest of the puppet is not, and `casingEject` inlines header functions that a pragma cannot restore). `Weapon_Puppet`, `Effect_Base` (both files) and `Effect_Explosion` went through a temporary name (case-only targets); `WeaponUpgrades.h` puts `WeaponPerkForUpdagrade` first. The rewrite cut `Weapon_Entity::crosshairUpdate` (two steps) and `Weapon_Entity_HandToHand::capsuleHits` (four steps) and took `pelletDirection` out of `pressHits`; the other long functions stay whole (cleanup-plan.md section 12, "4.4a, the readability rewrite").
+
+**Status (4.4b merged and rewritten, 2026-11-17)**: `WeaponEntityReload`, `SFXManager`, `CharacterVFX`, `CharacterVfxSpecials`, `CharacterVfxHits`, `LightEffects`, `BaseCameras`, `CAM_PlayableActorCamera` and `ViewportManager` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "4.4b"). **`ViewportManager` is two files**: `ViewportManager` (the core, flagged `-ffp-contract=off`) and `ViewportManagerLayout` (the display modes and the layout, not flagged). `CAM_PlayableActorCamera` went through a temporary name (a case-only target); `CharacterVFX.h` puts the three records before the class; `WeatherManager` only keeps its name. The rewrite cut `CAM_PlayableActorCamera::customPick` (two steps; `viewAfter` stays whole: its cuts made inlined header functions vanish) and moved the decay part of `CharacterVfxSpecials` last (its file-level `contract(off)` holds to the end of the file).
+
 Batches (about 50 sources each, cut between groups): **4.4a** (53 sources: `AimingHelper`, `DamageInfo`, `WeaponUpgrades`, `Weapon_Puppet`, `Effect_Base`, `Effect_Explosion`, ...); **4.4b** (46 sources: `WeaponEntityReload`, `WeatherManager`, `SFXManager`, `CharacterVFX`, `CharacterVfxSpecials`, `CharacterVfxHits`, ...).
 
 Groups (the folder is the target's folder; a file that only moves is not listed):
@@ -351,27 +355,27 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `AimingHelper` | 861 | `AimingHelpManager` 125; `aiming_helper` 193; `aiming_helper_sight` 114; `aiming_helper_snap` 198; `aiming_help_manager` 77; `AimingHelper` 127; `obj_owner` 27 | pair split by name (`aiming_help_manager.h` / `AimingHelpManager.cpp`) |
+| `AimingHelper` | 861 | `AimingHelpManager` 125; `aiming_helper` 193; `aiming_helper_sight` 114; `aiming_helper_snap` 198; `aiming_help_manager` 77; `AimingHelper` 127; `obj_owner` 27 | pair split by name (the old `aiming_help_manager` header and `AimingHelpManager` source) |
 | `DamageInfo` | 337 | `DamageInfo` 208; `attack_type` 71; `weapon_hits` 58 |  |
 | `WeaponUpgrades` | 457 | `weapon_entity_perks` 71; `weapon_perk_for_upgrade` 120; `weapon_stats` 249; `weapon_handling_upgrade` 17 |  |
-| `Weapon_Puppet` | 541 | `weapon_puppet` 145; `weapon_puppet_cartridges` 169; `weapon_puppet_idle` 52; `Weapon_Puppet` 175 | pair split by name (`Weapon_Puppet.h` / `weapon_puppet.cpp`) |
+| `Weapon_Puppet` | 541 | `weapon_puppet` 145; `weapon_puppet_cartridges` 169; `weapon_puppet_idle` 52; `Weapon_Puppet` 175 | pair split by name (`Weapon_Puppet.h` / `Weapon_Puppet.cpp`) |
 
 `Rabbids/Weapons/Projectiles/`
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
 | `Effect_Base` | 534 | `effect_base` 219; `Effect_BulletImpact` 201; `effect_zone` 114 |  |
-| `Effect_Explosion` | 908 | `effect_explosion` 640; `effect_explosion_molotov` 119; `Effect_Explosion` 149 | pair split by name (`Effect_Explosion.h` / `effect_explosion.cpp`) |
+| `Effect_Explosion` | 908 | `effect_explosion` 640; `effect_explosion_molotov` 119; `Effect_Explosion` 149 | pair split by name (`Effect_Explosion.h` / `Effect_Explosion.cpp`) |
 | `ProjectileKinds` | 357 | `projectile_arrow` 113; `projectile_ray` 174; `projectile_throwing` 47; `projectile_bullet` 23 |  |
 
 `Rabbids/Weapons/Weapon_Entity/`
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `Weapon_Entity` | 1625 | `weapon_entity` 967; `Weapon_Entity` 658 | pair split by name (`Weapon_Entity.h` / `weapon_entity.cpp`); hub: header included by 47 files; 967 lines in one file |
+| `Weapon_Entity` | 1625 | `weapon_entity` 967; `Weapon_Entity` 658 | pair split by name (`Weapon_Entity.h` / `Weapon_Entity.cpp`); hub: header included by 47 files; 967 lines in one file |
 | `WeaponEntityHolder` | 353 | `weapon_entity_crosshair` 272; `weapon_entity_puppets` 81 |  |
-| `Weapon_Entity_Disposable` | 123 | `weapon_entity_disposable` 94; `Weapon_Entity_Disposable` 29 | pair split by name (`Weapon_Entity_Disposable.h` / `weapon_entity_disposable.cpp`) |
-| `Weapon_Entity_HandToHand` | 714 | `weapon_entity_hand_to_hand` 218; `weapon_entity_hand_to_hand_sweeps` 364; `Weapon_Entity_HandToHand` 132 | pair split by name (`Weapon_Entity_HandToHand.h` / `weapon_entity_hand_to_hand.cpp`) |
+| `Weapon_Entity_Disposable` | 123 | `weapon_entity_disposable` 94; `Weapon_Entity_Disposable` 29 | pair split by name (`Weapon_Entity_Disposable.h` / `Weapon_Entity_Disposable.cpp`) |
+| `Weapon_Entity_HandToHand` | 714 | `weapon_entity_hand_to_hand` 218; `weapon_entity_hand_to_hand_sweeps` 364; `Weapon_Entity_HandToHand` 132 | pair split by name (`Weapon_Entity_HandToHand.h` / `Weapon_Entity_HandToHand.cpp`) |
 | `WeaponEntityShots` | 358 | `weapon_entity_press_hits` 294; `weapon_entity_trap` 64 |  |
 | `WeaponEntityReload` | 519 | `weapon_entity_reload` 373; `weapon_entity_special_reload` 146 |  |
 
@@ -391,8 +395,8 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
 | `BaseCameras` | 376 | `cam_base_camera` 225; `cam_cinematic_camera` 82; `cam_mode_params` 69 |  |
-| `CAM_PlayableActorCamera` | 1145 | `cam_playable_actor_camera` 149; `cam_playable_actor_camera_collision` 161; `cam_playable_actor_camera_custom` 204; `cam_playable_actor_camera_modes` 303; `cam_playable_actor_camera_third` 146; `CAM_PlayableActorCamera` 182 | pair split by name (`CAM_PlayableActorCamera.h` / `cam_playable_actor_camera.cpp`); 963 lines in one file |
-| `ViewportManager` | 727 | `viewport_manager` 226; `viewport_manager_display` 86; `viewport_manager_layout` 235; `ViewportManager` 180 | pair split by name (`ViewportManager.h` / `viewport_manager.cpp`) |
+| `CAM_PlayableActorCamera` | 1145 | `cam_playable_actor_camera` 149; `cam_playable_actor_camera_collision` 161; `cam_playable_actor_camera_custom` 204; `cam_playable_actor_camera_modes` 303; `cam_playable_actor_camera_third` 146; `CAM_PlayableActorCamera` 182 | pair split by name (`CAM_PlayableActorCamera.h` / `CAM_PlayableActorCamera.cpp`); 963 lines in one file |
+| `ViewportManager` | 727 | `viewport_manager` 226; `viewport_manager_display` 86; `viewport_manager_layout` 235; `ViewportManager` 180 | pair split by name (`ViewportManager.h` / `ViewportManager.cpp`) |
 
 ### 4.5 Gameplay
 

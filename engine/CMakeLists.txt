@@ -572,7 +572,7 @@ set_source_files_properties(src/LyN/Events/Transport.cpp PROPERTIES COMPILE_OPTI
 set_source_files_properties(src/LyN/Particles/ParticleVolume.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And the views' projections (CAM_View3Dto2D 0x48C7A0, CAM_View2Dto3D 0x48C510) and the aim assist's snap vector (0x102B2750 over
 # them: the exe's and the DLL's scalar SSE), which tools/aim_snap_golden.py compares to the bit (aim_snap).
-set_source_files_properties(src/LyN/Camera/View.cpp src/Rabbids/Weapons/aiming_helper_snap.cpp
+set_source_files_properties(src/LyN/Camera/View.cpp src/Rabbids/Weapons/AimingHelper.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And the GPU sprites' generation and packs (0xC16A30, 0x4EB7E0: the exe's scalar SSE, no fused multiply-adds).
 set_source_files_properties(src/LyN/K3D/GpuSprite/shape_sprite_gen.cpp src/LyN/K3D/GpuSprite/sprite_pack.cpp
@@ -592,15 +592,11 @@ set_source_files_properties(src/LyN/Pilot/nav_mesh.cpp src/LyN/Pilot/NavMeshLoca
 add_library(rabbids SHARED
   src/Rabbids/Library/Library.cpp
   src/Rabbids/Effects/SFX_ParticuleAutoDestroy.cpp
-  src/Rabbids/Effects/GFX_LightAnim.cpp
-  src/Rabbids/Effects/SynchronizedBlink.cpp
-  src/Rabbids/Effects/sfx_material_setup.cpp
-  src/Rabbids/Effects/sfx_manager.cpp
+  src/Rabbids/Effects/LightEffects.cpp
+  src/Rabbids/Effects/SFXManager.cpp
   src/Rabbids/Puppet/PuppetEffects.cpp
-  src/Rabbids/Effects/character_vfx.cpp
-  src/Rabbids/Effects/character_vfx_hits.cpp
-  src/Rabbids/Effects/character_vfx_cut.cpp
-  src/Rabbids/Effects/gore_log.cpp
+  src/Rabbids/Effects/CharacterVFX.cpp
+  src/Rabbids/Effects/CharacterVfxHits.cpp
   src/Rabbids/Inspection/Tools.cpp
   src/Rabbids/Inspection/DoorInspection.cpp
   src/Rabbids/Inspection/EffectInspection.cpp
@@ -624,14 +620,8 @@ add_library(rabbids SHARED
   src/Rabbids/Player/PlayableActor/PlayableActorHealth.cpp
   src/Rabbids/Player/PlayableActor/PlayableActor.cpp
   src/Rabbids/Player/PlayableActor/PlayableActorFlashLight.cpp
-  src/Rabbids/Camera/cam_base_camera.cpp
-  src/Rabbids/Camera/cam_cinematic_camera.cpp
-  src/Rabbids/Camera/cam_playable_actor_camera.cpp
-  src/Rabbids/Camera/cam_playable_actor_camera_modes.cpp
-  src/Rabbids/Camera/cam_playable_actor_camera_third.cpp
-  src/Rabbids/Camera/cam_playable_actor_camera_collision.cpp
-  src/Rabbids/Camera/cam_playable_actor_camera_custom.cpp
-  src/Rabbids/Camera/cam_mode_params.cpp
+  src/Rabbids/Camera/BaseCameras.cpp
+  src/Rabbids/Camera/CAM_PlayableActorCamera.cpp
   src/Rabbids/Player/PlayerManager/PlayerManager.cpp
   src/Rabbids/Player/PlayerManager/PlayerManagerInput.cpp
   src/Rabbids/Player/PlayerManager/PlayerManagerLists.cpp
@@ -700,10 +690,8 @@ add_library(rabbids SHARED
   src/Rabbids/UserInterface/Hud/hud_hit_screen.cpp
   src/Rabbids/UserInterface/Hud/string_format.cpp
   src/Rabbids/Player/PlayableActor/PlayableActorHud.cpp
-  src/Rabbids/Weapons/Weapon_Entity/weapon_entity_crosshair.cpp
-  src/Rabbids/Weapons/weapon_stats.cpp
-  src/Rabbids/Weapons/weapon_perk_for_upgrade.cpp
-  src/Rabbids/Weapons/weapon_entity_perks.cpp
+  src/Rabbids/Weapons/Weapon_Entity/WeaponEntityHolder.cpp
+  src/Rabbids/Weapons/WeaponUpgrades.cpp
   src/Rabbids/Managers/game_manager.cpp
   src/Rabbids/Managers/game_manager_scanner.cpp
   src/Rabbids/Managers/game_manager_prohibited_zones.cpp
@@ -798,7 +786,6 @@ add_library(rabbids SHARED
   src/Rabbids/Entity/Actor.cpp
   src/Rabbids/Entity/ActorDamage.cpp
   src/Rabbids/Weapons/DamageInfo.cpp
-  src/Rabbids/Effects/MatAnimGroup.cpp
   src/Rabbids/Behaviours/ActionBehaviours.cpp
   src/Rabbids/Behaviours/HitBehaviours.cpp
   src/Rabbids/Behaviours/Zombies/ZombieActions.cpp
@@ -816,24 +803,16 @@ add_library(rabbids SHARED
   src/Rabbids/Behaviours/Zombies/ZombiePursuit.cpp
   src/Rabbids/Behaviours/Zombies/ZombieSpecials.cpp
   src/Rabbids/Behaviours/Player/PlayerPaired.cpp
-  src/Rabbids/Weapons/attack_type.cpp
-  src/Rabbids/Weapons/Weapon_Entity/weapon_entity.cpp
-  src/Rabbids/Weapons/Weapon_Entity/weapon_entity_trap.cpp
-  src/Rabbids/Weapons/Weapon_Entity/weapon_entity_disposable.cpp
-  src/Rabbids/Weapons/Weapon_Entity/weapon_entity_hand_to_hand.cpp
-  src/Rabbids/Weapons/Weapon_Entity/weapon_entity_hand_to_hand_sweeps.cpp
-  src/Rabbids/Weapons/Weapon_Entity/weapon_entity_press_hits.cpp
-  src/Rabbids/Weapons/Weapon_Entity/weapon_entity_reload.cpp
-  src/Rabbids/Weapons/Weapon_Entity/weapon_entity_puppets.cpp
-  src/Rabbids/Weapons/Weapon_Entity/weapon_entity_special_reload.cpp
+  src/Rabbids/Weapons/Weapon_Entity/Weapon_Entity.cpp
+  src/Rabbids/Weapons/Weapon_Entity/WeaponEntityShots.cpp
+  src/Rabbids/Weapons/Weapon_Entity/Weapon_Entity_Disposable.cpp
+  src/Rabbids/Weapons/Weapon_Entity/Weapon_Entity_HandToHand.cpp
+  src/Rabbids/Weapons/Weapon_Entity/WeaponEntityReload.cpp
   src/Rabbids/Weapons/Projectiles/Projectile_Base.cpp
-  src/Rabbids/Weapons/Projectiles/projectile_ray.cpp
-  src/Rabbids/Weapons/Projectiles/projectile_arrow.cpp
-  src/Rabbids/Weapons/Projectiles/effect_base.cpp
-  src/Rabbids/Weapons/Projectiles/Effect_BulletImpact.cpp
-  src/Rabbids/Weapons/weapon_puppet.cpp
-  src/Rabbids/Weapons/weapon_puppet_idle.cpp
-  src/Rabbids/Weapons/weapon_puppet_cartridges.cpp
+  src/Rabbids/Weapons/Projectiles/ProjectileKinds.cpp
+  src/Rabbids/Weapons/Projectiles/Effect_Base.cpp
+  src/Rabbids/Weapons/Weapon_Puppet.cpp
+  src/Rabbids/Weapons/WeaponPuppetCartridges.cpp
   src/Rabbids/Behaviours/Player/PlayerShooting.cpp
   src/Rabbids/Player/PlayerController/PlayerControllerWeapon.cpp
   src/Rabbids/Entity/ActorDetector.cpp
@@ -860,26 +839,16 @@ add_library(rabbids SHARED
   src/Rabbids/Bunnies/BunnyPuppet/BunnyPuppet.cpp
   src/Rabbids/Bunnies/BunnyPuppet/BunnyPuppetSpecials.cpp
   src/Rabbids/Bunnies/BunnyPuppet/BunnyPuppetActions.cpp
-  src/Rabbids/Effects/character_vfx_decay.cpp
-  src/Rabbids/Weapons/Projectiles/projectile_throwing.cpp
+  src/Rabbids/Effects/CharacterVfxSpecials.cpp
   src/Rabbids/Weapons/Projectiles/Projectile_SentFromHand.cpp
-  src/Rabbids/Weapons/Projectiles/effect_zone.cpp
-  src/Rabbids/Weapons/Projectiles/effect_explosion.cpp
-  src/Rabbids/Weapons/Projectiles/effect_explosion_molotov.cpp
-  src/Rabbids/Effects/character_vfx_specials.cpp
-  src/Rabbids/Effects/character_vfx_burning.cpp
-  src/Rabbids/Effects/character_vfx_jammer.cpp
-  src/Rabbids/Effects/character_vfx_screamer.cpp
+  src/Rabbids/Weapons/Projectiles/Effect_Explosion.cpp
   src/Rabbids/Bunnies/ZombieNavigation.cpp
   src/Rabbids/Puppet/SoftCol.cpp
   src/Rabbids/Bunnies/BunnyController/BunnyControllerStates.cpp
   src/Rabbids/Behaviours/Zombies/ZombiePathMove.cpp
   src/Rabbids/Behaviours/Zombies/ZombiePathMoveLinks.cpp
   src/Rabbids/Bunnies/InterestManager.cpp
-  src/Rabbids/Weapons/AimingHelpManager.cpp
-  src/Rabbids/Weapons/aiming_helper.cpp
-  src/Rabbids/Weapons/aiming_helper_sight.cpp
-  src/Rabbids/Weapons/aiming_helper_snap.cpp
+  src/Rabbids/Weapons/AimingHelper.cpp
   src/Rabbids/Gameplay/Loot/ItemsDropManager.cpp
   src/Rabbids/Gameplay/Loot/RessourcesManager.cpp
   src/Rabbids/Managers/AchievementManager.cpp
@@ -980,9 +949,8 @@ add_library(rabbids SHARED
   src/Rabbids/Gameplay/minimap_area_text.cpp
   src/Rabbids/Gameplay/sonar_actor.cpp
   src/Rabbids/Gameplay/sonar_actor_mdl.cpp
-  src/Rabbids/Camera/viewport_manager.cpp
-  src/Rabbids/Camera/viewport_manager_layout.cpp
-  src/Rabbids/Camera/viewport_manager_display.cpp
+  src/Rabbids/Camera/ViewportManager.cpp
+  src/Rabbids/Camera/ViewportManagerLayout.cpp
   src/Rabbids/Gameplay/Loot/PickableObject.cpp
   src/Rabbids/Gameplay/Hazards/trap.cpp
   src/Rabbids/Gameplay/Hazards/zone_paf.cpp
@@ -1029,20 +997,15 @@ set_source_files_properties(src/Rabbids/Player/PlayableActor/PlayableActorFlashL
                             src/Rabbids/Bunnies/InterestManager.cpp src/Rabbids/Gameplay/Loot/ItemsDropManager.cpp
                             src/Rabbids/Gameplay/Loot/RessourcesManager.cpp src/Rabbids/Gameplay/Loot/ressource_spawner.cpp src/Rabbids/Behaviours/Zombies/ZombieSpecials.cpp
                             src/Rabbids/Behaviours/Zombies/ZombieGrabs.cpp src/Rabbids/Behaviours/ActionBehaviours.cpp src/Rabbids/Behaviours/Player/PlayerPaired.cpp
-                            src/Rabbids/Camera/cam_base_camera.cpp src/Rabbids/Camera/cam_playable_actor_camera.cpp
-                            src/Rabbids/Camera/cam_playable_actor_camera_modes.cpp src/Rabbids/Camera/viewport_manager.cpp
-                            src/Rabbids/Camera/cam_playable_actor_camera_third.cpp src/Rabbids/Camera/cam_playable_actor_camera_collision.cpp
-                            src/Rabbids/Camera/cam_playable_actor_camera_custom.cpp
+                            src/Rabbids/Camera/BaseCameras.cpp src/Rabbids/Camera/CAM_PlayableActorCamera.cpp src/Rabbids/Camera/ViewportManager.cpp
                             src/Rabbids/Puppet/HumanPuppet.cpp
                             src/Rabbids/Puppet/PuppetEffects.cpp src/Rabbids/Effects/SFX_ParticuleAutoDestroy.cpp
-                            src/Rabbids/Effects/sfx_manager.cpp src/Rabbids/Audio/SoundManager.cpp
-                            src/Rabbids/Effects/character_vfx.cpp src/Rabbids/Effects/character_vfx_hits.cpp src/Rabbids/Effects/character_vfx_cut.cpp
-                            src/Rabbids/Weapons/weapon_puppet_cartridges.cpp
+                            src/Rabbids/Effects/SFXManager.cpp src/Rabbids/Audio/SoundManager.cpp
+                            src/Rabbids/Effects/CharacterVFX.cpp src/Rabbids/Effects/CharacterVfxHits.cpp
                             src/Rabbids/Player/HumanPuppetThird/HumanPuppetThirdIK.cpp
                             src/Rabbids/Gameplay/sondra_aim.cpp
                             src/Rabbids/Player/PlayerController/PlayerControllerLook.cpp
-                            src/Rabbids/Weapons/AimingHelpManager.cpp src/Rabbids/Weapons/aiming_helper.cpp
-                            src/Rabbids/Weapons/aiming_helper_sight.cpp src/Rabbids/Weapons/aiming_helper_snap.cpp
+                            src/Rabbids/Weapons/AimingHelper.cpp src/Rabbids/Weapons/WeaponPuppetCartridges.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 
 # What ZOMBI's window and its headless mode share to run the player: the gamecode library loaded

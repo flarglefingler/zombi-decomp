@@ -10,8 +10,8 @@
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Triggers/methods.h"
 #include "Rabbids/Triggers/TriggerExec.h"
-#include "Rabbids/Effects/fade_params.h"
-#include "Rabbids/Effects/sfx_manager.h"
+#include "Rabbids/Effects/CharacterVFX.h"
+#include "Rabbids/Effects/SFXManager.h"
 
 namespace sharedLib {
 

@@ -7,14 +7,14 @@
 #include "Gear/Math/Math.h"
 #include "Rabbids/Library/StateMachine.h"
 #include "Rabbids/Audio/SoundPlayers.h"
-#include "Rabbids/Weapons/weapon_hits.h"
+#include "Rabbids/Weapons/DamageInfo.h"
 #include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::Projectile_Base (hash 0xE75B869E, size 0x228, registration 0x10045C80, vtable
 // 0x1031E8A0; base rabbids::AIBasicWithFSM): a projectile a weapon launches toward one of its paf
 // records (vt+0x80, 0x10045260), flying on its speed curve, whose machine (+0x34, built by
 // 0x10044AD0) goes 6 (the launch) → 7 (the flight) → 8 (the impact). The fire-arms' bullets are
-// its rabbids::Projectile_Ray (projectile_ray.h). docs/gameplay/firearms.md 4.3.
+// its rabbids::Projectile_Ray (ProjectileKinds.h). docs/gameplay/firearms.md 4.3.
 namespace Rabbids {
 
 class Entity;
@@ -115,7 +115,7 @@ protected:
 
     // vt+0x64 (0x10044910): the impact effect (0x10044F30); the sound kit's list +0xDC stopped
     // before the visual (+0x68's copy) and the projectile are destroyed
-    // (OBJ_DestroyRequest). The bullet overrides it (projectile_ray.h)
+    // (OBJ_DestroyRequest). The bullet overrides it (ProjectileKinds.h)
     virtual void impactEnter();
 
     // 0x10044F30: the impact effect (+0x104): an Effect_Explosion's (0x10043F50, class 0xAFDED677;

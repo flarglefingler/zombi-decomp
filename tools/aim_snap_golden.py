@@ -238,7 +238,7 @@ def snap_cases(e, count):
         # each and a position in the object's frame, standing: z the height
         bones = []
         # Four named bones: the DLL reads the screen points of a bone without a name from its stack, uninitialised
-        # (aiming_helper_snap.cpp), which no emulated run can stand for
+        # (AimingHelper.cpp), which no emulated run can stand for
         count_bones = 4
         heights = sorted(rng.uniform(0.0, 1.9) for _ in range(4))
         weights = [rng.uniform(0.0, 0.6) for _ in range(4)]

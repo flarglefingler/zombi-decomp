@@ -12,7 +12,7 @@
 #include "Rabbids/Math/InverseKinematics.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 #include "Rabbids/Puppet/ActionMaps.h"
-#include "Rabbids/Effects/sfx_manager.h"
+#include "Rabbids/Effects/SFXManager.h"
 #include "Rabbids/Puppet/Outfits/Shape_Manager.h"
 
 // rabbids::HumanPuppetFPS (the first-person body the player's actor drives; header: HumanPuppetFPS.h).

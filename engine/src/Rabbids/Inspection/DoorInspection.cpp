@@ -13,7 +13,7 @@
 #include "Abi/Inspection.h"
 #include "Rabbids/UserInterface/GamePad/AppDoorPicking.h"
 #include "Rabbids/Managers/ai_manager.h"
-#include "Rabbids/Weapons/aiming_help_manager.h"
+#include "Rabbids/Weapons/AimingHelper.h"
 #include "Rabbids/Behaviours/Zombies/ZombiePathMove.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Puppet/Outfits/CharactersCyclingManager.h"

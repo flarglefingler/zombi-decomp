@@ -111,3 +111,7 @@ a83ebe292faf54f50b76936ae78efe4ddca8d954
 2809c417238ade63c3e035f92e27e1ced896a1af
 # wave 4.9a: the readability rewrite of the audio, library, math and reflection files
 278977f16e7be22531005ad0669c740e7bc496b0
+# wave 4.4a: the readability rewrite of the aiming helper, damage info, weapon upgrades, weapon puppet, projectile and effect files and the weapon entity files
+8c613386316716c40cf417dc5dac55e5295d2e62
+# wave 4.4b: the readability rewrite of the weather, effects, camera and reload files
+93cb73e7b363f2cb159a5a0e88637190083e2b65

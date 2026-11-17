@@ -1006,7 +1006,7 @@ public:
     // The bullets' launches and impacts since the last call, at most `max`; how many.
     virtual i32 bulletsGet(BulletInfo* out, i32 max) = 0;
 
-    // The effects' events since the last call (Rabbids/Effects/gore_log.h), at most `max` into `out`; how
+    // The effects' events since the last call (Rabbids/Effects/CharacterVFX.h), at most `max` into `out`; how
     // many (the rest dropped).
     virtual i32 goreEventsGet(GoreEvent* out, i32 max) = 0;
 

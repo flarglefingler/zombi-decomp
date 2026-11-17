@@ -3,7 +3,7 @@
 #include <vector>
 
 #include "Abi/Inspection.h"
-#include "Rabbids/Weapons/Projectiles/effect_zone.h"
+#include "Rabbids/Weapons/Projectiles/Effect_Base.h"
 #include "Rabbids/Audio/SoundPlayers.h"
 
 // rabbids::Effect_Explosion (hash 0xAFDED677, size 0x298, registration 0x10042610, constructor
@@ -59,9 +59,9 @@ private:
     // The states: the molotov's falling fire, the spreading zone, its end.
     void state7Enter() override;         // 0x1003FE70
     void state7Update(f32 dt) override;  // 0x1003F000
-    void state8Enter() override;       // vt+0x6C (0x1003F3A0)
+    void state8Enter() override;         // vt+0x6C (0x1003F3A0)
     void state8Update(f32 dt) override;  // vt+0x70 (0x1003EE70)
-    void state9Enter() override;       // vt+0x74 (0x1003F220)
+    void state9Enter() override;         // vt+0x74 (0x1003F220)
     void state9Update(f32 dt) override;  // vt+0x78 (0x1003EDF0)
 
     // 0x10040E50: the base effect's copy and each persistent copy snapped to the ground: a ray from
@@ -80,18 +80,18 @@ private:
     void pafPass();
 
     // The reflected fields (0x10042610)
-    u32 m_VFX_Falling = 0;            // +0x130 m_VFX_Falling
-    u32 m_VFX_ExploGlasse = 0;        // +0x138 m_VFX_ExploGlasse
-    f32 m_Explosion_WaitBeforeExplode = 0;     // +0x140 m_Explosion_WaitBeforeExplode
-    bool m_Explosion_FromGPE = false;          // +0x144 m_Explosion_FromGPE
-    bool m_Explosion_FromSpitter = false;      // +0x145 m_Explosion_FromSpitter
+    u32 m_VFX_Falling = 0;                        // +0x130 m_VFX_Falling
+    u32 m_VFX_ExploGlasse = 0;                    // +0x138 m_VFX_ExploGlasse
+    f32 m_Explosion_WaitBeforeExplode = 0;        // +0x140 m_Explosion_WaitBeforeExplode
+    bool m_Explosion_FromGPE = false;             // +0x144 m_Explosion_FromGPE
+    bool m_Explosion_FromSpitter = false;         // +0x145 m_Explosion_FromSpitter
     bool m_Explosion_FromExposiveZombie = false;  // +0x146 m_Explosion_FromExposiveZombie
-    i32 m_GenerateAoEPhysic = 0;     // +0x148 m_GenerateAoEPhysic
-    f32 m_ForceImpulsionMaximum = 0; // +0x14C m_ForceImpulsionMaximum
-    f32 m_RadiusImpulsionMax = 0;    // +0x150 m_RadiusImpulsionMax
-    i32 m_Explosion_Detection = 0;             // +0x154 m_Explosion_Detection
-    i32 m_Explosion_ZoneEffect_Type = 0;              // +0x158 m_Explosion_ZoneEffect_Type
-    f32 m_Explosion_SpeedDeployement = 0;      // +0x15C m_Explosion_SpeedDeployement
+    i32 m_GenerateAoEPhysic = 0;                  // +0x148 m_GenerateAoEPhysic
+    f32 m_ForceImpulsionMaximum = 0;              // +0x14C m_ForceImpulsionMaximum
+    f32 m_RadiusImpulsionMax = 0;                 // +0x150 m_RadiusImpulsionMax
+    i32 m_Explosion_Detection = 0;                // +0x154 m_Explosion_Detection
+    i32 m_Explosion_ZoneEffect_Type = 0;          // +0x158 m_Explosion_ZoneEffect_Type
+    f32 m_Explosion_SpeedDeployement = 0;         // +0x15C m_Explosion_SpeedDeployement
 
     // rabbids::EffectZone_Timer {m_EffectZone_Duration, m_EffectZone_Start, m_EffectZone_CurrentTimer}
     struct Timer {
@@ -100,17 +100,18 @@ private:
         f32 current = 0;
     };
 
-    Timer m_ExploDuration_PersistantDuration;              // +0x160 m_ExploDuration_PersistantDuration
-    Timer m_ExploDuration_TimerEachPaf;                 // +0x16C m_ExploDuration_TimerEachPaf
+    Timer m_ExploDuration_PersistantDuration;  // +0x160 m_ExploDuration_PersistantDuration
+    Timer m_ExploDuration_TimerEachPaf;        // +0x16C m_ExploDuration_TimerEachPaf
 
     // rabbids::SfxZonePersistante (0x18 bytes)
     struct Persistant {
-        Gear::Vec3 offset;          // m_Offset
-        bool oriented = false;      // m_OrientionZObject
-        u32 sfx = 0;                // m_Sfx
+        Gear::Vec3 offset;      // m_Offset
+        bool oriented = false;  // m_OrientionZObject
+        u32 sfx = 0;            // m_Sfx
     };
 
     std::vector<Persistant> m_ListSfxZonePersistante;  // +0x178 m_ListSfxZonePersistante
+
     struct ShakeCam {
         f32 radius;
         i32 action;
@@ -120,30 +121,30 @@ private:
 
     // State
     struct Cooling {
-        OBJ* object = nullptr;   // its reference
+        OBJ* object = nullptr;  // its reference
         f32 time = 0;
     };
 
     std::vector<Cooling> cooling_;  // +0x19C
-    SoundKitPlayer sounds_;      // (0x10039B30)
-    SoundInstanceList oneShots_; // +0x1EC (untracked)
-    SoundInstanceList loop_;     // +0x200
-    f32 wait_ = 0;                  // +0x214
+    SoundKitPlayer sounds_;         // (0x10039B30)
+    SoundInstanceList oneShots_;    // +0x1EC (untracked)
+    SoundInstanceList loop_;        // +0x200
+    f32 waitTime_ = 0;              // +0x214: m_Explosion_WaitBeforeExplode, then times the fall's length (state 7)
     bool waiting_ = false;          // +0x218
     f32 waitElapsed_ = 0;           // +0x21C
-    OBJRef* falling_ = nullptr;  // +0x268
-    OBJRef* glass_ = nullptr;    // +0x26C
-    Gear::Vec3 fallTo_, fallDelta_, fallFrom_; // +0x270, +0x27C, +0x288
-    std::vector<OBJ*> copies_;   // +0x22C: the persistent effects' copies
-    bool matAnim_ = false;          // +0x238
-    f32 endTime_ = 0;               // +0x23C
-    f32 zoneCurrent_ = 0;           // +0x240: the zone's size now
-    f32 radius_ = 1;                // +0x248: R, the curves' reach
-    f32 radiusImpulse_ = 0;         // +0x24C
-    f32 deployTime_ = 0;            // +0x250
-    bool onWater_ = false;          // +0x254
-    bool shakePending_ = true;      // +0x255
-    Gear::Vec3 waterSurface_;       // +0x258
+    OBJRef* falling_ = nullptr;     // +0x268
+    OBJRef* glass_ = nullptr;       // +0x26C
+    Gear::Vec3 fallTo_, fallDelta_, fallFrom_;  // +0x270, +0x27C, +0x288
+    std::vector<OBJ*> copies_;        // +0x22C: the persistent effects' copies
+    bool flareLayerEnabled_ = false;  // +0x238: the flare's material layer 1 switched on (0x1003EE70)
+    f32 endTime_ = 0;                 // +0x23C
+    f32 zoneCurrent_ = 0;             // +0x240: the zone's size now
+    f32 radius_ = 1;                  // +0x248: R, the curves' reach
+    f32 radiusImpulse_ = 0;           // +0x24C
+    f32 deployTime_ = 0;              // +0x250
+    bool onWater_ = false;            // +0x254
+    bool shakePending_ = true;        // +0x255
+    Gear::Vec3 waterSurface_;         // +0x258
 };
 
 }  // namespace Rabbids

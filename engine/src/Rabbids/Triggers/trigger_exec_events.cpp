@@ -3,7 +3,7 @@
 #include <cstdio>
 
 #include "Rabbids/Triggers/ActivatorEvent.h"
-#include "Rabbids/Camera/cam_base_camera.h"
+#include "Rabbids/Camera/BaseCameras.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Flow/flow_log.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"

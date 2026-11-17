@@ -1,3 +1,11 @@
+// WeatherManager (rabbids::WeatherManager, 0x102BB210): the rain. The manager holds the weather state (dry, light or
+// heavy: stateSet, called by the level's Exec_*Weather natives and the MapOverwriter), moves its value 0..2 towards
+// the state's goal each update (managerUpdate, 0x102B9220), and drives what the value shows: the rain objects of
+// the object lists 5 and 6 (visuals, particle systems, surface splashes), the camera's rain cone and its DRC twin,
+// the on-lens drops, the players' wet shapes and weapons, and the two global sound parameters.
+// Was: weather_manager.cpp / weather_manager.h
+// Docs: docs/gameplay/weather.md; docs/known-bugs.md #166, #167, #168; docs/deviations.md T106.
+
 #include "Rabbids/Effects/WeatherManager.h"
 
 #include <algorithm>
@@ -5,7 +13,7 @@
 
 #include "Rabbids/Math/Vector.h"
 #include "Rabbids/Library/Library.h"
-#include "Rabbids/Camera/cam_base_camera.h"
+#include "Rabbids/Camera/BaseCameras.h"
 #include "Rabbids/Managers/ai_manager.h"
 #include "Rabbids/Bunnies/EnemyManager.h"
 #include "Rabbids/Puppet/Outfits/Shape_Manager.h"
@@ -19,34 +27,118 @@
 namespace Rabbids {
 namespace {
 
+// The weather states (the manager's +0xDC; the natives 0x102B7F50 / 0x102B7F20 / 0x102B7EF0 set 0 / 1 / 2).
+constexpr i32 kWeatherDry = 0;
+constexpr i32 kWeatherLight = 1;
+constexpr i32 kWeatherHeavy = 2;
+
+// The object lists the weather reads (LST lists 5 and 6, 0x102B8750) and their places in lists_.
+constexpr i64 kRainObjectsList = 5;    // the rain objects: visuals, particle systems, splash spawners
+constexpr i64 kInsideObjectsList = 6;  // the inside-view objects: visuals only
+constexpr size_t kRainObjectsIndex = 0;
+constexpr size_t kInsideObjectsIndex = 1;
+constexpr i64 kListCountByteMask = 0xFF;  // 0x102B8750: the list's count is capped to its low byte
+
+// Modifier classes (MDF_GetType, OBJ_MDFGet).
+constexpr i64 kModifierVisual = 3;
+constexpr i64 kModifierParticles = 10;
+constexpr i64 kModifierSplash = 0x56;  // class 86, the rain's surface splash spawner (0x102B8BB0)
+
+// A particle system modifier's parameters (MDF_Geti) and its sub-systems' (PAR_SubFX_Geti / PAR_SubFX_Seti).
+constexpr i64 kParticleSubSystemCount = 0x32;    // 0x102B8E00: the number of sub-systems
+constexpr i64 kParticleSubSystemByIndex = 0x33;  // 0x102B8E00: a sub-system (the sub-FX handle) by index
+constexpr i64 kParticleSubSystemById = 0x34;     // 0x102BA5F0 (0x75A0A0): a sub-system by emitter ID
+constexpr i64 kSubSystemEmitterId = 0x3F;        // 0x102B8E00 (PAR_SubFX_Geti 0x84A030 -> +8): the emitter ID
+constexpr i64 kSubSystemEmitting = 0x3A;         // 0x102BACF0 (PAR_SubFX_Seti 0x84A950): emitting on or off
+constexpr i64 kSubSystemEmitterLive = 0xD;       // [I] 0x102BA5F0: nonzero keeps the emitter in the lens mask
+constexpr i64 kEmitterIdLight = 1;               // emits in light rain
+constexpr i64 kEmitterIdHeavy = 2;               // emits in heavy rain
+constexpr i64 kFirstLensEmitter = 1;             // 0x102BA5F0: the lens' six emitters, IDs 1..6
+constexpr i64 kLastLensEmitter = 6;
+
+// A surface splash modifier's parameters (MDF_Geti / MDF_Seti / MDF_Setf, 0x102BAF10).
+constexpr i64 kSplashEnableParam = 2;       // MDF_Seti: the enable bit
+constexpr i64 kSplashIdCountParam = 3;      // MDF_Geti: how many subsystem IDs
+constexpr i64 kSplashIdParam = 4;           // MDF_Geti: a subsystem ID by index
+constexpr i64 kSplashCoefficientParam = 6;  // MDF_Setf: the kit curve's coefficient
+
+// A material animation's layers (MATANIM_GetInt / SetInt / SetFloat, 0x102BA240).
+constexpr i64 kLayerCountParam = 0x10000002;    // MATANIM_GetInt 0x499D00: the layer count
+constexpr i64 kLayerActiveParam = 0x10000001;   // MATANIM_GetInt / SetInt 0x499D00: the layer on or off
+constexpr i64 kLayerOpacityParam = 0x10006;     // MATANIM_SetFloat: the layer's opacity
+constexpr i64 kLayerLightBit = 1;               // custom bits (MATANIM_CustomBitsGet): a light-rain layer
+constexpr i64 kLayerHeavyBit = 2;               // a heavy-rain layer
+constexpr i64 kObjectSurfaceSpawnerBit = 0x20;  // 0x102B8F00: the object's custom bit of the surface spawner
+
+// The first modifier of a class (OBJ_MDFGet's rank, 0x102B8BB0).
+constexpr i64 kFirstRank = 0;
+
+// 0x7F: every region of the character's Shape_Manager (channelSet's regions, 0x1027B550).
+constexpr u32 kAllShapeRegions = 0x7F;
+
+// The run behaviour whose test picks the on-lens run emitter (0x102BA5F0: behaviour 0x2D).
+constexpr i32 kRunBehaviour = 0x2D;
+
+// The global SLib user-insert sources the weather sets (0x102BB140, SND_InstanceParamSet).
+constexpr i64 kSoundWeatherValue = 0x9B;    // [I] named by use: the weather value minus 1
+constexpr i64 kSoundWeatherOutside = 0x9C;  // [I] named by use: 1 outside, 0 under cover
+
+// 0x102B8330: the outdoor navmesh layer the player's actor is projected onto, and the two squared-distance limits
+// (vertical 1.5, horizontal 0.05) of the DLL.
+constexpr i32 kOutdoorNavigationLayer = 5;
+constexpr f32 kShelterVerticalLimit = 1.5f;
+constexpr f32 kShelterHorizontalLimit = 0.05f;
+
+// The value limit and the snap (0x102B9220, 0x102B9BE0, 0x102B9F80: a value within 0.1 of its goal is the goal).
+constexpr f32 kMaximumValue = 2.0f;
+constexpr f32 kSnapDistance = 0.1f;
+
+// 0x102B96F0: the DRC cone's scale and its offset along the aim camera's sight.
+constexpr f32 kDrcConeScale = 7.0f;
+constexpr f32 kDrcConeSightOffset = 0.4f;
+
+// 0x102BA5F0: how far in front of the head the lens object sits.
+constexpr f32 kLensDistance = 0.15f;
+
+constexpr f32 kDegreesToRadians = 0.017453292f;
+
 OBJ* live(OBJRef* ref) { return ref ? g_AIFunctionTable->SCR_ObjRefResolve(ref) : nullptr; }
 
 void forModifiers(OBJ* object, auto&& fn) {
     if (!object) return;
     const auto& ai = *g_AIFunctionTable;
-    const i64 n = ai.OBJ_MdfCountGet(object);
-    for (i64 i = 0; i < n; ++i)
-        if (MDF* m = ai.OBJ_MdfByRankGet(object, i)) fn(m, ai.MDF_GetType(m));
+    const i64 count = ai.OBJ_MdfCountGet(object);
+    for (i64 i = 0; i < count; ++i)
+        if (MDF* modifier = ai.OBJ_MdfByRankGet(object, i)) fn(modifier, ai.MDF_GetType(modifier));
 }
 
-i32 stop(ai::Model* m, const reflx::MethodParams*) {
-    if (auto* w = dynamic_cast<WeatherManager*>(m)) w->stateSet(0);  // 0x102B7F50 -> 0x102B8510
+i32 stop(ai::Model* model, const reflx::MethodParams*) {
+    if (auto* weather = dynamic_cast<WeatherManager*>(model)) {
+        weather->stateSet(kWeatherDry);  // 0x102B7F50 -> 0x102B8510
+    }
+
     return 0;
 }
 
-i32 light(ai::Model* m, const reflx::MethodParams*) {
-    if (auto* w = dynamic_cast<WeatherManager*>(m)) w->stateSet(1);  // 0x102B7F20 -> 0x102B84C0
+i32 light(ai::Model* model, const reflx::MethodParams*) {
+    if (auto* weather = dynamic_cast<WeatherManager*>(model)) {
+        weather->stateSet(kWeatherLight);  // 0x102B7F20 -> 0x102B84C0
+    }
+
     return 0;
 }
 
-i32 heavy(ai::Model* m, const reflx::MethodParams*) {
-    if (auto* w = dynamic_cast<WeatherManager*>(m)) w->stateSet(2);  // 0x102B7EF0 -> 0x102B8470
+i32 heavy(ai::Model* model, const reflx::MethodParams*) {
+    if (auto* weather = dynamic_cast<WeatherManager*>(model)) {
+        weather->stateSet(kWeatherHeavy);  // 0x102B7EF0 -> 0x102B8470
+    }
+
     return 0;
 }
 
-i32 isRaining(ai::Model* m, const reflx::MethodParams*) {
-    const auto* w = dynamic_cast<WeatherManager*>(m);
-    return w && w->state() > 0 ? 1 : 0;  // 0x102B9210
+i32 isRaining(ai::Model* model, const reflx::MethodParams*) {
+    const auto* weather = dynamic_cast<WeatherManager*>(model);
+    return weather && weather->state() > 0 ? 1 : 0;  // 0x102B9210
 }
 
 reflx::Method g_methods[] = {
@@ -59,46 +151,47 @@ reflx::Method g_methods[] = {
 }  // namespace
 
 WeatherManager::WeatherManager(const reflx::View& values) {
-    const Tuning t(values, kClassName);  // 0x102B80E0; instance over class defaults
-    lightTime_ = t.f("m_Weather_Time_LightWeather");
-    heavyTime_ = t.f("m_Weather_Time_HeavyWeather");
-    objectAlpha_ = {curveGet(t.key("m_Weather_Objects_LightAlphaCoeff")),
-                    curveGet(t.key("m_Weather_Objects_HeavyAlphaCoeff"))};
-    coneAlpha_ = {curveGet(t.key("m_Weather_Cone_LightAlphaCoeff")), curveGet(t.key("m_Weather_Cone_HeavyAlphaCoeff"))};
-    insideAlpha_ = {curveGet(t.key("m_Weather_Inside_LightAlphaCoeff")),
-                    curveGet(t.key("m_Weather_Inside_HeavyAlphaCoeff"))};
-    splashCoeff_ = {curveGet(t.key("m_Weather_SSG_LightCoeff")), curveGet(t.key("m_Weather_SSG_HeavyCoeff"))};
-    coneBlendIn_ = t.f("m_Weather_Cone_BlendIn");
-    coneBlendOut_ = t.f("m_Weather_Cone_BlendOut");
-    insideBlendIn_ = t.f("m_Weather_Inside_BlendIn");
-    insideBlendOut_ = t.f("m_Weather_Inside_BlendOut");
-    cameraRainKey_ = t.key("m_VFX_Camera_Rain");
-    cameraRainDrcKey_ = t.key("m_VFX_Camera_Rain_DRC");
-    onLensKey_ = t.key("m_VFX_Camera_Rain_OnLens");
-    cameraAngle_ = curveGet(t.key("m_VFX_Camera_Angle"));
-    onLensAngle_ = t.f("m_OnLens_Angle");
-    onLensDelay_ = t.f("m_OnLens_Delay");
-    onLensDelayCurrent_ = t.f("m_OnLens_DelayCurrent");
+    const Tuning tuning(values, kClassName);  // 0x102B80E0; instance over class defaults
+    lightTime_ = tuning.f("m_Weather_Time_LightWeather");
+    heavyTime_ = tuning.f("m_Weather_Time_HeavyWeather");
+    objectAlpha_ = {curveGet(tuning.key("m_Weather_Objects_LightAlphaCoeff")),
+                    curveGet(tuning.key("m_Weather_Objects_HeavyAlphaCoeff"))};
+    coneAlpha_ = {curveGet(tuning.key("m_Weather_Cone_LightAlphaCoeff")),
+                  curveGet(tuning.key("m_Weather_Cone_HeavyAlphaCoeff"))};
+    insideAlpha_ = {curveGet(tuning.key("m_Weather_Inside_LightAlphaCoeff")),
+                    curveGet(tuning.key("m_Weather_Inside_HeavyAlphaCoeff"))};
+    splashCoeff_ = {curveGet(tuning.key("m_Weather_SSG_LightCoeff")), curveGet(tuning.key("m_Weather_SSG_HeavyCoeff"))};
+    coneBlendIn_ = tuning.f("m_Weather_Cone_BlendIn");
+    coneBlendOut_ = tuning.f("m_Weather_Cone_BlendOut");
+    insideBlendIn_ = tuning.f("m_Weather_Inside_BlendIn");
+    insideBlendOut_ = tuning.f("m_Weather_Inside_BlendOut");
+    cameraRainKey_ = tuning.key("m_VFX_Camera_Rain");
+    cameraRainDrcKey_ = tuning.key("m_VFX_Camera_Rain_DRC");
+    onLensKey_ = tuning.key("m_VFX_Camera_Rain_OnLens");
+    cameraAngle_ = curveGet(tuning.key("m_VFX_Camera_Angle"));
+    onLensAngle_ = tuning.f("m_OnLens_Angle");
+    onLensDelay_ = tuning.f("m_OnLens_Delay");
+    onLensDelayCurrent_ = tuning.f("m_OnLens_DelayCurrent");
 }
 
 WeatherManager::~WeatherManager() {
     if (shelterPath_) shelterPath_->release();
-    if (AIManager* m = AIManager::instance(); m && m->weather() == this) m->weatherSet(nullptr);
+    if (AIManager* manager = AIManager::instance(); manager && manager->weather() == this) manager->weatherSet(nullptr);
 }
 
 WeatherManager* WeatherManager::instance() {
-    const AIManager* m = AIManager::instance();
-    return m ? m->weather() : nullptr;
+    const AIManager* manager = AIManager::instance();
+    return manager ? manager->weather() : nullptr;
 }
 
 u32 WeatherManager::cameraRainSerial() const {
-    OBJ* o = live(cameraRain_);
-    return o ? o->debugSerialGet() : 0;
+    OBJ* object = live(cameraRain_);
+    return object ? object->debugSerialGet() : 0;
 }
 
 bool WeatherManager::cameraRainRendered() const {
-    OBJ* o = live(cameraRain_);
-    return o && o->controlRenderGet();
+    OBJ* object = live(cameraRain_);
+    return object && object->controlRenderGet();
 }
 
 f32 WeatherManager::coneLightAlpha() const { return coneLight_; }
@@ -106,16 +199,16 @@ f32 WeatherManager::coneHeavyAlpha() const { return coneHeavy_; }
 
 namespace {
 
-i32 activeLayers(OBJ* o) {
-    MDF* v = o ? g_AIFunctionTable->OBJ_MDFGet(o, 3, 0) : nullptr;
-    MAT* m = v ? g_AIFunctionTable->VIS_MaterialGet(v) : nullptr;
+i32 activeLayers(OBJ* object) {
+    MDF* visual = object ? g_AIFunctionTable->OBJ_MDFGet(object, kModifierVisual, kFirstRank) : nullptr;
+    MAT* material = visual ? g_AIFunctionTable->VIS_MaterialGet(visual) : nullptr;
     i32 active = 0;
 
-    for (i64 sub = 0, n = m ? g_AIFunctionTable->MAT_SubCountGet(m) : 0; sub < n; ++sub) {
-        const i64 inst = g_AIFunctionTable->MATANIM_CreateInstanceAnim(v, sub);
-        for (i64 layer = 0, count = inst ? g_AIFunctionTable->MATANIM_GetInt(inst, 0, 0x10000002) : 0; layer < count;
-             ++layer)
-            active += g_AIFunctionTable->MATANIM_GetInt(inst, layer, 0x10000001) != 0;
+    for (i64 sub = 0, subs = material ? g_AIFunctionTable->MAT_SubCountGet(material) : 0; sub < subs; ++sub) {
+        const i64 instance = g_AIFunctionTable->MATANIM_CreateInstanceAnim(visual, sub);
+        for (i64 layer = 0, count = instance ? g_AIFunctionTable->MATANIM_GetInt(instance, 0, kLayerCountParam) : 0;
+             layer < count; ++layer)
+            active += g_AIFunctionTable->MATANIM_GetInt(instance, layer, kLayerActiveParam) != 0;
     }
 
     return active;
@@ -126,32 +219,33 @@ i32 activeLayers(OBJ* o) {
 i32 WeatherManager::cameraRainActiveLayers() const { return activeLayers(live(cameraRain_)); }
 
 bool WeatherManager::drcRainRendered() const {
-    OBJ* o = live(cameraRainDrc_);
-    return o && o->controlRenderGet();
+    OBJ* object = live(cameraRainDrc_);
+    return object && object->controlRenderGet();
 }
 
 i32 WeatherManager::drcRainActiveLayers() const { return activeLayers(live(cameraRainDrc_)); }
 
 f32 WeatherManager::drcRainScale() const {
-    OBJ* o = live(cameraRainDrc_);
-    if (!o) return 0.0f;
-    Gear::Mat4 m;
-    o->matrixGetM44(&m);
+    OBJ* object = live(cameraRainDrc_);
+    if (!object) return 0.0f;
+    Gear::Mat4 matrix;
+    object->matrixGetM44(&matrix);
 
-    return std::sqrt(m.at(0, 0) * m.at(0, 0) + m.at(1, 0) * m.at(1, 0) + m.at(2, 0) * m.at(2, 0));
+    return std::sqrt(matrix.at(0, 0) * matrix.at(0, 0) + matrix.at(1, 0) * matrix.at(1, 0) +
+                     matrix.at(2, 0) * matrix.at(2, 0));
 }
 
 u32 WeatherManager::cameraRainGroups() const {
-    OBJ* o = live(cameraRain_);
-    MDF* v = o ? g_AIFunctionTable->OBJ_MDFGet(o, 3, 0) : nullptr;
-    MAT* m = v ? g_AIFunctionTable->VIS_MaterialGet(v) : nullptr;
+    OBJ* object = live(cameraRain_);
+    MDF* visual = object ? g_AIFunctionTable->OBJ_MDFGet(object, kModifierVisual, kFirstRank) : nullptr;
+    MAT* material = visual ? g_AIFunctionTable->VIS_MaterialGet(visual) : nullptr;
     u32 groups = 0;
 
-    for (i64 sub = 0, n = m ? g_AIFunctionTable->MAT_SubCountGet(m) : 0; sub < n; ++sub) {
-        const i64 inst = g_AIFunctionTable->MATANIM_CreateInstanceAnim(v, sub);
-        for (i64 layer = 0, count = inst ? g_AIFunctionTable->MATANIM_GetInt(inst, 0, 0x10000002) : 0; layer < count;
-             ++layer)
-            groups |= u32(g_AIFunctionTable->MATANIM_CustomBitsGet(v, sub, layer));
+    for (i64 sub = 0, subs = material ? g_AIFunctionTable->MAT_SubCountGet(material) : 0; sub < subs; ++sub) {
+        const i64 instance = g_AIFunctionTable->MATANIM_CreateInstanceAnim(visual, sub);
+        for (i64 layer = 0, count = instance ? g_AIFunctionTable->MATANIM_GetInt(instance, 0, kLayerCountParam) : 0;
+             layer < count; ++layer)
+            groups |= u32(g_AIFunctionTable->MATANIM_CustomBitsGet(visual, sub, layer));
     }
 
     return groups;
@@ -184,33 +278,33 @@ void WeatherManager::reset() {
 }
 
 void WeatherManager::init() {
-    if (AIManager* m = AIManager::instance()) m->weatherSet(this);  // 0x102BB1C0
+    if (AIManager* manager = AIManager::instance()) manager->weatherSet(this);  // 0x102BB1C0
 
     // The reflected object fields +0x60/+0x68/+0x78 point into the camera rain
     // kit world. levelObjectGet materialises those placed objects on this host.
-    if (OBJ* o = cameraRainKey_ ? g_ai_EngineInterface->levelObjectGet(cameraRainKey_) : nullptr)
-        cameraRain_ = g_AIFunctionTable->OBJ_ObjRefGet(o);
-    if (OBJ* o = cameraRainDrcKey_ ? g_ai_EngineInterface->levelObjectGet(cameraRainDrcKey_) : nullptr)
-        cameraRainDrc_ = g_AIFunctionTable->OBJ_ObjRefGet(o);
-    if (OBJ* o = onLensKey_ ? g_ai_EngineInterface->levelObjectGet(onLensKey_) : nullptr)
-        onLens_ = g_AIFunctionTable->OBJ_ObjRefGet(o);
+    if (OBJ* object = cameraRainKey_ ? g_ai_EngineInterface->levelObjectGet(cameraRainKey_) : nullptr)
+        cameraRain_ = g_AIFunctionTable->OBJ_ObjRefGet(object);
+    if (OBJ* object = cameraRainDrcKey_ ? g_ai_EngineInterface->levelObjectGet(cameraRainDrcKey_) : nullptr)
+        cameraRainDrc_ = g_AIFunctionTable->OBJ_ObjRefGet(object);
+    if (OBJ* object = onLensKey_ ? g_ai_EngineInterface->levelObjectGet(onLensKey_) : nullptr)
+        onLens_ = g_AIFunctionTable->OBJ_ObjRefGet(object);
 
     // [I, T106] The kit's camera objects render from load (control 0x10); the manager's first,
     // forced update hides the cone (0x102B9BE0 at 0) and keeps the lens rendered. The host hides
     // them as it materialises them, so a view whose AI doesn't update leaves them out.
     for (OBJRef* ref : {cameraRain_, cameraRainDrc_, onLens_})
-        if (OBJ* o = live(ref)) o->controlRenderSet(false);
+        if (OBJ* object = live(ref)) object->controlRenderSet(false);
 }
 
 void WeatherManager::listsRebuild() {
     // 0x102B8750: two LST lists, capped to their byte count before iteration.
     const auto& ai = *g_AIFunctionTable;
-    for (i64 list = 5; list <= 6; ++list) {
-        auto& refs = lists_[size_t(list - 5)];
+    for (i64 list = kRainObjectsList; list <= kInsideObjectsList; ++list) {
+        auto& refs = lists_[size_t(list - kRainObjectsList)];
         refs.clear();
-        const i64 n = ai.LST_ObjectNbGet(list, 0) & 0xFF;
-        for (i64 i = 0; i < n; ++i)
-            if (OBJ* o = ai.LST_ObjectGet(list, 0, i, 0)) refs.push_back(ai.OBJ_ObjRefGet(o));
+        const i64 count = ai.LST_ObjectNbGet(list, 0) & kListCountByteMask;
+        for (i64 i = 0; i < count; ++i)
+            if (OBJ* object = ai.LST_ObjectGet(list, 0, i, 0)) refs.push_back(ai.OBJ_ObjRefGet(object));
     }
 }
 
@@ -222,7 +316,7 @@ void WeatherManager::areaLoaded() {
     listsRebuild();
     const i32 was = target_;
     previous_ = was;
-    target_ = 0;
+    target_ = kWeatherDry;
     changed_ = true;
     deactivate();
     particlesSet();
@@ -231,7 +325,7 @@ void WeatherManager::areaLoaded() {
     changed_ = true;
     zeroed_ = false;
     previous_ = target_;
-    target_ = was == 1 ? 1 : 2;
+    target_ = was == kWeatherLight ? kWeatherLight : kWeatherHeavy;
     if (!active_) {
         active_ = true;
         activate();
@@ -246,15 +340,16 @@ void WeatherManager::activate() {
     // modifier, and its particle systems select their light or heavy emitters (0x102B8E00); the
     // list-6 visuals apply and render.
     for (size_t list = 0; list < lists_.size(); ++list)
-        for (OBJRef* r : lists_[list]) {
-            OBJ* o = live(r);
-            if (!o) continue;
-            const bool splash = list == 0 && g_AIFunctionTable->OBJ_MDFGet(o, 0x56, 0) != nullptr;
-            forModifiers(o, [&](MDF* m, i64 type) {
-                if (list == 0 && type == 10) particlesSelect(m);
-                if (type == 3 && !splash) {
-                    g_AIFunctionTable->MDF_ControlApplySet(m, 1);
-                    g_AIFunctionTable->MDF_ControlRenderSet(m, 1);
+        for (OBJRef* ref : lists_[list]) {
+            OBJ* object = live(ref);
+            if (!object) continue;
+            const bool splash =
+                list == kRainObjectsIndex && g_AIFunctionTable->OBJ_MDFGet(object, kModifierSplash, 0) != nullptr;
+            forModifiers(object, [&](MDF* modifier, i64 type) {
+                if (list == kRainObjectsIndex && type == kModifierParticles) particlesSelect(modifier);
+                if (type == kModifierVisual && !splash) {
+                    g_AIFunctionTable->MDF_ControlApplySet(modifier, 1);
+                    g_AIFunctionTable->MDF_ControlRenderSet(modifier, 1);
                 }
             });
         }
@@ -267,54 +362,57 @@ void WeatherManager::deactivate() {
     // spawner); the list-6 visuals always stop.
     active_ = false;
     for (size_t list = 0; list < lists_.size(); ++list)
-        for (OBJRef* r : lists_[list]) {
-            OBJ* o = live(r);
-            if (!o) continue;
-            const bool splash = list == 0 && g_AIFunctionTable->OBJ_MDFGet(o, 0x56, 0) != nullptr;
-            forModifiers(o, [&](MDF* m, i64 type) {
-                if (type == 10 && list == 0) {
-                    const i64 n = g_AIFunctionTable->MDF_Geti(m, 0x32, 0);
-                    for (i64 i = 0; i < n; ++i) g_AIFunctionTable->MDF_Seti(m, 0x3A, i, 0);
+        for (OBJRef* ref : lists_[list]) {
+            OBJ* object = live(ref);
+            if (!object) continue;
+            const bool splash =
+                list == kRainObjectsIndex && g_AIFunctionTable->OBJ_MDFGet(object, kModifierSplash, 0) != nullptr;
+            forModifiers(object, [&](MDF* modifier, i64 type) {
+                if (type == kModifierParticles && list == kRainObjectsIndex) {
+                    const i64 count = g_AIFunctionTable->MDF_Geti(modifier, kParticleSubSystemCount, 0);
+                    for (i64 i = 0; i < count; ++i) g_AIFunctionTable->MDF_Seti(modifier, kSubSystemEmitting, i, 0);
                 }
 
-                if (type == 3 && !splash && (list == 1 || !(g_AIFunctionTable->OBJ_CustomBitsGet(o) & 0x20))) {
-                    g_AIFunctionTable->MDF_ControlApplySet(m, 0);
-                    g_AIFunctionTable->MDF_ControlRenderSet(m, 0);
+                if (type == kModifierVisual && !splash &&
+                    (list == kInsideObjectsIndex ||
+                     !(g_AIFunctionTable->OBJ_CustomBitsGet(object) & kObjectSurfaceSpawnerBit))) {
+                    g_AIFunctionTable->MDF_ControlApplySet(modifier, 0);
+                    g_AIFunctionTable->MDF_ControlRenderSet(modifier, 0);
                 }
             });
         }
 }
 
-void WeatherManager::particlesSelect(MDF* par) {
+void WeatherManager::particlesSelect(MDF* particles) {
     // 0x102B8E00: emitter ID 1 (PAR_SubFX_Geti key 0x3F, 0x84A030 -> +8) emits in light rain,
     // ID 2 in heavy rain; the others are left alone.
     const auto& ai = *g_AIFunctionTable;
-    const i64 n = ai.MDF_Geti(par, 0x32, 0);
-    for (i64 i = 0; i < n; ++i) {
-        const i64 sub = ai.MDF_Geti(par, 0x33, i);
-        const i64 id = ai.PAR_SubFX_Geti(sub, 0x3F, 0);
-        if (id == 1)
-            ai.PAR_SubFX_Seti(sub, 0x3A, 0, target_ == 1 ? 1 : 0);
-        else if (id == 2)
-            ai.PAR_SubFX_Seti(sub, 0x3A, 0, target_ == 2 ? 1 : 0);
+    const i64 count = ai.MDF_Geti(particles, kParticleSubSystemCount, 0);
+    for (i64 i = 0; i < count; ++i) {
+        const i64 sub = ai.MDF_Geti(particles, kParticleSubSystemByIndex, i);
+        const i64 emitterId = ai.PAR_SubFX_Geti(sub, kSubSystemEmitterId, 0);
+        if (emitterId == kEmitterIdLight)
+            ai.PAR_SubFX_Seti(sub, kSubSystemEmitting, 0, target_ == kWeatherLight ? 1 : 0);
+        else if (emitterId == kEmitterIdHeavy)
+            ai.PAR_SubFX_Seti(sub, kSubSystemEmitting, 0, target_ == kWeatherHeavy ? 1 : 0);
     }
 }
 
 void WeatherManager::particlesSet() {
     // 0x102BACF0, at each state change: every emitter of the list-5 particle systems off when dry,
     // only ID 1 in light rain, every ID but 1 in heavy rain.
-    for (OBJRef* r : lists_[0])
-        forModifiers(live(r), [&](MDF* m, i64 type) {
-            if (type != 10) return;
-            const i64 n = g_AIFunctionTable->MDF_Geti(m, 0x32, 0);
-            for (i64 i = 0; i < n; ++i) {
-                const i64 sub = g_AIFunctionTable->MDF_Geti(m, 0x33, i);
+    for (OBJRef* ref : lists_[kRainObjectsIndex])
+        forModifiers(live(ref), [&](MDF* modifier, i64 type) {
+            if (type != kModifierParticles) return;
+            const i64 count = g_AIFunctionTable->MDF_Geti(modifier, kParticleSubSystemCount, 0);
+            for (i64 i = 0; i < count; ++i) {
+                const i64 sub = g_AIFunctionTable->MDF_Geti(modifier, kParticleSubSystemByIndex, i);
                 bool on = false;
-                if (target_ == 1)
-                    on = g_AIFunctionTable->PAR_SubFX_Geti(sub, 0x3F, 0) == 1;
-                else if (target_ != 0)
-                    on = g_AIFunctionTable->PAR_SubFX_Geti(sub, 0x3F, 0) != 1;
-                g_AIFunctionTable->PAR_SubFX_Seti(sub, 0x3A, 0, on ? 1 : 0);
+                if (target_ == kWeatherLight)
+                    on = g_AIFunctionTable->PAR_SubFX_Geti(sub, kSubSystemEmitterId, 0) == kEmitterIdLight;
+                else if (target_ != kWeatherDry)
+                    on = g_AIFunctionTable->PAR_SubFX_Geti(sub, kSubSystemEmitterId, 0) != kEmitterIdLight;
+                g_AIFunctionTable->PAR_SubFX_Seti(sub, kSubSystemEmitting, 0, on ? 1 : 0);
             }
         });
 }
@@ -323,7 +421,7 @@ void WeatherManager::stateSet(i32 target) {
     // Light and heavy (0x102B84C0 / 0x102B8470; the MapOverwriter's 0x102B8700 / 0x102B8570):
     // the old state kept, changed, +0xE5 cleared, the visuals started while inactive. Stop
     // (0x102B8510 / 0x102B91D0): the visuals stopped at once. Then 0x102BACF0 and 0x102BAB30.
-    target = std::clamp(target, 0, 2);
+    target = std::clamp(target, kWeatherDry, kWeatherHeavy);
     previous_ = target_;
     target_ = target;
     changed_ = true;
@@ -346,20 +444,23 @@ void WeatherManager::shelterUpdate() {
     // point means outside/exposed (+0xE0=1); 0x102B9220 sends the cone there,
     // with the inside-view cards off. The two squared-distance thresholds are
     // the DLL's 0.05 horizontally and 1.5 vertically.
-    const PlayerManager* pm = PlayerManager::instance();
-    const Player* player = pm ? pm->player(0) : nullptr;
+    const PlayerManager* playerManager = PlayerManager::instance();
+    const Player* player = playerManager ? playerManager->player(0) : nullptr;
     if (!player || !player->actor) return;
     outside_ = false;
     if (!shelterPath_ && g_navigation_Interface) shelterPath_ = g_navigation_Interface->pathNew();
     if (shelterPath_) {
-        navigation::ProjectionRequest req;  // 0x100A6BC0
-        req.pos = player->actor->object->posGet();
-        req.surface = -1;
-        req.layer = 5;
+        navigation::ProjectionRequest request;  // 0x100A6BC0
+        request.pos = player->actor->object->posGet();
+        request.surface = -1;
+        request.layer = kOutdoorNavigationLayer;
         Gear::Vec3 projected;
-        if (shelterPath_->project(&req, &projected)) {
-            const f32 dx = projected.x - req.pos.x, dy = projected.y - req.pos.y, dz = projected.z - req.pos.z;
-            outside_ = dz * dz < 1.5f && dx * dx + dy * dy < 0.05f;
+        if (shelterPath_->project(&request, &projected)) {
+            const f32 dx = projected.x - request.pos.x;
+            const f32 dy = projected.y - request.pos.y;
+            const f32 dz = projected.z - request.pos.z;
+
+            outside_ = dz * dz < kShelterVerticalLimit && dx * dx + dy * dy < kShelterHorizontalLimit;
         }
     }
 }
@@ -369,13 +470,13 @@ namespace {
 // The actor's puppet (+0xBC) and the main one it hands out (vt+0x94(0): itself in the campaign),
 // whose object's Shape_Manager (0x100717C0) takes the rain channels
 HumanPuppet* mainPuppet(PlayableActor* actor) {
-    HumanPuppet* p = actor ? actor->puppet() : nullptr;
-    return p ? dynamic_cast<HumanPuppet*>(p->puppetOfKind(0)) : nullptr;
+    HumanPuppet* puppet = actor ? actor->puppet() : nullptr;
+    return puppet ? dynamic_cast<HumanPuppet*>(puppet->puppetOfKind(0)) : nullptr;
 }
 
 Shape_Manager* mainShapes(PlayableActor* actor) {
-    HumanPuppet* p = mainPuppet(actor);
-    return p && p->object ? instanceOf<Shape_Manager>(p->object) : nullptr;
+    HumanPuppet* puppet = mainPuppet(actor);
+    return puppet && puppet->object ? instanceOf<Shape_Manager>(puppet->object) : nullptr;
 }
 
 }  // namespace
@@ -388,30 +489,30 @@ void WeatherManager::broadcast() {
     // third-person main puppet (0x102B7E50: its object's HumanPuppetThird, 8DD9F12E) whose rain
     // item (FX item 1, +0x63C) doesn't run started (0x1007E9E0(1)) with its light or heavy
     // emitters (0x1007E8C0). A stop leaves that item running (known-bugs #168).
-    const i32 prev = previous_ == 1 || previous_ == 2 ? previous_ : 0;
-    const i32 next = target_ == 1 || target_ == 2 ? target_ : 0;
+    const i32 previousChannel = previous_ == kWeatherLight || previous_ == kWeatherHeavy ? previous_ : 0;
+    const i32 nextChannel = target_ == kWeatherLight || target_ == kWeatherHeavy ? target_ : 0;
     if (EnemyManager* enemies = EnemyManager::instance()) {
-        if (prev) enemies->weatherChannelSet(prev, false);
-        if (next) enemies->weatherChannelSet(next, true);
+        if (previousChannel) enemies->weatherChannelSet(previousChannel, false);
+        if (nextChannel) enemies->weatherChannelSet(nextChannel, true);
     }
 
-    const PlayerManager* pm = PlayerManager::instance();
-    const Player* player = pm ? pm->player(0) : nullptr;
+    const PlayerManager* playerManager = PlayerManager::instance();
+    const Player* player = playerManager ? playerManager->player(0) : nullptr;
     PlayableActor* actor = player ? player->actor : nullptr;
     Shape_Manager* shapes = mainShapes(actor);
 
     if (!shapes) return;
-    if (prev) shapes->channelSet(prev, false, 0x7F);
-    if (!next) {
+    if (previousChannel) shapes->channelSet(previousChannel, false, kAllShapeRegions);
+    if (!nextChannel) {
         actor->weatherWeaponSet(false, 0);
         return;
     }
 
-    shapes->channelSet(next, outside_, 0x7F);
-    actor->weatherWeaponSet(outside_, next);
+    shapes->channelSet(nextChannel, outside_, kAllShapeRegions);
+    actor->weatherWeaponSet(outside_, nextChannel);
     if (auto* third = dynamic_cast<HumanPuppetThird*>(mainPuppet(actor)); third && !third->fxItemRunning(1)) {
         third->fxItemStart(1);
-        third->fxRainPhase(target_ == 1, target_ == 2);
+        third->fxRainPhase(target_ == kWeatherLight, target_ == kWeatherHeavy);
     }
 }
 
@@ -422,13 +523,13 @@ void WeatherManager::playersExposure(bool exposed, i32 channel) {
     // third-person main puppet's rain item (FX item 1): stopped under cover (0x1007EAB0(1));
     // outside started while it doesn't run (0x1007E9E0(1)) and its emitters set each update
     // (0x1007E8C0).
-    const PlayerManager* pm = PlayerManager::instance();
-    const Player* player = pm ? pm->player(0) : nullptr;
+    const PlayerManager* playerManager = PlayerManager::instance();
+    const Player* player = playerManager ? playerManager->player(0) : nullptr;
     PlayableActor* actor = player ? player->actor : nullptr;
 
     if (!mainPuppet(actor) || !channel) return;
     actor->weatherWeaponSet(exposed, exposed ? channel : 0);
-    if (Shape_Manager* shapes = mainShapes(actor)) shapes->channelSet(channel, exposed, 0x7F);
+    if (Shape_Manager* shapes = mainShapes(actor)) shapes->channelSet(channel, exposed, kAllShapeRegions);
     auto* third = dynamic_cast<HumanPuppetThird*>(mainPuppet(actor));  // 0x102B7E50
     if (!third) return;
     if (!exposed) {
@@ -437,7 +538,7 @@ void WeatherManager::playersExposure(bool exposed, i32 channel) {
     }
 
     if (!third->fxItemRunning(1)) third->fxItemStart(1);
-    third->fxRainPhase(target_ == 1, target_ == 2);
+    third->fxRainPhase(target_ == kWeatherLight, target_ == kWeatherHeavy);
 }
 
 void WeatherManager::insideMaterialsUpdate(f32 dt) {
@@ -446,11 +547,11 @@ void WeatherManager::insideMaterialsUpdate(f32 dt) {
     // the list-6 objects' light and heavy layers through the same two .mta curves.
     const f32 rate = outside_ ? insideBlendOut_ : insideBlendIn_;
     insideValue_ = g_AIFunctionTable->MTH_FloatBlend(insideValue_, insideGoal_, rate * dt);
-    if (std::fabs(insideValue_ - insideGoal_) <= 0.1f) insideValue_ = insideGoal_;
-    insideValue_ = std::clamp(insideValue_, 0.0f, 2.0f);
-    const f32 light = evalCurve(insideAlpha_[0], insideValue_, 0.0f);
-    const f32 heavy = evalCurve(insideAlpha_[1], insideValue_, 0.0f);
-    for (OBJRef* r : lists_[1]) materialSet(live(r), light, heavy);
+    if (std::fabs(insideValue_ - insideGoal_) <= kSnapDistance) insideValue_ = insideGoal_;
+    insideValue_ = std::clamp(insideValue_, 0.0f, f32(kMaximumValue));  // f32(): a literal's shape, not a reference
+    const f32 lightAlpha = evalCurve(insideAlpha_[0], insideValue_, 0.0f);
+    const f32 heavyAlpha = evalCurve(insideAlpha_[1], insideValue_, 0.0f);
+    for (OBJRef* ref : lists_[kInsideObjectsIndex]) materialSet(live(ref), lightAlpha, heavyAlpha);
 }
 
 void WeatherManager::coneUpdate(f32 dt) {
@@ -463,13 +564,13 @@ void WeatherManager::coneUpdate(f32 dt) {
     OBJ* drc = live(cameraRainDrc_);
     const bool drcOn = drc && drcGate_;
     OBJ* rain = live(cameraRain_);
-    MDF* visual = rain ? g_AIFunctionTable->OBJ_MDFGet(rain, 3, 0) : nullptr;
+    MDF* visual = rain ? g_AIFunctionTable->OBJ_MDFGet(rain, kModifierVisual, kFirstRank) : nullptr;
 
     if (!visual) return;
     const f32 rate = outside_ ? coneBlendOut_ : coneBlendIn_;
     coneValue_ = g_AIFunctionTable->MTH_FloatBlend(coneValue_, coneGoal_, rate * dt);
-    if (std::fabs(coneValue_ - coneGoal_) <= 0.1f) coneValue_ = coneGoal_;
-    coneValue_ = std::clamp(coneValue_, 0.0f, 2.0f);
+    if (std::fabs(coneValue_ - coneGoal_) <= kSnapDistance) coneValue_ = coneGoal_;
+    coneValue_ = std::clamp(coneValue_, 0.0f, f32(kMaximumValue));  // f32(): a literal's shape, not a reference
     coneLight_ = evalCurve(coneAlpha_[0], coneValue_, 0.0f);
     coneHeavy_ = evalCurve(coneAlpha_[1], coneValue_, 0.0f);
     if (coneValue_ > 0.0f && !g_AIFunctionTable->OBJ_IsRender(rain)) {
@@ -494,7 +595,7 @@ void WeatherManager::drcGateSet(bool on) {
     if (!drc) return;
     drc->controlRenderSet(on);
     if (!on) return;
-    visualMaterialSet(g_AIFunctionTable->OBJ_MDFGet(drc, 3, 0), coneLight_, coneHeavy_);
+    visualMaterialSet(g_AIFunctionTable->OBJ_MDFGet(drc, kModifierVisual, kFirstRank), coneLight_, coneHeavy_);
 }
 
 void WeatherManager::cameraPlace() {
@@ -511,8 +612,8 @@ void WeatherManager::cameraPlace() {
     OBJ* drc = live(cameraRainDrc_);
     const bool drcOn = drc && drcGate_;
     OBJ* rain = live(cameraRain_);
-    const PlayerManager* pm = PlayerManager::instance();
-    const Player* player = pm ? pm->player(0) : nullptr;
+    const PlayerManager* playerManager = PlayerManager::instance();
+    const Player* player = playerManager ? playerManager->player(0) : nullptr;
 
     if (!rain || !player) return;
     CAM_BaseCamera* camera = player->cameras[0];
@@ -524,9 +625,9 @@ void WeatherManager::cameraPlace() {
         const Gear::Vec3 pos = view->posGet();
         rain->posSet(&pos);
         if (drcOn && drcView) {
-            const Gear::Vec3 at = drcView->posGet() + drcView->sightGet() * 0.4f;
+            const Gear::Vec3 at = drcView->posGet() + drcView->sightGet() * kDrcConeSightOffset;
             drc->posSet(&at);
-            g_AIFunctionTable->OBJ_ScaleSet(drc, 7.0f, 7.0f, 7.0f);
+            g_AIFunctionTable->OBJ_ScaleSet(drc, kDrcConeScale, kDrcConeScale, kDrcConeScale);
         }
     } else {
         // FUN_1019A150: the actor's object's position, or the origin
@@ -545,8 +646,8 @@ void WeatherManager::cameraPlace() {
     const Gear::Vec3 bank = actor->object->bankingGet();
     const Gear::Vec3 sight = rain->sightGet();
 
-    auto nonzero = [](Gear::Vec3 v) {
-        return std::fabs(v.x) > 1e-7f || std::fabs(v.y) > 1e-7f || std::fabs(v.z) > 1e-7f;
+    auto nonzero = [](Gear::Vec3 vector) {
+        return std::fabs(vector.x) > 1e-7f || std::fabs(vector.y) > 1e-7f || std::fabs(vector.z) > 1e-7f;
     };
 
     auto drcTurn = [&](const Gear::Vec3& banking) {
@@ -562,18 +663,20 @@ void WeatherManager::cameraPlace() {
     }
 
     const HumanPuppet* puppet = actor->puppet();
-    const f32 max = puppet ? puppet->maxSpeed() : 0.0f;          // vt+0x64 -> puppet +0xA4
+    const f32 maxSpeed = puppet ? puppet->maxSpeed() : 0.0f;     // vt+0x64 -> puppet +0xA4
     const f32 speed = puppet ? puppet->animationSpeed() : 0.0f;  // vt+0x6C -> puppet +0xAC
-    const f32 angle = evalCurve(cameraAngle_, speed / max, 0.0f) * 0.017453292f;
+    const f32 angle = evalCurve(cameraAngle_, speed / maxSpeed, 0.0f) * kDegreesToRadians;
     const Gear::Vec3 axis = Gear::cross(velocity, bank);
 
     if (!nonzero(axis)) return;
 
     // 0x10301500: the banking turned about the axis by the angle (right-handed)
-    const Gear::Vec3 n = Gear::normalize(axis);
-    const f32 c = std::cos(angle), s = std::sin(angle);
-    const Gear::Vec3 along = n * Gear::dot(n, bank), across = bank - along;
-    const Gear::Vec3 turned = along + across * c + Gear::cross(n, across) * s;
+    const Gear::Vec3 unitAxis = Gear::normalize(axis);
+    const f32 cosine = std::cos(angle);
+    const f32 sine = std::sin(angle);
+    const Gear::Vec3 along = unitAxis * Gear::dot(unitAxis, bank);
+    const Gear::Vec3 across = bank - along;
+    const Gear::Vec3 turned = along + across * cosine + Gear::cross(unitAxis, across) * sine;
 
     rain->bankingSightSet(&turned, &sight);
     drcTurn(turned);
@@ -590,9 +693,9 @@ void WeatherManager::onLensUpdate() {
     // puppet's X axis (vt+0xF8 -> OBJ vt+0x24), against m_OnLens_Angle picks one, under cover none.
     const auto& ai = *g_AIFunctionTable;
     OBJ* lens = live(onLens_);
-    const i64 count = lens ? ai.OBJ_MdfCountGetByType(lens, 10) : 0;
-    const PlayerManager* pm = PlayerManager::instance();
-    const Player* player = pm ? pm->player(0) : nullptr;
+    const i64 count = lens ? ai.OBJ_MdfCountGetByType(lens, kModifierParticles) : 0;
+    const PlayerManager* playerManager = PlayerManager::instance();
+    const Player* player = playerManager ? playerManager->player(0) : nullptr;
     PlayableActor* actor = player ? player->actor : nullptr;
 
     if (!lens || count <= 0 || !actor || !actor->object) return;
@@ -601,13 +704,13 @@ void WeatherManager::onLensUpdate() {
     Gear::Vec3 eye;
 
     if (puppet) {
-        const Gear::Mat4& h = puppet->headFrameCached();
-        eye = {h.at(0, 3), h.at(1, 3), h.at(2, 3)};
+        const Gear::Mat4& headFrame = puppet->headFrameCached();
+        eye = {headFrame.at(0, 3), headFrame.at(1, 3), headFrame.at(2, 3)};
     } else {
         eye = actor->object->posGet();
     }
 
-    const Gear::Vec3 at = eye + look * 0.15f;
+    const Gear::Vec3 at = eye + look * kLensDistance;
     lens->posSet(&at);
     const Gear::Vec3 up = puppet ? puppet->lookUp() : actor->object->bankingGet();
     lens->sightBankingSet(&look, &up);
@@ -615,25 +718,32 @@ void WeatherManager::onLensUpdate() {
     if (OBJ* view = camera ? camera->viewObject() : nullptr) ai.OBJ_HieSetFather(lens, view);
     if (!ai.OBJ_IsRender(lens)) lens->controlRenderSet(true);
 
-    i32 id = 0;
-    Puppet* main = puppet ? puppet->puppetOfKind(0) : nullptr;
-    if (main && outside_ && main->object) {
-        const Gear::Vec3 sight = main->object->sightGet();
+    i32 emitterId = 0;
+    Puppet* mainBody = puppet ? puppet->puppetOfKind(0) : nullptr;
+    if (mainBody && outside_ && mainBody->object) {
+        const Gear::Vec3 sight = mainBody->object->sightGet();
         const Gear::Vec3 right = puppet->object->xAxisGet();
 
         // 0x10300540: acos of the clamped normalised dot (0 for a zero vector), negative when
         // the X axis and sight x look point apart
-        const f32 len2 = Gear::dot(sight, sight) * Gear::dot(look, look);
-        const f32 d = std::clamp(len2 > 0.0f ? Gear::dot(sight, look) / std::sqrt(len2) : 0.0f, -1.0f, 1.0f);
-        f32 angle = std::acos(d);
+        const f32 lengthSquared = Gear::dot(sight, sight) * Gear::dot(look, look);
+        const f32 cosine =
+            std::clamp(lengthSquared > 0.0f ? Gear::dot(sight, look) / std::sqrt(lengthSquared) : 0.0f, -1.0f, 1.0f);
+        f32 angle = std::acos(cosine);
 
         if (Gear::dot(right, Gear::cross(sight, look)) < 0.0f) angle = -angle;
-        const bool running = actor->isRunning(0x2D);
-        const bool ahead = angle <= onLensAngle_ * 0.017453292f;
-        if (target_ == 1 || target_ == 2) {
-            id = (target_ - 1) * 3 + (running ? 2 : ahead ? 1 : 3);
+        const bool running = actor->isRunning(kRunBehaviour);
+        const bool ahead = angle <= onLensAngle_ * kDegreesToRadians;
+        if (target_ == kWeatherLight || target_ == kWeatherHeavy) {
+            // The state's three emitters: 2 running, 1 ahead, 3 otherwise. The nested ternary stays: an if chain
+            // compiles to other instructions.
+            emitterId = (target_ - 1) * 3 + (running ? 2 : ahead ? 1 : 3);
             if (!running) {
-                if (ahead && lensLatch_) lensLatch_ = false, lensLatched_ = true;  // +0xE4 -> +0xE6
+                if (ahead && lensLatch_) {
+                    lensLatch_ = false;  // +0xE4 -> +0xE6
+                    lensLatched_ = true;
+                }
+
                 if (!ahead) lensLatch_ = true;
             }
         }
@@ -641,13 +751,13 @@ void WeatherManager::onLensUpdate() {
 
     onLensEmitterMask_ = 0;
     for (i64 rank = 0; rank < count; ++rank) {
-        MDF* par = ai.OBJ_MDFGet(lens, 10, rank);
-        if (!par || !main) continue;
-        for (i64 emitter = 1; emitter <= 6; ++emitter) {
-            const i64 sub = ai.MDF_Geti(par, 0x34, emitter);
+        MDF* particles = ai.OBJ_MDFGet(lens, kModifierParticles, rank);
+        if (!particles || !mainBody) continue;
+        for (i64 emitter = kFirstLensEmitter; emitter <= kLastLensEmitter; ++emitter) {
+            const i64 sub = ai.MDF_Geti(particles, kParticleSubSystemById, emitter);
             if (!sub) continue;
-            ai.PAR_SubFX_Seti(sub, 0x3A, 0, emitter == id ? 1 : 0);
-            if (ai.PAR_SubFX_Geti(sub, 0xD, 0)) onLensEmitterMask_ |= 1u << emitter;
+            ai.PAR_SubFX_Seti(sub, kSubSystemEmitting, 0, emitter == emitterId ? 1 : 0);
+            if (ai.PAR_SubFX_Geti(sub, kSubSystemEmitterLive, 0)) onLensEmitterMask_ |= 1u << emitter;
         }
     }
 }
@@ -663,26 +773,26 @@ void WeatherManager::visualMaterialSet(MDF* visual, f32 light, f32 heavy) {
     if (!material) return;
     const i64 subs = ai.MAT_SubCountGet(material);
     for (i64 sub = 0; sub < subs; ++sub) {
-        const i64 inst = ai.MATANIM_CreateInstanceAnim(visual, sub);
-        if (!inst) continue;
-        const i64 levels = ai.MATANIM_GetInt(inst, 0, 0x10000002);
+        const i64 instance = ai.MATANIM_CreateInstanceAnim(visual, sub);
+        if (!instance) continue;
+        const i64 levels = ai.MATANIM_GetInt(instance, 0, kLayerCountParam);
         for (i64 level = 0; level < levels; ++level) {
-            if (ai.MATANIM_CustomBitsGet(visual, sub, level) & 1) {
+            if (ai.MATANIM_CustomBitsGet(visual, sub, level) & kLayerLightBit) {
                 if (!(std::fabs(light) > 1e-7f))
-                    ai.MATANIM_SetInt(inst, i32(level), 0x10000001, 0);
-                else if (target_ < 2)
-                    ai.MATANIM_SetInt(inst, i32(level), 0x10000001, 1);
-                if (!ai.MATANIM_TestType(inst, level, "K3D_material_Refraction"))
-                    ai.MATANIM_SetFloat(inst, level, 0x10006, light);
+                    ai.MATANIM_SetInt(instance, i32(level), kLayerActiveParam, 0);
+                else if (target_ < kWeatherHeavy)
+                    ai.MATANIM_SetInt(instance, i32(level), kLayerActiveParam, 1);
+                if (!ai.MATANIM_TestType(instance, level, "K3D_material_Refraction"))
+                    ai.MATANIM_SetFloat(instance, level, kLayerOpacityParam, light);
             }
 
-            if (ai.MATANIM_CustomBitsGet(visual, sub, level) & 2) {
+            if (ai.MATANIM_CustomBitsGet(visual, sub, level) & kLayerHeavyBit) {
                 if (!(std::fabs(heavy) > 1e-7f))
-                    ai.MATANIM_SetInt(inst, i32(level), 0x10000001, 0);
-                else if (target_ > 1)
-                    ai.MATANIM_SetInt(inst, i32(level), 0x10000001, 1);
-                if (!ai.MATANIM_TestType(inst, level, "K3D_material_Refraction"))
-                    ai.MATANIM_SetFloat(inst, level, 0x10006, heavy);
+                    ai.MATANIM_SetInt(instance, i32(level), kLayerActiveParam, 0);
+                else if (target_ > kWeatherLight)
+                    ai.MATANIM_SetInt(instance, i32(level), kLayerActiveParam, 1);
+                if (!ai.MATANIM_TestType(instance, level, "K3D_material_Refraction"))
+                    ai.MATANIM_SetFloat(instance, level, kLayerOpacityParam, heavy);
             }
         }
     }
@@ -690,14 +800,14 @@ void WeatherManager::visualMaterialSet(MDF* visual, f32 light, f32 heavy) {
 
 void WeatherManager::materialSet(OBJ* object, f32 light, f32 heavy) {
     // 0x102BA420 / 0x102B9F80: each of an object's visuals (class 3)
-    forModifiers(object, [&](MDF* m, i64 type) {
-        if (type == 3) visualMaterialSet(m, light, heavy);
+    forModifiers(object, [&](MDF* modifier, i64 type) {
+        if (type == kModifierVisual) visualMaterialSet(modifier, light, heavy);
     });
 }
 
 void WeatherManager::materialsUpdate() {
     // 0x102BA420: the list-5 objects' layers at the object curves' alphas (+0xEC, +0xF0)
-    for (OBJRef* r : lists_[0]) materialSet(live(r), lightAlpha_, heavyAlpha_);
+    for (OBJRef* ref : lists_[kRainObjectsIndex]) materialSet(live(ref), lightAlpha_, heavyAlpha_);
 }
 
 void WeatherManager::splashesUpdate() {
@@ -706,24 +816,24 @@ void WeatherManager::splashesUpdate() {
     // in parameter 6 and an enable bit in parameter 2.
     const f32 alpha[2] = {evalCurve(splashCoeff_[0], value_, 0.0f), evalCurve(splashCoeff_[1], value_, 0.0f)};
     const auto& ai = *g_AIFunctionTable;
-    for (OBJRef* ref : lists_[0])
-        forModifiers(live(ref), [&](MDF* m, i64 type) {
-            if (type != 0x56) return;
-            const i64 count = ai.MDF_Geti(m, 3, 0);
+    for (OBJRef* ref : lists_[kRainObjectsIndex])
+        forModifiers(live(ref), [&](MDF* modifier, i64 type) {
+            if (type != kModifierSplash) return;
+            const i64 count = ai.MDF_Geti(modifier, kSplashIdCountParam, 0);
             for (i64 i = 0; i < count; ++i) {
-                const i64 id = ai.MDF_Geti(m, 4, i);
-                if (id != 1 && id != 2) continue;
-                const f32 v = alpha[id - 1];
-                ai.MDF_Seti(m, 2, i, v != 0.0f ? 1 : 0);
-                ai.MDF_Setf(m, 6, i, v);
+                const i64 id = ai.MDF_Geti(modifier, kSplashIdParam, i);
+                if (id != kEmitterIdLight && id != kEmitterIdHeavy) continue;
+                const f32 coefficient = alpha[id - 1];
+                ai.MDF_Seti(modifier, kSplashEnableParam, i, coefficient != 0.0f ? 1 : 0);
+                ai.MDF_Setf(modifier, kSplashCoefficientParam, i, coefficient);
             }
         });
 }
 
 void WeatherManager::soundParamsUpdate() {
     // 0x102BB140: global SLib user-insert sources 0x9B and 0x9C.
-    g_AIFunctionTable->SND_InstanceParamSet(-1, 0x9B, value_ - 1.0f);
-    g_AIFunctionTable->SND_InstanceParamSet(-1, 0x9C, outside_ ? 1.0f : 0.0f);
+    g_AIFunctionTable->SND_InstanceParamSet(-1, kSoundWeatherValue, value_ - 1.0f);
+    g_AIFunctionTable->SND_InstanceParamSet(-1, kSoundWeatherOutside, outside_ ? 1.0f : 0.0f);
 }
 
 void WeatherManager::managerUpdate(f32 dt) {
@@ -735,7 +845,7 @@ void WeatherManager::managerUpdate(f32 dt) {
     f32 time = 1.0f;
     if (value_ < goal) {
         if (1.0f < value_) {
-            if (value_ <= 2.0f) time = heavyTime_;
+            if (value_ <= kMaximumValue) time = heavyTime_;
         } else {
             time = lightTime_;
         }
@@ -752,8 +862,8 @@ void WeatherManager::managerUpdate(f32 dt) {
     }
 
     if (value_ < 0.0f) value_ = 0.0f;
-    if (2.0f - value_ < 0.0f) value_ = 2.0f;
-    if (std::fabs(value_ - goal) <= 0.1f) value_ = goal;
+    if (kMaximumValue - value_ < 0.0f) value_ = kMaximumValue;
+    if (std::fabs(value_ - goal) <= kSnapDistance) value_ = goal;
     lightAlpha_ = evalCurve(objectAlpha_[0], value_, 0.0f);
     heavyAlpha_ = evalCurve(objectAlpha_[1], value_, 0.0f);
     if (changed_ || forceUpdate_) {
@@ -768,10 +878,10 @@ void WeatherManager::managerUpdate(f32 dt) {
     // The cone and the inside objects blend towards the goals the last update left them
     if (coneValue_ != coneGoal_ || forceUpdate_) coneUpdate(dt);
     if (insideValue_ != insideGoal_ || forceUpdate_) insideMaterialsUpdate(dt);
-    if (target_ < 1) {
+    if (target_ < kWeatherLight) {
         coneGoal_ = value_;  // dry: the cone follows the fading value, wherever the player is
     } else {
-        const i32 channel = target_ == 1 || target_ == 2 ? target_ : 0;
+        const i32 channel = target_ == kWeatherLight || target_ == kWeatherHeavy ? target_ : 0;
         if (!outside_) {
             insideGoal_ = value_;
             coneGoal_ = 0.0f;
@@ -787,7 +897,7 @@ void WeatherManager::managerUpdate(f32 dt) {
     onLensUpdate();
 
     // The dry fade's end stops the visuals once (+0xE5)
-    if (target_ == 0 && value_ == 0.0f && !zeroed_) {
+    if (target_ == kWeatherDry && value_ == 0.0f && !zeroed_) {
         zeroed_ = true;
         deactivate();
     }

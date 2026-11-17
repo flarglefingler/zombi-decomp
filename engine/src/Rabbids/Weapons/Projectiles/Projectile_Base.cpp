@@ -7,7 +7,7 @@
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Math/Vector.h"
 #include "Rabbids/Entity/Entity.h"
-#include "Rabbids/Weapons/Projectiles/effect_base.h"
+#include "Rabbids/Weapons/Projectiles/Effect_Base.h"
 #include "Rabbids/Weapons/Projectiles/Effect_Explosion.h"
 #include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Reflection/Reflection.h"

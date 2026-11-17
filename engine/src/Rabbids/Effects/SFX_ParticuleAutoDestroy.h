@@ -70,7 +70,7 @@ private:
     void projectorMake();
     void projectorLog(i32 now) const;  // (tools: the release recorded)
 
-    // (tools: every state change recorded for ZOMBI --headless --gore, Rabbids/Effects/gore_log.h)
+    // (tools: every state change recorded for ZOMBI --headless --gore, Rabbids/Effects/CharacterVFX.h)
     void stateSet(State s);
 
     // The class's fields (0x10120670; class defaults 46D02661)
