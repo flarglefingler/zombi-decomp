@@ -23,6 +23,10 @@ class NodeAnim final : public Node {
 public:
     explicit NodeAnim(Tree* tree) : Node(tree, kAnim) {}
 
+    // No action: the 16-bit action number an anim holds before a visitor gives it one (+0x120), the
+    // same value a crossed signal starts with (CurSignal::invokingAction)
+    static constexpr u16 kNoAction = 0xFFFF;
+
     // 0x781740: the track list let go (0x782640 with none), which cuts the signals it still holds
     ~NodeAnim() override;
 
@@ -34,9 +38,9 @@ public:
     void reset() override;                                // 0x782500
     f32 time() const override;                            // 0x781F20: the time past the range's start
     f32 totalPlayTime() override;                         // 0x781F70: the range over the speed
-    void setRatio(f32 ratio) override;                    // 0x7828D0
-    f32 goForward(f32 dt, u32 flags) override;            // 0x781FE0
-    f32 goForwardRatio(f32 dRatio, u32 flags) override;   // 0x7821E0
+    void setRatio(f32 newRatio) override;                 // 0x7828D0
+    f32 goForward(f32 dt, u32 goFlags) override;          // 0x781FE0
+    f32 goForwardRatio(f32 dRatio, u32 goFlags) override; // 0x7821E0
     u16 generateEdgeTree() override;                      // 0x781D20
 
     // 0x785F40 -> 0x782820: only the magic box: marked visited the first time (or with a share of
@@ -49,7 +53,7 @@ public:
     f32 start = -1, end = -1;              // +0x110, +0x114: the range
     f32 speed = 1;                         // +0x118
     f32 averageSpeed = 0;                  // +0x11C: the track list's m_speed
-    u16 invokingAction = 0xFFFF;           // +0x120: the action it plays for (0x77BB10's visitor)
+    u16 invokingAction = kNoAction;        // +0x120: the action it plays for (0x77BB10's visitor)
 
     // The magic box (Actions/Action.h): +0xC4 the previous sample is to be taken again at the
     // current time before the next advance (set by a reset, a setRatio, a new track list); +0xC5
@@ -68,16 +72,16 @@ private:
     void magicBoxMove();
     f32 length() const;   // 0x781EA0: the range's length
 
-    // 0x6E3940: the player's time forward by d, clamped to the duration, and the signals crossed
+    // 0x6E3940: the player's time forward by delta, clamped to the duration, and the signals crossed
     // on the way gathered (0x6E3840); returns what's past the end.
-    f32 advance(f32 d);
+    f32 advance(f32 delta);
 
     // 0x7829B0: what the signals it crosses carry (the player's +0xC..+0x14): the node's share of
     // the pose, its action, its handle.
     void signalsCarry();
 
     // 0x776E50: the signals of one list crossed between the times.
-    void signalsCross(const LyN::EdgeAnimation::SignalList& list, f32 from, f32 to);
+    void signalsCross(const LyN::EdgeAnimation::SignalList& list, f32 fromTime, f32 toTime);
 
     // 0x776D00: every signal the map holds is cut (flags 6, no anim) and the map emptied.
     void signalsCut();
@@ -90,7 +94,7 @@ private:
     CurSignals* signalOwner_ = nullptr;
     std::unique_ptr<std::map<std::pair<u32, u32>, CurSignal*>> signalMap_;
     f32 carryWeight_ = 1;         // player +0xC
-    u16 carryAction_ = 0xFFFF;    // player +0x10
+    u16 carryAction_ = kNoAction;  // player +0x10
     u32 carryHandle_ = 0;         // player +0x14
 };
 

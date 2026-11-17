@@ -14,23 +14,26 @@
 #include "EdgeAnimation/EdgeAnimation.h"
 #include "EdgeAnimation/EdgeSkeleton.h"
 
-// Action (header): Transition, TreeData, Item, Action, Kit, ActionTable.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   Action.h                           Transition, TreeData, Item, Action
-//   ActionKit.h                        Kit, ActionTable
-//   MagicBox.h                         (no class of its own)
+// Everything an action kit (.ack) is made of, as the exe stores it. Transition is a 6-byte switch
+// into another action, TreeData a blend tree as the file stores it, Item one stage of an action
+// (a track list or a tree, played one after the other), Action the list of items with its loop
+// item, Kit the loaded .ack (the actions by number and the track lists they play), ActionTable
+// the actions a kit component plays (copied from its kit at its init, with the default
+// transition). The three free functions at the end are the magic box (root motion): the
+// arithmetic every node of the tree shares, in the exe's operation order.
+// Was: Action.h (Transition, TreeData, Item, Action), ActionKit.h (Kit, ActionTable) and
+// MagicBox.h (the magic box's move). Spec: docs/formats/animation.md 1.2, 1.3 and 3.7.
 
 namespace LyN::Actions {
 
-// An action (.act, tag ACT, version 60; loader 0x807260, ACT_tt_Action; docs/formats/animation.md
-// 1.3): items played one after the other, each a track list or a blend tree of them, with the
-// transitions into other actions. The track lists are resolved by the kit that loads the action
-// (Actions/Action.h).
 // A transition (6 bytes, 0x857BC0).
 struct Transition {
-    u16 destAction = 0xFFFF;   // u16_DestAction: 0xFFFF any, 0xFFFE the fallback
-    u16 transAction = 0xFFFF;  // u16_TransAction: an action played first, 0xFFFF none
+    // u16_DestAction / u16_TransAction values
+    static constexpr u16 kAnyAction = 0xFFFF;       // as a destination: from any action; as a transAction: none
+    static constexpr u16 kFallbackAction = 0xFFFE;  // as a destination: the fallback
+
+    u16 destAction = kAnyAction;   // u16_DestAction: 0xFFFF any, 0xFFFE the fallback
+    u16 transAction = kAnyAction;  // u16_TransAction: an action played first, 0xFFFF none
     u8 blendFrames = 0;        // the crossfade, in 1/60 s
     u8 flags = 0;              // 0x1 in step, 0x2 / 0x4 freeze the old / new, 0x20 ratio 1 − the old one's
 };
@@ -75,6 +78,9 @@ constexpr u32 kSpanSignalList = 60000;
 
 // An item (0x836A80; 0x18 bytes in memory).
 struct Item {
+    // byte10 (+0x10) value: the item plays its whole track list, not the span of one of its signals
+    static constexpr u8 kWholeTrackList = 0xFF;
+
     u32 trlKey = 0;                           // +0x00 m_ref: a .trl, or 0 when the item has a tree
     const LyN::EdgeAnimation::AnimationTrackList* trl = nullptr;
     std::vector<Transition> transitions;      // +0x08, count +0x0C
@@ -101,8 +107,14 @@ struct Item {
     Range range() const;
 };
 
+// An action (.act, tag ACT, version 60; loader 0x807260, ACT_tt_Action; docs/formats/animation.md
+// 1.3): items played one after the other, each a track list or a blend tree of them, with the
+// transitions into other actions. The track lists are resolved by the kit that loads the action
+// (Actions/Action.h).
 struct Action {
-    u8 loopItem = 0xFF;   // +0x02: played again after the last item; 0xFF the action ends
+    static constexpr u8 kNoLoopItem = 0xFF;  // loopItem value: the action ends after its last item
+
+    u8 loopItem = kNoLoopItem;  // +0x02: played again after the last item; 0xFF the action ends
     u8 byte3 = 0;         // +0x03
     u32 editorFlags = 0;  // m_editorFlags
     std::vector<Item> items;  // +0x04 count, +0x08

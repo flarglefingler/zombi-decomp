@@ -6,11 +6,13 @@
 #include "EdgeAnimation/signal.h"
 #include "Gear/Types.h"
 
-// ActionSignals (header): CurSignal, CurSignals.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   CurSignals.h                       CurSignal, CurSignals
-//   SignalSounds.h                     (no class of its own)
+// The signals an action kit component's anims cross, and what the component does with them.
+// CurSignal is one crossed signal (its flags, the anim's time and share of the pose at the last
+// crossing, the action and anim it belongs to); CurSignals the component's lists of them, by
+// signal-list id, which the ACT_CurSignal* natives read; SignalSounds plays the sounds the
+// signals of a header with the flag 0x10000 carry.
+// Was: CurSignals.h (CurSignal, CurSignals) and SignalSounds.h (SignalSounds).
+// Spec: docs/formats/animation.md 3.6.
 
 namespace LyN::Actions {
 
@@ -26,12 +28,16 @@ struct CurSignal {
     // pass), 4 its anim let go of it before it ended (0xCB0530 / 0xCB0534 / 0xCB0538)
     static constexpr u32 kIn = 1, kOut = 2, kCut = 4;
 
+    // The constructor's defaults for the action and the anim (0x786D30): none yet.
+    static constexpr u16 kNoAction = 0xFFFF;
+    static constexpr u32 kNoAnim = 0xFFFFFFFF;
+
     const LyN::EdgeAnimation::Signal* signal = nullptr;  // +0..+0x10: the track list's signal (copied, 0x8358D0)
-    u32 flags = 0;                         // +0x18
-    f32 curTime = 0;                       // +0x1C: the anim's time at the last crossing
-    f32 weight = 1;                        // +0x20: the anim's share of the pose then
-    u16 invokingAction = 0xFFFF;           // +0x24: the action the anim belongs to
-    u32 animHandle = 0xFFFFFFFF;           // +0x28: the anim node's handle, −1 once it ended
+    u32 flags = 0;                                       // +0x18
+    f32 curTime = 0;                                     // +0x1C: the anim's time at the last crossing
+    f32 weight = 1;                                      // +0x20: the anim's share of the pose then
+    u16 invokingAction = kNoAction;                      // +0x24: the action the anim belongs to
+    u32 animHandle = kNoAnim;                            // +0x28: the anim node's handle, −1 once it ended
 
     // [I] Not in the exe, whose 0x84BE60 only plays: that the 0x10000 flag's consumer (signal_sounds.h)
     // has started this crossing's sound, kept on the crossed signal itself so that it goes with it
@@ -75,6 +81,7 @@ private:
 
 }  // namespace LyN::Actions
 
+// SignalSounds::dispatch takes the signals' owner, which is only named here.
 namespace LyN::Objects {
 class GameObject;
 }
@@ -97,5 +104,3 @@ public:
 };
 
 }  // namespace LyN::Actions
-
-namespace LyN::Actions {}  // namespace LyN::Actions
