@@ -23,7 +23,7 @@
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/UserInterface/StringStruct.h"
-#include "Rabbids/Weapons/weapon_stats.h"
+#include "Rabbids/Weapons/WeaponUpgrades.h"
 
 namespace Rabbids {
 

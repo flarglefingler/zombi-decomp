@@ -6,7 +6,7 @@
 #include <vector>
 
 #include "Rabbids/UserInterface/GamePad/DRCApplication.h"
-#include "Rabbids/Weapons/weapon_stats.h"
+#include "Rabbids/Weapons/WeaponUpgrades.h"
 #include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::APPWorkbench (hash 0x9C4969FC, size 0x320, registration 0x10222B70 over

@@ -10,7 +10,7 @@
 #include "Rabbids/Behaviours/Zombies/ZombieHitReactions.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
-#include "Rabbids/Weapons/Projectiles/effect_base.h"
+#include "Rabbids/Weapons/Projectiles/Effect_Base.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Bunnies/Spawning/AI_Spawner_Template.h"
 #include "Rabbids/Bunnies/BunnyController/BunnyController.h"

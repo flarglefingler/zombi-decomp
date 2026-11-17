@@ -3,7 +3,7 @@
 #include <vector>
 
 #include "Abi/Inspection.h"
-#include "Rabbids/Weapons/Projectiles/effect_zone.h"
+#include "Rabbids/Weapons/Projectiles/Effect_Base.h"
 #include "Rabbids/Audio/SoundPlayers.h"
 
 // rabbids::Effect_Explosion (hash 0xAFDED677, size 0x298, registration 0x10042610, constructor

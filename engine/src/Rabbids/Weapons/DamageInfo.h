@@ -6,6 +6,18 @@
 #include "Abi/Handles.h"
 #include "Gear/Math/Math.h"
 #include "Rabbids/Entity/Entity.h"
+#include "Rabbids/Reflection/Reflection.h"
+
+// DamageInfo (header): DamageInfoBodyPart, DamageInfo, AttackType, HitEnvironment, WeaponHit, WeaponPafRecord.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   DamageInfo.h                                  DamageInfoBodyPart, DamageInfo
+//   attack_type.h                                 AttackType
+//   weapon_hits.h                                 HitEnvironment, WeaponHit, WeaponPafRecord
+
+namespace Rabbids {
+
+class Entity;
 
 // The paf: the gamecode's damage message (0x58 bytes, constructor 0x10010500). Whoever hurts an
 // object sends one to the object's rank-0 modifier (0x10010780): every listener registered for
@@ -13,8 +25,6 @@
 // 0x100106E0) gets it at once. An actor listens on its puppet's rank-0 modifier with
 // "Callback_Paf" (0x102553C0, 0x102529E0) and queues it for its next update (Rabbids/Entity/Actor.h).
 // docs/gameplay/melee.md 5.2.
-namespace Rabbids {
-
 // A hit's body-part record (0x24 bytes, made by 0x10050600; the paf's +0x38 list): the flags
 // (bit 0 set; bits 1-2 the hit body's kind, its body vt+0xC; from bit 3 the body part, the hit
 // shape's vt+8), a position, the hit's normal, the surface's material and a count: 1 for the
@@ -79,5 +89,88 @@ void pafMessageSend(MDF* target, u32 type, Gear::Vec3 dir, f32 damage, f32 impul
 
 // Tools: every paf sent, as it was sent (the headless mode prints them), since the last take
 std::vector<DamageInfo> pafsTake();
+
+// rabbids::AttackType (a struct field of the weapons: Weapon_Entity's m_Attack_Primary at +0x1B0,
+// Weapon_Entity_HandToHand's m_Attack_Push at +0x6F8; registration 0x1004D5C0, 0x48 bytes): what one
+// attack does. A shot takes the weapon's attack of its index (vt+0x110) into +0x570. docs/gameplay/
+// melee.md 2.2.
+struct AttackType {
+    AttackType() = default;
+    explicit AttackType(const reflx::View& values);
+
+    // 0x1004D570 (the weapon's init, once: +0x44): the copies of the firing speed (+0x34), the timer
+    // (+0x38) and the damage (+0x3C), which the perks' pass puts back without the perks (0x10054F80),
+    // and the critical's bonus (+0x40, the weapon's criticalBonus_) 0
+    void copiesKeep() {
+        if (copied) return;
+        firingAnimationSpeedCopy = firingAnimationSpeed;
+        damageNormalCopy = damageNormal;
+        shootAnimTimerBeforeSkipCopy = shootAnimTimerBeforeSkip;
+        copied = true;
+    }
+
+    // +0 m_ShootAnimTimer_BeforeSkip (< 0: the shot lasts the weapon puppet's action)
+    f32 shootAnimTimerBeforeSkip = 0;
+    f32 shootAnimTimerBeforeSkipWithPerk = 0;  // +4 m_ShootAnimTimer_BeforeSkip_WithPerk
+    f32 firingAnimationSpeed = 0;      // +8 m_Firing_AnimationSpeed (the shot's speed with the firing speed perk)
+    f32 reloadingDuration = 0;         // +0xC m_Reloading_Duration (the reload's start and its state 0xE write it)
+    f32 reloadingAnimationSpeed = 1;   // +0x10 m_Reloading_AnimationSpeed (the reload's start writes it)
+    f32 chargingDuration = 0;          // +0x14 m_Charging_Duration
+    bool shootIsContinue = false;      // +0x18 m_ShootIsContinue
+    MathCurve* damageCoefByDistance = nullptr;  // +0x1C m_Damage_CoefByDistance (a curve reference, 8 bytes)
+    f32 damageNormal = 0;             // +0x24 m_Damage_Normal (the perks' pass writes it)
+    f32 damageNormalPerk = 0;          // +0x28 m_Damage_Normal_Perk
+    f32 penetrationReduction = 0;      // +0x2C m_Damage_PenetrationPercentReductionAfterFirst
+    f32 physicsImpulse = 0;            // +0x30 m_PhysicsImpulse
+    f32 firingAnimationSpeedCopy = 0;  // +0x34 (0x1004D570)
+    f32 shootAnimTimerBeforeSkipCopy = 0;  // +0x38
+    f32 damageNormalCopy = 0;          // +0x3C
+    bool copied = false;               // +0x44
+};
+
+// What a weapon's hit tests find (docs/gameplay/melee.md 4.4): the hits list the behaviours and
+// the weapon controller hand to a shot (the behaviours' +0xC, 0x28-byte entries), and the weapon's
+// paf records made from it (+0x580, 0x50-byte entries, 0x100508F0). Their classes aren't
+// reflected: the names are ours.
+// An environment hit (0x20 bytes, 0x10050700 -> 0x1005A450, a hit's +0x1C list): the surface's
+// material (0xFF for a bullet's miss), where, the normal, and its order: how many objects a
+// bullet's ray met before it (0x100576E0; 1 for a miss and for the melee hits)
+struct HitEnvironment {
+    u8 material = 0;      // +0
+    Gear::Vec3 position;  // +4
+    Gear::Vec3 normal;    // +0x10
+    i32 order = 0;        // +0x1C
+};
+
+// A hit (0x28 bytes, 0x1004EF00): the entity hit (its handle, 0x1025C750; the null handle for the
+// environment), its body parts (0x10050600) and the environment's records
+struct WeaponHit {
+    EntityHandle entity;                      // +0
+    std::vector<DamageInfoBodyPart> parts;           // +8: +0xC the array, +0x10 the count
+    std::vector<HitEnvironment> environment;  // +0x18: +0x1C the array, +0x20 the count
+};
+
+using WeaponHits = std::vector<WeaponHit>;
+
+// 0x1001AF10, else 0x10140E70's +0xBC: the entity a hit's object is, or whose puppet it is
+// (WeaponEntityShots.cpp)
+Entity* hitEntity(OBJ* object);
+
+// A paf record (0x50 bytes, 0x1004ED10): the entity (resolved; none for the environment), the
+// material (an environment's, its byte sign-extended: −1 for a bullet's miss; a body part's), the
+// body part, where (the body part's position plus its offset, 0x1025C0A0, or the environment's),
+// how far from the weapon's object, the normal, the order (+0x48: the environment's +0x1C, the
+// body part's +0x20: how many objects a bullet's ray met before it) and, for a body part, its
+// entity's object's reference (+0x4C, the object's vt+0x14), which a bullet's impact needs
+struct WeaponPafRecord {
+    Entity* entity = nullptr;  // +0
+    DamageInfoBodyPart part;       // +8
+    Gear::Vec3 position;       // +0x2C
+    f32 distance = 0;          // +0x38
+    Gear::Vec3 normal;         // +0x3C
+    u32 material = 0;          // +4
+    i32 order = 0;             // +0x48
+    OBJRef* objectRef = nullptr;  // +0x4C
+};
 
 }  // namespace Rabbids

@@ -9,7 +9,7 @@
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
-#include "Rabbids/Weapons/Projectiles/effect_zone.h"
+#include "Rabbids/Weapons/Projectiles/Effect_Base.h"
 #include "Rabbids/Triggers/methods.h"
 #include "Rabbids/Reflection/Reflection.h"
 

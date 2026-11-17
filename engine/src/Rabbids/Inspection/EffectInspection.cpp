@@ -12,7 +12,6 @@
 #include <string>
 #include "Abi/Inspection.h"
 #include "Rabbids/Managers/ai_manager.h"
-#include "Rabbids/Weapons/aiming_help_manager.h"
 #include "Rabbids/Weapons/AimingHelper.h"
 #include "Rabbids/Behaviours/Zombies/ZombiePathMove.h"
 #include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
@@ -46,7 +45,7 @@
 #include "Rabbids/Player/HumanPuppetThird/HumanPuppetThird.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
-#include "Rabbids/Weapons/Projectiles/Effect_BulletImpact.h"
+#include "Rabbids/Weapons/Projectiles/Effect_Base.h"
 #include "Rabbids/Weapons/Weapon_Puppet.h"
 
 namespace Rabbids::Inspection {

@@ -7,7 +7,7 @@
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
-#include "Rabbids/Weapons/weapon_stats.h"
+#include "Rabbids/Weapons/WeaponUpgrades.h"
 
 // Inventory (source): rabbids::Inventory's methods (class comment in Inventory.h). The instance list is the
 // pickups' copies by item type; the counts and the slots belong to the GamePad inventory application

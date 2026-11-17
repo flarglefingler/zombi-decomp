@@ -10,7 +10,7 @@
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
-#include "Rabbids/Weapons/Projectiles/projectile_arrow.h"
+#include "Rabbids/Weapons/Projectiles/ProjectileKinds.h"
 #include "Rabbids/Library/MsvcRuntime.h"
 #include "Rabbids/Entity/ActorDetector.h"
 #include "Rabbids/Entity/Actor.h"

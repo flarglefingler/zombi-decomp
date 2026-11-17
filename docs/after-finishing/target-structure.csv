@@ -1655,13 +1655,13 @@ engine/src/rabbids/managers/ai_director.cpp,engine/src/Rabbids/Bunnies/Horde/AI_
 engine/src/rabbids/managers/ai_director.h,engine/src/Rabbids/Bunnies/Horde/AI_Horde.h,move,,Rabbids,merged in wave 4 (merge 4/4)
 engine/src/rabbids/managers/ai_manager.cpp,engine/src/Rabbids/Managers/AIManager.cpp,merge-into,Managers/AIManager,Rabbids,merge 1/2
 engine/src/rabbids/managers/ai_manager.h,engine/src/Rabbids/Managers/AIManager.h,merge-into,Managers/AIManager,Rabbids,merge 1/2
-engine/src/rabbids/managers/aiming_help/aiming_help_manager.cpp,engine/src/Rabbids/Weapons/AimingHelper.cpp,merge-into,Weapons/AimingHelper,Rabbids,merge 5/7; file=AimingHelpManager.cpp
-engine/src/rabbids/managers/aiming_help/aiming_help_manager.h,engine/src/Rabbids/Weapons/AimingHelper.h,merge-into,Weapons/AimingHelper,Rabbids,merge 6/7
-engine/src/rabbids/managers/aiming_help/aiming_helper.cpp,engine/src/Rabbids/Weapons/AimingHelper.cpp,merge-into,Weapons/AimingHelper,Rabbids,merge 2/7
+engine/src/rabbids/managers/aiming_help/aiming_help_manager.cpp,engine/src/Rabbids/Weapons/AimingHelper.cpp,move,,Rabbids,merged in wave 4 (merge 5/7)
+engine/src/rabbids/managers/aiming_help/aiming_help_manager.h,engine/src/Rabbids/Weapons/AimingHelper.h,move,,Rabbids,merged in wave 4 (merge 6/7)
+engine/src/rabbids/managers/aiming_help/aiming_helper.cpp,engine/src/Rabbids/Weapons/AimingHelper.cpp,move,,Rabbids,merged in wave 4 (merge 2/7)
 engine/src/rabbids/managers/aiming_help/aiming_helper.h,engine/src/Rabbids/Weapons/AimingHelper.h,move,,Rabbids,
-engine/src/rabbids/managers/aiming_help/aiming_helper_sight.cpp,engine/src/Rabbids/Weapons/AimingHelper.cpp,merge-into,Weapons/AimingHelper,Rabbids,merge 3/7
-engine/src/rabbids/managers/aiming_help/aiming_helper_snap.cpp,engine/src/Rabbids/Weapons/AimingHelper.cpp,merge-into,Weapons/AimingHelper,Rabbids,merge 4/7
-engine/src/rabbids/managers/aiming_help/obj_owner.h,engine/src/Rabbids/Weapons/AimingHelper.h,merge-into,Weapons/AimingHelper,Rabbids,merge 7/7
+engine/src/rabbids/managers/aiming_help/aiming_helper_sight.cpp,engine/src/Rabbids/Weapons/AimingHelper.cpp,move,,Rabbids,merged in wave 4 (merge 3/7)
+engine/src/rabbids/managers/aiming_help/aiming_helper_snap.cpp,engine/src/Rabbids/Weapons/AimingHelper.cpp,move,,Rabbids,merged in wave 4 (merge 4/7)
+engine/src/rabbids/managers/aiming_help/obj_owner.h,engine/src/Rabbids/Weapons/AimingHelper.h,move,,Rabbids,merged in wave 4 (merge 7/7)
 engine/src/rabbids/managers/characters_cycling_manager.cpp,engine/src/Rabbids/Puppet/Outfits/CharactersCyclingManager.cpp,move,,Rabbids,
 engine/src/rabbids/managers/characters_cycling_manager.h,engine/src/Rabbids/Puppet/Outfits/CharactersCyclingManager.h,move,,Rabbids,
 engine/src/rabbids/managers/drc_manager.cpp,engine/src/Rabbids/UserInterface/GamePad/DrcManager/DRCManager.cpp,merge-into,UserInterface/GamePad/DrcManager/DRCManager,Rabbids,merge 2/4
@@ -1799,26 +1799,26 @@ engine/src/rabbids/player/player_manager_keys.cpp,engine/src/Rabbids/Player/Play
 engine/src/rabbids/player/player_manager_minimap.cpp,engine/src/Rabbids/Player/PlayerManager/PlayerManagerMiniMap.cpp,move,,Rabbids,merged in wave 4 ()
 engine/src/rabbids/player/player_manager_pad.cpp,engine/src/Rabbids/Player/PlayerManager/PlayerManagerInput.cpp,move,,Rabbids,merged in wave 4 (merge 2/3)
 engine/src/rabbids/player/player_manager_touch.cpp,engine/src/Rabbids/Player/PlayerManager/PlayerManagerInput.cpp,move,,Rabbids,merged in wave 4 (merge 3/3)
-engine/src/rabbids/projectiles/effect_base.cpp,engine/src/Rabbids/Weapons/Projectiles/Effect_Base.cpp,merge-into,Weapons/Projectiles/Effect_Base,Rabbids,merge 1/3
-engine/src/rabbids/projectiles/effect_base.h,engine/src/Rabbids/Weapons/Projectiles/Effect_Base.h,merge-into,Weapons/Projectiles/Effect_Base,Rabbids,merge 1/3
-engine/src/rabbids/projectiles/effect_bullet_impact.cpp,engine/src/Rabbids/Weapons/Projectiles/Effect_Base.cpp,merge-into,Weapons/Projectiles/Effect_Base,Rabbids,merge 3/3; file=Effect_BulletImpact.cpp
-engine/src/rabbids/projectiles/effect_bullet_impact.h,engine/src/Rabbids/Weapons/Projectiles/Effect_Base.h,merge-into,Weapons/Projectiles/Effect_Base,Rabbids,merge 3/3; file=Effect_BulletImpact.h
-engine/src/rabbids/projectiles/effect_explosion.cpp,engine/src/Rabbids/Weapons/Projectiles/Effect_Explosion.cpp,merge-into,Weapons/Projectiles/Effect_Explosion,Rabbids,merge 2/3
+engine/src/rabbids/projectiles/effect_base.cpp,engine/src/Rabbids/Weapons/Projectiles/Effect_Base.cpp,move,,Rabbids,merged in wave 4 (merge 1/3)
+engine/src/rabbids/projectiles/effect_base.h,engine/src/Rabbids/Weapons/Projectiles/Effect_Base.h,move,,Rabbids,merged in wave 4 (merge 1/3)
+engine/src/rabbids/projectiles/effect_bullet_impact.cpp,engine/src/Rabbids/Weapons/Projectiles/Effect_Base.cpp,move,,Rabbids,merged in wave 4 (merge 3/3)
+engine/src/rabbids/projectiles/effect_bullet_impact.h,engine/src/Rabbids/Weapons/Projectiles/Effect_Base.h,move,,Rabbids,merged in wave 4 (merge 3/3)
+engine/src/rabbids/projectiles/effect_explosion.cpp,engine/src/Rabbids/Weapons/Projectiles/Effect_Explosion.cpp,move,,Rabbids,merged in wave 4 (merge 2/3)
 engine/src/rabbids/projectiles/effect_explosion.h,engine/src/Rabbids/Weapons/Projectiles/Effect_Explosion.h,move,,Rabbids,
-engine/src/rabbids/projectiles/effect_explosion_molotov.cpp,engine/src/Rabbids/Weapons/Projectiles/Effect_Explosion.cpp,merge-into,Weapons/Projectiles/Effect_Explosion,Rabbids,merge 3/3
-engine/src/rabbids/projectiles/effect_zone.cpp,engine/src/Rabbids/Weapons/Projectiles/Effect_Base.cpp,merge-into,Weapons/Projectiles/Effect_Base,Rabbids,merge 2/3
-engine/src/rabbids/projectiles/effect_zone.h,engine/src/Rabbids/Weapons/Projectiles/Effect_Base.h,merge-into,Weapons/Projectiles/Effect_Base,Rabbids,merge 2/3
-engine/src/rabbids/projectiles/projectile_arrow.cpp,engine/src/Rabbids/Weapons/Projectiles/ProjectileKinds.cpp,merge-into,Weapons/Projectiles/ProjectileKinds,Rabbids,merge 3/4
-engine/src/rabbids/projectiles/projectile_arrow.h,engine/src/Rabbids/Weapons/Projectiles/ProjectileKinds.h,merge-into,Weapons/Projectiles/ProjectileKinds,Rabbids,merge 3/4
+engine/src/rabbids/projectiles/effect_explosion_molotov.cpp,engine/src/Rabbids/Weapons/Projectiles/Effect_Explosion.cpp,move,,Rabbids,merged in wave 4 (merge 3/3)
+engine/src/rabbids/projectiles/effect_zone.cpp,engine/src/Rabbids/Weapons/Projectiles/Effect_Base.cpp,move,,Rabbids,merged in wave 4 (merge 2/3)
+engine/src/rabbids/projectiles/effect_zone.h,engine/src/Rabbids/Weapons/Projectiles/Effect_Base.h,move,,Rabbids,merged in wave 4 (merge 2/3)
+engine/src/rabbids/projectiles/projectile_arrow.cpp,engine/src/Rabbids/Weapons/Projectiles/ProjectileKinds.cpp,move,,Rabbids,merged in wave 4 (merge 3/4)
+engine/src/rabbids/projectiles/projectile_arrow.h,engine/src/Rabbids/Weapons/Projectiles/ProjectileKinds.h,move,,Rabbids,merged in wave 4 (merge 3/4)
 engine/src/rabbids/projectiles/projectile_base.cpp,engine/src/Rabbids/Weapons/Projectiles/Projectile_Base.cpp,move,,Rabbids,
 engine/src/rabbids/projectiles/projectile_base.h,engine/src/Rabbids/Weapons/Projectiles/Projectile_Base.h,move,,Rabbids,
-engine/src/rabbids/projectiles/projectile_bullet.h,engine/src/Rabbids/Weapons/Projectiles/ProjectileKinds.h,merge-into,Weapons/Projectiles/ProjectileKinds,Rabbids,merge 2/4
-engine/src/rabbids/projectiles/projectile_ray.cpp,engine/src/Rabbids/Weapons/Projectiles/ProjectileKinds.cpp,merge-into,Weapons/Projectiles/ProjectileKinds,Rabbids,merge 1/4
-engine/src/rabbids/projectiles/projectile_ray.h,engine/src/Rabbids/Weapons/Projectiles/ProjectileKinds.h,merge-into,Weapons/Projectiles/ProjectileKinds,Rabbids,merge 1/4
+engine/src/rabbids/projectiles/projectile_bullet.h,engine/src/Rabbids/Weapons/Projectiles/ProjectileKinds.h,move,,Rabbids,merged in wave 4 (merge 2/4)
+engine/src/rabbids/projectiles/projectile_ray.cpp,engine/src/Rabbids/Weapons/Projectiles/ProjectileKinds.cpp,move,,Rabbids,merged in wave 4 (merge 1/4)
+engine/src/rabbids/projectiles/projectile_ray.h,engine/src/Rabbids/Weapons/Projectiles/ProjectileKinds.h,move,,Rabbids,merged in wave 4 (merge 1/4)
 engine/src/rabbids/projectiles/projectile_sent_from_hand.cpp,engine/src/Rabbids/Weapons/Projectiles/Projectile_SentFromHand.cpp,move,,Rabbids,
 engine/src/rabbids/projectiles/projectile_sent_from_hand.h,engine/src/Rabbids/Weapons/Projectiles/Projectile_SentFromHand.h,move,,Rabbids,
-engine/src/rabbids/projectiles/projectile_throwing.cpp,engine/src/Rabbids/Weapons/Projectiles/ProjectileKinds.cpp,merge-into,Weapons/Projectiles/ProjectileKinds,Rabbids,merge 4/4
-engine/src/rabbids/projectiles/projectile_throwing.h,engine/src/Rabbids/Weapons/Projectiles/ProjectileKinds.h,merge-into,Weapons/Projectiles/ProjectileKinds,Rabbids,merge 4/4
+engine/src/rabbids/projectiles/projectile_throwing.cpp,engine/src/Rabbids/Weapons/Projectiles/ProjectileKinds.cpp,move,,Rabbids,merged in wave 4 (merge 4/4)
+engine/src/rabbids/projectiles/projectile_throwing.h,engine/src/Rabbids/Weapons/Projectiles/ProjectileKinds.h,move,,Rabbids,merged in wave 4 (merge 4/4)
 engine/src/rabbids/puppet/generic_action_map.cpp,engine/src/Rabbids/Puppet/ActionMaps.cpp,move,,Rabbids,merged in wave 4 (merge 1/2)
 engine/src/rabbids/puppet/generic_action_map.h,engine/src/Rabbids/Puppet/ActionMaps.h,move,,Rabbids,merged in wave 4 (merge 1/2)
 engine/src/rabbids/puppet/human_puppet.cpp,engine/src/Rabbids/Puppet/HumanPuppet.cpp,move,,Rabbids,
@@ -1926,32 +1926,32 @@ engine/src/rabbids/vfx/sfx_particule_auto_destroy.cpp,engine/src/Rabbids/Effects
 engine/src/rabbids/vfx/sfx_particule_auto_destroy.h,engine/src/Rabbids/Effects/SFX_ParticuleAutoDestroy.h,move,,Rabbids,
 engine/src/rabbids/vfx/synchronized_blink.cpp,engine/src/Rabbids/Effects/LightEffects.cpp,merge-into,Effects/LightEffects,Rabbids,merge 2/2; file=SynchronizedBlink.cpp
 engine/src/rabbids/vfx/synchronized_blink.h,engine/src/Rabbids/Effects/LightEffects.h,merge-into,Effects/LightEffects,Rabbids,merge 2/2; file=SynchronizedBlink.h
-engine/src/rabbids/weapons/attack_type.cpp,engine/src/Rabbids/Weapons/DamageInfo.cpp,merge-into,Weapons/DamageInfo,Rabbids,merge 2/3
-engine/src/rabbids/weapons/attack_type.h,engine/src/Rabbids/Weapons/DamageInfo.h,merge-into,Weapons/DamageInfo,Rabbids,merge 2/3
-engine/src/rabbids/weapons/weapon_entity.cpp,engine/src/Rabbids/Weapons/Weapon_Entity/Weapon_Entity.cpp,merge-into,Weapons/Weapon_Entity/Weapon_Entity,Rabbids,merge 2/2
+engine/src/rabbids/weapons/attack_type.cpp,engine/src/Rabbids/Weapons/DamageInfo.cpp,move,,Rabbids,merged in wave 4 (merge 2/3)
+engine/src/rabbids/weapons/attack_type.h,engine/src/Rabbids/Weapons/DamageInfo.h,move,,Rabbids,merged in wave 4 (merge 2/3)
+engine/src/rabbids/weapons/weapon_entity.cpp,engine/src/Rabbids/Weapons/Weapon_Entity/Weapon_Entity.cpp,move,,Rabbids,renamed in wave 4 (a case-only rename: the source is the class's whole file)
 engine/src/rabbids/weapons/weapon_entity.h,engine/src/Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h,move,,Rabbids,
-engine/src/rabbids/weapons/weapon_entity_crosshair.cpp,engine/src/Rabbids/Weapons/Weapon_Entity/WeaponEntityHolder.cpp,merge-into,Weapons/Weapon_Entity/WeaponEntityHolder,Rabbids,merge 1/2
-engine/src/rabbids/weapons/weapon_entity_disposable.cpp,engine/src/Rabbids/Weapons/Weapon_Entity/Weapon_Entity_Disposable.cpp,merge-into,Weapons/Weapon_Entity/Weapon_Entity_Disposable,Rabbids,merge 2/2
+engine/src/rabbids/weapons/weapon_entity_crosshair.cpp,engine/src/Rabbids/Weapons/Weapon_Entity/WeaponEntityHolder.cpp,move,,Rabbids,merged in wave 4 (merge 1/2)
+engine/src/rabbids/weapons/weapon_entity_disposable.cpp,engine/src/Rabbids/Weapons/Weapon_Entity/Weapon_Entity_Disposable.cpp,move,,Rabbids,renamed in wave 4 (a case-only rename: the source is the class's whole file)
 engine/src/rabbids/weapons/weapon_entity_disposable.h,engine/src/Rabbids/Weapons/Weapon_Entity/Weapon_Entity_Disposable.h,move,,Rabbids,
-engine/src/rabbids/weapons/weapon_entity_hand_to_hand.cpp,engine/src/Rabbids/Weapons/Weapon_Entity/Weapon_Entity_HandToHand.cpp,merge-into,Weapons/Weapon_Entity/Weapon_Entity_HandToHand,Rabbids,merge 2/3
+engine/src/rabbids/weapons/weapon_entity_hand_to_hand.cpp,engine/src/Rabbids/Weapons/Weapon_Entity/Weapon_Entity_HandToHand.cpp,move,,Rabbids,merged in wave 4 (merge 2/3)
 engine/src/rabbids/weapons/weapon_entity_hand_to_hand.h,engine/src/Rabbids/Weapons/Weapon_Entity/Weapon_Entity_HandToHand.h,move,,Rabbids,
-engine/src/rabbids/weapons/weapon_entity_hand_to_hand_sweeps.cpp,engine/src/Rabbids/Weapons/Weapon_Entity/Weapon_Entity_HandToHand.cpp,merge-into,Weapons/Weapon_Entity/Weapon_Entity_HandToHand,Rabbids,merge 3/3
-engine/src/rabbids/weapons/weapon_entity_perks.cpp,engine/src/Rabbids/Weapons/WeaponUpgrades.cpp,merge-into,Weapons/WeaponUpgrades,Rabbids,merge 1/4
-engine/src/rabbids/weapons/weapon_entity_press_hits.cpp,engine/src/Rabbids/Weapons/Weapon_Entity/WeaponEntityShots.cpp,merge-into,Weapons/Weapon_Entity/WeaponEntityShots,Rabbids,merge 1/2
-engine/src/rabbids/weapons/weapon_entity_puppets.cpp,engine/src/Rabbids/Weapons/Weapon_Entity/WeaponEntityHolder.cpp,merge-into,Weapons/Weapon_Entity/WeaponEntityHolder,Rabbids,merge 2/2
+engine/src/rabbids/weapons/weapon_entity_hand_to_hand_sweeps.cpp,engine/src/Rabbids/Weapons/Weapon_Entity/Weapon_Entity_HandToHand.cpp,move,,Rabbids,merged in wave 4 (merge 3/3)
+engine/src/rabbids/weapons/weapon_entity_perks.cpp,engine/src/Rabbids/Weapons/WeaponUpgrades.cpp,move,,Rabbids,merged in wave 4 (merge 1/4)
+engine/src/rabbids/weapons/weapon_entity_press_hits.cpp,engine/src/Rabbids/Weapons/Weapon_Entity/WeaponEntityShots.cpp,move,,Rabbids,merged in wave 4 (merge 1/2)
+engine/src/rabbids/weapons/weapon_entity_puppets.cpp,engine/src/Rabbids/Weapons/Weapon_Entity/WeaponEntityHolder.cpp,move,,Rabbids,merged in wave 4 (merge 2/2)
 engine/src/rabbids/weapons/weapon_entity_reload.cpp,engine/src/Rabbids/Weapons/Weapon_Entity/WeaponEntityReload.cpp,merge-into,Weapons/Weapon_Entity/WeaponEntityReload,Rabbids,merge 1/2
 engine/src/rabbids/weapons/weapon_entity_special_reload.cpp,engine/src/Rabbids/Weapons/Weapon_Entity/WeaponEntityReload.cpp,merge-into,Weapons/Weapon_Entity/WeaponEntityReload,Rabbids,merge 2/2
-engine/src/rabbids/weapons/weapon_entity_trap.cpp,engine/src/Rabbids/Weapons/Weapon_Entity/WeaponEntityShots.cpp,merge-into,Weapons/Weapon_Entity/WeaponEntityShots,Rabbids,merge 2/2
-engine/src/rabbids/weapons/weapon_handling_upgrade.h,engine/src/Rabbids/Weapons/WeaponUpgrades.h,merge-into,Weapons/WeaponUpgrades,Rabbids,merge 3/4
-engine/src/rabbids/weapons/weapon_hits.h,engine/src/Rabbids/Weapons/DamageInfo.h,merge-into,Weapons/DamageInfo,Rabbids,merge 3/3
-engine/src/rabbids/weapons/weapon_perk_for_upgrade.cpp,engine/src/Rabbids/Weapons/WeaponUpgrades.cpp,merge-into,Weapons/WeaponUpgrades,Rabbids,merge 4/4
-engine/src/rabbids/weapons/weapon_perk_for_upgrade.h,engine/src/Rabbids/Weapons/WeaponUpgrades.h,merge-into,Weapons/WeaponUpgrades,Rabbids,merge 4/4
-engine/src/rabbids/weapons/weapon_puppet.cpp,engine/src/Rabbids/Weapons/Weapon_Puppet.cpp,merge-into,Weapons/Weapon_Puppet,Rabbids,merge 2/4
+engine/src/rabbids/weapons/weapon_entity_trap.cpp,engine/src/Rabbids/Weapons/Weapon_Entity/WeaponEntityShots.cpp,move,,Rabbids,merged in wave 4 (merge 2/2)
+engine/src/rabbids/weapons/weapon_handling_upgrade.h,engine/src/Rabbids/Weapons/WeaponUpgrades.h,move,,Rabbids,merged in wave 4 (merge 3/4)
+engine/src/rabbids/weapons/weapon_hits.h,engine/src/Rabbids/Weapons/DamageInfo.h,move,,Rabbids,merged in wave 4 (merge 3/3)
+engine/src/rabbids/weapons/weapon_perk_for_upgrade.cpp,engine/src/Rabbids/Weapons/WeaponUpgrades.cpp,move,,Rabbids,merged in wave 4 (merge 4/4)
+engine/src/rabbids/weapons/weapon_perk_for_upgrade.h,engine/src/Rabbids/Weapons/WeaponUpgrades.h,move,,Rabbids,merged in wave 4 (merge 4/4)
+engine/src/rabbids/weapons/weapon_puppet.cpp,engine/src/Rabbids/Weapons/Weapon_Puppet.cpp,move,,Rabbids,merged in wave 4 (merge 2/4)
 engine/src/rabbids/weapons/weapon_puppet.h,engine/src/Rabbids/Weapons/Weapon_Puppet.h,move,,Rabbids,
-engine/src/rabbids/weapons/weapon_puppet_cartridges.cpp,engine/src/Rabbids/Weapons/Weapon_Puppet.cpp,merge-into,Weapons/Weapon_Puppet,Rabbids,merge 3/4
-engine/src/rabbids/weapons/weapon_puppet_idle.cpp,engine/src/Rabbids/Weapons/Weapon_Puppet.cpp,merge-into,Weapons/Weapon_Puppet,Rabbids,merge 4/4
-engine/src/rabbids/weapons/weapon_stats.cpp,engine/src/Rabbids/Weapons/WeaponUpgrades.cpp,merge-into,Weapons/WeaponUpgrades,Rabbids,merge 2/4
-engine/src/rabbids/weapons/weapon_stats.h,engine/src/Rabbids/Weapons/WeaponUpgrades.h,merge-into,Weapons/WeaponUpgrades,Rabbids,merge 2/4
+engine/src/rabbids/weapons/weapon_puppet_cartridges.cpp,engine/src/Rabbids/Weapons/WeaponPuppetCartridges.cpp,move,,Rabbids,split off in wave 4: built with -ffp-contract=off, the rest of the puppet is not
+engine/src/rabbids/weapons/weapon_puppet_idle.cpp,engine/src/Rabbids/Weapons/Weapon_Puppet.cpp,move,,Rabbids,merged in wave 4 (merge 4/4)
+engine/src/rabbids/weapons/weapon_stats.cpp,engine/src/Rabbids/Weapons/WeaponUpgrades.cpp,move,,Rabbids,merged in wave 4 (merge 2/4)
+engine/src/rabbids/weapons/weapon_stats.h,engine/src/Rabbids/Weapons/WeaponUpgrades.h,move,,Rabbids,merged in wave 4 (merge 2/4)
 engine/src/Rabbids/Player/PlayableActor/PlayableActorState.h,engine/src/Rabbids/Player/PlayableActor/PlayableActorState.h,move,,Rabbids,new in wave 4 (4.3a): the records split off PlayableActor.h
 engine/src/Rabbids/Player/PlayerManager/PlayerManagerState.h,engine/src/Rabbids/Player/PlayerManager/PlayerManagerState.h,move,,Rabbids,new in wave 4 (4.3b): the action ids and records split off PlayerManager.h
 engine/src/Gear/Core/PerfReport.cpp,engine/src/Gear/Core/PerfReport.cpp,move,,Gear,new in wave 3 (the diagnostics layer)

@@ -1,5 +1,5 @@
 #include "Rabbids/Managers/ai_manager.h"
-#include "Rabbids/Weapons/aiming_help_manager.h"
+#include "Rabbids/Weapons/AimingHelper.h"
 
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Bunnies/Horde/AI_Horde.h"

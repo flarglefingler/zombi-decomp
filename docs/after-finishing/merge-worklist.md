@@ -343,6 +343,8 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 99 source files become 45 files (3 are one-class files that only move or rename).
 
+**Status (4.4a merged, 2026-11-17)**: `AimingHelper`, `DamageInfo`, `WeaponUpgrades`, `Weapon_Puppet`, `Effect_Base`, `Effect_Explosion`, `ProjectileKinds`, `WeaponEntityHolder`, `Weapon_Entity_HandToHand` and `WeaponEntityShots` are merged, `Weapon_Entity.cpp` and `Weapon_Entity_Disposable.cpp` renamed ([cleanup-plan.md](cleanup-plan.md) section 12, "4.4a"). **`Weapon_Puppet` is two files**: `Weapon_Puppet` and `WeaponPuppetCartridges` (the shotgun's shells, built with `-ffp-contract=off`; the rest of the puppet is not, and `casingEject` inlines header functions that a pragma cannot restore). `Weapon_Puppet`, `Effect_Base` (both files) and `Effect_Explosion` went through a temporary name (case-only targets); `WeaponUpgrades.h` puts `WeaponPerkForUpdagrade` first.
+
 Batches (about 50 sources each, cut between groups): **4.4a** (53 sources: `AimingHelper`, `DamageInfo`, `WeaponUpgrades`, `Weapon_Puppet`, `Effect_Base`, `Effect_Explosion`, ...); **4.4b** (46 sources: `WeaponEntityReload`, `WeatherManager`, `SFXManager`, `CharacterVFX`, `CharacterVfxSpecials`, `CharacterVfxHits`, ...).
 
 Groups (the folder is the target's folder; a file that only moves is not listed):
@@ -351,27 +353,27 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `AimingHelper` | 861 | `AimingHelpManager` 125; `aiming_helper` 193; `aiming_helper_sight` 114; `aiming_helper_snap` 198; `aiming_help_manager` 77; `AimingHelper` 127; `obj_owner` 27 | pair split by name (`aiming_help_manager.h` / `AimingHelpManager.cpp`) |
+| `AimingHelper` | 861 | `AimingHelpManager` 125; `aiming_helper` 193; `aiming_helper_sight` 114; `aiming_helper_snap` 198; `aiming_help_manager` 77; `AimingHelper` 127; `obj_owner` 27 | pair split by name (the old `aiming_help_manager` header and `AimingHelpManager` source) |
 | `DamageInfo` | 337 | `DamageInfo` 208; `attack_type` 71; `weapon_hits` 58 |  |
 | `WeaponUpgrades` | 457 | `weapon_entity_perks` 71; `weapon_perk_for_upgrade` 120; `weapon_stats` 249; `weapon_handling_upgrade` 17 |  |
-| `Weapon_Puppet` | 541 | `weapon_puppet` 145; `weapon_puppet_cartridges` 169; `weapon_puppet_idle` 52; `Weapon_Puppet` 175 | pair split by name (`Weapon_Puppet.h` / `weapon_puppet.cpp`) |
+| `Weapon_Puppet` | 541 | `weapon_puppet` 145; `weapon_puppet_cartridges` 169; `weapon_puppet_idle` 52; `Weapon_Puppet` 175 | pair split by name (`Weapon_Puppet.h` / `Weapon_Puppet.cpp`) |
 
 `Rabbids/Weapons/Projectiles/`
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
 | `Effect_Base` | 534 | `effect_base` 219; `Effect_BulletImpact` 201; `effect_zone` 114 |  |
-| `Effect_Explosion` | 908 | `effect_explosion` 640; `effect_explosion_molotov` 119; `Effect_Explosion` 149 | pair split by name (`Effect_Explosion.h` / `effect_explosion.cpp`) |
+| `Effect_Explosion` | 908 | `effect_explosion` 640; `effect_explosion_molotov` 119; `Effect_Explosion` 149 | pair split by name (`Effect_Explosion.h` / `Effect_Explosion.cpp`) |
 | `ProjectileKinds` | 357 | `projectile_arrow` 113; `projectile_ray` 174; `projectile_throwing` 47; `projectile_bullet` 23 |  |
 
 `Rabbids/Weapons/Weapon_Entity/`
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `Weapon_Entity` | 1625 | `weapon_entity` 967; `Weapon_Entity` 658 | pair split by name (`Weapon_Entity.h` / `weapon_entity.cpp`); hub: header included by 47 files; 967 lines in one file |
+| `Weapon_Entity` | 1625 | `weapon_entity` 967; `Weapon_Entity` 658 | pair split by name (`Weapon_Entity.h` / `Weapon_Entity.cpp`); hub: header included by 47 files; 967 lines in one file |
 | `WeaponEntityHolder` | 353 | `weapon_entity_crosshair` 272; `weapon_entity_puppets` 81 |  |
-| `Weapon_Entity_Disposable` | 123 | `weapon_entity_disposable` 94; `Weapon_Entity_Disposable` 29 | pair split by name (`Weapon_Entity_Disposable.h` / `weapon_entity_disposable.cpp`) |
-| `Weapon_Entity_HandToHand` | 714 | `weapon_entity_hand_to_hand` 218; `weapon_entity_hand_to_hand_sweeps` 364; `Weapon_Entity_HandToHand` 132 | pair split by name (`Weapon_Entity_HandToHand.h` / `weapon_entity_hand_to_hand.cpp`) |
+| `Weapon_Entity_Disposable` | 123 | `weapon_entity_disposable` 94; `Weapon_Entity_Disposable` 29 | pair split by name (`Weapon_Entity_Disposable.h` / `Weapon_Entity_Disposable.cpp`) |
+| `Weapon_Entity_HandToHand` | 714 | `weapon_entity_hand_to_hand` 218; `weapon_entity_hand_to_hand_sweeps` 364; `Weapon_Entity_HandToHand` 132 | pair split by name (`Weapon_Entity_HandToHand.h` / `Weapon_Entity_HandToHand.cpp`) |
 | `WeaponEntityShots` | 358 | `weapon_entity_press_hits` 294; `weapon_entity_trap` 64 |  |
 | `WeaponEntityReload` | 519 | `weapon_entity_reload` 373; `weapon_entity_special_reload` 146 |  |
 

@@ -5,6 +5,13 @@
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Reflection/Reflection.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
+#include "Rabbids/Math/Matrix.h"
+
+// Weapon_Puppet (source): see the parts below.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   weapon_puppet.cpp                             (no class of its own)
+//   weapon_puppet_idle.cpp                        (no class of its own)
 
 namespace Rabbids {
 
@@ -140,6 +147,51 @@ void Weapon_Puppet::casingStop() {
     if (!par) return;
     const i64 n = ai.MDF_Geti(par, 0x32, 0);
     for (i64 i = 0; i < n; i++) ai.MDF_Seti(par, 0x3D, ai.MDF_Geti(par, 0x33, i), 0);
+}
+
+void Weapon_Puppet::controlSet(bool apply, bool render) {
+    // 0x1005CDA0: the linked effects stay active if either control is on.
+    Puppet::controlSet(apply, render);
+    if (other_) other_->controlSet(apply, render);
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    const int on = apply || render;
+    for (const IdleEffect& link : idleEffects_) {
+        OBJ* effect = link.instance ? ai.SCR_ObjRefResolve(link.instance) : nullptr;
+        if (!effect) continue;
+        ai.OBJ_ControlRenderSet(effect, on);
+        ai.OBJ_ControlApplySet(effect, on);
+    }
+
+    for (int i = 0; i < 4; ++i)
+        if (OBJ* shell = cartridge(i)) ai.OBJ_ControlRenderSet(shell, on);
+}
+
+void Weapon_Puppet::idleEffectsCreate() {
+    // 0x1005D080: only links with a nonzero pivot offset; create once, place at the
+    // puppet position plus the offset, parent to the puppet, then apply and render.
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    for (IdleEffect& link : idleEffects_) {
+        if (link.instance && ai.SCR_ObjRefResolve(link.instance)) continue;
+        if (!link.objectTemplate || (link.offset.x == 0 && link.offset.y == 0 && link.offset.z == 0)) continue;
+        OBJ* model = g_ai_EngineInterface->objectGet(link.objectTemplate);
+        if (!model) continue;
+        Gear::Vec3 pos = object->posGet();
+        OBJ* o = ai.OBJ_DuplicatePosSet(model, &pos);
+        if (!o) continue;
+        link.instance = ai.OBJ_ObjRefGet(o);
+        pos += link.offset;
+        o->posSet(&pos);
+        ai.OBJ_HieSetFather(o, object);
+        ai.OBJ_ControlRenderSet(o, 1);
+        ai.OBJ_ControlApplySet(o, 1);
+    }
+}
+
+void Weapon_Puppet::idleEffectsShow(bool on) {
+    // 0x1005EF30: visibility only; the effect keeps updating while hidden.
+    for (const IdleEffect& link : idleEffects_)
+        if (OBJ* o = link.instance ? g_AIFunctionTable->SCR_ObjRefResolve(link.instance) : nullptr)
+            g_AIFunctionTable->OBJ_ControlRenderSet(o, on ? 1 : 0);
 }
 
 }  // namespace Rabbids

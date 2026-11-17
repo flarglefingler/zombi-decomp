@@ -23,7 +23,7 @@
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/PlayerController/PlayerController.h"
 #include "Rabbids/Audio/SoundPlayers.h"
-#include "Rabbids/Weapons/weapon_hits.h"
+#include "Rabbids/Weapons/DamageInfo.h"
 #include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::PlayableActor (PC_Actor.obj's AI, size 0x1038, registration 0x100E88A0; base

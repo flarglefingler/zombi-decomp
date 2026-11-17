@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Rabbids/Behaviours/Behaviour.h"
-#include "Rabbids/Weapons/weapon_hits.h"
+#include "Rabbids/Weapons/DamageInfo.h"
 #include "Rabbids/Behaviours/ActionBehaviours.h"
 
 // PlayerShooting: the player's firing, reloading and hand-to-hand behaviours, one class each.

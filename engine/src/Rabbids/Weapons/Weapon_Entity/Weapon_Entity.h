@@ -4,12 +4,10 @@
 #include <vector>
 
 #include "Gear/Math/Math.h"
-#include "Rabbids/Weapons/attack_type.h"
+#include "Rabbids/Weapons/DamageInfo.h"
 #include "Rabbids/Entity/Entity.h"
 #include "Rabbids/Library/StateMachine.h"
-#include "Rabbids/Weapons/weapon_handling_upgrade.h"
-#include "Rabbids/Weapons/weapon_hits.h"
-#include "Rabbids/Weapons/weapon_perk_for_upgrade.h"
+#include "Rabbids/Weapons/WeaponUpgrades.h"
 #include "Rabbids/Player/PadRumble.h"
 #include "Rabbids/Audio/SoundPlayers.h"
 
@@ -28,9 +26,9 @@
 //
 // docs/gameplay/melee.md 3, 4; docs/gameplay/firearms.md 4. Mirrored: what the hand-to-hand weapons
 // (the cricket bat, the player's boots) use, and the fire-arms' shot (the hits at the press with
-// their dispersion and penetration, weapon_entity_press_hits.cpp; the click of an empty clip, the
+// their dispersion and penetration, WeaponEntityShots.cpp; the click of an empty clip, the
 // shot's sound, the last round's animation), and the perks (the workbench's upgrades,
-// weapon_entity_perks.cpp; docs/gameplay/workbench.md 2); not the fire-arms' projectiles' impacts,
+// WeaponUpgrades.cpp; docs/gameplay/workbench.md 2); not the fire-arms' projectiles' impacts,
 // recoil, reload, scope. Shot, paf and reload rumble are mirrored.
 namespace Rabbids {
 
@@ -117,7 +115,7 @@ public:
     // restores them. The scoped shot therefore has no idle or moving dispersion cone.
     void scopeSet(bool on);
 
-    // vt+0x144 (0x100576E0, weapon_entity_press_hits.cpp): the hits of a shot computed at the
+    // vt+0x144 (0x100576E0, WeaponEntityShots.cpp): the hits of a shot computed at the
     // press (m_ComputePafOnShoot): the aim ray from the aim matrix's origin along its view, the
     // view turned at random inside the dispersion cone toward its point, then the bullet's ray
     // (several hits nearest first, penetrating by the game materials' coefficients), into `hits`
@@ -256,7 +254,7 @@ public:
     void aimMatrixSet(const Gear::Mat4& m) { aim_ = m; }
     const Gear::Mat4& aimMatrix() const { return aim_; }
 
-    // 0x10057320: aiming (+0x608), with the HUD's crosshair (weapon_entity_crosshair.cpp)
+    // 0x10057320: aiming (+0x608), with the HUD's crosshair (WeaponEntityHolder.cpp)
     void aimingSet(bool on);
 
     // +0x5C8: the holder moved at the shot (Actor 0x10255FD0)
@@ -280,7 +278,7 @@ public:
     static std::vector<Press> pressesTake();
     const std::vector<WeaponPafRecord>& pafRecords() const { return pafRecords_; }
 
-    // --- The perks (weapon_entity_perks.cpp; docs/gameplay/workbench.md 2) ---
+    // --- The perks (WeaponUpgrades.cpp; docs/gameplay/workbench.md 2) ---
     // 0x10054460: the perk's bit (+0x3E0, +0x3FC, +0x418, +0x434, +0x450, +0x468) when the weapon
     // can have it (7: every one it can have), then the pass (0x10054F80), whatever
     void perkSet(u32 perk, bool on);
@@ -414,7 +412,7 @@ public:
     // table's draw still made
     static inline bool criticalRollForced = false;
 
-    // --- The HUD's crosshair (weapon_entity_crosshair.cpp; docs/formats/fire.md 7.5) ---
+    // --- The HUD's crosshair (WeaponEntityHolder.cpp; docs/formats/fire.md 7.5) ---
     // 0x10052220: with an owner, the HUD's current crosshair: its alpha by the holder's speed,
     // shown at m_Crosshair_RatioScreenPosition, its frame by the speed (a shot's kick); the aim's
     // end finished
@@ -474,7 +472,7 @@ protected:
     // 0x10058F90: a shot that counted (+0x58C), the clip
     void shotCounted();
 
-    // weapon_entity_crosshair.cpp: 0x100502C0's part (crosshairUpdate when the game manager allows
+    // WeaponEntityHolder.cpp: 0x100502C0's part (crosshairUpdate when the game manager allows
     // the crosshairs, 0x10288BC0, else the current one hidden), and the crosshair's parts of the
     // holstered state's enter (0x10053C70), the arming's (0x10052CC0) and the disarming's (0x10059120)
     void crosshairCheck(f32 dt);
@@ -489,7 +487,7 @@ protected:
 
     // 0x10057530: the dispersion of a press: the cone's half-angle (+0x5CC: the move or idle
     // opening angle, × m_Precision_Automatic_ShootContinue at +0x5E0), `dir` turned about `up` by a
-    // draw of it, then about the first `dir` by a draw of a full turn (weapon_entity_press_hits.cpp)
+    // draw of it, then about the first `dir` by a draw of a full turn (WeaponEntityShots.cpp)
     void dispersion(Gear::Vec3 point, Gear::Vec3& dir, Gear::Vec3 up);
 
     // The holder's first-person puppet's object, kept (+0x4D0) by the arming and the shot (the
@@ -565,7 +563,7 @@ protected:
     MathCurve* m_Crosshair_Dispersion_SpeedBlendUp = nullptr;  // +0x23C m_Crosshair_Dispersion_SpeedBlendUp
     std::vector<Stimulus> m_ListStimulus_AtShoot;  // +0x46C m_ListStimulus_AtShoot (position unused)
 
-    // The perks' (0x1005AD70; weapon_entity_perks.cpp)
+    // The perks' (0x1005AD70; WeaponUpgrades.cpp)
     i32 m_Projectile_ClipCapacity = 0;  // +0x254 m_Projectile_ClipCapacity
     i32 m_Projectile_ClipCapacity_Perk = 0;  // +0x258 m_Projectile_ClipCapacity_Perk
     f32 m_Projectile_PenetratingPowerPerk = 0;  // +0x274 m_Projectile_PenetratingPowerPerk

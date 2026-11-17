@@ -13,7 +13,7 @@
 // play its actions (0 Wait, 1 Shoot, 3 Reload...), which pose its own skeleton, and its skinned
 // visual draws with that skeleton (the fire-arms' slide, magazine, bolt). Mirrored: its init,
 // its kind, its update's action request, and the double-barrelled shotgun's four shells for its
-// special reload (weapon_puppet_cartridges.cpp); not its component parts (charger, cosmetic), the
+// special reload (Weapon_PuppetMerged.cpp); not its component parts (charger, cosmetic), the
 // slave puppet or the alternate visual. Muzzle flashes, cartridge effects and idle effects
 // are mirrored too. docs/gameplay/melee.md 2.3, firearms.md 6.7, 10.4, throwables.md.
 namespace Rabbids {
@@ -106,7 +106,7 @@ public:
     void casingStop();
     f32 casingDelay() const { return m_Cartridge_DelayBeforeEjecting; }  // +0x308
 
-    // --- The double-barrelled shotgun's shells (weapon_puppet_cartridges.cpp; firearms.md 6.7) ---
+    // --- The double-barrelled shotgun's shells (Weapon_PuppetMerged.cpp; firearms.md 6.7) ---
     // Four copies of W02_Cartridge_DBS.obj (5AD069FC), each on a bone of its skeleton (W02_DBS.skn)
     // by a table link: the shells the special reload puts in, B_W02_DBS_CartridgeLeft (+0x36C) and
     // _CartridgeRight (+0x378), and the fired ones it takes out, _CartridgeLeFfx (+0x370) and

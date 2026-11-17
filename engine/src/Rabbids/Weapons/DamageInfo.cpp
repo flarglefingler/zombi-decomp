@@ -4,6 +4,14 @@
 
 #include "Rabbids/Entity/Entity.h"
 #include "Rabbids/Library/Library.h"
+#include "Rabbids/Math/Vector.h"
+#include "Rabbids/Reflection/Reflection.h"
+
+// DamageInfo (source): see the parts below.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   DamageInfo.cpp                                (no class of its own)
+//   attack_type.cpp                               (no class of its own)
 
 namespace Rabbids {
 
@@ -120,6 +128,23 @@ std::vector<DamageInfo> pafsTake() {
     std::vector<DamageInfo> s = std::move(sent());
     sent().clear();
     return s;
+}
+
+AttackType::AttackType(const reflx::View& values) {
+    // 0x1004D5C0's fields
+    Tuning t(values, "rabbids::AttackType");
+    shootAnimTimerBeforeSkip = t.f("m_ShootAnimTimer_BeforeSkip");
+    shootAnimTimerBeforeSkipWithPerk = t.f("m_ShootAnimTimer_BeforeSkip_WithPerk");
+    firingAnimationSpeed = t.f("m_Firing_AnimationSpeed");
+    reloadingDuration = t.f("m_Reloading_Duration");
+    reloadingAnimationSpeed = t.f("m_Reloading_AnimationSpeed");
+    chargingDuration = t.f("m_Charging_Duration");
+    shootIsContinue = t.b("m_ShootIsContinue");
+    damageCoefByDistance = curveGet(t.key("m_Damage_CoefByDistance"));
+    damageNormal = t.f("m_Damage_Normal");
+    damageNormalPerk = t.f("m_Damage_Normal_Perk");
+    penetrationReduction = t.f("m_Damage_PenetrationPercentReductionAfterFirst");
+    physicsImpulse = t.f("m_PhysicsImpulse");
 }
 
 }  // namespace Rabbids

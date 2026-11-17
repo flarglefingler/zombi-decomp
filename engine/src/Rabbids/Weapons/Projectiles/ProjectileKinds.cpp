@@ -1,8 +1,17 @@
-#include "Rabbids/Weapons/Projectiles/projectile_ray.h"
+#include "Rabbids/Weapons/Projectiles/ProjectileKinds.h"
 
 #include "Rabbids/Library/Library.h"
-#include "Rabbids/Weapons/Projectiles/effect_base.h"
+#include "Rabbids/Weapons/Projectiles/Effect_Base.h"
 #include "Rabbids/Reflection/Reflection.h"
+#include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
+#include "Rabbids/Bunnies/BunnyPuppet/BunnyPuppet.h"
+
+// ProjectileKinds (source): see the parts below.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   projectile_ray.cpp                            (no class of its own)
+//   projectile_arrow.cpp                          (no class of its own)
+//   projectile_throwing.cpp                       (no class of its own)
 
 namespace Rabbids {
 
@@ -111,6 +120,91 @@ void Projectile_Ray::end() {
         ai.OBJ_DestroyRequest(trail_);
         trail_ = nullptr;
     }
+}
+
+Projectile_Arrow::Projectile_Arrow(const reflx::View& values)
+    : Projectile_Ray(values.base("rabbids::Projectile_Ray"), kClassName) {
+    // 0x1004C020 registers the fields; Projectile_Arrow.obj overrides the 15 s default to 120 s.
+    Tuning t(values, kClassName);
+    m_Timer_BeforeDestroyAfterImpact = t.f("m_Timer_BeforeDestroyAfterImpact");
+    m_Break_AtZombiImpact = t.b("m_Break_AtZombiImpact");
+}
+
+void Projectile_Arrow::flightUpdate(f32 dt) {
+    // 0x1004BA90. The base advances the life and speed curve. The arrow compares the distance
+    // already travelled BEFORE moving this frame; at the hit it snaps to the paf position.
+#pragma clang fp contract(off)
+    Projectile_Base::flightUpdate(dt);
+    const Gear::Vec3 p = object->posGet();
+    const f32 dx = start_.x - p.x, dy = start_.y - p.y, dz = start_.z - p.z;
+    travelled2_ = dx * dx + dy * dy + dz * dz;
+    if (travelled2_ > distanceMax_ * distanceMax_) {
+        machine_.dispatch(7);
+        return;
+    }
+
+    if (travelled2_ > record_.distance * record_.distance) {
+        object->posSet(&record_.position);
+        machine_.dispatch(7);
+        return;
+    }
+
+    const Gear::Vec3 q{p.x + dir_.x * speed_ * dt, p.y + dir_.y * speed_ * dt, p.z + dir_.z * speed_ * dt};
+    object->posSet(&q);
+    if (trail_) trail_->posSet(&q);
+    eventRecord({false, object, q, dir_, speed_, life_, record_.order, true});
+}
+
+void Projectile_Arrow::impactEnter() {
+    // 0x1004BC40: a regular zombie retains the arrow after the impact/paf; world, prop and
+    // non-zombie hits break it. Armoured and teleporting jammer zombies break it too, except
+    // a head hit after their helmet has been ejected. The reflected +0x4B4 break flag is read
+    // by the zombie's attachment path (0x10260BAF), not by this impact decision.
+    bool breaks = true;
+    if (auto* zombie = dynamic_cast<BunnyActor*>(record_.entity)) {
+        breaks = false;
+        if (zombie->armoured() != 0) {
+            breaks = true;
+            auto* puppet = dynamic_cast<BunnyPuppet*>(zombie->puppet());
+            if (puppet && puppet->hatEjected() && (record_.part.flags & 0xFFF8u) == 0x30u) breaks = false;
+        } else if (zombie->jammer()) {
+            // 0x1004BCB0: the jammer's teleport state (+0xCA8), not every jammer hit.
+            breaks = zombie->jammerTeleporting();
+        }
+    }
+
+    eventRecord({true, object, object->posGet(), dir_, speed_, life_, record_.order});
+    impact();  // 0x1004CFE0: damage and the projectile reference in the paf
+    if (!breaks) return;
+
+    // 0x1004BD14: the arrow object's sound-kit item 0 plays only when the bolt breaks.
+    if (soundKit_) g_AIFunctionTable->SND_Play(soundKit_, 0, object, -1);
+
+    // 0x1004BD68..0x1004BF80: the break effect is VFX_Explo_Arrow.obj (0x5800BAA4)
+    // for the shipped crossbow's projectile type. It is a visual object, not a pickable bolt.
+    if (OBJ* tpl = g_ai_EngineInterface->objectGet(0x5800BAA4u)) {
+        OBJ* fx = g_AIFunctionTable->OBJ_DuplicatePosSet(tpl, &record_.position);
+        if (fx) {
+            if (record_.normal.x != 0 || record_.normal.y != 0 || record_.normal.z != 0) {
+                const Gear::Vec3 sight = fx->sightGet();
+                fx->bankingSightSet(&record_.normal, &sight);
+            }
+
+            g_AIFunctionTable->OBJ_ControlApplySet(fx, 1);
+            g_AIFunctionTable->OBJ_ControlRenderSet(fx, 1);
+        }
+    }
+
+    end();  // vt+0x84, 0x1004BA10
+}
+
+void Projectile_Throwing::throwingReset() {
+    // 0x1004B280
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    ai.OBJ_CustomBitsSet(object, 4, 0);
+    kit_ = ai.OBJ_MDFGet(object, 0x16, 0);
+    sounds_.init(object);    // 0x10039B30
+    impacts_ = {{-1}, -1};   // 0x10039B10: untracked
 }
 
 }  // namespace Rabbids

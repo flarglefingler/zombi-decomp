@@ -28,7 +28,7 @@ Instances | sets | reached sets. The target names are SLib's (`0x5CB710`). **Bol
 |---|---|--:|--:|--:|---|
 | instance parameter 10 | low-pass | 174 | 174 | 174 | the zombie helmet's muffling |
 | instance parameter 10 | volume | 168 | 168 | 168 | the helmet's level (159 wait for `SND_InstanceInsertActivate`, which the DLL never calls) |
-| instance parameter 5 | volume | 117 | 117 | 117 | the weapons' door-bind progression (`weapon_entity.cpp`, id `0x73`) and the breath's stamina |
+| instance parameter 5 | volume | 117 | 117 | 117 | the weapons' door-bind progression (`Weapon_Entity.cpp`, id `0x73`) and the breath's stamina |
 | speed | volume / pitch | 110 / 89 | 107 / 89 | 106 / 88 | footsteps, foley |
 | instance parameter 15 | volume / pitch | 49 / 23 | 28 / 23 | 7 / 0 | body falls, physics impacts (mostly played by name) |
 | time | volume | 45 | 44 | 41 | slow swells of beds |

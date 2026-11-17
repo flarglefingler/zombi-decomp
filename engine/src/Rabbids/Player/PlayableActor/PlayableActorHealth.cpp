@@ -48,7 +48,7 @@ constexpr f32 kMinFallDamage = 0.0001f;  // 0x100DB340: the damage over which th
 constexpr u32 kFallType = 0x400000;      // the fall's paf type
 
 // The paf types and type bits this file tests (0x100E16D0; docs/gameplay/melee.md 7)
-constexpr u32 kPafTypeIgnored = 0x101;    // received by nobody (the pistol's impact: Effect_BulletImpact.h)
+constexpr u32 kPafTypeIgnored = 0x101;    // received by nobody (the pistol's impact: Effect_BaseMerged.h)
 constexpr u32 kPafTypeSpitSlime = 0x10001;   // the spitter's spit: the slime on the view (0x100E2DF0)
 constexpr u32 kPafTypeSpitPuddle = 0x10002;  // the spitter's puddle
 constexpr u32 kPafTypeKick = 0x8020;      // a kick: the hit's explosion variant, as 0x1000

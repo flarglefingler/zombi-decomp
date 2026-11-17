@@ -314,7 +314,7 @@ Found by reading every code comment and `LOG_WARN` that says not mirrored, not t
 | N-A-05 | BunnyController.cpp:224 | the transitions' actions of the four other grab states besides the grab-bite (0x100B0510) and their behaviours are not mirrored | S; census of which grab states the data reaches first |
 | N-A-06 | PlayerArms.cpp:294 | StartDirect of 0x32 (the aim) from 0x100EB600 after a raise is not mirrored | S; Rabbids/Behaviours/Player; visible if a weapon raise ends in the aim |
 | N-A-07 | Weapon_Entity.h:430, :373 | the weapon puppet's water test (0x10273F90 into +0x6A8), the upgrades' visuals, the game flow's sequence and the holster state's exit (0x10053D30) are not mirrored | S to M; Rabbids/Weapons |
-| N-A-08 | projectile_ray.cpp:35 | an SFX_ParticuleAutoDestroy trail (0x1011FDF0) class is not mirrored | S; Rabbids/Weapons/Projectiles, vfx; trail visible if a projectile uses it |
+| N-A-08 | ProjectileKinds.cpp:44 | an SFX_ParticuleAutoDestroy trail (0x1011FDF0) class is not mirrored | S; Rabbids/Weapons/Projectiles, vfx; trail visible if a projectile uses it |
 | N-A-09 | puppet.h:603, Projectile_SentFromHand.cpp:41, PlayableActor.h:102, :138 | the writer of Puppet +0x1F0 (0x10272BF0), the thrown projectile's destructor 0x10049880, the rest of PlayableActor's init after 0x100E00A0 and the writer of +0xCDC (0x100E2810) are untraced | S each; gamecode |
 | N-A-10 | steering.h:57, :86 | the speed variations' re-rolls (0x102824B0) drive nothing here (only the table cursor moves) and climbing's GoTo (0x10281FF0) is not mirrored | S to M; Rabbids/Puppet; zombie climbing and speed variation |
 | N-A-11 | HumanPuppetFPS.cpp:270 | OBJ_ZoomSet(object, +0x3C) before the sight steering (0x1007AEC0) is not mirrored | S; Rabbids/Player |
@@ -690,7 +690,7 @@ The A tables kept 52 rows whose Verification column says DONE, CLOSED or STALE (
 | OT-0292 | CLOSED | the writer exists: bit 0x1000 of the game flow's +0x84 is set only by 0x1019CBD0 (bit = display mode 5), which 0x1019CD10 calls when io::Interface v |
 | OT-0295 | CLOSED | the add is shared: the loot screen's take (E, 0x101F3720) and the pickup both end in AppInventory::add 0x101F31E0, whose arming branch (behaviour 0x |
 | OT-0298 | DONE | (on main by the enemies-combat round, commit 78b01d60, the same mirror: `Inventory::reloadPick`, `AppInventory::use`, the weapon part's request; my i |
-| OT-0299 | CLOSED | the arming's call site is traced: 0x1024A7E0's only caller is the weapon's state 7 (0x10052CC0 at 0x10052E7B), mirrored in `weapon_entity.cpp` (inv- |
+| OT-0299 | CLOSED | the arming's call site is traced: 0x1024A7E0's only caller is the weapon's state 7 (0x10052CC0 at 0x10052E7B), mirrored in `Weapon_Entity.cpp` (inv- |
 | OT-0303 | CLOSED | see OT-0259 |
 | OT-0305 | STALE | the only caller of 0x10263490 is the death behaviour's update (0x10262D80, vtable 0x1031A388 + 0x14), mirrored in `DeathBehaviours.cpp:259` (`zd_Fla |
 | OT-0308 | CLOSED | see OT-0257 |

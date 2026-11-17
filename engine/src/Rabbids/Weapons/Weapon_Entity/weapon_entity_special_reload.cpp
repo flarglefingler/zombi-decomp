@@ -3,7 +3,7 @@
 // and end (9..12; 14..17 at an expert level), the holder's arms the same four (73..75 after the
 // behaviour's 72; 76..79 begun from the aim; 85..92 the expert's), each barrel's round goes in on
 // the arms' list 1010, and the puppet's four shells are shown and hidden around them
-// (Rabbids/Weapons/weapon_puppet_cartridges.cpp). docs/gameplay/firearms.md 6.7.
+// (Rabbids/Weapons/WeaponPuppetCartridges.cpp). docs/gameplay/firearms.md 6.7.
 #include "Rabbids/Entity/Entity.h"
 #include "Rabbids/Player/Inventory.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"

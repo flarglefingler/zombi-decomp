@@ -1,19 +1,91 @@
-// A weapon's statistics' texts (Weapon_Entity's 0x10054750, 0x10054950, 0x10054E40, 0x10054630,
-// 0x10054AC0, 0x10059530). docs/gameplay/inventory.md 9.4, The weapons' statistics;
-// docs/gameplay/workbench.md 4.
-#include "Rabbids/Weapons/weapon_stats.h"
+#include "Rabbids/Weapons/WeaponUpgrades.h"
 
 #include <cstdio>
 
+#include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/UserInterface/StringStruct.h"
 #include "Rabbids/Reflection/Reflection.h"
 
+// WeaponUpgrades (source): see the parts below.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   weapon_entity_perks.cpp                       (no class of its own)
+//   weapon_stats.cpp                              (no class of its own)
+//   weapon_perk_for_upgrade.cpp                   (no class of its own)
+
 namespace Rabbids {
 
+// rabbids::Weapon_Entity's perks (its m_MyWeaponPerk, rabbids::WeaponPerkForUpdagrade): the bits the
+// workbench and the game player set (0x10054460, 0x100543C0) and the pass that turns them into the
+// runtime values (0x10054F80). docs/gameplay/workbench.md 2.
 namespace {
-
 using P = WeaponPerkForUpdagrade;
+}  // namespace
+
+void Weapon_Entity::perkSet(u32 perk, bool on) {
+    // 0x10054460
+    if (perk == 7) {
+        for (P::Entry& e : m_MyWeaponPerk.perks)
+            if (e.canHave != 0) e.onWeapon = on;
+    } else if (perk < P::kPerks && m_MyWeaponPerk.perks[perk].canHave != 0) {
+        m_MyWeaponPerk.perks[perk].onWeapon = on;
+    }
+
+    perksPass();
+}
+
+void Weapon_Entity::perkBitSet(u32 perk, bool on) {
+    // 0x100543C0
+    if (perk < P::kPerks) m_MyWeaponPerk.perks[perk].onWeapon = on;
+    perksPass();
+}
+
+void Weapon_Entity::perksPass() {
+    // 0x10054F80
+    if (m_MyWeaponPerk.passActive(P::kFirePower)) {
+        attackPrimary_.damageNormal = attackPrimary_.damageNormalPerk;  // +0x1D4 = +0x1D8
+        penetratingPower_ = m_Projectile_PenetratingPowerPerk;                  // +0x6B8 = +0x274
+    } else {
+        attackPrimary_.damageNormal = attackPrimary_.damageNormalCopy;  // +0x1D4 = +0x1EC
+        penetratingPower_ = m_Projectile_PenetratingPower;                      // +0x6B8 = +0x270
+    }
+
+    // +0x1B0 = +0x1B4 / +0x1E8
+    attackPrimary_.shootAnimTimerBeforeSkip = m_MyWeaponPerk.passActive(P::kFiringSpeed)
+                                                  ? attackPrimary_.shootAnimTimerBeforeSkipWithPerk
+                                                  : attackPrimary_.shootAnimTimerBeforeSkipCopy;
+    if (m_MyWeaponPerk.passActive(P::kPrecision)) {
+        openingAngleIdle_ = m_Prescision_OpeningAngle_Idle_Perk;  // +0x5D0 = +0x294
+        openingAngleMove_ = m_Prescision_OpeningAngle_Move_Perk;  // +0x5D4 = +0x29C
+        crosshairFrameMax_ = m_Crosshair_FrameScaleMax_WithPerk;  // +0x600 = +0x230
+        crosshairFrameMin_ = m_Crosshair_FrameScaleMin_WithPerk;  // +0x5FC = +0x22C
+    } else {
+        openingAngleIdle_ = m_Prescision_OpeningAngle_Idle;
+        openingAngleMove_ = m_Prescision_OpeningAngle_Move;
+        crosshairFrameMax_ = crosshairFrameScaleMax_;
+        crosshairFrameMin_ = crosshairFrameScaleMin_;
+    }
+
+    // +0x4B0 = +0x258 / +0x254
+    clipCapacity_ =
+        m_MyWeaponPerk.passActive(P::kClipCapacity) ? m_Projectile_ClipCapacity_Perk : m_Projectile_ClipCapacity;
+
+    // +0x286 m_DRC_HaveAimApplication = the scope can be had (+0x44C)
+    m_DRC_HaveAimApplication = m_MyWeaponPerk.perks[P::kScope].canHave != 0;
+
+    // The silencer: neither to have (+0x464) nor the upgrade forced: the shot's stimuli the data's
+    // (0x1004FF40 into +0x694); else none (+0x69C, the count, 0)
+    if (m_MyWeaponPerk.perks[P::kSilencer].canHave == 0 && !m_MyWeaponPerk.forceUpgrade)
+        stimuliAtShootNow_ = m_ListStimulus_AtShoot;
+    else
+        stimuliAtShootNow_.clear();
+}
+
+// A weapon's statistics' texts (Weapon_Entity's 0x10054750, 0x10054950, 0x10054E40, 0x10054630,
+// 0x10054AC0, 0x10059530). docs/gameplay/inventory.md 9.4, The weapons' statistics;
+// docs/gameplay/workbench.md 4.
+namespace {
 
 std::string printed(const char* format, double value) {
     char buf[0x20];
@@ -172,6 +244,59 @@ std::string WeaponStats::perkText(u32 perk) const {
         default:
             return "x2/x4";  // (DAT_1031FA40)
     }
+}
+
+// rabbids::WeaponPerkForUpdagrade, a weapon's m_MyWeaponPerk (0x1005A850). docs/gameplay/workbench.md 2.
+namespace {
+
+// Each perk's field names' middle part, in the perks' order
+constexpr const char* kNames[WeaponPerkForUpdagrade::kPerks] = {"FirePower", "FiringSpeed", "ClipCapacity",
+                                                                "Precision", "Scope",       "Silencer"};
+
+}  // namespace
+
+WeaponPerkForUpdagrade WeaponPerkForUpdagrade::read(const reflx::View& values) {
+    WeaponPerkForUpdagrade w;
+    Tuning t(values, "rabbids::WeaponPerkForUpdagrade");
+    w.forceUpgrade = t.b("m_DEBUG_ForceUpgrade");
+    for (u32 i = 0; i < kPerks; i++) {
+        const std::string n(kNames[i]);
+        Entry& e = w.perks[i];
+        e.canHave = t.u(("m_" + n + "_CanHave").c_str());
+        e.onWeapon = t.b(("m_PerkUpgrade_" + n + "_IsOnWeapon").c_str());
+        if (i == kSilencer) continue;  // (no m_Silencer_NameFake)
+
+        // rabbids::FakeName (0x1005A630)
+        const reflx::View fake = values.structField("m_" + n + "_NameFake");
+        e.fake.isActivate = Tuning(fake, "rabbids::FakeName").b("m_IsActivate");
+        e.fake.originalName = fake.stringField("m_Original_Name").value_or("");
+        e.fake.withPerkName = fake.stringField("m_WithPerk_Name").value_or("");
+        e.fake.bonusPerkName = fake.stringField("m_BonusPerk_Name").value_or("");
+    }
+
+    return w;
+}
+
+bool WeaponPerkForUpdagrade::counts(u32 perk) const {
+    // 0x10054CB0
+    if (perk == 7) {
+        if (forceUpgrade) return true;
+        for (u32 i = kFirePower; i <= kPrecision; i++)
+            if (perks[i].canHave == 0 || !perks[i].onWeapon) return false;
+        return perks[kScope].canHave != 0 && perks[kSilencer].canHave != 0;
+    }
+
+    if (perk > kSilencer) return false;
+
+    // The jump table's cases: 0 and 1 end without the perk; 2 falls into 3 and 3 into 4
+    for (u32 p = perk; p <= kSilencer; p++) {
+        const Entry& e = perks[p];
+        if (p >= kScope) return e.canHave != 0 || forceUpgrade;
+        if (e.canHave != 0) return e.onWeapon || forceUpgrade;
+        if (p <= kFiringSpeed) return false;
+    }
+
+    return false;
 }
 
 }  // namespace Rabbids

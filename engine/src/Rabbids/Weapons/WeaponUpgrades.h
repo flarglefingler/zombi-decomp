@@ -1,10 +1,69 @@
 #pragma once
 
 #include <string>
+#include <array>
 
 #include "Gear/Types.h"
-#include "Rabbids/Weapons/weapon_perk_for_upgrade.h"
 #include "Rabbids/Reflection/Reflection.h"
+#include "Gear/Math/Math.h"
+
+// WeaponUpgrades (header): WeaponPerkForUpdagrade, WeaponStats, WeaponHandlingUpgrade.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   weapon_perk_for_upgrade.h                     WeaponPerkForUpdagrade
+//   weapon_stats.h                                WeaponStats
+//   weapon_handling_upgrade.h                     WeaponHandlingUpgrade
+
+namespace Rabbids {
+
+// rabbids::WeaponPerkForUpdagrade (hash 0x7C578117, 0x98 bytes, registration 0x1005A850): a
+// weapon's six upgrades ("perks"), its m_MyWeaponPerk at +0x3D4. Per perk, whether the weapon can
+// have it (m_<perk>_CanHave), whether it's on the weapon (m_PerkUpgrade_<perk>_IsOnWeapon, which
+// the workbench and the game player's bits set: docs/gameplay/workbench.md) and a fake name
+// (rabbids::FakeName, hash 0x9D325A18, 0x10 bytes, registration 0x1005A630) the statistics show in
+// place of a figure; m_DEBUG_ForceUpgrade turns them all on. The perks' indices are the game
+// player's bits' (0x10199E40) and the save's perkType: 0 fire power, 1 firing speed, 2 clip
+// capacity, 3 precision, 4 scope, 5 silencer.
+struct WeaponPerkForUpdagrade {
+    enum Perk : u32 { kFirePower, kFiringSpeed, kClipCapacity, kPrecision, kScope, kSilencer, kPerks };
+
+    // rabbids::FakeName (0x1005A630): +0 m_IsActivate, +4 m_Original_Name, +8 m_WithPerk_Name,
+    // +0xC m_BonusPerk_Name
+    struct FakeName {
+        bool isActivate = false;
+        std::string originalName, withPerkName, bonusPerkName;
+    };
+
+    struct Entry {
+        u32 canHave = 0;        // m_<perk>_CanHave (an enum, 0 or 1 in the data)
+        bool onWeapon = false;  // m_PerkUpgrade_<perk>_IsOnWeapon
+        FakeName fake;          // m_<perk>_NameFake (none for the silencer)
+    };
+
+    bool forceUpgrade = false;           // +0x00 m_DEBUG_ForceUpgrade (WE+0x3D4)
+
+    // +0x04.. fire power (+0x04 m_FirePower_DisplayNameForWorkBench, a text the statistics keep,
+    // +0x08 can have, +0x0C on, +0x10 the fake name), +0x20.. firing speed, +0x3C.. clip capacity,
+    // +0x58.. precision, +0x74.. scope, +0x90 / +0x94 the silencer's can have and on
+    std::array<Entry, kPerks> perks;
+
+    // From the struct the weapon holds (m_MyWeaponPerk's values over the class defaults)
+    static WeaponPerkForUpdagrade read(const reflx::View& values);
+
+    // The statistics' test (0x10054750, 0x10054950, 0x10054630, 0x10054E40): the perk can be had
+    // and is on, or the upgrade is forced
+    bool statActive(u32 perk) const { return (perks[perk].canHave != 0 && perks[perk].onWeapon) || forceUpgrade; }
+
+    // The perks' pass's (0x10054F80, perks 0..3): the perk can be had, and is on or forced
+    bool passActive(u32 perk) const { return perks[perk].canHave != 0 && (perks[perk].onWeapon || forceUpgrade); }
+
+    // 0x10054CB0(perk): the perk counts. 0 and 1: can be had and (on, or forced); 2 and 3 the same,
+    // but a weapon that can't have it answers for the next perk (the jump table's cases fall
+    // through: 2 into 3, 3 into 4); 4 and 5: can be had, or forced; 7 (every perk): forced, or 0..3
+    // can be had and are on and 4, 5 can be had; any other false. Only 1 has a caller (the shot's
+    // animation speed, 0x1025E4C0)
+    bool counts(u32 perk) const;
+};
 
 // A weapon's statistics as texts: rabbids::Weapon_Entity's 0x10054750 (the fire power),
 // 0x10054950 (the firing speed), 0x10054E40 (the precision) and 0x10054630 (the clip's capacity),
@@ -20,8 +79,6 @@
 // are kept at (0x10059B80 -> 0x100543C0, 0x10199E40, the workbench's 0x1021FA00; Inventory::
 // templateWeaponStats, Rabbids/UserInterface/GamePad/Workbench). docs/gameplay/inventory.md 9.4,
 // docs/gameplay/workbench.md 4.
-namespace Rabbids {
-
 struct WeaponStats {
     // m_Attack_Primary (rabbids::AttackType, +0x1B0)
     f32 shootAnimTimerBeforeSkip = 0;          // +0x1E8 (the init's copy of m_ShootAnimTimer_BeforeSkip)
@@ -67,6 +124,16 @@ struct WeaponStats {
     // summed, "%.2f"; 4 "x2/x4"; each its fake name's m_BonusPerk_Name when that's active; any
     // other " "
     std::string perkText(u32 perk) const;
+};
+
+// rabbids::WeaponHandling_Upgrade (0x10 bytes; a weapon's m_HandlingUpgrade, +0x35C, one per handling
+// level): the recoil's factors at that level, which the first-person puppet's IK reads for the
+// weapon in hand (0x10079530, at +0x35C + level × 0x10). docs/gameplay/firearms.md 7.5.
+struct WeaponHandlingUpgrade {
+    f32 recoilVerticalOffsetFactor = 0;     // +0x0 m_RecoilVerticalOffsetFactor
+    f32 recoilHorizontalOffsetFactor = 0;   // +0x4 m_RecoilHorizontalOffsetFactor
+    f32 recoilShootGaugeFactor = 0;         // +0x8 m_RecoilShootGaugeFactor
+    f32 recoilShootVerticalAnimFactor = 0;  // +0xC m_RecoilShootVerticalAnimFactor
 };
 
 }  // namespace Rabbids

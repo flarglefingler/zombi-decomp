@@ -9,7 +9,6 @@
 #include "Rabbids/Save/SaveManager/save_manager.h"
 #include "Rabbids/Camera/ViewportManager.h"
 #include "Rabbids/Flow/Universe.h"
-#include "Rabbids/Weapons/aiming_help_manager.h"
 #include "Rabbids/Weapons/AimingHelper.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/PlayerController/PlayerController.h"
