@@ -4,7 +4,7 @@
 #include <cstdlib>
 
 #include "FIRe/ActionScript/StageObject.h"
-#include "FIRe/DPSRegistry.h"
+#include "FIRe/Manager.h"
 #include "Gear/Logging/DebugSwitches.h"
 
 namespace LyN::FIRe {

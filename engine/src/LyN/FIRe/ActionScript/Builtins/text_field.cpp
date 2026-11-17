@@ -13,7 +13,7 @@
 #include "FIRe/ActionScript/ActionScriptRuntime.h"
 #include "FIRe/ActionScript/StageObject.h"
 #include "FIRe/Swf/EditText.h"
-#include "FIRe/HtmlText.h"
+#include "FIRe/TextLines.h"
 #include "FIRe/DisplayList/MovieClip.h"
 #include "FIRe/DisplayList/TextField.h"
 #include "FIRe/TextLayout.h"

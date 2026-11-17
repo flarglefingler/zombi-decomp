@@ -1,9 +1,56 @@
 #pragma once
 
 #include <vector>
+#include <string>
+#include <functional>
 
-#include "FIRe/Font.h"
-#include "FIRe/HtmlText.h"
+#include "FIRe/TextLayout.h"
+#include "FIRe/Swf/Records.h"
+
+// TextLines (header): TextChar, TextLine, TextBox, LineMetrics, LineRun, PlacedLine, TextFormat, TextRun, TextParagraph.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   TextLines.h                       TextChar, TextLine, TextBox, LineMetrics, LineRun, PlacedLine
+//   HtmlText.h                        TextFormat, TextRun, TextParagraph
+
+namespace LyN::FIRe {
+
+// A text field's HTML text (Flash's htmlText subset) as paragraphs of formatted runs. The shipped
+// fields' texts use <p align> and <font face size color letterSpacing kerning> with the entities
+// &nbsp; &quot; &apos;; the parser also takes <br>, <b>, <i>, <u>, <textformat> (leading, indent,
+// leftmargin, rightmargin), <span> and &lt; &gt; &amp; &#n;, the rest of Flash's tags as plain
+// containers [I: FIRe's parser (the HTML strings at 0xD05694) isn't traced; Flash's rules].
+struct TextFormat {
+    std::string font;      // the face name
+    f32 size = 12;         // pixels
+    Rgba color{0, 0, 0, 255};
+    f32 letterSpacing = 0; // pixels
+    bool kerning = false;
+    bool bold = false, italic = false, underline = false;
+    u8 align = 0;          // EditTextDef::Align
+    f32 leftMargin = 0, rightMargin = 0, indent = 0, leading = 0;  // pixels
+};
+
+struct TextRun {
+    std::u32string text;
+    TextFormat format;
+};
+
+struct TextParagraph {
+    std::vector<TextRun> runs;
+    TextFormat format;  // the paragraph's: alignment, margins, indent, leading
+};
+
+// HTML parsed over the field's default format (its tag's font, size, colour, alignment, margins,
+// indent and leading)
+using StyleLookup = std::function<void(const std::string&, TextFormat&)>;
+std::vector<TextParagraph> parseHtmlText(const std::string& html, const TextFormat& defaultFormat,
+                                         const StyleLookup& style = {});
+
+// Plain text (a field without HTML): '\r' and '\n' end paragraphs
+std::vector<TextParagraph> plainText(const std::string& text, const TextFormat& defaultFormat);
+
+std::u32string decodeUtf8(const std::string& s);
 
 // A text field's lines as FIRe lays them out (docs/formats/fire.md 4): the characters of a paragraph
 // split into lines at the field's width, each line's height, its runs and where they start. All of
@@ -11,8 +58,6 @@
 // the line records (0xB16040 breaks them, 0xB12270 measures them), the runs of 0xB11930 and the
 // pen of 0xB13630. Left to right only (the right to left branches, +0x378, are Arabic and Hebrew
 // fields, which no shipped movie has).
-namespace LyN::FIRe {
-
 // One character of a line, with what the layout reads of its format
 struct TextChar {
     char32_t code = 0;

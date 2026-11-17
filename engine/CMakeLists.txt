@@ -330,25 +330,19 @@ add_library(zd_engine STATIC
   src/LyN/K3D/RenderParamsManager.cpp
   src/LyN/RenderParams/RenderParamsModifier.cpp
   src/LyN/FIRe/Matrix.cpp
-  src/LyN/FIRe/ScaleRotation.cpp
   src/LyN/FIRe/Swf/Records.cpp
   src/LyN/FIRe/Swf/Shape.cpp
   src/LyN/FIRe/Swf/MorphShape.cpp
   src/LyN/FIRe/Swf/EditText.cpp
   src/LyN/FIRe/Swf/PlaceObject.cpp
   src/LyN/FIRe/Movie.cpp
-  src/LyN/FIRe/Font.cpp
-  src/LyN/FIRe/manager_file.cpp
-  src/LyN/FIRe/manager.cpp
-  src/LyN/FIRe/localizer.cpp
-  src/LyN/FIRe/DPSRegistry.cpp
+  src/LyN/FIRe/TextLayout.cpp
+  src/LyN/FIRe/Manager.cpp
   src/LyN/FIRe/Interface.cpp
   src/LyN/FIRe/DisplayList/DisplayObject.cpp
   src/LyN/FIRe/DisplayList/MovieClip.cpp
   src/LyN/FIRe/DisplayList/TextField.cpp
-  src/LyN/FIRe/Tessellator.cpp
-  src/LyN/FIRe/GradientRamp.cpp
-  src/LyN/FIRe/Fscommand2.cpp
+  src/LyN/FIRe/Draw.cpp
   src/LyN/FIRe/Tessellation/fix16.cpp
   src/LyN/FIRe/Tessellation/scale.cpp
   src/LyN/FIRe/Tessellation/Edge.cpp
@@ -360,19 +354,13 @@ add_library(zd_engine STATIC
   src/LyN/FIRe/Tessellation/Stroke.cpp
   src/LyN/FIRe/Tessellation/coverage.cpp
   src/LyN/FIRe/Tessellation/ShapePaths.cpp
-  src/LyN/FIRe/HtmlText.cpp
-  src/LyN/FIRe/TextBreak.cpp
   src/LyN/FIRe/TextLines.cpp
-  src/LyN/FIRe/TextLayout.cpp
-  src/LyN/FIRe/Draw.cpp
   src/LyN/FIRe/FIRePlayer.cpp
-  src/LyN/FIRe/MovieElement.cpp
-  src/LyN/FIRe/DebugRun.cpp
   src/LyN/FIRe/ActionScript/Arithmetic.cpp
   src/LyN/FIRe/ActionScript/Conversions.cpp
   src/LyN/FIRe/ActionScript/NumberString.cpp
   src/LyN/FIRe/ActionScript/X87.cpp
-  src/LyN/FIRe/ActionScript/Coverage.cpp
+  src/LyN/FIRe/ActionScript/ActionNames.cpp
   src/LyN/FIRe/ActionScript/Gc.cpp
   src/LyN/FIRe/ActionScript/ActionScriptObject.cpp
   src/LyN/FIRe/ActionScript/ArrayObject.cpp
@@ -380,17 +368,14 @@ add_library(zd_engine STATIC
   src/LyN/FIRe/ActionScript/Scope.cpp
   src/LyN/FIRe/ActionScript/SuperObject.cpp
   src/LyN/FIRe/ActionScript/Operators.cpp
-  src/LyN/FIRe/ActionScript/ActionNames.cpp
   src/LyN/FIRe/ActionScript/Activation.cpp
   src/LyN/FIRe/ActionScript/ActionQueue.cpp
   src/LyN/FIRe/ActionScript/ActionScriptRuntime.cpp
   src/LyN/FIRe/ActionScript/StageObject.cpp
   src/LyN/FIRe/ActionScript/DisplayBounds.cpp
   src/LyN/FIRe/ActionScript/ExtendedEvents.cpp
-  src/LyN/FIRe/ActionScript/Intervals.cpp
   src/LyN/FIRe/ActionScript/Tweens.cpp
   src/LyN/FIRe/ActionScript/Ease.cpp
-  src/LyN/FIRe/ActionScript/TimelineScripts.cpp
   src/LyN/FIRe/ActionScript/Builtins/builtins.cpp
   src/LyN/FIRe/ActionScript/Builtins/object_class.cpp
   src/LyN/FIRe/ActionScript/Builtins/function_class.cpp

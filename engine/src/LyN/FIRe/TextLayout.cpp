@@ -2,13 +2,23 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
+#include <cstdlib>
 
 #include "FIRe/DisplayList/TextField.h"
-#include "FIRe/Font.h"
-#include "FIRe/HtmlText.h"
+#include "FIRe/TextLines.h"
 #include "FIRe/Movie.h"
 #include "FIRe/Swf/EditText.h"
-#include "FIRe/TextLines.h"
+#include "Gear/Bytes.h"
+#include "FIRe/Swf/Records.h"
+#include "Resource/ResourceContainer.h"
+
+// TextLayout (source): see the parts below.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   TextLayout.cpp                    (no class of its own)
+//   TextBreak.cpp                     (no class of its own)
+//   Font.cpp                          (no class of its own)
 
 namespace LyN::FIRe {
 
@@ -307,6 +317,202 @@ TextLayout layoutText(const TextField& field, const FontLookup& fonts) {
     }
 
     return out;
+}
+
+namespace {
+
+// The exe's tables (0xD0A540.. and 0xD0A708..), sorted lists of UTF-16 code units the breaker
+// binary-searches (0xB507F0). 0xD0A540 and 0xD0A708 hold the same 44 codes, 0xD0A688 / 0xD0A868 and
+// 0xD0A6D0 / 0xD0A8B0 the same 35 and 28; 0xD0A598 has 119 codes and 0xD0A760 the same with ten
+// zeros after them, which the search of 129 entries reads
+// clang-format off
+constexpr u16 kNoLineEnd[] = {  // 0xD0A708: no line may end after these (opening brackets, signs)
+    40, 91, 123, 160, 3852, 3898, 3900, 5787, 8199, 8209, 8218, 8222, 8239, 8261, 8317, 8333, 9001, 12296, 12298,
+    12300, 12302, 12304, 12308, 12310, 12312, 12314, 12317, 64830, 65077, 65079, 65081, 65083, 65085, 65087,
+    65089, 65091, 65113, 65115, 65117, 65279, 65288, 65339, 65371, 65378};
+constexpr u16 kNoLineStart[] = {  // 0xD0A598 (0xD0A760): no line may start with these (closing brackets, marks)
+    33, 41, 44, 46, 58, 59, 63, 93, 125, 160, 1417, 3674, 3675, 3852, 3899, 3901, 5788, 6100, 6102, 6103, 6104,
+    6105, 6106, 8199, 8209, 8239, 8252, 8260, 8262, 8318, 8334, 9002, 12289, 12290, 12293, 12297, 12299, 12301,
+    12303, 12305, 12309, 12311, 12313, 12315, 12316, 12318, 12319, 12353, 12355, 12357, 12359, 12361, 12387,
+    12419, 12421, 12423, 12430, 12443, 12444, 12445, 12446, 12449, 12451, 12453, 12455, 12457, 12483, 12515,
+    12517, 12519, 12526, 12533, 12534, 12539, 12541, 64831, 65078, 65080, 65082, 65084, 65086, 65088, 65090,
+    65092, 65104, 65106, 65108, 65109, 65110, 65111, 65114, 65116, 65118, 65279, 65281, 65289, 65292, 65294,
+    65306, 65307, 65311, 65341, 65373, 65377, 65379, 65380, 65381, 65383, 65384, 65385, 65386, 65387, 65388,
+    65389, 65390, 65391, 65392, 65438, 65439, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+constexpr u16 kPrefixSigns[] = {  // 0xD0A868 (0xD0A688): signs that stay with the digits after them
+    45, 36, 43, 92, 163, 164, 165, 177, 2546, 2547, 3647, 6107, 8352, 8353, 8354, 8355, 8356, 8357, 8358, 8360,
+    8361, 8362, 8363, 8364, 8365, 8366, 8367, 8470, 8722, 8723, 65129, 65284, 65505, 65509, 65510};
+constexpr u16 kSuffixSigns[] = {  // 0xD0A8B0 (0xD0A6D0): signs that stay with the digits before them
+    37, 162, 176, 8240, 8241, 8242, 8243, 8244, 8245, 8246, 8247, 8359, 8451, 8457, 8486, 65130, 65285, 65504,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+// clang-format on
+
+// 0xB507F0: a binary search of the first `count` entries (the exe's reads the table as it lies)
+bool inTable(const u16* table, u32 count, u16 c) {
+    int hi = int(count) - 1, lo = 0;
+    while (lo <= hi) {
+        const int mid = (hi + lo) >> 1;
+        if (c == table[mid]) return true;
+        if (c < table[mid])
+            hi = mid - 1;
+        else
+            lo = mid + 1;
+    }
+    return false;
+}
+
+// 0xB028D0: Arabic, Syriac and Arabic presentation forms
+bool isArabic(u16 c) {
+    return (c >= 0x600 && c <= 0x6ff) || (c >= 0x750 && c <= 0x77f) || (c >= 0xfb50 && c <= 0xfdff) ||
+           (c >= 0xfe70 && c <= 0xfeff);
+}
+
+// 0xB02A10: not Arabic and not one of ! . ?
+bool joinsBreak(u16 c) { return !isArabic(c) && c != 0x21 && c != 0x2e && c != 0x3f; }
+
+// The breakers' "both are Latin, Greek, Cyrillic or Hebrew" tests: the first character below 0x500,
+// in 0x530..(limit) or 0x1E00..0x22FF (wrapped as a 16-bit sum); the second below 0x500, in 0x530..(limit)
+// or 0x1E00..0x22FF. `limit` is 0x700 in 0xB50840, 0x600 in 0xB509F0 and 0xB506E0
+bool latinFirst(u16 c, u16 limit) { return c < 0x500 || (c > 0x52f && c < limit) || u16(c + 0xe200) < 0x500; }
+bool latinSecond(u16 c, u16 limit) { return c < 0x500 || (c > 0x52f && c < limit) || (c > 0x1dff && c < 0x2300); }
+
+bool isDigit(u16 c) { return u16(c - 0x30) < 10; }
+
+// 0xB50970: the East Asian line breaking (kinsoku): no break after an opening bracket, before a
+// closing mark, between a sign and its digits
+bool eastAsianBreak(u16 c, u16 n) {
+    if (inTable(kNoLineEnd, 0x2c, c)) return false;
+    if (inTable(kNoLineStart, 0x77, n)) return false;
+    if (isDigit(n) && inTable(kPrefixSigns, 0x23, c)) return false;
+    if (isDigit(c) && inTable(kSuffixSigns, 0x1c, n)) return false;
+    return true;
+}
+
+// 0xB506E0: a break between two characters outside the Latin range
+bool otherScriptBreak(u16 c, u16 n) {
+    if (latinFirst(c, 0x600) && latinSecond(n, 0x600)) return c == 0x20 || c == 0x2d || n == 0x20 || n == 0x2d;
+    if (inTable(kNoLineEnd, 0x2c, c)) return false;
+    if (inTable(kNoLineStart, 0x81, n)) return false;
+    if (isDigit(n) && inTable(kPrefixSigns, 0x23, c)) return false;
+    if (isDigit(c) && inTable(kSuffixSigns, 0x1c, n)) return false;
+    return true;
+}
+
+}  // namespace
+
+bool breakFirstSearch(char32_t cc, char32_t nn) {
+    const u16 c = u16(cc), n = u16(nn);
+    if (latinFirst(c, 0x700) && latinSecond(n, 0x700)) return c == 0x2d || c == 0x20 || n == 0x20 || c == 9 || n == 9;
+    if (!isArabic(c) && !isArabic(n)) return eastAsianBreak(c, n);
+    return joinsBreak(c) || joinsBreak(n);
+}
+
+bool breakBetween(char32_t cc, char32_t nn, bool complex) {
+    const u16 c = u16(cc), n = u16(nn);
+    if (!complex) return c == 0x20 || c == 0x2d;
+    if (latinFirst(c, 0x600) && latinSecond(n, 0x600)) return c == 0x20 || c == 0x2d || n == 0x20;
+    if (!isArabic(c) && !isArabic(n)) return otherScriptBreak(c, n);
+    return joinsBreak(c) || joinsBreak(n);
+}
+
+// The .ffd's layout [I: read off the data, every byte of the five fonts accounted for; the exe
+// reads the DefineFont3 part through 0xAE1940]:
+//   u8 9 [I], u16 960 [I: the atlas em x 20], u8 page count, u16 glyph count, u16 32,
+//   32 bytes [I: a hash]
+//   u32 size, the DefineFont3 payload
+//   page count x the .tex key as a null-terminated hex string
+//   glyph count x 27 bytes: u16 code, u8 page, f32 u0, v0, u1, v1, s16 x, y, w, h
+//   u16 0
+Font::Font(std::span<const u8> d) {
+    TagReader r(d);
+    r.u8_();  // 9
+    atlasEm20_ = r.u16_();
+    const u8 pageCount = r.u8_();
+    const u16 glyphCount = r.u16_();
+    const u16 hashSize = r.u16_();
+
+    r.skip(hashSize);
+    const u32 size = r.u32_();
+    const size_t bodyStart = r.pos();
+    r.skip(size);
+    const std::span<const u8> body = d.subspan(bodyStart, size);
+
+    // DefineFont3 (the SWF specification): the layout and the code table, the glyphs' shapes unused
+    {
+        TagReader b(body);
+        b.u16_();  // font id
+        flags_ = b.u8_();
+        language_ = b.u8_();
+        const u8 nameLength = b.u8_();
+        for (u32 i = 0; i < nameLength; i++) {
+            const char c = char(b.u8_());
+            if (c) name_ += c;
+        }
+
+        const u16 n = b.u16_();
+        const size_t table = b.pos();
+        const bool wideOffsets = flags_ & 0x08, wideCodes = flags_ & 0x04;
+
+        b.skip(size_t(n) * (wideOffsets ? 4 : 2));
+        const u32 codeOffset = wideOffsets ? b.u32_() : b.u16_();
+        b.seek(table + codeOffset);
+        std::vector<u16> codes(n);
+        for (u32 i = 0; i < n; i++) codes[i] = wideCodes ? b.u16_() : b.u8_();
+        std::vector<i16> advances(n, 0);
+        if (flags_ & 0x80) {  // HasLayout
+            ascent_ = b.u16_();
+            descent_ = b.u16_();
+            leading_ = b.i16_();
+            for (u32 i = 0; i < n; i++) advances[i] = b.i16_();
+            BitReader bits(body, b.pos());
+            for (u32 i = 0; i < n; i++) readRect(bits);  // the glyphs' bounds
+            b.seek(bits.bytePos());
+            const u16 kerningCount = b.u16_();
+            for (u32 i = 0; i < kerningCount; i++) {
+                const u32 c1 = wideCodes ? b.u16_() : b.u8_();
+                const u32 c2 = wideCodes ? b.u16_() : b.u8_();
+                kerning_[u64(c1) << 32 | c2] = b.i16_();
+            }
+        }
+
+        std::unordered_map<u32, i16> advanceOf;
+        for (u32 i = 0; i < n; i++) advanceOf[codes[i]] = advances[i];
+
+        for (u32 i = 0; i < pageCount; i++) pages_.push_back(u32(std::strtoul(r.cstr().c_str(), nullptr, 16)));
+        for (u32 i = 0; i < glyphCount; i++) {
+            Glyph g;
+            g.code = r.u16_();
+            g.page = r.u8_();
+            g.u0 = r.f32_();
+            g.v0 = r.f32_();
+            g.u1 = r.f32_();
+            g.v1 = r.f32_();
+            g.x = r.i16_();
+            g.y = r.i16_();
+            g.w = r.i16_();
+            g.h = r.i16_();
+            if (auto it = advanceOf.find(g.code); it != advanceOf.end()) g.advance = it->second;
+            byCode_[g.code] = u32(glyphs_.size());
+            glyphs_.push_back(g);
+        }
+    }
+
+    if (r.u16_() != 0 || !r.atEnd()) throw Gear::LoadError("fire: .ffd doesn't end where expected");
+}
+
+std::unique_ptr<Font> Font::fromResource(const LyN::Resource::Resource& resource) {
+    resource.expectTag("FFD_");
+    return std::make_unique<Font>(resource.data());
+}
+
+const Glyph* Font::glyph(u32 code) const {
+    auto it = byCode_.find(code);
+    return it == byCode_.end() ? nullptr : &glyphs_[it->second];
+}
+
+i32 Font::kerning(u32 left, u32 right) const {
+    auto it = kerning_.find(u64(left) << 32 | right);
+    return it == kerning_.end() ? 0 : it->second;
 }
 
 }  // namespace LyN::FIRe

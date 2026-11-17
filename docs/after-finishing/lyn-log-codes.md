@@ -200,12 +200,12 @@ The layer: `Gear::logCoded(tag, severity, code, fmt, ...)` writes `[Tag]SEV####:
 | `ACT` | WAR | 9002 | `action %s: %s` | `LyN/Actions/ActionKit.cpp` | ours |
 | `EVE` | WAR | 9001 | `$k%08X CINA track %zu cue %zu: target binding %u absent` | `LyN/Events/Tracks/CinematicTrack.cpp` | ours |
 | `EVE` | WAR | 9002 | `$k%08X track %zu cue %zu: SCR %08X %s` | `LyN/Events/Tracks/script.cpp` | ours |
-| `FIRe` | ERR | 9001 | `unknown step '%s'` | `LyN/FIRe/DebugRun.cpp` | ours |
+| `FIRe` | ERR | 9001 | `unknown step '%s'` | `LyN/FIRe/FIRePlayer.cpp` | ours |
 | `FIRe` | WAR | 9002 | `%s %#x not drawn` | `LyN/FIRe/Draw.cpp` | ours |
 | `FIRe` | WAR | 9003 | `font $k%08X (%s): %s` | `LyN/FIRe/FIRePlayer.cpp` | ours |
-| `FIRe` | WAR | 9004 | `can't set %s of '%s' to '%s'` | `LyN/FIRe/MovieElement.cpp` | ours |
-| `FIRe` | WAR | 9005 | `localizer: %s` | `LyN/FIRe/localizer.cpp` | ours |
-| `FIRe` | WAR | 9006 | `movie $k%08X (%s): %s` | `LyN/FIRe/manager.cpp` | ours |
+| `FIRe` | WAR | 9004 | `can't set %s of '%s' to '%s'` | `LyN/FIRe/Movie.cpp` | ours |
+| `FIRe` | WAR | 9005 | `localizer: %s` | `LyN/FIRe/Manager.cpp` | ours |
+| `FIRe` | WAR | 9006 | `movie $k%08X (%s): %s` | `LyN/FIRe/Manager.cpp` | ours |
 | `FIRe` | WAR | 9007 | `ActionScript: %s` | `LyN/FIRe/ActionScript/ActionScriptRuntime.cpp` | ours |
 | `FIRe` | WAR | 9008 | `character %u can't be placed` | `LyN/FIRe/DisplayList/MovieClip.cpp` | ours |
 | `PAR` | WAR | 9001 | `emitter $k%08X (%s): %s` | `LyN/Particles/ParticleSystem.cpp` | ours |

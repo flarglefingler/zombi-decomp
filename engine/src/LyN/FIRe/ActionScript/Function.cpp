@@ -1,5 +1,5 @@
 #include "FIRe/ActionScript/Function.h"
-#include "FIRe/ActionScript/Coverage.h"
+#include "FIRe/ActionScript/ActionNames.h"
 
 #include "FIRe/ActionScript/Activation.h"
 #include "FIRe/ActionScript/ActionScriptRuntime.h"

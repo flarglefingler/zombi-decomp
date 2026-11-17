@@ -54,7 +54,7 @@ public:
     virtual Value localize(Runtime& rt, Args args) { return Value(); }
 
     // _fireDPSId set to a string (0xAFDFB0 case 0x18 -> 0xC3A150): the object registered under it
-    // with the player (FIRe/DPSRegistry.h)
+    // with the player (FIRe/Manager.h)
     virtual void dpsRegister(const std::string& name, DisplayObject& d) {}
 
     // 0xAFDFB0 case 0x18 -> 0xC3A440: clear the old registration before any assignment.

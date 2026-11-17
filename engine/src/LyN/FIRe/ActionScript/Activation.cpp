@@ -4,7 +4,6 @@
 #include <cstring>
 
 #include "Gear/Logging/Log.h"
-#include "FIRe/ActionScript/Coverage.h"
 #include "FIRe/ActionScript/ActionNames.h"
 #include "FIRe/ActionScript/Arithmetic.h"
 #include "FIRe/ActionScript/ArrayObject.h"

@@ -6,7 +6,7 @@
 #include "FIRe/ActionScript/Builtins/Builtins.h"
 #include "FIRe/ActionScript/Conversions.h"
 #include "FIRe/ActionScript/Function.h"
-#include "FIRe/ActionScript/Intervals.h"
+#include "FIRe/ActionScript/ActionQueue.h"
 #include "FIRe/ActionScript/ActionScriptRuntime.h"
 
 namespace LyN::FIRe::ActionScript {

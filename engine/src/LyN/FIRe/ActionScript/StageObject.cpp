@@ -1,5 +1,5 @@
 #include "FIRe/ActionScript/StageObject.h"
-#include "FIRe/ActionScript/Coverage.h"
+#include "FIRe/ActionScript/ActionNames.h"
 
 #include "FIRe/ActionScript/Arithmetic.h"
 
@@ -74,7 +74,7 @@ bool coerceNumber(Runtime& rt, const Value& v, f64& out) {
     return !std::isnan(out);
 }
 
-// The tail of 0xAED0A0 (FIRe/ScaleRotation.h): the matrix words from the script object's numbers,
+// The tail of 0xAED0A0 (FIRe/Matrix.h): the matrix words from the script object's numbers,
 // the translation kept, written without the refresh
 void composeFromScript(DisplayObject& d, const DisplayObject::ScaleRotation& s) {
     d.setMatrixWords(matrixFromScaleRotation(d.matrix(), s));

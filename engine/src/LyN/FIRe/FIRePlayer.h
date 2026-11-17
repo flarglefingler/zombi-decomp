@@ -6,14 +6,29 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
+#include <span>
 
-#include "FIRe/DPSRegistry.h"
-#include "FIRe/Font.h"
-#include "FIRe/GradientRamp.h"
+#include "FIRe/Manager.h"
+#include "FIRe/TextLayout.h"
+#include "FIRe/Draw.h"
 #include "FIRe/Movie.h"
 #include "FIRe/DisplayList/MovieClip.h"
-#include "FIRe/Tessellator.h"
-#include "FIRe/TextLayout.h"
+#include "Gear/Types.h"
+
+// FIRePlayer (header): ScriptHost.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   FIRePlayer.h                      (no class of its own)
+//   ScriptHost.h                      ScriptHost
+//   DebugRun.h                        (no class of its own)
+
+namespace LyN::FIRe {
+
+class DisplayObject;
+class MovieClip;
+class Player;
+
+}  // namespace LyN::FIRe
 
 namespace LyN::BigFile {
 class Library;
@@ -26,7 +41,7 @@ class TimelineScripts;
 // A player: a movie instance on a stage, the unit the gamecode addresses (docs/formats/fire.md
 // 2.3). It holds the movie's root clip and, when it runs scripts, the movie's ActionScript
 // runtime (stage 3), advances it at the movie's frame rate and draws it through a render device.
-// The manager (FIRe/manager.h) runs the .fir's ten; the interface (FIRe/Interface.h) reaches them.
+// The manager (FIRe/Manager.h) runs the .fir's ten; the interface (FIRe/Interface.h) reaches them.
 namespace LyN::FIRe {
 
 class RenderDevice;
@@ -93,7 +108,7 @@ public:
 
     // fscommand2 from the movie (action 0x2D, 0xB1EC10): the command and its arguments to the
     // host (stage 4: the HUD's gamecode watches "ClearCross"): only `Send` with arguments reaches it
-    // and answers 1; the other commands are Flash Lite's table's (FIRe/Fscommand2.h)
+    // and answers 1; the other commands are Flash Lite's table's (FIRe/Interface.h)
     using FsCommand2Handler = std::function<void(const std::string& command, const std::vector<std::string>& args)>;
     void setFsCommand2Handler(FsCommand2Handler h) { fscommand2_ = std::move(h); }
 
@@ -102,7 +117,7 @@ public:
     using LocalizeHandler = std::function<std::optional<std::string>(const std::vector<std::string>& args)>;
     void setLocalizeHandler(LocalizeHandler h) { localize_ = std::move(h); }
 
-    // FIRe's registry of the display objects by _fireDPSId (FIRe/DPSRegistry.h): the movie
+    // FIRe's registry of the display objects by _fireDPSId (FIRe/Manager.h): the movie
     // elements' entries
     DpsRegistry& dps() { return dps_; }
 
@@ -121,7 +136,7 @@ public:
     // null where it has no determinant), cached by the scale (0xB3CCE0)
     const ShapeMesh* mesh(const Shape& shape, const i32 matrix[4]);
 
-    // The ramp texture of a gradient fill (FIRe/GradientRamp.h), made once per key
+    // The ramp texture of a gradient fill (FIRe/Draw.h), made once per key
     const GradientRamp& ramp(const GradientKey& key);
 
     // A morph shape's shape at a ratio (cached by the ratio)
@@ -170,5 +185,49 @@ private:
     std::unordered_map<u64, CachedLayout> layouts_;  // by the field's serial
     std::unordered_map<u32, std::unique_ptr<Font>> fonts_;  // by .ffd key (nullptr: failed)
 };
+
+}  // namespace LyN::FIRe
+
+namespace LyN::FIRe {
+
+// What a timeline asks of the ActionScript of the player it runs in (docs/formats/fire.md 8.5;
+// as::TimelineScripts implements it). A player without scripts (the static views of stages 1-2)
+// gives its clips none, and their timelines only place and remove.
+class ScriptHost {
+public:
+    virtual ~ScriptHost() = default;
+
+    // A display object was made (by a timeline, a script or the player for its root): its script
+    // object, with its symbol's registered class as prototype
+    virtual void created(DisplayObject& d) = 0;
+
+    // A clip a timeline placed: its registered class's constructor queued (before the frame's
+    // actions, Flash's construct bucket)
+    virtual void queueConstructor(MovieClip& clip) = 0;
+
+    // A clip enters its first frame: its load event (onLoad) queued
+    virtual void loaded(MovieClip& clip) = 0;
+
+    // A display object leaves the display list (RemoveObject, a goto, removeMovieClip): its
+    // unload event (onUnload), its script object detached
+    virtual void removing(DisplayObject& d) = 0;
+
+    // A frame's DoAction: queued
+    virtual void frameScript(MovieClip& clip, std::span<const u8> code) = 0;
+
+    // A frame's DoInitAction: run once per sprite, before the frame's other tags
+    virtual void initAction(MovieClip& clip, u16 spriteId, std::span<const u8> code) = 0;
+
+    // A clip is destroyed
+    virtual void destroyed(MovieClip& clip) = 0;
+};
+
+// The debug path's run of a scripted player (ZD_FIRE_RUN, docs/engine.md): what the gamecode will
+// do through the interface with stage 4, by hand. Steps separated by ';': "frames N" (the movie's
+// frames, the engine's clock at 60 Hz), "seconds S", "event NAME ARG,ARG,..." (the event call, the
+// arguments ','-separated, empty ones allowed), "set PATH:PROP=VALUE,..." (movie element
+// properties, as ZD_FIRE_SET).
+// Logs what it can't do; false on a malformed step
+bool runDebugSteps(Player& player, const std::string& steps);
 
 }  // namespace LyN::FIRe

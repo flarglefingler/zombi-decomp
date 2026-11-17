@@ -88,8 +88,6 @@
 #include "Strings/FontData.h"
 #include "Strings/StringSystem.h"
 #include "FIRe/DisplayList/MovieClip.h"
-#include "FIRe/DebugRun.h"
-#include "FIRe/MovieElement.h"
 #include "FIRe/FIRePlayer.h"
 #include "K3D/Scene.h"
 #include "K3D/WorldVisuals.h"
@@ -164,10 +162,10 @@ u32 findByName(const LyN::BigFile::Library& lib, const std::string& text, const 
 
 // ZD_FIRE=<movie>[:frame] (docs/engine.md, docs/formats/fire.md): a FIRe movie by name or key, its
 // root at that frame (1-based), drawn over every frame; ZD_FIRE_SET sets movie element properties
-// ("path:prop=value,...;...", FIRe/MovieElement.h), ZD_FIRE_SOLO=path hides everything beside the
+// ("path:prop=value,...;...", FIRe/Movie.h), ZD_FIRE_SOLO=path hides everything beside the
 // path's clips, ZD_FIRE_ADVANCE=seconds runs its clock first. Without ActionScript the movie shows
 // its timelines' own state; ZD_FIRE_SCRIPTS=1 runs it (its classes, frame scripts, tweens), and
-// ZD_FIRE_RUN="frames N;event NAME ARG,...;..." (FIRe/DebugRun.h, which implies the scripts) runs
+// ZD_FIRE_RUN="frames N;event NAME ARG,...;..." (FIRe/FIRePlayer.h, which implies the scripts) runs
 // frames and sends it the gamecode's events first, on the engine's clock (getTimer included).
 std::unique_ptr<LyN::FIRe::Player> makeFirePlayer(const LyN::BigFile::Library& library, const std::string& spec) {
     std::string name = spec;

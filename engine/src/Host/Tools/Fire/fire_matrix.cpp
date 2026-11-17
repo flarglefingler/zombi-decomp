@@ -10,7 +10,6 @@
 
 #include "FIRe/ActionScript/X87.h"
 #include "FIRe/Matrix.h"
-#include "FIRe/ScaleRotation.h"
 
 namespace Host::Tools {
 

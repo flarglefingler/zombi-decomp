@@ -111,7 +111,7 @@ Five sites per kind:
 - `Host/Tools/Dump/particle_volume_check.cpp:67` (Host/Tools): `LyN::Particles::VolumeEmitter e;`
 - `Rabbids/UserInterface/GamePad/DRCApplication.cpp:97` (Rabbids/UserInterface): `const PlayerManager* pm = PlayerManager::instance();`
 - `Host/Render/Renderer.h:43` (Host/Render): `f32 yaw = 0;`
-- `LyN/FIRe/TextLines.cpp:57` (LyN/FIRe): `i64 pen = start;`
+- `LyN/FIRe/TextLines.cpp:73` (LyN/FIRe): `i64 pen = start;`
 
 **unnamed hex literals (gamecode)** (1828); five sites, from the five families with the most:
 
@@ -913,6 +913,8 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 147 source files become 66 files (10 are one-class files that only move or rename).
 
 Batches (about 50 sources each, cut between groups): **5.4a** (52 sources: `FIRePlayer`, `Manager`, `Draw`, `TextLayout`, `Interface`, `TextLines`, ...); **5.4b** (51 sources: `Activation`, `Value`, `ActionScriptObject`, `StageObject`, `ActionScriptRuntime`, `NumberString`, ...); **5.4c** (44 sources: `MovieClipBuiltins`, `DisplayObject`, `MovieClip`, `Records`, `Shape`, `Mesh`, ...).
+
+**Status (5.4a merged, 2026-11-17)**: `FIRePlayer`, `Manager`, `Draw`, `TextLayout`, `Interface`, `TextLines`, `Matrix`, `Movie`, `ActionNames` and `ActionQueue` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.4a"); no file of `LyN/FIRe` is built with `-ffp-contract=off`, so no group is mixed. `Manager` went through a temporary name (case-only target); `Matrix` was merged first as the hub. 52 sources became 20 files.
 
 Groups (the folder is the target's folder; a file that only moves is not listed):
 

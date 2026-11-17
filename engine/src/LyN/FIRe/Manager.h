@@ -7,8 +7,100 @@
 #include <vector>
 
 #include "Gear/Types.h"
-#include "FIRe/DPSRegistry.h"
-#include "FIRe/manager_file.h"
+#include "Abi/AiModel.h"
+#include "BigFile/Archive.h"
+
+// Manager (header): DpsRegistry.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   manager.h                         (no class of its own)
+//   manager_file.h                    (no class of its own)
+//   localizer.h                       (no class of its own)
+//   DPSRegistry.h                     DpsRegistry
+
+namespace LyN::FIRe {
+
+class DisplayObject;
+
+}  // namespace LyN::FIRe
+
+namespace LyN::FIRe {
+
+// FIRe's registry of display objects by their _fireDPSId (docs/formats/fire.md 3, 8.5): a movie
+// instance's entries (its +0x10C count, +0x110 pairs of the name's hash and the entry, 0xAC3610).
+// A script setting a clip's _fireDPSId (0xAFDFB0 case 0x18 -> 0xC3A150) finds or makes the
+// name's entry and puts the clip in it (0xAC3470: the entry's previous object unlinked, the clip
+// linked back to it); the interface's movie elements are entries found or made by name
+// (vt+0x58 -> 0x628A90 -> 0x70D110 -> 0xAB3B00 -> 0xAC3610 with "create"), so the gamecode can
+// make an element before the movie's script registers its clip. An element is valid while its
+// entry holds a clip (0xAB41E0).
+class DpsRegistry {
+public:
+    struct Entry {
+        std::string name;
+        DisplayObject* object = nullptr;  // +0x18
+    };
+
+    DpsRegistry() = default;
+    ~DpsRegistry();
+    DpsRegistry(const DpsRegistry&) = delete;
+    DpsRegistry& operator=(const DpsRegistry&) = delete;
+
+    // 0xAC3610: the name's entry; made when there's none and `create` (else null). [I] Entries
+    // are found by the name itself where FIRe compares the name's hash (0xAB7530).
+    Entry* entry(const std::string& name, bool create);
+
+    // 0xC3A150 -> 0xAC3470: `object` registered under `name`
+    void registerObject(const std::string& name, DisplayObject& object);
+
+    // The object is gone (its destructor): out of its entry. [I] FIRe's unlink on destruction
+    // isn't traced (the object's +0xA0 back link, 0xAD4E00).
+    void forget(DisplayObject& object);
+
+private:
+    std::vector<std::unique_ptr<Entry>> entries_;  // stable: the movie elements point at them
+};
+
+}  // namespace LyN::FIRe
+
+namespace LyN::Resource {
+class Resource;
+}
+
+// FIRe's manager file (.fir, tag FIR, version 8; docs/formats/fire.md 2.3): the movies FIRe loads
+// and its players, the running movie instances the gamecode addresses by index (the interface's
+// player argument, 0x6E5580). One in the game, FireGlobalMng.fir (44D02AB8), a component of
+// FireGlobalMng.obj in the kit world _kit_fixe; the manager at run time is FIRe/Manager.h. Reader:
+// tools/zombi/fir.py.
+namespace LyN::FIRe {
+
+struct ManagerFile {
+    struct MovieEntry {
+        u32 key = 0;    // the .feu
+        u32 flags = 0;  // [I] 0x20: a value follows (HUD_MENU 8, HUD_VIDEO 256)
+        u32 value = 0;
+    };
+
+    struct PlayerEntry {
+        std::string name;
+        u32 a = 0, b = 0;  // [I] 0x137 and 1 in every player: a the player's flags (+0x18)
+        u32 movieKey = 0;
+
+        // [I] the display it draws on (the player's +0x16, 0x628900; the DLL's vt+0x4C sets it): 0
+        // the TV, 2 the GamePad, 1 HUD_MENU_COMMANDER
+        u16 screen = 0;
+    };
+
+    std::vector<MovieEntry> movies;
+    std::vector<PlayerEntry> players;
+};
+
+// [I] The layout is read off the data (the loader isn't traced): the modifier header (18 bytes),
+// u8 1, u32 movie count, u32 0, u32 player count, the movies, the players, u32 0. Throws
+// core::LoadError.
+ManagerFile parseManager(const LyN::Resource::Resource& resource);
+
+}  // namespace LyN::FIRe
 
 namespace LyN::BigFile {
 class Library;
@@ -114,6 +206,37 @@ private:
     std::vector<MovieSlot> movies_;
     std::vector<PlayerSlot> players_;
     FsCommandSink fsCommandSink_;
+};
+
+}  // namespace LyN::FIRe
+
+namespace LyN::AiNative {
+class ClassRegistrator;
+}
+
+// The FIR modifier's text localizer (its +0x20, 0x710380 / 0x7103D0): what FIRe's Localizer.getText
+// gets (fire::Manager::setLocalizeHandler). With the gamecode's FireLocalizer made on its AI
+// modifier (+0x18), that instance's localizer answers (0x708280: its vt+0x3C, then vt+4, Abi/FIRe.h);
+// else the exe looks the id's hash up in its own text lists (0x7101B0's other branch: [I] not
+// mirrored, no text) and logs "%s NOT FOUND".
+namespace LyN::FIRe {
+
+class Localizer {
+public:
+    Localizer();
+    ~Localizer();
+
+    // 0x710380 -> 0x61DEC0 (at the FIR modifier's init, 0x71B250, its type 1): the class
+    // "<AI_LibrariesList's first>::FireLocalizer" (0x61E310) made on an AI modifier (0x708130,
+    // 0x7081F0) with its class's defaults. [I] The engine makes the FIRe manager by name at the
+    // session's start (T35); this follows the gamecode's start. Logs and keeps none on failure.
+    void create(const LyN::AiNative::ClassRegistrator& classes, const LyN::BigFile::Library& library);
+
+    // 0x7103D0's lookup: the text of the reference (the first argument), none without one
+    std::optional<std::string> localize(const std::vector<std::string>& args) const;
+
+private:
+    std::unique_ptr<ai::Model> model_;
 };
 
 }  // namespace LyN::FIRe

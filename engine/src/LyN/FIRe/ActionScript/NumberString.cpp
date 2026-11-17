@@ -6,7 +6,7 @@
 #include <cstring>
 
 #include "FIRe/ActionScript/Conversions.h"
-#include "FIRe/ActionScript/Coverage.h"
+#include "FIRe/ActionScript/ActionNames.h"
 #include "FIRe/ActionScript/NumberString.h"
 #include "FIRe/ActionScript/X87.h"
 
