@@ -145,7 +145,7 @@ So the code is far less snake_case than the brief feared: identifiers are camelC
 
 ### 1.7 Duplication and dead code
 
-- Near-duplicate code (8 consecutive normalised lines occurring more than once): 7.7% of code lines (15,756). Mostly legitimate (parallel registrations, the `abi/` table, mirrored DLL functions); the clusters worth a look are `save/records_*.cpp` (34 + 27 + 26 repeated windows between the three files: the record registration), `drc/game_manual/*` against `drc/notebook/*` (24 + 16 + 12: the two GamePad apps are the same pages with different data), `mot/collision/collide_triangle_hull.cpp` against `polytope_contacts.cpp` (14), `gpe/crouch_area.h` against `slide_area.h` (11), `gpe/minimap/MiniMapElements.cpp` against `MiniMapElements.cpp` (12).
+- Near-duplicate code (8 consecutive normalised lines occurring more than once): 7.7% of code lines (15,756). Mostly legitimate (parallel registrations, the `abi/` table, mirrored DLL functions); the clusters worth a look are `save/records_*.cpp` (34 + 27 + 26 repeated windows between the three files: the record registration), `drc/game_manual/*` against `drc/notebook/*` (24 + 16 + 12: the two GamePad apps are the same pages with different data), `mot/collision/collide_triangle_hull.cpp` against `polytope_contacts.cpp` (14), `gpe/MovementAreas.h` against `MovementAreas.h` (11), `gpe/minimap/MiniMapElements.cpp` against `MiniMapElements.cpp` (12).
 - Functions with no mention anywhere else (so no caller): 241 in `engine/` (4,754 lines), 240 in `gamecode` (1,459 lines), 2 in `core/`, 135 in `host/` (by name; a virtual override or a table entry can be a false positive, so every one needs a look before it is deleted). The biggest: `readInsert` (`lyn/snd/slib/set.cpp:11`, 156 lines), `wrapLine` (`lyn/fire/text_lines.cpp:87`, 124), `findLineCapsule` (`lyn/mth/wml.cpp:40`, 100).
 - Production functions that only the tools mention: 175 in `engine/`, 76 in `gamecode`, 5 in `core/` (see section 6).
 - Every `.cpp` is named in a CMake file (0 orphans): CMake lists all 1,103 sources by hand, so every move or rename edits `engine/CMakeLists.txt` (1,299 lines).
@@ -200,7 +200,7 @@ bool HumanPuppetFPS::headroomBlocked() {
 `c` is the sweep's start height, `a` and `b` its two ends, `1e-07f` is the zero-length test: all findable in the comment above, none in the code.
 
 ```cpp
-// rabbids/gpe/interactive_objects_manager.cpp:98-110
+// rabbids/gpe/InteractiveObjects.cpp:98-110
 void InteractiveObjectsManager::update(f32) {
     if (templates_.empty()) return;
     playerCount_ = 0;
@@ -1076,7 +1076,7 @@ The ZD set: 163 names before, **162 after** (`ZD_DBGMB` removed on purpose, the 
 - **A merged translation unit changes nothing in the log**: the fingerprint's callee-hash artefacts now include the files that include `Trace.h` (149 objects listed; a sample of 30 compiles to the same assembly).
 
 
-### Wave 4 (2026-11-17): the gamecode's merges: in progress (`Rabbids/Behaviours`, `Entity`, `Puppet`: 4.1a to 4.1d; `Rabbids/Bunnies`: 4.2a and 4.2b; `Rabbids/Weapons`: 4.4a; `Rabbids/Gameplay`: 4.5a)
+### Wave 4 (2026-11-17): the gamecode's merges: in progress (`Rabbids/Behaviours`, `Entity`, `Puppet`: 4.1a to 4.1d; `Rabbids/Bunnies`: 4.2a and 4.2b; `Rabbids/Weapons`: 4.4a; `Rabbids/Gameplay`: 4.5a and 4.5b)
 
 The brief: [merge-worklist.md](merge-worklist.md) section 4.1, a merge commit and a readability-rewrite commit per batch, each with the function-level fingerprint and the regress.
 
@@ -1343,3 +1343,15 @@ The 18 files of 4.5a (`MiniMapElements`, `MountedWeapon`, `AI_Mover`, `GPE_Raven
 - **Header edits** are comments, constants, private step declarations (`Door.h`) and parameter names only; the includers of `Door.h`, `Traps.h`, `MiniMapElements.h`, `Paffable.h`, `Sondra.h`, `GPE_Raven.h` and `MountedWeapon.h` compile to the same assembly (`Library.cpp`, `minimap_doors.cpp`, `DoorBlocker.cpp`: equal). `docs/gpe/mover.md` names the mover's new path.
 
 Checks: every function of the ten sources has the same instructions as before (`cleanup_asm_compare.py FILE --base HEAD --merged-from FILE`: 72, 88, 41, 47, 10, 43, 327, 37, 70 and 135 functions equal) except `Door::init` (cut) and the two renamed file-local functions of `Traps`; comment preservation `--docs` (six allowances for addresses that are one named constant now); names `validate` 0 errors, census check 0 absent, 0 unexpected; `check_doc_paths.py` 11 (none new); `tools/format.sh --check`; `debug_switches.py check`. Text regress (`door`, `mine`, `minimap`, `mounted`, `sondra`, `paf`, `jammer`, `sonar`, `safehouse`, `raven`, `zombie_door`, `player_door`): identical.
+
+#### 4.5b, the merge commit: `SafeHouseStations`, `InteractiveObjects` (+ `InteractiveObjectsManager`), `LootSpawners`, `AI_InteractiveObjectCallback`, `ScannerPickableKinds`, `ScannerPickable`, `Crossable_Gen`, `MovementAreas`
+
+37 files of `Rabbids/Gameplay/Interactive`, `Loot`, `Scanner` and `Traversal` (headers and sources; 4,880 lines; `InteractiveCallback`, `InteractiveTemplate`, `PickableObject`, `ItemsDropManager` and `RessourcesManager` only keep their names) became 15 (4,793 lines; the lines that went are repeated includes and one identical `kChest`: a `removed:` row in `docs/names.csv`). What the merge showed:
+
+- **`InteractiveObjects` is two source files.** `interactive_objects_manager` was built with `-ffp-contract=off`, `interactive_objects` was not; merged (flagged, as the merge tool says), `InteractiveObjects::reset`, `direction` and `directionUpdate` lost fused instructions (`rotateCW` is a header inline function: a pragma cannot restore it). `InteractiveObjects.cpp` (the panel and the object) and `InteractiveObjectsManager.cpp` (flagged) are each equal to their old file; the header holds both classes (merged without trouble).
+- **Mixed-flag groups that compile equal merged**: `LootSpawners` (the hub's `hubInstance`: four lines of vtable addressing) and `Crossable_Gen` (the methods part; `changeLinkType` has a callee inlined). The merge tool called `MovementAreas` mixed: the compile database has all four files flagged. `SafeHouseStations`, `ScannerPickable`, `ScannerPickableKinds` and `AI_InteractiveObjectCallback` are unflagged.
+- **`AI_InteractiveObjectCallback` differs in outlined functions only**: 20 functions differ (`_OUTLINED_FUNCTION_0..4`, the cold paths of `loot_trace`, `closeByApp` with a callee inlined), none with a float mnemonic. `loot_trace` (the loot diagnostic: `on`, `tick`, `line`) is the last part with its own namespace, and its declarations the last part of the header.
+- **Case-only targets** `ScannerPickable` and `Crossable_Gen`: merged under a temporary name and renamed with `cleanup_move.py --move --via-temp`; the own-header include is the first line again and the "Folded together" lists name the old files.
+- The second `kChest` of the callback file is dropped.
+
+Gates: full build in `engine/build-w4f`: 0 errors; `cleanup_fingerprint.py compare --by-function --scope Rabbids/Gameplay` against the snapshot before the merge: callee-order artefacts, judged with `cleanup_asm_compare.py --merged-from` on the nine sources (every function equal except the inlined-callee, outlined and vtable-addressing ones listed above, none with a float mnemonic changed) and the 21 objects outside the scope with another multiset (the users of `InteractiveObjects.h`, `ScannerPickable.h`, `AI_InteractiveObjectCallback.h` and `LootSpawners.h`: the DRC manager, the inventory screens, the scan screens, the save manager, `Library`, the player and zombie behaviours, the camera: equal); comment preservation `--docs`: nothing lost; names `validate` 0 errors, census check 24,838 names, 0 absent, 0 unexpected; `check_doc_paths.py` 11 (none new); `tools/format.sh --check`; text regress (`loot`, `scanner`, `ladder`, `crouch`, `slide`, `cctv`, `workbench`, `bed_`, `inventory_`, `church`, `obstacle`, `scr_resources`, `zombie_items`, `hanged`, `drop`): identical.

@@ -119,14 +119,14 @@ public:
     // unless the analysis is the restored one's (+0xE7), and the floors changed (+0x1194)
     void relatedMiniMapsReveal();
 
-    // --- Its marker on the TV (scanner_pickable_marker.cpp) ---
+    // --- Its marker on the TV (ScannerPickableMerged.cpp) ---
     // 0x101DF630 (the camera's frame end, through the game manager's 0x10289BA0): a scanned (detected
     // or analysed) thing marked in the player's view, a small glyph of its colour at its place, fading
     // out with the distance within the scanner's m_scannerDistanceDetection
     void worldMarker();
     bool worldMarkerDraw();  // the drawing: true when a glyph was shown
 
-    // --- Its mark on the minimap (scanner_pickable_mark.cpp; docs/gameplay/minimap.md 5) ---
+    // --- Its mark on the minimap (ScannerPickableMerged.cpp; docs/gameplay/minimap.md 5) ---
     // 0x101DF190 (its restored analysis, 0x101E1350; the scanner's analysis of a persistent one,
     // 0x101DBA40): the game manager's marker of `marked` (its own object for none) with the icon of its
     // type: a door 0x17 (none once analysed and open or not shown), the door hack none, a blocker 0xB, a
@@ -184,7 +184,7 @@ public:
     static i32 lootScannerType(i32 lootType);
 
 protected:
-    // 0x101E08D0 (Rabbids/Gameplay/Scanner/scanner_pickable_type.cpp): the type, once (+0xCC)
+    // 0x101E08D0 (Rabbids/Gameplay/Scanner/ScannerPickableKinds.cpp): the type, once (+0xCC)
     void classify();
 
     i32 m_type = 0;  // +0x30 m_type

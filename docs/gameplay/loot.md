@@ -404,13 +404,13 @@ in the list's order (the first of a later map ends the area), given to the next 
 going round (vt+`0x54(type, qty)`, the type appended to the spawner's `+0x3C`); the next spawner and the
 count of full ones met carry on from item to item and area to area, and an item is skipped once every
 spawner has been found full (unless one is a container, `+0x54` 1). A resource spawner (`rabbids::
-RessourceSpawner`, registration `0x10239030`, `AI_RessourceSpawner` objects; `Rabbids/Gameplay/Loot/ressource_spawner.cpp`)
+RessourceSpawner`, registration `0x10239030`, `AI_RessourceSpawner` objects; `Rabbids/Gameplay/Loot/LootSpawners.cpp`)
 registers at its init (`0x10238F10` → `0x102C4C20`, with its hub's map and area when the hub is listed);
 its add (`0x10238CE0`) copies the type's template pickup (`0x1024A530`, `OBJ_Duplicate`) at its matrix,
 applies the pickup's `m_Pickable_Offset` (`0x10169DB0`: moved by its translation, its axes those of the
 offset), gives it the count and the manager's mark (`+0x640`), renders it unless `m_Invisible`, applies it,
 lifts it 5 mm, and counts it (`+0x4C`); full at one. A CCTV hub (`rabbids::HUB_CCTV`, registration
-`0x10251710`, `Rabbids/Gameplay/Loot/hub_cctv.cpp`: `m_mapId` `+0x30`, `m_area` `+0x38`, `m_areaTitle`,
+`0x10251710`, `Rabbids/Gameplay/Loot/LootSpawners.cpp`: `m_mapId` `+0x30`, `m_area` `+0x38`, `m_areaTitle`,
 `m_alreadyScanned` `+0x40`) registers at its start (`0x102515E0` → `0x102C4B70`: the spawners that name it
 take its map and area). The loot containers derive from the spawner but have their own init
 (`0x10178540`): they never register, and a container whose hub is loaded is emptied at its reset (2) and
@@ -487,7 +487,7 @@ A live report (2026-11-10): the player cut M02's hanged zombie down (head off, r
 
 ## 9. The loot trace and the second hunt for the hanged corpse's stall [2026-11-10]
 
-**`ZD_LOOT_TRACE=1`** (loot_trace.h; docs/engine.md, debug variables) prints, to stdout, each step of a loot with
+**`ZD_LOOT_TRACE=1`** (AI_InteractiveObjectCallback.h; docs/engine.md, debug variables) prints, to stdout, each step of a loot with
 `f=<frame> t=<game clock> dt=<ms> wall=<s>`: `loot prompt SHOWN/HIDDEN`, `loot begin asked / ACCEPTED / REFUSED`,
 `interaction 0x34 ENTER / walk-in / state 0 / waiting (every 0.5 s) / DONE / EXIT / ABORTS`, `loot activation ... ->
 the container opens and the screen is asked | NO open and NO screen: the parts aren't still`, `inventory looting

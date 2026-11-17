@@ -10,7 +10,7 @@
 #include "Rabbids/Math/Vector.h"
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
 #include "Rabbids/Flow/flow_log.h"
-#include "Rabbids/Gameplay/Loot/ai_interactive_object_callback.h"
+#include "Rabbids/Gameplay/Loot/AI_InteractiveObjectCallback.h"
 #include "Rabbids/Gameplay/Loot/PickableObject.h"
 #include "Rabbids/Player/Inventory.h"
 #include "Rabbids/Managers/ai_manager.h"

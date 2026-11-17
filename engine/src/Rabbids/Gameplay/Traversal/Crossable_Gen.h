@@ -89,7 +89,7 @@ public:
     // vt+0x60 (0x1014C6A0): the navigation's link enabled or not (Exec_NavLinkEnable); false without one
     bool linkEnableSet(bool on);
 
-    // 0x1014CA40's methods (vt+0x28; Rabbids/Gameplay/Traversal/crossable_gen_methods.cpp): Exec_NavLinkEnable and
+    // 0x1014CA40's methods (vt+0x28; Rabbids/Gameplay/Traversal/Crossable_Gen.cpp): Exec_NavLinkEnable and
     // Exec_ChangeLinkType, the two the data names
     static void methodsRegister();
 

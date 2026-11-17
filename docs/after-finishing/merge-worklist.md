@@ -119,7 +119,7 @@ Five sites per kind:
 - `Rabbids/Bunnies/BaseEnemy_Puppet.cpp:126` (Rabbids/Bunnies): `return HitActionMap::get().find(key, &generic) ? generic : 0x80000;`
 - `Rabbids/Save/Records/records_options.cpp:15` (Rabbids/Save): `{"", reflx::hashName(""), 0x00201002, 0x00000000, 32},`
 - `Rabbids/Player/PlayerController/PlayerControllerWeapon.cpp:61` (Rabbids/Player): `drcFire = in->menuHeld(0x10B);`
-- `Rabbids/Gameplay/Interactive/cctv_office.cpp:20` (Rabbids/Gameplay): `m_UseCCTVCallback.genericActionSet(0x1000011);`
+- `Rabbids/Gameplay/Interactive/SafeHouseStations.cpp:34` (Rabbids/Gameplay): `m_UseCCTVCallback.genericActionSet(0x1000011);`
 
 **decompiler names** (371); five sites, from the five families with the most:
 
@@ -406,6 +406,8 @@ Batches (about 50 sources each, cut between groups): **4.5a** (48 sources: `Mini
 
 **Status (4.5a merged and rewritten, 2026-11-17)**: `MiniMapElements`, `MountedWeapon`, `GPE_Raven`, `Sondra` (not merged: see below), `Door`, `DoorStates`, `Paffable` and `Traps` are done ([cleanup-plan.md](cleanup-plan.md) section 12, "4.5a"). **`Sondra` is two files, not one**: `Sondra` and `SondraAim` (the aim, the only half built with `-ffp-contract=off`); merged flagged or unflagged, the other half lost its fused arithmetic (the asm compare lists `fmadd` against `fmul` and `fadd` in `aimPoseUpdate`, `chainSolve`, `vecSlerp` and `laserUpdate`). `Door`, `GPE_Raven` and `Sondra` went through a temporary name (case-only targets). The merge tool's mixed-flag report missed the `Sondra` pair and dropped the flag of `sondra_aim` from CMake: the compile database was read. `Traps.h` puts `AI_Trap` before its subclass `AI_MineTrap`; `MiniMapElements.cpp` renames the three classes' same-named file-local helpers per class. The rewrite cut `Door::init` (six steps); `SondraAim::aimPoseUpdate` stays whole (115 lines), and nothing else is over 120 lines.
 
+**Status (4.5b merged, 2026-11-17)**: `SafeHouseStations`, `InteractiveObjects`, `LootSpawners`, `AI_InteractiveObjectCallback`, `ScannerPickableKinds`, `ScannerPickable`, `Crossable_Gen` and `MovementAreas` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "4.5b"); `InteractiveCallback`, `InteractiveTemplate`, `PickableObject`, `ItemsDropManager` and `RessourcesManager` only keep their names. **`InteractiveObjects` has two source files**: `InteractiveObjects` (the panel and the object) and `InteractiveObjectsManager` (the manager; the only half built with `-ffp-contract=off`): merged, `InteractiveObjects::reset`, `direction` and `directionUpdate` lost their fused arithmetic (`rotateCW` is a header inline function, so a pragma cannot restore it); the header holds both classes. The compile database again disagreed with the merge tool's mixed-flag report (it said `MovementAreas` was mixed; all four files were flagged). `ScannerPickable` and `Crossable_Gen` went through a temporary name (case-only targets). `AI_InteractiveObjectCallback.cpp` keeps `loot_trace` (the loot diagnostic) as the last part with its own namespace, in the header too; the second `kChest` is dropped.
+
 Groups (the folder is the target's folder; a file that only moves is not listed):
 
 `Rabbids/Gameplay/`
@@ -436,15 +438,15 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `SafeHouseStations` | 431 | `cctv_office` 97; `InteractiveBed` 197; `workbench` 137 |  |
-| `InteractiveObjects` | 777 | `interactive_objects` 303; `interactive_objects_manager` 474 |  |
+| `SafeHouseStations` | 431 | `cctv_office` 97; `InteractiveBed` 197; `workbench` 137 | done (4.5b merged) |
+| `InteractiveObjects` | 777 | `interactive_objects` 303; `interactive_objects_manager` 474 | done (4.5b): **two source files**: `InteractiveObjects` (the panel and the object) and `InteractiveObjectsManager` (the manager, the only half built with `-ffp-contract=off`: merged flagged, `reset` and `direction` lost their fused `rotateCW`); one header holds both classes |
 
 `Rabbids/Gameplay/Loot/`
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `LootSpawners` | 247 | `hub_cctv` 97; `ressource_spawner` 150 |  |
-| `AI_InteractiveObjectCallback` | 1131 | `ai_interactive_object_callback` 644; `ai_interactive_object_callback_parts` 118; `ai_interactive_object_callback_use` 297; `loot_trace` 72 |  |
+| `LootSpawners` | 247 | `hub_cctv` 97; `ressource_spawner` 150 | done (4.5b merged): mixed flags, the unflagged hub part compiles equal in the flagged file |
+| `AI_InteractiveObjectCallback` | 1131 | `ai_interactive_object_callback` 644; `ai_interactive_object_callback_parts` 118; `ai_interactive_object_callback_use` 297; `loot_trace` 72 | done (4.5b merged): `loot_trace` keeps its own namespace at the end of the file and the header; one `kChest` kept |
 | `PickableObject` | 424 | `PickableObject` 424 |  |
 | `ItemsDropManager` | 619 | `ItemsDropManager` 619 |  |
 | `RessourcesManager` | 758 | `RessourcesManager` 758 |  |
@@ -453,15 +455,15 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `ScannerPickableKinds` | 655 | `MiniMap_Objective` 181; `scanner_pickable_result` 165; `scanner_pickable_type` 309 |  |
-| `ScannerPickable` | 736 | `scanner_pickable` 190; `scanner_pickable_mark` 123; `scanner_pickable_marker` 189; `ScannerPickable` 234 | pair split by name (`ScannerPickable.h` / `scanner_pickable.cpp`) |
+| `ScannerPickableKinds` | 655 | `MiniMap_Objective` 181; `scanner_pickable_result` 165; `scanner_pickable_type` 309 | done (4.5b merged) |
+| `ScannerPickable` | 736 | `scanner_pickable` 190; `scanner_pickable_mark` 123; `scanner_pickable_marker` 189; `ScannerPickable` 234 | pair split by name (the header and the old snake_case source); done (4.5b merged, through a temporary name: a case-only target) |
 
 `Rabbids/Gameplay/Traversal/`
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `Crossable_Gen` | 449 | `crossable_gen` 255; `crossable_gen_methods` 69; `Crossable_Gen` 125 | pair split by name (`Crossable_Gen.h` / `crossable_gen.cpp`) |
-| `MovementAreas` | 824 | `crouch_area` 139; `ladder` 244; `obstacle_low` 214; `slide_area` 227 |  |
+| `Crossable_Gen` | 449 | `crossable_gen` 255; `crossable_gen_methods` 69; `Crossable_Gen` 125 | pair split by name (the header and the old snake_case source); done (4.5b merged, through a temporary name: a case-only target; mixed flags, the methods part compiles equal) |
+| `MovementAreas` | 824 | `crouch_area` 139; `ladder` 244; `obstacle_low` 214; `slide_area` 227 | done (4.5b merged): all four were flagged |
 
 ### 4.6 Triggers, Managers
 

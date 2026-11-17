@@ -8,7 +8,7 @@
 #include "Rabbids/Bunnies/EnemyManager.h"
 #include "Rabbids/Entity/EntityManager.h"
 #include "Rabbids/Managers/GameManager.h"
-#include "Rabbids/Gameplay/Interactive/interactive_objects_manager.h"
+#include "Rabbids/Gameplay/Interactive/InteractiveObjects.h"
 #include "Rabbids/Bunnies/InterestManager.h"
 #include "Rabbids/Effects/WeatherManager.h"
 #include "Rabbids/Audio/Music.h"

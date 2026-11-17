@@ -6,7 +6,7 @@
 #include "Rabbids/Flow/flow_log.h"
 #include "Rabbids/UserInterface/GamePad/MiniMap/MiniMap.h"
 #include "Rabbids/Gameplay/MiniMapElements.h"
-#include "Rabbids/Gameplay/Scanner/MiniMap_Objective.h"
+#include "Rabbids/Gameplay/Scanner/ScannerPickableKinds.h"
 #include "Rabbids/Gameplay/Scanner/ScannerPickable.h"
 #include "Rabbids/UserInterface/Hud/HudDrc.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"

@@ -10,7 +10,7 @@
 #include "Rabbids/Camera/CAM_PlayableActorCamera.h"
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
 #include "Rabbids/UserInterface/GamePad/DRCApplication.h"
-#include "Rabbids/Gameplay/Loot/loot_trace.h"
+#include "Rabbids/Gameplay/Loot/AI_InteractiveObjectCallback.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"

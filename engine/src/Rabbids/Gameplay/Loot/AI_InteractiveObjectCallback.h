@@ -5,9 +5,20 @@
 
 #include "Gear/Math/Math.h"
 #include "Rabbids/Gameplay/Interactive/InteractiveCallback.h"
-#include "Rabbids/Gameplay/Loot/ressource_spawner.h"
+#include "Rabbids/Gameplay/Loot/LootSpawners.h"
 #include "Rabbids/Audio/SoundPlayers.h"
 #include "Rabbids/UserInterface/StringStruct.h"
+#include "Gear/Types.h"
+
+// AI_InteractiveObjectCallback (header): AI_InteractiveObjectCallback.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   ai_interactive_object_callback.h  AI_InteractiveObjectCallback
+//   loot_trace.h                                         (no class of its own)
+
+namespace Rabbids {
+
+struct Player;
 
 // rabbids::AI_InteractiveObjectCallback (hash 0x3788BB4A, size 0x620, registration 0x10178970,
 // vtable 0x10333AF0; base rabbids::RessourceSpawner): a loot container. The lockers, cupboards,
@@ -16,10 +27,6 @@
 // its items (m_itemsToLoot, drawn at its reset), an enter callback whose use opens it (its animated
 // parts, its sounds) and hands it to the GamePad's inventory for the looting (the DRC manager's
 // 0x102AC8C0), and an exit callback whose use closes it. docs/gameplay/loot.md.
-namespace Rabbids {
-
-struct Player;
-
 class AI_InteractiveObjectCallback final : public RessourceSpawner {
 public:
     static constexpr const char* kClassName = "rabbids::AI_InteractiveObjectCallback";
@@ -60,7 +67,7 @@ public:
     // update (none)
     void update(f32 dt) override;
 
-    // --- The items (ai_interactive_object_callback.cpp) ---
+    // --- The items (AI_InteractiveObjectCallback.cpp) ---
     i32 lootType() const { return m_lootType; }   // +0x58 m_lootType
 
     // 0x10177860: its animated parts' objects (m_animatedParts' m_obj) appended to `out` (the scanner's
@@ -122,7 +129,7 @@ public:
 
     void load(const std::vector<Saved>& items, i32 player, bool noPlayer, bool weaponsCounted);
 
-    // --- The use (ai_interactive_object_callback_use.cpp) ---
+    // --- The use (AI_InteractiveObjectCallback.cpp) ---
     // 0x10177710: the inventory's looting ended with it (0x101FA320(0)): closed when it isn't
     // closing (with no items and not the chest, its scanner's tag marked, 0x101E0720; else the
     // closing sound, item 1, and the parts' close), a body's search sound stopped (0x1008DA10) or
@@ -221,7 +228,7 @@ private:
     // (the first entry also when its mission is none); -1 without the mission manager or a match
     i32 dialogPick() const;
 
-    // --- The animated parts (ai_interactive_object_callback_parts.cpp) ---
+    // --- The animated parts (AI_InteractiveObjectCallback.cpp) ---
     // 0x10177E90: still: the parts' motion opening (+0x5A4 1), each part's progress 0 and its
     // object's sight, X axis and position kept
     void partsOpen();
@@ -261,3 +268,21 @@ private:
 };
 
 }  // namespace Rabbids
+
+// A diagnostic of ours, not the game's (docs/gameplay/loot.md 9, docs/engine.md debug variables):
+// ZD_LOOT_TRACE=1 prints to stdout, with the frame and the clocks, each step of a container's or
+// a body's loot: the prompt, the begin, the interaction behaviour (0x34), the screen's request and
+// its fate in the DRC manager and the inventory application, the body's lootable state. It changes
+// nothing: every call is a read.
+namespace Rabbids::loot_trace {
+
+// ZD_LOOT_TRACE is set (and not "0")
+bool on();
+
+// Once a frame (the DRC manager's update): the frame counter the lines carry
+void tick();
+
+// "loot-trace f=<frame> t=<game clock> dt=<ms> wall=<s> <text>"
+void line(const char* format, ...) __attribute__((format(printf, 1, 2)));
+
+}  // namespace Rabbids::loot_trace

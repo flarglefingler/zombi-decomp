@@ -1,18 +1,27 @@
-#include "Rabbids/Gameplay/Interactive/interactive_objects_manager.h"
+#include "Rabbids/Gameplay/Interactive/InteractiveObjects.h"
 
 #include <algorithm>
 #include <cmath>
 
 #include "Rabbids/Managers/ai_manager.h"
-#include "Rabbids/Camera/CAM_PlayableActorCamera.h"
+#include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Library/Library.h"
+#include "Rabbids/Triggers/methods.h"
+#include "Rabbids/Reflection/Reflection.h"
 #include "Rabbids/Math/Vector.h"
+#include "Rabbids/Camera/CAM_PlayableActorCamera.h"
 #include "Rabbids/Puppet/HumanPuppet.h"
 #include "Rabbids/Gameplay/Interactive/InteractiveTemplate.h"
 #include "Rabbids/Gameplay/Scanner/ScannerPickable.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
-#include "Rabbids/Reflection/Reflection.h"
+
+// InteractiveObjectsManager (source): see the parts below.
+// The manager of the interactive objects and its template list. Built with -ffp-contract=off, which
+// InteractiveObjects.cpp is not.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   interactive_objects_manager.cpp  (no class of its own)
 
 namespace Rabbids {
 

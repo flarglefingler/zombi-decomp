@@ -1,5 +1,5 @@
 address,size,SND natives called,interfaces used,status,evidence (first citation),note
-0x1000c320,0x570,,"slib::ai,snk::Interface,snf::Interface,snl::Interface",MIRRORED,engine/src/Rabbids/Library/Library.cpp:154,
+0x1000c320,0x570,,"slib::ai,snk::Interface,snf::Interface,snl::Interface",MIRRORED,engine/src/Rabbids/Library/Library.cpp:147,
 0x1001f5d0,0x130,,slib::ai,MIRRORED,engine/src/Rabbids/Triggers/trigger_exec.cpp:64,
 0x10033c10,0x530,,snf::Interface,MIRRORED,engine/src/Rabbids/Triggers/TriggerTest.h:28,
 0x10034320,0x90,,slib::ai,MIRRORED,engine/src/Rabbids/Triggers/trigger_test_sound.cpp:12,
@@ -23,8 +23,8 @@ address,size,SND natives called,interfaces used,status,evidence (first citation)
 0x100db340,0xe20,SND_InstanceParamSetx1,,MIRRORED,engine/src/Rabbids/Managers/gmat_manager.h:13,
 0x100dc1f0,0x2c0,,slib::ai,MIRRORED,engine/src/Rabbids/Entity/Actor.h:210,
 0x100e09f0,0x160,,slib::ai,MIRRORED,engine/src/Rabbids/Player/PlayableActor/PlayableActor.cpp:359,
-0x100f9e30,0x390,SND_InstanceStopx1,,MIRRORED,engine/src/Rabbids/Behaviours/Player/PlayerTraversal.cpp:1146,
-0x10101a60,0xd40,"SND_InstanceStopx1,SND_Playx2",,MIRRORED,engine/src/Rabbids/Behaviours/Player/PlayerTraversal.cpp:875,
+0x100f9e30,0x390,SND_InstanceStopx1,,MIRRORED,engine/src/Rabbids/Behaviours/Player/PlayerTraversal.cpp:1145,
+0x10101a60,0xd40,"SND_InstanceStopx1,SND_Playx2",,MIRRORED,engine/src/Rabbids/Behaviours/Player/PlayerTraversal.cpp:874,
 0x1010a8e0,0x80,"SND_InstanceIsPlayingx1,SND_Playx1",,UNREACHABLE,,King of Zombies multiplayer classes (constructors 0x10116380 .. 0x1011C310): the data holds no instance (census.md 2.1)
 0x1010a960,0x20,SND_InstanceStopx1,,UNREACHABLE,,King of Zombies multiplayer classes (constructors 0x10116380 .. 0x1011C310): the data holds no instance (census.md 2.1)
 0x1010f980,0xd00,,slib::ai,MIRRORED,engine/src/Rabbids/UserInterface/Hud/Hud.h:231,

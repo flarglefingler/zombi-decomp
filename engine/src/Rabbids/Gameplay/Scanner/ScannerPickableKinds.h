@@ -2,13 +2,18 @@
 
 #include "Rabbids/Gameplay/Scanner/ScannerPickable.h"
 
+// ScannerPickableKinds (header): MiniMap_Objective.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   MiniMap_Objective.h                   MiniMap_Objective
+
+namespace Rabbids {
+
 // rabbids::MiniMap_Objective (hash 0x299AA557, size 0x118, registration 0x101F03C0 over
 // rabbids::ScannerPickable, factory 0x101F0380 -> 0x101DED40, vtables 0x1033C368 / 0x1033C3BC): a
 // mission objective's marker, the AI modifier the mission manager applies while its objective is
 // active (m_MiniMapObjective, 0x1001AFB0). As a scanner pickable it's always analysed (type 0x56,
 // 0x101E08D0) and in reach of the scanner. docs/gameplay/scanner.md 2.
-namespace Rabbids {
-
 class MiniMap_Objective final : public ScannerPickable {
 public:
     static constexpr const char* kClassName = "rabbids::MiniMap_Objective";

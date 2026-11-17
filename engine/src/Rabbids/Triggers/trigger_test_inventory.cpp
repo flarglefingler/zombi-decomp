@@ -2,7 +2,7 @@
 // application just turned on or off, the DRC manager's events (+0x6E0) of the frame before.
 
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
-#include "Rabbids/Gameplay/Loot/ai_interactive_object_callback.h"
+#include "Rabbids/Gameplay/Loot/AI_InteractiveObjectCallback.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Triggers/methods.h"
 #include "Rabbids/Triggers/TriggerTest.h"

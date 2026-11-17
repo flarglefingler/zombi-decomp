@@ -24,8 +24,7 @@
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Math/Vector.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
-#include "Rabbids/Gameplay/Traversal/crouch_area.h"
-#include "Rabbids/Gameplay/Traversal/ladder.h"
+#include "Rabbids/Gameplay/Traversal/MovementAreas.h"
 #include "Rabbids/Library/MsvcRuntime.h"
 
 // The zombie's brain's states (Rabbids/Bunnies/BunnyController/BunnyController.h; docs/gameplay/zombies.md 4.4).

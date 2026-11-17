@@ -5259,6 +5259,7 @@ constant,Rabbids,,kWeaponTypeMuzzleOffset,engine/src/Rabbids/Weapons/Weapon_Pupp
 constant,Rabbids,,kWeaponTypePumpShotgun,engine/src/Rabbids/Weapons/Weapon_Puppet.cpp,,,invented,,"added: wave 4 readability rewrite (4.4a): a literal, a step or a type gets a name",applied
 constant,Rabbids,kBegin,,engine/src/Rabbids/Weapons/Weapon_Entity/WeaponEntityReload.cpp,,,invented,renamed or folded by the rewrite,removed: the rewrite renamed or folded this file-local name (wave 4.4b),applied
 constant,Rabbids,kBeginExpert,,engine/src/Rabbids/Weapons/Weapon_Entity/WeaponEntityReload.cpp,,,invented,renamed or folded by the rewrite,removed: the rewrite renamed or folded this file-local name (wave 4.4b),applied
+constant,Rabbids,kChest,,engine/src/Rabbids/Gameplay/Loot/ai_interactive_object_callback.cpp,,,invented,renamed or folded by the rewrite,"removed: wave 4.5b merge: a file-local name that two merged files had, kept once",applied
 constant,Rabbids,kComponentVisual,,engine/src/Rabbids/Effects/SFXManager.cpp,,,invented,renamed or folded by the rewrite,removed: the rewrite renamed or folded this file-local name (wave 4.4b),applied
 constant,Rabbids,kCrouched,,engine/src/Rabbids/Behaviours/Player/PlayerPosture.cpp,,,invented,replaced by a shared name,removed: wave 4 readability rewrite (4.1a-b): the same value is named once elsewhere,applied
 constant,Rabbids,kCustomTarget,,engine/src/Rabbids/Camera/CAM_PlayableActorCamera.cpp,,,invented,renamed or folded by the rewrite,removed: the rewrite renamed or folded this file-local name (wave 4.4b),applied

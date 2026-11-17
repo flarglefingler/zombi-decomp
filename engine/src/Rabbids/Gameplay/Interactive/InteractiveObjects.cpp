@@ -1,12 +1,27 @@
-#include "Rabbids/Gameplay/Interactive/interactive_objects.h"
+#include "Rabbids/Gameplay/Interactive/InteractiveObjects.h"
 
-#include "Rabbids/Gameplay/Interactive/interactive_objects_manager.h"
+#include <algorithm>
+#include <cmath>
+
 #include "Rabbids/Managers/ai_manager.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Triggers/methods.h"
 #include "Rabbids/Reflection/Reflection.h"
 #include "Rabbids/Math/Vector.h"
+#include "Rabbids/Camera/CAM_PlayableActorCamera.h"
+#include "Rabbids/Puppet/HumanPuppet.h"
+#include "Rabbids/Gameplay/Interactive/InteractiveTemplate.h"
+#include "Rabbids/Gameplay/Scanner/ScannerPickable.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
+
+// InteractiveObjects (source): see the parts below.
+// The panel, the object and its script methods. Split from the manager (InteractiveObjectsManager.cpp) because
+// only the manager was built with -ffp-contract=off (a merged file loses the fused arithmetic of one half).
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   interactive_objects.cpp           (no class of its own)
 
 namespace Rabbids {
 
@@ -224,4 +239,4 @@ reflx::Method methods[] = {
 
 void InteractiveObjects::methodsRegister() { Rabbids::methodsRegister(kClassName, methods); }
 
-} // namespace Rabbids
+}  // namespace Rabbids

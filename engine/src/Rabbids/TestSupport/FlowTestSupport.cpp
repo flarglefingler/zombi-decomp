@@ -5,7 +5,7 @@
 
 #include <algorithm>
 #include <array>
-#include "Rabbids/Gameplay/Traversal/ladder.h"
+#include "Rabbids/Gameplay/Traversal/MovementAreas.h"
 #include "Rabbids/Gameplay/Hazards/Traps.h"
 #include "Rabbids/Gameplay/Hazards/C4_Wall.h"
 #include "Rabbids/Gameplay/MountedWeapon.h"
@@ -37,7 +37,6 @@
 #include "Rabbids/Puppet/Outfits/Shape_Manager.h"
 #include "Rabbids/Effects/WeatherManager.h"
 #include "Rabbids/Gameplay/Loot/RessourcesManager.h"
-#include "Rabbids/Gameplay/Traversal/crouch_area.h"
 #include "Rabbids/Gameplay/Doors/Door.h"
 #include "Rabbids/Flow/basic_global.h"
 #include "Rabbids/UserInterface/Menus/debug_input.h"
@@ -45,10 +44,9 @@
 #include "Rabbids/Bunnies/Spawning/PlayerZombieSpawner.h"
 #include "Rabbids/Save/SaveManager/save_manager.h"
 #include "Rabbids/Flow/Universe.h"
-#include "Rabbids/Gameplay/Interactive/InteractiveBed.h"
-#include "Rabbids/Gameplay/Interactive/workbench.h"
+#include "Rabbids/Gameplay/Interactive/SafeHouseStations.h"
 #include "Rabbids/UserInterface/GamePad/Workbench/APPWorkbench.h"
-#include "Rabbids/Gameplay/Loot/ai_interactive_object_callback.h"
+#include "Rabbids/Gameplay/Loot/AI_InteractiveObjectCallback.h"
 #include "Rabbids/Gameplay/Loot/PickableObject.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/UserInterface/Hud/Hud.h"

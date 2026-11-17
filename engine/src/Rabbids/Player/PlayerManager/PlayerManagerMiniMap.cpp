@@ -1,5 +1,5 @@
 #include "Rabbids/Gameplay/MiniMapElements.h"
-#include "Rabbids/Gameplay/Scanner/MiniMap_Objective.h"
+#include "Rabbids/Gameplay/Scanner/ScannerPickableKinds.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Flow/flow_log.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"

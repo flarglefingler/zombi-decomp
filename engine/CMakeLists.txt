@@ -662,18 +662,15 @@ add_library(rabbids SHARED
   src/Rabbids/UserInterface/Menus/developer_menus.cpp
   src/Rabbids/UserInterface/Menus/debug_menu.cpp
   src/Rabbids/UserInterface/Menus/cheat_menu.cpp
-  src/Rabbids/Gameplay/Interactive/interactive_objects_manager.cpp
-  src/Rabbids/Gameplay/Interactive/interactive_objects.cpp
+  src/Rabbids/Gameplay/Interactive/InteractiveObjects.cpp
+  src/Rabbids/Gameplay/Interactive/InteractiveObjectsManager.cpp
   src/Rabbids/Gameplay/AI_Mover.cpp
   src/Rabbids/Gameplay/Sondra.cpp
   src/Rabbids/Gameplay/SondraAim.cpp
   src/Rabbids/Gameplay/Interactive/InteractiveTemplate.cpp
-  src/Rabbids/Gameplay/Traversal/crouch_area.cpp
+  src/Rabbids/Gameplay/Traversal/MovementAreas.cpp
   src/Rabbids/Flow/check_point.cpp
-  src/Rabbids/Gameplay/Traversal/obstacle_low.cpp
-  src/Rabbids/Gameplay/Traversal/slide_area.cpp
   src/Rabbids/Gameplay/Interactive/InteractiveCallback.cpp
-  src/Rabbids/Gameplay/Traversal/ladder.cpp
   src/Rabbids/UserInterface/StringStruct.cpp
   src/Rabbids/UserInterface/Hud/hud.cpp
   src/Rabbids/UserInterface/Hud/hud_recap.cpp
@@ -822,8 +819,7 @@ add_library(rabbids SHARED
   src/Rabbids/Puppet/Outfits/EnumManagers.cpp
   src/Rabbids/Managers/material_association_manager.cpp
   src/Rabbids/Gameplay/Doors/Door.cpp
-  src/Rabbids/Gameplay/Traversal/crossable_gen.cpp
-  src/Rabbids/Gameplay/Traversal/crossable_gen_methods.cpp
+  src/Rabbids/Gameplay/Traversal/Crossable_Gen.cpp
   src/Rabbids/Gameplay/Doors/DoorStates.cpp
   src/Rabbids/Gameplay/Doors/DoorBlocker.cpp
   src/Rabbids/Audio/SoundManager.cpp
@@ -924,13 +920,9 @@ add_library(rabbids SHARED
   src/Rabbids/UserInterface/GamePad/DrcManager/drc_manager_touch.cpp
   src/Rabbids/UserInterface/GamePad/DrcManager/DrcManagerCarousel.cpp
   src/Rabbids/UserInterface/GamePad/DrcManager/drc_manager_scanner.cpp
-  src/Rabbids/Gameplay/Interactive/cctv_office.cpp
-  src/Rabbids/Gameplay/Scanner/scanner_pickable.cpp
-  src/Rabbids/Gameplay/Scanner/scanner_pickable_type.cpp
-  src/Rabbids/Gameplay/Scanner/scanner_pickable_result.cpp
-  src/Rabbids/Gameplay/Scanner/scanner_pickable_mark.cpp
-  src/Rabbids/Gameplay/Scanner/scanner_pickable_marker.cpp
-  src/Rabbids/Gameplay/Scanner/MiniMap_Objective.cpp
+  src/Rabbids/Gameplay/Interactive/SafeHouseStations.cpp
+  src/Rabbids/Gameplay/Scanner/ScannerPickable.cpp
+  src/Rabbids/Gameplay/Scanner/ScannerPickableKinds.cpp
   src/Rabbids/Gameplay/MiniMapElements.cpp
   src/Rabbids/Gameplay/Hazards/C4_Wall.cpp
   src/Rabbids/Player/GPE_TorchLight.cpp
@@ -942,15 +934,9 @@ add_library(rabbids SHARED
   src/Rabbids/Gameplay/Hazards/Traps.cpp
   src/Rabbids/Gameplay/Hazards/Paffable.cpp
   src/Rabbids/Gameplay/Hazards/Destructible.cpp
-  src/Rabbids/Gameplay/Interactive/InteractiveBed.cpp
-  src/Rabbids/Gameplay/Interactive/workbench.cpp
-  src/Rabbids/Gameplay/Loot/ai_interactive_object_callback.cpp
-  src/Rabbids/Gameplay/Loot/ai_interactive_object_callback_parts.cpp
-  src/Rabbids/Gameplay/Loot/ai_interactive_object_callback_use.cpp
-  src/Rabbids/Gameplay/Loot/loot_trace.cpp
+  src/Rabbids/Gameplay/Loot/AI_InteractiveObjectCallback.cpp
   src/Rabbids/UserInterface/GamePad/DrcManager/drc_manager_loot_trace.cpp
-  src/Rabbids/Gameplay/Loot/ressource_spawner.cpp
-  src/Rabbids/Gameplay/Loot/hub_cctv.cpp
+  src/Rabbids/Gameplay/Loot/LootSpawners.cpp
 )
 target_include_directories(rabbids PRIVATE ${ZD_GAMECODE_INCLUDE})
 target_link_libraries(rabbids PRIVATE zd_reflx zd_core)
@@ -964,11 +950,10 @@ set_source_files_properties(src/Rabbids/Player/PlayableActor/PlayableActorFlashL
                             src/Rabbids/Player/PlayableActor/PlayableActorHealth.cpp
                             src/Rabbids/Player/PlayableActor/PlayableActor.cpp src/Rabbids/Player/PlayableActor/PlayableActorSenses.cpp src/Rabbids/Entity/EntityCommand.cpp
                             src/Rabbids/Behaviours/Player/PlayerPosture.cpp src/Rabbids/Behaviours/Player/PlayerTraversal.cpp src/Rabbids/Player/HumanPuppetFPS/HumanPuppetFPSArms.cpp
-                            src/Rabbids/Gameplay/Interactive/interactive_objects_manager.cpp src/Rabbids/Gameplay/Interactive/InteractiveTemplate.cpp
-                            src/Rabbids/Gameplay/Traversal/crouch_area.cpp src/Rabbids/Gameplay/Traversal/obstacle_low.cpp
-                            src/Rabbids/Gameplay/Traversal/slide_area.cpp
-                            src/Rabbids/Gameplay/Interactive/InteractiveCallback.cpp src/Rabbids/Gameplay/Traversal/ladder.cpp
-                            src/Rabbids/Gameplay/Doors/Door.cpp src/Rabbids/Gameplay/Doors/DoorStates.cpp src/Rabbids/Entity/Entity.cpp src/Rabbids/Gameplay/Traversal/crossable_gen.cpp src/Rabbids/Behaviours/Zombies/ZombiePathMoveLinks.cpp
+                            src/Rabbids/Gameplay/Interactive/InteractiveObjectsManager.cpp src/Rabbids/Gameplay/Interactive/InteractiveTemplate.cpp
+                            src/Rabbids/Gameplay/Traversal/MovementAreas.cpp
+                            src/Rabbids/Gameplay/Interactive/InteractiveCallback.cpp
+                            src/Rabbids/Gameplay/Doors/Door.cpp src/Rabbids/Gameplay/Doors/DoorStates.cpp src/Rabbids/Entity/Entity.cpp src/Rabbids/Gameplay/Traversal/Crossable_Gen.cpp src/Rabbids/Behaviours/Zombies/ZombiePathMoveLinks.cpp
                             src/Rabbids/Gameplay/Doors/DoorBlocker.cpp src/Rabbids/Gameplay/SondraAim.cpp
                             src/Rabbids/Puppet/Outfits/EnumManagers.cpp
                             src/Rabbids/Puppet/Outfits/Shape_Manager.cpp src/Rabbids/Bunnies/Spawning/AI_Spawner_Template.cpp src/Rabbids/Bunnies/Horde/EnemyInWave.cpp
@@ -978,7 +963,7 @@ set_source_files_properties(src/Rabbids/Player/PlayableActor/PlayableActorFlashL
                             src/Rabbids/Bunnies/BunnyController/BunnyController.cpp src/Rabbids/Bunnies/BunnyController/BunnyControllerStates.cpp
                             src/Rabbids/Behaviours/Zombies/ZombiePathMove.cpp src/Rabbids/Behaviours/Zombies/ZombiePursuit.cpp
                             src/Rabbids/Bunnies/InterestManager.cpp src/Rabbids/Gameplay/Loot/ItemsDropManager.cpp
-                            src/Rabbids/Gameplay/Loot/RessourcesManager.cpp src/Rabbids/Gameplay/Loot/ressource_spawner.cpp src/Rabbids/Behaviours/Zombies/ZombieSpecials.cpp
+                            src/Rabbids/Gameplay/Loot/RessourcesManager.cpp src/Rabbids/Gameplay/Loot/LootSpawners.cpp src/Rabbids/Behaviours/Zombies/ZombieSpecials.cpp
                             src/Rabbids/Behaviours/Zombies/ZombieGrabs.cpp src/Rabbids/Behaviours/ActionBehaviours.cpp src/Rabbids/Behaviours/Player/PlayerPaired.cpp
                             src/Rabbids/Camera/BaseCameras.cpp src/Rabbids/Camera/CAM_PlayableActorCamera.cpp src/Rabbids/Camera/ViewportManager.cpp
                             src/Rabbids/Puppet/HumanPuppet.cpp

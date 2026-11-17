@@ -23,7 +23,7 @@
 #include "Rabbids/Reflection/Reflection.h"
 #include "Abi/Physics.h"
 #include "Rabbids/Entity/Entity.h"
-#include "Rabbids/Gameplay/Loot/loot_trace.h"
+#include "Rabbids/Gameplay/Loot/AI_InteractiveObjectCallback.h"
 #include "Rabbids/Puppet/HumanPuppet.h"
 #include "Abi/AiEngineInterface.h"
 #include "Rabbids/Library/MsvcRuntime.h"

@@ -43,7 +43,7 @@ public:
 
     // vt+0x50 (0x10193660): the base's; then, with the game flags' bits 3, 4 and 8 clear and the game
     // manager's HUD gauges shown (0x10288C10), the game manager's 0x10289BA0 (its +0x4EC list's
-    // scanned objects, 0x101DF630: each one's marker, scanner_pickable_marker.cpp)
+    // scanned objects, 0x101DF630: each one's marker, ScannerPickableMerged.cpp)
     void frameEnd() override;
 
     // vt+0x54 (0x10192140, the cinematic camera's): m_EmptyObject's copy (+0xAC) when there's one,
