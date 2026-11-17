@@ -11997,3 +11997,5 @@ file,engine/src/lyn/vfx,par.cpp,ParticleSystemDefinition.cpp,engine/src/lyn/vfx/
 file,engine/src/lyn/vfx,par.h,ParticleSystemDefinition.h,engine/src/lyn/vfx/par.h,engine/src/LyN/Particles/ParticleSystemDefinition.h,,invented,,target-structure.md 6: .par is a particle system definition,applied
 file,engine/src/rabbids,paf.cpp,DamageInfo.cpp,engine/src/rabbids/paf.cpp,engine/src/Rabbids/Weapons/DamageInfo.cpp,,invented,,target-structure.md 6: paf becomes DamageInfo,applied
 file,engine/src/rabbids,paf.h,DamageInfo.h,engine/src/rabbids/paf.h,engine/src/Rabbids/Weapons/DamageInfo.h,,invented,,target-structure.md 6: paf becomes DamageInfo,applied
+constant,LyN::Pilot,kEps,,engine/src/LyN/Pilot/EdgeLinkGeometry.cpp,,,invented,renamed or folded by the rewrite,"removed: wave 5.7a merge: the geometry part's copy of kEps and bits was identical to the builder's, kept once in EdgeLinkBuilder",applied
+function,LyN::Pilot,bits,,engine/src/LyN/Pilot/EdgeLinkGeometry.cpp,,,invented,renamed or folded by the rewrite,"removed: wave 5.7a merge: the geometry part's copy of kEps and bits was identical to the builder's, kept once in EdgeLinkBuilder",applied

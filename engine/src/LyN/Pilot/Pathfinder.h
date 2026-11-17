@@ -3,8 +3,7 @@
 #include <vector>
 
 #include "Pilot/AstarWithFanning.h"
-#include "Pilot/path_cost_filter.h"
-#include "Pilot/path_request.h"
+#include "Pilot/PathRequest.h"
 
 // Pilot::Pathfinder (0x80 bytes, constructor 0x413F30, vtable 0xD23DF0; the exe's singleton
 // DAT_00DF8318): a synchronous path from a request. compute (vt+0, 0x4166F0) locates both ends on

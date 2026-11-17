@@ -854,8 +854,8 @@ engine/src/lyn/nav/nmob/delayed_placement.cpp,engine/src/LyN/NavigationModifier/
 engine/src/lyn/nav/nmob/delayed_placement.h,engine/src/LyN/NavigationModifier/NavModifier.h,merge-into,NavigationModifier/NavModifier,LyN::NavigationModifier,merge 5/5
 engine/src/lyn/nav/nmob/modifier.cpp,engine/src/LyN/NavigationModifier/NavModifier.cpp,merge-into,NavigationModifier/NavModifier,LyN::NavigationModifier,merge 4/5
 engine/src/lyn/nav/nmob/modifier.h,engine/src/LyN/NavigationModifier/NavModifier.h,merge-into,NavigationModifier/NavModifier,LyN::NavigationModifier,merge 4/5
-engine/src/lyn/navigation/editor_implementation.cpp,engine/src/LyN/Navigation/Implementation.cpp,merge-into,Navigation/Implementation,LyN::Navigation,merge 2/2; file=EditorImplementation.cpp
-engine/src/lyn/navigation/editor_implementation.h,engine/src/LyN/Navigation/Implementation.h,merge-into,Navigation/Implementation,LyN::Navigation,merge 2/2; file=EditorImplementation.h
+engine/src/lyn/navigation/editor_implementation.cpp,engine/src/LyN/Navigation/Implementation.cpp,move,,LyN::Navigation,merged in wave 5 (merge 2/2)
+engine/src/lyn/navigation/editor_implementation.h,engine/src/LyN/Navigation/Implementation.h,move,,LyN::Navigation,merged in wave 5 (merge 2/2)
 engine/src/lyn/navigation/implementation.cpp,engine/src/LyN/Navigation/Implementation.cpp,move,,LyN::Navigation,
 engine/src/lyn/navigation/implementation.h,engine/src/LyN/Navigation/Implementation.h,move,,LyN::Navigation,
 engine/src/lyn/navigation/path.cpp,engine/src/LyN/Navigation/Path.cpp,move,,LyN::Navigation,
@@ -882,39 +882,39 @@ engine/src/lyn/physics/capsule_cast.cpp,engine/src/LyN/Physics/Queries.cpp,move,
 engine/src/lyn/physics/capsule_cast.h,engine/src/LyN/Physics/Queries.h,move,,LyN::Physics,merged in wave 5 (merge 2/2)
 engine/src/lyn/physics/queries.cpp,engine/src/LyN/Physics/Queries.cpp,move,,LyN::Physics,
 engine/src/lyn/physics/queries.h,engine/src/LyN/Physics/Queries.h,move,,LyN::Physics,
-engine/src/lyn/pilot/actor_manager.cpp,engine/src/LyN/Pilot/NavMeshManager.cpp,merge-into,Pilot/NavMeshManager,LyN::Pilot,merge 2/2; file=ActorManager.cpp
-engine/src/lyn/pilot/actor_manager.h,engine/src/LyN/Pilot/NavMeshManager.h,merge-into,Pilot/NavMeshManager,LyN::Pilot,merge 2/2; file=ActorManager.h
-engine/src/lyn/pilot/astar_node_hash_map.cpp,engine/src/LyN/Pilot/AstarWithFanning.cpp,merge-into,Pilot/AstarWithFanning,LyN::Pilot,merge 2/3; file=AstarNodeHashMap.cpp
-engine/src/lyn/pilot/astar_node_hash_map.h,engine/src/LyN/Pilot/AstarWithFanning.h,merge-into,Pilot/AstarWithFanning,LyN::Pilot,merge 2/3; file=AstarNodeHashMap.h
-engine/src/lyn/pilot/astar_open_list.cpp,engine/src/LyN/Pilot/AstarWithFanning.cpp,merge-into,Pilot/AstarWithFanning,LyN::Pilot,merge 3/3; file=AstarOpenList.cpp
-engine/src/lyn/pilot/astar_open_list.h,engine/src/LyN/Pilot/AstarWithFanning.h,merge-into,Pilot/AstarWithFanning,LyN::Pilot,merge 3/3; file=AstarOpenList.h
+engine/src/lyn/pilot/actor_manager.cpp,engine/src/LyN/Pilot/NavMeshManager.cpp,move,,LyN::Pilot,merged in wave 5 (merge 2/2)
+engine/src/lyn/pilot/actor_manager.h,engine/src/LyN/Pilot/NavMeshManager.h,move,,LyN::Pilot,merged in wave 5 (merge 2/2)
+engine/src/lyn/pilot/astar_node_hash_map.cpp,engine/src/LyN/Pilot/AstarWithFanning.cpp,move,,LyN::Pilot,merged in wave 5 (merge 2/3)
+engine/src/lyn/pilot/astar_node_hash_map.h,engine/src/LyN/Pilot/AstarWithFanning.h,move,,LyN::Pilot,merged in wave 5 (merge 2/3)
+engine/src/lyn/pilot/astar_open_list.cpp,engine/src/LyN/Pilot/AstarWithFanning.cpp,move,,LyN::Pilot,merged in wave 5 (merge 3/3)
+engine/src/lyn/pilot/astar_open_list.h,engine/src/LyN/Pilot/AstarWithFanning.h,move,,LyN::Pilot,merged in wave 5 (merge 3/3)
 engine/src/lyn/pilot/astar_with_fanning.cpp,engine/src/LyN/Pilot/AstarWithFanning.cpp,move,,LyN::Pilot,
 engine/src/lyn/pilot/astar_with_fanning.h,engine/src/LyN/Pilot/AstarWithFanning.h,move,,LyN::Pilot,
 engine/src/lyn/pilot/edge_link_builder.cpp,engine/src/LyN/Pilot/EdgeLinkBuilder.cpp,move,,LyN::Pilot,
 engine/src/lyn/pilot/edge_link_builder.h,engine/src/LyN/Pilot/EdgeLinkBuilder.h,move,,LyN::Pilot,
-engine/src/lyn/pilot/edge_link_geometry.cpp,engine/src/LyN/Pilot/EdgeLinkBuilder.cpp,merge-into,Pilot/EdgeLinkBuilder,LyN::Pilot,merge 2/2; file=EdgeLinkGeometry.cpp
-engine/src/lyn/pilot/edge_link_geometry.h,engine/src/LyN/Pilot/EdgeLinkBuilder.h,merge-into,Pilot/EdgeLinkBuilder,LyN::Pilot,merge 2/2; file=EdgeLinkGeometry.h
+engine/src/lyn/pilot/edge_link_geometry.cpp,engine/src/LyN/Pilot/EdgeLinkBuilder.cpp,move,,LyN::Pilot,merged in wave 5 (merge 2/2)
+engine/src/lyn/pilot/edge_link_geometry.h,engine/src/LyN/Pilot/EdgeLinkBuilder.h,move,,LyN::Pilot,merged in wave 5 (merge 2/2)
 engine/src/lyn/pilot/geometry.cpp,engine/src/LyN/Pilot/Geometry.cpp,move,,LyN::Pilot,
 engine/src/lyn/pilot/geometry.h,engine/src/LyN/Pilot/Geometry.h,move,,LyN::Pilot,
-engine/src/lyn/pilot/global_nav_links_manager.cpp,engine/src/LyN/Pilot/NavLinks.cpp,merge-into,Pilot/NavLinks,LyN::Pilot,merge 3/4
-engine/src/lyn/pilot/global_nav_links_manager.h,engine/src/LyN/Pilot/NavLinks.h,merge-into,Pilot/NavLinks,LyN::Pilot,merge 3/4
-engine/src/lyn/pilot/nav_index.h,engine/src/LyN/Pilot/NavLinks.h,merge-into,Pilot/NavLinks,LyN::Pilot,merge 1/4
-engine/src/lyn/pilot/nav_link_builder.cpp,engine/src/LyN/Pilot/NavLinks.cpp,merge-into,Pilot/NavLinks,LyN::Pilot,merge 4/4
-engine/src/lyn/pilot/nav_link_id.cpp,engine/src/LyN/Pilot/NavLinks.cpp,merge-into,Pilot/NavLinks,LyN::Pilot,merge 2/4
-engine/src/lyn/pilot/nav_link_id.h,engine/src/LyN/Pilot/NavLinks.h,merge-into,Pilot/NavLinks,LyN::Pilot,merge 2/4
-engine/src/lyn/pilot/nav_mesh.cpp,engine/src/LyN/Pilot/NavMesh.cpp,merge-into,Pilot/NavMesh,LyN::Pilot,merge 2/5
+engine/src/lyn/pilot/global_nav_links_manager.cpp,engine/src/LyN/Pilot/NavLinks.cpp,move,,LyN::Pilot,merged in wave 5 (merge 3/4)
+engine/src/lyn/pilot/global_nav_links_manager.h,engine/src/LyN/Pilot/NavLinks.h,move,,LyN::Pilot,merged in wave 5 (merge 3/4)
+engine/src/lyn/pilot/nav_index.h,engine/src/LyN/Pilot/NavLinks.h,move,,LyN::Pilot,merged in wave 5 (merge 1/4)
+engine/src/lyn/pilot/nav_link_builder.cpp,engine/src/LyN/Pilot/NavLinks.cpp,move,,LyN::Pilot,merged in wave 5 (merge 4/4)
+engine/src/lyn/pilot/nav_link_id.cpp,engine/src/LyN/Pilot/NavLinks.cpp,move,,LyN::Pilot,merged in wave 5 (merge 2/4)
+engine/src/lyn/pilot/nav_link_id.h,engine/src/LyN/Pilot/NavLinks.h,move,,LyN::Pilot,merged in wave 5 (merge 2/4)
+engine/src/lyn/pilot/nav_mesh.cpp,engine/src/LyN/Pilot/NavMesh.cpp,move,,LyN::Pilot,merged in wave 5 (merge 2/5)
 engine/src/lyn/pilot/nav_mesh.h,engine/src/LyN/Pilot/NavMesh.h,move,,LyN::Pilot,
-engine/src/lyn/pilot/nav_mesh_frame.cpp,engine/src/LyN/Pilot/NavMesh.cpp,merge-into,Pilot/NavMesh,LyN::Pilot,merge 3/5
-engine/src/lyn/pilot/nav_mesh_locate.cpp,engine/src/LyN/Pilot/NavMesh.cpp,merge-into,Pilot/NavMesh,LyN::Pilot,merge 5/5; file=NavMeshLocate.cpp
+engine/src/lyn/pilot/nav_mesh_frame.cpp,engine/src/LyN/Pilot/NavMeshFrame.cpp,move,,LyN::Pilot,the one unflagged file of the NavMesh group: its Mat4 products are fused (wave 5.7a)
+engine/src/lyn/pilot/nav_mesh_locate.cpp,engine/src/LyN/Pilot/NavMesh.cpp,move,,LyN::Pilot,merged in wave 5 (merge 5/5)
 engine/src/lyn/pilot/nav_mesh_manager.cpp,engine/src/LyN/Pilot/NavMeshManager.cpp,move,,LyN::Pilot,
 engine/src/lyn/pilot/nav_mesh_manager.h,engine/src/LyN/Pilot/NavMeshManager.h,move,,LyN::Pilot,
-engine/src/lyn/pilot/nav_mesh_query.cpp,engine/src/LyN/Pilot/NavMesh.cpp,merge-into,Pilot/NavMesh,LyN::Pilot,merge 4/5
-engine/src/lyn/pilot/path_cost_filter.h,engine/src/LyN/Pilot/PathRequest.h,merge-into,Pilot/PathRequest,LyN::Pilot,merge 1/2; the leaf pair the A* and the pathfinder both include (kept out of Pathfinder.h: a cycle)
-engine/src/lyn/pilot/path_request.h,engine/src/LyN/Pilot/PathRequest.h,merge-into,Pilot/PathRequest,LyN::Pilot,merge 2/2
+engine/src/lyn/pilot/nav_mesh_query.cpp,engine/src/LyN/Pilot/NavMesh.cpp,move,,LyN::Pilot,merged in wave 5 (merge 4/5)
+engine/src/lyn/pilot/path_cost_filter.h,engine/src/LyN/Pilot/PathRequest.h,move,,LyN::Pilot,merged in wave 5 (merge 1/2; the leaf pair the A* and the pathfinder both include (kept out of Pathfinder.h: a cycle))
+engine/src/lyn/pilot/path_request.h,engine/src/LyN/Pilot/PathRequest.h,move,,LyN::Pilot,merged in wave 5 (merge 2/2)
 engine/src/lyn/pilot/pathfinder.cpp,engine/src/LyN/Pilot/Pathfinder.cpp,move,,LyN::Pilot,
 engine/src/lyn/pilot/pathfinder.h,engine/src/LyN/Pilot/Pathfinder.h,move,,LyN::Pilot,
-engine/src/lyn/pilot/pathfinder_corners.cpp,engine/src/LyN/Pilot/Pathfinder.cpp,merge-into,Pilot/Pathfinder,LyN::Pilot,merge 2/2; file=PathfinderCorners.cpp
-engine/src/lyn/pilot/vec4.h,engine/src/LyN/Pilot/Geometry.h,merge-into,Pilot/Geometry,LyN::Pilot,merge 2/2; file=Vec4.h
+engine/src/lyn/pilot/pathfinder_corners.cpp,engine/src/LyN/Pilot/Pathfinder.cpp,move,,LyN::Pilot,merged in wave 5 (merge 2/2)
+engine/src/lyn/pilot/vec4.h,engine/src/LyN/Pilot/Geometry.h,move,,LyN::Pilot,merged in wave 5 (merge 2/2)
 engine/src/lyn/rdp/modifier.cpp,engine/src/LyN/RenderParams/RenderParamsModifier.cpp,move,,LyN::RenderParams,
 engine/src/lyn/rdp/modifier.h,engine/src/LyN/RenderParams/RenderParamsModifier.h,move,,LyN::RenderParams,
 engine/src/lyn/reflx/identifiable_services.cpp,engine/src/LyN/Reflection/IdentifiableServices.cpp,move,,LyN::Reflection,

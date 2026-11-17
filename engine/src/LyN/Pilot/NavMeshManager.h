@@ -4,8 +4,17 @@
 #include <unordered_map>
 #include <vector>
 
-#include "Pilot/global_nav_links_manager.h"
+#include "Pilot/NavLinks.h"
 #include "Pilot/NavMesh.h"
+#include "Gear/Math/Math.h"
+
+// NavMeshManager (header): ActorManager.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   NavMeshManager.h                   (no class of its own)
+//   ActorManager.h                     ActorManager
+
+namespace LyN::Pilot {}  // namespace LyN::Pilot
 
 namespace LyN::Resource {
 class Reader;
@@ -59,14 +68,14 @@ public:
     void nearMeshes(const PathEndpoint& endpoint, std::vector<const NavMesh*>* out) const { query(endpoint, out); }
 
     // vt+0xC4 (0x4112D0): the triangles that meet a box, from the meshes of the layer that do
-    // (nav_mesh_query.cpp)
+    // (NavMesh.cpp)
     void queryBox(const BoxQuery& q, std::vector<u32>* hits) const;
 
     // vt+0xCC (0x40E620): the edge triangle `a` shares with `b`, its two vertices in a's winding;
     // false when they aren't neighbours.
     bool portal(u32 a, u32 b, Vec4* left, Vec4* right) const;
 
-    // --- The navlinks (nav_link_builder.cpp), held by the GlobalNavLinksManager ---
+    // --- The navlinks (NavLinks.cpp), held by the GlobalNavLinksManager ---
     void linksSet(GlobalNavLinksManager* links) { links_ = links; }
     GlobalNavLinksManager* links() const { return links_; }
 
@@ -96,6 +105,29 @@ private:
     std::unordered_map<u64, u16> indices_;
     const ActorManager* actors_ = nullptr;
     GlobalNavLinksManager* links_ = nullptr;  // (the exe's singleton, DAT_00DF8314)
+};
+
+}  // namespace LyN::Pilot
+
+namespace LyN::Pilot {
+
+// ActorManager (0x403980, vtable 0xD23B78): navmesh frames indexed by actor id.
+class ActorManager {
+public:
+    bool add(u16 id, const void* owner, const Gear::Mat4& frame);
+    void remove(u16 id, const void* owner);
+    void place(u16 id, const void* owner, const Gear::Mat4& frame);
+    const Gear::Mat4* frame(i32 id) const;
+    u64 revision() const { return revision_; }
+
+private:
+    struct Actor {
+        const void* owner;
+        Gear::Mat4 frame;
+    };
+
+    std::unordered_map<u16, Actor> actors_;
+    u64 revision_ = 0;
 };
 
 }  // namespace LyN::Pilot

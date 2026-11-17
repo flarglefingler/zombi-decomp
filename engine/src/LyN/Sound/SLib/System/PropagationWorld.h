@@ -7,7 +7,6 @@
 #include "Motion/PhysicsWorld.h"
 #include "Physics/Queries.h"
 #include "Navigation/Implementation.h"
-#include "Navigation/EditorImplementation.h"
 
 // The physics and navigation worlds the propagation probes cast their rays and ask their paths in, built from a level's
 // geometry for the sound-only tools (the viewer without gamecode, zd_sound).

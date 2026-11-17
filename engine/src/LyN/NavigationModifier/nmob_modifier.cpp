@@ -5,7 +5,7 @@
 
 #include "BigFile/Archive.h"
 #include "Gear/Math/CrtRand.h"
-#include "Navigation/EditorImplementation.h"
+#include "Navigation/Implementation.h"
 #include "Objects/GameObject.h"
 #include "Objects/modifier_header.h"
 #include "Time/Time.h"

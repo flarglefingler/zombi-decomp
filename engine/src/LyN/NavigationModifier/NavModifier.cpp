@@ -2,7 +2,7 @@
 
 #include "BigFile/Archive.h"
 #include "Gear/Logging/Log.h"
-#include "Navigation/EditorImplementation.h"
+#include "Navigation/Implementation.h"
 #include "Objects/Object.h"
 #include "World/World.h"
 

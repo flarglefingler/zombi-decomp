@@ -1113,6 +1113,8 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 Batches (about 50 sources each, cut between groups): **5.7a** (39 sources: `NavMeshManager`, `AstarWithFanning`, `EdgeLinkBuilder`, `Geometry`, `NavLinks`, `NavMesh`, ...); **5.7b** (38 sources: `NavModifier`, `NodeNetwork`, `EventModifier`, `TrackList`, `Transport`, `Track`, ...); **5.7c** (36 sources: `CinematicTracks`, `Snapshot`, `Action`, `ActionSignals`, `ActionModifier`, `ActionNatives`, ...).
 
+**Status (5.7a merged, 2026-11-17)**: `NavMeshManager`, `AstarWithFanning`, `EdgeLinkBuilder`, `Geometry`, `NavLinks`, `NavMesh`, `Pathfinder` (sources), `PathRequest` and `Implementation` are merged, `NavMeshFrame` and `Pathfinder.h` renamed ([cleanup-plan.md](cleanup-plan.md) section 12, "5.7a"); the map changed in three places because of include cycles and one flag (the leaf pair `PathRequest`, `NodeItem` into `Tree` for 5.7c, `NavMeshFrame` unflagged). The tables below are the groups as merged.
+
 Groups (the folder is the target's folder; a file that only moves is not listed):
 
 `LyN/Pilot/`
@@ -1124,8 +1126,9 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 | `EdgeLinkBuilder` | 624 | `EdgeLinkBuilder` 347; `EdgeLinkGeometry` 277 |  |
 | `Geometry` | 429 | `Geometry` 362; `Vec4` 67 |  |
 | `NavLinks` | 430 | `global_nav_links_manager` 176; `nav_link_builder` 101; `nav_link_id` 111; `nav_index` 42 |  |
-| `NavMesh` | 765 | `nav_mesh` 185; `nav_mesh_frame` 56; `NavMeshLocate` 295; `nav_mesh_query` 74; `NavMesh` 155 | pair split by name (`NavMesh.h` / `nav_mesh.cpp`) |
-| `Pathfinder` | 574 | `path_cost_filter` 25; `path_request` 50; `pathfinder` 52; `Pathfinder` 92; `PathfinderCorners` 355 | pair split by name (`pathfinder.h` / `Pathfinder.cpp`) |
+| `NavMesh` | 709 | `nav_mesh` 185; `NavMeshLocate` 295; `nav_mesh_query` 74; `NavMesh` 155 | pair split by name (`NavMesh.h` / `NavMesh.cpp`); `nav_mesh_frame` (56) became `NavMeshFrame` and stays its own unflagged file: its `Gear::Mat4` products are fused and the rest of the group is built with `-ffp-contract=off` (5.7a) |
+| `Pathfinder` | 447 | `Pathfinder` 92; `PathfinderCorners` 355; the header `pathfinder` (52) only gets its PascalCase name | 5.7a: the leaf pair `path_cost_filter` and `path_request` left the group (the A* header includes them, the pathfinder header includes the A*: a cycle) |
+| `PathRequest` | 75 | `path_cost_filter` 25; `path_request` 50 | headers only (5.7a: the leaf types of a search) |
 
 `LyN/Navigation/`
 
@@ -1169,7 +1172,7 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `Node` | 362 | `Node` 157; `NodeItem` 205 |  |
+| `Tree` | 360 | `Tree` 201; `NodeItem` 159 | (5.7c: the item node holds a `Tree`, so `NodeItem.h` includes `Tree.h`, which includes `Node.h`: one header with `Node` would be a cycle; `Node` stays alone) |
 | `NodeBlend` | 487 | `NodeBlend` 209; `NodeMix` 278 |  |
 
 ### 5.8 Math, AiNative, CRuntime, BigFile, Bink, Input, Reflection, Resource, SaveGame, Time, UserManager, BootEnvironment, Gear, Abi

@@ -3,7 +3,7 @@
 #include <vector>
 
 #include "Abi/Navigation.h"
-#include "Pilot/path_request.h"
+#include "Pilot/PathRequest.h"
 
 // The path object (0x5C bytes, constructor 0xBC3DE0, vtable 0xD1964C) navigation::Interface
 // vt+0xC hands out: a path computed synchronously by Pilot's Pathfinder (0xBC4820), its points and

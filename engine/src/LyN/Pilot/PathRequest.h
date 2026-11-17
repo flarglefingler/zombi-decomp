@@ -2,13 +2,38 @@
 
 #include <vector>
 
-#include "Pilot/nav_index.h"
+#include "Pilot/Geometry.h"
+#include "Pilot/NavLinks.h"
+
+// PathRequest (header): PathCostFilter, PathRequest, CorridorEntry, PathResult, PathPoint.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   PathRequest.h                 PathCostFilter
+//   PathRequest.h                     PathRequest, CorridorEntry, PathResult, PathPoint
+
+namespace LyN::Pilot {
+
+// The A*'s cost filter: the Pathfinder's own (+8, vtable 0xD23E1C; constructed in 0x413F30), which
+// every path the gamecode asks for uses (Navigation/Path.h: the requests never ask for the cost
+// filter LyN's path object can build, 0xBD3620, docs/known-bugs.md #44). It holds the goal's
+// triangle; its cost between two points and its estimate from a point to the goal are both the
+// straight distance.
+class PathCostFilter {
+public:
+    void setGoal(u32 tri) { goal_ = tri; }               // vt+4 (0x413C80)
+    bool isGoal(u32 tri) const { return tri == goal_; }  // vt+8 (0x413C90)
+
+    // vt+0xC / vt+0x14 (0x413CD0): |b − a| (the triangles they're in aren't read)
+    f32 cost(const Vec4& a, const Vec4& b) const { return length(b - a); }
+    f32 estimate(const Vec4& from, const Vec4& goal) const { return length(goal - from); }
+
+private:
+    u32 goal_ = 0xFFFFFFFF;  // +4
+};
 
 // What Pilot's Pathfinder is asked and what it answers: the request (0xE0 bytes, constructor
 // 0x4011D0), the raw result (0x70 bytes, 0xBC52E0: the triangle corridor the A* found) and the
 // points the corridor becomes (0x30 bytes each).
-namespace LyN::Pilot {
-
 struct PathRequest {
     PathEndpoint start;        // +0
     PathEndpoint dest;         // +0x50

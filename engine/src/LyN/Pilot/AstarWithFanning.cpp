@@ -7,6 +7,13 @@
 #include "Pilot/Geometry.h"
 #include "Pilot/NavMeshManager.h"
 
+// AstarWithFanning (source): see the parts below.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   AstarWithFanning.cpp               (no class of its own)
+//   AstarNodeHashMap.cpp               (no class of its own)
+//   AstarOpenList.cpp                  (no class of its own)
+
 namespace LyN::Pilot {
 
 namespace {
@@ -594,6 +601,159 @@ bool AStarWithFanning::buildPartial(PathResult* result) const {
     if (!bestNode) return true;
     result->endPos = bestCentre;
     return buildPath(result, bestNode);
+}
+
+namespace {
+constexpr u32 kGrowth = 50;    // +0x200
+constexpr u32 kMax = 2000;     // +0x204
+constexpr u32 kInitial = 1000; // 0x41A4CA
+}  // namespace
+
+AStarNodeHashMap::AStarNodeHashMap() {
+    pool_.reserve(kMax);
+    for (u32 i = 0; i < kInitial; i++) {
+        pool_.push_back(std::make_unique<AStarNode>());
+        free_.push_back(pool_.back().get());
+    }
+}
+
+AStarNodeHashMap::~AStarNodeHashMap() = default;
+
+void AStarNodeHashMap::reset() {
+    buckets_.fill(nullptr);
+    free_.clear();
+    for (auto& n : pool_) free_.push_back(n.get());
+    inUse_ = 0;
+}
+
+AStarNode* AStarNodeHashMap::alloc() {
+    if (free_.empty()) {
+        if (pool_.size() == kMax) return nullptr;
+        const size_t grow = std::min<size_t>(kGrowth, kMax - pool_.size());
+        for (size_t i = 0; i < grow; i++) {
+            pool_.push_back(std::make_unique<AStarNode>());
+            free_.push_back(pool_.back().get());
+        }
+    }
+
+    AStarNode* n = free_.back();
+    free_.pop_back();
+    *n = AStarNode{};  // 0x4371E1: the fields reset (its flags' low three bits, the ids, the costs)
+    inUse_++;
+
+    return n;
+}
+
+AStarNode* AStarNodeHashMap::find(bool isLink, u32 tri, u64 link) const {
+    const u32 key = isLink ? u32(link) : (tri & 0xFFFF);
+    u32 walked = 0;
+    for (AStarNode* n = buckets_[key & 0x7F]; n; n = n->next) {
+        // a triangle node by its triangle, a link node by its link, whichever is asked for
+        const bool nodeIsLink = n->flags & 1;
+        if (!nodeIsLink && n->tri == tri) return n;
+        if (nodeIsLink && n->link == link) return n;
+        if (++walked > inUse_) {
+            Gear::logCoded("Pilot", Gear::Severity::Warning, 9009,
+                           "Infinite loop detected in AStarNodeHashMap::FindNode, nodeType:%d BucketIndex:%u",
+                           int(isLink), key);
+            return nullptr;
+        }
+    }
+
+    return nullptr;
+}
+
+namespace {
+constexpr u8 kInOpen = 4;
+}
+
+i32 AStarOpenList::newSlot() {
+    if (free_ != -1) {
+        const i32 i = free_;
+        free_ = slots_[size_t(i)].next;
+        return i;
+    }
+
+    slots_.push_back({});
+    return i32(slots_.size() - 1);
+}
+
+void AStarOpenList::pushFront(AStarNode* node) {
+    const i32 i = newSlot();
+    slots_[size_t(i)] = {node, head_};
+    count_++;
+    head_ = i;
+}
+
+void AStarOpenList::insertAfter(i32 after, AStarNode* node) {
+    const i32 i = newSlot();
+    slots_[size_t(i)] = {node, slots_[size_t(after)].next};
+    slots_[size_t(after)].next = i;
+    count_++;
+}
+
+void AStarOpenList::remove(AStarNode* node) {
+    i32 prev = head_;
+    if (slots_[size_t(prev)].node == node) {
+        head_ = slots_[size_t(prev)].next;
+        slots_[size_t(prev)].next = free_;
+        count_--;
+        free_ = prev;
+
+        return;
+    }
+
+    for (i32 cur = slots_[size_t(prev)].next; cur >= 0 && size_t(cur) < slots_.size(); cur = slots_[size_t(cur)].next) {
+        if (slots_[size_t(cur)].node == node) {
+            slots_[size_t(prev)].next = slots_[size_t(cur)].next;
+            slots_[size_t(cur)].next = free_;
+            count_--;
+            free_ = cur;
+
+            return;
+        }
+
+        prev = cur;
+    }
+}
+
+AStarNode* AStarOpenList::pop() {
+    const i32 i = head_;
+    AStarNode* n = slots_[size_t(i)].node;
+    head_ = slots_[size_t(i)].next;
+    slots_[size_t(i)].next = free_;
+    count_--;
+    free_ = i;
+    n->flags &= u8(~kInOpen);
+
+    return n;
+}
+
+void AStarOpenList::insertSorted(AStarNode* node) {
+    if (node->flags & kInOpen) remove(node);
+    node->flags |= kInOpen;
+    i32 cur = head_;
+    if (cur >= 0 && size_t(cur) < slots_.size() && slots_[size_t(cur)].node->f < node->f) {
+        for (;;) {
+            const i32 next = slots_[size_t(cur)].next;
+            if (next == -1) break;
+            const AStarNode* n = slots_[size_t(next)].node;
+            if (!n || !(n->f < node->f)) break;
+            cur = next;
+        }
+
+        insertAfter(cur, node);
+    } else {
+        pushFront(node);
+    }
+}
+
+void AStarOpenList::pushFrontIfAbsent(AStarNode* node) {
+    // 0x436FA0: for a node in the list, the slot it's in and the head are found, and swapped only
+    // when exactly one of them is a valid index, which never happens; so it stays
+    if (node->flags & kInOpen) return;
+    node->flags |= kInOpen;
+    pushFront(node);
 }
 
 }  // namespace LyN::Pilot

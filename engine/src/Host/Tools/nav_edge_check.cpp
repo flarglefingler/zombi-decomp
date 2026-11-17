@@ -9,7 +9,7 @@
 #include <vector>
 
 #include "Gear/Types.h"
-#include "Pilot/EdgeLinkGeometry.h"
+#include "Pilot/EdgeLinkBuilder.h"
 #include "Pilot/Geometry.h"
 
 namespace Host::Tools {

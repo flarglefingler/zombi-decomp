@@ -487,7 +487,7 @@ These 16 rows say 'not censused', 'unverified' or 'census needed' in their own e
 | `Rabbids/Bunnies/BunnyController/BunnyControllerStates.cpp:1387` | zombie: brain state 0x%X isn't mirrored (0x16 and 0x17, the wolf trap's states) | B: OT-0686, OT-0685 (no AI_WolfTrap instance in the data; eat-the-dead is cut content) |
 | `Rabbids/Puppet/Steering.cpp:98` | STEERING_SPEED_MAX_RUN_CURVE isn't implemented | B: OT-0355 (0 in every puppet) |
 | `Rabbids/Player/PlayableActor/PlayableActor.cpp:66` | the move CalibrationCurve (FUN_100E3290) isn't implemented | B: OT-0238 (all 0); the rest of the pad look is A-23 |
-| `LyN/Pilot/EdgeLinkBuilder.cpp:286, PathfinderCorners.cpp:220` | segment navlink edge mode 1/2, hinge frame 0x41B160 isn't transcribed | B: OT-0474, OT-0576 (0x401EE0 sets mode 0) |
+| `LyN/Pilot/EdgeLinkBuilder.cpp:291, Pathfinder.cpp:311` | segment navlink edge mode 1/2, hinge frame 0x41B160 isn't transcribed | B: OT-0474, OT-0576 (0x401EE0 sets mode 0) |
 | `LyN/Actions/Tree/NodeMix.cpp:23, Tree.cpp:46` | ACT mix mode by the lead 0x77F600 / node types layer, speed mix aren't implemented | B: OT-0579, OT-0581 (0 nodes of those types in 1,695 .act) |
 | `LyN/EdgeAnimation/Blend.cpp:21, EdgeAnimation.cpp:34` | edgeAnim: a path isn't implemented / bit-packed channels throw | B: OT-0580 (census: 0) |
 | `LyN/Sound/SnlModifier.cpp:182` | music: transition mode stop %u isn't mirrored: changed at once | B: OT-0565, OT-0567, OT-0587, OT-0591 (none of 42 transitions) |

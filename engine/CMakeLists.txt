@@ -131,31 +131,21 @@ add_library(zd_engine STATIC
   src/LyN/NodeNetwork/modifier.cpp
   src/LyN/NodeNetwork/natives.cpp
   src/LyN/Physics/Queries.cpp
-  src/LyN/Pilot/nav_mesh.cpp
-  src/LyN/Pilot/NavMeshLocate.cpp
+  src/LyN/Pilot/NavMesh.cpp
+  src/LyN/Pilot/NavMeshFrame.cpp
   src/LyN/Pilot/Geometry.cpp
   src/LyN/Pilot/NavMeshManager.cpp
-  src/LyN/Pilot/AstarNodeHashMap.cpp
-  src/LyN/Pilot/AstarOpenList.cpp
   src/LyN/Pilot/AstarWithFanning.cpp
   src/LyN/Pilot/Pathfinder.cpp
-  src/LyN/Pilot/PathfinderCorners.cpp
-  src/LyN/Pilot/global_nav_links_manager.cpp
-  src/LyN/Pilot/nav_link_builder.cpp
-  src/LyN/Pilot/nav_link_id.cpp
+  src/LyN/Pilot/NavLinks.cpp
   src/LyN/Pilot/EdgeLinkBuilder.cpp
-  src/LyN/Pilot/EdgeLinkGeometry.cpp
-  src/LyN/Pilot/nav_mesh_query.cpp
   src/LyN/Navigation/Implementation.cpp
   src/LyN/Navigation/Path.cpp
-  src/LyN/Navigation/EditorImplementation.cpp
   src/LyN/NavigationModifier/NavFile.cpp
   src/LyN/NavigationModifier/NavModifier.cpp
   src/LyN/NavigationModifier/nmob.cpp
   src/LyN/NavigationModifier/nmob_modifier.cpp
   src/LyN/NavigationModifier/delayed_placement.cpp
-  src/LyN/Pilot/ActorManager.cpp
-  src/LyN/Pilot/nav_mesh_frame.cpp
   src/LyN/Motion/MotionSetup/File.cpp
   src/LyN/Motion/HitSurface.cpp
   src/LyN/Motion/MotionSetup/MotionSetupModifier.cpp
@@ -442,10 +432,8 @@ set_source_files_properties(src/LyN/Camera/View.cpp src/Rabbids/Weapons/AimingHe
 set_source_files_properties(src/LyN/K3D/GpuSprite/ShapeSpriteGen.cpp src/LyN/K3D/GpuSprite/SpritePack.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And Pilot's navmesh locate, A* and string pull (Pilot/Vec4.h: the exe's SSE lanes), docs/formats/nav.md 3.
-set_source_files_properties(src/LyN/Pilot/nav_mesh.cpp src/LyN/Pilot/NavMeshLocate.cpp src/LyN/Pilot/Geometry.cpp
-                            src/LyN/Pilot/NavMeshManager.cpp src/LyN/Pilot/AstarWithFanning.cpp src/LyN/Pilot/Pathfinder.cpp src/LyN/Pilot/nav_link_builder.cpp
-                            src/LyN/Pilot/nav_link_id.cpp src/LyN/Pilot/EdgeLinkBuilder.cpp src/LyN/Pilot/EdgeLinkGeometry.cpp src/LyN/Pilot/nav_mesh_query.cpp
-                            src/LyN/Pilot/PathfinderCorners.cpp src/LyN/Navigation/Path.cpp
+set_source_files_properties(src/LyN/Pilot/NavMesh.cpp src/LyN/Pilot/Geometry.cpp
+                            src/LyN/Pilot/NavMeshManager.cpp src/LyN/Pilot/AstarWithFanning.cpp src/LyN/Pilot/Pathfinder.cpp src/LyN/Pilot/NavLinks.cpp src/LyN/Pilot/EdgeLinkBuilder.cpp src/LyN/Navigation/Path.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 
 # The gamecode (rabbids::, Rabbids.win32.f.dll) as its own shared library, librabbids.dylib in

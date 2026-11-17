@@ -6,8 +6,8 @@
 #include <utility>
 #include <vector>
 
-#include "Pilot/nav_index.h"
-#include "Pilot/Vec4.h"
+#include "Pilot/NavLinks.h"
+#include "Pilot/Geometry.h"
 
 namespace LyN::Resource {
 class Reader;
@@ -105,7 +105,7 @@ public:
     void place(const Gear::Mat4& owner);
 
     // vt+0x8C (0x42DB60, the box shape): the triangles meeting the box, as (mesh index << 16) |
-    // triangle, appended in index order (nav_mesh_query.cpp). [I] The partitioner's quadtree isn't
+    // triangle, appended in index order (NavMesh.cpp). [I] The partitioner's quadtree isn't
     // reproduced (T31): every triangle is tested.
     void queryBox(const BoxQuery& q, std::vector<u32>* hits) const;
 

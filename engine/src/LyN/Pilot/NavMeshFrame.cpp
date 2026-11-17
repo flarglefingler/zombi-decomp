@@ -2,8 +2,12 @@
 
 #include <algorithm>
 
-#include "Pilot/ActorManager.h"
+#include "Pilot/NavMeshManager.h"
 
+// NavMeshFrame (source): the frame of a moving navmesh (NavMesh::frame and the conversions to and from the world).
+// Was: nav_mesh_frame.cpp. A file of its own because it is built WITHOUT -ffp-contract=off (its Gear::Mat4 products
+// are fused, as the exe's are), while the rest of Pilot's NavMesh code is built with it: merged into NavMesh.cpp its
+// fused instructions are lost (the assembly compare showed `fmadd` as `fmul` + `fadd`).
 namespace LyN::Pilot {
 
 Gear::Mat4 NavMesh::frame() const {
