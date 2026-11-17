@@ -157,3 +157,9 @@ dba71d16f5d549ac481786a0bb26614968512388
 35d9240cb9d6be0355419275ece2df40f3f4f0e9
 # wave 5.5b: the readability rewrite of Sound (ChainSource, PlayModes, Set, Smx, Wave, Micro, Propagation, SLibSystem and its five sources, SLibSystemProbes, SystemState, the Snf bind files, Field, LayerUpdate)
 9a4a4ae15cbdd577752c4d2fb0ffa8a389de1658
+# wave 5.7a: the readability rewrite of Pilot and Navigation (AstarWithFanning, EdgeLinkBuilder, Geometry, NavLinks, NavMesh, NavMeshFrame, NavMeshManager, PathRequest, Pathfinder, Implementation, Path)
+775dfe21cda59929c7a80c165bb0e99bbe1e5945
+# wave 5.7b: the readability rewrite of NavModifier, NodeNetwork, EventModifier, Transport, TrackList, Track, TracksAnimation
+ce384979e28b495748f3790f09b03a0598559b75
+# wave 5.7c: the readability rewrite of CinematicTracks, Snapshot, Action, ActionSignals, ActionModifier, ActionNatives, Node, NodeAction, NodeAnim, NodeBlend, Tree
+2659b6b6bf3b335a2af3b7914aa2996de2d5c5ae

@@ -1117,6 +1117,8 @@ Batches (about 50 sources each, cut between groups): **5.7a** (39 sources: `NavM
 
 **Status (5.7b merged, 2026-11-17)**: `NavModifier` (five sources: `nmob_modifier` is the fifth; the hub header), `NodeNetwork` (the other hub header), `EventModifier` and `Track` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.7b"); no map change was needed, all four groups are unflagged and acyclic.
 
+**Status (5.7 done, 2026-11-17)**: the three batches are merged and rewritten (56 files, 11,861 to 14,051 lines; [cleanup-plan.md](cleanup-plan.md) section 12, "5.7, totals"); 5.8 is next.
+
 **Status (5.7c merged, 2026-11-17)**: `CinematicTracks`, `Action`, `ActionSignals`, `NodeBlend` and `Tree` (with `NodeItem`, instead of `Node`) are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.7c"); `Action` and `ActionSignals` are mixed by flag and equal by assembly.
 
 Groups (the folder is the target's folder; a file that only moves is not listed):
