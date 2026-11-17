@@ -8,15 +8,19 @@
 #include "MotionLibrary/Shapes/ShapesShape.h"
 #include "MotionLibrary/Math.h"
 
-// Overlaps (header): OverlapRecord, MeshOverlapFilter.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   overlap_tests.h                   (no class of its own)
-//   overlap_record.h                  OverlapRecord
-//   overlap_mesh_box.h                (no class of its own)
-//   overlap_mesh_sphere.h             (no class of its own)
-//   overlap_mesh_filter.h             MeshOverlapFilter
-//   overlap_triangle_box.h            (no class of its own)
+// Overlaps (header): the yes/no overlap tests of the pair table, and the overlap records of the zones.
+//   - overlapShapes / overlapShapesQuery: whether two shapes at their frames overlap or touch (a zone's test, and a
+//     world query's), one routine per pair of shape types.
+//   - OverlapRecord: the note that a pair with a zone (a phantom body) overlaps, with linkOverlap / unlinkOverlap
+//     putting it into both bodies' overlap rings.
+//   - MeshOverlapFilter: which triangles of a mesh a mesh overlap routine tests (by a query's masks, or by the
+//     materials' groups and rules).
+//   - overlapMeshBox, overlapMeshSphere: a triangle mesh against a box, against a sphere.
+//   - overlapTriangleBox: the separating-axis test of one triangle against a box, which overlapMeshBox runs per
+//     triangle.
+// Was: overlap_tests.h, overlap_record.h, overlap_mesh_box.h, overlap_mesh_sphere.h, overlap_mesh_filter.h,
+// overlap_triangle_box.h.
+// Specified in docs/formats/motion_library.md 8.4, 8.5 and 9.3 (and docs/deviations.md T60 for the pairs left out).
 
 namespace LyN::MotionLibrary {
 
@@ -30,15 +34,15 @@ class Body;
 // swap 0x907C00), capsule–capsule (0x92E470 -> 0x92E0A0), sphere–box (0x9265D0 -> 0x926450, and
 // its swap 0x907AA0), box–box (0x92A050) and MPR (0x91ACF0, MotionLibrary/Collision/Gjk.h) for the
 // box–capsule pair and every pair with a hull (their swaps likewise), and for a mesh with a sphere
-// (0x91C940, swapped through 0x907940) or a box (0x91E730, through 0x907520) the routines of
-// Overlaps.h / Overlaps.h with the zones' triangle filter. [I] A mesh with a capsule
+// (0x91C940, swapped through 0x907940) or a box (0x91E730, through 0x907520) the routines
+// overlapMeshSphere and overlapMeshBox with the zones' triangle filter. [I] A mesh with a capsule
 // (0x920770) or a hull (0x924E20) and type 7's answer no overlap (docs/deviations.md T60).
 bool overlapShapes(const CollisionPair& pair);
 
 // The pair's vt+8, which a world query's overlap asks (0x8DEAF0, query flag 8 clear; the query's
 // shape is A): for every pair but the meshes' the same test as vt+4 (the wrapper 0x91ACD0, or
-// the swap of one); for a mesh with a box, 0x91EE90 (collision/Overlaps.h), and with a
-// sphere, 0x91CF20 (collision/Overlaps.h), which also filter the mesh's triangles by
+// the swap of one); for a mesh with a box, 0x91EE90 (overlapMeshBox), and with a
+// sphere, 0x91CF20 (overlapMeshSphere), which also filter the mesh's triangles by
 // the query's material masks (the pair's vt+4, which the zones ask: overlapShapes). [I] The capsule's and the hull's
 // (0x920EA0, 0x925560) answer no overlap: a query's shape is a sphere or a box, and the capsule
 // overlap (physics::Interface vt+0xA8 / +0xAC) has no caller (docs/formats/motion_library.md 9.3)
@@ -58,13 +62,14 @@ struct OverlapRecord {
 
     Body* bodyA = nullptr;  // +8
     Body* bodyB = nullptr;  // +0xC
-    u32 serialA = 0, serialB = 0;  // +0x10, +0x14
+    u32 serialA = 0;  // +0x10
+    u32 serialB = 0;  // +0x14
     std::vector<u32> pairs;  // +0x30 / +0x34
     u32 state = kEntered;     // +0x3C (the constructor's −1, set at once by 0x88DF90)
     bool touched = false;    // +0x40
 
     // The shape pair's index in the list, or −1
-    i32 find(u16 a, u16 b) const;
+    i32 find(u16 entryA, u16 entryB) const;
 
     // The pair taken out by moving the last one into its place (count−1, pairs[i] = pairs[count])
     void removeAt(u32 i);
@@ -73,11 +78,11 @@ struct OverlapRecord {
 // 0x903250(0): the record into both bodies' overlap rings. A ring's head is the body's +0x64; a
 // record joins an empty ring as its head, else right after the head. As a list from the head:
 // [head, newest, ..., oldest]
-void linkOverlap(OverlapRecord& r);
+void linkOverlap(OverlapRecord& record);
 
 // 0x903310(0): out of both rings; a body whose head it was gets the record before it (in the list,
 // the last one moves to the front)
-void unlinkOverlap(OverlapRecord& r);
+void unlinkOverlap(OverlapRecord& record);
 
 // What the mesh overlap routines test a triangle's material against, in a mesh with per-triangle
 // materials (a mesh without them keeps every triangle). The pair's two entries share the routine
@@ -113,12 +118,12 @@ struct MeshOverlapFilter {
 // by the mesh's scale, which the mesh's tree is asked for the triangles under (0x886F40); each
 // triangle that passes the filter (a mesh with per-triangle materials only) has its
 // points scaled, taken into the world (the mesh's frame), relative to the box's centre and into
-// the box's frame, and 0x8CD280 (Overlaps.h) tests it. The first triangle that
+// the box's frame, and 0x8CD280 (overlapTriangleBox) tests it. The first triangle that
 // overlaps ends the test.
 //
 // The tree's walk (MotionLibrary/Shapes/MeshTree.h) gives the triangles in its order; the exe's 0x80-entry
 // first pass and its full second pass (when the first fills: the same list, longer) are one call here.
-// Whose triangles it tests depends on the pair's entry (Overlaps.h): vt+8 0x91EE90, a
+// Whose triangles it tests depends on the pair's entry (MeshOverlapFilter above): vt+8 0x91EE90, a
 // query's, by the query's material masks; vt+4 0x91E730, a zone's, by the materials' groups and
 // rules. Checked bit for bit against the exe (tools/motion_mesh_golden.py, regress motion_mesh).
 bool overlapMeshBox(const CollisionPair& pair, const MeshOverlapFilter& filter);
@@ -137,13 +142,13 @@ bool overlapMeshBox(const CollisionPair& pair, const MeshOverlapFilter& filter);
 //
 // The tree's walk (MotionLibrary/Shapes/MeshTree.h) gives the triangles in its order; the exe's 0x80-entry
 // first pass and its full second pass (when the first fills: the same list, longer) are one call here.
-// Whose triangles it tests depends on the pair's entry (Overlaps.h): vt+8 0x91CF20, a
+// Whose triangles it tests depends on the pair's entry (MeshOverlapFilter above): vt+8 0x91CF20, a
 // query's, by the query's material masks; vt+4 0x91C940, a zone's, by the materials' groups and
 // rules. Checked bit for bit against the exe (tools/motion_mesh_golden.py, regress motion_mesh).
 bool overlapMeshSphere(const CollisionPair& pair, const MeshOverlapFilter& filter);
 
 // 0x8CD280: whether a triangle overlaps a box, the separating-axis test the library's mesh-against-
-// box overlap (0x91EE90, MotionLibrary/Collision/Overlaps.h) runs on each triangle it keeps
+// box overlap (0x91EE90, overlapMeshBox above) runs on each triangle it keeps
 // (docs/formats/motion_library.md 8.5). The points are in the box's frame, the box centred on the
 // origin with half extents `half`. In the exe's order: the three edges against the X axis (the
 // first with the triangle's first and last point only: its first edge is perpendicular to the axis),
@@ -151,6 +156,6 @@ bool overlapMeshSphere(const CollisionPair& pair, const MeshOverlapFilter& filte
 // axes (the triangle's extent in each against the half extent), then the triangle's plane (the
 // distance of its first point from the origin against the box's reach along the normal). Every
 // comparison is strict where a separation is declared (a touching triangle overlaps).
-bool overlapTriangleBox(Vec3 p0, Vec3 p1, Vec3 p2, Vec3 half);
+bool overlapTriangleBox(Vec3 point0, Vec3 point1, Vec3 point2, Vec3 half);
 
 }  // namespace LyN::MotionLibrary

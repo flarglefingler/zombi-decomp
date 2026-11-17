@@ -5,11 +5,13 @@
 #include "MotionLibrary/Joints/Constraint.h"
 #include "MotionLibrary/Math.h"
 
-// JointSpherical (header): SphericalDesc, Spherical, ConeLimit.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   joint_spherical.h                 SphericalDesc, Spherical
-//   cone_limit.h                      ConeLimit
+// JointSpherical (header): the spherical joint (a ball joint with a swing cone, a twist limit and an orientation
+// motor).
+//   - SphericalDesc: the joint's description (anchors, axes, cone and twist limits, motor settings).
+//   - Spherical: the joint; it adds the rows of the anchor, the swing limit, the twist limits and the motor.
+//   - ConeLimit, coneLimit, ellipseClosestPoint, ellipseNormal: the swing limit's maths, circular or elliptical cone.
+// Was: joint_spherical.h (SphericalDesc, Spherical), cone_limit.h (ConeLimit).
+// Specified in docs/formats/motion_library.md 5.1, 5.2 and 5.4.
 
 namespace LyN::MotionLibrary {
 
@@ -32,10 +34,10 @@ struct SphericalDesc {
 };
 
 struct Spherical final : Constraint {
-    Spherical(Body& first, Body* second, const SphericalDesc& desc);  // 0x87C4B0 -> 0x8F0E70
+    Spherical(Body& first, Body* second, const SphericalDesc& description);  // 0x87C4B0 -> 0x8F0E70
 
     Type type() const override { return Constraint::kSpherical; }
-    void setupRows(JointRowContext& c) override;  // 0x9363C0
+    void setupRows(JointRowContext& context) override;  // 0x9363C0
 
     // 0x8F11B0 (through 0x8F1680): the motor's target kept inside the cone and the twist limit
     Matrix3 clampedTarget() const;
@@ -52,18 +54,18 @@ struct ConeLimit {
 };
 
 // 0x936E50: `swing` the swing angle (≥ 0), `phi` its direction about the base axis, `cone1` and
-// `cone2` the limits, `c` the swing's axis, `base` the base body's main axis. A circular cone:
-// the axis c, the error cone1 − swing. An ellipse (unless the swing is under 1e−5: then c and 0):
+// `cone2` the limits, `swingAxis` the swing's axis, `base` the base body's main axis. A circular cone:
+// the swing axis, the error cone1 − swing. An ellipse (unless the swing is under 1e−5: then the swing axis and 0):
 // the swing's point (cos φ, sin φ)·swing, its nearest point on the ellipse (0x955E30) and the
-// normal there (0x956210), the error the distance along that normal, the axis c turned about the
+// normal there (0x956210), the error the distance along that normal, the swing axis turned about the
 // base axis by asin of the normal's angle to the point's direction (0x8E7FE0)
-ConeLimit coneLimit(V4 swing, V4 phi, V4 cone1, V4 cone2, V4 c, V4 base);
+ConeLimit coneLimit(V4 swing, V4 phi, V4 cone1, V4 cone2, V4 swingAxis, V4 base);
 
 // 0x955E30: the point of the ellipse x²/a² + y²/b² = 1 nearest (x, y): the axes' cases when
 // |x| or |y| is under 1e−4, else Newton on t (at most 19 steps, until the residual is under 1e−4)
-void ellipseClosestPoint(f32 x, f32 y, f32 a, f32 b, f32& px, f32& py);
+void ellipseClosestPoint(f32 x, f32 y, f32 radiusX, f32 radiusY, f32& nearestX, f32& nearestY);
 
 // 0x956210: the ellipse's unit normal at (px, py): (px, a²·py/b²) normalised
-void ellipseNormal(f32 a, f32 b, f32 px, f32 py, f32& nx, f32& ny);
+void ellipseNormal(f32 radiusX, f32 radiusY, f32 pointX, f32 pointY, f32& normalX, f32& normalY);
 
 }  // namespace LyN::MotionLibrary
