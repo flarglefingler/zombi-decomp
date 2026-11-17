@@ -14,7 +14,7 @@
 #include "Rabbids/UserInterface/Hud/fire_manager.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Flow/outgame_manager.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/UserInterface/StringStruct.h"
 
 namespace Rabbids {

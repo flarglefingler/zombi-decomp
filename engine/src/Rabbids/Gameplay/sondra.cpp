@@ -8,7 +8,7 @@
 #include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Weapons/DamageInfo.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Weapons/Weapon_Puppet.h"
 #include "Rabbids/Math/Vector.h"

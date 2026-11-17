@@ -8,7 +8,7 @@
 #include "Rabbids/Behaviours/Player/PlayerInteraction.h"
 #include "Rabbids/Flow/flow_log.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Triggers/methods.h"
 #include "Rabbids/Triggers/TriggerExec.h"
 #include "Rabbids/Math/Vector.h"

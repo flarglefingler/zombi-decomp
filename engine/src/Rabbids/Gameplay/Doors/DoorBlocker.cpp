@@ -7,7 +7,7 @@
 #include "Rabbids/UserInterface/GamePad/AppAim/APPAim.h"
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
 #include "Rabbids/UserInterface/GamePad/APPDigicode.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Gameplay/Scanner/ScannerPickable.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Flow/flow_log.h"

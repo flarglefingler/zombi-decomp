@@ -3,7 +3,7 @@
 #include <cmath>
 
 #include "Rabbids/Library/Interfaces.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Triggers/methods.h"
 
 namespace Rabbids {

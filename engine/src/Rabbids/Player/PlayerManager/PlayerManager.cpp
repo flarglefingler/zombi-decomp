@@ -1,6 +1,6 @@
-#include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Gameplay/sonar_actor.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 
+#include "Rabbids/Gameplay/sonar_actor.h"
 #include "Gear/Logging/Log.h"
 #include "Rabbids/Camera/CAM_PlayableActorCamera.h"
 #include "Rabbids/Puppet/Outfits/CharactersCyclingManager.h"
@@ -24,6 +24,16 @@
 #include "Rabbids/Reflection/Tuning.h"
 #include "Rabbids/Triggers/methods.h"
 #include "Rabbids/UserInterface/StringStruct.h"
+#include "Rabbids/Camera/ViewportManager.h"
+#include "Rabbids/UserInterface/GamePad/AppAim/APPAim.h"
+#include "Rabbids/UserInterface/GamePad/MiniMap/MiniMap.h"
+
+// PlayerManager (source): see the parts below.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   PlayerManager.cpp                 (no class of its own)
+//   PlayerManager.cpp                 (no class of its own)
+//   PlayerManager.cpp               (no class of its own)
 
 namespace Rabbids {
 
@@ -916,7 +926,7 @@ ControlInput PlayerManager::controlInput() {
     initializeEventSend();
     readActions();
 
-    // its touch: the frame's events, the pointer and the zones (player_manager_touch.cpp) [I: after
+    // its touch: the frame's events, the pointer and the zones (PlayerManagerInput.cpp) [I: after
     // the actions' read here, where the pad pointer's bindings are this frame's]
     touchUpdate(g_AIFunctionTable->TIME_GetDT());
     ControlInput c;
@@ -1016,6 +1026,56 @@ i32 Player::weaponProgress(u32 category) const {
     }
 
     return n;
+}
+
+// The game player's camera slots and GamePad screen flag, which the views manager lays its views
+// out from (Rabbids/Camera/ViewportManager.h; docs/player.md, Camera, The views).
+void Player::cameraSet(u32 slot, CAM_BaseCamera* camera) {
+    // 0x1019A7C0
+    if (slot >= cameras.size()) return;
+    if (CAM_BaseCamera* old = cameras[slot]) {
+        old->object->controlApplySet(false);   // vt+0x6C
+        old->object->controlRenderSet(false);  // vt+0x74
+    }
+
+    cameras[slot] = camera;
+    if (camera) {
+        camera->object->controlApplySet(true);
+        camera->object->controlRenderSet(true);
+    }
+
+    if (ViewportManager* views = ViewportManager::instance()) views->layout();
+}
+
+CAM_PlayableActorCamera* Player::camera() const { return dynamic_cast<CAM_PlayableActorCamera*>(cameras[0]); }
+
+void Player::minimapShownSet(bool on) {
+    // 0x1019A900
+    if (on == minimapShown) return;
+    minimapShown = on;
+    if (ViewportManager* views = ViewportManager::instance()) views->layout();
+}
+
+void Player::drcDisplaySet(bool on) {
+    // 0x1019A8E0
+    if (on == drcDisplay) return;
+    drcDisplay = on;
+    if (ViewportManager* views = ViewportManager::instance()) views->layout();
+}
+
+// The game player's Prepper pad level (+0x45C): docs/gameplay/inventory.md 13.
+void Player::drcLevelSet(i32 level) {
+    // 0x1019A820
+    drcLevel = level;
+    if (DRCManager* drc = DRCManager::instance())
+        if (APPQuestItems* q = drc->questItems()) q->countSet(0x208, drcLevel);
+
+    // 0x1019A390: with the DRC manager, the applications told: the quest items' pad (0x10210D90(0x208):
+    // [I] its screen's line isn't mirrored), the scanner's levels (0x101DCFF0), the minimap's (0x101EDA10)
+    if (DRCManager* drc = DRCManager::instance()) {
+        if (auto* aim = dynamic_cast<APPAim*>(drc->applicationAt(DRCManager::kAim))) aim->levelsUpdate();
+        if (auto* map = dynamic_cast<MiniMap*>(drc->applicationAt(DRCManager::kMiniMap))) map->levelRead();
+    }
 }
 
 }  // namespace Rabbids

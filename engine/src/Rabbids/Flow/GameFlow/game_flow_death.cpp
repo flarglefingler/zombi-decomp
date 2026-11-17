@@ -21,7 +21,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Gameplay/Loot/RessourcesManager.h"
 #include "Rabbids/Audio/MusicManager.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/UserInterface/StringStruct.h"
 #include "Rabbids/Effects/sfx_manager.h"

@@ -22,7 +22,7 @@
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Library/MsvcAlgorithm.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Library/Random.h"
 #include "Rabbids/Triggers/methods.h"
 

@@ -12,7 +12,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Weapons/DamageInfo.h"
 #include "Rabbids/Puppet/HumanPuppet.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Gameplay/Scanner/ScannerPickable.h"
 #include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Managers/GameManager.h"

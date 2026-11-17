@@ -15,7 +15,7 @@
 #include "Rabbids/Puppet/HumanPuppet.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Effects/gore_log.h"
 #include "Rabbids/Effects/MatAnimGroup.h"

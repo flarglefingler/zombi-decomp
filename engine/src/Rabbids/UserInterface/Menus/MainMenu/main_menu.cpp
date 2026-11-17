@@ -16,7 +16,7 @@
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Camera/ViewportManager.h"
 #include "Rabbids/Flow/outgame_manager.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Triggers/ActivatorEvent.h"
 #include "Rabbids/UserInterface/StringStruct.h"
 

@@ -7,7 +7,7 @@
 
 #include "Rabbids/Math/Curves.h"
 #include "Rabbids/Gameplay/MountedWeapon.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Math/Vector.h"
 
 namespace Rabbids {

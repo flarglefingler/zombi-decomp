@@ -13,7 +13,7 @@
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Flow/score_manager.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Library/Random.h"
 

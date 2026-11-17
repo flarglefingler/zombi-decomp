@@ -13,7 +13,7 @@
 #include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Entity/Actor.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Triggers/methods.h"
 #include "Rabbids/Triggers/TriggerTest.h"
 

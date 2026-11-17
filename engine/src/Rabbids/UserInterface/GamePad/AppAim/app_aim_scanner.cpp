@@ -21,7 +21,7 @@
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Camera/ViewportManager.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Puppet/HumanPuppet.h"
 #include "Gear/Logging/DebugSwitches.h"
 

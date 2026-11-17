@@ -20,7 +20,7 @@
 #include "Rabbids/Camera/CAM_PlayableActorCamera.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 
 namespace Rabbids {
 

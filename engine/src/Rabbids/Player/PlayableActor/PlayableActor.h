@@ -74,7 +74,7 @@ public:
     // puppet is not released here (the Entity's teardown is not called)
     void teardown() override;
 
-    // vt+0x10 (0x100E7C70, playable_actor_reset.cpp): the state the constructor leaves, set again
+    // vt+0x10 (0x100E7C70, PlayableActorPuppets.cpp): the state the constructor leaves, set again
     // (the movement, the torch, the landing, the stamina, the HUD's timers, the weapons through
     // vt+0x218 = 0x100E66E0, the references let go), then the Actor's reset (0x10256AC0, which
     // runs the Entity's, 0x1025CE00). The fields the campaign has no user for are listed there.
@@ -145,7 +145,7 @@ public:
     // 0x1019AF50: the table's death (behaviour 2)
     std::unique_ptr<Behaviour> deathBehaviour() override;
 
-    // --- The HUD's gauges and hit screen (playable_actor_hud.cpp; docs/formats/fire.md 7.5) ---
+    // --- The HUD's gauges and hit screen (PlayableActorHud.cpp; docs/formats/fire.md 7.5) ---
     // For the tools: the hit screen's time left (+0xD74), the health the bar last showed (+0xDA0)
     // and its time left (+0xDA4), the battery gauge's time left (+0xEA8) and whether it's held up
     // (+0xEAC)
@@ -224,7 +224,7 @@ public:
     i32 controllerState() const { return controller_.machine().leaf(); }
     const PlayerController& controller() const { return controller_; }
 
-    // --- The controller's input and the locomotion behaviours' work (playable_actor_explore.cpp) ---
+    // --- The controller's input and the locomotion behaviours' work (PlayableActorSenses.cpp) ---
     // 0x100EEBC0: the move input (+0x864), the run key and the U-turn
     void moveInput(f32 dt, const ControlInput& controlInput);
 
@@ -334,7 +334,7 @@ public:
     // vt+0x64 (0x10053A20): the puppet's maximum speed (vt+0xA4)
     f32 maxSpeed() const override;
 
-    // --- The puppets (playable_actor_puppets.cpp; docs/player.md, The survivor's puppets) ---
+    // --- The puppets (PlayableActorPuppets.cpp; docs/player.md, The survivor's puppets) ---
     // 0x100E47B0 (SetupPuppets, from the init 0x100E2BD0 and every frame from vt+0x50): the actor's
     // puppet the kind the views manager sees its game player's camera in (0x102DF700: a first-person
     // view, the first person's; else the third person's), the other kind's its other puppet while a
@@ -354,7 +354,7 @@ public:
     // 0x100E35F0: the backpack part of the puppet's outfit while the quest items hold one
     void backpackShow();
 
-    // --- The weapons (playable_actor_weapon.cpp; docs/gameplay/melee.md 2.3, 3) ---
+    // --- The weapons (PlayableActorWeapons.cpp; docs/gameplay/melee.md 2.3, 3) ---
     // 0x100E2BD0's part: the front kick's weapon (m_Weapon_FrontKick_Template's copy, +0xE10 /
     // +0xE18), made with the player
     void frontKickCreate();
@@ -444,7 +444,7 @@ public:
     void weaponRenderFollow();
 
     // 0x100DB340's step after that: the arms follow the weapon in use's depth range every frame
-    // (0x100DBFC7..0x100DC0B4; playable_actor_weapon.cpp)
+    // (0x100DBFC7..0x100DC0B4; PlayableActorWeapons.cpp)
     void armsDepthRangeFollow();
 
     // +0xE50 / +0xE54: the zombie that holds its grabber / puncher slot (0x1000B810's handle; null
@@ -516,7 +516,7 @@ public:
     // Shoot from the same ratio: their chambering part
     void refireStart();
 
-    // --- The inventory (playable_actor_inventory.cpp; docs/gameplay/inventory.md 3, 4) ---
+    // --- The inventory (PlayableActorInventory.cpp; docs/gameplay/inventory.md 3, 4) ---
     // 0x100E2BD0's start: the inventory (m_BackPack_Inventory_Template's copy, +0xDAC / +0xDB0) and
     // its game player (Inventory 0x1024A5F0)
     void inventoryCreate();
@@ -529,7 +529,7 @@ public:
     void inventoryLoad(const InventoryLayout& layout);
     void inventorySpawned();
 
-    // --- The dropped items (playable_actor_drop.cpp; docs/gameplay/inventory.md 7.3) ---
+    // --- The dropped items (PlayableActorWeapons.cpp; docs/gameplay/inventory.md 7.3) ---
     // 0x100DEA90(type, count, countMax): an item put on the ground: thrown from the DYN's first
     // shape (its world centre) along the puppet's sight turned 45° about the actor's X axis and a
     // random turn about its banking (the random table), 2 m long (straight down 1 m without a DYN)
@@ -629,7 +629,7 @@ public:
     bool lowering() const;
     bool loweredOrNone() const;
 
-    // --- The interactions (playable_actor_interaction.cpp; docs/player.md, Interactions) ---
+    // --- The interactions (PlayableActorSenses.cpp; docs/player.md, Interactions) ---
     // 0x100E0190: the use of a template starts the actor's interaction behaviour for its type (2 the
     // crouch area's 0x34, 4 the obstacle's 0x4B), and the template is the current one (+0xE40)
     void startInteraction(InteractiveTemplate* interactiveTemplate);
@@ -669,7 +669,7 @@ public:
     bool landingReactions() const { return landingReactions_; }
     void landingReactionsSet(bool on) { landingReactions_ = on; }
 
-    // --- The reload (playable_actor_reload.cpp; docs/gameplay/firearms.md 6, 9.2) ---
+    // --- The reload (PlayableActorInventory.cpp; docs/gameplay/firearms.md 6, 9.2) ---
     void weaponFlagsSet(u32 bits);  // 0x100594B0: and the prompt refreshed when they block it
     void weaponFlagsClear(u32 bits);  // 0x100594F0: and the prompt refreshed when they no longer do
     bool weaponUsable() const { return weaponDisabled_ == 0; }  // vt+0x1E4 (0x100E5980)
@@ -783,7 +783,7 @@ public:
     i32 bloodCount() const { return bloodCount_; }
     i32 bloodChannel() const { return bloodChannel_; }
 
-    // --- The torch (playable_actor_flash_light.cpp; docs/player.md, Flashlight) ---
+    // --- The torch (PlayableActorFlashLight.cpp; docs/player.md, Flashlight) ---
     OBJ* flashLightObject() const;  // +0xE68: the torch's object
 
     void torchHaloSet(OBJRef* effect) { torchHalo_ = effect; }  // 0x101806C0
@@ -809,7 +809,7 @@ public:
     // 0..9, 23 switches it off.
     void switchFlashLightMode(int mode);
 
-    // The radar jammer's torch curves (playable_actor_flash_light.cpp; docs/gameplay/zombie_types.md
+    // The radar jammer's torch curves (PlayableActorFlashLight.cpp; docs/gameplay/zombie_types.md
     // 8.3): 0x100962C0 starts curve `curveIndex` of m_flashLight_JammerCurve (the other modes off, +0xEB8 = i,
     // its clock +0xEBC 0); 0x10096300 clears it (+0xEB8 −1, the clock 0 when one was set);
     // 0x10097A20: one is set and its clock is still short of its curve's end
@@ -846,7 +846,7 @@ private:
         void objectPassEnd() override;
     };
 
-    // --- The stimuli for the zombies (playable_actor_stimuli.cpp) ---
+    // --- The stimuli for the zombies (PlayableActorPuppets.cpp) ---
     void stimuliLoad(const reflx::View& actor);
     void activated() override;  // vt+0xB8 (0x100E1020)
     void noiseUpdate();  // 0x100DC590
@@ -885,10 +885,10 @@ private:
     // time 10) held at a level with m_displayBloodScreen
     void grabLevelUpdate();
 
-    // vt+0x218 (0x100E66E0): the weapon state the reset clears (playable_actor_reset.cpp)
+    // vt+0x218 (0x100E66E0): the weapon state the reset clears (PlayableActorPuppets.cpp)
     void weaponsReset();
 
-    // 0x100DB340's end (playable_actor_reset.cpp): the frames of +0xC08 counted, the actor placed
+    // 0x100DB340's end (PlayableActorPuppets.cpp): the frames of +0xC08 counted, the actor placed
     // at the kept frame
     void interactionFrameUpdate();
 
@@ -913,7 +913,7 @@ private:
     // PlayableActor.cpp: vt+0x48's end, the arms' behaviour (0x12) started when it may
     void armsStart();
 
-    // playable_actor_landing.cpp: 0x100DB340's landing (the air time, the ground ray, the fall's
+    // PlayableActorPuppets.cpp: 0x100DB340's landing (the air time, the ground ray, the fall's
     // height as sound global 10, the Land_SWITCH item) and 0x10253210's fall reference
     void landing(f32 dt);
 
@@ -926,7 +926,7 @@ private:
     // The game flow's flags (DAT_10379DEC +0x40's protections, +0x106C's at least 1) are taken as 0
     f32 fallDamageOf(f32 height) const;
 
-    // playable_actor_hud.cpp: 0x100DB340's HUD part, after the breath (with no network replica at
+    // PlayableActorHud.cpp: 0x100DB340's HUD part, after the breath (with no network replica at
     // +0x18): the hit screen (0x100DFFD0), then the gauges (0x100E4220)
     void hitScreenUpdate(f32 dt);  // 0x100DFFD0
 
@@ -1243,7 +1243,7 @@ private:
     f32 flashLightFactor_ = 0;  // (the update's local, kept for the tools)
     FlashLightUser flashLightUser_;  // +0x378
 
-    // --- The HUD (playable_actor_hud.cpp). Tuning (0x100E88A0):
+    // --- The HUD (PlayableActorHud.cpp). Tuning (0x100E88A0):
     bool m_Aiming_CrosshairActivate = false;  // +0x8C4 m_Aiming_CrosshairActivate (0: the aim hides it)
     f32 m_HitScreen_Duration = 0;  // +0x900 m_HitScreen_Duration (2)
     f32 m_ammoIndicator_lowPercentage = 0;  // +0xBAC m_ammoIndicator_lowPercentage (0.25)

@@ -217,7 +217,7 @@ The layer: `Gear::logCoded(tag, severity, code, fmt, ...)` writes `[Tag]SEV####:
 | `Edge` | WAR | 9001 | `frame set %u is out of the animation` | `LyN/EdgeAnimation/EdgeAnimation.cpp` | ours |
 | `BIGfile` | WAR | 9001 | `skipping archive: %s` | `LyN/BigFile/Archive.cpp` | ours |
 | `SAV` | WAR | 9001 | `can't commit %s: %s` | `LyN/SaveGame/files.cpp` | ours |
-| `Rabbids` | ERR | 9001 | `rabbids::PlayerManager: no actor or camera model object ($k%08X, $k%08X)` | `Rabbids/Player/PlayerManager/player_manager.cpp` | ours |
+| `Rabbids` | ERR | 9001 | `rabbids::PlayerManager: no actor or camera model object ($k%08X, $k%08X)` | `Rabbids/Player/PlayerManager/PlayerManager.cpp` | ours |
 | `Rabbids` | ERR | 9002 | `%s: %s` | `Rabbids/Library/ClassRegistration.h` | ours |
 | `Rabbids` | WAR | 9002 | `reflection: a buffer: %s` | `Rabbids/Reflection/Reflection.cpp` | ours |
 | `Rabbids` | ERR | 9003 | `%s: no field %s in the reflection data` | `Rabbids/Reflection/Tuning.h` | ours |
@@ -228,10 +228,10 @@ The layer: `Gear::logCoded(tag, severity, code, fmt, ...)` writes `[Tag]SEV####:
 | `Rabbids` | ERR | 9005 | `rabbids::PlayableActor: no m_RotationTweaks[0]` | `Rabbids/Player/PlayableActor/PlayableActor.cpp` | ours |
 | `Rabbids` | ERR | 9006 | `rabbids::PlayableActor: no m_ViewTweaks[0]` | `Rabbids/Player/PlayableActor/PlayableActor.cpp` | ours |
 | `Rabbids` | WAR | 9006 | `rabbids::PlayableActor: %s has %zu curves, expected %zu` | `Rabbids/Player/PlayableActor/PlayableActor.cpp` | ours |
-| `Rabbids` | WAR | 9007 | `rabbids::PlayableActor: no m_flashLightTemplate ($k%08X)` | `Rabbids/Player/PlayableActor/playable_actor_flash_light.cpp` | ours |
-| `Rabbids` | ERR | 9007 | `rabbids::PlayerManager: the actor or the camera has no gamecode instance` | `Rabbids/Player/PlayerManager/player_manager.cpp` | ours |
-| `Rabbids` | WAR | 9008 | `rabbids::PlayerManager: %zu keyboard slots, expected 128` | `Rabbids/Player/PlayerManager/player_manager.cpp` | ours |
-| `Rabbids` | WAR | 9009 | `rabbids::PlayerManager: all %u touch zones are in use: the mouse won't answer` | `Rabbids/Player/PlayerManager/player_manager_touch.cpp` | ours |
+| `Rabbids` | WAR | 9007 | `rabbids::PlayableActor: no m_flashLightTemplate ($k%08X)` | `Rabbids/Player/PlayableActor/PlayableActorFlashLight.cpp` | ours |
+| `Rabbids` | ERR | 9007 | `rabbids::PlayerManager: the actor or the camera has no gamecode instance` | `Rabbids/Player/PlayerManager/PlayerManager.cpp` | ours |
+| `Rabbids` | WAR | 9008 | `rabbids::PlayerManager: %zu keyboard slots, expected 128` | `Rabbids/Player/PlayerManager/PlayerManager.cpp` | ours |
+| `Rabbids` | WAR | 9009 | `rabbids::PlayerManager: all %u touch zones are in use: the mouse won't answer` | `Rabbids/Player/PlayerManager/PlayerManagerInput.cpp` | ours |
 | `Rabbids` | WAR | 9010 | `reflection: the class defaults: %s` | `Rabbids/Reflection/Reflection.cpp` | ours |
 | `Rabbids` | WAR | 9011 | `sound trigger stock: %s` | `Rabbids/Triggers/trigger.cpp` | ours |
 | `Rabbids` | WAR | 9012 | `EVE trigger stock: %s` | `Rabbids/Triggers/trigger.cpp` | ours |

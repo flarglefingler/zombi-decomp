@@ -12,7 +12,7 @@
 #include "Rabbids/Audio/SoundManager.h"
 #include "Rabbids/Weapons/DamageInfo.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Reflection/Tuning.h"
 #include "Rabbids/Effects/SFX_ParticuleAutoDestroy.h"

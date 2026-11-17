@@ -1,7 +1,3 @@
-// rabbids::PlayableActor's torch (docs/player.md, Flashlight): PC_SpotLight.obj copied at the
-// init, placed at the first-person puppet's head joint and driven at the end of every object pass
-// (battery, curves, the beams' lights), and switched by the Torch action.
-
 #include <cmath>
 
 #include "Gear/Logging/Log.h"
@@ -14,10 +10,18 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
+
+// PlayableActorFlashLight (source): see the parts below.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   PlayableActorFlashLight.cpp     (no class of its own)
 
 namespace Rabbids {
 
+// rabbids::PlayableActor's torch (docs/player.md, Flashlight): PC_SpotLight.obj copied at the
+// init, placed at the first-person puppet's head joint and driven at the end of every object pass
+// (battery, curves, the beams' lights), and switched by the Torch action.
 namespace {
 constexpr i64 kLightComponent = 9;  // OBJ_MDFGet's type for a light (a .lig component)
 constexpr i64 kMultiplier = 1;      // a light's MDF_Getf / MDF_Setf parameter 1
@@ -305,7 +309,7 @@ void PlayableActor::flashLightUpdate(f32 dt) {
         // torch's slots in the GamePad's inventory (0x100E2650: application 0xC, 0x102AABF0; its
         // type on, 0x1F7, when a slot holds it, else off, 0x1F6, 0x101F6B20 forward; every slot of
         // the type, 0x101FA410), which a save keeps and a load gives back (0x101F9610). The TV's
-        // gauge is the HUD update's (playable_actor_hud.cpp)
+        // gauge is the HUD update's (PlayableActorHud.cpp)
         torchCountSet(i32(battery_ > 0.0f ? battery_ + 0.5f : battery_ - 0.5f));
     }
 

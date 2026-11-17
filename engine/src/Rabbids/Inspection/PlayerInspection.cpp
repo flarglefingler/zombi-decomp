@@ -56,7 +56,7 @@
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/HumanPuppetThird/HumanPuppetThird.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/UserInterface/StringStruct.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity_HandToHand.h"
 #include "Rabbids/Weapons/Projectiles/Effect_BulletImpact.h"

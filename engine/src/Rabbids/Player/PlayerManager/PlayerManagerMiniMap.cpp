@@ -1,5 +1,3 @@
-// The players list's minimap lists: the objectives, dangers, area texts and sonar entries the
-// minimap draws, and the floors of the rabbids::NavGeometryGhosts (docs/gameplay/minimap.md 2).
 #include "Rabbids/Gameplay/minimap_area_text.h"
 #include "Rabbids/Gameplay/minimap_danger.h"
 #include "Rabbids/Gameplay/nav_geometry_ghost.h"
@@ -10,11 +8,18 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Managers/ai_manager.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
+
+// PlayerManagerMiniMap (source): see the parts below.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   PlayerManagerMiniMap.cpp         (no class of its own)
 
 namespace Rabbids {
 
+// The players list's minimap lists: the objectives, dangers, area texts and sonar entries the
+// minimap draws, and the floors of the rabbids::NavGeometryGhosts (docs/gameplay/minimap.md 2).
 namespace {
 
 OBJ* resolve(OBJRef* r) { return r ? g_AIFunctionTable->SCR_ObjRefResolve(r) : nullptr; }

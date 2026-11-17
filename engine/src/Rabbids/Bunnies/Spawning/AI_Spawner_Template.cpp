@@ -19,7 +19,7 @@
 #include "Rabbids/Bunnies/BunnyController/BunnyController.h"
 #include "Rabbids/Entity/Actor.h"
 #include "Rabbids/Gameplay/Scanner/ScannerPickable.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Triggers/methods.h"
 
 // The spawner placed in the levels: a zombie's spawn, its script methods and the tuning it hands the zombie.

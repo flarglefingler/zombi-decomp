@@ -93,7 +93,7 @@
 #include "Rabbids/Player/HumanPuppetThird/HumanPuppetThird.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Flow/Missions/MissionManager.h"
 #include "Rabbids/UserInterface/Dialog.h"
 #include "Rabbids/UserInterface/DialogManager.h"

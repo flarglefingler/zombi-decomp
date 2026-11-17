@@ -11,7 +11,7 @@
 #include "Abi/Physics.h"
 #include "Rabbids/Camera/cam_base_camera.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Bunnies/Spawning/AI_Spawner_Template.h"
 #include "Rabbids/Entity/Entity.h"
 #include "Rabbids/Math/Matrix.h"

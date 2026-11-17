@@ -14,7 +14,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Math/Matrix.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 
 namespace Rabbids {
 

@@ -52,7 +52,7 @@
 #include "Rabbids/Flow/Missions/MissionManager.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Weapons/Projectiles/Projectile_Base.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 

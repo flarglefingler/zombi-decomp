@@ -1,9 +1,3 @@
-// rabbids::PlayableActor's part of the HUD: the hit screen (0x100DFFD0), the gauges of its
-// update (0x100E4220: the health bar, the torch's battery, the weapon's ammunition), the battery
-// gauge's display (0x100E2AB0, from the torch's switch and beam), the ammunition's (0x100E2860 at
-// the re-equip, 0x100E20C0 every frame) and its death's (0x100DD790). The HUD is the game
-// manager's (Rabbids/UserInterface/Hud/Hud.h, FIRe's player 4). docs/formats/fire.md 7.5.
-
 #include <bit>
 
 #include "Rabbids/UserInterface/GamePad/APPWeaponLevel.h"
@@ -14,12 +8,22 @@
 #include "Rabbids/UserInterface/Hud/hud_element.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/UserInterface/Hud/string_format.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
+// PlayableActorHud (source): see the parts below.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   PlayableActorHud.cpp             (no class of its own)
+
 namespace Rabbids {
 
+// rabbids::PlayableActor's part of the HUD: the hit screen (0x100DFFD0), the gauges of its
+// update (0x100E4220: the health bar, the torch's battery, the weapon's ammunition), the battery
+// gauge's display (0x100E2AB0, from the torch's switch and beam), the ammunition's (0x100E2860 at
+// the re-equip, 0x100E20C0 every frame) and its death's (0x100DD790). The HUD is the game
+// manager's (Rabbids/UserInterface/Hud/Hud.h, FIRe's player 4). docs/formats/fire.md 7.5.
 namespace {
 
 constexpr u32 kHudPlayer = 4;  // the events' FIRe player (the TV's HUD.feu), as the DLL passes it

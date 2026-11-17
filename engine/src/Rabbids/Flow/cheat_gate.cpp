@@ -3,7 +3,7 @@
 #include "Rabbids/Flow/basic_global.h"
 #include "Rabbids/UserInterface/Menus/debug_input.h"
 #include "Rabbids/Flow/Universe.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Puppet/Puppet.h"
 
 namespace Rabbids {

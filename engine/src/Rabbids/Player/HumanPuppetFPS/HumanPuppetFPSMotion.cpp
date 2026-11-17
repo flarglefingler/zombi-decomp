@@ -7,7 +7,7 @@
 #include "Rabbids/Entity/Entity.h"
 #include "Rabbids/Managers/gmat_manager.h"
 #include "Rabbids/Effects/WeatherManager.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Library/Random.h"
 #include "Gear/Logging/DebugSwitches.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"

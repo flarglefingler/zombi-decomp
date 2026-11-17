@@ -14,7 +14,7 @@
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Effects/MatAnimGroup.h"
 #include "Rabbids/Gameplay/nav_geometry_ghost.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 
 namespace Rabbids {
 

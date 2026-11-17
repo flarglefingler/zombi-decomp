@@ -119,7 +119,7 @@ path	docs/after-finishing/cleanup-plan.md	engine/src/rabbids/player
 path	docs/after-finishing/cleanup-plan.md	engine/src/rabbids/player/HumanPuppetFPSMotion.cpp
 path	docs/after-finishing/cleanup-plan.md	engine/src/rabbids/player/playable_actor/PlayableActor.cpp
 path	docs/after-finishing/cleanup-plan.md	engine/src/rabbids/player/playable_actor/playable_actor.h
-path	docs/after-finishing/cleanup-plan.md	engine/src/rabbids/player/player_manager_keys.cpp
+path	docs/after-finishing/cleanup-plan.md	engine/src/rabbids/player/PlayerManagerInput.cpp
 path	docs/after-finishing/cleanup-plan.md	engine/src/rabbids/reflx
 path	docs/after-finishing/cleanup-plan.md	engine/src/rabbids/save
 path	docs/after-finishing/cleanup-plan.md	engine/src/rabbids/weapons/weapon_entity.h

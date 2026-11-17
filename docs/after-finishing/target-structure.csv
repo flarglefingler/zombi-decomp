@@ -1767,38 +1767,38 @@ engine/src/rabbids/player/playable_actor/playable_actor_behaviours.cpp,engine/sr
 engine/src/rabbids/player/playable_actor/playable_actor_blood.cpp,engine/src/Rabbids/Player/PlayableActor/PlayableActorHealth.cpp,move,,Rabbids,merged in wave 4 (merge 2/6)
 engine/src/rabbids/player/playable_actor/playable_actor_breath.cpp,engine/src/Rabbids/Player/PlayableActor/PlayableActor.cpp,move,,Rabbids,merged in wave 4 (merge 4/5)
 engine/src/rabbids/player/playable_actor/playable_actor_burn.cpp,engine/src/Rabbids/Player/PlayableActor/PlayableActor.cpp,move,,Rabbids,merged in wave 4 (merge 3/5)
-engine/src/rabbids/player/playable_actor/playable_actor_drop.cpp,engine/src/Rabbids/Player/PlayableActor/PlayableActorWeapons.cpp,merge-into,Player/PlayableActor/PlayableActorWeapons,Rabbids,merge 2/2
-engine/src/rabbids/player/playable_actor/playable_actor_explore.cpp,engine/src/Rabbids/Player/PlayableActor/PlayableActorSenses.cpp,merge-into,Player/PlayableActor/PlayableActorSenses,Rabbids,merge 2/2
-engine/src/rabbids/player/playable_actor/playable_actor_flash_light.cpp,engine/src/Rabbids/Player/PlayableActor/PlayableActorFlashLight.cpp,merge-into,Player/PlayableActor/PlayableActorFlashLight,Rabbids,
+engine/src/rabbids/player/playable_actor/playable_actor_drop.cpp,engine/src/Rabbids/Player/PlayableActor/PlayableActorWeapons.cpp,move,,Rabbids,merged in wave 4 (merge 2/2)
+engine/src/rabbids/player/playable_actor/playable_actor_explore.cpp,engine/src/Rabbids/Player/PlayableActor/PlayableActorSenses.cpp,move,,Rabbids,merged in wave 4 (merge 2/2)
+engine/src/rabbids/player/playable_actor/playable_actor_flash_light.cpp,engine/src/Rabbids/Player/PlayableActor/PlayableActorFlashLight.cpp,move,,Rabbids,merged in wave 4 ()
 engine/src/rabbids/player/playable_actor/playable_actor_health.cpp,engine/src/Rabbids/Player/PlayableActor/PlayableActorHealth.cpp,move,,Rabbids,merged in wave 4 (merge 1/6)
 engine/src/rabbids/player/playable_actor/playable_actor_hit_indicators.cpp,engine/src/Rabbids/Player/PlayableActor/PlayableActorHealth.cpp,move,,Rabbids,merged in wave 4 (merge 3/6)
-engine/src/rabbids/player/playable_actor/playable_actor_hud.cpp,engine/src/Rabbids/Player/PlayableActor/PlayableActorHud.cpp,merge-into,Player/PlayableActor/PlayableActorHud,Rabbids,
-engine/src/rabbids/player/playable_actor/playable_actor_interaction.cpp,engine/src/Rabbids/Player/PlayableActor/PlayableActorSenses.cpp,merge-into,Player/PlayableActor/PlayableActorSenses,Rabbids,merge 1/2
-engine/src/rabbids/player/playable_actor/playable_actor_inventory.cpp,engine/src/Rabbids/Player/PlayableActor/PlayableActorInventory.cpp,merge-into,Player/PlayableActor/PlayableActorInventory,Rabbids,merge 2/2
-engine/src/rabbids/player/playable_actor/playable_actor_landing.cpp,engine/src/Rabbids/Player/PlayableActor/PlayableActorPuppets.cpp,merge-into,Player/PlayableActor/PlayableActorPuppets,Rabbids,merge 2/4
-engine/src/rabbids/player/playable_actor/playable_actor_puppets.cpp,engine/src/Rabbids/Player/PlayableActor/PlayableActorPuppets.cpp,merge-into,Player/PlayableActor/PlayableActorPuppets,Rabbids,merge 1/4
-engine/src/rabbids/player/playable_actor/playable_actor_reload.cpp,engine/src/Rabbids/Player/PlayableActor/PlayableActorInventory.cpp,merge-into,Player/PlayableActor/PlayableActorInventory,Rabbids,merge 1/2
-engine/src/rabbids/player/playable_actor/playable_actor_reset.cpp,engine/src/Rabbids/Player/PlayableActor/PlayableActorPuppets.cpp,merge-into,Player/PlayableActor/PlayableActorPuppets,Rabbids,merge 3/4
+engine/src/rabbids/player/playable_actor/playable_actor_hud.cpp,engine/src/Rabbids/Player/PlayableActor/PlayableActorHud.cpp,move,,Rabbids,merged in wave 4 ()
+engine/src/rabbids/player/playable_actor/playable_actor_interaction.cpp,engine/src/Rabbids/Player/PlayableActor/PlayableActorSenses.cpp,move,,Rabbids,merged in wave 4 (merge 1/2)
+engine/src/rabbids/player/playable_actor/playable_actor_inventory.cpp,engine/src/Rabbids/Player/PlayableActor/PlayableActorInventory.cpp,move,,Rabbids,merged in wave 4 (merge 2/2)
+engine/src/rabbids/player/playable_actor/playable_actor_landing.cpp,engine/src/Rabbids/Player/PlayableActor/PlayableActorPuppets.cpp,move,,Rabbids,merged in wave 4 (merge 2/4)
+engine/src/rabbids/player/playable_actor/playable_actor_puppets.cpp,engine/src/Rabbids/Player/PlayableActor/PlayableActorPuppets.cpp,move,,Rabbids,merged in wave 4 (merge 1/4)
+engine/src/rabbids/player/playable_actor/playable_actor_reload.cpp,engine/src/Rabbids/Player/PlayableActor/PlayableActorInventory.cpp,move,,Rabbids,merged in wave 4 (merge 1/2)
+engine/src/rabbids/player/playable_actor/playable_actor_reset.cpp,engine/src/Rabbids/Player/PlayableActor/PlayableActorPuppets.cpp,move,,Rabbids,merged in wave 4 (merge 3/4)
 engine/src/rabbids/player/playable_actor/playable_actor_shakes.cpp,engine/src/Rabbids/Player/PlayableActor/PlayableActorHealth.cpp,move,,Rabbids,merged in wave 4 (merge 6/6)
 engine/src/rabbids/player/playable_actor/playable_actor_spit_screen.cpp,engine/src/Rabbids/Player/PlayableActor/PlayableActorHealth.cpp,move,,Rabbids,merged in wave 4 (merge 4/6)
-engine/src/rabbids/player/playable_actor/playable_actor_stimuli.cpp,engine/src/Rabbids/Player/PlayableActor/PlayableActorPuppets.cpp,merge-into,Player/PlayableActor/PlayableActorPuppets,Rabbids,merge 4/4
+engine/src/rabbids/player/playable_actor/playable_actor_stimuli.cpp,engine/src/Rabbids/Player/PlayableActor/PlayableActorPuppets.cpp,move,,Rabbids,merged in wave 4 (merge 4/4)
 engine/src/rabbids/player/playable_actor/playable_actor_water_screen.cpp,engine/src/Rabbids/Player/PlayableActor/PlayableActorHealth.cpp,move,,Rabbids,merged in wave 4 (merge 5/6)
-engine/src/rabbids/player/playable_actor/playable_actor_weapon.cpp,engine/src/Rabbids/Player/PlayableActor/PlayableActorWeapons.cpp,merge-into,Player/PlayableActor/PlayableActorWeapons,Rabbids,merge 1/2
-engine/src/rabbids/player/player_cameras.cpp,engine/src/Rabbids/Player/PlayerManager/PlayerManager.cpp,merge-into,Player/PlayerManager/PlayerManager,Rabbids,merge 2/3
+engine/src/rabbids/player/playable_actor/playable_actor_weapon.cpp,engine/src/Rabbids/Player/PlayableActor/PlayableActorWeapons.cpp,move,,Rabbids,merged in wave 4 (merge 1/2)
+engine/src/rabbids/player/player_cameras.cpp,engine/src/Rabbids/Player/PlayerManager/PlayerManager.cpp,move,,Rabbids,merged in wave 4 (merge 2/3)
 engine/src/rabbids/player/player_controller.cpp,engine/src/Rabbids/Player/PlayerController/PlayerController.cpp,move,,Rabbids,
 engine/src/rabbids/player/player_controller.h,engine/src/Rabbids/Player/PlayerController/PlayerController.h,move,,Rabbids,
 engine/src/rabbids/player/player_controller_look.cpp,engine/src/Rabbids/Player/PlayerController/PlayerControllerLook.cpp,move,,Rabbids,
 engine/src/rabbids/player/player_controller_weapon.cpp,engine/src/Rabbids/Player/PlayerController/PlayerControllerWeapon.cpp,move,,Rabbids,
-engine/src/rabbids/player/player_drc_level.cpp,engine/src/Rabbids/Player/PlayerManager/PlayerManager.cpp,merge-into,Player/PlayerManager/PlayerManager,Rabbids,merge 3/3
-engine/src/rabbids/player/player_items_seen.cpp,engine/src/Rabbids/Player/PlayerManager/PlayerManagerLists.cpp,merge-into,Player/PlayerManager/PlayerManagerLists,Rabbids,merge 1/3
-engine/src/rabbids/player/player_manager.cpp,engine/src/Rabbids/Player/PlayerManager/PlayerManager.cpp,merge-into,Player/PlayerManager/PlayerManager,Rabbids,merge 1/3
-engine/src/rabbids/player/player_manager.h,engine/src/Rabbids/Player/PlayerManager/PlayerManager.h,split,,Rabbids,"989 lines, 16 types: the manager and its record types split in two (wave 4)"
-engine/src/rabbids/player/player_manager_cinematic.cpp,engine/src/Rabbids/Player/PlayerManager/PlayerManagerLists.cpp,merge-into,Player/PlayerManager/PlayerManagerLists,Rabbids,merge 3/3
-engine/src/rabbids/player/player_manager_item_discovery.cpp,engine/src/Rabbids/Player/PlayerManager/PlayerManagerLists.cpp,merge-into,Player/PlayerManager/PlayerManagerLists,Rabbids,merge 2/3
-engine/src/rabbids/player/player_manager_keys.cpp,engine/src/Rabbids/Player/PlayerManager/PlayerManagerInput.cpp,merge-into,Player/PlayerManager/PlayerManagerInput,Rabbids,merge 1/3
-engine/src/rabbids/player/player_manager_minimap.cpp,engine/src/Rabbids/Player/PlayerManager/PlayerManagerMiniMap.cpp,merge-into,Player/PlayerManager/PlayerManagerMiniMap,Rabbids,
-engine/src/rabbids/player/player_manager_pad.cpp,engine/src/Rabbids/Player/PlayerManager/PlayerManagerInput.cpp,merge-into,Player/PlayerManager/PlayerManagerInput,Rabbids,merge 2/3
-engine/src/rabbids/player/player_manager_touch.cpp,engine/src/Rabbids/Player/PlayerManager/PlayerManagerInput.cpp,merge-into,Player/PlayerManager/PlayerManagerInput,Rabbids,merge 3/3
+engine/src/rabbids/player/player_drc_level.cpp,engine/src/Rabbids/Player/PlayerManager/PlayerManager.cpp,move,,Rabbids,merged in wave 4 (merge 3/3)
+engine/src/rabbids/player/player_items_seen.cpp,engine/src/Rabbids/Player/PlayerManager/PlayerManagerLists.cpp,move,,Rabbids,merged in wave 4 (merge 1/3)
+engine/src/rabbids/player/player_manager.cpp,engine/src/Rabbids/Player/PlayerManager/PlayerManager.cpp,move,,Rabbids,merged in wave 4 (merge 1/3)
+engine/src/rabbids/player/player_manager.h,engine/src/Rabbids/Player/PlayerManager/PlayerManager.h,move,,Rabbids,"the manager; its action ids, options and Player records are PlayerManagerState.h (wave 4, 4.3b)"
+engine/src/rabbids/player/player_manager_cinematic.cpp,engine/src/Rabbids/Player/PlayerManager/PlayerManagerLists.cpp,move,,Rabbids,merged in wave 4 (merge 3/3)
+engine/src/rabbids/player/player_manager_item_discovery.cpp,engine/src/Rabbids/Player/PlayerManager/PlayerManagerLists.cpp,move,,Rabbids,merged in wave 4 (merge 2/3)
+engine/src/rabbids/player/player_manager_keys.cpp,engine/src/Rabbids/Player/PlayerManager/PlayerManagerInput.cpp,move,,Rabbids,merged in wave 4 (merge 1/3)
+engine/src/rabbids/player/player_manager_minimap.cpp,engine/src/Rabbids/Player/PlayerManager/PlayerManagerMiniMap.cpp,move,,Rabbids,merged in wave 4 ()
+engine/src/rabbids/player/player_manager_pad.cpp,engine/src/Rabbids/Player/PlayerManager/PlayerManagerInput.cpp,move,,Rabbids,merged in wave 4 (merge 2/3)
+engine/src/rabbids/player/player_manager_touch.cpp,engine/src/Rabbids/Player/PlayerManager/PlayerManagerInput.cpp,move,,Rabbids,merged in wave 4 (merge 3/3)
 engine/src/rabbids/projectiles/effect_base.cpp,engine/src/Rabbids/Weapons/Projectiles/Effect_Base.cpp,merge-into,Weapons/Projectiles/Effect_Base,Rabbids,merge 1/3
 engine/src/rabbids/projectiles/effect_base.h,engine/src/Rabbids/Weapons/Projectiles/Effect_Base.h,merge-into,Weapons/Projectiles/Effect_Base,Rabbids,merge 1/3
 engine/src/rabbids/projectiles/effect_bullet_impact.cpp,engine/src/Rabbids/Weapons/Projectiles/Effect_Base.cpp,merge-into,Weapons/Projectiles/Effect_Base,Rabbids,merge 3/3; file=Effect_BulletImpact.cpp
@@ -1952,8 +1952,8 @@ engine/src/rabbids/weapons/weapon_puppet_cartridges.cpp,engine/src/Rabbids/Weapo
 engine/src/rabbids/weapons/weapon_puppet_idle.cpp,engine/src/Rabbids/Weapons/Weapon_Puppet.cpp,merge-into,Weapons/Weapon_Puppet,Rabbids,merge 4/4
 engine/src/rabbids/weapons/weapon_stats.cpp,engine/src/Rabbids/Weapons/WeaponUpgrades.cpp,merge-into,Weapons/WeaponUpgrades,Rabbids,merge 2/4
 engine/src/rabbids/weapons/weapon_stats.h,engine/src/Rabbids/Weapons/WeaponUpgrades.h,merge-into,Weapons/WeaponUpgrades,Rabbids,merge 2/4
-engine/src/rabbids/player/playable_actor/playable_actor.h,engine/src/Rabbids/Player/PlayableActor/PlayableActorState.h,split,,Rabbids,"1,238 lines: the class interface and the state records it owns split in two (wave 4)"
-engine/src/rabbids/player/player_manager.h,engine/src/Rabbids/Player/PlayerManager/PlayerManagerState.h,split,,Rabbids,"989 lines, 16 types: the manager and its record types split in two (wave 4)"
+engine/src/Rabbids/Player/PlayableActor/PlayableActorState.h,engine/src/Rabbids/Player/PlayableActor/PlayableActorState.h,move,,Rabbids,new in wave 4 (4.3a): the records split off PlayableActor.h
+engine/src/Rabbids/Player/PlayerManager/PlayerManagerState.h,engine/src/Rabbids/Player/PlayerManager/PlayerManagerState.h,move,,Rabbids,new in wave 4 (4.3b): the action ids and records split off PlayerManager.h
 engine/src/Gear/Core/PerfReport.cpp,engine/src/Gear/Core/PerfReport.cpp,move,,Gear,new in wave 3 (the diagnostics layer)
 engine/src/Gear/Logging/DebugSwitchTable.cpp,engine/src/Gear/Logging/DebugSwitchTable.cpp,move,,Gear,new in wave 3 (the diagnostics layer)
 engine/src/Gear/Logging/Trace.cpp,engine/src/Gear/Logging/Trace.cpp,move,,Gear,new in wave 3 (the diagnostics layer)

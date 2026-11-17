@@ -10,7 +10,7 @@
 #include "Rabbids/Camera/ViewportManager.h"
 #include "Rabbids/Effects/WeatherManager.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/UserInterface/StringStruct.h"
 #include "Rabbids/Reflection/Tuning.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"

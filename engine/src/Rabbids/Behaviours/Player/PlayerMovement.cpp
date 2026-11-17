@@ -6,7 +6,7 @@
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Entity/EntityCommand.h"
 #include "Rabbids/Math/Curves.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Math/Vector.h"
 #include "Rabbids/Puppet/HumanPuppet.h"
 

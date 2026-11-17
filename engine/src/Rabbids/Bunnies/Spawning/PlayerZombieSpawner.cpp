@@ -16,7 +16,7 @@
 #include "Rabbids/Entity/EntityManager.h"
 #include "Rabbids/Flow/score_manager.h"
 #include "Rabbids/Puppet/Outfits/Shape_Manager.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Reflection/Tuning.h"
 #include "Rabbids/Managers/GameManager.h"

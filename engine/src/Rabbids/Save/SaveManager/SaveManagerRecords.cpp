@@ -4,7 +4,7 @@
 #include <ctime>
 #include "Gear/Bytes.h"
 #include "Rabbids/Library/Interfaces.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 
 namespace Rabbids {
 

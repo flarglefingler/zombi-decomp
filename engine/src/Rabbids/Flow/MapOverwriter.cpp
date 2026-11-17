@@ -12,7 +12,7 @@
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Flow/level_manager.h"
 #include "Rabbids/Effects/WeatherManager.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 
 namespace Rabbids {
 

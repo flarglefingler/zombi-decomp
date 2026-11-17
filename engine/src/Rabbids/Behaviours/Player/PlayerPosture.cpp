@@ -23,7 +23,7 @@
 #include "Rabbids/UserInterface/Hud/Hud.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Managers/GameManager.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 
 // PlayerPosture (source): the four posture behaviours of the player (see PlayerPosture.h for what each one does).
 //   BehaviourCrouchIn  (0x45)  walks into the crouch area and starts the crouch

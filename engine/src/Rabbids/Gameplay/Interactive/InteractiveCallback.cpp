@@ -11,7 +11,7 @@
 #include "Rabbids/Gameplay/Loot/loot_trace.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Math/Matrix.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Reflection/Tuning.h"
 #include "Rabbids/Math/Vector.h"
 

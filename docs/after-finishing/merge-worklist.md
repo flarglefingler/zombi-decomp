@@ -291,6 +291,8 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 Batches (about 50 sources each, cut between groups): **4.3a** (33 sources: `GPE_TorchLight`, `Inventory`, `PadRumble`, `HumanPuppetFPS`, `HumanPuppetFPSArms`, `HumanPuppetFPSMotion`, ...); **4.3b** (26 sources: `PlayableActorWeapons`, `PlayableActorSenses`, `PlayableActorFlashLight`, `PlayableActorHud`, `PlayableActorInventory`, `PlayableActorPuppets`, ...).
 
+**Status (4.3b merged, 2026-11-17)**: `PlayableActorWeapons`, `PlayableActorSenses`, `PlayableActorFlashLight`, `PlayableActorHud`, `PlayableActorInventory`, `PlayableActorPuppets`, `PlayerManager` (+ `PlayerManagerState.h`), `PlayerManagerLists`, `PlayerManagerInput` and `PlayerManagerMiniMap` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "4.3b").
+
 **Status (4.3a merged and rewritten, 2026-11-17)**: `Inventory`, `PadRumble`, `GPE_TorchLight`, `HumanPuppetFPS`, `HumanPuppetFPSArms`, `HumanPuppetFPSMotion`, `HumanPuppetThird`, `PlayableActor` and `PlayableActorHealth` are merged and rewritten ([cleanup-plan.md](cleanup-plan.md) section 12, "4.3a"); the old `playable_actor` header is `PlayableActor.h` and its records are `PlayableActorState.h`. **`human_puppet_fps_hand_ik` is in `HumanPuppetFPS`, not `HumanPuppetFPSArms`** (the arms are built with `-ffp-contract=off`, the hand IK inlines header functions that must stay fused).
 
 Groups (the folder is the target's folder; a file that only moves is not listed):
@@ -322,20 +324,20 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 |---|---|---|---|
 | `PlayableActor` | 730 | `playable_actor` 447; `playable_actor_attacked` 107; `playable_actor_behaviours` 34; `playable_actor_breath` 119; `playable_actor_burn` 23 | done (4.3a, merge); the header is `PlayableActor.h` + `PlayableActorState.h` (the three plain records) |
 | `PlayableActorHealth` | 790 | `playable_actor_blood` 166; `playable_actor_health` 260; `playable_actor_hit_indicators` 119; `playable_actor_shakes` 59; `playable_actor_spit_screen` 49; `playable_actor_water_screen` 137 | done (4.3a, merge) |
-| `PlayableActorWeapons` | 674 | `playable_actor_drop` 145; `playable_actor_weapon` 529 |  |
-| `PlayableActorSenses` | 448 | `playable_actor_explore` 298; `playable_actor_interaction` 150 |  |
-| `PlayableActorInventory` | 468 | `playable_actor_inventory` 199; `playable_actor_reload` 269 |  |
-| `PlayableActorPuppets` | 653 | `playable_actor_landing` 78; `playable_actor_puppets` 298; `playable_actor_reset` 201; `playable_actor_stimuli` 76 |  |
+| `PlayableActorWeapons` | 674 | `playable_actor_drop` 145; `playable_actor_weapon` 529 | done (4.3b, merge) |
+| `PlayableActorSenses` | 448 | `playable_actor_explore` 298; `playable_actor_interaction` 150 | done (4.3b, merge) |
+| `PlayableActorInventory` | 468 | `playable_actor_inventory` 199; `playable_actor_reload` 269 | done (4.3b, merge) |
+| `PlayableActorPuppets` | 653 | `playable_actor_landing` 78; `playable_actor_puppets` 298; `playable_actor_reset` 201; `playable_actor_stimuli` 76 | done (4.3b, merge); a mixed `-ffp-contract=off` group that compiles equal |
 | `PlayableActorState` | 46 | (the records `MoveTweakData`, `RotationTweakData`, `ControlInput` of the old `playable_actor` header) | done (4.3a): the nested records stay in the class |
 
 `Rabbids/Player/PlayerManager/`
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `PlayerManager` | 1083 | `player_cameras` 42; `player_drc_level` 24; `player_manager` 1017 | split into parts |
-| `PlayerManagerLists` | 347 | `player_items_seen` 118; `player_manager_cinematic` 204; `player_manager_item_discovery` 25 |  |
-| `PlayerManagerInput` | 1138 | `player_manager_keys` 372; `player_manager_pad` 333; `player_manager_touch` 433 | 1138 lines in one file |
-| `PlayerManagerState` |  |  | split into parts |
+| `PlayerManager` | 1083 | `player_cameras` 42; `player_drc_level` 24; `player_manager` 1017 | done (4.3b, merge); the header is `PlayerManager.h` + `PlayerManagerState.h` |
+| `PlayerManagerLists` | 347 | `player_items_seen` 118; `player_manager_cinematic` 204; `player_manager_item_discovery` 25 | done (4.3b, merge) |
+| `PlayerManagerInput` | 1138 | `player_manager_keys` 372; `player_manager_pad` 333; `player_manager_touch` 433 | done (4.3b, merge); 1126 lines in one file |
+| `PlayerManagerState` | 192 | (the `action` ids, `Options` and `Player` of the old `player_manager` header) | done (4.3b): the nested records stay in the manager |
 
 ### 4.4 Weapons, Effects, Camera
 

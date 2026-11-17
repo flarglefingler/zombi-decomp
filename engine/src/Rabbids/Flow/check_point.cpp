@@ -5,7 +5,7 @@
 
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Flow/level_manager.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Gear/Logging/Trace.h"
 
 namespace Rabbids {

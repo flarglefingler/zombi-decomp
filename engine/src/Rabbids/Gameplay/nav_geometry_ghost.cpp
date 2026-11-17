@@ -3,7 +3,7 @@
 #include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Gameplay/Scanner/ScannerPickable.h"
 #include "Rabbids/Library/Interfaces.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Reflection/Tuning.h"
 
 namespace Rabbids {

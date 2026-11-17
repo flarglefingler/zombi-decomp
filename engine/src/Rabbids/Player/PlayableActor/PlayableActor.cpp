@@ -11,7 +11,7 @@
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/HumanPuppetThird/HumanPuppetThird.h"
 #include "Rabbids/Library/Interfaces.h"
-#include "Rabbids/Player/PlayerManager/player_manager.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Reflection/Tuning.h"
 #include "Rabbids/Math/Vector.h"
 #include "Rabbids/Behaviours/Player/PlayerArms.h"
@@ -238,7 +238,7 @@ PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor.base("rabbi
     shootMaxInputInteraction_ = tuning.f("m_Shoot_MaxInputTimeWhenInteraction");              // +0x828
     footkickMaxInputInteraction_ = tuning.f("m_Footkick_MaxInputTimeWhenInteraction");        // +0x84C
 
-    // The HUD's (playable_actor_hud.cpp)
+    // The HUD's (PlayableActorHud.cpp)
     m_Aiming_CrosshairActivate = tuning.b("m_Aiming_CrosshairActivate");            // +0x8C4
     m_HitScreen_Duration = tuning.f("m_HitScreen_Duration");                        // +0x900
     m_VomitoScreen_Duration = tuning.f("m_VomitoScreen_Duration");                  // +0x904
