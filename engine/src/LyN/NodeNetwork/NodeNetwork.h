@@ -6,11 +6,12 @@
 #include "Objects/modifier.h"
 #include "Abi/Handles.h"
 
-// NodeNetwork (header): Link, Node, Modifier.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   modifier.h                         Link, Node, Modifier
-//   natives.h                          (no class of its own)
+// NodeNetwork (header): the NET modifier (component class 5), a graph of objects, and its AI natives.
+//   Link / Node           one directed edge (target rank, capacity) and one node (its object, its edges)
+//   Modifier              the NET modifier: loads the graph, finds a node's object and the route between two nodes
+//   NET_* natives         the four script natives of the AI function table that read it
+// Docs: docs/gameplay/zombies.md (Ladders), docs/deviations.md T72 (the routes not mirrored).
+// Was: modifier.h / modifier.cpp (the NET node-network modifier), natives.h / natives.cpp (the NET natives).
 
 namespace LyN::NodeNetwork {
 
@@ -44,6 +45,7 @@ private:
     std::vector<Node> nodes_;
 };
 
+// The AI function table's natives (data/abi_map.csv): they take the NET modifier as the MDF handle.
 i64 NET_GetNodeCount(MDF* network);
 OBJ* NET_NodeGetObj(MDF* network, i64 rank);
 void NET_NodeGetPos(MDF* network, i64 rank, Gear::Vec3* out);

@@ -19,8 +19,39 @@
 #include "World/Objects.h"
 #include "Gear/Logging/Trace.h"
 
+// The animation track (type 17, 0x841F30): the cue's track list played on the bound object's skeleton, blended from
+// the previous cue's list over the cue's blend frames, with the sounds its signals start and, when the cue asks for
+// it, the magic box's root motion moved onto the object. Two file-local helpers evaluate a list's pose at a time
+// (animationPose) and blend two poses (animationBlend).
+// Was: TracksAnimation.h / TracksAnimation.cpp (this file only keeps its name; nothing was folded into it).
+// Specs: docs/formats/animation.md, docs/formats/video.md (the shipped video TRLs' sound signals).
+
 namespace LyN::Events {
 namespace {
+
+// The cue's payload (0x841F30), 17 bytes: the spec flags (u16), then the fields below.
+constexpr size_t kAnimationPayloadSize = 17;        // the payload's size in bytes
+constexpr size_t kSpecFlagsOffset = 0;              // the cue's spec flags (u16)
+constexpr size_t kBlendFramesOffset = 3;            // the blend length in frames (u16)
+constexpr size_t kResourceOffset = 5;               // the track list's resource key (u32, resolved by keyAt)
+constexpr size_t kPreviousElapsedFramesOffset = 9;  // [I] the frames the previous cue had run (u16)
+constexpr size_t kStartFrameOffset = 11;            // the start frame (u16)
+constexpr size_t kFrequencyOffset = 13;             // the cue frequency (f32)
+constexpr u16 kSpecFlagRootMotion = 4;              // the magic box moves the bound object
+
+// The cue record's flags and the transport's per-track state flags (Transport.cpp).
+constexpr u16 kCueFlagInactive = 2;       // [I] such a cue carries no animation (the transport skips flags & 6)
+constexpr u16 kTrackStateCueApplied = 4;  // set once the track's cue has been applied
+
+// 0x841F30: the time within the list is less its duration while it passes it by more than 0.0001
+constexpr f32 kListEndTolerance = 0.0001f;
+constexpr f32 kMinimumLoopDuration = 1e-7f;  // [I] a list no longer than this is not looped
+
+// The type-1 (sound) signals (0x84BDA0) and their flags (0xCB0534).
+constexpr u32 kSignalTypeSound = 1;
+constexpr u32 kSignalFlagStopOnOut = 2;  // m_flags bit 1: the sound stops when the signal ends
+
+constexpr int kMatrixElements = 16;  // the elements of a 4x4 matrix
 
 void animationPose(const LyN::EdgeAnimation::AnimationTrackList& list, const LyN::Skeleton::Skeleton& skeleton,
                    f32 time, std::vector<Gear::Mat4>& locals, std::vector<Gear::Mat4>& owners) {
@@ -30,23 +61,25 @@ void animationPose(const LyN::EdgeAnimation::AnimationTrackList& list, const LyN
     // 0x841F30 (its loops for the cue's list and for the blend's previous one): the time
     // less the list's duration while it passes it by more than 0.0001, then kept within
     // [0, duration]. A cue as long as its list ends on the list's last frame, not its first.
-    if (duration > 1e-7f) {
-        while (duration + 0.0001f < time) time -= duration;
+    if (duration > kMinimumLoopDuration) {
+        while (duration + kListEndTolerance < time) time -= duration;
     }
 
     time = std::clamp(time, 0.0f, duration);
     const LyN::EdgeAnimation::Leaf leaf{&list.animation(), list.animation().headerSize(), 0, time};
-    std::vector<LyN::EdgeAnimation::Matrix> l, o;
+    std::vector<LyN::EdgeAnimation::Matrix> edgeLocals, edgeOwners;
     LyN::EdgeAnimation::evaluate({}, std::span<const LyN::EdgeAnimation::Leaf>(&leaf, 1), *skeleton.edge(),
-                                 skeleton.parents(), l, o);
-    if (l.size() != skeleton.bones().size() || o.size() != l.size()) return;
-    locals.resize(l.size());
-    owners.resize(o.size());
-    for (size_t j = 0; j < l.size(); ++j)
-        for (int i = 0; i < 16; ++i) {
-            locals[j].m[i] = l[j][size_t(i)];
-            owners[j].m[i] = o[j][size_t(i)];
+                                 skeleton.parents(), edgeLocals, edgeOwners);
+    if (edgeLocals.size() != skeleton.bones().size() || edgeOwners.size() != edgeLocals.size()) return;
+
+    locals.resize(edgeLocals.size());
+    owners.resize(edgeOwners.size());
+    for (size_t j = 0; j < edgeLocals.size(); ++j) {
+        for (int i = 0; i < kMatrixElements; ++i) {
+            locals[j].m[i] = edgeLocals[j][size_t(i)];
+            owners[j].m[i] = edgeOwners[j][size_t(i)];
         }
+    }
 }
 
 // 0x841C70 blends each local bone's 3x3 through 0xB61D70, and its
@@ -60,8 +93,12 @@ void animationBlend(std::vector<Gear::Mat4>& locals, std::vector<Gear::Mat4>& ow
             LyN::Math::slerp(LyN::Math::matrixQuat(previous[j]), LyN::Math::matrixQuat(locals[j]), alpha));
         Gear::Mat4 blended = rotation;
 
-        for (int i = 0; i < 3; ++i) blended.at(i, 3) = previous[j].at(i, 3) * (1 - alpha) + locals[j].at(i, 3) * alpha;
+        for (int i = 0; i < 3; ++i) {
+            blended.at(i, 3) = previous[j].at(i, 3) * (1 - alpha) + locals[j].at(i, 3) * alpha;
+        }
+
         locals[j] = blended;
+
         const i32 father = skeleton.parents()[j];
         owners[j] = father < 0 ? blended : LyN::Math::mul(blended, owners[size_t(father)]);
     }
@@ -81,8 +118,8 @@ void animationBlend(std::vector<Gear::Mat4>& locals, std::vector<Gear::Mat4>& ow
 void AnimationTrack::rootMotionApply(EventModifier& event, size_t track, LyN::Objects::GameObject& target,
                                      const LyN::EdgeAnimation::AnimationTrackList& list,
                                      const LyN::EdgeAnimation::Skeleton& skeleton, f32 baseTime, f32 poseTime,
-                                     const Gear::Mat4& now) {
-    const bool first = !(event.transport().state(track).flags & 4);
+                                     const Gear::Mat4& poseMagicBox) {
+    const bool first = !(event.transport().state(track).flags & kTrackStateCueApplied);
     const f32 duration = list.duration();
     Gear::Mat4 held;
 
@@ -102,21 +139,26 @@ void AnimationTrack::rootMotionApply(EventModifier& event, size_t track, LyN::Ob
     // the player's advance (0x6E3940): its time plus the step, kept at the list's end
     playerTime_ = playerTime_ + (poseTime - playerTime_);
     if (duration < playerTime_) playerTime_ = duration;
-    const Gear::Mat4 move = LyN::Math::mul(now, base);
+
+    const Gear::Mat4 move = LyN::Math::mul(poseMagicBox, base);
     Gear::Mat4 object = target.matrix;  // 0xB652B0: the rotation rows, the translation, the w lanes
     object.m[3] = object.m[7] = object.m[11] = 0.0f;
     object.m[15] = 1.0f;
+
     const Gear::Mat4 placed = LyN::Math::mul(move, object);
     target.matrixSetM44(&placed);
-    magicBox_ = now;
+    magicBox_ = poseMagicBox;
     haveMagicBox_ = true;
 }
 
 void AnimationTrack::stopSounds(EventModifier& event) {
     // The in-flight signal records end: their sounds stop when the signal's m_flags has bit 1
-    if (LyN::Sound::System* sound = event.owner() ? event.owner()->world().eventSound() : nullptr)
-        for (const auto& [signal, instance] : sounds_)
-            if (signal->flags & 2) sound->stop(instance);
+    if (LyN::Sound::System* sound = event.owner() ? event.owner()->world().eventSound() : nullptr) {
+        for (const auto& [signal, instance] : sounds_) {
+            if (signal->flags & kSignalFlagStopOnOut) sound->stop(instance);
+        }
+    }
+
     sounds_.clear();
 }
 
@@ -140,22 +182,30 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
     // leaf onto the bound object's class-6 skeleton. The nine shipped
     // nonzero-blend cues evaluate the previous cue's TRL at its ending
     // time plus this cue's elapsed time, then blend the local bones.
+    // The whole routine stays one function, as the exe's 0x841F30 is (cutting the signal part into a step would
+    // change the compiled code).
     const EventComponent& file = event.component();
-    const EventTrackRef& ref = file.timeline.tracks[track];
-    if (cue >= ref.cues.size()) return;
-    const EventCueRef& key = ref.cues[cue];
-    if (key.flags & 2 || key.payloadSize != 17) return;
+    const EventTrackRef& trackRef = file.timeline.tracks[track];
+    if (cue >= trackRef.cues.size()) return;
+
+    const EventCueRef& cueRef = trackRef.cues[cue];
+    if (cueRef.flags & kCueFlagInactive || cueRef.payloadSize != kAnimationPayloadSize) return;
+
     LyN::Objects::GameObject* target = event.targetObject(track);
     if (!target) return;
-    auto* skeleton = dynamic_cast<LyN::Skeleton::Modifier*>(target->modifier(LyN::Skeleton::kComponent, 0));
-    if (!skeleton || !skeleton->skeleton().edge()) return;
+
+    auto* skeletonModifier = dynamic_cast<LyN::Skeleton::Modifier*>(target->modifier(LyN::Skeleton::kComponent, 0));
+    if (!skeletonModifier || !skeletonModifier->skeleton().edge()) return;
+
     LyN::World::Objects& world = event.owner()->world();
     const auto data = file.trackList.data();
-    const size_t p = key.payload;
-    const u16 blendFrames = Gear::readU16(data.data() + p + 3);
-    const u32 resource = file.trackList.keyAt(p + 5, Gear::readU32(data.data() + p + 5));
+    const size_t payload = cueRef.payload;
+    const u16 blendFrames = Gear::readU16(data.data() + payload + kBlendFramesOffset);
+    const u32 resource =
+        file.trackList.keyAt(payload + kResourceOffset, Gear::readU32(data.data() + payload + kResourceOffset));
 
     if (!resource) return;
+
     if (key_ != resource) {
         stopSounds(event);
         time_ = 0;
@@ -168,9 +218,11 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
 
     const LyN::EdgeAnimation::AnimationTrackList& list = *list_;
     if (!list.hasAnimation()) return;
-    const f32 frequency = Gear::readF32(data.data() + p + 13);
+
+    const f32 frequency = Gear::readF32(data.data() + payload + kFrequencyOffset);
     if (!(frequency > 0)) return;
-    const f32 start = f32(Gear::readU16(data.data() + p + 11)) * list.frameDelay();
+
+    const f32 start = f32(Gear::readU16(data.data() + payload + kStartFrameOffset)) * list.frameDelay();
     const f32 cueTime = event.transport().state(track).cueTime;
     const f32 time = (start / frequency + cueTime) * frequency;
 
@@ -181,7 +233,7 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
         time_ = 0;
     }
 
-    const auto& skel = skeleton->skeleton();
+    const auto& poseSkeleton = skeletonModifier->skeleton();
 
     // 0x841F30: the time within the list, less its duration while it passes it by more than 0.0001
     // (the cue's base time, its start frame's, then going to 0), then kept within [0, duration]
@@ -189,56 +241,68 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
     f32 baseTime = start;
     const f32 duration = list.duration();
 
-    if (duration > 1e-7f)
-        while (duration + 0.0001f < poseTime) {
+    if (duration > kMinimumLoopDuration) {
+        while (duration + kListEndTolerance < poseTime) {
             poseTime -= duration;
             baseTime = 0.0f;
         }
+    }
+
     poseTime = std::clamp(poseTime, 0.0f, duration);
-    std::vector<Gear::Mat4> l, o;
-    animationPose(list, skel, poseTime, l, o);
-    if (l.empty()) return;
+
+    std::vector<Gear::Mat4> poseLocals, poseOwners;
+    animationPose(list, poseSkeleton, poseTime, poseLocals, poseOwners);
+    if (poseLocals.empty()) return;
 
     // The cue's spec flag 4 (its payload's first u16, the cue record's +8): the magic box moves the object
-    const bool rootMotion = (Gear::readU16(data.data() + p) & 4) != 0;
-    const Gear::Mat4 magicBoxNow = l[0];  // before the blend: the exe puts the new list's back in local 0
+    const bool rootMotion = (Gear::readU16(data.data() + payload + kSpecFlagsOffset) & kSpecFlagRootMotion) != 0;
+    const Gear::Mat4 magicBoxNow = poseLocals[0];  // before the blend: the exe puts the new list's back in local 0
     const f32 blendDuration = f32(blendFrames) * file.timeline.frameDelay;
 
     if (blendDuration > 0 && cueTime < blendDuration && cue > 0) {
         // 0x841F30 reads the prior cue's resource, start frame, duration
         // and frequency. Its advancing old pose continues across the
         // transition until 0x841C70's per-bone blend reaches one.
-        const EventCueRef& previous = ref.cues[cue - 1];
-        if (!(previous.flags & 2) && previous.payloadSize == 17) {
-            const size_t q = previous.payload;
-            const u32 oldKey = file.trackList.keyAt(q + 5, Gear::readU32(data.data() + q + 5));
-            if (oldKey) {
-                if (previousKey_ != oldKey) {
-                    auto bytes = world.library().read(oldKey);
-                    if (!bytes) throw Gear::LoadError(Gear::format("EVE previous animation %08X is absent", oldKey));
+        const EventCueRef& previous = trackRef.cues[cue - 1];
+        if (!(previous.flags & kCueFlagInactive) && previous.payloadSize == kAnimationPayloadSize) {
+            const size_t previousPayload = previous.payload;
+            const u32 previousResource = file.trackList.keyAt(
+                previousPayload + kResourceOffset, Gear::readU32(data.data() + previousPayload + kResourceOffset));
+
+            if (previousResource) {
+                if (previousKey_ != previousResource) {
+                    auto bytes = world.library().read(previousResource);
+                    if (!bytes)
+                        throw Gear::LoadError(Gear::format("EVE previous animation %08X is absent", previousResource));
                     previousList_ = std::make_shared<const LyN::EdgeAnimation::AnimationTrackList>(
                         LyN::EdgeAnimation::AnimationTrackList::load(LyN::Resource::Resource(std::move(*bytes))));
-                    previousKey_ = oldKey;
+                    previousKey_ = previousResource;
                 }
 
-                const LyN::EdgeAnimation::AnimationTrackList& old = *previousList_;
-                const f32 oldFreq = Gear::readF32(data.data() + q + 13);
-                if (oldFreq > 0) {
-                    const f32 oldStart = f32(Gear::readU16(data.data() + q + 11)) * old.frameDelay();
-                    const f32 oldElapsed = f32(Gear::readU16(data.data() + q + 9)) * file.timeline.frameDelay;
-                    std::vector<Gear::Mat4> oldLocals, oldOwners;
+                const LyN::EdgeAnimation::AnimationTrackList& previousAnimation = *previousList_;
+                const f32 previousFrequency = Gear::readF32(data.data() + previousPayload + kFrequencyOffset);
+                if (previousFrequency > 0) {
+                    const f32 previousStart = f32(Gear::readU16(data.data() + previousPayload + kStartFrameOffset)) *
+                                              previousAnimation.frameDelay();
+                    const f32 previousElapsed =
+                        f32(Gear::readU16(data.data() + previousPayload + kPreviousElapsedFramesOffset)) *
+                        file.timeline.frameDelay;
+                    std::vector<Gear::Mat4> previousLocals, previousOwners;
 
-                    animationPose(old, skel, (oldStart / oldFreq + oldElapsed + cueTime) * oldFreq, oldLocals,
-                                  oldOwners);
-                    animationBlend(l, o, oldLocals, skel, cueTime / blendDuration);
+                    animationPose(previousAnimation, poseSkeleton,
+                                  (previousStart / previousFrequency + previousElapsed + cueTime) * previousFrequency,
+                                  previousLocals, previousOwners);
+                    animationBlend(poseLocals, poseOwners, previousLocals, poseSkeleton, cueTime / blendDuration);
                 }
             }
         }
     }
 
-    skeleton->poseSet(l, o);
-    skeleton->posedSet();
-    if (rootMotion) rootMotionApply(event, track, *target, list, *skel.edge(), baseTime, poseTime, magicBoxNow);
+    skeletonModifier->poseSet(poseLocals, poseOwners);
+    skeletonModifier->posedSet();
+    if (rootMotion) {
+        rootMotionApply(event, track, *target, list, *poseSkeleton.edge(), baseTime, poseTime, magicBoxNow);
+    }
 
     // 0x841F30 calls 0x6E92F0, which visits the TRL signal lists through
     // 0x6E3840/0x776E50. For each crossed type-1 sound, 0x835A10 invokes
@@ -248,49 +312,57 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
     // (0xBC68D0). The shipped video TRLs' sound signals all use rank 0,
     // bank 0 and channel 255.
     if (LyN::Sound::System* sound = world.eventSound(); sound && list.duration() > 0) {
-        const f32 oldTime = time_;
+        const f32 previousTime = time_;
         const f32 period = list.duration();
-        auto* kit = dynamic_cast<LyN::Sound::KitModifier*>(target->modifier(LyN::Sound::kComponentSoundKit, 0));
+        auto* kitModifier = dynamic_cast<LyN::Sound::KitModifier*>(target->modifier(LyN::Sound::kComponentSoundKit, 0));
 
-        for (const LyN::EdgeAnimation::SignalList& group : list.signalLists())
+        for (const LyN::EdgeAnimation::SignalList& group : list.signalLists()) {
             for (const LyN::EdgeAnimation::Signal& signal : group.signals) {
-                if (signal.type != 1) continue;
-                const i64 first = i64(std::floor(oldTime / period));
-                const i64 last = i64(std::floor(time / period));
-                for (i64 cycle = first; cycle <= last; ++cycle) {
+                if (signal.type != kSignalTypeSound) continue;
+
+                const i64 firstCycle = i64(std::floor(previousTime / period));
+                const i64 lastCycle = i64(std::floor(time / period));
+                for (i64 cycle = firstCycle; cycle <= lastCycle; ++cycle) {
                     const f32 begin = f32(cycle) * period + signal.time;
                     const f32 end = begin + signal.length;
-                    if (begin > time || oldTime >= end) continue; // 0x776E50
-                    auto it = sounds_.find(&signal);
-                    if (it == sounds_.end()) {
+                    if (begin > time || previousTime >= end) continue;  // 0x776E50
+
+                    auto playing = sounds_.find(&signal);
+                    if (playing == sounds_.end()) {
                         u32 instance = 0;
-                        if (kit && signal.id == 0) {
+                        if (kitModifier && signal.id == 0) {
                             LyN::Sound::PlayParams params;
                             params.positioned = true;
                             params.position = target->posGet();
-                            params.owner = LyN::Sound::modifierOwner(kit);
-                            for (int col = 0; col < 3; ++col)
-                                params.axes[col] = {target->matrix.at(0, col), target->matrix.at(1, col),
-                                                    target->matrix.at(2, col)};
-                            instance = sound->playKitItem(kit->kit(), signal.soundId, params, signal.soundBank);
+                            params.owner = LyN::Sound::modifierOwner(kitModifier);
+                            for (int axis = 0; axis < 3; ++axis) {
+                                params.axes[axis] = {target->matrix.at(0, axis), target->matrix.at(1, axis),
+                                                     target->matrix.at(2, axis)};
+                            }
+
+                            instance = sound->playKitItem(kitModifier->kit(), signal.soundId, params, signal.soundBank);
                             if (Gear::traceOn(Gear::Channel::Eve))
                                 Gear::trace(Gear::Channel::Eve,
                                             "EVE %08X animation sound track %zu item %u bank %u -> %u\n",
                                             event.fileKey(), track, signal.soundId, signal.soundBank, instance);
                         }
 
-                        it = sounds_.emplace(&signal, instance).first;
+                        playing = sounds_.emplace(&signal, instance).first;
                     }
 
                     if (end <= time) {
-                        if (signal.flags & 2) sound->stop(it->second);
-                        sounds_.erase(it);
-                    } else if (it->second)
-                        sound->setPosition(it->second, target->posGet());
+                        if (signal.flags & kSignalFlagStopOnOut) sound->stop(playing->second);
+                        sounds_.erase(playing);
+                    } else if (playing->second) {
+                        sound->setPosition(playing->second, target->posGet());
+                    }
                 }
             }
-        for (const auto& [signal, instance] : sounds_)
+        }
+
+        for (const auto& [signal, instance] : sounds_) {
             if (instance) sound->setPosition(instance, target->posGet());
+        }
     }
 
     time_ = time;

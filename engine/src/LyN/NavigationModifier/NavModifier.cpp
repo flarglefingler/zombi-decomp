@@ -15,74 +15,167 @@
 #include "Time/Time.h"
 #include "World/Objects.h"
 
-// NavModifier (source): see the parts below.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   NavModifier.cpp                    (no class of its own)
-//   NavFile.cpp                        (no class of its own)
-//   nmob.cpp                           (no class of its own)
-//   NavModifier.cpp                  (no class of its own)
-//   NavModifier.cpp              (no class of its own)
+// NavModifier (source): the navigation world modifier (class 0x50) and the navmesh mobile obstacle (class 0x51).
+//   parse / NavFile           reads a .nav (tag NAV_) down to the fields the engine keeps (0x76A690)
+//   Modifier                  loads a world's .nav files, hands their Pilot blobs to the navmesh manager, places the
+//                             meshes by the owner's matrix on AfterLoading and adds the navlinks on Attach
+//   parseNmob / Nmob          reads a .nmo (tag NMOB)
+//   NmobModifier              makes the Pilot actor of its object and keeps it placed (0x76C700, 0x76CA70)
+//   DelayedPlacement          decides when the actor's exact frame is pushed again (0x76CC10)
+// Docs: docs/formats/nav.md sections 2 to 4.
+// Was: NavModifier.cpp (the navigation world modifier, class 0x50), NavFile.cpp (the .nav reader), nmob.cpp
+// (the .nmo reader, class 0x51), nmob_modifier.cpp (the NMOB object modifier), delayed_placement.cpp (its
+// delayed placement).
 
 namespace LyN::NavigationModifier {
+
+namespace {
+
+// The header every modifier file starts with (0x6ECBB0): 0xC0DEC0DE, u16 4, u32 flags, u16 type, u16 id, u32 prefab.
+constexpr u32 kModifierMagic = 0xC0DEC0DE;
+
+// What follows the magic: version, flags, type, id, prefab.
+constexpr size_t kModifierHeaderRestSize = 2 + 4 + 2 + 2 + 4;
+
+// [I] The header's flags word: bit 0 is the modifier's applied state (NmobModifier::load passes it to appliedSet).
+constexpr u32 kHeaderFlagApplied = 1;
+
+// A world's .mdf lists a modifier with the role (index << 16) | class: the low half is the class.
+constexpr u32 kRoleClassMask = 0xFFFF;
+
+// The .nav versions (docs/formats/nav.md 2) at which a field appears (or, for kVersionNoLayerDummy, disappears).
+// The fields are read by 0x76A690 (loader, 0x76AFF8..0x76B639 for the layer descriptors).
+constexpr int kMinimumVersion = 6;           // older single-layer layouts are not read (none shipped)
+constexpr int kVersionNavlinkLayer = 2;      // the navlink's layer byte
+constexpr int kVersionTimeSlice = 3;         // m_DynNavmeshUpdateSuggestedTimeSlice
+constexpr int kVersionCapturedGeometry = 7;  // the captured navmesh geometry settings
+constexpr int kVersionCoverInfo = 8;         // the layer's generateCoverInfo
+constexpr int kVersionLayerWalls = 9;        // the layer's wall settings (numberOfwalls .. minNavmeshEdgeLength)
+constexpr int kVersionNavlinkKind = 9;       // the navlink's kind and position2
+constexpr int kVersionOwner = 10;            // the owner object reference
+constexpr int kVersionUseUntr = 11;          // the layer's useUNTR
+constexpr int kVersionPins = 11;             // the untraversable pins
+constexpr int kVersionMaster = 12;           // m_isMasterNavmesh
+constexpr int kVersionAreaNames = 14;        // the area names
+constexpr int kVersionNavlinks = 16;         // Attach adds the navlinks only from here (0x7691C0)
+constexpr int kVersionNoLayerDummy = 0x11;   // the layer's dummy word is gone from here
+
+// The sizes of what the reader skips (docs/formats/nav.md 2); every generation value is read and thrown away.
+constexpr size_t kWordSize = 4;                   // one u32 / f32 / bool word
+constexpr size_t kLayerBaseSize = 27 * 4;         // useThisLayer .. useWall
+constexpr size_t kLayerWallSettingsSize = 5 * 4;  // numberOfwalls .. minNavmeshEdgeLength
+constexpr size_t kLayerNameSize = 0x20;           // the layer's name (no label)
+constexpr size_t kReferenceSize = 4;              // one object reference
+constexpr size_t kPinSize = 12 + 12 + 4;          // position, normal, layer mask
+constexpr size_t kAreaNameSize = 0x20;            // char[32]
+
+// tileSize, mergeTiledMeshWhenPossible, usePhysicsModifiers, useColmapModifiers
+constexpr size_t kTileSettingsSize = 4 * 4;
+
+// m_NavLinkDefaultParams.uniDirectional, .type, mb_nextNavLinkId
+constexpr size_t kNavLinkDefaultParamsSize = 4 + 4 + 4;
+
+// The LyN navlinks (0x76B89E..0x76B9FC) are kept when their layer is below this (0x76B9DE).
+constexpr int kNavlinkLayerLimit = 8;
+
+// The NMOB's delayed placement compares the 3x3 basis and the translation of the two matrices (0x76C090).
+constexpr u32 kBasisSize = 3;              // axes and rows of the basis
+constexpr u32 kMatrixColumnStride = 4;     // a 4x4 matrix's axis starts every four values
+constexpr u32 kComparedMatrixValues = 15;  // all but the homogeneous bottom-right value (index 15)
+
+// NmobModifier::stateChange (vt+0x38, 0x76BE80): the flag that asks for the actor to be placed.
+constexpr u32 kStateChangePlace = 2;
+
+// CRT rand() answers 15 bits (0..0x7FFF): the range of a new actor id (0x76C080).
+constexpr u32 kCrtRandMask = 0x7FFF;
+
+Gear::Vec3 readVec3(LyN::Resource::Reader& reader) {
+    Gear::Vec3 vector;
+    vector.x = reader.readF32();
+    vector.y = reader.readF32();
+    vector.z = reader.readF32();
+
+    return vector;
+}
+
+const auto kSystemStart = std::chrono::steady_clock::now();
+bool gameClockStepped = false;
+
+f32 systemTime() {
+    // 0x462670: elapsed high-resolution wall-clock seconds since process startup.
+    // The platform replacement uses steady_clock instead of QueryPerformanceCounter.
+    if (gameClockStepped) return LyN::Time::TIME_Get();  // [I] test-only, see nmobClockStepped
+    return std::chrono::duration<f32>(std::chrono::steady_clock::now() - kSystemStart).count();
+}
+
+}  // namespace
+
+// The navigation world modifier (class 0x50)
 
 std::unique_ptr<Modifier> Modifier::load(const LyN::BigFile::Library& library, u32 key,
                                          LyN::Navigation::EditorImplementation& editor) {
     auto bytes = library.read(key);
     if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", key));
     const LyN::Resource::Resource resource(std::move(*bytes));
-    std::unique_ptr<Modifier> m(new Modifier(key, parse(resource), editor));
-    if (m->file_.owner) {
-        auto ownerBytes = library.read(m->file_.owner);
-        if (!ownerBytes) throw Gear::LoadError(Gear::format(".nav owner %08X is absent", m->file_.owner));
-        m->ownerTransform_ = LyN::Objects::parse(LyN::Resource::Resource(std::move(*ownerBytes))).transform.matrix();
+    std::unique_ptr<Modifier> modifier(new Modifier(key, parse(resource), editor));
+
+    if (modifier->file_.owner) {
+        auto ownerBytes = library.read(modifier->file_.owner);
+        if (!ownerBytes) throw Gear::LoadError(Gear::format(".nav owner %08X is absent", modifier->file_.owner));
+        modifier->ownerTransform_ =
+            LyN::Objects::parse(LyN::Resource::Resource(std::move(*ownerBytes))).transform.matrix();
     }
 
-    if (m->file_.available) {
+    if (modifier->file_.available) {
         // the Pilot blob through EditorInterface vt+0xC (after 0xBAC6F0)
-        LyN::Resource::Reader r(resource.data());
-        r.skip(m->file_.blobOffset);
-        if (!editor.loadBlob(r, &m->ids_))
+        LyN::Resource::Reader blobReader(resource.data());
+        blobReader.skip(modifier->file_.blobOffset);
+        if (!editor.loadBlob(blobReader, &modifier->ids_))
             Gear::logCoded("Pilot", Gear::Severity::Warning, 9015,
                            "navigation modifier $k%08X (%s): its Pilot blob stopped at a mesh refused", key,
                            library.nameOf(key).c_str());
     }
 
-    return m;
+    return modifier;
 }
 
 std::vector<std::unique_ptr<Modifier>> Modifier::loadWorld(const LyN::BigFile::Library& library, u32 worldKey,
                                                            LyN::Navigation::EditorImplementation& editor,
                                                            bool deferAttach) {
-    std::vector<std::unique_ptr<Modifier>> out;
+    std::vector<std::unique_ptr<Modifier>> modifiers;
     try {
         auto bytes = library.read(worldKey);
         if (!bytes) throw Gear::LoadError("not in the archives");
         const LyN::World::World world = LyN::World::parse(worldKey, LyN::Resource::Resource(std::move(*bytes)));
-        for (const LyN::Resource::Ref& ref : world.refs) {
-            auto mdf = library.read(ref.key);
-            if (!mdf) continue;
-            const LyN::Resource::Resource list(std::move(*mdf));
-            if (list.tag() != "MDF_") continue;
-            for (const LyN::Resource::Ref& m : list.refs()) {
-                if ((m.role & 0xFFFF) != kClass) continue;
+
+        for (const LyN::Resource::Ref& worldRef : world.refs) {
+            auto mdfBytes = library.read(worldRef.key);
+            if (!mdfBytes) continue;
+            const LyN::Resource::Resource modifierList(std::move(*mdfBytes));
+            if (modifierList.tag() != "MDF_") continue;
+
+            for (const LyN::Resource::Ref& modifierRef : modifierList.refs()) {
+                if ((modifierRef.role & kRoleClassMask) != kClass) continue;
                 try {
-                    out.push_back(load(library, m.key, editor));
-                } catch (const std::exception& e) {
-                    Gear::logCoded("Pilot", Gear::Severity::Warning, 9016, "navigation modifier $k%08X (%s): %s", m.key,
-                                   library.nameOf(m.key).c_str(), e.what());
+                    modifiers.push_back(load(library, modifierRef.key, editor));
+                } catch (const std::exception& error) {
+                    Gear::logCoded("Pilot", Gear::Severity::Warning, 9016, "navigation modifier $k%08X (%s): %s",
+                                   modifierRef.key, library.nameOf(modifierRef.key).c_str(), error.what());
                 }
             }
         }
-    } catch (const std::exception& e) {
+    } catch (const std::exception& error) {
         Gear::logCoded("Pilot", Gear::Severity::Warning, 9017, "world $k%08X (%s): %s", worldKey,
-                       library.nameOf(worldKey).c_str(), e.what());
+                       library.nameOf(worldKey).c_str(), error.what());
     }
 
-    for (auto& m : out) m->afterLoading();
-    if (!deferAttach)
-        for (auto& m : out) m->attach();
-    return out;
+    for (auto& modifier : modifiers) modifier->afterLoading();
+
+    if (!deferAttach) {
+        for (auto& modifier : modifiers) modifier->attach();
+    }
+
+    return modifiers;
 }
 
 void Modifier::afterLoading() {
@@ -97,26 +190,28 @@ void Modifier::attach() {
     attached_ = true;
 
     // 0x7691C0: from version 16 the navlinks (0x76A570)
-    if (file_.version > 15)
-        for (navigation::LinkDescriptor d : file_.navlinks) {
+    if (file_.version >= kVersionNavlinks) {
+        for (navigation::LinkDescriptor link : file_.navlinks) {
             if (file_.owner) {
                 const Gear::Vec3 origin = ownerTransform_.transformPoint({});
-                for (auto& e : d.extremities) {
-                    e.position = ownerTransform_.transformPoint(e.position);
-                    e.position2 = ownerTransform_.transformPoint(e.position2);
-                    e.normal = ownerTransform_.transformPoint(e.normal) - origin;
+                for (auto& extremity : link.extremities) {
+                    extremity.position = ownerTransform_.transformPoint(extremity.position);
+                    extremity.position2 = ownerTransform_.transformPoint(extremity.position2);
+                    extremity.normal = ownerTransform_.transformPoint(extremity.normal) - origin;
                 }
             }
 
-            editor_.navLinkAdd(d);
+            editor_.navLinkAdd(link);
         }
+    }
+
     std::vector<u64> dropped;
-    for (auto it = ids_.begin(); it != ids_.end();) {
-        if (editor_.isValid(*it)) {
-            ++it;
+    for (auto idIterator = ids_.begin(); idIterator != ids_.end();) {
+        if (editor_.isValid(*idIterator)) {
+            ++idIterator;
         } else {
-            dropped.push_back(*it);
-            it = ids_.erase(it);
+            dropped.push_back(*idIterator);
+            idIterator = ids_.erase(idIterator);
         }
     }
 
@@ -128,125 +223,107 @@ void Modifier::unload() {
     ids_.clear();
 }
 
-namespace {
-
-Gear::Vec3 readVec3(LyN::Resource::Reader& r) {
-    Gear::Vec3 v;
-    v.x = r.readF32();
-    v.y = r.readF32();
-    v.z = r.readF32();
-
-    return v;
-}
-
-}  // namespace
+// The .nav reader (loader 0x76A690, docs/formats/nav.md 2)
 
 NavFile parse(const LyN::Resource::Resource& resource) {
     resource.expectTag("NAV_");
-    NavFile f;
-    f.version = u16(resource.version());
-    const u16 v = f.version;
-    if (v < 6) throw Gear::LoadError(Gear::format(".nav version %u isn't read (none shipped)", v));
-    LyN::Resource::Reader r(resource.data());
+    NavFile file;
+    file.version = u16(resource.version());
+    const u16 version = file.version;
+    if (version < kMinimumVersion)
+        throw Gear::LoadError(Gear::format(".nav version %u isn't read (none shipped)", version));
+    LyN::Resource::Reader reader(resource.data());
 
     // the modifier header (0x6ECBB0): 0xC0DEC0DE, u16 4, u32 flags, u16 type 0x50, u16 id, u32 prefab
-    if (r.readU32() != 0xC0DEC0DE) throw Gear::LoadError(".nav: no modifier header");
-    r.skip(2 + 4 + 2 + 2 + 4);
+    if (reader.readU32() != kModifierMagic) throw Gear::LoadError(".nav: no modifier header");
+    reader.skip(kModifierHeaderRestSize);
 
     // maxNbLayers, then each layer's generation descriptor (0x76AFF8..0x76B639): skipped
-    const u8 layers = r.readU8();
-    for (u8 i = 0; i < layers; i++) {
-        r.skip(27 * 4);           // useThisLayer .. useWall
-        if (v > 8) {
-            r.skip(5 * 4);        // numberOfwalls .. minNavmeshEdgeLength
-            if (v < 0x11) r.skip(4);  // dummy
-            r.skip(4);            // maxConvexAngle
+    const u8 layerCount = reader.readU8();
+    for (u8 i = 0; i < layerCount; i++) {
+        reader.skip(kLayerBaseSize);  // useThisLayer .. useWall
+        if (version >= kVersionLayerWalls) {
+            reader.skip(kLayerWallSettingsSize);  // numberOfwalls .. minNavmeshEdgeLength
+            if (version < kVersionNoLayerDummy) reader.skip(kWordSize);  // dummy
+            reader.skip(kWordSize);  // maxConvexAngle
         }
 
-        r.skip(0x20);             // the layer's name
-        if (v > 7) r.skip(4);     // generateCoverInfo
-        if (v > 10) r.skip(4);    // useUNTR
+        reader.skip(kLayerNameSize);  // the layer's name
+        if (version >= kVersionCoverInfo) reader.skip(kWordSize);  // generateCoverInfo
+        if (version >= kVersionUseUntr) reader.skip(kWordSize);  // useUNTR
     }
 
-    r.skip(4 * 4);  // tileSize, mergeTiledMeshWhenPossible, usePhysicsModifiers, useColmapModifiers
-    r.skip(4);      // the settings template (a reference from v7, m_settingsTemplateFileKey below)
-    if (v > 6) {
-        r.skip(4);  // m_updateCapturedNavmeshGeometryAfterNavmeshBuilding
-        const u8 n = r.readU8();
-        r.skip(size_t(n) * 4);  // the captured geometry's references
-        r.skip(4 + 4);          // m_includeMovingNavmeshInCapturedNavmeshGeometry, the surface filter
+    reader.skip(kTileSettingsSize);  // tileSize, mergeTiledMeshWhenPossible, usePhysicsModifiers, useColmapModifiers
+    reader.skip(kReferenceSize);  // the settings template (a reference from v7, m_settingsTemplateFileKey below)
+    if (version >= kVersionCapturedGeometry) {
+        reader.skip(kWordSize);  // m_updateCapturedNavmeshGeometryAfterNavmeshBuilding
+        const u8 capturedCount = reader.readU8();
+        reader.skip(size_t(capturedCount) * kReferenceSize);  // the captured geometry's references
+        reader.skip(kWordSize + kWordSize);  // m_includeMovingNavmeshInCapturedNavmeshGeometry, the surface filter
     }
 
-    if (v > 9) {
-        const size_t at = r.pos();
-        f.owner = resource.keyAt(at, r.readU32());  // big_RefSerializer → +0x44
+    if (version >= kVersionOwner) {
+        const size_t at = reader.pos();
+        file.owner = resource.keyAt(at, reader.readU32());  // big_RefSerializer → +0x44
     }
 
-    r.skip(4 + 4 + 4);  // m_NavLinkDefaultParams.uniDirectional, .type, mb_nextNavLinkId
+    reader.skip(kNavLinkDefaultParamsSize);  // m_NavLinkDefaultParams.uniDirectional, .type, mb_nextNavLinkId
 
     // the LyN navlinks (0x76B89E..0x76B9FC), kept when their layer is below 8
-    for (u32 n = r.readU32(); n; n--) {
-        navigation::LinkDescriptor d;
-        d.id = u64(r.readU32());
-        d.id |= u64(r.readU32()) << 32;
-        d.kind = v > 8 ? r.readU32() : 0;
-        d.type = r.readU32();
-        d.uniDirectional = r.readU32();
-        d.layer = v > 1 ? r.readU8() : 0;
-        for (auto& e : d.extremities) {
-            e.surfaceType = r.readU32();
-            e.position = readVec3(r);
-            if (v > 8) e.position2 = readVec3(r);
-            e.normal = readVec3(r);
+    for (u32 remaining = reader.readU32(); remaining; remaining--) {
+        navigation::LinkDescriptor link;
+        link.id = u64(reader.readU32());
+        link.id |= u64(reader.readU32()) << 32;
+        link.kind = version >= kVersionNavlinkKind ? reader.readU32() : 0;
+        link.type = reader.readU32();
+        link.uniDirectional = reader.readU32();
+        link.layer = version >= kVersionNavlinkLayer ? reader.readU8() : 0;
+        for (auto& extremity : link.extremities) {
+            extremity.surfaceType = reader.readU32();
+            extremity.position = readVec3(reader);
+            if (version >= kVersionNavlinkKind) extremity.position2 = readVec3(reader);
+            extremity.normal = readVec3(reader);
         }
 
-        if (d.layer < 8) f.navlinks.push_back(d);
+        if (link.layer < kNavlinkLayerLimit) file.navlinks.push_back(link);
     }
 
-    if (v > 10)
-        for (u32 n = r.readU32(); n; n--) r.skip(12 + 12 + 4);  // untraversable pins
-    if (v > 11) f.master = r.readU32();
-    if (v > 13) {
-        const u8 n = r.readU8();
-        r.skip(size_t(n) * 0x20);  // the area names
+    if (version >= kVersionPins) {
+        for (u32 remaining = reader.readU32(); remaining; remaining--) reader.skip(kPinSize);  // untraversable pins
     }
 
-    if (v > 2) f.timeSlice = r.readF32();
-    f.available = r.readU32();
-    f.blobOffset = r.pos();
-    return f;
+    if (version >= kVersionMaster) file.master = reader.readU32();
+    if (version >= kVersionAreaNames) {
+        const u8 areaCount = reader.readU8();
+        reader.skip(size_t(areaCount) * kAreaNameSize);  // the area names
+    }
+
+    if (version >= kVersionTimeSlice) file.timeSlice = reader.readF32();
+    file.available = reader.readU32();
+    file.blobOffset = reader.pos();
+    return file;
 }
+
+// The .nmo reader and the NMOB object modifier (class 0x51)
 
 Nmob parseNmob(const LyN::Resource::Resource& resource) {
     resource.expectTag("NMOB");
-    LyN::Resource::Reader r(resource.data());
-    if (r.readU32() != 0xC0DEC0DE) throw Gear::LoadError(".nmo: no modifier header");
-    r.skip(2 + 4 + 2 + 2 + 4);
-    Nmob n;
-    n.id = r.readU16();
-    n.minimumDelayToCheck = r.readF32();
-    n.maxAllowedError = r.readF32();
-    n.minimumDelayToApply = r.readF32();
-    n.affectedLayerMask = r.readU32();
-    if (r.remaining() != 0) throw Gear::LoadError(Gear::format(".nmo: %zu bytes left", r.remaining()));
+    LyN::Resource::Reader reader(resource.data());
+    if (reader.readU32() != kModifierMagic) throw Gear::LoadError(".nmo: no modifier header");
+    reader.skip(kModifierHeaderRestSize);
 
-    return n;
+    Nmob nmob;
+    nmob.id = reader.readU16();
+    nmob.minimumDelayToCheck = reader.readF32();
+    nmob.maxAllowedError = reader.readF32();
+    nmob.minimumDelayToApply = reader.readF32();
+    nmob.affectedLayerMask = reader.readU32();
+    if (reader.remaining() != 0) throw Gear::LoadError(Gear::format(".nmo: %zu bytes left", reader.remaining()));
+
+    return nmob;
 }
 
-namespace {
-const auto kSystemStart = std::chrono::steady_clock::now();
-bool g_stepped = false;
-
-f32 systemTime() {
-    // 0x462670: elapsed high-resolution wall-clock seconds since process startup.
-    // The platform replacement uses steady_clock instead of QueryPerformanceCounter.
-    if (g_stepped) return LyN::Time::TIME_Get();  // [I] test-only, see nmobClockStepped
-    return std::chrono::duration<f32>(std::chrono::steady_clock::now() - kSystemStart).count();
-}
-
-}  // namespace
-
-void nmobClockStepped(bool on) { g_stepped = on; }
+void nmobClockStepped(bool on) { gameClockStepped = on; }
 
 NmobModifier::NmobModifier(u32 key, u32 object, Nmob file)
     : LyN::Objects::Modifier(kNmobClass, key, object), file_(file) {}
@@ -261,7 +338,7 @@ std::unique_ptr<NmobModifier> NmobModifier::load(const LyN::BigFile::Library& li
     if (!bytes) throw Gear::LoadError(".nmo not in the archives");
     const LyN::Resource::Resource resource(std::move(*bytes));
     auto result = std::make_unique<NmobModifier>(key, object, parseNmob(resource));
-    result->appliedSet((LyN::Objects::readModifierHeader(resource).flags & 1) != 0);
+    result->appliedSet((LyN::Objects::readModifierHeader(resource).flags & kHeaderFlagApplied) != 0);
 
     return result;
 }
@@ -271,7 +348,7 @@ std::unique_ptr<LyN::Objects::Modifier> NmobModifier::copy() const {
     // sequence the gamecode's draws share (Gear/Math/CrtRand.h, T335). The creation (0x76CA00, from the
     // loader) draws one too, on the loader thread's own state, and the file's id replaces it.
     Nmob file = file_;
-    file.id = u16(Gear::crtRand().next() & 0x7FFF);
+    file.id = u16(Gear::crtRand().next() & kCrtRandMask);
     auto result = std::make_unique<NmobModifier>(fileKey(), objectKey(), file);
 
     // The common modifier copy (0x63EB50) carries flags and the modifier id too.
@@ -320,7 +397,7 @@ void NmobModifier::place() {
 }
 
 void NmobModifier::stateChange(u32 flags) {
-    if (flags & 2) place();  // vt+0x38, 0x76BE80
+    if (flags & kStateChangePlace) place();  // vt+0x38, 0x76BE80
 }
 
 void NmobModifier::applyChanged(bool on, bool) {
@@ -330,6 +407,8 @@ void NmobModifier::applyChanged(bool on, bool) {
     else if (!on)
         active_ = false;
 }
+
+// The NMOB's delayed placement
 
 void DelayedPlacement::reset(const Gear::Mat4& frame) {
     // 0x76C850 / 0x76C700: clocks reset to zero, second matrix takes the owner.
@@ -346,20 +425,27 @@ bool DelayedPlacement::take(const Gear::Mat4& frame, f32 now, const Nmob& tuning
     // 0x76C090: compare the 3x3 basis, translation and three basis-w lanes;
     // the homogeneous bottom-right value is not compared.
     bool withinError = true;
-    for (u32 axis = 0; axis < 3; axis++)
-        for (u32 row = 0; row < 3; row++) {
-            const u32 i = axis * 4 + row;
+    for (u32 axis = 0; axis < kBasisSize; axis++) {
+        for (u32 row = 0; row < kBasisSize; row++) {
+            const u32 i = axis * kMatrixColumnStride + row;
             if (tuning.maxAllowedError < std::fabs(frame_.m[i] - frame.m[i])) withinError = false;
         }
-    for (u32 i : {3u, 7u, 11u, 12u, 13u, 14u})
+    }
+
+    // The three basis-w lanes (indices 3, 7, 11) and the translation (12, 13, 14).
+    for (u32 i : {3u, 7u, 11u, 12u, 13u, 14u}) {
         if (!(std::fabs(frame_.m[i] - frame.m[i]) <= tuning.maxAllowedError)) withinError = false;
+    }
 
     if (withinError) {
         if (!(now - lastPlacement_ > tuning.minimumDelayToApply)) return false;
         lastPlacement_ = now;  // updated even when 0x75D7B0 finds an identical matrix
+
         bool equal = true;
-        for (u32 i = 0; i < 15; i++)
+        for (u32 i = 0; i < kComparedMatrixValues; i++) {
             if (frame_.m[i] != frame.m[i]) equal = false;
+        }
+
         if (equal) return false;
     } else {
         lastPlacement_ = now;

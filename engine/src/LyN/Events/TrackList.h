@@ -119,15 +119,17 @@ struct EventCameraValue {
     Gear::Vec3 position;
     f32 focal = 0;
     u8 flags = 0;
-    u32 rotationType[3] = {};
-    f32 rotationParam0[3] = {}, rotationParam1[3] = {};
+    u32 rotationType[3] = {};  // per axis: 1 linear, 2 hold, 3 cubic (0x6FE7E0, 0x6FE890)
+    f32 rotationParam0[3] = {};  // per axis: the first interpolation parameter
+    f32 rotationParam1[3] = {};  // per axis: the second interpolation parameter
     u32 focalType = 0;
-    f32 focalParam0 = 0, focalParam1 = 0;
+    f32 focalParam0 = 0;
+    f32 focalParam1 = 0;
     u32 translationSplineType = 0;
     std::vector<Gear::Vec3> translationControls;
 };
 
-std::optional<EventCameraValue> eventCameraValue(const LyN::Resource::Resource& list, const EventCueRef& cue);
+std::optional<EventCameraValue> eventCameraValue(const LyN::Resource::Resource& trackList, const EventCueRef& cue);
 
 std::optional<EventTimeline> parseEventTimeline(const LyN::Resource::Resource& trackList);
 

@@ -10,20 +10,13 @@
 #include "Abi/Handles.h"
 #include "Gear/Types.h"
 
-// EventModifier (header): see the parts below.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   EventModifier.h                    (no class of its own)
-//   EventNatives.h                     (no class of its own)
-
-namespace LyN::Events {}  // namespace LyN::Events
-
-namespace LyN::Bink {
-struct Frame;
-}
-namespace LyN::Objects {
-class GameObject;
-}
+// EventModifier (header): the class-13 event modifier of an object and the EVE_* natives that script it.
+//   EventComponent    what a loaded .eve file holds: its TRE_ track list, the sound, video and script tracks, the
+//                     bindings of its tracks to objects and the modifier's apply / render flags
+//   EventVideoFrame   a decoded video cue handed to the render pass
+//   EventModifier     the modifier: the list's transport (Events/Transport.h) and one track object per track
+//   EVE_*             the natives of the AI function table that start, stop and ask the modifier (last block)
+// Was: EventModifier.h (EventComponent, EventVideoFrame, EventModifier) and EventNatives.h (the EVE_* natives).
 
 // The PC's class-13 Events component (0x6C9C50). Every shipped .eve has its
 // TRE_ reference at data offset 0x12; the referenced list is loaded by 0x70C570.
@@ -32,19 +25,38 @@ namespace LyN::Events {
 class EventTrack;
 
 struct EventComponent {
+    // The bits of the modifier header's flags (0x6ECC80) that the event modifier reads at construction and reinit
+    static constexpr u32 kFlagApplied = 1;   // the modifier starts applied (appliedSet)
+    static constexpr u32 kFlagRendered = 4;  // the modifier starts rendered (renderedSet)
+
     u32 trackListKey = 0;
     EventTimeline timeline;
     LyN::Resource::Resource trackList;
     std::vector<EventSoundTrack> sounds;
     std::vector<EventVideoTrack> videos;
     std::vector<EventScriptTrack> scripts;
+
     struct Binding {
-        u32 id = 0, type = 0, key = 0;
+        u32 id = 0;
+        u32 type = 0;
+        u32 key = 0;
     };
 
     std::vector<Binding> bindings;
-    u32 modifierFlags = 5;
+    u32 modifierFlags = kFlagApplied | kFlagRendered;
 };
+
+}  // namespace LyN::Events
+
+// Foreign types the declarations below only point to.
+namespace LyN::Bink {
+struct Frame;
+}
+namespace LyN::Objects {
+class GameObject;
+}
+
+namespace LyN::Events {
 
 // A decoded EVE video cue handed to the render pass in the same frame. The
 // frame belongs to the modifier's Bink player and remains valid until its next
@@ -78,6 +90,7 @@ public:
     void playAll() { transport_.playAll(); }
     void playTrack(size_t track) { transport_.playTrack(track); }
     void stopAll() { transport_.stopAll(stopTrack_); }
+
     void reinitAll() {
         stopAll();
         transport_.reset();
@@ -87,6 +100,7 @@ public:
     u32 currentFrameNumber() const;
     EventTransport& transport() { return transport_; }
     const EventTransport& transport() const { return transport_; }
+
     void callbacksSet(EventTransport::ApplyCue apply, EventTransport::StopTrack stop) {
         applyCue_ = std::move(apply);
         stopTrack_ = std::move(stop);
@@ -121,13 +135,10 @@ private:
     EventTransport::StopTrack stopTrack_;
     std::vector<std::unique_ptr<EventTrack>> tracks_;
     f32 frameDt_ = 0;
+
     void applyCue(size_t track, size_t cue, f32 fraction);
     void stopTrack(size_t track);
 };
-
-}  // namespace LyN::Events
-
-namespace LyN::Events {
 
 // The EVE_* natives of the AI function table (Abi/AiFunctionTable.h), on an object's event
 // modifier (Events/EventModifier.h). A handle that isn't one does nothing.
