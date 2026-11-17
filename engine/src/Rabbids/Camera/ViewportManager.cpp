@@ -1,10 +1,16 @@
 #include "Rabbids/Camera/ViewportManager.h"
 
-#include "Rabbids/Camera/cam_base_camera.h"
+#include "Rabbids/Camera/BaseCameras.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
+#include "Rabbids/Managers/GameManager.h"
+
+// ViewportManager (source): see the parts below.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   viewport_manager.cpp                          (no class of its own)
 
 namespace Rabbids {
 

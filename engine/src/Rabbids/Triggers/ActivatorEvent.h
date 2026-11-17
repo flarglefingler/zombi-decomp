@@ -5,7 +5,7 @@
 #include "Abi/AiModel.h"
 #include "Rabbids/Triggers/trigger.h"
 #include "Rabbids/Library/StateMachine.h"
-#include "Rabbids/Effects/fade_params.h"
+#include "Rabbids/Effects/CharacterVFX.h"
 #include "Rabbids/Reflection/Reflection.h"
 
 namespace Rabbids {

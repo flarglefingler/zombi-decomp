@@ -9,7 +9,7 @@
 #include "Rabbids/Library/MsvcRuntime.h"
 #include "Rabbids/Puppet/ActionMaps.h"
 #include "Rabbids/Math/Matrix.h"
-#include "Rabbids/Effects/sfx_manager.h"
+#include "Rabbids/Effects/SFXManager.h"
 #include "Rabbids/Puppet/Outfits/Shape_Manager.h"
 
 // BunnyPuppet.cpp: the zombie's body. rabbids::BunnyPuppet (Zombie_Puppet_Fixed_Part_Ref.obj's AI,

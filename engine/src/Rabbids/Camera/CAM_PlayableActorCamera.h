@@ -4,21 +4,20 @@
 
 #include "Abi/Handles.h"
 #include "Gear/Math/Math.h"
-#include "Rabbids/Camera/cam_base_camera.h"
-#include "Rabbids/Camera/cam_mode_params.h"
+#include "Rabbids/Camera/BaseCameras.h"
 #include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::CAM_PlayableActorCamera (CineCAM_mesh.obj's AI, registration 0x10195CD0, vtable
 // 0x10335B18; base rabbids::CAM_CinematicCamera, [I] not mirrored (its m_TargetBone, the CCTV mode's
-// object and offset, m_EmptyObject), and so rabbids::CAM_BaseCamera, cam_base_camera.h): the
+// object and offset, m_EmptyObject), and so rabbids::CAM_BaseCamera, BaseCameras.h): the
 // player's camera, in its game player's camera slot 0. Its view starts from the target puppet's
 // head frame (the first person's CamProp1, the third person's CamBox), in two modes: 1, the first
 // person (from the start), and 2, asked for by the grab's kills, the player's death, the backpack
 // (0x10193630, 0x10193610) and left at the paired actions' ends (0x101935F0), which turns the views'
 // puppet into the third person's (rabbids::PlayableActor's set-up, docs/player.md The swap); for a
-// third-person puppet the view is then m_CamMode's (cam_playable_actor_camera_third.cpp), its sphere
-// cast keeps it out of the walls (cam_playable_actor_camera_collision.cpp) and mode 5 runs the custom
-// camera, GPE_Camera.obj (cam_playable_actor_camera_custom.cpp). The view is set as the camera
+// third-person puppet the view is then m_CamMode's (CAM_PlayableActorCameraMerged.cpp), its sphere
+// cast keeps it out of the walls (CAM_PlayableActorCameraMerged.cpp) and mode 5 runs the custom
+// camera, GPE_Camera.obj (CAM_PlayableActorCameraMerged.cpp). The view is set as the camera
 // object's matrix; the views manager's views take it (rabbids::ViewportManager: the focal
 // 0x102E0A60, the matrix at the frame's end 0x102E0C10). docs/player.md, Camera.
 namespace Rabbids {
@@ -100,7 +99,7 @@ private:
     void view(Gear::Mat4& m, f32 dt) override;
 
     // 0x10194DE0's part for a third-person puppet (kind 2): m_CamMode's view
-    // (cam_playable_actor_camera_third.cpp)
+    // (CAM_PlayableActorCameraMerged.cpp)
     void thirdView(Gear::Mat4& m, HumanPuppet& p, const Gear::Mat4& pm, f32 dt);
 
     // 0x10194DE0's lag (modes 0, 3, 4 and 5): the pad's look (the actor's +0xC24, with +0x1ED) by
@@ -109,11 +108,11 @@ private:
     void lagApply(Gear::Mat4& m, HumanPuppet& p, f32 dt);
 
     // vt+0x48 (0x101945F0): for a third-person puppet with +0x238, a sphere cast from the puppet
-    // toward the view brings the view in front of what it hits (cam_playable_actor_camera_collision.cpp)
+    // toward the view brings the view in front of what it hits (CAM_PlayableActorCameraMerged.cpp)
     void viewAfter(Gear::Mat4& m, f32 dt) override;
 
     // 0x101936C0: the custom camera's action whose view the puppet sees best (none to keep the
-    // current one), cam_playable_actor_camera_custom.cpp
+    // current one), CAM_PlayableActorCameraMerged.cpp
     i32 customPick();
 
     // 0x10193060's mode-5 part: the custom camera put on the block's object and its actions

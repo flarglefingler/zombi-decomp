@@ -6,25 +6,98 @@
 #include "Abi/Handles.h"
 #include "Rabbids/Audio/SoundPlayers.h"
 #include "Gear/Math/Math.h"
-#include "Rabbids/Effects/dismemberment.h"
-#include "Rabbids/Effects/hit_entry.h"
 #include "Rabbids/Reflection/Reflection.h"
+#include "Gear/Types.h"
+#include "Abi/Inspection.h"
+
+// CharacterVFX (header): CharacterVFX, Dismemberment, FadeParams, HitEntry.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   dismemberment.h                               Dismemberment
+//   fade_params.h                                 FadeParams
+//   hit_entry.h                                   HitEntry
+//   character_vfx.h                               CharacterVFX
+//   gore_log.h                                    (no class of its own)
+
+namespace Rabbids {
+
+class Puppet;
+
+// rabbids::Dismemberment (hash 0xAC1FF0F9, size 0x18, registration 0x1026C810): a stump or a flesh
+// pendulum for the limbs it's flagged for (CharacterVFX's m_Dismemberment_Templates,
+// docs/gameplay/gore.md 2.2, 5.1).
+struct Dismemberment {
+    u32 sfxTemplate = 0;        // +0: SFXTemplate (a template's reference: [I] its key, T42 (1))
+    u32 sfxTemplateJapan = 0;   // +8: SFXTemplate_JAPAN
+    bool leftLeg = false, rightLeg = false, leftArm = false, rightArm = false;  // +0x10..+0x13
+    bool pendulum = false;      // +0x14: bPendulum
+
+    static Dismemberment read(const reflx::View& v) {
+        Dismemberment d;
+        d.sfxTemplate = v.keyField("SFXTemplate").value_or(0);
+        d.sfxTemplateJapan = v.keyField("SFXTemplate_JAPAN").value_or(0);
+        d.leftLeg = v.boolField("bLeftLeg").value_or(false);
+        d.rightLeg = v.boolField("bRightLeg").value_or(false);
+        d.leftArm = v.boolField("bLeftArm").value_or(false);
+        d.rightArm = v.boolField("bRightArm").value_or(false);
+        d.pendulum = v.boolField("bPendulum").value_or(false);
+
+        return d;
+    }
+};
+
+// rabbids::FadeParams (hash 0x64711F29, 0x10 bytes, registration 0x1028EF50, an empty constructor
+// 0x101FFEF0 over zeroed memory): a fade of the screen (and the world's sound) to or from black or
+// white, which the SFX manager runs (SFXManager::fade, 0x1028E960): Exec_StartFade's parameters,
+// rabbids::ActivatorEvent's m_Start_Fade / m_Stop_Fade. docs/formats/postprocess.md, Timed cross-fades.
+struct FadeParams {
+    i32 way = 0;        // m_Way (+0): 0 none, 1 from the colour (its block off), 2 to it (its block on)
+    f32 duration = 0;   // m_Duration (+4): seconds, the block's fade in (way 2) or fade out (way 1)
+    i32 color = 0;      // m_Color (+8): 0 black (render parameters 10, FadeBlack), 1 white (11, FadeWhite)
+    i32 smx = 0;        // m_SMX_ID (+0xC): the SFX manager's kit item to play, -1 its own fade sounds
+
+    // The fields of a reflected FadeParams, 0 where the file has none
+    static FadeParams read(const reflx::View& v) {
+        return {v.i32Field("m_Way").value_or(0), v.f32Field("m_Duration").value_or(0.0f),
+                v.i32Field("m_Color").value_or(0), v.i32Field("m_SMX_ID").value_or(0)};
+    }
+};
+
+// rabbids::HitEntry (hash 0xF54C690A, size 0x28, registration 0x1026C9B0): one weapon type's hit
+// effect on a character (CharacterVFX's m_Hit_SFXTemplates, docs/gameplay/gore.md 2.2, 3.2).
+struct HitEntry {
+    i32 weapon = 0;            // +0: Weapon, the weapon type (docs/gameplay/melee.md 2.2)
+    u32 sfxTemplate = 0;       // +4: SFXTemplate (a template's reference: [I] its key, T42 (1))
+    u32 sfxTemplateFire = 0;   // +0xC: SFXTemplate_Fire (paf type 0x200)
+    u32 sfxTemplateArmored = 0;  // +0x14: SFXTemplate_Armored (the armour took the hit)
+    bool randomRotate = false;   // +0x1C: RandomRotateSFX
+    f32 holeSizeMin = 0, holeSizeMax = 0;  // +0x20, +0x24: HoleSizeMin, HoleSizeMax
+
+    static HitEntry read(const reflx::View& v) {
+        HitEntry e;
+        e.weapon = v.i32Field("Weapon").value_or(0);
+        e.sfxTemplate = v.keyField("SFXTemplate").value_or(0);
+        e.sfxTemplateFire = v.keyField("SFXTemplate_Fire").value_or(0);
+        e.sfxTemplateArmored = v.keyField("SFXTemplate_Armored").value_or(0);
+        e.randomRotate = v.boolField("RandomRotateSFX").value_or(false);
+        e.holeSizeMin = v.f32Field("HoleSizeMin").value_or(0.0f);
+        e.holeSizeMax = v.f32Field("HoleSizeMax").value_or(0.0f);
+
+        return e;
+    }
+};
 
 // rabbids::CharacterVFX (hash 0xDCF126E8, size 0x35C, registration 0x1026BB30, constructor
 // 0x10264C00): a character's effects, the zombie's m_CharacterVFX (BaseEnemy_Puppet +0x5D4): the
 // blood of its hits, the splash behind, the head's stages, the cut limbs (their bones shrunk every
 // frame), the blood mouth, the pool under the body (never armed). docs/gameplay/gore.md 2.1, 3, 4,
 // 5, 11. [I]s: docs/deviations.md T47.
-namespace Rabbids {
-
-class Puppet;
-
 class CharacterVFX {
 public:
     // +0xF8 m_BloodMouth_BoneId (the zombie puppet's +0x6CC: the spit leaves the mouth there)
     u32 mouthBone() const { return m_BloodMouth_BoneId; }
 
-    // The spitter's smoke (character_vfx_specials.cpp; docs/gameplay/zombie_types.md 5.4).
+    // The spitter's smoke (CharacterVfxSpecials.cpp; docs/gameplay/zombie_types.md 5.4).
     // 0x1026A210 (the take): m_Spitter_SFXTemplate_Body on m_BoneId_Default once (+0x1FC, not
     // destroyable, the bone's default frame), +0x1B4 on; 0x1026A250 (the death's start): the body's
     // smoke let go (0x10272820), +0x1B4 off
@@ -37,14 +110,14 @@ public:
     void decayStart(); // 0x10265D90
     void decayStop();  // 0x10266160
 
-    // The super zombie's look (character_vfx_specials.cpp; docs/gameplay/zombie_types.md 7.1).
+    // The super zombie's look (CharacterVfxSpecials.cpp; docs/gameplay/zombie_types.md 7.1).
     // 0x1026AA30 (the take): the material channel 0x3D on for regions 0x30, m_SuperZombie_SFXTemplate_Body
     // on m_BoneId_Default once (+0x208), +0x1B5 on; 0x1026AA80 (the death's start): the channel off,
     // the body's smoke let go, +0x1B5 off
     void superLookStart();
     void superLookStop();
 
-    // The radar jammer (character_vfx_jammer.cpp; docs/gameplay/zombie_types.md 8): her look on
+    // The radar jammer (CharacterVfxSpecials.cpp; docs/gameplay/zombie_types.md 8): her look on
     // (0x10268420: DistortWave 0x15 and EyesFX 0x16, m_JammerMagnetic_SFXTemplate linked to Hips
     // once, +0x324 / +0x328; with `sound` the hum, item 0x11D, into +0x224) or off (0x10268530);
     // the teleport's ghost (0x10268630: m_JammerTeleport_PuppetTemplate facing `dir` with its two
@@ -53,7 +126,7 @@ public:
     // m_JammerExplodingDeath_SFXTemplate at the Hips) and its clock in the update
     void jammerLookSet(bool on, bool sound);
 
-    // The screamer (character_vfx_screamer.cpp; docs/gameplay/zombie_types.md 9): his aura
+    // The screamer (CharacterVfxSpecials.cpp; docs/gameplay/zombie_types.md 9): his aura
     // (0x10269D50: m_Screamer_SFXTemplate on Spine2 once, +0x1F8, not destroyable) and its end
     // (0x10269D90); the scream's burst (0x10269CC0: m_Screamer_ScreamSFXTemplate on Spine2 unless
     // one still lives, +0x1F4, destroyable) and its end (0x10269D20)
@@ -199,7 +272,7 @@ private:
     // the spread effect's sub-effects (+0x268, never made: known-bugs.md #53)
     void mouthUpdate(f32 dt);
 
-    // 0x10265610 (character_vfx_hits.cpp): the blood pool under the body. With its trigger (+0x1C0),
+    // 0x10265610 (CharacterVfxHits.cpp): the blood pool under the body. With its trigger (+0x1C0),
     // no pool yet (+0x26C), not decaying, enabled and the puppet at rest (vt+0xB4): a ray 0.5 m down
     // from m_BoneId_Default, the puppet's object ignored; at its hit m_BloodPuddle_SFXTemplate
     // spawned (Z the hit's normal, Y the object's sight, 0.01 m above the hit) into +0x26C.
@@ -354,5 +427,13 @@ private:
     i32 curtainLinks_[3] = {-1, -1, -1};
     bool curtainOn_ = false;
 };
+
+// Tools only (docs/deviations.md #7): the effects' events as the gamecode makes them (an effect
+// spawned, an effect object's state changes and its destruction), which ZOMBI --headless --gore prints
+// (Abi/Inspection.h, RabbidsTools::goreEventsGet). The original has no such record.
+void goreLogAdd(const GoreEvent& event);
+
+// The events since the last call
+std::vector<GoreEvent> goreLogTake();
 
 }  // namespace Rabbids

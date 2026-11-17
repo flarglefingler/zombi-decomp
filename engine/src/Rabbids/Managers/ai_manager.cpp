@@ -14,7 +14,7 @@
 #include "Rabbids/Audio/Music.h"
 #include "Rabbids/Player/PadRumble.h"
 #include "Rabbids/Audio/SoundManager.h"
-#include "Rabbids/Effects/sfx_manager.h"
+#include "Rabbids/Effects/SFXManager.h"
 
 namespace Rabbids {
 

@@ -3,7 +3,7 @@
 // its charging and shooting children) and runs it: the draw and the holstering, the dry click and the shot (the weapon
 // puppet's action, the hits' pafs, the rumble, the muzzle flash, the ejected cartridge, the stimuli), the critical hit,
 // the weapon's sounds (the kit's items, the sound fields' binds, the continuous loop of the automatic guns) and the
-// tables of the weapon types' bones. The reload is in weapon_entity_reload.cpp; the rest of the class lives in its
+// tables of the weapon types' bones. The reload is in WeaponEntityReload.cpp; the rest of the class lives in its
 // sibling files.
 // Was: weapon_entity.cpp
 // docs/gameplay/inventory.md 4.1, 5.
@@ -320,7 +320,7 @@ Weapon_Entity::Weapon_Entity(const reflx::View& values, const char* className)
     machine_.stateAdd(kDisarming, kRoot, [this](f32) { disarmingEnter(); }, none, none);
     machine_.stateAdd(
         kReloadWait, kRoot, [this](f32) { reloadEnter(); }, [this](f32) { reloadExit(); },
-        [this](f32 dt) { reloadUpdate(dt); });  // the reload (weapon_entity_reload.cpp)
+        [this](f32 dt) { reloadUpdate(dt); });  // the reload (WeaponEntityReload.cpp)
     machine_.stateAdd(kShot, kRoot, [this](f32) { shotStarted_ = true; }, none, [this](f32) { shotUpdate(); });
     machine_.stateAdd(
         kCharging, kShot, [this](f32) { chargingTime_ = 0.0f; }, none, [this](f32 dt) { chargingUpdate(dt); });

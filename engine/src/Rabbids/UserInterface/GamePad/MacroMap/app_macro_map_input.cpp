@@ -11,8 +11,8 @@
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
-#include "Rabbids/Effects/fade_params.h"
-#include "Rabbids/Effects/sfx_manager.h"
+#include "Rabbids/Effects/CharacterVFX.h"
+#include "Rabbids/Effects/SFXManager.h"
 
 namespace Rabbids {
 

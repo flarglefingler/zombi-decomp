@@ -1,6 +1,6 @@
 #include "Rabbids/UserInterface/GamePad/APPDigicode.h"
 
-#include "Rabbids/Camera/cam_base_camera.h"
+#include "Rabbids/Camera/BaseCameras.h"
 #include "Rabbids/UserInterface/Hud/Hud.h"
 #include "Rabbids/UserInterface/Hud/HudDrc.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"

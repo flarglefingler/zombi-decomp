@@ -44,7 +44,7 @@
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/UserInterface/Hud/Hud.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
-#include "Rabbids/Effects/MatAnimGroup.h"
+#include "Rabbids/Effects/SFXManager.h"
 #include "Rabbids/Flow/Missions/MissionManager.h"
 #include "Rabbids/Weapons/DamageInfo.h"
 #include "Rabbids/Camera/CAM_PlayableActorCamera.h"

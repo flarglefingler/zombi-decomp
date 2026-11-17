@@ -2,12 +2,23 @@
 
 #include <array>
 #include <vector>
+#include <functional>
 
 #include "Abi/AiModel.h"
 #include "Gear/Math/Math.h"
 #include "Rabbids/Audio/SoundPlayers.h"
-#include "Rabbids/Effects/fade_params.h"
+#include "Rabbids/Effects/CharacterVFX.h"
 #include "Rabbids/Reflection/Reflection.h"
+#include "Abi/Handles.h"
+
+// SFXManager (header): SFXManager, SFX_MaterialSetup.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   sfx_manager.h                                 SFXManager
+//   sfx_material_setup.h                          SFX_MaterialSetup
+//   MatAnimGroup.h                                (no class of its own)
+
+namespace Rabbids {
 
 // rabbids::SFXManager (hash 0x5CDB4C07, size 0x998, registration 0x1028F060, constructor 0x1028DC20,
 // vtable 0x10348BF8; Mng_SFX.obj in the kit world _kit_interne, the AI manager's +0x4C): the
@@ -15,8 +26,6 @@
 // decals (docs/gameplay/gore.md 6.2; the [I]s: docs/deviations.md T43); and the screen's fades to and
 // from black or white (fade, docs/formats/postprocess.md, Timed cross-fades). Its update (vt+0x1C,
 // and the AI manager's vt+0x4C) does nothing.
-namespace Rabbids {
-
 class SFXManager final : public ai::Model {
 public:
     static constexpr const char* kClassName = "rabbids::SFXManager";
@@ -122,5 +131,55 @@ private:
     FadeParams fade_;                // +0x93C
     f32 fadeStart_ = 0;              // +0x94C: the fade's clock (TIME_Get at its start), 0 none
 };
+
+// rabbids::SFX_MaterialSetup (hash 0xF02C30FB, size 0x50, registration 0x1011EF70, vtable 0x1032BD90;
+// the eight Shelter_tapisSol* rugs of the shelters, whose AI is not applied at load: the event lists
+// of the shelters' sleep cinematics reference them): every frame it sets which layers of the materials of its
+// object's visuals are on. m_Visual lists, per visual of the object (OBJ_MDFGet class 3, in order), one
+// m_Level per `.mat` entry, whose m_Sub bytes switch that entry's instance's layers (MATANIM_SetInt
+// 0x10000001) on (non-zero) or off. With m_GetVisualFromTBL the visuals are those of the object the
+// object's table links to the bone m_BoneHavingVisualInTBL with the id m_BoneChannelId (TBL_ObjGetById).
+// docs/formats/material.md, Material animation instances.
+class SFX_MaterialSetup final : public ai::Model {
+public:
+    static constexpr const char* kClassName = "rabbids::SFX_MaterialSetup";
+
+    explicit SFX_MaterialSetup(const reflx::View& values);
+
+    // vt+0x1C (0x1011ECE0, not AIRoot's)
+    void update(f32 dt) override;
+
+private:
+    std::vector<std::vector<std::vector<u8>>> m_Visual;  // +0x34: m_Visual[visual].m_Level[entry].m_Sub[layer]
+    bool m_GetVisualFromTBL = false;                             // +0x40 m_GetVisualFromTBL
+    i32 m_BoneHavingVisualInTBL = 0;  // +0x44 m_BoneHavingVisualInTBL (a name hash)
+    i32 m_BoneChannelId = 0;  // +0x48 m_BoneChannelId
+};
+
+// The DLL's helpers that drive the material animation instances of an object's visuals by group: the
+// group (+0x14) of a sub-material library's layers is the "channel" the gamecode switches (rain, blood,
+// putrefaction...; docs/gameplay/gore.md 7.1, docs/formats/material.md, Material animation instances).
+// 0x1005C470 runs a list of calls on every level of that group, 0x10010E20 switches them on or off; the
+// player's close headshot blood uses both on the weapon in hand (0x100DC660), the weapons' pickup and
+// highlight their own (0x1005F1C0, 0x100E1EF0, 0x101DFB80). Unnamed in the DLL: the names are ours.
+// A call on a matching level (the DLL's functors, vt+0(instance, level); a list of them is its
+// vtable 0x103207B4's, whose vt+4, 0x1005CC60, runs each in order)
+using MatAnimCall = std::function<void(i64 inst, i64 level)>;
+
+// 0x1005C470(object, index, group, calls, first): the object's visual modifier `index` (−1: each from the
+// first, OBJ_MDFGet class 3, until there's none), each entry of its .mat (VIS_MaterialGet,
+// MAT_SubCountGet): its instance (MATANIM_CreateInstanceAnim) and, for each of the instance's levels
+// (MATANIM_GetInt 0x10000002) whose group the .mat gives as `group` (MATANIM_CustomBitsGet), the calls in
+// order; `first` stops at the first match. How many levels matched.
+i32 matAnimGroupApply(OBJ* object, i64 index, i64 group, const std::vector<MatAnimCall>& calls, bool first);
+
+// 0x10010E20(object, index, group, on, first): the same, each matching level switched on or off
+// (MATANIM_SetInt 0x10000001, the value 32-bit)
+i32 matAnimGroupEnable(OBJ* object, i64 index, i64 group, bool on, bool first);
+
+// The functors: vtable 0x103207AC (0x1005CC30: MATANIM_SetInt(instance, level, +0x10, +8)) and 0x103207B0
+// (0x1005CBF0: MATANIM_SetFloat(instance, level, +8, +4))
+MatAnimCall matAnimSetIntCall(i64 param, i32 value);
+MatAnimCall matAnimSetFloatCall(i64 param, f32 value);
 
 }  // namespace Rabbids

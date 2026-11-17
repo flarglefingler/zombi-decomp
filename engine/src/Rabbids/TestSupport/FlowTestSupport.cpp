@@ -54,7 +54,7 @@
 #include "Rabbids/UserInterface/Hud/Hud.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
 #include "Rabbids/Library/MsvcRuntime.h"
-#include "Rabbids/Effects/MatAnimGroup.h"
+#include "Rabbids/Effects/SFXManager.h"
 #include "Rabbids/Flow/Missions/MissionManager.h"
 #include "Rabbids/Camera/CAM_PlayableActorCamera.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"

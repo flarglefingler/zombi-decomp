@@ -4,7 +4,7 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "Rabbids/Camera/cam_base_camera.h"
+#include "Rabbids/Camera/BaseCameras.h"
 #include "Rabbids/Camera/CAM_PlayableActorCamera.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/UserInterface/GamePad/AppAim/APPAim.h"

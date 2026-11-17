@@ -111,7 +111,7 @@ path	docs/after-finishing/cleanup-plan.md	engine/src/lyn/obj/natives.cpp
 path	docs/after-finishing/cleanup-plan.md	engine/src/lyn/physics/queries.h
 path	docs/after-finishing/cleanup-plan.md	engine/src/lyn/snd
 path	docs/after-finishing/cleanup-plan.md	engine/src/rabbids
-path	docs/after-finishing/cleanup-plan.md	engine/src/rabbids/camera/cam_base_camera.h
+path	docs/after-finishing/cleanup-plan.md	engine/src/rabbids/camera/BaseCameras.h
 path	docs/after-finishing/cleanup-plan.md	engine/src/rabbids/flow/main_menu/main_menu_options.cpp
 path	docs/after-finishing/cleanup-plan.md	engine/src/rabbids/inventory/inventory.cpp
 path	docs/after-finishing/cleanup-plan.md	engine/src/rabbids/managers/weather_manager.h

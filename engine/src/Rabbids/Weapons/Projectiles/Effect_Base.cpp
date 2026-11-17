@@ -13,7 +13,7 @@
 #include "Rabbids/Weapons/DamageInfo.h"
 #include "Rabbids/Weapons/Projectiles/Projectile_Base.h"
 #include "Rabbids/Puppet/Puppet.h"
-#include "Rabbids/Effects/sfx_manager.h"
+#include "Rabbids/Effects/SFXManager.h"
 
 // The code of the impact effects (Effect_Base.h):
 //   Effect_Base           the apply a projectile's impact calls: the stimuli emitted, the effect objects copied;

@@ -1,12 +1,19 @@
-#include "Rabbids/Effects/sfx_manager.h"
+#include "Rabbids/Effects/SFXManager.h"
 
 #include "Rabbids/Managers/ai_manager.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
-#include "Rabbids/Effects/gore_log.h"
+#include "Rabbids/Effects/CharacterVFX.h"
 #include "Rabbids/Effects/SFX_ParticuleAutoDestroy.h"
 #include "Rabbids/Audio/SoundManager.h"
 #include "Rabbids/Reflection/Reflection.h"
+
+// SFXManager (source): see the parts below.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   sfx_manager.cpp                               (no class of its own)
+//   sfx_material_setup.cpp                        (no class of its own)
+//   MatAnimGroup.cpp                              (no class of its own)
 
 namespace Rabbids {
 
@@ -261,6 +268,110 @@ void SFXManager::cap(OBJRef* ref) {
 
         list_.erase(list_.begin());
     }
+}
+
+namespace {
+constexpr i64 kVisual = 3;                // OBJ_MDFGet's visual class
+constexpr i64 kTable = 7;                 // ... and the table's
+constexpr i64 kLayerActive = 0x10000001;  // MATANIM_SetInt's parameter that switches a layer
+}  // namespace
+
+SFX_MaterialSetup::SFX_MaterialSetup(const reflx::View& values) {
+    m_GetVisualFromTBL = values.boolField("m_GetVisualFromTBL").value_or(false);
+    m_BoneHavingVisualInTBL = values.i32Field("m_BoneHavingVisualInTBL").value_or(0);
+    m_BoneChannelId = values.i32Field("m_BoneChannelId").value_or(0);
+    for (size_t v = 0, nv = values.arraySize("m_Visual"); v < nv; v++) {
+        const reflx::View visual = values.element("m_Visual", v);
+        std::vector<std::vector<u8>> levels;
+        for (size_t l = 0, nl = visual.arraySize("m_Level"); l < nl; l++) {
+            const reflx::View level = visual.element("m_Level", l);
+            std::vector<u8> subs;
+            for (size_t s = 0, ns = level.arraySize("m_Sub"); s < ns; s++)
+                subs.push_back(level.byteElement("m_Sub", s).value_or(0));
+            levels.push_back(std::move(subs));
+        }
+
+        m_Visual.push_back(std::move(levels));
+    }
+}
+
+void SFX_MaterialSetup::update(f32) {
+    // 0x1011ECE0
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    OBJ* target = object;
+    if (m_GetVisualFromTBL) {
+        // The object linked to the bone of the table
+        MDF* table = ai.OBJ_MDFGet(object, kTable, 0);
+        if (!table) return;
+        target = ai.TBL_ObjGetById(table, m_BoneHavingVisualInTBL, m_BoneChannelId);
+    }
+
+    if (!target) return;
+
+    for (size_t v = 0; v < m_Visual.size(); v++) {
+        MDF* visual = ai.OBJ_MDFGet(target, kVisual, i64(v));
+        if (!visual) return;
+        for (size_t l = 0; l < m_Visual[v].size(); l++) {
+            // The instance of the `.mat` entry (made on the first call), its layers on or off
+            const i64 instance = ai.MATANIM_CreateInstanceAnim(visual, i64(l));
+            const std::vector<u8>& subs = m_Visual[v][l];
+            for (size_t layer = 0; layer < subs.size(); layer++)
+                ai.MATANIM_SetInt(instance, i32(layer), kLayerActive, subs[layer]);
+        }
+    }
+}
+
+namespace {
+
+constexpr i64 kComponentVisual = 3;
+constexpr i64 kLevelCount = 0x10000002;
+constexpr i64 kLevelEnable = 0x10000001;
+
+}  // namespace
+
+i32 matAnimGroupApply(OBJ* object, i64 index, i64 group, const std::vector<MatAnimCall>& calls, bool first) {
+    // 0x1005C470
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    i32 matched = 0;
+    i64 visual = index < 0 ? 0 : index;
+    MDF* mdf = ai.OBJ_MDFGet(object, kComponentVisual, visual);
+    bool stop = false;
+    while (mdf) {
+        const i64 subs = ai.MAT_SubCountGet(ai.VIS_MaterialGet(mdf));
+        for (i64 sub = 0; sub < subs; sub++) {
+            const i64 inst = ai.MATANIM_CreateInstanceAnim(mdf, sub);
+            const i64 levels = ai.MATANIM_GetInt(inst, 0, kLevelCount);  // (-1 without an instance: none)
+            for (i64 level = 0; !stop && level < levels; level++) {
+                if (ai.MATANIM_CustomBitsGet(mdf, sub, level) != group) continue;
+                for (const MatAnimCall& call : calls) call(inst, level);  // the list's vt+4, 0x1005CC60
+                matched++;
+                if (first) stop = true;
+            }
+
+            if (stop) break;
+        }
+
+        if (index >= 0) break;  // one visual
+        mdf = ai.OBJ_MDFGet(object, kComponentVisual, ++visual);
+        if (stop) break;
+    }
+
+    return matched;
+}
+
+i32 matAnimGroupEnable(OBJ* object, i64 index, i64 group, bool on, bool first) {
+    // 0x10010E20: 0x1005C470's walk with the switch in place of the calls
+    return matAnimGroupApply(object, index, group, {matAnimSetIntCall(kLevelEnable, on ? 1 : 0)}, first);
+}
+
+MatAnimCall matAnimSetIntCall(i64 param, i32 value) {
+    // 0x1005CC30: the level as 32-bit, as the DLL pushes it
+    return [param, value](i64 inst, i64 level) { g_AIFunctionTable->MATANIM_SetInt(inst, i32(level), param, value); };
+}
+
+MatAnimCall matAnimSetFloatCall(i64 param, f32 value) {
+    // 0x1005CBF0
+    return [param, value](i64 inst, i64 level) { g_AIFunctionTable->MATANIM_SetFloat(inst, level, param, value); };
 }
 
 }  // namespace Rabbids

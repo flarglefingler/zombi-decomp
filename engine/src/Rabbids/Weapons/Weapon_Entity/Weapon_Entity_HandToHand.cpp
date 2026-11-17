@@ -10,7 +10,7 @@
 #include "Rabbids/Puppet/HumanPuppet.h"
 #include "Rabbids/Math/Vector.h"
 #include "Rabbids/Library/MsvcRuntime.h"
-#include "Rabbids/Effects/sfx_manager.h"
+#include "Rabbids/Effects/SFXManager.h"
 #include "Rabbids/Reflection/Reflection.h"
 #include "Rabbids/Weapons/Weapon_Puppet.h"
 #include "Abi/Physics.h"

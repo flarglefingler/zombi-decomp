@@ -1,4 +1,4 @@
-#include "Rabbids/Effects/character_vfx.h"
+#include "Rabbids/Effects/CharacterVFX.h"
 
 #include <cmath>
 
@@ -9,6 +9,12 @@
 #include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Library/MsvcRuntime.h"
 #include "Rabbids/Effects/SFX_ParticuleAutoDestroy.h"
+
+// CharacterVFX (source): see the parts below.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   character_vfx.cpp                             (no class of its own)
+//   gore_log.cpp                                  (no class of its own)
 
 namespace Rabbids {
 
@@ -442,7 +448,7 @@ void CharacterVFX::update(f32 dt) {
 
     // (0x10269DF0 on +0x318's object: [I] not mirrored, as the header says)
     puddle();       // 0x10265610: unreachable, nothing arms its trigger (known-bugs.md #52)
-    deathShaderUpdate(dt);  // (the jammer's Death channel, character_vfx_jammer.cpp)
+    deathShaderUpdate(dt);  // (the jammer's Death channel, CharacterVfxSpecials.cpp)
 
     // (+0x31C's channel 0x17: [I] not mirrored, as the header says)
     rainUpdate(dt);  // 0x1026AF90
@@ -517,6 +523,27 @@ void CharacterVFX::mouthStop() {
     Puppet::effectDestroy(mouthFx_);
     Puppet::effectDestroy(mouthSpreadFx_);
     mouthOn_ = false;
+}
+
+namespace {
+std::vector<GoreEvent>& events() {
+    static std::vector<GoreEvent> e;
+    return e;
+}
+}  // namespace
+
+void goreLogAdd(const GoreEvent& event) {
+    // (bounded: a session without ZOMBI --headless --gore never takes them)
+    if (events().size() >= 4096) return;
+    GoreEvent captured = event;
+    if (captured.object) captured.objectSerial = captured.object->debugSerialGet();
+    events().push_back(captured);
+}
+
+std::vector<GoreEvent> goreLogTake() {
+    std::vector<GoreEvent> e = std::move(events());
+    events().clear();
+    return e;
 }
 
 }  // namespace Rabbids

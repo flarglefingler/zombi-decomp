@@ -1,4 +1,4 @@
-#include "Rabbids/Camera/cam_base_camera.h"
+#include "Rabbids/Camera/BaseCameras.h"
 
 #include <cmath>
 
@@ -8,6 +8,13 @@
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Reflection/Reflection.h"
+
+// BaseCameras (source): see the parts below.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   cam_base_camera.cpp                           (no class of its own)
+//   cam_cinematic_camera.cpp                      (no class of its own)
+//   cam_mode_params.cpp                           (no class of its own)
 
 namespace Rabbids {
 
@@ -119,6 +126,68 @@ void CAM_BaseCamera::blendStart(const Gear::Mat4& from, f32 time, f32 focalTo, M
     focalFrom_ = focaleCurrent;
     focalTo_ = focalTo;
     blendCurve_ = curve;
+}
+
+CAM_CinematicCamera::CAM_CinematicCamera(const reflx::View& camera) : CAM_BaseCamera(camera) {
+    // The registration 0x10192210's fields. The constructor 0x10191C00 clears the object
+    // references and +0xAC..+0xB8.
+    Tuning t(camera, kClassName);
+    m_TargetBone = t.i("m_TargetBone");
+    emptyObjectKey_ = t.key("m_EmptyObject");
+}
+
+void CAM_CinematicCamera::reset() {
+    // 0x10192170
+    boneObject_ = nullptr;
+    kit_ = nullptr;
+    CAM_BaseCamera::reset();  // 0x10190E80
+    kit_ = g_AIFunctionTable->OBJ_MDFGet(object, 0xF, 0);
+}
+
+void CAM_CinematicCamera::init() {
+    // 0x10192030: with a bone, an m_EmptyObject and no copy of it yet, the copy (OBJ_Duplicate,
+    // kept at +0xAC); then, when the camera's object has a skeleton (MDF 6) with that bone and a
+    // table (MDF 7), the copy linked to the bone (TBL_LinkCreate). The copy stays the view's
+    // object without the link.
+    if (m_TargetBone == -1 || boneObject_) return;
+    OBJ* empty = emptyObjectKey_ ? g_ai_EngineInterface->levelObjectGet(emptyObjectKey_) : nullptr;
+    if (!empty) return;
+
+    boneObject_ = g_AIFunctionTable->OBJ_Duplicate(empty);
+
+    MDF* skeleton = g_AIFunctionTable->OBJ_MDFGet(object, 6, 0);
+    MDF* table = g_AIFunctionTable->OBJ_MDFGet(object, 7, 0);
+    if (!skeleton || !table) return;
+    if (!g_AIFunctionTable->SKL_BoneExists(skeleton, m_TargetBone)) return;
+    g_AIFunctionTable->TBL_LinkCreate(table, m_TargetBone, boneObject_);
+}
+
+CamModeParams camModeParamsCustom(OBJ* object, i32 actionSet, const Gear::Mat4& matrix, f32 firstToThird,
+                                  f32 thirdToFirst, f32 focal, bool flag2C, bool flag2D, bool collide) {
+    // 0x100F5290 (on a block 0x100F46A0 made)
+    CamModeParams q;
+    q.camMode = 5;
+    q.object = object;  // 0x1000B810
+    q.matrix = matrix;
+    q.firstToThirdTime = firstToThird;
+    q.flag2C = flag2C;
+    q.thirdToFirstTime = thirdToFirst;
+    q.flag2D = flag2D;
+    q.focal = focal;
+    q.collide = collide;
+    q.actions.clear();
+
+    // The action sets: 0, 100, ..., 1000 the four actions after 20 times the hundreds (0x100F55EE's
+    // range), 1 to 4 above them one of the four (0x100F5650)
+    if (actionSet >= 0 && actionSet <= 1004) {
+        const i32 g = actionSet / 100, sub = actionSet % 100;
+        if (sub == 0)
+            for (i32 a = 20 * g + 1; a <= 20 * g + 4; a++) q.actions.push_back(a);
+        else if (sub <= 4)
+            q.actions.push_back(20 * g + sub);
+    }
+
+    return q;
 }
 
 }  // namespace Rabbids

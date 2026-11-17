@@ -8,7 +8,7 @@
 #include "Rabbids/Puppet/Outfits/Shape_Manager.h"
 #include "Rabbids/Reflection/Reflection.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
-#include "Rabbids/Effects/sfx_manager.h"
+#include "Rabbids/Effects/SFXManager.h"
 #include "Rabbids/Puppet/ActionMaps.h"
 
 // rabbids::HumanPuppetThird, the survivor's third-person body (the class is described in HumanPuppetThird.h; its aiming

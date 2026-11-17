@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-#include "Rabbids/Camera/cam_mode_params.h"
+#include "Rabbids/Camera/BaseCameras.h"
 #include "Rabbids/Camera/CAM_PlayableActorCamera.h"
 #include "Rabbids/Entity/EntityCommand.h"
 #include "Rabbids/Managers/ai_manager.h"

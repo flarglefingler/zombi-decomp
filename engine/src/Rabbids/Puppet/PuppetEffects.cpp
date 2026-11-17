@@ -1,8 +1,8 @@
 #include "Abi/AiFunctionTable.h"
 #include "Abi/Physics.h"
 #include "Rabbids/Effects/SFX_ParticuleAutoDestroy.h"
-#include "Rabbids/Effects/gore_log.h"
-#include "Rabbids/Effects/sfx_manager.h"
+#include "Rabbids/Effects/CharacterVFX.h"
+#include "Rabbids/Effects/SFXManager.h"
 #include "Rabbids/Entity/Actor.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Math/Matrix.h"
@@ -106,7 +106,7 @@ OBJRef* Puppet::effectSpawn(u32 templateKey, u32 bone, const Gear::Mat4* matrix,
 
     OBJRef* ref = functions.OBJ_ObjRefGet(effect);
 
-    // (tools: the spawn recorded for ZOMBI --headless --gore, Rabbids/Effects/gore_log.h)
+    // (tools: the spawn recorded for ZOMBI --headless --gore, Rabbids/Effects/CharacterVFX.h)
     GoreEvent event;
     event.kind = GoreEvent::kSpawn;
     event.object = effect;

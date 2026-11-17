@@ -8,7 +8,7 @@
 #include "Rabbids/Library/MsvcRuntime.h"
 #include "Rabbids/Puppet/ActionMaps.h"
 #include "Rabbids/Math/Matrix.h"
-#include "Rabbids/Effects/sfx_manager.h"
+#include "Rabbids/Effects/SFXManager.h"
 #include "Rabbids/Puppet/Outfits/Shape_Manager.h"
 
 // BunnyPuppetSpecials.cpp: what makes a BunnyPuppet a special kind of zombie (rabbids::BunnyPuppet, see

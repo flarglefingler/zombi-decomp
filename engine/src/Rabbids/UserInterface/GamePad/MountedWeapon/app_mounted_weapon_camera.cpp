@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-#include "Rabbids/Camera/cam_base_camera.h"
+#include "Rabbids/Camera/BaseCameras.h"
 #include "Rabbids/Gameplay/MountedWeapon.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"

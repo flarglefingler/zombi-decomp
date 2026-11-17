@@ -7,7 +7,7 @@
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Library/MsvcRuntime.h"
-#include "Rabbids/Effects/sfx_manager.h"
+#include "Rabbids/Effects/SFXManager.h"
 #include <utility>
 #include "Gear/Logging/Trace.h"
 

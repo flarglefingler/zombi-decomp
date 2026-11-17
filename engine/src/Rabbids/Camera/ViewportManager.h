@@ -108,7 +108,7 @@ private:
     // vt+0xF0 (vt+0x110)
     void frameEnd();
 
-    // The layout's parts (viewport_manager_layout.cpp). Each takes the four views it hands out: the
+    // The layout's parts (ViewportManager.cpp). Each takes the four views it hands out: the
     // TV's (view 0), the GamePad's main (2), its picture in picture (1) and its second (3)
     struct Taken {
         View* tv = nullptr;
@@ -154,7 +154,7 @@ private:
     // ranks higher (a lower one is let go, 0x102DFF90(−1))
     void playerSet(View& view, i32 player);
 
-    // 0x102E0040 (viewport_manager_display.cpp): the view's displays and flags by the mode
+    // 0x102E0040 (ViewportManager.cpp): the view's displays and flags by the mode
     void displayModeSet(View& view, u32 mode);
 
     // The focal 0x102DFEE0 / 0x102E0A60 give a view's camera (0 when it isn't positive)

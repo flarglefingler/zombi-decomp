@@ -18,7 +18,7 @@
 // (Weapon_Entity_Disposable.h) derive from it; the behaviours, the HUD and the tools read it through the accessors.
 // The members are laid out as in the DLL: each carries its +0x offset, and reflected fields keep the game's m_Name.
 // Its parts are in the .cpp files of this folder: Weapon_Entity.cpp (the class), WeaponEntityHolder.cpp (the crosshair,
-// the puppets), WeaponEntityShots.cpp (a press's hits), weapon_entity_reload.cpp and weapon_entity_special_reload.cpp.
+// the puppets), WeaponEntityShots.cpp (a press's hits), WeaponEntityReload.cpp and WeaponEntityReload.cpp.
 // Specs: docs/gameplay/melee.md, docs/gameplay/firearms.md, docs/gameplay/workbench.md, docs/formats/fire.md 7.5.
 
 // rabbids::Weapon_Entity (hash 0x43C9E1AA, size 0x6C0, registration 0x1005AD70, constructor
@@ -32,7 +32,7 @@
 //   hidden) then 6; 10 a shot (event 10, Shoot vt+0x154) with its children 0xB charging (its
 //   default: m_Charging_Duration), 0xC shooting (the weapon puppet's action 1, the hits and their
 //   pafs each update, until the action ends) and 0xD reloading; 0xE the reload
-//   (weapon_entity_reload.cpp; the double-barrelled shotgun's, weapon_entity_special_reload.cpp).
+//   (WeaponEntityReload.cpp; the double-barrelled shotgun's, WeaponEntityReload.cpp).
 //
 // docs/gameplay/melee.md 3, 4; docs/gameplay/firearms.md 4. Mirrored: what the hand-to-hand weapons
 // (the cricket bat, the player's boots) use, and the fire-arms' shot (the hits at the press with
@@ -372,7 +372,7 @@ public:
     MathCurve* recoilVerticalAnimGaugeFactor() const { return m_Recoil_VerticalAnimGaugeFactor; }
     MathCurve* recoilVerticalRestoreSpeed() const { return m_Recoil_VerticalRestoreSpeedCurve; }
 
-    // --- The reload (weapon_entity_reload.cpp; docs/gameplay/firearms.md 6) ---
+    // --- The reload (WeaponEntityReload.cpp; docs/gameplay/firearms.md 6) ---
     i32 reserve() const;         // 0x100533F0: the rounds left to load, −1 for an endless clip
     bool clipFull() const;       // 0x100541A0
     bool reloadWarning() const;  // 0x10054210: the RELOAD prompt's test
@@ -474,7 +474,7 @@ protected:
     void reloadExit();
     void reloadOneByOneUpdate(f32 dt);  // 0x10056570: a one-by-one reload's update
 
-    // The double-barrelled shotgun's special reload (type 0xF; weapon_entity_special_reload.cpp):
+    // The double-barrelled shotgun's special reload (type 0xF; WeaponEntityReload.cpp):
     // 0x10056E20's and 0x10056570's parts, and the arming's and the disarming's shells
     void specialReloadEnter();
     void specialReloadUpdate(f32 dt);
@@ -569,7 +569,7 @@ protected:
     bool m_Reload_OneByOne = false;  // +0x28C m_Reload_OneByOne
     bool m_Reload_BlankShotBeforeForced = false;  // +0x28D m_Reload_BlankShotBeforeForced
 
-    // The reload's state (weapon_entity_reload.cpp)
+    // The reload's state (WeaponEntityReload.cpp)
     bool reloadTransferred_ = false;  // +0x4BA: the rounds moved
     bool reloadTransferNow_ = false;  // +0x4BB: the arms' list 1010 asked for them
     i32 reloadCount_ = 0;  // +0x4C4: the one-by-one reload's rounds

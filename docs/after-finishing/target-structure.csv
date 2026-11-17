@@ -1328,18 +1328,18 @@ engine/src/rabbids/bunny/obstacle_avoidance.cpp,engine/src/Rabbids/Bunnies/Zombi
 engine/src/rabbids/bunny/obstacle_avoidance.h,engine/src/Rabbids/Bunnies/ZombieNavigation.h,move,,Rabbids,merged in wave 4 (merge 2/2)
 engine/src/rabbids/bunny/zombi_tunning.cpp,engine/src/Rabbids/Bunnies/Spawning/AI_Spawner_Template.cpp,move,,Rabbids,merged in wave 4 (merge 4/4)
 engine/src/rabbids/bunny/zombi_tunning.h,engine/src/Rabbids/Bunnies/Spawning/AI_Spawner_Template.h,move,,Rabbids,merged in wave 4 (merge 4/4)
-engine/src/rabbids/camera/cam_base_camera.cpp,engine/src/Rabbids/Camera/BaseCameras.cpp,merge-into,Camera/BaseCameras,Rabbids,merge 1/3
-engine/src/rabbids/camera/cam_base_camera.h,engine/src/Rabbids/Camera/BaseCameras.h,merge-into,Camera/BaseCameras,Rabbids,merge 1/3
-engine/src/rabbids/camera/cam_cinematic_camera.cpp,engine/src/Rabbids/Camera/BaseCameras.cpp,merge-into,Camera/BaseCameras,Rabbids,merge 2/3
-engine/src/rabbids/camera/cam_cinematic_camera.h,engine/src/Rabbids/Camera/BaseCameras.h,merge-into,Camera/BaseCameras,Rabbids,merge 2/3
-engine/src/rabbids/camera/cam_mode_params.cpp,engine/src/Rabbids/Camera/BaseCameras.cpp,merge-into,Camera/BaseCameras,Rabbids,merge 3/3
-engine/src/rabbids/camera/cam_mode_params.h,engine/src/Rabbids/Camera/BaseCameras.h,merge-into,Camera/BaseCameras,Rabbids,merge 3/3
-engine/src/rabbids/camera/cam_playable_actor_camera.cpp,engine/src/Rabbids/Camera/CAM_PlayableActorCamera.cpp,merge-into,Camera/CAM_PlayableActorCamera,Rabbids,merge 2/6
+engine/src/rabbids/camera/cam_base_camera.cpp,engine/src/Rabbids/Camera/BaseCameras.cpp,move,,Rabbids,merged in wave 4 (merge 1/3)
+engine/src/rabbids/camera/cam_base_camera.h,engine/src/Rabbids/Camera/BaseCameras.h,move,,Rabbids,merged in wave 4 (merge 1/3)
+engine/src/rabbids/camera/cam_cinematic_camera.cpp,engine/src/Rabbids/Camera/BaseCameras.cpp,move,,Rabbids,merged in wave 4 (merge 2/3)
+engine/src/rabbids/camera/cam_cinematic_camera.h,engine/src/Rabbids/Camera/BaseCameras.h,move,,Rabbids,merged in wave 4 (merge 2/3)
+engine/src/rabbids/camera/cam_mode_params.cpp,engine/src/Rabbids/Camera/BaseCameras.cpp,move,,Rabbids,merged in wave 4 (merge 3/3)
+engine/src/rabbids/camera/cam_mode_params.h,engine/src/Rabbids/Camera/BaseCameras.h,move,,Rabbids,merged in wave 4 (merge 3/3)
+engine/src/rabbids/camera/cam_playable_actor_camera.cpp,engine/src/Rabbids/Camera/CAM_PlayableActorCamera.cpp,move,,Rabbids,merged in wave 4 (merge 2/6)
 engine/src/rabbids/camera/cam_playable_actor_camera.h,engine/src/Rabbids/Camera/CAM_PlayableActorCamera.h,move,,Rabbids,
-engine/src/rabbids/camera/cam_playable_actor_camera_collision.cpp,engine/src/Rabbids/Camera/CAM_PlayableActorCamera.cpp,merge-into,Camera/CAM_PlayableActorCamera,Rabbids,merge 3/6
-engine/src/rabbids/camera/cam_playable_actor_camera_custom.cpp,engine/src/Rabbids/Camera/CAM_PlayableActorCamera.cpp,merge-into,Camera/CAM_PlayableActorCamera,Rabbids,merge 4/6
-engine/src/rabbids/camera/cam_playable_actor_camera_modes.cpp,engine/src/Rabbids/Camera/CAM_PlayableActorCamera.cpp,merge-into,Camera/CAM_PlayableActorCamera,Rabbids,merge 5/6
-engine/src/rabbids/camera/cam_playable_actor_camera_third.cpp,engine/src/Rabbids/Camera/CAM_PlayableActorCamera.cpp,merge-into,Camera/CAM_PlayableActorCamera,Rabbids,merge 6/6
+engine/src/rabbids/camera/cam_playable_actor_camera_collision.cpp,engine/src/Rabbids/Camera/CAM_PlayableActorCamera.cpp,move,,Rabbids,merged in wave 4 (merge 3/6)
+engine/src/rabbids/camera/cam_playable_actor_camera_custom.cpp,engine/src/Rabbids/Camera/CAM_PlayableActorCamera.cpp,move,,Rabbids,merged in wave 4 (merge 4/6)
+engine/src/rabbids/camera/cam_playable_actor_camera_modes.cpp,engine/src/Rabbids/Camera/CAM_PlayableActorCamera.cpp,move,,Rabbids,merged in wave 4 (merge 5/6)
+engine/src/rabbids/camera/cam_playable_actor_camera_third.cpp,engine/src/Rabbids/Camera/CAM_PlayableActorCamera.cpp,move,,Rabbids,merged in wave 4 (merge 6/6)
 engine/src/rabbids/class_registration.h,engine/src/Rabbids/Library/Library.h,move,,Rabbids,merged in wave 4 (merge 3/3)
 engine/src/rabbids/curves.h,engine/src/Rabbids/Math/Vector.h,move,,Rabbids,merged in wave 4 (merge 2/2)
 engine/src/rabbids/dialog/dialog.cpp,engine/src/Rabbids/UserInterface/DialogManager.cpp,merge-into,UserInterface/DialogManager,Rabbids,merge 5/6; file=Dialog.cpp
@@ -1721,14 +1721,14 @@ engine/src/rabbids/managers/shape_manager.h,engine/src/Rabbids/Puppet/Outfits/Sh
 engine/src/rabbids/managers/shape_manager_channels.cpp,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,move,,Rabbids,merged in wave 4 (merge 3/3)
 engine/src/rabbids/managers/tutorial_manager.cpp,engine/src/Rabbids/UserInterface/Hud/TutorialManager.cpp,move,,Rabbids,
 engine/src/rabbids/managers/tutorial_manager.h,engine/src/Rabbids/UserInterface/Hud/TutorialManager.h,move,,Rabbids,
-engine/src/rabbids/managers/viewport_manager.cpp,engine/src/Rabbids/Camera/ViewportManager.cpp,merge-into,Camera/ViewportManager,Rabbids,merge 2/4
+engine/src/rabbids/managers/viewport_manager.cpp,engine/src/Rabbids/Camera/ViewportManager.cpp,move,,Rabbids,merged in wave 4 (merge 2/4)
 engine/src/rabbids/managers/viewport_manager.h,engine/src/Rabbids/Camera/ViewportManager.h,move,,Rabbids,
-engine/src/rabbids/managers/viewport_manager_display.cpp,engine/src/Rabbids/Camera/ViewportManager.cpp,merge-into,Camera/ViewportManager,Rabbids,merge 3/4
-engine/src/rabbids/managers/viewport_manager_layout.cpp,engine/src/Rabbids/Camera/ViewportManager.cpp,merge-into,Camera/ViewportManager,Rabbids,merge 4/4
+engine/src/rabbids/managers/viewport_manager_display.cpp,engine/src/Rabbids/Camera/ViewportManagerLayout.cpp,move,,Rabbids,split off in wave 4: built without -ffp-contract=off, the views manager core is built with it
+engine/src/rabbids/managers/viewport_manager_layout.cpp,engine/src/Rabbids/Camera/ViewportManagerLayout.cpp,move,,Rabbids,split off in wave 4: built without -ffp-contract=off, the views manager core is built with it
 engine/src/rabbids/managers/weather_manager.cpp,engine/src/Rabbids/Effects/WeatherManager.cpp,move,,Rabbids,
 engine/src/rabbids/managers/weather_manager.h,engine/src/Rabbids/Effects/WeatherManager.h,move,,Rabbids,
-engine/src/rabbids/mat_anim_group.cpp,engine/src/Rabbids/Effects/SFXManager.cpp,merge-into,Effects/SFXManager,Rabbids,merge 3/3; file=MatAnimGroup.cpp
-engine/src/rabbids/mat_anim_group.h,engine/src/Rabbids/Effects/SFXManager.h,merge-into,Effects/SFXManager,Rabbids,merge 3/3; file=MatAnimGroup.h
+engine/src/rabbids/mat_anim_group.cpp,engine/src/Rabbids/Effects/SFXManager.cpp,move,,Rabbids,merged in wave 4 (merge 3/3)
+engine/src/rabbids/mat_anim_group.h,engine/src/Rabbids/Effects/SFXManager.h,move,,Rabbids,merged in wave 4 (merge 3/3)
 engine/src/rabbids/matrix.h,engine/src/Rabbids/Math/Matrix.h,move,,Rabbids,
 engine/src/rabbids/missions/mission.cpp,engine/src/Rabbids/Flow/Missions/Mission.cpp,merge-into,Flow/Missions/Mission,Rabbids,merge 2/3
 engine/src/rabbids/missions/mission.h,engine/src/Rabbids/Flow/Missions/Mission.h,move,,Rabbids,
@@ -1902,30 +1902,30 @@ engine/src/rabbids/string_struct.h,engine/src/Rabbids/UserInterface/DialogManage
 engine/src/rabbids/tools.cpp,engine/src/Rabbids/Inspection/Tools.cpp,move,,Rabbids,"wave 3b: the export; the class is Inspection/Tools.h, the members by concern are in Inspection/*Inspection.cpp and TestSupport/*TestSupport.cpp"
 engine/src/rabbids/tuning.h,engine/src/Rabbids/Reflection/Reflection.h,move,,Rabbids,merged in wave 4 (merge 2/2)
 engine/src/rabbids/vector.h,engine/src/Rabbids/Math/Vector.h,move,,Rabbids,
-engine/src/rabbids/vfx/character_vfx.cpp,engine/src/Rabbids/Effects/CharacterVFX.cpp,merge-into,Effects/CharacterVFX,Rabbids,merge 1/5
-engine/src/rabbids/vfx/character_vfx.h,engine/src/Rabbids/Effects/CharacterVFX.h,merge-into,Effects/CharacterVFX,Rabbids,merge 1/5
-engine/src/rabbids/vfx/character_vfx_burning.cpp,engine/src/Rabbids/Effects/CharacterVfxSpecials.cpp,merge-into,Effects/CharacterVfxSpecials,Rabbids,merge 1/5
-engine/src/rabbids/vfx/character_vfx_cut.cpp,engine/src/Rabbids/Effects/CharacterVfxHits.cpp,merge-into,Effects/CharacterVfxHits,Rabbids,merge 1/2
-engine/src/rabbids/vfx/character_vfx_decay.cpp,engine/src/Rabbids/Effects/CharacterVfxSpecials.cpp,merge-into,Effects/CharacterVfxSpecials,Rabbids,merge 2/5
-engine/src/rabbids/vfx/character_vfx_hits.cpp,engine/src/Rabbids/Effects/CharacterVfxHits.cpp,merge-into,Effects/CharacterVfxHits,Rabbids,merge 2/2
-engine/src/rabbids/vfx/character_vfx_jammer.cpp,engine/src/Rabbids/Effects/CharacterVfxSpecials.cpp,merge-into,Effects/CharacterVfxSpecials,Rabbids,merge 4/5
-engine/src/rabbids/vfx/character_vfx_screamer.cpp,engine/src/Rabbids/Effects/CharacterVfxSpecials.cpp,merge-into,Effects/CharacterVfxSpecials,Rabbids,merge 5/5
-engine/src/rabbids/vfx/character_vfx_specials.cpp,engine/src/Rabbids/Effects/CharacterVfxSpecials.cpp,merge-into,Effects/CharacterVfxSpecials,Rabbids,merge 3/5
-engine/src/rabbids/vfx/dismemberment.h,engine/src/Rabbids/Effects/CharacterVFX.h,merge-into,Effects/CharacterVFX,Rabbids,merge 2/5
-engine/src/rabbids/vfx/fade_params.h,engine/src/Rabbids/Effects/CharacterVFX.h,merge-into,Effects/CharacterVFX,Rabbids,merge 3/5
-engine/src/rabbids/vfx/gfx_light_anim.cpp,engine/src/Rabbids/Effects/LightEffects.cpp,merge-into,Effects/LightEffects,Rabbids,merge 1/2; file=GFX_LightAnim.cpp
-engine/src/rabbids/vfx/gfx_light_anim.h,engine/src/Rabbids/Effects/LightEffects.h,merge-into,Effects/LightEffects,Rabbids,merge 1/2; file=GFX_LightAnim.h
-engine/src/rabbids/vfx/gore_log.cpp,engine/src/Rabbids/Effects/CharacterVFX.cpp,merge-into,Effects/CharacterVFX,Rabbids,merge 5/5
-engine/src/rabbids/vfx/gore_log.h,engine/src/Rabbids/Effects/CharacterVFX.h,merge-into,Effects/CharacterVFX,Rabbids,merge 5/5
-engine/src/rabbids/vfx/hit_entry.h,engine/src/Rabbids/Effects/CharacterVFX.h,merge-into,Effects/CharacterVFX,Rabbids,merge 4/5
-engine/src/rabbids/vfx/sfx_manager.cpp,engine/src/Rabbids/Effects/SFXManager.cpp,merge-into,Effects/SFXManager,Rabbids,merge 1/3
-engine/src/rabbids/vfx/sfx_manager.h,engine/src/Rabbids/Effects/SFXManager.h,merge-into,Effects/SFXManager,Rabbids,merge 1/3
-engine/src/rabbids/vfx/sfx_material_setup.cpp,engine/src/Rabbids/Effects/SFXManager.cpp,merge-into,Effects/SFXManager,Rabbids,merge 2/3
-engine/src/rabbids/vfx/sfx_material_setup.h,engine/src/Rabbids/Effects/SFXManager.h,merge-into,Effects/SFXManager,Rabbids,merge 2/3
+engine/src/rabbids/vfx/character_vfx.cpp,engine/src/Rabbids/Effects/CharacterVFX.cpp,move,,Rabbids,merged in wave 4 (merge 1/5)
+engine/src/rabbids/vfx/character_vfx.h,engine/src/Rabbids/Effects/CharacterVFX.h,move,,Rabbids,merged in wave 4 (merge 1/5)
+engine/src/rabbids/vfx/character_vfx_burning.cpp,engine/src/Rabbids/Effects/CharacterVfxSpecials.cpp,move,,Rabbids,merged in wave 4 (merge 1/5)
+engine/src/rabbids/vfx/character_vfx_cut.cpp,engine/src/Rabbids/Effects/CharacterVfxHits.cpp,move,,Rabbids,merged in wave 4 (merge 1/2)
+engine/src/rabbids/vfx/character_vfx_decay.cpp,engine/src/Rabbids/Effects/CharacterVfxSpecials.cpp,move,,Rabbids,merged in wave 4 (merge 2/5)
+engine/src/rabbids/vfx/character_vfx_hits.cpp,engine/src/Rabbids/Effects/CharacterVfxHits.cpp,move,,Rabbids,merged in wave 4 (merge 2/2)
+engine/src/rabbids/vfx/character_vfx_jammer.cpp,engine/src/Rabbids/Effects/CharacterVfxSpecials.cpp,move,,Rabbids,merged in wave 4 (merge 4/5)
+engine/src/rabbids/vfx/character_vfx_screamer.cpp,engine/src/Rabbids/Effects/CharacterVfxSpecials.cpp,move,,Rabbids,merged in wave 4 (merge 5/5)
+engine/src/rabbids/vfx/character_vfx_specials.cpp,engine/src/Rabbids/Effects/CharacterVfxSpecials.cpp,move,,Rabbids,merged in wave 4 (merge 3/5)
+engine/src/rabbids/vfx/dismemberment.h,engine/src/Rabbids/Effects/CharacterVFX.h,move,,Rabbids,merged in wave 4 (merge 2/5)
+engine/src/rabbids/vfx/fade_params.h,engine/src/Rabbids/Effects/CharacterVFX.h,move,,Rabbids,merged in wave 4 (merge 3/5)
+engine/src/rabbids/vfx/gfx_light_anim.cpp,engine/src/Rabbids/Effects/LightEffects.cpp,move,,Rabbids,merged in wave 4 (merge 1/2)
+engine/src/rabbids/vfx/gfx_light_anim.h,engine/src/Rabbids/Effects/LightEffects.h,move,,Rabbids,merged in wave 4 (merge 1/2)
+engine/src/rabbids/vfx/gore_log.cpp,engine/src/Rabbids/Effects/CharacterVFX.cpp,move,,Rabbids,merged in wave 4 (merge 5/5)
+engine/src/rabbids/vfx/gore_log.h,engine/src/Rabbids/Effects/CharacterVFX.h,move,,Rabbids,merged in wave 4 (merge 5/5)
+engine/src/rabbids/vfx/hit_entry.h,engine/src/Rabbids/Effects/CharacterVFX.h,move,,Rabbids,merged in wave 4 (merge 4/5)
+engine/src/rabbids/vfx/sfx_manager.cpp,engine/src/Rabbids/Effects/SFXManager.cpp,move,,Rabbids,merged in wave 4 (merge 1/3)
+engine/src/rabbids/vfx/sfx_manager.h,engine/src/Rabbids/Effects/SFXManager.h,move,,Rabbids,merged in wave 4 (merge 1/3)
+engine/src/rabbids/vfx/sfx_material_setup.cpp,engine/src/Rabbids/Effects/SFXManager.cpp,move,,Rabbids,merged in wave 4 (merge 2/3)
+engine/src/rabbids/vfx/sfx_material_setup.h,engine/src/Rabbids/Effects/SFXManager.h,move,,Rabbids,merged in wave 4 (merge 2/3)
 engine/src/rabbids/vfx/sfx_particule_auto_destroy.cpp,engine/src/Rabbids/Effects/SFX_ParticuleAutoDestroy.cpp,move,,Rabbids,
 engine/src/rabbids/vfx/sfx_particule_auto_destroy.h,engine/src/Rabbids/Effects/SFX_ParticuleAutoDestroy.h,move,,Rabbids,
-engine/src/rabbids/vfx/synchronized_blink.cpp,engine/src/Rabbids/Effects/LightEffects.cpp,merge-into,Effects/LightEffects,Rabbids,merge 2/2; file=SynchronizedBlink.cpp
-engine/src/rabbids/vfx/synchronized_blink.h,engine/src/Rabbids/Effects/LightEffects.h,merge-into,Effects/LightEffects,Rabbids,merge 2/2; file=SynchronizedBlink.h
+engine/src/rabbids/vfx/synchronized_blink.cpp,engine/src/Rabbids/Effects/LightEffects.cpp,move,,Rabbids,merged in wave 4 (merge 2/2)
+engine/src/rabbids/vfx/synchronized_blink.h,engine/src/Rabbids/Effects/LightEffects.h,move,,Rabbids,merged in wave 4 (merge 2/2)
 engine/src/rabbids/weapons/attack_type.cpp,engine/src/Rabbids/Weapons/DamageInfo.cpp,move,,Rabbids,merged in wave 4 (merge 2/3)
 engine/src/rabbids/weapons/attack_type.h,engine/src/Rabbids/Weapons/DamageInfo.h,move,,Rabbids,merged in wave 4 (merge 2/3)
 engine/src/rabbids/weapons/weapon_entity.cpp,engine/src/Rabbids/Weapons/Weapon_Entity/Weapon_Entity.cpp,move,,Rabbids,renamed in wave 4 (a case-only rename: the source is the class's whole file)
@@ -1939,8 +1939,8 @@ engine/src/rabbids/weapons/weapon_entity_hand_to_hand_sweeps.cpp,engine/src/Rabb
 engine/src/rabbids/weapons/weapon_entity_perks.cpp,engine/src/Rabbids/Weapons/WeaponUpgrades.cpp,move,,Rabbids,merged in wave 4 (merge 1/4)
 engine/src/rabbids/weapons/weapon_entity_press_hits.cpp,engine/src/Rabbids/Weapons/Weapon_Entity/WeaponEntityShots.cpp,move,,Rabbids,merged in wave 4 (merge 1/2)
 engine/src/rabbids/weapons/weapon_entity_puppets.cpp,engine/src/Rabbids/Weapons/Weapon_Entity/WeaponEntityHolder.cpp,move,,Rabbids,merged in wave 4 (merge 2/2)
-engine/src/rabbids/weapons/weapon_entity_reload.cpp,engine/src/Rabbids/Weapons/Weapon_Entity/WeaponEntityReload.cpp,merge-into,Weapons/Weapon_Entity/WeaponEntityReload,Rabbids,merge 1/2
-engine/src/rabbids/weapons/weapon_entity_special_reload.cpp,engine/src/Rabbids/Weapons/Weapon_Entity/WeaponEntityReload.cpp,merge-into,Weapons/Weapon_Entity/WeaponEntityReload,Rabbids,merge 2/2
+engine/src/rabbids/weapons/weapon_entity_reload.cpp,engine/src/Rabbids/Weapons/Weapon_Entity/WeaponEntityReload.cpp,move,,Rabbids,merged in wave 4 (merge 1/2)
+engine/src/rabbids/weapons/weapon_entity_special_reload.cpp,engine/src/Rabbids/Weapons/Weapon_Entity/WeaponEntityReload.cpp,move,,Rabbids,merged in wave 4 (merge 2/2)
 engine/src/rabbids/weapons/weapon_entity_trap.cpp,engine/src/Rabbids/Weapons/Weapon_Entity/WeaponEntityShots.cpp,move,,Rabbids,merged in wave 4 (merge 2/2)
 engine/src/rabbids/weapons/weapon_handling_upgrade.h,engine/src/Rabbids/Weapons/WeaponUpgrades.h,move,,Rabbids,merged in wave 4 (merge 3/4)
 engine/src/rabbids/weapons/weapon_hits.h,engine/src/Rabbids/Weapons/DamageInfo.h,move,,Rabbids,merged in wave 4 (merge 3/3)

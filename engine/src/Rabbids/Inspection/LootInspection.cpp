@@ -40,7 +40,7 @@
 #include "Rabbids/Gameplay/Loot/ai_interactive_object_callback.h"
 #include "Rabbids/Gameplay/Loot/PickableObject.h"
 #include "Rabbids/Managers/GameManager.h"
-#include "Rabbids/Effects/MatAnimGroup.h"
+#include "Rabbids/Effects/SFXManager.h"
 #include "Rabbids/Flow/Missions/MissionManager.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/HumanPuppetThird/HumanPuppetThird.h"

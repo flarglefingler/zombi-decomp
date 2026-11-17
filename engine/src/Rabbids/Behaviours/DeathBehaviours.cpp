@@ -9,7 +9,7 @@
 #include "Rabbids/Bunnies/BaseEnemy_Puppet.h"
 #include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Puppet/SoftCol.h"
-#include "Rabbids/Camera/cam_base_camera.h"
+#include "Rabbids/Camera/BaseCameras.h"
 #include "Rabbids/Camera/CAM_PlayableActorCamera.h"
 #include "Rabbids/UserInterface/GamePad/AppAim/APPAim.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
@@ -50,7 +50,7 @@ constexpr u32 kCamProp1Bone = 0x9FD413BF;
 constexpr u32 kScannerCameraSlot = 1;
 constexpr i32 kScannerDisplayTarget = 2;
 
-// m_CamMode 3: the camera takes its own angle and offset (cam_mode_params.h)
+// m_CamMode 3: the camera takes its own angle and offset (BaseCameras.h)
 constexpr i32 kCamModeAngleOffset = 3;
 
 // The BOUH phase's updates are counted from 0: the first two let the new action's skeleton settle, and from the

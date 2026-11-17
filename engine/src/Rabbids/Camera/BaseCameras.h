@@ -1,9 +1,22 @@
 #pragma once
 
+#include <vector>
+
 #include "Abi/AiModel.h"
 #include "Abi/Handles.h"
 #include "Gear/Math/Math.h"
 #include "Rabbids/Reflection/Reflection.h"
+
+// BaseCameras (header): CAM_BaseCamera, CAM_CinematicCamera, CamModeParams.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   cam_base_camera.h                             CAM_BaseCamera
+//   cam_cinematic_camera.h                        CAM_CinematicCamera
+//   cam_mode_params.h                             CamModeParams
+
+namespace Rabbids {
+
+class PlayableActor;
 
 // rabbids::CAM_BaseCamera (hash 0x53CAB952, size 0x8C, registration 0x10190EF0, constructor
 // 0x101906B0, vtable 0x10335828; base ai::Model): a camera the views manager puts in its views
@@ -16,10 +29,6 @@
 // toward it, orthonormalised. The sniper application's camera (DRC_AppSniper_Camera) is one; the
 // player's (CAM_PlayableActorCamera) derives from it (through rabbids::CAM_CinematicCamera: [I] not
 // mirrored, docs/deviations.md T82). docs/player.md, Camera.
-namespace Rabbids {
-
-class PlayableActor;
-
 class CAM_BaseCamera : public ai::Model {
 public:
     static constexpr const char* kClassName = "rabbids::CAM_BaseCamera";
@@ -97,5 +106,64 @@ protected:
     f32 focalFrom_ = 0, focalTo_ = -1;       // +0x80, +0x84 (−1 from the constructor)
     MathCurve* blendCurve_ = nullptr;  // +0x88
 };
+
+// rabbids::CAM_CinematicCamera (hash 0x86410790, size 0xBC, registration 0x10192210, constructor
+// 0x10191C00, vtable 0x10335A10; base rabbids::CAM_BaseCamera): a camera whose view is an object
+// hung on a bone of its own skeleton, which a cinematic's animation track plays. Its data:
+// m_TargetBone (+0x8C), the bone; m_EmptyObject (+0xA4), the object copied onto it;
+// m_CCTVMode_Object (+0x90) and m_CCTVMode_ObjectOffset (+0x98), which nothing of this class
+// reads. Four level cameras are of this class: the Circus button's
+// (CineCam_CBrkLnChurch_PrezButton), the bunker's injection, the Ravens' flat's fall and the
+// ending's (CineCam_CThaToCI_TOWER_EvacFINAL). The player's camera derives from it in the DLL
+// with no m_EmptyObject (cam_playable_actor_camera.h). docs/gameplay/flow/scripts.md, Cinematic
+// cameras.
+class CAM_CinematicCamera final : public CAM_BaseCamera {
+public:
+    static constexpr const char* kClassName = "rabbids::CAM_CinematicCamera";
+
+    explicit CAM_CinematicCamera(const reflx::View& camera);
+
+    // vt+0x10 (0x10192170): the bone's object forgotten (+0xAC), the base's reset, the object's
+    // action kit (MDF 0xF, +0xB0), +0xB8 and +0xB4 cleared
+    void reset() override;
+
+    // vt+0x14 (0x10192030): the bone's object made and linked
+    void init() override;
+
+    // vt+0x54 (0x10192140): the bone's object when there's one, else its own
+    OBJ* viewObject() const override { return boneObject_ ? boneObject_ : object; }
+
+private:
+    i32 m_TargetBone = -1;           // +0x8C m_TargetBone
+    u32 emptyObjectKey_ = 0;        // +0xA4 m_EmptyObject
+    OBJ* boneObject_ = nullptr;  // +0xAC: m_EmptyObject's copy
+    MDF* kit_ = nullptr;         // +0xB0
+};
+
+// The parameters of the player camera's switch to a third-person mode by request 3 (0x10193610;
+// rabbids::CAM_PlayableActorCamera, cam_playable_actor_camera.h): the block 0x100F46A0 makes (these
+// defaults; 0x100F4F50 lets its object reference go) and 0x10192EA0 copies into the camera's
+// +0x27C. Negative times and focal take the camera's own. docs/player.md, Camera, The modes.
+struct CamModeParams {
+    i32 camMode = 1;               // +0: m_CamMode's values (0 attached to the bone .. 5 custom)
+    f32 firstToThirdTime = 0;      // +4
+    f32 thirdToFirstTime = 0;      // +8
+    f32 focal = -1;                // +0xC
+    Gear::Vec3 offset{};           // +0x10: the mode's offset (modes 0 to 3)
+    Gear::Vec3 angle{};            // +0x1C: the mode's angle (modes 2 and 3)
+    OBJ* object = nullptr;      // +0x28: the object of modes 4 (followed) and 5 (the custom camera's)
+    bool flag2C = true;            // +0x2C: the camera's +0x1EC is its negation
+    bool flag2D = false;           // +0x2D: the camera's +0x1ED (the view's lag follows the pad)
+    std::vector<i32> actions;      // +0x30 (+0x34 its data, +0x38 its count): the custom camera's
+    Gear::Mat4 matrix;             // +0x40: the custom camera's frame in the object's
+    bool collide = true;           // +0x80: the camera's +0x238
+};
+
+// 0x100F5290: a block for the custom camera (mode 5) on `object`, its frame `matrix` there, its
+// times, focal and flags, and its actions by `actionSet`: a hundred g (0 to 10) with 0 gives the
+// four actions 20 g + 1 to 20 g + 4, with 1 to 4 that one of them (behaviour 0x43's 0: 1 to 4);
+// any other none
+CamModeParams camModeParamsCustom(OBJ* object, i32 actionSet, const Gear::Mat4& matrix, f32 firstToThird,
+                                  f32 thirdToFirst, f32 focal, bool flag2C, bool flag2D, bool collide);
 
 }  // namespace Rabbids

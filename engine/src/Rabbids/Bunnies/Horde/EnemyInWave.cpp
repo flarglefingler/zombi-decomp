@@ -8,7 +8,7 @@
 #include "Rabbids/Entity/Actor.h"
 #include "Rabbids/Entity/EntityManager.h"
 #include "Abi/Physics.h"
-#include "Rabbids/Camera/cam_base_camera.h"
+#include "Rabbids/Camera/BaseCameras.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Bunnies/Spawning/AI_Spawner_Template.h"

@@ -4,7 +4,7 @@
 #include <utility>
 #include <vector>
 
-#include "Rabbids/Effects/character_vfx.h"
+#include "Rabbids/Effects/CharacterVFX.h"
 #include "Rabbids/Bunnies/ZombieNavigation.h"
 #include "Rabbids/Puppet/ActionMaps.h"
 #include "Rabbids/Puppet/Puppet.h"
@@ -103,7 +103,7 @@ public:
     // (vt+0x124 is 4)
     bool lyingPoseSet();
 
-    // The effects (m_CharacterVFX, +0x5D4: Rabbids/Effects/character_vfx.h): the hits' blood, the splash,
+    // The effects (m_CharacterVFX, +0x5D4: Rabbids/Effects/CharacterVFX.h): the hits' blood, the splash,
     // the head's stages, the cut limbs and their set, the blood mouth
     void effectsReset(bool start) override; // 0x100D01A0
     CharacterVFX& effects() { return effects_; }

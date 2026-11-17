@@ -15,7 +15,7 @@
 #include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Reflection/Reflection.h"
 #include "Rabbids/Effects/SFX_ParticuleAutoDestroy.h"
-#include "Rabbids/Effects/GFX_LightAnim.h"
+#include "Rabbids/Effects/LightEffects.h"
 
 // Effect_Explosion (source): the zone effect of the explosions and the lasting fires.
 // rabbids::Effect_Explosion is the zone effect the grenade, the explosive zombie, the spitter's puddle, the molotov

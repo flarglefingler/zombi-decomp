@@ -1,6 +1,6 @@
 // rabbids::Weapon_Puppet's shells: the double-barrelled shotgun's (weapon type 0xF) four copies of
 // W02_Cartridge_DBS.obj, each on a bone of its skeleton by a table link, which its special reload
-// shows and hides (Rabbids/Weapons/Weapon_Entity/weapon_entity_special_reload.cpp), and the empty shells it
+// shows and hides (Rabbids/Weapons/Weapon_Entity/WeaponEntityReload.cpp), and the empty shells it
 // throws out. docs/gameplay/firearms.md 6.7.
 // Was: weapon_puppet_cartridges.cpp (split off from Weapon_Puppet.cpp: this file is built with -ffp-contract=off).
 #include "Rabbids/Library/Library.h"
