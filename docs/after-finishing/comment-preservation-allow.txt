@@ -144,3 +144,5 @@ address 0x00080015 1
 # wave 5.3c, the rewrite of Visual and ParticleSimulation: the colour mask 0xFFFFFF (kRgbMask) and the GPU buffer marker 0xC0DE0000 (kBufferMarkerBase) are named constants; the comments that cite them keep the rest
 address 0x00FFFFFF 2
 address 0xC0DE0000 1
+# wave 5.5a, the rewrite of SoundWorld: the stop mode's limit-kind byte mask 0x00FF0000 became a named constant (kStopModeLimitKindMask); the comment that cites it keeps the other
+address 0x00FF0000 1

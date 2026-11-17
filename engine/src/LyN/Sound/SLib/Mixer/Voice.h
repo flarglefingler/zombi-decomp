@@ -6,7 +6,16 @@
 
 #include "Gear/Types.h"
 #include "Sound/SLib/Mixer/SLibMixer.h"
-#include "Sound/SLib/Mixer/kernel.h"
+#include "Sound/SLib/Mixer/Mixer.h"
+
+// Voice (header): the voice of the native mixer, and the per-block data every voice shares.
+//  - MixerBlock: what all the voices of one render block add to (the output, the two aux send buffers), and the
+//    block's length, the output rate and the step of the stop ramp.
+//  - MixerVoice: one playing sound. A Source (Sound/SLib/Mixer/SLibMixer.h) resampled to the output rate with the
+//    windowed-sinc kernel of Sound/SLib/Mixer/Mixer.h, the two XAudio2-style state-variable filters (low pass, high
+//    pass), the per-source-channel gains ramped over the block, and the sends to the reverb and the echo.
+// Mixer (SLibMixer.h) owns the voices and calls MixerVoice::render once per block. The voice replaces one XAudio2
+// source voice of SLib (0x5C1700 creates the XAudio2 engine); docs/formats/sound.md specifies the output and the mixer.
 
 namespace LyN::Sound {
 
@@ -17,7 +26,7 @@ struct MixerBlock {
     f32* echoSends;
     u32 frames;
     u32 outputRate;
-    f32 stopStep;      // the gain a stopping voice loses per output frame, before the voice's own scale
+    f32 stopStep;  // the gain a stopping voice loses per output frame, before the voice's own scale
 };
 
 // One voice of the mixer: a source resampled to the output rate with a windowed-sinc kernel, the two
@@ -61,25 +70,33 @@ private:
     // Makes sure buf holds frames [floor(pos) - 7, floor(pos) + 8]. False when a stream is starved (the block
     // continues with silence).
     bool fill();
+
+    // Mixes frames [firstFrame, firstFrame + frameCount) of the block (CH: see the definition)
     template <u32 CH>
-    void mix(const MixerBlock& block, u32 first, u32 n);
+    void mix(const MixerBlock& block, u32 firstFrame, u32 frameCount);
 
     std::shared_ptr<Source> source_;
     u32 channels_ = 1;
-    u32 rate_ = 0;              // the source's sample rate
-    f64 step_ = 1;              // source frames per output frame
+    u32 rate_ = 0;            // the source's sample rate
+    f64 step_ = 1;            // source frames per output frame
     const MixerKernel* kernel_ = nullptr;
-    std::vector<f32> buf_;      // interleaved float input frames
+    std::vector<f32> buf_;    // interleaved float input frames
     u32 bufFrames_ = 0;
-    f64 pos_ = 0;               // read position in buf (frames)
-    f64 played_ = 0;            // source frames dropped from the front of buf so far
-    f64 end_ = kNoEnd;          // buf index where the real data ends
-    std::vector<i16> pcm_;      // read scratch
-    std::vector<f32> gain_;     // source channel x stereo output
+    f64 pos_ = 0;             // read position in buf (frames)
+    f64 played_ = 0;          // source frames dropped from the front of buf so far
+    f64 end_ = kNoEnd;        // buf index where the real data ends
+    std::vector<i16> pcm_;    // read scratch
+    std::vector<f32> gain_;   // source channel x stereo output
+
+    // mix<0>'s working arrays for one block (mix<1> and mix<2> keep them in locals)
     std::vector<f32> scratchGain_, scratchDelta_, scratchSource_;
+
+    // The filters' states per source channel, kept across blocks: the low pass's low and band, the high pass's
+    // low and band
     std::vector<f32> low_, band_, highLow_, highBand_;
-    bool started_ = false;      // delay elapsed
-    f64 delayFrames_ = 0;       // output frames still to wait
+
+    bool started_ = false;    // delay elapsed
+    f64 delayFrames_ = 0;     // output frames still to wait
 };
 
 }  // namespace LyN::Sound

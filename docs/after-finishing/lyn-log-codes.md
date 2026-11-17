@@ -154,7 +154,7 @@ The layer: `Gear::logCoded(tag, severity, code, fmt, ...)` writes `[Tag]SEV####:
 | `K3D` | WAR | 9010 | `world $k%08X (%s): %s` | `LyN/K3D/WorldVisuals.cpp` | ours |
 | `Sound` | WAR | 9001 | `zone $k%08X (%s): %s` | `LyN/Sound/SoundWorld.cpp` | ours |
 | `Sound` | WAR | 9002 | `sound component $k%08X (%s) on %s: %s` | `LyN/Sound/SoundWorld.cpp` | ours |
-| `Sound` | WAR | 9003 | `motion $k%08X: %s` | `LyN/Sound/SLib/System/PropagationWorld.cpp` | ours |
+| `Sound` | WAR | 9003 | `motion $k%08X: %s` | `LyN/Sound/SLib/System/Propagation.cpp` | ours |
 | `Sound` | WAR | 9004 | `stream %s: %s` | `LyN/Sound/SLib/SLibStream.cpp` | ours |
 | `Sound` | WAR | 9005 | `wave $k%08X (%s): %s` | `LyN/Sound/SLib/SLibStream.cpp` | ours |
 | `Sound` | WAR | 9006 | `default.cfg: %s` | `LyN/Sound/SLib/System/SLibSystem.cpp` | ours |

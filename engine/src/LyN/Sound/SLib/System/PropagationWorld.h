@@ -9,6 +9,14 @@
 #include "Navigation/Implementation.h"
 #include "Navigation/EditorImplementation.h"
 
+// The physics and navigation worlds the propagation probes cast their rays and ask their paths in, built from a level's
+// geometry for the sound-only tools (the viewer without gamecode, zd_sound).
+//   PropagationWorld  registers a MOTION physics world with its queries (the rays, LyN::Physics::Queries) and a Pilot
+//                     navigation world (the paths, LyN::Navigation::Implementation), and loads into them the level's
+//                     motion bodies and navigation modifiers; the destructor puts the previous physics world back.
+// Was: PropagationWorld.h (propagation_world.h).
+// Docs: docs/formats/sound.md (Field cutoff and propagation), docs/formats/motion_library.md 9.
+
 namespace LyN::BigFile {
 class Library;
 }

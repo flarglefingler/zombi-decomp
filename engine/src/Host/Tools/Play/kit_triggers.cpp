@@ -7,7 +7,7 @@
 #include <utility>
 #include <vector>
 
-#include "Sound/kit.h"
+#include "Sound/SnkKit.h"
 #include "Tools/Play/PlayerSession.h"
 
 namespace Host::Tools {

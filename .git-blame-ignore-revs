@@ -153,3 +153,7 @@ f04df1b00fce234d157c7a5428dffa510edb145f
 b967a0b49ef556ebe97e3272740a6b861dbd9391
 # wave 5.3c: the readability rewrite of K3D Visual, Camera, RenderParams and Particles (Visual, Skin, VisualModifier, GeometricRay, View, CameraModifier, RenderParamsModifier, ParticleModifier, ParticleDefinitions, ParticleVolume, ParticleSystem, ParticleSimulation, ParticleGeometry)
 dba71d16f5d549ac481786a0bb26614968512388
+# wave 5.5a: the readability rewrite of Sound (SnkKit, SnkKitModifier, SnlModifier, SoundNatives, SoundWorld, SoundWorldInspect, SlibAI, SLibStream, AuxBus, Mix, Mixer, Positioning, SLibMixer, Voice, Volume)
+35d9240cb9d6be0355419275ece2df40f3f4f0e9
+# wave 5.5b: the readability rewrite of Sound (ChainSource, PlayModes, Set, Smx, Wave, Micro, Propagation, SLibSystem and its five sources, SLibSystemProbes, SystemState, the Snf bind files, Field, LayerUpdate)
+9a4a4ae15cbdd577752c4d2fb0ffa8a389de1658

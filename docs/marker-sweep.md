@@ -490,7 +490,7 @@ These 16 rows say 'not censused', 'unverified' or 'census needed' in their own e
 | `LyN/Pilot/EdgeLinkBuilder.cpp:286, PathfinderCorners.cpp:220` | segment navlink edge mode 1/2, hinge frame 0x41B160 isn't transcribed | B: OT-0474, OT-0576 (0x401EE0 sets mode 0) |
 | `LyN/Actions/Tree/NodeMix.cpp:23, Tree.cpp:46` | ACT mix mode by the lead 0x77F600 / node types layer, speed mix aren't implemented | B: OT-0579, OT-0581 (0 nodes of those types in 1,695 .act) |
 | `LyN/EdgeAnimation/Blend.cpp:21, EdgeAnimation.cpp:34` | edgeAnim: a path isn't implemented / bit-packed channels throw | B: OT-0580 (census: 0) |
-| `LyN/Sound/SnlModifier.cpp:145` | music: transition mode stop %u isn't mirrored: changed at once | B: OT-0565, OT-0567, OT-0587, OT-0591 (none of 42 transitions) |
+| `LyN/Sound/SnlModifier.cpp:182` | music: transition mode stop %u isn't mirrored: changed at once | B: OT-0565, OT-0567, OT-0587, OT-0591 (none of 42 transitions) |
 | `LyN/Dynamics/Dyn.cpp:117, 673, 816` | DYN flag 2, box/ellipsoid shapes, off-axis contact turn aren't implemented | B: OT-0051, OT-0052, OT-0471, OT-0477, OT-0478 (11 .dyn files, all sphere) |
 | `LyN/K3D/LightModifier.cpp:53` | light modifier parameter isn't implemented | B: OT-0502 (no shipped user) |
 | `LyN/K3D/MaterialAnimation/MaterialAnimation.cpp:351` | matanim: GetFloat / SetFloat of the UV mapper's parameters isn't mirrored | A: OT-0087 (A-15) |

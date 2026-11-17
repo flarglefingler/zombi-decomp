@@ -7,7 +7,7 @@
 #include "BigFile/Archive.h"
 #include "Motion/MotionSetup/File.h"
 #include "Objects/modifier.h"
-#include "Sound/SLib/Resources/Smp.h"
+#include "Sound/SLib/Resources/Wave.h"
 
 // The MOTION modifier, class Modifier of LyN::Motion (component class 0x44, the .mtn file): an object's rigid
 // bodies, zones and ragdoll. It holds the shared file (File.h) and the physics side made from it for each object:

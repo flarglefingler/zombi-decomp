@@ -954,104 +954,105 @@ engine/src/lyn/skl/skeleton.cpp,engine/src/LyN/Skeleton/Skeleton.cpp,move,,LyN::
 engine/src/lyn/skl/skeleton.h,engine/src/LyN/Skeleton/Skeleton.h,move,,LyN::Skeleton,
 engine/src/lyn/snd/natives.cpp,engine/src/LyN/Sound/SoundNatives.cpp,move,,LyN::Sound,
 engine/src/lyn/snd/natives.h,engine/src/LyN/Sound/SoundNatives.h,move,,LyN::Sound,
-engine/src/lyn/snd/propagation_world.cpp,engine/src/LyN/Sound/SLib/System/Propagation.cpp,merge-into,Sound/SLib/System/Propagation,LyN::Sound,merge 2/3; file=PropagationWorld.cpp
-engine/src/lyn/snd/propagation_world.h,engine/src/LyN/Sound/SLib/System/Propagation.h,merge-into,Sound/SLib/System/Propagation,LyN::Sound,merge 2/3; file=PropagationWorld.h
-engine/src/lyn/snd/slib/attenuation.cpp,engine/src/LyN/Sound/SLib/Mixer/Volume.cpp,merge-into,Sound/SLib/Mixer/Volume,LyN::Sound,merge 2/5
-engine/src/lyn/snd/slib/attenuation.h,engine/src/LyN/Sound/SLib/Mixer/Volume.h,merge-into,Sound/SLib/Mixer/Volume,LyN::Sound,merge 2/5
+engine/src/lyn/snd/propagation_world.cpp,engine/src/LyN/Sound/SLib/System/Propagation.cpp,move,,LyN::Sound,merged in wave 5 (merge 2/3)
+engine/src/lyn/snd/propagation_world.h,engine/src/LyN/Sound/SLib/System/PropagationWorld.h,move,,LyN::Sound,
+engine/src/lyn/snd/slib/attenuation.cpp,engine/src/LyN/Sound/SLib/Mixer/Positioning.cpp,move,,LyN::Sound,merged in wave 5 (merge 1/2)
+engine/src/lyn/snd/slib/attenuation.h,engine/src/LyN/Sound/SLib/Mixer/Positioning.h,move,,LyN::Sound,merged in wave 5 (merge 1/2)
 engine/src/lyn/snd/slib/aux_bus.cpp,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,move,,LyN::Sound,
 engine/src/lyn/snd/slib/aux_bus.h,engine/src/LyN/Sound/SLib/Mixer/AuxBus.h,move,,LyN::Sound,
-engine/src/lyn/snd/slib/category.cpp,engine/src/LyN/Sound/SLib/Mixer/Volume.cpp,merge-into,Sound/SLib/Mixer/Volume,LyN::Sound,merge 4/5; file=Category.cpp
-engine/src/lyn/snd/slib/category.h,engine/src/LyN/Sound/SLib/Mixer/Volume.h,merge-into,Sound/SLib/Mixer/Volume,LyN::Sound,merge 4/5; file=Category.h
+engine/src/lyn/snd/slib/category.cpp,engine/src/LyN/Sound/SLib/Mixer/Mix.cpp,move,,LyN::Sound,merged in wave 5 (merge 5/5)
+engine/src/lyn/snd/slib/category.h,engine/src/LyN/Sound/SLib/Mixer/Mix.h,move,,LyN::Sound,merged in wave 5 (merge 5/5)
 engine/src/lyn/snd/slib/chain_source.cpp,engine/src/LyN/Sound/SLib/Resources/ChainSource.cpp,move,,LyN::Sound,
 engine/src/lyn/snd/slib/chain_source.h,engine/src/LyN/Sound/SLib/Resources/ChainSource.h,move,,LyN::Sound,
-engine/src/lyn/snd/slib/echo.cpp,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,merge-into,Sound/SLib/Mixer/AuxBus,LyN::Sound,merge 2/3; file=Echo.cpp
-engine/src/lyn/snd/slib/echo.h,engine/src/LyN/Sound/SLib/Mixer/AuxBus.h,merge-into,Sound/SLib/Mixer/AuxBus,LyN::Sound,merge 2/3; file=Echo.h
-engine/src/lyn/snd/slib/gain_tables.cpp,engine/src/LyN/Sound/SLib/Mixer/Volume.cpp,merge-into,Sound/SLib/Mixer/Volume,LyN::Sound,merge 5/5; file=GainTables.cpp
-engine/src/lyn/snd/slib/mic_angle.cpp,engine/src/LyN/Sound/SLib/System/Micro.cpp,merge-into,Sound/SLib/System/Micro,LyN::Sound,merge 3/3; file=MicAngle.cpp
-engine/src/lyn/snd/slib/mic_angle.h,engine/src/LyN/Sound/SLib/System/Micro.h,merge-into,Sound/SLib/System/Micro,LyN::Sound,merge 3/3; file=MicAngle.h
-engine/src/lyn/snd/slib/micro_config.cpp,engine/src/LyN/Sound/SLib/System/Micro.cpp,merge-into,Sound/SLib/System/Micro,LyN::Sound,merge 2/3; file=MicroConfig.cpp
-engine/src/lyn/snd/slib/micro_config.h,engine/src/LyN/Sound/SLib/System/Micro.h,merge-into,Sound/SLib/System/Micro,LyN::Sound,merge 2/3; file=MicroConfig.h
-engine/src/lyn/snd/slib/mix_ducking.h,engine/src/LyN/Sound/SLib/Mixer/Mix.h,merge-into,Sound/SLib/Mixer/Mix,LyN::Sound,merge 2/4
-engine/src/lyn/snd/slib/mix_files.cpp,engine/src/LyN/Sound/SLib/Mixer/Mix.cpp,merge-into,Sound/SLib/Mixer/Mix,LyN::Sound,merge 1/4
-engine/src/lyn/snd/slib/mix_files.h,engine/src/LyN/Sound/SLib/Mixer/Mix.h,merge-into,Sound/SLib/Mixer/Mix,LyN::Sound,merge 1/4
-engine/src/lyn/snd/slib/mix_group_inserts.h,engine/src/LyN/Sound/SLib/Mixer/Mix.h,merge-into,Sound/SLib/Mixer/Mix,LyN::Sound,merge 3/4
-engine/src/lyn/snd/slib/mix_param_volume.cpp,engine/src/LyN/Sound/SLib/Mixer/Mix.cpp,merge-into,Sound/SLib/Mixer/Mix,LyN::Sound,merge 4/4
-engine/src/lyn/snd/slib/mix_param_volume.h,engine/src/LyN/Sound/SLib/Mixer/Mix.h,merge-into,Sound/SLib/Mixer/Mix,LyN::Sound,merge 4/4
+engine/src/lyn/snd/slib/echo.cpp,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,move,,LyN::Sound,merged in wave 5 (merge 2/3)
+engine/src/lyn/snd/slib/echo.h,engine/src/LyN/Sound/SLib/Mixer/AuxBus.h,move,,LyN::Sound,merged in wave 5 (merge 2/3)
+engine/src/lyn/snd/slib/gain_tables.cpp,engine/src/LyN/Sound/SLib/Mixer/Volume.cpp,move,,LyN::Sound,
+engine/src/lyn/snd/slib/mic_angle.cpp,engine/src/LyN/Sound/SLib/System/Micro.cpp,move,,LyN::Sound,merged in wave 5 (merge 3/3)
+engine/src/lyn/snd/slib/mic_angle.h,engine/src/LyN/Sound/SLib/System/Micro.h,move,,LyN::Sound,merged in wave 5 (merge 3/3)
+engine/src/lyn/snd/slib/micro_config.cpp,engine/src/LyN/Sound/SLib/System/Micro.cpp,move,,LyN::Sound,merged in wave 5 (merge 2/3)
+engine/src/lyn/snd/slib/micro_config.h,engine/src/LyN/Sound/SLib/System/Micro.h,move,,LyN::Sound,merged in wave 5 (merge 2/3)
+engine/src/lyn/snd/slib/mix_ducking.h,engine/src/LyN/Sound/SLib/Mixer/Mix.h,move,,LyN::Sound,merged in wave 5 (merge 2/5)
+engine/src/lyn/snd/slib/mix_files.cpp,engine/src/LyN/Sound/SLib/Mixer/Mix.cpp,move,,LyN::Sound,merged in wave 5 (merge 1/5)
+engine/src/lyn/snd/slib/mix_files.h,engine/src/LyN/Sound/SLib/Mixer/Mix.h,move,,LyN::Sound,merged in wave 5 (merge 1/5)
+engine/src/lyn/snd/slib/mix_group_inserts.h,engine/src/LyN/Sound/SLib/Mixer/Mix.h,move,,LyN::Sound,merged in wave 5 (merge 3/5)
+engine/src/lyn/snd/slib/mix_param_volume.cpp,engine/src/LyN/Sound/SLib/Mixer/Mix.cpp,move,,LyN::Sound,merged in wave 5 (merge 4/5)
+engine/src/lyn/snd/slib/mix_param_volume.h,engine/src/LyN/Sound/SLib/Mixer/Mix.h,move,,LyN::Sound,merged in wave 5 (merge 4/5)
 engine/src/lyn/snd/slib/mixer.cpp,engine/src/LyN/Sound/SLib/Mixer/SLibMixer.cpp,move,,LyN::Sound,
 engine/src/lyn/snd/slib/mixer.h,engine/src/LyN/Sound/SLib/Mixer/SLibMixer.h,move,,LyN::Sound,
-engine/src/lyn/snd/slib/mixer/commands.h,engine/src/LyN/Sound/SLib/Mixer/Mixer.h,merge-into,Sound/SLib/Mixer/Mixer,LyN::Sound,merge 3/3
-engine/src/lyn/snd/slib/mixer/kernel.cpp,engine/src/LyN/Sound/SLib/Mixer/Mixer.cpp,merge-into,Sound/SLib/Mixer/Mixer,LyN::Sound,merge 1/3
-engine/src/lyn/snd/slib/mixer/kernel.h,engine/src/LyN/Sound/SLib/Mixer/Mixer.h,merge-into,Sound/SLib/Mixer/Mixer,LyN::Sound,merge 1/3
-engine/src/lyn/snd/slib/mixer/stats.cpp,engine/src/LyN/Sound/SLib/Mixer/Mixer.cpp,merge-into,Sound/SLib/Mixer/Mixer,LyN::Sound,merge 2/3
-engine/src/lyn/snd/slib/mixer/stats.h,engine/src/LyN/Sound/SLib/Mixer/Mixer.h,merge-into,Sound/SLib/Mixer/Mixer,LyN::Sound,merge 2/3
+engine/src/lyn/snd/slib/mixer/commands.h,engine/src/LyN/Sound/SLib/Mixer/Mixer.h,move,,LyN::Sound,merged in wave 5 (merge 3/3)
+engine/src/lyn/snd/slib/mixer/kernel.cpp,engine/src/LyN/Sound/SLib/Mixer/Mixer.cpp,move,,LyN::Sound,merged in wave 5 (merge 1/3)
+engine/src/lyn/snd/slib/mixer/kernel.h,engine/src/LyN/Sound/SLib/Mixer/Mixer.h,move,,LyN::Sound,merged in wave 5 (merge 1/3)
+engine/src/lyn/snd/slib/mixer/stats.cpp,engine/src/LyN/Sound/SLib/Mixer/Mixer.cpp,move,,LyN::Sound,merged in wave 5 (merge 2/3)
+engine/src/lyn/snd/slib/mixer/stats.h,engine/src/LyN/Sound/SLib/Mixer/Mixer.h,move,,LyN::Sound,merged in wave 5 (merge 2/3)
 engine/src/lyn/snd/slib/mixer/voice.cpp,engine/src/LyN/Sound/SLib/Mixer/Voice.cpp,move,,LyN::Sound,
 engine/src/lyn/snd/slib/mixer/voice.h,engine/src/LyN/Sound/SLib/Mixer/Voice.h,move,,LyN::Sound,
-engine/src/lyn/snd/slib/modifier_owner.h,engine/src/LyN/Sound/SLib/System/SLibSystem.h,merge-into,Sound/SLib/System/SLibSystem,LyN::Sound,merge 3/3
-engine/src/lyn/snd/slib/pan.cpp,engine/src/LyN/Sound/SLib/Mixer/Volume.cpp,merge-into,Sound/SLib/Mixer/Volume,LyN::Sound,merge 3/5
-engine/src/lyn/snd/slib/pan.h,engine/src/LyN/Sound/SLib/Mixer/Volume.h,merge-into,Sound/SLib/Mixer/Volume,LyN::Sound,merge 3/5
+engine/src/lyn/snd/slib/modifier_owner.h,engine/src/LyN/Sound/SLib/System/SLibSystem.h,move,,LyN::Sound,merged in wave 5 (merge 3/3)
+engine/src/lyn/snd/slib/pan.cpp,engine/src/LyN/Sound/SLib/Mixer/Positioning.cpp,move,,LyN::Sound,merged in wave 5 (merge 2/2)
+engine/src/lyn/snd/slib/pan.h,engine/src/LyN/Sound/SLib/Mixer/Positioning.h,move,,LyN::Sound,merged in wave 5 (merge 2/2)
 engine/src/lyn/snd/slib/play_modes.cpp,engine/src/LyN/Sound/SLib/Resources/PlayModes.cpp,move,,LyN::Sound,
 engine/src/lyn/snd/slib/propagation.cpp,engine/src/LyN/Sound/SLib/System/Propagation.cpp,move,,LyN::Sound,
 engine/src/lyn/snd/slib/propagation.h,engine/src/LyN/Sound/SLib/System/Propagation.h,move,,LyN::Sound,
-engine/src/lyn/snd/slib/random_draws.cpp,engine/src/LyN/Sound/SLib/Resources/Set.cpp,merge-into,Sound/SLib/Resources/Set,LyN::Sound,merge 2/2; file=RandomDraws.cpp
-engine/src/lyn/snd/slib/random_draws.h,engine/src/LyN/Sound/SLib/Resources/Set.h,merge-into,Sound/SLib/Resources/Set,LyN::Sound,merge 2/2; file=RandomDraws.h
-engine/src/lyn/snd/slib/reverb.cpp,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,merge-into,Sound/SLib/Mixer/AuxBus,LyN::Sound,merge 3/3; file=Reverb.cpp
-engine/src/lyn/snd/slib/reverb.h,engine/src/LyN/Sound/SLib/Mixer/AuxBus.h,merge-into,Sound/SLib/Mixer/AuxBus,LyN::Sound,merge 3/3; file=Reverb.h
+engine/src/lyn/snd/slib/random_draws.cpp,engine/src/LyN/Sound/SLib/Resources/Set.cpp,move,,LyN::Sound,merged in wave 5 (merge 2/2)
+engine/src/lyn/snd/slib/random_draws.h,engine/src/LyN/Sound/SLib/Resources/Set.h,move,,LyN::Sound,merged in wave 5 (merge 2/2)
+engine/src/lyn/snd/slib/reverb.cpp,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,move,,LyN::Sound,merged in wave 5 (merge 3/3)
+engine/src/lyn/snd/slib/reverb.h,engine/src/LyN/Sound/SLib/Mixer/AuxBus.h,move,,LyN::Sound,merged in wave 5 (merge 3/3)
 engine/src/lyn/snd/slib/set.cpp,engine/src/LyN/Sound/SLib/Resources/Set.cpp,move,,LyN::Sound,
 engine/src/lyn/snd/slib/set.h,engine/src/LyN/Sound/SLib/Resources/Set.h,move,,LyN::Sound,
-engine/src/lyn/snd/slib/signal_tracks.cpp,engine/src/LyN/Sound/SLib/Resources/ChainSource.cpp,merge-into,Sound/SLib/Resources/ChainSource,LyN::Sound,merge 2/2; file=SignalTracks.cpp
-engine/src/lyn/snd/slib/signal_tracks.h,engine/src/LyN/Sound/SLib/Resources/ChainSource.h,merge-into,Sound/SLib/Resources/ChainSource,LyN::Sound,merge 2/2; file=SignalTracks.h
+engine/src/lyn/snd/slib/signal_tracks.cpp,engine/src/LyN/Sound/SLib/Resources/ChainSource.cpp,move,,LyN::Sound,merged in wave 5 (merge 2/2)
+engine/src/lyn/snd/slib/signal_tracks.h,engine/src/LyN/Sound/SLib/Resources/ChainSource.h,move,,LyN::Sound,merged in wave 5 (merge 2/2)
 engine/src/lyn/snd/slib/slib_ai.cpp,engine/src/LyN/Sound/SLib/SlibAI.cpp,move,,LyN::Sound,
 engine/src/lyn/snd/slib/slib_ai.h,engine/src/LyN/Sound/SLib/SlibAI.h,move,,LyN::Sound,
-engine/src/lyn/snd/slib/smp.cpp,engine/src/LyN/Sound/SLib/Resources/Wave.cpp,merge-into,Sound/SLib/Resources/Wave,LyN::Sound,merge 2/2; file=Smp.cpp
-engine/src/lyn/snd/slib/smp.h,engine/src/LyN/Sound/SLib/Resources/Wave.h,merge-into,Sound/SLib/Resources/Wave,LyN::Sound,merge 2/2; file=Smp.h
+engine/src/lyn/snd/slib/smp.cpp,engine/src/LyN/Sound/SLib/Resources/Wave.cpp,move,,LyN::Sound,merged in wave 5 (merge 2/2)
+engine/src/lyn/snd/slib/smp.h,engine/src/LyN/Sound/SLib/Resources/Wave.h,move,,LyN::Sound,merged in wave 5 (merge 2/2)
 engine/src/lyn/snd/slib/smx.cpp,engine/src/LyN/Sound/SLib/Resources/Smx.cpp,move,,LyN::Sound,
 engine/src/lyn/snd/slib/smx.h,engine/src/LyN/Sound/SLib/Resources/Smx.h,move,,LyN::Sound,
 engine/src/lyn/snd/slib/stream.cpp,engine/src/LyN/Sound/SLib/SLibStream.cpp,move,,LyN::Sound,
 engine/src/lyn/snd/slib/stream.h,engine/src/LyN/Sound/SLib/SLibStream.h,move,,LyN::Sound,
-engine/src/lyn/snd/slib/system.cpp,engine/src/LyN/Sound/SLib/System/SLibSystem.cpp,move,,LyN::Sound,"2,479 lines, one class `System`; parts by what the member functions do: part 1/4, resource cache, lookups, sets and tracks (lines 1 to 831)"
-engine/src/lyn/snd/slib/system.cpp,engine/src/LyN/Sound/SLib/System/SLibSystemPlay.cpp,split,,LyN::Sound,"part 2/4, play, stop, destroy (832 to 966) and the instance getters and setters (1188 to 1387)"
-engine/src/lyn/snd/slib/system.cpp,engine/src/LyN/Sound/SLib/System/SLibSystemPause.cpp,split,,LyN::Sound,"part 3/4, pause, resume, world pause and reinit (967 to 1187)"
-engine/src/lyn/snd/slib/system.cpp,engine/src/LyN/Sound/SLib/System/SLibSystemUsers.cpp,split,,LyN::Sound,"part 4/4, the user sources, Doppler, cone and signals (1388 to the end)"
-engine/src/lyn/snd/slib/system.h,engine/src/LyN/Sound/SLib/System/SLibSystem.h,merge-into,Sound/SLib/System/SLibSystem,LyN::Sound,merge 2/3
-engine/src/lyn/snd/slib/system_keyed_probes.cpp,engine/src/LyN/Sound/SLib/System/SLibSystemProbes.cpp,merge-into,Sound/SLib/System/SLibSystemProbes,LyN::Sound,merge 2/2; file=SystemKeyedProbes.cpp
-engine/src/lyn/snd/slib/system_micro.cpp,engine/src/LyN/Sound/SLib/System/Micro.cpp,merge-into,Sound/SLib/System/Micro,LyN::Sound,merge 1/3; file=SystemMicro.cpp
-engine/src/lyn/snd/slib/system_objects.cpp,engine/src/LyN/Sound/SLib/System/SLibSystemProbes.cpp,merge-into,Sound/SLib/System/SLibSystemProbes,LyN::Sound,merge 1/2; file=SystemObjects.cpp
-engine/src/lyn/snd/slib/system_propagation.cpp,engine/src/LyN/Sound/SLib/System/Propagation.cpp,merge-into,Sound/SLib/System/Propagation,LyN::Sound,merge 3/3; file=SystemPropagation.cpp
+engine/src/lyn/snd/slib/system.cpp,engine/src/LyN/Sound/SLib/System/SLibSystem.cpp,move,,LyN::Sound,"split by wave 5.5b into five files, by what the member functions do: part 1/5, configuration, resource caches, switch variables, sets and tracks (lines 1 to 837 of the old file)"
+engine/src/lyn/snd/slib/system.cpp,engine/src/LyN/Sound/SLib/System/SLibSystemPlay.cpp,split,,LyN::Sound,"part 2/5, play, stop, destroy (838 to 972), the instance getters and setters (1194 to 1339) and the gamecode helpers (2443 to the end)"
+engine/src/lyn/snd/slib/system.cpp,engine/src/LyN/Sound/SLib/System/SLibSystemPause.cpp,split,,LyN::Sound,"part 3/5, pause, resume, world pause and reinit (973 to 1193)"
+engine/src/lyn/snd/slib/system.cpp,engine/src/LyN/Sound/SLib/System/SLibSystemUsers.cpp,split,,LyN::Sound,"part 4/5, the inserts of a set play: fades, user sources, Doppler, cone and signals (1340 to 1718)"
+engine/src/lyn/snd/slib/system.cpp,engine/src/LyN/Sound/SLib/System/SLibSystemUpdate.cpp,split,,LyN::Sound,"part 5/5, the scene-mix snapshots and the per-frame update, gains, render and diagnostics (1719 to 2442)"
+engine/src/lyn/snd/slib/system.h,engine/src/LyN/Sound/SLib/System/SLibSystem.h,move,,LyN::Sound,merged in wave 5 (merge 2/3)
+engine/src/lyn/snd/slib/system_keyed_probes.cpp,engine/src/LyN/Sound/SLib/System/SLibSystemProbes.cpp,move,,LyN::Sound,merged in wave 5 (merge 2/2)
+engine/src/lyn/snd/slib/system_micro.cpp,engine/src/LyN/Sound/SLib/System/Micro.cpp,move,,LyN::Sound,merged in wave 5 (merge 1/3)
+engine/src/lyn/snd/slib/system_objects.cpp,engine/src/LyN/Sound/SLib/System/SLibSystemProbes.cpp,move,,LyN::Sound,merged in wave 5 (merge 1/2)
+engine/src/lyn/snd/slib/system_propagation.cpp,engine/src/LyN/Sound/SLib/System/Propagation.cpp,move,,LyN::Sound,merged in wave 5 (merge 3/3)
 engine/src/lyn/snd/slib/system_state.h,engine/src/LyN/Sound/SLib/System/SystemState.h,move,,LyN::Sound,
-engine/src/lyn/snd/slib/volume.h,engine/src/LyN/Sound/SLib/Mixer/Volume.h,merge-into,Sound/SLib/Mixer/Volume,LyN::Sound,merge 1/5
+engine/src/lyn/snd/slib/volume.h,engine/src/LyN/Sound/SLib/Mixer/Volume.h,move,,LyN::Sound,
 engine/src/lyn/snd/slib/wave.cpp,engine/src/LyN/Sound/SLib/Resources/Wave.cpp,move,,LyN::Sound,
 engine/src/lyn/snd/slib/wave.h,engine/src/LyN/Sound/SLib/Resources/Wave.h,move,,LyN::Sound,
-engine/src/lyn/snd/snf/area_ray.cpp,engine/src/LyN/Sound/Snf/BindGeometry.cpp,merge-into,Sound/Snf/BindGeometry,LyN::Sound,merge 2/3; file=AreaRay.cpp
-engine/src/lyn/snd/snf/area_ray.h,engine/src/LyN/Sound/Snf/BindGeometry.h,merge-into,Sound/Snf/BindGeometry,LyN::Sound,merge 2/3; file=AreaRay.h
+engine/src/lyn/snd/snf/area_ray.cpp,engine/src/LyN/Sound/Snf/BindShape.cpp,move,,LyN::Sound,merged in wave 5 (merge 2/2)
+engine/src/lyn/snd/snf/area_ray.h,engine/src/LyN/Sound/Snf/BindShape.h,move,,LyN::Sound,merged in wave 5 (merge 2/2)
 engine/src/lyn/snd/snf/bind_geometry.cpp,engine/src/LyN/Sound/Snf/BindGeometry.cpp,move,,LyN::Sound,
 engine/src/lyn/snd/snf/bind_geometry.h,engine/src/LyN/Sound/Snf/BindGeometry.h,move,,LyN::Sound,
 engine/src/lyn/snd/snf/bind_perimeter.cpp,engine/src/LyN/Sound/Snf/BindPerimeter.cpp,move,,LyN::Sound,
 engine/src/lyn/snd/snf/bind_perimeter.h,engine/src/LyN/Sound/Snf/BindPerimeter.h,move,,LyN::Sound,
 engine/src/lyn/snd/snf/bind_progress.cpp,engine/src/LyN/Sound/Snf/BindProgress.cpp,move,,LyN::Sound,
-engine/src/lyn/snd/snf/bind_shape.cpp,engine/src/LyN/Sound/Snf/BindGeometry.cpp,merge-into,Sound/Snf/BindGeometry,LyN::Sound,merge 3/3; file=BindShape.cpp
-engine/src/lyn/snd/snf/bind_shape.h,engine/src/LyN/Sound/Snf/BindGeometry.h,merge-into,Sound/Snf/BindGeometry,LyN::Sound,merge 3/3; file=BindShape.h
+engine/src/lyn/snd/snf/bind_shape.cpp,engine/src/LyN/Sound/Snf/BindShape.cpp,move,,LyN::Sound,
+engine/src/lyn/snd/snf/bind_shape.h,engine/src/LyN/Sound/Snf/BindShape.h,move,,LyN::Sound,
 engine/src/lyn/snd/snf/field.cpp,engine/src/LyN/Sound/Snf/Field.cpp,move,,LyN::Sound,
 engine/src/lyn/snd/snf/field.h,engine/src/LyN/Sound/Snf/Field.h,move,,LyN::Sound,
-engine/src/lyn/snd/snf/field_runtime.h,engine/src/LyN/Sound/Snf/Field.h,merge-into,Sound/Snf/Field,LyN::Sound,merge 2/4; file=FieldRuntime.h
-engine/src/lyn/snd/snf/global_snf.cpp,engine/src/LyN/Sound/Snf/Field.cpp,merge-into,Sound/Snf/Field,LyN::Sound,merge 3/4; file=GlobalSnf.cpp
+engine/src/lyn/snd/snf/field_runtime.h,engine/src/LyN/Sound/Snf/FieldRuntime.h,move,,LyN::Sound,
+engine/src/lyn/snd/snf/global_snf.cpp,engine/src/LyN/Sound/Snf/Field.cpp,move,,LyN::Sound,merged in wave 5 (merge 2/3)
 engine/src/lyn/snd/snf/layer_update.cpp,engine/src/LyN/Sound/Snf/LayerUpdate.cpp,move,,LyN::Sound,
-engine/src/lyn/snd/snf/snf_interface.cpp,engine/src/LyN/Sound/Snf/Field.cpp,merge-into,Sound/Snf/Field,LyN::Sound,merge 4/4; file=SnfInterface.cpp
-engine/src/lyn/snd/snf/snf_interface.h,engine/src/LyN/Sound/Snf/Field.h,merge-into,Sound/Snf/Field,LyN::Sound,merge 4/4; file=SnfInterface.h
-engine/src/lyn/snd/snk/kit.cpp,engine/src/LyN/Sound/SnkKit.cpp,merge-into,Sound/SnkKit,LyN::Sound,merge 1/5
-engine/src/lyn/snd/snk/kit.h,engine/src/LyN/Sound/SnkKit.h,merge-into,Sound/SnkKit,LyN::Sound,merge 1/5
-engine/src/lyn/snd/snk/kit_localizer.cpp,engine/src/LyN/Sound/SnkKit.cpp,merge-into,Sound/SnkKit,LyN::Sound,merge 2/5
-engine/src/lyn/snd/snk/kit_localizer.h,engine/src/LyN/Sound/SnkKit.h,merge-into,Sound/SnkKit,LyN::Sound,merge 2/5
-engine/src/lyn/snd/snk/kit_modifier.cpp,engine/src/LyN/Sound/SnkKit.cpp,merge-into,Sound/SnkKit,LyN::Sound,merge 4/5
-engine/src/lyn/snd/snk/kit_modifier.h,engine/src/LyN/Sound/SnkKit.h,merge-into,Sound/SnkKit,LyN::Sound,merge 4/5
-engine/src/lyn/snd/snk/kit_player.h,engine/src/LyN/Sound/SnkKit.h,merge-into,Sound/SnkKit,LyN::Sound,merge 3/5
-engine/src/lyn/snd/snk/snk_interface.cpp,engine/src/LyN/Sound/SnkKit.cpp,merge-into,Sound/SnkKit,LyN::Sound,merge 5/5; file=SnkInterface.cpp
-engine/src/lyn/snd/snk/snk_interface.h,engine/src/LyN/Sound/SnkKit.h,merge-into,Sound/SnkKit,LyN::Sound,merge 5/5; file=SnkInterface.h
-engine/src/lyn/snd/snl/link.cpp,engine/src/LyN/Sound/SnlModifier.cpp,merge-into,Sound/SnlModifier,LyN::Sound,merge 3/3; file=Link.cpp
-engine/src/lyn/snd/snl/link.h,engine/src/LyN/Sound/SnlModifier.h,merge-into,Sound/SnlModifier,LyN::Sound,merge 3/3; file=Link.h
+engine/src/lyn/snd/snf/snf_interface.cpp,engine/src/LyN/Sound/Snf/Field.cpp,move,,LyN::Sound,merged in wave 5 (merge 3/3)
+engine/src/lyn/snd/snf/snf_interface.h,engine/src/LyN/Sound/Snf/Field.h,move,,LyN::Sound,merged in wave 5 (merge 3/3)
+engine/src/lyn/snd/snk/kit.cpp,engine/src/LyN/Sound/SnkKit.cpp,move,,LyN::Sound,merged in wave 5 (merge 1/2)
+engine/src/lyn/snd/snk/kit.h,engine/src/LyN/Sound/SnkKit.h,move,,LyN::Sound,merged in wave 5 (merge 1/2)
+engine/src/lyn/snd/snk/kit_localizer.cpp,engine/src/LyN/Sound/SnkKit.cpp,move,,LyN::Sound,merged in wave 5 (merge 2/2)
+engine/src/lyn/snd/snk/kit_localizer.h,engine/src/LyN/Sound/SnkKit.h,move,,LyN::Sound,merged in wave 5 (merge 2/2)
+engine/src/lyn/snd/snk/kit_modifier.cpp,engine/src/LyN/Sound/SnkKitModifier.cpp,move,,LyN::Sound,merged in wave 5 (merge 2/3)
+engine/src/lyn/snd/snk/kit_modifier.h,engine/src/LyN/Sound/SnkKitModifier.h,move,,LyN::Sound,merged in wave 5 (merge 2/3)
+engine/src/lyn/snd/snk/kit_player.h,engine/src/LyN/Sound/SnkKitModifier.h,move,,LyN::Sound,merged in wave 5 (merge 1/3)
+engine/src/lyn/snd/snk/snk_interface.cpp,engine/src/LyN/Sound/SnkKitModifier.cpp,move,,LyN::Sound,merged in wave 5 (merge 3/3)
+engine/src/lyn/snd/snk/snk_interface.h,engine/src/LyN/Sound/SnkKitModifier.h,move,,LyN::Sound,merged in wave 5 (merge 3/3)
+engine/src/lyn/snd/snl/link.cpp,engine/src/LyN/Sound/SnlModifier.cpp,move,,LyN::Sound,merged in wave 5 (merge 3/3)
+engine/src/lyn/snd/snl/link.h,engine/src/LyN/Sound/SnlModifier.h,move,,LyN::Sound,merged in wave 5 (merge 3/3)
 engine/src/lyn/snd/snl/modifier.cpp,engine/src/LyN/Sound/SnlModifier.cpp,move,,LyN::Sound,
 engine/src/lyn/snd/snl/modifier.h,engine/src/LyN/Sound/SnlModifier.h,move,,LyN::Sound,
-engine/src/lyn/snd/snl/snl_interface.cpp,engine/src/LyN/Sound/SnlModifier.cpp,merge-into,Sound/SnlModifier,LyN::Sound,merge 2/3; file=SnlInterface.cpp
-engine/src/lyn/snd/snl/snl_interface.h,engine/src/LyN/Sound/SnlModifier.h,merge-into,Sound/SnlModifier,LyN::Sound,merge 2/3; file=SnlInterface.h
+engine/src/lyn/snd/snl/snl_interface.cpp,engine/src/LyN/Sound/SnlModifier.cpp,move,,LyN::Sound,merged in wave 5 (merge 2/3)
+engine/src/lyn/snd/snl/snl_interface.h,engine/src/LyN/Sound/SnlModifier.h,move,,LyN::Sound,merged in wave 5 (merge 2/3)
 engine/src/lyn/snd/world.cpp,engine/src/LyN/Sound/SoundWorld.cpp,move,,LyN::Sound,
 engine/src/lyn/snd/world.h,engine/src/LyN/Sound/SoundWorld.h,move,,LyN::Sound,
 engine/src/lyn/str/font_data.cpp,engine/src/LyN/Strings/StringSystem.cpp,merge-into,Strings/StringSystem,LyN::Strings,merge 2/3; file=FontData.cpp

@@ -10,7 +10,7 @@ makes of it:
   - the door quad's progression through the bind (0x84CBC0): the transition zone falls from 0.5 at the quad
     towards its far end, and the layer's beds follow by 0x6DD4F0 (linear to millibel);
   - the echo of aux slot 1 (class 0x5EC5B0): the preset's level, delay and feedback (EA55 / EA57), and its
-    repeats (Sound/SLib/Mixer/Echo.h).
+    repeats (Sound/SLib/Mixer/AuxBus.h).
 """
 
 import os

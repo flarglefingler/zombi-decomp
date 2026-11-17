@@ -7,6 +7,18 @@
 #include "Gear/Math/Math.h"
 #include "Gear/Types.h"
 
+// SLib's sound propagation: how a sound behind a wall or a door is heard (the propagation object 0x5C1DF0, its update
+// 0x5CD310). Every positioned sound that asks for it owns a probe that now and then casts a ray from the listener to
+// the sound and, when a wall is in the way, asks the navigation for the two paths round it; the probe then says where
+// the sound seems to come from and how far its low-pass cutoff falls.
+//   Propagation         the config read from Default_Propagation.spo (SPO_ v2) and the steps of one probe: step
+//                       (0x5CE550), follow (0x5CD610), join (0x5CF960), release (0x5CE1D0 / 0x5CEE90), perceive
+//                       (0x5D0310).
+//   Propagation::Probe  one sound's state: the cycle it is in, the point it is heard from, its cutoff and its two paths.
+// The update over all probes (System::propagationUpdate, 0x5CD310) is in Propagation.cpp.
+// Was: Propagation.h.
+// Docs: docs/formats/sound.md (Field cutoff and propagation).
+
 namespace physics {
 class Interface;
 }
@@ -23,30 +35,71 @@ namespace LyN::Sound {
 
 class Propagation {
 public:
+    // A low-pass cutoff in Hz that filters nothing (0x5CF0D0 hands it back for a link type it does not know)
+    static constexpr u32 kOpenCutoff = 20000;
+
+    // A key's bone that means "the object itself" (0x5CD8E0: bone 0xFF is the object's position)
+    static constexpr u32 kNoBone = 0xFF;
+
+    // The cutoffs by link type (+0x44..+0x68): the types 1, 2, 4 ... 512, one cutoff each (0x5CF0D0)
+    static constexpr u32 kLinkCutoffCount = 10;
+
+    // The samples a path keeps (0x5CD990)
+    static constexpr u32 kPathSampleCount = 16;
+
+    // The query holders (0x5CE120's pool) a probe takes one of for its ray
+    static constexpr size_t kHolderCount = 16;
+
+    // The probe's states (0x5CE550); state 4 (asking for the two paths) is carried out inside state 3 and never stored
+    static constexpr u32 kProbeWaiting = 1;
+    static constexpr u32 kProbeCastRay = 2;
+    static constexpr u32 kProbeReadRay = 3;
+    static constexpr u32 kProbeAskPaths = 4;
+    static constexpr u32 kProbeReadPaths = 5;
+    static constexpr u32 kProbeBlend = 6;
+
+    // What a cycle found (Probe::result); 3 and 4 have no path to follow
+    static constexpr u32 kResultFirstPath = 0;
+    static constexpr u32 kResultSecondPath = 1;
+    static constexpr u32 kResultBothPaths = 2;
+    static constexpr u32 kResultClearLine = 3;
+    static constexpr u32 kResultNoPath = 4;
+
     struct Config {
         u32 layer = 0;
         f32 listenerHeight = 0;                // +0x0C: added to the listener's height for the rays
-        f32 probeInterval = 0, maxDistance = 0, blendStart = 0, sampleSpacing = 0;
+        f32 probeInterval = 0;                 // +0x10
+        f32 maxDistance = 0;                   // +0x14
+        f32 blendStart = 0;                    // +0x18
+        f32 sampleSpacing = 0;                 // +0x1C
 
         // +0x20: the share of the angle to the target the perceived point keeps (0x5D0310)
         f32 perceivedAngle = 0;
         f32 perceivedDistance = 0;             // +0x24: the share of the distance change it takes
-        f32 pathWeight = 0, offset = 0, twoPathRatio = 0, turnMin = 0, turnHard = 0;
-        u32 turnLimit = 0;
-        f32 smoothing = 0;
-        std::array<u32, 10> linkCutoffs{};
-        f32 angle1 = 0, angle2 = 0, angle3 = 0;
-        u32 angleCutoff1 = 0, angleCutoff2 = 0, angleCutoff3 = 0;
-        u32 noPathCutoff = 0;
-        f32 followInterval = 0;  // +0x88: seconds between two draws of the leaders
-        f32 followTime = 0;      // +0x8C: seconds a probe follows a leader
-        f32 followAngle = 0;     // +0x90: degrees within which a probe follows a leader
-        f32 keyedGrace = 0;      // +0x94: seconds a keyed probe outlives its last sound (on the grace list)
-        u32 keyedGraceMax = 0;   // +0x98: entries the grace list takes
+        f32 pathWeight = 0;                    // +0x28
+        f32 offset = 0;                        // +0x2C
+        f32 twoPathRatio = 0;                  // +0x30
+        f32 turnMin = 0;                       // +0x34
+        f32 turnHard = 0;                      // +0x38
+        u32 turnLimit = 0;                     // +0x3C
+        f32 smoothing = 0;                     // +0x40
+        std::array<u32, kLinkCutoffCount> linkCutoffs{};
+        f32 angle1 = 0;
+        f32 angle2 = 0;
+        f32 angle3 = 0;
+        u32 angleCutoff1 = 0;
+        u32 angleCutoff2 = 0;
+        u32 angleCutoff3 = 0;
+        u32 noPathCutoff = 0;                  // +0x84
+        f32 followInterval = 0;                // +0x88: seconds between two draws of the leaders
+        f32 followTime = 0;                    // +0x8C: seconds a probe follows a leader
+        f32 followAngle = 0;                   // +0x90: degrees within which a probe follows a leader
+        f32 keyedGrace = 0;  // +0x94: seconds a keyed probe outlives its last sound (on the grace list)
+        u32 keyedGraceMax = 0;  // +0x98: entries the grace list takes
     };
 
     struct Probe {
-        u32 state = 1;  // 0x5CE550's states 1..6 (+0x00)
+        u32 state = kProbeWaiting;  // 0x5CE550's states 1..6 (+0x00)
         f32 timer = 0;  // +0x04
 
         // The point the sound is heard from (+0x10): the source until the probe has completed a cycle, then smoothed
@@ -59,12 +112,12 @@ public:
 
         // The reset (0x5E7860) leaves +0x1D0 at 0: no result yet, which 0x5CF1F0 hands on as "none".
         // The first completed cycle (state 6) blends from it: 0.9 of the target at the config's 0.1.
-        u32 targetCutoff = 20000;  // +0x1D4
+        u32 targetCutoff = kOpenCutoff;  // +0x1D4
         u32 cutoff = 0;  // +0x1D0
         f32 distance = 0;  // +0x1D8
 
         // +0x1DC: what the cycle found: 0 the first path, 1 the second, 2 both, 3 a clear line (or out of range), 4 no path
-        u32 result = 4;
+        u32 result = kResultNoPath;
         bool completed = false;  // +0x1E8: a cycle has been completed
         bool fresh = true;  // +0x1EC: cleared by a completed cycle, set when it joins a leader
         bool leading = false;  // +0x1F0: on the leader list
@@ -74,12 +127,14 @@ public:
         // +0x1F4 / +0x1F8 (0x5D01C0): the object and bone whose keyed probe this one follows (it is then on the followers'
         // list and steps no more), none / 0xFF
         const void* keyObject = nullptr;
-        u32 keyBone = 0xFF;
+        u32 keyBone = kNoBone;
+
+        // What the navigation found for one of the two lines offset either side of the direct one
         struct Path {
             bool valid = false;  // the path object's status is complete
             f32 length = 0;
-            u32 cutoff = 20000;  // +0x1C8: the lowest of its links' cutoffs
-            std::array<Gear::Vec3, 16> samples{};
+            u32 cutoff = kOpenCutoff;  // +0x1C8: the lowest of its links' cutoffs
+            std::array<Gear::Vec3, kPathSampleCount> samples{};
             u32 count = 0;  // +0x1C0
         } paths[2];
     };
@@ -121,7 +176,7 @@ private:
     Config config_;
     physics::Interface* physics_ = nullptr;
     navigation::Interface* navigation_ = nullptr;
-    size_t holders_ = 16;  // 0x5CE120's pool of query holders (the rays of one update are limited to them)
+    size_t holders_ = kHolderCount;  // 0x5CE120's pool of query holders (the rays of one update are limited to them)
 };
 
 }  // namespace LyN::Sound

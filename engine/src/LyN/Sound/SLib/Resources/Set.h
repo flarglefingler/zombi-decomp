@@ -3,14 +3,22 @@
 #include <array>
 #include <vector>
 
+#include "Gear/Math/Random.h"
+#include "Gear/Types.h"
 #include "Resource/ResourceContainer.h"
-#include "Sound/SLib/Mixer/volume.h"
+#include "Sound/SLib/Mixer/Volume.h"
 
-// Sound sets (.set, tag SET_, versions 8..22; SLib type 3). Loader 0x5E9970 (the type-3
-// vtable 0xC8C4A0 + 0x18): u32 version, then {u16 tag; payload} until tag 0. Every tag read
-// sets bit `tag` of the override mask (+0x144); a set that names a parent (tag 5) inherits
-// every field whose bit isn't set (0x5E9040). Field names are the loader's labels.
-// Format notes: docs/formats/sound.md.
+// The sound set resource (.set, SLib type 3) and SLib's random draws.
+//   FileDesc    one file slot's settings (delay, chance, volume, loop flag).
+//   Volume3d    the 3D volume insert's distances and curves (insert type 6).
+//   Insert      one effect of the set's chain (pitch, Doppler, fades, pan, 3D volume, filter, cone, user curves,
+//               signal), with the type and flag constants.
+//   SoundSet    a parsed set: the play mode, the volume, the files, the inserts, the aux sends; parseSet reads it,
+//               inheritSet fills it from its parent.
+//   weightedDraw, multiPlayerPick, startDelayDraw, volumeDraw, pitchDraw: the draws that read the shared random table.
+// Was: Set.h, RandomDraws.h.
+// Specified in docs/formats/sound.md.
+
 namespace LyN::Sound {
 
 // SLib resource types (the factory 0x5C2E10). In sound resources a reference with flags 1
@@ -20,6 +28,8 @@ enum class SlibType : u32 { Set = 3, Hole = 4, SceneMix = 5, Micro = 6, MultiPla
 
 // Per-file settings (tags 1 and 23): 6 x 4 bytes.
 struct FileDesc {
+    static constexpr u32 kFlagLoop = 2;  // u_Flags bit 1: the file loops
+
     f32 blankDuration = 0;  // f_BlankDuration: length of an empty slot, s
     f32 chance = 100;       // f_Chance: weight for the random modes, % for mode 4
     f32 delay = 0;          // f_Delay: start delay, s (0x5C9510)
@@ -27,12 +37,12 @@ struct FileDesc {
     f32 volume = 0;         // f_Volume: dB, added as round(v * 100) mB (0x5C6EB0)
     u32 flags = 0;          // u_Flags: bit 1 loop; bits 0 and 2 probably resident / streamed
 
-    bool loop() const { return (flags & 2) != 0; }
+    bool loop() const { return (flags & kFlagLoop) != 0; }
 };
 
 // 3D volume insert (type 6, class at 0x5FBEE0; attenuation 0x5F3830). Per axis i: near,
 // mid, far distances; the gain curve is 0 mB up to near, log10 from near to mid, linear
-// from mid to far. See Sound/SLib/Mixer/attenuation.h.
+// from mid to far. See Sound/SLib/Mixer/Positioning.h.
 struct Volume3d {
     u32 flags = 1;              // bit 0 spherical; bits 1..3 per-axis (box) falloff on that axis
     f32 range[3][3] = {};       // +0x20: [axis][near, mid, far]
@@ -86,7 +96,7 @@ struct Insert {
     f32 rate = 0;           // +0x14: y per second while moving to `goal` (state 2, 0x5CBED0)
     f32 goal = 0;           // +0x18: the value that movement stops at
     u32 insertFlag = 0;     // +0x08 mu_InsertFlag: per-channel mask (low 9 bits)
-    u32 lowFrequencyCut = 20000;  // type 24, +0x10; 0 in older data becomes 20000
+    u32 lowFrequencyCut = kDefaultLowFrequencyCut;  // type 24, +0x10; 0 in older data becomes 20000
     std::array<u32, 3> filterFrequencies{};  // type 24 v4+: 0x5FE8D0's 3 words
     u32 highCurveKey = 0;         // type 24 v5+, +0x20
     u32 occlusionFrequency = 50;  // type 24, +0x18: floor for the SNF cutoff
@@ -97,8 +107,28 @@ struct Insert {
     u32 signalTracks = 0;   // +0xC
     u32 signalId = 0;       // +0x10
 
-    static constexpr u16 kPitch = 1, kDoppler = 2, kFadeIn = 3, kFadeOut = 4, kPan = 5, kVolume3d = 6, kFilter = 24,
-                         kCone = 26, kMicAngle = 27, kSignal = 29;
+    // The insert types this module reads (the factory 0x5E1250); the loader of each is cited where it is parsed.
+    static constexpr u16 kPitch = 1;
+    static constexpr u16 kDoppler = 2;
+    static constexpr u16 kFadeIn = 3;
+    static constexpr u16 kFadeOut = 4;
+    static constexpr u16 kPan = 5;
+    static constexpr u16 kVolume3d = 6;
+    static constexpr u16 kFilter = 24;
+    static constexpr u16 kCone = 26;
+    static constexpr u16 kMicAngle = 27;
+    static constexpr u16 kSignal = 29;
+
+    // The user inserts (RTPC curves, 0x5E6310) are the types 8 to 23.
+    static constexpr u16 kFirstUserType = 8;
+    static constexpr u16 kEndUserType = 24;
+
+    // The filter's low-frequency cut when the file has none (0 in older data), Hz (type 24, +0x10)
+    static constexpr u32 kDefaultLowFrequencyCut = 20000;
+
+    // A user insert's flags: byte 0 is the source, byte 1 the target.
+    static constexpr u32 kUserByteMask = 0xFF;
+    static constexpr u32 kUserTargetShift = 8;
 
     // Filter event handler 0x5F5250 registers wall propagation only with this flag.
     static constexpr u32 kFilterPropagation = 0x40000000u;
@@ -113,15 +143,20 @@ struct Insert {
     static constexpr u32 kUserMove = 0x400000;        // out of range: move to `goal`
     static constexpr u32 kUserClamp = 0x800000;       // out of range: clamp (the default)
     static constexpr u32 kUserLiveOnStop = 0x1000000; // stop (event 2) makes it live
-    bool isUser() const { return type >= 8 && type < 24; }  // RTPC curves (0x5E6310)
-    u32 userSource() const { return flags & 0xFF; }
-    u32 userTarget() const { return (flags >> 8) & 0xFF; }
+    bool isUser() const { return type >= kFirstUserType && type < kEndUserType; }  // RTPC curves (0x5E6310)
+    u32 userSource() const { return flags & kUserByteMask; }
+    u32 userTarget() const { return (flags >> kUserTargetShift) & kUserByteMask; }
 };
 
 // The mode flags' top bit (the constructor 0x5D64A0 sets +0x2C to 0x80000000 and the data keeps it for most
 // sets): the resource's current slot isn't drawn yet (0x5C9260)
 constexpr u32 kModeFlagUninitialised = 0x80000000u;
 
+// Sound sets (.set, tag SET_, versions 8..22; SLib type 3). Loader 0x5E9970 (the type-3
+// vtable 0xC8C4A0 + 0x18): u32 version, then {u16 tag; payload} until tag 0. Every tag read
+// sets bit `tag` of the override mask (+0x144); a set that names a parent (tag 5) inherits
+// every field whose bit isn't set (0x5E9040). Field names are the loader's labels.
+// Format notes: docs/formats/sound.md.
 struct SoundSet {
     struct AuxSend {
         bool present = false;
@@ -175,5 +210,40 @@ SoundSet parseSet(const LyN::Resource::Resource& resource);  // throws core::Loa
 // Inserts: the parent's inserts of types the child doesn't have are added. Aux sends: a slot the
 // child neither sends on nor removes takes the parent's send.
 void inheritSet(SoundSet& child, const SoundSet& parent);
+
+// SLib's random draws. Every one of them reads the engine's shared random table and moves its one
+// cursor on (DAT_00DB9360, DAT_00DBB360: core::randomTable), the same table and cursor the
+// particles, the film grain and MTH_FloatRand read, so a draw here shifts what every later reader
+// gets. The exe has seven such readers in SLib (0x5C7980's volume and 0x5CA5E0, 0x5C9510, 0x5D4300,
+// 0x5EB6F0, 0x5F2980 and 0x5F6C10), each transcribed here or in system.cpp, in the order the table is
+// read; the checks are tools/sound_rng_golden.py (the same functions run by the exe's own code under
+// an x86 emulator) and zd_sound --rng-check. 0x5D4300's draw (a random seek on an instance started
+// with SLib play flag 8) has no caller: slib::ai's play never sets that flag (0xC33040).
+// 0x5CA5E0: a slot in [from, to) drawn with probability weight / sum; -1 (and no draw) when the weights
+// add up to 0.1 or less. The sum is the exe's: eight partial sums while at least eight weights are left,
+// then groups of four, then the rest, in that order (float addition isn't associative). The last slot
+// takes the draw the running sums leave over; the exe's loop reads one weight past the range there,
+// which is taken as 0.
+i32 weightedDraw(const std::vector<f32>& weights, u32 from, u32 to, Gear::RandomTable& table);
+
+// 0x5EB6F0: the child a random multi-player (.smp mode 1) starts. `cumulative` is its chance table
+// as the file stores it, u16 totals (the shipped files: 50, 100, 150): one draw, scaled by the last
+// total plus one and rounded half away from zero, and the first child whose total reaches it; 0 (no
+// draw) for no child or a last total of 0.
+i32 multiPlayerPick(const std::vector<u16>& cumulative, Gear::RandomTable& table);
+
+// 0x5C9510: a file's start delay f_Delay +- f_DeltaDelay, at least 0 (one draw, made for every voice
+// 0x5CA2F0 starts, and by 0x5C7EC0 for a file whose f_Delay isn't 0).
+f32 startDelayDraw(const FileDesc& file, Gear::RandomTable& table);
+
+// 0x5C7980: the set instance's volume, mi_Volume plus a draw between mi_VolRandomMin and
+// mi_VolRandomMax + 1 rounded half away from zero.
+i32 volumeDraw(const SoundSet& set, Gear::RandomTable& table);
+
+// 0x5F6C10: the pitch insert's value, a draw between its lower and upper factor that avoids the
+// resource's last value (+0x18) by min(span / 2, 0.03): a second draw when the first is too near, then
+// the last value moved by the separation. Returns the new value (the exe stores it as +0x18 and
+// returns ratio x value).
+f32 pitchDraw(const Insert& pitch, f32 last, Gear::RandomTable& table);
 
 }  // namespace LyN::Sound
