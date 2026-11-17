@@ -2,7 +2,7 @@
 #include <cmath>
 
 #include "Rabbids/UserInterface/GamePad/MiniMap/MiniMap.h"
-#include "Rabbids/Gameplay/minimap_danger.h"
+#include "Rabbids/Gameplay/MiniMapElements.h"
 #include "Rabbids/UserInterface/Hud/HudDrc.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
 #include "Rabbids/Library/Library.h"

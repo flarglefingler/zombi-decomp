@@ -404,31 +404,33 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 Batches (about 50 sources each, cut between groups): **4.5a** (48 sources: `MiniMapElements`, `MountedWeapon`, `AI_Mover`, `GPE_Raven`, `Sondra`, `Door`, ...); **4.5b** (49 sources: `SafeHouseStations`, `InteractiveCallback`, `InteractiveObjects`, `InteractiveTemplate`, `LootSpawners`, `AI_InteractiveObjectCallback`, ...).
 
+**Status (4.5a merged, 2026-11-17)**: `MiniMapElements`, `MountedWeapon`, `GPE_Raven`, `Sondra` (not merged: see below), `Door`, `DoorStates`, `Paffable` and `Traps` are done ([cleanup-plan.md](cleanup-plan.md) section 12, "4.5a"). **`Sondra` is two files, not one**: `Sondra` and `SondraAim` (the aim, the only half built with `-ffp-contract=off`); merged flagged or unflagged, the other half lost its fused arithmetic (the asm compare lists `fmadd` against `fmul` and `fadd` in `aimPoseUpdate`, `chainSolve`, `vecSlerp` and `laserUpdate`). `Door`, `GPE_Raven` and `Sondra` went through a temporary name (case-only targets). The merge tool's mixed-flag report missed the `Sondra` pair and dropped the flag of `sondra_aim` from CMake: the compile database was read. `Traps.h` puts `AI_Trap` before its subclass `AI_MineTrap`; `MiniMapElements.cpp` renames the three classes' same-named file-local helpers per class.
+
 Groups (the folder is the target's folder; a file that only moves is not listed):
 
 `Rabbids/Gameplay/`
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `MiniMapElements` | 644 | `minimap_area_text` 151; `minimap_danger` 152; `minimap_sector` 46; `nav_geometry_ghost` 83; `sonar_actor` 89; `sonar_actor_mdl` 123 |  |
-| `MountedWeapon` | 533 | `mounted_weapon` 211; `mounted_weapon_heat` 154; `mounted_weapon_target` 48; `MountedWeapon` 120 | pair split by name (`MountedWeapon.h` / `mounted_weapon.cpp`) |
+| `MiniMapElements` | 644 | `minimap_area_text` 151; `minimap_danger` 152; `minimap_sector` 46; `nav_geometry_ghost` 83; `sonar_actor` 89; `sonar_actor_mdl` 123 | done (4.5a merged): the three classes' file-local `callbackApplyOn`, `callbackApplyOff`, `methodApplyOn`, `methodApplyOff` and `g_methods` are `areaText...`, `danger...` and `sonarMdl...` |
+| `MountedWeapon` | 533 | `mounted_weapon` 211; `mounted_weapon_heat` 154; `mounted_weapon_target` 48; `MountedWeapon` 120 | pair split by name (the header and the old snake_case source); done (4.5a merged) |
 | `AI_Mover` | 562 | `AI_Mover` 562 |  |
-| `GPE_Raven` | 429 | `gpe_raven` 157; `gpe_raven_damage` 67; `gpe_raven_fall` 110; `gpe_raven_pickup` 43; `GPE_Raven` 52 | pair split by name (`GPE_Raven.h` / `gpe_raven.cpp`) |
-| `Sondra` | 785 | `sondra` 507; `sondra_aim` 167; `Sondra` 111 | pair split by name (`Sondra.h` / `sondra.cpp`) |
+| `GPE_Raven` | 429 | `gpe_raven` 157; `gpe_raven_damage` 67; `gpe_raven_fall` 110; `gpe_raven_pickup` 43; `GPE_Raven` 52 | pair split by name (the header and the old snake_case source); done (4.5a merged, through a temporary name: the target differs from the old `gpe_raven` source only by case) |
+| `Sondra` | 785 | `sondra` 507; `sondra_aim` 167; `Sondra` 111 | pair split by name (the header and the old snake_case source); done (4.5a): **two files, not one**: `Sondra` (the old `sondra`, renamed by case) and `SondraAim` (the old `sondra_aim`), because only the aim half was built with `-ffp-contract=off` and merged in either flag one half loses its fused arithmetic (`aimPoseUpdate`, `chainSolve`, `vecSlerp`, `laserUpdate`) |
 
 `Rabbids/Gameplay/Doors/`
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `Door` | 1619 | `door` 1080; `door_methods` 141; `Door` 398 | pair split by name (`Door.h` / `door.cpp`); 1221 lines in one file |
-| `DoorStates` | 680 | `door_locks` 96; `door_states` 417; `door_zombies` 167 |  |
+| `Door` | 1619 | `door` 1080; `door_methods` 141; `Door` 398 | pair split by name (the header and the old snake_case source); 1221 lines in one file; done (4.5a merged, through a temporary name: a case-only target; flagged, the script methods compile equal) |
+| `DoorStates` | 680 | `door_locks` 96; `door_states` 417; `door_zombies` 167 | done (4.5a merged): mixed flags, the unflagged locks part compiles equal in the flagged file; one `kNoFlags` kept |
 
 `Rabbids/Gameplay/Hazards/`
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `Paffable` | 422 | `ai_paffable` 180; `radar_jammer` 78; `zone_paf` 164 |  |
-| `Traps` | 461 | `mine_trap` 398; `trap` 63 |  |
+| `Paffable` | 422 | `ai_paffable` 180; `radar_jammer` 78; `zone_paf` 164 | done (4.5a merged) |
+| `Traps` | 461 | `mine_trap` 398; `trap` 63 | done (4.5a merged): the header has `AI_Trap` before `AI_MineTrap` (its base) |
 
 `Rabbids/Gameplay/Interactive/`
 

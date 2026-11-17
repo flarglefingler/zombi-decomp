@@ -1,6 +1,6 @@
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 
-#include "Rabbids/Gameplay/sonar_actor.h"
+#include "Rabbids/Gameplay/MiniMapElements.h"
 #include "Gear/Logging/Log.h"
 #include "Rabbids/Camera/CAM_PlayableActorCamera.h"
 #include "Rabbids/Puppet/Outfits/CharactersCyclingManager.h"

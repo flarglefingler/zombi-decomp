@@ -665,8 +665,8 @@ add_library(rabbids SHARED
   src/Rabbids/Gameplay/Interactive/interactive_objects_manager.cpp
   src/Rabbids/Gameplay/Interactive/interactive_objects.cpp
   src/Rabbids/Gameplay/AI_Mover.cpp
-  src/Rabbids/Gameplay/sondra.cpp
-  src/Rabbids/Gameplay/sondra_aim.cpp
+  src/Rabbids/Gameplay/Sondra.cpp
+  src/Rabbids/Gameplay/SondraAim.cpp
   src/Rabbids/Gameplay/Interactive/InteractiveTemplate.cpp
   src/Rabbids/Gameplay/Traversal/crouch_area.cpp
   src/Rabbids/Flow/check_point.cpp
@@ -821,13 +821,10 @@ add_library(rabbids SHARED
   src/Rabbids/Library/MsvcRuntime.cpp
   src/Rabbids/Puppet/Outfits/EnumManagers.cpp
   src/Rabbids/Managers/material_association_manager.cpp
-  src/Rabbids/Gameplay/Doors/door.cpp
+  src/Rabbids/Gameplay/Doors/Door.cpp
   src/Rabbids/Gameplay/Traversal/crossable_gen.cpp
   src/Rabbids/Gameplay/Traversal/crossable_gen_methods.cpp
-  src/Rabbids/Gameplay/Doors/door_states.cpp
-  src/Rabbids/Gameplay/Doors/door_methods.cpp
-  src/Rabbids/Gameplay/Doors/door_locks.cpp
-  src/Rabbids/Gameplay/Doors/door_zombies.cpp
+  src/Rabbids/Gameplay/Doors/DoorStates.cpp
   src/Rabbids/Gameplay/Doors/DoorBlocker.cpp
   src/Rabbids/Audio/SoundManager.cpp
   src/Rabbids/Audio/Music.cpp
@@ -934,30 +931,17 @@ add_library(rabbids SHARED
   src/Rabbids/Gameplay/Scanner/scanner_pickable_mark.cpp
   src/Rabbids/Gameplay/Scanner/scanner_pickable_marker.cpp
   src/Rabbids/Gameplay/Scanner/MiniMap_Objective.cpp
-  src/Rabbids/Gameplay/nav_geometry_ghost.cpp
-  src/Rabbids/Gameplay/minimap_sector.cpp
-  src/Rabbids/Gameplay/minimap_danger.cpp
+  src/Rabbids/Gameplay/MiniMapElements.cpp
   src/Rabbids/Gameplay/Hazards/C4_Wall.cpp
   src/Rabbids/Player/GPE_TorchLight.cpp
-  src/Rabbids/Gameplay/gpe_raven.cpp
-  src/Rabbids/Gameplay/gpe_raven_damage.cpp
-  src/Rabbids/Gameplay/gpe_raven_fall.cpp
-  src/Rabbids/Gameplay/gpe_raven_pickup.cpp
-  src/Rabbids/Gameplay/mounted_weapon_target.cpp
-  src/Rabbids/Gameplay/mounted_weapon.cpp
-  src/Rabbids/Gameplay/mounted_weapon_heat.cpp
-  src/Rabbids/Gameplay/minimap_area_text.cpp
-  src/Rabbids/Gameplay/sonar_actor.cpp
-  src/Rabbids/Gameplay/sonar_actor_mdl.cpp
+  src/Rabbids/Gameplay/GPE_Raven.cpp
+  src/Rabbids/Gameplay/MountedWeapon.cpp
   src/Rabbids/Camera/ViewportManager.cpp
   src/Rabbids/Camera/ViewportManagerLayout.cpp
   src/Rabbids/Gameplay/Loot/PickableObject.cpp
-  src/Rabbids/Gameplay/Hazards/trap.cpp
-  src/Rabbids/Gameplay/Hazards/zone_paf.cpp
-  src/Rabbids/Gameplay/Hazards/ai_paffable.cpp
-  src/Rabbids/Gameplay/Hazards/radar_jammer.cpp
+  src/Rabbids/Gameplay/Hazards/Traps.cpp
+  src/Rabbids/Gameplay/Hazards/Paffable.cpp
   src/Rabbids/Gameplay/Hazards/Destructible.cpp
-  src/Rabbids/Gameplay/Hazards/mine_trap.cpp
   src/Rabbids/Gameplay/Interactive/InteractiveBed.cpp
   src/Rabbids/Gameplay/Interactive/workbench.cpp
   src/Rabbids/Gameplay/Loot/ai_interactive_object_callback.cpp
@@ -984,9 +968,8 @@ set_source_files_properties(src/Rabbids/Player/PlayableActor/PlayableActorFlashL
                             src/Rabbids/Gameplay/Traversal/crouch_area.cpp src/Rabbids/Gameplay/Traversal/obstacle_low.cpp
                             src/Rabbids/Gameplay/Traversal/slide_area.cpp
                             src/Rabbids/Gameplay/Interactive/InteractiveCallback.cpp src/Rabbids/Gameplay/Traversal/ladder.cpp
-                            src/Rabbids/Gameplay/Doors/door.cpp src/Rabbids/Gameplay/Doors/door_states.cpp src/Rabbids/Entity/Entity.cpp src/Rabbids/Gameplay/Traversal/crossable_gen.cpp
-                            src/Rabbids/Gameplay/Doors/door_zombies.cpp src/Rabbids/Behaviours/Zombies/ZombiePathMoveLinks.cpp
-                            src/Rabbids/Gameplay/Doors/DoorBlocker.cpp
+                            src/Rabbids/Gameplay/Doors/Door.cpp src/Rabbids/Gameplay/Doors/DoorStates.cpp src/Rabbids/Entity/Entity.cpp src/Rabbids/Gameplay/Traversal/crossable_gen.cpp src/Rabbids/Behaviours/Zombies/ZombiePathMoveLinks.cpp
+                            src/Rabbids/Gameplay/Doors/DoorBlocker.cpp src/Rabbids/Gameplay/SondraAim.cpp
                             src/Rabbids/Puppet/Outfits/EnumManagers.cpp
                             src/Rabbids/Puppet/Outfits/Shape_Manager.cpp src/Rabbids/Bunnies/Spawning/AI_Spawner_Template.cpp src/Rabbids/Bunnies/Horde/EnemyInWave.cpp
                             src/Rabbids/Bunnies/BunnyActor/BunnyActor.cpp src/Rabbids/Bunnies/BaseEnemy_Puppet.cpp src/Rabbids/Bunnies/BunnyPuppet/BunnyPuppet.cpp
@@ -1003,7 +986,6 @@ set_source_files_properties(src/Rabbids/Player/PlayableActor/PlayableActorFlashL
                             src/Rabbids/Effects/SFXManager.cpp src/Rabbids/Audio/SoundManager.cpp
                             src/Rabbids/Effects/CharacterVFX.cpp src/Rabbids/Effects/CharacterVfxHits.cpp
                             src/Rabbids/Player/HumanPuppetThird/HumanPuppetThirdIK.cpp
-                            src/Rabbids/Gameplay/sondra_aim.cpp
                             src/Rabbids/Player/PlayerController/PlayerControllerLook.cpp
                             src/Rabbids/Weapons/AimingHelper.cpp src/Rabbids/Weapons/WeaponPuppetCartridges.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")

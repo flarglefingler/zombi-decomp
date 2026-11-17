@@ -18,7 +18,7 @@
 // closes it with E through the embedded rabbids::InteractiveCallback, and it swings away from the
 // opener. Its collision object and visuals follow its object (the engine's, CollisionObject/CollisionModifier.h,
 // k3d::ObjectPlacement). The fields and states: docs/gpe/doors.md 3-9. The states' delegates are in
-// door_states.cpp.
+// DoorStates.cpp.
 //
 // The ordinary doors, their sound-field door and their zone's queries, the locks'
 // own interactions (rabbids::DoorBlocker), the zombies' damage and shakes, the save, the HUD's
@@ -73,7 +73,7 @@ public:
     explicit Door(const reflx::View& values);
     ~Door() override;
 
-    // 0x10158460's methods (vt+0x28; Rabbids/Gameplay/Doors/door_methods.cpp): of its sixteen, the fourteen the
+    // 0x10158460's methods (vt+0x28; Rabbids/Gameplay/Doors/Door.cpp): of its sixteen, the fourteen the
     // scripts call. [I] CallbackPaf (0x10212D40, the hits' paf callback) and
     // BeforeDestroy_InteractiveTemplate_CB (0x10151570) aren't registered (docs/deviations.md T84)
     static void methodsRegister();
@@ -129,7 +129,7 @@ public:
     // cleared (0x1001B0F0, 0x101E0620)
     void scriptUnlockAll();
 
-    // --- The other script methods' bodies (door_locks.cpp, door_zombies.cpp) ---
+    // --- The other script methods' bodies (DoorStates.cpp, DoorStates.cpp) ---
     bool locked() const;  // 0x10155680 (Test_DoorIsLocked; Test_DoorIsUnlocked its negation): an active lock that's on
 
     // Exec_Lock's body (0x101539F0, LockDoorParam m_LockMode): mode 0 locks 2 and 3, 1 locks 4 and 5,
@@ -190,7 +190,7 @@ public:
     // +0x644 alone (a barricade's nailing clears it, 0x1016D960)
     void damageSet(f32 d) { damage_ = d; }
 
-    // --- The zombies' bash (door_zombies.cpp; the path follower's 0x100A9900) ---
+    // --- The zombies' bash (DoorStates.cpp; the path follower's 0x100A9900) ---
     // 0x101524B0: a zombie's hits on the closed door: on a metal or locked door they only count
     // toward giving up (D+0x640 past 7: D+0x688, the zombies held off for 10 s); on a wooden one
     // they add to the damage once a frame (flag 0x400), with the Boom or Crac sound at each hit
@@ -236,7 +236,7 @@ private:
     // 0x10156930: the smash motion (a bash, zombies): item 3 (4 when `hit`), the noise stimulus
     void smash(bool stimulus, bool hit);
 
-    // 0x101563C0 (door_zombies.cpp): the zombies' hits' shake, Closed's last step: the shake curve
+    // 0x101563C0 (DoorStates.cpp): the zombies' hits' shake, Closed's last step: the shake curve
     // and the dust by the damage's part; a hit starts a shake (Shake, item 5) that moves the door
     // along its sight away from the hitter by the curve, with the dust's copy at its start
     void shake(f32 dt);
@@ -283,7 +283,7 @@ private:
     void promptOpenSide();
     void promptClosedSide();
 
-    // The states' delegates (door_states.cpp)
+    // The states' delegates (DoorStates.cpp)
     void closedEnter();  // 0x10153F50
     void closedExit();  // 0x10154070
     void closedUpdate(f32 dt);  // 0x10153D40

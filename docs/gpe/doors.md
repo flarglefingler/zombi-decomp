@@ -109,7 +109,7 @@ Per world, the ordinary ones: `SafeHouse_Common` 11, `MSafeHouseRo_Topo_LD` 1 (t
 | `0x554` | `m_Audio_CrossableType` | `0x200` | overwritten by vt+`0x10`: `0x200` with a sound-navigation AI, else 1 |
 | `0x558` / `0x559` | `m_IsDoorImpactSoundBind` (1) / `m_ForceFullUpdate` (0) | | the sound-field door (section 9.2); update at any distance |
 
-The instance files leave most of these to the defaults; they set the curves (226 doors `crv_Door_Speed_testhak.crv` `51110772`), `m_RotationType` 0, the texts, the locks, the callback's (ignored) values. Script entry points registered with the class (`ClassRegistrator` vt+`0x28`) [V]: `Exec_OpenDoor` (`0x10153B50`, `PlayerParam {m_playerID, m_ForceAction, m_OpenClockwise}`), `Exec_CloseDoor` (`0x10153930`), `Exec_UnlockAll` (`0x10153CA0`), `Exec_Lock` (`0x101539F0`, `LockDoorParam {m_LockMode}`: 0 enables locks 2 and 3, 1 locks 4 and 5, 2 lock 0, each switched on), `Exec_RealLock` (`0x10153C20`, `{m_LockId}`), `Exec_Break` (`0x101537C0`, `{m_TimeToBreak}`), `CallbackPaf` (`0x10212D40`, hits), `BeforeDestroy_InteractiveTemplate_CB` (`0x10151570`), and the tests `Test_PlayerTryToOpen` (`0x10155EF0`: the player's try, `D+0x6A8`, or a lock's, its `+0x444`), `Test_DoorIsOpened` / `Opening` / `Closed` / `Closing` (`0x10156BF0`, `0x10156C20`, `0x10156BC0`, `0x10156BD0`), `Test_DoorIsLocked` / `Unlocked` (`0x10155680` and its negation) and `Test_DoorUnlockFailed` (`0x10156C50`: an active lock's callback showing its timed text, vt+`0xE0` > −1). Each registered function (`0x101515A0`…) calls its body on the instance (`+0x1C` back to the class); a lock's switch-on, `Exec_Lock`'s and `Exec_RealLock`'s, is section 11.1's. The fourteen the scripts use are mirrored (`Rabbids/Gameplay/Doors/door_methods.cpp`, the bodies in `door_locks.cpp` and `door_zombies.cpp`); `CallbackPaf` and `BeforeDestroy_InteractiveTemplate_CB` aren't (T84).
+The instance files leave most of these to the defaults; they set the curves (226 doors `crv_Door_Speed_testhak.crv` `51110772`), `m_RotationType` 0, the texts, the locks, the callback's (ignored) values. Script entry points registered with the class (`ClassRegistrator` vt+`0x28`) [V]: `Exec_OpenDoor` (`0x10153B50`, `PlayerParam {m_playerID, m_ForceAction, m_OpenClockwise}`), `Exec_CloseDoor` (`0x10153930`), `Exec_UnlockAll` (`0x10153CA0`), `Exec_Lock` (`0x101539F0`, `LockDoorParam {m_LockMode}`: 0 enables locks 2 and 3, 1 locks 4 and 5, 2 lock 0, each switched on), `Exec_RealLock` (`0x10153C20`, `{m_LockId}`), `Exec_Break` (`0x101537C0`, `{m_TimeToBreak}`), `CallbackPaf` (`0x10212D40`, hits), `BeforeDestroy_InteractiveTemplate_CB` (`0x10151570`), and the tests `Test_PlayerTryToOpen` (`0x10155EF0`: the player's try, `D+0x6A8`, or a lock's, its `+0x444`), `Test_DoorIsOpened` / `Opening` / `Closed` / `Closing` (`0x10156BF0`, `0x10156C20`, `0x10156BC0`, `0x10156BD0`), `Test_DoorIsLocked` / `Unlocked` (`0x10155680` and its negation) and `Test_DoorUnlockFailed` (`0x10156C50`: an active lock's callback showing its timed text, vt+`0xE0` > −1). Each registered function (`0x101515A0`…) calls its body on the instance (`+0x1C` back to the class); a lock's switch-on, `Exec_Lock`'s and `Exec_RealLock`'s, is section 11.1's. The fourteen the scripts use are mirrored (`Rabbids/Gameplay/Doors/Door.cpp`, the bodies in `DoorStates.cpp` and `DoorStates.cpp`); `CallbackPaf` and `BeforeDestroy_InteractiveTemplate_CB` aren't (T84).
 
 ## 4. Life cycle [V unless marked]
 
@@ -434,7 +434,7 @@ The guard `0x10153CD0` lets a door with `rabbids::DynLoading` objects (`AI_DL_Sa
 
 ### 11.5 Zombies
 
-A zombie whose path crosses the door's navigation link while the door is closed bashes it ([../gameplay/zombies.md](../gameplay/zombies.md) 6.2: the path follower's `0x100A9900`, `DOOR_LOOP_1` / `_2` / `_END`). Each frame it sets the door's stored position (`+0x64C`) to its own and lands its hits (`0x101524B0`, `Rabbids/Gameplay/Doors/door_zombies.cpp`) [V]:
+A zombie whose path crosses the door's navigation link while the door is closed bashes it ([../gameplay/zombies.md](../gameplay/zombies.md) 6.2: the path follower's `0x100A9900`, `DOOR_LOOP_1` / `_2` / `_END`). Each frame it sets the door's stored position (`+0x64C`) to its own and lands its hits (`0x101524B0`, `Rabbids/Gameplay/Doors/DoorStates.cpp`) [V]:
 
 - **A metal, fake or locked door** (type ≠ 0, or the locks' needed damage `0x10152ED0` < 0): the hits add up in `+0x640`; past 7 the zombies are held off (`+0x688`) for 10 s (the update's timer, `+0x68C`, which then clears both): the path follower fails there and won't claim the link meanwhile. Each hit (the zombie's hit window, its puppet's signal list 1001; latched in `+0x65C`) plays Boom (item 6).
 - **A wooden door**: once a frame (flag `0x400`, which the late update sets), the damage `+0x644` grows by the zombie's rate × dt (1, or `m_Evolve_DoorBreakCoeff` for an evolved zombie); each hit plays Boom through the first part (`m_breaking1PartTime` with the locks' strength) and Crac past it; each lock takes its share (`0x1016D1D0`: a nailed barricade's boards break in three stages, 11.1).
@@ -546,10 +546,10 @@ Nursery's hack door answer E ("OPEN", opens) or refuse ("Locked Door") from the 
 
 ## 12. Implementation and checks
 
-The gamecode lives in `engine/src/Rabbids/Gameplay/door*.{h,cpp}`:
-`door.cpp` owns the lifecycle, locks and movement; `door_states.cpp` the state
-machine; `DoorBlocker.cpp` the blocker interactions and saves;
-`door_methods.cpp` the script bindings; `door_zombies.cpp` the bash response.
+The gamecode lives in `engine/src/Rabbids/Gameplay/Doors/Door*.{h,cpp}`:
+`Door.cpp` owns the lifecycle, locks and movement and the script bindings;
+`DoorStates.cpp` the state machine and the bash response; `DoorBlocker.cpp` the
+blocker interactions and saves.
 Commodes and hammer actions use the player's interaction behaviours and DRC
 applications. World placement, COB/MOTION and sound-field bindings are described
 in sections 8–10 and [world](../formats/world.md).

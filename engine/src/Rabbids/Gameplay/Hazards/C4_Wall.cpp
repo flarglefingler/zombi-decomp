@@ -4,7 +4,7 @@
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Save/SaveManager/save_manager.h"
-#include "Rabbids/Gameplay/minimap_danger.h"
+#include "Rabbids/Gameplay/MiniMapElements.h"
 #include "Rabbids/Gameplay/Scanner/ScannerPickable.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Managers/GameManager.h"

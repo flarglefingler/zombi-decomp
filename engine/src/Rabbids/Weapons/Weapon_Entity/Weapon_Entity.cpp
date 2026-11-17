@@ -17,7 +17,7 @@
 #include "Abi/Physics.h"
 #include "Rabbids/Managers/ai_manager.h"
 #include "Rabbids/Math/Vector.h"
-#include "Rabbids/Gameplay/Hazards/trap.h"
+#include "Rabbids/Gameplay/Hazards/Traps.h"
 #include "Rabbids/UserInterface/GamePad/AppAim/APPAim.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Player/Inventory.h"

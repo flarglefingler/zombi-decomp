@@ -1,10 +1,43 @@
 #pragma once
 
-#include "Rabbids/Gameplay/Hazards/trap.h"
 #include "Rabbids/Weapons/DamageInfo.h"
+#include "Rabbids/Gameplay/Loot/PickableObject.h"
+#include "Rabbids/Library/StateMachine.h"
+
+// Traps (header): AI_Trap, AI_MineTrap.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   trap.h                             AI_Trap
+//   mine_trap.h                        AI_MineTrap
 
 namespace Rabbids {
+
 class ScannerPickable;
+
+// AI_Trap, registrar 0x101642F0, hash 0x298AB3FB. Its state ids/events are 0x10163DB0's.
+class AI_Trap : public PickableObject {
+public:
+    static constexpr const char* kClassName = "rabbids::AI_Trap";
+    explicit AI_Trap(const reflx::View& v) : AI_Trap(v, kClassName) {}
+    void init() override;
+    void update1(f32 dt) override;
+    void activate() { machine_.post(8); } // vt+0x134, 0x10163D90 (argument unused)
+    void deactivate() { machine_.post(7); } // vt+0x138, 0x10163DA0
+    i32 trapState() const { return machine_.leaf(); }
+
+protected:
+    AI_Trap(const reflx::View& v, const char* className);
+    virtual void idleEnter() {}
+    virtual void armingEnter() {}
+    virtual void armingUpdate(f32) {}
+    virtual void armedEnter() {}
+    virtual void armedUpdate(f32) {}
+    virtual void triggeredEnter() {}
+    virtual void triggeredUpdate(f32) {}
+    bool activeAtInit_ = false; // +0x648
+    StateMachine machine_; // +0x64C
+    f32 dt_ = 0; // +0x650
+};
 
 // AI_MineTrap (0x10167CE0, hash 0x2B9BD7AF): a placed mine or an unarmed pickup, using the
 // same AI_Trap machine. docs/gameplay/throwables.md, Mines.
@@ -63,4 +96,5 @@ private:
     ScannerPickable* scanner_ = nullptr; // +0x6C4
     MDF* pafTarget_ = nullptr;
 };
-} // namespace Rabbids
+
+}  // namespace Rabbids

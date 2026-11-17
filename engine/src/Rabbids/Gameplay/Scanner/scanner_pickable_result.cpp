@@ -12,7 +12,7 @@
 #include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Effects/SFXManager.h"
-#include "Rabbids/Gameplay/nav_geometry_ghost.h"
+#include "Rabbids/Gameplay/MiniMapElements.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 
 namespace Rabbids {

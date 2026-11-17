@@ -5,7 +5,7 @@
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/UserInterface/GamePad/MiniMap/MiniMap.h"
 #include "Rabbids/Gameplay/Loot/ai_interactive_object_callback.h"
-#include "Rabbids/Gameplay/sonar_actor.h"
+#include "Rabbids/Gameplay/MiniMapElements.h"
 #include "Rabbids/UserInterface/Hud/HudDrc.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
 #include "Rabbids/Managers/GameManager.h"

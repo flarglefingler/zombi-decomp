@@ -1,6 +1,3 @@
-// rabbids::Door's states (docs/gpe/doors.md 5, 6): their enters, exits and updates, as the
-// definition 0x10152FA0 hooks them (door.cpp, machineBuild).
-
 #include <cmath>
 
 #include "Rabbids/Bunnies/BaseEnemy_Puppet.h"
@@ -15,9 +12,19 @@
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Gameplay/Scanner/ScannerPickable.h"
 #include "Rabbids/Managers/GameManager.h"
+#include "Rabbids/Library/MsvcRuntime.h"
+
+// DoorStates (source): see the parts below.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   door_states.cpp                   (no class of its own)
+//   door_zombies.cpp                 (no class of its own)
+//   door_locks.cpp                     (no class of its own)
 
 namespace Rabbids {
 
+// rabbids::Door's states (docs/gpe/doors.md 5, 6): their enters, exits and updates, as the
+// definition 0x10152FA0 hooks them (door.cpp, machineBuild).
 namespace {
 constexpr f32 kDegToRad = 0.017453292f;  // 0x1031EE38
 constexpr f32 kRadToDeg = 57.295776f;    // 0x10321958
@@ -68,7 +75,7 @@ void Door::closedUpdate(f32 dt) {
     // The streaming and special gates ([I] they refuse)
     const bool gated = streaming_ || special_;
     if (!gated && breaking1_ + damageExtra_ + breaking2_ < damage_ && m_DoorType != 1) {
-        // Broken by the zombies' hits (door_zombies.cpp): burst open away from the hitter (the
+        // Broken by the zombies' hits (DoorStates.cpp): burst open away from the hitter (the
         // smash motion, Explo, the third part's dust and its copy, 0x10155E20) or destroyed
         if (!smashDestroy_) {
             open(nullptr, true, false, 0);
@@ -410,6 +417,251 @@ bool Door::streamingClose() const {
     // 0x10154910: a streaming door whose objects have neither their state loaded nor loading
     // (0x10153780): another state has taken over, and it closes
     return streaming_ && streamingIdle();
+}
+
+// rabbids::Door under the zombies' hits (docs/gpe/doors.md 11.5): the hits a bashing zombie
+// lands (the path follower's door bash, Rabbids/Behaviours/Zombies/ZombiePathMoveLinks.cpp), the shake they
+// give the closed door, and the dust of each part of the damage.
+namespace {
+
+constexpr i32 kItemExplo = 4, kItemShake = 5, kItemBoom = 6, kItemCrac = 7;
+
+// DAT_103734D0..E4: the wood door's three dust templates, then the metal door's
+constexpr u32 kDustKeys[6] = {0x4BD03ADA, 0x4BD03AF5, 0x4BD03AF7, 0x4BD03B3D, 0x4BD03B41, 0x4BD03B45};
+OBJ* g_dust[6] = {};
+
+}  // namespace
+
+void Door::dustTemplatesLoad() {
+    // 0x10157260: each template, while it's still null, from its key (DAT_1035C2E4 vt+0x18)
+    for (int i = 0; i < 6; i++)
+        if (!g_dust[i]) g_dust[i] = g_ai_EngineInterface->objectGet(kDustKeys[i]);
+}
+
+OBJ* Door::dustTemplate(int part) const { return g_dust[(m_DoorType == 0 ? 0 : 3) + part]; }
+
+void Door::zombieHit(f32 amount, bool hit) {
+    // 0x101524B0
+    const f32 needed = damageNeeded();  // 0x10152ED0
+    if (m_DoorType != 0 || needed < 0.0f) {
+        // A metal or fake door, or a locked one: the hits only add up toward the zombies giving up
+        damageBlocked_ = amount + damageBlocked_;
+        if (7.0f < damageBlocked_) damageTimerOn_ = true;
+        if (!hit) {
+            hitLatch_ = false;
+            return;
+        }
+
+        if (!hitLatch_) {
+            hitLatch_ = true;
+            sounds_.playItem(kItemBoom, false, nullptr, 0, false, kNoFlags);  // 0x1003A180(6, 0, ...)
+        }
+
+        return;
+    }
+
+    if (!(flags_ & kFlagLate)) return;  // once a frame (the late update sets it)
+    if (!hit) {
+        hitLatch_ = false;
+    } else if (!hitLatch_) {
+        hitLatch_ = true;
+
+        // Boom through its first part (with the locks' strength), Crac past it
+        sounds_.playItem(damage_ <= damageExtra_ + breaking1_ ? kItemBoom : kItemCrac, false, nullptr, 0, false,
+                         kNoFlags);
+    }
+
+    flags_ &= ~kFlagLate;
+    damage_ = amount + damage_;
+
+    // Each lock's damage (0x1016D1D0: the barricades' boards)
+    for (DoorBlocker& l : m_Locks) l.damage(damage_);
+}
+
+void Door::scriptBreak(bool hasTime, f32 timeToBreak) {
+    // 0x101537C0 (Exec_Break): the hitter a metre in front of the door (its object's position plus its
+    // sight, vt+0x18 and vt+0x2C), the frame's shake and hit scaled by the damage the door takes over
+    // the time given (none or not positive: the frame's, and no damage)
+    const f32 needed = damageExtra_ + breaking1_ + breaking2_;
+    const f32 t = hasTime ? timeToBreak : needed;
+    const Gear::Vec3 p = object->posGet(), y = object->sightGet();
+
+    storedOpener_ = Gear::Vec3{y.x + p.x, y.y + p.y, y.z + p.z};  // +0x64C
+    const f32 scale = t <= 0.0f ? 1.0f : needed / t;
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    shake(ai.TIME_GetDT() * scale);  // 0x101563C0
+    const f32 amount = 0.0f < t ? ai.TIME_GetDT() * scale : 0.0f;
+    zombieHit(amount, g_zd_RandomTable.next() * 100.0f < 20.0f);  // 0x101524B0
+}
+
+void Door::shake(f32 dt) {
+    // 0x101563C0
+#pragma clang fp contract(off)
+    const f32 dmg = damage_;
+    if (breaking1_ < dmg) {
+        const f32 part1 = damageExtra_ + breaking1_;
+        if (part1 < dmg) {
+            if (!(breaking2_ + part1 < dmg)) {
+                shakeCurve_ = m_Shake_Heavy;  // +0x264
+                dust_ = dustTemplate(1);    // DAT_103734D4 / E0
+            }
+        } else {
+            shakeCurve_ = m_Shake_Slight;  // +0x254
+            dust_ = dustTemplate(0);     // DAT_103734D0 / DC
+        }
+    } else {
+        shakeCurve_ = m_Shake_Slight;
+        dust_ = dustTemplate(0);
+    }
+
+    // A hit starts a shake, with the Shake sound (tracked) and the dust at its first move (0x800)
+    if (hitLatch_ && !shaking_) {
+        flags_ |= 0x800;
+        shakeTimer_ = 0.0f;
+        shaking_ = true;
+        sounds_.playItem(kItemShake, true, nullptr, 0, false, kNoFlags);
+    }
+
+    f32 offset = 0.0f;
+    f32 side = 1.0f;
+    if (shaking_) {
+        if (!shakeSoundOnce_) {
+            // 0x10156582: the latch (+0x61C, a float, 0 until the door's first shake and again after its reset) set
+            // to 1, and the sound system makes the door's propagation probe ahead (slib::ai vt+0x150 =
+            // 0xC33640 -> 0x5CD200, bone 0xFF), so that the sounds of the door's bangs find it warm
+            shakeSoundOnce_ = true;
+            g_slib_ai->emitterRegister(object, 0xFF);
+        }
+
+        shakeTimer_ = shakeTimer_ + dt;
+        offset = shakeCurve_ ? g_AIFunctionTable->MTH_FloatCurve(shakeCurve_, shakeTimer_) : 0.0f;  // 0x10011490
+        const f32 maxX = shakeCurve_ ? g_AIFunctionTable->MTH_FloatCurveMaxXGet(shakeCurve_) : 0.0f;
+        if (maxX <= shakeTimer_) {
+            shaking_ = false;
+            hitLatch_ = false;
+        }
+    }
+
+    const Gear::Vec3 zero{};
+    if (1e-07f < std::fabs(offset) &&
+        (storedOpener_.x != zero.x || storedOpener_.y != zero.y || storedOpener_.z != zero.z)) {
+        // Along its sight, away from the hitter, from its initial position
+        const Gear::Vec3 s = object->sightGet();
+        const Gear::Vec3 p = object->posGet();
+        if ((p.y - storedOpener_.y) * s.y + (p.x - storedOpener_.x) * s.x + (p.z - storedOpener_.z) * s.z < 0.0f)
+            side = -1.0f;
+        const Gear::Vec3 s2 = object->sightGet();
+        const Gear::Vec3 to{s2.x * offset * side + initPosition_.x, initPosition_.y + s2.y * offset * side,
+                            initPosition_.z + s2.z * offset * side};
+
+        object->posSet(&to);  // vt+0x1C
+        if (flags_ & 0x800) {
+            dustSpawn(dust_);
+            flags_ &= ~0x800u;
+        }
+    }
+}
+
+void Door::dustSpawn(OBJ* dust) {
+    // 0x10155E20: at the door's position, its sight the initial X reversed and its banking the
+    // rotation axis
+    if (!dust) return;
+    OBJ* copy = g_AIFunctionTable->OBJ_Duplicate(dust);
+    if (!copy) return;
+    const Gear::Vec3 at = object->posGet();
+    copy->posSet(&at);  // vt+0x1C
+    const Gear::Vec3 sight{-initX_.x, -initX_.y, -initX_.z};
+    copy->sightBankingSet(&sight, &axis_);  // vt+0x30
+    g_AIFunctionTable->OBJ_ControlApplySet(copy, 1);
+    g_AIFunctionTable->OBJ_ControlRenderSet(copy, 1);
+}
+
+// rabbids::Door's locks as the level scripts drive them (docs/gpe/doors.md 11.1, stage 5): the
+// unlock, the locks a sequence switches back on, the tests of a failed unlock and of a try, and what a
+// lock's switch asks of its door's other locks.
+void Door::scannerClear() {
+    // 0x1001B0F0 (the object's rabbids::ScannerPickable), 0x101E0620
+    if (ScannerPickable* s = instanceOf<ScannerPickable>(object)) s->typeRefresh();
+}
+
+void Door::scriptUnlockAll() {
+    // 0x10153CA0
+    locksOff();  // 0x10155F40
+    scannerClear();
+}
+
+void Door::scriptLock(i32 mode) {
+    // 0x101539F0: each lock of the mode that the door has (m_Locks' count, D+0x53C) enabled, and
+    // switched on when it's off; whatever the mode, the scanner cleared
+    auto lock = [this](size_t i) {
+        if (m_Locks.size() <= i) return;
+        DoorBlocker& l = m_Locks[i];
+        l.enableSet(1);  // +0x30
+        if (!l.on()) l.useEnd(true);  // 0x1016E110(1)
+    };
+
+    switch (mode) {
+        case 0:
+            lock(2);
+            lock(3);
+            break;
+        case 1:
+            lock(4);
+            lock(5);
+            break;
+        case 2:
+            lock(0);
+            break;
+        default:
+            break;
+    }
+
+    scannerClear();
+}
+
+bool Door::scriptRealLock(u32 id) {
+    // 0x10153C20
+    if (m_Locks.size() <= id) return false;
+    DoorBlocker& l = m_Locks[id];
+    l.enableSet(1);
+    if (!l.on()) l.useEnd(true);
+    scannerClear();
+
+    return true;
+}
+
+bool Door::unlockFailed() const {
+    // 0x10156C50: the counter is a byte (the loop stops at 256 locks)
+    for (const DoorBlocker& l : m_Locks)
+        if (l.active() && -1.0f < l.callback().timedTextLeft()) return true;  // 0x1016CFE0, cb vt+0xE0
+    return false;
+}
+
+bool Door::triedToOpen() const {
+    // 0x10155EF0
+    if (triedToOpen_ != 0) return true;
+    for (const DoorBlocker& l : m_Locks)
+        if (l.tries() != 0) return true;
+
+    return false;
+}
+
+void Door::padlocksSet(bool on) {
+    // 0x1016E020
+    for (DoorBlocker& l : m_Locks)
+        if (l.type() == 3) l.onSet(on);
+}
+
+void Door::barricadesSet(bool on) {
+    // 0x1016DF50
+    for (DoorBlocker& l : m_Locks) {
+        if (l.type() != 4) continue;
+        if (on)
+            l.barricadeShow();  // 0x1016CE60
+        else
+            l.visualOff();         // (0x1016D5A0's body, inline)
+        l.onSet(on);
+    }
 }
 
 }  // namespace Rabbids

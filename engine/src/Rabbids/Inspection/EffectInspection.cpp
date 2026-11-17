@@ -5,7 +5,7 @@
 
 #include <algorithm>
 #include <array>
-#include "Rabbids/Gameplay/Hazards/mine_trap.h"
+#include "Rabbids/Gameplay/Hazards/Traps.h"
 #include <cstdio>
 #include <cstring>
 #include <cstdlib>

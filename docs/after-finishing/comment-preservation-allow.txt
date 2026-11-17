@@ -80,3 +80,7 @@ address 0x4D0FA0DC 1
 address 0x863D09FC 2
 address 0x9CC8DB4C 1
 address 0xFFFFFFFF 3
+
+# wave 4.5a, the merge into Gameplay/Doors/DoorStates: the two door parts each had the same constant
+# `kNoFlags` with this comment; the merged file has one
+address 0x1003A180 1
