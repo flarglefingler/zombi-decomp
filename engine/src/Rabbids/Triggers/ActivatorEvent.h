@@ -1,3 +1,10 @@
+// ActivatorEvent (header): rabbids::ActivatorEvent, the gamecode owner of an engine EVE modifier (class 13): the
+// cinematic events of the levels (the `CineEVT_*` objects), their start tests and execs, their fades, and the locks
+// they put on the players and the HUD while they play. It runs a small state machine (the .cpp lists its states,
+// 0x1014DCE0) and tells the player manager when it is the current cinematic. The sharedLib::TriggerExec cinematic
+// methods write its live lock bytes through the setters below. Specified in docs/gameplay/flow/scripts.md (the
+// `ActivatorEvent` rows) and docs/gameplay/ambient_animals.md 3 (its bypass). This file and ActivatorEvent.cpp were
+// not folded together with anything else in wave 4: they only kept their names.
 #pragma once
 
 #include <vector>
@@ -37,7 +44,7 @@ public:
     bool hideNPCs() const { return hideNPCs_; }  // +0x2C
     bool running() const { return active_; }  // +0xF4
     bool playing() const { return playing_; }  // +0xF5
-    void cancel() { machine_.dispatch(6); }  // 0x10289730
+    void cancel() { machine_.dispatch(kEventCancel); }  // 0x10289730
 
     // sharedLib::TriggerExec's cinematic methods write these live bytes
     // (0x1001ED60, 0x1001EE00, 0x1001EAC0, 0x1014E200).
@@ -65,7 +72,7 @@ private:
     // through the SFX manager when it has a way, kept as the one running (+0xF8); their exit
     // (0x1014E0E0) checks its clock (0x1028EC70) and forgets it; the transitions out of them wait for
     // it (0x1014E160: none, or its duration passed)
-    void fadeEnter(const FadeParams& f);  // 0x1014E120, 0x1014E1C0
+    void fadeEnter(const FadeParams& fade);  // 0x1014E120, 0x1014E1C0
     void fadeExit();                      // 0x1014E0E0
     bool fadeGuard() const;               // 0x1014E160
     void bypassRun();             // 0x1024E330
@@ -74,6 +81,10 @@ private:
     // cinematic, flow bit 2 clear): the common test of 0x1014DBF0 / 0x1014DA20 / 0x1014DAD0 /
     // 0x1014E230 / 0x1014E330
     bool playerManagerSlot() const;
+
+    // The state machine's event that leaves the running session (state 6 to state 5): what cancel() dispatches. [I]
+    // The name is ours; the id 6 is the DLL's (0x1014DCE0's transition).
+    static constexpr i32 kEventCancel = 6;
 
     StateMachine machine_;
     MDF* event_ = nullptr;  // +0xEC, OBJ_MDFGet(class 13, rank 0)
@@ -85,7 +96,7 @@ private:
     bool displayCinematicInterface_ = true, displayBackpackInCine_ = true;
     bool reinitAtEnd_ = false, save_ = false, userCanSkip_ = false;
     bool active_ = false, playing_ = false, over_ = false;
-    FadeParams startFade_, m_Start_Fade;      // m_Start_Fade (+0x5C), m_Stop_Fade (+0x6C)
+    FadeParams startFade_, stopFade_;      // m_Start_Fade (+0x5C), m_Stop_Fade (+0x6C)
     const FadeParams* fadeRunning_ = nullptr;  // +0xF8
 };
 

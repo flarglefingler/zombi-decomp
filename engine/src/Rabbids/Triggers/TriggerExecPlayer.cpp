@@ -19,11 +19,18 @@
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Camera/ViewportManager.h"
 
-// TriggerExecPlayer (source): see the parts below.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   trigger_exec_player.cpp           (no class of its own)
-//   trigger_exec_events.cpp           (no class of its own)
+// TriggerExecPlayer (source): the execs of sharedLib::TriggerExec that act on the players and the cinematic controls
+// of the event tracks (no class of its own; each exec is a method of the AI function table's trigger class,
+// docs/gameplay/flow/scripts.md 2).
+//   - On the players (DLL 0x1001B6D0..0x1001BE80 -> 0x1001FE40..0x10023600): the torch's script modes, the health and
+//     torch refill, a scripted action and a sound on a player, ForcePlayerMoves and the steering force, a camera
+//     shake and the teleport of an object to a player's bone.
+//   - On the event tracks (DLL 0x1001B2B0..0x1001BDC0 -> 0x1001EA30..0x10022E90): the activator event's input, player,
+//     HUD and crosshair locks, the intro text, pause, credits, main menu and rebirth, the render parameter and the
+//     cinematic cameras.
+// Was: trigger_exec_player.cpp (the players' execs, the first namespace block below),
+//      trigger_exec_events.cpp (the event tracks' execs, the second namespace block).
+// Each part keeps its own comments, addresses and markers.
 
 // sharedLib::TriggerExec's execs on the players: the torch's script modes, a scripted action and
 // a sound on a player (docs/gameplay/flow/scripts.md 2).
@@ -33,26 +40,67 @@ using namespace Rabbids;
 
 namespace exec {
 
-i32 switchPlayerFlashLightMode(ai::Model*, const reflx::MethodParams* p) {
+namespace {
+// The player manager's slots (0x102DB610, 0x102DB320: a slot id is below 4)
+constexpr u32 kPlayerSlotCount = 4;
+
+// Offsets into the SCR stock (the script's own parameter block), per exec
+constexpr size_t kStockFlashLightType = 0x00;    // switchPlayerFlashLightMode
+constexpr size_t kStockActionPlayer = 0x00;      // startPlayerAction: the player id
+constexpr size_t kStockActionId = 0x04;          // ... and the action
+constexpr size_t kStockMover = 0x28;             // forcePlayerMovesSet: the object that goes to the player
+constexpr size_t kStockTargeter = 0x2C;          // ... and the object the player looks at
+constexpr size_t kStockOnlyInFront = 0x00;       // ... only-when-in-front flag (the word's low byte)
+constexpr size_t kStockForceTo = 0x00;           // forcePlayerDyn
+constexpr size_t kStockSoundPlayer = 0x00;       // startPlayersound: the player id
+constexpr size_t kStockSoundId = 0x04;           // ... the item
+constexpr size_t kStockSoundBank = 0x08;         // ... and its kit
+constexpr size_t kStockShakePlayer = 0x00;       // shakeCamOfPlayer: the player id
+constexpr size_t kStockShakeAnimation = 0x04;    // ... the camera animation
+constexpr size_t kStockShakeDuration = 0x14;     // ... and its duration (a float)
+constexpr size_t kStockTeleportBone = 0x04;      // teleportObjectToPlayerBone: the bone
+constexpr size_t kStockTeleportObject = 0x28;    // ... the object
+constexpr size_t kStockTeleportOffsetX = 0x50;   // ... the vector the body uses (m_PositionOffset), x
+constexpr size_t kStockTeleportOffsetY = 0x54;   // ... y
+constexpr size_t kStockTeleportOffsetZ = 0x58;   // ... z
+
+constexpr u32 kBoolByteMask = 0xFF;  // a bool of the stock is the word's low byte
+
+// forcePlayerMovesSet (0x1001FF30)
+constexpr f32 kGoToObjectDistance = 0.0001f;  // 0x38D1B717: the distance at which the object has arrived
+constexpr f32 kHeadLookBlend = 0.1f;          // the slerp factor of the look direction (0x103006B0)
+
+// teleportObjectToPlayerBone: the matrix's rows in the DLL's memory (Mat4::m in fours)
+constexpr int kMatrixAxisX = 0;
+constexpr int kMatrixAxisY = 4;
+constexpr int kMatrixAxisZ = 8;
+constexpr int kMatrixTranslation = 12;
+}  // namespace
+
+i32 switchPlayerFlashLightMode(ai::Model*, const reflx::MethodParams* params) {
     // 0x1001BDF0 -> 0x10022F90 {m_FlashLightType}: the SCR stock's word 0, else the trigger's
     // struct (0xB8CC131E, 0x1001A7F0); 0 without parameters. The active players' actors
     // (0x102DB610, at most 4): none, 0; else the first one's torch mode (the jump table at
     // 0x1002307C, PlayableActor::switchFlashLightMode) and 1, a type past 23 included
-    i32 type = 0;
-    if (const auto stock = methodStock(p); !stock.empty()) {
-        type = i32(stockWord(stock, 0));
+    i32 flashLightType = 0;
+    if (const auto stock = methodStock(params); !stock.empty()) {
+        flashLightType = i32(stockWord(stock, kStockFlashLightType));
     } else {
-        const reflx::View* v = methodParams(p);
-        if (!v) return 0;
-        type = v->i32Field("m_FlashLightType").value_or(0);
+        const reflx::View* values = methodParams(params);
+        if (!values) return 0;
+        flashLightType = values->i32Field("m_FlashLightType").value_or(0);
     }
 
-    PlayerManager* pm = PlayerManager::instance();
+    PlayerManager* playerManager = PlayerManager::instance();
     Player* first = nullptr;
-    for (u32 slot = 0; pm && slot < 4 && !first; ++slot)
-        if (Player* player = pm->player(slot); player && player->state == 0 && player->actor) first = player;
+    for (u32 slot = 0; playerManager && slot < kPlayerSlotCount && !first; ++slot) {
+        if (Player* player = playerManager->player(slot); player && player->state == 0 && player->actor) {
+            first = player;
+        }
+    }
+
     if (!first) return 0;
-    first->actor->switchFlashLightMode(type);
+    first->actor->switchFlashLightMode(flashLightType);
 
     return 1;
 }
@@ -62,9 +110,9 @@ i32 resetPlayerHealthAndFlashLight(ai::Model*, const reflx::MethodParams*) {
     // with an actor) gets its health back to its maximum (vt+0xE0(0x10255240(0), 0, 0)), its battery
     // (+0xEC0) to 99 and its torch count to 99 (0x100E2650): PlayableActor::refill, the body of
     // 0x1001E290. 1; 0 without one.
-    PlayerManager* pm = PlayerManager::instance();
-    for (u32 slot = 0; pm && slot < 4; ++slot) {
-        Player* player = pm->player(slot);
+    PlayerManager* playerManager = PlayerManager::instance();
+    for (u32 slot = 0; playerManager && slot < kPlayerSlotCount; ++slot) {
+        Player* player = playerManager->player(slot);
         if (player && player->state == 0 && player->actor) {
             player->actor->refill();
             return 1;
@@ -77,13 +125,13 @@ i32 resetPlayerHealthAndFlashLight(ai::Model*, const reflx::MethodParams*) {
 namespace {
 // 0x102DB320: slot `id` (below 4) active with a game player: that player's actor (+0x44)
 PlayableActor* playerActor(u32 id) {
-    PlayerManager* pm = PlayerManager::instance();
-    Player* player = pm && id < 4 ? pm->player(id) : nullptr;
+    PlayerManager* playerManager = PlayerManager::instance();
+    Player* player = playerManager && id < kPlayerSlotCount ? playerManager->player(id) : nullptr;
     return player ? player->actor : nullptr;
 }
 }  // namespace
 
-i32 startPlayerAction(ai::Model*, const reflx::MethodParams* p) {
+i32 startPlayerAction(ai::Model*, const reflx::MethodParams* params) {
     // 0x1001BD30 -> 0x10022D20 {m_PlayerId, m_ActionId}: the SCR stock's words 0 and 4, else the
     // trigger's struct (0x1001A2E0); 0 without parameters. With that player's actor (0x102DB320),
     // 0x100242E0: behaviour 0x23 from its table (0x1025D300; without the table's slot a bare
@@ -91,19 +139,19 @@ i32 startPlayerAction(ai::Model*, const reflx::MethodParams* p) {
     // (0x10253F60). 1 whether or not the player exists.
     u32 id = 0;
     i32 action = 0;
-    if (const auto stock = methodStock(p); !stock.empty()) {
-        id = stockWord(stock, 0);
-        action = i32(stockWord(stock, 4));
+    if (const auto stock = methodStock(params); !stock.empty()) {
+        id = stockWord(stock, kStockActionPlayer);
+        action = i32(stockWord(stock, kStockActionId));
     } else {
-        const reflx::View* v = methodParams(p);
-        if (!v) return 0;
-        id = u32(v->i32Field("m_PlayerId").value_or(0));
-        action = v->i32Field("m_ActionId").value_or(0);
+        const reflx::View* values = methodParams(params);
+        if (!values) return 0;
+        id = u32(values->i32Field("m_PlayerId").value_or(0));
+        action = values->i32Field("m_ActionId").value_or(0);
     }
 
     if (PlayableActor* actor = playerActor(id)) {
-        BehaviourHandle h;
-        actor->startDirect(h, std::make_unique<BehaviourPlayerAction>(action));
+        BehaviourHandle handle;
+        actor->startDirect(handle, std::make_unique<BehaviourPlayerAction>(action));
     }
 
     return 1;
@@ -118,9 +166,9 @@ i32 forcePlayerMovesSet(ai::Model*, const reflx::MethodParams* params) {
     bool onlyInFront = false;
 
     if (const auto stock = methodStock(params); !stock.empty()) {
-        mover = stockObject(stock, 0x28);
-        targeter = stockObject(stock, 0x2C);
-        onlyInFront = (stockWord(stock, 0) & 0xFF) != 0;
+        mover = stockObject(stock, kStockMover);
+        targeter = stockObject(stock, kStockTargeter);
+        onlyInFront = (stockWord(stock, kStockOnlyInFront) & kBoolByteMask) != 0;
     } else {
         const reflx::View* values = methodParams(params);
         if (!values) return 0;
@@ -134,7 +182,7 @@ i32 forcePlayerMovesSet(ai::Model*, const reflx::MethodParams* params) {
 
     EntityCommand command;
     if (mover) {
-        command.goToObject(mover, 0.0001f);  // 0x38D1B717
+        command.goToObject(mover, kGoToObjectDistance);  // 0x38D1B717
         command.speed.factor2(1.0f);
     }
 
@@ -146,7 +194,7 @@ i32 forcePlayerMovesSet(ai::Model*, const reflx::MethodParams* params) {
             std::fabs(direction.x) > 1e-7f || std::fabs(direction.y) > 1e-7f || std::fabs(direction.z) > 1e-7f;
 
         if (!onlyInFront || (nonzero && Gear::dot(sight, direction) > 0.0f)) {
-            command.look.direction(vecSlerp(actor->puppet()->look(), direction, 0.1f, true));  // 0x103006B0
+            command.look.direction(vecSlerp(actor->puppet()->look(), direction, kHeadLookBlend, true));  // 0x103006B0
         }
     }
 
@@ -154,7 +202,7 @@ i32 forcePlayerMovesSet(ai::Model*, const reflx::MethodParams* params) {
     return 1;
 }
 
-i32 forcePlayerDyn(ai::Model*, const reflx::MethodParams* p) {
+i32 forcePlayerDyn(ai::Model*, const reflx::MethodParams* params) {
     // 0x1001B6D0 -> 0x1001FE40 {m_ForceTo}: the SCR stock's word 0, else the trigger's struct
     // (0x10019DF0); 0 without parameters. Player 0's actor (0x102DB320(0)) with a puppet (+0xBC)
     // whose vt+0x94(0) gives one: that puppet's steering (vt+0xD4, 0x1007EF50: its +0x304) gets
@@ -162,12 +210,12 @@ i32 forcePlayerDyn(ai::Model*, const reflx::MethodParams* p) {
     // switches the DYN's apply off and moves the object by the steering's velocity (0x1027FB50).
     // 1 when it was written, else 0.
     i32 forceTo = 0;
-    if (const auto stock = methodStock(p); !stock.empty()) {
-        forceTo = i32(stockWord(stock, 0));
+    if (const auto stock = methodStock(params); !stock.empty()) {
+        forceTo = i32(stockWord(stock, kStockForceTo));
     } else {
-        const reflx::View* v = methodParams(p);
-        if (!v) return 0;
-        forceTo = v->i32Field("m_ForceTo").value_or(0);
+        const reflx::View* values = methodParams(params);
+        if (!values) return 0;
+        forceTo = values->i32Field("m_ForceTo").value_or(0);
     }
 
     PlayableActor* actor = playerActor(0);
@@ -183,30 +231,32 @@ i32 forcePlayerDyn(ai::Model*, const reflx::MethodParams* p) {
     return 1;
 }
 
-i32 startPlayersound(ai::Model*, const reflx::MethodParams* p) {
+i32 startPlayersound(ai::Model*, const reflx::MethodParams* params) {
     // 0x1001BD60 -> 0x10022D90 {m_PlayerId, m_SoundId, m_soundBank}: the SCR stock's three words,
     // else the trigger's struct (class 0x3E44E9FC, cached at the trigger's +0x70); 0 without
     // parameters. With that player's actor, its puppet (+0xBC) plays the item from that kit
     // (0x10274F20, Entity::playItem). 1 whether or not the player exists.
     u32 id = 0;
-    i32 sound = 0, bank = 0;
-    if (const auto stock = methodStock(p); !stock.empty()) {
-        id = stockWord(stock, 0);
-        sound = i32(stockWord(stock, 4));
-        bank = i32(stockWord(stock, 8));
+    i32 sound = 0;
+    i32 bank = 0;
+
+    if (const auto stock = methodStock(params); !stock.empty()) {
+        id = stockWord(stock, kStockSoundPlayer);
+        sound = i32(stockWord(stock, kStockSoundId));
+        bank = i32(stockWord(stock, kStockSoundBank));
     } else {
-        const reflx::View* v = methodParams(p);
-        if (!v) return 0;
-        id = u32(v->i32Field("m_PlayerId").value_or(0));
-        sound = v->i32Field("m_SoundId").value_or(0);
-        bank = v->i32Field("m_soundBank").value_or(0);
+        const reflx::View* values = methodParams(params);
+        if (!values) return 0;
+        id = u32(values->i32Field("m_PlayerId").value_or(0));
+        sound = values->i32Field("m_SoundId").value_or(0);
+        bank = values->i32Field("m_soundBank").value_or(0);
     }
 
     if (PlayableActor* actor = playerActor(id)) actor->playItem(sound, bank);
     return 1;
 }
 
-i32 shakeCamOfPlayer(ai::Model*, const reflx::MethodParams* p) {
+i32 shakeCamOfPlayer(ai::Model*, const reflx::MethodParams* params) {
     // 0x1001BC70 -> 0x10022A00 {playerId, animation, duration}: the SCR stock's words 0 and 4
     // and its float at +0x14, else the trigger's struct (class 0x21CEB97F, cached at the
     // trigger's +0x70); 0 without parameters. With that player's actor (0x102DB320), its camera
@@ -216,32 +266,32 @@ i32 shakeCamOfPlayer(ai::Model*, const reflx::MethodParams* p) {
     i32 animation = 0;
     f32 duration = 0.0f;
 
-    if (const auto stock = methodStock(p); !stock.empty()) {
-        id = stockWord(stock, 0);
-        animation = i32(stockWord(stock, 4));
-        duration = stockFloat(stock, 0x14);
+    if (const auto stock = methodStock(params); !stock.empty()) {
+        id = stockWord(stock, kStockShakePlayer);
+        animation = i32(stockWord(stock, kStockShakeAnimation));
+        duration = stockFloat(stock, kStockShakeDuration);
     } else {
-        const reflx::View* v = methodParams(p);
-        if (!v) return 0;
-        id = u32(v->i32Field("playerId").value_or(0));
-        animation = v->i32Field("animation").value_or(0);
-        duration = v->f32Field("duration").value_or(0.0f);
+        const reflx::View* values = methodParams(params);
+        if (!values) return 0;
+        id = u32(values->i32Field("playerId").value_or(0));
+        animation = values->i32Field("animation").value_or(0);
+        duration = values->f32Field("duration").value_or(0.0f);
     }
 
     constexpr i32 kScriptChannel = 8;
     if (PlayableActor* actor = playerActor(id)) {
         actor->shakeAdd(animation, kScriptChannel, duration, false);
 
-        FlowEvent e{FlowEvent::kNote};  // (tools)
-        std::snprintf(e.text, sizeof(e.text), "shake cam of player %u: animation %d for %.3f s", id, animation,
+        FlowEvent event{FlowEvent::kNote};  // (tools)
+        std::snprintf(event.text, sizeof(event.text), "shake cam of player %u: animation %d for %.3f s", id, animation,
                       f64(duration));
-        flowLogAdd(e);
+        flowLogAdd(event);
     }
 
     return 1;
 }
 
-i32 teleportObjectToPlayerBone(ai::Model*, const reflx::MethodParams* p) {
+i32 teleportObjectToPlayerBone(ai::Model*, const reflx::MethodParams* params) {
     // 0x1001BE80 -> 0x10023600, TeleportObjectToPlayerBoneParam (class 0x915DA8BB, registration
     // 0x10027590: m_Object +0, m_Bone +8, m_RotationOffset +0xC, m_PositionOffset +0x18). The SCR
     // stock holds the object at +0x28, the bone at +4, the vector the body uses at +0x50 and the
@@ -255,16 +305,17 @@ i32 teleportObjectToPlayerBone(ai::Model*, const reflx::MethodParams* p) {
     u32 bone = 0;
     Gear::Vec3 offset;
 
-    if (const auto stock = methodStock(p); !stock.empty()) {
-        object = stockObject(stock, 0x28);
-        bone = stockWord(stock, 4);
-        offset = {stockFloat(stock, 0x50), stockFloat(stock, 0x54), stockFloat(stock, 0x58)};
+    if (const auto stock = methodStock(params); !stock.empty()) {
+        object = stockObject(stock, kStockTeleportObject);
+        bone = stockWord(stock, kStockTeleportBone);
+        offset = {stockFloat(stock, kStockTeleportOffsetX), stockFloat(stock, kStockTeleportOffsetY),
+                  stockFloat(stock, kStockTeleportOffsetZ)};
     } else {
-        const reflx::View* v = methodParams(p);
-        if (!v) return 0;
-        object = paramObject(*v, "m_Object");
-        bone = u32(v->i32Field("m_Bone").value_or(0));
-        offset = v->vec3Field("m_PositionOffset").value_or(Gear::Vec3{});
+        const reflx::View* values = methodParams(params);
+        if (!values) return 0;
+        object = paramObject(*values, "m_Object");
+        bone = u32(values->i32Field("m_Bone").value_or(0));
+        offset = values->vec3Field("m_PositionOffset").value_or(Gear::Vec3{});
     }
 
     if (!object) return 0;
@@ -284,43 +335,46 @@ i32 teleportObjectToPlayerBone(ai::Model*, const reflx::MethodParams* p) {
     const f32 angle[3] = {offset.x * kMinusDegrees, offset.y * kMinusDegrees, offset.z * kMinusDegrees};
 
     // The matrix's rows in the DLL's memory are its axes and its translation: Mat4::m in fours
-    Gear::Mat4 out = boneMatrix;  // 0x1000C8C0
-    f32* axisX = &out.m[0];
-    f32* axisY = &out.m[4];
-    f32* axisZ = &out.m[8];
+    Gear::Mat4 result = boneMatrix;  // 0x1000C8C0
+    f32* axisX = &result.m[kMatrixAxisX];
+    f32* axisY = &result.m[kMatrixAxisY];
+    f32* axisZ = &result.m[kMatrixAxisZ];
     f32 turned[3];
 
     // About X: Z' = Z cos - Y sin (kept aside), Y = Z sin + Y cos
-    f32 c = std::cos(angle[0]);
-    f32 s = std::sin(angle[0]);
+    f32 cosine = std::cos(angle[0]);
+    f32 sine = std::sin(angle[0]);
     for (int i = 0; i < 3; i++) {
-        turned[i] = axisZ[i] * c - axisY[i] * s;
-        axisY[i] = axisZ[i] * s + axisY[i] * c;
+        turned[i] = axisZ[i] * cosine - axisY[i] * sine;
+        axisY[i] = axisZ[i] * sine + axisY[i] * cosine;
     }
 
     // About Y: Z = Z' cos + X sin, X' = X cos - Z' sin (kept aside)
-    c = std::cos(angle[1]);
-    s = std::sin(angle[1]);
+    cosine = std::cos(angle[1]);
+    sine = std::sin(angle[1]);
     for (int i = 0; i < 3; i++) {
-        const f32 x = axisX[i] * c - turned[i] * s;
-        axisZ[i] = turned[i] * c + axisX[i] * s;
-        turned[i] = x;
+        const f32 rotatedX = axisX[i] * cosine - turned[i] * sine;
+        axisZ[i] = turned[i] * cosine + axisX[i] * sine;
+        turned[i] = rotatedX;
     }
 
     // About Z: Y = Y cos - X' sin, X = X' cos + Y sin
-    c = std::cos(angle[2]);
-    s = std::sin(angle[2]);
+    cosine = std::cos(angle[2]);
+    sine = std::sin(angle[2]);
     for (int i = 0; i < 3; i++) {
-        const f32 y = axisY[i];
-        axisY[i] = y * c - turned[i] * s;
-        axisX[i] = turned[i] * c + y * s;
+        const f32 previousY = axisY[i];
+        axisY[i] = previousY * cosine - turned[i] * sine;
+        axisX[i] = turned[i] * cosine + previousY * sine;
     }
 
     // The translation moved along the bone's own axes by the same scaled values
-    for (int i = 0; i < 3; i++)
-        out.m[12 + i] += boneMatrix.m[4 + i] * angle[1] + boneMatrix.m[i] * angle[0] + boneMatrix.m[8 + i] * angle[2];
+    for (int i = 0; i < 3; i++) {
+        result.m[kMatrixTranslation + i] += boneMatrix.m[kMatrixAxisY + i] * angle[1] +
+                                            boneMatrix.m[kMatrixAxisX + i] * angle[0] +
+                                            boneMatrix.m[kMatrixAxisZ + i] * angle[2];
+    }
 
-    object->matrixSetM44(&out);  // the object's vt+0x40
+    object->matrixSetM44(&result);  // the object's vt+0x40
     return 1;
 }
 
@@ -328,16 +382,31 @@ i32 teleportObjectToPlayerBone(ai::Model*, const reflx::MethodParams* p) {
 
 }  // namespace sharedLib
 
+// The event tracks' cinematic controls (the second part, trigger_exec_events.cpp): the activator event's locks and
+// hides, the intro text, pause, credits, rebirth and the cinematic cameras.
 namespace sharedLib::exec {
 
 namespace {
+// The FIRe player of the HUD movie (HUD_VIDEO) that the intro text event goes to (0x1001F700)
+constexpr i32 kFirePlayerHudVideo = 9;
+
+// The Wii U GamePad application that the unlock-the-door placeholder opens (0x1001EA30)
+constexpr i32 kDrcApplicationUnlockDoor = 6;
+
+// The modifier class that WOR_MDFGetByID looks the render parameter up in (0x10021E40)
+constexpr i64 kRenderParamModifierClass = 0x28;
+
+// displayRebirthMessage's offsets into the SCR stock (0x1001F7A0)
+constexpr size_t kStockRebirthDisplay = 0x00;  // m_Display: the line key's word 0
+constexpr size_t kStockRebirthTime = 0x14;  // m_Time (a float)
+
 // Tools only (the flow log, deviations.md #7): the game flow's cinematic camera bit as a script
 // left it
 void cameraBitNote(const Rabbids::GameFlow& flow) {
-    FlowEvent e{FlowEvent::kNote};
-    std::snprintf(e.text, sizeof(e.text), "cinematic camera bit %s (flags %X)",
+    FlowEvent event{FlowEvent::kNote};
+    std::snprintf(event.text, sizeof(event.text), "cinematic camera bit %s (flags %X)",
                   (flow.flags() & Rabbids::GameFlow::kFlagCinematicCamera) ? "on" : "off", flow.flags());
-    Rabbids::flowLogAdd(e);
+    Rabbids::flowLogAdd(event);
 }
 
 // 0x1001ADD0 looks for the target object's class-0x45 modifier whose
@@ -355,7 +424,10 @@ i32 activatorEventLockInputs(ai::Model*, const reflx::MethodParams* params) {
     // 0x1001B3A0 -> 0x1001ED60, m_LockPlayerInputs -> event +0x28.
     const reflx::View* view = Rabbids::methodParams(params);
     if (!view) return 0;
-    if (auto* event = eventParam(params)) event->lockInputsSet(view->boolField("m_LockPlayerInputs").value_or(false));
+
+    if (auto* event = eventParam(params)) {
+        event->lockInputsSet(view->boolField("m_LockPlayerInputs").value_or(false));
+    }
 
     return 0;
 }
@@ -364,7 +436,10 @@ i32 activatorEventLockPlayer(ai::Model*, const reflx::MethodParams* params) {
     // 0x1001B3D0 -> 0x1001EE00, m_LockPlayer -> event +0x29.
     const reflx::View* view = Rabbids::methodParams(params);
     if (!view) return 0;
-    if (auto* event = eventParam(params)) event->lockPlayersSet(view->boolField("m_LockPlayer").value_or(false));
+
+    if (auto* event = eventParam(params)) {
+        event->lockPlayersSet(view->boolField("m_LockPlayer").value_or(false));
+    }
 
     return 0;
 }
@@ -374,6 +449,7 @@ i32 activatorEventHidePlayer(ai::Model*, const reflx::MethodParams* params) {
     // then 0x102DF440 lays out the views again.
     const reflx::View* view = Rabbids::methodParams(params);
     if (!view) return 0;
+
     if (auto* event = eventParam(params)) {
         event->hidePlayersSet(view->boolField("m_HidePlayer").value_or(false));
         if (auto* views = Rabbids::ViewportManager::instance()) views->layout();
@@ -394,7 +470,8 @@ i32 activatorEventDrcUnlockDoorPlaceholder(ai::Model*, const reflx::MethodParams
     // (known-bugs.md 237)
     const reflx::View* view = Rabbids::methodParams(params);
     if (!view && Rabbids::methodStock(params).empty()) return 0;  // 0x1001EA30's `*param == 0`
-    if (Rabbids::DRCManager* drc = Rabbids::DRCManager::instance()) drc->applicationOpen(6);
+
+    if (Rabbids::DRCManager* drc = Rabbids::DRCManager::instance()) drc->applicationOpen(kDrcApplicationUnlockDoor);
 
     return 0;
 }
@@ -404,7 +481,10 @@ i32 activatorEventHideHUD(ai::Model*, const reflx::MethodParams* params) {
     // and a refresh of the cinematic player mask.
     const reflx::View* view = Rabbids::methodParams(params);
     if (!view) return 0;
-    if (auto* event = eventParam(params)) event->hideHUDSet(view->boolField("m_HideHUD").value_or(false));
+
+    if (auto* event = eventParam(params)) {
+        event->hideHUDSet(view->boolField("m_HideHUD").value_or(false));
+    }
 
     return 0;
 }
@@ -413,7 +493,10 @@ i32 activatorEventHideCrosshair(ai::Model*, const reflx::MethodParams* params) {
     // 0x1001B2E0 -> 0x1001EAC0, m_HideCrosshair -> event +0x2E.
     const reflx::View* view = Rabbids::methodParams(params);
     if (!view) return 0;
-    if (auto* event = eventParam(params)) event->hideCrosshairSet(view->boolField("m_HideCrosshair").value_or(false));
+
+    if (auto* event = eventParam(params)) {
+        event->hideCrosshairSet(view->boolField("m_HideCrosshair").value_or(false));
+    }
 
     return 0;
 }
@@ -423,7 +506,7 @@ i32 displayIntroCinematicText(ai::Model*, const reflx::MethodParams*) {
     // (HUD_VIDEO), with this exact event and no arguments. The movie's own
     // ActionScript controls its text and timing.
     return Rabbids::g_FIRe_FIRe_Interface &&
-           Rabbids::g_FIRe_FIRe_Interface->eventCall(9, "displayIntroTextEvent", 0, nullptr);
+           Rabbids::g_FIRe_FIRe_Interface->eventCall(kFirePlayerHudVideo, "displayIntroTextEvent", 0, nullptr);
 }
 
 i32 setGameInPause(ai::Model*, const reflx::MethodParams* params) {
@@ -432,11 +515,13 @@ i32 setGameInPause(ai::Model*, const reflx::MethodParams* params) {
     // (loading), but pause is always applied immediately to world level 0.
     const reflx::View* view = Rabbids::methodParams(params);
     if (!view) return 0;
-    if (view->boolField("m_on").value_or(false))
+
+    if (view->boolField("m_on").value_or(false)) {
         Rabbids::g_AIFunctionTable->WOR_PauseApply(0, 0, 1, 0);
-    else if (const Rabbids::GameFlow* flow = Rabbids::GameFlow::instance();
-             !flow || !(flow->flags() & Rabbids::GameFlow::kFlagLoading))
+    } else if (const Rabbids::GameFlow* flow = Rabbids::GameFlow::instance();
+               !flow || !(flow->flags() & Rabbids::GameFlow::kFlagLoading)) {
         Rabbids::g_AIFunctionTable->WOR_UnPauseApply(0, 0, 1, 0);
+    }
 
     return 0;
 }
@@ -467,9 +552,11 @@ i32 renderParamActivate(ai::Model*, const reflx::MethodParams* params) {
     // The DLL returns 0 even when the modifier is present.
     const reflx::View* view = Rabbids::methodParams(params);
     if (!view) return 0;
+
     const i64 id = view->i32Field("m_RdpId").value_or(-1);
-    if (MDF* modifier = Rabbids::g_AIFunctionTable->WOR_MDFGetByID(0x28, id))
+    if (MDF* modifier = Rabbids::g_AIFunctionTable->WOR_MDFGetByID(kRenderParamModifierClass, id)) {
         Rabbids::g_AIFunctionTable->MDF_ControlApplySet(modifier, view->boolField("m_Active").value_or(false) ? 1 : 0);
+    }
 
     return 0;
 }
@@ -482,8 +569,8 @@ i32 displayRebirthMessage(ai::Model*, const reflx::MethodParams* params) {
     bool display = false;
     f32 time = 0.0f;
     if (const auto stock = Rabbids::methodStock(params); !stock.empty()) {
-        display = Rabbids::stockWord(stock, 0) != 0;
-        time = Rabbids::stockFloat(stock, 0x14);
+        display = Rabbids::stockWord(stock, kStockRebirthDisplay) != 0;
+        time = Rabbids::stockFloat(stock, kStockRebirthTime);
     } else {
         const reflx::View* view = Rabbids::methodParams(params);
         if (!view) return 0;
@@ -502,6 +589,7 @@ i32 startCinematicCamera(ai::Model*, const reflx::MethodParams* params) {
     // the loading bit 0x100), then 0x102E07D0 takes that screen.
     const reflx::View* view = Rabbids::methodParams(params);
     if (!view) return 0;
+
     OBJ* object = Rabbids::paramObject(*view, "m_CameraObject");
     auto* camera = object ? Rabbids::instanceOf<Rabbids::CAM_BaseCamera>(object) : nullptr;
     auto* views = Rabbids::ViewportManager::instance();
@@ -526,6 +614,7 @@ i32 stopCinematicCamera(ai::Model*, const reflx::MethodParams* params) {
     // 0x102E0890 restores the player's camera with the requested blend.
     const reflx::View* view = Rabbids::methodParams(params);
     if (!view) return 0;
+
     OBJ* object = Rabbids::paramObject(*view, "m_CameraObject");
     auto* camera = object ? Rabbids::instanceOf<Rabbids::CAM_BaseCamera>(object) : nullptr;
     auto* views = Rabbids::ViewportManager::instance();

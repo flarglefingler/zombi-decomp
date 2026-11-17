@@ -18,13 +18,15 @@
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Bunnies/InterestManager.h"
 
-// TriggerExecObjects (source): see the parts below.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   trigger_exec_objects.cpp          (no class of its own)
-//   trigger_exec_physics.cpp          (no class of its own)
-//   trigger_exec_paf.cpp              (no class of its own)
-//   trigger_exec_zombies.cpp          (no class of its own)
+// TriggerExecObjects (source): the Exec_* methods of sharedLib::TriggerExec that act on the level's objects, in four
+// groups. The first holds the everyday ones (apply and render controls, modifiers, custom bits, teleports, copies, a
+// sound, the fade; docs/gameplay/flow/scripts.md 2). The second is the physics impulse (0x1001B400, the Circus
+// crowd's throws). The third is Exec_SendPaf (0x1001BBE0 -> 0x10022130, the damage messages of a script). The
+// fourth is the zombies' world: a scripted point of interest (0x1001B250 -> 0x1001E780) and the profile's
+// friend-zombie permission (0x1001B490 -> 0x1001F490). Each group keeps the comments and addresses it had.
+// Folded together in wave 4 (docs/after-finishing/target-structure.csv) from four files, in the order of the groups
+// above (none had a class of its own: the execs are free functions of sharedLib::exec):
+//   Was: trigger_exec_objects.cpp, trigger_exec_physics.cpp, trigger_exec_paf.cpp, trigger_exec_zombies.cpp
 
 // sharedLib::TriggerExec's methods on objects (docs/gameplay/flow/scripts.md 2): apply and render,
 // modifiers, custom bits, teleports, copies, sounds, the fade. Each body reads its parameters' struct
@@ -36,38 +38,75 @@ using namespace Rabbids;
 
 namespace {
 
-Gear::Vec3 axis(const Gear::Mat4& m, int c) { return {m.at(0, c), m.at(1, c), m.at(2, c)}; }
+// Column `column` of a matrix (0 the X axis, 1 the Y axis, 2 the Z axis)
+Gear::Vec3 axis(const Gear::Mat4& matrix, int column) {
+    return {matrix.at(0, column), matrix.at(1, column), matrix.at(2, column)};
+}
 
 }  // namespace
 
 namespace exec {
 
-i32 gaoControlFlagSet(ai::Model*, const reflx::MethodParams* p) {
+namespace {
+
+// 0x100201C0's m_mode: which of the apply and render controls it switches on (mode 0 and any other value: both off)
+constexpr i32 kControlBoth = 1;
+constexpr i32 kControlApplyOnly = 2;
+constexpr i32 kControlRenderOnly = 3;
+
+// teleporter's lift above its destination: 1 cm up (DAT_1035C0E8 × 0.01, 0x10023BA0), applied to the Z component
+constexpr f32 kTeleporterLift = 0.01f;
+
+// playSnd's SCR stock (0x1001BA60 -> 0x10021870), as byte offsets: the item at +0, the bank's rank at +4, the sound's
+// source object at +0x28 and the object it follows at +0x2C
+constexpr size_t kSoundStockItem = 0x00;
+constexpr size_t kSoundStockBankRank = 0x04;
+constexpr size_t kSoundStockSource = 0x28;
+constexpr size_t kSoundStockPosition = 0x2C;
+
+// The flags handed to the sound helper's play (0x10039F00(list, item, owner, rank, 0, 0xFFFFFFFF, -1, -1, 0)): all
+// bits set; the flags go to SND_Play for an untracked list. [I] The meaning of the individual bits isn't traced.
+constexpr i64 kSoundPlayAllFlags = 0xFFFFFFFF;
+
+// startFade's SCR stock (0x10022C70, class 0xA423B612), as byte offsets: the way at +0, the colour at +4 and the
+// duration at +0x14 (FadeParams::smx, +0xC of the struct, isn't in it)
+constexpr size_t kFadeStockWay = 0x00;
+constexpr size_t kFadeStockColor = 0x04;
+constexpr size_t kFadeStockDuration = 0x14;
+
+}  // namespace
+
+i32 gaoControlFlagSet(ai::Model*, const reflx::MethodParams* methodArguments) {
     // 0x100201C0 {m_objects, m_mode}: mode 0 apply 0 render 0, 1 apply 1 render 1, 2 apply 1 render 0,
     // 3 apply 0 render 1 (another: 0, 0); each object the world has: OBJ_ControlApplySet, then
     // OBJ_ControlRenderSet
-    const reflx::View* v = methodParams(p);
-    if (!v) return 0;
-    const i32 mode = v->i32Field("m_mode").value_or(0);
-    bool apply = false, render = false;
+    const reflx::View* parameters = methodParams(methodArguments);
+    if (!parameters) return 0;
+
+    const i32 mode = parameters->i32Field("m_mode").value_or(0);
+    bool apply = false;
+    bool render = false;
+
     switch (mode) {
-        case 1:
-            apply = render = true;
+        case kControlBoth:
+            apply = true;
+            render = true;
             break;
-        case 2:
+        case kControlApplyOnly:
             apply = true;
             break;
-        case 3:
+        case kControlRenderOnly:
             render = true;
             break;
         default:
             break;
     }
 
-    for (OBJ* o : paramObjects(*v, "m_objects")) {
-        if (!o) continue;
-        g_AIFunctionTable->OBJ_ControlApplySet(o, apply ? 1 : 0);
-        g_AIFunctionTable->OBJ_ControlRenderSet(o, render ? 1 : 0);
+    for (OBJ* object : paramObjects(*parameters, "m_objects")) {
+        if (!object) continue;
+
+        g_AIFunctionTable->OBJ_ControlApplySet(object, apply ? 1 : 0);
+        g_AIFunctionTable->OBJ_ControlRenderSet(object, render ? 1 : 0);
     }
 
     return 1;
@@ -76,178 +115,209 @@ i32 gaoControlFlagSet(ai::Model*, const reflx::MethodParams* p) {
 namespace {
 // 0x10020F40 / 0x10021040 {m_active, m_mdfType, m_mdfRank, m_object}: the object's modifier of that
 // type and rank (OBJ_MDFGet, both as i16), its apply (or render) flag set to m_active; 1 when done
-i32 mdfFlagSet(const reflx::MethodParams* p, bool render) {
-    const reflx::View* v = methodParams(p);
-    if (!v) return 0;
-    OBJ* o = paramObject(*v, "m_object");
-    if (!o) return 0;
+i32 mdfFlagSet(const reflx::MethodParams* methodArguments, bool render) {
+    const reflx::View* parameters = methodParams(methodArguments);
+    if (!parameters) return 0;
+
+    OBJ* object = paramObject(*parameters, "m_object");
+    if (!object) return 0;
 
     // (two-byte fields: read at their width)
-    const i64 type = i16(v->u32Field("m_mdfType").value_or(0));
-    const i64 rank = i16(v->u32Field("m_mdfRank").value_or(0));
-    MDF* m = g_AIFunctionTable->OBJ_MDFGet(o, type, rank);
+    const i64 type = i16(parameters->u32Field("m_mdfType").value_or(0));
+    const i64 rank = i16(parameters->u32Field("m_mdfRank").value_or(0));
+    MDF* modifier = g_AIFunctionTable->OBJ_MDFGet(object, type, rank);
 
-    if (!m) return 0;
-    const i64 on = v->boolField("m_active").value_or(false) ? 1 : 0;
+    if (!modifier) return 0;
+
+    const i64 active = parameters->boolField("m_active").value_or(false) ? 1 : 0;
     if (render)
-        g_AIFunctionTable->MDF_ControlRenderSet(m, on);
+        g_AIFunctionTable->MDF_ControlRenderSet(modifier, active);
     else
-        g_AIFunctionTable->MDF_ControlApplySet(m, on);
+        g_AIFunctionTable->MDF_ControlApplySet(modifier, active);
 
     return 1;
 }
 }  // namespace
 
-i32 mdfActive(ai::Model*, const reflx::MethodParams* p) { return mdfFlagSet(p, false); }   // 0x10020F40
-i32 mdfVisible(ai::Model*, const reflx::MethodParams* p) { return mdfFlagSet(p, true); }   // 0x10021040
+// 0x10020F40
+i32 mdfActive(ai::Model*, const reflx::MethodParams* methodArguments) { return mdfFlagSet(methodArguments, false); }
 
-i32 objMultipleCustomBitsSet(ai::Model*, const reflx::MethodParams* p) {
+// 0x10021040
+i32 mdfVisible(ai::Model*, const reflx::MethodParams* methodArguments) { return mdfFlagSet(methodArguments, true); }
+
+i32 objMultipleCustomBitsSet(ai::Model*, const reflx::MethodParams* methodArguments) {
     // 0x10021520 {m_objects, m_bitTrue, m_bitFalse}: each object's custom bits |= m_bitTrue, &= ~m_bitFalse
-    const reflx::View* v = methodParams(p);
-    if (!v) return 0;
-    const i64 set = v->i32Field("m_bitTrue").value_or(0), clear = v->i32Field("m_bitFalse").value_or(0);
-    for (OBJ* o : paramObjects(*v, "m_objects"))
-        if (o) g_AIFunctionTable->OBJ_CustomBitsSet(o, set, clear);
+    const reflx::View* parameters = methodParams(methodArguments);
+    if (!parameters) return 0;
 
-    return 1;
-}
-
-i32 teleport(ai::Model*, const reflx::MethodParams* p) {
-    // 0x100230B0 {m_target, m_dest, m_MaxSpeed}: m_target moved to m_dest's position (vt+0x1C), or with
-    // m_MaxSpeed > 0 toward it by at most m_MaxSpeed × TIME's dt (0x10029BF0: the move scaled to that
-    // length); 1, or 0 without parameters
-    const reflx::View* v = methodParams(p);
-    if (!v) return 0;
-    OBJ* target = paramObject(*v, "m_target");
-    OBJ* dest = paramObject(*v, "m_dest");
-    if (target && dest) {
-        Gear::Vec3 at = dest->posGet();
-        const f32 maxSpeed = v->f32Field("m_MaxSpeed").value_or(0.0f);
-        if (0.0f < maxSpeed) {
-            const Gear::Vec3 from = target->posGet();
-            Gear::Vec3 d = at - from;
-            const f32 step = g_AIFunctionTable->TIME_GetDT() * maxSpeed;
-            const f32 len = std::sqrt(d.x * d.x + d.y * d.y + d.z * d.z);
-
-            if (step < len) {
-                d = d * (step / len);
-                at = from + d;
-            }
-        }
-
-        target->posSet(&at);
+    const i64 bitsToSet = parameters->i32Field("m_bitTrue").value_or(0);
+    const i64 bitsToClear = parameters->i32Field("m_bitFalse").value_or(0);
+    for (OBJ* object : paramObjects(*parameters, "m_objects")) {
+        if (object) g_AIFunctionTable->OBJ_CustomBitsSet(object, bitsToSet, bitsToClear);
     }
 
     return 1;
 }
 
-i32 teleportSight(ai::Model*, const reflx::MethodParams* p) {
+i32 teleport(ai::Model*, const reflx::MethodParams* methodArguments) {
+    // 0x100230B0 {m_target, m_dest, m_MaxSpeed}: m_target moved to m_dest's position (vt+0x1C), or with
+    // m_MaxSpeed > 0 toward it by at most m_MaxSpeed × TIME's dt (0x10029BF0: the move scaled to that
+    // length); 1, or 0 without parameters
+    const reflx::View* parameters = methodParams(methodArguments);
+    if (!parameters) return 0;
+
+    OBJ* target = paramObject(*parameters, "m_target");
+    OBJ* dest = paramObject(*parameters, "m_dest");
+    if (target && dest) {
+        Gear::Vec3 position = dest->posGet();
+        const f32 maxSpeed = parameters->f32Field("m_MaxSpeed").value_or(0.0f);
+        if (0.0f < maxSpeed) {
+            const Gear::Vec3 from = target->posGet();
+            Gear::Vec3 toDestination = position - from;
+            const f32 maxStep = g_AIFunctionTable->TIME_GetDT() * maxSpeed;
+            const f32 distance = std::sqrt(toDestination.x * toDestination.x + toDestination.y * toDestination.y +
+                                           toDestination.z * toDestination.z);
+
+            if (maxStep < distance) {
+                toDestination = toDestination * (maxStep / distance);
+                position = from + toDestination;
+            }
+        }
+
+        target->posSet(&position);
+    }
+
+    return 1;
+}
+
+i32 teleportSight(ai::Model*, const reflx::MethodParams* methodArguments) {
     // 0x10023A60 {m_target, m_dest}: m_target at m_dest's position (vt+0x1C), then its axes from m_dest's
     // sight and banking (vt+0x30 with vt+0x2C, vt+0x34). [I] Both taken as there (the original reads them
     // unchecked)
-    const reflx::View* v = methodParams(p);
-    if (!v) return 0;
-    OBJ* target = paramObject(*v, "m_target");
-    OBJ* dest = paramObject(*v, "m_dest");
+    const reflx::View* parameters = methodParams(methodArguments);
+    if (!parameters) return 0;
+
+    OBJ* target = paramObject(*parameters, "m_target");
+    OBJ* dest = paramObject(*parameters, "m_dest");
     if (!target || !dest) return 1;
-    const Gear::Vec3 at = dest->posGet();
-    target->posSet(&at);
-    const Gear::Vec3 sight = dest->sightGet(), banking = dest->bankingGet();
+
+    const Gear::Vec3 position = dest->posGet();
+    target->posSet(&position);
+
+    const Gear::Vec3 sight = dest->sightGet();
+    const Gear::Vec3 banking = dest->bankingGet();
     target->sightBankingSet(&sight, &banking);
 
     return 1;
 }
 
-i32 teleporter(ai::Model*, const reflx::MethodParams* p) {
+i32 teleporter(ai::Model*, const reflx::MethodParams* methodArguments) {
     // 0x10023BA0 {m_Destinations (two), m_WithOrientation, m_ZeroSpeed, m_MaxSpeed}: each of the first two
     // players with an actor (0x102DB610: state 0) to its destination, 1 cm up (DAT_1035C0E8 × 0.01), or
     // with m_MaxSpeed > 0 toward it by at most m_MaxSpeed × TIME's dt; its axes the destination's
     // (m_WithOrientation) or its own (their matrix, vt+0x3C), placed by its actor (0x1025C8C0 with
     // full, m_ZeroSpeed, look, cut)
-    const reflx::View* v = methodParams(p);
-    if (!v) return 0;
-    PlayerManager* pm = PlayerManager::instance();
-    Player* player = pm ? pm->slot(0) : nullptr;
+    const reflx::View* parameters = methodParams(methodArguments);
+    if (!parameters) return 0;
+
+    PlayerManager* playerManager = PlayerManager::instance();
+    Player* player = playerManager ? playerManager->slot(0) : nullptr;
     if (!player || player->state != 0 || !player->actor) return 1;
+
     PlayableActor* actor = player->actor;
-    const std::vector<OBJ*> dests = paramObjects(*v, "m_Destinations");
-    OBJ* dest = dests.empty() ? nullptr : dests[0];
+    const std::vector<OBJ*> destinations = paramObjects(*parameters, "m_Destinations");
+    OBJ* dest = destinations.empty() ? nullptr : destinations[0];
 
     if (!dest) return 1;  // ([I] the original reads a null destination unchecked)
-    const Gear::Vec3 d0 = dest->posGet();
-    Gear::Vec3 at{d0.x + 0.0f * 0.01f, d0.y + 0.0f * 0.01f, d0.z + 1.0f * 0.01f};
-    const f32 maxSpeed = v->f32Field("m_MaxSpeed").value_or(0.0f);
+
+    const Gear::Vec3 destPosition = dest->posGet();
+    Gear::Vec3 position{destPosition.x + 0.0f * kTeleporterLift, destPosition.y + 0.0f * kTeleporterLift,
+                        destPosition.z + 1.0f * kTeleporterLift};
+    const f32 maxSpeed = parameters->f32Field("m_MaxSpeed").value_or(0.0f);
 
     if (0.0f < maxSpeed) {
         const Gear::Vec3 from = actor->object->posGet();
-        Gear::Vec3 d = at - from;
-        const f32 step = g_AIFunctionTable->TIME_GetDT() * maxSpeed;
-        const f32 len2 = d.x * d.x + d.y * d.y + d.z * d.z;
+        Gear::Vec3 toDestination = position - from;
+        const f32 maxStep = g_AIFunctionTable->TIME_GetDT() * maxSpeed;
+        const f32 distanceSquared =
+            toDestination.x * toDestination.x + toDestination.y * toDestination.y + toDestination.z * toDestination.z;
 
-        if (step * step < len2) {
-            const f32 len = std::sqrt(len2);
-            const Gear::Vec3 n = len != 0.0f ? d * (1.0f / len) : Gear::Vec3{};
-            at = from + n * step;
+        if (maxStep * maxStep < distanceSquared) {
+            const f32 distance = std::sqrt(distanceSquared);
+            const Gear::Vec3 direction = distance != 0.0f ? toDestination * (1.0f / distance) : Gear::Vec3{};
+            position = from + direction * maxStep;
         }
     }
 
-    Gear::Mat4 m;
-    (v->boolField("m_WithOrientation").value_or(false) ? dest : actor->object)->matrixGetM44(&m);
-    actor->placeAt(at, axis(m, 1), axis(m, 2), true, v->boolField("m_ZeroSpeed").value_or(false), true, true);
+    Gear::Mat4 matrix;
+    (parameters->boolField("m_WithOrientation").value_or(false) ? dest : actor->object)->matrixGetM44(&matrix);
+    actor->placeAt(position, axis(matrix, 1), axis(matrix, 2), true,
+                   parameters->boolField("m_ZeroSpeed").value_or(false), true, true);
+
     return 1;
 }
 
-i32 duplicateObj(ai::Model*, const reflx::MethodParams* p) {
+i32 duplicateObj(ai::Model*, const reflx::MethodParams* methodArguments) {
     // 0x1001FA60 {m_dup, m_where, m_dupObj, m_offset, m_how, m_hierarchyWithWhere}: a copy of m_dup at
     // m_where's position plus m_offset in m_where's axes (vt+0x50), its axes from m_where's banking and
     // sight (vt+0x38), rendered and applied with m_how (else neither), a child of m_where with
     // m_hierarchyWithWhere; the copy kept as m_dupObj (the trigger's decoded struct, +0x78). Whether a
     // copy was made
-    const reflx::View* v = methodParams(p);
-    const ai::Trigger* t = ai::Trigger::from(p);
-    if (!v || !t) return 0;
-    OBJ*& made = t->state<OBJ*>([] { return static_cast<OBJ*>(nullptr); });
-    made = nullptr;
-    OBJ* where = paramObject(*v, "m_where");
-    if (where) {
-        const Gear::Vec3 off = v->vec3Field("m_offset").value_or(Gear::Vec3{});
-        Gear::Mat4 m;
-        where->matrixGetM44(&m);
-        const Gear::Vec3 x = axis(m, 0), y = axis(m, 1), z = axis(m, 2), w = where->posGet();
-        Gear::Vec3 at{x.x * off.x + y.x * off.y + z.x * off.z, x.y * off.x + y.y * off.y + z.y * off.z,
-                      x.z * off.x + y.z * off.y + z.z * off.z};
+    const reflx::View* parameters = methodParams(methodArguments);
+    const ai::Trigger* trigger = ai::Trigger::from(methodArguments);
+    if (!parameters || !trigger) return 0;
 
-        at = at + w;
-        OBJ* dup = paramObject(*v, "m_dup");
-        made = dup ? g_AIFunctionTable->OBJ_DuplicatePosSet(dup, &at) : nullptr;
-        if (made) {
-            const Gear::Vec3 banking = where->bankingGet(), sight = where->sightGet();
-            made->bankingSightSet(&banking, &sight);  // vt+0x38
-            const bool on = v->i32Field("m_how").value_or(0) != 0;
-            g_AIFunctionTable->OBJ_ControlRenderSet(made, on ? 1 : 0);
-            g_AIFunctionTable->OBJ_ControlApplySet(made, on ? 1 : 0);
+    OBJ*& madeCopy = trigger->state<OBJ*>([] { return static_cast<OBJ*>(nullptr); });
+    madeCopy = nullptr;
+    OBJ* where = paramObject(*parameters, "m_where");
+    if (where) {
+        const Gear::Vec3 offset = parameters->vec3Field("m_offset").value_or(Gear::Vec3{});
+        Gear::Mat4 matrix;
+        where->matrixGetM44(&matrix);
+
+        const Gear::Vec3 xAxis = axis(matrix, 0);
+        const Gear::Vec3 yAxis = axis(matrix, 1);
+        const Gear::Vec3 zAxis = axis(matrix, 2);
+        const Gear::Vec3 wherePosition = where->posGet();
+        Gear::Vec3 position{xAxis.x * offset.x + yAxis.x * offset.y + zAxis.x * offset.z,
+                            xAxis.y * offset.x + yAxis.y * offset.y + zAxis.y * offset.z,
+                            xAxis.z * offset.x + yAxis.z * offset.y + zAxis.z * offset.z};
+
+        position = position + wherePosition;
+        OBJ* original = paramObject(*parameters, "m_dup");
+        madeCopy = original ? g_AIFunctionTable->OBJ_DuplicatePosSet(original, &position) : nullptr;
+        if (madeCopy) {
+            const Gear::Vec3 banking = where->bankingGet();
+            const Gear::Vec3 sight = where->sightGet();
+            madeCopy->bankingSightSet(&banking, &sight);  // vt+0x38
+            const bool shown = parameters->i32Field("m_how").value_or(0) != 0;
+            g_AIFunctionTable->OBJ_ControlRenderSet(madeCopy, shown ? 1 : 0);
+            g_AIFunctionTable->OBJ_ControlApplySet(madeCopy, shown ? 1 : 0);
 
             // (an int)
-            if (v->i32Field("m_hierarchyWithWhere").value_or(0) != 0) g_AIFunctionTable->OBJ_HieSetFather(made, where);
+            if (parameters->i32Field("m_hierarchyWithWhere").value_or(0) != 0) {
+                g_AIFunctionTable->OBJ_HieSetFather(madeCopy, where);
+            }
         }
     }
 
-    return made ? 1 : 0;
+    return madeCopy ? 1 : 0;
 }
 
-i32 playSnd(ai::Model* instance, const reflx::MethodParams* p) {
+i32 playSnd(ai::Model* instance, const reflx::MethodParams* methodArguments) {
     // 0x1001BA60 -> 0x10021870: the SCR struct path reads {item, bankRank, ..., source,
     // position} at word offsets 0, 1, 10 and 11. The Trigger reflection path below uses the
     // same sound helper. Both return 0, including a missing source.
-    if (const auto stock = methodStock(p); !stock.empty()) {
+    if (const auto stock = methodStock(methodArguments); !stock.empty()) {
         auto* self = dynamic_cast<TriggerExec*>(instance);
-        OBJ* source = stockObject(stock, 0x28);
+        OBJ* source = stockObject(stock, kSoundStockSource);
         if (!self || !source) return 0;
+
         self->sounds().init(source);
         self->soundList() = SoundInstanceList{{-1}, -1};
-        OBJ* position = stockObject(stock, 0x2c);
-        self->sounds().play(self->soundList(), i32(stockWord(stock, 0)), position ? position : source,
-                            i32(stockWord(stock, 4)), false, 0xFFFFFFFF, -1, -1, 0);
+        OBJ* position = stockObject(stock, kSoundStockPosition);
+        self->sounds().play(self->soundList(), i32(stockWord(stock, kSoundStockItem)), position ? position : source,
+                            i32(stockWord(stock, kSoundStockBankRank)), false, kSoundPlayAllFlags, -1, -1, 0);
 
         return 0;
     }
@@ -257,41 +327,44 @@ i32 playSnd(ai::Model* instance, const reflx::MethodParams* p) {
     // m_sndbnk_id played following m_objPositionSnd (else m_objSnd) (0x10039F00(list, item, owner, rank,
     // 0, 0xFFFFFFFF, -1, -1, 0)); always 0
     auto* self = dynamic_cast<TriggerExec*>(instance);
-    const reflx::View* v = methodParams(p);
-    if (!self || !v) return 0;
-    OBJ* snd = paramObject(*v, "m_objSnd");
-    if (!snd) return 0;
-    self->sounds().init(snd);
+    const reflx::View* parameters = methodParams(methodArguments);
+    if (!self || !parameters) return 0;
+
+    OBJ* sound = paramObject(*parameters, "m_objSnd");
+    if (!sound) return 0;
+
+    self->sounds().init(sound);
     self->soundList() = SoundInstanceList{{-1}, -1};
-    OBJ* owner = paramObject(*v, "m_objPositionSnd");
-    if (!owner) owner = snd;
-    self->sounds().play(self->soundList(), v->i32Field("m_indice").value_or(0), owner,
-                        v->i32Field("m_sndbnk_id").value_or(0), false, 0xFFFFFFFF, -1, -1, 0);
+    OBJ* owner = paramObject(*parameters, "m_objPositionSnd");
+    if (!owner) owner = sound;
+
+    self->sounds().play(self->soundList(), parameters->i32Field("m_indice").value_or(0), owner,
+                        parameters->i32Field("m_sndbnk_id").value_or(0), false, kSoundPlayAllFlags, -1, -1, 0);
 
     return 0;
 }
 
-i32 startFade(ai::Model*, const reflx::MethodParams* p) {
+i32 startFade(ai::Model*, const reflx::MethodParams* methodArguments) {
     // 0x10022C70: the trigger's rabbids::FadeParams (from the SCR stock, 0xA423B612: its word 0 the way,
     // +0x14 the duration, word 1 the colour), to the SFX manager's fade (the AI manager's +0x4C,
     // 0x1028E960); 1. (The tools' flow log notes it.)
-    FadeParams f;
-    if (const auto stock = methodStock(p); !stock.empty()) {
-        f.way = i32(stockWord(stock, 0));
-        f.duration = stockFloat(stock, 0x14);
-        f.color = i32(stockWord(stock, 4));
-        f.smx = -1;  // [I] +0xC isn't written on this path (the stack's): none taken (T166)
-    } else if (const reflx::View* v = methodParams(p)) {
-        f = FadeParams::read(*v);
+    FadeParams fade;
+    if (const auto stock = methodStock(methodArguments); !stock.empty()) {
+        fade.way = i32(stockWord(stock, kFadeStockWay));
+        fade.duration = stockFloat(stock, kFadeStockDuration);
+        fade.color = i32(stockWord(stock, kFadeStockColor));
+        fade.smx = -1;  // [I] +0xC isn't written on this path (the stack's): none taken (T166)
+    } else if (const reflx::View* parameters = methodParams(methodArguments)) {
+        fade = FadeParams::read(*parameters);
     } else {
         return 0;
     }
 
-    FlowEvent e{FlowEvent::kNote};
-    std::snprintf(e.text, sizeof(e.text), "fade way %d duration %.2f colour %d sound %d", f.way, f.duration, f.color,
-                  f.smx);
-    flowLogAdd(e);
-    if (SFXManager* sfx = SFXManager::instance()) sfx->fade(f);
+    FlowEvent event{FlowEvent::kNote};
+    std::snprintf(event.text, sizeof(event.text), "fade way %d duration %.2f colour %d sound %d", fade.way,
+                  fade.duration, fade.color, fade.smx);
+    flowLogAdd(event);
+    if (SFXManager* sfx = SFXManager::instance()) sfx->fade(fade);
 
     return 1;
 }
@@ -315,12 +388,13 @@ constexpr size_t kStockPivot = 0x00, kStockShape = 0x04, kStockObject = 0x28, kS
 constexpr size_t kStockImpulse = 0x5C;
 constexpr i64 kMotionModifier = 0x44;  // OBJ_MDFGet's class of the MOTION modifier
 
+// Three consecutive floats of the stock at byte offset `at`
 Gear::Vec3 stockVector(std::span<const u8> stock, size_t at) {
     return {stockFloat(stock, at), stockFloat(stock, at + 4), stockFloat(stock, at + 8)};
 }
 }  // namespace
 
-i32 addLinearImpulse(ai::Model*, const reflx::MethodParams* p) {
+i32 addLinearImpulse(ai::Model*, const reflx::MethodParams* methodArguments) {
     // 0x1001B400 -> 0x1001EEA0, AddLinearImpulseParam (class 0x33635297: m_objImpulse +0,
     // m_useObjectPivot +8, m_offset +0xC, m_impulsion +0x18, m_shapeId +0x24); the SCR stock's fields, else the
     // trigger's struct; 0 without parameters. The object's MOTION modifier (class 0x44, rank 0) and
@@ -332,34 +406,38 @@ i32 addLinearImpulse(ai::Model*, const reflx::MethodParams* p) {
     // 1 when applied.
     OBJ* object = nullptr;
     bool useObjectPivot = false;
-    Gear::Vec3 offset, impulsion;
+    Gear::Vec3 offset;
+    Gear::Vec3 impulsion;
     i32 shape = 0;
 
-    if (const auto stock = methodStock(p); !stock.empty()) {
+    if (const auto stock = methodStock(methodArguments); !stock.empty()) {
         object = stockObject(stock, kStockObject);
         useObjectPivot = stockWord(stock, kStockPivot) != 0;
         shape = i32(stockWord(stock, kStockShape));
         offset = stockVector(stock, kStockOffset);
         impulsion = stockVector(stock, kStockImpulse);
     } else {
-        const reflx::View* v = methodParams(p);
-        if (!v) return 0;
-        object = paramObject(*v, "m_objImpulse");
-        const bool pivotBool = v->boolField("m_useObjectPivot").value_or(false);
-        useObjectPivot = v->i32Field("m_useObjectPivot").value_or(pivotBool ? 1 : 0) != 0;
-        shape = v->i32Field("m_shapeId").value_or(0);
-        offset = v->vec3Field("m_offset").value_or(Gear::Vec3{});
-        impulsion = v->vec3Field("m_impulsion").value_or(Gear::Vec3{});
+        const reflx::View* parameters = methodParams(methodArguments);
+        if (!parameters) return 0;
+
+        object = paramObject(*parameters, "m_objImpulse");
+        const bool pivotBool = parameters->boolField("m_useObjectPivot").value_or(false);
+        useObjectPivot = parameters->i32Field("m_useObjectPivot").value_or(pivotBool ? 1 : 0) != 0;
+        shape = parameters->i32Field("m_shapeId").value_or(0);
+        offset = parameters->vec3Field("m_offset").value_or(Gear::Vec3{});
+        impulsion = parameters->vec3Field("m_impulsion").value_or(Gear::Vec3{});
     }
 
     if (!object || !g_physics_Interface) return 0;
 
     MDF* motion = g_AIFunctionTable->OBJ_MDFGet(object, kMotionModifier, 0);
     if (!motion) return 0;
+
     physics::Entity* entity = g_physics_Interface->entityGet(motion);
 
     // [I] The DLL indexes the entity's bodies without a check; a missing entity or shape is skipped here
     if (!entity || shape < 0 || u32(shape) >= entity->bodyCountGet()) return 0;
+
     physics::Body* body = entity->bodyGet(u32(shape));
     if (!body || body->staticIs()) return 0;
 
@@ -408,31 +486,35 @@ constexpr i32 kDefaultMaxTargets = 0x28;
 constexpr u32 kPlayerSlots = 4;
 constexpr size_t kMaxPlayersHit = 2;
 
+// The component class of a zone (ZDE) modifier, for OBJ_MDFGet (zoneOverlap, the sender's first zone)
+constexpr i64 kZoneModifier = 0x13;
+
 // DAT_1035C0E8: the paf's direction, always the world's up
 constexpr Gear::Vec3 kUp{0.0f, 0.0f, 1.0f};
 
 // What every paf of one run shares (the decoded SendPafParam, clamped)
 struct Send {
-    i32 damageType = 0;                          // m_damageType: the paf's type (0x200: a burn)
-    f32 damage = 0.0f;                           // m_damage, below 0 becomes 0
-    Entity* sender = nullptr;                    // the sender object's rabbids::Entity (0x1001AF10)
-    Gear::Vec3 position;                         // the sender object's position, else zero
-    std::vector<OBJ*> excluded;               // m_AOEMotion_excludedList (modes 1 and 2)
+    i32 damageType = 0;        // m_damageType: the paf's type (0x200: a burn)
+    f32 damage = 0.0f;         // m_damage, below 0 becomes 0
+    Entity* sender = nullptr;  // the sender object's rabbids::Entity (0x1001AF10)
+    Gear::Vec3 position;       // the sender object's position, else zero
+    std::vector<OBJ*> excluded;  // m_AOEMotion_excludedList (modes 1 and 2)
 };
 
 // 0x10010780 on the object's rank-0 modifier: the paf's type is m_damageType, its direction DAT_1035C0E8,
 // its impulse 0, no weapon (-1), a default body part (0x1001D380(0))
-void send(const Send& s, OBJ* target) {
+void send(const Send& shared, OBJ* target) {
     MDF* modifier = g_AIFunctionTable->OBJ_MdfByRankGet(target, 0);
-    pafMessageSend(modifier, u32(s.damageType), kUp, s.damage, 0.0f, s.sender, s.position, -1, 0, 0,
+    pafMessageSend(modifier, u32(shared.damageType), kUp, shared.damage, 0.0f, shared.sender, shared.position, -1, 0, 0,
                    DamageInfoBodyPart{}, nullptr);
 }
 
 // The excluded list (modes 1 and 2): an entry is the object itself, or an object whose rabbids::Puppet is of
 // the same class as the candidate's (the class hashes at vt+0x20; [I] the C++ types here)
-bool excluded(const Send& s, OBJ* candidate) {
-    for (OBJ* entry : s.excluded) {
+bool excluded(const Send& shared, OBJ* candidate) {
+    for (OBJ* entry : shared.excluded) {
         if (entry == candidate) return true;
+
         const Puppet* entryPuppet = entry ? instanceOf<Puppet>(entry) : nullptr;
         const Puppet* candidatePuppet = instanceOf<Puppet>(candidate);
         if (entryPuppet && candidatePuppet && typeid(*entryPuppet) == typeid(*candidatePuppet)) return true;
@@ -441,111 +523,122 @@ bool excluded(const Send& s, OBJ* candidate) {
     return false;
 }
 
-void targets(const Send& s, const std::vector<OBJ*>& list) {
+void targets(const Send& shared, const std::vector<OBJ*>& list) {
     // Mode 0: each named object. One without a rabbids::Puppet (0x10140E70) gets the paf; a survivor's puppet
     // (rabbids::HumanPuppet, hash 0xFF9082F9) sends it to the first two players' first-person puppets instead,
     // whichever survivor it was; any other puppet (a zombie's) gets none
     for (OBJ* object : list) {
         if (!object) continue;  // [I] the original hands the null object to OBJ_MdfByRankGet
+
         const Puppet* puppet = instanceOf<Puppet>(object);
         if (!puppet) {
-            send(s, object);
+            send(shared, object);
             continue;
         }
 
         if (!dynamic_cast<const HumanPuppet*>(puppet)) continue;
+
         PlayerManager* manager = PlayerManager::instance();
         size_t hit = 0;
         for (u32 slot = 0; manager && slot < kPlayerSlots && hit < kMaxPlayersHit; ++slot) {
             Player* player = manager->player(slot);
             if (!player || player->state != 0 || !player->actor) continue;
+
             ++hit;
             Puppet* actorPuppet = player->actor->puppet();
             Puppet* first = actorPuppet ? actorPuppet->puppetOfKind(0) : nullptr;
-            if (first) send(s, first->object);
+            if (first) send(shared, first->object);
         }
     }
 }
 
-void motionSphere(const Send& s, OBJ* senderObject, f32 radius, i32 maxTargets) {
+void motionSphere(const Send& shared, OBJ* senderObject, f32 radius, i32 maxTargets) {
     // Mode 1: the objects whose bodies a sphere of m_AOEMotion_Radius around the sender holds (the default
     // mask, the sender's own bodies ignored; 0x1001CE80 makes the query, 0x100244C0 runs it with the world 0
     // and the count), the paf sent once per returned hit
-    physics::Interface& physics = *g_physics_Interface;
-    physics::QueryParams* params = physics.queryParamsNew();
-    physics::Sphere* sphere = physics.sphereNew();
+    physics::Interface& physicsInterface = *g_physics_Interface;
+    physics::QueryParams* params = physicsInterface.queryParamsNew();
+    physics::Sphere* sphere = physicsInterface.sphereNew();
     const Gear::Vec3 centre = senderObject->posGet();
 
     sphere->set(&centre, radius);
     params->ignoreObject(senderObject);
     sphere->commit();
     params->commit();
-    physics::Result* result = physics.overlapSphereWorld(0, physics.worldGet(0), sphere, maxTargets, params);
-    physics.queriesRun(0);
+    physics::Result* result =
+        physicsInterface.overlapSphereWorld(0, physicsInterface.worldGet(0), sphere, maxTargets, params);
+    physicsInterface.queriesRun(0);
     for (i32 i = 0; result && i < result->countGet(); ++i) {
         OBJ* object = result->hitGet(i)->objectGet();
-        if (excluded(s, object)) continue;
-        send(s, object);
+        if (excluded(shared, object)) continue;
+
+        send(shared, object);
     }
 
-    if (result) physics.resultRelease(result);
-    physics.queryParamsRelease(params);
-    physics.sphereRelease(sphere);
+    if (result) physicsInterface.resultRelease(result);
+    physicsInterface.queryParamsRelease(params);
+    physicsInterface.sphereRelease(sphere);
 }
 
-void zoneOverlap(const Send& s, OBJ* senderObject, i32 maxTargets) {
+void zoneOverlap(const Send& shared, OBJ* senderObject, i32 maxTargets) {
     // Mode 2: the objects the sender's first ZDE zone overlaps (ZDE_OverlapSnPBvBvGetAllObj, no filter set: a
     // sender without a zone sends nothing, m_AOEZDE_MaxTargets of them at most). The excluded list read is the
     // motion one (+0x2C): m_AOEZDE_excludedList (+0x40) is read by nothing
-    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    MDF* zone = ai.OBJ_MDFGet(senderObject, 0x13, 0);
+    const ai::AIFunctionTable& table = *g_AIFunctionTable;
+    MDF* zone = table.OBJ_MDFGet(senderObject, kZoneModifier, 0);
     if (!zone || maxTargets <= 0) return;
+
     std::vector<OBJ*> found(size_t(maxTargets), nullptr);
-    const i64 count = ai.ZDE_OverlapSnPBvBvGetAllObj(zone, found.data(), maxTargets);
+    const i64 count = table.ZDE_OverlapSnPBvBvGetAllObj(zone, found.data(), maxTargets);
     for (i64 i = 0; i < count; ++i) {
-        if (excluded(s, found[size_t(i)])) continue;
-        send(s, found[size_t(i)]);
+        if (excluded(shared, found[size_t(i)])) continue;
+
+        send(shared, found[size_t(i)]);
     }
 }
 
 }  // namespace
 
-i32 sendPaf(ai::Model*, const reflx::MethodParams* p) {
+i32 sendPaf(ai::Model*, const reflx::MethodParams* methodArguments) {
     // 0x1001BBE0 -> 0x10022130 {m_SenderPaf, m_damage, m_damageType, m_Mode, m_targets, m_AOEMotion_Radius,
     // m_AOEMotion_MaxTargets, m_AOEMotion_excludedList, m_AOEZDE_MaxTargets, m_AOEZDE_excludedList}
     // (SendPafParam 0x29290E4E, 0x50 bytes; 0x1001A600). Only the trigger's struct is read: the SCR stock
     // (0xA423B612) does nothing. Always 0
-    const reflx::View* v = methodParams(p);
-    if (!v) return 0;
+    const reflx::View* parameters = methodParams(methodArguments);
+    if (!parameters) return 0;
 
-    Send s;
-    s.damageType = v->i32Field("m_damageType").value_or(0);
-    s.damage = v->f32Field("m_damage").value_or(0.0f);
-    if (s.damage < 0.0f) s.damage = 0.0f;
-    f32 radius = v->f32Field("m_AOEMotion_Radius").value_or(0.0f);
+    Send shared;
+    shared.damageType = parameters->i32Field("m_damageType").value_or(0);
+    shared.damage = parameters->f32Field("m_damage").value_or(0.0f);
+    if (shared.damage < 0.0f) shared.damage = 0.0f;
+
+    f32 radius = parameters->f32Field("m_AOEMotion_Radius").value_or(0.0f);
     if (radius < 0.0f) radius = 0.0f;
-    i32 motionMax = v->i32Field("m_AOEMotion_MaxTargets").value_or(0);
+
+    i32 motionMax = parameters->i32Field("m_AOEMotion_MaxTargets").value_or(0);
     if (motionMax < 0) motionMax = kDefaultMaxTargets;
-    i32 zoneMax = v->i32Field("m_AOEZDE_MaxTargets").value_or(0);
+
+    i32 zoneMax = parameters->i32Field("m_AOEZDE_MaxTargets").value_or(0);
     if (zoneMax < 0) zoneMax = kDefaultMaxTargets;
-    s.excluded = paramObjects(*v, "m_AOEMotion_excludedList");
+
+    shared.excluded = paramObjects(*parameters, "m_AOEMotion_excludedList");
 
     // The sender: its position and its entity, both only when its reference is valid (else zero and none)
-    OBJ* senderObject = paramObject(*v, "m_SenderPaf");
+    OBJ* senderObject = paramObject(*parameters, "m_SenderPaf");
     if (senderObject) {
-        s.sender = instanceOf<Entity>(senderObject);
-        s.position = senderObject->posGet();
+        shared.sender = instanceOf<Entity>(senderObject);
+        shared.position = senderObject->posGet();
     }
 
-    switch (v->i32Field("m_Mode").value_or(0)) {
+    switch (parameters->i32Field("m_Mode").value_or(0)) {
         case kModeTargets:
-            targets(s, paramObjects(*v, "m_targets"));
+            targets(shared, paramObjects(*parameters, "m_targets"));
             break;
         case kModeMotionSphere:
-            if (senderObject) motionSphere(s, senderObject, radius, motionMax);
+            if (senderObject) motionSphere(shared, senderObject, radius, motionMax);
             break;
         case kModeZoneOverlap:
-            if (senderObject) zoneOverlap(s, senderObject, zoneMax);
+            if (senderObject) zoneOverlap(shared, senderObject, zoneMax);
             break;
         default:
             break;
@@ -582,7 +675,7 @@ struct InterestingPoint {
 };
 }  // namespace
 
-i32 activatorAddInterestingPointForZombie(ai::Model*, const reflx::MethodParams* p) {
+i32 activatorAddInterestingPointForZombie(ai::Model*, const reflx::MethodParams* methodArguments) {
     // 0x1001B250 -> 0x1001E780: the trigger's struct (a cue stock, param[2] 0xA423B612, has a branch
     // here too, but no SCR rule or event cue calls this method: not mirrored); 0 without parameters,
     // and always 0 otherwise. The first run puts a stimulus on the interest manager (0x10295490:
@@ -591,23 +684,24 @@ i32 activatorAddInterestingPointForZombie(ai::Model*, const reflx::MethodParams*
     // keeps it used while the manager still holds a stimulus of that source and type (0x10296000) and
     // clears it otherwise, so the next run adds it again. [I] The DLL reads the position of a null source
     // (OBJ_PosGet of 0): nothing is done here without one.
-    const reflx::View* v = methodParams(p);
-    const ai::Trigger* trigger = ai::Trigger::from(p);
-    if (!v || !trigger) return 0;
-    InterestingPoint& kept = trigger->state<InterestingPoint>([v] {
-        InterestingPoint s;
-        s.type = u32(v->i32Field("m_StimulusType").value_or(0));
-        s.life = v->f32Field("m_LifeTime").value_or(0.0f);
-        s.radius = v->f32Field("m_Radius").value_or(0.0f);
-        s.priority = v->i32Field("m_Priority").value_or(0);
-        s.follow = v->boolField("m_Followsource").value_or(false);
-        s.used = v->boolField("m_HasBeenUsed").value_or(false);
+    const reflx::View* parameters = methodParams(methodArguments);
+    const ai::Trigger* trigger = ai::Trigger::from(methodArguments);
+    if (!parameters || !trigger) return 0;
 
-        return s;
+    InterestingPoint& kept = trigger->state<InterestingPoint>([parameters] {
+        InterestingPoint decoded;
+        decoded.type = u32(parameters->i32Field("m_StimulusType").value_or(0));
+        decoded.life = parameters->f32Field("m_LifeTime").value_or(0.0f);
+        decoded.radius = parameters->f32Field("m_Radius").value_or(0.0f);
+        decoded.priority = parameters->i32Field("m_Priority").value_or(0);
+        decoded.follow = parameters->boolField("m_Followsource").value_or(false);
+        decoded.used = parameters->boolField("m_HasBeenUsed").value_or(false);
+
+        return decoded;
     });
 
     InterestingPoint point = kept;
-    OBJ* source = paramObject(*v, "m_Source");
+    OBJ* source = paramObject(*parameters, "m_Source");
     InterestManager* interest = InterestManager::instance();
 
     if (!source || !interest) return 0;

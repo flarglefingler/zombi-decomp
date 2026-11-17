@@ -469,6 +469,8 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 53 source files become 21 files (2 are one-class files that only move or rename).
 
+**Status (4.6a merged and rewritten, 2026-11-17)**: `Trigger`, `TriggerExec`, `TriggerExecDisplay`, `TriggerExecPlayer` and `TriggerExecObjects` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "4.6a"), and with `ActivatorEvent` and `Sequencer_LD` rewritten; nothing in the group was built with `-ffp-contract=off`, so every merged file is equal to its old files by assembly. `Trigger` went through a temporary name (case-only target); the merge tool's empty `namespace Rabbids {}` placeholders (for parts in `ai` and `sharedLib`) are removed; no function was over 120 lines.
+
 Batches (about 50 sources each, cut between groups): **4.6a** (25 sources: `ActivatorEvent`, `Trigger`, `Sequencer_LD`, `TriggerExec`, `TriggerExecDisplay`, `TriggerExecPlayer`, ...); **4.6b** (28 sources: `TriggerTest`, `TriggerTestObjects`, `TriggerTestGamePad`, `AIManager`, `GameManager`, `GameMaterialManagers`).
 
 Groups (the folder is the target's folder; a file that only moves is not listed):
