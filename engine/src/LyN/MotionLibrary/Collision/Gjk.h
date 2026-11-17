@@ -4,7 +4,7 @@
 
 #include "Gear/Types.h"
 #include "MotionLibrary/Math.h"
-#include "MotionLibrary/Shapes/ShapeConvex.h"
+#include "MotionLibrary/Shapes/Shapes.h"
 #include "MotionLibrary/Collision/Narrowphase.h"
 
 // Gjk (header): the library's GJK distance and the Minkowski portal overlap test.
@@ -198,7 +198,7 @@ GjkResult gjkBoxSegment(const Frame& boxFrame, V4 halfExtents, const V4 segment[
 // The GJK routines' sides (Gjk.h): what each instantiation inlines as its two supports. A side
 // answers its first point and its point furthest along a direction (A's along −d, B's along d),
 // with the feature that names it; a pair of sides is the support the GJK walks. The sweeps'
-// distances (MotionLibrary/Queries/conservative_advance.h) use these pairs:
+// distances (MotionLibrary/Queries/Sweeps.h) use these pairs:
 //   0x8A3760 point–point, 0x897670 box–point, 0x8AF150 segment–point, 0x8A81A0 point–segment,
 //   0x8AA580 segment–segment, 0x8B3D00 triangle–point, 0x8B61C0 triangle–segment
 // (and the contacts' 0x899D40 box–segment, 0x89ED50 hull–point, 0x8A1220 hull–segment).
@@ -214,7 +214,7 @@ struct PointSide {
     V4 p;
     Support first() const { return {0, p}; }
     Support along(V4) const { return {0, p}; }
-    void move(V4 offset) { p = p + offset; }  // (a sweep's advance, MotionLibrary/Queries/conservative_advance.h)
+    void move(V4 offset) { p = p + offset; }  // (a sweep's advance, MotionLibrary/Queries/Sweeps.h)
 };
 
 // A segment: its second end when (p1 − p0)·v > 0, else its first (the feature the end's index);

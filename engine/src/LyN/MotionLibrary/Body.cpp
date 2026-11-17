@@ -3,10 +3,10 @@
 #include <cmath>
 
 #include "MotionLibrary/RigidBody.h"
-#include "MotionLibrary/Shapes/ShapesShape.h"
+#include "MotionLibrary/Shapes/Shapes.h"
 #include "MotionLibrary/MotWorld.h"
 #include "MotionLibrary/Collision/Contacts.h"
-#include "MotionLibrary/Collision/overlap_record.h"
+#include "MotionLibrary/Collision/Overlaps.h"
 
 // Body (source): the library body's methods and the two lists it hands to the engine.
 //   ShapeEntry::transformIn   a shape entry's frame in the world

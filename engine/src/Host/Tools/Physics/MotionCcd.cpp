@@ -11,22 +11,15 @@
 #include <vector>
 
 #include "MotionLibrary/Body.h"
-#include "MotionLibrary/Queries/CcdPass.h"
+#include "MotionLibrary/Queries/Sweeps.h"
 #include "MotionLibrary/RigidBody.h"
-#include "MotionLibrary/Shapes/shape_mesh.h"
+#include "MotionLibrary/Shapes/ShapeMesh.h"
 #include "MotionLibrary/MotWorld.h"
-#include "MotionLibrary/Joints/joint_ccd.h"
-#include "MotionLibrary/Queries/box_descriptor.h"
-#include "MotionLibrary/Queries/contact_box.h"
-#include "MotionLibrary/Queries/contact_query.h"
-#include "MotionLibrary/Joints/joint_rows.h"
-#include "MotionLibrary/Queries/contact_mesh.h"
-#include "MotionLibrary/Queries/contact_shapes.h"
-#include "MotionLibrary/Shapes/shape_box.h"
-#include "MotionLibrary/Shapes/shape_capsule.h"
-#include "MotionLibrary/Shapes/ShapeConvex.h"
-#include "MotionLibrary/Shapes/shape_sphere.h"
-#include "MotionLibrary/Solver/solver_rows.h"
+#include "MotionLibrary/Joints/JointRows.h"
+#include "MotionLibrary/Queries/ContactQueries.h"
+#include "MotionLibrary/Queries/ContactMeshQueries.h"
+#include "MotionLibrary/Shapes/Shapes.h"
+#include "MotionLibrary/Solver/Solver.h"
 
 namespace Host::Tools {
 

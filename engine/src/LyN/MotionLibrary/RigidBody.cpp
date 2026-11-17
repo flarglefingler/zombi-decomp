@@ -4,10 +4,10 @@
 #include <algorithm>
 
 #include "MotionLibrary/Collision/Contacts.h"
-#include "MotionLibrary/Shapes/ShapesShape.h"
+#include "MotionLibrary/Shapes/Shapes.h"
 #include "MotionLibrary/MotWorld.h"
 #include "MotionLibrary/Body.h"
-#include "MotionLibrary/Joints/constraint.h"
+#include "MotionLibrary/Joints/Constraint.h"
 #include "CRuntime/Libm.h"
 
 // The rigid body, the entity and the 3x3 helpers of the motion library (header: RigidBody.h).

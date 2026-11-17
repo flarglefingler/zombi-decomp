@@ -7,9 +7,7 @@
 
 #include "Abi/Physics.h"
 #include "MotionLibrary/Body.h"
-#include "MotionLibrary/Shapes/ShapesShape.h"
-#include "MotionLibrary/Shapes/shape_capsule.h"
-#include "MotionLibrary/Shapes/shape_sphere.h"
+#include "MotionLibrary/Shapes/Shapes.h"
 #include "Motion/MotionSetup/File.h"
 #include "Motion/MotionSetup/MotionBody.h"
 #include "Motion/physics.h"

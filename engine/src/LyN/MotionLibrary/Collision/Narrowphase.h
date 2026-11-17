@@ -31,7 +31,7 @@ struct CollisionPair;
 // pair of bodies in contact, found by the pair's serials (a tree in the exe, 0x88CC60), and each
 // update's new records, sorted by (serial A, serial B) (qsort with 0x88CD70), which the islands
 // take. A pair with a zone (a phantom body) gets an overlap record instead (8.6,
-// MotionLibrary/Collision/overlap_record.h), in a second tree (+0x28).
+// MotionLibrary/Collision/Overlaps.h), in a second tree (+0x28).
 class NarrowPhase {
 public:
     NarrowPhase();

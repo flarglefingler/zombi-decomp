@@ -3,11 +3,8 @@
 #include <cmath>
 #include "MotionLibrary/Body.h"
 #include "MotionLibrary/RigidBody.h"
-#include "MotionLibrary/Shapes/shape_box.h"
-#include "MotionLibrary/Shapes/shape_capsule.h"
-#include "MotionLibrary/Shapes/ShapeConvex.h"
-#include "MotionLibrary/Shapes/shape_mesh.h"
-#include "MotionLibrary/Shapes/shape_sphere.h"
+#include "MotionLibrary/Shapes/Shapes.h"
+#include "MotionLibrary/Shapes/ShapeMesh.h"
 #include "MotionLibrary/MotWorld.h"
 
 namespace Host::Render {
@@ -74,7 +71,7 @@ std::vector<CollisionVertex> dynamicCollisionVertices(const LyN::MotionLibrary::
                         const f32 halfLength =
                             capsule ? static_cast<const LyN::MotionLibrary::ShapeCapsule&>(shape).halfLength : 0;
 
-                        // Display tessellation only. Capsule cylinder axis is local Y (shape_capsule.h).
+                        // Display tessellation only. Capsule cylinder axis is local Y (Shapes.h).
                         constexpr int sides = 12, rings = 4;
                         constexpr f32 pi = 3.14159265358979323846f;
                         auto point = [&](int half, int ring, int side) {

@@ -3,11 +3,8 @@
 #include <cmath>
 #include <bit>
 
-#include "MotionLibrary/Shapes/shape_sphere.h"
-#include "MotionLibrary/Shapes/shape_box.h"
-#include "MotionLibrary/Shapes/shape_capsule.h"
+#include "MotionLibrary/Shapes/Shapes.h"
 #include "MotionLibrary/Collision/Gjk.h"
-#include "MotionLibrary/Shapes/ShapeConvex.h"
 
 // CollideSphere (source): the four sphere routines of the narrowphase's pair table (sphere with sphere, box,
 // capsule and convex hull), each writing the one contact of the pair, from the sphere to the other shape.

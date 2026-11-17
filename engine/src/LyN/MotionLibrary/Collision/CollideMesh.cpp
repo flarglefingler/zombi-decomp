@@ -5,11 +5,8 @@
 #include <cmath>
 
 #include "MotionLibrary/Collision/CollideTriangle.h"
-#include "MotionLibrary/Shapes/shape_box.h"
-#include "MotionLibrary/Shapes/shape_mesh.h"
-#include "MotionLibrary/Shapes/shape_capsule.h"
-#include "MotionLibrary/Shapes/ShapeConvex.h"
-#include "MotionLibrary/Shapes/shape_sphere.h"
+#include "MotionLibrary/Shapes/Shapes.h"
+#include "MotionLibrary/Shapes/ShapeMesh.h"
 
 // CollideMesh (source): the narrowphase routines of a triangle mesh (shape A) against a box, a capsule, a convex hull
 // and a sphere (shape B): the other shape's box in the mesh's frame is queried in the mesh's tree, each triangle met is

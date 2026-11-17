@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-#include "MotionLibrary/Collision/overlap_triangle_box.h"
+#include "MotionLibrary/Collision/Overlaps.h"
 
 namespace Host::Tools {
 

@@ -360,7 +360,7 @@ address,size,module,cluster,status,evidence (first citation),note,gap
 0x5cf960,0x240,slib,"Propagation (probes, paths, cutoffs)",MISSING,docs/formats/sound.md:307,"followers by angle / perceived point: traced (formats/sound.md), not ported",SA-016
 0x5cfba0,0xb0,slib,"Propagation (probes, paths, cutoffs)",MIRRORED,engine/src/LyN/Sound/SLib/System/SystemState.h:55,,
 0x5cfc50,0x160,slib,"Propagation (probes, paths, cutoffs)",MIRRORED,engine/src/LyN/Sound/SLib/System/SystemKeyedProbes.cpp,keyed probe find or make (SA-016),SA-016
-0x5cfdb0,0x70,slib,"Propagation (probes, paths, cutoffs)",MIRRORED,engine/src/LyN/Motion/Extraction.cpp:43,,
+0x5cfdb0,0x70,slib,"Propagation (probes, paths, cutoffs)",MIRRORED,engine/src/LyN/Motion/Extraction.cpp:41,,
 0x5cfe20,0xd0,slib,"Propagation (probes, paths, cutoffs)",HELPER,,,
 0x5cfef0,0x60,slib,"Propagation (probes, paths, cutoffs)",HELPER,,,
 0x5cff50,0x60,slib,"Propagation (probes, paths, cutoffs)",HELPER,,,
@@ -1466,7 +1466,7 @@ address,size,module,cluster,status,evidence (first citation),note,gap
 0x75e330,0x10,kit_mod,"Sound-kit modifier (component 22, apply / reset)",TRIVIAL,,,
 0x75e340,0x40,kit_mod,"Sound-kit modifier (component 22, apply / reset)",DOC-ONLY,docs/formats/physics.md:926,,
 0x75e380,0x30,kit_mod,"Sound-kit modifier (component 22, apply / reset)",TRIVIAL,,,
-0x75e3b0,0x130,kit_mod,"Sound-kit modifier (component 22, apply / reset)",MIRRORED,engine/src/LyN/Zones/ZoneModifier.cpp:64,,
+0x75e3b0,0x130,kit_mod,"Sound-kit modifier (component 22, apply / reset)",MIRRORED,engine/src/LyN/Zones/ZoneModifier.cpp:63,,
 0x75e4e0,0xf0,kit_mod,"Sound-kit modifier (component 22, apply / reset)",MIRRORED,engine/src/LyN/Motion/physics_entity.cpp:118,,
 0x75e5d0,0x110,kit_mod,"Sound-kit modifier (component 22, apply / reset)",MIRRORED,engine/src/Abi/AiFunctionTable.h:334,,
 0x75e6e0,0x530,kit_mod,"Sound-kit modifier (component 22, apply / reset)",MIRRORED,engine/src/LyN/Zones/zone.cpp:95,,

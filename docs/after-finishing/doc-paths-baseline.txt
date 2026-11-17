@@ -106,7 +106,7 @@ path	docs/after-finishing/cleanup-plan.md	engine/src/lyn
 path	docs/after-finishing/cleanup-plan.md	engine/src/lyn/edgeanim
 path	docs/after-finishing/cleanup-plan.md	engine/src/lyn/fire/as/builtins/math.cpp
 path	docs/after-finishing/cleanup-plan.md	engine/src/lyn/k3d
-path	docs/after-finishing/cleanup-plan.md	engine/src/lyn/mot/solver/island_manager.cpp
+path	docs/after-finishing/cleanup-plan.md	engine/src/lyn/mot/solver/Islands.cpp
 path	docs/after-finishing/cleanup-plan.md	engine/src/lyn/obj/natives.cpp
 path	docs/after-finishing/cleanup-plan.md	engine/src/lyn/physics/queries.h
 path	docs/after-finishing/cleanup-plan.md	engine/src/lyn/snd
@@ -336,7 +336,7 @@ path	docs/formats/material.md	Shaders/VS_defines.txt
 path	docs/formats/material.md	core/zPrepass.fx
 path	docs/formats/material.md	rabbids/SfxMat.fx
 path	docs/formats/material.md	rabbids/basic.fx
-path	docs/formats/motion_library.md	convex/mass_properties.cpp
+path	docs/formats/motion_library.md	convex/ConvexPolytope.cpp
 path	docs/formats/postprocess.md	core/utils.fx
 path	docs/formats/shader-audit.md	rabbids/SfxMat.fx
 path	docs/formats/shader-audit.md	rabbids/basic.fx

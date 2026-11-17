@@ -4,10 +4,9 @@
 #include <cmath>
 #include <vector>
 
-#include "MotionLibrary/Shapes/shape_capsule.h"
+#include "MotionLibrary/Shapes/Shapes.h"
 #include "MotionLibrary/Collision/Gjk.h"
 #include "MotionLibrary/Collision/PolytopeContacts.h"
-#include "MotionLibrary/Shapes/ShapeConvex.h"
 #include "MotionLibrary/Collision/Polytope.h"
 
 // CollideConvex (source): the narrowphase routines of the convex pairs that no other file takes: capsule against

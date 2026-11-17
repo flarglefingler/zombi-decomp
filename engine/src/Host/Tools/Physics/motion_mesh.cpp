@@ -11,15 +11,11 @@
 #include <vector>
 
 #include "MotionLibrary/Collision/Narrowphase.h"
-#include "MotionLibrary/Collision/overlap_mesh_box.h"
-#include "MotionLibrary/Collision/overlap_mesh_sphere.h"
-#include "MotionLibrary/Collision/overlap_tests.h"
+#include "MotionLibrary/Collision/Overlaps.h"
 #include "MotionLibrary/Body.h"
-#include "MotionLibrary/Shapes/mesh_data.h"
+#include "MotionLibrary/Shapes/ShapeMesh.h"
 #include "MotionLibrary/Shapes/MeshTree.h"
-#include "MotionLibrary/Shapes/shape_box.h"
-#include "MotionLibrary/Shapes/shape_mesh.h"
-#include "MotionLibrary/Shapes/shape_sphere.h"
+#include "MotionLibrary/Shapes/Shapes.h"
 
 namespace Host::Tools {
 

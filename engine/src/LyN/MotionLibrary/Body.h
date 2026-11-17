@@ -181,7 +181,7 @@ public:
     // +0x18: a rigid body's still timer (0x8ED270)
     f32 sleepTimer = 0;
 
-    // The island it's in (+8) and its index there (+0x10, 0xFFFF none; MotionLibrary/Solver/island.h)
+    // The island it's in (+8) and its index there (+0x10, 0xFFFF none; MotionLibrary/Solver/Islands.h)
     Island* island = nullptr;
     static constexpr u16 kNoIslandSlot = 0xFFFF;  // islandSlot's value for a body in no island
     u16 islandSlot = kNoIslandSlot;
@@ -190,7 +190,7 @@ public:
     std::vector<ContactRecord*> records;
 
     // +0x64: its overlap records (a zone's pairs), as a list from the ring's head (MotionLibrary/Collision/
-    // overlap_record.h: linkOverlap, unlinkOverlap)
+    // Overlaps.h: linkOverlap, unlinkOverlap)
     std::vector<OverlapRecord*> overlaps;
 
     // +0x68: the joints it's in, in the order they were linked (0x903250(2); a joint to the world

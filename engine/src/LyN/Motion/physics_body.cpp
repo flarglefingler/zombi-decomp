@@ -7,7 +7,7 @@
 #include "Gear/Logging/NanTrace.h"
 #include "CRuntime/Libm.h"
 #include "MotionLibrary/RigidBody.h"
-#include "MotionLibrary/Joints/JointHinge.h"
+#include "MotionLibrary/Joints/Constraint.h"
 #include "MotionLibrary/MotWorld.h"
 #include "Motion/Joint.h"
 #include "Motion/MotionSetup/MotionSetupModifier.h"

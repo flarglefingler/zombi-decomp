@@ -139,3 +139,7 @@ cd1ee4ddedc6a929a7be38d9ea2998b8f3e03983
 7bb65fb32dcd92e32c9610ac09379f19344db88e
 # wave 5.1b: the readability rewrite of MotionLibrary (CollideConvex, CollideMesh, CollideSphere, Narrowphase, Contacts, Gjk)
 777dc045c4560ee7b4aa36d10abefbcb46e1429f
+# wave 5.1c: the readability rewrite of MotionLibrary (Overlaps, JointSpherical, Constraint, JointRows, Sweeps, ContactQueries, ContactMeshQueries)
+33172d819c62ac01d6b70af4a230696b7c698cfd
+# wave 5.1d: the readability rewrite of MotionLibrary (QueryRecord, WorldQuery, Rays, ShapeMesh, MeshTree, Shapes, ConvexPolytope, Islands, Solver)
+8dc41da5a471058713c659362dbbe1eab69907e3
