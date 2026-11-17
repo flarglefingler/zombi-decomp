@@ -3,7 +3,7 @@
 #include <cmath>
 #include <bit>
 
-#include "MotionLibrary/Collision/contact_reduction.h"
+#include "MotionLibrary/Collision/Contacts.h"
 
 // Polytope (source): the separating-axis test of two convex polytopes (queryFaces, queryEdges, querySat), the face
 // clipping of the contact routines (clipByPlane, clipPolygon, filterClipped) and the box polytope's tables and

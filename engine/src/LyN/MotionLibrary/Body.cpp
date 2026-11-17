@@ -5,7 +5,7 @@
 #include "MotionLibrary/RigidBody.h"
 #include "MotionLibrary/Shapes/ShapesShape.h"
 #include "MotionLibrary/MotWorld.h"
-#include "MotionLibrary/Collision/contact_record.h"
+#include "MotionLibrary/Collision/Contacts.h"
 #include "MotionLibrary/Collision/overlap_record.h"
 
 // Body (source): the library body's methods and the two lists it hands to the engine.

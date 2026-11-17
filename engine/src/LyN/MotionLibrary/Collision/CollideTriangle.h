@@ -1,6 +1,6 @@
 #pragma once
 
-#include "MotionLibrary/Collision/contact.h"
+#include "MotionLibrary/Collision/Contacts.h"
 #include "MotionLibrary/Shapes/shape_box.h"
 #include "MotionLibrary/Math.h"
 #include "MotionLibrary/Collision/Polytope.h"

@@ -2,7 +2,7 @@
 
 #include <bit>
 
-#include "MotionLibrary/Collision/gjk_sides.h"
+#include "MotionLibrary/Collision/Gjk.h"
 
 // The sweeps' conservative advancement (docs/formats/motion_library.md 9.3), one routine per pair
 // of GJK sides with the same body: 0x8C9130 sphere–sphere, 0x8C7FC0 sphere–box, 0x8CA230

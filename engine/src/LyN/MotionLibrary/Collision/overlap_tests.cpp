@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-#include "MotionLibrary/Collision/Mpr.h"
+#include "MotionLibrary/Collision/Gjk.h"
 #include "MotionLibrary/Collision/overlap_mesh_box.h"
 #include "MotionLibrary/Collision/overlap_mesh_sphere.h"
 #include "MotionLibrary/Shapes/ShapesShape.h"

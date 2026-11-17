@@ -8,7 +8,7 @@
 #include "Gear/Types.h"
 #include "MotionLibrary/Collision/Broadphase.h"
 #include "MotionLibrary/Solver/island_manager.h"
-#include "MotionLibrary/Collision/narrowphase.h"
+#include "MotionLibrary/Collision/Narrowphase.h"
 #include "MotionLibrary/Math.h"
 
 // MotWorld (header): the library's world and its description.

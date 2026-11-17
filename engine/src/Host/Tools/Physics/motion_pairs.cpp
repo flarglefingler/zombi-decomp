@@ -12,8 +12,7 @@
 #include <vector>
 
 #include "MotionLibrary/Body.h"
-#include "MotionLibrary/Collision/collision_dispatcher.h"
-#include "MotionLibrary/Collision/collision_pair.h"
+#include "MotionLibrary/Collision/Narrowphase.h"
 #include "MotionLibrary/RigidBody.h"
 #include "MotionLibrary/Shapes/shape_capsule.h"
 #include "MotionLibrary/Shapes/shape_sphere.h"

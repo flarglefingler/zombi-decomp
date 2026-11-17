@@ -202,31 +202,16 @@ add_library(zd_engine STATIC
   src/LyN/MotionLibrary/Shapes/mesh_tree.cpp
   src/LyN/MotionLibrary/Shapes/mesh_tree_walk.cpp
   src/LyN/MotionLibrary/Collision/CollideTriangle.cpp
-  src/LyN/MotionLibrary/Collision/mesh_patch_filter.cpp
-  src/LyN/MotionLibrary/Collision/collide_mesh_sphere.cpp
-  src/LyN/MotionLibrary/Collision/collide_mesh_capsule.cpp
-  src/LyN/MotionLibrary/Collision/collide_mesh_box.cpp
-  src/LyN/MotionLibrary/Collision/Mpr.cpp
+  src/LyN/MotionLibrary/Collision/CollideMesh.cpp
+  src/LyN/MotionLibrary/Collision/Gjk.cpp
   src/LyN/MotionLibrary/Collision/Polytope.cpp
   src/LyN/MotionLibrary/Collision/CollideBox.cpp
-  src/LyN/MotionLibrary/Collision/collide_sphere_box.cpp
-  src/LyN/MotionLibrary/Collision/collide_sphere_sphere.cpp
-  src/LyN/MotionLibrary/Collision/collide_sphere_capsule.cpp
-  src/LyN/MotionLibrary/Collision/collide_capsule_capsule.cpp
-  src/LyN/MotionLibrary/Collision/collide_mesh_hull.cpp
-  src/LyN/MotionLibrary/Collision/collide_hull_hull.cpp
+  src/LyN/MotionLibrary/Collision/CollideSphere.cpp
+  src/LyN/MotionLibrary/Collision/CollideConvex.cpp
   src/LyN/MotionLibrary/Collision/PolytopeContacts.cpp
-  src/LyN/MotionLibrary/Collision/gjk_simplex.cpp
-  src/LyN/MotionLibrary/Collision/gjk_box_segment.cpp
-  src/LyN/MotionLibrary/Collision/gjk_hull.cpp
-  src/LyN/MotionLibrary/Collision/collide_sphere_hull.cpp
-  src/LyN/MotionLibrary/Collision/collide_capsule_hull.cpp
-  src/LyN/MotionLibrary/Collision/collision_dispatcher.cpp
-  src/LyN/MotionLibrary/Collision/manifold.cpp
-  src/LyN/MotionLibrary/Collision/contact_record.cpp
+  src/LyN/MotionLibrary/Collision/Narrowphase.cpp
+  src/LyN/MotionLibrary/Collision/Contacts.cpp
   src/LyN/MotionLibrary/Collision/Broadphase.cpp
-  src/LyN/MotionLibrary/Collision/narrowphase.cpp
-  src/LyN/MotionLibrary/Collision/narrowphase_overlaps.cpp
   src/LyN/MotionLibrary/Collision/overlap_record.cpp
   src/LyN/MotionLibrary/Collision/overlap_tests.cpp
   src/LyN/MotionLibrary/Collision/overlap_mesh_box.cpp
@@ -522,15 +507,9 @@ set_source_files_properties(src/LyN/Motion/MotionSetup/MotionBody.cpp src/LyN/Mo
                             src/LyN/MotionLibrary/Shapes/shape_sphere.cpp src/LyN/MotionLibrary/Shapes/shape_box.cpp src/LyN/MotionLibrary/Shapes/shape_capsule.cpp
                             src/LyN/MotionLibrary/Shapes/ShapeConvex.cpp src/LyN/MotionLibrary/Shapes/Convex/Quickhull.cpp src/LyN/MotionLibrary/Shapes/Convex/convex_polytope.cpp src/LyN/MotionLibrary/Shapes/Convex/face_planes.cpp src/LyN/MotionLibrary/Shapes/Convex/mass_properties.cpp src/LyN/MotionLibrary/Shapes/Convex/support_map.cpp
                             src/LyN/MotionLibrary/Shapes/shape_mesh.cpp src/LyN/MotionLibrary/Shapes/mesh_data.cpp src/LyN/MotionLibrary/Shapes/mesh_tree.cpp src/LyN/MotionLibrary/Shapes/mesh_tree_walk.cpp src/LyN/CRuntime/Libm.cpp
-                            src/LyN/MotionLibrary/Collision/CollideTriangle.cpp src/LyN/MotionLibrary/Collision/mesh_patch_filter.cpp
-                            src/LyN/MotionLibrary/Collision/collide_mesh_sphere.cpp src/LyN/MotionLibrary/Collision/collide_mesh_capsule.cpp
-                            src/LyN/MotionLibrary/Collision/Polytope.cpp src/LyN/MotionLibrary/Collision/PolytopeContacts.cpp src/LyN/MotionLibrary/Collision/collide_mesh_box.cpp src/LyN/MotionLibrary/Collision/Mpr.cpp src/LyN/MotionLibrary/Collision/CollideBox.cpp src/LyN/MotionLibrary/Collision/collide_sphere_box.cpp src/LyN/MotionLibrary/Collision/collide_mesh_hull.cpp src/LyN/MotionLibrary/Collision/collide_hull_hull.cpp
-                            src/LyN/MotionLibrary/Collision/gjk_box_segment.cpp
-                            src/LyN/MotionLibrary/Collision/collide_sphere_sphere.cpp src/LyN/MotionLibrary/Collision/collide_sphere_capsule.cpp src/LyN/MotionLibrary/Collision/collide_capsule_capsule.cpp
-                            src/LyN/MotionLibrary/Collision/gjk_simplex.cpp src/LyN/MotionLibrary/Collision/gjk_hull.cpp src/LyN/MotionLibrary/Collision/collide_sphere_hull.cpp src/LyN/MotionLibrary/Collision/collide_capsule_hull.cpp
-                            src/LyN/MotionLibrary/Collision/collision_dispatcher.cpp src/LyN/MotionLibrary/Collision/manifold.cpp
-                            src/LyN/MotionLibrary/Collision/contact_record.cpp src/LyN/MotionLibrary/Collision/Broadphase.cpp src/LyN/MotionLibrary/Collision/narrowphase.cpp
-                            src/LyN/MotionLibrary/Collision/narrowphase_overlaps.cpp src/LyN/MotionLibrary/Collision/overlap_record.cpp src/LyN/MotionLibrary/Collision/overlap_tests.cpp
+                            src/LyN/MotionLibrary/Collision/CollideTriangle.cpp src/LyN/MotionLibrary/Collision/CollideMesh.cpp
+                            src/LyN/MotionLibrary/Collision/Polytope.cpp src/LyN/MotionLibrary/Collision/PolytopeContacts.cpp src/LyN/MotionLibrary/Collision/Gjk.cpp src/LyN/MotionLibrary/Collision/CollideBox.cpp src/LyN/MotionLibrary/Collision/CollideSphere.cpp src/LyN/MotionLibrary/Collision/CollideConvex.cpp
+                            src/LyN/MotionLibrary/Collision/Narrowphase.cpp src/LyN/MotionLibrary/Collision/Contacts.cpp src/LyN/MotionLibrary/Collision/Broadphase.cpp src/LyN/MotionLibrary/Collision/overlap_record.cpp src/LyN/MotionLibrary/Collision/overlap_tests.cpp
                             src/LyN/MotionLibrary/Collision/overlap_mesh_box.cpp src/LyN/MotionLibrary/Collision/overlap_mesh_sphere.cpp src/LyN/MotionLibrary/Collision/overlap_triangle_box.cpp
                             src/LyN/MotionLibrary/Solver/island.cpp src/LyN/MotionLibrary/Solver/island_manager.cpp src/LyN/MotionLibrary/Solver/solver_rows.cpp
                             src/LyN/MotionLibrary/Solver/solver_contacts.cpp src/LyN/MotionLibrary/Solver/solver.cpp src/LyN/CRuntime/Qsort.cpp

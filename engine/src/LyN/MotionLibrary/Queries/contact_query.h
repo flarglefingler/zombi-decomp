@@ -3,8 +3,8 @@
 #include <vector>
 
 #include "Gear/Types.h"
-#include "MotionLibrary/Collision/collision_filter.h"
-#include "MotionLibrary/Collision/contact.h"
+#include "MotionLibrary/Collision/Narrowphase.h"
+#include "MotionLibrary/Collision/Contacts.h"
 #include "MotionLibrary/Queries/query_record.h"
 
 // The contact queries the CCD pass casts (docs/formats/motion_library.md 7.1): a small shape of a

@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "MotionLibrary/Collision/contact.h"
+#include "MotionLibrary/Collision/Contacts.h"
 #include "MotionLibrary/Queries/contact_shapes.h"
 #include "MotionLibrary/Math.h"
 

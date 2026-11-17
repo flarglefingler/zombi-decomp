@@ -3,7 +3,7 @@
 #include "CRuntime/Qsort.h"
 #include "MotionLibrary/Body.h"
 #include "MotionLibrary/Joints/constraint.h"
-#include "MotionLibrary/Collision/contact_record.h"
+#include "MotionLibrary/Collision/Contacts.h"
 #include "MotionLibrary/RigidBody.h"
 #include "MotionLibrary/Solver/solver.h"
 #include "MotionLibrary/MotWorld.h"

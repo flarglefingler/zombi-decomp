@@ -3,7 +3,7 @@
 #include <cmath>
 #include <algorithm>
 
-#include "MotionLibrary/Collision/contact_record.h"
+#include "MotionLibrary/Collision/Contacts.h"
 #include "MotionLibrary/Shapes/ShapesShape.h"
 #include "MotionLibrary/MotWorld.h"
 #include "MotionLibrary/Body.h"

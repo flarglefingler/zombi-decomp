@@ -267,6 +267,7 @@ def compose(group, parts, header_target, mapping, in_group, own_headers=()):
     out += file_comment(group, parts) + [""]
     ns = next((p.namespace for p in parts if p.verbatim is None), parts[0].namespace)
     out += ["namespace %s {" % ns, ""]
+    current = ns  # a part in another namespace (`LyN::MotionLibrary::Gjk` among `LyN::MotionLibrary` ones) is wrapped on its own
     fwd = []
     for p in parts:
         if p.verbatim is None:
@@ -276,6 +277,9 @@ def compose(group, parts, header_target, mapping, in_group, own_headers=()):
     if is_header and fwd:
         out += fwd + [""]
     for n, p in enumerate(parts):
+        if p.verbatim is None and p.namespace != current:
+            out += ["}  // namespace %s" % current, "", "namespace %s {" % p.namespace, ""]
+            current = p.namespace
         if p.verbatim is None:
             pre = list(p.pre)
             while pre and not pre[0].strip():
@@ -287,9 +291,9 @@ def compose(group, parts, header_target, mapping, in_group, own_headers=()):
                 inner.pop(0)
             out += pre + inner
         else:
-            out += ["}  // namespace %s" % ns, ""] + p.verbatim + ["", "namespace %s {" % ns]
+            out += ["}  // namespace %s" % current, ""] + p.verbatim + ["", "namespace %s {" % current]
         out.append("")
-    out += ["}  // namespace %s" % ns, ""]
+    out += ["}  // namespace %s" % current, ""]
     text = "\n".join(out)
     return re.sub(r"\n{3,}", "\n\n", text)
 

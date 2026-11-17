@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "MotionLibrary/Collision/contact.h"
+#include "MotionLibrary/Collision/Contacts.h"
 #include "MotionLibrary/Math.h"
 
 // The contact queries' shape routines (docs/formats/motion_library.md 7.1), dispatched on the

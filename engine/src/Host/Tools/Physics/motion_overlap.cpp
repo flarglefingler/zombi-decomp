@@ -7,7 +7,7 @@
 #include <vector>
 
 #include "MotionLibrary/Body.h"
-#include "MotionLibrary/Collision/collision_pair.h"
+#include "MotionLibrary/Collision/Narrowphase.h"
 #include "MotionLibrary/Collision/overlap_tests.h"
 #include "MotionLibrary/RigidBody.h"
 #include "MotionLibrary/Queries/world_query.h"

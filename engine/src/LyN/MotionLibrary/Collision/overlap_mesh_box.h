@@ -1,6 +1,6 @@
 #pragma once
 
-#include "MotionLibrary/Collision/collision_pair.h"
+#include "MotionLibrary/Collision/Narrowphase.h"
 #include "MotionLibrary/Collision/overlap_mesh_filter.h"
 
 // 0x91EE90: whether a triangle mesh (the pair's A) overlaps a box (its B), the pair routine a

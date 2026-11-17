@@ -132,7 +132,7 @@ Five sites per kind:
 **snake_case locals** (14); five sites, from the five families with the most:
 
 - `LyN/K3D/RenderParamsManager.cpp:168` (LyN/K3D): `const f32 before_now = v.now;`
-- `LyN/MotionLibrary/Collision/collide_capsule_hull.cpp:108` (LyN/MotionLibrary): `const V4 out_n = -m;`
+- `LyN/MotionLibrary/Collision/CollideConvex.cpp:329` (LyN/MotionLibrary): `const V4 out_n = -m;`
 - `LyN/K3D/Occluder/OccluderNarrow.cpp:37` (LyN/K3D): `f32 local_c = 0, local_38 = 0, local_3c = 0, local_68 = 0, param_2 = 0;`
 - `LyN/K3D/Occluder/OccluderNarrow.cpp:39` (LyN/K3D): `bool local_40 = false;`
 - `LyN/K3D/Occluder/occluder.cpp:167` (LyN/K3D): `f32 local_c = fVar9 * fVar11 + fVar10;`
@@ -717,6 +717,8 @@ Batches (about 50 sources each, cut between groups): **5.1a** (47 sources: `Body
 
 **Status (5.1a merged and rewritten, 2026-11-17)**: `Body`, `Math`, `RigidBody`, `MotWorld`, `Polytope`, `PolytopeContacts`, `CollideTriangle` and `CollideBox` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.1a"); every file of the module is built with `-ffp-contract=off`, so no group is mixed. `Polytope` is two files (the table's 953 lines were over the soft cap), `Body`, `Math` and `Polytope` went through a temporary name (the target differs from a source by case only). The rewrite (17 files, 4,129 to 5,042 lines) cut no function: the module is built with `-ffp-contract=off` and a cut changes the inlining of the helpers.
 
+**Status (5.1b merged, 2026-11-17)**: `CollideConvex`, `CollideMesh`, `CollideSphere`, `Narrowphase`, `Contacts` and `Gjk` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.1b"); all are built with `-ffp-contract=off`. `Narrowphase` and `Gjk` went through a temporary name (case-only targets); the old `gjk_simplex` source is in a nested namespace (`LyN::MotionLibrary::Gjk`), so `Gjk.cpp` switches namespace between parts.
+
 Groups (the folder is the target's folder; a file that only moves is not listed):
 
 `LyN/MotionLibrary/`
@@ -741,7 +743,7 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 | `CollideSphere` | 318 | `collide_sphere_box` 101; `collide_sphere_capsule` 79; `collide_sphere_hull` 79; `collide_sphere_sphere` 59 |  |
 | `Narrowphase` | 596 | `collision_dispatcher` 97; `narrowphase` 266; `narrowphase_overlaps` 183; `collision_filter` 25; `collision_pair` 25 |  |
 | `Contacts` | 418 | `contact` 40; `contact_record` 183; `contact_reduction` 80; `manifold` 115 |  |
-| `Gjk` | 798 | `gjk` 146; `gjk_box_segment` 60; `gjk_hull` 81; `gjk_sides` 123; `Mpr` 156; `gjk_simplex` 232 | pair split by name (`gjk.h` / `gjk_simplex.cpp`) |
+| `Gjk` | 798 | `gjk` 146; `gjk_box_segment` 60; `gjk_hull` 81; `gjk_sides` 123; `Mpr` 156; `gjk_simplex` 232 | pair split by name (the old `gjk` header / `Gjk.cpp`) |
 | `Overlaps` | 674 | `overlap_mesh_box` 86; `overlap_mesh_sphere` 91; `overlap_record` 100; `overlap_tests` 243; `overlap_triangle_box` 119; `overlap_mesh_filter` 35 |  |
 
 `LyN/MotionLibrary/Joints/`

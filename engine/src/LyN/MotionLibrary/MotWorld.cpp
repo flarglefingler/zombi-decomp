@@ -6,7 +6,7 @@
 #include "MotionLibrary/Body.h"
 #include "MotionLibrary/Queries/CcdPass.h"
 #include "MotionLibrary/Joints/constraint.h"
-#include "MotionLibrary/Collision/contact_record.h"
+#include "MotionLibrary/Collision/Contacts.h"
 #include "MotionLibrary/RigidBody.h"
 
 namespace LyN::MotionLibrary {

@@ -1,7 +1,7 @@
 #pragma once
 
-#include "MotionLibrary/Collision/collision_pair.h"
-#include "MotionLibrary/Collision/contact.h"
+#include "MotionLibrary/Collision/Narrowphase.h"
+#include "MotionLibrary/Collision/Contacts.h"
 
 // CollideBox (header): the contact routines of a box (shape A) against another shape, as the narrowphase's pair table
 // calls them (the pair's frames as given):

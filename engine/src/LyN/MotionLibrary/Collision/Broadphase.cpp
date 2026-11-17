@@ -3,7 +3,7 @@
 #include <algorithm>
 
 #include "MotionLibrary/Body.h"
-#include "MotionLibrary/Collision/collision_filter.h"
+#include "MotionLibrary/Collision/Narrowphase.h"
 
 // The broadphase's pair finder (header: Broadphase.h): the pair test (0x914970), the canonical pair entry (0x8E30C0),
 // the proxies' list, one update that finds, sorts and excludes the pairs and takes the difference with the last

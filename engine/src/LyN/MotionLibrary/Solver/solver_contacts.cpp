@@ -6,8 +6,7 @@
 #include <vector>
 
 #include "MotionLibrary/Body.h"
-#include "MotionLibrary/Collision/contact_record.h"
-#include "MotionLibrary/Collision/manifold.h"
+#include "MotionLibrary/Collision/Contacts.h"
 #include "MotionLibrary/RigidBody.h"
 #include "MotionLibrary/Shapes/shape_mesh.h"
 

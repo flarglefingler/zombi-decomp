@@ -3,7 +3,7 @@
 #include "CRuntime/Libm.h"
 #include "MotionLibrary/Body.h"
 #include "MotionLibrary/Joints/constraint.h"
-#include "MotionLibrary/Collision/contact_record.h"
+#include "MotionLibrary/Collision/Contacts.h"
 #include "MotionLibrary/Joints/joint_rows.h"
 #include "MotionLibrary/Solver/island.h"
 #include "MotionLibrary/RigidBody.h"
