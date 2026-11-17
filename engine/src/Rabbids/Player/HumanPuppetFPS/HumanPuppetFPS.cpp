@@ -17,37 +17,75 @@
 #include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Puppet/Outfits/Shape_Manager.h"
 
-// HumanPuppetFPS (source): see the parts below.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   HumanPuppetFPS.cpp               (no class of its own)
-//   HumanPuppetFPS.cpp (no class of its own)
-//   HumanPuppetFPS.cpp       (no class of its own)
-//   HumanPuppetFPS.cpp    (no class of its own)
+// rabbids::HumanPuppetFPS (the first-person body the player's actor drives; header: HumanPuppetFPS.h).
+// This file holds the puppet's own part: the constructor (the tuning fields), init / start, the turn and the pitch
+// (updateLook, 0x1007AEC0), the animation's weights (0x1007A8A0), the after-apply callback (0x10074AE0) with the
+// first-person IK it runs (ik, 0x10079530, cut into its steps), the generic-action map (vt+0x144, 0x10074D10), the
+// crunch effect (vt+0x58, 0x100746F0), the lower body's show / hide (vt+0x54, 0x10074860) and the hand IK
+// (0x10077BB0). The footsteps, the crouch and the recoil are in HumanPuppetFPSMotion.cpp, the arms' offsets in
+// HumanPuppetFPSArms.cpp. docs/player.md: Objects and frame order, Movement, Camera, Footsteps, Interactions.
+// Was: human_puppet_fps.cpp, human_puppet_fps_generic_actions.cpp, human_puppet_fps_effects.cpp,
+// human_puppet_fps_lower_body.cpp, human_puppet_fps_hand_ik.cpp
 
 namespace Rabbids {
 
 namespace {
 
-constexpr i64 kSpine2 = 0x1630ABF4;  // the bone the IK turns (0x10079530, 0x10078E90)
+// The bones the IK turns (SKL_OwnerGet / Set keys, sign-extended)
+constexpr i64 kSpine2 = 0x1630ABF4;           // the bone the IK turns (0x10079530, 0x10078E90)
+constexpr i64 kHips = i64(i32(0xDED10611u));  // the hips, which the crouch and the landing move (0x10077E10)
 
 // The shoulders the deep water's blend sets (0x10079530: SKL_OwnerGet / Set, sign-extended)
-constexpr i64 kLeftShoulder = 0x2D4660A8, kRightShoulder = i64(i32(0xF60647E5u));
+constexpr i64 kLeftShoulder = 0x2D4660A8;
+constexpr i64 kRightShoulder = i64(i32(0xF60647E5u));
 
 // The component classes the puppet's init asks its object for (OBJ_MDFGet)
-constexpr i64 kSkeleton = 6, kDyn = 0x15;
+constexpr i64 kSkeleton = 6;
+constexpr i64 kDyn = 0x15;
+constexpr i64 kShapeTable = 7;  // the base's init (0x10275DC0): +0x200
 
-Gear::Vec3 column(const Gear::Mat4& m, int c) { return {m.at(0, c), m.at(1, c), m.at(2, c)}; }
-void setColumn(Gear::Mat4& m, int c, Gear::Vec3 v) {
-    m.at(0, c) = v.x;
-    m.at(1, c) = v.y;
-    m.at(2, c) = v.z;
+// The DYN's crossable bits the player's DYN sets (0x10072500): "player only crossable", 2 and 0x40000000
+constexpr i64 kPlayerOnlyCrossable = 0x40000002;
+
+// The first-person depth range (vt+0x14C, 0x1007B210): the draw mask bit set on the visuals (component class 3)
+constexpr i64 kDepthRangeDrawMask = 0x100;
+constexpr i64 kVisualClass = 3;
+
+// The DYN's collision iterations (0x1007B780: "ten iterations")
+constexpr i64 kDynMaxIterations = 10;
+
+// The footstep MODEL sets' volume and pitch: sound global 11 (id 0xA1; docs/player.md, Footsteps)
+constexpr i64 kFootstepSoundGlobal = 0xA1;
+
+// The gait (setGait) and the view modes (viewModeSet) the puppet tells apart
+constexpr i32 kGaitRun = 1;
+constexpr i32 kViewModeNormal = 0;
+constexpr i32 kViewModeFreeLook = 1;  // the ladder's: the IK turns CamProp1 by the free look
+
+// The action's custom flags this file reads (PuppetActions::customFlags)
+constexpr u32 kCustomFlagLowerBody = 0x10;          // shows the outfit's lower body (0x10074860)
+constexpr u32 kCustomFlagNoLandingReaction = 0x20;  // no landing reaction (0x10079530)
+
+// The IK's numbers
+constexpr f32 kVecNullTolerance = 0.001f;  // MTH_VecNullToler: a vector this near null counts as null
+constexpr f32 kLandingMinAirTime = 0.3f;   // seconds in the air before a landing starts the curves (0x10079530)
+constexpr f32 kPitchEaseRate = 5.0f;       // pitchEase: the pitch eased toward 0 by 5 per second (0x100F68A0)
+constexpr f32 kSpineSlide = 0.2f;          // how far Spine2 slides forward and down with the pitch (0x10079530)
+
+Gear::Vec3 column(const Gear::Mat4& matrix, int columnIndex) {
+    return {matrix.at(0, columnIndex), matrix.at(1, columnIndex), matrix.at(2, columnIndex)};
+}
+
+void setColumn(Gear::Mat4& matrix, int columnIndex, Gear::Vec3 value) {
+    matrix.at(0, columnIndex) = value.x;
+    matrix.at(1, columnIndex) = value.y;
+    matrix.at(2, columnIndex) = value.z;
 }
 
 }  // namespace
 
 HumanPuppetFPS::HumanPuppetFPS(const reflx::View& puppet) {
-    Tuning t(puppet, kClassName);
+    Tuning tuning(puppet, kClassName);
     weaponFieldsRead(puppet.base("rabbids::Puppet"));
     ragdollFieldRead(puppet.base("rabbids::Puppet"));  // the same registration's m_bAuthorize* (+0x44, +0x45)
     humanFieldsRead(puppet.base("rabbids::HumanPuppet"));  // the templates (0x10072FF0)
@@ -56,37 +94,37 @@ HumanPuppetFPS::HumanPuppetFPS(const reflx::View& puppet) {
     steering_.load(puppet.structField("m_Steering"));
     steering_.snapToGround = true;  // the puppet's init (vt+0x14, 0x1007B560) sets the steering's +0x23C
     m_SoftCol.load(puppet.structField("m_SoftCol"));
-    m_View_VerticalLookAtMax_Up = t.f("m_View_VerticalLookAtMax_Up");
-    lookDown_ = t.f("m_View_VerticalLookAtMax_Down");
-    m_IK_RunRollEffect_AngleFromRotationSpeed = curveGet(t.key("m_IK_RunRollEffect_AngleFromRotationSpeed"));
-    m_IK_RunRollEffect_DelayToReachMaxAngleFromZero = t.f("m_IK_RunRollEffect_DelayToReachMaxAngleFromZero");
-    m_IK_Rotation_Blend = t.f("m_IK_Rotation_Blend");
-    m_IK_Landing_CoefCurve = curveGet(t.key("m_IK_Landing_CoefCurve"));
-    m_IK_Landing_HipsCurve = curveGet(t.key("m_IK_Landing_HipsCurve"));
-    m_IK_DeepWater_VerticalRotationCurve = curveGet(t.key("m_IK_DeepWater_VerticalRotationCurve"));
-    m_IK_DeepWater_VerticalPositionCurve = curveGet(t.key("m_IK_DeepWater_VerticalPositionCurve"));
+    m_View_VerticalLookAtMax_Up = tuning.f("m_View_VerticalLookAtMax_Up");
+    lookDown_ = tuning.f("m_View_VerticalLookAtMax_Down");
+    m_IK_RunRollEffect_AngleFromRotationSpeed = curveGet(tuning.key("m_IK_RunRollEffect_AngleFromRotationSpeed"));
+    m_IK_RunRollEffect_DelayToReachMaxAngleFromZero = tuning.f("m_IK_RunRollEffect_DelayToReachMaxAngleFromZero");
+    m_IK_Rotation_Blend = tuning.f("m_IK_Rotation_Blend");
+    m_IK_Landing_CoefCurve = curveGet(tuning.key("m_IK_Landing_CoefCurve"));
+    m_IK_Landing_HipsCurve = curveGet(tuning.key("m_IK_Landing_HipsCurve"));
+    m_IK_DeepWater_VerticalRotationCurve = curveGet(tuning.key("m_IK_DeepWater_VerticalRotationCurve"));
+    m_IK_DeepWater_VerticalPositionCurve = curveGet(tuning.key("m_IK_DeepWater_VerticalPositionCurve"));
     recoilDefaultsRead(puppet);
     armsFieldsRead(puppet);
 
     // The animation's stamina weights (0x1007A8A0)
-    m_Animation_StaminaBlendFilter_Resting = curveGet(t.key("m_Animation_StaminaBlendFilter_Resting"));
-    m_Animation_StaminaBlendFilter_Running = curveGet(t.key("m_Animation_StaminaBlendFilter_Running"));
+    m_Animation_StaminaBlendFilter_Resting = curveGet(tuning.key("m_Animation_StaminaBlendFilter_Resting"));
+    m_Animation_StaminaBlendFilter_Running = curveGet(tuning.key("m_Animation_StaminaBlendFilter_Running"));
 
     // The footsteps (0x10075D60)
-    m_Footsteps_DelayToPlayFSFromSpeed = curveGet(t.key("m_Footsteps_DelayToPlayFSFromSpeed"));
-    m_Footsteps_FolleyDelay = t.f("m_Footsteps_FolleyDelay");
-    m_SpinningTopFootsteps_ScuffFrequency = u8(t.u("m_SpinningTopFootsteps_ScuffFrequency"));
+    m_Footsteps_DelayToPlayFSFromSpeed = curveGet(tuning.key("m_Footsteps_DelayToPlayFSFromSpeed"));
+    m_Footsteps_FolleyDelay = tuning.f("m_Footsteps_FolleyDelay");
+    m_SpinningTopFootsteps_ScuffFrequency = u8(tuning.u("m_SpinningTopFootsteps_ScuffFrequency"));
     m_SpinningTopFootsteps_DelayToPlayFSFromRotationSpeed =
-        curveGet(t.key("m_SpinningTopFootsteps_DelayToPlayFSFromRotationSpeed"));
+        curveGet(tuning.key("m_SpinningTopFootsteps_DelayToPlayFSFromRotationSpeed"));
 
     // The camera bone: m_HeadFrame_JointIndex, a bone name hash (CamProp1), which the DLL pushes
     // sign-extended
-    m_HeadFrame_JointIndex = i64(i32(t.u("m_HeadFrame_JointIndex")));
+    m_HeadFrame_JointIndex = i64(i32(tuning.u("m_HeadFrame_JointIndex")));
 
     // The crouch's curves (X, Y, Z)
-    auto curves3 = [&](const char* name, MathCurve** out) {
-        for (size_t i = 0; i < 3 && i < puppet.arraySize(name); i++)
-            if (auto key = puppet.keyElement(name, i)) out[i] = curveGet(*key);
+    auto curves3 = [&](const char* fieldName, MathCurve** curves) {
+        for (size_t i = 0; i < 3 && i < puppet.arraySize(fieldName); i++)
+            if (auto key = puppet.keyElement(fieldName, i)) curves[i] = curveGet(*key);
     };
 
     curves3("m_IK_CrouchingUp_CameraCurve", m_IK_CrouchingUp_CameraCurve);
@@ -108,11 +146,13 @@ void HumanPuppetFPS::start() {
 void HumanPuppetFPS::objectPassEnd() {
     // 0x1007B6D0: while the object applies (vt+0x68), the other puppet's object at this object's
     // position (vt+0x1B4, 0x10072810: its vt+0x1C with this one's vt+0x18); then the water ray
-    if (object->controlAppliedGet())
-        if (HumanPuppet* o = other(); o && o->object) {
-            const Gear::Vec3 p = object->posGet();
-            o->object->posSet(&p);
+    if (object->controlAppliedGet()) {
+        if (HumanPuppet* otherPuppet = other(); otherPuppet && otherPuppet->object) {
+            const Gear::Vec3 position = object->posGet();
+            otherPuppet->object->posSet(&position);
         }
+    }
+
     waterRay();  // 0x102754D0
 }
 
@@ -129,13 +169,13 @@ void HumanPuppetFPS::init() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     skeleton_ = ai.OBJ_MDFGet(object, kSkeleton, 0);
     dyn_ = ai.OBJ_MDFGet(object, kDyn, 0);
-    table_ = ai.OBJ_MDFGet(object, 7, 0);  // the base's init (0x10275DC0): +0x200
+    table_ = ai.OBJ_MDFGet(object, kShapeTable, 0);
 
     // 0x1007B5B6 -> the steering's init (0x102827D0), which takes the DYN and hands it to the
     // puppet's vt+0xB8 (0x10072500): DYN_CrossableSet(dyn, 0x40000002, 0), so the player crosses
     // the COBs and materials marked "player only crossable" (2 and 0x40000000; the Safe House's
     // MC_Home_crossablepart over the shop's counter)
-    if (dyn_) ai.DYN_CrossableSet(dyn_, 0x40000002, 0);
+    if (dyn_) ai.DYN_CrossableSet(dyn_, kPlayerOnlyCrossable, 0);
 
     // (its ten draws of the random table; [I] its DYN's gravity and sphere 0 off, DYN_GravitySet and
     // DYN_ZDMFlagsSet, aren't mirrored for the player: the steering's push sets both every frame)
@@ -158,7 +198,7 @@ void HumanPuppetFPS::init() {
     ai.DYN_ZDMLocalPosSet(dyn_, feet_.index, &feet_.centre);
     ai.DYN_ZDMLocalPosSet(dyn_, head_.index, &head_.centre);
     ai.DYN_ZDMLocalPosSet(dyn_, torso_.index, &torso_.centre);
-    ai.DYN_MaxRecSet(dyn_, 10);
+    ai.DYN_MaxRecSet(dyn_, kDynMaxIterations);
 
     // 0x1007B560's end: the footsteps from the left, the first one's foley skipped, the scuff
     // counter at its frequency
@@ -176,27 +216,28 @@ PlayableActor* HumanPuppetFPS::actor() const {
 
 void HumanPuppetFPS::rumbleSignal(i32 id) {
     // 0x100747E0 -> actor vt+0x14C (0x100E7890): only id 0 supplies a descriptor.
-    if (id == 0)
-        if (PlayableActor* a = actor()) a->rumbleDefault();
+    if (id == 0) {
+        if (PlayableActor* playable = actor()) playable->rumbleDefault();
+    }
 }
 
-void HumanPuppetFPS::setMatrix(const Gear::Mat4& m) {
-    HumanPuppet::setMatrix(m);
+void HumanPuppetFPS::setMatrix(const Gear::Mat4& newMatrix) {
+    HumanPuppet::setMatrix(newMatrix);
     lookDirty_ = true;
 }
 
 Gear::Mat4 HumanPuppetFPS::headFrame() const {
-    Gear::Mat4 m;
-    g_AIFunctionTable->SKL_GlobalGet(skeleton_, m_HeadFrame_JointIndex, &m);
-    return m;
+    Gear::Mat4 frame;
+    g_AIFunctionTable->SKL_GlobalGet(skeleton_, m_HeadFrame_JointIndex, &frame);
+    return frame;
 }
 
-void HumanPuppetFPS::place(const SteeringTarget& cmd) {
+void HumanPuppetFPS::place(const SteeringTarget& command) {
     // vt+0xD8 (0x1007A850) -> 0x10072BF0 (HumanPuppet::place: 0x10275080, then the other puppet's)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    HumanPuppet::place(cmd);
+    HumanPuppet::place(command);
     lookDirty_ = true;
-    steering_.reset(cmd, dyn_, ai.TIME_GetDT(), object, groundTimer_, actions_.customFlags());  // 0x10282410
+    steering_.reset(command, dyn_, ai.TIME_GetDT(), object, groundTimer_, actions_.customFlags());  // 0x10282410
     if (skeleton_) ai.SKL_GlobalGet(skeleton_, m_HeadFrame_JointIndex, &headCache_);  // +0x6D8
 }
 
@@ -204,11 +245,15 @@ void HumanPuppetFPS::depthRangeSet(bool on, bool shapes) {
     // vt+0x14C (0x1007B210): every visual (class 3) of the table's shape objects, or, without a
     // table, Puppet's (0x10275430, the object's own)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    const i64 set = on ? 0x100 : 0, clear = on ? 0 : 0x100;
-    auto visuals = [&](OBJ* o) {
-        const i64 n = ai.OBJ_MdfCountGet(o);
-        for (i64 r = 0; r < n; r++)
-            if (MDF* m = ai.OBJ_MdfByRankGet(o, r); m && ai.MDF_GetType(m) == 3) ai.VIS_DrawMaskSet(m, set, clear);
+    const i64 maskSet = on ? kDepthRangeDrawMask : 0;
+    const i64 maskClear = on ? 0 : kDepthRangeDrawMask;
+
+    auto visuals = [&](OBJ* shapeObject) {
+        const i64 modifierCount = ai.OBJ_MdfCountGet(shapeObject);
+        for (i64 rank = 0; rank < modifierCount; rank++)
+            if (MDF* modifier = ai.OBJ_MdfByRankGet(shapeObject, rank);
+                modifier && ai.MDF_GetType(modifier) == kVisualClass)
+                ai.VIS_DrawMaskSet(modifier, maskSet, maskClear);
     };
 
     if (!table_) {
@@ -218,15 +263,15 @@ void HumanPuppetFPS::depthRangeSet(bool on, bool shapes) {
 
     const i64 count = ai.TBL_NumShapeObjsGet(table_);
     if (count <= 0) return;
-    std::vector<OBJ*> objs(size_t(count), nullptr);
-    ai.TBL_ShapeObjsGet(table_, objs.data(), count);
-    for (OBJ* o : objs)
-        if (o) visuals(o);
+    std::vector<OBJ*> shapeObjects(size_t(count), nullptr);
+    ai.TBL_ShapeObjsGet(table_, shapeObjects.data(), count);
+    for (OBJ* shapeObject : shapeObjects)
+        if (shapeObject) visuals(shapeObject);
 }
 
 void HumanPuppetFPS::setGait(int gait) {
     gait_ = gait;
-    steering_.running = gait == 1;
+    steering_.running = gait == kGaitRun;
 }
 
 void HumanPuppetFPS::lookSet(Gear::Vec3 look, Gear::Vec3, f32 pitch) {
@@ -238,7 +283,7 @@ void HumanPuppetFPS::lookSet(Gear::Vec3 look, Gear::Vec3, f32 pitch) {
 void HumanPuppetFPS::pitchEase(f32 dt) {
     // 0x100F68A0: t = dt * 5, 1 once it passes 1; +0x6A4 set (the look rebuilt by 0x1007A630, look());
     // +0x6A0 = -pitch * t + pitch
-    f32 t = dt * 5.0f;
+    f32 t = dt * kPitchEaseRate;
     if (1.0f - t < 0.0f) t = 1.0f;
     lookDirty_ = true;
     pitch_ = -pitch_ * t + pitch_;
@@ -249,12 +294,13 @@ Gear::Vec3 HumanPuppetFPS::look() {
     // vt+0xFC (0x10076670 -> 0x1007A630): when the pitch changed (+0x6A4), the up pitched about the
     // body's X (+0x6B4), crossed with X
     if (lookDirty_) {
-        const Gear::Mat4 m = matrix();
-        const Gear::Vec3 x = column(m, 0);
-        const Gear::Vec3 u = rotateCW(column(m, 2), pitch_ * -1.0f, x);
+        const Gear::Mat4 bodyMatrix = matrix();
+        const Gear::Vec3 bodyX = column(bodyMatrix, 0);
+        const Gear::Vec3 pitchedUp = rotateCW(column(bodyMatrix, 2), pitch_ * -1.0f, bodyX);
 
         lookDirty_ = false;
-        look_ = {u.y * x.z - u.z * x.y, u.z * x.x - u.x * x.z, u.x * x.y - u.y * x.x};
+        look_ = {pitchedUp.y * bodyX.z - pitchedUp.z * bodyX.y, pitchedUp.z * bodyX.x - pitchedUp.x * bodyX.z,
+                 pitchedUp.x * bodyX.y - pitchedUp.y * bodyX.x};
     }
 
     return look_;
@@ -263,8 +309,8 @@ Gear::Vec3 HumanPuppetFPS::look() {
 Gear::Vec3 HumanPuppetFPS::lookUp() {
     // vt+0x100 (0x10076660): +0x6B4, which 0x1007A630 rebuilds with the look. [I] Not kept apart:
     // rebuilt here as look() does
-    const Gear::Mat4 m = matrix();
-    return rotateCW(column(m, 2), pitch_ * -1.0f, column(m, 0));
+    const Gear::Mat4 bodyMatrix = matrix();
+    return rotateCW(column(bodyMatrix, 2), pitch_ * -1.0f, column(bodyMatrix, 0));
 }
 
 void HumanPuppetFPS::updateLook(f32 dt) {
@@ -272,34 +318,37 @@ void HumanPuppetFPS::updateLook(f32 dt) {
     // The sight steering (0x1027F1E0 -> 0x1027E6E0) turns the object's matrix toward the target's
     // sight: the walk and run behaviours ask it exactly (command +0x80, target +0x50), the
     // interactions at the sight's turn rates
-    Gear::Mat4 m = matrix();  // vt+0x3C
-    steering_.sight(m, target_, dt, actions_.customFlags(), actions_.kit());
-    object->matrixSetM44(&m);  // vt+0x40
+    Gear::Mat4 turned = matrix();  // vt+0x3C
+    steering_.sight(turned, target_, dt, actions_.customFlags(), actions_.kit());
+    object->matrixSetM44(&turned);  // vt+0x40
     const f32 oldPitch = pitch_;
     yawSpeed_ = steering_.yawRate();  // +0x268 = the steering's +0x204
 
     // The view's pitch: the target's look, clamped. (With a game flag's bit 12, [DAT_10379E8C +
     // 0x10CC] + 0x84, it follows a curve toward a script's pitch instead; and the view mode +0x6C4
     // == 1 keeps the look's own: [I] neither for the player.)
-    f32 p = std::asin(std::fmin(1.0f, std::fmax(-1.0f, target_.look.z)));
-    if (p - lookDown_ < 0.0f) p = lookDown_;
-    if (m_View_VerticalLookAtMax_Up - p < 0.0f) p = m_View_VerticalLookAtMax_Up;
-    pitch_ = p;
-    if (viewMode_ == 1) {
+    f32 clampedPitch = std::asin(std::fmin(1.0f, std::fmax(-1.0f, target_.look.z)));
+    if (clampedPitch - lookDown_ < 0.0f) clampedPitch = lookDown_;
+    if (m_View_VerticalLookAtMax_Up - clampedPitch < 0.0f) clampedPitch = m_View_VerticalLookAtMax_Up;
+    pitch_ = clampedPitch;
+    if (viewMode_ == kViewModeFreeLook) {
         // The free look (the ladder's): the pitch the target's look's, unclamped, and +0x6C0 the
         // angle from the look's horizontal part (FUN_103012D0, against the body's up) to the sight
         // (MTH_VecAngle about the up). The IK turns CamProp1 by them (0x10076760's mode-1 branch:
         // +0x73C / +0x740, below).
         pitch_ = std::asin(std::fmin(1.0f, std::fmax(-1.0f, target_.look.z)));
-        const Gear::Mat4 mm = matrix();
-        const Gear::Vec3 up{mm.at(0, 2), mm.at(1, 2), mm.at(2, 2)}, sight{mm.at(0, 1), mm.at(1, 1), mm.at(2, 1)};
-        const f32 l = std::sqrt(up.x * up.x + up.y * up.y + up.z * up.z);
-        const Gear::Vec3 n = l == 0.0f ? Gear::Vec3{} : Gear::Vec3{up.x / l, up.y / l, up.z / l};
-        const Gear::Vec3 v = target_.look;
-        const f32 d = v.x * n.x + v.y * n.y + v.z * n.z;
-        const Gear::Vec3 h{v.x - d * n.x, v.y - d * n.y, v.z - d * n.z};
+        const Gear::Mat4 bodyMatrix = matrix();
+        const Gear::Vec3 up{bodyMatrix.at(0, 2), bodyMatrix.at(1, 2), bodyMatrix.at(2, 2)};
+        const Gear::Vec3 sight{bodyMatrix.at(0, 1), bodyMatrix.at(1, 1), bodyMatrix.at(2, 1)};
+        const f32 upLength = std::sqrt(up.x * up.x + up.y * up.y + up.z * up.z);
+        const Gear::Vec3 upDirection =
+            upLength == 0.0f ? Gear::Vec3{} : Gear::Vec3{up.x / upLength, up.y / upLength, up.z / upLength};
+        const Gear::Vec3 targetLook = target_.look;
+        const f32 alongUp = targetLook.x * upDirection.x + targetLook.y * upDirection.y + targetLook.z * upDirection.z;
+        const Gear::Vec3 horizontal{targetLook.x - alongUp * upDirection.x, targetLook.y - alongUp * upDirection.y,
+                                    targetLook.z - alongUp * upDirection.z};
 
-        freeLookYaw_ = vecAngle(h, sight, up);  // 0x10300540
+        freeLookYaw_ = vecAngle(horizontal, sight, up);  // 0x10300540
     }
 
     lookDirty_ = true;  // +0x6A4
@@ -308,9 +357,9 @@ void HumanPuppetFPS::updateLook(f32 dt) {
     // 0x1007AEC0's end: sound global 11 (id 0xA1) is the speed (vt+0xAC, +0x264, last frame's
     // measure), or −|the yaw rate| (vt+0xD0, +0x268) while it's at most 1e-7: the footstep MODEL
     // sets' volume and pitch (docs/player.md, Footsteps)
-    f32 v = speed_;
-    if (std::fabs(v) <= 1e-07f) v = -std::fabs(yawSpeed_);
-    g_AIFunctionTable->SND_InstanceParamSet(-1, 0xA1, v);
+    f32 footstepValue = speed_;
+    if (std::fabs(footstepValue) <= 1e-07f) footstepValue = -std::fabs(yawSpeed_);
+    g_AIFunctionTable->SND_InstanceParamSet(-1, kFootstepSoundGlobal, footstepValue);
 }
 
 void HumanPuppetFPS::update(f32 dt) {
@@ -370,14 +419,15 @@ void HumanPuppetFPS::animationUpdate(f32 dt) {
     // (vt+0xA4), the actor's stamina and crouch speed factor
     idleVariationsUpdate(dt);
     actions_.request(dt, object);
-    PuppetAnimationInputs in;
-    in.speed = speed_;
-    in.maxSpeed = maxSpeed();
-    in.stamina = actor_ ? actor()->stamina() : 1.0f;
-    in.restCurve = m_Animation_StaminaBlendFilter_Resting;
-    in.runCurve = m_Animation_StaminaBlendFilter_Running;
-    if (actor_) in.crouchSpeedFactor = actor()->crouchSpeedFactor();
-    actions_.variablesSet(in);
+
+    PuppetAnimationInputs inputs;
+    inputs.speed = speed_;
+    inputs.maxSpeed = maxSpeed();
+    inputs.stamina = actor_ ? actor()->stamina() : 1.0f;
+    inputs.restCurve = m_Animation_StaminaBlendFilter_Resting;
+    inputs.runCurve = m_Animation_StaminaBlendFilter_Running;
+    if (actor_) inputs.crouchSpeedFactor = actor()->crouchSpeedFactor();
+    actions_.variablesSet(inputs);
 }
 
 void HumanPuppetFPS::playAction(i32 action, bool b1, bool b2, i32 flags) {
@@ -410,9 +460,9 @@ void HumanPuppetFPS::afterApply(f32 dt) {
     // adds the push, clamps and corrects toward the target's error
     Gear::Vec3 push{};
     if (m_SoftCol.applied()) {
-        const Gear::Vec3 p = m_SoftCol.compute(1.0f);
-        const f32 m = maxSpeed();
-        push = {p.x * m, p.y * m, p.z * m};
+        const Gear::Vec3 softPush = m_SoftCol.compute(1.0f);
+        const f32 speedMax = maxSpeed();
+        push = {softPush.x * speedMax, softPush.y * speedMax, softPush.z * speedMax};
     }
 
     steering_.update(dt, push, 0.0f);
@@ -438,89 +488,129 @@ void HumanPuppetFPS::afterApply(f32 dt) {
     repulsiveZonesUpdate();
 }
 
+// The first-person IK, cut at its seams into the steps below (ik runs them in the DLL's order).
 void HumanPuppetFPS::ik(f32 dt) {
     // 0x10079530, the first-person IK, on the pose the animation gave (the action kit's apply,
     // just before). Everything is in owner (object) space.
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
 
+    ikViewBlend(dt);
+
+    handIk();  // 0x10077BB0, after the view blend (0x100795AC)
+
+    ikHips(dt);
+
+    Gear::Mat4 spine;
+    Gear::Mat4 cam;
+    ai.SKL_OwnerGet(skeleton_, kSpine2, &spine);
+    ai.SKL_OwnerGet(skeleton_, m_HeadFrame_JointIndex, &cam);
+
+    ikRunRoll(dt, spine, cam);
+
+    // 0x10078E90's strafe: Spine2 tilts into the strafe (HumanPuppetFPSArms.cpp)
+    strafeTilt(dt, spine);
+
+    ikArmsOffsets(dt, spine, cam);
+
+    // (0x1007967D..: the shoulders' owner matrices as the offsets left them, for the deep water's
+    // blend below)
+    Gear::Mat4 shouldersBefore[2];
+    ai.SKL_OwnerGet(skeleton_, kLeftShoulder, &shouldersBefore[0]);
+    ai.SKL_OwnerGet(skeleton_, kRightShoulder, &shouldersBefore[1]);
+
+    ikViewPitch(dt, spine, cam);
+
+    ikDeepWaterShoulders(shouldersBefore);
+}
+
+void HumanPuppetFPS::ikViewBlend(f32 dt) {
     // The view mode's blend (+0x6CC) toward 1 over +0x6C8 s
     if (viewBlend_ < 1.0f) {
         if (std::fabs(viewModeTime_) <= 1e-07f) {
             viewBlend_ = 1.0f;
         } else {
-            f32 b = dt / viewModeTime_ + viewBlend_;
-            if (1.0f - b < 0.0f) b = 1.0f;
-            viewBlend_ = b;
+            f32 blend = dt / viewModeTime_ + viewBlend_;
+            if (1.0f - blend < 0.0f) blend = 1.0f;
+            viewBlend_ = blend;
         }
     }
+}
 
-    handIk();  // 0x10077BB0, after the view blend (0x100795AC)
-
+void HumanPuppetFPS::ikHips(f32 dt) {
     // FUN_10077E10: the crouch, then the landing, move the hips (SKL_OwnerTranslationSet), which
     // carry the upper body: Spine2 and CamProp1 are under them
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+
     Gear::Vec3 hips;
     crouchUpdate(hips);
-    const bool inAir = this->inAir();  // vt+0x180
-    if (inAir) airTime_ += dt;
+
+    const bool airborne = inAir();  // vt+0x180
+    if (airborne) airTime_ += dt;
+
     if (landT_ < 0.0f) {
-        if (!inAir) {
+        if (!airborne) {
             // After more than 0.3 s in the air, with the actor's landing reactions on (+0xC70; the
             // vault turns them off) and the action without custom flag 0x20
-            if (0.3f < airTime_ && 0.0f < landCoef_) {
-                bool coef = false;
+            if (kLandingMinAirTime < airTime_ && 0.0f < landCoef_) {
+                bool coefCurved = false;
                 if (actor_ && actor()->landingReactions()) {
                     landT_ = 0;
-                    if ((actions_.customFlags() & 0x20u) == 0) {
+                    if ((actions_.customFlags() & kCustomFlagNoLandingReaction) == 0) {
                         landCoef_ = evalCurve(m_IK_Landing_CoefCurve, landCoef_, 0.0f);
-                        coef = true;
+                        coefCurved = true;
                     }
                 }
 
-                if (!coef) landCoef_ = 0.0f;
+                if (!coefCurved) landCoef_ = 0.0f;
             }
         } else {
-            const f32 vz = steering_.measuredVelocity().z;  // vt+0xB0
-            landCoef_ = 0.0f <= vz ? 0.0f : -vz;
+            const f32 velocityZ = steering_.measuredVelocity().z;  // vt+0xB0
+            landCoef_ = 0.0f <= velocityZ ? 0.0f : -velocityZ;
         }
     }
 
     if (0.0f <= landT_) hips.z += evalCurve(m_IK_Landing_HipsCurve, landT_, 0.0f) * landCoef_;
-    if (!inAir) airTime_ = 0;
-    constexpr i64 kHips = i64(i32(0xDED10611u));
-    if (std::fabs(hips.x) > 0.001f || std::fabs(hips.y) > 0.001f || std::fabs(hips.z) > 0.001f) {  // MTH_VecNullToler
-        Gear::Vec3 h;
-        ai.SKL_OwnerTranslationGet(skeleton_, kHips, &h);
-        h = {h.x + hips.x, h.y + hips.y, h.z + hips.z};
-        ai.SKL_OwnerTranslationSet(skeleton_, kHips, &h);
+    if (!airborne) airTime_ = 0;
+
+    // MTH_VecNullToler
+    if (std::fabs(hips.x) > kVecNullTolerance || std::fabs(hips.y) > kVecNullTolerance ||
+        std::fabs(hips.z) > kVecNullTolerance) {
+        Gear::Vec3 hipsPosition;
+        ai.SKL_OwnerTranslationGet(skeleton_, kHips, &hipsPosition);
+        hipsPosition = {hipsPosition.x + hips.x, hipsPosition.y + hips.y, hipsPosition.z + hips.z};
+        ai.SKL_OwnerTranslationSet(skeleton_, kHips, &hipsPosition);
     }
+}
 
-    Gear::Mat4 spine, cam;
-    ai.SKL_OwnerGet(skeleton_, kSpine2, &spine);
-    ai.SKL_OwnerGet(skeleton_, m_HeadFrame_JointIndex, &cam);
-
+void HumanPuppetFPS::ikRunRoll(f32 dt, Gear::Mat4& spine, Gear::Mat4& cam) {
     // FUN_10078E90: while running, the upper body rolls into turns, about Spine2's forward axis
-    f32 target = 0;
-    if (gait_ == 1)
-        target = (yawSpeed_ < 0.0f ? -1.0f : 1.0f) *
-                 evalCurve(m_IK_RunRollEffect_AngleFromRotationSpeed, std::fabs(yawSpeed_), 0.0f) * -1.0f;
-    const f32 maxY = m_IK_RunRollEffect_AngleFromRotationSpeed
-                         ? ai.MTH_FloatCurveMaxYGet(m_IK_RunRollEffect_AngleFromRotationSpeed)
-                         : 0.0f;
-    roll_ = moveToward(roll_, target, (maxY * dt) / m_IK_RunRollEffect_DelayToReachMaxAngleFromZero);
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+
+    f32 rollTarget = 0;
+    if (gait_ == kGaitRun)
+        rollTarget = (yawSpeed_ < 0.0f ? -1.0f : 1.0f) *
+                     evalCurve(m_IK_RunRollEffect_AngleFromRotationSpeed, std::fabs(yawSpeed_), 0.0f) * -1.0f;
+    const f32 maxAngle = m_IK_RunRollEffect_AngleFromRotationSpeed
+                             ? ai.MTH_FloatCurveMaxYGet(m_IK_RunRollEffect_AngleFromRotationSpeed)
+                             : 0.0f;
+
+    roll_ = moveToward(roll_, rollTarget, (maxAngle * dt) / m_IK_RunRollEffect_DelayToReachMaxAngleFromZero);
+
     if (roll_ != 0.0f) {
-        const f32 c = std::cos(roll_), s = std::sin(roll_);
-        const Gear::Vec3 sx = column(spine, 0), sz = column(spine, 2);
+        const f32 rollCos = std::cos(roll_);
+        const f32 rollSin = std::sin(roll_);
+        const Gear::Vec3 spineX = column(spine, 0);
+        const Gear::Vec3 spineZ = column(spine, 2);
         Gear::Mat4 rolled = spine;
 
-        setColumn(rolled, 0, sx * c - sz * s);
-        setColumn(rolled, 2, sz * c + sx * s);
+        setColumn(rolled, 0, spineX * rollCos - spineZ * rollSin);
+        setColumn(rolled, 2, spineZ * rollCos + spineX * rollSin);
         cam = rolled * spine.inverse() * cam;  // CamProp1 rides on Spine2
         spine = rolled;
     }
+}
 
-    // 0x10078E90's strafe: Spine2 tilts into the strafe (HumanPuppetFPSArms.cpp)
-    strafeTilt(dt, spine);
-
+void HumanPuppetFPS::ikArmsOffsets(f32 dt, Gear::Mat4& spine, Gear::Mat4& cam) {
     // 0x10076760: the arms' offsets (the strafe's and the turns' lag, the crouch's and the landing's
     // camera curves; HumanPuppetFPSArms.cpp, HumanPuppetFPSMotion.cpp) and the free look's
     // angles × the view mode's blend (1 − it in the modes other than 1). When the strafe is on, the
@@ -531,66 +621,74 @@ void HumanPuppetFPS::ik(f32 dt) {
     // translation kept; Spine2 moved by the offset and set into the skeleton (with the roll and the
     // tilt it holds), CamProp1's translation back by it and set (SKL_OwnerSet): the arms and the gun
     // move, not the view.
-    {
-        Gear::Vec3 arms{};  // (DAT_1039A3B0)
-        const bool force = armsOffset(dt, arms);
-        const f32 b = viewMode_ == 1 ? viewBlend_ : 1.0f - viewBlend_;
-        const f32 yaw = freeLookYawIk_ * b, pitch = freeLookPitchIk_ * b;
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
 
-        // MTH_VecNullToler
-        const bool offset = std::fabs(arms.x) > 0.001f || std::fabs(arms.y) > 0.001f || std::fabs(arms.z) > 0.001f;
-        if (force || offset || 1e-07f < std::fabs(yaw) || 1e-07f < std::fabs(pitch)) {
-            Gear::Vec3 o;
-            ai.OBJ_VecGlobalToLocal(object, &arms, &o);
-            cam.at(0, 3) = o.x + cam.at(0, 3);
-            cam.at(1, 3) = o.y + cam.at(1, 3);
-            cam.at(2, 3) = o.z + cam.at(2, 3);
-            if (viewMode_ == 1) {
-                const Gear::Vec3 t{cam.at(0, 3), cam.at(1, 3), cam.at(2, 3)};
-                const f32 c = std::cos(yaw), s = std::sin(yaw);
+    Gear::Vec3 arms{};  // (DAT_1039A3B0)
+    const bool force = armsOffset(dt, arms);
+    const f32 modeBlend = viewMode_ == kViewModeFreeLook ? viewBlend_ : 1.0f - viewBlend_;
+    const f32 yaw = freeLookYawIk_ * modeBlend;
+    const f32 pitch = freeLookPitchIk_ * modeBlend;
 
-                // F: each axis turned about the object's Z (M · Rz in the DLL's rows)
-                Gear::Mat4 f = cam;
-                for (int axis = 0; axis < 3; axis++) {
-                    const Gear::Vec3 a = column(cam, axis);
-                    setColumn(f, axis, {a.x * c - a.y * s, a.x * s + a.y * c, a.z});
-                }
+    // MTH_VecNullToler
+    const bool offset = std::fabs(arms.x) > kVecNullTolerance || std::fabs(arms.y) > kVecNullTolerance ||
+                        std::fabs(arms.z) > kVecNullTolerance;
+    if (force || offset || 1e-07f < std::fabs(yaw) || 1e-07f < std::fabs(pitch)) {
+        Gear::Vec3 localOffset;
+        ai.OBJ_VecGlobalToLocal(object, &arms, &localOffset);
+        cam.at(0, 3) = localOffset.x + cam.at(0, 3);
+        cam.at(1, 3) = localOffset.y + cam.at(1, 3);
+        cam.at(2, 3) = localOffset.z + cam.at(2, 3);
 
-                // L: X and Y turned about its own Z
-                Gear::Mat4 l = cam;
-                const Gear::Vec3 x = column(cam, 0), y = column(cam, 1);
-                setColumn(l, 0, x * c + y * s);
-                setColumn(l, 1, y * c - x * s);
-                Gear::Mat4 m = matrixSlerp(f, l, 0.5f);
-                const f32 pc = std::cos(pitch), ps = std::sin(pitch);
-                const Gear::Vec3 my = column(m, 1), mz = column(m, 2);
+        if (viewMode_ == kViewModeFreeLook) {
+            const Gear::Vec3 translation{cam.at(0, 3), cam.at(1, 3), cam.at(2, 3)};
+            const f32 yawCos = std::cos(yaw);
+            const f32 yawSin = std::sin(yaw);
 
-                setColumn(m, 1, my * pc + mz * ps);
-                setColumn(m, 2, mz * pc - my * ps);
-                m.at(0, 3) = t.x;
-                m.at(1, 3) = t.y;
-                m.at(2, 3) = t.z;
-                cam = m;
+            // F: each axis turned about the object's Z (M · Rz in the DLL's rows)
+            Gear::Mat4 turnedAboutObjectZ = cam;
+            for (int axis = 0; axis < 3; axis++) {
+                const Gear::Vec3 camAxis = column(cam, axis);
+                setColumn(
+                    turnedAboutObjectZ, axis,
+                    {camAxis.x * yawCos - camAxis.y * yawSin, camAxis.x * yawSin + camAxis.y * yawCos, camAxis.z});
             }
 
-            // (Spine2 set first, as the DLL does: CamProp1 under it keeps its own owner matrix)
-            spine.at(0, 3) = spine.at(0, 3) + o.x;
-            spine.at(1, 3) = spine.at(1, 3) + o.y;
-            spine.at(2, 3) = spine.at(2, 3) + o.z;
-            ai.SKL_OwnerSet(skeleton_, kSpine2, &spine);
-            cam.at(0, 3) = cam.at(0, 3) - o.x;
-            cam.at(1, 3) = cam.at(1, 3) - o.y;
-            cam.at(2, 3) = cam.at(2, 3) - o.z;
-            ai.SKL_OwnerSet(skeleton_, m_HeadFrame_JointIndex, &cam);
+            // L: X and Y turned about its own Z
+            Gear::Mat4 turnedAboutOwnZ = cam;
+            const Gear::Vec3 camX = column(cam, 0);
+            const Gear::Vec3 camY = column(cam, 1);
+
+            setColumn(turnedAboutOwnZ, 0, camX * yawCos + camY * yawSin);
+            setColumn(turnedAboutOwnZ, 1, camY * yawCos - camX * yawSin);
+
+            Gear::Mat4 freeLook = matrixSlerp(turnedAboutObjectZ, turnedAboutOwnZ, 0.5f);
+            const f32 pitchCos = std::cos(pitch);
+            const f32 pitchSin = std::sin(pitch);
+            const Gear::Vec3 freeLookY = column(freeLook, 1);
+            const Gear::Vec3 freeLookZ = column(freeLook, 2);
+
+            setColumn(freeLook, 1, freeLookY * pitchCos + freeLookZ * pitchSin);
+            setColumn(freeLook, 2, freeLookZ * pitchCos - freeLookY * pitchSin);
+            freeLook.at(0, 3) = translation.x;
+            freeLook.at(1, 3) = translation.y;
+            freeLook.at(2, 3) = translation.z;
+            cam = freeLook;
         }
+
+        // (Spine2 set first, as the DLL does: CamProp1 under it keeps its own owner matrix)
+        spine.at(0, 3) = spine.at(0, 3) + localOffset.x;
+        spine.at(1, 3) = spine.at(1, 3) + localOffset.y;
+        spine.at(2, 3) = spine.at(2, 3) + localOffset.z;
+        ai.SKL_OwnerSet(skeleton_, kSpine2, &spine);
+
+        cam.at(0, 3) = cam.at(0, 3) - localOffset.x;
+        cam.at(1, 3) = cam.at(1, 3) - localOffset.y;
+        cam.at(2, 3) = cam.at(2, 3) - localOffset.z;
+        ai.SKL_OwnerSet(skeleton_, m_HeadFrame_JointIndex, &cam);
     }
+}
 
-    // (0x1007967D..: the shoulders' owner matrices as the offsets left them, for the deep water's
-    // blend below)
-    Gear::Mat4 shouldersBefore[2];
-    ai.SKL_OwnerGet(skeleton_, kLeftShoulder, &shouldersBefore[0]);
-    ai.SKL_OwnerGet(skeleton_, kRightShoulder, &shouldersBefore[1]);
-
+void HumanPuppetFPS::ikViewPitch(f32 dt, Gear::Mat4& spine, Gear::Mat4& cam) {
     // The view's pitch, times the view mode's blend (written back): Spine2 turns so that CamProp1
     // turns about owner X through the camera point (FUN_103000A0 on CamProp1, then Spine2 =
     // Spine2 x CamProp1^-1 x the turned CamProp1), then Spine2 slides forward and down; set into
@@ -599,61 +697,81 @@ void HumanPuppetFPS::ik(f32 dt) {
     // affine one by cofactors) and the products' arithmetic order isn't the DLL's; the run roll,
     // which the game sets into the skeleton before (SKL_OwnerRotationSet(Spine2) in 0x10078E90),
     // reaches it only through this set (docs/deviations.md T20).
-    f32 p = (viewMode_ == 0 ? viewBlend_ : 1.0f - viewBlend_) * pitch_;
-    pitch_ = p;
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+
+    f32 viewPitch = (viewMode_ == kViewModeNormal ? viewBlend_ : 1.0f - viewBlend_) * pitch_;
+    pitch_ = viewPitch;
 
     // The recoil's kick (HumanPuppetFPSMotion.cpp) on top of the view's pitch, which keeps none
     // of it; then CamProp1 turned about owner X by the pitch (0x103000A0 with DAT_1035C0D0) and
     // about owner Z by the kick's yaw (DAT_1035C0E8: [I] the yaw is 0 for every weapon mirrored,
     // docs/known-bugs.md #57, so its sense isn't checked)
-    f32 yaw = 0.0f;
-    recoil(dt, p, yaw);
-    recoilPitch_ = p - pitch_;
-    recoilYaw_ = yaw;
-    const f32 c = std::cos(p), s = std::sin(p);
+    f32 kickYaw = 0.0f;
+    recoil(dt, viewPitch, kickYaw);
+    recoilPitch_ = viewPitch - pitch_;
+    recoilYaw_ = kickYaw;
+
+    const f32 pitchCos = std::cos(viewPitch);
+    const f32 pitchSin = std::sin(viewPitch);
     const Gear::Mat4 spineInCam = cam.inverse() * spine;  // Spine2 in CamProp1's frame
+
     for (int axis = 0; axis < 3; axis++) {
-        const Gear::Vec3 a = column(cam, axis);
-        setColumn(cam, axis, {a.x, a.y * c - a.z * s, a.y * s + a.z * c});
+        const Gear::Vec3 camAxis = column(cam, axis);
+        setColumn(
+            cam, axis,
+            {camAxis.x, camAxis.y * pitchCos - camAxis.z * pitchSin, camAxis.y * pitchSin + camAxis.z * pitchCos});
     }
 
-    if (yaw != 0.0f) {
-        const f32 yc = std::cos(yaw), ys = std::sin(yaw);
+    if (kickYaw != 0.0f) {
+        const f32 kickCos = std::cos(kickYaw);
+        const f32 kickSin = std::sin(kickYaw);
         for (int axis = 0; axis < 3; axis++) {
-            const Gear::Vec3 a = column(cam, axis);
-            setColumn(cam, axis, {a.x * yc - a.y * ys, a.x * ys + a.y * yc, a.z});
+            const Gear::Vec3 camAxis = column(cam, axis);
+            setColumn(
+                cam, axis,
+                {camAxis.x * kickCos - camAxis.y * kickSin, camAxis.x * kickSin + camAxis.y * kickCos, camAxis.z});
         }
     }
 
     spine = cam * spineInCam;
-    spine.at(1, 3) -= p * 0.2f;
-    spine.at(2, 3) -= (1.0f - c) * 0.2f;
+    spine.at(1, 3) -= viewPitch * kSpineSlide;
+    spine.at(2, 3) -= (1.0f - pitchCos) * kSpineSlide;
     ai.SKL_OwnerSet(skeleton_, kSpine2, &spine);
+}
 
+void HumanPuppetFPS::ikDeepWaterShoulders(const Gear::Mat4 (&shouldersBefore)[2]) {
     // 0x1007A222..0x1007A4A9: in deep water (0x10273F60; the bag held over the head, behaviour
     // 0x58) the shoulders come back part of the way to where they were before the pitch carried
     // them: each one's rotation slerped from the one before toward the one now by the rotation
     // curve at the pitch (0x102FEFB0), its translation (before + (now − before) × the position
     // curve at the pitch, within 0..1), set (SKL_OwnerSet); docs/gameplay/water.md 4
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+
     Gear::Mat4 shouldersNow[2];
     ai.SKL_OwnerGet(skeleton_, kLeftShoulder, &shouldersNow[0]);
     ai.SKL_OwnerGet(skeleton_, kRightShoulder, &shouldersNow[1]);
-    if (inDeepWater()) {
-        const f32 tp = ai.MTH_FloatCurve(m_IK_DeepWater_VerticalPositionCurve, pitch_);  // +0x648 (0x10011490)
-        const f32 tr = ai.MTH_FloatCurve(m_IK_DeepWater_VerticalRotationCurve, pitch_);  // +0x640
-        for (int i = 0; i < 2; i++) {
-            f32 f = 0.0f <= tp ? tp : 0.0f;
-            if (!(0.0f <= 1.0f - tp)) f = 1.0f;
-            const Gear::Mat4& b = shouldersBefore[i];
-            const Gear::Mat4& a = shouldersNow[i];
-            const Gear::Vec3 t{(a.m[12] - b.m[12]) * f + b.m[12], (a.m[13] - b.m[13]) * f + b.m[13],
-                               (a.m[14] - b.m[14]) * f + b.m[14]};
-            Gear::Mat4 m = matrixSlerp(b, a, tr);
 
-            m.m[12] = t.x;
-            m.m[13] = t.y;
-            m.m[14] = t.z;
-            ai.SKL_OwnerSet(skeleton_, i == 0 ? kLeftShoulder : kRightShoulder, &m);
+    if (inDeepWater()) {
+        const f32 positionCurve =
+            ai.MTH_FloatCurve(m_IK_DeepWater_VerticalPositionCurve, pitch_);  // +0x648 (0x10011490)
+        const f32 rotationCurve = ai.MTH_FloatCurve(m_IK_DeepWater_VerticalRotationCurve, pitch_);  // +0x640
+
+        for (int i = 0; i < 2; i++) {
+            f32 positionBlend = 0.0f <= positionCurve ? positionCurve : 0.0f;
+            if (!(0.0f <= 1.0f - positionCurve)) positionBlend = 1.0f;
+
+            // (m[12], m[13], m[14]: a matrix's translation)
+            const Gear::Mat4& before = shouldersBefore[i];
+            const Gear::Mat4& now = shouldersNow[i];
+            const Gear::Vec3 translation{(now.m[12] - before.m[12]) * positionBlend + before.m[12],
+                                         (now.m[13] - before.m[13]) * positionBlend + before.m[13],
+                                         (now.m[14] - before.m[14]) * positionBlend + before.m[14]};
+            Gear::Mat4 shoulder = matrixSlerp(before, now, rotationCurve);
+
+            shoulder.m[12] = translation.x;
+            shoulder.m[13] = translation.y;
+            shoulder.m[14] = translation.z;
+            ai.SKL_OwnerSet(skeleton_, i == 0 ? kLeftShoulder : kRightShoulder, &shoulder);
         }
     }
 }
@@ -668,6 +786,7 @@ constexpr struct {
     u32 generic;
     i32 action;
 } kGenericActions[] = {
+    // {generic id, kit action}
     {0x20001, 0x26},    {0x20002, 0x26},    {0x20003, 0x26},    {0x2002D, 0x2C},    {0x2002E, 0x2C},
     {0x2002F, 0x35},    {0x20031, 0x26},    {0x80000, 0x50},    {0x100000, 0x2},    {0x10001C, 0x3},
     {0x10001D, 0x4},    {0x1000000, 0xE6},  {0x1000001, 0xE6},  {0x1000002, 0x150}, {0x100001E, 0xEA},
@@ -703,7 +822,7 @@ GenericActionMap* HumanPuppetFPS::genericActionsGet(MDF* kit) {
     // the kit (the variations of each action, 0x100D12F0)
     GenericActionMap& map = GenericActionMap::get(9);
     if (map.empty())
-        for (const auto& e : kGenericActions) map.add(kit, e.generic, e.action, 0, false);
+        for (const auto& entry : kGenericActions) map.add(kit, entry.generic, entry.action, 0, false);
 
     return &map;
 }
@@ -721,15 +840,16 @@ void HumanPuppetFPS::effectSpawnSignal(i32 id) {
     if (id != kCrunchEffect) return;
     const SFXManager* sfx = SFXManager::instance();
     if (!sfx) return;
-    const u32 tpl = sfx->templateGet(id);
-    if (!tpl) return;
-    Gear::Mat4 b;
-    g_AIFunctionTable->SKL_GlobalGet(skeleton_, i64(i32(kNeck)), &b);  // (the key's high dword is −1 here)
-    Gear::Mat4 m = frameFromZ({b.m[4], b.m[5], b.m[6]});
-    m.m[12] = b.m[12];
-    m.m[13] = b.m[13];
-    m.m[14] = b.m[14];
-    effectSpawn(tpl, kNeck, &m, true);
+    const u32 effectTemplate = sfx->templateGet(id);
+    if (!effectTemplate) return;
+
+    Gear::Mat4 neckWorld;
+    g_AIFunctionTable->SKL_GlobalGet(skeleton_, i64(i32(kNeck)), &neckWorld);  // (the key's high dword is −1 here)
+    Gear::Mat4 frame = frameFromZ({neckWorld.m[4], neckWorld.m[5], neckWorld.m[6]});
+    frame.m[12] = neckWorld.m[12];
+    frame.m[13] = neckWorld.m[13];
+    frame.m[14] = neckWorld.m[14];
+    effectSpawn(effectTemplate, kNeck, &frame, true);
 }
 
 // The first-person puppet's lower body (HumanPuppetFPS vt+0x54, 0x10074860, after the base's
@@ -741,16 +861,19 @@ void HumanPuppetFPS::effectSpawnSignal(i32 id) {
 namespace {
 constexpr i64 kLowerBodySignals = 6000;
 constexpr u32 kBodyPartLowerBody = 2;
+constexpr u32 kSignalBegins = 1;  // flag 1: the signal begins (shows the lower body)
+constexpr u32 kSignalEnds = 2;    // flag 2: the signal ends (hides it)
 }  // namespace
 
 void HumanPuppetFPS::lowerBodyUpdate() {
     // 0x10074860, after FUN_10071D10
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     MDF* kit = actions_.kit();  // +0xE4
-    bool show = false, hide = false;
+    bool show = false;
+    bool hide = false;
 
     if (!kit || ai.ACT_CurNumSignalsGet(kit, kLowerBodySignals) <= 0) {
-        if (actions_.customFlags() & 0x10) {  // vt+0x118
+        if (actions_.customFlags() & kCustomFlagLowerBody) {  // vt+0x118
             if (lowerBodyShown_) return;
             show = true;
         } else {
@@ -758,10 +881,10 @@ void HumanPuppetFPS::lowerBodyUpdate() {
         }
     } else {
         const u32 flags = u32(ai.ACT_CurSignalFlagsGet(kit, kLowerBodySignals, 0));
-        if (flags & 1) {
+        if (flags & kSignalBegins) {
             show = true;
         } else {
-            hide = (flags & 2) != 0;
+            hide = (flags & kSignalEnds) != 0;
         }
     }
 
@@ -789,33 +912,50 @@ struct ArmBones {
 constexpr ArmBones kRightArm{0xF60647E5u, 0x6BB3F727u, 0x7257A1AAu, 0x75F94D30u, 0x63377FDDu};
 constexpr ArmBones kLeftArm{0x2D4660A8u, 0xEB830ADAu, 0x89B93A80u, 0xB675F36Cu, 0x0129EEBCu};
 
+// The weapon's attach index (0x10053460)
+constexpr i32 kAttachRight = 0;
+constexpr i32 kAttachLeft = 1;
+
+// The weapon types that get no hand IK (0x10077BB0): the throwables, the unarmed and the tools
+constexpr i32 kWeaponTypeTrap12E = 0x12E;      // a throwable trap (trapPlace, 0x10055620)
+constexpr i32 kWeaponTypeTrap12F = 0x12F;      // a throwable trap (trapPlace, 0x10055620)
+constexpr i32 kWeaponTypeThrowable53 = 0x53;   // a throwable (the throwables are 0x51..0x55)
+constexpr i32 kWeaponTypeMolotov = 0x52;       // docs/gameplay/throwables.md
+constexpr i32 kWeaponTypeFlare = 0x55;         // docs/gameplay/throwables.md
+constexpr i32 kWeaponTypeGrenade = 0x51;       // docs/gameplay/throwables.md
+constexpr i32 kWeaponTypeBat = 6;              // the bat (Weapon_Entity.h)
+constexpr i32 kWeaponType15 = 0x15;            // the unarmed or the tools' type (the DLL's list)
+constexpr i32 kWeaponType16 = 0x16;            // the unarmed or the tools' type (the DLL's list)
+
 i64 key(u32 hash) { return i64(i32(hash)); }
 
 }  // namespace
 
 void HumanPuppetFPS::handIk() {
     // 0x10077BB0. The actor alive (its vt+0xAC's +0x1B4 above 0) and a weapon in hand
-    // (+0x27C) whose type (+0x278) is none of the throwables', the unarmed or the tools' (0x12E,
-    // 0x12F, 0x53, 0x52, 0x55, 0x51, 6, 0x15, 0x16)
+    // (+0x27C) whose type (+0x278) is none of the throwables', the unarmed or the tools'
+    // (0x12E, 0x12F, 0x53, 0x52, 0x55, 0x51, 6, 0x15, 0x16)
     PlayableActor* owner = actor();
     if (!owner || !(0.0f < owner->healthOf(false)) || !weapon()) return;
     switch (weapon()->weaponType()) {
-        case 0x12E:
-        case 0x12F:
-        case 0x53:
-        case 0x52:
-        case 0x55:
-        case 0x51:
-        case 6:
-        case 0x15:
-        case 0x16:
+        case kWeaponTypeTrap12E:
+        case kWeaponTypeTrap12F:
+        case kWeaponTypeThrowable53:
+        case kWeaponTypeMolotov:
+        case kWeaponTypeFlare:
+        case kWeaponTypeGrenade:
+        case kWeaponTypeBat:
+        case kWeaponType15:
+        case kWeaponType16:
             return;
         default:
             break;
     }
 
     const i32 attach = weapon()->attachIndex();  // 0x10053460
-    const ArmBones* bones = attach == 0 ? &kRightArm : attach == 1 ? &kLeftArm : nullptr;
+
+    // (a nested ternary on purpose: an if chain compiles to other instructions)
+    const ArmBones* bones = attach == kAttachRight ? &kRightArm : attach == kAttachLeft ? &kLeftArm : nullptr;
     if (!bones) return;
 
     // The five owner matrices (0x10273E90), the arm solved toward the target (0x10011820), then
@@ -839,7 +979,10 @@ void HumanPuppetFPS::handIk() {
 
     // (the tools' check: the hand now sits on the target's frame)
     const Gear::Mat4 now = boneOrIdentity(bones->hand);
-    const f32 dx = now.m[12] - target.m[12], dy = now.m[13] - target.m[13], dz = now.m[14] - target.m[14];
+    const f32 dx = now.m[12] - target.m[12];
+    const f32 dy = now.m[13] - target.m[13];
+    const f32 dz = now.m[14] - target.m[14];
+
     handIkGap_ = std::sqrt((dx * dx + dy * dy) + dz * dz);
     handIkRuns_++;
 }

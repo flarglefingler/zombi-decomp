@@ -4,11 +4,12 @@
 #include "Gear/Math/Math.h"
 #include "Rabbids/Reflection/Reflection.h"
 
-// GPE_TorchLight (header): GPE_TorchLight.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   GPE_TorchLight.h                      GPE_TorchLight
-
+// GPE_TorchLight: the glow around the third-person flashlight. rabbids::GPE_TorchLight is a gameplay
+// element (its AI model sits on the torch object) that makes two visual effects, a halo and a lens flare,
+// attaches them to the torch and shows them while the owner's flashlight is on high. The effects are
+// hidden when the torch is switched off (ApplyOff_CB) and destroyed with it (BeforeDestroy_CB).
+// Registration and methods: 0x10180960. docs/player.md, Flashlight.
+// Was: GPE_TorchLight.h, torch_light.h
 namespace Rabbids {
 
 // 0x10180960: the third-person torch's two attached visual effects.
@@ -23,7 +24,8 @@ public:
 private:
     static void applyOff(ai::Model* model);
     static void beforeDestroy(ai::Model* model);
-    u32 haloTemplate_ = 0, flareTemplate_ = 0;
+    u32 haloTemplate_ = 0;
+    u32 flareTemplate_ = 0;
     Gear::Vec3 offset_{};
     OBJRef* halo_ = nullptr;
     OBJRef* flare_ = nullptr;

@@ -291,7 +291,7 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 Batches (about 50 sources each, cut between groups): **4.3a** (33 sources: `GPE_TorchLight`, `Inventory`, `PadRumble`, `HumanPuppetFPS`, `HumanPuppetFPSArms`, `HumanPuppetFPSMotion`, ...); **4.3b** (26 sources: `PlayableActorWeapons`, `PlayableActorSenses`, `PlayableActorFlashLight`, `PlayableActorHud`, `PlayableActorInventory`, `PlayableActorPuppets`, ...).
 
-**Status (4.3a merged, 2026-11-17)**: `GPE_TorchLight`, `HumanPuppetFPS`, `HumanPuppetFPSArms`, `HumanPuppetFPSMotion`, `HumanPuppetThird`, `PlayableActor` and `PlayableActorHealth` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "4.3a"); the old `playable_actor` header is `PlayableActor.h` and its records are `PlayableActorState.h`. **`human_puppet_fps_hand_ik` is in `HumanPuppetFPS`, not `HumanPuppetFPSArms`** (the arms are built with `-ffp-contract=off`, the hand IK inlines header functions that must stay fused).
+**Status (4.3a merged and rewritten, 2026-11-17)**: `Inventory`, `PadRumble`, `GPE_TorchLight`, `HumanPuppetFPS`, `HumanPuppetFPSArms`, `HumanPuppetFPSMotion`, `HumanPuppetThird`, `PlayableActor` and `PlayableActorHealth` are merged and rewritten ([cleanup-plan.md](cleanup-plan.md) section 12, "4.3a"); the old `playable_actor` header is `PlayableActor.h` and its records are `PlayableActorState.h`. **`human_puppet_fps_hand_ik` is in `HumanPuppetFPS`, not `HumanPuppetFPSArms`** (the arms are built with `-ffp-contract=off`, the hand IK inlines header functions that must stay fused).
 
 Groups (the folder is the target's folder; a file that only moves is not listed):
 

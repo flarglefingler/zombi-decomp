@@ -20,19 +20,95 @@
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/UserInterface/Hud/Hud.h"
 
-// PlayableActor (source): see the parts below.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   PlayableActor.cpp                 (no class of its own)
-//   PlayableActor.cpp      (no class of its own)
-//   PlayableActor.cpp            (no class of its own)
-//   PlayableActor.cpp          (no class of its own)
-//   PlayableActor.cpp        (no class of its own)
+// PlayableActor (source): the player's actor, rabbids::PlayableActor, the survivor the player controls.
+// This file holds its life cycle (the constructor that reads every tuning value of the reflected class, destructor,
+// teardown, init, start, the per-frame update that orders the whole frame, placed, lookReset), the gait and the running
+// zoom, the stamina (updateStamina, applyStamina), the arms' behaviour started each frame, the burn effect, the breath
+// and the voices (breathe, runCollision, anxiousVoice), and the actor's side of the zombies' attacks (the grab's
+// level, the attack slots, the dodge window). The torch, the HUD, the health and the stimuli live in the sibling files.
+// docs/player.md, Behaviours and Stamina and breathing; docs/gameplay/zombies.md 4.4.
+// Was: playable_actor.cpp, playable_actor_behaviours.cpp, playable_actor_burn.cpp, playable_actor_breath.cpp,
+// playable_actor_attacked.cpp
+//
+// Built with -ffp-contract=off. The pragmas around updateRunningZoom and inside enemyAttackFeedback stay where they
+// are: they keep the arithmetic exactly as the old, separately built units compiled it.
 
 namespace Rabbids {
 
+namespace {
+
+// The codes of the load's error and warning lines (Gear::logCoded)
+constexpr int kLogNoMoveTweaks = 9004;          // m_MoveTweaks[0] is missing
+constexpr int kLogNoRotationTweaks = 9005;      // m_RotationTweaks[0] is missing
+constexpr int kLogNoViewTweaks = 9006;          // m_ViewTweaks[0] is missing
+constexpr int kLogFlashLightCurveCount = 9006;  // a flash light curve array has another size than the code expects
+
+// The rotation tweak's fields come in two profiles: free look, then the IS_ fields when aiming
+constexpr int kRotationProfileCount = 2;
+
+// The two difficulty settings the stamina values come in: the plain field name, then the one with "_Easy"
+constexpr int kDifficultyCount = 2;
+
+// m_SpoolableActions: the registered array has 3 elements (0x100EB130)
+constexpr size_t kSpoolableActionCount = 3;
+
+// The flash light's curve arrays (m_flashLight_*Curve): how many curves each one holds
+constexpr size_t kBlinkCurveCount = 10;
+constexpr size_t kCinematicCurveCount = 10;
+constexpr size_t kJammerCurveCount = 3;
+
+// init (0x100E72C0)
+constexpr i64 kControlFlagActor =
+    0x40000;  // [I] the run-time control flag the actor's object is given (OBJ_ControlSet)
+constexpr u32 kBehaviourChannelMask = 0xBF;  // the behaviour table's channel mask (vt+0x104 = 0x100E00A0)
+
+// The gait values (the puppet's vt+0x1A4): 1 is running
+constexpr int kGaitRun = 1;
+
+// updateStamina's kinds (0x100E0870)
+constexpr int kStaminaRunning = 0;
+constexpr int kStaminaPushBack = 1;
+constexpr int kStaminaHandToHandBash = 2;
+constexpr int kStaminaRefill = 3;
+
+// The Stamina switch variable (10, global) and its bands' lower limits (applyStamina)
+constexpr i32 kStaminaSwitch = 10;
+constexpr f32 kStaminaBandNormal = 0.5f;   // >= 0.5: band 0
+constexpr f32 kStaminaBandTired = 0.2f;    // >= 0.2: band 1
+constexpr f32 kStaminaBandWinded = 0.1f;   // >= 0.1: band 2, below it band 3
+
+// The running zoom follows its curve at most π per second (0x100DCE10)
+constexpr f32 kZoomMaxSpeed = 3.1415927f;
+
+// armsStart (0x100DBC90..0x100DBD7A): the depth beyond which the arms are the deep water's, in metres (0x10273F90)
+constexpr f32 kDeepWaterDepth = 1.2f;
+
+// The puppet kinds puppetOfKind takes: 0 the main one (either person's), 2 the third person's
+constexpr int kPuppetKindMain = 0;
+constexpr int kPuppetKindThird = 2;
+
+// The burn effect: the third-person puppet's FX item that is the flames (0x1007E9E0 starts it, 0x1007EAB0 stops it)
+constexpr int kBurnFxItem = 0;
+
+// runCollision (0x100E0D60's running branch)
+constexpr f32 kHeadOnFacing = -0.95f;   // the wall's normal · the sight below this: the actor runs into it head-on
+constexpr f32 kWallMinHeight = 0.3f;    // the contact point is more than this above the feet, in metres
+
+// grabLevelUpdate: the hit screen's timer is raised to this while the level's blood screen is on (+0xD74)
+constexpr f32 kHitScreenHold = 10.0f;
+
+// The "Avoid" window's HUD text and its icon: 4 for the device type 1 (keyboard and mouse), else 5 (0x100E3130)
+constexpr const char* kAvoidText = "Avoid";
+constexpr i32 kAvoidIconKeyboard = 4;
+constexpr i32 kAvoidIconPad = 5;
+constexpr i32 kInputTypeKeyboard = 1;
+
+}  // namespace
+
 PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor.base("rabbids::Actor"), kClassName) {
-    Tuning t(actor, kClassName);
+    Tuning tuning(actor, kClassName);
+
+    // The pad rumbles
     rumbleClimbObstacle_ = PadRumbleDescriptor::read(actor, "m_Rumble_ClimbObstacle");
     rumbleDecorpo_ = PadRumbleDescriptor::read(actor, "m_Rumble_Decorpo");
     rumbleDefault_ = PadRumbleDescriptor::read(actor, "m_Rumble_Default");
@@ -40,177 +116,196 @@ PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor.base("rabbi
     rumbleHit_ = PadRumbleDescriptor::read(actor, "m_Rumble_Hit");
     rumbleGrabEnter_ = PadRumbleDescriptor::read(actor, "m_Rumble_GrabEnter");
     rumbleGrabNearly_ = PadRumbleDescriptor::read(actor, "m_Rumble_GrabNearly");
+
     stimuliLoad(actor);
     attackedLoad(actor);
 
     // Controller type 1 (keyboard and mouse) reads tweak index 0 (docs/player.md, Keys to stick).
     // The gamecode falls back to index 0's curves when the type's are null; with index 0 itself
     // there is nothing to fall back to.
-    const reflx::View mv = actor.element("m_MoveTweaks", 0);
-    if (!mv.valid())
-        Gear::logCoded("Rabbids", Gear::Severity::Error, 9004, "rabbids::PlayableActor: no m_MoveTweaks[0]");
-    Tuning m(mv, "m_MoveTweaks[0]");
-    tweak_.frictionCoefInAir = m.f("frictionCoef_InAir");
-    tweak_.frictionCoefStoppingOnGround = m.f("frictionCoef_StoppingOnGround");
-    tweak_.speedFactorInAir = m.f("speedFactor_InAir");
-    tweak_.runMinPadInputToConsiderStrafing = m.f("runMinPadInputToConsiderStrafing");
-    tweak_.blendOnJoyForMove = m.f("BlendOnJoyForMove");
-    tweak_.runYmaxValue = m.f("runYmaxValue");
-    tweak_.speedCoefFromPad = curveGet(m.key("speedCoefFromPadCurve"));
-    tweak_.speedFactorFromStrafeAngle = curveGet(m.key("speedFactorFromStrafeAngle"));
-    tweak_.speedCoefFromTimerSinceMoved = curveGet(m.key("speedCoefFromTimerSinceMoved"));
-    tweak_.strafeAngleFromPadAngle = curveGet(m.key("strafeAngleFromPadAngle"));
-    tweak_.runStrafeAngleFromPadAngle = curveGet(m.key("runStrafeAngleFromPadAngle"));
-    tweak_.calibration = curveGet(m.key("CalibrationCurve"));
-    tweak_.axeConvertionFromPadAngle = curveGet(m.key("AxeConvertionFromPadAngle"));
-    tweak_.speedFactorInWater = curveGet(m.key("speedFactor_InWater"));
+    const reflx::View moveTweaks = actor.element("m_MoveTweaks", 0);
+    if (!moveTweaks.valid())
+        Gear::logCoded("Rabbids", Gear::Severity::Error, kLogNoMoveTweaks,
+                       "rabbids::PlayableActor: no m_MoveTweaks[0]");
+    Tuning moveTuning(moveTweaks, "m_MoveTweaks[0]");
+    tweak_.frictionCoefInAir = moveTuning.f("frictionCoef_InAir");
+    tweak_.frictionCoefStoppingOnGround = moveTuning.f("frictionCoef_StoppingOnGround");
+    tweak_.speedFactorInAir = moveTuning.f("speedFactor_InAir");
+    tweak_.runMinPadInputToConsiderStrafing = moveTuning.f("runMinPadInputToConsiderStrafing");
+    tweak_.blendOnJoyForMove = moveTuning.f("BlendOnJoyForMove");
+    tweak_.runYmaxValue = moveTuning.f("runYmaxValue");
+    tweak_.speedCoefFromPad = curveGet(moveTuning.key("speedCoefFromPadCurve"));
+    tweak_.speedFactorFromStrafeAngle = curveGet(moveTuning.key("speedFactorFromStrafeAngle"));
+    tweak_.speedCoefFromTimerSinceMoved = curveGet(moveTuning.key("speedCoefFromTimerSinceMoved"));
+    tweak_.strafeAngleFromPadAngle = curveGet(moveTuning.key("strafeAngleFromPadAngle"));
+    tweak_.runStrafeAngleFromPadAngle = curveGet(moveTuning.key("runStrafeAngleFromPadAngle"));
+    tweak_.calibration = curveGet(moveTuning.key("CalibrationCurve"));
+    tweak_.axeConvertionFromPadAngle = curveGet(moveTuning.key("AxeConvertionFromPadAngle"));
+    tweak_.speedFactorInWater = curveGet(moveTuning.key("speedFactor_InWater"));
 
     // 0x100EFA70: Xbox controller type 1 uses tweak index 0, with the IS_ fields when aiming.
-    const reflx::View rv = actor.element("m_RotationTweaks", 0);
-    if (!rv.valid())
-        Gear::logCoded("Rabbids", Gear::Severity::Error, 9005, "rabbids::PlayableActor: no m_RotationTweaks[0]");
-    Tuning rot(rv, "m_RotationTweaks[0]");
-    rotationTweak_.runningCoef = rot.f("rotationRunningCoef");
-    const char* prefix[2] = {"", "IS_"};
-    for (int profile = 0; profile < 2; profile++) {
-        auto field = [&](const char* name) { return std::string(prefix[profile]) + name; };
-        rotationTweak_.speedMax[profile] = curveGet(rot.key(field("rotationSpeedMaxFromToggle_Hor").c_str()));
-        rotationTweak_.padValueFromAngle[profile] = curveGet(rot.key(field("rotationPadValueFromAngle").c_str()));
-        rotationTweak_.speedFromAngle[profile] = curveGet(rot.key(field("rotationSpeedFromAngle").c_str()));
-        rotationTweak_.blendIncrease[profile] = rot.f(field("RotBlendIncrease").c_str());
-        rotationTweak_.blendDecrease[profile] = rot.f(field("RotBlendDecrease").c_str());
+    const reflx::View rotationTweaks = actor.element("m_RotationTweaks", 0);
+    if (!rotationTweaks.valid())
+        Gear::logCoded("Rabbids", Gear::Severity::Error, kLogNoRotationTweaks,
+                       "rabbids::PlayableActor: no m_RotationTweaks[0]");
+    Tuning rotationTuning(rotationTweaks, "m_RotationTweaks[0]");
+    rotationTweak_.runningCoef = rotationTuning.f("rotationRunningCoef");
+
+    // Profile 0 reads the plain field names, profile 1 the same names with the IS_ prefix
+    const char* profilePrefix[kRotationProfileCount] = {"", "IS_"};
+    for (int profile = 0; profile < kRotationProfileCount; profile++) {
+        auto field = [&](const char* name) { return std::string(profilePrefix[profile]) + name; };
+        rotationTweak_.speedMax[profile] =
+            curveGet(rotationTuning.key(field("rotationSpeedMaxFromToggle_Hor").c_str()));
+        rotationTweak_.padValueFromAngle[profile] =
+            curveGet(rotationTuning.key(field("rotationPadValueFromAngle").c_str()));
+        rotationTweak_.speedFromAngle[profile] = curveGet(rotationTuning.key(field("rotationSpeedFromAngle").c_str()));
+        rotationTweak_.blendIncrease[profile] = rotationTuning.f(field("RotBlendIncrease").c_str());
+        rotationTweak_.blendDecrease[profile] = rotationTuning.f(field("RotBlendDecrease").c_str());
         rotationTweak_.accelerationHor[profile] =
-            curveGet(rot.key(field("rotationAccelerationFromAccelerationTime_Hor").c_str()));
+            curveGet(rotationTuning.key(field("rotationAccelerationFromAccelerationTime_Hor").c_str()));
         rotationTweak_.accelerationVer[profile] =
-            curveGet(rot.key(field("rotationAccelerationFromAccelerationTime_Ver").c_str()));
-        rotationTweak_.padXRemap[profile] = curveGet(rot.key(field("rotationPadValueXRemap").c_str()));
-        rotationTweak_.padYRemap[profile] = curveGet(rot.key(field("rotationPadValueYRemap").c_str()));
+            curveGet(rotationTuning.key(field("rotationAccelerationFromAccelerationTime_Ver").c_str()));
+        rotationTweak_.padXRemap[profile] = curveGet(rotationTuning.key(field("rotationPadValueXRemap").c_str()));
+        rotationTweak_.padYRemap[profile] = curveGet(rotationTuning.key(field("rotationPadValueYRemap").c_str()));
     }
 
-    rotationTweak_.changeDirection90 = rot.f("RotTweak90DegreeChangeDirection");
-    rotationTweak_.timeSameDirection = rot.f("TimeSameDirectionFor");
-    rotationTweak_.joyNullEpsilon = rot.f("JoyNullEpsilon");
+    rotationTweak_.changeDirection90 = rotationTuning.f("RotTweak90DegreeChangeDirection");
+    rotationTweak_.timeSameDirection = rotationTuning.f("TimeSameDirectionFor");
+    rotationTweak_.joyNullEpsilon = rotationTuning.f("JoyNullEpsilon");
 
     // The damage (the constructor 0x100D92A0 sets +0x2F8: the Entity's update dispatches its pafs)
     damageable_ = true;
-    m_HealthMax_Story = t.f("m_HealthMax_Story");
-    m_SleepTime = t.f("m_SleepTime");
-    m_Fall_ToDeathMinHeight = t.f("m_Fall_ToDeathMinHeight");
-    fallHeightFactorInGrab_ = t.f("m_Fall_HeightFactorInGrab");
-    m_ViewDetection_OpeningAngleDegree_Max = t.f("m_ViewDetection_OpeningAngleDegree_Max");  // +0x8F8
-    m_Fall_DamageFromHeight = curveGet(t.key("m_Fall_DamageFromHeight"));
-    m_Crouch_SpeedFactor = t.f("m_Crouch_SpeedFactor");
-    m_FoleyWalkFirstMoveTime = t.f("m_FoleyWalkFirstMoveSpeed");
-    firstMoveTime_ = t.f("m_FoleyWalkFirstMoveTime");
-    const char* suffix[2] = {"", "_Easy"};
-    for (int e = 0; e < 2; e++) {
-        auto f = [&](const char* name) { return t.f((std::string(name) + suffix[e]).c_str()); };
-        staminaLowThreshold_[e] = f("m_Stamina_LowTresholdPercentage");
-        staminaNormalThreshold_[e] = f("m_Stamina_NormalTresholdPercentage");
-        staminaDrainRunning_[e] = f("m_Stamina_DecreaseSpeedWhenRunning");
-        staminaDrainBash_[e] = f("m_Stamina_DecreaseSpeedWhenHandToHandBash");  // +0x7EC / +0x810
-        staminaDrainPush_[e] = f("m_Stamina_DecreaseSpeedWhenPushBack");        // +0x7F0 / +0x814
-        staminaRefill_[e] = f("m_Stamina_IncreaseSpeedWhenIdle");
-        staminaRefillLow_[e] = f("m_Stamina_IncreaseSpeedWhenIdleAndLow");
-        staminaDelay_[e] = f("m_Stamina_DelayBeforeRefill");
-        staminaDelayLow_[e] = f("m_Stamina_DelayBeforeRefillAndLow");
+    m_HealthMax_Story = tuning.f("m_HealthMax_Story");
+    m_SleepTime = tuning.f("m_SleepTime");
+    m_Fall_ToDeathMinHeight = tuning.f("m_Fall_ToDeathMinHeight");
+    fallHeightFactorInGrab_ = tuning.f("m_Fall_HeightFactorInGrab");
+    m_ViewDetection_OpeningAngleDegree_Max = tuning.f("m_ViewDetection_OpeningAngleDegree_Max");  // +0x8F8
+    m_Fall_DamageFromHeight = curveGet(tuning.key("m_Fall_DamageFromHeight"));
+    m_Crouch_SpeedFactor = tuning.f("m_Crouch_SpeedFactor");
+    m_FoleyWalkFirstMoveTime = tuning.f("m_FoleyWalkFirstMoveSpeed");
+    firstMoveTime_ = tuning.f("m_FoleyWalkFirstMoveTime");
+
+    // The stamina values: each one has its plain field and its "_Easy" one, [0] and [1]
+    const char* difficultySuffix[kDifficultyCount] = {"", "_Easy"};
+    for (int difficulty = 0; difficulty < kDifficultyCount; difficulty++) {
+        auto field = [&](const char* name) {
+            return tuning.f((std::string(name) + difficultySuffix[difficulty]).c_str());
+        };
+
+        staminaLowThreshold_[difficulty] = field("m_Stamina_LowTresholdPercentage");
+        staminaNormalThreshold_[difficulty] = field("m_Stamina_NormalTresholdPercentage");
+        staminaDrainRunning_[difficulty] = field("m_Stamina_DecreaseSpeedWhenRunning");
+        staminaDrainBash_[difficulty] = field("m_Stamina_DecreaseSpeedWhenHandToHandBash");  // +0x7EC / +0x810
+        staminaDrainPush_[difficulty] = field("m_Stamina_DecreaseSpeedWhenPushBack");        // +0x7F0 / +0x814
+        staminaRefill_[difficulty] = field("m_Stamina_IncreaseSpeedWhenIdle");
+        staminaRefillLow_[difficulty] = field("m_Stamina_IncreaseSpeedWhenIdleAndLow");
+        staminaDelay_[difficulty] = field("m_Stamina_DelayBeforeRefill");
+        staminaDelayLow_[difficulty] = field("m_Stamina_DelayBeforeRefillAndLow");
     }
 
-    m_ViewTweaks_RunningStartZoomCurve = curveGet(t.key("m_ViewTweaks_RunningStartZoomCurve"));
-    m_ViewTweaks_RunningEndZoomCurve = curveGet(t.key("m_ViewTweaks_RunningEndZoomCurve"));
+    m_ViewTweaks_RunningStartZoomCurve = curveGet(tuning.key("m_ViewTweaks_RunningStartZoomCurve"));
+    m_ViewTweaks_RunningEndZoomCurve = curveGet(tuning.key("m_ViewTweaks_RunningEndZoomCurve"));
 
     // The weapons' and the push's (docs/gameplay/melee.md 2.3, 3)
-    m_Weapon_FrontKick_Template = t.key("m_Weapon_FrontKick_Template");             // +0x91C
-    m_BackPack_Inventory_Template = t.key("m_BackPack_Inventory_Template");           // +0x914
+    m_Weapon_FrontKick_Template = tuning.key("m_Weapon_FrontKick_Template");      // +0x91C
+    m_BackPack_Inventory_Template = tuning.key("m_BackPack_Inventory_Template");  // +0x914
 
     // m_SpoolableActions (+0xB7C): each one's delay (0.3 s in PC_Actor.reflx); the timers 0
-    for (size_t i = 0; i < 3 && i < actor.arraySize("m_SpoolableActions"); i++)
+    for (size_t i = 0; i < kSpoolableActionCount && i < actor.arraySize("m_SpoolableActions"); i++)
         m_SpoolableActions[i].delay = actor.element("m_SpoolableActions", i).f32Field("delay").value_or(0.0f);
-    pushInvincibility_ = t.f("m_TimePushBack_Invicibility");               // +0x948
-    meleeInvincibility_ = t.f("m_TimeMeleeAttack_Invicibility");           // +0x94C
-    m_Delay_AutoReload = t.f("m_Delay_AutoReload");                          // +0x90C
+
+    pushInvincibility_ = tuning.f("m_TimePushBack_Invicibility");      // +0x948
+    meleeInvincibility_ = tuning.f("m_TimeMeleeAttack_Invicibility");  // +0x94C
+    m_Delay_AutoReload = tuning.f("m_Delay_AutoReload");               // +0x90C
     m_WeaponMinimumHandlingLevelToHaveToLaunchExpertReloadAnims =
-        t.i("m_WeaponMinimumHandlingLevelToHaveToLaunchExpertReloadAnims");  // +0x910
-    m_Footkick_AnimSpeedRatioCurve = curveGet(t.key("m_Footkick_AnimSpeedRatioCurve"));    // +0x83C
-    footkickMinPitch_ = t.f("m_Footkick_MinPitch");                        // +0x82C
-    footkickMaxPitch_ = t.f("m_Footkick_MaxPitch");                        // +0x830
-    footkickBlendSpeed_ = t.f("m_Footkick_BlendSpeed");                    // +0x834
-    aimingHelperBlendSpeed_ = t.f("m_AimingHelper_BlendSpeed");            // +0x8AC
-    noAimingHelperBlendSpeed_ = t.f("m_NoAimingHelper_BlendSpeed");        // +0x8B0
-    noAimRotationFactor_ = t.f("m_AimingHelper_NoAimRotationFactor");      // +0x8B4
-    noAimStrafeFactor_ = t.f("m_AimingHelper_NoAimStrafeFactor");          // +0x8B8
-    snapTime_ = t.f("m_AimingHelper_SnapTime");                            // +0x8BC
-    snapDistance_ = t.f("m_AimingHelper_SnapDistance");                    // +0x8C0
-    hthMove_ = curveGet(t.key("hthCoefFromTime_Move"));                    // +0x4B0
-    hthRotate_ = curveGet(t.key("hthCoefFromTime_Rotate"));                // +0x6AC
-    m_UturnCurveAngularSpeed = curveGet(t.key("m_UturnCurveAngularSpeed"));             // +0x4B8
-    shootMaxInputInteraction_ = t.f("m_Shoot_MaxInputTimeWhenInteraction");        // +0x828
-    footkickMaxInputInteraction_ = t.f("m_Footkick_MaxInputTimeWhenInteraction");  // +0x84C
+        tuning.i("m_WeaponMinimumHandlingLevelToHaveToLaunchExpertReloadAnims");  // +0x910
+
+    // The foot kick, the aiming helper, the hand-to-hand curves, the U-turn and the input windows of the actions
+    m_Footkick_AnimSpeedRatioCurve = curveGet(tuning.key("m_Footkick_AnimSpeedRatioCurve"));  // +0x83C
+    footkickMinPitch_ = tuning.f("m_Footkick_MinPitch");                                      // +0x82C
+    footkickMaxPitch_ = tuning.f("m_Footkick_MaxPitch");                                      // +0x830
+    footkickBlendSpeed_ = tuning.f("m_Footkick_BlendSpeed");                                  // +0x834
+    aimingHelperBlendSpeed_ = tuning.f("m_AimingHelper_BlendSpeed");                          // +0x8AC
+    noAimingHelperBlendSpeed_ = tuning.f("m_NoAimingHelper_BlendSpeed");                      // +0x8B0
+    noAimRotationFactor_ = tuning.f("m_AimingHelper_NoAimRotationFactor");                    // +0x8B4
+    noAimStrafeFactor_ = tuning.f("m_AimingHelper_NoAimStrafeFactor");                        // +0x8B8
+    snapTime_ = tuning.f("m_AimingHelper_SnapTime");                                          // +0x8BC
+    snapDistance_ = tuning.f("m_AimingHelper_SnapDistance");                                  // +0x8C0
+    hthMove_ = curveGet(tuning.key("hthCoefFromTime_Move"));                                  // +0x4B0
+    hthRotate_ = curveGet(tuning.key("hthCoefFromTime_Rotate"));                              // +0x6AC
+    m_UturnCurveAngularSpeed = curveGet(tuning.key("m_UturnCurveAngularSpeed"));              // +0x4B8
+    shootMaxInputInteraction_ = tuning.f("m_Shoot_MaxInputTimeWhenInteraction");              // +0x828
+    footkickMaxInputInteraction_ = tuning.f("m_Footkick_MaxInputTimeWhenInteraction");        // +0x84C
 
     // The HUD's (playable_actor_hud.cpp)
-    m_Aiming_CrosshairActivate = t.b("m_Aiming_CrosshairActivate");  // +0x8C4
-    m_HitScreen_Duration = t.f("m_HitScreen_Duration");              // +0x900
-    m_VomitoScreen_Duration = t.f("m_VomitoScreen_Duration");         // +0x904
-    m_HitIndicators_TemplateObject = t.key("m_HitIndicators_TemplateObject");  // +0x388
-    m_Hit_MoveAnim = curveGet(t.key("m_Hit_MoveAnim"));               // +0xB6C
-    m_ammoIndicator_lowPercentage = t.f("m_ammoIndicator_lowPercentage");     // +0xBAC
-    m_healthbar_lowPercentage = t.f("m_healthbar_lowPercentage");    // +0xBB0
+    m_Aiming_CrosshairActivate = tuning.b("m_Aiming_CrosshairActivate");            // +0x8C4
+    m_HitScreen_Duration = tuning.f("m_HitScreen_Duration");                        // +0x900
+    m_VomitoScreen_Duration = tuning.f("m_VomitoScreen_Duration");                  // +0x904
+    m_HitIndicators_TemplateObject = tuning.key("m_HitIndicators_TemplateObject");  // +0x388
+    m_Hit_MoveAnim = curveGet(tuning.key("m_Hit_MoveAnim"));                        // +0xB6C
+    m_ammoIndicator_lowPercentage = tuning.f("m_ammoIndicator_lowPercentage");      // +0xBAC
+    m_healthbar_lowPercentage = tuning.f("m_healthbar_lowPercentage");              // +0xBB0
 
     // The close headshot's blood (PlayableActorHealth.cpp)
-    m_Headshot_BloodScreen = t.key("m_Headshot_BloodScreen");                // +0xB60
-    m_SpitterScreen = t.key("m_SpitterScreen");                             // +0xB44
+    m_Headshot_BloodScreen = tuning.key("m_Headshot_BloodScreen");  // +0xB60
+    m_SpitterScreen = tuning.key("m_SpitterScreen");                // +0xB44
 
     // The water on the lens (PlayableActorHealth.cpp)
-    m_Water_OnScreen = t.key("m_Water_OnScreen");      // +0xB4C
-    m_Water_FadeInTime = t.f("m_Water_FadeInTime");        // +0xB54
-    m_Water_DurationTime = t.f("m_Water_DurationTime");    // +0xB58
-    m_Water_FadeOutTime = t.f("m_Water_FadeOutTime");      // +0xB5C
-    m_Headshot_ProjectionDistance = t.f("m_Headshot_ProjectionDistance");    // +0xB68
+    m_Water_OnScreen = tuning.key("m_Water_OnScreen");                          // +0xB4C
+    m_Water_FadeInTime = tuning.f("m_Water_FadeInTime");                        // +0xB54
+    m_Water_DurationTime = tuning.f("m_Water_DurationTime");                    // +0xB58
+    m_Water_FadeOutTime = tuning.f("m_Water_FadeOutTime");                      // +0xB5C
+    m_Headshot_ProjectionDistance = tuning.f("m_Headshot_ProjectionDistance");  // +0xB68
 
     // The view tweaks (rabbids::ViewTweakData, 0x48 bytes, registration 0x100EB1E0): index 0's
     // ladder curves (the other profiles fall back to it, 0x100F4220 / 0x100F42D0)
-    const reflx::View vt = actor.element("m_ViewTweaks", 0);
-    if (!vt.valid())
-        Gear::logCoded("Rabbids", Gear::Severity::Error, 9006, "rabbids::PlayableActor: no m_ViewTweaks[0]");
-    Tuning v(vt, "m_ViewTweaks[0]");
-    viewCalibration_ = curveGet(v.key("CalibrationCurve"));
-    aimingHelperSnapSpeed_ = curveGet(v.key("aimingHelperSnapSpeed"));
-    ladderCurves_[0][0] = curveGet(v.key("ladder_ClimbUp_Input_Offset_Hor"));
-    ladderCurves_[0][1] = curveGet(v.key("ladder_ClimbUp_Input_Offset_Ver"));
-    ladderCurves_[1][0] = curveGet(v.key("ladder_ClimbDown_Input_Offset_Hor"));
-    ladderCurves_[1][1] = curveGet(v.key("ladder_ClimbDown_Input_Offset_Ver"));
+    const reflx::View viewTweaks = actor.element("m_ViewTweaks", 0);
+    if (!viewTweaks.valid())
+        Gear::logCoded("Rabbids", Gear::Severity::Error, kLogNoViewTweaks,
+                       "rabbids::PlayableActor: no m_ViewTweaks[0]");
+    Tuning viewTuning(viewTweaks, "m_ViewTweaks[0]");
+    viewCalibration_ = curveGet(viewTuning.key("CalibrationCurve"));
+    aimingHelperSnapSpeed_ = curveGet(viewTuning.key("aimingHelperSnapSpeed"));
+    ladderCurves_[0][0] = curveGet(viewTuning.key("ladder_ClimbUp_Input_Offset_Hor"));
+    ladderCurves_[0][1] = curveGet(viewTuning.key("ladder_ClimbUp_Input_Offset_Ver"));
+    ladderCurves_[1][0] = curveGet(viewTuning.key("ladder_ClimbDown_Input_Offset_Hor"));
+    ladderCurves_[1][1] = curveGet(viewTuning.key("ladder_ClimbDown_Input_Offset_Ver"));
 
-    // The torch
-    m_displayFlashLight = t.b("m_displayFlashLight");
-    m_flashLightTemplate = t.key("m_flashLightTemplate");
-    offsetPos_[0] = t.v("m_flashLight_OffsetPos");
-    offsetRotations_[0] = t.v("m_flashLight_OffsetRotations");
-    blendCoef_[0] = t.f("m_flashLight_BlendCoef");
-    offsetPos_[1] = t.v("m_flashLight_OffsetPos_Third");
-    offsetRotations_[1] = t.v("m_flashLight_OffsetRotations_Third");
-    blendCoef_[1] = t.f("m_flashLight_BlendCoef_Third");
-    auto curves = [&](const char* name, MathCurve** out, size_t count) {
-        const size_t n = actor.arraySize(name);
-        if (n != count)
-            Gear::logCoded("Rabbids", Gear::Severity::Warning, 9006,
-                           "rabbids::PlayableActor: %s has %zu curves, expected %zu", name, n, count);
-        for (size_t i = 0; i < count && i < n; i++)
+    // The torch: [0] the first person's offset and blend, [1] the third person's
+    m_displayFlashLight = tuning.b("m_displayFlashLight");
+    m_flashLightTemplate = tuning.key("m_flashLightTemplate");
+    offsetPos_[0] = tuning.v("m_flashLight_OffsetPos");
+    offsetRotations_[0] = tuning.v("m_flashLight_OffsetRotations");
+    blendCoef_[0] = tuning.f("m_flashLight_BlendCoef");
+    offsetPos_[1] = tuning.v("m_flashLight_OffsetPos_Third");
+    offsetRotations_[1] = tuning.v("m_flashLight_OffsetRotations_Third");
+    blendCoef_[1] = tuning.f("m_flashLight_BlendCoef_Third");
+
+    // A curve array of the actor's: the first `count` curves, with a warning when the data holds another number
+    auto readCurves = [&](const char* name, MathCurve** out, size_t count) {
+        const size_t found = actor.arraySize(name);
+        if (found != count)
+            Gear::logCoded("Rabbids", Gear::Severity::Warning, kLogFlashLightCurveCount,
+                           "rabbids::PlayableActor: %s has %zu curves, expected %zu", name, found, count);
+        for (size_t i = 0; i < count && i < found; i++)
             if (auto key = actor.keyElement(name, i)) out[i] = curveGet(*key);
     };
 
-    curves("m_flashLight_BlinkCurve", m_flashLight_BlinkCurve, 10);
-    curves("m_flashLight_CinematicCurve", m_flashLight_CinematicCurve, 10);
-    curves("m_flashLight_JammerCurve", m_flashLight_JammerCurve, 3);
-    fadeInCurve_ = curveGet(t.key("m_flashLight_FadeInCurve"));
-    fadeOutCurve_ = curveGet(t.key("m_flashLight_FadeOutCurve"));
-    m_flashLight_BatterieConsumeSpeed = t.f("m_flashLight_BatterieConsumeSpeed");
-    consumeSpeedLowBeam_ = t.f("m_flashLight_BatterieConsumeSpeedLowBeam");
-    highBeamToggleHoldTime_ = t.f("m_flashLight_HighBeamToggleHoldTime");
-    m_flashLight_BatterieFillinSpeed = t.f("m_flashLight_BatterieFillinSpeed");
-    m_flashLight_BatterieTimeout = t.f("m_flashLight_BatterieTimeout");
-    m_flashLight_BatterieMinToBlink = t.f("m_flashLight_BatterieMinToBlink");
-    m_flashLight_BatterieBlink = curveGet(t.key("m_flashLight_BatterieBlink"));
-    m_flashLight_BatterieMinToOrange = t.f("m_flashLight_BatterieMinToOrange");  // (the inventory screen's, 0x101FCFD0)
+    readCurves("m_flashLight_BlinkCurve", m_flashLight_BlinkCurve, kBlinkCurveCount);
+    readCurves("m_flashLight_CinematicCurve", m_flashLight_CinematicCurve, kCinematicCurveCount);
+    readCurves("m_flashLight_JammerCurve", m_flashLight_JammerCurve, kJammerCurveCount);
+    fadeInCurve_ = curveGet(tuning.key("m_flashLight_FadeInCurve"));
+    fadeOutCurve_ = curveGet(tuning.key("m_flashLight_FadeOutCurve"));
+    m_flashLight_BatterieConsumeSpeed = tuning.f("m_flashLight_BatterieConsumeSpeed");
+    consumeSpeedLowBeam_ = tuning.f("m_flashLight_BatterieConsumeSpeedLowBeam");
+    highBeamToggleHoldTime_ = tuning.f("m_flashLight_HighBeamToggleHoldTime");
+    m_flashLight_BatterieFillinSpeed = tuning.f("m_flashLight_BatterieFillinSpeed");
+    m_flashLight_BatterieTimeout = tuning.f("m_flashLight_BatterieTimeout");
+    m_flashLight_BatterieMinToBlink = tuning.f("m_flashLight_BatterieMinToBlink");
+    m_flashLight_BatterieBlink = curveGet(tuning.key("m_flashLight_BatterieBlink"));
+    m_flashLight_BatterieMinToOrange =
+        tuning.f("m_flashLight_BatterieMinToOrange");  // (the inventory screen's, 0x101FCFD0)
     flashLightUser_.actor = this;
 }
 
@@ -232,9 +327,11 @@ void PlayableActor::teardown() {
         if (OBJ* torch = ai.SCR_ObjRefResolve(flashLightRef_)) ai.OBJ_DestroyRequest(torch);
         flashLightRef_ = nullptr;
         flashLight_ = nullptr;
-        for (MDF*& l : highLights_) l = nullptr;  // +0xE88..+0xE90
-        lowLights_[0] = nullptr;  // +0xE94
+
+        for (MDF*& light : highLights_) light = nullptr;  // +0xE88..+0xE90
+        lowLights_[0] = nullptr;          // +0xE94
     }
+
 
     forcedMove_.reset();  // +0x1010
     g_ai_EngineInterface->worldCallbacksRemove(modifier);  // vt+0x58
@@ -251,9 +348,9 @@ void PlayableActor::init() {
     // before any behaviour starts)
     maxHealth_ = m_HealthMax_Story;
     healthSet(maxHealth(), false, false);
-    g_AIFunctionTable->OBJ_ControlSet(object, 0x40000, 0);
+    g_AIFunctionTable->OBJ_ControlSet(object, kControlFlagActor, 0);
     flashLightCreate();
-    behaviours_.maskSet(0xBF);
+    behaviours_.maskSet(kBehaviourChannelMask);
 }
 
 void PlayableActor::start() {
@@ -305,9 +402,10 @@ void PlayableActor::update(f32 dt) {
     grabLevelUpdate();
 
     // m_SpoolableActions' running timers counted down to 0
-    for (SpoolableAction& s : m_SpoolableActions)
-        if (0.0f < s.timer) s.timer = s.timer - dt < 0.0f ? 0.0f : s.timer - dt;
-    weaponRenderFollow();  // +0xE58: the weapon hidden while list 1013 is live
+    for (SpoolableAction& spoolable : m_SpoolableActions)
+        if (0.0f < spoolable.timer) spoolable.timer = spoolable.timer - dt < 0.0f ? 0.0f : spoolable.timer - dt;
+
+    weaponRenderFollow();    // +0xE58: the weapon hidden while list 1013 is live
     armsDepthRangeFollow();  // the actor's puppet's depth range made the weapon in use's (0x100DBFC7)
     armsStart();
     interactionFrameUpdate();  // the vt+0x48's end: the corpse loot's frame put back (0x100DB340)
@@ -325,8 +423,8 @@ void PlayableActor::update(f32 dt) {
     setupPuppets();
     headshotBloodUpdate();
     waterScreenUpdate(dt);  // 0x100E5300 (the water on the lens, then the water curtain)
-    spitScreenUpdate();  // 0x100E2EE0
-    burnUpdate(dt);  // 0x100E1260
+    spitScreenUpdate();     // 0x100E2EE0
+    burnUpdate(dt);         // 0x100E1260
     commandResolve();
 }
 
@@ -341,22 +439,22 @@ void PlayableActor::lookReset(bool on) {
     // vt+0x60 (0x100E1670): the puppet's (vt+0x94(0): itself) look at the actor's sight
     // (OBJ_SightGet), Z up, the pitch 0 (vt+0x108)
     if (!on || !puppet_) return;
-    Gear::Vec3 s;
-    g_AIFunctionTable->OBJ_SightGet(object, &s);
-    puppet()->lookSet(s, {0.0f, 0.0f, 1.0f}, 0.0f);
+    Gear::Vec3 sight;
+    g_AIFunctionTable->OBJ_SightGet(object, &sight);
+    puppet()->lookSet(sight, {0.0f, 0.0f, 1.0f}, 0.0f);
 }
 
 void PlayableActor::setGait(int gait) {
     HumanPuppet& puppet = *this->puppet();
 
     // 0x100E0780: the running zoom's curve follows the gait
-    if (gait == 1) {
-        if (puppet.gait() != 1 && m_ViewTweaks_RunningStartZoomCurve != zoomCurve_) {
+    if (gait == kGaitRun) {
+        if (puppet.gait() != kGaitRun && m_ViewTweaks_RunningStartZoomCurve != zoomCurve_) {
             zoomCurve_ = m_ViewTweaks_RunningStartZoomCurve;
             zoomT_ = 0;
             zoomRate_ = 1;
         }
-    } else if (puppet.gait() == 1) {
+    } else if (puppet.gait() == kGaitRun) {
         // The zoom out starts where the zoom in got to
         // FUN_100DCDC0
         const f32 done = zoomCurve_ ? zoomT_ / g_AIFunctionTable->MTH_FloatCurveMaxXGet(zoomCurve_) : 1.0f;
@@ -377,21 +475,22 @@ void PlayableActor::setGait(int gait) {
 void PlayableActor::updateStamina(int kind, f32 dt) {
     // 0x100E0870: 0 running, 1 push-back (the shove, behaviour 0x2B), 2 hand-to-hand bash (the
     // swing, 0x3F), 3 refill
-    const int e = profileEasy() ? 1 : 0;  // 0x101BD080, tested by each stamina value
+    const int difficulty = profileEasy() ? 1 : 0;  // 0x101BD080, tested by each stamina value
     f32 delta = 0;
-    if (kind == 0) {
+
+    if (kind == kStaminaRunning) {
         // (With bit 6 of the game flags' [DAT_10379E8C+0x10CC]+0x84 set, a drain is cancelled while
         // 0x102DB5C0's object has +0x4CC > 0. [I] The game flags are taken as 0, as the torch's:
         // docs/deviations.md T12.)
-        delta = -(staminaDrainRunning_[e] * dt);
-    } else if (kind == 1) {
-        delta = -(staminaDrainPush_[e] * dt);  // 0x100E0BA0
-    } else if (kind == 2) {
-        delta = -(staminaDrainBash_[e] * dt);  // 0x100E0B50
-    } else if (kind == 3) {
+        delta = -(staminaDrainRunning_[difficulty] * dt);
+    } else if (kind == kStaminaPushBack) {
+        delta = -(staminaDrainPush_[difficulty] * dt);  // 0x100E0BA0
+    } else if (kind == kStaminaHandToHandBash) {
+        delta = -(staminaDrainBash_[difficulty] * dt);  // 0x100E0B50
+    } else if (kind == kStaminaRefill) {
         if (refillDelay_ <= 0.0f) {
             // (vt+0x12C first: 0x100DF6B0, which returns the actor and does nothing)
-            delta = (staminaLow_ ? staminaRefillLow_[e] : staminaRefill_[e]) * dt;  // FUN_100E0CD0
+            delta = (staminaLow_ ? staminaRefillLow_[difficulty] : staminaRefill_[difficulty]) * dt;  // FUN_100E0CD0
         } else {
             // At stamina 0, once until reset (+0xC51): 0x100E22F0 queues m_Rumble_Stamina.
             // The shipped PC descriptor is mode 0 with a null curve, so 0x102BE6B0 discards it.
@@ -409,28 +508,38 @@ void PlayableActor::updateStamina(int kind, f32 dt) {
 
 void PlayableActor::applyStamina(f32 delta) {
     // 0x100E09F0
-    const int e = profileEasy() ? 1 : 0;  // 0x101BD080
-    f32 st = delta + stamina_;
-    if (st < 0.0f) st = 0.0f;
-    if (1.0f - st < 0.0f) st = 1.0f;
-    stamina_ = st;
+    const int difficulty = profileEasy() ? 1 : 0;  // 0x101BD080
+
+    f32 clamped = delta + stamina_;
+    if (clamped < 0.0f) clamped = 0.0f;
+    if (1.0f - clamped < 0.0f) clamped = 1.0f;
+    stamina_ = clamped;
 
     // m_CheatMode_StaminaUnlimited ([DAT_10379E8C]+0x1074, off in retail) keeps the stamina at 1
     if (cheatStaminaUnlimited()) stamina_ = 1.0f;
 
     // A drain restarts the refill's delay, the low one when the stamina was already low; +0xC58
     // keeps the stamina it left (read elsewhere, not mirrored)
-    if (delta < 0.0f) refillDelay_ = staminaLow_ ? staminaDelayLow_[e] : staminaDelay_[e];  // FUN_100E0C40
+    if (delta < 0.0f)
+        refillDelay_ = staminaLow_ ? staminaDelayLow_[difficulty] : staminaDelay_[difficulty];  // FUN_100E0C40
     if (!staminaLow_) {
-        if (stamina_ <= staminaLowThreshold_[e]) staminaLow_ = true;
+        if (stamina_ <= staminaLowThreshold_[difficulty]) staminaLow_ = true;
     } else {
-        if (staminaNormalThreshold_[e] <= stamina_) staminaLow_ = false;
+        if (staminaNormalThreshold_[difficulty] <= stamina_) staminaLow_ = false;
     }
 
     // The Stamina switch variable (10, global): 0 at >= 0.5, 1 at >= 0.2, 2 at >= 0.1, else 3
     // (slib::ai vt+0x4C with no owner). No sound the player plays reads it.
-    constexpr i32 kStaminaSwitch = 10;
-    const i32 band = 0.5f <= stamina_ ? 0 : 0.2f <= stamina_ ? 1 : stamina_ < 0.1f ? 3 : 2;
+    i32 band;
+    if (kStaminaBandNormal <= stamina_)
+        band = 0;
+    else if (kStaminaBandTired <= stamina_)
+        band = 1;
+    else if (stamina_ < kStaminaBandWinded)
+        band = 3;
+    else
+        band = 2;
+
     g_slib_ai->switchSet(nullptr, kStaminaSwitch, band);
 }
 
@@ -441,28 +550,31 @@ void PlayableActor::updateRunningZoom(f32 dt) {
     CAM_PlayableActorCamera& camera = *camera_;
 
     // 0x100DCE10: the camera's zoom (cam +0x34 = 1/z) follows the curve at most π per second
-    const f32 z = 1.0f / camera.zoom;
+    const f32 currentScale = 1.0f / camera.zoom;
     f32 target = 1.0f;
     if (zoomCurve_) {
         const f32 maxX = g_AIFunctionTable->MTH_FloatCurveMaxXGet(zoomCurve_);
-        f32 t = zoomRate_ * dt + zoomT_;
-        if (maxX - t < 0.0f) t = maxX;
-        zoomT_ = t;
-        target = g_AIFunctionTable->MTH_FloatCurve(zoomCurve_, t);
+
+        f32 curveTime = zoomRate_ * dt + zoomT_;
+        if (maxX - curveTime < 0.0f) curveTime = maxX;
+        zoomT_ = curveTime;
+
+        target = g_AIFunctionTable->MTH_FloatCurve(zoomCurve_, curveTime);
         const f32 end = g_AIFunctionTable->MTH_FloatCurve(zoomCurve_, maxX);
+
         bool keep;
         if (end <= target) {
-            if (target <= z) goto use;
-            keep = z < end;
+            if (target <= currentScale) goto use;
+            keep = currentScale < end;
         } else {
-            if (z <= target) goto use;
-            keep = end < z;
+            if (currentScale <= target) goto use;
+            keep = end < currentScale;
         }
 
-        if (!keep && end != z) target = z;
+        if (!keep && end != currentScale) target = currentScale;
     }
 use:
-    camera.zoom = 1.0f / moveToward(z, target, dt * 3.1415927f);
+    camera.zoom = 1.0f / moveToward(currentScale, target, dt * kZoomMaxSpeed);
 }
 #pragma clang fp contract(off)
 
@@ -476,18 +588,18 @@ void PlayableActor::armsStart() {
     // the table's factory, 0x1025D300, else the class made in place, vtable 0x1031A730;
     // docs/gameplay/water.md 4); else, unless 0x58 runs, 0x13 (the arms' with channel 0x40, which
     // the mask leaves out) or else 0x12 when it may start; the handle released at once
-    BehaviourHandle h;
-    const Puppet* main = puppet() ? puppet()->puppetOfKind(0) : nullptr;
-    if (main && main->waterDepthOver(1.2f)) {
-        if (canDo(0x58, false)) startDirect(h, behaviourCreate(0x58));
+    BehaviourHandle handle;
+    const Puppet* mainPuppet = puppet() ? puppet()->puppetOfKind(kPuppetKindMain) : nullptr;
+    if (mainPuppet && mainPuppet->waterDepthOver(kDeepWaterDepth)) {
+        if (canDo(kBehaviourDeepWater, false)) startDirect(handle, behaviourCreate(kBehaviourDeepWater));
         return;
     }
 
-    if (isRunning(0x58)) return;
-    if (canDo(0x13, false)) {
-        startDirect(h, behaviourCreate(0x13));
-    } else if (canDo(0x12, false)) {
-        startDirect(h, std::make_unique<BehaviourArms>());  // 0x100D8510
+    if (isRunning(kBehaviourDeepWater)) return;
+    if (canDo(kBehaviourArmsAim, false)) {
+        startDirect(handle, behaviourCreate(kBehaviourArmsAim));
+    } else if (canDo(kBehaviourArms, false)) {
+        startDirect(handle, std::make_unique<BehaviourArms>());  // 0x100D8510
     }
 }
 
@@ -496,12 +608,14 @@ void PlayableActor::burnUpdate(f32 dt) {
     // third-person puppet's FX item 0, not an invented screen-space overlay.
     // The timer stops counting once dead; incoming 0x200 pafs rearm it to 3 s.
     if (healthOf(false) > 0) burnTime_ = std::max(0.0f, burnTime_ - dt);
-    auto* third = puppet_ ? dynamic_cast<HumanPuppetThird*>(puppet_->puppetOfKind(2)) : nullptr;
-    if (!third || third->fxItemRunning(0) == (burnTime_ > 0)) return;
+
+    auto* third = puppet_ ? dynamic_cast<HumanPuppetThird*>(puppet_->puppetOfKind(kPuppetKindThird)) : nullptr;
+    if (!third || third->fxItemRunning(kBurnFxItem) == (burnTime_ > 0)) return;
+
     if (burnTime_ > 0)
-        third->fxItemStart(0);  // 0x1007E9E0
+        third->fxItemStart(kBurnFxItem);  // 0x1007E9E0
     else
-        third->fxItemStop(0);  // 0x1007EAB0
+        third->fxItemStop(kBurnFxItem);  // 0x1007EAB0
 }
 
 // rabbids::PlayableActor's breath (0x100E0D60, every frame from vt+0x48 0x100DB340, right after
@@ -515,21 +629,23 @@ namespace {
 // multi-player on MC_State (variable 7: 0 Normal, 1 Stress), a global variable only the enemy
 // manager sets (0x10292D70)
 constexpr i32 kVoiceKit = 1;
-constexpr i32 kRunBreath = 0;  // ONO_RUN_BREATH_M*.smp
-constexpr i32 kRunCollision = 1;  // ONO_RUN_COLLISION_SRVM*.smp
-constexpr i32 kRecoveryBreath = 2;  // ONO_RUN_BREATREC_SRVM*.smp
-constexpr i32 kAnxious = 4;  // ONO_ISANXIOUS
+constexpr i32 kRunBreath = 0;        // ONO_RUN_BREATH_M*.smp
+constexpr i32 kRunCollision = 1;     // ONO_RUN_COLLISION_SRVM*.smp
+constexpr i32 kRecoveryBreath = 2;   // ONO_RUN_BREATREC_SRVM*.smp
+constexpr i32 kAnxious = 4;          // ONO_ISANXIOUS
+constexpr i32 kNoItem = -1;          // the breath's item when nothing should play
 constexpr u32 kStaminaParam = 0x73;  // instance parameter 5 (0x6E + 5): the run breath's Vol_Stamina.crv
-constexpr i64 kWallReport = 1;  // DYN report type mask: wall
-constexpr i64 kReportNormal = 0, kReportPoint = 3;  // DYN_ReportGetV's fields
+constexpr i64 kWallReport = 1;       // DYN report type mask: wall
+constexpr i64 kReportNormal = 0;     // DYN_ReportGetV's field: the report's normal
+constexpr i64 kReportPoint = 3;      // DYN_ReportGetV's field: the report's point
 }  // namespace
 
 void PlayableActor::breathe() {
     // 0x100E0D60
-    i32 item = -1;
+    i32 item = kNoItem;
     if (staminaLow_) {
         item = kRecoveryBreath;
-    } else if (puppet_ && puppet()->gait() == 1) {
+    } else if (puppet_ && puppet()->gait() == kGaitRun) {
         // Running: the puppet's vt+0x90 (0x100DF6B0, the puppet itself) and its gait (vt+0x1A4,
         // +0x2B0), which the run behaviour set on entry, last frame
         item = kRunBreath;
@@ -545,7 +661,7 @@ void PlayableActor::breathe() {
         wallBumped_ = false;
     }
 
-    if (item == -1) {
+    if (item == kNoItem) {
         // Full stamina and not running, or the breath ended: the list stopped (0x1025C080 -> the
         // puppet's 0x10274FF0 -> 0x1003A440: what plays stopped when it holds an item, the item
         // forgotten)
@@ -568,7 +684,7 @@ void PlayableActor::runCollision() {
     // vt+0x2C, below −0.95) at more than 0.3 m above its feet (the report's point, less its
     // object's position, vt+0x18), voice item 1 into a local tracked list (0x1000D3F0(0, 0))
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    const Puppet* first = puppet()->puppetOfKind(0);
+    const Puppet* first = puppet()->puppetOfKind(kPuppetKindMain);
     MDF* dyn = first ? first->dyn() : nullptr;
 
     if (ai.DYN_HasWallReport(dyn) == 0) {
@@ -577,13 +693,16 @@ void PlayableActor::runCollision() {
     }
 
     if (wallBumped_) return;
+
     Gear::Vec3 normal, point;
     ai.DYN_ReportGetV(dyn, 0, kWallReport, kReportNormal, &normal);
     ai.DYN_ReportGetV(dyn, 0, kWallReport, kReportPoint, &point);
-    const Gear::Vec3 s = first->sight();
-    const f32 facing = (normal.x * s.x + normal.y * s.y) + normal.z * s.z;
-    if (!(facing < -0.95f)) return;
-    if (!(0.3f < point.z - first->position().z)) return;
+
+    const Gear::Vec3 sight = first->sight();
+    const f32 facing = (normal.x * sight.x + normal.y * sight.y) + normal.z * sight.z;
+    if (!(facing < kHeadOnFacing)) return;
+    if (!(kWallMinHeight < point.z - first->position().z)) return;
+
     SoundInstanceList list{{0}, 0};
     playSound(kRunCollision, list, -1, -1, kVoiceKit);
     wallBumped_ = true;
@@ -596,9 +715,12 @@ void PlayableActor::enemyAttackFeedback(const Entity& enemy) {
     // m_Stimuli_EnemyAttackFeedbackDistance (+0x8D4) to the actor's (3D, squared)
 #pragma clang fp contract(off)
     if (anxious_) return;
-    const Gear::Vec3 e = enemy.object->posGet();  // its object's vt+0x18
-    const Gear::Vec3 a = object->posGet();
-    const f32 dx = a.x - e.x, dy = a.y - e.y, dz = a.z - e.z;
+
+    const Gear::Vec3 enemyPos = enemy.object->posGet();  // its object's vt+0x18
+    const Gear::Vec3 actorPos = object->posGet();
+    const f32 dx = actorPos.x - enemyPos.x;
+    const f32 dy = actorPos.y - enemyPos.y;
+    const f32 dz = actorPos.z - enemyPos.z;
 
     if (dy * dy + dx * dx + dz * dz < m_Stimuli_EnemyAttackFeedbackDistance * m_Stimuli_EnemyAttackFeedbackDistance)
         anxious_ = true;
@@ -612,6 +734,7 @@ void PlayableActor::anxiousVoice() {
         playSound(kAnxious, anxiousSounds_, -1, -1, kVoiceKit);
     else if (puppet_)
         soundListStop(anxiousSounds_);
+
     anxious_ = false;
 }
 
@@ -625,15 +748,15 @@ OBJ* resolve(OBJRef* ref) { return ref ? g_AIFunctionTable->SCR_ObjRefResolve(re
 void PlayableActor::attackedLoad(const reflx::View& actor) {
     // +0x944 m_TimeAfterGrab_Invicibility (0x100E88A0); the init (0x100E7351) starts the time since
     // the last grab (+0xE60) at it, so the player may be attacked at once
-    Tuning t(actor, kClassName);
-    m_TimeAfterGrab_Invicibility = t.f("m_TimeAfterGrab_Invicibility");
+    Tuning tuning(actor, kClassName);
+    m_TimeAfterGrab_Invicibility = tuning.f("m_TimeAfterGrab_Invicibility");
     sinceGrab_ = m_TimeAfterGrab_Invicibility;
 
     // m_grabBiteParams (+0x934)
-    const size_t n = actor.arraySize("m_grabBiteParams");
-    for (size_t i = 0; i < n; ++i) {
-        Tuning e(actor.element("m_grabBiteParams", i), "rabbids::PlayableActor::GrabBiteParams");
-        grabBiteParams_.push_back({e.f("m_timeToReturnToPreviousLevel"), e.b("m_displayBloodScreen")});
+    const size_t count = actor.arraySize("m_grabBiteParams");
+    for (size_t i = 0; i < count; ++i) {
+        Tuning params(actor.element("m_grabBiteParams", i), "rabbids::PlayableActor::GrabBiteParams");
+        grabBiteParams_.push_back({params.f("m_timeToReturnToPreviousLevel"), params.b("m_displayBloodScreen")});
     }
 }
 
@@ -641,9 +764,10 @@ void PlayableActor::grabLetGo() {
     // 0x100F9B20's part: +0xE4E = 1; the grabber's reference released (+0xE50); +0xE5C = min(+0xE5C
     // + 1, the count − 1) (unsigned: with no params, + 1); +0xE60 = 0
     grabber_ = nullptr;
+
     const u32 last = u32(grabBiteParams_.size()) - 1u;
-    const u32 up = grabLevel_ + 1u;
-    grabLevel_ = up < last ? up : last;
+    const u32 raised = grabLevel_ + 1u;
+    grabLevel_ = raised < last ? raised : last;
     sinceGrab_ = 0.0f;
 }
 
@@ -651,26 +775,28 @@ void PlayableActor::grabLevelUpdate() {
     // 0x100DB340 (0x100DBDC4..0x100DBE81)
     const u32 count = u32(grabBiteParams_.size());
     if (grabLevel_ != 0 && attackable(nullptr)) {  // 0x100DCF70(0)
-        const f32 t = grabLevel_ < count ? grabBiteParams_[grabLevel_].returnTime : 0.0f;
-        if (t < sinceGrab_) {
+        const f32 returnTime = grabLevel_ < count ? grabBiteParams_[grabLevel_].returnTime : 0.0f;
+        if (returnTime < sinceGrab_) {
             grabLevel_ = grabLevel_ - 1u;
             if (grabLevel_ >= count || !grabBiteParams_[grabLevel_].bloodScreen) hitScreenTimer_ = 0.0f;  // +0xD74
         }
     }
 
-    if (grabLevel_ < count && grabBiteParams_[grabLevel_].bloodScreen && hitScreenTimer_ < 10.0f)
-        hitScreenTimer_ = 10.0f;
+    if (grabLevel_ < count && grabBiteParams_[grabLevel_].bloodScreen && hitScreenTimer_ < kHitScreenHold)
+        hitScreenTimer_ = kHitScreenHold;
 }
 
 bool PlayableActor::attackable(OBJ* zombie) const {
     // 0x100DCF70 (the immunity, 0x10273FC0, the actor's puppet's kind 0: vt+0x94(0), either person's)
     bool ok = !held_;
-    OBJ* g = grabber();
-    OBJ* p = puncher();
+    OBJ* currentGrabber = grabber();
+    OBJ* currentPuncher = puncher();
 
-    if ((g || p) && zombie) ok = ok && (g == zombie || p == zombie);
+    if ((currentGrabber || currentPuncher) && zombie) ok = ok && (currentGrabber == zombie || currentPuncher == zombie);
     ok = ok && m_TimeAfterGrab_Invicibility <= sinceGrab_;
-    if (const Puppet* first = puppet_ ? puppet()->puppetOfKind(0) : nullptr) ok = ok && !first->pafImmune();
+    if (const Puppet* first = puppet_ ? puppet()->puppetOfKind(kPuppetKindMain) : nullptr)
+        ok = ok && !first->pafImmune();
+
     return ok;
 }
 
@@ -692,23 +818,29 @@ void PlayableActor::avoidWindowOpen() {
     // 5 (the controller's +0x2C54)
     avoided_ = false;
     avoidWindow_ = true;
-    const i32 icon = (player_ && player_->controller && player_->controller->inputType() == 1) ? 4 : 5;
-    if (Hud* hud = gameHud()) hud->activeTextSet(true, "Avoid", icon);
+    const i32 icon = (player_ && player_->controller && player_->controller->inputType() == kInputTypeKeyboard)
+                         ? kAvoidIconKeyboard
+                         : kAvoidIconPad;
+
+    if (Hud* hud = gameHud()) hud->activeTextSet(true, kAvoidText, icon);
 }
 
 void PlayableActor::avoidWindowClose() {
     // 0x100DF170
     avoided_ = false;
     avoidWindow_ = false;
-    const i32 icon = (player_ && player_->controller && player_->controller->inputType() == 1) ? 4 : 5;
-    if (Hud* hud = gameHud()) hud->activeTextSet(false, "Avoid", icon);
+    const i32 icon = (player_ && player_->controller && player_->controller->inputType() == kInputTypeKeyboard)
+                         ? kAvoidIconKeyboard
+                         : kAvoidIconPad;
+
+    if (Hud* hud = gameHud()) hud->activeTextSet(false, kAvoidText, icon);
 }
 
 bool PlayableActor::avoidTake() {
     // 0x100DF320, 0x100E2460(0)
-    const bool r = avoided_;
+    const bool wasAvoided = avoided_;
     avoided_ = false;
-    return r;
+    return wasAvoided;
 }
 
 }  // namespace Rabbids

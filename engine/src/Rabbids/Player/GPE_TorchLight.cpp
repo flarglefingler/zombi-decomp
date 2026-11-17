@@ -6,14 +6,21 @@
 #include "Rabbids/Triggers/methods.h"
 #include "Rabbids/Reflection/Tuning.h"
 
-// GPE_TorchLight (source): see the parts below.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   GPE_TorchLight.cpp                    (no class of its own)
+// GPE_TorchLight: the halo and the lens flare of the third-person flashlight (class comment in
+// GPE_TorchLight.h). The constructor reads the reflected fields, init() replaces the two effect templates
+// with the shipped ones and hooks the ApplyOff and BeforeDestroy callbacks, update() makes the two effects
+// once and then follows the flashlight's high beam, and methodsRegister() exposes the three callbacks
+// (ApplyOff_CB, RenderOff_CB, BeforeDestroy_CB) to the data. docs/player.md, Flashlight.
+// Was: GPE_TorchLight.cpp, torch_light.cpp
 
 namespace Rabbids {
 
 namespace {
+
+// The shipped effect templates that init() and update() fall back to (0x101807C0): the object keys of
+// the third-person torch's halo and of its lens flare.
+constexpr u32 kTorchHaloTemplate = 0x5800ACBA;
+constexpr u32 kTorchFlareTemplate = 0x5800ACC5;
 
 OBJ* resolve(OBJRef* ref) { return ref ? g_AIFunctionTable->SCR_ObjRefResolve(ref) : nullptr; }
 
@@ -21,19 +28,21 @@ OBJ* resolve(OBJRef* ref) { return ref ? g_AIFunctionTable->SCR_ObjRefResolve(re
 
 GPE_TorchLight::GPE_TorchLight(const reflx::View& values) {
     // 0x10180960: the reflected fields; 0x1017FF00 clears the copies and lit flag.
-    const Tuning t(values, kClassName);
-    haloTemplate_ = t.key("m_VFXThird_Halo");
-    flareTemplate_ = t.key("m_VFXThird_LensFlare");
-    offset_ = t.v("m_Fx_offset");
+    const Tuning tuning(values, kClassName);
+    haloTemplate_ = tuning.key("m_VFXThird_Halo");
+    flareTemplate_ = tuning.key("m_VFXThird_LensFlare");
+    offset_ = tuning.v("m_Fx_offset");
 }
 
 void GPE_TorchLight::init() {
     // 0x101807C0 overrides the reflected templates with these two shipped resources.
     lit_ = false;
-    haloTemplate_ = 0x5800ACBA;
-    flareTemplate_ = 0x5800ACC5;
+    haloTemplate_ = kTorchHaloTemplate;
+    flareTemplate_ = kTorchFlareTemplate;
+
     g_ai_EngineInterface->callbackRemove(modifier, ai::kCallbackApplyOff, modifier, &applyOff);
     g_ai_EngineInterface->callbackAdd(modifier, ai::kCallbackApplyOff, modifier, &applyOff);
+
     g_ai_EngineInterface->callbackRemove(modifier, ai::kCallbackBeforeDestroy, modifier, &beforeDestroy);
     g_ai_EngineInterface->callbackAdd(modifier, ai::kCallbackBeforeDestroy, modifier, &beforeDestroy);
 }
@@ -44,10 +53,11 @@ void GPE_TorchLight::update(f32) {
     Player* player = manager ? manager->player(0) : nullptr;
     PlayableActor* actor = player ? player->actor : nullptr;
     Puppet* puppet = actor && actor->puppet() ? actor->puppet()->puppetOfKind(0) : nullptr;
-    const auto& ai = *g_AIFunctionTable;
+    const auto& aiTable = *g_AIFunctionTable;
 
-    if (!puppet || ai.OBJ_OwnerGet(object) != puppet->object) return;
+    if (!puppet || aiTable.OBJ_OwnerGet(object) != puppet->object) return;
 
+    // Both effects exist: show them with the flashlight's high beam.
     const bool lit = actor->flashLightHighLit();
     OBJ* halo = resolve(halo_);
     OBJ* flare = resolve(flare_);
@@ -56,40 +66,49 @@ void GPE_TorchLight::update(f32) {
         lit_ = lit;
         halo->controlRenderSet(lit_);
         flare->controlRenderSet(lit_);
+
         return;
     }
 
+    // Neither effect exists yet: make both from their templates at the torch, facing along its sight.
     OBJ* haloModel = g_ai_EngineInterface->objectGet(haloTemplate_);
     OBJ* flareModel = g_ai_EngineInterface->objectGet(flareTemplate_);
+
     if (!halo && !flare && haloModel && flareModel) {
         g_ai_EngineInterface->callbackRemove(modifier, ai::kCallbackApplyOff, modifier, &applyOff);
         g_ai_EngineInterface->callbackAdd(modifier, ai::kCallbackApplyOff, modifier, &applyOff);
+
         Gear::Mat4 matrix;
         object->matrixGetM44(&matrix);
         const Gear::Vec3 position = matrix.transformPoint(offset_);
         const Gear::Vec3 sight = object->sightGet() * -1.0f;
         const Gear::Vec3 bank{matrix.at(0, 2), matrix.at(1, 2), matrix.at(2, 2)};
 
-        halo = ai.OBJ_DuplicatePosSet(haloModel, &position);
-        halo_ = ai.OBJ_ObjRefGet(halo);
+        halo = aiTable.OBJ_DuplicatePosSet(haloModel, &position);
+        halo_ = aiTable.OBJ_ObjRefGet(halo);
         halo->sightBankingSet(&sight, &bank);
-        flare = ai.OBJ_DuplicatePosSet(flareModel, &position);
-        flare_ = ai.OBJ_ObjRefGet(flare);
+
+        flare = aiTable.OBJ_DuplicatePosSet(flareModel, &position);
+        flare_ = aiTable.OBJ_ObjRefGet(flare);
         flare->sightBankingSet(&sight, &bank);
-        ai.OBJ_HieSetFather(halo, object);
-        ai.OBJ_HieSetFather(flare, object);
+
+        aiTable.OBJ_HieSetFather(halo, object);
+        aiTable.OBJ_HieSetFather(flare, object);
+
         lit_ = lit;
         halo->controlRenderSet(lit_);
         flare->controlRenderSet(lit_);
-        actor->torchHaloSet(halo_);   // 0x101806C0: +0xF5C
-        actor->torchFlareSet(flare_); // 0x10180740: +0xF58
+
+        actor->torchHaloSet(halo_);    // 0x101806C0: +0xF5C
+        actor->torchFlareSet(flare_);  // 0x10180740: +0xF58
 
         return;
     }
 
+    // Neither template resolves: go back to the shipped ones for the next tick.
     if (!haloModel && !flareModel) {
-        haloTemplate_ = 0x5800ACBA;
-        flareTemplate_ = 0x5800ACC5;
+        haloTemplate_ = kTorchHaloTemplate;
+        flareTemplate_ = kTorchFlareTemplate;
     }
 }
 
@@ -108,7 +127,9 @@ void GPE_TorchLight::applyOff(ai::Model* model) {
 void GPE_TorchLight::beforeDestroy(ai::Model* model) {
     // 0x101805A0: independently destroy each remaining copy.
     auto& torch = *static_cast<GPE_TorchLight*>(model);
+
     if (OBJ* halo = resolve(torch.halo_)) g_AIFunctionTable->OBJ_DestroyRequest(halo);
+
     if (OBJ* flare = resolve(torch.flare_)) g_AIFunctionTable->OBJ_DestroyRequest(flare);
 }
 

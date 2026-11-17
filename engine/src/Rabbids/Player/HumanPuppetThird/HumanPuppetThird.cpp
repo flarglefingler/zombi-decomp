@@ -13,20 +13,72 @@
 #include "Rabbids/Effects/sfx_manager.h"
 #include "Rabbids/Puppet/ActionMaps.h"
 
-// HumanPuppetThird (source): see the parts below.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   HumanPuppetThird.cpp             (no class of its own)
-//   HumanPuppetThird.cpp     (no class of its own)
-//   HumanPuppetThird.cpp (no class of its own)
+// rabbids::HumanPuppetThird, the survivor's third-person body (the class is described in HumanPuppetThird.h; its aiming
+// IK is in HumanPuppetThirdIK.cpp). This file holds the constructor (the reflected fields), init / start / update, the
+// body-frame steering step (movementStep), the hammer's show and link (animationStep), the look and pitch, the gait
+// and the jump, the FX items and the signal-list effect spawns (list 4000), and the third-person generic-action map
+// (global map 10, vt+0x144).
+// Specs: docs/player.md, The survivor's puppets.
+// Was: human_puppet_third.cpp, human_puppet_third_effects.cpp, human_puppet_third_generic_actions.cpp
 
 namespace Rabbids {
 
 namespace {
 
-constexpr u32 kHead = 0x07C159A2, kCamBox = 0x9AB57F8A;
+// Bones (hashes) and the component classes of the puppet's object
+constexpr u32 kHead = 0x07C159A2;        // Head's world matrix (into +0x668)
+constexpr u32 kCamBox = 0x9AB57F8A;      // CamBox's world matrix (into +0x6A8)
 constexpr u32 kRightProp1 = 0x9820BF06;  // the hammer's bone (0x1007F2B0), the syringe's (0x10072040)
-constexpr i64 kSkeleton = 6, kDyn = 0x15;
+constexpr i64 kTableComponent = 7;       // the table's component class (0x1007F890: OBJ_MDFGet(object, 7, 0))
+constexpr i64 kSkeleton = 6;             // +0x1FC
+constexpr i64 kDyn = 0x15;               // +0x1F8 (21)
+
+// 0x102827D0, vt+0xB8 (0x10072500): the DYN crosses the "player only" COBs and materials
+constexpr i64 kDynCrossablePlayerOnly = 0x40000002;
+
+// The body frame's pitch is held within 60 degrees of the horizon (0x1007F490)
+constexpr f32 kPitchLimit = 1.0471976f;
+
+// The target's sight follows the object's (0x1007F490): kept on it within 0.8 rad, followed at 40 / s (1 / s the first
+// frame) until within 0.3 rad; the frame's look follows the target's at 15 / s
+constexpr f32 kSightKeepAngle = 0.8f;
+constexpr f32 kSightFollowEndAngle = 0.3f;
+constexpr f32 kSightFollowRate = 40.0f;
+constexpr f32 kFrameLookRate = 15.0f;
+
+// The hammer (animationStep, 0x1007F2B0)
+constexpr i64 kHammerSignalList = 0x177A;  // the action's signal list that shows the hammer
+constexpr f32 kHammerTurn = -1.5707964f;   // -pi / 2: the identity turned about its X then its Z rows
+
+// kitMerge (0x1007DBD0): the weapon's action kit (component class 0xF, ID 5) over the puppet's actions 20 to 100
+constexpr i64 kActionKitComponent = 0xF;
+constexpr i64 kWeaponKitId = 5;
+constexpr i64 kKitMergeFirstAction = 20;
+constexpr i64 kKitMergeLastAction = 100;
+
+// depthRangeSet (0x1007F7D0): the draw mask and the component class of the object's visuals (0x10275430)
+constexpr i32 kDepthRangeDrawMask = 0x100;
+constexpr i64 kVisualComponent = 3;
+
+// effectSpawnSignal (0x1007DA00): list 4000's ids and the bones their effects are linked to
+constexpr i32 kEffectSignalNeck = 100;
+constexpr u32 kNeckBone = 0x8023796D;
+constexpr i32 kEffectSignalSecondBone = 0x6D;
+constexpr u32 kSecondEffectBone = 0x8F39FA4E;  // [I] the bone's name is not traced
+
+// The FX items (0x1007EAB0, 0x1007E9E0): the last argument of the channel set (0x102742D0(channel, on, 0x7F))
+constexpr u32 kFxChannelRegions = 0x7F;  // [I] the argument's meaning is not traced
+
+// fxRainPhase (0x1007E8C0): the particle component class and the parameters it reads and sets
+constexpr i64 kParticleComponent = 10;
+constexpr i64 kParSubFxCountParam = 0x32;  // MDF_Geti: the PAR modifier's sub-system count
+constexpr i64 kParSubFxParam = 0x33;       // MDF_Geti: a sub-system (the sub-FX handle)
+constexpr i64 kSubFxIdParam = 0x3F;        // PAR_SubFX_Geti: the emitter's ID
+constexpr i64 kSubFxEmittingParam = 0x3A;  // PAR_SubFX_Seti: emitting on or off
+constexpr i64 kLightEmitterId = 1;         // the emitters of ID 1 follow `light`, the others `heavy`
+
+// The room ahead along the aim while the aiming IK is off (+0xAE0)
+constexpr f32 kAimRoomOpen = 3.402822e+38f;  // FLT_MAX (0x7F7FFFF8)
 
 }  // namespace
 
@@ -40,7 +92,7 @@ HumanPuppetThird::HumanPuppetThird(const reflx::View& puppet) {
     humanFieldsRead(puppet.base("rabbids::HumanPuppet"));
 
     // The aiming IK's curves and speeds (+0x580..+0x5D8)
-    Tuning t(puppet, kClassName);
+    Tuning tuning(puppet, kClassName);
     static constexpr const char* kVertical[3] = {"m_VerticalAiming_Spine0", "m_VerticalAiming_Spine1",
                                                  "m_VerticalAiming_Spine2"};
     static constexpr const char* kHorizontal[3] = {"m_HorizontalAiming_Spine0", "m_HorizontalAiming_Spine1",
@@ -49,16 +101,16 @@ HumanPuppetThird::HumanPuppetThird(const reflx::View& puppet) {
                                               "m_Aiming_BlendSpeed_Spine2"};
 
     for (int i = 0; i < 3; i++) {
-        m_VerticalAiming_Spine0[i] = curveGet(t.key(kVertical[i]));
-        m_HorizontalAiming_Spine0[i] = curveGet(t.key(kHorizontal[i]));
-        m_Aiming_BlendSpeed_Spine0[i] = t.f(kSpeed[i]);
+        m_VerticalAiming_Spine0[i] = curveGet(tuning.key(kVertical[i]));
+        m_HorizontalAiming_Spine0[i] = curveGet(tuning.key(kHorizontal[i]));
+        m_Aiming_BlendSpeed_Spine0[i] = tuning.f(kSpeed[i]);
     }
 
-    m_VerticalAiming_Shoulder = curveGet(t.key("m_VerticalAiming_Shoulder"));
-    m_HorizontalAiming_Shoulder = curveGet(t.key("m_HorizontalAiming_Shoulder"));
-    m_Aiming_BlendSpeed_Shoulder = t.f("m_Aiming_BlendSpeed_Shoulder");
-    m_Aiming_Head = curveGet(t.key("m_Aiming_Head"));
-    m_Aiming_BlendSpeed_Head = t.f("m_Aiming_BlendSpeed_Head");
+    m_VerticalAiming_Shoulder = curveGet(tuning.key("m_VerticalAiming_Shoulder"));
+    m_HorizontalAiming_Shoulder = curveGet(tuning.key("m_HorizontalAiming_Shoulder"));
+    m_Aiming_BlendSpeed_Shoulder = tuning.f("m_Aiming_BlendSpeed_Shoulder");
+    m_Aiming_Head = curveGet(tuning.key("m_Aiming_Head"));
+    m_Aiming_BlendSpeed_Head = tuning.f("m_Aiming_BlendSpeed_Head");
     m_Steering.load(puppet.structField("m_Steering"));
     m_SoftCol.load(puppet.structField("m_SoftCol"));
 
@@ -66,10 +118,12 @@ HumanPuppetThird::HumanPuppetThird(const reflx::View& puppet) {
     for (size_t i = 0; i < fxItems_.size() && i < puppet.arraySize("m_FXItemsList"); i++) {
         const reflx::View item = puppet.element("m_FXItemsList", i);
         fxItems_[i].channel = item.i32Field("mat").value_or(0);
-        for (size_t s = 0; s < item.arraySize("m_EffectSpawners"); s++) {
-            const reflx::View sp = item.element("m_EffectSpawners", s);
-            fxItems_[i].spawners.push_back({sp.keyField("obj").value_or(0), u32(sp.i32Field("bone").value_or(0)),
-                                            sp.boolField("autokill").value_or(false)});
+
+        for (size_t spawnerIndex = 0; spawnerIndex < item.arraySize("m_EffectSpawners"); spawnerIndex++) {
+            const reflx::View spawner = item.element("m_EffectSpawners", spawnerIndex);
+            fxItems_[i].spawners.push_back({spawner.keyField("obj").value_or(0),
+                                            u32(spawner.i32Field("bone").value_or(0)),
+                                            spawner.boolField("autokill").value_or(false)});
         }
     }
 
@@ -89,7 +143,7 @@ void HumanPuppetThird::init() {
     actions_.init(object, &genericActionsGet);
     waterReset();
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    table_ = ai.OBJ_MDFGet(object, 7, 0);
+    table_ = ai.OBJ_MDFGet(object, kTableComponent, 0);
     sounds_.init(object);
     humanInit();  // 0x10072C50's own part
     skeleton_ = ai.OBJ_MDFGet(object, kSkeleton, 0);  // +0x1FC
@@ -97,7 +151,7 @@ void HumanPuppetThird::init() {
 
     // 0x102827D0: the steering's links and its variations' draws; its puppet's vt+0xB8 (0x10072500)
     // makes the DYN cross the "player only" COBs and materials (DYN_CrossableSet 0x40000002)
-    if (dyn_) ai.DYN_CrossableSet(dyn_, 0x40000002, 0);
+    if (dyn_) ai.DYN_CrossableSet(dyn_, kDynCrossablePlayerOnly, 0);
     m_Steering.bind(this, dyn_);
     m_Steering.initVariations();
 
@@ -116,14 +170,17 @@ void HumanPuppetThird::init() {
 
     // The aiming IK's table (+0x70C..+0x790): its bones (human_puppet_third_ik.cpp's), the
     // fields' curves and speeds, the turns 0
-    for (auto& a : spineAngles_) a[0] = a[1] = 0.0f;
+    for (auto& angles : spineAngles_) {
+        angles[0] = angles[1] = 0.0f;
+    }
+
     shoulderAngles_[0] = shoulderAngles_[1] = 0.0f;
-    m_Aiming_Blend_Factor = 0.0f;         // +0x5DC
-    aimRoom_ = 3.402822e+38f;    // +0xAE0 (0x7F7FFFF8)
-    headAngle_ = 0.0f;           // +0x794
-    hammerLink_ = -1;  // +0x2F8
+    m_Aiming_Blend_Factor = 0.0f;     // +0x5DC
+    aimRoom_ = kAimRoomOpen;          // +0xAE0 (0x7F7FFFF8)
+    headAngle_ = 0.0f;                // +0x794
+    hammerLink_ = -1;                 // +0x2F8
     frameLook_ = object->sightGet();  // +0xB2C
-    humanEffectsReset();  // vt+0x1C4
+    humanEffectsReset();              // vt+0x1C4
 }
 
 void HumanPuppetThird::start() {
@@ -142,8 +199,8 @@ void HumanPuppetThird::callbackBeforeDestroy(ai::Model* puppet) {
 
 void HumanPuppetThird::callbackAfterAction(ai::Model* puppet) {
     // 0x1007CED0 -> 0x1007D9D0
-    auto* p = static_cast<HumanPuppetThird*>(puppet);
-    if (p->skeleton_) g_AIFunctionTable->SKL_GlobalGet(p->skeleton_, kCamBox, &p->camBox_);
+    auto* third = static_cast<HumanPuppetThird*>(puppet);
+    if (third->skeleton_) g_AIFunctionTable->SKL_GlobalGet(third->skeleton_, kCamBox, &third->camBox_);
 }
 
 void HumanPuppetThird::update(f32 dt) {
@@ -166,13 +223,15 @@ void HumanPuppetThird::movementStep(f32 dt) {
     frame_.m[13] = pos.y;
     frame_.m[14] = pos.z;
     yawSpeed_ = frameRates_[0];  // +0x268 = +0xB24
+
     const f32 oldPitch = pitch_;
-    f32 p = std::asin(target_.look.z);  // +0x94
-    if (p - -1.0471976f < 0.0f) p = -1.0471976f;
-    if (1.0471976f - p < 0.0f) p = 1.0471976f;
-    pitch_ = p;
+    f32 newPitch = std::asin(target_.look.z);  // +0x94
+    if (newPitch - -kPitchLimit < 0.0f) newPitch = -kPitchLimit;
+    if (kPitchLimit - newPitch < 0.0f) newPitch = kPitchLimit;
+    pitch_ = newPitch;
     lookDirty_ = true;
-    pitchSpeed_ = (p - oldPitch) / dt;  // +0x26C
+    pitchSpeed_ = (newPitch - oldPitch) / dt;  // +0x26C
+
     Gear::Vec3 push{};  // DAT_1039A3B0
     if (m_SoftCol.applied()) push = m_SoftCol.compute(1.0f);  // 0x10012C60, 0x10012D00
 
@@ -184,27 +243,30 @@ void HumanPuppetThird::movementStep(f32 dt) {
     f32 rate;
 
     if (turning_) {
-        rate = 40.0f;
-        if (angle < 0.3f) turning_ = false;
+        rate = kSightFollowRate;
+        if (angle < kSightFollowEndAngle) turning_ = false;
     } else {
-        if (angle < 0.8f)
+        if (angle < kSightKeepAngle) {
             to = object->sightGet();
-        else
+        } else {
             turning_ = true;
+        }
+
         rate = 1.0f;
     }
 
     target_.dir = vecSlerp(object->sightGet(), to, rate * dt, true);
-    frameLook_ = vecSlerp(frameLook_, target_.look, dt * 15.0f, true);  // +0xB2C toward +0x8C
+    frameLook_ = vecSlerp(frameLook_, target_.look, dt * kFrameLookRate, true);  // +0xB2C toward +0x8C
 
     // 0x1027F1E0: the object turned by the sight steering (its own rates, +0x204)
-    Gear::Mat4 m;
-    object->matrixGetM44(&m);  // vt+0x3C
-    m_Steering.sight(m, target_, dt, customFlags(), actions_.kit());
-    object->matrixSetM44(&m);  // vt+0x40
-    m_Steering.update(dt, push, 0.0f);  // 0x1027F580
+    Gear::Mat4 objectMatrix;
+    object->matrixGetM44(&objectMatrix);  // vt+0x3C
+    m_Steering.sight(objectMatrix, target_, dt, customFlags(), actions_.kit());
+    object->matrixSetM44(&objectMatrix);  // vt+0x40
+
+    m_Steering.update(dt, push, 0.0f);    // 0x1027F580
     speed_ = m_Steering.measuredSpeed();  // +0x264 = +0x500
-    repulsiveZonesUpdate();             // 0x10276F90
+    repulsiveZonesUpdate();               // 0x10276F90
 }
 
 void HumanPuppetThird::animationStep(f32 dt) {
@@ -215,25 +277,32 @@ void HumanPuppetThird::animationStep(f32 dt) {
     if (!hammer_) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     MDF* kit = actions_.kit();
-    if (kit && ai.ACT_CurNumSignalsGet(kit, 0x177A) > 0) {
+    if (kit && ai.ACT_CurNumSignalsGet(kit, kHammerSignalList) > 0) {
         if (hammer_->controlRenderGet()) return;  // vt+0x70
         hammer_->controlRenderSet(true);          // vt+0x74(1)
 
         // Linked to RightProp1 (0x10272150) with the identity (0x1000C8C0) turned −π/2 about its
         // X then its Z rows (the cos / sin of −π/2 applied to rows 1 / 2, then 0 / 1)
-        Gear::Mat4 o = Gear::Mat4::identity();
-        const f32 c = std::cos(-1.5707964f), s = std::sin(-1.5707964f);
-        f32* r = o.m;
+        Gear::Mat4 offset = Gear::Mat4::identity();
+        const f32 cosine = std::cos(kHammerTurn);
+        const f32 sine = std::sin(kHammerTurn);
+        f32* rows = offset.m;
 
         // rows 1 and 0 (the decompile's local_34 / local_44 pairs, then their cross terms)
-        const f32 r0x = r[0], r0y = r[1], r0z = r[2], r1x = r[4], r1y = r[5], r1z = r[6];
-        r[4] = r1x * c - r0x * s;
-        r[0] = r1x * s + r0x * c;
-        r[5] = r1y * c - r0y * s;
-        r[1] = r1y * s + r0y * c;
-        r[6] = r1z * c - r0z * s;
-        r[2] = r1z * s + r0z * c;
-        hammerLink_ = boneLink(hammer_, kRightProp1, &o);  // 0x10272150
+        const f32 row0x = rows[0];
+        const f32 row0y = rows[1];
+        const f32 row0z = rows[2];
+        const f32 row1x = rows[4];
+        const f32 row1y = rows[5];
+        const f32 row1z = rows[6];
+
+        rows[4] = row1x * cosine - row0x * sine;
+        rows[0] = row1x * sine + row0x * cosine;
+        rows[5] = row1y * cosine - row0y * sine;
+        rows[1] = row1y * sine + row0y * cosine;
+        rows[6] = row1z * cosine - row0z * sine;
+        rows[2] = row1z * sine + row0z * cosine;
+        hammerLink_ = boneLink(hammer_, kRightProp1, &offset);  // 0x10272150
 
         return;
     }
@@ -250,7 +319,11 @@ void HumanPuppetThird::lookRebuild() {
     const Gear::Vec3 x = frameAxis(0);
     lookUp_ = rotateCW(frameAxis(2), pitch_ * -1.0f, x);
     lookDirty_ = false;
-    look_ = {lookUp_.y * x.z - lookUp_.z * x.y, lookUp_.z * x.x - lookUp_.x * x.z, lookUp_.x * x.y - lookUp_.y * x.x};
+    look_ = {
+        lookUp_.y * x.z - lookUp_.z * x.y,
+        lookUp_.z * x.x - lookUp_.x * x.z,
+        lookUp_.x * x.y - lookUp_.y * x.x,
+    };
 }
 
 Gear::Vec3 HumanPuppetThird::look() {
@@ -270,11 +343,11 @@ void HumanPuppetThird::lookSet(Gear::Vec3 look, Gear::Vec3 up, f32 pitch) {
     pitch_ = pitch;
 }
 
-void HumanPuppetThird::place(const SteeringTarget& cmd) {
+void HumanPuppetThird::place(const SteeringTarget& target) {
     // 0x1007F280: 0x10072BF0, the steering's reset (0x10282410), the object's vt+0x3C
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    HumanPuppet::place(cmd);
-    m_Steering.reset(cmd, dyn_, ai.TIME_GetDT(), object, groundTimer_, customFlags());
+    HumanPuppet::place(target);
+    m_Steering.reset(target, dyn_, ai.TIME_GetDT(), object, groundTimer_, customFlags());
 }
 
 void HumanPuppetThird::kitMerge() {
@@ -283,8 +356,8 @@ void HumanPuppetThird::kitMerge() {
     MDF* kit = actions_.kit();
     kitMergeRequested_ = false;
     MDF* source = kit;
-    if (weapon_) source = ai.OBJ_MDFGetByID(weapon_->object, 0xF, 5);
-    if (source) ai.ACT_KitMerge(kit, source, 0, 20, 100);
+    if (weapon_) source = ai.OBJ_MDFGetByID(weapon_->object, kActionKitComponent, kWeaponKitId);
+    if (source) ai.ACT_KitMerge(kit, source, 0, kKitMergeFirstAction, kKitMergeLastAction);
 }
 
 void HumanPuppetThird::setGait(int gait) {
@@ -320,10 +393,11 @@ void HumanPuppetThird::depthRangeSet(bool on, bool shapes) {
     }
 
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    const i64 n = ai.OBJ_MdfCountGet(object);
-    for (i64 r = 0; r < n; r++)
-        if (MDF* m = ai.OBJ_MdfByRankGet(object, r); m && ai.MDF_GetType(m) == 3)
-            ai.VIS_DrawMaskSet(m, on ? 0x100 : 0, on ? 0 : 0x100);
+    const i64 modifierCount = ai.OBJ_MdfCountGet(object);
+    for (i64 rank = 0; rank < modifierCount; rank++) {
+        if (MDF* modifier = ai.OBJ_MdfByRankGet(object, rank); modifier && ai.MDF_GetType(modifier) == kVisualComponent)
+            ai.VIS_DrawMaskSet(modifier, on ? kDepthRangeDrawMask : 0, on ? 0 : kDepthRangeDrawMask);
+    }
 }
 
 void HumanPuppetThird::stateFrom(Puppet& old) {
@@ -342,51 +416,58 @@ void HumanPuppetThird::effectSpawnSignal(i32 id) {
     const SFXManager* sfx = SFXManager::instance();
     if (!sfx) return;
     u32 bone = 0;
-    if (id == 100)
-        bone = 0x8023796D;
-    else if (id == 0x6D)
-        bone = 0x8F39FA4E;
-    else
+    if (id == kEffectSignalNeck) {
+        bone = kNeckBone;
+    } else if (id == kEffectSignalSecondBone) {
+        bone = kSecondEffectBone;
+    } else {
         return;
-    const u32 tpl = sfx->templateGet(id);
-    if (!tpl) return;
-    Gear::Mat4 b;
-    g_AIFunctionTable->SKL_GlobalGet(skeleton_, i64(u64(bone)), &b);
-    Gear::Mat4 m = frameFromZ({b.m[4], b.m[5], b.m[6]});
-    m.m[12] = b.m[12];
-    m.m[13] = b.m[13];
-    m.m[14] = b.m[14];
-    effectSpawn(tpl, bone, &m, true);
+    }
+
+    const u32 templateKey = sfx->templateGet(id);
+    if (!templateKey) return;
+
+    Gear::Mat4 boneMatrix;
+    g_AIFunctionTable->SKL_GlobalGet(skeleton_, i64(u64(bone)), &boneMatrix);
+
+    Gear::Mat4 frame = frameFromZ({boneMatrix.m[4], boneMatrix.m[5], boneMatrix.m[6]});
+    frame.m[12] = boneMatrix.m[12];
+    frame.m[13] = boneMatrix.m[13];
+    frame.m[14] = boneMatrix.m[14];
+    effectSpawn(templateKey, bone, &frame, true);
 }
 
 void HumanPuppetThird::humanEffectsReset() {
     // 0x1007EB30: each of m_FXItemsList's three entries that runs (+0x24) stopped as 0x1007EAB0
     // stops one
-    for (i32 i = 0; i < i32(fxItems_.size()); i++) fxItemStop(i);
+    for (i32 itemIndex = 0; itemIndex < i32(fxItems_.size()); itemIndex++) fxItemStop(itemIndex);
 }
 
-void HumanPuppetThird::fxItemStop(i32 i) {
+void HumanPuppetThird::fxItemStop(i32 itemIndex) {
     // 0x1007EAB0: its channel off (0x102742D0(channel, 0, 0x7F)), each kept effect let go
     // (0x10272820), the list emptied, +0x24 cleared
-    if (i < 0 || i >= i32(fxItems_.size()) || !fxItems_[size_t(i)].running) return;
-    FXItem& item = fxItems_[size_t(i)];
-    if (item.channel != 0) channelSet(item.channel, false, 0x7F);
+    if (itemIndex < 0 || itemIndex >= i32(fxItems_.size()) || !fxItems_[size_t(itemIndex)].running) return;
+
+    FXItem& item = fxItems_[size_t(itemIndex)];
+    if (item.channel != 0) channelSet(item.channel, false, kFxChannelRegions);
     for (OBJRef*& ref : item.spawned) effectDestroy(ref);
     item.spawned.clear();
     item.running = false;
 }
 
-void HumanPuppetThird::fxItemStart(i32 i) {
+void HumanPuppetThird::fxItemStart(i32 itemIndex) {
     // 0x1007E9E0: vt+0x1C4 first (every running item stopped), then the channel on and each
     // spawner's effect: the template (its +0, the object's reference) on the bone (+8), no
     // matrix, destroyable with autokill (+0xC; 0x102728D0), kept (+0x18) without it
     humanEffectsReset();
-    if (i < 0 || i >= i32(fxItems_.size())) return;
-    FXItem& item = fxItems_[size_t(i)];
-    if (item.channel != 0) channelSet(item.channel, true, 0x7F);
-    for (const FXSpawner& s : item.spawners) {
-        OBJRef* ref = effectSpawn(s.obj, s.bone, nullptr, s.autokill);
-        if (!s.autokill) item.spawned.push_back(ref);
+    if (itemIndex < 0 || itemIndex >= i32(fxItems_.size())) return;
+
+    FXItem& item = fxItems_[size_t(itemIndex)];
+    if (item.channel != 0) channelSet(item.channel, true, kFxChannelRegions);
+
+    for (const FXSpawner& spawner : item.spawners) {
+        OBJRef* ref = effectSpawn(spawner.obj, spawner.bone, nullptr, spawner.autokill);
+        if (!spawner.autokill) item.spawned.push_back(ref);
     }
 
     item.running = true;
@@ -397,13 +478,17 @@ void HumanPuppetThird::fxRainPhase(bool light, bool heavy) {
     // (class 10) emitters, ID 1 (PAR_SubFX_Geti 0x3F) on with `light`, the others with `heavy`
     const auto& ai = *g_AIFunctionTable;
     for (OBJRef* ref : fxItems_[1].spawned) {
-        OBJ* o = ref ? ai.SCR_ObjRefResolve(ref) : nullptr;
-        MDF* par = o ? ai.OBJ_MDFGet(o, 10, 0) : nullptr;
+        OBJ* effectObject = ref ? ai.SCR_ObjRefResolve(ref) : nullptr;
+        MDF* par = effectObject ? ai.OBJ_MDFGet(effectObject, kParticleComponent, 0) : nullptr;
         if (!par) continue;
-        const i64 n = ai.MDF_Geti(par, 0x32, 0);
-        for (i64 e = 0; e < n; e++) {
-            const i64 sub = ai.MDF_Geti(par, 0x33, e);
-            ai.PAR_SubFX_Seti(sub, 0x3A, 0, (ai.PAR_SubFX_Geti(sub, 0x3F, 0) == 1 ? light : heavy) ? 1 : 0);
+
+        const i64 emitterCount = ai.MDF_Geti(par, kParSubFxCountParam, 0);
+        for (i64 emitter = 0; emitter < emitterCount; emitter++) {
+            const i64 subFx = ai.MDF_Geti(par, kParSubFxParam, emitter);
+
+            // (kept in one expression: a named bool for it changes the compiler's register choice)
+            ai.PAR_SubFX_Seti(subFx, kSubFxEmittingParam, 0,
+                              (ai.PAR_SubFX_Geti(subFx, kSubFxIdParam, 0) == kLightEmitterId ? light : heavy) ? 1 : 0);
         }
     }
 }
@@ -413,7 +498,8 @@ void HumanPuppetThird::fxRainPhase(bool light, bool heavy) {
 namespace {
 
 // 0x1007DCC0's list: (generic id, kit action, category, reuse), each added (0x100D13F0) in this
-// order; HumanThirdActionKit's actions
+// order; HumanThirdActionKit's actions. The values are the DLL's [V]; the columns, per row:
+//   {generic, action, category, reuse}
 constexpr struct {
     u32 generic;
     i32 action;
@@ -460,7 +546,9 @@ GenericActionMap* HumanPuppetThird::genericActionsGet(MDF* kit) {
     // the kit (the variations of each action, 0x100D12F0)
     GenericActionMap& map = GenericActionMap::get(10);
     if (map.empty())
-        for (const auto& e : kGenericActions) map.add(kit, e.generic, e.action, e.category, e.reuse);
+        for (const auto& entry : kGenericActions) {
+            map.add(kit, entry.generic, entry.action, entry.category, entry.reuse);
+        }
 
     return &map;
 }

@@ -47,7 +47,7 @@ private:
     std::vector<Event> events_;  // +0x30
     i32 current_ = -1;           // +0x40: an index into events_
     static PadRumble& instance();
-    static void send(const Event& e);  // 0x102BE490 (mode 1) / 0x102BE560 (the others)
+    static void send(const Event& event);  // 0x102BE490 (mode 1) / 0x102BE560 (the others)
 };
 
 }  // namespace Rabbids
