@@ -57,7 +57,7 @@ public:
     void sizeSet(Gear::Vec3 size);
 
     // 0x75E5D0: the body's collision group by the layer (+0x30): 1 → 8, 2 → 9, 3 → 10, 4 → 17, any
-    // other → 8 (its shapes' group, and their rules from the groups' table, Motion/collision_group.h)
+    // other → 8 (its shapes' group, and their rules from the groups' table, Motion/HitSurface.h)
     u32 collisionGroup() const {
         switch (zone_.layer) {
             case 2:

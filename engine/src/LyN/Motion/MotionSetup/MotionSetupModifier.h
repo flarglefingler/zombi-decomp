@@ -21,7 +21,7 @@ class Modifier;
 // Main World". Its file is shared between the objects that have it; each modifier in the world has
 // its own physics side: its entity (+0x40), its bodies (+0x34, Motion/MotionSetup/MotionBody.h), made when it
 // enters the world (AfterLoading 0x7C8150) and put in the world at its object's init (0x7506C0),
-// when the physics manager exists (Motion/physics.h).
+// when the physics manager exists (Motion/PhysicsWorld.h).
 namespace LyN::Motion {
 
 class MotionBody;
@@ -110,14 +110,14 @@ public:
     Gear::Mat4 objectRotationMatrix() const;
     Gear::Vec3 objectScale() const;
 
-    // A .geo's mesh data for its shapes, with its triangles' game materials (Motion/geometry.h)
+    // A .geo's mesh data for its shapes, with its triangles' game materials (Motion/HitSurface.h)
     std::shared_ptr<const LyN::MotionLibrary::MeshData> meshData(u32 geoKey) const;
     std::shared_ptr<const MeshGeometry> meshGeometry(u32 geoKey) const;
 
-    // Its .gml's materials (the header's key, +0x44; Motion/game_materials.h), null without one
+    // Its .gml's materials (the header's key, +0x44; Motion/HitSurface.h), null without one
     std::shared_ptr<const GameMaterials> gameMaterials() const;
 
-    // Its .mat's materials' sound ids by slot (+0x48, the .mta's +0x20; Motion/hit_surface.h), null
+    // Its .mat's materials' sound ids by slot (+0x48, the .mta's +0x20; Motion/HitSurface.h), null
     // without a .mat
     std::shared_ptr<const std::vector<u32>> surfaceSounds() const;
 

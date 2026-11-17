@@ -796,6 +796,8 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 Batches (about 50 sources each, cut between groups): **5.2a** (34 sources: `PhysicsBody`, `HitSurface`, `ContactReports`, `PhysicsEntity`, `PhysicsWorld`, `PhysicsZones`); **5.2b** (28 sources: `MtnEffector`, `File`, `MotionSetupModifier`, `MotionBody`, `Queries`, `Dyn`, ...).
 
+**Status (5.2a merged, 2026-11-17)**: `PhysicsBody`, `HitSurface`, `ContactReports`, `PhysicsEntity`, `PhysicsWorld` and `PhysicsZones` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.2a"); `HitSurface` is built unflagged, the other five flagged (`ContactReports` mixed: the unflagged `sound_play` has no float operation, the asm compare is equal); the zone parts shared `objectOf` and `len2` (kept once). 5.2b is next.
+
 Groups (the folder is the target's folder; a file that only moves is not listed):
 
 `LyN/Motion/`

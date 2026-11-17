@@ -1,4 +1,4 @@
-#include "Motion/physics_world.h"
+#include "Motion/PhysicsWorld.h"
 
 #include <cmath>
 
@@ -6,8 +6,14 @@
 #include "Motion/MotionSetup/effector.h"
 #include "Motion/MotionSetup/MotionSetupModifier.h"
 #include "Motion/MotionSetup/MotionBody.h"
-#include "Motion/physics_body.h"
-#include "Motion/physics_entity.h"
+#include "Motion/PhysicsBody.h"
+#include "Motion/PhysicsEntity.h"
+
+// PhysicsWorld (source): see the parts below.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   physics_world.cpp                 (no class of its own)
+//   physics.cpp                        (no class of its own)
 
 namespace LyN::Motion {
 
@@ -119,7 +125,7 @@ void PhysicsWorld::preFrame_(f32 dt) {
 }
 
 void PhysicsWorld::preSubstep(f32 h) {
-    // 0x731140: the buoyancy (0x79C6D0, Motion/zone_floating.cpp) of each body in a floating zone
+    // 0x731140: the buoyancy (0x79C6D0, Motion/PhysicsZones.cpp) of each body in a floating zone
     // (the list +0xAC, its count taken first)
     const size_t n = buoyancy.size();
     for (size_t i = 0; i < n && i < buoyancy.size(); i++) buoyancy[i]->applyBuoyancy(h);
@@ -270,6 +276,50 @@ void PhysicsWorld::postFrame_(f32 dt) {
     // 13: extraction, last to first (0x730200)
     for (size_t i = extraction.size(); i-- > 0;)
         if (i < extraction.size()) extraction[i]->extractPeriodically(dt);
+}
+
+namespace {
+
+Physics* g_instance = nullptr;  // DAT_00D327E8
+
+}  // namespace
+
+Physics::Physics() {
+    // 0x645850
+    auto main = std::make_unique<PhysicsWorld>("Physics Main World");
+    main->flags = 1;
+    main->stepMode = 0;
+    main->maxSteps = 2;
+    worlds_.push_back(std::move(main));
+    auto zde = std::make_unique<PhysicsWorld>("Physics Zde World");
+    zde->flags = 1;
+    zde->stepMode = 0;
+    zde->maxSteps = 1;
+    zde->library().desc().velocityIterations = 1;  // 0x877BF0
+    worlds_.push_back(std::move(zde));
+}
+
+Physics::~Physics() {
+    if (g_instance == this) g_instance = nullptr;
+}
+
+Physics* Physics::instance() { return g_instance; }
+void Physics::setInstance(Physics* p) { g_instance = p; }
+
+f32 Physics::stepDt(f32 frameDt) const {
+    // 0x645620
+    if (maxDt_ <= 0.0f || frameDt <= maxDt_) return frameDt;
+    return maxDt_;
+}
+
+void Physics::update(f32 frameDt) {
+    // 0x647E00(1)
+    if (paused) return;
+    const f32 dt = stepDt(frameDt);
+    const size_t n = worlds_.size();
+    for (size_t i = 0; i < n; i++) worlds_[i]->step(dt);
+    frame_++;
+    time_ = time_ + dt;
 }
 
 }  // namespace LyN::Motion

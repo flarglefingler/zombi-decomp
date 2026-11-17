@@ -1527,7 +1527,7 @@ void Objects::pass(f32 dt, bool loadingSession) {
     passLists_ = std::move(lists);
 
     // (the physics steps, 0xB690A0 / 0xB68FA0 / 0xB68CA0: not here; the MOTION worlds step once a frame after
-    // the old-transform pass, 0x647E00(1), in the host's frame, Motion/physics.h Physics::update)
+    // the old-transform pass, 0x647E00(1), in the host's frame, Motion/PhysicsWorld.h Physics::update)
     if (users_) users_->objectPassEnd();  // 0x4632E0
 }
 

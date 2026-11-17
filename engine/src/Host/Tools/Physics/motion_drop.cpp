@@ -15,10 +15,9 @@
 #include "MotionLibrary/MotWorld.h"
 #include "Motion/MotionSetup/MotionSetupModifier.h"
 #include "Motion/MotionSetup/MotionBody.h"
-#include "Motion/physics.h"
-#include "Motion/physics_body.h"
-#include "Motion/physics_entity.h"
-#include "Motion/physics_world.h"
+#include "Motion/PhysicsWorld.h"
+#include "Motion/PhysicsBody.h"
+#include "Motion/PhysicsEntity.h"
 #include "Math/matrix.h"
 #include "Gear/Logging/DebugSwitches.h"
 

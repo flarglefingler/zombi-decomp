@@ -13,13 +13,11 @@
 #include "MotionLibrary/RigidBody.h"
 #include "MotionLibrary/MotWorld.h"
 #include "Motion/MotionSetup/File.h"
-#include "Motion/Joint.h"
+#include "Motion/PhysicsEntity.h"
 #include "Motion/MotionSetup/MotionSetupModifier.h"
 #include "Motion/MotionSetup/mtn_constraint.h"
-#include "Motion/physics.h"
-#include "Motion/physics_body.h"
-#include "Motion/physics_entity.h"
-#include "Motion/physics_world.h"
+#include "Motion/PhysicsWorld.h"
+#include "Motion/PhysicsBody.h"
 
 namespace Host::Tools {
 

@@ -74,7 +74,7 @@
 #include "CollisionObject/COB.h"
 #include "Camera/display_interface.h"
 #include "Camera/View.h"
-#include "Motion/physics_world.h"
+#include "Motion/PhysicsWorld.h"
 #include "NavigationModifier/NavModifier.h"
 #include "Navigation/EditorImplementation.h"
 #include "Navigation/Implementation.h"

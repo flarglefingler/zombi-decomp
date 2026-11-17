@@ -5,9 +5,9 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "Motion/physics.h"
-#include "Motion/physics_body.h"
-#include "Motion/physics_entity.h"
+#include "Motion/PhysicsWorld.h"
+#include "Motion/PhysicsBody.h"
+#include "Motion/PhysicsEntity.h"
 #include "Objects/GameObject.h"
 #include "World/QueryFilters.h"
 #include "Zones/ZoneModifier.h"

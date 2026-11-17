@@ -7,7 +7,7 @@
 // A .mtn constraint at run time (the object 0x7C3F10 reads, 0x2C bytes; docs/formats/motion.md 1e,
 // 4.6): its info (+0x28, Motion/MotionSetup/File.h), the modifier it belongs to (+0xC) and its base body's
 // index (+0x10), the modifier its attached body is in (+0x20, linked at AfterLoading, 0x7C2DA0)
-// with that body's index (+0x24), and the engine's joint (+0, Motion/Joint.h) once made.
+// with that body's index (+0x24), and the engine's joint (+0, Motion/PhysicsEntity.h) once made.
 namespace LyN::Motion {
 
 class Joint;

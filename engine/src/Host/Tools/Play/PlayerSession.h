@@ -31,7 +31,7 @@
 #include "Camera/display_interface.h"
 #include "UserManager/UserManager.h"
 #include "Motion/MotionSetup/MotionSetupModifier.h"
-#include "Motion/physics.h"
+#include "Motion/PhysicsWorld.h"
 #include "NavigationModifier/NavModifier.h"
 #include "Navigation/EditorImplementation.h"
 #include "Navigation/Implementation.h"
@@ -697,7 +697,7 @@ private:
     std::unique_ptr<LyN::FIRe::Manager> fire_;
     std::unique_ptr<LyN::FIRe::Interface> fireInterface_;
 
-    // MOTION's manager (Motion/physics.h): before the objects, whose MOTION modifiers' entities
+    // MOTION's manager (Motion/PhysicsWorld.h): before the objects, whose MOTION modifiers' entities
     // are in its worlds
     LyN::Motion::Physics motion_;
     std::vector<std::unique_ptr<LyN::Motion::Modifier>> levelMotion_;  // setLevelMotion's

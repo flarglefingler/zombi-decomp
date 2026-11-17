@@ -192,10 +192,10 @@ The layer: `Gear::logCoded(tag, severity, code, fmt, ...)` writes `[Tag]SEV####:
 | `COB` | WAR | 9001 | `game materials $k%08X (%s): %s` | `LyN/CollisionObject/COB.cpp` | ours |
 | `COB` | WAR | 9002 | `collision mesh $k%08X (%s): %s` | `LyN/CollisionObject/COB.cpp` | ours |
 | `COB` | WAR | 9003 | `collision object $k%08X (%s) of $k%08X (%s): %s` | `LyN/CollisionObject/COB.cpp` | ours |
-| `MOTION` | WAR | 9001 | `mesh $k%08X (%s): %s` | `LyN/Motion/geometry.cpp` | ours |
-| `MOTION` | WAR | 9002 | `game materials $k%08X (%s): %s` | `LyN/Motion/game_materials.cpp` | ours |
-| `MOTION` | WAR | 9003 | `hit material $k%08X (%s): %s` | `LyN/Motion/hit_surface.cpp` | ours |
-| `MOTION` | WAR | 9004 | `hit material list $k%08X (%s): %s` | `LyN/Motion/hit_surface.cpp` | ours |
+| `MOTION` | WAR | 9001 | `mesh $k%08X (%s): %s` | `LyN/Motion/HitSurface.cpp` | ours |
+| `MOTION` | WAR | 9002 | `game materials $k%08X (%s): %s` | `LyN/Motion/HitSurface.cpp` | ours |
+| `MOTION` | WAR | 9003 | `hit material $k%08X (%s): %s` | `LyN/Motion/HitSurface.cpp` | ours |
+| `MOTION` | WAR | 9004 | `hit material list $k%08X (%s): %s` | `LyN/Motion/HitSurface.cpp` | ours |
 | `ACT` | WAR | 9001 | `action kit %s: %s` | `LyN/Actions/ActionKit.cpp` | ours |
 | `ACT` | WAR | 9002 | `action %s: %s` | `LyN/Actions/ActionKit.cpp` | ours |
 | `EVE` | WAR | 9001 | `$k%08X CINA track %zu cue %zu: target binding %u absent` | `LyN/Events/Tracks/CinematicTrack.cpp` | ours |

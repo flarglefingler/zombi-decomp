@@ -1,4 +1,4 @@
-#include "Motion/physics_body.h"
+#include "Motion/PhysicsBody.h"
 
 #include <algorithm>
 #include <bit>
@@ -9,16 +9,21 @@
 #include "MotionLibrary/RigidBody.h"
 #include "MotionLibrary/Joints/Constraint.h"
 #include "MotionLibrary/MotWorld.h"
-#include "Motion/Joint.h"
+#include "Motion/PhysicsEntity.h"
 #include "Motion/MotionSetup/MotionSetupModifier.h"
 #include "Motion/MotionSetup/MotionBody.h"
-#include "Motion/physics.h"
-#include "Motion/physics_entity.h"
-#include "Motion/physics_world.h"
+#include "Motion/PhysicsWorld.h"
 #include "Math/matrix_interp.h"
 #include "Math/Sse.h"
 #include "Math/vec_angle.h"
 #include "Objects/GameObject.h"
+
+// PhysicsBody (source): see the parts below.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   physics_body.cpp                  (no class of its own)
+//   physics_body_ignore.cpp    (no class of its own)
+//   body_box_query.cpp              (no class of its own)
 
 namespace LyN::Motion {
 
@@ -677,6 +682,134 @@ void PhysicsBody::worldCenterOfMassGet(Gear::Vec3* out) const {
     *out = {((m.m[4] * c.y + c.x * m.m[0]) + m.m[8] * c.z) + m.m[12],
             ((m.m[1] * c.x + m.m[5] * c.y) + m.m[9] * c.z) + m.m[13],
             ((m.m[2] * c.x + m.m[6] * c.y) + m.m[10] * c.z) + m.m[14]};
+}
+
+// The body wrapper's two halves of the pairs it ignores (docs/formats/motion.md 4.2): ignoring the
+// bodies its box overlaps when its collision comes on (0x726080), and taking them back once they're
+// apart (0x72A600).
+void PhysicsBody::ignoreOverlappedBodies() {
+    // 0x726080: only a body with the .mtn flag 0x800 (the wrapper's 0x2000: the ragdolls' bodies, the
+    // doors')
+    if (!(flags & 0x2000)) return;
+
+    // Its box asked of the Main World, room for 20 hits (0xC94640), the context's queries run
+    BodyBoxQuery query;
+    query.setBox(*this);
+    query.queryWorld(0, 0x14);
+    query.run(0);
+
+    // Every body its box hit but itself passed to its world's vt+0x14 with the flag: the pair kept
+    // apart in the library and recorded for the re-test (0x72A600)
+    Physics* manager = Physics::instance();
+    if (!manager) return;
+    PhysicsWorld& world = entity_.managerWorld();
+    const u32 count = query.hitCount();
+    for (u32 i = 0; i < count; i++) {
+        PhysicsBody* other = query.hitBody(i);
+        if (other && other != this) world.disablePair(*this, *other, true);
+    }
+}
+
+void PhysicsBody::enableWhenApart(PhysicsBody& other) {
+    // 0x72A600: its box against `other` alone (no room for a hit: the any-hit test), the context's
+    // queries run; when nothing is hit the pair is let go (the world's vt+0x18, with the flag that
+    // takes it out of the list too)
+    BodyBoxQuery query;
+    query.setBox(*this);
+    query.queryBody(0, 0, other);
+    query.run(0);
+    if (query.hit()) return;
+    if (!Physics::instance()) return;
+    entity_.managerWorld().enablePair(*this, other, true);
+}
+
+BodyBoxQuery::BodyBoxQuery() {
+    // 0x723750: the params (vt+0xF4) and the box shape (vt+0xEC) from the manager's interface
+    // (DAT_00DA7798)
+    Physics* manager = Physics::instance();
+    queries_ = manager ? manager->queries : nullptr;
+    if (!queries_) return;
+    params_ = queries_->queryParamsNew();
+    box_ = queries_->boxNew();
+}
+
+BodyBoxQuery::~BodyBoxQuery() {
+    // 0x723C50
+    if (!queries_) return;
+    if (result_) queries_->resultRelease(result_);  // vt+0xB8
+    if (params_) queries_->queryParamsRelease(params_);  // vt+0xF8
+    if (box_) queries_->boxRelease(box_);  // vt+0xF0
+}
+
+void BodyBoxQuery::setBox(PhysicsBody& body) {
+    if (!box_) return;
+
+    // 0x724BB0: the body's box (vt+0x1C), its middle ((min + max) × 0.5, 0x7255A0) and half extents
+    // ((max − min) × 0.5)
+    Gear::Vec3 minMax[2];
+    body.boxGet(minMax);
+    const Gear::Vec3 centre{(minMax[0].x + minMax[1].x) * 0.5f, (minMax[0].y + minMax[1].y) * 0.5f,
+                            (minMax[0].z + minMax[1].z) * 0.5f};
+    const Gear::Vec3 size{minMax[1].x - minMax[0].x, minMax[1].y - minMax[0].y, minMax[1].z - minMax[0].z};
+    const Gear::Vec3 half{size.x * 0.5f, size.y * 0.5f, size.z * 0.5f};
+
+    // The identity frame (0xDB9218) with its translation row the middle
+    Gear::Mat4 frame = Gear::Mat4::identity();
+    frame.m[12] = centre.x;
+    frame.m[13] = centre.y;
+    frame.m[14] = centre.z;
+    box_->set(&frame, &half);
+
+    // The params' query mask (+0x10, +0x14): 0x1000 only, and 0x20000 with it when a shape of the body
+    // is in group 12 or 1 (the shape's vt+0x38), the first that is enough
+    u32 mask = 0x1000;
+    for (auto& shape : body.shapes()) {
+        const u32 group = shape->group();
+        if (group == 0xC || group == 1) {
+            mask |= 0x20000;
+            break;
+        }
+    }
+
+    params_->queryMaskSet(mask, 0);
+}
+
+void BodyBoxQuery::queryWorld(i32 context, i32 maxHits) {
+    if (!box_) return;
+
+    // 0x7282A0: the Main World (vt+0x1C(0)), the box (vt+0xC) and params (vt+8) committed, an earlier
+    // result released, the query queued (vt+0xB4)
+    physics::World* world = queries_->worldGet(0);
+    box_->commit();
+    params_->commit();
+    if (result_) queries_->resultRelease(result_);
+    result_ = queries_->overlapBoxWorld(context, world, box_, maxHits, params_);
+}
+
+void BodyBoxQuery::queryBody(i32 context, i32 maxHits, PhysicsBody& other) {
+    if (!box_) return;
+
+    // 0x728360: the same, the query against the one body (vt+0xB0)
+    box_->commit();
+    params_->commit();
+    if (result_) queries_->resultRelease(result_);
+    physics::Body* bodies[1] = {&other};
+    result_ = queries_->overlapBoxBodies(context, bodies, 1, box_, maxHits, params_);
+}
+
+void BodyBoxQuery::run(i32 context) {
+    if (queries_) queries_->queriesRun(context);  // vt+0xFC
+}
+
+bool BodyBoxQuery::hit() const { return result_ && result_->hasHit(); }
+
+u32 BodyBoxQuery::hitCount() const { return result_ ? u32(result_->countGet()) : 0; }
+
+PhysicsBody* BodyBoxQuery::hitBody(u32 i) const {
+    // 0x725C80: the hit at `i` of the result's count, else none; the hit's +8
+    if (!result_ || i >= hitCount()) return nullptr;
+    const physics::CastHit* h = result_->hitGet(i32(i));
+    return h ? dynamic_cast<PhysicsBody*>(h->bodyGet()) : nullptr;
 }
 
 }  // namespace LyN::Motion

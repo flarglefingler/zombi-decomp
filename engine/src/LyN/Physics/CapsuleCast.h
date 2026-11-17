@@ -2,7 +2,7 @@
 
 #include "Gear/Math/Math.h"
 
-// [I] The extraction's ray against a body's spheres and capsules (Motion/Extraction.cpp: the
+// [I] The extraction's ray against a body's spheres and capsules (Motion/PhysicsEntity.cpp: the
 // library's ray against an entity, physics::Interface vt+0x80 with the flags' 0x2, the hits from
 // inside and the exits, isn't transcribed; the queries' casts are the library's,
 // MotionLibrary/Queries/WorldQuery.h). Distances in float.

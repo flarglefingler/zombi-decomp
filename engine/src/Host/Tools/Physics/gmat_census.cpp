@@ -10,8 +10,7 @@
 #include "CollisionObject/Gmat.h"
 #include "Gear/Logging/Log.h"
 #include "K3D/Scene.h"
-#include "Motion/collision_group.h"
-#include "Motion/geometry.h"
+#include "Motion/HitSurface.h"
 #include "Motion/MotionSetup/File.h"
 #include "Motion/MotionSetup/MotionSetupModifier.h"
 
@@ -22,7 +21,7 @@ namespace {
 bool wanted(const std::vector<u32>& ids, u32 id) { return std::find(ids.begin(), ids.end(), id) != ids.end(); }
 
 // The player's ground ray (0x102A8CF0: the query mask 0x801) answers for a shape whose query flags
-// share a bit with it (Motion/collision_group.h)
+// share a bit with it (Motion/HitSurface.h)
 constexpr u64 kGroundRayMask = 0x801;
 
 }  // namespace

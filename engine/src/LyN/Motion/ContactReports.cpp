@@ -1,16 +1,75 @@
-#include "Motion/contact_analysis.h"
+#include "Motion/ContactReports.h"
 
 #include <cmath>
 
+#include "Abi/Physics.h"
+#include "MotionLibrary/Body.h"
 #include "Motion/MotionSetup/MotionSetupModifier.h"
-#include "Motion/physics.h"
-#include "Motion/physics_body.h"
-#include "Motion/physics_entity.h"
-#include "Motion/sound_play.h"
+#include "Motion/PhysicsWorld.h"
+#include "Motion/PhysicsBody.h"
+#include "Motion/PhysicsEntity.h"
 #include "Objects/GameObject.h"
 #include "Sound/SLib/SlibAI.h"
 
+// ContactReports (source): see the parts below.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   contact_report.cpp                 (no class of its own)
+//   contact_analysis.cpp             (no class of its own)
+//   sound_play.cpp                         (no class of its own)
+
 namespace LyN::Motion {
+
+ContactReport ContactReport::from(const LyN::MotionLibrary::BodyContact& c) {
+    // 0x7A0990: each body's wrapper (the library body's +0x14)
+    ContactReport r;
+    r.body = static_cast<PhysicsBody*>(c.body->userData);
+    r.other = static_cast<PhysicsBody*>(c.other->userData);
+    r.shape = c.shape;
+    r.otherShape = c.otherShape;
+    r.local = c.local;
+    r.point = c.point;
+    r.otherLocal = c.otherLocal;
+    r.otherPoint = c.otherPoint;
+    r.normal = c.normal;
+    r.separation = c.separation;
+
+    return r;
+}
+
+u32 ContactReport::surface(f32 length, u32 mask) const {
+    // 0x7A06D0: 0x647B30(the other's point, −normal, length, mask, 0): the ray from point + d·(length
+    // ·0.5) along −d (d = −normal) over `length`
+    physics::Interface* q = Physics::instance() ? Physics::instance()->queries : nullptr;
+    if (!q) return 0;
+    const Gear::Vec3 d{-normal.x, -normal.y, -normal.z};
+    const Gear::Vec3 half{(d.x * length) * 0.5f, (d.y * length) * 0.5f, (d.z * length) * 0.5f};
+    const Gear::Vec3 origin{otherPoint.x + half.x, otherPoint.y + half.y, otherPoint.z + half.z};
+    const Gear::Vec3 delta{-d.x * length, -d.y * length, -d.z * length};
+    physics::Ray* ray = q->rayNew();
+
+    ray->set(&origin, &delta);
+    ray->commit();
+    physics::QueryParams* params = q->queryParamsNew();
+    params->queryMaskSet(mask, 0);  // +0x10 / +0x14
+    params->commit();
+    physics::Result* result = q->castRayWorld(0, q->worldGet(0), ray, 1, params);  // 0x5CFDB0
+    q->queriesRun(0);  // DAT_00DA7798 vt+0xFC(0)
+    u32 surface = 0;
+    if (result && result->countGet() != 0) surface = result->hitGet(0)->materialGet();  // vt+0xC
+    q->resultRelease(result);
+    q->queryParamsRelease(params);
+    q->rayRelease(ray);
+
+    return surface;
+}
+
+OBJ* ContactReport::otherObjectGet() const {
+    // 0x7A0890: null without the other body (+0x3C)
+    if (!other) return nullptr;
+    const Modifier* m = other->entity().owner;
+    return m ? m->owner() : nullptr;
+}
 
 namespace {
 
@@ -98,7 +157,7 @@ void ContactAnalysis::playSounds(PhysicsEntity& entity) {
     // Nothing in the first 20 physics frames after the activation
     const bool settled = physics && !(physics->frame() < entity.activationFrame + 20);
 
-    // 0x72ED60 (Motion/sound_play.h), following the modifier's object
+    // 0x72ED60 (Motion/ContactReports.h), following the modifier's object
     auto play = [&](int slot, u32 surface) { return soundPlay(m->contactSound(slot), surface, m->owner(), *m); };
     if ((state & 0x104) != 0 && !active(0) && settled) {
         sound[0] = play(0, found.surface(1.0f, 1));
@@ -114,6 +173,20 @@ void ContactAnalysis::playSounds(PhysicsEntity& entity) {
         slib->stop(sound[1]);  // vt+0x68
         sound[1] = 0;
     }
+}
+
+i32 soundPlay(const SLibSound* sound, u32 surface, OBJ* object, Modifier& modifier) {
+    // 0x72ED60
+    Physics* physics = Physics::instance();
+    LyN::Sound::SlibAi* slib = physics ? physics->sound : nullptr;
+    if (!slib || !sound) return 0;
+    const i32 variable = slib->switchVariableGet(sound);  // vt+0x38
+    if (variable != -1) slib->switchSet(modifier.handle(), variable, i32(surface));  // vt+0x4C
+
+    // 0x72C2F0's flags: bits 1 and 2 set, 4 to 0x40 clear (0xC33040 maps them to SLib's 0x20, the kits' player's)
+    const i32 h = slib->play(sound, 3, modifier.handle());  // vt+0x64
+    if (object) slib->instanceOwnerSet(h, object, 1, 1, 0xFF);  // vt+0x90
+    return h;
 }
 
 }  // namespace LyN::Motion

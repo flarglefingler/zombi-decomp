@@ -6,11 +6,9 @@
 
 #include "MotionLibrary/RigidBody.h"
 #include "MotionLibrary/Shapes/Shapes.h"
-#include "Motion/physics.h"
-#include "Motion/physics_body.h"
-#include "Motion/physics_entity.h"
-#include "Motion/physics_shape.h"
-#include "Motion/physics_world.h"
+#include "Motion/PhysicsWorld.h"
+#include "Motion/PhysicsBody.h"
+#include "Motion/PhysicsEntity.h"
 #include "Physics/Queries.h"
 
 namespace Host::Tools {

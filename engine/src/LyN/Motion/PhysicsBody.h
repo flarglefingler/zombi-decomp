@@ -6,9 +6,21 @@
 #include "Abi/Physics.h"
 #include "Gear/Math/Math.h"
 #include "MotionLibrary/Body.h"
-#include "Motion/contact_report.h"
-#include "Motion/overlap_report.h"
-#include "Motion/physics_shape.h"
+#include "Motion/ContactReports.h"
+#include "Motion/PhysicsEntity.h"
+#include "Gear/Types.h"
+
+// PhysicsBody (header): BodyBoxQuery.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   physics_body.h                    (no class of its own)
+//   body_box_query.h                BodyBoxQuery
+
+namespace LyN::Motion {
+
+class PhysicsBody;
+
+}  // namespace LyN::Motion
 
 // A body wrapper (the engine's body, 0x7237B0, 0x13C bytes, vtable 0xCA2038; docs/formats/motion.md
 // 4.2): the library body it owns, its .mtn body, its entity, its shapes, its flags and what the
@@ -268,7 +280,7 @@ public:
 
     Repulsive repulsive;
 
-    // 0x79D7D0 (post-frame, the world's list +0x7C; Motion/zone_repulsive.cpp): each overlapping
+    // 0x79D7D0 (post-frame, the world's list +0x7C; Motion/PhysicsZones.cpp): each overlapping
     // body that moves pushed by the zone's velocity, then a skeleton-following capsule (flag 0x4000)
     // refitted to its bones
     void updateRepulsiveZone();
@@ -282,12 +294,12 @@ public:
 
     Door door;
 
-    // 0x79ECB0 (post-frame, the world's list +0x8C; Motion/zone_door.cpp): each overlapping body
+    // 0x79ECB0 (post-frame, the world's list +0x8C; Motion/PhysicsZones.cpp): each overlapping body
     // that moves, on the side the door turns toward, its velocity along the zone's Y set to the
     // arc the turn sweeps at its distance this frame and along X to the centrifugal strength
     void updateDoorZone(f32 dt);
 
-    // --- The floating zones (water; Motion/zone_floating.cpp, docs/formats/motion.md 4.8) ---
+    // --- The floating zones (water; Motion/PhysicsZones.cpp, docs/formats/motion.md 4.8) ---
     // A floating zone's parameters (+0xEC .. +0x118: the constructor's defaults; 0x73E630 sets
     // them from the .mtn's floating zone but the last)
     struct Floating {
@@ -351,7 +363,7 @@ public:
 
     // 0x726080 (from the keyframed switch, 0x729350, and from a shape's collision detection coming
     // on, 0x79FFB0): a body with the wrapper's flag 0x2000 (the .mtn's 0x800) asks the Main World
-    // for the bodies its box overlaps (body_box_query.h, room for 20) and has its world keep every
+    // for the bodies its box overlaps (PhysicsBody.h, room for 20) and has its world keep every
     // other apart from it (PhysicsWorld::disablePair with the flag), until the post-frame's re-test
     // finds them apart
     void ignoreOverlappedBodies();
@@ -434,6 +446,58 @@ private:
     std::vector<LyN::MotionLibrary::BodyOverlap> overlaps_;      // +0x48: this frame's library overlaps
     std::vector<u32> overlapCounts_;              // +0x58: each substep's count
     std::vector<OverlapReport> overlapReports_;   // +0x68
+};
+
+}  // namespace LyN::Motion
+
+namespace LyN::Motion {
+
+// The box query the engine makes of a body (0x723750, 0x1C bytes of state: the box shape, the query
+// params and the result; docs/formats/motion.md 4.2): the body's box through physics::Interface
+// (the box shape vt+0xEC, the params vt+0xF4), asked of the world (vt+0xB4, 0x7282A0) or of one other
+// body (vt+0xB0, 0x728360), its result read back by index (0x725C80). It's what a body that switches
+// its collision on or leaves keyframed asks of the bodies it overlaps (0x726080,
+// PhysicsBody::ignoreOverlappedBodies) and what the disabled pairs' re-test asks (0x72A600,
+// PhysicsBody::enableWhenApart).
+class BodyBoxQuery {
+public:
+    // 0x723750: the params and the box shape made. Without the manager's queries, no query runs
+    BodyBoxQuery();
+
+    // 0x723C50: the result, params and box released (0x723CD0 frees the body list of 0x728360)
+    ~BodyBoxQuery();
+    BodyBoxQuery(const BodyBoxQuery&) = delete;
+    BodyBoxQuery& operator=(const BodyBoxQuery&) = delete;
+
+    bool valid() const { return box_ != nullptr; }
+
+    // 0x724BB0: `body`'s box (vt+0x1C) as a box of its middle and half extents, axes the world's;
+    // the params' query mask 0x1000, and 0x20000 as well when one of the body's shapes is in group
+    // 12 or 1
+    void setBox(PhysicsBody& body);
+
+    // 0x7282A0(context, maxHits, world 0): the box against the Main World's bodies (vt+0xB4); a result
+    // from an earlier query is released first
+    void queryWorld(i32 context, i32 maxHits);
+
+    // 0x728360(context, maxHits, {other}): against `other` only (vt+0xB0)
+    void queryBody(i32 context, i32 maxHits, PhysicsBody& other);
+
+    // vt+0xFC: the context's queued queries run, their results filled
+    void run(i32 context);
+
+    // The result's vt+0x10 (false without a result: 0x72A67D)
+    bool hit() const;
+
+    // 0x725C80: the result's count (vt+0x14), and hit `i`'s body (the hit's +8)
+    u32 hitCount() const;
+    PhysicsBody* hitBody(u32 i) const;
+
+private:
+    physics::Interface* queries_ = nullptr;
+    physics::Box* box_ = nullptr;               // +0
+    physics::QueryParams* params_ = nullptr;    // +4
+    physics::Result* result_ = nullptr;         // +8
 };
 
 }  // namespace LyN::Motion

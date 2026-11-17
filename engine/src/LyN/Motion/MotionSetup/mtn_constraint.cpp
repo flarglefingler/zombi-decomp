@@ -6,11 +6,10 @@
 #include "MotionLibrary/Joints/JointSpherical.h"
 #include "MotionLibrary/MotWorld.h"
 #include "Motion/MotionSetup/File.h"
-#include "Motion/Joint.h"
+#include "Motion/PhysicsEntity.h"
 #include "Motion/MotionSetup/MotionSetupModifier.h"
 #include "Motion/MotionSetup/MotionBody.h"
-#include "Motion/physics_body.h"
-#include "Motion/physics_entity.h"
+#include "Motion/PhysicsBody.h"
 #include "Objects/GameObject.h"
 #include "World/Objects.h"
 

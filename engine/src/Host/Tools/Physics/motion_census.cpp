@@ -9,7 +9,7 @@
 
 #include "BigFile/Archive.h"
 #include "Gear/Logging/Log.h"
-#include "Motion/collision_group.h"
+#include "Motion/HitSurface.h"
 #include "Motion/MotionSetup/File.h"
 #include "Resource/ResourceContainer.h"
 
