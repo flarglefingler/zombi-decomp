@@ -11,63 +11,82 @@
 #include "AiNative/reflection_files.h"
 #include "FIRe/DisplayList/DisplayObject.h"
 
-// Manager (source): see the parts below.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   manager.cpp                       (no class of its own)
-//   manager_file.cpp                  (no class of its own)
-//   localizer.cpp                     (no class of its own)
-//   DPSRegistry.cpp                   (no class of its own)
+// Manager (source): FIRe's manager at run time (Manager: loads the .fir's movies, makes each player's instance,
+// advances and draws them, makes the interface's movie elements), the .fir reader (parseManager), the FIR modifier's
+// text localizer (Localizer) and the registry of a movie's display objects by name (DpsRegistry).
+// Was: manager.cpp (Manager) / manager_file.cpp (parseManager) / localizer.cpp (Localizer) / DPSRegistry.cpp
+// (DpsRegistry); the parts keep that order.
+// Specs: docs/formats/fire.md 2.3 (the manager file), 2.4 (the manager), 3 and 8.5 (the registry).
 
 namespace LyN::FIRe {
 
 namespace {
+
 // The movies' flags word: 4 the movie runs and draws (the interface's vt+0x30), 8 [I] loaded
-constexpr u32 kMovieRuns = 4, kMovieLoaded = 8;
+constexpr u32 kMovieRuns = 4;
+constexpr u32 kMovieLoaded = 8;
+
+// Both flags a movie that runs has
+constexpr u32 kMovieReady = kMovieRuns | kMovieLoaded;
 
 // The players' flags (+0x18): 1 screen space, 0x10 active, 0x100 drawn
-constexpr u32 kScreenSpace = 1, kActive = 0x10, kDrawn = 0x100;
+constexpr u32 kScreenSpace = 1;
+constexpr u32 kActive = 0x10;
+constexpr u32 kDrawn = 0x100;
+
+// The codes of the warnings the manager logs
+constexpr int kLogLocalizerFailed = 9005;
+constexpr int kLogMovieFailed = 9006;
+
+// The manager file's modifier header starts with this word and 14 more bytes follow it (18 bytes in all)
+constexpr u32 kModifierHeaderMagic = 0xC0DEC0DE;
+constexpr size_t kModifierHeaderRestBytes = 14;
+
+// A movie entry's flag: a value follows the flags [I] (HUD_MENU 8, HUD_VIDEO 256)
+constexpr u32 kMovieEntryHasValue = 0x20;
+
 }  // namespace
 
 Manager::Manager(const LyN::BigFile::Library& library, const ManagerFile& file, const std::string& language,
                  bool engineClock) {
-    for (const ManagerFile::MovieEntry& e : file.movies) {
-        MovieSlot m;
-        m.key = e.key;
-        m.flags = e.flags;
+    for (const ManagerFile::MovieEntry& movieEntry : file.movies) {
+        MovieSlot slot;
+        slot.key = movieEntry.key;
+        slot.flags = movieEntry.flags;
         try {
-            auto bytes = library.read(e.key);
+            auto bytes = library.read(movieEntry.key);
             if (!bytes) throw Gear::LoadError("not in the archives");
-            m.movie = Movie::fromResource(LyN::Resource::Resource(std::move(*bytes)));
-            m.flags |= kMovieLoaded;
+            slot.movie = Movie::fromResource(LyN::Resource::Resource(std::move(*bytes)));
+            slot.flags |= kMovieLoaded;
         } catch (const std::exception& ex) {
-            Gear::logCoded("FIRe", Gear::Severity::Warning, 9006, "movie $k%08X (%s): %s", e.key,
-                           library.nameOf(e.key).c_str(), ex.what());
+            Gear::logCoded("FIRe", Gear::Severity::Warning, kLogMovieFailed, "movie $k%08X (%s): %s", movieEntry.key,
+                           library.nameOf(movieEntry.key).c_str(), ex.what());
         }
 
-        movies_.push_back(std::move(m));
+        movies_.push_back(std::move(slot));
     }
 
     players_.resize(file.players.size());
     for (size_t i = 0; i < file.players.size(); i++) {
-        const ManagerFile::PlayerEntry& e = file.players[i];
-        PlayerSlot& p = players_[i];
-        p.index = u16(i);
-        p.flags = e.a;
-        p.display = i16(e.screen);
+        const ManagerFile::PlayerEntry& playerEntry = file.players[i];
+        PlayerSlot& playerSlot = players_[i];
+        playerSlot.index = u16(i);
+        playerSlot.flags = playerEntry.a;
+        playerSlot.display = i16(playerEntry.screen);
 
         // 0x62B900: the movie's index from its key
-        for (size_t m = 0; m < movies_.size(); m++)
-            if (movies_[m].key == e.movieKey) p.movie = u32(m);
-        const MovieSlot& m = movies_[p.movie];
-        if (!m.movie || m.key != e.movieKey) continue;
-        const u16 index = p.index;
-        p.player = std::make_unique<Player>(m.movie, library, language, true,
-                                            std::function<void(ActionScript::Runtime&)>{}, engineClock);
-        p.player->setFlags(e.a);
-        p.player->setFsCommand2Handler([this, index](const std::string&, const std::vector<std::string>& args) {
-            if (fsCommandSink_) fsCommandSink_(index, args);
-        });
+        for (size_t movieIndex = 0; movieIndex < movies_.size(); movieIndex++)
+            if (movies_[movieIndex].key == playerEntry.movieKey) playerSlot.movie = u32(movieIndex);
+        const MovieSlot& movieSlot = movies_[playerSlot.movie];
+        if (!movieSlot.movie || movieSlot.key != playerEntry.movieKey) continue;
+        const u16 index = playerSlot.index;
+        playerSlot.player = std::make_unique<Player>(movieSlot.movie, library, language, true,
+                                                     std::function<void(ActionScript::Runtime&)>{}, engineClock);
+        playerSlot.player->setFlags(playerEntry.a);
+        playerSlot.player->setFsCommand2Handler(
+            [this, index](const std::string&, const std::vector<std::string>& args) {
+                if (fsCommandSink_) fsCommandSink_(index, args);
+            });
     }
 }
 
@@ -75,15 +94,15 @@ Manager::~Manager() = default;
 
 void Manager::advance(f32 dt) {
     // 0x62A9A0 (unless the manager's +0x1B0 is set [I: never here])
-    for (PlayerSlot& p : players_) {
-        const MovieSlot* m = movieOf(p);
-        if (!p.player || !(p.flags & kActive) || !m ||
-            (m->flags & (kMovieRuns | kMovieLoaded)) != (kMovieRuns | kMovieLoaded))
+    for (PlayerSlot& playerSlot : players_) {
+        const MovieSlot* movieSlot = movieOf(playerSlot);
+        if (!playerSlot.player || !(playerSlot.flags & kActive) || !movieSlot ||
+            (movieSlot->flags & kMovieReady) != kMovieReady)
             continue;
 
         // 0x628990: a screen-space player takes the dt of every update ([I] a world one, which
         // sums it until its viewport's turn, isn't in the .fir)
-        p.player->advance(dt);
+        playerSlot.player->advance(dt);
     }
 }
 
@@ -93,116 +112,122 @@ void Manager::advance(f32 dt) {
 // letterboxed window would show [I: not mirrored, the IO gives the pointer in the view's fractions]);
 // strictly inside the area (not its first row or column) a move is posted when the mouse moved, then a
 // press (0x45EF90) or else a release (0x45F040) of the left button. Mouse event kinds 0xABF450.
-void Manager::feedPointer(const PointerInput& in) {
-    for (PlayerSlot& p : players_) {
-        if (!p.player || !(p.flags & kScreenSpace)) continue;
-        i32 w = 0, h = 0;
-        p.player->pointerArea(w, h);
-        const i32 x = i32(in.x * f32(w)), y = i32(in.y * f32(h));
-        if (!(x < w && y < h && x > 0 && y > 0)) continue;
-        if (in.moved) p.player->pointerEvent(Player::PointerEvent::Move, x, y);
-        if (in.pressed)
-            p.player->pointerEvent(Player::PointerEvent::Press, x, y);
-        else if (in.released)
-            p.player->pointerEvent(Player::PointerEvent::Release, x, y);
+void Manager::feedPointer(const PointerInput& input) {
+    for (PlayerSlot& playerSlot : players_) {
+        if (!playerSlot.player || !(playerSlot.flags & kScreenSpace)) continue;
+
+        i32 areaWidth = 0;
+        i32 areaHeight = 0;
+        playerSlot.player->pointerArea(areaWidth, areaHeight);
+        const i32 x = i32(input.x * f32(areaWidth));
+        const i32 y = i32(input.y * f32(areaHeight));
+        if (!(x < areaWidth && y < areaHeight && x > 0 && y > 0)) continue;
+
+        if (input.moved) playerSlot.player->pointerEvent(Player::PointerEvent::Move, x, y);
+        if (input.pressed)
+            playerSlot.player->pointerEvent(Player::PointerEvent::Press, x, y);
+        else if (input.released)
+            playerSlot.player->pointerEvent(Player::PointerEvent::Release, x, y);
     }
 }
 
 std::vector<Player*> Manager::drawn(i16 display) {
     std::vector<Player*> out;
-    for (PlayerSlot& p : players_) {
-        const MovieSlot* m = movieOf(p);
-        if (!(p.flags & kActive) || !(p.flags & kDrawn) || !m || !(m->flags & kMovieRuns) || !(p.flags & kScreenSpace))
+    for (PlayerSlot& playerSlot : players_) {
+        const MovieSlot* movieSlot = movieOf(playerSlot);
+        if (!(playerSlot.flags & kActive) || !(playerSlot.flags & kDrawn) || !movieSlot ||
+            !(movieSlot->flags & kMovieRuns) || !(playerSlot.flags & kScreenSpace))
             continue;
 
         // 0x628900: the instance loaded, and the display's (0x480620: the render view's +0xC)
-        if (!p.player) continue;
-        if (p.display != -1 && p.display != display) continue;
-        out.push_back(p.player.get());
+        if (!playerSlot.player) continue;
+        if (playerSlot.display != -1 && playerSlot.display != display) continue;
+        out.push_back(playerSlot.player.get());
     }
 
     return out;
 }
 
-i32 Manager::elementCreate(PlayerSlot& p, const std::string& name) {
-    if (!p.player) return -1;
+i32 Manager::elementCreate(PlayerSlot& playerSlot, const std::string& name) {
+    if (!playerSlot.player) return -1;
 
     // 0x628CD0: an element of that name already
-    for (size_t i = 0; i < p.elements.size(); i++)
-        if (p.elements[i].used && p.elements[i].name == name) return i32(i);
+    for (size_t i = 0; i < playerSlot.elements.size(); i++)
+        if (playerSlot.elements[i].used && playerSlot.elements[i].name == name) return i32(i);
 
     // 0x70D110 -> 0xAB3B00: its entry (none for an empty name)
-    PlayerSlot::Element e;
-    e.used = true;
-    e.name = name;
-    e.entry = name.empty() ? nullptr : p.player->dps().entry(name, true);
+    PlayerSlot::Element element;
+    element.used = true;
+    element.name = name;
+    element.entry = name.empty() ? nullptr : playerSlot.player->dps().entry(name, true);
 
     // 0x628DD0: a free slot, else a new one
-    for (size_t i = 0; i < p.elements.size(); i++)
-        if (!p.elements[i].used) {
-            p.elements[i] = std::move(e);
+    for (size_t i = 0; i < playerSlot.elements.size(); i++)
+        if (!playerSlot.elements[i].used) {
+            playerSlot.elements[i] = std::move(element);
             return i32(i);
         }
-    p.elements.push_back(std::move(e));
+    playerSlot.elements.push_back(std::move(element));
 
-    return i32(p.elements.size() - 1);
+    return i32(playerSlot.elements.size() - 1);
 }
 
-bool Manager::elementRemove(PlayerSlot& p, i32 element) {
-    if (element < 0 || size_t(element) >= p.elements.size() || !p.elements[size_t(element)].used) return false;
-    p.elements[size_t(element)] = PlayerSlot::Element{};
+bool Manager::elementRemove(PlayerSlot& playerSlot, i32 element) {
+    if (element < 0 || size_t(element) >= playerSlot.elements.size() || !playerSlot.elements[size_t(element)].used)
+        return false;
+    playerSlot.elements[size_t(element)] = PlayerSlot::Element{};
     return true;
 }
 
-DisplayObject* Manager::elementObject(PlayerSlot& p, i32 element) {
-    if (!p.player || element < 0 || size_t(element) >= p.elements.size()) return nullptr;
-    const PlayerSlot::Element& e = p.elements[size_t(element)];
-    return e.used && e.entry ? e.entry->object : nullptr;
+DisplayObject* Manager::elementObject(PlayerSlot& playerSlot, i32 element) {
+    if (!playerSlot.player || element < 0 || size_t(element) >= playerSlot.elements.size()) return nullptr;
+    const PlayerSlot::Element& slotElement = playerSlot.elements[size_t(element)];
+    return slotElement.used && slotElement.entry ? slotElement.entry->object : nullptr;
 }
 
-void Manager::setLocalizeHandler(std::function<std::optional<std::string>(const std::vector<std::string>&)> h) {
-    for (PlayerSlot& p : players_)
-        if (p.player) p.player->setLocalizeHandler(h);
+void Manager::setLocalizeHandler(std::function<std::optional<std::string>(const std::vector<std::string>&)> handler) {
+    for (PlayerSlot& playerSlot : players_)
+        if (playerSlot.player) playerSlot.player->setLocalizeHandler(handler);
 }
 
-void Manager::useEngineClock(bool on) {
-    for (PlayerSlot& p : players_)
-        if (p.player) p.player->useEngineClock(on);
+void Manager::useEngineClock(bool enabled) {
+    for (PlayerSlot& playerSlot : players_)
+        if (playerSlot.player) playerSlot.player->useEngineClock(enabled);
 }
 
 ManagerFile parseManager(const LyN::Resource::Resource& resource) {
     resource.expectTag("FIR");
     const auto data = resource.data();
-    LyN::Resource::Reader r(data);
-    if (r.readU32() != 0xC0DEC0DE) throw Gear::LoadError(".fir: no modifier header");
-    r.skip(14);
-    r.readU8();  // 1
-    const u32 movieCount = r.readU32();
-    r.readU32();  // 0
-    const u32 playerCount = r.readU32();
-    ManagerFile m;
+    LyN::Resource::Reader reader(data);
+    if (reader.readU32() != kModifierHeaderMagic) throw Gear::LoadError(".fir: no modifier header");
+    reader.skip(kModifierHeaderRestBytes);
+    reader.readU8();  // 1
+    const u32 movieCount = reader.readU32();
+    reader.readU32();  // 0
+    const u32 playerCount = reader.readU32();
+    ManagerFile file;
     for (u32 i = 0; i < movieCount; i++) {
-        ManagerFile::MovieEntry e;
-        const size_t at = r.pos();
-        e.key = resource.keyAt(at, r.readU32());
-        e.flags = r.readU32();
-        if (e.flags & 0x20) e.value = r.readU32();
-        m.movies.push_back(e);
+        ManagerFile::MovieEntry movieEntry;
+        const size_t keyOffset = reader.pos();
+        movieEntry.key = resource.keyAt(keyOffset, reader.readU32());
+        movieEntry.flags = reader.readU32();
+        if (movieEntry.flags & kMovieEntryHasValue) movieEntry.value = reader.readU32();
+        file.movies.push_back(movieEntry);
     }
 
     for (u32 i = 0; i < playerCount; i++) {
-        ManagerFile::PlayerEntry p;
-        p.name = r.readString();
-        p.a = r.readU32();
-        p.b = r.readU32();
-        const size_t at = r.pos();
-        p.movieKey = resource.keyAt(at, r.readU32());
-        p.screen = r.readU16();
-        m.players.push_back(std::move(p));
+        ManagerFile::PlayerEntry playerEntry;
+        playerEntry.name = reader.readString();
+        playerEntry.a = reader.readU32();
+        playerEntry.b = reader.readU32();
+        const size_t keyOffset = reader.pos();
+        playerEntry.movieKey = resource.keyAt(keyOffset, reader.readU32());
+        playerEntry.screen = reader.readU16();
+        file.players.push_back(std::move(playerEntry));
     }
 
-    if (r.readU32() != 0 || r.remaining() != 0) throw Gear::LoadError(".fir: doesn't end where expected");
-    return m;
+    if (reader.readU32() != 0 || reader.remaining() != 0) throw Gear::LoadError(".fir: doesn't end where expected");
+    return file;
 }
 
 Localizer::Localizer() = default;
@@ -215,8 +240,8 @@ void Localizer::create(const LyN::AiNative::ClassRegistrator& classes, const LyN
         if (!create) throw Gear::LoadError(Gear::format("no class %s", name.c_str()));
         const LyN::AiNative::ReflectionFiles files(library, name);
         model_.reset(create(&files.instance(), files.defaults()));
-    } catch (const std::exception& e) {
-        Gear::logCoded("FIRe", Gear::Severity::Warning, 9005, "localizer: %s", e.what());
+    } catch (const std::exception& error) {
+        Gear::logCoded("FIRe", Gear::Severity::Warning, kLogLocalizerFailed, "localizer: %s", error.what());
     }
 }
 
@@ -230,13 +255,13 @@ std::optional<std::string> Localizer::localize(const std::vector<std::string>& a
 }
 
 DpsRegistry::~DpsRegistry() {
-    for (const auto& e : entries_)
-        if (e->object) e->object->dpsUnlink();
+    for (const auto& registered : entries_)
+        if (registered->object) registered->object->dpsUnlink();
 }
 
 DpsRegistry::Entry* DpsRegistry::entry(const std::string& name, bool create) {
-    for (const auto& e : entries_)
-        if (e->name == name) return e.get();
+    for (const auto& registered : entries_)
+        if (registered->name == name) return registered.get();
     if (!create) return nullptr;
     entries_.push_back(std::make_unique<Entry>());
     entries_.back()->name = name;
@@ -245,20 +270,20 @@ DpsRegistry::Entry* DpsRegistry::entry(const std::string& name, bool create) {
 }
 
 void DpsRegistry::registerObject(const std::string& name, DisplayObject& object) {
-    Entry* e = entry(name, true);
-    if (e->object == &object) return;
-    if (e->object) e->object->dpsUnlink();  // 0xAD4E00(previous, 0)
+    Entry* nameEntry = entry(name, true);
+    if (nameEntry->object == &object) return;
+    if (nameEntry->object) nameEntry->object->dpsUnlink();  // 0xAD4E00(previous, 0)
 
     // [I] An object registered under another name before leaves that entry (FIRe's 0xAD4E00
     // only relinks the object, the old entry's +0x18 isn't traced)
     forget(object);
-    e->object = &object;
+    nameEntry->object = &object;
     object.dpsLink(this);
 }
 
 void DpsRegistry::forget(DisplayObject& object) {
-    for (const auto& e : entries_)
-        if (e->object == &object) e->object = nullptr;
+    for (const auto& registered : entries_)
+        if (registered->object == &object) registered->object = nullptr;
 }
 
 }  // namespace LyN::FIRe

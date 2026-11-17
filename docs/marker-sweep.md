@@ -497,7 +497,7 @@ These 16 rows say 'not censused', 'unverified' or 'census needed' in their own e
 | `Host/Render/Metal/VisualItems.mm:414` | a run-time item's layer isn't drawn yet | B: OT-0495 (unproven census); OT-0144 closed 2026-11-13 (its classes are decoded; the comment is about refracting SplashRabbids, smog and sky layers) |
 | `LyN/K3D/Visibility.cpp:384, 278` | sector hierarchy / volume type not supported | B with proof, no OT row: world.md:56 (every shipped sector is a box, level 0, hierarchy 0); N-B-02 |
 | `LyN/Skeleton/Skeleton.cpp:53` | .skn morph targets aren't read | no OT row and no census over all shipped .skn: N-A-18 |
-| `LyN/FIRe/Draw.cpp:93, Movie.cpp:251, movie_clip.cpp:43` | fire: a draw / tag / character isn't drawn, read or placed | B: OT-0602, OT-0646, OT-0647 (the nine movies' census) |
+| `LyN/FIRe/Draw.cpp:166, Movie.cpp:318, movie_clip.cpp:43` | fire: a draw / tag / character isn't drawn, read or placed | B: OT-0602, OT-0646, OT-0647 (the nine movies' census) |
 
 ### 3.4 Sweep-found B items (no open-trace row)
 

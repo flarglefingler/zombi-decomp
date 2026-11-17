@@ -7,15 +7,22 @@
 #include "FIRe/ActionScript/Value.h"
 #include "FIRe/ActionScript/Function.h"
 
-// ActionNames (header): NumberCensus, Coverage.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   ActionNames.h                     (no class of its own)
-//   Coverage.h                        NumberCensus, Coverage
+// The AVM1 action names and the ActionScript coverage census.
+//   actionName   the SWF specification's name of an action code, for the trace and the errors
+//   NumberCensus how often the x87 precision mattered for one kind of number operation
+//   Coverage     which actions ran, which natives were called and how, over every runtime of a run
+// Was: ActionNames.cpp / Coverage.cpp / ActionNames.h / Coverage.h
+// Specified by docs/formats/fire.md 8.10 (the coverage) and 8.11 (the number census).
 
 namespace LyN::FIRe::ActionScript {
 
 class Runtime;
+
+// An action code is one byte, so a table by action code has 256 rows
+constexpr u32 kActionCodeCount = 256;
+
+// The x87 precisions a census tells apart: 24 bits, 53 bits (an IEEE double's) and 64 bits (FIRe's own calls)
+constexpr u32 kCensusPrecisionCount = 3;
 
 // The SWF specification's names of the actions (SWF 3-8, and Flash Lite's FSCommand2 0x2D), for
 // the trace and the errors
@@ -29,13 +36,13 @@ const char* actionName(u8 code);
 // ran, the operations and conversions done, and how many of them gave another result at 53 bits (an
 // IEEE double's) and at 64 bits (FIRe's own calls)
 struct NumberCensus {
-    u64 total[3] = {};
-    u64 differFromDouble[3] = {};
-    u64 differFromExtended[3] = {};
+    u64 total[kCensusPrecisionCount] = {};
+    u64 differFromDouble[kCensusPrecisionCount] = {};
+    u64 differFromExtended[kCensusPrecisionCount] = {};
 };
 
 struct Coverage {
-    u64 actions[256] = {};
+    u64 actions[kActionCodeCount] = {};
     NumberCensus arithmetic;  // the dispatcher's + - * / % and ++ --
     NumberCensus formats;     // ToString of a number that isn't an int
     NumberCensus parses;      // ToNumber / parseFloat of a decimal string

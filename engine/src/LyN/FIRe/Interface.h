@@ -10,12 +10,12 @@
 #include "FIRe/Swf/Records.h"
 #include "Gear/Types.h"
 
-// Interface (header): Interface, DrawState, RenderDevice.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   Interface.h                       Interface
-//   RenderDevice.h                    DrawState, RenderDevice
-//   Fscommand2.h                      (no class of its own)
+// The interface the gamecode calls into FIRe through, and what FIRe draws through.
+// Interface: FIRe::FIRe_Interface over the manager's players (events, flags, movie elements, listeners).
+// RenderDevice, DrawState, VertexFormat, BlendMode: the render device the Metal renderer implements and
+// what a draw hands it. fsCommand2Id / fsCommand2Fixed: Flash Lite's fscommand2 table (Interface.cpp).
+// Was: Interface.h / RenderDevice.h / Fscommand2.h
+// Specs: docs/formats/fire.md 3, 2.4, 8.2, 8.10.
 
 namespace LyN::FIRe {
 
@@ -80,7 +80,9 @@ private:
     bool logged(u32 player, i32 element, const char* property, const std::string& value, bool taken);
 
     Manager& manager_;
-    std::array<::FIRe::Listener*, 8> listeners_{};  // +4...+0x20
+    static constexpr size_t kMaxListeners = 8;  // the eight listeners the interface holds (0x6E5350)
+
+    std::array<::FIRe::Listener*, kMaxListeners> listeners_{};  // +4...+0x20
     EventLog eventLog_;
     ElementLog elementLog_;
 };

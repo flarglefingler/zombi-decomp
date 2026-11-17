@@ -14,11 +14,12 @@
 #include "FIRe/Swf/Records.h"
 #include "FIRe/Swf/SwfShape.h"
 
-// Movie (header): see the parts below.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   Movie.h                           (no class of its own)
-//   MovieElement.h                    (no class of its own)
+// FIRe's loaded movie and the interface's operations on its elements (docs/formats/fire.md 2.1 and 3).
+// Movie: a loaded .feu, the SWF file whose tags it reads into characters by id, the sprites' frames, the exports and
+// the init actions. BitmapDef, FontDef, GradientDef and SpriteDef are the characters FIRe adds to or keeps from the
+// SWF's own; the control tags (FrameLabel, RemoveObject, DoAction, DoInitAction) are what a frame holds.
+// setElementProperty / applyElementSettings: the movie element's operations on a display object found by its path.
+// Was: Movie.h / MovieElement.h.
 
 namespace LyN::FIRe {
 
@@ -40,8 +41,9 @@ namespace LyN::FIRe {
 // FIRe's bitmap (tag 246, 0xAE4250): a texture by key, in place of the SWF's DefineBits tags.
 struct BitmapDef {
     u16 id = 0;
-    u16 width = 0, height = 0;  // the tag's, in pixels (the texture's can differ)
-    u32 textureKey = 0;         // the .tex
+    u16 width = 0;   // the tag's, in pixels (the texture's can differ)
+    u16 height = 0;  // the tag's, in pixels (the texture's can differ)
+    u32 textureKey = 0;  // the .tex
 };
 
 // FIRe's font (tag 251, 0xAE3D30): the .ffd to use, by language.
@@ -49,7 +51,8 @@ struct FontDef {
     u16 id = 0;
     u32 defaultKey = 0;  // the .ffd without a language of its own
     std::string name;
-    bool bold = false, italic = false;
+    bool bold = false;
+    bool italic = false;
     std::vector<std::pair<std::string, u32>> languages;  // name, .ffd
 
     u32 keyFor(const std::string& language) const;
@@ -96,6 +99,9 @@ enum class CharacterType : u8 { Shape, MorphShape, Sprite, EditText, Bitmap, Fon
 
 class Movie {
 public:
+    static constexpr f32 kFrameRateOne = 256.0f;  // the header's frame rate is 8.8 fixed point: 1.0 is 0x100
+    static constexpr u8 kChannelMax = 255;        // a colour channel at full
+
     // Throws core::LoadError. An uncompressed SWF ("FWS") is read as a FIRe movie too (zd_fire's
     // tests of the ActionScript runtime)
     explicit Movie(std::vector<u8> swf);
@@ -104,8 +110,8 @@ public:
     u8 version() const { return version_; }
     size_t byteSize() const { return swf_.size(); }
     const Rect& stage() const { return stage_; }  // twips
-    f32 frameRate() const { return frameRate88_ / 256.0f; }  // frames per second
-    u16 frameRate88() const { return frameRate88_; }          // the header's, 8.8 fixed point
+    f32 frameRate() const { return frameRate88_ / kFrameRateOne; }  // frames per second
+    u16 frameRate88() const { return frameRate88_; }                // the header's, 8.8 fixed point
     Rgba backgroundColor() const { return background_; }
     u32 tag249() const { return tag249_; }  // 0xAE71B0, the root's +0x404 [I: an exporter version]
 
@@ -137,7 +143,7 @@ private:
     u8 version_ = 0;
     Rect stage_;
     u16 frameRate88_ = 0;
-    Rgba background_{255, 255, 255, 255};
+    Rgba background_{kChannelMax, kChannelMax, kChannelMax, kChannelMax};  // opaque white until the SWF sets it
     u32 tag249_ = 0;
     SpriteDef root_;
     struct Entry {

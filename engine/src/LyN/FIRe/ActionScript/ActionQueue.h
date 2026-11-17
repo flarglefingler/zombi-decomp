@@ -10,12 +10,14 @@
 #include "FIRe/ActionScript/Value.h"
 #include "FIRe/FIRePlayer.h"
 
-// ActionQueue (header): QueuedAction, ActionQueue, TimelineScripts, Intervals.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   ActionQueue.h                     QueuedAction, ActionQueue
-//   TimelineScripts.h                 TimelineScripts
-//   Intervals.h                       Intervals
+// The scripts that run once a frame's timelines have moved (docs/formats/fire.md 8.5):
+//   QueuedAction, ActionQueue   one queued action (frame script, clip constructor or event method) and the
+//                               first-in-first-out buckets they run from
+//   TimelineScripts             the player's ScriptHost: a script object per clip, its queued constructor, load and
+//                               unload events and frame actions, its classes' init actions, and a frame's run order
+//   Intervals                   setInterval / clearInterval timers (ASnative 250), run at the start of a frame
+// Was: ActionQueue.cpp / ActionQueue.h (the queue), TimelineScripts.cpp / TimelineScripts.h (the timelines' scripts),
+// Intervals.cpp / Intervals.h (the timers).
 
 namespace LyN::FIRe::ActionScript {
 
@@ -57,11 +59,11 @@ public:
     bool empty() const;
 
     // Runs until every bucket is empty (actions can queue more)
-    void run(Runtime& rt);
-    void trace(Tracer& t);
+    void run(Runtime& runtime);
+    void trace(Tracer& tracer);
 
 private:
-    void runOne(Runtime& rt, QueuedAction& action);
+    void runOne(Runtime& runtime, QueuedAction& action);
     std::deque<QueuedAction> buckets_[kBuckets];
 };
 
@@ -74,12 +76,12 @@ private:
 // reproduces it (its AVM1 execution list, core/src/avm1/runtime.rs).
 class TimelineScripts : public ScriptHost {
 public:
-    explicit TimelineScripts(Runtime& rt) : rt_(rt) {}
+    explicit TimelineScripts(Runtime& runtime) : runtime_(runtime) {}
 
-    void created(DisplayObject& d) override;
+    void created(DisplayObject& displayObject) override;
     void queueConstructor(MovieClip& clip) override;
     void loaded(MovieClip& clip) override;
-    void removing(DisplayObject& d) override;
+    void removing(DisplayObject& displayObject) override;
     void frameScript(MovieClip& clip, std::span<const u8> code) override;
     void initAction(MovieClip& clip, u16 spriteId, std::span<const u8> code) override;
     void destroyed(MovieClip& clip) override;
@@ -93,7 +95,7 @@ public:
     void constructByScript(MovieClip& clip, Object* initObject);
 
 private:
-    Runtime& rt_;
+    Runtime& runtime_;
     std::map<u64, MovieClip*> clips_;  // by serial: the execution order is the reverse
     std::unordered_set<u16> initsRun_;
     u32 instanceCounter_ = 1;
@@ -108,14 +110,16 @@ public:
     // id (1, 2, ...)
     u32 add(Value function, Value object, std::string method, u32 intervalMs, std::vector<Value> args, u32 nowMs);
     bool remove(u32 id);
-    void run(Runtime& rt, u32 nowMs);
-    void trace(Tracer& t);
+    void run(Runtime& runtime, u32 nowMs);
+    void trace(Tracer& tracer);
 
 private:
     struct Timer {
-        Value function, object;
+        Value function;
+        Value object;
         std::string method;
-        u32 interval = 0, next = 0;
+        u32 interval = 0;
+        u32 next = 0;
         std::vector<Value> args;
     };
 

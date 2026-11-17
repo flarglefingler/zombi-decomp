@@ -15,12 +15,13 @@
 #include "FIRe/DisplayList/MovieClip.h"
 #include "Gear/Types.h"
 
-// FIRePlayer (header): ScriptHost.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   FIRePlayer.h                      (no class of its own)
-//   ScriptHost.h                      ScriptHost
-//   DebugRun.h                        (no class of its own)
+// A player (a movie instance on a stage: its clock, timelines, ActionScript, caches and draw) and what
+// its timelines ask of its ActionScript.
+// Player: the unit the gamecode addresses through the interface (FIRe/Interface.h).
+// ScriptHost: the calls a timeline makes of the player's scripts (as::TimelineScripts implements it).
+// runDebugSteps: the ZD_FIRE_RUN debug steps (FIRePlayer.cpp).
+// Was: FIRePlayer.h / ScriptHost.h / DebugRun.h
+// Specs: docs/formats/fire.md 2.3, 8.5; docs/engine.md (ZD_FIRE_RUN).
 
 namespace LyN::FIRe {
 
@@ -67,7 +68,7 @@ public:
     // The player's flags: the .fir player's 0x137 [I: that this word is the player's +0x18; bit 0
     // screen space, bit 2 every bitmap smoothed (0x4BF700)]
     u32 flags() const { return flags_; }
-    void setFlags(u32 f) { flags_ = f; }
+    void setFlags(u32 newFlags) { flags_ = newFlags; }
 
     // One engine frame's dt (TIME's, seconds): the movie's clock runs on, and the root's timeline
     // ticks once its next frame is due (docs/formats/fire.md 8.2); with scripts, a frame runs the
@@ -88,7 +89,7 @@ public:
     bool pointerEvent(PointerEvent kind, i32 x, i32 y);
 
     // The pointer in an object's own space (twips; _xmouse, _ymouse); false before the first event
-    bool pointerInto(const DisplayObject& d, i32& x, i32& y) const;
+    bool pointerInto(const DisplayObject& object, i32& x, i32& y) const;
 
     // The display rectangle the stage is fitted to (0xAFD590's vt+0x24 rectangle: 0, 0 to the
     // display's size; none until the first draw, when the stage keeps its own size)
@@ -110,12 +111,12 @@ public:
     // host (stage 4: the HUD's gamecode watches "ClearCross"): only `Send` with arguments reaches it
     // and answers 1; the other commands are Flash Lite's table's (FIRe/Interface.h)
     using FsCommand2Handler = std::function<void(const std::string& command, const std::vector<std::string>& args)>;
-    void setFsCommand2Handler(FsCommand2Handler h) { fscommand2_ = std::move(h); }
+    void setFsCommand2Handler(FsCommand2Handler handler) { fscommand2_ = std::move(handler); }
 
     // Localizer.getText's texts (0xB10030 -> the host, 0xB079D0): the host's handler, which gets
     // the arguments as strings and answers the text (nullopt: undefined)
     using LocalizeHandler = std::function<std::optional<std::string>(const std::vector<std::string>& args)>;
-    void setLocalizeHandler(LocalizeHandler h) { localize_ = std::move(h); }
+    void setLocalizeHandler(LocalizeHandler handler) { localize_ = std::move(handler); }
 
     // FIRe's registry of the display objects by _fireDPSId (FIRe/Manager.h): the movie
     // elements' entries
@@ -157,15 +158,20 @@ private:
     std::unique_ptr<ActionScript::TimelineScripts> scripts_;
     DpsRegistry dps_;                  // before the root: its objects leave it as they go
     std::unique_ptr<MovieClip> root_;  // after the runtime: the display list goes first
-    u32 flags_ = 0x137;
+    static constexpr u32 kDefaultFlags = 0x137;  // the .fir player's flags word (see flags())
+
+    u32 flags_ = kDefaultFlags;
     u64 clockUs_ = 0;  // the dt summed (0xABFC30)
-    u32 lastFrameMs_ = 0, nextFrameMs_ = 0;
+    u32 lastFrameMs_ = 0;
+    u32 nextFrameMs_ = 0;
     u32 eventDepth_ = 0;  // event calls running (0xAD27A0: +0xD44)
     struct Pointer {
         bool valid = false;
-        i32 x = 0, y = 0;  // display pixels
+        i32 x = 0;  // display pixels
+        i32 y = 0;
     } pointer_;
-    u32 displayWidth_ = 0, displayHeight_ = 0;
+    u32 displayWidth_ = 0;
+    u32 displayHeight_ = 0;
     u32 framesRun_ = 0;
     bool engineClock_ = false;
     u64 loadedAtUs_ = 0;  // the wall clock when the movie loaded
@@ -199,7 +205,7 @@ public:
 
     // A display object was made (by a timeline, a script or the player for its root): its script
     // object, with its symbol's registered class as prototype
-    virtual void created(DisplayObject& d) = 0;
+    virtual void created(DisplayObject& object) = 0;
 
     // A clip a timeline placed: its registered class's constructor queued (before the frame's
     // actions, Flash's construct bucket)
@@ -210,7 +216,7 @@ public:
 
     // A display object leaves the display list (RemoveObject, a goto, removeMovieClip): its
     // unload event (onUnload), its script object detached
-    virtual void removing(DisplayObject& d) = 0;
+    virtual void removing(DisplayObject& object) = 0;
 
     // A frame's DoAction: queued
     virtual void frameScript(MovieClip& clip, std::span<const u8> code) = 0;

@@ -2,11 +2,11 @@
 
 #include "Gear/Types.h"
 
-// Matrix (header): Matrix, StageRect, Affine, ScaleRotation.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   Matrix.h                           Matrix, StageRect, Affine
-//   ScaleRotation.h                    ScaleRotation
+// FIRe's matrices (docs/formats/fire.md 8.13), the 16.16 integer arithmetic of the exe's own matrix code.
+// Matrix: the six-integer matrix with its product, inverse and point transforms. StageRect: a rectangle of the
+// stage or the display. Affine: the float matrix the render device takes. ScaleRotation: a display object's
+// _xscale / _yscale / _rotation, with the functions that read them from a matrix and build the matrix back.
+// Was: Matrix.h / ScaleRotation.h.
 
 namespace LyN::FIRe {
 
@@ -21,8 +21,12 @@ namespace LyN::FIRe {
 struct Matrix {
     static constexpr i32 kOne = 0x10000;
 
-    i32 a = kOne, b = 0, c = 0, d = kOne;
-    i32 tx = 0, ty = 0;
+    i32 a = kOne;
+    i32 b = 0;
+    i32 c = 0;
+    i32 d = kOne;
+    i32 tx = 0;
+    i32 ty = 0;
 
     // 0xB034D0: {0x10000, 0, 0, 0x10000, 0, 0}
     static Matrix identity() { return {}; }
@@ -47,8 +51,8 @@ struct Matrix {
     // 0xB032E0: the vector (x, y) through the matrix without its translation
     void applyVector(i32 x, i32 y, i32& outX, i32& outY) const;
 
-    bool operator==(const Matrix& o) const {
-        return a == o.a && b == o.b && c == o.c && d == o.d && tx == o.tx && ty == o.ty;
+    bool operator==(const Matrix& other) const {
+        return a == other.a && b == other.b && c == other.c && d == other.d && tx == other.tx && ty == other.ty;
     }
 
     // The elements as numbers (16.16 elements / 65536) for the places that work in floating point
@@ -87,7 +91,10 @@ i32 fixedDivide(i32 x, i32 y);
 // centred), the translation floored to whole pixels, then followed by the player's own matrix
 // (`user`, its translation in pixels, taken to sub-pixel units as the exe does)
 struct StageRect {
-    i32 xMin = 0, xMax = 0, yMin = 0, yMax = 0;
+    i32 xMin = 0;
+    i32 xMax = 0;
+    i32 yMin = 0;
+    i32 yMax = 0;
 };
 
 Matrix computeStageMatrix(const StageRect& stage, const StageRect& display, u32 shift, u32 mode, const Matrix& user);
@@ -99,8 +106,12 @@ constexpr u32 kSubPixelShift = 2;
 // A float affine for the render device and the texture coordinates: x' = a x + c y + tx,
 // y' = b x + d y + ty
 struct Affine {
-    f32 a = 1, b = 0, c = 0, d = 1;
-    f32 tx = 0, ty = 0;
+    f32 a = 1;
+    f32 b = 0;
+    f32 c = 0;
+    f32 d = 1;
+    f32 tx = 0;
+    f32 ty = 0;
 
     void apply(f32 x, f32 y, f32& outX, f32& outY) const {
         outX = a * x + c * y + tx;
@@ -118,8 +129,14 @@ Affine deviceMatrix(const Matrix& world);
 // matrices refresh them (0xAEA030); a script's set stores its number as it is and rebuilds the matrix
 // (0xAED0A0). Both are checked against the exe by `zd_fire --matrix-check`.
 struct ScaleRotation {
-    f64 xscale = 100, yscale = 100, rotation = 0;
-    i32 rotation16 = 0, yRotation16 = 0;  // the x axis' and the y axis' angles (+0x8C, +0x90)
+    f64 xscale = 100;
+    f64 yscale = 100;
+    f64 rotation = 0;
+
+    // the x axis' and the y axis' angles (+0x8C, +0x90)
+    i32 rotation16 = 0;
+    i32 yRotation16 = 0;
+
     i32 skew16() const { return i32(u32(yRotation16) - u32(rotation16)); }
 };
 
@@ -127,17 +144,17 @@ struct ScaleRotation {
 // nothing off it (b, or c, zero) has |a| (|d|) x 100 as an int for its length and an angle of 0 or 180
 // degrees (0 for a positive element); else the length is 0xB04130's and the angle 0xB44050's (the y
 // axis' from (-c, d)). The degrees double is the 16.16 angle x 2^-16.
-ScaleRotation scaleRotationOf(const Matrix& m);
+ScaleRotation scaleRotationOf(const Matrix& matrix);
 
 // The tail of 0xAED0A0, which every scale and rotation set ends in: the matrix's a, b, c, d from the three
 // numbers. The scales are ftol(scale / 100 x 65536) and the angle ftol(rotation x 65536), in the x87's
 // registers at the precision in force; a = xscale cos(angle), b = xscale sin(angle), c = -yscale
 // sin(angle + skew), d = yscale cos(angle + skew) as 16.16 products (0xADC920), the skew being the two
 // kept angles' difference. The translation is left as it is.
-Matrix matrixFromScaleRotation(const Matrix& current, const ScaleRotation& s);
+Matrix matrixFromScaleRotation(const Matrix& current, const ScaleRotation& scaleRotation);
 
 // The a, b, c, d of 0xAED0A0's _width / _height branch before it measures: the unit scales at the
 // kept angles
-Matrix unitScaleMatrix(const Matrix& current, const ScaleRotation& s);
+Matrix unitScaleMatrix(const Matrix& current, const ScaleRotation& scaleRotation);
 
 }  // namespace LyN::FIRe

@@ -10,12 +10,11 @@
 #include "FIRe/Swf/Records.h"
 #include "Gear/Types.h"
 
-// TextLayout (header): GlyphQuad, TextLayout.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   TextLayout.h                      GlyphQuad, TextLayout
-//   TextBreak.h                       (no class of its own)
-//   Font.h                            (no class of its own)
+// TextLayout (header): the text of a text field laid out as glyph quads cut from its fonts' atlases (GlyphQuad, the
+// TextLayout result and layoutText), the line breaker's two character-pair tests (breakFirstSearch, breakBetween) and
+// the .ffd fonts (Glyph, one glyph's atlas rectangle and metrics; Font, the .ffd reader and its lookups).
+// Was: TextLayout.h (GlyphQuad, TextLayout, layoutText) / TextBreak.h (the break tests) / Font.h (Glyph, Font).
+// Specs: docs/formats/fire.md 4 (text, fonts, where a line may break), 2.2 (the .ffd fonts).
 
 namespace LyN::FIRe {
 
@@ -29,19 +28,28 @@ struct GlyphQuad {
     u8 page = 0;
 
     // The quad in the field's coordinates (twips), top-left to bottom-right
-    f32 x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+    f32 x0 = 0;
+    f32 y0 = 0;
+    f32 x1 = 0;
+    f32 y1 = 0;
 
     // The atlas rectangle as Glyph has it: (u0, v0) at the quad's top-left, (u1, v1) at its
     // bottom-right; turned glyphs (u1 < u0) map their u along the quad's y
-    f32 u0 = 0, v0 = 0, u1 = 0, v1 = 0;
+    f32 u0 = 0;
+    f32 v0 = 0;
+    f32 u1 = 0;
+    f32 v1 = 0;
     bool rotated = false;
     Rgba color;
 };
 
 struct TextLayout {
     std::vector<GlyphQuad> quads;
-    f32 textWidth = 0, textHeight = 0;  // pixels, as TextField.textWidth / textHeight
-    Rect bounds;                        // the field's (twips), an auto-sized one's fitted to its text
+    // pixels, as TextField.textWidth / textHeight
+    f32 textWidth = 0;
+    f32 textHeight = 0;
+
+    Rect bounds;  // the field's (twips), an auto-sized one's fitted to its text
 };
 
 // The font for a text format's face: the movie's font tag of that name (or the field's own font),
@@ -81,11 +89,17 @@ struct Glyph {
     // The glyph's rectangle in its page as the page reads flipped (the pages are stored bottom-up,
     // and the shader samples at 1 - v): (u0, v0) its top-left, (u1, v1) the opposite corner; a
     // glyph the packer turned 90 degrees has u1 < u0.
-    f32 u0 = 0, v0 = 0, u1 = 0, v1 = 0;
+    f32 u0 = 0;
+    f32 v0 = 0;
+    f32 u1 = 0;
+    f32 v1 = 0;
 
     // Its pixels' place from the pen at the line's top, and their size, at the size the pages
     // were drawn at (Font::atlasEm20) (the record as the glyph quads read it, 0xC3E180)
-    i16 x = 0, y = 0, w = 0, h = 0;
+    i16 x = 0;
+    i16 y = 0;
+    i16 w = 0;
+    i16 h = 0;
 
     // DefineFont3's layout (1/20 of the 1024 em)
     i16 advance = 0;
@@ -126,7 +140,8 @@ private:
     std::vector<u32> pages_;
     std::vector<Glyph> glyphs_;
     std::unordered_map<u32, u32> byCode_;
-    u16 ascent_ = 0, descent_ = 0;
+    u16 ascent_ = 0;
+    u16 descent_ = 0;
     i16 leading_ = 0;
     std::unordered_map<u64, i16> kerning_;
 };

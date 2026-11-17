@@ -144,3 +144,6 @@ address 0x00080015 1
 # wave 5.3c, the rewrite of Visual and ParticleSimulation: the colour mask 0xFFFFFF (kRgbMask) and the GPU buffer marker 0xC0DE0000 (kBufferMarkerBase) are named constants; the comments that cite them keep the rest
 address 0x00FFFFFF 2
 address 0xC0DE0000 1
+# wave 5.4a, the rewrite of Matrix and FIRePlayer: the 16.16 stage scale 0xB40000 and the int32 maximum 0x7FFFFFFF (kInt32Max, kTimerMask) are named constants; the comments that cite them keep the rest
+address 0x00B40000 1
+address 0x7FFFFFFF 4

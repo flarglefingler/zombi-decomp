@@ -7,12 +7,15 @@
 #include "FIRe/Swf/Records.h"
 #include "Gear/Types.h"
 
-// Draw (header): MaskCoverage, GradientKey, GradientRamp, ShapeMesh, ShapeMeshes.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   Draw.h                            MaskCoverage
-//   GradientRamp.h                    GradientKey, GradientRamp
-//   Tessellator.h                     ShapeMesh, ShapeMeshes
+// The draw pass of FIRe's player: the display list drawn onto the render device, the ramp texture of a gradient
+// fill, and the shape tessellator's front end.
+//   MaskCoverage  how many masks the draws met by what they put in the stencil (the regression's counts)
+//   GradientKey   the stops and kind of a gradient fill, the input of its ramp
+//   GradientRamp  the ramp texture made from a key (0xAB51D0, 0xB48650)
+//   ShapeMesh     one shape's triangle lists, a batch per fill or stroke style
+//   ShapeMeshes   the meshes of a shape for each scale and matrix it is drawn at (0xB3CCE0 and its neighbours)
+// Was: Draw.h / Draw.cpp, GradientRamp.h / GradientRamp.cpp, Tessellator.h / Tessellator.cpp.
+// Specified by docs/formats/fire.md (8.7 tessellation, 8.8 masks, 8.9 gradients, 8.13 the stage matrix).
 
 namespace LyN::FIRe {
 
@@ -29,7 +32,9 @@ void drawPlayer(Player& player, RenderDevice& device);
 // record (a clip without children), an empty record (children, nothing to draw), or shapes; the
 // regression's coverage counts (zd_fire --masks)
 struct MaskCoverage {
-    u64 count[3] = {};
+    static constexpr u32 kContentKinds = 3;  // no record, empty record, shapes
+
+    u64 count[kContentKinds] = {};
 };
 
 MaskCoverage& maskCoverage();
@@ -55,15 +60,19 @@ void fireDisplaySize(u32 ratio, u32 viewportWidth, u32 viewportHeight, u32 targe
 // the spread and interpolation modes of the SWF are not read and the focal point is skipped
 // (0xAE7770), so a focal gradient is a radial one.
 struct GradientKey {
-    u8 ratio[16] = {};
-    u8 rgba[16][4] = {};  // R, G, B, A as the stops give them
+    static constexpr u32 kMaxStops = 16;  // up to 16 stops, a ratio byte and an RGBA colour each
+    static constexpr u32 kChannels = 4;   // R, G, B, A
+
+    u8 ratio[kMaxStops] = {};
+    u8 rgba[kMaxStops][kChannels] = {};  // R, G, B, A as the stops give them
     u8 count = 0;
     u8 mode = 0;  // 0 linear, 1 radial, 2 focal
 };
 
 struct GradientRamp {
     u64 id = 0;  // a hash of the key: what a renderer caches the texture by
-    u32 width = 0, height = 0;
+    u32 width = 0;
+    u32 height = 0;
 
     // A8R8G8B8 (0xAB51D0 asks 0xB48650 for its format 1): a texel's dword is alpha << 24 | red <<
     // 16 | green << 8 | blue. Left at the texture's initial colour (0xFF0000FF as the device stores
