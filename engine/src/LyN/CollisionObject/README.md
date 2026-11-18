@@ -3,6 +3,6 @@
 Original: `COB_*` (JD4: COB_NavWall.cpp), `GMAT`.
 LyN tag: COB      Namespace: `LyN::CollisionObject`      Folder before: lyn/cob
 What it is: collision objects (.coi), collision meshes, game materials, the COB world.
-Holds: 3 files (`COB`, `CollisionModifier`, `Reaper`). The files that the map merges or splits keep their old names until this module's merge (wave 5 of the facelift, [target-structure.md](../../../../docs/after-finishing/target-structure.md) section 12).
+Holds: 3 files (`COB`, `CollisionModifier`, `Reaper`). The wave 5 merges are done: these are the final file names.
 Reads: `.coi`      Natives: `COB_*` (21 in the AI table, `data/abi_map.csv`)
 Docs: [docs/formats/physics.md](../../../../docs/formats/physics.md)
