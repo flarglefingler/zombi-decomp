@@ -6,6 +6,7 @@
 
 #include <unistd.h>
 
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 #include <fstream>
@@ -406,6 +407,42 @@ void testPacks(const fs::path& work, const fs::path& data) {
     CHECK(normal && normal->format == astcFormatCode(6, false));  // BC5, but a lightmap's role is colour
 }
 
+// The mobile target's block sizes (data-optimiser.md 7.1): every class's colour block, and the role rows
+void testAstcTable() {
+    auto block = [](TextureClass textureClass, TextureRole role, u8 format, bool* normal) {
+        TextureDecision decision;
+        decision.textureClass = textureClass;
+        decision.role = role;
+        return astcBlockFor(decision, format, normal);
+    };
+
+    bool normal = true;
+    CHECK(block(TextureClass::UserInterface, TextureRole::Colour, kFormatDxt5, &normal) == 4 && !normal);
+    CHECK(block(TextureClass::Screen, TextureRole::Colour, kFormatDxt1, &normal) == 4);
+    CHECK(block(TextureClass::Gamecode, TextureRole::Colour, kFormatDxt1, &normal) == 4);
+    CHECK(block(TextureClass::Particle, TextureRole::Colour, kFormatDxt5, &normal) == 5);
+    CHECK(block(TextureClass::World, TextureRole::Colour, kFormatDxt1, &normal) == 6 && !normal);
+    CHECK(block(TextureClass::Lightmap, TextureRole::Colour, kFormatBc5, &normal) == 6 && !normal);
+
+    // A BC5 normal map: 5x5 in the normal layout; an RGB (DXT1) one: 6x6, three channels
+    CHECK(block(TextureClass::World, TextureRole::NormalMap, kFormatBc5, &normal) == 5 && normal);
+    CHECK(block(TextureClass::World, TextureRole::NormalMap, kFormatDxt1, &normal) == 6 && !normal);
+
+    // _ENC maps: 6x6 whatever the source
+    CHECK(block(TextureClass::World, TextureRole::Encoded, kFormatDxt1, &normal) == 6 && !normal);
+    CHECK(block(TextureClass::World, TextureRole::Encoded, kFormatDxt5, &normal) == 6 && !normal);
+    CHECK(block(TextureClass::Gamecode, TextureRole::Encoded, kFormatDxt5, &normal) == 6);
+
+    // Every row names a block ASTC has, and the policy text the index records lists every row
+    for (const TexturePolicyRow& row : kTexturePolicy) CHECK(isAstcFormat(astcFormatCode(row.astcBlock, false)));
+    for (const TextureRoleRow& row : kTextureRoles) {
+        CHECK(row.astcBlock == 0 || isAstcFormat(astcFormatCode(row.astcBlock, row.normalLayout)));
+    }
+
+    const std::string text = policyText();
+    CHECK(std::count(text.begin(), text.end(), '\n') == long(kTexturePolicy.size() + kTextureRoles.size() + 1));
+}
+
 void testAstcRoundTrip() {
     if (!astcAvailable()) return;
     std::vector<u8> rgba(64 * 64 * 4);
@@ -434,6 +471,7 @@ int runTests() {
         testLayouts();
         testCodecs();
         testBlockDecode();
+        testAstcTable();
         testAstcRoundTrip();
         testScanAndClasses(data);
         testPacks(work, data);

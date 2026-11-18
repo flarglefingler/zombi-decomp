@@ -27,6 +27,8 @@ namespace Host::DataPack {
 struct MaterialLayerInfo {
     std::string className;
     std::vector<u32> textureSlots;
+    bool alphaTest =
+        false;  // BasicRabbids / SplashRabbids flag 0x40: USE_ALPHATEST (DXT1_ALPHATEST with a DXT1 diffuse)
 };
 
 struct SourceContent {

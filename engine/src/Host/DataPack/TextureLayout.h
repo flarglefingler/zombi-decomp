@@ -7,10 +7,10 @@
 #include "Gear/Types.h"
 
 // Where the pieces of a .tdt lie, so the pack can store each mip level as its own chunk (data-optimiser.md 5.3).
-// The layout is the exe's .tdt (FUN_0054ECD0; docs/formats/material.md and LyN::K3D::parseTdt): the 0x20-byte
-// resource header, then u32 version, u8 format, u8 mip count, u8 flags, u8, u8 format again, u8 kind (1 flat, 6 cube),
-// u16 width, u16 height, the first level's pixels, then for every other level (and every cube face's first level)
-// u16 width, u16 height and its pixels; then the rest of the file (the reference table).
+// The layout is the exe's .tdt (FUN_0054ECD0; docs/formats/material.md): the 0x20-byte resource header, then u32
+// version, u8 format, u8 mip count, u8 flags (0 on PC), u8, a skipped byte (the format again), u8 face count (1 flat,
+// 6 cube), then for each face and level u16 width, u16 height and the pixels; then the rest of the file (the
+// reference table). The pack's header piece runs to the first level's pixels, so it holds the first prefix.
 // The format codes are the exe's (0x5BAA60), plus the pack's own ASTC codes for the mobile target, which the exe
 // never sees: kAstcFormatFirst and up.
 // Ours.

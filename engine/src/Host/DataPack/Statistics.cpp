@@ -2,7 +2,9 @@
 
 #include <cstdarg>
 #include <cstdio>
+#include <algorithm>
 #include <map>
+#include <set>
 
 namespace Host::DataPack {
 
@@ -172,6 +174,136 @@ std::string scanStatistics(const SourceScan& scan, const std::vector<TextureDeci
     line(out, "resident without the held-back levels: %.0f MiB of %.0f (%.1f%%)",
          double(textureBytes - held0 - held1) / kMiB, double(textureBytes) / kMiB,
          100.0 * double(textureBytes - held0 - held1) / double(textureBytes ? textureBytes : 1));
+    return out;
+}
+
+std::string packSummary(const PackIndex& index) {
+    std::string out;
+    const PackHeader& header = index.header;
+    line(out, "target %s, held back %u level(s)%s, zstd %u, %s sound%s", targetName(header.target),
+         header.heldBackLevels, header.omittedTiers ? " (left out)" : "", header.zstdLevel,
+         header.flacSound ? "FLAC" : "zstd", header.lossySound ? ", lossy (evaluation)" : "");
+
+    constexpr size_t kTiers = 3;
+    u64 kindStored[kKinds] = {}, kindOriginal[kKinds] = {}, kindCount[kKinds] = {};
+    u64 tierStored[kTiers] = {}, absent = 0;
+    std::map<TextureClass, std::pair<u64, u64>> classes;  // stored, held back
+    for (const ContentRow& content : index.contents) {
+        kindOriginal[size_t(content.kind)] += content.size;
+        kindCount[size_t(content.kind)]++;
+        for (u32 c = content.firstChunk; c < content.firstChunk + content.chunkCount; c++) {
+            const ChunkRow& chunk = index.chunks[c];
+            if (chunk.segment == kAbsentSegment) {
+                absent += chunk.storedSize;
+                continue;
+            }
+
+            kindStored[size_t(content.kind)] += chunk.storedSize;
+            tierStored[size_t(chunk.tier)] += chunk.storedSize;
+            if (content.kind != ContentKind::Texture) continue;
+            classes[content.textureClass].first += chunk.storedSize;
+            if (chunk.tier != Tier::Base) classes[content.textureClass].second += chunk.storedSize;
+        }
+    }
+
+    line(out, "\n%-10s %8s %12s %12s %7s", "kind", "contents", "original GiB", "stored GiB", "ratio");
+    u64 storedTotal = 0, originalTotal = 0;
+    for (size_t kind = 0; kind < kKinds; kind++) {
+        line(out, "%-10s %8llu %12.2f %12.2f %7.3f", contentKindName(ContentKind(kind)),
+             (unsigned long long)kindCount[kind], double(kindOriginal[kind]) / kGiB, double(kindStored[kind]) / kGiB,
+             double(kindStored[kind]) / double(kindOriginal[kind] ? kindOriginal[kind] : 1));
+        storedTotal += kindStored[kind];
+        originalTotal += kindOriginal[kind];
+    }
+
+    line(out, "%-10s %8zu %12.2f %12.2f %7.3f", "total", index.contents.size(), double(originalTotal) / kGiB,
+         double(storedTotal) / kGiB, double(storedTotal) / double(originalTotal ? originalTotal : 1));
+    line(out, "tiers: base %.2f GiB, mip1 %.2f GiB, mip0 %.2f GiB; left out %.2f GiB", double(tierStored[0]) / kGiB,
+         double(tierStored[1]) / kGiB, double(tierStored[2]) / kGiB, double(absent) / kGiB);
+
+    line(out, "\n%-15s %10s %14s", "texture class", "stored MiB", "held back MiB");
+    for (const auto& [textureClass, bytes] : classes) {
+        line(out, "%-15s %10.0f %14.0f", textureClassName(textureClass), double(bytes.first) / kMiB,
+             double(bytes.second) / kMiB);
+    }
+
+    u64 segments = 0;
+    for (const SegmentRow& segment : index.segments) segments += segment.size;
+    line(out, "\n%zu segment files, %.2f GiB", index.segments.size(), double(segments) / kGiB);
+    return out;
+}
+
+std::map<u32, std::set<std::string>> cutoutTextures(const SourceScan& scan) {
+    // The .tdt content a .tex key names
+    auto tdtOf = [&](u32 texKey) -> std::optional<u32> {
+        auto tex = scan.keyContent.find(texKey);
+        if (tex == scan.keyContent.end()) return std::nullopt;
+        for (const LyN::Resource::Ref& ref : scan.contents[tex->second].refs) {
+            auto found = scan.keyContent.find(ref.key);
+            if (found != scan.keyContent.end() && scan.contents[found->second].kind == ContentKind::Texture) {
+                return found->second;
+            }
+        }
+
+        return std::nullopt;
+    };
+
+    // Texture content -> the materials that alpha-test it as their diffuse
+    std::map<u32, std::set<std::string>> users;
+    for (const auto& [key, content] : scan.keyContent) {
+        for (const MaterialLayerInfo& layer : scan.contents[content].materialLayers) {
+            if (!layer.alphaTest || layer.textureSlots.empty() || layer.textureSlots[0] == 0) continue;
+            if (const auto tdt = tdtOf(layer.textureSlots[0])) users[*tdt].insert(scan.keyNames.at(key));
+        }
+    }
+
+    return users;
+}
+
+std::string cutoutReport(const SourceScan& scan, const std::vector<TextureDecision>& decisions) {
+    const auto users = cutoutTextures(scan);
+
+    struct Line {
+        u8 format;
+        std::string name;
+        std::string text;
+    };
+
+    std::vector<Line> lines;
+    std::map<u8, u64> perFormat;
+    for (const auto& [content, materials] : users) {
+        const SourceContent& texture = scan.contents[content];
+        const TextureLevelPiece& top = texture.texture->levels.front();
+        std::string text =
+            Gear::format("%-8s %4ux%-4u %-14s %3zu  ", formatName(texture.texture->format), top.width, top.height,
+                         textureClassName(decisions[content].textureClass), materials.size());
+        text += texture.name + "  <-";
+        size_t shown = 0;
+        for (const std::string& material : materials) {
+            if (shown++ == 3) {
+                text += " ...";
+                break;
+            }
+
+            text += " " + material;
+        }
+
+        perFormat[texture.texture->format]++;
+        lines.push_back({texture.texture->format, texture.name, text});
+    }
+
+    // DXT1 first, then by name
+    std::sort(lines.begin(), lines.end(), [](const Line& a, const Line& b) {
+        if ((a.format == kFormatDxt1) != (b.format == kFormatDxt1)) return a.format == kFormatDxt1;
+        return a.name < b.name;
+    });
+
+    std::string out;
+    line(out, "cut-out textures (the diffuse of an alpha-tested layer): %zu", lines.size());
+    for (const auto& [format, count] : perFormat)
+        line(out, "  %-8s %llu", formatName(format), (unsigned long long)count);
+    line(out, "\n%-8s %-9s %-14s %3s  %s", "format", "size", "class", "n", "texture  <- materials (n: how many)");
+    for (const Line& entry : lines) out += entry.text + "\n";
     return out;
 }
 

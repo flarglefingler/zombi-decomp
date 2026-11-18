@@ -40,10 +40,14 @@ struct TexturePolicyRow {
     u32 astcBlock;      // the mobile target's block size for colour textures of the class
 };
 
+// A role's override of the class's block size. The first row whose role and source format match wins.
+constexpr u8 kAnySourceFormat = 0xFF;
+
 struct TextureRoleRow {
     TextureRole role;
-    u32 astcBlock;  // 0: the class's
-    bool normalLayout;  // stored in ASTC's normal layout (only for two-channel BC5 maps)
+    u8 sourceFormat;    // the retail format the row is for, or kAnySourceFormat
+    u32 astcBlock;      // 0: the class's
+    bool normalLayout;  // stored in ASTC's normal layout (X in RGB, Y in alpha: a two-channel source)
 };
 
 extern const std::vector<TexturePolicyRow> kTexturePolicy;

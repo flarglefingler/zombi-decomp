@@ -136,6 +136,8 @@ The samples are every 25th unique `.tdt` (1,002 files, 116 MiB), every 12th `.ge
 | low-end, mip 2 and smaller only | ~0.25 | ~1.70 | 0.52 | 0.71 | **~3.2** |
 | **measured, phase 2: the desktop pack** (zstd 19, FLAC, top level held back) | | | | | **4.44** |
 | **measured: the same without the `mip0_*` segments** | | | | | **3.28** |
+| **measured: the mobile pack** (ASTC from BC, otherwise the same settings) | 1.78 | 1.47 | 0.53 | 0.71 | **4.50** |
+| **measured: the mobile pack without the `mip0_*` segments** | | | | | **3.30** |
 
 The phase 2 pack (section 12) came out at 4.44 GiB (4.43 GiB of segments and a 12 MiB index), of which the held-back top levels are 1.16 GiB, so a package without them is 3.28 GiB, smaller than projected.
 
@@ -162,11 +164,36 @@ The PC exe carries the Wii U's top-mip streaming, but it is switched off. Everyt
   - That map looks like the eviction-candidate list `[I]`.
 - **What triggers it.** Distance. `FUN_004BE980`, called from the per-frame visibility update `FUN_00480830`, queries the objects in a 6.0 sphere around the camera and tests them at 5.0. It double-buffers object flags `0x400000` / `0x800000` and adds or removes a use on every deferred texture of their materials: enter at 5 m, leave at 6 m `[I]`. No screen-size or mip-bias metric was found.
 - **The manager** is `DAT_00d93db4` (constructor `FUN_004797E0`). Its budget at +0x48 defaults to 64 MiB and is set from `K3D_TextureMemorySize` (`FUN_00479C80`; read in `FUN_00600630`, default `0x40000` MB, effectively unlimited). No reader of the budget was found. `FUN_0047A3B0` is the load loop: for each texture, big vt+0x10 with the `.tdt` key and callback `0x54F2F0`, then create and upload (`0x54DD70`), then free the CPU copy (`0x54D590`). `[V]`
-- **What is drawn while the level is missing.** `FUN_0054E170` creates the D3D texture once, full size, with (mips − skip) levels. The upload walks the level pointers (`FUN_0054DB70`), so a deferred level is presumably left empty `[I]`. No MinLOD or MAXMIPLEVEL clamp tied to the deferral was found, and no crossfade. When the level arrives the switch is presumably instant (pop-in) `[I]`. The code that services the request list (reads the tex+0x3C record, fetches the level, sets tex+0x36, fills level 0) was **not found**: it may be reached only through a vtable, or be dead on PC. That is open (section 11).
+- **What is drawn while the level is missing.** `FUN_0054E170` creates the D3D texture once, full size, with (mips − skip) levels. The upload walks the level pointers (`FUN_0054DB70`), so a deferred level is presumably left empty `[I]`. No MinLOD or MAXMIPLEVEL clamp tied to the deferral was found, and no crossfade. When the level arrives the switch is presumably instant (pop-in) `[I]`. The code that services the request list (reads the tex+0x3C record, fetches the level, sets tex+0x36, fills level 0) is not in the PC exe (4.1).
 - **Other knobs.** The `skipmips[:n]` command-line option (`FUN_005FEA10`, `DAT_00d93db0`) drops the top n levels through tex+0x58 (`FUN_00479A60`). `K3D_TextureLodBias` (`DAT_00d9726c`) is a global sampler LOD bias, applied by `0x54D430` → `0x54D970`. `[V]`
 - **The `.tdt` header**, as `FUN_0054ECD0` reads it: u32 version, u8 format, u8 mip count, **u8 flags** (bit 1 cube, six faces; bit 8 an alternate one-blob path, `FUN_0054E6C0`), u8 unknown, a skipped byte, then a u8 face count when the version is above 1. [../formats/material.md](../formats/material.md) calls the two bytes after the mip count "u16 0"; that line should be corrected in a later commit. `[V]`
 - **The Wii U data, compared read-only.** It is in `references/ZombiU/content/lynfsatest/BinCafe/`. `Mip0_Common_0/1.lin.bfz` hold 7,026 `<texture>.mip0` entries with sequential keys from `0x0F700001`. Those keys are not derived from the `.Cafe.tdt` keys, and neither the `.tdt` nor its reference table names them. How the Wii U maps a texture to its `.mip0` is open; tex+0x5C is the one unexplained `.tex` field. Nothing of the Wii U data is reused.
 - **Footage.** No Wii U footage was checked frame by frame: none is on this machine, and fetching some was outside phase 1's read-only scope. Pop-in versus crossfade stays `[I]` (pop-in) until a capture is examined.
+
+### 4.1 The second look: the code that would load a held-back level (2026-11-18)
+
+A time-boxed pass (about half an hour of the hour allowed) for the half of the mechanism the first pass didn't find: the code that services the pending list, reads the `+0x3C` record, fetches the level and marks the texture resident. **It is not in the PC exe.** What was searched, and what was found:
+
+- **The manager has no function table.** Its constructor `FUN_004797E0` zeroes every field and sets the budget (`+0x48` = `0x4000000`, 64 MiB). Its methods are plain calls with the manager as `this`. The fields that matter here [V]:
+  - `+0x1C`/`+0x20`: the pending list, u16 texture indices, and its count;
+  - `+0x2C`/`+0x30`/`+0x34`: a second list of u16 indices, with count and capacity;
+  - `+0x38`: the unused-but-resident map;
+  - `+0x40`: a count of requests in flight.
+- **The pending list.** Pushed by `FUN_00479E10` and removed from by `FUN_00479EC0`, both from the use counter `FUN_004A0E50`. The only other function that reads it is `FUN_0047A1D0`, which copies a pending texture's index into the second list. **`FUN_0047A1D0` has no reference at all**, no call and no data reference: the step that would hand a texture to a loader is unreachable [V]. The second list is otherwise only freed (`FUN_004798F0`).
+- **The request in flight.** `tex+0x40` is a request object. `FUN_0054E690` cancels it (`FUN_00B75510`, whose only caller this is) and drops its count. `FUN_00479EC0` decrements the manager's `+0x40` when it cancels one. Nothing in the 229 functions searched (every function that references the manager `DAT_00d93db4`, every function of the manager's block `0x479000`–`0x47B200`, and every function of the texture block `0x54D000`–`0x550000`) stores a request into `tex+0x40`, or raises the manager's `+0x40` [V within that set].
+- **The record.** The `0x18`-byte record at `tex+0x3C` (format, width, height, the level's stream offset, the stream position from the stream's vt+`0x28`, the `.tdt` key) is written by `FUN_0054ECD0` and read by no function of that set [V within that set].
+- **The resident flag.** `tex+0x36` is only ever cleared: by the texture's constructor `FUN_0054D120` and by `FUN_004A0EE0`. A scan of the exe's code bytes for every `mov byte [reg+0x36], 1` finds two, both in other systems (`FUN_00AC95C0`, a list, and `FUN_00B40300`, a rasteriser) [V]. A store through a byte register (`mov [reg+0x36], al`) was not scanned [I].
+- **The gate.** `DAT_00d93600` has its two readers (`FUN_0054F2F0`, `FUN_0045BE40`) and no writer [V, from the first pass].
+- **The upload.** `FUN_0054DD70` (with its level-pointer reader `FUN_0054DB70`) is called by the load loop and by seven other functions (`FUN_004818C0`, `FUN_00484F20`, `FUN_004B7130`, `FUN_004B7AE0`, `FUN_00523F20`, `FUN_00798300`, `FUN_00798C50`). None of them reads the record or the resident flag; they build or refresh other textures (debug and placeholder textures, projector and video textures) [V].
+
+**Verdict.** The PC exe carries the requesting half of the Wii U's streaming: the hold-back (`FUN_0054EC00`), the record, the use counts, the pending list, the cancel and the bookkeeping. It does not carry the loading half: the hand-off to a loader, the fetch of the held-back level, the fill of the level and the resident flag. Presumably that half was a platform file left out of the PC link, and the one function that called into it (`FUN_0047A1D0`) is left behind without a caller [I]. **The engine side will be written fresh**, modelled on what is there:
+
+- `FUN_0054EC00`'s test for which level to hold back;
+- `FUN_004BE980`'s camera distance for when to want it (5 m in, 6 m out);
+- `FUN_004A0E50`'s use counts and the pending list for which textures wait;
+- the manager's budget (`+0x48`, set from `K3D_TextureMemorySize`) for how much may be resident.
+
+What is drawn while a level is missing, and whether the original popped or crossfaded, can't be read from the PC exe. It stays open: there is no Wii U footage to check (section 11).
 
 **Consequence for the design.** The original's mechanism is per texture:
 
@@ -332,20 +359,29 @@ ASTC 4×4 is 8 bits per pixel (BC1 is 4), 5×5 is 5.12, 6×6 is 3.56, 8×8 is 2.
 | world colour, DXT1 | 72 | 6×6 | 0.90 | 40.2 (28.8) | cut-out alpha: 0 texels flip at 0.5 |
 | world colour, DXT5 | 12 | 6×6 | 0.45 | 36.3 (30.0) | alpha 37.9 dB |
 | world normal, BC5 | 19 | 5×5 normal layout | 0.64 | 42.9 (34.2) | mean normal error 0.93° |
-| world normal, DXT1 (RGB) | 23 | 5×5 | **1.29** | 44.0 (34.4) | |
-| world `_ENC`, DXT1 | 45 | 5×5 | **1.29** | 46.1 (36.9) | |
-| world `_ENC`, DXT5 | 5 | 5×5 | 0.64 | 45.6 (42.5) | |
+| world normal, DXT1 (RGB) | 23 | **6×6** (was 5×5: 1.29×, 44.0 dB) | 0.90 | 41.7 (32.1) | |
+| world `_ENC`, DXT1 | 45 | **6×6** (was 5×5: 1.29×, 46.1 dB) | 0.90 | 42.5 (33.8) | |
+| world `_ENC`, DXT5 | 5 | **6×6** (was 5×5: 0.64×, 45.6 dB) | 0.45 | 42.0 (39.3) | |
 | lightmap, DXT1 | 748 | 6×6 | 0.91 | 40.5 (29.8) | |
 | lightmap, DXT5 | 36 | 6×6 | 0.45 | 38.5 (29.6) | |
 | particle, DXT5 | 2 | 5×5 | 0.64 | 39.7 (37.1) | |
 | ui, DXT1 / DXT5 | 8 / 20 | 4×4 | 2.00 / 1.00 | 68.8 / 49.9 | |
-| all 998 | | | **0.91** | | 1.15 s per megapixel of top level, one thread (every level included) |
+| all 998 | | | **0.80** (0.91 before the 6×6 rows) | | 1.38 s per megapixel of top level, one thread (every level included) |
 
 What it says:
 
-- **ASTC gives no size saving over BC overall (0.91×).** Its purpose is that iOS and Android GPUs can sample it; the mobile package's size comes from leaving tiers out, not from the format.
-- **The cut-outs survive.** No DXT1 cut-out texel of the sample flips its alpha test at 0.5, so the `DXT1_ALPHATEST` concern of 7.2 doesn't show in the sample. It still needs a look on screen.
-- **Two rows of the proposal are wrong for size.** The `_ENC` maps and the RGB normal maps stored as DXT1 come out 1.29× larger at 5×5, because a 4-bit-per-pixel source gains nothing from a finer block. **Recommendation:** 6×6 for those two when the source is DXT1, which is about 0.9×, as the world colour maps measure. Their PSNR at 5×5 (44 to 46 dB) leaves room. The policy keeps 5×5 until the user has seen the textures; changing it is a one-row edit.
+- **ASTC gives little size saving over BC (0.80×).** Its purpose is that iOS and Android GPUs can sample it; the mobile package's size comes from leaving tiers out, not from the format.
+- **The 6×6 rows (decided 2026-11-18).** The `_ENC` maps and the RGB normal maps stored as DXT1 came out 1.29× larger at 5×5 in the first run, because a 4-bit-per-pixel source gains nothing from a finer block. They are 6×6 now (the role rows of `kTextureRoles` match on the source format: a BC5 normal map keeps 5×5 in the normal layout), at 0.90× and 42 dB. `zd_pack_tests` checks every row of the table.
+- **The cut-outs.** `zd_pack cutouts` lists the 385 textures that an alpha-tested layer (BasicRabbids or SplashRabbids flag `0x40`, USE_ALPHATEST) uses as its diffuse: 214 DXT1, 170 DXT5 and 1 DXT3; 344 are world textures. `zd_pack astc-sample --cutouts` encodes all of them and counts the texels whose alpha test at 0.5 gives another answer after ASTC:
+
+  | format | flipped texels |
+  |---|---|
+  | DXT1 (214) | **0** |
+  | DXT5, world | 0.35% |
+  | DXT5, particles | 0.12% |
+  | DXT5, screen | 0.52% |
+
+  BC1's one-bit alpha comes through ASTC exactly. The DXT5 cut-outs move by a texel where their alpha is soft. **They still need a look on screen** (section 11). The list for that look is the tool's output; it is not in the repository.
 - **Time.** A full mobile pack would encode about 4.2 gigapixels of top levels, about 80 minutes on one thread or about 10 on eight, at effort 60. The full mobile pack has not been run; the unit tests pack and verify a synthetic mobile pack.
 
 **Encoder.** Arm's `astcenc` (Apache-2.0), built from the 5.7.1 release into `~/.cache/zdecomp` (outside the repository) and linked statically when found. Basis Universal (UASTC, KTX2) would give one package that transcodes to ASTC or BC7 at load; it isn't needed, because desktop keeps BC exactly, and it adds a run-time transcoder. It stays an alternative only.
@@ -354,7 +390,7 @@ What it says:
 
 - **A format table from the format byte to a Metal pixel format.** `metalFormat` and `srgbFormat` in `Host/Render/Metal/Resources.mm` map the exe's codes (0, 9, 10, 11, 18, 19, 31, 32). ASTC needs new codes outside the exe's set. The pack uses 0x80 plus the block size for colour (0x84, 0x85, 0x86, 0x88) and 0x90 plus the block size for a normal map in ASTC's normal layout (0x94 to 0x98), ours (`DataPack/TextureLayout.h`); each maps to `MTLPixelFormatASTC_{4x4,5x5,6x6,8x8}_LDR` and its `_sRGB` form. The sRGB rule (tex flags, `0x54E170`, `0x5A9630`) is unchanged.
 - **Normal maps.** The shaders' BC5 path (`USE_NORMALMAP_BC5`: `convertNormalMap` mode 2 in `engine/shaders/rabbids/basic.h`, `kSfxBc5` in `SfxMat.metal`, `kProjBc5` in `ProjectorMaterial.metal`) reads `.rg` and rebuilds z. ASTC "normal" mode stores X in RGB and Y in alpha, so the read becomes `.ga`. The cleanest fix is a texture swizzle in `uploadTexture` (`MTLTextureSwizzleChannelsMake(Red, Alpha, Zero, One)`), which leaves the shaders unchanged. The DXT1 RGB normal maps switch to mode 2 only if they are converted to two-channel ASTC; otherwise they stay mode 1 with RGB ASTC.
-- **`DXT1_ALPHATEST`.** BasicRabbids flag `0x40` with a DXT1 diffuse (`0x4FFDC0`) assumes BC1's 1-bit alpha. ASTC decodes that alpha with soft edges, and the alpha test against `+0x60` (0.5) then moves the cut-out edge by up to half a texel. It needs a check on foliage and fences, or an alpha-preserving encode (`astcenc` with `-a`, or encoding the 0/1 alpha mask exactly).
+- **`DXT1_ALPHATEST`.** BasicRabbids flag `0x40` with a DXT1 diffuse (`0x4FFDC0`) assumes BC1's 1-bit alpha. Measured (7.1): no DXT1 cut-out texel flips its alpha test after ASTC, so the variant needs no change; the DXT5 cut-outs move by a texel at soft edges, and both want a look on screen.
 - **BC4 and L8 swizzles** (`rrr1`) stay as they are, on the ASTC luminance texture.
 - **Partial residency.** On Metal, a level that was never filled must not be sampled. Section 8 covers this.
 
@@ -362,7 +398,7 @@ What it says:
 
 - **A pack reader in `LyN/BigFile`** with the `Library` interface: `find`, `read`, `nameOf`, `keyByName` and the ranged `Archive::read`. It is chosen at start-up when the data folder holds `zdpack.index`, and reads chunks through the existing `ChunkCache` with a zstd or FLAC decoder in place of LZO. Nothing above `BigFile` changes for the desktop target: every read returns the original bytes.
 - **Faithful visibility.** The index keeps each key's archives, so the reader can still apply the exe's "commons plus the current level" rule if a check needs it. Our loader today uses a global index.
-- **Texture tiers.** These turn on the original's own mechanism (section 4) instead of a second one:
+- **Texture tiers.** The PC exe has the requesting half of the original's mechanism but not the loading half (4.1), so the loading half is written fresh, on the requesting half's model:
   - the `.tdt` parser takes the deferral path (`FUN_0054EC00`'s test, plus our class policy and a deferral depth of 1 or 2 levels);
   - the texture records which levels are missing;
   - use counts come from the same camera-distance query (`FUN_004BE980`: 5 m enter, 6 m leave), extended by a priority (distance, then size);
@@ -422,12 +458,17 @@ Decided by the user on 2026-11-18:
 3. **Sound stays lossless.** Lossy is an optional flag (`--lossy-sound`), to evaluate later.
 4. **The number of held-back levels is a package setting**, default the top level only (6).
 
+Decided on 2026-11-18, in the second round:
+
+5. **The `gamecode` class stays whole** (full quality; 96 MiB).
+6. **ASTC 6×6 for the `_ENC` maps and the DXT1 normal maps**; the other rows as they were (7.1).
+7. **The `.tdt` header correction** is applied ([../formats/material.md](../formats/material.md)).
+
 Still open:
 
-5. **The `gamecode` class.** Keep it whole (96 MiB), or refine it through reflected field names?
-6. **Wii U footage** for the pop-in check: is there a capture to examine, or may one be looked up?
-7. **The ASTC rows** for `_ENC` and DXT1 normal maps: 6×6 (recommended, 7.1) after a look at the textures?
-8. **The `.tdt` header fix** in [../formats/material.md](../formats/material.md) (u8 flags, u8 unknown), and the open exe points (who services the request list; tex+0x5C; tex+0x35; `DAT_00d93db8`), for [../open-traces.md](../open-traces.md).
+8. **Pop-in or crossfade** when a held-back level arrives. There is no Wii U footage to check, and the PC exe doesn't have the code that would say (4.1). The engine side will do what the exe's design implies: an instant switch.
+9. **The cut-out textures on screen.** `zd_pack cutouts` lists the 385, DXT1 first (7.1). Someone has to look at them in the mobile target once a reader exists.
+10. **The exe points left open:** tex+0x5C (the one unexplained `.tex` field), tex+0x35 (the second enable flag), `DAT_00d93db8` (the stamp the resident map is keyed by: one reference, never written, so presumably constant), and a store of 1 to `tex+0x36` through a byte register, which the byte scan didn't cover.
 
 ## 12. Phase 2: the tool
 
@@ -447,13 +488,15 @@ or with the engine, which includes `Pack.cmake` at the end of `engine/CMakeLists
 zd_pack stats  --data DIR                       the numbers of sections 3 and 6
 zd_pack plan   --data DIR --out DIR [options]   the disk space a pack needs, before writing
 zd_pack pack   --data DIR --out DIR [options]   write the pack
+zd_pack info   --pack DIR                       a pack's stored bytes by kind, tier and texture class
 zd_pack verify --pack DIR [--data DIR]          rebuild and check every content (and against the source)
-zd_pack astc-sample --data DIR [--every N]      the mobile target measured on a sample (7.1)
+zd_pack astc-sample --data DIR [--every N | --cutouts]   the mobile target measured on a sample (7.1)
+zd_pack cutouts --data DIR                      the cut-out textures to check on screen (7.1)
 options: --target desktop|mobile  --held-back 0..2 (default 1)  --omit-held-back  --zstd-level N (default 19)
          --no-flac  --lossy-sound 0..1  --astc-quality 0..100 (default 60)  --threads N  --replace
 ```
 
-**Tests.** `zd_pack_tests` (232 checks, all passing) runs on synthetic inputs only (`SyntheticData`: archives with literal-only LZO chunks that the engine's own `LyN::BigFile::Archive` reads):
+**Tests.** `zd_pack_tests` (257 checks, all passing; 232 before the ASTC table's checks) runs on synthetic inputs only (`SyntheticData`: archives with literal-only LZO chunks that the engine's own `LyN::BigFile::Archive` reads):
 
 - the hashes against published vectors;
 - FLAC round trips (stereo and six channels) and ranged decodes from unaligned offsets;
@@ -483,10 +526,14 @@ The tests found one real bug before the full run. The reader had gone through th
 | `pack --target desktop` (held back 1) | 174,437 contents in 366,862 chunks: 4.43 GiB of segments (base 2.61 GiB, mip0 1.16 GiB, video 0.66 GiB) and a 12.0 MiB index: **21.06 GiB to 4.44 GiB** | 211 s |
 | `verify --data` | **OK**: 174,437 contents rebuilt byte for byte (8.82 GiB); 326,258 retail entries (26.92 GiB) read again and matched | 23 s |
 | `astc-sample --every 25` | 998 textures, section 7.1 | 51 s |
+| `pack --target mobile` (held back 1) | the same 366,862 chunks: 4.49 GiB of segments and a 12.0 MiB index, **4.50 GiB**; textures 1.78 GiB (the desktop pack's BC textures are 1.72: ASTC blocks compress less under zstd), held-back top levels 1.20 GiB, so **3.30 GiB** without them | 1,234 s (20.5 min) |
+| `verify --data` on the mobile pack | **OK**: 149,374 contents byte for byte (all but the BC textures; the 9 uncompressed textures stay as they are), 25,063 textures derived (ASTC from BC: checksums and parse), 326,258 retail entries matched | 29 s |
+| `info` (desktop) | stored per kind: textures 1.72 GiB (0.54 of the original), sound 1.47 (**0.39**: FLAC on all the waves, against the 0.45 of the phase 1 sample), geometry 0.53 (0.48), video 0.66, other 0.05 | |
 
-**Not done in phase 2:**
+**Not done** (the user decides when):
 
-- the full mobile pack;
-- the engine-side reader and the residency policy (section 8, a later phase);
+- the engine-side reader and the residency policy (section 8; the loading half of the held-back levels is written fresh, 4.1);
 - the first-run screen (section 9);
-- the evaluation of the lossy flag.
+- the evaluation of the lossy sound flag;
+- a look at the cut-out textures on screen in the mobile target (7.1), which needs the reader;
+- the iOS stage.

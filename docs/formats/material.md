@@ -430,7 +430,17 @@ Loader: `zd_TEX_Load` (`0x54E8E0`) + `zd_TEX_LoadImageDesc` (`0x54E730`).
 
 Layout worked out from all 25,306 files; it matches the `.tex` descriptions:
 
-`u32 2, u8 format, u8 mip count, u16 0, u8 format, u8 kind (1 = 2D, 6 = cube), u16 width, u16 height`, level 0 pixels, then per smaller level `u16 width, u16 height, pixels`.
+As the exe reads it (`FUN_0054ECD0`, called through `0x54F310` from the load callback `0x54F2F0`) [V 2026-11-18]:
+
+`u32 version (2 in every file), u8 format, u8 mip count, u8 flags, u8 (kept at +3, read by nothing found), 1 skipped byte, u8 face count`, then for each face and each level `u16 width, u16 height, pixels`.
+
+- **Flags** (+2): bit `0x1` gives six faces when the version is 1 (the face count byte replaces it from version 2); bit `0x8` sends the whole file down another path, `FUN_0054E6C0`, which takes the pixels as one block. Every PC file has 0 here and in the byte after it. The Wii U's `.tdt` files have `0x08`: their pixels are one GX2 surface.
+- **The skipped byte** holds the format again in every file.
+- **The face count** is read when the version is above 1, and 0 means 1: 1 for a 2D texture, 6 for a cube map.
+- **The first level's size** is that level's own `u16 width, u16 height` prefix, as every other level has.
+- **Held-back levels.** The level loop skips the levels a `skipmips` start drops (its third argument: their prefixes are read, their pixels skipped) and offers the first kept level of each face to `FUN_0054EC00` for holding back (section 4 of [../after-finishing/data-optimiser.md](../after-finishing/data-optimiser.md); off on PC).
+
+This document said `u16 0, u8 format, u8 kind, u16 width, u16 height` before 2026-11-18: the same bytes, read as the exe reads them now.
 
 Formats (`zd_K3D_FormatToD3D`, `0x5BAA60`):
 

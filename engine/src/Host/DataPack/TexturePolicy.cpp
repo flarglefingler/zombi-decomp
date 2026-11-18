@@ -16,10 +16,13 @@ const std::vector<TexturePolicyRow> kTexturePolicy = {
     {TextureClass::Lightmap, HoldBack::Always, 0, 6},
 };
 
+// Measured (data-optimiser.md 7.1): a BC5 normal map at 5x5 in the normal layout is 0.64x its BC size; a 4-bit
+// source (an RGB normal map or an _ENC map in DXT1) at 5x5 was 1.29x, so those are 6x6 (decided 2026-11-18)
 const std::vector<TextureRoleRow> kTextureRoles = {
-    {TextureRole::Colour, 0, false},
-    {TextureRole::NormalMap, 5, true},
-    {TextureRole::Encoded, 5, false},
+    {TextureRole::Colour, kAnySourceFormat, 0, false},
+    {TextureRole::NormalMap, kFormatBc5, 5, true},
+    {TextureRole::NormalMap, kAnySourceFormat, 6, false},
+    {TextureRole::Encoded, kAnySourceFormat, 6, false},
 };
 
 namespace {
@@ -70,7 +73,8 @@ std::string policyText() {
         const char* name = row.role == TextureRole::NormalMap ? "normal"
                            : row.role == TextureRole::Encoded ? "encoded"
                                                               : "colour";
-        text += std::string("role ") + name + " astc" + std::to_string(row.astcBlock) +
+        const std::string source = row.sourceFormat == kAnySourceFormat ? "any" : std::to_string(row.sourceFormat);
+        text += std::string("role ") + name + " from " + source + " astc" + std::to_string(row.astcBlock) +
                 (row.normalLayout ? " normal-layout" : "") + "\n";
     }
 
@@ -83,10 +87,10 @@ u32 astcBlockFor(const TextureDecision& decision, u8 format, bool* normalLayout)
     u32 block = policyRow(decision.textureClass).astcBlock;
     for (const TextureRoleRow& row : kTextureRoles) {
         if (row.role != decision.role) continue;
+        if (row.sourceFormat != kAnySourceFormat && row.sourceFormat != format) continue;
         if (row.astcBlock) block = row.astcBlock;
-
-        // Only a two-channel map goes to the normal layout; an RGB (DXT1) normal map keeps its three channels
-        *normalLayout = row.normalLayout && format == kFormatBc5;
+        *normalLayout = row.normalLayout;
+        break;
     }
 
     return block;
