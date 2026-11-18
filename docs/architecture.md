@@ -165,9 +165,10 @@ Each interface is declared here in the exe's own namespace spelling; the engine'
 | `Host/Render` | The renderer: `Renderer.h` is the portable interface (GPU objects cross it as `void*`); `Metal/` is the one backend, one source file per pass (G-buffer, lights, shadows, forward, post effects, particles, UI, video). The shaders are `engine/shaders`. |
 | `Host/Overlay` | The status overlay (`ZD_OVERLAY=1`) and its text renderer; ours alone, never in the engine's way. |
 | `Host/DebugFeatures` | The retail game's own developer features (`ZD_DEBUG`): their keys and text in the window. |
-| `Host/Tools` | Our command-line tools, one folder per executable: `Dump/` (`zd_dump`), `Fire/` (`zd_fire`), `Physics/` (`zd_physics`), `Sound/` (`zd_sound`), `Play/` (the player run through the engine and gamecode: `PlayerSession` and the headless mode `ZOMBI --headless`), and single-file tools (`Scene`, `Nav`, `Scr`, `Bink`). |
+| `Host/DataPack` | The data optimiser's library: a pack of the retail data with each file once, textures cut into mip tiers, lossless sound and zstd, rebuilt and verified byte for byte ([after-finishing/data-optimiser.md](after-finishing/data-optimiser.md)). Ours; not part of the game. |
+| `Host/Tools` | Our command-line tools, one folder per executable: `Dump/` (`zd_dump`), `Fire/` (`zd_fire`), `Physics/` (`zd_physics`), `Sound/` (`zd_sound`), `Pack/` (`zd_pack`, the data optimiser), `Play/` (the player run through the engine and gamecode: `PlayerSession` and the headless mode `ZOMBI --headless`), and single-file tools (`Scene`, `Nav`, `Scr`, `Bink`). |
 
-The executables are `ZOMBI` (the window and, with `--headless`, the headless mode) and the dev-only tools `zd_dump`, `zd_scene`, `zd_sound`, `zd_physics`, `zd_nav`, `zd_fire`, `zd_scr` and `zd_bink`. The `zd_` target and tool names are frozen: scripts and docs call them by name ([engine.md](engine.md), Build and run).
+The executables are `ZOMBI` (the window and, with `--headless`, the headless mode) and the dev-only tools `zd_dump`, `zd_scene`, `zd_sound`, `zd_physics`, `zd_nav`, `zd_fire`, `zd_scr`, `zd_bink` and `zd_pack` (the data optimiser, which also builds on its own). The `zd_` target and tool names are frozen: scripts and docs call them by name ([engine.md](engine.md), Build and run).
 
 ## 7. Gear: the base library
 

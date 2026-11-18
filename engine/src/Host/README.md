@@ -2,5 +2,5 @@
 
 Original: none (ours).
 Namespace: `Host::<Area>`      Folder before: host
-Holds: the folders `App/`, `DebugFeatures/`, `Overlay/`, `Platform/`, `Render/`, `Tools/`. Each operating system's code is in its own `MacOS/`-style folder (`Platform/MacOS/`, `Overlay/MacOS/`) listed by one build file, `Platform/MacOS.cmake`; what a new OS has to provide is in `Platform/README.md`.
+Holds: the folders `App/`, `DataPack/` (the data optimiser's library), `DebugFeatures/`, `Overlay/`, `Platform/`, `Render/`, `Tools/`. Each operating system's code is in its own `MacOS/`-style folder (`Platform/MacOS/`, `Overlay/MacOS/`) listed by one build file, `Platform/MacOS.cmake`; what a new OS has to provide is in `Platform/README.md`.
 See [conventions.md](../../../docs/conventions.md) section 4 for the naming rules and [target-structure.md](../../../docs/after-finishing/target-structure.md) for the map.
