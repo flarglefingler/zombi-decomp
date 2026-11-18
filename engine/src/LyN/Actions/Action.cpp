@@ -2,7 +2,7 @@
 
 #include "Gear/Logging/Log.h"
 #include "EdgeAnimation/EdgeAnimation.h"
-#include "Math/matrix.h"
+#include "Math/Matrices.h"
 
 // Loading and the arithmetic of the action kit's data (the types are in Action.h):
 // the .act reader (Action::load, with the blend tree an item may carry), the item's span and

@@ -6,8 +6,7 @@
 
 #include "Gear/Logging/Log.h"
 #include "Events/EventModifier.h"
-#include "Math/matrix.h"
-#include "Math/quaternion.h"
+#include "Math/Matrices.h"
 #include "Objects/GameObject.h"
 #include "Skeleton/SkeletonModifier.h"
 #include "World/Objects.h"
@@ -48,7 +47,7 @@ constexpr u32 kSnapRotation = 8;        // ... its rotation
 constexpr u32 kSnapScale = 0x10;        // ... its scale
 constexpr u32 kSnapInterpolate = 0x20;  // between this cue's key and the next ones
 
-// A transform block (mth::TrMatrix, Math/Trmatrix.h): its rows are four floats wide; flag 1 says it is scaled
+// A transform block (mth::TrMatrix, Math/Vectors.h): its rows are four floats wide; flag 1 says it is scaled
 constexpr int kBlockStride = 4;
 constexpr u32 kBlockScaledFlag = 1;
 

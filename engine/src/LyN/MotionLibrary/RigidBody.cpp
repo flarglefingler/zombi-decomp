@@ -8,7 +8,7 @@
 #include "MotionLibrary/MotWorld.h"
 #include "MotionLibrary/Body.h"
 #include "MotionLibrary/Joints/Constraint.h"
-#include "CRuntime/Libm.h"
+#include "CRuntime/Msvcr110.h"
 
 // The rigid body, the entity and the 3x3 helpers of the motion library (header: RigidBody.h).
 // RigidBody: mass, centre of mass and inertia from the volumetric shapes, the sleep timer, the impulses and the

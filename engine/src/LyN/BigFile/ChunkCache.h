@@ -11,6 +11,13 @@
 
 #include "Gear/Types.h"
 
+// The process-wide cache of decoded archive chunks. Archive (BigFile/Archive.h) reads a file through it: each chunk
+// of the archive's unpacked address space is decoded (LZO) once, kept while the byte budget allows, and shared by
+// every reader. `get` decodes on the calling thread; `request` decodes on two background worker threads, so a file
+// that spans several chunks has them decoded side by side.
+// Was: chunk_cache.h / chunk_cache.cpp.
+// Format notes of the chunk table: tools/zombi/bfz.py.
+
 namespace LyN::BigFile {
 
 // A decoded archive chunk: the 512 KiB (at most) the archive's chunk table maps to a run of its
@@ -46,15 +53,21 @@ public:
     void forget(u64 archive);
 
     struct Stats {
-        u64 hits = 0, misses = 0, decodedBytes = 0, heldBytes = 0;
+        u64 hits = 0;
+        u64 misses = 0;
+        u64 decodedBytes = 0;
+        u64 heldBytes = 0;
     };
 
     Stats stats() const;
 
 private:
     ChunkCache();
+
     struct KeyHash {
-        size_t operator()(const ChunkKey& k) const { return size_t(k.archive * 0x9E3779B97F4A7C15ull ^ k.offset); }
+        static constexpr u64 kHashMultiplier = 0x9E3779B97F4A7C15ull;  // 2^64 / the golden ratio (a hash multiplier)
+
+        size_t operator()(const ChunkKey& key) const { return size_t(key.archive * kHashMultiplier ^ key.offset); }
     };
 
     struct Entry {
@@ -76,7 +89,9 @@ private:
     size_t heldBytes_ = 0;
     size_t budgetBytes_;
     std::unique_ptr<Workers> workers_;
-    std::atomic<u64> hits_{0}, misses_{0}, decodedBytes_{0};
+    std::atomic<u64> hits_{0};
+    std::atomic<u64> misses_{0};
+    std::atomic<u64> decodedBytes_{0};
 };
 
 }  // namespace LyN::BigFile

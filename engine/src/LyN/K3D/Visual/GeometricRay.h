@@ -5,7 +5,7 @@
 
 #include "Gear/Math/Math.h"
 #include "K3D/Visual/Visual.h"
-#include "Math/Trmatrix.h"
+#include "Math/Vectors.h"
 
 // K3D_geometric's ray cast (K3D_geometric::b_RayCast, 0x512940): a ray against the triangles of a mesh
 // placed by a transform, as the sound fields' area probes cast it (0x6DD790, 0x6DD800 through the

@@ -7,7 +7,7 @@
 #include <vector>
 
 #include "K3D/Visual/GeometricRay.h"
-#include "Math/Trmatrix.h"
+#include "Math/Vectors.h"
 #include "Sound/Snf/Field.h"
 #include "Sound/SLib/System/SLibSystem.h"
 #include "Sound/SnkKit.h"

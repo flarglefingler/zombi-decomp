@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-#include "Gear/InlineVec.h"
+#include "Gear/Types.h"
 #include "Gear/Math/Math.h"
 #include "K3D/Occluder/OccluderSelect.h"
 #include "World/World.h"

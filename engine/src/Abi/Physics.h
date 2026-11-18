@@ -12,7 +12,7 @@
 // vt+0x10, params vt+8), the cast (vt+0x84, context 0, one hit), the context's queries run
 // (vt+0xFC), then the result read (vt+0x14 count, vt+0x18 hit: its position, normal, surface
 // and object) and everything released (vt+0xB8, +0xF8, +0xC0).
-// Research: docs/formats/physics.md. the names are ours: the methods' own aren't known.
+// Research: docs/formats/physics.md. The names are ours: the methods' own aren't known.
 namespace physics {
 
 // A physics world (vt+0x1C: 0 "Physics Main World", 1 "Physics Zde World").
@@ -55,7 +55,7 @@ protected:
 class Sphere {
 public:
     virtual void set(const Gear::Vec3* centre, f32 radius) = 0;  // 0x646060
-    virtual void commit() = 0;                                // 0x7340A0
+    virtual void commit() = 0;                                   // 0x7340A0
 
 protected:
     ~Sphere() = default;
@@ -181,7 +181,7 @@ public:
     // vt+0x10: the cast hit something. [I] A cast with room for no hit (maxHits 0, the zombies'
     // lines of sight) answers only this.
     virtual bool hasHit() const = 0;
-    virtual i32 countGet() const = 0;              // vt+0x14
+    virtual i32 countGet() const = 0;                // vt+0x14
     virtual const CastHit* hitGet(i32 i) const = 0;  // vt+0x18
 
 protected:
@@ -226,7 +226,7 @@ public:
 
     // vt+0xAC (0x728D40): every shape's collision on or off (each shape's vt+0x68)
     virtual void collisionSet(bool on) = 0;
-    virtual void queryFlagsSet(u64 flags) = 0; // vt+0xA0, 0x728DA0: each shape vt+0x58
+    virtual void queryFlagsSet(u64 flags) = 0;  // vt+0xA0, 0x728DA0: each shape vt+0x58
 
     // vt+0x84: the body's position (the weapons' paf records read their hit body parts' with it,
     // 0x1025C0A0)
@@ -291,7 +291,7 @@ protected:
 class Entity {
 public:
     virtual u32 bodyCountGet() const = 0;  // vt+0x24
-    virtual Body* bodyGet(u32 i) = 0;   // vt+0x28
+    virtual Body* bodyGet(u32 i) = 0;      // vt+0x28
 
     // vt+0x40 (0x72CD10 -> the MTN modifier's 0x7508E0): every body placed on its target (0x740350)
     // and its velocities zeroed: the teleport a placed object's bodies follow it with
@@ -367,15 +367,15 @@ public:
                                      QueryParams* params) = 0;
     virtual Box* boxNew() = 0;
     virtual void boxRelease(Box* box) = 0;
-    virtual void resultRelease(Result* result) = 0;         // vt+0xB8
-    virtual Ray* rayNew() = 0;                               // vt+0xBC (0x6441A0)
-    virtual void rayRelease(Ray* ray) = 0;                   // vt+0xC0
-    virtual SphereSweep* sphereSweepNew() = 0;               // vt+0xC4
-    virtual void sphereSweepRelease(SphereSweep* sweep) = 0; // vt+0xC8
-    virtual CapsuleSweep* capsuleSweepNew() = 0;               // vt+0xCC (0x6440A0)
-    virtual void capsuleSweepRelease(CapsuleSweep* sweep) = 0; // vt+0xD0
-    virtual QueryParams* queryParamsNew() = 0;               // vt+0xF4 (0x643FA0)
-    virtual void queryParamsRelease(QueryParams* params) = 0;  // vt+0xF8
+    virtual void resultRelease(Result* result) = 0;             // vt+0xB8
+    virtual Ray* rayNew() = 0;                                  // vt+0xBC (0x6441A0)
+    virtual void rayRelease(Ray* ray) = 0;                      // vt+0xC0
+    virtual SphereSweep* sphereSweepNew() = 0;                  // vt+0xC4
+    virtual void sphereSweepRelease(SphereSweep* sweep) = 0;    // vt+0xC8
+    virtual CapsuleSweep* capsuleSweepNew() = 0;                // vt+0xCC (0x6440A0)
+    virtual void capsuleSweepRelease(CapsuleSweep* sweep) = 0;  // vt+0xD0
+    virtual QueryParams* queryParamsNew() = 0;                  // vt+0xF4 (0x643FA0)
+    virtual void queryParamsRelease(QueryParams* params) = 0;   // vt+0xF8
 
     // vt+0xFC (0x6446D0): runs the context's queued queries and fills their results.
     virtual void queriesRun(i32 context) = 0;

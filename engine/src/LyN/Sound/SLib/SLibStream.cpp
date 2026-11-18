@@ -5,7 +5,7 @@
 #include <cstring>
 
 #include "Gear/Logging/Log.h"
-#include "Gear/ThreadQos.h"
+#include "Gear/Types.h"
 
 // The Streamer (SLibStream.h): the wave data of the voices, read on a background thread (0x5D3900).
 //   Pcm              a wave loaded whole and kept (SLib's resident waves).

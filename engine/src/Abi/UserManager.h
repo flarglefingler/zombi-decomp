@@ -3,6 +3,8 @@
 #include "Abi/Handles.h"
 #include "Gear/Types.h"
 
+// UserManager: the frame's listener interface, in two classes: LyNUser (a listener, with a slot per
+// event) and LyNUserManagerInterface (the registry of listeners).
 // LyNUserManagerInterface (the name the DLL asks the registry for, string 0x10319E90; the exe's
 // LyNUserManagerImplementation, constructor 0x463110, vtable 0xC652DC): the frame's listeners
 // ("users"), each registered with the events it wants as flags. The engine calls the listeners
@@ -25,6 +27,7 @@
 //   8  vt+0x10, the world's reinit is done (0x4639E0, after 0x601880(0)): no shipped listener has it
 // The others (0x10 vt+0x14, 0x4000 vt+0x44, 0x20000 vt+0x50, 0x40000 vt+0x54, 0x200000 vt+0x60,
 // 0x400000 vt+0x64, called at other points of the world's frame, 0x603290) aren't mirrored.
+// Specified by docs/player.md and docs/recon.md.
 
 // A listener (the DLL's base vtable 0x1031AD60; names not known).
 class LyNUser {

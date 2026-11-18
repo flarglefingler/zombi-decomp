@@ -3,7 +3,7 @@
 #include <bit>
 #include <cstring>
 
-#include "Gear/Bytes.h"
+#include "Gear/Types.h"
 
 // The .smx scene-mix parser (loader 0x5EA460): walks the resource's u32 tags into a SceneMix. Specified in
 // docs/formats/sound.md.

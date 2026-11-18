@@ -10,7 +10,7 @@
 #include "Script/Registry.h"
 #include "Gear/Logging/Trace.h"
 #include "BigFile/Archive.h"
-#include "Gear/Bytes.h"
+#include "Gear/Types.h"
 
 // ScriptRuntime (source): the rule records, the per-frame runtime of an SCR instance and the loader of its program.
 // In the order of the header:

@@ -1,6 +1,6 @@
 #include <cmath>
 
-#include "CRuntime/Libm.h"
+#include "CRuntime/Msvcr110.h"
 #include "MotionLibrary/Body.h"
 #include "Motion/MotionSetup/MotionSetupModifier.h"
 #include "Motion/PhysicsBody.h"
@@ -14,8 +14,8 @@
 #include "Objects/ObjectNatives.h"
 #include "Sound/SLib/SlibAI.h"
 #include "Particles/ParticleModifier.h"
-#include "Math/matrix.h"
-#include "Math/vec_angle.h"
+#include "Math/Matrices.h"
+#include "Math/Vectors.h"
 #include "Skeleton/SkeletonModifier.h"
 
 // PhysicsZones (source): the three kinds of zone body, as PhysicsBody members (docs/formats/motion.md 4.8). A zone is a

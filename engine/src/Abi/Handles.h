@@ -2,9 +2,12 @@
 
 #include "Gear/Math/Math.h"
 
-// The engine's things as the gamecode holds them. The original passes plain pointers to the
+// Handles: the engine's things as the gamecode holds them. The original passes plain pointers to the
 // engine's structures; the type names are the JD4 ELF's (OBJ, MDF, OBJRef, MAT; MathCurve is its
 // MTH_tt_Curve): borrowed for structure only, as docs/names.csv records (source lyn-jd4).
+// This header holds the opaque handles (MDF, OBJRef, MathCurve, MAT, SnkBank, SLibSound), the small
+// MaterialRef value, and OBJ, the game object's vtable as the DLL calls it (exe 0xC94070).
+// Specified by docs/conventions.md (the engine / gamecode boundary) and docs/engine.md.
 
 // A modifier: one of an object's components (the SKL, DYN, AI, action kit...). Opaque: the
 // gamecode gets one from OBJ_MDFGet and passes it back to the table's natives (DYN_* take the DYN
@@ -26,15 +29,16 @@ struct MAT;
 // ai::MaterialRef (0x102C7070): the material key and its companion word as copied by the
 // outfits' enum manager. The shipped m_Mta values set only the key.
 struct MaterialRef {
-    u32 key = 0, flags = 0;
+    u32 key = 0;
+    u32 flags = 0;
 };
 
 // A texture projector's description (0x88 bytes; Abi/TextureProjector.h), which MATANIM_AddProjDesc
 // takes as well as the projector manager.
 struct TextureProjectorDesc;
 
-// A sound kit's bank (.snk), as snk::Interface gives it (Abi/SnkInterface.h), and one of its items
-// (a sound set, multi-player... as SLib holds it), as slib::ai gives it (Abi/SLibAi.h). SLib's
+// A sound kit's bank (.snk), as snk::Interface gives it (Abi/SoundInterfaces.h), and one of its items
+// (a sound set, multi-player... as SLib holds it), as slib::ai gives it (Abi/SoundInterfaces.h). SLib's
 // instances are handles (i32, 0 none: an index in the low 9 bits and a check, 0x5C4A50).
 struct SnkBank;
 struct SLibSound;

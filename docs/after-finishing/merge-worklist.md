@@ -139,11 +139,11 @@ Five sites per kind:
 
 **snake_case free functions** (6); five sites, from the five families with the most:
 
-- `LyN/CRuntime/Libm.cpp:88` (LyN/CRuntime): `f32 libm_sse2_powf(f32 x, f32 y) {`
-- `LyN/CRuntime/Libm.cpp:115` (LyN/CRuntime): `f32 libm_sse2_sinf(f32 x) {`
-- `LyN/CRuntime/Libm.cpp:132` (LyN/CRuntime): `f32 libm_sse2_cosf(f32 x) {`
-- `LyN/CRuntime/Libm.cpp:164` (LyN/CRuntime): `f64 libm_sse2_atan2(f64 y, f64 x) {`
-- `LyN/CRuntime/Libm.cpp:182` (LyN/CRuntime): `f32 libm_sse2_asinf(f32 x) {`
+- `LyN/CRuntime/Msvcr110.cpp:162` (LyN/CRuntime): `f32 libm_sse2_powf(f32 x, f32 y) {`
+- `LyN/CRuntime/Msvcr110.cpp:192` (LyN/CRuntime): `f32 libm_sse2_sinf(f32 x) {`
+- `LyN/CRuntime/Msvcr110.cpp:211` (LyN/CRuntime): `f32 libm_sse2_cosf(f32 x) {`
+- `LyN/CRuntime/Msvcr110.cpp:229` (LyN/CRuntime): `f64 libm_sse2_atan2(f64 y, f64 x) {`
+- `LyN/CRuntime/Msvcr110.cpp:262` (LyN/CRuntime): `f32 libm_sse2_asinf(f32 x) {`
 
 
 ## The groups, wave 4: the gamecode (`Rabbids/`)
@@ -1222,6 +1222,14 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 Batches (about 50 sources each, cut between groups): **5.8a** (47 sources: `Float`, `Matrices`, `MathNatives`, `Vectors`, `Wml`, `Engine`, ...); **5.8b** (47 sources: `Msvcr110`, `Archive`, `ChunkCache`, `Lzo`, `Binkw32`, `Ffmpeg`, ...); **5.8c** (37 sources: `Perf`, `DebugSwitches`, `Log`, `Random`, `Math`, `AiEngineInterface`, ...).
 
+**Status (5.8a merged, 2026-11-17)**: `Float`, `Matrices`, `Vectors` (`LyN/Math`) and `UniverseConfig`, `LibraryLoading`, `Engine`, `AiNativeModifier` (`LyN/AiNative`) are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.8a"); `Float` went through a temporary name (a case-only target); `Matrices` and `Vectors` are mixed by flag and equal by assembly (the scalar quaternions sit under a `contract(on)` pragma at the end of `Matrices`). The include-graph check over all of 5.8 found two cycles before anything was merged, both fixed in the map (`AiModel` stays its own header, the Bink stream goes into `Binkw32`: see 5.8b and 5.8c).
+
+**Status (5.8b merged, 2026-11-17)**: `Msvcr110`, `Archive` (the hub header), `Binkw32` (with the stream: **not** `BinkPlayer`, which would have made a cycle), `Input`, `IdentifiableServices`, `SaveImplementation` and `BootEnvironment` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.8b"); `Msvcr110` went through a temporary name (a case-only target). The tables below name the groups as the worklist first had them: `BinkPlayer` and `Binkw32` are `Binkw32` (stream part) and `BinkPlayer` (player only).
+
+**Status (5.8c merged, 2026-11-17)**: `Types`, `Log`, `Random` (`Gear`) and `Reflection` and `SoundInterfaces` (`Abi`) are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.8c"); **`AiModel` is not merged into `AiEngineInterface`** (an include cycle through `Reflection.h`: it stays its own header). The whole-project fingerprint after the hub merges is IDENTICAL for every object but `Log.cpp`.
+
+**Status (5.8 done, 2026-11-17)**: the three batches are merged and rewritten (78 files; [cleanup-plan.md](cleanup-plan.md) section 12, "5.8, totals"); wave 5 is complete. The tables below are the groups as the worklist first had them (`AiModel` and `BinkPlayer` are not merged as listed: see the statuses above).
+
 Groups (the folder is the target's folder; a file that only moves is not listed):
 
 `LyN/Math/`
@@ -1281,7 +1289,7 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `SaveImplementation` | 319 | `files` 102; `jobs` 152; `SaveImplementation` 65 | pair split by name (`SaveImplementation.h` / `files.cpp`) |
+| `SaveImplementation` | 319 | `files` 102; `jobs` 152; `SaveImplementation` 65 | pair split by name (`SaveImplementation.h` / the old `files` source) |
 
 `LyN/BootEnvironment/`
 

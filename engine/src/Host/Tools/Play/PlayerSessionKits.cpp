@@ -21,11 +21,11 @@
 #include <string>
 #include <unordered_set>
 #include <vector>
-#include "AiNative/Instance.h"
+#include "AiNative/AiNativeModifier.h"
 #include "Gear/Logging/DebugSwitches.h"
 #include "Gear/Logging/Log.h"
 #include "Gear/Perf.h"  // not used here; its inline sample tables' initialiser stays in this unit's object code
-#include "Math/matrix.h"
+#include "Math/Matrices.h"
 #include "NavigationModifier/NavModifier.h"
 #include "Objects/GameObject.h"
 #include "Objects/Object.h"

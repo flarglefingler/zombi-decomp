@@ -6,26 +6,46 @@
 #include <cstring>
 #include <map>
 
+// DebugSwitches: the parsing behind the declared ZD_* switches. It reads ZD_DEBUG (the developer features and their
+// words), ZD_DEBUG_MENU, ZD_MAP_LAUNCHER, ZD_CHEATS, ZD_DEBUG_DISPLAYS, ZD_REGION and ZD_EXE_FLAGS once, at the first
+// ask, and answers the feature, word, region and exe-flag questions of DebugSwitches.h; it also looks a name up in
+// the table (DebugSwitchTable.cpp), prints it for `ZOMBI --list-switches` and builds the window's startup line.
+// Was: debug_switches.cpp (its table is DebugSwitchTable.cpp now). Specified by docs/debug_features.md.
+
 namespace Gear {
 
 namespace {
 
-std::string lower(std::string s) {
-    for (char& c : s) c = char(std::tolower(static_cast<unsigned char>(c)));
-    return s;
+// The exe's /Region: values (DAT_00D326E4, set at 0x005FEA10)
+constexpr i32 kRegionEurope = 0x70;
+constexpr i32 kRegionUnitedStates = 1;
+constexpr i32 kRegionJapan = 2;
+constexpr i32 kRegionGermany = 0x40;
+
+// How many developer features ZD_DEBUG knows (menu, launcher, cheats, displays: DebugFeature)
+constexpr size_t kFeatureCount = 4;
+
+std::string lower(std::string text) {
+    for (char& letter : text) {
+        letter = char(std::tolower(static_cast<unsigned char>(letter)));
+    }
+
+    return text;
 }
 
+// The lower-case words of a list, split at any of the separator characters
 std::vector<std::string> split(const char* text, const char* separators) {
     std::vector<std::string> words;
     if (!text) return words;
+
     std::string word;
-    for (const char* p = text;; ++p) {
-        if (!*p || std::strchr(separators, *p)) {
+    for (const char* cursor = text;; ++cursor) {
+        if (!*cursor || std::strchr(separators, *cursor)) {
             if (!word.empty()) words.push_back(lower(word));
             word.clear();
-            if (!*p) break;
+            if (!*cursor) break;
         } else {
-            word += *p;
+            word += *cursor;
         }
     }
 
@@ -34,12 +54,13 @@ std::vector<std::string> split(const char* text, const char* separators) {
 
 bool truthy(const char* value) {
     if (!value || !*value) return false;
+
     return std::strcmp(value, "0") != 0 && lower(value) != "off" && lower(value) != "false" && lower(value) != "no";
 }
 
 // ZD_DEBUG's words: a word turns a feature on, "-word" takes it out again, "all" is every feature
 struct Switches {
-    bool on[4] = {};
+    bool on[kFeatureCount] = {};
     std::vector<std::string> cheats, displays;
     i32 region = -1;
     std::map<std::string, i32> exeFlags;
@@ -48,76 +69,87 @@ struct Switches {
 const char* const kNames[] = {"menu", "launcher", "cheats", "displays"};
 
 const Switches& switches() {
-    static const Switches s = [] {
-        Switches r;
+    static const Switches parsed = [] {
+        Switches result;
         bool cheatsOn = false, displaysOn = false;
+
         for (const std::string& word : split(switchGet("ZD_DEBUG"), ", ;")) {
-            const bool remove = word[0] == '-';
-            const std::string name = remove ? word.substr(1) : word;
-            for (size_t i = 0; i < 4; ++i)
-                if (name == "all" || name == kNames[i]) r.on[i] = !remove;
+            const bool removing = word[0] == '-';
+            const std::string name = removing ? word.substr(1) : word;
+
+            for (size_t feature = 0; feature < kFeatureCount; ++feature) {
+                if (name == "all" || name == kNames[feature]) result.on[feature] = !removing;
+            }
 
             // `cheatson` / `displayson`: the flags themselves on from the start (never part of `all`)
             if (name == "cheatson") {
-                cheatsOn = !remove;
-                if (!remove) r.on[size_t(DebugFeature::Cheats)] = true;
+                cheatsOn = !removing;
+                if (!removing) result.on[size_t(DebugFeature::Cheats)] = true;
             }
 
             if (name == "displayson") {
-                displaysOn = !remove;
-                if (!remove) r.on[size_t(DebugFeature::Displays)] = true;
+                displaysOn = !removing;
+                if (!removing) result.on[size_t(DebugFeature::Displays)] = true;
             }
         }
 
-        if (truthy(switchGet("ZD_DEBUG_MENU"))) r.on[size_t(DebugFeature::Menu)] = true;
-        if (truthy(switchGet("ZD_MAP_LAUNCHER"))) r.on[size_t(DebugFeature::Launcher)] = true;
-        r.cheats = split(switchGet("ZD_CHEATS"), ", ;");
-        r.displays = split(switchGet("ZD_DEBUG_DISPLAYS"), ", ;");
-        if (!r.cheats.empty() && !(r.cheats.size() == 1 && r.cheats[0] == "0"))
-            r.on[size_t(DebugFeature::Cheats)] = true;
-        if (!r.displays.empty() && !(r.displays.size() == 1 && r.displays[0] == "0"))
-            r.on[size_t(DebugFeature::Displays)] = true;
+        if (truthy(switchGet("ZD_DEBUG_MENU"))) result.on[size_t(DebugFeature::Menu)] = true;
+        if (truthy(switchGet("ZD_MAP_LAUNCHER"))) result.on[size_t(DebugFeature::Launcher)] = true;
+
+        result.cheats = split(switchGet("ZD_CHEATS"), ", ;");
+        result.displays = split(switchGet("ZD_DEBUG_DISPLAYS"), ", ;");
+
+        if (!result.cheats.empty() && !(result.cheats.size() == 1 && result.cheats[0] == "0"))
+            result.on[size_t(DebugFeature::Cheats)] = true;
+
+        if (!result.displays.empty() && !(result.displays.size() == 1 && result.displays[0] == "0"))
+            result.on[size_t(DebugFeature::Displays)] = true;
 
         // "1" and "all" mean every flag. ZD_DEBUG=all alone leaves the lists empty: the tools are available, every
         // flag starts off, as in retail (the user turns them on in the pages)
-        if (cheatsOn) r.cheats.push_back("all");
-        if (displaysOn) r.displays.push_back("all");
-        if (r.cheats.size() == 1 && r.cheats[0] == "1") r.cheats = {"all"};
-        if (r.displays.size() == 1 && r.displays[0] == "1") r.displays = {"all"};
+        if (cheatsOn) result.cheats.push_back("all");
+        if (displaysOn) result.displays.push_back("all");
+        if (result.cheats.size() == 1 && result.cheats[0] == "1") result.cheats = {"all"};
+        if (result.displays.size() == 1 && result.displays[0] == "1") result.displays = {"all"};
+
         if (const char* region = switchGet("ZD_REGION")) {
-            const std::string v = lower(region);
+            const std::string regionName = lower(region);
 
             // DAT_00D326E4 as /Region: sets it (0x005FEA10): EU 0x70, US 1, JP 2, GER 0x40
-            if (v == "eu")
-                r.region = 0x70;
-            else if (v == "us")
-                r.region = 1;
-            else if (v == "jp")
-                r.region = 2;
-            else if (v == "ger")
-                r.region = 0x40;
+            if (regionName == "eu")
+                result.region = kRegionEurope;
+            else if (regionName == "us")
+                result.region = kRegionUnitedStates;
+            else if (regionName == "jp")
+                result.region = kRegionJapan;
+            else if (regionName == "ger")
+                result.region = kRegionGermany;
         }
 
+        // The exe's own command-line switches, "/name" or "/name:n"
         for (const std::string& word : split(switchGet("ZD_EXE_FLAGS"), " ,;")) {
-            std::string w = word[0] == '/' ? word.substr(1) : word;
-            const size_t colon = w.find(':');
-            const std::string name = w.substr(0, colon);
+            std::string flag = word[0] == '/' ? word.substr(1) : word;
+            const size_t colon = flag.find(':');
+            const std::string name = flag.substr(0, colon);
             i32 value = -1;
 
-            if (colon != std::string::npos) value = std::atoi(w.c_str() + colon + 1);
-            r.exeFlags[name] = value;
+            if (colon != std::string::npos) value = std::atoi(flag.c_str() + colon + 1);
+            result.exeFlags[name] = value;
         }
 
-        return r;
+        return result;
     }();
-    return s;
+
+    return parsed;
 }
 
 }  // namespace
 
 const DebugSwitch* debugSwitchFind(const char* name) {
-    for (const DebugSwitch& row : debugSwitches())
+    for (const DebugSwitch& row : debugSwitches()) {
         if (std::strcmp(row.name, name) == 0) return &row;
+    }
+
     return nullptr;
 }
 
@@ -148,25 +180,28 @@ bool debugWordNamed(const std::vector<std::string>& words, const char* word) {
 }
 
 i32 debugWordValue(const std::vector<std::string>& words, const char* name) {
-    const size_t n = std::strlen(name);
-    for (const std::string& w : words)
-        if (w.size() > n + 1 && w.compare(0, n, name) == 0 && w[n] == '=') return std::atoi(w.c_str() + n + 1);
+    const size_t nameLength = std::strlen(name);
+    for (const std::string& word : words) {
+        if (word.size() > nameLength + 1 && word.compare(0, nameLength, name) == 0 && word[nameLength] == '=')
+            return std::atoi(word.c_str() + nameLength + 1);
+    }
+
     return -1;
 }
 
 i32 debugRegion() { return switches().region; }
 
 i32 debugExeFlag(const char* name) {
-    const auto it = switches().exeFlags.find(lower(name));
-    return it == switches().exeFlags.end() ? -2 : it->second;
+    const auto found = switches().exeFlags.find(lower(name));
+    return found == switches().exeFlags.end() ? -2 : found->second;
 }
 
 std::string debugStartupLine() {
     std::string line;
-    const auto add = [&](const std::string& s) { line += (line.empty() ? "" : "; ") + s; };
+    const auto add = [&](const std::string& part) { line += (line.empty() ? "" : "; ") + part; };
     const auto join = [](const std::vector<std::string>& words) {
         std::string text;
-        for (const std::string& w : words) text += (text.empty() ? "" : ",") + w;
+        for (const std::string& word : words) text += (text.empty() ? "" : ",") + word;
         return text;
     };
 
@@ -194,8 +229,10 @@ std::string debugStartupLine() {
     }
 
     if (debugRegion() != -1) add("ZD_REGION set (the exe's /Region:)");
+
     for (const auto& [name, value] : switches().exeFlags)
         add("exe switch /" + name + (value >= 0 ? ":" + std::to_string(value) : std::string()));
+
     return line.empty() ? std::string() : "ZD_DEBUG: " + line;
 }
 

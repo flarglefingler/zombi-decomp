@@ -25,7 +25,7 @@ namespace Rabbids {
 using namespace save_detail;
 
 namespace {
-// The reflected node's type word and flag bits (reflx::Node::type and ::flags, Abi/ReflectionValue.h)
+// The reflected node's type word and flag bits (reflx::Node::type and ::flags, Abi/Reflection.h)
 constexpr u8 kReflTypeStruct = 0x20;
 constexpr u8 kReflFlagField = 4;      // a field of its parent
 constexpr u8 kReflFlagRootClass = 8;  // a root class

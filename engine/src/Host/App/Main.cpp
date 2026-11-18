@@ -20,7 +20,7 @@
 #include "App/DataFolder.h"
 #include "App/Viewer.h"
 #include "Gear/Logging/DebugSwitches.h"
-#include "Gear/Logging/Fatal.h"
+#include "Gear/Logging/Log.h"
 #include "Tools/Play/PlayerTool.h"
 
 namespace {

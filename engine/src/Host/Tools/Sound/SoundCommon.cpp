@@ -18,7 +18,6 @@
 #include <sstream>
 #include <string>
 #include <vector>
-#include "Gear/Logging/Fatal.h"
 #include "Gear/Logging/Log.h"
 #include "K3D/Scene.h"
 #include "Sound/SLib/Resources/ChainSource.h"
@@ -31,7 +30,7 @@
 #include "Tools/Sound/SoundVoiceChecks.h"
 #include "Sound/SnlModifier.h"
 #include "World/WorldGroup.h"
-#include "Math/Trmatrix.h"
+#include "Math/Vectors.h"
 #include "Zones/Zone.h"
 #include "Gear/Logging/DebugSwitches.h"
 

@@ -3,7 +3,7 @@
 #include <cmath>
 #include <limits>
 
-#include "CRuntime/Libm.h"
+#include "CRuntime/Msvcr110.h"
 #include "MotionLibrary/Body.h"
 #include "MotionLibrary/RigidBody.h"
 

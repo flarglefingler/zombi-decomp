@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-#include "CRuntime/Libm.h"
+#include "CRuntime/Msvcr110.h"
 #include "MotionLibrary/Body.h"
 #include "MotionLibrary/Joints/JointRows.h"
 #include "MotionLibrary/RigidBody.h"

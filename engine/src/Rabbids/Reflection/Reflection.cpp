@@ -5,7 +5,7 @@
 #include <span>
 #include <string>
 
-#include "Gear/Bytes.h"
+#include "Gear/Types.h"
 #include "Gear/Logging/Log.h"
 
 namespace reflx {

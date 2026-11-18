@@ -41,9 +41,8 @@
 #include <utility>
 #include <vector>
 
-#include "Gear/Logging/Fatal.h"
-#include "BigFile/Archive.h"
 #include "Gear/Logging/Log.h"
+#include "BigFile/Archive.h"
 #include "NavigationModifier/NavModifier.h"
 #include "Navigation/Implementation.h"
 #include "Navigation/Path.h"

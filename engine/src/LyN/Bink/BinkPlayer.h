@@ -4,7 +4,11 @@
 
 #include "BigFile/Archive.h"
 #include "Bink/Binkw32.h"
+#include "Gear/Types.h"
 #include "Sound/SLib/Mixer/SLibMixer.h"
+
+// The clip player: one Bink clip from the user's data, played over the host clock (Player).
+// Docs: docs/formats/video.md, docs/deviations.md T111.
 
 namespace LyN::Bink {
 

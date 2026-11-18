@@ -4,8 +4,8 @@
 #include <bit>
 #include <cmath>
 
-#include "Gear/Logging/NanTrace.h"
-#include "CRuntime/Libm.h"
+#include "Gear/Logging/Log.h"
+#include "CRuntime/Msvcr110.h"
 #include "MotionLibrary/RigidBody.h"
 #include "MotionLibrary/Joints/Constraint.h"
 #include "MotionLibrary/MotWorld.h"
@@ -13,9 +13,9 @@
 #include "Motion/MotionSetup/MotionSetupModifier.h"
 #include "Motion/MotionSetup/MotionBody.h"
 #include "Motion/PhysicsWorld.h"
-#include "Math/matrix_interp.h"
-#include "Math/Sse.h"
-#include "Math/vec_angle.h"
+#include "Math/Matrices.h"
+#include "Math/Float.h"
+#include "Math/Vectors.h"
 #include "Objects/GameObject.h"
 
 // PhysicsBody (source): the engine's body wrapper (0x7237B0) and the box query it makes of itself.
@@ -294,7 +294,7 @@ PhysicsBody::Drive PhysicsBody::driveVelocities(const Gear::Mat4& current, const
                          (targetQuat.z * conjugateW - targetQuat.y * conjugateX) +
                              (targetQuat.w * conjugateZ + targetQuat.x * conjugateY)};
 
-    // Each lane's asin: π/2 − √(1 − |q|)·P(|q|) (Math/Sse.h), q's sign bit ORed in; ω = 2·asin·(1/dt)
+    // Each lane's asin: π/2 − √(1 − |q|)·P(|q|) (Math/Float.h), q's sign bit ORed in; ω = 2·asin·(1/dt)
     // as asin·(1/dt) + asin·(1/dt)
     f32 angular[3];
     for (int i = 0; i < 3; i++) {

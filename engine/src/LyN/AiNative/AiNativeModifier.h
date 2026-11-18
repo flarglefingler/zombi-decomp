@@ -1,11 +1,44 @@
 #pragma once
 
 #include <memory>
+#include <optional>
+#include <string>
+#include <string_view>
 
 #include "Abi/AiModel.h"
-#include "AiNative/Instance.h"
 #include "BigFile/Archive.h"
 #include "Objects/ObjectModifier.h"
+
+// AiNativeModifier (header): the AI modifier (component class 69, .ai) and the reader of the .ai file.
+//   Component   an object's .ai component: the reflected class's name, the .reflx with the instance's values and the
+//               modifier header's flags; readComponent reads one .ai, findComponent looks one up in an object
+//   Modifier    the AI modifier: makes the gamecode's instance of the class from the .reflx over the class defaults,
+//               runs its init once the object is complete, and updates it in the object pass
+// Was: AiNativeModifier.h (Modifier), Instance.h (Component, readComponent, findComponent).
+// Docs: docs/formats/reflection.md.
+// Component and its readers come first in the header: the modifier holds a Component.
+
+namespace LyN::AiNative {
+
+// An object's gamecode instance: its .ai component (class 69) names the reflected class and
+// references the instance's values (.reflx, reference role 0). The game creates the class and
+// fills it from the .reflx over the class defaults (docs/formats/reflection.md).
+struct Component {
+    std::string className;  // e.g. "rabbids::PlayableActor"
+    u32 reflxKey = 0;
+    u32 headerFlags = 0;    // the modifier header's flags (bit 0: applied from the load, 0x63EBC0)
+};
+
+// The .ai file: the modifier header, a u32, then the class name (u32 length + bytes).
+// Throws core::LoadError.
+Component readComponent(const LyN::BigFile::Library& library, u32 aiKey);
+
+// The first .ai component of an object whose class is `className` (any class if empty); nullopt
+// if the object has none. Throws core::LoadError on unreadable files.
+std::optional<Component> findComponent(const LyN::BigFile::Library& library, u32 objectKey,
+                                       std::string_view className = {});
+
+}  // namespace LyN::AiNative
 
 namespace LyN::World {
 class Objects;
@@ -13,7 +46,7 @@ class Objects;
 
 // The AI modifier (component class 69, .ai): an object's gamecode instance. Its .ai names the
 // class and its values (.reflx); in the world, the modifier creates the instance through the
-// gamecode's class registrator (AiNative/ClassRegistrator.h) with those values over the class
+// gamecode's class registrator (AiNative/Engine.h) with those values over the class
 // defaults, initialises it once the object is complete, and updates it in the object pass. A
 // model object's AI modifier has no instance; its copies get their own. A class the gamecode
 // doesn't implement yet leaves the modifier without an instance.
@@ -26,7 +59,7 @@ public:
     Modifier(Component component, u32 fileKey, u32 objectKey);
 
     // A copy has the component, not the instance.
-    Modifier(const Modifier& o) : LyN::Objects::Modifier(o), component_(o.component_) {}
+    Modifier(const Modifier& other) : LyN::Objects::Modifier(other), component_(other.component_) {}
     ~Modifier() override;
 
     // Reads the .ai. Throws core::LoadError.

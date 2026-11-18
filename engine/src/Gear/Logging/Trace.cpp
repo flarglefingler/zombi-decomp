@@ -5,6 +5,10 @@
 
 #include "Gear/Logging/DebugSwitches.h"
 
+// Trace: the channels' table (each channel's switch and stream), the once-read switch values and the writer behind
+// Gear::trace. The channels and their meaning are in Trace.h; the switches are declared in DebugSwitchTable.cpp.
+// Was: trace.cpp (and its header trace.h).
+
 namespace Gear {
 
 namespace {
@@ -14,7 +18,7 @@ struct Row {
     bool standardOutput;
 };
 
-// In the order of Channel
+// In the order of Channel; each row is {switchName, standardOutput} (true: the text goes to stdout, else stderr)
 constexpr Row kRows[] = {
     {"ZD_SCR_TRACE", false},        {"ZD_SCR_TRACE_RULE", false},      {"ZD_EVE_TRACE", false},
     {"ZD_FIRE_TRACE", false},       {"ZD_FIRE_LOCALIZE_TRACE", false}, {"ZD_LOG_UNLOADED", false},
@@ -32,11 +36,13 @@ const char* const* values() {
         const char* text[size_t(Channel::Count)];
 
         Values() {
-            for (size_t i = 0; i < size_t(Channel::Count); i++) text[i] = switchGet(kRows[i].switchName);
+            for (size_t channelIndex = 0; channelIndex < size_t(Channel::Count); channelIndex++) {
+                text[channelIndex] = switchGet(kRows[channelIndex].switchName);
+            }
         }
-    } read;
+    } snapshot;
 
-    return read.text;
+    return snapshot.text;
 }
 
 }  // namespace
@@ -50,10 +56,10 @@ const char* traceSwitch(Channel channel) { return kRows[size_t(channel)].switchN
 void trace(Channel channel, const char* fmt, ...) {
     if (!traceOn(channel)) return;
 
-    std::FILE* out = kRows[size_t(channel)].standardOutput ? stdout : stderr;
+    std::FILE* stream = kRows[size_t(channel)].standardOutput ? stdout : stderr;
     va_list args;
     va_start(args, fmt);
-    std::vfprintf(out, fmt, args);
+    std::vfprintf(stream, fmt, args);
     va_end(args);
 }
 

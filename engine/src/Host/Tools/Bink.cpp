@@ -27,13 +27,12 @@
 #include <unordered_set>
 #include <vector>
 
-#include "Gear/Logging/Fatal.h"
-#include "BigFile/Archive.h"
 #include "Gear/Logging/Log.h"
-#include "AiNative/ClassRegistrator.h"
+#include "BigFile/Archive.h"
+#include "AiNative/Engine.h"
 #include "EdgeAnimation/AnimationTrackList.h"
-#include "Bink/BinkStream.h"
-#include "BootEnvironment/boot_sequence.h"
+#include "Bink/Binkw32.h"
+#include "BootEnvironment/BootEnvironment.h"
 #include "Events/EventModifier.h"
 #include "Events/TrackList.h"
 #include "Events/Tracks/Snapshot.h"

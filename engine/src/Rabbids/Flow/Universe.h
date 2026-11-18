@@ -29,7 +29,7 @@ class SaveManager;
 
 // rabbids::Universe (hash 0xCDD56B2C, 0x113C bytes; registration 0x1018F890, constructor 0x1018F370,
 // vtable 0x103351E8): the one AI model of the whole session, which the engine makes at the boot
-// from default.cfg's AI_UniverseData (rabbids_Universe.ai, the engine's AiNative/universe.h) and applies
+// from default.cfg's AI_UniverseData (rabbids_Universe.ai, the engine's AiNative/UniverseConfig.h) and applies
 // first in every frame's object pass. It holds the game flow (+0x10CC), the loading manager (+0x58)
 // and the save manager (+0xA4). docs/gameplay/flow/campaign.md 1.
 class Universe final : public ai::Model {

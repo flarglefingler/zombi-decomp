@@ -22,7 +22,7 @@
 #include <string>
 #include <vector>
 #include "Gear/Logging/Log.h"
-#include "Math/Trmatrix.h"
+#include "Math/Vectors.h"
 #include "Sound/SLib/Resources/Set.h"
 #include "Zones/Zone.h"
 

@@ -4,7 +4,7 @@
 #include <cmath>
 
 #include "Actions/Tree/Tree.h"
-#include "Math/matrix_interp.h"
+#include "Math/Matrices.h"
 #include "Gear/Logging/Log.h"
 
 // NodeBlend (source): the two nodes of an action tree that combine children (docs/formats/animation.md 3).

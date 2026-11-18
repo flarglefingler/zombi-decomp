@@ -13,7 +13,7 @@
 #include <vector>
 
 #include "Gear/Math/Math.h"
-#include "Math/Trmatrix.h"
+#include "Math/Vectors.h"
 #include "Resource/ResourceContainer.h"
 
 namespace LyN::CollisionObject {

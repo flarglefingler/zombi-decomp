@@ -4,17 +4,51 @@
 #include <atomic>
 #include <cctype>
 #include <cstring>
+#include <fcntl.h>
+#include <unistd.h>
 
 #include "BigFile/ChunkCache.h"
 #include "BigFile/Lzo.h"
-#include "BigFile/OpenFiles.h"
-#include "Gear/Bytes.h"
+#include "Gear/Types.h"
 #include "Gear/Logging/Log.h"
 
+// The archive code of the engine: Archive reads a .bfz's file table and chunk table and returns files (whole or in
+// part) through the shared chunk cache, Library indexes every archive of a Data directory by key, OpenFile and
+// OpenFiles keep the archive files open for positional reads.
+// Was: Archive.cpp (Archive, Library), OpenFiles.cpp (OpenFile, OpenFiles).
+// Format notes: tools/zombi/bfz.py.
+
 namespace LyN::BigFile {
+
 namespace {
 
-constexpr u32 kUnusedChunkRow = 0xF8F8F8F8;
+// The .bfz header (0x70 bytes at the start of the archive file): the offsets of the fields read here
+constexpr size_t kHeaderBytes = 0x70;             // the part of the file read to parse the header
+constexpr size_t kHeaderBlockCountOffset = 0x20;  // u32: the number of chunk table blocks
+constexpr size_t kHeaderFilesOffset = 0x28;       // u64: where the file table starts in the archive file
+constexpr size_t kHeaderChunksOffset = 0x38;      // u64: where the first chunk table block starts
+constexpr size_t kHeaderFileCountOffset = 0x40;   // u32: the number of files
+constexpr size_t kHeaderChunkCountOffset = 0x54;  // u32: the archive's chunk count
+
+// The file table (at the files offset + its 16 byte header): all the rows first, then all the name slots
+constexpr size_t kFileTableHeaderBytes = 16;
+constexpr size_t kFileRowBytes = 24;         // u64 offset (+0), u64 size (+8), u32 key (+16), padding
+constexpr size_t kFileSizeOffset = 8;        // in a file row
+constexpr size_t kFileKeyOffset = 16;        // in a file row
+constexpr size_t kFileNameBytes = 0x60;      // one name slot of the names area
+constexpr size_t kFileNameMaxLength = 0x40;  // a name is cut at its first NUL or after this many bytes
+
+// The chunk table blocks (0xC1BCE0): a block header {u32 rows, pad, u64 the next block's offset}, then the rows
+constexpr size_t kBlockHeaderBytes = 16;
+constexpr size_t kBlockNextOffset = 8;  // in the block header
+
+// A chunk row: u64 unpacked offset (+0), u64 file offset (+8), u32 size (+24), u32 packed size (+28)
+constexpr size_t kChunkRowBytes = 32;
+constexpr size_t kChunkFileOffsetOffset = 8;
+constexpr size_t kChunkSizeOffset = 24;
+constexpr size_t kChunkPackedSizeOffset = 28;
+
+constexpr u32 kUnusedChunkRow = 0xF8F8F8F8;  // the `size` an unused row of a block carries
 
 std::atomic<u64> nextArchiveId{1};
 
@@ -22,26 +56,29 @@ std::atomic<u64> nextArchiveId{1};
 
 Archive::Archive(std::filesystem::path path) : id_(nextArchiveId++), path_(std::move(path)) {
     const std::shared_ptr<const OpenFile> file = OpenFiles::shared().get(path_);
-    const OpenFile& f = *file;
-    std::vector<u8> header = f.read(0, 0x70);
+    const OpenFile& openFile = *file;
+    std::vector<u8> header = openFile.read(0, kHeaderBytes);
 
     if (std::memcmp(header.data(), "ABE\0", 4) != 0) throw Gear::LoadError(path_.string() + ": bad magic");
 
-    u64 filesOff = Gear::readU64(&header[0x28]);
-    u64 chunksOff = Gear::readU64(&header[0x38]);
-    u32 fileCount = Gear::readU32(&header[0x40]);
+    u64 filesOffset = Gear::readU64(&header[kHeaderFilesOffset]);
+    u64 chunksOffset = Gear::readU64(&header[kHeaderChunksOffset]);
+    u32 fileCount = Gear::readU32(&header[kHeaderFileCountOffset]);
 
-    std::vector<u8> table = f.read(filesOff + 16, size_t(fileCount) * (24 + 0x60));
+    // The file table: fileCount rows, then fileCount name slots
+    std::vector<u8> table =
+        openFile.read(filesOffset + kFileTableHeaderBytes, size_t(fileCount) * (kFileRowBytes + kFileNameBytes));
     entries_.resize(fileCount);
     for (u32 i = 0; i < fileCount; i++) {
-        const u8* row = &table[size_t(i) * 24];
-        const u8* name = &table[size_t(fileCount) * 24 + size_t(i) * 0x60];
-        Entry& e = entries_[i];
+        const u8* row = &table[size_t(i) * kFileRowBytes];
+        const u8* name = &table[size_t(fileCount) * kFileRowBytes + size_t(i) * kFileNameBytes];
+        Entry& entry = entries_[i];
 
-        e.offset = Gear::readU64(row);
-        e.size = Gear::readU64(row + 8);
-        e.key = Gear::readU32(row + 16);
-        e.name.assign(reinterpret_cast<const char*>(name), strnlen(reinterpret_cast<const char*>(name), 0x40));
+        entry.offset = Gear::readU64(row);
+        entry.size = Gear::readU64(row + kFileSizeOffset);
+        entry.key = Gear::readU32(row + kFileKeyOffset);
+        entry.name.assign(reinterpret_cast<const char*>(name),
+                          strnlen(reinterpret_cast<const char*>(name), kFileNameMaxLength));
     }
 
     // The chunk table is a chain of blocks (0xC1BCE0): header +0x20 blocks from +0x38, each
@@ -49,34 +86,34 @@ Archive::Archive(std::filesystem::path path) : id_(nextArchiveId++), path_(std::
     // as the archive's chunk count (+0x54) leaves. One block in 513 archives, two in 18 (their
     // second block maps the files the first doesn't: the .nav of four Safe House and Ravens Flat
     // mission worlds among them).
-    const u32 blocks = Gear::readU32(&header[0x20]);
-    const u32 chunkCount = Gear::readU32(&header[0x54]);
-    u64 blockOff = chunksOff;
+    const u32 blocks = Gear::readU32(&header[kHeaderBlockCountOffset]);
+    const u32 chunkCount = Gear::readU32(&header[kHeaderChunkCountOffset]);
+    u64 blockOffset = chunksOffset;
     u32 taken = 0;
 
-    for (u32 b = 0; b < blocks; b++) {
-        std::vector<u8> blockHeader = f.read(blockOff, 16);
+    for (u32 block = 0; block < blocks; block++) {
+        std::vector<u8> blockHeader = openFile.read(blockOffset, kBlockHeaderBytes);
         const u32 rows = Gear::readU32(blockHeader.data());
-        std::vector<u8> chunkTable = f.read(blockOff + 16, size_t(rows) * 32);
+        std::vector<u8> chunkTable = openFile.read(blockOffset + kBlockHeaderBytes, size_t(rows) * kChunkRowBytes);
         const u32 use = std::min(rows, chunkCount - std::min(chunkCount, taken));
 
         for (u32 i = 0; i < use; i++) {
-            const u8* row = &chunkTable[size_t(i) * 32];
-            Chunk c;
-            c.unpackedOffset = Gear::readU64(row);
-            c.fileOffset = Gear::readU64(row + 8);
-            c.size = Gear::readU32(row + 24);
-            c.packedSize = Gear::readU32(row + 28);
-            if (c.size == kUnusedChunkRow) continue;
-            chunks_.push_back(c);
+            const u8* row = &chunkTable[size_t(i) * kChunkRowBytes];
+            Chunk chunk;
+            chunk.unpackedOffset = Gear::readU64(row);
+            chunk.fileOffset = Gear::readU64(row + kChunkFileOffsetOffset);
+            chunk.size = Gear::readU32(row + kChunkSizeOffset);
+            chunk.packedSize = Gear::readU32(row + kChunkPackedSizeOffset);
+            if (chunk.size == kUnusedChunkRow) continue;
+            chunks_.push_back(chunk);
         }
 
         taken += use;
-        blockOff = Gear::readU64(blockHeader.data() + 8);
+        blockOffset = Gear::readU64(blockHeader.data() + kBlockNextOffset);
     }
 
     std::sort(chunks_.begin(), chunks_.end(),
-              [](const Chunk& a, const Chunk& b) { return a.unpackedOffset < b.unpackedOffset; });
+              [](const Chunk& first, const Chunk& second) { return first.unpackedOffset < second.unpackedOffset; });
 }
 
 Archive::~Archive() { ChunkCache::shared().forget(id_); }
@@ -87,9 +124,9 @@ std::function<std::shared_ptr<const std::vector<u8>>()> Archive::chunkDecoder(co
     return [path = path_, chunk] {
         std::vector<u8> packed = OpenFiles::shared().get(path)->read(chunk.fileOffset, chunk.packedSize);
         auto data = std::make_shared<std::vector<u8>>(chunk.size);
-        long n = lzo1xDecompress(packed.data(), packed.size(), data->data(), data->size());
+        long decodedSize = lzo1xDecompress(packed.data(), packed.size(), data->data(), data->size());
 
-        if (n != long(chunk.size)) {
+        if (decodedSize != long(chunk.size)) {
             throw Gear::LoadError(Gear::format("%s: bad LZO chunk at 0x%llx", path.filename().c_str(),
                                                (unsigned long long)chunk.fileOffset));
         }
@@ -116,12 +153,12 @@ std::vector<u8> Archive::read(const Entry& entry, u64 offset, u64 size) const {
     // The chunks that cover [pos, end)
     std::vector<const Chunk*> covering;
     u64 covered = pos;
-    for (const Chunk& c : chunks_) {
-        u64 cEnd = c.unpackedOffset + c.size;
-        if (cEnd <= covered || c.unpackedOffset >= end) continue;
-        if (c.unpackedOffset > covered) break;
-        covering.push_back(&c);
-        covered = std::min(end, cEnd);
+    for (const Chunk& chunk : chunks_) {
+        u64 chunkEnd = chunk.unpackedOffset + chunk.size;
+        if (chunkEnd <= covered || chunk.unpackedOffset >= end) continue;
+        if (chunk.unpackedOffset > covered) break;
+        covering.push_back(&chunk);
+        covered = std::min(end, chunkEnd);
         if (covered == end) break;
     }
 
@@ -133,15 +170,16 @@ std::vector<u8> Archive::read(const Entry& entry, u64 offset, u64 size) const {
     // A file over several chunks has them decoded side by side on the cache's workers
     std::vector<std::shared_future<ChunkCache::Data>> pending;
     if (covering.size() > 1) {
-        for (const Chunk* c : covering)
-            pending.push_back(ChunkCache::shared().request({id_, c->unpackedOffset}, chunkDecoder(*c)));
+        for (const Chunk* chunk : covering) {
+            pending.push_back(ChunkCache::shared().request({id_, chunk->unpackedOffset}, chunkDecoder(*chunk)));
+        }
     }
 
     for (size_t i = 0; i < covering.size(); i++) {
-        const Chunk& c = *covering[i];
-        const ChunkCache::Data data = pending.empty() ? chunkData(c) : pending[i].get();
-        u64 take = std::min(end, c.unpackedOffset + c.size) - pos;
-        const u8* src = data->data() + (pos - c.unpackedOffset);
+        const Chunk& chunk = *covering[i];
+        const ChunkCache::Data data = pending.empty() ? chunkData(chunk) : pending[i].get();
+        u64 take = std::min(end, chunk.unpackedOffset + chunk.size) - pos;
+        const u8* src = data->data() + (pos - chunk.unpackedOffset);
 
         out.insert(out.end(), src, src + take);
         pos += take;
@@ -152,24 +190,25 @@ std::vector<u8> Archive::read(const Entry& entry, u64 offset, u64 size) const {
 
 Library::Library(const std::filesystem::path& dataDir) {
     std::vector<std::filesystem::path> paths;
-    for (const auto& de : std::filesystem::directory_iterator(dataDir)) {
-        if (de.path().extension() == ".bfz") paths.push_back(de.path());
+    for (const auto& dirEntry : std::filesystem::directory_iterator(dataDir)) {
+        if (dirEntry.path().extension() == ".bfz") paths.push_back(dirEntry.path());
     }
 
     std::sort(paths.begin(), paths.end());
-    for (const auto& p : paths) {
+    for (const auto& path : paths) {
         try {
-            archives_.push_back(std::make_unique<Archive>(p));
-        } catch (const Gear::LoadError& e) {
-            Gear::logCoded("BIGfile", Gear::Severity::Warning, 9001, "skipping archive: %s", e.what());
+            archives_.push_back(std::make_unique<Archive>(path));
+        } catch (const Gear::LoadError& error) {
+            Gear::logCoded("BIGfile", Gear::Severity::Warning, 9001, "skipping archive: %s", error.what());
         }
     }
 
-    for (const auto& a : archives_) {
-        for (const Entry& e : a->entries()) {
+    for (const auto& archive : archives_) {
+        for (const Entry& entry : archive->entries()) {
             // The first archive wins; copies are identical, and the rest are kept as fallbacks.
-            if (!index_.emplace(e.key, Location{a.get(), &e}).second)
-                otherCopies_.emplace(e.key, Location{a.get(), &e});
+            if (!index_.emplace(entry.key, Location{archive.get(), &entry}).second) {
+                otherCopies_.emplace(entry.key, Location{archive.get(), &entry});
+            }
         }
     }
 }
@@ -181,10 +220,10 @@ std::optional<Library::Location> Library::find(u32 key) const {
 }
 
 std::optional<std::vector<u8>> Library::read(u32 key) const {
-    auto loc = find(key);
-    if (!loc) return std::nullopt;
+    auto location = find(key);
+    if (!location) return std::nullopt;
     try {
-        return loc->archive->read(*loc->entry);
+        return location->archive->read(*location->entry);
     } catch (const Gear::LoadError&) {
         auto [begin, end] = otherCopies_.equal_range(key);
         for (auto it = begin; it != end; ++it) {
@@ -198,8 +237,8 @@ std::optional<std::vector<u8>> Library::read(u32 key) const {
 }
 
 std::string Library::nameOf(u32 key) const {
-    auto loc = find(key);
-    return loc ? loc->entry->name : std::string();
+    auto location = find(key);
+    return location ? location->entry->name : std::string();
 }
 
 u32 Library::keyByName(std::string_view name) const {
@@ -210,12 +249,57 @@ u32 Library::keyByName(std::string_view name) const {
     };
 
     std::call_once(namesOnce_, [&] {
-        for (const auto& archive : archives_)
-            for (const Entry& e : archive->entries()) keysByName_.try_emplace(lower(e.name), e.key);
+        for (const auto& archive : archives_) {
+            for (const Entry& entry : archive->entries()) keysByName_.try_emplace(lower(entry.name), entry.key);
+        }
     });
 
     auto it = keysByName_.find(lower(name));
     return it == keysByName_.end() ? 0 : it->second;
+}
+
+OpenFile::OpenFile(const std::filesystem::path& path) : fd_(::open(path.c_str(), O_RDONLY)) {
+    if (fd_ < 0) throw Gear::LoadError("can't open " + path.string());
+}
+
+OpenFile::~OpenFile() {
+    if (fd_ >= 0) ::close(fd_);
+}
+
+std::vector<u8> OpenFile::read(u64 offset, size_t size) const {
+    std::vector<u8> bytes(size);
+    size_t done = 0;
+    while (done < size) {
+        ssize_t bytesRead = ::pread(fd_, bytes.data() + done, size - done, off_t(offset + done));
+        if (bytesRead <= 0) throw Gear::LoadError("short read");
+        done += size_t(bytesRead);
+    }
+
+    return bytes;
+}
+
+OpenFiles& OpenFiles::shared() {
+    static OpenFiles* files = new OpenFiles;  // (never destroyed: a thread may still read at exit)
+    return *files;
+}
+
+std::shared_ptr<const OpenFile> OpenFiles::get(const std::filesystem::path& path) {
+    const std::string key = path.string();
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (auto it = byPath_.find(key); it != byPath_.end()) {
+        recent_.splice(recent_.begin(), recent_, it->second);
+        return it->second->second;
+    }
+
+    auto file = std::make_shared<const OpenFile>(path);
+    recent_.emplace_front(key, file);
+    byPath_[key] = recent_.begin();
+    while (recent_.size() > kCapacity) {
+        byPath_.erase(recent_.back().first);
+        recent_.pop_back();
+    }
+
+    return file;
 }
 
 }  // namespace LyN::BigFile

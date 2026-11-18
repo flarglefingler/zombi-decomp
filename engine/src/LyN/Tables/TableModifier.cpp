@@ -4,7 +4,7 @@
 #include <utility>
 
 #include "Gear/Logging/Log.h"
-#include "Math/matrix.h"
+#include "Math/Matrices.h"
 #include "Objects/GameObject.h"
 #include "K3D/Visual/VisualModifier.h"
 #include "Objects/ObjectModifier.h"

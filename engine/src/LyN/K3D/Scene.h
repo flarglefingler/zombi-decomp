@@ -21,7 +21,7 @@
 #include "K3D/ObjectVolume.h"
 #include "K3D/Visibility.h"
 #include "K3D/Visual/Visual.h"
-#include "Math/Trmatrix.h"
+#include "Math/Vectors.h"
 #include "Particles/ParticleVolume.h"
 #include "World/World.h"
 #include "Gear/Types.h"

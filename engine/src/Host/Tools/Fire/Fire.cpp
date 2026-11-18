@@ -66,9 +66,8 @@
 #include <variant>
 #include <vector>
 
-#include "Gear/Logging/Fatal.h"
-#include "BigFile/Archive.h"
 #include "Gear/Logging/Log.h"
+#include "BigFile/Archive.h"
 #include "FIRe/ActionScript/Value.h"
 #include "FIRe/ActionScript/ActionNames.h"
 #include "FIRe/ActionScript/StageObject.h"

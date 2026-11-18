@@ -11,14 +11,13 @@
 #include <vector>
 
 #include "Actions/Action.h"
-#include "AiNative/ClassRegistrator.h"
+#include "AiNative/Engine.h"
 #include "CollisionObject/COB.h"
 #include "EdgeAnimation/AnimationTrackList.h"
-#include "Gear/Bytes.h"
+#include "Gear/Types.h"
 #include "Gear/Math/Math.h"
 #include "K3D/Visual/Visual.h"
 #include "Reflection/IdentifiableServices.h"
-#include "Reflection/NodeStream.h"
 #include "Resource/ResourceContainer.h"
 #include "Strings/Layout.h"
 #include "Strings/StringSystem.h"

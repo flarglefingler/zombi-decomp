@@ -15,7 +15,7 @@
 #include "Particles/ParticleModifier.h"
 #include "World/WorldNatives.h"
 #include "Abi/Reflection.h"
-#include "AiNative/ClassRegistrator.h"
+#include "AiNative/Engine.h"
 #include "AiNative/AiNativeModifier.h"
 #include "Gear/Logging/Log.h"
 #include "Objects/GameObject.h"

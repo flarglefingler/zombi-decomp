@@ -3,4 +3,4 @@
 Original: `reflx::ClassRegistrator`, `reflx::Introspector` (exe).
 LyN tag: reflx      Namespace: `LyN::Reflection`      Folder before: lyn/reflx
 What it is: the engine's reflection services.
-Holds: 1 files (`IdentifiableServices`). The files that the map merges or splits keep their old names until this module's merge (wave 5 of the facelift, [target-structure.md](../../../../docs/after-finishing/target-structure.md) section 12).
+Holds: 1 file (`IdentifiableServices` with the node stream).

@@ -1,15 +1,72 @@
 #include "AiNative/Engine.h"
 
-#include "AiNative/function_table.h"
 #include "AiNative/AiNativeModifier.h"
-#include "AiNative/reflection_files.h"
+#include "AiNative/LibraryLoading.h"
+#include "AiNative/UniverseConfig.h"
 #include "Gear/Logging/Log.h"
 #include "Input/Input.h"
 #include "Objects/GameObject.h"
 #include "World/Objects.h"
 #include "World/World.h"
 
+// Engine (source): the class registry the gamecode registers with, and the engine interface it calls.
+//   ClassRegistrator::...   the registry's tables: classes by hash and name, methods by class and name hash, the
+//                           reflected records, and the lookups the engine makes in them
+//   Engine::...             the exe's ai::Engine: the function table, the AI modifiers' models (class instances read
+//                           from the reflection files) and callbacks, and the curve / object lookups by key
+// docs/gameplay/flow/scripts.md 2 (the method table), docs/deviations.md (T9, T124).
+// Was: ClassRegistrator.cpp (ClassRegistrator), Engine.cpp (Engine)
+
 namespace LyN::AiNative {
+
+namespace {
+
+// Our own coded diagnostics (docs/deviations.md, the coded warning lines of the 9xxx range): the codes of the two
+// warnings the engine interface prints.
+constexpr int kClassInstanceWarningCode = 9001;  // the reflection files of a class instance could not be read
+constexpr int kMissingObjectWarningCode = 9002;  // an object asked for by name is in no archive
+
+}  // namespace
+
+void ClassRegistrator::recordRegister(const reflx::RecordDescriptor& record) {
+    records_.insert_or_assign(record.hash, record);
+}
+
+const reflx::RecordDescriptor* ClassRegistrator::record(u32 hash) const {
+    const auto found = records_.find(hash);
+
+    return found == records_.end() ? nullptr : &found->second;
+}
+
+void ClassRegistrator::classRegister(u32 hash, const char* name, reflx::CreateFn create) {
+    hashes_[hash] = name;
+    byName_[name] = create;
+}
+
+void ClassRegistrator::methodRegister(u32 classHash, const reflx::Method* method) {
+    // vt+0x28: the record kept under the class (a second record of the same hash replaces the first)
+    if (method) methods_[classHash][method->hash] = method;
+}
+
+const reflx::Method* ClassRegistrator::methodGet(u32 classHash, u32 methodHash) {
+    // vt+0x48
+    return method(classHash, methodHash);
+}
+
+const reflx::Method* ClassRegistrator::method(u32 classHash, u32 methodHash) const {
+    const auto classMethods = methods_.find(classHash);
+    if (classMethods == methods_.end()) return nullptr;
+
+    const auto found = classMethods->second.find(methodHash);
+
+    return found == classMethods->second.end() ? nullptr : found->second;
+}
+
+reflx::CreateFn ClassRegistrator::find(std::string_view name) const {
+    const auto found = byName_.find(std::string(name));
+
+    return found == byName_.end() ? nullptr : found->second;
+}
 
 Engine::Engine(LyN::World::Objects& objects, LyN::World::WorldCallbacks& callbacks)
     : objects_(objects), callbacks_(callbacks) {}
@@ -18,18 +75,22 @@ const ::ai::AIFunctionTable* Engine::functionTableGet() { return &functionTable(
 
 ::ai::Model* Engine::modelGet(MDF* aiModifier) {
     if (!objects_.modifierHandleLive(aiModifier)) return nullptr;
-    LyN::Objects::Modifier* m = LyN::Objects::Modifier::from(aiModifier);
-    return m ? m->model() : nullptr;
+
+    LyN::Objects::Modifier* modifier = LyN::Objects::Modifier::from(aiModifier);
+
+    return modifier ? modifier->model() : nullptr;
 }
 
 void Engine::callbackAdd(MDF* modifier, u32 id, MDF* aiModifier, ::ai::ModifierCallback callback) {
-    if (modifier && aiModifier && callback)
+    if (modifier && aiModifier && callback) {
         LyN::Objects::Modifier::from(modifier)->callbackAdd(id, LyN::Objects::Modifier::from(aiModifier), callback);
+    }
 }
 
 void Engine::callbackRemove(MDF* modifier, u32 id, MDF* aiModifier, ::ai::ModifierCallback callback) {
-    if (objects_.modifierHandleLive(modifier))
+    if (objects_.modifierHandleLive(modifier)) {
         LyN::Objects::Modifier::from(modifier)->callbackRemove(id, LyN::Objects::Modifier::from(aiModifier), callback);
+    }
 }
 
 void Engine::worldCallbackAdd(MDF* aiModifier, u32 list, u32 event, ::ai::ModifierCallback callback) {
@@ -68,14 +129,17 @@ OBJ* Engine::scrObjectGet(u32 word) { return objects_.scrObject(word); }
 u32 Engine::scrObjectWordGet(OBJ* object) { return objects_.scrObjectWord(LyN::Objects::GameObject::from(object)); }
 
 bool Engine::modelValuesRead(MDF* aiModifier, ModelValuesFn read, void* context) {
-    const auto* m = aiModifier ? dynamic_cast<const Modifier*>(LyN::Objects::Modifier::from(aiModifier)) : nullptr;
-    if (!m || !read || m->component().className.empty()) return false;
+    const auto* modifier =
+        aiModifier ? dynamic_cast<const Modifier*>(LyN::Objects::Modifier::from(aiModifier)) : nullptr;
+    if (!modifier || !read || modifier->component().className.empty()) return false;
+
     try {
-        const ReflectionFiles files(objects_.library(), m->component().reflxKey, m->component().className);
+        const ReflectionFiles files(objects_.library(), modifier->component().reflxKey,
+                                    modifier->component().className);
         read(context, &files.instance(), files.defaults());
     } catch (const std::exception& e) {
-        Gear::logCoded("AI", Gear::Severity::Warning, 9001, "class instance %s: %s", m->component().className.c_str(),
-                       e.what());
+        Gear::logCoded("AI", Gear::Severity::Warning, kClassInstanceWarningCode, "class instance %s: %s",
+                       modifier->component().className.c_str(), e.what());
         return false;
     }
 
@@ -83,14 +147,16 @@ bool Engine::modelValuesRead(MDF* aiModifier, ModelValuesFn read, void* context)
 }
 
 const char* Engine::modelClassNameGet(MDF* aiModifier) {
-    const auto* m = aiModifier ? dynamic_cast<const Modifier*>(LyN::Objects::Modifier::from(aiModifier)) : nullptr;
-    return m ? m->component().className.c_str() : nullptr;
+    const auto* modifier =
+        aiModifier ? dynamic_cast<const Modifier*>(LyN::Objects::Modifier::from(aiModifier)) : nullptr;
+
+    return modifier ? modifier->component().className.c_str() : nullptr;
 }
 
 OBJ* Engine::objectGetByName(const char* name) {
     const u32 key = objects_.library().keyByName(name);
     if (!key) {
-        Gear::logCoded("AI", Gear::Severity::Warning, 9002, "no %s in the archives", name);
+        Gear::logCoded("AI", Gear::Severity::Warning, kMissingObjectWarningCode, "no %s in the archives", name);
         return nullptr;
     }
 

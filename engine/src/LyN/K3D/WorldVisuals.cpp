@@ -7,7 +7,7 @@
 #include <bit>
 #include <utility>
 
-#include "AiNative/Instance.h"
+#include "AiNative/AiNativeModifier.h"
 #include "Gear/Logging/Log.h"
 #include "Objects/Object.h"
 #include "Tables/TableModifier.h"

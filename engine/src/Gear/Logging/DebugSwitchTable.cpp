@@ -1,5 +1,10 @@
 #include "Gear/Logging/DebugSwitches.h"
 
+// DebugSwitchTable: the table behind Gear::debugSwitches(), one DebugSwitch row (name, kind, area, description) for
+// each ZD_* variable the engine reads. The names are frozen; `python3 tools/debug_switches.py check`
+// compares this table with every name the sources read, and generates docs/debug_switches.md from it.
+// Was: debug_switches.cpp (the table part of the old source).
+//
 // The table of every ZD_* environment variable the engine reads: its name (frozen: scripts and docs spell it), how its
 // value is read and what it does. One row per line, in the order of the areas below; tools/debug_switches.py reads this
 // file (docs/debug_switches.md is generated from it, and `check` compares it with the sources), so keep the shape.

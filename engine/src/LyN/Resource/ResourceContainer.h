@@ -4,11 +4,14 @@
 #include <string>
 #include <vector>
 
-#include "Gear/Bytes.h"
 #include "Gear/Types.h"
 
 // The container every resource file uses: 0x20-byte header, section 1 (data),
 // section 2 (reference table). Format notes: tools/zombi/resource.py.
+//   Ref       one row of the reference table (key, flags, role).
+//   Resource  a whole resource file split into its tag, version, data section and reference table.
+//   Reader    a bounds-checked sequential reader over a section (little-endian scalars and strings).
+// Was: resource.h / resource.cpp. Hub header: included all over the engine, keep it small.
 namespace LyN::Resource {
 
 constexpr u32 kRefUnresolved = 0x10000000;

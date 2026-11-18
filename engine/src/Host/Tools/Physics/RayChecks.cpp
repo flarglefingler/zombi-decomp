@@ -22,7 +22,7 @@
 #include "CollisionObject/COB.h"
 #include "CollisionObject/Reaper.h"
 #include "K3D/Visual/GeometricRay.h"
-#include "Math/Trmatrix.h"
+#include "Math/Vectors.h"
 #include "Math/Wml.h"
 
 namespace Host::Tools {

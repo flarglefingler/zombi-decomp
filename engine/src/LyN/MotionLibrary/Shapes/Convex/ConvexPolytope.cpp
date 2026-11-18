@@ -3,7 +3,7 @@
 #include <cmath>
 #include <utility>
 
-#include "CRuntime/Libm.h"
+#include "CRuntime/Msvcr110.h"
 
 // ConvexPolytope (source): the geometry a convex hull shape computes once, when it is made
 // (docs/formats/motion_library.md 8.1).
@@ -412,7 +412,7 @@ std::vector<Vec3> outwardNormals(const Vec3* points, const HullTriangle* triangl
 // 0x8FAC00's key: the normal's angle round the fan's axis in its frame (tangent, bitangent),
 // (atan2(bitangent·normal, tangent·normal) + π) × 10430.219 truncated to 16 bits. The first normal's angle comes from
 // __libm_sse2_atan2, the others' from the x87's FPATAN, each rounded to a float; the double atan2
-// stands in for both (CRuntime/Libm.h)
+// stands in for both (CRuntime/Msvcr110.h)
 u16 angleKey(Vec3 normal, Vec3 tangent, Vec3 bitangent) {
     const f32 y = (bitangent.x * normal.x + bitangent.y * normal.y) + bitangent.z * normal.z;
     const f32 x = (tangent.x * normal.x + tangent.y * normal.y) + tangent.z * normal.z;

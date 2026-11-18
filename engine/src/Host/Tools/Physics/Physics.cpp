@@ -67,7 +67,6 @@
 #include "BigFile/Archive.h"
 #include "CollisionObject/COB.h"
 #include "Dynamics/Dyn.h"
-#include "Gear/Logging/Fatal.h"
 #include "Gear/Logging/Log.h"
 #include "K3D/Scene.h"
 #include "Tools/Physics/Censuses.h"

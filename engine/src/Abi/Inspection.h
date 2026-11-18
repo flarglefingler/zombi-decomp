@@ -3,21 +3,29 @@
 #include "Abi/Handles.h"
 #include "Gear/Math/Math.h"
 
+// Inspection.h: the tools interface of the gamecode library (RabbidsTools), with the plain structs it fills.
 // Tools only, not the game's: what ZOMBI's headless mode and window need from the gamecode library to show
-// the gamecode's state, and their test switches. The original DLL has no such export
-// (docs/deviations.md). The engine never uses it.
+// the gamecode's state (player, doors, loot, zombies, flow events, inventory, GamePad applications, weather,
+// gore, pafs and shots) and their test switches. The original DLL has no such export (docs/deviations.md 7),
+// and the engine never uses it. The comments give the DLL's addresses and field offsets each struct mirrors.
+// The library exports it as `rabbidsToolsGet` (see the end of the file).
+// Was: tools.h.
+// Specified by: docs/deviations.md, docs/debug_features.md, docs/player.md, docs/gameplay/*.md, docs/gpe/*.md.
 
-// The player's gamecode state, for the headless mode's table and the viewer's title.
 // A puppet's water state (rabbids::Puppet +0x28C..+0x2A4; docs/gameplay/water.md 3)
 struct WaterState {
-    bool inWater = false, deep = false;
-    f32 depth = 0, level = 0;
+    bool inWater = false;
+    bool deep = false;
+    f32 depth = 0;
+    f32 level = 0;
     i32 material = -1;
-    bool ripple = false, deadRipple = false;
+    bool ripple = false;
+    bool deadRipple = false;
     bool lens = false;    // the player's water on the lens (the actor's +0xF78) alive, and its clock (+0xF7C)
     f32 lensTime = 0;
 };
 
+// The player's gamecode state, for the headless mode's table and the viewer's title.
 struct PlayerState {
     // the actor controller's leaf state (0xD / 0xE idle, 0xF walk, 0x10 run, 0x11 crouch-in, 8 locked)
     i32 behaviour = 0;
@@ -34,12 +42,20 @@ struct PlayerState {
     // (+0x198 / +0x19C), its turn rates (+0xB8 / +0xB4) and the assist's state (+0x18 strength, +0x20 blend,
     // +0x24 strafe, +0x1C turn factor, +0x28 / +0x2C the snap), with the manager's helper count and the best
     // target's distance (+0x10C) and ratio (+0x110)
-    f32 lookYaw = 0, lookPitch = 0, yawRate = 0, pitchRate = 0;
-    f32 assistStrength = 0, assistBlend = 0, assistStrafe = 0, assistTurnFactor = 1, assistSnapTimer = 0;
+    f32 lookYaw = 0;
+    f32 lookPitch = 0;
+    f32 yawRate = 0;
+    f32 pitchRate = 0;
+    f32 assistStrength = 0;
+    f32 assistBlend = 0;
+    f32 assistStrafe = 0;
+    f32 assistTurnFactor = 1;
+    f32 assistSnapTimer = 0;
     bool assistSnapOn = false;
     i32 assistHelpers = 0;
     bool assistTarget = false;
-    f32 assistDistance = 0, assistRatio = 0;
+    f32 assistDistance = 0;
+    f32 assistRatio = 0;
 
     // The torch (docs/player.md, Flashlight)
     bool torchOn = false;        // the actor's m_displayFlashLight (+0x950)
@@ -104,7 +120,8 @@ struct PlayerState {
 
     // The health (docs/gameplay/melee.md 7): the actor's m_Health (+0x1B4) and its maximum
     // (+0x2C0), dead (vt+0x114), the heartbeat list's item (+0xD3C, -1 none)
-    f32 health = 0, maxHealth = 0;
+    f32 health = 0;
+    f32 maxHealth = 0;
     bool dead = false;
     i32 heartbeatItem = -1;
 
@@ -112,29 +129,39 @@ struct PlayerState {
     // (+0xE18): their objects, their machines' leaf states, their puppets' actions (+0x47C) and
     // what their shots counted (+0x58C) and reached (+0x598); aiming (+0xCAD)
     OBJ* weaponObject = nullptr;
-    i32 weaponState = -1, weaponPuppetAction = -1;
+    i32 weaponState = -1;
+    i32 weaponPuppetAction = -1;
     OBJ* weaponPuppetObject = nullptr;  // the weapon in use's puppet (+0xBC), whose actions those are
 
     // Its shells, the double-barrelled shotgun's (docs/gameplay/firearms.md 6.7): +0x36C left,
     // +0x370 left fired, +0x378 right, +0x37C right fired (null none), and +0x374 / +0x380
     OBJ* weaponCartridges[4] = {};
-    bool weaponCartridgeLeftShown = false, weaponCartridgeRightShown = false;
-    u32 weaponShots = 0, weaponEntitiesHit = 0;
+    bool weaponCartridgeLeftShown = false;
+    bool weaponCartridgeRightShown = false;
+    u32 weaponShots = 0;
+    u32 weaponEntitiesHit = 0;
     OBJ* kickObject = nullptr;
-    i32 kickState = -1, kickPuppetAction = -1;
-    u32 kickShots = 0, kickEntitiesHit = 0;
+    i32 kickState = -1;
+    i32 kickPuppetAction = -1;
+    u32 kickShots = 0;
+    u32 kickEntitiesHit = 0;
     bool aiming = false;
     f32 actionSpeed = 0;  // the puppet's action's play speed (+0xFC)
 
     // A fire-arm in use (m_ComputePafOnShoot: the Browning): its clip (+0x4B4) and capacity (+0x4B0)
     bool weaponFireArm = false;
-    i32 weaponClip = 0, weaponClipCapacity = 0;
+    i32 weaponClip = 0;
+    i32 weaponClipCapacity = 0;
 
     // Its handling category (+0x5A4) and the game player's level in it (docs/gameplay/firearms.md
     // 7.1); the first-person puppet's recoil (7.5): the gauge (+0x764) and at the last shot (+0x768),
     // the kick the IK added to the view's pitch and yaw (radians)
-    i32 weaponCategory = -1, weaponLevel = 0;
-    f32 recoilGauge = 0, recoilGaugeAtShot = 0, recoilPitch = 0, recoilYaw = 0;
+    i32 weaponCategory = -1;
+    i32 weaponLevel = 0;
+    f32 recoilGauge = 0;
+    f32 recoilGaugeAtShot = 0;
+    f32 recoilPitch = 0;
+    f32 recoilYaw = 0;
 
     // The first-person hand IK (0x10077BB0, docs/player.md): the frames it ran, and the last run's
     // gap between the hand's owner position and the target bone's after the set (metres; the hand
@@ -151,15 +178,20 @@ struct PlayerState {
     // The last capsule sweep of the weapon in use or the front kick (when they swept this frame):
     // its axis, radius, half-length, centre, direction and length, and how many hits it had
     bool sweep = false;
-    Gear::Vec3 sweepAxis, sweepCentre, sweepDirection;
-    f32 sweepRadius = 0, sweepHalfLength = 0, sweepLength = 0;
+    Gear::Vec3 sweepAxis;
+    Gear::Vec3 sweepCentre;
+    Gear::Vec3 sweepDirection;
+    f32 sweepRadius = 0;
+    f32 sweepHalfLength = 0;
+    f32 sweepLength = 0;
     i32 sweepHits = 0;
 };
 
 // One line of the developer features' text: x and y fractions of the screen, ARGB, the text
 struct DebugTextLineReport {
-    f32 x = 0, y = 0;
-    u32 argb = 0xFFFFFFFF;
+    f32 x = 0;
+    f32 y = 0;
+    u32 argb = 0xFFFFFFFF;  // opaque white
     char text[120] = {};
 };
 
@@ -167,7 +199,8 @@ struct DebugTextLineReport {
 struct StimulusInfo {
     Gear::Vec3 position;
     i32 type = 0;
-    f32 timer = 0, radius = 0;
+    f32 timer = 0;
+    f32 radius = 0;
     i32 priority = 0;
 };
 
@@ -175,7 +208,10 @@ struct StimulusInfo {
 // press's hits (its aim ray, cone, draws and bullet ray), then the shooting enter's paf records.
 struct ShotRecordInfo {
     OBJ* entity = nullptr;  // the entity's object (none: the environment)
-    i32 kind = 0, part = -1;   // a body part's (its flags' bits 1-2 and from 3), −1 an environment's
+
+    // a body part's (its flags' bits 1-2 and from 3), −1 an environment's
+    i32 kind = 0;
+    i32 part = -1;
     bool one = false;          // its flags' bit 0 (a body part's)
     i32 material = 0;          // (an environment's sign-extended)
     Gear::Vec3 position;       // the hit (an environment's), the offset from its body (a press's body
@@ -188,8 +224,13 @@ struct ShotRecordInfo {
 struct ShotInfo {
     OBJ* weapon = nullptr;
     bool shot = false;  // false: the press; true: its shot's records
-    Gear::Vec3 origin, aim, aimPoint, dir;
-    f32 angle = 0, tilt = 0, roll = 0;
+    Gear::Vec3 origin;
+    Gear::Vec3 aim;
+    Gear::Vec3 aimPoint;
+    Gear::Vec3 dir;
+    f32 angle = 0;
+    f32 tilt = 0;
+    f32 roll = 0;
     i32 rayHits = 0;
     f32 criticalBonus = 0;
     i32 count = 0;
@@ -203,7 +244,8 @@ struct BulletInfo {
     OBJ* object = nullptr;  // the bullet
     Gear::Vec3 position;
     Gear::Vec3 dir;            // the flight's direction
-    f32 speed = 0, life = 0;
+    f32 speed = 0;
+    f32 life = 0;
     i32 order = 0;             // the record's order
     Gear::Vec3 velocity;       // a weapon launch's velocity (+0x138: a thrown item's; zero for the guns)
 };
@@ -213,8 +255,10 @@ struct PafInfo {
     OBJ* target = nullptr;  // the object of the modifier it was sent to
     OBJ* sender = nullptr;  // the sender entity's object (none: null)
     u32 type = 0;
-    f32 damage = 0, impulse = 0;
-    Gear::Vec3 pos, dir;
+    f32 damage = 0;
+    f32 impulse = 0;
+    Gear::Vec3 pos;
+    Gear::Vec3 dir;
     i32 weaponType = 0;
     u16 partFlags = 0;         // its first body-part record's flags (bits 1-2 the kind, from 3 the part)
     Gear::Vec3 partNormal;
@@ -259,22 +303,38 @@ struct GoreEvent {
     OBJ* owner = nullptr;    // spawn: the puppet's object that spawned it; cut: the puppet's object
     u32 templateKey = 0;        // spawn, impact: its template (.obj; 0 none)
     u32 bone = 0;               // spawn: the bone it's linked to (0 none); cut: the part
-    Gear::Vec3 position, axisX, axisY, axisZ;  // spawn, impact: its matrix (an impact's: its position)
-    i32 from = 0, to = 0;       // state: the change
+
+    // spawn, impact: its matrix (an impact's: its position)
+    Gear::Vec3 position;
+    Gear::Vec3 axisX;
+    Gear::Vec3 axisY;
+    Gear::Vec3 axisZ;
+
+    // state: the change
+    i32 from = 0;
+    i32 to = 0;
 
     // projector: its handle and the description's full size, roll, near and far planes and alpha;
     // alpha: the alpha set; release: with `now` in `to`
     i32 projector = -1;
-    f32 size = 0, roll = 0, nearPlane = 0, farPlane = 0, alpha = 0;
+    f32 size = 0;
+    f32 roll = 0;
+    f32 nearPlane = 0;
+    f32 farPlane = 0;
+    f32 alpha = 0;
 
     // impact: the game material, the weapon type and the SFX manager's count after it (+0x8B8);
     // wound: count the Shape_Manager's entries it reached
-    i32 material = -1, weaponType = -1, count = 0;
+    i32 material = -1;
+    i32 weaponType = -1;
+    i32 count = 0;
 
     // wound (the hit effect's, 0x10271400): the channel, the region and the bone's rank; owner the
     // puppet's object, bone, position the bone's, axisZ the direction, size the box's width, roll, and
     // templateKey the texture
-    i32 channel = 0, region = 0, rank = -1;
+    i32 channel = 0;
+    i32 region = 0;
+    i32 rank = -1;
 };
 
 // A door (rabbids::Door, docs/gpe/doors.md) as the tools show it: ZOMBI --headless --doors.
@@ -307,7 +367,8 @@ struct DoorState {
     // The stops' zone queries (0x10152730): how many ran, the last one's objects in the zone and
     // stuck actors placed beside the door
     u32 unstickRuns = 0;
-    i32 unstickFound = 0, unstickPlaced = 0;
+    i32 unstickFound = 0;
+    i32 unstickPlaced = 0;
 };
 
 // A loot container (rabbids::AI_InteractiveObjectCallback, docs/gameplay/loot.md), for the headless mode
@@ -335,8 +396,10 @@ struct LootState {
 // --headless --loot-callbacks (docs/gameplay/zombie_actor_fields.md 6.3).
 struct LootCallbackState {
     OBJ* object = nullptr;
-    i32 enterSaved = -1, exitSaved = -1;
-    Gear::Vec3 enterPoint{}, exitPoint{};
+    i32 enterSaved = -1;
+    i32 exitSaved = -1;
+    Gear::Vec3 enterPoint{};
+    Gear::Vec3 exitPoint{};
 };
 
 // A pickup (rabbids::PickableObject, docs/gameplay/inventory.md 7), for ZOMBI --headless --pickups: its
@@ -385,10 +448,18 @@ struct ZombieState {
     i32 zombieType = 0;       // zombi_type's m_ZombieType (0 a family's, else a special)
     OBJ* actor = nullptr;  // the zombie's actor (Zombie_Actor.obj's copy)
     OBJ* puppet = nullptr; // its body (an outfit's copy with the fixed part's modifiers)
-    bool actorApplies = false, puppetApplies = false;
-    i32 actorRank = 0, puppetRank = 0;  // OBJ_ApplyRankGet
-    Gear::Vec3 position, sight;         // the puppet's
-    f32 health = 0, maxHealth = 0;
+    bool actorApplies = false;
+    bool puppetApplies = false;
+
+    // OBJ_ApplyRankGet
+    i32 actorRank = 0;
+    i32 puppetRank = 0;
+
+    // the puppet's
+    Gear::Vec3 position;
+    Gear::Vec3 sight;
+    f32 health = 0;
+    f32 maxHealth = 0;
     bool registered = false;  // with the enemy manager
     i32 speedCategory = 0;    // +0x46C
     i32 action = -1;          // the puppet's wanted action (+0xE8)
@@ -396,17 +467,35 @@ struct ZombieState {
     i32 category = 0;         // the puppet's category (+0x130)
     f32 groundTimer = 0;      // +0x234
     f32 speed = 0;            // +0x264
-    i32 family = 0, outfit = 0, shape = -1, variant = -1, head = 0, accessory = 0;  // Shape_Manager
+
+    // Shape_Manager
+    i32 family = 0;
+    i32 outfit = 0;
+    i32 shape = -1;
+    i32 variant = -1;
+    i32 head = 0;
+    i32 accessory = 0;
     OBJ* headObject = nullptr;
-    OBJ *upperObject = nullptr, *lowerObject = nullptr; // rendered Shape_Manager body parts
+
+    // rendered Shape_Manager body parts
+    OBJ* upperObject = nullptr;
+    OBJ* lowerObject = nullptr;
 
     // The rest of the Shape_Manager's picks (its m_SpawnData): the head's skin set and colour, the
     // bodies' materials and colours, the hat shown
-    i32 skinSet = 0, skinColor = 0, upBodyMat = 0, upBodyColor = 0, lowBodyMat = 0, lowBodyColor = 0;
+    i32 skinSet = 0;
+    i32 skinColor = 0;
+    i32 upBodyMat = 0;
+    i32 upBodyColor = 0;
+    i32 lowBodyMat = 0;
+    i32 lowBodyColor = 0;
 
     // The upper and lower bodies' part definitions' sub-materials for the skin (m_SubEnum 0) and
     // the garment (1), -1 without (0x1027AA10)
-    i32 upSkinSub = -1, upClothSub = -1, lowSkinSub = -1, lowClothSub = -1;
+    i32 upSkinSub = -1;
+    i32 upClothSub = -1;
+    i32 lowSkinSub = -1;
+    i32 lowClothSub = -1;
     bool hat = false;
 
     // The brain (Rabbids/Bunnies/BunnyController/BunnyController.h): its leaf state, the behaviour its handle holds (−1
@@ -423,7 +512,8 @@ struct ZombieState {
     u32 phase = 0;
 
     // The path move's (when the handle holds one): its outcome, its crossing state, its waypoint
-    i32 pathOutcome = -1, pathCrossing = -1;
+    i32 pathOutcome = -1;
+    i32 pathCrossing = -1;
     Gear::Vec3 waypoint;
 
     // The detector: the perceived type (+0x434), the first player slot's flags and memory, whether
@@ -441,7 +531,8 @@ struct ZombieState {
     i32 lookType = -1;
 
     // The anti-penetration (docs/deviations.md T309): the smoothed reach (+0xAF0) and the hips' shift (+0xAFC)
-    Gear::Vec3 penetrationReach, penetrationShift;
+    Gear::Vec3 penetrationReach;
+    Gear::Vec3 penetrationShift;
     f32 maxSpeed = 0;
 
     // Its hits (docs/gameplay/melee.md 5.3): how many, the last one's bone (0x102668E0's hash),
@@ -451,14 +542,19 @@ struct ZombieState {
     u32 hits = 0;
     i32 boltLootCount = 0;  // BunnyActor+0xE90, inventory type 104
     i32 stuckBolts = 0;
-    i32 liveBolts = 0, visibleBolts = 0;
-    bool hanging = false, ropeVisible = false;
+    i32 liveBolts = 0;
+    i32 visibleBolts = 0;
+    bool hanging = false;
+    bool ropeVisible = false;
     Gear::Vec3 firstBoltPosition;
     u32 lastHitBone = 0;
     f32 lastHitDamage = 0;
     i32 lastHitLevel = 0;
-    bool lastHitDown = false, lastHitHeadshot = false;
-    i32 lastHitBehaviour = 0, lastHitGeneric = -1, lastHitFall = 0;
+    bool lastHitDown = false;
+    bool lastHitHeadshot = false;
+    i32 lastHitBehaviour = 0;
+    i32 lastHitGeneric = -1;
+    i32 lastHitFall = 0;
     bool lastHitFront = true;
     i32 comboLevel = 0;
     u32 comboCount = 0;
@@ -483,17 +579,31 @@ struct ZombieState {
     char ragdollCommands[128] = {};
     u32 ragdollFlags = 0;
     f32 timeDead = 0;
-    bool cheap = false, released = false;
-    bool decaying = false, keepCadaver = false;
-    f32 decayClock = 0, decayOpacity = 0, decayThreshold = 0;
-    u32 ragdollsAwake = 0, ragdollMax = 0, deadCount = 0, cadaverCount = 0;
+    bool cheap = false;
+    bool released = false;
+    bool decaying = false;
+    bool keepCadaver = false;
+    f32 decayClock = 0;
+    f32 decayOpacity = 0;
+    f32 decayThreshold = 0;
+    u32 ragdollsAwake = 0;
+    u32 ragdollMax = 0;
+    u32 deadCount = 0;
+    u32 cadaverCount = 0;
 
     // Its ragdoll's bodies for ZOMBI --headless --ragdoll-slots: how many, the bits of those in mode 0 or 2
     // (the ones 0x10275F30 counts), asleep (vt+0xD8) and enabled (vt+0xE0), and the fastest of the counted
     // bodies (m/s, rad/s) and every counted body's own speeds
-    u32 ragdollBodies = 0, ragdollCountedMask = 0, ragdollAsleepMask = 0, ragdollEnabledMask = 0;
-    f32 ragdollMaxLinear = 0, ragdollMaxAngular = 0;
-    f32 ragdollBodyLinear[12] = {}, ragdollBodyAngular[12] = {};  // each counted body's speeds
+    u32 ragdollBodies = 0;
+    u32 ragdollCountedMask = 0;
+    u32 ragdollAsleepMask = 0;
+    u32 ragdollEnabledMask = 0;
+    f32 ragdollMaxLinear = 0;
+    f32 ragdollMaxAngular = 0;
+
+    // each counted body's speeds
+    f32 ragdollBodyLinear[12] = {};
+    f32 ragdollBodyAngular[12] = {};
 };
 
 // The game flow's and the level scripts' events (docs/gameplay/flow/plan.md 2: ZOMBI --headless --flow,
@@ -544,7 +654,9 @@ struct FlowEvent {
     };
 
     i32 kind = 0;
-    i32 a = 0, b = 0, c = 0;
+    i32 a = 0;
+    i32 b = 0;
+    i32 c = 0;
     OBJ* object = nullptr;
     char text[96] = {};
 };
@@ -552,11 +664,14 @@ struct FlowEvent {
 // A tools-only raw inventory fixture, retained for isolated inventory checks. A direct-start
 // profile now goes through profileSelect and the mirrored SaveManager.
 struct InventoryStateInfo {
-    i32 nbSlot = 0, nbHolster = 0;
-    u32 hotkeys = 0xFFFFFFFF;
+    i32 nbSlot = 0;
+    i32 nbHolster = 0;
+    u32 hotkeys = 0xFFFFFFFF;  // all bits set (the unset value)
     i32 itemCount = 0;
     struct Item {
-        i32 type = -1, count = 0, countMax = 0;
+        i32 type = -1;
+        i32 count = 0;
+        i32 countMax = 0;
     } items[30];
     i32 currentItem = -1;
 };
@@ -565,10 +680,17 @@ struct InventoryStateInfo {
 // slots and state (rabbids::AppInventory), the Inventory's item instances.
 struct InventoryInfo {
     bool present = false;  // an Inventory with its application
-    i32 nbSlot = 0, equipped = -1, currentType = -1, currentSlot = -1, emptySlots = 0;
-    bool naked = false, backpack = false;
+    i32 nbSlot = 0;
+    i32 equipped = -1;
+    i32 currentType = -1;
+    i32 currentSlot = -1;
+    i32 emptySlots = 0;
+    bool naked = false;
+    bool backpack = false;
     struct Slot {
-        i32 type = -1, count = 0, countMax = 0;
+        i32 type = -1;
+        i32 count = 0;
+        i32 countMax = 0;
     } slots[30];
     i32 itemCount = 0;
     struct Item {
@@ -582,37 +704,52 @@ struct InventoryInfo {
 // screen shown, the backpack and the Prepper pad, the player's behaviour 0x43 running, the
 // inventory's events (+0x6E0) and the quest items' entries
 struct DrcInfo {
-    bool present = false, ready = false, display = false, backpack = false, prepperPad = false, searching = false;
+    bool present = false;
+    bool ready = false;
+    bool display = false;
+    bool backpack = false;
+    bool prepperPad = false;
+    bool searching = false;
 
     // the keyboard input's mouse hold (+0x428, rabbids::PlayerManager::mouseHeld)
     bool mouseHeld = false;
 
     // the controller's touch (+0x33A8 flags, +0x29, +0x2C68) and its pointer shown (+0x33A4)
     u32 touchFlags = 0;
-    bool touchDown = false, pointerShown = false;
+    bool touchDown = false;
+    bool pointerShown = false;
     u32 zonesUsed = 0;  // the controller's touch zones in use (of 128)
-    f32 touchX = 0, touchY = 0;
+    f32 touchX = 0;
+    f32 touchY = 0;
 
     // the inventory application's screen: its selection (+0x878), the dragged entry (+0x854, from
     // the loot +0x85C), the quick slots (+0x894) and the trash shown (+0x920)
-    i32 selection = -1, dragged = -1;
-    bool draggedLoot = false, trashShown = false;
+    i32 selection = -1;
+    i32 dragged = -1;
+    bool draggedLoot = false;
+    bool trashShown = false;
     i32 hotkeys[4] = {-1, -1, -1, -1};
-    i32 current = -1, level = 0, actionSet = 0;
+    i32 current = -1;
+    i32 level = 0;
+    i32 actionSet = 0;
     u32 events = 0;
 
     // the GamePad tutorials' states (+0x6C4..+0x6D4)
     i32 tutorials[5] = {};
 
     // Read-only lock minigame state for --drc.
-    i32 pickingPin = -1, keypadDigits = -1;
+    i32 pickingPin = -1;
+    i32 keypadDigits = -1;
     f32 pickingGoal = 0;
 
     // The pick's angle (+0x1F4), the current pin's tolerance (goal -/+) and the mouse/stick blend (+0x1E8), for --drc
-    f32 pickingAngle = 0, pickingTolerance = 0, pickingBlend = 0;
+    f32 pickingAngle = 0;
+    f32 pickingTolerance = 0;
+    f32 pickingBlend = 0;
     bool keypadAccepted = false;
     struct Entry {
-        i32 type = -1, count = 0;
+        i32 type = -1;
+        i32 count = 0;
     } quest[19];
 };
 
@@ -620,7 +757,9 @@ struct DrcInfo {
 // six weapon handling categories' kills (+0x00..+0x14): ZOMBI --headless --score
 struct PlayerScore {
     bool present = false;
-    u32 score = 0, kills = 0, deaths = 0;
+    u32 score = 0;
+    u32 kills = 0;
+    u32 deaths = 0;
     i32 xp[6] = {};
 };
 
@@ -632,9 +771,18 @@ struct PlayerScore {
 // availability), and the weapon in hand: its type, its six perks' bits (bit i the perk i on), its
 // damage (+0x1D4), timer (+0x1B0), opening angles (+0x5D0, +0x5D4), capacity (+0x4B0) and clip (+0x4B4)
 struct WorkbenchInfo {
-    bool bench = false, benchOn = false, benchEnded = false, prompt = false;
-    bool present = false, on = false, closeAsked = false, popup = false;
-    i32 current = 0, kitSelected = 0, popupChoice = 0, carousel = 0;
+    bool bench = false;
+    bool benchOn = false;
+    bool benchEnded = false;
+    bool prompt = false;
+    bool present = false;
+    bool on = false;
+    bool closeAsked = false;
+    bool popup = false;
+    i32 current = 0;
+    i32 kitSelected = 0;
+    i32 popupChoice = 0;
+    i32 carousel = 0;
     i32 weapons = 0;
     struct Weapon {
         i32 type = -1;
@@ -642,13 +790,20 @@ struct WorkbenchInfo {
     } weapon[13];
     i32 kits = 0;
     struct Kit {
-        i32 index = 0, icon = 0, count = 0, type = 0;
+        i32 index = 0;
+        i32 icon = 0;
+        i32 count = 0;
+        i32 type = 0;
         bool available = false;
     } kit[4];
     i32 handType = -1;
     u32 handPerks = 0;
-    f32 handDamage = 0, handTimer = 0, handAngleIdle = 0, handAngleMove = 0;
-    i32 handCapacity = 0, handClip = 0;
+    f32 handDamage = 0;
+    f32 handTimer = 0;
+    f32 handAngleIdle = 0;
+    f32 handAngleMove = 0;
+    i32 handCapacity = 0;
+    i32 handClip = 0;
 };
 
 // The GamePad's macro map (rabbids::APPMacroMap, the DRC manager's application 24): its travel
@@ -657,10 +812,21 @@ struct WorkbenchInfo {
 // shelter (+0x7B4) and a bit per level of its visited, sewer and shelter flags (+0x1B4, +0x1CC,
 // +0x1D4 + 0x40 x level); ZOMBI --headless --macro-map
 struct MacroMapInfo {
-    bool present = false, travel = false, quickView = false, travelling = false, popup = false;
-    i32 currentPlace = -1, selection = -1, destination = -1, popupChoice = 0, shelter = 0;
-    u32 visited = 0, sewers = 0, shelters = 0;
-    f32 scrollX = 0, scrollY = 0;
+    bool present = false;
+    bool travel = false;
+    bool quickView = false;
+    bool travelling = false;
+    bool popup = false;
+    i32 currentPlace = -1;
+    i32 selection = -1;
+    i32 destination = -1;
+    i32 popupChoice = 0;
+    i32 shelter = 0;
+    u32 visited = 0;
+    u32 sewers = 0;
+    u32 shelters = 0;
+    f32 scrollX = 0;
+    f32 scrollY = 0;
 };
 
 // The Safe House CCTV application (rabbids::APP_CCTV, the DRC manager's application 27): its open state, the
@@ -668,26 +834,36 @@ struct MacroMapInfo {
 // (+0x14C), the selected row (+0x160), the popup's row (+0x15C) and the frame of each category's picto
 // (1 lit, 2 off) in the order all, guns, ammunition, supplies, Letters of Dee; ZOMBI --headless --cctv
 struct CctvInfo {
-    bool present = false, on = false, lettersUnlocked = false;
-    i32 category = -1, ward = 0, row = 0, popup = -1;
+    bool present = false;
+    bool on = false;
+    bool lettersUnlocked = false;
+    i32 category = -1;
+    i32 ward = 0;
+    i32 row = 0;
+    i32 popup = -1;
     i32 pictoFrames[5] = {0, 0, 0, 0, 0};
 };
 
 struct WeatherInfo {
-    bool present = false, covered = false;
+    bool present = false;
+    bool covered = false;
     i32 target = 0;
     f32 value = 0;
-    i32 outsideObjects = 0, insideObjects = 0;
-    f32 cone = 0, inside = 0;
+    i32 outsideObjects = 0;
+    i32 insideObjects = 0;
+    f32 cone = 0;
+    f32 inside = 0;
     u32 cameraRainSerial = 0;
     bool cameraRainRendered = false;
     i32 cameraRainActiveLayers = 0;
     u32 cameraRainGroups = 0;
     u32 onLensEmitterMask = 0;
-    f32 coneLightAlpha = 0, coneHeavyAlpha = 0;
+    f32 coneLightAlpha = 0;
+    f32 coneHeavyAlpha = 0;
 
     // The DRC cone: its gate (+0x11C), rendered, its active layers and its scale
-    bool drcGate = false, drcRendered = false;
+    bool drcGate = false;
+    bool drcRendered = false;
     i32 drcActiveLayers = 0;
     f32 drcScale = 0;
 
@@ -705,7 +881,6 @@ struct PlayerObjects {
     OBJ* camera = nullptr;
 };
 
-// Tools-only resolved identity across the player's two puppets and the last survivor's body.
 // A snap-vector case (tools/aim_snap_golden.py): the data rabbids::AimingHelper's snap (0x102B2750) reads
 struct AimSnapCase {
     i32 view = 0;  // the engine view the CAM_* calls ask about
@@ -717,17 +892,27 @@ struct AimSnapCase {
     Gear::Mat4 frame;  // the object's matrix (vt+0x3C)
 };
 
+// Tools-only resolved identity across the player's two puppets and the last survivor's body.
 struct SurvivorLook {
-    u32 index = 0, voiceBank = 0;
+    u32 index = 0;
+    u32 voiceBank = 0;
     u32 boundVoiceObject = 0;  // tools: SoundBankObject currently supplying puppet kit ranks 0/1
-    i32 voiceIndex = 0, family = 0, outfit = 0, headId = 0, accessoryId = 0, skinSet = 0, skinColor = 0;
+    i32 voiceIndex = 0;
+    i32 family = 0;
+    i32 outfit = 0;
+    i32 headId = 0;
+    i32 accessoryId = 0;
+    i32 skinSet = 0;
+    i32 skinColor = 0;
     OBJ* first = nullptr;
     OBJ* arms = nullptr;
 
     // The first-person puppet's own picks (its Shape_Manager's +0x64, +0x6C), its skin set's head
     // material (+8, -1 without a set) and the colour manager's RGBA for the skin colour (0 for none):
     // what 0x1027A0C0 colours its body parts 2 and 4 with
-    i32 firstSkinSet = 0, firstSkinColor = 0, firstSkinHead = -1;
+    i32 firstSkinSet = 0;
+    i32 firstSkinColor = 0;
+    i32 firstSkinHead = -1;
     u32 firstSkinRgba = 0;
     OBJ* third = nullptr;
     OBJ* head = nullptr;
@@ -740,7 +925,9 @@ struct SurvivorLook {
     OBJ* corpseAccessory = nullptr;
     OBJ* corpseUpper = nullptr;
     OBJ* corpseLower = nullptr;
-    i32 corpseHeadId = 0, corpseSkinSet = 0, corpseSkinColor = 0;
+    i32 corpseHeadId = 0;
+    i32 corpseSkinSet = 0;
+    i32 corpseSkinColor = 0;
     OBJ* corpseBag = nullptr;
     OBJ* corpseTorch = nullptr;
     bool corpseBagVisible = false;
@@ -763,26 +950,36 @@ struct SurvivorLook {
 struct MountedWeaponState {
     i32 ammunition = 0;
     f32 heat = 0;
-    bool occupied = false, canFire = false, enterEnabled = false, exitEnabled = false;
-    Gear::Vec3 point{}, direction{};
-    f32 range = 0, angle = 0, allowedAngle = 0;
+    bool occupied = false;
+    bool canFire = false;
+    bool enterEnabled = false;
+    bool exitEnabled = false;
+    Gear::Vec3 point{};
+    Gear::Vec3 direction{};
+    f32 range = 0;
+    f32 angle = 0;
+    f32 allowedAngle = 0;
     u32 interactionType = 0;
 };
 
 struct LadderState {
     i32 type = -1;
-    bool bottomEnabled = false, topReach = false;
+    bool bottomEnabled = false;
+    bool topReach = false;
 };
 
 struct C4State {
-    bool exploded = false, available = false, prompt = false;
+    bool exploded = false;
+    bool available = false;
+    bool prompt = false;
     f32 countdown = -1;
     OBJ* charge = nullptr;
 };
 
 struct MineState {
     i32 state = 0;
-    bool playerSafe = false, pickup = false;
+    bool playerSafe = false;
+    bool pickup = false;
     f32 fuse = 0;
     u32 pafRecords = 0;  // the paf listeners' records that name this mine (one after the world's reinit, T94)
 };
@@ -794,11 +991,18 @@ struct MineState {
 // (+0x6C0) and the destruction delay's (+0x1D0) timers, its idle and impact copies, its reaction
 // (m_ReactPafType)
 struct DestructibleState {
-    f32 health = 0, totalHealth = 0;
+    f32 health = 0;
+    f32 totalHealth = 0;
     i32 state = 0;
-    bool paffed = false, depleted = false, destroyed = false, feedback = false, firstHit = false,
-         removeAfterAction = false;
-    f32 leakTimer = 0, hitTimer = -1, delay = 0;
+    bool paffed = false;
+    bool depleted = false;
+    bool destroyed = false;
+    bool feedback = false;
+    bool firstHit = false;
+    bool removeAfterAction = false;
+    f32 leakTimer = 0;
+    f32 hitTimer = -1;
+    f32 delay = 0;
     i32 copies = 0;
     i32 reactType = -1;
 };
@@ -810,10 +1014,12 @@ struct DestructibleState {
 struct ExplosionState {
     i32 state = -1;
     i32 weaponType = 0;
-    f32 wait = 0, waitElapsed = 0;
+    f32 wait = 0;
+    f32 waitElapsed = 0;
     bool falling = false;
     Gear::Vec3 fallingPosition;
-    f32 zoneSize = 0, life = 0;
+    f32 zoneSize = 0;
+    f32 life = 0;
     i32 copies = 0;
 };
 
@@ -913,7 +1119,7 @@ public:
     // A test switch: the aim assist's snap vector (rabbids::AimingHelper, 0x102B2750) on the case's data, through
     // the engine's views (cam::View, set by the caller): yaw in out[0], pitch in out[1] (ZOMBI --headless
     // --check-aim-snap)
-    virtual void aimSnapVector(const AimSnapCase& c, f32 out[2]) = 0;
+    virtual void aimSnapVector(const AimSnapCase& snapCase, f32 out[2]) = 0;
 
     // An action held in the last frame, through Mng_Player's keyboard table (docs/player.md, PC
     // controls: 31 is the torch).
@@ -1010,14 +1216,15 @@ public:
     // many (the rest dropped).
     virtual i32 goreEventsGet(GoreEvent* out, i32 max) = 0;
 
-    // The omniscience (the detector's vt+0x150 with mode 1, for good: every live player detected)
-    // set on the living zombie of a spawner, as a script would set it (ZOMBI --headless --omniscient): a
-    // test switch to send a zombie after the player through doors and links. False without one.
     // Tools: the triggers of the sequencer on `object` run once, the activation tests (`execution` false)
     // or the executions, of sequence `sequence` (-1: every incomplete one), whatever the sequence waits
     // on and whether the sequencer applies (ZD_TRIGGER_TRACE prints their results); how many returned
     // non-zero, -1 when the object has no sequencer
     virtual i32 sequencerTriggersRun(OBJ* object, i32 sequence, bool execution) = 0;
+
+    // The omniscience (the detector's vt+0x150 with mode 1, for good: every live player detected)
+    // set on the living zombie of a spawner, as a script would set it (ZOMBI --headless --omniscient): a
+    // test switch to send a zombie after the player through doors and links. False without one.
     virtual bool zombieOmniscientSet(OBJ* spawner) = 0;
     virtual bool zombieSpawnerEvolvedSet(OBJ* spawner) = 0;  // tool-only check setup
 

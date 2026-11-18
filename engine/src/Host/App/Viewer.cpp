@@ -110,7 +110,7 @@
 #include "Tools/Play/InputScript.h"
 #include "Tools/Play/PlayerSession.h"
 #include "Particles/ParticleSystem.h"
-#include "BootEnvironment/boot_sequence.h"
+#include "BootEnvironment/BootEnvironment.h"
 
 namespace {
 

@@ -25,7 +25,7 @@
 #include "Motion/PhysicsWorld.h"
 #include "Motion/PhysicsBody.h"
 #include "Motion/PhysicsEntity.h"
-#include "Math/matrix.h"
+#include "Math/Matrices.h"
 #include "Objects/GameObject.h"
 #include "Resource/ResourceContainer.h"
 #include "Skeleton/SkeletonModifier.h"

@@ -7,8 +7,7 @@
 
 #include "Actions/ActionModifier.h"
 #include "Animation/AnimationModifier.h"
-#include "AiNative/ClassRegistrator.h"
-#include "AiNative/Instance.h"
+#include "AiNative/Engine.h"
 #include "AiNative/AiNativeModifier.h"
 #include "CollisionObject/COB.h"
 #include "CollisionObject/CollisionModifier.h"
@@ -26,7 +25,7 @@
 #include "Motion/MotionSetup/MotionSetupModifier.h"
 #include "NodeNetwork/NodeNetwork.h"
 #include "NavigationModifier/NavModifier.h"
-#include "Math/matrix.h"
+#include "Math/Matrices.h"
 #include "Objects/ObjectModifier.h"
 #include "Objects/Object.h"
 #include "K3D/RenderParamsManager.h"

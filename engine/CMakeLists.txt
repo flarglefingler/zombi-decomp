@@ -14,7 +14,7 @@ add_compile_options(-Wall -Wextra -Wno-unused-parameter)
 
 # The base code both sides compile in (the DLL imports only system DLLs, so LyN's base code is
 # linked into it as well): types, byte readers, math, logging, the random table.
-add_library(zd_core STATIC src/Gear/Logging/Log.cpp src/Gear/Math/Random.cpp src/Gear/Logging/Fatal.cpp src/Gear/Logging/DebugSwitches.cpp src/Gear/Logging/DebugSwitchTable.cpp src/Gear/Logging/Trace.cpp src/Gear/Core/PerfReport.cpp)
+add_library(zd_core STATIC src/Gear/Logging/Log.cpp src/Gear/Math/Random.cpp src/Gear/Logging/DebugSwitches.cpp src/Gear/Logging/DebugSwitchTable.cpp src/Gear/Logging/Trace.cpp src/Gear/Core/PerfReport.cpp)
 
 # The gamecode's include root: only src/Abi, src/Gear and src/Rabbids (its reflection reader
 # is src/Rabbids/Reflection), so the gamecode can't include an engine or host module
@@ -49,26 +49,15 @@ add_library(zd_engine STATIC
   src/LyN/BigFile/Lzo.cpp
   src/LyN/BigFile/Archive.cpp
   src/LyN/BigFile/ChunkCache.cpp
-  src/LyN/BigFile/OpenFiles.cpp
   src/LyN/Resource/ResourceContainer.cpp
-  src/LyN/Reflection/NodeStream.cpp
   src/LyN/Reflection/IdentifiableServices.cpp
-  src/LyN/Bink/BinkStream.cpp
   src/LyN/Bink/Binkw32.cpp
   src/LyN/Bink/BinkPlayer.cpp
-  src/LyN/BootEnvironment/boot_sequence.cpp
-  src/LyN/BootEnvironment/implementation.cpp
-  src/LyN/AiNative/Instance.cpp
-  src/LyN/AiNative/reflection_files.cpp
-  src/LyN/AiNative/config.cpp
+  src/LyN/BootEnvironment/BootEnvironment.cpp
   src/LyN/AiNative/AiNativeModifier.cpp
-  src/LyN/AiNative/ClassRegistrator.cpp
-  src/LyN/AiNative/curves.cpp
+  src/LyN/AiNative/UniverseConfig.cpp
   src/LyN/AiNative/Engine.cpp
-  src/LyN/AiNative/function_table.cpp
-  src/LyN/AiNative/interface_registry.cpp
-  src/LyN/AiNative/library.cpp
-  src/LyN/AiNative/universe.cpp
+  src/LyN/AiNative/LibraryLoading.cpp
   src/LyN/EdgeAnimation/AnimationTrackList.cpp
   src/LyN/EdgeAnimation/EdgeAnimation.cpp
   src/LyN/Actions/Action.cpp
@@ -91,22 +80,13 @@ add_library(zd_engine STATIC
   src/LyN/Camera/View.cpp
   src/LyN/Camera/CameraModifier.cpp
   src/LyN/Input/Input.cpp
-  src/LyN/Input/LastDevice.cpp
-  src/LyN/Input/Pad.cpp
   src/LyN/Time/Time.cpp
   src/LyN/UserManager/UserManager.cpp
-  src/LyN/Math/Trmatrix.cpp
-  src/LyN/Math/matrix.cpp
-  src/LyN/Math/matrix_interp.cpp
-  src/LyN/Math/vec_angle.cpp
+  src/LyN/Math/Vectors.cpp
+  src/LyN/Math/Matrices.cpp
   src/LyN/Math/Wml.cpp
-  src/LyN/Math/float.cpp
-  src/LyN/Math/float_curve.cpp
-  src/LyN/Math/float_math.cpp
-  src/LyN/Math/RandomSeed.cpp
-  src/LyN/Math/vec_math.cpp
+  src/LyN/Math/Float.cpp
   src/LyN/Math/MathNatives.cpp
-  src/LyN/Math/quaternion.cpp
   src/LyN/CollisionObject/CollisionModifier.cpp
   src/LyN/CollisionObject/COB.cpp
   src/LyN/CollisionObject/Reaper.cpp
@@ -165,8 +145,7 @@ add_library(zd_engine STATIC
   src/LyN/MotionLibrary/Queries/Sweeps.cpp
   src/LyN/MotionLibrary/Queries/ContactQueries.cpp
   src/LyN/MotionLibrary/Queries/ContactMeshQueries.cpp
-  src/LyN/CRuntime/Libm.cpp
-  src/LyN/CRuntime/Qsort.cpp
+  src/LyN/CRuntime/Msvcr110.cpp
   src/LyN/Skeleton/Skeleton.cpp
   src/LyN/Skeleton/SkeletonModifier.cpp
   src/LyN/Tables/TableModifier.cpp
@@ -193,8 +172,7 @@ add_library(zd_engine STATIC
   src/LyN/World/ObjectsModifiers.cpp
   src/LyN/World/ObjectsPass.cpp
   src/LyN/World/ObjectLists.cpp
-  src/LyN/SaveGame/files.cpp
-  src/LyN/SaveGame/jobs.cpp
+  src/LyN/SaveGame/SaveImplementation.cpp
   src/LyN/World/WorldNatives.cpp
   src/LyN/K3D/Textures.cpp
   src/LyN/K3D/Material.cpp
@@ -308,23 +286,22 @@ target_link_libraries(zd_engine PUBLIC zd_core)
 target_link_libraries(zd_engine PUBLIC zd_ffmpeg_avformat zd_ffmpeg_avcodec zd_ffmpeg_avutil)
 # Physics (docs/formats/physics.md) mirrors the exe's SSE single-precision arithmetic operation by
 # operation: no fused multiply-adds, so every product and sum rounds on its own as it does there.
-set_source_files_properties(src/LyN/Math/Trmatrix.cpp src/LyN/Math/Wml.cpp src/LyN/CollisionObject/CollisionModifier.cpp src/LyN/CollisionObject/COB.cpp src/LyN/CollisionObject/Reaper.cpp
+set_source_files_properties(src/LyN/Math/Vectors.cpp src/LyN/Math/Wml.cpp src/LyN/CollisionObject/CollisionModifier.cpp src/LyN/CollisionObject/COB.cpp src/LyN/CollisionObject/Reaper.cpp
                             src/LyN/Dynamics/Dyn.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # So do the animation job (Edge's SSE code), the action tree's timing and the skeleton's matrices
 # (docs/formats/animation.md).
 set_source_files_properties(src/LyN/EdgeAnimation/EdgeAnimation.cpp src/LyN/EdgeAnimation/AnimationTrackList.cpp src/LyN/Actions/Tree/NodeAction.cpp src/LyN/Actions/Tree/Tree.cpp
-                            src/LyN/Actions/Tree/NodeAnim.cpp src/LyN/Actions/Tree/NodeBlend.cpp src/LyN/Actions/Tree/Node.cpp src/LyN/Actions/ActionModifier.cpp src/LyN/Actions/ActionSignals.cpp src/LyN/Actions/Action.cpp src/LyN/Animation/AnimationModifier.cpp src/LyN/Math/matrix.cpp
-                            src/LyN/Math/matrix_interp.cpp src/LyN/Math/vec_angle.cpp src/LyN/Skeleton/SkeletonModifier.cpp
+                            src/LyN/Actions/Tree/NodeAnim.cpp src/LyN/Actions/Tree/NodeBlend.cpp src/LyN/Actions/Tree/Node.cpp src/LyN/Actions/ActionModifier.cpp src/LyN/Actions/ActionSignals.cpp src/LyN/Actions/Action.cpp src/LyN/Animation/AnimationModifier.cpp src/LyN/Math/Matrices.cpp src/LyN/Math/Vectors.cpp src/LyN/Skeleton/SkeletonModifier.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And MOTION: the engine's layer, the library and the CRT's maths they use (docs/formats/motion.md 11.1).
 set_source_files_properties(src/LyN/Motion/MotionSetup/MotionBody.cpp src/LyN/Motion/PhysicsEntity.cpp src/LyN/Motion/MotionSetup/MtnEffector.cpp src/LyN/Motion/PhysicsWorld.cpp src/LyN/Motion/PhysicsBody.cpp src/LyN/Motion/PhysicsZones.cpp src/LyN/Motion/ContactReports.cpp src/LyN/MotionLibrary/Body.cpp
                             src/LyN/MotionLibrary/MotWorld.cpp src/LyN/MotionLibrary/RigidBody.cpp
                             src/LyN/MotionLibrary/Shapes/Shapes.cpp src/LyN/MotionLibrary/Shapes/Convex/Quickhull.cpp src/LyN/MotionLibrary/Shapes/Convex/ConvexPolytope.cpp
-                            src/LyN/MotionLibrary/Shapes/ShapeMesh.cpp src/LyN/MotionLibrary/Shapes/MeshTree.cpp src/LyN/CRuntime/Libm.cpp
+                            src/LyN/MotionLibrary/Shapes/ShapeMesh.cpp src/LyN/MotionLibrary/Shapes/MeshTree.cpp src/LyN/CRuntime/Msvcr110.cpp
                             src/LyN/MotionLibrary/Collision/CollideTriangle.cpp src/LyN/MotionLibrary/Collision/CollideMesh.cpp
                             src/LyN/MotionLibrary/Collision/Polytope.cpp src/LyN/MotionLibrary/Collision/PolytopeContacts.cpp src/LyN/MotionLibrary/Collision/Gjk.cpp src/LyN/MotionLibrary/Collision/CollideBox.cpp src/LyN/MotionLibrary/Collision/CollideSphere.cpp src/LyN/MotionLibrary/Collision/CollideConvex.cpp
                             src/LyN/MotionLibrary/Collision/Narrowphase.cpp src/LyN/MotionLibrary/Collision/Contacts.cpp src/LyN/MotionLibrary/Collision/Broadphase.cpp src/LyN/MotionLibrary/Collision/Overlaps.cpp
-                            src/LyN/MotionLibrary/Solver/Islands.cpp src/LyN/MotionLibrary/Solver/Solver.cpp src/LyN/CRuntime/Qsort.cpp
+                            src/LyN/MotionLibrary/Solver/Islands.cpp src/LyN/MotionLibrary/Solver/Solver.cpp
                             src/LyN/MotionLibrary/Joints/Constraint.cpp src/LyN/MotionLibrary/Joints/JointRows.cpp src/LyN/MotionLibrary/Joints/JointSpherical.cpp
                             src/LyN/MotionLibrary/Queries/Rays.cpp
                             src/LyN/MotionLibrary/Queries/WorldQuery.cpp src/LyN/MotionLibrary/Queries/Sweeps.cpp

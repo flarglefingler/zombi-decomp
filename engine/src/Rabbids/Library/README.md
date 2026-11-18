@@ -5,4 +5,4 @@ Namespace: `Rabbids` (one flat namespace for the whole gamecode)      Folder bef
 Holds: the folders `Tools/`; 3 files (`Library`, `MsvcRuntime`, `StateMachine`). Merged and rewritten in wave 4.9a: `Library` (its header holds the class registration and the engine interfaces), `MsvcRuntime` (local time, the MSVC algorithm and the random generator); `StateMachine` only keeps its name.
 Map review 2026-11-16 ([target-structure.md](../../../../docs/after-finishing/target-structure.md), "Map review"): `Tools` is not the DLL's: it is our inspection export (`Abi/Inspection.h`) and becomes the folder `Tools/` (six files); `Tuning` moves to `Reflection` (it reads reflected fields) and `StringStruct` to `UserInterface/DialogManager`; `LocalTime`, `Random` and `MsvcAlgorithm` merge into `MsvcRuntime`, `ClassRegistration` and `Interfaces` into `Library`.
 Docs: [docs/formats/animation.md](../../../../docs/formats/animation.md), [docs/player.md](../../../../docs/player.md)
-Not here: named after the DLL's `library.cpp`.
+Not here: named after the DLL's `library` source.

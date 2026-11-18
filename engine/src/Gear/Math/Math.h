@@ -4,15 +4,25 @@
 
 #include "Gear/Types.h"
 
+// Math: the small header-only vector and matrix maths that the whole engine shares (the exe's own routines are in
+// LyN::Math, not here). Vec2 and Vec3 are plain float vectors with the few operators and free functions the callers
+// need (dot, cross, length, normalize). Mat4 is a 4x4 float matrix with the usual constructors (identity,
+// fromRowAxes, lookAt, perspective), the product, transformPoint and a general inverse by cofactors. Everything is
+// inline and is compiled into every unit that includes it, with and without -ffp-contract=off: the expressions keep
+// their exact shape.
+// Was: math.h.
+//
 // Minimal math. Matrices are column-major with column vectors (M * v), which is what
 // Metal expects. Game data stores transforms as rows = local axes (row-vector convention);
 // Mat4::fromRowAxes converts.
 namespace Gear {
 
+// A 2D float vector.
 struct Vec2 {
     f32 x = 0, y = 0;
 };
 
+// A 3D float vector: a position, a direction or a scale.
 struct Vec3 {
     f32 x = 0, y = 0, z = 0;
 
@@ -27,20 +37,27 @@ struct Vec3 {
     }
 };
 
+// The dot product, a.x * b.x + a.y * b.y + a.z * b.z.
 inline f32 dot(Vec3 a, Vec3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+// The cross product a x b (right-handed).
 inline Vec3 cross(Vec3 a, Vec3 b) { return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x}; }
+// The length, sqrt(dot(v, v)).
 inline f32 length(Vec3 v) { return std::sqrt(dot(v, v)); }
+// The vector scaled to length 1; a vector of length 0 (or NaN) is returned as it is.
 inline Vec3 normalize(Vec3 v) {
     f32 l = length(v);
     return l > 0 ? v * (1.0f / l) : v;
 }
 
+// A 4x4 float matrix, column-major (m[col * 4 + row]); the default is the identity.
 struct Mat4 {
     f32 m[16] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};  // m[col * 4 + row]
 
+    // The element at (row, col).
     f32& at(int row, int col) { return m[col * 4 + row]; }
     f32 at(int row, int col) const { return m[col * 4 + row]; }
 
+    // The identity matrix.
     static Mat4 identity() { return {}; }
 
     // rows[0..2] are the local X/Y/Z axes (including scale) as stored in the game's
@@ -63,6 +80,7 @@ struct Mat4 {
         return r;
     }
 
+    // The matrix product this * b (the column-vector convention: b is applied first).
     Mat4 operator*(const Mat4& b) const {
         Mat4 r;
         for (int c = 0; c < 4; c++) {
@@ -78,6 +96,7 @@ struct Mat4 {
 
     Mat4 inverse() const;  // general 4x4 inverse (cofactors); identity if singular
 
+    // The point transformed by the matrix (w taken as 1, no divide).
     Vec3 transformPoint(Vec3 p) const {
         return {at(0, 0) * p.x + at(0, 1) * p.y + at(0, 2) * p.z + at(0, 3),
                 at(1, 0) * p.x + at(1, 1) * p.y + at(1, 2) * p.z + at(1, 3),
@@ -122,6 +141,8 @@ struct Mat4 {
     }
 };
 
+// The general 4x4 inverse by cofactors: each inv[] entry is one cofactor, then every entry is divided by the
+// determinant (a determinant of exactly 0 returns the identity).
 inline Mat4 Mat4::inverse() const {
     const f32* a = m;
     f32 inv[16];

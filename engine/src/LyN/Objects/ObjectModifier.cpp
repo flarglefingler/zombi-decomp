@@ -1,6 +1,6 @@
 #include "Objects/ObjectModifier.h"
 
-#include "Gear/InlineVec.h"
+#include "Gear/Types.h"
 
 // ObjectModifier (source): the parts of Objects/ObjectModifier.h that aren't inline, in two parts.
 //   Modifier           the callbacks the AI hooks on a modifier: add, remove, and run those of one id (in order)
