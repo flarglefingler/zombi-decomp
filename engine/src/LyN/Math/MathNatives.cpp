@@ -56,8 +56,8 @@ constexpr u32 kScrFloatCurveMinY = 0x20280000;         // the curve's +8 (0x64F9
 constexpr u32 kScrFloatCurveMaxX = 0x20290000;         // the curve's +4 (0x64F820)
 constexpr u32 kScrFloatCurveMaxY = 0x202A0000;         // the curve's +0xC (0x64F8A0)
 constexpr u32 kScrColorGetRed = 0x1C210000;            // COLOR_GetRed (0x64B110)
-constexpr u32 kScrColorGetGreen = 0x1C220000;          // COLOR_GetGreen (0x64B050)
-constexpr u32 kScrColorGetBlue = 0x1C230000;           // COLOR_GetBlue (0x64AF90)
+constexpr u32 kScrColorGetGreen = 0x1C220000;          // the green getter of the COLOR natives (0x64B050)
+constexpr u32 kScrColorGetBlue = 0x1C230000;           // the blue getter of the COLOR natives (0x64AF90)
 
 // A packed colour's channel bytes: the shift of each channel and the byte mask
 constexpr u32 kColorRedShift = 0;

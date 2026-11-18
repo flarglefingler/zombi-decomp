@@ -29,7 +29,7 @@ def main():
     used = {r["name"]: int(r["dll_call_sites"] or 0) for r in rows if int(r["dll_call_sites"] or 0) > 0}
     header = (SRC / "Abi/AiFunctionTable.h").read_text()
     declared = set(re.findall(r"\(\*(\w+)\)\(", header))
-    assigned = set(re.findall(r"\bt\.(\w+)\s*=", (SRC / "LyN/AiNative/LibraryLoading.cpp").read_text()))
+    assigned = set(re.findall(r"\btable\.(\w+)\s*=", (SRC / "LyN/AiNative/LibraryLoading.cpp").read_text()))
     assert len(used) == 377 and sum(used.values()) == 5015, (len(used), sum(used.values()))
     assert assigned <= declared, sorted(assigned - declared)
     assert len(assigned & set(used)) == 270 and set(used) & declared == assigned & set(used), \
