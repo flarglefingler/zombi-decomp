@@ -177,6 +177,62 @@ std::string scanStatistics(const SourceScan& scan, const std::vector<TextureDeci
     return out;
 }
 
+std::string packSummary(const PackIndex& index) {
+    std::string out;
+    const PackHeader& header = index.header;
+    line(out, "target %s, held back %u level(s)%s, zstd %u, %s sound%s", targetName(header.target),
+         header.heldBackLevels, header.omittedTiers ? " (left out)" : "", header.zstdLevel,
+         header.flacSound ? "FLAC" : "zstd", header.lossySound ? ", lossy (evaluation)" : "");
+
+    constexpr size_t kTiers = 3;
+    u64 kindStored[kKinds] = {}, kindOriginal[kKinds] = {}, kindCount[kKinds] = {};
+    u64 tierStored[kTiers] = {}, absent = 0;
+    std::map<TextureClass, std::pair<u64, u64>> classes;  // stored, held back
+    for (const ContentRow& content : index.contents) {
+        kindOriginal[size_t(content.kind)] += content.size;
+        kindCount[size_t(content.kind)]++;
+        for (u32 c = content.firstChunk; c < content.firstChunk + content.chunkCount; c++) {
+            const ChunkRow& chunk = index.chunks[c];
+            if (chunk.segment == kAbsentSegment) {
+                absent += chunk.storedSize;
+                continue;
+            }
+
+            kindStored[size_t(content.kind)] += chunk.storedSize;
+            tierStored[size_t(chunk.tier)] += chunk.storedSize;
+            if (content.kind != ContentKind::Texture) continue;
+            classes[content.textureClass].first += chunk.storedSize;
+            if (chunk.tier != Tier::Base) classes[content.textureClass].second += chunk.storedSize;
+        }
+    }
+
+    line(out, "\n%-10s %8s %12s %12s %7s", "kind", "contents", "original GiB", "stored GiB", "ratio");
+    u64 storedTotal = 0, originalTotal = 0;
+    for (size_t kind = 0; kind < kKinds; kind++) {
+        line(out, "%-10s %8llu %12.2f %12.2f %7.3f", contentKindName(ContentKind(kind)),
+             (unsigned long long)kindCount[kind], double(kindOriginal[kind]) / kGiB, double(kindStored[kind]) / kGiB,
+             double(kindStored[kind]) / double(kindOriginal[kind] ? kindOriginal[kind] : 1));
+        storedTotal += kindStored[kind];
+        originalTotal += kindOriginal[kind];
+    }
+
+    line(out, "%-10s %8zu %12.2f %12.2f %7.3f", "total", index.contents.size(), double(originalTotal) / kGiB,
+         double(storedTotal) / kGiB, double(storedTotal) / double(originalTotal ? originalTotal : 1));
+    line(out, "tiers: base %.2f GiB, mip1 %.2f GiB, mip0 %.2f GiB; left out %.2f GiB", double(tierStored[0]) / kGiB,
+         double(tierStored[1]) / kGiB, double(tierStored[2]) / kGiB, double(absent) / kGiB);
+
+    line(out, "\n%-15s %10s %14s", "texture class", "stored MiB", "held back MiB");
+    for (const auto& [textureClass, bytes] : classes) {
+        line(out, "%-15s %10.0f %14.0f", textureClassName(textureClass), double(bytes.first) / kMiB,
+             double(bytes.second) / kMiB);
+    }
+
+    u64 segments = 0;
+    for (const SegmentRow& segment : index.segments) segments += segment.size;
+    line(out, "\n%zu segment files, %.2f GiB", index.segments.size(), double(segments) / kGiB);
+    return out;
+}
+
 std::map<u32, std::set<std::string>> cutoutTextures(const SourceScan& scan) {
     // The .tdt content a .tex key names
     auto tdtOf = [&](u32 texKey) -> std::optional<u32> {

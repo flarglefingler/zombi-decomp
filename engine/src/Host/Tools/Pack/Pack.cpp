@@ -4,6 +4,7 @@
 //   zd_pack stats  --data DIR                       the numbers of the source (duplication, textures, classes)
 //   zd_pack plan   --data DIR --out DIR [options]   the disk space a pack would need, before writing anything
 //   zd_pack pack   --data DIR --out DIR [options]   write the pack
+//   zd_pack info   --pack DIR                       a pack's stored bytes by kind, tier and texture class
 //   zd_pack verify --pack DIR [--data DIR]          rebuild every content and check it (and against the source)
 //   zd_pack astc-sample --data DIR [--every N | --cutouts]   the mobile target's ASTC quality and size on a sample
 //   zd_pack cutouts --data DIR                      the cut-out (alpha-tested) textures, to check the mobile target
@@ -44,11 +45,11 @@ struct Arguments {
 };
 
 void usage() {
-    std::fprintf(stderr,
-                 "usage: zd_pack stats|plan|pack|verify|astc-sample|cutouts [--data DIR] [--out DIR] [--pack DIR]\n"
-                 "       [--target desktop|mobile] [--held-back 0..2] [--omit-held-back] [--zstd-level N]\n"
-                 "       [--no-flac] [--lossy-sound 0..1] [--astc-quality 0..100] [--threads N] [--replace]\n"
-                 "       [--every N] [--cutouts]\n");
+    std::fprintf(
+        stderr, "usage: zd_pack stats|plan|pack|info|verify|astc-sample|cutouts [--data DIR] [--out DIR] [--pack DIR]\n"
+                "       [--target desktop|mobile] [--held-back 0..2] [--omit-held-back] [--zstd-level N]\n"
+                "       [--no-flac] [--lossy-sound 0..1] [--astc-quality 0..100] [--threads N] [--replace]\n"
+                "       [--every N] [--cutouts]\n");
 }
 
 bool parse(int argc, char** argv, Arguments& arguments) {
@@ -127,6 +128,13 @@ double secondsSince(std::chrono::steady_clock::time_point start) {
 int run(const Arguments& arguments) {
     DataPack::CancelToken cancel;
     const auto start = std::chrono::steady_clock::now();
+
+    if (arguments.command == "info") {
+        if (arguments.pack.empty()) return usage(), 2;
+        const DataPack::PackIndex index = DataPack::PackIndex::load(arguments.pack / DataPack::kIndexFileName);
+        std::printf("%s", DataPack::packSummary(index).c_str());
+        return 0;
+    }
 
     if (arguments.command == "verify") {
         if (arguments.pack.empty()) return usage(), 2;

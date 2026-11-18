@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include "DataPack/PackIndex.h"
 #include "DataPack/SourceScan.h"
 #include "DataPack/TexturePolicy.h"
 
@@ -22,6 +23,10 @@ std::string scanStatistics(const SourceScan& scan, const std::vector<TextureDeci
 // one line each (format, size, class, the materials that use it), DXT1 first (BC1's one-bit alpha is what ASTC
 // re-encodes least exactly; data-optimiser.md 7.2). For checking the mobile target on screen.
 std::string cutoutReport(const SourceScan& scan, const std::vector<TextureDecision>& decisions);
+
+// A pack's stored bytes from its index: by content kind and by tier, with the original bytes they stand for, the
+// texture classes' bytes, and the segment files.
+std::string packSummary(const PackIndex& index);
 
 // Those textures' contents, each with the names of the materials that alpha-test it
 std::map<u32, std::set<std::string>> cutoutTextures(const SourceScan& scan);
