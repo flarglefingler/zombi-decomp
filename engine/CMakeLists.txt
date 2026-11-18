@@ -703,3 +703,8 @@ foreach(src ${ZD_SHADER_SOURCES})
 endforeach()
 add_custom_target(zd_shaders ALL DEPENDS ${ZD_SHADER_LIBS} SOURCES ${ZD_SHADER_SOURCES} ${ZD_SHADER_HEADERS})
 add_dependencies(ZOMBI zd_shaders)
+
+# zd_pack, the data optimiser (docs/after-finishing/data-optimiser.md): its library, tool and tests; skipped with a
+# message when zstd, libFLAC or libvorbis are not installed. It also builds on its own
+# (src/Host/Tools/Pack/CMakeLists.txt).
+include(src/Host/Tools/Pack/Pack.cmake)
