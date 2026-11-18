@@ -6,41 +6,60 @@
 #include "Objects/GameObject.h"
 #include "Skeleton/SkeletonModifier.h"
 
-// Skeleton (source): see the parts below.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   Skeleton.cpp                      (no class of its own)
-//   SkeletonNatives.cpp               (no class of its own)
+// Skeleton: the .skn loader (Skeleton::load, 0x635D20) and the SKL_* natives of the AI function table.
+// Order: the .skn constants, Skeleton::load and Skeleton::find, then the natives in the table's order, followed by
+// the ones the gamecode calls that have no table slot of their own (SKL_GlobalSet and the local sight, horizon,
+// banking and rotation ones). Each native finds the object's skeleton modifier (component 6) and does what the
+// exe's native does with the bone found by its hash (0x635660); an unknown bone reads as identity or zero.
+// Was: the old Skeleton source (the loader) and the old SkeletonNatives source (the SKL_* natives).
+// Specified by docs/formats/animation.md 1.6 (the .skn) and the modifier's header, Skeleton/SkeletonModifier.h.
 
 namespace LyN::Skeleton {
 
-Skeleton Skeleton::load(const LyN::Resource::Resource& resource) {
-    resource.expectTag("SKN_");
-    LyN::Resource::Reader r(resource.data());
-    Skeleton s;
-    const u32 count = r.readU32();
+namespace {
 
-    s.bones_.reserve(count);
+// The .skn layout (loader 0x635D20)
+constexpr u32 kBoneMatrixFloats = 16;                      // a bone's bonePose: a 4x4 matrix, stored as rows
+constexpr size_t kBoneFlagsAndSymmetricBytes = 2 + 2 + 2;  // u16 m_flags, u32 m_symmetric (read as 2 + 2 + 2)
+constexpr size_t kBoneOldChannelBytes = 2;                 // u16 m_oldChannel
+constexpr size_t kBodyPartWeightBytes = 8;                 // one (u32 rank, f32 weight) of a body part
+
+// logCoded: the code of the Edge skeleton / bone count mismatch (the tag "SKL" stays inline, a string argument)
+constexpr int kLogEdgeJointMismatch = 9001;
+
+}  // namespace
+
+Skeleton Skeleton::load(const LyN::Resource::Resource& resource) {
+    resource.expectTag("SKN_");  // the file's tag (a string tag stays inline)
+    LyN::Resource::Reader reader(resource.data());
+    Skeleton skeleton;
+    const u32 count = reader.readU32();
+
+    skeleton.bones_.reserve(count);
     for (u32 i = 0; i < count; i++) {
         // bonePose: a 4x4 matrix stored as rows (X, Y, Z axes, then the translation; row
         // vectors); father; u16 m_flags, u32 m_symmetric; u32 m_channel (the hash); u16
         // m_oldChannel; u32 nameLen and the name (u32 size, bytes)
-        f32 m[16];
-        for (f32& v : m) v = r.readF32();
-        Bone b;
-        b.local = Gear::Mat4::fromRowAxes(m, {m[12], m[13], m[14]});
-        b.parent = i32(r.readU32());
-        r.skip(2 + 2 + 2);
-        b.hash = r.readU32();
-        r.skip(2);
-        const u32 nameLength = r.readU32();
-        const u32 nameSize = r.readU32();
+        f32 rows[kBoneMatrixFloats];
+        for (f32& value : rows) value = reader.readF32();
+
+        Bone bone;
+        bone.local = Gear::Mat4::fromRowAxes(rows, {rows[12], rows[13], rows[14]});  // the translation row
+        bone.parent = i32(reader.readU32());
+        reader.skip(kBoneFlagsAndSymmetricBytes);
+        bone.hash = reader.readU32();
+        reader.skip(kBoneOldChannelBytes);
+
+        const u32 nameLength = reader.readU32();
+        const u32 nameSize = reader.readU32();
         if (nameLength > nameSize) throw Gear::LoadError(".skn: bad bone name");
-        b.name = r.readFixedString(nameSize);
-        if (b.parent >= i32(i))
-            throw Gear::LoadError(Gear::format(".skn: bone %u's parent %d comes after it", i, b.parent));
-        s.parents_.push_back(b.parent);
-        s.bones_.push_back(std::move(b));
+        bone.name = reader.readFixedString(nameSize);
+
+        if (bone.parent >= i32(i))
+            throw Gear::LoadError(Gear::format(".skn: bone %u's parent %d comes after it", i, bone.parent));
+
+        skeleton.parents_.push_back(bone.parent);
+        skeleton.bones_.push_back(std::move(bone));
     }
 
     // The end of the load (0x636850..0x63692A): per bone, its bind matrix in the object's space
@@ -48,38 +67,41 @@ Skeleton Skeleton::load(const LyN::Resource::Resource& resource) {
     // inverse (0x4B0A90) pushed onto skn+0x38. Computed here, before the rest is read: they
     // depend on the bones alone.
     std::vector<Gear::Mat4> global(count);
-    s.invBind_.reserve(count);
+    skeleton.invBind_.reserve(count);
     for (u32 i = 0; i < count; i++) {
-        const i32 p = s.parents_[i];
-        global[i] = p < 0 ? s.bones_[i].local : LyN::Math::mul(s.bones_[i].local, global[size_t(p)]);
-        s.invBind_.push_back(LyN::Math::invertAffine(global[i]));
+        const i32 parent = skeleton.parents_[i];
+        global[i] =
+            parent < 0 ? skeleton.bones_[i].local : LyN::Math::mul(skeleton.bones_[i].local, global[size_t(parent)]);
+        skeleton.invBind_.push_back(LyN::Math::invertAffine(global[i]));
     }
 
-    s.bind_ = global;  // skn+0x18
+    skeleton.bind_ = global;  // skn+0x18
 
     // u32 b_HasMorph (0x636950): morph targets follow when set, and they aren't read
-    if (r.readU32()) {
+    if (reader.readU32()) {
         // Not read: no Edge skeleton (OT-1229)
-        return s;
+        return skeleton;
     }
 
     // u32 numBps + body parts: u32 name length, the name, u32 numWeights, (u32 rank, f32 weight) each
-    const u32 parts = r.readU32();
-    for (u32 i = 0; i < parts; i++) {
-        r.skip(r.readU32());
-        r.skip(8 * size_t(r.readU32()));
+    const u32 bodyParts = reader.readU32();
+    for (u32 i = 0; i < bodyParts; i++) {
+        reader.skip(reader.readU32());
+        reader.skip(kBodyPartWeightBytes * size_t(reader.readU32()));
     }
 
     // u32 skeletonLenPC + the Edge skeleton (kept at skn+0x74); u32 skeletonLenPS3 + the PS3's
-    const u32 pc = r.readU32();
-    if (pc) s.edge_ = LyN::EdgeAnimation::Skeleton::parse({r.take(pc), pc});
-    if (s.edge_ && s.edge_->numJoints() != count) {
-        Gear::logCoded("SKL", Gear::Severity::Warning, 9001, "the Edge skeleton has %u joints for %u bones; not used",
-                       s.edge_->numJoints(), count);
-        s.edge_.reset();
+    const u32 edgeSkeletonSize = reader.readU32();
+    if (edgeSkeletonSize)
+        skeleton.edge_ = LyN::EdgeAnimation::Skeleton::parse({reader.take(edgeSkeletonSize), edgeSkeletonSize});
+
+    if (skeleton.edge_ && skeleton.edge_->numJoints() != count) {
+        Gear::logCoded("SKL", Gear::Severity::Warning, kLogEdgeJointMismatch,
+                       "the Edge skeleton has %u joints for %u bones; not used", skeleton.edge_->numJoints(), count);
+        skeleton.edge_.reset();
     }
 
-    return s;
+    return skeleton;
 }
 
 int Skeleton::find(u32 hash) const {
@@ -88,176 +110,185 @@ int Skeleton::find(u32 hash) const {
     return -1;
 }
 
-void SKL_OwnerGet(MDF* m, i64 joint, Gear::Mat4* out) {
-    Modifier* s = LyN::Objects::modifierOf<Modifier>(m, kComponent);
-    *out = s ? s->bone(u32(joint)) : Gear::Mat4::identity();
+// The SKL_* natives. `skeleton` is the skeleton modifier's handle (MDF), `joint` the bone name's hash.
+
+void SKL_OwnerGet(MDF* skeleton, i64 joint, Gear::Mat4* out) {
+    Modifier* modifier = LyN::Objects::modifierOf<Modifier>(skeleton, kComponent);
+    *out = modifier ? modifier->bone(u32(joint)) : Gear::Mat4::identity();
 }
 
-i64 SKL_BoneExists(MDF* m, i64 joint) {
-    Modifier* s = LyN::Objects::modifierOf<Modifier>(m, kComponent);
-    return s && s->skeleton().find(u32(joint)) != -1 ? 1 : 0;
+i64 SKL_BoneExists(MDF* skeleton, i64 joint) {
+    Modifier* modifier = LyN::Objects::modifierOf<Modifier>(skeleton, kComponent);
+    return modifier && modifier->skeleton().find(u32(joint)) != -1 ? 1 : 0;
 }
 
-void SKL_GlobalGet(MDF* m, i64 joint, Gear::Mat4* out) {
+void SKL_GlobalGet(MDF* skeleton, i64 joint, Gear::Mat4* out) {
     // The bone's owner matrix through the object's world matrix (0x7158E0 -> 0x6379F0)
-    Modifier* s = LyN::Objects::modifierOf<Modifier>(m, kComponent);
-    *out = s ? s->owner()->matrix * s->bone(u32(joint)) : Gear::Mat4::identity();
+    Modifier* modifier = LyN::Objects::modifierOf<Modifier>(skeleton, kComponent);
+    *out = modifier ? modifier->owner()->matrix * modifier->bone(u32(joint)) : Gear::Mat4::identity();
 }
 
-void SKL_OwnerSet(MDF* m, i64 joint, const Gear::Mat4* matrix) {
-    if (Modifier* s = LyN::Objects::modifierOf<Modifier>(m, kComponent)) {
-        s->boneSet(u32(joint), *matrix);
-        s->posedSet();
+void SKL_OwnerSet(MDF* skeleton, i64 joint, const Gear::Mat4* matrix) {
+    if (Modifier* modifier = LyN::Objects::modifierOf<Modifier>(skeleton, kComponent)) {
+        modifier->boneSet(u32(joint), *matrix);
+        modifier->posedSet();
     }
 }
 
-void SKL_GlobalRotationGet(MDF* m, i64 joint, Gear::Mat4* out) {
+void SKL_GlobalRotationGet(MDF* skeleton, i64 joint, Gear::Mat4* out) {
     // 0x715C70 (skl::Modifier::globalRotation); nothing written without a skeleton
-    if (Modifier* s = LyN::Objects::modifierOf<Modifier>(m, kComponent)) *out = s->globalRotation(u32(joint));
+    if (Modifier* modifier = LyN::Objects::modifierOf<Modifier>(skeleton, kComponent))
+        *out = modifier->globalRotation(u32(joint));
 }
 
-void SKL_GlobalRotationSet(MDF* m, i64 joint, const Gear::Mat4* matrix) {
+void SKL_GlobalRotationSet(MDF* skeleton, i64 joint, const Gear::Mat4* matrix) {
     // 0x715EA0 (skl::Modifier::globalRotationSet)
-    if (Modifier* s = LyN::Objects::modifierOf<Modifier>(m, kComponent)) {
-        s->globalRotationSet(u32(joint), *matrix);
-        s->posedSet();
+    if (Modifier* modifier = LyN::Objects::modifierOf<Modifier>(skeleton, kComponent)) {
+        modifier->globalRotationSet(u32(joint), *matrix);
+        modifier->posedSet();
     }
 }
 
-void SKL_GlobalTranslationGet(MDF* m, i64 joint, Gear::Vec3* out) {
+void SKL_GlobalTranslationGet(MDF* skeleton, i64 joint, Gear::Vec3* out) {
     // 0x716A30: a known bone's world matrix's translation (0x6379F0), else the owner object's
     // position (its transform's +0x80)
-    Modifier* s = LyN::Objects::modifierOf<Modifier>(m, kComponent);
-    if (!s) return;
-    if (s->skeleton().find(u32(joint)) == -1) {
-        *out = s->owner()->posGet();
+    Modifier* modifier = LyN::Objects::modifierOf<Modifier>(skeleton, kComponent);
+    if (!modifier) return;
+
+    if (modifier->skeleton().find(u32(joint)) == -1) {
+        *out = modifier->owner()->posGet();
         return;
     }
 
-    const Gear::Mat4 g = s->owner()->matrix * s->bone(u32(joint));
-    *out = {g.at(0, 3), g.at(1, 3), g.at(2, 3)};
+    const Gear::Mat4 world = modifier->owner()->matrix * modifier->bone(u32(joint));
+    *out = {world.at(0, 3), world.at(1, 3), world.at(2, 3)};
 }
 
-void SKL_GlobalTranslationSet(MDF* m, i64 joint, const Gear::Vec3* t) {
+void SKL_GlobalTranslationSet(MDF* skeleton, i64 joint, const Gear::Vec3* translation) {
     // 0x716C50 (skl::Modifier::globalTranslationSet)
-    Gear::nanTraceCheck("SKL_GlobalTranslationSet", &t->x, 3);
-    if (Modifier* s = LyN::Objects::modifierOf<Modifier>(m, kComponent)) {
-        s->globalTranslationSet(u32(joint), *t);
-        s->posedSet();
+    Gear::nanTraceCheck("SKL_GlobalTranslationSet", &translation->x, 3);  // 3: the vector's x, y, z
+    if (Modifier* modifier = LyN::Objects::modifierOf<Modifier>(skeleton, kComponent)) {
+        modifier->globalTranslationSet(u32(joint), *translation);
+        modifier->posedSet();
     }
 }
 
-void SKL_OwnerTranslationGet(MDF* m, i64 joint, Gear::Vec3* out) {
+void SKL_OwnerTranslationGet(MDF* skeleton, i64 joint, Gear::Vec3* out) {
     // 0x71A450: the owner matrix's translation (0x637F50); an unknown bone gives a global vector
     // (DAT_00DB932C), [I] taken as zero
-    Modifier* s = LyN::Objects::modifierOf<Modifier>(m, kComponent);
-    *out = s ? s->boneTranslation(u32(joint)) : Gear::Vec3{};
+    Modifier* modifier = LyN::Objects::modifierOf<Modifier>(skeleton, kComponent);
+    *out = modifier ? modifier->boneTranslation(u32(joint)) : Gear::Vec3{};
 }
 
-void SKL_OwnerTranslationSet(MDF* m, i64 joint, const Gear::Vec3* t) {
-    Gear::nanTraceCheck("SKL_OwnerTranslationSet", &t->x, 3);
-    if (Modifier* s = LyN::Objects::modifierOf<Modifier>(m, kComponent)) {
-        s->boneTranslationSet(u32(joint), *t);
-        s->posedSet();
+void SKL_OwnerTranslationSet(MDF* skeleton, i64 joint, const Gear::Vec3* translation) {
+    Gear::nanTraceCheck("SKL_OwnerTranslationSet", &translation->x, 3);  // 3: the vector's x, y, z
+    if (Modifier* modifier = LyN::Objects::modifierOf<Modifier>(skeleton, kComponent)) {
+        modifier->boneTranslationSet(u32(joint), *translation);
+        modifier->posedSet();
     }
 }
 
-void SKL_LocalGet(MDF* m, i64 joint, Gear::Mat4* out) {
-    Modifier* s = LyN::Objects::modifierOf<Modifier>(m, kComponent);
-    *out = s ? s->local(u32(joint)) : Gear::Mat4::identity();
+void SKL_LocalGet(MDF* skeleton, i64 joint, Gear::Mat4* out) {
+    Modifier* modifier = LyN::Objects::modifierOf<Modifier>(skeleton, kComponent);
+    *out = modifier ? modifier->local(u32(joint)) : Gear::Mat4::identity();
 }
 
-void SKL_LocalSet(MDF* m, i64 joint, const Gear::Mat4* matrix) {
-    if (Modifier* s = LyN::Objects::modifierOf<Modifier>(m, kComponent)) {
-        s->localSet(u32(joint), *matrix);
-        s->posedSet();
+void SKL_LocalSet(MDF* skeleton, i64 joint, const Gear::Mat4* matrix) {
+    if (Modifier* modifier = LyN::Objects::modifierOf<Modifier>(skeleton, kComponent)) {
+        modifier->localSet(u32(joint), *matrix);
+        modifier->posedSet();
     }
 }
 
-void SKL_GlobalHorizonGet(MDF* m, i64 joint, Gear::Vec3* out) {
+void SKL_GlobalHorizonGet(MDF* skeleton, i64 joint, Gear::Vec3* out) {
     // 0x715A90: the bone's world matrix (0x6379F0), its first row; zero for an unknown bone
-    Modifier* s = LyN::Objects::modifierOf<Modifier>(m, kComponent);
-    if (!s || s->skeleton().find(u32(joint)) == -1) {
+    Modifier* modifier = LyN::Objects::modifierOf<Modifier>(skeleton, kComponent);
+    if (!modifier || modifier->skeleton().find(u32(joint)) == -1) {
         *out = {};
         return;
     }
 
-    const Gear::Mat4 g = s->owner()->matrix * s->bone(u32(joint));
-    *out = {g.at(0, 0), g.at(1, 0), g.at(2, 0)};
+    const Gear::Mat4 world = modifier->owner()->matrix * modifier->bone(u32(joint));
+    *out = {world.at(0, 0), world.at(1, 0), world.at(2, 0)};
 }
 
-void SKL_GlobalSightGet(MDF* m, i64 joint, Gear::Vec3* out) {
+void SKL_GlobalSightGet(MDF* skeleton, i64 joint, Gear::Vec3* out) {
     // 0x716850: the bone's world matrix (0x6379F0), its second row; zero for an unknown bone
-    Modifier* s = LyN::Objects::modifierOf<Modifier>(m, kComponent);
-    if (!s || s->skeleton().find(u32(joint)) == -1) {
+    Modifier* modifier = LyN::Objects::modifierOf<Modifier>(skeleton, kComponent);
+    if (!modifier || modifier->skeleton().find(u32(joint)) == -1) {
         *out = {};
         return;
     }
 
-    const Gear::Mat4 g = s->owner()->matrix * s->bone(u32(joint));
-    *out = {g.at(0, 1), g.at(1, 1), g.at(2, 1)};
+    const Gear::Mat4 world = modifier->owner()->matrix * modifier->bone(u32(joint));
+    *out = {world.at(0, 1), world.at(1, 1), world.at(2, 1)};
 }
 
-i64 SKL_RankByChannelGet(MDF* m, i64 joint) {
+i64 SKL_RankByChannelGet(MDF* skeleton, i64 joint) {
     // 0x71A870: the bone's index (0x635660)
-    Modifier* s = LyN::Objects::modifierOf<Modifier>(m, kComponent);
-    return s ? s->skeleton().find(u32(joint)) : -1;
+    Modifier* modifier = LyN::Objects::modifierOf<Modifier>(skeleton, kComponent);
+    return modifier ? modifier->skeleton().find(u32(joint)) : -1;
 }
 
-void SKL_GlobalSet(MDF* m, i64 joint, const Gear::Mat4* matrix) {
-    if (Modifier* s = LyN::Objects::modifierOf<Modifier>(m, kComponent)) {
-        s->globalSet(u32(joint), *matrix);
-        s->posedSet();
+void SKL_GlobalSet(MDF* skeleton, i64 joint, const Gear::Mat4* matrix) {
+    if (Modifier* modifier = LyN::Objects::modifierOf<Modifier>(skeleton, kComponent)) {
+        modifier->globalSet(u32(joint), *matrix);
+        modifier->posedSet();
     }
 }
 
-void SKL_LocalSightGet(MDF* m, i64 joint, Gear::Vec3* out) {
+void SKL_LocalSightGet(MDF* skeleton, i64 joint, Gear::Vec3* out) {
     // 0x718B90: row Y of the local pose, zero for an unknown channel.
-    Modifier* s = LyN::Objects::modifierOf<Modifier>(m, kComponent);
+    Modifier* modifier = LyN::Objects::modifierOf<Modifier>(skeleton, kComponent);
     *out = {};
-    if (!s || s->skeleton().find(u32(joint)) == -1) return;
-    const Gear::Mat4 local = s->local(u32(joint));
+    if (!modifier || modifier->skeleton().find(u32(joint)) == -1) return;
+
+    const Gear::Mat4 local = modifier->local(u32(joint));
     *out = {local.m[4], local.m[5], local.m[6]};
 }
 
-void SKL_LocalHorizonGet(MDF* m, i64 joint, Gear::Vec3* out) {
+void SKL_LocalHorizonGet(MDF* skeleton, i64 joint, Gear::Vec3* out) {
     // 0x717620: resolve the local pose and return its X row, zero for an unknown channel.
-    Modifier* s = LyN::Objects::modifierOf<Modifier>(m, kComponent);
+    Modifier* modifier = LyN::Objects::modifierOf<Modifier>(skeleton, kComponent);
     *out = {};
-    if (!s || s->skeleton().find(u32(joint)) == -1) return;
-    const Gear::Mat4 local = s->local(u32(joint));
+    if (!modifier || modifier->skeleton().find(u32(joint)) == -1) return;
+
+    const Gear::Mat4 local = modifier->local(u32(joint));
     *out = {local.m[0], local.m[1], local.m[2]};
 }
 
-void SKL_LocalRotationSet(MDF* m, i64 joint, const Gear::Mat4* matrix) {
+void SKL_LocalRotationSet(MDF* skeleton, i64 joint, const Gear::Mat4* matrix) {
     // 0x718490 -> 0xB62580 copies only the nine rotation components.
-    Modifier* s = LyN::Objects::modifierOf<Modifier>(m, kComponent);
-    if (!s || s->skeleton().find(u32(joint)) == -1) return;
-    Gear::Mat4 local = s->local(u32(joint));
+    Modifier* modifier = LyN::Objects::modifierOf<Modifier>(skeleton, kComponent);
+    if (!modifier || modifier->skeleton().find(u32(joint)) == -1) return;
+
+    Gear::Mat4 local = modifier->local(u32(joint));
     for (int axis = 0; axis < 3; ++axis) {
         for (int component = 0; component < 3; ++component)
             local.m[axis * 4 + component] = matrix->m[axis * 4 + component];
     }
 
-    s->localSet(u32(joint), local);
-    s->posedSet();
+    modifier->localSet(u32(joint), local);
+    modifier->posedSet();
 }
 
-void SKL_LocalBankingGet(MDF* m, i64 joint, Gear::Vec3* out) {
+void SKL_LocalBankingGet(MDF* skeleton, i64 joint, Gear::Vec3* out) {
     // 0x716EA0: row Z of the local pose.
-    Modifier* s = LyN::Objects::modifierOf<Modifier>(m, kComponent);
+    Modifier* modifier = LyN::Objects::modifierOf<Modifier>(skeleton, kComponent);
     *out = {};
-    if (!s || s->skeleton().find(u32(joint)) == -1) return;
-    const Gear::Mat4 local = s->local(u32(joint));
+    if (!modifier || modifier->skeleton().find(u32(joint)) == -1) return;
+
+    const Gear::Mat4 local = modifier->local(u32(joint));
     *out = {local.m[8], local.m[9], local.m[10]};
 }
 
-void SKL_GlobalBankingGet(MDF* m, i64 joint, Gear::Vec3* out) {
+void SKL_GlobalBankingGet(MDF* skeleton, i64 joint, Gear::Vec3* out) {
     // 0x715700: row Z of the global pose.
-    Modifier* s = LyN::Objects::modifierOf<Modifier>(m, kComponent);
+    Modifier* modifier = LyN::Objects::modifierOf<Modifier>(skeleton, kComponent);
     *out = {};
-    if (!s || s->skeleton().find(u32(joint)) == -1) return;
-    const Gear::Mat4 world = s->owner()->matrix * s->bone(u32(joint));
+    if (!modifier || modifier->skeleton().find(u32(joint)) == -1) return;
+
+    const Gear::Mat4 world = modifier->owner()->matrix * modifier->bone(u32(joint));
     *out = {world.m[8], world.m[9], world.m[10]};
 }
 

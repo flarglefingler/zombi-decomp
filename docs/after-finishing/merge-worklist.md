@@ -1047,7 +1047,7 @@ Batches (about 50 sources each, cut between groups): **5.6a** (33 sources: `Worl
 
 **Status (5.6b merged and rewritten, 2026-11-17)**: `Registry`, `ScriptModifier`, `ScriptRuntime`, `ZoneModifier`, `Zone` and `TableModifier` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.6b"); `Program` is in `ScriptRuntime` (the include cycle) and `Zone` is split by its flag into `Zone` and `ZonePoint`.
 
-**Status (5.6c merged, 2026-11-17)**: `DialogSDK`, `StringSystem`, `Skeleton`, `EdgeAnimation` and `AnimationTrackList` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.6c"); no map change, two mixed groups (`EdgeAnimation`, `AnimationTrackList`) merged flagged and equal by assembly.
+**Status (5.6c merged and rewritten, 2026-11-17)**: `DialogSDK`, `StringSystem`, `Skeleton`, `EdgeAnimation` and `AnimationTrackList` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.6c"); no map change, two mixed groups (`EdgeAnimation`, `AnimationTrackList`) merged flagged and equal by assembly.
 
 Groups (the folder is the target's folder; a file that only moves is not listed):
 

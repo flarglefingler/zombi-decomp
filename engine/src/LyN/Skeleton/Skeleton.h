@@ -9,11 +9,12 @@
 #include "Resource/ResourceContainer.h"
 #include "Abi/Handles.h"
 
-// Skeleton (header): Bone, Skeleton.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   Skeleton.h                        Bone, Skeleton
-//   SkeletonNatives.h                 (no class of its own)
+// Skeleton: the .skn skeleton file and the SKL_* natives that read and write a skeleton modifier's bones.
+// Holds, in order: Bone (one joint of a skinned character), Skeleton (the bones, their bind poses and the Edge
+// skeleton the animation job poses), then the declarations of the SKL_* natives of the AI function table.
+// Was: the old Skeleton header (Bone, Skeleton) and the old SkeletonNatives header (the SKL_* natives).
+// Specified by docs/formats/animation.md 1.6 (the .skn); the modifier the natives work on is
+// Skeleton/SkeletonModifier.h.
 
 namespace LyN::Skeleton {
 
@@ -68,15 +69,15 @@ private:
 void SKL_OwnerGet(MDF* skeleton, i64 joint, Gear::Mat4* out);
 i64 SKL_BoneExists(MDF* skeleton, i64 joint);  // 1886 (0x714A90): 0x635660 finds it
 void SKL_GlobalGet(MDF* skeleton, i64 joint, Gear::Mat4* out);
-void SKL_OwnerSet(MDF* skeleton, i64 joint, const Gear::Mat4* m);
+void SKL_OwnerSet(MDF* skeleton, i64 joint, const Gear::Mat4* matrix);
 void SKL_GlobalRotationGet(MDF* skeleton, i64 joint, Gear::Mat4* out);         // 1473 (0x715C70)
-void SKL_GlobalRotationSet(MDF* skeleton, i64 joint, const Gear::Mat4* m);     // 1474 (0x715EA0)
+void SKL_GlobalRotationSet(MDF* skeleton, i64 joint, const Gear::Mat4* matrix);  // 1474 (0x715EA0)
 void SKL_GlobalTranslationGet(MDF* skeleton, i64 joint, Gear::Vec3* out);      // 1477
-void SKL_GlobalTranslationSet(MDF* skeleton, i64 joint, const Gear::Vec3* t);  // 1478 (0x716C50)
+void SKL_GlobalTranslationSet(MDF* skeleton, i64 joint, const Gear::Vec3* translation);  // 1478 (0x716C50)
 void SKL_OwnerTranslationGet(MDF* skeleton, i64 joint, Gear::Vec3* out);       // 1499
-void SKL_OwnerTranslationSet(MDF* skeleton, i64 joint, const Gear::Vec3* t);   // 1500
+void SKL_OwnerTranslationSet(MDF* skeleton, i64 joint, const Gear::Vec3* translation);  // 1500
 void SKL_LocalGet(MDF* skeleton, i64 joint, Gear::Mat4* out);                  // 1888 (0x717460)
-void SKL_LocalSet(MDF* skeleton, i64 joint, const Gear::Mat4* m);              // 1892 (0x7189E0)
+void SKL_LocalSet(MDF* skeleton, i64 joint, const Gear::Mat4* matrix);  // 1892 (0x7189E0)
 void SKL_GlobalHorizonGet(MDF* skeleton, i64 joint, Gear::Vec3* out);          // 2004 (0x715A90)
 void SKL_GlobalSightGet(MDF* skeleton, i64 joint, Gear::Vec3* out);            // 2005 (0x716850)
 i64 SKL_RankByChannelGet(MDF* skeleton, i64 joint);                            // 2458 (0x71A870)

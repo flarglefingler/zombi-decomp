@@ -59,21 +59,21 @@ public:
 
     // SKL_OwnerSet (0x71A050): the bone's local becomes the matrix against its parent's owner
     // matrix (0x4B0A90, 0x4B0EE0), and the owners are out of date. Unknown bones are ignored.
-    void boneSet(u32 boneHash, const Gear::Mat4& m);
+    void boneSet(u32 boneHash, const Gear::Mat4& matrix);
 
     // SKL_OwnerTranslationGet (0x71A450): the translation of bone(). Unknown bones: zero.
     Gear::Vec3 boneTranslation(u32 boneHash);
 
-    // SKL_OwnerTranslationSet (0x71A640): the bone's local translation becomes `t` taken into its
+    // SKL_OwnerTranslationSet (0x71A640): the bone's local translation becomes `translation` taken into its
     // parent's owner space (0x4B0A90, 0x48D030; a root's is `t`), its rotation kept (0x71A890), and
     // the owners are out of date. Unknown bones are ignored.
-    void boneTranslationSet(u32 boneHash, Gear::Vec3 t);
+    void boneTranslationSet(u32 boneHash, Gear::Vec3 translation);
 
-    // SKL_GlobalTranslationSet (0x716C50): the bone's local translation becomes the world point `t`
+    // SKL_GlobalTranslationSet (0x716C50): the bone's local translation becomes the world point `translation`
     // through its parent's world matrix (0x6379F0; a root's, the object's world matrix, 0xB65140)
     // inverted (0x4B0A90, 0x48D030), its rotation kept (0x71A890), and the owners out of date.
     // Unknown bones are ignored.
-    void globalTranslationSet(u32 boneHash, Gear::Vec3 t);
+    void globalTranslationSet(u32 boneHash, Gear::Vec3 translation);
 
     // [I] Whether a native set a bone (SKL_OwnerSet, SKL_OwnerTranslationSet, SKL_GlobalRotationSet,
     // SKL_GlobalTranslationSet, SKL_LocalSet): a level object's skinned visuals then draw with this
@@ -87,14 +87,14 @@ public:
     // transform block's +0x40, 0x476350, taken as its world matrix), translation included.
     Gear::Mat4 globalRotation(u32 boneHash);
 
-    // SKL_GlobalRotationSet (0x715EA0): the bone's local 3x3 becomes `m` against its parent's world
+    // SKL_GlobalRotationSet (0x715EA0): the bone's local 3x3 becomes `matrix` against its parent's world
     // matrix (0x6379F0; a root's, the object's world matrix, 0xB65140) inverted (0x4B0A90): the 3x3
-    // of m × P⁻¹ (0x4B0EE0, copied by 0xB62580), its local translation kept, and the owners out of
+    // of matrix × P⁻¹ (0x4B0EE0, copied by 0xB62580), its local translation kept, and the owners out of
     // date (+0x64 = 0; +0x65 = 1, which prepare() reads, 0x637560). Unknown bones are ignored.
-    void globalRotationSet(u32 boneHash, const Gear::Mat4& m);
+    void globalRotationSet(u32 boneHash, const Gear::Mat4& matrix);
 
     // 0x7165F0: the entire matrix against the parent world matrix, including translation.
-    void globalSet(u32 boneHash, const Gear::Mat4& m);
+    void globalSet(u32 boneHash, const Gear::Mat4& matrix);
 
     // SKL_LocalGet (0x717460): the bone's local matrix (+0x3C; the animation job waited for,
     // 0x638D90), the identity (DAT_00DB9218) for an unknown bone.
@@ -102,7 +102,7 @@ public:
 
     // SKL_LocalSet (0x7189E0): the bone's local matrix, the owners out of date (+0x64 = 0; +0x65 = 1,
     // which prepare() reads, 0x637560). Unknown bones are ignored.
-    void localSet(u32 boneHash, const Gear::Mat4& m);
+    void localSet(u32 boneHash, const Gear::Mat4& matrix);
 
     // Every bone's owner matrix as a read finds them (0x637F50: the buffer skl+0x4C + skl[0x48]·0xC,
     // recomputed first when +0x64 is clear).

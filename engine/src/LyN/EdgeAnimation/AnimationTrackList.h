@@ -8,12 +8,13 @@
 #include "Resource/ResourceContainer.h"
 #include "Gear/Types.h"
 
-// AnimationTrackList (header): AnimationTrackList, Signal, SignalList, Leaf, Branch.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   track_list.h                      AnimationTrackList
-//   signal.h                          Signal, SignalList
-//   Blend.h                           Leaf, Branch
+// The track list (.trl) and the animation job built on the Edge animation, as three parts in this order:
+//   Signal, SignalList   the moments of an animation that the anim player gathers (0x797730 and 0x7977E0)
+//   AnimationTrackList   the .trl: its flags, its signal lists and the Edge animation it carries (loader 0x837100)
+//   Leaf, Branch, Matrix, evaluate   the animation job: a blend tree turned into commands, run on a stack of poses
+//                                    (0xC34750) and turned into joint matrices (0xC2E3A0)
+// Was: signal.h (Signal, SignalList), track_list.h (AnimationTrackList), Blend.h (Leaf, Branch, Matrix, evaluate).
+// Specified by docs/formats/animation.md 1.4, 2.2, 2.3 and 3.6.
 
 namespace LyN::EdgeAnimation {
 
@@ -76,7 +77,8 @@ private:
 // into joint matrices (0xC2E3A0). A leaf whose animation carries per-joint weights makes a weighted
 // pose, which the blends combine and the joint matrices apply (towards the skeleton's bind pose).
 // A child reference in a branch: 0x8000 | leaf index, or 0x4000 | branch index; 0 is none.
-constexpr u16 kLeaf = 0x8000, kBranch = 0x4000;
+constexpr u16 kLeaf = 0x8000;    // a child that is a leaf
+constexpr u16 kBranch = 0x4000;  // a child that is a branch
 
 // A leaf (16 bytes in the exe, 0x781D20): the animation, its header size, flags (0 from the ACT;
 // 0x6 a stored pose is copied instead, 0x1 a command 4 follows: neither implemented, and nothing

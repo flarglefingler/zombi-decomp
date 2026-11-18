@@ -13,12 +13,14 @@
 #include "Objects/ObjectModifier.h"
 #include "Resource/ResourceContainer.h"
 
-// DialogSDK (header): DialogSdk, Modifier, TextFile, Line.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   DialogSDK.h                       DialogSdk
-//   TextModifier.h                    Modifier
-//   DialogTexts.h                     TextFile, Line
+// The engine's text side: the dialog text files and what reads them.
+// In the order of the header: TextFile (a .txd, its entries by rank and by id) and its reader, Line (an .oli: one line
+// of text in every language, with its voices) and its reader, DialogSdk (the engine's TeXTs::DialogSDK, which the
+// gamecode asks for strings through) and Modifier (the TXT modifier, component class 8, that lists an object's text
+// files).
+// Was: DialogSDK.h, DialogSDK.cpp (DialogSdk), TextModifier.h, TextModifier.cpp (Modifier), DialogTexts.h,
+// DialogTexts.cpp (TextFile, Line and their readers).
+// Specified in docs/formats/fire.md 7.4 and docs/deviations.md T36.
 
 namespace LyN::Texts {
 
@@ -32,16 +34,19 @@ namespace LyN::Texts {
 // English first). docs/deviations.md T36.
 struct TextFile {
     struct Entry {
-        u32 id = 0;          // +0x24 mu_Id (the OASIS id; TeXTs::DialogSDK finds an entry by it, 0x709E40)
-        u32 rank = 0;        // +0x20 mu_Rank (equal to the entry's place in the shipped files)
-        u32 attribute = 0;   // +0x28 mu_Attribute
-        u32 lineKey = 0;     // +0 mat_TextEntries[0].h_Key: the .oli
+        // The number of text entries an entry holds (mat_TextEntries[0..3])
+        static constexpr u32 kLineCount = 4;
+
+        u32 id = 0;         // +0x24 mu_Id (the OASIS id; TeXTs::DialogSDK finds an entry by it, 0x709E40)
+        u32 rank = 0;       // +0x20 mu_Rank (equal to the entry's place in the shipped files)
+        u32 attribute = 0;  // +0x28 mu_Attribute
+        u32 lineKey = 0;    // +0 mat_TextEntries[0].h_Key: the .oli
 
         // +0..+0xC mat_TextEntries[0..3].h_Key: the entry's lines (0x709550 takes them up to the first
         // empty one), [0] its lineKey
-        std::array<u32, 4> lines{};
-        u16 user0 = 0;       // +0x3C mu16_User0 (1: a message, shown without a button)
-        u16 user1 = 0;       // +0x3E mu16_User1
+        std::array<u32, kLineCount> lines{};
+        u16 user0 = 0;  // +0x3C mu16_User0 (1: a message, shown without a button)
+        u16 user1 = 0;  // +0x3E mu16_User1
 
         // +0x1C (mu_VariantsCount +0x30): mat_VariantsItems' u_RefId, the ids of the entries its
         // sub-entries are (0x6E2950 reads them as entries: [I] the ids' resolution isn't traced)
@@ -72,7 +77,8 @@ TextFile parseTextFile(const LyN::Resource::Resource& resource);
 // none) and 8 bytes. The languages' order is LyN's (English first).
 struct Line {
     struct Attribute {
-        std::string name, value;  // "LYN_Output" and the speaker ("CB-DRC", "HP-SAFEHOUSE"...)
+        std::string name;   // "LYN_Output"
+        std::string value;  // and the speaker ("CB-DRC", "HP-SAFEHOUSE"...)
     };
 
     struct Language {
@@ -120,7 +126,8 @@ public:
 private:
     // LyN language IDs are the OLI language block indices (0x6E2430,
     // 0x6E2380); 0 is English in the shipped PC data.
-    i32 audioLanguage_ = 0, textLanguage_ = 0;
+    i32 audioLanguage_ = 0;
+    i32 textLanguage_ = 0;
 
     const TextFile* file(u32 key);
 

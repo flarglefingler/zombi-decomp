@@ -14,21 +14,26 @@
 #include "Abi/Handles.h"
 #include "Gear/Math/Math.h"
 
-// StringSystem (header): Entry, System, GlyphSource.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   StringSystem.h                    Entry, System
-//   FontData.h                        GlyphSource
-//   StringNatives.h                   (no class of its own)
+// The STR text store and its font data. In order: GlyphSource (a font page's glyph UVs, read from the FOD_ data
+// of a TEX), Entry and System (the numbered UTF-16 strings the scripts display, LyN's STR store), materialSources
+// (one font source per submaterial of a .mat), and the STR_* natives with their script stack wrappers (the AI
+// table's names keep their exact spelling).
+// Was: StringSystem.h (Entry, System), FontData.h (GlyphSource), StringNatives.h (the natives).
+// Specified by docs/formats/fire.md (the STR text module) and the addresses cited below.
 
 namespace LyN::Strings {
+
+// The number of glyph codes a font page has (the 256 four-float UV records).
+constexpr size_t kGlyphCodeCount = 256;
 
 // 0x54EFF0: TEX's optional font data. The PC allocates 256 four-float UV records
 // followed by two scale floats; the texture dimensions are set by 0x518C40.
 struct GlyphSource {
-    std::array<std::array<f32, 4>, 256> uv{};  // u0,u1,v0,v1
-    f32 scaleX = 1, scaleY = 1;
-    u16 width = 0, height = 0;
+    std::array<std::array<f32, 4>, kGlyphCodeCount> uv{};  // u0,u1,v0,v1
+    f32 scaleX = 1;
+    f32 scaleY = 1;
+    u16 width = 0;
+    u16 height = 0;
     u32 textureKey = 0;
     f32 colorMul[4] = {1, 1, 1, 1};  // SimpleSprite VS_Element.f4_DiffuseColorMul
 };
@@ -47,7 +52,8 @@ struct Entry {
     // negative; a negative one stays until released)
     f32 time = 0;
     u32 objectSerial = 0;
-    u8 order = 0, threeDOption = 0;
+    u8 order = 0;
+    u8 threeDOption = 0;
     bool displayed = false;  // flag 2 (+0xC): the slot is in use
     bool expiring = false;   // flag 8: its time ran out in this frame's count; it is drawn once more
     bool threeD = false;
@@ -123,5 +129,3 @@ void STR_MaterialSet(MAT* material);
 void scrRegister(LyN::Script::Registry& registry);
 
 }  // namespace LyN::Strings
-
-namespace LyN::Strings {}  // namespace LyN::Strings

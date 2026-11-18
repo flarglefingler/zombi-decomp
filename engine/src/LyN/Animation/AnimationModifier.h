@@ -21,11 +21,15 @@ namespace LyN::Animation {
 
 constexpr u32 kComponent = 14;
 
+// The track lists one component plays one after the other (+0x2C + 0x20 i).
+constexpr size_t kTrackListCount = 3;
+
 class Modifier final : public LyN::Objects::Modifier {
 public:
     Modifier(u32 fileKey, u32 objectKey, u32 flags,
-             std::array<std::shared_ptr<const LyN::EdgeAnimation::AnimationTrackList>, 3> anims, u32 defaultSkeleton);
-    Modifier(const Modifier& o) = default;
+             std::array<std::shared_ptr<const LyN::EdgeAnimation::AnimationTrackList>, kTrackListCount> trackLists,
+             u32 defaultSkeleton);
+    Modifier(const Modifier& other) = default;
 
     // 0x7F5350: the 18-byte modifier header (mu32_Flags +0xC, with 2 and 8 set by 0x6ECC80), the
     // three track lists (+0x2C + 0x20 i), from version 3 three event track lists (+0xA0 + 0x3C i:
@@ -46,21 +50,21 @@ public:
 
 private:
     struct Slot {
-        std::shared_ptr<const LyN::EdgeAnimation::AnimationTrackList> trl;  // +0x2C + 0x20 i
-        f32 time = 0;                                // the player state's +0x14
+        std::shared_ptr<const LyN::EdgeAnimation::AnimationTrackList> trackList;  // +0x2C + 0x20 i
+        f32 time = 0;                                                             // the player state's +0x14
     };
 
     // 0x7F56F0(object, move, translate, rotate): the move's translation through the object's
     // 3x3 added to its position, the matrix set (0x62F880)
     void objectMove(const Gear::Mat4& move) const;
 
-    u32 flags_ = 0;                  // +0xC
-    std::array<Slot, 3> slots_;
-    u32 defaultSkeleton_ = 0;        // +0x144, mu32_DefaultSkl
+    u32 flags_ = 0;  // +0xC
+    std::array<Slot, kTrackListCount> slots_;
+    u32 defaultSkeleton_ = 0;                      // +0x144, mu32_DefaultSkl
     LyN::Skeleton::Modifier* skeleton_ = nullptr;  // +0x140
-    u32 current_ = 0;                // +0x188
-    Gear::Mat4 move_;                // +0x148: this frame's move
-    Gear::Mat4 lastMb_;              // +0x190: the last magic box sample
+    u32 current_ = 0;                              // +0x188
+    Gear::Mat4 move_;                              // +0x148: this frame's move
+    Gear::Mat4 lastMb_;                            // +0x190: the last magic box sample
 };
 
 }  // namespace LyN::Animation
