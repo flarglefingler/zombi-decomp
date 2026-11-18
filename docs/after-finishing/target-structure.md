@@ -569,7 +569,7 @@ Rules for wave 3: one `logCoded` call per condition; a message's `%08X (%s)` pai
 ```
 Host/
   App/            Main, Viewer (split into window, input, frame loop, status line in wave 6), Bench, DataFolder, MouseLog, the .app's plist and cmake
-  Platform/       App, Audio, FolderDialog (the interfaces); MacOS/ (CoreAudio), Sdl/ (window, keyboard, gamepad, mouse diagnostics)
+  Platform/       Platform.h (the interface: window, audio, folder picker, folders, frame pool); Sdl/SdlInput (SDL3's keyboard, pads, mouse diagnostics: portable); MacOS/ (the macOS side: window and Metal layer, CoreAudio, Cocoa picker, folders, benchmark measurements, plist and scripts); MacOS.cmake (wave 6a: the one per-OS build file)
   Render/         Renderer.h (the public interface), DebugCollision, FramePool; Metal/ one file per pass:
                     Renderer, RendererImpl.h (split by owning file, wave 6), Device, Resources, FrameBuffers, Lights, Shadows (with Sun), Forward,
                     PostProcessing (post-process, mask, LDR bloom, AO, effects), Particles (particles, trails, GPU sprites), Projectors,

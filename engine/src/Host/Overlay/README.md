@@ -2,4 +2,4 @@
 
 Original: none. `Host` is what stands in for the exe's Windows and Direct3D layer, plus our own programs; the status overlay and its text renderer, ours alone and never in the engine's way.
 Namespace: `Host::Overlay`      Folder before: host/overlay
-Holds: 3 files (`Overlay`, `StatusOverlay`, `TextRenderer`). The split of the big files is wave 6 of the facelift (target-structure.md section 11).
+Holds: `StatusOverlay.cpp` (the status overlay's lines and drawing), `BuildInfo.cpp` (the build's commit, its own translation unit so only it recompiles with a new commit), `TextRenderer.h` (the plain text renderer's interface); the renderer itself is the OS's: `MacOS/TextRenderer.mm` (CoreText glyphs, a Metal pipeline). `Overlay.cmake` and `BuildInfo.cmake` are the build files.

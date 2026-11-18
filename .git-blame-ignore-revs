@@ -171,3 +171,5 @@ ce384979e28b495748f3790f09b03a0598559b75
 30ed1d1917e645edc5aa6486a3626cd7ed98a6d3
 # wave 4.10: the readability rewrite of the leftover gamecode files (Steering, HumanPuppet, PuppetActions, SoftCol, PlayerController, HumanPuppetThirdIK, DoorBlocker, C4_Wall, Destructible, Projectile_Base, Projectile_SentFromHand, SFX_ParticuleAutoDestroy, Inspection, TestSupport)
 00524c0d7651a7fe9e155d17462b3895e0811185
+# wave 6a: the readability rewrite of the host (platform layer, app, overlay, debug features, render interface and the Metal renderer)
+cad3341f2aa853342ea78752be03f5a0ec3d9174

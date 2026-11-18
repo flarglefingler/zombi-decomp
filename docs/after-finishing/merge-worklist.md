@@ -1320,6 +1320,8 @@ The host's own merges, for completeness; its splits (`PlayerTool`, `Viewer`, `So
 
 163 source files become 89 files (20 are one-class files that only move or rename).
 
+**Status (6a done, 2026-11-17)**: the host's non-tool folders (`App`, `DebugFeatures`, `Overlay`, `Platform`, `Render` with `Render/Metal`) are merged, moved to the per-OS layout and rewritten ([cleanup-plan.md](cleanup-plan.md) section 12, "Wave 6"; [wave6-platform-layout.md](wave6-platform-layout.md)). Differences from the tables below: the three cmake scripts, `BuildInfo`, `DebugCollision`, `DataFolder`, `MouseLog` and `GpuProfiler` are not merged (each is its own concept or a `cmake -P` script); `FramePool`, the bundle lookup and `bench_stats` went to the platform (`Platform.h`, `Platform/MacOS/`); `StatusOverlay` is one portable file; `RendererImpl.h` is split into `GpuTypes.h`, `Materials.h`, `DrawItem.h` and seven per-pass headers; `Viewer.cpp` (2,667 lines) and `Renderer.mm` (2,024) are documented giants (their long functions changed the compiled code when cut). `Host/Tools` (6.0c, 6.0d) is wave 6b.
+
 Batches (about 50 sources each, cut between groups): **6.0a** (43 sources: the app's plist, `App`, `Bench`, `Main`, `Viewer`, `DebugFeatures`, ...); **6.0b** (44 sources: `AmbientOcclusionBloom`, `BenchSupport`, `Debug`, `Device`, `PostEffects`, `UserInterface`, ...); **6.0c** (43 sources: `Scr`, `Dump`, `GeometryChecks`, `WorldChecks`, `Fire`, `FireChecks`, ...); **6.0d** (33 sources: `MotionCcd`, `MotionChecks`, `MotionPairChecks`, `Physics`, `Checks`, `InputScript`, ...).
 
 Groups (the folder is the target's folder; a file that only moves is not listed):
