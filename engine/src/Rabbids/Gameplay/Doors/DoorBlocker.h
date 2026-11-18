@@ -42,7 +42,7 @@ public:
     explicit DoorBlocker(const reflx::View& values);
 
     // 0x1000B810 on +0x3D8 (the door's init): the door's object
-    void objectSet(OBJ* door) { door_ = door; }
+    void objectSet(OBJ* doorObject) { door_ = doorObject; }
 
     // vt+0x10 (0x1016E250): the callback set up on the door's object (its initial frame), its
     // delegates and text; the run-time flags cleared, the placement asked for (+0x3E4), the hack not
@@ -58,21 +58,22 @@ public:
     // vt+0x48 (0x1016C0C0, the door's update while the player is near): the callback's update, the
     // commode or the planks placed when asked (+0x3E4), and the switch once its use is over (a
     // barricade's generic action and third person then set again); at its end a DRC hack's wait
-    // (hackUpdate). [I] Of the other types' parts only the hack's (stage 4).
+    // (hackUpdate). [I] Every type's part is mirrored (the exit actions of the planks and the bar, the
+    // failure text); the GamePad applications' own screens are not this class's.
     void update(f32 dt);
 
     // 0x1016E060 (the door's late update, 0x10152040): the callback's base, the commode's position
-    // and sight (the door's object's for the others), and its enable: offered (+0x3D4). [I] A
-    // commode's, a key card's and a barricade's.
+    // and sight (the door's object's for the others), and its enable: offered (+0x3D4). [I] Every type's
+    // callback is offered through it (a commode's, a key card's and a barricade's among them).
     void lateUpdate();
 
     // 0x1016CFE0: type 0 never; type 5 when enabled and not restored moved (+0x430); the others
     // when enabled
     bool active() const;
-    bool on() const { return on_; }               // +0x34 m_IsOn
-    i32 type() const { return m_LockType; }        // +0x54 m_LockType
-    i32 enable() const { return m_IsEnable; }        // +0x30 m_IsEnable
-    void enableSet(i32 e) { m_IsEnable = e; }
+    bool on() const { return on_; }              // +0x34 m_IsOn
+    i32 type() const { return m_LockType; }      // +0x54 m_LockType
+    i32 enable() const { return m_IsEnable; }    // +0x30 m_IsEnable
+    void enableSet(i32 enabled) { m_IsEnable = enabled; }
 
     // 0x1016DE20 / 0x1016D600: the bit the save captures and applies for this blocker.
     bool saveUnlocked() const;
@@ -80,13 +81,13 @@ public:
     i32 digicodeUnlockNumber() const { return digicodeUnlockNumber_; }  // +0x68
     void digicodeUnlockNumberSet(i32 number) { digicodeUnlockNumber_ = number; }
     bool useOneTime() const { return m_UseOneTime; }  // +0xFC m_UseOneTime
-    void useOneTimeSet(bool u) { m_UseOneTime = u; }
+    void useOneTimeSet(bool oneTime) { m_UseOneTime = oneTime; }
 
     // +0x3E5: it was switched off once (0x1016DE80); with m_UseOneTime, no prompt any more
     bool usedOnce() const { return usedOnce_; }
 
     // +0x3D4: its prompt is offered (the door's update writes it, 0x10152090)
-    void offeredSet(bool o) { offered_ = o; }
+    void offeredSet(bool isOffered) { offered_ = isOffered; }
     bool offered() const { return offered_; }
 
     // +0x43C / +0x43D: a DRC hack armed and not done (the door's 0x10155DD0)
@@ -143,7 +144,8 @@ public:
 
     // 0x1016DE80: m_IsOn; switched on, the callback's text m_Text_Unlock (and trig_exec_lock run),
     // switched off, +0x3E5 and m_Text_Lock (and trig_exec_unlock run); the visual placed again at
-    // the next update (+0x3E4). [I] The trigger lists aren't run (the trigger system isn't there).
+    // the next update (+0x3E4). [I] The trigger lists run when they have a method (ai::Trigger::hasMethod; the
+    // DLL's own test is not traced).
     void onSet(bool on);
 
     // m_Visual.m_Blocker (+0x38): the bar, plank, padlock or commode object, null for none; the
@@ -184,16 +186,17 @@ private:
     i32 digicodeUnlockNumber_ = -1;
 
     // 0x1016D660 (cb+0x188): may the player use it; a commode's always (+0x444 = 2). [I] The
-    // padlock's, barricade's and digicode's checks (types 3, 4, 9) aren't.
+    // padlock's, barricade's and digicode's checks (types 3, 4, 9) are mirrored too, from the inventory's
+    // quest items.
     bool beginCheck(Player* player);
 
     // 0x1016D960 (cb+0x198, the callback's use): the user kept (+0x3DC), a use to finish (+0x3E1;
     // +0x3E2 cleared); a key card (7) succeeds with the card in the inventory (the GamePad's
     // inventory's count, 0x101F6E30), which is taken off (0x101F94C0), and the reader's sound (the
     // door's 0x1016D2B0: item 0x14, 0x15 refused); the types without a use of their own (0, 5) succeed;
-    // then the prompt hidden (cb vt+0x58(0)). [I] The other types' uses (the GamePad's applications
-    // 6, 0x10, 0x11, 0x1D, 0x1E, the barricade's planks, the hack's test) aren't: their callbacks are
-    // never offered
+    // then the prompt hidden (cb vt+0x58(0)). [I] The other types' uses are mirrored below too
+    // (the GamePad's applications 6, 0x10, 0x11, 0x1D, 0x1E, the barricade's planks, the hack's test); the
+    // lockpick, keypad and mashing screens themselves are the applications', not this class's
     void activation();
 
     // 0x1016C0C0's failure (0x1016CC78): m_Text_FailUnlock shown 1.5 s to the user (the callback's
@@ -228,51 +231,51 @@ private:
     // (OBJ_DuplicatePosSet), applied and rendered
     void damageShow(i32 stage);
 
-    i32 m_IsEnable = 0;            // +0x30 m_IsEnable
-    bool on_ = false;           // +0x34 m_IsOn
-    u32 blockerKey_ = 0;        // +0x38 m_Visual.m_Blocker
-    Gear::Vec3 visualPosition_; // +0x40 m_Visual.m_Position
-    u32 destroyedKey_ = 0;      // +0x4C m_Visual.m_DestroyedBlocker
-    i32 m_LockType = 0;          // +0x54 m_LockType
-    i32 m_InventoryItem = 0;     // +0x58 m_InventoryItem
-    i32 m_CommodeSide = 0;       // +0x5C m_CommodeSide
-    f32 m_CommodeDistance = 0;   // +0x60 m_CommodeDistance
-    f32 m_CommodeSynchroOffset = 0;     // +0x64 m_CommodeSynchroOffset
-    bool m_UseOneTime = false;   // +0xFC m_UseOneTime
-    f32 m_Overtime = 0;          // +0x100 m_Overtime
-    f32 m_OvertimeApplicationDRC = 0;       // +0x104 m_OvertimeApplicationDRC
+    i32 m_IsEnable = 0;                // +0x30 m_IsEnable
+    bool on_ = false;                  // +0x34 m_IsOn
+    u32 blockerKey_ = 0;               // +0x38 m_Visual.m_Blocker
+    Gear::Vec3 visualPosition_;        // +0x40 m_Visual.m_Position
+    u32 destroyedKey_ = 0;             // +0x4C m_Visual.m_DestroyedBlocker
+    i32 m_LockType = 0;                // +0x54 m_LockType
+    i32 m_InventoryItem = 0;           // +0x58 m_InventoryItem
+    i32 m_CommodeSide = 0;             // +0x5C m_CommodeSide
+    f32 m_CommodeDistance = 0;         // +0x60 m_CommodeDistance
+    f32 m_CommodeSynchroOffset = 0;    // +0x64 m_CommodeSynchroOffset
+    bool m_UseOneTime = false;         // +0xFC m_UseOneTime
+    f32 m_Overtime = 0;                // +0x100 m_Overtime
+    f32 m_OvertimeApplicationDRC = 0;  // +0x104 m_OvertimeApplicationDRC
 
     // +0x108 m_LockUnlockCallback (its delegates point at this lock: the door's m_Locks isn't
     // resized after its constructor)
     std::unique_ptr<InteractiveCallback> callback_;
-    StringStruct m_Text_Lock;     // +0x378 m_Text_Lock
+    StringStruct m_Text_Lock;        // +0x378 m_Text_Lock
     StringStruct m_Text_FailUnlock;  // +0x38C m_Text_FailUnlock (its rank +0x398)
-    StringStruct m_Text_Unlock;   // +0x3A0 m_Text_Unlock
-    OBJ* door_ = nullptr;    // +0x3D8
+    StringStruct m_Text_Unlock;      // +0x3A0 m_Text_Unlock
+    OBJ* door_ = nullptr;            // +0x3D8
 
     // +0x3DC: the user its activation keeps (0x1016D960, the callback's +0xA8); a commode's push
     // doesn't activate it: null, so its switch-off's open (useEnd) is the door's own opener's
     Player* user_ = nullptr;
-    bool offered_ = false;      // +0x3D4
-    bool succeeded_ = false;    // +0x3D5: the last use succeeded
-    bool used_ = false;         // +0x3E1: a use to finish (the switch once the callback isn't in use)
-    bool f3E2_ = false;         // +0x3E2: the use's GamePad step done (types 3, 4, 6, 9's)
-    bool appClosed_ = false;    // +0x3E0: the GamePad application's second flag (its +0xBC)
-    bool f3E3_ = false;         // +0x3E3
-    bool placePending_ = true;  // +0x3E4: the visual placed at the next update
-    bool usedOnce_ = false;     // +0x3E5
-    bool initialOn_ = false;    // +0x3E6: m_IsOn at init
-    i32 damageStage_ = 0;       // +0x3F8: the boards' stage (not reset by the init)
-    f32 damageBase_ = 0;        // +0x3FC: the door's damage when nailed
-    i32 m_AnimToPlay = 0;        // +0x400: the callback's m_AnimToPlay at init (vt+0xB0)
-    Gear::Vec3 onPosition_;     // +0x418
-    Gear::Vec3 offPosition_;    // +0x424
+    bool offered_ = false;              // +0x3D4
+    bool succeeded_ = false;            // +0x3D5: the last use succeeded
+    bool used_ = false;                 // +0x3E1: a use to finish (the switch once the callback isn't in use)
+    bool applicationStepDone_ = false;  // +0x3E2: the use's GamePad step done (types 3, 4, 6, 9's)
+    bool appClosed_ = false;            // +0x3E0: the GamePad application's second flag (its +0xBC)
+    bool applicationUsed_ = false;      // +0x3E3: the use went through a GamePad application (set by the activation)
+    bool placePending_ = true;          // +0x3E4: the visual placed at the next update
+    bool usedOnce_ = false;             // +0x3E5
+    bool initialOn_ = false;            // +0x3E6: m_IsOn at init
+    i32 damageStage_ = 0;               // +0x3F8: the boards' stage (not reset by the init)
+    f32 damageBase_ = 0;                // +0x3FC: the door's damage when nailed
+    i32 m_AnimToPlay = 0;               // +0x400: the callback's m_AnimToPlay at init (vt+0xB0)
+    Gear::Vec3 onPosition_;             // +0x418
+    Gear::Vec3 offPosition_;            // +0x424
 
     // +0x430: a type 5 a save restored as moved from its initial state (0x101BDFA0 -> 0x10156330 ->
     // 0x1016D600: not active, its m_DestroyedBlocker shown in its place), set by saveUnlockedRestore.
     bool restoredMoved_ = false;
-    Door* door() const;         // +0x434: the door's AI (0x100A6800 on +0x3D8)
-    u32 tries_ = 0;             // +0x444: 2 at a begin, counting down by the updates
+    Door* door() const;  // +0x434: the door's AI (0x100A6800 on +0x3D8)
+    u32 tries_ = 0;      // +0x444: 2 at a begin, counting down by the updates
 
     // 0x1016C0C0's end: an armed hack not done counts its wait down (by dt, at most what's left); at
     // its end the Prepper's test (m_PrepperHack_trigTest's run when it has a method, else the door's
@@ -281,15 +284,17 @@ private:
 
     std::vector<ai::Trigger> lockExec_;    // +0x3B4 trig_exec_lock
     std::vector<ai::Trigger> unlockExec_;  // +0x3C4 trig_exec_unlock
-    ai::Trigger m_PrepperHack_trigTest;   // +0x70 m_PrepperHack_trigTest
-    i32 m_PrepperHack_dialogInit = -1;    // +0xF0 m_PrepperHack_dialogInit
-    i32 m_PrepperHack_dialogEnd = -1;     // +0xF4 m_PrepperHack_dialogEnd
-    f32 hackWait_ = -1.0f;              // +0x438
-    f32 hackTime_ = 0.0f;               // +0x440
-    bool hackArmed_ = false, hackDone_ = false;  // +0x43C, +0x43D
-    mutable OBJ* blocker_ = nullptr;    // m_Visual.m_Blocker's object, once resolved
-    mutable OBJ* destroyed_ = nullptr;  // m_Visual.m_DestroyedBlocker's
-    mutable bool blockerResolved_ = false, destroyedResolved_ = false;
+    ai::Trigger m_PrepperHack_trigTest;    // +0x70 m_PrepperHack_trigTest
+    i32 m_PrepperHack_dialogInit = -1;     // +0xF0 m_PrepperHack_dialogInit
+    i32 m_PrepperHack_dialogEnd = -1;      // +0xF4 m_PrepperHack_dialogEnd
+    f32 hackWait_ = -1.0f;                 // +0x438
+    f32 hackTime_ = 0.0f;                  // +0x440
+    bool hackArmed_ = false;               // +0x43C
+    bool hackDone_ = false;                // +0x43D
+    mutable OBJ* blocker_ = nullptr;       // m_Visual.m_Blocker's object, once resolved
+    mutable OBJ* destroyed_ = nullptr;     // m_Visual.m_DestroyedBlocker's
+    mutable bool blockerResolved_ = false;
+    mutable bool destroyedResolved_ = false;
 };
 
 }  // namespace Rabbids

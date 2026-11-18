@@ -118,7 +118,7 @@ Five sites per kind:
 - `Rabbids/UserInterface/GamePad/DRCApplication.cpp:263` (Rabbids/UserInterface): `-1,    -1,    0xF0, 0xF1, 0xEB, 0xED,  0xF2,  0xF3,  0xEC,  0x112,`
 - `Rabbids/Bunnies/BaseEnemy_Puppet.cpp:126` (Rabbids/Bunnies): `return HitActionMap::get().find(key, &generic) ? generic : 0x80000;`
 - `Rabbids/Save/Records/RecordsWorld.cpp:240` (Rabbids/Save): `{"", reflx::hashName(""), 0x00201002, 0x00000000, 32},`
-- `Rabbids/Player/PlayerController/PlayerControllerWeapon.cpp:61` (Rabbids/Player): `drcFire = in->menuHeld(0x10B);`
+- `Rabbids/Player/PlayerController/PlayerControllerWeapon.cpp:102` (Rabbids/Player): `drcFire = in->menuHeld(0x10B);`
 - `Rabbids/Gameplay/Interactive/SafeHouseStations.cpp:63` (Rabbids/Gameplay): `m_UseCCTVCallback.genericActionSet(0x1000011);`
 
 **decompiler names** (371); five sites, from the five families with the most:

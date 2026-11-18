@@ -1,68 +1,51 @@
-// Tools only, not in the original DLL: the fixtures of the game flow: script calls, the developer menu's keys, the save service, the test switches, the missions
-// (Abi/Inspection.h; Inspection/Tools.h is the class they are members of). Test fixtures: they set state for the check scripts.
+// Tools only, not in the original DLL: the fixtures of the game flow: a level script's method call and a sequencer's
+// triggers, the developer menu's keys, the save service (start, step, continue, the test switches that mark chickens,
+// the survival mode, a sequence or an activator as done), an area change, a bed, the missions' execs, the subtitles,
+// the profile and a discovered shortcut.
+// (Abi/Inspection.h; Inspection/Tools.h is the class they are members of.)
+// Test fixtures: they set state for the check scripts.
 
 #include "Rabbids/Inspection/Tools.h"
 
-#include <algorithm>
 #include <array>
-#include "Rabbids/Gameplay/Traversal/MovementAreas.h"
-#include "Rabbids/Gameplay/Hazards/Traps.h"
-#include "Rabbids/Gameplay/Hazards/C4_Wall.h"
-#include "Rabbids/Gameplay/MountedWeapon.h"
-#include "Rabbids/Gameplay/Hazards/Destructible.h"
-#include "Rabbids/Weapons/Projectiles/Effect_Explosion.h"
-#include <cstdio>
 #include <cstring>
-#include <cstdlib>
-#include <string>
+
 #include "Abi/Inspection.h"
-#include "Rabbids/UserInterface/GamePad/AppDoorPicking.h"
-#include "Rabbids/UserInterface/GamePad/APPDigicode.h"
-#include "Rabbids/Managers/AIManager.h"
-#include "Rabbids/Weapons/AimingHelper.h"
-#include "Rabbids/Bunnies/Spawning/AI_Spawner_Template.h"
-#include "Rabbids/Behaviours/Zombies/ZombiePathMove.h"
-#include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
-#include "Rabbids/Bunnies/BunnyPuppet/BunnyPuppet.h"
-#include "Rabbids/Library/Library.h"
-#include "Rabbids/Triggers/Sequencer_LD.h"
-#include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
-#include "Rabbids/UserInterface/GamePad/APP_CCTV.h"
-#include "Rabbids/UserInterface/GamePad/MacroMap/APPMacroMap.h"
-#include "Rabbids/UserInterface/GamePad/APPQuestItems.h"
-#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
-#include "Rabbids/Puppet/Outfits/CharactersCyclingManager.h"
-#include "Rabbids/Bunnies/EnemyManager.h"
-#include "Rabbids/Bunnies/InterestManager.h"
-#include "Rabbids/Puppet/Outfits/Shape_Manager.h"
-#include "Rabbids/Effects/WeatherManager.h"
-#include "Rabbids/Gameplay/Loot/RessourcesManager.h"
-#include "Rabbids/Gameplay/Doors/Door.h"
-#include "Rabbids/Flow/Universe.h"
-#include "Rabbids/UserInterface/Menus/DeveloperMenus.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
-#include "Rabbids/Bunnies/Spawning/PlayerZombieSpawner.h"
-#include "Rabbids/Save/SaveManager/SaveManager.h"
-#include "Rabbids/Gameplay/Interactive/SafeHouseStations.h"
-#include "Rabbids/UserInterface/GamePad/Workbench/APPWorkbench.h"
-#include "Rabbids/Gameplay/Loot/AI_InteractiveObjectCallback.h"
-#include "Rabbids/Gameplay/Loot/PickableObject.h"
-#include "Rabbids/Managers/GameManager.h"
-#include "Rabbids/UserInterface/Hud/Hud.h"
-#include "Rabbids/UserInterface/Hud/HudElement.h"
-#include "Rabbids/Library/MsvcRuntime.h"
-#include "Rabbids/Effects/SFXManager.h"
 #include "Rabbids/Flow/Missions/MissionManager.h"
-#include "Rabbids/Camera/CAM_PlayableActorCamera.h"
-#include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
-#include "Rabbids/Player/HumanPuppetThird/HumanPuppetThird.h"
+#include "Rabbids/Flow/Universe.h"
+#include "Rabbids/Gameplay/Interactive/SafeHouseStations.h"
+#include "Rabbids/Library/Library.h"
+#include "Rabbids/Library/MsvcRuntime.h"
+#include "Rabbids/Managers/AIManager.h"
+#include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
-#include "Rabbids/Weapons/Projectiles/Effect_Base.h"
-#include "Rabbids/Weapons/Projectiles/Projectile_Base.h"
-#include "Rabbids/Weapons/Weapon_Puppet.h"
+#include "Rabbids/Save/SaveManager/SaveManager.h"
+#include "Rabbids/Triggers/Sequencer_LD.h"
+#include "Rabbids/UserInterface/GamePad/APPDigicode.h"
+#include "Rabbids/UserInterface/GamePad/AppDoorPicking.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
+#include "Rabbids/UserInterface/GamePad/Workbench/APPWorkbench.h"
+#include "Rabbids/UserInterface/Menus/DeveloperMenus.h"
 
 namespace Rabbids::Inspection {
+
+namespace {
+
+// The component class of an object's AI instances (OBJ_MDFGet's `type`, Abi/AiFunctionTable.h: 69 AI).
+constexpr i64 kAiModifierClass = 0x45;
+
+// The SCR stock a script method is called with (Trigger.h: 0x841960): its size, its class hash and where it keeps the
+// object word of the stock's object (the four object words start at +0x28, as the trigger tests read them).
+constexpr size_t kScrStockSize = 0x8c;
+constexpr u32 kScrStockClassHash = 0xA423B612u;
+constexpr size_t kScrStockObjectOffset = 0x28;
+
+// The load mode of an area change by the tools (rabbids::SynchroLoading's, GameFlow::levelChange: modes 5 and 6).
+constexpr i32 kAreaChangeLoadMode = 6;
+
+}  // namespace
 
 i32 Tools::scriptMethodCall(OBJ* object, const char* className, i32 rank, const char* method, u32 argument,
                             u32 argument1, OBJ* stockObject) {
@@ -71,25 +54,25 @@ i32 Tools::scriptMethodCall(OBJ* object, const char* className, i32 rank, const 
     const u32 classId = reflx::hashName(className);
     MDF* modifier = nullptr;
     for (i64 i = 0, found = 0; !modifier; i++) {
-        MDF* m = g_AIFunctionTable->OBJ_MDFGet(object, 0x45, i);
-        if (!m) break;
-        const char* name = g_ai_EngineInterface->modelClassNameGet(m);
-        if (name && reflx::hashName(name) == classId && found++ == rank) modifier = m;
+        MDF* candidate = g_AIFunctionTable->OBJ_MDFGet(object, kAiModifierClass, i);
+        if (!candidate) break;
+        const char* name = g_ai_EngineInterface->modelClassNameGet(candidate);
+        if (name && reflx::hashName(name) == classId && found++ == rank) modifier = candidate;
     }
 
     ai::Model* instance = modifier ? g_ai_EngineInterface->modelGet(modifier) : nullptr;
     if (!instance) return -2;
     const reflx::Method* record = g_reflx_ClassRegistratorInterface->methodGet(classId, reflx::hashName(method));
     if (!record) return -3;
-    std::array<u8, 0x8c> stock{};
+    std::array<u8, kScrStockSize> stock{};
     std::memcpy(stock.data(), &argument, sizeof(argument));
     std::memcpy(stock.data() + sizeof(argument), &argument1, sizeof(argument1));
     if (stockObject) {
         const u32 word = g_ai_EngineInterface->scrObjectWordGet(stockObject);  // the SCR object word at +0x28
-        std::memcpy(stock.data() + 0x28, &word, sizeof(word));
+        std::memcpy(stock.data() + kScrStockObjectOffset, &word, sizeof(word));
     }
 
-    const reflx::MethodParams params{stock.data(), u32(stock.size()), 0xA423B612u, false};
+    const reflx::MethodParams params{stock.data(), u32(stock.size()), kScrStockClassHash, false};
     return record->function(instance, &params);
 }
 
@@ -119,21 +102,21 @@ void Tools::debugMenuKey(i32 button) {
 }
 
 void Tools::saveServiceStart() {
-    if (Universe* u = Universe::instance()) u->saves().activate();
+    if (Universe* universe = Universe::instance()) universe->saves().activate();
 }
 
 void Tools::saveServiceStep() {
-    if (Universe* u = Universe::instance()) u->saves().update();
+    if (Universe* universe = Universe::instance()) universe->saves().update();
 }
 
 bool Tools::saveServiceReady() {
-    Universe* u = Universe::instance();
-    return u && u->saves().listed() && !u->saves().busy();
+    Universe* universe = Universe::instance();
+    return universe && universe->saves().listed() && !universe->saves().busy();
 }
 
 bool Tools::saveContinue(u32 slot) {
-    Universe* u = Universe::instance();
-    return u && u->saves().continueLoad(slot);
+    Universe* universe = Universe::instance();
+    return universe && universe->saves().continueLoad(slot);
 }
 
 void Tools::testChickenSet(bool on) {
@@ -153,14 +136,14 @@ void Tools::testActivatorDone(i32 map, u32 eventKey) {
 }
 
 void Tools::testMissionPlayerTake() {
-    if (MissionManager* mm = MissionManager::instance()) mm->testPlayerTake();
+    if (MissionManager* missionManager = MissionManager::instance()) missionManager->testPlayerTake();
 }
 
 bool Tools::testAreaChange(u32 state, i32 mapId) {
     Universe* universe = Universe::instance();
-    if (!universe || universe->gameFlow().current() != 0x14) return false;
+    if (!universe || universe->gameFlow().current() != GameFlow::kPlay) return false;
     if (!universe->gameFlow().lifeEnded()) universe->saves().snapshot();
-    universe->gameFlow().levelChange(state, mapId, 6, true);
+    universe->gameFlow().levelChange(state, mapId, kAreaChangeLoadMode, true);
 
     return true;
 }
@@ -168,47 +151,48 @@ bool Tools::testAreaChange(u32 state, i32 mapId) {
 bool Tools::bedUse(u32 objectKey) {
     OBJ* object = g_ai_EngineInterface ? g_ai_EngineInterface->levelObjectGet(objectKey) : nullptr;
     InteractiveBed* bed = object ? instanceOf<InteractiveBed>(object) : nullptr;
-    PlayerManager* pm = PlayerManager::instance();
+    PlayerManager* playerManager = PlayerManager::instance();
 
-    return bed && pm && bed->useForCheck(pm->slot(0));
+    return bed && playerManager && bed->useForCheck(playerManager->slot(0));
 }
 
 bool Tools::missionAct(i32 action, i32 mission, i32 objective) {
     // The exec bodies' checks (Rabbids/Triggers/TriggerExec.cpp) and calls
-    MissionManager* mm = MissionManager::instance();
-    if (!mm) return false;
+    MissionManager* missionManager = MissionManager::instance();
+    if (!missionManager) return false;
     switch (action) {
-        case 0:
-            return mm->objective(mission, objective) && mm->activate(mission, objective);
-        case 1:
-            return mm->objective(mission, objective) && mm->hasPlayer() && mm->validate(mission, objective);
-        case 2:
-            return mm->missionSilence(mission);
-        case 3:
-            return mm->objectiveSilence(mission, objective);
-        case 4:
-            return mm->reset(mission);
+        case 0:  // activates the objective (Exec_ActivateMissionObjective, 0x1001E570)
+            return missionManager->objective(mission, objective) && missionManager->activate(mission, objective);
+        case 1:  // validates the objective (0x10023F50)
+            return missionManager->objective(mission, objective) && missionManager->hasPlayer() &&
+                   missionManager->validate(mission, objective);
+        case 2:  // validates the mission in silence (0x10023EE0)
+            return missionManager->missionSilence(mission);
+        case 3:  // validates the objective in silence (0x10023FF0)
+            return missionManager->objectiveSilence(mission, objective);
+        case 4:  // resets the mission (0x10021EC0)
+            return missionManager->reset(mission);
         default:
             return false;
     }
 }
 
 bool Tools::subtitlesShow(bool show) {
-    Universe* u = Universe::instance();
-    if (!u) return false;
-    u->subtitlesOffSet(!show);
+    Universe* universe = Universe::instance();
+    if (!universe) return false;
+    universe->subtitlesOffSet(!show);
     return true;
 }
 
 bool Tools::profileSelect(bool rebirth) {
-    Universe* u = Universe::instance();
-    return u && u->saves().testProfileSelect(rebirth);
+    Universe* universe = Universe::instance();
+    return universe && universe->saves().testProfileSelect(rebirth);
 }
 
 bool Tools::shortcutDiscover(i32 shortcutId) {
-    GameManager* gm = GameManager::instance();
-    if (!gm) return false;
-    gm->shortcutDiscover(shortcutId);  // 0x101B38D0
+    GameManager* gameManager = GameManager::instance();
+    if (!gameManager) return false;
+    gameManager->shortcutDiscover(shortcutId);  // 0x101B38D0
     return true;
 }
 

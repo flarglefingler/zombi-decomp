@@ -25,12 +25,15 @@ class Weapon_Entity;
 // +0x30, which 0x1004D4E0 leaves as the stack had them, are 0 here: the spit's paf doesn't read
 // them (docs/gameplay/zombie_types.md 5.3)
 struct ProjectileAttack {
+    // DAT_10362500: the spitter's +0x20 (stored at +0x1A0; none of the projectile classes reads it)
+    static constexpr u32 kSpitterF20 = 0x3063305Au;
+
     MathCurve* damageCurve = nullptr;  // +0x1C
-    u32 f20 = 0x3063305Au;                   // +0x20
-    f32 damageBonus = 0;                     // +0x24
-    f32 reduction = 0;                       // +0x2C
-    f32 impulse = 0;                         // +0x30
-    f32 damage = 0;                          // +0x40
+    u32 f20 = kSpitterF20;             // +0x20
+    f32 damageBonus = 0;               // +0x24
+    f32 reduction = 0;                 // +0x2C
+    f32 impulse = 0;                   // +0x30
+    f32 damage = 0;                    // +0x40
 };
 
 class Projectile_Base : public ai::Model {
@@ -127,13 +130,13 @@ protected:
     // applied and rendered
     void impactEffectSpawn();
     bool inWater() const;  // 0x10044CC0: MOTION floating zone, else a water-mask ray
-    static void eventRecord(const Event& e);
+    static void eventRecord(const Event& event);
 
     // The reflected fields (0x10045C80)
     MathCurve* m_ProjectileSpeed_ByLifeTime = nullptr;  // +0x60 m_ProjectileSpeed_ByLifeTime
-    u32 m_ProjectileVisual = 0;                              // +0x68 m_ProjectileVisual (an object's key)
-    bool m_AutomaticDesactivateAtSpawnEffect = false;       // +0x70 m_AutomaticDesactivateAtSpawnEffect
-    bool m_AutoDeleteByEffect = false;             // +0x71 m_AutoDeleteByEffect
+    u32 m_ProjectileVisual = 0;                         // +0x68 m_ProjectileVisual (an object's key)
+    bool m_AutomaticDesactivateAtSpawnEffect = false;   // +0x70 m_AutomaticDesactivateAtSpawnEffect
+    bool m_AutoDeleteByEffect = false;                  // +0x71 m_AutoDeleteByEffect
     struct ImpactStimulus {
         i32 type = 0;
         f32 timer = 0;
@@ -146,33 +149,34 @@ protected:
     // +0x84 m_ListStimulus_Start: no reader in these projectile classes (firearms.md 8.5).
 
     // State
-    StateMachine machine_;                 // +0x34
-    OBJ* visualObject_ = nullptr;          // +0x68's copy (FUN_1000B810's reference)
-    MDF* soundKit_ = nullptr;              // +0x94
-    SoundKitPlayer flightSounds_;         // +0x98
-    SoundInstanceList flightLoop_;        // +0xDC
-    OBJ* effect_ = nullptr;                // +0x104: the impact effect's template
-    f32 speed_ = 0;                           // +0x108
-    f32 lifeMax_ = 0;                         // +0x10C: the speed curve's last x
-    f32 life_ = 0;                            // +0x110
-    Gear::Vec3 launchDir_;                    // +0x114
-    Gear::Vec3 dir_;                          // +0x120
-    Gear::Vec3 start_;                        // +0x12C
-    f32 travelled2_ = 0;                      // +0x144
-    f32 distanceMax_ = 1;                     // +0x148: the damage curve's last x
-    i32 weaponType_ = 0;                      // +0x14C (+0x1F4)
+    StateMachine machine_;                              // +0x34
+    OBJ* visualObject_ = nullptr;                       // +0x68's copy (FUN_1000B810's reference)
+    MDF* soundKit_ = nullptr;                           // +0x94
+    SoundKitPlayer flightSounds_;                       // +0x98
+    SoundInstanceList flightLoop_;                      // +0xDC
+    OBJ* effect_ = nullptr;                             // +0x104: the impact effect's template
+    f32 speed_ = 0;                                     // +0x108
+    f32 lifeMax_ = 0;                                   // +0x10C: the speed curve's last x
+    f32 life_ = 0;                                      // +0x110
+    Gear::Vec3 launchDir_;                              // +0x114
+    Gear::Vec3 dir_;                                    // +0x120
+    Gear::Vec3 start_;                                  // +0x12C
+    f32 travelled2_ = 0;                                // +0x144
+    f32 distanceMax_ = 1;                               // +0x148: the damage curve's last x
+    i32 weaponType_ = 0;                                // +0x14C (+0x1F4)
     Gear::Mat4 weaponMatrix_ = Gear::Mat4::identity();  // +0x150: the weapon's object's
-    Entity* owner_ = nullptr;                 // +0x190
-    u32 projectileType_ = 0;                  // +0x194
-    MathCurve* damageCurve_ = nullptr;  // +0x19C
-    WeaponPafRecord record_;               // +0x1A4
-    OBJ* ignored_ = nullptr;               // the weapon's +0x4D0 (the holder's first-person puppet); +0x220
-    u32 attackF20_ = 0;                       // +0x1A0 (the attack's +0x20)
-    Gear::Vec3 velocity_;                     // +0x138: a launch by an actor's
-    f32 damage_ = 0;                          // +0x210
-    f32 reduction_ = 0;                       // +0x214
-    f32 damage2_ = 0;                         // +0x218
-    f32 impulse_ = 0;                         // +0x21C
+    Entity* owner_ = nullptr;                           // +0x190
+    u32 projectileType_ = 0;                            // +0x194
+    MathCurve* damageCurve_ = nullptr;                  // +0x19C
+    WeaponPafRecord record_;                            // +0x1A4
+    // the weapon's +0x4D0 (the holder's first-person puppet); +0x220
+    OBJ* ignored_ = nullptr;
+    u32 attackF20_ = 0;                                 // +0x1A0 (the attack's +0x20)
+    Gear::Vec3 velocity_;                               // +0x138: a launch by an actor's
+    f32 damage_ = 0;                                    // +0x210
+    f32 reduction_ = 0;                                 // +0x214
+    f32 damage2_ = 0;                                   // +0x218
+    f32 impulse_ = 0;                                   // +0x21C
 };
 
 }  // namespace Rabbids

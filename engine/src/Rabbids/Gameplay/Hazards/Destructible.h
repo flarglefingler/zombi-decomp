@@ -21,7 +21,7 @@ namespace Rabbids {
 class GPE_Destructible : public Entity {
 public:
     static constexpr const char* kClassName = "rabbids::GPE_Destructible";
-    explicit GPE_Destructible(const reflx::View& v) : GPE_Destructible(v, kClassName) {}
+    explicit GPE_Destructible(const reflx::View& values) : GPE_Destructible(values, kClassName) {}
     void reset() override;
 
     // +0x1B8/+0x1C0: the owner delegate invoked by 0x1013FD60.
@@ -31,11 +31,14 @@ public:
     void start() override;
 
     // vt+0xD0 (0x1013FD50): every weapon but the boots (9)
-    bool hittableBy(i32 weapon) const override { return weapon != 9; }
+    bool hittableBy(i32 weapon) const override { return weapon != kWeaponTypeBoots; }
 
 protected:
-    GPE_Destructible(const reflx::View& v, const char* name);
-    i32 rank() const override { return 30; }
+    static constexpr i32 kWeaponTypeBoots = 9;  // the boots: the only weapon type that cannot hit it (0x1013FD50)
+    static constexpr i32 kApplyRank = 30;       // the apply and render rank its reset sets (vt+0xC4)
+
+    GPE_Destructible(const reflx::View& values, const char* name);
+    i32 rank() const override { return kApplyRank; }
     void update1(f32 dt) override { entityUpdate(dt); }  // 0x1025B790
 
     // 0x1013FDC0: m_DamageEffectAtDestruction copied at the object, its Z turned to the ground
@@ -56,7 +59,7 @@ protected:
 class GPE_Destructible_Gen final : public GPE_Destructible {
 public:
     static constexpr const char* kClassName = "rabbids::GPE_Destructible_Gen";
-    explicit GPE_Destructible_Gen(const reflx::View& v);
+    explicit GPE_Destructible_Gen(const reflx::View& values);
     ~GPE_Destructible_Gen() override;
 
     // vt+0x10 (0x101434C0)
@@ -70,7 +73,7 @@ public:
     static void methodsRegister();
 
     // TrigExec_ObjectDestroy (0x10142930)
-    i32 scriptDestroy(const reflx::View& v);
+    i32 scriptDestroy(const reflx::View& parameters);
 
     // TrigExec_StopText (0x101433B0): the kick prompt's switch (+0x6D5) off
     void stopText() { kickPrompt_ = false; }
@@ -80,9 +83,9 @@ public:
 
     // TrigTest_Paf (0x101433E0): hit since the last test (+0x6B4), cleared
     bool takePaf() {
-        const bool p = paffed_;
+        const bool wasPaffed = paffed_;
         paffed_ = false;
-        return p;
+        return wasPaffed;
     }
 
     // TrigTest_PafThreshold (0x10143400): the health below m_Threshold percent of the total (at or
@@ -97,9 +100,15 @@ protected:
     void update1(f32 dt) override;
 
 private:
+    // state_ (+0x6D8)
+    static constexpr i32 kStateIdle = 0;         // standing
+    static constexpr i32 kStateHit = 1;          // hit: the force tests run, the hit timer counts down
+    static constexpr i32 kStateDestruction = 2;  // out of health: the delay, then the destruction
+    static constexpr i32 kStateRemoval = 3;      // the object is removed once its action is over
+
     // CB_Paf (0x10141DD0)
-    static void onPaf(ai::Model* m, const DamageInfo& p);
-    bool accepts(const DamageInfo& p) const;
+    static void onPaf(ai::Model* listener, const DamageInfo& paf);
+    bool accepts(const DamageInfo& paf) const;
 
     // 0x10142630: the action by the state (on a hit, its destruction, a hit after it)
     void hitAnimation();
@@ -118,21 +127,21 @@ private:
     void transmitPaf(); // 0x10142930's i_transmit_paf part
 
     // The reflected fields (0x10143740)
-    f32 m_TotalHitPoints = 0;                // +0x1C8 m_TotalHitPoints
+    f32 m_TotalHitPoints = 0;                       // +0x1C8 m_TotalHitPoints
     f32 m_CurrentHitPoints = 0;                     // +0x1CC m_CurrentHitPoints
-    f32 m_DelayBeforeDestruction = 0;                  // +0x1D0 m_DelayBeforeDestruction (counted down in place)
-    f32 m_DamageThreshold = 0;              // +0x1D4 m_DamageThreshold
+    f32 m_DelayBeforeDestruction = 0;               // +0x1D0 m_DelayBeforeDestruction (counted down in place)
+    f32 m_DamageThreshold = 0;                      // +0x1D4 m_DamageThreshold
     bool m_LooseHealthAutomatically = false;        // +0x1D8 m_LooseHealthAutomatically
-    f32 m_DamagePerSecond = 0;        // +0x1DC m_DamagePerSecond
-    std::vector<ai::Trigger> firstTriggers_;  // +0x1E0 trigger_OnFirstPaf
-    i32 m_ReactPafType = -1;             // +0x1F0 m_ReactPafType
-    std::vector<i32> m_ExcludedReactPafType;      // +0x1F4 m_ExcludedReactPafType
-    i32 idleSound_ = -1;             // +0x204 Sound_Idle
-    u32 idleEffect_ = 0;             // +0x208 m_VFX_Idle
-    u32 impactEffect_ = 0;           // +0x210 m_VFX_IdleAtImpact
-    ai::Trigger force1_;             // +0x218 trig_forceDestruction1
-    i32 logicalTest_ = 0;            // +0x298 i_logicalTest (0 or, else and)
-    ai::Trigger force2_;             // +0x2A0 trig_forceDestruction2
+    f32 m_DamagePerSecond = 0;                      // +0x1DC m_DamagePerSecond
+    std::vector<ai::Trigger> firstTriggers_;        // +0x1E0 trigger_OnFirstPaf
+    i32 m_ReactPafType = -1;                        // +0x1F0 m_ReactPafType
+    std::vector<i32> m_ExcludedReactPafType;        // +0x1F4 m_ExcludedReactPafType
+    i32 idleSound_ = -1;                            // +0x204 Sound_Idle
+    u32 idleEffect_ = 0;                            // +0x208 m_VFX_Idle
+    u32 impactEffect_ = 0;                          // +0x210 m_VFX_IdleAtImpact
+    ai::Trigger force1_;                            // +0x218 trig_forceDestruction1
+    i32 logicalTest_ = 0;                           // +0x298 i_logicalTest (0 or, else and)
+    ai::Trigger force2_;                            // +0x2A0 trig_forceDestruction2
     std::vector<ai::Trigger> destructionTriggers_;  // +0x320 trig_onDestruction (six)
     std::vector<i32> onPafAnimations_;              // +0x620 animation_OnPaf
     std::vector<ai::Trigger> pafTriggers_;          // +0x630 trigger_OnPaf
@@ -151,24 +160,24 @@ private:
     // +0x688: the last hit's sender when it's a player (type 0x15). [I] Held through the Entity's
     // handle where the DLL keeps the pointer (T204)
     EntityHandle attacker_;
-    DamageInfo lastPaf_;                    // +0x694..+0x6B0: its type, position, direction (normalised), damage
-    MDF* pafTarget_ = nullptr;       // CB_Paf's modifier
-    bool paffed_ = false;               // +0x6B4
-    bool depleted_ = false;             // +0x6B5
-    bool destroyed_ = false;            // +0x6B6
+    DamageInfo lastPaf_;  // +0x694..+0x6B0: its type, position, direction (normalised), damage
+    MDF* pafTarget_ = nullptr;  // CB_Paf's modifier
+    bool paffed_ = false;  // +0x6B4
+    bool depleted_ = false;  // +0x6B5
+    bool destroyed_ = false;  // +0x6B6
     bool destructionFeedback_ = false;  // +0x6B7
-    f32 hitTimer_ = -1;                 // +0x6C0
-    bool removeAfterAction_ = false;    // +0x6C4: TrigExec_ObjectDestroy's o_mode 0
-    f32 leakTimer_ = 0;                 // +0x6C8
-    bool firstHit_ = false;             // +0x6CC
-    bool idlePending_ = true;           // +0x6CD: Sound_Idle played once, at the first update
-    OBJRef* idleFx_ = nullptr;       // +0x6D0: m_VFX_Idle's copy
-    bool kickShown_ = false;            // +0x6D4
-    bool kickPrompt_ = true;            // +0x6D5
-    i32 state_ = 0;                     // +0x6D8: 0 idle, 1 hit (the force tests), 2 destruction, 3 removal
-    SoundKitPlayer sounds_;          // (0x10039B30 with the object, at the reset)
-    SoundInstanceList hitSounds_{{0}, 0};          // +0x794
-    SoundInstanceList idleSounds_{{0}, 0};         // +0x7A8
+    f32 hitTimer_ = -1;  // +0x6C0
+    bool removeAfterAction_ = false;  // +0x6C4: TrigExec_ObjectDestroy's o_mode 0
+    f32 leakTimer_ = 0;  // +0x6C8
+    bool firstHit_ = false;  // +0x6CC
+    bool idlePending_ = true;  // +0x6CD: Sound_Idle played once, at the first update
+    OBJRef* idleFx_ = nullptr;  // +0x6D0: m_VFX_Idle's copy
+    bool kickShown_ = false;  // +0x6D4
+    bool kickPrompt_ = true;  // +0x6D5
+    i32 state_ = kStateIdle;  // +0x6D8: 0 idle, 1 hit (the force tests), 2 destruction, 3 removal
+    SoundKitPlayer sounds_;  // (0x10039B30 with the object, at the reset)
+    SoundInstanceList hitSounds_{{0}, 0};  // +0x794
+    SoundInstanceList idleSounds_{{0}, 0};  // +0x7A8
     SoundInstanceList destructionSounds_{{0}, 0};  // +0x7BC (untracked from the reset)
 };
 

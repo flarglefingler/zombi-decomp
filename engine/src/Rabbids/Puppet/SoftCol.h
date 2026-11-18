@@ -41,23 +41,24 @@ public:
     void excludedSet(u32 set, u32 clear) { excluded_ = (excluded_ & ~clear) | set; }
 
     // The survivors' puppets' takeover (0x10072850): another's excluded bits (+0x10)
-    void excludedCopy(const SoftCol& o) { excluded_ = o.excluded_; }
+    void excludedCopy(const SoftCol& other) { excluded_ = other.excluded_; }
 
     // 0x10012D00(out, dt, scale): the push (a direction times the curve's speed, clamped to the
     // curve at 0; vertical (0, 0, 2) when a zone with custom bit 8 is within 45° in front)
     Gear::Vec3 compute(f32 scale);
+
     bool pushed() const { return pushed_; }  // +0x1C
-    MDF* zone() const { return zone_; }   // +4: the zone of ID 11
+    MDF* zone() const { return zone_; }      // +4: the zone of ID 11
     u32 bitsMet() const { return met_; }     // +0x20: the custom bits of the zones that pushed
 
 private:
-    OBJ* object_ = nullptr;           // +0 (a reference)
-    MDF* zone_ = nullptr;             // +4 mdf_Zde
-    u32 bits_ = 0;                       // +0xC i_CBits
-    u32 excluded_ = 0;                   // +0x10 i_ExcludedCBits
+    OBJ* object_ = nullptr;        // +0 (a reference)
+    MDF* zone_ = nullptr;          // +4 mdf_Zde
+    u32 bits_ = 0;                 // +0xC i_CBits
+    u32 excluded_ = 0;             // +0x10 i_ExcludedCBits
     MathCurve* curve_ = nullptr;   // +0x14 c_SpeedByPenetration
-    bool pushed_ = false;                // +0x1C
-    u32 met_ = 0;                        // +0x20
+    bool pushed_ = false;          // +0x1C
+    u32 met_ = 0;                  // +0x20
 };
 
 }  // namespace sharedLib

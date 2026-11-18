@@ -6,19 +6,49 @@
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Library/MsvcRuntime.h"
 
+// The action state of rabbids::Puppet: the action asked for and the one on the kit's node, the request that sets
+// it, the end callback, the generic actions and the tree variables the first-person puppet weighs the current
+// action with. Specified in docs/formats/animation.md 5 (the variables: 5.3).
+
 namespace Rabbids {
 
 namespace {
 
-constexpr i64 kActionKit = 15;   // OBJ_MDFGet's component class
-constexpr i64 kNodeAction = 2;   // ACT_NodeAdd's node type
+constexpr i64 kActionKit = 15;         // OBJ_MDFGet's component class
+constexpr i64 kNodeAction = 2;         // ACT_NodeAdd's node type
 constexpr f32 kFrozenSpeed = 0.0001f;  // 0x38D1B717: the speed when the wanted action isn't in the kit
 
-// FUN_10011440: (x − a) / (b − a) clamped to 0..1
-f32 ratio(f32 x, f32 a, f32 b) {
-    f32 f = (x - a) / (b - a);
-    if (f < 0.0f) f = 0.0f;
-    if (0.0f <= 1.0f - f) return f;
+// Custom bit 0x80 of an action's item 0 marks it as a variation of the action before it (0x10272CB0)
+constexpr i64 kVariationCustomBit = 0x80;
+
+// The tree variables of the current action (0x1007A8A0, docs/formats/animation.md 5.3): at most six, each at least
+// kMinimumTreeWeight so that no mix weight is ever 0
+constexpr size_t kMaxTreeVariables = 6;
+constexpr f32 kMinimumTreeWeight = 0.01f;
+
+// The speeds (m/s) from which the slow and fast walks blend: ratio(speed, start, the steering's maximum)
+constexpr f32 kWalkBlendStartSpeed = 0.5f;   // Weapon_Move, Water_Move, Backpack_Lift_Move
+constexpr f32 kSlowBlendStartSpeed = 0.2f;   // IronSight_Move, Crouch_Move
+constexpr f32 kBreathlessBlendFloor = 0.5f;  // Weapon_Move: the stamina curve's weight is at least this
+
+// The current actions that have tree variables (the kit's action ids)
+constexpr i32 kWeightActionWeaponMove = 38;           // Weapon_Move
+constexpr i32 kWeightActionWaitBreathless = 39;       // Weapon_Wait_WithBreathless
+constexpr i32 kWeightActionIronSightShoot = 40;       // IronSight_Shoot (the iron-sight weights, 40 to 42)
+constexpr i32 kWeightActionIronSightShootBlank = 41;  // IronSight_ShootBlank
+constexpr i32 kWeightActionIronSightWait = 42;        // IronSight_Wait
+constexpr i32 kWeightActionIronSightMove = 43;        // IronSight_Move, then as 40 to 42
+constexpr i32 kWeightActionRushBegin = 44;            // Weapon_Rush_Begin
+constexpr i32 kWeightActionRushCycle = 53;            // Weapon_Rush_Cycle
+constexpr i32 kWeightActionWaterMove = 71;            // Water_Move
+constexpr i32 kWeightActionBackpackLiftMove = 122;    // Backpack_Lift_Move
+constexpr i32 kWeightActionCrouchMove = 211;          // Crouch_Move
+
+// FUN_10011440: (value − from) / (to − from) clamped to 0..1
+f32 clampedRatio(f32 value, f32 from, f32 to) {
+    f32 fraction = (value - from) / (to - from);
+    if (fraction < 0.0f) fraction = 0.0f;
+    if (0.0f <= 1.0f - fraction) return fraction;
     return 1.0f;
 }
 
@@ -58,7 +88,7 @@ i32 PuppetActions::pick(i32 action) const {
 
     if (ai.ACT_ActionExists(kit_, next) != 0) {
         do {
-            if ((ai.ACT_ActionCustomBitGet(kit_, next, 0) & 0x80) == 0) break;
+            if ((ai.ACT_ActionCustomBitGet(kit_, next, 0) & kVariationCustomBit) == 0) break;
             count++;
             next++;
         } while (ai.ACT_ActionExists(kit_, next) != 0);
@@ -69,35 +99,35 @@ i32 PuppetActions::pick(i32 action) const {
 
 void PuppetActions::end(i32 action, i32 reason) {
     // 0x10272DA0: once
-    if (!endFn_) return;
+    if (!endCallback_) return;
     void* context = endContext_;
-    EndCallback fn = endFn_;
+    EndCallback callback = endCallback_;
     endContext_ = nullptr;
-    endFn_ = nullptr;
-    fn(context, action, reason);
+    endCallback_ = nullptr;
+    callback(context, action, reason);
 }
 
 void PuppetActions::takeOver(const PuppetActions& old) {
     // 0x10272E80's part
     ratio_ = old.requested_ ? 0.0f : g_AIFunctionTable->ACT_NodeRatioGet(old.kit_, 0, old.node_);
     endContext_ = old.endContext_;
-    endFn_ = old.endFn_;
+    endCallback_ = old.endCallback_;
     generic_ = old.generic_;
 }
 
-void PuppetActions::endCallbackSet(void* context, EndCallback fn) {
+void PuppetActions::endCallbackSet(void* context, EndCallback callback) {
     endContext_ = context;
-    endFn_ = fn;
+    endCallback_ = callback;
 }
 
-void PuppetActions::play(i32 action, bool b1, bool b2, i32 flags) {
+void PuppetActions::play(i32 action, bool followsCommand, bool flagsOutlast, i32 flags) {
     // 0x10273710
     if (-1 < action_) end(action_, 2);
     generic_ = -1;
     action_ = action;
     kitAction_ = pick(action);
-    b1_ = b1;
-    b2_ = b2;
+    followsCommand_ = followsCommand;
+    flagsOutlast_ = flagsOutlast;
     requested_ = true;
     variationPick_ = true;
     timer_ = -1.0f;
@@ -111,7 +141,7 @@ void PuppetActions::stop(i32 action) {
     end(action_, 1);
     action_ = -1;
     kitAction_ = -1;
-    b2_ = false;
+    flagsOutlast_ = false;
     timer_ = -1.0f;
 }
 
@@ -120,9 +150,9 @@ void PuppetActions::request(f32 dt, OBJ* object) {
     if (!kit_) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (0.0f < timer_) {
-        f32 t = timer_ - dt;
-        if (t < 0.0f) t = 0.0f;
-        timer_ = t;
+        f32 remaining = timer_ - dt;
+        if (remaining < 0.0f) remaining = 0.0f;
+        timer_ = remaining;
     }
 
     if (timer_ == 0.0f) stop(action_);  // vt+0x12C
@@ -134,24 +164,25 @@ void PuppetActions::request(f32 dt, OBJ* object) {
     const bool exists = want != -1 && ai.ACT_ActionExists(kit_, want) != 0;
 
     // The action set on the node, and where its magic box ends (the object's axes applied)
-    auto set = [&] {
+    auto setOnNode = [&] {
         ai.ACT_NodeActionSet(kit_, 0, node_, want, flags_);
-        Gear::Mat4 m;
-        object->matrixGetM44(&m);
+        Gear::Mat4 objectMatrix;
+        object->matrixGetM44(&objectMatrix);
 
         // [I] Left as the DLL's stack had it for an item with a tree, for which the native writes
         // nothing: zero here
-        Gear::Vec3 p;
-        ai.ACT_MBFinalPosGet(kit_, want, 0, &p);
-        mbFinal_ = {(m.m[4] * p.y + m.m[0] * p.x) + m.m[8] * p.z, (m.m[5] * p.y + m.m[1] * p.x) + m.m[9] * p.z,
-                    (m.m[6] * p.y + m.m[2] * p.x) + m.m[10] * p.z};
+        Gear::Vec3 boxEnd;
+        ai.ACT_MBFinalPosGet(kit_, want, 0, &boxEnd);
+        mbFinal_ = {(objectMatrix.m[4] * boxEnd.y + objectMatrix.m[0] * boxEnd.x) + objectMatrix.m[8] * boxEnd.z,
+                    (objectMatrix.m[5] * boxEnd.y + objectMatrix.m[1] * boxEnd.x) + objectMatrix.m[9] * boxEnd.z,
+                    (objectMatrix.m[6] * boxEnd.y + objectMatrix.m[2] * boxEnd.x) + objectMatrix.m[10] * boxEnd.z};
     };
 
     bool setSpeed = true;
     f32 speed = kFrozenSpeed;
     if (changed) {
         if (exists) {
-            set();
+            setOnNode();
             requested_ = false;
         }
 
@@ -172,7 +203,7 @@ void PuppetActions::request(f32 dt, OBJ* object) {
         // Asked for again while it plays: set again
         requested_ = false;
         if (exists) {
-            set();
+            setOnNode();
             speed = speed_;
         } else {
             end(action_, 0);
@@ -212,7 +243,7 @@ Gear::Vec3 PuppetActions::mbMove(OBJ* object) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (ai.ACT_NodeActionGet(kit_, 0, node_) != -1 && ai.ACT_NodeActionIsFinished(kit_, 0, node_) == 0)
         ai.ACT_CurMBMoveGet(kit_, &mbMove_);
-    else if (!b2_)
+    else if (!flagsOutlast_)
         mbMove_ = {};
     Gear::Vec3 out;
     ai.OBJ_VecLocalToGlobal(object, &mbMove_, &out);
@@ -226,7 +257,7 @@ u32 PuppetActions::customFlags() const {
     if (kitAction_ == -1 || !kit_ || ai.ACT_ActionExists(kit_, kitAction_) == 0 ||
         ai.ACT_ActionItemsNbGet(kit_, kitAction_) <= 0)
         return 0;
-    if (!b2_ && ai.ACT_NodeActionIsFinished(kit_, 0, node_) != 0) return 0;
+    if (!flagsOutlast_ && ai.ACT_NodeActionIsFinished(kit_, 0, node_) != 0) return 0;
     i64 item = 0;
     if (ai.ACT_NodeActionGet(kit_, 0, node_) == kitAction_) item = ai.ACT_ItemCurGet(kit_);
 
@@ -249,67 +280,76 @@ bool PuppetActions::notPlaying(i32 action) const {
     return false;
 }
 
-void PuppetActions::variablesSet(const PuppetAnimationInputs& in) {
+void PuppetActions::variablesSet(const PuppetAnimationInputs& inputs) {
     // 0x1007A8A0, after the variations' timer (0x100765B0) and the request
     if (kitAction_ < 0 || !kit_) return;
+
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (ai.ACT_ActionExists(kit_, kitAction_) == 0) return;
     if (ai.ACT_NodeActionIsTransition(kit_, 0, node_) != 0) return;
 
     // +0x82C is the armed variation's: the weights stay as they were while it is the kit action
     if (-1 < variationArmed_ && variationArmed_ == kitAction_) return;
+
     std::vector<f32> values;
-    values.reserve(6);
+    values.reserve(kMaxTreeVariables);
+
+    // speedBlend: the weight of the fast walk against the slow one (0 at the slow end of the speed range, 1 at the
+    // steering's maximum); staminaBlend: the weight of the stamina curve, the breathless walk's against the normal's
     switch (action_) {
-        case 38: {  // Weapon_Move: the slow and fast walks by speed, the normal and breathless by stamina
-            const f32 p = ratio(in.speed, 0.5f, in.maxSpeed);
-            values.push_back(1.0f - p);
-            values.push_back(p);
-            f32 c = ai.MTH_FloatCurve(in.restCurve, in.stamina);
-            if (c - 0.5f < 0.0f) c = 0.5f;
-            if (1.0f - c < 0.0f) c = 1.0f;
-            values.push_back(c);
-            values.push_back(1.0f - c);
+        case kWeightActionWeaponMove: {  // the slow and fast walks by speed, the normal and breathless by stamina
+            const f32 speedBlend = clampedRatio(inputs.speed, kWalkBlendStartSpeed, inputs.maxSpeed);
+            values.push_back(1.0f - speedBlend);
+            values.push_back(speedBlend);
+
+            f32 staminaBlend = ai.MTH_FloatCurve(inputs.restCurve, inputs.stamina);
+            if (staminaBlend - kBreathlessBlendFloor < 0.0f) staminaBlend = kBreathlessBlendFloor;
+            if (1.0f - staminaBlend < 0.0f) staminaBlend = 1.0f;
+            values.push_back(staminaBlend);
+            values.push_back(1.0f - staminaBlend);
 
             break;
         }
-        case 39:          // Weapon_Wait_WithBreathless
-        case 44:          // Weapon_Rush_Begin
-        case 53: {        // Weapon_Rush_Cycle
-            f32 c = ai.MTH_FloatCurve(action_ == 39 ? in.restCurve : in.runCurve, in.stamina);
-            if (c < 0.0f) c = 0.0f;
-            if (1.0f - c < 0.0f) c = 1.0f;
-            values.push_back(1.0f - c);
-            values.push_back(c);
+        case kWeightActionWaitBreathless:
+        case kWeightActionRushBegin:
+        case kWeightActionRushCycle: {
+            f32 staminaBlend = ai.MTH_FloatCurve(
+                action_ == kWeightActionWaitBreathless ? inputs.restCurve : inputs.runCurve, inputs.stamina);
+            if (staminaBlend < 0.0f) staminaBlend = 0.0f;
+            if (1.0f - staminaBlend < 0.0f) staminaBlend = 1.0f;
+            values.push_back(1.0f - staminaBlend);
+            values.push_back(staminaBlend);
 
             break;
         }
-        case 43: {  // IronSight_Move, then as 40..42
-            const f32 p = ratio(in.speed, 0.2f, in.maxSpeed);
-            values.push_back(1.0f - p);
-            values.push_back(p);
+        case kWeightActionIronSightMove: {  // then as 40..42
+            const f32 speedBlend = clampedRatio(inputs.speed, kSlowBlendStartSpeed, inputs.maxSpeed);
+            values.push_back(1.0f - speedBlend);
+            values.push_back(speedBlend);
             [[fallthrough]];
         }
-        case 40:
-        case 41:
-        case 42:
+        case kWeightActionIronSightShoot:
+        case kWeightActionIronSightShootBlank:
+        case kWeightActionIronSightWait:
             // The iron-sight weights, with bit 0x1000 of a global setting ([DAT_10379E8C+0x10CC]+0x84):
             // off. Its only writer is 0x1019CBD0 (bit = display mode 5), called by the flow's 0x1019CD10
             // when io::Interface vt+0x10(pad) (0xBA0970: 2 for a pad in 0..6 that answers, else 3) is 1,
             // which the PC's never returns; 0x1019CDE0 clears it for a single player
             break;
-        case 71:     // Water_Move
-        case 122: {  // Backpack_Lift_Move
-            const f32 p = ratio(in.speed, 0.5f, in.maxSpeed);
-            values.push_back(1.0f - p);
-            values.push_back(p);
+        case kWeightActionWaterMove:
+        case kWeightActionBackpackLiftMove: {
+            const f32 speedBlend = clampedRatio(inputs.speed, kWalkBlendStartSpeed, inputs.maxSpeed);
+            values.push_back(1.0f - speedBlend);
+            values.push_back(speedBlend);
+
             break;
         }
-        case 211: {  // Crouch_Move: the speed against the maximum × the actor's m_Crouch_SpeedFactor
+        case kWeightActionCrouchMove: {  // the speed against the maximum × the actor's m_Crouch_SpeedFactor
             // (+0x8E4, through pup +0xBC vt+0xAC -> vt+0x12C)
-            const f32 p = ratio(in.speed, 0.2f, in.maxSpeed * in.crouchSpeedFactor);
-            values.push_back(1.0f - p);
-            values.push_back(p);
+            const f32 speedBlend =
+                clampedRatio(inputs.speed, kSlowBlendStartSpeed, inputs.maxSpeed * inputs.crouchSpeedFactor);
+            values.push_back(1.0f - speedBlend);
+            values.push_back(speedBlend);
 
             break;
         }
@@ -320,9 +360,10 @@ void PuppetActions::variablesSet(const PuppetAnimationInputs& in) {
     const i64 tree = ai.ACT_TreeGet(kit_, node_, 0);
     for (u32 i = 0; i < values.size(); i++) {
         if (ai.ACT_TreeVarExists(kit_, tree, i) == 0) continue;
-        f32 v = values[i];
-        if (v - 0.01f < 0.0f) v = 0.01f;
-        ai.ACT_TreeVarFloatSet(kit_, tree, i, v);
+
+        f32 weight = values[i];
+        if (weight - kMinimumTreeWeight < 0.0f) weight = kMinimumTreeWeight;
+        ai.ACT_TreeVarFloatSet(kit_, tree, i, weight);
     }
 }
 

@@ -1,112 +1,109 @@
-// Tools only, not in the original DLL: what the tools read of the gamepad's applications: the DRC, the workbench, the macro map, the CCTV and the inventory
-// (Abi/Inspection.h; Inspection/Tools.h is the class they are members of).
+// Tools only, not in the original DLL: what the tools read of the gamepad's applications (the DRC manager's
+// applications; docs/gameplay/inventory.md, docs/gameplay/workbench.md, docs/gameplay/minimap.md).
+// drcGet: the DRC manager, the lockpick's and the keypad's pads, the touch input, the inventory's selection and the
+// quest items. workbenchGet: the workbench object, its application and the weapon in hand. macroMapGet, cctvGet
+// and inventoryGet (the player's inventory and its application).
+// (Abi/Inspection.h; Inspection/Tools.h is the class they are members of.)
 
 #include "Rabbids/Inspection/Tools.h"
 
-#include <algorithm>
-#include <array>
-#include "Rabbids/Gameplay/Traversal/MovementAreas.h"
-#include "Rabbids/Gameplay/Hazards/C4_Wall.h"
-#include "Rabbids/Gameplay/MountedWeapon.h"
-#include <cstdio>
-#include <cstring>
-#include <cstdlib>
-#include <string>
 #include "Abi/Inspection.h"
-#include "Rabbids/UserInterface/GamePad/AppDoorPicking.h"
-#include "Rabbids/UserInterface/GamePad/APPDigicode.h"
-#include "Rabbids/Managers/AIManager.h"
-#include "Rabbids/Weapons/AimingHelper.h"
-#include "Rabbids/Bunnies/Spawning/AI_Spawner_Template.h"
-#include "Rabbids/Behaviours/Zombies/ZombiePathMove.h"
 #include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
-#include "Rabbids/Library/Library.h"
-#include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
-#include "Rabbids/UserInterface/GamePad/APP_CCTV.h"
-#include "Rabbids/UserInterface/GamePad/MacroMap/APPMacroMap.h"
-#include "Rabbids/UserInterface/GamePad/APPQuestItems.h"
-#include "Rabbids/Player/Inventory.h"
-#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
-#include "Rabbids/Puppet/Outfits/CharactersCyclingManager.h"
-#include "Rabbids/Bunnies/EnemyManager.h"
-#include "Rabbids/Bunnies/InterestManager.h"
-#include "Rabbids/Effects/WeatherManager.h"
-#include "Rabbids/Gameplay/Loot/RessourcesManager.h"
-#include "Rabbids/Gameplay/Doors/Door.h"
-#include "Rabbids/Flow/Universe.h"
-#include "Rabbids/UserInterface/Menus/DeveloperMenus.h"
-#include "Rabbids/Flow/GameFlow/GameFlow.h"
-#include "Rabbids/Bunnies/Spawning/PlayerZombieSpawner.h"
-#include "Rabbids/Gameplay/Interactive/SafeHouseStations.h"
-#include "Rabbids/UserInterface/GamePad/Workbench/APPWorkbench.h"
-#include "Rabbids/Gameplay/Loot/AI_InteractiveObjectCallback.h"
-#include "Rabbids/Gameplay/Loot/PickableObject.h"
-#include "Rabbids/Managers/GameManager.h"
-#include "Rabbids/UserInterface/Hud/Hud.h"
-#include "Rabbids/UserInterface/Hud/HudElement.h"
+#include "Rabbids/Gameplay/Hazards/C4_Wall.h"
 #include "Rabbids/Gameplay/Interactive/InteractiveObjects.h"
-#include "Rabbids/Flow/Missions/MissionManager.h"
+#include "Rabbids/Gameplay/Interactive/SafeHouseStations.h"
+#include "Rabbids/Gameplay/Loot/AI_InteractiveObjectCallback.h"
+#include "Rabbids/Library/Library.h"
+#include "Rabbids/Managers/AIManager.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
+#include "Rabbids/Player/Inventory.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
+#include "Rabbids/UserInterface/GamePad/APP_CCTV.h"
+#include "Rabbids/UserInterface/GamePad/APPDigicode.h"
+#include "Rabbids/UserInterface/GamePad/AppDoorPicking.h"
+#include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
+#include "Rabbids/UserInterface/GamePad/APPQuestItems.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
+#include "Rabbids/UserInterface/GamePad/MacroMap/APPMacroMap.h"
+#include "Rabbids/UserInterface/GamePad/Workbench/APPWorkbench.h"
+#include "Rabbids/Weapons/AimingHelper.h"
 #include "Rabbids/Weapons/Projectiles/Projectile_Base.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
 namespace Rabbids::Inspection {
 
+namespace {
+
+// The DRC manager's application types this file asks for by number (DRCManager::Application names the others).
+constexpr i32 kDoorPickingApplication = 17;  // the lockpick's pad (AppDoorPicking)
+constexpr i32 kDigicodeApplication = 29;     // the keypad's pad (APPDigicode)
+
+// The sizes of the ABI's tables (Abi/Inspection.h) that the loops below fill; what does not fit is left out.
+constexpr i32 kHotkeysListed = 4;            // DrcInfo::hotkeys
+constexpr i32 kWorkbenchWeaponsListed = 13;  // WorkbenchInfo::weapon
+constexpr int kWorkbenchWeaponStates = 4;    // WorkbenchInfo::weapon[].states
+constexpr i32 kWorkbenchKitsListed = 4;      // WorkbenchInfo::kit
+constexpr i32 kInventoryItemsListed = 64;    // InventoryInfo::items
+
+}  // namespace
+
 DrcInfo Tools::drcGet() {
     DrcInfo out;
-    const DRCManager* d = DRCManager::instance();
-    if (!d) return out;
+    const DRCManager* drcManager = DRCManager::instance();
+    if (!drcManager) return out;
     out.present = true;
-    out.ready = d->ready();
-    out.current = d->current();
-    out.backpack = d->hasBackpack();
-    out.prepperPad = d->hasPrepperPad();
-    out.events = d->events();
-    for (i32 i = 0; i < 5; i++) out.tutorials[i] = d->tutorialState(i);
-    if (auto* app = dynamic_cast<const AppDoorPicking*>(d->applicationAt(17)); app && app->on()) {
-        out.pickingPin = i32(app->pin());
-        out.pickingGoal = app->goal();
-        out.pickingAngle = app->angle();
-        out.pickingTolerance = app->tolerance();
-        out.pickingBlend = app->blend();
+    out.ready = drcManager->ready();
+    out.current = drcManager->current();
+    out.backpack = drcManager->hasBackpack();
+    out.prepperPad = drcManager->hasPrepperPad();
+    out.events = drcManager->events();
+    for (i32 slot = 0; slot < DRCManager::kTutorialSlots; slot++) out.tutorials[slot] = drcManager->tutorialState(slot);
+    if (auto* pickingApp = dynamic_cast<const AppDoorPicking*>(drcManager->applicationAt(kDoorPickingApplication));
+        pickingApp && pickingApp->on()) {
+        out.pickingPin = i32(pickingApp->pin());
+        out.pickingGoal = pickingApp->goal();
+        out.pickingAngle = pickingApp->angle();
+        out.pickingTolerance = pickingApp->tolerance();
+        out.pickingBlend = pickingApp->blend();
     }
 
-    if (auto* app = dynamic_cast<const APPDigicode*>(d->applicationAt(29)); app && app->on()) {
-        out.keypadDigits = app->digits();
-        out.keypadAccepted = app->accepted();
+    if (auto* digicodeApp = dynamic_cast<const APPDigicode*>(drcManager->applicationAt(kDigicodeApplication));
+        digicodeApp && digicodeApp->on()) {
+        out.keypadDigits = digicodeApp->digits();
+        out.keypadAccepted = digicodeApp->accepted();
     }
 
-    PlayerManager* m = PlayerManager::instance();
-    if (const Player* p = m ? m->slot(0) : nullptr) {
-        out.level = p->drcLevel;
-        out.display = p->drcDisplay;
+    PlayerManager* playerManager = PlayerManager::instance();
+    if (const Player* player = playerManager ? playerManager->slot(0) : nullptr) {
+        out.level = player->drcLevel;
+        out.display = player->drcDisplay;
     }
 
-    if (m) out.actionSet = m->actionSet();
-    if (m) out.mouseHeld = m->mouseHeld();
-    if (m) {
-        out.touchFlags = m->touchFlags();
-        out.touchDown = m->touching();
-        out.pointerShown = m->pointerShown();
-        out.zonesUsed = m->zonesUsed();
-        out.touchX = m->touchPosition().x;
-        out.touchY = m->touchPosition().y;
+    if (playerManager) out.actionSet = playerManager->actionSet();
+    if (playerManager) out.mouseHeld = playerManager->mouseHeld();
+    if (playerManager) {
+        out.touchFlags = playerManager->touchFlags();
+        out.touchDown = playerManager->touching();
+        out.pointerShown = playerManager->pointerShown();
+        out.zonesUsed = playerManager->zonesUsed();
+        out.touchX = playerManager->touchPosition().x;
+        out.touchY = playerManager->touchPosition().y;
     }
 
-    if (const AppInventory* inv = d->inventory()) {
-        out.selection = inv->selection();
-        out.dragged = inv->dragged();
-        out.draggedLoot = inv->draggedLoot();
-        out.trashShown = inv->trashShown();
-        for (i32 i = 0; i < 4; i++) out.hotkeys[i] = inv->hotkey(i);
+    if (const AppInventory* inventoryApp = drcManager->inventory()) {
+        out.selection = inventoryApp->selection();
+        out.dragged = inventoryApp->dragged();
+        out.draggedLoot = inventoryApp->draggedLoot();
+        out.trashShown = inventoryApp->trashShown();
+        for (i32 hotkey = 0; hotkey < kHotkeysListed; hotkey++) out.hotkeys[hotkey] = inventoryApp->hotkey(hotkey);
     }
 
-    const PlayableActor* a = m ? m->actor() : nullptr;
-    out.searching = a && a->isRunning(0x43);
-    if (const APPQuestItems* q = d->questItems())
-        for (i32 i = 0; i < APPQuestItems::kEntries; i++) out.quest[i] = {q->entry(i).type, q->entry(i).count};
+    const PlayableActor* actor = playerManager ? playerManager->actor() : nullptr;
+    out.searching = actor && actor->isRunning(kBehaviourBackpack);
+    if (const APPQuestItems* questItems = drcManager->questItems())
+        for (i32 entry = 0; entry < APPQuestItems::kEntries; entry++)
+            out.quest[entry] = {questItems->entry(entry).type, questItems->entry(entry).count};
 
     return out;
 }
@@ -121,42 +118,44 @@ WorkbenchInfo Tools::workbenchGet(u32 benchKey) {
         out.prompt = bench->callback().offered();
     }
 
-    const DRCManager* d = DRCManager::instance();
-    if (const auto* app =
-            d ? dynamic_cast<const APPWorkbench*>(d->applicationAt(DRCManager::kWorkbenchApplication)) : nullptr) {
+    const DRCManager* drcManager = DRCManager::instance();
+    if (const auto* workbenchApp =
+            drcManager ? dynamic_cast<const APPWorkbench*>(drcManager->applicationAt(DRCManager::kWorkbenchApplication))
+                       : nullptr) {
         out.present = true;
-        out.on = app->on();
-        out.closeAsked = app->closeAsked();
-        out.popup = app->popupShown();
-        out.current = app->current();
-        out.kitSelected = app->kitSelected();
-        out.popupChoice = app->popupChoice();
-        out.carousel = app->selectedCarouselIndex();
-        for (const APPWorkbench::WeaponLine& w : app->weapons()) {
-            if (out.weapons >= 13) break;
-            out.weapon[out.weapons].type = w.type;
-            for (int i = 0; i < 4; i++) out.weapon[out.weapons].states[i] = w.states[size_t(i)];
+        out.on = workbenchApp->on();
+        out.closeAsked = workbenchApp->closeAsked();
+        out.popup = workbenchApp->popupShown();
+        out.current = workbenchApp->current();
+        out.kitSelected = workbenchApp->kitSelected();
+        out.popupChoice = workbenchApp->popupChoice();
+        out.carousel = workbenchApp->selectedCarouselIndex();
+        for (const APPWorkbench::WeaponLine& weaponLine : workbenchApp->weapons()) {
+            if (out.weapons >= kWorkbenchWeaponsListed) break;
+            out.weapon[out.weapons].type = weaponLine.type;
+            for (int state = 0; state < kWorkbenchWeaponStates; state++)
+                out.weapon[out.weapons].states[state] = weaponLine.states[size_t(state)];
             out.weapons++;
         }
 
-        for (const APPWorkbench::KitLine& k : app->kits()) {
-            if (out.kits >= 4) break;
-            out.kit[out.kits++] = {k.index, k.icon, k.count, k.type, k.available};
+        for (const APPWorkbench::KitLine& kitLine : workbenchApp->kits()) {
+            if (out.kits >= kWorkbenchKitsListed) break;
+            out.kit[out.kits++] = {kitLine.index, kitLine.icon, kitLine.count, kitLine.type, kitLine.available};
         }
     }
 
-    const PlayerManager* pm = PlayerManager::instance();
-    const PlayableActor* actor = pm ? pm->actor() : nullptr;
-    if (const Weapon_Entity* w = actor ? actor->weaponInHand() : nullptr) {
-        out.handType = w->weaponType();
-        for (u32 i = 0; i < WeaponPerkForUpdagrade::kPerks; i++)
-            if (w->perks().perks[i].onWeapon) out.handPerks |= 1u << i;
-        out.handDamage = w->damage();
-        out.handTimer = w->shootAnimTimerBeforeSkip();
-        out.handAngleIdle = w->openingAngleIdle();
-        out.handAngleMove = w->openingAngleMove();
-        out.handCapacity = w->clipCapacityNow();
-        out.handClip = w->clip();
+    const PlayerManager* playerManager = PlayerManager::instance();
+    const PlayableActor* actor = playerManager ? playerManager->actor() : nullptr;
+    if (const Weapon_Entity* handWeapon = actor ? actor->weaponInHand() : nullptr) {
+        out.handType = handWeapon->weaponType();
+        for (u32 perk = 0; perk < WeaponPerkForUpdagrade::kPerks; perk++)
+            if (handWeapon->perks().perks[perk].onWeapon) out.handPerks |= 1u << perk;
+        out.handDamage = handWeapon->damage();
+        out.handTimer = handWeapon->shootAnimTimerBeforeSkip();
+        out.handAngleIdle = handWeapon->openingAngleIdle();
+        out.handAngleMove = handWeapon->openingAngleMove();
+        out.handCapacity = handWeapon->clipCapacityNow();
+        out.handClip = handWeapon->clip();
     }
 
     return out;
@@ -164,26 +163,26 @@ WorkbenchInfo Tools::workbenchGet(u32 benchKey) {
 
 MacroMapInfo Tools::macroMapGet() {
     MacroMapInfo out;
-    DRCManager* d = DRCManager::instance();
-    const APPMacroMap* m = d ? d->macroMap() : nullptr;
+    DRCManager* drcManager = DRCManager::instance();
+    const APPMacroMap* macroMap = drcManager ? drcManager->macroMap() : nullptr;
 
-    if (!m) return out;
+    if (!macroMap) return out;
     out.present = true;
-    out.travel = m->travel();
-    out.quickView = m->quickView();
-    out.travelling = m->travelling();
-    out.popup = m->popupShown();
-    out.popupChoice = m->popupChoice();
-    out.currentPlace = m->currentPlace();
-    out.selection = m->selection();
-    out.destination = m->destination();
-    out.scrollX = m->scroll().x;
-    out.scrollY = m->scroll().y;
-    out.shelter = m->shelter();
-    for (i32 i = 0; i < APPMacroMap::kLevels; i++) {
-        if (m->visited(i)) out.visited |= 1u << i;
-        if (m->sewer(i)) out.sewers |= 1u << i;
-        if (m->shelterFlag(i)) out.shelters |= 1u << i;
+    out.travel = macroMap->travel();
+    out.quickView = macroMap->quickView();
+    out.travelling = macroMap->travelling();
+    out.popup = macroMap->popupShown();
+    out.popupChoice = macroMap->popupChoice();
+    out.currentPlace = macroMap->currentPlace();
+    out.selection = macroMap->selection();
+    out.destination = macroMap->destination();
+    out.scrollX = macroMap->scroll().x;
+    out.scrollY = macroMap->scroll().y;
+    out.shelter = macroMap->shelter();
+    for (i32 level = 0; level < APPMacroMap::kLevels; level++) {
+        if (macroMap->visited(level)) out.visited |= 1u << level;
+        if (macroMap->sewer(level)) out.sewers |= 1u << level;
+        if (macroMap->shelterFlag(level)) out.shelters |= 1u << level;
     }
 
     return out;
@@ -191,46 +190,48 @@ MacroMapInfo Tools::macroMapGet() {
 
 CctvInfo Tools::cctvGet() {
     CctvInfo out;
-    const DRCManager* d = DRCManager::instance();
-    const auto* app = d ? dynamic_cast<const APP_CCTV*>(d->applicationAt(27)) : nullptr;
+    const DRCManager* drcManager = DRCManager::instance();
+    const auto* cctvApp =
+        drcManager ? dynamic_cast<const APP_CCTV*>(drcManager->applicationAt(DRCManager::kCctvApplication)) : nullptr;
 
-    if (!app) return out;
+    if (!cctvApp) return out;
     out.present = true;
-    out.on = app->on();
-    out.lettersUnlocked = app->lettersUnlocked();
-    out.category = app->category();
-    out.ward = app->ward();
-    out.row = app->row();
-    out.popup = app->popup();
-    app->pictoFrames(out.pictoFrames);
+    out.on = cctvApp->on();
+    out.lettersUnlocked = cctvApp->lettersUnlocked();
+    out.category = cctvApp->category();
+    out.ward = cctvApp->ward();
+    out.row = cctvApp->row();
+    out.popup = cctvApp->popup();
+    cctvApp->pictoFrames(out.pictoFrames);
 
     return out;
 }
 
 InventoryInfo Tools::inventoryGet() {
     InventoryInfo out;
-    const PlayerManager* m = PlayerManager::instance();
-    const PlayableActor* a = m ? m->actor() : nullptr;
-    const Inventory* inv = a ? a->inventory() : nullptr;
-    const AppInventory* app = inv ? inv->application() : nullptr;
+    const PlayerManager* playerManager = PlayerManager::instance();
+    const PlayableActor* actor = playerManager ? playerManager->actor() : nullptr;
+    const Inventory* inventory = actor ? actor->inventory() : nullptr;
+    const AppInventory* inventoryApp = inventory ? inventory->application() : nullptr;
 
-    if (!app) return out;
+    if (!inventoryApp) return out;
     out.present = true;
-    out.nbSlot = app->slotCount();
-    out.equipped = app->equipped();
-    out.currentType = app->currentType();
-    out.currentSlot = app->currentSlot();
-    out.emptySlots = app->emptySlots();
-    out.naked = app->naked();
-    const DRCManager* d = DRCManager::instance();
-    out.backpack = d && d->hasBackpack();
-    for (i32 i = 0; i < AppInventory::kSlots; i++) {
-        const AppInventory::Slot& sl = app->slot(i);
-        out.slots[i] = {sl.type, sl.count, sl.countMax};
+    out.nbSlot = inventoryApp->slotCount();
+    out.equipped = inventoryApp->equipped();
+    out.currentType = inventoryApp->currentType();
+    out.currentSlot = inventoryApp->currentSlot();
+    out.emptySlots = inventoryApp->emptySlots();
+    out.naked = inventoryApp->naked();
+    const DRCManager* drcManager = DRCManager::instance();
+    out.backpack = drcManager && drcManager->hasBackpack();
+    for (i32 slotIndex = 0; slotIndex < AppInventory::kSlots; slotIndex++) {
+        const AppInventory::Slot& slot = inventoryApp->slot(slotIndex);
+        out.slots[slotIndex] = {slot.type, slot.count, slot.countMax};
     }
 
-    out.itemCount = inv->itemCount() < 64 ? inv->itemCount() : 64;
-    for (i32 i = 0; i < out.itemCount; i++) out.items[i] = {inv->itemType(i), inv->itemObject(i)};
+    out.itemCount = inventory->itemCount() < kInventoryItemsListed ? inventory->itemCount() : kInventoryItemsListed;
+    for (i32 itemIndex = 0; itemIndex < out.itemCount; itemIndex++)
+        out.items[itemIndex] = {inventory->itemType(itemIndex), inventory->itemObject(itemIndex)};
     return out;
 }
 

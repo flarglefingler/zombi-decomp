@@ -1,168 +1,159 @@
-// Tools only, not in the original DLL: what the tools read of the loot containers, the pickups, the resources manager and the commodes
-// (Abi/Inspection.h; Inspection/Tools.h is the class they are members of).
+// Tools only, not in the original DLL: what the tools read of the loot containers (their callbacks and their
+// contents), the pickups, the resources manager (the weapons and items dealt, the areas scanned) and the commodes
+// (the door locks of type 5).
+// (Abi/Inspection.h; Inspection/Tools.h is the class they are members of.)
 
 #include "Rabbids/Inspection/Tools.h"
 
-#include <algorithm>
-#include <array>
-#include "Rabbids/Gameplay/Traversal/MovementAreas.h"
-#include "Rabbids/Gameplay/Hazards/C4_Wall.h"
-#include <cstdio>
-#include <cstring>
-#include <cstdlib>
-#include <string>
 #include "Abi/Inspection.h"
-#include "Rabbids/Managers/AIManager.h"
-#include "Rabbids/Weapons/AimingHelper.h"
-#include "Rabbids/Bunnies/Spawning/AI_Spawner_Template.h"
-#include "Rabbids/Bunnies/BaseEnemy_Puppet.h"
 #include "Rabbids/Behaviours/Zombies/ZombiePathMove.h"
 #include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
-#include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
-#include "Rabbids/UserInterface/GamePad/MacroMap/APPMacroMap.h"
-#include "Rabbids/UserInterface/GamePad/APPQuestItems.h"
-#include "Rabbids/Player/Inventory.h"
-#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
-#include "Rabbids/Puppet/Outfits/CharactersCyclingManager.h"
-#include "Rabbids/Bunnies/EnemyManager.h"
-#include "Rabbids/Bunnies/InterestManager.h"
-#include "Rabbids/Effects/WeatherManager.h"
-#include "Rabbids/Gameplay/Loot/RessourcesManager.h"
+#include "Rabbids/Bunnies/Spawning/AI_Spawner_Template.h"
 #include "Rabbids/Gameplay/Doors/Door.h"
-#include "Rabbids/Flow/Universe.h"
-#include "Rabbids/Flow/GameFlow/GameFlow.h"
-#include "Rabbids/Bunnies/Spawning/PlayerZombieSpawner.h"
-#include "Rabbids/Save/SaveManager/SaveManager.h"
-#include "Rabbids/Gameplay/Interactive/SafeHouseStations.h"
-#include "Rabbids/UserInterface/GamePad/Workbench/APPWorkbench.h"
+#include "Rabbids/Gameplay/Hazards/C4_Wall.h"
 #include "Rabbids/Gameplay/Loot/AI_InteractiveObjectCallback.h"
 #include "Rabbids/Gameplay/Loot/PickableObject.h"
-#include "Rabbids/Managers/GameManager.h"
-#include "Rabbids/Effects/SFXManager.h"
-#include "Rabbids/Flow/Missions/MissionManager.h"
-#include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
-#include "Rabbids/Player/HumanPuppetThird/HumanPuppetThird.h"
+#include "Rabbids/Gameplay/Loot/RessourcesManager.h"
+#include "Rabbids/Library/Library.h"
+#include "Rabbids/Managers/AIManager.h"
+#include "Rabbids/Player/Inventory.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
-#include "Rabbids/UserInterface/DialogManager.h"
-#include "Rabbids/Weapons/Weapon_Puppet.h"
-#include "Rabbids/Library/Library.h"
+#include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
+#include "Rabbids/UserInterface/GamePad/APPQuestItems.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
+#include "Rabbids/UserInterface/GamePad/MacroMap/APPMacroMap.h"
+#include "Rabbids/UserInterface/GamePad/Workbench/APPWorkbench.h"
 
 namespace Rabbids::Inspection {
 
-i32 Tools::lootCallbacksGet(LootCallbackState* out, i32 max) {
-    i32 n = 0;
-    for (const AI_InteractiveObjectCallback* c : AI_InteractiveObjectCallback::allInstances()) {
-        if (n >= max) break;
-        LootCallbackState& s = out[n++];
-        s.object = c->object;
-        s.enterSaved = c->enterCallback().savedAction();
-        s.exitSaved = c->exitCallback().savedAction();
-        s.enterPoint = c->enterCallback().globalPosition();
-        s.exitPoint = c->exitCallback().globalPosition();
+namespace {
+
+// How many entries of a loot container the ABI's tables hold (LootState::items, the inventory application's entries).
+constexpr i32 kLootEntriesListed = 8;
+
+// The lock type of a commode (m_LockType 5, docs/gpe/doors.md 11.1): a shelf pushed in front of the door.
+constexpr i32 kCommodeLockType = 5;
+
+}  // namespace
+
+i32 Tools::lootCallbacksGet(LootCallbackState* out, i32 maxCount) {
+    i32 count = 0;
+    for (const AI_InteractiveObjectCallback* callback : AI_InteractiveObjectCallback::allInstances()) {
+        if (count >= maxCount) break;
+        LootCallbackState& callbackState = out[count++];
+        callbackState.object = callback->object;
+        callbackState.enterSaved = callback->enterCallback().savedAction();
+        callbackState.exitSaved = callback->exitCallback().savedAction();
+        callbackState.enterPoint = callback->enterCallback().globalPosition();
+        callbackState.exitPoint = callback->exitCallback().globalPosition();
     }
 
-    return n;
+    return count;
 }
 
-i32 Tools::lootsGet(LootState* out, i32 max, bool* looting, i32* lootCount, i32 (*entries)[3]) {
-    const DRCManager* drc = DRCManager::instance();
-    const AppInventory* app = drc ? drc->inventory() : nullptr;
-    const AI_InteractiveObjectCallback* looted = app && app->looting() ? app->lootContainer() : nullptr;
+i32 Tools::lootsGet(LootState* out, i32 maxCount, bool* looting, i32* lootCount, i32 (*entries)[3]) {
+    const DRCManager* drcManager = DRCManager::instance();
+    const AppInventory* inventoryApp = drcManager ? drcManager->inventory() : nullptr;
+    const AI_InteractiveObjectCallback* looted =
+        inventoryApp && inventoryApp->looting() ? inventoryApp->lootContainer() : nullptr;
 
-    if (looting) *looting = app && app->looting();
-    if (lootCount) *lootCount = app ? app->lootCount() : 0;
+    if (looting) *looting = inventoryApp && inventoryApp->looting();
+    if (lootCount) *lootCount = inventoryApp ? inventoryApp->lootCount() : 0;
     if (entries)
-        for (i32 i = 0; i < 8; i++) {
-            const AppInventory::Slot s = app ? app->lootEntry(i) : AppInventory::Slot{};
-            entries[i][0] = s.type;
-            entries[i][1] = s.count;
-            entries[i][2] = s.countMax;
+        for (i32 entryIndex = 0; entryIndex < kLootEntriesListed; entryIndex++) {
+            const AppInventory::Slot slot = inventoryApp ? inventoryApp->lootEntry(entryIndex) : AppInventory::Slot{};
+            entries[entryIndex][0] = slot.type;
+            entries[entryIndex][1] = slot.count;
+            entries[entryIndex][2] = slot.countMax;
         }
 
-    i32 n = 0;
-    for (const AI_InteractiveObjectCallback* c : AI_InteractiveObjectCallback::allInstances()) {
-        if (n >= max) break;
-        LootState& s = out[n++];
-        s.object = c->object;
-        s.type = c->lootType();
-        s.applied = c->modifier && g_AIFunctionTable->MDF_IsApply && g_AIFunctionTable->MDF_IsApply(c->modifier) != 0;
-        s.enterOn = c->enterCallback().enabled();
-        s.enterUse = c->enterCallback().inUse();
-        s.exitOn = c->exitCallback().enabled();
-        s.exitUse = c->exitCallback().inUse();
-        s.parts = c->partsState();
-        s.open = c->open();
-        s.looted = c == looted;
-        s.count = c->entryCount();
-        s.dialogs = c->dialogCount();
-        s.dialogIndex = c->dialogIndex();
-        s.noMoreDialog = c->noMoreDialog();
-        for (i32 i = 0; i < 8 && i < s.count; i++) {
-            s.items[i][0] = c->item(i).type;
-            s.items[i][1] = c->item(i).count;
+    i32 count = 0;
+    for (const AI_InteractiveObjectCallback* callback : AI_InteractiveObjectCallback::allInstances()) {
+        if (count >= maxCount) break;
+        LootState& lootState = out[count++];
+        lootState.object = callback->object;
+        lootState.type = callback->lootType();
+        lootState.applied = callback->modifier && g_AIFunctionTable->MDF_IsApply &&
+                            g_AIFunctionTable->MDF_IsApply(callback->modifier) != 0;
+        lootState.enterOn = callback->enterCallback().enabled();
+        lootState.enterUse = callback->enterCallback().inUse();
+        lootState.exitOn = callback->exitCallback().enabled();
+        lootState.exitUse = callback->exitCallback().inUse();
+        lootState.parts = callback->partsState();
+        lootState.open = callback->open();
+        lootState.looted = callback == looted;
+        lootState.count = callback->entryCount();
+        lootState.dialogs = callback->dialogCount();
+        lootState.dialogIndex = callback->dialogIndex();
+        lootState.noMoreDialog = callback->noMoreDialog();
+        for (i32 entryIndex = 0; entryIndex < kLootEntriesListed && entryIndex < lootState.count; entryIndex++) {
+            lootState.items[entryIndex][0] = callback->item(entryIndex).type;
+            lootState.items[entryIndex][1] = callback->item(entryIndex).count;
         }
     }
 
-    return n;
+    return count;
 }
 
-i32 Tools::ressourcesGet(RessourceState* out, i32 max, i32* areas, i32 maxAreas, i32* scanned, bool* dealt,
+i32 Tools::ressourcesGet(RessourceState* out, i32 maxCount, i32* areas, i32 maxAreas, i32* scanned, bool* dealt,
                          i32* place) {
-    const RessourcesManager* m = RessourcesManager::instance();
+    const RessourcesManager* resources = RessourcesManager::instance();
     *scanned = 0;
     *dealt = false;
     *place = -1;
-    if (!m) return -1;
-    *dealt = m->dealt();
-    if (const DRCManager* drc = DRCManager::instance())
-        if (const auto* mm = dynamic_cast<const APPMacroMap*>(drc->applicationAt(24))) *place = mm->currentPlace();
-    i32 n = 0;
-    for (const RessourcesManager::Weapon& w : m->weapons())
-        if (n < max) out[n++] = {true, 1, w.type, w.mapId, w.area};
-    for (const RessourcesManager::Item& i : m->items())
-        if (n < max) out[n++] = {false, i.qty, i.type, i.mapId, i.area};
-    for (const i32 a : m->scannedCapture())
-        if (*scanned < maxAreas) areas[(*scanned)++] = a;
+    if (!resources) return -1;
+    *dealt = resources->dealt();
+    if (const DRCManager* drcManager = DRCManager::instance())
+        if (const auto* macroMap = dynamic_cast<const APPMacroMap*>(drcManager->applicationAt(DRCManager::kMacroMap)))
+            *place = macroMap->currentPlace();
+    i32 count = 0;
+    for (const RessourcesManager::Weapon& weapon : resources->weapons())
+        if (count < maxCount) out[count++] = {true, 1, weapon.type, weapon.mapId, weapon.area};
+    for (const RessourcesManager::Item& item : resources->items())
+        if (count < maxCount) out[count++] = {false, item.qty, item.type, item.mapId, item.area};
+    for (const i32 area : resources->scannedCapture())
+        if (*scanned < maxAreas) areas[(*scanned)++] = area;
 
-    return n;
+    return count;
 }
 
-i32 Tools::pickupsGet(PickupState* out, i32 max) {
-    i32 n = 0;
-    for (const PickableObject* p : PickableObject::allInstances()) {
-        if (n >= max) break;
-        PickupState& s = out[n++];
-        s.object = p->object;
-        s.type = p->inventoryType();
-        s.count = p->capacityCount();
-        s.countMax = p->capacityMax();
-        s.picked = p->picked();
-        s.applied = p->modifier && g_AIFunctionTable->MDF_IsApply && g_AIFunctionTable->MDF_IsApply(p->modifier) != 0;
-        s.copy = p->object && g_AIFunctionTable->OBJ_IsDuplicated(p->object) != 0;
+i32 Tools::pickupsGet(PickupState* out, i32 maxCount) {
+    i32 count = 0;
+    for (const PickableObject* pickup : PickableObject::allInstances()) {
+        if (count >= maxCount) break;
+        PickupState& pickupState = out[count++];
+        pickupState.object = pickup->object;
+        pickupState.type = pickup->inventoryType();
+        pickupState.count = pickup->capacityCount();
+        pickupState.countMax = pickup->capacityMax();
+        pickupState.picked = pickup->picked();
+        pickupState.applied =
+            pickup->modifier && g_AIFunctionTable->MDF_IsApply && g_AIFunctionTable->MDF_IsApply(pickup->modifier) != 0;
+        pickupState.copy = pickup->object && g_AIFunctionTable->OBJ_IsDuplicated(pickup->object) != 0;
     }
 
-    return n;
+    return count;
 }
 
-i32 Tools::commodesGet(CommodeState* out, i32 max) {
-    const PlayerManager* m = PlayerManager::instance();
-    if (!m) return 0;
-    i32 n = 0;
-    for (const Door* d : m->doors())
-        for (const DoorBlocker& l : d->locks()) {
-            if (l.type() != 5 || n >= max) continue;
-            CommodeState& s = out[n++];
-            s.door = d->object;
-            s.commode = l.blocker();
-            s.on = l.on();
-            s.active = l.active();
-            s.offered = l.offered();
-            s.enabled = l.callback().enabled();
-            s.inUse = l.callback().inUse();
+i32 Tools::commodesGet(CommodeState* out, i32 maxCount) {
+    const PlayerManager* playerManager = PlayerManager::instance();
+    if (!playerManager) return 0;
+    i32 count = 0;
+    for (const Door* door : playerManager->doors())
+        for (const DoorBlocker& lock : door->locks()) {
+            if (lock.type() != kCommodeLockType || count >= maxCount) continue;
+            CommodeState& commodeState = out[count++];
+            commodeState.door = door->object;
+            commodeState.commode = lock.blocker();
+            commodeState.on = lock.on();
+            commodeState.active = lock.active();
+            commodeState.offered = lock.offered();
+            commodeState.enabled = lock.callback().enabled();
+            commodeState.inUse = lock.callback().inUse();
         }
 
-    return n;
+    return count;
 }
 
 }  // namespace Rabbids::Inspection

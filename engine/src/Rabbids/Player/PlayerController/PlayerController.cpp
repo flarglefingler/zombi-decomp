@@ -1,3 +1,9 @@
+// The PlayableActor's controller: the machine of the player's locomotion (0x100EC890) and its states' callbacks (the
+// explore, which reads the move and look input and dispatches walk / run / idle / crouch-in; the walk, run and
+// crouch-in starts; the ladder's input; the locked and forced-move states; the fatal-fall fallback) and the d-pad
+// inventory's blanking. The look input and its state are PlayerControllerLook.cpp, the weapon part
+// PlayerControllerWeapon.cpp. docs/player.md, The controller.
+// Was: player_controller.cpp
 #include "Rabbids/Player/PlayerController/PlayerController.h"
 
 #include <cmath>
@@ -32,6 +38,29 @@ enum : i32 {
 
 // The explore's events (FUN_100144F0)
 enum : i32 { kEventWalk = 6, kEventRun = 7, kEventIdle = 8, kEventCrouchIn = 9 };
+
+// The player manager's HUD flags (+0x11E8) bit that 0x100EBD30 tests and clears: set, the weapon display and the
+// d-pad inventory are blanked once. [I] named by what the controller does with it (PlayableActorHud.cpp sets it)
+constexpr u32 kHudFlagBlankInventory = 4;
+
+// The d-pad inventory blanked: the first argument 0 (hidden), the four counts 0 and the four icons 5, the blank icon
+// (0x1012EB30; Hud.h)
+constexpr i32 kBlankInventoryIcon = 5;
+
+// The ladder's input (0x100EDB40)
+constexpr f32 kLadderStickDeadZone = 0.2f;          // an axis under it: dropped (move stick) or curved (look)
+constexpr f32 kLadderLookCurveScale = 5.0f;         // the look stick under the dead zone: 0.2 (5 v)^3
+constexpr f32 kLadderLookCurveGain = 0.2f;          // the same curve's factor
+constexpr f32 kLadderMouseCountsPerUnit = 6000.0f;  // the mouse's offset grows by 1/6000 a count (0x1032AF54)
+
+// The ladder behaviour's downward actions (0x100F6840, the index table 0x100F6890 over 313..323)
+constexpr i32 kLadderDownStepFirst = 313;
+constexpr i32 kLadderDownStepSecond = 314;
+constexpr i32 kLadderDownRangeFirst = 317;
+constexpr i32 kLadderDownRangeLast = 323;
+
+// The speed and turn rates at most this far from 0 are a stopped player (0x100ED7E0)
+constexpr f32 kStoppedRate = 0.0001f;
 }  // namespace
 
 PlayerController::PlayerController(PlayableActor& actor) : actor_(actor) {
@@ -58,11 +87,11 @@ PlayerController::PlayerController(PlayableActor& actor) : actor_(actor) {
     // 0x100ED930 / 0x100ED900: the player has a pad (its +0x34) and an actor. [I] The player's slot
     // always does once made.
     auto hasPad = [this] { return actor_.player() != nullptr; };
-    auto ladder = [this] { return actor_.isRunning(0x44); };  // 0x100ED970
+    auto ladder = [this] { return actor_.isRunning(kBehaviourLadder); };  // 0x100ED970
 
     // 0x100ED8C0 / 0x100ED890: neither the walk nor the U-turn may start (forced): a behaviour of
     // priority 4 or more (5 for the U-turn) is pending or running
-    auto locomotion = [this] { return actor_.canDo(0x18, true) || actor_.canDo(0x2F, true); };
+    auto locomotion = [this] { return actor_.canDo(kBehaviourWalk, true) || actor_.canDo(kBehaviourUTurn, true); };
     constexpr i32 kTick = StateMachine::kTick;
     machine_.transitionAdd(kRoot, kNoPad, kTick, [hasPad] { return !hasPad(); });
     machine_.transitionAdd(kNoPad, kExplore, kTick, hasPad);
@@ -81,13 +110,14 @@ PlayerController::PlayerController(PlayableActor& actor) : actor_(actor) {
     // hand it back once the queue and behaviour 0x19 are both gone.
     machine_.transitionAdd(kExplore, kForcedMove, kTick, [this] { return actor_.forcedMovePending(); });
     machine_.transitionAdd(kForcedMove, kExplore, kTick,
-                           [this] { return !actor_.forcedMovePending() && !actor_.isRunning(0x19); });
+                           [this] { return !actor_.forcedMovePending() && !actor_.isRunning(kBehaviourForcedMove); });
 
     // 0x100ED9B0: start the fatal-fall fallback only when its behavior may run.
-    machine_.transitionAdd(kExplore, kFall, kTick, [this] { return actor_.fatalFall() && actor_.canDo(0x29, false); });
+    machine_.transitionAdd(kExplore, kFall, kTick,
+                           [this] { return actor_.fatalFall() && actor_.canDo(kBehaviourFatalFall, false); });
 
     // 0x100ED790: return once behavior 0x29 is no longer running.
-    machine_.transitionAdd(kFall, kExplore, kTick, [this] { return !actor_.isRunning(0x29); });
+    machine_.transitionAdd(kFall, kExplore, kTick, [this] { return !actor_.isRunning(kBehaviourFatalFall); });
 
     // 0x10014660: started (leaf 6, the first child of the root)
     machine_.start();
@@ -97,34 +127,36 @@ void PlayerController::fallEnter() {
     // 0x100ED710: record the life now, without posting the normal death-screen event.
     if (GameFlow* flow = GameFlow::instance()) flow->deathBookkeeping(2, false);
     BehaviourHandle handle;
-    actor_.startResumable(handle, 0x29);
+    actor_.startResumable(handle, kBehaviourFatalFall);
 }
 
 void PlayerController::forcedMoveUpdate() {
     // 0x100EE240: local handles are released after the resumable start.
     const bool pending = actor_.forcedMovePending();
-    if (pending ? !actor_.canDo(0x19, false) : !actor_.isRunning(0x19)) return;
+    if (pending ? !actor_.canDo(kBehaviourForcedMove, false) : !actor_.isRunning(kBehaviourForcedMove)) return;
     BehaviourHandle handle;
-    actor_.startResumable(handle, pending ? 0x19 : 0x1A);
+    actor_.startResumable(handle, pending ? kBehaviourForcedMove : kBehaviourForcedMoveEnd);
 }
 
-void PlayerController::update(f32 dt, const ControlInput& in) {
+void PlayerController::update(f32 dt, const ControlInput& input) {
     // 0x100F4380: the keyboard input's (DAT_1035C184) recentring first (0x10004500)
-    if (const PlayerManager* pm = PlayerManager::instance()) pm->mouseRecentre();
-    in_ = &in;
+    if (const PlayerManager* playerManager = PlayerManager::instance()) playerManager->mouseRecentre();
+    in_ = &input;
     machine_.tick(dt);  // 0x10014800
     dpadInventoryUpdate();
 }
 
 void PlayerController::dpadInventoryUpdate() {
     // 0x100EBD30 (the game flags' bit 6 clear)
-    Hud* hud = gameHud();
-    PlayerManager* pm = actor_.manager();
-    if (!hud || !pm) return;
-    if (!(pm->hudFlags() & 4)) return;
-    hud->weaponDisplay(0);
-    hud->dpadInventoryDisplay(0, 0, 0, 0, 0, 5, 5, 5, 5);
-    pm->hudFlagsSet(pm->hudFlags() & ~4u);
+    Hud* hudDisplay = gameHud();
+    PlayerManager* playerManager = actor_.manager();
+    if (!hudDisplay || !playerManager) return;
+    if (!(playerManager->hudFlags() & kHudFlagBlankInventory)) return;
+
+    hudDisplay->weaponDisplay(0);
+    hudDisplay->dpadInventoryDisplay(0, 0, 0, 0, 0, kBlankInventoryIcon, kBlankInventoryIcon, kBlankInventoryIcon,
+                                     kBlankInventoryIcon);
+    playerManager->hudFlagsSet(playerManager->hudFlags() & ~kHudFlagBlankInventory);
 }
 
 void PlayerController::subStateExit() {
@@ -134,17 +166,17 @@ void PlayerController::subStateExit() {
 
 void PlayerController::exploreExit() {
     // 0x100ED260: the actor's vt+0x78(1.0), the steering's acceleration scale (pup vt+0xBC)
-    if (HumanPuppet* p = actor_.puppet()) p->accelScaleSet(1.0f);
+    if (HumanPuppet* puppet = actor_.puppet()) puppet->accelScaleSet(1.0f);
 }
 
 bool PlayerController::stopped() const {
     // 0x100ED7E0: the speed (vt+0x6C), the yaw rate (pup vt+0xD0) and the pitch rate (+0x26C) at
     // most 1e-4
-    const HumanPuppet* p = actor_.puppet();
-    if (!(std::fabs(actor_.speed()) <= 0.0001f)) return false;
-    if (!(std::fabs(p ? p->yawSpeed() : 0.0f) <= 0.0001f)) return false;
+    const HumanPuppet* puppet = actor_.puppet();
+    if (!(std::fabs(actor_.speed()) <= kStoppedRate)) return false;
+    if (!(std::fabs(puppet ? puppet->yawSpeed() : 0.0f) <= kStoppedRate)) return false;
 
-    return std::fabs(p ? p->pitchSpeed() : 0.0f) <= 0.0001f;
+    return std::fabs(puppet ? puppet->pitchSpeed() : 0.0f) <= kStoppedRate;
 }
 
 void PlayerController::exploreUpdate(f32 dt) {
@@ -155,9 +187,9 @@ void PlayerController::exploreUpdate(f32 dt) {
     // The U-turn, once per request when it may: behaviour 0x2F (resumable), the latch (+0x1AC)
     // kept until the request is gone (0x100ED280)
     if (actor_.uturnRequested()) {
-        if (!uturnLatch_ && actor_.canDo(0x2F, false)) {
-            BehaviourHandle h;
-            actor_.startResumable(h, 0x2F);
+        if (!uturnLatch_ && actor_.canDo(kBehaviourUTurn, false)) {
+            BehaviourHandle uturnHandle;
+            actor_.startResumable(uturnHandle, kBehaviourUTurn);
             uturnLatch_ = true;
         }
     } else {
@@ -165,45 +197,47 @@ void PlayerController::exploreUpdate(f32 dt) {
     }
 
     lookInput(actor_.runRequested(), actor_.blendedStick(), *in_);  // 0x100EFA70
-    const bool run = !actor_.staminaLow() && actor_.runRequested() && actor_.canDo(0x2D, true);
+    const bool run = !actor_.staminaLow() && actor_.runRequested() && actor_.canDo(kBehaviourRun, true);
 
     // No run while a reload (0x22) runs, unless the run action changed since the run last started
     // (+0x1F0, read before this frame's): then the run, forced, displaces the reload (equal
     // priorities, conflicting channels: its update aborted, the reload cancelled, docs/gameplay/
     // firearms.md 6.8). +0x1F0 set when the run action (page 0, mask 4) changed this frame (its
     // condition's vt+0x20: pressed or released)
-    const bool noRun = actor_.isRunning(0x22) && !runLatch_;
-    if (const PlayerManager* m = actor_.manager(); m && m->changed(action::Run)) runLatch_ = true;
-    const bool crouched = actor_.isRunning(0x46);
+    const bool noRun = actor_.isRunning(kBehaviourReload) && !runLatch_;
+    if (const PlayerManager* manager = actor_.manager(); manager && manager->changed(action::Run)) runLatch_ = true;
+    const bool crouched = actor_.isRunning(kBehaviourCrouched);
 
     // Deep water (0x10273F60 on the actor's puppet of kind 0, +0xBC vt+0x94(0)) and the aim wanted
     // (0x100DC4B0 on the playable actor, 0x100ED48F): either keeps a move a walk. (The aim was
     // taken as absent here, so a held run displaced the aim and, through its mask, a throw before
     // its release: docs/gameplay/throwables.md 8.)
-    const Puppet* main = actor_.puppet() ? actor_.puppet()->puppetOfKind(0) : nullptr;
-    const bool deepWater = main && main->inDeepWater();
+    const Puppet* mainPuppet = actor_.puppet() ? actor_.puppet()->puppetOfKind(0) : nullptr;
+    const bool deepWater = mainPuppet && mainPuppet->inDeepWater();
     const bool aiming = actor_.aimWanted();
-    i32 ev;
+    i32 event;
 
     if (actor_.inCrouchArea() && !crouched) {
-        ev = kEventCrouchIn;
+        event = kEventCrouchIn;
     } else {
-        const Gear::Vec3 v = actor_.moveVelocity();
-        const bool moving = 1e-07f < std::fabs(v.x) || 1e-07f < std::fabs(v.y) || 1e-07f < std::fabs(v.z) ||
-                            1e-07f < std::fabs(actor_.yawInput()) || 1e-07f < std::fabs(actor_.pitchInput());
+        const Gear::Vec3 velocity = actor_.moveVelocity();
+        const bool moving = 1e-07f < std::fabs(velocity.x) || 1e-07f < std::fabs(velocity.y) ||
+                            1e-07f < std::fabs(velocity.z) || 1e-07f < std::fabs(actor_.yawInput()) ||
+                            1e-07f < std::fabs(actor_.pitchInput());
 
-        if (moving)
-            ev = (!noRun && run && !crouched && !deepWater && !aiming) ? kEventRun : kEventWalk;
-        else
-            ev = kEventIdle;
+        if (moving) {
+            event = (!noRun && run && !crouched && !deepWater && !aiming) ? kEventRun : kEventWalk;
+        } else {
+            event = kEventIdle;
+        }
     }
 
-    machine_.dispatch(ev);
+    machine_.dispatch(event);
 
     // The stamina's refill, whenever it may (the run blocks it)
-    if (actor_.canDo(0x3C, false)) {
-        BehaviourHandle h;
-        actor_.startResumable(h, 0x3C);
+    if (actor_.canDo(kBehaviourStaminaRefill, false)) {
+        BehaviourHandle refillHandle;
+        actor_.startResumable(refillHandle, kBehaviourStaminaRefill);
     }
 
     // The pad's look copied for the actor (+0xC24; [I] +0xC18, the move stick's copy, isn't
@@ -217,14 +251,14 @@ void PlayerController::exploreUpdate(f32 dt) {
 void PlayerController::idleStoppedEnter(f32 dt) {
     // 0x100EE540: the explore's actions (0x100F1A90) then stand-still 0x1B started, without CanDo
     weaponControl(dt);
-    BehaviourHandle h;
-    actor_.startResumable(h, 0x1B);
+    BehaviourHandle standStillHandle;
+    actor_.startResumable(standStillHandle, kBehaviourStandStill);
 }
 
 void PlayerController::walkState() {
     // 0x100EE020: the walk (re)started when there's none or it ended
     if (!handle_.null() && !handle_.ended()) return;
-    if (actor_.canDo(0x18, true)) actor_.startResumable(handle_, 0x18);
+    if (actor_.canDo(kBehaviourWalk, true)) actor_.startResumable(handle_, kBehaviourWalk);
 }
 
 void PlayerController::runState() {
@@ -235,8 +269,8 @@ void PlayerController::runState() {
         if (handle_.succeeded()) return;
     }
 
-    if (actor_.canDo(0x2D, true)) {
-        actor_.startResumable(handle_, 0x2D);
+    if (actor_.canDo(kBehaviourRun, true)) {
+        actor_.startResumable(handle_, kBehaviourRun);
         runLatch_ = false;
     }
 }
@@ -248,12 +282,12 @@ void PlayerController::crouchInState() {
         if (handle_.succeeded()) return;
     }
 
-    if (actor_.canDo(0x45, true)) actor_.startResumable(handle_, 0x45);
+    if (actor_.canDo(kBehaviourCrouchIn, true)) actor_.startResumable(handle_, kBehaviourCrouchIn);
 }
 
 void PlayerController::ladderEnter() {
     // 0x100EDA60: the handle on the actor's ladder behaviour (0x1025D940(0x44))
-    handle_.assign(actor_.behaviours().first(0x44));
+    handle_.assign(actor_.behaviours().first(kBehaviourLadder));
 }
 
 void PlayerController::ladderUpdate(f32) {
@@ -261,48 +295,61 @@ void PlayerController::ladderUpdate(f32) {
     // input map's user flag +0x33A8 bit 14 and the profile, +0x2C58: [I] enabled, profile 0.)
     // The move stick (the input map's +0x6C, flag 0x10000; × the calibration curve, FUN_100E3290:
     // 1 without one), each axis under 0.2 dropped: PA +0xC74
-    Gear::Vec3 mv = in_->stick;
-    if (std::fabs(mv.x) < 0.2f) mv.x = 0.0f;
-    if (std::fabs(mv.y) < 0.2f) mv.y = 0.0f;
+    Gear::Vec3 moveStick = in_->stick;
+    if (std::fabs(moveStick.x) < kLadderStickDeadZone) moveStick.x = 0.0f;
+    if (std::fabs(moveStick.y) < kLadderStickDeadZone) moveStick.y = 0.0f;
 
     // The look stick (+0x70; × its curve, 0x100E33B0; under 0.2: 0.2·(5·v)³). The
     // mouse (FUN_10196E70) accumulates an offset, ±1 at most, 1/6000 a count (0x1032AF54)
-    Gear::Vec3 lk{in_->padLook.x, in_->padLook.y, 0.0f};
-    for (f32* c : {&lk.x, &lk.y})
-        if (std::fabs(*c) < 0.2f) {
-            const f32 t = *c * 5.0f;
-            *c = t * t * t * 0.2f;
+    Gear::Vec3 lookStick{in_->padLook.x, in_->padLook.y, 0.0f};
+    for (f32* axis : {&lookStick.x, &lookStick.y}) {
+        if (std::fabs(*axis) < kLadderStickDeadZone) {
+            const f32 scaled = *axis * kLadderLookCurveScale;
+            *axis = scaled * scaled * scaled * kLadderLookCurveGain;
         }
-    auto clamp1 = [](f32 v) { return v < -1.0f ? -1.0f : (1.0f < v ? 1.0f : v); };
-    look_.x = clamp1(look_.x + in_->mouse.x / 6000.0f);
-    look_.y = clamp1(look_.y + in_->mouse.y / 6000.0f);
-    lk.x = lk.x + look_.x;
-    lk.y = lk.y + look_.y;
-    const f32 l = std::sqrt(lk.x * lk.x + lk.y * lk.y + lk.z * lk.z);
-    if (1.0f < l) lk = {lk.x / l, lk.y / l, lk.z / l};
+    }
+
+    auto clampUnit = [](f32 value) {
+        if (value < -1.0f) return -1.0f;
+        if (1.0f < value) return 1.0f;
+
+        return value;
+    };
+
+    look_.x = clampUnit(look_.x + in_->mouse.x / kLadderMouseCountsPerUnit);
+    look_.y = clampUnit(look_.y + in_->mouse.y / kLadderMouseCountsPerUnit);
+    lookStick.x = lookStick.x + look_.x;
+    lookStick.y = lookStick.y + look_.y;
+
+    const f32 lookLength = std::sqrt(lookStick.x * lookStick.x + lookStick.y * lookStick.y + lookStick.z * lookStick.z);
+    if (1.0f < lookLength) lookStick = {lookStick.x / lookLength, lookStick.y / lookLength, lookStick.z / lookLength};
 
     // Up or down: down while the ladder's behaviour plays a downward action (0x100F6840: 313, 314,
     // 317 to 323); the view tweaks' ladder curves of that way (0x100F4220 / 0x100F42D0: the
     // profile's, else profile 0's, else 0)
     bool down = false;
-    if (handle_.record() && handle_.record()->behaviour && handle_.record()->behaviour->id() == 0x44)
-        if (const HumanPuppet* p = actor_.puppet()) {
-            const i32 a = p->actions().action();  // the index table 0x100F6890 over 313..323
-            down = a == 313 || a == 314 || (317 <= a && a <= 323);
+    if (handle_.record() && handle_.record()->behaviour && handle_.record()->behaviour->id() == kBehaviourLadder) {
+        if (const HumanPuppet* puppet = actor_.puppet()) {
+            const i32 action = puppet->actions().action();  // the index table 0x100F6890 over 313..323
+            down = action == kLadderDownStepFirst || action == kLadderDownStepSecond ||
+                   (kLadderDownRangeFirst <= action && action <= kLadderDownRangeLast);
         }
-    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    MathCurve* hor = actor_.ladderCurve(down, false);
-    MathCurve* ver = actor_.ladderCurve(down, true);
-    const Gear::Vec3 look{hor ? ai.MTH_FloatCurve(hor, lk.x) : 0.0f, ver ? ai.MTH_FloatCurve(ver, lk.y) : 0.0f, lk.z};
+    }
 
-    actor_.ladderInputSet(mv, look);  // +0xC74, +0xC80
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    MathCurve* horizontalCurve = actor_.ladderCurve(down, false);
+    MathCurve* verticalCurve = actor_.ladderCurve(down, true);
+    const Gear::Vec3 look{horizontalCurve ? ai.MTH_FloatCurve(horizontalCurve, lookStick.x) : 0.0f,
+                          verticalCurve ? ai.MTH_FloatCurve(verticalCurve, lookStick.y) : 0.0f, lookStick.z};
+
+    actor_.ladderInputSet(moveStick, look);  // +0xC74, +0xC80
 }
 
 void PlayerController::lockedUpdate(f32 dt) {
     // 0x100EE2B0: while the puppet follows a command (0x10272BF0), the move and the look input as
     // in the explore; else only the pad's raw input (+0x174 / +0x180), the actor's left as they were
-    HumanPuppet* p = actor_.puppet();
-    if (p && p->hasCommand()) {
+    HumanPuppet* puppet = actor_.puppet();
+    if (puppet && puppet->hasCommand()) {
         actor_.moveInput(dt, *in_);
         lookInput(actor_.runRequested(), actor_.blendedStick(), *in_);
     }

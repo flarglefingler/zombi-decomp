@@ -1,24 +1,19 @@
-// Tools only, not in the original DLL: what the tools read of the level's gameplay objects: a mounted weapon, a ladder, a C4 wall, a mine, a destructible, an explosion
-// (Abi/Inspection.h; Inspection/Tools.h is the class they are members of).
+// Tools only, not in the original DLL: what the tools read of the level's gameplay objects: a mounted weapon, a
+// ladder, a C4 wall, a mine, a destructible and an explosion. Each member looks the object up by its class
+// (instanceOf), fills the ABI's state struct and says whether the object is one of that class.
+// (Abi/Inspection.h; Inspection/Tools.h is the class they are members of.)
 
 #include "Rabbids/Inspection/Tools.h"
 
-#include <algorithm>
-#include <array>
-#include "Rabbids/Gameplay/Traversal/MovementAreas.h"
-#include "Rabbids/Gameplay/Hazards/Traps.h"
-#include "Rabbids/Gameplay/Hazards/C4_Wall.h"
-#include "Rabbids/Gameplay/MountedWeapon.h"
-#include "Rabbids/Gameplay/Hazards/Destructible.h"
-#include "Rabbids/Weapons/Projectiles/Effect_Explosion.h"
-#include <cstdio>
-#include <cstring>
-#include <cstdlib>
-#include <string>
 #include "Abi/Inspection.h"
+#include "Rabbids/Gameplay/Hazards/C4_Wall.h"
+#include "Rabbids/Gameplay/Hazards/Destructible.h"
+#include "Rabbids/Gameplay/Hazards/Traps.h"
+#include "Rabbids/Gameplay/MountedWeapon.h"
+#include "Rabbids/Gameplay/Traversal/MovementAreas.h"
 #include "Rabbids/Library/Library.h"
-#include "Rabbids/UserInterface/Menus/DeveloperMenus.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
+#include "Rabbids/Weapons/Projectiles/Effect_Explosion.h"
 
 namespace Rabbids::Inspection {
 
@@ -51,16 +46,16 @@ bool Tools::mineGet(OBJ* object, MineState* out) {
 }
 
 bool Tools::destructibleGet(OBJ* object, DestructibleState* out) {
-    auto* d = instanceOf<GPE_Destructible_Gen>(object);
-    if (!d || !out) return false;
-    d->stateGet(out);
+    auto* destructible = instanceOf<GPE_Destructible_Gen>(object);
+    if (!destructible || !out) return false;
+    destructible->stateGet(out);
     return true;
 }
 
 bool Tools::explosionGet(OBJ* object, ExplosionState* out) {
-    auto* e = instanceOf<Effect_Explosion>(object);
-    if (!e || !out) return false;
-    e->stateGet(out);
+    auto* explosion = instanceOf<Effect_Explosion>(object);
+    if (!explosion || !out) return false;
+    explosion->stateGet(out);
     return true;
 }
 

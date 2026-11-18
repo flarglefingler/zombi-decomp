@@ -23,7 +23,7 @@ public:
 
     // vt+4 (0x100F4380): the keyboard input's cursor recentring (0x10004500), the machine's tick
     // (0x10014800), then the HUD's d-pad inventory (0x100EBD30)
-    void update(f32 dt, const ControlInput& in);
+    void update(f32 dt, const ControlInput& input);
 
     const StateMachine& machine() const { return machine_; }
 
@@ -57,13 +57,13 @@ public:
 
     // 0x100EFA70(run, move stick, look stick, target): the look input, called by the explore's update
     // (0x100ED280) and the locked state's (0x100EE2B0) after the move input (0x100EEBC0), whose blended
-    // stick it takes as `moveStick`. It reads the look stick (`in.padLook`), maps it through the rotation
+    // stick it takes as `moveStick`. It reads the look stick (`input.padLook`), maps it through the rotation
     // tweaks' curves, springs and ramp timers into the turn rates (+0xB4 / +0xB8), applies the aim
     // assist (the aiming help manager's best target: the slow-down, the strafe tracking, the snap) and
     // gives the actor its yaw and pitch input (+0x880, +0x894) and the controller its look (+0x198 /
     // +0x19C). The callers read neither its look stick nor its target out (locals of theirs).
-    // player_controller_look.cpp
-    void lookInput(bool run, const Gear::Vec3& moveStick, const ControlInput& in);
+    // PlayerControllerLook.cpp
+    void lookInput(bool run, const Gear::Vec3& moveStick, const ControlInput& input);
 
 private:
     // 0x100EE8B0 (vt+8, which the actor's controller set, 0x10255990, runs once the controller is linked): the
@@ -84,21 +84,21 @@ private:
     // inventory emptied (0x1012EB30(0, 0, 0, 0, 0, 5, 5, 5, 5)), 4 cleared. [I] The other branch
     // (the asymmetric multiplayer's inventory through the GamePad's application 0xC) isn't mirrored
     void dpadInventoryUpdate();
-    void exploreUpdate(f32 dt);    // 0xB's update (0x100ED280)
-    void exploreExit();            // 0x100ED260
-    void idleStoppedEnter(f32 dt); // 0xE's enter (0x100EE540)
-    void walkState();              // 0xF's enter and update (0x100EE020)
-    void runState();               // 0x10's update (0x100EE100)
-    void crouchInState();          // 0x11's update (0x100ED620)
-    void fallEnter();             // 0x100ED710: fatal-fall bookkeeping and behavior 0x29
-    void forcedMoveUpdate();       // 9's update (0x100EE240)
-    void lockedUpdate(f32 dt);     // 8's update (0x100EE2B0)
-    void subStateExit();           // 0x100EDAE0: the handle released
-    void ladderEnter();            // 7's enter (0x100EDA60)
-    void ladderUpdate(f32 dt);     // 7's update (0x100EDB40)
-    bool stopped() const;          // 0x100ED7E0
+    void exploreUpdate(f32 dt);     // 0xB's update (0x100ED280)
+    void exploreExit();             // 0x100ED260
+    void idleStoppedEnter(f32 dt);  // 0xE's enter (0x100EE540)
+    void walkState();               // 0xF's enter and update (0x100EE020)
+    void runState();                // 0x10's update (0x100EE100)
+    void crouchInState();           // 0x11's update (0x100ED620)
+    void fallEnter();               // 0x100ED710: fatal-fall bookkeeping and behavior 0x29
+    void forcedMoveUpdate();        // 9's update (0x100EE240)
+    void lockedUpdate(f32 dt);      // 8's update (0x100EE2B0)
+    void subStateExit();            // 0x100EDAE0: the handle released
+    void ladderEnter();             // 7's enter (0x100EDA60)
+    void ladderUpdate(f32 dt);      // 7's update (0x100EDB40)
+    bool stopped() const;           // 0x100ED7E0
 
-    // 0x100F1A90 (player_controller_weapon.cpp): the swing, the push, the weapon cycle and the aim
+    // 0x100F1A90 (PlayerControllerWeapon.cpp): the swing, the push, the weapon cycle and the aim
     void weaponControl(f32 dt);
 
     // 0x100F1A90's end (0x100F3507..0x100F388A): the reload's request (`drcReload`: the scope's
@@ -110,15 +110,15 @@ private:
     // previous gun); `drcPress`: the scope's 0x10D pressed
     void cycleControl(bool drcPress);
 
-    PlayableActor& actor_;          // +4
-    StateMachine machine_;       // +0x1B4
-    BehaviourHandle handle_;     // +0x1B0: the current sub-state's behaviour
+    PlayableActor& actor_;    // +4
+    StateMachine machine_;    // +0x1B4
+    BehaviourHandle handle_;  // +0x1B0: the current sub-state's behaviour
 
     // +0x198 / +0x19C: the look input's (0x100EFA70, each frame it runs: the pad's turn this frame,
     // fmod 2π, with the mouse's, before the sensitivity); on a ladder the mouse's look offset,
     // accumulated over it (0x100EDB40; cleared by the reset only)
     Gear::Vec2 look_;
-    bool uturnLatch_ = false;       // +0x1AC
+    bool uturnLatch_ = false;  // +0x1AC
 
     // 0x100EFA70's state (docs/player.md, The pad; docs/gameplay/firearms.md 7.4)
     f32 assist_ = 0;                // +0x18: the assist's strength this frame
@@ -140,10 +140,14 @@ private:
     bool alongXDone_ = false;  // +0xE4: the X timer reached it
 
     // The damped springs (0x100EFA70: 1 / (1 + f + 0.48 f² + 0.235 f³), f = 10 dt): a position and a velocity
-    f32 springTurn_ = 1, springTurnVelocity_ = 0;  // +0xF4 / +0xF8: the change of direction / of aim
-    f32 springYaw_ = 1, springYawVelocity_ = 0;  // +0xFC / +0x100
-    f32 springPitch_ = 1, springPitchVelocity_ = 0;  // +0x104 / +0x108
-    f32 rampYaw_ = 0, rampPitch_ = 0;  // +0x10C / +0x110: the acceleration timers (s)
+    f32 springTurn_ = 1;  // +0xF4 / +0xF8: the change of direction / of aim (the position here, the velocity below)
+    f32 springTurnVelocity_ = 0;  // (the velocity of the one above)
+    f32 springYaw_ = 1;  // +0xFC / +0x100
+    f32 springYawVelocity_ = 0;  // (the velocity of the one above)
+    f32 springPitch_ = 1;  // +0x104 / +0x108
+    f32 springPitchVelocity_ = 0;  // (the velocity of the one above)
+    f32 rampYaw_ = 0;  // +0x10C / +0x110: the acceleration timers (s)
+    f32 rampPitch_ = 0;
     f32 stickLengthPrevious_ = 0;  // +0x114: the last frame's stick length
     bool aimingPrevious_ = false;  // +0x118
     f32 uturnMask_ = 1;  // +0x168: 0 while a U-turn's latch holds the pad's yaw out of the turn

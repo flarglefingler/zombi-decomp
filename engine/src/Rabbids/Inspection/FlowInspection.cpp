@@ -1,61 +1,43 @@
-// Tools only, not in the original DLL: what the tools read of the game flow, the developer menus, the save service and the flow's events
-// (Abi/Inspection.h; Inspection/Tools.h is the class they are members of).
+// Tools only, not in the original DLL: what the tools read of the game flow: the player zombie's gamer tag, the flow's
+// current state, whether the developer menu is active and the text it drew last frame, the save's difficulty and the
+// flow's logged events.
+// (Abi/Inspection.h; Inspection/Tools.h is the class they are members of.)
 
 #include "Rabbids/Inspection/Tools.h"
 
-#include <algorithm>
-#include <array>
 #include <cstdio>
-#include <cstring>
-#include <cstdlib>
-#include <string>
+
 #include "Abi/Inspection.h"
-#include "Rabbids/UserInterface/GamePad/AppDoorPicking.h"
-#include "Rabbids/UserInterface/GamePad/APPDigicode.h"
-#include "Rabbids/Managers/AIManager.h"
-#include "Rabbids/Weapons/AimingHelper.h"
-#include "Rabbids/Bunnies/Spawning/AI_Spawner_Template.h"
-#include "Rabbids/Behaviours/Zombies/ZombiePathMove.h"
 #include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Bunnies/BunnyController/BunnyController.h"
-#include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
-#include "Rabbids/UserInterface/GamePad/MacroMap/APPMacroMap.h"
-#include "Rabbids/UserInterface/GamePad/APPQuestItems.h"
-#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
-#include "Rabbids/Puppet/Outfits/CharactersCyclingManager.h"
-#include "Rabbids/Puppet/Outfits/EnumManagers.h"
-#include "Rabbids/Bunnies/EnemyManager.h"
-#include "Rabbids/Bunnies/InterestManager.h"
-#include "Rabbids/Effects/WeatherManager.h"
-#include "Rabbids/Gameplay/Loot/RessourcesManager.h"
-#include "Rabbids/Gameplay/Doors/Door.h"
-#include "Rabbids/Flow/Universe.h"
-#include "Rabbids/UserInterface/Menus/DeveloperMenus.h"
-#include "Rabbids/Flow/GameFlow/GameFlow.h"
+#include "Rabbids/Bunnies/Spawning/AI_Spawner_Template.h"
 #include "Rabbids/Bunnies/Spawning/PlayerZombieSpawner.h"
-#include "Rabbids/Save/SaveManager/SaveManager.h"
-#include "Rabbids/UserInterface/GamePad/Workbench/APPWorkbench.h"
-#include "Rabbids/Gameplay/Loot/AI_InteractiveObjectCallback.h"
-#include "Rabbids/Gameplay/Loot/PickableObject.h"
+#include "Rabbids/Flow/GameFlow/GameFlow.h"
+#include "Rabbids/Flow/Missions/MissionManager.h"
+#include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Managers/GameManager.h"
+#include "Rabbids/Save/SaveManager/SaveManager.h"
+#include "Rabbids/UserInterface/GamePad/APPDigicode.h"
+#include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
+#include "Rabbids/UserInterface/GamePad/APPQuestItems.h"
+#include "Rabbids/UserInterface/GamePad/MacroMap/APPMacroMap.h"
+#include "Rabbids/UserInterface/GamePad/Workbench/APPWorkbench.h"
 #include "Rabbids/UserInterface/Hud/Hud.h"
 #include "Rabbids/UserInterface/Hud/HudElement.h"
-#include "Rabbids/Flow/Missions/MissionManager.h"
-#include "Rabbids/Player/PlayerManager/PlayerManager.h"
-#include "Rabbids/UserInterface/DialogManager.h"
+#include "Rabbids/UserInterface/Menus/DeveloperMenus.h"
 
 namespace Rabbids::Inspection {
 
 bool Tools::gamerTagGet(char* text, i32 size) {
-    for (const PlayerZombieSpawner* sp : PlayerZombieSpawner::allInstances()) {
-        const BunnyActor* a = sp->zombie();
-        if (!a || !a->playerZombie()) continue;
-        const HudElement* e = a->gamerTag();
+    for (const PlayerZombieSpawner* spawner : PlayerZombieSpawner::allInstances()) {
+        const BunnyActor* zombie = spawner->zombie();
+        if (!zombie || !zombie->playerZombie()) continue;
+        const HudElement* tag = zombie->gamerTag();
         const Hud* hud = gameHud();
         std::snprintf(text, size_t(size), "id %d name \"%s\" score %d made %d shown %d at %.2f,%.2f listed %zu",
-                      a->gamerTagId(), a->gamerTagName().c_str(), a->gamerTagScore(), e ? 1 : 0,
-                      e && (e->flags() & 1) ? 1 : 0, e ? double(e->x()) : -1.0, e ? double(e->y()) : -1.0,
-                      hud ? hud->gamerTagCount() : size_t(0));
+                      zombie->gamerTagId(), zombie->gamerTagName().c_str(), zombie->gamerTagScore(), tag ? 1 : 0,
+                      tag && (tag->flags() & HudElement::kFlagVisible) ? 1 : 0, tag ? double(tag->x()) : -1.0,
+                      tag ? double(tag->y()) : -1.0, hud ? hud->gamerTagCount() : size_t(0));
 
         return true;
     }
@@ -73,38 +55,39 @@ bool Tools::debugMenuActive() {
     return global && const_cast<BasicGlobal*>(global)->menus().active();
 }
 
-i32 Tools::debugTextGet(DebugTextLineReport* out, i32 max) {
+i32 Tools::debugTextGet(DebugTextLineReport* out, i32 maxCount) {
     const std::vector<DebugTextLine>& lines = DebugText::lastFrame();
-    i32 n = 0;
+    i32 count = 0;
     for (const DebugTextLine& line : lines) {
-        if (n >= max) break;
-        out[n].x = line.x;
-        out[n].y = line.y;
-        out[n].argb = line.argb;
-        std::snprintf(out[n].text, sizeof(out[n].text), "%s", line.text.c_str());
-        ++n;
+        if (count >= maxCount) break;
+        DebugTextLineReport& report = out[count];
+        report.x = line.x;
+        report.y = line.y;
+        report.argb = line.argb;
+        std::snprintf(report.text, sizeof(report.text), "%s", line.text.c_str());
+        ++count;
     }
 
-    return n;
+    return count;
 }
 
 bool Tools::saveDifficultyGet(bool* easy, bool* survivor) {
-    Universe* u = Universe::instance();
-    if (!u) return false;
-    *easy = u->saves().casual();
-    *survivor = u->saves().survivorMode();
+    Universe* universe = Universe::instance();
+    if (!universe) return false;
+    *easy = universe->saves().casual();
+    *survivor = universe->saves().survivorMode();
 
     return true;
 }
 
-i32 Tools::flowEventsGet(FlowEvent* out, i32 max) {
-    i32 n = 0;
-    for (const FlowEvent& e : flowLogTake()) {
-        if (n >= max) break;
-        out[n++] = e;
+i32 Tools::flowEventsGet(FlowEvent* out, i32 maxCount) {
+    i32 count = 0;
+    for (const FlowEvent& flowEvent : flowLogTake()) {
+        if (count >= maxCount) break;
+        out[count++] = flowEvent;
     }
 
-    return n;
+    return count;
 }
 
 }  // namespace Rabbids::Inspection
