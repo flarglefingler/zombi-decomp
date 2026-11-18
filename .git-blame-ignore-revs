@@ -167,3 +167,9 @@ dba71d16f5d549ac481786a0bb26614968512388
 ce384979e28b495748f3790f09b03a0598559b75
 # wave 5.7c: the readability rewrite of CinematicTracks, Snapshot, Action, ActionSignals, ActionModifier, ActionNatives, Node, NodeAction, NodeAnim, NodeBlend, Tree
 2659b6b6bf3b335a2af3b7914aa2996de2d5c5ae
+# wave 5.6a: the readability rewrite of Objects, ObjectsLevel, ObjectsRegistry, ObjectsModifiers, ObjectsPass, World, WorldGroup, ObjectLists, WorldNatives, GameObject, Object, ObjectModifier, ObjectNatives
+241c4eb2bf07f433a2f245e811c6c39046ee1caa
+# wave 5.6b: the readability rewrite of Evaluator, Format, Registry, ScriptModifier, ScriptRuntime, Zone, ZonePoint, ZoneModifier, TableModifier
+4a69f3833ab73890e2fffcd9620159b4da64917e
+# wave 5.6c: the readability rewrite of DialogSDK, StringSystem, Layout, Skeleton, SkeletonModifier, AnimationModifier, EdgeAnimation, AnimationTrackList
+0de5468cdcdded2aac28fff3692c66f63985bd12
