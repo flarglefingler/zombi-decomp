@@ -67,7 +67,7 @@ Then the entries' elements updated while on the summary, `selectScrapbookEvent(s
 
 ## 6. Mirrored [V, 2026-10-15]
 
-`rabbids/drc/notebook/app_notebook.{h,cpp}` (the class, the acquiring, the save's part), `APPNotebook.cpp` (on and off, the pages, the summary, the popup, the key guide), `APPNotebook.cpp` (the update). The inventory's add acquires a letter's or a piece's page (`Rabbids/UserInterface/GamePad/AppInventory/AppInventoryItems.cpp`); the save manager writes and reads the profile's `notebook` (`rabbids/flow/SaveManager.cpp`). The controller gained the right stick in the menus' set (action `0x107`) and the group-2 keys (W `0x202`, S `0x203`, D `0x204`, A `0x207`) as the notebook reads them (`HudElement`'s `placeKnow`, `0x101253C0`, and `framePlaySet`, `0x10096440`, are the minimap's).
+`Rabbids/UserInterface/GamePad/APPNotebook.cpp`, `APPNotebook.h` (the class, the acquiring, the save's part), `APPNotebook.cpp` (on and off, the pages, the summary, the popup, the key guide), `APPNotebook.cpp` (the update). The inventory's add acquires a letter's or a piece's page (`Rabbids/UserInterface/GamePad/AppInventory/AppInventoryItems.cpp`); the save manager writes and reads the profile's `notebook` (`Rabbids/Save/SaveManager/SaveManager.cpp`). The controller gained the right stick in the menus' set (action `0x107`) and the group-2 keys (W `0x202`, S `0x203`, D `0x204`, A `0x207`) as the notebook reads them (`HudElement`'s `placeKnow`, `0x101253C0`, and `framePlaySet`, `0x10096440`, are the minimap's).
 
 ## 7. Checks
 

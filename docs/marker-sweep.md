@@ -75,8 +75,8 @@ Each cluster merges rows that name the same piece; `OT-` numbers are in `docs/op
 | A-05 | Object pass, reinit, deletion and loader timing against the exe's order | 12 | 7/2/3 | LyN/World |
 | A-06 | The .oli text loader and the variant id resolution | 2 | 2/0/0 | LyN/Texts |
 | A-07 | Point-triangle distance: the exe's operation order and degenerate branch | 1 | 1/0/0 | LyN/Pilot |
-| A-08 | Reflection on the engine side and the .rflxi / .reflx loaders | 4 | 2/1/1 | engine/ai/reflx |
-| A-09 | Render collection, update-list and light-pick order | 11 | 4/6/1 | engine/graphics/render |
+| A-08 | Reflection on the engine side and the .rflxi / .reflx loaders | 4 | 2/1/1 | LyN/Reflection |
+| A-09 | Render collection, update-list and light-pick order | 11 | 4/6/1 | Host/Render |
 | A-10 | Particle and effect runtime: step timing, random generators, spawn flags, speed types, generator parameters | 19 | 11/7/1 | LyN/Particles |
 | A-11 | Render-parameter groups: cross-fade restart, volumes' composite, update sources, per-view blocks | 9 | 3/6/0 | LyN/K3D |
 | A-12 | Culling volumes and the sun's cascades: hull planes, far test, view scale, mask pass | 14 | 8/6/0 | Host/Render/Metal |
@@ -109,7 +109,7 @@ Each cluster merges rows that name the same piece; `OT-` numbers are in `docs/op
 - **Rows:** OT-0028, OT-0047, OT-0050, OT-0055 (S 1, M 2, L 1)
 - **Where:** LyN/MotionLibrary/Shapes, MotionLibrary/Collision (Overlaps.cpp), MotionLibrary/Queries (WorldQuery.cpp, ray_*.cpp), physics/motion/extraction.cpp, Physics/Queries.cpp
 - **Visible or audible?** OT-0047 and OT-0050 are visible: a grenade or explosion sphere never reports a static triangle-mesh body (Overlaps.cpp:274 returns false), and the virucide extraction's ray hits nothing from inside. OT-0028 is order only (tree = the pair order into the patch sort 0x909270).
-- **Start from:** OT-0028: builder 0x884FB0 (top-down split), 12-byte quantised nodes 0x889880, box query 0x886F40 (round-4 plan in the row; full-suite round). OT-0047: caller 0x100407A0 in the DLL, neighbours of 0x889880/0x886F40. OT-0050: `physics::Interface` vt+0x80 with flag 0x2 on an entity, mask 0x20000, exe 0x72E2F0; per-shape rays exist in `mot/queries/ray_*.cpp`. OT-0055: `MOTION_WorldRestingDistanceSet/Get` are the exe's no-op stub 0x829D80 with 0 DLL call sites, so only the default's value and its readers are left.
+- **Start from:** OT-0028: builder 0x884FB0 (top-down split), 12-byte quantised nodes 0x889880, box query 0x886F40 (round-4 plan in the row; full-suite round). OT-0047: caller 0x100407A0 in the DLL, neighbours of 0x889880/0x886F40. OT-0050: `physics::Interface` vt+0x80 with flag 0x2 on an entity, mask 0x20000, exe 0x72E2F0; per-shape rays exist in `LyN/MotionLibrary/Queries/Rays.cpp`. OT-0055: `MOTION_WorldRestingDistanceSet/Get` are the exe's no-op stub 0x829D80 with 0 DLL call sites, so only the default's value and its readers are left.
 - **Update 2026-11-13 (MOTION 2):** OT-0028 done (the mesh tree's build and both walks, every mesh query's triangles in the tree's order, `motion_mesh`), OT-0047 done (the sphere-mesh and box-mesh overlaps against the exe, the zones' vt+4 twins too; the capsule overlap has no caller), OT-0055 and OT-0057 closed by proof (motion_library.md 8.4, 11); OT-0050 stays (reachable: the extraction's `0x87E910`, flag 2) and OT-0444 narrows to the capsule zone against a static group-12 mesh (`zd_physics --motion-census`). N-A-15's tree half is done.
 
 #### A-03. The engine runs every level object (selective world load): the chain behind the 47 inert classes' objects and scene-only children
@@ -126,7 +126,7 @@ Each cluster merges rows that name the same piece; `OT-` numbers are in `docs/op
 - **Where:** LyN/Particles (modifier), K3D/ObjectVolume.h (a `particleVolume` provider beside `lensFlareVolume`), LyN/Objects
 - **Visible or audible?** 737 sector-masked objects (620 with no other volume) are placed by position instead of their volume; the census knows no shipped view that shows it, so possibly none.
 - **Start from:** 0x538730 (with an empty emitter list +0x160 the item's own box 0xB770C0 on +0x184, else the union of the emitters' boxes), 0x538C70, 0x7595E0; the occluder volumes are already built (`OccluderFile::volume`, OT-0073 round 4). Compare `ZD_FIND` sector lists before and after, then the renders.
-- **Status (2026-11-13, lane L5): done** - particle volume `vfx/particle_volume.{h,cpp}` (0x538730 / 0xB6FBC0 bit for bit under Unicorn, `particle_volume`), `vfx::Modifier::prepare`, `k3d::objectVolume` class 10 and 18; 485 of the 737 objects are prepared and placed by the item's box (125 placements reach more sectors), the rest by the volume as made; the effects' (2 objects) as made; FIRe's and the trails' volumes are traced and not built (no placed object). **2026-11-13 (second pass): done** - the render's uses of the volume (the item's cull `0x47D820` -> `0xB70D30` and sort centre `0x4D10D0` -> `0xB66800`, the mesh emitters' meshes as child items with their own key), the preparation's sector gate `0x602FE0`, the init walk's timing (`k3d::BuildActivity`) and the item's dirty flags (OT-0117, OT-0164, T350, known-bugs.md #256). Left: the instanced geometry's axis-aligned volume (`+0x534`, no traced reader), the exe's re-placement at a streamed state (`0x63C700`), whether the other modifiers' preparations are gated; a retail look at a play session's smoke and the Buckingham falling wood. docs/formats/vfx.md The volume, deviations.md T350, `tools/check_world_volumes.py`.
+- **Status (2026-11-13, lane L5): done** - particle volume `LyN/Particles/ParticleVolume.cpp`, `ParticleVolume.h` (0x538730 / 0xB6FBC0 bit for bit under Unicorn, `particle_volume`), `vfx::Modifier::prepare`, `k3d::objectVolume` class 10 and 18; 485 of the 737 objects are prepared and placed by the item's box (125 placements reach more sectors), the rest by the volume as made; the effects' (2 objects) as made; FIRe's and the trails' volumes are traced and not built (no placed object). **2026-11-13 (second pass): done** - the render's uses of the volume (the item's cull `0x47D820` -> `0xB70D30` and sort centre `0x4D10D0` -> `0xB66800`, the mesh emitters' meshes as child items with their own key), the preparation's sector gate `0x602FE0`, the init walk's timing (`k3d::BuildActivity`) and the item's dirty flags (OT-0117, OT-0164, T350, known-bugs.md #256). Left: the instanced geometry's axis-aligned volume (`+0x534`, no traced reader), the exe's re-placement at a streamed state (`0x63C700`), whether the other modifiers' preparations are gated; a retail look at a play session's smoke and the Buckingham falling wood. docs/formats/vfx.md The volume, deviations.md T350, `tools/check_world_volumes.py`.
 
 #### A-05. Object pass, reinit, deletion and loader timing against the exe's order
 
@@ -152,14 +152,14 @@ Each cluster merges rows that name the same piece; `OT-` numbers are in `docs/op
 #### A-08. Reflection on the engine side and the .rflxi / .reflx loaders
 
 - **Rows:** OT-0003, OT-0068, OT-0213, OT-0214 (S 2, M 1, L 1)
-- **Where:** engine/ai/reflx (new home) + Rabbids/Reflection
+- **Where:** LyN/Reflection (new home) + Rabbids/Reflection
 - **Visible or audible?** structural; OT-0213/0214 settle what a .reflx lacking a field or carrying an unregistered hash does (111 such hashes in PC_Actor.reflx).
 - **Start from:** `ClassRegistrator` and the apply of .reflx over .rflxi move from Rabbids/Reflection into the engine, keeping the key lookups as the gamecode's interface; AI re-init 0x7032B0 (applies the .reflx again: 0x704790, 0x7043D0); the RFXI loader is not traced.
 
 #### A-09. Render collection, update-list and light-pick order
 
 - **Rows:** OT-0110, OT-0116, OT-0117, OT-0118, OT-0119, OT-0120, OT-0129, OT-0153, OT-0154, OT-0155, OT-0164 (S 4, M 6, L 1)
-- **Where:** engine/graphics/render, LyN/K3D (visibility.cpp, gpu_sprite), Host/Render/Metal (lights.mm, forward.mm)
+- **Where:** Host/Render, LyN/K3D (visibility.cpp, gpu_sprite), Host/Render/Metal (lights.mm, forward.mm)
 - **Visible or audible?** ties between equal sort keys only; a census of 55 regress transparency lists found ties between different items in 19 and none changed a render (OT-0116).
 - **Start from:** sector item arrays: insertion 0x4A1CC0, re-sort 0x4A25C0, search 0x4A2230 (equal distances in reverse insertion order); render update list DAT_00D940E0 (0x48D6C0 / 0x48D720, run by 0x48D630); sphere light pick 0x4CF280 / 0xB70AF0; particle sort centre (done 2026-11-13: union of sub-systems' boxes 0x538730, 0x538C70, 0xB6FCC0, item matrix 0x4C2B90). OT-0164's 'sorts each mesh particle on its own' half is stale (mesh particles are one item since 2026-11-11).
 
@@ -208,7 +208,7 @@ Each cluster merges rows that name the same piece; `OT-` numbers are in `docs/op
 #### A-16. Views and the minimap picture-in-picture
 
 - **Rows:** OT-0085, OT-0091, OT-0094, OT-0095, OT-0109, OT-0114, OT-0137, OT-0141 (S 2, M 2, L 4)
-- **Where:** LyN/Camera, LyN/K3D, engine/graphics/render/metal, Host/Render/Metal
+- **Where:** LyN/Camera, LyN/K3D, Host/Render/Metal, Host/Render/Metal
 - **Visible or audible?** visible: the retail minimap plan reads about 0.45 to 0.5 of the engine's brightness (floors (8,30,48) against (7,62,109), outlines (17,55,58) against (11,109,121)), cause not found (OT-0137); coplanar draws keep the first draw's mark in the engine and the last in the exe (OT-0085, needs a depth prepass).
 - **Start from:** OT-0137 candidates named in the row: the albedo bias factor 2 dropped (x0.5) or the AO apply 0x51A570 contrast 0.55 (x0.45); the view's render parameters 0x607270 / 0x6A6940, post chain 0x4B8F70; which TV target shows where the minimap view draws nothing is untraced. OT-0085: depth prepass 0x4CA930 (stencil 0x01), then LESSEQUAL with no depth writes. OT-0091: CAM_View3Dto2D 0x649DF0 -> 0x48C7A0. A retail PC capture of the minimap would settle OT-0137 (see C-07).
 
@@ -763,7 +763,7 @@ The prior list's category E, kept so that nothing disappears: 109 rows in [e.md]
 
 ## 7. Method, what was verified, and the limits
 
-**Read:** the six A files, `b.md`, `c.md`, `d.md`, `e.md`, `open-traces.md`; `deviations.md` rows `T320` to `T348`; `roadmap.md`; the sound audit (`gaps.md`, `retail-checks.md`); `debug_features.md` section 9; `devconsole_vs_game_tools.md` (removed); `docs/known-bugs.md` (13 rows with a marker, 6 cited in the open traces, the other 7 are reproduced bugs, not missing pieces, except #102). **Searched:** `engine/src` and `tools` for `not|n't|never mirrored|traced|transcribed|implemented|built|decoded|ported|reproduced`, `untraced`, `unmirrored`, `still open`, `TODO`, `FIXME` (515 lines) and for `LOG_WARN` (198 calls).
+**Read:** the six A files, `b.md`, `c.md`, `d.md`, `e.md`, `open-traces.md`; `deviations.md` rows `T320` to `T348`; `roadmap.md`; the sound audit (`gaps.md`, `retail-checks.md`); `debug_features.md` section 9; the removed developer-console comparison note; `docs/known-bugs.md` (13 rows with a marker, 6 cited in the open traces, the other 7 are reproduced bugs, not missing pieces, except #102). **Searched:** `engine/src` and `tools` for `not|n't|never mirrored|traced|transcribed|implemented|built|decoded|ported|reproduced`, `untraced`, `unmirrored`, `still open`, `TODO`, `FIXME` (515 lines) and for `LOG_WARN` (198 calls).
 
 **Verified:**
 

@@ -514,7 +514,7 @@ it failed with "TRG: expected XMen type 4" (the warning is gone from `throwable_
 
 ## 11. Barrels, gas tanks and the explosions' fire
 
-[V] Code: `rabbids/gpe/destructible.*`.
+[V] Code: `Rabbids/Gameplay/Hazards/Destructible.cpp`, `Destructible.h`.
 
 ### 11.1 The classes
 

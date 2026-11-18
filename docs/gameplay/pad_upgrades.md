@@ -34,7 +34,7 @@ The order the retail flow gives them is 2 (M01), 3 (M06), 4 (M10), 5 (M11). A le
 
 ### 1.2 What persists [V]
 
-- **`GP+0x45C`** is written to the profile as `DRC_Level` (`0x101BFD50` → `0x1019A920`, the player record's field at `+0x23C`, type 5; `save/records_*.cpp`) and restored at the continue and after a rebirth by `0x101BE380` → `0x1019A420`.
+- **`GP+0x45C`** is written to the profile as `DRC_Level` (`0x101BFD50` → `0x1019A920`, the player record's field at `+0x23C`, type 5; `Rabbids/Save/Records/RecordsProfile.cpp`, `RecordsWorld.cpp`) and restored at the continue and after a rebirth by `0x101BE380` → `0x1019A420`.
 - **The quest items' pad**: item 520 is held as a quest item whose count **is the level** (`0x1019A820` → `APPQuestItems::countSet` `0x10211820` → `0x10210870`; a count of 0 removes it). The screen shows `min(level − 1, 4)` for it (`0x10210D90`, `0x10211890`). The `rabbids_save::QuestItemsState.items` holds `{520, level}`; the restore (`0x102111E0`) puts it back, and `Test_IsItemInInventory(520)` (the M01 scripts) reads it. A saved level and a saved count that disagree are possible only in edited saves.
 - Nothing else of the pad's level is stored: the scanner's flags, the minimap's sonar values and the notebook's page names are recomputed from it (`0x101DCFF0`, `0x101EDA10`, `0x1021A5C0`).
 

@@ -94,7 +94,7 @@ Every explicit "not mirrored / not traced / not implemented / left open" stateme
 
 These systems run; individual limits and retail checks remain in their specs.
 
-- [x] **One ZOMBI application** (Owner: Claude): native SDL3/Metal window, headless mode, status overlay and separate inspection tools; [engine](engine.md). The developer console (`host/devconsole`) was removed on 2026-11-14: the debugging switches are environment variables, and `ZD_OVERLAY=1` shows a small status overlay for bug-report screenshots ([engine](engine.md)).
+- [x] **One ZOMBI application** (Owner: Claude): native SDL3/Metal window, headless mode, status overlay and separate inspection tools; [engine](engine.md). The developer console (the former `devconsole` of the host) was removed on 2026-11-14: the debugging switches are environment variables, and `ZD_OVERLAY=1` shows a small status overlay for bug-report screenshots ([engine](engine.md)).
 - [x] **Rendering and animation**: PC pass/material reconstruction, skinned runtime parts, cinematics, particles and decals; [shader audit](formats/shader-audit.md), [animation](formats/animation.md).
 - [x] **Survivors, death and rebirth** (Owner: Codex): appearance/voice, equipment, six-life order and corpse/loot records; [death](gameplay/flow/death.md).
 - [x] **Saves and world persistence** (Owner: Codex): registered records and dependencies, C4 walls, mounted guns and CCTV across death/return/continue; T86 retired. Native service limits are T276; [saves](gameplay/flow/saves.md).

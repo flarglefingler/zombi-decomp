@@ -15,7 +15,7 @@ Safe House room, generator on, torch lit, walking and looking around. 5878 sampl
 | 4.1% | `_platform_memmove` | | 33.9% | `(anonymous namespace)::Viewer::render(void*, void*, unsigned int, unsi` |
 | 4.1% | `k3d::SectorView::accepts(k3d::SectorList const&, core::Vec3, float) co` | | 33.9% | `render::Renderer::Impl::encode(id<MTLCommandBuffer>, MTLRenderPassDesc` |
 | 3.4% | `std::type_info::operator==[abi:nqe220106](std::type_info const&) const` | | 31.6% | `render::Renderer::Impl::encodeView(id<MTLCommandBuffer>, MTLRenderPass` |
-| 3.4% | `mach_msg2_trap` | | 26.6% | `tools::PlayerSession::frameRun(float, io::Input const&)` |
+| 3.4% | `mach_msg2_trap` | | 26.6% | `Host::Tools::PlayerSession::frameRun(float, io::Input const&)` |
 | 2.5% | `fire::as::TimelineScripts::runFrame()` | | 10.3% | `snd::Mixer::render(float*, unsigned int)` |
 | 1.8% | `mot::BroadPhase::update()` | | 10.2% | `render::Renderer::Impl::collectVisualItems(float)` |
 | 1.6% | `_platform_memset` | | 9.5% | `wor::Objects::pass(float, bool)` |
@@ -31,7 +31,7 @@ Safe House room, generator on, torch lit, walking and looking around. 5878 sampl
 | 1.1% | `__cxxabiv1::__si_class_type_info::search_below_dst(__cxxabiv1::__dynam` | | 4.9% | `-[AGXBuffer(Internal) initWithDevice:length:options:isSuballocDisabled` |
 | 1.1% | `AGX::RenderContext<AGX::HAL200::Encoders, AGX::HAL200::Classes, AGX::H` | | 4.9% | `-[AGXBuffer(Internal) initWithDevice:length:alignment:options:isSuball` |
 | 1.1% | `std::enable_if<true, void>::type AGX::RenderContext<AGX::HAL200::Encod` | | 4.9% | `-[AGXBuffer(Internal) initWithDevice:length:alignment:pointerTag:optio` |
-| 1.1% | `iokit_user_client_trap` | | 4.5% | `(anonymous namespace)::pcPlayerVisuals(tools::PlayerSession const&, un` |
+| 1.1% | `iokit_user_client_trap` | | 4.5% | `(anonymous namespace)::pcPlayerVisuals(Host::Tools::PlayerSession const&, un` |
 | 1.0% | `_xzm_free_main` | | 4.4% | `wor::Objects::renderUpdate(float, core::Vec3)` |
 | 1.0% | `mot::BroadPhase::test(mot::Body const&, mot::Body const&, unsigned int` | | 4.1% | `_platform_memmove` |
 | 1.0% | `objc_msgSend` | | 4.1% | `-[IOGPUMetalBuffer initWithPrimaryBuffer:heapIndex:bufferIndex:bufferO` |
@@ -43,7 +43,7 @@ Front Gates, the lockpick horde's waves running (check_horde_trigger.py), the zo
 | self | function | | inclusive | function |
 |---:|---|---|---:|---|
 | 6.6% | `snd::Mixer::render(float*, unsigned int)` | | 62.2% | `(anonymous namespace)::Viewer::update(float, platform::Input const&)` |
-| 4.9% | `_platform_memmove` | | 36.7% | `tools::PlayerSession::frameRun(float, io::Input const&)` |
+| 4.9% | `_platform_memmove` | | 36.7% | `Host::Tools::PlayerSession::frameRun(float, io::Input const&)` |
 | 4.3% | `k3d::SectorView::accepts(k3d::SectorList const&, core::Vec3, float) co` | | 26.0% | `render::Renderer::submitOffscreenFrame(unsigned int, unsigned int, std` |
 | 3.9% | `mot::BroadPhase::update()` | | 25.7% | `(anonymous namespace)::Viewer::render(void*, void*, unsigned int, unsi` |
 | 3.6% | `render::Renderer::Impl::resolveSettings(wor::RenderSettings const&, k3` | | 25.7% | `render::Renderer::Impl::encode(id<MTLCommandBuffer>, MTLRenderPassDesc` |
@@ -65,7 +65,7 @@ Front Gates, the lockpick horde's waves running (check_horde_trigger.py), the zo
 | 1.0% | `__cxxabiv1::(anonymous namespace)::dyn_cast_slow(void const*, void con` | | 4.5% | `-[AGXG16GFamilyDevice newBufferWithBytes:length:options:]` |
 | 1.0% | `k3d::ProbeCloud::sample(core::Vec3, float*) const` | | 4.3% | `k3d::SectorView::accepts(k3d::SectorList const&, core::Vec3, float) co` |
 | 1.0% | `mach_continuous_time` | | 4.3% | `act::Modifier::apply(float)` |
-| 1.0% | `write` | | 4.1% | `(anonymous namespace)::pcPlayerVisuals(tools::PlayerSession const&, un` |
+| 1.0% | `write` | | 4.1% | `(anonymous namespace)::pcPlayerVisuals(Host::Tools::PlayerSession const&, un` |
 | 1.0% | `edge::Animation::keyInterpolate(edge::Animation::Frame const&, int, un` | | 4.0% | `fire::Manager::advance(float)` |
 
 ## circus
@@ -79,7 +79,7 @@ Church Circus arena, the first wave in the ring (circus_arena_flares up to the w
 | 4.7% | `render::Renderer::Impl::resolveSettings(wor::RenderSettings const&, k3` | | 37.0% | `(anonymous namespace)::Viewer::render(void*, void*, unsigned int, unsi` |
 | 3.7% | `_platform_memmove` | | 37.0% | `render::Renderer::Impl::encode(id<MTLCommandBuffer>, MTLRenderPassDesc` |
 | 3.6% | `mot::BroadPhase::update()` | | 35.2% | `render::Renderer::Impl::encodeView(id<MTLCommandBuffer>, MTLRenderPass` |
-| 3.4% | `std::type_info::operator==[abi:nqe220106](std::type_info const&) const` | | 23.1% | `tools::PlayerSession::frameRun(float, io::Input const&)` |
+| 3.4% | `std::type_info::operator==[abi:nqe220106](std::type_info const&) const` | | 23.1% | `Host::Tools::PlayerSession::frameRun(float, io::Input const&)` |
 | 3.3% | `mot::BroadPhase::test(mot::Body const&, mot::Body const&, unsigned int` | | 16.4% | `render::Renderer::Impl::renderShadowMaps(id<MTLCommandBuffer>, render:` |
 | 1.9% | `_platform_memset` | | 12.2% | `snd::Mixer::render(float*, unsigned int)` |
 | 1.7% | `fire::as::TimelineScripts::runFrame()` | | 11.6% | `render::Renderer::Impl::drawItem(id<MTLRenderCommandEncoder>, render::` |
@@ -111,7 +111,7 @@ Nursery, night, the lights and the swamp water. 7074 samples of the main thread 
 | 5.1% | `render::Renderer::Impl::resolveSettings(wor::RenderSettings const&, k3` | | 40.1% | `(anonymous namespace)::Viewer::render(void*, void*, unsigned int, unsi` |
 | 4.8% | `mot::BroadPhase::update()` | | 40.1% | `render::Renderer::Impl::encode(id<MTLCommandBuffer>, MTLRenderPassDesc` |
 | 4.7% | `mot::BroadPhase::test(mot::Body const&, mot::Body const&, unsigned int` | | 38.5% | `render::Renderer::Impl::encodeView(id<MTLCommandBuffer>, MTLRenderPass` |
-| 3.4% | `_platform_memmove` | | 28.7% | `tools::PlayerSession::frameRun(float, io::Input const&)` |
+| 3.4% | `_platform_memmove` | | 28.7% | `Host::Tools::PlayerSession::frameRun(float, io::Input const&)` |
 | 3.3% | `std::type_info::operator==[abi:nqe220106](std::type_info const&) const` | | 17.8% | `render::Renderer::Impl::renderShadowMaps(id<MTLCommandBuffer>, render:` |
 | 1.9% | `AGX::RenderContext<AGX::HAL200::Encoders, AGX::HAL200::Classes, AGX::H` | | 12.7% | `render::Renderer::Impl::drawItem(id<MTLRenderCommandEncoder>, render::` |
 | 1.6% | `fire::as::TimelineScripts::runFrame()` | | 11.0% | `k3d::SectorView::accepts(k3d::SectorList const&, core::Vec3, float) co` |
@@ -143,7 +143,7 @@ Buckingham Palace interior, the ladder room and the corridors, torch lit. 6784 s
 | 7.1% | `snd::Mixer::render(float*, unsigned int)` | | 35.1% | `(anonymous namespace)::Viewer::render(void*, void*, unsigned int, unsi` |
 | 3.9% | `_platform_memmove` | | 35.1% | `render::Renderer::Impl::encode(id<MTLCommandBuffer>, MTLRenderPassDesc` |
 | 3.8% | `std::type_info::operator==[abi:nqe220106](std::type_info const&) const` | | 32.2% | `render::Renderer::Impl::encodeView(id<MTLCommandBuffer>, MTLRenderPass` |
-| 2.9% | `mot::BroadPhase::update()` | | 23.9% | `tools::PlayerSession::frameRun(float, io::Input const&)` |
+| 2.9% | `mot::BroadPhase::update()` | | 23.9% | `Host::Tools::PlayerSession::frameRun(float, io::Input const&)` |
 | 2.2% | `mot::BroadPhase::test(mot::Body const&, mot::Body const&, unsigned int` | | 10.6% | `wor::Objects::pass(float, bool)` |
 | 2.1% | `fire::as::TimelineScripts::runFrame()` | | 10.0% | `render::Renderer::Impl::encodeScene(id<MTLCommandBuffer>, render::Came` |
 | 1.9% | `mach_msg2_trap` | | 9.2% | `render::Renderer::Impl::renderShadowMaps(id<MTLCommandBuffer>, render:` |
@@ -175,7 +175,7 @@ Tower of London, the Traitors' Gate side outdoors, the helicopter's level. 6948 
 | 8.9% | `k3d::SectorView::accepts(k3d::SectorList const&, core::Vec3, float) co` | | 39.7% | `(anonymous namespace)::Viewer::render(void*, void*, unsigned int, unsi` |
 | 3.5% | `_platform_memmove` | | 39.7% | `render::Renderer::Impl::encode(id<MTLCommandBuffer>, MTLRenderPassDesc` |
 | 2.5% | `std::type_info::operator==[abi:nqe220106](std::type_info const&) const` | | 37.7% | `render::Renderer::Impl::encodeView(id<MTLCommandBuffer>, MTLRenderPass` |
-| 2.3% | `_platform_memset` | | 19.8% | `tools::PlayerSession::frameRun(float, io::Input const&)` |
+| 2.3% | `_platform_memset` | | 19.8% | `Host::Tools::PlayerSession::frameRun(float, io::Input const&)` |
 | 2.3% | `AGX::RenderContext<AGX::HAL200::Encoders, AGX::HAL200::Classes, AGX::H` | | 18.4% | `render::Renderer::Impl::renderShadowMaps(id<MTLCommandBuffer>, render:` |
 | 1.9% | `mot::BroadPhase::update()` | | 15.0% | `snd::Mixer::render(float*, unsigned int)` |
 | 1.8% | `mach_msg2_trap` | | 13.5% | `render::Renderer::Impl::drawItem(id<MTLRenderCommandEncoder>, render::` |
@@ -203,7 +203,7 @@ Front Gates in heavy rain: splashes, rain sheets, thunder, wet surfaces (the hea
 | self | function | | inclusive | function |
 |---:|---|---|---:|---|
 | 9.3% | `snd::Mixer::render(float*, unsigned int)` | | 57.8% | `(anonymous namespace)::Viewer::update(float, platform::Input const&)` |
-| 5.0% | `_platform_memmove` | | 30.6% | `tools::PlayerSession::frameRun(float, io::Input const&)` |
+| 5.0% | `_platform_memmove` | | 30.6% | `Host::Tools::PlayerSession::frameRun(float, io::Input const&)` |
 | 4.4% | `render::Renderer::Impl::resolveSettings(wor::RenderSettings const&, k3` | | 28.4% | `render::Renderer::submitOffscreenFrame(unsigned int, unsigned int, std` |
 | 4.0% | `k3d::SectorView::accepts(k3d::SectorList const&, core::Vec3, float) co` | | 28.1% | `(anonymous namespace)::Viewer::render(void*, void*, unsigned int, unsi` |
 | 3.7% | `std::type_info::operator==[abi:nqe220106](std::type_info const&) const` | | 28.1% | `render::Renderer::Impl::encode(id<MTLCommandBuffer>, MTLRenderPassDesc` |
@@ -235,7 +235,7 @@ Spitalfields gas station outdoors, the street at night. 7516 samples of the main
 | self | function | | inclusive | function |
 |---:|---|---|---:|---|
 | 10.8% | `snd::Mixer::render(float*, unsigned int)` | | 59.9% | `(anonymous namespace)::Viewer::update(float, platform::Input const&)` |
-| 9.6% | `render::Renderer::Impl::resolveSettings(wor::RenderSettings const&, k3` | | 31.7% | `tools::PlayerSession::frameRun(float, io::Input const&)` |
+| 9.6% | `render::Renderer::Impl::resolveSettings(wor::RenderSettings const&, k3` | | 31.7% | `Host::Tools::PlayerSession::frameRun(float, io::Input const&)` |
 | 4.2% | `_platform_memmove` | | 23.4% | `render::Renderer::submitOffscreenFrame(unsigned int, unsigned int, std` |
 | 3.3% | `mot::BroadPhase::update()` | | 23.0% | `(anonymous namespace)::Viewer::render(void*, void*, unsigned int, unsi` |
 | 2.8% | `fire::as::TimelineScripts::runFrame()` | | 23.0% | `render::Renderer::Impl::encode(id<MTLCommandBuffer>, MTLRenderPassDesc` |
@@ -276,8 +276,8 @@ The front end: the main menu (FIRe movies, STR text), no level. 3522 samples of 
 | 2.4% | `vfx::quadsBuild(std::vector<vfx::ParticleSystem const*> const&, core::` | | 19.3% | `render::Renderer::Impl::encodeScene(id<MTLCommandBuffer>, render::Came` |
 | 1.6% | `__bzero` | | 11.0% | `render::Renderer::Impl::beginPass(id<MTLCommandBuffer>, MTLRenderPassD` |
 | 1.3% | `_platform_memset` | | 10.8% | `-[AGXG16GFamilyCommandBuffer renderCommandEncoderWithDescriptor:]` |
-| 1.1% | `-[AGXG16GFamilyRenderContext initWithCommandBuffer:descriptor:subEncod` | | 10.2% | `tools::PlayerSession::frontEndFrame(float, io::Input const&)` |
-| 1.0% | `objc_msgSend` | | 10.2% | `tools::PlayerSession::frameRun(float, io::Input const&)` |
+| 1.1% | `-[AGXG16GFamilyRenderContext initWithCommandBuffer:descriptor:subEncod` | | 10.2% | `Host::Tools::PlayerSession::frontEndFrame(float, io::Input const&)` |
+| 1.0% | `objc_msgSend` | | 10.2% | `Host::Tools::PlayerSession::frameRun(float, io::Input const&)` |
 | 0.9% | `_xzm_xzone_malloc_tiny` | | 10.1% | `-[_MTLCommandBuffer waitUntilCompleted]` |
 | 0.9% | `???` | | 10.0% | `_pthread_cond_wait` |
 | 0.7% | `ioGPUResourceListAddHashValue` | | 10.0% | `__psynch_cvwait` |

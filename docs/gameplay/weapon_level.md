@@ -1,6 +1,6 @@
 # The weapon skills
 
-The Prepper pad's weapon skills ("MY SKILLS"): the survivor's handling level in each of the six weapon categories, and the HUD's weapon level notice. One of the backpack's applications, `rabbids::APPWeaponLevel` (`rabbids/drc/app_weapon_level.{h,cpp}`). The levels themselves are the game manager's curves over the game player's kills per category ([firearms.md](firearms.md) 7.1); conventions as [flow.md](flow.md); the GamePad's framework as [inventory.md](inventory.md) 9.
+The Prepper pad's weapon skills ("MY SKILLS"): the survivor's handling level in each of the six weapon categories, and the HUD's weapon level notice. One of the backpack's applications, `rabbids::APPWeaponLevel` (`Rabbids/UserInterface/GamePad/DrcSmallApps.cpp`, `DrcSmallApps.h`). The levels themselves are the game manager's curves over the game player's kills per category ([firearms.md](firearms.md) 7.1); conventions as [flow.md](flow.md); the GamePad's framework as [inventory.md](inventory.md) 9.
 
 What isn't mirrored is in T160 of [../deviations.md](../deviations.md); the kills' credit that feeds the weapon kills is [score.md](score.md); the check is 6.
 
@@ -30,7 +30,7 @@ The player state's `xp` (`rabbids_save::PlayerXP`, registration `0x101C4900`, th
 
 ## 5. Mirrored [V, 2026-10-16]
 
-`rabbids/drc/app_weapon_level.{h,cpp}`; the HUD update's notice (`Rabbids/Player/PlayableActor/PlayableActorHud.cpp`); the kills to the next level (`Player::weaponProgress`) and the curve's last x (`GameManager::weaponMaxXp`); the save's `xp` (`rabbids/flow/SaveManager.cpp`).
+`Rabbids/UserInterface/GamePad/DrcSmallApps.cpp`, `DrcSmallApps.h`; the HUD update's notice (`Rabbids/Player/PlayableActor/PlayableActorHud.cpp`); the kills to the next level (`Player::weaponProgress`) and the curve's last x (`GameManager::weaponMaxXp`); the save's `xp` (`Rabbids/Save/SaveManager/SaveManager.cpp`).
 
 ## 6. Checks
 

@@ -1,6 +1,6 @@
 # The identity card
 
-The Prepper pad's identity card ("MY ID"): who the current survivor is, how they're doing, and how many came before. One of the backpack's applications, `rabbids::APPCharacterID` (`rabbids/drc/app_character_id.{h,cpp}`). Conventions as [flow.md](flow.md); the GamePad's framework as [inventory.md](inventory.md) 9; the survivors and their identities as [flow/death.md](flow/death.md).
+The Prepper pad's identity card ("MY ID"): who the current survivor is, how they're doing, and how many came before. One of the backpack's applications, `rabbids::APPCharacterID` (`Rabbids/UserInterface/GamePad/DrcSmallApps.cpp`, `DrcSmallApps.h`). Conventions as [flow.md](flow.md); the GamePad's framework as [inventory.md](inventory.md) 9; the survivors and their identities as [flow/death.md](flow/death.md).
 
 ## 1. On PC [V]
 
@@ -29,7 +29,7 @@ The identity is the game player's copy of the save's `PlayerDna` (`+0x3D0`, `0x1
 
 ## 3. Mirrored [V, 2026-10-16]
 
-`rabbids/drc/app_character_id.{h,cpp}`; the game player's `+0x454` (`Player::deaths`, restored with the kills and the play time, `rabbids/flow/SaveManager.cpp`), the profile's high score (`SaveManager::profileHighScore`) and the sex's text (`PlayerManager::survivorSex`).
+`Rabbids/UserInterface/GamePad/DrcSmallApps.cpp`, `DrcSmallApps.h`; the game player's `+0x454` (`Player::deaths`, restored with the kills and the play time, `Rabbids/Save/SaveManager/SaveManager.cpp`), the profile's high score (`SaveManager::profileHighScore`) and the sex's text (`PlayerManager::survivorSex`).
 
 ## 4. Checks
 
