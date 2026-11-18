@@ -182,3 +182,7 @@ cad3341f2aa853342ea78752be03f5a0ec3d9174
 # wave 6b: the readability rewrite of the developer tools (Host/Tools), and the carve of HeadlessRun::execute into command files
 7d8bbadb8efda897bec2b2a1ea76f31e2b8a3731
 a6f9f4d33087ee34c805bf27d310891bf7403f89
+# wave 5.8: the readability rewrites of the engine base modules (LyN/Math, AiNative; CRuntime, BigFile, Bink, Input, Reflection, Resource, SaveGame, Time, UserManager, BootEnvironment; Gear, Abi)
+c160a1f802cba74dafb3c851c5b33f8ec211a797
+9b71fe4c9e36921b213ae08a4321392025de7bf4
+66f87e80aea7b712290c4cf13028b11b7f6c206a
