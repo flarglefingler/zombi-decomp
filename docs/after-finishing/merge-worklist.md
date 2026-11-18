@@ -14,10 +14,10 @@ The work list for the merge waves of the facelift. It is generated from [target-
 ## Risks
 
 - **Shared hubs** (a header that very many files include, counted by file name, so a name that two headers share counts for both; the batch edits all of them, and a merge into a hub must not change what it declares): the largest are `Library` (379 files, 4.9), `Types` (201 files, 5.8), `Math` (163 files, 5.8), `Log` (157 files, 5.8), `Reflection` (148 files, 5.8), `Reflection` (148 files, 4.9), `DRCManager` (105 files, 4.8), `Handles` (103 files, 5.8). A hub is merged first in its batch and the build run before the rest.
-- **Header and source pairs split by name** (a class's `.h` named after the class, its `.cpp` still snake_case, or named for a different topic, as `track_list.h` and `AnimationTrackList.cpp`): 71 groups, marked "pair split by name" in the tables. Merge the pair into the target's header and source first; the rest of the group follows.
+- **Header and source pairs split by name** (a class's `.h` named after the class, its `.cpp` still snake_case, or named for a different topic, as `AnimationTrackList.h` and `AnimationTrackList.cpp`): 71 groups, marked "pair split by name" in the tables. Merge the pair into the target's header and source first; the rest of the group follows.
 - **Merged files over 900 lines** (marked "N lines in one file", the largest of the group's files): `Door` (1221, 4.5), `PlayerManagerInput` (1138, 4.3), `BunnyActor` (1084, 4.2), `PlayerTraversal` (1046, 4.1), `AppInventory` (1034, 4.8), `MainMenu` (1025, 4.7), `Solver` (1000, 5.1), `PlayerInteraction` (992, 4.1), `ZombiePathMove` (988, 4.1), `Weapon_Entity` (967, 4.4). All are below the cap of 1,250 (target-structure.md 16.1) and are one topic; if the rewrite takes one past 1,500 it is cut by sub-topic and the CSV gets the parts.
 - **Planned splits** (rows with `part K/N`): `World/Objects` (5.6), `SLib/System/SLibSystem` (5.5), `ParticleSystem` (5.3), and the existing `PlayableActor` and `PlayerManager` headers (4.3). Each part's range of lines is in its row. A part is a new file in the CMake list and a new include in every user of the class; the class's header stays one file.
-- **Name collisions**: `LyN/Objects/modifier.h` and `group/modifier.h` were `modifier.h` and `group_modifier.h` after wave 2c; both are inside `ObjectModifier` and `Object`. A merged target that is also the name of a class in another module (`Matrix` in `FIRe` and in `Rabbids/Math`, `Entity` in `Rabbids` and `MotionLibrary`) is fine: the folders and namespaces differ.
+- **Name collisions**: two old headers of `LyN/Objects` (the modifier base class and the prefab group's modifier) were both called `modifier` after wave 2c; they are now inside `ObjectModifier` and `Object`. A merged target that is also the name of a class in another module (`Matrix` in `FIRe` and in `Rabbids/Math`, `Entity` in `Rabbids` and `MotionLibrary`) is fine: the folders and namespaces differ.
 - **Registered classes in a merged file** keep their `kClassName` and their registration call; the registration order is the order of the class registrator's table, which the merge does not change because it is a call in `Library.cpp`.
 - **`Weapon_Entity/`** keeps the underscore as a folder (a registered class's folder, D6).
 - **Case-insensitive file systems**: a merge that reuses a name that differs only in case from another file (`Matrix`/`matrix`) is done as delete-then-add in two commits; `lint` reports a case collision in the map, and the tree has none today.
@@ -865,7 +865,7 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 Batches (about 50 sources each, cut between groups): **5.3a** (37 sources: `Scene`, `Curve`, `EffectModifier`, `LensFlare`, `Lights`, `Textures`, ...); **5.3b** (35 sources: `Visibility`, `ShapeSpriteGen`, `SpritePack`, `MaterialAnimation`, `MaterialAnimationProjector`, `Occluder`, ...); **5.3c** (32 sources: `VisualModifier`, `Visual`, `View`, `CameraModifier`, `RenderParamsModifier`, `ParticleModifier`, ...).
 
-**Status (5.3a merged, 2026-11-17)**: `Scene` (its header takes the `Assets` cache's `AssetCache`), `EffectModifier` (with `Trail`), `LensFlare`, `Textures` and `WorldVisuals` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.3a"); every file of the batch is built without `-ffp-contract=off`, so no group is mixed. **`Lights` is not merged with `LightModifier`**: the modifier's header includes `Scene.h` and `Objects/modifier.h`, which reach the occluder headers, and those include the light header; merged, the pair would be a cycle (an include graph over the contracted headers shows it as the only cycle the batch's merges make), so the two files keep their parts (`Lights`, `LightModifier`: renamed only, the CSV rows say so). `LensFlare` went through a temporary name (the target differs from the old `lensflare` source by case only); `Scene.h` puts `AssetCache` before its first user. `Curve`, `Material`, `ObjectVolume` and `RenderParamsManager` only keep their names. The rewrite (22 files, 6,319 to 7,659 lines) cut one function, `parseLight`; `buildScene` stays whole (the cut changed the compiled code).
+**Status (5.3a merged, 2026-11-17)**: `Scene` (its header takes the `Assets` cache's `AssetCache`), `EffectModifier` (with `Trail`), `LensFlare`, `Textures` and `WorldVisuals` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.3a"); every file of the batch is built without `-ffp-contract=off`, so no group is mixed. **`Lights` is not merged with `LightModifier`**: the modifier's header includes `Scene.h` and `Objects/ObjectModifier.h`, which reach the occluder headers, and those include the light header; merged, the pair would be a cycle (an include graph over the contracted headers shows it as the only cycle the batch's merges make), so the two files keep their parts (`Lights`, `LightModifier`: renamed only, the CSV rows say so). `LensFlare` went through a temporary name (the target differs from the old `lensflare` source by case only); `Scene.h` puts `AssetCache` before its first user. `Curve`, `Material`, `ObjectVolume` and `RenderParamsManager` only keep their names. The rewrite (22 files, 6,319 to 7,659 lines) cut one function, `parseLight`; `buildScene` stays whole (the cut changed the compiled code).
 
 **Status (5.3b merged, 2026-11-17)**: `ShapeSpriteGen`, `SpritePack`, `MaterialAnimation`, `MaterialAnimationProjector`, `Occluder` and `OccluderFile` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.3b"). **The `Occluder` / `OccluderSelect` groups of the table are regrouped**: the three occluder headers would include each other, so `Occluder` holds `occluder` and `occlusion_view`, `OccluderFile` holds `occluder_file` and `hull`, and `OccluderSelect` is the old `occluder_select` alone (renamed). `ShapeSpriteGen` and `SpritePack` are mixed groups (the flagged `shape_sprite_gen` and `sprite_pack` with unflagged neighbours that have no float operation): merged flagged, equal by assembly in every float instruction. `Visibility`, `VisibilityInspect` and `OccluderNarrow` only keep their names. The rewrite (18 files, 5,435 to 6,326 lines) cut no function (`SectorSystem::build`'s cut outlined functions and was undone).
 
@@ -1066,6 +1066,12 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 Batches (about 50 sources each, cut between groups): **5.6a** (33 sources: `WorldGroup`, `WorldNatives`, `ObjectLists`, `Objects`, `ObjectsLevel`, `ObjectsRegistry`, ...); **5.6b** (37 sources: `Registry`, `Evaluator`, `Format`, `ScriptModifier`, `ScriptRuntime`, `ZoneModifier`, ...); **5.6c** (32 sources: `DialogSDK`, `StringSystem`, `Layout`, `SkeletonModifier`, `Skeleton`, `AnimationModifier`, ...).
 
+**Status (5.6a merged and rewritten, 2026-11-17)**: `WorldGroup`, `WorldNatives`, `ObjectLists`, `World`, `Object` and `ObjectModifier` are merged and the `Objects` source is split into `Objects`, `ObjectsLevel`, `ObjectsRegistry`, `ObjectsModifiers` and `ObjectsPass` ([cleanup-plan.md](cleanup-plan.md) section 12, "5.6a"); the private `ObjectsModifierId.h` is new (the one helper two parts share). One map change from the include-graph check is for 5.6b: `Program` goes into `ScriptRuntime`, not `ScriptModifier` (the tables below show the groups as merged where a status line says so).
+
+**Status (5.6b merged and rewritten, 2026-11-17)**: `Registry`, `ScriptModifier`, `ScriptRuntime`, `ZoneModifier`, `Zone` and `TableModifier` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.6b"); `Program` is in `ScriptRuntime` (the include cycle) and `Zone` is split by its flag into `Zone` and `ZonePoint`.
+
+**Status (5.6c merged and rewritten, 2026-11-17)**: `DialogSDK`, `StringSystem`, `Skeleton`, `EdgeAnimation` and `AnimationTrackList` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.6c"); no map change, two mixed groups (`EdgeAnimation`, `AnimationTrackList`) merged flagged and equal by assembly.
+
 Groups (the folder is the target's folder; a file that only moves is not listed):
 
 `LyN/World/`
@@ -1095,15 +1101,15 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
 | `Registry` | 588 | `Environment` 249; `ScriptNatives` 244; `Registry` 95 |  |
-| `ScriptModifier` | 323 | `modifier` 99; `Program` 195; `world_reinit` 29 | hub: header included by 54 files |
-| `ScriptRuntime` | 492 | `RuleStates` 130; `ScriptRuntime` 362 |  |
+| `ScriptModifier` | 128 | `modifier` 99; `world_reinit` 29 | hub: header included by 54 files |
+| `ScriptRuntime` | 687 | `RuleStates` 130; `ScriptRuntime` 362; `Program` 195 | `Program` moved here in 5.6 (an include cycle with `ScriptModifier`) |
 
 `LyN/Zones/`
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
 | `ZoneModifier` | 561 | `ZoneModifier` 400; `ZoneNatives` 161 |  |
-| `Zone` | 453 | `ZoneWorld` 156; `zone` 129; `zone_point` 107; `Zone` 61 | pair split by name (`Zone.h` / `zone.cpp`) |
+| `Zone` | 346 | `ZoneWorld` 156; `zone` 129; `Zone` 61 | pair split by name (the header `Zone.h` and the old `zone` source); `zone_point` 107 is `ZonePoint` (flagged, a file of its own) |
 
 `LyN/Tables/`
 
@@ -1134,7 +1140,7 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
 | `EdgeAnimation` | 534 | `EdgeAnimation` 369; `EdgeSkeleton` 82; `Quaternion` 83 |  |
-| `AnimationTrackList` | 443 | `Blend` 315; `AnimationTrackList` 55; `signal` 32; `track_list` 41 | pair split by name (`signal.h` / `AnimationTrackList.cpp`) |
+| `AnimationTrackList` | 443 | `Blend` 315; `AnimationTrackList` 55; `signal` 32; `track_list` 41 | pair split by name (the old `signal` header and `AnimationTrackList.cpp`) |
 
 ### 5.7 Pilot, Navigation, NavigationModifier, NodeNetwork, Events, Actions
 

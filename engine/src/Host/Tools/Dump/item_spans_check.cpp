@@ -6,7 +6,7 @@
 #include <memory>
 
 #include "Actions/Action.h"
-#include "EdgeAnimation/track_list.h"
+#include "EdgeAnimation/AnimationTrackList.h"
 #include "Resource/ResourceContainer.h"
 
 namespace Host::Tools {

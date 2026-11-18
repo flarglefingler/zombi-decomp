@@ -5,7 +5,23 @@
 #include <vector>
 
 #include "Gear/Types.h"
+#include "Events/EventModifier.h"
+#include "K3D/Scene.h"
 
+// ObjectLists (header): the world's per-kind lists of its objects' modifiers, and the check that compares them with
+// the original sweeps.
+//   ModifierKind   the bits a modifier's kinds are made of (what the sweeps ask for), worked out once per modifier.
+//   ObjectLists    the lists themselves (visuals, particles, trails, effects, video events, lights, render updates,
+//                  and the level objects' lights, flares, visuals and skeletons), rebuilt when something came or went.
+//   ObjectsCheck   ZD_CHECK_OBJECT_LISTS=1: the original dynamic_cast sweeps, kept as the reference (the check is a
+//                  friend of Objects, which calls it only when enabled()).
+// Was: object_lists.h / object_lists.cpp (ObjectLists), objects_check.h / objects_check.cpp (ObjectsCheck).
+// Docs: docs/performance_report.md (the per-frame sweeps).
+
+// Own forward declaration first, then the foreign ones, then the code block.
+namespace LyN::World {
+class Objects;
+}  // namespace LyN::World
 namespace LyN::Objects {
 class GameObject;
 class Modifier;
@@ -19,16 +35,16 @@ class VisualModifier;
 }  // namespace LyN::K3D
 namespace LyN::Events {
 class EventModifier;
-}
+}  // namespace LyN::Events
 namespace LyN::RenderParams {
 class Modifier;
-}
+}  // namespace LyN::RenderParams
 namespace LyN::Skeleton {
 class Modifier;
-}
+}  // namespace LyN::Skeleton
 namespace LyN::Particles {
 class Modifier;
-}
+}  // namespace LyN::Particles
 
 namespace LyN::World {
 
@@ -57,7 +73,7 @@ constexpr u32 kKnown = 1u << 31;  // the other bits are worked out
 //
 // The lists are rebuilt when something came or went (invalidate: an object entered or left the world, a modifier was
 // inserted or removed), at the next sweep; a frame in which nothing changed rebuilds nothing. ZD_CHECK_OBJECT_LISTS=1
-// compares every sweep with the original one each frame (World/ObjectsCheck.cpp).
+// compares every sweep with the original one each frame (World/ObjectLists.cpp).
 class ObjectLists {
 public:
     template <class T>
@@ -77,8 +93,10 @@ public:
     struct LevelEntry {
         LyN::Objects::GameObject* object;
         LyN::RenderParams::Modifier* renderParams;  // its last render-parameter modifier, null for none
-        LyN::Skeleton::Modifier* skeleton;  // its last skeleton, null for none
-        u32 lights[2], flares[2], visuals[2];
+        LyN::Skeleton::Modifier* skeleton;          // its last skeleton, null for none
+        u32 lights[2];                              // [begin, end) into levelLights()
+        u32 flares[2];                              // [begin, end) into levelFlares()
+        u32 visuals[2];                             // [begin, end) into levelVisuals()
     };
 
     // The kinds of one modifier (ModifierKind): from its class the first time, then the stored answer
@@ -129,6 +147,33 @@ private:
     std::vector<LyN::K3D::VisualModifier*> levelVisuals_;
     std::vector<u32> levelSkeletons_;
     std::vector<std::pair<u32, const LyN::Objects::GameObject*>> levelKeys_;  // (key, object), by key, then level order
+};
+
+// ZD_CHECK_OBJECT_LISTS=1 (World/ObjectLists.cpp): the original per-frame sweeps of the world's objects, each a
+// dynamic_cast per modifier, kept as the reference the per-kind lists (World/ObjectLists.h) are compared with, every
+// time a sweep runs. A friend of Objects, which calls it only when enabled().
+class ObjectsCheck {
+public:
+    static bool enabled();
+
+    // `got`: the modifiers a sweep visited and kept, in order; `expected`: what the original sweep visits
+    static void compare(const char* sweep, const std::vector<const LyN::Objects::Modifier*>& got,
+                        const std::vector<const LyN::Objects::Modifier*>& expected);
+    static std::vector<const LyN::Objects::Modifier*> shownVisuals(const Objects& world);
+    static std::vector<const LyN::Objects::Modifier*> registeredParticles(const Objects& world);
+    static std::vector<const LyN::Objects::Modifier*> registeredTrails(const Objects& world);
+    static std::vector<const LyN::Objects::Modifier*> registeredEffects(const Objects& world);
+    static std::vector<const LyN::Objects::Modifier*> registeredLights(const Objects& world);
+    static std::vector<const LyN::Objects::Modifier*> renderUpdates(const Objects& world);
+
+    // The level objects with a skeleton: the skeleton, then the scene-drawn visuals
+    static std::vector<const LyN::Objects::Modifier*> levelSkeletons(const Objects& world);
+    static std::vector<LyN::Events::EventVideoFrame> videoFrames(const Objects& world);
+    static void compareVideoFrames(const std::vector<LyN::Events::EventVideoFrame>& got,
+                                   const std::vector<LyN::Events::EventVideoFrame>& expected);
+    static std::vector<LyN::K3D::ObjectPlacement> placements(const Objects& world);
+    static void comparePlacements(const std::vector<LyN::K3D::ObjectPlacement>& got,
+                                  const std::vector<LyN::K3D::ObjectPlacement>& expected);
 };
 
 }  // namespace LyN::World

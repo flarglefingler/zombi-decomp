@@ -36,7 +36,7 @@
 #include "World/WorldGroup.h"
 #include "World/World.h"
 #include "Zones/ZoneModifier.h"
-#include "Zones/ZoneWorld.h"
+#include "Zones/Zone.h"
 #include "Rabbids/Reflection/Reflection.h"
 #include <chrono>
 #include <thread>

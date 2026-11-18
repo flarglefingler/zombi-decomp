@@ -6,7 +6,7 @@
 
 #include "BigFile/Archive.h"
 #include "K3D/Visibility.h"
-#include "Objects/modifier.h"
+#include "Objects/ObjectModifier.h"
 #include "Resource/ResourceContainer.h"
 
 // Lens flares (.lns, tag LNS): the flare file and the modifier that carries it on an object.

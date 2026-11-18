@@ -4,7 +4,7 @@
 
 #include "BigFile/Archive.h"
 #include "Dynamics/Dyn.h"
-#include "Objects/modifier.h"
+#include "Objects/ObjectModifier.h"
 #include "Abi/Handles.h"
 #include "Gear/Math/Math.h"
 

@@ -5,7 +5,7 @@
 
 #include "BigFile/Archive.h"
 #include "Camera/View.h"
-#include "Objects/modifier.h"
+#include "Objects/ObjectModifier.h"
 
 // The camera component of the world's objects and the CAM script natives.
 //   Modifier   the camera component (class 0x34, .cam resource): the camera flags, the field of view and the ratio a

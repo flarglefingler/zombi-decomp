@@ -1,7 +1,7 @@
 #pragma once
 
 #include "K3D/RenderParamsManager.h"
-#include "Objects/modifier.h"
+#include "Objects/ObjectModifier.h"
 #include "World/World.h"
 
 // The render-parameter block of the world and of the objects: one class.

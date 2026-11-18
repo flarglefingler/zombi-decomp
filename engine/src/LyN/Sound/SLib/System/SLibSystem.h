@@ -13,7 +13,7 @@
 #include "BigFile/Archive.h"
 #include "Gear/Math/Math.h"
 #include "K3D/Curve.h"
-#include "Objects/modifier.h"
+#include "Objects/ObjectModifier.h"
 #include "Sound/SLib/Mixer/AuxBus.h"
 #include "Sound/SLib/Mixer/Mix.h"
 #include "Sound/SLib/Mixer/Positioning.h"

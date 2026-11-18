@@ -3,10 +3,10 @@
 #include <algorithm>
 
 #include "Gear/Logging/Log.h"
-#include "EdgeAnimation/Blend.h"
+#include "EdgeAnimation/AnimationTrackList.h"
 #include "Objects/GameObject.h"
 #include "Actions/Tree/NodeAction.h"
-#include "Objects/modifier_header.h"
+#include "Objects/ObjectModifier.h"
 #include "Skeleton/SkeletonModifier.h"
 #include "Time/Time.h"
 #include "Gear/Logging/DebugSwitches.h"

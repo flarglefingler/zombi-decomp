@@ -17,7 +17,7 @@
 #include "Gear/Logging/Trace.h"
 #include "Gear/Bytes.h"
 #include "Objects/GameObject.h"
-#include "Script/Environment.h"
+#include "Script/Registry.h"
 #include "Script/Evaluator.h"
 #include "World/Objects.h"
 #include "AiNative/ClassRegistrator.h"

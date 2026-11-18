@@ -5,7 +5,7 @@
 #include "BigFile/Archive.h"
 #include "K3D/Lights.h"
 #include "K3D/Scene.h"
-#include "Objects/modifier.h"
+#include "Objects/ObjectModifier.h"
 
 // The light modifier (component class 9, .lig; K3D_tt_LightModifier in the JD4 ELF; constructor
 // 0x7591D0, vtable 0xCA43E0) of a run-time object (World/Objects.h): its own copy of the light (at

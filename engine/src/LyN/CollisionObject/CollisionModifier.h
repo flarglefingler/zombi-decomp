@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-#include "Objects/modifier.h"
+#include "Objects/ObjectModifier.h"
 #include "Resource/ResourceContainer.h"
 
 // CollisionModifier (header): the collision object modifier and the game materials.

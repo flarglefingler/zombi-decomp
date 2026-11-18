@@ -14,7 +14,7 @@
 #include "Motion/MotionSetup/MotionSetupModifier.h"
 #include "NavigationModifier/NavModifier.h"
 #include "Objects/GameObject.h"
-#include "Objects/modifier.h"
+#include "Objects/ObjectModifier.h"
 #include "Skeleton/SkeletonModifier.h"
 #include "Sound/SLib/System/SLibSystem.h"
 #include "Sound/SLib/System/SystemState.h"

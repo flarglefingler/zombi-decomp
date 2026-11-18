@@ -6,7 +6,7 @@
 
 #include "Actions/Action.h"
 #include "Actions/Tree/Node.h"
-#include "EdgeAnimation/Blend.h"
+#include "EdgeAnimation/AnimationTrackList.h"
 
 // The action tree and the item node that holds one (docs/formats/animation.md 3).
 //   Tree      the tree of nodes an action kit component plays: node factory, variables, the blend lists the

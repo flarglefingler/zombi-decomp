@@ -5,7 +5,7 @@
 #include "Gear/Logging/Log.h"
 #include "Gear/Logging/Trace.h"
 #include "Objects/GameObject.h"
-#include "Objects/modifier.h"
+#include "Objects/ObjectModifier.h"
 #include "Sound/SLib/Resources/Wave.h"
 #include "Sound/SLib/System/SLibSystem.h"
 

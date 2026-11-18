@@ -2,14 +2,32 @@
 
 #include <optional>
 #include <vector>
+#include <string>
 
 #include "Resource/ResourceContainer.h"
-#include "World/Sector.h"
+#include "Abi/AiEngineInterface.h"
+#include "Gear/Types.h"
+#include "Gear/Math/Math.h"
 
-// Worlds (.wor, tag WOR_, version 3). A level is several worlds loaded together
-// (_LA level art, _LD level design, _LGT lighting, _SND sound, _VFX effects, ...).
-// Loader: zd_WOR_Load (0x6A35F0). Format notes: docs/formats/world.md.
+// Worlds (.wor) and their render settings, as the exe loads them. Four parts, in this order:
+//   1. the render settings a world (or a render-parameter volume, .rdp) carries: HdrSettings, PostProcessSettings,
+//      RenderSettings, RenderParams (parseRenderParams);
+//   2. the sector block after them: SectorFlags, Sector, Portal, SectorBlock (readSectors);
+//   3. World, what a .wor holds (parse);
+//   4. WorldCallbacks, the gamecode's callbacks by event of the world's frame.
+// Was: world.h (the render settings and World), sector.h (the sector block), world_callbacks.h (WorldCallbacks).
+// Specs: docs/formats/world.md, docs/formats/postprocess.md.
+
 namespace LyN::World {
+
+// Defaults of the render settings that are bit patterns (0x48A7A0).
+namespace RenderDefaults {
+constexpr u32 kColorWhite = 0xFFFFFFFF;         // bytes R, G, B, A all 255
+constexpr u32 kColorGrey = 0xFF808080;          // bytes R, G, B = 128, A = 255
+constexpr u8 kViewportsAll = 0xFF;              // +2: every viewport
+constexpr u32 kGroupsAll = 0x3FFFFFFF;          // +0x10: every parameter group (RenderSettings::groups)
+constexpr u32 kFogFlagSmog = 0x20;              // +0xFC: the default fog flags switch the smog on (bit 0 is the fog)
+}  // namespace RenderDefaults
 
 // HDR block of the render settings (0x47A920). Only the labelled vectors are named; the
 // scalars are kept in file order until their consumers are found.
@@ -49,9 +67,9 @@ struct PostProcessSettings {
     // Bloom depth fog (+0x24, version >= 0x1F; ENABLE_BLOOM_DEPTH_FOG): blends the scene toward
     // a colour ramped by the bloom, by view depth, and scales the bloom merge. Bloom group.
     bool depthFog = false;          // +0x24
-    u32 fogBloomRange = 0xFFFFFFFF; // +0xBC: bytes r, g, b: bloom value where the ramp ends
+    u32 fogBloomRange = RenderDefaults::kColorWhite; // +0xBC: bytes r, g, b: bloom value where the ramp ends
     u32 fogColorLow = 0;            // +0xB4: ramp colour at bloom 0
-    u32 fogColorHigh = 0xFFFFFFFF;  // +0xB8: ramp colour at the range
+    u32 fogColorHigh = RenderDefaults::kColorWhite;  // +0xB8: ramp colour at the range
     f32 fogSaturation = 1;          // +0xC0
     f32 bloomMergeScale = 1;        // +0xC4: multiplies the bloom in the merge
     f32 fogDensity = 1;             // +0xC8: exponent on the depth ramp
@@ -104,9 +122,9 @@ struct RenderSettings {
     // remap + saturation, 0x800 noise, 0x4000000 vignette, 0x8000000 fullscreen colour,
     // 0x10000000 chromatic aberration (see postprocess.md for the full list).
     u8 priority = 0;              // +1
-    u8 viewports = 0xFF;          // +2
+    u8 viewports = RenderDefaults::kViewportsAll;  // +2
     u8 layer = 0;                 // +4: stacking order of render-parameter volumes (0x6ACED0)
-    u32 groups = 0x3FFFFFFF;      // +0x10
+    u32 groups = RenderDefaults::kGroupsAll;  // +0x10
     f32 fadeIn = 0, fadeOut = 0;  // +8, +0xC: seconds for a group to cross-fade to / away from this block
     u32 color9C = 0;      // +0x9C: the background (FillHole, 0x4BCA80) colour, bytes R, G, B (group 0x2)
     u32 ambient = 0;      // +0xA0 -> ps_GlobalLighting.f4_Ambient (bytes R, G, B)
@@ -118,7 +136,7 @@ struct RenderSettings {
     // instance's +0xC0), which scales its lightmap's scale and offset or its SH (0x5AF630, 0x522550)
     f32 precompGroups[4] = {1, 1, 1, 1};
     f32 envIntensity = 1; // +0xC0: environment light multiplier (f4_ViewBoxCenter.w, 0x4B1490)
-    u32 rimColor = 0xFFFFFFFF;  // +0xC4 -> ps_GlobalLighting.f4_rimColor
+    u32 rimColor = RenderDefaults::kColorWhite;  // +0xC4 -> ps_GlobalLighting.f4_rimColor
 
     // 0x489B10: ambient occlusion (group 0x8). The third word at +0xD0 is saved but the
     // PC view setter only consumes the switch and contrast (0x480C82, 0x480C8F).
@@ -142,11 +160,11 @@ struct RenderSettings {
 
     // Fog and smog (0x47A650, settings +0xFC; group 0x4). Every shipped block is version 7.
     struct Fog {
-        u32 flags = 0x20;             // +0xFC: 1 fog, 0x20 smog, 0x40000000 smog debug
-        u32 color = 0xFF808080;       // +0x100: bytes R, G, B, A (no gamma)
+        u32 flags = RenderDefaults::kFogFlagSmog;  // +0xFC: 1 fog, 0x20 smog, 0x40000000 smog debug
+        u32 color = RenderDefaults::kColorGrey;  // +0x100: bytes R, G, B, A (no gamma)
         f32 density = 0;              // +0x108: k; the fog lets through (1 - k/10000)^metres
         f32 maxFog = 0;               // +0x10C: m; at most this much fog
-        u32 color2 = 0xFF808080;      // +0x104 (no PC reader found)
+        u32 color2 = RenderDefaults::kColorGrey;  // +0x104 (no PC reader found)
         f32 smogDensity = 10;         // +0x110
         f32 smogPower = 1;            // +0x114
         f32 smogTexScale[2] = {0.1f, 0.1f};  // +0x118, +0x11C
@@ -192,6 +210,57 @@ struct RenderParams {
 
 RenderParams parseRenderParams(const LyN::Resource::Resource& resource);  // throws core::LoadError
 
+// Bits of pt_Sec->flags, as 0x6028F0 hands them to the visibility manager.
+namespace SectorFlags {
+constexpr u32 kUsed = 0x1;           // the sector exists (0x6EB110 registers only these)
+constexpr u32 kNoOccluders = 0x20;   // clears the sector's +0xC: it doesn't gather occluders
+constexpr u32 kNotLocated = 0x40;    // +0xD: not in the spatial tree, so nothing is found in it by position
+constexpr u32 kAlwaysListed = 0x180; // +0xE: a visible list takes it whole, without testing its box
+}  // namespace SectorFlags
+
+// One sector (pt_Sec, 0x2C4 bytes in memory). The shipped ones are all axis-aligned boxes
+// (u8_VolumeType 0) at level 0 with no sub-sector hierarchy.
+struct Sector {
+    u16 index = 0;          // u_SectorIndex: 1..255, shared by every loaded world
+    std::string name;       // +0 (0x40 bytes)
+    u32 flags = 0;          // pt_Sec->flags (+0x40), see SectorFlags
+    u8 level = 0;           // pt_Sec->u8_Level (+0x2AC): the visibility manager's level mask is 1 << level
+    u8 hierarchy = 0;       // pt_Sec->u8_Hierarchy (+0x2AD): 0 plain, 1 grid, 2 KD tree
+    u8 volumeType = 0;      // pt_Sec->u8_VolumeType (+0x2AE): 0 box, 1 convex (8 points), 2 oriented box
+    f32 meshHeight = 10;    // pt_Sec->f_SectoMeshHeight (+0x2B0)
+    std::vector<u16> visible;  // pt_Sec->au32_Visible (+0x44): the sectors seen from this one, empty slots dropped
+    std::vector<u16> active;   // pt_Sec->au32_Actif (+0x144): the sectors kept updating while this one is
+    Gear::Vec3 boxMin, boxMax;  // getAABox(): t_Center + t_Min / t_Max (the centre is 0 in every file)
+    Gear::Vec3 convex[8];       // getConvex() (volume type 1; none shipped)
+};
+
+// A portal between two sectors (mpt_Portals[j], 0x80 bytes in memory): a quad the camera can
+// see from one sector into the other.
+struct Portal {
+    std::string name;       // +0 (0x40 bytes)
+    u32 sector1 = 0, sector2 = 0;  // u32_Secto1 / u32_Secto2
+    u32 flags = 0;          // u32_Flags (0 in every file; the registration 0x601F70 doesn't read it)
+    Gear::Vec3 vertices[4]; // at_Vertex[0..3]
+};
+
+// A world's sectors and portals: the block after the render settings in a .wor's section 1
+// (0x6EA230, called from zd_WOR_Load when the settings have a version). Only the areas'
+// `*_SECTO` worlds have any (11 worlds, 344 sectors, 340 portals); every other world stores an
+// empty block. What the engine does with them is K3D/Visibility.h. Format notes:
+// docs/formats/world.md (Sectors).
+struct SectorBlock {
+    u32 version = 0;        // 12 in every shipped world
+    std::vector<Sector> sectors;
+    std::vector<Portal> portals;
+};
+
+// Reads the block at the reader (0x6EA230, versions 12 and later; older blocks throw). The
+// world's position offset is added to the boxes and portals, like the loader does.
+SectorBlock readSectors(LyN::Resource::Reader& r, Gear::Vec3 offset = {});  // throws core::LoadError
+
+// Worlds (.wor, tag WOR_, version 3). A level is several worlds loaded together
+// (_LA level art, _LD level design, _LGT lighting, _SND sound, _VFX effects, ...).
+// Loader: zd_WOR_Load (0x6A35F0). Format notes: docs/formats/world.md.
 struct World {
     u32 key = 0;
     std::vector<u32> objectKeys;  // references the generic loader resolves (the object list)
@@ -201,5 +270,49 @@ struct World {
 };
 
 World parse(u32 key, const LyN::Resource::Resource& resource);  // throws core::LoadError
+
+}  // namespace LyN::World
+
+namespace LyN::Objects {
+class Modifier;
+}
+
+// The world's callbacks by event (the world object DAT_00D32724: 64 lists at +0x9B6C, filled by
+// 0x60C860, run by 0x6056B0): the gamecode hooks an AI instance's callback onto an event of the
+// world's frame through ai::EngineInterface vt+0x4C (0x6DA230). The frame (0x603290) runs event 2
+// before the object pass; 6 and 3 after the later apply pass (0x601280); 1 ("after physics")
+// after the old-transform pass (0x610BE0) and the physics step (0x647E00); then 4. The player's
+// actor hooks rabbids::Entity's AfterPhysics_CB on event 1 (0x1025CA20).
+namespace LyN::World {
+
+class WorldCallbacks {
+public:
+    // Event 1: after the physics step (AfterPhysics_CB)
+    static constexpr u32 kAfterPhysics = 1;
+
+    // 0x60C860: a callback of `aiModifier`'s instance on `event`, at the head of list `list`
+    // (0..63).
+    void add(LyN::Objects::Modifier* aiModifier, u32 list, u32 event, ai::ModifierCallback callback);
+
+    // 0x6056B0: every list in order, each from its head, the callbacks of that event; for events
+    // 1, 2 and 6 only while the modifier applies and its object is active (0x602FE0, as the object
+    // pass reads it, wor::Objects).
+    void run(u32 event) const;
+
+    // 0x6059A0: every record of `aiModifier` taken out of every list (an AI modifier's teardown,
+    // 0x706450(0) from its destructor 0x7049A0)
+    void remove(const LyN::Objects::Modifier* aiModifier);
+
+private:
+    static constexpr u32 kListCount = 64;  // the world's callback lists (+0x9B6C)
+
+    struct Callback {  // 0x24 bytes
+        u32 event = 0;
+        LyN::Objects::Modifier* aiModifier = nullptr;
+        ai::ModifierCallback callback = nullptr;
+    };
+
+    std::vector<Callback> lists_[kListCount];  // each newest first
+};
 
 }  // namespace LyN::World

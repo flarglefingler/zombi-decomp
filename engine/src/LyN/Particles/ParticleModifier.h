@@ -4,7 +4,7 @@
 
 #include "BigFile/Archive.h"
 #include "K3D/Visibility.h"
-#include "Objects/modifier.h"
+#include "Objects/ObjectModifier.h"
 #include "Particles/ParticleDefinitions.h"
 #include "Particles/ParticleVolume.h"
 #include "Particles/ParticleSystem.h"

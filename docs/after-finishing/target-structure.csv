@@ -307,14 +307,14 @@ engine/src/lyn/dyn/natives.cpp,engine/src/LyN/Dynamics/DynamicsModifier.cpp,move
 engine/src/lyn/dyn/natives.h,engine/src/LyN/Dynamics/DynamicsModifier.h,move,,LyN::Dynamics,merged in wave 5 (merge 2/2)
 engine/src/lyn/edgeanim/animation.cpp,engine/src/LyN/EdgeAnimation/EdgeAnimation.cpp,move,,LyN::EdgeAnimation,
 engine/src/lyn/edgeanim/animation.h,engine/src/LyN/EdgeAnimation/EdgeAnimation.h,move,,LyN::EdgeAnimation,
-engine/src/lyn/edgeanim/blend.cpp,engine/src/LyN/EdgeAnimation/AnimationTrackList.cpp,merge-into,EdgeAnimation/AnimationTrackList,LyN::EdgeAnimation,merge 4/4; file=Blend.cpp
-engine/src/lyn/edgeanim/blend.h,engine/src/LyN/EdgeAnimation/AnimationTrackList.h,merge-into,EdgeAnimation/AnimationTrackList,LyN::EdgeAnimation,merge 4/4; file=Blend.h
-engine/src/lyn/edgeanim/quaternion.h,engine/src/LyN/EdgeAnimation/EdgeAnimation.h,merge-into,EdgeAnimation/EdgeAnimation,LyN::EdgeAnimation,merge 3/3; file=Quaternion.h
-engine/src/lyn/edgeanim/signal.h,engine/src/LyN/EdgeAnimation/AnimationTrackList.h,merge-into,EdgeAnimation/AnimationTrackList,LyN::EdgeAnimation,merge 3/4
-engine/src/lyn/edgeanim/skeleton.cpp,engine/src/LyN/EdgeAnimation/EdgeAnimation.cpp,merge-into,EdgeAnimation/EdgeAnimation,LyN::EdgeAnimation,merge 2/3; file=EdgeSkeleton.cpp
-engine/src/lyn/edgeanim/skeleton.h,engine/src/LyN/EdgeAnimation/EdgeAnimation.h,merge-into,EdgeAnimation/EdgeAnimation,LyN::EdgeAnimation,merge 2/3; file=EdgeSkeleton.h
+engine/src/lyn/edgeanim/blend.cpp,engine/src/LyN/EdgeAnimation/AnimationTrackList.cpp,move,,LyN::EdgeAnimation,merged in wave 5 (merge 4/4)
+engine/src/lyn/edgeanim/blend.h,engine/src/LyN/EdgeAnimation/AnimationTrackList.h,move,,LyN::EdgeAnimation,merged in wave 5 (merge 4/4)
+engine/src/lyn/edgeanim/quaternion.h,engine/src/LyN/EdgeAnimation/EdgeAnimation.h,move,,LyN::EdgeAnimation,merged in wave 5 (merge 3/3)
+engine/src/lyn/edgeanim/signal.h,engine/src/LyN/EdgeAnimation/AnimationTrackList.h,move,,LyN::EdgeAnimation,merged in wave 5 (merge 3/4)
+engine/src/lyn/edgeanim/skeleton.cpp,engine/src/LyN/EdgeAnimation/EdgeAnimation.cpp,move,,LyN::EdgeAnimation,merged in wave 5 (merge 2/3)
+engine/src/lyn/edgeanim/skeleton.h,engine/src/LyN/EdgeAnimation/EdgeAnimation.h,move,,LyN::EdgeAnimation,merged in wave 5 (merge 2/3)
 engine/src/lyn/edgeanim/track_list.cpp,engine/src/LyN/EdgeAnimation/AnimationTrackList.cpp,move,,LyN::EdgeAnimation,
-engine/src/lyn/edgeanim/track_list.h,engine/src/LyN/EdgeAnimation/AnimationTrackList.h,merge-into,EdgeAnimation/AnimationTrackList,LyN::EdgeAnimation,merge 2/4
+engine/src/lyn/edgeanim/track_list.h,engine/src/LyN/EdgeAnimation/AnimationTrackList.h,move,,LyN::EdgeAnimation,merged in wave 5 (merge 2/4)
 engine/src/lyn/eve/event_modifier.cpp,engine/src/LyN/Events/EventModifier.cpp,move,,LyN::Events,
 engine/src/lyn/eve/event_modifier.h,engine/src/LyN/Events/EventModifier.h,move,,LyN::Events,
 engine/src/lyn/eve/natives.cpp,engine/src/LyN/Events/EventModifier.cpp,move,,LyN::Events,merged in wave 5 (merge 2/2)
@@ -866,14 +866,14 @@ engine/src/lyn/net/natives.cpp,engine/src/LyN/NodeNetwork/NodeNetwork.cpp,move,,
 engine/src/lyn/net/natives.h,engine/src/LyN/NodeNetwork/NodeNetwork.h,move,,LyN::NodeNetwork,merged in wave 5 (merge 2/2)
 engine/src/lyn/obj/game_object.cpp,engine/src/LyN/Objects/GameObject.cpp,move,,LyN::Objects,
 engine/src/lyn/obj/game_object.h,engine/src/LyN/Objects/GameObject.h,move,,LyN::Objects,
-engine/src/lyn/obj/group.cpp,engine/src/LyN/Objects/Object.cpp,merge-into,Objects/Object,LyN::Objects,merge 3/3
-engine/src/lyn/obj/group.h,engine/src/LyN/Objects/Object.h,merge-into,Objects/Object,LyN::Objects,merge 3/3
-engine/src/lyn/obj/group/modifier.cpp,engine/src/LyN/Objects/Object.cpp,merge-into,Objects/Object,LyN::Objects,merge 1/3
-engine/src/lyn/obj/group/modifier.h,engine/src/LyN/Objects/Object.h,merge-into,Objects/Object,LyN::Objects,merge 1/3
-engine/src/lyn/obj/modifier.cpp,engine/src/LyN/Objects/ObjectModifier.cpp,merge-into,Objects/ObjectModifier,LyN::Objects,merge 1/2
-engine/src/lyn/obj/modifier.h,engine/src/LyN/Objects/ObjectModifier.h,merge-into,Objects/ObjectModifier,LyN::Objects,merge 1/2
-engine/src/lyn/obj/modifier_header.cpp,engine/src/LyN/Objects/ObjectModifier.cpp,merge-into,Objects/ObjectModifier,LyN::Objects,merge 2/2
-engine/src/lyn/obj/modifier_header.h,engine/src/LyN/Objects/ObjectModifier.h,merge-into,Objects/ObjectModifier,LyN::Objects,merge 2/2
+engine/src/lyn/obj/group.cpp,engine/src/LyN/Objects/Object.cpp,move,,LyN::Objects,merged in wave 5 (merge 3/3)
+engine/src/lyn/obj/group.h,engine/src/LyN/Objects/Object.h,move,,LyN::Objects,merged in wave 5 (merge 3/3)
+engine/src/lyn/obj/group/modifier.cpp,engine/src/LyN/Objects/Object.cpp,move,,LyN::Objects,merged in wave 5 (merge 1/3)
+engine/src/lyn/obj/group/modifier.h,engine/src/LyN/Objects/Object.h,move,,LyN::Objects,merged in wave 5 (merge 1/3)
+engine/src/lyn/obj/modifier.cpp,engine/src/LyN/Objects/ObjectModifier.cpp,move,,LyN::Objects,merged in wave 5 (merge 1/2)
+engine/src/lyn/obj/modifier.h,engine/src/LyN/Objects/ObjectModifier.h,move,,LyN::Objects,merged in wave 5 (merge 1/2)
+engine/src/lyn/obj/modifier_header.cpp,engine/src/LyN/Objects/ObjectModifier.cpp,move,,LyN::Objects,merged in wave 5 (merge 2/2)
+engine/src/lyn/obj/modifier_header.h,engine/src/LyN/Objects/ObjectModifier.h,move,,LyN::Objects,merged in wave 5 (merge 2/2)
 engine/src/lyn/obj/natives.cpp,engine/src/LyN/Objects/ObjectNatives.cpp,move,,LyN::Objects,
 engine/src/lyn/obj/natives.h,engine/src/LyN/Objects/ObjectNatives.h,move,,LyN::Objects,
 engine/src/lyn/obj/object.cpp,engine/src/LyN/Objects/Object.cpp,move,,LyN::Objects,
@@ -926,30 +926,30 @@ engine/src/lyn/res/resource.h,engine/src/LyN/Resource/ResourceContainer.h,move,,
 engine/src/lyn/savegame/files.cpp,engine/src/LyN/SaveGame/SaveImplementation.cpp,merge-into,SaveGame/SaveImplementation,LyN::SaveGame,merge 2/3
 engine/src/lyn/savegame/files.h,engine/src/LyN/SaveGame/SaveImplementation.h,move,,LyN::SaveGame,
 engine/src/lyn/savegame/jobs.cpp,engine/src/LyN/SaveGame/SaveImplementation.cpp,merge-into,SaveGame/SaveImplementation,LyN::SaveGame,merge 3/3
-engine/src/lyn/scr/environment.cpp,engine/src/LyN/Script/Registry.cpp,merge-into,Script/Registry,LyN::Script,merge 3/3; file=Environment.cpp
-engine/src/lyn/scr/environment.h,engine/src/LyN/Script/Registry.h,merge-into,Script/Registry,LyN::Script,merge 3/3; file=Environment.h
+engine/src/lyn/scr/environment.cpp,engine/src/LyN/Script/Registry.cpp,move,,LyN::Script,merged in wave 5 (merge 3/3)
+engine/src/lyn/scr/environment.h,engine/src/LyN/Script/Registry.h,move,,LyN::Script,merged in wave 5 (merge 3/3)
 engine/src/lyn/scr/evaluator.cpp,engine/src/LyN/Script/Evaluator.cpp,move,,LyN::Script,
 engine/src/lyn/scr/evaluator.h,engine/src/LyN/Script/Evaluator.h,move,,LyN::Script,
 engine/src/lyn/scr/format.cpp,engine/src/LyN/Script/Format.cpp,move,,LyN::Script,
 engine/src/lyn/scr/format.h,engine/src/LyN/Script/Format.h,move,,LyN::Script,
-engine/src/lyn/scr/modifier.cpp,engine/src/LyN/Script/ScriptModifier.cpp,merge-into,Script/ScriptModifier,LyN::Script,merge 1/3
-engine/src/lyn/scr/modifier.h,engine/src/LyN/Script/ScriptModifier.h,merge-into,Script/ScriptModifier,LyN::Script,merge 1/3
-engine/src/lyn/scr/natives.cpp,engine/src/LyN/Script/Registry.cpp,merge-into,Script/Registry,LyN::Script,merge 2/3; file=ScriptNatives.cpp
-engine/src/lyn/scr/natives.h,engine/src/LyN/Script/Registry.h,merge-into,Script/Registry,LyN::Script,merge 2/3; file=ScriptNatives.h
-engine/src/lyn/scr/program.cpp,engine/src/LyN/Script/ScriptModifier.cpp,merge-into,Script/ScriptModifier,LyN::Script,merge 3/3; file=Program.cpp
-engine/src/lyn/scr/program.h,engine/src/LyN/Script/ScriptModifier.h,merge-into,Script/ScriptModifier,LyN::Script,merge 3/3; file=Program.h
+engine/src/lyn/scr/modifier.cpp,engine/src/LyN/Script/ScriptModifier.cpp,move,,LyN::Script,merged in wave 5 (merge 1/2)
+engine/src/lyn/scr/modifier.h,engine/src/LyN/Script/ScriptModifier.h,move,,LyN::Script,merged in wave 5 (merge 1/2)
+engine/src/lyn/scr/natives.cpp,engine/src/LyN/Script/Registry.cpp,move,,LyN::Script,merged in wave 5 (merge 2/3)
+engine/src/lyn/scr/natives.h,engine/src/LyN/Script/Registry.h,move,,LyN::Script,merged in wave 5 (merge 2/3)
+engine/src/lyn/scr/program.cpp,engine/src/LyN/Script/ScriptRuntime.cpp,move,,LyN::Script,merged in wave 5 (merge 3/3; moved from ScriptModifier in wave 5.6 (include cycle: ScriptRuntime.h includes Program.h))
+engine/src/lyn/scr/program.h,engine/src/LyN/Script/ScriptRuntime.h,move,,LyN::Script,merged in wave 5 (merge 3/3; moved from ScriptModifier in wave 5.6 (include cycle: ScriptRuntime.h includes Program.h))
 engine/src/lyn/scr/registry.cpp,engine/src/LyN/Script/Registry.cpp,move,,LyN::Script,
 engine/src/lyn/scr/registry.h,engine/src/LyN/Script/Registry.h,move,,LyN::Script,
-engine/src/lyn/scr/rule_states.cpp,engine/src/LyN/Script/ScriptRuntime.cpp,merge-into,Script/ScriptRuntime,LyN::Script,merge 2/2; file=RuleStates.cpp
-engine/src/lyn/scr/rule_states.h,engine/src/LyN/Script/ScriptRuntime.h,merge-into,Script/ScriptRuntime,LyN::Script,merge 2/2; file=RuleStates.h
+engine/src/lyn/scr/rule_states.cpp,engine/src/LyN/Script/ScriptRuntime.cpp,move,,LyN::Script,merged in wave 5 (merge 2/3)
+engine/src/lyn/scr/rule_states.h,engine/src/LyN/Script/ScriptRuntime.h,move,,LyN::Script,merged in wave 5 (merge 2/3)
 engine/src/lyn/scr/runtime.cpp,engine/src/LyN/Script/ScriptRuntime.cpp,move,,LyN::Script,
 engine/src/lyn/scr/runtime.h,engine/src/LyN/Script/ScriptRuntime.h,move,,LyN::Script,
-engine/src/lyn/scr/world_reinit.cpp,engine/src/LyN/Script/ScriptModifier.cpp,merge-into,Script/ScriptModifier,LyN::Script,merge 2/3
-engine/src/lyn/scr/world_reinit.h,engine/src/LyN/Script/ScriptModifier.h,merge-into,Script/ScriptModifier,LyN::Script,merge 2/3
+engine/src/lyn/scr/world_reinit.cpp,engine/src/LyN/Script/ScriptModifier.cpp,move,,LyN::Script,merged in wave 5 (merge 2/2)
+engine/src/lyn/scr/world_reinit.h,engine/src/LyN/Script/ScriptModifier.h,move,,LyN::Script,merged in wave 5 (merge 2/2)
 engine/src/lyn/skl/modifier.cpp,engine/src/LyN/Skeleton/SkeletonModifier.cpp,move,,LyN::Skeleton,
 engine/src/lyn/skl/modifier.h,engine/src/LyN/Skeleton/SkeletonModifier.h,move,,LyN::Skeleton,
-engine/src/lyn/skl/natives.cpp,engine/src/LyN/Skeleton/Skeleton.cpp,merge-into,Skeleton/Skeleton,LyN::Skeleton,merge 2/2; file=SkeletonNatives.cpp
-engine/src/lyn/skl/natives.h,engine/src/LyN/Skeleton/Skeleton.h,merge-into,Skeleton/Skeleton,LyN::Skeleton,merge 2/2; file=SkeletonNatives.h
+engine/src/lyn/skl/natives.cpp,engine/src/LyN/Skeleton/Skeleton.cpp,move,,LyN::Skeleton,merged in wave 5 (merge 2/2)
+engine/src/lyn/skl/natives.h,engine/src/LyN/Skeleton/Skeleton.h,move,,LyN::Skeleton,merged in wave 5 (merge 2/2)
 engine/src/lyn/skl/skeleton.cpp,engine/src/LyN/Skeleton/Skeleton.cpp,move,,LyN::Skeleton,
 engine/src/lyn/skl/skeleton.h,engine/src/LyN/Skeleton/Skeleton.h,move,,LyN::Skeleton,
 engine/src/lyn/snd/natives.cpp,engine/src/LyN/Sound/SoundNatives.cpp,move,,LyN::Sound,
@@ -1055,30 +1055,30 @@ engine/src/lyn/snd/snl/snl_interface.cpp,engine/src/LyN/Sound/SnlModifier.cpp,mo
 engine/src/lyn/snd/snl/snl_interface.h,engine/src/LyN/Sound/SnlModifier.h,move,,LyN::Sound,merged in wave 5 (merge 2/3)
 engine/src/lyn/snd/world.cpp,engine/src/LyN/Sound/SoundWorld.cpp,move,,LyN::Sound,
 engine/src/lyn/snd/world.h,engine/src/LyN/Sound/SoundWorld.h,move,,LyN::Sound,
-engine/src/lyn/str/font_data.cpp,engine/src/LyN/Strings/StringSystem.cpp,merge-into,Strings/StringSystem,LyN::Strings,merge 2/3; file=FontData.cpp
-engine/src/lyn/str/font_data.h,engine/src/LyN/Strings/StringSystem.h,merge-into,Strings/StringSystem,LyN::Strings,merge 2/3; file=FontData.h
+engine/src/lyn/str/font_data.cpp,engine/src/LyN/Strings/StringSystem.cpp,move,,LyN::Strings,merged in wave 5 (merge 2/3)
+engine/src/lyn/str/font_data.h,engine/src/LyN/Strings/StringSystem.h,move,,LyN::Strings,merged in wave 5 (merge 2/3)
 engine/src/lyn/str/layout.cpp,engine/src/LyN/Strings/Layout.cpp,move,,LyN::Strings,
 engine/src/lyn/str/layout.h,engine/src/LyN/Strings/Layout.h,move,,LyN::Strings,
-engine/src/lyn/str/natives.cpp,engine/src/LyN/Strings/StringSystem.cpp,merge-into,Strings/StringSystem,LyN::Strings,merge 3/3; file=StringNatives.cpp
-engine/src/lyn/str/natives.h,engine/src/LyN/Strings/StringSystem.h,merge-into,Strings/StringSystem,LyN::Strings,merge 3/3; file=StringNatives.h
+engine/src/lyn/str/natives.cpp,engine/src/LyN/Strings/StringSystem.cpp,move,,LyN::Strings,merged in wave 5 (merge 3/3)
+engine/src/lyn/str/natives.h,engine/src/LyN/Strings/StringSystem.h,move,,LyN::Strings,merged in wave 5 (merge 3/3)
 engine/src/lyn/str/system.cpp,engine/src/LyN/Strings/StringSystem.cpp,move,,LyN::Strings,
 engine/src/lyn/str/system.h,engine/src/LyN/Strings/StringSystem.h,move,,LyN::Strings,
-engine/src/lyn/tbl/group.cpp,engine/src/LyN/Tables/TableModifier.cpp,merge-into,Tables/TableModifier,LyN::Tables,merge 3/4
-engine/src/lyn/tbl/group.h,engine/src/LyN/Tables/TableModifier.h,merge-into,Tables/TableModifier,LyN::Tables,merge 3/4
+engine/src/lyn/tbl/group.cpp,engine/src/LyN/Tables/TableModifier.cpp,move,,LyN::Tables,merged in wave 5 (merge 3/4)
+engine/src/lyn/tbl/group.h,engine/src/LyN/Tables/TableModifier.h,move,,LyN::Tables,merged in wave 5 (merge 3/4)
 engine/src/lyn/tbl/modifier.cpp,engine/src/LyN/Tables/TableModifier.cpp,move,,LyN::Tables,
 engine/src/lyn/tbl/modifier.h,engine/src/LyN/Tables/TableModifier.h,move,,LyN::Tables,
-engine/src/lyn/tbl/natives.cpp,engine/src/LyN/Tables/TableModifier.cpp,merge-into,Tables/TableModifier,LyN::Tables,merge 2/4; file=TableNatives.cpp
-engine/src/lyn/tbl/natives.h,engine/src/LyN/Tables/TableModifier.h,merge-into,Tables/TableModifier,LyN::Tables,merge 2/4; file=TableNatives.h
-engine/src/lyn/tbl/shape.cpp,engine/src/LyN/Tables/TableModifier.cpp,merge-into,Tables/TableModifier,LyN::Tables,merge 4/4
-engine/src/lyn/tbl/shape.h,engine/src/LyN/Tables/TableModifier.h,merge-into,Tables/TableModifier,LyN::Tables,merge 4/4
+engine/src/lyn/tbl/natives.cpp,engine/src/LyN/Tables/TableModifier.cpp,move,,LyN::Tables,merged in wave 5 (merge 2/4)
+engine/src/lyn/tbl/natives.h,engine/src/LyN/Tables/TableModifier.h,move,,LyN::Tables,merged in wave 5 (merge 2/4)
+engine/src/lyn/tbl/shape.cpp,engine/src/LyN/Tables/TableModifier.cpp,move,,LyN::Tables,merged in wave 5 (merge 4/4)
+engine/src/lyn/tbl/shape.h,engine/src/LyN/Tables/TableModifier.h,move,,LyN::Tables,merged in wave 5 (merge 4/4)
 engine/src/lyn/time/time.cpp,engine/src/LyN/Time/Time.cpp,move,,LyN::Time,
 engine/src/lyn/time/time.h,engine/src/LyN/Time/Time.h,move,,LyN::Time,
 engine/src/lyn/txt/dialog_sdk.cpp,engine/src/LyN/Texts/DialogSDK.cpp,move,,LyN::Texts,
 engine/src/lyn/txt/dialog_sdk.h,engine/src/LyN/Texts/DialogSDK.h,move,,LyN::Texts,
-engine/src/lyn/txt/modifier.cpp,engine/src/LyN/Texts/DialogSDK.cpp,merge-into,Texts/DialogSDK,LyN::Texts,merge 2/3; file=TextModifier.cpp
-engine/src/lyn/txt/modifier.h,engine/src/LyN/Texts/DialogSDK.h,merge-into,Texts/DialogSDK,LyN::Texts,merge 2/3; file=TextModifier.h
-engine/src/lyn/txt/text_file.cpp,engine/src/LyN/Texts/DialogSDK.cpp,merge-into,Texts/DialogSDK,LyN::Texts,merge 3/3; file=DialogTexts.cpp
-engine/src/lyn/txt/text_file.h,engine/src/LyN/Texts/DialogSDK.h,merge-into,Texts/DialogSDK,LyN::Texts,merge 3/3; file=DialogTexts.h
+engine/src/lyn/txt/modifier.cpp,engine/src/LyN/Texts/DialogSDK.cpp,move,,LyN::Texts,merged in wave 5 (merge 2/3)
+engine/src/lyn/txt/modifier.h,engine/src/LyN/Texts/DialogSDK.h,move,,LyN::Texts,merged in wave 5 (merge 2/3)
+engine/src/lyn/txt/text_file.cpp,engine/src/LyN/Texts/DialogSDK.cpp,move,,LyN::Texts,merged in wave 5 (merge 3/3)
+engine/src/lyn/txt/text_file.h,engine/src/LyN/Texts/DialogSDK.h,move,,LyN::Texts,merged in wave 5 (merge 3/3)
 engine/src/lyn/vfx/modifier.cpp,engine/src/LyN/Particles/ParticleModifier.cpp,move,,LyN::Particles,
 engine/src/lyn/vfx/modifier.h,engine/src/LyN/Particles/ParticleModifier.h,move,,LyN::Particles,
 engine/src/lyn/vfx/natives.cpp,engine/src/LyN/Particles/ParticleModifier.cpp,move,,LyN::Particles,merged in wave 5 (merge 2/3)
@@ -1095,37 +1095,37 @@ engine/src/lyn/vfx/particles.cpp,engine/src/LyN/Particles/ParticleGeometry.cpp,s
 engine/src/lyn/vfx/particles.h,engine/src/LyN/Particles/ParticleSystem.h,move,,LyN::Particles,
 engine/src/lyn/wor/group.cpp,engine/src/LyN/World/WorldGroup.cpp,move,,LyN::World,
 engine/src/lyn/wor/group.h,engine/src/LyN/World/WorldGroup.h,move,,LyN::World,
-engine/src/lyn/wor/loading.cpp,engine/src/LyN/World/WorldGroup.cpp,merge-into,World/WorldGroup,LyN::World,merge 2/2; file=Loading.cpp
-engine/src/lyn/wor/loading.h,engine/src/LyN/World/WorldGroup.h,merge-into,World/WorldGroup,LyN::World,merge 2/2; file=Loading.h
+engine/src/lyn/wor/loading.cpp,engine/src/LyN/World/WorldGroup.cpp,move,,LyN::World,merged in wave 5 (merge 2/2)
+engine/src/lyn/wor/loading.h,engine/src/LyN/World/WorldGroup.h,move,,LyN::World,merged in wave 5 (merge 2/2)
 engine/src/lyn/wor/natives.cpp,engine/src/LyN/World/WorldNatives.cpp,move,,LyN::World,
 engine/src/lyn/wor/natives.h,engine/src/LyN/World/WorldNatives.h,move,,LyN::World,
 engine/src/lyn/wor/object_lists.cpp,engine/src/LyN/World/ObjectLists.cpp,move,,LyN::World,
 engine/src/lyn/wor/object_lists.h,engine/src/LyN/World/ObjectLists.h,move,,LyN::World,
 engine/src/lyn/wor/objects.cpp,engine/src/LyN/World/Objects.cpp,move,,LyN::World,"1,906 lines, one class `Objects`; parts by what the member functions do: part 1/5, construction, reading, templates, assets (lines 1 to 553)"
-engine/src/lyn/wor/objects.cpp,engine/src/LyN/World/ObjectsLevel.cpp,split,,LyN::World,"part 2/5, level load and init steps (554 to 775)"
-engine/src/lyn/wor/objects.cpp,engine/src/LyN/World/ObjectsRegistry.cpp,split,,LyN::World,"part 3/5, taking objects in and the lists (776 to 1074)"
-engine/src/lyn/wor/objects.cpp,engine/src/LyN/World/ObjectsModifiers.cpp,split,,LyN::World,"part 4/5, the world modifiers, pause, frame end (1075 to 1419)"
-engine/src/lyn/wor/objects.cpp,engine/src/LyN/World/ObjectsPass.cpp,split,,LyN::World,"part 5/5, the object pass, references, visual items (1420 to the end)"
+engine/src/LyN/World/ObjectsLevel.cpp,engine/src/LyN/World/ObjectsLevel.cpp,move,,LyN::World,"split off the old objects source in wave 5.6a: part 2/5, level load and init steps (554 to 775)"
+engine/src/LyN/World/ObjectsRegistry.cpp,engine/src/LyN/World/ObjectsRegistry.cpp,move,,LyN::World,"split off the old objects source in wave 5.6a: part 3/5, taking objects in and the lists (776 to 1074)"
+engine/src/LyN/World/ObjectsModifiers.cpp,engine/src/LyN/World/ObjectsModifiers.cpp,move,,LyN::World,"split off the old objects source in wave 5.6a: part 4/5, the world modifiers, pause, frame end (1075 to 1419)"
+engine/src/LyN/World/ObjectsPass.cpp,engine/src/LyN/World/ObjectsPass.cpp,move,,LyN::World,"split off the old objects source in wave 5.6a: part 5/5, the object pass, references, visual items (1420 to the end)"
 engine/src/lyn/wor/objects.h,engine/src/LyN/World/Objects.h,move,,LyN::World,
-engine/src/lyn/wor/objects_check.cpp,engine/src/LyN/World/ObjectLists.cpp,merge-into,World/ObjectLists,LyN::World,merge 2/2; file=ObjectsCheck.cpp
-engine/src/lyn/wor/objects_check.h,engine/src/LyN/World/ObjectLists.h,merge-into,World/ObjectLists,LyN::World,merge 2/2; file=ObjectsCheck.h
-engine/src/lyn/wor/query_filters.cpp,engine/src/LyN/World/WorldNatives.cpp,merge-into,World/WorldNatives,LyN::World,merge 2/2; file=QueryFilters.cpp
-engine/src/lyn/wor/query_filters.h,engine/src/LyN/World/WorldNatives.h,merge-into,World/WorldNatives,LyN::World,merge 2/2; file=QueryFilters.h
-engine/src/lyn/wor/sector.cpp,engine/src/LyN/World/World.cpp,merge-into,World/World,LyN::World,merge 3/3; file=Sector.cpp
-engine/src/lyn/wor/sector.h,engine/src/LyN/World/World.h,merge-into,World/World,LyN::World,merge 3/3; file=Sector.h
+engine/src/lyn/wor/objects_check.cpp,engine/src/LyN/World/ObjectLists.cpp,move,,LyN::World,merged in wave 5 (merge 2/2)
+engine/src/lyn/wor/objects_check.h,engine/src/LyN/World/ObjectLists.h,move,,LyN::World,merged in wave 5 (merge 2/2)
+engine/src/lyn/wor/query_filters.cpp,engine/src/LyN/World/WorldNatives.cpp,move,,LyN::World,merged in wave 5 (merge 2/2)
+engine/src/lyn/wor/query_filters.h,engine/src/LyN/World/WorldNatives.h,move,,LyN::World,merged in wave 5 (merge 2/2)
+engine/src/lyn/wor/sector.cpp,engine/src/LyN/World/World.cpp,move,,LyN::World,merged in wave 5 (merge 3/3)
+engine/src/lyn/wor/sector.h,engine/src/LyN/World/World.h,move,,LyN::World,merged in wave 5 (merge 3/3)
 engine/src/lyn/wor/world.cpp,engine/src/LyN/World/World.cpp,move,,LyN::World,
 engine/src/lyn/wor/world.h,engine/src/LyN/World/World.h,move,,LyN::World,
-engine/src/lyn/wor/world_callbacks.cpp,engine/src/LyN/World/World.cpp,merge-into,World/World,LyN::World,merge 2/3; file=WorldCallbacks.cpp
-engine/src/lyn/wor/world_callbacks.h,engine/src/LyN/World/World.h,merge-into,World/World,LyN::World,merge 2/3; file=WorldCallbacks.h
+engine/src/lyn/wor/world_callbacks.cpp,engine/src/LyN/World/World.cpp,move,,LyN::World,merged in wave 5 (merge 2/3)
+engine/src/lyn/wor/world_callbacks.h,engine/src/LyN/World/World.h,move,,LyN::World,merged in wave 5 (merge 2/3)
 engine/src/lyn/zde/modifier.cpp,engine/src/LyN/Zones/ZoneModifier.cpp,move,,LyN::Zones,
 engine/src/lyn/zde/modifier.h,engine/src/LyN/Zones/ZoneModifier.h,move,,LyN::Zones,
-engine/src/lyn/zde/natives.cpp,engine/src/LyN/Zones/ZoneModifier.cpp,merge-into,Zones/ZoneModifier,LyN::Zones,merge 2/2; file=ZoneNatives.cpp
-engine/src/lyn/zde/natives.h,engine/src/LyN/Zones/ZoneModifier.h,merge-into,Zones/ZoneModifier,LyN::Zones,merge 2/2; file=ZoneNatives.h
-engine/src/lyn/zde/world.cpp,engine/src/LyN/Zones/Zone.cpp,merge-into,Zones/Zone,LyN::Zones,merge 4/4; file=ZoneWorld.cpp
-engine/src/lyn/zde/world.h,engine/src/LyN/Zones/Zone.h,merge-into,Zones/Zone,LyN::Zones,merge 4/4; file=ZoneWorld.h
-engine/src/lyn/zde/zone.cpp,engine/src/LyN/Zones/Zone.cpp,merge-into,Zones/Zone,LyN::Zones,merge 2/4
+engine/src/lyn/zde/natives.cpp,engine/src/LyN/Zones/ZoneModifier.cpp,move,,LyN::Zones,merged in wave 5 (merge 2/2)
+engine/src/lyn/zde/natives.h,engine/src/LyN/Zones/ZoneModifier.h,move,,LyN::Zones,merged in wave 5 (merge 2/2)
+engine/src/lyn/zde/world.cpp,engine/src/LyN/Zones/Zone.cpp,move,,LyN::Zones,merged in wave 5 (merge 4/4)
+engine/src/lyn/zde/world.h,engine/src/LyN/Zones/Zone.h,move,,LyN::Zones,merged in wave 5 (merge 4/4)
+engine/src/lyn/zde/zone.cpp,engine/src/LyN/Zones/Zone.cpp,move,,LyN::Zones,merged in wave 5 (merge 2/4)
 engine/src/lyn/zde/zone.h,engine/src/LyN/Zones/Zone.h,move,,LyN::Zones,
-engine/src/lyn/zde/zone_point.cpp,engine/src/LyN/Zones/Zone.cpp,merge-into,Zones/Zone,LyN::Zones,merge 3/4
+engine/src/lyn/zde/zone_point.cpp,engine/src/LyN/Zones/ZonePoint.cpp,move,,LyN::Zones,flagged (-ffp-contract=off): its own file in wave 5.6b
 engine/src/rabbids/behaviours/behaviour.h,engine/src/Rabbids/Behaviours/Behaviour.h,move,,Rabbids,
 engine/src/rabbids/behaviours/behaviour_action.cpp,engine/src/Rabbids/Behaviours/ActionBehaviours.cpp,move,,Rabbids,merged in wave 4 (merge 1/2)
 engine/src/rabbids/behaviours/behaviour_action.h,engine/src/Rabbids/Behaviours/ActionBehaviours.h,move,,Rabbids,merged in wave 4 (merge 1/2)
@@ -1976,3 +1976,4 @@ engine/src/Rabbids/TestSupport/FlowTestSupport.cpp,engine/src/Rabbids/TestSuppor
 engine/src/Rabbids/TestSupport/InterfaceTestSupport.cpp,engine/src/Rabbids/TestSupport/InterfaceTestSupport.cpp,move,,Rabbids,new in wave 3 (the diagnostics layer)
 engine/src/Rabbids/TestSupport/PlayerTestSupport.cpp,engine/src/Rabbids/TestSupport/PlayerTestSupport.cpp,move,,Rabbids,new in wave 3 (the diagnostics layer)
 engine/src/Rabbids/TestSupport/ZombieTestSupport.cpp,engine/src/Rabbids/TestSupport/ZombieTestSupport.cpp,move,,Rabbids,new in wave 3 (the diagnostics layer)
+engine/src/LyN/World/ObjectsModifierId.h,engine/src/LyN/World/ObjectsModifierId.h,move,,LyN::World,new in wave 5.6 (5.6a): the modifier-ID reader that the object reader and the world modifiers loader share

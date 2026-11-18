@@ -2,7 +2,7 @@
 
 #include "Gear/Logging/Log.h"
 #include "Objects/GameObject.h"
-#include "Objects/modifier.h"
+#include "Objects/ObjectModifier.h"
 #include "Sound/SLib/System/SLibSystem.h"
 #include "Sound/SoundWorld.h"
 

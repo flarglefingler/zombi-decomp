@@ -53,6 +53,32 @@ class ObjectsCheck;
 
 class Objects {
 public:
+    // The flag bits the world's parts share (wave 5.6a; each part used to spell them as literals).
+    //
+    // The world's flags (PTR_DAT_00D32724 +8): the pauses of level 0 and level 1 (WOR_PauseApply /
+    // WOR_UnPauseApply: 0x601720, 0x6021F0; the physics' step stops with either: 0x647610).
+    static constexpr u32 kWorldPausedLevel0 = 0x1000u;
+    static constexpr u32 kWorldPausedLevel1 = 0x2000u;
+    static constexpr u32 kWorldPausedAny = 0x3000u;  // either pause
+
+    // An object's run-time control bits (+0x14) that say it is not pausable by that level's pause, and the
+    // run-time flags (+0x18) the pause gives it, which keep it out of the object pass (0x602FE0)
+    static constexpr u32 kControlNotPausableLevel0 = 0x4000u;
+    static constexpr u32 kControlNotPausableLevel1 = 0x8000u;
+    static constexpr u32 kFlagPausedLevel0 = 0x100000u;
+    static constexpr u32 kFlagPausedLevel1 = 0x200000u;
+
+    // 0x40000: the object is active whatever its sectors (0x602FE0's sector test, sectorsActive); the file's
+    // control flag 0x20000 gives it at load (0x632250)
+    static constexpr u32 kControlActiveAnySector = 0x40000u;
+
+    // The sector table's size: the activation counts of the sectors (activeSectors_). [I] Untraced; it is the
+    // size the host's counters have always had
+    static constexpr size_t kMaxSectors = 256;
+
+    // The first token scrObjectWord hands out (a word that is no shipped key). [I, T108] chosen by the host
+    static constexpr u32 kScrTokenBase = 0xF0000000u;
+
     // classes: the gamecode's classes, which the AI modifiers instantiate.
     Objects(const LyN::BigFile::Library& library, const LyN::AiNative::ClassRegistrator& classes);
     ~Objects();
@@ -92,7 +118,8 @@ public:
     // none (count 0, or sector 0) or while no sectors are registered is in range; else when one of
     // its sectors has been raised (sector +0x244, ViD_SectoUpdateApply)
     bool sectorsActive(const LyN::K3D::SectorList& sectors, u32 control) const {
-        if ((control & 0x40000u) || !sectors_ || sectors_->empty() || sectors.count == 0 || sectors.sector[0] == 0)
+        if ((control & kControlActiveAnySector) || !sectors_ || sectors_->empty() || sectors.count == 0 ||
+            sectors.sector[0] == 0)
             return true;
         for (u8 i = 0; i < sectors.count; i++)
             if (!sectorInactive(sectors.sector[i])) return true;
@@ -318,17 +345,17 @@ public:
     void unpauseDeferredSet(i32 levelPlus1) { unpauseDeferred_ = levelPlus1; }
 
     // WOR_PauseIsActive (0x6B3160): the world's flag of that level
-    bool paused(i32 level) const { return (flags_ & (level == 0 ? 0x1000u : 0x2000u)) != 0; }
+    bool paused(i32 level) const { return (flags_ & (level == 0 ? kWorldPausedLevel0 : kWorldPausedLevel1)) != 0; }
 
     // The physics' step paused (its +0x20 or +0x21, which the pauses set with the world's flags)
-    bool physicsPaused() const { return (flags_ & 0x3000u) != 0; }
+    bool physicsPaused() const { return (flags_ & kWorldPausedAny) != 0; }
 
     // WOR_Reinit (0x6B3650): the world's reinit asked for (+0x7600), done at the frame's end
     void reinitRequest() { reinit_ = true; }
 
     // The end of the world's frame (0x603290's last steps): the deferred pause (+0x7608) and unpause
     // (+0x760C), then the reinit (0x601880(0)): the script module's resets (0x618D10,
-    // Script/world_reinit.h), the world's flags' pauses cleared (+8 & ~0x3000),
+    // Script/ScriptModifier.h), the world's flags' pauses cleared (+8 & ~0x3000),
     // then every world's own modifiers' vt+0x1C, then their vt+0xCC (0x6A2870, 0x6A3030). [I] The
     // rest of 0x601880 (the objects' reinit, 0x6A2FC0 -> 0x6E9680; the engine's resets) isn't
     // mirrored: the objects keep their load's init (docs/deviations.md)
@@ -485,7 +512,7 @@ private:
     LyN::K3D::SpritePackManager spritePacks_;
     LyN::CollisionObject::World* collision_ = nullptr;
     const LyN::K3D::SectorSystem* sectors_ = nullptr;
-    std::array<i32, 256> activeSectors_{};
+    std::array<i32, kMaxSectors> activeSectors_{};
 
     // A host level rebuild replaces the sector table while the actor retains its previous
     // list. Reapply that list at its next ViD_SectoUpdateApply even when the indices agree.
@@ -568,7 +595,7 @@ private:
     bool reinit_ = false;  // +0x7600
     u32 serial_ = 0;  // the last object's obj::GameObject::serial
     std::unordered_map<u32, LyN::Objects::GameObject*> serialObjects_;
-    u32 nextScrToken_ = 0xF0000000u;  // scrObjectWord's tokens
+    u32 nextScrToken_ = kScrTokenBase;  // scrObjectWord's tokens
     std::unordered_map<u32, u32> scrTokenSerials_;  // token -> live object serial
     std::unordered_map<u32, u32> scrSerialTokens_;  // serial -> token
     u32 applying_ = 0;  // the object being applied in the pass (its serial), 0 none

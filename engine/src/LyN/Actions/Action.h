@@ -7,12 +7,11 @@
 #include <memory>
 #include <unordered_map>
 
-#include "EdgeAnimation/track_list.h"
+#include "EdgeAnimation/AnimationTrackList.h"
 #include "Resource/ResourceContainer.h"
 #include "BigFile/Archive.h"
 #include "Gear/Math/Math.h"
 #include "EdgeAnimation/EdgeAnimation.h"
-#include "EdgeAnimation/EdgeSkeleton.h"
 
 // Everything an action kit (.ack) is made of, as the exe stores it. Transition is a 6-byte switch
 // into another action, TreeData a blend tree as the file stores it, Item one stage of an action

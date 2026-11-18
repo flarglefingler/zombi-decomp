@@ -103,7 +103,7 @@ The layer: `Gear::logCoded(tag, severity, code, fmt, ...)` writes `[Tag]SEV####:
 | tag | sev | code | text | exe | our site | status |
 |---|---|---|---|---|---|---|
 | SNF | ERR | 1006 | `Global SNF is not enabled on WORLD !n` | 0x7383D4 (`FUN_007383B0`), 0x737E1D (`FUN_00737DB0`: per field, `flags & 0x40`) | `LyN/Sound/SoundWorld.cpp` `updateFields` (the field flag `0x40`) | **written**, once per field (the exe writes it at every update) |
-| GRP | ERR | 5029 | `GRP modifier $k%08X contains a hole.` | 0x7E0FD4 (the group loader `0x7E0D40`: a member reference equal to the null key `DAT_00D93604` = 0; the key is the group file's) | `LyN/Objects/group_modifier.cpp` (constructor) | **written** once per null member; tested by `zd_dump --check-log-format` |
+| GRP | ERR | 5029 | `GRP modifier $k%08X contains a hole.` | 0x7E0FD4 (the group loader `0x7E0D40`: a member reference equal to the null key `DAT_00D93604` = 0; the key is the group file's) | `LyN/Objects/Object.cpp` (constructor) | **written** once per null member; tested by `zd_dump --check-log-format` |
 | Loading | ERR | 0006 | `SwapRef file $k%08X can't be found in project` | 0xB88368 (`FUN_00B881F0`, the loader's key swap) | none | **not mirrored**: the loader's key swap from a `SwapRef` file is not in this port and no shipped data reaches it (deviations.md T260 (5), OT-0465: the resources hold no `.swp` file) |
 | Sound | ERR | 6000 | `XAudio2 Init() has failed. Check your DirectX version !` | 0x5C195D (`FUN_005C1940`: the error code at `+0x1858`, anything but 2, 3, 4) | `Host/Platform/Audio.cpp` (`AudioComponentInstanceNew` fails) | **written**; which CoreAudio step plays which XAudio2 step is [I] (deviations.md 18) |
 | Sound | ERR | 6001 | `XAudio2 failed to create mastering voice !` | 0x5C196B (code 3) | the same file (the render callback, `AudioUnitInitialize` or `AudioOutputUnitStart` fails) | **written** [I] |
@@ -130,9 +130,9 @@ The layer: `Gear::logCoded(tag, severity, code, fmt, ...)` writes `[Tag]SEV####:
 
 | tag | sev | code | text | site | source |
 |---|---|---|---|---|---|
-| `WORld` | ERR | 9001 | `level state $k%08X: another level state can't be loaded (no swap)` | `LyN/World/Loading.cpp` | ours |
+| `WORld` | ERR | 9001 | `level state $k%08X: another level state can't be loaded (no swap)` | `LyN/World/WorldGroup.cpp` | ours |
 | `WORld` | WAR | 9001 | `object %s: component $k%08X (%s): %s` | `LyN/World/Objects.cpp` | ours |
-| `WORld` | ERR | 9002 | `level state $k%08X: the swap failed` | `LyN/World/Loading.cpp` | ours |
+| `WORld` | ERR | 9002 | `level state $k%08X: the swap failed` | `LyN/World/WorldGroup.cpp` | ours |
 | `WORld` | WAR | 9002 | `object $k%08X (%s): %s` | `LyN/World/Objects.cpp`, `LyN/World/WorldGroup.cpp` | ours |
 | `WORld` | WAR | 9003 | `world $k%08X (%s): %s` | `LyN/World/Objects.cpp`, `LyN/World/WorldGroup.cpp` | ours |
 | `WORld` | ERR | 9003 | `world group $k%08X (%s): not in any archive` | `LyN/World/WorldGroup.cpp` | ours |
@@ -183,7 +183,7 @@ The layer: `Gear::logCoded(tag, severity, code, fmt, ...)` writes `[Tag]SEV####:
 | `Pilot` | WAR | 9016 | `navigation modifier $k%08X (%s): %s` | `LyN/NavigationModifier/NavModifier.cpp` | ours |
 | `Pilot` | WAR | 9017 | `world $k%08X (%s): %s` | `LyN/NavigationModifier/NavModifier.cpp` | ours |
 | `Pilot` | WAR | 9018 | `a segment link's hinge frame (0x41B160) isn't transcribed` | `LyN/Pilot/Pathfinder.cpp` | ours |
-| `Script` | ERR | 9001 | `$k%08X (%s) stopped at word %zu, opcode %08X: %s` | `LyN/Script/modifier.cpp` | ours |
+| `Script` | ERR | 9001 | `$k%08X (%s) stopped at word %zu, opcode %08X: %s` | `LyN/Script/ScriptModifier.cpp` | ours |
 | `AI` | WAR | 9001 | `class instance %s: %s` | `LyN/AiNative/AiNativeModifier.cpp`, `LyN/AiNative/Engine.cpp` | ours |
 | `AI` | WAR | 9002 | `no %s in the archives` | `LyN/AiNative/Engine.cpp` | ours |
 | `AI` | WAR | 9003 | `curve $k%08X (%s): %s` | `LyN/AiNative/curves.cpp` | ours |

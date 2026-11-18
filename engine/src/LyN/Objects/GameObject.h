@@ -8,7 +8,16 @@
 #include "Gear/Math/Math.h"
 #include "K3D/ObjectVolume.h"
 #include "K3D/Visibility.h"
-#include "Objects/modifier.h"
+#include "Objects/ObjectModifier.h"
+
+// GameObject (header): the game object at run time, a hub header that most of the engine includes.
+//   ObjectRef    what an object's reference (OBJRef) points at: the object, or null once it is destroyed
+//   GameObject   the object (the exe's, 0x98 bytes): its world matrix and scale, its control and run-time flags, its
+//                volume and sectors, its father and children, its modifiers in their order, and the OBJ methods the
+//                gamecode calls through the AI table (Abi/Handles.h)
+// The change flags (kChange*) tell the modifiers what changed, as the exe's 0x63DB30 hands them on; the control
+// and run-time flag bits (kControl*, kFlag*) are the exe's object words +0x14 and +0x18.
+// Specified in docs/formats/world.md (Placing objects) and docs/deviations.md (T34, T80, T130).
 
 namespace LyN::World {
 class Objects;
@@ -53,12 +62,12 @@ public:
 
     // 0x710F00 -> 0x62F880: the matrix, and the change noted for the flush (0x62F3F0: pending
     // flag 2), which hands it to the modifiers before the frame renders (wor::Objects::flush).
-    void matrixSetM44(const Gear::Mat4* m) override;
-    void hierarchyMatrixSet(const Gear::Mat4& world);
+    void matrixSetM44(const Gear::Mat4* newMatrix) override;
+    void hierarchyMatrixSet(const Gear::Mat4& worldMatrix);
     bool controlRenderGet() const override { return (control & kControlRender) != 0; }  // 0x710B90
     void controlRenderSet(bool render) override;
     OBJ* duplicate(bool flag) override;
-    void mdfCopy(OBJ* from, i32 type, i32 id, i32 at) override;
+    void mdfCopy(OBJ* source, i32 type, i32 id, i32 at) override;
     void mdfCopiesRemove() override;
     bool controlAppliedGet() const override { return (control & kControlApplied) != 0; }  // 0x710B60
     void reinit() override;
@@ -82,10 +91,10 @@ public:
     void rotationSet(const Gear::Vec3 (&axes)[3]);
 
     // 0x6D2AC0: OBJ_ScaleSet's scale
-    void scaleSet(Gear::Vec3 s);
+    void scaleSet(Gear::Vec3 factors);
 
-    // The rotation's axis c (0 X, 1 the sight, 2 the banking), without the scale
-    Gear::Vec3 axis(int c) const;
+    // The rotation's axis `row` (0 X, 1 the sight, 2 the banking), without the scale
+    Gear::Vec3 axis(int row) const;
 
     // The initial transform's copy (the block's +0x90, kept with control flag 0x80): the matrix it
     // was loaded with (its world matrix for a level object). zd_OBJ_GetInitTransform (0x633B70):
@@ -111,7 +120,7 @@ public:
     // is the object's too, without a flag 4 (the next placement, a matrix change or a flush, then uses it); with
     // two or more it makes a box of its own (0xB6ECF0), which later changes of the components leave as it is.
     // volumeShared_ is that one component (null otherwise).
-    void modifierVolumeChanged(const Modifier& m);
+    void modifierVolumeChanged(const Modifier& changed);
 
     // [I] A level object the world runs (wor::Objects::loadLevel): its visuals and lights are the
     // scene's draws and lights, which follow it (k3d::ObjectPlacement), not run-time items.
@@ -157,11 +166,13 @@ public:
     // flag 0x10 at load, 0x6322AC; vt+0x74), 0x40 renders (0x632D10: asked, and its fathers render;
     // the objects here have none). Run-time flags (+0x18), set by 0x63DB30: 0x1000 its lights
     // show, 0x800 its visuals.
-    static constexpr u32 kControlRender = 0x20, kControlRendered = 0x40;
+    static constexpr u32 kControlRender = 0x20;
+    static constexpr u32 kControlRendered = 0x40;
 
     // 0x8 asked to apply (the file's 0x4 at load; OBJ_ControlApplySet), 0x400 applies (what the
     // object pass and a table's apply test, 0x63D530)
-    static constexpr u32 kControlApply = 0x8, kControlApplied = 0x400;
+    static constexpr u32 kControlApply = 0x8;
+    static constexpr u32 kControlApplied = 0x400;
 
     // 0x1000000: destroyed by OBJ_DestroyRequest (0x6CDCF0), whose deletion runs its modifiers'
     // callbacks of 0xEFFFF too (0x6311A0)
@@ -170,7 +181,9 @@ public:
     // [I, T130] Host marker: switched off by OBJ_DestroyRequest without being destroyed (not a
     // copy), so the world's reinit gives it its file's apply and render again (0x632250)
     bool destroyRequestedOff = false;
-    static constexpr u32 kFlagLights = 0x1000, kFlagVisuals = 0x800;
+
+    static constexpr u32 kFlagLights = 0x1000;
+    static constexpr u32 kFlagVisuals = 0x800;
 
     // +0x18 & 0x200: a table's shape object (0x6A0760 sets 0x300): it isn't placed in the world's
     // lists or the sectors, and it renders, and shows its lights and visuals, only while its table's
@@ -193,7 +206,7 @@ public:
     // OBJ_MdfMergeById (0x631C70): a copy of `from`'s modifier of that class and ID (0x633930) put
     // among this object's by class order (0x631E40: before the first component whose class sort
     // key, the class descriptor's +0x18, is greater). [I] The sort keys aren't traced: appended.
-    void mdfMerge(OBJ* from, i32 type, i32 id);
+    void mdfMerge(OBJ* source, i32 type, i32 id);
 
     // OBJ_ObjRefGet (0x6541B0): the object's reference (+0x5C, made once by 0x606980), which the
     // world keeps after the object is destroyed (wor::Objects::destroy nulls it)
@@ -242,7 +255,7 @@ public:
     std::vector<GameObject*> children;
 
     // 0x62F1D0: out of its father's children, into the new one's (null: none)
-    void fatherSet(GameObject* f);
+    void fatherSet(GameObject* newFather);
 
     // Out of its hierarchy before it's deleted: out of its father's children, its children
     // without a father
@@ -276,6 +289,15 @@ public:
     // modifiers get them all before the frame renders (0x610AE0).
     static constexpr u32 kInitChanges = 0xFFFFFF7Fu;
 
+    // The change flags: the bits of `pendingChanges` and of stateChange's argument (0x63DB30, 0x62F3F0), which each
+    // modifier's vt+0x40 gets (Modifier::stateChange). The ones the code names:
+    static constexpr u32 kChangeRenderState = 0x1;  // the render state: its lights and visuals bits (0x63DB30 flag 1)
+    static constexpr u32 kChangeMatrix = 0x2;  // its matrix (0x62F3F0(0): pending flag 2)
+    static constexpr u32 kChangeVolume = 0x4;  // its volume, from the components' (0x63DB30 flag 4)
+    static constexpr u32 kChangeScale = 0x10;  // its scale (0x62F3F0(1) sets 0x12: matrix and scale)
+    static constexpr u32 kChangeStateRefresh = 0x100;  // the explicit state refresh a group hands on (0x756F00)
+    static constexpr u32 kChangeNotInWorld = 0x200;  // lets an object that isn't in the world take the change
+
     const std::vector<std::unique_ptr<Modifier>>& modifiers() const { return modifiers_; }
 
     // The index-th modifier of that class in the list, null if none (OBJ_MDFGet, 0x633A10).
@@ -288,8 +310,11 @@ public:
     size_t modifierCount(u32 type) const;
 
     // Adds a modifier at the end (loading) or at `at` (clamped to the list's end).
-    void modifierAdd(std::unique_ptr<Modifier> m) { modifierInsert(modifiers_.size(), std::move(m)); }
-    void modifierInsert(size_t at, std::unique_ptr<Modifier> m);
+    void modifierAdd(std::unique_ptr<Modifier> newModifier) {
+        modifierInsert(modifiers_.size(), std::move(newModifier));
+    }
+
+    void modifierInsert(size_t at, std::unique_ptr<Modifier> newModifier);
 
     // The object's apply in the object pass (0x63D530): each modifier in list order, then its
     // after-apply callbacks (0x2FFFF, 0x63E7F0).
@@ -301,7 +326,7 @@ public:
     // `transform`: the copy's block instead of this one's (OBJ_DuplicatePosSet's).
     GameObject* duplicate(const Gear::Mat4* transform = nullptr);
 
-    static GameObject* from(OBJ* o) { return static_cast<GameObject*>(o); }
+    static GameObject* from(OBJ* handle) { return static_cast<GameObject*>(handle); }
 
 private:
     LyN::World::Objects& world_;

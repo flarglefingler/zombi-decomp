@@ -70,9 +70,7 @@ add_library(zd_engine STATIC
   src/LyN/AiNative/library.cpp
   src/LyN/AiNative/universe.cpp
   src/LyN/EdgeAnimation/AnimationTrackList.cpp
-  src/LyN/EdgeAnimation/EdgeSkeleton.cpp
   src/LyN/EdgeAnimation/EdgeAnimation.cpp
-  src/LyN/EdgeAnimation/Blend.cpp
   src/LyN/Actions/Action.cpp
   src/LyN/Actions/Tree/Node.cpp
   src/LyN/Actions/Tree/NodeAction.cpp
@@ -171,52 +169,33 @@ add_library(zd_engine STATIC
   src/LyN/CRuntime/Qsort.cpp
   src/LyN/Skeleton/Skeleton.cpp
   src/LyN/Skeleton/SkeletonModifier.cpp
-  src/LyN/Skeleton/SkeletonNatives.cpp
-  src/LyN/Tables/group.cpp
-  src/LyN/Tables/shape.cpp
   src/LyN/Tables/TableModifier.cpp
-  src/LyN/Tables/TableNatives.cpp
   src/LyN/Objects/Object.cpp
-  src/LyN/Objects/group.cpp
-  src/LyN/Objects/group_modifier.cpp
-  src/LyN/Texts/TextModifier.cpp
-  src/LyN/Texts/DialogTexts.cpp
   src/LyN/Texts/DialogSDK.cpp
-  src/LyN/Zones/zone.cpp
-  src/LyN/Zones/zone_point.cpp
+  src/LyN/Zones/Zone.cpp
+  src/LyN/Zones/ZonePoint.cpp
   src/LyN/Zones/ZoneModifier.cpp
-  src/LyN/Zones/ZoneNatives.cpp
-  src/LyN/Zones/ZoneWorld.cpp
-  src/LyN/Script/ScriptNatives.cpp
-  src/LyN/Script/Format.cpp
-  src/LyN/Script/Program.cpp
-  src/LyN/Script/Evaluator.cpp
-  src/LyN/Script/Environment.cpp
   src/LyN/Script/Registry.cpp
-  src/LyN/Script/modifier.cpp
-  src/LyN/Script/RuleStates.cpp
+  src/LyN/Script/Format.cpp
   src/LyN/Script/ScriptRuntime.cpp
-  src/LyN/Script/world_reinit.cpp
-  src/LyN/Strings/FontData.cpp
-  src/LyN/Strings/StringNatives.cpp
-  src/LyN/Strings/Layout.cpp
+  src/LyN/Script/Evaluator.cpp
+  src/LyN/Script/ScriptModifier.cpp
   src/LyN/Strings/StringSystem.cpp
-  src/LyN/Objects/modifier.cpp
-  src/LyN/Objects/modifier_header.cpp
+  src/LyN/Strings/Layout.cpp
+  src/LyN/Objects/ObjectModifier.cpp
   src/LyN/Objects/GameObject.cpp
   src/LyN/Objects/ObjectNatives.cpp
   src/LyN/World/World.cpp
-  src/LyN/World/Sector.cpp
   src/LyN/World/WorldGroup.cpp
   src/LyN/World/Objects.cpp
-  src/LyN/World/ObjectsCheck.cpp
+  src/LyN/World/ObjectsLevel.cpp
+  src/LyN/World/ObjectsRegistry.cpp
+  src/LyN/World/ObjectsModifiers.cpp
+  src/LyN/World/ObjectsPass.cpp
   src/LyN/World/ObjectLists.cpp
-  src/LyN/World/Loading.cpp
   src/LyN/SaveGame/files.cpp
   src/LyN/SaveGame/jobs.cpp
   src/LyN/World/WorldNatives.cpp
-  src/LyN/World/WorldCallbacks.cpp
-  src/LyN/World/QueryFilters.cpp
   src/LyN/K3D/Textures.cpp
   src/LyN/K3D/Material.cpp
   src/LyN/K3D/Visual/Visual.cpp
@@ -333,7 +312,7 @@ set_source_files_properties(src/LyN/Math/Trmatrix.cpp src/LyN/Math/Wml.cpp src/L
                             src/LyN/Dynamics/Dyn.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # So do the animation job (Edge's SSE code), the action tree's timing and the skeleton's matrices
 # (docs/formats/animation.md).
-set_source_files_properties(src/LyN/EdgeAnimation/EdgeAnimation.cpp src/LyN/EdgeAnimation/Blend.cpp src/LyN/Actions/Tree/NodeAction.cpp src/LyN/Actions/Tree/Tree.cpp
+set_source_files_properties(src/LyN/EdgeAnimation/EdgeAnimation.cpp src/LyN/EdgeAnimation/AnimationTrackList.cpp src/LyN/Actions/Tree/NodeAction.cpp src/LyN/Actions/Tree/Tree.cpp
                             src/LyN/Actions/Tree/NodeAnim.cpp src/LyN/Actions/Tree/NodeBlend.cpp src/LyN/Actions/Tree/Node.cpp src/LyN/Actions/ActionModifier.cpp src/LyN/Actions/ActionSignals.cpp src/LyN/Actions/Action.cpp src/LyN/Animation/AnimationModifier.cpp src/LyN/Math/matrix.cpp
                             src/LyN/Math/matrix_interp.cpp src/LyN/Math/vec_angle.cpp src/LyN/Skeleton/SkeletonModifier.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
@@ -354,7 +333,7 @@ set_source_files_properties(src/LyN/Motion/MotionSetup/MotionBody.cpp src/LyN/Mo
 # And the occluders (0x4A4820, 0x4A4C80, 0x4A3A40, 0x4A5D60, 0xB72F10, the matrix routines 0x478AA0 ...: scalar SSE, no fused multiply-adds), which the golden compares to the bit.
 set_source_files_properties(src/LyN/K3D/Occluder/OccluderFile.cpp src/LyN/K3D/Occluder/Occluder.cpp src/LyN/K3D/Occluder/OccluderNarrow.cpp src/LyN/K3D/Occluder/OccluderSelect.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And the skin palette (0x5199A0, K3D/Visual/Skin.h), the K3D mesh ray (0x512940, K3D/Visual/GeometricRay.h) and the sound fields' bind shapes (Sound/Snf/BindShape.h).
-set_source_files_properties(src/LyN/K3D/Visual/Skin.cpp src/LyN/K3D/Visual/GeometricRay.cpp src/LyN/Sound/Snf/BindShape.cpp src/LyN/Sound/Snf/BindGeometry.cpp src/LyN/Sound/Snf/BindProgress.cpp src/LyN/Sound/Snf/BindPerimeter.cpp src/LyN/Sound/SnkKit.cpp src/LyN/Zones/zone_point.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+set_source_files_properties(src/LyN/K3D/Visual/Skin.cpp src/LyN/K3D/Visual/GeometricRay.cpp src/LyN/Sound/Snf/BindShape.cpp src/LyN/Sound/Snf/BindGeometry.cpp src/LyN/Sound/Snf/BindProgress.cpp src/LyN/Sound/Snf/BindPerimeter.cpp src/LyN/Sound/SnkKit.cpp src/LyN/Zones/ZonePoint.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And SLib's random draws (0x5CA5E0, 0x5EB6F0, 0x5C9510, 0x5F6C10: scalar SSE, no fused multiply-adds), which the golden compares to the bit.
 set_source_files_properties(src/LyN/Sound/SLib/Resources/Set.cpp src/LyN/Sound/SLib/Mixer/Volume.cpp src/LyN/Sound/SLib/System/Micro.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And the event tracks' positions and advance (0x6FF170, 0x791060: scalar SSE; the slaved tracks' step is a difference of two positions).

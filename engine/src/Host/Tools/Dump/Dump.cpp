@@ -22,7 +22,7 @@
 // zd_dump <Data dir> --check-worlds
 // Parses every .wor up to its sector block and lists the worlds with sectors.
 // zd_dump <Data dir> --check-texts
-// Parses every .txd (Texts/DialogTexts.h) and prints how many read to their last byte, their entries
+// Parses every .txd (Texts/DialogSDK.h) and prints how many read to their last byte, their entries
 // and those marked as messages (mu16_User0 1) with their English line.
 // zd_dump <Data dir> --check-text-markup
 // The markup in every language of every text line the .txd files list (the HTML the movies' text
@@ -75,7 +75,7 @@
 #include "K3D/Visual/Visual.h"
 #include "Math/matrix.h"
 #include "Skeleton/Skeleton.h"
-#include "Texts/DialogTexts.h"
+#include "Texts/DialogSDK.h"
 #include "Particles/ParticleDefinitions.h"
 #include "World/World.h"
 #include "Gear/Logging/DebugSwitches.h"
@@ -264,7 +264,7 @@ static int checkMaterials(const LyN::BigFile::Library& lib) {
 }
 
 // Parses every .par and .pam: how many read exactly to their end.
-// Every world's sector block (World/Sector.h): how many worlds read, and their sectors and portals.
+// Every world's sector block (World/World.h): how many worlds read, and their sectors and portals.
 static int checkWorlds(const LyN::BigFile::Library& lib) {
     std::unordered_set<u32> seen;
     size_t worlds = 0, withBlock = 0, withSectors = 0, sectors = 0, portals = 0, failed = 0;

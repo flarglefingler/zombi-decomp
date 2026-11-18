@@ -1,3 +1,11 @@
+// The OBJ_* and MDF_* natives of the AI function table (Abi/AiFunctionTable.h): reads and writes of a game object
+// (its control bits, ranks, transform, hierarchy, bounding volume, duplication, destruction) and of its modifiers
+// (their flags and parameters), then scrRegister, the scripts' stack wrappers of the same natives (the SCR words
+// ending in FFFF that 0xB7E6E0 registers). A null object or modifier does nothing (reads give 0 or null).
+// The natives keep the table's spelling; the cited addresses are the exe's, the numbers its table slot ids.
+// Was: ObjectNatives.h / ObjectNatives.cpp (the same two files; nothing was folded in).
+// Specified by the comments below and docs/deviations.md (T26, T108, T140).
+
 #include "Objects/ObjectNatives.h"
 
 #include <array>
@@ -13,14 +21,71 @@
 #include "K3D/Visual/VisualModifier.h"
 #include "Math/matrix.h"
 #include "Objects/GameObject.h"
-#include "Script/Environment.h"
-#include "Script/Evaluator.h"
 #include "Script/Registry.h"
+#include "Script/Evaluator.h"
 #include "Particles/ParticleModifier.h"
 #include "World/Objects.h"
 #include "Gear/Logging/DebugSwitches.h"
 
 namespace LyN::Objects {
+
+namespace {
+
+// The object's run-time control word (+0x14) and the sound library's object events.
+constexpr u32 kControlOldTransformBit = 0x100u;  // OBJ_ControlOldPosSet (0x6CD5D0): the old transform block exists
+constexpr u32 kSoundEventObjectDestroyed = 0xE;  // OBJ_DestroyRequest: SLib's event broadcast (DAT_00D9CCAC vt+0x2C)
+
+// The box of an object without a bounding volume: half an extent of 0.2 on each axis (0x6CCF80).
+constexpr f32 kDefaultBoxHalfExtent = 0.2f;
+
+// A modifier's parameter key: the parameter | index << 16 (__allshl(index, 16) | param).
+constexpr int kParameterIndexShift = 16;
+
+// The MDF_Geti parameters of a particle modifier (0x7ECAB0) that answer a 32-bit sub-FX pointer: the scripts get a
+// token for it, checked against the live PAR modifier when PAR_SubFX_Seti takes it (T108).
+constexpr i32 kParticleSubFxParamFirst = 0x33;
+constexpr i32 kParticleSubFxParamSecond = 0x34;
+constexpr i32 kParticleSubFxParamThird = 0x35;
+
+// The SCR words of the object natives (0x....FFFF: the natives' ids of the scripts, one per native; the name of
+// each is the AI table's, the address the exe's stack wrapper).
+constexpr u32 kScrObjRotateGlobalZ = 0x1BC7FFFF;       // OBJ_RotateGlobalZ (0x6D1430 -> 0x6D14C0 -> 0x6D1500)
+constexpr u32 kScrObjRotateLocalX = 0x1BC2FFFF;        // OBJ_RotateLocalX (0x6D1790 -> 0x6D1820 -> 0x6D1A00)
+constexpr u32 kScrObjRotateLocalZ = 0x1BC4FFFF;        // OBJ_RotateLocalZ (0x6D1930 -> 0x6D19C0 -> 0x6D1A00)
+constexpr u32 kScrObjRotateLocal = 0x1BBCFFFF;         // OBJ_RotateLocal (0x6D1670: x y z)
+constexpr u32 kScrObjRotateLocalY = 0x1BC3FFFF;        // OBJ_RotateLocalY (0x6D1860 -> 0x6D18F0)
+constexpr u32 kScrObjRejoin = 0x1BC0FFFF;              // OBJ_Rejoin (0x6D0B20 -> 0x6D0C70)
+constexpr u32 kScrObjRejoinAndOrient = 0x1BC1FFFF;     // OBJ_RejoinAndOrient (0x6D0BA0 -> 0x6D0C20)
+constexpr u32 kScrObjDist = 0x18CEFFFF;                // OBJ_Dist (0x6CDF10 -> 0x6CDFD0)
+constexpr u32 kScrObjDuplicate = 0x19C8FFFF;           // OBJ_Duplicate (0x6CE090 -> 0x6CE3F0)
+constexpr u32 kScrObjDuplicatePosSet = 0x1C23FFFF;     // OBJ_DuplicatePosSet (0x6CE260 -> 0x6CE340)
+constexpr u32 kScrObjDestroyRequest = 0x19D2FFFF;      // OBJ_DestroyRequest (0x6CDDC0 -> 0x6CDCF0)
+constexpr u32 kScrObjResurrect = 0x1BEFFFFF;           // OBJ_Resurrect (0x6D0EF0 -> 0x6D0F30)
+constexpr u32 kScrObjPosGet = 0x189CFFFF;              // OBJ_PosGet (0x6D04B0 -> 0x6D0510)
+constexpr u32 kScrObjPosInitGet = 0x189DFFFF;          // OBJ_PosInitGet (0x6D0560)
+constexpr u32 kScrObjHorizonGet = 0x18A2FFFF;          // OBJ_HorizonGet (0x6CEAF0: the matrix's X)
+constexpr u32 kScrObjSightGet = 0x18A3FFFF;            // OBJ_SightGet (0x6D3070)
+constexpr u32 kScrObjBankingGet = 0x18A4FFFF;          // OBJ_BankingGet (0x6CD010)
+constexpr u32 kScrObjPosSet = 0x18A0FFFF;              // OBJ_PosSet (0x6D05F0 -> 0x6D0A50 -> 0x710F40)
+constexpr u32 kScrObjPosSetCut = 0x18A1FFFF;           // OBJ_PosSetCut (0x6D06A0 -> 0x6D0730)
+constexpr u32 kScrObjHorizonSet = 0x18A8FFFF;          // OBJ_HorizonSet (0x6CEBD0 -> 0x6CEC90 -> 0xB62F00)
+constexpr u32 kScrObjBankingSet = 0x18AAFFFF;          // OBJ_BankingSet (0x6CD150 -> 0x6CD210)
+constexpr u32 kScrObjSightSet = 0x18A9FFFF;            // OBJ_SightSet (0x6D31B0 -> 0x6D3270 -> 0xB63050)
+constexpr u32 kScrObjMdfGet = 0x3AADFFFF;              // OBJ_MDFGet (0x754610 -> 0x754850): type, index
+constexpr u32 kScrObjControlGet = 0x1901FFFF;          // OBJ_ControlGet (0x6CD4B0: control +0x14)
+constexpr u32 kScrObjCustomBitsGet = 0x1B59FFFF;       // OBJ_CustomBitsGet (0x6CD9A0 -> 0x6CDA30)
+constexpr u32 kScrObjControlApplySet = 0x1902FFFF;     // OBJ_ControlApplySet (0x6CD3D0)
+constexpr u32 kScrObjControlRenderSet = 0x1903FFFF;    // OBJ_ControlRenderSet (0x6CD620)
+constexpr u32 kScrObjCustomBitsSet = 0x1B58FFFF;       // OBJ_CustomBitsSet (0x6CDAE0 -> 0x6CDBA0): set, clear
+constexpr u32 kScrObjCustomBitsTest = 0x1B5AFFFF;  // [I] the custom-bit test (0x6CDBE0 -> 0x6CDCB0): any bit asked
+constexpr u32 kScrMdfControlApplySet = 0x3A9AFFFF;  // MDF_ControlApplySet (0x7527D0)
+constexpr u32 kScrMdfControlRenderSet = 0x3A9BFFFF;  // MDF_ControlRenderSet (0x752AE0)
+constexpr u32 kScrMdfSetf = 0x3A9EFFFF;  // MDF_Setf (0x753F70 -> 0x7540F0): param, index, value
+constexpr u32 kScrMdfGeti = 0x3A9DFFFF;  // MDF_Geti (0x753050 -> 0x7531D0): param, index
+constexpr u32 kScrMdfSetv = 0x3AA0FFFF;  // MDF_Setv (0x754470 -> 0x7545E0): param, index, vector
+constexpr u32 kScrMdfSeti = 0x3A9CFFFF;  // MDF_Seti (0x754130 -> 0x7542A0): param, index, value
+
+}  // namespace
 
 void OBJ_ControlApplySet(OBJ* object, i64 apply) {
     if (object) GameObject::from(object)->controlApplySet(apply != 0);
@@ -36,15 +101,15 @@ void OBJ_HieSetFather(OBJ* object, OBJ* father) {
     // the transform brought up to date, out of the old father's children, into the new one's,
     // 0x62EC80). [I] The child keeps its place: its local is its matrix in the father's space
     if (!object) return;
-    GameObject& o = *GameObject::from(object);
+    GameObject& child = *GameObject::from(object);
     if (!father) {
-        o.fatherSet(nullptr);
+        child.fatherSet(nullptr);
         return;
     }
 
-    GameObject& f = *GameObject::from(father);
-    o.fatherSet(&f);
-    o.hierarchyLocal = LyN::Math::mul(o.matrix, LyN::Math::invertAffine(f.matrix));
+    GameObject& fatherObject = *GameObject::from(father);
+    child.fatherSet(&fatherObject);
+    child.hierarchyLocal = LyN::Math::mul(child.matrix, LyN::Math::invertAffine(fatherObject.matrix));
 }
 
 OBJ* OBJ_HieGetFather(OBJ* object) {
@@ -74,8 +139,8 @@ void OBJ_RejoinAndOrient(OBJ* object, OBJ* to) {
     // 1124, 0x6D0C20: `to`'s transform brought up to date (0x62F340 with its flag 0x8000000) and
     // set as the object's (0x62F880(block, 1, 1): a matrix change)
     if (!object || !to) return;
-    const Gear::Mat4 m = GameObject::from(to)->matrix;
-    GameObject::from(object)->matrixSetM44(&m);
+    const Gear::Mat4 matrix = GameObject::from(to)->matrix;
+    GameObject::from(object)->matrixSetM44(&matrix);
 }
 
 namespace {
@@ -91,16 +156,18 @@ f32 rotationScale() {
 // father's space (+0xC's +0x10), else the object's (+0x74). [I] The engine's matrix keeps the
 // axes with their scale, which these rotate: the same for an unscaled or uniformly scaled
 // object (docs/deviations.md T140).
-Gear::Mat4 rotationBlock(const GameObject& o) { return o.father ? o.hierarchyLocal : o.matrix; }
+Gear::Mat4 rotationBlock(const GameObject& gameObject) {
+    return gameObject.father ? gameObject.hierarchyLocal : gameObject.matrix;
+}
 
 // 0x62FA40(block, 1, 1), or 0x62F650 for a child's local block, the child then placed in its
 // father's space
-void rotationBlockSet(GameObject& o, Gear::Mat4 m) {
-    if (o.father) {
-        o.hierarchyLocal = m;
-        o.hierarchyMatrixSet(LyN::Math::mul(m, o.father->matrix));
+void rotationBlockSet(GameObject& gameObject, Gear::Mat4 block) {
+    if (gameObject.father) {
+        gameObject.hierarchyLocal = block;
+        gameObject.hierarchyMatrixSet(LyN::Math::mul(block, gameObject.father->matrix));
     } else {
-        o.matrixSetM44(&m);
+        gameObject.matrixSetM44(&block);
     }
 }
 
@@ -114,21 +181,23 @@ void OBJ_RotateLocal(OBJ* object, f32 x, f32 y, f32 z) {
     x *= scale;
     y *= scale;
     z *= scale;
-    GameObject& o = *GameObject::from(object);
-    Gear::Mat4 m = rotationBlock(o);
-    auto turn = [&m](int a, int b, f32 angle) {  // axis a toward axis b
-        const f32 c = LyN::CRuntime::libm_sse2_cosf(angle), s = LyN::CRuntime::libm_sse2_sinf(angle);
+    GameObject& gameObject = *GameObject::from(object);
+    Gear::Mat4 block = rotationBlock(gameObject);
+    auto turn = [&block](int fromAxis, int toAxis, f32 angle) {  // axis fromAxis toward axis toAxis
+        const f32 cosine = LyN::CRuntime::libm_sse2_cosf(angle);
+        const f32 sine = LyN::CRuntime::libm_sse2_sinf(angle);
         for (int row = 0; row < 3; ++row) {
-            const f32 first = m.at(row, a), second = m.at(row, b);
-            m.at(row, a) = first * c + second * s;
-            m.at(row, b) = second * c - first * s;
+            const f32 first = block.at(row, fromAxis);
+            const f32 second = block.at(row, toAxis);
+            block.at(row, fromAxis) = first * cosine + second * sine;
+            block.at(row, toAxis) = second * cosine - first * sine;
         }
     };
 
-    if (x != 0.0f) turn(1, 2, x);   // 0x6D7D30
-    if (y != 0.0f) turn(2, 0, y);   // 0x6D7E60: Z toward X
-    if (z != 0.0f) turn(0, 1, z);   // 0x6D7F90
-    rotationBlockSet(o, m);
+    if (x != 0.0f) turn(1, 2, x);  // 0x6D7D30
+    if (y != 0.0f) turn(2, 0, y);  // 0x6D7E60: Z toward X
+    if (z != 0.0f) turn(0, 1, z);  // 0x6D7F90
+    rotationBlockSet(gameObject, block);
 }
 
 void OBJ_RotateGlobal(OBJ* object, f32 x, f32 y, f32 z) {
@@ -139,21 +208,23 @@ void OBJ_RotateGlobal(OBJ* object, f32 x, f32 y, f32 z) {
     x *= scale;
     y *= scale;
     z *= scale;
-    GameObject& o = *GameObject::from(object);
-    Gear::Mat4 m = rotationBlock(o);
-    auto turn = [&m](int a, int b, f32 angle) {  // component a toward component b
-        const f32 c = LyN::CRuntime::libm_sse2_cosf(angle), s = LyN::CRuntime::libm_sse2_sinf(angle);
+    GameObject& gameObject = *GameObject::from(object);
+    Gear::Mat4 block = rotationBlock(gameObject);
+    auto turn = [&block](int fromComponent, int toComponent, f32 angle) {  // component fromComponent toward toComponent
+        const f32 cosine = LyN::CRuntime::libm_sse2_cosf(angle);
+        const f32 sine = LyN::CRuntime::libm_sse2_sinf(angle);
         for (int axis = 0; axis < 3; ++axis) {
-            const f32 first = m.at(a, axis), second = m.at(b, axis);
-            m.at(a, axis) = first * c - second * s;
-            m.at(b, axis) = first * s + second * c;
+            const f32 first = block.at(fromComponent, axis);
+            const f32 second = block.at(toComponent, axis);
+            block.at(fromComponent, axis) = first * cosine - second * sine;
+            block.at(toComponent, axis) = first * sine + second * cosine;
         }
     };
 
     if (x != 0.0f) turn(1, 2, x);  // 0x6D79A0
     if (y != 0.0f) turn(2, 0, y);  // 0x6D7AD0: z toward x
     if (z != 0.0f) turn(0, 1, z);  // 0x6D7C00
-    rotationBlockSet(o, m);
+    rotationBlockSet(gameObject, block);
 }
 
 i64 OBJ_ApplyRankGet(OBJ* object) { return object ? GameObject::from(object)->applyRank : 0; }
@@ -181,22 +252,22 @@ void OBJ_OldPosGet(OBJ* object, Gear::Vec3* out) {
     // 0x6CFFB0: the old transform (0x633B20) +0x80. [I] The engine's old transform is its DYN's
     // (OBJ_PosSetCut); without one, or before the first frame's end, the position.
     if (!object) return;
-    GameObject& o = *GameObject::from(object);
-    if (auto* d = static_cast<LyN::Dynamics::Modifier*>(o.modifier(LyN::Dynamics::kComponent, 0)))
-        if (d->dyn.oldPosition(*out)) return;
-    *out = o.posGet();
+    GameObject& gameObject = *GameObject::from(object);
+    if (auto* dynamics = static_cast<LyN::Dynamics::Modifier*>(gameObject.modifier(LyN::Dynamics::kComponent, 0)))
+        if (dynamics->dyn.oldPosition(*out)) return;
+    *out = gameObject.posGet();
 }
 
 i64 MDF_GetType(MDF* modifier) {
-    const Modifier* m = Modifier::from(modifier);
-    return m ? i64(m->type()) : 0;
+    const Modifier* modifierObject = Modifier::from(modifier);
+    return modifierObject ? i64(modifierObject->type()) : 0;
 }
 
 i64 MDF_IDGet(MDF* modifier) {
     // 0x7534A0: movzx +0x14, cdq. [I] A file without an ID (−1 here) reads 0xFFFF as the exe's
     // u16 would; 0 for a null modifier.
-    const Modifier* m = Modifier::from(modifier);
-    return m ? i64(u16(m->id())) : 0;
+    const Modifier* modifierObject = Modifier::from(modifier);
+    return modifierObject ? i64(u16(modifierObject->id())) : 0;
 }
 
 i64 OBJ_MdfCountGet(OBJ* object) { return object ? i64(GameObject::from(object)->modifiers().size()) : 0; }
@@ -212,28 +283,30 @@ void MDF_ControlApplySet(MDF* modifier, i64 apply) {
     // CollisionObject/CollisionModifier.h); on a change while its object applies (+0x14 & 0x400), its vt+0x9C with the
     // new state (a zone's body leaves or enters the Zde world, Zones/ZoneModifier.h; nothing for the
     // others). [I] The modifier's own +0xC bit 0x40, the other condition, isn't modelled
-    Modifier* m = Modifier::from(modifier);
-    if (!m) return;
-    const bool before = m->applied();
-    m->appliedSet(apply != 0);
-    if (before != m->applied() && m->owner() && (m->owner()->control & GameObject::kControlApplied))
-        m->applyChanged(m->applied(), false);
+    Modifier* modifierObject = Modifier::from(modifier);
+    if (!modifierObject) return;
+    const bool before = modifierObject->applied();
+    modifierObject->appliedSet(apply != 0);
+    if (before != modifierObject->applied() && modifierObject->owner() &&
+        (modifierObject->owner()->control & GameObject::kControlApplied))
+        modifierObject->applyChanged(modifierObject->applied(), false);
 }
 
 void MDF_ControlRenderSet(MDF* modifier, i64 render) {
     // 0x752BE0: the modifier's flag 8 set or cleared; on a change, while its object renders (+0x14 &
     // 0x40), its vt+0xA0 (a visual's item registered or taken out)
-    Modifier* m = Modifier::from(modifier);
-    if (!m) return;
-    const bool before = m->rendered();
-    m->renderedSet(render != 0);
-    const GameObject* o = m->owner();
-    if (before != m->rendered() && o && (o->control & GameObject::kControlRendered)) m->renderChanged(m->rendered());
+    Modifier* modifierObject = Modifier::from(modifier);
+    if (!modifierObject) return;
+    const bool before = modifierObject->rendered();
+    modifierObject->renderedSet(render != 0);
+    const GameObject* owner = modifierObject->owner();
+    if (before != modifierObject->rendered() && owner && (owner->control & GameObject::kControlRendered))
+        modifierObject->renderChanged(modifierObject->rendered());
 }
 
 i64 MDF_IsApply(MDF* modifier) {
-    const Modifier* m = Modifier::from(modifier);
-    return m && m->applied() ? 1 : 0;
+    const Modifier* modifierObject = Modifier::from(modifier);
+    return modifierObject && modifierObject->applied() ? 1 : 0;
 }
 
 i64 OBJ_IsApply(OBJ* object) {
@@ -255,8 +328,9 @@ void OBJ_ControlOldPosSet(OBJ* object, i64 on) {
     // changes. [I] 0x62E600 (the old transform block made or freed) isn't traced: every object here
     // keeps an old transform (its DYN's, Dynamics/Dyn.h), so only the bit follows.
     if (!object) return;
-    GameObject& o = *GameObject::from(object);
-    o.control = on != 0 ? (o.control | 0x100u) : (o.control & ~0x100u);
+    GameObject& gameObject = *GameObject::from(object);
+    gameObject.control =
+        on != 0 ? (gameObject.control | kControlOldTransformBit) : (gameObject.control & ~kControlOldTransformBit);
 }
 
 void OBJ_ControlSet(OBJ* object, i64 set, i64 clear) {
@@ -279,17 +353,17 @@ void OBJ_DestroyRequest(OBJ* object) {
     // on again: the cinematics' 0x19D2FFFF / 0x1BEFFFFF pairs on CinePj_Survivor. SLib's event
     // broadcast comes first (0xE, DAT_00D9CCAC vt+0x2C).
     if (!object) return;
-    GameObject* o = GameObject::from(object);
-    if (o->destroyed) return;
-    o->world().soundObjectEvent(0xE, *o);
-    if (o->control & GameObject::kControlApply) o->controlApplySet(false);
-    o->controlRenderSet(false);
-    for (const auto& m : o->modifiers()) m->callbacksRun(ai::kCallbackDestroyRequest);
-    o->control |= GameObject::kControlDestroyRequested;
-    if (o->duplicated && !(o->flags & GameObject::kFlagTableShape))
-        o->world().destroy(*o);
+    GameObject* gameObject = GameObject::from(object);
+    if (gameObject->destroyed) return;
+    gameObject->world().soundObjectEvent(kSoundEventObjectDestroyed, *gameObject);
+    if (gameObject->control & GameObject::kControlApply) gameObject->controlApplySet(false);
+    gameObject->controlRenderSet(false);
+    for (const auto& modifier : gameObject->modifiers()) modifier->callbacksRun(ai::kCallbackDestroyRequest);
+    gameObject->control |= GameObject::kControlDestroyRequested;
+    if (gameObject->duplicated && !(gameObject->flags & GameObject::kFlagTableShape))
+        gameObject->world().destroy(*gameObject);
     else
-        o->destroyRequestedOff = true;
+        gameObject->destroyRequestedOff = true;
 }
 
 i64 OBJ_RenderRankGet(OBJ* object) { return object ? GameObject::from(object)->renderRank : 0; }
@@ -301,15 +375,15 @@ void OBJ_RenderRankSet(OBJ* object, i64 rank) {
 
 void OBJ_PosInitGet(OBJ* object, Gear::Vec3* out) {
     if (!object || !out) return;
-    const Gear::Mat4& m = GameObject::from(object)->initTransform();
-    *out = {m.at(0, 3), m.at(1, 3), m.at(2, 3)};
+    const Gear::Mat4& initial = GameObject::from(object)->initTransform();
+    *out = {initial.at(0, 3), initial.at(1, 3), initial.at(2, 3)};
 }
 
 void OBJ_SightInitGet(OBJ* object, Gear::Vec3* out) {
     // (+0x50: the rotation's row 1; [I] the matrix's Y axis, as OBJ::sightGet)
     if (!object || !out) return;
-    const Gear::Mat4& m = GameObject::from(object)->initTransform();
-    *out = {m.at(0, 1), m.at(1, 1), m.at(2, 1)};
+    const Gear::Mat4& initial = GameObject::from(object)->initTransform();
+    *out = {initial.at(0, 1), initial.at(1, 1), initial.at(2, 1)};
 }
 
 void OBJ_SightGet(OBJ* object, Gear::Vec3* out) {
@@ -320,8 +394,8 @@ void OBJ_SightGet(OBJ* object, Gear::Vec3* out) {
 
 void OBJ_BankingInitGet(OBJ* object, Gear::Vec3* out) {
     if (!object || !out) return;
-    const Gear::Mat4& m = GameObject::from(object)->initTransform();
-    *out = {m.at(0, 2), m.at(1, 2), m.at(2, 2)};
+    const Gear::Mat4& initial = GameObject::from(object)->initTransform();
+    *out = {initial.at(0, 2), initial.at(1, 2), initial.at(2, 2)};
 }
 
 OBJ* OBJ_Duplicate(OBJ* model) { return model ? GameObject::from(model)->duplicate() : nullptr; }
@@ -330,31 +404,33 @@ OBJ* OBJ_DuplicatePosSet(OBJ* model, const Gear::Vec3* position) {
     // 0x6CE340: the model's transform block copied (0x48F550) with its translation set to the
     // position, the copy made with that block (0x633320(1, block, 1)) and initialised (0x632560)
     if (!model || !position) return nullptr;
-    Gear::Mat4 m = GameObject::from(model)->matrix;
-    m.at(0, 3) = position->x;
-    m.at(1, 3) = position->y;
-    m.at(2, 3) = position->z;
+    Gear::Mat4 block = GameObject::from(model)->matrix;
+    block.at(0, 3) = position->x;
+    block.at(1, 3) = position->y;
+    block.at(2, 3) = position->z;
 
-    return GameObject::from(model)->duplicate(&m);
+    return GameObject::from(model)->duplicate(&block);
 }
 
 void OBJ_BVCenterGet(OBJ* object, Gear::Vec3* out) {
     if (!out) return;
     *out = {};
     if (!object) return;
-    const GameObject* o = GameObject::from(object);
-    if (o->volume) *out = o->volume->center;
+    const GameObject* gameObject = GameObject::from(object);
+    if (gameObject->volume) *out = gameObject->volume->center;
 }
 
 void OBJ_BVMaxGet(OBJ* object, Gear::Vec3* out) {
     if (!out) return;
     *out = {};
     if (!object) return;
-    const GameObject* o = GameObject::from(object);
-    Gear::Vec3 lo{}, hi{};
-    if (o->volume) {
-        o->volume->box(lo, hi);
-        *out = hi;
+    const GameObject* gameObject = GameObject::from(object);
+    Gear::Vec3 lowCorner{};
+    Gear::Vec3 highCorner{};
+
+    if (gameObject->volume) {
+        gameObject->volume->box(lowCorner, highCorner);
+        *out = highCorner;
     }
 }
 
@@ -362,22 +438,26 @@ void OBJ_BVMinGet(OBJ* object, Gear::Vec3* out) {
     if (!out) return;
     *out = {};
     if (!object) return;
-    const GameObject* o = GameObject::from(object);
-    Gear::Vec3 lo{}, hi{};
-    if (o->volume) {
-        o->volume->box(lo, hi);
-        *out = lo;
+    const GameObject* gameObject = GameObject::from(object);
+    Gear::Vec3 lowCorner{};
+    Gear::Vec3 highCorner{};
+
+    if (gameObject->volume) {
+        gameObject->volume->box(lowCorner, highCorner);
+        *out = lowCorner;
     }
 }
 
 i64 OBJ_BVView3Dto2DRect(OBJ* object, i64 viewport, Gear::Vec3* min, Gear::Vec3* max) {
     // 0x6CCF80
     if (!object || !min || !max) return 0;
-    const GameObject* o = GameObject::from(object);
-    Gear::Vec3 lo{-0.2f, -0.2f, -0.2f}, hi{0.2f, 0.2f, 0.2f};
-    if (o->volume) o->volume->box(lo, hi);
+    const GameObject* gameObject = GameObject::from(object);
+    Gear::Vec3 lowCorner{-kDefaultBoxHalfExtent, -kDefaultBoxHalfExtent, -kDefaultBoxHalfExtent};
+    Gear::Vec3 highCorner{kDefaultBoxHalfExtent, kDefaultBoxHalfExtent, kDefaultBoxHalfExtent};
 
-    return LyN::Camera::View3Dto2DRect(viewport, lo, hi, o->matrix, min, max) ? 1 : 0;
+    if (gameObject->volume) gameObject->volume->box(lowCorner, highCorner);
+
+    return LyN::Camera::View3Dto2DRect(viewport, lowCorner, highCorner, gameObject->matrix, min, max) ? 1 : 0;
 }
 
 void OBJ_BankingSet(OBJ* object, const Gear::Vec3* banking, const Gear::Vec3* sight) {
@@ -385,31 +465,31 @@ void OBJ_BankingSet(OBJ* object, const Gear::Vec3* banking, const Gear::Vec3* si
     // position kept, a matrix change (0x62F3F0)
 #pragma clang fp contract(off)
     if (!object || !banking || !sight) return;
-    auto unit = [](Gear::Vec3 v) {  // 0x498B70 (a zero vector stays zero)
-        const f32 l = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
-        if (l == 0.0f) return Gear::Vec3{};
-        const f32 inv = 1.0f / l;
-        return Gear::Vec3{v.x * inv, inv * v.y, v.z * inv};
+    auto unit = [](Gear::Vec3 vector) {  // 0x498B70 (a zero vector stays zero)
+        const f32 length = std::sqrt(vector.x * vector.x + vector.y * vector.y + vector.z * vector.z);
+        if (length == 0.0f) return Gear::Vec3{};
+        const f32 inverseLength = 1.0f / length;
+        return Gear::Vec3{vector.x * inverseLength, inverseLength * vector.y, vector.z * inverseLength};
     };
 
-    auto cross = [](Gear::Vec3 a, Gear::Vec3 b) {  // 0x498B10: a × b
-        return Gear::Vec3{a.y * b.z - b.y * a.z, b.x * a.z - a.x * b.z, b.y * a.x - a.y * b.x};
+    auto cross = [](Gear::Vec3 lhs, Gear::Vec3 rhs) {  // 0x498B10: lhs × rhs
+        return Gear::Vec3{lhs.y * rhs.z - rhs.y * lhs.z, rhs.x * lhs.z - lhs.x * rhs.z, rhs.y * lhs.x - lhs.y * rhs.x};
     };
 
     // 0xB63390: Y the sight, Z the banking, both normalised; X = Y × Z (Y.x + 1 first when that's
     // within 1e-7 of zero, 0x498CB0), normalised (0x498C00); then Y = Z × X
-    Gear::Vec3 y = unit(*sight);
-    const Gear::Vec3 z = unit(*banking);
-    Gear::Vec3 x = cross(y, z);
+    Gear::Vec3 yAxis = unit(*sight);
+    const Gear::Vec3 zAxis = unit(*banking);
+    Gear::Vec3 xAxis = cross(yAxis, zAxis);
 
-    if (std::fabs(x.x) <= 1e-7f && std::fabs(x.y) <= 1e-7f && std::fabs(x.z) <= 1e-7f) {
-        y.x = y.x + 1.0f;
-        x = cross(y, z);
+    if (std::fabs(xAxis.x) <= 1e-7f && std::fabs(xAxis.y) <= 1e-7f && std::fabs(xAxis.z) <= 1e-7f) {
+        yAxis.x = yAxis.x + 1.0f;
+        xAxis = cross(yAxis, zAxis);
     }
 
-    x = unit(x);
-    y = cross(z, x);
-    const Gear::Vec3 axes[3] = {x, y, z};
+    xAxis = unit(xAxis);
+    yAxis = cross(zAxis, xAxis);
+    const Gear::Vec3 axes[3] = {xAxis, yAxis, zAxis};
     GameObject::from(object)->rotationSet(axes);
 }
 
@@ -421,51 +501,54 @@ void OBJ_ScaleSet(OBJ* object, f32 x, f32 y, f32 z) {
 OBJ* OBJ_OwnerGet(OBJ* object) {
     // 0x6D0480: a table link's owner (+0x58[0]), else none
     if (!object) return nullptr;
-    const GameObject* o = GameObject::from(object);
-    return o->tableLink ? o->tableLink->owner : nullptr;
+    const GameObject* gameObject = GameObject::from(object);
+    return gameObject->tableLink ? gameObject->tableLink->owner : nullptr;
 }
 
 MDF* OBJ_MDFGet(OBJ* object, i64 type, i64 index) {
-    Modifier* m = object && index >= 0 ? GameObject::from(object)->modifier(u32(u16(type)), size_t(index)) : nullptr;
-    return m ? m->handle() : nullptr;
+    Modifier* found =
+        object && index >= 0 ? GameObject::from(object)->modifier(u32(u16(type)), size_t(index)) : nullptr;
+    return found ? found->handle() : nullptr;
 }
 
 MDF* OBJ_MDFGetByID(OBJ* object, i64 type, i64 id) {
     // 0x633930 compares the class (u16) and the header's ID (a short) of each modifier in list order
-    Modifier* m = object ? GameObject::from(object)->modifierById(u32(u16(type)), i32(u16(id))) : nullptr;
-    return m ? m->handle() : nullptr;
+    Modifier* found = object ? GameObject::from(object)->modifierById(u32(u16(type)), i32(u16(id))) : nullptr;
+    return found ? found->handle() : nullptr;
 }
 
 i64 OBJ_MdfCountGetByType(OBJ* object, i64 type) {
     return object ? i64(GameObject::from(object)->modifierCount(u32(u16(type)))) : 0;
 }
 
-void OBJ_VecLocalToGlobal(OBJ* object, const Gear::Vec3* v, Gear::Vec3* out) {
+void OBJ_VecLocalToGlobal(OBJ* object, const Gear::Vec3* vector, Gear::Vec3* out) {
     // 0x6D3CA0: the matrix brought up to date first when its flag 0x8000000 is set (0x62F340, [I]
     // this object's matrix is always current), then 0x479230 on it: the vector through the
     // rotation rows, scale included, without the translation
     if (!object) return;
-    const f32* m = GameObject::from(object)->matrix.m;
-    const Gear::Vec3 p = *v;
-    *out = {m[4] * p.y + p.x * m[0] + m[8] * p.z, m[1] * p.x + m[5] * p.y + m[9] * p.z,
-            m[2] * p.x + m[6] * p.y + m[10] * p.z};
+    const f32* matrix = GameObject::from(object)->matrix.m;
+    const Gear::Vec3 point = *vector;
+    *out = {matrix[4] * point.y + point.x * matrix[0] + matrix[8] * point.z,
+            matrix[1] * point.x + matrix[5] * point.y + matrix[9] * point.z,
+            matrix[2] * point.x + matrix[6] * point.y + matrix[10] * point.z};
 }
 
-void OBJ_VecGlobalToLocal(OBJ* object, const Gear::Vec3* v, Gear::Vec3* out) {
+void OBJ_VecGlobalToLocal(OBJ* object, const Gear::Vec3* vector, Gear::Vec3* out) {
     // 0x6D3AB0: the matrix brought up to date first (0x62F340, as above), then its inverse as a
     // rigid one (0x478360: the rotation transposed) and 0x479230 on it: the vector through the
     // rotation's columns, without the translation (scale ignored)
 #pragma clang fp contract(off)  // (the exe's SSE products and sums, each rounded)
     if (!object) return;
-    const f32* m = GameObject::from(object)->matrix.m;
-    const Gear::Vec3 p = *v;
-    *out = {m[1] * p.y + p.x * m[0] + m[2] * p.z, m[4] * p.x + m[5] * p.y + m[6] * p.z,
-            m[8] * p.x + m[9] * p.y + m[10] * p.z};
+    const f32* matrix = GameObject::from(object)->matrix.m;
+    const Gear::Vec3 point = *vector;
+    *out = {matrix[1] * point.y + point.x * matrix[0] + matrix[2] * point.z,
+            matrix[4] * point.x + matrix[5] * point.y + matrix[6] * point.z,
+            matrix[8] * point.x + matrix[9] * point.y + matrix[10] * point.z};
 }
 
 OBJ* MDF_OwnerGet(MDF* modifier) {
-    const Modifier* m = Modifier::from(modifier);
-    return m ? m->owner() : nullptr;
+    const Modifier* modifierObject = Modifier::from(modifier);
+    return modifierObject ? modifierObject->owner() : nullptr;
 }
 
 void OBJ_PosSetCut(OBJ* object, const Gear::Vec3* position) {
@@ -482,44 +565,48 @@ void OBJ_PosSetCut(OBJ* object, const Gear::Vec3* position) {
     // backpack and every loot bring out) that had last been a rider of the Ravens Flat lift's car
     // came out of the swap in the car, wherever the player was (docs/gameplay/loot.md 9; check_lift_puppets.py).
     if (!object) return;
-    GameObject& o = *GameObject::from(object);
-    o.posSet(position);
-    if (auto* d = static_cast<LyN::Dynamics::Modifier*>(o.modifier(LyN::Dynamics::kComponent, 0))) {
-        d->dyn.cut();
+    GameObject& gameObject = *GameObject::from(object);
+    gameObject.posSet(position);
+    if (auto* dynamics = static_cast<LyN::Dynamics::Modifier*>(gameObject.modifier(LyN::Dynamics::kComponent, 0))) {
+        dynamics->dyn.cut();
 
         // The flag is OFF by default until a retail timing of a straight walk settles it (OT-1195):
         // with it the player's 3.0 m/s keyboard walk covers 3.31 m/s (about 10% faster than the
         // retail feel the user has verified in play); ZD_CUT_SKIP_REST=1 sets it as the trace says
         // (docs/engine.md, docs/open-traces/a-physics-world.md)
         static const bool flagOn = Gear::switchGet("ZD_CUT_SKIP_REST") != nullptr;
-        if (flagOn) d->dyn.flagsSet(LyN::Dynamics::flag::SkipRest, 0);
+        if (flagOn) dynamics->dyn.flagsSet(LyN::Dynamics::flag::SkipRest, 0);
     }
 }
 
 namespace {
-u64 parameterKey(i64 param, i64 index) { return u64(param) | (u64(index) << 16); }  // __allshl(index, 16) | param
+
+// __allshl(index, 16) | param
+u64 parameterKey(i64 param, i64 index) { return u64(param) | (u64(index) << kParameterIndexShift); }
+
 }  // namespace
 
 f32 MDF_Getf(MDF* modifier, i64 param, i64 index) {
-    const Modifier* m = Modifier::from(modifier);
-    return m ? m->getf(parameterKey(param, index)) : 0.0f;
+    const Modifier* modifierObject = Modifier::from(modifier);
+    return modifierObject ? modifierObject->getf(parameterKey(param, index)) : 0.0f;
 }
 
 void MDF_Setf(MDF* modifier, i64 param, i64 index, f32 value) {
-    if (Modifier* m = Modifier::from(modifier)) m->setf(parameterKey(param, index), value);
+    if (Modifier* modifierObject = Modifier::from(modifier)) modifierObject->setf(parameterKey(param, index), value);
 }
 
 void MDF_Seti(MDF* modifier, i64 param, i64 index, i64 value) {
-    if (Modifier* m = Modifier::from(modifier)) m->seti(parameterKey(param, index), value);
+    if (Modifier* modifierObject = Modifier::from(modifier)) modifierObject->seti(parameterKey(param, index), value);
 }
 
 void MDF_Setv(MDF* modifier, i64 param, i64 index, const Gear::Vec3* value) {
-    if (Modifier* m = Modifier::from(modifier); m && value) m->setv(parameterKey(param, index), *value);
+    if (Modifier* modifierObject = Modifier::from(modifier); modifierObject && value)
+        modifierObject->setv(parameterKey(param, index), *value);
 }
 
 i64 MDF_Geti(MDF* modifier, i64 param, i64 index) {
-    const Modifier* m = Modifier::from(modifier);
-    return m ? m->geti(parameterKey(param, index)) : 0;
+    const Modifier* modifierObject = Modifier::from(modifier);
+    return modifierObject ? modifierObject->geti(parameterKey(param, index)) : 0;
 }
 
 namespace {
@@ -528,29 +615,34 @@ using LyN::Script::Evaluator;
 using LyN::Script::NativeResult;
 using Vector = std::array<f32, 3>;
 
-Gear::Vec3 vec3(const Vector& v) { return {v[0], v[1], v[2]}; }
+Gear::Vec3 vec3(const Vector& vector) { return {vector[0], vector[1], vector[2]}; }
 
 // The SCR's object natives act on the object ultraobj selected (+0x24008), which each sets back
 // to the frame's own (+0x2400C): an object word (a shipped key or the world's token, T108)
-GameObject* selectedObject(Evaluator& e, LyN::Script::Environment& env) { return env.object(e.takeObject()); }
+GameObject* selectedObject(Evaluator& evaluator, LyN::Script::Environment& environment) {
+    return environment.object(evaluator.takeObject());
+}
 
 // The SCR's modifier natives act on the modifier ultramdf selected (+0x24010), which each sets
 // back to the frame's "me" (+0x24014): its handle, 0 for none. False for a handle whose modifier
 // is gone.
-bool selectedModifier(Evaluator& e, LyN::Script::Environment& env, Modifier*& out) {
-    const u32 handle = e.takeModifier();
-    out = env.modifier(handle);
+bool selectedModifier(Evaluator& evaluator, LyN::Script::Environment& environment, Modifier*& out) {
+    const u32 handle = evaluator.takeModifier();
+    out = environment.modifier(handle);
     return !handle || out;
 }
 
 }  // namespace
 
-void scrRegister(LyN::Script::Registry& r) {
-    r.add(0x1BC7FFFF, [](Evaluator& e) {  // 0x6D1430 -> 0x6D14C0: OBJ_RotateGlobalZ, 0x6D1500
-        LyN::Script::Environment* env = e.environment();
-        if (!env) return NativeResult::stop("SCR object rotation has no world host");
-        const f32 angle = e.popFloat();
-        GameObject* target = selectedObject(e, *env);
+namespace {
+
+// The rotations: OBJ_RotateGlobalZ, OBJ_RotateLocal and its X / Y / Z forms
+void registerRotationNatives(LyN::Script::Registry& registry) {
+    registry.add(kScrObjRotateGlobalZ, [](Evaluator& evaluator) {  // 0x6D1430 -> 0x6D14C0: OBJ_RotateGlobalZ, 0x6D1500
+        LyN::Script::Environment* environment = evaluator.environment();
+        if (!environment) return NativeResult::stop("SCR object rotation has no world host");
+        const f32 angle = evaluator.popFloat();
+        GameObject* target = selectedObject(evaluator, *environment);
         if (!target) return NativeResult::stop("SCR rotated object is unresolved");
         OBJ_RotateGlobal(target, 0.0f, 0.0f, angle);
 
@@ -558,14 +650,14 @@ void scrRegister(LyN::Script::Registry& r) {
     });
 
     // OBJ_RotateLocalX / Z (0x6D1790 / 0x6D1930 -> 0x6D1820 / 0x6D19C0 -> 0x6D1A00)
-    for (const u32 word : {0x1BC2FFFFu, 0x1BC4FFFFu}) {
-        r.add(word, [word](Evaluator& e) {
-            LyN::Script::Environment* env = e.environment();
-            if (!env) return NativeResult::stop("SCR object rotation has no world host");
-            const f32 angle = e.popFloat();
-            GameObject* target = selectedObject(e, *env);
+    for (const u32 word : {kScrObjRotateLocalX, kScrObjRotateLocalZ}) {
+        registry.add(word, [word](Evaluator& evaluator) {
+            LyN::Script::Environment* environment = evaluator.environment();
+            if (!environment) return NativeResult::stop("SCR object rotation has no world host");
+            const f32 angle = evaluator.popFloat();
+            GameObject* target = selectedObject(evaluator, *environment);
             if (!target) return NativeResult::stop("SCR rotated object is unresolved");
-            if (word == 0x1BC2FFFFu)
+            if (word == kScrObjRotateLocalX)
                 OBJ_RotateLocal(target, angle, 0.0f, 0.0f);
             else
                 OBJ_RotateLocal(target, 0.0f, 0.0f, angle);
@@ -576,35 +668,38 @@ void scrRegister(LyN::Script::Registry& r) {
 
     // OBJ_RotateLocal (0x6D1670, x y z) and OBJ_RotateLocalY (0x6D1860 -> 0x6D18F0) -> 0x6D1A00;
     // the event cue's scale (DAT_00DAD3BC) is the native's
-    for (const u32 word : {0x1BBCFFFFu, 0x1BC3FFFFu}) {
-        r.add(word, [word](Evaluator& e) {
-            LyN::Script::Environment* env = e.environment();
-            if (!env) return NativeResult::stop("SCR object rotation has no world host");
-            const f32 z = word == 0x1BBCFFFFu ? e.popFloat() : 0.0f;
-            const f32 y = e.popFloat();
-            const f32 x = word == 0x1BBCFFFFu ? e.popFloat() : 0.0f;
-            GameObject* target = selectedObject(e, *env);
+    for (const u32 word : {kScrObjRotateLocal, kScrObjRotateLocalY}) {
+        registry.add(word, [word](Evaluator& evaluator) {
+            LyN::Script::Environment* environment = evaluator.environment();
+            if (!environment) return NativeResult::stop("SCR object rotation has no world host");
+            const f32 z = word == kScrObjRotateLocal ? evaluator.popFloat() : 0.0f;
+            const f32 y = evaluator.popFloat();
+            const f32 x = word == kScrObjRotateLocal ? evaluator.popFloat() : 0.0f;
+            GameObject* target = selectedObject(evaluator, *environment);
 
             if (!target) return NativeResult::stop("SCR local rotation object is unresolved");
             OBJ_RotateLocal(target, x, y, z);
             return NativeResult{};
         });
     }
+}
 
+// OBJ_Rejoin, OBJ_RejoinAndOrient, OBJ_Dist, OBJ_Duplicate, OBJ_DuplicatePosSet
+void registerRejoinDistanceDuplicateNatives(LyN::Script::Registry& registry) {
     // OBJ_Rejoin / OBJ_RejoinAndOrient (0x6D0B20 / 0x6D0BA0): 0x6D0C70 passes only the target's
     // translation to zd_OBJ_SetPosition, 0x6D0C20 its transform to 0x62F880
-    for (const u32 word : {0x1BC0FFFFu, 0x1BC1FFFFu}) {
-        r.add(word, [word](Evaluator& e) {
-            LyN::Script::Environment* env = e.environment();
-            if (!env) return NativeResult::stop("SCR object rejoin has no world host");
-            const u32 target = e.popWord();
-            GameObject* destination = selectedObject(e, *env);
-            GameObject* source = env->object(target);
+    for (const u32 word : {kScrObjRejoin, kScrObjRejoinAndOrient}) {
+        registry.add(word, [word](Evaluator& evaluator) {
+            LyN::Script::Environment* environment = evaluator.environment();
+            if (!environment) return NativeResult::stop("SCR object rejoin has no world host");
+            const u32 sourceWord = evaluator.popWord();
+            GameObject* destination = selectedObject(evaluator, *environment);
+            GameObject* source = environment->object(sourceWord);
 
             if (!destination || !source) return NativeResult::stop("SCR object rejoin target is unresolved");
-            if (word == 0x1BC1FFFFu)
+            if (word == kScrObjRejoinAndOrient) {
                 destination->matrixSetM44(&source->matrix);
-            else {
+            } else {
                 const Gear::Vec3 position = source->posGet();
                 destination->posSet(&position);
             }
@@ -613,32 +708,36 @@ void scrRegister(LyN::Script::Registry& r) {
         });
     }
 
-    r.add(0x18CEFFFF, [](Evaluator& e) {  // 0x6CDF10 -> 0x6CDFD0: OBJ_Dist
-        LyN::Script::Environment* env = e.environment();
-        if (!env) return NativeResult::stop("SCR object distance has no world host");
-        const u32 target = e.popWord();
-        GameObject* a = selectedObject(e, *env);
-        GameObject* b = env->object(target);
+    registry.add(kScrObjDist, [](Evaluator& evaluator) {  // 0x6CDF10 -> 0x6CDFD0: OBJ_Dist
+        LyN::Script::Environment* environment = evaluator.environment();
+        if (!environment) return NativeResult::stop("SCR object distance has no world host");
+        const u32 otherWord = evaluator.popWord();
+        GameObject* selfObject = selectedObject(evaluator, *environment);
+        GameObject* otherObject = environment->object(otherWord);
 
-        if (!a || !b) return NativeResult::stop("SCR object distance target is unresolved");
+        if (!selfObject || !otherObject) return NativeResult::stop("SCR object distance target is unresolved");
 
         // the two translations subtracted, then 0x478EA0's squared length and its square root
-        const Gear::Vec3 pa = a->posGet(), pb = b->posGet();
-        const f32 x = pa.x - pb.x, y = pa.y - pb.y, z = pa.z - pb.z;
-        e.pushFloat(std::sqrt((x * x + y * y) + z * z));
+        const Gear::Vec3 selfPosition = selfObject->posGet();
+        const Gear::Vec3 otherPosition = otherObject->posGet();
+        const f32 dx = selfPosition.x - otherPosition.x;
+        const f32 dy = selfPosition.y - otherPosition.y;
+        const f32 dz = selfPosition.z - otherPosition.z;
+
+        evaluator.pushFloat(std::sqrt((dx * dx + dy * dy) + dz * dz));
 
         return NativeResult{};
     });
 
     // OBJ_Duplicate (0x6CE090 -> 0x6CE3F0) at the model's transform, OBJ_DuplicatePosSet
     // (0x6CE260 -> 0x6CE340) at a position: the copy's SCR word, a live-serial token (T108)
-    for (const u32 word : {0x19C8FFFFu, 0x1C23FFFFu}) {
-        r.add(word, [word](Evaluator& e) {
-            LyN::Script::Environment* env = e.environment();
-            if (!env) return NativeResult::stop("SCR object duplication has no world host");
+    for (const u32 word : {kScrObjDuplicate, kScrObjDuplicatePosSet}) {
+        registry.add(word, [word](Evaluator& evaluator) {
+            LyN::Script::Environment* environment = evaluator.environment();
+            if (!environment) return NativeResult::stop("SCR object duplication has no world host");
             std::optional<Vector> position;
-            if (word == 0x1C23FFFFu) position = e.popVector();
-            GameObject* source = selectedObject(e, *env);
+            if (word == kScrObjDuplicatePosSet) position = evaluator.popVector();
+            GameObject* source = selectedObject(evaluator, *environment);
             if (!source) return NativeResult::stop("SCR duplicate source is unresolved");
             OBJ* copy = nullptr;
             if (position) {
@@ -648,34 +747,37 @@ void scrRegister(LyN::Script::Registry& r) {
                 copy = OBJ_Duplicate(source);
             }
 
-            const auto word32 = copy ? env->objectRef(copy->debugSerialGet()) : std::optional<u32>(0);
-            if (!word32) return NativeResult::stop("SCR duplicate source is unresolved");
-            e.pushWord(*word32);
+            const auto copyWord = copy ? environment->objectRef(copy->debugSerialGet()) : std::optional<u32>(0);
+            if (!copyWord) return NativeResult::stop("SCR duplicate source is unresolved");
+            evaluator.pushWord(*copyWord);
             return NativeResult{};
         });
     }
+}
 
-    r.add(0x19D2FFFF, [](Evaluator& e) {  // 0x6CDDC0 -> 0x6CDCF0: OBJ_DestroyRequest
-        LyN::Script::Environment* env = e.environment();
-        if (!env) return NativeResult::stop("SCR object destroy has no world host");
-        const u32 selected = e.takeObject();
+// OBJ_DestroyRequest and OBJ_Resurrect
+void registerDestroyResurrectNatives(LyN::Script::Registry& registry) {
+    registry.add(kScrObjDestroyRequest, [](Evaluator& evaluator) {  // 0x6CDDC0 -> 0x6CDCF0: OBJ_DestroyRequest
+        LyN::Script::Environment* environment = evaluator.environment();
+        if (!environment) return NativeResult::stop("SCR object destroy has no world host");
+        const u32 selected = evaluator.takeObject();
 
         // 0x6CDCF0 does nothing for a null object.
         if (selected) {
-            GameObject* target = env->object(selected);
+            GameObject* target = environment->object(selected);
             if (!target) return NativeResult::stop("SCR destroyed object is unresolved");
             OBJ_DestroyRequest(target);
         }
 
         // 0x6CDDC0 returns status 3 when it destroyed the frame's own object (+0x2400C): every
         // procedure returns it (0x6F46C0) and the tick ends.
-        return selected == e.baseObject() ? NativeResult{NativeResult::kAborted, {}} : NativeResult{};
+        return selected == evaluator.baseObject() ? NativeResult{NativeResult::kAborted, {}} : NativeResult{};
     });
 
-    r.add(0x1BEFFFFF, [](Evaluator& e) {  // 0x6D0EF0 -> 0x6D0F30: OBJ_Resurrect
-        LyN::Script::Environment* env = e.environment();
-        if (!env) return NativeResult::stop("SCR object resurrect has no world host");
-        GameObject* target = selectedObject(e, *env);
+    registry.add(kScrObjResurrect, [](Evaluator& evaluator) {  // 0x6D0EF0 -> 0x6D0F30: OBJ_Resurrect
+        LyN::Script::Environment* environment = evaluator.environment();
+        if (!environment) return NativeResult::stop("SCR object resurrect has no world host");
+        GameObject* target = selectedObject(evaluator, *environment);
         if (!target) return NativeResult::stop("SCR resurrect object is unresolved");
 
         // control +0x14 bits 0x8 and 0x20 set, each refresh only when its bit was off
@@ -683,47 +785,50 @@ void scrRegister(LyN::Script::Registry& r) {
         if (!(target->control & GameObject::kControlRender)) target->controlRenderSet(true);
         return NativeResult{};
     });
+}
 
+// The position, sight, horizon and banking: the reads and the sets
+void registerTransformNatives(LyN::Script::Registry& registry) {
     // OBJ_PosGet (0x6D04B0 -> 0x6D0510), OBJ_PosInitGet (0x6D0560), OBJ_HorizonGet (0x6CEAF0: the
     // matrix's X), OBJ_SightGet (0x6D3070), OBJ_BankingGet (0x6CD010)
-    for (const u32 word : {0x189CFFFFu, 0x189DFFFFu, 0x18A2FFFFu, 0x18A3FFFFu, 0x18A4FFFFu}) {
-        r.add(word, [word](Evaluator& e) {
-            LyN::Script::Environment* env = e.environment();
-            if (!env) return NativeResult::stop("SCR object vector has no world host");
-            GameObject* target = selectedObject(e, *env);
+    for (const u32 word : {kScrObjPosGet, kScrObjPosInitGet, kScrObjHorizonGet, kScrObjSightGet, kScrObjBankingGet}) {
+        registry.add(word, [word](Evaluator& evaluator) {
+            LyN::Script::Environment* environment = evaluator.environment();
+            if (!environment) return NativeResult::stop("SCR object vector has no world host");
+            GameObject* target = selectedObject(evaluator, *environment);
             if (!target) return NativeResult::stop("SCR object vector source is unresolved");
             Gear::Vec3 value{};
             switch (word) {
-                case 0x189CFFFFu:
+                case kScrObjPosGet:
                     OBJ_PosGet(target, &value);
                     break;
-                case 0x189DFFFFu:
+                case kScrObjPosInitGet:
                     OBJ_PosInitGet(target, &value);
                     break;
-                case 0x18A3FFFFu:
+                case kScrObjSightGet:
                     OBJ_SightGet(target, &value);
                     break;
-                case 0x18A4FFFFu:
+                case kScrObjBankingGet:
                     value = target->bankingGet();
                     break;
-                default:
+                default:  // OBJ_HorizonGet
                     value = {target->matrix.at(0, 0), target->matrix.at(1, 0), target->matrix.at(2, 0)};
             }
 
-            e.pushVector({value.x, value.y, value.z});
+            evaluator.pushVector({value.x, value.y, value.z});
             return NativeResult{};
         });
     }
 
     // OBJ_PosSet (0x6D05F0 -> 0x6D0A50 -> 0x710F40) and OBJ_PosSetCut (0x6D06A0 -> 0x6D0730)
-    for (const u32 word : {0x18A0FFFFu, 0x18A1FFFFu}) {
-        r.add(word, [word](Evaluator& e) {
-            LyN::Script::Environment* env = e.environment();
-            if (!env) return NativeResult::stop("SCR object position has no world host");
-            const Gear::Vec3 position = vec3(e.popVector());
-            GameObject* target = selectedObject(e, *env);
+    for (const u32 word : {kScrObjPosSet, kScrObjPosSetCut}) {
+        registry.add(word, [word](Evaluator& evaluator) {
+            LyN::Script::Environment* environment = evaluator.environment();
+            if (!environment) return NativeResult::stop("SCR object position has no world host");
+            const Gear::Vec3 position = vec3(evaluator.popVector());
+            GameObject* target = selectedObject(evaluator, *environment);
             if (!target) return NativeResult::stop("SCR positioned object is unresolved");
-            if (word == 0x18A0FFFFu)
+            if (word == kScrObjPosSet)
                 target->posSet(&position);
             else
                 OBJ_PosSetCut(target, &position);
@@ -733,14 +838,16 @@ void scrRegister(LyN::Script::Registry& r) {
     }
 
     // OBJ_HorizonSet (0x6CEBD0 -> 0x6CEC90 -> 0xB62F00) and OBJ_BankingSet (0x6CD150 -> 0x6CD210)
-    for (const u32 word : {0x18A8FFFFu, 0x18AAFFFFu}) {
-        r.add(word, [word](Evaluator& e) {
-            LyN::Script::Environment* env = e.environment();
-            if (!env) return NativeResult::stop("SCR object axes have no world host");
-            const Gear::Vec3 second = vec3(e.popVector()), first = vec3(e.popVector());
-            GameObject* target = selectedObject(e, *env);
+    for (const u32 word : {kScrObjHorizonSet, kScrObjBankingSet}) {
+        registry.add(word, [word](Evaluator& evaluator) {
+            LyN::Script::Environment* environment = evaluator.environment();
+            if (!environment) return NativeResult::stop("SCR object axes have no world host");
+            const Gear::Vec3 second = vec3(evaluator.popVector());
+            const Gear::Vec3 first = vec3(evaluator.popVector());
+            GameObject* target = selectedObject(evaluator, *environment);
+
             if (!target) return NativeResult::stop("SCR object axes target is unresolved");
-            if (word == 0x18A8FFFFu)
+            if (word == kScrObjHorizonSet)
                 target->xAxisBankingSet(&first, &second);
             else
                 OBJ_BankingSet(target, &first, &second);
@@ -749,53 +856,56 @@ void scrRegister(LyN::Script::Registry& r) {
         });
     }
 
-    r.add(0x18A9FFFF, [](Evaluator& e) {  // 0x6D31B0 -> 0x6D3270 -> 0xB63050: OBJ_SightSet
-        LyN::Script::Environment* env = e.environment();
-        if (!env) return NativeResult::stop("SCR object sight has no world host");
-        const Gear::Vec3 banking = vec3(e.popVector());
-        const Gear::Vec3 sight = vec3(e.popVector());
-        GameObject* target = selectedObject(e, *env);
+    registry.add(kScrObjSightSet, [](Evaluator& evaluator) {  // 0x6D31B0 -> 0x6D3270 -> 0xB63050: OBJ_SightSet
+        LyN::Script::Environment* environment = evaluator.environment();
+        if (!environment) return NativeResult::stop("SCR object sight has no world host");
+        const Gear::Vec3 banking = vec3(evaluator.popVector());
+        const Gear::Vec3 sight = vec3(evaluator.popVector());
+        GameObject* target = selectedObject(evaluator, *environment);
 
         if (!target) return NativeResult::stop("SCR sight object is unresolved");
         target->sightBankingSet(&sight, &banking);
         return NativeResult{};
     });
+}
 
-    r.add(0x3AADFFFF, [](Evaluator& e) {  // 0x754610 -> 0x754850: OBJ_MDFGet(type, index)
-        LyN::Script::Environment* env = e.environment();
-        if (!env) return NativeResult::stop("SCR OBJ_MDFGet has no world host");
-        const i32 index = i32(e.popWord());
-        const u32 type = e.popWord();
-        GameObject* target = selectedObject(e, *env);
+// OBJ_MDFGet, the control word and the custom bits
+void registerControlNatives(LyN::Script::Registry& registry) {
+    registry.add(kScrObjMdfGet, [](Evaluator& evaluator) {  // 0x754610 -> 0x754850: OBJ_MDFGet(type, index)
+        LyN::Script::Environment* environment = evaluator.environment();
+        if (!environment) return NativeResult::stop("SCR OBJ_MDFGet has no world host");
+        const i32 index = i32(evaluator.popWord());
+        const u32 type = evaluator.popWord();
+        GameObject* target = selectedObject(evaluator, *environment);
 
         // null when the object or the modifier is absent
         MDF* found = target ? OBJ_MDFGet(target, type, index) : nullptr;
-        e.pushWord(env->handle(Modifier::from(found)));
+        evaluator.pushWord(environment->handle(Modifier::from(found)));
         return NativeResult{};
     });
 
     // OBJ_ControlGet (0x6CD4B0: control +0x14) and OBJ_CustomBitsGet (0x6CD9A0 -> 0x6CDA30)
-    for (const u32 word : {0x1901FFFFu, 0x1B59FFFFu}) {
-        r.add(word, [word](Evaluator& e) {
-            LyN::Script::Environment* env = e.environment();
-            if (!env) return NativeResult::stop("SCR object getter has no world host");
-            GameObject* target = selectedObject(e, *env);
+    for (const u32 word : {kScrObjControlGet, kScrObjCustomBitsGet}) {
+        registry.add(word, [word](Evaluator& evaluator) {
+            LyN::Script::Environment* environment = evaluator.environment();
+            if (!environment) return NativeResult::stop("SCR object getter has no world host");
+            GameObject* target = selectedObject(evaluator, *environment);
             if (!target) return NativeResult::stop("SCR object getter is unresolved");
-            e.pushWord(word == 0x1901FFFFu ? target->control : u32(OBJ_CustomBitsGet(target)));
+            evaluator.pushWord(word == kScrObjControlGet ? target->control : u32(OBJ_CustomBitsGet(target)));
 
             return NativeResult{};
         });
     }
 
     // OBJ_ControlApplySet (0x6CD3D0) and OBJ_ControlRenderSet (0x6CD620)
-    for (const u32 word : {0x1902FFFFu, 0x1903FFFFu}) {
-        r.add(word, [word](Evaluator& e) {
-            LyN::Script::Environment* env = e.environment();
-            if (!env) return NativeResult::stop("SCR object control has no world host");
-            const bool on = e.popWord() != 0;
-            GameObject* target = selectedObject(e, *env);
+    for (const u32 word : {kScrObjControlApplySet, kScrObjControlRenderSet}) {
+        registry.add(word, [word](Evaluator& evaluator) {
+            LyN::Script::Environment* environment = evaluator.environment();
+            if (!environment) return NativeResult::stop("SCR object control has no world host");
+            const bool on = evaluator.popWord() != 0;
+            GameObject* target = selectedObject(evaluator, *environment);
             if (!target) return NativeResult::stop("SCR object control is unresolved");
-            if (word == 0x1902FFFFu)
+            if (word == kScrObjControlApplySet)
                 OBJ_ControlApplySet(target, on);
             else
                 OBJ_ControlRenderSet(target, on);
@@ -804,39 +914,47 @@ void scrRegister(LyN::Script::Registry& r) {
         });
     }
 
-    r.add(0x1B58FFFF, [](Evaluator& e) {  // 0x6CDAE0 -> 0x6CDBA0: OBJ_CustomBitsSet(set, clear)
-        LyN::Script::Environment* env = e.environment();
-        if (!env) return NativeResult::stop("SCR custom bits have no world host");
-        const u32 clear = e.popWord(), set = e.popWord();
-        GameObject* target = selectedObject(e, *env);
-        if (!target) return NativeResult::stop("SCR custom-bit setter is unresolved");
-        OBJ_CustomBitsSet(target, set, clear);
+    registry.add(kScrObjCustomBitsSet,
+                 [](Evaluator& evaluator) {  // 0x6CDAE0 -> 0x6CDBA0: OBJ_CustomBitsSet(set, clear)
+                     LyN::Script::Environment* environment = evaluator.environment();
+                     if (!environment) return NativeResult::stop("SCR custom bits have no world host");
+                     const u32 clear = evaluator.popWord();
+                     const u32 set = evaluator.popWord();
+                     GameObject* target = selectedObject(evaluator, *environment);
 
-        return NativeResult{};
-    });
+                     if (!target) return NativeResult::stop("SCR custom-bit setter is unresolved");
+                     OBJ_CustomBitsSet(target, set, clear);
 
-    r.add(0x1B5AFFFF, [](Evaluator& e) {  // 0x6CDBE0 -> 0x6CDCB0: any of the custom bits asked
-        LyN::Script::Environment* env = e.environment();
-        if (!env) return NativeResult::stop("SCR custom bits have no world host");
-        const u32 mask = e.popWord();
-        GameObject* target = selectedObject(e, *env);
-        if (!target) return NativeResult::stop("SCR custom-bit test is unresolved");
-        e.pushWord((u32(OBJ_CustomBitsGet(target)) & mask) != 0);
+                     return NativeResult{};
+                 });
 
-        return NativeResult{};
-    });
+    registry.add(kScrObjCustomBitsTest,
+                 [](Evaluator& evaluator) {  // 0x6CDBE0 -> 0x6CDCB0: any of the custom bits asked
+                     LyN::Script::Environment* environment = evaluator.environment();
+                     if (!environment) return NativeResult::stop("SCR custom bits have no world host");
+                     const u32 mask = evaluator.popWord();
+                     GameObject* target = selectedObject(evaluator, *environment);
+                     if (!target) return NativeResult::stop("SCR custom-bit test is unresolved");
+                     evaluator.pushWord((u32(OBJ_CustomBitsGet(target)) & mask) != 0);
 
+                     return NativeResult{};
+                 });
+}
+
+// The MDF_* natives
+void registerModifierNatives(LyN::Script::Registry& registry) {
     // MDF_ControlApplySet / MDF_ControlRenderSet (0x7527D0 / 0x752AE0): a null modifier is the
     // natives' no-op
-    for (const u32 word : {0x3A9AFFFFu, 0x3A9BFFFFu}) {
-        r.add(word, [word](Evaluator& e) {
-            LyN::Script::Environment* env = e.environment();
-            if (!env) return NativeResult::stop("SCR MDF control has no world host");
-            const bool on = e.popWord() != 0;
+    for (const u32 word : {kScrMdfControlApplySet, kScrMdfControlRenderSet}) {
+        registry.add(word, [word](Evaluator& evaluator) {
+            LyN::Script::Environment* environment = evaluator.environment();
+            if (!environment) return NativeResult::stop("SCR MDF control has no world host");
+            const bool on = evaluator.popWord() != 0;
             Modifier* selected = nullptr;
-            if (!selectedModifier(e, *env, selected)) return NativeResult::stop("SCR MDF control handle is unresolved");
+            if (!selectedModifier(evaluator, *environment, selected))
+                return NativeResult::stop("SCR MDF control handle is unresolved");
             MDF* handle = selected ? selected->handle() : nullptr;
-            if (word == 0x3A9AFFFFu)
+            if (word == kScrMdfControlApplySet)
                 MDF_ControlApplySet(handle, on);
             else
                 MDF_ControlRenderSet(handle, on);
@@ -845,70 +963,84 @@ void scrRegister(LyN::Script::Registry& r) {
         });
     }
 
-    r.add(0x3A9EFFFF, [](Evaluator& e) {  // 0x753F70 -> 0x7540F0: MDF_Setf(param, index, value)
-        LyN::Script::Environment* env = e.environment();
-        if (!env) return NativeResult::stop("SCR MDF_Setf has no world host");
-        const f32 value = e.popFloat();
-        const i32 index = i32(e.popWord());
-        const i32 param = i32(e.popWord());
+    registry.add(kScrMdfSetf, [](Evaluator& evaluator) {  // 0x753F70 -> 0x7540F0: MDF_Setf(param, index, value)
+        LyN::Script::Environment* environment = evaluator.environment();
+        if (!environment) return NativeResult::stop("SCR MDF_Setf has no world host");
+        const f32 value = evaluator.popFloat();
+        const i32 index = i32(evaluator.popWord());
+        const i32 param = i32(evaluator.popWord());
         Modifier* selected = nullptr;
 
-        if (!selectedModifier(e, *env, selected)) return NativeResult::stop("SCR MDF_Setf handle is unresolved");
+        if (!selectedModifier(evaluator, *environment, selected))
+            return NativeResult::stop("SCR MDF_Setf handle is unresolved");
         MDF_Setf(selected ? selected->handle() : nullptr, param, index, value);
         return NativeResult{};
     });
 
-    r.add(0x3A9DFFFF, [](Evaluator& e) {  // 0x753050 -> 0x7531D0: MDF_Geti(param, index)
-        LyN::Script::Environment* env = e.environment();
-        if (!env) return NativeResult::stop("SCR MDF_Geti has no world host");
-        const i32 index = i32(e.popWord());
-        const i32 param = i32(e.popWord());
-        const u32 handle = e.takeModifier();
-        Modifier* selected = env->modifier(handle);
+    registry.add(kScrMdfGeti, [](Evaluator& evaluator) {  // 0x753050 -> 0x7531D0: MDF_Geti(param, index)
+        LyN::Script::Environment* environment = evaluator.environment();
+        if (!environment) return NativeResult::stop("SCR MDF_Geti has no world host");
+        const i32 index = i32(evaluator.popWord());
+        const i32 param = i32(evaluator.popWord());
+        const u32 handle = evaluator.takeModifier();
+        Modifier* selected = environment->modifier(handle);
 
         if (handle && !selected) return NativeResult::stop("SCR MDF_Geti handle is unresolved");
         const i64 value = MDF_Geti(selected ? selected->handle() : nullptr, param, index);
         if (selected && selected->type() == LyN::Particles::kComponent &&
-            (param == 0x33 || param == 0x34 || param == 0x35)) {
+            (param == kParticleSubFxParamFirst || param == kParticleSubFxParamSecond ||
+             param == kParticleSubFxParamThird)) {
             // 0x7ECAB0 returns a 32-bit sub-FX pointer: a token here, checked against the live
             // PAR modifier when PAR_SubFX_Seti takes it (T108)
             auto* emitter = reinterpret_cast<LyN::Particles::Emitter*>(static_cast<intptr_t>(value));
-            e.pushWord(env->subFxToken(handle, emitter));
+            evaluator.pushWord(environment->subFxToken(handle, emitter));
 
             return NativeResult{};
         }
 
-        e.pushWord(u32(value));
+        evaluator.pushWord(u32(value));
         return NativeResult{};
     });
 
-    r.add(0x3AA0FFFF, [](Evaluator& e) {  // 0x754470 -> 0x7545E0: MDF_Setv(param, index, vector)
-        LyN::Script::Environment* env = e.environment();
-        if (!env) return NativeResult::stop("SCR MDF_Setv has no world host");
-        const Gear::Vec3 value = vec3(e.popVector());
-        const i32 index = i32(e.popWord());
-        const i32 param = i32(e.popWord());
+    registry.add(kScrMdfSetv, [](Evaluator& evaluator) {  // 0x754470 -> 0x7545E0: MDF_Setv(param, index, vector)
+        LyN::Script::Environment* environment = evaluator.environment();
+        if (!environment) return NativeResult::stop("SCR MDF_Setv has no world host");
+        const Gear::Vec3 value = vec3(evaluator.popVector());
+        const i32 index = i32(evaluator.popWord());
+        const i32 param = i32(evaluator.popWord());
 
         // 0x7545E0 calls its selected modifier's vt+0x84 without a check
-        Modifier* selected = env->modifier(e.takeModifier());
-        if (!selected || !selected->setv(u64(u32(param)) | (u64(u32(index)) << 16), value))
+        Modifier* selected = environment->modifier(evaluator.takeModifier());
+        if (!selected || !selected->setv(u64(u32(param)) | (u64(u32(index)) << kParameterIndexShift), value))
             return NativeResult::stop("SCR MDF_Setv modifier has no mirrored vector setter");
 
         return NativeResult{};
     });
 
-    r.add(0x3A9CFFFF, [](Evaluator& e) {  // 0x754130 -> 0x7542A0: MDF_Seti(param, index, value)
-        LyN::Script::Environment* env = e.environment();
-        if (!env) return NativeResult::stop("SCR MDF_Seti has no world host");
-        const i32 value = i32(e.popWord());
-        const i32 index = i32(e.popWord());
-        const i32 param = i32(e.popWord());
+    registry.add(kScrMdfSeti, [](Evaluator& evaluator) {  // 0x754130 -> 0x7542A0: MDF_Seti(param, index, value)
+        LyN::Script::Environment* environment = evaluator.environment();
+        if (!environment) return NativeResult::stop("SCR MDF_Seti has no world host");
+        const i32 value = i32(evaluator.popWord());
+        const i32 index = i32(evaluator.popWord());
+        const i32 param = i32(evaluator.popWord());
         Modifier* selected = nullptr;
 
-        if (!selectedModifier(e, *env, selected)) return NativeResult::stop("SCR MDF_Seti handle is unresolved");
+        if (!selectedModifier(evaluator, *environment, selected))
+            return NativeResult::stop("SCR MDF_Seti handle is unresolved");
         MDF_Seti(selected ? selected->handle() : nullptr, param, index, value);
         return NativeResult{};
     });
+}
+
+}  // namespace
+
+void scrRegister(LyN::Script::Registry& registry) {
+    registerRotationNatives(registry);
+    registerRejoinDistanceDuplicateNatives(registry);
+    registerDestroyResurrectNatives(registry);
+    registerTransformNatives(registry);
+    registerControlNatives(registry);
+    registerModifierNatives(registry);
 }
 
 }  // namespace LyN::Objects

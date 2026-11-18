@@ -3,7 +3,7 @@
 #include <vector>
 
 #include "BigFile/Archive.h"
-#include "Objects/modifier.h"
+#include "Objects/ObjectModifier.h"
 #include "Abi/Handles.h"
 
 // NodeNetwork (header): the NET modifier (component class 5), a graph of objects, and its AI natives.

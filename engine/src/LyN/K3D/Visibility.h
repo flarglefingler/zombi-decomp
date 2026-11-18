@@ -10,7 +10,7 @@
 #include "World/World.h"
 
 // Sector visibility, after K3D_VisibilityManager (0x47BFF0, DAT_00D93DCC): the render side of
-// the sectors the *_SECTO worlds define (World/Sector.h). Each object is placed in up to eight
+// the sectors the *_SECTO worlds define (World/World.h). Each object is placed in up to eight
 // sectors when it's added to the world (0x63E1E0); each view starts in the sector around the
 // camera, sees further sectors through portals (each narrowing the view to the portal's
 // outline) and through its visible list, and draws only the items of the sectors it reached

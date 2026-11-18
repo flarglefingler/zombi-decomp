@@ -160,3 +160,19 @@ address 0x010E0000 1
 address 0x08000000 1
 address 0x7FFFFFFF 5
 address 0x80000000 8
+# wave 5.6a, the rewrite of LyN/World and LyN/Objects: the cross and normalize lambdas of GameObject (0x498B10, 0x498B70) are one pair of file-scope lambdas instead of three local copies, and the grey and white colour words of the render settings (0xFF808080, 0xFFFFFFFF) are the named constants kColorGrey and kColorWhite (one definition each); the comments that cite them keep the rest
+address 0x00498B10 2
+address 0x00498B70 2
+address 0xFF808080 1
+address 0xFFFFFFFF 2
+# wave 5.6b, the rewrite of Evaluator: each opcode word that a case label and a test spelled out is one named constant (kOpWideString, kOpJumpIfTrue, kOpFloatAddAssign, kOpFloatSubtractAssign, kOpFloatEqual, kOpFloatGreaterEqual, kOpFloatGreater, kOpVectorSubtract, kOpVectorTimesScalar, kOpOr); the comments that cite them keep the rest
+address 0x005F0000 1
+address 0x08390000 1
+address 0x0A920000 1
+address 0x0A940000 1
+address 0x0AAA0000 1
+address 0x0AAC0000 1
+address 0x0AAD0000 1
+address 0x0AF20000 1
+address 0x0AF40000 2
+address 0x0C5C0000 1

@@ -8,9 +8,8 @@
 #include "Math/RandomSeed.h"
 #include "Math/vec_angle.h"
 #include "Math/vec_math.h"
-#include "Script/Environment.h"
-#include "Script/Evaluator.h"
 #include "Script/Registry.h"
+#include "Script/Evaluator.h"
 #include "World/Objects.h"
 
 namespace LyN::Math {

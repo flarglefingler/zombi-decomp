@@ -31,7 +31,7 @@ constexpr int kRowZ = 2;
 constexpr int kRowW = 3;
 constexpr int kNoRow = -1;
 
-// u8_VolumeType of a world sector (World/Sector.h): the only one the visibility manager supports is the box
+// u8_VolumeType of a world sector (World/World.h): the only one the visibility manager supports is the box
 // (0x50DE20); a hierarchy other than 0 and another volume type aren't supported (OT-1235).
 constexpr u8 kVolumeTypeBox = 0;
 

@@ -11,7 +11,7 @@
 #include "World/World.h"
 #include "Gear/Math/CrtRand.h"
 #include "Objects/GameObject.h"
-#include "Objects/modifier_header.h"
+#include "Objects/ObjectModifier.h"
 #include "Time/Time.h"
 #include "World/Objects.h"
 

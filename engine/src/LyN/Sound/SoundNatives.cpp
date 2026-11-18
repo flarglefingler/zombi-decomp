@@ -1,10 +1,9 @@
 #include "Sound/SoundNatives.h"
 
 #include "Objects/GameObject.h"
-#include "Objects/modifier.h"
-#include "Script/Environment.h"
-#include "Script/Evaluator.h"
+#include "Objects/ObjectModifier.h"
 #include "Script/Registry.h"
+#include "Script/Evaluator.h"
 #include "Sound/SLib/SlibAI.h"
 #include "Sound/SnkKitModifier.h"
 

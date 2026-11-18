@@ -11,7 +11,7 @@
 #include "BigFile/Archive.h"
 #include "Gear/Logging/Log.h"
 #include "AiNative/ClassRegistrator.h"
-#include "EdgeAnimation/track_list.h"
+#include "EdgeAnimation/AnimationTrackList.h"
 #include "Bink/BinkStream.h"
 #include "BootEnvironment/boot_sequence.h"
 #include "Events/EventModifier.h"

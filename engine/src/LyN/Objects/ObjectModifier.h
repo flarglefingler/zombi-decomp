@@ -8,6 +8,23 @@
 #include "Abi/Handles.h"
 #include "Gear/Math/Math.h"
 #include "K3D/ObjectVolume.h"
+#include "Resource/ResourceContainer.h"
+
+// ObjectModifier (header): the base class of every component of a game object, and the header a modifier file starts
+// with.
+//   Modifier        one component of an object (MDF) at run time: its class, its file, its apply and render flags, the
+//                   virtual slots the object's passes call (vt+0x1C ... vt+0xCC), and the callbacks the AI hooks on it
+//   modifierOf      the modifier behind an MDF handle when it has the wanted class
+//   ModifierHeader  what a modifier file's data starts with (class, ID, flags), read by readModifierHeader (0x6ECC80)
+// The classes that do something have their own header (the skeleton, the DYN, the AI, the action kit, ...); this one
+// is included by all of them.
+// Was: modifier.h (Modifier, modifierOf) and modifier_header.h (ModifierHeader, readModifierHeader).
+
+namespace LyN::Objects {
+
+class GameObject;
+
+}  // namespace LyN::Objects
 
 namespace LyN::Skeleton {
 class Modifier;
@@ -22,14 +39,13 @@ class Modifier;
 // OBJ_MDFGet's counts are the original's, but do nothing.
 namespace LyN::Objects {
 
-class GameObject;
-
 class Modifier {
 public:
     Modifier(u32 type, u32 fileKey, u32 objectKey) : type_(type), fileKey_(fileKey), objectKey_(objectKey) {}
 
     // A copy has the component's data, not the original's owner or callbacks.
-    Modifier(const Modifier& o) : type_(o.type_), fileKey_(o.fileKey_), objectKey_(o.objectKey_), id_(o.id_) {}
+    Modifier(const Modifier& original)
+        : type_(original.type_), fileKey_(original.fileKey_), objectKey_(original.objectKey_), id_(original.id_) {}
     Modifier& operator=(const Modifier&) = delete;
     virtual ~Modifier() = default;
 
@@ -37,7 +53,7 @@ public:
     u32 fileKey() const { return fileKey_; }      // the component's file (.skl, .dyn, .ai...)
     u32 objectKey() const { return objectKey_; }  // the .obj that lists it (the model's, for a copy)
 
-    // The ID in the file's modifier header (mu16_ID, Objects/modifier_header.h); -1 when the file
+    // The ID in the file's modifier header (mu16_ID, Objects/ObjectModifier.h); -1 when the file
     // has no readable header.
     i32 id() const { return id_; }
     void setId(i32 id) { id_ = id; }
@@ -161,10 +177,12 @@ public:
 
     // A table's (Tables/TableModifier.h), for the volume of a skinned visual it links (0x63EDD0): the bone
     // hash of its link to `object` (0x6A0BA0: the first link whose object it is; 0xFF for none), and
-    // its skeleton (+0x3C). The others: 0xFF and null.
+    // its skeleton (+0x3C). The others: 0xFF (kNoLinkChannel) and null.
+    static constexpr u32 kNoLinkChannel = 0xFF;  // the bone hash of "no link" (0x6A0BA0)
+
     virtual u32 linkChannel(const GameObject& object) const {
         (void)object;
-        return 0xFF;
+        return kNoLinkChannel;
     }
 
     virtual LyN::Skeleton::Modifier* tableSkeleton() const { return nullptr; }
@@ -220,12 +238,15 @@ private:
         ai::ModifierCallback callback = nullptr;
     };
 
-    u32 type_ = 0, fileKey_ = 0, objectKey_ = 0;
+    u32 type_ = 0;
+    u32 fileKey_ = 0;
+    u32 objectKey_ = 0;
     i32 id_ = -1;
     u64 identity_ = nextIdentity();
+
     static u64 nextIdentity() {
-        static u64 last = 0;
-        return ++last;
+        static u64 lastIdentity = 0;
+        return ++lastIdentity;
     }
 
     bool applied_ = true;
@@ -240,8 +261,27 @@ private:
 // class). The natives check it, where the original would read another modifier's memory.
 template <class T>
 T* modifierOf(MDF* handle, u32 type) {
-    Modifier* m = Modifier::from(handle);
-    return m && m->type() == type ? static_cast<T*>(m) : nullptr;
+    Modifier* modifier = Modifier::from(handle);
+    return modifier && modifier->type() == type ? static_cast<T*>(modifier) : nullptr;
 }
+
+// The words of a modifier file's header (the layout of ModifierHeader below)
+constexpr u32 kModifierFileMagic = 0xC0DEC0DE;      // the first word of a modifier file with the new header
+constexpr u16 kModifierVersionWithPadding = 3;      // a header of this version has 2 more bytes after the version
+constexpr size_t kModifierVersionPaddingBytes = 2;  // the padding after a version 3 header's version
+
+// The header a modifier file's data starts with (.dyn, .ai, .zde, .mtn, .aci...; read by
+// 0x6ECC80): which class it is and its ID, which an object's modifiers of one class are told
+// apart by (OBJ::mdfCopy finds them by it, 0x633930).
+struct ModifierHeader {
+    u16 version = 0;  // mu16_MDF_Version (+8)
+    u32 flags = 0;    // mu32_Flags (+0xC)
+    u16 type = 0;     // u16Type (+0x10): the component class
+    u16 id = 0;       // mu16_ID (+0x14)
+};
+
+// Reads it from the start of a modifier file's data (the prefab reference after it isn't read).
+// Throws core::LoadError.
+ModifierHeader readModifierHeader(const LyN::Resource::Resource& resource);
 
 }  // namespace LyN::Objects

@@ -1,7 +1,7 @@
 #include "Motion/MotionSetup/File.h"
 
 #include "Gear/Logging/Log.h"
-#include "Objects/modifier_header.h"
+#include "Objects/ObjectModifier.h"
 
 // The reader of the MOTION modifier's .mtn file (the declarations are in File.h): parseFile reads the whole file
 // (loader 0x7C8320); the file-local readers below it follow the loaders of each part in the exe.

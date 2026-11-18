@@ -6,14 +6,42 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#include <span>
 
 #include "Gear/Types.h"
-#include "Strings/FontData.h"
+#include "BigFile/Archive.h"
+#include "Resource/ResourceContainer.h"
+#include "Abi/Handles.h"
+#include "Gear/Math/Math.h"
+
+// The STR text store and its font data. In order: GlyphSource (a font page's glyph UVs, read from the FOD_ data
+// of a TEX), Entry and System (the numbered UTF-16 strings the scripts display, LyN's STR store), materialSources
+// (one font source per submaterial of a .mat), and the STR_* natives with their script stack wrappers (the AI
+// table's names keep their exact spelling).
+// Was: StringSystem.h (Entry, System), FontData.h (GlyphSource), StringNatives.h (the natives).
+// Specified by docs/formats/fire.md (the STR text module) and the addresses cited below.
+
+namespace LyN::Strings {
+
+// The number of glyph codes a font page has (the 256 four-float UV records).
+constexpr size_t kGlyphCodeCount = 256;
+
+// 0x54EFF0: TEX's optional font data. The PC allocates 256 four-float UV records
+// followed by two scale floats; the texture dimensions are set by 0x518C40.
+struct GlyphSource {
+    std::array<std::array<f32, 4>, kGlyphCodeCount> uv{};  // u0,u1,v0,v1
+    f32 scaleX = 1;
+    f32 scaleY = 1;
+    u16 width = 0;
+    u16 height = 0;
+    u32 textureKey = 0;
+    f32 colorMul[4] = {1, 1, 1, 1};  // SimpleSprite VS_Element.f4_DiffuseColorMul
+};
+
+GlyphSource parseFontData(const LyN::Resource::Resource& resource);
 
 // LyN's STR text store, separate from FIRe. ZOMBI.exe 0x517590/0x517C30 allocate and
 // display numbered UTF-16 strings; 0x517690 inserts text; 0x517540 releases a number.
-namespace LyN::Strings {
-
 struct Entry {
     std::u16string text;
     std::array<f32, 3> position{};
@@ -24,7 +52,8 @@ struct Entry {
     // negative; a negative one stays until released)
     f32 time = 0;
     u32 objectSerial = 0;
-    u8 order = 0, threeDOption = 0;
+    u8 order = 0;
+    u8 threeDOption = 0;
     bool displayed = false;  // flag 2 (+0xC): the slot is in use
     bool expiring = false;   // flag 8: its time ran out in this frame's count; it is drawn once more
     bool threeD = false;
@@ -68,5 +97,35 @@ private:
 };
 
 System& system();
+
+// 0x517890 -> 0x518C40: one font source or null per .mat submaterial.
+std::vector<std::optional<GlyphSource>> materialSources(const LyN::BigFile::Library& library,
+                                                        std::span<const u32> submaterials);
+
+}  // namespace LyN::Strings
+
+namespace LyN::Script {
+class Registry;
+}
+
+namespace LyN::Strings {
+
+// AI table 1585, exe 0x6758F0 -> 0x517C30: a numbered entry on that viewport; `option` is its time in
+// seconds (a float's bits: the generic menu's pointer /FFFFFFFF/+, DLL 0x10009A60, passes 1e-5, so it
+// is drawn for one frame; Exec_DisplayText its m_timedisplay). Returns the entry's number (−1 for a
+// null text or a full store), which STR_InsText_W and STR_Del take.
+i64 STR_DisplayViewport_W(const char16_t* text, const Gear::Vec3* position, i64 option, i64 viewport);
+
+// AI table 1597, exe 0x6764D0 -> 0x517690: `text` inserted into that entry at a visible-character
+// position (negative: appended); nothing for a number that isn't displayed
+void STR_InsText_W(i64 index, i64 position, const char16_t* text);
+
+// AI table 1599, exe 0x6766C0 -> 0x517890; called at outgame init
+// (DLL 0x102EEC20) with the m_Fonts visual's material.
+void STR_MaterialSet(MAT* material);
+
+// The STR natives' stack wrappers, which 0x657520 registers for the scripts: display, delete,
+// insert (text, integer, hexadecimal, float), the text's pointer, 3D, order and the font material
+void scrRegister(LyN::Script::Registry& registry);
 
 }  // namespace LyN::Strings
