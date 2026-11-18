@@ -2,6 +2,15 @@
 
 #include <cstring>
 
+// The LZO1X decompressor the archives' chunks go through (.bfz chunks hold raw LZO1X blocks, no header):
+//   Decoder         the checked state machine (every read and write is bounds-checked), plus a fast path that
+//                   takes the common instructions in blocks while both buffers have room to spare
+//   lzo1xDecompress the one entry point: decodes a block and returns the number of bytes written, or -1
+// Was: lzo.h / lzo.cpp.
+// The decoder is a state machine with goto-like jumps between its states (the stream's own structure): its
+// control flow is kept as it is. Specified by the format description below (LZO1X, the stream's own
+// layout) and docs/engine.md (the archive reader).
+//
 // LZO1X stream format, as a state machine. Instruction bytes:
 //   0..15   at the top level:    literal run of t + 3 bytes (t == 0: extended length)
 //           after a literal run: 3-byte match, distance 0x801 + (t >> 2) + (next << 2)
@@ -16,22 +25,83 @@
 namespace LyN::BigFile {
 namespace {
 
+// The instruction ranges (see the format above): an instruction byte below kM4First is a literal run (at the
+// top level) or an M1 match (after a literal run or a match)
+constexpr u32 kM4First = 16;
+constexpr u32 kM3First = 32;
+constexpr u32 kM2First = 64;
+
+// The first byte of a stream above this value is a literal run of (byte - this value) bytes
+constexpr int kInitialLiteralThreshold = 17;
+
+// An initial literal run shorter than this is followed by a match straight away
+constexpr u32 kInitialShortRun = 4;
+
+// The 2 low bits of the byte that ends a match: the number of literals that follow it
+constexpr u32 kTrailingLiteralBits = 2;
+constexpr u32 kTrailingLiteralMask = 3;
+
+// A literal run is its instruction value + 3 bytes long
+constexpr size_t kLiteralRunBias = 3;
+
+// Extended lengths: a length field of 0 is continued by bytes (each zero adds 255, the first other byte ends it)
+// that are added to this base, which is the field's own maximum (the literal run's instruction below 16, M3's
+// length mask, M4's length mask)
+constexpr size_t kLiteralExtendBase = 15;
+constexpr u32 kM3LengthMask = 31;
+constexpr u32 kM4LengthMask = 7;
+constexpr size_t kExtendZeroByteAdd = 255;
+
+// M1 (instructions below 16 that follow a literal run or a match)
+constexpr u32 kM1FarDistanceBase = 0x801;  // after a literal run: 1 + 0x800
+constexpr size_t kM1AfterLiteralsLength = 3;
+constexpr size_t kM1AfterMatchLength = 2;
+constexpr u32 kM1DistanceHighShift = 2;  // the next byte's place in the distance
+
+// M2: bits 2..4 of the instruction are the distance's low 3 bits, bits 5..7 the length - 1, the next byte
+// the distance's high bits
+constexpr u32 kM2DistanceMask = 7;
+constexpr u32 kM2DistanceHighShift = 3;
+constexpr u32 kM2LengthShift = 5;
+
+// M3: the distance is the next two bytes' 14 bits, shifted past the 2 trailing-literal bits
+constexpr u32 kM3DistanceHighShift = 6;
+
+// M4: bit 3 of the instruction is bit 14 of the distance (kM4DistanceBitShift places it), the rest as M3's; a
+// distance of 0 ends the stream, any other is offset by kM4DistanceBias
+constexpr u32 kM4DistanceBitMask = 8;
+constexpr u32 kM4DistanceBitShift = 11;
+constexpr size_t kM4DistanceBias = 0x4000;
+
+// M3 and M4 lengths are the field + 2
+constexpr size_t kLongMatchLengthBias = 2;
+
+// The block sizes the copies work in: whole 16 or 8-byte blocks
+constexpr size_t kWideBlockBytes = 16;
+constexpr size_t kNarrowBlockBytes = 8;
+
+// The fast path copies this many bytes of the following literals (at most 3 of them count)
+constexpr size_t kTrailingLiteralsCopyBytes = 4;
+
 class Decoder {
 public:
-    Decoder(const u8* in, size_t inSize, u8* out, size_t outCap)
-        : ip_(in), ipEnd_(in + inSize), out_(out), op_(out), opEnd_(out + outCap) {}
+    Decoder(const u8* input, size_t inputSize, u8* output, size_t outputCapacity)
+        : inputCursor_(input), inputEnd_(input + inputSize), outputStart_(output), outputCursor_(output),
+          outputEnd_(output + outputCapacity) {}
 
     long run() {
         enum class State { Instruction, AfterLiterals, Match };
         State state = State::Instruction;
-        u32 t = 0;
+        u32 opcode = 0;
 
         if (!have(1)) return -1;
-        if (*ip_ > 17) {
-            t = *ip_++ - 17u;
-            if (!literals(t)) return -1;
-            if (t < 4) {
-                if (!byte(t)) return -1;
+
+        if (*inputCursor_ > kInitialLiteralThreshold) {
+            opcode = *inputCursor_++ - u32(kInitialLiteralThreshold);
+            if (!literals(opcode)) return -1;
+
+            if (opcode < kInitialShortRun) {
+                if (!byte(opcode)) return -1;
                 state = State::Match;
             } else {
                 state = State::AfterLiterals;
@@ -39,15 +109,16 @@ public:
         }
 
         for (;;) {
-            u32 low = 0;  // byte whose low 2 bits give the trailing literal count
+            u32 lowByte = 0;  // byte whose low 2 bits give the trailing literal count
 
             if (state == State::Instruction) {
                 fast();
-                if (!byte(t)) return -1;
-                if (t < 16) {
-                    size_t len = t;
-                    if (len == 0 && !extend(15, len)) return -1;
-                    if (!literals(len + 3)) return -1;
+                if (!byte(opcode)) return -1;
+
+                if (opcode < kM4First) {
+                    size_t length = opcode;
+                    if (length == 0 && !extend(kLiteralExtendBase, length)) return -1;
+                    if (!literals(length + kLiteralRunBias)) return -1;
                     state = State::AfterLiterals;
 
                     continue;
@@ -57,89 +128,108 @@ public:
             }
 
             if (state == State::AfterLiterals) {
-                if (!byte(t)) return -1;
-                if (t < 16) {
-                    u32 b;
-                    if (!byte(b)) return -1;
-                    if (!copyMatch(1 + 0x800 + (t >> 2) + (b << 2), 3)) return -1;
-                    low = t;
+                if (!byte(opcode)) return -1;
+
+                if (opcode < kM4First) {
+                    u32 nextByte;
+                    if (!byte(nextByte)) return -1;
+
+                    const size_t distance =
+                        kM1FarDistanceBase + (opcode >> kTrailingLiteralBits) + (nextByte << kM1DistanceHighShift);
+                    if (!copyMatch(distance, kM1AfterLiteralsLength)) return -1;
+
+                    lowByte = opcode;
                 } else {
                     state = State::Match;
                 }
             }
 
             if (state == State::Match) {
-                size_t dist, len;
-                if (t >= 64) {
-                    u32 b;
-                    if (!byte(b)) return -1;
-                    dist = 1 + ((t >> 2) & 7) + (b << 3);
-                    len = (t >> 5) + 1;
-                    low = t;
-                } else if (t >= 32) {
-                    len = t & 31;
-                    if (len == 0 && !extend(31, len)) return -1;
-                    u32 b0, b1;
-                    if (!byte(b0) || !byte(b1)) return -1;
-                    dist = 1 + (b0 >> 2) + (b1 << 6);
-                    len += 2;
-                    low = b0;
-                } else if (t >= 16) {
-                    size_t high = size_t(t & 8) << 11;
-                    len = t & 7;
-                    if (len == 0 && !extend(7, len)) return -1;
-                    u32 b0, b1;
-                    if (!byte(b0) || !byte(b1)) return -1;
-                    dist = high + (b0 >> 2) + (b1 << 6);
-                    if (dist == 0) {
-                        return ip_ == ipEnd_ ? long(op_ - out_) : -1;  // end of stream
+                size_t distance;
+                size_t length;
+
+                if (opcode >= kM2First) {
+                    u32 nextByte;
+                    if (!byte(nextByte)) return -1;
+
+                    distance =
+                        1 + ((opcode >> kTrailingLiteralBits) & kM2DistanceMask) + (nextByte << kM2DistanceHighShift);
+                    length = (opcode >> kM2LengthShift) + 1;
+                    lowByte = opcode;
+                } else if (opcode >= kM3First) {
+                    length = opcode & kM3LengthMask;
+                    if (length == 0 && !extend(kM3LengthMask, length)) return -1;
+
+                    u32 firstByte;
+                    u32 secondByte;
+                    if (!byte(firstByte) || !byte(secondByte)) return -1;
+
+                    distance = 1 + (firstByte >> kTrailingLiteralBits) + (secondByte << kM3DistanceHighShift);
+                    length += kLongMatchLengthBias;
+                    lowByte = firstByte;
+                } else if (opcode >= kM4First) {
+                    size_t distanceHighBit = size_t(opcode & kM4DistanceBitMask) << kM4DistanceBitShift;
+                    length = opcode & kM4LengthMask;
+                    if (length == 0 && !extend(kM4LengthMask, length)) return -1;
+
+                    u32 firstByte;
+                    u32 secondByte;
+                    if (!byte(firstByte) || !byte(secondByte)) return -1;
+
+                    distance =
+                        distanceHighBit + (firstByte >> kTrailingLiteralBits) + (secondByte << kM3DistanceHighShift);
+                    if (distance == 0) {
+                        return inputCursor_ == inputEnd_ ? long(outputCursor_ - outputStart_) : -1;  // end of stream
                     }
 
-                    dist += 0x4000;
-                    len += 2;
-                    low = b0;
+                    distance += kM4DistanceBias;
+                    length += kLongMatchLengthBias;
+                    lowByte = firstByte;
                 } else {
-                    u32 b;
-                    if (!byte(b)) return -1;
-                    dist = 1 + (t >> 2) + (b << 2);
-                    len = 2;
-                    low = t;
+                    u32 nextByte;
+                    if (!byte(nextByte)) return -1;
+
+                    distance = 1 + (opcode >> kTrailingLiteralBits) + (nextByte << kM1DistanceHighShift);
+                    length = kM1AfterMatchLength;
+                    lowByte = opcode;
                 }
 
-                if (!copyMatch(dist, len)) return -1;
+                if (!copyMatch(distance, length)) return -1;
             }
 
-            u32 count = low & 3;
-            if (count == 0) {
+            u32 trailingLiterals = lowByte & kTrailingLiteralMask;
+            if (trailingLiterals == 0) {
                 state = State::Instruction;
             } else {
-                if (!literals(count) || !byte(t)) return -1;
+                if (!literals(trailingLiterals) || !byte(opcode)) return -1;
                 state = State::Match;
             }
         }
     }
 
 private:
-    bool have(size_t n) const { return size_t(ipEnd_ - ip_) >= n; }
+    bool have(size_t count) const { return size_t(inputEnd_ - inputCursor_) >= count; }
 
-    bool byte(u32& v) {
+    bool byte(u32& value) {
         if (!have(1)) return false;
-        v = *ip_++;
+        value = *inputCursor_++;
         return true;
     }
 
     // Extended length: each zero byte adds 255, the first non-zero byte ends it.
-    bool extend(size_t base, size_t& len) {
-        size_t add = 0;
+    bool extend(size_t base, size_t& length) {
+        size_t extra = 0;
+
         for (;;) {
             if (!have(1)) return false;
-            u8 b = *ip_++;
-            if (b != 0) {
-                len = base + add + b;
+
+            u8 nextByte = *inputCursor_++;
+            if (nextByte != 0) {
+                length = base + extra + nextByte;
                 return true;
             }
 
-            add += 255;
+            extra += kExtendZeroByteAdd;
         }
     }
 
@@ -147,16 +237,16 @@ private:
     // (the bytes past the run are written again by what follows, or lie past the stream's end within the
     // capacity, which a caller that checks the length read ignores), and fall back to exact copies at the
     // ends of the buffers. The decoded bytes are the same ones, in the same places.
-    static void copy16(u8* dst, const u8* src) {
-        u8 block[16];
-        std::memcpy(block, src, 16);
-        std::memcpy(dst, block, 16);
+    static void copy16(u8* destination, const u8* source) {
+        u8 block[kWideBlockBytes];
+        std::memcpy(block, source, kWideBlockBytes);
+        std::memcpy(destination, block, kWideBlockBytes);
     }
 
-    static void copy8(u8* dst, const u8* src) {
-        u8 block[8];
-        std::memcpy(block, src, 8);
-        std::memcpy(dst, block, 8);
+    static void copy8(u8* destination, const u8* source) {
+        u8 block[kNarrowBlockBytes];
+        std::memcpy(block, source, kNarrowBlockBytes);
+        std::memcpy(destination, block, kNarrowBlockBytes);
     }
 
     // The same decoding for the common instructions, with the bounds checked once for a whole run of them
@@ -166,155 +256,184 @@ private:
     // nothing the checked decoder wouldn't: whatever it doesn't take (a length that needs the extension
     // bytes, a distance the output hasn't reached, the end-of-stream mark, the ends of the buffers) it
     // leaves for the checked decoder, from the last boundary, which decodes the same bytes again.
-    static constexpr size_t kFastIn = 48, kFastOut = 100;
+    static constexpr size_t kFastIn = 48;
+    static constexpr size_t kFastOut = 100;
 
     void fast() {
         for (;;) {
-            if (size_t(ipEnd_ - ip_) <= kFastIn || size_t(opEnd_ - op_) <= kFastOut) return;
-            const u8* ip = ip_;
-            u8* op = op_;
-            u32 t = *ip++;
-            u32 low;
+            if (size_t(inputEnd_ - inputCursor_) <= kFastIn || size_t(outputEnd_ - outputCursor_) <= kFastOut) return;
 
-            if (t < 16) {  // a literal run of t + 3 (t == 0: extended, left to the checked decoder)
-                if (t == 0) return;
-                const size_t len = size_t(t) + 3;
-                copy16(op, ip);
-                if (len > 16) copy16(op + 16, ip + 16);
-                op += len;
-                ip += len;
-                t = *ip++;
-                if (t < 16) {  // after literals: a 3-byte match, 0x801 on
-                    const u32 b = *ip++;
-                    if (!fastMatch(op, 0x801 + (t >> 2) + (b << 2), 3)) return;
-                    low = t;
+            const u8* inputCursor = inputCursor_;
+            u8* outputCursor = outputCursor_;
+            u32 opcode = *inputCursor++;
+            u32 lowByte;
+
+            if (opcode < kM4First) {  // a literal run of t + 3 (t == 0: extended, left to the checked decoder)
+                if (opcode == 0) return;
+
+                const size_t length = size_t(opcode) + kLiteralRunBias;
+                copy16(outputCursor, inputCursor);
+                if (length > kWideBlockBytes) copy16(outputCursor + kWideBlockBytes, inputCursor + kWideBlockBytes);
+                outputCursor += length;
+                inputCursor += length;
+                opcode = *inputCursor++;
+
+                if (opcode < kM4First) {  // after literals: a 3-byte match, 0x801 on
+                    const u32 nextByte = *inputCursor++;
+                    if (!fastMatch(outputCursor,
+                                   kM1FarDistanceBase + (opcode >> kTrailingLiteralBits) +
+                                       (nextByte << kM1DistanceHighShift),
+                                   kM1AfterLiteralsLength)) {
+                        return;
+                    }
+
+                    lowByte = opcode;
                     goto trailing;
                 }
             }
 
             for (;;) {  // t >= 16, or a 2-byte match after a match
-                size_t dist, len;
-                if (t >= 64) {
-                    const u32 b = *ip++;
-                    dist = 1 + ((t >> 2) & 7) + (b << 3);
-                    len = (t >> 5) + 1;
-                    low = t;
-                } else if (t >= 32) {
-                    len = t & 31;
-                    if (len == 0) return;
-                    const u32 b0 = *ip++, b1 = *ip++;
-                    dist = 1 + (b0 >> 2) + (b1 << 6);
-                    len += 2;
-                    low = b0;
-                } else if (t >= 16) {
-                    len = t & 7;
-                    if (len == 0) return;
-                    const u32 b0 = *ip++, b1 = *ip++;
-                    dist = (size_t(t & 8) << 11) + (b0 >> 2) + (b1 << 6);
-                    if (dist == 0) return;  // the end of the stream
-                    dist += 0x4000;
-                    len += 2;
-                    low = b0;
+                size_t distance;
+                size_t length;
+
+                if (opcode >= kM2First) {
+                    const u32 nextByte = *inputCursor++;
+                    distance =
+                        1 + ((opcode >> kTrailingLiteralBits) & kM2DistanceMask) + (nextByte << kM2DistanceHighShift);
+                    length = (opcode >> kM2LengthShift) + 1;
+                    lowByte = opcode;
+                } else if (opcode >= kM3First) {
+                    length = opcode & kM3LengthMask;
+                    if (length == 0) return;
+
+                    const u32 firstByte = *inputCursor++;
+                    const u32 secondByte = *inputCursor++;
+                    distance = 1 + (firstByte >> kTrailingLiteralBits) + (secondByte << kM3DistanceHighShift);
+                    length += kLongMatchLengthBias;
+                    lowByte = firstByte;
+                } else if (opcode >= kM4First) {
+                    length = opcode & kM4LengthMask;
+                    if (length == 0) return;
+
+                    const u32 firstByte = *inputCursor++;
+                    const u32 secondByte = *inputCursor++;
+                    distance = (size_t(opcode & kM4DistanceBitMask) << kM4DistanceBitShift) +
+                               (firstByte >> kTrailingLiteralBits) + (secondByte << kM3DistanceHighShift);
+                    if (distance == 0) return;  // the end of the stream
+
+                    distance += kM4DistanceBias;
+                    length += kLongMatchLengthBias;
+                    lowByte = firstByte;
                 } else {
-                    const u32 b = *ip++;
-                    dist = 1 + (t >> 2) + (b << 2);
-                    len = 2;
-                    low = t;
+                    const u32 nextByte = *inputCursor++;
+                    distance = 1 + (opcode >> kTrailingLiteralBits) + (nextByte << kM1DistanceHighShift);
+                    length = kM1AfterMatchLength;
+                    lowByte = opcode;
                 }
 
-                if (!fastMatch(op, dist, len)) return;
+                if (!fastMatch(outputCursor, distance, length)) return;
+
             trailing:
-                const u32 count = low & 3;
-                if (count == 0) break;
-                std::memcpy(op, ip, 4);
-                op += count;
-                ip += count;
-                t = *ip++;
-                if (size_t(ipEnd_ - ip) <= kFastIn || size_t(opEnd_ - op) <= kFastOut) return;
+                const u32 trailingLiterals = lowByte & kTrailingLiteralMask;
+                if (trailingLiterals == 0) break;
+
+                std::memcpy(outputCursor, inputCursor, kTrailingLiteralsCopyBytes);
+                outputCursor += trailingLiterals;
+                inputCursor += trailingLiterals;
+                opcode = *inputCursor++;
+
+                if (size_t(inputEnd_ - inputCursor) <= kFastIn || size_t(outputEnd_ - outputCursor) <= kFastOut) return;
             }
 
-            ip_ = ip;
-            op_ = op;
+            inputCursor_ = inputCursor;
+            outputCursor_ = outputCursor;
         }
     }
 
-    // One match of at most 33 bytes at `op` (advancing it), false when its distance reaches before the output
-    bool fastMatch(u8*& op, size_t dist, size_t len) {
-        if (dist > size_t(op - out_)) return false;
-        const u8* src = op - dist;
-        if (dist >= 16) {
-            copy16(op, src);
-            if (len > 16) copy16(op + 16, src + 16);
-            if (len > 32) copy16(op + 32, src + 32);
-        } else if (dist >= 8) {
-            for (size_t i = 0; i < len; i += 8) copy8(op + i, src + i);
-        } else if (dist == 1) {
-            std::memset(op, *src, len);
+    // One match of at most 33 bytes at `outputCursor` (advancing it), false when its distance reaches before the output
+    bool fastMatch(u8*& outputCursor, size_t distance, size_t length) {
+        if (distance > size_t(outputCursor - outputStart_)) return false;
+
+        const u8* source = outputCursor - distance;
+        if (distance >= kWideBlockBytes) {
+            copy16(outputCursor, source);
+            if (length > kWideBlockBytes) copy16(outputCursor + kWideBlockBytes, source + kWideBlockBytes);
+            if (length > 2 * kWideBlockBytes) copy16(outputCursor + 2 * kWideBlockBytes, source + 2 * kWideBlockBytes);
+        } else if (distance >= kNarrowBlockBytes) {
+            for (size_t i = 0; i < length; i += kNarrowBlockBytes) copy8(outputCursor + i, source + i);
+        } else if (distance == 1) {
+            std::memset(outputCursor, *source, length);
         } else {
-            for (size_t i = 0; i < len; i++) op[i] = src[i];
+            for (size_t i = 0; i < length; i++) outputCursor[i] = source[i];
         }
 
-        op += len;
+        outputCursor += length;
         return true;
     }
 
-    bool literals(size_t n) {
-        if (!have(n) || size_t(opEnd_ - op_) < n) return false;
-        if (n <= 16 && size_t(ipEnd_ - ip_) >= 16 && size_t(opEnd_ - op_) >= 16) {
-            copy16(op_, ip_);
+    bool literals(size_t count) {
+        if (!have(count) || size_t(outputEnd_ - outputCursor_) < count) return false;
+
+        if (count <= kWideBlockBytes && size_t(inputEnd_ - inputCursor_) >= kWideBlockBytes &&
+            size_t(outputEnd_ - outputCursor_) >= kWideBlockBytes) {
+            copy16(outputCursor_, inputCursor_);
         } else {
-            std::memcpy(op_, ip_, n);
+            std::memcpy(outputCursor_, inputCursor_, count);
         }
 
-        op_ += n;
-        ip_ += n;
+        outputCursor_ += count;
+        inputCursor_ += count;
         return true;
     }
 
     // A match may overlap its own output (distance < length): each byte read is one already written, so
-    // a copy in blocks of `dist` bytes or fewer keeps that order.
-    bool copyMatch(size_t dist, size_t len) {
-        if (dist == 0 || dist > size_t(op_ - out_) || size_t(opEnd_ - op_) < len) return false;
-        const u8* src = op_ - dist;
-        const size_t room = size_t(opEnd_ - op_);
-
-        if (dist >= 16 && room >= len + 16) {
-            u8* dst = op_;
-            u8* const end = op_ + len;
-            do {
-                copy16(dst, src);
-                dst += 16;
-                src += 16;
-            } while (dst < end);
-        } else if (dist >= 8 && room >= len + 8) {
-            u8* dst = op_;
-            u8* const end = op_ + len;
-            do {
-                copy8(dst, src);
-                dst += 8;
-                src += 8;
-            } while (dst < end);
-        } else if (dist == 1) {
-            std::memset(op_, *src, len);
-        } else {
-            for (size_t i = 0; i < len; i++) op_[i] = src[i];
+    // a copy in blocks of `distance` bytes or fewer keeps that order.
+    bool copyMatch(size_t distance, size_t length) {
+        if (distance == 0 || distance > size_t(outputCursor_ - outputStart_) ||
+            size_t(outputEnd_ - outputCursor_) < length) {
+            return false;
         }
 
-        op_ += len;
+        const u8* source = outputCursor_ - distance;
+        const size_t room = size_t(outputEnd_ - outputCursor_);
+
+        if (distance >= kWideBlockBytes && room >= length + kWideBlockBytes) {
+            u8* destination = outputCursor_;
+            u8* const end = outputCursor_ + length;
+            do {
+                copy16(destination, source);
+                destination += kWideBlockBytes;
+                source += kWideBlockBytes;
+            } while (destination < end);
+        } else if (distance >= kNarrowBlockBytes && room >= length + kNarrowBlockBytes) {
+            u8* destination = outputCursor_;
+            u8* const end = outputCursor_ + length;
+            do {
+                copy8(destination, source);
+                destination += kNarrowBlockBytes;
+                source += kNarrowBlockBytes;
+            } while (destination < end);
+        } else if (distance == 1) {
+            std::memset(outputCursor_, *source, length);
+        } else {
+            for (size_t i = 0; i < length; i++) outputCursor_[i] = source[i];
+        }
+
+        outputCursor_ += length;
         return true;
     }
 
-    const u8* ip_;
-    const u8* const ipEnd_;
-    u8* const out_;
-    u8* op_;
-    u8* const opEnd_;
+    const u8* inputCursor_;
+    const u8* const inputEnd_;
+    u8* const outputStart_;
+    u8* outputCursor_;
+    u8* const outputEnd_;
 };
 
 }  // namespace
 
-long lzo1xDecompress(const u8* in, size_t inSize, u8* out, size_t outCapacity) {
-    return Decoder(in, inSize, out, outCapacity).run();
+long lzo1xDecompress(const u8* input, size_t inputSize, u8* output, size_t outputCapacity) {
+    return Decoder(input, inputSize, output, outputCapacity).run();
 }
 
 }  // namespace LyN::BigFile

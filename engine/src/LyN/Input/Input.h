@@ -7,12 +7,13 @@
 #include "Abi/Input.h"
 #include "Gear/Math/Math.h"
 
-// Input (header): Input, PadInterface.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   Input.h                            Input
-//   LastDevice.h                       (no class of its own)
-//   Pad.h                              PadInterface
+// The input the game reads each frame and the pad view of it.
+//   Input           this frame's keyboard, mouse and pad state, which the platform sets (or a scripted input), and
+//                   the IO_* natives that read it (the keyboard by virtual key, the mouse buttons and wheel)
+//   LastDevice      [I] T356: which device the player used last (the keyboard or a pad), for the prompts' glyphs
+//   PadInterface    LyN's view of the XInput pads, the io::Interface the gamecode asks (Abi/Input.h)
+// Was: Input.h / Input.cpp (Input), LastDevice.h / LastDevice.cpp (LastDevice), Pad.h / Pad.cpp (PadInterface).
+// Docs: docs/player.md, docs/deviations.md T155 and T356.
 
 namespace LyN::Input {
 
@@ -31,8 +32,8 @@ struct Input {
     // "buttons" 8 (up) and 16 (down) read (0x45F0F0, 0x45EF90, 0x45F040; the poll 0x45EEE0 keeps it
     // at 0xD92834 and the change, the last poll's less this one, at 0xD92838)
     i32 wheel = 0;
-    ::io::XInputPad pads[4];           // XInputGetState's four user indices (0x54F850, 0x5677A0)
-    bool windowActive = true;    // GetActiveWindow == the game's display (0x10001A80)
+    ::io::XInputPad pads[4];  // XInputGetState's four user indices (0x54F850, 0x5677A0)
+    bool windowActive = true;  // GetActiveWindow == the game's display (0x10001A80)
 };
 
 // The cursor (client pixels, or points on a Retina display, with their own window size) as the IO's

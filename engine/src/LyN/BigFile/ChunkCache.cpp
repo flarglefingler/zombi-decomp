@@ -5,16 +5,23 @@
 #include <deque>
 #include <thread>
 
-#include "Gear/ThreadQos.h"
 #include "Gear/Logging/DebugSwitches.h"
+#include "Gear/ThreadQos.h"
+
+// The implementation of the chunk cache: the lookup that makes one entry per chunk (the first asker decodes it, the
+// others wait on its future), the decode that publishes the chunk and drops the least recently used ones over the
+// byte budget, and the two worker threads that decode what `request` asks for.
+// Was: chunk_cache.cpp.
 
 namespace LyN::BigFile {
 namespace {
 
+constexpr unsigned kMegabyteShift = 20;  // megabytes to bytes
+
 // 96 chunks: with the load order's locality (a texture, then the next one's archive...) fewer decodes than
 // the six chunks of each archive the cache replaces made, at 48 of the 110 to 135 MB those held
-constexpr size_t kDefaultBudgetBytes = size_t(48) << 20;
-constexpr unsigned kWorkerCount = 2;
+constexpr size_t kDefaultBudgetBytes = size_t(48) << kMegabyteShift;
+constexpr unsigned kWorkerCount = 2;  // the decoder threads of `request`
 
 }  // namespace
 
@@ -60,8 +67,9 @@ private:
 };
 
 ChunkCache::ChunkCache() : budgetBytes_(kDefaultBudgetBytes) {
-    if (const char* mb = Gear::switchGet("ZD_CHUNK_CACHE_MB"))
-        budgetBytes_ = size_t(std::atoi(mb)) << 20;  // (experiments)
+    if (const char* megabytes = Gear::switchGet("ZD_CHUNK_CACHE_MB")) {
+        budgetBytes_ = size_t(std::atoi(megabytes)) << kMegabyteShift;  // (experiments)
+    }
 }
 
 ChunkCache& ChunkCache::shared() {
@@ -161,14 +169,14 @@ void ChunkCache::forget(u64 archive) {
 }
 
 ChunkCache::Stats ChunkCache::stats() const {
-    Stats s;
-    s.hits = hits_;
-    s.misses = misses_;
-    s.decodedBytes = decodedBytes_;
+    Stats result;
+    result.hits = hits_;
+    result.misses = misses_;
+    result.decodedBytes = decodedBytes_;
     std::lock_guard<std::mutex> lock(mutex_);
-    s.heldBytes = heldBytes_;
+    result.heldBytes = heldBytes_;
 
-    return s;
+    return result;
 }
 
 }  // namespace LyN::BigFile

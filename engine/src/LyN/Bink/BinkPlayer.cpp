@@ -1,6 +1,18 @@
 #include "Bink/BinkPlayer.h"
 
+// The clip player: bink::BinkPlayer's "BinkLyN" thread (0x6AF4A0) run over the host clock. Each update advances
+// the clip's clock, then runs the frame worker's passes (0x6AF890) that the clock allows, over the binkw32
+// calls of Bink/Binkw32.h: BinkSetWillLoop, BinkDoFrame, the skips while late, BinkWait, BinkNextFrame.
+// Docs: docs/formats/video.md, docs/deviations.md T111.
+
 namespace LyN::Bink {
+
+namespace {
+
+// The play flags' bit that makes 0x6AF890 call BinkSetWillLoop(1) (see the constructor's `flags` in the header)
+constexpr u32 kPlayFlagWillLoop = 0x40;
+
+}  // namespace
 
 Player::Player(const LyN::BigFile::Library& library, u32 bikKey, LyN::Sound::Mixer* mixer, u32 flags)
     : bink_(BinkOpen(library, bikKey, mixer)), flags_(flags) {
@@ -12,7 +24,7 @@ Player::~Player() { close(); }
 void Player::pass() {
     // 0x6AF890's pass: BinkSetWillLoop(flags & 0x40) and BinkDoFrame; the frames it's already late
     // for are skipped (BinkShouldSkip: BinkNextFrame, BinkDoFrame)
-    BinkSetWillLoop(*bink_, (flags_ & 0x40) != 0);
+    BinkSetWillLoop(*bink_, (flags_ & kPlayFlagWillLoop) != 0);
     BinkDoFrame(*bink_);
     while (BinkShouldSkip(*bink_)) {
         BinkNextFrame(*bink_);
@@ -23,6 +35,7 @@ void Player::pass() {
 
 bool Player::update(double dt) {
     if (!bink_->stream || finished_ || paused_) return false;
+
     binkAdvance(*bink_, dt);
     bool changed = false;
     if (!started_) {

@@ -2,6 +2,7 @@
 
 #include <filesystem>
 #include <functional>
+#include <list>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -9,15 +10,19 @@
 #include <string_view>
 #include <unordered_map>
 #include <vector>
-#include <list>
 
 #include "Gear/Types.h"
 
-// Archive (header): Entry, Archive, Library, OpenFile, OpenFiles.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   Archive.h                          Entry, Archive, Library
-//   OpenFiles.h                        OpenFile, OpenFiles
+// The game's data archives (.bfz, magic "ABE") and the way they are read.
+//   Entry     one file of an archive: its 32-bit key, name, and where its bytes lie.
+//   Archive   one .bfz: its file table and its chunk table (LZO blocks, decoded through the shared cache in
+//             BigFile/ChunkCache.h); `read` returns a whole file or a part of it.
+//   Library   every archive of a Data directory, indexed by key (the first archive's copy wins; the others
+//             are kept as fallbacks for a copy that cannot be read).
+//   OpenFile  one archive file kept open for positional reads (thread safe).
+//   OpenFiles the process's pool of open archive files (the 96 most recently used stay open).
+// Was: Archive.h / Archive.cpp (Entry, Archive, Library), OpenFiles.h / OpenFiles.cpp (OpenFile, OpenFiles).
+// Format notes: tools/zombi/bfz.py. Hub header: included all over the engine, keep it small.
 
 namespace LyN::BigFile {
 
@@ -85,7 +90,7 @@ public:
     // doesn't map it: none in the shipped data since the chained blocks are followed) is read
     // from another archive's copy.
     std::optional<std::vector<u8>> read(u32 key) const;
-    std::string nameOf(u32 key) const;                    // "" if unknown
+    std::string nameOf(u32 key) const;  // "" if unknown
 
     // The key of the file with this exact name (case-insensitive, extension included), 0 if none.
     // The first archive's copy wins, like find().

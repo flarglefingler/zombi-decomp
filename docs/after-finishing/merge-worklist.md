@@ -139,11 +139,11 @@ Five sites per kind:
 
 **snake_case free functions** (6); five sites, from the five families with the most:
 
-- `LyN/CRuntime/Msvcr110.cpp:94` (LyN/CRuntime): `f32 libm_sse2_powf(f32 x, f32 y) {`
-- `LyN/CRuntime/Msvcr110.cpp:121` (LyN/CRuntime): `f32 libm_sse2_sinf(f32 x) {`
-- `LyN/CRuntime/Msvcr110.cpp:138` (LyN/CRuntime): `f32 libm_sse2_cosf(f32 x) {`
-- `LyN/CRuntime/Msvcr110.cpp:170` (LyN/CRuntime): `f64 libm_sse2_atan2(f64 y, f64 x) {`
-- `LyN/CRuntime/Msvcr110.cpp:188` (LyN/CRuntime): `f32 libm_sse2_asinf(f32 x) {`
+- `LyN/CRuntime/Msvcr110.cpp:162` (LyN/CRuntime): `f32 libm_sse2_powf(f32 x, f32 y) {`
+- `LyN/CRuntime/Msvcr110.cpp:192` (LyN/CRuntime): `f32 libm_sse2_sinf(f32 x) {`
+- `LyN/CRuntime/Msvcr110.cpp:211` (LyN/CRuntime): `f32 libm_sse2_cosf(f32 x) {`
+- `LyN/CRuntime/Msvcr110.cpp:229` (LyN/CRuntime): `f64 libm_sse2_atan2(f64 y, f64 x) {`
+- `LyN/CRuntime/Msvcr110.cpp:262` (LyN/CRuntime): `f32 libm_sse2_asinf(f32 x) {`
 
 
 ## The groups, wave 4: the gamecode (`Rabbids/`)

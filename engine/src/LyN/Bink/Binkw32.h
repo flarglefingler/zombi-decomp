@@ -1,20 +1,23 @@
 #pragma once
 
+#include <cstdint>
 #include <deque>
 #include <limits>
 #include <memory>
-#include <cstdint>
 #include <vector>
 
 #include "BigFile/Archive.h"
-#include "Sound/SLib/Mixer/SLibMixer.h"
 #include "Gear/Types.h"
+#include "Sound/SLib/Mixer/SLibMixer.h"
 
-// Binkw32 (header): Bink, Frame, AudioChunk, Stream.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   Binkw32.h                          Bink
-//   BinkStream.h                       Frame, AudioChunk, Stream
+// The Bink call layer: the binkw32.dll functions the exe calls (BinkOpen, BinkDoFrame, BinkNextFrame, BinkWait,
+// BinkShouldSkip, BinkSetWillLoop, BinkPause, BinkClose), answered by the host's own decoder.
+//   Frame, AudioChunk   one decoded video frame (its Y, U, V and alpha planes) and one block of decoded sound
+//   Stream              the codec: a Bink 1 clip read from memory and decoded through FFmpeg, frame by frame
+//   Bink                the exe's HBINK handle: the fields the frame worker (0x6AF890) reads, plus the host's
+//                       decoding state, and the `Bink*` functions that work on it
+// Was: Binkw32.h / Binkw32.cpp (Bink), BinkStream.h / BinkStream.cpp (Frame, AudioChunk, Stream).
+// Docs: docs/formats/video.md, docs/deviations.md T111 (the host decodes ahead of the clip's clock).
 
 namespace LyN::Bink {
 
@@ -24,14 +27,17 @@ namespace LyN::Bink {
 struct Frame {
     u32 width = 0;
     u32 height = 0;
-    double time = 0;
-    std::vector<u8> y, u, v, a;
+    double time = 0;  // the frame's stream timestamp, in seconds
+    std::vector<u8> y;  // luma, width x height
+    std::vector<u8> u;  // chroma, half the width and height
+    std::vector<u8> v;  // chroma, half the width and height
+    std::vector<u8> a;  // alpha, width x height; empty when the clip has none
 };
 
 struct AudioChunk {
     u32 sampleRate = 0;
     u32 channels = 0;
-    std::vector<i16> samples;  // interleaved
+    std::vector<i16> samples;  // interleaved: all channels of one sample, then the next sample
 };
 
 // The codec behind the exe's BinkOpen/DoFrame/NextFrame/Wait/Close call layer
@@ -73,15 +79,15 @@ struct Bink {
     u32 FrameNum = 1;                              // 1-based: the frame BinkDoFrame decodes
     bool willLoop = false;
 
-    // The host's
+    // The host's decoding state
     class AudioSource;
     std::unique_ptr<Stream> stream;
-    std::deque<Frame> decoded;       // decoded ahead, from frame FrameNum + 1 once one is shown
-    std::unique_ptr<Frame> current;  // BinkDoFrame's frame buffers
+    std::deque<Frame> decoded;        // decoded ahead, from frame FrameNum + 1 once one is shown
+    std::unique_ptr<Frame> current;   // BinkDoFrame's frame buffers
     std::shared_ptr<AudioSource> audio;
     LyN::Sound::Mixer* mixer = nullptr;
     LyN::Sound::Mixer::VoiceId voice = 0;
-    double time = 0;                 // the clip's clock
+    double time = 0;  // the clip's clock
     u32 decodedCount = 0;
     bool endSeen = false;
 };

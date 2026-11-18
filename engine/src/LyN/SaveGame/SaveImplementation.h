@@ -1,11 +1,16 @@
 #pragma once
 
 #include <filesystem>
-#include <future>
 #include <functional>
+#include <future>
 
 #include "Abi/SaveGame.h"
 
+// SaveImplementation: the engine's save interface (savegame::SaveInterface). It reads and writes the save files
+// (the 16-byte STMF envelope around the gamecode's payload) and runs each save, load, listing or delete as one
+// background job at a time (0xB97DD0), whose result the frame's update publishes (0xB97E70).
+// Was: files (the envelope, the folder, the file operations), jobs (the one-job-at-a-time worker).
+// Specified by docs/player.md (the save files).
 namespace LyN::SaveGame {
 
 // ZOMBI.exe 0xBC3470 / 0xBC3420: the 16-byte STMF envelope around the reflection stream.
@@ -48,12 +53,16 @@ private:
     bool workOpen_ = false;
     std::vector<u8> readBuffer_;
     std::vector<std::string> fileList_;
+
+    // A job's `workOpen` when it does not change the work flag.
+    static constexpr int kWorkOpenUnchanged = -1;
+
     struct Result {
         u32 code = 0;
         std::vector<u8> buffer;
         std::vector<std::string> files;
         enum class Output { None, Read, List } output = Output::None;
-        int workOpen = -1;
+        int workOpen = kWorkOpenUnchanged;
     };
 
     bool start(std::function<Result()> operation);  // 0xB97DD0 guards one job at a time
