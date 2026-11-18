@@ -16,6 +16,8 @@ none of them in the repository:
 
 - zstd (BSD licence), libFLAC (BSD 3-clause), libvorbis and libogg (BSD 3-clause): the system's or Homebrew's
   libraries, found with pkg-config.
+- liblzma from the xz project (public domain / 0BSD, unmodified, found with pkg-config): the `.bfz` target's LZMA
+  archives. The `.bfz` target's LZO encoder is our own, written from the stream format; no LZO library is used.
 - Arm's astc-encoder 5.7.1 (Apache License 2.0), statically linked when it is found under `ZD_ASTCENC_ROOT`
   (built from the [release source](https://github.com/ARM-software/astc-encoder/releases/tag/5.7.1)); without it the
   tool has no mobile target.
