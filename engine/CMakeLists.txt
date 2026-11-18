@@ -628,26 +628,44 @@ set_source_files_properties(src/Rabbids/Player/PlayableActor/PlayableActorFlashL
 
 # What ZOMBI's window and its headless mode share to run the player: the gamecode library loaded
 # and driven through the engine, and the scripted input.
-add_library(zd_play STATIC src/Host/Tools/Play/aim_snap_check.cpp src/Host/Tools/Play/kit_triggers.cpp src/Host/Tools/Play/PlayerSession.cpp src/Host/Tools/Play/PlayerSessionLevel.cpp src/Host/Tools/Play/InputScript.cpp src/Host/Tools/Play/motion_listing.cpp src/Host/Tools/navigation_listing.cpp)
+# ZOMBI --headless (src/Host/Tools/Play): the tool's entry, its options and the run, built into ZOMBI.app
+# (src/Host/App/App.cmake).
+set(ZD_HEADLESS_SOURCES
+  ${CMAKE_SOURCE_DIR}/src/Host/Tools/Play/PlayerTool.cpp
+  ${CMAKE_SOURCE_DIR}/src/Host/Tools/Play/HeadlessOptions.cpp
+  ${CMAKE_SOURCE_DIR}/src/Host/Tools/Play/HeadlessRun.cpp
+  ${CMAKE_SOURCE_DIR}/src/Host/Tools/Play/HeadlessFrontEnd.cpp
+  ${CMAKE_SOURCE_DIR}/src/Host/Tools/Play/HeadlessFrame.cpp
+  ${CMAKE_SOURCE_DIR}/src/Host/Tools/Play/HeadlessScriptedActions.cpp
+  ${CMAKE_SOURCE_DIR}/src/Host/Tools/Play/HeadlessFlowLog.cpp
+  ${CMAKE_SOURCE_DIR}/src/Host/Tools/Play/HeadlessAppLogs.cpp
+  ${CMAKE_SOURCE_DIR}/src/Host/Tools/Play/HeadlessRow.cpp
+  ${CMAKE_SOURCE_DIR}/src/Host/Tools/Play/HeadlessWorldLogs.cpp
+  ${CMAKE_SOURCE_DIR}/src/Host/Tools/Play/HeadlessSurvivorLogs.cpp
+  ${CMAKE_SOURCE_DIR}/src/Host/Tools/Play/HeadlessZombieLog.cpp
+  ${CMAKE_SOURCE_DIR}/src/Host/Tools/Play/HeadlessSoundLogs.cpp
+  ${CMAKE_SOURCE_DIR}/src/Host/Tools/Play/HeadlessPafLogs.cpp
+  ${CMAKE_SOURCE_DIR}/src/Host/Tools/Play/HeadlessGoreLog.cpp)
+add_library(zd_play STATIC src/Host/Tools/Play/Checks.cpp src/Host/Tools/Play/PlayerSession.cpp src/Host/Tools/Play/PlayerSessionKits.cpp src/Host/Tools/Play/PlayerSessionTestSwitches.cpp src/Host/Tools/Play/PlayerSessionLevel.cpp src/Host/Tools/Play/InputScript.cpp src/Host/Tools/Play/MotionListing.cpp src/Host/Tools/Play/NavigationListing.cpp)
 target_link_libraries(zd_play PUBLIC zd_engine PRIVATE zd_reflx)
 add_dependencies(zd_play rabbids)
 
 # The dev-only command-line tools for checking the engine against the Python tools: built next to
 # the build directory's ffmpeg/lib, never part of ZOMBI.app.
-add_executable(zd_dump src/Host/Tools/Dump/Dump.cpp src/Host/Tools/Dump/edge_weights_check.cpp src/Host/Tools/Dump/world_natives_check.cpp src/Host/Tools/Dump/item_spans_check.cpp src/Host/Tools/Dump/save_stream_check.cpp src/Host/Tools/Dump/particle_follow_check.cpp
-  src/Host/Tools/Dump/str_timed_check.cpp src/Host/Tools/Dump/LogFormatCheck.cpp src/Host/Tools/Dump/render_sort_check.cpp src/Host/Tools/Dump/occluder_check.cpp src/Host/Tools/Dump/particle_volume_check.cpp src/Host/Tools/Dump/view_pointer_check.cpp)
+add_executable(zd_dump src/Host/Tools/Dump/Dump.cpp src/Host/Tools/Dump/GeometryChecks.cpp src/Host/Tools/Dump/WorldChecks.cpp src/Host/Tools/Dump/LogFormatCheck.cpp)
 target_link_libraries(zd_dump PRIVATE zd_engine zd_reflx)
 add_executable(zd_scene src/Host/Tools/Scene.cpp)
 target_link_libraries(zd_scene PRIVATE zd_engine)
-add_executable(zd_sound src/Host/Tools/Sound/sound.cpp src/Host/Tools/Sound/sound_mixer_check.cpp src/Host/Tools/Sound/sound_voices_check.cpp)
+add_executable(zd_sound src/Host/Tools/Sound/Sound.cpp src/Host/Tools/Sound/SoundCommon.cpp src/Host/Tools/Sound/SoundItems.cpp src/Host/Tools/Sound/SoundSelfTests.cpp src/Host/Tools/Sound/SoundGoldenChecks.cpp src/Host/Tools/Sound/SoundScans.cpp
+  src/Host/Tools/Sound/SoundMixerChecks.cpp src/Host/Tools/Sound/SoundVoiceChecks.cpp)
 target_link_libraries(zd_sound PRIVATE zd_engine)
-add_executable(zd_physics src/Host/Tools/Physics/Physics.cpp src/Host/Tools/Physics/motion_census.cpp src/Host/Tools/Physics/cob_census.cpp src/Host/Tools/Physics/gmat_census.cpp src/Host/Tools/Play/motion_listing.cpp src/Host/Tools/Physics/motion_drop.cpp src/Host/Tools/Physics/motion_chain.cpp src/Host/Tools/Physics/motion_overlap.cpp src/Host/Tools/Physics/motion_pairs.cpp src/Host/Tools/Physics/motion_tribox.cpp src/Host/Tools/Physics/motion_mesh.cpp src/Host/Tools/Physics/motion_ignore.cpp src/Host/Tools/Physics/motion_ignore_census.cpp src/Host/Tools/Physics/geo_ray_check.cpp src/Host/Tools/Physics/MotionCcd.cpp src/Host/Tools/Physics/reaper_check.cpp)
+add_executable(zd_physics src/Host/Tools/Physics/Physics.cpp src/Host/Tools/Physics/Censuses.cpp src/Host/Tools/Play/MotionListing.cpp src/Host/Tools/Physics/MotionChecks.cpp src/Host/Tools/Physics/MotionPairChecks.cpp src/Host/Tools/Physics/RayChecks.cpp src/Host/Tools/Physics/MotionCcd.cpp)
 target_link_libraries(zd_physics PRIVATE zd_engine)
-add_executable(zd_fire src/Host/Tools/Fire/Fire.cpp src/Host/Tools/Fire/fire_tess.cpp src/Host/Tools/Fire/fire_ramp.cpp src/Host/Tools/Fire/fire_number.cpp src/Host/Tools/Fire/fire_matrix.cpp)
+add_executable(zd_fire src/Host/Tools/Fire/Fire.cpp src/Host/Tools/Fire/FireChecks.cpp)
 target_link_libraries(zd_fire PRIVATE zd_engine)
-add_executable(zd_nav src/Host/Tools/Nav.cpp src/Host/Tools/nav_nmob_check.cpp src/Host/Tools/nav_edge_check.cpp)
+add_executable(zd_nav src/Host/Tools/Nav.cpp src/Host/Tools/NavChecks.cpp)
 target_link_libraries(zd_nav PRIVATE zd_engine)
-add_executable(zd_scr src/Host/Tools/Scr.cpp)
+add_executable(zd_scr src/Host/Tools/Scr.cpp src/Host/Tools/ScrVmCheck.cpp)
 target_link_libraries(zd_scr PRIVATE zd_engine)
 add_executable(zd_bink src/Host/Tools/Bink.cpp)
 target_link_libraries(zd_bink PRIVATE zd_engine)

@@ -20,7 +20,7 @@ The game is one macOS app, `ZOMBI.app` (`src/Host/App/App.cmake`), with one exec
 
 - **The window** (`src/Host/App/Viewer.cpp`): launched plainly (`open ZOMBI.app`, a double-click, or the executable with no options) it boots like the retail game, the logos, the start screen and the menu, (and `ZD_OVERLAY=1`'s status overlay, below); its options (`--wog`, `--play`, `--screenshot`, `--front-end-play`...) start a level directly, fly, or render offscreen, as below. The window's title is `ZOMBI` alone; the reimplementation's version (`project(... VERSION)` in `engine/CMakeLists.txt`) is the bundle's, in its Info.plist, and the status overlay's first line shows the build's commit.
 - **The window's shape.** As in the exe, the game is drawn into a 16:9 viewport centred in the window: any other window aspect (a resizable window, `--size 1440x900`, a screenshot at another size) gets bars of colour `0x121212` above and below or at the sides, the 3D view, the HUD and the menus all at 16:9, and the menu pointer follows the viewport ([formats/postprocess.md](formats/postprocess.md), The game's viewport in the window; deviations T313). A 16:9 window or render is unchanged.
-- **The headless mode**, `ZOMBI --headless [<Data dir> | --data <Data dir>] [options]` (`src/Host/Tools/Play/player.cpp`): the player run through the engine without a window, its numbers printed, for the regression checks. The options are the former `zd_player`'s; the window's former program was `zd_viewer`.
+- **The headless mode**, `ZOMBI --headless [<Data dir> | --data <Data dir>] [options]` (`src/Host/Tools/Play/PlayerTool.cpp`): the player run through the engine without a window, its numbers printed, for the regression checks. The options are the former `zd_player`'s; the window's former program was `zd_viewer`.
 
 The bundle:
 
@@ -102,7 +102,7 @@ engine/build/ZOMBI.app/Contents/MacOS/ZOMBI --wog M01M02_SafeHouseRoomSASS --pla
 Use `--play-shots N` for intermediate frames, `--play-history K` to draw the last K frames of the run (the first K-1 thrown away, the last one the screenshot: the effects that keep the frames before, the remanence, then show: regress `eye_remanence`), `--play-camera x,y,z,yaw,pitch` for a separate inspection view,
 and `--play-give`, `--play-zplace` and `--play-zpaf` for controlled fixtures. The corresponding headless
 options and their argument formats are documented beside the parser in
-`engine/src/Host/Tools/Play/player.cpp`; window-specific options are in `engine/src/Host/App/Viewer.cpp`.
+`engine/src/Host/Tools/Play/PlayerTool.cpp`; window-specific options are in `engine/src/Host/App/Viewer.cpp`.
 The focused `tools/check_*.py` cases contain reproducible scripts for each gameplay system.
 
 `--list-wogs [text]` lists the level states (all 669, or those whose name contains the text) with how many worlds each loads; [levels.md](levels.md) explains the names and lists each area's `Topo` group, the cleanest way to look at one area. `--wog <level state>` loads the worlds the game loads for a level state (a `.wog` world group, by name or key; see [formats/world.md](formats/world.md)), for example `--wog M02_SupermarketEXTtoSupermarketSAS1`. It's more faithful than `--map`, which loads an area's `MAP_Topo` folder: that misses the shared Common and mission worlds and can mix day and night. `--all-slots` also loads the state's later slots, the rooms the game streams in behind its doors ([levels.md](levels.md), Streaming: rooms behind doors): a viewing aid, not the game's behaviour. Prefab group members are loaded either way.

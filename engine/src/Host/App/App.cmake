@@ -9,7 +9,7 @@ add_executable(ZOMBI
   ${CMAKE_CURRENT_LIST_DIR}/Viewer.cpp
   ${CMAKE_CURRENT_LIST_DIR}/DataFolder.cpp
   ${CMAKE_CURRENT_LIST_DIR}/Bench.cpp
-  ${CMAKE_SOURCE_DIR}/src/Host/Tools/Play/player.cpp
+  ${ZD_HEADLESS_SOURCES}
 )
 target_link_libraries(ZOMBI PRIVATE zd_render zd_platform zd_play)
 # The host's modules (app/, platform/, render/, tools/). The headless mode's reading of a continue

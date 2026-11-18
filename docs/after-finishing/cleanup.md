@@ -40,7 +40,7 @@
 - **Crowded folders split by the game's own families** ([../conventions.md](../conventions.md) 1): the collision folder by shape and algorithm, the behaviours by family, the managers by manager.
 - **Catch-all files split by responsibility.**
   - `rabbids/tools.cpp` becomes one tools file per system, next to that system.
-  - `Viewer.cpp` and `player.cpp` split into their command line, fixtures, scripted input, capture and inspection.
+  - `Viewer.cpp` and `PlayerTool.cpp` split into their command line, fixtures, scripted input, capture and inspection.
   - **The test fixtures leave the game:** the hooks inside the game and engine move behind one test-support interface on the host side, so the game's code reads as the game.
 
 ## 2. The code

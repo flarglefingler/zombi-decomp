@@ -1,11 +1,15 @@
 #pragma once
 
-#include <memory>
+#include <array>
+#include <functional>
 #include <future>
-#include <set>
+#include <memory>
 #include <optional>
+#include <set>
+#include <string>
 #include <string_view>
 #include <tuple>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -67,6 +71,34 @@ class Dyn;
 namespace Host::Tools {
 
 class PlayerSession {
+    // How many rows of each list the tools ask the gamecode's inspection functions for (Abi/Inspection.h): the size of
+    // the buffer, which the call fills as far as it has rows
+    static constexpr size_t kFlowEventsMax = 8192;
+    static constexpr size_t kDoorsMax = 256;
+    static constexpr size_t kLootsMax = 4096;
+    static constexpr size_t kPickupsMax = 4096;
+    static constexpr size_t kCommodesMax = 64;
+    static constexpr size_t kZombiesMax = 2048;
+    static constexpr size_t kPlayerZombiesMax = 16;
+    static constexpr size_t kLootCallbacksMax = 64;
+    static constexpr size_t kGoreEventsMax = 4096;
+    static constexpr size_t kStimuliMax = 64;
+    static constexpr size_t kShotsMax = 64;
+    static constexpr size_t kBulletsMax = 64;
+    static constexpr size_t kPafsMax = 256;
+    static constexpr size_t kRessourceEntriesMax = 4096;
+    static constexpr size_t kRessourceAreasMax = 256;
+
+    // The inventory's looting list: the entries shown (a row each) and the numbers of a row (loot, count, ...)
+    static constexpr size_t kLootEntryRows = 8;
+    static constexpr size_t kLootEntryColumns = 3;
+
+    // How many FIRe players the tools' mask --fire-players covers (bit n for player n)
+    static constexpr u32 kFirePlayerSlots = 10;
+
+    // sequencerDoneSet's default `sequence`: the whole sequencer, not one of its sequences
+    static constexpr u32 kWholeSequencer = 0xFFFFFFFFu;
+
 public:
     // collision: the level's collision objects, which the DYN walks on and the ground snap's ray
     // hits (null for none). Throws core::LoadError.
@@ -95,7 +127,7 @@ public:
     void setLevelWorlds(const std::vector<u32>& worlds) { levelWorlds_ = worlds; }
 
     // The area change (docs/gameplay/flow/streaming.md 4): the loader's commit of another level state
-    // (wor::Loading, Abi/Loading.h) swaps the level here (player_session_level.cpp): the worlds the new
+    // (wor::Loading, Abi/Loading.h) swaps the level here (PlayerSessionLevel.cpp): the worlds the new
     // state doesn't name in any slot dropped with their objects, own modifiers and navigation, the
     // scene, collision and sectors built again for the kept and the new slot-0 worlds, the new worlds'
     // objects, own modifiers and navigation loaded. [I] A whole rebuild of the host's level
@@ -202,7 +234,7 @@ public:
     // it ran holds it (--seq-done MAP,NAME): its init replays the whole-sequencer bypass
     // (0x10248CA0 -> 0x1024E330). With a sequence (--seq-done MAP,NAME,SEQUENCE) only that sequence's saved
     // bit is set, and the init replays that sequence's own m_Skip. Applied by openingDone with the opening's records
-    void sequencerDoneSet(i32 map, std::string name, u32 sequence = 0xFFFFFFFFu) {
+    void sequencerDoneSet(i32 map, std::string name, u32 sequence = kWholeSequencer) {
         sequencersDone_.emplace_back(map, std::move(name), sequence);
     }
 
@@ -215,7 +247,7 @@ public:
     SurvivorLook survivorLook() const { return tools_->survivorLookGet(); }
     void torchFull() { tools_->torchFull(); }
     std::vector<FlowEvent> flowEvents() const {
-        std::vector<FlowEvent> out(8192);
+        std::vector<FlowEvent> out(kFlowEventsMax);
         out.resize(size_t(tools_->flowEventsGet(out.data(), i32(out.size()))));
         return out;
     }
@@ -251,7 +283,7 @@ public:
     const Gear::Mat4& puppetMatrix() const;
 
     // The player's actor object (another one after a rebirth's set-up), null before the spawn
-    void aimSnapVector(const AimSnapCase& c, f32 out[2]) { tools_->aimSnapVector(c, out); }
+    void aimSnapVector(const AimSnapCase& snapCase, f32 out[2]) { tools_->aimSnapVector(snapCase, out); }
     const void* playerActor() const { return tools_->playerObjectsGet().actor; }
     const LyN::Dynamics::Dyn& puppetDyn() const;
 
@@ -388,7 +420,7 @@ public:
 
     // The doors the gamecode runs (in its doors list once they updated), for ZOMBI --headless --doors.
     std::vector<DoorState> doors() const {
-        std::vector<DoorState> out(256);
+        std::vector<DoorState> out(kDoorsMax);
         out.resize(size_t(tools_->doorsGet(out.data(), i32(out.size()))));
         return out;
     }
@@ -398,34 +430,35 @@ public:
         std::vector<LootState> loots;
         bool looting = false;
         i32 count = 0;
-        i32 entries[8][3] = {};
+        i32 entries[kLootEntryRows][kLootEntryColumns] = {};
     };
 
     LootRows loots() const {
-        LootRows r;
-        r.loots.resize(4096);
-        r.loots.resize(size_t(tools_->lootsGet(r.loots.data(), i32(r.loots.size()), &r.looting, &r.count, r.entries)));
+        LootRows rows;
+        rows.loots.resize(kLootsMax);
+        rows.loots.resize(size_t(
+            tools_->lootsGet(rows.loots.data(), i32(rows.loots.size()), &rows.looting, &rows.count, rows.entries)));
 
-        return r;
+        return rows;
     }
 
     // The pickups, for ZOMBI --headless --pickups.
     std::vector<PickupState> pickups() const {
-        std::vector<PickupState> out(4096);
+        std::vector<PickupState> out(kPickupsMax);
         out.resize(size_t(tools_->pickupsGet(out.data(), i32(out.size()))));
         return out;
     }
 
     // The doors' commodes, for ZOMBI --headless --commodes.
     std::vector<CommodeState> commodes() const {
-        std::vector<CommodeState> out(64);
+        std::vector<CommodeState> out(kCommodesMax);
         out.resize(size_t(tools_->commodesGet(out.data(), i32(out.size()))));
         return out;
     }
 
     // The zombie spawners and their zombies, for ZOMBI --headless --zombies.
     std::vector<ZombieState> zombies() const {
-        std::vector<ZombieState> out(2048);
+        std::vector<ZombieState> out(kZombiesMax);
         out.resize(size_t(tools_->zombiesGet(out.data(), i32(out.size()))));
         return out;
     }
@@ -455,7 +488,7 @@ public:
     }
 
     std::vector<ZombieState> playerZombies() const {
-        std::vector<ZombieState> out(16);
+        std::vector<ZombieState> out(kPlayerZombiesMax);
         out.resize(size_t(tools_->playerZombiesGet(out.data(), i32(out.size()))));
         return out;
     }
@@ -472,12 +505,13 @@ public:
         return tools_->zombiePafSend(type, damage, weaponType, part);
     }
 
-    // ZOMBI --headless --zreset: the nearest zombie's reset, its special flags before and after in `text` (Abi/Inspection.h)
+    // ZOMBI --headless --zreset: the nearest zombie's reset, its special flags before and after in `text`
+    // (Abi/Inspection.h)
     bool zombieReset(char* text, i32 size) { return tools_->zombieReset(text, size); }
 
     // ZOMBI --headless --loot-callbacks / --gamertag (Abi/Inspection.h)
     std::vector<LootCallbackState> lootCallbacks() const {
-        std::vector<LootCallbackState> out(64);
+        std::vector<LootCallbackState> out(kLootCallbacksMax);
         out.resize(size_t(tools_->lootCallbacksGet(out.data(), i32(out.size()))));
         return out;
     }
@@ -516,15 +550,15 @@ public:
 
     // The resources manager's lists and scanned areas (empty, false without the manager)
     bool ressources(std::vector<RessourceState>& entries, std::vector<i32>& areas, bool& dealt, i32& place) const {
-        entries.resize(4096);
-        areas.resize(256);
+        entries.resize(kRessourceEntriesMax);
+        areas.resize(kRessourceAreasMax);
         i32 scanned = 0;
-        const i32 n = tools_->ressourcesGet(entries.data(), i32(entries.size()), areas.data(), i32(areas.size()),
-                                            &scanned, &dealt, &place);
+        const i32 entryCount = tools_->ressourcesGet(entries.data(), i32(entries.size()), areas.data(),
+                                                     i32(areas.size()), &scanned, &dealt, &place);
 
-        entries.resize(size_t(n < 0 ? 0 : n));
+        entries.resize(size_t(entryCount < 0 ? 0 : entryCount));
         areas.resize(size_t(scanned));
-        return n >= 0;
+        return entryCount >= 0;
     }
 
     // ZOMBI --headless --subtitles: the dialogues' subtitles shown (Abi/Inspection.h subtitlesShow, a test switch)
@@ -612,7 +646,7 @@ public:
 
     // The effects' events since the last call (ZOMBI --headless --gore)
     std::vector<GoreEvent> goreEvents() const {
-        std::vector<GoreEvent> out(4096);
+        std::vector<GoreEvent> out(kGoreEventsMax);
         out.resize(size_t(tools_->goreEventsGet(out.data(), i32(out.size()))));
         return out;
     }
@@ -622,28 +656,28 @@ public:
 
     // The stimuli the weapons' shots emitted since the last call
     std::vector<StimulusInfo> stimuli() const {
-        std::vector<StimulusInfo> out(64);
+        std::vector<StimulusInfo> out(kStimuliMax);
         out.resize(size_t(tools_->stimuliGet(out.data(), i32(out.size()))));
         return out;
     }
 
     // The fire-arms' presses and shots since the last call (ZOMBI --headless --melee)
     std::vector<ShotInfo> shots() const {
-        std::vector<ShotInfo> out(64);
+        std::vector<ShotInfo> out(kShotsMax);
         out.resize(size_t(tools_->shotsGet(out.data(), i32(out.size()))));
         return out;
     }
 
     // The bullets' launches, impacts and SFX requests since the last call (ZOMBI --headless --melee)
     std::vector<BulletInfo> bullets() const {
-        std::vector<BulletInfo> out(64);
+        std::vector<BulletInfo> out(kBulletsMax);
         out.resize(size_t(tools_->bulletsGet(out.data(), i32(out.size()))));
         return out;
     }
 
     // The pafs the gamecode sent since the last call (ZOMBI --headless --melee)
     std::vector<PafInfo> pafs() const {
-        std::vector<PafInfo> out(256);
+        std::vector<PafInfo> out(kPafsMax);
         out.resize(size_t(tools_->pafsGet(out.data(), i32(out.size()))));
         return out;
     }
@@ -659,8 +693,8 @@ public:
 
     bool quitRequested() const { return displays_.quitRequested(); }
     void displayModesSet(std::vector<std::pair<u32, u32>> modes) { displays_.modesSet(std::move(modes)); }
-    bool displayPresentationTake(u32& w, u32& h, bool& fullscreen, bool& vsync) {
-        return displays_.presentationTake(w, h, fullscreen, vsync);
+    bool displayPresentationTake(u32& width, u32& height, bool& fullscreen, bool& vsync) {
+        return displays_.presentationTake(width, height, fullscreen, vsync);
     }
 
     f32 displayGamma() const { return displays_.gamma(); }
@@ -668,7 +702,7 @@ public:
     // Tools: FIRe's players drawn, bit n player n (ZOMBI --headless --fire-players)
     u32 fireDrawnMask() {
         u32 mask = 0;
-        for (u32 i = 0; fireInterface_ && i < 10; i++)
+        for (u32 i = 0; fireInterface_ && i < kFirePlayerSlots; i++)
             if (fireInterface_->playerDrawnGet(i)) mask |= 1u << i;
         return mask;
     }
@@ -713,9 +747,11 @@ private:
     bool deterministicSaveJobs_ = false;
     LyN::SaveGame::SaveImplementation saves_;  // savegame::SaveInterface, outside the repository
     std::unique_ptr<LyN::AiNative::Universe> universe_;
-    u32 state_ = 0;
-    std::vector<u32> stateWorlds_;
-    std::vector<u32> levelWorlds_;
+    u32 state_ = 0;                 // the level state loaded now (levelState)
+    std::vector<u32> stateWorlds_;  // the worlds whose own modifiers the session's start loads (setLevelState)
+    std::vector<u32> levelWorlds_;  // the worlds the host built the level from (setLevelWorlds)
+
+    // the host's views of the new scene after an area change (setLevelChanged)
     std::function<void(const LyN::K3D::Scene&, LyN::CollisionObject::World&)> levelChanged_;
 
     // The area changes' scenes and collisions, the last one current (levelSwap)
@@ -742,7 +778,7 @@ private:
     void kitBanksLoad(const u32* kits, u32 count);
     std::set<u32> kitBanks_;
     bool levelSwapStep();
-    bool asyncLoading_ = false;
+    bool asyncLoading_ = false;  // enableAsyncLoading: the live viewer's sliced commit
 
     // A level object the world takes in (levelTakes): what it's taken in as. [I] The exe's world
     // adds every object of its worlds (0x60D560); the host takes in the ones that carry a gamecode
@@ -794,17 +830,17 @@ private:
 
     void levelPrepBegin(u32 state);
     bool levelPrepReady(u32 state);
-    std::future<PreparedLevel> levelPrep_;
-    std::vector<std::future<PreparedLevel>> staleLevelPreps_;
-    std::optional<PreparedLevel> preparedLevel_;
-    std::function<bool(const LyN::K3D::Scene&, u64)> levelPrepared_;
+    std::future<PreparedLevel> levelPrep_;                     // the worker building the next scene and collision
+    std::vector<std::future<PreparedLevel>> staleLevelPreps_;  // workers whose state is no longer the one asked for
+    std::optional<PreparedLevel> preparedLevel_;               // the worker's result, once it has finished
+    std::function<bool(const LyN::K3D::Scene&, u64)> levelPrepared_;  // setLevelPrepared
     u64 levelPrepGeneration_ = 0;
-    u32 startFrames_ = 0;
-    std::optional<u32> pendingContinue_;
+    u32 startFrames_ = 0;                 // startFrames
+    std::optional<u32> pendingContinue_;  // saveContinueSet: the slot a continue reads
     bool pendingOpening_ = false;  // openingDoneSet
     bool generatorDone_ = false;   // generatorDoneSet
     std::vector<std::tuple<i32, std::string, u32>> sequencersDone_;  // sequencerDoneSet
-    bool continueOk_ = false;
+    bool continueOk_ = false;  // saveContinueSucceeded
     LyN::Physics::Queries physics_;
     LyN::Sound::SlibAi slibAi_;
     LyN::Sound::SnkInterface snk_;
@@ -821,7 +857,7 @@ private:
     LyN::Input::PadInterface pads_;
     LyN::AiNative::InterfaceRegistryImplementation registry_;
     std::unique_ptr<LyN::AiNative::Library> library_;
-    RabbidsTools* tools_ = nullptr;
+    RabbidsTools* tools_ = nullptr;  // the gamecode library's inspection and test functions (Abi/Inspection.h)
 
     // FIRe's localizer (the FIR modifier's) with the gamecode's FireLocalizer: after the library, so
     // that its instance goes before the library does
@@ -838,11 +874,12 @@ private:
     const std::vector<LyN::K3D::SceneAiObject>* levelPlaced_ = nullptr;
     std::vector<LyN::K3D::SceneAiObject> levelBodies_;  // setLevelMotion's props, for startSession
     bool kitGroupsIn_ = false;  // the kit's prefab groups taken in (kitLoad's walk, levelSwap)
-    bool kitLoaded_ = false, created_ = false;
+    bool kitLoaded_ = false;  // kitLoad ran
+    bool created_ = false;    // the session's start made the universe (sessionStarted)
     bool sessionKitsAsked_ = false;  // the loader's request carried a session's kits (setKits)
     bool sessionStateAsked_ = false;  // the loader was asked for a session's state (setRequested)
     bool outgameCommitted_ = false;  // the front end's first commit (the outgame's) ran without the kit
-    LyN::Objects::GameObject* scannerPad_ = nullptr;
+    LyN::Objects::GameObject* scannerPad_ = nullptr;  // scannerPad
 };
 
 }  // namespace Host::Tools

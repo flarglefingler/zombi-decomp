@@ -179,3 +179,6 @@ ce384979e28b495748f3790f09b03a0598559b75
 0de5468cdcdded2aac28fff3692c66f63985bd12
 # wave 6a: the readability rewrite of the host (platform layer, app, overlay, debug features, render interface and the Metal renderer)
 cad3341f2aa853342ea78752be03f5a0ec3d9174
+# wave 6b: the readability rewrite of the developer tools (Host/Tools), and the carve of HeadlessRun::execute into command files
+7d8bbadb8efda897bec2b2a1ea76f31e2b8a3731
+a6f9f4d33087ee34c805bf27d310891bf7403f89

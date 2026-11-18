@@ -1,0 +1,928 @@
+#include "Tools/Dump/GeometryChecks.h"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <fstream>
+#include <memory>
+#include <sstream>
+#include <string>
+#include <vector>
+
+#include "Camera/View.h"
+#include "EdgeAnimation/AnimationTrackList.h"
+#include "Input/Input.h"
+#include "K3D/Occluder/Occluder.h"
+#include "K3D/Occluder/OccluderFile.h"
+#include "K3D/Occluder/OccluderSelect.h"
+#include "K3D/WorldVisuals.h"
+#include "Particles/ParticleSystem.h"
+#include "Particles/ParticleVolume.h"
+#include "Resource/ResourceContainer.h"
+#include "Skeleton/Skeleton.h"
+
+// GeometryChecks (source): the zd_dump checks of geometry the engine computes, each compared with what the exe
+// (or the data) gives for the same input:
+//   edgeWeightsCheck     --check-edge-weights: per-joint animation weights, in doubles from the exe's rules
+//   occluderCheck        --check-occluders: the occluder code against golden lines made by the exe's routines
+//   renderSortCheck      --check-render-sort: the view's draw-list sort against the exe's order
+//   viewPointerCheck     --check-view-pointer: the viewport and the IO pointer agree in boxed windows
+//   particleFollowCheck  --check-particle-follow: a moved emitter carries its live particles (flag 0x1000)
+//   particleVolumeCheck  --check-particle-volume: a particle item's box and volume object against the exe's
+// Specified by docs/formats/census.md 3, docs/formats/postprocess.md (The game's viewport) and the headers of
+// the code each check runs (K3D/Occluder, K3D/WorldVisuals.h, Particles/ParticleVolume.h); each part keeps its own
+// comments, addresses and markers below.
+// Was: edge_weights_check.cpp, occluder_check.cpp, render_sort_check.cpp, view_pointer_check.cpp,
+// particle_follow_check.cpp, particle_volume_check.cpp (and their headers).
+
+namespace Host::Tools {
+
+namespace {
+
+// The bits of a float in a golden line, and back (the golden files hold the exe's floats as hex words)
+f32 floatOf(u32 bits) {
+    f32 value;
+    std::memcpy(&value, &bits, sizeof(value));
+    return value;
+}
+
+u32 bitsOf(f32 value) {
+    u32 bits;
+    std::memcpy(&bits, &value, sizeof(bits));
+    return bits;
+}
+
+constexpr int kHexBase = 16;  // the golden files write floats and ids in hex
+constexpr int kDecimalBase = 10;
+
+constexpr int kMatrixFloats = 16;  // a 4x4 matrix
+constexpr int kPlaneFloats = 4;  // a plane (a, b, c, d)
+constexpr int kVec3Floats = 3;  // a point or a direction
+constexpr int kBoxFloats = 6;  // a box: lo x, y, z then hi x, y, z (or centre then half-size)
+
+}  // namespace
+
+// ---- --check-edge-weights ----
+
+// The per-joint weights of the first-person take-in animations (docs/formats/census.md 3): the two
+// animations that carry them (MC1_FGH_W01_STD_Select_In AF000D40, MC1_FGH_W02_STD_Select_In 1A200E97)
+// through the animation job. The expected matrices are computed here in double precision from the
+// rules of 0xC2E3A0 (a joint weighed 0 is the skeleton's bind pose, 0xFF the pose's, any other the pose
+// towards the bind pose by weight / 255) and of 0xC35410 (the blend's alpha rescaled by the two poses'
+// weights).
+namespace {
+
+// the archive keys of the data the check reads
+constexpr u32 kSkeletonKey = 0x05D190B2;  // H_M_reg_Skelet.skn
+constexpr u32 kWeightedAnimationKey = 0xAF000D40;  // MC1_FGH_W01_STD_Select_In: weights 0, 51, 153, 204, 255
+constexpr u32 kPlainAnimationKey = 0x0A1043C9;  // MC1_FGH_W02_STD_Select_In_Remigton770: none
+
+// the weight of a joint is a byte: 0 is the bind pose, 0xFF the animation's pose (0xC2E3A0)
+constexpr int kFullWeight = 255;
+constexpr double kWeightScale = 255.0;  // a byte weight as a fraction of 1
+
+// the largest matrix difference each comparison allows (the expected values are in doubles, the engine's in floats)
+constexpr double kBindPoseTolerance = 1e-5;  // a joint weighed 0, alone
+constexpr double kFullPoseTolerance = 1e-5;  // a joint weighed 0xFF, alone
+constexpr double kPartialTolerance = 2e-4;  // a joint weighed between, alone
+constexpr double kLeftOnlyTolerance = 1e-6;  // a joint the right weighs 0 on, in the blend
+constexpr double kBlendTolerance = 5e-4;  // a blended joint
+
+// the slerp of 0xC2E3A0 turns to a straight blend of the two quaternions above this dot product
+constexpr double kSlerpLinearLimit = 0.999;
+
+int failureCount = 0;
+
+void expect(bool ok, const char* what) {
+    std::printf("%s  %s\n", ok ? "ok  " : "FAIL", what);
+    if (!ok) failureCount++;
+}
+
+using Matrix = LyN::EdgeAnimation::Matrix;
+
+struct Pose {
+    double rotation[4];
+    double translation[3];
+    double scale[3];
+};
+
+Pose poseOf(const LyN::EdgeAnimation::JointPose& joint) {
+    return {{joint.rotation.x, joint.rotation.y, joint.rotation.z, joint.rotation.w},
+            {joint.translation[0], joint.translation[1], joint.translation[2]},
+            {joint.scale[0], joint.scale[1], joint.scale[2]}};
+}
+
+// 0xC2E3A0's matrix: rows X, Y, Z (scaled) from the normalised quaternion, T the translation
+Matrix matrixOf(const Pose& pose) {
+    const double length = std::sqrt(pose.rotation[0] * pose.rotation[0] + pose.rotation[1] * pose.rotation[1] +
+                                    pose.rotation[2] * pose.rotation[2] + pose.rotation[3] * pose.rotation[3]);
+    const double x = pose.rotation[0] / length;
+    const double y = pose.rotation[1] / length;
+    const double z = pose.rotation[2] / length;
+    const double w = pose.rotation[3] / length;
+    const double elements[kMatrixFloats] = {pose.scale[0] * (1 - 2 * (y * y + z * z)),
+                                            pose.scale[0] * 2 * (x * y + z * w),
+                                            pose.scale[0] * 2 * (x * z - y * w),
+                                            0,
+                                            pose.scale[1] * 2 * (x * y - z * w),
+                                            pose.scale[1] * (1 - 2 * (x * x + z * z)),
+                                            pose.scale[1] * 2 * (y * z + x * w),
+                                            0,
+                                            pose.scale[2] * 2 * (x * z + y * w),
+                                            pose.scale[2] * 2 * (y * z - x * w),
+                                            pose.scale[2] * (1 - 2 * (x * x + y * y)),
+                                            0,
+                                            pose.translation[0],
+                                            pose.translation[1],
+                                            pose.translation[2],
+                                            1};
+    Matrix matrix;
+
+    for (int i = 0; i < kMatrixFloats; i++) matrix[i] = float(elements[i]);
+    return matrix;
+}
+
+// The pose towards the bind pose: the bind pose's coefficient first (0xC2E3A0's branch)
+Pose towards(const Pose& pose, const Pose& bind, double t) {
+    double bindRotation[4] = {bind.rotation[0], bind.rotation[1], bind.rotation[2], bind.rotation[3]};
+    double dot = bindRotation[0] * pose.rotation[0] + bindRotation[1] * pose.rotation[1] +
+                 bindRotation[2] * pose.rotation[2] + bindRotation[3] * pose.rotation[3];
+
+    if (dot < 0) {
+        dot = -dot;
+        for (double& component : bindRotation) component = -component;
+    }
+
+    double bindCoefficient = 1 - t;
+    double poseCoefficient = t;
+    if (dot < kSlerpLinearLimit) {
+        const double theta = std::acos(dot);
+        bindCoefficient = std::sin((1 - t) * theta) / std::sin(theta);
+        poseCoefficient = std::sin(t * theta) / std::sin(theta);
+    }
+
+    Pose result;
+    for (int i = 0; i < 4; i++)
+        result.rotation[i] = pose.rotation[i] * poseCoefficient + bindRotation[i] * bindCoefficient;
+    for (int i = 0; i < 3; i++) {
+        result.translation[i] = bind.translation[i] + (pose.translation[i] - bind.translation[i]) * t;
+        result.scale[i] = bind.scale[i] + (pose.scale[i] - bind.scale[i]) * t;
+    }
+
+    return result;
+}
+
+// The largest difference between two matrices' elements
+double distance(const Matrix& first, const Matrix& second) {
+    double largest = 0;
+    for (int i = 0; i < kMatrixFloats; i++)
+        largest = std::max(largest, std::fabs(double(first[i]) - double(second[i])));
+    return largest;
+}
+
+}  // namespace
+
+int edgeWeightsCheck(const LyN::BigFile::Library& library) {
+    auto load = [&](u32 key) {
+        auto bytes = library.read(key);
+        if (!bytes) {
+            std::printf("FAIL  %08X: not in the archives\n", key);
+            failureCount++;
+            return LyN::EdgeAnimation::AnimationTrackList();
+        }
+
+        return LyN::EdgeAnimation::AnimationTrackList::load(LyN::Resource::Resource(std::move(*bytes)));
+    };
+
+    auto skeletonBytes = library.read(kSkeletonKey);
+    if (!skeletonBytes) {
+        std::printf("FAIL  the skeleton isn't in the archives\n");
+        return 1;
+    }
+
+    const LyN::Skeleton::Skeleton skeleton =
+        LyN::Skeleton::Skeleton::load(LyN::Resource::Resource(std::move(*skeletonBytes)));
+    const LyN::EdgeAnimation::Skeleton& edgeSkeleton = *skeleton.edge();
+    const LyN::EdgeAnimation::AnimationTrackList weighted = load(kWeightedAnimationKey);
+    const LyN::EdgeAnimation::AnimationTrackList plain = load(kPlainAnimationKey);
+    const std::span<const u8> weights = weighted.animation().jointWeights();
+
+    expect(weighted.animation().hasJointWeights() && !plain.animation().hasJointWeights(),
+           "AF000D40 has per-joint weights, 0A1043C9 (the same family) none");
+    const u32 joints = edgeSkeleton.numJoints();
+    expect(weights.size() >= joints, "the weights cover the skeleton's joints");
+
+    // how many joints are weighed 0, between, and 0xFF
+    size_t zero = 0;
+    size_t partial = 0;
+    size_t full = 0;
+
+    for (u32 j = 0; j < joints; j++) {
+        // a nested ternary on purpose: the if chain and the pointer version compile to other instructions
+        size_t& counter = weights[j] == 0 ? zero : (weights[j] == kFullWeight ? full : partial);
+        counter++;
+    }
+
+    std::printf("      %u joints: %zu weighed 0, %zu between, %zu weighed 0xFF\n", joints, zero, partial, full);
+    expect(zero > 0 && partial > 0 && full > 0, "all three kinds of joint are present");
+
+    const f32 time = 0.3f;
+    std::vector<LyN::EdgeAnimation::JointPose> raw;
+    weighted.animation().evaluate(time, edgeSkeleton, raw);
+
+    // 1. The weighted animation alone
+    {
+        const LyN::EdgeAnimation::Leaf leaf{&weighted.animation(), weighted.animation().headerSize(), 0, time};
+        std::vector<LyN::EdgeAnimation::Matrix> local, owner;
+        LyN::EdgeAnimation::evaluate({}, std::span<const LyN::EdgeAnimation::Leaf>(&leaf, 1), edgeSkeleton,
+                                     skeleton.parents(), local, owner);
+
+        double worstZero = 0;
+        double worstFull = 0;
+        double worstPartial = 0;
+
+        for (u32 j = 0; j < joints; j++) {
+            const Pose bind = poseOf(edgeSkeleton.bindPose()[j]);
+            const Pose animated = poseOf(raw[j]);
+            if (weights[j] == 0)
+                worstZero = std::max(worstZero, distance(local[j], matrixOf(bind)));
+            else if (weights[j] == kFullWeight)
+                worstFull = std::max(worstFull, distance(local[j], matrixOf(animated)));
+            else
+                worstPartial = std::max(
+                    worstPartial, distance(local[j], matrixOf(towards(animated, bind, weights[j] / kWeightScale))));
+        }
+
+        std::printf("      alone: largest matrix difference %.2g (weight 0), %.2g (0xFF), %.2g (between)\n", worstZero,
+                    worstFull, worstPartial);
+        expect(worstZero < kBindPoseTolerance, "alone: a joint weighed 0 is the skeleton's bind pose");
+        expect(worstFull < kFullPoseTolerance, "alone: a joint weighed 0xFF is the animation's pose");
+        expect(worstPartial < kPartialTolerance,
+               "alone: a joint weighed between is the pose towards the bind pose by weight / 255");
+    }
+
+    // 2. Blended with an animation without weights (the left, 0xFF everywhere) by alpha 0.5
+    {
+        const f32 alpha = 0.5f;
+        const LyN::EdgeAnimation::Leaf leaves[2] = {
+            {&plain.animation(), plain.animation().headerSize(), 0, time},
+            {&weighted.animation(), weighted.animation().headerSize(), 0, time}};
+        const LyN::EdgeAnimation::Branch branch{0, u16(LyN::EdgeAnimation::kLeaf | 0),
+                                                u16(LyN::EdgeAnimation::kLeaf | 1), 0, alpha};
+        std::vector<LyN::EdgeAnimation::Matrix> blended, owner, left;
+
+        LyN::EdgeAnimation::evaluate(std::span<const LyN::EdgeAnimation::Branch>(&branch, 1), leaves, edgeSkeleton,
+                                     skeleton.parents(), blended, owner);
+        LyN::EdgeAnimation::evaluate({}, std::span<const LyN::EdgeAnimation::Leaf>(leaves, 1), edgeSkeleton,
+                                     skeleton.parents(), left, owner);
+        std::vector<LyN::EdgeAnimation::JointPose> plainPoses;
+        plain.animation().evaluate(time, edgeSkeleton, plainPoses);
+
+        double worstLeft = 0;
+        double worstBlend = 0;
+        size_t leftOnly = 0;
+        size_t blends = 0;
+        size_t towardsBind = 0;
+
+        for (u32 j = 0; j < joints; j++) {
+            if (weights[j] == 0) {
+                // Weighed 0 on the right: the left joint, its weight 0xFF
+                worstLeft = std::max(worstLeft, distance(blended[j], left[j]));
+                leftOnly++;
+                continue;
+            }
+
+            // Both weigh: alpha' = (fB * alpha) / max(1, fB) = fB * alpha (fB <= 1), the new weight
+            // int((alpha' * fB + (1 - alpha') * 1) * 255) (0xFF unless fB is less than 1 and alpha > 0)
+            const double rightFactor = weights[j] / kWeightScale;
+            const double blendAlpha = rightFactor * alpha;
+            const double newWeightScaled = (blendAlpha * rightFactor + (1 - blendAlpha)) * kWeightScale;
+            const int newWeight = int(newWeightScaled > kFullWeight ? kFullWeight : newWeightScaled);
+            const Pose leftPose = poseOf(plainPoses[j]);
+            const Pose rightPose = poseOf(raw[j]);
+
+            // The blended joint (the slerp is Edge's: the engine's own function), then towards the bind pose
+            const LyN::EdgeAnimation::Quat blendedRotation =
+                LyN::EdgeAnimation::slerp({float(leftPose.rotation[0]), float(leftPose.rotation[1]),
+                                           float(leftPose.rotation[2]), float(leftPose.rotation[3])},
+                                          {float(rightPose.rotation[0]), float(rightPose.rotation[1]),
+                                           float(rightPose.rotation[2]), float(rightPose.rotation[3])},
+                                          float(blendAlpha));
+            Pose blendedPose;
+
+            blendedPose.rotation[0] = blendedRotation.x;
+            blendedPose.rotation[1] = blendedRotation.y;
+            blendedPose.rotation[2] = blendedRotation.z;
+            blendedPose.rotation[3] = blendedRotation.w;
+            for (int i = 0; i < 3; i++) {
+                blendedPose.translation[i] =
+                    leftPose.translation[i] * (1 - blendAlpha) + rightPose.translation[i] * blendAlpha;
+                blendedPose.scale[i] = leftPose.scale[i] * (1 - blendAlpha) + rightPose.scale[i] * blendAlpha;
+            }
+
+            if (newWeight != kFullWeight) {
+                blendedPose = towards(blendedPose, poseOf(edgeSkeleton.bindPose()[j]), newWeight / kWeightScale);
+                towardsBind++;
+            }
+
+            worstBlend = std::max(worstBlend, distance(blended[j], matrixOf(blendedPose)));
+            blends++;
+        }
+
+        std::printf(
+            "      blended with an unweighted animation: %zu left only, %zu blends (%zu then towards the bind pose); "
+            "largest difference %.2g, %.2g\n",
+            leftOnly, blends, towardsBind, worstLeft, worstBlend);
+        expect(worstLeft < kLeftOnlyTolerance, "blend: a joint the right weighs 0 on is the left's, exactly");
+        expect(worstBlend < kBlendTolerance,
+               "blend: alpha rescaled by the weights, the new weight applied towards the bind pose");
+        expect(towardsBind > 0, "blend: some joints end with a weight below 0xFF (partial weights survive a blend)");
+    }
+
+    return failureCount ? 1 : 0;
+}
+
+// ---- --check-occluders ----
+
+namespace {
+
+// A golden line read word by word: floats are the exe's bits in hex, counts and flags decimal
+struct Reader {
+    std::istringstream ss;
+    explicit Reader(const std::string& line) : ss(line) {}
+
+    u32 hex() {
+        std::string word;
+        ss >> word;
+        return u32(std::strtoul(word.c_str(), nullptr, kHexBase));
+    }
+
+    f32 flt() { return floatOf(hex()); }
+
+    i64 num() {
+        i64 value = 0;
+        ss >> value;
+        return value;
+    }
+
+    void floats(f32* out, size_t count) {
+        for (size_t i = 0; i < count; i++) out[i] = flt();
+    }
+
+    std::string word() {
+        std::string text;
+        ss >> text;
+        return text;
+    }
+};
+
+// How many cases were compared and how many differ from the exe's; the first few differences are printed
+struct Tally {
+    int cases = 0;
+    int bad = 0;
+
+    void note(bool ok, const char* kind, int line) {
+        cases++;
+        if (!ok && bad++ < kMaxReportedDifferences)
+            std::printf("occluders: %s case on line %d differs from the exe's\n", kind, line);
+    }
+
+    static constexpr int kMaxReportedDifferences = 8;
+};
+
+// Whether two float arrays hold the same bits (the check compares to the bit)
+bool sameBits(const f32* first, const f32* second, size_t count) {
+    for (size_t i = 0; i < count; i++)
+        if (bitsOf(first[i]) != bitsOf(second[i])) return false;
+    return true;
+}
+
+// H: the convex polygon (hull) of a welded point set (0xB72F10)
+void checkHull(Reader& reader, Tally& tally, int line) {
+    const f32 weld = reader.flt();
+    const size_t pointCount = size_t(reader.num());
+    std::vector<Gear::Vec3> points(pointCount);
+
+    for (auto& point : points) {
+        point.x = reader.flt();
+        point.y = reader.flt();
+        point.z = reader.flt();
+    }
+
+    reader.word();  // |
+    const size_t wantCount = size_t(reader.num());
+    std::vector<Gear::Vec3> want(wantCount);
+    for (auto& point : want) {
+        point.x = reader.flt();
+        point.y = reader.flt();
+        point.z = reader.flt();
+    }
+
+    const std::vector<Gear::Vec3> got = LyN::K3D::convexHull(points, weld);
+    bool ok = got.size() == want.size();
+    for (size_t i = 0; ok && i < got.size(); i++) ok = sameBits(&got[i].x, &want[i].x, kVec3Floats);
+    tally.note(ok, "hull", line);
+}
+
+// V: the manager's view matrices from a device camera (0x4A5860)
+void checkView(Reader& reader, Tally& tally, int line) {
+    LyN::K3D::DeviceCamera device;
+    reader.floats(device.projection, kMatrixFloats);
+    reader.floats(device.cameraToWorld, kMatrixFloats);
+    reader.word();
+    f32 toClip[kMatrixFloats];
+    f32 fromClip[kMatrixFloats];
+    reader.floats(toClip, kMatrixFloats);
+    reader.floats(fromClip, kMatrixFloats);
+    const f32 noNearPlane[kPlaneFloats] = {0, 0, 0, 0};
+    const LyN::K3D::OcclusionView view = LyN::K3D::makeOcclusionView(device, noNearPlane, 0);
+    tally.note(sameBits(view.toClip, toClip, kMatrixFloats) && sameBits(view.fromClip, fromClip, kMatrixFloats),
+               "view matrices", line);
+}
+
+// S: a sector entry's gather, prune, planes and groups (0x4A1E60, 0x4A52E0, 0x4A4C80, 0x4A3A40, 0x4A5D60, 0x4A3960)
+void checkSector(Reader& reader, Tally& tally, int line) {
+    LyN::K3D::OcclusionView view;
+    reader.floats(view.toClip, kMatrixFloats);
+    reader.floats(view.fromClip, kMatrixFloats);
+    reader.floats(view.viewProj, kMatrixFloats);
+    reader.floats(view.nearPlane, kPlaneFloats);
+    view.farDistance = reader.flt();
+    reader.floats(view.direction, kVec3Floats);
+    reader.floats(view.eye, kVec3Floats);
+    view.merge = reader.num() != 0;
+    const bool gathers = reader.num() != 0;
+    const u32 stamp = u32(reader.num());
+    LyN::K3D::VolumePlanes volume;
+    std::vector<std::array<f32, 4>> planes;
+
+    volume.skip = u8(reader.num());
+    const size_t planeCount = size_t(reader.num());
+    planes.resize(planeCount);
+    for (auto& plane : planes) reader.floats(plane.data(), kPlaneFloats);
+    volume.planes = &planes;
+
+    std::vector<size_t> carried(size_t(reader.num()));
+    for (size_t& index : carried) index = size_t(reader.num());
+
+    std::vector<LyN::K3D::Occluder> occluders;
+    const size_t polygonCount = size_t(reader.num());
+    for (size_t i = 0; i < polygonCount; i++) {
+        std::vector<Gear::Vec3> polygon(size_t(reader.num()));
+        for (auto& point : polygon) {
+            point.x = reader.flt();
+            point.y = reader.flt();
+            point.z = reader.flt();
+        }
+
+        occluders.push_back(LyN::K3D::Occluder::make(polygon));
+    }
+
+    reader.word();  // |
+    std::vector<size_t> want(size_t(reader.num()));
+    for (size_t& index : want) index = size_t(reader.num());
+
+    std::vector<std::vector<f32>> wantGroups(size_t(reader.num()));
+    for (auto& group : wantGroups) {
+        group.resize(kPlaneFloats * size_t(reader.num()));
+        reader.floats(group.data(), group.size());
+    }
+
+    struct EntryState {
+        f32 area, key;
+        int planes;
+    };
+
+    std::vector<EntryState> wantState(want.size());
+    for (auto& entry : wantState) {
+        entry.area = reader.flt();
+        entry.planes = int(reader.num());
+        entry.key = reader.flt();
+    }
+
+    // the carried ones were gathered by an earlier entry: projected, and not stamped for this one
+    std::vector<LyN::K3D::Occluder*> gatherList;
+    for (size_t index : carried) {
+        occluders[index].project(view);
+        occluders[index].stamp = stamp - 1;
+        gatherList.push_back(&occluders[index]);
+    }
+
+    std::vector<LyN::K3D::Occluder*> inSector;
+    for (auto& occluder : occluders) inSector.push_back(&occluder);
+    const std::vector<LyN::K3D::PlaneGroup> groups =
+        LyN::K3D::enterSector(view, inSector, gathers, volume, stamp, gatherList);
+    bool ok = gatherList.size() == want.size();
+
+    for (size_t i = 0; ok && i < gatherList.size(); i++) {
+        ok = size_t(gatherList[i] - occluders.data()) == want[i] &&
+             bitsOf(gatherList[i]->area) == bitsOf(wantState[i].area) &&
+             gatherList[i]->planeCount == wantState[i].planes && bitsOf(gatherList[i]->key) == bitsOf(wantState[i].key);
+    }
+
+    ok = ok && groups.size() == wantGroups.size();
+    for (size_t g = 0; ok && g < groups.size(); g++) {
+        ok = groups[g].planes.size() * kPlaneFloats == wantGroups[g].size();
+        for (size_t p = 0; ok && p < groups[g].planes.size(); p++)
+            ok = sameBits(groups[g].planes[p].data(), &wantGroups[g][kPlaneFloats * p], kPlaneFloats);
+    }
+
+    tally.note(ok, "sector entry", line);
+}
+
+// G: the sphere test against plane groups (0xB65A20)
+void checkGroups(Reader& reader, Tally& tally, int line) {
+    Gear::Vec3 centre;
+    centre.x = reader.flt();
+    centre.y = reader.flt();
+    centre.z = reader.flt();
+    const f32 radius = reader.flt();
+    f32 matrix[kMatrixFloats];
+    reader.floats(matrix, kMatrixFloats);
+    f32 nearPlane[kPlaneFloats];
+    reader.floats(nearPlane, kPlaneFloats);
+    reader.flt();  // the far distance
+    reader.num();  // no volume planes
+    std::vector<LyN::K3D::PlaneGroup> groups(size_t(reader.num()));
+    for (auto& group : groups) {
+        group.planes.resize(size_t(reader.num()));
+        for (auto& plane : group.planes) reader.floats(plane.data(), kPlaneFloats);
+    }
+
+    reader.word();  // |
+    const bool accepted = reader.num() != 0;
+
+    // the centre under the matrix (0xB65A20: ((m8 z + m4 y) + m0 x) + m12)
+    const Gear::Vec3 transformedCentre{matrix[8] * centre.z + matrix[4] * centre.y + matrix[0] * centre.x + matrix[12],
+                                       matrix[9] * centre.z + matrix[5] * centre.y + matrix[1] * centre.x + matrix[13],
+                                       matrix[10] * centre.z + matrix[6] * centre.y + matrix[2] * centre.x +
+                                           matrix[14]};
+
+    tally.note(!LyN::K3D::groupsHideSphere(groups, transformedCentre, radius) == accepted, "sphere groups", line);
+}
+
+// B: the oriented-box test against plane groups
+void checkBoxGroups(Reader& reader, Tally& tally, int line) {
+    Gear::Vec3 centre, half;
+    centre.x = reader.flt();
+    centre.y = reader.flt();
+    centre.z = reader.flt();
+    half.x = reader.flt();
+    half.y = reader.flt();
+    half.z = reader.flt();
+    Gear::Mat4 world;
+    reader.floats(world.m, kMatrixFloats);
+    std::vector<LyN::K3D::PlaneGroup> groups(size_t(reader.num()));
+    for (auto& group : groups) {
+        group.planes.resize(size_t(reader.num()));
+        for (auto& plane : group.planes) reader.floats(plane.data(), kPlaneFloats);
+    }
+
+    reader.word();  // |
+    const bool accepted = reader.num() != 0;
+    tally.note(!LyN::K3D::groupsHideOrientedBox(groups, world, centre, half) == accepted, "box groups", line);
+}
+
+}  // namespace
+
+int occluderCheck(const char* path) {
+    std::ifstream in(path);
+    if (!in) {
+        std::printf("occluders: cannot read %s\n", path);
+        return 1;
+    }
+
+    Tally tally;
+    std::string text;
+    int line = 0;
+    int hulls = 0;
+    int views = 0;
+    int sectors = 0;
+    int groupTests = 0;
+    while (std::getline(in, text)) {
+        line++;
+        if (text.empty()) continue;
+
+        Reader reader(text);
+        const std::string kind = reader.word();
+        if (kind == "H") {
+            checkHull(reader, tally, line);
+            hulls++;
+        } else if (kind == "V") {
+            checkView(reader, tally, line);
+            views++;
+        } else if (kind == "S") {
+            checkSector(reader, tally, line);
+            sectors++;
+        } else if (kind == "G") {
+            checkGroups(reader, tally, line);
+            groupTests++;
+        } else if (kind == "B") {
+            checkBoxGroups(reader, tally, line);
+            groupTests++;
+        }
+    }
+
+    std::printf(
+        "occluders: %d cases (%d hulls, %d view matrices, %d sector entries, %d group tests), %d differ from the exe's\n",
+        tally.cases, hulls, views, sectors, groupTests, tally.bad);
+    return tally.bad == 0 && tally.cases > 0 ? 0 : 1;
+}
+
+// ---- --check-render-sort ----
+
+namespace {
+
+// 0x4A6BA0: fewer entries than this go through the exchange sort (0x4A6C30), this many or more through the
+// radix sort (K3D/WorldVisuals.h); the check only counts which one each case took
+constexpr size_t kExchangeSortLimit = 60;
+
+constexpr int kMaxReportedOrders = 5;  // the differing cases printed
+
+}  // namespace
+
+int renderSortCheck(const char* path) {
+    std::ifstream in(path);
+    if (!in) {
+        std::printf("render sort: cannot read %s\n", path);
+        return 1;
+    }
+
+    std::string line;
+    int cases = 0;
+    int bad = 0;
+    int exchange = 0;
+    int radix = 0;
+    while (std::getline(in, line)) {
+        if (line.empty()) continue;
+
+        std::istringstream words(line);
+        size_t keyCount = 0;
+        words >> keyCount;
+        std::vector<u32> keys(keyCount), expected;
+        for (u32& key : keys) {
+            std::string hex;
+            words >> hex;
+            key = u32(std::strtoul(hex.c_str(), nullptr, kHexBase));
+        }
+
+        std::string bar;
+        words >> bar;
+        for (u32 index; words >> index;) expected.push_back(index);
+
+        const std::vector<u32> got = LyN::K3D::renderListSort(keys);
+        cases++;
+        (keyCount < kExchangeSortLimit ? exchange : radix)++;
+
+        if (got != expected) {
+            if (bad++ < kMaxReportedOrders)
+                std::printf("render sort: case %d (%zu entries) differs from the exe's order\n", cases, keyCount);
+        }
+    }
+
+    std::printf("render sort: %d cases (%d exchange sorts, %d radix sorts), %d differ from the exe's\n", cases,
+                exchange, radix, bad);
+    return bad == 0 && cases > 0 ? 0 : 1;
+}
+
+// ---- --check-view-pointer ----
+
+namespace {
+
+constexpr u32 kScreenRatio16By9 = 3;  // the display's screen ratio value for 16:9 (0x48D240)
+
+// the pointer's rectangle is the window's height / 9 x 16 and width >> 4 x 9 (0x45EE70)
+constexpr i32 kAspectWidth = 16;
+constexpr i32 kAspectHeight = 9;
+
+constexpr f32 kBoundSlack = 0.01f;  // what a measured error may exceed its bound by
+
+}  // namespace
+
+int viewPointerCheck() {
+    struct Size {
+        i32 width, height;
+    };
+
+    // 16:9 (identity), taller (letterboxed), wider (pillarboxed), and the shapes between
+    const Size sizes[] = {{1280, 720},  {1440, 900}, {2560, 1080}, {1920, 1200}, {3440, 1440},
+                          {1000, 1000}, {1366, 768}, {800, 600},   {2880, 1800}, {1728, 1117}};
+    const f32 fractions[] = {0.05f, 0.1f, 0.25f, 0.4f, 0.5f, 0.6f, 0.75f, 0.9f, 0.95f};
+    int bad = 0;
+
+    for (const Size& size : sizes) {
+        const LyN::K3D::Viewport viewport =
+            LyN::K3D::displayViewport(kScreenRatio16By9, u32(size.width), u32(size.height));
+        f32 worst = 0;
+
+        for (f32 fraction : fractions) {
+            // the cursor at fraction f down and across the viewport (whole pixels, as a cursor is)
+            const f32 cursorX = std::floor(f32(viewport.x) + fraction * f32(viewport.width));
+            const f32 cursorY = std::floor(f32(viewport.y) + fraction * f32(viewport.height));
+            f32 pointerX = 0;
+            f32 pointerY = 0;
+
+            LyN::Input::pointerInWindow(cursorX, cursorY, size.width, size.height, pointerX, pointerY);
+
+            // what the menus see, in viewport pixels, against where the cursor is in the viewport
+            const f32 errorX = std::fabs(pointerX * f32(viewport.width) - (cursorX - f32(viewport.x)));
+            const f32 errorY = std::fabs(pointerY * f32(viewport.height) - (cursorY - f32(viewport.y)));
+            worst = std::max(worst, std::max(errorX, errorY));
+        }
+
+        // a cursor in a bar reads outside 0..1 (the window's corner, when there are bars)
+        f32 cornerX = 0;
+        f32 cornerY = 0;
+        LyN::Input::pointerInWindow(0, 0, size.width, size.height, cornerX, cornerY);
+        const bool bars = !viewport.covers(u32(size.width), u32(size.height));
+        const bool barOut = !bars || cornerX < 0 || cornerY < 0;
+
+        // The exe's two rectangles differ by their own roundings: the pointer's is the window's height / 9 x 16
+        // and width >> 4 x 9 in integers (0x45EE70), the viewport's round(H x A + 0.5) (0x48D2D0), so the
+        // sizes that aren't multiples of 16 and 9 differ by up to that many pixels, plus the origin's pixel
+        const i32 rectWidth = std::min((size.height / kAspectHeight) * kAspectWidth, size.width);
+        const i32 rectHeight = std::min((size.width >> 4) * kAspectHeight, size.height);
+        const f32 bound =
+            f32(std::max(std::abs(i32(viewport.width) - rectWidth), std::abs(i32(viewport.height) - rectHeight))) +
+            1.0f;
+
+        std::printf(
+            "view pointer %dx%d: viewport %u,%u %ux%u, pointer rectangle %dx%d: a cursor on its rows and columns "
+            "reads within %.2f px (the exe's own roundings allow %.0f)%s\n",
+            size.width, size.height, viewport.x, viewport.y, viewport.width, viewport.height, rectWidth, rectHeight,
+            worst, bound, barOut ? "" : " (the corner isn't read as in a bar)");
+        if (worst > bound + kBoundSlack || !barOut) bad++;
+    }
+
+    std::printf("view pointer: %d of %zu window sizes beyond what the exe's roundings allow\n", bad,
+                sizeof(sizes) / sizeof(sizes[0]));
+    return bad == 0 ? 0 : 1;
+}
+
+// ---- --check-particle-follow ----
+
+namespace {
+
+constexpr u32 kFollowTranslationFlags = 0x1000;  // the emitter definition's flag the 0x4E6FD0 branch tests
+constexpr int kParticleLifetime = 10;  // the emitter's phase time and the particle's remaining time
+constexpr f32 kStepSeconds = 1.0f / 60.0f;  // one tick
+constexpr f32 kDisplacementTolerance = 1e-5f;
+constexpr f32 kVelocityTolerance = 1e-6f;
+
+}  // namespace
+
+int particleFollowCheck() {
+    // 0x4E6FD0: the 0x1000-only branch follows translation without rotating velocity.
+    // Move and turn a live emitter, comparing against an otherwise identical stationary one.
+    for (u32 flags : {0u, kFollowTranslationFlags}) {
+        auto definition = std::make_shared<LyN::Particles::EmitterDef>();
+        definition->parFlags = flags;
+        definition->phases.emplace_back();
+        definition->phases[0].timeMax = kParticleLifetime;
+        definition->phases[0].timeMin = definition->phases[0].timeMax;
+
+        LyN::Particles::ParticleSystem stationary;
+        LyN::Particles::Emitter emitter;
+        emitter.def = definition;
+        emitter.element.flags = LyN::Particles::ElementFlags::kUpdated | LyN::Particles::ElementFlags::kFollowObject;
+        emitter.steppedMatrix = Gear::Mat4::identity();
+        emitter.matrix = emitter.steppedMatrix;
+        emitter.state = 1;
+
+        LyN::Particles::Particle particle;
+        particle.fresh = false;
+        particle.pos = {1, 2, 3};
+        particle.vel = {0.2f, 0.3f, 0.4f};
+        particle.remaining = kParticleLifetime;
+        particle.invLife = 0.1f;
+        emitter.particles.push_back(particle);
+        stationary.emitters.push_back(emitter);
+        LyN::Particles::ParticleSystem moved = stationary;
+
+        // a quarter turn about z, then moved by (10, 20, 30)
+        Gear::Mat4 transform = Gear::Mat4::identity();
+        transform.m[5] = 0;
+        transform.m[0] = transform.m[5];
+        transform.m[1] = 1;
+        transform.m[4] = -1;
+        transform.m[12] = 10;
+        transform.m[13] = 20;
+        transform.m[14] = 30;
+        LyN::Particles::systemPlace(moved, transform);
+        LyN::Particles::systemStep(stationary, kStepSeconds);
+        LyN::Particles::systemStep(moved, kStepSeconds);
+
+        const auto& stationaryParticle = stationary.emitters[0].particles.at(0);
+        const auto& movedParticle = moved.emitters[0].particles.at(0);
+        const Gear::Vec3 delta = movedParticle.pos - stationaryParticle.pos;
+        const Gear::Vec3 expected = flags ? Gear::Vec3{10, 20, 30} : Gear::Vec3{};
+
+        if (Gear::length(delta - expected) > kDisplacementTolerance ||
+            Gear::length(movedParticle.vel - stationaryParticle.vel) > kVelocityTolerance) {
+            std::fprintf(stderr, "FAIL particle follow %X: displacement %.6f %.6f %.6f\n", flags, delta.x, delta.y,
+                         delta.z);
+            return 1;
+        }
+    }
+
+    std::puts("ok  PAM 0x1000 carries existing particles by emitter translation without turning velocity");
+    std::puts("ok  particles without follow flags remain in world space");
+    return 0;
+}
+
+// ---- --check-particle-volume ----
+
+namespace {
+
+// A golden line of the particle volume file: the same words as the occluder lines' Reader, but only floats and words
+struct ParticleVolumeReader {
+    std::istringstream ss;
+    explicit ParticleVolumeReader(const std::string& line) : ss(line) {}
+
+    std::string word() {
+        std::string text;
+        ss >> text;
+        return text;
+    }
+
+    f32 flt() { return floatOf(u32(std::strtoul(word().c_str(), nullptr, kHexBase))); }
+};
+
+constexpr int kMaxReportedVolumes = 8;  // the differing cases printed
+
+}  // namespace
+
+int particleVolumeCheck(const char* path) {
+    std::ifstream in(path);
+    if (!in) {
+        std::printf("particle volume: cannot read %s\n", path);
+        return 1;
+    }
+
+    int cases = 0;
+    int bad = 0;
+    int lists = 0;
+    int empty = 0;
+    int nulls = 0;
+    int emitters = 0;
+    std::string text;
+    int line = 0;
+    while (std::getline(in, text)) {
+        line++;
+        if (text.empty()) continue;
+
+        ParticleVolumeReader reader(text);
+        if (reader.word() != "B") continue;
+
+        const size_t slots = size_t(std::strtoul(reader.word().c_str(), nullptr, kDecimalBase));
+        std::vector<LyN::Particles::VolumeEmitter> list;
+        for (size_t i = 0; i < slots; i++) {
+            const std::string kind = reader.word();
+            if (kind == "-") {
+                empty++;
+            } else if (kind == "N") {  // an emitter without a .pam: not in the engine's list (0x538730 skips it)
+                nulls++;
+            } else {
+                LyN::Particles::VolumeEmitter emitter;
+                for (auto& row : emitter.rows)
+                    for (f32& value : row) value = reader.flt();
+                emitter.translation = {reader.flt(), reader.flt(), reader.flt()};
+                emitter.lo = {reader.flt(), reader.flt(), reader.flt()};
+                emitter.hi = {reader.flt(), reader.flt(), reader.flt()};
+                list.push_back(emitter);
+                emitters++;
+            }
+        }
+
+        reader.word();  // |
+        f32 want[kBoxFloats];
+        f32 wantVolume[kBoxFloats];
+        for (f32& value : want) value = reader.flt();
+        reader.word();  // |
+        for (f32& value : wantVolume) value = reader.flt();
+
+        const LyN::Particles::ParticleBox box = LyN::Particles::itemBox(slots, list);
+        const LyN::K3D::ObjectVolume volume = LyN::Particles::boxVolume(box);
+        const f32 got[kBoxFloats] = {box.lo.x, box.lo.y, box.lo.z, box.hi.x, box.hi.y, box.hi.z};
+        const f32 gotVolume[kBoxFloats] = {volume.center.x, volume.center.y, volume.center.z,
+                                           volume.half.x,   volume.half.y,   volume.half.z};
+        bool same = true;
+
+        for (int i = 0; i < kBoxFloats; i++)
+            same = same && bitsOf(got[i]) == bitsOf(want[i]) && bitsOf(gotVolume[i]) == bitsOf(wantVolume[i]);
+        cases++;
+        lists += slots != 0;
+        if (!same && bad++ < kMaxReportedVolumes)
+            std::printf("particle volume: case on line %d differs from the exe's\n", line);
+    }
+
+    std::printf("particle volume: %d cases (%d lists with %d emitters, %d empty slots, %d emitters without a .pam), "
+                "%d differ from the exe's\n",
+                cases, lists, emitters, empty, nulls, bad);
+    return bad == 0 && cases > 0 ? 0 : 1;
+}
+
+}  // namespace Host::Tools

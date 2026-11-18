@@ -1,3 +1,14 @@
+// MotionCcd: the two checks of the MOTION library's continuous collision detection (CCD), run by zd_physics.
+//
+//   motionCcdCheck (--motion-ccd-check <file>): the routines of the CCD pass against the exe's own results, case by
+//   case, to the bit. The file (tools/motion_ccd_golden.txt, made by tools/motion_ccd_golden.py) holds one case per
+//   line: the constraint's rows and points, the round shapes' contact queries, the box casts and descriptors, the
+//   casts against convex hulls and triangles, and the whole pass over a body.
+//   motionCcdWorld (--motion-ccd-world): small fast bodies shot at a thin wall in a library world of their own, with
+//   the CCD flag on the shape and without.
+//
+// Specified by docs/formats/motion_library.md 7 and docs/deviations.md T54.
+// Was: motion_ccd.h / motion_ccd.cpp.
 #include "Tools/Physics/MotionCcd.h"
 
 #include <algorithm>
@@ -25,501 +36,750 @@ namespace Host::Tools {
 
 namespace {
 
+namespace MotionLibrary = LyN::MotionLibrary;
+
 using Tokens = std::vector<std::string>;
 
-u32 bitsOf(const std::string& hex) { return u32(std::strtoul(hex.c_str(), nullptr, 16)); }
-f32 asFloat(const std::string& hex) { return std::bit_cast<f32>(bitsOf(hex)); }
-u32 bits(f32 v) { return std::bit_cast<u32>(v); }
+// ---- The text format of the golden file: where each case keeps its numbers ----
 
-LyN::MotionLibrary::Transform readTransform(const Tokens& t, size_t at) {
-    auto v = [&](size_t i) {
-        return LyN::MotionLibrary::Vec3{asFloat(t[at + i]), asFloat(t[at + i + 1]), asFloat(t[at + i + 2])};
+constexpr int kBaseDecimal = 10;
+constexpr int kBaseHex = 16;
+
+// The words the exe left unwritten in a case's expected block (the emulator's fill): never compared
+constexpr char kUnwrittenWord[] = "XXXXXXXX";
+
+// A 4x4 frame is 16 floats (x, y, z axes and the translation, four floats each: the w lanes are padding)
+constexpr size_t kTransformWords = 16;
+
+// A vector is stored as four floats (x y z w); a point of a hull as three (x y z)
+constexpr size_t kVectorWords = 4;
+constexpr size_t kPointWords = 3;
+
+// A triangle is three vectors (v0 v1 v2)
+constexpr size_t kTriangleWords = 12;
+
+// A box cast is five vectors: the three axes, the centre, the half extents (BoxCast)
+constexpr size_t kBoxCastWords = 20;
+
+// A contact is twelve words: normal + separation, point A + 0, point B + 0 (Contact, 0x5C bytes in the exe)
+constexpr size_t kContactWords = 12;
+
+// A query on a round shape: `s <centre: 4> <radius>` is six tokens, `c <p0: 4> <p1: 4> <radius>` ten
+constexpr size_t kSphereQueryWords = 6;
+constexpr size_t kCapsuleQueryWords = 10;
+
+// The tokens of a query after its letter: the sphere's centre / the capsule's first end, the sphere's radius / the
+// capsule's second end, the capsule's radius
+constexpr size_t kQueryFirstAt = 1;
+constexpr size_t kQuerySecondAt = 5;
+constexpr size_t kCapsuleRadiusAt = 9;
+
+// The cast's motion after the query: <dir: 3 floats> <length>
+constexpr size_t kMotionLengthAt = 3;
+constexpr size_t kMotionWords = 4;
+
+// `row <invH> <pen> <n2> <n3> <slot> ...`
+constexpr size_t kRowInverseStepAt = 1;
+constexpr size_t kRowPenetrationAt = 2;
+constexpr size_t kRowSlotAt = 5;
+constexpr size_t kRowBodyAt = 6;
+
+// After the bar of a row case: <n2'> <n3'> <slot'> (the next lambda block), then the words
+constexpr size_t kAfterBarSlotAt = 3;
+constexpr size_t kAfterBarWordsAt = 4;
+
+// The kind word of a moving rigid body in a row case (Body::kRigid); the static one is 1
+constexpr unsigned long kRigidBodyKind = 0x8002;
+
+// `ctor <fa16> <fb16> <P4 N4 d firstIsA hitMoves> | ...`
+constexpr size_t kCtorFrameAAt = 1;
+constexpr size_t kCtorFrameBAt = 17;
+constexpr size_t kCtorPointAt = 33;
+constexpr size_t kCtorNormalAt = 37;
+constexpr size_t kCtorDistanceAt = 41;
+constexpr size_t kCtorFirstIsAAt = 42;
+constexpr size_t kCtorHitMovesAt = 43;
+constexpr size_t kCtorWordsAt = 45;
+
+// `rt <triangle> ...` and `rxt <triangle> <box> ...`
+constexpr size_t kTriangleAt = 1;
+
+// `rx <s R | c H R | b hx hy hz> <box> ...`: the shape's letter, then its numbers
+constexpr size_t kBoxCastShapeAt = 2;
+
+// `rh <N> <N points> ...` and `rhx <N> <N points> <box> ...`
+constexpr size_t kHullCountAt = 1;
+constexpr size_t kHullPointsAt = 2;
+
+// The hull's tolerance (0.03f), the one the exe's quickhull is built with (0x8F5BC0, tools/motion_hull_golden.py)
+constexpr f32 kHullTolerance = std::bit_cast<f32>(0x3CF5C28Fu);
+
+// `rd <frame> <he3> <dir3> <length> <shape frame> | <31 words> <31 words>`
+constexpr size_t kDescriptorFrameAt = 1;
+constexpr size_t kDescriptorHalfExtentsAt = 17;
+constexpr size_t kDescriptorDirectionAt = 20;
+constexpr size_t kDescriptorLengthAt = 23;
+constexpr size_t kDescriptorShapeFrameAt = 24;
+constexpr size_t kDescriptorWordsAt = 41;
+
+// The box descriptor's words, from the record's +0x68 (0x87CD10): dir, length, the axes, the centre, the half
+// extents, the box's min and max
+constexpr size_t kBoxDescriptorWords = 31;
+constexpr size_t kBoxDescriptorDirectionWord = 0;
+constexpr size_t kBoxDescriptorLengthWord = 3;
+constexpr size_t kBoxDescriptorAxisXWord = 6;
+constexpr size_t kBoxDescriptorAxisYWord = 10;
+constexpr size_t kBoxDescriptorAxisZWord = 14;
+constexpr size_t kBoxDescriptorCentreWord = 18;
+constexpr size_t kBoxDescriptorHalfExtentsWord = 22;
+constexpr size_t kBoxDescriptorMinWord = 25;
+constexpr size_t kBoxDescriptorMaxWord = 28;
+
+// `pass <h> <v3> <body frame> <n> n x (shape record) | <count> then per query ...`
+constexpr size_t kPassStepAt = 1;
+constexpr size_t kPassVelocityAt = 2;
+constexpr size_t kPassFrameAt = 5;
+constexpr size_t kPassShapeCountAt = 21;
+constexpr size_t kPassShapesAt = 22;
+
+// One shape of a pass case: <s|c|b> <p3> <has local> <local: 16 floats> <flag 0x10> <group lo hi> <rules lo hi>
+// <local group> <local rules> <material masks: 4 words>
+constexpr size_t kShapeRecordWords = 32;
+constexpr size_t kShapeParametersAt = 1;
+constexpr size_t kShapeHasLocalAt = 4;
+constexpr size_t kShapeLocalAt = 5;
+constexpr size_t kShapeFlag10At = 21;
+constexpr size_t kShapeGroupAt = 22;
+constexpr size_t kShapeRulesAt = 24;
+constexpr size_t kShapeLocalGroupAt = 26;
+constexpr size_t kShapeLocalRulesAt = 27;
+constexpr size_t kShapeMaterialGroupAt = 28;
+constexpr size_t kShapeMaterialRulesAt = 30;
+
+// A 64-bit mask is written as two 32-bit hex words, low first
+constexpr int kHighWordShift = 32;
+
+// A body's index shares a word with its partner's in a row (low half, high half)
+constexpr int kHighHalfShift = 16;
+
+// One query of a pass case's answer: the letter, the 16-word filter block, the descriptor's words
+constexpr size_t kFilterBlockWords = 16;
+constexpr size_t kQueryFilterAt = 1;
+constexpr size_t kQueryDescriptorAt = 17;
+
+// The filter block (0x90E760 copies it to the query's record +0x10): +0 the flags, +8 / +0x10 the group and rules,
+// +0x18 / +0x1C the local ones, +0x20 the cast material's group and rules
+constexpr u32 kFilterFlags = 0x80000004u;  // the groups' rules in place of the query flags (ContactQueries.h)
+constexpr size_t kFilterFlagsWord = 0;
+constexpr size_t kFilterGroupWord = 2;
+constexpr size_t kFilterRulesWord = 4;
+constexpr size_t kFilterLocalGroupWord = 6;
+constexpr size_t kFilterLocalRulesWord = 7;
+constexpr size_t kFilterMaterialGroupWord = 8;
+constexpr size_t kFilterMaterialRulesWord = 10;
+
+// The descriptors of the three queries as the pass case lists them (the words from the record's +0x08): the sphere's
+// (0x90E250), the capsule's (0x90E1A0) and the box's (0x90E0F0)
+constexpr size_t kSphereDescriptorWords = 16;
+constexpr size_t kSphereDirectionWord = 2;
+constexpr size_t kSphereLengthWord = 5;
+constexpr size_t kSphereRadiusWord = 6;
+constexpr size_t kSphereCentreWord = 7;
+constexpr size_t kSphereMinWord = 10;
+constexpr size_t kSphereMaxWord = 13;
+
+constexpr size_t kCapsuleDescriptorWords = 20;
+constexpr size_t kCapsuleDirectionWord = 2;
+constexpr size_t kCapsuleLengthWord = 5;
+constexpr size_t kCapsuleCentreWord = 6;
+constexpr size_t kCapsuleAxisWord = 9;
+constexpr size_t kCapsuleHalfLengthWord = 12;
+constexpr size_t kCapsuleRadiusWord = 13;
+constexpr size_t kCapsuleMinWord = 14;
+constexpr size_t kCapsuleMaxWord = 17;
+
+constexpr size_t kBoxQueryDescriptorWords = 34;
+constexpr size_t kBoxQueryDirectionWord = 2;
+constexpr size_t kBoxQueryLengthWord = 5;
+constexpr size_t kBoxQueryAxisXWord = 8;
+constexpr size_t kBoxQueryAxisYWord = 12;
+constexpr size_t kBoxQueryAxisZWord = 16;
+constexpr size_t kBoxQueryCentreWord = 20;
+constexpr size_t kBoxQueryHalfExtentsWord = 24;
+constexpr size_t kBoxQueryMinWord = 27;
+constexpr size_t kBoxQueryMaxWord = 30;
+
+// ---- Reading the numbers ----
+
+u32 bitsOfHex(const std::string& hex) { return u32(std::strtoul(hex.c_str(), nullptr, kBaseHex)); }
+
+f32 floatOfHex(const std::string& hex) { return std::bit_cast<f32>(bitsOfHex(hex)); }
+
+u32 bitsOfFloat(f32 value) { return std::bit_cast<u32>(value); }
+
+MotionLibrary::Transform readTransform(const Tokens& tokens, size_t at) {
+    auto readAxis = [&](size_t offset) {
+        return MotionLibrary::Vec3{floatOfHex(tokens[at + offset]), floatOfHex(tokens[at + offset + 1]),
+                                   floatOfHex(tokens[at + offset + 2])};
     };
-    LyN::MotionLibrary::Transform f;
-    f.x = v(0), f.y = v(4), f.z = v(8), f.t = v(12);
-    return f;
+
+    MotionLibrary::Transform transform;
+    transform.x = readAxis(0);
+    transform.y = readAxis(kVectorWords);
+    transform.z = readAxis(2 * kVectorWords);
+    transform.t = readAxis(3 * kVectorWords);
+
+    return transform;
 }
 
-LyN::MotionLibrary::V4 readV4(const Tokens& t, size_t at) {
-    return {asFloat(t[at]), asFloat(t[at + 1]), asFloat(t[at + 2]), asFloat(t[at + 3])};
+MotionLibrary::V4 readV4(const Tokens& tokens, size_t at) {
+    return {floatOfHex(tokens[at]), floatOfHex(tokens[at + 1]), floatOfHex(tokens[at + 2]), floatOfHex(tokens[at + 3])};
 }
 
-LyN::MotionLibrary::Vec3 readVec3(const Tokens& t, size_t at) {
-    return {asFloat(t[at]), asFloat(t[at + 1]), asFloat(t[at + 2])};
+MotionLibrary::Vec3 readVec3(const Tokens& tokens, size_t at) {
+    return {floatOfHex(tokens[at]), floatOfHex(tokens[at + 1]), floatOfHex(tokens[at + 2])};
 }
 
 // The expected words after the bar, 'XXXXXXXX' where the exe left its fill. Compares the engine's
 // words with the expected ones, skipping the fill; returns the number of differing words
-size_t compare(const char* what, size_t line, const Tokens& expected, size_t from, const std::vector<u32>& got) {
-    size_t bad = 0;
+size_t compareWords(const char* what, size_t lineNumber, const Tokens& expected, size_t from,
+                    const std::vector<u32>& got) {
+    size_t differing = 0;
     for (size_t i = 0; i < got.size() && from + i < expected.size(); i++) {
-        if (expected[from + i] == "XXXXXXXX") continue;
-        if (bitsOf(expected[from + i]) == got[i]) continue;
-        if (bad++ < 3)
-            std::printf("  %s line %zu word %zu: engine %08X exe %s\n", what, line, i, got[i],
+        if (expected[from + i] == kUnwrittenWord) continue;
+        if (bitsOfHex(expected[from + i]) == got[i]) continue;
+        if (differing++ < 3)
+            std::printf("  %s line %zu word %zu: engine %08X exe %s\n", what, lineNumber, i, got[i],
                         expected[from + i].c_str());
     }
 
-    return bad;
+    return differing;
 }
 
-std::vector<u32> words(std::initializer_list<LyN::MotionLibrary::V4> vs) {
-    std::vector<u32> w;
-    for (const LyN::MotionLibrary::V4& v : vs) w.insert(w.end(), {bits(v.x), bits(v.y), bits(v.z), bits(v.w)});
-    return w;
+std::vector<u32> wordsOf(std::initializer_list<MotionLibrary::V4> vectors) {
+    std::vector<u32> words;
+    for (const MotionLibrary::V4& vector : vectors)
+        words.insert(words.end(),
+                     {bitsOfFloat(vector.x), bitsOfFloat(vector.y), bitsOfFloat(vector.z), bitsOfFloat(vector.w)});
+
+    return words;
 }
 
-void setBody(LyN::MotionLibrary::Body& b, const LyN::MotionLibrary::Transform& t) { b.setTransform(t); }
+void setBody(MotionLibrary::Body& body, const MotionLibrary::Transform& transform) { body.setTransform(transform); }
 
 // row <invH> <pen> <n2> <n3> <slot> <A: slot frame16 com4 v4 w4> <B: kind slot frame16 com4 v4 w4> <pA4 pB4 n4> | ...
-size_t checkRow(const Tokens& t, size_t line) {
-    const f32 invH = asFloat(t[1]), pen = asFloat(t[2]);
-    const u32 slot0 = u32(std::strtoul(t[5].c_str(), nullptr, 10));
-    size_t i = 6;
-    LyN::MotionLibrary::RigidBody a;
+size_t checkRow(const Tokens& tokens, size_t lineNumber) {
+    const f32 inverseStep = floatOfHex(tokens[kRowInverseStepAt]);
+    const f32 penetration = floatOfHex(tokens[kRowPenetrationAt]);
+    const u32 firstSlot = u32(std::strtoul(tokens[kRowSlotAt].c_str(), nullptr, kBaseDecimal));
+    size_t at = kRowBodyAt;
+    MotionLibrary::RigidBody bodyA;
 
-    a.islandSlot = u16(std::strtoul(t[i++].c_str(), nullptr, 10));
-    setBody(a, readTransform(t, i));
-    i += 16;
-    a.setLocalCenterOfMass(readVec3(t, i));
-    i += 4;
-    a.linearVelocity = readVec3(t, i);
-    i += 4;
-    a.angularVelocity = readVec3(t, i);
-    i += 4;
-    const bool bMoves = std::strtoul(t[i++].c_str(), nullptr, 16) == 0x8002;
-    const u16 slotB = u16(std::strtoul(t[i++].c_str(), nullptr, 10));
-    std::unique_ptr<LyN::MotionLibrary::Body> b;
+    bodyA.islandSlot = u16(std::strtoul(tokens[at++].c_str(), nullptr, kBaseDecimal));
+    setBody(bodyA, readTransform(tokens, at));
+    at += kTransformWords;
+    bodyA.setLocalCenterOfMass(readVec3(tokens, at));
+    at += kVectorWords;
+    bodyA.linearVelocity = readVec3(tokens, at);
+    at += kVectorWords;
+    bodyA.angularVelocity = readVec3(tokens, at);
+    at += kVectorWords;
+    const bool bodyBMoves = std::strtoul(tokens[at++].c_str(), nullptr, kBaseHex) == kRigidBodyKind;
+    const u16 slotB = u16(std::strtoul(tokens[at++].c_str(), nullptr, kBaseDecimal));
+    std::unique_ptr<MotionLibrary::Body> bodyB;
 
-    if (bMoves)
-        b = std::make_unique<LyN::MotionLibrary::RigidBody>();
+    if (bodyBMoves)
+        bodyB = std::make_unique<MotionLibrary::RigidBody>();
     else
-        b = std::make_unique<LyN::MotionLibrary::Body>(LyN::MotionLibrary::Body::kStatic);
-    b->islandSlot = slotB;
-    setBody(*b, readTransform(t, i));
-    i += 16;
-    LyN::MotionLibrary::V4 pA, pB, n;
-    if (bMoves) {
-        auto& rb = static_cast<LyN::MotionLibrary::RigidBody&>(*b);
-        rb.setLocalCenterOfMass(readVec3(t, i));
-        i += 4;
-        rb.linearVelocity = readVec3(t, i);
-        i += 4;
-        rb.angularVelocity = readVec3(t, i);
-        i += 4;
+        bodyB = std::make_unique<MotionLibrary::Body>(MotionLibrary::Body::kStatic);
+    bodyB->islandSlot = slotB;
+    setBody(*bodyB, readTransform(tokens, at));
+    at += kTransformWords;
+    MotionLibrary::V4 pointA, pointB, normal;
+    if (bodyBMoves) {
+        auto& rigidB = static_cast<MotionLibrary::RigidBody&>(*bodyB);
+        rigidB.setLocalCenterOfMass(readVec3(tokens, at));
+        at += kVectorWords;
+        rigidB.linearVelocity = readVec3(tokens, at);
+        at += kVectorWords;
+        rigidB.angularVelocity = readVec3(tokens, at);
+        at += kVectorWords;
     } else {
-        i += 12;
+        at += 3 * kVectorWords;  // a static body's centre of mass and velocities are not in the line
     }
 
-    pA = readV4(t, i);
-    pB = readV4(t, i + 4);
-    n = readV4(t, i + 8);
-    i += 12;
+    pointA = readV4(tokens, at);
+    pointB = readV4(tokens, at + kVectorWords);
+    normal = readV4(tokens, at + 2 * kVectorWords);
+    at += 3 * kVectorWords;
 
     // after the bar: the counters and the row
-    const size_t bar = i;
-    LyN::MotionLibrary::CcdConstraint c(a, *b, {0, 0, 0}, {0, 0, 1}, 0.0f);
-    if (c.bodyA != &a) {
-        std::printf("  row line %zu: the pair is not in the pass' order\n", line);
+    const size_t bar = at;
+    MotionLibrary::CcdConstraint constraint(bodyA, *bodyB, {0, 0, 0}, {0, 0, 1}, 0.0f);
+    if (constraint.bodyA != &bodyA) {
+        std::printf("  row line %zu: the pair is not in the pass' order\n", lineNumber);
         return 1;
     }
 
-    c.pointA = pA;
-    c.pointB = pB;
-    c.normal = n;
-    LyN::MotionLibrary::SolverState s;
-    s.nextSlot = slot0;
-    s.lambda.resize(slot0);
-    LyN::MotionLibrary::SolverRows rows;
-    LyN::MotionLibrary::JointRowContext jc{s, rows, invH, 1.0f / invH, LyN::MotionLibrary::V4::splat(0.4f), pen};
-    c.setupRows(jc);
-    size_t bad = 0;
+    constraint.pointA = pointA;
+    constraint.pointB = pointB;
+    constraint.normal = normal;
+    MotionLibrary::SolverState solverState;
+    solverState.nextSlot = firstSlot;
+    solverState.lambda.resize(firstSlot);
+    MotionLibrary::SolverRows rows;
+
+    // 0.4f: the joints' factor of the velocity pass (JointRowContext)
+    MotionLibrary::JointRowContext context{
+        solverState, rows, inverseStep, 1.0f / inverseStep, MotionLibrary::V4::splat(0.4f), penetration};
+    constraint.setupRows(context);
+    size_t differing = 0;
     std::vector<u32> got;
 
-    if (bMoves) {
-        const LyN::MotionLibrary::NormalRow2& r = rows.ccd2.front();
-        got = {u32(r.body) | (u32(r.other) << 16), r.slot, 0, 0};
-        const auto w1 = words({r.bias, r.jl, r.jaA, LyN::MotionLibrary::V4{}, LyN::MotionLibrary::V4{}, r.jaB});
-        got.insert(got.end(), w1.begin(), w1.begin() + 4);   // +0x10 bias
-        got.insert(got.end(), w1.begin() + 4, w1.begin() + 8);   // +0x20 Jl
-        got.insert(got.end(), w1.begin() + 8, w1.begin() + 12);  // +0x30 JaA
-        got.insert(got.end(), 4, 0u);                            // +0x40 (the effective mass, made later)
-        got.insert(got.end(), {r.patch ? 1u : 0u, 0u, 0u, 0u});  // +0x50 the patch pointer, +0x54
-        got.insert(got.end(), w1.begin() + 20, w1.begin() + 24);  // +0x60 JaB
+    if (bodyBMoves) {
+        const MotionLibrary::NormalRow2& row = rows.ccd2.front();
+        got = {u32(row.body) | (u32(row.other) << kHighHalfShift), row.slot, 0, 0};
+        const auto rowWords = wordsOf({row.bias, row.jl, row.jaA, MotionLibrary::V4{}, MotionLibrary::V4{}, row.jaB});
+        got.insert(got.end(), rowWords.begin(), rowWords.begin() + kVectorWords);                      // +0x10 bias
+        got.insert(got.end(), rowWords.begin() + kVectorWords, rowWords.begin() + 2 * kVectorWords);   // +0x20 Jl
+        got.insert(got.end(), rowWords.begin() + 2 * kVectorWords, rowWords.begin() + 3 * kVectorWords);  // +0x30 JaA
+        got.insert(got.end(), kVectorWords, 0u);  // +0x40 (the effective mass, made later)
+        got.insert(got.end(), {row.patch ? 1u : 0u, 0u, 0u, 0u});  // +0x50 the patch pointer, +0x54
+        got.insert(got.end(), rowWords.begin() + 5 * kVectorWords, rowWords.begin() + 6 * kVectorWords);  // +0x60 JaB
     } else {
-        const LyN::MotionLibrary::NormalRow& r = rows.ccd.front();
-        got = {u32(r.body) | (u32(r.other) << 16), r.slot, 0, 0};
-        const auto w1 = words({r.bias, r.jl, r.ja});
-        got.insert(got.end(), w1.begin(), w1.end());
-        got.insert(got.end(), 4, 0u);
-        got.insert(got.end(), {r.patch ? 1u : 0u, 0u, 0u, 0u});
+        const MotionLibrary::NormalRow& row = rows.ccd.front();
+        got = {u32(row.body) | (u32(row.other) << kHighHalfShift), row.slot, 0, 0};
+        const auto rowWords = wordsOf({row.bias, row.jl, row.ja});
+        got.insert(got.end(), rowWords.begin(), rowWords.end());
+        got.insert(got.end(), kVectorWords, 0u);
+        got.insert(got.end(), {row.patch ? 1u : 0u, 0u, 0u, 0u});
     }
 
     // t[bar] is the bar, then n2', n3', slot' (the next λ block), the words
-    if (std::strtoul(t[bar + 3].c_str(), nullptr, 10) != s.nextSlot) bad++;
-    bad += compare("row", line, t, bar + 4, got);
-    return bad;
+    if (std::strtoul(tokens[bar + kAfterBarSlotAt].c_str(), nullptr, kBaseDecimal) != solverState.nextSlot) differing++;
+    differing += compareWords("row", lineNumber, tokens, bar + kAfterBarWordsAt, got);
+    return differing;
 }
 
 // ctor <fa16> <fb16> <P4 N4 d firstIsA hitMoves> | <pA4> <pB4> <n4>
-size_t checkCtor(const Tokens& t, size_t line) {
-    const LyN::MotionLibrary::Transform fa = readTransform(t, 1), fb = readTransform(t, 17);
-    const LyN::MotionLibrary::Vec3 P = readVec3(t, 33), N = readVec3(t, 37);
-    const f32 d = asFloat(t[41]);
-    const bool firstIsA = t[42] == "1", hitMoves = t[43] == "1";
+size_t checkCtor(const Tokens& tokens, size_t lineNumber) {
+    const MotionLibrary::Transform frameA = readTransform(tokens, kCtorFrameAAt);
+    const MotionLibrary::Transform frameB = readTransform(tokens, kCtorFrameBAt);
+    const MotionLibrary::Vec3 point = readVec3(tokens, kCtorPointAt);
+    const MotionLibrary::Vec3 normal = readVec3(tokens, kCtorNormalAt);
+    const f32 distance = floatOfHex(tokens[kCtorDistanceAt]);
+    const bool firstIsA = tokens[kCtorFirstIsAAt] == "1";
+    const bool hitMoves = tokens[kCtorHitMovesAt] == "1";
 
     // The bodies' serials are their creation order: the lower is the pair's A when both move
-    std::unique_ptr<LyN::MotionLibrary::Body> hit, body;
-    auto makeHit = [&] {
-        hit = hitMoves ? std::unique_ptr<LyN::MotionLibrary::Body>(new LyN::MotionLibrary::RigidBody())
-                       : std::make_unique<LyN::MotionLibrary::Body>(LyN::MotionLibrary::Body::kStatic);
+    std::unique_ptr<MotionLibrary::Body> hitBody, castBody;
+    auto makeHitBody = [&] {
+        hitBody = hitMoves ? std::unique_ptr<MotionLibrary::Body>(new MotionLibrary::RigidBody())
+                           : std::make_unique<MotionLibrary::Body>(MotionLibrary::Body::kStatic);
     };
 
     if (firstIsA) {
-        body = std::make_unique<LyN::MotionLibrary::RigidBody>();
-        makeHit();
+        castBody = std::make_unique<MotionLibrary::RigidBody>();
+        makeHitBody();
     } else {
-        makeHit();
-        body = std::make_unique<LyN::MotionLibrary::RigidBody>();
+        makeHitBody();
+        castBody = std::make_unique<MotionLibrary::RigidBody>();
     }
 
-    body->setTransform(fa);
-    hit->setTransform(fb);
-    LyN::MotionLibrary::CcdConstraint c(*body, *hit, P, N, d);
-    const std::vector<u32> got = words({c.pointA, c.pointB, c.normal});
+    castBody->setTransform(frameA);
+    hitBody->setTransform(frameB);
+    MotionLibrary::CcdConstraint constraint(*castBody, *hitBody, point, normal, distance);
+    const std::vector<u32> got = wordsOf({constraint.pointA, constraint.pointB, constraint.normal});
 
-    return compare("ctor", line, t, 45, got);
+    return compareWords("ctor", lineNumber, tokens, kCtorWordsAt, got);
 }
 
+// The cast's motion at tokens[at]: <dir: 3 floats> <length>
+MotionLibrary::CastMotion readCastMotion(const Tokens& tokens, size_t at) {
+    const MotionLibrary::CastMotion motion{
+        MotionLibrary::V4{floatOfHex(tokens[at]), floatOfHex(tokens[at + 1]), floatOfHex(tokens[at + 2]), 0.0f},
+        floatOfHex(tokens[at + kMotionLengthAt])};
+    return motion;
+}
+
+// The engine's contacts as the twelve words the case lists them in
+std::vector<u32> contactWords(const MotionLibrary::Contact& contact) {
+    return {bitsOfFloat(contact.normal.x), bitsOfFloat(contact.normal.y),
+            bitsOfFloat(contact.normal.z), bitsOfFloat(contact.separation),
+            bitsOfFloat(contact.pointA.x), bitsOfFloat(contact.pointA.y),
+            bitsOfFloat(contact.pointA.z), 0,
+            bitsOfFloat(contact.pointB.x), bitsOfFloat(contact.pointB.y),
+            bitsOfFloat(contact.pointB.z), 0};
+}
+
+// (checkContact and checkTriangle keep their own copy of compareContacts' loop: calling compareContacts from them
+// makes the compiler inline it into motionCcdCheck differently, which changes that function's code)
 // rs/rc/rb <target params> <s c4 r | c p0 p1 r> <dir3 length> | <count> <12 words per contact>
-size_t checkContact(const Tokens& t, size_t line) {
-    size_t i = 1;
-    std::unique_ptr<LyN::MotionLibrary::Shape> target;
-    if (t[0] == "rs") {
-        target = std::make_unique<LyN::MotionLibrary::ShapeSphere>(asFloat(t[i]));
-        i += 1;
-    } else if (t[0] == "rc") {
-        target = std::make_unique<LyN::MotionLibrary::ShapeCapsule>(asFloat(t[i]), asFloat(t[i + 1]));
-        i += 2;
+size_t checkContact(const Tokens& tokens, size_t lineNumber) {
+    size_t at = 1;
+    std::unique_ptr<MotionLibrary::Shape> target;
+    if (tokens[0] == "rs") {
+        target = std::make_unique<MotionLibrary::ShapeSphere>(floatOfHex(tokens[at]));
+        at += 1;
+    } else if (tokens[0] == "rc") {
+        target = std::make_unique<MotionLibrary::ShapeCapsule>(floatOfHex(tokens[at]), floatOfHex(tokens[at + 1]));
+        at += 2;
     } else {
-        target = std::make_unique<LyN::MotionLibrary::ShapeBox>(
-            LyN::MotionLibrary::Vec3{asFloat(t[i]), asFloat(t[i + 1]), asFloat(t[i + 2])});
-        i += 3;
+        target = std::make_unique<MotionLibrary::ShapeBox>(
+            MotionLibrary::Vec3{floatOfHex(tokens[at]), floatOfHex(tokens[at + 1]), floatOfHex(tokens[at + 2])});
+        at += 3;
     }
 
-    const bool sphere = t[i] == "s";
-    const size_t queryAt = i;
-    i += sphere ? 6 : 10;
-    const LyN::MotionLibrary::CastMotion motion{
-        LyN::MotionLibrary::V4{asFloat(t[i]), asFloat(t[i + 1]), asFloat(t[i + 2]), 0.0f}, asFloat(t[i + 3])};
-    i += 4;
-    std::vector<LyN::MotionLibrary::Contact> out;
+    const bool sphere = tokens[at] == "s";
+    const size_t queryAt = at;
+    at += sphere ? kSphereQueryWords : kCapsuleQueryWords;
+    const MotionLibrary::CastMotion motion = readCastMotion(tokens, at);
+    at += kMotionWords;
+    std::vector<MotionLibrary::Contact> contacts;
     if (sphere)
-        LyN::MotionLibrary::contactsSphere(*target, readV4(t, queryAt + 1), asFloat(t[queryAt + 5]), motion, out);
+        MotionLibrary::contactsSphere(*target, readV4(tokens, queryAt + kQueryFirstAt),
+                                      floatOfHex(tokens[queryAt + kQuerySecondAt]), motion, contacts);
     else
-        LyN::MotionLibrary::contactsCapsule(*target, readV4(t, queryAt + 1), readV4(t, queryAt + 5),
-                                            asFloat(t[queryAt + 9]), motion, out);
+        MotionLibrary::contactsCapsule(*target, readV4(tokens, queryAt + kQueryFirstAt),
+                                       readV4(tokens, queryAt + kQuerySecondAt),
+                                       floatOfHex(tokens[queryAt + kCapsuleRadiusAt]), motion, contacts);
 
     // t[i] is the bar, then the count and the words
-    const size_t count = std::strtoul(t[i + 1].c_str(), nullptr, 10);
-    if (count != out.size()) {
-        std::printf("  %s line %zu: engine %zu contacts, exe %zu\n", t[0].c_str(), line, out.size(), count);
+    const size_t count = std::strtoul(tokens[at + 1].c_str(), nullptr, kBaseDecimal);
+    if (count != contacts.size()) {
+        std::printf("  %s line %zu: engine %zu contacts, exe %zu\n", tokens[0].c_str(), lineNumber, contacts.size(),
+                    count);
         return 1;
     }
 
-    size_t bad = 0;
-    for (size_t k = 0; k < out.size(); k++) {
-        const LyN::MotionLibrary::Contact& c = out[k];
-        const std::vector<u32> got = {bits(c.normal.x), bits(c.normal.y), bits(c.normal.z), bits(c.separation),
-                                      bits(c.pointA.x), bits(c.pointA.y), bits(c.pointA.z), 0,
-                                      bits(c.pointB.x), bits(c.pointB.y), bits(c.pointB.z), 0};
+    size_t differing = 0;
+    for (size_t k = 0; k < contacts.size(); k++) {
+        const MotionLibrary::Contact& contact = contacts[k];
+        const std::vector<u32> got = contactWords(contact);
 
-        bad += compare(t[0].c_str(), line, t, i + 2 + 12 * k, got);
+        differing += compareWords(tokens[0].c_str(), lineNumber, tokens, at + 2 + kContactWords * k, got);
     }
 
-    return bad;
+    return differing;
 }
 
 // rt <v0 v1 v2: 12 floats> <s c4 r | c p0 p1 r> <dir3 length> | <count> <12 words per contact>
-size_t checkTriangle(const Tokens& t, size_t line) {
-    const LyN::MotionLibrary::V4 tri[3] = {readV4(t, 1), readV4(t, 5), readV4(t, 9)};
-    size_t i = 13;
-    const bool sphere = t[i] == "s";
-    const size_t queryAt = i;
+size_t checkTriangle(const Tokens& tokens, size_t lineNumber) {
+    const MotionLibrary::V4 triangle[3] = {readV4(tokens, kTriangleAt), readV4(tokens, kTriangleAt + kVectorWords),
+                                           readV4(tokens, kTriangleAt + 2 * kVectorWords)};
+    size_t at = kTriangleAt + kTriangleWords;
+    const bool sphere = tokens[at] == "s";
+    const size_t queryAt = at;
 
-    i += sphere ? 6 : 10;
-    const LyN::MotionLibrary::CastMotion motion{
-        LyN::MotionLibrary::V4{asFloat(t[i]), asFloat(t[i + 1]), asFloat(t[i + 2]), 0.0f}, asFloat(t[i + 3])};
-    i += 4;
-    std::vector<LyN::MotionLibrary::Contact> out;
+    at += sphere ? kSphereQueryWords : kCapsuleQueryWords;
+    const MotionLibrary::CastMotion motion = readCastMotion(tokens, at);
+    at += kMotionWords;
+    std::vector<MotionLibrary::Contact> contacts;
     if (sphere)
-        LyN::MotionLibrary::contactsSphereTriangle(tri, readV4(t, queryAt + 1), asFloat(t[queryAt + 5]), motion, out);
+        MotionLibrary::contactsSphereTriangle(triangle, readV4(tokens, queryAt + kQueryFirstAt),
+                                              floatOfHex(tokens[queryAt + kQuerySecondAt]), motion, contacts);
     else
-        LyN::MotionLibrary::contactsCapsuleTriangle(tri, readV4(t, queryAt + 1), readV4(t, queryAt + 5),
-                                                    asFloat(t[queryAt + 9]), motion, out);
-    const size_t count = std::strtoul(t[i + 1].c_str(), nullptr, 10);
-    if (count != out.size()) {
-        std::printf("  rt line %zu: engine %zu contacts, exe %zu\n", line, out.size(), count);
+        MotionLibrary::contactsCapsuleTriangle(triangle, readV4(tokens, queryAt + kQueryFirstAt),
+                                               readV4(tokens, queryAt + kQuerySecondAt),
+                                               floatOfHex(tokens[queryAt + kCapsuleRadiusAt]), motion, contacts);
+    const size_t count = std::strtoul(tokens[at + 1].c_str(), nullptr, kBaseDecimal);
+    if (count != contacts.size()) {
+        std::printf("  rt line %zu: engine %zu contacts, exe %zu\n", lineNumber, contacts.size(), count);
         return 1;
     }
 
-    size_t bad = 0;
-    for (size_t k = 0; k < out.size(); k++) {
-        const LyN::MotionLibrary::Contact& c = out[k];
-        const std::vector<u32> got = {bits(c.normal.x), bits(c.normal.y), bits(c.normal.z), bits(c.separation),
-                                      bits(c.pointA.x), bits(c.pointA.y), bits(c.pointA.z), 0,
-                                      bits(c.pointB.x), bits(c.pointB.y), bits(c.pointB.z), 0};
+    size_t differing = 0;
+    for (size_t k = 0; k < contacts.size(); k++) {
+        const MotionLibrary::Contact& contact = contacts[k];
+        const std::vector<u32> got = contactWords(contact);
 
-        bad += compare("rt", line, t, i + 2 + 12 * k, got);
+        differing += compareWords("rt", lineNumber, tokens, at + 2 + kContactWords * k, got);
     }
 
-    return bad;
+    return differing;
 }
 
 // The contacts after the bar (the count, then 12 words per contact) against the engine's
-size_t compareContacts(const char* what, size_t line, const Tokens& t, size_t bar,
-                       const std::vector<LyN::MotionLibrary::Contact>& out) {
-    const size_t count = std::strtoul(t[bar + 1].c_str(), nullptr, 10);
-    if (count != out.size()) {
-        std::printf("  %s line %zu: engine %zu contacts, exe %zu\n", what, line, out.size(), count);
+size_t compareContacts(const char* what, size_t lineNumber, const Tokens& tokens, size_t bar,
+                       const std::vector<MotionLibrary::Contact>& contacts) {
+    const size_t count = std::strtoul(tokens[bar + 1].c_str(), nullptr, kBaseDecimal);
+    if (count != contacts.size()) {
+        std::printf("  %s line %zu: engine %zu contacts, exe %zu\n", what, lineNumber, contacts.size(), count);
         return 1;
     }
 
-    size_t bad = 0;
-    for (size_t k = 0; k < out.size(); k++) {
-        const LyN::MotionLibrary::Contact& c = out[k];
-        const std::vector<u32> got = {bits(c.normal.x), bits(c.normal.y), bits(c.normal.z), bits(c.separation),
-                                      bits(c.pointA.x), bits(c.pointA.y), bits(c.pointA.z), 0,
-                                      bits(c.pointB.x), bits(c.pointB.y), bits(c.pointB.z), 0};
+    size_t differing = 0;
+    for (size_t k = 0; k < contacts.size(); k++) {
+        const MotionLibrary::Contact& contact = contacts[k];
+        const std::vector<u32> got = contactWords(contact);
 
-        bad += compare(what, line, t, bar + 2 + 12 * k, got);
+        differing += compareWords(what, lineNumber, tokens, bar + 2 + kContactWords * k, got);
     }
 
-    return bad;
+    return differing;
 }
 
 // The box cast's five vectors at t[at]: the axes, the centre, the half extents (20 floats)
-LyN::MotionLibrary::BoxCast readBoxCast(const Tokens& t, size_t at) {
-    return {readV4(t, at), readV4(t, at + 4), readV4(t, at + 8), readV4(t, at + 12), readV4(t, at + 16)};
+MotionLibrary::BoxCast readBoxCast(const Tokens& tokens, size_t at) {
+    return {readV4(tokens, at), readV4(tokens, at + kVectorWords), readV4(tokens, at + 2 * kVectorWords),
+            readV4(tokens, at + 3 * kVectorWords), readV4(tokens, at + 4 * kVectorWords)};
 }
 
 // The hull the points at t[at] make (`count` of them: x y z), through the engine's quickhull and shape
-std::unique_ptr<LyN::MotionLibrary::ShapeConvex> readHull(const Tokens& t, size_t at, size_t count) {
-    std::vector<LyN::MotionLibrary::Vec3> pts;
-    for (size_t i = 0; i < count; i++) pts.push_back(readVec3(t, at + 3 * i));
-    return LyN::MotionLibrary::ShapeConvex::build(pts.data(), u32(pts.size()), std::bit_cast<f32>(0x3CF5C28Fu));
+std::unique_ptr<MotionLibrary::ShapeConvex> readHull(const Tokens& tokens, size_t at, size_t count) {
+    std::vector<MotionLibrary::Vec3> points;
+    for (size_t i = 0; i < count; i++) points.push_back(readVec3(tokens, at + kPointWords * i));
+    return MotionLibrary::ShapeConvex::build(points.data(), u32(points.size()), kHullTolerance);
 }
 
 // rx <s R | c H R | b hx hy hz> <box: 20 floats> | <count> <12 words per contact>
-size_t checkBoxCast(const Tokens& t, size_t line) {
-    size_t i = 2;
-    std::unique_ptr<LyN::MotionLibrary::Shape> target;
-    if (t[1] == "s") {
-        target = std::make_unique<LyN::MotionLibrary::ShapeSphere>(asFloat(t[i]));
-        i += 1;
-    } else if (t[1] == "c") {
-        target = std::make_unique<LyN::MotionLibrary::ShapeCapsule>(asFloat(t[i]), asFloat(t[i + 1]));
-        i += 2;
+size_t checkBoxCast(const Tokens& tokens, size_t lineNumber) {
+    size_t at = kBoxCastShapeAt;
+    std::unique_ptr<MotionLibrary::Shape> target;
+    if (tokens[1] == "s") {
+        target = std::make_unique<MotionLibrary::ShapeSphere>(floatOfHex(tokens[at]));
+        at += 1;
+    } else if (tokens[1] == "c") {
+        target = std::make_unique<MotionLibrary::ShapeCapsule>(floatOfHex(tokens[at]), floatOfHex(tokens[at + 1]));
+        at += 2;
     } else {
-        target = std::make_unique<LyN::MotionLibrary::ShapeBox>(readVec3(t, i));
-        i += 3;
+        target = std::make_unique<MotionLibrary::ShapeBox>(readVec3(tokens, at));
+        at += kPointWords;
     }
 
-    const LyN::MotionLibrary::BoxCast box = readBoxCast(t, i);
-    i += 20;
-    std::vector<LyN::MotionLibrary::Contact> out;
-    LyN::MotionLibrary::contactsBox(*target, box, LyN::MotionLibrary::CastMotion{}, out);
+    const MotionLibrary::BoxCast box = readBoxCast(tokens, at);
+    at += kBoxCastWords;
+    std::vector<MotionLibrary::Contact> contacts;
+    MotionLibrary::contactsBox(*target, box, MotionLibrary::CastMotion{}, contacts);
 
-    return compareContacts("rx", line, t, i, out);
+    return compareContacts("rx", lineNumber, tokens, at, contacts);
 }
 
 // rxt <v0 v1 v2: 12 floats> <box: 20 floats> | <count> <12 words per contact>
-size_t checkBoxTriangle(const Tokens& t, size_t line) {
-    const LyN::MotionLibrary::V4 tri[3] = {readV4(t, 1), readV4(t, 5), readV4(t, 9)};
-    const LyN::MotionLibrary::BoxCast box = readBoxCast(t, 13);
-    std::vector<LyN::MotionLibrary::Contact> out;
+size_t checkBoxTriangle(const Tokens& tokens, size_t lineNumber) {
+    const MotionLibrary::V4 triangle[3] = {readV4(tokens, kTriangleAt), readV4(tokens, kTriangleAt + kVectorWords),
+                                           readV4(tokens, kTriangleAt + 2 * kVectorWords)};
+    const MotionLibrary::BoxCast box = readBoxCast(tokens, kTriangleAt + kTriangleWords);
+    std::vector<MotionLibrary::Contact> contacts;
 
-    LyN::MotionLibrary::contactsBoxTriangle(tri, box, LyN::MotionLibrary::CastMotion{}, out);
-    return compareContacts("rxt", line, t, 33, out);
+    MotionLibrary::contactsBoxTriangle(triangle, box, MotionLibrary::CastMotion{}, contacts);
+    return compareContacts("rxt", lineNumber, tokens, kTriangleAt + kTriangleWords + kBoxCastWords, contacts);
 }
 
 // rh <N> <N points> <s c4 r | c p0 p1 r> <dir3 length> | <count> <12 words per contact>: a sphere or a capsule
 // against a convex hull
-size_t checkHullCast(const Tokens& t, size_t line) {
-    const size_t n = std::strtoul(t[1].c_str(), nullptr, 10);
-    const std::unique_ptr<LyN::MotionLibrary::ShapeConvex> hull = readHull(t, 2, n);
+size_t checkHullCast(const Tokens& tokens, size_t lineNumber) {
+    const size_t pointCount = std::strtoul(tokens[kHullCountAt].c_str(), nullptr, kBaseDecimal);
+    const std::unique_ptr<MotionLibrary::ShapeConvex> hull = readHull(tokens, kHullPointsAt, pointCount);
     if (!hull) {
-        std::printf("  rh line %zu: the engine's quickhull fails where the exe's didn't\n", line);
+        std::printf("  rh line %zu: the engine's quickhull fails where the exe's didn't\n", lineNumber);
         return 1;
     }
 
-    size_t i = 2 + 3 * n;
-    const bool sphere = t[i] == "s";
-    const size_t queryAt = i;
+    size_t at = kHullPointsAt + kPointWords * pointCount;
+    const bool sphere = tokens[at] == "s";
+    const size_t queryAt = at;
 
-    i += sphere ? 6 : 10;
-    const LyN::MotionLibrary::CastMotion motion{
-        LyN::MotionLibrary::V4{asFloat(t[i]), asFloat(t[i + 1]), asFloat(t[i + 2]), 0.0f}, asFloat(t[i + 3])};
-    i += 4;
-    std::vector<LyN::MotionLibrary::Contact> out;
+    at += sphere ? kSphereQueryWords : kCapsuleQueryWords;
+    const MotionLibrary::CastMotion motion = readCastMotion(tokens, at);
+    at += kMotionWords;
+    std::vector<MotionLibrary::Contact> contacts;
     if (sphere)
-        LyN::MotionLibrary::contactsSphere(*hull, readV4(t, queryAt + 1), asFloat(t[queryAt + 5]), motion, out);
+        MotionLibrary::contactsSphere(*hull, readV4(tokens, queryAt + kQueryFirstAt),
+                                      floatOfHex(tokens[queryAt + kQuerySecondAt]), motion, contacts);
     else
-        LyN::MotionLibrary::contactsCapsule(*hull, readV4(t, queryAt + 1), readV4(t, queryAt + 5),
-                                            asFloat(t[queryAt + 9]), motion, out);
+        MotionLibrary::contactsCapsule(*hull, readV4(tokens, queryAt + kQueryFirstAt),
+                                       readV4(tokens, queryAt + kQuerySecondAt),
+                                       floatOfHex(tokens[queryAt + kCapsuleRadiusAt]), motion, contacts);
 
-    return compareContacts("rh", line, t, i, out);
+    return compareContacts("rh", lineNumber, tokens, at, contacts);
 }
 
 // rhx <N> <N points> <box: 20 floats> | <count> <12 words per contact>
-size_t checkHullBox(const Tokens& t, size_t line) {
-    const size_t n = std::strtoul(t[1].c_str(), nullptr, 10);
-    const std::unique_ptr<LyN::MotionLibrary::ShapeConvex> hull = readHull(t, 2, n);
+size_t checkHullBox(const Tokens& tokens, size_t lineNumber) {
+    const size_t pointCount = std::strtoul(tokens[kHullCountAt].c_str(), nullptr, kBaseDecimal);
+    const std::unique_ptr<MotionLibrary::ShapeConvex> hull = readHull(tokens, kHullPointsAt, pointCount);
     if (!hull) {
-        std::printf("  rhx line %zu: the engine's quickhull fails where the exe's didn't\n", line);
+        std::printf("  rhx line %zu: the engine's quickhull fails where the exe's didn't\n", lineNumber);
         return 1;
     }
 
-    const size_t i = 2 + 3 * n;
-    std::vector<LyN::MotionLibrary::Contact> out;
-    LyN::MotionLibrary::contactsBox(*hull, readBoxCast(t, i), LyN::MotionLibrary::CastMotion{}, out);
-    return compareContacts("rhx", line, t, i + 20, out);
+    const size_t at = kHullPointsAt + kPointWords * pointCount;
+    std::vector<MotionLibrary::Contact> contacts;
+    MotionLibrary::contactsBox(*hull, readBoxCast(tokens, at), MotionLibrary::CastMotion{}, contacts);
+    return compareContacts("rhx", lineNumber, tokens, at + kBoxCastWords, contacts);
 }
 
 // rd <frame: 16 floats> <he3> <dir3> <length> <shape frame: 16 floats> | <31 words> <31 words>: the box
 // descriptor (0x87CD10) and the same in a shape's frame (0x8E1690), the words from the record's +0x68
-size_t checkBoxDescriptor(const Tokens& t, size_t line) {
-    const LyN::MotionLibrary::Transform frame = readTransform(t, 1);
-    const LyN::MotionLibrary::Vec3 he = readVec3(t, 17), dir = readVec3(t, 20);
-    const f32 length = asFloat(t[23]);
-    const LyN::MotionLibrary::Transform shape = readTransform(t, 24);
+size_t checkBoxDescriptor(const Tokens& tokens, size_t lineNumber) {
+    const MotionLibrary::Transform frame = readTransform(tokens, kDescriptorFrameAt);
+    const MotionLibrary::Vec3 halfExtents = readVec3(tokens, kDescriptorHalfExtentsAt);
+    const MotionLibrary::Vec3 direction = readVec3(tokens, kDescriptorDirectionAt);
+    const f32 length = floatOfHex(tokens[kDescriptorLengthAt]);
+    const MotionLibrary::Transform shapeFrame = readTransform(tokens, kDescriptorShapeFrameAt);
 
-    auto words31 = [](const LyN::MotionLibrary::BoxDescriptor& d) {
-        std::vector<u32> w(31, 0);
-        auto put = [&](size_t at, LyN::MotionLibrary::Vec3 v) {
-            w[at] = bits(v.x), w[at + 1] = bits(v.y), w[at + 2] = bits(v.z);
+    auto descriptorWords = [](const MotionLibrary::BoxDescriptor& descriptor) {
+        std::vector<u32> words(kBoxDescriptorWords, 0);
+        auto putVec3 = [&](size_t at, MotionLibrary::Vec3 vector) {
+            words[at] = bitsOfFloat(vector.x);
+            words[at + 1] = bitsOfFloat(vector.y);
+            words[at + 2] = bitsOfFloat(vector.z);
         };
-        put(0, d.dir);
-        w[3] = bits(d.length);
-        put(6, d.x);
-        put(10, d.y);
-        put(14, d.z);
-        put(18, d.centre);
-        put(22, d.halfExtents);
-        put(25, d.boxMin);
-        put(28, d.boxMax);
 
-        return w;
+        putVec3(kBoxDescriptorDirectionWord, descriptor.dir);
+        words[kBoxDescriptorLengthWord] = bitsOfFloat(descriptor.length);
+        putVec3(kBoxDescriptorAxisXWord, descriptor.x);
+        putVec3(kBoxDescriptorAxisYWord, descriptor.y);
+        putVec3(kBoxDescriptorAxisZWord, descriptor.z);
+        putVec3(kBoxDescriptorCentreWord, descriptor.centre);
+        putVec3(kBoxDescriptorHalfExtentsWord, descriptor.halfExtents);
+        putVec3(kBoxDescriptorMinWord, descriptor.boxMin);
+        putVec3(kBoxDescriptorMaxWord, descriptor.boxMax);
+
+        return words;
     };
 
-    const LyN::MotionLibrary::BoxDescriptor d = LyN::MotionLibrary::boxDescriptor(frame, he, dir, length);
-    size_t bad = compare("rd", line, t, 41, words31(d));
-    bad += compare("rd (in a frame)", line, t, 41 + 31, words31(LyN::MotionLibrary::boxDescriptorIn(d, shape)));
-    return bad;
+    const MotionLibrary::BoxDescriptor descriptor = MotionLibrary::boxDescriptor(frame, halfExtents, direction, length);
+    size_t differing = compareWords("rd", lineNumber, tokens, kDescriptorWordsAt, descriptorWords(descriptor));
+    differing += compareWords("rd (in a frame)", lineNumber, tokens, kDescriptorWordsAt + kBoxDescriptorWords,
+                              descriptorWords(MotionLibrary::boxDescriptorIn(descriptor, shapeFrame)));
+
+    return differing;
 }
 
 // pass <h> <v3> <body frame: 16 floats> <n> n x (<s|c|b> <p3> <has local> <local: 16 floats> <flag 0x10>
 // <group lo hi> <rules lo hi> <local group> <local rules> <material masks: 4 words>) | <count> then per query
 // <s|c|b> <the 16-word filter block> <the descriptor's words>: what 0x90E760 pushes for a body of the CCD set
 // (the walk's gates, the descriptors, the filter blocks), the engine's CcdPass::casts against it
-size_t checkPass(const Tokens& t, size_t line) {
-    const f32 h = asFloat(t[1]);
-    LyN::MotionLibrary::RigidBody rb;
-    rb.setTransform(readTransform(t, 5));
-    rb.linearVelocity = readVec3(t, 2);
-    const size_t n = std::strtoul(t[21].c_str(), nullptr, 10);
-    std::vector<std::unique_ptr<LyN::MotionLibrary::Material>> materials;
-    size_t i = 22;
+size_t checkPass(const Tokens& tokens, size_t lineNumber) {
+    const f32 step = floatOfHex(tokens[kPassStepAt]);
+    MotionLibrary::RigidBody body;
+    body.setTransform(readTransform(tokens, kPassFrameAt));
+    body.linearVelocity = readVec3(tokens, kPassVelocityAt);
+    const size_t shapeCount = std::strtoul(tokens[kPassShapeCountAt].c_str(), nullptr, kBaseDecimal);
+    std::vector<std::unique_ptr<MotionLibrary::Material>> materials;
+    size_t cursor = kPassShapesAt;
 
-    for (size_t k = 0; k < n; k++) {
-        const std::string kind = t[i];
-        std::unique_ptr<LyN::MotionLibrary::Shape> shape;
+    for (size_t k = 0; k < shapeCount; k++) {
+        const std::string kind = tokens[cursor];
+        std::unique_ptr<MotionLibrary::Shape> shape;
         if (kind == "s")
-            shape = std::make_unique<LyN::MotionLibrary::ShapeSphere>(asFloat(t[i + 1]));
+            shape = std::make_unique<MotionLibrary::ShapeSphere>(floatOfHex(tokens[cursor + kShapeParametersAt]));
         else if (kind == "c")
-            shape = std::make_unique<LyN::MotionLibrary::ShapeCapsule>(asFloat(t[i + 1]), asFloat(t[i + 2]));
+            shape = std::make_unique<MotionLibrary::ShapeCapsule>(floatOfHex(tokens[cursor + kShapeParametersAt]),
+                                                                  floatOfHex(tokens[cursor + kShapeParametersAt + 1]));
         else
-            shape = std::make_unique<LyN::MotionLibrary::ShapeBox>(readVec3(t, i + 1));
-        const bool hasLocal = t[i + 4] == "1";
-        const LyN::MotionLibrary::Transform local =
-            hasLocal ? readTransform(t, i + 5) : LyN::MotionLibrary::Transform{};
-        const bool flag10 = t[i + 21] == "1";
-        const u64 group = u64(bitsOf(t[i + 22])) | u64(bitsOf(t[i + 23])) << 32;
-        const u64 rules = u64(bitsOf(t[i + 24])) | u64(bitsOf(t[i + 25])) << 32;
-        auto material = std::make_unique<LyN::MotionLibrary::Material>();
+            shape = std::make_unique<MotionLibrary::ShapeBox>(readVec3(tokens, cursor + kShapeParametersAt));
+        const bool hasLocal = tokens[cursor + kShapeHasLocalAt] == "1";
+        const MotionLibrary::Transform local =
+            hasLocal ? readTransform(tokens, cursor + kShapeLocalAt) : MotionLibrary::Transform{};
+        const bool flag10 = tokens[cursor + kShapeFlag10At] == "1";
+        const u64 group = u64(bitsOfHex(tokens[cursor + kShapeGroupAt])) |
+                          u64(bitsOfHex(tokens[cursor + kShapeGroupAt + 1])) << kHighWordShift;
+        const u64 rules = u64(bitsOfHex(tokens[cursor + kShapeRulesAt])) |
+                          u64(bitsOfHex(tokens[cursor + kShapeRulesAt + 1])) << kHighWordShift;
+        auto material = std::make_unique<MotionLibrary::Material>();
 
-        material->group = u64(bitsOf(t[i + 28])) | u64(bitsOf(t[i + 29])) << 32;
-        material->rules = u64(bitsOf(t[i + 30])) | u64(bitsOf(t[i + 31])) << 32;
+        material->group = u64(bitsOfHex(tokens[cursor + kShapeMaterialGroupAt])) |
+                          u64(bitsOfHex(tokens[cursor + kShapeMaterialGroupAt + 1])) << kHighWordShift;
+        material->rules = u64(bitsOfHex(tokens[cursor + kShapeMaterialRulesAt])) |
+                          u64(bitsOfHex(tokens[cursor + kShapeMaterialRulesAt + 1])) << kHighWordShift;
         shape->material = material.get();
         materials.push_back(std::move(material));
-        const u32 index = rb.addShape(std::move(shape), local);
-        LyN::MotionLibrary::ShapeEntry& e = rb.entries()[index];
-        e.group = group;
-        e.rules = rules;
-        e.localGroup = bitsOf(t[i + 26]);
-        e.localRules = bitsOf(t[i + 27]);
-        e.flags = u8(flag10 ? (e.flags | LyN::MotionLibrary::ShapeEntry::Flag10)
-                            : (e.flags & ~LyN::MotionLibrary::ShapeEntry::Flag10));
-        i += 32;
+        const u32 index = body.addShape(std::move(shape), local);
+        MotionLibrary::ShapeEntry& entry = body.entries()[index];
+        entry.group = group;
+        entry.rules = rules;
+        entry.localGroup = bitsOfHex(tokens[cursor + kShapeLocalGroupAt]);
+        entry.localRules = bitsOfHex(tokens[cursor + kShapeLocalRulesAt]);
+        entry.flags = u8(flag10 ? (entry.flags | MotionLibrary::ShapeEntry::Flag10)
+                                : (entry.flags & ~MotionLibrary::ShapeEntry::Flag10));
+        cursor += kShapeRecordWords;
     }
 
-    const std::vector<LyN::MotionLibrary::ContactQuery> casts = LyN::MotionLibrary::CcdPass::casts(rb, h);
+    const std::vector<MotionLibrary::ContactQuery> casts = MotionLibrary::CcdPass::casts(body, step);
 
     // t[i] is the bar
-    const size_t count = std::strtoul(t[i + 1].c_str(), nullptr, 10);
+    const size_t count = std::strtoul(tokens[cursor + 1].c_str(), nullptr, kBaseDecimal);
     if (count != casts.size()) {
-        std::printf("  pass line %zu: engine %zu queries, exe %zu\n", line, casts.size(), count);
+        std::printf("  pass line %zu: engine %zu queries, exe %zu\n", lineNumber, casts.size(), count);
         return 1;
     }
 
-    size_t at = i + 2, bad = 0;
-    for (const LyN::MotionLibrary::ContactQuery& q : casts) {
-        const char kind = t[at][0];
-        const char mine = q.kind == LyN::MotionLibrary::ContactQuery::Kind::Sphere
-                              ? 's'
-                              : (q.kind == LyN::MotionLibrary::ContactQuery::Kind::Capsule ? 'c' : 'b');
+    size_t at = cursor + 2;
+    size_t differing = 0;
+    for (const MotionLibrary::ContactQuery& query : casts) {
+        const char kind = tokens[at][0];
+        char mine = 'b';
+        if (query.kind == MotionLibrary::ContactQuery::Kind::Sphere)
+            mine = 's';
+        else if (query.kind == MotionLibrary::ContactQuery::Kind::Capsule)
+            mine = 'c';
 
         if (kind != mine) {
-            std::printf("  pass line %zu: engine queued a %c, exe a %c\n", line, mine, kind);
+            std::printf("  pass line %zu: engine queued a %c, exe a %c\n", lineNumber, mine, kind);
             return 1;
         }
 
         // the filter block: +0 the flags, +8 / +0x10 the group and rules, +0x18 / +0x1C the local ones,
         // +0x20 the cast material's group and rules
-        std::vector<u32> block(16, 0);
-        block[0] = 0x80000004u;
-        block[2] = u32(q.masks.group), block[3] = u32(q.masks.group >> 32);
-        block[4] = u32(q.masks.rules), block[5] = u32(q.masks.rules >> 32);
-        block[6] = q.masks.localGroup, block[7] = q.masks.localRules;
-        block[8] = u32(q.material->group), block[9] = u32(q.material->group >> 32);
-        block[10] = u32(q.material->rules), block[11] = u32(q.material->rules >> 32);
-        bad += compare("pass filter", line, t, at + 1, block);
-        auto put = [](std::vector<u32>& w, size_t k, LyN::MotionLibrary::Vec3 v) {
-            w[k] = bits(v.x), w[k + 1] = bits(v.y), w[k + 2] = bits(v.z);
+        std::vector<u32> block(kFilterBlockWords, 0);
+        block[kFilterFlagsWord] = kFilterFlags;
+        block[kFilterGroupWord] = u32(query.masks.group);
+        block[kFilterGroupWord + 1] = u32(query.masks.group >> kHighWordShift);
+        block[kFilterRulesWord] = u32(query.masks.rules);
+        block[kFilterRulesWord + 1] = u32(query.masks.rules >> kHighWordShift);
+        block[kFilterLocalGroupWord] = query.masks.localGroup;
+        block[kFilterLocalRulesWord] = query.masks.localRules;
+        block[kFilterMaterialGroupWord] = u32(query.material->group);
+        block[kFilterMaterialGroupWord + 1] = u32(query.material->group >> kHighWordShift);
+        block[kFilterMaterialRulesWord] = u32(query.material->rules);
+        block[kFilterMaterialRulesWord + 1] = u32(query.material->rules >> kHighWordShift);
+        differing += compareWords("pass filter", lineNumber, tokens, at + kQueryFilterAt, block);
+        auto putVec3 = [](std::vector<u32>& words, size_t first, MotionLibrary::Vec3 vector) {
+            words[first] = bitsOfFloat(vector.x);
+            words[first + 1] = bitsOfFloat(vector.y);
+            words[first + 2] = bitsOfFloat(vector.z);
         };
 
-        std::vector<u32> d;
-        if (q.kind == LyN::MotionLibrary::ContactQuery::Kind::Sphere) {
-            d.assign(16, 0);
-            put(d, 2, q.sphere.dir), d[5] = bits(q.sphere.length), d[6] = bits(q.sphere.radius);
-            put(d, 7, q.sphere.centre), put(d, 10, q.sphere.boxMin), put(d, 13, q.sphere.boxMax);
-        } else if (q.kind == LyN::MotionLibrary::ContactQuery::Kind::Capsule) {
-            d.assign(20, 0);
-            put(d, 2, q.capsule.dir), d[5] = bits(q.capsule.length), put(d, 6, q.capsule.centre);
-            put(d, 9, q.capsule.axis), d[12] = bits(q.capsule.halfLength), d[13] = bits(q.capsule.radius);
-            put(d, 14, q.capsule.boxMin), put(d, 17, q.capsule.boxMax);
+        std::vector<u32> descriptor;
+        if (query.kind == MotionLibrary::ContactQuery::Kind::Sphere) {
+            descriptor.assign(kSphereDescriptorWords, 0);
+            putVec3(descriptor, kSphereDirectionWord, query.sphere.dir);
+            descriptor[kSphereLengthWord] = bitsOfFloat(query.sphere.length);
+            descriptor[kSphereRadiusWord] = bitsOfFloat(query.sphere.radius);
+            putVec3(descriptor, kSphereCentreWord, query.sphere.centre);
+            putVec3(descriptor, kSphereMinWord, query.sphere.boxMin);
+            putVec3(descriptor, kSphereMaxWord, query.sphere.boxMax);
+        } else if (query.kind == MotionLibrary::ContactQuery::Kind::Capsule) {
+            descriptor.assign(kCapsuleDescriptorWords, 0);
+            putVec3(descriptor, kCapsuleDirectionWord, query.capsule.dir);
+            descriptor[kCapsuleLengthWord] = bitsOfFloat(query.capsule.length);
+            putVec3(descriptor, kCapsuleCentreWord, query.capsule.centre);
+            putVec3(descriptor, kCapsuleAxisWord, query.capsule.axis);
+            descriptor[kCapsuleHalfLengthWord] = bitsOfFloat(query.capsule.halfLength);
+            descriptor[kCapsuleRadiusWord] = bitsOfFloat(query.capsule.radius);
+            putVec3(descriptor, kCapsuleMinWord, query.capsule.boxMin);
+            putVec3(descriptor, kCapsuleMaxWord, query.capsule.boxMax);
         } else {
-            d.assign(34, 0);
-            put(d, 2, q.box.dir), d[5] = bits(q.box.length), put(d, 8, q.box.x), put(d, 12, q.box.y);
-            put(d, 16, q.box.z), put(d, 20, q.box.centre), put(d, 24, q.box.halfExtents);
-            put(d, 27, q.box.boxMin), put(d, 30, q.box.boxMax);
+            descriptor.assign(kBoxQueryDescriptorWords, 0);
+            putVec3(descriptor, kBoxQueryDirectionWord, query.box.dir);
+            descriptor[kBoxQueryLengthWord] = bitsOfFloat(query.box.length);
+            putVec3(descriptor, kBoxQueryAxisXWord, query.box.x);
+            putVec3(descriptor, kBoxQueryAxisYWord, query.box.y);
+            putVec3(descriptor, kBoxQueryAxisZWord, query.box.z);
+            putVec3(descriptor, kBoxQueryCentreWord, query.box.centre);
+            putVec3(descriptor, kBoxQueryHalfExtentsWord, query.box.halfExtents);
+            putVec3(descriptor, kBoxQueryMinWord, query.box.boxMin);
+            putVec3(descriptor, kBoxQueryMaxWord, query.box.boxMax);
         }
 
-        bad += compare("pass descriptor", line, t, at + 17, d);
-        at += 17 + d.size();
+        differing += compareWords("pass descriptor", lineNumber, tokens, at + kQueryDescriptorAt, descriptor);
+        at += kQueryDescriptorAt + descriptor.size();
     }
 
-    return bad;
+    return differing;
 }
 
 }  // namespace
@@ -532,46 +792,65 @@ int motionCcdCheck(const char* file) {
     }
 
     std::string text;
-    size_t line = 0, cases = 0, failures = 0, rows = 0, ctors = 0, contacts = 0, boxes = 0, hulls = 0, passes = 0;
+    size_t lineNumber = 0;
+    size_t cases = 0;
+    size_t failures = 0;
+    size_t rows = 0;
+    size_t constructors = 0;
+    size_t contacts = 0;
+    size_t boxes = 0;
+    size_t hulls = 0;
+
+    size_t passes = 0;
     while (std::getline(in, text)) {
-        line++;
-        std::istringstream words(text);
-        Tokens t;
-        for (std::string w; words >> w;) t.push_back(w);
-        if (t.empty()) continue;
+        lineNumber++;
+        std::istringstream lineWords(text);
+        Tokens tokens;
+        for (std::string word; lineWords >> word;) tokens.push_back(word);
+        if (tokens.empty()) continue;
         cases++;
-        size_t bad = 0;
-        if (t[0] == "row") {
-            bad = checkRow(t, line), rows++;
-        } else if (t[0] == "ctor") {
-            bad = checkCtor(t, line), ctors++;
-        } else if (t[0] == "rs" || t[0] == "rc" || t[0] == "rb") {
-            bad = checkContact(t, line), contacts++;
-        } else if (t[0] == "rt") {
-            bad = checkTriangle(t, line), contacts++;
-        } else if (t[0] == "rx") {
-            bad = checkBoxCast(t, line), boxes++;
-        } else if (t[0] == "rxt") {
-            bad = checkBoxTriangle(t, line), boxes++;
-        } else if (t[0] == "pass") {
-            bad = checkPass(t, line), passes++;
-        } else if (t[0] == "rd") {
-            bad = checkBoxDescriptor(t, line), boxes++;
-        } else if (t[0] == "rh") {
-            bad = checkHullCast(t, line), hulls++;
-        } else if (t[0] == "rhx") {
-            bad = checkHullBox(t, line), hulls++;
+        size_t differing = 0;
+        if (tokens[0] == "row") {
+            differing = checkRow(tokens, lineNumber);
+            rows++;
+        } else if (tokens[0] == "ctor") {
+            differing = checkCtor(tokens, lineNumber);
+            constructors++;
+        } else if (tokens[0] == "rs" || tokens[0] == "rc" || tokens[0] == "rb") {
+            differing = checkContact(tokens, lineNumber);
+            contacts++;
+        } else if (tokens[0] == "rt") {
+            differing = checkTriangle(tokens, lineNumber);
+            contacts++;
+        } else if (tokens[0] == "rx") {
+            differing = checkBoxCast(tokens, lineNumber);
+            boxes++;
+        } else if (tokens[0] == "rxt") {
+            differing = checkBoxTriangle(tokens, lineNumber);
+            boxes++;
+        } else if (tokens[0] == "pass") {
+            differing = checkPass(tokens, lineNumber);
+            passes++;
+        } else if (tokens[0] == "rd") {
+            differing = checkBoxDescriptor(tokens, lineNumber);
+            boxes++;
+        } else if (tokens[0] == "rh") {
+            differing = checkHullCast(tokens, lineNumber);
+            hulls++;
+        } else if (tokens[0] == "rhx") {
+            differing = checkHullBox(tokens, lineNumber);
+            hulls++;
         } else {
-            std::printf("  line %zu: unknown routine %s\n", line, t[0].c_str());
-            bad = 1;
+            std::printf("  line %zu: unknown routine %s\n", lineNumber, tokens[0].c_str());
+            differing = 1;
         }
 
-        if (bad) failures++;
+        if (differing) failures++;
     }
 
     std::printf("motion ccd: %zu cases (%zu rows, %zu constructors, %zu round-shape contact queries, %zu box casts and "
                 "descriptors, %zu casts against convex hulls, %zu passes over a body), %zu differ\n",
-                cases, rows, ctors, contacts, boxes, hulls, passes, failures);
+                cases, rows, constructors, contacts, boxes, hulls, passes, failures);
     return failures ? 1 : 0;
 }
 
@@ -581,82 +860,109 @@ namespace {
 // pass casts it) and without. The wall is a 1 cm box or a two-triangle plane; the body moves 0.33 m a
 // substep, so the contacts alone let it through. With the flag the pass's constraint holds it at the
 // wall.
+
+// The wall stands at x = 1 (the box wall's centre, the plane's x)
+constexpr f32 kWallX = 1.0f;
+
+// The box wall's half extents: 1 cm thick (0.005 each side), 2 m across
+constexpr f32 kWallHalfThickness = 0.005f;
+
+// The shapes shot: the capsule's half length and radius, the sphere's radius, the hat's box half extent
+constexpr f32 kCapsuleHalfLength = 0.1f;
+constexpr f32 kCapsuleRadius = 0.08f;
+constexpr f32 kSphereRadius = 0.08f;
+constexpr f32 kHatBoxHalfExtent = 0.11f;  // a hat's box (ChGen_*_Hat00)
+
+// A box turned 30 degrees about Z: the cosine and the sine of 30 degrees
+constexpr f32 kCos30 = 0.8660254f;
+constexpr f32 kSin30 = 0.5f;
+
+// The game's substep (1/120 s) and how many of them a shot runs
+constexpr f32 kSubstep = 1.0f / 120.0f;
+constexpr int kShotSteps = 90;
+
+// A body that is not held goes through: past this x (the wall is at 1), or, for a box, further than the held one by
+// the margin
+constexpr f32 kThroughX = 1.2f;
+constexpr f32 kBoxThroughMargin = 0.05f;
+
 struct Shot {
     const char* name;
     enum Kind { kSphere, kCapsule, kBox } kind;
-    bool meshWall;     // else a box
+    bool meshWall;  // else a box
     f32 speed;
-    bool leaning;      // the capsule's axis along the wall's normal, else across it; a box turned 30 degrees
+    bool leaning;  // the capsule's axis along the wall's normal, else across it; a box turned 30 degrees
 };
 
 struct ShotResult {
-    f32 furthest = 0, last = 0;
+    f32 furthest = 0;
+    f32 last = 0;
     size_t constraints = 0;  // steps in which the pass made a constraint
 };
 
-ShotResult fire(const Shot& s, bool flagged) {
-    LyN::MotionLibrary::World world("ccd shot");
+ShotResult fire(const Shot& shot, bool flagged) {
+    MotionLibrary::World world("ccd shot");
     world.setGravity({0, 0, 0});
-    LyN::MotionLibrary::Entity wallEntity("wall"), shotEntity("shot");
-    LyN::MotionLibrary::Body wall(LyN::MotionLibrary::Body::kStatic);
-    std::shared_ptr<const LyN::MotionLibrary::MeshData> mesh;
+    MotionLibrary::Entity wallEntity("wall"), shotEntity("shot");
+    MotionLibrary::Body wall(MotionLibrary::Body::kStatic);
+    std::shared_ptr<const MotionLibrary::MeshData> mesh;
 
-    if (s.meshWall) {
-        mesh = std::make_shared<LyN::MotionLibrary::MeshData>(
-            std::vector<LyN::MotionLibrary::Vec3>{{1, -1, -1}, {1, 1, -1}, {1, 1, 1}, {1, -1, 1}},
+    if (shot.meshWall) {
+        mesh = std::make_shared<MotionLibrary::MeshData>(
+            std::vector<MotionLibrary::Vec3>{{1, -1, -1}, {1, 1, -1}, {1, 1, 1}, {1, -1, 1}},
             std::vector<u16>{0, 1, 2, 0, 2, 3});
-        wall.addShape(std::make_unique<LyN::MotionLibrary::ShapeMesh>(mesh), LyN::MotionLibrary::Transform{});
+        wall.addShape(std::make_unique<MotionLibrary::ShapeMesh>(mesh), MotionLibrary::Transform{});
     } else {
-        wall.addShape(std::make_unique<LyN::MotionLibrary::ShapeBox>(LyN::MotionLibrary::Vec3{0.005f, 1, 1}),
-                      LyN::MotionLibrary::Transform{});
-        LyN::MotionLibrary::Transform t;
-        t.t = {1, 0, 0};
-        wall.setTransform(t);
+        wall.addShape(std::make_unique<MotionLibrary::ShapeBox>(MotionLibrary::Vec3{kWallHalfThickness, 1, 1}),
+                      MotionLibrary::Transform{});
+        MotionLibrary::Transform wallPose;
+        wallPose.t = {kWallX, 0, 0};
+        wall.setTransform(wallPose);
     }
 
-    LyN::MotionLibrary::RigidBody shot;
-    std::unique_ptr<LyN::MotionLibrary::Shape> shape;
-    if (s.kind == Shot::kCapsule)
-        shape = std::make_unique<LyN::MotionLibrary::ShapeCapsule>(0.1f, 0.08f);
-    else if (s.kind == Shot::kBox)
-        shape = std::make_unique<LyN::MotionLibrary::ShapeBox>(
-            LyN::MotionLibrary::Vec3{0.11f, 0.11f, 0.11f});  // a hat's box (ChGen_*_Hat00)
+    MotionLibrary::RigidBody shotBody;
+    std::unique_ptr<MotionLibrary::Shape> shape;
+    if (shot.kind == Shot::kCapsule)
+        shape = std::make_unique<MotionLibrary::ShapeCapsule>(kCapsuleHalfLength, kCapsuleRadius);
+    else if (shot.kind == Shot::kBox)
+        shape = std::make_unique<MotionLibrary::ShapeBox>(
+            MotionLibrary::Vec3{kHatBoxHalfExtent, kHatBoxHalfExtent, kHatBoxHalfExtent});
     else
-        shape = std::make_unique<LyN::MotionLibrary::ShapeSphere>(0.08f);
-    shot.addShape(std::move(shape), LyN::MotionLibrary::Transform{});
-    LyN::MotionLibrary::Transform start;
-    if (s.kind == Shot::kCapsule && s.leaning) {  // the axis (local Y) along +X
-        start.x = {0, -1, 0};
-        start.y = {1, 0, 0};
-    } else if (s.kind == Shot::kBox && s.leaning) {  // turned 30 degrees about Z
-        start.x = {0.8660254f, 0.5f, 0};
-        start.y = {-0.5f, 0.8660254f, 0};
+        shape = std::make_unique<MotionLibrary::ShapeSphere>(kSphereRadius);
+    shotBody.addShape(std::move(shape), MotionLibrary::Transform{});
+    MotionLibrary::Transform startPose;
+    if (shot.kind == Shot::kCapsule && shot.leaning) {  // the axis (local Y) along +X
+        startPose.x = {0, -1, 0};
+        startPose.y = {1, 0, 0};
+    } else if (shot.kind == Shot::kBox && shot.leaning) {  // turned 30 degrees about Z
+        startPose.x = {kCos30, kSin30, 0};
+        startPose.y = {-kSin30, kCos30, 0};
     }
 
-    shot.setTransform(start);
-    shot.linearVelocity = {s.speed, 0, 0};
+    shotBody.setTransform(startPose);
+    shotBody.linearVelocity = {shot.speed, 0, 0};
     if (flagged) {
-        shot.entries()[0].flags |= LyN::MotionLibrary::ShapeEntry::Flag10;
-        shot.updateCcd();
+        shotBody.entries()[0].flags |= MotionLibrary::ShapeEntry::Flag10;
+        shotBody.updateCcd();
     }
 
     wallEntity.addBody(wall);
-    shotEntity.addBody(shot);
+    shotEntity.addBody(shotBody);
     world.addEntity(wallEntity);
     world.addEntity(shotEntity);
-    ShotResult r;
-    for (int i = 0; i < 90; i++) {
-        world.step(1.0f / 120.0f);
-        r.furthest = std::max(r.furthest, shot.transform().t.x);
+    ShotResult result;
+    for (int i = 0; i < kShotSteps; i++) {
+        world.step(kSubstep);
+        result.furthest = std::max(result.furthest, shotBody.transform().t.x);
     }
 
-    r.last = shot.transform().t.x;
+    result.last = shotBody.transform().t.x;
     world.removeEntity(shotEntity);
     world.removeEntity(wallEntity);
-    shotEntity.removeBody(shot);
+    shotEntity.removeBody(shotBody);
     wallEntity.removeBody(wall);
 
-    return r;
+    return result;
 }
 
 }  // namespace
@@ -676,19 +982,19 @@ int motionCcdWorld() {
         {"a hat's box turned 30 degrees into a mesh wall", Shot::kBox, true, 40.0f, true},
     };
     int failures = 0;
-    for (const Shot& s : shots) {
-        const ShotResult without = fire(s, false);
-        const ShotResult with = fire(s, true);
+    for (const Shot& shot : shots) {
+        const ShotResult without = fire(shot, false);
+        const ShotResult with = fire(shot, true);
 
         // the wall is at x = 1: held, the body stays before it (its surface may sink 1 cm in, the
         // allowed penetration); not flagged, the contacts miss the wall and the body goes through (a
         // box turned 30 degrees into the plane is caught by the ordinary contacts at its centre: it
         // reaches the wall, further than the flagged one's hold)
-        const bool held = with.furthest < 1.0f && with.last < 1.0f;
-        const bool through =
-            without.furthest > 1.2f || (s.kind == Shot::kBox && without.furthest > with.furthest + 0.05f);
+        const bool held = with.furthest < kWallX && with.last < kWallX;
+        const bool through = without.furthest > kThroughX ||
+                             (shot.kind == Shot::kBox && without.furthest > with.furthest + kBoxThroughMargin);
 
-        std::printf("ccd %s: flagged furthest x %.3f (end %.3f) %s; not flagged furthest x %.3f %s\n", s.name,
+        std::printf("ccd %s: flagged furthest x %.3f (end %.3f) %s; not flagged furthest x %.3f %s\n", shot.name,
                     with.furthest, with.last, held ? "held" : "FAIL", without.furthest, through ? "through" : "FAIL");
         if (!held || !through) failures++;
     }

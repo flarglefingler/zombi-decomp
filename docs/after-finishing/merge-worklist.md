@@ -108,7 +108,7 @@ Five sites per kind:
 **names of 1 to 3 letters** (6117); five sites, from the five families with the most:
 
 - `LyN/MotionLibrary/RigidBody.cpp:497` (LyN/MotionLibrary): `const u32 at = body.indexInEntity;`
-- `Host/Tools/Dump/particle_volume_check.cpp:67` (Host/Tools): `LyN::Particles::VolumeEmitter e;`
+- `Host/Tools/Dump/GeometryChecks.cpp:899` (Host/Tools): `LyN::Particles::VolumeEmitter e;`
 - `Rabbids/UserInterface/GamePad/DRCApplication.cpp:97` (Rabbids/UserInterface): `const PlayerManager* pm = PlayerManager::instance();`
 - `Host/Render/Renderer.h:49` (Host/Render): `f32 yaw = 0;`
 - `LyN/FIRe/TextLines.cpp:135` (LyN/FIRe): `i64 pen = start;`
@@ -1433,6 +1433,8 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
 | `Sound` |  |  | documented giant |
+
+**Status of 6.0c and 6.0d (wave 6b, 2026-11-17):** done: the 76 sources of the two batches are merged and rewritten, with these differences from the tables above: `navigation_listing` is `Play/NavigationListing` (a part of the play library, not of the Nav tool), the Nav group is `NavChecks` only, `Sound` and `Scr` and `PlayerSession` are split by command or topic (`Sound`: six files, `Scr`: two, `PlayerSession`: three and `PlayerSessionFiles.h`), `PlayerTool` is the entry plus `HeadlessOptions`, `HeadlessRun` and twelve command files. The record is cleanup-plan.md, wave 6b.
 
 ## Reproducing
 

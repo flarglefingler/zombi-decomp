@@ -497,7 +497,7 @@ Counted by `engine/src` scan (a line holding `printf`, `fprintf`, `std::cout`, `
 | `rabbids/` | 48 | | |
 | `gear/` | 15 | | the logger itself, the benchmark profile, the trace switches |
 
-Worst files: `host/tools/player.cpp` 265, `sound.cpp` 185, `dump.cpp` 99, `host/app/viewer.cpp` 86, `fire.cpp` 83, `bink.cpp` 73, `player_session.cpp` 68, `scene.cpp` 63, `motion_listing.cpp` 58; in production code `lyn/snd/world.cpp` 22, `lyn/k3d/visibility.cpp` 15, `lyn/k3d/scene.cpp` 12, `lyn/wor/objects.cpp` 10. Non-host production code holds **262** of the 1,611 (16%), by class of print:
+Worst files: `host/tools/player.cpp` 265, `Sound.cpp` 185, `dump.cpp` 99, `host/app/viewer.cpp` 86, `fire.cpp` 83, `bink.cpp` 73, `player_session.cpp` 68, `scene.cpp` 63, `MotionListing.cpp` 58; in production code `lyn/snd/world.cpp` 22, `lyn/k3d/visibility.cpp` 15, `lyn/k3d/scene.cpp` 12, `lyn/wor/objects.cpp` 10. Non-host production code holds **262** of the 1,611 (16%), by class of print:
 
 | class | count | examples | decision |
 |---|---|---|---|
