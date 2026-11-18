@@ -1,15 +1,24 @@
 #pragma once
 
 #include <array>
+#include <functional>
+#include <utility>
 
 #include "Abi/Input.h"
 #include "Gear/Math/Math.h"
 
+// Input (header): Input, PadInterface.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   Input.h                            Input
+//   LastDevice.h                       (no class of its own)
+//   Pad.h                              PadInterface
+
+namespace LyN::Input {
+
 // IO: the input the game reads this frame, which the platform (or a scripted input) sets before
 // the frame, and the IO_* natives that read it (Abi/AiFunctionTable.h). The game reads the
 // keyboard by Windows virtual key; the platform maps its key codes to them.
-namespace LyN::Input {
-
 struct Input {
     std::array<bool, 256> vk{};  // Windows virtual-key states
     u32 mouseButtons = 0;        // bit 0 left, 1 right, 2 middle (masks 8 and 16 are the wheel's below)
@@ -56,5 +65,60 @@ i64 IO_KeyboardKeyJustPressed(i64 virtualKey);   // 582, 0x6BDC00
 i64 IO_KeyboardKeyJustReleased(i64 virtualKey);  // 583, 0x6BDCC0
 i64 IO_MouseButtonJustPressed(i64 buttonMask);   // 585, 0x6BDE40 -> 0x45EF90
 i64 IO_MouseButtonJustReleased(i64 buttonMask);  // 586, 0x6BDF00 -> 0x45F040
+
+// [I] The input device the player last used, which decides whether the movies' buttons are the pad's
+// or the keyboard's while a pad is connected (docs/deviations.md T356). The exe and the DLL keep no
+// such state: no code was found that clears a registered pad's "in use" flag (io::Interface vt+0x5C
+// and +0x60 are called only with 1 and, at a start screen's press, the chosen pad); the rule comes
+// from the retail game as the user played it (a pad plugged in and untouched shows the pad's glyph
+// at the start screen; after the keyboard has been used the prompts show the keyboard's keys, and
+// the next time a prompt is shown after the pad was used, the pad's button).
+enum class LastDevice { None, Keyboard, Pad };
+
+// The state after this frame's input (`before` the last frame's): a key, a mouse button, the wheel or
+// a mouse move makes the keyboard the last device; a pad button pressed, a trigger past the pad's
+// threshold or a stick moved past its dead zone, or a pad that has just been connected, the pad.
+// With the game's window not the active one nothing counts (0x10001A80). Called by io::set.
+void lastDeviceUpdate(const Input& before, const Input& now);
+
+LastDevice lastDevice();
+void lastDeviceReset();
+
+// LyN's pad view over XInputGetState, 0x54F850 -> 0x5677A0/0x567340 -> 0xBB6F60/0xBB7940.
+class PadInterface final : public ::io::Interface {
+public:
+    i32 drcPadIndex() const override { return -1; }  // 0xBA0A00
+    i32 xboxPadIndex() const override;
+    f32 padDeadZone() const override { return deadZone_; }
+    void padDeadZoneSet(f32 zone) override { deadZone_ = zone; }  // 0xBB4D00
+    bool padExists(i32 pad) const override;
+    void padStick(Gear::Vec3* out, i32 pad, i32 stick) const override;
+    bool padInUse(i32 pad) const override;
+    bool padLastUsed(i32 pad) const override;
+    bool padHeld(i32 pad, u32 mask) const override;
+    bool padJustPressed(i32 pad, u32 mask) const override;
+    bool padJustReleased(i32 pad, u32 mask) const override;
+    bool windowActive() const override;
+    void mousePosition(Gear::Vec3* out) const override;
+    bool mouseJustPressed(u32 mask) const override { return IO_MouseButtonJustPressed(i64(mask)) != 0; }
+    bool mouseJustReleased(u32 mask) const override { return IO_MouseButtonJustReleased(i64(mask)) != 0; }
+    void padVibrate(i32 pad, i32 motor, f32 force, f32 duration) override;
+    void cursorCentre() override { cursorCentred_ = true; }
+
+    void rumbleOutputSet(std::function<void(i32, u16, u16, u32)> output) { rumble_ = std::move(output); }
+
+    // Whether the gamecode put the cursor at the window's centre (cursorCentre) since the last
+    // call: the host's mouse capture for the frames it does
+    bool cursorCentredTake() {
+        const bool centred = cursorCentred_;
+        cursorCentred_ = false;
+        return centred;
+    }
+
+private:
+    f32 deadZone_ = 0.1f;  // +4, 0xBA0790
+    std::function<void(i32, u16, u16, u32)> rumble_;
+    bool cursorCentred_ = false;
+};
 
 }  // namespace LyN::Input

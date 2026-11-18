@@ -4,14 +4,22 @@
 #include <atomic>
 #include <cctype>
 #include <cstring>
+#include <fcntl.h>
+#include <unistd.h>
 
 #include "BigFile/ChunkCache.h"
 #include "BigFile/Lzo.h"
-#include "BigFile/OpenFiles.h"
 #include "Gear/Bytes.h"
 #include "Gear/Logging/Log.h"
 
+// Archive (source): see the parts below.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   Archive.cpp                        (no class of its own)
+//   OpenFiles.cpp                      (no class of its own)
+
 namespace LyN::BigFile {
+
 namespace {
 
 constexpr u32 kUnusedChunkRow = 0xF8F8F8F8;
@@ -216,6 +224,50 @@ u32 Library::keyByName(std::string_view name) const {
 
     auto it = keysByName_.find(lower(name));
     return it == keysByName_.end() ? 0 : it->second;
+}
+
+OpenFile::OpenFile(const std::filesystem::path& path) : fd_(::open(path.c_str(), O_RDONLY)) {
+    if (fd_ < 0) throw Gear::LoadError("can't open " + path.string());
+}
+
+OpenFile::~OpenFile() {
+    if (fd_ >= 0) ::close(fd_);
+}
+
+std::vector<u8> OpenFile::read(u64 offset, size_t size) const {
+    std::vector<u8> buf(size);
+    size_t done = 0;
+    while (done < size) {
+        ssize_t n = ::pread(fd_, buf.data() + done, size - done, off_t(offset + done));
+        if (n <= 0) throw Gear::LoadError("short read");
+        done += size_t(n);
+    }
+
+    return buf;
+}
+
+OpenFiles& OpenFiles::shared() {
+    static OpenFiles* files = new OpenFiles;  // (never destroyed: a thread may still read at exit)
+    return *files;
+}
+
+std::shared_ptr<const OpenFile> OpenFiles::get(const std::filesystem::path& path) {
+    const std::string key = path.string();
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (auto it = byPath_.find(key); it != byPath_.end()) {
+        recent_.splice(recent_.begin(), recent_, it->second);
+        return it->second->second;
+    }
+
+    auto file = std::make_shared<const OpenFile>(path);
+    recent_.emplace_front(key, file);
+    byPath_[key] = recent_.begin();
+    while (recent_.size() > kCapacity) {
+        byPath_.erase(recent_.back().first);
+        recent_.pop_back();
+    }
+
+    return file;
 }
 
 }  // namespace LyN::BigFile

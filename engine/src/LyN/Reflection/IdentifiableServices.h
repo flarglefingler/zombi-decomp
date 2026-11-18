@@ -1,6 +1,17 @@
 #pragma once
 
+#include <span>
+
 #include "Abi/ReflectionIdentifiable.h"
+#include "Abi/ReflectionValue.h"
+
+// IdentifiableServices (header): see the parts below.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   IdentifiableServices.h             (no class of its own)
+//   NodeStream.h                       (no class of its own)
+
+namespace LyN::Reflection {}  // namespace LyN::Reflection
 
 namespace LyN::AiNative {
 class ClassRegistrator;
@@ -20,5 +31,13 @@ private:
     void readClass(const ::reflx::Node& source, ::reflx::Node& target, u8 mask) const;
     const LyN::AiNative::ClassRegistrator& classes_;
 };
+
+}  // namespace LyN::Reflection
+
+namespace LyN::Reflection {
+
+// 0x701550 / 0x700BF0 (leaves), 0xBB3790 / 0xBB1A70 (containers).
+std::vector<u8> streamWrite(const ::reflx::Node& root);
+::reflx::Node streamRead(std::span<const u8> data);
 
 }  // namespace LyN::Reflection

@@ -4,7 +4,7 @@
 #include <cmath>
 #include <cstring>
 
-#include "CRuntime/Libm.h"
+#include "CRuntime/Msvcr110.h"
 #include "Math/Float.h"
 #include "Math/Matrices.h"
 

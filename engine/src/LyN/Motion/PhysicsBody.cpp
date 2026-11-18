@@ -5,7 +5,7 @@
 #include <cmath>
 
 #include "Gear/Logging/NanTrace.h"
-#include "CRuntime/Libm.h"
+#include "CRuntime/Msvcr110.h"
 #include "MotionLibrary/RigidBody.h"
 #include "MotionLibrary/Joints/Constraint.h"
 #include "MotionLibrary/MotWorld.h"

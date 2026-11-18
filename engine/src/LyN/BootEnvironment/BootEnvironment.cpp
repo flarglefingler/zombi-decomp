@@ -1,8 +1,19 @@
-#include "BootEnvironment/boot_sequence.h"
+#include "BootEnvironment/BootEnvironment.h"
 
 #include <algorithm>
 
+// BootEnvironment (source): see the parts below.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   implementation.cpp                 (no class of its own)
+//   boot_sequence.cpp                  (no class of its own)
+
 namespace LyN::BootEnvironment {
+
+bool Implementation::sequenceReady() const {
+    // 0xB95950: no player, or 0xBC1ED0 (the current entry's type is 4)
+    return !sequence_ || sequence_->done();
+}
 
 BootSequence::BootSequence(const LyN::BigFile::Library& library, LyN::Sound::Mixer* mixer)
     : library_(library), mixer_(mixer) {

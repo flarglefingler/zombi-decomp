@@ -15,7 +15,7 @@
 #include <limits>
 #include <stdexcept>
 
-#include "CRuntime/Libm.h"
+#include "CRuntime/Msvcr110.h"
 #include "Script/Registry.h"
 #include "Script/ScriptRuntime.h"
 #include "Strings/StringSystem.h"

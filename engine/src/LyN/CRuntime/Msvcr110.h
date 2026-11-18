@@ -1,6 +1,19 @@
 #pragma once
 
+#include <cstddef>
+
 #include "Gear/Types.h"
+#include "Abi/Msvcr110.h"
+#include "Gear/Math/CrtRand.h"
+
+// Msvcr110 (header): Msvcr110.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   Libm.h                             (no class of its own)
+//   Qsort.h                            (no class of its own)
+//   msvcr110.h                         Msvcr110
+
+namespace LyN::CRuntime {
 
 // The C runtime's maths the exe imports from MSVCR110 (the SSE2 entry points __libm_sse2_powf,
 // _sinf, _cosf, _asinf, _acosf and the double _atan2, called through the thunks at 0xAA20AE, 0xAA2080,
@@ -11,8 +24,6 @@
 // within a few units of its last place (docs/deviations.md #9). MOTION's damping (0x724D90, the
 // solver's 0x90D210), its rotations (0x8E7FE0), the motors' gain (0x72AC60) and the joints' angles,
 // cone and orientation motor (0x916D50, 0x936E50, 0x9557D0) use them.
-namespace LyN::CRuntime {
-
 f32 libm_sse2_powf(f32 x, f32 y);
 f32 libm_sse2_sinf(f32 x);
 f32 libm_sse2_cosf(f32 x);
@@ -33,4 +44,25 @@ f64 libm_sse2_atan2(f64 y, f64 x);
 // callers keep EAX, the low 32 bits.
 i64 ftol2(f32 x);
 
+// The C runtime's qsort as the exe imports it (MSVCR110.dll, IAT 0xC5E464). MOTION's library sorts
+// with it where the order of equal keys matters: the islands by their row count (0x8902F0 with
+// 0x88F390), a mesh pair's contacts by their patch (0x909270), the narrowphase's new pair records
+// (0x88CDB0). The algorithm isn't stable, so a port must repeat it exactly: a median-of-three
+// quicksort with an explicit stack, partitions of at most 8 elements finished by a selection sort
+// that moves the largest to the end (docs/formats/motion_library.md 7). [I] The DLL isn't among the
+// game's files: this is the VS2012 CRT's published algorithm, not checked against the DLL's bytes
+// (docs/deviations.md).
+void qsort(void* base, size_t num, size_t width, int (*compare)(const void*, const void*));
+
 }  // namespace LyN::CRuntime
+
+namespace LyN::AiNative {
+
+// The C runtime's rand() as the gamecode gets it (Abi/Msvcr110.h): the engine's one game-thread
+// state, the sequence the exe's own callers draw from too.
+class Msvcr110 final : public msvcr110::Interface {
+public:
+    i32 rand() override { return Gear::crtRand().next(); }
+};
+
+}  // namespace LyN::AiNative

@@ -16,7 +16,7 @@
 #include "Actions/ActionModifier.h"
 #include "Actions/Tree/NodeAction.h"
 #include "Actions/Tree/NodeBlend.h"
-#include "Bink/BinkStream.h"
+#include "Bink/Binkw32.h"
 #include "CollisionObject/COB.h"
 #include "Dynamics/DynamicsModifier.h"
 #include "Gear/Perf.h"

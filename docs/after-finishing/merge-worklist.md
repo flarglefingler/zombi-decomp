@@ -139,11 +139,11 @@ Five sites per kind:
 
 **snake_case free functions** (6); five sites, from the five families with the most:
 
-- `LyN/CRuntime/Libm.cpp:88` (LyN/CRuntime): `f32 libm_sse2_powf(f32 x, f32 y) {`
-- `LyN/CRuntime/Libm.cpp:115` (LyN/CRuntime): `f32 libm_sse2_sinf(f32 x) {`
-- `LyN/CRuntime/Libm.cpp:132` (LyN/CRuntime): `f32 libm_sse2_cosf(f32 x) {`
-- `LyN/CRuntime/Libm.cpp:164` (LyN/CRuntime): `f64 libm_sse2_atan2(f64 y, f64 x) {`
-- `LyN/CRuntime/Libm.cpp:182` (LyN/CRuntime): `f32 libm_sse2_asinf(f32 x) {`
+- `LyN/CRuntime/Msvcr110.cpp:94` (LyN/CRuntime): `f32 libm_sse2_powf(f32 x, f32 y) {`
+- `LyN/CRuntime/Msvcr110.cpp:121` (LyN/CRuntime): `f32 libm_sse2_sinf(f32 x) {`
+- `LyN/CRuntime/Msvcr110.cpp:138` (LyN/CRuntime): `f32 libm_sse2_cosf(f32 x) {`
+- `LyN/CRuntime/Msvcr110.cpp:170` (LyN/CRuntime): `f64 libm_sse2_atan2(f64 y, f64 x) {`
+- `LyN/CRuntime/Msvcr110.cpp:188` (LyN/CRuntime): `f32 libm_sse2_asinf(f32 x) {`
 
 
 ## The groups, wave 4: the gamecode (`Rabbids/`)
@@ -1224,6 +1224,8 @@ Batches (about 50 sources each, cut between groups): **5.8a** (47 sources: `Floa
 
 **Status (5.8a merged, 2026-11-17)**: `Float`, `Matrices`, `Vectors` (`LyN/Math`) and `UniverseConfig`, `LibraryLoading`, `Engine`, `AiNativeModifier` (`LyN/AiNative`) are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.8a"); `Float` went through a temporary name (a case-only target); `Matrices` and `Vectors` are mixed by flag and equal by assembly (the scalar quaternions sit under a `contract(on)` pragma at the end of `Matrices`). The include-graph check over all of 5.8 found two cycles before anything was merged, both fixed in the map (`AiModel` stays its own header, the Bink stream goes into `Binkw32`: see 5.8b and 5.8c).
 
+**Status (5.8b merged, 2026-11-17)**: `Msvcr110`, `Archive` (the hub header), `Binkw32` (with the stream: **not** `BinkPlayer`, which would have made a cycle), `Input`, `IdentifiableServices`, `SaveImplementation` and `BootEnvironment` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.8b"); `Msvcr110` went through a temporary name (a case-only target). The tables below name the groups as the worklist first had them: `BinkPlayer` and `Binkw32` are `Binkw32` (stream part) and `BinkPlayer` (player only).
+
 Groups (the folder is the target's folder; a file that only moves is not listed):
 
 `LyN/Math/`
@@ -1283,7 +1285,7 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `SaveImplementation` | 319 | `files` 102; `jobs` 152; `SaveImplementation` 65 | pair split by name (`SaveImplementation.h` / `files.cpp`) |
+| `SaveImplementation` | 319 | `files` 102; `jobs` 152; `SaveImplementation` 65 | pair split by name (`SaveImplementation.h` / the old `files` source) |
 
 `LyN/BootEnvironment/`
 

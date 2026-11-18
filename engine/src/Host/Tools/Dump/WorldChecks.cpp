@@ -18,7 +18,6 @@
 #include "Gear/Math/Math.h"
 #include "K3D/Visual/Visual.h"
 #include "Reflection/IdentifiableServices.h"
-#include "Reflection/NodeStream.h"
 #include "Resource/ResourceContainer.h"
 #include "Strings/Layout.h"
 #include "Strings/StringSystem.h"

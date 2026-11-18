@@ -17228,7 +17228,7 @@ file,engine/src/lyn/eve/tracks,cina.cpp,CinematicTrack.cpp,engine/src/lyn/eve/tr
 file,engine/src/lyn/eve/tracks,cina.h,CinematicTrack.h,engine/src/lyn/eve/tracks/cina.h,engine/src/LyN/Events/Tracks/CinematicTrack.h,,invented,,target-structure.md 6: the nested CINA track,applied
 file,engine/src/lyn/res,resource.cpp,ResourceContainer.cpp,engine/src/lyn/res/resource.cpp,engine/src/LyN/Resource/ResourceContainer.cpp,,invented,,target-structure.md 6: the resource container,applied
 file,engine/src/lyn/res,resource.h,ResourceContainer.h,engine/src/lyn/res/resource.h,engine/src/LyN/Resource/ResourceContainer.h,,invented,,target-structure.md 6: the resource container,applied
-file,engine/src/lyn/savegame,files.cpp,SaveImplementation.cpp,engine/src/lyn/savegame/files.cpp,engine/src/LyN/SaveGame/SaveImplementation.cpp,,invented,,target-structure.md 3: the exe's savegame::SaveImplementation,proposed
+file,engine/src/lyn/savegame,files.cpp,SaveImplementation.cpp,engine/src/lyn/savegame/files.cpp,engine/src/LyN/SaveGame/SaveImplementation.cpp,,invented,,target-structure.md 3: the exe's savegame::SaveImplementation,applied
 file,engine/src/lyn/savegame,files.h,SaveImplementation.h,engine/src/lyn/savegame/files.h,engine/src/LyN/SaveGame/SaveImplementation.h,,invented,,target-structure.md 3: the exe's savegame::SaveImplementation,applied
 file,engine/src/lyn/txt,text_file.cpp,DialogTexts.cpp,engine/src/lyn/txt/text_file.cpp,engine/src/LyN/Texts/DialogTexts.cpp,,invented,,target-structure.md 6: .txd / .oli are dialogue texts and lines,applied
 file,engine/src/lyn/txt,text_file.h,DialogTexts.h,engine/src/lyn/txt/text_file.h,engine/src/LyN/Texts/DialogTexts.h,,invented,,target-structure.md 6: .txd / .oli are dialogue texts and lines,applied

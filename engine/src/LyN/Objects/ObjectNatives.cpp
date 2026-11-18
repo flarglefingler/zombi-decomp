@@ -15,7 +15,7 @@
 
 #include "Abi/AiEngineInterface.h"
 #include "Camera/View.h"
-#include "CRuntime/Libm.h"
+#include "CRuntime/Msvcr110.h"
 #include "Dynamics/DynamicsModifier.h"
 #include "Events/TrackList.h"
 #include "K3D/Visual/VisualModifier.h"

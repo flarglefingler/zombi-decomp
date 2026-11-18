@@ -49,15 +49,11 @@ add_library(zd_engine STATIC
   src/LyN/BigFile/Lzo.cpp
   src/LyN/BigFile/Archive.cpp
   src/LyN/BigFile/ChunkCache.cpp
-  src/LyN/BigFile/OpenFiles.cpp
   src/LyN/Resource/ResourceContainer.cpp
-  src/LyN/Reflection/NodeStream.cpp
   src/LyN/Reflection/IdentifiableServices.cpp
-  src/LyN/Bink/BinkStream.cpp
   src/LyN/Bink/Binkw32.cpp
   src/LyN/Bink/BinkPlayer.cpp
-  src/LyN/BootEnvironment/boot_sequence.cpp
-  src/LyN/BootEnvironment/implementation.cpp
+  src/LyN/BootEnvironment/BootEnvironment.cpp
   src/LyN/AiNative/AiNativeModifier.cpp
   src/LyN/AiNative/UniverseConfig.cpp
   src/LyN/AiNative/Engine.cpp
@@ -84,8 +80,6 @@ add_library(zd_engine STATIC
   src/LyN/Camera/View.cpp
   src/LyN/Camera/CameraModifier.cpp
   src/LyN/Input/Input.cpp
-  src/LyN/Input/LastDevice.cpp
-  src/LyN/Input/Pad.cpp
   src/LyN/Time/Time.cpp
   src/LyN/UserManager/UserManager.cpp
   src/LyN/Math/Vectors.cpp
@@ -151,8 +145,7 @@ add_library(zd_engine STATIC
   src/LyN/MotionLibrary/Queries/Sweeps.cpp
   src/LyN/MotionLibrary/Queries/ContactQueries.cpp
   src/LyN/MotionLibrary/Queries/ContactMeshQueries.cpp
-  src/LyN/CRuntime/Libm.cpp
-  src/LyN/CRuntime/Qsort.cpp
+  src/LyN/CRuntime/Msvcr110.cpp
   src/LyN/Skeleton/Skeleton.cpp
   src/LyN/Skeleton/SkeletonModifier.cpp
   src/LyN/Tables/TableModifier.cpp
@@ -179,8 +172,7 @@ add_library(zd_engine STATIC
   src/LyN/World/ObjectsModifiers.cpp
   src/LyN/World/ObjectsPass.cpp
   src/LyN/World/ObjectLists.cpp
-  src/LyN/SaveGame/files.cpp
-  src/LyN/SaveGame/jobs.cpp
+  src/LyN/SaveGame/SaveImplementation.cpp
   src/LyN/World/WorldNatives.cpp
   src/LyN/K3D/Textures.cpp
   src/LyN/K3D/Material.cpp
@@ -305,11 +297,11 @@ set_source_files_properties(src/LyN/EdgeAnimation/EdgeAnimation.cpp src/LyN/Edge
 set_source_files_properties(src/LyN/Motion/MotionSetup/MotionBody.cpp src/LyN/Motion/PhysicsEntity.cpp src/LyN/Motion/MotionSetup/MtnEffector.cpp src/LyN/Motion/PhysicsWorld.cpp src/LyN/Motion/PhysicsBody.cpp src/LyN/Motion/PhysicsZones.cpp src/LyN/Motion/ContactReports.cpp src/LyN/MotionLibrary/Body.cpp
                             src/LyN/MotionLibrary/MotWorld.cpp src/LyN/MotionLibrary/RigidBody.cpp
                             src/LyN/MotionLibrary/Shapes/Shapes.cpp src/LyN/MotionLibrary/Shapes/Convex/Quickhull.cpp src/LyN/MotionLibrary/Shapes/Convex/ConvexPolytope.cpp
-                            src/LyN/MotionLibrary/Shapes/ShapeMesh.cpp src/LyN/MotionLibrary/Shapes/MeshTree.cpp src/LyN/CRuntime/Libm.cpp
+                            src/LyN/MotionLibrary/Shapes/ShapeMesh.cpp src/LyN/MotionLibrary/Shapes/MeshTree.cpp src/LyN/CRuntime/Msvcr110.cpp
                             src/LyN/MotionLibrary/Collision/CollideTriangle.cpp src/LyN/MotionLibrary/Collision/CollideMesh.cpp
                             src/LyN/MotionLibrary/Collision/Polytope.cpp src/LyN/MotionLibrary/Collision/PolytopeContacts.cpp src/LyN/MotionLibrary/Collision/Gjk.cpp src/LyN/MotionLibrary/Collision/CollideBox.cpp src/LyN/MotionLibrary/Collision/CollideSphere.cpp src/LyN/MotionLibrary/Collision/CollideConvex.cpp
                             src/LyN/MotionLibrary/Collision/Narrowphase.cpp src/LyN/MotionLibrary/Collision/Contacts.cpp src/LyN/MotionLibrary/Collision/Broadphase.cpp src/LyN/MotionLibrary/Collision/Overlaps.cpp
-                            src/LyN/MotionLibrary/Solver/Islands.cpp src/LyN/MotionLibrary/Solver/Solver.cpp src/LyN/CRuntime/Qsort.cpp
+                            src/LyN/MotionLibrary/Solver/Islands.cpp src/LyN/MotionLibrary/Solver/Solver.cpp
                             src/LyN/MotionLibrary/Joints/Constraint.cpp src/LyN/MotionLibrary/Joints/JointRows.cpp src/LyN/MotionLibrary/Joints/JointSpherical.cpp
                             src/LyN/MotionLibrary/Queries/Rays.cpp
                             src/LyN/MotionLibrary/Queries/WorldQuery.cpp src/LyN/MotionLibrary/Queries/Sweeps.cpp
