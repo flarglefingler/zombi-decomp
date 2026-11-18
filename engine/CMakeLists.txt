@@ -633,7 +633,19 @@ set_source_files_properties(src/Rabbids/Player/PlayableActor/PlayableActorFlashL
 set(ZD_HEADLESS_SOURCES
   ${CMAKE_SOURCE_DIR}/src/Host/Tools/Play/PlayerTool.cpp
   ${CMAKE_SOURCE_DIR}/src/Host/Tools/Play/HeadlessOptions.cpp
-  ${CMAKE_SOURCE_DIR}/src/Host/Tools/Play/HeadlessRun.cpp)
+  ${CMAKE_SOURCE_DIR}/src/Host/Tools/Play/HeadlessRun.cpp
+  ${CMAKE_SOURCE_DIR}/src/Host/Tools/Play/HeadlessFrontEnd.cpp
+  ${CMAKE_SOURCE_DIR}/src/Host/Tools/Play/HeadlessFrame.cpp
+  ${CMAKE_SOURCE_DIR}/src/Host/Tools/Play/HeadlessScriptedActions.cpp
+  ${CMAKE_SOURCE_DIR}/src/Host/Tools/Play/HeadlessFlowLog.cpp
+  ${CMAKE_SOURCE_DIR}/src/Host/Tools/Play/HeadlessAppLogs.cpp
+  ${CMAKE_SOURCE_DIR}/src/Host/Tools/Play/HeadlessRow.cpp
+  ${CMAKE_SOURCE_DIR}/src/Host/Tools/Play/HeadlessWorldLogs.cpp
+  ${CMAKE_SOURCE_DIR}/src/Host/Tools/Play/HeadlessSurvivorLogs.cpp
+  ${CMAKE_SOURCE_DIR}/src/Host/Tools/Play/HeadlessZombieLog.cpp
+  ${CMAKE_SOURCE_DIR}/src/Host/Tools/Play/HeadlessSoundLogs.cpp
+  ${CMAKE_SOURCE_DIR}/src/Host/Tools/Play/HeadlessPafLogs.cpp
+  ${CMAKE_SOURCE_DIR}/src/Host/Tools/Play/HeadlessGoreLog.cpp)
 add_library(zd_play STATIC src/Host/Tools/Play/Checks.cpp src/Host/Tools/Play/PlayerSession.cpp src/Host/Tools/Play/PlayerSessionKits.cpp src/Host/Tools/Play/PlayerSessionTestSwitches.cpp src/Host/Tools/Play/PlayerSessionLevel.cpp src/Host/Tools/Play/InputScript.cpp src/Host/Tools/Play/MotionListing.cpp src/Host/Tools/Play/NavigationListing.cpp)
 target_link_libraries(zd_play PUBLIC zd_engine PRIVATE zd_reflx)
 add_dependencies(zd_play rabbids)
