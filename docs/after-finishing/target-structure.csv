@@ -170,12 +170,12 @@ engine/src/host/tools/motion_pairs.h,engine/src/Host/Tools/Physics/MotionPairChe
 engine/src/host/tools/motion_tribox.cpp,engine/src/Host/Tools/Physics/MotionPairChecks.cpp,merge-into,Tools/Physics/MotionPairChecks,Host::Tools,merge 2/4
 engine/src/host/tools/motion_tribox.h,engine/src/Host/Tools/Physics/MotionPairChecks.h,merge-into,Tools/Physics/MotionPairChecks,Host::Tools,merge 2/4
 engine/src/host/tools/nav.cpp,engine/src/Host/Tools/Nav.cpp,move,,Host::Tools,
-engine/src/host/tools/nav_edge_check.cpp,engine/src/Host/Tools/Nav.cpp,merge-into,Tools/Nav,Host::Tools,merge 2/4
-engine/src/host/tools/nav_edge_check.h,engine/src/Host/Tools/Nav.h,merge-into,Tools/Nav,Host::Tools,merge 2/4
-engine/src/host/tools/nav_nmob_check.cpp,engine/src/Host/Tools/Nav.cpp,merge-into,Tools/Nav,Host::Tools,merge 3/4
-engine/src/host/tools/nav_nmob_check.h,engine/src/Host/Tools/Nav.h,merge-into,Tools/Nav,Host::Tools,merge 3/4
-engine/src/host/tools/navigation_listing.cpp,engine/src/Host/Tools/Nav.cpp,merge-into,Tools/Nav,Host::Tools,merge 4/4
-engine/src/host/tools/navigation_listing.h,engine/src/Host/Tools/Nav.h,merge-into,Tools/Nav,Host::Tools,merge 4/4
+engine/src/host/tools/nav_edge_check.cpp,engine/src/Host/Tools/NavChecks.cpp,merge-into,Tools/NavChecks,Host::Tools,merge 1/2
+engine/src/host/tools/nav_edge_check.h,engine/src/Host/Tools/NavChecks.h,merge-into,Tools/NavChecks,Host::Tools,merge 1/2
+engine/src/host/tools/nav_nmob_check.cpp,engine/src/Host/Tools/NavChecks.cpp,merge-into,Tools/NavChecks,Host::Tools,merge 2/2
+engine/src/host/tools/nav_nmob_check.h,engine/src/Host/Tools/NavChecks.h,merge-into,Tools/NavChecks,Host::Tools,merge 2/2
+engine/src/host/tools/navigation_listing.cpp,engine/src/Host/Tools/Play/NavigationListing.cpp,move,,Host::Tools,wave 6b: a part of the play tool (zd_play), not of the nav tool; it left the Nav group
+engine/src/host/tools/navigation_listing.h,engine/src/Host/Tools/Play/NavigationListing.h,move,,Host::Tools,wave 6b: a part of the play tool (zd_play), not of the nav tool; it left the Nav group
 engine/src/host/tools/occluder_check.cpp,engine/src/Host/Tools/Dump/GeometryChecks.cpp,merge-into,Tools/Dump/GeometryChecks,Host::Tools,merge 2/6
 engine/src/host/tools/occluder_check.h,engine/src/Host/Tools/Dump/GeometryChecks.h,merge-into,Tools/Dump/GeometryChecks,Host::Tools,merge 2/6
 engine/src/host/tools/particle_follow_check.cpp,engine/src/Host/Tools/Dump/GeometryChecks.cpp,merge-into,Tools/Dump/GeometryChecks,Host::Tools,merge 5/6

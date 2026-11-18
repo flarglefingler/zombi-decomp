@@ -250,7 +250,7 @@
 #include "Rabbids/Reflection/Reflection.h"
 #include "Tools/Play/InputScript.h"
 #include "Tools/Play/PlayerSession.h"
-#include "Tools/navigation_listing.h"
+#include "Tools/Play/NavigationListing.h"
 #include "Tools/Play/PlayerTool.h"
 #include "Gear/Perf.h"
 #include "World/WorldGroup.h"
