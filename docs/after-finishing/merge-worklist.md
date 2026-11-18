@@ -1432,6 +1432,8 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 |---|---|---|---|
 | `Sound` |  |  | documented giant |
 
+**Status of 6.0c and 6.0d (wave 6b, 2026-11-17):** done: the 76 sources of the two batches are merged and rewritten, with these differences from the tables above: `navigation_listing` is `Play/NavigationListing` (a part of the play library, not of the Nav tool), the Nav group is `NavChecks` only, `Sound` and `Scr` and `PlayerSession` are split by command or topic (`Sound`: six files, `Scr`: two, `PlayerSession`: three and `PlayerSessionFiles.h`), `PlayerTool` is the entry plus `HeadlessOptions`, `HeadlessRun` and twelve command files. The record is cleanup-plan.md, wave 6b.
+
 ## Reproducing
 
 ```

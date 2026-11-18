@@ -304,6 +304,8 @@ int HeadlessRun::execute(int argc, char** argv) {
     for (const std::string& name : zapplies)
         std::printf("zapply %s: %d spawner(s)\n", name.c_str(), player.spawnerApply(library, name));
 
+    // --workbench: the bench object whose workbench state the check prints (0: none asked)
+    workbenchKey = workbenchName.empty() ? 0 : library.keyByName(workbenchName + ".obj");
 
     steps = Host::Tools::loadInputScript(script);
 
