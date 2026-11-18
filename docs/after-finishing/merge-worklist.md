@@ -723,6 +723,8 @@ How the list was made (2026-11-17, at the main commit after wave 5.7 and 5.4c): 
 
 **No merge commit** (checked group by group against the granularity rule of [target-structure.md](target-structure.md) 16.1, where a family of small things becomes a few files only when the stems share a base class, a registration, an owner or a doc section, and a base class and its subclasses never share a file): `Projectile_SentFromHand` is a subclass of `Projectile_Throwing` (in `ProjectileKinds`) and 375 lines; `SoftCol` is a registered class of the `sharedLib` namespace; `C4_Wall` and `Destructible` are different registered classes with different bases; `PlayerController`, `PlayerControllerLook` and `PlayerControllerWeapon` are already one class split by concern; the inspectors and the fixtures are one file per concern of the `Tools` class by design (wave 3b). Each of the 39 files keeps its name; the batch is the readability rewrite alone.
 
+**Status (4.10 rewritten, 2026-11-17)**: all 39 files are rewritten ([cleanup-plan.md](cleanup-plan.md) section 12, "4.10"): 10,407 lines became 11,303 (names, constants for every hex literal, one statement per line, real file comments; 392 rows in the register). No function was cut (`Steering::sight`, `PlayerController::lookInput` and `weaponControl`, `HumanPuppetThird::aimingIk` stay whole: a cut changed the compiled code or the file is built with `-ffp-contract=off` and calls header inline math). The two outdated comments of `Steering.h` (lines 57 and 96) are fixed, and the door blocker's stale "isn't mirrored" notes with them; the other two outdated comments of the audit's list (`Lights.mm`, `DRCManager.h`) are not in these files.
+
 
 ## The groups, wave 5: the engine (`LyN/`), `Gear/` and `Abi/`
 
