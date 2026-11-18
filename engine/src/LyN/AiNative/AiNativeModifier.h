@@ -9,11 +9,14 @@
 #include "BigFile/Archive.h"
 #include "Objects/ObjectModifier.h"
 
-// AiNativeModifier (header): Component.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   AiNativeModifier.h                 (no class of its own)
-//   Instance.h                         Component
+// AiNativeModifier (header): the AI modifier (component class 69, .ai) and the reader of the .ai file.
+//   Component   an object's .ai component: the reflected class's name, the .reflx with the instance's values and the
+//               modifier header's flags; readComponent reads one .ai, findComponent looks one up in an object
+//   Modifier    the AI modifier: makes the gamecode's instance of the class from the .reflx over the class defaults,
+//               runs its init once the object is complete, and updates it in the object pass
+// Was: AiNativeModifier.h (Modifier), Instance.h (Component, readComponent, findComponent).
+// Docs: docs/formats/reflection.md.
+// Component and its readers come first in the header: the modifier holds a Component.
 
 namespace LyN::AiNative {
 
@@ -56,7 +59,7 @@ public:
     Modifier(Component component, u32 fileKey, u32 objectKey);
 
     // A copy has the component, not the instance.
-    Modifier(const Modifier& o) : LyN::Objects::Modifier(o), component_(o.component_) {}
+    Modifier(const Modifier& other) : LyN::Objects::Modifier(other), component_(other.component_) {}
     ~Modifier() override;
 
     // Reads the .ai. Throws core::LoadError.

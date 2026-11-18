@@ -3,15 +3,15 @@
 #include <string>
 #include <unordered_map>
 
-#include "Abi/Library.h"
 #include "Abi/AiFunctionTable.h"
+#include "Abi/Library.h"
 
-// LibraryLoading (header): Library, InterfaceRegistryImplementation.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   library.h                          Library
-//   interface_registry.h               InterfaceRegistryImplementation
-//   function_table.h                   (no class of its own)
+// LibraryLoading (header): how the engine loads the gamecode library and what it hands it.
+//   Library                            loads the gamecode dynamic library (0x61F240) and calls its start function
+//   InterfaceRegistryImplementation    the registry of named engine interfaces the library asks for when it starts
+//   functionTable()                    the AI function table: every native the engine implements, at its ABI index
+// docs/engine.md (The ZOMBI app, where the library lives), docs/conventions.md (the boundary), data/abi_map.csv (the table).
+// Was: library.h (Library), interface_registry.h (InterfaceRegistryImplementation), function_table.h (functionTable)
 
 namespace LyN::AiNative {
 
@@ -45,8 +45,8 @@ private:
 
 // The AI function table the engine hands the gamecode (ai::EngineInterface vt+0xC): every native
 // the engine implements, at its ABI index; the rest null. The natives live with their modules
-// (Actions/ActionNatives.h, Dynamics/DynamicsModifier.h, Skeleton/Skeleton.h, Objects/ObjectNatives.h, Math/Float.h, Camera/View.h, Input/Input.h,
-// Time/Time.h); this is the one place they're registered.
+// (Actions/ActionNatives.h, Dynamics/DynamicsModifier.h, Skeleton/Skeleton.h, Objects/ObjectNatives.h, Math/Float.h,
+// Camera/View.h, Input/Input.h, Time/Time.h); this is the one place they're registered.
 const ::ai::AIFunctionTable& functionTable();
 
 }  // namespace LyN::AiNative

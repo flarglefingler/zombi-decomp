@@ -1,20 +1,21 @@
 #pragma once
 
-#include <cmath>
-#include <bit>
 #include <array>
+#include <bit>
+#include <cmath>
 
-#include "Gear/Types.h"
 #include "Abi/Handles.h"
+#include "Gear/Types.h"
 
-// Float (header): RandomSeed.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   float.h                            (no class of its own)
-//   float_curve.h                      (no class of its own)
-//   float_math.h                       (no class of its own)
-//   Sse.h                              (no class of its own)
-//   RandomSeed.h                       RandomSeed
+// Float: the engine's scalar maths, in three parts.
+//  - The MTH_Float* and MTH_Int* natives of the AI function table that are not vector natives: abs, min, max, blend,
+//    the null test with its epsilon, cos, the random draws, and the curve getters (a curve handle is a k3d::Curve).
+//  - The SSE approximations (rcpps, rsqrtps) and the vector maths' inlined arccosine and refined reciprocal square
+//    root (acosPoly, sqrtOneMinus, rsqrtRefined), which the slerp, the vector angle and the motion drive share.
+//  - RandomSeed, mth::RandomSeedInterface (DAT_00D91EB8): the seeded Mersenne Twister behind MTH_IntRandSeed,
+//    MTH_FloatRandSeed and MTH_RandSeedSet.
+// Was: float.h, float_curve.h, float_math.h, Sse.h, RandomSeed.h (sources float.cpp, float_curve.cpp, float_math.cpp,
+// RandomSeed.cpp). Specified by docs/formats/motion_library.md 7 (the SSE approximations) and docs/deviations.md #10.
 
 namespace LyN::Math {
 
@@ -72,6 +73,7 @@ f32 MTH_FloatRand(f32 min, f32 max);
 // take the exact IEEE quotient as the instruction's result, which every machine computes the
 // same, then the exe's own refinement (docs/deviations.md #10).
 inline f32 rcpps(f32 x) { return 1.0f / x; }
+
 inline f32 rsqrtps(f32 x) { return 1.0f / std::sqrt(x); }
 
 // The vector maths' arccosine as the exe inlines it, lane by lane (the slerp 0xBB8FF0, the angle
@@ -79,10 +81,16 @@ inline f32 rsqrtps(f32 x) { return 1.0f / std::sqrt(x); }
 // acosPoly: P1 = ((c0·x + c1)·x + c2)·x + c3 (0xD0E110), P2 = ((d0·x + d1)·x + d2)·x + d3 (0xD0E120,
 // d3 = π/2), then P1·(x·x)² + P2
 inline f32 acosPoly(f32 x) {
-    const f32 c0 = std::bit_cast<f32>(0xBAA57A2Cu), c1 = std::bit_cast<f32>(0x3BDA90C5u),
-              c2 = std::bit_cast<f32>(0xBC8BFC66u), c3 = std::bit_cast<f32>(0x3CFD10F8u);
-    const f32 d0 = std::bit_cast<f32>(0xBD4D8392u), d1 = std::bit_cast<f32>(0x3DB63A9Eu),
-              d2 = std::bit_cast<f32>(0xBE5BBFCAu), d3 = std::bit_cast<f32>(0x3FC90FDBu);
+    // The coefficients c0..c3 of P1 (0xD0E110) and d0..d3 of P2 (0xD0E120), as the IEEE bit patterns the exe stores
+    const f32 c0 = std::bit_cast<f32>(0xBAA57A2Cu);
+    const f32 c1 = std::bit_cast<f32>(0x3BDA90C5u);
+    const f32 c2 = std::bit_cast<f32>(0xBC8BFC66u);
+    const f32 c3 = std::bit_cast<f32>(0x3CFD10F8u);
+    const f32 d0 = std::bit_cast<f32>(0xBD4D8392u);
+    const f32 d1 = std::bit_cast<f32>(0x3DB63A9Eu);
+    const f32 d2 = std::bit_cast<f32>(0xBE5BBFCAu);
+    const f32 d3 = std::bit_cast<f32>(0x3FC90FDBu);  // pi / 2
+
     const f32 p1 = ((x * c0 + c1) * x + c2) * x + c3;
     const f32 p2 = ((x * d0 + d1) * x + d2) * x + d3;
     const f32 x2 = x * x;
@@ -103,6 +111,7 @@ inline f32 sqrtOneMinus(f32 x) {
 // 1/√y refined: r = rsqrtps(y), then ((0.5 − (r·r)·(0.5·y))·r) + r
 inline f32 rsqrtRefined(f32 y) {
     const f32 r = rsqrtps(y);
+
     return (0.5f - (r * r) * (0.5f * y)) * r + r;
 }
 
@@ -121,7 +130,7 @@ public:
 
     // 0xB92C10: state[0] = s, then state[i] = (state[i − 1] ^ state[i − 1] >> 30) × 0x6C078965 + i;
     // the index 0
-    void seed(u32 s);
+    void seed(u32 seedValue);
 
     // 0xB92990: a new generation when the index is 0 (so the first value comes from a second
     // generation); the word at the index tempered (y ^= y >> 11 arithmetic, y ^= (y << 7) &
@@ -141,8 +150,11 @@ private:
     // one, XOR the word 397 on (and 0x9908B0DF when the sum is odd)
     void generate();
 
-    u32 index_ = 0;                  // +4
-    std::array<u32, 624> state_{};   // +8
+    // The twister's state length: 624 words (0xB92A20, 0xB92C10)
+    static constexpr u32 kStateSize = 624;
+
+    u32 index_ = 0;                        // +4
+    std::array<u32, kStateSize> state_{};  // +8
 };
 
 // DAT_00D91EB8
