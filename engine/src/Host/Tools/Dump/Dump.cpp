@@ -41,16 +41,8 @@
 
 #include <algorithm>
 #include "Gear/Logging/Fatal.h"
-#include "edge_weights_check.h"
-#include "world_natives_check.h"
-#include "item_spans_check.h"
-#include "save_stream_check.h"
-#include "particle_follow_check.h"
-#include "occluder_check.h"
-#include "particle_volume_check.h"
-#include "render_sort_check.h"
-#include "view_pointer_check.h"
-#include "str_timed_check.h"
+#include "Tools/Dump/GeometryChecks.h"
+#include "Tools/Dump/WorldChecks.h"
 #include "LogFormatCheck.h"
 #include <cmath>
 #include <cstdio>

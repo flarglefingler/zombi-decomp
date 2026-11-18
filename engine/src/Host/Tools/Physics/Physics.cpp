@@ -14,35 +14,35 @@
 //   --dump text             the world triangles of the COBs whose object name contains the text
 //   --motion-check          every .mtn read to its last byte (Motion/MotionSetup/File.h), with the counts
 //   --motion-pairs-check F  the narrowphase's sphere/capsule pair routines against the exe's own
-//                           (Tools/Physics/motion_pairs.h; F = tools/motion_pairs_golden.txt)
+//                           (Tools/Physics/MotionPairChecks.h; F = tools/motion_pairs_golden.txt)
 //   --motion-ignore-check   the pairs a body ignores while it overlaps (0x726080, the post-frame's re-test
-//                           0x72A600) in a MOTION world of the manager's classes (Tools/Physics/motion_ignore.h)
+//                           0x72A600) in a MOTION world of the manager's classes (Tools/Physics/MotionPairChecks.h)
 //   --motion-tribox-check F the library's triangle-against-box overlap test (0x8CD280) against the exe's
-//                           own (Tools/Physics/motion_tribox.h; F = tools/motion_tribox_golden.txt)
+//                           own (Tools/Physics/MotionPairChecks.h; F = tools/motion_tribox_golden.txt)
 //   --motion-mesh-check F   the triangle-mesh routines (the sphere-mesh overlap 0x91CF20, the tree's box
-//                           query 0x886F40) against the exe's own (Tools/Physics/motion_mesh.h; F =
+//                           query 0x886F40) against the exe's own (Tools/Physics/MotionPairChecks.h; F =
 //                           tools/motion_mesh_golden.txt)
 //   --geo-ray-check F       K3D_geometric's ray cast (the sound fields' area ray) against the exe's own
-//                           (Tools/Physics/geo_ray_check.h; F = tools/geo_ray_golden.txt)
+//                           (Tools/Physics/RayChecks.h; F = tools/geo_ray_golden.txt)
 //   --motion-ccd-check F   the CCD's constraint rows, points and round-shape contact queries against the
 //                           exe's own (Tools/Physics/MotionCcd.h; F = tools/motion_ccd_golden.txt)
 //   --motion-ccd-world      a capsule or a sphere shot at a thin wall, held with the CCD flag and not without
 //   --reaper-check F        the mesh reaper (the DYN's max-step walk) and the collision mesh's edge adjacency
-//                           against the exe's own (Tools/Physics/reaper_check.h; F = tools/reaper_golden.txt)
+//                           against the exe's own (Tools/Physics/RayChecks.h; F = tools/reaper_golden.txt)
 //   --motion-ignore-census  the .mtn bodies with the flag 0x800 (0x726080) and the shapes their box query finds
 //   --motion-census        the moving round shapes, the CCD shapes and the sphere/capsule pairs the
-//                           groups let meet, over every .mtn (Tools/Physics/motion_census.h)
-//   --cob-census            the modifier flags of every .coi (Tools/Physics/cob_census.h)
+//                           groups let meet, over every .mtn (Tools/Physics/Censuses.h)
+//   --cob-census            the modifier flags of every .coi (Tools/Physics/Censuses.h)
 //   --motion <file or key>  one .mtn as read and as the engine makes it (its bodies, shapes,
 //                           joints, effectors; the library's masses, groups and rules)
 //   --motion-chain [powered] the zombie ragdoll's 11 bodies and 10 joints let fall limp from 1 m
-//                           above --pos, or held by its hips and its motors (Tools/Physics/motion_chain.h)
+//                           above --pos, or held by its hips and its motors (Tools/Physics/MotionChecks.h)
 //   --motion-drop           the zombie ragdoll's hips and a thigh dropped from 1 m above --pos onto
-//                           the level's MOTION meshes, a line per library step (Tools/Physics/motion_drop.h)
+//                           the level's MOTION meshes, a line per library step (Tools/Physics/MotionChecks.h)
 //   --motion-level [text]   the level's MOTION components made as entities in world 0 (those whose
 //                           object name contains the text; all with an empty text)
 //   --gmat-census a,b,...   the collision triangles and MOTION shapes of the loaded level whose game
-//                           material (layer 0) is one of the ids (Tools/Physics/gmat_census.h)
+//                           material (layer 0) is one of the ids (Tools/Physics/Censuses.h)
 //
 // Every frame it does what rabbids::Steering (0x1027FB50) pushes into the player's DYN
 // (docs/formats/physics.md 2.6, docs/player.md "Into the DYN"): friction (10, 10, 1), friction
@@ -64,21 +64,12 @@
 #include "Gear/Logging/Log.h"
 #include "Dynamics/Dyn.h"
 #include "K3D/Scene.h"
-#include "Tools/Physics/cob_census.h"
-#include "Tools/Physics/gmat_census.h"
-#include "Tools/Physics/motion_census.h"
-#include "Tools/Physics/motion_ignore_census.h"
-#include "Tools/Physics/motion_chain.h"
-#include "Tools/Physics/motion_drop.h"
-#include "Tools/Physics/motion_overlap.h"
+#include "Tools/Physics/Censuses.h"
+#include "Tools/Physics/MotionChecks.h"
 #include "Tools/Physics/MotionCcd.h"
-#include "Tools/Physics/geo_ray_check.h"
-#include "Tools/Physics/motion_pairs.h"
-#include "Tools/Physics/motion_tribox.h"
-#include "Tools/Physics/motion_mesh.h"
-#include "Tools/Physics/motion_ignore.h"
-#include "Tools/Physics/reaper_check.h"
-#include "Tools/Play/motion_listing.h"
+#include "Tools/Physics/RayChecks.h"
+#include "Tools/Physics/MotionPairChecks.h"
+#include "Tools/Play/MotionListing.h"
 #include "World/WorldGroup.h"
 
 namespace {

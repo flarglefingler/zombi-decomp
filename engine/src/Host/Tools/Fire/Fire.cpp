@@ -73,10 +73,7 @@
 #include "FIRe/Tessellation/ShapePaths.h"
 #include "FIRe/DisplayList/DisplayObject.h"
 #include "Resource/ResourceContainer.h"
-#include "Tools/Fire/fire_matrix.h"
-#include "Tools/Fire/fire_number.h"
-#include "Tools/Fire/fire_ramp.h"
-#include "Tools/Fire/fire_tess.h"
+#include "Tools/Fire/FireChecks.h"
 #include "Gear/Logging/DebugSwitches.h"
 
 namespace {

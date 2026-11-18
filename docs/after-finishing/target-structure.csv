@@ -120,93 +120,93 @@ engine/src/host/render/metal/video.mm,engine/src/Host/Render/Metal/UserInterface
 engine/src/host/render/metal/view_settings.mm,engine/src/Host/Render/Metal/ViewSettings.mm,move,,Host::Render,
 engine/src/host/render/metal/visual_items.mm,engine/src/Host/Render/Metal/VisualItems.mm,move,,Host::Render,
 engine/src/host/render/renderer.h,engine/src/Host/Render/Renderer.h,move,,Host::Render,
-engine/src/host/tools/aim_snap_check.cpp,engine/src/Host/Tools/Play/Checks.cpp,merge-into,Tools/Play/Checks,Host::Tools,merge 1/2
-engine/src/host/tools/aim_snap_check.h,engine/src/Host/Tools/Play/Checks.h,merge-into,Tools/Play/Checks,Host::Tools,merge 1/2
+engine/src/host/tools/aim_snap_check.cpp,engine/src/Host/Tools/Play/Checks.cpp,move,,Host::Tools,merged in wave 4 (merge 1/2)
+engine/src/host/tools/aim_snap_check.h,engine/src/Host/Tools/Play/Checks.h,move,,Host::Tools,merged in wave 4 (merge 1/2)
 engine/src/host/tools/bink.cpp,engine/src/Host/Tools/Bink.cpp,move,,Host::Tools,
-engine/src/host/tools/cob_census.cpp,engine/src/Host/Tools/Physics/Censuses.cpp,merge-into,Tools/Physics/Censuses,Host::Tools,merge 2/4
-engine/src/host/tools/cob_census.h,engine/src/Host/Tools/Physics/Censuses.h,merge-into,Tools/Physics/Censuses,Host::Tools,merge 2/4
+engine/src/host/tools/cob_census.cpp,engine/src/Host/Tools/Physics/Censuses.cpp,move,,Host::Tools,merged in wave 4 (merge 2/4)
+engine/src/host/tools/cob_census.h,engine/src/Host/Tools/Physics/Censuses.h,move,,Host::Tools,merged in wave 4 (merge 2/4)
 engine/src/host/tools/dump.cpp,engine/src/Host/Tools/Dump/Dump.cpp,move,,Host::Tools,
-engine/src/host/tools/edge_weights_check.cpp,engine/src/Host/Tools/Dump/GeometryChecks.cpp,merge-into,Tools/Dump/GeometryChecks,Host::Tools,merge 1/6
-engine/src/host/tools/edge_weights_check.h,engine/src/Host/Tools/Dump/GeometryChecks.h,merge-into,Tools/Dump/GeometryChecks,Host::Tools,merge 1/6
+engine/src/host/tools/edge_weights_check.cpp,engine/src/Host/Tools/Dump/GeometryChecks.cpp,move,,Host::Tools,merged in wave 4 (merge 1/6)
+engine/src/host/tools/edge_weights_check.h,engine/src/Host/Tools/Dump/GeometryChecks.h,move,,Host::Tools,merged in wave 4 (merge 1/6)
 engine/src/host/tools/fire.cpp,engine/src/Host/Tools/Fire/Fire.cpp,move,,Host::Tools,
-engine/src/host/tools/fire_matrix.cpp,engine/src/Host/Tools/Fire/FireChecks.cpp,merge-into,Tools/Fire/FireChecks,Host::Tools,merge 1/4
-engine/src/host/tools/fire_matrix.h,engine/src/Host/Tools/Fire/FireChecks.h,merge-into,Tools/Fire/FireChecks,Host::Tools,merge 1/4
-engine/src/host/tools/fire_number.cpp,engine/src/Host/Tools/Fire/FireChecks.cpp,merge-into,Tools/Fire/FireChecks,Host::Tools,merge 2/4
-engine/src/host/tools/fire_number.h,engine/src/Host/Tools/Fire/FireChecks.h,merge-into,Tools/Fire/FireChecks,Host::Tools,merge 2/4
-engine/src/host/tools/fire_ramp.cpp,engine/src/Host/Tools/Fire/FireChecks.cpp,merge-into,Tools/Fire/FireChecks,Host::Tools,merge 3/4
-engine/src/host/tools/fire_ramp.h,engine/src/Host/Tools/Fire/FireChecks.h,merge-into,Tools/Fire/FireChecks,Host::Tools,merge 3/4
-engine/src/host/tools/fire_tess.cpp,engine/src/Host/Tools/Fire/FireChecks.cpp,merge-into,Tools/Fire/FireChecks,Host::Tools,merge 4/4
-engine/src/host/tools/fire_tess.h,engine/src/Host/Tools/Fire/FireChecks.h,merge-into,Tools/Fire/FireChecks,Host::Tools,merge 4/4
-engine/src/host/tools/geo_ray_check.cpp,engine/src/Host/Tools/Physics/RayChecks.cpp,merge-into,Tools/Physics/RayChecks,Host::Tools,merge 1/2
-engine/src/host/tools/geo_ray_check.h,engine/src/Host/Tools/Physics/RayChecks.h,merge-into,Tools/Physics/RayChecks,Host::Tools,merge 1/2
-engine/src/host/tools/gmat_census.cpp,engine/src/Host/Tools/Physics/Censuses.cpp,merge-into,Tools/Physics/Censuses,Host::Tools,merge 3/4
-engine/src/host/tools/gmat_census.h,engine/src/Host/Tools/Physics/Censuses.h,merge-into,Tools/Physics/Censuses,Host::Tools,merge 3/4
+engine/src/host/tools/fire_matrix.cpp,engine/src/Host/Tools/Fire/FireChecks.cpp,move,,Host::Tools,merged in wave 4 (merge 1/4)
+engine/src/host/tools/fire_matrix.h,engine/src/Host/Tools/Fire/FireChecks.h,move,,Host::Tools,merged in wave 4 (merge 1/4)
+engine/src/host/tools/fire_number.cpp,engine/src/Host/Tools/Fire/FireChecks.cpp,move,,Host::Tools,merged in wave 4 (merge 2/4)
+engine/src/host/tools/fire_number.h,engine/src/Host/Tools/Fire/FireChecks.h,move,,Host::Tools,merged in wave 4 (merge 2/4)
+engine/src/host/tools/fire_ramp.cpp,engine/src/Host/Tools/Fire/FireChecks.cpp,move,,Host::Tools,merged in wave 4 (merge 3/4)
+engine/src/host/tools/fire_ramp.h,engine/src/Host/Tools/Fire/FireChecks.h,move,,Host::Tools,merged in wave 4 (merge 3/4)
+engine/src/host/tools/fire_tess.cpp,engine/src/Host/Tools/Fire/FireChecks.cpp,move,,Host::Tools,merged in wave 4 (merge 4/4)
+engine/src/host/tools/fire_tess.h,engine/src/Host/Tools/Fire/FireChecks.h,move,,Host::Tools,merged in wave 4 (merge 4/4)
+engine/src/host/tools/geo_ray_check.cpp,engine/src/Host/Tools/Physics/RayChecks.cpp,move,,Host::Tools,merged in wave 4 (merge 1/2)
+engine/src/host/tools/geo_ray_check.h,engine/src/Host/Tools/Physics/RayChecks.h,move,,Host::Tools,merged in wave 4 (merge 1/2)
+engine/src/host/tools/gmat_census.cpp,engine/src/Host/Tools/Physics/Censuses.cpp,move,,Host::Tools,merged in wave 4 (merge 3/4)
+engine/src/host/tools/gmat_census.h,engine/src/Host/Tools/Physics/Censuses.h,move,,Host::Tools,merged in wave 4 (merge 3/4)
 engine/src/host/tools/input_script.cpp,engine/src/Host/Tools/Play/InputScript.cpp,move,,Host::Tools,
 engine/src/host/tools/input_script.h,engine/src/Host/Tools/Play/InputScript.h,move,,Host::Tools,
-engine/src/host/tools/item_spans_check.cpp,engine/src/Host/Tools/Dump/WorldChecks.cpp,merge-into,Tools/Dump/WorldChecks,Host::Tools,merge 2/4
-engine/src/host/tools/item_spans_check.h,engine/src/Host/Tools/Dump/WorldChecks.h,merge-into,Tools/Dump/WorldChecks,Host::Tools,merge 2/4
-engine/src/host/tools/kit_triggers.cpp,engine/src/Host/Tools/Play/Checks.cpp,merge-into,Tools/Play/Checks,Host::Tools,merge 2/2
-engine/src/host/tools/kit_triggers.h,engine/src/Host/Tools/Play/Checks.h,merge-into,Tools/Play/Checks,Host::Tools,merge 2/2
+engine/src/host/tools/item_spans_check.cpp,engine/src/Host/Tools/Dump/WorldChecks.cpp,move,,Host::Tools,merged in wave 4 (merge 2/4)
+engine/src/host/tools/item_spans_check.h,engine/src/Host/Tools/Dump/WorldChecks.h,move,,Host::Tools,merged in wave 4 (merge 2/4)
+engine/src/host/tools/kit_triggers.cpp,engine/src/Host/Tools/Play/Checks.cpp,move,,Host::Tools,merged in wave 4 (merge 2/2)
+engine/src/host/tools/kit_triggers.h,engine/src/Host/Tools/Play/Checks.h,move,,Host::Tools,merged in wave 4 (merge 2/2)
 engine/src/host/tools/motion_ccd.cpp,engine/src/Host/Tools/Physics/MotionCcd.cpp,move,,Host::Tools,
 engine/src/host/tools/motion_ccd.h,engine/src/Host/Tools/Physics/MotionCcd.h,move,,Host::Tools,
-engine/src/host/tools/motion_census.cpp,engine/src/Host/Tools/Physics/Censuses.cpp,merge-into,Tools/Physics/Censuses,Host::Tools,merge 1/4
-engine/src/host/tools/motion_census.h,engine/src/Host/Tools/Physics/Censuses.h,merge-into,Tools/Physics/Censuses,Host::Tools,merge 1/4
-engine/src/host/tools/motion_chain.cpp,engine/src/Host/Tools/Physics/MotionChecks.cpp,merge-into,Tools/Physics/MotionChecks,Host::Tools,merge 2/3
-engine/src/host/tools/motion_chain.h,engine/src/Host/Tools/Physics/MotionChecks.h,merge-into,Tools/Physics/MotionChecks,Host::Tools,merge 2/3
-engine/src/host/tools/motion_drop.cpp,engine/src/Host/Tools/Physics/MotionChecks.cpp,merge-into,Tools/Physics/MotionChecks,Host::Tools,merge 1/3
-engine/src/host/tools/motion_drop.h,engine/src/Host/Tools/Physics/MotionChecks.h,merge-into,Tools/Physics/MotionChecks,Host::Tools,merge 1/3
-engine/src/host/tools/motion_ignore.cpp,engine/src/Host/Tools/Physics/MotionPairChecks.cpp,merge-into,Tools/Physics/MotionPairChecks,Host::Tools,merge 4/4
-engine/src/host/tools/motion_ignore.h,engine/src/Host/Tools/Physics/MotionPairChecks.h,merge-into,Tools/Physics/MotionPairChecks,Host::Tools,merge 4/4
-engine/src/host/tools/motion_ignore_census.cpp,engine/src/Host/Tools/Physics/Censuses.cpp,merge-into,Tools/Physics/Censuses,Host::Tools,merge 4/4
-engine/src/host/tools/motion_ignore_census.h,engine/src/Host/Tools/Physics/Censuses.h,merge-into,Tools/Physics/Censuses,Host::Tools,merge 4/4
-engine/src/host/tools/motion_listing.cpp,engine/src/Host/Tools/Play/MotionListing.cpp,merge-into,Tools/Play/MotionListing,Host::Tools,
-engine/src/host/tools/motion_listing.h,engine/src/Host/Tools/Play/MotionListing.h,merge-into,Tools/Play/MotionListing,Host::Tools,
-engine/src/host/tools/motion_mesh.cpp,engine/src/Host/Tools/Physics/MotionPairChecks.cpp,merge-into,Tools/Physics/MotionPairChecks,Host::Tools,merge 3/4
-engine/src/host/tools/motion_mesh.h,engine/src/Host/Tools/Physics/MotionPairChecks.h,merge-into,Tools/Physics/MotionPairChecks,Host::Tools,merge 3/4
-engine/src/host/tools/motion_overlap.cpp,engine/src/Host/Tools/Physics/MotionChecks.cpp,merge-into,Tools/Physics/MotionChecks,Host::Tools,merge 3/3
-engine/src/host/tools/motion_overlap.h,engine/src/Host/Tools/Physics/MotionChecks.h,merge-into,Tools/Physics/MotionChecks,Host::Tools,merge 3/3
-engine/src/host/tools/motion_pairs.cpp,engine/src/Host/Tools/Physics/MotionPairChecks.cpp,merge-into,Tools/Physics/MotionPairChecks,Host::Tools,merge 1/4
-engine/src/host/tools/motion_pairs.h,engine/src/Host/Tools/Physics/MotionPairChecks.h,merge-into,Tools/Physics/MotionPairChecks,Host::Tools,merge 1/4
-engine/src/host/tools/motion_tribox.cpp,engine/src/Host/Tools/Physics/MotionPairChecks.cpp,merge-into,Tools/Physics/MotionPairChecks,Host::Tools,merge 2/4
-engine/src/host/tools/motion_tribox.h,engine/src/Host/Tools/Physics/MotionPairChecks.h,merge-into,Tools/Physics/MotionPairChecks,Host::Tools,merge 2/4
+engine/src/host/tools/motion_census.cpp,engine/src/Host/Tools/Physics/Censuses.cpp,move,,Host::Tools,merged in wave 4 (merge 1/4)
+engine/src/host/tools/motion_census.h,engine/src/Host/Tools/Physics/Censuses.h,move,,Host::Tools,merged in wave 4 (merge 1/4)
+engine/src/host/tools/motion_chain.cpp,engine/src/Host/Tools/Physics/MotionChecks.cpp,move,,Host::Tools,merged in wave 4 (merge 2/3)
+engine/src/host/tools/motion_chain.h,engine/src/Host/Tools/Physics/MotionChecks.h,move,,Host::Tools,merged in wave 4 (merge 2/3)
+engine/src/host/tools/motion_drop.cpp,engine/src/Host/Tools/Physics/MotionChecks.cpp,move,,Host::Tools,merged in wave 4 (merge 1/3)
+engine/src/host/tools/motion_drop.h,engine/src/Host/Tools/Physics/MotionChecks.h,move,,Host::Tools,merged in wave 4 (merge 1/3)
+engine/src/host/tools/motion_ignore.cpp,engine/src/Host/Tools/Physics/MotionPairChecks.cpp,move,,Host::Tools,merged in wave 4 (merge 4/4)
+engine/src/host/tools/motion_ignore.h,engine/src/Host/Tools/Physics/MotionPairChecks.h,move,,Host::Tools,merged in wave 4 (merge 4/4)
+engine/src/host/tools/motion_ignore_census.cpp,engine/src/Host/Tools/Physics/Censuses.cpp,move,,Host::Tools,merged in wave 4 (merge 4/4)
+engine/src/host/tools/motion_ignore_census.h,engine/src/Host/Tools/Physics/Censuses.h,move,,Host::Tools,merged in wave 4 (merge 4/4)
+engine/src/host/tools/motion_listing.cpp,engine/src/Host/Tools/Play/MotionListing.cpp,move,,Host::Tools,merged in wave 4 ()
+engine/src/host/tools/motion_listing.h,engine/src/Host/Tools/Play/MotionListing.h,move,,Host::Tools,merged in wave 4 ()
+engine/src/host/tools/motion_mesh.cpp,engine/src/Host/Tools/Physics/MotionPairChecks.cpp,move,,Host::Tools,merged in wave 4 (merge 3/4)
+engine/src/host/tools/motion_mesh.h,engine/src/Host/Tools/Physics/MotionPairChecks.h,move,,Host::Tools,merged in wave 4 (merge 3/4)
+engine/src/host/tools/motion_overlap.cpp,engine/src/Host/Tools/Physics/MotionChecks.cpp,move,,Host::Tools,merged in wave 4 (merge 3/3)
+engine/src/host/tools/motion_overlap.h,engine/src/Host/Tools/Physics/MotionChecks.h,move,,Host::Tools,merged in wave 4 (merge 3/3)
+engine/src/host/tools/motion_pairs.cpp,engine/src/Host/Tools/Physics/MotionPairChecks.cpp,move,,Host::Tools,merged in wave 4 (merge 1/4)
+engine/src/host/tools/motion_pairs.h,engine/src/Host/Tools/Physics/MotionPairChecks.h,move,,Host::Tools,merged in wave 4 (merge 1/4)
+engine/src/host/tools/motion_tribox.cpp,engine/src/Host/Tools/Physics/MotionPairChecks.cpp,move,,Host::Tools,merged in wave 4 (merge 2/4)
+engine/src/host/tools/motion_tribox.h,engine/src/Host/Tools/Physics/MotionPairChecks.h,move,,Host::Tools,merged in wave 4 (merge 2/4)
 engine/src/host/tools/nav.cpp,engine/src/Host/Tools/Nav.cpp,move,,Host::Tools,
-engine/src/host/tools/nav_edge_check.cpp,engine/src/Host/Tools/NavChecks.cpp,merge-into,Tools/NavChecks,Host::Tools,merge 1/2
-engine/src/host/tools/nav_edge_check.h,engine/src/Host/Tools/NavChecks.h,merge-into,Tools/NavChecks,Host::Tools,merge 1/2
-engine/src/host/tools/nav_nmob_check.cpp,engine/src/Host/Tools/NavChecks.cpp,merge-into,Tools/NavChecks,Host::Tools,merge 2/2
-engine/src/host/tools/nav_nmob_check.h,engine/src/Host/Tools/NavChecks.h,merge-into,Tools/NavChecks,Host::Tools,merge 2/2
+engine/src/host/tools/nav_edge_check.cpp,engine/src/Host/Tools/NavChecks.cpp,move,,Host::Tools,merged in wave 4 (merge 1/2)
+engine/src/host/tools/nav_edge_check.h,engine/src/Host/Tools/NavChecks.h,move,,Host::Tools,merged in wave 4 (merge 1/2)
+engine/src/host/tools/nav_nmob_check.cpp,engine/src/Host/Tools/NavChecks.cpp,move,,Host::Tools,merged in wave 4 (merge 2/2)
+engine/src/host/tools/nav_nmob_check.h,engine/src/Host/Tools/NavChecks.h,move,,Host::Tools,merged in wave 4 (merge 2/2)
 engine/src/host/tools/navigation_listing.cpp,engine/src/Host/Tools/Play/NavigationListing.cpp,move,,Host::Tools,wave 6b: a part of the play tool (zd_play), not of the nav tool; it left the Nav group
 engine/src/host/tools/navigation_listing.h,engine/src/Host/Tools/Play/NavigationListing.h,move,,Host::Tools,wave 6b: a part of the play tool (zd_play), not of the nav tool; it left the Nav group
-engine/src/host/tools/occluder_check.cpp,engine/src/Host/Tools/Dump/GeometryChecks.cpp,merge-into,Tools/Dump/GeometryChecks,Host::Tools,merge 2/6
-engine/src/host/tools/occluder_check.h,engine/src/Host/Tools/Dump/GeometryChecks.h,merge-into,Tools/Dump/GeometryChecks,Host::Tools,merge 2/6
-engine/src/host/tools/particle_follow_check.cpp,engine/src/Host/Tools/Dump/GeometryChecks.cpp,merge-into,Tools/Dump/GeometryChecks,Host::Tools,merge 5/6
-engine/src/host/tools/particle_follow_check.h,engine/src/Host/Tools/Dump/GeometryChecks.h,merge-into,Tools/Dump/GeometryChecks,Host::Tools,merge 5/6
-engine/src/host/tools/particle_volume_check.cpp,engine/src/Host/Tools/Dump/GeometryChecks.cpp,merge-into,Tools/Dump/GeometryChecks,Host::Tools,merge 6/6
-engine/src/host/tools/particle_volume_check.h,engine/src/Host/Tools/Dump/GeometryChecks.h,merge-into,Tools/Dump/GeometryChecks,Host::Tools,merge 6/6
+engine/src/host/tools/occluder_check.cpp,engine/src/Host/Tools/Dump/GeometryChecks.cpp,move,,Host::Tools,merged in wave 4 (merge 2/6)
+engine/src/host/tools/occluder_check.h,engine/src/Host/Tools/Dump/GeometryChecks.h,move,,Host::Tools,merged in wave 4 (merge 2/6)
+engine/src/host/tools/particle_follow_check.cpp,engine/src/Host/Tools/Dump/GeometryChecks.cpp,move,,Host::Tools,merged in wave 4 (merge 5/6)
+engine/src/host/tools/particle_follow_check.h,engine/src/Host/Tools/Dump/GeometryChecks.h,move,,Host::Tools,merged in wave 4 (merge 5/6)
+engine/src/host/tools/particle_volume_check.cpp,engine/src/Host/Tools/Dump/GeometryChecks.cpp,move,,Host::Tools,merged in wave 4 (merge 6/6)
+engine/src/host/tools/particle_volume_check.h,engine/src/Host/Tools/Dump/GeometryChecks.h,move,,Host::Tools,merged in wave 4 (merge 6/6)
 engine/src/host/tools/physics.cpp,engine/src/Host/Tools/Physics/Physics.cpp,move,,Host::Tools,
 engine/src/host/tools/player.cpp,engine/src/Host/Tools/Play/PlayerTool.cpp,split,,Host::Tools,"4,717 lines (headlessMain 3,772): documented giant; wave 6 splits it by command behind a command table"
 engine/src/host/tools/player.h,engine/src/Host/Tools/Play/PlayerTool.h,move,,Host::Tools,
 engine/src/host/tools/player_session.cpp,engine/src/Host/Tools/Play/PlayerSession.cpp,move,,Host::Tools,"1,313 lines, one class of the play tool: documented giant; wave 6 splits it with PlayerTool by command"
 engine/src/host/tools/player_session.h,engine/src/Host/Tools/Play/PlayerSession.h,move,,Host::Tools,
 engine/src/host/tools/player_session_level.cpp,engine/src/Host/Tools/Play/PlayerSessionLevel.cpp,move,,Host::Tools,
-engine/src/host/tools/reaper_check.cpp,engine/src/Host/Tools/Physics/RayChecks.cpp,merge-into,Tools/Physics/RayChecks,Host::Tools,merge 2/2
-engine/src/host/tools/reaper_check.h,engine/src/Host/Tools/Physics/RayChecks.h,merge-into,Tools/Physics/RayChecks,Host::Tools,merge 2/2
-engine/src/host/tools/render_sort_check.cpp,engine/src/Host/Tools/Dump/GeometryChecks.cpp,merge-into,Tools/Dump/GeometryChecks,Host::Tools,merge 3/6
-engine/src/host/tools/render_sort_check.h,engine/src/Host/Tools/Dump/GeometryChecks.h,merge-into,Tools/Dump/GeometryChecks,Host::Tools,merge 3/6
-engine/src/host/tools/save_stream_check.cpp,engine/src/Host/Tools/Dump/WorldChecks.cpp,merge-into,Tools/Dump/WorldChecks,Host::Tools,merge 3/4
-engine/src/host/tools/save_stream_check.h,engine/src/Host/Tools/Dump/WorldChecks.h,merge-into,Tools/Dump/WorldChecks,Host::Tools,merge 3/4
+engine/src/host/tools/reaper_check.cpp,engine/src/Host/Tools/Physics/RayChecks.cpp,move,,Host::Tools,merged in wave 4 (merge 2/2)
+engine/src/host/tools/reaper_check.h,engine/src/Host/Tools/Physics/RayChecks.h,move,,Host::Tools,merged in wave 4 (merge 2/2)
+engine/src/host/tools/render_sort_check.cpp,engine/src/Host/Tools/Dump/GeometryChecks.cpp,move,,Host::Tools,merged in wave 4 (merge 3/6)
+engine/src/host/tools/render_sort_check.h,engine/src/Host/Tools/Dump/GeometryChecks.h,move,,Host::Tools,merged in wave 4 (merge 3/6)
+engine/src/host/tools/save_stream_check.cpp,engine/src/Host/Tools/Dump/WorldChecks.cpp,move,,Host::Tools,merged in wave 4 (merge 3/4)
+engine/src/host/tools/save_stream_check.h,engine/src/Host/Tools/Dump/WorldChecks.h,move,,Host::Tools,merged in wave 4 (merge 3/4)
 engine/src/host/tools/scene.cpp,engine/src/Host/Tools/Scene.cpp,move,,Host::Tools,
 engine/src/host/tools/scr.cpp,engine/src/Host/Tools/Scr.cpp,move,,Host::Tools,"1,303 lines, the SCR check tool (one 650-line VM check and the main): documented giant; wave 6"
 engine/src/host/tools/sound.cpp,engine/src/Host/Tools/Sound/Sound.cpp,split,,Host::Tools,"2,416 lines: documented giant; wave 6 splits it by command"
-engine/src/host/tools/sound_mixer_check.cpp,engine/src/Host/Tools/Sound/SoundMixerChecks.cpp,merge-into,Tools/Sound/SoundMixerChecks,Host::Tools,
-engine/src/host/tools/sound_mixer_check.h,engine/src/Host/Tools/Sound/SoundMixerChecks.h,merge-into,Tools/Sound/SoundMixerChecks,Host::Tools,
-engine/src/host/tools/sound_voices_check.cpp,engine/src/Host/Tools/Sound/SoundVoiceChecks.cpp,merge-into,Tools/Sound/SoundVoiceChecks,Host::Tools,
-engine/src/host/tools/sound_voices_check.h,engine/src/Host/Tools/Sound/SoundVoiceChecks.h,merge-into,Tools/Sound/SoundVoiceChecks,Host::Tools,
-engine/src/host/tools/str_timed_check.cpp,engine/src/Host/Tools/Dump/WorldChecks.cpp,merge-into,Tools/Dump/WorldChecks,Host::Tools,merge 4/4
-engine/src/host/tools/str_timed_check.h,engine/src/Host/Tools/Dump/WorldChecks.h,merge-into,Tools/Dump/WorldChecks,Host::Tools,merge 4/4
-engine/src/host/tools/view_pointer_check.cpp,engine/src/Host/Tools/Dump/GeometryChecks.cpp,merge-into,Tools/Dump/GeometryChecks,Host::Tools,merge 4/6
-engine/src/host/tools/view_pointer_check.h,engine/src/Host/Tools/Dump/GeometryChecks.h,merge-into,Tools/Dump/GeometryChecks,Host::Tools,merge 4/6
-engine/src/host/tools/world_natives_check.cpp,engine/src/Host/Tools/Dump/WorldChecks.cpp,merge-into,Tools/Dump/WorldChecks,Host::Tools,merge 1/4
-engine/src/host/tools/world_natives_check.h,engine/src/Host/Tools/Dump/WorldChecks.h,merge-into,Tools/Dump/WorldChecks,Host::Tools,merge 1/4
+engine/src/host/tools/sound_mixer_check.cpp,engine/src/Host/Tools/Sound/SoundMixerChecks.cpp,move,,Host::Tools,merged in wave 4 ()
+engine/src/host/tools/sound_mixer_check.h,engine/src/Host/Tools/Sound/SoundMixerChecks.h,move,,Host::Tools,merged in wave 4 ()
+engine/src/host/tools/sound_voices_check.cpp,engine/src/Host/Tools/Sound/SoundVoiceChecks.cpp,move,,Host::Tools,merged in wave 4 ()
+engine/src/host/tools/sound_voices_check.h,engine/src/Host/Tools/Sound/SoundVoiceChecks.h,move,,Host::Tools,merged in wave 4 ()
+engine/src/host/tools/str_timed_check.cpp,engine/src/Host/Tools/Dump/WorldChecks.cpp,move,,Host::Tools,merged in wave 4 (merge 4/4)
+engine/src/host/tools/str_timed_check.h,engine/src/Host/Tools/Dump/WorldChecks.h,move,,Host::Tools,merged in wave 4 (merge 4/4)
+engine/src/host/tools/view_pointer_check.cpp,engine/src/Host/Tools/Dump/GeometryChecks.cpp,move,,Host::Tools,merged in wave 4 (merge 4/6)
+engine/src/host/tools/view_pointer_check.h,engine/src/Host/Tools/Dump/GeometryChecks.h,move,,Host::Tools,merged in wave 4 (merge 4/6)
+engine/src/host/tools/world_natives_check.cpp,engine/src/Host/Tools/Dump/WorldChecks.cpp,move,,Host::Tools,merged in wave 4 (merge 1/4)
+engine/src/host/tools/world_natives_check.h,engine/src/Host/Tools/Dump/WorldChecks.h,move,,Host::Tools,merged in wave 4 (merge 1/4)
 engine/src/lyn/act/action.cpp,engine/src/LyN/Actions/Action.cpp,move,,LyN::Actions,
 engine/src/lyn/act/action.h,engine/src/LyN/Actions/Action.h,move,,LyN::Actions,
 engine/src/lyn/act/cur_signals.cpp,engine/src/LyN/Actions/ActionSignals.cpp,move,,LyN::Actions,merged in wave 5 (merge 1/2)

@@ -175,7 +175,7 @@
 // and how many of them found the pose before the last update (gore.md 7.2: the skeleton's two buffers).
 // --motion-support [NAME] prints on each row every dynamic MOTION body of the run-time objects (as
 // --motion picks them) with the gap under its box to what the library's rays meet below it, FLOAT
-// past 2 cm (Tools/Play/motion_listing.h).
+// past 2 cm (Tools/Play/MotionListing.h).
 // --c4, --mounted and --ladders inspect the live save-producing interactions without changing them.
 // --area-change WOG,MAP,T invokes the snapshot/loading request at T seconds for round-trip checks.
 // --sound-wav /tmp/check.wav writes the game's mixed audio during this scripted run for listening;
@@ -226,9 +226,8 @@
 #include "CollisionObject/COB.h"
 #include "Camera/View.h"
 #include "Bink/BinkStream.h"
-#include "Tools/Play/aim_snap_check.h"
-#include "Tools/Play/kit_triggers.h"
-#include "Tools/Play/motion_listing.h"
+#include "Tools/Play/Checks.h"
+#include "Tools/Play/MotionListing.h"
 #include "Motion/MotionSetup/MotionSetupModifier.h"
 #include "Motion/PhysicsEntity.h"
 #include "Objects/GameObject.h"

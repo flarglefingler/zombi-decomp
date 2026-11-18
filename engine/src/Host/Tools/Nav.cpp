@@ -41,8 +41,7 @@
 #include "Navigation/Path.h"
 #include "Pilot/NavMeshManager.h"
 #include "World/WorldGroup.h"
-#include "Tools/nav_edge_check.h"
-#include "Tools/nav_nmob_check.h"
+#include "Tools/NavChecks.h"
 
 namespace {
 
