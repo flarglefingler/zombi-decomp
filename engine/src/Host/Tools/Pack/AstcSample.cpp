@@ -11,6 +11,7 @@
 #include "DataPack/AstcEncode.h"
 #include "DataPack/BlockDecode.h"
 #include "DataPack/ParallelFor.h"
+#include "DataPack/Statistics.h"
 
 namespace Host::Tools {
 
@@ -49,7 +50,7 @@ void normalOf(u8 x, u8 y, double out[3]) {
 }  // namespace
 
 int astcSample(const DataPack::SourceScan& scan, const std::vector<DataPack::TextureDecision>& decisions,
-               unsigned every, const DataPack::PackOptions& options) {
+               unsigned every, bool cutoutsOnly, const DataPack::PackOptions& options) {
     if (!DataPack::astcAvailable()) {
         std::fprintf(stderr, "zd_pack: built without astcenc (ZD_ASTCENC_ROOT)\n");
         return 1;
@@ -57,10 +58,16 @@ int astcSample(const DataPack::SourceScan& scan, const std::vector<DataPack::Tex
 
     std::vector<u32> sample;
     u64 seen = 0;
+    const auto cutouts = cutoutsOnly ? DataPack::cutoutTextures(scan) : std::map<u32, std::set<std::string>>();
     for (u32 index = 0; index < scan.contents.size(); index++) {
         const DataPack::SourceContent& content = scan.contents[index];
         if (content.kind != DataPack::ContentKind::Texture || content.texture->faces != 1) continue;
         if (!DataPack::isBlockCompressedFormat(content.texture->format)) continue;
+        if (cutoutsOnly) {
+            if (cutouts.count(index)) sample.push_back(index);
+            continue;
+        }
+
         if (seen++ % every == 0) sample.push_back(index);
     }
 
@@ -138,7 +145,7 @@ int astcSample(const DataPack::SourceScan& scan, const std::vector<DataPack::Tex
                 local.alphaCount = 1;
             }
 
-            if (hasCutout && layout.format == DataPack::kFormatDxt1) {
+            if (cutoutsOnly ? hasAlpha : (hasCutout && layout.format == DataPack::kFormatDxt1)) {
                 for (size_t t = 0; t < texels; t++) {
                     local.cutoutTexels++;
                     if ((source[t * 4 + 3] >= kAlphaTestThreshold) != (decoded[t * 4 + 3] >= kAlphaTestThreshold)) {
@@ -169,8 +176,9 @@ int astcSample(const DataPack::SourceScan& scan, const std::vector<DataPack::Tex
 
     static const char* kRoles[] = {"colour", "normal", "encoded"};
     static const char* kFormats[] = {"A8R8G8B8", "", "", "", "", "", "", "", "", "DXT1", "DXT3", "DXT5"};
-    std::printf("ASTC sample: every %u-th BC texture, %zu textures, astcenc effort %.0f\n", every, sample.size(),
-                options.astcQuality);
+    std::printf("ASTC sample: %s, %zu textures, astcenc effort %.0f\n",
+                cutoutsOnly ? "every cut-out BC texture" : ("every " + std::to_string(every) + "th BC texture").c_str(),
+                sample.size(), options.astcQuality);
     std::printf("%-14s %-8s %-5s %5s %6s %8s %8s %6s %7s %7s %7s %7s %8s\n", "class", "role", "fmt", "n", "block",
                 "BC MiB", "ASTC MiB", "ratio", "PSNR", "minPSNR", "aPSNR", "angle", "cutflip");
     Row total;

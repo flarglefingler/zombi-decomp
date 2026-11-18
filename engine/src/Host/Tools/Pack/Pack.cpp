@@ -5,7 +5,8 @@
 //   zd_pack plan   --data DIR --out DIR [options]   the disk space a pack would need, before writing anything
 //   zd_pack pack   --data DIR --out DIR [options]   write the pack
 //   zd_pack verify --pack DIR [--data DIR]          rebuild every content and check it (and against the source)
-//   zd_pack astc-sample --data DIR [--every N]      the mobile target's ASTC quality and size on a sample of textures
+//   zd_pack astc-sample --data DIR [--every N | --cutouts]   the mobile target's ASTC quality and size on a sample
+//   zd_pack cutouts --data DIR                      the cut-out (alpha-tested) textures, to check the mobile target
 //
 // Options: --target desktop|mobile, --held-back N (0 to 2, default 1: the top level only), --omit-held-back,
 // --zstd-level N, --no-flac, --lossy-sound Q (Vorbis quality 0 to 1: the optional evaluation flag, never the default),
@@ -39,13 +40,15 @@ struct Arguments {
     std::filesystem::path pack;
     DataPack::PackOptions options;
     unsigned every = 25;
+    bool cutoutsOnly = false;
 };
 
 void usage() {
-    std::fprintf(stderr, "usage: zd_pack stats|plan|pack|verify|astc-sample [--data DIR] [--out DIR] [--pack DIR]\n"
-                         "       [--target desktop|mobile] [--held-back 0..2] [--omit-held-back] [--zstd-level N]\n"
-                         "       [--no-flac] [--lossy-sound 0..1] [--astc-quality 0..100] [--threads N] [--replace]\n"
-                         "       [--every N]\n");
+    std::fprintf(stderr,
+                 "usage: zd_pack stats|plan|pack|verify|astc-sample|cutouts [--data DIR] [--out DIR] [--pack DIR]\n"
+                 "       [--target desktop|mobile] [--held-back 0..2] [--omit-held-back] [--zstd-level N]\n"
+                 "       [--no-flac] [--lossy-sound 0..1] [--astc-quality 0..100] [--threads N] [--replace]\n"
+                 "       [--every N] [--cutouts]\n");
 }
 
 bool parse(int argc, char** argv, Arguments& arguments) {
@@ -90,6 +93,8 @@ bool parse(int argc, char** argv, Arguments& arguments) {
             arguments.options.threads = unsigned(std::atoi(value()));
         } else if (option == "--replace") {
             arguments.options.replace = true;
+        } else if (option == "--cutouts") {
+            arguments.cutoutsOnly = true;
         } else if (option == "--every") {
             arguments.every = unsigned(std::max(1, std::atoi(value())));
         } else {
@@ -153,7 +158,13 @@ int run(const Arguments& arguments) {
     std::printf("scanned %zu archives, %zu contents in %.0f s\n", scan.archives.size(), scan.contents.size(),
                 secondsSince(start));
 
-    if (arguments.command == "astc-sample") return astcSample(scan, decisions, arguments.every, arguments.options);
+    if (arguments.command == "astc-sample")
+        return astcSample(scan, decisions, arguments.every, arguments.cutoutsOnly, arguments.options);
+
+    if (arguments.command == "cutouts") {
+        std::printf("%s", DataPack::cutoutReport(scan, decisions).c_str());
+        return 0;
+    }
 
     if (arguments.command == "stats") {
         std::printf("%s", DataPack::scanStatistics(scan, decisions).c_str());

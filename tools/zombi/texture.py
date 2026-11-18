@@ -6,10 +6,10 @@
   u32 .tdt key (streamed in later).
 The .tdt key is also in the .tex reference table, which is what tex_tdt_key() uses.
 
-.tdt layout (worked out from all 25,306 files, consistent with the .tex description):
-  u32 2, u8 format, u8 mip count, u16 0,
-  u8 format, u8 (1 for 2D textures), u16 width, u16 height, level 0 pixels,
-  then for each smaller level: u16 width, u16 height, pixels.
+.tdt layout, as the exe reads it (FUN_0054ECD0; docs/formats/material.md):
+  u32 version (2), u8 format, u8 mip count, u8 flags (0x1 six faces in version 1, 0x8 one-block path;
+  0 on PC), u8 (unused), 1 skipped byte (the format again), u8 face count (1, or 6 for a cube map),
+  then for each face and level: u16 width, u16 height, pixels (the first level's prefix included).
 
 Format codes go through 0x5BAA60 (internal -> Direct3D 9 format). 31 and 32 depend on the
 GPU: DXT1/DXT5 by default, ATI1/ATI2 (BC4/BC5) when the device supports them (0x5A09C8).

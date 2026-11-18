@@ -2,7 +2,9 @@
 
 #include <cstdarg>
 #include <cstdio>
+#include <algorithm>
 #include <map>
+#include <set>
 
 namespace Host::DataPack {
 
@@ -172,6 +174,80 @@ std::string scanStatistics(const SourceScan& scan, const std::vector<TextureDeci
     line(out, "resident without the held-back levels: %.0f MiB of %.0f (%.1f%%)",
          double(textureBytes - held0 - held1) / kMiB, double(textureBytes) / kMiB,
          100.0 * double(textureBytes - held0 - held1) / double(textureBytes ? textureBytes : 1));
+    return out;
+}
+
+std::map<u32, std::set<std::string>> cutoutTextures(const SourceScan& scan) {
+    // The .tdt content a .tex key names
+    auto tdtOf = [&](u32 texKey) -> std::optional<u32> {
+        auto tex = scan.keyContent.find(texKey);
+        if (tex == scan.keyContent.end()) return std::nullopt;
+        for (const LyN::Resource::Ref& ref : scan.contents[tex->second].refs) {
+            auto found = scan.keyContent.find(ref.key);
+            if (found != scan.keyContent.end() && scan.contents[found->second].kind == ContentKind::Texture) {
+                return found->second;
+            }
+        }
+
+        return std::nullopt;
+    };
+
+    // Texture content -> the materials that alpha-test it as their diffuse
+    std::map<u32, std::set<std::string>> users;
+    for (const auto& [key, content] : scan.keyContent) {
+        for (const MaterialLayerInfo& layer : scan.contents[content].materialLayers) {
+            if (!layer.alphaTest || layer.textureSlots.empty() || layer.textureSlots[0] == 0) continue;
+            if (const auto tdt = tdtOf(layer.textureSlots[0])) users[*tdt].insert(scan.keyNames.at(key));
+        }
+    }
+
+    return users;
+}
+
+std::string cutoutReport(const SourceScan& scan, const std::vector<TextureDecision>& decisions) {
+    const auto users = cutoutTextures(scan);
+
+    struct Line {
+        u8 format;
+        std::string name;
+        std::string text;
+    };
+
+    std::vector<Line> lines;
+    std::map<u8, u64> perFormat;
+    for (const auto& [content, materials] : users) {
+        const SourceContent& texture = scan.contents[content];
+        const TextureLevelPiece& top = texture.texture->levels.front();
+        std::string text =
+            Gear::format("%-8s %4ux%-4u %-14s %3zu  ", formatName(texture.texture->format), top.width, top.height,
+                         textureClassName(decisions[content].textureClass), materials.size());
+        text += texture.name + "  <-";
+        size_t shown = 0;
+        for (const std::string& material : materials) {
+            if (shown++ == 3) {
+                text += " ...";
+                break;
+            }
+
+            text += " " + material;
+        }
+
+        perFormat[texture.texture->format]++;
+        lines.push_back({texture.texture->format, texture.name, text});
+    }
+
+    // DXT1 first, then by name
+    std::sort(lines.begin(), lines.end(), [](const Line& a, const Line& b) {
+        if ((a.format == kFormatDxt1) != (b.format == kFormatDxt1)) return a.format == kFormatDxt1;
+        return a.name < b.name;
+    });
+
+    std::string out;
+    line(out, "cut-out textures (the diffuse of an alpha-tested layer): %zu", lines.size());
+    for (const auto& [format, count] : perFormat)
+        line(out, "  %-8s %llu", formatName(format), (unsigned long long)count);
+    line(out, "\n%-8s %-9s %-14s %3s  %s", "format", "size", "class", "n", "texture  <- materials (n: how many)");
+    for (const Line& entry : lines) out += entry.text + "\n";
     return out;
 }
 

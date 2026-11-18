@@ -332,20 +332,29 @@ ASTC 4×4 is 8 bits per pixel (BC1 is 4), 5×5 is 5.12, 6×6 is 3.56, 8×8 is 2.
 | world colour, DXT1 | 72 | 6×6 | 0.90 | 40.2 (28.8) | cut-out alpha: 0 texels flip at 0.5 |
 | world colour, DXT5 | 12 | 6×6 | 0.45 | 36.3 (30.0) | alpha 37.9 dB |
 | world normal, BC5 | 19 | 5×5 normal layout | 0.64 | 42.9 (34.2) | mean normal error 0.93° |
-| world normal, DXT1 (RGB) | 23 | 5×5 | **1.29** | 44.0 (34.4) | |
-| world `_ENC`, DXT1 | 45 | 5×5 | **1.29** | 46.1 (36.9) | |
-| world `_ENC`, DXT5 | 5 | 5×5 | 0.64 | 45.6 (42.5) | |
+| world normal, DXT1 (RGB) | 23 | **6×6** (was 5×5: 1.29×, 44.0 dB) | 0.90 | 41.7 (32.1) | |
+| world `_ENC`, DXT1 | 45 | **6×6** (was 5×5: 1.29×, 46.1 dB) | 0.90 | 42.5 (33.8) | |
+| world `_ENC`, DXT5 | 5 | **6×6** (was 5×5: 0.64×, 45.6 dB) | 0.45 | 42.0 (39.3) | |
 | lightmap, DXT1 | 748 | 6×6 | 0.91 | 40.5 (29.8) | |
 | lightmap, DXT5 | 36 | 6×6 | 0.45 | 38.5 (29.6) | |
 | particle, DXT5 | 2 | 5×5 | 0.64 | 39.7 (37.1) | |
 | ui, DXT1 / DXT5 | 8 / 20 | 4×4 | 2.00 / 1.00 | 68.8 / 49.9 | |
-| all 998 | | | **0.91** | | 1.15 s per megapixel of top level, one thread (every level included) |
+| all 998 | | | **0.80** (0.91 before the 6×6 rows) | | 1.38 s per megapixel of top level, one thread (every level included) |
 
 What it says:
 
-- **ASTC gives no size saving over BC overall (0.91×).** Its purpose is that iOS and Android GPUs can sample it; the mobile package's size comes from leaving tiers out, not from the format.
-- **The cut-outs survive.** No DXT1 cut-out texel of the sample flips its alpha test at 0.5, so the `DXT1_ALPHATEST` concern of 7.2 doesn't show in the sample. It still needs a look on screen.
-- **Two rows of the proposal are wrong for size.** The `_ENC` maps and the RGB normal maps stored as DXT1 come out 1.29× larger at 5×5, because a 4-bit-per-pixel source gains nothing from a finer block. **Recommendation:** 6×6 for those two when the source is DXT1, which is about 0.9×, as the world colour maps measure. Their PSNR at 5×5 (44 to 46 dB) leaves room. The policy keeps 5×5 until the user has seen the textures; changing it is a one-row edit.
+- **ASTC gives little size saving over BC (0.80×).** Its purpose is that iOS and Android GPUs can sample it; the mobile package's size comes from leaving tiers out, not from the format.
+- **The 6×6 rows (decided 2026-11-18).** The `_ENC` maps and the RGB normal maps stored as DXT1 came out 1.29× larger at 5×5 in the first run, because a 4-bit-per-pixel source gains nothing from a finer block. They are 6×6 now (the role rows of `kTextureRoles` match on the source format: a BC5 normal map keeps 5×5 in the normal layout), at 0.90× and 42 dB. `zd_pack_tests` checks every row of the table.
+- **The cut-outs.** `zd_pack cutouts` lists the 385 textures that an alpha-tested layer (BasicRabbids or SplashRabbids flag `0x40`, USE_ALPHATEST) uses as its diffuse: 214 DXT1, 170 DXT5 and 1 DXT3; 344 are world textures. `zd_pack astc-sample --cutouts` encodes all of them and counts the texels whose alpha test at 0.5 gives another answer after ASTC:
+
+  | format | flipped texels |
+  |---|---|
+  | DXT1 (214) | **0** |
+  | DXT5, world | 0.35% |
+  | DXT5, particles | 0.12% |
+  | DXT5, screen | 0.52% |
+
+  BC1's one-bit alpha comes through ASTC exactly. The DXT5 cut-outs move by a texel where their alpha is soft. **They still need a look on screen** (section 11). The list for that look is the tool's output; it is not in the repository.
 - **Time.** A full mobile pack would encode about 4.2 gigapixels of top levels, about 80 minutes on one thread or about 10 on eight, at effort 60. The full mobile pack has not been run; the unit tests pack and verify a synthetic mobile pack.
 
 **Encoder.** Arm's `astcenc` (Apache-2.0), built from the 5.7.1 release into `~/.cache/zdecomp` (outside the repository) and linked statically when found. Basis Universal (UASTC, KTX2) would give one package that transcodes to ASTC or BC7 at load; it isn't needed, because desktop keeps BC exactly, and it adds a run-time transcoder. It stays an alternative only.
@@ -354,7 +363,7 @@ What it says:
 
 - **A format table from the format byte to a Metal pixel format.** `metalFormat` and `srgbFormat` in `Host/Render/Metal/Resources.mm` map the exe's codes (0, 9, 10, 11, 18, 19, 31, 32). ASTC needs new codes outside the exe's set. The pack uses 0x80 plus the block size for colour (0x84, 0x85, 0x86, 0x88) and 0x90 plus the block size for a normal map in ASTC's normal layout (0x94 to 0x98), ours (`DataPack/TextureLayout.h`); each maps to `MTLPixelFormatASTC_{4x4,5x5,6x6,8x8}_LDR` and its `_sRGB` form. The sRGB rule (tex flags, `0x54E170`, `0x5A9630`) is unchanged.
 - **Normal maps.** The shaders' BC5 path (`USE_NORMALMAP_BC5`: `convertNormalMap` mode 2 in `engine/shaders/rabbids/basic.h`, `kSfxBc5` in `SfxMat.metal`, `kProjBc5` in `ProjectorMaterial.metal`) reads `.rg` and rebuilds z. ASTC "normal" mode stores X in RGB and Y in alpha, so the read becomes `.ga`. The cleanest fix is a texture swizzle in `uploadTexture` (`MTLTextureSwizzleChannelsMake(Red, Alpha, Zero, One)`), which leaves the shaders unchanged. The DXT1 RGB normal maps switch to mode 2 only if they are converted to two-channel ASTC; otherwise they stay mode 1 with RGB ASTC.
-- **`DXT1_ALPHATEST`.** BasicRabbids flag `0x40` with a DXT1 diffuse (`0x4FFDC0`) assumes BC1's 1-bit alpha. ASTC decodes that alpha with soft edges, and the alpha test against `+0x60` (0.5) then moves the cut-out edge by up to half a texel. It needs a check on foliage and fences, or an alpha-preserving encode (`astcenc` with `-a`, or encoding the 0/1 alpha mask exactly).
+- **`DXT1_ALPHATEST`.** BasicRabbids flag `0x40` with a DXT1 diffuse (`0x4FFDC0`) assumes BC1's 1-bit alpha. Measured (7.1): no DXT1 cut-out texel flips its alpha test after ASTC, so the variant needs no change; the DXT5 cut-outs move by a texel at soft edges, and both want a look on screen.
 - **BC4 and L8 swizzles** (`rrr1`) stay as they are, on the ASTC luminance texture.
 - **Partial residency.** On Metal, a level that was never filled must not be sampled. Section 8 covers this.
 

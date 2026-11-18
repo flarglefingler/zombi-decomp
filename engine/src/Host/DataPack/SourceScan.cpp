@@ -87,7 +87,11 @@ void analyse(SourceContent& content, std::vector<u8> bytes) {
     try {
         const LyN::K3D::Material material = LyN::K3D::parseMaterial(resource);
         for (const LyN::K3D::MaterialLayer& layer : material.layers) {
-            content.materialLayers.push_back({layer.className, layer.textureSlots});
+            // The alpha-test flag of the two classes that have one (0x4FFDC0 and 0x503250 build USE_ALPHATEST from it)
+            const bool alphaTest =
+                (layer.className == "BasicRabbids" && (layer.classFlags & LyN::K3D::BasicRabbidsFlags::kAlphaTest)) ||
+                (layer.className == "SplashRabbids" && (layer.classFlags & LyN::K3D::SplashFlags::kAlphaTest));
+            content.materialLayers.push_back({layer.className, layer.textureSlots, alphaTest});
         }
     } catch (const Gear::LoadError&) {}
 }
