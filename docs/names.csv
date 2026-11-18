@@ -51,6 +51,7 @@ namespace,,txt,Texts,,,,invented,nested in LyN:: (LyN::Texts); folder LyN/Texts,
 namespace,,vfx,Particles,,,,invented,nested in LyN:: (LyN::Particles); folder LyN/Particles,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,applied
 namespace,,wor,World,,,,invented,nested in LyN:: (LyN::World); folder LyN/World,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,applied
 namespace,,zde,Zones,,,,invented,nested in LyN:: (LyN::Zones); folder LyN/Zones,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,applied
+namespace,Host,,DataPack,,,,invented,folder Host/DataPack,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
 namespace,app,bench,Bench,,,,invented,a sub-namespace of app; sub-folder of the same name,target-structure.md 3.1: PascalCase like the folder it mirrors,applied
 namespace,fire,as,ActionScript,,,,invented,a sub-namespace of fire; sub-folder of the same name,target-structure.md 3.1: PascalCase like the folder it mirrors,applied
 namespace,fire,tess,Tessellation,,,,invented,a sub-namespace of fire; sub-folder of the same name,target-structure.md 3.1: PascalCase like the folder it mirrors,applied
@@ -141,6 +142,48 @@ type,,zd_WeatherInfo,WeatherInfo,engine/src/abi/tools.h,,,invented,,"D1: the zd_
 type,,zd_WorkbenchInfo,WorkbenchInfo,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,,zd_ZombieState,ZombieState,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,FIRe,zd_Listener,Listener,engine/src/abi/fire.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,Host::DataPack,,AstcEncoder,engine/src/Host/DataPack/AstcEncode.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
+type,Host::DataPack,,Sha256,engine/src/Host/DataPack/Hashing.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
+type,Host::DataPack,,Digest,engine/src/Host/DataPack/Hashing.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
+type,Host::DataPack,,PackIndex,engine/src/Host/DataPack/PackIndex.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
+type,Host::DataPack,,PackHeader,engine/src/Host/DataPack/PackIndex.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
+type,Host::DataPack,,SegmentRow,engine/src/Host/DataPack/PackIndex.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
+type,Host::DataPack,,ArchiveRow,engine/src/Host/DataPack/PackIndex.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
+type,Host::DataPack,,EntryRow,engine/src/Host/DataPack/PackIndex.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
+type,Host::DataPack,,ContentRow,engine/src/Host/DataPack/PackIndex.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
+type,Host::DataPack,,ChunkRow,engine/src/Host/DataPack/PackIndex.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
+type,Host::DataPack,,Target,engine/src/Host/DataPack/PackIndex.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
+type,Host::DataPack,,ContentKind,engine/src/Host/DataPack/PackIndex.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
+type,Host::DataPack,,Transform,engine/src/Host/DataPack/PackIndex.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
+type,Host::DataPack,,Codec,engine/src/Host/DataPack/PackIndex.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
+type,Host::DataPack,,PieceRole,engine/src/Host/DataPack/PackIndex.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
+type,Host::DataPack,,Tier,engine/src/Host/DataPack/PackIndex.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
+type,Host::DataPack,,TextureClass,engine/src/Host/DataPack/PackIndex.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
+type,Host::DataPack,,PackReader,engine/src/Host/DataPack/PackReader.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
+type,Host::DataPack,,PackOptions,engine/src/Host/DataPack/Packer.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
+type,Host::DataPack,,PackPlan,engine/src/Host/DataPack/Packer.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
+type,Host::DataPack,,PackResult,engine/src/Host/DataPack/Packer.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
+type,Host::DataPack,,EncodedPiece,engine/src/Host/DataPack/Packer.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
+type,Host::DataPack,,EncodedContent,engine/src/Host/DataPack/Packer.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
+type,Host::DataPack,,Progress,engine/src/Host/DataPack/Progress.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
+type,Host::DataPack,,CancelToken,engine/src/Host/DataPack/Progress.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
+type,Host::DataPack,,Cancelled,engine/src/Host/DataPack/Progress.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
+type,Host::DataPack,,PcmFormat,engine/src/Host/DataPack/SoundCodecs.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
+type,Host::DataPack,,SourceScan,engine/src/Host/DataPack/SourceScan.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
+type,Host::DataPack,,SourceContent,engine/src/Host/DataPack/SourceScan.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
+type,Host::DataPack,,SourceArchive,engine/src/Host/DataPack/SourceScan.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
+type,Host::DataPack,,ScanOptions,engine/src/Host/DataPack/SourceScan.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
+type,Host::DataPack,,MaterialLayerInfo,engine/src/Host/DataPack/SourceScan.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
+type,Host::DataPack,,TextureLayout,engine/src/Host/DataPack/TextureLayout.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
+type,Host::DataPack,,TextureLevelPiece,engine/src/Host/DataPack/TextureLayout.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
+type,Host::DataPack,,TexturePolicyRow,engine/src/Host/DataPack/TexturePolicy.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
+type,Host::DataPack,,TextureRoleRow,engine/src/Host/DataPack/TexturePolicy.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
+type,Host::DataPack,,TextureDecision,engine/src/Host/DataPack/TexturePolicy.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
+type,Host::DataPack,,TextureRole,engine/src/Host/DataPack/TexturePolicy.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
+type,Host::DataPack,,HoldBack,engine/src/Host/DataPack/TexturePolicy.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
+type,Host::DataPack,,VerifyOptions,engine/src/Host/DataPack/Verifier.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
+type,Host::DataPack,,VerifyResult,engine/src/Host/DataPack/Verifier.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
+type,Host::DataPack,,WaveLayout,engine/src/Host/DataPack/WaveLayout.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
 type,Host::Render,,LastSetState,engine/src/Host/Render/Metal/BenchSupport.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 type,Host::Render,,NavMeshVertex,engine/src/Host/Render/Metal/Debug.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 type,Host::Render,,OverlayUniforms,engine/src/Host/Render/Metal/Debug.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
@@ -154,6 +197,7 @@ type,Host::Render::ensureNavMesh,Vertex,,engine/src/Host/Render/Metal/Debug.mm,,
 type,Host::Tools,,ParticleVolumeReader,engine/src/Host/Tools/Dump/GeometryChecks.cpp,,,invented,,added: wave 6b merge: a helper repeated in two parts of a merged tool file is kept once; a clashing name is made distinct,applied
 type,Host::Tools,,MatrixCase,engine/src/Host/Tools/Fire/FireChecks.cpp,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied
 type,Host::Tools,,NumberCase,engine/src/Host/Tools/Fire/FireChecks.cpp,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied
+type,Host::Tools,,SyntheticFile,engine/src/Host/Tools/Pack/SyntheticData.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
 type,Host::Tools,,Rotation3,engine/src/Host/Tools/Physics/MotionChecks.cpp,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied
 type,Host::Tools,,ShapeKind,engine/src/Host/Tools/Physics/MotionChecks.cpp,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied
 type,Host::Tools,,ReaperMesh,engine/src/Host/Tools/Physics/RayChecks.cpp,,,invented,,added: wave 6b merge: a helper repeated in two parts of a merged tool file is kept once; a clashing name is made distinct,applied
@@ -17488,6 +17532,8 @@ enumerator,tools::PlayerSession::LevelTake::Kind,Zone,kZone,engine/src/host/tool
 enumerator,tools::Shot::Kind,Box,kBox,engine/src/host/tools/motion_ccd.cpp,,,invented,enum Kind,D5: the enumerators of an unscoped enum are kName,applied
 enumerator,tools::Shot::Kind,Capsule,kCapsule,engine/src/host/tools/motion_ccd.cpp,,,invented,enum Kind,D5: the enumerators of an unscoped enum are kName,applied
 enumerator,tools::Shot::Kind,Sphere,kSphere,engine/src/host/tools/motion_ccd.cpp,,,invented,enum Kind,D5: the enumerators of an unscoped enum are kName,applied
+folder,engine/src/Host,,DataPack,,engine/src/Host/DataPack,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
+folder,engine/src/Host/Tools,,Pack,,engine/src/Host/Tools/Pack,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
 folder,engine/src/Rabbids/Puppet,outfits,Outfits,,engine/src/Rabbids/Puppet/Outfits,,invented,"the characters' looks: the outfit managers and the enum lists they register with (CharactersCyclingManager, Shape_Manager, Enum*Manager)",map review 2026-11-16: the managers belong with the puppets they dress,applied
 folder,engine/src/LyN/Sound/SLib,resources,Resources,,engine/src/LyN/Sound/SLib/Resources,,invented,"SLib's resource files: sets, multi-players, scene mixes, waves, chains",map review 2026-11-16: 32 files in one folder get three sub-folders,applied
 folder,engine/src/LyN/Sound/SLib,system,System,,engine/src/LyN/Sound/SLib/System,,invented,"SLib's System class and the parts that carry its state (probes, microphones, propagation)",map review 2026-11-16: 32 files in one folder get three sub-folders,applied
@@ -17575,49 +17621,3 @@ file,engine/src/lyn/vfx,par.cpp,ParticleSystemDefinition.cpp,engine/src/lyn/vfx/
 file,engine/src/lyn/vfx,par.h,ParticleSystemDefinition.h,engine/src/lyn/vfx/par.h,engine/src/LyN/Particles/ParticleSystemDefinition.h,,invented,,target-structure.md 6: .par is a particle system definition,applied
 file,engine/src/rabbids,paf.cpp,DamageInfo.cpp,engine/src/rabbids/paf.cpp,engine/src/Rabbids/Weapons/DamageInfo.cpp,,invented,,target-structure.md 6: paf becomes DamageInfo,applied
 file,engine/src/rabbids,paf.h,DamageInfo.h,engine/src/rabbids/paf.h,engine/src/Rabbids/Weapons/DamageInfo.h,,invented,,target-structure.md 6: paf becomes DamageInfo,applied
-folder,engine/src/Host,,DataPack,,engine/src/Host/DataPack,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
-folder,engine/src/Host/Tools,,Pack,,engine/src/Host/Tools/Pack,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
-namespace,Host,,DataPack,,,,invented,folder Host/DataPack,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
-type,Host::DataPack,,Sha256,engine/src/Host/DataPack/Hashing.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
-type,Host::DataPack,,Digest,engine/src/Host/DataPack/Hashing.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
-type,Host::DataPack,,PackIndex,engine/src/Host/DataPack/PackIndex.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
-type,Host::DataPack,,PackHeader,engine/src/Host/DataPack/PackIndex.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
-type,Host::DataPack,,SegmentRow,engine/src/Host/DataPack/PackIndex.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
-type,Host::DataPack,,ArchiveRow,engine/src/Host/DataPack/PackIndex.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
-type,Host::DataPack,,EntryRow,engine/src/Host/DataPack/PackIndex.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
-type,Host::DataPack,,ContentRow,engine/src/Host/DataPack/PackIndex.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
-type,Host::DataPack,,ChunkRow,engine/src/Host/DataPack/PackIndex.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
-type,Host::DataPack,,Target,engine/src/Host/DataPack/PackIndex.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
-type,Host::DataPack,,ContentKind,engine/src/Host/DataPack/PackIndex.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
-type,Host::DataPack,,Transform,engine/src/Host/DataPack/PackIndex.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
-type,Host::DataPack,,Codec,engine/src/Host/DataPack/PackIndex.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
-type,Host::DataPack,,PieceRole,engine/src/Host/DataPack/PackIndex.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
-type,Host::DataPack,,Tier,engine/src/Host/DataPack/PackIndex.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
-type,Host::DataPack,,TextureClass,engine/src/Host/DataPack/PackIndex.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
-type,Host::DataPack,,SourceScan,engine/src/Host/DataPack/SourceScan.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
-type,Host::DataPack,,SourceContent,engine/src/Host/DataPack/SourceScan.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
-type,Host::DataPack,,SourceArchive,engine/src/Host/DataPack/SourceScan.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
-type,Host::DataPack,,ScanOptions,engine/src/Host/DataPack/SourceScan.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
-type,Host::DataPack,,MaterialLayerInfo,engine/src/Host/DataPack/SourceScan.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
-type,Host::DataPack,,TexturePolicyRow,engine/src/Host/DataPack/TexturePolicy.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
-type,Host::DataPack,,TextureRoleRow,engine/src/Host/DataPack/TexturePolicy.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
-type,Host::DataPack,,TextureDecision,engine/src/Host/DataPack/TexturePolicy.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
-type,Host::DataPack,,TextureRole,engine/src/Host/DataPack/TexturePolicy.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
-type,Host::DataPack,,HoldBack,engine/src/Host/DataPack/TexturePolicy.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
-type,Host::DataPack,,PackOptions,engine/src/Host/DataPack/Packer.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
-type,Host::DataPack,,PackPlan,engine/src/Host/DataPack/Packer.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
-type,Host::DataPack,,PackResult,engine/src/Host/DataPack/Packer.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
-type,Host::DataPack,,EncodedPiece,engine/src/Host/DataPack/Packer.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
-type,Host::DataPack,,EncodedContent,engine/src/Host/DataPack/Packer.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
-type,Host::DataPack,,PackReader,engine/src/Host/DataPack/PackReader.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
-type,Host::DataPack,,VerifyOptions,engine/src/Host/DataPack/Verifier.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
-type,Host::DataPack,,VerifyResult,engine/src/Host/DataPack/Verifier.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
-type,Host::DataPack,,TextureLayout,engine/src/Host/DataPack/TextureLayout.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
-type,Host::DataPack,,TextureLevelPiece,engine/src/Host/DataPack/TextureLayout.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
-type,Host::DataPack,,WaveLayout,engine/src/Host/DataPack/WaveLayout.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
-type,Host::DataPack,,PcmFormat,engine/src/Host/DataPack/SoundCodecs.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
-type,Host::DataPack,,AstcEncoder,engine/src/Host/DataPack/AstcEncode.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
-type,Host::DataPack,,Progress,engine/src/Host/DataPack/Progress.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
-type,Host::DataPack,,CancelToken,engine/src/Host/DataPack/Progress.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
-type,Host::DataPack,,Cancelled,engine/src/Host/DataPack/Progress.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
-type,Host::Tools,,SyntheticFile,engine/src/Host/Tools/Pack/SyntheticData.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
