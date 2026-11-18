@@ -13,6 +13,7 @@ target_sources(zd_platform PRIVATE
   ${ZD_MACOS_DIR}/FolderDialog.mm
   ${ZD_MACOS_DIR}/Audio.cpp
   ${ZD_MACOS_DIR}/FramePool.mm
+  ${ZD_MACOS_DIR}/WindowScale.mm
   ${ZD_MACOS_DIR}/Folders.cpp
   ${ZD_MACOS_DIR}/BenchStats.cpp
 )
@@ -25,10 +26,7 @@ target_link_libraries(zd_render PUBLIC "-framework Metal" "-framework CoreGraphi
                       "-framework Foundation")
 
 # The overlay's text renderer: glyphs through AppKit and CoreText, drawn with a small Metal pipeline
-target_sources(zd_overlay PRIVATE
-  ${CMAKE_SOURCE_DIR}/src/Host/Overlay/MacOS/TextRenderer.mm
-  ${CMAKE_SOURCE_DIR}/src/Host/Overlay/StatusOverlay.mm
-)
+target_sources(zd_overlay PRIVATE ${CMAKE_SOURCE_DIR}/src/Host/Overlay/MacOS/TextRenderer.mm)
 target_link_libraries(zd_overlay PRIVATE "-framework AppKit" "-framework CoreText" "-framework Metal")
 
 # Objective-C++ with automatic reference counting
@@ -38,7 +36,7 @@ set_source_files_properties(
   ${ZD_MACOS_DIR}/FolderDialog.mm
   ${ZD_MACOS_DIR}/FramePool.mm
   ${CMAKE_SOURCE_DIR}/src/Host/Overlay/MacOS/TextRenderer.mm
-  ${CMAKE_SOURCE_DIR}/src/Host/Overlay/StatusOverlay.mm
+  ${ZD_MACOS_DIR}/WindowScale.mm
   PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 
 # ZOMBI.app (docs/engine.md, The ZOMBI app): the bundle around the App.cmake executable:

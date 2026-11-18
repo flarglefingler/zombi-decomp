@@ -128,6 +128,10 @@ std::filesystem::path bundleParentDir();
 // used (App/DataFolder.cpp; LyN/SaveGame).
 std::filesystem::path userDataDir();
 
+// The window's pixels to a point of text: the backing scale of the live window (2 on a Retina screen), 1
+// without one (an offscreen render).
+f32 windowBackingScale();
+
 // Runs `body` as the window's frame runs its update and its render: inside an autorelease pool
 // (Platform/MacOS/App.mm, frame()). What Metal's calls make and drop (a load's texture descriptors) goes at the
 // end of the body. The loop of ZOMBI's offscreen runs (--front-end-play, the benchmark, the regression renders)

@@ -65,7 +65,7 @@ engine/src/host/overlay/build_info.h,engine/src/Host/Overlay/BuildInfo.h,move,,H
 engine/src/host/overlay/overlay.cmake,engine/src/Host/Overlay/Overlay.cmake,move,,Host::Overlay,build file: moves with its folder; CMake lists are rewritten by the mover
 engine/src/host/overlay/status_overlay.cpp,engine/src/Host/Overlay/StatusOverlay.cpp,move,,Host::Overlay,
 engine/src/host/overlay/status_overlay.h,engine/src/Host/Overlay/StatusOverlay.h,move,,Host::Overlay,
-engine/src/host/overlay/status_overlay_draw.mm,engine/src/Host/Overlay/StatusOverlay.cpp,merge-into,Overlay/StatusOverlay,Host::Overlay,merge 2/2; file=StatusOverlay.mm; wave 6a: the one AppKit call (the window scale) moves behind Platform::windowBackingScale
+engine/src/host/overlay/status_overlay_draw.mm,engine/src/Host/Overlay/StatusOverlay.cpp,move,,Host::Overlay,merged in wave 4 (merge 2/2; wave 6a: the one AppKit call (the window scale) moves behind Platform::windowBackingScale)
 engine/src/host/overlay/text_renderer.h,engine/src/Host/Overlay/TextRenderer.h,move,,Host::Overlay,
 engine/src/host/overlay/text_renderer.mm,engine/src/Host/Overlay/MacOS/TextRenderer.mm,move,,Host::Overlay,wave 6a: CoreText glyphs and a Metal pipeline: the macOS side of TextRenderer.h
 engine/src/host/platform/app.h,engine/src/Host/Platform/Platform.h,move,,Host::Platform,merged in wave 4 (merge 1/5)
