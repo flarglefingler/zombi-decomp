@@ -1,5 +1,11 @@
 #pragma once
 
+// PlayerSession's small lookups, shared by its source files (PlayerSession.cpp, PlayerSessionKits.cpp,
+// PlayerSessionLevel.cpp, PlayerSessionTestSwitches.cpp): one archive entry's bytes, the key of a named entry and the
+// game object of an engine object. Spec: docs/player.md.
+//
+// Was: player_session.cpp (its three inline lookups)
+
 #include <vector>
 
 #include "BigFile/Archive.h"
@@ -24,6 +30,9 @@ inline u32 requireKey(const LyN::BigFile::Library& library, const char* name) {
     return key;
 }
 
-inline const LyN::Objects::GameObject* gameObject(OBJ* o) { return o ? LyN::Objects::GameObject::from(o) : nullptr; }
+// The game object of an engine object, or null for none
+inline const LyN::Objects::GameObject* gameObject(OBJ* engineObject) {
+    return engineObject ? LyN::Objects::GameObject::from(engineObject) : nullptr;
+}
 
 }  // namespace Host::Tools

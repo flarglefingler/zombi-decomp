@@ -1,55 +1,39 @@
 #pragma once
 
-#include "Gear/Logging/DebugSwitches.h"
-#include <algorithm>
-#include <unordered_map>
-#include <bit>
-#include <functional>
-#include <fstream>
-#include <map>
 #include <cmath>
-#include <cstdio>
-#include <cstring>
-#include <cstdlib>
-#include <memory>
-#include <set>
 #include <string>
 #include <tuple>
 #include <vector>
+
+#include "BigFile/Archive.h"
+#include "Gear/Math/Math.h"
+#include "Gear/Types.h"
+
+// What this header itself needs ends above. The headless tool's other files (Headless*.cpp) include only HeadlessRun.h,
+// and take from here the engine headers they use: each of those below was tried out and some file needs it
+#include <fstream>
+
 #include "Actions/ActionModifier.h"
 #include "Actions/Tree/NodeAction.h"
 #include "Actions/Tree/NodeBlend.h"
-#include "Actions/Tree/Tree.h"
-#include "CollisionObject/COB.h"
-#include "Camera/View.h"
 #include "Bink/BinkStream.h"
-#include "Tools/Play/Checks.h"
-#include "Tools/Play/MotionListing.h"
-#include "Motion/MotionSetup/MotionSetupModifier.h"
-#include "Motion/PhysicsEntity.h"
-#include "Objects/GameObject.h"
-#include "Particles/ParticleModifier.h"
-#include "Gear/Math/CrtRand.h"
-#include "Gear/Logging/Log.h"
+#include "CollisionObject/COB.h"
+#include "Dynamics/DynamicsModifier.h"
+#include "Gear/Perf.h"
 #include "K3D/GpuSprite/ShapeSpriteGen.h"
-#include "K3D/Scene.h"
 #include "K3D/Visual/VisualModifier.h"
 #include "Math/matrix.h"
-#include "Skeleton/SkeletonModifier.h"
-#include "Tables/TableModifier.h"
-#include "Dynamics/Dyn.h"
-#include "Dynamics/DynamicsModifier.h"
-#include "Sound/SLib/System/SLibSystem.h"
-#include "Strings/StringSystem.h"
-#include "Sound/SoundWorld.h"
-#include "SaveGame/SaveImplementation.h"
+#include "Motion/PhysicsEntity.h"
 #include "Rabbids/Reflection/Reflection.h"
+#include "Skeleton/SkeletonModifier.h"
+#include "Sound/SoundWorld.h"
+#include "Strings/StringSystem.h"
+#include "Tables/TableModifier.h"
+#include "Tools/Play/Checks.h"
 #include "Tools/Play/InputScript.h"
-#include "Tools/Play/PlayerSession.h"
+#include "Tools/Play/MotionListing.h"
 #include "Tools/Play/NavigationListing.h"
-#include "Tools/Play/PlayerTool.h"
-#include "Gear/Perf.h"
-#include "World/WorldGroup.h"
+#include "Tools/Play/PlayerSession.h"
 
 // The options of ZOMBI --headless (the list is the comment at the top of PlayerTool.cpp): what the command line asks for, with
 // the defaults of a plain run. HeadlessRun (HeadlessRun.h) holds a run of the tool on top of them.
@@ -211,12 +195,16 @@ struct HeadlessOptions {
 
     // --ray / --ray-eye: probe rays through the engine's physics::Interface after a frame (the
     // bullet's mask 0x50801 and 3 hits by default)
+    // The collision mask a ray is cast with when the option gives none: the bullet's (0x50801); and its hit count
+    static constexpr i32 kBulletRayMask = 0x50801;
+    static constexpr i32 kDefaultRayMaxHits = 3;
+
     struct Probe {
         u32 frame = 0;
         bool eye = false;
         Gear::Vec3 origin, delta;
         f32 length = 0;
-        i32 mask = 0x50801, max = 3;
+        i32 mask = kBulletRayMask, max = kDefaultRayMaxHits;
     };
 
     std::vector<Probe> probes;
@@ -407,7 +395,7 @@ struct HeadlessOptions {
 
     // Reads argv[2..]: the options in the order given. Returns -1 to go on with the run, or the exit code (2 for an option that
     // is wrong, 0 for --crt-rand, which only prints)
-    int parse(int argc, char** argv, const LyN::BigFile::Library& lib);
+    int parse(int argc, char** argv, const LyN::BigFile::Library& library);
 };
 
 }  // namespace Host::Tools

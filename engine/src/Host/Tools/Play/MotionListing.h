@@ -5,10 +5,11 @@
 
 #include "Gear/Types.h"
 
-// MotionListing (header): see the parts below.
-// Folded together in wave 6b from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   motion_listing.h              (no class of its own)
+// MotionListing (header): the text listings of the MOTION (physics) data: zd_physics's --motion options and the play
+// tool's --headless --motion rows, declared here and defined in MotionListing.cpp.
+// Specified by docs/formats/motion.md (section 11).
+//
+// Was: motion_listing.h.
 
 namespace LyN::BigFile {
 class Library;

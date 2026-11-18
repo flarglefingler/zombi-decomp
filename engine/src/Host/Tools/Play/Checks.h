@@ -4,11 +4,8 @@
 
 #include "BigFile/Archive.h"
 
-// Checks (header): see the parts below.
-// Folded together in wave 6b from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   aim_snap_check.h              (no class of its own)
-//   kit_triggers.h                (no class of its own)
+// The play tool's two golden checks, run through `ZOMBI --headless`.
+// Was: aim_snap_check.h, kit_triggers.h (folded together in wave 6b).
 
 namespace Host::Tools {
 

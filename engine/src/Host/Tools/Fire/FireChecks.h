@@ -1,12 +1,9 @@
 #pragma once
 
-// FireChecks (header): see the parts below.
-// Folded together in wave 6b from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   fire_matrix.h                 (no class of its own)
-//   fire_number.h                 (no class of its own)
-//   fire_ramp.h                   (no class of its own)
-//   fire_tess.h                   (no class of its own)
+// FireChecks (header): the golden-file checks of zd_fire. Each one reads a file of cases that ZOMBI.exe's own code
+// produced under an x86 emulator (made by tools/fire_*_golden.py, kept outside the repository's data), runs the
+// engine's FIRe code on the same inputs and compares every result; docs/formats/fire.md 8.7 to 8.13.
+// Was: fire_matrix.h, fire_number.h, fire_ramp.h, fire_tess.h.
 
 namespace Host::Tools {
 

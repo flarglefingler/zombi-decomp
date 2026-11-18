@@ -43,16 +43,27 @@
 //   The movie's trace() output (ZD_FIRE_TRACE=1: also every action; 2: the calls and events),
 //   its fscommand2 calls and the script errors it hit are printed.
 
+// What this file holds: one printer per report of the options above (printMovie, printShapes,
+// printMasks, printGradients, dumpFills, meshAll, printFont, printManager, printTree), PrintDevice (the
+// render device that prints each draw as a line of text), the two script runners (runMovie behind --run
+// and --run-swf, runAll behind --run-all) and main, which reads the options and calls them. The golden
+// checks (--tess-check, --number-check, --matrix-check, --ramp-check, --ramp) are in FireChecks.cpp.
+// Specified by docs/formats/fire.md.
+// Was: fire.cpp.
+
 #include <algorithm>
 #include <cctype>
-#include <cstdio>
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <exception>
 #include <functional>
 #include <map>
+#include <memory>
 #include <set>
 #include <string>
+#include <variant>
 #include <vector>
 
 #include "Gear/Logging/Fatal.h"
@@ -78,263 +89,409 @@
 
 namespace {
 
-std::string lower(std::string s) {
-    for (char& c : s) c = char(std::tolower(u8(c)));
-    return s;
+// Character ids are 16 bits wide: a movie's characters are visited by asking for each possible id
+constexpr u32 kCharacterIdCount = 0x10000;
+
+// A morph shape is read at a ratio: 0 is its start shape, 65535 (the whole 16-bit range) its end shape
+constexpr u16 kMorphRatioEnd = 65535;
+
+// Glyphs are looked up by 16-bit code point
+constexpr u32 kCodePointCount = 0x10000;
+
+// The SWF measures lengths in twips, 20 to the pixel
+constexpr i32 kTwipsPerPixel = 20;
+
+// The player's clock runs at the engine's 60 frames a second
+constexpr f32 kEngineFrameSeconds = 1.0f / 60.0f;
+
+// A clock loop stops this close to the end, so rounding of the summed frame times can't add a frame
+constexpr f32 kClockEpsilon = 1e-6f;
+
+// getTimer counts milliseconds
+constexpr f64 kMillisecondsPerSecond = 1000.0;
+
+// A line style's flags word: the 2-bit start cap, join and end cap sit at these shifts
+constexpr u32 kLineStartCapShift = 6;
+constexpr u32 kLineJoinShift = 4;
+constexpr u32 kLineEndCapShift = 8;
+
+// The 16.16 fixed-point one the tessellator's matrices are made in (docs/formats/fire.md 8.7)
+constexpr i32 kFixed16One = 65536;
+
+// FNV-1a over 64 bits: the hash --tess-dump prints for each fill's output floats (offset basis, prime)
+constexpr u64 kFnv64OffsetBasis = 0xCBF29CE484222325ull;
+constexpr u64 kFnv64Prime = 0x100000001B3ull;
+
+// A bounding box starts empty: every minimum above and every maximum below any real coordinate
+constexpr f32 kBoundsFarAway = 1e30f;
+
+// UTF-16 surrogates (the trace output's lone surrogates become U+FFFD)
+constexpr i32 kHighSurrogateFirst = 0xD800;
+constexpr i32 kLowSurrogateFirst = 0xDC00;
+constexpr i32 kSurrogateEnd = 0xE000;
+constexpr i32 kReplacementCharacter = 0xFFFD;
+
+// The check options (--tess-check ...) are only looked for in argv[1] and argv[2], before the data directory is used
+constexpr int kLeadingOptionLimit = 3;
+
+// How many bytes --run-swf reads from the file at a time
+constexpr size_t kSwfReadChunkSize = 65536;
+
+// The kinds of MaskCoverage::count (FIRe/Draw.h): a clip without children, an empty record, shapes that draw
+constexpr u32 kMaskNoRecord = 0;
+constexpr u32 kMaskEmptyRecord = 1;
+constexpr u32 kMaskDraws = 2;
+
+// GradientKey::mode (FIRe/Draw.h)
+constexpr u8 kGradientModeLinear = 0;
+constexpr u8 kGradientModeRadial = 1;
+constexpr u8 kGradientModeFocal = 2;
+
+// The turns --tess-all meshes every shape at: the scale (twips to quarter pixels, 0.2 is the stage at 1:1,
+// 16.16 0x3333) and the rotation in radians
+struct Turn {
+    f64 scale;
+    f64 angle;
+};
+
+//                                  scale, angle
+constexpr Turn kTurns[] = {
+    {0.2, 0}, {0.1, 0}, {0.6, 0}, {1.7, 0}, {0.2, 0.52}, {0.4, 1.5708}, {0.25, 3.0},
+};
+
+std::string lower(std::string text) {
+    for (char& character : text) character = char(std::tolower(u8(character)));
+    return text;
 }
 
-bool endsWith(const std::string& s, const std::string& end) {
-    return s.size() >= end.size() && s.compare(s.size() - end.size(), end.size(), end) == 0;
+bool endsWith(const std::string& text, const std::string& ending) {
+    return text.size() >= ending.size() && text.compare(text.size() - ending.size(), ending.size(), ending) == 0;
 }
 
 // Every key whose file name ends with the extension, by name
-std::vector<std::pair<std::string, u32>> filesOf(const LyN::BigFile::Library& lib, const std::string& ext) {
-    std::vector<std::pair<std::string, u32>> out;
-    for (const auto& a : lib.archives())
-        for (const LyN::BigFile::Entry& e : a->entries())
-            if (endsWith(lower(e.name), ext)) out.push_back({e.name, e.key});
-    std::sort(out.begin(), out.end());
-    out.erase(std::unique(out.begin(), out.end()), out.end());
+std::vector<std::pair<std::string, u32>> filesOf(const LyN::BigFile::Library& library, const std::string& extension) {
+    std::vector<std::pair<std::string, u32>> files;
 
-    return out;
+    for (const auto& archive : library.archives()) {
+        for (const LyN::BigFile::Entry& entry : archive->entries()) {
+            if (endsWith(lower(entry.name), extension)) files.push_back({entry.name, entry.key});
+        }
+    }
+
+    std::sort(files.begin(), files.end());
+    files.erase(std::unique(files.begin(), files.end()), files.end());
+
+    return files;
 }
 
-u32 keyOf(const LyN::BigFile::Library& lib, const std::string& text, const std::string& ext) {
+u32 keyOf(const LyN::BigFile::Library& library, const std::string& text, const std::string& extension) {
     char* end = nullptr;
     const u32 asKey = u32(std::strtoul(text.c_str(), &end, 16));
-    if (end && *end == 0 && lib.find(asKey)) return asKey;
-    for (const auto& [name, key] : filesOf(lib, ext))
-        if (lower(name) == lower(text) || lower(name) == lower(text) + ext) return key;
+    if (end && *end == 0 && library.find(asKey)) return asKey;
+
+    for (const auto& [name, key] : filesOf(library, extension)) {
+        if (lower(name) == lower(text) || lower(name) == lower(text) + extension) return key;
+    }
 
     return 0;
 }
 
-std::unique_ptr<LyN::FIRe::Movie> loadMovie(const LyN::BigFile::Library& lib, u32 key) {
-    auto bytes = lib.read(key);
+std::unique_ptr<LyN::FIRe::Movie> loadMovie(const LyN::BigFile::Library& library, u32 key) {
+    auto bytes = library.read(key);
     if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", key));
+
     return LyN::FIRe::Movie::fromResource(LyN::Resource::Resource(std::move(*bytes)));
 }
 
-void printMovie(const LyN::BigFile::Library& lib, u32 key) {
-    auto m = loadMovie(lib, key);
-    const LyN::FIRe::Rect& s = m->stage();
-    size_t sprites = 0, shapes = 0, texts = 0, bitmaps = 0, fonts = 0;
+void printMovie(const LyN::BigFile::Library& library, u32 key) {
+    auto movie = loadMovie(library, key);
+    const LyN::FIRe::Rect& stage = movie->stage();
+    size_t sprites = 0;
+    size_t shapes = 0;
+    size_t texts = 0;
+    size_t bitmaps = 0;
+    size_t fonts = 0;
 
-    for (u32 id = 0; id < 0x10000; id++) {
-        auto t = m->typeOf(u16(id));
-        if (!t) continue;
-        sprites += *t == LyN::FIRe::CharacterType::Sprite;
-        shapes += *t == LyN::FIRe::CharacterType::Shape;
-        texts += *t == LyN::FIRe::CharacterType::EditText;
-        bitmaps += *t == LyN::FIRe::CharacterType::Bitmap;
-        fonts += *t == LyN::FIRe::CharacterType::Font;
+    for (u32 id = 0; id < kCharacterIdCount; id++) {
+        auto type = movie->typeOf(u16(id));
+        if (!type) continue;
+
+        sprites += *type == LyN::FIRe::CharacterType::Sprite;
+        shapes += *type == LyN::FIRe::CharacterType::Shape;
+        texts += *type == LyN::FIRe::CharacterType::EditText;
+        bitmaps += *type == LyN::FIRe::CharacterType::Bitmap;
+        fonts += *type == LyN::FIRe::CharacterType::Font;
     }
 
     std::printf(
         "%08X %-28s SWF %u, stage %gx%g, %g fps, %u frames, %zu tags, %zu sprites, %zu characters, %zu exports, "
         "%zu init actions (%zu shapes, %zu text fields, %zu bitmaps, %zu fonts)\n",
-        key, lib.nameOf(key).c_str(), m->version(), (s.xMax - s.xMin) / 20.0, (s.yMax - s.yMin) / 20.0, m->frameRate(),
-        m->root().frameCount, m->tagCount(), sprites, m->characterCount(), m->exports().size(), m->initActions().size(),
+        key, library.nameOf(key).c_str(), movie->version(), (stage.xMax - stage.xMin) / f64(kTwipsPerPixel),
+        (stage.yMax - stage.yMin) / f64(kTwipsPerPixel), movie->frameRate(), movie->root().frameCount,
+        movie->tagCount(), sprites, movie->characterCount(), movie->exports().size(), movie->initActions().size(),
         shapes, texts, bitmaps, fonts);
 }
 
 // What the movie's shapes ask of the tessellator, over every shape character and morph shape
 // (at its ends): the fills by kind, the strokes by width, caps, joins and flags, the curves, the
 // winding flag (docs/formats/fire.md 8.7)
-void printShapes(const LyN::BigFile::Library& lib, u32 key) {
-    auto m = loadMovie(lib, key);
-    size_t shapes = 0, edges = 0, curves = 0, layers = 0, winding = 0;
-    std::map<std::string, size_t> fills, lines;
+void printShapes(const LyN::BigFile::Library& library, u32 key) {
+    auto movie = loadMovie(library, key);
+    size_t shapes = 0;
+    size_t edges = 0;
+    size_t curves = 0;
+    size_t layers = 0;
+    size_t winding = 0;
+    std::map<std::string, size_t> fills;
+    std::map<std::string, size_t> lines;
 
-    auto scan = [&](const LyN::FIRe::Shape& s) {
+    auto scan = [&](const LyN::FIRe::Shape& shape) {
         shapes++;
-        edges += s.edges.size();
-        for (const LyN::FIRe::Edge& e : s.edges) curves += e.curve;
-        layers += s.layers.size() > 1;
-        winding += s.nonZeroWinding();
-        for (const LyN::FIRe::FillStyle& f : s.fills) fills[Gear::format("type %#x", f.type)]++;
-        for (const LyN::FIRe::LineStyle& l : s.lines) {
-            const u32 startCap = (l.flags >> 6) & 3, join = (l.flags >> 4) & 3, endCap = (l.flags >> 8) & 3;
-            lines[Gear::format("width %u v%u flags %#06x (start cap %u, join %u, end cap %u, fill %d)", l.width,
-                               s.version, l.flags, startCap, join, endCap, int(l.hasFill))]++;
+        edges += shape.edges.size();
+
+        for (const LyN::FIRe::Edge& edge : shape.edges) curves += edge.curve;
+
+        layers += shape.layers.size() > 1;
+        winding += shape.nonZeroWinding();
+
+        for (const LyN::FIRe::FillStyle& fill : shape.fills) fills[Gear::format("type %#x", fill.type)]++;
+
+        for (const LyN::FIRe::LineStyle& line : shape.lines) {
+            const u32 startCap = (line.flags >> kLineStartCapShift) & 3;
+            const u32 join = (line.flags >> kLineJoinShift) & 3;
+            const u32 endCap = (line.flags >> kLineEndCapShift) & 3;
+
+            lines[Gear::format("width %u v%u flags %#06x (start cap %u, join %u, end cap %u, fill %d)", line.width,
+                               shape.version, line.flags, startCap, join, endCap, int(line.hasFill))]++;
         }
     };
 
-    for (u32 id = 0; id < 0x10000; id++) {
-        if (const LyN::FIRe::Shape* s = m->shape(u16(id))) scan(*s);
-        if (const LyN::FIRe::MorphShape* ms = m->morphShape(u16(id))) {
-            scan(ms->at(0));
-            scan(ms->at(65535));
+    for (u32 id = 0; id < kCharacterIdCount; id++) {
+        if (const LyN::FIRe::Shape* shape = movie->shape(u16(id))) scan(*shape);
+
+        if (const LyN::FIRe::MorphShape* morphShape = movie->morphShape(u16(id))) {
+            scan(morphShape->at(0));
+            scan(morphShape->at(kMorphRatioEnd));
         }
     }
 
     std::printf("%08X %-24s %zu shapes, %zu edges (%zu curves), %zu with new styles, %zu with the winding flag\n", key,
-                lib.nameOf(key).c_str(), shapes, edges, curves, layers, winding);
-    for (const auto& [k, n] : fills) std::printf("    fill %s x %zu\n", k.c_str(), n);
-    for (const auto& [k, n] : lines) std::printf("    line %s x %zu\n", k.c_str(), n);
+                library.nameOf(key).c_str(), shapes, edges, curves, layers, winding);
+
+    for (const auto& [fillText, count] : fills) std::printf("    fill %s x %zu\n", fillText.c_str(), count);
+    for (const auto& [lineText, count] : lines) std::printf("    line %s x %zu\n", lineText.c_str(), count);
 }
 
 // What a movie's masks (the placements with a clip depth) put in the stencil, by the character that
 // is the mask: counted over every sprite's frames (docs/formats/fire.md 8.8; the regression's
 // coverage counts of the mask paths)
-void printMasks(const LyN::BigFile::Library& lib, u32 key) {
-    auto m = loadMovie(lib, key);
+void printMasks(const LyN::BigFile::Library& library, u32 key) {
+    auto movie = loadMovie(library, key);
     std::map<std::string, size_t> kinds;
     std::map<u16, std::string> memo;
 
     std::function<std::string(u16)> kindOf = [&](u16 id) -> std::string {
-        if (auto it = memo.find(id); it != memo.end()) return it->second;
+        if (auto found = memo.find(id); found != memo.end()) return found->second;
+
         memo[id] = "cycle";
-        std::string k = "missing";
-        if (const auto t = m->typeOf(id)) {
-            switch (*t) {
+        std::string kind = "missing";
+
+        if (const auto type = movie->typeOf(id)) {
+            switch (*type) {
                 case LyN::FIRe::CharacterType::Shape:
-                    k = "shape";
+                    kind = "shape";
                     break;
                 case LyN::FIRe::CharacterType::MorphShape:
-                    k = "morph shape";
+                    kind = "morph shape";
                     break;
                 case LyN::FIRe::CharacterType::EditText:
-                    k = "text field";
+                    kind = "text field";
                     break;
                 case LyN::FIRe::CharacterType::Sprite: {
                     std::set<u16> placed;
-                    for (const auto& frame : m->sprite(id)->frames)
-                        for (const LyN::FIRe::ControlTag& tag : frame)
-                            if (const auto* po = std::get_if<LyN::FIRe::PlaceObject>(&tag))
-                                if (po->character) placed.insert(*po->character);
-                    k = "sprite without children (no record)";
-                    bool draws = false;
-                    for (u16 c : placed) {
-                        const std::string ck = kindOf(c);
-                        draws |=
-                            ck == "shape" || ck == "morph shape" || ck == "text field" || ck == "sprite that draws";
+
+                    for (const auto& frame : movie->sprite(id)->frames) {
+                        for (const LyN::FIRe::ControlTag& tag : frame) {
+                            if (const auto* placement = std::get_if<LyN::FIRe::PlaceObject>(&tag)) {
+                                if (placement->character) placed.insert(*placement->character);
+                            }
+                        }
                     }
-                    if (!placed.empty())
-                        k = draws ? "sprite that draws" : "sprite with children, none draws (empty record)";
+
+                    kind = "sprite without children (no record)";
+                    bool draws = false;
+
+                    for (u16 child : placed) {
+                        const std::string childKind = kindOf(child);
+                        draws |= childKind == "shape" || childKind == "morph shape" || childKind == "text field" ||
+                                 childKind == "sprite that draws";
+                    }
+
+                    if (!placed.empty()) {
+                        kind = draws ? "sprite that draws" : "sprite with children, none draws (empty record)";
+                    }
+
                     break;
                 }
                 default:
-                    k = "other";
+                    kind = "other";
                     break;
             }
         }
-        return memo[id] = k;
+
+        return memo[id] = kind;
     };
 
-    auto walk = [&](const LyN::FIRe::SpriteDef& sp) {
-        for (const auto& frame : sp.frames)
-            for (const LyN::FIRe::ControlTag& tag : frame)
-                if (const auto* po = std::get_if<LyN::FIRe::PlaceObject>(&tag))
-                    if (po->clipDepth && *po->clipDepth) kinds[po->character ? kindOf(*po->character) : "move"]++;
+    auto walk = [&](const LyN::FIRe::SpriteDef& sprite) {
+        for (const auto& frame : sprite.frames) {
+            for (const LyN::FIRe::ControlTag& tag : frame) {
+                if (const auto* placement = std::get_if<LyN::FIRe::PlaceObject>(&tag)) {
+                    if (placement->clipDepth && *placement->clipDepth) {
+                        kinds[placement->character ? kindOf(*placement->character) : "move"]++;
+                    }
+                }
+            }
+        }
     };
 
-    walk(m->root());
-    for (u32 id = 0; id < 0x10000; id++)
-        if (const LyN::FIRe::SpriteDef* sp = m->sprite(u16(id))) walk(*sp);
-    std::printf("%08X %-24s", key, lib.nameOf(key).c_str());
+    walk(movie->root());
+
+    for (u32 id = 0; id < kCharacterIdCount; id++) {
+        if (const LyN::FIRe::SpriteDef* sprite = movie->sprite(u16(id))) walk(*sprite);
+    }
+
+    std::printf("%08X %-24s", key, library.nameOf(key).c_str());
     if (kinds.empty()) std::printf(" no masks");
     std::printf("\n");
-    for (const auto& [k, n] : kinds) std::printf("    mask %s x %zu\n", k.c_str(), n);
+
+    for (const auto& [kind, count] : kinds) std::printf("    mask %s x %zu\n", kind.c_str(), count);
 }
 
 // The gradient fills of a movie's shapes: the stops, the kind, the spread and interpolation bits the
 // SWF carries (FIRe reads neither), the texture made of them (FIRe/Draw.h); FIRe's own
 // gradient characters (tag 250) beside them (docs/formats/fire.md 8.9)
-void printGradients(const LyN::BigFile::Library& lib, u32 key) {
-    auto m = loadMovie(lib, key);
-    std::string out;
-    size_t fills = 0, tag250 = 0;
+void printGradients(const LyN::BigFile::Library& library, u32 key) {
+    auto movie = loadMovie(library, key);
+    std::string report;
+    size_t fills = 0;
+    size_t tag250 = 0;
 
-    auto scan = [&](const LyN::FIRe::Shape& s, u32 id) {
-        for (size_t i = 0; i < s.fills.size(); i++) {
-            const LyN::FIRe::FillStyle& f = s.fills[i];
-            if (!f.isGradient()) continue;
+    auto scan = [&](const LyN::FIRe::Shape& shape, u32 id) {
+        for (size_t i = 0; i < shape.fills.size(); i++) {
+            const LyN::FIRe::FillStyle& fill = shape.fills[i];
+            if (!fill.isGradient()) continue;
+
             fills++;
-            LyN::FIRe::GradientKey k;
-            const size_t n = std::min<size_t>(f.gradient.records.size(), 16);
-            k.count = u8(n);
-            k.mode = f.type == LyN::FIRe::FillStyle::kLinearGradient   ? 0
-                     : f.type == LyN::FIRe::FillStyle::kRadialGradient ? 1
-                                                                       : 2;
+            LyN::FIRe::GradientKey gradientKey;
+            const size_t stopCount = std::min<size_t>(fill.gradient.records.size(), LyN::FIRe::GradientKey::kMaxStops);
+            gradientKey.count = u8(stopCount);
+
+            // the mode: linear, radial or (anything else) focal (a chain of ternaries: an if chain compiles to
+            // other instructions)
+            gradientKey.mode = fill.type == LyN::FIRe::FillStyle::kLinearGradient   ? kGradientModeLinear
+                               : fill.type == LyN::FIRe::FillStyle::kRadialGradient ? kGradientModeRadial
+                                                                                    : kGradientModeFocal;
+
             std::string stops;
-            for (size_t j = 0; j < n; j++) {
-                const LyN::FIRe::GradientRecord& r = f.gradient.records[j];
-                k.ratio[j] = r.ratio;
-                k.rgba[j][0] = r.color.r;
-                k.rgba[j][1] = r.color.g;
-                k.rgba[j][2] = r.color.b;
-                k.rgba[j][3] = r.color.a;
-                stops += Gear::format(" %u:%02X%02X%02X%02X", r.ratio, r.color.r, r.color.g, r.color.b, r.color.a);
+
+            for (size_t j = 0; j < stopCount; j++) {
+                const LyN::FIRe::GradientRecord& record = fill.gradient.records[j];
+                gradientKey.ratio[j] = record.ratio;
+                gradientKey.rgba[j][0] = record.color.r;
+                gradientKey.rgba[j][1] = record.color.g;
+                gradientKey.rgba[j][2] = record.color.b;
+                gradientKey.rgba[j][3] = record.color.a;
+                stops += Gear::format(" %u:%02X%02X%02X%02X", record.ratio, record.color.r, record.color.g,
+                                      record.color.b, record.color.a);
             }
 
-            u32 w = 0, h = 0;
-            if (n > 1) LyN::FIRe::gradientRampSize(k, w, h);
-            out += Gear::format(
+            u32 rampWidth = 0;
+            u32 rampHeight = 0;
+            if (stopCount > 1) LyN::FIRe::gradientRampSize(gradientKey, rampWidth, rampHeight);
+
+            report += Gear::format(
                 "    shape %u v%u fill %zu: type %#x, spread %u, interpolation %u, %zu stops%s -> %s%ux%u\n", id,
-                s.version, i + 1, f.type, f.gradient.spreadMode, f.gradient.interpolationMode,
-                f.gradient.records.size(), stops.c_str(), n > 1 ? "" : "a solid colour ", w, h);
+                shape.version, i + 1, fill.type, fill.gradient.spreadMode, fill.gradient.interpolationMode,
+                fill.gradient.records.size(), stops.c_str(), stopCount > 1 ? "" : "a solid colour ", rampWidth,
+                rampHeight);
         }
     };
 
-    for (u32 id = 0; id < 0x10000; id++) {
-        if (const LyN::FIRe::Shape* s = m->shape(u16(id))) scan(*s, id);
-        if (const LyN::FIRe::GradientDef* g = m->gradient(u16(id))) {
+    for (u32 id = 0; id < kCharacterIdCount; id++) {
+        if (const LyN::FIRe::Shape* shape = movie->shape(u16(id))) scan(*shape, id);
+
+        if (const LyN::FIRe::GradientDef* gradient = movie->gradient(u16(id))) {
             tag250++;
             std::string stops;
-            for (const LyN::FIRe::GradientRecord& r : g->stops)
-                stops += Gear::format(" %u:%02X%02X%02X%02X", r.ratio, r.color.r, r.color.g, r.color.b, r.color.a);
-            out += Gear::format("    tag 250 character %u: flags %#x,%s\n", id, g->flags, stops.c_str());
+
+            for (const LyN::FIRe::GradientRecord& record : gradient->stops) {
+                stops += Gear::format(" %u:%02X%02X%02X%02X", record.ratio, record.color.r, record.color.g,
+                                      record.color.b, record.color.a);
+            }
+
+            report += Gear::format("    tag 250 character %u: flags %#x,%s\n", id, gradient->flags, stops.c_str());
         }
     }
 
-    std::printf("%08X %-24s %zu gradient fills, %zu tag 250 characters\n%s", key, lib.nameOf(key).c_str(), fills,
-                tag250, out.c_str());
+    std::printf("%08X %-24s %zu gradient fills, %zu tag 250 characters\n%s", key, library.nameOf(key).c_str(), fills,
+                tag250, report.c_str());
 }
 
+// The 16.16 scale --tess-dump tessellates at (its argument)
 u32 g_dumpScale = 0;
 
 // The fills of every shape (and morph shape ends) of a movie as the tessellator takes them, with what it
 // makes of them at a scale, in the format of tools/fire_tess_golden.txt: `tools/fire_tess_golden.py
 // --check-dump` runs the exe's code on the same paths. For checking against the shipped movies' shapes;
 // the output holds the game's vector art and stays out of the repository.
-void dumpFills(const LyN::BigFile::Library& lib, u32 key) {
-    auto m = loadMovie(lib, key);
-    auto dump = [&](const LyN::FIRe::Shape& s) {
-        const LyN::FIRe::Tessellation::ShapePaths sp = LyN::FIRe::Tessellation::buildShapePaths(s);
-        const auto out = LyN::FIRe::Tessellation::tessellateFills(sp.records, g_dumpScale);
-        std::printf("fills %u %zu\n", g_dumpScale, sp.records.size());
-        for (const LyN::FIRe::Tessellation::FillPaths& r : sp.records) {
-            std::printf("fill %u %zu\n", r.flags, r.paths.size());
-            for (const LyN::FIRe::Tessellation::Path& p : r.paths) {
-                std::printf("path %zu %d %d", p.nodes.size() + 1, p.x0, p.y0);
-                for (const LyN::FIRe::Tessellation::PathNode& n : p.nodes)
-                    std::printf(" %d %d %d %d", n.cx, n.cy, n.ex, n.ey);
+void dumpFills(const LyN::BigFile::Library& library, u32 key) {
+    auto movie = loadMovie(library, key);
+
+    auto dump = [&](const LyN::FIRe::Shape& shape) {
+        const LyN::FIRe::Tessellation::ShapePaths shapePaths = LyN::FIRe::Tessellation::buildShapePaths(shape);
+        const auto output = LyN::FIRe::Tessellation::tessellateFills(shapePaths.records, g_dumpScale);
+        std::printf("fills %u %zu\n", g_dumpScale, shapePaths.records.size());
+
+        for (const LyN::FIRe::Tessellation::FillPaths& fillPaths : shapePaths.records) {
+            std::printf("fill %u %zu\n", fillPaths.flags, fillPaths.paths.size());
+
+            for (const LyN::FIRe::Tessellation::Path& path : fillPaths.paths) {
+                std::printf("path %zu %d %d", path.nodes.size() + 1, path.x0, path.y0);
+
+                for (const LyN::FIRe::Tessellation::PathNode& node : path.nodes) {
+                    std::printf(" %d %d %d %d", node.cx, node.cy, node.ex, node.ey);
+                }
+
                 std::printf("\n");
             }
         }
 
-        for (const std::vector<f32>& v : out) {
-            if (v.empty()) continue;
-            u64 h = 0xCBF29CE484222325ull;
-            for (f32 f : v) {
-                u32 w;
-                std::memcpy(&w, &f, 4);
+        for (const std::vector<f32>& floats : output) {
+            if (floats.empty()) continue;
+
+            // FNV-1a over the bytes of the floats' bits, low byte first
+            u64 hash = kFnv64OffsetBasis;
+
+            for (f32 value : floats) {
+                u32 bits;
+                std::memcpy(&bits, &value, 4);
+
                 for (int i = 0; i < 4; i++) {
-                    h ^= (w >> (8 * i)) & 0xFF;
-                    h *= 0x100000001B3ull;
+                    hash ^= (bits >> (8 * i)) & 0xFF;
+                    hash *= kFnv64Prime;
                 }
             }
 
-            std::printf("out %zu %016llx\n", v.size(), (unsigned long long)h);
+            std::printf("out %zu %016llx\n", floats.size(), (unsigned long long)hash);
         }
     };
 
-    for (u32 id = 0; id < 0x10000; id++) {
-        if (const LyN::FIRe::Shape* s = m->shape(u16(id))) dump(*s);
-        if (const LyN::FIRe::MorphShape* ms = m->morphShape(u16(id))) {
-            dump(ms->at(0));
-            dump(ms->at(65535));
+    for (u32 id = 0; id < kCharacterIdCount; id++) {
+        if (const LyN::FIRe::Shape* shape = movie->shape(u16(id))) dump(*shape);
+
+        if (const LyN::FIRe::MorphShape* morphShape = movie->morphShape(u16(id))) {
+            dump(morphShape->at(0));
+            dump(morphShape->at(kMorphRatioEnd));
         }
     }
 }
@@ -342,67 +499,84 @@ void dumpFills(const LyN::BigFile::Library& lib, u32 key) {
 // Every shape and morph shape of a movie meshed as if drawn at a few scales and turns (twips to quarter
 // pixels: the stage at 1:1 is 0.2, 16.16 0x3333), whether or not the timelines place it: the
 // tessellator's branches the movie can ask for (--tess-coverage prints them)
-void meshAll(const LyN::BigFile::Library& lib, u32 key) {
-    auto m = loadMovie(lib, key);
-    struct Turn {
-        f64 scale, angle;
-    };
-
-    static const Turn turns[] = {{0.2, 0}, {0.1, 0}, {0.6, 0}, {1.7, 0}, {0.2, 0.52}, {0.4, 1.5708}, {0.25, 3.0}};
+void meshAll(const LyN::BigFile::Library& library, u32 key) {
+    auto movie = loadMovie(library, key);
     size_t shapes = 0;
-    auto mesh = [&](const LyN::FIRe::Shape& s) {
+
+    auto mesh = [&](const LyN::FIRe::Shape& shape) {
         shapes++;
-        LyN::FIRe::ShapeMeshes meshes(s);
-        for (const Turn& t : turns) {
-            const f64 c = std::cos(t.angle), sn = std::sin(t.angle);
-            const i32 matrix[4] = {i32(std::lround(c * t.scale * 65536)), i32(std::lround(sn * t.scale * 65536)),
-                                   i32(std::lround(-sn * t.scale * 65536)), i32(std::lround(c * t.scale * 65536))};
+        LyN::FIRe::ShapeMeshes meshes(shape);
+
+        for (const Turn& turn : kTurns) {
+            const f64 cosine = std::cos(turn.angle);
+            const f64 sine = std::sin(turn.angle);
+
+            // the 2x2 matrix (a, b, c, d) of the turn at the scale, in 16.16
+            const i32 matrix[4] = {
+                i32(std::lround(cosine * turn.scale * kFixed16One)),
+                i32(std::lround(sine * turn.scale * kFixed16One)),
+                i32(std::lround(-sine * turn.scale * kFixed16One)),
+                i32(std::lround(cosine * turn.scale * kFixed16One)),
+            };
 
             meshes.at(matrix);
         }
     };
 
-    for (u32 id = 0; id < 0x10000; id++) {
-        if (const LyN::FIRe::Shape* s = m->shape(u16(id))) mesh(*s);
-        if (const LyN::FIRe::MorphShape* ms = m->morphShape(u16(id))) {
-            mesh(ms->at(0));
-            mesh(ms->at(65535));
+    for (u32 id = 0; id < kCharacterIdCount; id++) {
+        if (const LyN::FIRe::Shape* shape = movie->shape(u16(id))) mesh(*shape);
+
+        if (const LyN::FIRe::MorphShape* morphShape = movie->morphShape(u16(id))) {
+            mesh(morphShape->at(0));
+            mesh(morphShape->at(kMorphRatioEnd));
         }
     }
 
-    std::printf("%08X %-24s %zu shapes meshed\n", key, lib.nameOf(key).c_str(), shapes);
+    std::printf("%08X %-24s %zu shapes meshed\n", key, library.nameOf(key).c_str(), shapes);
 }
 
-void printFont(const LyN::BigFile::Library& lib, u32 key) {
-    auto bytes = lib.read(key);
+void printFont(const LyN::BigFile::Library& library, u32 key) {
+    auto bytes = library.read(key);
     if (!bytes) throw Gear::LoadError("not in the archives");
-    auto f = LyN::FIRe::Font::fromResource(LyN::Resource::Resource(std::move(*bytes)));
+
+    auto font = LyN::FIRe::Font::fromResource(LyN::Resource::Resource(std::move(*bytes)));
     size_t rotated = 0;
-    for (u32 c = 0; c < 0x10000; c++)
-        if (const LyN::FIRe::Glyph* g = f->glyph(c)) rotated += g->rotated();
+
+    for (u32 codePoint = 0; codePoint < kCodePointCount; codePoint++) {
+        if (const LyN::FIRe::Glyph* glyph = font->glyph(codePoint)) rotated += glyph->rotated();
+    }
+
     std::printf("%08X %-36s font '%s' flags %#04x, %zu glyphs (%zu turned), ascent %u descent %u leading %d, pages",
-                key, lib.nameOf(key).c_str(), f->name().c_str(), f->flags(), f->glyphCount(), rotated, f->ascent(),
-                f->descent(), f->leading());
-    for (u32 p : f->pages()) std::printf(" %08X", p);
+                key, library.nameOf(key).c_str(), font->name().c_str(), font->flags(), font->glyphCount(), rotated,
+                font->ascent(), font->descent(), font->leading());
+
+    for (u32 page : font->pages()) std::printf(" %08X", page);
+
     std::printf("\n");
 }
 
-void printManager(const LyN::BigFile::Library& lib, u32 key) {
-    auto bytes = lib.read(key);
+void printManager(const LyN::BigFile::Library& library, u32 key) {
+    auto bytes = library.read(key);
     if (!bytes) throw Gear::LoadError("not in the archives");
-    const LyN::FIRe::ManagerFile m = LyN::FIRe::parseManager(LyN::Resource::Resource(std::move(*bytes)));
-    std::printf("%08X %s: %zu movies, %zu players\n", key, lib.nameOf(key).c_str(), m.movies.size(), m.players.size());
-    for (size_t i = 0; i < m.movies.size(); i++)
-        std::printf("  movie %zu: %08X %s flags %#x value %u\n", i, m.movies[i].key,
-                    lib.nameOf(m.movies[i].key).c_str(), m.movies[i].flags, m.movies[i].value);
-    for (size_t i = 0; i < m.players.size(); i++)
-        std::printf("  player %zu '%s': movie %08X %s screen %u (%#x, %u)\n", i, m.players[i].name.c_str(),
-                    m.players[i].movieKey, lib.nameOf(m.players[i].movieKey).c_str(), m.players[i].screen,
-                    m.players[i].a, m.players[i].b);
+
+    const LyN::FIRe::ManagerFile manager = LyN::FIRe::parseManager(LyN::Resource::Resource(std::move(*bytes)));
+    std::printf("%08X %s: %zu movies, %zu players\n", key, library.nameOf(key).c_str(), manager.movies.size(),
+                manager.players.size());
+
+    for (size_t i = 0; i < manager.movies.size(); i++) {
+        std::printf("  movie %zu: %08X %s flags %#x value %u\n", i, manager.movies[i].key,
+                    library.nameOf(manager.movies[i].key).c_str(), manager.movies[i].flags, manager.movies[i].value);
+    }
+
+    for (size_t i = 0; i < manager.players.size(); i++) {
+        std::printf("  player %zu '%s': movie %08X %s screen %u (%#x, %u)\n", i, manager.players[i].name.c_str(),
+                    manager.players[i].movieKey, library.nameOf(manager.players[i].movieKey).c_str(),
+                    manager.players[i].screen, manager.players[i].a, manager.players[i].b);
+    }
 }
 
-const char* kindName(LyN::FIRe::DisplayObject::Kind k) {
-    switch (k) {
+const char* kindName(LyN::FIRe::DisplayObject::Kind kind) {
+    switch (kind) {
         case LyN::FIRe::DisplayObject::Kind::Shape:
             return "shape";
         case LyN::FIRe::DisplayObject::Kind::MorphShape:
@@ -416,90 +590,143 @@ const char* kindName(LyN::FIRe::DisplayObject::Kind k) {
     return "?";
 }
 
-void printTree(const LyN::FIRe::Movie& movie, const LyN::FIRe::DisplayObject& obj, const LyN::FIRe::Matrix& parent,
-               int indent) {
-    const LyN::FIRe::Matrix m = parent * obj.matrix();
-    const LyN::FIRe::ColorTransform& c = obj.colorTransform();
-    std::printf("%*sd%u %s #%u", indent * 2, "", obj.depth(), kindName(obj.kind()), obj.characterId());
-    const std::string exportName = movie.exportName(obj.characterId());
+// One line for the object, then its children (clips only) one level deeper
+void printTree(const LyN::FIRe::Movie& movie, const LyN::FIRe::DisplayObject& displayObject,
+               const LyN::FIRe::Matrix& parentMatrix, int indent) {
+    const LyN::FIRe::Matrix matrix = parentMatrix * displayObject.matrix();
+    const LyN::FIRe::ColorTransform& colorTransform = displayObject.colorTransform();
+
+    std::printf("%*sd%u %s #%u", indent * 2, "", displayObject.depth(), kindName(displayObject.kind()),
+                displayObject.characterId());
+
+    const std::string exportName = movie.exportName(displayObject.characterId());
     if (!exportName.empty()) std::printf(" '%s'", exportName.c_str());
-    if (!obj.name().empty()) std::printf(" name=%s", obj.name().c_str());
-    std::printf(" at (%.2f, %.2f) m=(%.3f %.3f %.3f %.3f)", m.tx / 20.0, m.ty / 20.0, m.aReal(), m.bReal(), m.cReal(),
-                m.dReal());
-    if (!c.isIdentity())
-        std::printf(" cx=(%d %d %d %d | %d %d %d %d)", c.mult[0], c.mult[1], c.mult[2], c.mult[3], c.add[0], c.add[1],
-                    c.add[2], c.add[3]);
-    if (obj.clipDepth()) std::printf(" clip=%u", obj.clipDepth());
-    if (obj.blendMode()) std::printf(" blend=%u", obj.blendMode());
-    if (!obj.visible()) std::printf(" hidden");
-    if (obj.kind() == LyN::FIRe::DisplayObject::Kind::MovieClip) {
-        const auto& clip = static_cast<const LyN::FIRe::MovieClip&>(obj);
+    if (!displayObject.name().empty()) std::printf(" name=%s", displayObject.name().c_str());
+
+    std::printf(" at (%.2f, %.2f) m=(%.3f %.3f %.3f %.3f)", matrix.tx / f64(kTwipsPerPixel),
+                matrix.ty / f64(kTwipsPerPixel), matrix.aReal(), matrix.bReal(), matrix.cReal(), matrix.dReal());
+
+    if (!colorTransform.isIdentity()) {
+        std::printf(" cx=(%d %d %d %d | %d %d %d %d)", colorTransform.mult[0], colorTransform.mult[1],
+                    colorTransform.mult[2], colorTransform.mult[3], colorTransform.add[0], colorTransform.add[1],
+                    colorTransform.add[2], colorTransform.add[3]);
+    }
+
+    if (displayObject.clipDepth()) std::printf(" clip=%u", displayObject.clipDepth());
+    if (displayObject.blendMode()) std::printf(" blend=%u", displayObject.blendMode());
+    if (!displayObject.visible()) std::printf(" hidden");
+
+    if (displayObject.kind() == LyN::FIRe::DisplayObject::Kind::MovieClip) {
+        const auto& clip = static_cast<const LyN::FIRe::MovieClip&>(displayObject);
         std::printf(" frame %u/%u", clip.currentFrame() + 1, clip.frameCount());
     }
 
-    if (obj.kind() == LyN::FIRe::DisplayObject::Kind::TextField)
-        std::printf(" text=\"%s\"", static_cast<const LyN::FIRe::TextField&>(obj).text().c_str());
+    if (displayObject.kind() == LyN::FIRe::DisplayObject::Kind::TextField) {
+        std::printf(" text=\"%s\"", static_cast<const LyN::FIRe::TextField&>(displayObject).text().c_str());
+    }
+
     std::printf("\n");
-    if (obj.kind() == LyN::FIRe::DisplayObject::Kind::MovieClip)
-        for (const auto& [depth, child] : static_cast<const LyN::FIRe::MovieClip&>(obj).children())
-            printTree(movie, *child, m, indent + 1);
+
+    if (displayObject.kind() == LyN::FIRe::DisplayObject::Kind::MovieClip) {
+        for (const auto& [depth, child] : static_cast<const LyN::FIRe::MovieClip&>(displayObject).children()) {
+            printTree(movie, *child, matrix, indent + 1);
+        }
+    }
 }
 
 // The render device as text: each draw's state and its vertices' bounds on the display, the
 // stage's size (pixels)
 class PrintDevice : public LyN::FIRe::RenderDevice {
 public:
-    PrintDevice(u32 w, u32 h) : w_(w), h_(h) {
-        // ZD_FIRE_DISPLAY=WxH: the display the stage is fitted to (the game's is 800 x 450, 0x4C1620), not the stage's size
-        if (const char* v = Gear::switchGet("ZD_FIRE_DISPLAY")) {
-            unsigned dw = 0, dh = 0;
-            if (std::sscanf(v, "%ux%u", &dw, &dh) == 2) w_ = dw, h_ = dh;
+    PrintDevice(u32 width, u32 height) : width_(width), height_(height) {
+        // ZD_FIRE_DISPLAY=WxH: the display the stage is fitted to (the game's is 800 x 450, 0x4C1620),
+        // not the stage's size
+        if (const char* text = Gear::switchGet("ZD_FIRE_DISPLAY")) {
+            unsigned displayWidth = 0;
+            unsigned displayHeight = 0;
+
+            if (std::sscanf(text, "%ux%u", &displayWidth, &displayHeight) == 2) {
+                width_ = displayWidth;
+                height_ = displayHeight;
+            }
         }
     }
 
-    void displaySize(u32& w, u32& h) const override {
-        w = w_;
-        h = h_;
+    void displaySize(u32& width, u32& height) const override {
+        width = width_;
+        height = height_;
     }
 
-    void beginDisplay() override { std::printf("display %ux%u\n", w_, h_); }
-    void drawTriangles(const LyN::FIRe::DrawState& s, LyN::FIRe::VertexFormat f, const void* vertices,
+    void beginDisplay() override { std::printf("display %ux%u\n", width_, height_); }
+
+    void drawTriangles(const LyN::FIRe::DrawState& state, LyN::FIRe::VertexFormat format, const void* vertices,
                        u32 count) override {
-        const u32 stride = f == LyN::FIRe::VertexFormat::XY        ? 2
-                           : f == LyN::FIRe::VertexFormat::XYUV    ? 4
-                           : f == LyN::FIRe::VertexFormat::XYColor ? 3
-                                                                   : 5;
-        const f32* v = static_cast<const f32*>(vertices);
-        f32 x0 = 1e30f, y0 = 1e30f, x1 = -1e30f, y1 = -1e30f, u0 = 1e30f, v0 = 1e30f, u1 = -1e30f, v1 = -1e30f;
+        // how many floats one vertex takes in the format (FIRe/Interface.h): x y, then u v, then a colour
+        // (a chain of ternaries: an if chain compiles to other instructions)
+        const u32 stride = format == LyN::FIRe::VertexFormat::XY        ? 2
+                           : format == LyN::FIRe::VertexFormat::XYUV    ? 4
+                           : format == LyN::FIRe::VertexFormat::XYColor ? 3
+                                                                        : 5;
+        const f32* floats = static_cast<const f32*>(vertices);
+
+        // the bounds of the vertices on the display (x, y) and of their texture coordinates (u, v)
+        f32 minX = kBoundsFarAway;
+        f32 minY = kBoundsFarAway;
+        f32 maxX = -kBoundsFarAway;
+        f32 maxY = -kBoundsFarAway;
+        f32 minU = kBoundsFarAway;
+        f32 minV = kBoundsFarAway;
+        f32 maxU = -kBoundsFarAway;
+        f32 maxV = -kBoundsFarAway;
 
         for (u32 i = 0; i < count; i++) {
             f32 x, y;
-            s.matrix.apply(v[i * stride], v[i * stride + 1], x, y);
-            x0 = std::min(x0, x), y0 = std::min(y0, y), x1 = std::max(x1, x), y1 = std::max(y1, y);
+            state.matrix.apply(floats[i * stride], floats[i * stride + 1], x, y);
+
+            minX = std::min(minX, x);
+            minY = std::min(minY, y);
+            maxX = std::max(maxX, x);
+            maxY = std::max(maxY, y);
+
             if (stride >= 4) {
-                u0 = std::min(u0, v[i * stride + 2]), u1 = std::max(u1, v[i * stride + 2]);
-                v0 = std::min(v0, v[i * stride + 3]), v1 = std::max(v1, v[i * stride + 3]);
+                minU = std::min(minU, floats[i * stride + 2]);
+                maxU = std::max(maxU, floats[i * stride + 2]);
+                minV = std::min(minV, floats[i * stride + 3]);
+                maxV = std::max(maxV, floats[i * stride + 3]);
             }
         }
 
         std::printf(
             "%sdraw %u verts fmt %u (%.2f, %.2f)-(%.2f, %.2f) colour (%.3f %.3f %.3f %.3f) mult (%.3f %.3f %.3f %.3f) "
             "add (%.3f %.3f %.3f %.3f)",
-            pad().c_str(), count, unsigned(f), x0, y0, x1, y1, s.color[0], s.color[1], s.color[2], s.color[3],
-            s.mult[0], s.mult[1], s.mult[2], s.mult[3], s.add[0], s.add[1], s.add[2], s.add[3]);
-        if (s.texture)
-            std::printf(" tex %08X%s%s%s", s.texture, s.textureBc4 ? " bc4" : "", s.smooth ? " smooth" : "",
-                        s.repeat ? " repeat" : "");
-        if (s.ramp)
-            std::printf(" ramp %ux%u %016llx%s%s", s.ramp->width, s.ramp->height, (unsigned long long)s.ramp->id,
-                        s.smooth ? " smooth" : "", s.repeat ? " repeat" : "");
-        if (stride >= 4 && (s.texture || s.ramp)) std::printf(" uv (%.4f, %.4f)-(%.4f, %.4f)", u0, v0, u1, v1);
-        if (s.blend != LyN::FIRe::BlendMode::Normal) std::printf(" blend %u", unsigned(s.blend));
+            pad().c_str(), count, unsigned(format), minX, minY, maxX, maxY, state.color[0], state.color[1],
+            state.color[2], state.color[3], state.mult[0], state.mult[1], state.mult[2], state.mult[3], state.add[0],
+            state.add[1], state.add[2], state.add[3]);
+
+        if (state.texture) {
+            std::printf(" tex %08X%s%s%s", state.texture, state.textureBc4 ? " bc4" : "", state.smooth ? " smooth" : "",
+                        state.repeat ? " repeat" : "");
+        }
+
+        if (state.ramp) {
+            std::printf(" ramp %ux%u %016llx%s%s", state.ramp->width, state.ramp->height,
+                        (unsigned long long)state.ramp->id, state.smooth ? " smooth" : "",
+                        state.repeat ? " repeat" : "");
+        }
+
+        if (stride >= 4 && (state.texture || state.ramp)) {
+            std::printf(" uv (%.4f, %.4f)-(%.4f, %.4f)", minU, minV, maxU, maxV);
+        }
+
+        if (state.blend != LyN::FIRe::BlendMode::Normal) std::printf(" blend %u", unsigned(state.blend));
+
         std::printf("\n");
     }
 
     void beginSubmitMask() override { std::printf("mask {\n"); }
+
     void nextNestedMask() override { std::printf("nested mask\n"); }
+
     void endSubmitMask() override {
         std::printf("} masked:\n");
         masked_ = true;
@@ -513,126 +740,161 @@ public:
     void endDisplay() override { std::printf("end display\n"); }
 
 private:
+    // the draws inside a mask are indented
     std::string pad() const { return masked_ ? "  " : ""; }
-    u32 w_, h_;
+
+    u32 width_;
+    u32 height_;
     bool masked_ = false;
 };
 
+std::string valueText(LyN::FIRe::ActionScript::Runtime& runtime, const LyN::FIRe::ActionScript::Value& value) {
+    using ValueType = LyN::FIRe::ActionScript::Value::Type;
 
-std::string valueText(LyN::FIRe::ActionScript::Runtime& rt, const LyN::FIRe::ActionScript::Value& v) {
-    using T = LyN::FIRe::ActionScript::Value::Type;
-    switch (v.type()) {
-        case T::String:
-            return "\"" + v.string() + "\"";
-        case T::Object: {
-            LyN::FIRe::ActionScript::Object* o = v.object();
-            if (o->cls() == LyN::FIRe::ActionScript::Object::Class::Stage) {
-                auto* so = static_cast<LyN::FIRe::ActionScript::StageObject*>(o);
-                return so->display() ? "[clip " + LyN::FIRe::ActionScript::displayPath(*so->display()) + "]"
-                                     : "[removed clip]";
+    switch (value.type()) {
+        case ValueType::String:
+            return "\"" + value.string() + "\"";
+        case ValueType::Object: {
+            LyN::FIRe::ActionScript::Object* object = value.object();
+
+            if (object->cls() == LyN::FIRe::ActionScript::Object::Class::Stage) {
+                auto* stageObject = static_cast<LyN::FIRe::ActionScript::StageObject*>(object);
+
+                return stageObject->display()
+                           ? "[clip " + LyN::FIRe::ActionScript::displayPath(*stageObject->display()) + "]"
+                           : "[removed clip]";
             }
 
-            return o->isFunction() ? "[function]" : "[object]";
+            return object->isFunction() ? "[function]" : "[object]";
         }
         default:
-            return rt.toString(v);
+            return runtime.toString(value);
     }
 }
 
 // A trace line as Flash's log has it: each CR a line break, a lone surrogate U+FFFD
 std::string flashTraceLine(const std::string& text) {
-    std::u16string u = LyN::FIRe::ActionScript::toUtf16(text);
-    for (size_t k = 0; k < u.size(); k++) {
-        const bool high = u[k] >= 0xD800 && u[k] < 0xDC00, low = u[k] >= 0xDC00 && u[k] < 0xE000;
-        if (high && k + 1 < u.size() && u[k + 1] >= 0xDC00 && u[k + 1] < 0xE000) {
+    std::u16string utf16 = LyN::FIRe::ActionScript::toUtf16(text);
+
+    for (size_t k = 0; k < utf16.size(); k++) {
+        const bool high = utf16[k] >= kHighSurrogateFirst && utf16[k] < kLowSurrogateFirst;
+        const bool low = utf16[k] >= kLowSurrogateFirst && utf16[k] < kSurrogateEnd;
+
+        if (high && k + 1 < utf16.size() && utf16[k + 1] >= kLowSurrogateFirst && utf16[k + 1] < kSurrogateEnd) {
+            // a surrogate pair stays as it is
             k++;
         } else if (high || low) {
-            u[k] = 0xFFFD;
-        } else if (u[k] == '\r') {
-            u[k] = '\n';
+            utf16[k] = kReplacementCharacter;
+        } else if (utf16[k] == '\r') {
+            utf16[k] = '\n';
         }
     }
 
-    return LyN::FIRe::ActionScript::toUtf8(u);
+    return LyN::FIRe::ActionScript::toUtf8(utf16);
 }
 
-// --run: the movie with its scripts, the steps in order
-int runMovie(const LyN::BigFile::Library& lib, std::shared_ptr<const LyN::FIRe::Movie> movie, int argc, char** argv,
-             int i, bool flashTrace) {
-    bool wall = false;
-    for (int k = i; k < argc; k++)
-        if (std::string(argv[k]) == "--wallclock") wall = true;
-    LyN::FIRe::Player player(movie, lib, "English", true, [&](LyN::FIRe::ActionScript::Runtime& rt) {
-        if (flashTrace)
-            rt.setTraceSink([](const std::string& t) { std::printf("%s\n", flashTraceLine(t).c_str()); });
-        else
-            rt.setTraceSink([](const std::string& t) { std::printf("trace: %s\n", t.c_str()); });
-        rt.flashTrace = flashTrace;
+// --run: the movie with its scripts, the steps in order (argv[argIndex ...]). One function holding the
+// list of steps, as the option list of a tool's main does
+int runMovie(const LyN::BigFile::Library& library, std::shared_ptr<const LyN::FIRe::Movie> movie, int argc, char** argv,
+             int argIndex, bool flashTrace) {
+    bool wallClock = false;
+
+    for (int k = argIndex; k < argc; k++) {
+        if (std::string(argv[k]) == "--wallclock") wallClock = true;
+    }
+
+    LyN::FIRe::Player player(movie, library, "English", true, [&](LyN::FIRe::ActionScript::Runtime& runtime) {
+        if (flashTrace) {
+            runtime.setTraceSink([](const std::string& text) { std::printf("%s\n", flashTraceLine(text).c_str()); });
+        } else {
+            runtime.setTraceSink([](const std::string& text) { std::printf("trace: %s\n", text.c_str()); });
+        }
+
+        runtime.flashTrace = flashTrace;
     });
 
-    player.useEngineClock(!wall);
-    LyN::FIRe::ActionScript::Runtime& rt = *player.runtime();
-    player.setFsCommand2Handler([&player](const std::string& c, const std::vector<std::string>& args) {
-        std::printf("frame %u: fscommand2 %s", player.framesRun(), c.c_str());
-        for (const std::string& a : args) std::printf(" \"%s\"", a.c_str());
+    player.useEngineClock(!wallClock);
+    LyN::FIRe::ActionScript::Runtime& runtime = *player.runtime();
+
+    player.setFsCommand2Handler([&player](const std::string& command, const std::vector<std::string>& arguments) {
+        std::printf("frame %u: fscommand2 %s", player.framesRun(), command.c_str());
+        for (const std::string& argument : arguments) std::printf(" \"%s\"", argument.c_str());
         std::printf("\n");
     });
 
-    std::printf("loaded: %zu objects, %zu errors\n", rt.heap().size(), rt.errorCount());
-    const f32 dt = 1.0f / 60.0f;
-    for (; i < argc; i++) {
-        const std::string a = argv[i];
+    std::printf("loaded: %zu objects, %zu errors\n", runtime.heap().size(), runtime.errorCount());
+    const f32 dt = kEngineFrameSeconds;
+
+    for (; argIndex < argc; argIndex++) {
+        const std::string step = argv[argIndex];
+
+        // the step's value: the next argument
         auto value = [&]() -> std::string {
-            if (i + 1 >= argc) {
-                LOG_ERROR("%s needs a value", a.c_str());
+            if (argIndex + 1 >= argc) {
+                LOG_ERROR("%s needs a value", step.c_str());
                 std::exit(2);
             }
-            return argv[++i];
+
+            return argv[++argIndex];
         };
-        if (a == "--frames") {
-            const u32 n = u32(std::max(0, std::atoi(value().c_str())));
-            const u32 target = player.framesRun() + n;
+
+        if (step == "--frames") {
+            const u32 frameCount = u32(std::max(0, std::atoi(value().c_str())));
+            const u32 target = player.framesRun() + frameCount;
+
             while (player.framesRun() < target) player.advance(dt);
-            std::printf("frame %u (%.3f s, getTimer %u)\n", player.framesRun(), player.timerMs() / 1000.0,
-                        player.timerMs());
-        } else if (a == "--seconds") {
-            const f32 sec = f32(std::atof(value().c_str()));
-            for (f32 t = 0; t + 1e-6f < sec; t += dt) player.advance(dt);
-            std::printf("frame %u (%.3f s, getTimer %u)\n", player.framesRun(), player.timerMs() / 1000.0,
-                        player.timerMs());
-        } else if (a == "--event") {
+
+            std::printf("frame %u (%.3f s, getTimer %u)\n", player.framesRun(),
+                        player.timerMs() / kMillisecondsPerSecond, player.timerMs());
+        } else if (step == "--seconds") {
+            const f32 seconds = f32(std::atof(value().c_str()));
+
+            for (f32 elapsed = 0; elapsed + kClockEpsilon < seconds; elapsed += dt) player.advance(dt);
+
+            std::printf("frame %u (%.3f s, getTimer %u)\n", player.framesRun(),
+                        player.timerMs() / kMillisecondsPerSecond, player.timerMs());
+        } else if (step == "--event") {
             const std::string name = value();
-            std::vector<std::string> args;
+            std::vector<std::string> arguments;
 
             // '' stands for an empty argument (for scripts that can't pass one)
-            while (i + 1 < argc && std::string(argv[i + 1]).rfind("--", 0) != 0) {
-                const std::string arg = argv[++i];
-                args.push_back(arg == "''" ? std::string() : arg);
+            while (argIndex + 1 < argc && std::string(argv[argIndex + 1]).rfind("--", 0) != 0) {
+                const std::string argument = argv[++argIndex];
+                arguments.push_back(argument == "''" ? std::string() : argument);
             }
 
-            const bool sent = player.event(name, args);
+            const bool sent = player.event(name, arguments);
             std::printf("frame %u: event %s(", player.framesRun(), name.c_str());
-            for (size_t k = 0; k < args.size(); k++) std::printf("%s\"%s\"", k ? ", " : "", args[k].c_str());
+
+            for (size_t k = 0; k < arguments.size(); k++) {
+                std::printf("%s\"%s\"", k ? ", " : "", arguments[k].c_str());
+            }
+
             std::printf(") %s\n", sent ? "sent" : "no listener");
-        } else if (a == "--pointer") {
+        } else if (step == "--pointer") {
             // FIRe's mouse feed (docs/formats/fire.md 8.12): a move / press / release at the pointer area's x y
             const std::string kind = value();
             const i32 x = std::atoi(value().c_str());
             const i32 y = std::atoi(value().c_str());
-            const bool ok = player.pointerEvent(kind == "press"     ? LyN::FIRe::Player::PointerEvent::Press
-                                                : kind == "release" ? LyN::FIRe::Player::PointerEvent::Release
-                                                                    : LyN::FIRe::Player::PointerEvent::Move,
-                                                x, y);
+
+            const LyN::FIRe::Player::PointerEvent pointerEvent =
+                kind == "press"     ? LyN::FIRe::Player::PointerEvent::Press
+                : kind == "release" ? LyN::FIRe::Player::PointerEvent::Release
+                                    : LyN::FIRe::Player::PointerEvent::Move;
+
+            const bool accepted = player.pointerEvent(pointerEvent, x, y);
 
             std::printf("frame %u: pointer %s %d,%d %s\n", player.framesRun(), kind.c_str(), x, y,
-                        ok ? "sent" : "refused");
-        } else if (a == "--set") {
+                        accepted ? "sent" : "refused");
+        } else if (step == "--set") {
             LyN::FIRe::applyElementSettings(player.root(), value());
-        } else if (a == "--tree") {
+        } else if (step == "--tree") {
             LyN::FIRe::DisplayObject* from = &player.root();
-            if (i + 1 < argc && std::string(argv[i + 1]).rfind("--", 0) != 0) {
-                const std::string path = argv[++i];
+
+            if (argIndex + 1 < argc && std::string(argv[argIndex + 1]).rfind("--", 0) != 0) {
+                const std::string path = argv[++argIndex];
                 from = player.root().find(path);
+
                 if (!from) {
                     std::printf("tree %s: no such instance\n", path.c_str());
                     continue;
@@ -640,77 +902,94 @@ int runMovie(const LyN::BigFile::Library& lib, std::shared_ptr<const LyN::FIRe::
             }
 
             // the matrix down to `from`
-            std::vector<const LyN::FIRe::DisplayObject*> chain;
-            for (const LyN::FIRe::DisplayObject* d = from->parent(); d; d = d->parent()) chain.push_back(d);
-            LyN::FIRe::Matrix m;
-            for (auto it = chain.rbegin(); it != chain.rend(); ++it) m = m * (*it)->matrix();
+            std::vector<const LyN::FIRe::DisplayObject*> ancestors;
+            for (const LyN::FIRe::DisplayObject* ancestor = from->parent(); ancestor; ancestor = ancestor->parent()) {
+                ancestors.push_back(ancestor);
+            }
+
+            LyN::FIRe::Matrix matrix;
+            for (auto it = ancestors.rbegin(); it != ancestors.rend(); ++it) matrix = matrix * (*it)->matrix();
+
             std::printf("tree at frame %u:\n", player.framesRun());
-            printTree(*movie, *from, m, 0);
-        } else if (a == "--draws") {
-            const LyN::FIRe::Rect& st = movie->stage();
-            PrintDevice device(u32((st.xMax - st.xMin) / 20), u32((st.yMax - st.yMin) / 20));
+            printTree(*movie, *from, matrix, 0);
+        } else if (step == "--draws") {
+            const LyN::FIRe::Rect& stage = movie->stage();
+            PrintDevice device(u32((stage.xMax - stage.xMin) / kTwipsPerPixel),
+                               u32((stage.yMax - stage.yMin) / kTwipsPerPixel));
+
             player.draw(device);
-        } else if (a == "--get") {
+        } else if (step == "--get") {
             const std::string path = value();
             const size_t dot = path.find_last_of('.');
-            LyN::FIRe::DisplayObject* d =
+            LyN::FIRe::DisplayObject* displayObject =
                 dot == std::string::npos ? &player.root() : player.root().find(path.substr(0, dot));
             const std::string name = dot == std::string::npos ? path : path.substr(dot + 1);
 
-            if (!d) {
+            if (!displayObject) {
                 std::printf("get %s: no such instance\n", path.c_str());
                 continue;
             }
 
-            LyN::FIRe::ActionScript::Value v = LyN::FIRe::ActionScript::objectOf(rt, d).object()->get(rt, name);
-            std::printf("get %s = %s\n", path.c_str(), valueText(rt, v).c_str());
-        } else if (a == "--call") {
+            LyN::FIRe::ActionScript::Value member =
+                LyN::FIRe::ActionScript::objectOf(runtime, displayObject).object()->get(runtime, name);
+            std::printf("get %s = %s\n", path.c_str(), valueText(runtime, member).c_str());
+        } else if (step == "--call") {
             // PATH.method [args...]: a script method of the instance at PATH called from outside
             // (numbers and strings as the arguments), its answer printed
             const std::string path = value();
-            std::vector<std::string> callArgs;
-            while (i + 1 < argc && std::string(argv[i + 1]).rfind("--", 0) != 0) {
-                const std::string arg = argv[++i];
-                callArgs.push_back(arg == "''" ? std::string() : arg);
+            std::vector<std::string> callArguments;
+
+            while (argIndex + 1 < argc && std::string(argv[argIndex + 1]).rfind("--", 0) != 0) {
+                const std::string argument = argv[++argIndex];
+                callArguments.push_back(argument == "''" ? std::string() : argument);
             }
 
             std::string answer;
-            if (player.callMethod(path, callArgs, answer))
+
+            if (player.callMethod(path, callArguments, answer)) {
                 std::printf("call %s = %s\n", path.c_str(), answer.c_str());
-            else
+            } else {
                 std::printf("call %s: no such instance\n", path.c_str());
-        } else if (a == "--events") {
-            for (const auto& [name, n] : rt.extendedEvents().events())
-                std::printf("listens to %s (%zu)\n", name.c_str(), n);
-        } else if (a == "--wallclock") {
+            }
+        } else if (step == "--events") {
+            for (const auto& [name, listenerCount] : runtime.extendedEvents().events()) {
+                std::printf("listens to %s (%zu)\n", name.c_str(), listenerCount);
+            }
+        } else if (step == "--wallclock") {
+            // read before the steps run (it picks the clock)
         } else {
-            LOG_ERROR("--run: unknown step %s", a.c_str());
+            LOG_ERROR("--run: unknown step %s", step.c_str());
             return 2;
         }
     }
 
-    std::printf("script errors: %zu\n", rt.errorCount());
-    for (const std::string& e : rt.errorMessages()) std::printf("  %s\n", e.c_str());
+    std::printf("script errors: %zu\n", runtime.errorCount());
+    for (const std::string& message : runtime.errorMessages()) std::printf("  %s\n", message.c_str());
+
     return 0;
 }
 
 // --run-all: each movie's scripts for some frames, what they made and the errors they hit
-int runAll(const LyN::BigFile::Library& lib, u32 frames) {
+int runAll(const LyN::BigFile::Library& library, u32 frames) {
     int failures = 0;
-    for (const auto& [name, key] : filesOf(lib, ".feu")) {
+
+    for (const auto& [name, key] : filesOf(library, ".feu")) {
         try {
-            std::shared_ptr<const LyN::FIRe::Movie> movie = loadMovie(lib, key);
-            LyN::FIRe::Player player(movie, lib, "English", true);
+            std::shared_ptr<const LyN::FIRe::Movie> movie = loadMovie(library, key);
+            LyN::FIRe::Player player(movie, library, "English", true);
             player.useEngineClock(true);
-            LyN::FIRe::ActionScript::Runtime& rt = *player.runtime();
-            const size_t loadErrors = rt.errorCount();
-            while (player.framesRun() < frames) player.advance(1.0f / 60.0f);
+            LyN::FIRe::ActionScript::Runtime& runtime = *player.runtime();
+            const size_t loadErrors = runtime.errorCount();
+
+            while (player.framesRun() < frames) player.advance(kEngineFrameSeconds);
+
             std::printf("%08X %-28s %u frames: %zu objects, listens to %zu events, %zu script errors (%zu at load)\n",
-                        key, name.c_str(), player.framesRun(), rt.heap().size(), rt.extendedEvents().events().size(),
-                        rt.errorCount(), loadErrors);
-            for (const std::string& e : rt.errorMessages()) std::printf("  %s\n", e.c_str());
-        } catch (const std::exception& e) {
-            std::printf("%08X %s: FAILED: %s\n", key, name.c_str(), e.what());
+                        key, name.c_str(), player.framesRun(), runtime.heap().size(),
+                        runtime.extendedEvents().events().size(), runtime.errorCount(), loadErrors);
+
+            for (const std::string& message : runtime.errorMessages()) std::printf("  %s\n", message.c_str());
+        } catch (const std::exception& error) {
+            std::printf("%08X %s: FAILED: %s\n", key, name.c_str(), error.what());
             failures++;
         }
     }
@@ -722,195 +1001,236 @@ int runAll(const LyN::BigFile::Library& lib, u32 frames) {
 
 int main(int argc, char** argv) {
     Gear::installFatalHandler();
+
     if (argc < 2) {
         std::fprintf(stderr, "usage: zd_fire <Data dir> [--check] [--movie name|key ...] [--run name|key steps...]\n");
         return 2;
     }
 
     // FIRe's tessellator against the exe's: no data needed (docs/formats/fire.md 8.7)
-    for (int i = 1; i + 1 < argc && i < 3; i++)
+    for (int i = 1; i + 1 < argc && i < kLeadingOptionLimit; i++) {
         if (std::string(argv[i]) == "--tess-check") return Host::Tools::fireTessCheck(argv[i + 1]);
+    }
 
     // FIRe's number arithmetic and conversions against the exe's: no data needed (docs/formats/fire.md 8.11)
-    for (int i = 1; i + 1 < argc && i < 3; i++)
+    for (int i = 1; i + 1 < argc && i < kLeadingOptionLimit; i++) {
         if (std::string(argv[i]) == "--number-check") return Host::Tools::fireNumberCheck(argv[i + 1]);
+    }
 
     // FIRe's 16.16 matrices against the exe's: no data needed (docs/formats/fire.md 8.13)
-    for (int i = 1; i + 1 < argc && i < 3; i++)
+    for (int i = 1; i + 1 < argc && i < kLeadingOptionLimit; i++) {
         if (std::string(argv[i]) == "--matrix-check") return Host::Tools::fireMatrixCheck(argv[i + 1]);
+    }
 
     // FIRe's gradient ramp against the exe's, and one ramp printed (docs/formats/fire.md 8.9)
-    for (int i = 1; i + 1 < argc && i < 3; i++) {
+    for (int i = 1; i + 1 < argc && i < kLeadingOptionLimit; i++) {
         if (std::string(argv[i]) == "--ramp-check") return Host::Tools::fireRampCheck(argv[i + 1]);
         if (std::string(argv[i]) == "--ramp") return Host::Tools::fireRampPrint(argc - i - 1, argv + i + 1);
     }
 
     // the tessellator's branches reached, printed when the run ends
-    for (int i = 1; i < argc; i++)
-        if (std::string(argv[i]) == "--tess-coverage")
+    for (int i = 1; i < argc; i++) {
+        if (std::string(argv[i]) == "--tess-coverage") {
             std::atexit([] {
                 std::printf("tessellator branches reached:\n%s",
                             LyN::FIRe::Tessellation::coverage().describe().c_str());
             });
+        }
+    }
 
     // the actions and natives the run's scripts reached, printed when it ends (docs/formats/fire.md 8.10)
-    for (int i = 1; i < argc; i++)
+    for (int i = 1; i < argc; i++) {
         if (std::string(argv[i]) == "--as-coverage") {
             LyN::FIRe::ActionScript::coverage().enabled = true;
             std::atexit([] { std::printf("%s", LyN::FIRe::ActionScript::describeCoverage().c_str()); });
         }
+    }
 
     // the masks the draws met, by what they put in the stencil
-    for (int i = 1; i < argc; i++)
-        if (std::string(argv[i]) == "--mask-coverage")
+    for (int i = 1; i < argc; i++) {
+        if (std::string(argv[i]) == "--mask-coverage") {
             std::atexit([] {
-                const LyN::FIRe::MaskCoverage& c = LyN::FIRe::maskCoverage();
+                const LyN::FIRe::MaskCoverage& coverage = LyN::FIRe::maskCoverage();
                 std::printf("masks met: %llu without a record, %llu empty, %llu that draw\n",
-                            (unsigned long long)c.count[0], (unsigned long long)c.count[1],
-                            (unsigned long long)c.count[2]);
+                            (unsigned long long)coverage.count[kMaskNoRecord],
+                            (unsigned long long)coverage.count[kMaskEmptyRecord],
+                            (unsigned long long)coverage.count[kMaskDraws]);
             });
-    LyN::BigFile::Library lib(argv[1]);
-    bool check = false, tree = false, draws = false, masksScan = false, gradientsScan = false, shapesScan = false,
-         meshScan = false, dumpScan = false;
-    std::string movieArg, setArg;
+        }
+    }
+
+    LyN::BigFile::Library library(argv[1]);
+    bool check = false;
+    bool tree = false;
+    bool draws = false;
+    bool masksScan = false;
+    bool gradientsScan = false;
+    bool shapesScan = false;
+    bool meshScan = false;
+    bool dumpScan = false;
+    std::string movieArg;
+    std::string setArg;
     u32 frame = 1;
-    f32 advance = 0;
+    f32 advanceSeconds = 0;
 
     for (int i = 2; i < argc; i++) {
-        const std::string a = argv[i];
+        const std::string option = argv[i];
+
+        // the option's value: the next argument
         auto value = [&]() -> std::string {
             if (i + 1 >= argc) {
-                LOG_ERROR("%s needs a value", a.c_str());
+                LOG_ERROR("%s needs a value", option.c_str());
                 std::exit(2);
             }
+
             return argv[++i];
         };
-        if (a == "--run-all") return runAll(lib, u32(std::max(0, std::atoi(value().c_str()))));
-        if (a == "--run") {
+
+        if (option == "--run-all") return runAll(library, u32(std::max(0, std::atoi(value().c_str()))));
+
+        if (option == "--run") {
             const std::string name = value();
-            const u32 key = keyOf(lib, name, ".feu");
+            const u32 key = keyOf(library, name, ".feu");
+
             if (!key) {
                 LOG_ERROR("--run %s: no such movie", name.c_str());
                 return 2;
             }
 
             try {
-                return runMovie(lib, loadMovie(lib, key), argc, argv, i + 1, false);
-            } catch (const std::exception& e) {
-                std::printf("%08X: FAILED: %s\n", key, e.what());
+                return runMovie(library, loadMovie(library, key), argc, argv, i + 1, false);
+            } catch (const std::exception& error) {
+                std::printf("%08X: FAILED: %s\n", key, error.what());
                 return 1;
             }
         }
 
-        if (a == "--run-swf") {
+        if (option == "--run-swf") {
             const std::string path = value();
-            std::FILE* f = std::fopen(path.c_str(), "rb");
-            if (!f) {
+            std::FILE* file = std::fopen(path.c_str(), "rb");
+
+            if (!file) {
                 LOG_ERROR("--run-swf %s: can't open", path.c_str());
                 return 2;
             }
 
             std::vector<u8> bytes;
-            u8 buf[65536];
-            for (size_t n; (n = std::fread(buf, 1, sizeof buf, f)) > 0;) bytes.insert(bytes.end(), buf, buf + n);
-            std::fclose(f);
+            u8 chunk[kSwfReadChunkSize];
+
+            for (size_t bytesRead; (bytesRead = std::fread(chunk, 1, sizeof chunk, file)) > 0;) {
+                bytes.insert(bytes.end(), chunk, chunk + bytesRead);
+            }
+
+            std::fclose(file);
+
             try {
-                return runMovie(lib, std::make_shared<LyN::FIRe::Movie>(std::move(bytes)), argc, argv, i + 1, true);
-            } catch (const std::exception& e) {
-                std::printf("%s: FAILED: %s\n", path.c_str(), e.what());
+                return runMovie(library, std::make_shared<LyN::FIRe::Movie>(std::move(bytes)), argc, argv, i + 1, true);
+            } catch (const std::exception& error) {
+                std::printf("%s: FAILED: %s\n", path.c_str(), error.what());
                 return 1;
             }
         }
 
-        if (a == "--check")
+        if (option == "--check") {
             check = true;
-        else if (a == "--movie")
+        } else if (option == "--movie") {
             movieArg = value();
-        else if (a == "--frame")
+        } else if (option == "--frame") {
             frame = u32(std::max(1, std::atoi(value().c_str())));
-        else if (a == "--set")
+        } else if (option == "--set") {
             setArg = value();
-        else if (a == "--advance")
-            advance = f32(std::atof(value().c_str()));
-        else if (a == "--tree")
+        } else if (option == "--advance") {
+            advanceSeconds = f32(std::atof(value().c_str()));
+        } else if (option == "--tree") {
             tree = true;
-        else if (a == "--draws")
+        } else if (option == "--draws") {
             draws = true;
-        else if (a == "--shapes")
+        } else if (option == "--shapes") {
             shapesScan = true;
-        else if (a == "--masks")
+        } else if (option == "--masks") {
             masksScan = true;
-        else if (a == "--mask-coverage" || a == "--as-coverage") {
-        } else if (a == "--gradients")
+        } else if (option == "--mask-coverage" || option == "--as-coverage") {
+            // handled before the loop (they only switch counting on)
+        } else if (option == "--gradients") {
             gradientsScan = true;
-        else if (a == "--tess-all")
+        } else if (option == "--tess-all") {
             meshScan = true;
-        else if (a == "--tess-dump") {
+        } else if (option == "--tess-dump") {
             g_dumpScale = u32(std::strtoul(value().c_str(), nullptr, 0));
             dumpScan = true;
-        } else if (a == "--tess-coverage") {
+        } else if (option == "--tess-coverage") {
+            // handled before the loop (it only switches counting on)
         } else {
-            LOG_ERROR("unknown option %s", a.c_str());
+            LOG_ERROR("unknown option %s", option.c_str());
             return 2;
         }
     }
 
+    // runs one printer over one file, counting the ones that throw
     int failures = 0;
-    auto guarded = [&](auto fn, u32 key) {
+    auto guarded = [&](auto printer, u32 key) {
         try {
-            fn(lib, key);
-        } catch (const std::exception& e) {
-            std::printf("%08X %s: FAILED: %s\n", key, lib.nameOf(key).c_str(), e.what());
+            printer(library, key);
+        } catch (const std::exception& error) {
+            std::printf("%08X %s: FAILED: %s\n", key, library.nameOf(key).c_str(), error.what());
             failures++;
         }
     };
 
     if (dumpScan) {
-        for (const auto& [name, key] : filesOf(lib, ".feu")) guarded(dumpFills, key);
+        for (const auto& [name, key] : filesOf(library, ".feu")) guarded(dumpFills, key);
     }
 
     if (meshScan) {
-        for (const auto& [name, key] : filesOf(lib, ".feu")) guarded(meshAll, key);
+        for (const auto& [name, key] : filesOf(library, ".feu")) guarded(meshAll, key);
     }
 
     if (masksScan) {
-        for (const auto& [name, key] : filesOf(lib, ".feu")) guarded(printMasks, key);
+        for (const auto& [name, key] : filesOf(library, ".feu")) guarded(printMasks, key);
     }
 
     if (gradientsScan) {
-        for (const auto& [name, key] : filesOf(lib, ".feu")) guarded(printGradients, key);
+        for (const auto& [name, key] : filesOf(library, ".feu")) guarded(printGradients, key);
     }
 
     if (shapesScan) {
-        for (const auto& [name, key] : filesOf(lib, ".feu")) guarded(printShapes, key);
+        for (const auto& [name, key] : filesOf(library, ".feu")) guarded(printShapes, key);
     }
 
     if (check) {
-        for (const auto& [name, key] : filesOf(lib, ".feu")) guarded(printMovie, key);
-        for (const auto& [name, key] : filesOf(lib, ".ffd")) guarded(printFont, key);
-        for (const auto& [name, key] : filesOf(lib, ".fir")) guarded(printManager, key);
+        for (const auto& [name, key] : filesOf(library, ".feu")) guarded(printMovie, key);
+        for (const auto& [name, key] : filesOf(library, ".ffd")) guarded(printFont, key);
+        for (const auto& [name, key] : filesOf(library, ".fir")) guarded(printManager, key);
     }
 
     if (!movieArg.empty()) {
-        const u32 key = keyOf(lib, movieArg, ".feu");
+        const u32 key = keyOf(library, movieArg, ".feu");
+
         if (!key) {
             LOG_ERROR("--movie %s: no such movie", movieArg.c_str());
             return 2;
         }
 
         guarded(printMovie, key);
+
         if (tree || draws) {
-            std::shared_ptr<const LyN::FIRe::Movie> movie = loadMovie(lib, key);
-            LyN::FIRe::Player player(movie, lib);
+            std::shared_ptr<const LyN::FIRe::Movie> movie = loadMovie(library, key);
+            LyN::FIRe::Player player(movie, library);
             player.root().gotoFrame(frame - 1);
 
             // 60 engine frames a second
-            for (f32 t = 0; t + 1e-6f < advance; t += 1.0f / 60.0f) player.advance(1.0f / 60.0f);
+            for (f32 elapsed = 0; elapsed + kClockEpsilon < advanceSeconds; elapsed += kEngineFrameSeconds) {
+                player.advance(kEngineFrameSeconds);
+            }
+
             if (!setArg.empty()) LyN::FIRe::applyElementSettings(player.root(), setArg);
             if (tree) printTree(*movie, player.root(), LyN::FIRe::Matrix::identity(), 0);
+
             if (draws) {
-                const LyN::FIRe::Rect& st = movie->stage();
-                PrintDevice device(u32((st.xMax - st.xMin) / 20), u32((st.yMax - st.yMin) / 20));
+                const LyN::FIRe::Rect& stage = movie->stage();
+                PrintDevice device(u32((stage.xMax - stage.xMin) / kTwipsPerPixel),
+                                   u32((stage.yMax - stage.yMin) / kTwipsPerPixel));
+
                 player.draw(device);
             }
         }

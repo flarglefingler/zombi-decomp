@@ -1,6 +1,4 @@
 // ZOMBI --headless <Data dir> [--wog <level state> | world key hex...] [--input <script>] [--fps 60] [--every N]
-
-#include "Gear/Logging/DebugSwitches.h"
 //           [--start x,y,z,yawDeg] [--opening] [--generator] [--no-collision] [--torch] [--sound] [--breath] [--switches] [--anim] [--fields]
 //           [--zombies] [--zombie NAME] [--zreset S] [--outfits] [--omniscient NAME] [--local-second N] [--interact] [--doors] [--commodes] [--hud] [--melee] [--rumble] [--assist]
 //           [--paf type,damage,period] [--give NAME[,clip,reserve]] [--zplace NAME,x,y,z,yawDeg] [--zapply NAME] [--gore] [--ray ...] [--ray-eye ...]
@@ -203,8 +201,9 @@
 // (docs/player.md) without rendering. The player is the gamecode library's (librabbids.dylib,
 // in ZOMBI.app's Contents/Frameworks), run through the engine (Tools/Play/PlayerSession.h).
 
-#include "Tools/Play/PlayerTool.h"
+#include "Gear/Logging/DebugSwitches.h"
 #include "Tools/Play/HeadlessRun.h"
+#include "Tools/Play/PlayerTool.h"
 
 int headlessMain(int argc, char** argv) {
     Host::Tools::HeadlessRun run;

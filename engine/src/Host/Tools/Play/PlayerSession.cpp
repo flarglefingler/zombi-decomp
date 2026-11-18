@@ -1,13 +1,28 @@
+// PlayerSession (the session's setup, frames and accessors): what the play tool's library and the
+// viewer run the game with. The constructor makes the interface registry the gamecode asks the
+// engine for (the AI function table's interfaces) and loads FIRe's manager; startSession and
+// startFrontEnd make the AI universe and take in the kit; runToPlay runs the session's loading
+// frames until the player exists; frame / frameRun is the object pass, MOTION's step, the queries
+// and the render's updates, in the order of the exe's frame (0x601010 ... 0x603290). The kit
+// banks, the kit worlds' objects, the level's MOTION bodies and the navigation are
+// PlayerSessionKits.cpp; the level swap is PlayerSessionLevel.cpp; the test switches are
+// PlayerSessionTestSwitches.cpp. Specs: docs/player.md (Objects and frame order),
+// docs/engine.md (Direct starts), docs/deviations.md (T10, T31).
+//
+// Was: player_session.cpp
+
 #include "Tools/Play/PlayerSession.h"
 #include "Tools/Play/PlayerSessionFiles.h"
 
-#include <cctype>
-#include <cmath>
+#include <chrono>
 #include <cstdio>
-#include <cstdlib>
-#include <set>
+#include <functional>
+#include <memory>
 #include <string>
+#include <thread>
 #include <unordered_map>
+#include <unordered_set>
+#include <vector>
 #include "Camera/View.h"
 #include "CollisionObject/COB.h"
 #include "Gear/Logging/DebugSwitches.h"
@@ -38,11 +53,55 @@
 #include "Zones/ZoneModifier.h"
 #include "Zones/Zone.h"
 #include "Rabbids/Reflection/Reflection.h"
-#include <chrono>
-#include <thread>
-
 
 namespace Host::Tools {
+
+namespace {
+
+// How long the direct start waits for the save service to activate (it must be ready before any level object's restore
+// callback), and the pause between its polls
+constexpr auto kSaveInitTimeout = std::chrono::seconds(10);
+constexpr auto kSaveInitPollInterval = std::chrono::milliseconds(1);
+
+// The most session frames runToPlay runs before it gives up on the game flow making a player
+constexpr u32 kMaxStartFrames = 600;
+
+// The game flow's states the host looks at (the flow's machine, docs/player.md):
+//   0xD .. 0xF and 0x11 (the direct-start state) take the session's loading branch: 0x1019DA00 requests WOR_Reinit at
+//   the end of the session loading; 0x14 is play
+constexpr i32 kFlowStateLoadingFirst = 0xD;
+constexpr i32 kFlowStateLoadingLast = 0xF;
+constexpr i32 kFlowStateDirectStart = 0x11;
+constexpr i32 kFlowStatePlay = 0x14;
+
+// The windows virtual keys of the debug menu's keys (Platform/Sdl/Keyboard.cpp)
+constexpr u8 kVkF10 = 0x79;           // opens and closes the menu
+constexpr u8 kVkCloseBracket = 0xDD;  // ]: the same
+constexpr u8 kVkOpenBracket = 0xDB;   // [: the pad's LB + RB together (with F9)
+constexpr u8 kVkF9 = 0x78;            // F9: the same
+constexpr u8 kVkUp = 0x26;
+constexpr u8 kVkDown = 0x28;
+constexpr u8 kVkLeft = 0x25;
+constexpr u8 kVkRight = 0x27;
+constexpr u8 kVkReturn = 0x0D;
+constexpr u8 kVkSpace = 0x20;
+constexpr u8 kVkBackspace = 0x08;
+constexpr u8 kVkEscape = 0x1B;
+
+// ZD_CPU_PROFILE's MOTION census: every this many MOTION frames, and the frame from which it lists the entity counts
+// that changed
+constexpr u32 kMotionProfileInterval = 240;
+constexpr u32 kMotionProfileChangesFrom = 1200;
+
+// The number of CAM views (the display entries' views, 0x63C260), and the view flag that keeps one out of the render's
+// parameters' update (0x607270)
+constexpr u32 kViewCount = 4;
+constexpr u32 kViewNoRenderParameters = 0x80;
+
+// The mouse's button 1 (the left one), which FIRe's own mouse feed reads (0x70EB90)
+constexpr i64 kFireMouseButton = 1;
+
+}  // namespace
 
 void PlayerSession::setDeterministicRun(bool on) {
     deterministicSaveJobs_ = on;
@@ -78,6 +137,8 @@ PlayerSession::PlayerSession(const LyN::BigFile::Library& library, LyN::Collisio
 
     // headless loader check; live viewer enables it directly
     if (Gear::switchGet("ZD_ASYNC_LOADING")) enableAsyncLoading();
+
+    // The interfaces the gamecode asks the engine for, by the exe's names
     registry_.add("ai::EngineInterface", static_cast<ai::EngineInterface*>(&engine_));
     registry_.add("io::Interface", static_cast<io::Interface*>(&pads_));
     registry_.add("physics::Interface", static_cast<physics::Interface*>(&physics_));
@@ -107,15 +168,15 @@ PlayerSession::PlayerSession(const LyN::BigFile::Library& library, LyN::Collisio
     // FireGlobalMng.fir ([I] by name: the FIR modifier's load isn't traced, docs/deviations.md
     // T35), and its interface (0x607F40 registers it as "FIRe::FIRe_Interface")
     try {
-        const u32 fir = library.keyByName("FireGlobalMng.fir");
-        if (!fir) throw Gear::LoadError("no FireGlobalMng.fir in the archives");
+        const u32 firKey = library.keyByName("FireGlobalMng.fir");
+        if (!firKey) throw Gear::LoadError("no FireGlobalMng.fir in the archives");
         fire_ = std::make_unique<LyN::FIRe::Manager>(
-            library, LyN::FIRe::parseManager(LyN::Resource::Resource(readFile(library, fir))), "English",
+            library, LyN::FIRe::parseManager(LyN::Resource::Resource(readFile(library, firKey))), "English",
             fireEngineClock);
         fireInterface_ = std::make_unique<LyN::FIRe::Interface>(*fire_);
         registry_.add("FIRe::FIRe_Interface", static_cast<FIRe::FIRe_Interface*>(fireInterface_.get()));
-    } catch (const std::exception& e) {
-        LOG_WARN("player: no FIRe: %s", e.what());
+    } catch (const std::exception& error) {
+        LOG_WARN("player: no FIRe: %s", error.what());
     }
 
     LyN::Sound::nativesSet(&slibAi_, &snk_);
@@ -149,13 +210,13 @@ void PlayerSession::startSession(const Gear::Mat4* start) {
         // Developer direct starts skip the front end's user-wait state. Run its
         // save activation and jobs before any level object's restore callback.
         tools_->saveServiceStart();
-        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+        const auto deadline = std::chrono::steady_clock::now() + kSaveInitTimeout;
         while (!tools_->saveServiceReady()) {
             saves_.update();
             tools_->saveServiceStep();
             if (std::chrono::steady_clock::now() >= deadline)
                 throw Gear::LoadError("save initialization did not finish");
-            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            std::this_thread::sleep_for(kSaveInitPollInterval);
         }
     }
 
@@ -228,9 +289,10 @@ void PlayerSession::runToPlay(f32 dt, const std::function<void(u32)>& onFrame) {
 
     // The session's frames until play (the loading, the set-up that makes the player, the start that
     // places it, play), without input
-    const LyN::Input::Input none;
-    for (startFrames_ = 0; startFrames_ < 600 && !(tools_->flowStateGet() == 0x14 && spawned());) {
-        frameRun(dt, none);
+    const LyN::Input::Input noInput;
+    for (startFrames_ = 0;
+         startFrames_ < kMaxStartFrames && !(tools_->flowStateGet() == kFlowStatePlay && spawned());) {
+        frameRun(dt, noInput);
         startFrames_++;
         if (onFrame) onFrame(startFrames_);
     }
@@ -241,10 +303,10 @@ void PlayerSession::runToPlay(f32 dt, const std::function<void(u32)>& onFrame) {
 
     // What the player is made of (the actor, the camera, the puppet's fixed part and DYN, the
     // survivor's skeleton)
-    const PlayerObjects p = tools_->playerObjectsGet();
-    const LyN::Objects::GameObject* actor = gameObject(p.actor);
-    const LyN::Objects::GameObject* camera = gameObject(p.camera);
-    const LyN::Objects::GameObject* puppet = gameObject(p.puppet);
+    const PlayerObjects player = tools_->playerObjectsGet();
+    const LyN::Objects::GameObject* actor = gameObject(player.actor);
+    const LyN::Objects::GameObject* camera = gameObject(player.camera);
+    const LyN::Objects::GameObject* puppet = gameObject(player.puppet);
     const LyN::Objects::Modifier* dyn = puppet->modifier(LyN::Dynamics::kComponent, 0);
     const auto* skeleton = static_cast<const LyN::Skeleton::Modifier*>(puppet->modifier(LyN::Skeleton::kComponent, 0));
 
@@ -259,7 +321,7 @@ PlayerSession::~PlayerSession() {
     // The worker reads the library while preparing a level. Finish it before the session tears
     // down the objects that own that library reference.
     if (levelPrep_.valid()) levelPrep_.wait();
-    for (auto& f : staleLevelPreps_) f.wait();
+    for (auto& staleLevelPrep : staleLevelPreps_) staleLevelPrep.wait();
 
     // The objects (and the gamecode's instances on them) go first: their destructors release what
     // they hold of the interfaces declared after them (the paths, the rays); the universe's instance
@@ -283,7 +345,8 @@ void PlayerSession::debugKeysFrame(const LyN::Input::Input& input) {
     // Windows virtual keys (Platform/Sdl/Keyboard.cpp); the buttons are rabbids::DebugInput's
     enum Button : i32 { kUp, kDown, kLeft, kRight, kConfirm, kBack, kStart, kX, kY, kFlyCombo };
     const auto pressed = [&](u8 vk) { return input.vk[vk] && !debugKeysPrev_[vk]; };
-    if (pressed(0x79) || pressed(0xDD)) {  // F10 or ]
+
+    if (pressed(kVkF10) || pressed(kVkCloseBracket)) {  // F10 or ]
         if (tools_->debugMenuActive())
             tools_->debugMenuKey(kStart);
         else
@@ -291,15 +354,19 @@ void PlayerSession::debugKeysFrame(const LyN::Input::Input& input) {
     }
 
     // [ or F9 held stands for the pad's LB + RB together (the Fly cheat's combination): sent each frame it is held
-    if (input.vk[0xDB] || input.vk[0x78]) tools_->debugMenuKey(kFlyCombo);
+    if (input.vk[kVkOpenBracket] || input.vk[kVkF9]) tools_->debugMenuKey(kFlyCombo);
+
     if (tools_->debugMenuActive()) {
+        // The keys that move the menu's cursor and confirm or leave it: the arrows and WASD, return and space,
+        // backspace and escape
         static const struct {
             u8 vk;
             i32 button;
-        } keys[] = {{0x26, kUp},    {'W', kUp},    {0x28, kDown},    {'S', kDown},     {0x25, kLeft}, {'A', kLeft},
-                    {0x27, kRight}, {'D', kRight}, {0x0D, kConfirm}, {0x20, kConfirm}, {0x08, kBack}, {0x1B, kBack}};
-        for (const auto& k : keys)
-            if (pressed(k.vk)) tools_->debugMenuKey(k.button);
+        } keys[] = {{kVkUp, kUp},          {'W', kUp},           {kVkDown, kDown},      {'S', kDown},
+                    {kVkLeft, kLeft},      {'A', kLeft},         {kVkRight, kRight},    {'D', kRight},
+                    {kVkReturn, kConfirm}, {kVkSpace, kConfirm}, {kVkBackspace, kBack}, {kVkEscape, kBack}};
+        for (const auto& key : keys)
+            if (pressed(key.vk)) tools_->debugMenuKey(key.button);
     }
 
     debugKeysPrev_ = input.vk;
@@ -318,8 +385,9 @@ void PlayerSession::frameRun(f32 dt, const LyN::Input::Input& input) {
     // their objects initialise, and an actor-bound mesh attached before that is dropped for want of
     // its actor (NAV Attach, 0xB9F440's check), which took the Ravens Flat lift car's two meshes and
     // every link to them: the shaft zombies had no path to the car (docs/formats/nav.md 4, deviations T31 (3)).
-    if (!pendingSwap_)
+    if (!pendingSwap_) {
         for (auto& modifier : navModifiers_) modifier->attach();
+    }
 
     // Headless runs otherwise execute hundreds of frames before the OS schedules a file worker.
     // Keep the gamecode's operation/delay polls, but finish each worker before its next poll.
@@ -345,7 +413,9 @@ void PlayerSession::frameRun(f32 dt, const LyN::Input::Input& input) {
     // 0x1019DA00 requests WOR_Reinit at the end of session loading. The
     // direct-start state (0x11) enters that same loading branch.
     const i32 flowState = tools_->flowStateGet();
-    const bool loadingSession = (flowState >= 0xD && flowState <= 0xF) || flowState == 0x11;
+    const bool loadingSession = (flowState >= kFlowStateLoadingFirst && flowState <= kFlowStateLoadingLast) ||
+                                flowState == kFlowStateDirectStart;
+
     {
         Gear::perf::Scope scope(Gear::perf::kObjectPass);
         objects_.pass(dt, loadingSession);
@@ -365,25 +435,27 @@ void PlayerSession::frameRun(f32 dt, const LyN::Input::Input& input) {
         if (!objects_.physicsPaused()) motion_.update(dt);
     }
 
-    if (Gear::perf::enabled() && motion_.frame() % 240 == 0) {
+    if (Gear::perf::enabled() && motion_.frame() % kMotionProfileInterval == 0) {
         const auto& entities = motion_.world(0).library().entities();
         size_t bodies = 0;
         std::unordered_map<std::string, size_t> names;
 
-        for (const LyN::MotionLibrary::Entity* e : entities) {
-            bodies += e->bodies().size();
-            names[e->name()]++;
+        for (const LyN::MotionLibrary::Entity* entity : entities) {
+            bodies += entity->bodies().size();
+            names[entity->name()]++;
         }
 
         std::fprintf(stderr, "ZD_CPU_PROFILE motion frame %u entities %zu bodies %zu\n", motion_.frame(),
                      entities.size(), bodies);
         static std::unordered_map<std::string, size_t> previous;
-        if (motion_.frame() >= 1200)
+        if (motion_.frame() >= kMotionProfileChangesFrom) {
             for (const auto& [name, count] : names) {
                 const size_t old = previous.count(name) ? previous[name] : 0;
                 if (count != old)
                     std::fprintf(stderr, "ZD_CPU_PROFILE motion entity %s %zu -> %zu\n", name.c_str(), old, count);
             }
+        }
+
         previous = std::move(names);
     }
 
@@ -403,18 +475,21 @@ void PlayerSession::frameRun(f32 dt, const LyN::Input::Input& input) {
     // The view's render parameters (0x607270 -> 0x6A6940, in the render's set-up of view 0) at TIME's
     // clock (DAT_00D93A58)
     // with the view's camera for the volumes' weights (0x6ACED0: the render view's +0xB8)
-    const auto cameraOf = [](u32 v) {
-        const Gear::Mat4& m = LyN::Camera::view(v)->matrix;
-        return Gear::Vec3{m.at(0, 3), m.at(1, 3), m.at(2, 3)};
+    const auto cameraOf = [](u32 viewIndex) {
+        const Gear::Mat4& matrix = LyN::Camera::view(viewIndex)->matrix;
+        return Gear::Vec3{matrix.at(0, 3), matrix.at(1, 3), matrix.at(2, 3)};
     };
 
     renderParams_.viewUpdate(0, LyN::Time::TIME_Get(), cameraOf(0));
 
     // The later display entries' views (0x63C260 -> 0x607270 for each CAM view making one: without its
     // flag 0x80), the minimap's picture in picture's
-    for (u32 v = 1; v < 4; v++)
-        if (const LyN::Camera::View* view = LyN::Camera::view(v); view && !(view->flags & 0x80))
-            renderParams_.viewUpdate(v, LyN::Time::TIME_Get(), cameraOf(v));
+    for (u32 viewIndex = 1; viewIndex < kViewCount; viewIndex++) {
+        const LyN::Camera::View* view = LyN::Camera::view(viewIndex);
+        if (view && !(view->flags & kViewNoRenderParameters))
+            renderParams_.viewUpdate(viewIndex, LyN::Time::TIME_Get(), cameraOf(viewIndex));
+    }
+
     objects_.flush();
 
     // [I] The render's update of the registered K3D items (the run-time particle systems' steps,
@@ -438,13 +513,13 @@ void PlayerSession::frameRun(f32 dt, const LyN::Input::Input& input) {
         Gear::perf::Scope scope(Gear::perf::kFire);
         if (fire_) {
             // FIRe's own mouse feed (0x70EB90) and then the players' advance
-            const LyN::Input::Input& in = LyN::Input::current();
+            const LyN::Input::Input& current = LyN::Input::current();
             LyN::FIRe::Manager::PointerInput pointer;
-            pointer.x = in.pointerX;
-            pointer.y = in.pointerY;
-            pointer.moved = in.mouseX != 0 || in.mouseY != 0;
-            pointer.pressed = LyN::Input::IO_MouseButtonJustPressed(1) != 0;
-            pointer.released = LyN::Input::IO_MouseButtonJustReleased(1) != 0;
+            pointer.x = current.pointerX;
+            pointer.y = current.pointerY;
+            pointer.moved = current.mouseX != 0 || current.mouseY != 0;
+            pointer.pressed = LyN::Input::IO_MouseButtonJustPressed(kFireMouseButton) != 0;
+            pointer.released = LyN::Input::IO_MouseButtonJustReleased(kFireMouseButton) != 0;
             fire_->feedPointer(pointer);
             fire_->advance(dt);
         }
@@ -466,7 +541,8 @@ void PlayerSession::setSound(LyN::Sound::System* system) {
     if (system)
         objects_.setSoundPause([system](u32 code) { system->worldPause(code); }, [system] { system->worldReinit(); },
                                [] {
-                                   if (LyN::Sound::SoundWorld* w = LyN::Sound::SoundWorld::active()) w->reinit();
+                                   if (LyN::Sound::SoundWorld* soundWorld = LyN::Sound::SoundWorld::active())
+                                       soundWorld->reinit();
                                });
     else
         objects_.setSoundPause({}, {}, {});
@@ -474,12 +550,15 @@ void PlayerSession::setSound(LyN::Sound::System* system) {
 
 const LyN::Sound::SnlModifier* PlayerSession::music() const {
     const u32 key = objects_.library().keyByName("Mng_Music.obj");
-    const LyN::Objects::GameObject* o = key ? objects_.kitObject(key) : nullptr;
-    return o ? dynamic_cast<const LyN::Sound::SnlModifier*>(o->modifier(LyN::Sound::kComponentMusic, 0)) : nullptr;
+    const LyN::Objects::GameObject* object = key ? objects_.kitObject(key) : nullptr;
+    return object ? dynamic_cast<const LyN::Sound::SnlModifier*>(object->modifier(LyN::Sound::kComponentMusic, 0))
+                  : nullptr;
 }
 
 const std::vector<LyN::K3D::LightItem>& PlayerSession::lightItems() const { return objects_.lightItems(); }
+
 const std::vector<LyN::K3D::VisualItem>& PlayerSession::visualItems() const { return objects_.visualItems(); }
+
 const std::vector<LyN::K3D::VisualItem>& PlayerSession::visualItems(u32 required, u32 excluded) const {
     return objects_.visualItems(required, excluded);
 }
@@ -487,22 +566,26 @@ const std::vector<LyN::K3D::VisualItem>& PlayerSession::visualItems(u32 required
 const std::vector<LyN::Particles::ParticleItem>& PlayerSession::particleItems() const {
     return objects_.particleItems();
 }
+
 const std::vector<LyN::K3D::TrailItem>& PlayerSession::trailItems() const { return objects_.trailItems(); }
+
 const std::vector<const LyN::K3D::EffectModifier*>& PlayerSession::effectItems() const {
     return objects_.effectItems();
 }
+
 const std::vector<LyN::Events::EventVideoFrame>& PlayerSession::eventVideoFrames() const {
     return objects_.eventVideoFrames();
 }
 
 const Gear::Mat4& PlayerSession::viewMatrix() const { return LyN::Camera::view(0)->matrix; }
+
 f32 PlayerSession::fovY() const { return LyN::Camera::view(0)->focal; }
 
 const Gear::Mat4& PlayerSession::puppetMatrix() const { return gameObject(tools_->playerObjectsGet().puppet)->matrix; }
 
 LyN::Objects::GameObject* PlayerSession::puppetObject() const {
-    OBJ* p = tools_->playerObjectsGet().puppet;
-    return p ? LyN::Objects::GameObject::from(p) : nullptr;
+    OBJ* puppet = tools_->playerObjectsGet().puppet;
+    return puppet ? LyN::Objects::GameObject::from(puppet) : nullptr;
 }
 
 const LyN::Dynamics::Dyn& PlayerSession::puppetDyn() const {

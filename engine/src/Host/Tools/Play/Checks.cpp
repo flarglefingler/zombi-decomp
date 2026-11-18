@@ -1,32 +1,86 @@
+// The play tool's two golden checks, both run through `ZOMBI --headless` (docs/player.md).
+// aimSnapCheck reads the cases tools/aim_snap_golden.py made from the exe's and the DLL's own code and compares the
+// engine's projections (CAM_View3Dto2D, CAM_View2Dto3D) and the gamecode's aim-assist snap vector against them, number
+// by number. kitTriggerCensus walks every shipped sound kit (docs/formats/sound.md, Sound kits), decodes its serialized
+// triggers and says which class and method each names and whether the gamecode registered that method.
+//
+// Was: aim_snap_check.cpp, kit_triggers.cpp.
 #include "Tools/Play/Checks.h"
-
 
 #include <algorithm>
 #include <bit>
 #include <cmath>
 #include <cstdio>
 #include <fstream>
-#include <sstream>
-#include <vector>
 #include <map>
 #include <set>
+#include <sstream>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "Abi/Inspection.h"
 #include "Camera/View.h"
-#include "Tools/Play/PlayerSession.h"
 #include "Sound/SnkKit.h"
-
-// Checks (source): see the parts below.
-// Folded together in wave 6b from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   aim_snap_check.cpp            (no class of its own)
-//   kit_triggers.cpp              (no class of its own)
+#include "Tools/Play/PlayerSession.h"
 
 namespace Host::Tools {
 
 namespace {
+
+// The golden file of aimSnapCheck: a line is a kind, the inputs and, after a `|`, the outputs, all as f32 bits in hex
+constexpr int kHexadecimalBase = 16;
+
+// A V3 / V2 case: focal (1), view frame (12), point (3) | out (3). The view frame is three axes' rows and the position
+constexpr size_t kProjectionInputCount = 1 + 12 + 3;
+constexpr size_t kProjectionOutputCount = 3;
+constexpr size_t kFocalIndex = 0;
+constexpr size_t kViewFrameIndex = 1;
+constexpr size_t kFramePositionIndex = 10;  // the frame's position, the last three of its twelve
+constexpr size_t kProjectionPointIndex = 13;
+
+// A SN case: focal (1), view frame (12), object frame (12), point (2), offsets (2), 4 bones x (id, factor, x, y, z) |
+// yaw, pitch
+constexpr size_t kSnapBoneCount = 4;
+constexpr size_t kSnapBoneValueCount = 5;
+constexpr size_t kSnapInputCount = 1 + 12 + 12 + 2 + 2 + kSnapBoneCount * kSnapBoneValueCount;
+constexpr size_t kSnapOutputCount = 2;
+constexpr size_t kObjectFrameIndex = 13;
+constexpr size_t kSnapPointIndex = 25;
+constexpr size_t kSnapOffsetsIndex = 27;
+constexpr size_t kSnapBonesIndex = 29;
+
+// An object frame is twelve floats: m[0..2] X, m[4..6] Y, m[8..10] Z, m[12..14] the position (a Mat4's rows hold four)
+constexpr int kMatrixRowStride = 4;
+constexpr int kFrameRowStride = 3;
+constexpr int kMatrixPositionIndex = 12;
+constexpr int kFramePositionOffset = 9;
+
+// The projections agree within this relative error (a few units in the last place), the snap's angles within 1e-5 rad
+constexpr f64 kProjectionTolerance = 3e-6;
+constexpr f64 kSnapTolerance = 1e-5;
+
+// The error of two floats of which only one is finite
+constexpr f64 kUnboundedError = 1e30;
+
+// The first this many differing cases of each kind are printed
+constexpr size_t kDifferencesPrinted = 5;
+
+// The line a differing case is described by
+constexpr size_t kDescriptionSize = 200;
+
+// The census keeps this many example kits for each method
+constexpr size_t kExamplesPerMethod = 3;
+
+// A sound kit is a `.skm` file of the library
+constexpr const char* kSoundKitExtension = ".skm";
+constexpr size_t kSoundKitExtensionLength = 4;
+
+// The four triggers of a sound kit, by slot (SoundKit::triggers)
+constexpr int kSlotPlayTest = 0;
+constexpr int kSlotPlayExec = 1;
+constexpr int kSlotStopTest = 2;
+constexpr int kSlotStopExec = 3;
 
 // The numbers of a line, split at its `|`: the inputs and the exe's / DLL's outputs, as f32 bits
 struct Case {
@@ -35,28 +89,29 @@ struct Case {
     std::vector<u32> out;
 };
 
-f32 f(u32 bits) { return std::bit_cast<f32>(bits); }
+f32 floatOf(u32 bits) { return std::bit_cast<f32>(bits); }
 
-std::vector<Case> read(const std::string& path) {
+std::vector<Case> readCases(const std::string& path) {
     std::vector<Case> cases;
     std::ifstream file(path);
     std::string line;
     while (std::getline(file, line)) {
         std::istringstream words(line);
-        Case c;
-        words >> c.kind;
+        Case testCase;
+        words >> testCase.kind;
+
         std::string word;
-        bool after = false;
+        bool afterBar = false;
         while (words >> word) {
             if (word == "|") {
-                after = true;
+                afterBar = true;
                 continue;
             }
 
-            (after ? c.out : c.in).push_back(u32(std::stoul(word, nullptr, 16)));
+            (afterBar ? testCase.out : testCase.in).push_back(u32(std::stoul(word, nullptr, kHexadecimalBase)));
         }
 
-        cases.push_back(std::move(c));
+        cases.push_back(std::move(testCase));
     }
 
     return cases;
@@ -65,127 +120,147 @@ std::vector<Case> read(const std::string& path) {
 // An object frame: three axes' rows and the position, the way the gamecode's matrices hold them (m[0..2] X,
 // m[4..6] Y, m[8..10] Z, m[12..14] the position)
 Gear::Mat4 frameOf(const u32* bits) {
-    Gear::Mat4 m = Gear::Mat4::identity();
+    Gear::Mat4 matrix = Gear::Mat4::identity();
     for (int row = 0; row < 3; row++)
-        for (int i = 0; i < 3; i++) m.m[row * 4 + i] = f(bits[row * 3 + i]);
-    for (int i = 0; i < 3; i++) m.m[12 + i] = f(bits[9 + i]);
+        for (int i = 0; i < 3; i++) matrix.m[row * kMatrixRowStride + i] = floatOf(bits[row * kFrameRowStride + i]);
+    for (int i = 0; i < 3; i++) matrix.m[kMatrixPositionIndex + i] = floatOf(bits[kFramePositionOffset + i]);
 
-    return m;
+    return matrix;
 }
 
-void viewSet(f32 focal, const Gear::Mat4& frame) {
-    LyN::Camera::View* v = LyN::Camera::viewMutable(0);
-    v->matrix = frame;
-    v->focal = focal;
-    v->hasCamera = true;
+void setView(f32 focal, const Gear::Mat4& frame) {
+    LyN::Camera::View* view = LyN::Camera::viewMutable(0);
+    view->matrix = frame;
+    view->focal = focal;
+    view->hasCamera = true;
 }
 
-// The difference of two floats relative to the larger of them and `floor` (huge when only one is finite)
-f64 error(f32 a, f32 b, f64 floor) {
+// The difference of two floats relative to the larger of them and `floorValue` (huge when only one is finite)
+f64 relativeError(f32 a, f32 b, f64 floorValue) {
     if (a == b) return 0.0;
-    if (!std::isfinite(a) || !std::isfinite(b)) return 1e30;
-    return std::fabs(f64(a) - f64(b)) / std::max(floor, std::max(std::fabs(f64(a)), std::fabs(f64(b))));
+    if (!std::isfinite(a) || !std::isfinite(b)) return kUnboundedError;
+    return std::fabs(f64(a) - f64(b)) / std::max(floorValue, std::max(std::fabs(f64(a)), std::fabs(f64(b))));
 }
 
 struct Tally {
     const char* name;
-    size_t cases = 0, exact = 0, bad = 0;
+    size_t caseCount = 0;
+    size_t exactCount = 0;
+    size_t badCount = 0;
     f64 worst = 0;
+
     void add(f64 worstOfCase, f64 tolerance, const std::string& what) {
-        cases++;
-        if (worstOfCase == 0.0) exact++;
+        caseCount++;
+        if (worstOfCase == 0.0) exactCount++;
         worst = std::max(worst, worstOfCase);
         if (worstOfCase > tolerance) {
-            if (bad++ < 5) std::printf("aim-snap %s differs by %.2e: %s\n", name, worstOfCase, what.c_str());
+            if (badCount++ < kDifferencesPrinted)
+                std::printf("aim-snap %s differs by %.2e: %s\n", name, worstOfCase, what.c_str());
         }
     }
 
     void print() const {
-        std::printf("aim-snap %s: %zu cases, %zu bit-identical, %zu outside tolerance, worst %.0e\n", name, cases,
-                    exact, bad, worst > 0 ? std::pow(10.0, std::ceil(std::log10(worst))) : 0.0);
+        std::printf("aim-snap %s: %zu cases, %zu bit-identical, %zu outside tolerance, worst %.0e\n", name, caseCount,
+                    exactCount, badCount, worst > 0 ? std::pow(10.0, std::ceil(std::log10(worst))) : 0.0);
     }
 };
 
 }  // namespace
 
 int aimSnapCheck(PlayerSession& session, const std::string& goldenFile) {
-    const std::vector<Case> cases = read(goldenFile);
+    const std::vector<Case> cases = readCases(goldenFile);
     if (cases.empty()) {
         std::fprintf(stderr, "--check-aim-snap: no cases in %s\n", goldenFile.c_str());
         return 2;
     }
 
-    Tally to2D{"CAM_View3Dto2D"}, to3D{"CAM_View2Dto3D"}, snap{"snap vector"};
-    for (const Case& c : cases) {
-        if (c.kind == "V3" || c.kind == "V2") {
+    Tally to2D{"CAM_View3Dto2D"};
+    Tally to3D{"CAM_View2Dto3D"};
+    Tally snap{"snap vector"};
+
+    for (const Case& testCase : cases) {
+        if (testCase.kind == "V3" || testCase.kind == "V2") {
             // focal, frame (12), point (3) | out (3)
-            if (c.in.size() != 16 || c.out.size() != 3) continue;
-            viewSet(f(c.in[0]), frameOf(&c.in[1]));
-            const Gear::Vec3 in{f(c.in[13]), f(c.in[14]), f(c.in[15])};
-            Gear::Vec3 out;
-            (c.kind == "V3" ? LyN::Camera::CAM_View3Dto2D : LyN::Camera::CAM_View2Dto3D)(0, &in, &out);
-            const f32 got[3] = {out.x, out.y, out.z};
+            if (testCase.in.size() != kProjectionInputCount || testCase.out.size() != kProjectionOutputCount) continue;
+
+            setView(floatOf(testCase.in[kFocalIndex]), frameOf(&testCase.in[kViewFrameIndex]));
+            const Gear::Vec3 input{floatOf(testCase.in[kProjectionPointIndex]),
+                                   floatOf(testCase.in[kProjectionPointIndex + 1]),
+                                   floatOf(testCase.in[kProjectionPointIndex + 2])};
+            Gear::Vec3 output;
+
+            (testCase.kind == "V3" ? LyN::Camera::CAM_View3Dto2D : LyN::Camera::CAM_View2Dto3D)(0, &input, &output);
+
+            const f32 got[3] = {output.x, output.y, output.z};
             f64 worst = 0;
 
             // A world point is the eye plus terms as large as the screen point's distance: a unit in the last place of
             // the scale (the tangent) is that much of the eye's size
-            const f64 floor =
-                c.kind == "V2"
-                    ? 1.0 + std::max({std::fabs(f(c.in[10])), std::fabs(f(c.in[11])), std::fabs(f(c.in[12]))})
-                    : 1.0;
+            const f64 scaleFloor = testCase.kind == "V2"
+                                       ? 1.0 + std::max({std::fabs(floatOf(testCase.in[kFramePositionIndex])),
+                                                         std::fabs(floatOf(testCase.in[kFramePositionIndex + 1])),
+                                                         std::fabs(floatOf(testCase.in[kFramePositionIndex + 2]))})
+                                       : 1.0;
 
-            for (int i = 0; i < 3; i++) worst = std::max(worst, error(got[i], f(c.out[i]), floor));
+            for (int i = 0; i < 3; i++)
+                worst = std::max(worst, relativeError(got[i], floatOf(testCase.out[i]), scaleFloor));
 
             // The 2^31 an off-screen point gets is the same number in both
-            char what[200];
-            std::snprintf(what, sizeof what, "%s got %g %g %g want %g %g %g (focal %g)", c.kind.c_str(), got[0], got[1],
-                          got[2], f(c.out[0]), f(c.out[1]), f(c.out[2]), f(c.in[0]));
-            (c.kind == "V3" ? to2D : to3D).add(worst, 3e-6, what);
-        } else if (c.kind == "SN") {
+            char description[kDescriptionSize];
+            std::snprintf(description, sizeof description, "%s got %g %g %g want %g %g %g (focal %g)",
+                          testCase.kind.c_str(), got[0], got[1], got[2], floatOf(testCase.out[0]),
+                          floatOf(testCase.out[1]), floatOf(testCase.out[2]), floatOf(testCase.in[kFocalIndex]));
+            (testCase.kind == "V3" ? to2D : to3D).add(worst, kProjectionTolerance, description);
+        } else if (testCase.kind == "SN") {
             // focal, view frame (12), object frame (12), point (2), offsets (2), 4 x (id, factor, x, y, z) | yaw, pitch
-            if (c.in.size() != 1 + 12 + 12 + 2 + 2 + 20 || c.out.size() != 2) continue;
-            viewSet(f(c.in[0]), frameOf(&c.in[1]));
-            AimSnapCase a;
-            a.view = 0;
-            a.frame = frameOf(&c.in[13]);
-            a.point[0] = f(c.in[25]);
-            a.point[1] = f(c.in[26]);
-            a.offsets[0] = f(c.in[27]);
-            a.offsets[1] = f(c.in[28]);
-            for (size_t k = 0; k < 4; k++) {
-                const u32* b = &c.in[29 + k * 5];
-                a.boneId[k] = b[0];
-                a.boneFactor[k] = f(b[1]);
-                a.bonePosition[k] = {f(b[2]), f(b[3]), f(b[4])};
+            if (testCase.in.size() != kSnapInputCount || testCase.out.size() != kSnapOutputCount) continue;
+
+            setView(floatOf(testCase.in[kFocalIndex]), frameOf(&testCase.in[kViewFrameIndex]));
+            AimSnapCase snapCase;
+            snapCase.view = 0;
+            snapCase.frame = frameOf(&testCase.in[kObjectFrameIndex]);
+            snapCase.point[0] = floatOf(testCase.in[kSnapPointIndex]);
+            snapCase.point[1] = floatOf(testCase.in[kSnapPointIndex + 1]);
+            snapCase.offsets[0] = floatOf(testCase.in[kSnapOffsetsIndex]);
+            snapCase.offsets[1] = floatOf(testCase.in[kSnapOffsetsIndex + 1]);
+            for (size_t k = 0; k < kSnapBoneCount; k++) {
+                const u32* boneValues = &testCase.in[kSnapBonesIndex + k * kSnapBoneValueCount];
+                snapCase.boneId[k] = boneValues[0];
+                snapCase.boneFactor[k] = floatOf(boneValues[1]);
+                snapCase.bonePosition[k] = {floatOf(boneValues[2]), floatOf(boneValues[3]), floatOf(boneValues[4])};
             }
 
-            f32 out[2];
-            session.aimSnapVector(a, out);
+            f32 output[2];
+            session.aimSnapVector(snapCase, output);
 
             // Angles, within 1e-5 rad of each other (absolute: the pitch is 0 for a case that didn't clamp)
             f64 worst = 0;
             for (int i = 0; i < 2; i++) {
-                const f32 want = f(c.out[i]);
-                if (std::isnan(out[i]) && std::isnan(want)) continue;
-                worst = std::max(worst,
-                                 std::isfinite(out[i]) && std::isfinite(want) ? f64(std::fabs(out[i] - want)) : 1e30);
+                const f32 want = floatOf(testCase.out[i]);
+                if (std::isnan(output[i]) && std::isnan(want)) continue;
+                worst =
+                    std::max(worst, std::isfinite(output[i]) && std::isfinite(want) ? f64(std::fabs(output[i] - want))
+                                                                                    : kUnboundedError);
             }
 
-            char what[200];
-            std::snprintf(what, sizeof what, "got %g %g want %g %g (point %g %g, case line %zu)", out[0], out[1],
-                          f(c.out[0]), f(c.out[1]), a.point[0], a.point[1], size_t(&c - cases.data()) + 1);
-            snap.add(worst, 1e-5, what);
+            char description[kDescriptionSize];
+            std::snprintf(description, sizeof description, "got %g %g want %g %g (point %g %g, case line %zu)",
+                          output[0], output[1], floatOf(testCase.out[0]), floatOf(testCase.out[1]), snapCase.point[0],
+                          snapCase.point[1], size_t(&testCase - cases.data()) + 1);
+            snap.add(worst, kSnapTolerance, description);
         }
     }
 
     to2D.print();
     to3D.print();
     snap.print();
-    return to2D.bad + to3D.bad + snap.bad == 0 ? 0 : 1;
+    return to2D.badCount + to3D.badCount + snap.badCount == 0 ? 0 : 1;
 }
 
 int kitTriggerCensus(const LyN::BigFile::Library& library, PlayerSession& session) {
     const LyN::AiNative::ClassRegistrator& classes = session.objects().classes();
+
+    // What the kits name for one (class, method) pair: the triggers, the kits and a few examples
     struct Row {
         u32 stocks = 0;
         std::set<u32> kits;
@@ -194,14 +269,21 @@ int kitTriggerCensus(const LyN::BigFile::Library& library, PlayerSession& sessio
     };
 
     std::map<std::pair<u32, u32>, Row> rows;
-    u32 kitCount = 0, withTriggers = 0, stocks = 0, unreadable = 0;
+    u32 kitCount = 0;
+    u32 withTriggers = 0;
+    u32 stocks = 0;
+    u32 unreadable = 0;
     const char* slotName[LyN::Sound::SoundKit::kTriggerCount] = {"play test", "play exec", "stop test", "stop exec"};
 
     for (const auto& archive : library.archives()) {
         for (const LyN::BigFile::Entry& entry : archive->entries()) {
-            if (entry.name.size() < 4 || entry.name.substr(entry.name.size() - 4) != ".skm") continue;
+            if (entry.name.size() < kSoundKitExtensionLength ||
+                entry.name.substr(entry.name.size() - kSoundKitExtensionLength) != kSoundKitExtension)
+                continue;
+
             const auto bytes = library.read(entry.key);
             if (!bytes) continue;
+
             kitCount++;
             LyN::Sound::SoundKit kit;
             try {
@@ -211,11 +293,12 @@ int kitTriggerCensus(const LyN::BigFile::Library& library, PlayerSession& sessio
                 continue;
             }
 
-            bool any = false;
+            bool hasTriggers = false;
             for (int slot = 0; slot < LyN::Sound::SoundKit::kTriggerCount; slot++) {
                 const LyN::Sound::SoundKit::TriggerStock& stock = kit.triggers[slot];
                 if (stock.bytes.empty()) continue;
-                any = true;
+
+                hasTriggers = true;
                 const reflx::Resource resource{stock.bytes.data(), stock.bytes.size(), stock.refs.data(),
                                                stock.refs.size()};
                 const auto trigger = classes.triggerStock(resource);
@@ -226,21 +309,24 @@ int kitTriggerCensus(const LyN::BigFile::Library& library, PlayerSession& sessio
                 }
 
                 stocks++;
-                u32 classHash = 0, methodHash = 0;
+                u32 classHash = 0;
+                u32 methodHash = 0;
                 trigger->describe(classHash, methodHash);
+
                 Row& row = rows[{classHash, methodHash}];
                 row.stocks++;
                 row.slots[slot]++;
-                if (row.kits.insert(entry.key).second && row.examples.size() < 3)
+                if (row.kits.insert(entry.key).second && row.examples.size() < kExamplesPerMethod)
                     row.examples.push_back(entry.name + " (" + slotName[slot] + ")");
             }
 
-            withTriggers += any;
+            withTriggers += hasTriggers;
         }
     }
 
     std::printf("%u sound kits, %u with serialized triggers, %u triggers (%u unreadable)\n", kitCount, withTriggers,
                 stocks, unreadable);
+
     int missing = 0;
     for (const auto& [key, row] : rows) {
         const reflx::Method* method = classes.method(key.first, key.second);
@@ -248,8 +334,8 @@ int kitTriggerCensus(const LyN::BigFile::Library& library, PlayerSession& sessio
         std::printf("%s class %08X %s method %08X %s: %u triggers in %zu kits ",
                     method ? "registered  " : "UNREGISTERED", key.first, className ? className->c_str() : "?",
                     key.second, method && method->name ? method->name : "?", row.stocks, row.kits.size());
-        std::printf("(play test %u, play exec %u, stop test %u, stop exec %u)", row.slots[0], row.slots[1],
-                    row.slots[2], row.slots[3]);
+        std::printf("(play test %u, play exec %u, stop test %u, stop exec %u)", row.slots[kSlotPlayTest],
+                    row.slots[kSlotPlayExec], row.slots[kSlotStopTest], row.slots[kSlotStopExec]);
         for (const std::string& example : row.examples) std::printf(" [%s]", example.c_str());
         std::printf("\n");
         missing += method == nullptr;

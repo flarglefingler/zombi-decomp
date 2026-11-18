@@ -2,21 +2,23 @@
 
 #include "BigFile/Archive.h"
 
-// GeometryChecks (header): see the parts below.
-// Folded together in wave 6b from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   edge_weights_check.h          (no class of its own)
-//   occluder_check.h              (no class of its own)
-//   render_sort_check.h           (no class of its own)
-//   view_pointer_check.h          (no class of its own)
-//   particle_follow_check.h       (no class of its own)
-//   particle_volume_check.h       (no class of its own)
+// GeometryChecks (header): the zd_dump checks of geometry the engine computes, each compared with what the exe
+// (or the data) gives for the same input. One takes the archive library, three a golden file, two nothing:
+//   edgeWeightsCheck     --check-edge-weights (per-joint animation weights)
+//   occluderCheck        --check-occluders (the occluder code)
+//   renderSortCheck      --check-render-sort (the view's draw-list sort)
+//   viewPointerCheck     --check-view-pointer (the viewport against the IO pointer)
+//   particleFollowCheck  --check-particle-follow (a moved emitter carries its particles)
+//   particleVolumeCheck  --check-particle-volume (a particle item's box and volume object)
+// Specified by docs/formats/census.md 3 and docs/formats/postprocess.md (The game's viewport).
+// Was: edge_weights_check.h, occluder_check.h, render_sort_check.h, view_pointer_check.h, particle_follow_check.h,
+// particle_volume_check.h.
 
 namespace Host::Tools {
 
 // zd_dump --check-edge-weights: the per-joint weights of the two take-in animations that carry them
 // (docs/formats/census.md 3), through the animation job (0xC34750, 0xC35410, 0xC2E3A0)
-int edgeWeightsCheck(const LyN::BigFile::Library& lib);
+int edgeWeightsCheck(const LyN::BigFile::Library& library);
 
 // zd_dump --check-occluders <file>: the occluder code (K3D/Occluder/) on the input of each line of
 // tools/occluder_golden.txt (made by the exe's own routines under an emulator, tools/occluder_golden.py):
@@ -36,13 +38,10 @@ int renderSortCheck(const char* path);
 // to within the pixel their two roundings can differ by (docs/formats/postprocess.md, The game's viewport)
 int viewPointerCheck();
 
-}  // namespace Host::Tools
-
-namespace Host::Tools {
+// zd_dump --check-particle-follow: a particle emitter that is moved and turned carries its live particles
+// by its translation only when the definition's follow flag (0x1000) is set, and without turning their velocity
+// (0x4E6FD0); compared with an otherwise identical stationary emitter.
 int particleFollowCheck();
-}
-
-namespace Host::Tools {
 
 // zd_dump --check-particle-volume <file>: the particle systems' volume code (Particles/ParticleVolume.h) on the input of each
 // line of tools/particle_volume_golden.txt (made by the exe's own routines under an emulator,

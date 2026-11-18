@@ -14,24 +14,39 @@
 #include "Objects/Object.h"
 
 // The logging layer's checks (docs/conventions.md, Diagnostics): the coded line's format, what logCoded writes to
-// stderr, the trace channels while their switches are unset, and the switch table's shape.
+// stderr, the trace channels while their switches are unset, and the switch table's shape. logFormatCheck is the
+// body of `zd_dump <Data dir> --check-log-format`: it prints one "ok" or "FAIL" line per check and returns 1 when
+// one failed. It needs no game data.
 namespace Host::Tools {
 namespace {
 
-int g_failures = 0;
+// The longest stderr text captured() reads back (one coded line is far shorter).
+constexpr size_t kCapturedTextCapacity = 512;
+
+// The length of the "ZD_" prefix every debug switch is spelled with.
+constexpr size_t kSwitchPrefixLength = 3;
+
+// The keys the group-modifier checks use: a made-up modifier, its owner, and the members of a group (a null member
+// is the hole the exe complains about, 0x7E0FD4).
+constexpr u32 kTestModifierKey = 0xAFD0B96Cu;
+constexpr u32 kTestOwnerKey = 0x33333333u;
+constexpr u32 kTestFirstMemberKey = 0x11111111u;
+constexpr u32 kTestSecondMemberKey = 0x22222222u;
+
+int failureCount = 0;
 
 void expect(const std::string& got, const std::string& want, const char* what) {
     const bool same = got == want;
     std::printf("%s %s: %s\n", same ? "ok  " : "FAIL", what, got.c_str());
     if (!same) {
         std::printf("     wanted: %s\n", want.c_str());
-        g_failures++;
+        failureCount++;
     }
 }
 
 void expectTrue(bool condition, const char* what) {
     std::printf("%s %s\n", condition ? "ok  " : "FAIL", what);
-    if (!condition) g_failures++;
+    if (!condition) failureCount++;
 }
 
 // What a call writes to stderr, read back through a pipe
@@ -40,15 +55,15 @@ std::string captured(const std::function<void()>& call) {
     if (pipe(pipeEnds) != 0) return "(no pipe)";
 
     std::fflush(stderr);
-    const int saved = dup(2);
-    dup2(pipeEnds[1], 2);
+    const int savedStderr = dup(STDERR_FILENO);
+    dup2(pipeEnds[1], STDERR_FILENO);
     call();
     std::fflush(stderr);
-    dup2(saved, 2);
-    close(saved);
+    dup2(savedStderr, STDERR_FILENO);
+    close(savedStderr);
     close(pipeEnds[1]);
 
-    char text[512] = {};
+    char text[kCapturedTextCapacity] = {};
     const ssize_t count = read(pipeEnds[0], text, sizeof(text) - 1);
     close(pipeEnds[0]);
     return count > 0 ? std::string(text, size_t(count)) : std::string();
@@ -72,23 +87,23 @@ int logFormatCheck() {
 
     // logCoded: printf formatting, a LyN key as $k%08X, the newline, nothing else on the line
     expect(captured([] {
-               Gear::logCoded("GRP", Severity::Error, 5029, "GRP modifier $k%08X contains a hole (%s).", 0xAFD0B96Cu,
-                              "x.grp");
+               Gear::logCoded("GRP", Severity::Error, 5029, "GRP modifier $k%08X contains a hole (%s).",
+                              kTestModifierKey, "x.grp");
            }),
            "[GRP]ERR5029: GRP modifier $kAFD0B96C contains a hole (x.grp).\n", "logCoded writes one line to stderr");
 
     // A line of the exe's, fired where the code mirrors its condition (0x7E0FD4: a group member that is the null key)
     expect(captured([] {
                LyN::Objects::Group group;
-               group.members = {{0x11111111u, 0}, {0, 0}, {0x22222222u, 0}};
-               LyN::Objects::GroupModifier modifier(0xAFD0B96Cu, 0x33333333u, group);
+               group.members = {{kTestFirstMemberKey, 0}, {0, 0}, {kTestSecondMemberKey, 0}};
+               LyN::Objects::GroupModifier modifier(kTestModifierKey, kTestOwnerKey, group);
            }),
            "[GRP]ERR5029: GRP modifier $kAFD0B96C contains a hole.\n",
            "a group with a null member writes the exe's line");
     expect(captured([] {
                LyN::Objects::Group group;
-               group.members = {{0x11111111u, 0}};
-               LyN::Objects::GroupModifier modifier(0xAFD0B96Cu, 0x33333333u, group);
+               group.members = {{kTestFirstMemberKey, 0}};
+               LyN::Objects::GroupModifier modifier(kTestModifierKey, kTestOwnerKey, group);
            }),
            "", "a group without a hole writes nothing");
 
@@ -100,24 +115,25 @@ int logFormatCheck() {
     // The switch table: names unique, spelled ZD_..., kinds from the vocabulary, a description each
     const std::set<std::string> kinds = {"set", "on", "number", "text", "list", "path"};
     std::set<std::string> names;
-    size_t bad = 0;
+    size_t badRows = 0;
+
     for (const Gear::DebugSwitch& row : Gear::debugSwitches()) {
-        const bool good = std::strncmp(row.name, "ZD_", 3) == 0 && kinds.count(row.kind) && *row.description &&
-                          *row.area && names.insert(row.name).second;
-        if (!good) {
+        const bool wellFormed = std::strncmp(row.name, "ZD_", kSwitchPrefixLength) == 0 && kinds.count(row.kind) &&
+                                *row.description && *row.area && names.insert(row.name).second;
+        if (!wellFormed) {
             std::printf("FAIL switch row %s\n", row.name);
-            bad++;
+            badRows++;
         }
     }
 
-    expectTrue(bad == 0, "every switch row is well formed and unique");
+    expectTrue(badRows == 0, "every switch row is well formed and unique");
     expectTrue(Gear::debugSwitchFind("ZD_DEBUG") != nullptr && Gear::debugSwitchFind("ZD_NOT_A_SWITCH") == nullptr,
                "debugSwitchFind");
-    if (bad) g_failures++;
+    if (badRows) failureCount++;
 
     std::printf("%zu switches declared\n", Gear::debugSwitches().size());
-    std::printf("%s\n", g_failures ? "log format check: FAILED" : "log format check: ok");
-    return g_failures ? 1 : 0;
+    std::printf("%s\n", failureCount ? "log format check: FAILED" : "log format check: ok");
+    return failureCount ? 1 : 0;
 }
 
 }  // namespace Host::Tools

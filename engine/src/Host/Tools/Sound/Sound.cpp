@@ -62,6 +62,12 @@
 //   --move vx,vy,vz              the owner moves at this velocity, the listener 1.66 m above it (source 2)
 //   --vars                       list the switch variables
 
+// The tool's main and the commands that print from one pass over the archives or the world: --scan-pan,
+// --inspect-set, --inspect-mix, --scan-user, --scan-environment, --scan-localizers, --scan-fields, --wave (a decoded
+// wave) and the world render (--render with its probes). The commands that live in their own files are declared in
+// SoundCommon.h. Specified in docs/formats/sound.md (the verification tools at its end).
+// Was: sound.cpp (the whole tool, before it was split by command).
+
 #include "Tools/Sound/SoundCommon.h"
 
 #include <algorithm>
@@ -94,600 +100,948 @@
 #include "Zones/Zone.h"
 #include "Gear/Logging/DebugSwitches.h"
 
+namespace {
+
+// ---- --scan-pan: pan insert flags (docs/formats/sound.md, Panning)
+
+// A pan channel's coordinate follows the source's direction (the dynamic case of 0x5F2EA0; the tool prints these sets
+// as "stereo dynamic")
+constexpr u32 kPanFlagDynamicPosition = 0x10000u;
+
+// 2D source: the two draws from the spread ranges (0x5F2980)
+constexpr u32 kPanFlagRandomSpread = 0x100000u;
+
+// How many example sets each category prints [I]: the tool's own limits
+constexpr u32 kStereoDynamicExampleLimit = 12;
+constexpr u32 kRandomSpreadExampleLimit = 4;
+constexpr u32 kMonoFixedExampleLimit = 4;
+
+// A mono set whose first fixed position is further than this from the centre is printed as "mono fixed" [I]
+constexpr f32 kMonoFixedPositionThreshold = 0.05f;
+
+// ---- --list: the scene mix groups
+
+// A group's mu_OutputId at or above this is the device, not a parent group (Smx.h)
+constexpr u32 kDeviceOutputMinimum = 0x80000000u;
+
+// ---- --inspect-mix: the aux slot's effect class (Smx.h ReverbPreset::type)
+
+constexpr u32 kAuxClassEcho = 0;  // type 0: the echo
+constexpr u32 kAuxClassNoEffect = 3;  // class 3: no effect, the aux voice is silent (AuxBus.h)
+
+// ---- --scan-user, --scan-environment: set inserts and scene mix group data
+
+// The scene mix group insert type that moves a bus's low-pass (docs/formats/sound.md, group inserts)
+constexpr u16 kGroupInsertLowPass = 1;
+
+// A scene mix group's flags, bit 0: the level overrides (0x5DF0B0, Smx.h)
+constexpr u32 kGroupFlagOverridesLevel = 1;
+
+// The 3D volume insert's flags: bit 0 spherical, bits 1..3 a per-axis (box) falloff on that axis (Set.h Volume3d)
+constexpr u32 kVolume3dSpherical = 1;
+constexpr u32 kVolume3dPerAxisMask = 0xE;
+constexpr u32 kVolume3dFirstAxisBit = 2u;
+
+// The nearest distance starts here so that any shipped range is smaller [I]
+constexpr f32 kNoNearestDistanceYet = 1e30f;
+
+// The filter insert (type 24): the modes the tool counts (the first of the three words), and the examples it prints
+constexpr u32 kFilterModeCount = 4;
+constexpr size_t kDistanceFilterExampleLimit = 5;
+
+// A filter insert flag, the top bit of mu_InsertFlag: it asks the sound-field callback for a cutoff (0x6DE130,
+// docs/formats/sound.md, Field cutoff and propagation)
+constexpr u32 kFilterFlagFieldCutoff = 0x80000000u;
+
+// The filter's third word when the data holds the default [I]: with the default low-frequency cut it marks a filter
+// with nothing to report
+constexpr u32 kFilterDefaultThirdWord = 50;
+
+// The sound category (set->group) whose one-shots the tool lists as "masking one-shot" [I]
+constexpr u32 kMaskingSetGroup = 30;
+
+// ---- --scan-localizers: mu_LocalizerMode values below the ones SoundKit names (SnkKit.h)
+
+constexpr int kLocalizerModeStaticWithZone = 1;  // static at the object, with the zone's random offset (+0x3C)
+constexpr int kLocalizerModeFollow = 2;  // following the object (+0x40 is the follow's bone argument)
+
+// ---- --scan-fields: the sound field's two layers and the bind shape type of a shared slot
+
+constexpr int kFieldLayerCount = 2;
+
+// m_loadedBindType of a bind that has no shape of its own (a shared slot, printed as -1; 0x835C40)
+constexpr u32 kSharedBindSlot = 0xFFFFu;
+
+// ---- the world render
+
+// One block is one game frame: 60 per second
+constexpr u32 kBlocksPerSecond = 60;
+constexpr f32 kBlockSeconds = 1.0f / 60.0f;
+
+// The status line is printed every 15 blocks (a quarter of a second)
+constexpr u32 kBlocksPerStatusLine = 15;
+
+constexpr f32 kPi = 3.14159265f;
+constexpr f32 kHalfTurnDegrees = 180.0f;
+
+// The listener only turns to the walking direction when the segment is longer than this (metres) [I]
+constexpr f32 kMinimumPathDirectionLength = 1e-4f;
+
+// A float sample in -1..1 to a signed 16-bit sample
+constexpr f32 kPcmFullScale = 32767.0f;
+
+// What a level of silence prints as (dB)
+constexpr f64 kSilenceDecibels = -999.0;
+
+// The mix buses --probe-reverb prints the reverb send of [I]: the tool's own choice of buses
+constexpr u32 kProbedReverbBuses[] = {2u, 16u, 30u, 35u};
+
+// Everything the world render and the probes read from the command line
+struct WorldRenderOptions {
+    std::string renderPath;
+    std::string cameraArg;
+    std::string pathArg;
+    std::string sourceSet;
+    std::string sourceArg;
+    bool source2d = false;
+    bool sourceOnly = false;
+    bool probeSources = false;
+    bool probePropagation = false;
+    bool probeReverb = false;
+    f32 seconds = 10;
+    f32 stopSourceAt = -1;
+};
+
+// A set named by its key in hexadecimal, or by its name (with or without its .set extension)
+u32 resolveSetKey(const LyN::BigFile::Library& library, const std::string& name) {
+    char* end = nullptr;
+    const u32 numeric = u32(std::strtoul(name.c_str(), &end, 16));
+
+    return end && *end == 0 && library.find(numeric) ? numeric : Host::Tools::findByName(library, name, ".set");
+}
+
+// --scan-pan: counts the shipped sets with a pan insert, their flags, and prints a few examples of each kind
+int scanPan(const LyN::BigFile::Library& library, LyN::Sound::System& system) {
+    std::map<u32, u32> insertFlags;
+    std::map<u32, u32> channelFlags;
+    u32 panSets = 0;
+    u32 stereoSets = 0;
+    u32 printed = 0;
+    u32 randomPrinted = 0;
+    u32 monoPrinted = 0;
+
+    for (const auto& archive : library.archives())
+        for (const LyN::BigFile::Entry& entry : archive->entries()) {
+            if (entry.name.size() < 4 || entry.name.substr(entry.name.size() - 4) != ".set") continue;
+            auto set = system.set(entry.key);
+            if (!set) continue;
+            const LyN::Sound::Insert* pan = set->insert(LyN::Sound::Insert::kPan);
+            if (!pan) continue;
+            panSets++;
+            insertFlags[pan->flags]++;
+            for (u32 flags : pan->pan.channelFlags) channelFlags[flags]++;
+            const bool stereo = std::any_of(set->files.begin(), set->files.end(), [&](u32 waveKey) {
+                const auto* format = system.waveFormat(waveKey);
+                return format && format->channels > 1;
+            });
+
+            if (stereo) {
+                stereoSets++;
+                if (printed < kStereoDynamicExampleLimit && (pan->flags & kPanFlagDynamicPosition)) {
+                    std::printf("stereo dynamic %08X %s flags %08X\n", entry.key, entry.name.c_str(), pan->flags);
+                    printed++;
+                }
+            }
+
+            if ((pan->flags & kPanFlagRandomSpread) && randomPrinted++ < kRandomSpreadExampleLimit)
+                std::printf("random spread %08X %s flags %08X\n", entry.key, entry.name.c_str(), pan->flags);
+            if (!stereo && std::fabs(pan->pan.positions[0][0]) > kMonoFixedPositionThreshold &&
+                monoPrinted++ < kMonoFixedExampleLimit)
+                std::printf("mono fixed %08X %s position %.3f\n", entry.key, entry.name.c_str(),
+                            pan->pan.positions[0][0]);
+        }
+    std::printf("pan sets %u, with stereo waves %u\n", panSets, stereoSets);
+    for (auto [flags, count] : insertFlags) std::printf("insert flags %08X: %u\n", flags, count);
+    for (auto [flags, count] : channelFlags) std::printf("channel flags %08X: %u\n", flags, count);
+
+    return 0;
+}
+
+// --inspect-set: a set's group, limits, waves, inserts and aux sends. False when the key names no set.
+bool inspectSet(const LyN::BigFile::Library& library, LyN::Sound::System& system, u32 key, const std::string& setArg) {
+    const auto set = key ? system.set(key) : nullptr;
+    if (!set) {
+        std::fprintf(stderr, "no set %s\n", setArg.c_str());
+        return false;
+    }
+
+    std::printf("set %08X %s, group %u, priority %u, max %u, limitation %u, category %08X\n", key,
+                library.nameOf(key).c_str(), set->group, set->priority, set->playingMax, set->playingLimitation,
+                set->category);
+    if (Gear::switchGet("ZD_INSPECT_SET_PLAY"))  // the play mode and loop region (an endless sequence, a chain...)
+        std::printf("  play mode %u, mode flags %X, loop files %u..%u x %d, volume %d mB, %zu files\n",
+                    unsigned(set->playMode), set->modeFlags, set->loopBegin, set->loopEnd, set->loopCount, set->volume,
+                    set->files.size());
+    for (size_t j = 0; j < set->files.size(); j++) {
+        const u32 wave = set->files[j];
+        if (const auto* format = system.waveFormat(wave))
+            std::printf("  wave %08X %s: %.2f s, delay %.2f s, flags %u\n", wave, library.nameOf(wave).c_str(),
+                        format->sampleRate ? double(format->frames()) / format->sampleRate : 0.0,
+                        j < set->fileDescs.size() ? set->fileDescs[j].delay : 0.0f,
+                        j < set->fileDescs.size() ? set->fileDescs[j].flags : 0);
+    }
+
+    for (const LyN::Sound::Insert& insert : set->inserts) {
+        if (insert.type == LyN::Sound::Insert::kPitch)
+            std::printf("  pitch: ratio %.6f, random %.6f..%.6f\n", insert.pitchRatio, insert.pitchMin,
+                        insert.pitchMax);
+        if (insert.isUser())
+            std::printf("  user: source %u target %u flags %08X insertMask %08X curve %08X smooth %.3f\n",
+                        insert.userSource(), insert.userTarget(), insert.flags, insert.insertFlag, insert.curveKey,
+                        insert.smooth);
+        if (insert.type == LyN::Sound::Insert::kPan) {
+            std::printf("  pan: version %04X flags %08X spread %.3f/%.3f/%.3f/%.3f\n", insert.version, insert.flags,
+                        insert.pan.spread[0], insert.pan.spread[1], insert.pan.spread[2], insert.pan.spread[3]);
+            for (int side = 0; side < 2; side++) {
+                std::printf("    side %d positions", side);
+                for (f32 value : insert.pan.positions[side]) std::printf(" %.3f", value);
+                std::printf(" bounds");
+                for (f32 value : insert.pan.bounds[side]) std::printf(" %.3f", value);
+                std::printf("\n");
+            }
+
+            std::printf("    channels");
+            for (u32 value : insert.pan.channelFlags) std::printf(" %08X", value);
+            std::printf("\n");
+        }
+
+        if (insert.type == LyN::Sound::Insert::kVolume3d) {
+            const LyN::Sound::Volume3d& volume = insert.volume3d;
+            std::printf("  3D volume: flags %X box size %.3f\n", volume.flags, volume.boxSize);
+            for (int axis = 0; axis < 3; axis++)
+                std::printf("    axis %d near/mid/far %.3f/%.3f/%.3f rolloff %.3f slope %.5f gain at mid %.5f curve "
+                            "%08X\n",
+                            axis, volume.range[axis][0], volume.range[axis][1], volume.range[axis][2],
+                            volume.rolloff[axis], volume.slope[axis], volume.gainMid[axis], volume.curves[axis]);
+        }
+
+        if (insert.type == LyN::Sound::Insert::kFilter)
+            std::printf("  filter: version %u low %u Hz, words %u/%u/%u, curves %08X/%08X, flags %08X, occlusion "
+                        "floor %u Hz\n",
+                        insert.version, insert.lowFrequencyCut, insert.filterFrequencies[0],
+                        insert.filterFrequencies[1], insert.filterFrequencies[2], insert.curveKey, insert.highCurveKey,
+                        insert.insertFlag, insert.occlusionFrequency);
+    }
+
+    for (size_t i = 0; i < set->auxSends.size(); i++) {
+        const auto& send = set->auxSends[i];
+        if (send.present)
+            std::printf("  aux %zu: flags %08X, level %d mB, curve %08X\n", i, send.flags, send.level, send.curveKey);
+    }
+
+    return true;
+}
+
+// --inspect-mix: a scene mix's groups with their inserts, its aux slots' presets and the groups' aux sends. False when
+// no scene mix has the name.
+bool inspectMix(const LyN::BigFile::Library& library, LyN::Sound::System& system, const std::string& mixArg) {
+    const u32 key = Host::Tools::findByName(library, mixArg, ".smx");
+    const auto mix = key ? system.sceneMixResource(key) : nullptr;
+    if (!mix) {
+        std::fprintf(stderr, "no scene mix %s\n", mixArg.c_str());
+        return false;
+    }
+
+    std::printf("mix %08X %s: priority %u, complete %d\n", key, library.nameOf(key).c_str(), mix->priority,
+                mix->complete);
+    for (const auto& group : mix->groups) {
+        if (!group.defined) continue;
+        std::printf("  bus %u: %d mB, flags %08X, inserts %zu\n", group.id, group.level, group.flags,
+                    group.inserts.size());
+        for (const auto& insert : group.inserts) {
+            std::printf("    insert %u v%u:", insert.type, insert.version);
+            for (u32 word : insert.data) std::printf(" %08X", word);
+            std::printf("\n");
+        }
+    }
+
+    for (size_t i = 0; i < mix->reverb.size(); i++) {
+        const auto& preset = mix->reverb[i];
+        if (preset.defined && preset.type == kAuxClassNoEffect)
+            std::printf("  aux %zu: class 3, no effect (the aux voice is silent)\n", i);
+        else if (preset.defined && preset.type == kAuxClassEcho)
+            std::printf("  aux %zu echo: level %d mB, delay %.3f s, feedback %.3f\n", i, preset.echoLevel(),
+                        preset.echoDelay(), preset.echoFeedback());
+        else if (preset.defined)
+            std::printf("  aux %zu reverb: wet %d mB, reflection %u ms, late %u ms, "
+                        "room %.0f Hz %.1f/%.1f dB, decay %.2f s, density %.1f, size %.1f\n",
+                        i, preset.wetLevel(), preset.reflectionsDelay(), preset.words[2] & 0xff,
+                        preset.roomFilterFreq(), preset.roomFilterMain(), preset.roomFilterHF(), preset.decayTime(),
+                        preset.density(), preset.roomSize());
+    }
+
+    for (const auto& group : mix->groups) {
+        if (!group.defined) continue;
+        for (size_t i = 0; i < group.auxSends.size(); i++) {
+            const auto& send = group.auxSends[i];
+            if (send.present)
+                std::printf("  bus %u aux %zu: flags %08X, level %d mB, curve %08X\n", group.id, i, send.flags,
+                            send.level, send.curveKey);
+        }
+    }
+
+    return true;
+}
+
+// --scan-user N: every set's user inserts that read source N, with their target and the curve's ends
+int scanUserInserts(const LyN::BigFile::Library& library, LyN::Sound::System& system, i32 source) {
+    // Every set's user inserts (types 8..23) on that source: the target (1 volume, 2 pitch,
+    // 3 / 4 the child filters, 5..8 the sends, 9 / 0x11 the high / low-pass frequencies) and
+    // the curve's ends
+    size_t count = 0;
+
+    for (const auto& archive : library.archives()) {
+        for (const LyN::BigFile::Entry& entry : archive->entries()) {
+            if (entry.name.size() < 4 || entry.name.substr(entry.name.size() - 4) != ".set") continue;
+            auto set = system.set(entry.key);
+            if (!set) continue;
+            for (const LyN::Sound::Insert& insert : set->inserts) {
+                if (insert.type < LyN::Sound::Insert::kFirstUserType ||
+                    insert.type >= LyN::Sound::Insert::kEndUserType || insert.userSource() != u32(source))
+                    continue;
+                count++;
+                const auto curve = system.curve(insert.curveKey);
+                std::printf("%08X %s: type %u target %u flags %08X insert flag %08X curve %08X", entry.key,
+                            entry.name.c_str(), insert.type, insert.userTarget(), insert.flags, insert.insertFlag,
+                            insert.curveKey);
+                if (curve)
+                    std::printf(" x %.3f..%.3f y %.3f..%.3f", curve->minX, curve->maxX, curve->evaluate(curve->minX),
+                                curve->evaluate(curve->maxX));
+                if (const LyN::Sound::Insert* filter = set->insert(LyN::Sound::Insert::kFilter))
+                    std::printf(", filter mode %u", filter->version >= 4 ? filter->filterFrequencies[0] : 0);
+                else
+                    std::printf(", no filter");
+                std::printf("\n");
+            }
+        }
+    }
+
+    std::printf("%zu user inserts on source %d\n", count, source);
+
+    return 0;
+}
+
+// --scan-environment: the shipped filter, send and distance data, with a few examples, for trace checks
+int scanEnvironment(const LyN::BigFile::Library& library, LyN::Sound::System& system) {
+    size_t filters = 0;
+    size_t fieldFilters = 0;
+    size_t sends = 0;
+    size_t mixSends = 0;
+    size_t filterModes[kFilterModeCount] = {};
+    size_t lowCurves = 0;
+    size_t highCurves = 0;
+    size_t volumes3d = 0;
+    size_t spherical = 0;
+    size_t perAxis = 0;
+    size_t busLowpasses = 0;
+    size_t overriding = 0;
+    f32 nearest = kNoNearestDistanceYet;
+    f32 farthest = 0;
+
+    for (const auto& archive : library.archives()) {
+        for (const LyN::BigFile::Entry& entry : archive->entries()) {
+            if (entry.name.size() >= 4 && entry.name.substr(entry.name.size() - 4) == ".smx") {
+                auto mix = system.sceneMixResource(entry.key);
+                if (mix)
+                    for (const auto& group : mix->groups) {
+                        if (!group.defined) continue;
+                        if (group.flags & kGroupFlagOverridesLevel) overriding++;
+                        for (const auto& insert : group.inserts)
+                            if (insert.type == kGroupInsertLowPass) busLowpasses++;
+                        for (const auto& send : group.auxSends)
+                            if (send.present) {
+                                mixSends++;
+                                std::printf("mix send %08X %s: bus %u level %d mB flags %08X\n", entry.key,
+                                            entry.name.c_str(), group.id, send.level, send.flags);
+                            }
+                    }
+            }
+
+            if (entry.name.size() < 4 || entry.name.substr(entry.name.size() - 4) != ".set") continue;
+            auto set = system.set(entry.key);
+            if (!set) continue;
+            const LyN::Sound::Insert* filter = set->insert(LyN::Sound::Insert::kFilter);
+            if (const LyN::Sound::Insert* volume3dInsert = set->insert(LyN::Sound::Insert::kVolume3d)) {
+                const LyN::Sound::Volume3d& volume3d = volume3dInsert->volume3d;
+                volumes3d++;
+                spherical += (volume3d.flags & kVolume3dSpherical) != 0;
+                perAxis += (volume3d.flags & kVolume3dPerAxisMask) != 0;
+                for (int axis = 0; axis < 3; axis++) {
+                    if (!(volume3d.flags & kVolume3dSpherical) && !(volume3d.flags & (kVolume3dFirstAxisBit << axis)))
+                        continue;
+                    if ((volume3d.flags & kVolume3dSpherical) && axis != 0) continue;
+                    nearest = std::min(nearest, volume3d.range[axis][0]);
+                    farthest = std::max(farthest, volume3d.range[axis][2]);
+                }
+            }
+
+            const bool hasSend =
+                std::any_of(set->auxSends.begin(), set->auxSends.end(), [](const auto& send) { return send.present; });
+            if (filter) {
+                filters++;
+                if (filter->filterFrequencies[0] < kFilterModeCount) filterModes[filter->filterFrequencies[0]]++;
+                if (filter->curveKey) {
+                    lowCurves++;
+                    if (lowCurves <= kDistanceFilterExampleLimit)
+                        std::printf("distance-filter example %08X %s: curve %08X, type %u\n", entry.key,
+                                    entry.name.c_str(), filter->curveKey, filter->filterFrequencies[0]);
+                }
+
+                if (filter->highCurveKey) highCurves++;
+            }
+
+            if (filter && (filter->insertFlag & kFilterFlagFieldCutoff)) fieldFilters++;
+            if (hasSend) sends++;
+            if (set->group == kMaskingSetGroup && !set->loops())
+                std::printf("masking one-shot %08X %s\n", entry.key, entry.name.c_str());
+            if ((filter && ((filter->insertFlag & kFilterFlagFieldCutoff) ||
+                            filter->lowFrequencyCut != LyN::Sound::Insert::kDefaultLowFrequencyCut ||
+                            filter->filterFrequencies[2] != kFilterDefaultThirdWord)) ||
+                hasSend)
+                std::printf(
+                    "environment %08X %s: filter %u/%u Hz flags %08X, aux0 %d mB\n", entry.key, entry.name.c_str(),
+                    filter ? filter->lowFrequencyCut : LyN::Sound::Insert::kDefaultLowFrequencyCut,
+                    filter ? filter->filterFrequencies[2] : kFilterDefaultThirdWord, filter ? filter->insertFlag : 0,
+                    set->auxSends[0].present ? set->auxSends[0].level : LyN::Sound::kSilence);
+        }
+    }
+
+    std::printf("environment totals: %zu filters, %zu field filters, %zu set sends, %zu mix sends\n", filters,
+                fieldFilters, sends, mixSends);
+    std::printf("filter modes: %zu/%zu/%zu/%zu; curves low/high %zu/%zu\n", filterModes[0], filterModes[1],
+                filterModes[2], filterModes[3], lowCurves, highCurves);
+    std::printf("distance: %zu volume inserts (%zu spherical, %zu per-axis), near minimum %.2f m, far maximum %.2f m; "
+                "%zu group low-passes, %zu overriding group definitions\n",
+                volumes3d, spherical, perAxis, nearest, farthest, busLowpasses, overriding);
+
+    return 0;
+}
+
+// --scan-localizers: the kits whose sound is not placed at its object
+int scanLocalizers(const LyN::BigFile::Library& library) {
+    // The kits' localizers (mu_LocalizerMode, 0x80B8B0): which kits are not placed at their object
+    std::map<u32, std::set<u32>> kitsByMode;
+    std::map<u32, std::map<u32, size_t>> zoneRanges;  // +0x40 by mode
+
+    for (const auto& archive : library.archives())
+        for (const LyN::BigFile::Entry& entry : archive->entries()) {
+            if (entry.name.size() < 4 || entry.name.substr(entry.name.size() - 4) != ".skm") continue;
+            if (auto bytes = library.read(entry.key)) {
+                try {
+                    const LyN::Sound::SoundKit kit =
+                        LyN::Sound::parseSoundKit(LyN::Resource::Resource(std::move(*bytes)));
+                    if (kit.mode() == LyN::Sound::SoundKit::kNone && !kit.complete) continue;
+                    kitsByMode[kit.localizerMode].insert(entry.key);
+                    if (kit.localizerMode == kLocalizerModeStaticWithZone &&
+                        kit.localizerZone != LyN::Sound::SoundKit::kLocalizerZoneNone)
+                        std::printf("kit %08X %s: mode 1 with the zone %u\n", entry.key, entry.name.c_str(),
+                                    kit.localizerZone);
+                    if (kit.localizerMode == kLocalizerModeFollow || kit.localizerMode == kLocalizerModeStaticWithZone)
+                        zoneRanges[kit.localizerMode][kit.localizerRange]++;
+                    if (kit.localizerMode >= LyN::Sound::SoundKit::kLocalizerWeightedCentre)
+                        std::printf("kit %08X %s: localizer mode %u flag %u, %u localizers (%zu, %zu per channel), "
+                                    "play mode %u\n",
+                                    entry.key, entry.name.c_str(), kit.localizerMode, kit.localizerFlag,
+                                    kit.localizerCount, kit.localizers.size(), kit.channelLocalizers.size(),
+                                    kit.mode());
+                } catch (const std::exception& error) {
+                    std::fprintf(stderr, "kit %08X: %s\n", entry.key, error.what());
+                }
+            }
+        }
+
+    for (const auto& [mode, keys] : kitsByMode) std::printf("localizer mode %u: %zu kits\n", mode, keys.size());
+    for (const auto& [mode, ranges] : zoneRanges)
+        for (const auto& [range, count] : ranges) std::printf("mode %u: +0x40 = %u in %zu kits\n", mode, range, count);
+
+    return 0;
+}
+
+// --scan-fields: the shipped sound fields with their flags, areas and the bind shape classes of each layer
+int scanFields(const LyN::BigFile::Library& library) {
+    for (const auto& archive : library.archives())
+        for (const LyN::BigFile::Entry& entry : archive->entries()) {
+            if (entry.name.size() < 4 || entry.name.substr(entry.name.size() - 4) != ".snf") continue;
+            if (auto bytes = library.read(entry.key)) {
+                try {
+                    const LyN::Sound::SoundField field =
+                        LyN::Sound::parseSoundField(LyN::Resource::Resource(std::move(*bytes)));
+                    std::printf("field %08X %s: flags %u, layer areas %zu/%zu\n", entry.key, entry.name.c_str(),
+                                field.flags, field.layers[0].areas.size(), field.layers[1].areas.size());
+
+                    // the binds' shape classes (m_loadedBindType, 0x835C40); -1: a shared slot, no shape of its own
+                    for (int layer = 0; layer < kFieldLayerCount; layer++) {
+                        std::map<u32, u32> types;
+                        for (const LyN::Sound::SoundField::Bind& bind : field.layers[layer].binds)
+                            types[bind.hasShape ? bind.type : kSharedBindSlot]++;
+                        for (const auto& [type, count] : types)
+                            std::printf("  layer %d: %u binds of shape type %d\n", layer, count,
+                                        type == kSharedBindSlot ? -1 : int(type));
+                    }
+                } catch (const std::exception& error) {
+                    std::fprintf(stderr, "field %08X: %s\n", entry.key, error.what());
+                }
+            }
+        }
+
+    return 0;
+}
+
+// --wave <key hex> out.wav: decodes one .son to a plain WAV. Returns 1 when the key names no wave.
+int decodeWave(const LyN::BigFile::Library& library, LyN::Sound::System& system, const std::string& waveKeyArg,
+               const std::string& wavePath) {
+    const u32 key = u32(std::strtoul(waveKeyArg.c_str(), nullptr, 16));
+    const LyN::Sound::WaveFormat* format = system.waveFormat(key);
+    auto bytes = library.read(key);
+
+    if (!format || !bytes) {
+        std::fprintf(stderr, "no wave %08X\n", key);
+        return 1;
+    }
+
+    std::printf("%08X %s: format %u, %u ch, %u Hz, %u frames (%.2f s), LySE %#x, %zu cues\n", key,
+                library.nameOf(key).c_str(), format->formatTag, format->channels, format->sampleRate, format->frames(),
+                format->sampleRate ? format->frames() / f64(format->sampleRate) : 0.0, format->lyseValue,
+                format->cues.size());
+    std::vector<i16> pcm(format->dataSize / 2);
+    std::memcpy(pcm.data(), bytes->data() + format->dataOffset, pcm.size() * 2);
+    Host::Tools::writeWav(wavePath, pcm, format->channels, format->sampleRate);
+
+    return 0;
+}
+
+// --probe-fields --path x,y,z;...: the sound field areas, layer states, candidates and active sources at each point
+void probeFieldsAlongPath(LyN::Sound::SoundWorld& world, const std::string& pathArg) {
+    for (const Gear::Vec3& point : Host::Tools::parsePath(pathArg)) {
+        LyN::Sound::Listener probe;
+        probe.position = point;
+        world.update(kBlockSeconds, probe);
+        std::printf("probe %.2f,%.2f,%.2f: %s\n", point.x, point.y, point.z, world.status().c_str());
+        for (const auto& layer : world.report()) {
+            if (layer.state == 0) continue;
+            if (layer.state == 1)
+                std::printf("  %s L%u state 1: %s\n", layer.field.c_str(), layer.layer, layer.area.c_str());
+            else
+                std::printf("  %s L%u state %d: bind %s, %s / %s, progression %.4f, open %.2f, volumes %d / %d mB\n",
+                            layer.field.c_str(), layer.layer, layer.state, layer.bind.c_str(), layer.side0.c_str(),
+                            layer.side1.c_str(), layer.progression, layer.open, layer.volume0, layer.volume1);
+        }
+
+        for (const std::string& line : world.candidates()) std::printf("  candidate %s\n", line.c_str());
+        for (const std::string& line : world.activeSources()) std::printf("  source %s\n", line.c_str());
+    }
+}
+
+// --render out.wav: walks the listener through the world for --seconds, a block per game frame, prints a status line
+// every quarter second and writes the mix to the WAV
+int renderWorld(const LyN::BigFile::Library& library, LyN::Sound::System& system, const LyN::K3D::Scene& scene,
+                const std::vector<u32>& worlds, LyN::Sound::SoundWorld& world, const WorldRenderOptions& options) {
+    LyN::Sound::PropagationWorld propagationWorld(library, scene, worlds);
+    system.setPropagationInterfaces(&propagationWorld.physics(), &propagationWorld.navigation());
+
+    LyN::Sound::Listener listener;
+    listener.position = scene.focus;
+    f32 yaw = 0;
+    if (!options.cameraArg.empty()) {
+        std::sscanf(options.cameraArg.c_str(), "%f,%f,%f,%f", &listener.position.x, &listener.position.y,
+                    &listener.position.z, &yaw);
+    }
+
+    const std::vector<Gear::Vec3> path = Host::Tools::parsePath(options.pathArg);
+    const u32 rate = system.outputRate();
+    const u32 blockFrames = rate / kBlocksPerSecond;  // one game frame
+    const u32 blockCount = u32(options.seconds * kBlocksPerSecond);
+    std::vector<std::string> lastSources;
+    std::vector<f32> mixBuffer(size_t(blockFrames) * 2);
+    std::vector<i16> pcmOut;
+
+    pcmOut.reserve(size_t(blockCount) * blockFrames * 2);
+    f64 sumOfSquares = 0;
+    f64 peak = 0;
+    LyN::Sound::System::InstanceId sourceId = 0;
+    bool sourceCut = false;
+    LyN::Sound::PlayParams sourceParams;
+
+    if (!options.sourceSet.empty()) {
+        const u32 key = resolveSetKey(library, options.sourceSet);
+        sourceParams.positioned = !options.source2d;
+        if ((!options.source2d && std::sscanf(options.sourceArg.c_str(), "%f,%f,%f", &sourceParams.position.x,
+                                              &sourceParams.position.y, &sourceParams.position.z) != 3) ||
+            !key) {
+            std::fprintf(stderr, "--source-set requires a valid set and, unless --source-2d is used, --source x,y,z\n");
+            return 2;
+        }
+
+        sourceId = system.play(key, u32(LyN::Sound::SlibType::Set), sourceParams);
+        std::printf("source %08X %s at %.2f,%.2f,%.2f -> instance %u\n", key, library.nameOf(key).c_str(),
+                    sourceParams.position.x, sourceParams.position.y, sourceParams.position.z, sourceId);
+    }
+
+    for (u32 blockIndex = 0; blockIndex < blockCount; blockIndex++) {
+        if (sourceId && !sourceCut && options.stopSourceAt >= 0 &&
+            f32(blockIndex) / f32(kBlocksPerSecond) >= options.stopSourceAt) {
+            system.setVolume(sourceId, LyN::Sound::kSilence);  // isolate the room's decay from the source
+            sourceCut = true;
+        }
+
+        if (path.size() >= 2) {
+            const f32 pathPosition = f32(blockIndex) / f32(std::max(1u, blockCount - 1)) * f32(path.size() - 1);
+            const size_t segment = std::min(size_t(pathPosition), path.size() - 2);
+            const f32 fraction = pathPosition - f32(segment);
+
+            listener.position = path[segment] + (path[segment + 1] - path[segment]) * fraction;
+            const Gear::Vec3 direction = path[segment + 1] - path[segment];
+            if (Gear::length(direction) > kMinimumPathDirectionLength)
+                yaw = std::atan2(direction.y, direction.x) * kHalfTurnDegrees / kPi;
+        }
+
+        const f32 yawRadians = yaw * kPi / kHalfTurnDegrees;
+        listener.forward = {std::cos(yawRadians), std::sin(yawRadians), 0};
+        world.update(kBlockSeconds, listener);
+        if (options.probeSources) {
+            const auto now = world.activeSources();
+            if (now != lastSources) {
+                std::printf("t %.2f s  ambient sources %zu\n", (blockIndex + 1) / f32(kBlocksPerSecond), now.size());
+                for (const std::string& source : now) std::printf("  ambient source %s\n", source.c_str());
+                lastSources = now;
+            }
+        }
+
+        system.render(mixBuffer.data(), blockFrames);
+        for (f32 sample : mixBuffer) {
+            sumOfSquares += f64(sample) * sample;
+            peak = std::max(peak, f64(std::fabs(sample)));
+            pcmOut.push_back(i16(std::clamp(sample, -1.0f, 1.0f) * kPcmFullScale));
+        }
+
+        const std::string status = world.status();
+        if ((blockIndex + 1) % kBlocksPerStatusLine == 0) {
+            if (options.probeReverb) {
+                const auto& preset = system.reverbPreset();
+                std::printf("  reverb: active %d wet %d reflection %u late %u decay %.4f\n", preset.defined,
+                            preset.wetLevel(), preset.reflectionsDelay(), preset.words[2] & 255, preset.decayTime());
+                for (u32 bus : kProbedReverbBuses) {
+                    const auto send = system.reverbSend(bus);
+                    std::printf("  reverb bus %u: present %d flags %X level %d\n", bus, send.present, send.flags,
+                                send.level);
+                }
+            }
+
+            f64 rms = 0;
+            for (f32 sample : mixBuffer) rms += f64(sample) * sample;
+            rms = std::sqrt(rms / mixBuffer.size());
+            std::printf(
+                "t %5.2f s  pos %7.2f %7.2f %6.2f  %2zu instances %2zu voices %zu streams  block rms %6.1f dB  %s\n",
+                (blockIndex + 1) / f64(kBlocksPerSecond), listener.position.x, listener.position.y, listener.position.z,
+                system.instanceCount(), system.voiceCount(), system.streamCount(),
+                rms > 0 ? 20 * std::log10(rms) : kSilenceDecibels, status.c_str());
+            if (sourceId)
+                for (const auto& voice : system.voices(sourceId)) {
+                    std::printf("  source voice %s: level %d mB, bus %u", library.nameOf(voice.waveKey).c_str(),
+                                voice.level, voice.bus);
+                    if (options.probePropagation) std::printf(", low-pass %u Hz", voice.lowpass);
+                    std::printf("\n");
+                }
+        }
+    }
+
+    const f64 rms = std::sqrt(sumOfSquares / std::max<size_t>(1, pcmOut.size()));
+    std::printf("rendered %.1f s: rms %.1f dBFS, peak %.1f dBFS -> %s\n", options.seconds,
+                rms > 0 ? 20 * std::log10(rms) : kSilenceDecibels, peak > 0 ? 20 * std::log10(peak) : kSilenceDecibels,
+                options.renderPath.c_str());
+    Host::Tools::writeWav(options.renderPath, pcmOut, 2, rate);
+
+    return 0;
+}
+
+}  // namespace
+
 int main(int argc, char** argv) {
     Gear::installFatalHandler();
     if (argc < 2) {
-        std::fprintf(
-            stderr,
-            "usage: zd_sound <Data dir> [--wog <state>] [world keys] [--list] [--render out.wav] "
-            "[--seconds N] [--camera x,y,z[,yaw]] [--path x,y,z;...] [--wave key out.wav]\n"
-            "       zd_sound <Data dir> --kit <kit|bank> [--items] [--item N] [--switch var=value]... "
-            "[--global n=v]... [--iparam n=v]... [--every S] [--stop-at S] [--move vx,vy,vz] [--render out.wav] [--seconds N]\n");
+        std::fprintf(stderr, "usage: zd_sound <Data dir> [--wog <state>] [world keys] [--list] [--render out.wav] "
+                             "[--seconds N] [--camera x,y,z[,yaw]] [--path x,y,z;...] [--wave key out.wav]\n"
+                             "       zd_sound <Data dir> --kit <kit|bank> [--items] [--item N] [--switch var=value]... "
+                             "[--global n=v]... [--iparam n=v]... [--every S] [--stop-at S] [--move vx,vy,vz] "
+                             "[--render out.wav] [--seconds N]\n");
 
         return 2;
     }
 
     const std::string dataDir = argv[1];
-    std::string wog, renderPath, cameraArg, pathArg, waveKey, wavePath, sourceSet, sourceArg, inspectSet, inspectMix;
-    bool list = false, listVars = false, scanEnvironment = false, scanFields = false, scanLocalizers = false,
-         probeFields = false, scanBinds = false, probeSources = false, sourceOnly = false;
-    bool source2d = false;
-    bool scanPan = false, probePropagation = false, music = false, probeReverb = false, scanModes = false,
-         scanLimits = false, scanVoiceSlots_ = false, selfTest = false, selfTestEchoOnly = false, scanAux = false,
-         scanCensus_ = false, selfTestMix = false, selfTestMixerFlag = false, scanMixTagsFlag = false,
-         selfTestMic = false, selfTestEvents = false, selfTestKeyed = false, selfTestFollowers = false,
-         selfTestVoicesFlag = false;
-    std::string rngFile, kitFile;
-    std::vector<std::string> snapshots;
+    std::string worldGroupArg;
+    std::string waveKeyArg;
+    std::string wavePath;
+    std::string inspectSetArg;
+    std::string inspectMixArg;
+    bool list = false;
+    bool listVars = false;
+    bool scanEnvironmentFlag = false;
+    bool scanFieldsFlag = false;
+    bool scanLocalizersFlag = false;
+    bool probeFields = false;
+    bool scanBinds = false;
+    bool scanPanFlag = false;
+    bool music = false;
+    bool scanModes = false;
+    bool scanLimits = false;
+    bool scanVoiceSlotsFlag = false;
+    bool selfTestChainFlag = false;
+    bool selfTestEchoFlag = false;
+    bool scanAux = false;
+    bool scanCensusFlag = false;
+    bool selfTestMixStateFlag = false;
+    bool selfTestMixerFlag = false;
+    bool scanMixTagsFlag = false;
+    bool selfTestMicAngleFlag = false;
+    bool selfTestObjectEventsFlag = false;
+    bool selfTestKeyedProbesFlag = false;
+    bool selfTestFollowersFlag = false;
+    bool selfTestVoicesFlag = false;
+    std::string rngFile;
+    std::string kitFile;
+    std::vector<std::string> snapshotArgs;
     i32 scanUser = -1;
-    f32 seconds = 10, stopSourceAt = -1;
+    WorldRenderOptions render;
     Host::Tools::ItemOptions item;
     std::vector<u32> worlds;
 
     for (int i = 2; i < argc; i++) {
-        std::string a = argv[i];
-        auto value = [&]() -> std::string { return i + 1 < argc ? argv[++i] : ""; };
-        if (a == "--wog")
-            wog = value();
-        else if (a == "--list")
+        std::string option = argv[i];
+        auto nextValue = [&]() -> std::string { return i + 1 < argc ? argv[++i] : ""; };
+        if (option == "--wog")
+            worldGroupArg = nextValue();
+        else if (option == "--list")
             list = true;
-        else if (a == "--kit")
-            item.kit = value();
-        else if (a == "--items")
+        else if (option == "--kit")
+            item.kit = nextValue();
+        else if (option == "--items")
             item.listItems = true;
-        else if (a == "--item")
-            item.item = std::atoi(value().c_str());
-        else if (a == "--switch")
-            item.switches.push_back(value());
-        else if (a == "--global")
-            item.globals.push_back(value());
-        else if (a == "--iparam")
-            item.iparams.push_back(value());
-        else if (a == "--every")
-            item.every = std::strtof(value().c_str(), nullptr);
-        else if (a == "--stop-at")
-            item.stopAt = std::strtof(value().c_str(), nullptr);
-        else if (a == "--move")
-            item.move = value();
-        else if (a == "--pause-at")
-            item.pauseAt = std::strtof(value().c_str(), nullptr);
-        else if (a == "--resume-at")
-            item.resumeAt = std::strtof(value().c_str(), nullptr);
-        else if (a == "--reinit-at")
-            item.reinitAt = std::strtof(value().c_str(), nullptr);
-        else if (a == "--vars")
+        else if (option == "--item")
+            item.item = std::atoi(nextValue().c_str());
+        else if (option == "--switch")
+            item.switches.push_back(nextValue());
+        else if (option == "--global")
+            item.globals.push_back(nextValue());
+        else if (option == "--iparam")
+            item.iparams.push_back(nextValue());
+        else if (option == "--every")
+            item.every = std::strtof(nextValue().c_str(), nullptr);
+        else if (option == "--stop-at")
+            item.stopAt = std::strtof(nextValue().c_str(), nullptr);
+        else if (option == "--move")
+            item.move = nextValue();
+        else if (option == "--pause-at")
+            item.pauseAt = std::strtof(nextValue().c_str(), nullptr);
+        else if (option == "--resume-at")
+            item.resumeAt = std::strtof(nextValue().c_str(), nullptr);
+        else if (option == "--reinit-at")
+            item.reinitAt = std::strtof(nextValue().c_str(), nullptr);
+        else if (option == "--vars")
             listVars = true;
-        else if (a == "--render")
-            renderPath = value();
-        else if (a == "--seconds")
-            seconds = std::strtof(value().c_str(), nullptr);
-        else if (a == "--camera")
-            cameraArg = value();
-        else if (a == "--path")
-            pathArg = value();
-        else if (a == "--wave") {
-            waveKey = value();
-            wavePath = value();
-        } else if (a == "--source-set")
-            sourceSet = value();
-        else if (a == "--source-2d")
-            source2d = true;
-        else if (a == "--source")
-            sourceArg = value();
-        else if (a == "--stop-source-at")
-            stopSourceAt = std::strtof(value().c_str(), nullptr);
-        else if (a == "--inspect-set")
-            inspectSet = value();
-        else if (a == "--scan-pan")
-            scanPan = true;
-        else if (a == "--scan-modes")
+        else if (option == "--render")
+            render.renderPath = nextValue();
+        else if (option == "--seconds")
+            render.seconds = std::strtof(nextValue().c_str(), nullptr);
+        else if (option == "--camera")
+            render.cameraArg = nextValue();
+        else if (option == "--path")
+            render.pathArg = nextValue();
+        else if (option == "--wave") {
+            waveKeyArg = nextValue();
+            wavePath = nextValue();
+        } else if (option == "--source-set")
+            render.sourceSet = nextValue();
+        else if (option == "--source-2d")
+            render.source2d = true;
+        else if (option == "--source")
+            render.sourceArg = nextValue();
+        else if (option == "--stop-source-at")
+            render.stopSourceAt = std::strtof(nextValue().c_str(), nullptr);
+        else if (option == "--inspect-set")
+            inspectSetArg = nextValue();
+        else if (option == "--scan-pan")
+            scanPanFlag = true;
+        else if (option == "--scan-modes")
             scanModes = true;
-        else if (a == "--scan-limits")
+        else if (option == "--scan-limits")
             scanLimits = true;
-        else if (a == "--scan-voice-slots")
-            scanVoiceSlots_ = true;
-        else if (a == "--scan-aux")
+        else if (option == "--scan-voice-slots")
+            scanVoiceSlotsFlag = true;
+        else if (option == "--scan-aux")
             scanAux = true;
-        else if (a == "--scan-census")
-            scanCensus_ = true;
-        else if (a == "--selftest-chain")
-            selfTest = true;
-        else if (a == "--selftest-echo")
-            selfTestEchoOnly = true;
-        else if (a == "--selftest-mix-state")
-            selfTestMix = true;
-        else if (a == "--selftest-mic-angle")
-            selfTestMic = true;
-        else if (a == "--selftest-object-events")
-            selfTestEvents = true;
-        else if (a == "--selftest-keyed-probes")
-            selfTestKeyed = true;
-        else if (a == "--selftest-propagation-followers")
-            selfTestFollowers = true;
-        else if (a == "--selftest-mixer")
+        else if (option == "--scan-census")
+            scanCensusFlag = true;
+        else if (option == "--selftest-chain")
+            selfTestChainFlag = true;
+        else if (option == "--selftest-echo")
+            selfTestEchoFlag = true;
+        else if (option == "--selftest-mix-state")
+            selfTestMixStateFlag = true;
+        else if (option == "--selftest-mic-angle")
+            selfTestMicAngleFlag = true;
+        else if (option == "--selftest-object-events")
+            selfTestObjectEventsFlag = true;
+        else if (option == "--selftest-keyed-probes")
+            selfTestKeyedProbesFlag = true;
+        else if (option == "--selftest-propagation-followers")
+            selfTestFollowersFlag = true;
+        else if (option == "--selftest-mixer")
             selfTestMixerFlag = true;
-        else if (a == "--selftest-voices")
+        else if (option == "--selftest-voices")
             selfTestVoicesFlag = true;
-        else if (a == "--scan-mix-tags")
+        else if (option == "--scan-mix-tags")
             scanMixTagsFlag = true;
-        else if (a == "--rng-check")
-            rngFile = value();
-        else if (a == "--kit-check")
-            kitFile = value();
-        else if (a == "--probe-propagation")
-            probePropagation = true;
-        else if (a == "--probe-reverb")
-            probeReverb = true;
-        else if (a == "--snapshot")
-            snapshots.push_back(value());
-        else if (a == "--inspect-mix")
-            inspectMix = value();
-        else if (a == "--scan-environment")
-            scanEnvironment = true;
-        else if (a == "--scan-fields")
-            scanFields = true;
-        else if (a == "--scan-localizers")
-            scanLocalizers = true;
-        else if (a == "--scan-user")
-            scanUser = i32(std::strtol(value().c_str(), nullptr, 0));
-        else if (a == "--probe-fields")
+        else if (option == "--rng-check")
+            rngFile = nextValue();
+        else if (option == "--kit-check")
+            kitFile = nextValue();
+        else if (option == "--probe-propagation")
+            render.probePropagation = true;
+        else if (option == "--probe-reverb")
+            render.probeReverb = true;
+        else if (option == "--snapshot")
+            snapshotArgs.push_back(nextValue());
+        else if (option == "--inspect-mix")
+            inspectMixArg = nextValue();
+        else if (option == "--scan-environment")
+            scanEnvironmentFlag = true;
+        else if (option == "--scan-fields")
+            scanFieldsFlag = true;
+        else if (option == "--scan-localizers")
+            scanLocalizersFlag = true;
+        else if (option == "--scan-user")
+            scanUser = i32(std::strtol(nextValue().c_str(), nullptr, 0));
+        else if (option == "--probe-fields")
             probeFields = true;
-        else if (a == "--scan-binds")
+        else if (option == "--scan-binds")
             scanBinds = true;
-        else if (a == "--probe-sources")
-            probeSources = true;
-        else if (a == "--source-only")
-            sourceOnly = true;
-        else if (a == "--music")
+        else if (option == "--probe-sources")
+            render.probeSources = true;
+        else if (option == "--source-only")
+            render.sourceOnly = true;
+        else if (option == "--music")
             music = true;
         else {
-            worlds.push_back(u32(std::strtoul(a.c_str(), nullptr, 16)));
+            worlds.push_back(u32(std::strtoul(option.c_str(), nullptr, 16)));
         }
     }
 
-    if (selfTest) return Host::Tools::selfTestChain();
-    if (selfTestEchoOnly) return Host::Tools::selfTestEcho();
+    // The commands that need no data
+    if (selfTestChainFlag) return Host::Tools::selfTestChain();
+    if (selfTestEchoFlag) return Host::Tools::selfTestEcho();
     if (!rngFile.empty()) return Host::Tools::rngCheck(rngFile);
     if (!kitFile.empty()) return Host::Tools::kitCheck(kitFile);
-    LyN::BigFile::Library lib(dataDir);
-    LyN::Sound::System system(lib, dataDir, /*background=*/false);
+
+    // The commands that read the sound system and the archives
+    LyN::BigFile::Library library(dataDir);
+    LyN::Sound::System system(library, dataDir, /*background=*/false);
     std::printf("scene mix: %zu groups\n", system.sceneMix().groups.size());
-    if (selfTestMix) return Host::Tools::selfTestMixState(lib, system);
-    if (selfTestMic) return Host::Tools::selfTestMicAngle(lib, system);
-    if (selfTestEvents) return Host::Tools::selfTestObjectEvents(lib, system);
-    if (selfTestKeyed) return Host::Tools::selfTestKeyedProbes(lib, system);
-    if (selfTestFollowers) return Host::Tools::selfTestPropagationFollowers(system);
-    if (selfTestMixerFlag) return selfTestMixer(lib, system);
-    if (selfTestVoicesFlag) return selfTestVoices(lib, system);
-    if (scanMixTagsFlag) return scanMixTags(lib, system);
-    if (music) return Host::Tools::listMusic(lib, system);
-    if (scanModes) return Host::Tools::scanPlayModes(lib, system);
-    if (scanLimits) return Host::Tools::scanPlayLimits(lib, system);
-    if (scanVoiceSlots_) return Host::Tools::scanVoiceSlots(lib, system);
+    if (selfTestMixStateFlag) return Host::Tools::selfTestMixState(library, system);
+    if (selfTestMicAngleFlag) return Host::Tools::selfTestMicAngle(library, system);
+    if (selfTestObjectEventsFlag) return Host::Tools::selfTestObjectEvents(library, system);
+    if (selfTestKeyedProbesFlag) return Host::Tools::selfTestKeyedProbes(library, system);
+    if (selfTestFollowersFlag) return Host::Tools::selfTestPropagationFollowers(system);
+    if (selfTestMixerFlag) return selfTestMixer(library, system);
+    if (selfTestVoicesFlag) return selfTestVoices(library, system);
+    if (scanMixTagsFlag) return scanMixTags(library, system);
+    if (music) return Host::Tools::listMusic(library, system);
+    if (scanModes) return Host::Tools::scanPlayModes(library, system);
+    if (scanLimits) return Host::Tools::scanPlayLimits(library, system);
+    if (scanVoiceSlotsFlag) return Host::Tools::scanVoiceSlots(library, system);
 
-    if (scanAux) return Host::Tools::scanAuxSends(lib, system);
-    if (scanCensus_) return Host::Tools::scanCensus(lib, system);
-    if (scanPan) {
-        std::map<u32, u32> insertFlags, channelFlags;
-        u32 panSets = 0, stereoSets = 0, printed = 0, randomPrinted = 0, monoPrinted = 0;
-        for (const auto& archive : lib.archives())
-            for (const LyN::BigFile::Entry& entry : archive->entries()) {
-                if (entry.name.size() < 4 || entry.name.substr(entry.name.size() - 4) != ".set") continue;
-                auto set = system.set(entry.key);
-                if (!set) continue;
-                const LyN::Sound::Insert* pan = set->insert(LyN::Sound::Insert::kPan);
-                if (!pan) continue;
-                panSets++;
-                insertFlags[pan->flags]++;
-                for (u32 flags : pan->pan.channelFlags) channelFlags[flags]++;
-                const bool stereo = std::any_of(set->files.begin(), set->files.end(), [&](u32 key) {
-                    const auto* format = system.waveFormat(key);
-                    return format && format->channels > 1;
-                });
-
-                if (stereo) {
-                    stereoSets++;
-                    if (printed < 12 && (pan->flags & 0x10000u)) {
-                        std::printf("stereo dynamic %08X %s flags %08X\n", entry.key, entry.name.c_str(), pan->flags);
-                        printed++;
-                    }
-                }
-
-                if ((pan->flags & 0x100000u) && randomPrinted++ < 4)
-                    std::printf("random spread %08X %s flags %08X\n", entry.key, entry.name.c_str(), pan->flags);
-                if (!stereo && std::fabs(pan->pan.positions[0][0]) > 0.05f && monoPrinted++ < 4)
-                    std::printf("mono fixed %08X %s position %.3f\n", entry.key, entry.name.c_str(),
-                                pan->pan.positions[0][0]);
-            }
-        std::printf("pan sets %u, with stereo waves %u\n", panSets, stereoSets);
-        for (auto [flags, count] : insertFlags) std::printf("insert flags %08X: %u\n", flags, count);
-        for (auto [flags, count] : channelFlags) std::printf("channel flags %08X: %u\n", flags, count);
-
-        return 0;
-    }
+    if (scanAux) return Host::Tools::scanAuxSends(library, system);
+    if (scanCensusFlag) return Host::Tools::scanCensus(library, system);
+    if (scanPanFlag) return scanPan(library, system);
 
     if (list) {
-        for (const LyN::Sound::SceneMix::Group& g : system.sceneMix().groups) {
-            if (!g.defined) continue;
-            std::printf("  bus %2u %-24s -> %-10s %5d mB (chain %5d mB)\n", g.id, g.name.c_str(),
-                        g.output >= 0x80000000u ? "device" : std::to_string(g.output).c_str(), g.level,
-                        system.sceneMix().chainLevel(g.id));
+        for (const LyN::Sound::SceneMix::Group& group : system.sceneMix().groups) {
+            if (!group.defined) continue;
+            std::printf("  bus %2u %-24s -> %-10s %5d mB (chain %5d mB)\n", group.id, group.name.c_str(),
+                        group.output >= kDeviceOutputMinimum ? "device" : std::to_string(group.output).c_str(),
+                        group.level, system.sceneMix().chainLevel(group.id));
         }
     }
 
     if (listVars) {
-        for (const auto& v : system.switchVariables().variables) {
-            std::printf("variable %2u %-22s %s:", v.id, v.name.c_str(), v.global ? "global   " : "per owner");
-            for (size_t i = 0; i < v.values.size(); i++) std::printf(" %u %s,", v.values[i], v.valueNames[i].c_str());
+        for (const auto& variable : system.switchVariables().variables) {
+            std::printf("variable %2u %-22s %s:", variable.id, variable.name.c_str(),
+                        variable.global ? "global   " : "per owner");
+            for (size_t i = 0; i < variable.values.size(); i++)
+                std::printf(" %u %s,", variable.values[i], variable.valueNames[i].c_str());
             std::printf("\n");
         }
     }
 
     if (!item.kit.empty()) {
-        item.renderPath = renderPath;
-        item.seconds = seconds;
-        return Host::Tools::playItem(lib, system, item);
+        item.renderPath = render.renderPath;
+        item.seconds = render.seconds;
+        return Host::Tools::playItem(library, system, item);
     }
 
-    auto setKey = [&](const std::string& name) {
+    if (!inspectSetArg.empty()) {
+        if (!inspectSet(library, system, resolveSetKey(library, inspectSetArg), inspectSetArg)) return 2;
+    }
+
+    if (!inspectMixArg.empty()) {
+        if (!inspectMix(library, system, inspectMixArg)) return 2;
+    }
+
+    if (scanUser >= 0) return scanUserInserts(library, system, scanUser);
+    if (scanEnvironmentFlag) return scanEnvironment(library, system);
+    if (scanLocalizersFlag) return scanLocalizers(library);
+    if (scanFieldsFlag) return scanFields(library);
+    if (!waveKeyArg.empty()) return decodeWave(library, system, waveKeyArg, wavePath);
+
+    if (!worldGroupArg.empty()) {
         char* end = nullptr;
-        const u32 numeric = u32(std::strtoul(name.c_str(), &end, 16));
-        return end && *end == 0 && lib.find(numeric) ? numeric : Host::Tools::findByName(lib, name, ".set");
-    };
-
-    if (!inspectSet.empty()) {
-        const u32 key = setKey(inspectSet);
-        const auto set = key ? system.set(key) : nullptr;
-        if (!set) {
-            std::fprintf(stderr, "no set %s\n", inspectSet.c_str());
-            return 2;
-        }
-
-        std::printf("set %08X %s, group %u, priority %u, max %u, limitation %u, category %08X\n", key,
-                    lib.nameOf(key).c_str(), set->group, set->priority, set->playingMax, set->playingLimitation,
-                    set->category);
-        if (Gear::switchGet("ZD_INSPECT_SET_PLAY"))  // the play mode and loop region (an endless sequence, a chain...)
-            std::printf("  play mode %u, mode flags %X, loop files %u..%u x %d, volume %d mB, %zu files\n",
-                        unsigned(set->playMode), set->modeFlags, set->loopBegin, set->loopEnd, set->loopCount,
-                        set->volume, set->files.size());
-        for (size_t j = 0; j < set->files.size(); j++) {
-            const u32 wave = set->files[j];
-            if (const auto* format = system.waveFormat(wave))
-                std::printf("  wave %08X %s: %.2f s, delay %.2f s, flags %u\n", wave, lib.nameOf(wave).c_str(),
-                            format->sampleRate ? double(format->frames()) / format->sampleRate : 0.0,
-                            j < set->fileDescs.size() ? set->fileDescs[j].delay : 0.0f,
-                            j < set->fileDescs.size() ? set->fileDescs[j].flags : 0);
-        }
-
-        for (const LyN::Sound::Insert& in : set->inserts) {
-            if (in.type == LyN::Sound::Insert::kPitch)
-                std::printf("  pitch: ratio %.6f, random %.6f..%.6f\n", in.pitchRatio, in.pitchMin, in.pitchMax);
-            if (in.isUser())
-                std::printf("  user: source %u target %u flags %08X insertMask %08X curve %08X smooth %.3f\n",
-                            in.userSource(), in.userTarget(), in.flags, in.insertFlag, in.curveKey, in.smooth);
-            if (in.type == LyN::Sound::Insert::kPan) {
-                std::printf("  pan: version %04X flags %08X spread %.3f/%.3f/%.3f/%.3f\n", in.version, in.flags,
-                            in.pan.spread[0], in.pan.spread[1], in.pan.spread[2], in.pan.spread[3]);
-                for (int side = 0; side < 2; side++) {
-                    std::printf("    side %d positions", side);
-                    for (f32 value : in.pan.positions[side]) std::printf(" %.3f", value);
-                    std::printf(" bounds");
-                    for (f32 value : in.pan.bounds[side]) std::printf(" %.3f", value);
-                    std::printf("\n");
-                }
-
-                std::printf("    channels");
-                for (u32 value : in.pan.channelFlags) std::printf(" %08X", value);
-                std::printf("\n");
-            }
-
-            if (in.type == LyN::Sound::Insert::kVolume3d) {
-                const LyN::Sound::Volume3d& v = in.volume3d;
-                std::printf("  3D volume: flags %X box size %.3f\n", v.flags, v.boxSize);
-                for (int axis = 0; axis < 3; axis++)
-                    std::printf(
-                        "    axis %d near/mid/far %.3f/%.3f/%.3f rolloff %.3f slope %.5f gain at mid %.5f curve %08X\n",
-                        axis, v.range[axis][0], v.range[axis][1], v.range[axis][2], v.rolloff[axis], v.slope[axis],
-                        v.gainMid[axis], v.curves[axis]);
-            }
-
-            if (in.type == LyN::Sound::Insert::kFilter)
-                std::printf(
-                    "  filter: version %u low %u Hz, words %u/%u/%u, curves %08X/%08X, flags %08X, occlusion floor %u Hz\n",
-                    in.version, in.lowFrequencyCut, in.filterFrequencies[0], in.filterFrequencies[1],
-                    in.filterFrequencies[2], in.curveKey, in.highCurveKey, in.insertFlag, in.occlusionFrequency);
-        }
-
-        for (size_t i = 0; i < set->auxSends.size(); i++) {
-            const auto& send = set->auxSends[i];
-            if (send.present)
-                std::printf("  aux %zu: flags %08X, level %d mB, curve %08X\n", i, send.flags, send.level,
-                            send.curveKey);
-        }
-    }
-
-    if (!inspectMix.empty()) {
-        const u32 key = Host::Tools::findByName(lib, inspectMix, ".smx");
-        const auto mix = key ? system.sceneMixResource(key) : nullptr;
-        if (!mix) {
-            std::fprintf(stderr, "no scene mix %s\n", inspectMix.c_str());
-            return 2;
-        }
-
-        std::printf("mix %08X %s: priority %u, complete %d\n", key, lib.nameOf(key).c_str(), mix->priority,
-                    mix->complete);
-        for (const auto& group : mix->groups) {
-            if (!group.defined) continue;
-            std::printf("  bus %u: %d mB, flags %08X, inserts %zu\n", group.id, group.level, group.flags,
-                        group.inserts.size());
-            for (const auto& in : group.inserts) {
-                std::printf("    insert %u v%u:", in.type, in.version);
-                for (u32 word : in.data) std::printf(" %08X", word);
-                std::printf("\n");
-            }
-        }
-
-        for (size_t i = 0; i < mix->reverb.size(); i++) {
-            const auto& p = mix->reverb[i];
-            if (p.defined && p.type == 3)
-                std::printf("  aux %zu: class 3, no effect (the aux voice is silent)\n", i);
-            else if (p.defined && p.type == 0)
-                std::printf("  aux %zu echo: level %d mB, delay %.3f s, feedback %.3f\n", i, p.echoLevel(),
-                            p.echoDelay(), p.echoFeedback());
-            else if (p.defined)
-                std::printf("  aux %zu reverb: wet %d mB, reflection %u ms, late %u ms, "
-                            "room %.0f Hz %.1f/%.1f dB, decay %.2f s, density %.1f, size %.1f\n",
-                            i, p.wetLevel(), p.reflectionsDelay(), p.words[2] & 0xff, p.roomFilterFreq(),
-                            p.roomFilterMain(), p.roomFilterHF(), p.decayTime(), p.density(), p.roomSize());
-        }
-
-        for (const auto& g : mix->groups) {
-            if (!g.defined) continue;
-            for (size_t i = 0; i < g.auxSends.size(); i++) {
-                const auto& send = g.auxSends[i];
-                if (send.present)
-                    std::printf("  bus %u aux %zu: flags %08X, level %d mB, curve %08X\n", g.id, i, send.flags,
-                                send.level, send.curveKey);
-            }
-        }
-    }
-
-    if (scanUser >= 0) {
-        // Every set's user inserts (types 8..23) on that source: the target (1 volume, 2 pitch,
-        // 3 / 4 the child filters, 5..8 the sends, 9 / 0x11 the high / low-pass frequencies) and
-        // the curve's ends
-        size_t count = 0;
-        for (const auto& archive : lib.archives()) {
-            for (const LyN::BigFile::Entry& e : archive->entries()) {
-                if (e.name.size() < 4 || e.name.substr(e.name.size() - 4) != ".set") continue;
-                auto set = system.set(e.key);
-                if (!set) continue;
-                for (const LyN::Sound::Insert& in : set->inserts) {
-                    if (in.type < 8 || in.type >= 24 || in.userSource() != u32(scanUser)) continue;
-                    count++;
-                    const auto c = system.curve(in.curveKey);
-                    std::printf("%08X %s: type %u target %u flags %08X insert flag %08X curve %08X", e.key,
-                                e.name.c_str(), in.type, in.userTarget(), in.flags, in.insertFlag, in.curveKey);
-                    if (c)
-                        std::printf(" x %.3f..%.3f y %.3f..%.3f", c->minX, c->maxX, c->evaluate(c->minX),
-                                    c->evaluate(c->maxX));
-                    if (const LyN::Sound::Insert* f = set->insert(LyN::Sound::Insert::kFilter))
-                        std::printf(", filter mode %u", f->version >= 4 ? f->filterFrequencies[0] : 0);
-                    else
-                        std::printf(", no filter");
-                    std::printf("\n");
-                }
-            }
-        }
-
-        std::printf("%zu user inserts on source %d\n", count, scanUser);
-        return 0;
-    }
-
-    if (scanEnvironment) {
-        size_t filters = 0, fieldFilters = 0, sends = 0, mixSends = 0;
-        size_t filterModes[4] = {}, lowCurves = 0, highCurves = 0;
-        size_t volumes3d = 0, spherical = 0, perAxis = 0, busLowpasses = 0, overriding = 0;
-        f32 nearest = 1e30f, farthest = 0;
-
-        for (const auto& archive : lib.archives()) {
-            for (const LyN::BigFile::Entry& e : archive->entries()) {
-                if (e.name.size() >= 4 && e.name.substr(e.name.size() - 4) == ".smx") {
-                    auto mix = system.sceneMixResource(e.key);
-                    if (mix)
-                        for (const auto& group : mix->groups) {
-                            if (!group.defined) continue;
-                            if (group.flags & 1) overriding++;
-                            for (const auto& in : group.inserts)
-                                if (in.type == 1) busLowpasses++;
-                            for (const auto& send : group.auxSends)
-                                if (send.present) {
-                                    mixSends++;
-                                    std::printf("mix send %08X %s: bus %u level %d mB flags %08X\n", e.key,
-                                                e.name.c_str(), group.id, send.level, send.flags);
-                                }
-                        }
-                }
-
-                if (e.name.size() < 4 || e.name.substr(e.name.size() - 4) != ".set") continue;
-                auto set = system.set(e.key);
-                if (!set) continue;
-                const LyN::Sound::Insert* filter = set->insert(LyN::Sound::Insert::kFilter);
-                if (const LyN::Sound::Insert* v3 = set->insert(LyN::Sound::Insert::kVolume3d)) {
-                    volumes3d++;
-                    spherical += (v3->volume3d.flags & 1) != 0;
-                    perAxis += (v3->volume3d.flags & 0xE) != 0;
-                    for (int axis = 0; axis < 3; axis++) {
-                        if (!(v3->volume3d.flags & 1) && !(v3->volume3d.flags & (2u << axis))) continue;
-                        if ((v3->volume3d.flags & 1) && axis != 0) continue;
-                        nearest = std::min(nearest, v3->volume3d.range[axis][0]);
-                        farthest = std::max(farthest, v3->volume3d.range[axis][2]);
-                    }
-                }
-
-                const bool hasSend = std::any_of(set->auxSends.begin(), set->auxSends.end(),
-                                                 [](const auto& send) { return send.present; });
-                if (filter) {
-                    filters++;
-                    if (filter->filterFrequencies[0] < 4) filterModes[filter->filterFrequencies[0]]++;
-                    if (filter->curveKey) {
-                        lowCurves++;
-                        if (lowCurves <= 5)
-                            std::printf("distance-filter example %08X %s: curve %08X, type %u\n", e.key, e.name.c_str(),
-                                        filter->curveKey, filter->filterFrequencies[0]);
-                    }
-
-                    if (filter->highCurveKey) highCurves++;
-                }
-
-                if (filter && (filter->insertFlag & 0x80000000u)) fieldFilters++;
-                if (hasSend) sends++;
-                if (set->group == 30 && !set->loops()) std::printf("masking one-shot %08X %s\n", e.key, e.name.c_str());
-                if ((filter && ((filter->insertFlag & 0x80000000u) || filter->lowFrequencyCut != 20000 ||
-                                filter->filterFrequencies[2] != 50)) ||
-                    hasSend)
-                    std::printf("environment %08X %s: filter %u/%u Hz flags %08X, aux0 %d mB\n", e.key, e.name.c_str(),
-                                filter ? filter->lowFrequencyCut : 20000, filter ? filter->filterFrequencies[2] : 50,
-                                filter ? filter->insertFlag : 0,
-                                set->auxSends[0].present ? set->auxSends[0].level : -10000);
-            }
-        }
-
-        std::printf("environment totals: %zu filters, %zu field filters, %zu set sends, %zu mix sends\n", filters,
-                    fieldFilters, sends, mixSends);
-        std::printf("filter modes: %zu/%zu/%zu/%zu; curves low/high %zu/%zu\n", filterModes[0], filterModes[1],
-                    filterModes[2], filterModes[3], lowCurves, highCurves);
-        std::printf(
-            "distance: %zu volume inserts (%zu spherical, %zu per-axis), near minimum %.2f m, far maximum %.2f m; "
-            "%zu group low-passes, %zu overriding group definitions\n",
-            volumes3d, spherical, perAxis, nearest, farthest, busLowpasses, overriding);
-
-        return 0;
-    }
-
-    if (scanLocalizers) {
-        // The kits' localizers (mu_LocalizerMode, 0x80B8B0): which kits are not placed at their object
-        std::map<u32, std::set<u32>> kitsByMode;
-        std::map<u32, std::map<u32, size_t>> zoneRanges;  // +0x40 by mode
-        for (const auto& archive : lib.archives())
-            for (const LyN::BigFile::Entry& e : archive->entries()) {
-                if (e.name.size() < 4 || e.name.substr(e.name.size() - 4) != ".skm") continue;
-                if (auto bytes = lib.read(e.key)) {
-                    try {
-                        const LyN::Sound::SoundKit k =
-                            LyN::Sound::parseSoundKit(LyN::Resource::Resource(std::move(*bytes)));
-                        if (k.mode() == LyN::Sound::SoundKit::kNone && !k.complete) continue;
-                        kitsByMode[k.localizerMode].insert(e.key);
-                        if (k.localizerMode == 1 && k.localizerZone != 0xFFFFFFFFu)
-                            std::printf("kit %08X %s: mode 1 with the zone %u\n", e.key, e.name.c_str(),
-                                        k.localizerZone);
-                        if (k.localizerMode == 2 || k.localizerMode == 1)
-                            zoneRanges[k.localizerMode][k.localizerRange]++;
-                        if (k.localizerMode >= 3)
-                            std::printf(
-                                "kit %08X %s: localizer mode %u flag %u, %u localizers (%zu, %zu per channel), play mode %u\n",
-                                e.key, e.name.c_str(), k.localizerMode, k.localizerFlag, k.localizerCount,
-                                k.localizers.size(), k.channelLocalizers.size(), k.mode());
-                    } catch (const std::exception& ex) {
-                        std::fprintf(stderr, "kit %08X: %s\n", e.key, ex.what());
-                    }
-                }
-            }
-        for (const auto& [mode, keys] : kitsByMode) std::printf("localizer mode %u: %zu kits\n", mode, keys.size());
-        for (const auto& [mode, ranges] : zoneRanges)
-            for (const auto& [range, count] : ranges)
-                std::printf("mode %u: +0x40 = %u in %zu kits\n", mode, range, count);
-
-        return 0;
-    }
-
-    if (scanFields) {
-        for (const auto& archive : lib.archives())
-            for (const LyN::BigFile::Entry& e : archive->entries()) {
-                if (e.name.size() < 4 || e.name.substr(e.name.size() - 4) != ".snf") continue;
-                if (auto bytes = lib.read(e.key)) {
-                    try {
-                        const LyN::Sound::SoundField field =
-                            LyN::Sound::parseSoundField(LyN::Resource::Resource(std::move(*bytes)));
-                        std::printf("field %08X %s: flags %u, layer areas %zu/%zu\n", e.key, e.name.c_str(),
-                                    field.flags, field.layers[0].areas.size(), field.layers[1].areas.size());
-
-                        // the binds' shape classes (m_loadedBindType, 0x835C40); -1: a shared slot, no shape of its own
-                        for (int l = 0; l < 2; l++) {
-                            std::map<u32, u32> types;
-                            for (const LyN::Sound::SoundField::Bind& b : field.layers[l].binds)
-                                types[b.hasShape ? b.type : 0xFFFFu]++;
-                            for (const auto& [type, count] : types)
-                                std::printf("  layer %d: %u binds of shape type %d\n", l, count,
-                                            type == 0xFFFFu ? -1 : int(type));
-                        }
-                    } catch (const std::exception& ex) {
-                        std::fprintf(stderr, "field %08X: %s\n", e.key, ex.what());
-                    }
-                }
-            }
-
-        return 0;
-    }
-
-    if (!waveKey.empty()) {
-        const u32 key = u32(std::strtoul(waveKey.c_str(), nullptr, 16));
-        const LyN::Sound::WaveFormat* f = system.waveFormat(key);
-        auto bytes = lib.read(key);
-
-        if (!f || !bytes) {
-            std::fprintf(stderr, "no wave %08X\n", key);
-            return 1;
-        }
-
-        std::printf("%08X %s: format %u, %u ch, %u Hz, %u frames (%.2f s), LySE %#x, %zu cues\n", key,
-                    lib.nameOf(key).c_str(), f->formatTag, f->channels, f->sampleRate, f->frames(),
-                    f->sampleRate ? f->frames() / f64(f->sampleRate) : 0.0, f->lyseValue, f->cues.size());
-        std::vector<i16> pcm(f->dataSize / 2);
-        std::memcpy(pcm.data(), bytes->data() + f->dataOffset, pcm.size() * 2);
-        Host::Tools::writeWav(wavePath, pcm, f->channels, f->sampleRate);
-
-        return 0;
-    }
-
-    if (!wog.empty()) {
-        char* end = nullptr;
-        u32 key = u32(std::strtoul(wog.c_str(), &end, 16));
-        if (!(end && *end == 0 && lib.find(key))) key = Host::Tools::findByName(lib, wog, ".wog");
+        u32 key = u32(std::strtoul(worldGroupArg.c_str(), &end, 16));
+        if (!(end && *end == 0 && library.find(key))) key = Host::Tools::findByName(library, worldGroupArg, ".wog");
         if (!key) {
-            std::fprintf(stderr, "no world group %s\n", wog.c_str());
+            std::fprintf(stderr, "no world group %s\n", worldGroupArg.c_str());
             return 2;
         }
 
-        auto found = LyN::World::worldsToLoad(lib, key);
+        auto found = LyN::World::worldsToLoad(library, key);
         worlds.insert(worlds.end(), found.begin(), found.end());
     }
 
     // The world-render probe can use the same SLib globals as --kit. WeatherManager
     // writes 0x9B/0x9C (global parameters 5/6) each frame (DLL 0x102BB140).
-    for (const std::string& a : item.globals) {
-        u32 n = 0;
-        f32 v = 0;
-        if (!Host::Tools::parsePair(a, n, v) || !system.setParam(0, LyN::Sound::System::kGlobalParamId + n, v)) {
-            std::fprintf(stderr, "bad --global %s\n", a.c_str());
+    for (const std::string& globalArg : item.globals) {
+        u32 parameter = 0;
+        f32 value = 0;
+        if (!Host::Tools::parsePair(globalArg, parameter, value) ||
+            !system.setParam(0, LyN::Sound::System::kGlobalParamId + parameter, value)) {
+            std::fprintf(stderr, "bad --global %s\n", globalArg.c_str());
             return 2;
         }
 
-        std::printf("global %u = %g\n", n, v);
+        std::printf("global %u = %g\n", parameter, value);
     }
 
-    LyN::K3D::Assets assets(lib);
+    LyN::K3D::Assets assets(library);
     LyN::K3D::Scene scene = LyN::K3D::buildScene(assets, worlds);
     std::printf("%zu objects, %zu with sound components\n", scene.objectCount, scene.soundObjects.size());
     LyN::Sound::SoundWorld world(system, scene);
-    world.setSourceOnly(sourceOnly);
+    world.setSourceOnly(render.sourceOnly);
 
     // Diagnostic snapshots use the same instance/fade path as sound-field room mixes.
-    for (const std::string& entry : snapshots) {
+    for (const std::string& entry : snapshotArgs) {
         const auto comma = entry.find_last_of(',');
         const std::string name = entry.substr(0, comma);
         const f32 weight = comma == std::string::npos ? 1.0f : std::strtof(entry.c_str() + comma + 1, nullptr);
-        const u32 key = Host::Tools::findByName(lib, name, ".smx");
+        const u32 key = Host::Tools::findByName(library, name, ".smx");
 
         if (!key) {
             std::fprintf(stderr, "no snapshot %s\n", name.c_str());
@@ -706,139 +1060,12 @@ int main(int argc, char** argv) {
     }
 
     if (probeFields) {
-        for (const Gear::Vec3& p : Host::Tools::parsePath(pathArg)) {
-            LyN::Sound::Listener probe;
-            probe.position = p;
-            world.update(1.0f / 60.0f, probe);
-            std::printf("probe %.2f,%.2f,%.2f: %s\n", p.x, p.y, p.z, world.status().c_str());
-            for (const auto& r : world.report()) {
-                if (r.state == 0) continue;
-                if (r.state == 1)
-                    std::printf("  %s L%u state 1: %s\n", r.field.c_str(), r.layer, r.area.c_str());
-                else
-                    std::printf(
-                        "  %s L%u state %d: bind %s, %s / %s, progression %.4f, open %.2f, volumes %d / %d mB\n",
-                        r.field.c_str(), r.layer, r.state, r.bind.c_str(), r.side0.c_str(), r.side1.c_str(),
-                        r.progression, r.open, r.volume0, r.volume1);
-            }
-
-            for (const std::string& line : world.candidates()) std::printf("  candidate %s\n", line.c_str());
-            for (const std::string& line : world.activeSources()) std::printf("  source %s\n", line.c_str());
-        }
+        probeFieldsAlongPath(world, render.pathArg);
 
         return 0;
     }
 
-    if (renderPath.empty()) return 0;
-    LyN::Sound::PropagationWorld propagationWorld(lib, scene, worlds);
-    system.setPropagationInterfaces(&propagationWorld.physics(), &propagationWorld.navigation());
+    if (render.renderPath.empty()) return 0;
 
-    LyN::Sound::Listener listener;
-    listener.position = scene.focus;
-    f32 yaw = 0;
-    if (!cameraArg.empty()) {
-        std::sscanf(cameraArg.c_str(), "%f,%f,%f,%f", &listener.position.x, &listener.position.y, &listener.position.z,
-                    &yaw);
-    }
-
-    const std::vector<Gear::Vec3> path = Host::Tools::parsePath(pathArg);
-    const u32 rate = system.outputRate();
-    const u32 block = rate / 60;  // one game frame
-    const u32 blocks = u32(seconds * 60);
-    std::vector<std::string> lastSources;
-    std::vector<f32> mix(size_t(block) * 2);
-    std::vector<i16> out;
-
-    out.reserve(size_t(blocks) * block * 2);
-    f64 sum2 = 0, peak = 0;
-    LyN::Sound::System::InstanceId sourceId = 0;
-    bool sourceCut = false;
-    LyN::Sound::PlayParams sourceParams;
-
-    if (!sourceSet.empty()) {
-        const u32 key = setKey(sourceSet);
-        sourceParams.positioned = !source2d;
-        if ((!source2d && std::sscanf(sourceArg.c_str(), "%f,%f,%f", &sourceParams.position.x, &sourceParams.position.y,
-                                      &sourceParams.position.z) != 3) ||
-            !key) {
-            std::fprintf(stderr, "--source-set requires a valid set and, unless --source-2d is used, --source x,y,z\n");
-            return 2;
-        }
-
-        sourceId = system.play(key, u32(LyN::Sound::SlibType::Set), sourceParams);
-        std::printf("source %08X %s at %.2f,%.2f,%.2f -> instance %u\n", key, lib.nameOf(key).c_str(),
-                    sourceParams.position.x, sourceParams.position.y, sourceParams.position.z, sourceId);
-    }
-
-    for (u32 b = 0; b < blocks; b++) {
-        if (sourceId && !sourceCut && stopSourceAt >= 0 && f32(b) / 60.0f >= stopSourceAt) {
-            system.setVolume(sourceId, LyN::Sound::kSilence);  // isolate the room's decay from the source
-            sourceCut = true;
-        }
-
-        if (path.size() >= 2) {
-            const f32 t = f32(b) / f32(std::max(1u, blocks - 1)) * f32(path.size() - 1);
-            const size_t i = std::min(size_t(t), path.size() - 2);
-            const f32 u = t - f32(i);
-
-            listener.position = path[i] + (path[i + 1] - path[i]) * u;
-            const Gear::Vec3 d = path[i + 1] - path[i];
-            if (Gear::length(d) > 1e-4f) yaw = std::atan2(d.y, d.x) * 180.0f / 3.14159265f;
-        }
-
-        const f32 yr = yaw * 3.14159265f / 180.0f;
-        listener.forward = {std::cos(yr), std::sin(yr), 0};
-        world.update(1.0f / 60.0f, listener);
-        if (probeSources) {
-            const auto now = world.activeSources();
-            if (now != lastSources) {
-                std::printf("t %.2f s  ambient sources %zu\n", (b + 1) / 60.0f, now.size());
-                for (const std::string& s : now) std::printf("  ambient source %s\n", s.c_str());
-                lastSources = now;
-            }
-        }
-
-        system.render(mix.data(), block);
-        for (f32 s : mix) {
-            sum2 += f64(s) * s;
-            peak = std::max(peak, f64(std::fabs(s)));
-            out.push_back(i16(std::clamp(s, -1.0f, 1.0f) * 32767.0f));
-        }
-
-        const std::string st = world.status();
-        if ((b + 1) % 15 == 0) {
-            if (probeReverb) {
-                const auto& p = system.reverbPreset();
-                std::printf("  reverb: active %d wet %d reflection %u late %u decay %.4f\n", p.defined, p.wetLevel(),
-                            p.reflectionsDelay(), p.words[2] & 255, p.decayTime());
-                for (u32 bus : {2u, 16u, 30u, 35u}) {
-                    const auto send = system.reverbSend(bus);
-                    std::printf("  reverb bus %u: present %d flags %X level %d\n", bus, send.present, send.flags,
-                                send.level);
-                }
-            }
-
-            f64 rms = 0;
-            for (f32 s : mix) rms += f64(s) * s;
-            rms = std::sqrt(rms / mix.size());
-            std::printf(
-                "t %5.2f s  pos %7.2f %7.2f %6.2f  %2zu instances %2zu voices %zu streams  block rms %6.1f dB  %s\n",
-                (b + 1) / 60.0, listener.position.x, listener.position.y, listener.position.z, system.instanceCount(),
-                system.voiceCount(), system.streamCount(), rms > 0 ? 20 * std::log10(rms) : -999.0, st.c_str());
-            if (sourceId)
-                for (const auto& v : system.voices(sourceId)) {
-                    std::printf("  source voice %s: level %d mB, bus %u", lib.nameOf(v.waveKey).c_str(), v.level,
-                                v.bus);
-                    if (probePropagation) std::printf(", low-pass %u Hz", v.lowpass);
-                    std::printf("\n");
-                }
-        }
-    }
-
-    const f64 rms = std::sqrt(sum2 / std::max<size_t>(1, out.size()));
-    std::printf("rendered %.1f s: rms %.1f dBFS, peak %.1f dBFS -> %s\n", seconds,
-                rms > 0 ? 20 * std::log10(rms) : -999.0, peak > 0 ? 20 * std::log10(peak) : -999.0, renderPath.c_str());
-    Host::Tools::writeWav(renderPath, out, 2, rate);
-
-    return 0;
+    return renderWorld(library, system, scene, worlds, world, render);
 }

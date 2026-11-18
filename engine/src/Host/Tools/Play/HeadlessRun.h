@@ -8,27 +8,31 @@
 namespace Host::Tools {
 
 struct HeadlessRun : HeadlessOptions {
+    // The whole run (HeadlessRun.cpp): the setup, the frame loop and the --sound-wav file. Returns the exit code.
     int execute(int argc, char** argv);
 
-    // What a run holds: the objects execute makes (they can't be default-constructed, so they stay its locals), which the
-    // steps below reach through these. sound_ and soundWorld_ point at the unique_ptrs, as the level change replaces the
-    // sound world they hold.
+    // What a run holds: the objects execute makes (they can't be default-constructed, so they stay its locals),
+    // which the steps below reach through these. sound_ and soundWorld_ point at the unique_ptrs, as the level change
+    // replaces the sound world they hold. A step starts with a prologue of references to these under the names the
+    // old headlessMain used (`LyN::BigFile::Library& library = *library_;`, `const f32& dt = dt_;`): dt is a
+    // reference on purpose, a copy changes the compiled float code.
     LyN::BigFile::Library* library_ = nullptr;
     PlayerSession* player_ = nullptr;
     std::unique_ptr<LyN::Sound::System>* sound_ = nullptr;
     std::unique_ptr<LyN::Sound::SoundWorld>* soundWorld_ = nullptr;
-    f32 dt_ = 0;
+    f32 dt_ = 0;  // the frame time the run's frames and rows are timed with (1 / --fps)
 
-    u32 frame = 0;
+    u32 frame = 0;  // the script's frame being run (the rows' number)
     u32 hudFrame = 0;  // the frame being run, as the --hud and --rumble lines number it (0: the start)
 
     // The front-end probe mode: --front-end-input and the --front-end-* probes (HeadlessFrontEnd.cpp)
     int frontEndProbeRun();
 
-    // The game flow's text: --flow, --seq, --missions, --dialogs, --scanner, --minimap, --drops, --ressources and --music
-    // (HeadlessFlowLog.cpp)
+    // The game flow's text: --flow, --seq, --missions, --dialogs, --scanner, --minimap, --drops, --ressources and
+    // --music (HeadlessFlowLog.cpp)
     std::string flowText(const FlowEvent& e);
 
+    // --music: the music system's state, current and next entry and their sound instances, as last printed
     struct MusicSeen {
         i32 state = -1, current = -2, next = -2;
         LyN::Sound::System::InstanceId currSound = 0, nextSound = 0, xtraSound = 0;
@@ -36,7 +40,7 @@ struct HeadlessRun : HeadlessOptions {
 
     MusicSeen musicSeen;
     void musicCheck(u32 frame, bool row);
-    std::set<std::string> musicLines, musicLinesBefore;
+    std::set<std::string> musicLines, musicLinesBefore;  // the lines printed in this frame and in the one before
     bool musicRepeat(const FlowEvent& e, const std::string& t);
     void musicFrameEnd();
     void printFlow(i32 frame);
@@ -138,7 +142,8 @@ struct HeadlessRun : HeadlessOptions {
     void armsCheck(u32 f);
     void survivorVisualsCheck(u32 f);  // --survivor-visuals
 
-    // The zombies, their corpses and ragdolls (HeadlessZombieLog.cpp): --zombies shows the spawners as the last frame left them
+    // The zombies, their corpses and ragdolls (HeadlessZombieLog.cpp): --zombies shows the spawners as the last frame
+    // left them
     std::vector<ZombieState> lastZombies;
     std::set<OBJ*> omniscientDone;  // --omniscient
     std::string objName(OBJ* o);
@@ -159,7 +164,6 @@ struct HeadlessRun : HeadlessOptions {
     void goreCheck(u32 f);
     std::map<std::tuple<u32, u32, u32, u32>, std::pair<u32, i32>> projections;
     void projectionsCheck(u32 f);
-
 
     // The test switches that act at a frame (HeadlessScriptedActions.cpp)
     void scriptedActions();

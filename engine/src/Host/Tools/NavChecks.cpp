@@ -1,5 +1,14 @@
+// NavChecks: the two checks of zd_nav that need no level.
+//
+//   edgeGoldenCheck (--edge-golden-check <file>): the geometry kernels of the segment links (Pilot/EdgeLinkBuilder.h
+//   and Pilot/Geometry.h) against the words ZOMBI.exe's own code made of the same inputs, case by case, to the bit
+//   (the file is tools/pilot_edge_golden.txt, made by tools/pilot_edge_golden.py).
+//   nmobCheck (--nmob-delay-check): the NMOB's delayed placement (NavigationModifier::DelayedPlacement): when a
+//   moved mobile obstacle is placed again, by the checks' time and error thresholds, and how a reset restarts them.
+//
+// Specified by docs/formats/nav.md 3.
+// Was: nav_edge_check.h / nav_edge_check.cpp, nav_nmob_check.h / nav_nmob_check.cpp.
 #include "Tools/NavChecks.h"
-
 
 #include <cstdio>
 #include <cstdlib>
@@ -14,43 +23,57 @@
 #include "Pilot/Geometry.h"
 #include "NavigationModifier/NavModifier.h"
 
-// NavChecks (source): see the parts below.
-// Folded together in wave 6b from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   nav_edge_check.cpp            (no class of its own)
-//   nav_nmob_check.cpp            (no class of its own)
-
 namespace Host::Tools {
 
 namespace {
 
 using LyN::Pilot::Vec4;
 
-f32 fromBits(u32 b) {
-    f32 f;
-    std::memcpy(&f, &b, sizeof f);
-    return f;
+// The golden file writes every float as the hex of its bits
+constexpr int kBaseHex = 16;
+
+// A vector is four floats (x y z w): the words of an input are laid out in steps of four
+constexpr size_t kVectorWords = 4;
+
+// The magnitude bits of a float (all but the sign)
+constexpr u32 kMagnitudeMask = 0x7FFFFFFF;
+
+// The mismatches a run prints before it only counts
+constexpr size_t kMaxMismatchesPrinted = 12;
+
+f32 floatOfBits(u32 bits) {
+    f32 value;
+    std::memcpy(&value, &bits, sizeof value);
+    return value;
 }
 
-u32 toBits(f32 f) {
-    u32 b;
-    std::memcpy(&b, &f, sizeof b);
-    return b;
+u32 bitsOfFloat(f32 value) {
+    u32 bits;
+    std::memcpy(&bits, &value, sizeof bits);
+    return bits;
 }
 
-Vec4 vec(const std::vector<u32>& w, size_t at) {
-    return {fromBits(w[at]), fromBits(w[at + 1]), fromBits(w[at + 2]), fromBits(w[at + 3])};
+// The vector of the four words at words[at]
+Vec4 readVec4(const std::vector<u32>& words, size_t at) {
+    return {floatOfBits(words[at]), floatOfBits(words[at + 1]), floatOfBits(words[at + 2]), floatOfBits(words[at + 3])};
 }
 
-void put(std::vector<u32>* out, const Vec4& v) {
-    for (f32 f : {v.x, v.y, v.z, v.w}) out->push_back(toBits(f));
+// The four words of a vector, appended to `out`
+void appendVec4(std::vector<u32>* out, const Vec4& vector) {
+    for (f32 component : {vector.x, vector.y, vector.z, vector.w}) out->push_back(bitsOfFloat(component));
 }
 
 // a zero's sign is not compared (the exe's SSE code and the engine's can disagree on it)
-bool same(u32 a, u32 b) { return a == b || ((a & 0x7FFFFFFF) == 0 && (b & 0x7FFFFFFF) == 0); }
+bool sameWord(u32 left, u32 right) {
+    return left == right || ((left & kMagnitudeMask) == 0 && (right & kMagnitudeMask) == 0);
+}
 
 }  // namespace
 
+// A line of the file: `<routine> <number of input words> <the words> <number of expected words> <the words>`, all in
+// hex. The routines: tri (pointInTriangle), isx (segmentIntersectXY), cls (closestOnSegment), cov (segmentCovers), ovl
+// (segmentsOverlap), clip (clipEdges), sat (boxMeetsTriangle), box (segmentBox). Prints the mismatches (the first 12),
+// a count of cases per routine and the totals.
 int edgeGoldenCheck(const char* path) {
     std::ifstream in(path);
     if (!in) {
@@ -59,121 +82,156 @@ int edgeGoldenCheck(const char* path) {
     }
 
     std::string line;
-    size_t cases = 0, bad = 0;
+    size_t cases = 0;
+    size_t mismatches = 0;
     std::vector<std::string> routines;
-    std::vector<size_t> counts;
+    std::vector<size_t> caseCounts;
     while (std::getline(in, line)) {
-        std::istringstream ss(line);
+        std::istringstream fields(line);
         std::string name;
-        size_t nIn = 0, nOut = 0;
+        size_t inputCount = 0;
+        size_t expectedCount = 0;
 
-        ss >> name >> nIn;
-        std::vector<u32> w(nIn), want;
-        for (u32& x : w) {
-            std::string t;
-            ss >> t;
-            x = u32(std::strtoul(t.c_str(), nullptr, 16));
+        fields >> name >> inputCount;
+        std::vector<u32> input(inputCount), expected;
+        for (u32& word : input) {
+            std::string field;
+            fields >> field;
+            word = u32(std::strtoul(field.c_str(), nullptr, kBaseHex));
         }
 
-        ss >> nOut;
-        want.resize(nOut);
-        for (u32& x : want) {
-            std::string t;
-            ss >> t;
-            x = u32(std::strtoul(t.c_str(), nullptr, 16));
+        fields >> expectedCount;
+        expected.resize(expectedCount);
+        for (u32& word : expected) {
+            std::string field;
+            fields >> field;
+            word = u32(std::strtoul(field.c_str(), nullptr, kBaseHex));
         }
 
         std::vector<u32> got;
         if (name == "tri") {
-            got.push_back(LyN::Pilot::pointInTriangle(vec(w, 0), vec(w, 4), vec(w, 8), vec(w, 12), fromBits(w[16])));
+            // input: the triangle's three vertices, the point (four words each), the tolerance
+            got.push_back(LyN::Pilot::pointInTriangle(
+                readVec4(input, 0), readVec4(input, kVectorWords), readVec4(input, 2 * kVectorWords),
+                readVec4(input, 3 * kVectorWords), floatOfBits(input[4 * kVectorWords])));
         } else if (name == "isx") {
-            Vec4 p;
-            const bool r = LyN::Pilot::segmentIntersectXY(vec(w, 0), vec(w, 4), vec(w, 8), vec(w, 12), &p);
-            got.push_back(r);
-            put(&got, r ? p : vec(want, 1));  // (the exe leaves the point alone when they don't cross)
+            // input: the ends of segment AB, the ends of segment CD
+            Vec4 crossing;
+            const bool crossed = LyN::Pilot::segmentIntersectXY(readVec4(input, 0), readVec4(input, kVectorWords),
+                                                                readVec4(input, 2 * kVectorWords),
+                                                                readVec4(input, 3 * kVectorWords), &crossing);
+
+            got.push_back(crossed);
+
+            // (the exe leaves the point alone when they don't cross)
+            appendVec4(&got, crossed ? crossing : readVec4(expected, 1));
         } else if (name == "cls") {
-            Vec4 p;
-            f32 t = 0;
-            const f32 d2 = LyN::Pilot::closestOnSegment(vec(w, 0), vec(w, 4), vec(w, 8), &p, &t);
+            // input: the point, the segment's start and end
+            Vec4 closest;
+            f32 along = 0;
+            const f32 distanceSquared = LyN::Pilot::closestOnSegment(
+                readVec4(input, 0), readVec4(input, kVectorWords), readVec4(input, 2 * kVectorWords), &closest, &along);
 
-            got.push_back(toBits(d2));
-            put(&got, p);
-            got.push_back(toBits(t));
+            got.push_back(bitsOfFloat(distanceSquared));
+            appendVec4(&got, closest);
+            got.push_back(bitsOfFloat(along));
         } else if (name == "cov") {
-            u8 count = u8(w[12]);
-            Vec4 last = vec(w, 13);
-            const bool r = LyN::Pilot::segmentCovers(vec(w, 0), vec(w, 4), vec(w, 8), &count, &last, fromBits(w[17]));
+            // input: the segment's start and end, the point, the count so far, the last point, the length
+            u8 count = u8(input[3 * kVectorWords]);
+            Vec4 last = readVec4(input, 3 * kVectorWords + 1);
+            const bool covers = LyN::Pilot::segmentCovers(readVec4(input, 0), readVec4(input, kVectorWords),
+                                                          readVec4(input, 2 * kVectorWords), &count, &last,
+                                                          floatOfBits(input[4 * kVectorWords + 1]));
 
-            got.push_back(r);
+            got.push_back(covers);
             got.push_back(count);
-            put(&got, last);
+            appendVec4(&got, last);
         } else if (name == "ovl") {
-            got.push_back(LyN::Pilot::segmentsOverlap(vec(w, 0), vec(w, 4), vec(w, 8), vec(w, 12), fromBits(w[16]),
-                                                      fromBits(w[17])));
+            // input: the segment's start and end, the edge's start and end, the length, the edge's length
+            got.push_back(LyN::Pilot::segmentsOverlap(
+                readVec4(input, 0), readVec4(input, kVectorWords), readVec4(input, 2 * kVectorWords),
+                readVec4(input, 3 * kVectorWords), floatOfBits(input[4 * kVectorWords]),
+                floatOfBits(input[4 * kVectorWords + 1])));
         } else if (name == "clip") {
-            const Vec4 v[3] = {vec(w, 13), vec(w, 17), vec(w, 21)};
-            u8 count = u8(w[25]);
-            Vec4 pts[2] = {vec(w, 26), vec(w, 30)};
-            const bool r = LyN::Pilot::clipEdges(vec(w, 0), vec(w, 4), vec(w, 8), fromBits(w[12]), v, &count, pts);
+            // input: the segment's start and end, its direction, its length, the triangle's three vertices,
+            // the count so far, the two points held
+            const Vec4 vertices[3] = {readVec4(input, 3 * kVectorWords + 1), readVec4(input, 4 * kVectorWords + 1),
+                                      readVec4(input, 5 * kVectorWords + 1)};
+            u8 count = u8(input[6 * kVectorWords + 1]);
+            Vec4 points[2] = {readVec4(input, 6 * kVectorWords + 2), readVec4(input, 7 * kVectorWords + 2)};
+            const bool clipped = LyN::Pilot::clipEdges(readVec4(input, 0), readVec4(input, kVectorWords),
+                                                       readVec4(input, 2 * kVectorWords),
+                                                       floatOfBits(input[3 * kVectorWords]), vertices, &count, points);
 
-            got.push_back(r);
+            got.push_back(clipped);
             got.push_back(count);
-            put(&got, pts[0]);
-            put(&got, pts[1]);
+            appendVec4(&got, points[0]);
+            appendVec4(&got, points[1]);
         } else if (name == "sat") {
-            LyN::Pilot::BoxQuery q;
-            q.centre = vec(w, 0);
-            for (int i = 0; i < 3; i++) q.axis[i] = vec(w, size_t(4 + 4 * i));
-            q.half = vec(w, 16);
-            got.push_back(LyN::Pilot::boxMeetsTriangle(q, vec(w, 20), vec(w, 24), vec(w, 28)));
+            // input: the box (centre, three axes, half extents), the triangle's three corners
+            LyN::Pilot::BoxQuery box;
+            box.centre = readVec4(input, 0);
+            for (int i = 0; i < 3; i++) box.axis[i] = readVec4(input, size_t(kVectorWords + kVectorWords * i));
+            box.half = readVec4(input, 4 * kVectorWords);
+            got.push_back(LyN::Pilot::boxMeetsTriangle(box, readVec4(input, 5 * kVectorWords),
+                                                       readVec4(input, 6 * kVectorWords),
+                                                       readVec4(input, 7 * kVectorWords)));
         } else if (name == "box") {
-            LyN::Pilot::BoxQuery q;
-            LyN::Pilot::segmentBox(vec(w, 0), vec(w, 4), fromBits(w[8]), fromBits(w[9]), &q);
-            put(&got, q.centre);
-            for (int i = 0; i < 3; i++) put(&got, q.axis[i]);
-            put(&got, q.half);
+            // input: the start, the direction, the length, the radius; the answer is the box about the segment
+            LyN::Pilot::BoxQuery box;
+            LyN::Pilot::segmentBox(readVec4(input, 0), readVec4(input, kVectorWords),
+                                   floatOfBits(input[2 * kVectorWords]), floatOfBits(input[2 * kVectorWords + 1]),
+                                   &box);
+            appendVec4(&got, box.centre);
+            for (int i = 0; i < 3; i++) appendVec4(&got, box.axis[i]);
+            appendVec4(&got, box.half);
         } else {
             continue;
         }
 
         cases++;
-        bool ok = got.size() == want.size();
-        for (size_t i = 0; ok && i < got.size(); i++) ok = same(got[i], want[i]);
-        size_t k = 0;
-        for (; k < routines.size(); k++)
-            if (routines[k] == name) break;
-        if (k == routines.size()) {
+        bool matches = got.size() == expected.size();
+        for (size_t i = 0; matches && i < got.size(); i++) matches = sameWord(got[i], expected[i]);
+        size_t routineIndex = 0;
+        for (; routineIndex < routines.size(); routineIndex++)
+            if (routines[routineIndex] == name) break;
+        if (routineIndex == routines.size()) {
             routines.push_back(name);
-            counts.push_back(0);
+            caseCounts.push_back(0);
         }
 
-        counts[k]++;
-        if (!ok) {
-            bad++;
-            if (bad <= 12) {
+        caseCounts[routineIndex]++;
+        if (!matches) {
+            mismatches++;
+            if (mismatches <= kMaxMismatchesPrinted) {
                 std::printf("MISMATCH %s:", name.c_str());
-                for (size_t i = 0; i < got.size() && i < want.size(); i++)
-                    if (!same(got[i], want[i])) std::printf(" [%zu] got %08X want %08X", i, got[i], want[i]);
+                for (size_t i = 0; i < got.size() && i < expected.size(); i++)
+                    if (!sameWord(got[i], expected[i]))
+                        std::printf(" [%zu] got %08X want %08X", i, got[i], expected[i]);
                 std::printf("\n");
             }
         }
     }
 
-    for (size_t k = 0; k < routines.size(); k++) std::printf("%-4s %zu cases\n", routines[k].c_str(), counts[k]);
-    std::printf("%zu cases, %zu differ\n", cases, bad);
-    return bad ? 1 : 0;
+    for (size_t routineIndex = 0; routineIndex < routines.size(); routineIndex++)
+        std::printf("%-4s %zu cases\n", routines[routineIndex].c_str(), caseCounts[routineIndex]);
+    std::printf("%zu cases, %zu differ\n", cases, mismatches);
+    return mismatches ? 1 : 0;
 }
 
+// Drives a DelayedPlacement with the tuning of a test NMOB (checks at least 0.125 s apart, an error over 0.5 to
+// publish, a placement at least 1 s after the last) through a few moves of its frame and the times they are asked at;
+// every step says whether a placement is due (`wanted`).
 int nmobCheck() {
     LyN::NavigationModifier::Nmob tuning;
     tuning.minimumDelayToCheck = 0.125f;
     tuning.maxAllowedError = 0.5f;
     tuning.minimumDelayToApply = 1;
-    LyN::NavigationModifier::DelayedPlacement state;
+    LyN::NavigationModifier::DelayedPlacement placement;
     Gear::Mat4 frame;
-    state.reset(frame);
+    placement.reset(frame);
     auto expect = [&](f32 time, bool wanted) {
-        const bool actual = state.take(frame, time, tuning);
+        const bool actual = placement.take(frame, time, tuning);
         if (actual != wanted) std::fprintf(stderr, "NMOB at %.3f: placement %d, expected %d\n", time, actual, wanted);
         return actual == wanted;
     };
@@ -186,7 +244,7 @@ int nmobCheck() {
 
     frame.at(0, 3) = 1.5f;
     if (!expect(1.375f, false) || !expect(1.5f, true)) return 1;
-    if (state.frame().at(0, 3) != 1.5f) return 1;
+    if (placement.frame().at(0, 3) != 1.5f) return 1;
     std::puts("ok  NMOB error above the threshold publishes the new frame on the next eligible check");
 
     if (!expect(2.75f, false)) return 1;
@@ -196,7 +254,7 @@ int nmobCheck() {
 
     frame.at(0, 0) = -1;
     if (!expect(4.25f, true)) return 1;
-    state.reset(frame);
+    placement.reset(frame);
     frame.at(2, 3) = 2;
     if (!expect(0.125f, false) || !expect(0.25f, true)) return 1;
     std::puts("ok  NMOB checks basis changes too; reinit resets both clocks");

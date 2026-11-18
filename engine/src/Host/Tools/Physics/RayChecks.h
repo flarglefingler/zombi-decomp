@@ -1,10 +1,9 @@
 #pragma once
 
-// RayChecks (header): see the parts below.
-// Folded together in wave 6b from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   geo_ray_check.h               (no class of its own)
-//   reaper_check.h                (no class of its own)
+// RayChecks (header): the two golden checks of zd_physics that run the engine's ray cast and mesh reaper against the
+// exe's own answers (written by tools/geo_ray_golden.py and tools/reaper_golden.py; the exe's code runs under an x86
+// emulator, outside the repository). Each part keeps its own comments, addresses and markers.
+// Was: geo_ray_check.h, reaper_check.h.
 
 namespace Host::Tools {
 

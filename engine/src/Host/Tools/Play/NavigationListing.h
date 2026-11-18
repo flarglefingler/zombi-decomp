@@ -7,5 +7,9 @@ class Implementation;
 }
 
 namespace Host::Tools {
-void navigationListing(LyN::Navigation::Implementation& navigation, u32 frame, f32 dt);
-}
+
+// ZOMBI --headless --nav-actors: prints, for the frame `frameNumber` (`dt` seconds a frame), the navigation meshes of
+// the actors: their frames, the projection of their first triangle's centre and a short path across it
+void navigationListing(LyN::Navigation::Implementation& navigation, u32 frameNumber, f32 dt);
+
+}  // namespace Host::Tools

@@ -1,50 +1,67 @@
+// PlayerSession (the session's kits and level objects): the kit banks the gamecode asks for, the kit worlds' objects,
+// the zombies' kits, the level's MOTION bodies and the navigation. What the host takes in besides the level's own
+// worlds: kitBanksLoad takes the voice kit's sound banks; kitLoad takes in the persistent kit objects the exe has from
+// the boot (the managers, the GamePad's applications, the effects' template worlds, the player's puppet kits) and then
+// the level's objects; zombieKitsLoad takes in the zombies' kit managers; setLevelMotion makes the level's MOTION
+// entities (the static ones; the props wait for startSession); loadNavigation loads the NAV modifiers of the level's
+// worlds; findStart finds a named start object's matrix. Specs: docs/player.md, docs/engine.md (Direct starts),
+// docs/gameplay/zombies.md (2.2, 3.2, 7.7), docs/deviations.md (T10, T22, T42).
+//
+// Was: player_session.cpp (the kit and level-object half)
+
 #include "Tools/Play/PlayerSession.h"
 #include "Tools/Play/PlayerSessionFiles.h"
 
 #include <cctype>
-#include <cmath>
-#include <cstdio>
-#include <cstdlib>
+#include <chrono>
+#include <initializer_list>
+#include <memory>
+#include <optional>
 #include <set>
 #include <string>
-#include <unordered_map>
-#include "Camera/View.h"
-#include "CollisionObject/COB.h"
+#include <unordered_set>
+#include <vector>
+#include "AiNative/Instance.h"
 #include "Gear/Logging/DebugSwitches.h"
 #include "Gear/Logging/Log.h"
-#include "Gear/Perf.h"
-#include "MotionLibrary/RigidBody.h"
-#include "Motion/PhysicsBody.h"
-#include "Motion/PhysicsEntity.h"
-#include "Motion/PhysicsWorld.h"
-#include "AiNative/Instance.h"
-#include "Dynamics/DynamicsModifier.h"
-#include "FIRe/Manager.h"
-#include "Input/Input.h"
-#include "FIRe/FIRePlayer.h"
+#include "Gear/Perf.h"  // not used here; its inline sample tables' initialiser stays in this unit's object code
 #include "Math/matrix.h"
 #include "NavigationModifier/NavModifier.h"
 #include "Objects/GameObject.h"
-#include "Objects/ObjectNatives.h"
 #include "Objects/Object.h"
-#include "Skeleton/SkeletonModifier.h"
-#include "Sound/SoundNatives.h"
-#include "Sound/SoundWorld.h"
-#include "Time/Time.h"
-#include "World/WorldNatives.h"
-#include "Strings/StringSystem.h"
-#include "World/WorldGroup.h"
 #include "World/World.h"
-#include "Zones/ZoneModifier.h"
-#include "Zones/Zone.h"
-#include "Rabbids/Reflection/Reflection.h"
-#include <chrono>
-#include <thread>
-
-// The session's kits and level objects: the kit banks the gamecode asks for, the kit worlds' objects, the zombies' kits,
-// the level's MOTION bodies and the navigation.
+#include "World/WorldGroup.h"
 
 namespace Host::Tools {
+
+namespace {
+
+// The door minigames' applications of _kit_PC_weapons, which the DRC manager lists (docs/gameplay/inventory.md 9.4):
+// the lockpick (application 17) and the keypad (application 29)
+constexpr u32 kLockpickApplication = 0x2CD00BF1u;
+constexpr u32 kKeypadApplication = 0x6E0004DCu;
+
+// The backpack's carousel's other applications of group 1, in the order the comment in kitLoad names them: the mission
+// recap (21), the identity card (22), the weapons' levels (23), the notebook (25), the game manual (32). [I] The keys
+// pair with the names by that order
+constexpr u32 kMissionRecapApplication = 0x2CD011FCu;
+constexpr u32 kCharacterIdApplication = 0x330059CEu;
+constexpr u32 kWeaponLevelApplication = 0x330059B5u;
+constexpr u32 kNotebookApplication = 0x330059CBu;
+constexpr u32 kGameManualApplication = 0x6E001BB5u;
+
+// CinePj_Survivor.obj of _kit_PC_character.wor (A6D02886), not the bunker doctor's file of the same name:
+// 0x102DD1E0 / 0x102D9470 copies the chosen third-person puppet into it
+constexpr u32 kSurvivorCinematicObject = 0xA6D02886;
+
+// How many kinds a taken-in level object is counted by (PlayerSession::LevelTake::Kind: the gamecode objects, the
+// zones, the events' components and the props)
+constexpr size_t kLevelTakeKindCount = 4;
+
+// ZD_LOAD_PROFILE logs a MOTION load only when it took at least this long (milliseconds)
+constexpr double kLoadProfileMinimumMs = 5.0;
+
+}  // namespace
 
 void PlayerSession::kitBanksLoad(const u32* kits, u32 count) {
     const LyN::BigFile::Library& library = objects_.library();
@@ -58,17 +75,19 @@ void PlayerSession::kitBanksLoad(const u32* kits, u32 count) {
     for (u32 i = 0; i < count; i++) {
         const auto objects = LyN::World::loadedObjects(library, kits[i], false);
         held.insert(objects.begin(), objects.end());
-        for (u32 w : LyN::World::worldsToLoad(library, kits[i])) {
-            const auto bytes = library.read(w);
+
+        for (u32 worldKey : LyN::World::worldsToLoad(library, kits[i])) {
+            const auto bytes = library.read(worldKey);
             if (!bytes) continue;
+
             try {
-                const LyN::World::World world = LyN::World::parse(w, LyN::Resource::Resource(*bytes));
-                for (u32 o : world.objectKeys) {
-                    if (!LyN::AiNative::findComponent(library, o, "rabbids::SoundBankObject")) continue;
-                    requested.insert(o);
+                const LyN::World::World world = LyN::World::parse(worldKey, LyN::Resource::Resource(*bytes));
+                for (u32 objectKey : world.objectKeys) {
+                    if (!LyN::AiNative::findComponent(library, objectKey, "rabbids::SoundBankObject")) continue;
+                    requested.insert(objectKey);
                 }
-            } catch (const std::exception& e) {
-                LOG_WARN("player: kit %08X: %s", kits[i], e.what());
+            } catch (const std::exception& error) {
+                LOG_WARN("player: kit %08X: %s", kits[i], error.what());
             }
         }
     }
@@ -79,9 +98,11 @@ void PlayerSession::kitBanksLoad(const u32* kits, u32 count) {
     // longer names them. Keeping their SoundBankObject instances through
     // WOR_Reinit made each old init overwrite CharactersCyclingManager+0xF4
     // in insertion order, so a reborn policeman could inherit the woman's bank.
-    for (u32 old : kitBanks_)
-        if (!requested.count(old))
-            if (LyN::Objects::GameObject* bank = objects_.kitObject(old)) objects_.destroy(*bank);
+    for (u32 old : kitBanks_) {
+        if (requested.count(old)) continue;
+        if (LyN::Objects::GameObject* bank = objects_.kitObject(old)) objects_.destroy(*bank);
+    }
+
     kitBanks_ = requested;
     for (u32 key : requested) {
         if (LyN::Objects::GameObject* bank = objects_.kitObject(key)) {
@@ -94,6 +115,9 @@ void PlayerSession::kitBanksLoad(const u32* kits, u32 count) {
     }
 }
 
+// kitLoad is the original's own list of loads in its order (the managers before the objects that register with them),
+// each "take the kit object by name, warn when it is missing". It stays one function: its steps use the session's
+// private members, and a step cut out of the class would need the header, which this rewrite leaves as it is.
 void PlayerSession::kitLoad(bool defaultBank) {
     if (kitLoaded_) return;
     const LyN::BigFile::Library& library = objects_.library();
@@ -117,9 +141,10 @@ void PlayerSession::kitLoad(bool defaultBank) {
     // The kit worlds' render-parameter blocks (_kit_RDP's FadeBlack, FadeWhite, the cinematics'
     // border, _kit_PC_character's, _kit_PC_weapons' scopes), worlds of MAP_kit, loaded from the boot
     // in the exe. [I] Here with the session's kit, their other own modifiers left out (T10)
-    for (u32 w : LyN::World::kitWorlds(library))
-        if (w != interne) objects_.loadWorldModifiers(w, false, true);
-    for (u32 w : stateWorlds_) objects_.loadWorldModifiers(w, false);
+    for (u32 worldKey : LyN::World::kitWorlds(library))
+        if (worldKey != interne) objects_.loadWorldModifiers(worldKey, false, true);
+    for (u32 worldKey : stateWorlds_) objects_.loadWorldModifiers(worldKey, false);
+
     const u32 cycling = requireKey(library, "MNG_CharactersCycling.obj");
     const u32 manager = requireKey(library, "Mng_Player.obj");
     if (!loadKitObject(cycling) || !loadKitObject(manager)) throw Gear::LoadError("the kit's managers can't be loaded");
@@ -246,10 +271,11 @@ void PlayerSession::kitLoad(bool defaultBank) {
     for (const char* name : {"VFX_BlueLight_Third.obj", "VFX_BlueLight_Third_Flare.obj"}) {
         LyN::Objects::GameObject* flare = loadKitObject(requireKey(library, name));
         if (!flare || !pad) continue;
+
         flare->fatherSet(pad);
         flare->hierarchyLocal = flare->matrix;
-        const Gear::Mat4 m = LyN::Math::mul(flare->hierarchyLocal, pad->matrix);
-        flare->matrixSetM44(&m);
+        const Gear::Mat4 flareMatrix = LyN::Math::mul(flare->hierarchyLocal, pad->matrix);
+        flare->matrixSetM44(&flareMatrix);
     }
 
     if (!loadKitObject(requireKey(library, "ScannerBlueLight.obj"))) LOG_WARN("player: no scanner blue light");
@@ -277,7 +303,7 @@ void PlayerSession::kitLoad(bool defaultBank) {
     // this object before the first-survival and rebirth EVE tracks run.
     // Two files share this name. The manager's field selects the one in
     // _kit_PC_character.wor (A6D02886), not the bunker doctor's copy.
-    if (!loadKitObject(0xA6D02886)) LOG_WARN("player: no survivor cinematic object");
+    if (!loadKitObject(kSurvivorCinematicObject)) LOG_WARN("player: no survivor cinematic object");
 
     // and the quest items' (DRC_AppQuestItems.obj, in _kit_PC_weapons, application 20), which
     // holds the quest items and the backpack (docs/gameplay/inventory.md 9.1)
@@ -298,7 +324,7 @@ void PlayerSession::kitLoad(bool defaultBank) {
     if (!loadKitObject(requireKey(library, "DRC_AppSlider.obj"))) LOG_WARN("player: no slider application");
 
     // _kit_PC_weapons: the lockpick (17) and keypad (29), listed by the DRC manager.
-    for (u32 key : {0x2CD00BF1u, 0x6E0004DCu})
+    for (u32 key : {kLockpickApplication, kKeypadApplication})
         if (!loadKitObject(key)) LOG_WARN("player: no door minigame %08X", key);
 
     // and the mashing's (DRC_AppMashing.obj, application 30), which a barricade's removal opens
@@ -317,7 +343,8 @@ void PlayerSession::kitLoad(bool defaultBank) {
     // 21), the identity card (DRC_APPCharacterID.obj, 22), the weapons' levels
     // (DRC_AppWeaponLevel.obj, 23), the notebook (DRC_APPNotebook.obj, 25), the game manual
     // (DRC_APPGameManual.obj, 32)
-    for (u32 key : {0x2CD011FCu, 0x330059CEu, 0x330059B5u, 0x330059CBu, 0x6E001BB5u})
+    for (u32 key : {kMissionRecapApplication, kCharacterIdApplication, kWeaponLevelApplication, kNotebookApplication,
+                    kGameManualApplication})
         if (!loadKitObject(key)) LOG_WARN("player: no GamePad application %08X", key);
 
     // The level manager (Mng_Level.obj, in _kit_interne, [I] by name): the player spawns the
@@ -336,8 +363,8 @@ void PlayerSession::kitLoad(bool defaultBank) {
     // The script methods' objects (docs/gameplay/flow/scripts.md 2, [I] by name): Triggers.obj (in
     // _kit_fixe) and _kit_interne's Dominapse_TrigTest.obj and Dominapse_TrigExec.obj, whose AI
     // instances (sharedLib::TriggerTest, sharedLib::TriggerExec) the level scripts' triggers name
-    for (const char* o : {"Triggers.obj", "Dominapse_TrigTest.obj", "Dominapse_TrigExec.obj"})
-        if (!loadKitObject(requireKey(library, o))) LOG_WARN("player: no %s", o);
+    for (const char* objectName : {"Triggers.obj", "Dominapse_TrigTest.obj", "Dominapse_TrigExec.obj"})
+        if (!loadKitObject(requireKey(library, objectName))) LOG_WARN("player: no %s", objectName);
 
     // 0x1019DB90 requests the survivor's character kit and, when its record is on this map,
     // the previous survivor's kit. The offline host loads kit objects individually. Their
@@ -353,8 +380,8 @@ void PlayerSession::kitLoad(bool defaultBank) {
     // The effects' template worlds (docs/gameplay/gore.md 2): their objects the models the
     // gamecode copies (the footsteps' puffs, the blood, the impacts; [I] docs/deviations.md T42).
     // (A template that can't be read is logged.)
-    for (const char* w : {"_kit_VFX_characters.wor", "_kit_VFX_weapons.wor"})
-        objects_.loadTemplateWorld(requireKey(library, w));
+    for (const char* templateWorld : {"_kit_VFX_characters.wor", "_kit_VFX_weapons.wor"})
+        objects_.loadTemplateWorld(requireKey(library, templateWorld));
 
     // M10_Labyrinth's Spawn_Bouh repositions this placed kit object
     // (OBJ_RejoinAndOrient, 0x6D0BA0), then applies and renders it.
@@ -380,11 +407,12 @@ void PlayerSession::kitLoad(bool defaultBank) {
     // zombies' crawl zones, ID 14), the events, the props (setLevelMotion: MOTION bodies that
     // move, no gamecode instance)
     objects_.levelLoadBegin();
-    size_t counts[4] = {};
+    size_t counts[kLevelTakeKindCount] = {};
     static const std::vector<LyN::K3D::SceneAiObject> kNone;
-    for (const LevelTake& t : levelTakes(levelPlaced_ ? *levelPlaced_ : kNone, levelObjects_, levelZones_, levelEvents_,
-                                         levelBodies_, nullptr))
-        levelTake(t, counts);
+    for (const LevelTake& take : levelTakes(levelPlaced_ ? *levelPlaced_ : kNone, levelObjects_, levelZones_,
+                                            levelEvents_, levelBodies_, nullptr))
+        levelTake(take, counts);
+
     if (levelObjects_)
         LOG_INFO("player: %zu of the level's %zu objects with a gamecode instance run", counts[LevelTake::kGamecode],
                  levelObjects_->size());
@@ -394,6 +422,7 @@ void PlayerSession::kitLoad(bool defaultBank) {
     if (!levelBodies_.empty())
         LOG_INFO("player: %zu of the level's %zu objects with moving MOTION bodies and no gamecode instance taken in",
                  counts[LevelTake::kProp], levelBodies_.size());
+
     objects_.levelLoadEnd();
     kitGroupsIn_ = true;
     kitLoaded_ = true;
@@ -428,18 +457,21 @@ void PlayerSession::zombieKitsLoad(u32 state) {
                 for (const char* className : kManagerClasses)
                     if (component->className == className) wanted.push_back(key);
             }
-        } catch (const std::exception& e) {
-            LOG_WARN("player: zombie kit %s: %s", library.nameOf(worldKey).c_str(), e.what());
+        } catch (const std::exception& error) {
+            LOG_WARN("player: zombie kit %s: %s", library.nameOf(worldKey).c_str(), error.what());
         }
     }
 
     const std::set<u32> wantedSet(wanted.begin(), wanted.end());
-    for (u32 old : zombieKitObjects_)
-        if (!wantedSet.count(old))
-            if (LyN::Objects::GameObject* manager = objects_.kitObject(old)) objects_.destroy(*manager);
+    for (u32 old : zombieKitObjects_) {
+        if (wantedSet.count(old)) continue;
+        if (LyN::Objects::GameObject* manager = objects_.kitObject(old)) objects_.destroy(*manager);
+    }
+
     size_t managers = 0;
     for (u32 key : wanted)
         if (zombieKitObjects_.count(key) || objects_.load(key)) managers++;
+
     zombieKitObjects_ = wantedSet;
     LOG_INFO("player: %zu of the zombies' kit managers (%s)", managers, library.nameOf(state).c_str());
 }
@@ -452,27 +484,28 @@ size_t PlayerSession::loadKitObjects(const char* worldName, std::initializer_lis
         return 0;
     }
 
-    size_t n = 0;
+    size_t loaded = 0;
     try {
         const LyN::World::World world = LyN::World::parse(key, LyN::Resource::Resource(readFile(library, key)));
-        for (u32 o : world.objectKeys) {
-            std::optional<LyN::AiNative::Component> c;
+        for (u32 objectKey : world.objectKeys) {
+            std::optional<LyN::AiNative::Component> component;
             try {
-                c = LyN::AiNative::findComponent(library, o);
+                component = LyN::AiNative::findComponent(library, objectKey);
             } catch (const std::exception&) {
                 continue;
             }
 
-            if (!c) continue;
+            if (!component) continue;
+
             bool wanted = false;
-            for (const char* cls : classes) wanted = wanted || c->className == cls;
-            if (wanted && objects_.load(o)) n++;
+            for (const char* className : classes) wanted = wanted || component->className == className;
+            if (wanted && objects_.load(objectKey)) loaded++;
         }
-    } catch (const std::exception& e) {
-        LOG_WARN("player: %s: %s", worldName, e.what());
+    } catch (const std::exception& error) {
+        LOG_WARN("player: %s: %s", worldName, error.what());
     }
 
-    return n;
+    return loaded;
 }
 
 void PlayerSession::setLevelMotion(const LyN::BigFile::Library& library,
@@ -481,107 +514,124 @@ void PlayerSession::setLevelMotion(const LyN::BigFile::Library& library,
     std::set<u32> builtRun;
     if (!runOverride) {
         if (levelObjects_)
-            for (const LyN::K3D::SceneAiObject& o : *levelObjects_) builtRun.insert(o.objectKey);
+            for (const LyN::K3D::SceneAiObject& levelObject : *levelObjects_) builtRun.insert(levelObject.objectKey);
         if (levelZones_)
-            for (const LyN::K3D::SceneAiObject& o : *levelZones_) builtRun.insert(o.objectKey);
+            for (const LyN::K3D::SceneAiObject& levelZone : *levelZones_) builtRun.insert(levelZone.objectKey);
     }
 
     const std::set<u32>& run = runOverride ? *runOverride : builtRun;
     const bool profile = Gear::switchGet("ZD_LOAD_PROFILE") != nullptr;
-    for (const LyN::K3D::SceneMotionObject& o : objects) {
-        if (run.count(o.objectKey)) continue;
+    for (const LyN::K3D::SceneMotionObject& motionObject : objects) {
+        if (run.count(motionObject.objectKey)) continue;
+
         try {
             const auto motionStart =
                 profile ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
-            std::unique_ptr<LyN::Motion::Modifier> probe = LyN::Motion::Modifier::load(library, o.mtnKey, o.objectKey);
+            std::unique_ptr<LyN::Motion::Modifier> probe =
+                LyN::Motion::Modifier::load(library, motionObject.mtnKey, motionObject.objectKey);
 
             if (profile) {
                 const double ms =
                     std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - motionStart).count();
-                if (ms >= 5.0) LOG_INFO("ZD_LOAD_PROFILE MOTION parse %08X: %.1f ms", o.mtnKey, ms);
+                if (ms >= kLoadProfileMinimumMs)
+                    LOG_INFO("ZD_LOAD_PROFILE MOTION parse %08X: %.1f ms", motionObject.mtnKey, ms);
             }
 
             bool allStatic = !probe->file().bodies.empty();
-            for (const LyN::Motion::Body& b : probe->file().bodies)
-                if (b.type != LyN::Motion::Body::kStatic) allStatic = false;
+            for (const LyN::Motion::Body& body : probe->file().bodies)
+                if (body.type != LyN::Motion::Body::kStatic) allStatic = false;
+
             if (!allStatic) {
                 // A prop: its object taken in by startSession (as the scene placed it), once
                 if (probe->file().bodies.empty()) continue;
+
                 bool kept = false;
-                for (const LyN::K3D::SceneAiObject& b : levelBodies_) kept = kept || b.objectKey == o.objectKey;
+                for (const LyN::K3D::SceneAiObject& levelBody : levelBodies_)
+                    kept = kept || levelBody.objectKey == motionObject.objectKey;
                 if (kept) continue;
-                LyN::K3D::SceneAiObject b;
-                b.objectKey = o.objectKey;
-                b.transform = o.transform;
-                b.worldKey = o.worldKey;
-                if (levelPlaced_)
-                    for (const LyN::K3D::SceneAiObject& p : *levelPlaced_)
-                        if (p.objectKey == o.objectKey) {
-                            b = p;
-                            break;
-                        }
-                levelBodies_.push_back(b);
+
+                LyN::K3D::SceneAiObject prop;
+                prop.objectKey = motionObject.objectKey;
+                prop.transform = motionObject.transform;
+                prop.worldKey = motionObject.worldKey;
+                if (levelPlaced_) {
+                    for (const LyN::K3D::SceneAiObject& placedObject : *levelPlaced_) {
+                        if (placedObject.objectKey != motionObject.objectKey) continue;
+                        prop = placedObject;
+                        break;
+                    }
+                }
+
+                levelBodies_.push_back(prop);
 
                 continue;
             }
 
             const auto levelStart =
                 profile ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
-            auto placed = LyN::Motion::Modifier::level(library, o.mtnKey, o.objectKey, o.transform);
+            auto placed = LyN::Motion::Modifier::level(library, motionObject.mtnKey, motionObject.objectKey,
+                                                       motionObject.transform);
 
             // 0x741160: object-less static placements carry the same initial apply state
             // as the object that would own the modifier (T22).
-            placed->applyChanged(o.applied, false);
+            placed->applyChanged(motionObject.applied, false);
             levelMotion_.push_back(std::move(placed));
             if (profile) {
                 const double ms =
                     std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - levelStart).count();
-                if (ms >= 5.0) LOG_INFO("ZD_LOAD_PROFILE MOTION entity %08X: %.1f ms", o.mtnKey, ms);
+                if (ms >= kLoadProfileMinimumMs)
+                    LOG_INFO("ZD_LOAD_PROFILE MOTION entity %08X: %.1f ms", motionObject.mtnKey, ms);
             }
 
-            levelMotionWorlds_.push_back(o.worldKey);
-        } catch (const Gear::LoadError& e) {
-            LOG_WARN("motion: %08X of %s: %s", o.mtnKey, library.nameOf(o.objectKey).c_str(), e.what());
+            levelMotionWorlds_.push_back(motionObject.worldKey);
+        } catch (const Gear::LoadError& error) {
+            LOG_WARN("motion: %08X of %s: %s", motionObject.mtnKey, library.nameOf(motionObject.objectKey).c_str(),
+                     error.what());
         }
     }
 }
 
 void PlayerSession::loadNavigation(const std::vector<u32>& worldKeys) {
     const LyN::BigFile::Library& library = objects_.library();
-    for (u32 w : worldKeys)
-        for (auto& m : LyN::NavigationModifier::Modifier::loadWorld(library, w, navEditor_, true)) {
-            navModifiers_.push_back(std::move(m));
-            navWorlds_.push_back(w);
+    for (u32 worldKey : worldKeys) {
+        for (auto& modifier : LyN::NavigationModifier::Modifier::loadWorld(library, worldKey, navEditor_, true)) {
+            navModifiers_.push_back(std::move(modifier));
+            navWorlds_.push_back(worldKey);
         }
+    }
 }
 
 std::optional<Gear::Mat4> PlayerSession::findStart(const LyN::BigFile::Library& library,
                                                    const std::vector<u32>& worldKeys, std::string_view name) {
-    auto lower = [](std::string s) {
-        for (char& c : s) c = char(std::tolower(u8(c)));
-        return s;
+    auto lower = [](std::string text) {
+        for (char& letter : text) letter = char(std::tolower(u8(letter)));
+        return text;
     };
 
     const std::string want = lower(std::string(name)) + ".obj";
-    for (u32 w : worldKeys) {
+    for (u32 worldKey : worldKeys) {
         try {
-            const LyN::World::World world = LyN::World::parse(w, LyN::Resource::Resource(readFile(library, w)));
+            const LyN::World::World world =
+                LyN::World::parse(worldKey, LyN::Resource::Resource(readFile(library, worldKey)));
             for (u32 key : world.objectKeys) {
                 if (lower(library.nameOf(key)) != want) continue;
-                const LyN::Objects::Object o = LyN::Objects::parse(LyN::Resource::Resource(readFile(library, key)));
-                Gear::Mat4 m = o.transform.matrix();
-                if (o.fatherKey) {
+
+                const LyN::Objects::Object object =
+                    LyN::Objects::parse(LyN::Resource::Resource(readFile(library, key)));
+                Gear::Mat4 matrix = object.transform.matrix();
+
+                if (object.fatherKey) {
                     // (a child's transform is relative to its father's: the scene's rule)
-                    const LyN::Objects::Object f =
-                        LyN::Objects::parse(LyN::Resource::Resource(readFile(library, o.fatherKey)));
-                    m = f.transform.matrix() * m;
+                    const LyN::Objects::Object father =
+                        LyN::Objects::parse(LyN::Resource::Resource(readFile(library, object.fatherKey)));
+                    matrix = father.transform.matrix() * matrix;
                 }
 
-                LOG_INFO("player start: %s in %s", library.nameOf(key).c_str(), library.nameOf(w).c_str());
-                return m;
+                LOG_INFO("player start: %s in %s", library.nameOf(key).c_str(), library.nameOf(worldKey).c_str());
+                return matrix;
             }
-        } catch (const std::exception& e) {
-            LOG_WARN("player start: world %08X: %s", w, e.what());
+        } catch (const std::exception& error) {
+            LOG_WARN("player start: world %08X: %s", worldKey, error.what());
         }
     }
 

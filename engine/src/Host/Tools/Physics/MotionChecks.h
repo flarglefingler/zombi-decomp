@@ -4,12 +4,8 @@
 
 #include "Gear/Math/Math.h"
 
-// MotionChecks (header): see the parts below.
-// Folded together in wave 6b from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   motion_drop.h                 (no class of its own)
-//   motion_chain.h                (no class of its own)
-//   motion_overlap.h              (no class of its own)
+// The motion library's developer checks (tools only): zd_physics's drop and chain runs and the overlap checks.
+// Was: motion_drop.h, motion_chain.h, motion_overlap.h (folded together in wave 6b).
 
 namespace LyN::BigFile {
 class Library;
@@ -17,6 +13,8 @@ class Library;
 namespace LyN::K3D {
 struct SceneMotionObject;
 }
+
+namespace Host::Tools {
 
 // zd_physics --motion-drop (tools only; docs/formats/motion.md 11, package 2's check): the level's
 // MOTION components made as entities in world 0, then the zombie ragdoll's hips (a 0.16 m sphere)
@@ -24,19 +22,8 @@ struct SceneMotionObject;
 // dropped side by side from 1 m above `drop` (1 m apart along x); each library step (dt/2) one
 // line: each body's height, its vertical velocity, its sleep state and its contact points, until
 // both sleep (or `frames` frames).
-namespace Host::Tools {
-
 void motionDrop(const LyN::BigFile::Library& library, const std::vector<LyN::K3D::SceneMotionObject>& objects,
                 u32 ragdollKey, Gear::Vec3 drop, int frames, f32 dt);
-
-}  // namespace Host::Tools
-
-namespace LyN::BigFile {
-class Library;
-}
-namespace LyN::K3D {
-struct SceneMotionObject;
-}
 
 // zd_physics --motion-chain [powered] (tools only; docs/formats/motion.md 11, package 3's check):
 // the level's MOTION components made as entities in world 0, then the zombie ragdoll
@@ -48,14 +35,8 @@ struct SceneMotionObject;
 // frame (two library steps of dt/2) a line: the hips' height, the bodies asleep, the widest gap
 // between a joint's anchors and the worst limit overrun; every 20 frames each body's place; at the
 // end each joint's angles against its limits.
-namespace Host::Tools {
-
 void motionChain(const LyN::BigFile::Library& library, const std::vector<LyN::K3D::SceneMotionObject>& objects,
                  u32 ragdollKey, Gear::Vec3 drop, int frames, f32 dt, bool powered);
-
-}  // namespace Host::Tools
-
-namespace Host::Tools {
 
 // Synthetic query checks: discovery order, shape geometry, filters, ignore list and capacity.
 int motionOverlapCheck();

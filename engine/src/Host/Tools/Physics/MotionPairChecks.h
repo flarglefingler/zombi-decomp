@@ -1,12 +1,10 @@
 #pragma once
 
-// MotionPairChecks (header): see the parts below.
-// Folded together in wave 6b from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   motion_pairs.h                (no class of its own)
-//   motion_tribox.h               (no class of its own)
-//   motion_mesh.h                 (no class of its own)
-//   motion_ignore.h               (no class of its own)
+// MotionPairChecks (header): the golden checks of zd_physics for the MOTION library's pair routines, triangle-box
+// overlap, triangle meshes and ignored pairs, each compared with the exe's own answers (the goldens come from
+// tools/motion_pairs_golden.py, tools/motion_tribox_golden.py and tools/motion_mesh_golden.py; the exe's code runs
+// under an x86 emulator, outside the repository). Each part keeps its own comments, addresses and markers.
+// Was: motion_pairs.h, motion_tribox.h, motion_mesh.h, motion_ignore.h.
 
 namespace Host::Tools {
 
