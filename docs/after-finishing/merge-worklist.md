@@ -705,6 +705,25 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 | `Reflection` | 652 | `Reflection` 610; `Tuning` 42 | done (4.9a, merge); hub: header included by 148 files |
 
 
+### 4.10 Leftovers (files no table of 4.1 to 4.9 covered)
+
+How the list was made (2026-11-17, at the main commit after wave 5.7 and 5.4c): every source and header under `engine/src/Rabbids/` (393 files) was matched against the files that the wave-4 merge and rewrite commits changed (`git log` over the 4.1 to 4.9 commits, renames followed, the `Zombies` folder read as `Bunnies`): a file whose largest change in those commits is a few lines (an include or a renamed accessor) was not rewritten. The result was checked against the tables above and against the folders' names in [cleanup-plan.md](cleanup-plan.md) section 12 (a file that no table names is a leftover). The files that a wave-4 table lists were all merged or rewritten; the 4.1d status paragraph already said that `HumanPuppet`, `PuppetActions`, `SoftCol` and `Steering` are "not in the table and are not rewritten".
+
+**39 files, 10,407 lines** (headers and sources) in seven folders. A scan like the one above (unnamed hex literals in code, declarations of one to three letters that are not the allowed ones, `Tuning` variables that are not `tuning`) finds about 200 unnamed hex literals and about 350 short names in them (the scan also counts words such as `on` and `up`); `PlayerControllerWeapon` (menu button codes, `h`, `inv`), `DoorBlocker` (cursor and key tables, `cb`, `inv`), `Steering` (`l`, `p2`, `dot`), `HumanPuppet` (`b1`, `b2`, `pa`), `PlayerController` (`pm`, `h`), `PlayerInspection` (`pm`, `ccm`, `hat`) and the `Tuning` variables `v`, `s` and `p` (`Steering`, `Projectile_Base`, `SFX_ParticuleAutoDestroy`) are the worst. No file has a snake_case name (the underscores are the registered classes' own); `Steering.h` lines 57 and 96 hold two of the outdated comments of [untraced-audit.md](untraced-audit.md) section 4.
+
+| folder | files | lines | notes |
+|---|---:|---:|---|
+| `Rabbids/Puppet/` | 8 | 2,602 | `HumanPuppet` (600), `PuppetActions` (539, `-ffp-contract=off`), `SoftCol` (184, in `sharedLib`, flagged), `Steering` (1,279, unflagged) |
+| `Rabbids/Player/PlayerController/` and `HumanPuppetThird/` | 5 | 1,953 | `PlayerController` (483), `PlayerControllerLook` (632, flagged), `PlayerControllerWeapon` (478), `HumanPuppetThirdIK` (360, flagged) |
+| `Rabbids/Gameplay/Doors/` and `Hazards/` | 6 | 2,183 | `DoorBlocker` (1,103, flagged), `C4_Wall` (267), `Destructible` (813) |
+| `Rabbids/Weapons/Projectiles/` | 4 | 904 | `Projectile_Base` (529), `Projectile_SentFromHand` (375) |
+| `Rabbids/Effects/` | 2 | 358 | `SFX_ParticuleAutoDestroy` (flagged) |
+| `Rabbids/Inspection/` | 10 | 1,773 | the tools' readers (not in the DLL): `Tools`, `ObjectInspection`, `DoorInspection`, `PlayerInspection`, `ZombieInspection`, `LootInspection`, `FlowInspection`, `InterfaceInspection`, `EffectInspection` |
+| `Rabbids/TestSupport/` | 4 | 634 | the fixtures: `PlayerTestSupport`, `ZombieTestSupport`, `FlowTestSupport`, `InterfaceTestSupport` |
+
+**No merge commit** (checked group by group against the granularity rule of [target-structure.md](target-structure.md) 16.1, where a family of small things becomes a few files only when the stems share a base class, a registration, an owner or a doc section, and a base class and its subclasses never share a file): `Projectile_SentFromHand` is a subclass of `Projectile_Throwing` (in `ProjectileKinds`) and 375 lines; `SoftCol` is a registered class of the `sharedLib` namespace; `C4_Wall` and `Destructible` are different registered classes with different bases; `PlayerController`, `PlayerControllerLook` and `PlayerControllerWeapon` are already one class split by concern; the inspectors and the fixtures are one file per concern of the `Tools` class by design (wave 3b). Each of the 39 files keeps its name; the batch is the readability rewrite alone.
+
+
 ## The groups, wave 5: the engine (`LyN/`), `Gear/` and `Abi/`
 
 Sittings of about 50 sources, by module: **5.1** MotionLibrary (190 sources into 59 files; batches of 47 + 46 + 48 + 49); **5.2** Motion, Physics, Dynamics, CollisionObject (62 sources into 31 files; batches of 34 + 28); **5.3** K3D, Camera, RenderParams, Particles (104 sources into 55 files; batches of 37 + 35 + 32); **5.4** FIRe (147 sources into 66 files; batches of 52 + 51 + 44); **5.5** Sound (98 sources into 52 files; batches of 52 + 46); **5.6** World, Objects, Script, Zones, Tables, Texts, Strings, Skeleton, Animation, EdgeAnimation (102 sources into 54 files; batches of 33 + 37 + 32); **5.7** Pilot, Navigation, NavigationModifier, NodeNetwork, Events, Actions (113 sources into 54 files; batches of 39 + 38 + 36); **5.8** Math, AiNative, CRuntime, BigFile, Bink, Input, Reflection, Resource, SaveGame, Time, UserManager, BootEnvironment, Gear, Abi (131 sources into 73 files; batches of 47 + 47 + 37). FIRe, MotionLibrary, Sound and K3D are cut by sub-folder.
