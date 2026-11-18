@@ -628,7 +628,7 @@ set_source_files_properties(src/Rabbids/Player/PlayableActor/PlayableActorFlashL
 
 # What ZOMBI's window and its headless mode share to run the player: the gamecode library loaded
 # and driven through the engine, and the scripted input.
-add_library(zd_play STATIC src/Host/Tools/Play/Checks.cpp src/Host/Tools/Play/PlayerSession.cpp src/Host/Tools/Play/PlayerSessionLevel.cpp src/Host/Tools/Play/InputScript.cpp src/Host/Tools/Play/MotionListing.cpp src/Host/Tools/Play/NavigationListing.cpp)
+add_library(zd_play STATIC src/Host/Tools/Play/Checks.cpp src/Host/Tools/Play/PlayerSession.cpp src/Host/Tools/Play/PlayerSessionKits.cpp src/Host/Tools/Play/PlayerSessionTestSwitches.cpp src/Host/Tools/Play/PlayerSessionLevel.cpp src/Host/Tools/Play/InputScript.cpp src/Host/Tools/Play/MotionListing.cpp src/Host/Tools/Play/NavigationListing.cpp)
 target_link_libraries(zd_play PUBLIC zd_engine PRIVATE zd_reflx)
 add_dependencies(zd_play rabbids)
 

@@ -1967,6 +1967,9 @@ engine/src/Host/Tools/Sound/SoundItems.cpp,engine/src/Host/Tools/Sound/SoundItem
 engine/src/Host/Tools/Sound/SoundSelfTests.cpp,engine/src/Host/Tools/Sound/SoundSelfTests.cpp,move,,Host::Tools,"new in wave 6b: the sound tool's commands, split out of Sound.cpp by topic"
 engine/src/Host/Tools/Sound/SoundGoldenChecks.cpp,engine/src/Host/Tools/Sound/SoundGoldenChecks.cpp,move,,Host::Tools,"new in wave 6b: the sound tool's commands, split out of Sound.cpp by topic"
 engine/src/Host/Tools/Sound/SoundScans.cpp,engine/src/Host/Tools/Sound/SoundScans.cpp,move,,Host::Tools,"new in wave 6b: the sound tool's commands, split out of Sound.cpp by topic"
+engine/src/Host/Tools/Play/PlayerSessionKits.cpp,engine/src/Host/Tools/Play/PlayerSessionKits.cpp,move,,Host::Tools,"new in wave 6b: the play session's kits and level objects, its test switches and its file lookups, split out of PlayerSession.cpp"
+engine/src/Host/Tools/Play/PlayerSessionTestSwitches.cpp,engine/src/Host/Tools/Play/PlayerSessionTestSwitches.cpp,move,,Host::Tools,"new in wave 6b: the play session's kits and level objects, its test switches and its file lookups, split out of PlayerSession.cpp"
+engine/src/Host/Tools/Play/PlayerSessionFiles.h,engine/src/Host/Tools/Play/PlayerSessionFiles.h,move,,Host::Tools,"new in wave 6b: the play session's kits and level objects, its test switches and its file lookups, split out of PlayerSession.cpp"
 engine/src/LyN/K3D/VisibilityInspect.cpp,engine/src/LyN/K3D/VisibilityInspect.cpp,move,,LyN::K3D,new in wave 3 (the diagnostics layer)
 engine/src/LyN/Sound/SoundWorldInspect.cpp,engine/src/LyN/Sound/SoundWorldInspect.cpp,move,,LyN::Sound,new in wave 3 (the diagnostics layer)
 engine/src/Rabbids/Inspection/DoorInspection.cpp,engine/src/Rabbids/Inspection/DoorInspection.cpp,move,,Rabbids,new in wave 3 (the diagnostics layer)
