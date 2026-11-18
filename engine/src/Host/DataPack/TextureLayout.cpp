@@ -155,4 +155,68 @@ std::vector<u8> rewriteTextureHeader(std::span<const u8> header, u8 format, u32 
     return out;
 }
 
+namespace {
+
+void setU32(std::vector<u8>& out, size_t at, u32 value) {
+    for (int i = 0; i < 4; i++) out[at + i] = u8(value >> (8 * i));
+}
+
+void setU16(std::vector<u8>& out, size_t at, u32 value) {
+    out[at] = u8(value);
+    out[at + 1] = u8(value >> 8);
+}
+
+void setSection1(std::vector<u8>& out, u32 size) {
+    setU32(out, kSection1SizeOffset, size);
+    setU32(out, kSection1SizeAgainOffset, size);
+}
+
+}  // namespace
+
+std::optional<SplitTexture> splitTopLevel(std::span<const u8> file) {
+    const std::optional<TextureLayout> layout = parseTextureLayout(file);
+    if (!layout || layout->faces != 1 || layout->mips < 2) return std::nullopt;
+
+    const TextureLevelPiece& top = layout->levels[0];
+    const TextureLevelPiece& second = layout->levels[1];
+    SplitTexture split;
+    split.mip0.resize(kLevelPrefixBytes);
+    setU16(split.mip0, 0, top.width);
+    setU16(split.mip0, 2, top.height);
+    split.mip0.insert(split.mip0.end(), file.begin() + top.pixelOffset, file.begin() + top.pixelOffset + top.pixelSize);
+
+    split.reduced.assign(file.begin(), file.begin() + layout->headerSize);
+    const u32 section1 = Gear::readU32(file.data() + kSection1SizeOffset);
+    setSection1(split.reduced, u32(section1 - top.pixelSize - kLevelPrefixBytes));
+    split.reduced[kResourceHeaderBytes + kTdtMipsOffset] = u8(layout->mips - 1);
+    setU16(split.reduced, kResourceHeaderBytes + kTdtWidthOffset, second.width);
+    setU16(split.reduced, kResourceHeaderBytes + kTdtHeightOffset, second.height);
+    split.reduced.insert(split.reduced.end(), file.begin() + second.pixelOffset, file.end());
+    return split;
+}
+
+std::vector<u8> joinTopLevel(std::span<const u8> reduced, std::span<const u8> mip0) {
+    const std::optional<TextureLayout> layout = parseTextureLayout(reduced);
+    if (!layout || layout->faces != 1) throw Gear::LoadError("join: the reduced texture doesn't parse");
+    if (mip0.size() < kLevelPrefixBytes) throw Gear::LoadError("join: the .mip0 is too short");
+
+    const u32 width = Gear::readU16(mip0.data()), height = Gear::readU16(mip0.data() + 2);
+    const size_t pixels = mip0.size() - kLevelPrefixBytes;
+    if (textureLevelSize(layout->format, width, height) != pixels) {
+        throw Gear::LoadError("join: the .mip0's size doesn't match its width and height");
+    }
+
+    std::vector<u8> out(reduced.begin(), reduced.begin() + layout->headerSize);
+    const u32 section1 = Gear::readU32(reduced.data() + kSection1SizeOffset);
+    setSection1(out, u32(section1 + pixels + kLevelPrefixBytes));
+    out[kResourceHeaderBytes + kTdtMipsOffset] = u8(layout->mips + 1);
+    setU16(out, kResourceHeaderBytes + kTdtWidthOffset, width);
+    setU16(out, kResourceHeaderBytes + kTdtHeightOffset, height);
+    out.insert(out.end(), mip0.begin() + kLevelPrefixBytes, mip0.end());
+    out.insert(out.end(), reduced.begin() + kResourceHeaderBytes + kTdtWidthOffset,
+               reduced.begin() + kResourceHeaderBytes + kTdtWidthOffset + kLevelPrefixBytes);  // the old top's size
+    out.insert(out.end(), reduced.begin() + layout->headerSize, reduced.end());
+    return out;
+}
+
 }  // namespace Host::DataPack

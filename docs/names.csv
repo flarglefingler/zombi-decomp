@@ -143,6 +143,25 @@ type,,zd_WorkbenchInfo,WorkbenchInfo,engine/src/abi/tools.h,,,invented,,"D1: the
 type,,zd_ZombieState,ZombieState,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,FIRe,zd_Listener,Listener,engine/src/abi/fire.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,Host::DataPack,,AstcEncoder,engine/src/Host/DataPack/AstcEncode.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
+type,Host::DataPack,,AstcTexture,engine/src/Host/DataPack/AstcTexture.h,,,invented,,added: data optimiser bfz target (docs/after-finishing/data-optimiser.md 13),applied
+type,Host::DataPack,,BfzType,engine/src/Host/DataPack/BfzFormat.h,,,invented,,added: data optimiser bfz target (docs/after-finishing/data-optimiser.md 13),applied
+type,Host::DataPack,,BfzProfile,engine/src/Host/DataPack/BfzPacker.h,,,invented,,added: data optimiser bfz target (docs/after-finishing/data-optimiser.md 13),applied
+type,Host::DataPack,,BfzOptions,engine/src/Host/DataPack/BfzPacker.h,,,invented,,added: data optimiser bfz target (docs/after-finishing/data-optimiser.md 13),applied
+type,Host::DataPack,,BfzSlotPart,engine/src/Host/DataPack/BfzPacker.h,,,invented,,added: data optimiser bfz target (docs/after-finishing/data-optimiser.md 13),applied
+type,Host::DataPack,,BfzSlotPlan,engine/src/Host/DataPack/BfzPacker.h,,,invented,,added: data optimiser bfz target (docs/after-finishing/data-optimiser.md 13),applied
+type,Host::DataPack,,BfzArchivePlan,engine/src/Host/DataPack/BfzPacker.h,,,invented,,added: data optimiser bfz target (docs/after-finishing/data-optimiser.md 13),applied
+type,Host::DataPack,,BfzPlan,engine/src/Host/DataPack/BfzPacker.h,,,invented,,added: data optimiser bfz target (docs/after-finishing/data-optimiser.md 13),applied
+type,Host::DataPack,,BfzArchiveResult,engine/src/Host/DataPack/BfzPacker.h,,,invented,,added: data optimiser bfz target (docs/after-finishing/data-optimiser.md 13),applied
+type,Host::DataPack,,BfzResult,engine/src/Host/DataPack/BfzPacker.h,,,invented,,added: data optimiser bfz target (docs/after-finishing/data-optimiser.md 13),applied
+type,Host::DataPack,,BfzReader,engine/src/Host/DataPack/BfzReader.h,,,invented,,added: data optimiser bfz target (docs/after-finishing/data-optimiser.md 13),applied
+type,Host::DataPack,,BfzReadEntry,engine/src/Host/DataPack/BfzReader.h,,,invented,,added: data optimiser bfz target (docs/after-finishing/data-optimiser.md 13),applied
+type,Host::DataPack,,BfzReadChunk,engine/src/Host/DataPack/BfzReader.h,,,invented,,added: data optimiser bfz target (docs/after-finishing/data-optimiser.md 13),applied
+type,Host::DataPack,,PcmRange,engine/src/Host/DataPack/BfzSoundChunk.h,,,invented,,added: data optimiser bfz target (docs/after-finishing/data-optimiser.md 13),applied
+type,Host::DataPack,,BfzVerifyOptions,engine/src/Host/DataPack/BfzVerifier.h,,,invented,,added: data optimiser bfz target (docs/after-finishing/data-optimiser.md 13),applied
+type,Host::DataPack,,BfzVerifyResult,engine/src/Host/DataPack/BfzVerifier.h,,,invented,,added: data optimiser bfz target (docs/after-finishing/data-optimiser.md 13),applied
+type,Host::DataPack,,BfzEntryRow,engine/src/Host/DataPack/BfzWriter.h,,,invented,,added: data optimiser bfz target (docs/after-finishing/data-optimiser.md 13),applied
+type,Host::DataPack,,BfzWriteResult,engine/src/Host/DataPack/BfzWriter.h,,,invented,,added: data optimiser bfz target (docs/after-finishing/data-optimiser.md 13),applied
+type,Host::DataPack,,BfzChunkEncoder,engine/src/Host/DataPack/BfzWriter.h,,,invented,,added: data optimiser bfz target (docs/after-finishing/data-optimiser.md 13),applied
 type,Host::DataPack,,Sha256,engine/src/Host/DataPack/Hashing.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
 type,Host::DataPack,,Digest,engine/src/Host/DataPack/Hashing.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
 type,Host::DataPack,,PackIndex,engine/src/Host/DataPack/PackIndex.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
@@ -176,6 +195,7 @@ type,Host::DataPack,,ScanOptions,engine/src/Host/DataPack/SourceScan.h,,,invente
 type,Host::DataPack,,MaterialLayerInfo,engine/src/Host/DataPack/SourceScan.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
 type,Host::DataPack,,TextureLayout,engine/src/Host/DataPack/TextureLayout.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
 type,Host::DataPack,,TextureLevelPiece,engine/src/Host/DataPack/TextureLayout.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
+type,Host::DataPack,,SplitTexture,engine/src/Host/DataPack/TextureLayout.h,,,invented,,added: data optimiser bfz target (docs/after-finishing/data-optimiser.md 13),applied
 type,Host::DataPack,,TexturePolicyRow,engine/src/Host/DataPack/TexturePolicy.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
 type,Host::DataPack,,TextureRoleRow,engine/src/Host/DataPack/TexturePolicy.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
 type,Host::DataPack,,TextureDecision,engine/src/Host/DataPack/TexturePolicy.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied

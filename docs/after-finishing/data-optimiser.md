@@ -492,11 +492,16 @@ zd_pack info   --pack DIR                       a pack's stored bytes by kind, t
 zd_pack verify --pack DIR [--data DIR]          rebuild and check every content (and against the source)
 zd_pack astc-sample --data DIR [--every N | --cutouts]   the mobile target measured on a sample (7.1)
 zd_pack cutouts --data DIR                      the cut-out textures to check on screen (7.1)
+zd_pack pack   --format bfz --data DIR --out DIR [--profile compatible|compact] [--lzma-textures]
+                                                a Data folder of retail-format archives (section 13)
+zd_pack info   --bfz DIR                        its archives, codec types and sizes
+zd_pack verify --bfz DIR --data DIR             every retail key read back from it and compared (13.6)
+zd_pack codec-sample --data DIR                 the .bfz chunk codecs per content kind, one thread (13.7)
 options: --target desktop|mobile  --held-back 0..2 (default 1)  --omit-held-back  --zstd-level N (default 19)
          --no-flac  --lossy-sound 0..1  --astc-quality 0..100 (default 60)  --threads N  --replace
 ```
 
-**Tests.** `zd_pack_tests` (257 checks, all passing; 232 before the ASTC table's checks) runs on synthetic inputs only (`SyntheticData`: archives with literal-only LZO chunks that the engine's own `LyN::BigFile::Archive` reads):
+**Tests.** `zd_pack_tests` (330 checks, all passing; 257 before the `.bfz` target's, 232 before the ASTC table's) runs on synthetic inputs only (`SyntheticData`: archives with literal-only LZO chunks that the engine's own `LyN::BigFile::Archive` reads):
 
 - the hashes against published vectors;
 - FLAC round trips (stereo and six channels) and ranged decodes from unaligned offsets;
@@ -513,7 +518,8 @@ options: --target desktop|mobile  --held-back 0..2 (default 1)  --omit-held-back
   - a reduced pack with two held-back levels left out (the tiered textures absent, the rest exact, a read of an absent one refused);
   - a lossy pack (the waves derived);
   - a cancelled pack leaving no index;
-  - a mobile pack (the BC textures re-encoded, verified as derived, the 6×6 level sizes).
+  - a mobile pack (the BC textures re-encoded, verified as derived, the 6×6 level sizes);
+- the `.bfz` target (section 13): the LZO encoder's round trips through the engine's decoder (76 inputs: the run-length boundaries, long-distance repeats), LZMA chunks (and a truncated one refused), the FLAC sound chunks (a wave starting mid-frame, a chunk cut in two), the top-level split and join; archives of each codec read back by `BfzReader` and the LZO one by `LyN::BigFile::Archive`, the header and capacity as retail has them; whole folders verified: desktop compatible (the dedup into Gen_Common, two keys on one offset, the same bytes on a second run, a full folder refused without `--replace`), compact (7 parts of 4 codecs), mobile (the top levels joined from Mip0_Common) and mobile without Mip0_Common.
 
 The tests found one real bug before the full run. The reader had gone through the engine's process-wide open-file pool, which is keyed by path, so after a pack was replaced it went on reading the deleted segment. The reader now keeps its own descriptors.
 
@@ -537,3 +543,124 @@ The tests found one real bug before the full run. The reader had gone through th
 - the evaluation of the lossy sound flag;
 - a look at the cut-out textures on screen in the mobile target (7.1), which needs the reader;
 - the iOS stage.
+
+## 13. The .bfz target: retail-format archives (2026-11-18)
+
+The pack format of sections 5 and 12 needs a reader of its own (on the ios-spike branch: `PackArchive`, `ZD_DATA_PACK`). The `.bfz` target writes the optimised data in the retail container instead, so the engine's `LyN::BigFile::Archive`, `zd_dump`, `tools/zombi` and third-party `.bfz` tools read it as they read the retail folder. `zd_pack pack --format bfz` writes it, `verify --bfz` proves it, `info --bfz` lists it (`Host/DataPack/Bfz*`). The pack format keeps working until this one replaces it.
+
+### 13.1 The feasibility check (four questions)
+
+- **The chunk checksum.** Nothing checks it. The exe's chunk decoder (`FUN_00C18D20`) copies the row's checksum and never compares it; our reader and ZOMBI-Manager's ignore it. The retail values are no CRC-32 or Adler-32 of the packed or unpacked bytes. `[V]`
+- **The codec types.** The header word at +0x08 is the archive's codec: `FUN_00C17D80` passes it to `FUN_00C17A00`, which hands it to `FUN_00C19290`, which stores it at the decoder's +8; `FUN_00C18D20` switches on that: 1 stored (memcpy), 2 bitwise NOT, 4 to 7 `lzopro_lzo1x_decompress` (LZO Professional, `0xC3415A`), 8 `FUN_00C2EC00` → `FUN_00C31680`, the LZMA SDK's `LzmaDecode` (the chunk's first 5 bytes are the LZMA properties, the stream follows). The PC archives say 7, the Wii U's 5. The decoder lives in one of ten I/O pools (`DAT_00DF8178`, 0x18 bytes each) chosen by the archive's class, and the first archive opened sets the pool's type: in the exe every archive of a class must share a codec. `[V]` A codec is per archive, not per chunk, so no tool "skips" a new one: ZOMBI-Manager LZO-decodes every chunk whatever the type.
+- **A clean-room LZO1X encoder.** Written from the stream format alone (the instruction ranges in `LyN/BigFile/Lzo.cpp`), with no LZO library code; our decoder is the judge. On 7,840 retail chunks (3.9 GiB: the common archives, a sound-stream archive, 1 level archive in 25) every block decodes to the original, and 114 synthetic edge cases (empty, the run-length boundaries 17/18/19/238/239, long-distance repeats) too. It comes out 1.7% smaller than retail (0.822 of the unpacked bytes against 0.836) at about 65 MiB/s per thread. The retail blocks themselves came from LZO Professional, which nothing free reproduces.
+- **The Wii U's Mip0.** Each `<texture>.mip0` of `Mip0_Common_0/1` has a same-named `<texture>.Cafe.tdt` in Gen_Common. The `.Cafe.tdt` is a list of `BLK{` blocks, and the top level's image block (type 0x0C) is replaced by an 8-byte stub, `key:` and the `.mip0`'s key big-endian (at 0x12E in every texture sampled); the `.mip0` holds the level's raw pixels. 79 textures also have a second copy with the level kept inline. On PC the `.tdt` is a plain level list (`docs/formats/material.md`), so the PC split keeps a valid `.tdt` instead of a stub (13.5).
+
+### 13.2 The container as written
+
+`BfzFormat.h` has the layout; every field is the retail archives' own value, checked on every name slot of `Gen_Common_3` (3,115 files) and `Wor_38D021AA_0` (176):
+
+- the header: `ABE\0`, 5, the codec type, 3, the chunk size 0x80000, 3, 1, 1, 1, padding, the three tables' offsets, the counts (file count, 1 folder, the chunk table's capacity, both counts again, the chunk count), four -1 words, the constant 0xE11B27E3;
+- the file table in ascending offset order; the name slots (the name, a NUL, 0x7F up to byte 0x3E, a 0; the size, 0, the flags 0x80, the previous file's index); the one folder `Root` (its last file's index, 0x10, the chunk capacity);
+- one chunk table block whose capacity is (3 × chunks − 1) / 2, as retail (74 → 110, 418 → 626), the unused rows 0xF8;
+- the data from the end of the chunk table on, at the same offset in both address spaces, cut every 0x80000 bytes.
+
+Ours: keys holding the same bytes share one offset (retail never does; our reader and the Python one read it; `[I]` for the exe, which reads a file by its row); the chunk checksum is the XXH64 of the chunk's unpacked bytes, which `BfzReader` checks.
+
+### 13.3 Dedup, parts and profiles
+
+- **Dedup.** Every unique content is stored once. A content found in one family (an archive's name without its part number: `Gen_Common`, `SndStream_Common`, `Video_Common`, `Wor_<key>`) stays there; one found in several goes to the first common family it is in, or to Gen_Common. Its keys follow it. The exe looks a key up in the commons (always pushed) and the current level's archive (2), so every key stays where the exe finds it; our loader indexes every archive anyway.
+- **Parts.** A family's contents in first-occurrence order, cut at 256 MiB of source bytes into `<family>_<N>.lin.bfz` (retail parts are at most 253 MiB).
+- **compatible**: every archive LZO (type 7), our encoder. Every reader takes it.
+- **compact**: each family's contents grouped by codec into parts of their own: textures LZO, waves the FLAC sound chunks (type 16, ours, 13.4), video stored (type 1), everything else LZMA (type 8, the exe's). `--lzma-textures` makes textures LZMA too. Only zd_pack's `BfzReader` decodes type 16; `tools/zombi/bfz.py` reads types 1, 2, 4 to 7 and 8 and names type 16 in its error. The engine's `Archive` decodes LZO only (unchanged in this step).
+- **The loose files** (`SoundHeaders.bin`, `data.inf`) are copied as they are.
+
+### 13.4 The FLAC sound chunks (type 16, ours)
+
+A chunk is cut into segments: the waves' PCM as FLAC (whole sample frames counted from the wave's first sample, at least 4 KiB, kept only when smaller), everything else (the waves' headers, a PCM edge) stored. `u32` segment count, then per segment `u8` codec (0 stored, 1 FLAC), 3 zero bytes, `u32` unpacked size, `u32` stored size and the bytes. A chunk decodes on its own, so a streamed wave's 32 KB ranged read decodes one chunk as it does from an LZO archive.
+
+### 13.5 The held-back top level (mobile only)
+
+The desktop target holds nothing back: the Mac engine doesn't load `.mip0` yet, so its textures stay complete. The mobile target splits each texture the policy tiers (section 6, the top level only):
+
+- **the reduced `.tdt`** keeps its keys: the mip count one lower, the header's width and height the second level's (whose 4-byte size prefix goes), the resource header's section size smaller by what left. It is a valid `.tdt` that the exe and our loader read as a texture one level smaller, so a package without Mip0_Common runs as it is.
+- **the `.mip0`** goes to `Mip0_Common_<N>.lin.bfz`: the level as the `.tdt` holds every later level, `u16` width, `u16` height, then its pixels. One entry per key of the texture, all on one offset, named `<texture>.mip0` (`<texture>.<KEY>.mip0` when another texture already has the short name), with new keys counted from **0x0F700001**, the Wii U's own range. Checked against every retail key: none of the 213,235 is in the range (the nearest are 0x0F0011EA below and 0x10000043 above, about 16 million keys apart); the planner refuses a `.mip0` key a retail key has.
+- `joinTopLevel` puts the two back together byte for byte; the engine side (finding a `.mip0` by its name and joining or streaming it) is not written.
+
+### 13.6 Verify
+
+`zd_pack verify --bfz DIR --data DIR`: every chunk decoded and its checksum checked; every retail key found in exactly one archive and read back (through `LyN::BigFile::Archive` when every archive is LZO, through `BfzReader` otherwise) and its SHA-256 compared with the retail content's; a reduced texture joined with its `.mip0` first; an ASTC texture checked by parse (the retail size, levels and faces); every other key a used `.mip0`; the loose files byte for byte.
+
+### 13.7 Measurements (2026-11-18, Apple M4, output in `~/zdecomp-packs`, outside the repository)
+
+**Sizes** (retail 21.06 GiB; the pack of section 12 for comparison):
+
+| folder | archives | size | time | verify |
+|---|---|---|---|---|
+| pack, desktop (section 12) | | 4.44 GiB | 211 s | |
+| **bfz desktop, compatible** (all LZO) | 487 | **6.91 GiB** | 91 s | OK: 213,235 keys exact through `LyN::BigFile::Archive`, 18,397 chunks; 42 s |
+| **bfz desktop, compact** | 687 (125 LZO, 460 LZMA, 99 FLAC sound, 3 stored) | **4.72 GiB**: textures 2.11, sound 1.47, LZMA 0.48, video 0.66 | 143 s | OK: 213,235 keys exact through `BfzReader`, 18,538 chunks; 46 s |
+| bfz desktop, compact with `--lzma-textures` | 571 | 4.19 GiB (textures 2.06 with the rest of LZMA) | 213 s | OK |
+| pack, mobile (section 12) | | 4.50 GiB, 3.30 without the top levels | 1,234 s | |
+| **bfz mobile, compatible** (all LZO; ASTC; 10,701 textures split) | 489 (9 of them Mip0_Common) | **6.78 GiB**, **5.45 GiB** without Mip0_Common (1.34) | 1,285 s | OK: 187,938 keys exact, 25,297 derived (ASTC), the 10,773 keys of the split textures joined with their `.mip0` (865 `.mip0` names with the key), through `LyN::BigFile::Archive`; 38 s |
+| **bfz mobile, compact** | 689 | **4.59 GiB**, **3.26 GiB** without Mip0_Common | 941 s | OK, the same counts through `BfzReader`; with Mip0_Common moved aside, OK with the 10,773 counted held back; 49 s |
+
+**Per kind, one thread** (`zd_pack codec-sample`: a sample of up to 64 MiB of each kind laid out as an archive lays it, cut into 512 KiB chunks; MiB/s of unpacked bytes; the decode speed is the load-time cost):
+
+| kind | LZO ratio | LZO decode | LZMA ratio | LZMA decode | FLAC sound ratio | FLAC decode |
+|---|---|---|---|---|---|---|
+| textures | 0.663 | 1,166 | 0.489 | 48 | | |
+| geometry | 0.634 | 1,202 | 0.401 | 53 | | |
+| sound | 0.902 | 2,319 | 0.736 | 30 | **0.367** | 257 |
+| other | 0.357 | 2,287 | 0.275 | 90 | | |
+| video | 0.987 | 4,917 | 0.966 | 29 | | |
+
+Encoding runs at 43 to 92 MiB/s for LZO, 7 to 10 for LZMA (preset 6, a 512 KiB dictionary) and 76 for the FLAC chunks. The M4's performance cores are a generation or two ahead of the iPhone 15's A16; on the phone the single-thread figures are expected somewhat lower `[I: not measured on the phone]`.
+
+**Which archives should use LZMA** (the recommendation):
+
+- **sound: no.** The FLAC sound chunks are both far smaller (0.37 against 0.74) and 8 times faster to decode than LZMA. Sound archives take type 16.
+- **geometry and the rest: yes.** LZMA saves 37% on geometry and 23% on the rest, at 53 to 90 MiB/s per thread. A level's geometry is tens of MiB and the chunk cache decodes on several workers, so it costs a fraction of a second.
+- **textures: no**, by default. LZMA would save another 0.53 GiB on the desktop folder, but textures are most of a level's bytes, and at 48 MiB/s per thread (against 1,166) a level's few hundred MiB of textures would add seconds to every load. `--lzma-textures` stays for a download-size-first package.
+- **video: stored** (Bink is compressed already; LZMA saves 3% at 29 MiB/s).
+
+This is what the compact profile does by default.
+
+**Load time, compatible against retail** (the Mac build of main, `ZOMBI --data … --wog <state> --play --screenshot`, the whole process from launch to the first rendered frame: the boot, the archives opened, the level loaded; the mean of 4 runs, interleaved):
+
+| level | retail | bfz compatible |
+|---|---|---|
+| M01M02_SafeHouseRoomSASS | 3.02 s | 2.55 s |
+| M06_PalacetoPalaceSAS1 | 2.51 s | 2.19 s |
+| M04M05_FrontSwamptoFrontGates | 2.52 s | 2.29 s |
+
+The compatible folder loads 9 to 15% faster: fewer archives and entries to open, and a third of the bytes to read.
+
+**Other readers on the compatible folder.** ZOMBI-Manager's reader (its `bfz` utility module, unchanged, run read-only) read 133 files from 8 archives, every one the retail bytes; `tools/zombi/bfz.py` read 138 files from the compact folder's stored, LZO and LZMA archives, every one the retail bytes, and names type 16 in its error. (ZOMBI-Manager's `key` is name-slot +0x58, the previous file's index; the key is the file row's.)
+
+### 13.8 The regress sample on the compatible folder
+
+The full `tools/regress.sh` (texts and renders, never `--update`) ran from the main checkout with `ZD_DATA` the compatible folder and `ZD_BIN=engine/build` (main's Mac build; each case with its own temporary `ZD_SAVE_DIR` and `ZD_CONFIG_DIR`): **907 cases, 898 identical** (every render within the threshold).
+
+The folder has to sit in the retail install's layout: the checks read `ZOMBI.exe`, `Cache/`, `AInative/` beside the Data folder and `--map` reads `ZOMBI-Manager-main/Wor Descriptors.txt` three folders above it. The first run, from a bare folder, failed 20 more cases on those paths alone; from a mirror of the install (the other files linked, `~/zdecomp-packs/install-bfz/app_339230/depot_339231/Data`) they are identical.
+
+The 9 that differ are tool censuses whose output depends on the archive layout, not on the game:
+
+- `animation_item_spans`, `motion_check`, `sound_kit_triggers`: they count archive entries, so the retail copies counted again (`.skm`: 2,006 entries, 1,985 keys in retail; `.mtn`: 18,831 and 18,780; the folder has each key once);
+- `sound_census`, `sound_mixer`, `sound_mic_angle`, `motion_files`: they take the first matching file in archive order as an example or a control (the checks themselves still pass);
+- `lights_initial`, `texts_check`: the same lines in another order.
+
+None of the game's renders or headless outputs changed.
+
+### 13.9 What this replaces on the ios-spike branch (not changed)
+
+All of it is in one commit, `48e25ca2f` (checkpoint 2), mixed with work that stays, so no commit reverts whole:
+
+- **no longer needed** (a partial revert of `48e25ca2f`): the branch's `PackArchive` (in LyN's BigFile folder) and the `#if ZD_DATA_PACK` branches of `Archive.cpp` (and the README line); `PackArchiveSource` (in Host's DataPack folder); the `ZD_DATA_PACK` option in `engine/CMakeLists.txt` and `Host/App/Main.cpp`'s Mac override; the reader-side changes to `PackReader` and `Verifier` (absent segment files); their register rows; the pack parts of the deploy script (the marker, the folder copy) become a copy of a `.bfz` folder. The branch's DataPackReader CMake file shrinks to libFLAC (and liblzma) for the compact profile, or goes with the compatible one.
+- **still needed**: the iOS platform (the IOS platform folder, its CMake file, the deploy folder); the ASTC upload (`LyN::K3D`'s texture ASTC codes and `sourceFormat`, `Resources.mm`, `Projectors.mm`); `LibraryLoading.cpp`; the packer's repeated-format-byte rule in `TextureLayout` (`rewriteTextureHeader` keeps the retail format in the `.tdt`'s skipped byte), which the `.bfz` mobile textures need just as much and get through `AstcTexture`; the packer's loose files while the pack format lives.
+- **new on the engine side** for the compact profile only: a codec switch in `Archive.cpp` (LZMA, the FLAC sound chunks). The compatible profile needs no engine change.
+
+### 13.10 Not done
+
+- the engine side of the `.mip0` (finding one by name and joining or streaming it) and the compact profile's codecs in `LyN::BigFile::Archive`;
+- `zd_dump` and the gamecode tools on a compact folder (they read through the engine's reader, which decodes LZO only);
+- a run on the phone (the compatible mobile folder needs only the ios-spike's ASTC upload).

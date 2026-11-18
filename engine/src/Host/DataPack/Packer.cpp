@@ -9,7 +9,7 @@
 #include <regex>
 
 #include "DataPack/AstcEncode.h"
-#include "DataPack/BlockDecode.h"
+#include "DataPack/AstcTexture.h"
 #include "DataPack/ParallelFor.h"
 #include "DataPack/SoundCodecs.h"
 #include "DataPack/ZstdFrames.h"
@@ -86,42 +86,28 @@ void encodeTexture(EncodedContent& out, const SourceContent& content, std::span<
         return;
     }
 
-    // The mobile target: each level decoded from BC and re-encoded as ASTC, with the header's format and sizes
-    // rewritten (the BC master stays in the retail folder)
-    bool normalLayout = false;
-    const u32 block = astcBlockFor(decision, layout.format, &normalLayout);
-    const u8 format = astcFormatCode(block, normalLayout);
-    std::vector<EncodedPiece> levels;
-    u64 section1 = kTdtHeaderBytes;
+    // The mobile target: the levels re-encoded as ASTC (AstcTexture.h), then stored by the same pieces
+    const AstcTexture converted = astcTexture(layout, bytes, decision, *astc);
+    const std::optional<TextureLayout> astcLayout = parseTextureLayout(converted.file);
+    if (!astcLayout) throw Gear::LoadError(content.name + ": the ASTC texture doesn't parse");
+    const std::span<const u8> file(converted.file);
 
-    for (const TextureLevelPiece& level : layout.levels) {
-        const std::vector<u8> rgba = decodeTextureLevel(layout.format, level.width, level.height,
-                                                        bytes.subspan(level.pixelOffset, level.pixelSize));
-        const std::vector<u8> blocks = astc->encode(rgba, level.width, level.height, block, normalLayout);
-
-        std::vector<u8> piece;
-        if (level.face > 0 || level.level > 0) {
-            piece.insert(piece.end(), bytes.begin() + level.offset,
-                         bytes.begin() + level.pixelOffset);  // the size prefix
-        }
-
-        piece.insert(piece.end(), blocks.begin(), blocks.end());
-        section1 += piece.size();
+    out.pieces.push_back(storePiece(file.subspan(0, astcLayout->headerSize), PieceRole::TextureHeader, Tier::Base, 0,
+                                    options.zstdLevel));
+    for (const TextureLevelPiece& level : astcLayout->levels) {
         const Tier tier = level.face == 0 ? tierOfLevel(level.level, decision.heldBack) : Tier::Base;
-        levels.push_back(storePiece(piece, PieceRole::TextureLevel, tier, u8(level.level), options.zstdLevel));
+        out.pieces.push_back(storePiece(file.subspan(level.offset, level.size), PieceRole::TextureLevel, tier,
+                                        u8(level.level), options.zstdLevel));
     }
 
-    const std::vector<u8> header = rewriteTextureHeader(bytes.subspan(0, layout.headerSize), format, u32(section1));
-    out.pieces.push_back(storePiece(header, PieceRole::TextureHeader, Tier::Base, 0, options.zstdLevel));
-    for (EncodedPiece& piece : levels) out.pieces.push_back(std::move(piece));
-    if (layout.tailSize) {
-        out.pieces.push_back(storePiece(bytes.subspan(layout.tailOffset, layout.tailSize), PieceRole::TextureTail,
-                                        Tier::Base, 0, options.zstdLevel));
+    if (astcLayout->tailSize) {
+        out.pieces.push_back(storePiece(file.subspan(astcLayout->tailOffset, astcLayout->tailSize),
+                                        PieceRole::TextureTail, Tier::Base, 0, options.zstdLevel));
     }
 
     out.transform = Transform::AstcFromBc;
-    out.textureFormat = format;
-    out.storedOriginalSize = kResourceHeaderBytes + section1 + layout.tailSize;
+    out.textureFormat = converted.format;
+    out.storedOriginalSize = converted.file.size();
 }
 
 void encodeWave(EncodedContent& out, const SourceContent& content, std::span<const u8> bytes,

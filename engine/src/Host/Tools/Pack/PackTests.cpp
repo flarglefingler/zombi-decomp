@@ -13,9 +13,17 @@
 #include <map>
 
 #include "BigFile/Archive.h"
+#include "BigFile/Lzo.h"
 #include "DataPack/AstcEncode.h"
+#include "DataPack/BfzPacker.h"
+#include "DataPack/BfzReader.h"
+#include "DataPack/BfzSoundChunk.h"
+#include "DataPack/BfzVerifier.h"
+#include "DataPack/BfzWriter.h"
 #include "DataPack/BlockDecode.h"
 #include "DataPack/Hashing.h"
+#include "DataPack/LzmaChunk.h"
+#include "DataPack/LzoEncode.h"
 #include "DataPack/Packer.h"
 #include "DataPack/PackReader.h"
 #include "DataPack/SoundCodecs.h"
@@ -457,6 +465,234 @@ void testAstcRoundTrip() {
     CHECK(encoder.encode(rgba, 3, 5, 6, true).size() == 16);  // smaller than a block
 }
 
+
+// The .bfz target's codecs: the clean-room LZO encoder judged by the engine's decoder, LZMA, the sound chunks, and the
+// .tdt top-level split
+void testBfzCodecs() {
+    u32 seed = 11;
+    auto lzoRoundTrip = [](const std::vector<u8>& input) {
+        const std::vector<u8> packed = lzo1xCompress(input);
+        std::vector<u8> back(input.size() + 1);
+        const long size = LyN::BigFile::lzo1xDecompress(packed.data(), packed.size(), back.data(), input.size());
+        back.resize(input.size());
+        return size == long(input.size()) && back == input;
+    };
+
+    int lzoGood = 0, lzoCases = 0;
+    for (size_t size : {0, 1, 2, 3, 4, 5, 17, 18, 19, 238, 239, 240, 255, 256, 270, 271, 1000, 65536, 524288}) {
+        for (int kind = 0; kind < 4; kind++) {
+            std::vector<u8> input;
+            if (kind == 0) input.assign(size, 0);
+            if (kind == 1) input = syntheticBytes(size, seed++, false);
+            if (kind == 2) input = syntheticBytes(size, seed++, true);
+            if (kind == 3) {  // long-distance repeats (the M4 matches)
+                input = syntheticBytes(size, seed++, false);
+                for (size_t i = 20000; i < size; i++) input[i] = input[i - 20000 + (i % 7)];
+            }
+
+            lzoCases++;
+            lzoGood += lzoRoundTrip(input) ? 1 : 0;
+        }
+    }
+
+    CHECK(lzoGood == lzoCases);
+    const std::vector<u8> pattern = syntheticBytes(200000, 3, true);
+    CHECK(lzo1xCompress(pattern).size() < pattern.size() / 2);
+
+    const std::vector<u8> geometry = syntheticBytes(300000, 4, true);
+    const std::vector<u8> lzma = lzmaChunkCompress(geometry);
+    CHECK(lzma.size() < geometry.size() / 2);
+    CHECK(lzmaChunkDecompress(lzma, geometry.size()) == geometry);
+    bool threw = false;
+    try {
+        lzmaChunkDecompress(std::span<const u8>(lzma).subspan(0, 3), geometry.size());
+    } catch (const Gear::LoadError&) {
+        threw = true;
+    }
+
+    CHECK(threw);
+
+    // A sound chunk: a header, a wave's PCM starting mid-frame of the chunk's address space, and the bytes after it
+    const std::vector<u8> wave = syntheticWave(2, 32000, 30000);
+    const std::optional<WaveLayout> layout = parseWaveLayout(wave);
+    CHECK(layout.has_value());
+    if (layout) {
+        const u64 base = 0x1000;  // the chunk's unpacked offset
+        std::vector<u8> chunk = syntheticBytes(37, 5, false);
+        const u64 waveAt = base + chunk.size();
+        chunk.insert(chunk.end(), wave.begin(), wave.end());
+        const std::vector<PcmRange> ranges = {{waveAt + layout->pcmOffset, layout->pcmSize, layout->format}};
+        const std::vector<u8> packed = soundChunkCompress(chunk, base, ranges);
+        CHECK(packed.size() < chunk.size());
+        CHECK(soundChunkDecompress(packed, chunk.size()) == chunk);
+
+        // The same chunk cut in two, each half on its own
+        const size_t half = chunk.size() / 2 + 1;
+        const std::span<const u8> first(chunk.data(), half), second(chunk.data() + half, chunk.size() - half);
+        CHECK(soundChunkDecompress(soundChunkCompress(first, base, ranges), first.size()) ==
+              std::vector<u8>(first.begin(), first.end()));
+        CHECK(soundChunkDecompress(soundChunkCompress(second, base + half, ranges), second.size()) ==
+              std::vector<u8>(second.begin(), second.end()));
+    }
+
+    // The top-level split: a valid smaller .tdt and a .mip0 that join back byte for byte
+    const std::vector<u8> texture = syntheticTexture(kFormatDxt1, 256, 128, 6);
+    const std::optional<SplitTexture> split = splitTopLevel(texture);
+    CHECK(split.has_value());
+    if (split) {
+        const std::optional<TextureLayout> original = parseTextureLayout(texture);
+        const std::optional<TextureLayout> reduced = parseTextureLayout(split->reduced);
+        CHECK(reduced.has_value());
+        if (reduced && original) {
+            CHECK(reduced->mips + 1 == original->mips);
+            CHECK(reduced->levels[0].width == 128 && reduced->levels[0].height == 64);
+        }
+
+        CHECK(split->mip0.size() == 4 + textureLevelSize(kFormatDxt1, 256, 128));
+        CHECK(joinTopLevel(split->reduced, split->mip0) == texture);
+    }
+
+    CHECK(!splitTopLevel(syntheticTexture(kFormatDxt1, 1, 1, 7)).has_value());  // one level: nothing to split
+}
+
+// A written archive read back by the engine's reader (LZO) and the tool's (every type), the tables as retail has them
+void testBfzWriter(const fs::path& work) {
+    const std::vector<u8> a = syntheticBytes(700000, 21, true), b = syntheticBytes(5000, 22, false);
+    const std::vector<u64> sizes = {a.size(), b.size(), 0};
+    std::vector<u8> data(a);
+    data.insert(data.end(), b.begin(), b.end());
+    const std::vector<BfzEntryRow> entries = {
+        {0x30, "B.bin", 1}, {0x10, "A.geo", 0}, {0x20, "A copy.geo", 0}, {0x40, "Empty.bin", 2}};
+
+    for (BfzType type : {BfzType::Lzo, BfzType::Lzma, BfzType::Stored}) {
+        const fs::path path = work / Gear::format("Test_%s_0.lin.bfz", bfzTypeName(type));
+        const BfzWriteResult result = writeBfz(path, type, sizes, entries, data, bfzEncoderFor(type), 2);
+        CHECK(result.chunks == 2);
+        CHECK(fs::file_size(path) == result.fileBytes);
+
+        const BfzReader reader(path);
+        CHECK(reader.type() == type);
+        CHECK(reader.entries().size() == 4);
+        std::map<u32, std::vector<u8>> read;
+        for (const BfzReadEntry& entry : reader.entries()) read[entry.key] = reader.read(entry);
+        CHECK(read[0x10] == a && read[0x20] == a && read[0x30] == b && read[0x40].empty());
+        CHECK(reader.entries()[0].key == 0x10 && reader.entries()[1].key == 0x20);  // ascending offsets, then key
+
+        const std::vector<u8> file = fileBytes(path);
+        CHECK(Gear::readU32(&file[0x08]) == u32(type));
+        CHECK(Gear::readU32(&file[0x48]) == bfzChunkCapacity(2) && bfzChunkCapacity(2) == 2);
+        CHECK(Gear::readU32(&file[0x68]) == kBfzHeaderConstant);
+        if (type == BfzType::Lzo) {
+            LyN::BigFile::Archive archive(path);  // the engine's reader
+            bool same = archive.entries().size() == 4;
+            for (const auto& entry : archive.entries()) same = same && archive.read(entry) == read[entry.key];
+            CHECK(same);
+        }
+    }
+
+    CHECK(bfzChunkCapacity(1) == 1 && bfzChunkCapacity(74) == 110 && bfzChunkCapacity(418) == 626);
+}
+
+// Whole folders from the synthetic Data folder, proved by the verifier
+void testBfzFolders(const fs::path& work, const fs::path& data) {
+    CancelToken cancel;
+    const SourceScan scan = scanSource(data, {}, nullptr, cancel);
+    const std::vector<TextureDecision> decisions = classifyTextures(scan, 1);
+    const std::map<u32, std::vector<u8>> source = originals(data);
+
+    BfzOptions options;
+    options.output = work / "bfz-desktop";
+    options.threads = 2;
+    const BfzPlan plan = planBfz(scan, decisions, options);
+    CHECK(plan.splitTextures == 0);  // the desktop target holds nothing back
+    std::vector<std::string> names;
+    for (const BfzArchivePlan& archive : plan.archives) names.push_back(archive.fileName);
+    CHECK((names == std::vector<std::string>{"Gen_Common_0.lin.bfz", "Wor_00000001_0.lin.bfz"}));
+
+    writeBfzFolder(scan, decisions, options, nullptr, cancel);
+    BfzVerifyResult verify = verifyBfzFolder(options.output, scan, {2}, nullptr, cancel);
+    for (const std::string& failure : verify.failures) std::printf("  %s\n", failure.c_str());
+    CHECK(verify.ok());
+    CHECK(verify.engineReader);
+    CHECK(verify.exact == source.size() && verify.derived == 0);
+
+    // The dedup: the shared texture and the twin keys in Gen_Common only, the twins on one offset
+    const BfzReader common(options.output / "Gen_Common_0.lin.bfz");
+    const BfzReader level(options.output / "Wor_00000001_0.lin.bfz");
+    std::map<u32, BfzReadEntry> commonKeys;
+    for (const auto& entry : common.entries()) commonKeys[entry.key] = entry;
+    CHECK(commonKeys.count(kKeyUiTdt) && commonKeys.count(kKeyTwin) && commonKeys.count(kKeyStereo));
+    CHECK(commonKeys[kKeyTwin].offset == commonKeys[kKeyBlob].offset);
+    bool levelClean = true;
+    for (const auto& entry : level.entries()) levelClean = levelClean && !commonKeys.count(entry.key);
+    CHECK(levelClean);
+    CHECK(fileBytes(options.output / "Gen_Common_0.lin.bfz") == fileBytes(options.output / "Gen_Common_0.lin.bfz"));
+
+    // The same run again gives the same bytes
+    const std::vector<u8> first = fileBytes(options.output / "Wor_00000001_0.lin.bfz");
+    bool refused = false;
+    try {
+        writeBfzFolder(scan, decisions, options, nullptr, cancel);
+    } catch (const Gear::LoadError&) {
+        refused = true;
+    }
+
+    CHECK(refused);
+    options.replace = true;
+    writeBfzFolder(scan, decisions, options, nullptr, cancel);
+    CHECK(fileBytes(options.output / "Wor_00000001_0.lin.bfz") == first);
+
+    // The compact profile: the codecs grouped into parts of their own
+    BfzOptions compact = options;
+    compact.output = work / "bfz-compact";
+    compact.profile = BfzProfile::Compact;
+    const BfzPlan compactPlan = planBfz(scan, decisions, compact);
+    std::map<std::string, BfzType> types;
+    for (const BfzArchivePlan& archive : compactPlan.archives) types[archive.fileName] = archive.type;
+    CHECK(types.size() == 7);  // Gen_Common: LZO, LZMA, FLAC; Wor: LZO, LZMA, FLAC, stored (the video)
+    writeBfzFolder(scan, decisions, compact, nullptr, cancel);
+    verify = verifyBfzFolder(compact.output, scan, {2}, nullptr, cancel);
+    for (const std::string& failure : verify.failures) std::printf("  %s\n", failure.c_str());
+    CHECK(verify.ok());
+    CHECK(!verify.engineReader);
+    CHECK(verify.exact == source.size());
+
+    if (!astcAvailable()) return;
+
+    // The mobile target: ASTC, the tiered textures' top levels in Mip0_Common
+    BfzOptions mobile = options;
+    mobile.output = work / "bfz-mobile";
+    mobile.target = Target::Mobile;
+    mobile.astcQuality = 10;
+    const BfzPlan mobilePlan = planBfz(scan, decisions, mobile);
+    CHECK(mobilePlan.splitTextures >= 1);
+    CHECK(mobilePlan.archives.back().family == "Mip0_Common");
+    writeBfzFolder(scan, decisions, mobile, nullptr, cancel);
+    verify = verifyBfzFolder(mobile.output, scan, {2}, nullptr, cancel);
+    for (const std::string& failure : verify.failures) std::printf("  %s\n", failure.c_str());
+    CHECK(verify.ok());
+    CHECK(verify.joined == mobilePlan.splitTextures);
+    CHECK(verify.mip0Entries == mobilePlan.mip0Entries);
+    CHECK(verify.derived >= 1);
+
+    const BfzReader mip0(mobile.output / "Mip0_Common_0.lin.bfz");
+    CHECK(!mip0.entries().empty() && mip0.entries()[0].key >= kMip0FirstKey);
+    CHECK(mip0.entries()[0].name.size() > 5 &&
+          mip0.entries()[0].name.compare(mip0.entries()[0].name.size() - 5, 5, ".mip0") == 0);
+
+    // Without the top levels: the reduced textures alone, counted as held back
+    BfzOptions small = mobile;
+    small.output = work / "bfz-mobile-small";
+    small.omitHeldBack = true;
+    const BfzResult smallResult = writeBfzFolder(scan, decisions, small, nullptr, cancel);
+    CHECK(smallResult.omittedBytes > 0);
+    CHECK(!fs::exists(small.output / "Mip0_Common_0.lin.bfz"));
+    verify = verifyBfzFolder(small.output, scan, {2}, nullptr, cancel);
+    for (const std::string& failure : verify.failures) std::printf("  %s\n", failure.c_str());
+    CHECK(verify.ok());
+    CHECK(verify.heldBackAbsent == mobilePlan.splitTextures);
+}
+
 }  // namespace
 
 int runTests() {
@@ -475,6 +711,9 @@ int runTests() {
         testAstcRoundTrip();
         testScanAndClasses(data);
         testPacks(work, data);
+        testBfzCodecs();
+        testBfzWriter(work);
+        testBfzFolders(work, data);
     } catch (const std::exception& error) {
         std::printf("FAIL: exception: %s\n", error.what());
         g_failures++;
