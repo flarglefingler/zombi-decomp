@@ -26,7 +26,7 @@ f64 Renderer::submitOffscreenFrame(u32 width, u32 height,
                                    const std::function<void(void* commandBuffer, void* pass)>& encode) {
     Impl& r = *impl_;
 
-    // The window's frame is an autorelease pool (Platform/Sdl/App.mm): what the encoding makes and drops
+    // The window's frame is an autorelease pool (Platform/MacOS/App.mm): what the encoding makes and drops
     // goes when the frame's encoding ends
     @autoreleasepool {
         const size_t slot = size_t(r.benchFrames % 3);

@@ -97,12 +97,12 @@
 #include "App/bench_stats.h"
 #include "App/MouseLog.h"
 #include "Platform/Audio.h"
-#include "Render/FramePool.h"
+#include "Platform/FramePool.h"
 #include "Render/Renderer.h"
 #include "Sound/SoundWorld.h"
 #include "Sound/SLib/System/PropagationWorld.h"
-#include "App/bundle.h"
-#include "App/data_folder.h"
+#include "Platform/Folders.h"
+#include "App/DataFolder.h"
 #include "App/Viewer.h"
 #include "Tools/Play/InputScript.h"
 #include "Tools/Play/PlayerSession.h"
@@ -963,7 +963,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     Host::DebugFeatures::DebugFeatures debugFeatures;  // ZD_DEBUG: prints which features are on
 
     // The plain boot (no options, as the Finder launches the app): the only run that may ask for
-    // the Data folder with a picker (App/data_folder.h)
+    // the Data folder with a picker (App/DataFolder.h)
     const bool plainBoot = argc == 1;
     std::string dataArg;  // --data
     std::string dataDir;
@@ -2259,7 +2259,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                                      done ? "done" : "refused"));
                 }
 
-            // (the window's frame is an autorelease pool around its update and its render, Platform/Sdl/App.mm: what a
+            // (the window's frame is an autorelease pool around its update and its render, Platform/MacOS/App.mm: what a
             // load's uploads autorelease goes at the end of the frame, not at the end of the run)
             Host::Render::inFramePool([&] {
                 for (const PlayLoad& l : playLoads)

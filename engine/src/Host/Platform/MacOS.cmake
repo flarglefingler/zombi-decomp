@@ -1,8 +1,48 @@
-# ZOMBI.app (docs/engine.md, The ZOMBI app): the one program that ships. Launched plainly it boots
-# like the game (the logos, the start screen, the menu) with the developer console inside; with
-# --headless first it runs the player without a window, for the regression checks. Included once
-# from engine/CMakeLists.txt, after the host's libraries. The bundle:
-#   Contents/MacOS/ZOMBI           the executable (main.cpp, viewer.cpp, Tools/Play/player.cpp)
+# macOS: the one file that names this operating system's part of the host (docs/after-finishing/
+# wave6-platform-layout.md): its sources, its frameworks and the .app bundle. engine/CMakeLists.txt
+# includes it once, under `if(APPLE)`, after every portable target of the host exists, so the portable
+# lists and App.cmake, Overlay.cmake and DebugFeatures.cmake name no framework. A new OS is another file
+# like this one (Linux.cmake, Windows.cmake) with its own `if`; Platform/README.md lists what it must give.
+set(ZD_MACOS_DIR ${CMAKE_CURRENT_LIST_DIR}/MacOS)
+
+# The platform layer: the window and its frame loop into a CAMetalLayer, the Cocoa folder picker, the
+# CoreAudio output, the frame's autorelease pool, the app's and the user's folders, and the benchmark's
+# process measurements (mach and libmalloc)
+target_sources(zd_platform PRIVATE
+  ${ZD_MACOS_DIR}/App.mm
+  ${ZD_MACOS_DIR}/FolderDialog.mm
+  ${ZD_MACOS_DIR}/Audio.cpp
+  ${ZD_MACOS_DIR}/FramePool.mm
+  ${ZD_MACOS_DIR}/Folders.cpp
+  ${ZD_MACOS_DIR}/BenchStats.cpp
+)
+target_link_libraries(zd_platform PRIVATE "-framework Metal" "-framework QuartzCore" "-framework CoreGraphics"
+                      "-framework AudioToolbox" "-framework CoreAudio" "-framework AppKit" "-framework Foundation")
+
+# The renderer's one backend: Metal (Render/Metal; the list is ZD_RENDER_SOURCES in engine/CMakeLists.txt)
+target_sources(zd_render PRIVATE ${ZD_RENDER_SOURCES})
+target_link_libraries(zd_render PUBLIC "-framework Metal" "-framework CoreGraphics" "-framework ImageIO"
+                      "-framework Foundation")
+
+# The overlay's text renderer: glyphs through AppKit and CoreText, drawn with a small Metal pipeline
+target_sources(zd_overlay PRIVATE
+  ${CMAKE_SOURCE_DIR}/src/Host/Overlay/MacOS/TextRenderer.mm
+  ${CMAKE_SOURCE_DIR}/src/Host/Overlay/StatusOverlay.mm
+)
+target_link_libraries(zd_overlay PRIVATE "-framework AppKit" "-framework CoreText" "-framework Metal")
+
+# Objective-C++ with automatic reference counting
+set_source_files_properties(
+  ${ZD_RENDER_SOURCES}
+  ${ZD_MACOS_DIR}/App.mm
+  ${ZD_MACOS_DIR}/FolderDialog.mm
+  ${ZD_MACOS_DIR}/FramePool.mm
+  ${CMAKE_SOURCE_DIR}/src/Host/Overlay/MacOS/TextRenderer.mm
+  ${CMAKE_SOURCE_DIR}/src/Host/Overlay/StatusOverlay.mm
+  PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+
+# ZOMBI.app (docs/engine.md, The ZOMBI app): the bundle around the App.cmake executable:
+#   Contents/MacOS/ZOMBI           the executable (App/Main.cpp, App/Viewer.cpp, Tools/Play/player.cpp)
 #   Contents/Frameworks/           librabbids.dylib (the gamecode) and FFmpeg's three Bink dylibs
 #   Contents/Resources/shaders/    the shader libraries (CMakeLists.txt, Shaders)
 #   Contents/Resources/ZOMBI.icns  the icon, made from engine/assets/appIcon.png
@@ -10,32 +50,17 @@
 set(ZD_APP ${CMAKE_BINARY_DIR}/ZOMBI.app)
 set(ZD_APP_FRAMEWORKS ${ZD_APP}/Contents/Frameworks)
 set(ZD_APP_RESOURCES ${ZD_APP}/Contents/Resources)
-set(ZD_APP_SOURCES ${CMAKE_CURRENT_LIST_DIR})
 
-# The icon: every size macOS asks for, from the user's 1024x1024 PNG (app_icon.cmake)
+# The icon: every size macOS asks for, from the user's 1024x1024 PNG (AppIcon.cmake)
 set(ZD_APP_ICON_SOURCE ${CMAKE_SOURCE_DIR}/assets/appIcon.png)
 set(ZD_APP_ICON ${CMAKE_BINARY_DIR}/app_icon/ZOMBI.icns)
 add_custom_command(OUTPUT ${ZD_APP_ICON}
   COMMAND ${CMAKE_COMMAND} -DSRC=${ZD_APP_ICON_SOURCE} -DOUT=${ZD_APP_ICON} -DWORK=${CMAKE_BINARY_DIR}/app_icon
-          -P ${ZD_APP_SOURCES}/app_icon.cmake
-  DEPENDS ${ZD_APP_ICON_SOURCE} ${ZD_APP_SOURCES}/app_icon.cmake
+          -P ${ZD_MACOS_DIR}/AppIcon.cmake
+  DEPENDS ${ZD_APP_ICON_SOURCE} ${ZD_MACOS_DIR}/AppIcon.cmake
   COMMENT "Making ZOMBI.icns" VERBATIM)
 set_source_files_properties(${ZD_APP_ICON} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
-
-add_executable(ZOMBI MACOSX_BUNDLE
-  ${ZD_APP_SOURCES}/Main.cpp
-  ${ZD_APP_SOURCES}/viewer.cpp
-  ${ZD_APP_SOURCES}/bundle.cpp
-  ${ZD_APP_SOURCES}/data_folder.cpp
-  ${ZD_APP_SOURCES}/bench_stats.cpp
-  ${ZD_APP_SOURCES}/bench_run.cpp
-  ${CMAKE_SOURCE_DIR}/src/Host/Tools/Play/player.cpp
-  ${ZD_APP_ICON}
-)
-target_link_libraries(ZOMBI PRIVATE zd_render zd_platform zd_play)
-# The host's modules (app/, platform/, render/, tools/). The headless mode's reading of a continue
-# slot's saved level state before the worlds load (Rabbids/Reflection/) comes through src, the engine's root.
-target_include_directories(ZOMBI PRIVATE ${CMAKE_SOURCE_DIR}/src/Host)
+target_sources(ZOMBI PRIVATE ${ZD_APP_ICON})
 
 # The minimum macOS: the one the build targets (CMAKE_OSX_DEPLOYMENT_TARGET, else the compiler's
 # default, the SDK's DefaultDeploymentTarget)
@@ -50,7 +75,8 @@ endif()
 # Info.plist.in's values. The executable finds its libraries in Contents/Frameworks only (no build
 # directory paths), so the app runs wherever it's moved.
 set_target_properties(ZOMBI PROPERTIES
-  MACOSX_BUNDLE_INFO_PLIST ${ZD_APP_SOURCES}/Info.plist.in
+  MACOSX_BUNDLE ON
+  MACOSX_BUNDLE_INFO_PLIST ${ZD_MACOS_DIR}/Info.plist.in
   MACOSX_BUNDLE_BUNDLE_NAME ZOMBI
   MACOSX_BUNDLE_GUI_IDENTIFIER org.zdecomp.zombi
   MACOSX_BUNDLE_SHORT_VERSION_STRING ${PROJECT_VERSION}
@@ -74,13 +100,13 @@ add_custom_target(zd_app_ffmpeg DEPENDS ${ZD_APP_FFMPEG})
 add_dependencies(ZOMBI zd_app_ffmpeg)
 
 # The game data (docs/engine.md, The game data): never part of the build. `ninja zombi_data`
-# clones ZD_DATA_SOURCE into Contents/Resources/Data once (clone_data.cmake) and leaves a stamp;
+# clones ZD_DATA_SOURCE into Contents/Resources/Data once (CloneData.cmake) and leaves a stamp;
 # with the stamp there it does nothing.
 set(ZD_DATA_SOURCE ${CMAKE_SOURCE_DIR}/../references/app_339230/depot_339231/Data
     CACHE PATH "The game's Data folder that `ninja zombi_data` clones into ZOMBI.app")
 set(ZD_APP_DATA_STAMP ${ZD_APP_RESOURCES}/Data.stamp)
 add_custom_command(OUTPUT ${ZD_APP_DATA_STAMP}
   COMMAND ${CMAKE_COMMAND} -DSRC=${ZD_DATA_SOURCE} -DDEST=${ZD_APP_RESOURCES}/Data -DSTAMP=${ZD_APP_DATA_STAMP}
-          -P ${ZD_APP_SOURCES}/clone_data.cmake
+          -P ${ZD_MACOS_DIR}/CloneData.cmake
   COMMENT "Cloning the game Data into ZOMBI.app" VERBATIM)
 add_custom_target(zombi_data DEPENDS ${ZD_APP_DATA_STAMP})

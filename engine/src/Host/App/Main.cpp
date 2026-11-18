@@ -9,7 +9,7 @@
 //   ZOMBI --list-switches
 //       the table of the ZD_* environment variables (Gear/Logging/DebugSwitchTable.cpp), then exit
 //
-// Without a Data folder on the command line, both look for one (App/data_folder.h); only the
+// Without a Data folder on the command line, both look for one (App/DataFolder.h); only the
 // plain boot ever opens a picker.
 
 #include <cstring>
@@ -17,7 +17,7 @@
 #include <string>
 #include <vector>
 
-#include "App/data_folder.h"
+#include "App/DataFolder.h"
 #include "App/Viewer.h"
 #include "Gear/Logging/DebugSwitches.h"
 #include "Gear/Logging/Fatal.h"

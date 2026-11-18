@@ -36,7 +36,7 @@ target_link_libraries(zd_reflx PUBLIC zd_core)
 # The codec behind the original Bink call layer, built from a pinned, unmodified release.
 include(src/LyN/Bink/Ffmpeg.cmake)
 # The demuxer and codecs live beside the dev tools in the build directory (ZOMBI.app carries its
-# own copies, src/Host/App/zombi_app.cmake). Imported dylibs do not supply a build rpath to our
+# own copies, src/Host/App/App.cmake). Imported dylibs do not supply a build rpath to our
 # tool targets on macOS.
 if(APPLE)
   set(CMAKE_BUILD_RPATH "@executable_path/ffmpeg/lib")
@@ -374,7 +374,7 @@ set_source_files_properties(src/LyN/Pilot/NavMesh.cpp src/LyN/Pilot/Geometry.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 
 # The gamecode (rabbids::, Rabbids.win32.f.dll) as its own shared library, librabbids.dylib in
-# ZOMBI.app's Contents/Frameworks (src/Host/App/zombi_app.cmake), which ZOMBI loads at start-up
+# ZOMBI.app's Contents/Frameworks (src/Host/App/App.cmake), which ZOMBI loads at start-up
 # (AiNative/library.h). Its includes reach only src/Abi, src/Gear and
 # src/Rabbids (docs/conventions.md, 2); it exports
 # rabbids_Library_start and the tools' rabbidsToolsGet.
@@ -673,8 +673,15 @@ target_link_libraries(zd_scr PRIVATE zd_engine)
 add_executable(zd_bink src/Host/Tools/Bink.cpp)
 target_link_libraries(zd_bink PRIVATE zd_engine)
 
-# Metal renderer and macOS platform layer. The renderer's files share Renderer::Impl through
-# Render/Metal/renderer_impl.h (docs/engine.md, Renderer).
+# The host: the renderer, the platform layer, the app, the status overlay and the developer features
+# (docs/after-finishing/wave6-platform-layout.md). This file lists only what is portable: the shared
+# sources and the libraries they need. Each operating system's own sources, frameworks and packaging
+# are in one file under src/Host/Platform, included at the end of this section: macOS's is MacOS.cmake
+# (the Metal renderer's sources, Cocoa and CoreAudio glue, the .app bundle). A new OS adds its own file
+# and the `if` that picks it; Host/Platform/README.md lists what it has to provide.
+# The Metal renderer's sources, which MacOS.cmake adds to zd_render (docs/engine.md, Renderer): the files
+# share Renderer::Impl through Render/Metal/RendererImpl.h. They are listed here while the merges of wave 6
+# rename them (tools/cleanup_merge.py rewrites this file's lists); the list moves into MacOS.cmake after.
 set(ZD_RENDER_SOURCES
   src/Host/Render/Metal/Renderer.mm
   src/Host/Render/Metal/device.mm
@@ -700,31 +707,24 @@ set(ZD_RENDER_SOURCES
   src/Host/Render/Metal/postprocess.mm
   src/Host/Render/Metal/ViewSettings.mm
   src/Host/Render/Metal/Debug.mm
-  src/Host/Render/DebugCollision.cpp
   src/Host/Render/Metal/GpuProfiler.mm
   src/Host/Render/Metal/BenchSupport.mm
-  src/Host/Render/Metal/frame_pool.mm
   src/Host/Render/Metal/fire.mm
   src/Host/Render/Metal/encoder_state.mm
   src/Host/Render/Metal/frame_buffers.mm
   src/Host/Render/Metal/str.mm
 )
-add_library(zd_render STATIC ${ZD_RENDER_SOURCES})
-target_link_libraries(zd_render PUBLIC zd_engine "-framework Metal" "-framework CoreGraphics" "-framework ImageIO"
-                      "-framework Foundation")
-# The platform: SDL3's window, input, frame loop and gamepads (fetched at a pinned release,
-# src/Host/Platform/Sdl3.cmake), and the CoreAudio output.
-include(src/Host/Platform/Sdl3.cmake)
-add_library(zd_platform STATIC src/Host/Platform/Sdl/App.mm src/Host/Platform/Sdl/Keyboard.cpp
-            src/Host/Platform/Sdl/Gamepad.cpp src/Host/Platform/Sdl/FolderDialog.mm src/Host/Platform/Audio.cpp)
-target_link_libraries(zd_platform PUBLIC zd_engine PRIVATE SDL3::SDL3-static "-framework Metal" "-framework QuartzCore"
-                      "-framework CoreGraphics" "-framework AudioToolbox" "-framework CoreAudio")
-set_source_files_properties(${ZD_RENDER_SOURCES} src/Host/Platform/Sdl/App.mm src/Host/Platform/Sdl/FolderDialog.mm
-                            PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 
-# The game: ZOMBI.app, its window and its headless mode (src/Host/App/zombi_app.cmake). It loads
-# the shader libraries from its Contents/Resources/shaders.
-include(src/Host/App/zombi_app.cmake)
+add_library(zd_render STATIC src/Host/Render/DebugCollision.cpp)
+target_link_libraries(zd_render PUBLIC zd_engine)
+# The platform: SDL3's window, keyboard and gamepads (fetched at a pinned release,
+# src/Host/Platform/Sdl3.cmake); the window's frame, the audio output and the folders are the OS's.
+include(src/Host/Platform/Sdl3.cmake)
+add_library(zd_platform STATIC src/Host/Platform/Sdl/Keyboard.cpp src/Host/Platform/Sdl/Gamepad.cpp)
+target_link_libraries(zd_platform PUBLIC zd_engine PRIVATE SDL3::SDL3-static)
+
+# The game: the ZOMBI program, its window and its headless mode (src/Host/App/App.cmake).
+include(src/Host/App/App.cmake)
 # The host's modules (app/, platform/, render/, tools/) are included from src/Host.
 foreach(target zd_play zd_dump zd_scene zd_sound zd_physics zd_fire zd_nav zd_scr zd_bink zd_render zd_platform)
   target_include_directories(${target} PRIVATE src/Host)
@@ -733,7 +733,11 @@ endforeach()
 # (ours, not the game's; docs/engine.md), built into ZOMBI only.
 include(src/Host/Overlay/Overlay.cmake)
 # The retail game's own developer features (ZD_DEBUG): their keys and text in the window.
-include(src/Host/DebugFeatures/debugfeatures.cmake)
+include(src/Host/DebugFeatures/DebugFeatures.cmake)
+# The operating system's part of all of the above, one file per OS
+if(APPLE)
+  include(src/Host/Platform/MacOS.cmake)
+endif()
 # Shaders: laid out like the game's Shaders/ folders (docs/engine.md, Shaders). Like the game,
 # which compiles each .fx on its own, each .metal file becomes its own library,
 # shaders/<dir>/<name>.metallib in ZOMBI.app's Contents/Resources, so files can reuse entry-point names

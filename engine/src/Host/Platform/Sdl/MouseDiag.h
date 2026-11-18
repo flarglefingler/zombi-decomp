@@ -12,7 +12,7 @@
 //     change);
 //   - a button is down while the window has no focus.
 // The gamecode's side (the touch, its zones, the mouse hold) is the viewer's own line
-// (Host/App/viewer.cpp, mouseLog).
+// (Host/App/Viewer.cpp, mouseLog).
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>

@@ -2,7 +2,7 @@
 
 #include <string>
 
-// A native folder picker, for the plain boot's first launch without a Data folder (App/data_folder.h).
+// A native folder picker, for the plain boot's first launch without a Data folder (App/DataFolder.h).
 namespace Host::Platform {
 
 // Shows macOS's open panel for one folder, with `message` above its list, before the window

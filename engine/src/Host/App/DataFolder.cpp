@@ -1,10 +1,10 @@
-#include "App/data_folder.h"
+#include "App/DataFolder.h"
 
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
 
-#include "App/bundle.h"
+#include "Platform/Folders.h"
 #include "Gear/Logging/Log.h"
 #include "Platform/FolderDialog.h"
 #include "Gear/Logging/DebugSwitches.h"
