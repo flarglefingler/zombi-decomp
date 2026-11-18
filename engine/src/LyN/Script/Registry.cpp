@@ -10,7 +10,7 @@
 #include "Math/MathNatives.h"
 #include "Objects/ObjectNatives.h"
 #include "Sound/SoundNatives.h"
-#include "Strings/StringNatives.h"
+#include "Strings/StringSystem.h"
 #include "Time/Time.h"
 #include "Particles/ParticleModifier.h"
 #include "World/WorldNatives.h"

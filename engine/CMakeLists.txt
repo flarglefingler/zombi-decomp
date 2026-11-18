@@ -70,9 +70,7 @@ add_library(zd_engine STATIC
   src/LyN/AiNative/library.cpp
   src/LyN/AiNative/universe.cpp
   src/LyN/EdgeAnimation/AnimationTrackList.cpp
-  src/LyN/EdgeAnimation/EdgeSkeleton.cpp
   src/LyN/EdgeAnimation/EdgeAnimation.cpp
-  src/LyN/EdgeAnimation/Blend.cpp
   src/LyN/Actions/Action.cpp
   src/LyN/Actions/Tree/Node.cpp
   src/LyN/Actions/Tree/NodeAction.cpp
@@ -171,11 +169,8 @@ add_library(zd_engine STATIC
   src/LyN/CRuntime/Qsort.cpp
   src/LyN/Skeleton/Skeleton.cpp
   src/LyN/Skeleton/SkeletonModifier.cpp
-  src/LyN/Skeleton/SkeletonNatives.cpp
   src/LyN/Tables/TableModifier.cpp
   src/LyN/Objects/Object.cpp
-  src/LyN/Texts/TextModifier.cpp
-  src/LyN/Texts/DialogTexts.cpp
   src/LyN/Texts/DialogSDK.cpp
   src/LyN/Zones/Zone.cpp
   src/LyN/Zones/ZonePoint.cpp
@@ -185,10 +180,8 @@ add_library(zd_engine STATIC
   src/LyN/Script/ScriptRuntime.cpp
   src/LyN/Script/Evaluator.cpp
   src/LyN/Script/ScriptModifier.cpp
-  src/LyN/Strings/FontData.cpp
-  src/LyN/Strings/StringNatives.cpp
-  src/LyN/Strings/Layout.cpp
   src/LyN/Strings/StringSystem.cpp
+  src/LyN/Strings/Layout.cpp
   src/LyN/Objects/ObjectModifier.cpp
   src/LyN/Objects/GameObject.cpp
   src/LyN/Objects/ObjectNatives.cpp
@@ -329,7 +322,7 @@ set_source_files_properties(src/LyN/Math/Trmatrix.cpp src/LyN/Math/Wml.cpp src/L
                             src/LyN/Dynamics/Dyn.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # So do the animation job (Edge's SSE code), the action tree's timing and the skeleton's matrices
 # (docs/formats/animation.md).
-set_source_files_properties(src/LyN/EdgeAnimation/EdgeAnimation.cpp src/LyN/EdgeAnimation/Blend.cpp src/LyN/Actions/Tree/NodeAction.cpp src/LyN/Actions/Tree/Tree.cpp
+set_source_files_properties(src/LyN/EdgeAnimation/EdgeAnimation.cpp src/LyN/EdgeAnimation/AnimationTrackList.cpp src/LyN/Actions/Tree/NodeAction.cpp src/LyN/Actions/Tree/Tree.cpp
                             src/LyN/Actions/Tree/NodeAnim.cpp src/LyN/Actions/Tree/NodeBlend.cpp src/LyN/Actions/Tree/Node.cpp src/LyN/Actions/ActionModifier.cpp src/LyN/Actions/ActionSignals.cpp src/LyN/Actions/Action.cpp src/LyN/Animation/AnimationModifier.cpp src/LyN/Math/matrix.cpp
                             src/LyN/Math/matrix_interp.cpp src/LyN/Math/vec_angle.cpp src/LyN/Skeleton/SkeletonModifier.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")

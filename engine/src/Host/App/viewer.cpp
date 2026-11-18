@@ -84,7 +84,6 @@
 #include "Dynamics/Dyn.h"
 #include "FIRe/Movie.h"
 #include "K3D/Material.h"
-#include "Strings/FontData.h"
 #include "Strings/StringSystem.h"
 #include "FIRe/DisplayList/MovieClip.h"
 #include "FIRe/FIRePlayer.h"

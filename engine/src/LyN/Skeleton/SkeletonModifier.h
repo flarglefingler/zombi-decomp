@@ -18,7 +18,7 @@
 // 0x637560) computes the owners of changed locals and the state change with flag 2 (0x6382C0)
 // hands them to the skins and flips the index, keeping +0x64: a read before the next frame's
 // animation returns the other buffer, the pose before the last update (gore.md 7.2). The gamecode
-// reads and changes them through the SKL_* natives (Skeleton/SkeletonNatives.h).
+// reads and changes them through the SKL_* natives (Skeleton/Skeleton.h).
 namespace LyN::Skeleton {
 
 constexpr u32 kComponent = 6;

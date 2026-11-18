@@ -3,7 +3,7 @@
 #include <algorithm>
 
 #include "Gear/Logging/Log.h"
-#include "EdgeAnimation/Blend.h"
+#include "EdgeAnimation/AnimationTrackList.h"
 #include "Objects/GameObject.h"
 #include "Actions/Tree/NodeAction.h"
 #include "Objects/ObjectModifier.h"

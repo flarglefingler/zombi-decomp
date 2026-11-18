@@ -3,5 +3,5 @@
 Original: JD4 `edgeanim*` files; Sony's Edge Animation (a product name).
 LyN tag: Edge      Namespace: `LyN::EdgeAnimation`      Folder before: lyn/edgeanim
 What it is: track lists (.trl) and the Edge runtime.
-Holds: 2 files (`AnimationTrackList`, `EdgeAnimation`). The files that the map merges or splits keep their old names until this module's merge (wave 5 of the facelift, [target-structure.md](../../../../docs/after-finishing/target-structure.md) section 12).
+Holds: 2 files (`AnimationTrackList`, `EdgeAnimation`).
 Reads: `.trl`      

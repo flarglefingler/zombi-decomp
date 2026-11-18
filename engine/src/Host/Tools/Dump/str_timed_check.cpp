@@ -6,10 +6,8 @@
 #include <cstdio>
 
 #include "Gear/Math/Math.h"
-#include "Strings/FontData.h"
-#include "Strings/Layout.h"
-#include "Strings/StringNatives.h"
 #include "Strings/StringSystem.h"
+#include "Strings/Layout.h"
 
 namespace Host::Tools {
 

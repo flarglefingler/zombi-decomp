@@ -3,7 +3,7 @@
 #include <array>
 #include <memory>
 
-#include "EdgeAnimation/track_list.h"
+#include "EdgeAnimation/AnimationTrackList.h"
 #include "BigFile/Archive.h"
 #include "Objects/ObjectModifier.h"
 

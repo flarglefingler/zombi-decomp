@@ -14,7 +14,7 @@ The work list for the merge waves of the facelift. It is generated from [target-
 ## Risks
 
 - **Shared hubs** (a header that very many files include, counted by file name, so a name that two headers share counts for both; the batch edits all of them, and a merge into a hub must not change what it declares): the largest are `Library` (379 files, 4.9), `Types` (201 files, 5.8), `Math` (163 files, 5.8), `Log` (157 files, 5.8), `Reflection` (148 files, 5.8), `Reflection` (148 files, 4.9), `DRCManager` (105 files, 4.8), `Handles` (103 files, 5.8). A hub is merged first in its batch and the build run before the rest.
-- **Header and source pairs split by name** (a class's `.h` named after the class, its `.cpp` still snake_case, or named for a different topic, as `track_list.h` and `AnimationTrackList.cpp`): 71 groups, marked "pair split by name" in the tables. Merge the pair into the target's header and source first; the rest of the group follows.
+- **Header and source pairs split by name** (a class's `.h` named after the class, its `.cpp` still snake_case, or named for a different topic, as `AnimationTrackList.h` and `AnimationTrackList.cpp`): 71 groups, marked "pair split by name" in the tables. Merge the pair into the target's header and source first; the rest of the group follows.
 - **Merged files over 900 lines** (marked "N lines in one file", the largest of the group's files): `Door` (1221, 4.5), `PlayerManagerInput` (1138, 4.3), `BunnyActor` (1084, 4.2), `PlayerTraversal` (1046, 4.1), `AppInventory` (1034, 4.8), `MainMenu` (1025, 4.7), `Solver` (1000, 5.1), `PlayerInteraction` (992, 4.1), `ZombiePathMove` (988, 4.1), `Weapon_Entity` (967, 4.4). All are below the cap of 1,250 (target-structure.md 16.1) and are one topic; if the rewrite takes one past 1,500 it is cut by sub-topic and the CSV gets the parts.
 - **Planned splits** (rows with `part K/N`): `World/Objects` (5.6), `SLib/System/SLibSystem` (5.5), `ParticleSystem` (5.3), and the existing `PlayableActor` and `PlayerManager` headers (4.3). Each part's range of lines is in its row. A part is a new file in the CMake list and a new include in every user of the class; the class's header stays one file.
 - **Name collisions**: two old headers of `LyN/Objects` (the modifier base class and the prefab group's modifier) were both called `modifier` after wave 2c; they are now inside `ObjectModifier` and `Object`. A merged target that is also the name of a class in another module (`Matrix` in `FIRe` and in `Rabbids/Math`, `Entity` in `Rabbids` and `MotionLibrary`) is fine: the folders and namespaces differ.
@@ -1047,6 +1047,8 @@ Batches (about 50 sources each, cut between groups): **5.6a** (33 sources: `Worl
 
 **Status (5.6b merged and rewritten, 2026-11-17)**: `Registry`, `ScriptModifier`, `ScriptRuntime`, `ZoneModifier`, `Zone` and `TableModifier` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.6b"); `Program` is in `ScriptRuntime` (the include cycle) and `Zone` is split by its flag into `Zone` and `ZonePoint`.
 
+**Status (5.6c merged, 2026-11-17)**: `DialogSDK`, `StringSystem`, `Skeleton`, `EdgeAnimation` and `AnimationTrackList` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.6c"); no map change, two mixed groups (`EdgeAnimation`, `AnimationTrackList`) merged flagged and equal by assembly.
+
 Groups (the folder is the target's folder; a file that only moves is not listed):
 
 `LyN/World/`
@@ -1115,7 +1117,7 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
 | `EdgeAnimation` | 534 | `EdgeAnimation` 369; `EdgeSkeleton` 82; `Quaternion` 83 |  |
-| `AnimationTrackList` | 443 | `Blend` 315; `AnimationTrackList` 55; `signal` 32; `track_list` 41 | pair split by name (`signal.h` / `AnimationTrackList.cpp`) |
+| `AnimationTrackList` | 443 | `Blend` 315; `AnimationTrackList` 55; `signal` 32; `track_list` 41 | pair split by name (the old `signal` header and `AnimationTrackList.cpp`) |
 
 ### 5.7 Pilot, Navigation, NavigationModifier, NodeNetwork, Events, Actions
 

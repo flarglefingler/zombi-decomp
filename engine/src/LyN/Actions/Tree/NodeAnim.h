@@ -5,7 +5,7 @@
 #include <utility>
 
 #include "Actions/Tree/Node.h"
-#include "EdgeAnimation/track_list.h"
+#include "EdgeAnimation/AnimationTrackList.h"
 
 namespace LyN::Actions {
 class CurSignals;

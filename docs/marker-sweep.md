@@ -324,7 +324,7 @@ Found by reading every code comment and `LOG_WARN` that says not mirrored, not t
 | N-A-15 | Rays.cpp, Rays.cpp, Rays.cpp, Rays.cpp, Sweeps.h:41, Sweeps.h:69, WorldQuery.h:171, ContactQueries.cpp:39 | the library queries' flag 0x2 (hits from inside, the exit and the reverse cast 0x8C3250 / 0x8C3BF0) and the tree's segment test are not transcribed; OT-0050 is the one consumer named | M; LyN/MotionLibrary/Queries; part of A-02 |
 | N-A-16 | T333 (3), T327 (1), T334 (3) | the object pass's sector gate on the scene's sound fields and zones (all fields applied at load and left running), EventTransport's tracks whose bound object did not resolve (0x770770, 0x6FFBF0) and the instance events of a probe's death (0x5E69D0) are not mirrored | S each; LyN/Sound, LyN/Events; audible only in rare cases |
 | N-A-17 | known-bugs.md #102 | what the HUD movie does with `DisplayLogLootEvent("2")` (the loot log never sends it) is untraced | S; Rabbids/UserInterface/Hud + FIRe script |
-| N-A-18 | LyN/Skeleton/Skeleton.cpp:53, tools/zombi/skeleton.py:123 | `.skn` morph targets (b_HasMorph, 0x636950) are not read and the file throws: no census over all shipped .skn exists (the player's skeleton has none) | S: census first; 0 means B |
+| N-A-18 | LyN/Skeleton/Skeleton.cpp:62, tools/zombi/skeleton.py:123 | `.skn` morph targets (b_HasMorph, 0x636950) are not read and the file throws: no census over all shipped .skn exists (the player's skeleton has none) | S: census first; 0 means B |
 | N-A-19 | T324 (1), T331 (3) | the Doppler (0x5F44E0) and cone (0x5F5AD0) inserts run for positioned instances only (the exe reads the instance position whatever it is), and SND_Play's other flags (a loop, the instance kept after its end) are not mirrored: the game's calls pass only the two that matter [I] | S each; LyN/Sound/SLib; audible only if a shipped call or set reaches them (count first) |
 
 **Dispositions, 2026-11-16** ([after-finishing/untraced-audit.md](after-finishing/untraced-audit.md)): N-A-02, 03, 05, 06, 07, 09, 11, 12, 13, 14 and 18 are still real and now have rows (OT-1223 to OT-1227, OT-1229 to OT-1233); N-A-15, 16, 17 and 19 are tracked by OT-0050, T327 / T333 / T334, known-bugs #102 and T324 / T331; N-A-01 is harmless (the exe's slot is a bare `ret`); N-A-04, 08 and 10 were done since (their comments are outdated); the `N-B` items are OT-1234 to OT-1239 and `N-C-01` is OT-1241.
@@ -489,14 +489,14 @@ These 16 rows say 'not censused', 'unverified' or 'census needed' in their own e
 | `Rabbids/Player/PlayableActor/PlayableActor.cpp:66` | the move CalibrationCurve (FUN_100E3290) isn't implemented | B: OT-0238 (all 0); the rest of the pad look is A-23 |
 | `LyN/Pilot/EdgeLinkBuilder.cpp:291, Pathfinder.cpp:311` | segment navlink edge mode 1/2, hinge frame 0x41B160 isn't transcribed | B: OT-0474, OT-0576 (0x401EE0 sets mode 0) |
 | `LyN/Actions/Tree/NodeBlend.cpp:185, Tree.cpp:51` | ACT mix mode by the lead 0x77F600 / node types layer, speed mix aren't implemented | B: OT-0579, OT-0581 (0 nodes of those types in 1,695 .act) |
-| `LyN/EdgeAnimation/Blend.cpp:21, EdgeAnimation.cpp:34` | edgeAnim: a path isn't implemented / bit-packed channels throw | B: OT-0580 (census: 0) |
+| `LyN/EdgeAnimation/AnimationTrackList.cpp:75, EdgeAnimation.cpp:39` | edgeAnim: a path isn't implemented / bit-packed channels throw | B: OT-0580 (census: 0) |
 | `LyN/Sound/SnlModifier.cpp:182` | music: transition mode stop %u isn't mirrored: changed at once | B: OT-0565, OT-0567, OT-0587, OT-0591 (none of 42 transitions) |
 | `LyN/Dynamics/Dyn.cpp:117, 673, 816` | DYN flag 2, box/ellipsoid shapes, off-axis contact turn aren't implemented | B: OT-0051, OT-0052, OT-0471, OT-0477, OT-0478 (11 .dyn files, all sphere) |
 | `LyN/K3D/LightModifier.cpp:53` | light modifier parameter isn't implemented | B: OT-0502 (no shipped user) |
 | `LyN/K3D/MaterialAnimation/MaterialAnimation.cpp:351` | matanim: GetFloat / SetFloat of the UV mapper's parameters isn't mirrored | A: OT-0087 (A-15) |
 | `Host/Render/Metal/VisualItems.mm:414` | a run-time item's layer isn't drawn yet | B: OT-0495 (unproven census); OT-0144 closed 2026-11-13 (its classes are decoded; the comment is about refracting SplashRabbids, smog and sky layers) |
 | `LyN/K3D/Visibility.cpp:384, 278` | sector hierarchy / volume type not supported | B with proof, no OT row: world.md:56 (every shipped sector is a box, level 0, hierarchy 0); N-B-02 |
-| `LyN/Skeleton/Skeleton.cpp:53` | .skn morph targets aren't read | no OT row and no census over all shipped .skn: N-A-18 |
+| `LyN/Skeleton/Skeleton.cpp:62` | .skn morph targets aren't read | no OT row and no census over all shipped .skn: N-A-18 |
 | `LyN/FIRe/Draw.cpp:166, Movie.cpp:318, movie_clip.cpp:43` | fire: a draw / tag / character isn't drawn, read or placed | B: OT-0602, OT-0646, OT-0647 (the nine movies' census) |
 
 ### 3.4 Sweep-found B items (no open-trace row)

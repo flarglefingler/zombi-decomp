@@ -6,9 +6,8 @@
 #include <vector>
 
 #include "Actions/Action.h"
-#include "EdgeAnimation/track_list.h"
+#include "EdgeAnimation/AnimationTrackList.h"
 #include "Gear/Logging/Log.h"
-#include "EdgeAnimation/Blend.h"
 #include "Events/EventModifier.h"
 #include "Math/matrix.h"
 #include "Math/quaternion.h"

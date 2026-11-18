@@ -3,7 +3,7 @@
 #include <memory>
 #include <vector>
 
-#include "EdgeAnimation/signal.h"
+#include "EdgeAnimation/AnimationTrackList.h"
 #include "Gear/Types.h"
 
 // The signals an action kit component's anims cross, and what the component does with them.

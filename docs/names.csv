@@ -3383,6 +3383,8 @@ constant,LyN::Dynamics,,kReportPoint,engine/src/LyN/Dynamics/DynamicsModifier.cp
 constant,LyN::Dynamics::Zdm,,kFlagRadiusUnscaled,engine/src/LyN/Dynamics/Dyn.h,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
 constant,LyN::Dynamics::Zdm,,kFlagWallOnly,engine/src/LyN/Dynamics/Dyn.h,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
 constant,LyN::Dynamics::Zdm,,kFlagDisabled,engine/src/LyN/Dynamics/Dyn.h,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::EdgeAnimation,,kSkeletonTag,engine/src/LyN/EdgeAnimation/EdgeAnimation.cpp,,,invented,,added: wave 5.6c merge: a name that two merged files both had gets its own,applied
+constant,LyN::EdgeAnimation,kTag,,engine/src/LyN/EdgeAnimation/EdgeSkeleton.cpp,,,invented,renamed or folded by the rewrite,removed: wave 5.6c merge: a name that two merged files both had gets its own,applied
 constant,LyN::Events,,kBindingCountBase,engine/src/LyN/Events/EventModifier.cpp,,,invented,,"added: wave 5.7b readability rewrite: a literal, a step or a type gets a name",applied
 constant,LyN::Events,,kBindingCountSize,engine/src/LyN/Events/EventModifier.cpp,,,invented,,"added: wave 5.7b readability rewrite: a literal, a step or a type gets a name",applied
 constant,LyN::Events,,kBindingFlagLongPrefix,engine/src/LyN/Events/EventModifier.cpp,,,invented,,"added: wave 5.7b readability rewrite: a literal, a step or a type gets a name",applied
@@ -13756,7 +13758,7 @@ file,engine/src/gamecode/rabbids/music,music_manager.h,MusicManager.h,engine/src
 file,engine/src/gamecode/rabbids/music,music_player.cpp,MusicPlayer.cpp,engine/src/gamecode/rabbids/music/music_player.cpp,engine/src/gamecode/rabbids/music/MusicPlayer.cpp,,invented,,D3: named after the class it holds [reviewed: wv0 dry run],applied
 file,engine/src/gamecode/rabbids/music,music_player.h,MusicPlayer.h,engine/src/gamecode/rabbids/music/music_player.h,engine/src/gamecode/rabbids/music/MusicPlayer.h,,invented,,D3: named after the class it holds [reviewed: wv0 dry run],applied
 file,engine/src/lyn/edgeanim,track_list.cpp,AnimationTrackList.cpp,engine/src/lyn/edgeanim/track_list.cpp,engine/src/LyN/EdgeAnimation/AnimationTrackList.cpp,,invented,,target-structure.md 6: .trl is an animation track list,applied
-file,engine/src/lyn/edgeanim,track_list.h,AnimationTrackList.h,engine/src/lyn/edgeanim/track_list.h,engine/src/LyN/EdgeAnimation/AnimationTrackList.h,,invented,,target-structure.md 6: .trl is an animation track list,proposed
+file,engine/src/lyn/edgeanim,track_list.h,AnimationTrackList.h,engine/src/lyn/edgeanim/track_list.h,engine/src/LyN/EdgeAnimation/AnimationTrackList.h,,invented,,target-structure.md 6: .trl is an animation track list,applied
 file,engine/src/lyn/eve/tracks,cina.cpp,CinematicTrack.cpp,engine/src/lyn/eve/tracks/cina.cpp,engine/src/LyN/Events/Tracks/CinematicTrack.cpp,,invented,,target-structure.md 6: the nested CINA track,applied
 file,engine/src/lyn/eve/tracks,cina.h,CinematicTrack.h,engine/src/lyn/eve/tracks/cina.h,engine/src/LyN/Events/Tracks/CinematicTrack.h,,invented,,target-structure.md 6: the nested CINA track,applied
 file,engine/src/lyn/res,resource.cpp,ResourceContainer.cpp,engine/src/lyn/res/resource.cpp,engine/src/LyN/Resource/ResourceContainer.cpp,,invented,,target-structure.md 6: the resource container,applied

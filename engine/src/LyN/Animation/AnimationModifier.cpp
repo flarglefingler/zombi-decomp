@@ -4,7 +4,7 @@
 
 #include "Actions/Action.h"
 #include "Gear/Logging/Log.h"
-#include "EdgeAnimation/Blend.h"
+#include "EdgeAnimation/AnimationTrackList.h"
 #include "Math/matrix.h"
 #include "Objects/GameObject.h"
 #include "Objects/ObjectModifier.h"

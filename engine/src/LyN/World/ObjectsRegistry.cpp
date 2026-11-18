@@ -38,7 +38,7 @@
 #include "Script/ScriptModifier.h"
 #include "World/ObjectLists.h"
 #include "World/World.h"
-#include "Texts/TextModifier.h"
+#include "Texts/DialogSDK.h"
 #include "Particles/ParticleModifier.h"
 #include "Particles/ParticleSystem.h"
 #include "Zones/ZoneModifier.h"
