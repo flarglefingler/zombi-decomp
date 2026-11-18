@@ -4,7 +4,7 @@
 #                   LyN/Resource (the resource container) and LyN/K3D/Material (the materials' layers)
 #   zd_pack         the command line
 #   zd_pack_tests   the unit tests on synthetic archives
-# Needs zstd, libFLAC and libvorbis/libogg (pkg-config); astcenc is optional (ZD_ASTCENC_ROOT: Arm's astc-encoder
+# Needs zstd, libFLAC, libvorbis/libogg and liblzma (xz; the .bfz target's LZMA archives) (pkg-config); astcenc is optional (ZD_ASTCENC_ROOT: Arm's astc-encoder
 # source tree and its build tree side by side, as astc-encoder-src/ and astc-encoder-build/), and without it the mobile
 # target is not available. In the engine's build the tool is optional: without the codecs it is skipped with a message
 # (ZD_PACK_REQUIRED, set by the standalone build, makes them required).
@@ -14,14 +14,14 @@ get_filename_component(ZD_PACK_SRC ${ZD_PACK_SRC} ABSOLUTE)
 
 if(ZD_PACK_REQUIRED)
   find_package(PkgConfig REQUIRED)
-  pkg_check_modules(ZD_PACK_CODECS REQUIRED IMPORTED_TARGET libzstd flac vorbis vorbisenc vorbisfile ogg)
+  pkg_check_modules(ZD_PACK_CODECS REQUIRED IMPORTED_TARGET libzstd flac vorbis vorbisenc vorbisfile ogg liblzma)
 else()
   find_package(PkgConfig QUIET)
   if(PkgConfig_FOUND)
-    pkg_check_modules(ZD_PACK_CODECS QUIET IMPORTED_TARGET libzstd flac vorbis vorbisenc vorbisfile ogg)
+    pkg_check_modules(ZD_PACK_CODECS QUIET IMPORTED_TARGET libzstd flac vorbis vorbisenc vorbisfile ogg liblzma)
   endif()
   if(NOT ZD_PACK_CODECS_FOUND)
-    message(STATUS "zd_pack skipped: it needs pkg-config, zstd, libFLAC and libvorbis (brew install pkg-config zstd flac libvorbis)")
+    message(STATUS "zd_pack skipped: it needs pkg-config, zstd, libFLAC, libvorbis and liblzma (brew install pkg-config zstd flac libvorbis xz)")
     return()
   endif()
 endif()
@@ -35,8 +35,16 @@ endif()
 
 add_library(zd_datapack STATIC
   ${ZD_PACK_SRC}/Host/DataPack/AstcEncode.cpp
+  ${ZD_PACK_SRC}/Host/DataPack/AstcTexture.cpp
+  ${ZD_PACK_SRC}/Host/DataPack/BfzPacker.cpp
+  ${ZD_PACK_SRC}/Host/DataPack/BfzReader.cpp
+  ${ZD_PACK_SRC}/Host/DataPack/BfzSoundChunk.cpp
+  ${ZD_PACK_SRC}/Host/DataPack/BfzVerifier.cpp
+  ${ZD_PACK_SRC}/Host/DataPack/BfzWriter.cpp
   ${ZD_PACK_SRC}/Host/DataPack/BlockDecode.cpp
   ${ZD_PACK_SRC}/Host/DataPack/Hashing.cpp
+  ${ZD_PACK_SRC}/Host/DataPack/LzmaChunk.cpp
+  ${ZD_PACK_SRC}/Host/DataPack/LzoEncode.cpp
   ${ZD_PACK_SRC}/Host/DataPack/Packer.cpp
   ${ZD_PACK_SRC}/Host/DataPack/PackIndex.cpp
   ${ZD_PACK_SRC}/Host/DataPack/PackReader.cpp
@@ -77,7 +85,8 @@ else()
   message(STATUS "zd_pack: astcenc not found (ZD_ASTCENC_ROOT); the mobile target is not available")
 endif()
 
-add_executable(zd_pack ${ZD_PACK_SRC}/Host/Tools/Pack/Pack.cpp ${ZD_PACK_SRC}/Host/Tools/Pack/AstcSample.cpp)
+add_executable(zd_pack ${ZD_PACK_SRC}/Host/Tools/Pack/Pack.cpp ${ZD_PACK_SRC}/Host/Tools/Pack/AstcSample.cpp
+  ${ZD_PACK_SRC}/Host/Tools/Pack/CodecSample.cpp)
 target_link_libraries(zd_pack PRIVATE zd_datapack)
 
 add_executable(zd_pack_tests ${ZD_PACK_SRC}/Host/Tools/Pack/PackTests.cpp ${ZD_PACK_SRC}/Host/Tools/Pack/SyntheticData.cpp)

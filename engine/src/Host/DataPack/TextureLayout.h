@@ -75,4 +75,18 @@ std::optional<TextureLayout> parseTextureLayout(std::span<const u8> file);
 // data-section sizes set to `section1Size`.
 std::vector<u8> rewriteTextureHeader(std::span<const u8> header, u8 format, u32 section1Size);
 
+// The .bfz writer's held-back top level (data-optimiser.md 13.5): a flat .tdt of two or more levels cut into
+//   reduced  the same .tdt without its top level: the mip count one lower, the header's width and height the second
+//            level's (whose own size prefix goes), the resource header's section size smaller by what left; a valid .tdt
+//            the exe and our loader read as a texture one level smaller
+//   mip0     the top level as the .tdt holds every later level: u16 width, u16 height, then its pixels
+// joinTopLevel puts the two back together byte for byte.
+struct SplitTexture {
+    std::vector<u8> reduced;
+    std::vector<u8> mip0;
+};
+
+std::optional<SplitTexture> splitTopLevel(std::span<const u8> file);  // nullopt: not a flat .tdt of 2+ levels
+std::vector<u8> joinTopLevel(std::span<const u8> reduced, std::span<const u8> mip0);  // throws Gear::LoadError
+
 }  // namespace Host::DataPack

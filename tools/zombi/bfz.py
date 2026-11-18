@@ -5,7 +5,10 @@ Layout (all little-endian). Fields marked "pad" are always 0x7F7F7F7F.
   Header, 0x270 bytes
     0x00 char[4]  "ABE\\0"
     0x04 u32      5          (version?)
-    0x08 u32      7
+    0x08 u32      the chunks' codec (7 on PC; FUN_00C17A00 -> FUN_00C19290, switched on in FUN_00C18D20):
+                  1 stored, 2 bitwise NOT, 4 to 7 LZO1X, 8 LZMA (5 property bytes, then the raw stream);
+                  16 is ours: the data optimiser's FLAC sound chunks (zd_pack's compact profile, which this
+                  reader does not decode)
     0x0C u32      3
     0x10 u32      chunk size (0x80000)
     0x14 u32      3
@@ -34,7 +37,7 @@ Layout (all little-endian). Fields marked "pad" are always 0x7F7F7F7F.
                 then per folder {char[0x40] name ("Root"), ..., u32 last file index, ...}
   Chunk table:  blocks of {u32 rows, pad, u64 the next block's offset (-1 after the last)},
                 then per row {u64 unpacked offset, u64 file offset, u64 checksum, u32 size, u32 packed size}.
-                Unused rows are filled with 0xF8. Each chunk is a raw LZO1X block.
+                Unused rows are filled with 0xF8. Each chunk is a raw LZO1X block (or of the codec at 0x08).
 
 Offsets in the file table live in an "unpacked" address space. The region before the
 first chunk is the header and tables, stored uncompressed. File data lives in chunks.
@@ -49,6 +52,7 @@ mission worlds among them). A read the chunks don't cover raises BfzUnmappedErro
 shipped data).
 """
 
+import lzma
 import struct
 from dataclasses import dataclass
 from functools import lru_cache
@@ -59,6 +63,11 @@ from dissect.util.compression import lzo
 MAGIC = b"ABE\0"
 HEADER_SIZE = 0x270
 UNUSED_ROW = 0xF8F8F8F8
+CODEC_STORED = 1
+CODEC_NOT = 2
+CODEC_LZO = (4, 5, 6, 7)
+CODEC_LZMA = 8
+CODEC_FLAC_SOUND = 16  # ours (zd_pack's compact profile)
 
 
 class BfzError(Exception):
@@ -99,6 +108,7 @@ class BfzArchive:
             header = f.read(HEADER_SIZE)
             if header[:4] != MAGIC:
                 raise BfzError(f"{self.path.name}: bad magic {header[:4]!r}")
+            self.codec = struct.unpack_from("<I", header, 0x08)[0]
             self.chunk_size = struct.unpack_from("<I", header, 0x10)[0]
             self.layout_type = struct.unpack_from("<I", header, 0x20)[0]
             files_off, _folders_off, chunks_off = struct.unpack_from("<QQQ", header, 0x28)
@@ -181,10 +191,28 @@ class BfzArchive:
         with open(self.path, "rb") as f:
             f.seek(chunk.file_offset)
             packed = f.read(chunk.packed_size)
-        data = lzo.decompress(packed, False, chunk.size)
+        data = self._decode(packed, chunk.size)
         if len(data) != chunk.size:
             raise BfzError(f"{self.path.name}: chunk at {chunk.file_offset:#x} decompressed to {len(data):#x}, expected {chunk.size:#x}")
         return data
+
+
+    def _decode(self, packed, size):
+        if self.codec in CODEC_LZO:
+            return lzo.decompress(packed, False, size)
+        if self.codec == CODEC_STORED:
+            return packed
+        if self.codec == CODEC_NOT:
+            return bytes(~b & 0xFF for b in packed)
+        if self.codec == CODEC_LZMA:
+            # The LZMA SDK's properties: one byte of lc/lp/pb, the dictionary size; the stream has no end marker
+            d = packed[0]
+            props = {"id": lzma.FILTER_LZMA1, "lc": d % 9, "lp": (d // 9) % 5, "pb": d // 45,
+                     "dict_size": struct.unpack_from("<I", packed, 1)[0]}
+            return lzma.LZMADecompressor(lzma.FORMAT_RAW, filters=[props]).decompress(packed[5:], max_length=size)
+        if self.codec == CODEC_FLAC_SOUND:
+            raise BfzError(f"{self.path.name}: FLAC sound chunks (zd_pack's compact profile) need zd_pack's reader")
+        raise BfzError(f"{self.path.name}: unknown chunk codec {self.codec}")
 
 
 class BfzLibrary:
