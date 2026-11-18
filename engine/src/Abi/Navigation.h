@@ -8,7 +8,7 @@
 // navigation::Implementation, constructor 0xB99A30, vtable 0xD1242C). Only what the gamecode calls
 // is here (docs/gameplay/zombies.md 6.1): path objects, which compute a path synchronously and
 // hand out its points, and the navlinks the Crossable_Gen objects add. Research:
-// docs/formats/nav.md. the names are ours: the methods' own aren't known.
+// docs/formats/nav.md. The names are ours: the methods' own aren't known.
 namespace navigation {
 
 // A cost entry of a request (16 bytes): kind 0 a link state (id, the state bits, the cost), 1 an
@@ -45,7 +45,7 @@ public:
     u32 linkTypeLow = 0xFFFFFFFF;     // +0x44: the navlink types the path may use
     u16 linkState = 0;                // +0x48: the state bits a link must have (its high half)
     const PathFilterEntry* filter = nullptr;  // +0x50
-    u32 filterCount = 0;                         // +0x54
+    u32 filterCount = 0;                      // +0x54
 };
 
 // A path point as the DLL keeps it (0x38 bytes, filled by 0xBC40E0).
@@ -74,42 +74,42 @@ struct ProjectionRequest {
 // A navlink's descriptor (0x68 bytes; 0xB9A5F0 reads it, the .nav's LyN navlinks are the same
 // record, 0x768C60).
 struct LinkDescriptor {
-    u64 id = 0;           // +0: (owner << 32) | index, or a Crossable_Gen's client id
-    u32 kind = 0;         // +8: 1 joins two segments (position2 used)
-    u32 type = 1;         // +0xC
+    u64 id = 0;              // +0: (owner << 32) | index, or a Crossable_Gen's client id
+    u32 kind = 0;            // +8: 1 joins two segments (position2 used)
+    u32 type = 1;            // +0xC
     u32 uniDirectional = 0;  // +0x10
-    u8 layer = 0;         // +0x14
+    u8 layer = 0;            // +0x14
     struct Extremity {
-        u32 surfaceType = 1;  // +0
-        Gear::Vec3 position;  // +4
-        Gear::Vec3 position2; // +0x10
-        Gear::Vec3 normal;    // +0x1C
-    } extremities[2];     // +0x18, +0x40
+        u32 surfaceType = 1;   // +0
+        Gear::Vec3 position;   // +4
+        Gear::Vec3 position2;  // +0x10
+        Gear::Vec3 normal;     // +0x1C
+    } extremities[2];          // +0x18, +0x40
 };
 
 // What +0x1C answers about a link (0x1C bytes).
 struct LinkInfo {
-    u64 id = 0;           // +0
-    u32 unknown8 = 0;     // +8: the Pilot link's +0x18
-    u32 type = 0;         // +0xC
-    u32 flag10 = 0;       // +0x10: the Pilot link's +0x25 bit 0
-    u32 enabled = 0;      // +0x14: its state's bit 0
-    u8 layer = 0xFF;      // +0x18
+    u64 id = 0;         // +0
+    u32 unknown8 = 0;   // +8: the Pilot link's +0x18
+    u32 type = 0;       // +0xC
+    u32 flag10 = 0;     // +0x10: the Pilot link's +0x25 bit 0
+    u32 enabled = 0;    // +0x14: its state's bit 0
+    u8 layer = 0xFF;    // +0x18
 };
 
 // The path object (0x5C bytes, constructor 0xBC3DE0, vtable 0xD1964C).
 class Path {
 public:
-    virtual void release() = 0;                                // +0 (0xBC5380)
+    virtual void release() = 0;  // +0 (0xBC5380)
 
     // +8 (0xBC4820): synchronous; 0 a complete path, else none or a partial one (hasPath)
     virtual i32 compute(const PathRequest* req) = 0;
-    virtual f32 lengthGet() const = 0;                         // +0x18 (0xBC4A80)
-    virtual bool hasPath() const = 0;                          // +0x1C (0xBC5150)
-    virtual bool pointFirst(PathPoint* out) = 0;            // +0x20 (0xBC4980)
-    virtual bool pointNext(PathPoint* out) = 0;             // +0x24 (0xBC49F0)
-    virtual u32 pointCountGet() const = 0;                     // +0x28 (0xBC4A60)
-    virtual bool pointGet(u32 i, PathPoint* out) const = 0; // +0x2C (0xBC4AA0)
+    virtual f32 lengthGet() const = 0;                       // +0x18 (0xBC4A80)
+    virtual bool hasPath() const = 0;                        // +0x1C (0xBC5150)
+    virtual bool pointFirst(PathPoint* out) = 0;             // +0x20 (0xBC4980)
+    virtual bool pointNext(PathPoint* out) = 0;              // +0x24 (0xBC49F0)
+    virtual u32 pointCountGet() const = 0;                   // +0x28 (0xBC4A60)
+    virtual bool pointGet(u32 i, PathPoint* out) const = 0;  // +0x2C (0xBC4AA0)
 
     // +0x30 (0xBC45B0): a position put on the navmesh of the request's layer
     virtual bool project(const ProjectionRequest* req, Gear::Vec3* out) = 0;
@@ -120,16 +120,16 @@ protected:
 
 class Interface {
 public:
-    virtual Path* pathNew() = 0;                                  // vt+0xC (0xB9C500)
-    virtual bool linkCreate(const LinkDescriptor* desc) = 0;     // vt+0x10 (0xB9A580)
-    virtual bool linkRemove(u64 id) = 0;                             // vt+0x18 (0xB9D4C0)
-    virtual bool linkInfoGet(u64 id, LinkInfo* out) = 0;         // vt+0x1C (0xB9C380)
-    virtual bool linkEnable(u64 id, bool on) = 0;                    // vt+0x20 (0xB9AEB0)
+    virtual Path* pathNew() = 0;                              // vt+0xC (0xB9C500)
+    virtual bool linkCreate(const LinkDescriptor* desc) = 0;  // vt+0x10 (0xB9A580)
+    virtual bool linkRemove(u64 id) = 0;                      // vt+0x18 (0xB9D4C0)
+    virtual bool linkInfoGet(u64 id, LinkInfo* out) = 0;      // vt+0x1C (0xB9C380)
+    virtual bool linkEnable(u64 id, bool on) = 0;             // vt+0x20 (0xB9AEB0)
 
     // vt+0x28 (0xB9D600) / vt+0x2C (0xB9C580): the high 16 bits of the link's state, the gamecode's
     virtual bool linkStateSet(u64 id, u16 state) = 0;
     virtual bool linkStateGet(u64 id, u16* state) = 0;
-    virtual u64 linkIdNext() = 0;                                    // vt+0x34 (0xB9B7F0), from 1
+    virtual u64 linkIdNext() = 0;  // vt+0x34 (0xB9B7F0), from 1
 
 protected:
     ~Interface() = default;

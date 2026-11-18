@@ -1,20 +1,22 @@
 #pragma once
 
+#include <array>
+#include <cstddef>
 #include <memory>
 #include <string>
 #include <vector>
-#include <array>
-#include <cstddef>
 
 #include "Abi/AiModel.h"
 #include "Gear/Types.h"
 
-// Reflection (header): Reference, Resource, MethodParams, TriggerStock, Method, ClassRegistratorInterface, FieldDescriptor, RecordDescriptor, IdentifiableServicesInterface, Node.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   Reflection.h                       Reference, Resource, MethodParams, TriggerStock, Method, ClassRegistratorInterface
-//   ReflectionIdentifiable.h           FieldDescriptor, RecordDescriptor, IdentifiableServicesInterface
-//   ReflectionValue.h                  Node
+// Reflection: reflx::, the reflection across the engine / gamecode boundary, in three parts in this order.
+//  - Node: one node of a file's KUHC tree (the value the reflection data is read into).
+//  - The identifiable services (exe 0xBB1080, vtable 0xD14E6C; the registered field 0xBB34A0): FieldDescriptor,
+//    RecordDescriptor and IdentifiableServicesInterface, which construct, write and read a registered record.
+//  - The class registrator (the DLL's reflx::ClassRegistratorInterface, global 0x1035C2F8): Reference and
+//    Resource (a .reflx / .rflxi as handed over), MethodParams, Method, TriggerStock and the registrator itself.
+// Was: reflx.h, reflx_identifiable.h, reflx_value.h.
+// Specified by docs/formats/reflection.md; the stand-ins are logged in docs/deviations.md.
 
 namespace reflx {
 

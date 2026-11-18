@@ -3,13 +3,14 @@
 #include "Abi/Handles.h"
 #include "Gear/Math/Math.h"
 
-// SoundInterfaces (header): ai, Interface, Interface, Interface.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   SLibAi.h                           ai
-//   SnfInterface.h                     Interface
-//   SnkInterface.h                     Interface
-//   SnlInterface.h                     Interface
+// SoundInterfaces: the four sound interfaces the gamecode asks the engine's registry for, one namespace each.
+//  - slib::ai: SLib, which plays a kit's bank item (the SND_* natives go through it too).
+//  - snf::Interface: the sound fields (the ambience and the mix layers, their areas and binds).
+//  - snk::Interface: the sound kits' banks.
+//  - snl::Interface: the music (an SNL modifier's entries).
+// Every slot is the original's (the vtables 0xD20FB0, 0xC90010 and 0xC8FFA4); the names are ours.
+// Was: slib_ai.h, snf_interface.h, snk_interface.h, snl_interface.h.
+// Specified by docs/formats/sound.md and docs/gpe/doors.md.
 
 namespace slib {
 
@@ -26,11 +27,12 @@ public:
     // (0x5D5560(2): the fade-out inserts run)
     virtual void stop(const SLibSound* sound, OBJ* owner) = 0;
 
+    // vt+0x28 (0xC320B0): mute/unmute the four output buses (0x5DEA00).
+    virtual void outputMuteSet(bool mute) = 0;
+
     // vt+0x34 (0xC323A0): a sound's duration (s): its wave's (the sound's vt+0x14: a .set in play mode 7
     // its audio language's file, 0x5E4E80, else its first file that has one) frames (+0x64) over its rate
     // (+0x30); 0 without one
-    // vt+0x28 (0xC320B0): mute/unmute the four output buses (0x5DEA00).
-    virtual void outputMuteSet(bool mute) = 0;
     virtual f32 soundDurationGet(const SLibSound* sound) = 0;
 
     // vt+0x4C (0xC32510 -> 0x5CAD00): a switch variable's value for an owner (the kit whose

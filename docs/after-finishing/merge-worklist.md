@@ -1228,6 +1228,8 @@ Batches (about 50 sources each, cut between groups): **5.8a** (47 sources: `Floa
 
 **Status (5.8c merged, 2026-11-17)**: `Types`, `Log`, `Random` (`Gear`) and `Reflection` and `SoundInterfaces` (`Abi`) are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.8c"); **`AiModel` is not merged into `AiEngineInterface`** (an include cycle through `Reflection.h`: it stays its own header). The whole-project fingerprint after the hub merges is IDENTICAL for every object but `Log.cpp`.
 
+**Status (5.8 done, 2026-11-17)**: the three batches are merged and rewritten (78 files; [cleanup-plan.md](cleanup-plan.md) section 12, "5.8, totals"); wave 5 is complete. The tables below are the groups as the worklist first had them (`AiModel` and `BinkPlayer` are not merged as listed: see the statuses above).
+
 Groups (the folder is the target's folder; a file that only moves is not listed):
 
 `LyN/Math/`

@@ -2,12 +2,13 @@
 
 #include "Gear/Types.h"
 
-// How the engine starts the gamecode library (docs/recon.md, Engine <-> gamecode contract). The
+// Library: how the engine starts the gamecode library (docs/recon.md, Engine <-> gamecode contract). The
 // exe loads each AI library (0x61F240, "Loading dynamic libraries [ai::Manager::LoadContext::
 // firstTime]") and calls its one export, "%s_Library_start" for the library "rabbids"
 // ("%s::Library"): Rabbids.win32.f.dll's rabbids_Library_start (0x1000C320). That asks the
 // engine's registry for the interfaces it needs by name (44 in the original) and keeps each in a
-// global.
+// global. This header holds the registry the library asks (InterfaceRegistry), the context the exe
+// passes the start function (LibraryContext) and the start function's type and export name.
 
 // The engine's interface registry (the context's first field). [I] Its class and method names
 // aren't known.

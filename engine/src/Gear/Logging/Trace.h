@@ -2,6 +2,12 @@
 
 #include "Gear/Types.h"
 
+// Trace: the trace channels, one per ZD_*_TRACE (or ZD_*_LOG) switch, with the functions that test a channel
+// (traceOn), read its switch's value (traceText), name its switch (traceSwitch) and write to its stream (trace).
+// The reading is in Trace.cpp, where each channel's row says its switch and whether its text goes to stdout.
+// Specified by docs/after-finishing/output-contract.md; the switches are declared in DebugSwitchTable.cpp.
+// Was: trace.h (and its source trace.cpp).
+//
 // The trace channels: the developer text that a ZD_*_TRACE switch (or a ZD_*_LOG one) turns on, and which the check
 // scripts read (docs/after-finishing/output-contract.md). One channel is one switch of DebugSwitchTable.cpp, read once at
 // the first ask, with the stream its text goes to. A trace is not a diagnostic: it has no code and no severity, it is

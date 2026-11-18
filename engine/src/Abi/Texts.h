@@ -2,6 +2,7 @@
 
 #include "Abi/Handles.h"
 
+// Texts: TeXTs::DialogSDK (with TextCursor, its cursor on a text file).
 // TeXTs::DialogSDK: the exe's text service (TeXTs::DialogSDK_Implementation, vtable 0xC9D4D8), which
 // the DLL asks the registry for (g_TeXTs_DialogSDK_Interface) and reads every localised string
 // through; the TXT_* natives of the function table aren't used by the DLL. The gamecode's TextGet

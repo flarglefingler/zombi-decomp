@@ -4,11 +4,13 @@
 
 #include "Gear/Types.h"
 
-// Random (header): Rand17, RandomTable, Rand16x4, CrtRand.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   Random.h                           Rand17, RandomTable, Rand16x4
-//   CrtRand.h                          CrtRand
+// Random: the engine's shared random number sources, each one the exe's, with its addresses (a hub header of Gear).
+//  - Rand17: the 17-bit generator MTH draws from (DAT_00D91CC0), and RandomTable, the 2,048 floats filled from it once
+//    at start (DAT_00DB9360) that the particles, the film grain and the sounds read.
+//  - Rand16x4: the four-lane 16-bit generator of the particle spawner and the shape sprite generator (DAT_00D91CB0).
+//  - CrtRand: the C runtime's rand() of the game thread (MSVCR110's), with the draws the exe makes before game code.
+//  - randomTable, rand17, rand16x4, crtRand: the engine's one instance of each.
+// Was: random.h / random.cpp, crt_rand.h. Specified by docs/deviations.md T335 (the C runtime's sequence).
 
 namespace Gear {
 
@@ -19,6 +21,7 @@ namespace Gear {
 // s = (s * 0xF25 + 0x7385) & 0x1FFFF, then (s >> 8) ^ s.
 struct Rand17 {
     u32 state = 42;
+
     u32 step() {
         state = (state * 0xF25 + 0x7385) & 0x1FFFF;
         return (state >> 8) ^ state;
@@ -37,7 +40,9 @@ struct Rand17 {
 struct RandomTable {
     f32 values[2048];
     u32 cursor = 0;
+
     RandomTable();
+
     f32 next() { return values[cursor++ & 0x7FF]; }
 };
 
@@ -75,6 +80,7 @@ Rand17& rand17();
 // at 1 (_initptd), so every caller on the game thread draws from one sequence.
 struct CrtRand {
     u32 holdrand = 1;
+
     i32 next() {
         holdrand = holdrand * 214013u + 2531011u;
         return i32((holdrand >> 16) & 0x7FFF);

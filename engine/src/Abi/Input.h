@@ -2,17 +2,23 @@
 
 #include "Gear/Math/Math.h"
 
-// The pad half of the exe's io::Interface (vtable 0xD14768). The DLL obtains it from the
-// interface registry, as it does the other engine interfaces. The host supplies XInput state;
-// the engine applies Gear's button and axis rules before these LyN-facing methods read it.
+// io::Interface: the pad half of the exe's input interface (vtable 0xD14768), plus the mouse and
+// window-focus reads the gamecode makes. The DLL obtains it from the interface registry, as it does
+// the other engine interfaces. XInputPad is the host's raw pad state: the host supplies XInput
+// state, and the engine applies Gear's button and axis rules before these LyN-facing methods
+// read it. Slots (vt+...) and the exe/DLL addresses are in the method comments below.
 namespace io {
 
 struct XInputPad {
     bool connected = false;
     u32 packet = 0;
     u16 buttons = 0;
-    u8 leftTrigger = 0, rightTrigger = 0;
-    i16 thumbLX = 0, thumbLY = 0, thumbRX = 0, thumbRY = 0;
+    u8 leftTrigger = 0;
+    u8 rightTrigger = 0;
+    i16 thumbLX = 0;
+    i16 thumbLY = 0;
+    i16 thumbRX = 0;
+    i16 thumbRY = 0;
 };
 
 class Interface {

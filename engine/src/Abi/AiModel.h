@@ -6,12 +6,13 @@ namespace FIRe {
 class Localizer;
 }
 
-// ai::Model (the DLL's name for it, string 0x10319CB0): the base of every gamecode class an
+// AiModel: ai::Model (the DLL's name for it, string 0x10319CB0): the base of every gamecode class an
 // object's AI modifier instantiates (rabbids::AIRoot and everything under it). The engine's AI
 // modifier creates the instance through the class registrator (Abi/Reflection.h), fills in the
 // object and the modifier it belongs to, initialises it once the object is complete, then calls
 // its update every frame when the object pass reaches the modifier. Slots are the original's
-// (rabbids::HumanPuppetFPS's vtable 0x10322AF8).
+// (rabbids::HumanPuppetFPS's vtable 0x10322AF8). Specified by docs/player.md (Reset) and
+// docs/formats/reflection.md.
 namespace ai {
 
 class Model {

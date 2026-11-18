@@ -1,13 +1,17 @@
 #pragma once
 
-#include <vector>
 #include <string>
+#include <vector>
 
 #include "Gear/Types.h"
 
-// The file side of savegame::SaveInterface (exe global 0x1039A114). The DLL's save manager
+// SaveGame: the file side of savegame::SaveInterface (exe global 0x1039A114). The DLL's save manager
 // queues named-file jobs through this interface; the host owns the filesystem and STMF envelope.
+// The synchronous file calls come first; then the original's asynchronous operations (vtable
+// 0xD112B8, polled by the DLL job at 0x101C0240), each with its slot and exe address.
+// Specified by docs/conventions.md (the engine / gamecode boundary) and docs/engine.md.
 namespace savegame {
+
 class SaveInterface {
 public:
     virtual bool write(const char* name, const u8* payload, u32 size, u32 version) = 0;

@@ -2,21 +2,24 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <stdexcept>
 #include <string>
-#include <cstring>
 #include <type_traits>
 #include <vector>
 
-// Types (header): InlineVec.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   Types.h                            (no class of its own)
-//   Bytes.h                            (no class of its own)
-//   InlineVec.h                        InlineVec
-//   ThreadQos.h                        (no class of its own)
+#ifdef __APPLE__
+#include <pthread/qos.h>
+#endif
 
-namespace Gear {}  // namespace Gear
+// Types: the base vocabulary every file of the engine and the gamecode includes (the hub header of Gear).
+//  - The global fixed-width aliases (u8 .. u64, i8 .. i64, f32, f64), LoadError (what a loader throws when data cannot
+//    be parsed) and format (printf into a std::string).
+//  - The little-endian byte readers (readU16, readU32, readU64, readF32) that every format parser uses.
+//  - InlineVec, a short list that lives on the stack until it outgrows its inline storage.
+//  - ThreadQos and setThreadQos: the macOS quality of service of the calling thread (nothing in the original).
+// Was: types.h, bytes.h, inline_vec.h, thread_qos.h. Specified by docs/conventions.md (names) and
+// docs/performance_report.md F16 (the thread quality of service).
 
 using u8 = uint8_t;
 using u16 = uint16_t;
@@ -40,14 +43,16 @@ public:
 
 std::string format(const char* fmt, ...) __attribute__((format(printf, 1, 2)));
 
-}  // namespace Gear
-
-namespace Gear {
-
 // Little-endian readers. All PC game data is little-endian.
+// The byte at offset 0 is the lowest: each next byte is shifted up by 8 bits (16 and 24 for the third and fourth).
 inline u16 readU16(const u8* p) { return u16(p[0] | (p[1] << 8)); }
+
 inline u32 readU32(const u8* p) { return u32(p[0]) | (u32(p[1]) << 8) | (u32(p[2]) << 16) | (u32(p[3]) << 24); }
+
+// The low word first, then the high word four bytes on (shifted up by 32 bits).
 inline u64 readU64(const u8* p) { return u64(readU32(p)) | (u64(readU32(p + 4)) << 32); }
+
+// The four bytes read as a u32, then the same bits taken as a float (no conversion).
 inline f32 readF32(const u8* p) {
     u32 v = readU32(p);
     f32 f;
@@ -90,6 +95,7 @@ public:
                 return;
             }
 
+            // The inline storage is full: move to the heap, with room for twice as many entries.
             heap_.reserve(2 * N);
             heap_.assign(inline_, inline_ + size_);
         }
@@ -118,18 +124,10 @@ private:
     size_t size_ = 0;
 };
 
-}  // namespace Gear
-
-#ifdef __APPLE__
-#include <pthread/qos.h>
-#endif
-
 // The quality of service of the calling thread: where macOS runs it (the efficiency cores for
 // Utility). The game's own background threads (the loader's worker, the sound streamer, the archive
 // decoders) set it so they don't wake the performance cores for work nobody waits for. Nothing in the
 // original: the PC build has no such notion (docs/performance_report.md, F16).
-namespace Gear {
-
 enum class ThreadQos {
     UserInitiated,  // work the player waits for (a level's load)
     Utility,        // background work that can take its time (streaming sound)
@@ -144,5 +142,3 @@ inline void setThreadQos(ThreadQos qos) {
 }
 
 }  // namespace Gear
-
-namespace Gear {}  // namespace Gear

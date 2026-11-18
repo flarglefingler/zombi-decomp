@@ -1,22 +1,22 @@
 #pragma once
 
-#include <string>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <execinfo.h>
+#include <string>
 
-#include "Gear/Types.h"
 #include "Gear/Logging/DebugSwitches.h"
+#include "Gear/Types.h"
 
-// Log (header): see the parts below.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   Log.h                              (no class of its own)
-//   Fatal.h                            (no class of its own)
-//   NanTrace.h                         (no class of its own)
-
-namespace Gear {}  // namespace Gear
+// Log: how the engine and the gamecode write to stderr (the hub header of Gear/Logging).
+//  - log and LOG_INFO / LOG_WARN / LOG_ERROR: plain lines with an optional "warning: " / "error: " prefix.
+//  - logCoded and codedLine: the coded lines LyN prints when it complains ("[Tag]SEV####: text").
+//  - installFatalHandler and isolateUserFolders: the offline entry points' answer to an uncaught exception, and the
+//    guard that keeps them away from the player's real saves and config.
+//  - nanTraceCheck (nanTraceOn, allFinite, nanTraceReport): the ZD_NAN_TRACE debug switch that reports a non-finite
+//    position or matrix with the call stack (docs/engine.md, Debug variables).
+// Was: log.h / log.cpp, fatal.h / fatal.cpp, nan_trace.h. Specified by docs/after-finishing/lyn-log-codes.md.
 
 namespace Gear {
 
@@ -64,16 +64,25 @@ inline bool nanTraceOn() {
     return on;
 }
 
+// True when all `n` floats of `v` are finite (neither infinite nor NaN)
 inline bool allFinite(const float* v, int n) {
-    for (int i = 0; i < n; i++)
+    for (int i = 0; i < n; i++) {
         if (!std::isfinite(v[i])) return false;
+    }
+
     return true;
 }
 
+// Writes the first 16 of the `n` values and the call stack (at most 24 frames, to stderr = file descriptor 2); aborts
+// when ZD_NAN_TRAP is set.
 inline void nanTraceReport(const char* what, const float* v, int n) {
     std::fprintf(stderr, "nan-trace: %s non-finite:", what);
-    for (int i = 0; i < n && i < 16; i++) std::fprintf(stderr, " %f", v[i]);
+    for (int i = 0; i < n && i < 16; i++) {
+        std::fprintf(stderr, " %f", v[i]);
+    }
+
     std::fprintf(stderr, "\n");
+
     void* frames[24];
     const int count = backtrace(frames, 24);
     backtrace_symbols_fd(frames, count, 2);

@@ -5,9 +5,12 @@
 #include "Abi/Handles.h"
 #include "Abi/Reflection.h"
 
-// ai::EngineInterface: the engine's AI services, the interface the DLL asks the registry for
-// under that name (kept in its global 0x1035C2E4). Slots are the original's; the names are ours because
-// the methods' own aren't known.
+// AiEngineInterface: ai::EngineInterface, the engine's AI services, the interface the DLL asks the
+// registry for under that name (kept in its global 0x1035C2E4). Slots are the original's; the names are
+// ours because the methods' own aren't known. Before the class: the ids a modifier's callbacks run
+// under (kCallback*). After the original's slots: the stand-ins, which are not in the original's
+// interface and are logged in docs/deviations.md ([I]).
+// Specified by docs/conventions.md (the engine / gamecode boundary) and docs/player.md.
 namespace ai {
 
 // A modifier callback: the gamecode function the engine calls on an AI instance.

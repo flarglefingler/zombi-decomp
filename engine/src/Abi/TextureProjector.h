@@ -2,6 +2,7 @@
 
 #include "Gear/Math/Math.h"
 
+// TextureProjector: TextureProjectorDesc (a projector's description) and K3D_TextureProjectorManager.
 // The texture projectors (docs/gameplay/gore.md 6.3): decals laid on walls and floors, painted into
 // the G-buffer after the CrackDirt decals. The exe's K3D_TextureProjectorManager (constructor
 // 0x5233F0, vtable 0xC6F8DC, the name string 0xC6F894), which the engine registers under the name

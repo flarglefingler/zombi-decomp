@@ -7,6 +7,14 @@
 
 #include "Gear/Types.h"
 
+// DebugSwitches: the declared ZD_* environment variables of the engine and the retail developer features they turn
+// on. This header holds the row type of the switch table (DebugSwitch) with its lookup and its printout, switchGet
+// (the one way the code reads a switch), the developer-feature switches (ZD_DEBUG and its words: menu, launcher,
+// cheats, displays) and the two parsed values the exe's command line has (ZD_REGION, ZD_EXE_FLAGS). The table
+// itself is DebugSwitchTable.cpp; the parsing is DebugSwitches.cpp. Specified by docs/debug_switches.md (generated
+// from the table) and docs/debug_features.md.
+// Was: debug_switches.h (and its source debug_switches.cpp).
+//
 // Every ZD_* environment variable the engine reads is declared once, in DebugSwitchTable.cpp (its name, how the value
 // is read, what it does): `ZOMBI --list-switches` prints that table and docs/debug_switches.md is generated from it
 // (tools/debug_switches.py). The names are frozen: scripts, docs and the regress cases spell them. The code reads one

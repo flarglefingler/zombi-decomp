@@ -2,7 +2,7 @@
 
 #include "Gear/Types.h"
 
-// msvcr110::Interface [I]: the Visual C++ 2012 C runtime's rand(), which ZOMBI.exe and
+// Msvcr110: msvcr110::Interface [I], the Visual C++ 2012 C runtime's rand(), which ZOMBI.exe and
 // Rabbids.win32.f.dll both import from the one MSVCR110.DLL, so the calling thread's generator
 // (_holdrand, 1 at the thread's start) is shared by the engine's and the gamecode's callers. The
 // engine and the gamecode library are two images here with no common C runtime state, so the
