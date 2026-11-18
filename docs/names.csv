@@ -14695,3 +14695,17 @@ type,,RampSource,,engine/src/Host/Tools/Sound/sound.cpp,,,invented,moved by the 
 type,Host::Tools,,ItemOptions,engine/src/Host/Tools/Sound/SoundCommon.h,,,invented,,added: wave 6b: the sound tool's commands split into files by topic (the file-local functions are Host::Tools functions of their file),applied
 type,Host::Tools,,Place,engine/src/Host/Tools/Sound/SoundSelfTests.cpp,,,invented,,added: wave 6b: the sound tool's commands split into files by topic (the file-local functions are Host::Tools functions of their file),applied
 type,Host::Tools,,RampSource,engine/src/Host/Tools/Sound/SoundSelfTests.cpp,,,invented,,added: wave 6b: the sound tool's commands split into files by topic (the file-local functions are Host::Tools functions of their file),applied
+function,,vmCheck,,engine/src/Host/Tools/Scr.cpp,,,invented,moved by the wave 6b split,removed: wave 6b: the Scr tool's evaluator check split out of Scr.cpp,applied
+method,Host::Tools,,vmCheck,engine/src/Host/Tools/ScrVmCheck.cpp,,,invented,,added: wave 6b: the Scr tool's evaluator check split out of Scr.cpp,applied
+type,,DestroyProbe,,engine/src/Host/Tools/Scr.cpp,,,invented,moved by the wave 6b split,removed: wave 6b: the Scr tool's evaluator check split out of Scr.cpp,applied
+type,,EventProbe,,engine/src/Host/Tools/Scr.cpp,,,invented,moved by the wave 6b split,removed: wave 6b: the Scr tool's evaluator check split out of Scr.cpp,applied
+type,,ModifierProbe,,engine/src/Host/Tools/Scr.cpp,,,invented,moved by the wave 6b split,removed: wave 6b: the Scr tool's evaluator check split out of Scr.cpp,applied
+type,,NativeProbe,,engine/src/Host/Tools/Scr.cpp,,,invented,moved by the wave 6b split,removed: wave 6b: the Scr tool's evaluator check split out of Scr.cpp,applied
+type,,ParticleProbe,,engine/src/Host/Tools/Scr.cpp,,,invented,moved by the wave 6b split,removed: wave 6b: the Scr tool's evaluator check split out of Scr.cpp,applied
+type,,VectorSetterProbe,,engine/src/Host/Tools/Scr.cpp,,,invented,moved by the wave 6b split,removed: wave 6b: the Scr tool's evaluator check split out of Scr.cpp,applied
+type,Host::Tools,,DestroyProbe,engine/src/Host/Tools/ScrVmCheck.cpp,,,invented,,added: wave 6b: the Scr tool's evaluator check split out of Scr.cpp,applied
+type,Host::Tools,,EventProbe,engine/src/Host/Tools/ScrVmCheck.cpp,,,invented,,added: wave 6b: the Scr tool's evaluator check split out of Scr.cpp,applied
+type,Host::Tools,,ModifierProbe,engine/src/Host/Tools/ScrVmCheck.cpp,,,invented,,added: wave 6b: the Scr tool's evaluator check split out of Scr.cpp,applied
+type,Host::Tools,,NativeProbe,engine/src/Host/Tools/ScrVmCheck.cpp,,,invented,,added: wave 6b: the Scr tool's evaluator check split out of Scr.cpp,applied
+type,Host::Tools,,ParticleProbe,engine/src/Host/Tools/ScrVmCheck.cpp,,,invented,,added: wave 6b: the Scr tool's evaluator check split out of Scr.cpp,applied
+type,Host::Tools,,VectorSetterProbe,engine/src/Host/Tools/ScrVmCheck.cpp,,,invented,,added: wave 6b: the Scr tool's evaluator check split out of Scr.cpp,applied

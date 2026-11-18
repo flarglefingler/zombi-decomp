@@ -647,7 +647,7 @@ add_executable(zd_fire src/Host/Tools/Fire/Fire.cpp src/Host/Tools/Fire/FireChec
 target_link_libraries(zd_fire PRIVATE zd_engine)
 add_executable(zd_nav src/Host/Tools/Nav.cpp src/Host/Tools/NavChecks.cpp)
 target_link_libraries(zd_nav PRIVATE zd_engine)
-add_executable(zd_scr src/Host/Tools/Scr.cpp)
+add_executable(zd_scr src/Host/Tools/Scr.cpp src/Host/Tools/ScrVmCheck.cpp)
 target_link_libraries(zd_scr PRIVATE zd_engine)
 add_executable(zd_bink src/Host/Tools/Bink.cpp)
 target_link_libraries(zd_bink PRIVATE zd_engine)

@@ -1970,6 +1970,8 @@ engine/src/Host/Tools/Sound/SoundScans.cpp,engine/src/Host/Tools/Sound/SoundScan
 engine/src/Host/Tools/Play/PlayerSessionKits.cpp,engine/src/Host/Tools/Play/PlayerSessionKits.cpp,move,,Host::Tools,"new in wave 6b: the play session's kits and level objects, its test switches and its file lookups, split out of PlayerSession.cpp"
 engine/src/Host/Tools/Play/PlayerSessionTestSwitches.cpp,engine/src/Host/Tools/Play/PlayerSessionTestSwitches.cpp,move,,Host::Tools,"new in wave 6b: the play session's kits and level objects, its test switches and its file lookups, split out of PlayerSession.cpp"
 engine/src/Host/Tools/Play/PlayerSessionFiles.h,engine/src/Host/Tools/Play/PlayerSessionFiles.h,move,,Host::Tools,"new in wave 6b: the play session's kits and level objects, its test switches and its file lookups, split out of PlayerSession.cpp"
+engine/src/Host/Tools/ScrVmCheck.cpp,engine/src/Host/Tools/ScrVmCheck.cpp,move,,Host::Tools,"new in wave 6b: the Scr tool's evaluator check (vmCheck), split out of Scr.cpp"
+engine/src/Host/Tools/ScrVmCheck.h,engine/src/Host/Tools/ScrVmCheck.h,move,,Host::Tools,"new in wave 6b: the Scr tool's evaluator check (vmCheck), split out of Scr.cpp"
 engine/src/LyN/K3D/VisibilityInspect.cpp,engine/src/LyN/K3D/VisibilityInspect.cpp,move,,LyN::K3D,new in wave 3 (the diagnostics layer)
 engine/src/LyN/Sound/SoundWorldInspect.cpp,engine/src/LyN/Sound/SoundWorldInspect.cpp,move,,LyN::Sound,new in wave 3 (the diagnostics layer)
 engine/src/Rabbids/Inspection/DoorInspection.cpp,engine/src/Rabbids/Inspection/DoorInspection.cpp,move,,Rabbids,new in wave 3 (the diagnostics layer)
