@@ -114,7 +114,7 @@ What each piece of the exe does, where we mirror it, and what checks it. "Check"
 
 | Feature | Exe | Status | Code | Check |
 |---|---|---|---|---|
-| Engine object, create / destroy / stop an instance, factory by SLib type (3 set, 4 hole, 5 mix, 6 micro, 7 multi-player, 8 variables, 10 wave) | `0x5C0700`, `0x5C1150`, `0x5C1C20`..`0x5C1CD0`, `0x5C2E10` | MIRRORED | `snd/slib/system.*` | all sound cases |
+| Engine object, create / destroy / stop an instance, factory by SLib type (3 set, 4 hole, 5 mix, 6 micro, 7 multi-player, 8 variables, 10 wave) | `0x5C0700`, `0x5C1150`, `0x5C1C20`..`0x5C1CD0`, `0x5C2E10` | MIRRORED | `LyN/Sound/SLib/System/` | all sound cases |
 | Per-frame update and its order (probes, user inserts, commit) | `0x5C1EC0`, `0x5C24E0`, `0x5D5390` | MIRRORED (order as the exe since 2026-11-11) | `System::update` | `sound_propagation_*`, `sound_pitch_steps`, `sound_steps` |
 | Volumes in millibels, the bus chain, `linearToMb`, the 512-entry log table, clamp −10000..+600 | `0x5C2C30`, `0x5C4BB0`, `0x5C2B20`, `0x5C6EB0` | MIRRORED+golden | `Sound/SLib/Mixer/Volume.h`, `Volume.cpp` | `sound_rng` |
 | Random draws from the shared table (volume, slot, delay, pitch, pan spread, multi-player child) | `0x5C7980`, `0x5CA5E0`, `0x5C9510`, `0x5F6C10`, `0x5F2980`, `0x5EB6F0` | MIRRORED+golden | `random_draws.*` | `sound_rng` (8,259 results) |
@@ -203,6 +203,6 @@ What each piece of the exe does, where we mirror it, and what checks it. "Check"
 | Feature | Exe | Status | Check |
 |---|---|---|---|
 | `.son` waves, headers, `SoundHeaders.bin` | `0x5D15F0` | MIRRORED | all |
-| Streaming thread, 32 KB reads, request queue sized by `SND_MaxStream` | `0x5D3900`, `0x5D3850`, `0x5D24A0`, `0x5D4790` | host form; no stream limit (SA-032) | `snd/slib/stream.*` | `sound_voices` |
+| Streaming thread, 32 KB reads, request queue sized by `SND_MaxStream` | `0x5D3900`, `0x5D3850`, `0x5D24A0`, `0x5D4790` | host form; no stream limit (SA-032) | `LyN/Sound/SLib/SLibStream.cpp`, `SLibStream.h` | `sound_voices` |
 | Platform output: XAudio2 2.7, 48 kHz, mastering voice | `0x5C1700`, `0x5D86A0`..`0x5DA830` | host form: CoreAudio, own mixer (SA-025) | |
 | Bink 1 audio | `binkw32.dll` | host form, permanent (SA-031) | `video_audio_tracks` |

@@ -214,7 +214,7 @@ viewport mask while aiming, then restores them for its reload.
 ### Registered save streams
 
 [V] The engine now registers the DLL's 61 save/nested record classes and 279
-fields (`rabbids/save/records_*.cpp`), including their scalar types, masks, fixed
+fields (`Rabbids/Save/Records/RecordsProfile.cpp`, `RecordsWorld.cpp`), including their scalar types, masks, fixed
 array lengths and nested class hashes. The writer is the engine's
 `reflx::IdentifiableServicesInterface`, reached through the same named interface
 as DLL `0x101B7820`. `0xBB34A0` writes a kind-1 class descriptor (`0x420`, no field

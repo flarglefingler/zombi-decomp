@@ -54,7 +54,7 @@ The external platform and telemetry parts remain separate (T128):
 
 ## 6. In the engine
 
-`rabbids/managers/score_manager.{h,cpp}` (`ScoreManager::award`, `instance`), `rabbids/player/player_manager.{h,cpp}` (`Player::weaponXpAdd`), the credits in `Rabbids/Behaviours/HitBehaviours.cpp`, `Rabbids/Entity/ActorDamage.cpp` (the kill paf) and `Rabbids/Behaviours/Zombies/ZombieGrabs.cpp`; the gear's and the perk's in `Rabbids/UserInterface/GamePad/AppInventory/AppInventoryItems.cpp`. `ZOMBI --headless --score` prints the game player 0's score, kills, deaths and six weapon kills whenever one changes ([../engine.md](../engine.md)).
+`Rabbids/Flow/LevelManager.cpp`, `LevelManager.h` (`ScoreManager::award`, `instance`), `Rabbids/Player/PlayerManager/PlayerManager.cpp`, `PlayerManager.h` (`Player::weaponXpAdd`), the credits in `Rabbids/Behaviours/HitBehaviours.cpp`, `Rabbids/Entity/ActorDamage.cpp` (the kill paf) and `Rabbids/Behaviours/Zombies/ZombieGrabs.cpp`; the gear's and the perk's in `Rabbids/UserInterface/GamePad/AppInventory/AppInventoryItems.cpp`. `ZOMBI --headless --score` prints the game player 0's score, kills, deaths and six weapon kills whenever one changes ([../engine.md](../engine.md)).
 
 `score_awards` (`tools/check_score_awards.py`) in the Supermarket: mission 2's objective 1 validated (10), validated again (nothing), its objective 5 (50), its item objective 3 (nothing), shortcut 2 discovered (150) and discovered again (nothing), and `Exec_AddSurvivorScorePoints` with 7 (7): 0, 10, 60, 210, 217.
 
