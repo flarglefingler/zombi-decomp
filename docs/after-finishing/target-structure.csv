@@ -1961,6 +1961,12 @@ engine/src/Gear/Logging/Trace.cpp,engine/src/Gear/Logging/Trace.cpp,move,,Gear,n
 engine/src/Gear/Logging/Trace.h,engine/src/Gear/Logging/Trace.h,move,,Gear,new in wave 3 (the diagnostics layer)
 engine/src/Host/Tools/Dump/LogFormatCheck.cpp,engine/src/Host/Tools/Dump/LogFormatCheck.cpp,move,,Host::Tools,new in wave 3 (the diagnostics layer)
 engine/src/Host/Tools/Dump/LogFormatCheck.h,engine/src/Host/Tools/Dump/LogFormatCheck.h,move,,Host::Tools,new in wave 3 (the diagnostics layer)
+engine/src/Host/Tools/Sound/SoundCommon.h,engine/src/Host/Tools/Sound/SoundCommon.h,move,,Host::Tools,"new in wave 6b: the sound tool's commands, split out of Sound.cpp by topic"
+engine/src/Host/Tools/Sound/SoundCommon.cpp,engine/src/Host/Tools/Sound/SoundCommon.cpp,move,,Host::Tools,"new in wave 6b: the sound tool's commands, split out of Sound.cpp by topic"
+engine/src/Host/Tools/Sound/SoundItems.cpp,engine/src/Host/Tools/Sound/SoundItems.cpp,move,,Host::Tools,"new in wave 6b: the sound tool's commands, split out of Sound.cpp by topic"
+engine/src/Host/Tools/Sound/SoundSelfTests.cpp,engine/src/Host/Tools/Sound/SoundSelfTests.cpp,move,,Host::Tools,"new in wave 6b: the sound tool's commands, split out of Sound.cpp by topic"
+engine/src/Host/Tools/Sound/SoundGoldenChecks.cpp,engine/src/Host/Tools/Sound/SoundGoldenChecks.cpp,move,,Host::Tools,"new in wave 6b: the sound tool's commands, split out of Sound.cpp by topic"
+engine/src/Host/Tools/Sound/SoundScans.cpp,engine/src/Host/Tools/Sound/SoundScans.cpp,move,,Host::Tools,"new in wave 6b: the sound tool's commands, split out of Sound.cpp by topic"
 engine/src/LyN/K3D/VisibilityInspect.cpp,engine/src/LyN/K3D/VisibilityInspect.cpp,move,,LyN::K3D,new in wave 3 (the diagnostics layer)
 engine/src/LyN/Sound/SoundWorldInspect.cpp,engine/src/LyN/Sound/SoundWorldInspect.cpp,move,,LyN::Sound,new in wave 3 (the diagnostics layer)
 engine/src/Rabbids/Inspection/DoorInspection.cpp,engine/src/Rabbids/Inspection/DoorInspection.cpp,move,,Rabbids,new in wave 3 (the diagnostics layer)

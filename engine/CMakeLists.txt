@@ -638,7 +638,8 @@ add_executable(zd_dump src/Host/Tools/Dump/Dump.cpp src/Host/Tools/Dump/Geometry
 target_link_libraries(zd_dump PRIVATE zd_engine zd_reflx)
 add_executable(zd_scene src/Host/Tools/Scene.cpp)
 target_link_libraries(zd_scene PRIVATE zd_engine)
-add_executable(zd_sound src/Host/Tools/Sound/sound.cpp src/Host/Tools/Sound/SoundMixerChecks.cpp src/Host/Tools/Sound/SoundVoiceChecks.cpp)
+add_executable(zd_sound src/Host/Tools/Sound/Sound.cpp src/Host/Tools/Sound/SoundCommon.cpp src/Host/Tools/Sound/SoundItems.cpp src/Host/Tools/Sound/SoundSelfTests.cpp src/Host/Tools/Sound/SoundGoldenChecks.cpp src/Host/Tools/Sound/SoundScans.cpp
+  src/Host/Tools/Sound/SoundMixerChecks.cpp src/Host/Tools/Sound/SoundVoiceChecks.cpp)
 target_link_libraries(zd_sound PRIVATE zd_engine)
 add_executable(zd_physics src/Host/Tools/Physics/Physics.cpp src/Host/Tools/Physics/Censuses.cpp src/Host/Tools/Play/MotionListing.cpp src/Host/Tools/Physics/MotionChecks.cpp src/Host/Tools/Physics/MotionPairChecks.cpp src/Host/Tools/Physics/RayChecks.cpp src/Host/Tools/Physics/MotionCcd.cpp)
 target_link_libraries(zd_physics PRIVATE zd_engine)
