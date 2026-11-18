@@ -9,7 +9,7 @@
 // the same as without the cache. That holds only while every set of a remembered slot goes through
 // here, or the code that sets it directly calls forget...() after it. The audit of who else sets
 // state on the encoders that run through the cache (G-buffer, sun shadow map, refraction, picking,
-// smog objects) is in encoder_state.mm; ZD_NO_STATE_CACHE=1 turns the cache off (every set goes
+// smog objects) is in Device.mm; ZD_NO_STATE_CACHE=1 turns the cache off (every set goes
 // through), for comparing a frame with and without it.
 //
 // A render encoder lives for one pass, on the one thread that encodes the frame, one at a time. The

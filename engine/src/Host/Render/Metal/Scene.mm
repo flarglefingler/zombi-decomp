@@ -1,6 +1,6 @@
 // The draw lists from the scene: instances, LOD sets, sectors, the visibility test and the draws'
 // transforms.
-#include "Render/Metal/renderer_impl.h"
+#include "Render/Metal/RendererImpl.h"
 
 #include <bit>
 #include <cstring>

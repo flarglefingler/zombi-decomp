@@ -11,7 +11,7 @@
 #include <set>
 
 #include "Gear/Perf.h"
-#include "Render/Metal/renderer_impl.h"
+#include "Render/Metal/RendererImpl.h"
 #include "Render/Renderer.h"
 
 namespace Host::Render {

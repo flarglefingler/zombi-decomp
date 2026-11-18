@@ -20,8 +20,32 @@ target_sources(zd_platform PRIVATE
 target_link_libraries(zd_platform PRIVATE "-framework Metal" "-framework QuartzCore" "-framework CoreGraphics"
                       "-framework AudioToolbox" "-framework CoreAudio" "-framework AppKit" "-framework Foundation")
 
-# The renderer's one backend: Metal (Render/Metal; the list is ZD_RENDER_SOURCES in engine/CMakeLists.txt)
-target_sources(zd_render PRIVATE ${ZD_RENDER_SOURCES})
+# The renderer's one backend: Metal (Render/Metal). Its files share Renderer::Impl through
+# Render/Metal/RendererImpl.h (docs/engine.md, Renderer). A second backend would be a folder beside it
+# and its own list in the file of the OS it runs on.
+set(ZD_METAL_DIR ${CMAKE_SOURCE_DIR}/src/Host/Render/Metal)
+set(ZD_METAL_SOURCES
+  ${ZD_METAL_DIR}/AmbientOcclusionBloom.mm
+  ${ZD_METAL_DIR}/BenchSupport.mm
+  ${ZD_METAL_DIR}/Debug.mm
+  ${ZD_METAL_DIR}/Device.mm
+  ${ZD_METAL_DIR}/Forward.mm
+  ${ZD_METAL_DIR}/FrameBuffers.mm
+  ${ZD_METAL_DIR}/GpuProfiler.mm
+  ${ZD_METAL_DIR}/Lights.mm
+  ${ZD_METAL_DIR}/Particles.mm
+  ${ZD_METAL_DIR}/PostEffects.mm
+  ${ZD_METAL_DIR}/PostProcessing.mm
+  ${ZD_METAL_DIR}/Projectors.mm
+  ${ZD_METAL_DIR}/Renderer.mm
+  ${ZD_METAL_DIR}/Resources.mm
+  ${ZD_METAL_DIR}/Scene.mm
+  ${ZD_METAL_DIR}/Shadows.mm
+  ${ZD_METAL_DIR}/UserInterface.mm
+  ${ZD_METAL_DIR}/ViewSettings.mm
+  ${ZD_METAL_DIR}/VisualItems.mm
+)
+target_sources(zd_render PRIVATE ${ZD_METAL_SOURCES})
 target_link_libraries(zd_render PUBLIC "-framework Metal" "-framework CoreGraphics" "-framework ImageIO"
                       "-framework Foundation")
 
@@ -31,7 +55,7 @@ target_link_libraries(zd_overlay PRIVATE "-framework AppKit" "-framework CoreTex
 
 # Objective-C++ with automatic reference counting
 set_source_files_properties(
-  ${ZD_RENDER_SOURCES}
+  ${ZD_METAL_SOURCES}
   ${ZD_MACOS_DIR}/App.mm
   ${ZD_MACOS_DIR}/FolderDialog.mm
   ${ZD_MACOS_DIR}/FramePool.mm

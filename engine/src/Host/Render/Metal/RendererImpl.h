@@ -328,7 +328,7 @@ struct ViewSettings {
     // The bloom group's blend factor the view's block keeps at +0x2D0 (0x487A60 writes it: `this+0xB0 = factor`, `this`
     // being the output block + 0x220): t x lerp(from strength, to strength, t) of the group's last blend (0x6A6940
     // case 0x80), 1 for a world modifier that has been showing, t in a timed cross-fade, the coverage for the volumes'
-    // composite. The LDR bloom pass multiplies by its fourth power (0x4CB390; ldr_bloom.mm)
+    // composite. The LDR bloom pass multiplies by its fourth power (0x4CB390; AmbientOcclusionBloom.mm)
     f32 bloomBlend = 1;
     u32 effects = 0;  // PostProcessSettings::effects
     f32 chromaticAberration = 0;  // +0x2F4
@@ -355,7 +355,7 @@ struct ViewSettings {
         f32 smogDensity = 10, smogPower = 1;  // +0x110, +0x114 (blended like the fog's values; not traced)
     } fog;
 
-    // The effects' mask defaults, which the PostProcessMask texture is cleared to (post_process_mask.mm), and the
+    // The effects' mask defaults, which the PostProcessMask texture is cleared to (PostProcessing.mm), and the
     // fullscreen colour's flags (bit 2: it ignores the mask)
     f32 remapMaskDefault = 0;  // +0x128 (group 0x400; 0x487E20 lerps it); the block's default is zeroed [I]
     f32 boxBlurMaskDefault = 1;  // +0x1E8 (the settings' default 1, 0x487390): the box blur isn't drawn
@@ -502,14 +502,14 @@ struct RefractionMaterial {
 };
 
 // A K3D_material_LDRBloom layer (postprocess/LDRBloom_3DPass.metal): what its draw setup (0x4F1460)
-// derives from its class data. It draws only into the bloom's batch buffer (ldr_bloom.mm).
+// derives from its class data. It draws only into the bloom's batch buffer (AmbientOcclusionBloom.mm).
 struct LdrBloomMaterial {
     id<MTLTexture> texture;  // samp_Bloom: +0xD8 when it is used (+0x188) and set, else the white default
     f32 color[4] = {1, 1, 1, 1};  // PS_BloomColor (c7): the colour (+0x174..+0x180) times the intensity (+0x184)
 };
 
 // A K3D_material_PostProcessMask layer (postprocess/LDRBloom_3DPass.metal tech_RenderMask): what its draw setup
-// (0x4F3C20) derives from its class data. It draws only into the post chain's mask texture (post_process_mask.mm).
+// (0x4F3C20) derives from its class data. It draws only into the post chain's mask texture (PostProcessing.mm).
 struct PostProcessMaskMaterial {
     // samp_PostProcessMaskTex: +0xD8 when +0x1C8 is set (the loader never sets it), else the white default
     id<MTLTexture> texture;
@@ -551,7 +551,7 @@ constexpr u32 kDiffuseLighting = 1u << 4, kSpecularLighting = 1u << 5, kDiffuse 
 constexpr u32 kBc5 = 1u << 8, kUvTransform = 1u << 9;
 }  // namespace Proj
 
-// A K3D_material_Projector layer (projector_material.mm): what its draw setup (0x4FDDB0) derives from
+// A K3D_material_Projector layer (Projectors.mm): what its draw setup (0x4FDDB0) derives from
 // its class data. It draws only a material animation instance's projections.
 struct ProjectorMaterial {
     LyN::K3D::MaterialLayer::Projector p;
@@ -779,7 +779,7 @@ inline void copyMatrix(const Gear::Mat4& m, f32 out[16]) { std::copy(std::begin(
 // visuals (rabbids::Puppet::puppetReset).
 inline u8 gbufferStencilOf(u32 drawMask) { return (drawMask & 0x1000000) ? 0x81 : 0x01; }
 
-// Must match GpuSpriteUniforms in shaders/material/GPUSprite.metal (Render/Metal/gpu_sprites.mm)
+// Must match GpuSpriteUniforms in shaders/material/GPUSprite.metal (Render/Metal/Particles.mm)
 struct GpuSpriteUniforms {
     f32 viewProj[16];
     f32 fades[4], extrusionDir1Anim[4], extrusionDir2[4], accelPosRot[4], subSprScale[4], extCoefOp[4];
@@ -901,7 +901,7 @@ struct Renderer::Impl {
     double warmMaxStepMs = 0;
     GpuMaterial fallbackMaterial;
 
-    // The resources of the level states before the current one (resource_sweep.mm): at the start of a
+    // The resources of the level states before the current one (Resources.mm): at the start of a
     // new state's preparation everything cached is a candidate, what the state asks for in the
     // meantime is struck off, and some frames after the state runs what no draw holds is let go
     struct SweepCandidates {
@@ -926,7 +926,7 @@ struct Renderer::Impl {
     id<MTLTexture> perturbationRT;  // RefractionPerturbationTex (A8R8G8B8, full size)
 
     // The LDR bloom list (view80+0x12D0, pass bit 0x100000): the K3D_material_LDRBloom layers, drawn by the
-    // bloom pass (0x4BAC30) into "po_TempBloomTex", the batch buffer (ldr_bloom.mm)
+    // bloom pass (0x4BAC30) into "po_TempBloomTex", the batch buffer (AmbientOcclusionBloom.mm)
     std::vector<DrawItem> ldrBloomItems;
 
     // LDRBloom_3DPass.fx tech_RenderBloom3D; tech_Copy added
@@ -934,7 +934,7 @@ struct Renderer::Impl {
     id<MTLTexture> ldrBloomRT;  // po_TempBloomTex as the batch buffer (A8R8G8B8, the view's size)
 
     // The post-process mask list (view80+0x12E8, pass bit 0x80000): the K3D_material_PostProcessMask layers (the scene's
-    // here, a run-time item's in itemPostProcessMask), drawn by 0x4B8950 into "PostProcessMaskTex" (post_process_mask.mm).
+    // here, a run-time item's in itemPostProcessMask), drawn by 0x4B8950 into "PostProcessMaskTex" (PostProcessing.mm).
     // One pipeline per colour-write mask (0x4F3E90's 16 states), and the blend state of the +0x17C = 4 layers; rigid, skinned
     std::vector<DrawItem> postProcessMaskItems;
     id<MTLRenderPipelineState> postProcessMaskDraw[2][17];
@@ -1011,7 +1011,7 @@ struct Renderer::Impl {
     id<MTLBuffer> buildEffects(const Camera& cam, std::vector<LyN::Particles::ParticleVertex>& vertices,
                                std::vector<EffectDraw>& draws);
 
-    // The GPU sprite packs (Render/Metal/gpu_sprites.mm, shaders/material/GPUSprite.metal): the
+    // The GPU sprite packs (Render/Metal/Particles.mm, shaders/material/GPUSprite.metal): the
     // world's manager (setSpritePacks), whose drawn packs' expired sprites the draw drops
     LyN::K3D::SpritePackManager* spritePacks = nullptr;
     id<MTLRenderPipelineState> gpuSpritePass[5];  // by blend: 0 none, 1..4 the blend states 0x25..0x28
@@ -1489,7 +1489,7 @@ struct Renderer::Impl {
     id<MTLRenderPipelineState> decalPipelinesSkinned[3][8];  // GM_vs_Main_Skinning's, as decalPipelines
     id<MTLRenderPipelineState> projForward[5], projForwardSkinned[5];  // ProjectorMaterial's, by blend mode
 
-    // A Projector layer's draw in the forward pass (projector_material.mm)
+    // A Projector layer's draw in the forward pass (Projectors.mm)
     void drawProjector(id<MTLRenderCommandEncoder> enc, const DrawItem& d, const Camera& cam, FrameStats& stats);
     id<MTLRenderPipelineState> gbufferDepthPass;  // zd/core/gbufferDepth.metal
     id<MTLDepthStencilState> depthAlwaysWrite;  // its depth: always written
@@ -1508,7 +1508,7 @@ struct Renderer::Impl {
                         u32 h, u32 y0 = 0);
     void encodeGBufferDepth(id<MTLCommandBuffer> cb);
 
-    // The texture projectors (texture_projection.mm, the pass 0x4BD490; docs/gameplay/gore.md 6.3):
+    // The texture projectors (Projectors.mm, the pass 0x4BD490; docs/gameplay/gore.md 6.3):
     // setTextureProjectors' copy, painted into the albedo and the light parameters after the
     // CrackDirt decals, before the lights
     std::vector<LyN::K3D::TextureProjector> textureProjectors;
@@ -1724,12 +1724,12 @@ struct Renderer::Impl {
                        const std::vector<EffectDraw>& effectDraws, id<MTLBuffer> effectVertices,
                        const std::vector<GpuSpriteDraw>& spriteDraws, id<MTLBuffer> spriteVertices, FrameStats& stats);
 
-    // The LDR bloom batch buffer (ldr_bloom.mm): drawn before the bloom's brightpass, added to its result
+    // The LDR bloom batch buffer (AmbientOcclusionBloom.mm): drawn before the bloom's brightpass, added to its result
     bool encodeLdrBloomBatch(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const Frustum& frustum,
                              const ViewSettings& vs);
     void encodeLdrBloomComposite(id<MTLCommandBuffer> cb, id<MTLTexture> target);
 
-    // The post chain's mask pass (post_process_mask.mm, 0x4B8950): draws the mask list into PostProcessMaskTex when the
+    // The post chain's mask pass (PostProcessing.mm, 0x4B8950): draws the mask list into PostProcessMaskTex when the
     // colour remap, box blur or fullscreen colour run and a mask object is in view, and says which of them read it
     // (fu.mask) and which the mask leaves out. Returns whether the texture exists
     bool encodePostProcessMask(id<MTLCommandBuffer> cb, FrameUniforms& fu, const Frustum& frustum,

@@ -1,5 +1,5 @@
 // Render settings: the world modifiers and render-parameter volumes, combined per view.
-#include "Render/Metal/renderer_impl.h"
+#include "Render/Metal/RendererImpl.h"
 
 #include <bit>
 #include "Gear/Logging/DebugSwitches.h"

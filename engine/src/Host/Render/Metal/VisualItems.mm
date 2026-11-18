@@ -12,9 +12,9 @@
 // in the forward pass, sorted with the scene's; the CrackDirt decals (the hair bands and beards) in
 // the G-buffer after the scene's decals; each skinned when a skeleton bound it (FW_vs_Main_Skinning,
 // GM_vs_Main_Skinning: the PC cache has tech_Forward's and tech_CrackDirt_GM's USE_GEOM1 vertex
-// shaders); its Projector layers with projections in the forward pass too (projector_material.mm).
+// shaders); its Projector layers with projections in the forward pass too (Projectors.mm).
 // What isn't the game's yet: docs/deviations.md T21.
-#include "Render/Metal/renderer_impl.h"
+#include "Render/Metal/RendererImpl.h"
 
 #include <algorithm>
 #include <bit>
@@ -347,7 +347,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                 item.paletteBytes = paletteBytes;
                 item.maxZ = maxZ;
                 if (!(mta && mta->doubleSided())) item.cull = maskCull;
-                if (dl.maskList) {  // pass mask 0x80000 only: the post chain's mask texture (post_process_mask.mm)
+                if (dl.maskList) {  // pass mask 0x80000 only: the post chain's mask texture (PostProcessing.mm)
                     itemPostProcessMask.push_back(item);
                     continue;
                 }

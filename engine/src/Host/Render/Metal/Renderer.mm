@@ -1,7 +1,7 @@
 // The Metal renderer: its public functions, the scene and particles set-up, the frame (encode,
-// encodeScene) and the offscreen renders. Renderer::Impl is declared in renderer_impl.h, and its
+// encodeScene) and the offscreen renders. Renderer::Impl is declared in RendererImpl.h, and its
 // other parts are in the files next to this one, by subsystem.
-#include "Render/Metal/renderer_impl.h"
+#include "Render/Metal/RendererImpl.h"
 #include "FIRe/Draw.h"
 #include "FIRe/FIRePlayer.h"
 #include "Strings/StringSystem.h"
@@ -1042,7 +1042,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     state.cullMode(MTLCullModeNone);
 
     // Each draw marks the stencil with its reference (DrawItem::stencil): 0x81 where the texture
-    // projectors may paint, 0x01 elsewhere (texture_projection.mm)
+    // projectors may paint, 0x01 elsewhere (Projectors.mm)
     state.depthStencil(gbufferStencil);
     const Frustum frustum(vp);
     [enc setVertexBytes:&fu length:sizeof(fu) atIndex:1];
@@ -1270,7 +1270,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     // The depth the G-buffer's readers take, with the drawn depth ranges undone
     if (depthRangeDrawn) encodeGBufferDepth(cb);
 
-    // The texture projectors, after the CrackDirt decals (texture_projection.mm)
+    // The texture projectors, after the CrackDirt decals (Projectors.mm)
     encodeTextureProjection(cb, fu, vp, stats);
 
     // The AO's compute (0x4AEF60 -> 0x51A6B0) runs only when the switch is on and the project

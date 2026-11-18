@@ -1,6 +1,53 @@
-# Platform: The platform layer: SDL3's window, keyboard and gamepads, and the CoreAudio output
+# Platform: what the host needs from an operating system
 
-Original: none. `Host` is what stands in for the exe's Windows and Direct3D layer, plus our own programs; the platform layer: SDL3's window, keyboard and gamepads, and the CoreAudio output.
+Original: none. `Host` is what stands in for the exe's Windows and Direct3D layer, plus our own programs; the platform layer is the part of it that talks to the operating system: the window and its frame loop, the keyboard, the mouse and the pads, the audio output, the folder picker, and where the app and the user's files live.
 Namespace: `Host::Platform`      Folder before: host/platform
-Holds: the folders `Sdl/`; 2 files (`Platform`, `Sdl3`). The split of the big files is wave 6 of the facelift (target-structure.md section 11).
-Map review 2026-11-16 ([target-structure.md](../../../../docs/after-finishing/target-structure.md), "Map review"): the one-file `MacOS/` folder folds into `Platform` (`MacOSAudio`); the three small interface headers are one `Platform`.
+Holds: `Platform.h` (the interface, one header); `Sdl3.cmake` (SDL3, fetched at a pinned release); `MacOS.cmake` (the macOS sources, frameworks and bundle: the one per-OS build file); the folders `Sdl/` (`SdlInput`: SDL3's keys, pads and mouse diagnostics, portable) and `MacOS/` (the macOS side).
+Wave 6 of the facelift ([wave6-platform-layout.md](../../../../docs/after-finishing/wave6-platform-layout.md)): the portable code and each OS's code are in different folders, and `engine/CMakeLists.txt` names no framework.
+
+## The layout
+
+```
+Host/
+  Platform/
+    Platform.h          the interface the rest of the host calls: portable C++, no Cocoa, no Metal type (a GPU object crosses it as void*)
+    Sdl3.cmake          SDL3 built statically into the host (video and gamepads only)
+    Sdl/SdlInput.*      SDL3's keyboard to Windows virtual keys, the pads as XInput's four states, the mouse diagnostics: portable
+    MacOS.cmake         every macOS source, framework and the .app bundle, included by `if(APPLE)`
+    MacOS/              App.mm (the window and its frame loop into a CAMetalLayer), FolderDialog.mm, Audio.cpp (CoreAudio),
+                        FramePool.mm, WindowScale.mm, Folders.cpp, BenchStats.cpp, Info.plist.in, AppIcon.cmake, CloneData.cmake
+  Overlay/MacOS/        TextRenderer.mm: the status overlay's glyphs through AppKit and CoreText, a Metal pipeline of its own
+  Render/Metal/         the renderer's one backend (a GPU API's, not an OS's: it is listed in MacOS.cmake because Metal only exists there)
+```
+
+The portable lists (`engine/CMakeLists.txt`, `App/App.cmake`, `Overlay/Overlay.cmake`, `DebugFeatures/DebugFeatures.cmake`) name no `.mm`, no `-framework` and no `__APPLE__`; the one file that does is `MacOS.cmake`.
+
+## What a new OS folder has to provide (Windows, Linux)
+
+A folder `Platform/<OS>/` with the same file names where the job is the same, and `Platform/<OS>.cmake` (sources, libraries, packaging) that `engine/CMakeLists.txt` includes under its own `if`. The functions of `Platform.h`, all in `Host::Platform` unless said:
+
+| function | job | macOS file |
+|---|---|---|
+| `createMetalDevice`, `run`, `quit`, `rumble`, `displayModes`, `displayPresentationSet` | the window, the frame loop and the display's modes; `run` calls `AppHandler::update` and `render` once per frame and hands `render` the GPU's command buffer and the frame's colour target as `void*` (the renderer of that OS's GPU API reads them) | `MacOS/App.mm` |
+| `AudioOutput::open` | the default output device pulling stereo float32 frames from a callback | `MacOS/Audio.cpp` (CoreAudio) |
+| `chooseFolder` | a native "choose a folder" dialog | `MacOS/FolderDialog.mm` |
+| `executableDir`, `resourcesDir`, `bundleParentDir` | where the program and its parts are (the Data folder is looked for there) | `MacOS/Folders.cpp` |
+| `userDataDir` | the folder for the game's own files (saves, config); the `ZD_SAVE_DIR` and `ZD_CONFIG_DIR` switches override it where the files are used. The save lookup in `LyN/SaveGame` is the other place that spells `~/Library/Application Support/zdecomp`; it goes through this function when wave 5.8 reaches that module | `MacOS/Folders.cpp` |
+| `inFramePool` | runs a body the way one window frame runs (a macOS autorelease pool; an OS without such a scope calls the body) | `MacOS/FramePool.mm` |
+| `windowBackingScale` | the live window's pixels per point (1 without a window) | `MacOS/WindowScale.mm` |
+| `Host::App::Bench::processStats`, `threadCpu`, `startAllocCounting`, ... (`App/Bench.h`) | the benchmark's process measurements (CPU time, instructions, memory, malloc counts); optional: a port may give empty answers | `MacOS/BenchStats.cpp` |
+| `Host::Overlay::TextRenderer` (`Overlay/TextRenderer.h`) | the overlay's text over the finished frame: glyphs, a quad pipeline | `Overlay/MacOS/TextRenderer.mm` |
+
+The keyboard, the pads and the mouse come from SDL3 on every OS (`Sdl/SdlInput`), so a port reuses them as they are. `MacOS/App.mm` joins SDL's events and the Metal layer in one class (`Loop`); a port with another GPU API splits the SDL half (the events, the capture, the focus) from the half that presents.
+
+## What a second renderer backend would have to implement
+
+`Render/Renderer.h` is the interface the host calls; a backend is a folder beside `Render/Metal/` that defines `Host::Render::Renderer` with the same public functions. The header names no Metal type (the GPU objects cross it as `void*`: the device, `commandBuffer`, `pass`, the overlay's texture), but five things in it are Metal's and a second backend replaces them:
+
+- `Renderer(void* device, shaderDir)`: the device handle and a folder of one shader library per `shaders/<dir>/<name>.metal` (the shaders are Metal Shading Language; the HLSL port is wave 9).
+- `kColorFormat = 80` and `kDepthFormat = 252` are `MTLPixelFormat` values (`BGRA8Unorm`, `Depth32Float`) written as numbers: the backend gives its own.
+- `encode(commandBuffer, pass, ...)`, `captureOutput`, `submitOffscreenFrame` take and make Metal's command buffer and render pass descriptor; the window's `AppHandler::render` hands them through.
+- `setOverlay` and `setDebugOverlay` call back with `(void* commandBuffer, void* texture, width, height)`: `Overlay/MacOS/TextRenderer.mm` draws into a Metal texture, so a port needs a text renderer for its API.
+- `DrawCounters` and `enableDrawCounters` are Metal's encoder classes swizzled at run time (`Render/Metal/BenchSupport.mm`); `ResourceStats` is the device's allocated size (`MTLDevice`).
+
+What every backend does with the rest: upload the scene's meshes, textures and materials (`setScene`, `prepareSceneResources`, `setVisualItems`, `setTextureProjectors`...), the lights and their shadow maps, the G-buffer and its lighting, the forward and refraction layers, the post chain (bloom, depth of field, fog, anti-aliasing, grading), the particles, trails and GPU sprites, FIRe's HUD (`LyN::FIRe`'s `Interface`, `Render/Metal/UserInterface.mm`), STR's text, Bink video frames (YCbCr planes to RGB), the debug draws (`setCollision`, `setNavMesh`, `pick`), the benchmark hooks and `renderToPng`. Everything passes its draws in the order `Render/Metal/Renderer.mm` encodes them: the renders are compared pixel for pixel against the Metal ones (`tools/regress.sh --renders`), so a backend must keep the pass order and the shaders' arithmetic.

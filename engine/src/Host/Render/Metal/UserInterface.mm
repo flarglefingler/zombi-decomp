@@ -1,7 +1,4 @@
-// FIRe's render device on Metal: the player's draws over the frame, through
-// shaders/material/G0/basic_Rendering.metal's Fire techniques (docs/formats/fire.md 2.4, 8.2).
 #include "Render/Metal/UserInterface.h"
-#include "Render/Metal/renderer_impl.h"
 
 #include <algorithm>
 #include <chrono>
@@ -10,14 +7,26 @@
 #include <cstring>
 #include <utility>
 
+#include "Render/Metal/RendererImpl.h"
 #include "Gear/Logging/Log.h"
 #include "FIRe/Draw.h"
 #include "FIRe/FIRePlayer.h"
 #include "K3D/WorldVisuals.h"
 #include "Gear/Logging/DebugSwitches.h"
+#include "Strings/Layout.h"
+#include "Strings/StringSystem.h"
+
+// UserInterface (source): see the parts below.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   fire.mm                            (no class of its own)
+//   str.mm                             (no class of its own)
+//   video.mm                           (no class of its own)
 
 namespace Host::Render {
 
+// FIRe's render device on Metal: the player's draws over the frame, through
+// shaders/material/G0/basic_Rendering.metal's Fire techniques (docs/formats/fire.md 2.4, 8.2).
 namespace {
 
 u32 vertexSize(LyN::FIRe::VertexFormat f) {  // 0x4BF970
@@ -501,6 +510,202 @@ FirePass& Renderer::Impl::fireDevice() {
 bool Renderer::Impl::prepareFirePipelines() {
     if (!firePrepared) firePrepared = fireDevice().prepare();
     return firePrepared;
+}
+
+namespace {
+
+struct StrGlyphUniform {
+    f32 rect[4];
+    f32 uv[4];
+    f32 color[4];
+    f32 viewport[2];
+};
+
+}  // namespace
+
+void Renderer::Impl::encodeStr(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, u32 w, u32 h, u32 viewport,
+                               const f32 rect[4]) {
+    // 0x4AA9A0 selects a viewport and sorts its entries by +0x16 order.
+    // The main renderer is viewport zero; a later display entry draws its own (the controller's
+    // pointer, 0x10198190, is viewport 3's) in its view's rectangle (Renderer::setDisplays).
+    // An entry whose time ran out in this frame's count (0x4AAF70) is drawn once more (flag 8), by
+    // each display that draws its viewport
+    const auto& entries = LyN::Strings::system().entries();
+    const auto& sources = LyN::Strings::system().sources();
+    if (!assets || sources.empty()) return;
+    std::vector<const LyN::Strings::Entry*> selected;
+    for (const auto& e : entries)
+        if ((e.displayed || e.expiring) && e.viewport == viewport && !e.threeD) selected.push_back(&e);
+    if (selected.empty()) return;
+    std::stable_sort(selected.begin(), selected.end(),
+                     [](const auto* a, const auto* b) { return a->order < b->order; });
+    if (!strPipeline)
+        strPipeline = makePipeline(fn("material/str_text", "VS_STR"), fn("material/str_text", "PS_STR"),
+                                   {MTLPixelFormat(kColorFormat)}, MTLPixelFormatInvalid, nil, true);
+
+    // 0x4AA9A0(view,1,0) marks 2D descriptors with flag 1; 0x48E0D0
+    // retains it on their batch. 0x48DF00 skips them until the final
+    // 0x47F5E0 flush, after post-processing and FIRe, into the window target.
+    MTLRenderPassDescriptor* pass = [MTLRenderPassDescriptor renderPassDescriptor];
+    pass.colorAttachments[0].texture = output.colorAttachments[0].texture;
+    pass.colorAttachments[0].loadAction = MTLLoadActionLoad;
+    pass.colorAttachments[0].storeAction = MTLStoreActionStore;
+    id<MTLRenderCommandEncoder> enc = beginPass(cb, pass, "STR text");
+
+    // The view's rectangle in pixels (0x48CDA0's edges, as FIRe's): its scissor, and a display pixel
+    // p at the rectangle's left + p x its width / the display's [I: the 2D batch's projection is
+    // taken as FIRe's, 0x4C0800]
+    auto edge = [](f32 r, u32 size) { return u32(std::clamp(std::lrint(f64(size) * r + 0.5), 0l, long(size))); };
+    const u32 left = edge(rect[0], w), top = edge(rect[1], h);
+    const u32 right = std::max(edge(rect[0] + rect[2], w), left), bottom = std::max(edge(rect[1] + rect[3], h), top);
+    const f32 sx = f32(right - left) / f32(w), sy = f32(bottom - top) / f32(h);
+
+    [enc setScissorRect:(MTLScissorRect){left, top, right - left, bottom - top}];
+    [enc setRenderPipelineState:strPipeline];
+    [enc setFragmentSamplerState:clampSampler atIndex:0];
+    for (const LyN::Strings::Entry* entry : selected) {
+        const LyN::Strings::TextLayout laid = LyN::Strings::layout(*entry, sources, w, h);
+        for (const LyN::Strings::GlyphQuad& q : laid.glyphs) {
+            id<MTLTexture> tex = rawTexture(q.textureKey, *assets);
+            if (!tex || q.width <= 0 || q.height <= 0) continue;
+
+            // The glyph's packed colour goes into the quad's vertices as it is (0x48E770: the vertex's
+            // +0x14), whose colour 0 the engine's type table declares UBYTE4N (0x5BA940; docs/formats/
+            // lighting.md, The GPU vertex data): bytes red, green, blue, alpha, so the low byte is red
+            // (/C's 0x0000FF, the controller's pressed "/CFF0000FF/+", draws red as in retail)
+            const f32 alpha = f32((q.color >> 24) & 0xff) / 255.0f;
+            StrGlyphUniform g = {
+                {f32(left) + q.x * sx, f32(top) + q.y * sy, q.width * sx, q.height * sy},
+                {q.u0, q.v0, q.u1, q.v1},
+                {f32(q.color & 0xff) / 255.0f * q.colorMul[0], f32((q.color >> 8) & 0xff) / 255.0f * q.colorMul[1],
+                 f32((q.color >> 16) & 0xff) / 255.0f * q.colorMul[2], std::min(alpha * q.colorMul[3], 1.0f)},
+                {f32(w), f32(h)}};
+            [enc setVertexBytes:&g length:sizeof(g) atIndex:0];
+            [enc setFragmentTexture:tex atIndex:0];
+            [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:6];
+        }
+    }
+
+    [enc endEncoding];
+}
+
+// The animated TEX subtype-1 path (0x54E8E0 -> 0x4DA240) supplies Bink planes to
+// the YCrCb conversion selected by 0x4B7B30. The decoded frame remains a normal
+// material texture; only its contents change at the Bink frame cadence (0x6AFA10).
+void Renderer::Impl::uploadVideoPlanes(VideoTexture& video, const LyN::Bink::Frame* frame) {
+    if (!frame) return;
+    const std::vector<u8>* pixels[4] = {&frame->y, &frame->v, &frame->u, &frame->a};
+    for (int i = 0; i < 4; ++i) {
+        if (pixels[i]->empty()) continue;
+        const u32 width = i == 0 || i == 3 ? frame->width : (frame->width + 1) / 2;
+        const u32 height = i == 0 || i == 3 ? frame->height : (frame->height + 1) / 2;
+        if (!video.planes[i] || video.planes[i].width != width || video.planes[i].height != height) {
+            MTLTextureDescriptor* d = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatR8Unorm
+                                                                                         width:width
+                                                                                        height:height
+                                                                                     mipmapped:NO];
+
+            d.usage = MTLTextureUsageShaderRead;
+            video.planes[i] = [device newTextureWithDescriptor:d];
+        }
+
+        [video.planes[i] replaceRegion:MTLRegionMake2D(0, 0, width, height)
+                           mipmapLevel:0
+                             withBytes:pixels[i]->data()
+                           bytesPerRow:width];
+    }
+}
+
+void Renderer::Impl::encodeFullScreenVideo(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, u32 w, u32 h) {
+    // 0x796900 uses the same Bink planes as a subtype-1 TEX but selects the
+    // full-window target. 0x4B64B0 centers the clip at its native aspect.
+    const LyN::Bink::Frame* frame = nullptr;
+    for (const auto& event : eventVideoFrames)
+        if (event.fullScreen && event.frame && event.display == 0) frame = event.frame;
+    if (!frame || !w || !h) return;
+    uploadVideoPlanes(fullScreenVideo, frame);
+    if (!binkPass) {
+        binkPass = makePipeline(fn("core/bink", "VS_Bink"), fn("core/bink", "PS_Bink"), {MTLPixelFormatBGRA8Unorm},
+                                MTLPixelFormatInvalid, nil);
+    }
+
+    MTLRenderPassDescriptor* pass = [MTLRenderPassDescriptor renderPassDescriptor];
+    pass.colorAttachments[0].texture = output.colorAttachments[0].texture;
+    pass.colorAttachments[0].loadAction = MTLLoadActionClear;
+    pass.colorAttachments[0].clearColor = MTLClearColorMake(0, 0, 0, 1);
+    pass.colorAttachments[0].storeAction = MTLStoreActionStore;
+    id<MTLRenderCommandEncoder> enc = [cb renderCommandEncoderWithDescriptor:pass];
+    enc.label = @"Bink full-screen video";
+    const double aspect = double(frame->width) / double(std::max(frame->height, 1u));
+    const double width = std::min(double(w), double(h) * aspect);
+    const double height = std::min(double(h), double(w) / aspect);
+
+    [enc setViewport:MTLViewport{(double(w) - width) * 0.5, (double(h) - height) * 0.5, width, height, 0.0, 1.0}];
+    [enc setRenderPipelineState:binkPass];
+    for (NSUInteger i = 0; i < 4; ++i)
+        [enc setFragmentTexture:fullScreenVideo.planes[i] ?: fullScreenVideo.planes[0] atIndex:i];
+    [enc setFragmentSamplerState:clampSampler atIndex:0];
+    const u32 hasAlpha = fullScreenVideo.planes[3] != nil;
+    [enc setFragmentBytes:&hasAlpha length:sizeof(hasAlpha) atIndex:0];
+    [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+    [enc endEncoding];
+}
+
+void Renderer::Impl::encodeBootImage(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, u32 w, u32 h) {
+    if (!bootImageKey || !assets || !w || !h) return;
+    id<MTLTexture> source = texture(bootImageKey, *assets);
+    if (!source) return;
+    if (!bootImagePass)
+        bootImagePass = makePipeline(fn("core/bink", "VS_Bink"), fn("core/bink", "PS_BootImage"),
+                                     {MTLPixelFormatBGRA8Unorm}, MTLPixelFormatInvalid, nil);
+    MTLRenderPassDescriptor* pass = [MTLRenderPassDescriptor renderPassDescriptor];
+    pass.colorAttachments[0].texture = output.colorAttachments[0].texture;
+    pass.colorAttachments[0].loadAction = MTLLoadActionClear;
+    pass.colorAttachments[0].clearColor = MTLClearColorMake(0, 0, 0, 1);
+    pass.colorAttachments[0].storeAction = MTLStoreActionStore;
+    id<MTLRenderCommandEncoder> enc = [cb renderCommandEncoderWithDescriptor:pass];
+    enc.label = @"BootSequence LaunchScreen.tex";
+
+    // 0xBC1F10 fits the 16:9 image in the window and leaves black around it. [I, T114] The
+    // flipped V and the fit at other aspect ratios aren't traced past 0x480D90/0x48DB00.
+    constexpr double aspect = 16.0 / 9.0;
+    const double width = std::min(double(w), double(h) * aspect);
+    const double height = std::min(double(h), double(w) / aspect);
+
+    [enc setViewport:MTLViewport{(double(w) - width) * 0.5, (double(h) - height) * 0.5, width, height, 0.0, 1.0}];
+    [enc setRenderPipelineState:bootImagePass];
+    [enc setFragmentTexture:source atIndex:0];
+    [enc setFragmentSamplerState:clampSampler atIndex:0];
+    [enc setFragmentBytes:&bootImageAlpha length:sizeof(bootImageAlpha) atIndex:0];
+    [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+    [enc endEncoding];
+}
+
+void Renderer::Impl::encodeVideo(id<MTLCommandBuffer> cb) {
+    for (auto& [key, video] : videoTextures) {
+        if (!video.dirty || !video.rgb || !video.planes[0] || !video.planes[1] || !video.planes[2]) continue;
+        if (!binkTexturePass) {
+            // 0x4B8060 renders into the material texture with flip=0; the
+            // full-window caller 0x4B7F60 uses flip=1. Do not share its VS.
+            binkTexturePass = makePipeline(fn("core/bink", "VS_BinkTexture"), fn("core/bink", "PS_Bink"),
+                                           {MTLPixelFormatBGRA8Unorm}, MTLPixelFormatInvalid, nil);
+        }
+
+        MTLRenderPassDescriptor* pass = [MTLRenderPassDescriptor renderPassDescriptor];
+        pass.colorAttachments[0].texture = video.rgb;
+        pass.colorAttachments[0].loadAction = MTLLoadActionDontCare;
+        pass.colorAttachments[0].storeAction = MTLStoreActionStore;
+        id<MTLRenderCommandEncoder> enc = [cb renderCommandEncoderWithDescriptor:pass];
+        enc.label = @"Bink animated texture";
+        [enc setRenderPipelineState:binkTexturePass];
+        for (NSUInteger i = 0; i < 4; ++i) [enc setFragmentTexture:video.planes[i] ?: video.planes[0] atIndex:i];
+        [enc setFragmentSamplerState:clampSampler atIndex:0];
+        u32 hasAlpha = video.planes[3] != nil;
+        [enc setFragmentBytes:&hasAlpha length:sizeof(hasAlpha) atIndex:0];
+        [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+        [enc endEncoding];
+        video.dirty = false;
+    }
 }
 
 }  // namespace Host::Render

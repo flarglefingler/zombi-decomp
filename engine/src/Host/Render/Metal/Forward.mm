@@ -1,6 +1,6 @@
 // The forward pass (the transparency list): BasicRabbids and SplashRabbids draws, their forward
 // lights and the refraction copies.
-#include "Render/Metal/renderer_impl.h"
+#include "Render/Metal/RendererImpl.h"
 #include "Render/Metal/Device.h"
 
 #include <unordered_map>
@@ -118,7 +118,7 @@ id<MTLTexture> Renderer::Impl::forwardEnvMap(u32 lightPlusOne) const {
 // batches sort with the rest by their system's position. The run-time objects' forward SplashRabbids
 // layers (a material animation instance's, visual_items.mm) sort with the rest, skinned through
 // FW_vs_Main_Skinning and with their depth range (draw mask 0x100) as in the G-buffer, and so do their
-// Projector layers with projections (projector_material.mm).
+// Projector layers with projections (Projectors.mm).
 void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const Camera& cam,
                                    const Frustum& frustum, id<MTLBuffer> frameLights,
                                    const std::vector<DrawItem>& meshBlend,
@@ -373,7 +373,7 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
         if (en.item && en.item->material->projector) {  // a run-time item's Projector layer
             drawProjector(enc, *en.item, cam, stats);
 
-            // (it sets the pipeline, depth state and textures on the encoder itself: projector_material.mm)
+            // (it sets the pipeline, depth state and textures on the encoder itself: Projectors.mm)
             st().forgetPipeline();
             st().forgetFragmentBindings();
             st().forgetVertexBuffers(kSkinVertexSlots);

@@ -110,7 +110,7 @@ void SpritePack::add(const SpriteRecord* sprites, u32 spriteCount, f64 clock) {
 
     count_ += spriteCount;
     // [the item's volume set to the box and its sectors found again when the box grew (0x4EBE80):
-    // the renderer finds them from the box each frame, Render/Metal/gpu_sprites.mm]
+    // the renderer finds them from the box each frame, Render/Metal/Particles.mm]
 }
 
 // (was sprite_pack_manager.cpp)

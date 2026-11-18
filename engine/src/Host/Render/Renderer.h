@@ -198,7 +198,7 @@ public:
 
     // The world's GPU sprite packs (wor::Objects::spritePacks: the shape sprite generators' rain
     // splashes), drawn in the transparency list; a drawn pack's expired sprites are dropped as the
-    // pack's draw does (Render/Metal/gpu_sprites.mm). It must outlive the renderer's use; null: none.
+    // pack's draw does (Render/Metal/Particles.mm). It must outlive the renderer's use; null: none.
     void setSpritePacks(LyN::K3D::SpritePackManager* packs);
     void setEventVideoFrames(const std::vector<LyN::Events::EventVideoFrame>& frames);
 
@@ -208,7 +208,7 @@ public:
 
     // The texture projectors (k3d::TextureProjectorManager::projectors: the impacts' marks and the
     // blood the gamecode projects): from the next frame on, painted into the G-buffer after the
-    // CrackDirt decals (Render/Metal/texture_projection.mm; docs/gameplay/gore.md 6.3)
+    // CrackDirt decals (Render/Metal/Projectors.mm; docs/gameplay/gore.md 6.3)
     void setTextureProjectors(const std::vector<LyN::K3D::TextureProjector>& projectors);
 
     // The level objects the engine's world runs (wor::Objects::placements: the doors), after the

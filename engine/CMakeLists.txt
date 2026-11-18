@@ -679,42 +679,6 @@ target_link_libraries(zd_bink PRIVATE zd_engine)
 # are in one file under src/Host/Platform, included at the end of this section: macOS's is MacOS.cmake
 # (the Metal renderer's sources, Cocoa and CoreAudio glue, the .app bundle). A new OS adds its own file
 # and the `if` that picks it; Host/Platform/README.md lists what it has to provide.
-# The Metal renderer's sources, which MacOS.cmake adds to zd_render (docs/engine.md, Renderer): the files
-# share Renderer::Impl through Render/Metal/RendererImpl.h. They are listed here while the merges of wave 6
-# rename them (tools/cleanup_merge.py rewrites this file's lists); the list moves into MacOS.cmake after.
-set(ZD_RENDER_SOURCES
-  src/Host/Render/Metal/Renderer.mm
-  src/Host/Render/Metal/device.mm
-  src/Host/Render/Metal/resources.mm
-  src/Host/Render/Metal/resource_sweep.mm
-  src/Host/Render/Metal/video.mm
-  src/Host/Render/Metal/Scene.mm
-  src/Host/Render/Metal/Lights.mm
-  src/Host/Render/Metal/VisualItems.mm
-  src/Host/Render/Metal/shadows.mm
-  src/Host/Render/Metal/sun.mm
-  src/Host/Render/Metal/gbuffer.mm
-  src/Host/Render/Metal/Forward.mm
-  src/Host/Render/Metal/projector_material.mm
-  src/Host/Render/Metal/particles.mm
-  src/Host/Render/Metal/trails.mm
-  src/Host/Render/Metal/gpu_sprites.mm
-  src/Host/Render/Metal/texture_projection.mm
-  src/Host/Render/Metal/effects.mm
-  src/Host/Render/Metal/ldr_bloom.mm
-  src/Host/Render/Metal/post_process_mask.mm
-  src/Host/Render/Metal/ambient_occlusion.mm
-  src/Host/Render/Metal/postprocess.mm
-  src/Host/Render/Metal/ViewSettings.mm
-  src/Host/Render/Metal/Debug.mm
-  src/Host/Render/Metal/GpuProfiler.mm
-  src/Host/Render/Metal/BenchSupport.mm
-  src/Host/Render/Metal/fire.mm
-  src/Host/Render/Metal/encoder_state.mm
-  src/Host/Render/Metal/frame_buffers.mm
-  src/Host/Render/Metal/str.mm
-)
-
 add_library(zd_render STATIC src/Host/Render/DebugCollision.cpp)
 target_link_libraries(zd_render PUBLIC zd_engine)
 # The platform: SDL3's window, keyboard and gamepads (fetched at a pinned release,

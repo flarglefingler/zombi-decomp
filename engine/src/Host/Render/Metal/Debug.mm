@@ -1,5 +1,5 @@
 // Debug output: ZD_PICK, ZD_SHOW_COLLISION, ZD_SHOW_NAVMESH, ZD_ENV_DUMP, ZD_SHADOW_DUMP and ZD_SHADOW_HASH.
-#include "Render/Metal/renderer_impl.h"
+#include "Render/Metal/RendererImpl.h"
 
 #include "CollisionObject/COB.h"
 #include "Pilot/NavMeshManager.h"
@@ -564,7 +564,7 @@ void Renderer::Impl::dumpShadowMaps(const std::string& spec) {
     }
 }
 
-// ZD_SHADOW_HASH=file (debug): see renderer_impl.h. Each map's corner of its slice is copied to a buffer of its
+// ZD_SHADOW_HASH=file (debug): see RendererImpl.h. Each map's corner of its slice is copied to a buffer of its
 // own after the frame's shadow pass, and hashed (every 32-bit texel, in order) when the command buffer completes.
 void Renderer::Impl::hashShadowMaps(id<MTLCommandBuffer> cb, const char* path) {
     struct Copy {

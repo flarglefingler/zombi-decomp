@@ -1,6 +1,6 @@
 // The lights: the scene's light list and the run-time objects' light items, tiled light culling,
 // the forward light pick and the environment lights with their run-time captures.
-#include "Render/Metal/renderer_impl.h"
+#include "Render/Metal/RendererImpl.h"
 #include "Gear/Logging/DebugSwitches.h"
 
 namespace Host::Render {
