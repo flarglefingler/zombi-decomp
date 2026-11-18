@@ -118,7 +118,7 @@ Five sites per kind:
 - `Rabbids/UserInterface/GamePad/DRCApplication.cpp:263` (Rabbids/UserInterface): `-1,    -1,    0xF0, 0xF1, 0xEB, 0xED,  0xF2,  0xF3,  0xEC,  0x112,`
 - `Rabbids/Bunnies/BaseEnemy_Puppet.cpp:126` (Rabbids/Bunnies): `return HitActionMap::get().find(key, &generic) ? generic : 0x80000;`
 - `Rabbids/Save/Records/RecordsWorld.cpp:240` (Rabbids/Save): `{"", reflx::hashName(""), 0x00201002, 0x00000000, 32},`
-- `Rabbids/Player/PlayerController/PlayerControllerWeapon.cpp:61` (Rabbids/Player): `drcFire = in->menuHeld(0x10B);`
+- `Rabbids/Player/PlayerController/PlayerControllerWeapon.cpp:102` (Rabbids/Player): `drcFire = in->menuHeld(0x10B);`
 - `Rabbids/Gameplay/Interactive/SafeHouseStations.cpp:63` (Rabbids/Gameplay): `m_UseCCTVCallback.genericActionSet(0x1000011);`
 
 **decompiler names** (371); five sites, from the five families with the most:
@@ -703,6 +703,27 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
 | `Reflection` | 652 | `Reflection` 610; `Tuning` 42 | done (4.9a, merge); hub: header included by 148 files |
+
+
+### 4.10 Leftovers (files no table of 4.1 to 4.9 covered)
+
+How the list was made (2026-11-17, at the main commit after wave 5.7 and 5.4c): every source and header under `engine/src/Rabbids/` (393 files) was matched against the files that the wave-4 merge and rewrite commits changed (`git log` over the 4.1 to 4.9 commits, renames followed, the `Zombies` folder read as `Bunnies`): a file whose largest change in those commits is a few lines (an include or a renamed accessor) was not rewritten. The result was checked against the tables above and against the folders' names in [cleanup-plan.md](cleanup-plan.md) section 12 (a file that no table names is a leftover). The files that a wave-4 table lists were all merged or rewritten; the 4.1d status paragraph already said that `HumanPuppet`, `PuppetActions`, `SoftCol` and `Steering` are "not in the table and are not rewritten".
+
+**39 files, 10,407 lines** (headers and sources) in seven folders. A scan like the one above (unnamed hex literals in code, declarations of one to three letters that are not the allowed ones, `Tuning` variables that are not `tuning`) finds about 200 unnamed hex literals and about 350 short names in them (the scan also counts words such as `on` and `up`); `PlayerControllerWeapon` (menu button codes, `h`, `inv`), `DoorBlocker` (cursor and key tables, `cb`, `inv`), `Steering` (`l`, `p2`, `dot`), `HumanPuppet` (`b1`, `b2`, `pa`), `PlayerController` (`pm`, `h`), `PlayerInspection` (`pm`, `ccm`, `hat`) and the `Tuning` variables `v`, `s` and `p` (`Steering`, `Projectile_Base`, `SFX_ParticuleAutoDestroy`) are the worst. No file has a snake_case name (the underscores are the registered classes' own); `Steering.h` lines 57 and 96 hold two of the outdated comments of [untraced-audit.md](untraced-audit.md) section 4.
+
+| folder | files | lines | notes |
+|---|---:|---:|---|
+| `Rabbids/Puppet/` | 8 | 2,602 | `HumanPuppet` (600), `PuppetActions` (539, `-ffp-contract=off`), `SoftCol` (184, in `sharedLib`, flagged), `Steering` (1,279, unflagged) |
+| `Rabbids/Player/PlayerController/` and `HumanPuppetThird/` | 5 | 1,953 | `PlayerController` (483), `PlayerControllerLook` (632, flagged), `PlayerControllerWeapon` (478), `HumanPuppetThirdIK` (360, flagged) |
+| `Rabbids/Gameplay/Doors/` and `Hazards/` | 6 | 2,183 | `DoorBlocker` (1,103, flagged), `C4_Wall` (267), `Destructible` (813) |
+| `Rabbids/Weapons/Projectiles/` | 4 | 904 | `Projectile_Base` (529), `Projectile_SentFromHand` (375) |
+| `Rabbids/Effects/` | 2 | 358 | `SFX_ParticuleAutoDestroy` (flagged) |
+| `Rabbids/Inspection/` | 10 | 1,773 | the tools' readers (not in the DLL): `Tools`, `ObjectInspection`, `DoorInspection`, `PlayerInspection`, `ZombieInspection`, `LootInspection`, `FlowInspection`, `InterfaceInspection`, `EffectInspection` |
+| `Rabbids/TestSupport/` | 4 | 634 | the fixtures: `PlayerTestSupport`, `ZombieTestSupport`, `FlowTestSupport`, `InterfaceTestSupport` |
+
+**No merge commit** (checked group by group against the granularity rule of [target-structure.md](target-structure.md) 16.1, where a family of small things becomes a few files only when the stems share a base class, a registration, an owner or a doc section, and a base class and its subclasses never share a file): `Projectile_SentFromHand` is a subclass of `Projectile_Throwing` (in `ProjectileKinds`) and 375 lines; `SoftCol` is a registered class of the `sharedLib` namespace; `C4_Wall` and `Destructible` are different registered classes with different bases; `PlayerController`, `PlayerControllerLook` and `PlayerControllerWeapon` are already one class split by concern; the inspectors and the fixtures are one file per concern of the `Tools` class by design (wave 3b). Each of the 39 files keeps its name; the batch is the readability rewrite alone.
+
+**Status (4.10 rewritten, 2026-11-17)**: all 39 files are rewritten ([cleanup-plan.md](cleanup-plan.md) section 12, "4.10"): 10,407 lines became 11,303 (names, constants for every hex literal, one statement per line, real file comments; 392 rows in the register). No function was cut (`Steering::sight`, `PlayerController::lookInput` and `weaponControl`, `HumanPuppetThird::aimingIk` stay whole: a cut changed the compiled code or the file is built with `-ffp-contract=off` and calls header inline math). The two outdated comments of `Steering.h` (lines 57 and 96) are fixed, and the door blocker's stale "isn't mirrored" notes with them; the other two outdated comments of the audit's list (`Lights.mm`, `DRCManager.h`) are not in these files.
 
 
 ## The groups, wave 5: the engine (`LyN/`), `Gear/` and `Abi/`

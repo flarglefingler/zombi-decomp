@@ -52,7 +52,7 @@ public:
 
     // The calls it hands on to its other puppet (each the base's first):
     // vt+0x128 (0x10072320 -> 0x10273710), vt+0x12C (0x10072350 -> 0x10273800)
-    void playAction(i32 action, bool b1, bool b2, i32 flags) override;
+    void playAction(i32 action, bool keepFollowing, bool flagsOutlast, i32 flags) override;
     void stopAction(i32 action) override;
 
     // vt+0x130 (0x10072300 -> 0x10273580)
@@ -62,7 +62,7 @@ public:
     }
 
     // vt+0xD8 (0x10072BF0 -> 0x10275080)
-    void place(const SteeringTarget& cmd) override;
+    void place(const SteeringTarget& command) override;
 
     // vt+0x188 (0x10072C20 -> 0x10275AF0)
     void weaponSet(Weapon_Entity* weapon) override;
@@ -82,11 +82,11 @@ public:
     // (0x10272E80); `old`'s action cancelled (vt+0x130); +0x2F4 the AI manager's update count
     // (DAT_1038D7B4 +0x34), which keeps the signals its kit last crossed out of signalNow for the
     // rest of that update
-    void stateFrom(Puppet& old) override;
+    void stateFrom(Puppet& oldPuppet) override;
 
     // vt+0x110 (0x10072770): the target kept (+0x68, 0x15 words); with an other puppet, a copy of
     // it moved by the other's offset from this one's object (vt+0x18 each) handed to it
-    void targetSet(const SteeringTarget& t) override;
+    void targetSet(const SteeringTarget& target) override;
 
     // vt+0x64 (0x10071CC0): the current action's animations crossed signals of `list` this frame
     // (ACT_CurNumSignalsGet > 0); none in the AI manager's update that this puppet took over in
@@ -115,12 +115,12 @@ public:
     virtual f32 maxSpeed() const = 0;
 
     // vt+0xBC / +0xC0: the steering's acceleration scale
-    virtual void accelScaleSet(f32 s) = 0;
+    virtual void accelScaleSet(f32 scale) = 0;
     virtual f32 accelScale() const = 0;
 
     // vt+0xC4 (0x1007F240, both persons'): the steering's scale (+0x51C), which its maximum speed
     // is multiplied by (the U-turn's behaviour 0x2F sets 5 and puts 1 back)
-    void steeringScaleSet(f32 s) { steeringMutable().scale = s; }
+    void steeringScaleSet(f32 scale) { steeringMutable().scale = scale; }
 
     // vt+0xCC: the first person's sets the steering's yaw and pitch rates (0x1007A7F0 -> the
     // steering's vt+0, 0x1027E550); the third person's does nothing (0x10272340)
@@ -141,7 +141,7 @@ public:
     virtual f32 pitch() const = 0;
 
     // vt+0x108: the look, its up and the pitch set as they are
-    virtual void lookSet(Gear::Vec3 look, Gear::Vec3 up, f32 pitch) = 0;
+    virtual void lookSet(Gear::Vec3 look, Gear::Vec3 upVector, f32 pitch) = 0;
 
     // vt+0x138: adjust an interaction target by its action's approach offset.
     virtual void interactionFrameAdjust(Gear::Mat4& frame, i32 action) const = 0;
@@ -172,7 +172,7 @@ public:
 
     // The tools' spawn (PlayerManager::spawn, standing in for 0x1025C850's placement): the object's
     // matrix (feet; X right, Y the sight, Z up), placed rather than moved (OBJ_PosSetCut)
-    virtual void setMatrix(const Gear::Mat4& m);
+    virtual void setMatrix(const Gear::Mat4& matrix);
 
     // The viewer's teleport: the DYN stopped
     void stopDyn();
@@ -185,15 +185,15 @@ public:
     // The steering's control bits (+0x1AC; bit 2 the ladder's: no DYN, the object moved by the
     // velocity), through the steering (vt+0xD4)
     void steeringControlSet(u32 set, u32 clear) {
-        Steering& s = steeringMutable();
-        s.controlBits = (s.controlBits | set) & ~clear;
+        Steering& steering = steeringMutable();
+        steering.controlBits = (steering.controlBits | set) & ~clear;
     }
 
     // vt+0xDC (0x10072530, whose first act on the puppet's DYN, MDF_ControlApplySet(+0x1F8, !on) from
     // 0x10274B80, is undone by its last, which puts back the apply the DYN had: no net change): the steering
     // unbound (3D, without the DYN) or bound again. 0x100EC380 calls it every frame with the Fly cheat's
     // state; the slave puppet's (0x100725C0) is the split screen's
-    void unboundSet(bool on) { steeringMutable().unboundSet(on); }
+    void unboundSet(bool isUnbound) { steeringMutable().unboundSet(isUnbound); }
     bool unbound() { return steeringMutable().unbound(); }
 
     // vt+0xD4 -> the steering's +0x23D: this frame, no ground snap nor gravity
@@ -208,21 +208,24 @@ protected:
     // +0xE4F) and 0x3F5 (+0xE58).
     void humanSignals();
 
-    int gait_ = 0;  // +0x2B0
-    u32 m_SlavePuppetTemplate = 0;     // +0x2B8 m_SlavePuppetTemplate
-    u32 m_BackpackTemplate = 0;  // +0x2C0 m_BackpackTemplate (GPE_BackPack.obj)
-    u32 m_SyringeTemplate = 0;   // +0x2C8 m_SyringeTemplate
-    u32 m_HammerTemplate = 0;    // +0x2D0 m_HammerTemplate
-    OBJ* slave_ = nullptr;       // +0x2D8: the other puppet's object
-    HumanPuppet* other_ = nullptr;  // +0x2DC
-    OBJ* backpack_ = nullptr;    // +0x2E0
-    OBJ* syringe_ = nullptr;     // +0x2E4
-    OBJ* hammer_ = nullptr;      // +0x2E8
-    bool syringeShown_ = false;     // +0x2EC (0x10072040)
-    bool keepSyringeShown_ = false;             // +0x2ED
-    i32 syringeLink_ = -1;          // +0x2F0: the syringe's table link
-    u32 takenOver_ = 0xFFFFFFFFu;   // +0x2F4: the AI manager's update count at stateFrom (−1 at first)
-    i32 hammerLink_ = -1;           // +0x2F8: the hammer's table link (the third person's)
+    // +0x2F4's value before any takeover: −1, which no update count of the AI manager reaches
+    static constexpr u32 kNeverTakenOver = 0xFFFFFFFFu;
+
+    int gait_ = 0;                      // +0x2B0
+    u32 m_SlavePuppetTemplate = 0;      // +0x2B8 m_SlavePuppetTemplate
+    u32 m_BackpackTemplate = 0;         // +0x2C0 m_BackpackTemplate (GPE_BackPack.obj)
+    u32 m_SyringeTemplate = 0;          // +0x2C8 m_SyringeTemplate
+    u32 m_HammerTemplate = 0;           // +0x2D0 m_HammerTemplate
+    OBJ* slave_ = nullptr;              // +0x2D8: the other puppet's object
+    HumanPuppet* other_ = nullptr;      // +0x2DC
+    OBJ* backpack_ = nullptr;           // +0x2E0
+    OBJ* syringe_ = nullptr;            // +0x2E4
+    OBJ* hammer_ = nullptr;             // +0x2E8
+    bool syringeShown_ = false;         // +0x2EC (0x10072040)
+    bool keepSyringeShown_ = false;     // +0x2ED
+    i32 syringeLink_ = -1;              // +0x2F0: the syringe's table link
+    u32 takenOver_ = kNeverTakenOver;   // +0x2F4: the AI manager's update count at stateFrom (−1 at first)
+    i32 hammerLink_ = -1;               // +0x2F8: the hammer's table link (the third person's)
 
     // 0x102722D0(+0x2F8): the hammer's link undone when the table has it (TBL_LinkExists,
     // TBL_LinkDestroy), −1

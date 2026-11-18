@@ -13,8 +13,39 @@
 namespace Rabbids {
 
 namespace {
+
 constexpr Gear::Vec3 kUp{0.0f, 0.0f, 1.0f};  // DAT_1035C0E8
-}
+
+// The machine's events (0x10044AD0: event 6 takes the launch to the flight, event 7 the flight to the impact)
+constexpr i32 kLaunchedEvent = 6;
+constexpr i32 kFlightEndedEvent = 7;
+
+// The modifier class OBJ_MDFGet asks for: the MOTION component (the projectile's body, the owner's ragdoll)
+constexpr i32 kMotionClass = 0x44;
+
+// OBJ_CustomBitsSet bit of the projectile (0x1004AA20)
+constexpr i32 kSentFromHandCustomBit = 4;
+
+// The weapon types the floating zone puts out (0x100498B0): the molotov and the flare (item types 82 and 85)
+constexpr i32 kWeaponTypeMolotov = 0x52;
+constexpr i32 kWeaponTypeFlare = 0x55;
+
+// The paf the spit sends to a human puppet: the message type (docs/gameplay/zombie_types.md 5.3, type 0x10001)
+constexpr u32 kSpitDamageMessage = 0x10001;
+
+// The sounds (0x100498B0): the items played on the kit, the sound parameter the roll's speed goes to
+// (0x10039E00), the play flags (every bit: the DLL's -1 widened)
+constexpr i32 kImpactSoundItem = 9;
+constexpr i32 kRollSoundItem = 2;
+constexpr u32 kRollSpeedParameter = 0x6F;
+constexpr i64 kSoundFlagsAll = i64(0xFFFFFFFFu);
+
+// Distances and speeds
+constexpr f32 kStoppedSpeedSquared = 0.15f;  // m_CollReaction 2: the body nearly stopped (0x100498B0)
+constexpr f32 kDropRayLength = 3.0f;         // the idle effect's drop ray, down (0x10049E70)
+constexpr f32 kDropRayBackStep = 0.1f;       // the drop ray starts this far back along the launch velocity
+
+}  // namespace
 
 Projectile_SentFromHand::Projectile_SentFromHand(const reflx::View& values)
     : Projectile_Throwing(values.base("rabbids::Projectile_Throwing"), kClassName) {
@@ -38,20 +69,23 @@ Projectile_SentFromHand::Projectile_SentFromHand(const reflx::View& values)
 
 Projectile_SentFromHand::~Projectile_SentFromHand() {
     // [I] The listener's record dropped with the instance (its destructor, 0x10049880, isn't traced)
-    if (listening_)
-        if (MDF* m = g_AIFunctionTable->OBJ_MdfByRankGet(object, 0)) pafListenerRemove(m, this, &projectileIsPaffed);
+    if (listening_) {
+        if (MDF* modifier = g_AIFunctionTable->OBJ_MdfByRankGet(object, 0)) {
+            pafListenerRemove(modifier, this, &projectileIsPaffed);
+        }
+    }
 }
 
 void Projectile_SentFromHand::reset() {
     // 0x1004AA20
-    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    const ai::AIFunctionTable& functions = *g_AIFunctionTable;
     throwingReset();  // 0x1004B280
-    collTimer_ = 0.0f;                   // +0x320
+    collTimer_ = 0.0f;                  // +0x320
     startPosition_ = object->posGet();  // +0x304
-    ai.OBJ_CustomBitsSet(object, 4, 0);
+    functions.OBJ_CustomBitsSet(object, kSentFromHandCustomBit, 0);
     if (m_DeadIfShooting && !listening_) {
-        if (MDF* m = ai.OBJ_MdfByRankGet(object, 0)) {
-            pafListenerAdd(m, this, &projectileIsPaffed);  // 0x100106E0, "ProjectileIsPaffed_CB"
+        if (MDF* modifier = functions.OBJ_MdfByRankGet(object, 0)) {
+            pafListenerAdd(modifier, this, &projectileIsPaffed);  // 0x100106E0, "ProjectileIsPaffed_CB"
             listening_ = true;
         }
     }
@@ -59,23 +93,26 @@ void Projectile_SentFromHand::reset() {
 
 void Projectile_SentFromHand::init() {
     // 0x1004A7D0
-    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    const ai::AIFunctionTable& functions = *g_AIFunctionTable;
     touchedObject_ = nullptr;  // +0x344
-    if (OBJ* e = m_Effect ? g_ai_EngineInterface->objectGet(m_Effect) : nullptr) effect_ = e;  // 0x1002F9A0
-    motion_ = ai.OBJ_MDFGet(object, 0x44, 0);  // +0x334
+    if (OBJ* impactEffect = m_Effect ? g_ai_EngineInterface->objectGet(m_Effect) : nullptr) {
+        effect_ = impactEffect;  // 0x1002F9A0
+    }
+
+    motion_ = functions.OBJ_MDFGet(object, kMotionClass, 0);  // +0x334
     if (motion_) entity_ = g_physics_Interface->entityGet(motion_);  // +0x340
 
     // (+0x33C: the interest manager, InterestManager::instance())
     soundTimer_ = 0.0f;  // +0x2F8
-    if (ai.OBJ_IsDuplicated(object) != 0) {
-        if (OBJ* tpl = m_IdleFx_Template ? g_ai_EngineInterface->objectGet(m_IdleFx_Template) : nullptr) {
-            Gear::Vec3 p = object->posGet();
-            idleFx_ = ai.OBJ_DuplicatePosSet(tpl, &p);
-            p = {m_IdleFx_offset.x + p.x, m_IdleFx_offset.y + p.y, m_IdleFx_offset.z + p.z};
-            idleFx_->posSet(&p);  // vt+0x1C
-            ai.OBJ_HieSetFather(idleFx_, object);
-            ai.OBJ_ControlRenderSet(idleFx_, 1);
-            ai.OBJ_ControlApplySet(idleFx_, 1);
+    if (functions.OBJ_IsDuplicated(object) != 0) {
+        if (OBJ* idleFxTemplate = m_IdleFx_Template ? g_ai_EngineInterface->objectGet(m_IdleFx_Template) : nullptr) {
+            Gear::Vec3 position = object->posGet();
+            idleFx_ = functions.OBJ_DuplicatePosSet(idleFxTemplate, &position);
+            position = {m_IdleFx_offset.x + position.x, m_IdleFx_offset.y + position.y, m_IdleFx_offset.z + position.z};
+            idleFx_->posSet(&position);  // vt+0x1C
+            functions.OBJ_HieSetFather(idleFx_, object);
+            functions.OBJ_ControlRenderSet(idleFx_, 1);
+            functions.OBJ_ControlApplySet(idleFx_, 1);
         }
     }
 }
@@ -83,72 +120,79 @@ void Projectile_SentFromHand::init() {
 void Projectile_SentFromHand::launchEnter() {
     // 0x1004B1F0: [I] statistics 0x14 / 0x15 / 0x16 for weapon types 0x55 / 0x51 / 0x52
     // remain unmirrored (deviations.md T200).
-    machine_.dispatch(6);
+    machine_.dispatch(kLaunchedEvent);
 }
 
 void Projectile_SentFromHand::flightEnter() {
     // 0x1004A1B0
 #pragma clang fp contract(off)
     Projectile_Base::flightEnter();  // 0x10044970
-    impactPlayed_ = false;  // +0x2FC
-    stimuli_ = false;  // +0x324
-    touched_ = false;  // +0x325
-    rolling_ = false;  // +0x2F4
-    rollPlaying_ = false;  // +0x2F5
-    damped_ = false;  // +0x338
-    physics::Body* b = entity_ ? entity_->bodyGet(0) : nullptr;
-    if (!b) return;
-    b->linearVelocitySet(&velocity_, true);  // vt+0x20(+0x138, 1)
+    impactPlayed_ = false;           // +0x2FC
+    stimuli_ = false;                // +0x324
+    touched_ = false;                // +0x325
+    rolling_ = false;                // +0x2F4
+    rollPlaying_ = false;            // +0x2F5
+    damped_ = false;                 // +0x338
+    physics::Body* body = entity_ ? entity_->bodyGet(0) : nullptr;
+    if (!body) return;
+    body->linearVelocitySet(&velocity_, true);  // vt+0x20(+0x138, 1)
     Gear::Vec3 box[2];
-    b->boxGet(box);
+    body->boxGet(box);
     boxCentre_ = {(box[0].x + box[1].x) * 0.5f, (box[0].y + box[1].y) * 0.5f, (box[0].z + box[1].z) * 0.5f};
 
     // The spin: normalize(banking × m_AngularVelocity_AxePercentBanking − X) × m_AngularVelocity_Speed
-    const Gear::Vec3 bk = object->bankingGet();
-    const f32 k = m_AngularVelocity_AxePercentBanking;
-    const f32 by = bk.y * k, bz = bk.z * k;
-    const Gear::Vec3 x = object->xAxisGet();
-    const f32 wx = -x.x + bk.x * k, wy = -x.y + by, wz = -x.z + bz;
-    const f32 inv = 1.0f / std::sqrt(wy * wy + wx * wx + wz * wz);
-    const f32 s = m_AngularVelocity_Speed;
-    const Gear::Vec3 w{inv * wx * s, inv * wy * s, inv * wz * s};
+    const Gear::Vec3 banking = object->bankingGet();
+    const f32 bankingPercent = m_AngularVelocity_AxePercentBanking;
+    const f32 bankingY = banking.y * bankingPercent;
+    const f32 bankingZ = banking.z * bankingPercent;
+    const Gear::Vec3 xAxis = object->xAxisGet();
+    const f32 axisX = -xAxis.x + banking.x * bankingPercent;
+    const f32 axisY = -xAxis.y + bankingY;
+    const f32 axisZ = -xAxis.z + bankingZ;
+    const f32 inverseLength = 1.0f / std::sqrt(axisY * axisY + axisX * axisX + axisZ * axisZ);
+    const f32 spinSpeed = m_AngularVelocity_Speed;
+    const Gear::Vec3 spin{inverseLength * axisX * spinSpeed, inverseLength * axisY * spinSpeed,
+                          inverseLength * axisZ * spinSpeed};
 
-    b->angularVelocitySet(&w, true);  // vt+0x28(.., 1)
+    body->angularVelocitySet(&spin, true);  // vt+0x28(.., 1)
 
     // No collision with the owner's ragdoll (its puppet's MOTION component 1, world vt+0x10)
     if (owner_ && owner_->puppet() && owner_->puppet()->object) {
-        MDF* rag = g_AIFunctionTable->OBJ_MDFGet(owner_->puppet()->object, 0x44, 1);
-        physics::Entity* e = rag ? g_physics_Interface->entityGet(rag) : nullptr;
-        if (e) g_physics_Interface->worldBodyCollisionsOff(g_physics_Interface->worldGet(0), b, e, false);
+        MDF* ragdollModifier = g_AIFunctionTable->OBJ_MDFGet(owner_->puppet()->object, kMotionClass, 1);
+        physics::Entity* ragdollEntity = ragdollModifier ? g_physics_Interface->entityGet(ragdollModifier) : nullptr;
+        if (ragdollEntity) {
+            g_physics_Interface->worldBodyCollisionsOff(g_physics_Interface->worldGet(0), body, ragdollEntity, false);
+        }
     }
 }
 
 void Projectile_SentFromHand::flightUpdate(f32 dt) {
     // 0x100498B0
 #pragma clang fp contract(off)
-    physics::Body* b = entity_ ? entity_->bodyGet(0) : nullptr;
-    if (!b) return;
+    physics::Body* body = entity_ ? entity_->bodyGet(0) : nullptr;
+    if (!body) return;
     bool impact = false;
     OBJ* last = nullptr;  // the last contact's object (local_14)
     if (!touched_) {
         Gear::Vec3 box[2];
-        b->boxGet(box);
-        const Gear::Vec3 c{(box[0].x + box[1].x) * 0.5f, (box[0].y + box[1].y) * 0.5f, (box[0].z + box[1].z) * 0.5f};
-        for (u32 i = 0; i < b->contactCountGet(); i++) {
-            if (const physics::Contact* k = b->contactGet(i)) {
+        body->boxGet(box);
+        const Gear::Vec3 centre{(box[0].x + box[1].x) * 0.5f, (box[0].y + box[1].y) * 0.5f,
+                                (box[0].z + box[1].z) * 0.5f};
+        for (u32 i = 0; i < body->contactCountGet(); i++) {
+            if (const physics::Contact* contact = body->contactGet(i)) {
                 touched_ = true;
-                last = k->otherObjectGet();  // vt+0x28, its reference (0x1000B810)
+                last = contact->otherObjectGet();  // vt+0x28, its reference (0x1000B810)
             }
         }
 
         // 0x100498B0: the first body's floating zone extinguishes a flare/molotov.
         // Destruction is deferred; the original continues the collision processing.
-        if ((weaponType_ == 0x55 || weaponType_ == 0x52) && b->floatingZoneGet()) {
+        if ((weaponType_ == kWeaponTypeFlare || weaponType_ == kWeaponTypeMolotov) && body->floatingZoneGet()) {
             if (idleFx_) g_AIFunctionTable->OBJ_ControlRenderSet(idleFx_, 0);
             g_AIFunctionTable->OBJ_DestroyRequest(object);
         }
 
-        boxCentre_ = c;  // +0x328
+        boxCentre_ = centre;  // +0x328
     }
 
     if (m_CollReaction == 1) {
@@ -160,33 +204,39 @@ void Projectile_SentFromHand::flightUpdate(f32 dt) {
             touchedObject_ = last;  // +0x344
         }
     } else if (m_CollReaction == 2) {
-        Gear::Vec3 v;
-        b->linearVelocityGet(&v);
-        impact = std::fabs(v.x * v.x + v.y * v.y + v.z * v.z) <= 0.15f;
+        Gear::Vec3 linearVelocity;
+        body->linearVelocityGet(&linearVelocity);
+        impact = std::fabs(linearVelocity.x * linearVelocity.x + linearVelocity.y * linearVelocity.y +
+                           linearVelocity.z * linearVelocity.z) <= kStoppedSpeedSquared;
     }
 
     bool moved = false;  // local_5
     if (touched_) {
         if (!damped_) {
-            b->angularDampingSet(m_AngularDamping);  // vt+0x70
-            b->linearDampingSet(m_LinearDamping);  // vt+0x68
+            body->angularDampingSet(m_AngularDamping);  // vt+0x70
+            body->linearDampingSet(m_LinearDamping);    // vt+0x68
             damped_ = true;
         }
 
-        if (!stimuli_)
+        if (!stimuli_) {
             if (InterestManager* interest = InterestManager::instance()) {
                 // 0x100498B0: once after first contact, following this projectile.
-                for (const ImpactStimulus& s : impactStimuli_)
-                    interest->emit(object->posGet(), s.timer, s.radius, s.pathRadius, s.priority, true, object,
-                                   u32(s.type), nullptr);
+                for (const ImpactStimulus& stimulus : impactStimuli_) {
+                    interest->emit(object->posGet(), stimulus.timer, stimulus.radius, stimulus.pathRadius,
+                                   stimulus.priority, true, object, u32(stimulus.type), nullptr);
+                }
+
                 stimuli_ = true;
             }
-        Gear::Vec3 v;
-        b->linearVelocityGet(&v);
+        }
+
+        Gear::Vec3 linearVelocity;
+        body->linearVelocityGet(&linearVelocity);
         if (m_SoundImpact_MinSpeedbyLinearVelocity * m_SoundImpact_MinSpeedbyLinearVelocity <
-                v.x * v.x + v.y * v.y + v.z * v.z &&
+                linearVelocity.x * linearVelocity.x + linearVelocity.y * linearVelocity.y +
+                    linearVelocity.z * linearVelocity.z &&
             m_SoundImpact_DelayBetweenTwoPlay <= soundTimer_ && !rollPlaying_) {
-            sounds_.play(impacts_, 9, object, 0, false, i64(0xFFFFFFFFu), -1, -1, 0);  // (silent: no bank)
+            sounds_.play(impacts_, kImpactSoundItem, object, 0, false, kSoundFlagsAll, -1, -1, 0);  // (silent: no bank)
             soundTimer_ = 0.0f;
             impactPlayed_ = true;
         }
@@ -196,31 +246,35 @@ void Projectile_SentFromHand::flightUpdate(f32 dt) {
 
     if (m_SoundImpact_DelayBetweenTwoPlay <= soundTimer_) impactPlayed_ = false;
     soundTimer_ = soundTimer_ + dt;
-    Gear::Vec3 v;
-    b->linearVelocityGet(&v);
-    soundListParamSet(roll_, 0x6F, std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z));  // 0x10039E00
-    Gear::Vec3 w;
-    b->angularVelocityGet(&w);  // vt+0x2C
-    const f32 w2 = w.x * w.x + w.y * w.y + w.z * w.z;
-    const f32 min2 = m_SoundRoll_MinSpeedbyAngularVelocity * m_SoundRoll_MinSpeedbyAngularVelocity;
-    if (!rolling_ || !moved || rollPlaying_ || w2 <= min2 || impactPlayed_) {
-        if (w2 <= min2) {
+    Gear::Vec3 linearVelocity;
+    body->linearVelocityGet(&linearVelocity);
+    soundListParamSet(roll_, kRollSpeedParameter,
+                      std::sqrt(linearVelocity.x * linearVelocity.x + linearVelocity.y * linearVelocity.y +
+                                linearVelocity.z * linearVelocity.z));  // 0x10039E00
+    Gear::Vec3 angularVelocity;
+    body->angularVelocityGet(&angularVelocity);  // vt+0x2C
+    const f32 angularSpeedSquared = angularVelocity.x * angularVelocity.x + angularVelocity.y * angularVelocity.y +
+                                    angularVelocity.z * angularVelocity.z;
+    const f32 rollMinSpeedSquared = m_SoundRoll_MinSpeedbyAngularVelocity * m_SoundRoll_MinSpeedbyAngularVelocity;
+
+    if (!rolling_ || !moved || rollPlaying_ || angularSpeedSquared <= rollMinSpeedSquared || impactPlayed_) {
+        if (angularSpeedSquared <= rollMinSpeedSquared) {
             soundListStop(roll_);  // 0x1003A440
             rollPlaying_ = false;
         }
     } else {
-        sounds_.play(roll_, 2, object, 0, false, i64(0xFFFFFFFFu), -1, -1, 0);  // (silent: no bank)
+        sounds_.play(roll_, kRollSoundItem, object, 0, false, kSoundFlagsAll, -1, -1, 0);  // (silent: no bank)
         rollPlaying_ = true;
     }
 
     rolling_ = moved;
-    if (impact) machine_.dispatch(7);  // 0x100144F0
+    if (impact) machine_.dispatch(kFlightEndedEvent);  // 0x100144F0
 }
 
 void Projectile_SentFromHand::impactEnter() {
     // 0x10049E70
 #pragma clang fp contract(off)
-    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    const ai::AIFunctionTable& functions = *g_AIFunctionTable;
     Projectile_Base::impactEnter();  // 0x10044910: the impact effect, the projectile destroyed
     bool drop = false;  // bVar4: the idle effect goes
 
@@ -233,53 +287,63 @@ void Projectile_SentFromHand::impactEnter() {
             if (velocity_.x == 0.0f && velocity_.y == 0.0f && velocity_.z == 0.0f) {
                 drop = true;
             } else {
-                physics::Interface& phys = *g_physics_Interface;
-                physics::QueryParams* q = phys.queryParamsNew();  // 0x1003C1C0
-                physics::Ray* r = phys.rayNew();
-                const Gear::Vec3 delta{-kUp.x * 3.0f, -kUp.y * 3.0f, -kUp.z * 3.0f};
-                const Gear::Vec3 p = object->posGet();
-                const Gear::Vec3 from{p.x - velocity_.x * 0.1f, p.y - velocity_.y * 0.1f, p.z - velocity_.z * 0.1f};
+                physics::Interface& physicsInterface = *g_physics_Interface;
+                physics::QueryParams* query = physicsInterface.queryParamsNew();  // 0x1003C1C0
+                physics::Ray* ray = physicsInterface.rayNew();
+                const Gear::Vec3 delta{-kUp.x * kDropRayLength, -kUp.y * kDropRayLength, -kUp.z * kDropRayLength};
+                const Gear::Vec3 position = object->posGet();
+                const Gear::Vec3 from{position.x - velocity_.x * kDropRayBackStep,
+                                      position.y - velocity_.y * kDropRayBackStep,
+                                      position.z - velocity_.z * kDropRayBackStep};
 
-                r->set(&from, &delta);
-                q->ignoreObject(object);
-                q->queryMaskSet(1, 0);
-                r->commit();
-                q->commit();
-                physics::Result* res = phys.castRayWorld(0, phys.worldGet(0), r, 1, q);  // 0x1003CAA0(1, 0)
-                phys.queriesRun(0);
-                if (!res || res->countGet() == 0)
+                ray->set(&from, &delta);
+                query->ignoreObject(object);
+                query->queryMaskSet(1, 0);
+                ray->commit();
+                query->commit();
+                physics::Result* result =
+                    physicsInterface.castRayWorld(0, physicsInterface.worldGet(0), ray, 1, query);  // 0x1003CAA0(1, 0)
+                physicsInterface.queriesRun(0);
+                if (!result || result->countGet() == 0) {
                     drop = true;
-                else
-                    idleFx_->posSet(&res->hitGet(0)->position);  // vt+0x1C (0x1003CB20(0)'s +0x1C)
-                if (res) phys.resultRelease(res);
-                phys.queryParamsRelease(q);  // 0x1003C1F0
-                phys.rayRelease(r);
+                } else {
+                    idleFx_->posSet(&result->hitGet(0)->position);  // vt+0x1C (0x1003CB20(0)'s +0x1C)
+                }
+
+                if (result) physicsInterface.resultRelease(result);
+                physicsInterface.queryParamsRelease(query);  // 0x1003C1F0
+                physicsInterface.rayRelease(ray);
             }
         }
 
         // A human puppet touched (0x10049530): the paf in its face
         if (instanceOf<HumanPuppet>(touchedObject_)) {
-            if (MDF* m = ai.OBJ_MdfByRankGet(touchedObject_, 0))
-                pafMessageSend(m, 0x10001, object->sightGet(), spitter->spitDamage(), 0.0f, owner_, object->posGet(),
-                               -1, 0, 0, DamageInfoBodyPart{}, nullptr);  // 0x10010780 (the part 0x1001D380(0))
+            if (MDF* modifier = functions.OBJ_MdfByRankGet(touchedObject_, 0)) {
+                pafMessageSend(modifier, kSpitDamageMessage, object->sightGet(), spitter->spitDamage(), 0.0f, owner_,
+                               object->posGet(), -1, 0, 0, DamageInfoBodyPart{},
+                               nullptr);  // 0x10010780 (the part 0x1001D380(0))
+            }
         }
     }
 
     soundListStop(roll_);  // 0x1003A440 on +0x270
     if (idleFx_) {
-        if (SFX_ParticuleAutoDestroy* fx = instanceOf<SFX_ParticuleAutoDestroy>(idleFx_); fx && !drop) {
-            fx->canBeDestroyedSet(true, true);  // 0x1011FDF0(1, 1): it dies out where it lies
+        if (SFX_ParticuleAutoDestroy* autoDestroy = instanceOf<SFX_ParticuleAutoDestroy>(idleFx_);
+            autoDestroy && !drop) {
+            autoDestroy->canBeDestroyedSet(true, true);  // 0x1011FDF0(1, 1): it dies out where it lies
             return;
         }
 
-        ai.OBJ_DestroyRequest(idleFx_);
+        functions.OBJ_DestroyRequest(idleFx_);
     }
 }
 
 void Projectile_SentFromHand::projectileIsPaffed(ai::Model* instance, const DamageInfo& paf) {
     // 0x100495D0 -> 0x1004A410: with a target, event 7 queued
     if (!paf.target) return;
-    if (auto* p = dynamic_cast<Projectile_SentFromHand*>(instance)) p->machine_.post(7);
+    if (auto* projectile = dynamic_cast<Projectile_SentFromHand*>(instance)) {
+        projectile->machine_.post(kFlightEndedEvent);
+    }
 }
 
 }  // namespace Rabbids

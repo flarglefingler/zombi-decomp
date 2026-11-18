@@ -1,83 +1,75 @@
-// Tools only, not in the original DLL: what the tools read of the weather, the gore events and the material animation channels
-// (Abi/Inspection.h; Inspection/Tools.h is the class they are members of).
+// Tools only, not in the original DLL: what the tools read of the effects: the weather (docs/gameplay/weather.md) and
+// the rain on the third-person puppet, the gore events the log holds (docs/gameplay/gore.md) and the three floats of
+// the material animation channel that matAnimChannelSet switched (the decay's clock, threshold and opacity).
+// (Abi/Inspection.h; Inspection/Tools.h is the class they are members of.)
 
 #include "Rabbids/Inspection/Tools.h"
 
-#include <algorithm>
-#include <array>
-#include "Rabbids/Gameplay/Hazards/Traps.h"
-#include <cstdio>
-#include <cstring>
-#include <cstdlib>
-#include <string>
 #include "Abi/Inspection.h"
-#include "Rabbids/Managers/AIManager.h"
-#include "Rabbids/Weapons/AimingHelper.h"
-#include "Rabbids/Behaviours/Zombies/ZombiePathMove.h"
 #include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
-#include "Rabbids/Bunnies/BunnyController/BunnyController.h"
-#include "Rabbids/Library/Library.h"
-#include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
-#include "Rabbids/UserInterface/GamePad/APPQuestItems.h"
-#include "Rabbids/Player/Inventory.h"
-#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
-#include "Rabbids/Puppet/Outfits/CharactersCyclingManager.h"
-#include "Rabbids/Bunnies/EnemyManager.h"
-#include "Rabbids/Bunnies/InterestManager.h"
-#include "Rabbids/Puppet/Outfits/Shape_Manager.h"
-#include "Rabbids/Effects/WeatherManager.h"
-#include "Rabbids/Gameplay/Loot/RessourcesManager.h"
-#include "Rabbids/Gameplay/Doors/Door.h"
-#include "Rabbids/Flow/Universe.h"
-#include "Rabbids/Flow/GameFlow/GameFlow.h"
-#include "Rabbids/Gameplay/Interactive/SafeHouseStations.h"
-#include "Rabbids/Gameplay/Loot/AI_InteractiveObjectCallback.h"
-#include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Effects/CharacterVFX.h"
-#include "Rabbids/UserInterface/Hud/Hud.h"
-#include "Rabbids/UserInterface/Hud/HudElement.h"
+#include "Rabbids/Effects/WeatherManager.h"
 #include "Rabbids/Gameplay/Interactive/InteractiveObjects.h"
-#include "Rabbids/Effects/SFXManager.h"
-#include "Rabbids/Flow/Missions/MissionManager.h"
-#include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
+#include "Rabbids/Gameplay/Loot/AI_InteractiveObjectCallback.h"
+#include "Rabbids/Library/Library.h"
+#include "Rabbids/Managers/AIManager.h"
 #include "Rabbids/Player/HumanPuppetThird/HumanPuppetThird.h"
+#include "Rabbids/Player/Inventory.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
-#include "Rabbids/Weapons/Projectiles/Effect_Base.h"
-#include "Rabbids/Weapons/Weapon_Puppet.h"
+#include "Rabbids/Puppet/Outfits/Shape_Manager.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 
 namespace Rabbids::Inspection {
 
+namespace {
+
+// The weather manager's object lists the tools count (WeatherManager::listCount takes their ids, 0x102B8750's lists).
+constexpr i32 kWeatherOutsideList = 5;  // WeatherInfo::outsideObjects
+constexpr i32 kWeatherInsideList = 6;   // WeatherInfo::insideObjects
+
+// The third-person puppet's rain effect items (HumanPuppetThird::fxItemRunning, one bit each in thirdFxRunning).
+constexpr i32 kThirdFxItems = 3;
+
+// The material animation's parameters of a channel's level (MATANIM_GetFloat / MATANIM_GetInt, docs/gameplay/gore.md:
+// the decay's putrefaction layer, 0x10265D90 starts it and 0x102661A0 reads it).
+constexpr i32 kMatAnimClockParam = 0x1C;          // the layer's clock, set to 0 when it starts
+constexpr i32 kMatAnimThresholdParam = 0x1D;      // the dissolve threshold (the decay effect is destroyed at 1)
+constexpr i32 kMatAnimOpacityParam = 0x1E;        // the opacity (the outfit goes off at 1)
+constexpr i64 kMatAnimLevelOnParam = 0x10000001;  // a level on or off (MATANIM_SetInt; Shape_Manager's kLevelEnable)
+
+}  // namespace
+
 WeatherInfo Tools::weatherGet() {
     WeatherInfo out;
-    if (const WeatherManager* w = WeatherManager::instance()) {
+    if (const WeatherManager* weather = WeatherManager::instance()) {
         out.present = true;
-        out.covered = w->covered();
-        out.target = w->state();
-        out.value = w->value();
-        out.outsideObjects = w->listCount(5);
-        out.insideObjects = w->listCount(6);
-        out.cone = w->coneValue();
-        out.inside = w->insideValue();
-        out.cameraRainSerial = w->cameraRainSerial();
-        out.cameraRainRendered = w->cameraRainRendered();
-        out.cameraRainActiveLayers = w->cameraRainActiveLayers();
-        out.cameraRainGroups = w->cameraRainGroups();
-        out.onLensEmitterMask = w->onLensEmitterMask();
-        out.coneLightAlpha = w->coneLightAlpha();
-        out.coneHeavyAlpha = w->coneHeavyAlpha();
-        out.drcGate = w->drcGate();
-        out.drcRendered = w->drcRainRendered();
-        out.drcActiveLayers = w->drcRainActiveLayers();
-        out.drcScale = w->drcRainScale();
-        const PlayerManager* pm = PlayerManager::instance();
-        const Player* p0 = pm ? pm->player(0) : nullptr;
+        out.covered = weather->covered();
+        out.target = weather->state();
+        out.value = weather->value();
+        out.outsideObjects = weather->listCount(kWeatherOutsideList);
+        out.insideObjects = weather->listCount(kWeatherInsideList);
+        out.cone = weather->coneValue();
+        out.inside = weather->insideValue();
+        out.cameraRainSerial = weather->cameraRainSerial();
+        out.cameraRainRendered = weather->cameraRainRendered();
+        out.cameraRainActiveLayers = weather->cameraRainActiveLayers();
+        out.cameraRainGroups = weather->cameraRainGroups();
+        out.onLensEmitterMask = weather->onLensEmitterMask();
+        out.coneLightAlpha = weather->coneLightAlpha();
+        out.coneHeavyAlpha = weather->coneHeavyAlpha();
+        out.drcGate = weather->drcGate();
+        out.drcRendered = weather->drcRainRendered();
+        out.drcActiveLayers = weather->drcRainActiveLayers();
+        out.drcScale = weather->drcRainScale();
+        const PlayerManager* playerManager = PlayerManager::instance();
+        const Player* player = playerManager ? playerManager->player(0) : nullptr;
         if (const auto* third =
-                p0 && p0->actor ? dynamic_cast<const HumanPuppetThird*>(p0->actor->puppet()) : nullptr) {
+                player && player->actor ? dynamic_cast<const HumanPuppetThird*>(player->actor->puppet()) : nullptr) {
             out.thirdFxRunning = 0;
-            for (i32 i = 0; i < 3; i++) {
-                if (third->fxItemRunning(i)) out.thirdFxRunning |= 1 << i;
-                out.thirdFxKept[i] = i32(third->fxItemEffects(i));
+            for (i32 item = 0; item < kThirdFxItems; item++) {
+                if (third->fxItemRunning(item)) out.thirdFxRunning |= 1 << item;
+                out.thirdFxKept[item] = i32(third->fxItemEffects(item));
             }
         }
     }
@@ -85,36 +77,38 @@ WeatherInfo Tools::weatherGet() {
     return out;
 }
 
-i32 Tools::goreEventsGet(GoreEvent* out, i32 max) {
-    i32 n = 0;
-    for (const GoreEvent& e : goreLogTake()) {
-        if (n >= max) break;
-        out[n++] = e;
+i32 Tools::goreEventsGet(GoreEvent* out, i32 maxCount) {
+    i32 count = 0;
+    for (const GoreEvent& goreEvent : goreLogTake()) {
+        if (count >= maxCount) break;
+        out[count++] = goreEvent;
     }
 
-    return n;
+    return count;
 }
 
 bool Tools::matAnimChannelGet(f32 out[3]) {
-    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    const ai::AIFunctionTable& functionTable = *g_AIFunctionTable;
     if (matAnimPuppet_) {
         // 0x10274290 -> 0x1027AB70: the channel's first entry whose object renders and whose level is on
-        const Shape_Manager* sm = instanceOf<Shape_Manager>(matAnimPuppet_->object);
-        if (!sm || !sm->channelOn(matAnimChannel_)) return false;
-        out[0] = matAnimPuppet_->channelFloatGet(matAnimChannel_, 0x1C);
-        out[1] = matAnimPuppet_->channelFloatGet(matAnimChannel_, 0x1D);
-        out[2] = matAnimPuppet_->channelFloatGet(matAnimChannel_, 0x1E);
+        const Shape_Manager* shapeManager = instanceOf<Shape_Manager>(matAnimPuppet_->object);
+        if (!shapeManager || !shapeManager->channelOn(matAnimChannel_)) return false;
+        out[0] = matAnimPuppet_->channelFloatGet(matAnimChannel_, kMatAnimClockParam);
+        out[1] = matAnimPuppet_->channelFloatGet(matAnimChannel_, kMatAnimThresholdParam);
+        out[2] = matAnimPuppet_->channelFloatGet(matAnimChannel_, kMatAnimOpacityParam);
 
         return true;
     }
 
     // As 0x1027AB70 reads one: the first level that's on (MATANIM_GetInt 0x10000001) of an object
     // that renders (OBJ_IsRender)
-    for (const MatAnimLevel& l : matAnimLevels_) {
-        if (!ai.OBJ_IsRender(l.object) || ai.MATANIM_GetInt(l.inst, l.level, 0x10000001) != 1) continue;
-        out[0] = ai.MATANIM_GetFloat(l.inst, l.level, 0x1C);
-        out[1] = ai.MATANIM_GetFloat(l.inst, l.level, 0x1D);
-        out[2] = ai.MATANIM_GetFloat(l.inst, l.level, 0x1E);
+    for (const MatAnimLevel& level : matAnimLevels_) {
+        if (!functionTable.OBJ_IsRender(level.object) ||
+            functionTable.MATANIM_GetInt(level.inst, level.level, kMatAnimLevelOnParam) != 1)
+            continue;
+        out[0] = functionTable.MATANIM_GetFloat(level.inst, level.level, kMatAnimClockParam);
+        out[1] = functionTable.MATANIM_GetFloat(level.inst, level.level, kMatAnimThresholdParam);
+        out[2] = functionTable.MATANIM_GetFloat(level.inst, level.level, kMatAnimOpacityParam);
 
         return true;
     }

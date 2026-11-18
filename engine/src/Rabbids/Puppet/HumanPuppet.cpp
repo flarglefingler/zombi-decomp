@@ -11,25 +11,72 @@
 #include "Rabbids/Reflection/Reflection.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
+// rabbids::HumanPuppet (the survivor's body: the base of the first-person and the third-person puppets): what it
+// reads, copies and hands on to its other puppet (init, activation, actions, target, placement, weapon, viewports,
+// the takeover of the puppet it replaces), the signal lists of its action kit (the actor's flags, the weapon's
+// re-fire, the camera's death flag, the syringe prop) and the interaction frame's adjustment. Specified in
+// docs/player.md, Objects and frame order, The survivor's puppets.
+
 namespace Rabbids {
+
+namespace {
+
+// The object's control flag set at init (0x10072C50): active whatever the sectors
+constexpr i32 kHumanControlAlwaysActive = 0x40000;
+
+// The puppet kind of a slave puppet (the third person's)
+constexpr int kHumanThirdPersonKind = 2;
+
+// The views a puppet shows in: the four of a split screen (the other puppet gets the complement, 0x100726C0)
+constexpr u32 kHumanAllViewsMask = 0xF;
+
+// The low byte of the steering's control bits that a takeover copies from the old puppet (0x1027E610)
+constexpr u32 kHumanControlBitsLowByte = 0xFFu;
+
+// OBJ_MDFGet's component class: the object's action kit (the syringe prop's)
+constexpr i64 kHumanActionKitClass = 0xF;
+
+// The interaction frame's actions (HumanPuppetFPS 0x10076000 / HumanPuppetThird 0x1007EBA0): kit actions
+constexpr i32 kHumanActionJumpOver = 0xE8;       // Interaction_JumpOver: the obstacle's generic 0x1000004
+constexpr i32 kHumanActionSerumTake = 0x123;     // the serum's extraction: the generic 0x100002F's kit action
+constexpr i32 kHumanActionSerumSuccess = 0x124;  // ... its success (generic 0x1000030)
+constexpr i32 kHumanActionSerumFailure = 0x125;  // ... its failure (generic 0x1000031)
+constexpr f32 kHumanJumpOverSetback = 0.3333f;   // the jump-over stands this far back, of the target's Y unit
+constexpr f32 kHumanNoDirection = 1e-07f;        // a horizontal direction shorter than this is none
+
+// Bones: the action's reference bone (SnapBox1; the root translation the loot's animation carries) and the hand
+// the syringe prop is linked to (0x10072040)
+constexpr u32 kHumanSnapBox1Bone = 0x9BD6CFAB;
+constexpr u32 kHumanRightProp1Bone = 0x9820BF06;
+
+// The action kit's signal lists the puppet reads (0x10071D10), by their number in hex and in decimal
+constexpr i64 kHumanSignalListHeld = 0x1772;           // 6002: sets the actor's +0xE4F
+constexpr i64 kHumanSignalListWeaponHidden = 0x3F5;    // 1013: sets the actor's +0xE58
+constexpr i64 kHumanSignalListWeaponAway = 0x3F4;      // 1012: lowers the weapon (0x100E5A40)
+constexpr i64 kHumanSignalListAutoRefire = 0x177D;     // 6013: the end of the shot action's chambering
+constexpr i64 kHumanSignalListCameraDeath = 0xFA1;     // 4001: the camera's death flag
+constexpr i64 kHumanSignalListSyringeAction = 0x177B;  // 6011: the syringe's action
+constexpr i64 kHumanSignalListSyringeShown = 0x1774;   // 6004: the syringe's visibility
+
+}  // namespace
 
 void HumanPuppet::interactionFrameAdjust(Gear::Mat4& frame, i32 action, i32 lootAction) const {
     // HumanPuppetFPS 0x10076000 / HumanPuppetThird 0x1007EBA0. Most actions stand one
     // target-Y unit back; 0xE8 uses 0.3333. Loot uses the animation's root translation
     // length and faces the target from the puppet's current position.
     Gear::Vec3 offset{frame.m[4], frame.m[5], frame.m[6]};
-    if (action == 0xE8) {
-        offset = offset * 0.3333f;
-    } else if (action == 0x123 || action == 0x124 || action == 0x125 || action == lootAction ||
-               action == lootAction + 1) {
-        Gear::Mat4 sample;
-        actionBone(0x9BD6CFAB, lootAction, 0, 0.0f, sample);
-        const f32 length =
-            std::sqrt(sample.m[12] * sample.m[12] + sample.m[13] * sample.m[13] + sample.m[14] * sample.m[14]);
-        const Gear::Vec3 from = position();
-        Gear::Vec3 direction{frame.m[12] - from.x, frame.m[13] - from.y, 0.0f};
+    if (action == kHumanActionJumpOver) {
+        offset = offset * kHumanJumpOverSetback;
+    } else if (action == kHumanActionSerumTake || action == kHumanActionSerumSuccess ||
+               action == kHumanActionSerumFailure || action == lootAction || action == lootAction + 1) {
+        Gear::Mat4 rootSample;
+        actionBone(kHumanSnapBox1Bone, lootAction, 0, 0.0f, rootSample);
+        const f32 length = std::sqrt(rootSample.m[12] * rootSample.m[12] + rootSample.m[13] * rootSample.m[13] +
+                                     rootSample.m[14] * rootSample.m[14]);
+        const Gear::Vec3 puppetPosition = position();
+        Gear::Vec3 direction{frame.m[12] - puppetPosition.x, frame.m[13] - puppetPosition.y, 0.0f};
 
-        if (std::fabs(direction.x) > 1e-07f || std::fabs(direction.y) > 1e-07f) {
+        if (std::fabs(direction.x) > kHumanNoDirection || std::fabs(direction.y) > kHumanNoDirection) {
             direction = direction * (1.0f / std::sqrt(direction.x * direction.x + direction.y * direction.y));
             Gear::Vec3 axes[3];
             frameRows(direction, {frame.m[8], frame.m[9], frame.m[10]}, axes);
@@ -63,33 +110,35 @@ void HumanPuppet::humanFieldsRead(const reflx::View& humanBase) {
 void HumanPuppet::humanInit() {
     // 0x10072C50 (after 0x10263C20, the base's init)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    ai.OBJ_ControlSet(object, 0x40000, 0);
+    ai.OBJ_ControlSet(object, kHumanControlAlwaysActive, 0);
     if (ai.OBJ_IsDuplicated(object) == 0) return;
+
     ai::EngineInterface& engine = *g_ai_EngineInterface;
-    if (OBJ* slave = engine.objectGet(m_SlavePuppetTemplate)) {
+    if (OBJ* slaveTemplate = engine.objectGet(m_SlavePuppetTemplate)) {
         // The slave puppet (none in the survivors' data): copied at the object's position, applied
         // and rendered right after it, its puppet the other one, of kind 2. [I] Its vt+0xDC(1)
         // (0x10072530: the slave's DYN and steering flags) isn't mirrored: never reached
-        Gear::Vec3 pos;
-        ai.OBJ_PosGet(object, &pos);
-        slave_ = ai.OBJ_DuplicatePosSet(slave, &pos);
+        Gear::Vec3 position;
+        ai.OBJ_PosGet(object, &position);
+        slave_ = ai.OBJ_DuplicatePosSet(slaveTemplate, &position);
         if (slave_) {
             ai.OBJ_ApplyRankSet(slave_, ai.OBJ_ApplyRankGet(object) + 1);
             ai.OBJ_RenderRankSet(slave_, ai.OBJ_ApplyRankGet(object) + 1);
             other_ = instanceOf<HumanPuppet>(slave_);  // 0x10049530
-            if (other_) other_->kind_ = 2;
+            if (other_) other_->kind_ = kHumanThirdPersonKind;
         }
     }
 
     // The campaign's copies (the game flags' bit 6 clear: [I] the versus modes aren't mirrored, T18)
-    if (OBJ* t = engine.objectGet(m_BackpackTemplate)) backpack_ = ai.OBJ_Duplicate(t);
-    if (OBJ* t = engine.objectGet(m_SyringeTemplate)) {
-        syringe_ = ai.OBJ_Duplicate(t);
+    if (OBJ* backpackTemplate = engine.objectGet(m_BackpackTemplate)) backpack_ = ai.OBJ_Duplicate(backpackTemplate);
+
+    if (OBJ* syringeTemplate = engine.objectGet(m_SyringeTemplate)) {
+        syringe_ = ai.OBJ_Duplicate(syringeTemplate);
         if (syringe_) syringe_->controlRenderSet(false);  // vt+0x74(0)
     }
 
-    if (OBJ* t = engine.objectGet(m_HammerTemplate)) {
-        hammer_ = ai.OBJ_Duplicate(t);
+    if (OBJ* hammerTemplate = engine.objectGet(m_HammerTemplate)) {
+        hammer_ = ai.OBJ_Duplicate(hammerTemplate);
         if (hammer_) hammer_->controlRenderSet(false);
     }
 
@@ -108,7 +157,8 @@ void HumanPuppet::controlSet(bool apply, bool render) {
     if (other_) other_->controlSet(apply, render);
 
     // 0x10278EB0
-    if (Shape_Manager* s = object ? instanceOf<Shape_Manager>(object) : nullptr) s->partsControlSet(apply, render);
+    Shape_Manager* shapeManager = object ? instanceOf<Shape_Manager>(object) : nullptr;
+    if (shapeManager) shapeManager->partsControlSet(apply, render);
 }
 
 Puppet* HumanPuppet::puppetOfKind(int kind) {
@@ -132,10 +182,10 @@ void HumanPuppet::otherSet(HumanPuppet* other) {
     other_ = nullptr;
 }
 
-void HumanPuppet::playAction(i32 action, bool b1, bool b2, i32 flags) {
-    // 0x10072320
-    actions_.play(action, b1, b2, flags);
-    if (other_) other_->playAction(action, b1, b2, flags);
+void HumanPuppet::playAction(i32 action, bool keepFollowing, bool flagsOutlast, i32 flags) {
+    // 0x10072320 (the two flags are PuppetActions' b1 and b2: +0xF5, +0xF6)
+    actions_.play(action, keepFollowing, flagsOutlast, flags);
+    if (other_) other_->playAction(action, keepFollowing, flagsOutlast, flags);
 }
 
 void HumanPuppet::stopAction(i32 action) {
@@ -144,10 +194,10 @@ void HumanPuppet::stopAction(i32 action) {
     if (other_) other_->stopAction(action);
 }
 
-void HumanPuppet::place(const SteeringTarget& cmd) {
+void HumanPuppet::place(const SteeringTarget& command) {
     // 0x10072BF0
-    placeObject(cmd);
-    if (other_) other_->place(cmd);
+    placeObject(command);
+    if (other_) other_->place(command);
 }
 
 void HumanPuppet::weaponSet(Weapon_Entity* weapon) {
@@ -156,26 +206,28 @@ void HumanPuppet::weaponSet(Weapon_Entity* weapon) {
     if (other_) other_->weaponSet(weapon);
 }
 
-void HumanPuppet::targetSet(const SteeringTarget& t) {
+void HumanPuppet::targetSet(const SteeringTarget& target) {
     // 0x10072770
-    target_ = t;
+    target_ = target;
     if (!other_) return;
-    SteeringTarget c = t;  // 0x100719C0
-    const Gear::Vec3 o = other_->object->posGet(), m = object->posGet();
-    c.delta = {m.x - o.x, m.y - o.y, m.z - o.z};
-    other_->targetSet(c);
+
+    SteeringTarget otherTarget = target;  // 0x100719C0
+    const Gear::Vec3 otherPosition = other_->object->posGet(), ownPosition = object->posGet();
+    otherTarget.delta = {ownPosition.x - otherPosition.x, ownPosition.y - otherPosition.y,
+                         ownPosition.z - otherPosition.z};
+    other_->targetSet(otherTarget);
 }
 
 bool HumanPuppet::signalNow(i64 list) const {
     // 0x10071CC0: not in the update it took over in (+0x2F4), nor without a kit (+0xE4)
-    if (const AIManager* m = AIManager::instance(); m && takenOver_ == m->updates()) return false;
+    if (const AIManager* manager = AIManager::instance(); manager && takenOver_ == manager->updates()) return false;
     if (!actions_.kit()) return false;
     return g_AIFunctionTable->ACT_CurNumSignalsGet(actions_.kit(), list) > 0;
 }
 
 PlayableActor* HumanPuppet::playableActor() const {
-    Entity* p = actor_ ? actor_->playableGet() : nullptr;
-    return static_cast<PlayableActor*>(p);
+    Entity* entity = actor_ ? actor_->playableGet() : nullptr;
+    return static_cast<PlayableActor*>(entity);
 }
 
 void HumanPuppet::humanSignals() {
@@ -186,14 +238,17 @@ void HumanPuppet::humanSignals() {
     // update; +0xE58 takes list 1013 (0x3F5) the same way (the actor's update hides the weapon in
     // hand while it's set, PlayableActor::weaponRenderFollow)
     if (PlayableActor* held = playableActor()) {
-        held->heldSet(signalNow(0x1772));
-        held->weaponHiddenSet(signalNow(0x3F5));
+        held->heldSet(signalNow(kHumanSignalListHeld));
+        held->weaponHiddenSet(signalNow(kHumanSignalListWeaponHidden));
     }
 
     autoRefireSignals();
     cameraSignals();
-    if (signalNow(0x3F4))
+
+    if (signalNow(kHumanSignalListWeaponAway)) {
         if (PlayableActor* actor = playableActor()) actor->lowerWeapon(-1.0f);  // 0x100E5A40
+    }
+
     syringeSignals();
 }
 
@@ -201,10 +256,10 @@ void HumanPuppet::autoRefireSignals() {
     // 0x10071D10's part: with the actor's weapon in hand armed for the re-fire (+0x4B8, +0x4B9) and
     // its attack action playing (0x100E0690), signal list 6013 live (the end of the shot action's
     // chambering: the pump's, the bolt's) disarms it
-    PlayableActor* pa = playableActor();
-    Weapon_Entity* w = pa ? pa->weaponInHand() : nullptr;
-    if (!w || !pa->attackActionPlaying()) return;
-    if (w->autoRefireReady()) w->autoRefireSignal(signalNow(0x177D));  // vt+0x64
+    PlayableActor* playable = playableActor();
+    Weapon_Entity* weapon = playable ? playable->weaponInHand() : nullptr;
+    if (!weapon || !playable->attackActionPlaying()) return;
+    if (weapon->autoRefireReady()) weapon->autoRefireSignal(signalNow(kHumanSignalListAutoRefire));  // vt+0x64
 }
 
 void HumanPuppet::cameraSignals() {
@@ -214,26 +269,31 @@ void HumanPuppet::cameraSignals() {
     // camera's death flag to its id being non-zero (0x10191E10)
     MDF* kit = actions_.kit();
     if (!kit) return;
-    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    const i64 n = ai.ACT_CurNumSignalsGet(kit, 0xFA1);
-    PlayableActor* pa = playableActor();
-    CAM_PlayableActorCamera* cam = pa ? pa->camera() : nullptr;
 
-    if (!cam) return;
-    for (i64 i = 0; i < n; i++)
-        if (ai.ACT_CurSignalFlagsGet(kit, 0xFA1, i) & 1) cam->deadSet(ai.ACT_CurSignalIdIdGet(kit, 0xFA1, i) != 0);
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    const i64 signalCount = ai.ACT_CurNumSignalsGet(kit, kHumanSignalListCameraDeath);
+    PlayableActor* playable = playableActor();
+    CAM_PlayableActorCamera* camera = playable ? playable->camera() : nullptr;
+
+    if (!camera) return;
+    for (i64 i = 0; i < signalCount; i++) {
+        if (ai.ACT_CurSignalFlagsGet(kit, kHumanSignalListCameraDeath, i) & 1)
+            camera->deadSet(ai.ACT_CurSignalIdIdGet(kit, kHumanSignalListCameraDeath, i) != 0);
+    }
 }
 
 void HumanPuppet::syringeSignals() {
     // 0x10071D10: the first nonnegative action in list 6011, visibility from list 6004.
     MDF* kit = actions_.kit();
     if (!syringe_ || !kit) return;
+
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     i32 action = -1;
-    const i64 n = ai.ACT_CurNumSignalsGet(kit, 0x177B);
+    const i64 signalCount = ai.ACT_CurNumSignalsGet(kit, kHumanSignalListSyringeAction);
 
-    for (i64 i = 0; i < n && action < 0; i++) action = i32(ai.ACT_CurSignalIdIdGet(kit, 0x177B, i));
-    syringeSet(ai.ACT_CurNumSignalsGet(kit, 0x1774) > 0, action);
+    for (i64 i = 0; i < signalCount && action < 0; i++)
+        action = i32(ai.ACT_CurSignalIdIdGet(kit, kHumanSignalListSyringeAction, i));
+    syringeSet(ai.ACT_CurNumSignalsGet(kit, kHumanSignalListSyringeShown) > 0, action);
 }
 
 void HumanPuppet::syringeHoldSet(bool hold) {
@@ -258,17 +318,20 @@ void HumanPuppet::syringeSet(bool show, i32 action) {
         if (!syringe_) return;
         syringe_->controlApplySet(true);
         syringe_->controlRenderSet(true);
+
         Gear::Mat4 grip = Gear::Mat4::identity();
         grip.at(0, 0) = grip.at(1, 1) = grip.at(2, 2) = 0.0f;
         grip.at(2, 0) = grip.at(0, 1) = grip.at(1, 2) = 1.0f;
-        syringeLink_ = boneLink(syringe_, 0x9820BF06, &grip);
-        if (MDF* kit = g_AIFunctionTable->OBJ_MDFGet(syringe_, 0xF, 0)) g_AIFunctionTable->ACT_CurSet(kit, 0, 0);
+        syringeLink_ = boneLink(syringe_, kHumanRightProp1Bone, &grip);
+
+        if (MDF* kit = g_AIFunctionTable->OBJ_MDFGet(syringe_, kHumanActionKitClass, 0))
+            g_AIFunctionTable->ACT_CurSet(kit, 0, 0);
     }
 
     if (syringe_ && action >= 0) {
         const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-        if (MDF* kit = ai.OBJ_MDFGet(syringe_, 0xF, 0); kit && ai.ACT_CurGet(kit) != action)
-            ai.ACT_CurSet(kit, action, 0);
+        MDF* kit = ai.OBJ_MDFGet(syringe_, kHumanActionKitClass, 0);
+        if (kit && ai.ACT_CurGet(kit) != action) ai.ACT_CurSet(kit, action, 0);
     }
 }
 
@@ -278,20 +341,22 @@ void HumanPuppet::viewportSet(u32 value, u32 mask) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     ai.OBJ_SetViewportVisibility(object, viewportMask_, ~viewportMask_);
     if (syringe_) ai.OBJ_SetViewportVisibility(syringe_, viewportMask_, ~viewportMask_);  // vt+0x1BC
-    if (other_) other_->viewportSet(value ^ 0xF, mask);
+    if (other_) other_->viewportSet(value ^ kHumanAllViewsMask, mask);
 }
 
 void HumanPuppet::stateFrom(Puppet& oldPuppet) {
     // 0x10072850
     Puppet::stateFrom(oldPuppet);  // +0x1E0..+0x1EC
     kitMerge();                    // vt+0x194 -> vt+0x190
+
     auto* old = dynamic_cast<HumanPuppet*>(&oldPuppet);
     if (!old) return;  // (the actor's puppets are both survivors)
-    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    const f32 p = old->pitch();          // vt+0x104
-    const Gear::Vec3 up = old->lookUp();  // vt+0x100
 
-    lookSet(old->look(), up, p);          // vt+0xFC, vt+0x108
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    const f32 oldPitch = old->pitch();          // vt+0x104
+    const Gear::Vec3 oldUp = old->lookUp();  // vt+0x100
+
+    lookSet(old->look(), oldUp, oldPitch);  // vt+0xFC, vt+0x108
 
     // vt+0x1C8 with vt+0x1CC's value: the 0 vt+0x1CC's call left on the stack is the time
     viewModeSet(old->viewMode(), 0.0f);
@@ -303,24 +368,26 @@ void HumanPuppet::stateFrom(Puppet& oldPuppet) {
 
     targetSet(old->target());  // vt+0x110
     setGait(old->gait());      // vt+0x90 (0x100DF6B0: itself) -> vt+0x1A4, then vt+0x1A0
-    if (sharedLib::SoftCol* mine = softColGet())
-        if (const sharedLib::SoftCol* theirs = old->softColGet()) mine->excludedCopy(*theirs);  // vt+0xE0's +0x10
+    if (sharedLib::SoftCol* ownSoftCol = softColGet()) {
+        if (const sharedLib::SoftCol* oldSoftCol = old->softColGet())
+            ownSoftCol->excludedCopy(*oldSoftCol);  // vt+0xE0's +0x10
+    }
 
     // `old`'s hammer (vt+0x1C0) hidden while it renders (vt+0x70, vt+0x74(0)) and its link (+0x2F8)
     // undone (0x102722D0)
-    if (OBJ* h = old->hammer_; h && h->controlRenderGet()) {
-        h->controlRenderSet(false);
+    if (OBJ* oldHammer = old->hammer_; oldHammer && oldHammer->controlRenderGet()) {
+        oldHammer->controlRenderSet(false);
         old->hammerUnlink();
     }
 
     if (dyn_ && old->dyn_) {
-        Gear::Vec3 v;
-        ai.DYN_SpeedGet(old->dyn_, &v);
-        ai.DYN_SpeedSet(dyn_, &v);
-        ai.DYN_TractionGet(old->dyn_, &v);
-        ai.DYN_TractionSet(dyn_, &v);
-        ai.DYN_FrictionGet(old->dyn_, &v);
-        ai.DYN_FrictionSet(dyn_, &v);
+        Gear::Vec3 value;
+        ai.DYN_SpeedGet(old->dyn_, &value);
+        ai.DYN_SpeedSet(dyn_, &value);
+        ai.DYN_TractionGet(old->dyn_, &value);
+        ai.DYN_TractionSet(dyn_, &value);
+        ai.DYN_FrictionGet(old->dyn_, &value);
+        ai.DYN_FrictionSet(dyn_, &value);
     }
 
     // 0x102725E0: its uncollidables taken out of its DYN and forgotten. (The copy of `old`'s that
@@ -328,21 +395,25 @@ void HumanPuppet::stateFrom(Puppet& oldPuppet) {
     unColClear();
 
     // 0x1027E610: the steering's state; the control bits' low byte
-    Steering& s = steeringMutable();
-    const Steering& o = old->steeringMutable();
-    s.copyFrom(o);
-    s.controlBits = (s.controlBits & ~0xFFu) | (o.controlBits & 0xFFu);
+    Steering& steering = steeringMutable();
+    const Steering& oldSteering = old->steeringMutable();
+    steering.copyFrom(oldSteering);
+    steering.controlBits =
+        (steering.controlBits & ~kHumanControlBitsLowByte) | (oldSteering.controlBits & kHumanControlBitsLowByte);
+
     categorySet(old->categoryCurrent());  // vt+0x120 with `old`'s +0x130
     stopAction(actions_.action());        // vt+0x12C(+0xE8)
     actionTakeOver(*old);                 // 0x10272E80
     old->actionsCancel();                 // vt+0x130 (0x10072300)
-    if (const AIManager* m = AIManager::instance()) takenOver_ = m->updates();  // +0x2F4 = DAT_1038D7B4 +0x34
+
+    // +0x2F4 = DAT_1038D7B4 +0x34
+    if (const AIManager* manager = AIManager::instance()) takenOver_ = manager->updates();
 }
 
-void HumanPuppet::setMatrix(const Gear::Mat4& m) {
-    object->matrixSetM44(&m);
-    const Gear::Vec3 pos{m.at(0, 3), m.at(1, 3), m.at(2, 3)};
-    g_AIFunctionTable->OBJ_PosSetCut(object, &pos);  // placed, not moved: the DYN sweeps from here next time
+void HumanPuppet::setMatrix(const Gear::Mat4& matrix) {
+    object->matrixSetM44(&matrix);
+    const Gear::Vec3 position{matrix.at(0, 3), matrix.at(1, 3), matrix.at(2, 3)};
+    g_AIFunctionTable->OBJ_PosSetCut(object, &position);  // placed, not moved: the DYN sweeps from here next time
 }
 
 void HumanPuppet::stopDyn() {

@@ -315,7 +315,7 @@ Found by reading every code comment and `LOG_WARN` that says not mirrored, not t
 | N-A-06 | PlayerArms.cpp:294 | StartDirect of 0x32 (the aim) from 0x100EB600 after a raise is not mirrored | S; Rabbids/Behaviours/Player; visible if a weapon raise ends in the aim |
 | N-A-07 | Weapon_Entity.h:430, :373 | the weapon puppet's water test (0x10273F90 into +0x6A8), the upgrades' visuals, the game flow's sequence and the holster state's exit (0x10053D30) are not mirrored | S to M; Rabbids/Weapons |
 | N-A-08 | ProjectileKinds.cpp:44 | an SFX_ParticuleAutoDestroy trail (0x1011FDF0) class is not mirrored | S; Rabbids/Weapons/Projectiles, vfx; trail visible if a projectile uses it |
-| N-A-09 | puppet.h:603, Projectile_SentFromHand.cpp:41, PlayableActor.h:102, :138 | the writer of Puppet +0x1F0 (0x10272BF0), the thrown projectile's destructor 0x10049880, the rest of PlayableActor's init after 0x100E00A0 and the writer of +0xCDC (0x100E2810) are untraced | S each; gamecode |
+| N-A-09 | puppet.h:603, Projectile_SentFromHand.cpp:72, PlayableActor.h:102, :138 | the writer of Puppet +0x1F0 (0x10272BF0), the thrown projectile's destructor 0x10049880, the rest of PlayableActor's init after 0x100E00A0 and the writer of +0xCDC (0x100E2810) are untraced | S each; gamecode |
 | N-A-10 | steering.h:57, :86 | the speed variations' re-rolls (0x102824B0) drive nothing here (only the table cursor moves) and climbing's GoTo (0x10281FF0) is not mirrored | S to M; Rabbids/Puppet; zombie climbing and speed variation |
 | N-A-11 | HumanPuppetFPS.cpp:270 | OBJ_ZoomSet(object, +0x3C) before the sight steering (0x1007AEC0) is not mirrored | S; Rabbids/Player |
 | N-A-12 | GameObject.cpp:253, objects.cpp:1353, GameObject.h:187 | a hierarchy child's kept local position (+0xC, 0x62F7F0 / 0x62F540) and what flag 0x300 does in the exe are untraced | S; LyN/Objects |
@@ -485,7 +485,7 @@ These 16 rows say 'not censused', 'unverified' or 'census needed' in their own e
 |---|---|---|
 | `Rabbids/Bunnies/BunnyController/BunnyControllerStates.cpp:565` | zombie: a scripted phase's punch (0x4000008) isn't mirrored | B: OT-0654, OT-0661 (no phase in the data waits 0x4000008) |
 | `Rabbids/Bunnies/BunnyController/BunnyControllerStates.cpp:1387` | zombie: brain state 0x%X isn't mirrored (0x16 and 0x17, the wolf trap's states) | B: OT-0686, OT-0685 (no AI_WolfTrap instance in the data; eat-the-dead is cut content) |
-| `Rabbids/Puppet/Steering.cpp:98` | STEERING_SPEED_MAX_RUN_CURVE isn't implemented | B: OT-0355 (0 in every puppet) |
+| `Rabbids/Puppet/Steering.cpp:144` | STEERING_SPEED_MAX_RUN_CURVE isn't implemented | B: OT-0355 (0 in every puppet) |
 | `Rabbids/Player/PlayableActor/PlayableActor.cpp:66` | the move CalibrationCurve (FUN_100E3290) isn't implemented | B: OT-0238 (all 0); the rest of the pad look is A-23 |
 | `LyN/Pilot/EdgeLinkBuilder.cpp:291, Pathfinder.cpp:311` | segment navlink edge mode 1/2, hinge frame 0x41B160 isn't transcribed | B: OT-0474, OT-0576 (0x401EE0 sets mode 0) |
 | `LyN/Actions/Tree/NodeBlend.cpp:185, Tree.cpp:51` | ACT mix mode by the lead 0x77F600 / node types layer, speed mix aren't implemented | B: OT-0579, OT-0581 (0 nodes of those types in 1,695 .act) |

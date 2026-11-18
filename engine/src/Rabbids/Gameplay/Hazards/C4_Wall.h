@@ -6,8 +6,10 @@
 
 namespace Rabbids {
 
-// rabbids::C4_Wall, 0xD59B5579 (0x10184830): its interaction plants the charge;
-// the countdown destroys the blocker and writes rabbids_save::C4Wall.
+// A blocker wall that the player opens by planting a C4 charge. rabbids::C4_Wall, 0xD59B5579 (0x10184830): its
+// interaction (the prompt offered with a charge in the inventory, or once the blocker was analysed with the scanner)
+// plants the charge; the countdown beeps, then the explosion destroys the blocker and writes
+// rabbids_save::C4Wall, which init reads back to show the wall as it was left.
 class C4_Wall final : public ai::Model {
 public:
     static constexpr const char* kClassName = "rabbids::C4_Wall";
@@ -39,7 +41,9 @@ private:
     f32 countdown_ = -1;                      // +0x2B8
     class ScannerPickable* scanner_ = nullptr; // +0x2BC
     class AppInventory* inventory_ = nullptr;  // +0x2C0
-    bool exploded_ = false, finalBeep_ = false, available_ = false;
+    bool exploded_ = false;
+    bool finalBeep_ = false;
+    bool available_ = false;
     SoundKitPlayer sounds_;                 // +0x2C8
     StringStruct failureText_;                 // +0x30C
     OBJRef* charge_ = nullptr;              // +0x320

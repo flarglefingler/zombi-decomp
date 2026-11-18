@@ -16,18 +16,47 @@
 namespace Rabbids {
 namespace {
 
+// The modifier classes OBJ_MDFGet / OBJ_MdfCountGetByType are asked for (Abi/AiFunctionTable.h)
+constexpr i64 kVisualModifier = 3;      // the visual (its meshes and materials)
+constexpr i64 kMotionModifier = 0x44;  // the MOTION modifier: with kModifierClass14, the collision classes (0x10183C90)
+constexpr i64 kModifierClass14 = 0x14;  // [I] the other collision class stateApply switches (0x10183C90)
+constexpr i64 kModifierClass51 = 0x51;  // [I] the class stateApply applies with the blocker (0x10183C90)
+
+// MATANIM_GetInt / MATANIM_SetInt parameters (0x499D00, 0x499850)
+constexpr i64 kMaterialLayerCount = 0x10000002;  // MATANIM_GetInt: how many layers the instance has
+constexpr i64 kMaterialLayerEnable = 0x10000001;  // MATANIM_SetInt: a layer on or off
+
+// The charge's quest item in the inventory (0x101841E0, 0x10184240)
+constexpr i32 kChargeInventoryType = 0x200;
+
+// The failure text the prompt shows without a charge (0x10184350): its ranks in the menu bank
+constexpr i32 kFailureTextRank = 5;  // [I] the text's rank (StringStruct txtRank)
+constexpr i32 kFailureTextDisplayRank = 0x9A;  // [I] the text's display rank (StringStruct txdRank)
+constexpr f32 kFailureTextSeconds = 1.5f;  // how long timedTextShow keeps it (0x101841E0)
+
+// The sound items of the charge's kit (0x10184240, 0x10184500)
+constexpr i32 kSoundPlant = 1;  // the charge planted
+constexpr i32 kSoundBeep = 3;  // the countdown's beep
+constexpr i32 kSoundFinalBeep = 4;  // the last second's beep
+
+// The countdown's beeps (0x10184500): the interval between two, then the light's time on
+constexpr f32 kBeepIntervalSlow = 0.5f;  // first half of the countdown
+constexpr f32 kBeepIntervalFast = 0.2f;  // second half
+constexpr f32 kBeepLightOnTime = 0.1f;  // the light goes off after this
+
 // 0x10011010: one layer of one submaterial on a visual, through its instance animation.
 void layerSet(OBJ* object, i32 layer, bool on) {
-    const auto& ai = *g_AIFunctionTable;
-    MDF* visual = ai.OBJ_MDFGet(object, 3, 0);
+    const auto& functions = *g_AIFunctionTable;
+    MDF* visual = functions.OBJ_MDFGet(object, kVisualModifier, 0);
     if (!visual) return;
-    if (ai.MAT_SubCountGet(ai.VIS_MaterialGet(visual)) <= 0) return;
-    const i64 instance = ai.MATANIM_CreateInstanceAnim(visual, 0);
-    if (layer < ai.MATANIM_GetInt(instance, 0, 0x10000002)) ai.MATANIM_SetInt(instance, layer, 0x10000001, on);
+    if (functions.MAT_SubCountGet(functions.VIS_MaterialGet(visual)) <= 0) return;
+    const i64 instance = functions.MATANIM_CreateInstanceAnim(visual, 0);
+    if (layer < functions.MATANIM_GetInt(instance, 0, kMaterialLayerCount))
+        functions.MATANIM_SetInt(instance, layer, kMaterialLayerEnable, on);
 }
 
 void visualSet(OBJ* object, i32 rank, bool on) {
-    if (MDF* visual = g_AIFunctionTable->OBJ_MDFGet(object, 3, rank))
+    if (MDF* visual = g_AIFunctionTable->OBJ_MDFGet(object, kVisualModifier, rank))
         g_AIFunctionTable->MDF_ControlRenderSet(visual, on);
 }
 
@@ -45,8 +74,8 @@ OBJ* C4_Wall::charge() const { return charge_ ? g_AIFunctionTable->SCR_ObjRefRes
 
 void C4_Wall::init() {
     // 0x10184350: restore before configuring the interaction.
-    DRCManager* drc = DRCManager::instance();
-    inventory_ = drc ? drc->inventory() : nullptr;
+    DRCManager* drcManager = DRCManager::instance();
+    inventory_ = drcManager ? drcManager->inventory() : nullptr;
     scanner_ = instanceOf<ScannerPickable>(object);
     Universe* universe = Universe::instance();
     stateApply(universe && universe->saves().c4Exploded(object->saveKeyGet()));
@@ -65,16 +94,16 @@ void C4_Wall::init() {
 
     const PlayerManager* players = PlayerManager::instance();
     failureText_.owner = players ? players->localizationMenuBank() : 0;
-    failureText_.txtRank = 5;
-    failureText_.txdRank = 0x9A;
+    failureText_.txtRank = kFailureTextRank;
+    failureText_.txdRank = kFailureTextDisplayRank;
     failureText_.subRank = 0;
 }
 
 bool C4_Wall::beginCheck(Player* player) {
     // 0x101841E0: an analysed blocker offers a prompt even without a charge.
-    if (inventory_ && inventory_->countOf(0x200) > 0) return true;
+    if (inventory_ && inventory_->countOf(kChargeInventoryType) > 0) return true;
     m_interactiveCallback.userSet(player);
-    m_interactiveCallback.timedTextShow(failureText_, 1.5f);
+    m_interactiveCallback.timedTextShow(failureText_, kFailureTextSeconds);
     m_interactiveCallback.userSet(nullptr);
 
     return false;
@@ -82,16 +111,16 @@ bool C4_Wall::beginCheck(Player* player) {
 
 void C4_Wall::activate() {
     // 0x10184240: normal material replaces the ghost, then take the quest item.
-    if (OBJ* c = charge()) {
-        layerSet(c, 0, true);
-        layerSet(c, 1, false);
+    if (OBJ* chargeInstance = charge()) {
+        layerSet(chargeInstance, 0, true);
+        layerSet(chargeInstance, 1, false);
     }
 
-    if (inventory_) inventory_->take(0x200, 1);
+    if (inventory_) inventory_->take(kChargeInventoryType, 1);
     m_interactiveCallback.promptOff();
     countdown_ = timeBeforeExplosion_;
     available_ = false;
-    sounds_.playItem(1, false, object, 0, false, -1);
+    sounds_.playItem(kSoundPlant, false, object, 0, false, -1);
     if (MiniMap_Danger* danger = instanceOf<MiniMap_Danger>(object)) {
         g_AIFunctionTable->MDF_ControlApplySet(danger->modifier, true);
         OBJ* model = g_ai_EngineInterface->objectGet(explosionTemplate_);
@@ -103,18 +132,20 @@ void C4_Wall::activate() {
 
 void C4_Wall::stateApply(bool exploded) {
     // 0x10183C90: both meshes belong to the blocker; all collision modifiers switch together.
-    const auto& ai = *g_AIFunctionTable;
+    const auto& functions = *g_AIFunctionTable;
     object->controlRenderSet(true);
     visualSet(object, 0, !exploded);
     visualSet(object, 1, exploded);
-    if (MDF* m = ai.OBJ_MDFGet(object, 0x51, 0)) ai.MDF_ControlApplySet(m, !exploded);
-    for (i32 type : {0x14, 0x44}) {
-        const i64 count = ai.OBJ_MdfCountGetByType(object, type);
-        for (i64 rank = 0; rank < count; ++rank) ai.MDF_ControlApplySet(ai.OBJ_MDFGet(object, type, rank), !exploded);
+    if (MDF* blockerModifier = functions.OBJ_MDFGet(object, kModifierClass51, 0))
+        functions.MDF_ControlApplySet(blockerModifier, !exploded);
+    for (i64 type : {kModifierClass14, kMotionModifier}) {
+        const i64 count = functions.OBJ_MdfCountGetByType(object, type);
+        for (i64 rank = 0; rank < count; ++rank)
+            functions.MDF_ControlApplySet(functions.OBJ_MDFGet(object, type, rank), !exploded);
     }
 
     if (MiniMap_Danger* danger = instanceOf<MiniMap_Danger>(object)) {
-        ai.MDF_ControlApplySet(danger->modifier, false);
+        functions.MDF_ControlApplySet(danger->modifier, false);
         danger->goneSet();
     }
 
@@ -124,24 +155,24 @@ void C4_Wall::stateApply(bool exploded) {
 
     if (!exploded && !charge()) {
         if (OBJ* model = g_ai_EngineInterface->objectGet(chargeTemplate_)) {
-            OBJ* c = ai.OBJ_Duplicate(model);
+            OBJ* chargeCopy = functions.OBJ_Duplicate(model);
             Gear::Mat4 matrix;
             object->matrixGetM44(&matrix);
-            c->matrixSetM44(&matrix);
-            charge_ = ai.OBJ_ObjRefGet(c);
+            chargeCopy->matrixSetM44(&matrix);
+            charge_ = functions.OBJ_ObjRefGet(chargeCopy);
         }
     }
 
-    if (OBJ* c = charge()) {
-        c->controlApplySet(!exploded);
-        c->controlRenderSet(!exploded);
+    if (OBJ* chargeInstance = charge()) {
+        chargeInstance->controlApplySet(!exploded);
+        chargeInstance->controlRenderSet(!exploded);
         if (exploded) {
-            ai.OBJ_DestroyRequest(c);
+            functions.OBJ_DestroyRequest(chargeInstance);
         } else {
-            layerSet(c, 0, false);
-            layerSet(c, 1, true);
-            visualSet(c, 0, true);
-            visualSet(c, 1, false);
+            layerSet(chargeInstance, 0, false);
+            layerSet(chargeInstance, 1, true);
+            visualSet(chargeInstance, 0, true);
+            visualSet(chargeInstance, 1, false);
         }
     }
 
@@ -152,13 +183,13 @@ void C4_Wall::stateApply(bool exploded) {
 }
 
 void C4_Wall::chargeLight(bool on) {
-    if (OBJ* c = charge()) visualSet(c, 1, on);
+    if (OBJ* chargeInstance = charge()) visualSet(chargeInstance, 1, on);
 }
 
 void C4_Wall::update(f32 dt) {
     // 0x10184500: the callback runs even while its enable bit is clear.
-    m_interactiveCallback.enable(
-        available_ && ((inventory_ && inventory_->countOf(0x200) > 0) || (scanner_ && scanner_->scanDone())));
+    m_interactiveCallback.enable(available_ && ((inventory_ && inventory_->countOf(kChargeInventoryType) > 0) ||
+                                                (scanner_ && scanner_->scanDone())));
     m_interactiveCallback.callbackUpdate(dt);
     if (countdown_ <= 0) return;
     countdown_ -= dt;
@@ -179,17 +210,18 @@ void C4_Wall::update(f32 dt) {
         stateApply(true);
     } else if (countdown_ <= 1.0f) {
         if (finalBeep_) return;
-        sounds_.playItem(4, false, object, 0, false, -1);
+        sounds_.playItem(kSoundFinalBeep, false, object, 0, false, -1);
         finalBeep_ = true;
         chargeLight(true);
     } else {
-        const f32 interval = countdown_ > (timeBeforeExplosion_ - 1.0f) * 0.5f + 1.0f ? 0.5f : 0.2f;
+        const f32 interval =
+            countdown_ > (timeBeforeExplosion_ - 1.0f) * 0.5f + 1.0f ? kBeepIntervalSlow : kBeepIntervalFast;
         beepTime_ += dt;
         if (beepTime_ > interval) {
-            sounds_.playItem(3, false, object, 0, false, -1);
+            sounds_.playItem(kSoundBeep, false, object, 0, false, -1);
             beepTime_ = 0;
             chargeLight(true);
-        } else if (beepTime_ > 0.1f) {
+        } else if (beepTime_ > kBeepLightOnTime) {
             chargeLight(false);
         }
     }

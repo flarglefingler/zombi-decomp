@@ -2,6 +2,7 @@
 // rotation tweaks' curves, damped springs and ramp timers into the turn rates, the aim assist's slow-down,
 // strafe tracking and snap (docs/gameplay/firearms.md 7.4), and the yaw and pitch input the actor gets.
 // docs/player.md, The pad.
+// Was: player_controller_look.cpp
 #include <cmath>
 
 #include "Rabbids/Library/Library.h"
@@ -47,29 +48,46 @@ constexpr f32 kSpringRate = 10.0f;
 constexpr f32 kAssistMin = 0.0001f;
 constexpr f32 kAssistSlowRate = -100.0f;  // 0x1032AFA0: exp(-100 h dt)
 
+// The flags (+0x1A0) 0x100EFA70 tests: the Wii U pad's, the PC controller never sets one (0x100EE8B0 writes 0). The
+// first and the 0x10 are the header's; [I] the others are named by what the bit does in the look input
+constexpr u32 kLookFlagNoAxisTimers = 1;       // no 90 degree timers
+constexpr u32 kLookFlagRampAlways = 2;         // the acceleration ramp is taken whatever the stick's length
+constexpr u32 kLookFlagRampFull = 4;           // [I] both ramp timers set to 1 before the curves
+constexpr u32 kLookFlagNoFlipLimit = 8;        // [I] no 1 rad/s limit on a stick flipped at full deflection
+constexpr u32 kLookFlagRemaps = 0x10;          // the remap curves instead of the speed curves
+constexpr u32 kLookFlagSpringToTargets = 0x20; // [I] the wanted rates eased toward their targets by the springs
+
+// The angle remap's scale: its folded value over 90 degrees (0x100EFA70)
+constexpr f32 kInverseQuarterTurn = 0.011111111f;
+
+// The snap's tolerances (0x100EFA70): the pull toward the target under which the aim counts as on it, the stick
+// deflection over which the player moves the aim himself
+constexpr f32 kSnapOnTarget = 0.01f;
+constexpr f32 kSnapStickMoved = 0.2f;
+
 // A tweak curve value, 0 without one (FUN_100F3C20 and its family: the profile's curve, else element 0's)
 f32 curveOr(MathCurve* curve, f32 x, f32 ifNull) { return evalCurve(curve, x, ifNull); }
 
-f32 clamp01(f32 v) {
+f32 clamp01(f32 value) {
     // The DLL's clamp, as its comiss / jae pairs make it (0x100F14AE..): not at least 0 (a NaN too) gives 0, then
     // one minus the result not at least 0 gives 1
-    f32 r = v;
-    if (!(r >= 0.0f)) r = 0.0f;
-    if (!(1.0f - r >= 0.0f)) r = 1.0f;
+    f32 clamped = value;
+    if (!(clamped >= 0.0f)) clamped = 0.0f;
+    if (!(1.0f - clamped >= 0.0f)) clamped = 1.0f;
 
-    return r;
+    return clamped;
 }
 
 // One step of a critically damped spring about 1 (the position's offset x from 1, its velocity v): the new
 // position and velocity (0x100EFA70's three, the same arithmetic): k = 1 / (1 + f + 0.48 f² + 0.235 f³)
 void springStep(f32& position, f32& velocity, f32 dt) {
-    const f32 f = dt * kSpringRate;
+    const f32 rate = dt * kSpringRate;  // f
     const f32 x = position - 1.0f;
-    const f32 k = 1.0f / (f * 0.48f * f + f + 1.0f + f * 0.235f * f * f);
+    const f32 divisor = 1.0f / (rate * 0.48f * rate + rate + 1.0f + rate * 0.235f * rate * rate);  // k
     const f32 step = (x * kSpringRate + velocity) * dt;
-    const f32 newPosition = (step + x) * k + 1.0f;
+    const f32 newPosition = (step + x) * divisor + 1.0f;
 
-    velocity = (velocity - step * kSpringRate) * k;
+    velocity = (velocity - step * kSpringRate) * divisor;
     position = newPosition;
 }
 }  // namespace
@@ -118,8 +136,10 @@ void PlayerController::targetsSet(f32 yaw, f32 pitch) {
     }
 }
 
-void PlayerController::lookInput(bool run, const Gear::Vec3& moveStick, const ControlInput& in) {
-    // 0x100EFA70
+void PlayerController::lookInput(bool run, const Gear::Vec3& moveStick, const ControlInput& input) {
+    // 0x100EFA70. One function on purpose, about 480 lines: the file is built with -ffp-contract=off and the
+    // function calls the vector helpers of Vector.h, so a cut into steps would change which copy of them the
+    // compiler inlines (docs/after-finishing/rewrite-brief.md, 4.1: `BehaviourPairedAction::align`)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const f32 dt = ai.TIME_GetDT();
     const RotationTweakData& tweak = actor_.rotationTweak();
@@ -130,11 +150,26 @@ void PlayerController::lookInput(bool run, const Gear::Vec3& moveStick, const Co
     // DLL stores it (docs/open-traces: OT-0257)
     const bool canMove = true;
 
+    // The springs' targets back to 0 where they aren't (their springs start over, as targetsSet does)
+    auto targetsClear = [this] {
+        if (yawTarget_ != 0.0f) {
+            yawTarget_ = 0;
+            springYaw_ = 0;
+            springYawVelocity_ = 0;
+        }
+
+        if (pitchTarget_ != 0.0f) {
+            pitchTarget_ = 0;
+            springPitch_ = 0;
+            springPitchVelocity_ = 0;
+        }
+    };
+
     // The look stick (group 18's binding, 0x100050A0, or the sniper's 0x107: PlayerManager::controlInput's padLook,
     // which is 0 while the inputs are locked or the set isn't the look's), times the calibration curve (0x100E33B0)
     Gear::Vec3 look{};
     if (canMove) {
-        look = {in.padLook.x, in.padLook.y, 0.0f};
+        look = {input.padLook.x, input.padLook.y, 0.0f};
         const f32 calibration = PlayableActor::calibrationFactor(actor_.viewCalibration(), look);
         look = {look.x * calibration, look.y * calibration, calibration * look.z};
     }
@@ -148,13 +183,13 @@ void PlayerController::lookInput(bool run, const Gear::Vec3& moveStick, const Co
 
     // The stick's length through the speed-max curve, and its angle remapped (0x100EE740)
     f32 padValue;  // local_24: the angle remap's value (the speed curves' argument)
-    if ((flags_ & 0x10) == 0) {
+    if ((flags_ & kLookFlagRemaps) == 0) {
         const f32 speedMax = curveOr(tweak.speedMax[profile], length, 0.0f);  // 0x100F3CA0 / 0x100F4020
-        const f32 n = std::sqrt((look.y * look.y + look.x * look.x) + look.z * look.z);
-        if (n == 0.0f) {
+        const f32 stickMagnitude = std::sqrt((look.y * look.y + look.x * look.x) + look.z * look.z);
+        if (stickMagnitude == 0.0f) {
             look = {0, 0, 0};
         } else {
-            const f32 inverse = 1.0f / n;
+            const f32 inverse = 1.0f / stickMagnitude;
             look = {look.x * inverse, look.y * inverse, look.z * inverse};
         }
 
@@ -188,17 +223,7 @@ void PlayerController::lookInput(bool run, const Gear::Vec3& moveStick, const Co
         } else {
             rampYaw_ = 0;
             rampPitch_ = 0;
-            if (yawTarget_ != 0.0f) {
-                yawTarget_ = 0;
-                springYaw_ = 0;
-                springYawVelocity_ = 0;
-            }
-
-            if (pitchTarget_ != 0.0f) {
-                pitchTarget_ = 0;
-                springPitch_ = 0;
-                springPitchVelocity_ = 0;
-            }
+            targetsClear();
 
             yawRate_ = 0;
             pitchRate_ = 0;
@@ -206,17 +231,7 @@ void PlayerController::lookInput(bool run, const Gear::Vec3& moveStick, const Co
     } else {
         rampYaw_ = 0;
         rampPitch_ = 0;
-        if (yawTarget_ != 0.0f) {
-            yawTarget_ = 0;
-            springYaw_ = 0;
-            springYawVelocity_ = 0;
-        }
-
-        if (pitchTarget_ != 0.0f) {
-            pitchTarget_ = 0;
-            springPitch_ = 0;
-            springPitchVelocity_ = 0;
-        }
+        targetsClear();
     }
 
     // The aim assist (the manager's best target for the screen's centre, from the player's main view)
@@ -317,7 +332,7 @@ void PlayerController::lookInput(bool run, const Gear::Vec3& moveStick, const Co
         rampPitch_ = 0;
         ramp = curveOr(tweak.accelerationHor[1], 0.0f, 1.0f);  // 0x100F3E20(profile, 0)
     } else {
-        if ((flags_ & 1) == 0) {
+        if ((flags_ & kLookFlagNoAxisTimers) == 0) {
             // The 90 degree timers: how long the stick has been pushed along one axis (from 0.9)
             const f32 x = std::fabs(rawLook_.x);
             const f32 y = std::fabs(rawLook_.y);
@@ -348,13 +363,15 @@ void PlayerController::lookInput(bool run, const Gear::Vec3& moveStick, const Co
             }
         }
 
-        if ((flags_ & 2) != 0 || tweak.changeDirection90 < length || 0.5f < std::fabs(length - stickLengthPrevious_)) {
-            if ((flags_ & 4) != 0) {
+        if ((flags_ & kLookFlagRampAlways) != 0 || tweak.changeDirection90 < length ||
+            0.5f < std::fabs(length - stickLengthPrevious_)) {
+            if ((flags_ & kLookFlagRampFull) != 0) {
                 rampYaw_ = 1.0f;
                 rampPitch_ = 1.0f;
             }
 
-            f32 hor, ver;
+            f32 hor;
+            f32 ver;
             if (!aiming) {
                 hor = curveOr(tweak.accelerationHor[0], rampYaw_, 1.0f);    // 0x100F3AA0
                 ver = curveOr(tweak.accelerationVer[0], rampPitch_, 1.0f);  // 0x100F3B20
@@ -363,7 +380,7 @@ void PlayerController::lookInput(bool run, const Gear::Vec3& moveStick, const Co
                 ver = curveOr(tweak.accelerationVer[1], rampPitch_, 1.0f);  // 0x100F3EA0
             }
 
-            ramp = ((ver - hor) * padValue * 0.011111111f + hor);  // the stick's angle remap over 90
+            ramp = ((ver - hor) * padValue * kInverseQuarterTurn + hor);  // the stick's angle remap over 90
         } else {
             ramp = 1.0f;
             rampYaw_ = 0;
@@ -381,17 +398,7 @@ void PlayerController::lookInput(bool run, const Gear::Vec3& moveStick, const Co
     } else {
         rampYaw_ = 0;
         rampPitch_ = 0;
-        if (yawTarget_ != 0.0f) {
-            yawTarget_ = 0;
-            springYaw_ = 0;
-            springYawVelocity_ = 0;
-        }
-
-        if (pitchTarget_ != 0.0f) {
-            pitchTarget_ = 0;
-            springPitch_ = 0;
-            springPitchVelocity_ = 0;
-        }
+        targetsClear();
 
         yawRate_ = 0;
         pitchRate_ = 0;
@@ -420,8 +427,9 @@ void PlayerController::lookInput(bool run, const Gear::Vec3& moveStick, const Co
         pitchWanted = pitchWanted * coefficient;
     }
 
-    f32 increaseRate, decreaseRate;
-    if ((flags_ & 0x10) == 0) {
+    f32 increaseRate;
+    f32 decreaseRate;
+    if ((flags_ & kLookFlagRemaps) == 0) {
         if (aiming) {
             const f32 speed = curveOr(tweak.speedFromAngle[1], padValue, 0.0f);  // 0x100F3FA0
             const f32 yawIs = speed * ramp * yawWanted;
@@ -461,9 +469,10 @@ void PlayerController::lookInput(bool run, const Gear::Vec3& moveStick, const Co
     springStep(springPitch_, springPitchVelocity_, dt);
 
     // The turn rates: toward the wanted ones at the increase rate (the stick pushed) or the decrease rate
-    f32 yawLerp, pitchLerp;
+    f32 yawLerp;
+    f32 pitchLerp;
     if (kStickPushed <= double(std::fabs(stick_.x))) {
-        if ((flags_ & 0x20) != 0) yawWanted = (yawWanted - yawTarget_) * springYaw_ + yawTarget_;
+        if ((flags_ & kLookFlagSpringToTargets) != 0) yawWanted = (yawWanted - yawTarget_) * springYaw_ + yawTarget_;
         yawLerp = ai.MTH_FloatMin(1.0f, increaseRate * dt) * springTurn_;
     } else {
         yawLerp = ai.MTH_FloatMin(1.0f, decreaseRate * dt);
@@ -472,7 +481,8 @@ void PlayerController::lookInput(bool run, const Gear::Vec3& moveStick, const Co
     const f32 yawRateBefore = yawRate_;
     yawRate_ = yawLerp * (yawWanted - yawRateBefore) + yawRateBefore;
     if (kStickPushed <= double(std::fabs(stick_.y))) {
-        if ((flags_ & 0x20) != 0) pitchWanted = (pitchWanted * ramp - pitchTarget_) * springPitch_ + pitchTarget_;
+        if ((flags_ & kLookFlagSpringToTargets) != 0)
+            pitchWanted = (pitchWanted * ramp - pitchTarget_) * springPitch_ + pitchTarget_;
         pitchLerp = ai.MTH_FloatMin(1.0f, increaseRate * dt) * springTurn_;
     } else {
         pitchLerp = ai.MTH_FloatMin(1.0f, decreaseRate * dt);
@@ -482,7 +492,7 @@ void PlayerController::lookInput(bool run, const Gear::Vec3& moveStick, const Co
     pitchRate_ = pitchLerp * (pitchWanted - pitchRateBefore) + pitchRateBefore;
 
     // A stick flipped at full deflection: the rates are held to 1 rad/s
-    if ((flags_ & 8) == 0 && kStickFull < double(length) &&
+    if ((flags_ & kLookFlagNoFlipLimit) == 0 && kStickFull < double(length) &&
         (0.5f < std::fabs(stickPrevious_.x - stick_.x) || 0.5f < std::fabs(stickPrevious_.y - stick_.y))) {
         const f32 yawSign = yawRate_ < 0.0f ? -1.0f : 1.0f;
         yawRate_ = ai.MTH_FloatMin(std::fabs(yawRate_), 1.0f) * yawSign;
@@ -516,7 +526,7 @@ void PlayerController::lookInput(bool run, const Gear::Vec3& moveStick, const Co
         turnFactor_ = clamp01(fraction);
 
         // The pad's aim button (the binding +0x48's vt+4)
-        const bool aimHeld = in.aimPadHeld;
+        const bool aimHeld = input.aimPadHeld;
         Universe* universe = Universe::instance();
         const bool noAssist = universe && universe->saves().optionBool("noAimingAssist", false);  // +0x10D3
 
@@ -546,8 +556,8 @@ void PlayerController::lookInput(bool run, const Gear::Vec3& moveStick, const Co
                     snapOf->snapVector(&vector, centre, view->index);  // 0x102B2750
                     yaw = (vector.x * speed * (1.0f - t) + t * yawRate_) * dt;
                     pitch = (vector.y * speed * (1.0f - t) + t * pitchRate_) * dt;
-                    if ((std::fabs(vector.x) < 0.01f && std::fabs(vector.y) < 0.01f) ||
-                        (0.2f < std::fabs(stick_.x) || 0.2f < std::fabs(stick_.y))) {
+                    if ((std::fabs(vector.x) < kSnapOnTarget && std::fabs(vector.y) < kSnapOnTarget) ||
+                        (kSnapStickMoved < std::fabs(stick_.x) || kSnapStickMoved < std::fabs(stick_.y))) {
                         snapTimer_ = dt * 2.0f + snapTimer_;
                     }
 
@@ -574,13 +584,13 @@ void PlayerController::lookInput(bool run, const Gear::Vec3& moveStick, const Co
     look_.y = f32(std::fmod(double(pitch), kTwoPi));
 
     // The mouse (FUN_10196E70: PlayerManager::controlInput's, the stick-free half)
-    const Gear::Vec2 mouse = in.mouse;
+    const Gear::Vec2 mouse = input.mouse;
     look_.x = look_.x - mouse.x * kMouseToRadians;
     look_.y = mouse.y * kMouseToRadians + look_.y;
     const f32 mask = clamp01(uturnMask_);
     const f32 smoothedYaw = (yaw - uturnMaskYaw_) * mask + uturnMaskYaw_;
     if (smoothedYaw != 0.0f) actor_.lastPadYawSet(smoothedYaw);  // +0xC14
-    const f32 sensitivity = in.padSensitivity;  // ((pad sensitivity) - 50) * 0.012 + 1
+    const f32 sensitivity = input.padSensitivity;  // ((pad sensitivity) - 50) * 0.012 + 1
 
     // The actor's yaw (+0x880) and pitch (+0x894) input (the +0x87C / +0x890 masks the network's replication
     // would read aren't kept)

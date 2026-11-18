@@ -1,80 +1,70 @@
-// Tools only, not in the original DLL: what the tools read of the doors
-// (Abi/Inspection.h; Inspection/Tools.h is the class they are members of).
+// Tools only, not in the original DLL: what the tools read of the doors. Tools::doorsGet fills one DoorState per door
+// of the player manager's list: the door's own state, its first four locks, the keypad's code, the sound-field binds
+// and the unstick report (docs/gpe/doors.md).
+// (Abi/Inspection.h; Inspection/Tools.h is the class they are members of.)
 
 #include "Rabbids/Inspection/Tools.h"
 
-#include <algorithm>
-#include <array>
-#include "Rabbids/Gameplay/Traversal/MovementAreas.h"
 #include <cstdio>
-#include <cstring>
-#include <cstdlib>
-#include <string>
+
 #include "Abi/Inspection.h"
-#include "Rabbids/UserInterface/GamePad/AppDoorPicking.h"
-#include "Rabbids/Managers/AIManager.h"
-#include "Rabbids/Weapons/AimingHelper.h"
 #include "Rabbids/Behaviours/Zombies/ZombiePathMove.h"
-#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
-#include "Rabbids/Puppet/Outfits/CharactersCyclingManager.h"
-#include "Rabbids/Bunnies/EnemyManager.h"
-#include "Rabbids/Bunnies/InterestManager.h"
-#include "Rabbids/Effects/WeatherManager.h"
-#include "Rabbids/Gameplay/Loot/RessourcesManager.h"
 #include "Rabbids/Gameplay/Doors/Door.h"
-#include "Rabbids/Flow/Universe.h"
-#include "Rabbids/Flow/GameFlow/GameFlow.h"
-#include "Rabbids/Save/SaveManager/SaveManager.h"
-#include "Rabbids/Gameplay/Interactive/SafeHouseStations.h"
-#include "Rabbids/Gameplay/Loot/PickableObject.h"
-#include "Rabbids/Managers/GameManager.h"
-#include "Rabbids/UserInterface/Hud/HudElement.h"
-#include "Rabbids/Flow/Missions/MissionManager.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
-#include "Rabbids/UserInterface/DialogManager.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 
 namespace Rabbids::Inspection {
 
-i32 Tools::doorsGet(DoorState* out, i32 max) {
-    const PlayerManager* m = PlayerManager::instance();
-    if (!m) return 0;
-    i32 n = 0;
+namespace {
 
-    for (const Door* d : m->doors()) {
-        if (n >= max) break;
-        DoorState& s = out[n++];
-        s.object = d->object;
-        s.state = d->state();
-        s.flags = d->flags();
-        s.angle = d->openAngle();
-        s.progress = d->progress();
-        s.direction = d->direction();
-        s.enabled = d->callback().enabled();
-        s.locks = i32(d->locks().size());
-        s.lockedMask = d->lockedMask();
-        for (const DoorBlocker& lock : d->locks())
-            if (lock.type() == 9) s.keypadCode = lock.digicodeUnlockNumber();
-        for (size_t i = 0; i < d->locks().size() && i < 4; i++) {
-            const DoorBlocker& lock = d->locks()[i];
-            DoorState::Lock& l = s.lockInfo[i];
-            l.type = lock.type();
-            l.active = lock.active();
-            l.on = lock.on();
-            l.offered = lock.offered();
-            l.enabled = lock.callback().enabled();
-            std::snprintf(l.text, sizeof(l.text), "%s", lock.callback().text().text().c_str());
-            std::snprintf(l.failText, sizeof(l.failText), "%s", lock.failText().text().c_str());
+// The lock type of a keypad (m_LockType 9, docs/gpe/doors.md 11.1): the door's keypad code is its lock's number.
+constexpr i32 kDigicodeLockType = 9;
+
+// How many locks of a door the ABI's DoorState lists (its lockInfo table).
+constexpr size_t kDoorLocksListed = 4;
+
+}  // namespace
+
+i32 Tools::doorsGet(DoorState* out, i32 maxCount) {
+    const PlayerManager* playerManager = PlayerManager::instance();
+    if (!playerManager) return 0;
+    i32 count = 0;
+
+    for (const Door* door : playerManager->doors()) {
+        if (count >= maxCount) break;
+        DoorState& doorState = out[count++];
+        doorState.object = door->object;
+        doorState.state = door->state();
+        doorState.flags = door->flags();
+        doorState.angle = door->openAngle();
+        doorState.progress = door->progress();
+        doorState.direction = door->direction();
+        doorState.enabled = door->callback().enabled();
+        doorState.locks = i32(door->locks().size());
+        doorState.lockedMask = door->lockedMask();
+        for (const DoorBlocker& lock : door->locks())
+            if (lock.type() == kDigicodeLockType) doorState.keypadCode = lock.digicodeUnlockNumber();
+        for (size_t lockIndex = 0; lockIndex < door->locks().size() && lockIndex < kDoorLocksListed; lockIndex++) {
+            const DoorBlocker& lock = door->locks()[lockIndex];
+            DoorState::Lock& lockInfo = doorState.lockInfo[lockIndex];
+            lockInfo.type = lock.type();
+            lockInfo.active = lock.active();
+            lockInfo.on = lock.on();
+            lockInfo.offered = lock.offered();
+            lockInfo.enabled = lock.callback().enabled();
+            std::snprintf(lockInfo.text, sizeof(lockInfo.text), "%s", lock.callback().text().text().c_str());
+            std::snprintf(lockInfo.failText, sizeof(lockInfo.failText), "%s", lock.failText().text().c_str());
         }
 
-        s.fieldBind[0] = d->fieldBind(0);
-        s.fieldBind[1] = d->fieldBind(1);
-        s.unstickRuns = d->unstickReport().runs;
-        s.unstickFound = d->unstickReport().found;
-        s.unstickPlaced = d->unstickReport().placed;
+        doorState.fieldBind[0] = door->fieldBind(0);
+        doorState.fieldBind[1] = door->fieldBind(1);
+        doorState.unstickRuns = door->unstickReport().runs;
+        doorState.unstickFound = door->unstickReport().found;
+        doorState.unstickPlaced = door->unstickReport().placed;
     }
 
-    return n;
+    return count;
 }
 
 }  // namespace Rabbids::Inspection

@@ -8,12 +8,13 @@ namespace Rabbids::Inspection {
 
 namespace {
 
-Tools g_tools;
+// The one Tools object the export hands out
+Tools tools;
 
 }  // namespace
 
 }  // namespace Rabbids::Inspection
 
 extern "C" __attribute__((visibility("default"))) RabbidsTools* rabbidsToolsGet() {
-    return &Rabbids::Inspection::g_tools;
+    return &Rabbids::Inspection::tools;
 }

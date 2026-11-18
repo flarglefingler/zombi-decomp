@@ -41,7 +41,7 @@ public:
 
     bool playerSpawned() override;
 
-    void aimSnapVector(const AimSnapCase& c, f32 out[2]) override;
+    void aimSnapVector(const AimSnapCase& snapCase, f32 out[2]) override;
 
     PlayerObjects playerObjectsGet() override;
 
@@ -182,7 +182,7 @@ public:
 
     i32 playerZombiesGet(ZombieState* out, i32 max) override;
 
-    static void zombieFill(ZombieState& s, const BunnyActor* a);
+    static void zombieFill(ZombieState& state, const BunnyActor* actor);
 
     i32 lootsGet(LootState* out, i32 max, bool* looting, i32* lootCount, i32 (*entries)[3]) override;
 
