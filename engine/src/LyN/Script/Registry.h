@@ -12,12 +12,12 @@
 #include "Gear/Types.h"
 #include "Abi/Handles.h"
 
-// Registry (header): NativeResult, Registry.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   Registry.h                        NativeResult, Registry
-//   ScriptNatives.h                   (no class of its own)
-//   Environment.h                     (no class of its own)
+// The SCR interpreter's native table, the SCR_* natives and the world an SCR evaluation acts on. In this order:
+//   Registry     the table of natives (a word of the bytecode to its handler) and natives(), the engine's table
+//   SCR_*        the script module's own natives and the services the gamecode reaches through the AI table
+//   Environment  the world's objects, modifiers and tokens that the 32-bit bytecode words stand for
+// Was: registry.h, natives.h, environment.h.
+// Specified by docs/gameplay/flow/scripts.md (the SCR interpreter: Script/Evaluator.h) and docs/engine.md.
 
 namespace LyN::Script {
 
@@ -41,6 +41,7 @@ struct NativeResult {
 
 using Native = std::function<NativeResult(Evaluator&)>;
 
+// The table: the handler of each word of the bytecode that is a native
 class Registry {
 public:
     void add(u32 word, Native native);
@@ -58,16 +59,24 @@ const Registry& natives();
 namespace LyN::AiNative {
 class ClassRegistrator;
 }
+namespace LyN::K3D {
+class MatAnimInstance;
+}
 namespace LyN::Objects {
 class GameObject;
+class Modifier;
+}  // namespace LyN::Objects
+namespace LyN::World {
+class Objects;
+}
+namespace LyN::Particles {
+struct Emitter;
 }
 
 // The SCR_* natives: the script module's services the gamecode calls through the AI function
 // table (Abi/AiFunctionTable.h), and those 0x657520 registers for the scripts, with DBG_Error
 // (their stack wrappers: scrRegister, Script/Registry.h).
 namespace LyN::Script {
-
-class Registry;
 
 // 1329 (0x667E20 -> 0x63C7C0): a filter (its type in the low 16 bits, < 5; up to 5 dwords) queued
 // in the world's query context (+0x6958, World/WorldNatives.h) for the next zone or ray query, which
@@ -88,25 +97,8 @@ i32 SCR_CallAINativeOperation(LyN::Objects::GameObject& object, const LyN::AiNat
 // (0x618D10) does
 void mainActorsClear();
 
+// Fills `registry` with the SCR natives (the words 0x657520 gives them)
 void scrRegister(Registry& registry);
-
-}  // namespace LyN::Script
-
-namespace LyN::Script {}  // namespace LyN::Script
-
-namespace LyN::K3D {
-class MatAnimInstance;
-}
-namespace LyN::Objects {
-class GameObject;
-class Modifier;
-}  // namespace LyN::Objects
-namespace LyN::World {
-class Objects;
-}
-namespace LyN::Particles {
-struct Emitter;
-}
 
 // The world an SCR evaluation's natives act on: the running SCR modifier the frame's "me" slot
 // holds (+0x24014, 0x639550; none for an event's script, 0x839450), and the 32-bit words that
@@ -114,8 +106,6 @@ struct Emitter;
 // tokens, wor::Objects::scrObject), modifiers (even handles, checked against their owner's
 // serial and its modifier list before use), material animation instances (weak), particle
 // sub-effects and the visual materials STR_MaterialSet takes.
-namespace LyN::Script {
-
 class Environment {
 public:
     explicit Environment(LyN::World::Objects& world, LyN::Objects::Modifier* script = nullptr);
@@ -163,6 +153,10 @@ public:
     std::optional<u32> materialVisual(u32 token) const;
 
 private:
+    // The first token and the step between two: the PC stores an even pointer, so every token is even (nextToken)
+    static constexpr u32 kFirstToken = 2;
+    static constexpr u32 kTokenStep = 2;
+
     struct Handle {
         u32 ownerSerial = 0;
         LyN::Objects::Modifier* pointer = nullptr;
@@ -172,7 +166,7 @@ private:
 
     LyN::World::Objects& world_;
     LyN::Objects::Modifier* script_ = nullptr;
-    u32 nextHandle_ = 2;
+    u32 nextHandle_ = kFirstToken;
     std::unordered_map<u32, Handle> handles_;
     std::unordered_map<LyN::Objects::Modifier*, u32> reverseHandles_;
     std::unordered_map<u32, std::weak_ptr<LyN::K3D::MatAnimInstance>> animHandles_;
@@ -183,5 +177,3 @@ private:
 };
 
 }  // namespace LyN::Script
-
-namespace LyN::Script {}  // namespace LyN::Script

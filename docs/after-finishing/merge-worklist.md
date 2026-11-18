@@ -1045,7 +1045,7 @@ Batches (about 50 sources each, cut between groups): **5.6a** (33 sources: `Worl
 
 **Status (5.6a merged and rewritten, 2026-11-17)**: `WorldGroup`, `WorldNatives`, `ObjectLists`, `World`, `Object` and `ObjectModifier` are merged and the `Objects` source is split into `Objects`, `ObjectsLevel`, `ObjectsRegistry`, `ObjectsModifiers` and `ObjectsPass` ([cleanup-plan.md](cleanup-plan.md) section 12, "5.6a"); the private `ObjectsModifierId.h` is new (the one helper two parts share). One map change from the include-graph check is for 5.6b: `Program` goes into `ScriptRuntime`, not `ScriptModifier` (the tables below show the groups as merged where a status line says so).
 
-**Status (5.6b merged, 2026-11-17)**: `Registry`, `ScriptModifier`, `ScriptRuntime`, `ZoneModifier`, `Zone` and `TableModifier` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.6b"); `Program` is in `ScriptRuntime` (the include cycle) and `Zone` is split by its flag into `Zone` and `ZonePoint`.
+**Status (5.6b merged and rewritten, 2026-11-17)**: `Registry`, `ScriptModifier`, `ScriptRuntime`, `ZoneModifier`, `Zone` and `TableModifier` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.6b"); `Program` is in `ScriptRuntime` (the include cycle) and `Zone` is split by its flag into `Zone` and `ZonePoint`.
 
 Groups (the folder is the target's folder; a file that only moves is not listed):
 

@@ -111,15 +111,15 @@ public:
     TrackControl* trackControl() const { return trackControl_; }
 
 private:
-    u32 load(Address a) const;
-    void store(Address a, u32 value);
+    u32 load(Address address) const;
+    void store(Address address, u32 value);
     void pushCopy(Address source, size_t size);
-    std::array<f32, 3> vector(Address a) const;
-    std::u16string wideString(Address a) const;
-    std::string_view narrowString(Address a) const;
+    std::array<f32, 3> vector(Address address) const;
+    std::u16string wideString(Address address) const;
+    std::string_view narrowString(Address address) const;
     u32 stringPointer(const u8* bytes, size_t size, bool wide, std::optional<i32> strIndex = {});
-    void storeVector(Address a, std::array<f32, 3> value);
-    void push(Address a);
+    void storeVector(Address address, std::array<f32, 3> value);
+    void push(Address address);
     Address pop();
     Address variable(u32 index);
     Address global(u32 modifier, u32 position, u32 size);
@@ -146,7 +146,11 @@ private:
     std::deque<std::vector<u8>> bulkTemporary_;
 
     // [I, T108] The 32-bit tokens standing for the PC's string pointers: a literal's inline
-    // bytes (one token per literal, as its pointer is) or an STR slot's text
+    // bytes (one token per literal, as its pointer is) or an STR slot's text. The tokens
+    // count up from kFirstStringToken and stop before kEndStringTokens.
+    static constexpr u32 kFirstStringToken = 0xE0000000u;
+    static constexpr u32 kEndStringTokens = 0xF0000000u;
+
     struct StringRef {
         const u8* bytes = nullptr;
         size_t size = 0;
@@ -156,7 +160,7 @@ private:
 
     std::unordered_map<u32, StringRef> stringRefs_;
     std::map<std::pair<const u8*, i32>, u32> stringTokens_;
-    u32 nextStringRef_ = 0xE0000000u;
+    u32 nextStringRef_ = kFirstStringToken;
     std::vector<Address> stack_;
 
     // [I, T108] The PC keeps procedure locals in one scratch buffer (0x6F5A90).

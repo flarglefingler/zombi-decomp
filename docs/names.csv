@@ -170,6 +170,7 @@ type,LyN::Resource,PlayerEntry,,engine/src/LyN/FIRe/manager_file.h,,,invented,re
 type,LyN::Resource,RemoveObject,,engine/src/LyN/FIRe/Movie.h,,,invented,renamed or folded by the rewrite,"removed: wave 5.4a merge: parts folded into one file, a header's scope read from its own namespace, one helper renamed",applied
 type,LyN::Resource,SpriteDef,,engine/src/LyN/FIRe/Movie.h,,,invented,renamed or folded by the rewrite,"removed: wave 5.4a merge: parts folded into one file, a header's scope read from its own namespace, one helper renamed",applied
 type,LyN::Sound::SoundKit,,LocalizerMode,engine/src/LyN/Sound/SnkKit.h,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+type,LyN::Zones,,ShapeField,engine/src/LyN/Zones/ZoneModifier.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
 type,Rabbids,,BehaviourId,engine/src/Rabbids/Behaviours/Behaviour.h,,,invented,,"added: wave 4 readability rewrite (4.1a-b): a literal, a step or a type gets a name",applied
 type,Rabbids,,FinishAction,engine/src/Rabbids/Behaviours/Player/PlayerFinishHim.cpp,,,invented,,"added: wave 4 readability rewrite (4.1a-b): a literal, a step or a type gets a name",applied
 type,Rabbids,,Pull,engine/src/Rabbids/Behaviours/Player/PlayerFinishHim.cpp,,,invented,,"added: wave 4 readability rewrite (4.1a-b): a literal, a step or a type gets a name",applied
@@ -552,6 +553,8 @@ function,LyN::Particles,,axesFromMatrix,engine/src/LyN/Particles/ParticleSystem.
 function,LyN::Pilot,,funnelSide,engine/src/LyN/Pilot/Pathfinder.cpp,,,invented,,"added: wave 5.7a readability rewrite: a literal, a step or a type gets a name",applied
 function,LyN::Pilot,bits,,engine/src/LyN/Pilot/EdgeLinkGeometry.cpp,,,invented,renamed or folded by the rewrite,"removed: wave 5.7a merge: the geometry part's copy of kEps and bits was identical to the builder's, kept once in EdgeLinkBuilder",applied
 function,LyN::Pilot,side,,engine/src/LyN/Pilot/Pathfinder.cpp,,,invented,renamed or folded by the rewrite,"removed: wave 5.7a readability rewrite: a literal, a step or a type gets a name",applied
+function,LyN::Zones,,traceQuery,engine/src/LyN/Zones/Zone.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+function,LyN::Zones,trace,,engine/src/LyN/Zones/Zone.cpp,,,invented,renamed or folded by the rewrite,"removed: wave 5.6b readability rewrite: file-local constants, steps and renamed names",applied
 function,Rabbids,,bodyFrameOnAnchor,engine/src/Rabbids/Behaviours/Player/PlayerFinishHim.cpp,,,invented,,"added: wave 4 readability rewrite (4.1a-b): a literal, a step or a type gets a name",applied
 function,Rabbids,,finishActionNow,engine/src/Rabbids/Behaviours/Player/PlayerFinishHim.cpp,,,invented,,"added: wave 4 readability rewrite (4.1a-b): a literal, a step or a type gets a name",applied
 function,Rabbids,,holdBackByShapes,engine/src/Rabbids/Behaviours/Player/PlayerFinishHim.cpp,,,invented,,"added: wave 4 readability rewrite (4.1a-b): a literal, a step or a type gets a name",applied
@@ -5729,6 +5732,156 @@ constant,LyN::RenderParams,,kParamZoomBlur1,engine/src/LyN/RenderParams/RenderPa
 constant,LyN::RenderParams,,kParamZoomBlur2,engine/src/LyN/RenderParams/RenderParamsModifier.cpp,,,invented,,"added: wave 5.3c readability rewrite: file-local constants, steps and renamed names of Visual, Skin, VisualModifier, GeometricRay, View, CameraModifier, RenderParamsModifier, ParticleModifier, ParticleDefinitions, ParticleVolume, ParticleSystem, ParticleSimulation, ParticleGeometry",applied
 constant,LyN::RenderParams,,kParamZoomBlur3,engine/src/LyN/RenderParams/RenderParamsModifier.cpp,,,invented,,"added: wave 5.3c readability rewrite: file-local constants, steps and renamed names of Visual, Skin, VisualModifier, GeometricRay, View, CameraModifier, RenderParamsModifier, ParticleModifier, ParticleDefinitions, ParticleVolume, ParticleSystem, ParticleSimulation, ParticleGeometry",applied
 constant,LyN::RenderParams,,kValueUpperShift,engine/src/LyN/RenderParams/RenderParamsModifier.cpp,,,invented,,"added: wave 5.3c readability rewrite: file-local constants, steps and renamed names of Visual, Skin, VisualModifier, GeometricRay, View, CameraModifier, RenderParamsModifier, ParticleModifier, ParticleDefinitions, ParticleVolume, ParticleSystem, ParticleSimulation, ParticleGeometry",applied
+constant,LyN::Script,,kBitsPerByte,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kCharsPerWord,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kInstructionLimit,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kMaxProcedureDepth,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpAffect4,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpAffectBytes,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpAnd,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpBitAnd,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpCall,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpCfloat,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpCint,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpCvector,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpFieldOffset,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpFloatAdd,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpFloatAddAssign,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpFloatDivide,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpFloatEqual,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpFloatGreater,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpFloatGreaterEqual,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpFloatLess,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpFloatMultiply,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpFloatMultiplyAssign,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpFloatNegate,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpFloatSubtract,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpFloatSubtractAssign,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpGlobal,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpGlobalArrayItem,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpInProcStack,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpIntEqual,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpIntGreater,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpIntIncrement,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpIntLess,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpIntLessEqual,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpIntNegate,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpIntNot,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpIntNotEqual,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpIntSubtract,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpJump,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpJumpIfFalse,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpJumpIfTrue,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpLocalVar,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpMetaWait,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpNarrowString,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpNormalizeBool,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpOr,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpOutProcStack,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpPopPProc,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpPopProc,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpReturn,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpReturnPP,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpRuleRef,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpScalarLiteral14,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpScalarLiteral15,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpScalarLiteral18,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpScalarLiteral19,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpScalarLiteral1A,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpScalarTimesVector,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpSwitch,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpUltraMdf,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpUltraObj,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpVectorAdd,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpVectorAddAssign,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpVectorAssign,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpVectorMultiplyAssign,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpVectorSubtract,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpVectorTimesScalar,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpWait,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpWideString,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kRuleRefWords,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kSignBit,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kSwitchPairWords,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kVectorBytes,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kWideCharBytes,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kWordBytes,engine/src/LyN/Script/Evaluator.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kBytesPerWord,engine/src/LyN/Script/Format.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kCodeMagic,engine/src/LyN/Script/Format.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kCodeMagicVersioned,engine/src/LyN/Script/Format.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kDefaultDynamicType,engine/src/LyN/Script/Format.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kDescriptorStringCount,engine/src/LyN/Script/Format.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kEmptyRuleListTailBytes,engine/src/LyN/Script/Format.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kFunctionSkippedBytes,engine/src/LyN/Script/Format.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kFunctionVersion,engine/src/LyN/Script/Format.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kInstanceModelRefOffset,engine/src/LyN/Script/Format.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kInstanceSkippedBytes,engine/src/LyN/Script/Format.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kInstanceTailBytes,engine/src/LyN/Script/Format.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kInstanceVersion,engine/src/LyN/Script/Format.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kMaxInitFunctions,engine/src/LyN/Script/Format.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kMaxVariableCount,engine/src/LyN/Script/Format.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kModelMaskBlockBytes,engine/src/LyN/Script/Format.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kNoNestedFields,engine/src/LyN/Script/Format.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kRoleFunction,engine/src/LyN/Script/Format.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kRoleProcedureLibrary,engine/src/LyN/Script/Format.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kRoleRuleList,engine/src/LyN/Script/Format.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kRuleListMagic,engine/src/LyN/Script/Format.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kRuleListVersionFlagsFirst,engine/src/LyN/Script/Format.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kRuleListVersionSectionApply,engine/src/LyN/Script/Format.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kTypeWithFields,engine/src/LyN/Script/Format.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kTypeWithFieldsV2,engine/src/LyN/Script/Format.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kVariablesVersionDynamicSize,engine/src/LyN/Script/Format.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kCountFromStream,engine/src/LyN/Script/Format.h,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kRuleGroupNone,engine/src/LyN/Script/Format.h,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kSectionApplyNone,engine/src/LyN/Script/Format.h,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kMainActorSlotCount,engine/src/LyN/Script/Registry.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kMethodHashCharacterBias,engine/src/LyN/Script/Registry.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kMethodHashHighShift,engine/src/LyN/Script/Registry.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kMethodHashMultiplier,engine/src/LyN/Script/Registry.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kReferenceEncodedBit,engine/src/LyN/Script/Registry.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kReferenceMainWorldBit,engine/src/LyN/Script/Registry.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kReferenceOrdinalMask,engine/src/LyN/Script/Registry.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kReferenceOrdinalShift,engine/src/LyN/Script/Registry.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kReferenceTypeShift,engine/src/LyN/Script/Registry.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kRuleNameSize,engine/src/LyN/Script/Registry.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kStockClassHash,engine/src/LyN/Script/Registry.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kStockSize,engine/src/LyN/Script/Registry.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kStockZoneOffset,engine/src/LyN/Script/Registry.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kWordCallAiNativeOperation,engine/src/LyN/Script/Registry.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kWordDbgError,engine/src/LyN/Script/Registry.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kWordMainActorClear,engine/src/LyN/Script/Registry.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kWordMainActorGet,engine/src/LyN/Script/Registry.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kWordMainActorSet,engine/src/LyN/Script/Registry.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kWordMdfMe,engine/src/LyN/Script/Registry.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kWordObjRefResolve,engine/src/LyN/Script/Registry.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kWordResetStock,engine/src/LyN/Script/Registry.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kWordRulePause,engine/src/LyN/Script/Registry.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kWordRulePauseMe,engine/src/LyN/Script/Registry.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kWordRuleUnPause,engine/src/LyN/Script/Registry.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kWordTrackCurChangeNow,engine/src/LyN/Script/Registry.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kWordTrackCurStop,engine/src/LyN/Script/Registry.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kTracedRuleFlagBits,engine/src/LyN/Script/ScriptModifier.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kBitsPerCharacter,engine/src/LyN/Script/ScriptRuntime.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kCharactersPerWord,engine/src/LyN/Script/ScriptRuntime.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kMaxTrackSwitchesPerFrame,engine/src/LyN/Script/ScriptRuntime.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpcodeProcedureCall,engine/src/LyN/Script/ScriptRuntime.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kOpcodeRuleReference,engine/src/LyN/Script/ScriptRuntime.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kProcedureCallCountWord,engine/src/LyN/Script/ScriptRuntime.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kProcedureCallHeaderWords,engine/src/LyN/Script/ScriptRuntime.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kRuleActive,engine/src/LyN/Script/ScriptRuntime.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kRuleCandidate,engine/src/LyN/Script/ScriptRuntime.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kRuleFileStartsPaused,engine/src/LyN/Script/ScriptRuntime.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kRulePaused,engine/src/LyN/Script/ScriptRuntime.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kRuleReferenceNameBytes,engine/src/LyN/Script/ScriptRuntime.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kRuleReferenceNameWords,engine/src/LyN/Script/ScriptRuntime.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kRuleReferenceWords,engine/src/LyN/Script/ScriptRuntime.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kRuleScheduled,engine/src/LyN/Script/ScriptRuntime.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script,,kVariableCopiedOnReinit,engine/src/LyN/Script/ScriptRuntime.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script::Environment,,kFirstToken,engine/src/LyN/Script/Registry.h,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script::Environment,,kTokenStep,engine/src/LyN/Script/Registry.h,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script::Evaluator,,kEndStringTokens,engine/src/LyN/Script/Evaluator.h,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script::Evaluator,,kFirstStringToken,engine/src/LyN/Script/Evaluator.h,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Script::Runtime,,kTrackCount,engine/src/LyN/Script/ScriptRuntime.h,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
 constant,LyN::Sound,,kBitsPerByte,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
 constant,LyN::Sound,,kBitsPerWord,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
 constant,LyN::Sound,,kByteMask,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
@@ -6464,6 +6617,22 @@ constant,LyN::Sound::System,,kUserSendCount,engine/src/LyN/Sound/SLib/System/Sys
 constant,LyN::Sound::System,,kWholeObjectBone,engine/src/LyN/Sound/SLib/System/SystemState.h,,,invented,,"added: wave 5.5b readability rewrite: a literal, a step or a type gets a name",applied
 constant,LyN::Sound::WaveFormat,,kFormatExtensible,engine/src/LyN/Sound/SLib/Resources/Wave.h,,,invented,,"added: wave 5.5b readability rewrite: a literal, a step or a type gets a name",applied
 constant,LyN::Sound::WaveFormat,,kFormatPcm,engine/src/LyN/Sound/SLib/Resources/Wave.h,,,invented,,"added: wave 5.5b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Tables,,kControlStateChangeTarget,engine/src/LyN/Tables/TableModifier.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Tables,,kGroupTag,engine/src/LyN/Tables/TableModifier.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Tables,,kMatrixFloats,engine/src/LyN/Tables/TableModifier.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Tables,,kModifierHeaderBytes,engine/src/LyN/Tables/TableModifier.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Tables,,kShapeFlagsKept,engine/src/LyN/Tables/TableModifier.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Tables,,kShapeNameBytes,engine/src/LyN/Tables/TableModifier.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Tables,,kShapeTableTag,engine/src/LyN/Tables/TableModifier.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Tables,,kShapeTableVersion,engine/src/LyN/Tables/TableModifier.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Tables::Modifier::Link,,kNoId,engine/src/LyN/Tables/TableModifier.h,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Tables::Modifier::Link,,kNotShapeBit,engine/src/LyN/Tables/TableModifier.h,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Tables::Modifier::Link,,kRigid,engine/src/LyN/Tables/TableModifier.h,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Tables::Modifier::Link,,kShape,engine/src/LyN/Tables/TableModifier.h,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Tables::Modifier::Link,,kSkinPlaceBit,engine/src/LyN/Tables/TableModifier.h,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Tables::Modifier::Link,,kSkinned,engine/src/LyN/Tables/TableModifier.h,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Tables::Shape::Entry,,kNoChannel,engine/src/LyN/Tables/TableModifier.h,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Tables::Shape::Entry,,kNoObject,engine/src/LyN/Tables/TableModifier.h,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
 constant,LyN::World,,kControlClearedAtLoad,engine/src/LyN/World/Objects.cpp,,,invented,,"added: wave 5.6a readability rewrite: a literal, a step or a type gets a name",applied
 constant,LyN::World,,kFileControlActiveAnySector,engine/src/LyN/World/Objects.cpp,,,invented,,"added: wave 5.6a readability rewrite: a literal, a step or a type gets a name",applied
 constant,LyN::World,,kFileControlApply,engine/src/LyN/World/Objects.cpp,,,invented,,"added: wave 5.6a readability rewrite: a literal, a step or a type gets a name",applied
@@ -6655,6 +6824,59 @@ constant,LyN::World::RenderDefaults,,kFogFlagSmog,engine/src/LyN/World/World.h,,
 constant,LyN::World::RenderDefaults,,kGroupsAll,engine/src/LyN/World/World.h,,,invented,,"added: wave 5.6a readability rewrite: a literal, a step or a type gets a name",applied
 constant,LyN::World::RenderDefaults,,kViewportsAll,engine/src/LyN/World/World.h,,,invented,,"added: wave 5.6a readability rewrite: a literal, a step or a type gets a name",applied
 constant,LyN::World::WorldCallbacks,,kListCount,engine/src/LyN/World/World.h,,,invented,,"added: wave 5.6a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones,,kControlExcluded,engine/src/LyN/Zones/Zone.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones,,kDiscardedWordSize,engine/src/LyN/Zones/Zone.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones,,kHeaderExtraBytesSize,engine/src/LyN/Zones/Zone.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones,,kHeaderIdsSize,engine/src/LyN/Zones/Zone.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones,,kHeaderVersionExtraBytes,engine/src/LyN/Zones/Zone.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones,,kKeyTextSize,engine/src/LyN/Zones/Zone.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones,,kLayerBitfieldMask,engine/src/LyN/Zones/Zone.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones,,kModifierHeaderMagic,engine/src/LyN/Zones/Zone.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones,,kNavmeshDiscardedSize,engine/src/LyN/Zones/Zone.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones,,kVersionByte35,engine/src/LyN/Zones/Zone.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones,,kVersionConfigIndex,engine/src/LyN/Zones/Zone.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones,,kVersionExtraWord,engine/src/LyN/Zones/Zone.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones,,kVersionNavmesh,engine/src/LyN/Zones/Zone.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones,,kVersionNoLayer,engine/src/LyN/Zones/Zone.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones,,kVersionNoTrailingWord,engine/src/LyN/Zones/Zone.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones,,kVersionOldBoxShapes,engine/src/LyN/Zones/Zone.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones,,kAxisCount,engine/src/LyN/Zones/ZoneModifier.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones,,kHeaderApplied,engine/src/LyN/Zones/ZoneModifier.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones,,kHeaderRendered,engine/src/LyN/Zones/ZoneModifier.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones,,kObjectFlagApplyFrozen,engine/src/LyN/Zones/ZoneModifier.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones,,kQueryFlagsLayer1,engine/src/LyN/Zones/ZoneModifier.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones,,kQueryFlagsLayer2,engine/src/LyN/Zones/ZoneModifier.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones,,kQueryFlagsLayer3,engine/src/LyN/Zones/ZoneModifier.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones,,kQueryFlagsLayer4,engine/src/LyN/Zones/ZoneModifier.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones,,kShapeBoxFirst,engine/src/LyN/Zones/ZoneModifier.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones,,kShapeBoxLast,engine/src/LyN/Zones/ZoneModifier.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones,,kShapeBoxTranslationOnly,engine/src/LyN/Zones/ZoneModifier.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones,,kShapeDensityScale,engine/src/LyN/Zones/ZoneModifier.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones,,kShapeSphere,engine/src/LyN/Zones/ZoneModifier.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones,,kSphereFloats,engine/src/LyN/Zones/ZoneModifier.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones,,kTranslationColumn,engine/src/LyN/Zones/ZoneModifier.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones,,kZdeWorldIndex,engine/src/LyN/Zones/ZoneModifier.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones::Modifier,,kFlagApplied,engine/src/LyN/Zones/ZoneModifier.h,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones::Modifier,,kFlagDisabled,engine/src/LyN/Zones/ZoneModifier.h,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones::Modifier,,kGroupLayer1,engine/src/LyN/Zones/ZoneModifier.h,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones::Modifier,,kGroupLayer2,engine/src/LyN/Zones/ZoneModifier.h,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones::Modifier,,kGroupLayer3,engine/src/LyN/Zones/ZoneModifier.h,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones::Modifier,,kGroupLayer4,engine/src/LyN/Zones/ZoneModifier.h,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones::Modifier,,kLayer2,engine/src/LyN/Zones/ZoneModifier.h,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones::Modifier,,kLayer3,engine/src/LyN/Zones/ZoneModifier.h,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones::Modifier,,kLayer4,engine/src/LyN/Zones/ZoneModifier.h,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones::Modifier,,kPlacedFloats,engine/src/LyN/Zones/ZoneModifier.h,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones::Modifier,,kShapeNone,engine/src/LyN/Zones/ZoneModifier.h,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones::Zone,,kFlagScaleNotApplied,engine/src/LyN/Zones/Zone.h,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones::Zone,,kHeaderFlagsDefault,engine/src/LyN/Zones/Zone.h,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones::Zone,,kLayerDefault,engine/src/LyN/Zones/Zone.h,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones::Zone,,kLayerLast,engine/src/LyN/Zones/Zone.h,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones::Zone,,kNoShape,engine/src/LyN/Zones/Zone.h,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones::Zone,,kShapeBox,engine/src/LyN/Zones/Zone.h,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones::Zone,,kShapeBoxAtPosition,engine/src/LyN/Zones/Zone.h,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones::Zone,,kShapeBoxIdentity,engine/src/LyN/Zones/Zone.h,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones::Zone,,kShapeCount,engine/src/LyN/Zones/Zone.h,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Zones::Zone,,kShapeSphere,engine/src/LyN/Zones/Zone.h,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
 constant,Rabbids,,kLogPlayerAsks,engine/src/Rabbids/Audio/Music.cpp,,,invented,,"added: wave 4 readability rewrite (4.9a): a literal, a step or a type gets a name",applied
 constant,Rabbids,,kLogRequestRefused,engine/src/Rabbids/Audio/Music.cpp,,,invented,,"added: wave 4 readability rewrite (4.9a): a literal, a step or a type gets a name",applied
 constant,Rabbids,,kLogRequestStarted,engine/src/Rabbids/Audio/Music.cpp,,,invented,,"added: wave 4 readability rewrite (4.9a): a literal, a step or a type gets a name",applied
@@ -12887,6 +13109,9 @@ enumerator,LyN::Sound::SoundKit::LocalizerMode,,kLocalizerChannelCentres,engine/
 enumerator,LyN::Sound::SoundKit::LocalizerMode,,kLocalizerChannelObjects,engine/src/LyN/Sound/SnkKit.h,,,invented,enum LocalizerMode,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
 enumerator,LyN::Sound::SoundKit::LocalizerMode,,kLocalizerTowardsCentre,engine/src/LyN/Sound/SnkKit.h,,,invented,enum LocalizerMode,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
 enumerator,LyN::Sound::SoundKit::LocalizerMode,,kLocalizerWeightedCentre,engine/src/LyN/Sound/SnkKit.h,,,invented,enum LocalizerMode,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+enumerator,LyN::Zones::ShapeField,,Centre,engine/src/LyN/Zones/ZoneModifier.cpp,,,invented,enum class ShapeField,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+enumerator,LyN::Zones::ShapeField,,Maximum,engine/src/LyN/Zones/ZoneModifier.cpp,,,invented,enum class ShapeField,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
+enumerator,LyN::Zones::ShapeField,,Minimum,engine/src/LyN/Zones/ZoneModifier.cpp,,,invented,enum class ShapeField,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
 enumerator,Rabbids::AiDirectorItem,,kAiDirectorItemCount,engine/src/Rabbids/UserInterface/Menus/DeveloperMenus.cpp,,,invented,enum AiDirectorItem,"added: wave 4 readability rewrite (4.7c): a literal, a step or a type gets a name",applied
 enumerator,Rabbids::AiDirectorItem,,kAiDirectorItemDifficultyMax,engine/src/Rabbids/UserInterface/Menus/DeveloperMenus.cpp,,,invented,enum AiDirectorItem,"added: wave 4 readability rewrite (4.7c): a literal, a step or a type gets a name",applied
 enumerator,Rabbids::AiDirectorItem,,kAiDirectorItemDisplayNotes,engine/src/Rabbids/UserInterface/Menus/DeveloperMenus.cpp,,,invented,enum AiDirectorItem,"added: wave 4 readability rewrite (4.7c): a literal, a step or a type gets a name",applied

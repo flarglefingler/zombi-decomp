@@ -10,14 +10,16 @@
 #include "Abi/Handles.h"
 #include "Resource/ResourceContainer.h"
 
-// TableModifier (header): Modifier, Group, Shape, ShapeTable.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   TableModifier.h                   Modifier
-//   TableNatives.h                    (no class of its own)
-//   group.h                           Group
-//   shape.h                           Shape, ShapeTable
-// (Group and the shapes come first in the header: the modifier holds them.)
+// TableModifier (header): the table modifier (outfits for a character), its group and shapes files, and the TBL_*
+// natives that act on it.
+//   Group          a table's object group (.grp): the objects the shapes pick from, each with its id
+//   Shape          a table's shapes (.shp): the outfits, each a list of group objects linked to bones
+//   Modifier       the table modifier (component class 7, .tbl): sets a shape, links objects to bones, and keeps
+//                  them at their bones each frame
+//   TBL_*          the natives of the AI function table on table modifiers
+// Was: modifier.h (Modifier), natives.h (the TBL_* natives), group.h (Group), shape.h (Shape, ShapeTable).
+// Docs: docs/formats/visual.md, The first-person body (the .tbl, .grp and .shp).
+// Group and the shapes come first in the header: the modifier holds them.
 
 namespace LyN::Tables {
 
@@ -50,19 +52,23 @@ Group parseGroup(const LyN::Resource::Resource& resource);  // throws core::Load
 // arms on Spine2, the lower body on Hips). docs/formats/visual.md, The first-person body.
 struct Shape {
     struct Entry {
-        u32 channel = 0xFF;    // m_channel: the bone's name hash
-        u32 id = 0;            // m_id: the link's id, which TBL_ObjGetById finds it by
-        u32 object = ~0u;      // the group object's id (-1: none)
-        Gear::Mat4 offset;     // m_offset: the object's matrix in the bone's (rows X, Y, Z, T)
+        // The channel of an entry that has no bone (0xFF), and the group object id of one that has no object (-1)
+        static constexpr u32 kNoChannel = 0xFF;
+        static constexpr u32 kNoObject = ~0u;
+
+        u32 channel = kNoChannel;  // m_channel: the bone's name hash
+        u32 id = 0;                // m_id: the link's id, which TBL_ObjGetById finds it by
+        u32 object = kNoObject;    // the group object's id (-1: none)
+        Gear::Mat4 offset;         // m_offset: the object's matrix in the bone's (rows X, Y, Z, T)
     };
 
-    std::string name;          // char[0x40], skipped by the loader
+    std::string name;  // char[0x40], skipped by the loader
     std::vector<Entry> entries;
 };
 
 struct ShapeTable {
-    u32 version = 0;           // the file's (9 in every shipped one)
-    u16 flags = 0;             // m_flags, bit 0 cleared
+    u32 version = 0;  // the file's (9 in every shipped one)
+    u16 flags = 0;    // m_flags, bit 0 cleared
     std::vector<Shape> shapes;
 };
 
@@ -152,9 +158,9 @@ public:
     LyN::Skeleton::Modifier* tableSkeleton() const override { return skeleton_; }  // +0x3C
 
     // Tools: each link's bone hash, id and object, in the map's order (the headless mode's survivor look)
-    template <class F>
-    void linksVisit(F&& f) const {
-        for (const auto& l : links_) f(l.channel, l.id, *l.object);
+    template <class Visitor>
+    void linksVisit(Visitor&& visitor) const {
+        for (const auto& link : links_) visitor(link.channel, link.id, *link.object);
     }
 
     // TBL_SetShape (0x73AD90 -> 0x69EC70(shape + 1)): the shape links undone (0x6A0460: their
@@ -169,14 +175,14 @@ public:
     // id, null for none.
     LyN::Objects::GameObject* linkObject(u32 channel, u32 id) const;
 
-    // TBL_LinkCreate (0x73A010 -> 0x6A0580): `o` linked to the bone of `channel` (its index in the
+    // TBL_LinkCreate (0x73A010 -> 0x6A0580): `object` linked to the bone of `channel` (its index in the
     // skeleton, 0x635660) with the identity offset and no id (-1), its +0x18 | 0x100 and its +0x58
     // {the owner, the skeleton, this table}; a skinned link (3: the object has no skeleton,
     // 0x633A10(6, 0), and a visual, class 3, with a skin, 0x5255E0(2, 0)) binds it to the skeleton
     // (0x638050) and hands it 0x63DB30(4), else a rigid one (1); the link's serial (0x6A06F0).
     // Its sectors stay its own: it isn't a shape object (no +0x18 & 0x200, no owner's sectors,
     // 0x63D960), so the flush places it by itself after each move (0x63E1E0), at its bone.
-    u32 linkCreate(u32 channel, LyN::Objects::GameObject& o);
+    u32 linkCreate(u32 channel, LyN::Objects::GameObject& object);
 
     // TBL_LinkDestroy (0x6A09F0): the link of that serial undone (+0x58 freed, +0x18 & ~0x100); the
     // object isn't destroyed
@@ -189,10 +195,10 @@ public:
     // 0x6A0E10 / 0x6A0EB0: the objects of the links that are a shape's (+0x58 bit 0 clear), in the
     // map's order
     std::vector<LyN::Objects::GameObject*> shapeObjects() const {
-        std::vector<LyN::Objects::GameObject*> v;
-        for (const Link& l : links_)
-            if (!(l.type & 1)) v.push_back(l.object);
-        return v;
+        std::vector<LyN::Objects::GameObject*> objects;
+        for (const Link& link : links_)
+            if (!(link.type & Link::kNotShapeBit)) objects.push_back(link.object);
+        return objects;
     }
 
 private:
@@ -203,31 +209,42 @@ private:
     // A bone's world matrix: its owner matrix through the object's (0x6379F0).
     Gear::Mat4 boneWorld(int bone) const;
 
-    std::shared_ptr<const Group> group_;        // +0x2C
-    std::shared_ptr<const ShapeTable> shapes_;  // +0x30
-    u32 defaultShape_ = 0;                      // +0x34 po_New->mu32_Default (0: none, else the shape + 1)
-    u32 defaultSkeleton_ = 0;                   // +0x38 po_New->mu32_DefaultSkl (the skeleton modifier's ID)
-    LyN::Skeleton::Modifier* skeleton_ = nullptr;         // +0x3C
-    i32 shape_ = -1;                            // +0x64
-    struct Link {                               // +0x40, a map by serial (0x6A06F0)
-        u32 serial = 0;                         // +0x60 when it was made
-        u32 channel = 0;                        // +0xC: the bone's hash
-        u32 id = 0;                             // +0x10
-        Gear::Mat4 offset;                      // +0x14
-        LyN::Objects::GameObject* object = nullptr;      // +0x54
-        u32 type = 0;                           // +0x58: 1 rigid, 2 a shape's, 3 skinned (bit 0: not a shape's)
+    std::shared_ptr<const Group> group_;           // +0x2C
+    std::shared_ptr<const ShapeTable> shapes_;     // +0x30
+    u32 defaultShape_ = 0;                         // +0x34 po_New->mu32_Default (0: none, else the shape + 1)
+    u32 defaultSkeleton_ = 0;                      // +0x38 po_New->mu32_DefaultSkl (the skeleton modifier's ID)
+    LyN::Skeleton::Modifier* skeleton_ = nullptr;  // +0x3C
+    i32 shape_ = -1;                               // +0x64
+
+    struct Link {  // +0x40, a map by serial (0x6A06F0)
+        // The link types (+0x58): bit 0 is "not a shape's", bit 1 "handed the skinned placement" (skinPlace)
+        static constexpr u32 kRigid = 1;
+        static constexpr u32 kShape = 2;
+        static constexpr u32 kSkinned = 3;
+        static constexpr u32 kNotShapeBit = 1;
+        static constexpr u32 kSkinPlaceBit = 2;
+
+        // The id of a link TBL_LinkCreate makes (-1: none)
+        static constexpr u32 kNoId = ~0u;
+
+        u32 serial = 0;                              // +0x60 when it was made
+        u32 channel = 0;                             // +0xC: the bone's hash
+        u32 id = 0;                                  // +0x10
+        Gear::Mat4 offset;                           // +0x14
+        LyN::Objects::GameObject* object = nullptr;  // +0x54
+        u32 type = 0;                                // +0x58: 1 rigid, 2 a shape's, 3 skinned (bit 0: not a shape's)
     };
 
     std::vector<Link> links_;
-    u32 nextSerial_ = 0;                        // +0x60
-    std::optional<LyN::K3D::ObjectVolume> box_;      // +0x68 (flag 4)
+    u32 nextSerial_ = 0;                           // +0x60
+    std::optional<LyN::K3D::ObjectVolume> box_;    // +0x68 (flag 4)
 };
 
 // The TBL_* natives of the AI function table (Abi/AiFunctionTable.h), on a table modifier
 // (Tables/TableModifier.h). A handle that isn't a table does nothing (reads give 0 or null).
-void TBL_SetShape(MDF* table, i64 shape);                         // 0x73AD90 -> 0x69EC70(shape + 1)
-i64 TBL_NumShapesGet(MDF* table);                                 // 0x73AA40 -> 0x6A0DF0
-OBJ* TBL_ObjGetById(MDF* table, i64 channel, i64 id);          // 0x73AC20 -> 0x6A0D50
+void TBL_SetShape(MDF* table, i64 shape);                // 0x73AD90 -> 0x69EC70(shape + 1)
+i64 TBL_NumShapesGet(MDF* table);                        // 0x73AA40 -> 0x6A0DF0
+OBJ* TBL_ObjGetById(MDF* table, i64 channel, i64 id);    // 0x73AC20 -> 0x6A0D50
 
 // 2724 (0x739D00): a copy of the table's shape object of that bone and id (0x6A0D50; copied
 // 0x633320(1, 0, 1) and initialised 0x632560); with the table's skeleton (+0x3C) knowing the bone
@@ -236,11 +253,11 @@ OBJ* TBL_ObjGetById(MDF* table, i64 channel, i64 id);          // 0x73AC20 -> 0x
 // 0x4E41F0: a × b, row vectors), set (0x62F880(.., 1, 1)); then the copy's +0x18 bits 0x30C000
 // from the shape object's (0x63E710, [I] not mirrored: no reader here). Null without the object.
 OBJ* TBL_DuplicateShapeObj(MDF* table, i64 channel, i64 id, Gear::Mat4* bind);
-i64 TBL_NumShapeObjsGet(MDF* table);                              // 2693, 0x73A8E0 -> 0x6A0E10
-i64 TBL_ShapeObjsGet(MDF* table, OBJ** out, i64 count);        // 2694, 0x73B0B0 -> 0x6A0EB0
-i64 TBL_LinkCreate(MDF* table, i64 channel, OBJ* object);      // 2344, 0x73A010 -> 0x6A0580
-void TBL_LinkDestroy(MDF* table, i64 link);                       // 2345, 0x73A1D0 -> 0x6A09F0
-i64 TBL_LinkExists(MDF* table, i64 link);                         // 2703, 0x73A380
+i64 TBL_NumShapeObjsGet(MDF* table);                                     // 2693, 0x73A8E0 -> 0x6A0E10
+i64 TBL_ShapeObjsGet(MDF* table, OBJ** out, i64 count);                  // 2694, 0x73B0B0 -> 0x6A0EB0
+i64 TBL_LinkCreate(MDF* table, i64 channel, OBJ* object);                // 2344, 0x73A010 -> 0x6A0580
+void TBL_LinkDestroy(MDF* table, i64 link);                              // 2345, 0x73A1D0 -> 0x6A09F0
+i64 TBL_LinkExists(MDF* table, i64 link);                                // 2703, 0x73A380
 void TBL_LinkOffsetSet(MDF* table, i64 link, const Gear::Mat4* offset);  // 2346, 0x73A740
 
 }  // namespace LyN::Tables

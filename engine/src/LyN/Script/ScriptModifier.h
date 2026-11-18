@@ -6,13 +6,18 @@
 #include "Script/Registry.h"
 #include "Script/ScriptRuntime.h"
 
-// ScriptModifier (header): see the parts below.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   modifier.h                        (no class of its own)
-//   world_reinit.h                    (no class of its own)
+// ScriptModifier (header): the SCR modifier a world's .mdf holds, and the script module's part of a world reinit.
+//   Modifier      the SCR instance as a world modifier: owns the Program, the Environment and the Runtime,
+//                 ticks the runtime each frame and stops itself on a script error
+//   worldReinit   the SCR step of the whole-world reinit (0x618D10)
+// Was: modifier.h, world_reinit.h (the old `lyn/scr` sources).
+// Specified by docs/gameplay/flow/scripts.md (the SCR modifier; State across a world reinit).
 
-namespace LyN::Script {}  // namespace LyN::Script
+namespace LyN::Script {
+
+class Modifier;
+
+}  // namespace LyN::Script
 
 namespace LyN::BigFile {
 class Library;
@@ -49,10 +54,6 @@ private:
     bool started_ = false;
     bool stopped_ = false;
 };
-
-}  // namespace LyN::Script
-
-namespace LyN::Script {
 
 // The script module's part of the world's reinit (docs/gameplay/flow/scripts.md, State across a
 // world reinit).

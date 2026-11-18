@@ -9,13 +9,21 @@
 #include "Abi/Handles.h"
 #include "Gear/Math/Math.h"
 
-// ZoneModifier (header): see the parts below.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   ZoneModifier.h                    (no class of its own)
-//   ZoneNatives.h                     (no class of its own)
+// ZoneModifier (header): the ZDE zone modifier and the ZDE_* natives that read it.
+//   Modifier   the ZDE modifier (component class 19, .zde): an object's zone at run time, with its phantom body in
+//              the physics manager's "Physics Zde World" while the zone is active.
+//   ZDE_*      the natives of the AI function table on ZDE modifiers: overlap queries, size, layer, custom bits
+//              and the shape's positions.
+// Was: modifier.h (the modifier), natives.h (the ZDE_* natives).
+// Docs: docs/formats/physics.md 3.3 and A.4 (the .zde and the Zde world), docs/deviations.md T26 (the overlap pairs).
 
-namespace LyN::Zones {}  // namespace LyN::Zones
+// Own forward declaration first, then the foreign ones, then the code block.
+namespace LyN::Zones {
+class Modifier;
+}  // namespace LyN::Zones
+namespace LyN::Motion {
+class PhysicsEntity;
+}  // namespace LyN::Motion
 
 // The ZDE modifier (component class 19, .zde): an object's zone at run time (the exe's 0x1B0-byte
 // object, constructor 0x75C8A0). Its phantom body, a keyframed rigid body with the zone's sphere or
@@ -24,19 +32,27 @@ namespace LyN::Zones {}  // namespace LyN::Zones
 // 0x75CA50) and not a navmesh zone (0x75E3B0). The world's pre-frame carries the body to the object's
 // transform (0x75E4E0), the library's step pairs it with the other zones' bodies and the gamecode's
 // ZDE_* natives (Zones/ZoneModifier.h) read those pairs (Zones/Zone.h).
-namespace LyN::Motion {
-class PhysicsEntity;
-}
-
 namespace LyN::Zones {
 
 class Modifier final : public LyN::Objects::Modifier {
 public:
+    // The modifier's flag byte (+0x34, copied from the zone's flags): bit 1 is "the object's scale not applied"
+    // [I] (Zones/Zone.h)
+    static constexpr u8 kFlagDisabled = 2;  // the zone is switched off
+    static constexpr u8 kFlagApplied = 8;   // the zone's apply is on (controlApply)
+
+    // The shape type (+0x32, +0x33) of a modifier whose body has no shape yet: 0 is a sphere, 1 to 3 a box
+    static constexpr u8 kShapeNone = 0xFF;
+
+    // The floats 0x75E6E0 compares to see whether the shape needs fitting again (+0x68): the centre (3), then a
+    // sphere's radius with zeros or a box's min (3) and max (3)
+    static constexpr size_t kPlacedFloats = 9;
+
     // 0x63EBC0, the first thing of the modifier's init (0x75CB80): the apply flag from the header's bit 0
     // (the 208 zones whose files lack it, the resource spawners' among them, wait for
     // MDF_ControlApplySet), the render flag from its bit 2
     Modifier(Zone zone, u32 fileKey, u32 objectKey);
-    Modifier(const Modifier& o);  // OBJ_Duplicate: the copy makes its own body when it enters its world
+    Modifier(const Modifier& other);  // OBJ_Duplicate: the copy makes its own body when it enters its world
     ~Modifier() override;
 
     // Loads the .zde. Throws core::LoadError.
@@ -70,14 +86,14 @@ public:
     // other → 8 (its shapes' group, and their rules from the groups' table, Motion/HitSurface.h)
     u32 collisionGroup() const {
         switch (zone_.layer) {
-            case 2:
-                return 9;
-            case 3:
-                return 10;
-            case 4:
-                return 17;
+            case kLayer2:
+                return kGroupLayer2;
+            case kLayer3:
+                return kGroupLayer3;
+            case kLayer4:
+                return kGroupLayer4;
             default:
-                return 8;
+                return kGroupLayer1;
         }
     }
 
@@ -93,7 +109,7 @@ public:
     void applyChanged(bool applies, bool flag) override;
 
     // 0x775DE0: its body is in its world (0x75E3B0's rule)
-    bool active() const { return !(flags_ & 2) && (flags_ & 8) && !zone_.affectsNavmesh; }
+    bool active() const { return !(flags_ & kFlagDisabled) && (flags_ & kFlagApplied) && !zone_.affectsNavmesh; }
 
     // ZDE_OverlapBvPos (0x80A610 -> 0x775D90): active, and the point inside the body (vt+0x94: the library's
     // test against the body where the last pre-frame left it)
@@ -108,6 +124,16 @@ public:
     void prePhysics();
 
 private:
+    // The zone's layers (+0x30) the collision group goes by (0x75E5D0; a layer above 4 reads as 1), and the groups
+    // 0x75E5D0 puts the body's shape in (Motion/HitSurface.h has their rules)
+    static constexpr u8 kLayer2 = 2;
+    static constexpr u8 kLayer3 = 3;
+    static constexpr u8 kLayer4 = 4;
+    static constexpr u32 kGroupLayer1 = 8;
+    static constexpr u32 kGroupLayer2 = 9;
+    static constexpr u32 kGroupLayer3 = 10;
+    static constexpr u32 kGroupLayer4 = 17;
+
     void physicsCreate();   // 0x75CC90 and the shape's (0x75EC10)
     void shapeCreate();     // 0x75EC10: the library shape by the zone's shape (+0x32)
     void shapePlace();      // 0x75E6E0: its size and offset from the zone's data
@@ -122,11 +148,11 @@ private:
     u8 flags_ = 1;
     u32 customBits_ = 0;
     std::unique_ptr<LyN::Motion::PhysicsEntity> entity_;  // +0x40
-    u8 shapeMade_ = 0xFF;    // +0x33: the shape type the body's shape was made for
+    u8 shapeMade_ = kShapeNone;  // +0x33: the shape type the body's shape was made for
     u8 layerApplied_ = 0;    // +0x31: the layer its group was last set for
 
     // +0x68: the data 0x75E6E0 last fitted the shape to (the centre, the min or radius, the max)
-    std::array<f32, 9> placed_{};
+    std::array<f32, kPlacedFloats> placed_{};
     Gear::Mat4 followed_ = Gear::Mat4::identity();  // +0x11C: the block the body was last carried to
 };
 

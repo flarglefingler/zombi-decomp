@@ -6,11 +6,12 @@
 #include "Resource/ResourceContainer.h"
 #include "Abi/Handles.h"
 
-// Zone (header): World.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   Zone.h                            (no class of its own)
-//   ZoneWorld.h                       World
+// ZDE zones (object component class 19): the zone file and its tests, and the zones' overlap queries. In this order:
+//   Zone   a .zde file read into a sphere or a box, its point tests, its centre and size (Zone.cpp), and the random
+//          point of the shape (ZonePoint.cpp: its own file, built with -ffp-contract=off)
+//   World  the overlap queries ZDE_OverlapSnPBv* answer from the physics library's pairs (Zone.cpp)
+// Was: zone.h / zone.cpp (the zone), world.h / world.cpp (the overlap queries).
+// Specified by docs/formats/physics.md 3.3 and A.4, docs/formats/motion.md 4.8.
 
 namespace LyN::Zones {
 
@@ -32,9 +33,29 @@ namespace LyN::Zones {
 constexpr u32 kComponent = 19;
 
 struct Zone {
-    u32 headerFlags = 5;  // the modifier header's mu32_Flags: bit 0 applied from the load, bit 2 rendered (0x63EBC0)
-    u8 layer = 1;  // +0x30: the lowest set bit of the bitfield's low byte (above 4: 1)
-    u8 shape = 0xFF;  // +0x32: 0 sphere, 1..3 box (0x75DBD0)
+    // The shape ids (+0x32, 0x75DBD0): a sphere, or one of three boxes that differ in the block the owner's matrix
+    // gives them (randomPoint). kShapeCount is the first id that is no shape
+    static constexpr u8 kShapeSphere = 0;
+    static constexpr u8 kShapeBox = 1;
+    static constexpr u8 kShapeBoxAtPosition = 2;  // the owner's position without its rotation (0x775500)
+    static constexpr u8 kShapeBoxIdentity = 3;    // the block the zone's constructor makes: the identity (0x75C8A0)
+    static constexpr u8 kShapeCount = 4;
+    static constexpr u8 kNoShape = 0xFF;          // before the file sets it
+
+    // The layer (+0x30): the lowest set bit of the bitfield's low byte, above kLayerLast the default
+    static constexpr u8 kLayerDefault = 1;
+    static constexpr u8 kLayerLast = 4;
+
+    // +0x34's bit 1: the object's scale is not applied [I]
+    static constexpr u8 kFlagScaleNotApplied = 1;
+
+    // The modifier header's flags before the file sets them (headerFlags)
+    static constexpr u32 kHeaderFlagsDefault = 5;
+
+    u32 headerFlags = kHeaderFlagsDefault;  // the modifier header's mu32_Flags: bit 0 applied from the load, bit 2
+                                            // rendered (0x63EBC0)
+    u8 layer = kLayerDefault;               // +0x30: the lowest set bit of the bitfield's low byte (above 4: 1)
+    u8 shape = kNoShape;                    // +0x32: 0 sphere, 1..3 box (0x75DBD0)
     u8 flags = 1;  // +0x34: 1 the object's scale not applied [I], 2 disabled, 8 applied (active)
     u8 byte35 = 1;  // +0x35 (version 4 and up)
     u32 designFlags = 0;  // +0x3C m_designFlagsInit, the custom bits' start (+0x38)
@@ -54,11 +75,11 @@ struct Zone {
     // taken as inclusive.
     bool contains(const Gear::Mat4& objectWorld, Gear::Vec3 point) const;
 
-    // 0x775940: a point of the zone in the world for three draws of [0, 1) (physics/zde/zone_point.cpp): a sphere's
+    // 0x775940: a point of the zone in the world for three draws of [0, 1) (Zones/ZonePoint.cpp): a sphere's
     // by angles and a fraction of its radius, a box's between its two corners, through the object's matrix. The sound
     // kits' localizer mode 1 places a sound at one (0x6E0D70).
     Gear::Vec3 randomPoint(const Gear::Mat4& objectWorld, Gear::Vec3 draw) const;
-    Gear::Vec3 randomPoint(const LyN::Math::TrMatrix& block,
+    Gear::Vec3 randomPoint(const LyN::Math::TrMatrix& transform,
                            Gear::Vec3 draw) const;  // from the object's transform block
 
     // ZDE_GlobalPosGet (0x75CFA0): the shape's centre (0x75D090: t_Center for both shapes) through
@@ -73,10 +94,6 @@ struct Zone {
 // Reads a .zde (0x80B220). Throws core::LoadError.
 Zone parse(const LyN::Resource::Resource& resource);
 
-}  // namespace LyN::Zones
-
-namespace LyN::Zones {
-
 // The zones' overlap queries (ZDE_OverlapSnPBv*, 0x7752E0): the pairs the physics library's step made for
 // the zone's body in "Physics Zde World" (docs/formats/physics.md 3.3). Each zone is an entity of its own
 // there (Zones/ZoneModifier.h); the step after the frame's object pass pairs the keyframed phantom bodies by their
@@ -86,25 +103,25 @@ namespace LyN::Zones {
 class World {
 public:
     // 0x7752E0 (ZDE_OverlapSnPBvBvGetAllObj's, without the point test or the modifiers' list): the
-    // objects whose bodies `zone`'s body is paired with, each once, at most `max` (none when the
+    // objects whose bodies `zone`'s body is paired with, each once, at most `maxCount` (none when the
     // zone isn't active), of an active object (0x602FE0: [I] control flag 0x400 and not 0x20000000,
     // deviations.md #5) that passes the world's object and modifier filters (World/WorldNatives.h)
-    static size_t overlapObjects(const Modifier& zone, OBJ** out, size_t max);
+    static size_t overlapObjects(const Modifier& zone, OBJ** out, size_t maxCount);
 
     // 0x7752E0 with its point test (ZDE_OverlapSnPBvPosGetAllObj's): the same objects, only those whose
     // position (the transform's translation, +0x74 +0x80) the zone's shape holds (its body vt+0x94)
-    static size_t overlapObjectsAt(const Modifier& zone, OBJ** out, size_t max);
+    static size_t overlapObjectsAt(const Modifier& zone, OBJ** out, size_t maxCount);
 
     // 0x7752E0 with its last argument set (ZDE_OverlapSnPBvBvGetAllMdf's): the same pairs, each
     // paired zone modifier once (the pair's vt+0x20) rather than its object
-    static size_t overlapModifiers(const Modifier& zone, MDF** out, size_t max);
+    static size_t overlapModifiers(const Modifier& zone, MDF** out, size_t maxCount);
 
 private:
     // 0x7752E0's walk: each of the zone body's overlap reports (+0x6C, count +0x70) but those of state 3 (the
-    // other body was deactivated) whose object passes the tests, in the reports' order; `f` returns false
+    // other body was deactivated) whose object passes the tests, in the reports' order; `visit` returns false
     // to stop
     template <typename F>
-    static void pairs(const Modifier& zone, F f);
+    static void pairs(const Modifier& zone, F visit);
 };
 
 }  // namespace LyN::Zones

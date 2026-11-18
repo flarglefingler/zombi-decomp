@@ -1102,10 +1102,10 @@ engine/src/lyn/wor/natives.h,engine/src/LyN/World/WorldNatives.h,move,,LyN::Worl
 engine/src/lyn/wor/object_lists.cpp,engine/src/LyN/World/ObjectLists.cpp,move,,LyN::World,
 engine/src/lyn/wor/object_lists.h,engine/src/LyN/World/ObjectLists.h,move,,LyN::World,
 engine/src/lyn/wor/objects.cpp,engine/src/LyN/World/Objects.cpp,move,,LyN::World,"1,906 lines, one class `Objects`; parts by what the member functions do: part 1/5, construction, reading, templates, assets (lines 1 to 553)"
-engine/src/lyn/wor/objects.cpp,engine/src/LyN/World/ObjectsLevel.cpp,split,,LyN::World,"part 2/5, level load and init steps (554 to 775)"
-engine/src/lyn/wor/objects.cpp,engine/src/LyN/World/ObjectsRegistry.cpp,split,,LyN::World,"part 3/5, taking objects in and the lists (776 to 1074)"
-engine/src/lyn/wor/objects.cpp,engine/src/LyN/World/ObjectsModifiers.cpp,split,,LyN::World,"part 4/5, the world modifiers, pause, frame end (1075 to 1419)"
-engine/src/lyn/wor/objects.cpp,engine/src/LyN/World/ObjectsPass.cpp,split,,LyN::World,"part 5/5, the object pass, references, visual items (1420 to the end)"
+engine/src/LyN/World/ObjectsLevel.cpp,engine/src/LyN/World/ObjectsLevel.cpp,move,,LyN::World,"split off the old objects source in wave 5.6a: part 2/5, level load and init steps (554 to 775)"
+engine/src/LyN/World/ObjectsRegistry.cpp,engine/src/LyN/World/ObjectsRegistry.cpp,move,,LyN::World,"split off the old objects source in wave 5.6a: part 3/5, taking objects in and the lists (776 to 1074)"
+engine/src/LyN/World/ObjectsModifiers.cpp,engine/src/LyN/World/ObjectsModifiers.cpp,move,,LyN::World,"split off the old objects source in wave 5.6a: part 4/5, the world modifiers, pause, frame end (1075 to 1419)"
+engine/src/LyN/World/ObjectsPass.cpp,engine/src/LyN/World/ObjectsPass.cpp,move,,LyN::World,"split off the old objects source in wave 5.6a: part 5/5, the object pass, references, visual items (1420 to the end)"
 engine/src/lyn/wor/objects.h,engine/src/LyN/World/Objects.h,move,,LyN::World,
 engine/src/lyn/wor/objects_check.cpp,engine/src/LyN/World/ObjectLists.cpp,move,,LyN::World,merged in wave 5 (merge 2/2)
 engine/src/lyn/wor/objects_check.h,engine/src/LyN/World/ObjectLists.h,move,,LyN::World,merged in wave 5 (merge 2/2)

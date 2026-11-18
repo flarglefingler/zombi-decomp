@@ -13,16 +13,25 @@
 #include "Script/Evaluator.h"
 #include "Script/Format.h"
 
-// ScriptRuntime (header): TickResult, Runtime, RuleStates.
-// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   ScriptRuntime.h                   TickResult, Runtime
-//   RuleStates.h                      RuleStates
-//   Program.h                         (no class of its own)
+// ScriptRuntime (header): the execution state of one SCR instance and the program it runs. In this order:
+//   RuleStates   the per-rule records (flags, wait timer, resume word) a model's rules run with
+//   TickResult   what one frame of the runtime reports back
+//   Runtime      the five function tracks and the rules, ticked once per frame
+//   Program      the immutable code and instance data the 0x6F0210 loader attaches to a model
+// Was: ScriptRuntime.h, RuleStates.h, Program.h.
+// Specified by docs/gameplay/flow/scripts.md (the SCR runtime: rules, tracks, the reinit) and docs/engine.md.
 
 namespace LyN::Script {
 
 struct Program;
+
+}  // namespace LyN::Script
+
+namespace LyN::BigFile {
+class Library;
+}
+
+namespace LyN::Script {
 
 // The 0x1C-byte records at SCR modifier +0x110, with host pointers replaced by Rule*.
 // 0x6178A0 initializes them; 0x63A560 restarts one after its input or execution ends.
@@ -84,6 +93,9 @@ public:
     void changeCurrentTrack(u32 functionKey) override;
 
 private:
+    // The function tracks of one SCR instance: 0x6178A0 resets five.
+    static constexpr size_t kTrackCount = 5;
+
     struct Track {
         u32 key = 0;
         size_t resumeWord = 0;
@@ -105,21 +117,13 @@ private:
     std::vector<u8> globals_;
     RuleStates rules_;
     std::vector<std::unique_ptr<Evaluator>> ruleEvaluators_;
-    std::array<Track, 5> tracks_;
-    size_t currentTrack_ = 5;
+    std::array<Track, kTrackCount> tracks_;
+    size_t currentTrack_ = kTrackCount;
     std::function<bool(u16)> sectionInactive_;
 };
 
-}  // namespace LyN::Script
-
-namespace LyN::BigFile {
-class Library;
-}
-
 // A model and every code resource the original 0x6F0210 loader attaches to it.
 // This is immutable code and serialized instance data; execution state belongs to the modifier.
-namespace LyN::Script {
-
 struct Program {
     u32 instanceKey = 0;
     Instance instance;
