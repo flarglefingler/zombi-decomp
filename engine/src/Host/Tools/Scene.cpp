@@ -19,7 +19,6 @@
 #include <utility>
 #include <vector>
 
-#include "Gear/Logging/Fatal.h"
 #include "Gear/Logging/Log.h"
 #include "K3D/ObjectVolume.h"
 #include "K3D/Scene.h"

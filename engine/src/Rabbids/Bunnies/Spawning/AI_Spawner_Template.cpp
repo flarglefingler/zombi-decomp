@@ -2,8 +2,7 @@
 
 #include <cstring>
 
-#include "Abi/SLibAi.h"
-#include "Abi/SnkInterface.h"
+#include "Abi/SoundInterfaces.h"
 #include "Rabbids/Managers/AIManager.h"
 #include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Puppet/Outfits/CharactersCyclingManager.h"

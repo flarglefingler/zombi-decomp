@@ -8,13 +8,13 @@
 #include "Gear/Math/Math.h"
 #include "K3D/Visual/Visual.h"
 #include "Resource/ResourceContainer.h"
-#include "Abi/SnfInterface.h"
+#include "Abi/SoundInterfaces.h"
 
 // Sound fields: the .snf resource and the engine's interface to the gamecode (the doors).
 //   SoundField (parseSoundField)  a sound field resource: two layers of named areas (rooms) and binds
 //                                 (doors), the area mesh they are cut from and the banks they play.
 //   BindTreeNode, PerimeterRecord the bind-space tree and the position memory of a perimeter shape.
-//   SnfInterface                  the engine's snf::Interface (Abi/SnfInterface.h) the gamecode's doors call.
+//   SnfInterface                  the engine's snf::Interface (Abi/SoundInterfaces.h) the gamecode's doors call.
 // The run-time state of a loaded field is in FieldRuntime.h (it needs SoundWorld.h, which includes this file).
 // Was: Field.h / Field.cpp (the resource, its binds and its parser), GlobalSnf.cpp (the global field manager),
 // SnfInterface.h / SnfInterface.cpp (the engine's snf::Interface).
@@ -118,7 +118,7 @@ struct SoundField {
 
 SoundField parseSoundField(const LyN::Resource::Resource& resource);  // throws core::LoadError
 
-// The engine's snf::Interface (Abi/SnfInterface.h; the exe's object at vtable 0xC90010): the binds
+// The engine's snf::Interface (Abi/SoundInterfaces.h; the exe's object at vtable 0xC90010): the binds
 // of the level's sound fields, which the gamecode's doors open and close. The fields run in the
 // sound world (Sound/SoundWorld.h), built from the scene; a run-time object's sound field modifier (class
 // 23, kept in its list by wor::Objects) stands for the field of the scene's object of the same key.

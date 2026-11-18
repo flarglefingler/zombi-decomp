@@ -15,7 +15,7 @@
 #include "Gear/Logging/Log.h"
 #include "Events/EventModifier.h"
 #include "Gear/Logging/Trace.h"
-#include "Gear/Bytes.h"
+#include "Gear/Types.h"
 #include "Objects/GameObject.h"
 #include "Script/Registry.h"
 #include "Script/Evaluator.h"

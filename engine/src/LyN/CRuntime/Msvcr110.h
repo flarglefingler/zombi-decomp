@@ -3,7 +3,7 @@
 #include <cstddef>
 
 #include "Abi/Msvcr110.h"
-#include "Gear/Math/CrtRand.h"
+#include "Gear/Math/Random.h"
 #include "Gear/Types.h"
 
 // The C runtime the exe imports from MSVCR110.dll, as the engine's own code:

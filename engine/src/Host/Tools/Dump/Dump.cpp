@@ -72,7 +72,6 @@
 #include "BigFile/Archive.h"
 #include "Dynamics/Dyn.h"
 #include "Gear/Logging/DebugSwitches.h"
-#include "Gear/Logging/Fatal.h"
 #include "Gear/Logging/Log.h"
 #include "K3D/LightModifier.h"
 #include "K3D/Lights.h"

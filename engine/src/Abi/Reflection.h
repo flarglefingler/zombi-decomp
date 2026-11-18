@@ -1,10 +1,74 @@
 #pragma once
 
 #include <memory>
+#include <string>
+#include <vector>
+#include <array>
+#include <cstddef>
 
 #include "Abi/AiModel.h"
-#include "Abi/ReflectionIdentifiable.h"
 #include "Gear/Types.h"
+
+// Reflection (header): Reference, Resource, MethodParams, TriggerStock, Method, ClassRegistratorInterface, FieldDescriptor, RecordDescriptor, IdentifiableServicesInterface, Node.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   Reflection.h                       Reference, Resource, MethodParams, TriggerStock, Method, ClassRegistratorInterface
+//   ReflectionIdentifiable.h           FieldDescriptor, RecordDescriptor, IdentifiableServicesInterface
+//   ReflectionValue.h                  Node
+
+namespace reflx {
+
+// One node of a file's KUHC tree.
+struct Node {
+    u32 hash = 0;
+    u8 type = 0;   // 0x00 bool, 0x02 u8, 0x05 i32, 0x06 u32, 0x10 f32, 0x20 struct, 0x28 object key,
+                   // 0x30 / 0x48 vec3, 0x31 curve key, 0x33 / 0x34 string, 0x35 vec4
+    u16 attributes = 0x20;  // descriptor bits 16..31 (field mask at bit 21)
+    u8 flags = 0;  // 0x04 a field, 0x08 a root class, 0x10 an array
+    size_t offset = 0;             // a value's byte offset in section 1 (keys resolve through the references)
+    std::vector<u8> value;         // a value's bytes
+    std::vector<Node> children;    // a struct's fields and base classes, or an array's struct elements
+    std::vector<size_t> elements;  // an array's packed elements: their offsets in section 1
+    size_t elementSize = 0;
+    std::array<u8, 13> arrayHeader{};  // preserve the shipped array's writer header
+
+    bool isStruct() const { return type == 0x20 && !(flags & 0x10); }
+    bool isArray() const { return (flags & 0x10) != 0; }
+
+    // A base class: a struct that isn't a field (the class's own node nests its bases first).
+    bool isBaseClass() const { return isStruct() && !(flags & 0x04); }
+};
+
+// The registered field at class+4 (0xBB34A0). Storage is native; the descriptor
+// retains the PC type/kind/mask, nested class and fixed array dimensions.
+struct FieldDescriptor {
+    std::string name;
+    u32 hash = 0;
+    u32 type = 0;
+    u32 classHash = 0;
+    u32 fixedCount = 0;
+};
+
+using RecordConstructor = void (*)(Node&);
+
+struct RecordDescriptor {
+    std::string name;
+    u32 hash = 0;
+    std::vector<FieldDescriptor> fields;  // registration order; writer walks it backwards
+    RecordConstructor construct = nullptr;
+};
+
+// 0xBB1080, vtable 0xD14E6C. The DLL registers records with ClassRegistrator,
+// then asks this engine interface to serialize them (DLL 0x101B7820).
+class IdentifiableServicesInterface {
+public:
+    virtual Node construct(u32 classHash) const = 0;
+    virtual std::vector<u8> write(const Node& value, u32 classHash, u32 kind, u8 mask) const = 0;
+    virtual void read(const std::vector<u8>& stream, Node& value, u8 mask) const = 0;
+
+protected:
+    ~IdentifiableServicesInterface() = default;
+};
 
 // Reflection across the engine / gamecode boundary (docs/formats/reflection.md).
 //
@@ -15,8 +79,6 @@
 // (curves, objects) as it goes. Here the gamecode reads the values with its own reader
 // (src/Rabbids/Reflection, [I]; docs/deviations.md): the engine loads the two files and hands over their
 // data sections and reference tables.
-namespace reflx {
-
 // One entry of a resource's reference table (the container's section 2): the key, its flags
 // (0x10000000: resolved through the data, see Resource::keyAt) and its role (the byte offset of
 // the key in the data section).

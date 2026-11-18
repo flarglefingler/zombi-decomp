@@ -12,7 +12,7 @@
 #include "Gear/Logging/Log.h"
 #include "Sound/SLib/Resources/Set.h"
 #include "Resource/ResourceContainer.h"
-#include "Gear/Bytes.h"
+#include "Gear/Types.h"
 
 namespace LyN::Texts {
 namespace {

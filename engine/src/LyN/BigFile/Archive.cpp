@@ -9,7 +9,7 @@
 
 #include "BigFile/ChunkCache.h"
 #include "BigFile/Lzo.h"
-#include "Gear/Bytes.h"
+#include "Gear/Types.h"
 #include "Gear/Logging/Log.h"
 
 // The archive code of the engine: Archive reads a .bfz's file table and chunk table and returns files (whole or in

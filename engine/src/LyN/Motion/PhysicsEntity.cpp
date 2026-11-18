@@ -19,7 +19,7 @@
 #include "Motion/MotionSetup/MotionBody.h"
 #include "Motion/PhysicsWorld.h"
 #include "Motion/PhysicsBody.h"
-#include "Gear/Logging/NanTrace.h"
+#include "Gear/Logging/Log.h"
 #include "MotionLibrary/Shapes/Shapes.h"
 #include "Motion/HitSurface.h"
 #include "CRuntime/Msvcr110.h"

@@ -2,8 +2,7 @@
 
 #include <span>
 
-#include "Abi/ReflectionIdentifiable.h"
-#include "Abi/ReflectionValue.h"
+#include "Abi/Reflection.h"
 
 // The engine's IdentifiableServices (0xBB1080, vtable 0xD14E6C): the reflection service the gamecode's save and
 // settings classes go through. It builds a default node tree for a registered record (construct), writes a node

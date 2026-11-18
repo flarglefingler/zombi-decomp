@@ -9,7 +9,7 @@
 #include "K3D/MaterialAnimation/MaterialAnimation.h"
 #include "Objects/GameObject.h"
 #include "Skeleton/SkeletonModifier.h"
-#include "Gear/InlineVec.h"
+#include "Gear/Types.h"
 #include "Tables/TableModifier.h"
 #include "World/Objects.h"
 #include "Script/Registry.h"

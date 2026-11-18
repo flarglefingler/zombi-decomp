@@ -6,7 +6,7 @@
 #include <vector>
 
 #include "Abi/Reflection.h"
-#include "Abi/SnkInterface.h"
+#include "Abi/SoundInterfaces.h"
 #include "BigFile/Archive.h"
 #include "Gear/Math/Math.h"
 #include "K3D/Visibility.h"
@@ -143,7 +143,7 @@ private:
     std::vector<const SnkBank*> merged_;
 };
 
-// The engine's snk::Interface (Abi/SnkInterface.h; the exe's snk::Implementation): the banks of a
+// The engine's snk::Interface (Abi/SoundInterfaces.h; the exe's snk::Implementation): the banks of a
 // run-time object's sound kits (Sound/SnkKitModifier.h), loaded through the sound system.
 class SnkInterface final : public snk::Interface {
 public:

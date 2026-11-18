@@ -4,7 +4,6 @@
 #include <string>
 #include <vector>
 
-#include "Gear/Bytes.h"
 #include "Gear/Types.h"
 
 // The container every resource file uses: 0x20-byte header, section 1 (data),

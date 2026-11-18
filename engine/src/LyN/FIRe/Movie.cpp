@@ -4,7 +4,7 @@
 #include <cstdlib>
 #include <cmath>
 
-#include "Gear/Bytes.h"
+#include "Gear/Types.h"
 #include "Gear/Logging/Log.h"
 #include "Resource/ResourceContainer.h"
 #include "FIRe/ActionScript/StageObject.h"

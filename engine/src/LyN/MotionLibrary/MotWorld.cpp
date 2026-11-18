@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-#include "Gear/Logging/NanTrace.h"
+#include "Gear/Logging/Log.h"
 #include "MotionLibrary/Body.h"
 #include "MotionLibrary/Queries/Sweeps.h"
 #include "MotionLibrary/Joints/Constraint.h"

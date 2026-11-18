@@ -8,7 +8,7 @@
 #include "Gear/Math/Math.h"
 #include "Objects/ObjectModifier.h"
 #include "Sound/SLib/System/SLibSystem.h"
-#include "Abi/SnlInterface.h"
+#include "Abi/SoundInterfaces.h"
 #include "Gear/Types.h"
 #include "Resource/ResourceContainer.h"
 
@@ -216,7 +216,7 @@ private:
     Gear::Vec3 position_;                    // +0xB8
 };
 
-// The engine's snl::Interface (Abi/SnlInterface.h; the exe's snl::Implementation, vtable
+// The engine's snl::Interface (Abi/SoundInterfaces.h; the exe's snl::Implementation, vtable
 // 0xC8FFA4): the music's SNL modifier (Sound/SnlModifier.h) behind the handle. A handle that isn't
 // an SNL modifier does nothing (the original would read another modifier's memory).
 class SnlInterface final : public snl::Interface {

@@ -27,9 +27,8 @@
 #include <unordered_set>
 #include <vector>
 
-#include "Gear/Logging/Fatal.h"
-#include "BigFile/Archive.h"
 #include "Gear/Logging/Log.h"
+#include "BigFile/Archive.h"
 #include "AiNative/Engine.h"
 #include "EdgeAnimation/AnimationTrackList.h"
 #include "Bink/Binkw32.h"

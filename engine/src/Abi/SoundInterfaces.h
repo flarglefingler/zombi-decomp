@@ -1,6 +1,17 @@
 #pragma once
 
 #include "Abi/Handles.h"
+#include "Gear/Math/Math.h"
+
+// SoundInterfaces (header): ai, Interface, Interface, Interface.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   SLibAi.h                           ai
+//   SnfInterface.h                     Interface
+//   SnkInterface.h                     Interface
+//   SnlInterface.h                     Interface
+
+namespace slib {
 
 // slib::ai: SLib's interface for the gamecode (the name the DLL asks the registry for, string
 // 0x10319F14; the exe's slib::ai_Implementation, vtable 0xD20FB0, kept in DAT_00DF81FC; the DLL
@@ -8,8 +19,6 @@
 // 0x1003A4C0) and sets switch variables and instance parameters; the SND_* natives go through it
 // too. Slots are the original's; the names are ours because the methods' own aren't known. docs/formats/
 // sound.md, The gamecode's interface.
-namespace slib {
-
 class ai {
 public:
     // vt+0x14 (0xC32280): every instance of SLib's four lists that plays the sound (its +8's id) and
@@ -96,3 +105,98 @@ protected:
 };
 
 }  // namespace slib
+
+namespace snf {
+
+// snf::Interface: the sound fields' interface (the name the DLL asks the registry for, string
+// 0x1031A148; the exe's object has the vtable 0xC90010; the DLL keeps it in 0x1039A120). A field is
+// the object's sound field modifier (component class 23, .snf: OBJ_MDFGet(object, 0x17, 0)); its
+// layers are 0 (the ambience) and 1 (the mix); a bind is a door between two of a layer's areas, by
+// its UID (0x8000xxxx). Slots are the original's; the names are ours because the methods' own aren't known.
+// docs/formats/sound.md, Sound fields; docs/gpe/doors.md 9.2.
+class Interface {
+public:
+    // vt+0xC (0x6E5AB0 -> 0x6DDBA0): the UID of the current area, or -1.
+    virtual i32 areaCurrentGet(MDF* field, u32 layer) = 0;
+
+    // vt+0x14 (0x6E5AF0 -> 0x6DDBE0): the UIDs of the four area slots in a layer in state 2 or 3 (−1 for an
+    // empty one: the two sides of the bind, and the two of a second bind beside it), and how many hold one.
+    virtual i32 bindAreasGet(MDF* field, u32 layer, i32 (&areas)[4]) = 0;
+
+    // vt+0x10 (0x6E5AD0 -> 0x6DDCB0): the UID of the bind the listener is in on the layer, −1 when
+    // it's in none (or the layer is past 1).
+    virtual i32 bindCurrentGet(MDF* field, u32 layer) = 0;
+
+    // vt+0x18 (0x6E5B10 -> 0x6DDD10): the layer's progression through that bind (+0x58: 0 on its
+    // first side, 1 on its second), 0 for a layer past 1.
+    virtual f32 progressionGet(MDF* field, u32 layer) = 0;
+
+    // vt+0x1C (0x6E5B90 -> 0x771DF0, 0x779A90): the open level of the layer's bind of that UID (its
+    // shape's +0x60, clamped to 0..1), which steepens the cross-fade through it (0x84C080).
+    virtual void bindOpenSet(MDF* field, u32 layer, i32 bind, f32 level) = 0;
+
+    // vt+0x24 (0x6E59C0 -> 0x6DD800): the UID of the layer's area under the world point: the ray down from
+    // it (the field's +0x290 deep, the one the listener's area uses, 0x6DD790) onto the field's area
+    // mesh, the layer's UID of the triangle hit (0x511E00, & 0xFFFF); −1 when it hits none. The sound
+    // manager's weapon switch asks it at the gun (0x102A46C0).
+    virtual i32 areaFind(MDF* field, u32 layer, const Gear::Vec3* point) = 0;
+
+    // vt+0x28 (0x6E5A80 -> 0x6DD8F0): the UID of the layer's first bind, in its sorted order, whose
+    // shape holds the world point, at most `height` above its box (0x6DE010); −1 for none.
+    virtual i32 bindFind(MDF* field, u32 layer, const Gear::Vec3* point, f32 height) = 0;
+
+protected:
+    ~Interface() = default;
+};
+
+}  // namespace snf
+
+namespace snk {
+
+// snk::Interface: the sound kits' interface (the name the DLL asks the registry for, string
+// 0x1031A138; the exe's snk::Implementation, kept in DAT_00DAC938; the DLL keeps it in
+// 0x1039A11C). Slots are the original's; the names are ours because the methods' own aren't known.
+class Interface {
+public:
+    // vt+0x10 (0x6E5C40): a sound kit modifier's bank of that index (the kit's +0x3C[i] of +0x38),
+    // null past the last.
+    virtual const SnkBank* kitBankGet(MDF* kit, u32 bank) = 0;
+
+    // [I] The kit's bank of that index replaced by a merged one (slib::ai::bankMerge): the exe's merge
+    // changes the kit's own bank in place, so it has no such call
+    virtual void kitBankSet(MDF* kit, u32 bank, const SnkBank* merged) = 0;
+
+protected:
+    ~Interface() = default;
+};
+
+}  // namespace snk
+
+namespace snl {
+
+// snl::Interface: the music's interface (the name the DLL asks the registry for; the exe's
+// snl::Implementation, made by 0x60A2F0, vtable 0xC8FFA4, kept in DAT_00DAC930; the DLL keeps it in
+// 0x1039A124). The music is an object's SNL modifier (component class 0x29, .snl: OBJ_MDFGetByID
+// (object, 0x29, 0)), _kit_interne's Mng_Music.obj's; an entry is asked for by its name, the music
+// id. Slots are the original's; the names are ours because the methods' own aren't known (the SNL's natives'
+// are SNL_Start, SNL_Stop, SNL_StatusGet, SNL_PosSet). docs/formats/sound.md, Music.
+class Interface {
+public:
+    // vt+0xC (0x6E5920 -> 0x778D20, SNL::i_StartRq): the entry of that name started, or changed to;
+    // true when an instance started
+    virtual bool start(MDF* snl, u32 name) = 0;
+
+    // vt+0x10 (0x6E5960 -> 0x779090, SNL::i_StopRq): everything stopped
+    virtual void stop(MDF* snl) = 0;
+
+    // vt+0x14 (0x6E58F0, SNL::i_GetStatus): 1 while it has a current or a next sound, else 0
+    virtual i32 statusGet(MDF* snl) = 0;
+
+    // vt+0x18 (0x6E5980 -> 0x762DC0, SNL::SetSoundPosition): the position its sounds play at
+    virtual void posSet(MDF* snl, const Gear::Vec3* position) = 0;
+
+protected:
+    ~Interface() = default;
+};
+
+}  // namespace snl

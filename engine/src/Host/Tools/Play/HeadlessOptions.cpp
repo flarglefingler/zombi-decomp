@@ -16,7 +16,7 @@
 #include <utility>
 #include <vector>
 
-#include "Gear/Math/CrtRand.h"
+#include "Gear/Math/Random.h"
 #include "BigFile/Archive.h"
 #include "World/WorldGroup.h"
 
@@ -730,7 +730,7 @@ int HeadlessOptions::parse(int argc, char** argv, const LyN::BigFile::Library& l
             aimSnapGolden = value();
         } else if (option == "--crt-rand") {
             // The first N draws of the game thread's C runtime rand() the gamecode shares with the
-            // engine (Gear/Math/CrtRand.h; tools/check_crt_rand.py), then exit
+            // engine (Gear/Math/Random.h; tools/check_crt_rand.py), then exit
             const int count = std::atoi(value().c_str());
 
             for (int draw = 0; draw < count; draw++) {

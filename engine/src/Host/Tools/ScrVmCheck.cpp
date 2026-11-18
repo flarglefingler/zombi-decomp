@@ -28,7 +28,7 @@
 #include "AiNative/Engine.h"
 #include "BigFile/Archive.h"
 #include "Events/TrackList.h"
-#include "Gear/Logging/Fatal.h"
+#include "Gear/Logging/Log.h"
 #include "K3D/EffectModifier.h"
 #include "K3D/MaterialAnimation/MaterialAnimation.h"
 #include "K3D/Visibility.h"

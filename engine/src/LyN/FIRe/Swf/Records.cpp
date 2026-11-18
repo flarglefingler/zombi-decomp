@@ -1,6 +1,6 @@
 #include "FIRe/Swf/Records.h"
 
-#include "Gear/Bytes.h"
+#include "Gear/Types.h"
 
 // The SWF records FIRe's movies are made of (source): the bit and byte readers, RECT, MATRIX and CXFORM, the colour
 // transform product, and the DefineEditText (37) and PlaceObject2 / PlaceObject3 (26 / 70) tag parsers.

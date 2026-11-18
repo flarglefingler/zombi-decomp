@@ -1,6 +1,6 @@
 #include "Script/Format.h"
 
-#include "Gear/Bytes.h"
+#include "Gear/Types.h"
 
 // Format (source): the readers of the SCR resource graph (Format.h). First the shared variable table, then one reader
 // per file kind: the .eru rule list, the .mdl model, the SCR instance, the .efg/.efl procedure list and the .efc

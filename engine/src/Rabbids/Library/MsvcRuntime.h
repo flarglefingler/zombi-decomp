@@ -72,7 +72,7 @@ inline i32 randomRange(i32 a, i32 b) {
 // rand(), the C runtime's (imported from MSVCR110.DLL like the exe's, its state the calling thread's):
 // holdrand × 214013 + 2531011, bits 16..30, from the engine's one game-thread state, so the exe's
 // draws before the DLL's (the post chain's table, 0x520DF0: 0x24C2 words at the start) count
-// (Gear/Math/CrtRand.h, Abi/Msvcr110.h, docs/deviations.md T335)
+// (Gear/Math/Random.h, Abi/Msvcr110.h, docs/deviations.md T335)
 struct CrtRand {
     i32 next() { return g_msvcr110_Interface->rand(); }
 };

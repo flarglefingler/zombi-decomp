@@ -3,7 +3,7 @@
 #include <cstring>
 #include <fstream>
 
-#include "Gear/Bytes.h"
+#include "Gear/Types.h"
 #include "Gear/Logging/Log.h"
 
 // Wave: the .son header parser, the SoundHeaders.bin loader and the .smp multi-player, .sva switch-variable and .snk

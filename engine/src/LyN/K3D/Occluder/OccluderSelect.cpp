@@ -9,7 +9,7 @@
 #include <algorithm>
 #include <cmath>
 
-#include "Gear/InlineVec.h"
+#include "Gear/Types.h"
 #include "CRuntime/Msvcr110.h"
 
 namespace LyN::K3D {

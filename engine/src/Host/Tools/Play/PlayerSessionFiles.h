@@ -9,7 +9,7 @@
 #include <vector>
 
 #include "BigFile/Archive.h"
-#include "Gear/Logging/Fatal.h"
+#include "Gear/Logging/Log.h"
 #include "Objects/GameObject.h"
 
 namespace Host::Tools {

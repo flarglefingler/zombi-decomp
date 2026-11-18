@@ -33,8 +33,8 @@ struct MaterialRef {
 // takes as well as the projector manager.
 struct TextureProjectorDesc;
 
-// A sound kit's bank (.snk), as snk::Interface gives it (Abi/SnkInterface.h), and one of its items
-// (a sound set, multi-player... as SLib holds it), as slib::ai gives it (Abi/SLibAi.h). SLib's
+// A sound kit's bank (.snk), as snk::Interface gives it (Abi/SoundInterfaces.h), and one of its items
+// (a sound set, multi-player... as SLib holds it), as slib::ai gives it (Abi/SoundInterfaces.h). SLib's
 // instances are handles (i32, 0 none: an index in the low 9 bits and a check, 0x5C4A50).
 struct SnkBank;
 struct SLibSound;

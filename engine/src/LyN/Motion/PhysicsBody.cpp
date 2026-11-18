@@ -4,7 +4,7 @@
 #include <bit>
 #include <cmath>
 
-#include "Gear/Logging/NanTrace.h"
+#include "Gear/Logging/Log.h"
 #include "CRuntime/Msvcr110.h"
 #include "MotionLibrary/RigidBody.h"
 #include "MotionLibrary/Joints/Constraint.h"

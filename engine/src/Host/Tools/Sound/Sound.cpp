@@ -83,7 +83,6 @@
 #include <sstream>
 #include <string>
 #include <vector>
-#include "Gear/Logging/Fatal.h"
 #include "Gear/Logging/Log.h"
 #include "K3D/Scene.h"
 #include "Sound/SLib/Resources/ChainSource.h"

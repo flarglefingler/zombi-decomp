@@ -9,7 +9,7 @@
 #include "Navigation/Implementation.h"
 #include "Objects/Object.h"
 #include "World/World.h"
-#include "Gear/Math/CrtRand.h"
+#include "Gear/Math/Random.h"
 #include "Objects/GameObject.h"
 #include "Objects/ObjectModifier.h"
 #include "Time/Time.h"
@@ -345,7 +345,7 @@ std::unique_ptr<NmobModifier> NmobModifier::load(const LyN::BigFile::Library& li
 
 std::unique_ptr<LyN::Objects::Modifier> NmobModifier::copy() const {
     // 0x76C630: copied components get a new actor id from CRT rand() (0x76C080), the game thread's
-    // sequence the gamecode's draws share (Gear/Math/CrtRand.h, T335). The creation (0x76CA00, from the
+    // sequence the gamecode's draws share (Gear/Math/Random.h, T335). The creation (0x76CA00, from the
     // loader) draws one too, on the loader thread's own state, and the file's id replaces it.
     Nmob file = file_;
     file.id = u16(Gear::crtRand().next() & kCrtRandMask);

@@ -14,31 +14,31 @@ engine/src/abi/msvcr110.h,engine/src/Abi/Msvcr110.h,move,,(the exe's own: unchan
 engine/src/abi/navigation.h,engine/src/Abi/Navigation.h,move,,(the exe's own: unchanged),
 engine/src/abi/physics.h,engine/src/Abi/Physics.h,move,,(the exe's own: unchanged),
 engine/src/abi/reflx.h,engine/src/Abi/Reflection.h,move,,(the exe's own: unchanged),
-engine/src/abi/reflx_identifiable.h,engine/src/Abi/Reflection.h,merge-into,Reflection,(the exe's own: unchanged),merge 2/3; file=ReflectionIdentifiable.h
-engine/src/abi/reflx_value.h,engine/src/Abi/Reflection.h,merge-into,Reflection,(the exe's own: unchanged),merge 3/3; file=ReflectionValue.h
+engine/src/abi/reflx_identifiable.h,engine/src/Abi/Reflection.h,move,,(the exe's own: unchanged),merged in wave 5 (merge 2/3)
+engine/src/abi/reflx_value.h,engine/src/Abi/Reflection.h,move,,(the exe's own: unchanged),merged in wave 5 (merge 3/3)
 engine/src/abi/savegame.h,engine/src/Abi/SaveGame.h,move,,(the exe's own: unchanged),
-engine/src/abi/slib_ai.h,engine/src/Abi/SoundInterfaces.h,merge-into,SoundInterfaces,(the exe's own: unchanged),merge 1/4; file=SLibAi.h
-engine/src/abi/snf_interface.h,engine/src/Abi/SoundInterfaces.h,merge-into,SoundInterfaces,(the exe's own: unchanged),merge 2/4; file=SnfInterface.h
-engine/src/abi/snk_interface.h,engine/src/Abi/SoundInterfaces.h,merge-into,SoundInterfaces,(the exe's own: unchanged),merge 3/4; file=SnkInterface.h
-engine/src/abi/snl_interface.h,engine/src/Abi/SoundInterfaces.h,merge-into,SoundInterfaces,(the exe's own: unchanged),merge 4/4; file=SnlInterface.h
+engine/src/abi/slib_ai.h,engine/src/Abi/SoundInterfaces.h,move,,(the exe's own: unchanged),merged in wave 5 (merge 1/4)
+engine/src/abi/snf_interface.h,engine/src/Abi/SoundInterfaces.h,move,,(the exe's own: unchanged),merged in wave 5 (merge 2/4)
+engine/src/abi/snk_interface.h,engine/src/Abi/SoundInterfaces.h,move,,(the exe's own: unchanged),merged in wave 5 (merge 3/4)
+engine/src/abi/snl_interface.h,engine/src/Abi/SoundInterfaces.h,move,,(the exe's own: unchanged),merged in wave 5 (merge 4/4)
 engine/src/abi/texts.h,engine/src/Abi/Texts.h,move,,(the exe's own: unchanged),
 engine/src/abi/texture_projector.h,engine/src/Abi/TextureProjector.h,move,,(the exe's own: unchanged),
 engine/src/abi/tools.h,engine/src/Abi/Inspection.h,move,,(the exe's own: unchanged),
-engine/src/gear/bytes.h,engine/src/Gear/Types.h,merge-into,Types,Gear,merge 2/4; file=Bytes.h
-engine/src/gear/crt_rand.h,engine/src/Gear/Math/Random.h,merge-into,Math/Random,Gear,merge 2/2; file=CrtRand.h
+engine/src/gear/bytes.h,engine/src/Gear/Types.h,move,,Gear,merged in wave 5 (merge 2/4)
+engine/src/gear/crt_rand.h,engine/src/Gear/Math/Random.h,move,,Gear,merged in wave 5 (merge 2/2)
 engine/src/gear/debug_switches.cpp,engine/src/Gear/Logging/DebugSwitches.cpp,move,,Gear,
 engine/src/gear/debug_switches.h,engine/src/Gear/Logging/DebugSwitches.h,move,,Gear,
-engine/src/gear/fatal.cpp,engine/src/Gear/Logging/Log.cpp,merge-into,Logging/Log,Gear,merge 2/3; file=Fatal.cpp
-engine/src/gear/fatal.h,engine/src/Gear/Logging/Log.h,merge-into,Logging/Log,Gear,merge 2/3; file=Fatal.h
-engine/src/gear/inline_vec.h,engine/src/Gear/Types.h,merge-into,Types,Gear,merge 3/4; file=InlineVec.h
+engine/src/gear/fatal.cpp,engine/src/Gear/Logging/Log.cpp,move,,Gear,merged in wave 5 (merge 2/3)
+engine/src/gear/fatal.h,engine/src/Gear/Logging/Log.h,move,,Gear,merged in wave 5 (merge 2/3)
+engine/src/gear/inline_vec.h,engine/src/Gear/Types.h,move,,Gear,merged in wave 5 (merge 3/4)
 engine/src/gear/log.cpp,engine/src/Gear/Logging/Log.cpp,move,,Gear,
 engine/src/gear/log.h,engine/src/Gear/Logging/Log.h,move,,Gear,
 engine/src/gear/math.h,engine/src/Gear/Math/Math.h,move,,Gear,
-engine/src/gear/nan_trace.h,engine/src/Gear/Logging/Log.h,merge-into,Logging/Log,Gear,merge 3/3; file=NanTrace.h
+engine/src/gear/nan_trace.h,engine/src/Gear/Logging/Log.h,move,,Gear,merged in wave 5 (merge 3/3)
 engine/src/gear/perf.h,engine/src/Gear/Perf.h,move,,Gear,
 engine/src/gear/random.cpp,engine/src/Gear/Math/Random.cpp,move,,Gear,
 engine/src/gear/random.h,engine/src/Gear/Math/Random.h,move,,Gear,
-engine/src/gear/thread_qos.h,engine/src/Gear/Types.h,merge-into,Types,Gear,merge 4/4; file=ThreadQos.h
+engine/src/gear/thread_qos.h,engine/src/Gear/Types.h,move,,Gear,merged in wave 5 (merge 4/4)
 engine/src/gear/types.h,engine/src/Gear/Types.h,move,,Gear,
 engine/src/host/app/Info.plist.in,engine/src/Host/Platform/MacOS/Info.plist.in,move,,Host::Platform,wave 6a: the .app bundle is macOS packaging: it goes with the OS folder
 engine/src/host/app/app_icon.cmake,engine/src/Host/Platform/MacOS/AppIcon.cmake,move,,Host::Platform,wave 6a: a cmake -P script that runs sips and iconutil (macOS); it is not merged with the others

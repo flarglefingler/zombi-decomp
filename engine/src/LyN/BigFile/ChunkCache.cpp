@@ -6,7 +6,7 @@
 #include <thread>
 
 #include "Gear/Logging/DebugSwitches.h"
-#include "Gear/ThreadQos.h"
+#include "Gear/Types.h"
 
 // The implementation of the chunk cache: the lookup that makes one entry per chunk (the first asker decodes it, the
 // others wait on its future), the decode that publishes the chunk and drops the least recently used ones over the

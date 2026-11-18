@@ -3,7 +3,7 @@
 #include <algorithm>
 
 #include "AiNative/Engine.h"
-#include "Gear/Bytes.h"
+#include "Gear/Types.h"
 #include "Gear/Logging/Log.h"
 
 // IdentifiableServices: the engine's reflection service (construct a default record, write a record's fields
@@ -18,7 +18,7 @@ namespace LyN::Reflection {
 
 namespace {
 
-// Node types (Abi/ReflectionValue.h) and the byte size of each scalar's value.
+// Node types (Abi/Reflection.h) and the byte size of each scalar's value.
 constexpr u8 kTypeBool = 0x00;            // a bool (1 byte)
 constexpr u8 kTypeOneByteScalar = 0x01;   // [I] a one-byte scalar between bool and u8 (untraced), 1 byte
 constexpr u8 kTypeU8 = 0x02;              // a u8 (1 byte)
@@ -28,14 +28,14 @@ constexpr u8 kTypeI32 = 0x05;             // an i32 (4 bytes)
 constexpr u8 kTypeU32 = 0x06;             // a u32 (4 bytes)
 constexpr u8 kTypeF32 = 0x10;             // an f32 (4 bytes)
 constexpr u8 kTypeStruct = 0x20;          // a struct (a record, or an element of a struct array)
-constexpr u8 kTypeObjectKey = 0x27;       // a 4-byte key (Abi/ReflectionValue.h lists the object key as 0x28)
+constexpr u8 kTypeObjectKey = 0x27;       // a 4-byte key (Abi/Reflection.h lists the object key as 0x28)
 constexpr u8 kTypeVec3 = 0x30;            // three f32 (12 bytes)
 constexpr u8 kTypeStringNarrow = 0x33;    // a string of 1-byte units
 constexpr u8 kTypeStringWide = 0x34;      // a string of 2-byte units
 constexpr u8 kTypeVec4 = 0x35;            // four f32 (16 bytes)
 constexpr u32 kFirstNonIntegerType = 7;   // the scalar integer types are the ones below (0xBB1FC0 widens only them)
 
-// A node's flags (Abi/ReflectionValue.h).
+// A node's flags (Abi/Reflection.h).
 constexpr u8 kFlagField = 0x04;    // a field
 constexpr u32 kFlagKindShift = 2;  // writeClass's `kind` (1 a field, 2 a root class) is the flag bit it names
 

@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-#include "Gear/Bytes.h"
+#include "Gear/Types.h"
 #include "Gear/Logging/Log.h"
 
 // The Edge animation reader and evaluator, and the Edge skeleton reader (the runtime's quaternion helpers are inline in

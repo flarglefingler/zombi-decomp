@@ -2,7 +2,6 @@
 
 #include "Gear/Logging/Log.h"
 #include "Math/Matrices.h"
-#include "Gear/Logging/NanTrace.h"
 #include "Objects/GameObject.h"
 #include "Skeleton/SkeletonModifier.h"
 

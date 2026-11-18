@@ -8,10 +8,9 @@
 #include <iterator>
 #include <string_view>
 
-#include "Gear/Bytes.h"
+#include "Gear/Types.h"
 #include "Gear/Logging/DebugSwitches.h"
 #include "Gear/Logging/Log.h"
-#include "Gear/ThreadQos.h"
 
 // SaveImplementation: the save files and the background jobs that run them. The first half is the file layer:
 // the save folder (ZD_SAVE_DIR, else the user's Application Support folder), the 16-byte STMF envelope around

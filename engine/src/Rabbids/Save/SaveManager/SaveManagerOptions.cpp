@@ -31,7 +31,7 @@ namespace Rabbids {
 using namespace save_detail;
 
 namespace {
-// The reflected node's type words and flag bits (reflx::Node::type and ::flags, Abi/ReflectionValue.h)
+// The reflected node's type words and flag bits (reflx::Node::type and ::flags, Abi/Reflection.h)
 constexpr u8 kReflTypeU8 = 2;
 constexpr u8 kReflTypeU32 = 6;
 constexpr u8 kReflFlagArray = 0x10;

@@ -26,7 +26,7 @@
 #include "CollisionObject/COB.h"
 #include "Gear/Logging/DebugSwitches.h"
 #include "Gear/Logging/Log.h"
-#include "Gear/ThreadQos.h"
+#include "Gear/Types.h"
 #include "K3D/WorldVisuals.h"
 #include "World/WorldGroup.h"
 

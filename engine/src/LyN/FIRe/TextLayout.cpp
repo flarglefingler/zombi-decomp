@@ -9,7 +9,7 @@
 #include "FIRe/TextLines.h"
 #include "FIRe/Movie.h"
 #include "FIRe/Swf/Records.h"
-#include "Gear/Bytes.h"
+#include "Gear/Types.h"
 #include "Resource/ResourceContainer.h"
 
 // TextLayout (source): a text field's text laid out as glyph quads (layoutText), the character-pair classes of the
