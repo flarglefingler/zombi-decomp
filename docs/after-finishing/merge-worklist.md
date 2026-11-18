@@ -1222,6 +1222,8 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 Batches (about 50 sources each, cut between groups): **5.8a** (47 sources: `Float`, `Matrices`, `MathNatives`, `Vectors`, `Wml`, `Engine`, ...); **5.8b** (47 sources: `Msvcr110`, `Archive`, `ChunkCache`, `Lzo`, `Binkw32`, `Ffmpeg`, ...); **5.8c** (37 sources: `Perf`, `DebugSwitches`, `Log`, `Random`, `Math`, `AiEngineInterface`, ...).
 
+**Status (5.8a merged, 2026-11-17)**: `Float`, `Matrices`, `Vectors` (`LyN/Math`) and `UniverseConfig`, `LibraryLoading`, `Engine`, `AiNativeModifier` (`LyN/AiNative`) are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.8a"); `Float` went through a temporary name (a case-only target); `Matrices` and `Vectors` are mixed by flag and equal by assembly (the scalar quaternions sit under a `contract(on)` pragma at the end of `Matrices`). The include-graph check over all of 5.8 found two cycles before anything was merged, both fixed in the map (`AiModel` stays its own header, the Bink stream goes into `Binkw32`: see 5.8b and 5.8c).
+
 Groups (the folder is the target's folder; a file that only moves is not listed):
 
 `LyN/Math/`

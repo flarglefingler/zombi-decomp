@@ -1,7 +1,7 @@
 #include "Skeleton/Skeleton.h"
 
 #include "Gear/Logging/Log.h"
-#include "Math/matrix.h"
+#include "Math/Matrices.h"
 #include "Gear/Logging/NanTrace.h"
 #include "Objects/GameObject.h"
 #include "Skeleton/SkeletonModifier.h"

@@ -4,7 +4,7 @@
 #include <optional>
 
 #include "Events/Tracks/Track.h"
-#include "Math/quaternion.h"
+#include "Math/Matrices.h"
 
 // The tracks of a cinematic that move an object or a camera, and the helpers they share:
 //   CameraOrderTrack  type 12, a camera order: the bound camera's transform and focal

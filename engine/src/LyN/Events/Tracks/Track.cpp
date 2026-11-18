@@ -20,7 +20,7 @@
 #include "Script/Registry.h"
 #include "Script/Evaluator.h"
 #include "World/Objects.h"
-#include "AiNative/ClassRegistrator.h"
+#include "AiNative/Engine.h"
 #include "Bink/BinkPlayer.h"
 #include "Sound/SLib/System/SLibSystem.h"
 

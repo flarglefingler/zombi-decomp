@@ -1,7 +1,7 @@
 old_path,new_path,action,merge_group,new_namespace,notes
 engine/src/abi/ai_engine_interface.h,engine/src/Abi/AiEngineInterface.h,move,,(the exe's own: unchanged),
 engine/src/abi/ai_function_table.h,engine/src/Abi/AiFunctionTable.h,move,,(the exe's own: unchanged),
-engine/src/abi/ai_model.h,engine/src/Abi/AiEngineInterface.h,merge-into,AiEngineInterface,(the exe's own: unchanged),merge 2/2; file=AiModel.h
+engine/src/abi/ai_model.h,engine/src/Abi/AiModel.h,move,,(the exe's own: unchanged),stays its own header (5.8): Reflection.h includes it and AiEngineInterface.h includes Reflection.h
 engine/src/abi/boot_environment.h,engine/src/Abi/BootEnvironment.h,move,,(the exe's own: unchanged),
 engine/src/abi/display.h,engine/src/Abi/Display.h,move,,(the exe's own: unchanged),
 engine/src/abi/fire.h,engine/src/Abi/FIRe.h,move,,(the exe's own: unchanged),
@@ -235,29 +235,29 @@ engine/src/lyn/act/tree/node_mix.cpp,engine/src/LyN/Actions/Tree/NodeBlend.cpp,m
 engine/src/lyn/act/tree/node_mix.h,engine/src/LyN/Actions/Tree/NodeBlend.h,move,,LyN::Actions,merged in wave 5 (merge 2/2)
 engine/src/lyn/act/tree/tree.cpp,engine/src/LyN/Actions/Tree/Tree.cpp,move,,LyN::Actions,
 engine/src/lyn/act/tree/tree.h,engine/src/LyN/Actions/Tree/Tree.h,move,,LyN::Actions,
-engine/src/lyn/ai/class_registrator.cpp,engine/src/LyN/AiNative/Engine.cpp,merge-into,AiNative/Engine,LyN::AiNative,merge 2/2; file=ClassRegistrator.cpp
-engine/src/lyn/ai/class_registrator.h,engine/src/LyN/AiNative/Engine.h,merge-into,AiNative/Engine,LyN::AiNative,merge 2/2; file=ClassRegistrator.h
-engine/src/lyn/ai/config.cpp,engine/src/LyN/AiNative/UniverseConfig.cpp,merge-into,AiNative/UniverseConfig,LyN::AiNative,merge 2/4
-engine/src/lyn/ai/config.h,engine/src/LyN/AiNative/UniverseConfig.h,merge-into,AiNative/UniverseConfig,LyN::AiNative,merge 2/4
-engine/src/lyn/ai/curves.cpp,engine/src/LyN/AiNative/UniverseConfig.cpp,merge-into,AiNative/UniverseConfig,LyN::AiNative,merge 3/4
-engine/src/lyn/ai/curves.h,engine/src/LyN/AiNative/UniverseConfig.h,merge-into,AiNative/UniverseConfig,LyN::AiNative,merge 3/4
+engine/src/lyn/ai/class_registrator.cpp,engine/src/LyN/AiNative/Engine.cpp,move,,LyN::AiNative,merged in wave 5 (merge 2/2)
+engine/src/lyn/ai/class_registrator.h,engine/src/LyN/AiNative/Engine.h,move,,LyN::AiNative,merged in wave 5 (merge 2/2)
+engine/src/lyn/ai/config.cpp,engine/src/LyN/AiNative/UniverseConfig.cpp,move,,LyN::AiNative,merged in wave 5 (merge 2/4)
+engine/src/lyn/ai/config.h,engine/src/LyN/AiNative/UniverseConfig.h,move,,LyN::AiNative,merged in wave 5 (merge 2/4)
+engine/src/lyn/ai/curves.cpp,engine/src/LyN/AiNative/UniverseConfig.cpp,move,,LyN::AiNative,merged in wave 5 (merge 3/4)
+engine/src/lyn/ai/curves.h,engine/src/LyN/AiNative/UniverseConfig.h,move,,LyN::AiNative,merged in wave 5 (merge 3/4)
 engine/src/lyn/ai/engine.cpp,engine/src/LyN/AiNative/Engine.cpp,move,,LyN::AiNative,
 engine/src/lyn/ai/engine.h,engine/src/LyN/AiNative/Engine.h,move,,LyN::AiNative,
-engine/src/lyn/ai/function_table.cpp,engine/src/LyN/AiNative/LibraryLoading.cpp,merge-into,AiNative/LibraryLoading,LyN::AiNative,merge 3/3
-engine/src/lyn/ai/function_table.h,engine/src/LyN/AiNative/LibraryLoading.h,merge-into,AiNative/LibraryLoading,LyN::AiNative,merge 3/3
-engine/src/lyn/ai/instance.cpp,engine/src/LyN/AiNative/AiNativeModifier.cpp,merge-into,AiNative/AiNativeModifier,LyN::AiNative,merge 2/2; file=Instance.cpp
-engine/src/lyn/ai/instance.h,engine/src/LyN/AiNative/AiNativeModifier.h,merge-into,AiNative/AiNativeModifier,LyN::AiNative,merge 2/2; file=Instance.h
-engine/src/lyn/ai/interface_registry.cpp,engine/src/LyN/AiNative/LibraryLoading.cpp,merge-into,AiNative/LibraryLoading,LyN::AiNative,merge 2/3
-engine/src/lyn/ai/interface_registry.h,engine/src/LyN/AiNative/LibraryLoading.h,merge-into,AiNative/LibraryLoading,LyN::AiNative,merge 2/3
-engine/src/lyn/ai/library.cpp,engine/src/LyN/AiNative/LibraryLoading.cpp,merge-into,AiNative/LibraryLoading,LyN::AiNative,merge 1/3
-engine/src/lyn/ai/library.h,engine/src/LyN/AiNative/LibraryLoading.h,merge-into,AiNative/LibraryLoading,LyN::AiNative,merge 1/3
+engine/src/lyn/ai/function_table.cpp,engine/src/LyN/AiNative/LibraryLoading.cpp,move,,LyN::AiNative,merged in wave 5 (merge 3/3)
+engine/src/lyn/ai/function_table.h,engine/src/LyN/AiNative/LibraryLoading.h,move,,LyN::AiNative,merged in wave 5 (merge 3/3)
+engine/src/lyn/ai/instance.cpp,engine/src/LyN/AiNative/AiNativeModifier.cpp,move,,LyN::AiNative,merged in wave 5 (merge 2/2)
+engine/src/lyn/ai/instance.h,engine/src/LyN/AiNative/AiNativeModifier.h,move,,LyN::AiNative,merged in wave 5 (merge 2/2)
+engine/src/lyn/ai/interface_registry.cpp,engine/src/LyN/AiNative/LibraryLoading.cpp,move,,LyN::AiNative,merged in wave 5 (merge 2/3)
+engine/src/lyn/ai/interface_registry.h,engine/src/LyN/AiNative/LibraryLoading.h,move,,LyN::AiNative,merged in wave 5 (merge 2/3)
+engine/src/lyn/ai/library.cpp,engine/src/LyN/AiNative/LibraryLoading.cpp,move,,LyN::AiNative,merged in wave 5 (merge 1/3)
+engine/src/lyn/ai/library.h,engine/src/LyN/AiNative/LibraryLoading.h,move,,LyN::AiNative,merged in wave 5 (merge 1/3)
 engine/src/lyn/ai/modifier.cpp,engine/src/LyN/AiNative/AiNativeModifier.cpp,move,,LyN::AiNative,
 engine/src/lyn/ai/modifier.h,engine/src/LyN/AiNative/AiNativeModifier.h,move,,LyN::AiNative,
 engine/src/lyn/ai/msvcr110.h,engine/src/LyN/CRuntime/Msvcr110.h,merge-into,CRuntime/Msvcr110,LyN::CRuntime,merge 3/3
-engine/src/lyn/ai/reflection_files.cpp,engine/src/LyN/AiNative/UniverseConfig.cpp,merge-into,AiNative/UniverseConfig,LyN::AiNative,merge 4/4
-engine/src/lyn/ai/reflection_files.h,engine/src/LyN/AiNative/UniverseConfig.h,merge-into,AiNative/UniverseConfig,LyN::AiNative,merge 4/4
-engine/src/lyn/ai/universe.cpp,engine/src/LyN/AiNative/UniverseConfig.cpp,merge-into,AiNative/UniverseConfig,LyN::AiNative,merge 1/4
-engine/src/lyn/ai/universe.h,engine/src/LyN/AiNative/UniverseConfig.h,merge-into,AiNative/UniverseConfig,LyN::AiNative,merge 1/4
+engine/src/lyn/ai/reflection_files.cpp,engine/src/LyN/AiNative/UniverseConfig.cpp,move,,LyN::AiNative,merged in wave 5 (merge 4/4)
+engine/src/lyn/ai/reflection_files.h,engine/src/LyN/AiNative/UniverseConfig.h,move,,LyN::AiNative,merged in wave 5 (merge 4/4)
+engine/src/lyn/ai/universe.cpp,engine/src/LyN/AiNative/UniverseConfig.cpp,move,,LyN::AiNative,merged in wave 5 (merge 1/4)
+engine/src/lyn/ai/universe.h,engine/src/LyN/AiNative/UniverseConfig.h,move,,LyN::AiNative,merged in wave 5 (merge 1/4)
 engine/src/lyn/ani/modifier.cpp,engine/src/LyN/Animation/AnimationModifier.cpp,move,,LyN::Animation,
 engine/src/lyn/ani/modifier.h,engine/src/LyN/Animation/AnimationModifier.h,move,,LyN::Animation,
 engine/src/lyn/big/archive.cpp,engine/src/LyN/BigFile/Archive.cpp,move,,LyN::BigFile,
@@ -273,8 +273,8 @@ engine/src/lyn/bink/binkw32.h,engine/src/LyN/Bink/Binkw32.h,move,,LyN::Bink,
 engine/src/lyn/bink/ffmpeg.cmake,engine/src/LyN/Bink/Ffmpeg.cmake,move,,LyN::Bink,build file: moves with its folder; CMake lists are rewritten by the mover
 engine/src/lyn/bink/player.cpp,engine/src/LyN/Bink/BinkPlayer.cpp,move,,LyN::Bink,
 engine/src/lyn/bink/player.h,engine/src/LyN/Bink/BinkPlayer.h,move,,LyN::Bink,
-engine/src/lyn/bink/stream.cpp,engine/src/LyN/Bink/BinkPlayer.cpp,merge-into,Bink/BinkPlayer,LyN::Bink,merge 2/2; file=BinkStream.cpp
-engine/src/lyn/bink/stream.h,engine/src/LyN/Bink/BinkPlayer.h,merge-into,Bink/BinkPlayer,LyN::Bink,merge 2/2; file=BinkStream.h
+engine/src/lyn/bink/stream.cpp,engine/src/LyN/Bink/Binkw32.cpp,merge-into,Bink/Binkw32,LyN::Bink,merge 2/2; file=BinkStream.cpp
+engine/src/lyn/bink/stream.h,engine/src/LyN/Bink/Binkw32.h,merge-into,Bink/Binkw32,LyN::Bink,merge 2/2; file=BinkStream.h
 engine/src/lyn/boot_environment/boot_sequence.cpp,engine/src/LyN/BootEnvironment/BootEnvironment.cpp,merge-into,BootEnvironment/BootEnvironment,LyN::BootEnvironment,merge 2/2
 engine/src/lyn/boot_environment/boot_sequence.h,engine/src/LyN/BootEnvironment/BootEnvironment.h,merge-into,BootEnvironment/BootEnvironment,LyN::BootEnvironment,merge 2/2
 engine/src/lyn/boot_environment/implementation.cpp,engine/src/LyN/BootEnvironment/BootEnvironment.cpp,merge-into,BootEnvironment/BootEnvironment,LyN::BootEnvironment,merge 1/2
@@ -819,29 +819,29 @@ engine/src/lyn/motion/sound_play.h,engine/src/LyN/Motion/ContactReports.h,move,,
 engine/src/lyn/motion/zone_door.cpp,engine/src/LyN/Motion/PhysicsZones.cpp,move,,LyN::Motion,merged in wave 5 (merge 1/3)
 engine/src/lyn/motion/zone_floating.cpp,engine/src/LyN/Motion/PhysicsZones.cpp,move,,LyN::Motion,merged in wave 5 (merge 2/3)
 engine/src/lyn/motion/zone_repulsive.cpp,engine/src/LyN/Motion/PhysicsZones.cpp,move,,LyN::Motion,merged in wave 5 (merge 3/3)
-engine/src/lyn/mth/float.cpp,engine/src/LyN/Math/Float.cpp,merge-into,Math/Float,LyN::Math,merge 1/5
-engine/src/lyn/mth/float.h,engine/src/LyN/Math/Float.h,merge-into,Math/Float,LyN::Math,merge 1/5
-engine/src/lyn/mth/float_curve.cpp,engine/src/LyN/Math/Float.cpp,merge-into,Math/Float,LyN::Math,merge 2/5
-engine/src/lyn/mth/float_curve.h,engine/src/LyN/Math/Float.h,merge-into,Math/Float,LyN::Math,merge 2/5
-engine/src/lyn/mth/float_math.cpp,engine/src/LyN/Math/Float.cpp,merge-into,Math/Float,LyN::Math,merge 3/5
-engine/src/lyn/mth/float_math.h,engine/src/LyN/Math/Float.h,merge-into,Math/Float,LyN::Math,merge 3/5
-engine/src/lyn/mth/matrix.cpp,engine/src/LyN/Math/Matrices.cpp,merge-into,Math/Matrices,LyN::Math,merge 1/3
-engine/src/lyn/mth/matrix.h,engine/src/LyN/Math/Matrices.h,merge-into,Math/Matrices,LyN::Math,merge 1/3
-engine/src/lyn/mth/matrix_interp.cpp,engine/src/LyN/Math/Matrices.cpp,merge-into,Math/Matrices,LyN::Math,merge 2/3
-engine/src/lyn/mth/matrix_interp.h,engine/src/LyN/Math/Matrices.h,merge-into,Math/Matrices,LyN::Math,merge 2/3
+engine/src/lyn/mth/float.cpp,engine/src/LyN/Math/Float.cpp,move,,LyN::Math,merged in wave 5 (merge 1/5)
+engine/src/lyn/mth/float.h,engine/src/LyN/Math/Float.h,move,,LyN::Math,merged in wave 5 (merge 1/5)
+engine/src/lyn/mth/float_curve.cpp,engine/src/LyN/Math/Float.cpp,move,,LyN::Math,merged in wave 5 (merge 2/5)
+engine/src/lyn/mth/float_curve.h,engine/src/LyN/Math/Float.h,move,,LyN::Math,merged in wave 5 (merge 2/5)
+engine/src/lyn/mth/float_math.cpp,engine/src/LyN/Math/Float.cpp,move,,LyN::Math,merged in wave 5 (merge 3/5)
+engine/src/lyn/mth/float_math.h,engine/src/LyN/Math/Float.h,move,,LyN::Math,merged in wave 5 (merge 3/5)
+engine/src/lyn/mth/matrix.cpp,engine/src/LyN/Math/Matrices.cpp,move,,LyN::Math,merged in wave 5 (merge 1/3)
+engine/src/lyn/mth/matrix.h,engine/src/LyN/Math/Matrices.h,move,,LyN::Math,merged in wave 5 (merge 1/3)
+engine/src/lyn/mth/matrix_interp.cpp,engine/src/LyN/Math/Matrices.cpp,move,,LyN::Math,merged in wave 5 (merge 2/3)
+engine/src/lyn/mth/matrix_interp.h,engine/src/LyN/Math/Matrices.h,move,,LyN::Math,merged in wave 5 (merge 2/3)
 engine/src/lyn/mth/natives.cpp,engine/src/LyN/Math/MathNatives.cpp,move,,LyN::Math,
 engine/src/lyn/mth/natives.h,engine/src/LyN/Math/MathNatives.h,move,,LyN::Math,
-engine/src/lyn/mth/quaternion.cpp,engine/src/LyN/Math/Matrices.cpp,merge-into,Math/Matrices,LyN::Math,merge 3/3
-engine/src/lyn/mth/quaternion.h,engine/src/LyN/Math/Matrices.h,merge-into,Math/Matrices,LyN::Math,merge 3/3
-engine/src/lyn/mth/random_seed.cpp,engine/src/LyN/Math/Float.cpp,merge-into,Math/Float,LyN::Math,merge 5/5; file=RandomSeed.cpp
-engine/src/lyn/mth/random_seed.h,engine/src/LyN/Math/Float.h,merge-into,Math/Float,LyN::Math,merge 5/5; file=RandomSeed.h
-engine/src/lyn/mth/sse.h,engine/src/LyN/Math/Float.h,merge-into,Math/Float,LyN::Math,merge 4/5; file=Sse.h
-engine/src/lyn/mth/trmatrix.cpp,engine/src/LyN/Math/Vectors.cpp,merge-into,Math/Vectors,LyN::Math,merge 3/3; file=Trmatrix.cpp
-engine/src/lyn/mth/trmatrix.h,engine/src/LyN/Math/Vectors.h,merge-into,Math/Vectors,LyN::Math,merge 3/3; file=Trmatrix.h
-engine/src/lyn/mth/vec_angle.cpp,engine/src/LyN/Math/Vectors.cpp,merge-into,Math/Vectors,LyN::Math,merge 2/3
-engine/src/lyn/mth/vec_angle.h,engine/src/LyN/Math/Vectors.h,merge-into,Math/Vectors,LyN::Math,merge 2/3
-engine/src/lyn/mth/vec_math.cpp,engine/src/LyN/Math/Vectors.cpp,merge-into,Math/Vectors,LyN::Math,merge 1/3
-engine/src/lyn/mth/vec_math.h,engine/src/LyN/Math/Vectors.h,merge-into,Math/Vectors,LyN::Math,merge 1/3
+engine/src/lyn/mth/quaternion.cpp,engine/src/LyN/Math/Matrices.cpp,move,,LyN::Math,merged in wave 5 (merge 3/3)
+engine/src/lyn/mth/quaternion.h,engine/src/LyN/Math/Matrices.h,move,,LyN::Math,merged in wave 5 (merge 3/3)
+engine/src/lyn/mth/random_seed.cpp,engine/src/LyN/Math/Float.cpp,move,,LyN::Math,merged in wave 5 (merge 5/5)
+engine/src/lyn/mth/random_seed.h,engine/src/LyN/Math/Float.h,move,,LyN::Math,merged in wave 5 (merge 5/5)
+engine/src/lyn/mth/sse.h,engine/src/LyN/Math/Float.h,move,,LyN::Math,merged in wave 5 (merge 4/5)
+engine/src/lyn/mth/trmatrix.cpp,engine/src/LyN/Math/Vectors.cpp,move,,LyN::Math,merged in wave 5 (merge 3/3)
+engine/src/lyn/mth/trmatrix.h,engine/src/LyN/Math/Vectors.h,move,,LyN::Math,merged in wave 5 (merge 3/3)
+engine/src/lyn/mth/vec_angle.cpp,engine/src/LyN/Math/Vectors.cpp,move,,LyN::Math,merged in wave 5 (merge 2/3)
+engine/src/lyn/mth/vec_angle.h,engine/src/LyN/Math/Vectors.h,move,,LyN::Math,merged in wave 5 (merge 2/3)
+engine/src/lyn/mth/vec_math.cpp,engine/src/LyN/Math/Vectors.cpp,move,,LyN::Math,merged in wave 5 (merge 1/3)
+engine/src/lyn/mth/vec_math.h,engine/src/LyN/Math/Vectors.h,move,,LyN::Math,merged in wave 5 (merge 1/3)
 engine/src/lyn/mth/wml.cpp,engine/src/LyN/Math/Wml.cpp,move,,LyN::Math,
 engine/src/lyn/mth/wml.h,engine/src/LyN/Math/Wml.h,move,,LyN::Math,
 engine/src/lyn/nav/modifier.cpp,engine/src/LyN/NavigationModifier/NavModifier.cpp,move,,LyN::NavigationModifier,
@@ -1976,18 +1976,18 @@ engine/src/Host/Tools/Play/HeadlessOptions.h,engine/src/Host/Tools/Play/Headless
 engine/src/Host/Tools/Play/HeadlessOptions.cpp,engine/src/Host/Tools/Play/HeadlessOptions.cpp,move,,Host::Tools,"new in wave 6b: the headless tool: the options (the variables of the old function) and their argument loop, and the run"
 engine/src/Host/Tools/Play/HeadlessRun.h,engine/src/Host/Tools/Play/HeadlessRun.h,move,,Host::Tools,"new in wave 6b: the headless tool: the options (the variables of the old function) and their argument loop, and the run"
 engine/src/Host/Tools/Play/HeadlessRun.cpp,engine/src/Host/Tools/Play/HeadlessRun.cpp,move,,Host::Tools,"new in wave 6b: the headless tool: the options (the variables of the old function) and their argument loop, and the run"
-engine/src/Host/Tools/Play/HeadlessAppLogs.cpp,engine/src/Host/Tools/Play/HeadlessAppLogs.cpp,move,,Host::Tools,"new in wave 6b: HeadlessRun::execute carved by command: the old headlessMain's lambdas as members"
-engine/src/Host/Tools/Play/HeadlessFlowLog.cpp,engine/src/Host/Tools/Play/HeadlessFlowLog.cpp,move,,Host::Tools,"new in wave 6b: HeadlessRun::execute carved by command: the old headlessMain's lambdas as members"
-engine/src/Host/Tools/Play/HeadlessFrame.cpp,engine/src/Host/Tools/Play/HeadlessFrame.cpp,move,,Host::Tools,"new in wave 6b: HeadlessRun::execute carved by command: the old headlessMain's lambdas as members"
-engine/src/Host/Tools/Play/HeadlessFrontEnd.cpp,engine/src/Host/Tools/Play/HeadlessFrontEnd.cpp,move,,Host::Tools,"new in wave 6b: HeadlessRun::execute carved by command: the old headlessMain's lambdas as members"
-engine/src/Host/Tools/Play/HeadlessGoreLog.cpp,engine/src/Host/Tools/Play/HeadlessGoreLog.cpp,move,,Host::Tools,"new in wave 6b: HeadlessRun::execute carved by command: the old headlessMain's lambdas as members"
-engine/src/Host/Tools/Play/HeadlessPafLogs.cpp,engine/src/Host/Tools/Play/HeadlessPafLogs.cpp,move,,Host::Tools,"new in wave 6b: HeadlessRun::execute carved by command: the old headlessMain's lambdas as members"
-engine/src/Host/Tools/Play/HeadlessRow.cpp,engine/src/Host/Tools/Play/HeadlessRow.cpp,move,,Host::Tools,"new in wave 6b: HeadlessRun::execute carved by command: the old headlessMain's lambdas as members"
-engine/src/Host/Tools/Play/HeadlessScriptedActions.cpp,engine/src/Host/Tools/Play/HeadlessScriptedActions.cpp,move,,Host::Tools,"new in wave 6b: HeadlessRun::execute carved by command: the old headlessMain's lambdas as members"
-engine/src/Host/Tools/Play/HeadlessSoundLogs.cpp,engine/src/Host/Tools/Play/HeadlessSoundLogs.cpp,move,,Host::Tools,"new in wave 6b: HeadlessRun::execute carved by command: the old headlessMain's lambdas as members"
-engine/src/Host/Tools/Play/HeadlessSurvivorLogs.cpp,engine/src/Host/Tools/Play/HeadlessSurvivorLogs.cpp,move,,Host::Tools,"new in wave 6b: HeadlessRun::execute carved by command: the old headlessMain's lambdas as members"
-engine/src/Host/Tools/Play/HeadlessWorldLogs.cpp,engine/src/Host/Tools/Play/HeadlessWorldLogs.cpp,move,,Host::Tools,"new in wave 6b: HeadlessRun::execute carved by command: the old headlessMain's lambdas as members"
-engine/src/Host/Tools/Play/HeadlessZombieLog.cpp,engine/src/Host/Tools/Play/HeadlessZombieLog.cpp,move,,Host::Tools,"new in wave 6b: HeadlessRun::execute carved by command: the old headlessMain's lambdas as members"
+engine/src/Host/Tools/Play/HeadlessAppLogs.cpp,engine/src/Host/Tools/Play/HeadlessAppLogs.cpp,move,,Host::Tools,new in wave 6b: HeadlessRun::execute carved by command: the old headlessMain's lambdas as members
+engine/src/Host/Tools/Play/HeadlessFlowLog.cpp,engine/src/Host/Tools/Play/HeadlessFlowLog.cpp,move,,Host::Tools,new in wave 6b: HeadlessRun::execute carved by command: the old headlessMain's lambdas as members
+engine/src/Host/Tools/Play/HeadlessFrame.cpp,engine/src/Host/Tools/Play/HeadlessFrame.cpp,move,,Host::Tools,new in wave 6b: HeadlessRun::execute carved by command: the old headlessMain's lambdas as members
+engine/src/Host/Tools/Play/HeadlessFrontEnd.cpp,engine/src/Host/Tools/Play/HeadlessFrontEnd.cpp,move,,Host::Tools,new in wave 6b: HeadlessRun::execute carved by command: the old headlessMain's lambdas as members
+engine/src/Host/Tools/Play/HeadlessGoreLog.cpp,engine/src/Host/Tools/Play/HeadlessGoreLog.cpp,move,,Host::Tools,new in wave 6b: HeadlessRun::execute carved by command: the old headlessMain's lambdas as members
+engine/src/Host/Tools/Play/HeadlessPafLogs.cpp,engine/src/Host/Tools/Play/HeadlessPafLogs.cpp,move,,Host::Tools,new in wave 6b: HeadlessRun::execute carved by command: the old headlessMain's lambdas as members
+engine/src/Host/Tools/Play/HeadlessRow.cpp,engine/src/Host/Tools/Play/HeadlessRow.cpp,move,,Host::Tools,new in wave 6b: HeadlessRun::execute carved by command: the old headlessMain's lambdas as members
+engine/src/Host/Tools/Play/HeadlessScriptedActions.cpp,engine/src/Host/Tools/Play/HeadlessScriptedActions.cpp,move,,Host::Tools,new in wave 6b: HeadlessRun::execute carved by command: the old headlessMain's lambdas as members
+engine/src/Host/Tools/Play/HeadlessSoundLogs.cpp,engine/src/Host/Tools/Play/HeadlessSoundLogs.cpp,move,,Host::Tools,new in wave 6b: HeadlessRun::execute carved by command: the old headlessMain's lambdas as members
+engine/src/Host/Tools/Play/HeadlessSurvivorLogs.cpp,engine/src/Host/Tools/Play/HeadlessSurvivorLogs.cpp,move,,Host::Tools,new in wave 6b: HeadlessRun::execute carved by command: the old headlessMain's lambdas as members
+engine/src/Host/Tools/Play/HeadlessWorldLogs.cpp,engine/src/Host/Tools/Play/HeadlessWorldLogs.cpp,move,,Host::Tools,new in wave 6b: HeadlessRun::execute carved by command: the old headlessMain's lambdas as members
+engine/src/Host/Tools/Play/HeadlessZombieLog.cpp,engine/src/Host/Tools/Play/HeadlessZombieLog.cpp,move,,Host::Tools,new in wave 6b: HeadlessRun::execute carved by command: the old headlessMain's lambdas as members
 engine/src/LyN/K3D/VisibilityInspect.cpp,engine/src/LyN/K3D/VisibilityInspect.cpp,move,,LyN::K3D,new in wave 3 (the diagnostics layer)
 engine/src/LyN/Sound/SoundWorldInspect.cpp,engine/src/LyN/Sound/SoundWorldInspect.cpp,move,,LyN::Sound,new in wave 3 (the diagnostics layer)
 engine/src/Rabbids/Inspection/DoorInspection.cpp,engine/src/Rabbids/Inspection/DoorInspection.cpp,move,,Rabbids,new in wave 3 (the diagnostics layer)

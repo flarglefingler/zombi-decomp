@@ -20,7 +20,7 @@
 
 #include "Gear/Logging/Log.h"
 #include "K3D/Scene.h"
-#include "Math/matrix.h"
+#include "Math/Matrices.h"
 #include "Gear/Logging/DebugSwitches.h"
 
 namespace LyN::Particles {

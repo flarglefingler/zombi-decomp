@@ -1,5 +1,9 @@
-#include "AiNative/function_table.h"
+#include "AiNative/LibraryLoading.h"
 
+#include <dlfcn.h>
+#include <filesystem>
+
+#include "Gear/Logging/Log.h"
 #include "Actions/ActionNatives.h"
 #include "Camera/View.h"
 #include "Dynamics/DynamicsModifier.h"
@@ -9,12 +13,9 @@
 #include "K3D/WorldVisuals.h"
 #include "K3D/LightModifier.h"
 #include "K3D/Visual/VisualModifier.h"
-#include "Math/float.h"
-#include "Math/float_curve.h"
-#include "Math/float_math.h"
-#include "Math/RandomSeed.h"
-#include "Math/matrix.h"
-#include "Math/vec_math.h"
+#include "Math/Float.h"
+#include "Math/Matrices.h"
+#include "Math/Vectors.h"
 #include "NodeNetwork/NodeNetwork.h"
 #include "Objects/ObjectNatives.h"
 #include "Script/Registry.h"
@@ -27,7 +28,56 @@
 #include "World/WorldNatives.h"
 #include "Zones/ZoneModifier.h"
 
+// LibraryLoading (source): see the parts below.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   library.cpp                        (no class of its own)
+//   interface_registry.cpp             (no class of its own)
+//   function_table.cpp                 (no class of its own)
+
 namespace LyN::AiNative {
+
+namespace {
+// The folder of the executable this engine is linked into.
+std::filesystem::path executableDir() {
+    Dl_info info{};
+    if (!dladdr(reinterpret_cast<const void*>(&executableDir), &info) || !info.dli_fname) return ".";
+    std::error_code ec;
+    const std::filesystem::path p = std::filesystem::canonical(info.dli_fname, ec);
+
+    return ec ? std::filesystem::path(".") : p.parent_path();
+}
+
+// Where the executable keeps its libraries: an app bundle's executable (ZOMBI.app's
+// Contents/MacOS) keeps them in the bundle's Contents/Frameworks (docs/engine.md, The ZOMBI app),
+// any other next to itself, as the exe keeps the DLL.
+std::filesystem::path libraryDir() {
+    const std::filesystem::path executable = executableDir();
+    if (executable.filename() != "MacOS") return executable;
+
+    const std::filesystem::path frameworks = executable.parent_path() / "Frameworks";
+    std::error_code ec;
+    return std::filesystem::is_directory(frameworks, ec) ? frameworks : executable;
+}
+}  // namespace
+
+Library::Library(const std::string& fileName, InterfaceRegistry& registry) {
+    const std::string path = (libraryDir() / fileName).string();
+    handle_ = dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL);
+    if (!handle_) throw Gear::LoadError(Gear::format("%s: %s", path.c_str(), dlerror()));
+    const auto start = reinterpret_cast<LibraryStartFn>(dlsym(handle_, kRabbidsLibraryStart));
+    if (!start) throw Gear::LoadError(Gear::format("%s: no %s", path.c_str(), kRabbidsLibraryStart));
+    LibraryContext context;
+    context.registry = &registry;
+    start(nullptr, &context);
+}
+
+void* Library::symbol(const char* name) const { return dlsym(handle_, name); }
+
+void* InterfaceRegistryImplementation::interfaceGet(const char* name) {
+    const auto it = interfaces_.find(name ? name : "");
+    return it == interfaces_.end() ? nullptr : it->second;
+}
 
 namespace {
 

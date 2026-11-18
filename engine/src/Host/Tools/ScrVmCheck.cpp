@@ -25,7 +25,7 @@
 #include <vector>
 
 #include "AiNative/AiNativeModifier.h"
-#include "AiNative/ClassRegistrator.h"
+#include "AiNative/Engine.h"
 #include "BigFile/Archive.h"
 #include "Events/TrackList.h"
 #include "Gear/Logging/Fatal.h"

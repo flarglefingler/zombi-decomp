@@ -13,7 +13,7 @@
 #include <cstdio>
 #include <map>
 
-#include "AiNative/ClassRegistrator.h"
+#include "AiNative/Engine.h"
 #include "Gear/Logging/Log.h"
 #include "Gear/Math/Random.h"
 #include "Objects/GameObject.h"

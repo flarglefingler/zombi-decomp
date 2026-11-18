@@ -198,7 +198,7 @@ Today's 23 folders mixed things the game keeps apart: `puppet/` held a controlle
 | `weapons` (26) | `Weapons/` with `Weapon_Entity/` (29 with projectiles and aiming) | |
 | root files (22) | `Library/` (the DLL's entry, interfaces, class registration, state machine, small helpers), `Math/` (matrix, vector, curves, inverse kinematics), `Weapons/DamageInfo` (the paf), `Effects/` (the material-animation group) | the root held the plumbing and the helpers that belong nowhere else |
 
-The result has 18 top-level families and no bucket (`Library` is the DLL's entry and registration plumbing, named after the DLL's `library.cpp`). `UserInterface` is the one umbrella (Hud, GamePad, Inventory, Dialogue, Menus): it groups five things the player sees; its README lists them. A reader looking for "where does the zombie's grab live" finds `Zombies/` (the actor) and `Behaviours/Zombies/ZombieGrabs` (the behaviour), and the README of each says so.
+The result has 18 top-level families and no bucket (`Library` is the DLL's entry and registration plumbing, named after the DLL's `library` source). `UserInterface` is the one umbrella (Hud, GamePad, Inventory, Dialogue, Menus): it groups five things the player sees; its README lists them. A reader looking for "where does the zombie's grab live" finds `Zombies/` (the actor) and `Behaviours/Zombies/ZombieGrabs` (the behaviour), and the README of each says so.
 
 Files in the largest classes, after the regrouping (the class folder holds the class and its topic files; topic files that were 30 to 150 lines are folded into five to seven files by topic):
 

@@ -8,13 +8,12 @@
 #include "Camera/CameraModifier.h"
 #include "Gear/Logging/Log.h"
 #include "Events/EventModifier.h"
-#include "Math/matrix.h"
+#include "Math/Matrices.h"
 #include "Objects/GameObject.h"
 #include "Gear/Logging/Trace.h"
 #include "Events/Transport.h"
-#include "Math/quaternion.h"
 #include "World/Objects.h"
-#include "Math/Trmatrix.h"
+#include "Math/Vectors.h"
 
 // The cinematic tracks that move an object or a camera. A camera order (type 12) places the bound camera and sets
 // its focal from the cue's order and the next one's; a nested CINA (type 23) binds a child CINA list to a child event
@@ -89,7 +88,7 @@ constexpr u32 kSplinePointSize = 12;
 constexpr size_t kSplineCueMinimumSize = 20;  // the header and the cue's value
 constexpr u32 kSplineMaximumPoints = 64;  // [I] the parser's limit on a spline's points (not traced to the exe)
 
-// A transform block's rows (mth::TrMatrix, Math/Trmatrix.h) are four floats wide
+// A transform block's rows (mth::TrMatrix, Math/Vectors.h) are four floats wide
 constexpr int kBlockStride = 4;
 
 // How near the end of a cue the interpolation stops and takes the key itself (0x83FBB0, 0x83F8B0: the cue's own key

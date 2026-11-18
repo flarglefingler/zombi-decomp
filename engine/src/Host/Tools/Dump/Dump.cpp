@@ -68,7 +68,7 @@
 #include <utility>
 #include <vector>
 
-#include "AiNative/reflection_files.h"
+#include "AiNative/UniverseConfig.h"
 #include "BigFile/Archive.h"
 #include "Dynamics/Dyn.h"
 #include "Gear/Logging/DebugSwitches.h"
@@ -80,7 +80,7 @@
 #include "K3D/Visual/Skin.h"
 #include "K3D/Visual/Visual.h"
 #include "LogFormatCheck.h"
-#include "Math/matrix.h"
+#include "Math/Matrices.h"
 #include "Particles/ParticleDefinitions.h"
 #include "Rabbids/Reflection/Reflection.h"
 #include "Skeleton/Skeleton.h"

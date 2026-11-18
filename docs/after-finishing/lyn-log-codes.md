@@ -186,9 +186,9 @@ The layer: `Gear::logCoded(tag, severity, code, fmt, ...)` writes `[Tag]SEV####:
 | `Script` | ERR | 9001 | `$k%08X (%s) stopped at word %zu, opcode %08X: %s` | `LyN/Script/ScriptModifier.cpp` | ours |
 | `AI` | WAR | 9001 | `class instance %s: %s` | `LyN/AiNative/AiNativeModifier.cpp`, `LyN/AiNative/Engine.cpp` | ours |
 | `AI` | WAR | 9002 | `no %s in the archives` | `LyN/AiNative/Engine.cpp` | ours |
-| `AI` | WAR | 9003 | `curve $k%08X (%s): %s` | `LyN/AiNative/curves.cpp` | ours |
-| `AI` | WAR | 9004 | `reflection: %s: %s` | `LyN/AiNative/reflection_files.cpp` | ours |
-| `AI` | WAR | 9005 | `reflection: no %s for %s` | `LyN/AiNative/reflection_files.cpp` | ours |
+| `AI` | WAR | 9003 | `curve $k%08X (%s): %s` | `LyN/AiNative/UniverseConfig.cpp` | ours |
+| `AI` | WAR | 9004 | `reflection: %s: %s` | `LyN/AiNative/UniverseConfig.cpp` | ours |
+| `AI` | WAR | 9005 | `reflection: no %s for %s` | `LyN/AiNative/UniverseConfig.cpp` | ours |
 | `COB` | WAR | 9001 | `game materials $k%08X (%s): %s` | `LyN/CollisionObject/COB.cpp` | ours |
 | `COB` | WAR | 9002 | `collision mesh $k%08X (%s): %s` | `LyN/CollisionObject/COB.cpp` | ours |
 | `COB` | WAR | 9003 | `collision object $k%08X (%s) of $k%08X (%s): %s` | `LyN/CollisionObject/COB.cpp` | ours |

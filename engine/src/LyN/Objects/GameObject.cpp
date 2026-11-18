@@ -6,7 +6,7 @@
 
 #include "Gear/Logging/DebugSwitches.h"
 #include "Gear/Logging/NanTrace.h"
-#include "Math/matrix.h"
+#include "Math/Matrices.h"
 #include "Objects/Object.h"
 #include "World/Objects.h"
 

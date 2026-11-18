@@ -11,7 +11,7 @@
 #include <vector>
 
 #include "Actions/Action.h"
-#include "AiNative/ClassRegistrator.h"
+#include "AiNative/Engine.h"
 #include "CollisionObject/COB.h"
 #include "EdgeAnimation/AnimationTrackList.h"
 #include "Gear/Bytes.h"

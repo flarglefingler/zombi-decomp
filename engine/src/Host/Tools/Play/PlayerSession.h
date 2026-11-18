@@ -15,12 +15,10 @@
 
 #include "Abi/Inspection.h"
 #include "BootEnvironment/implementation.h"
-#include "AiNative/ClassRegistrator.h"
 #include "AiNative/Engine.h"
-#include "AiNative/interface_registry.h"
-#include "AiNative/library.h"
+#include "AiNative/LibraryLoading.h"
 #include "CRuntime/msvcr110.h"
-#include "AiNative/universe.h"
+#include "AiNative/UniverseConfig.h"
 #include "BigFile/Archive.h"
 #include "Gear/Math/Math.h"
 #include "FIRe/Interface.h"
@@ -60,7 +58,7 @@ class Dyn;
 // The game session as ZOMBI's headless mode and window run it. At start-up it sets up the engine's side (the
 // world's objects, the interfaces, the loader) and loads and starts the gamecode library
 // (librabbids.dylib, in ZOMBI.app's Contents/Frameworks). The session's start makes the AI universe
-// (AiNative/universe.h), loads the kit's managers (Mng_Player.obj, MNG_CharactersCycling.obj... [I] by name,
+// (AiNative/UniverseConfig.h), loads the kit's managers (Mng_Player.obj, MNG_CharactersCycling.obj... [I] by name,
 // for the kit worlds _kit_fixe and _kit_interne: docs/deviations.md T10), the level's objects and the
 // worlds' own modifiers, as the boot's load of a level state does; their init starts the game flow's
 // session (the direct start: docs/gameplay/flow/campaign.md 2), which then runs in the frames:

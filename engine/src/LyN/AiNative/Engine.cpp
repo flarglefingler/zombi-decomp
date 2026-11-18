@@ -1,13 +1,19 @@
 #include "AiNative/Engine.h"
 
-#include "AiNative/function_table.h"
+#include "AiNative/LibraryLoading.h"
 #include "AiNative/AiNativeModifier.h"
-#include "AiNative/reflection_files.h"
+#include "AiNative/UniverseConfig.h"
 #include "Gear/Logging/Log.h"
 #include "Input/Input.h"
 #include "Objects/GameObject.h"
 #include "World/Objects.h"
 #include "World/World.h"
+
+// Engine (source): see the parts below.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   Engine.cpp                         (no class of its own)
+//   ClassRegistrator.cpp               (no class of its own)
 
 namespace LyN::AiNative {
 
@@ -95,6 +101,42 @@ OBJ* Engine::objectGetByName(const char* name) {
     }
 
     return objects_.model(key);
+}
+
+void ClassRegistrator::recordRegister(const reflx::RecordDescriptor& record) {
+    records_.insert_or_assign(record.hash, record);
+}
+
+const reflx::RecordDescriptor* ClassRegistrator::record(u32 hash) const {
+    const auto found = records_.find(hash);
+    return found == records_.end() ? nullptr : &found->second;
+}
+
+void ClassRegistrator::classRegister(u32 hash, const char* name, reflx::CreateFn create) {
+    hashes_[hash] = name;
+    byName_[name] = create;
+}
+
+void ClassRegistrator::methodRegister(u32 classHash, const reflx::Method* method) {
+    // vt+0x28: the record kept under the class (a second record of the same hash replaces the first)
+    if (method) methods_[classHash][method->hash] = method;
+}
+
+const reflx::Method* ClassRegistrator::methodGet(u32 classHash, u32 methodHash) {
+    // vt+0x48
+    return method(classHash, methodHash);
+}
+
+const reflx::Method* ClassRegistrator::method(u32 classHash, u32 methodHash) const {
+    const auto c = methods_.find(classHash);
+    if (c == methods_.end()) return nullptr;
+    const auto m = c->second.find(methodHash);
+    return m == c->second.end() ? nullptr : m->second;
+}
+
+reflx::CreateFn ClassRegistrator::find(std::string_view name) const {
+    const auto it = byName_.find(std::string(name));
+    return it == byName_.end() ? nullptr : it->second;
 }
 
 }  // namespace LyN::AiNative

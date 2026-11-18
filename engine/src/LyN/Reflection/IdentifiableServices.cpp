@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-#include "AiNative/ClassRegistrator.h"
+#include "AiNative/Engine.h"
 #include "Gear/Bytes.h"
 #include "Gear/Logging/Log.h"
 #include "Reflection/NodeStream.h"

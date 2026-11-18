@@ -19,7 +19,7 @@
 #include "Skeleton/SkeletonModifier.h"
 #include "Particles/ParticleModifier.h"
 #include "Gear/Logging/Log.h"
-#include "Math/matrix.h"
+#include "Math/Matrices.h"
 #include "Objects/Object.h"
 #include "World/Objects.h"
 #include "Gear/Logging/DebugSwitches.h"

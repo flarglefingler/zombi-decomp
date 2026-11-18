@@ -21,7 +21,7 @@
 #include "CollisionObject/CollisionModifier.h"
 #include "K3D/Visibility.h"
 #include "K3D/Visual/Visual.h"
-#include "Math/Trmatrix.h"
+#include "Math/Vectors.h"
 #include "Resource/ResourceContainer.h"
 
 // Forward declarations: the archive library the loader reads through and the scene's collision-object list.

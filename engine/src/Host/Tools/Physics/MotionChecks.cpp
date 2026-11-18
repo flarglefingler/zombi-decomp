@@ -21,7 +21,7 @@
 #include "Gear/Logging/DebugSwitches.h"
 #include "Gear/Logging/Log.h"
 #include "K3D/Scene.h"
-#include "Math/matrix.h"
+#include "Math/Matrices.h"
 #include "Motion/MotionSetup/File.h"
 #include "Motion/MotionSetup/MotionBody.h"
 #include "Motion/MotionSetup/MotionSetupModifier.h"

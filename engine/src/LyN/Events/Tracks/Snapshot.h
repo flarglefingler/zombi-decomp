@@ -7,7 +7,7 @@
 
 #include "Gear/Math/Math.h"
 #include "Events/Tracks/Track.h"
-#include "Math/Trmatrix.h"
+#include "Math/Vectors.h"
 
 // The snapshot track (type 20) and the transform it computes for a cue (snapshotTransform), which the Bink tool also
 // calls with its own source.

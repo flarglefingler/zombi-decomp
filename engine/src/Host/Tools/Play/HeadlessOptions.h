@@ -22,7 +22,7 @@
 #include "Gear/Perf.h"
 #include "K3D/GpuSprite/ShapeSpriteGen.h"
 #include "K3D/Visual/VisualModifier.h"
-#include "Math/matrix.h"
+#include "Math/Matrices.h"
 #include "Motion/PhysicsEntity.h"
 #include "Rabbids/Reflection/Reflection.h"
 #include "Skeleton/SkeletonModifier.h"

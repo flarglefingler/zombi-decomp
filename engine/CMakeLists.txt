@@ -58,17 +58,10 @@ add_library(zd_engine STATIC
   src/LyN/Bink/BinkPlayer.cpp
   src/LyN/BootEnvironment/boot_sequence.cpp
   src/LyN/BootEnvironment/implementation.cpp
-  src/LyN/AiNative/Instance.cpp
-  src/LyN/AiNative/reflection_files.cpp
-  src/LyN/AiNative/config.cpp
   src/LyN/AiNative/AiNativeModifier.cpp
-  src/LyN/AiNative/ClassRegistrator.cpp
-  src/LyN/AiNative/curves.cpp
+  src/LyN/AiNative/UniverseConfig.cpp
   src/LyN/AiNative/Engine.cpp
-  src/LyN/AiNative/function_table.cpp
-  src/LyN/AiNative/interface_registry.cpp
-  src/LyN/AiNative/library.cpp
-  src/LyN/AiNative/universe.cpp
+  src/LyN/AiNative/LibraryLoading.cpp
   src/LyN/EdgeAnimation/AnimationTrackList.cpp
   src/LyN/EdgeAnimation/EdgeAnimation.cpp
   src/LyN/Actions/Action.cpp
@@ -95,18 +88,11 @@ add_library(zd_engine STATIC
   src/LyN/Input/Pad.cpp
   src/LyN/Time/Time.cpp
   src/LyN/UserManager/UserManager.cpp
-  src/LyN/Math/Trmatrix.cpp
-  src/LyN/Math/matrix.cpp
-  src/LyN/Math/matrix_interp.cpp
-  src/LyN/Math/vec_angle.cpp
+  src/LyN/Math/Vectors.cpp
+  src/LyN/Math/Matrices.cpp
   src/LyN/Math/Wml.cpp
-  src/LyN/Math/float.cpp
-  src/LyN/Math/float_curve.cpp
-  src/LyN/Math/float_math.cpp
-  src/LyN/Math/RandomSeed.cpp
-  src/LyN/Math/vec_math.cpp
+  src/LyN/Math/Float.cpp
   src/LyN/Math/MathNatives.cpp
-  src/LyN/Math/quaternion.cpp
   src/LyN/CollisionObject/CollisionModifier.cpp
   src/LyN/CollisionObject/COB.cpp
   src/LyN/CollisionObject/Reaper.cpp
@@ -308,13 +294,12 @@ target_link_libraries(zd_engine PUBLIC zd_core)
 target_link_libraries(zd_engine PUBLIC zd_ffmpeg_avformat zd_ffmpeg_avcodec zd_ffmpeg_avutil)
 # Physics (docs/formats/physics.md) mirrors the exe's SSE single-precision arithmetic operation by
 # operation: no fused multiply-adds, so every product and sum rounds on its own as it does there.
-set_source_files_properties(src/LyN/Math/Trmatrix.cpp src/LyN/Math/Wml.cpp src/LyN/CollisionObject/CollisionModifier.cpp src/LyN/CollisionObject/COB.cpp src/LyN/CollisionObject/Reaper.cpp
+set_source_files_properties(src/LyN/Math/Vectors.cpp src/LyN/Math/Wml.cpp src/LyN/CollisionObject/CollisionModifier.cpp src/LyN/CollisionObject/COB.cpp src/LyN/CollisionObject/Reaper.cpp
                             src/LyN/Dynamics/Dyn.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # So do the animation job (Edge's SSE code), the action tree's timing and the skeleton's matrices
 # (docs/formats/animation.md).
 set_source_files_properties(src/LyN/EdgeAnimation/EdgeAnimation.cpp src/LyN/EdgeAnimation/AnimationTrackList.cpp src/LyN/Actions/Tree/NodeAction.cpp src/LyN/Actions/Tree/Tree.cpp
-                            src/LyN/Actions/Tree/NodeAnim.cpp src/LyN/Actions/Tree/NodeBlend.cpp src/LyN/Actions/Tree/Node.cpp src/LyN/Actions/ActionModifier.cpp src/LyN/Actions/ActionSignals.cpp src/LyN/Actions/Action.cpp src/LyN/Animation/AnimationModifier.cpp src/LyN/Math/matrix.cpp
-                            src/LyN/Math/matrix_interp.cpp src/LyN/Math/vec_angle.cpp src/LyN/Skeleton/SkeletonModifier.cpp
+                            src/LyN/Actions/Tree/NodeAnim.cpp src/LyN/Actions/Tree/NodeBlend.cpp src/LyN/Actions/Tree/Node.cpp src/LyN/Actions/ActionModifier.cpp src/LyN/Actions/ActionSignals.cpp src/LyN/Actions/Action.cpp src/LyN/Animation/AnimationModifier.cpp src/LyN/Math/Matrices.cpp src/LyN/Math/Vectors.cpp src/LyN/Skeleton/SkeletonModifier.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And MOTION: the engine's layer, the library and the CRT's maths they use (docs/formats/motion.md 11.1).
 set_source_files_properties(src/LyN/Motion/MotionSetup/MotionBody.cpp src/LyN/Motion/PhysicsEntity.cpp src/LyN/Motion/MotionSetup/MtnEffector.cpp src/LyN/Motion/PhysicsWorld.cpp src/LyN/Motion/PhysicsBody.cpp src/LyN/Motion/PhysicsZones.cpp src/LyN/Motion/ContactReports.cpp src/LyN/MotionLibrary/Body.cpp

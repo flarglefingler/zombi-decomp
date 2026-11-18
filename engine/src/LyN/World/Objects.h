@@ -7,7 +7,7 @@
 #include <unordered_set>
 #include <vector>
 
-#include "AiNative/curves.h"
+#include "AiNative/UniverseConfig.h"
 #include "BigFile/Archive.h"
 #include "K3D/MaterialAnimation/MaterialAnimation.h"
 #include "K3D/EffectModifier.h"
@@ -315,7 +315,7 @@ public:
     LyN::Objects::Modifier* worldModifierAt(size_t world, u32 type, i32 index) const;
     bool worldModifierAlive(const LyN::Objects::Modifier* modifier) const;
 
-    // The AI universe (the exe's ai::Manager +0x24, AiNative/universe.h): the world's frame applies it
+    // The AI universe (the exe's ai::Manager +0x24, AiNative/UniverseConfig.h): the world's frame applies it
     // first in the object pass, whatever the pause (0x601010 -> 0x61DDA0 for the main world, +8 & 1)
     void setUniverse(LyN::Objects::Modifier* universe);
 

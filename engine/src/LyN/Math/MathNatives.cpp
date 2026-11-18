@@ -2,12 +2,9 @@
 
 #include <cmath>
 
-#include "AiNative/curves.h"
-#include "Math/float.h"
-#include "Math/float_math.h"
-#include "Math/RandomSeed.h"
-#include "Math/vec_angle.h"
-#include "Math/vec_math.h"
+#include "AiNative/UniverseConfig.h"
+#include "Math/Float.h"
+#include "Math/Vectors.h"
 #include "Script/Registry.h"
 #include "Script/Evaluator.h"
 #include "World/Objects.h"

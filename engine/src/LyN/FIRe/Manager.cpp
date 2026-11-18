@@ -6,9 +6,8 @@
 #include "FIRe/FIRePlayer.h"
 #include "Resource/ResourceContainer.h"
 #include "Abi/FIRe.h"
-#include "AiNative/ClassRegistrator.h"
-#include "AiNative/config.h"
-#include "AiNative/reflection_files.h"
+#include "AiNative/Engine.h"
+#include "AiNative/UniverseConfig.h"
 #include "FIRe/DisplayList/DisplayObject.h"
 
 // Manager (source): FIRe's manager at run time (Manager: loads the .fir's movies, makes each player's instance,

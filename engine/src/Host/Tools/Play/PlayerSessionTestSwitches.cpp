@@ -25,7 +25,7 @@
 #include <thread>
 #include <unordered_map>
 
-#include "AiNative/Instance.h"
+#include "AiNative/AiNativeModifier.h"
 #include "Camera/View.h"
 #include "CollisionObject/COB.h"
 #include "Dynamics/DynamicsModifier.h"
@@ -35,7 +35,7 @@
 #include "Gear/Logging/Log.h"
 #include "Gear/Perf.h"
 #include "Input/Input.h"
-#include "Math/matrix.h"
+#include "Math/Matrices.h"
 #include "Motion/PhysicsBody.h"
 #include "Motion/PhysicsEntity.h"
 #include "Motion/PhysicsWorld.h"
