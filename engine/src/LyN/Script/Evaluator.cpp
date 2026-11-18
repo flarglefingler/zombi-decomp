@@ -7,9 +7,8 @@
 #include <stdexcept>
 
 #include "CRuntime/Libm.h"
-#include "Script/Environment.h"
-#include "Script/Program.h"
 #include "Script/Registry.h"
+#include "Script/ScriptRuntime.h"
 #include "Strings/StringSystem.h"
 
 namespace LyN::Script {

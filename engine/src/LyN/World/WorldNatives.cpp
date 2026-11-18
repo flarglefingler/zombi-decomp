@@ -1,9 +1,8 @@
 #include "World/WorldNatives.h"
 
 #include "Objects/ObjectModifier.h"
-#include "Script/Environment.h"
-#include "Script/Evaluator.h"
 #include "Script/Registry.h"
+#include "Script/Evaluator.h"
 #include "World/Objects.h"
 #include "Objects/GameObject.h"
 

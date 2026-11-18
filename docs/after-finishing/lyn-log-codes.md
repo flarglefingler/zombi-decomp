@@ -183,7 +183,7 @@ The layer: `Gear::logCoded(tag, severity, code, fmt, ...)` writes `[Tag]SEV####:
 | `Pilot` | WAR | 9016 | `navigation modifier $k%08X (%s): %s` | `LyN/NavigationModifier/NavModifier.cpp` | ours |
 | `Pilot` | WAR | 9017 | `world $k%08X (%s): %s` | `LyN/NavigationModifier/NavModifier.cpp` | ours |
 | `Pilot` | WAR | 9018 | `a segment link's hinge frame (0x41B160) isn't transcribed` | `LyN/Pilot/Pathfinder.cpp` | ours |
-| `Script` | ERR | 9001 | `$k%08X (%s) stopped at word %zu, opcode %08X: %s` | `LyN/Script/modifier.cpp` | ours |
+| `Script` | ERR | 9001 | `$k%08X (%s) stopped at word %zu, opcode %08X: %s` | `LyN/Script/ScriptModifier.cpp` | ours |
 | `AI` | WAR | 9001 | `class instance %s: %s` | `LyN/AiNative/AiNativeModifier.cpp`, `LyN/AiNative/Engine.cpp` | ours |
 | `AI` | WAR | 9002 | `no %s in the archives` | `LyN/AiNative/Engine.cpp` | ours |
 | `AI` | WAR | 9003 | `curve $k%08X (%s): %s` | `LyN/AiNative/curves.cpp` | ours |

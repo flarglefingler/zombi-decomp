@@ -355,7 +355,7 @@ public:
 
     // The end of the world's frame (0x603290's last steps): the deferred pause (+0x7608) and unpause
     // (+0x760C), then the reinit (0x601880(0)): the script module's resets (0x618D10,
-    // Script/world_reinit.h), the world's flags' pauses cleared (+8 & ~0x3000),
+    // Script/ScriptModifier.h), the world's flags' pauses cleared (+8 & ~0x3000),
     // then every world's own modifiers' vt+0x1C, then their vt+0xCC (0x6A2870, 0x6A3030). [I] The
     // rest of 0x601880 (the objects' reinit, 0x6A2FC0 -> 0x6E9680; the engine's resets) isn't
     // mirrored: the objects keep their load's init (docs/deviations.md)

@@ -7,9 +7,8 @@
 #include "K3D/MaterialAnimation/MaterialAnimation.h"
 #include "K3D/Visual/VisualModifier.h"
 #include "Objects/GameObject.h"
-#include "Script/Environment.h"
-#include "Script/Evaluator.h"
 #include "Script/Registry.h"
+#include "Script/Evaluator.h"
 #include "K3D/Textures.h"
 
 // MaterialAnimationProjector (source): the MATANIM_* natives, and the run-time part of a Projector layer.

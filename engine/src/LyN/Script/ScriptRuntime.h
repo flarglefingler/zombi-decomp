@@ -5,17 +5,57 @@
 #include <memory>
 #include <string>
 #include <vector>
+#include <cstddef>
+#include <utility>
+#include <span>
+#include <string_view>
 
 #include "Script/Evaluator.h"
-#include "Script/Program.h"
-#include "Script/RuleStates.h"
+#include "Script/Format.h"
+
+// ScriptRuntime (header): TickResult, Runtime, RuleStates.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   ScriptRuntime.h                   TickResult, Runtime
+//   RuleStates.h                      RuleStates
+//   Program.h                         (no class of its own)
+
+namespace LyN::Script {
+
+struct Program;
+
+// The 0x1C-byte records at SCR modifier +0x110, with host pointers replaced by Rule*.
+// 0x6178A0 initializes them; 0x63A560 restarts one after its input or execution ends.
+class RuleStates final : public RuleControl {
+public:
+    struct State {
+        const Rule* rule = nullptr;
+        u32 flags = 0;
+        f32 wait = 0;
+        size_t resumeWord = 0;
+    };
+
+    explicit RuleStates(const Program& program);
+    void reset();
+    void restart(size_t index);
+    void setCurrent(const Rule* rule);
+    std::vector<State>& entries() { return entries_; }
+    const std::vector<State>& entries() const { return entries_; }
+
+    void pause(std::string_view name) override;
+    void unpause(std::string_view name) override;
+    void pauseCurrent() override;
+
+private:
+    State* find(std::string_view name);
+    std::vector<State> entries_;
+    size_t current_ = 0;
+};
 
 // ZOMBI.exe 0x6178A0 / 0x638EC0 / 0x639690 / 0x639A40: per-instance SCR execution
 // state. It is independent of a particular level or effect. Until the remaining shipped
 // native handlers and world references are mirrored, callers receive an explicit failure
 // for any instruction that cannot be executed faithfully.
-namespace LyN::Script {
-
 struct TickResult {
     EvalResult evaluation;
     std::string context;
@@ -68,6 +108,36 @@ private:
     std::array<Track, 5> tracks_;
     size_t currentTrack_ = 5;
     std::function<bool(u16)> sectionInactive_;
+};
+
+}  // namespace LyN::Script
+
+namespace LyN::BigFile {
+class Library;
+}
+
+// A model and every code resource the original 0x6F0210 loader attaches to it.
+// This is immutable code and serialized instance data; execution state belongs to the modifier.
+namespace LyN::Script {
+
+struct Program {
+    u32 instanceKey = 0;
+    Instance instance;
+    Model model;
+    Variables globals;  // 0x6ECEF0/0x6EF080: model initial buffer with .ins overrides
+    std::vector<std::pair<u32, RuleList>> rules;
+    std::vector<std::pair<u32, ProcedureList>> libraries;
+    std::vector<std::pair<u32, ScriptFunction>> functions;
+    size_t linkedCalls = 0;
+    size_t linkedRules = 0;
+
+    static Program load(const LyN::BigFile::Library& archive, u32 instanceKey);
+    const Procedure* procedure(std::string_view name) const;
+    const Rule* rule(std::string_view name) const;
+
+private:
+    void linkCalls(std::span<const u32> code);
+    void linkRules(std::span<const u32> code);
 };
 
 }  // namespace LyN::Script

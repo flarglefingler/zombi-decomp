@@ -10,7 +10,6 @@
 
 #include "Gear/Logging/Log.h"
 #include "Objects/Object.h"
-#include "Tables/group.h"
 #include "Tables/TableModifier.h"
 #include "World/World.h"
 

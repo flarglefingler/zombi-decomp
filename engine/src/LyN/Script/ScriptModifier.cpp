@@ -1,10 +1,19 @@
-#include "Script/modifier.h"
+#include "Script/ScriptModifier.h"
 
 #include <vector>
+
 #include "BigFile/Archive.h"
 #include "Gear/Logging/Log.h"
 #include "World/Objects.h"
 #include "Gear/Logging/Trace.h"
+#include "Script/Registry.h"
+#include "Strings/StringSystem.h"
+
+// ScriptModifier (source): see the parts below.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   modifier.cpp                      (no class of its own)
+//   world_reinit.cpp                  (no class of its own)
 
 namespace LyN::Script {
 
@@ -51,5 +60,11 @@ void Modifier::reinit() {
 }
 
 void Modifier::reinitInit() {}  // 0xC902D0 +0xCC: generic no-op, not 0x6178A0.
+
+void worldReinit() {
+    // 0x618D10
+    LyN::Strings::system().reset();  // 0x518BA0(&0xD94DA8)
+    mainActorsClear();      // DAT_00DA7338..0xDA7344 = 0
+}
 
 }  // namespace LyN::Script

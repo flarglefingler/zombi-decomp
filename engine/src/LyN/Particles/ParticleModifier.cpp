@@ -6,9 +6,8 @@
 #include "Objects/GameObject.h"
 #include "World/Objects.h"
 #include "Objects/ObjectModifier.h"
-#include "Script/Environment.h"
-#include "Script/Evaluator.h"
 #include "Script/Registry.h"
+#include "Script/Evaluator.h"
 
 // The PAR modifier of a run-time object (Modifier) and the PAR_* script natives that drive its sub-systems (the
 // emitters): subFxSeti / subFxGeti are the sub-systems' setter and getter, PAR_SubFX_Seti / Geti, PAR_NumActiveGet and

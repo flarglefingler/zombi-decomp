@@ -12,9 +12,8 @@
 #include "Gear/InlineVec.h"
 #include "Tables/TableModifier.h"
 #include "World/Objects.h"
-#include "Script/Environment.h"
-#include "Script/Evaluator.h"
 #include "Script/Registry.h"
+#include "Script/Evaluator.h"
 
 // The visual modifier of a run-time object (component class 3, .vii) and the VIS_* natives that act on it:
 //   the load and the copy of the modifier, its state changes (registration, matrix, volume, dynamic state), its

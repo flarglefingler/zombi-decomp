@@ -4,9 +4,8 @@
 #include "Objects/GameObject.h"
 #include "Objects/ObjectModifier.h"
 #include "Resource/ResourceContainer.h"
-#include "Script/Environment.h"
-#include "Script/Evaluator.h"
 #include "Script/Registry.h"
+#include "Script/Evaluator.h"
 
 // The camera component (a .cam resource, class 0x34) and the CAM script natives: see CameraModifier.h.
 //   Modifier::load  reads the .cam resource: its flags, field of view and ratio

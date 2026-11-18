@@ -2,22 +2,79 @@
 
 #include <memory>
 #include <vector>
+#include <string>
 
 #include "BigFile/Archive.h"
 #include "Gear/Math/Math.h"
 #include "Objects/ObjectModifier.h"
-#include "Tables/group.h"
-#include "Tables/shape.h"
+#include "Abi/Handles.h"
+#include "Resource/ResourceContainer.h"
+
+// TableModifier (header): Modifier, Group, Shape, ShapeTable.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   TableModifier.h                   Modifier
+//   TableNatives.h                    (no class of its own)
+//   group.h                           Group
+//   shape.h                           Shape, ShapeTable
+// (Group and the shapes come first in the header: the modifier holds them.)
+
+namespace LyN::Tables {
+
+// A table's object group (.grp, tag GRP_, version 0; loader 0x7A66B0, through the .tbl's "group"
+// reference): the objects a table's shapes pick from, each with the id the shapes name it by.
+// Not the prefab groups (.igr, tag GRP: Objects/Object.h). The file has no data section: every
+// reference is an object (loaded with zd_OBJ_LoadCallback 0x6E9740 into the group's array, +0x0 /
+// +0x4), and the reference's role is its id (the u16 at +8, kept in the ids +0x14, count +0x18).
+// Casual_First_H_M_Reg.grp: ids 0 to 5 the arms (ChGen_Cas_H_M_Reg_Arms00..05.obj), 10 to 13 the
+// lower bodies (LoBody00..03). docs/formats/visual.md, The first-person body.
+struct Group {
+    struct Object {
+        u32 key = 0;  // .obj
+        u16 id = 0;   // the reference's role
+    };
+
+    std::vector<Object> objects;
+
+    // The position of the object with this id, or -1 (0x6A1130).
+    int find(u32 id) const;
+};
+
+Group parseGroup(const LyN::Resource::Resource& resource);  // throws core::LoadError
+
+// A table's shapes (.shp, tag SHP_; loader 0x73BCA0 -> 0x73BB40, through the .tbl's "shape"
+// reference): the outfits a character can wear. Each shape is a list of entries, each an object of
+// the table's group (Tables/TableModifier.h) linked to a bone of its skeleton with an offset; setting a shape
+// (TBL_SetShape) makes a copy of each entry's object, linked to its bone (Tables/TableModifier.h). The
+// first-person survivor's Casual_First_H_M_Reg_Test.shp has 24 shapes of two entries each (the
+// arms on Spine2, the lower body on Hips). docs/formats/visual.md, The first-person body.
+struct Shape {
+    struct Entry {
+        u32 channel = 0xFF;    // m_channel: the bone's name hash
+        u32 id = 0;            // m_id: the link's id, which TBL_ObjGetById finds it by
+        u32 object = ~0u;      // the group object's id (-1: none)
+        Gear::Mat4 offset;     // m_offset: the object's matrix in the bone's (rows X, Y, Z, T)
+    };
+
+    std::string name;          // char[0x40], skipped by the loader
+    std::vector<Entry> entries;
+};
+
+struct ShapeTable {
+    u32 version = 0;           // the file's (9 in every shipped one)
+    u16 flags = 0;             // m_flags, bit 0 cleared
+    std::vector<Shape> shapes;
+};
+
+ShapeTable parseShapeTable(const LyN::Resource::Resource& resource);  // throws core::LoadError
 
 // The table modifier (component class 7, .tbl; constructor 0x69E3F0, vtable 0xC9A660, load
-// 0x73B780): an object group (Tables/group.h), its shapes (Tables/shape.h) and the object's skeleton.
+// 0x73B780): an object group (Tables/TableModifier.h), its shapes (Tables/TableModifier.h) and the object's skeleton.
 // Setting a shape (TBL_SetShape, 0x69EC70) copies each of its entries' group objects into the
 // world, binds them to the skeleton (their skinned visuals, K3D/Visual/VisualModifier.h) and links each to
 // its entry's bone; before every frame renders the linked objects follow their bones (0x6A11A0).
 // This is how a character wears an outfit: the first-person survivor's table links the arms to
 // Spine2 and the lower body to Hips. docs/formats/visual.md, The first-person body.
-namespace LyN::Tables {
-
 constexpr u32 kComponent = 7;
 
 class Modifier final : public LyN::Objects::Modifier {
@@ -165,5 +222,25 @@ private:
     u32 nextSerial_ = 0;                        // +0x60
     std::optional<LyN::K3D::ObjectVolume> box_;      // +0x68 (flag 4)
 };
+
+// The TBL_* natives of the AI function table (Abi/AiFunctionTable.h), on a table modifier
+// (Tables/TableModifier.h). A handle that isn't a table does nothing (reads give 0 or null).
+void TBL_SetShape(MDF* table, i64 shape);                         // 0x73AD90 -> 0x69EC70(shape + 1)
+i64 TBL_NumShapesGet(MDF* table);                                 // 0x73AA40 -> 0x6A0DF0
+OBJ* TBL_ObjGetById(MDF* table, i64 channel, i64 id);          // 0x73AC20 -> 0x6A0D50
+
+// 2724 (0x739D00): a copy of the table's shape object of that bone and id (0x6A0D50; copied
+// 0x633320(1, 0, 1) and initialised 0x632560); with the table's skeleton (+0x3C) knowing the bone
+// (0x635660): `bind` = the bone's bind matrix in the object's space (the .skn's +0x18, 0x476350),
+// and the copy's transform = its inverse (0x4B0A90) composed with the copy's own (0xB64820,
+// 0x4E41F0: a × b, row vectors), set (0x62F880(.., 1, 1)); then the copy's +0x18 bits 0x30C000
+// from the shape object's (0x63E710, [I] not mirrored: no reader here). Null without the object.
+OBJ* TBL_DuplicateShapeObj(MDF* table, i64 channel, i64 id, Gear::Mat4* bind);
+i64 TBL_NumShapeObjsGet(MDF* table);                              // 2693, 0x73A8E0 -> 0x6A0E10
+i64 TBL_ShapeObjsGet(MDF* table, OBJ** out, i64 count);        // 2694, 0x73B0B0 -> 0x6A0EB0
+i64 TBL_LinkCreate(MDF* table, i64 channel, OBJ* object);      // 2344, 0x73A010 -> 0x6A0580
+void TBL_LinkDestroy(MDF* table, i64 link);                       // 2345, 0x73A1D0 -> 0x6A09F0
+i64 TBL_LinkExists(MDF* table, i64 link);                         // 2703, 0x73A380
+void TBL_LinkOffsetSet(MDF* table, i64 link, const Gear::Mat4* offset);  // 2346, 0x73A740
 
 }  // namespace LyN::Tables

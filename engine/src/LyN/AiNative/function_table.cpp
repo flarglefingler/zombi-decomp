@@ -17,15 +17,15 @@
 #include "Math/vec_math.h"
 #include "NodeNetwork/NodeNetwork.h"
 #include "Objects/ObjectNatives.h"
-#include "Script/ScriptNatives.h"
+#include "Script/Registry.h"
 #include "Skeleton/SkeletonNatives.h"
 #include "Sound/SoundNatives.h"
 #include "Strings/StringNatives.h"
-#include "Tables/TableNatives.h"
+#include "Tables/TableModifier.h"
 #include "Particles/ParticleModifier.h"
 #include "Time/Time.h"
 #include "World/WorldNatives.h"
-#include "Zones/ZoneNatives.h"
+#include "Zones/ZoneModifier.h"
 
 namespace LyN::AiNative {
 

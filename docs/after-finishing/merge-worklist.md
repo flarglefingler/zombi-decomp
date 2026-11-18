@@ -17,7 +17,7 @@ The work list for the merge waves of the facelift. It is generated from [target-
 - **Header and source pairs split by name** (a class's `.h` named after the class, its `.cpp` still snake_case, or named for a different topic, as `track_list.h` and `AnimationTrackList.cpp`): 71 groups, marked "pair split by name" in the tables. Merge the pair into the target's header and source first; the rest of the group follows.
 - **Merged files over 900 lines** (marked "N lines in one file", the largest of the group's files): `Door` (1221, 4.5), `PlayerManagerInput` (1138, 4.3), `BunnyActor` (1084, 4.2), `PlayerTraversal` (1046, 4.1), `AppInventory` (1034, 4.8), `MainMenu` (1025, 4.7), `Solver` (1000, 5.1), `PlayerInteraction` (992, 4.1), `ZombiePathMove` (988, 4.1), `Weapon_Entity` (967, 4.4). All are below the cap of 1,250 (target-structure.md 16.1) and are one topic; if the rewrite takes one past 1,500 it is cut by sub-topic and the CSV gets the parts.
 - **Planned splits** (rows with `part K/N`): `World/Objects` (5.6), `SLib/System/SLibSystem` (5.5), `ParticleSystem` (5.3), and the existing `PlayableActor` and `PlayerManager` headers (4.3). Each part's range of lines is in its row. A part is a new file in the CMake list and a new include in every user of the class; the class's header stays one file.
-- **Name collisions**: `LyN/Objects/ObjectModifier.h` and `group/modifier.h` were `modifier.h` and `Object.h` after wave 2c; both are inside `ObjectModifier` and `Object`. A merged target that is also the name of a class in another module (`Matrix` in `FIRe` and in `Rabbids/Math`, `Entity` in `Rabbids` and `MotionLibrary`) is fine: the folders and namespaces differ.
+- **Name collisions**: two old headers of `LyN/Objects` (the modifier base class and the prefab group's modifier) were both called `modifier` after wave 2c; they are now inside `ObjectModifier` and `Object`. A merged target that is also the name of a class in another module (`Matrix` in `FIRe` and in `Rabbids/Math`, `Entity` in `Rabbids` and `MotionLibrary`) is fine: the folders and namespaces differ.
 - **Registered classes in a merged file** keep their `kClassName` and their registration call; the registration order is the order of the class registrator's table, which the merge does not change because it is a call in `Library.cpp`.
 - **`Weapon_Entity/`** keeps the underscore as a folder (a registered class's folder, D6).
 - **Case-insensitive file systems**: a merge that reuses a name that differs only in case from another file (`Matrix`/`matrix`) is done as delete-then-add in two commits; `lint` reports a case collision in the map, and the tree has none today.
@@ -1045,6 +1045,8 @@ Batches (about 50 sources each, cut between groups): **5.6a** (33 sources: `Worl
 
 **Status (5.6a merged and rewritten, 2026-11-17)**: `WorldGroup`, `WorldNatives`, `ObjectLists`, `World`, `Object` and `ObjectModifier` are merged and the `Objects` source is split into `Objects`, `ObjectsLevel`, `ObjectsRegistry`, `ObjectsModifiers` and `ObjectsPass` ([cleanup-plan.md](cleanup-plan.md) section 12, "5.6a"); the private `ObjectsModifierId.h` is new (the one helper two parts share). One map change from the include-graph check is for 5.6b: `Program` goes into `ScriptRuntime`, not `ScriptModifier` (the tables below show the groups as merged where a status line says so).
 
+**Status (5.6b merged, 2026-11-17)**: `Registry`, `ScriptModifier`, `ScriptRuntime`, `ZoneModifier`, `Zone` and `TableModifier` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "5.6b"); `Program` is in `ScriptRuntime` (the include cycle) and `Zone` is split by its flag into `Zone` and `ZonePoint`.
+
 Groups (the folder is the target's folder; a file that only moves is not listed):
 
 `LyN/World/`
@@ -1074,15 +1076,15 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
 | `Registry` | 588 | `Environment` 249; `ScriptNatives` 244; `Registry` 95 |  |
-| `ScriptModifier` | 323 | `modifier` 99; `Program` 195; `world_reinit` 29 | hub: header included by 54 files |
-| `ScriptRuntime` | 492 | `RuleStates` 130; `ScriptRuntime` 362 |  |
+| `ScriptModifier` | 128 | `modifier` 99; `world_reinit` 29 | hub: header included by 54 files |
+| `ScriptRuntime` | 687 | `RuleStates` 130; `ScriptRuntime` 362; `Program` 195 | `Program` moved here in 5.6 (an include cycle with `ScriptModifier`) |
 
 `LyN/Zones/`
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
 | `ZoneModifier` | 561 | `ZoneModifier` 400; `ZoneNatives` 161 |  |
-| `Zone` | 453 | `ZoneWorld` 156; `zone` 129; `zone_point` 107; `Zone` 61 | pair split by name (`Zone.h` / `zone.cpp`) |
+| `Zone` | 346 | `ZoneWorld` 156; `zone` 129; `Zone` 61 | pair split by name (the header `Zone.h` and the old `zone` source); `zone_point` 107 is `ZonePoint` (flagged, a file of its own) |
 
 `LyN/Tables/`
 

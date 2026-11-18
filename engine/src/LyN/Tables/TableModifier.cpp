@@ -11,6 +11,14 @@
 #include "Skeleton/SkeletonModifier.h"
 #include "World/Objects.h"
 
+// TableModifier (source): see the parts below.
+// Folded together in wave 5 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   TableModifier.cpp                 (no class of its own)
+//   TableNatives.cpp                  (no class of its own)
+//   group.cpp                         (no class of its own)
+//   shape.cpp                         (no class of its own)
+
 namespace LyN::Tables {
 
 Modifier::Modifier(u32 fileKey, u32 objectKey, std::shared_ptr<const Group> group,
@@ -340,6 +348,130 @@ LyN::Objects::GameObject* Modifier::linkObject(u32 channel, u32 id) const {
     for (const Link& l : links_)
         if (l.channel == channel && l.id == id) return l.object;
     return nullptr;
+}
+
+void TBL_SetShape(MDF* table, i64 shape) {
+    // 0x69EC70(shape + 1): 0 is none
+    if (Modifier* t = LyN::Objects::modifierOf<Modifier>(table, kComponent))
+        t->shapeSet(shape + 1 == 0 ? -1 : i32(shape));
+}
+
+i64 TBL_NumShapesGet(MDF* table) {
+    const Modifier* t = LyN::Objects::modifierOf<Modifier>(table, kComponent);
+    return t ? i64(u16(t->shapeCount())) : 0;  // the .shp's u16
+}
+
+OBJ* TBL_ObjGetById(MDF* table, i64 channel, i64 id) {
+    const Modifier* t = LyN::Objects::modifierOf<Modifier>(table, kComponent);
+    return t ? t->linkObject(u32(channel), u32(id)) : nullptr;
+}
+
+OBJ* TBL_DuplicateShapeObj(MDF* table, i64 channel, i64 id, Gear::Mat4* bind) {
+    // 0x739D00
+    const Modifier* t = LyN::Objects::modifierOf<Modifier>(table, kComponent);
+    LyN::Objects::GameObject* shape = t ? t->linkObject(u32(channel), u32(id)) : nullptr;  // 0x6A0D50
+    if (!shape) return nullptr;
+    LyN::Objects::GameObject* copy = shape->duplicate();  // 0x633320(1, 0, 1), 0x632560
+    if (!copy) return nullptr;
+    if (LyN::Skeleton::Modifier* s = t->tableSkeleton()) {
+        const int bone = s->skeleton().find(u32(channel));  // 0x635660
+        if (bone >= 0) {
+            const Gear::Mat4& b = s->skeleton().bind()[size_t(bone)];
+            if (bind) *bind = b;  // 0x476350
+
+            // 0x4B0A90 (the inverse, the .skn's own +0x38 made the same way), 0xB64820, 0x4E41F0
+            const Gear::Mat4 m = LyN::Math::mul(s->skeleton().invBind()[size_t(bone)], copy->matrix);
+            copy->matrixSetM44(&m);  // 0x62F880(.., 1, 1)
+        }
+    }
+
+    return copy;
+}
+
+i64 TBL_NumShapeObjsGet(MDF* table) {
+    const Modifier* t = LyN::Objects::modifierOf<Modifier>(table, kComponent);
+    return t ? i64(t->shapeObjects().size()) : 0;
+}
+
+i64 TBL_ShapeObjsGet(MDF* table, OBJ** out, i64 count) {
+    // the array zeroed, then filled up to `count`; how many were written
+    for (i64 i = 0; i < count; i++) out[i] = nullptr;
+    const Modifier* t = LyN::Objects::modifierOf<Modifier>(table, kComponent);
+    if (!t) return 0;
+    i64 n = 0;
+    for (LyN::Objects::GameObject* o : t->shapeObjects()) {
+        if (n >= count) break;
+        out[n++] = o;
+    }
+
+    return n;
+}
+
+i64 TBL_LinkCreate(MDF* table, i64 channel, OBJ* object) {
+    Modifier* t = LyN::Objects::modifierOf<Modifier>(table, kComponent);
+    return t && object ? i64(t->linkCreate(u32(channel), *LyN::Objects::GameObject::from(object))) : -1;
+}
+
+void TBL_LinkDestroy(MDF* table, i64 link) {
+    if (Modifier* t = LyN::Objects::modifierOf<Modifier>(table, kComponent)) t->linkDestroy(u32(link));
+}
+
+i64 TBL_LinkExists(MDF* table, i64 link) {
+    const Modifier* t = LyN::Objects::modifierOf<Modifier>(table, kComponent);
+    return t && t->linkExists(u32(link)) ? 1 : 0;
+}
+
+void TBL_LinkOffsetSet(MDF* table, i64 link, const Gear::Mat4* offset) {
+    if (Modifier* t = LyN::Objects::modifierOf<Modifier>(table, kComponent); t && offset)
+        t->linkOffsetSet(u32(link), *offset);
+}
+
+int Group::find(u32 id) const {
+    // 0x6A1130: the ids as u16
+    for (size_t i = 0; i < objects.size(); i++)
+        if (objects[i].id == u16(id)) return int(i);
+    return -1;
+}
+
+Group parseGroup(const LyN::Resource::Resource& resource) {
+    // 0x7A66B0: per reference (the header's count), the object and the reference's u16 at +8
+    resource.expectTag("GRP_");
+    Group g;
+    for (const LyN::Resource::Ref& ref : resource.refs()) g.objects.push_back({ref.key, u16(ref.role)});
+
+    return g;
+}
+
+ShapeTable parseShapeTable(const LyN::Resource::Resource& resource) {
+    resource.expectTag("SHP_");
+    ShapeTable t;
+    t.version = resource.version();
+
+    // 0x73BB40: u16 m_numShapes (below version 8 a 0xC0DE there is followed by a u16 version and
+    // the count), u16 m_flags (bit 0 cleared), then the shapes (0x7A6A80). Only version 9 is
+    // shipped (all 126 files); the older entry forms (a u32 type, a u16 id, a rotation and
+    // translation instead of the matrix) aren't read.
+    if (t.version < 9) throw Gear::LoadError(Gear::format(".shp version %u isn't read", t.version));
+    LyN::Resource::Reader r(resource.data());
+    t.shapes.resize(r.readU16());
+    t.flags = r.readU16() & 0xFFFE;
+    for (Shape& s : t.shapes) {
+        // 0x7A6A80: a 0x40-byte name the loader skips, u32 m_numEntry, the entries (0x847030):
+        // u32 m_channel, u32 m_id, the group object's id (4 bytes), 16 x f32 m_offset
+        s.name = r.readFixedString(0x40);
+        s.entries.resize(r.readU32());
+        for (Shape::Entry& e : s.entries) {
+            e.channel = r.readU32();
+            e.id = r.readU32();
+            e.object = r.readU32();
+            f32 m[16];
+            for (f32& v : m) v = r.readF32();
+            for (int i = 0; i < 16; i++) e.offset.m[i] = m[i];
+        }
+    }
+
+    if (r.remaining()) throw Gear::LoadError(Gear::format(".shp: %zu bytes left over", r.remaining()));
+    return t;
 }
 
 }  // namespace LyN::Tables
