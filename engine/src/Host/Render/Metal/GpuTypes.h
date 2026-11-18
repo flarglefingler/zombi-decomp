@@ -1,27 +1,33 @@
 #pragma once
 
-// The renderer's shared GPU-side types: the per-frame and per-draw constant blocks, the lights, the view frustum, the
-// target pixel formats and the sizes every pass shares, the mesh buffers and the options.
+// The renderer's shared GPU-side types: the structs that the shaders read byte for byte (the per-frame constant
+// block, the per-draw constant block, a light, the sky's block), the view frustum, the pixel formats of the render
+// targets and the sizes every pass shares, a mesh's buffers and the options that differ from the PC build.
+//
+// A struct's field order is the layout the shader reads: it must match the shader's struct (the file named in the
+// comment above each one, under engine/shaders). Used by every Metal .mm of the renderer, through RendererImpl.h.
 
 #import <Metal/Metal.h>
 
-#include <algorithm>
-#include <array>
-#include <cstdlib>
-#include <memory>
-#include <optional>
-#include <string>
-#include <unordered_map>
+#include <cmath>
 #include <vector>
 
 #include "Gear/Types.h"
 #include "Gear/Math/Math.h"
-#include "K3D/Textures.h"
-#include "K3D/Scene.h"
-#include "Particles/ParticleSystem.h"
+#include "K3D/Visual/Visual.h"
 
 namespace Host::Render {
 namespace detail {
+
+// The colour remap's steps per channel (8-bit, like the original): FrameUniforms::remap, ViewSettings::remapLut
+constexpr u32 kRemapSteps = 16;
+
+// The sky's PS_ElemConst registers c0..c15 (0x4D6740): SkyUniforms::c, GpuMaterial::skyConst
+constexpr u32 kSkyConstRegisters = 16;
+
+// The light indices of a draw's forward lights (DrawUniforms::forwardLights, SfxUniforms::lights,
+// ProjUniforms::lights, ForwardLights::index): three uint4 in the shaders
+constexpr u32 kForwardLightIndexWords = 12;
 
 // Must match shaders/include/CommonReg.h.
 struct FrameUniforms {
@@ -39,6 +45,7 @@ struct FrameUniforms {
 
     // f4_VignettingParams: x the blend factor between the two textures, y z the alpha window, w the strength (0 = off)
     f32 vignette[4];
+
     f32 bloom[4];  // x: 1 = ENABLE_BLOOM, y: 1 = ENABLE_LENSFLARE, z: 1 = ENABLE_BLOOM_DEPTH_FOG
     f32 chromatic[4];  // chromaticAberrationParams.f4_Param0: x green scale, y blue scale; w: 1 = on
     f32 cameraForward[4];  // xyz: for view depth (GBufferZRead)
@@ -52,7 +59,7 @@ struct FrameUniforms {
     f32 aaParams[4];  // ES_ps_Param: x direction step, y z weight, z: 1 = show edges
     f32 worldFog[4];  // f4_FogColor: rgb (bytes / 255), w = log2(1 - density / 10000)
     f32 worldFogRange[4];  // x: 1 - max fog, y: 1 = fog on
-    f32 remap[16][4];  // colour remap, 16 steps per channel (8-bit, like the original)
+    f32 remap[kRemapSteps][4];  // colour remap, 16 steps per channel (8-bit, like the original)
     u32 counts[4];
     f32 time[4];  // x: global time (Trans_VS_Global.f4_Ambient.w)
     f32 smog[4];
@@ -60,13 +67,17 @@ struct FrameUniforms {
     f32 fillColor[4];
     f32 refraction[4];  // x: 1 = ENABLE_REFRACTION, y: 1 = REFRACTION_MASK
     f32 zBufferParam[4];  // ps_ZBufferParam.f4_NearFarParam: view depth = x / (depth - y)
-    f32 mask[4];  // the PostProcessMask's readers (0x4B9120): x COLOREMAP_USE_MASK (the remap and the desaturation read
 
-    // r), y BOXBLUR_USE_MASK (g), z FULLSCREENCOLOR_USE_MASK (b), w: the fullscreen colour is left out
-    f32 postExtra[4];  // x: ENABLE_VIGNETTING_BLEND (the old texture is read as samp_VignettingPrevious),
+    // the PostProcessMask's readers (0x4B9120): x COLOREMAP_USE_MASK (the remap and the desaturation read r),
+    // y BOXBLUR_USE_MASK (g), z FULLSCREENCOLOR_USE_MASK (b), w: the fullscreen colour is left out
+    f32 mask[4];
+
+    // x: ENABLE_VIGNETTING_BLEND (the old texture is read as samp_VignettingPrevious),
     // y: ENABLE_REMANENCE (the accumulation buffer is read as samp_Remanence)
+    f32 postExtra[4];
 };
 
+// Must match shaders/include/CommonReg.h (DrawUniforms)
 struct DrawUniforms {
     f32 model[16];
     f32 modelViewProj[16];  // per view: Impl::worldViewProj
@@ -87,10 +98,12 @@ struct DrawUniforms {
     f32 decalAlpha[4];
     f32 decalFade[4];
     u32 forward[4];
-    u32 forwardLights[12];
+    u32 forwardLights[kForwardLightIndexWords];
     u32 forwardCounts[4];
 };
 
+// Must match shaders/include/CommonReg.h (GpuLight): one light of the frame's light list, which the deferred, forward
+// and culling shaders read
 struct GpuLight {
     f32 position[4];
     f32 color[4];
@@ -104,10 +117,12 @@ struct GpuLight {
 // A view's clip volume as six planes (xyz: normal pointing in, w: offset), from its
 // view-projection with Metal's 0..1 depth.
 struct Frustum {
-    f32 planes[6][4];
+    static constexpr int kPlaneCount = 6;
+
+    f32 planes[kPlaneCount][4];
 
     explicit Frustum(const Gear::Mat4& vp) {
-        auto row = [&vp](int r, int k) { return vp.at(r, k); };
+        auto row = [&vp](int rowIndex, int column) { return vp.at(rowIndex, column); };
         for (int k = 0; k < 4; k++) {
             planes[0][k] = row(3, k) + row(0, k);  // left
             planes[1][k] = row(3, k) - row(0, k);  // right
@@ -117,42 +132,40 @@ struct Frustum {
             planes[5][k] = row(3, k) - row(2, k);  // far
         }
 
-        for (auto& p : planes) {
-            const f32 len = std::sqrt(p[0] * p[0] + p[1] * p[1] + p[2] * p[2]);
-            for (f32& c : p) c /= len;
+        for (auto& plane : planes) {
+            const f32 length = std::sqrt(plane[0] * plane[0] + plane[1] * plane[1] + plane[2] * plane[2]);
+            for (f32& component : plane) component /= length;
         }
     }
 
     bool overlaps(Gear::Vec3 center, f32 radius) const {
-        for (const auto& p : planes) {
-            if (p[0] * center.x + p[1] * center.y + p[2] * center.z + p[3] < -radius) return false;
+        for (const auto& plane : planes) {
+            if (plane[0] * center.x + plane[1] * center.y + plane[2] * center.z + plane[3] < -radius) return false;
         }
 
         return true;
     }
 
     bool overlapsBox(Gear::Vec3 lo, Gear::Vec3 hi) const {
-        for (const auto& p : planes) {  // the box corner furthest along the plane's normal
-            const f32 x = p[0] >= 0 ? hi.x : lo.x, y = p[1] >= 0 ? hi.y : lo.y, z = p[2] >= 0 ? hi.z : lo.z;
-            if (p[0] * x + p[1] * y + p[2] * z + p[3] < 0) return false;
+        for (const auto& plane : planes) {  // the box corner furthest along the plane's normal
+            const f32 x = plane[0] >= 0 ? hi.x : lo.x;
+            const f32 y = plane[1] >= 0 ? hi.y : lo.y;
+            const f32 z = plane[2] >= 0 ? hi.z : lo.z;
+
+            if (plane[0] * x + plane[1] * y + plane[2] * z + plane[3] < 0) return false;
         }
 
         return true;
     }
 };
 
+// The pixel formats of the render targets
 constexpr MTLPixelFormat kAlbedoFormat = MTLPixelFormatRGBA8Unorm;
-
 constexpr MTLPixelFormat kNormalFormat = MTLPixelFormatRGBA16Float;
-
 constexpr MTLPixelFormat kPrecompFormat = MTLPixelFormatRGBA16Float;
-
 constexpr MTLPixelFormat kLightParamsFormat = MTLPixelFormatRGBA8Unorm;
-
 constexpr MTLPixelFormat kHdrFormat = MTLPixelFormatRGBA16Float;
-
 constexpr MTLPixelFormat kPackedFormat = MTLPixelFormatRGB10A2Unorm;  // A2R10G10B10, colour / 4
-
 constexpr MTLPixelFormat kLdrFormat = MTLPixelFormatRGBA8Unorm;  // A8R8G8B8 (bloom, DOF)
 
 constexpr f32 kMaxRgb10a2Range = 4.0f;  // postprocess/hdr.fxh
@@ -174,7 +187,8 @@ constexpr u32 kMaxSpotMasks = 8;  // shaders/include/Shadows.h
 
 // Deliberate differences from the PC build, each logged in docs/deviations.md.
 struct RenderOptions {
-    // replace the PC build's blank LGT_vignette with vignette_DA (the Wii U look): ZD_RESTORE_VIGNETTE=1; off by default, as retail PC (deviation #1 retired 2026-11-14)
+    // replace the PC build's blank LGT_vignette with vignette_DA (the Wii U look): ZD_RESTORE_VIGNETTE=1; off by
+    // default, as retail PC (deviation #1 retired 2026-11-14)
     bool restoreVignette = false;
 
     // use normal maps in the G-buffer like the Wii U (ZD_PC_NORMALS=1 for the PC's vertex normals)
@@ -186,9 +200,9 @@ struct RenderOptions {
 };
 
 constexpr f32 kMiddleGray = 0.72f;  // postprocess/hdr.fxh MIDDLE_GRAY
-
 constexpr f32 kLumWhite = 1.5f;  // postprocess/hdr.fxh LUM_WHITE
 
+// A mesh's GPU buffers and its parts
 struct GpuMesh {
     id<MTLBuffer> vertices;
     id<MTLBuffer> indices;
@@ -198,7 +212,7 @@ struct GpuMesh {
 
 // shaders/material/skyMat.metal SkyUniforms
 struct SkyUniforms {
-    f32 c[16][4];
+    f32 c[kSkyConstRegisters][4];
     u32 flags[4];
 };
 

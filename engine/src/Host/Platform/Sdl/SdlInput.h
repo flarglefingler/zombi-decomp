@@ -1,21 +1,21 @@
 #pragma once
 
 #include <SDL3/SDL_events.h>
+#include <SDL3/SDL_gamepad.h>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
-#include <SDL3/SDL_gamepad.h>
 
-#include "Platform/Platform.h"
-#include "Gear/Types.h"
 #include "Gear/Logging/DebugSwitches.h"
+#include "Gear/Types.h"
+#include "Platform/Platform.h"
 
-// SdlInput (header): MouseSample, MouseDiag, Gamepads.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   keyboard.h                         windowsKey, setKey
-//   mouse_diag.h                       MouseSample, MouseDiag
-//   gamepad.h                          Gamepads
+// SdlInput (header): SDL3's side of the host's input, portable to every OS SDL runs on. The keyboard turns SDL's
+// scancodes into the Windows virtual keys the game's key table uses (windowsKey, setKey); MouseDiag is the
+// ZD_MOUSE_LOG diagnostic of the windowed host (a stuck pointer); Gamepads holds SDL's pads as XInput's four user
+// indices. The window loop that feeds them is Platform/MacOS/App.mm.
+// Was: keyboard.h (windowsKey, setKey), mouse_diag.h (MouseSample, MouseDiag), gamepad.h (Gamepads).
+// Specified by docs/engine.md (Play mode, Debug environment variables) and docs/player.md (The pad).
 
 namespace Host::Platform::Sdl {
 
@@ -42,13 +42,15 @@ void setKey(Input& input, const SDL_KeyboardEvent& key, bool down);
 // The gamecode's side (the touch, its zones, the mouse hold) is the viewer's own line
 // (Host/App/Viewer.cpp, mouseLog).
 struct MouseSample {
-    bool focus = false;       // the window has the keyboard focus
-    bool captured = false;    // the host holds the mouse (SDL's relative mode asked)
-    bool sdlRelative = false; // SDL's own answer (SDL_GetWindowRelativeMouseMode)
-    bool wanted = false;      // the handler wants the capture
-    u32 buttons = 0;          // io mouse buttons
-    f32 pointerX = 0, pointerY = 0;
-    f32 rawX = 0, rawY = 0;   // the frame's mouse movement
+    bool focus = false;        // the window has the keyboard focus
+    bool captured = false;     // the host holds the mouse (SDL's relative mode asked)
+    bool sdlRelative = false;  // SDL's own answer (SDL_GetWindowRelativeMouseMode)
+    bool wanted = false;       // the handler wants the capture
+    u32 buttons = 0;           // io mouse buttons
+    f32 pointerX = 0;
+    f32 pointerY = 0;
+    f32 rawX = 0;  // the frame's mouse movement
+    f32 rawY = 0;
     f64 seconds = 0;
 };
 
@@ -56,8 +58,8 @@ class MouseDiag {
 public:
     static bool enabled() {
         static const bool on = [] {
-            const char* v = Gear::switchGet("ZD_MOUSE_LOG");
-            return v && *v && *v != '0';
+            const char* value = Gear::switchGet("ZD_MOUSE_LOG");
+            return value && *value && *value != '0';
         }();
 
         return on;
@@ -65,68 +67,82 @@ public:
 
     // Once a frame, after the frame's input is gathered; buttonEvent when this frame's events
     // included a button press or release
-    void frame(const MouseSample& s, bool buttonEvent) {
+    void frame(const MouseSample& sample, bool buttonEvent) {
         if (!enabled()) return;
-        n_++;
-        if (buttonEvent) lastButtonEvent_ = s.seconds;
-        if (!started_ || s.focus != last_.focus || s.captured != last_.captured || s.sdlRelative != last_.sdlRelative ||
-            s.buttons != last_.buttons || s.wanted != last_.wanted) {
+
+        frameCount_++;
+        if (buttonEvent) lastButtonEvent_ = sample.seconds;
+        if (!started_ || sample.focus != last_.focus || sample.captured != last_.captured ||
+            sample.sdlRelative != last_.sdlRelative || sample.buttons != last_.buttons ||
+            sample.wanted != last_.wanted) {
             std::fprintf(
                 stderr,
-                "mouse-log %u %.3f focus %d captured %d wanted %d sdl-relative %d buttons %X pointer %.3f %.3f\n", n_,
-                s.seconds, int(s.focus), int(s.captured), int(s.wanted), int(s.sdlRelative), s.buttons, s.pointerX,
-                s.pointerY);
+                "mouse-log %u %.3f focus %d captured %d wanted %d sdl-relative %d buttons %X pointer %.3f %.3f\n",
+                frameCount_, sample.seconds, int(sample.focus), int(sample.captured), int(sample.wanted),
+                int(sample.sdlRelative), sample.buttons, sample.pointerX, sample.pointerY);
         }
 
-        if (!started_) lastButtonEvent_ = s.seconds;
+        if (!started_) lastButtonEvent_ = sample.seconds;
         started_ = true;
 
         // 1) the capture and SDL's relative mode disagree
-        if (s.focus && s.captured != s.sdlRelative) {
-            if (++disagree_ == 3) stuck(s, "SDL's relative mode and the host's capture disagree");
+        if (sample.focus && sample.captured != sample.sdlRelative) {
+            if (++disagreeFrames_ == kDisagreeFrames)
+                stuck(sample, "SDL's relative mode and the host's capture disagree");
         } else {
-            disagree_ = 0;
+            disagreeFrames_ = 0;
         }
 
         // 2) a free cursor whose pointer doesn't follow the mouse
-        const bool moved =
-            std::fabs(s.pointerX - last_.pointerX) > 1e-6f || std::fabs(s.pointerY - last_.pointerY) > 1e-6f;
-        if (!s.captured && s.focus && !moved && (s.rawX != 0 || s.rawY != 0)) {
-            if (++frozen_ == 90) stuck(s, "the mouse moves but the pointer doesn't");
-        } else if (moved || s.captured) {
-            frozen_ = 0;
+        const bool moved = std::fabs(sample.pointerX - last_.pointerX) > kPointerMovedEpsilon ||
+                           std::fabs(sample.pointerY - last_.pointerY) > kPointerMovedEpsilon;
+        if (!sample.captured && sample.focus && !moved && (sample.rawX != 0 || sample.rawY != 0)) {
+            if (++frozenFrames_ == kFrozenFrames) stuck(sample, "the mouse moves but the pointer doesn't");
+        } else if (moved || sample.captured) {
+            frozenFrames_ = 0;
         }
 
         // 3) a button down for a long time with no event
-        if (s.buttons != 0 && s.seconds - lastButtonEvent_ > 30.0) {
-            if (!buttonStuck_) stuck(s, "a button has been down for 30 s without an event");
+        if (sample.buttons != 0 && sample.seconds - lastButtonEvent_ > kButtonStuckSeconds) {
+            if (!buttonStuck_) stuck(sample, "a button has been down for 30 s without an event");
             buttonStuck_ = true;
-        } else if (s.buttons == 0) {
+        } else if (sample.buttons == 0) {
             buttonStuck_ = false;
         }
 
         // 4) a button down in a window without focus
-        if (s.buttons != 0 && !s.focus) {
+        if (sample.buttons != 0 && !sample.focus) {
             if (!unfocusedDown_)
-                stuck(s, "a button is down while the window has no focus (its release goes elsewhere)");
+                stuck(sample, "a button is down while the window has no focus (its release goes elsewhere)");
             unfocusedDown_ = true;
         } else {
             unfocusedDown_ = false;
         }
 
-        last_ = s;
+        last_ = sample;
     }
 
 private:
-    void stuck(const MouseSample& s, const char* why) const {
+    // The thresholds of the cases above
+    static constexpr u32 kDisagreeFrames = 3;           // case 1: frames the capture and SDL's mode disagree
+    static constexpr u32 kFrozenFrames = 90;            // case 2: frames the pointer stays although the mouse moves
+    static constexpr f64 kButtonStuckSeconds = 30.0;    // case 3: seconds a button stays down with no event
+    static constexpr f32 kPointerMovedEpsilon = 1e-6f;  // case 2: the pointer fraction's smallest change that moves
+
+    void stuck(const MouseSample& sample, const char* why) const {
         std::fprintf(
             stderr, "mouse-log %u %.3f STUCK: %s (focus %d captured %d sdl-relative %d buttons %X pointer %.3f %.3f)\n",
-            n_, s.seconds, why, int(s.focus), int(s.captured), int(s.sdlRelative), s.buttons, s.pointerX, s.pointerY);
+            frameCount_, sample.seconds, why, int(sample.focus), int(sample.captured), int(sample.sdlRelative),
+            sample.buttons, sample.pointerX, sample.pointerY);
     }
 
     MouseSample last_;
-    bool started_ = false, buttonStuck_ = false, unfocusedDown_ = false;
-    u32 n_ = 0, disagree_ = 0, frozen_ = 0;
+    bool started_ = false;
+    bool buttonStuck_ = false;
+    bool unfocusedDown_ = false;
+    u32 frameCount_ = 0;
+    u32 disagreeFrames_ = 0;
+    u32 frozenFrames_ = 0;
     f64 lastButtonEvent_ = 0;
 };
 
@@ -145,14 +161,14 @@ public:
     void removed(SDL_JoystickID id);
 
     // This frame's state of each user index
-    void read(XInputPad (&pads)[4]);
+    void read(XInputPad (&pads)[kXInputUserCount]);
 
     // Gear's XInputSetState motors (0x567910), for the requested pulse duration.
     void rumble(i32 pad, u16 low, u16 high, u32 durationMs);
 
 private:
-    SDL_Gamepad* slots_[4] = {};
-    XInputPad last_[4];  // the state last read (its packet number counts the changes)
+    SDL_Gamepad* slots_[kXInputUserCount] = {};
+    XInputPad last_[kXInputUserCount];  // the state last read (its packet number counts the changes)
     bool log_ = false;   // ZD_PAD_LOG: each change of a pad's state
 };
 

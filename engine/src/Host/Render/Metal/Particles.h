@@ -1,23 +1,10 @@
 #pragma once
 
-// The GPU sprites' constant block (Particles.mm).
-
-#import <Metal/Metal.h>
-
-#include <algorithm>
-#include <array>
-#include <cstdlib>
-#include <memory>
-#include <optional>
-#include <string>
-#include <unordered_map>
-#include <vector>
+// The GPU sprites' constant block, used by Particles.mm to draw the GPU sprite particles. It must match
+// GpuSpriteUniforms in shaders/material/GPUSprite.metal byte for byte (the struct's field order is the layout the
+// shader reads).
 
 #include "Gear/Types.h"
-#include "Render/Metal/GpuTypes.h"
-#include "K3D/Textures.h"
-#include "K3D/Scene.h"
-#include "Particles/ParticleSystem.h"
 
 namespace Host::Render {
 namespace detail {
@@ -25,8 +12,18 @@ namespace detail {
 // Must match GpuSpriteUniforms in shaders/material/GPUSprite.metal (Render/Metal/Particles.mm)
 struct GpuSpriteUniforms {
     f32 viewProj[16];
-    f32 fades[4], extrusionDir1Anim[4], extrusionDir2[4], accelPosRot[4], subSprScale[4], extCoefOp[4];
-    f32 globalColor[4], cosSeries[4], sinSeries[4], animConst[4], scaleSpeed[4], fadeInOut[4];
+    f32 fades[4];
+    f32 extrusionDir1Anim[4];
+    f32 extrusionDir2[4];
+    f32 accelPosRot[4];
+    f32 subSprScale[4];
+    f32 extCoefOp[4];
+    f32 globalColor[4];
+    f32 cosSeries[4];
+    f32 sinSeries[4];
+    f32 animConst[4];
+    f32 scaleSpeed[4];
+    f32 fadeInOut[4];
     f32 params[2][4];
     f32 color[4];
     f32 extraParam[4];

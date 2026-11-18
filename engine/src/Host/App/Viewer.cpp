@@ -51,17 +51,24 @@
 // Tools/Play/PlayerSession.h).
 //
 // Sound plays while flying (not with --screenshot); ZD_NO_SOUND=1 turns it off.
+//
+// What is in this file, top to bottom:
+//   the helpers   worldsMatching and findByName (resource keys from names), makeFirePlayer (ZD_FIRE), the play
+//                 mode's camera, displays and masks as the PC window shows them (pcPlayer*), gameDt (TIME's clamp)
+//   Play          play mode's state, and startSession: the game flow's direct start with the --play-* switches
+//   Viewer        the window's frame handler (Platform's AppHandler): update, render, the status line, the capture
+//                 key; the offscreen --front-end-play runs call its frames too
+//   viewerMain    the options, the level load, the offscreen modes (--list-wogs, --boot-time, --front-end-screen,
+//                 --play, --replay, --path, --front-end-play) and the window's run
 
 #include <algorithm>
 #include <array>
 #include <bit>
-#include <chrono>
-#include <thread>
 #include <cctype>
-#include <cstdlib>
-
+#include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <ctime>
 #include <filesystem>
@@ -69,6 +76,7 @@
 #include <regex>
 #include <set>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include "CollisionObject/COB.h"
@@ -80,7 +88,7 @@
 #include "Gear/Logging/Log.h"
 #include "Gear/Perf.h"
 #include "DebugFeatures/DebugFeatures.h"  // the retail game's own developer features (ZD_DEBUG)
-#include "Overlay/StatusOverlay.h"  // ZD_OVERLAY: build, frame rate, level and player text over the frame
+#include "Overlay/StatusOverlay.h"        // ZD_OVERLAY: build, frame rate, level and player text over the frame
 #include "Dynamics/Dyn.h"
 #include "FIRe/Movie.h"
 #include "K3D/Material.h"
@@ -109,17 +117,133 @@ namespace {
 
 constexpr f32 kDegToRad = 3.14159265f / 180.0f;
 
+// The game's frame at 60 Hz, and the longest frame the renderer and the particles take (TIME's clamp is gameDt's).
+constexpr f32 kFrameStep = 1.0f / 60.0f;
+constexpr f32 kLongestFrame = 1.0f / 6.0f;
+
+// The base of the hexadecimal keys and names the options and the resources spell (strtoul).
+constexpr int kHexBase = 16;
+
+// The Windows virtual keys the window reads (Platform::Input::vk is indexed by them).
+constexpr size_t kVirtualKeyReturn = 0x0D;
+constexpr size_t kVirtualKeyEscape = 0x1B;
+constexpr size_t kVirtualKeyDown = 0x28;
+constexpr size_t kVirtualKeyFlyToggle = 0xDC;  // VK_OEM_5: the inspector's fly toggle (not the game's Escape)
+
+// DirectInput's wheel: lZ counts 120 a notch (up positive); IO's masks 8 and 16 read it.
+constexpr f32 kWheelUnitsPerNotch = 120.0f;
+
+// CAM_ViewFlagsSet's bits (View::flags, +0x164) that the TV's display entries test (0x63BD40).
+constexpr u32 kViewFlagNoDisplayEntry = 0x80;    // a view with this flag makes no display entry
+constexpr u32 kViewFlagsGamePadBuffer = 0x1800;  // 0x800 or 0x1000: the view renders to the GamePad's 16x16 buffer
+constexpr int kRectangleValues = 4;              // a view's rectangle: x, y, width, height
+constexpr u32 kViewCount = u32(LyN::Camera::kViewCount);  // the engine's four views (0 is the window's)
+
+// TIME's frame time (0x469930).
+constexpr f32 kFramesPerSecond = 60.0f;           // /forcedtframes:n and /maxdtframes:n count 60ths of a second
+constexpr f32 kDefaultLongestFrame = 0.1666661f;  // the dt clamp, s
+
+// The free camera's controls (the inspector's own, not the game's).
+constexpr f32 kMouseLookRadiansPerPixel = 0.004f;
+constexpr f32 kPitchLimit = 1.55f;   // rad, a little under straight up and down
+constexpr f32 kInitialSpeed = 6.0f;  // m/s
+constexpr f32 kSpeedMinimum = 0.5f;
+constexpr f32 kSpeedMaximum = 200.0f;
+constexpr f32 kSpeedPerWheelNotch = 1.05f;  // the speed is multiplied by this to the power of the wheel
+constexpr f32 kShiftSpeedFactor = 4.0f;
+
+// Falling this far below the spawn warns once: the loaded worlds have no ground there.
+constexpr f32 kFallWarningDistance = 50.0f;
+
+// The status line's numbers. The frame rate shown is an exponential average: this much of the old, the rest the new.
+constexpr f32 kFpsKept = 0.9f;
+constexpr f32 kFpsNew = 0.1f;
+constexpr f32 kPercent = 100.0f;
+constexpr f32 kDegreesPerTurn = 360.0f;
+constexpr size_t kStatusSize = 384;  // the status line's buffer
+
+// --front-end-screen's capture script: the keys it presses and when (a frame counts from 1, at 60 Hz). The menu's
+// categories are rows below the options' page; row n is reached by n presses of Down, 15 frames apart.
+constexpr u32 kEnterFrame = 30;               // the frame of the first Enter (every page but the start screen)
+constexpr u32 kSlotsSecondEnterFrame = 60;    // the slots page: a second Enter
+constexpr u32 kOptionsDownFrame = 50;         // the options page and the categories: the first Down
+constexpr u32 kOptionsEnterFrame = 65;        // ... and an Enter after it
+constexpr u32 kFirstCategoryFrame = 80;       // the frame the first category's row is reached
+constexpr u32 kCategoryRowFrames = 15;        // the frames between one row's Down press and the next
+constexpr u32 kStopStartFrame = 24;           // the frame each page is rendered at (a category's: after its Enter)
+constexpr u32 kStopMainFrame = 120;
+constexpr u32 kStopSlotsFrame = 80;
+constexpr u32 kStopOptionsFrame = 90;
+constexpr u32 kStopCategoryAfter = 35;        // frames after the category's Enter
+constexpr u32 kStopRemapAfter = 75;           // the remap page needs its own presses first:
+constexpr u32 kRemapEnterAfter = 45;          // an Enter,
+constexpr u32 kRemapFirstDownAfter = 20;      // and two Downs
+constexpr u32 kRemapSecondDownAfter = 35;
+constexpr u32 kStopCreditsAfter = 600;        // the credits scroll for ten seconds
+constexpr i32 kRowController = 0;             // the categories' rows
+constexpr i32 kRowControls = 1;
+constexpr i32 kRowKeyboard = 2;               // the keyboard page and the remap page
+constexpr i32 kRowDisplay = 3;
+constexpr i32 kRowSound = 4;
+constexpr i32 kRowLanguage = 5;
+constexpr i32 kRowCredits = 7;
+
+// --front-end-play's timing (milliseconds).
+constexpr f64 kStallMilliseconds = 250.0;  // --front-end-play-stalls: a frame whose update took longer is reported
+constexpr f64 kMillisecondsPerSecond = 1000.0;
+
+// A screenshot runs the game clocks first, at 30 frames a second.
+constexpr f32 kDefaultScreenshotSeconds = 10.0f;
+constexpr f32 kScreenshotStep = 1.0f / 30.0f;
+
+// The shipped FONTS.mat's resource key (--str-test).
+constexpr u32 kFontsMaterialKey = 0xDB0110E3u;
+
+// The camera when the scene gives its focus: 8 m back, 8 m aside and 4 m up, looking down a little.
+constexpr f32 kInitialCameraPitch = -0.3f;
+
+// --play-start's degrees to radians, spelled as one literal (a float that may differ from kDegToRad by a rounding
+// step).
+constexpr f32 kPlayStartDegToRad = 0.017453292f;
+
+// The paths the capture and the offscreen sequences print.
+constexpr size_t kPathSize = 1024;
+
+// viewerMain's exit code for a command line it can't use (the others are 0 and 1).
+constexpr int kExitUsage = 2;
+
+// The options' defaults and limits.
+constexpr u32 kDefaultWidth = 1600;                 // --size's default, px
+constexpr u32 kDefaultHeight = 900;
+constexpr u32 kDefaultUntilFrames = 3600;           // --front-end-play-until-frames: a minute at 60 Hz
+constexpr f32 kShortestFrontEndFrame = 0.001f;      // --front-end-play-dt's least, s
+constexpr size_t kWogExtensionLength = 4;           // ".wog"
+constexpr size_t kPngExtensionLength = 4;           // ".png", cut off a screenshot's name for its sequence's stem
+
+// The field counts of the options' sscanf formats (the number its call has to return).
+constexpr int kPoseFieldCount = 5;  // x,y,z,yawDeg,pitchDeg: --camera, --path, --play-camera, a replay's frame
+constexpr int kTeleportFieldCount = 5;  // --play-teleport T,x,y,z,yawDeg
+constexpr int kPlayStartFieldCount = 4;  // --play-start x,y,z,yawDeg
+constexpr int kSpawnerPlaceFieldCount = 4;  // --play-zplace's x,y,z,yawDeg after the name
+constexpr int kMissionFieldCount = 3;  // --play-mission ACTION,M,O
+constexpr int kMissionActionCount = 5;  // activate, validate, silence, osilence, reset
+constexpr int kPafRequiredFieldCount = 3;  // --play-paf type,damage,period (the f2C and the direction are optional)
+constexpr int kMatAnimFieldCount = 4;  // --play-matanim target,channel,on,start
+constexpr int kReplaySizeFieldCount = 3;  // a capture's "# size WxH fov F" line
+constexpr int kReplayFrameFieldCount = 7;  // a capture's x,y,z,yaw,pitch dt clock line
+constexpr int kNavPathFieldCount = 6;  // ZD_NAV_PATH=x,y,z:x,y,z
+
 // "Wor Descriptors.txt" is a leftover build log shipped with the game; it maps world
 // keys to their original source paths (see docs/recon.md).
 std::vector<u32> worldsMatching(const std::string& logPath, const std::string& part) {
-    std::ifstream in(logPath);
+    std::ifstream log(logPath);
     std::string line;
-    std::regex re(R"(Binarizing wor ([0-9A-F]+) \(([^)]*)\))");
+    std::regex pattern(R"(Binarizing wor ([0-9A-F]+) \(([^)]*)\))");
     std::vector<u32> keys;
-    while (std::getline(in, line)) {
-        std::smatch m;
-        if (std::regex_search(line, m, re) && m[2].str().find(part) != std::string::npos) {
-            keys.push_back(u32(std::stoul(m[1].str(), nullptr, 16)));
+    while (std::getline(log, line)) {
+        std::smatch match;
+        if (std::regex_search(line, match, pattern) && match[2].str().find(part) != std::string::npos) {
+            keys.push_back(u32(std::stoul(match[1].str(), nullptr, kHexBase)));
         }
     }
 
@@ -128,29 +252,31 @@ std::vector<u32> worldsMatching(const std::string& logPath, const std::string& p
 
 // A resource key by file name: an exact match (case-insensitive, extension optional) first,
 // otherwise the only name containing the text. 0 if none or ambiguous.
-u32 findByName(const LyN::BigFile::Library& lib, const std::string& text, const std::string& ext) {
-    auto lower = [](std::string s) {
-        for (char& c : s) c = char(std::tolower(u8(c)));
-        return s;
+u32 findByName(const LyN::BigFile::Library& library, const std::string& text, const std::string& extension) {
+    auto lower = [](std::string mixedCase) {
+        for (char& character : mixedCase) character = char(std::tolower(u8(character)));
+        return mixedCase;
     };
 
-    const std::string want = lower(text), wantExt = lower(ext);
-    std::vector<std::pair<u32, std::string>> partial;
-    for (const auto& archive : lib.archives()) {
-        for (const LyN::BigFile::Entry& e : archive->entries()) {
-            const std::string name = lower(e.name);
-            if (name.size() < wantExt.size() ||
-                name.compare(name.size() - wantExt.size(), wantExt.size(), wantExt) != 0)
+    const std::string wanted = lower(text);
+    const std::string wantedExtension = lower(extension);
+    std::vector<std::pair<u32, std::string>> partialMatches;
+
+    for (const auto& archive : library.archives()) {
+        for (const LyN::BigFile::Entry& entry : archive->entries()) {
+            const std::string name = lower(entry.name);
+            if (name.size() < wantedExtension.size() ||
+                name.compare(name.size() - wantedExtension.size(), wantedExtension.size(), wantedExtension) != 0)
                 continue;
-            if (name == want || name == want + wantExt) return e.key;
-            if (name.find(want) != std::string::npos) partial.push_back({e.key, e.name});
+            if (name == wanted || name == wanted + wantedExtension) return entry.key;
+            if (name.find(wanted) != std::string::npos) partialMatches.push_back({entry.key, entry.name});
         }
     }
 
-    std::sort(partial.begin(), partial.end());
-    partial.erase(std::unique(partial.begin(), partial.end()), partial.end());
-    if (partial.size() == 1) return partial[0].first;
-    for (const auto& [k, n] : partial) LOG_INFO("  candidate %08X %s", k, n.c_str());
+    std::sort(partialMatches.begin(), partialMatches.end());
+    partialMatches.erase(std::unique(partialMatches.begin(), partialMatches.end()), partialMatches.end());
+    if (partialMatches.size() == 1) return partialMatches[0].first;
+    for (const auto& [key, name] : partialMatches) LOG_INFO("  candidate %08X %s", key, name.c_str());
 
     return 0;
 }
@@ -171,7 +297,7 @@ std::unique_ptr<LyN::FIRe::Player> makeFirePlayer(const LyN::BigFile::Library& l
     }
 
     char* end = nullptr;
-    u32 key = u32(std::strtoul(name.c_str(), &end, 16));
+    u32 key = u32(std::strtoul(name.c_str(), &end, kHexBase));
     if (!(end && *end == 0 && library.find(key))) key = findByName(library, name, ".feu");
     if (!key) {
         LOG_ERROR("ZD_FIRE=%s: no such movie", spec.c_str());
@@ -189,8 +315,9 @@ std::unique_ptr<LyN::FIRe::Player> makeFirePlayer(const LyN::BigFile::Library& l
 
         if (run) player->useEngineClock(true);  // the steps run at once: getTimer follows the frames
         player->root().gotoFrame(frame - 1);
-        if (const char* t = Gear::switchGet("ZD_FIRE_ADVANCE"))  // at 60 engine frames a second
-            for (f32 s = 0, end = f32(std::atof(t)); s + 1e-6f < end; s += 1.0f / 60.0f) player->advance(1.0f / 60.0f);
+        if (const char* advanceText = Gear::switchGet("ZD_FIRE_ADVANCE"))  // at 60 engine frames a second
+            for (f32 elapsed = 0, limit = f32(std::atof(advanceText)); elapsed + 1e-6f < limit; elapsed += kFrameStep)
+                player->advance(kFrameStep);
         if (run) LyN::FIRe::runDebugSteps(*player, run);
         if (const char* path = Gear::switchGet("ZD_FIRE_SOLO")) {
             // along the path, every other child hidden
@@ -211,8 +338,8 @@ std::unique_ptr<LyN::FIRe::Player> makeFirePlayer(const LyN::BigFile::Library& l
         if (const char* set = Gear::switchGet("ZD_FIRE_SET")) LyN::FIRe::applyElementSettings(player->root(), set);
         LOG_INFO("ZD_FIRE: %s (%08X), frame %u", library.nameOf(key).c_str(), key, frame);
         return player;
-    } catch (const std::exception& e) {
-        LOG_ERROR("ZD_FIRE=%s: %s", spec.c_str(), e.what());
+    } catch (const std::exception& error) {
+        LOG_ERROR("ZD_FIRE=%s: %s", spec.c_str(), error.what());
         return nullptr;
     }
 }
@@ -221,21 +348,21 @@ std::unique_ptr<LyN::FIRe::Player> makeFirePlayer(const LyN::BigFile::Library& l
 // the camera object's matrix (X right, Y the view, Z up) and its field of view. Yaw and pitch are
 // kept for the title and captures.
 Host::Render::Camera playerCamera(const Host::Tools::PlayerSession& player, u32 display = 0) {
-    Host::Render::Camera c;
-    const LyN::Camera::View* v = LyN::Camera::view(display);
+    Host::Render::Camera camera;
+    const LyN::Camera::View* viewport = LyN::Camera::view(display);
 
     // A cinematic camera can own TV view 0 even when no playable actor exists
     // (CineCAM in the outgame world). CAM_ViewMatrixSet receives that camera's
     // matrix at the views manager's frame end, 0x102E0C10/0x64A4C0.
-    const Gear::Mat4& m = v && v->hasCamera ? v->matrix : player.viewMatrix();
-    c.position = {m.at(0, 3), m.at(1, 3), m.at(2, 3)};
-    c.look = {m.at(0, 1), m.at(1, 1), m.at(2, 1)};
-    c.up = {m.at(0, 2), m.at(1, 2), m.at(2, 2)};
-    c.yaw = std::atan2(c.look.y, c.look.x);
-    c.pitch = std::asin(std::fmax(-1.0f, std::fmin(1.0f, c.look.z)));
-    c.fovY = v && v->hasCamera ? v->focal : player.fovY();
+    const Gear::Mat4& matrix = viewport && viewport->hasCamera ? viewport->matrix : player.viewMatrix();
+    camera.position = {matrix.at(0, 3), matrix.at(1, 3), matrix.at(2, 3)};
+    camera.look = {matrix.at(0, 1), matrix.at(1, 1), matrix.at(2, 1)};
+    camera.up = {matrix.at(0, 2), matrix.at(1, 2), matrix.at(2, 2)};
+    camera.yaw = std::atan2(camera.look.y, camera.look.x);
+    camera.pitch = std::asin(std::fmax(-1.0f, std::fmin(1.0f, camera.look.z)));
+    camera.fovY = viewport && viewport->hasCamera ? viewport->focal : player.fovY();
 
-    return c;
+    return camera;
 }
 
 // The PC window shows the view the gamecode's views manager sends to the TV (cam::windowView: [I]
@@ -245,8 +372,8 @@ Host::Render::Camera playerCamera(const Host::Tools::PlayerSession& player, u32 
 // the window's view instead.
 u32 pcPlayerView(u32 captureDisplay) {
     if (captureDisplay == 0) return u32(LyN::Camera::windowView());
-    const LyN::Camera::View* v = LyN::Camera::view(captureDisplay);
-    if (v && v->hasCamera) return captureDisplay;
+    const LyN::Camera::View* viewport = LyN::Camera::view(captureDisplay);
+    if (viewport && viewport->hasCamera) return captureDisplay;
     static bool warned = false;
     if (!warned)
         LOG_WARN("--display %u: the views manager gave view %u no camera; the window's view instead", captureDisplay,
@@ -272,31 +399,32 @@ std::vector<LyN::FIRe::Player*> pcPlayerFire(Host::Tools::PlayerSession& player,
 // HUD_COMMANDER (FIRe player 2) shows there, and the controller's pointer (STR viewport 3)
 std::vector<Host::Render::Renderer::Display> pcPlayerDisplays(Host::Tools::PlayerSession& player,
                                                               u32 captureDisplay = 0) {
-    std::vector<Host::Render::Renderer::Display> out;
-    if (captureDisplay != 0) return out;
-    for (u32 v = 1; v < 4; v++) {
-        const LyN::Camera::View* view = LyN::Camera::view(v);
-        if (!view || (view->flags & 0x80) || (view->flags & 0x1800)) continue;
-        Host::Render::Renderer::Display d;
-        for (int i = 0; i < 4; i++) d.rect[i] = view->rect[i];
-        d.fire = player.fireDrawn(i16(v));
-        d.strViewport = v;
+    std::vector<Host::Render::Renderer::Display> displays;
+    if (captureDisplay != 0) return displays;
+    for (u32 viewIndex = 1; viewIndex < kViewCount; viewIndex++) {
+        const LyN::Camera::View* view = LyN::Camera::view(viewIndex);
+        if (!view || (view->flags & kViewFlagNoDisplayEntry) || (view->flags & kViewFlagsGamePadBuffer)) continue;
+        Host::Render::Renderer::Display display;
+        for (int i = 0; i < kRectangleValues; i++) display.rect[i] = view->rect[i];
+        display.fire = player.fireDrawn(i16(viewIndex));
+        display.strViewport = viewIndex;
 
         // Its own view of the level with a camera and masks something passes (the views manager's mode
         // 5, the minimap's picture in picture; mode 1's −1 passes nothing): its camera, its displays and
         // its render parameters' view
-        if (view->hasCamera && view->displayFlags != ~0u && view->displayFlags2 != ~0u) {
-            d.scene = true;
-            d.camera = playerCamera(player, v);
-            d.required = view->displayFlags ? view->displayFlags : 1u << v;
-            d.excluded = view->displayFlags2;
-            d.params = player.renderParams(v);
+        if (view->hasCamera && view->displayFlags != LyN::Camera::kDisplayAll &&
+            view->displayFlags2 != LyN::Camera::kDisplayAll) {
+            display.scene = true;
+            display.camera = playerCamera(player, viewIndex);
+            display.required = view->displayFlags ? view->displayFlags : 1u << viewIndex;
+            display.excluded = view->displayFlags2;
+            display.params = player.renderParams(viewIndex);
         }
 
-        out.push_back(std::move(d));
+        displays.push_back(std::move(display));
     }
 
-    return out;
+    return displays;
 }
 
 // The window's view's masks (its CAM view's displays +0x16C / +0x170, which its display entry takes,
@@ -323,38 +451,40 @@ const std::vector<LyN::K3D::VisualItem>& pcPlayerVisuals(const Host::Tools::Play
 // (docs/formats/physics.md, Scheduling). The exe's /forcedtframes:n makes every frame n/60 s (DAT_00D93A68)
 // and /maxdtframes:n clamps to n/60 s (DAT_00D30204) instead (ZD_EXE_FLAGS, docs/debug_features.md).
 f32 gameDt(f32 dt, bool first) {
-    static const i32 forcedFrames = Gear::debugExeFlag("forcedtframes"), maxFrames = Gear::debugExeFlag("maxdtframes");
-    const f32 forced = forcedFrames > 0 ? f32(forcedFrames) / 60.0f : 0.0f;
-    const f32 maximum = maxFrames >= 0 ? f32(maxFrames) / 60.0f : 0.1666661f;
+    static const i32 forcedFrames = Gear::debugExeFlag("forcedtframes");
+    static const i32 maxFrames = Gear::debugExeFlag("maxdtframes");
+    const f32 forced = forcedFrames > 0 ? f32(forcedFrames) / kFramesPerSecond : 0.0f;
+    const f32 maximum = maxFrames >= 0 ? f32(maxFrames) / kFramesPerSecond : kDefaultLongestFrame;
 
-    if (first) return forced != 0.0f ? forced : 1.0f / 60.0f;
-    const f32 d = forced != 0.0f ? forced : dt;
-    return maximum - d < 0.0f ? maximum : d;
+    if (first) return forced != 0.0f ? forced : kFrameStep;
+    const f32 frameTime = forced != 0.0f ? forced : dt;
+    return maximum - frameTime < 0.0f ? maximum : frameTime;
 }
 
 // The camera's place as the player's feet (the camera's position and yaw; the eye height isn't
 // known before a player exists)
 Gear::Mat4 cameraStart(const Host::Render::Camera& camera) {
-    Gear::Mat4 m = Gear::Mat4::identity();
-    const f32 c = std::cos(camera.yaw), s = std::sin(camera.yaw);
-    const Gear::Vec3 axes[3] = {{s, -c, 0}, {c, s, 0}, {0, 0, 1}};  // right, sight, up
+    Gear::Mat4 matrix = Gear::Mat4::identity();
+    const f32 cosYaw = std::cos(camera.yaw);
+    const f32 sinYaw = std::sin(camera.yaw);
+    const Gear::Vec3 axes[3] = {{sinYaw, -cosYaw, 0}, {cosYaw, sinYaw, 0}, {0, 0, 1}};  // right, sight, up
 
-    for (int k = 0; k < 3; k++) {
-        m.at(0, k) = axes[k].x;
-        m.at(1, k) = axes[k].y;
-        m.at(2, k) = axes[k].z;
+    for (int column = 0; column < 3; column++) {
+        matrix.at(0, column) = axes[column].x;
+        matrix.at(1, column) = axes[column].y;
+        matrix.at(2, column) = axes[column].z;
     }
 
-    m.at(0, 3) = camera.position.x;
-    m.at(1, 3) = camera.position.y;
-    m.at(2, 3) = camera.position.z;
-    return m;
+    matrix.at(0, 3) = camera.position.x;
+    matrix.at(1, 3) = camera.position.y;
+    matrix.at(2, 3) = camera.position.z;
+    return matrix;
 }
 
 // The player with its eye where the free camera is, facing the camera's yaw: a player that's already
 // in the world moved there (and its fall stopped)
 void placePlayerAtCamera(Host::Tools::PlayerSession& player, const Host::Render::Camera& camera) {
-    Gear::Mat4 m = cameraStart(camera);
+    Gear::Mat4 placement = cameraStart(camera);
 
     // This is a viewer-only move. Measure the current eye offset before changing the puppet:
     // teleport updates the camera before the skeleton's next pose, so measuring it after a first
@@ -368,30 +498,30 @@ void placePlayerAtCamera(Host::Tools::PlayerSession& player, const Host::Render:
         f32 rotated = 0;
         for (int axis = 0; axis < 3; ++axis) {
             const f32 local = feet.at(0, axis) * delta.x + feet.at(1, axis) * delta.y + feet.at(2, axis) * delta.z;
-            rotated += m.at(row, axis) * local;
+            rotated += placement.at(row, axis) * local;
         }
 
-        m.at(row, 3) -= rotated;
+        placement.at(row, 3) -= rotated;
     }
 
-    player.teleport(m);
+    player.teleport(placement);
 }
 
-LyN::Input::Input rawInput(const Host::Platform::Input& in) {
-    LyN::Input::Input r;
-    for (size_t i = 0; i < r.vk.size(); i++) r.vk[i] = in.vk[i];
-    r.mouseButtons = in.mouseButtons;
+LyN::Input::Input rawInput(const Host::Platform::Input& input) {
+    LyN::Input::Input raw;
+    for (size_t i = 0; i < raw.vk.size(); i++) raw.vk[i] = input.vk[i];
+    raw.mouseButtons = input.mouseButtons;
 
     // The wheel as DirectInput's lZ, 120 a notch (up positive), which IO's masks 8 and 16 read
-    r.wheel = i32(std::lround(in.scroll * 120.0f));
-    r.mouseX = in.rawMouseX;
-    r.mouseY = in.rawMouseY;
-    r.pointerX = in.pointerX;
-    r.pointerY = in.pointerY;
-    for (int i = 0; i < 4; i++) r.pads[i] = in.pads[i];
-    r.windowActive = in.windowActive;
+    raw.wheel = i32(std::lround(input.scroll * kWheelUnitsPerNotch));
+    raw.mouseX = input.rawMouseX;
+    raw.mouseY = input.rawMouseY;
+    raw.pointerX = input.pointerX;
+    raw.pointerY = input.pointerY;
+    for (int i = 0; i < Host::Platform::kXInputUserCount; i++) raw.pads[i] = input.pads[i];
+    raw.windowActive = input.windowActive;
 
-    return r;
+    return raw;
 }
 
 // Play mode's state: the gamecode library, loaded at start-up (null if it can't be), and the
@@ -402,7 +532,7 @@ struct Play {
     std::unique_ptr<Host::Tools::PlayerSession> player;
     bool haveStart = false;  // --play-start: the feet and the sight's yaw, instead of Player_Start_LD
     Gear::Mat4 start;
-    std::string give;        // --play-give: the weapon given at the first spawn
+    std::string give;  // --play-give: the weapon given at the first spawn
     std::vector<std::pair<i32, i32>> giveItems;  // --play-give-item: items given at the first spawn
     i32 drcLevel = -1;  // --play-drc-level: the Prepper pad's level set at play (the headless mode's --drc-level)
     std::vector<i32> shortcuts;  // --play-shortcut: shortcuts discovered at play (the headless mode's --shortcut)
@@ -439,21 +569,22 @@ void giveWeapon(Host::Tools::PlayerSession& player, const LyN::BigFile::Library&
 void applySpawners(Host::Tools::PlayerSession& player, const LyN::BigFile::Library& library,
                    const std::vector<std::string>& zplace, const std::vector<std::string>& zevolved,
                    const std::vector<std::string>& zapply) {
-    for (const std::string& v : zplace) {
-        const size_t comma = v.find(',');
+    for (const std::string& spec : zplace) {
+        const size_t comma = spec.find(',');
         Gear::Vec3 at;
         f32 yaw = 0;
 
         if (comma == std::string::npos ||
-            std::sscanf(v.c_str() + comma + 1, "%f,%f,%f,%f", &at.x, &at.y, &at.z, &yaw) != 4 ||
-            player.spawnerPlace(library, v.substr(0, comma), at, yaw) == 0)
-            LOG_ERROR("--play-zplace %s: no such spawner, or not name,x,y,z,yawDeg", v.c_str());
+            std::sscanf(spec.c_str() + comma + 1, "%f,%f,%f,%f", &at.x, &at.y, &at.z, &yaw) !=
+                kSpawnerPlaceFieldCount ||
+            player.spawnerPlace(library, spec.substr(0, comma), at, yaw) == 0)
+            LOG_ERROR("--play-zplace %s: no such spawner, or not name,x,y,z,yawDeg", spec.c_str());
     }
 
-    for (const std::string& v : zevolved)
-        if (player.spawnerEvolved(library, v) == 0) LOG_ERROR("--play-zevolved %s: no such spawner", v.c_str());
-    for (const std::string& v : zapply)
-        if (player.spawnerApply(library, v) == 0) LOG_ERROR("--play-zapply %s: no such spawner", v.c_str());
+    for (const std::string& name : zevolved)
+        if (player.spawnerEvolved(library, name) == 0) LOG_ERROR("--play-zevolved %s: no such spawner", name.c_str());
+    for (const std::string& name : zapply)
+        if (player.spawnerApply(library, name) == 0) LOG_ERROR("--play-zapply %s: no such spawner", name.c_str());
 }
 
 // The game session (Tools/Play/PlayerSession.h: the game flow's direct start, until play): the player at
@@ -498,7 +629,7 @@ bool startSession(Play& play, const Host::Render::Camera& camera) {
                 LOG_ERROR("--play-light %s: no such object or it has no light", spec.c_str());
         }
 
-        player.runToPlay(1.0f / 60.0f);
+        player.runToPlay(kFrameStep);
         for (const std::string& event : play.events)
             if (!player.eventPlay(*play.library, event))
                 LOG_ERROR("--play-event %s: no placed EVE object", event.c_str());
@@ -506,14 +637,15 @@ bool startSession(Play& play, const Host::Render::Camera& camera) {
             if (!player.eventActivate(*play.library, event))
                 LOG_ERROR("--play-activator %s: no placed event object", event.c_str());
         if (play.torchFull) player.torchFull();
-    } catch (const std::exception& e) {
-        LOG_ERROR("play: %s", e.what());
+    } catch (const std::exception& error) {
+        LOG_ERROR("play: %s", error.what());
         return false;
     }
 
     giveWeapon(player, *play.library, play.give);
-    for (const auto& m : play.missions)
-        if (!player.missionAct(m[0], m[1], m[2])) LOG_ERROR("--play-mission %d,%d,%d: refused", m[0], m[1], m[2]);
+    for (const auto& mission : play.missions)
+        if (!player.missionAct(mission[0], mission[1], mission[2]))
+            LOG_ERROR("--play-mission %d,%d,%d: refused", mission[0], mission[1], mission[2]);
     for (const auto& [type, count] : play.giveItems)
         if (!player.inventoryItemGive(type, count)) LOG_ERROR("--play-give-item %d,%d: refused", type, count);
     if (0 <= play.drcLevel && !player.drcLevelSet(play.drcLevel)) LOG_ERROR("--play-drc-level: no game player");
@@ -525,6 +657,9 @@ bool startSession(Play& play, const Host::Render::Camera& camera) {
     return true;
 }
 
+// The window's frame handler (Platform's AppHandler): the retail boot or the inspector over a loaded level.
+// update runs the game's frame (the logos, the front end, the player, or the free camera) and hands the renderer what
+// it draws; render encodes it; status is the title's text; the capture key (P) writes the next frames.
 class Viewer : public Host::Platform::AppHandler {
 public:
     // syncLoading: the level states load in the frame that commits them (a test run's, repeatable)
@@ -537,12 +672,16 @@ public:
         if (startPlaying) startPlay();
     }
 
-    void update(f32 dt, const Host::Platform::Input& in) override {
+    // One frame: the game's (the logos, the front end, the player or the free camera), then what the renderer draws
+    // of it, the capture, the clocks and the sound. It stays one function: cut into steps at its seams (the logos,
+    // the front end, the inspection, the items handed to the renderer) the compiler lays out its frame and its
+    // calls differently (947 assembly lines differ, also with always_inline).
+    void update(f32 dt, const Host::Platform::Input& platformInput) override {
         if (statusOverlay_) statusOverlay_->frame(dt);  // the real frame time, for its frame rate
 
         // The inspector's fly toggle is separate from the PC game's
         // VK_ESCAPE action (slot 0, 0x100015C0 / 0x1019EFF0).
-        const bool flyKey = in.vk[0xDC];
+        const bool flyKey = platformInput.vk[kVirtualKeyFlyToggle];
         if (flyKey && !flyKeyHeld_ && playing_ && !retailBoot_) flyFromPlayer();
         flyKeyHeld_ = flyKey;
         const bool logos = startup_ && !startup_->done();
@@ -556,6 +695,7 @@ public:
                 renderer_.setEventVideoFrames({});
             renderer_.setBootImage(startup_->imageKey(), startup_->imageAlpha());
         } else if (retailBoot_) {
+            // The retail boot past the logos: the front end's frame, then the camera and the displays it set
             if (!frontEndStarted_) {
                 play_.player->displayModesSet(Host::Platform::displayModes());
                 renderer_.setEventVideoFrames({});
@@ -564,16 +704,19 @@ public:
                 frontEndStarted_ = true;
             }
 
-            LyN::Input::Input input = rawInput(in);
-            if (frontEscapeQueued_) input.vk[0x1B] = true;
-            play_.player->frontEndFrame(gameDt(dt, !frontEndFrameSeen_), input);
+            LyN::Input::Input gameInput = rawInput(platformInput);
+            if (frontEscapeQueued_) gameInput.vk[kVirtualKeyEscape] = true;
+            play_.player->frontEndFrame(gameDt(dt, !frontEndFrameSeen_), gameInput);
             cursorHeld_ = play_.player->cursorCentredTake();
             if (Host::App::MouseLog::enabled())
-                mouseLog_.frame(++mouseLogFrame_, play_.player->drc(), (in.mouseButtons & 1) != 0);
-            u32 displayW = 0, displayH = 0;
-            bool fullscreen = false, vsync = true;
-            if (play_.player->displayPresentationTake(displayW, displayH, fullscreen, vsync))
-                Host::Platform::displayPresentationSet(displayW, displayH, fullscreen, vsync);
+                mouseLog_.frame(++mouseLogFrame_, play_.player->drc(), (platformInput.mouseButtons & 1) != 0);
+            u32 displayWidth = 0;
+            u32 displayHeight = 0;
+            bool fullscreen = false;
+            bool vsync = true;
+
+            if (play_.player->displayPresentationTake(displayWidth, displayHeight, fullscreen, vsync))
+                Host::Platform::displayPresentationSet(displayWidth, displayHeight, fullscreen, vsync);
             frontEscapeQueued_ = false;
             if (play_.player->quitRequested()) Host::Platform::quit();
             frontEndFrameSeen_ = true;
@@ -584,17 +727,18 @@ public:
             renderer_.setDisplays(pcPlayerDisplays(*play_.player));
         } else {
             // Enter starts the inspection session; Esc (escape()) leaves it.
-            const bool enter = in.vk[0x0D];
+            const bool enter = platformInput.vk[kVirtualKeyReturn];
             if (enter && !enterHeld_ && !playing_) startPlay();
             enterHeld_ = enter;
             if (playing_) {
-                LyN::Input::Input input = rawInput(in);
-                if (frontEscapeQueued_) input.vk[0x1B] = true;
+                // The player's frame, and the camera that follows the player
+                LyN::Input::Input gameInput = rawInput(platformInput);
+                if (frontEscapeQueued_) gameInput.vk[kVirtualKeyEscape] = true;
                 frontEscapeQueued_ = false;
-                play_.player->frame(gameDt(dt, firstPlayFrame_), input);
+                play_.player->frame(gameDt(dt, firstPlayFrame_), gameInput);
                 cursorHeld_ = play_.player->cursorCentredTake();
                 if (Host::App::MouseLog::enabled())
-                    mouseLog_.frame(++mouseLogFrame_, play_.player->drc(), (in.mouseButtons & 1) != 0);
+                    mouseLog_.frame(++mouseLogFrame_, play_.player->drc(), (platformInput.mouseButtons & 1) != 0);
 
                 // The display's quit (lynutils::DisplayInterface vt+0x48, 0x6D8DD0: the menu's QUIT, also
                 // after a session returned to the front end) ends the window, as in the retail boot
@@ -618,10 +762,11 @@ public:
 
                     // Falling far below the spawn: the loaded worlds have no ground there. The Topo groups
                     // leave out the area's Common world, which holds its ground collision (docs/levels.md)
-                    if (!fallWarned_ && feetZ < spawnZ_ - 50.0f) {
+                    if (!fallWarned_ && feetZ < spawnZ_ - kFallWarningDistance) {
                         LOG_WARN(
-                            "play: fell 50 m below the spawn: these worlds have no ground collision here. Load one of the "
-                            "area's mission level states (M##_..., docs/levels.md, Playing), which include its Common world");
+                            "play: fell 50 m below the spawn: these worlds have no ground collision here. Load one of "
+                            "the area's mission level states (M##_..., docs/levels.md, Playing), which include its "
+                            "Common world");
                         fallWarned_ = true;
                     }
 
@@ -633,8 +778,8 @@ public:
                     // No player, but the views manager gave the window's view a camera (the front end after
                     // the pause's QUIT: the outgame's, 0x102E0C10): the window shows it, as the retail
                     // boot's does; without one the last view stays
-                    if (const LyN::Camera::View* v = LyN::Camera::view(u32(LyN::Camera::windowView()));
-                        v && v->hasCamera)
+                    if (const LyN::Camera::View* windowViewport = LyN::Camera::view(u32(LyN::Camera::windowView()));
+                        windowViewport && windowViewport->hasCamera)
                         camera_ = pcPlayerCamera(*play_.player);
                 }
 
@@ -644,7 +789,7 @@ public:
                 if (!hud_) renderer_.setFire(pcPlayerFire(*play_.player));
                 renderer_.setDisplays(pcPlayerDisplays(*play_.player));
             } else {
-                updateFreeFly(dt, in);
+                updateFreeFly(dt, platformInput);
                 if (!hud_) renderer_.setFire({});  // flying is the viewer's, not the game's: no HUD
                 renderer_.setDisplays({});
             }
@@ -676,15 +821,15 @@ public:
             renderer_.setObjectPlacements(placements);  // the doors and their children
         }
 
-        if (in.key('p') && !captureHeld_ && captureLeft_ == 0) startCapture();
+        if (platformInput.key('p') && !captureHeld_ && captureLeft_ == 0) startCapture();
         if (captureAt_ >= 0 && (runTime_ += dt) >= captureAt_) {  // ZD_CAPTURE=seconds
             captureAt_ = -1;
             startCapture();
         }
 
-        captureHeld_ = in.key('p');
+        captureHeld_ = platformInput.key('p');
         dt_ = dt;
-        clock_ += std::min(dt, 1.0f / 6.0f);  // the renderer's clamp
+        clock_ += std::min(dt, kLongestFrame);  // the renderer's clamp
         {
             Gear::perf::Scope scope(Gear::perf::kSceneUpdate);
             renderer_.advance(dt);
@@ -693,25 +838,25 @@ public:
         // TIME's clamp
         {
             Gear::perf::Scope scope(Gear::perf::kParticles);
-            particles_.update(std::min(dt, 1.0f / 6.0f));
+            particles_.update(std::min(dt, kLongestFrame));
         }
 
         {
             Gear::perf::Scope scope(Gear::perf::kSound);
             if (LyN::Sound::SoundWorld* const sound = sound_.get()) {
-                // SLib's clocks (0x5C1EC0): the frame time is the game's (0x469930's cap), the wall-clock time between its updates the
-                // real one (1/60 s on the first update): the music's fades and the start delays follow the real time of a long frame
+                // SLib's clocks (0x5C1EC0): the frame time is the game's (0x469930's cap), the wall-clock time
+                // between its updates the real one (1/60 s on the first update): the music's fades and the start
+                // delays follow the real time of a long frame
                 sound->update(gameDt(dt, !soundUpdated_), {camera_.position, camera_.forward(), {0, 0, 1}},
-                              soundUpdated_ ? dt : 1.0f / 60.0f);
+                              soundUpdated_ ? dt : kFrameStep);
                 soundUpdated_ = true;
             }
         }
 
-        fps_ = dt > 0 ? fps_ * 0.9f + (1.0f / dt) * 0.1f : fps_;
+        fps_ = dt > 0 ? fps_ * kFpsKept + (1.0f / dt) * kFpsNew : fps_;
         if (hud_ && hudPlays_) hud_->advance(dt);  // ZD_FIRE_PLAY: the movie's timelines run
     }
 
-    // ZD_FIRE's player, drawn by the renderer; it advances only with ZD_FIRE_PLAY
     // logos: the BootSequence's videos and image first (off: the front end at once, a test run's)
     void setRetailBoot(const LyN::BigFile::Library& library, LyN::Sound::Mixer* mixer, bool logos = true) {
         retailBoot_ = true;
@@ -728,6 +873,8 @@ public:
     // The gamecode asked the display to quit (a test run's end; the window quits through platform)
     bool quitAsked() const { return play_.player && play_.player->quitRequested(); }
     void setStatusOverlay(Host::Overlay::StatusOverlay* overlay) { statusOverlay_ = overlay; }
+
+    // ZD_FIRE's player, drawn by the renderer; it advances only with ZD_FIRE_PLAY
     void setHud(LyN::FIRe::Player* player, bool plays) {
         hud_ = player;
         hudPlays_ = plays;
@@ -741,18 +888,18 @@ public:
 
     const char* status() override {
         if (playing_ && play_.player->puppetObject()) {
-            const Host::Tools::PlayerSession& p = *play_.player;
-            const Gear::Vec3 v = p.puppetDyn().speed();
-            const Gear::Mat4& pm = p.puppetMatrix();
-            const Gear::Vec3 feet{pm.at(0, 3), pm.at(1, 3), pm.at(2, 3)};
-            const PlayerState st = p.state();
+            const Host::Tools::PlayerSession& session = *play_.player;
+            const Gear::Vec3 velocity = session.puppetDyn().speed();
+            const Gear::Mat4& puppetMatrix = session.puppetMatrix();
+            const Gear::Vec3 feet{puppetMatrix.at(0, 3), puppetMatrix.at(1, 3), puppetMatrix.at(2, 3)};
+            const PlayerState state = session.state();
 
             // (the interactions' prompts are the HUD's, which FIRe draws)
             std::snprintf(
                 status_, sizeof(status_),
                 "%.0f fps · play · %.2f m/s · stamina %.0f%% · feet %.2f,%.2f,%.2f · pitch %.0f deg · fov %.1f deg",
-                fps_, std::sqrt(v.x * v.x + v.y * v.y), st.stamina * 100.0f, feet.x, feet.y, feet.z,
-                st.pitch / kDegToRad, camera_.fovY / kDegToRad);
+                fps_, std::sqrt(velocity.x * velocity.x + velocity.y * velocity.y), state.stamina * kPercent, feet.x,
+                feet.y, feet.z, state.pitch / kDegToRad, camera_.fovY / kDegToRad);
 
             return status_;
         }
@@ -763,8 +910,8 @@ public:
         }
 
         // The camera as --camera takes it, so a view can be reproduced exactly.
-        f32 yaw = std::fmod(camera_.yaw / kDegToRad, 360.0f);
-        if (yaw < 0) yaw += 360.0f;
+        f32 yaw = std::fmod(camera_.yaw / kDegToRad, kDegreesPerTurn);
+        if (yaw < 0) yaw += kDegreesPerTurn;
         const std::string sound = sound_ ? sound_->status() : "";
         const std::string& sectors = renderer_.sectorStatus();  // "sector SCT_Parc (3) · sees 4 of 21"
         std::snprintf(status_, sizeof(status_),
@@ -808,7 +955,9 @@ public:
 
 private:
     std::unique_ptr<LyN::BootEnvironment::BootSequence> startup_;
-    bool retailBoot_ = false, frontEndStarted_ = false, frontEndFrameSeen_ = false;
+    bool retailBoot_ = false;
+    bool frontEndStarted_ = false;
+    bool frontEndFrameSeen_ = false;
     bool syncLoading_ = false;
     bool frontEscapeQueued_ = false;
     bool cursorHeld_ = false;  // the gamecode put the cursor at the window's centre in the last frame
@@ -825,22 +974,24 @@ private:
         camera_.fovY = freeFovY_;
     }
 
-    void updateFreeFly(f32 dt, const Host::Platform::Input& in) {
-        if (in.mouseDown) {
-            camera_.yaw -= in.mouseDX * 0.004f;
-            camera_.pitch -= in.mouseDY * 0.004f;
-            camera_.pitch = std::fmax(-1.55f, std::fmin(1.55f, camera_.pitch));
+    void updateFreeFly(f32 dt, const Host::Platform::Input& platformInput) {
+        if (platformInput.mouseDown) {
+            camera_.yaw -= platformInput.mouseDX * kMouseLookRadiansPerPixel;
+            camera_.pitch -= platformInput.mouseDY * kMouseLookRadiansPerPixel;
+            camera_.pitch = std::fmax(-kPitchLimit, std::fmin(kPitchLimit, camera_.pitch));
         }
 
-        if (in.scroll != 0) speed_ = std::fmax(0.5f, std::fmin(200.0f, speed_ * std::pow(1.05f, in.scroll)));
-        f32 step = speed_ * dt * (in.shift ? 4.0f : 1.0f);
+        if (platformInput.scroll != 0)
+            speed_ = std::fmax(kSpeedMinimum,
+                               std::fmin(kSpeedMaximum, speed_ * std::pow(kSpeedPerWheelNotch, platformInput.scroll)));
+        f32 step = speed_ * dt * (platformInput.shift ? kShiftSpeedFactor : 1.0f);
         Gear::Vec3 move;
-        if (in.key('w')) move += camera_.forward();
-        if (in.key('s')) move += camera_.forward() * -1.0f;
-        if (in.key('d')) move += camera_.right();
-        if (in.key('a')) move += camera_.right() * -1.0f;
-        if (in.key('e')) move += Gear::Vec3{0, 0, 1};
-        if (in.key('q')) move += Gear::Vec3{0, 0, -1};
+        if (platformInput.key('w')) move += camera_.forward();
+        if (platformInput.key('s')) move += camera_.forward() * -1.0f;
+        if (platformInput.key('d')) move += camera_.right();
+        if (platformInput.key('a')) move += camera_.right() * -1.0f;
+        if (platformInput.key('e')) move += Gear::Vec3{0, 0, 1};
+        if (platformInput.key('q')) move += Gear::Vec3{0, 0, -1};
         if (Gear::length(move) > 0) camera_.position += Gear::normalize(move) * step;
     }
 
@@ -878,16 +1029,21 @@ private:
     }
 
     Play& play_;
-    bool playing_ = false, firstPlayFrame_ = false, enterHeld_ = false;
+    bool playing_ = false;
+    bool firstPlayFrame_ = false;
+    bool enterHeld_ = false;
     f32 freeFovY_;
 
     // The capture key: the next kCaptureFrames frames as displayed (live_NNN.png) and, per frame,
     // the camera at full precision with the frame's dt and the clock after it (cameras.txt, which
     // --replay reads).
     static constexpr u32 kCaptureFrames = 30;
+    static constexpr size_t kStampSize = 32;  // "%Y%m%d-%H%M%S" and its end
+    static constexpr size_t kFrameNameSize = 64;  // "/live_NNN.png"
+    static constexpr size_t kFrameLineSize = 256;  // one line of cameras.txt
 
     void startCapture() {
-        char stamp[32];
+        char stamp[kStampSize];
         const std::time_t now = std::time(nullptr);
         std::strftime(stamp, sizeof(stamp), "%Y%m%d-%H%M%S", std::localtime(&now));
         captureDir_ = std::filesystem::absolute(std::filesystem::path("out/capture") / stamp).string();
@@ -905,10 +1061,10 @@ private:
 
     void captureFrame(void* commandBuffer, void* pass, u32 width, u32 height) {
         const u32 i = kCaptureFrames - captureLeft_;
-        char path[64];
+        char path[kFrameNameSize];
         std::snprintf(path, sizeof(path), "/live_%03u.png", i);
         renderer_.captureOutput(commandBuffer, pass, captureDir_ + path);
-        char line[256];
+        char line[kFrameLineSize];
         if (i == 0) {
             std::snprintf(line, sizeof(line), "# size %ux%u fov %.9g\n", width, height, camera_.fovY / kDegToRad);
             captureLog_ << line;
@@ -924,13 +1080,14 @@ private:
         }
     }
 
-    f32 captureAt_ = Gear::switchGet("ZD_CAPTURE") ? f32(std::atof(Gear::switchGet("ZD_CAPTURE"))) : -1.0f,
-        runTime_ = 0;
+    f32 captureAt_ = Gear::switchGet("ZD_CAPTURE") ? f32(std::atof(Gear::switchGet("ZD_CAPTURE"))) : -1.0f;
+    f32 runTime_ = 0;
     u32 captureLeft_ = 0;
     bool captureHeld_ = false;
     std::string captureDir_;
     std::ofstream captureLog_;
-    f32 dt_ = 0, clock_ = 0;
+    f32 dt_ = 0;
+    f32 clock_ = 0;
 
     f32 spawnZ_ = 0;
     const void* spawnActor_ = nullptr;  // the actor spawnZ_ was taken for
@@ -941,17 +1098,32 @@ private:
     Host::Render::Camera camera_;
     Host::Render::FrameStats stats_;
 
-    // The sound world heard: the owner's, read each time, as an area change replaces it (the level state's commit can come
-    // inside the constructor's startPlay, before the owner has the viewer to tell)
+    // The sound world heard: the owner's, read each time, as an area change replaces it (the level state's commit
+    // can come inside the constructor's startPlay, before the owner has the viewer to tell)
     const std::unique_ptr<LyN::Sound::SoundWorld>& sound_;
     bool soundUpdated_ = false;  // SLib has had its first update
-    f32 speed_ = 6.0f;
+    f32 speed_ = kInitialSpeed;
     f32 fps_ = 0;
-    char status_[384] = {};
+    char status_[kStatusSize] = {};
 };
 
 }  // namespace
 
+// The window's main: the options, the level's load, the offscreen modes and the window's run, in that order.
+//   options        the command line into the locals below (every --play-* switch has its own, with its option's
+//                  comment); the data folder, the world keys, --replay's frames
+//   --list-wogs    prints the level states and returns
+//   --boot-time    renders the BootSequence at a time and returns
+//   the load       the worlds (--wog, --map, world keys), the scene, the renderer, the particles, the collision, the
+//                  navigation debug display, the ZD_FIRE movie, the camera, the play state and its player
+//   --screenshot   --front-end-screen, --play (also --play-shots, --play-history), --replay, --path, or one frame
+//   the sound      the level's ambience and the audio output
+//   --front-end-play   the window's frames offscreen, with the script's input, and what it prints
+//   the window     Platform::run
+// It stays one function (about 1,500 lines): the steps share some seventy locals (the options, the library, the
+// renderer, the scene, the player and the lambdas that capture them), and cutting even the self-contained --list-wogs
+// step out into a function changes the compiled code (the lambdas are numbered again and the frame is laid out
+// anew: some 19,000 assembly lines differ), so every step is marked by a comment instead.
 int viewerMain(int argc, char** argv, const char* windowTitle) {
     // The benchmark runs' memory attribution (Host/App/Bench.h): the large blocks that stay, by call stack
     if (Gear::switchGet("ZD_BENCH_LARGE")) Host::App::Bench::startLargeTracking();
@@ -973,7 +1145,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     // (past the logos), the view rendered at the end; --front-end-play-shots N every Nth frame too
     std::string frontEndPlay;
     u32 frontEndPlayShots = 0;
-    f32 frontEndPlayDt = 1.0f / 60.0f;  // --front-end-play-dt: the frames' time (the live loop's varies)
+    f32 frontEndPlayDt = kFrameStep;  // --front-end-play-dt: the frames' time (the live loop's varies)
     bool frontEndPlayLogos = false;  // --front-end-play-logos: the BootSequence first, as the window's
     bool frontEndPlayStalls = false;  // --front-end-play-stalls: the frames whose update took over 250 ms
 
@@ -999,7 +1171,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     // prints (a state, a level, the videos) contains the text, at most --front-end-play-until-frames
     // more: a check of the worker's loads waits for them, not for a frame count the wall clock decides
     std::string frontEndPlayUntil;
-    u32 frontEndPlayUntilFrames = 3600;
+    u32 frontEndPlayUntilFrames = kDefaultUntilFrames;
     Gear::Vec3 frontEndPointer{0.5f, 0.5f, 0};  // normalized pointer for the menu capture fixture
     bool allSlots = false;
     bool listWogs = false;
@@ -1008,7 +1180,8 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     f32 startTime = -1;  // --time: seconds of game time to run before the screenshot
     f32 bootTime = -1;  // --boot-time: inspect the EXE BootSequence at a fixed time
     f32 fovDeg = 0;  // --fov: the vertical field of view (default Camera::fovY)
-    u32 width = 1600, height = 900;
+    u32 width = kDefaultWidth;
+    u32 height = kDefaultHeight;
     u32 captureDisplay = 0;  // --display: PC composite 0, or the raw GamePad 1/2
     std::vector<u32> worlds;
     bool play = false;  // --play: start as the player
@@ -1073,7 +1246,8 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     std::vector<std::string> playEvents;
     std::vector<std::string> playActivators;
     u32 pafType = 0;  // --play-paf type,damage,period (the headless mode's --paf)
-    f32 pafDamage = 0, pafPeriod = 0;
+    f32 pafDamage = 0;
+    f32 pafPeriod = 0;
     i32 pafF2C = 0;  // --play-paf's optional 4th: the paf's +0x2C (the vomit screen)
     f32 pafFrom = NAN;  // --play-paf's optional 5th: where it comes from, degrees (0 front, 90 right, 180 behind)
     u32 pafCount = 0;  // --play-paf-count N (the headless mode's --paf-count; 0: unlimited)
@@ -1084,236 +1258,240 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     i32 localSecond = 0;
     bool localSecondGiven = false;
 
+    // The options: the command line into the locals above
     for (int i = 1; i < argc; i++) {
-        std::string a = argv[i];
-        auto value = [&]() -> std::string {
+        std::string option = argv[i];
+        auto nextValue = [&]() -> std::string {
             if (i + 1 >= argc) {
-                LOG_ERROR("%s needs a value", a.c_str());
-                std::exit(2);
+                LOG_ERROR("%s needs a value", option.c_str());
+                std::exit(kExitUsage);
             }
             return argv[++i];
         };
-        if (a == "--data")
-            dataArg = value();
-        else if (a == "--worlog") {
-            worLog = value();
+        if (option == "--data")
+            dataArg = nextValue();
+        else if (option == "--worlog") {
+            worLog = nextValue();
             worLogProvided = true;
-        } else if (a == "--map")
-            mapPart = value();
-        else if (a == "--wog")
-            wogArg = value();
-        else if (a == "--all-slots")
+        } else if (option == "--map")
+            mapPart = nextValue();
+        else if (option == "--wog")
+            wogArg = nextValue();
+        else if (option == "--all-slots")
             allSlots = true;  // the state's later slots too (docs/levels.md, Streaming)
-        else if (a == "--list-wogs") {  // optional filter text
+        else if (option == "--list-wogs") {  // optional filter text
             listWogs = true;
             if (i + 1 < argc && argv[i + 1][0] != '-') listFilter = argv[++i];
-        } else if (a == "--screenshot")
-            screenshot = value();
-        else if (a == "--front-end-screen")
-            frontEndScreen = value();
-        else if (a == "--front-end-play")
-            frontEndPlay = value();
-        else if (a == "--front-end-play-shots")
-            frontEndPlayShots = u32(std::max(1, std::atoi(value().c_str())));
-        else if (a == "--front-end-play-dt")
-            frontEndPlayDt = std::max(0.001f, f32(std::atof(value().c_str())));
-        else if (a == "--front-end-play-logos")
+        } else if (option == "--screenshot")
+            screenshot = nextValue();
+        else if (option == "--front-end-screen")
+            frontEndScreen = nextValue();
+        else if (option == "--front-end-play")
+            frontEndPlay = nextValue();
+        else if (option == "--front-end-play-shots")
+            frontEndPlayShots = u32(std::max(1, std::atoi(nextValue().c_str())));
+        else if (option == "--front-end-play-dt")
+            frontEndPlayDt = std::max(kShortestFrontEndFrame, f32(std::atof(nextValue().c_str())));
+        else if (option == "--front-end-play-logos")
             frontEndPlayLogos = true;
-        else if (a == "--front-end-play-stalls")
+        else if (option == "--front-end-play-stalls")
             frontEndPlayStalls = true;
-        else if (a == "--bench")
-            benchWarmup = std::max(0, std::atoi(value().c_str()));
-        else if (a == "--bench-alloc-sites")
+        else if (option == "--bench")
+            benchWarmup = std::max(0, std::atoi(nextValue().c_str()));
+        else if (option == "--bench-alloc-sites")
             benchAllocSites = true;
-        else if (a == "--front-end-play-async")
+        else if (option == "--front-end-play-async")
             frontEndPlayAsync = true;
-        else if (a == "--front-end-play-sounds")
+        else if (option == "--front-end-play-sounds")
             frontEndPlaySounds = true;
-        else if (a == "--front-end-play-fire")
+        else if (option == "--front-end-play-fire")
             frontEndPlayFire = true;
-        else if (a == "--front-end-play-wall-dt")
+        else if (option == "--front-end-play-wall-dt")
             frontEndPlayWallDt = true;
-        else if (a == "--front-end-play-flow")
+        else if (option == "--front-end-play-flow")
             frontEndPlayFlow = true;
-        else if (a == "--front-end-play-puppet")
+        else if (option == "--front-end-play-puppet")
             frontEndPlayPuppet = true;
-        else if (a == "--front-end-play-live-sounds")
+        else if (option == "--front-end-play-live-sounds")
             frontEndPlayLive = true;
-        else if (a == "--front-end-play-until")
-            frontEndPlayUntil = value();
-        else if (a == "--front-end-play-until-frames")
-            frontEndPlayUntilFrames = u32(std::max(0, std::atoi(value().c_str())));
-        else if (a == "--front-end-pointer") {
-            if (std::sscanf(value().c_str(), "%f,%f", &frontEndPointer.x, &frontEndPointer.y) != 2 ||
+        else if (option == "--front-end-play-until")
+            frontEndPlayUntil = nextValue();
+        else if (option == "--front-end-play-until-frames")
+            frontEndPlayUntilFrames = u32(std::max(0, std::atoi(nextValue().c_str())));
+        else if (option == "--front-end-pointer") {
+            if (std::sscanf(nextValue().c_str(), "%f,%f", &frontEndPointer.x, &frontEndPointer.y) != 2 ||
                 !(frontEndPointer.x >= 0 && frontEndPointer.x <= 1 && frontEndPointer.y >= 0 &&
                   frontEndPointer.y <= 1)) {
                 LOG_ERROR("--front-end-pointer needs normalized x,y in [0,1]");
-                return 2;
+                return kExitUsage;
             }
-        } else if (a == "--str-test")
-            strTest = value();  // renderer fixture: text through FONTS.mat/FOD
-        else if (a == "--display") {
-            const std::string v = value();
-            if (v != "0" && v != "1" && v != "2") {
+        } else if (option == "--str-test")
+            strTest = nextValue();  // renderer fixture: text through FONTS.mat/FOD
+        else if (option == "--display") {
+            const std::string displayText = nextValue();
+            if (displayText != "0" && displayText != "1" && displayText != "2") {
                 LOG_ERROR("--display wants 0, 1 or 2");
-                return 2;
+                return kExitUsage;
             }
 
-            captureDisplay = u32(v[0] - '0');
-        } else if (a == "--camera")
-            cameraArg = value();
-        else if (a == "--path")
-            pathArg = value();  // "x,y,z,yaw,pitch;x,y,z,yaw,pitch": a camera move over --frames
-        else if (a == "--replay")
-            replayArg = value();  // a capture's cameras.txt (the P key)
-        else if (a == "--fov")
-            fovDeg = f32(std::atof(value().c_str()));  // vertical, to match a capture
-        else if (a == "--frames")
-            frames = u32(std::max(1, std::atoi(value().c_str())));
-        else if (a == "--time")
-            startTime = f32(std::atof(value().c_str()));
-        else if (a == "--boot-time")
-            bootTime = f32(std::atof(value().c_str()));
-        else if (a == "--size")
-            std::sscanf(value().c_str(), "%ux%u", &width, &height);
-        else if (a == "--play")
+            captureDisplay = u32(displayText[0] - '0');
+        } else if (option == "--camera")
+            cameraArg = nextValue();
+        else if (option == "--path")
+            pathArg = nextValue();  // "x,y,z,yaw,pitch;x,y,z,yaw,pitch": a camera move over --frames
+        else if (option == "--replay")
+            replayArg = nextValue();  // a capture's cameras.txt (the P key)
+        else if (option == "--fov")
+            fovDeg = f32(std::atof(nextValue().c_str()));  // vertical, to match a capture
+        else if (option == "--frames")
+            frames = u32(std::max(1, std::atoi(nextValue().c_str())));
+        else if (option == "--time")
+            startTime = f32(std::atof(nextValue().c_str()));
+        else if (option == "--boot-time")
+            bootTime = f32(std::atof(nextValue().c_str()));
+        else if (option == "--size")
+            std::sscanf(nextValue().c_str(), "%ux%u", &width, &height);
+        else if (option == "--play")
             play = true;
-        else if (a == "--play-input")
-            playInput = value();
-        else if (a == "--play-shots")
-            playShots = u32(std::max(1, std::atoi(value().c_str())));
-        else if (a == "--play-history")
-            playHistory = u32(std::max(1, std::atoi(value().c_str())));
-        else if (a == "--play-start")
-            playStart = value();
-        else if (a == "--play-teleport" || a == "--play-fly-to") {
-            PlayTeleport t{};
-            if (std::sscanf(value().c_str(), "%f,%f,%f,%f,%f", &t.time, &t.x, &t.y, &t.z, &t.yaw) != 5) {
+        else if (option == "--play-input")
+            playInput = nextValue();
+        else if (option == "--play-shots")
+            playShots = u32(std::max(1, std::atoi(nextValue().c_str())));
+        else if (option == "--play-history")
+            playHistory = u32(std::max(1, std::atoi(nextValue().c_str())));
+        else if (option == "--play-start")
+            playStart = nextValue();
+        else if (option == "--play-teleport" || option == "--play-fly-to") {
+            PlayTeleport teleport{};
+            if (std::sscanf(nextValue().c_str(), "%f,%f,%f,%f,%f", &teleport.time, &teleport.x, &teleport.y,
+                            &teleport.z, &teleport.yaw) != kTeleportFieldCount) {
                 LOG_ERROR("--play-teleport needs T,x,y,z,yawDeg");
-                return 2;
+                return kExitUsage;
             }
 
-            t.camera = a == "--play-fly-to";
-            playTeleports.push_back(t);
-        } else if (a == "--play-load") {
-            PlayLoad l{};
-            const std::string v = value();
-            const size_t comma = v.find(',');
+            teleport.camera = option == "--play-fly-to";
+            playTeleports.push_back(teleport);
+        } else if (option == "--play-load") {
+            PlayLoad load{};
+            const std::string loadText = nextValue();
+            const size_t comma = loadText.find(',');
 
             if (comma == std::string::npos) {
                 LOG_ERROR("--play-load needs T,level state");
-                return 2;
+                return kExitUsage;
             }
 
-            l.time = std::strtof(v.c_str(), nullptr);
-            l.state = v.substr(comma + 1);
-            playLoads.push_back(l);
-        } else if (a == "--front-end-play-area-change") {
-            PlayAreaChange c{};
-            const std::string v = value();
-            const size_t first = v.find(','), second = v.rfind(',');
+            load.time = std::strtof(loadText.c_str(), nullptr);
+            load.state = loadText.substr(comma + 1);
+            playLoads.push_back(load);
+        } else if (option == "--front-end-play-area-change") {
+            PlayAreaChange areaChange{};
+            const std::string changeText = nextValue();
+            const size_t first = changeText.find(',');
+            const size_t second = changeText.rfind(',');
 
             if (first == std::string::npos || second == first) {
                 LOG_ERROR("--front-end-play-area-change needs FRAME,STATE,MAP");
-                return 2;
+                return kExitUsage;
             }
 
-            c.frame = u32(std::strtoul(v.c_str(), nullptr, 10));
-            c.state = v.substr(first + 1, second - first - 1);
-            c.map = i32(std::strtol(v.c_str() + second + 1, nullptr, 10));
-            playAreaChanges.push_back(c);
-        } else if (a == "--front-end-play-bed") {
-            PlayBed b{};
-            const std::string v = value();
-            const size_t comma = v.find(',');
+            areaChange.frame = u32(std::strtoul(changeText.c_str(), nullptr, 10));
+            areaChange.state = changeText.substr(first + 1, second - first - 1);
+            areaChange.map = i32(std::strtol(changeText.c_str() + second + 1, nullptr, 10));
+            playAreaChanges.push_back(areaChange);
+        } else if (option == "--front-end-play-bed") {
+            PlayBed bed{};
+            const std::string bedText = nextValue();
+            const size_t comma = bedText.find(',');
 
             if (comma == std::string::npos) {
                 LOG_ERROR("--front-end-play-bed needs FRAME,OBJECT");
-                return 2;
+                return kExitUsage;
             }
 
-            b.frame = u32(std::strtoul(v.c_str(), nullptr, 10));
-            b.object = v.substr(comma + 1);
-            playBeds.push_back(b);
-        } else if (a == "--play-give")
-            playGive = value();
-        else if (a == "--play-weather") {
-            playWeather = std::atoi(value().c_str());
+            bed.frame = u32(std::strtoul(bedText.c_str(), nullptr, 10));
+            bed.object = bedText.substr(comma + 1);
+            playBeds.push_back(bed);
+        } else if (option == "--play-give")
+            playGive = nextValue();
+        else if (option == "--play-weather") {
+            playWeather = std::atoi(nextValue().c_str());
             if (playWeather < 0 || playWeather > 2) LOG_ERROR("--play-weather needs 0, 1 or 2");
-        } else if (a == "--play-give-item") {
+        } else if (option == "--play-give-item") {
             i32 type = 0, count = 1;
-            if (std::sscanf(value().c_str(), "%d,%d", &type, &count) < 1)
+            if (std::sscanf(nextValue().c_str(), "%d,%d", &type, &count) < 1)
                 LOG_ERROR("--play-give-item needs type,count");
             playGiveItems.emplace_back(type, count);
-        } else if (a == "--play-drc-level")
-            playDrcLevel = std::atoi(value().c_str());
-        else if (a == "--play-shortcut")
-            playShortcuts.push_back(std::atoi(value().c_str()));
-        else if (a == "--play-mission") {
+        } else if (option == "--play-drc-level")
+            playDrcLevel = std::atoi(nextValue().c_str());
+        else if (option == "--play-shortcut")
+            playShortcuts.push_back(std::atoi(nextValue().c_str()));
+        else if (option == "--play-mission") {
             static const char* const kActions[] = {"activate", "validate", "silence", "osilence", "reset"};
             char action[16] = {};
-            std::array<i32, 3> m{-1, 0, 0};
+            std::array<i32, 3> mission{-1, 0, 0};
 
-            if (std::sscanf(value().c_str(), "%15[a-z],%d,%d", action, &m[1], &m[2]) == 3)
-                for (i32 k = 0; k < 5; k++)
-                    if (std::string(action) == kActions[k]) m[0] = k;
-            if (m[0] < 0)
+            if (std::sscanf(nextValue().c_str(), "%15[a-z],%d,%d", action, &mission[1], &mission[2]) ==
+                kMissionFieldCount)
+                for (i32 k = 0; k < kMissionActionCount; k++)
+                    if (std::string(action) == kActions[k]) mission[0] = k;
+            if (mission[0] < 0)
                 LOG_ERROR("--play-mission needs ACTION,M,O (activate, validate, silence, osilence or reset)");
             else
-                playMissions.push_back(m);
-        } else if (a == "--play-profile")
-            playProfile = value();
-        else if (a == "--play-continue")
-            playContinue = u32(std::max(0, std::atoi(value().c_str())));
-        else if (a == "--play-torch-full")
+                playMissions.push_back(mission);
+        } else if (option == "--play-profile")
+            playProfile = nextValue();
+        else if (option == "--play-continue")
+            playContinue = u32(std::max(0, std::atoi(nextValue().c_str())));
+        else if (option == "--play-torch-full")
             playTorchFull = true;
-        else if (a == "--play-opening")
+        else if (option == "--play-opening")
             playOpening = true;
-        else if (a == "--play-generator")
+        else if (option == "--play-generator")
             playGenerator = true;
-        else if (a == "--play-omniscient")
-            playOmniscient = value();
-        else if (a == "--play-camera")
-            playCameraArg = value();
-        else if (a == "--play-zpaf")
-            playZpaf.push_back(value());
-        else if (a == "--play-zplace")
-            playZplace.push_back(value());
-        else if (a == "--play-zevolved")
-            playZevolved.push_back(value());
-        else if (a == "--play-zapply")
-            playZapply.push_back(value());
-        else if (a == "--play-obj-apply")
-            playObjApply.push_back(value());
-        else if (a == "--play-light")
-            playLights.push_back(value());
-        else if (a == "--play-event")
-            playEvents.push_back(value());
-        else if (a == "--play-activator")
-            playActivators.push_back(value());
-        else if (a == "--play-matanim")
-            playMatAnim.push_back(value());
-        else if (a == "--play-paf") {
-            if (std::sscanf(value().c_str(), "%i,%f,%f,%i,%f", reinterpret_cast<int*>(&pafType), &pafDamage, &pafPeriod,
-                            &pafF2C, &pafFrom) < 3 ||
+        else if (option == "--play-omniscient")
+            playOmniscient = nextValue();
+        else if (option == "--play-camera")
+            playCameraArg = nextValue();
+        else if (option == "--play-zpaf")
+            playZpaf.push_back(nextValue());
+        else if (option == "--play-zplace")
+            playZplace.push_back(nextValue());
+        else if (option == "--play-zevolved")
+            playZevolved.push_back(nextValue());
+        else if (option == "--play-zapply")
+            playZapply.push_back(nextValue());
+        else if (option == "--play-obj-apply")
+            playObjApply.push_back(nextValue());
+        else if (option == "--play-light")
+            playLights.push_back(nextValue());
+        else if (option == "--play-event")
+            playEvents.push_back(nextValue());
+        else if (option == "--play-activator")
+            playActivators.push_back(nextValue());
+        else if (option == "--play-matanim")
+            playMatAnim.push_back(nextValue());
+        else if (option == "--play-paf") {
+            if (std::sscanf(nextValue().c_str(), "%i,%f,%f,%i,%f", reinterpret_cast<int*>(&pafType), &pafDamage,
+                            &pafPeriod, &pafF2C, &pafFrom) < kPafRequiredFieldCount ||
                 !(0.0f < pafPeriod)) {
                 LOG_ERROR("--play-paf wants type,damage,period[,f2C[,fromDegrees]]");
-                return 2;
+                return kExitUsage;
             }
-        } else if (a == "--play-paf-count") {
-            pafCount = u32(std::strtoul(value().c_str(), nullptr, 0));
-        } else if (a == "--local-second") {
-            localSecond = std::atoi(value().c_str());
+        } else if (option == "--play-paf-count") {
+            pafCount = u32(std::strtoul(nextValue().c_str(), nullptr, 0));
+        } else if (option == "--local-second") {
+            localSecond = std::atoi(nextValue().c_str());
             localSecondGiven = true;
-        } else if (a.rfind("--", 0) == 0) {
-            LOG_ERROR("unknown option %s", a.c_str());
-            return 2;
+        } else if (option.rfind("--", 0) == 0) {
+            LOG_ERROR("unknown option %s", option.c_str());
+            return kExitUsage;
         } else {
             char* end = nullptr;
-            u32 key = u32(std::strtoul(a.c_str(), &end, 16));
-            if (a.empty() || *end != 0) {
-                LOG_ERROR("not a world key: %s", a.c_str());
-                return 2;
+            u32 key = u32(std::strtoul(option.c_str(), &end, kHexBase));
+            if (option.empty() || *end != 0) {
+                LOG_ERROR("not a world key: %s", option.c_str());
+                return kExitUsage;
             }
 
             worlds.push_back(key);
@@ -1322,31 +1500,32 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
 
     if (captureDisplay && (!play || screenshot.empty())) {
         LOG_ERROR("--display 1/2 requires --play and --screenshot");
-        return 2;
+        return kExitUsage;
     }
 
     // --replay: a live capture's frames (the P key's cameras.txt), rendered offscreen at its size
     // and field of view with its frame times, into replay_NNN.png next to it (or --screenshot's stem)
     struct ReplayFrame {
-        f32 pose[5];
+        f32 pose[kPoseFieldCount];
         f32 dt, clock;
     };
 
     std::vector<ReplayFrame> replay;
     if (!replayArg.empty()) {
-        std::ifstream in(replayArg);
+        std::ifstream cameras(replayArg);
         std::string line;
-        while (std::getline(in, line)) {
-            ReplayFrame f{};
-            if (std::sscanf(line.c_str(), "# size %ux%u fov %f", &width, &height, &fovDeg) == 3) continue;
-            if (std::sscanf(line.c_str(), "%f,%f,%f,%f,%f %f %f", &f.pose[0], &f.pose[1], &f.pose[2], &f.pose[3],
-                            &f.pose[4], &f.dt, &f.clock) == 7)
-                replay.push_back(f);
+        while (std::getline(cameras, line)) {
+            ReplayFrame frame{};
+            if (std::sscanf(line.c_str(), "# size %ux%u fov %f", &width, &height, &fovDeg) == kReplaySizeFieldCount)
+                continue;
+            if (std::sscanf(line.c_str(), "%f,%f,%f,%f,%f %f %f", &frame.pose[0], &frame.pose[1], &frame.pose[2],
+                            &frame.pose[3], &frame.pose[4], &frame.dt, &frame.clock) == kReplayFrameFieldCount)
+                replay.push_back(frame);
         }
 
         if (replay.empty()) {
             LOG_ERROR("--replay: no frames in %s", replayArg.c_str());
-            return 2;
+            return kExitUsage;
         }
 
         if (screenshot.empty()) screenshot = (std::filesystem::path(replayArg).parent_path() / "replay.png").string();
@@ -1371,22 +1550,24 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         worlds.insert(worlds.end(), found.begin(), found.end());
     }
 
+    // The data: the archives, then --list-wogs prints the level states and ends
     LyN::BigFile::Library library(dataDir);
     LOG_INFO("%zu archives, %zu keys", library.archiveCount(), library.keyCount());
     if (listWogs) {
         // Every level state (.wog), with how many worlds it loads (docs/levels.md explains the names)
-        auto lower = [](std::string s) {
-            for (char& c : s) c = char(std::tolower(u8(c)));
-            return s;
+        auto lower = [](std::string mixedCase) {
+            for (char& character : mixedCase) character = char(std::tolower(u8(character)));
+            return mixedCase;
         };
 
         std::vector<std::pair<std::string, u32>> wogs;
         for (const auto& archive : library.archives())
-            for (const LyN::BigFile::Entry& e : archive->entries()) {
-                const std::string name = lower(e.name);
-                if (name.size() > 4 && name.compare(name.size() - 4, 4, ".wog") == 0 &&
+            for (const LyN::BigFile::Entry& entry : archive->entries()) {
+                const std::string name = lower(entry.name);
+                if (name.size() > kWogExtensionLength &&
+                    name.compare(name.size() - kWogExtensionLength, kWogExtensionLength, ".wog") == 0 &&
                     (listFilter.empty() || name.find(lower(listFilter)) != std::string::npos))
-                    wogs.push_back({e.name.substr(0, e.name.size() - 4), e.key});
+                    wogs.push_back({entry.name.substr(0, entry.name.size() - kWogExtensionLength), entry.key});
             }
         std::sort(wogs.begin(), wogs.end());
         wogs.erase(std::unique(wogs.begin(), wogs.end()), wogs.end());
@@ -1394,16 +1575,17 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             const std::vector<u32> keys = LyN::World::worldsToLoad(library, key);
             std::printf("%-55s %3zu worlds\n", name.c_str(), keys.size());
             if (lower(name) == lower(listFilter))  // an exact name: its worlds too
-                for (u32 w : keys) std::printf("    %08X %s\n", w, library.nameOf(w).c_str());
+                for (u32 world : keys) std::printf("    %08X %s\n", world, library.nameOf(world).c_str());
         }
 
         return 0;
     }
 
+    // --boot-time: the BootSequence rendered at that time, and the end
     if (bootTime >= 0) {
         if (screenshot.empty() || !worlds.empty() || !wogArg.empty() || !mapPart.empty()) {
             LOG_ERROR("--boot-time needs --screenshot and no world selection");
-            return 2;
+            return kExitUsage;
         }
 
         LyN::K3D::Assets bootAssets(library);
@@ -1413,8 +1595,9 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
 
         bootRenderer.setScene(bootScene, bootAssets);
         LyN::BootEnvironment::BootSequence startup(library);
-        constexpr f32 tick = 1.0f / 60.0f;
-        for (f32 at = 0; at < bootTime && !startup.done(); at += tick) startup.update(std::min(tick, bootTime - at));
+        constexpr f32 tick = kFrameStep;
+        for (f32 bootElapsed = 0; bootElapsed < bootTime && !startup.done(); bootElapsed += tick)
+            startup.update(std::min(tick, bootTime - bootElapsed));
         if (const LyN::Bink::Frame* frame = startup.frame()) bootRenderer.setEventVideoFrames({{0, 0, true, frame}});
         bootRenderer.setBootImage(startup.imageKey(), startup.imageAlpha());
         Host::Render::Camera bootCamera;
@@ -1425,19 +1608,20 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         return ok ? 0 : 1;
     }
 
+    // The level to load: --wog's state (and its worlds), --map's worlds, the world keys; none is the retail boot
     u32 bootState = 0;  // the level state the boot loaded (the loader's current state)
     std::vector<u32> stateWorlds;  // its slot-0 worlds
     if (!wogArg.empty()) {
         // A level state (.wog world group), by key or name: the worlds the game loads for it.
         u32 key = 0;
         char* end = nullptr;
-        u32 asKey = u32(std::strtoul(wogArg.c_str(), &end, 16));
+        u32 asKey = u32(std::strtoul(wogArg.c_str(), &end, kHexBase));
 
         if (end && *end == 0 && library.find(asKey)) key = asKey;
         if (!key) key = findByName(library, wogArg, ".wog");
         if (!key) {
             LOG_ERROR("--wog \"%s\": no such world group", wogArg.c_str());
-            return 2;
+            return kExitUsage;
         }
 
         auto found = LyN::World::worldsToLoad(library, key, allSlots);
@@ -1451,9 +1635,10 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                             (screenshot.empty() || !frontEndScreen.empty() || !frontEndPlay.empty());
     if (worlds.empty() && !retailBoot) {
         LOG_ERROR("no worlds given (pass world keys, or --map <path part>)");
-        return 2;
+        return kExitUsage;
     }
 
+    // The scene, the renderer and what the debug switches show over it
     LyN::K3D::Assets assets(library);
 
     // A play session's loads are the game's (the init walk places each object before a player has raised a sector,
@@ -1470,13 +1655,13 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     Host::Render::Renderer renderer(device, (Host::Platform::resourcesDir() / "shaders").string());
     renderer.setScene(scene, assets);
     if (!strTest.empty()) {
-        const auto fontBytes = library.read(0xDB0110E3u);  // shipped FONTS.mat
+        const auto fontBytes = library.read(kFontsMaterialKey);  // shipped FONTS.mat
         if (!fontBytes) throw Gear::LoadError("STR test: FONTS.mat missing");
         const std::vector<u32> submaterials = LyN::K3D::parseMaterialList(LyN::Resource::Resource(*fontBytes));
         static const int fontIdentity = 0;
         LyN::Strings::system().selectMaterial(&fontIdentity, LyN::Strings::materialSources(library, submaterials));
         std::u16string wide;
-        for (unsigned char c : strTest) wide.push_back(char16_t(c));
+        for (unsigned char character : strTest) wide.push_back(char16_t(character));
         LyN::Strings::system().display(wide, {0.5f, 0.5f, 0}, 0, std::bit_cast<u32>(-1.0f));  // (a negative time stays)
     }
 
@@ -1497,21 +1682,22 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     std::vector<std::unique_ptr<LyN::NavigationModifier::Modifier>> navModifiers;
 
     if (const char* layerText = Gear::switchGet("ZD_SHOW_NAVMESH")) {
-        for (u32 w : worlds)
-            for (auto& m : LyN::NavigationModifier::Modifier::loadWorld(library, w, navEditor))
-                navModifiers.push_back(std::move(m));
+        for (u32 world : worlds)
+            for (auto& modifier : LyN::NavigationModifier::Modifier::loadWorld(library, world, navEditor))
+                navModifiers.push_back(std::move(modifier));
         std::vector<Gear::Vec3> pathPoints;
         if (const char* spec = Gear::switchGet("ZD_NAV_PATH")) {
-            navigation::PathRequest req;
-            if (std::sscanf(spec, "%f,%f,%f:%f,%f,%f", &req.start.x, &req.start.y, &req.start.z, &req.dest.x,
-                            &req.dest.y, &req.dest.z) == 6) {
-                req.radius = 0.5f;
-                req.layer = u8(std::max(0, std::atoi(layerText)));
+            navigation::PathRequest request;
+            if (std::sscanf(spec, "%f,%f,%f:%f,%f,%f", &request.start.x, &request.start.y, &request.start.z,
+                            &request.dest.x, &request.dest.y, &request.dest.z) == kNavPathFieldCount) {
+                request.radius = 0.5f;
+                request.layer = u8(std::max(0, std::atoi(layerText)));
                 navigation::Path* path = navigation.pathNew();
-                const i32 code = path->compute(&req);
-                navigation::PathPoint pt;
+                const i32 code = path->compute(&request);
+                navigation::PathPoint point;
 
-                for (bool ok = path->pointFirst(&pt); ok; ok = path->pointNext(&pt)) pathPoints.push_back(pt.pos);
+                for (bool ok = path->pointFirst(&point); ok; ok = path->pointNext(&point))
+                    pathPoints.push_back(point.pos);
                 LOG_INFO("ZD_NAV_PATH: code %d, %zu points, %.3f m", code, pathPoints.size(), path->lengthGet());
                 path->release();
             } else {
@@ -1527,9 +1713,9 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     if (hud) renderer.setFire({hud.get()});
 
     Host::Render::Camera camera;
-    camera.position = scene.focus + Gear::Vec3{-8, -8, 4};
+    camera.position = scene.focus + Gear::Vec3{-8, -8, 4};  // 8 m back and aside, 4 m up
     camera.yaw = std::atan2(scene.focus.y - camera.position.y, scene.focus.x - camera.position.x);
-    camera.pitch = -0.3f;
+    camera.pitch = kInitialCameraPitch;
     if (!cameraArg.empty()) {
         f32 yawDeg = 0, pitchDeg = 0;
         std::sscanf(cameraArg.c_str(), "%f,%f,%f,%f,%f", &camera.position.x, &camera.position.y, &camera.position.z,
@@ -1567,14 +1753,16 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     playState.activators = playActivators;
     if (!playStart.empty()) {
         f32 x = 0, y = 0, z = 0, yaw = 0;
-        if (std::sscanf(playStart.c_str(), "%f,%f,%f,%f", &x, &y, &z, &yaw) == 4) {
+        if (std::sscanf(playStart.c_str(), "%f,%f,%f,%f", &x, &y, &z, &yaw) == kPlayStartFieldCount) {
             // The feet at the point, the sight (Y) at the yaw, Z up
-            const f32 c = std::cos(yaw * 0.017453292f), sn = std::sin(yaw * 0.017453292f);
-            const Gear::Vec3 axes[3] = {{sn, -c, 0}, {c, sn, 0}, {0, 0, 1}};
-            for (int col = 0; col < 3; col++) {
-                playState.start.at(0, col) = axes[col].x;
-                playState.start.at(1, col) = axes[col].y;
-                playState.start.at(2, col) = axes[col].z;
+            const f32 cosYaw = std::cos(yaw * kPlayStartDegToRad);
+            const f32 sinYaw = std::sin(yaw * kPlayStartDegToRad);
+            const Gear::Vec3 axes[3] = {{sinYaw, -cosYaw, 0}, {cosYaw, sinYaw, 0}, {0, 0, 1}};
+
+            for (int column = 0; column < 3; column++) {
+                playState.start.at(0, column) = axes[column].x;
+                playState.start.at(1, column) = axes[column].y;
+                playState.start.at(2, column) = axes[column].z;
             }
 
             playState.start.at(0, 3) = x;
@@ -1611,23 +1799,23 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
 
         // An area change's level (docs/gameplay/flow/streaming.md 4): the renderer's scene and the
         // self-starting particles built again (the sound world's below)
-        playState.player->setLevelChanged([&](const LyN::K3D::Scene& s, LyN::CollisionObject::World&) {
-            renderer.setScene(s, assets);
-            particles = LyN::Particles::ParticleWorld(s, assets);
+        playState.player->setLevelChanged([&](const LyN::K3D::Scene& levelScene, LyN::CollisionObject::World&) {
+            renderer.setScene(levelScene, assets);
+            particles = LyN::Particles::ParticleWorld(levelScene, assets);
             renderer.setParticles(&particles, assets);
         });
 
         if (!Gear::switchGet("ZD_NO_SCENE_PREWARM") &&
             (screenshot.empty() || Gear::switchGet("ZD_ASYNC_LOADING") || frontEndPlayAsync))
-            playState.player->setLevelPrepared([&](const LyN::K3D::Scene& s, u64 generation) {
-                return renderer.prepareSceneResources(s, assets, generation);
+            playState.player->setLevelPrepared([&](const LyN::K3D::Scene& levelScene, u64 generation) {
+                return renderer.prepareSceneResources(levelScene, assets, generation);
             });
-    } catch (const std::exception& e) {
-        LOG_ERROR("play mode unavailable: %s", e.what());
+    } catch (const std::exception& error) {
+        LOG_ERROR("play mode unavailable: %s", error.what());
     }
 
     if (playInput.empty())
-        if (const char* s = Gear::switchGet("ZD_PLAY_INPUT")) playInput = s;
+        if (const char* scriptPath = Gear::switchGet("ZD_PLAY_INPUT")) playInput = scriptPath;
     playState.scripted = !playInput.empty();
     debugFeatures.attach(&renderer, [&playState] { return playState.player.get(); });
 
@@ -1645,6 +1833,8 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                          : !mapPart.empty() ? mapPart
                                             : std::to_string(worlds.size()) + " worlds");
 
+    // The offscreen modes of --screenshot: --front-end-screen, or the game clocks first and then --play, --replay,
+    // --path, or the one frame (--front-end-play is the one after the sound)
     if (!screenshot.empty() && frontEndPlay.empty()) {
         if (!frontEndScreen.empty()) {
             if (!playState.player ||
@@ -1653,7 +1843,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                  frontEndScreen != "keyboard" && frontEndScreen != "remap" && frontEndScreen != "display" &&
                  frontEndScreen != "sound" && frontEndScreen != "language" && frontEndScreen != "credits")) {
                 LOG_ERROR("--front-end-screen needs a menu page and the gamecode");
-                return 2;
+                return kExitUsage;
             }
 
             Host::Tools::PlayerSession& player = *playState.player;
@@ -1661,41 +1851,57 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             player.startFrontEnd();
             const bool category = frontEndScreen != "start" && frontEndScreen != "main" && frontEndScreen != "slots" &&
                                   frontEndScreen != "options";
-            const i32 categoryRow = frontEndScreen == "controller"                              ? 0
-                                    : frontEndScreen == "controls"                              ? 1
-                                    : frontEndScreen == "keyboard" || frontEndScreen == "remap" ? 2
-                                    : frontEndScreen == "display"                               ? 3
-                                    : frontEndScreen == "sound"                                 ? 4
-                                    : frontEndScreen == "language"                              ? 5
-                                                                                                : 7;
-            const u32 enterCategory = 80 + 15 * u32(categoryRow);
-            const u32 stop = frontEndScreen == "start"     ? 24
-                             : frontEndScreen == "main"    ? 120
-                             : frontEndScreen == "slots"   ? 80
-                             : frontEndScreen == "options" ? 90
-                             : frontEndScreen == "remap"   ? enterCategory + 75
-                             : frontEndScreen == "credits" ? enterCategory + 600
-                                                           : enterCategory + 35;
+            i32 categoryRow = kRowCredits;
+
+            if (frontEndScreen == "controller")
+                categoryRow = kRowController;
+            else if (frontEndScreen == "controls")
+                categoryRow = kRowControls;
+            else if (frontEndScreen == "keyboard" || frontEndScreen == "remap")
+                categoryRow = kRowKeyboard;
+            else if (frontEndScreen == "display")
+                categoryRow = kRowDisplay;
+            else if (frontEndScreen == "sound")
+                categoryRow = kRowSound;
+            else if (frontEndScreen == "language")
+                categoryRow = kRowLanguage;
+
+            const u32 enterCategory = kFirstCategoryFrame + kCategoryRowFrames * u32(categoryRow);
+
+            // (the chain of ?: for the stop frame stays: as an if / else chain the compiler lays out other
+            // instructions)
+            const u32 stop = frontEndScreen == "start"     ? kStopStartFrame
+                             : frontEndScreen == "main"    ? kStopMainFrame
+                             : frontEndScreen == "slots"   ? kStopSlotsFrame
+                             : frontEndScreen == "options" ? kStopOptionsFrame
+                             : frontEndScreen == "remap"   ? enterCategory + kStopRemapAfter
+                             : frontEndScreen == "credits" ? enterCategory + kStopCreditsAfter
+                                                           : enterCategory + kStopCategoryAfter;
 
             for (u32 frame = 1; frame <= stop; ++frame) {
                 LyN::Input::Input input;
                 input.pointerX = frontEndPointer.x;
                 input.pointerY = frontEndPointer.y;
-                if (frontEndScreen != "start") input.vk[0x0D] = frame == 30;
-                if (frontEndScreen == "slots") input.vk[0x0D] = frame == 60 || frame == 30;
+                if (frontEndScreen != "start") input.vk[kVirtualKeyReturn] = frame == kEnterFrame;
+                if (frontEndScreen == "slots")
+                    input.vk[kVirtualKeyReturn] = frame == kSlotsSecondEnterFrame || frame == kEnterFrame;
                 if (frontEndScreen == "options" || category) {
-                    input.vk[0x28] = frame == 50;
+                    input.vk[kVirtualKeyDown] = frame == kOptionsDownFrame;
                     for (i32 row = 0; row < categoryRow && category; ++row)
-                        if (frame == 80 + 15 * u32(row)) input.vk[0x28] = true;
-                    input.vk[0x0D] = frame == 30 || frame == 65 || (category && frame == enterCategory) ||
-                                     (frontEndScreen == "remap" && frame == enterCategory + 45);
+                        if (frame == kFirstCategoryFrame + kCategoryRowFrames * u32(row))
+                            input.vk[kVirtualKeyDown] = true;
+                    input.vk[kVirtualKeyReturn] =
+                        frame == kEnterFrame || frame == kOptionsEnterFrame || (category && frame == enterCategory) ||
+                        (frontEndScreen == "remap" && frame == enterCategory + kRemapEnterAfter);
                     if (frontEndScreen == "remap")
-                        input.vk[0x28] = input.vk[0x28] || frame == enterCategory + 20 || frame == enterCategory + 35;
+                        input.vk[kVirtualKeyDown] = input.vk[kVirtualKeyDown] ||
+                                                    frame == enterCategory + kRemapFirstDownAfter ||
+                                                    frame == enterCategory + kRemapSecondDownAfter;
                 }
 
-                player.frontEndFrame(1.0f / 60.0f, input);
-                renderer.advance(1.0f / 60.0f);
-                particles.update(1.0f / 60.0f);
+                player.frontEndFrame(kFrameStep, input);
+                renderer.advance(kFrameStep);
+                particles.update(kFrameStep);
             }
 
             renderer.setFire(pcPlayerFire(player));
@@ -1712,31 +1918,34 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
 
         // Screenshots run the game clocks for a while first (default 10 s), at 30 frames per
         // second, so animated materials and effects are deterministic and running.
-        const f32 runFor = startTime >= 0 ? startTime : 10.0f;
-        for (f32 t = 0; t + 1e-4f < runFor; t += 1.0f / 30.0f) {
-            renderer.advance(std::min(1.0f / 30.0f, runFor - t));
-            particles.update(std::min(1.0f / 30.0f, runFor - t));
+        const f32 runFor = startTime >= 0 ? startTime : kDefaultScreenshotSeconds;
+        for (f32 elapsed = 0; elapsed + 1e-4f < runFor; elapsed += kScreenshotStep) {
+            renderer.advance(std::min(kScreenshotStep, runFor - elapsed));
+            particles.update(std::min(kScreenshotStep, runFor - elapsed));
         }
 
         LOG_INFO("ran %.1f s of game time: %zu particles", runFor, particles.particleCount());
         if (Gear::switchGet("ZD_LIST_PARTICLES")) {  // every running system and its emitters
-            for (const LyN::Particles::ParticleSystem& s : particles.systems()) {
-                LOG_INFO("%s (%s) at %.1f %.1f %.1f", library.nameOf(s.objectKey).c_str(),
-                         library.nameOf(s.parKey).c_str(), s.position.x, s.position.y, s.position.z);
-                for (const LyN::Particles::Emitter& e : s.emitters) {
+            for (const LyN::Particles::ParticleSystem& system : particles.systems()) {
+                LOG_INFO("%s (%s) at %.1f %.1f %.1f", library.nameOf(system.objectKey).c_str(),
+                         library.nameOf(system.parKey).c_str(), system.position.x, system.position.y,
+                         system.position.z);
+                for (const LyN::Particles::Emitter& emitter : system.emitters) {
                     // how far the particles are from the object: median and farthest
-                    std::vector<f32> dist;
-                    for (const LyN::Particles::Particle& p : e.particles)
-                        dist.push_back(Gear::length(p.pos - e.objectPos));
-                    std::sort(dist.begin(), dist.end());
+                    std::vector<f32> distances;
+                    for (const LyN::Particles::Particle& particle : emitter.particles)
+                        distances.push_back(Gear::length(particle.pos - emitter.objectPos));
+                    std::sort(distances.begin(), distances.end());
                     LOG_INFO(
                         "  %-40s %4zu/%-4u particles, state %d, %.1f/s, life %.1f-%.1f s, shape %d.%d, speed type %u, "
                         "orientation %u, material %s, %.2f / %.2f m out",
-                        library.nameOf(e.element.pamKey).c_str(), e.particles.size(), e.capacity, e.state,
-                        e.def->nbPerSec * e.element.freqFactor, e.def->phases[0].timeMin, e.def->phases[0].timeMax,
-                        e.def->shape, e.def->shapeMode, e.def->speedType, e.def->orientation,
-                        library.nameOf(e.materialKey).c_str(), dist.empty() ? 0.0f : dist[dist.size() / 2],
-                        dist.empty() ? 0.0f : dist.back());
+                        library.nameOf(emitter.element.pamKey).c_str(), emitter.particles.size(), emitter.capacity,
+                        emitter.state, emitter.def->nbPerSec * emitter.element.freqFactor,
+                        emitter.def->phases[0].timeMin, emitter.def->phases[0].timeMax, emitter.def->shape,
+                        emitter.def->shapeMode, emitter.def->speedType, emitter.def->orientation,
+                        library.nameOf(emitter.materialKey).c_str(),
+                        distances.empty() ? 0.0f : distances[distances.size() / 2],
+                        distances.empty() ? 0.0f : distances.back());
                 }
             }
         }
@@ -1750,8 +1959,8 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             try {
                 if (!playState.player) throw Gear::LoadError("the gamecode library isn't loaded");
                 if (!playInput.empty()) steps = Host::Tools::loadInputScript(playInput);
-            } catch (const std::exception& e) {
-                LOG_ERROR("play: %s", e.what());
+            } catch (const std::exception& error) {
+                LOG_ERROR("play: %s", error.what());
                 return 1;
             }
 
@@ -1762,7 +1971,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
 
             // The session until play (--play-zplace / --play-zapply before its first frame, --play-give at play)
             if (!startSession(playState, camera)) return 1;
-            const f32 dt = 1.0f / 60.0f;
+            const f32 dt = kFrameStep;
             const bool log = Gear::switchGet("ZD_PLAY_LOG") != nullptr;
 
             // The input frame by frame
@@ -1785,11 +1994,11 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             };
 
             std::vector<ZPaf> zpafs;
-            for (const std::string& v : playZpaf) {
-                ZPaf z;
-                std::sscanf(v.c_str(), "%i,%f,%i,%i,%f,%f,%i", reinterpret_cast<int*>(&z.type), &z.damage, &z.weapon,
-                            &z.part, &z.start, &z.period, &z.count);
-                zpafs.push_back(z);
+            for (const std::string& zpafText : playZpaf) {
+                ZPaf zpaf;
+                std::sscanf(zpafText.c_str(), "%i,%f,%i,%i,%f,%f,%i", reinterpret_cast<int*>(&zpaf.type), &zpaf.damage,
+                            &zpaf.weapon, &zpaf.part, &zpaf.start, &zpaf.period, &zpaf.count);
+                zpafs.push_back(zpaf);
             }
 
             // --play-matanim target,channel,on,start (target zombie, weapon or arms; any number): before the frame
@@ -1799,49 +2008,58 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             };
 
             std::vector<MatAnimSwitch> matSwitches;
-            for (const std::string& v : playMatAnim) {
-                char target[16] = {};
-                MatAnimSwitch ms;
-                if (std::sscanf(v.c_str(), "%15[a-z],%i,%i,%f", target, &ms.channel, &ms.on, &ms.start) == 4) {
-                    const std::string t = target;
-                    ms.target = t == "zombie" ? 0 : t == "weapon" ? 1 : t == "arms" ? 2 : -1;
+            for (const std::string& matAnimText : playMatAnim) {
+                char targetName[16] = {};  // (the format's %15 and the end)
+                MatAnimSwitch matSwitch;
+                if (std::sscanf(matAnimText.c_str(), "%15[a-z],%i,%i,%f", targetName, &matSwitch.channel, &matSwitch.on,
+                                &matSwitch.start) == kMatAnimFieldCount) {
+                    const std::string targetText = targetName;
+                    if (targetText == "zombie")
+                        matSwitch.target = 0;
+                    else if (targetText == "weapon")
+                        matSwitch.target = 1;
+                    else if (targetText == "arms")
+                        matSwitch.target = 2;
+                    else
+                        matSwitch.target = -1;
                 }
 
-                if (ms.target < 0) {
+                if (matSwitch.target < 0) {
                     LOG_ERROR("--play-matanim wants target,channel,on,start (target zombie, weapon or arms)");
                     continue;
                 }
 
-                matSwitches.push_back(ms);
+                matSwitches.push_back(matSwitch);
             }
 
             // One frame of the player, the renderer's clocks keeping pace
             auto playFrame = [&]() {
-                for (const PlayTeleport& t : playTeleports)
-                    if (played == size_t(std::lround(t.time / dt))) {
-                        const f32 c = std::cos(t.yaw * kDegToRad), sn = std::sin(t.yaw * kDegToRad);
-                        Gear::Mat4 m = Gear::Mat4::identity();
-                        const Gear::Vec3 axes[3] = {{sn, -c, 0}, {c, sn, 0}, {0, 0, 1}};
+                for (const PlayTeleport& teleport : playTeleports)
+                    if (played == size_t(std::lround(teleport.time / dt))) {
+                        const f32 cosYaw = std::cos(teleport.yaw * kDegToRad);
+                        const f32 sinYaw = std::sin(teleport.yaw * kDegToRad);
+                        Gear::Mat4 placement = Gear::Mat4::identity();
+                        const Gear::Vec3 axes[3] = {{sinYaw, -cosYaw, 0}, {cosYaw, sinYaw, 0}, {0, 0, 1}};
 
-                        for (int col = 0; col < 3; col++) {
-                            m.at(0, col) = axes[col].x;
-                            m.at(1, col) = axes[col].y;
-                            m.at(2, col) = axes[col].z;
+                        for (int column = 0; column < 3; column++) {
+                            placement.at(0, column) = axes[column].x;
+                            placement.at(1, column) = axes[column].y;
+                            placement.at(2, column) = axes[column].z;
                         }
 
-                        m.at(0, 3) = t.x;
-                        m.at(1, 3) = t.y;
-                        m.at(2, 3) = t.z;
-                        if (t.camera) {
+                        placement.at(0, 3) = teleport.x;
+                        placement.at(1, 3) = teleport.y;
+                        placement.at(2, 3) = teleport.z;
+                        if (teleport.camera) {
                             Host::Render::Camera target;
-                            target.position = {t.x, t.y, t.z};
-                            target.yaw = t.yaw * kDegToRad;
+                            target.position = {teleport.x, teleport.y, teleport.z};
+                            target.yaw = teleport.yaw * kDegToRad;
                             placePlayerAtCamera(player, target);
                             const Gear::Mat4& feet = player.puppetMatrix();
-                            LOG_INFO("play: fly-to camera %.3f,%.3f,%.3f feet %.3f,%.3f,%.3f", t.x, t.y, t.z,
-                                     feet.at(0, 3), feet.at(1, 3), feet.at(2, 3));
+                            LOG_INFO("play: fly-to camera %.3f,%.3f,%.3f feet %.3f,%.3f,%.3f", teleport.x, teleport.y,
+                                     teleport.z, feet.at(0, 3), feet.at(1, 3), feet.at(2, 3));
                         } else {
-                            player.teleport(m);
+                            player.teleport(placement);
                         }
                     }
                 if (pafEvery && played > 0 && played % pafEvery == 0 && (!pafCount || pafSent < pafCount)) {
@@ -1849,29 +2067,33 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                     pafSent++;
                 }
 
-                for (const ZPaf& z : zpafs)
-                    for (i32 k = 0; k < z.count; k++)
-                        if (played == size_t(std::lround((z.start + f32(k) * z.period) / dt)))
-                            player.zombiePaf(z.type, z.damage, z.weapon, z.part);
-                for (const MatAnimSwitch& ms : matSwitches)
-                    if (played == size_t(std::lround(ms.start / dt))) {
-                        const i32 n = player.matAnimChannelSet(ms.target, ms.channel, ms.on != 0);
-                        LOG_INFO("matanim %s channel 0x%X %s: %d levels",
-                                 ms.target == 0   ? "zombie"
-                                 : ms.target == 1 ? "weapon"
-                                                  : "arms",
-                                 ms.channel, ms.on ? "on" : "off", n);
+                for (const ZPaf& zpaf : zpafs)
+                    for (i32 k = 0; k < zpaf.count; k++)
+                        if (played == size_t(std::lround((zpaf.start + f32(k) * zpaf.period) / dt)))
+                            player.zombiePaf(zpaf.type, zpaf.damage, zpaf.weapon, zpaf.part);
+                for (const MatAnimSwitch& matSwitch : matSwitches)
+                    if (played == size_t(std::lround(matSwitch.start / dt))) {
+                        const i32 levels =
+                            player.matAnimChannelSet(matSwitch.target, matSwitch.channel, matSwitch.on != 0);
+                        const char* targetLabel = "arms";
+
+                        if (matSwitch.target == 0)
+                            targetLabel = "zombie";
+                        else if (matSwitch.target == 1)
+                            targetLabel = "weapon";
+                        LOG_INFO("matanim %s channel 0x%X %s: %d levels", targetLabel, matSwitch.channel,
+                                 matSwitch.on ? "on" : "off", levels);
                     }
                 player.frame(dt, *inputs[played++]);
 
                 // --play-omniscient: each matching spawner's zombie made omniscient once it lives
                 if (!playOmniscient.empty())
-                    for (const ZombieState& z : player.zombies()) {
-                        if (!z.actor || omniscientDone.count(z.spawner)) continue;
-                        if (library.nameOf(LyN::Objects::GameObject::from(z.spawner)->key()).find(playOmniscient) ==
-                            std::string::npos)
+                    for (const ZombieState& zombie : player.zombies()) {
+                        if (!zombie.actor || omniscientDone.count(zombie.spawner)) continue;
+                        if (library.nameOf(LyN::Objects::GameObject::from(zombie.spawner)->key())
+                                .find(playOmniscient) == std::string::npos)
                             continue;
-                        if (player.zombieOmniscient(z.spawner)) omniscientDone.insert(z.spawner);
+                        if (player.zombieOmniscient(zombie.spawner)) omniscientDone.insert(zombie.spawner);
                     }
                 renderer.advance(dt);
                 if (particles.hasAttachedObjects()) {
@@ -1882,15 +2104,16 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                 particles.prepare(player.sectorGate());  // the object pass's preparation (0x63B9C0), before the render
                 particles.update(dt);
                 if (log && player.puppetObject()) {
-                    const Gear::Vec3 v = player.puppetDyn().speed();
-                    const Gear::Mat4& pm = player.puppetMatrix();
-                    const Gear::Vec3 feet{pm.at(0, 3), pm.at(1, 3), pm.at(2, 3)};
-                    const Host::Render::Camera c = playerCamera(player);
+                    const Gear::Vec3 velocity = player.puppetDyn().speed();
+                    const Gear::Mat4& puppetMatrix = player.puppetMatrix();
+                    const Gear::Vec3 feet{puppetMatrix.at(0, 3), puppetMatrix.at(1, 3), puppetMatrix.at(2, 3)};
+                    const Host::Render::Camera eyeCamera = playerCamera(player);
 
                     LOG_INFO(
                         "play %4zu: speed %.4f feet %.4f,%.4f,%.4f eye %.4f,%.4f,%.4f yaw %.3f pitch %.4f fov %.3f",
-                        played, std::sqrt(v.x * v.x + v.y * v.y), feet.x, feet.y, feet.z, c.position.x, c.position.y,
-                        c.position.z, c.yaw / kDegToRad, player.state().pitch, c.fovY / kDegToRad);
+                        played, std::sqrt(velocity.x * velocity.x + velocity.y * velocity.y), feet.x, feet.y, feet.z,
+                        eyeCamera.position.x, eyeCamera.position.y, eyeCamera.position.z, eyeCamera.yaw / kDegToRad,
+                        player.state().pitch, eyeCamera.fovY / kDegToRad);
                 } else if (log) {
                     LOG_INFO("play %4zu: no player puppet (loading)", played);
                 }
@@ -1929,14 +2152,15 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
 
             if (playShots > 0) {
                 // Every Nth frame rendered as it's played (out_000.png: the spawn)
-                const std::string stem =
-                    screenshot.size() > 4 ? screenshot.substr(0, screenshot.size() - 4) : screenshot;
+                const std::string stem = screenshot.size() > kPngExtensionLength
+                                             ? screenshot.substr(0, screenshot.size() - kPngExtensionLength)
+                                             : screenshot;
                 std::vector<Host::Render::Camera> shots;
                 std::vector<std::string> paths;
 
                 for (size_t i = 0; i <= inputs.size(); i += playShots) {
                     shots.push_back(pcPlayerCamera(player, captureDisplay == 2 ? 0 : captureDisplay));
-                    char path[1024];
+                    char path[kPathSize];
                     std::snprintf(path, sizeof(path), "%s_%03zu.png", stem.c_str(), paths.size());
                     paths.push_back(path);
                 }
@@ -1955,8 +2179,9 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             }
 
             if (playHistory > 1 && inputs.size() >= playHistory) {
-                // The last K frames rendered, as the window would: the first K-1 are drawn and let go (no paths), so the post
-                // chain's history (the remanence's accumulation buffer) is what K frames of the run make it
+                // The last K frames rendered, as the window would: the first K-1 are drawn and let go (no paths), so
+                // the post chain's history (the remanence's accumulation buffer) is what K frames of the run make
+                // it
                 while (played + (playHistory - 1) < inputs.size()) playFrame();
                 std::vector<Host::Render::Camera> history(
                     playHistory - 1, pcPlayerCamera(player, captureDisplay == 2 ? 0 : captureDisplay));
@@ -1994,17 +2219,19 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         }
 
         if (!replay.empty()) {
-            const std::string stem = screenshot.size() > 4 ? screenshot.substr(0, screenshot.size() - 4) : screenshot;
+            const std::string stem = screenshot.size() > kPngExtensionLength
+                                         ? screenshot.substr(0, screenshot.size() - kPngExtensionLength)
+                                         : screenshot;
             std::vector<Host::Render::Camera> cams;
             std::vector<std::string> paths;
 
             for (size_t i = 0; i < replay.size(); i++) {
-                const ReplayFrame& f = replay[i];
-                camera.position = {f.pose[0], f.pose[1], f.pose[2]};
-                camera.yaw = f.pose[3] * kDegToRad;
-                camera.pitch = f.pose[4] * kDegToRad;
+                const ReplayFrame& replayFrame = replay[i];
+                camera.position = {replayFrame.pose[0], replayFrame.pose[1], replayFrame.pose[2]};
+                camera.yaw = replayFrame.pose[3] * kDegToRad;
+                camera.pitch = replayFrame.pose[4] * kDegToRad;
                 cams.push_back(camera);
-                char path[1024];
+                char path[kPathSize];
                 std::snprintf(path, sizeof(path), "%s_%03zu.png", stem.c_str(), i);
                 paths.push_back(path);
             }
@@ -2012,7 +2239,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             auto tick = [&](size_t i) {
                 if (i == 0) return;
                 renderer.advance(replay[i].dt);
-                particles.update(std::min(replay[i].dt, 1.0f / 6.0f));
+                particles.update(std::min(replay[i].dt, kLongestFrame));
             };
 
             if (!renderer.renderSequenceToPngs(cams, width, height, paths, tick)) return 1;
@@ -2024,28 +2251,31 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             // --path: the camera moves from the first pose to the second over the frames, one
             // frame each, and every frame is written (out.png -> out_000.png, ...), for problems
             // that only show while the camera moves (the renderer keeps its state between frames)
-            f32 p[2][5] = {};
-            const size_t semi = pathArg.find(';');
-            if (semi == std::string::npos ||
-                std::sscanf(pathArg.c_str(), "%f,%f,%f,%f,%f", &p[0][0], &p[0][1], &p[0][2], &p[0][3], &p[0][4]) != 5 ||
-                std::sscanf(pathArg.c_str() + semi + 1, "%f,%f,%f,%f,%f", &p[1][0], &p[1][1], &p[1][2], &p[1][3],
-                            &p[1][4]) != 5) {
+            f32 poses[2][kPoseFieldCount] = {};
+            const size_t semicolon = pathArg.find(';');
+            if (semicolon == std::string::npos ||
+                std::sscanf(pathArg.c_str(), "%f,%f,%f,%f,%f", &poses[0][0], &poses[0][1], &poses[0][2], &poses[0][3],
+                            &poses[0][4]) != kPoseFieldCount ||
+                std::sscanf(pathArg.c_str() + semicolon + 1, "%f,%f,%f,%f,%f", &poses[1][0], &poses[1][1], &poses[1][2],
+                            &poses[1][3], &poses[1][4]) != kPoseFieldCount) {
                 LOG_ERROR("--path wants \"x,y,z,yaw,pitch;x,y,z,yaw,pitch\"");
-                return 2;
+                return kExitUsage;
             }
 
-            const std::string stem = screenshot.size() > 4 ? screenshot.substr(0, screenshot.size() - 4) : screenshot;
+            const std::string stem = screenshot.size() > kPngExtensionLength
+                                         ? screenshot.substr(0, screenshot.size() - kPngExtensionLength)
+                                         : screenshot;
             std::vector<Host::Render::Camera> cams;
             std::vector<std::string> paths;
 
             for (u32 i = 0; i < frames; i++) {
                 const f32 t = frames > 1 ? f32(i) / f32(frames - 1) : 0.0f;
-                auto mix = [&](int k) { return p[0][k] + (p[1][k] - p[0][k]) * t; };
+                auto mix = [&](int k) { return poses[0][k] + (poses[1][k] - poses[0][k]) * t; };
                 camera.position = {mix(0), mix(1), mix(2)};
                 camera.yaw = mix(3) * kDegToRad;
                 camera.pitch = mix(4) * kDegToRad;
                 cams.push_back(camera);
-                char path[1024];
+                char path[kPathSize];
                 std::snprintf(path, sizeof(path), "%s_%03u.png", stem.c_str(), i);
                 paths.push_back(path);
             }
@@ -2060,8 +2290,8 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                 const bool frozen = Gear::switchGet("ZD_PATH_FROZEN") != nullptr;
                 auto tick = [&](size_t i) {
                     if (frozen || i == 0) return;
-                    renderer.advance(1.0f / 60.0f);
-                    particles.update(1.0f / 60.0f);
+                    renderer.advance(kFrameStep);
+                    particles.update(kFrameStep);
                 };
 
                 if (!renderer.renderSequenceToPngs(cams, width, height, paths, tick)) return 1;
@@ -2103,8 +2333,8 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             // The mixer's calls from the game thread queue, and its blocks on the audio thread take the queue
             // (Sound/SLib/Mixer/SLibMixer.h); a run with no device keeps the mixer's own-thread calls
             system->mixer().setRenderOnAudioThread(true);
-            audio = Host::Platform::AudioOutput::open(system->outputRate(),
-                                                      [system](f32* out, u32 n) { system->render(out, n); });
+            audio = Host::Platform::AudioOutput::open(
+                system->outputRate(), [system](f32* output, u32 frameCount) { system->render(output, frameCount); });
             if (!audio) {
                 LOG_WARN("no audio output: sound is off");
                 system->mixer().setRenderOnAudioThread(false);
@@ -2133,21 +2363,21 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     // A loader commit retains sound components in kept worlds and stops those
     // whose objects unload (0x610FD0 -> 0x60EC90 -> 0x6311A0).
     if (playState.player)
-        playState.player->setLevelChanged([&](const LyN::K3D::Scene& s, LyN::CollisionObject::World& c) {
-            renderer.setScene(s, assets);
-            particles = LyN::Particles::ParticleWorld(s, assets);
+        playState.player->setLevelChanged([&](const LyN::K3D::Scene& levelScene, LyN::CollisionObject::World& world) {
+            renderer.setScene(levelScene, assets);
+            particles = LyN::Particles::ParticleWorld(levelScene, assets);
             renderer.setParticles(&particles, assets);
             statusOverlay.setLevel(library.nameOf(playState.player->levelState()));
 
             // The debug displays keep what they were made of: point them at the committed world
-            if (Gear::switchGet("ZD_SHOW_COLLISION")) renderer.setCollision(&c);
+            if (Gear::switchGet("ZD_SHOW_COLLISION")) renderer.setCollision(&world);
             if (Gear::switchGet("ZD_SHOW_NAVMESH")) {
                 renderer.setNavMesh(nullptr, {});
                 renderer.setNavMesh(&playState.player->navigation().meshes(), {});
             }
 
             if (soundSystem) {
-                auto next = std::make_unique<LyN::Sound::SoundWorld>(*soundSystem, s);
+                auto next = std::make_unique<LyN::Sound::SoundWorld>(*soundSystem, levelScene);
                 next->takeRetainedFrom(*soundWorld);
                 soundWorld = std::move(next);  // stops only the old world's dropped sources
                 soundWorld->activate();  // old destructor cleared the field callback
@@ -2169,9 +2399,9 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             for (const Host::Tools::InputStep& step : Host::Tools::loadInputScript(frontEndPlay))
                 for (u32 i = 0; i < step.frames; ++i) inputs.push_back(step.input);
             if (inputs.empty()) throw Gear::LoadError("the script has no frames");
-        } catch (const std::exception& e) {
-            LOG_ERROR("--front-end-play: %s", e.what());
-            return 2;
+        } catch (const std::exception& error) {
+            LOG_ERROR("--front-end-play: %s", error.what());
+            return kExitUsage;
         }
 
         // The run's lines; with --front-end-play-until, whether one has had the text yet
@@ -2201,7 +2431,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                 [&frame](u32 player, const std::string& name, const std::vector<std::string>& args, bool sent) {
                     std::printf("front-end-play frame %u fire %u %s%s", frame, player, name.c_str(),
                                 sent ? "" : " (no movie)");
-                    for (const std::string& x : args) std::printf(" |%s", x.c_str());
+                    for (const std::string& argument : args) std::printf(" |%s", argument.c_str());
                     std::printf("\n");
                 });
         std::unique_ptr<Host::App::Bench::Run> bench;
@@ -2215,17 +2445,17 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             Gear::perf::frameBegin();
             const auto benchFrameStart = std::chrono::steady_clock::now();
             if (bench) bench->beginFrame(frame);
-            const LyN::Input::Input& s = inputs[std::min<size_t>(frame, inputs.size()) - 1];
-            Host::Platform::Input in;
-            for (size_t k = 0; k < 256; ++k) in.vk[k] = s.vk[k];
-            in.mouseButtons = s.mouseButtons;
-            in.rawMouseX = s.mouseX;
-            in.rawMouseY = s.mouseY;
-            in.pointerX = s.pointerX;
-            in.pointerY = s.pointerY;
-            in.scroll = f32(s.wheel) / 120.0f;
-            for (int k = 0; k < 4; ++k) in.pads[k] = s.pads[k];
-            in.windowActive = s.windowActive;
+            const LyN::Input::Input& scriptInput = inputs[std::min<size_t>(frame, inputs.size()) - 1];
+            Host::Platform::Input input;
+            for (size_t key = 0; key < scriptInput.vk.size(); ++key) input.vk[key] = scriptInput.vk[key];
+            input.mouseButtons = scriptInput.mouseButtons;
+            input.rawMouseX = scriptInput.mouseX;
+            input.rawMouseY = scriptInput.mouseY;
+            input.pointerX = scriptInput.pointerX;
+            input.pointerY = scriptInput.pointerY;
+            input.scroll = f32(scriptInput.wheel) / kWheelUnitsPerNotch;
+            for (int pad = 0; pad < Host::Platform::kXInputUserCount; ++pad) input.pads[pad] = scriptInput.pads[pad];
+            input.windowActive = scriptInput.windowActive;
             const auto updateStart = std::chrono::steady_clock::now();
             if (frontEndPlayWallDt) {  // (the window's: the time since the last frame, 0 on the first)
                 const auto now = std::chrono::steady_clock::now();
@@ -2233,40 +2463,40 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                 lastFrame = now;
             }
 
-            for (const PlayTeleport& t : playTeleports)
-                if (frame == u32(std::lround(t.time / frontEndPlayDt))) {
+            for (const PlayTeleport& teleport : playTeleports)
+                if (frame == u32(std::lround(teleport.time / frontEndPlayDt))) {
                     Host::Render::Camera target;
-                    target.position = {t.x, t.y, t.z};
-                    target.yaw = t.yaw * kDegToRad;
+                    target.position = {teleport.x, teleport.y, teleport.z};
+                    target.yaw = teleport.yaw * kDegToRad;
                     playState.player->teleport(cameraStart(target));
                 }
-            for (const PlayAreaChange& c : playAreaChanges)
-                if (frame == c.frame) {
-                    const u32 key = findByName(library, c.state, ".wog");
-                    const bool done = key && playState.player->testAreaChange(key, c.map);
-                    say(Gear::format("front-end-play frame %u area change %s map %d: %s", frame, c.state.c_str(), c.map,
-                                     done ? "done" : "not in play"));
+            for (const PlayAreaChange& areaChange : playAreaChanges)
+                if (frame == areaChange.frame) {
+                    const u32 key = findByName(library, areaChange.state, ".wog");
+                    const bool done = key && playState.player->testAreaChange(key, areaChange.map);
+                    say(Gear::format("front-end-play frame %u area change %s map %d: %s", frame,
+                                     areaChange.state.c_str(), areaChange.map, done ? "done" : "not in play"));
                 }
-            for (const PlayBed& b : playBeds)
-                if (frame == b.frame) {
-                    const u32 key = findByName(library, b.object, ".obj");
+            for (const PlayBed& bed : playBeds)
+                if (frame == bed.frame) {
+                    const u32 key = findByName(library, bed.object, ".obj");
                     const bool done = key && playState.player->bedUse(key);
-                    say(Gear::format("front-end-play frame %u bed use %s: %s", frame, b.object.c_str(),
+                    say(Gear::format("front-end-play frame %u bed use %s: %s", frame, bed.object.c_str(),
                                      done ? "done" : "refused"));
                 }
 
-            // (the window's frame is an autorelease pool around its update and its render, Platform/MacOS/App.mm: what a
-            // load's uploads autorelease goes at the end of the frame, not at the end of the run)
+            // (the window's frame is an autorelease pool around its update and its render, Platform/MacOS/App.mm:
+            // what a load's uploads autorelease goes at the end of the frame, not at the end of the run)
             Host::Platform::inFramePool([&] {
-                for (const PlayLoad& l : playLoads)
-                    if (frame == u32(std::lround(l.time / frontEndPlayDt))) {
-                        u32 key = findByName(library, l.state, ".wog");
+                for (const PlayLoad& load : playLoads)
+                    if (frame == u32(std::lround(load.time / frontEndPlayDt))) {
+                        u32 key = findByName(library, load.state, ".wog");
                         if (!key || !playState.player->levelRequest(key))
-                            LOG_ERROR("--play-load %s: not loaded", l.state.c_str());
+                            LOG_ERROR("--play-load %s: not loaded", load.state.c_str());
                     }
                 {
                     Gear::perf::Scope scope(Gear::perf::kUpdate);
-                    viewer.update(dt, in);
+                    viewer.update(dt, input);
                 }
             });
 
@@ -2286,7 +2516,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                 previousVideos = videos;
             }
 
-            if (frontEndPlayStalls && updateMs > 250.0)
+            if (frontEndPlayStalls && updateMs > kStallMilliseconds)
                 std::printf("front-end-play frame %u held %.0f ms\n", frame, updateMs);
             for (LyN::Sound::System::InstanceId id : playState.player->takeStartedSounds())
                 if (frontEndPlaySounds && soundSystem) frontEndPlayUnnamed.push_back(id);
@@ -2306,9 +2536,9 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
 
             // With the worker's loads the frames keep the wall clock's pace, as the window's do
             // (paced at --front-end-play-dt's time, which the wall clock's frame times then follow)
-            if (frontEndPlayAsync && updateMs < f64(frontEndPlayDt) * 1000.0)
+            if (frontEndPlayAsync && updateMs < f64(frontEndPlayDt) * kMillisecondsPerSecond)
                 std::this_thread::sleep_for(
-                    std::chrono::duration<double, std::milli>(f64(frontEndPlayDt) * 1000.0 - updateMs));
+                    std::chrono::duration<double, std::milli>(f64(frontEndPlayDt) * kMillisecondsPerSecond - updateMs));
             if (soundSystem) {
                 const auto mixStart = std::chrono::steady_clock::now();
                 std::vector<f32> pcm(u32(std::lround(f32(soundSystem->outputRate()) * dt)) * 2);
@@ -2347,11 +2577,11 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             // The player's puppet: its kind (1 first person, 2 third person) and its views (a bit per
             // view, 1 the TV's) as they change (docs/player.md, The survivor's puppets)
             if (frontEndPlayPuppet) {
-                const PlayerState ps = playState.player->state();
-                const u32 puppet = u32(ps.puppetKind) << 8 | ps.puppetViews;
+                const PlayerState puppetState = playState.player->state();
+                const u32 puppet = u32(puppetState.puppetKind) << 8 | puppetState.puppetViews;
                 if (puppet != previousPuppet) {
-                    say(Gear::format("front-end-play frame %u puppet %d views %X", frame, ps.puppetKind,
-                                     ps.puppetViews));
+                    say(Gear::format("front-end-play frame %u puppet %d views %X", frame, puppetState.puppetKind,
+                                     puppetState.puppetViews));
                     previousPuppet = puppet;
                 }
             }
@@ -2364,39 +2594,42 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
 
             // The sequences as they complete and the missions' changes (the headless mode's --seq and --missions)
             if (frontEndPlayFlow)
-                for (const FlowEvent& e : playState.player->flowEvents()) {
-                    if (e.kind == FlowEvent::kSequence) {
-                        const std::string name = e.object
-                                                     ? library.nameOf(LyN::Objects::GameObject::from(e.object)->key())
-                                                     : std::string("-");
-                        if (e.a < 0)
+                for (const FlowEvent& flowEvent : playState.player->flowEvents()) {
+                    if (flowEvent.kind == FlowEvent::kSequence) {
+                        const std::string name =
+                            flowEvent.object ? library.nameOf(LyN::Objects::GameObject::from(flowEvent.object)->key())
+                                             : std::string("-");
+
+                        if (flowEvent.a < 0)
                             say(Gear::format("front-end-play frame %u seq %s all complete", frame, name.c_str()));
                         else
-                            say(Gear::format("front-end-play frame %u seq %s %d complete", frame, name.c_str(), e.a));
-                    } else if (e.kind == FlowEvent::kMission) {
+                            say(Gear::format("front-end-play frame %u seq %s %d complete", frame, name.c_str(),
+                                             flowEvent.a));
+                    } else if (flowEvent.kind == FlowEvent::kMission) {
                         static const char* const kWhat[] = {"?",     "activated", "validated", "validated in silence",
                                                             "reset", "completed"};
-                        const char* what = kWhat[e.c >= 1 && e.c <= 5 ? e.c : 0];
+                        const char* what = kWhat[flowEvent.c >= 1 && flowEvent.c <= 5 ? flowEvent.c : 0];
 
-                        if (e.b == 0)
-                            say(Gear::format("front-end-play frame %u mission %d %s", frame, e.a, what));
+                        if (flowEvent.b == 0)
+                            say(Gear::format("front-end-play frame %u mission %d %s", frame, flowEvent.a, what));
                         else
-                            say(Gear::format("front-end-play frame %u mission %d objective %d %s", frame, e.a, e.b,
-                                             what));
-                    } else if (e.kind == FlowEvent::kNote) {
+                            say(Gear::format("front-end-play frame %u mission %d objective %d %s", frame, flowEvent.a,
+                                             flowEvent.b, what));
+                    } else if (flowEvent.kind == FlowEvent::kNote) {
                         // (the gamecode's notes: the menu's idle movie begins and ends, the loading's skip button...)
-                        say(Gear::format("front-end-play frame %u flow %s", frame, e.text));
+                        say(Gear::format("front-end-play frame %u flow %s", frame, flowEvent.text));
                     }
                 }
             if (frontEndPlayShots && frame % frontEndPlayShots == 0) {
-                const Host::Render::Camera& c = viewer.camera();
-                std::printf("front-end-play frame %u camera %.3f %.3f %.3f look %.3f %.3f %.3f\n", frame, c.position.x,
-                            c.position.y, c.position.z, c.look.x, c.look.y, c.look.z);
+                const Host::Render::Camera& viewCamera = viewer.camera();
+                std::printf("front-end-play frame %u camera %.3f %.3f %.3f look %.3f %.3f %.3f\n", frame,
+                            viewCamera.position.x, viewCamera.position.y, viewCamera.position.z, viewCamera.look.x,
+                            viewCamera.look.y, viewCamera.look.z);
                 const std::string path = (shot.parent_path() / (shot.stem().string() + "_" + std::to_string(frame) +
                                                                 shot.extension().string()))
                                              .string();
 
-                if (!renderer.renderToPng(c, width, height, path)) return 1;
+                if (!renderer.renderToPng(viewCamera, width, height, path)) return 1;
             }
 
             if (viewer.quitAsked()) {
@@ -2425,8 +2658,10 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         return ok ? 0 : 1;
     }
 
+    // The window
     viewer.setHud(hud.get(), Gear::switchGet("ZD_FIRE_PLAY") != nullptr);
     viewer.setStatusOverlay(&statusOverlay);
     statusOverlay.setStatus([&viewer] { return viewer.status(); });
+
     return Host::Platform::run(windowTitle, width, height, device, viewer);
 }

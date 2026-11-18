@@ -53,7 +53,7 @@ engine/src/host/app/data_folder.cpp,engine/src/Host/App/DataFolder.cpp,move,,Hos
 engine/src/host/app/data_folder.h,engine/src/Host/App/DataFolder.h,move,,Host::App,"wave 6a: one concept, one file"
 engine/src/host/app/main.cpp,engine/src/Host/App/Main.cpp,move,,Host::App,
 engine/src/host/app/mouse_log.h,engine/src/Host/App/MouseLog.h,move,,Host::App,"wave 6a: one concept, one file"
-engine/src/host/app/viewer.cpp,engine/src/Host/App/Viewer.cpp,split,,Host::App,"2,443 lines, the viewer's whole main (viewerMain 1,221): documented giant; wave 6 splits it into window, input, frame loop and status line"
+engine/src/host/app/viewer.cpp,engine/src/Host/App/Viewer.cpp,move,,Host::App,"wave 6a: renamed; viewerMain (about 1,500 lines) and Viewer::update stay whole (cuts changed the compiled code, see cleanup-plan.md 6a): documented giant"
 engine/src/host/app/viewer.h,engine/src/Host/App/Viewer.h,move,,Host::App,
 engine/src/host/app/zombi_app.cmake,engine/src/Host/App/App.cmake,move,,Host::App,wave 6a: the portable part of the ZOMBI target; the bundle part is Platform/MacOS.cmake
 engine/src/host/debugfeatures/debug_features.h,engine/src/Host/DebugFeatures/DebugFeatures.h,move,,Host::DebugFeatures,
@@ -87,7 +87,7 @@ engine/src/host/render/metal/ambient_occlusion.mm,engine/src/Host/Render/Metal/A
 engine/src/host/render/metal/bench_support.mm,engine/src/Host/Render/Metal/BenchSupport.mm,move,,Host::Render,
 engine/src/host/render/metal/debug.mm,engine/src/Host/Render/Metal/Debug.mm,move,,Host::Render,
 engine/src/host/render/metal/device.mm,engine/src/Host/Render/Metal/Device.mm,move,,Host::Render,merged in wave 4 (merge 1/3)
-engine/src/host/render/metal/effects.mm,engine/src/Host/Render/Metal/PostEffects.mm,merge-into,Render/Metal/PostEffects,Host::Render,
+engine/src/host/render/metal/effects.mm,engine/src/Host/Render/Metal/PostEffects.mm,move,,Host::Render,wave 6a: renamed
 engine/src/host/render/metal/encoder_state.h,engine/src/Host/Render/Metal/Device.h,move,,Host::Render,
 engine/src/host/render/metal/encoder_state.mm,engine/src/Host/Render/Metal/Device.mm,move,,Host::Render,merged in wave 4 (merge 3/3)
 engine/src/host/render/metal/fire.mm,engine/src/Host/Render/Metal/UserInterface.mm,move,,Host::Render,merged in wave 4 (merge 1/4)
@@ -107,7 +107,7 @@ engine/src/host/render/metal/post_process_mask.mm,engine/src/Host/Render/Metal/P
 engine/src/host/render/metal/postprocess.mm,engine/src/Host/Render/Metal/PostProcessing.mm,move,,Host::Render,merged in wave 4 (merge 1/2)
 engine/src/host/render/metal/projector_material.mm,engine/src/Host/Render/Metal/Projectors.mm,move,,Host::Render,merged in wave 4 (merge 1/2)
 engine/src/host/render/metal/renderer.mm,engine/src/Host/Render/Metal/Renderer.mm,move,,Host::Render,"1,800 lines, one 1,100-line frame function (lines 409 to 1520): documented giant; wave 6 splits the passes out of it if the order of the draws allows"
-engine/src/host/render/metal/renderer_impl.h,engine/src/Host/Render/Metal/RendererImpl.h,split,,Host::Render,"1,953 lines, 71 types: documented giant; wave 6 gives each owning .mm its own header and keeps the shared core here"
+engine/src/host/render/metal/renderer_impl.h,engine/src/Host/Render/Metal/RendererImpl.h,move,,Host::Render,"wave 6a: split; Renderer::Impl stays here, the shader structs and shared constants are in GpuTypes.h, Materials.h, DrawItem.h and one header per owning .mm (1,547 lines of declarations after the rewrite): documented giant"
 engine/src/host/render/metal/resource_sweep.mm,engine/src/Host/Render/Metal/Resources.mm,move,,Host::Render,merged in wave 4 (merge 2/2)
 engine/src/host/render/metal/resources.mm,engine/src/Host/Render/Metal/Resources.mm,move,,Host::Render,merged in wave 4 (merge 1/2)
 engine/src/host/render/metal/scene.mm,engine/src/Host/Render/Metal/Scene.mm,move,,Host::Render,
@@ -1976,3 +1976,16 @@ engine/src/Rabbids/TestSupport/FlowTestSupport.cpp,engine/src/Rabbids/TestSuppor
 engine/src/Rabbids/TestSupport/InterfaceTestSupport.cpp,engine/src/Rabbids/TestSupport/InterfaceTestSupport.cpp,move,,Rabbids,new in wave 3 (the diagnostics layer)
 engine/src/Rabbids/TestSupport/PlayerTestSupport.cpp,engine/src/Rabbids/TestSupport/PlayerTestSupport.cpp,move,,Rabbids,new in wave 3 (the diagnostics layer)
 engine/src/Rabbids/TestSupport/ZombieTestSupport.cpp,engine/src/Rabbids/TestSupport/ZombieTestSupport.cpp,move,,Rabbids,new in wave 3 (the diagnostics layer)
+engine/src/Host/Platform/MacOS.cmake,engine/src/Host/Platform/MacOS.cmake,move,,Host::Platform,new in wave 6a
+engine/src/Host/Platform/MacOS/WindowScale.mm,engine/src/Host/Platform/MacOS/WindowScale.mm,move,,Host::Platform,new in wave 6a
+engine/src/Host/Render/Metal/GpuTypes.h,engine/src/Host/Render/Metal/GpuTypes.h,move,,Host::Render,new in wave 6a
+engine/src/Host/Render/Metal/Materials.h,engine/src/Host/Render/Metal/Materials.h,move,,Host::Render,new in wave 6a
+engine/src/Host/Render/Metal/DrawItem.h,engine/src/Host/Render/Metal/DrawItem.h,move,,Host::Render,new in wave 6a
+engine/src/Host/Render/Metal/Lights.h,engine/src/Host/Render/Metal/Lights.h,move,,Host::Render,new in wave 6a
+engine/src/Host/Render/Metal/ViewSettings.h,engine/src/Host/Render/Metal/ViewSettings.h,move,,Host::Render,new in wave 6a
+engine/src/Host/Render/Metal/PostEffects.h,engine/src/Host/Render/Metal/PostEffects.h,move,,Host::Render,new in wave 6a
+engine/src/Host/Render/Metal/PostProcessing.h,engine/src/Host/Render/Metal/PostProcessing.h,move,,Host::Render,new in wave 6a
+engine/src/Host/Render/Metal/AmbientOcclusionBloom.h,engine/src/Host/Render/Metal/AmbientOcclusionBloom.h,move,,Host::Render,new in wave 6a
+engine/src/Host/Render/Metal/Projectors.h,engine/src/Host/Render/Metal/Projectors.h,move,,Host::Render,new in wave 6a
+engine/src/Host/Render/Metal/Particles.h,engine/src/Host/Render/Metal/Particles.h,move,,Host::Render,new in wave 6a
+engine/src/Host/Render/Metal/README.md,engine/src/Host/Render/Metal/README.md,move,,Host::Render,new in wave 6a

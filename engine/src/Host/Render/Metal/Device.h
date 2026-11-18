@@ -16,6 +16,10 @@
 // state belongs to the encoder most recently named to `of`: a different encoder starts empty (a new
 // encoder has nothing set). The cache holds the encoder, so a new encoder can't take an old one's
 // address.
+//
+// Also here: the vertex-buffer slots that the draws of the renderer agree on (a skinned draw's blend stream and
+// bone palette, the frame's light list). Implemented in Device.mm; every pass of the Metal renderer uses it, through
+// RendererImpl.h.
 
 #import <Metal/Metal.h>
 
@@ -24,7 +28,8 @@
 namespace Host::Render {
 
 // A skinned draw's vertex slots (include/OpGeom.h kSkinBlendBuffer, kSkinPaletteBuffer)
-constexpr NSUInteger kSkinBlendSlot = 5, kSkinPaletteSlot = 6;
+constexpr NSUInteger kSkinBlendSlot = 5;
+constexpr NSUInteger kSkinPaletteSlot = 6;
 constexpr u32 kSkinVertexSlots = (1u << kSkinBlendSlot) | (1u << kSkinPaletteSlot);
 
 // The frame's light list, which the SplashRabbids draws' vertex shaders read (constant GpuLight* [[buffer(3)]])
@@ -32,8 +37,8 @@ constexpr NSUInteger kLightsSlot = 3;
 
 class EncoderState {
 public:
-    // The state of `enc`: empty when `enc` isn't the encoder the last call named
-    static EncoderState& of(id<MTLRenderCommandEncoder> enc);
+    // The state of `encoder`: empty when `encoder` isn't the encoder the last call named
+    static EncoderState& of(id<MTLRenderCommandEncoder> encoder);
 
     void pipeline(id<MTLRenderPipelineState> state);
     void depthStencil(id<MTLDepthStencilState> state);
@@ -44,12 +49,15 @@ public:
     void vertexBuffer(id<MTLBuffer> buffer, NSUInteger offset, NSUInteger index);
 
     // The sets of code outside the cache are on the encoder, so these slots are unknown again
-    void forgetFragmentBindings();            // the textures and samplers
+    void forgetFragmentBindings();  // the textures and samplers
     void forgetFragmentSampler(NSUInteger index);
-    void forgetVertexBuffers(u32 slotMask);   // bit n: vertex buffer slot n
-    void forgetPipeline();                    // the pipeline and the depth-stencil state
+    void forgetVertexBuffers(u32 slotMask);  // bit n: vertex buffer slot n
+    void forgetPipeline();                   // the pipeline and the depth-stencil state
 
-    static constexpr NSUInteger kFragmentTextures = 16, kFragmentSamplers = 4, kVertexBuffers = 8;
+    // The slots the cache remembers (Metal's limits for the sets the renderer makes)
+    static constexpr NSUInteger kFragmentTextures = 16;
+    static constexpr NSUInteger kFragmentSamplers = 4;
+    static constexpr NSUInteger kVertexBuffers = 8;
 
 private:
     EncoderState() = default;
@@ -61,8 +69,13 @@ private:
     u32 stencilReference_ = 0;
 
     // Which slots hold a known value (a slot set to nil is known)
-    bool pipelineKnown_ = false, depthStencilKnown_ = false, cullKnown_ = false, stencilKnown_ = false;
-    u32 textureKnown_ = 0, samplerKnown_ = 0, bufferKnown_ = 0;
+    bool pipelineKnown_ = false;
+    bool depthStencilKnown_ = false;
+    bool cullKnown_ = false;
+    bool stencilKnown_ = false;
+    u32 textureKnown_ = 0;  // bit n: fragment texture slot n
+    u32 samplerKnown_ = 0;  // bit n: fragment sampler slot n
+    u32 bufferKnown_ = 0;   // bit n: vertex buffer slot n
     id<MTLTexture> textures_[kFragmentTextures] = {};
     id<MTLSamplerState> samplers_[kFragmentSamplers] = {};
     id<MTLBuffer> buffers_[kVertexBuffers] = {};

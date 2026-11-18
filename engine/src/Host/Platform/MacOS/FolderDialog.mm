@@ -1,3 +1,8 @@
+// Platform's folder picker on macOS (Platform.h, chooseFolder): AppKit's open panel for one folder, for the plain
+// boot's first launch without a Data folder (App/DataFolder.h). It runs before the window opens, on SDL's own
+// application.
+// Was: Platform/Sdl/folder_dialog.mm.
+
 #include "Platform/Platform.h"
 
 #import <AppKit/AppKit.h>

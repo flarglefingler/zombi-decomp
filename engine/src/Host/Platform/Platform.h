@@ -1,59 +1,69 @@
 #pragma once
 
-#include <utility>
-#include <vector>
+#include <filesystem>
 #include <functional>
 #include <memory>
 #include <string>
-#include <filesystem>
+#include <utility>
+#include <vector>
 
 #include "Abi/Input.h"
 #include "Gear/Types.h"
 
-// Platform (header): Input, AppHandler, AudioOutput, the folder and frame-pool functions.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   app.h                              Input, AppHandler
-//   audio.h                            AudioOutput
-//   folder_dialog.h                    chooseFolder
-//   bundle.h                           executableDir, resourcesDir, bundleParentDir (Host::App before)
-//   frame_pool.h                       inFramePool (Host::Render before)
+// Platform (header): the list of what the host needs from an operating system, and the one header the rest of the host
+// includes for it. Each OS folder (Platform/MacOS/ today; Windows and Linux later) implements these functions, and
+// Platform/README.md says which file of the macOS folder implements which: the window and its frame loop
+// (createMetalDevice, run, quit, rumble, displayModes, displayPresentationSet), the audio output (AudioOutput), the
+// folder picker (chooseFolder), where the program and the user's files live (executableDir, resourcesDir,
+// bundleParentDir, userDataDir), the frame pool (inFramePool) and the window's backing scale (windowBackingScale).
+// The header is portable C++: no Cocoa and no Metal type (a GPU object crosses it as void*).
+// Was: app.h (Input, AppHandler), audio.h (AudioOutput), folder_dialog.h (chooseFolder), bundle.h (executableDir,
+// resourcesDir, bundleParentDir; Host::App before), frame_pool.h (inFramePool; Host::Render before).
 
 namespace Host::Platform {
 
 // Window + main loop. The implementation (Platform/MacOS/App.mm, with the keyboard and the gamepads of
 // Platform/Sdl/) is SDL3's window, events and gamepads with a Metal layer from SDL's Metal view;
 // everything above this layer is plain C++.
+
+// XInput's number of user indices (pads): the four every Input carries and every pad reader fills.
+constexpr i32 kXInputUserCount = 4;
+
 // A pad as XInput reports it: XInputGetState's XINPUT_GAMEPAD, which ZOMBI.exe's pad device reads
 // (0x5677A0) and turns into LyN's pad state (0x567340; docs/player.md, The pad). The platform
 // fills it from SDL's gamepad API.
 using XInputPad = io::XInputPad;
 
 struct Input {
-    bool keys[128] = {};  // indexed by lowercase ASCII ('w', 'a', ...); shift is separate
+    static constexpr i32 kKeyCount = 128;           // the ASCII characters Input::keys is indexed by
+    static constexpr i32 kVirtualKeyCount = 256;    // the Windows virtual keys (a byte) Input::vk is indexed by
+
+    bool keys[kKeyCount] = {};  // indexed by lowercase ASCII ('w', 'a', ...); shift is separate
     bool shift = false;
     bool mouseDown = false;
-    f32 mouseDX = 0;      // pixels moved since last frame while the button is held
+    f32 mouseDX = 0;  // pixels moved since last frame while the button is held
     f32 mouseDY = 0;
-    f32 scroll = 0;       // wheel delta since last frame
+    f32 scroll = 0;  // wheel delta since last frame
 
     // For the game, which reads keys by Windows virtual key (the platform maps its key codes;
     // left and right modifiers set both their own code and the generic one).
-    bool vk[256] = {};
+    bool vk[kVirtualKeyCount] = {};
     u32 mouseButtons = 0;  // bit 0 left, 1 right, 2 middle, 3 and 4 the side buttons
 
     // The mouse's movement since the last frame while it's captured (or dragged), unscaled by
     // the window (x right, y down, like the game's IO_MouseMove).
-    f32 rawMouseX = 0, rawMouseY = 0;
+    f32 rawMouseX = 0;
+    f32 rawMouseY = 0;
 
     // Window-relative pointer for the PC menu's io::Interface vt+0xB8.
-    f32 pointerX = 0, pointerY = 0;
+    f32 pointerX = 0;
+    f32 pointerY = 0;
 
     // XInput's four user indices, read every frame by io::PadInterface.
-    XInputPad pads[4];
+    XInputPad pads[kXInputUserCount];
     bool windowActive = true;  // the game's key tests require the display to be the active window
 
-    bool key(char c) const { return keys[u8(c) & 127]; }
+    bool key(char c) const { return keys[u8(c) & (kKeyCount - 1)]; }
 };
 
 class AppHandler {

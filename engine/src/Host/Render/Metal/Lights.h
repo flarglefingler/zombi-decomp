@@ -1,23 +1,11 @@
 #pragma once
 
-// The light culling's types (Lights.mm): a light's bounding volume and the tiled culling's constants.
-
-#import <Metal/Metal.h>
-
-#include <algorithm>
-#include <array>
-#include <cstdlib>
-#include <memory>
-#include <optional>
-#include <string>
-#include <unordered_map>
-#include <vector>
+// The light culling's types, used by Lights.mm and the passes that read what it makes: a light's bounding volume (what
+// the forward pick tests a draw against), the constant block of the tiled culling compute pass (it must match
+// shaders/zd/lighting/lightCulling.metal) and that pass's tile size and per-frame light limit.
 
 #include "Gear/Types.h"
-#include "Render/Metal/GpuTypes.h"
-#include "K3D/Textures.h"
-#include "K3D/Scene.h"
-#include "Particles/ParticleSystem.h"
+#include "Gear/Math/Math.h"
 
 namespace Host::Render {
 namespace detail {
@@ -31,7 +19,8 @@ namespace detail {
 // |axis × e_i| along world axis i.
 struct LightBounds {
     bool box = false;  // spot: the cone's world box; omni: a sphere
-    Gear::Vec3 min, max;  // sphere: min is the centre
+    Gear::Vec3 min;    // sphere: min is the centre
+    Gear::Vec3 max;
     f32 radius = 0;  // sphere
 };
 
@@ -42,9 +31,9 @@ struct LightCullUniforms {
     u32 counts[4];
 };
 
-constexpr u32 kLightTileSize = 16;
+constexpr u32 kLightTileSize = 16;  // the culling's screen tiles: this many pixels square
 
-constexpr u32 kMaxCulledLights = 1024;
+constexpr u32 kMaxCulledLights = 1024;  // the lights of a frame that the culling and the deferred pass keep
 
 }  // namespace detail
 }  // namespace Host::Render

@@ -1,3 +1,9 @@
+// Platform's folders on macOS (Platform.h): where ZOMBI.app keeps its parts (docs/engine.md, The ZOMBI app) and
+// where the user's own files go. The executable is in Contents/MacOS, the shader libraries and the cloned game Data in
+// Contents/Resources, the gamecode and FFmpeg libraries in Contents/Frameworks; the user's folder is
+// ~/Library/Application Support/zdecomp.
+// Was: App/bundle.cpp (executableDir, resourcesDir, bundleParentDir) and the path of App/data_folder.cpp (userDataDir).
+
 #include "Platform/Platform.h"
 
 #include <mach-o/dyld.h>
@@ -8,8 +14,14 @@
 
 namespace Host::Platform {
 
+namespace {
+
+constexpr u32 kExecutablePathCapacity = 4096;  // the buffer _NSGetExecutablePath fills (it tells the size it needs)
+
+}  // namespace
+
 std::filesystem::path executableDir() {
-    char buffer[4096];
+    char buffer[kExecutablePathCapacity];
     u32 size = sizeof(buffer);
     if (_NSGetExecutablePath(buffer, &size) != 0) return ".";
 

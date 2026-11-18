@@ -1,30 +1,18 @@
 #pragma once
 
-// The post chain's types (PostProcessing.mm): the bloom pass's and the mask's constant blocks, and the HDR constants.
-
-#import <Metal/Metal.h>
-
-#include <algorithm>
-#include <array>
-#include <cstdlib>
-#include <memory>
-#include <optional>
-#include <string>
-#include <unordered_map>
-#include <vector>
+// The post chain's constant blocks, used by PostProcessing.mm: the bloom pass's (it must match BloomPass in
+// shaders/postprocess/postprocess.h) and the post-process mask's (it must match PostProcessMaskUniforms in
+// shaders/postprocess/LDRBloom_3DPass.metal). The HDR constants of the chain (kMiddleGray, kLumWhite, the target
+// formats) are in GpuTypes.h.
 
 #include "Gear/Types.h"
-#include "Render/Metal/GpuTypes.h"
-#include "K3D/Textures.h"
-#include "K3D/Scene.h"
-#include "Particles/ParticleSystem.h"
 
 namespace Host::Render {
 namespace detail {
 
 // shaders/postprocess/postprocess.h BloomPass
 struct BloomPassUniforms {
-    f32 params[4];  // f4_LogBlurParams
+    f32 params[4];     // f4_LogBlurParams
     f32 threshold[4];  // f4_Threshold
     f32 texel[4];
 };

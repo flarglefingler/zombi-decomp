@@ -1,15 +1,18 @@
 #pragma once
 
+// Bench (header): the benchmark of ZOMBI's frames (--bench N with --front-end-play; tools/perf_bench.py,
+// docs/performance_report.md). Two parts, both in Host::App::Bench:
+//   ProcessStats, ThreadCpu, AllocCounts and their functions: the OS measurements (CPU time, instructions and
+//       cycles, memory, per-thread CPU time, the heap's allocation counts), declared here and written per OS:
+//       Platform/MacOS/BenchStats.cpp (mach, libproc, libmalloc's malloc_logger);
+//   Run: one measured run of the frames, which prints the "ZD_BENCH ..." lines (App/Bench.cpp).
+// Host-only: nothing here reaches the game's state or its output.
+// Was: bench_stats.h (the measurements), bench_run.h (Run).
+
 #include <string>
 #include <vector>
 
 #include "Gear/Types.h"
-
-// Bench (header): ProcessStats, ThreadCpu, AllocCounts.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   bench_stats.h                      ProcessStats, ThreadCpu, AllocCounts (the OS measurements: Platform/MacOS/BenchStats.cpp)
-//   bench_run.h                        Run
 
 namespace Host::App::Bench {
 
@@ -20,15 +23,17 @@ namespace Host::App::Bench {
 // CPU time, instructions and cycles are what a loaded or throttled machine leaves comparable
 // (wall-clock frame times are not), so the benchmark reports those first.
 struct ProcessStats {
-    f64 userSeconds = 0, systemSeconds = 0;   // getrusage(RUSAGE_SELF), every thread
-    u64 instructions = 0, cycles = 0;         // proc_pid_rusage ri_instructions / ri_cycles (0 if unavailable)
-    u64 energyNanojoules = 0;                 // ri_energy_nj: the kernel's CPU energy estimate for the process
-    u64 residentBytes = 0;                    // TASK_VM_INFO resident_size
-    u64 footprintBytes = 0;                   // phys_footprint: the number Activity Monitor calls Memory
-    u64 peakFootprintBytes = 0;               // ri_lifetime_max_phys_footprint
-    u64 peakResidentBytes = 0;                // ru_maxrss
-    u64 compressedBytes = 0;                  // memory the VM compressor holds for the process
-    f64 ageSeconds = 0;                       // since the process started (ri_proc_start_abstime)
+    f64 userSeconds = 0;               // getrusage(RUSAGE_SELF): the user time, every thread
+    f64 systemSeconds = 0;             // getrusage: the system time
+    u64 instructions = 0;              // proc_pid_rusage ri_instructions (0 if unavailable)
+    u64 cycles = 0;                    // proc_pid_rusage ri_cycles (0 if unavailable)
+    u64 energyNanojoules = 0;          // ri_energy_nj: the kernel's CPU energy estimate for the process
+    u64 residentBytes = 0;             // TASK_VM_INFO resident_size
+    u64 footprintBytes = 0;            // phys_footprint: the number Activity Monitor calls Memory
+    u64 peakFootprintBytes = 0;        // ri_lifetime_max_phys_footprint
+    u64 peakResidentBytes = 0;         // ru_maxrss
+    u64 compressedBytes = 0;           // memory the VM compressor holds for the process
+    f64 ageSeconds = 0;                // since the process started (ri_proc_start_abstime)
 };
 
 ProcessStats processStats();
@@ -46,8 +51,13 @@ std::vector<ThreadCpu> threadCpu();
 // (startAllocCounting). With sites on, the main thread's allocations are also grouped by call
 // stack, for allocSites.
 struct AllocCounts {
-    u64 allocs = 0, frees = 0, reallocs = 0, bytes = 0;
-    u64 mainAllocs = 0, mainFrees = 0, mainBytes = 0;
+    u64 allocs = 0;
+    u64 frees = 0;
+    u64 reallocs = 0;
+    u64 bytes = 0;
+    u64 mainAllocs = 0;
+    u64 mainFrees = 0;
+    u64 mainBytes = 0;
 };
 
 void startAllocCounting(bool sites);
@@ -104,11 +114,16 @@ private:
     bool allocSites_;
     bool measuring_ = false;
     u32 measured_ = 0;
-    f64 audioMs_ = 0, waitMs_ = 0;
-    ProcessStats created_, start_, afterWarmup_, lastTick_;
+    f64 audioMs_ = 0;
+    f64 waitMs_ = 0;
+    ProcessStats created_;
+    ProcessStats start_;
+    ProcessStats afterWarmup_;
+    ProcessStats lastTick_;
     std::vector<ThreadCpu> threadsStart_;
     f64 wallStart_ = 0;
-    std::vector<f32> frameWallMs_, frameCpuMs_;
+    std::vector<f32> frameWallMs_;
+    std::vector<f32> frameCpuMs_;
     f64 cpuAtFrameStart_ = 0;
 };
 

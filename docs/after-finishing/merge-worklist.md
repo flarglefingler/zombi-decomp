@@ -110,7 +110,7 @@ Five sites per kind:
 - `LyN/MotionLibrary/RigidBody.cpp:497` (LyN/MotionLibrary): `const u32 at = body.indexInEntity;`
 - `Host/Tools/Dump/particle_volume_check.cpp:67` (Host/Tools): `LyN::Particles::VolumeEmitter e;`
 - `Rabbids/UserInterface/GamePad/DRCApplication.cpp:97` (Rabbids/UserInterface): `const PlayerManager* pm = PlayerManager::instance();`
-- `Host/Render/Renderer.h:43` (Host/Render): `f32 yaw = 0;`
+- `Host/Render/Renderer.h:49` (Host/Render): `f32 yaw = 0;`
 - `LyN/FIRe/TextLines.cpp:135` (LyN/FIRe): `i64 pen = start;`
 
 **unnamed hex literals (gamecode)** (1828); five sites, from the five families with the most:

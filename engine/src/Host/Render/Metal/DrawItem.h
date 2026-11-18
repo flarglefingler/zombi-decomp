@@ -1,28 +1,45 @@
 #pragma once
 
 // The draw item every pass collects and sorts, and the helpers that read a draw's volume, matrix and stencil.
+//
+// A DrawItem is one part of one mesh with its material, its uniforms (DrawUniforms: what the G-buffer shaders read),
+// its bounding sphere or box for the culling, the keys that say where it comes from (ZD_PICK, the .vii, the object),
+// and the render instance's flags that the view collection tests (0x47D820). Visual items (VisualItems.mm) and the
+// scene (Scene.mm) fill them; the G-buffer, the forward pass, the shadow passes and the projectors read them.
 
 #import <Metal/Metal.h>
 
 #include <algorithm>
-#include <array>
-#include <cstdlib>
-#include <memory>
-#include <optional>
-#include <string>
-#include <unordered_map>
-#include <vector>
+#include <cmath>
+#include <iterator>
 
 #include "Gear/Types.h"
+#include "Gear/Math/Math.h"
+#include "K3D/MaterialAnimation/MaterialAnimation.h"
+#include "K3D/Visual/Visual.h"
+#include "Particles/ParticleSystem.h"
 #include "Render/Metal/GpuTypes.h"
 #include "Render/Metal/Materials.h"
-#include "K3D/Textures.h"
-#include "K3D/Scene.h"
-#include "Particles/ParticleSystem.h"
 
 namespace Host::Render {
 namespace detail {
 
+// The defaults of a draw item's masks and its transparent list
+constexpr u8 kDrawItemAllLightsMask = 0xFF;    // every light may reach it (DrawItem::lightMask)
+constexpr u32 kDrawItemAllViewports = 0xFFFF;  // it shows in every viewport (DrawItem::viewports)
+constexpr u8 kDrawItemDefaultZList = 3;        // DrawItem::zList
+
+// A render instance without a volume has no view distance limit (DrawItem::viewDistance)
+constexpr f32 kDrawItemNoViewDistance = 10000;
+
+// The G-buffer's stencil reference of a draw (DrawItem::stencil, gbufferStencilOf): 0x01 for a plain draw
+// (depth-stencil state 2), 0x81 for an instance draw mask with bit 0x1000000, which the texture projectors test
+// (state 3)
+constexpr u32 kDrawMaskProjectable = 0x1000000;
+constexpr u8 kStencilReferencePlain = 0x01;
+constexpr u8 kStencilReferenceProjectable = 0x81;
+
+// One part of a mesh to draw, with everything the passes need to cull, sort, light and draw it
 struct DrawItem {
     const GpuMesh* mesh;
     const LyN::K3D::MeshPart* part;
@@ -31,17 +48,20 @@ struct DrawItem {
     DrawUniforms uniforms;
     Gear::Vec3 center;  // for back-to-front sorting of blended draws
     f32 radius = 0;  // bounding sphere around the world box, for frustum culling
-    u32 objectKey = 0, mtaKey = 0;  // where it comes from (ZD_PICK)
+    u32 objectKey = 0;  // where it comes from (ZD_PICK)
+    u32 mtaKey = 0;
     int layer = 0;
-    u8 zList = 3;  // the .vii's u8_ZList: the transparent list sorts by it first
+    u8 zList = kDrawItemDefaultZList;  // the .vii's u8_ZList: the transparent list sorts by it first
     u8 cull = 0;  // 0 none, 1 back faces, 2 back faces of a mirrored instance (0x5A8540)
     u8 mirrorAxes = 0;  // .vii bits 1, 2 and 4, reapplied when a scene item moves
-    u8 lightMask = 0xFF;  // the .vii's light mask, for picking forward lights
+    u8 lightMask = kDrawItemAllLightsMask;  // the .vii's light mask, for picking forward lights
     bool castsShadow = true;  // the .vii's draw mask 0x400000
     u8 spotShadow = 0;  // how it reaches the spot shadow maps: 0 not, 1 the mesh's depth batch, 2 its material
-    f32 bvRadius = 0;  // the geometry's bounding sphere (0xB66420: the farthest vertex from the box
 
-    // centre), which the forward pick uses unscaled (0xB669F0); 0: use radius
+    // the geometry's bounding sphere (0xB66420: the farthest vertex from the box centre), which the forward pick
+    // uses unscaled (0xB669F0); 0: use radius
+    f32 bvRadius = 0;
+
     i32 lodGroup = -1;  // a level of a LOD set's instance (Renderer lodGroups), drawn when it's the one picked
     u8 lodLevel = 0;
     u32 sectors = 0;  // its object's sectors: index into Impl::sectorLists (0: sector 0)
@@ -64,7 +84,7 @@ struct DrawItem {
     // The stencil its G-buffer draw writes (the list's begin 0x4BCD00 -> 0x5AF770): depth-stencil
     // state 3, reference 0x81, for an instance draw mask with 0x1000000 (it takes the texture
     // projectors, which test bit 0x80), else state 2, 0x01 (gbufferStencilOf)
-    u8 stencil = 0x01;
+    u8 stencil = kStencilReferencePlain;
 
     // A run-time object's skinned draw (visual_items.mm): its palette (3 float4 per skin bone), nil
     // otherwise; and the viewport's MaxZ it takes (the render instance's +0xBC, draw mask 0x100)
@@ -82,7 +102,9 @@ struct DrawItem {
     // object without a lightmap), and whether its visual is out of the visibility manager
     // (MDF_ControlRenderSet, or its object not rendered from load: k3d::Scene::hiddenInstances; in
     // no view, like an item of no reached sector)
-    u32 viiKey = 0, meshKey = 0, instanceMeshKey = 0;
+    u32 viiKey = 0;
+    u32 meshKey = 0;
+    u32 instanceMeshKey = 0;
     bool dynamicSh = false;
     u64 placedAt = 0;  // placementSeq when setObjectPlacements last moved it: the shadow maps that keep it redraw
     bool hidden = false;
@@ -90,7 +112,7 @@ struct DrawItem {
     // Its render instance's viewport bits (+0x1C: the .vii's viewportVisibilityFlags, then its
     // object's OBJ_SetViewportVisibility, setObjectPlacements), which a view's collection tests
     // against the view's masks (0x47D820: viewShown)
-    u32 viewports = 0xFFFF;
+    u32 viewports = kDrawItemAllViewports;
 
     // The settings' precomputed-light group whose factor scales its lightmap's scale and offset or
     // its SH (k3d::DrawInstance::precompGroup; Renderer::Impl::precompFactor)
@@ -100,11 +122,12 @@ struct DrawItem {
     // the forward light pick tests the lights against that box's world box (0x4CF280, the volume's vt+0x38;
     // boundsMin / boundsMax), not a sphere. A sphere volume or a run-time visual keeps the sphere path.
     bool boxVolume = false;
-    Gear::Vec3 boundsMin, boundsMax;
+    Gear::Vec3 boundsMin;
+    Gear::Vec3 boundsMax;
 
     // Its render instance's view distance (+0x64: k3d::cullDistance of its volume, matrix and the .vii's factor
     // +0xA8; 10000 without a volume), which a view with flag 8 caps its far distance at (0x47D820, itemFar)
-    f32 viewDistance = 10000;
+    f32 viewDistance = kDrawItemNoViewDistance;
     f32 farCullFactor = 1;
 
     // An RNM lightmap set's RNM2 and RNM3 (stages 10 and 11; `lightmap` is RNM1 and the uniforms' lmScale.w is 2),
@@ -114,17 +137,24 @@ struct DrawItem {
 
 // A box volume's world box under a matrix (0xB70350, the volume's vt+0x38): its centre through the matrix, its
 // half-extents the box's half-size through the absolute values of the matrix's rows.
-inline void volumeWorldBox(const Gear::Mat4& m, const LyN::K3D::RenderMesh::Volume& v, Gear::Vec3& lo, Gear::Vec3& hi) {
-    const Gear::Vec3 c = m.transformPoint(v.center);
-    const Gear::Vec3 h{std::fabs(m.m[0]) * v.half.x + std::fabs(m.m[4]) * v.half.y + std::fabs(m.m[8]) * v.half.z,
-                       std::fabs(m.m[1]) * v.half.x + std::fabs(m.m[5]) * v.half.y + std::fabs(m.m[9]) * v.half.z,
-                       std::fabs(m.m[2]) * v.half.x + std::fabs(m.m[6]) * v.half.y + std::fabs(m.m[10]) * v.half.z};
+inline void volumeWorldBox(const Gear::Mat4& matrix, const LyN::K3D::RenderMesh::Volume& volume, Gear::Vec3& lo,
+                           Gear::Vec3& hi) {
+    const Gear::Vec3 center = matrix.transformPoint(volume.center);
+    const Gear::Vec3 halfExtent{std::fabs(matrix.m[0]) * volume.half.x + std::fabs(matrix.m[4]) * volume.half.y +
+                                    std::fabs(matrix.m[8]) * volume.half.z,
+                                std::fabs(matrix.m[1]) * volume.half.x + std::fabs(matrix.m[5]) * volume.half.y +
+                                    std::fabs(matrix.m[9]) * volume.half.z,
+                                std::fabs(matrix.m[2]) * volume.half.x + std::fabs(matrix.m[6]) * volume.half.y +
+                                    std::fabs(matrix.m[10]) * volume.half.z};
 
-    lo = c - h;
-    hi = c + h;
+    lo = center - halfExtent;
+    hi = center + halfExtent;
 }
 
-inline void copyMatrix(const Gear::Mat4& m, f32 out[16]) { std::copy(std::begin(m.m), std::end(m.m), out); }
+// The 16 floats of a matrix, row after row, into a uniform block's array
+inline void copyMatrix(const Gear::Mat4& matrix, f32 out[16]) {
+    std::copy(std::begin(matrix.m), std::end(matrix.m), out);
+}
 
 // The G-buffer's stencil reference for an instance's draw mask (DrawItem::stencil). The draw's
 // flags are the view's mask (0x47F5E0: (mask | 0xFEB9BDCA) & renderer +0x270 | mask & 0xFEB9BDCA;
@@ -135,7 +165,9 @@ inline void copyMatrix(const Gear::Mat4& m, f32 out[16]) { std::copy(std::begin(
 // 27,446 .vii, 0x014E4235); characters, the first-person arms, the held weapons, the gore pieces
 // and the physics props don't (0x004E4235, 0x000E4335), and the puppets clear it on their own
 // visuals (rabbids::Puppet::puppetReset).
-inline u8 gbufferStencilOf(u32 drawMask) { return (drawMask & 0x1000000) ? 0x81 : 0x01; }
+inline u8 gbufferStencilOf(u32 drawMask) {
+    return (drawMask & kDrawMaskProjectable) ? kStencilReferenceProjectable : kStencilReferencePlain;
+}
 
 }  // namespace detail
 }  // namespace Host::Render

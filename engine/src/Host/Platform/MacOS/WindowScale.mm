@@ -1,3 +1,7 @@
+// Platform's window scale on macOS (Platform.h, windowBackingScale): the live window's pixels per point, from AppKit
+// (2 on a Retina screen, 1 when there is no window: an offscreen render). The status overlay sizes its text by it.
+// Was: the one AppKit call of Overlay/status_overlay_draw.mm.
+
 #include "Platform/Platform.h"
 
 #import <AppKit/AppKit.h>

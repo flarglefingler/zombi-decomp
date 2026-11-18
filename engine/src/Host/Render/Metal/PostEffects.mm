@@ -1,9 +1,73 @@
-// Effects: the light shaft mesh, lens flares and the refraction perturbation pass.
+// Effects: the light shaft mesh, the lens flares and the refraction perturbation pass.
+// The shaft mesh is the cone of K3D_ShaftVisual built once at the renderer's start; the lens flares are the
+// .lns modifiers' flares: placing them, their occlusion queries (drawn at the end of the G-buffer pass), their
+// visibility easing and their screen-space sprites; the refraction pass draws the K3D_material_Refraction
+// layers into the perturbation texture the post chain reads.
+// Types of the flares' constants and the refraction's: PostEffects.h. Specified by docs/formats/render_order.md and
+// deviations.md #3 (the lens dirt).
 #include "Render/Metal/RendererImpl.h"
 
 #include "Gear/Math/Random.h"
 
 namespace Host::Render {
+
+namespace {
+
+// The shaft mesh's layout and slices (K3D_ShaftVisual, 0x4C6190)
+constexpr int kFloats = 10;                 // position, normal, UV0, UV1
+constexpr int kPlaneSlices = 20;            // planes through the apex at x = -1..1, then 20 at z = -1..1
+constexpr f32 kLastPlaneSlice = 19.0f;      // the plane positions run over 0..19 of the 20 slices
+constexpr int kSquareSlices = 40;           // squares across the axis at y = 0.025..1
+constexpr f32 kSquareSpacing = 0.025f;      // the distance of two squares along the axis
+constexpr f32 kWalkStep = 0.025f;           // the largest step of the UV0 random walk after a slice
+constexpr u32 kScrollDirectionCount = 3;    // UV1 cycles through three scroll directions
+constexpr int kTriangleCorners = 3;
+
+// UV0 of the planes' fixed pattern (u; v is 0, 0.5 or 1 for apex, middle, far end)
+constexpr f32 kPlaneMiddleNearU = 0.125f;
+constexpr f32 kPlaneMiddleFarU = 0.375f;
+constexpr f32 kPlaneEndNearU = 0.25f;
+constexpr f32 kPlaneEndFarU = 0.75f;
+
+// The lens dirt's restore pass: the threads of a group in x and y
+constexpr NSUInteger kDirtRestoreGroupSize = 16;
+
+// Lens flares: the occlusion cube and the flare flags (LyN/K3D/LensFlare.h)
+constexpr int kCubeCorners = 8;             // the helper cube's corners
+constexpr int kCubeCornerFloats = 32;       // 8 corners of 4 floats (GpuLensFlare.cube)
+constexpr NSUInteger kCubeVertexCount = 36;  // the cube as 12 triangles
+constexpr u32 kFlareTakeFirstValueFlag = 0x40;  // the first frame it is drawn takes the visibility at once (0xC13C60)
+constexpr u32 kFlareFadeInFlag = 2;  // fade in with distance
+constexpr u32 kFlareFadeOutFlag = 4;  // fade out with distance
+constexpr u32 kElementFaceLightFlag = 1;  // an element turned to face the light
+constexpr u32 kElementSizeByDistanceFlag = 2;  // size, aspect and alpha lerp by the light's distance from the
+constexpr u32 kElementAspectByDistanceFlag = 4;  // screen centre
+constexpr u32 kElementAlphaByDistanceFlag = 8;
+constexpr u32 kElementWorldSizeFlag = 0x20;  // the size is in metres
+
+// A flare element's maths
+constexpr f32 kRadiansPerDegree = 0.017453292f;
+constexpr f32 kSquareRootOfTwo = 1.4142135f;  // the distance from the screen centre to a corner
+constexpr f32 kLensBufferScale = 0.25f;  // the lens buffer is merged in packed RGB10A2 units like the bloom
+constexpr f32 kColourByteRange = 255.0f;
+constexpr f32 kMinElementAlpha = 1.0f / 255.0f;  // the original skips elements under 1/255
+constexpr u32 kColourByteMask = 0xFF;
+constexpr int kGreenShift = 8;
+constexpr int kBlueShift = 16;
+
+// The encoder's slots
+constexpr NSUInteger kFrameUniformsSlot = 1;  // FrameUniforms
+constexpr NSUInteger kDrawUniformsSlot = 2;  // the pass's own constants, vertex and fragment
+constexpr NSUInteger kFlareVisibilitySlot = 3;  // the flares' visibility (vertex buffer, compute buffer)
+constexpr NSUInteger kFlareHitsComputeSlot = 4;  // the occlusion results, read by the visibility pass
+constexpr NSUInteger kFlareHitsFragmentSlot = 3;  // the occlusion results, written by the query pass
+constexpr NSUInteger kFlareSpriteTextureSlot = 1;
+constexpr NSUInteger kFlareDirtTextureSlot = 2;
+
+// The refraction effect's neutral perturbation: (127, 127, 0, 0) of 255 (the colour 0x00007F7F, 0xB605F0)
+constexpr double kNeutralPerturbation = 127.0 / 255.0;
+
+}  // namespace
 
 // K3D_ShaftVisual (0x4C6190), spot part, in light space (axis +Y, apex at the origin): 20
 // planes through the apex at x = -1..1, 20 at z = -1..1, and 40 squares across the axis at
@@ -16,95 +80,116 @@ namespace Host::Render {
 // original builds the mesh once, at the renderer's start (0x484060); that nothing reads the
 // table before it, so the cursor is 0, is inferred (the other readers run in game).
 void Renderer::Impl::buildShaftMesh() {
-    constexpr int kFloats = 10;  // position, normal, UV0, UV1
-    std::vector<f32> v;
-    std::vector<u32> idx;
-    Gear::RandomTable& rnd = Gear::randomTable();
-    const f32 dirs[3][2] = {{2, 0}, {-1, 2}, {-1, -2}};
-    f32 walkU = 0, walkV = 0;
-    u32 dir = 0;
+    std::vector<f32> vertexFloats;
+    std::vector<u32> indices;
+    Gear::RandomTable& randomTable = Gear::randomTable();
+    const f32 dirs[kScrollDirectionCount][2] = {{2, 0}, {-1, 2}, {-1, -2}};
+    f32 walkU = 0;
+    f32 walkV = 0;
+    u32 scrollDirection = 0;
 
-    auto add = [&](f32 x, f32 y, f32 z, f32 u, f32 uvV) {
-        v.insert(v.end(), {x, y, z, 0, 0, 0, walkU + u, walkV + uvV, dirs[dir][0], dirs[dir][1]});
+    auto addVertex = [&](f32 x, f32 y, f32 z, f32 patternU, f32 patternV) {
+        vertexFloats.insert(vertexFloats.end(), {x, y, z, 0, 0, 0, walkU + patternU, walkV + patternV,
+                                                 dirs[scrollDirection][0], dirs[scrollDirection][1]});
     };
 
     auto nextSlice = [&]() {
-        dir = (dir + 1) % 3;
-        walkU = (rnd.next() * 2.0f - 1.0f) * 0.025f + walkU;
-        walkV = (rnd.next() * 2.0f - 1.0f) * 0.025f + walkV;
+        scrollDirection = (scrollDirection + 1) % kScrollDirectionCount;
+        walkU = (randomTable.next() * 2.0f - 1.0f) * kWalkStep + walkU;
+        walkV = (randomTable.next() * 2.0f - 1.0f) * kWalkStep + walkV;
     };
 
     for (int plane = 0; plane < 2; plane++) {
-        for (int i = 0; i < 20; i++) {
-            const f32 t = f32(i) / 19.0f * 2.0f - 1.0f;
-            const u32 b = u32(v.size() / kFloats);
-            add(0, 0, 0, 0.5f, 0.0f);
+        for (int i = 0; i < kPlaneSlices; i++) {
+            const f32 position = f32(i) / kLastPlaneSlice * 2.0f - 1.0f;
+            const u32 firstVertex = u32(vertexFloats.size() / kFloats);
+            addVertex(0, 0, 0, 0.5f, 0.0f);
             if (plane == 0) {
-                add(t * 0.5f, 0.5f, -0.5f, 0.125f, 0.5f), add(t * 0.5f, 0.5f, 0.5f, 0.375f, 0.5f);
-                add(t, 1, -1, 0.25f, 1.0f), add(t, 1, 1, 0.75f, 1.0f);
+                addVertex(position * 0.5f, 0.5f, -0.5f, kPlaneMiddleNearU, 0.5f);
+                addVertex(position * 0.5f, 0.5f, 0.5f, kPlaneMiddleFarU, 0.5f);
+                addVertex(position, 1, -1, kPlaneEndNearU, 1.0f);
+                addVertex(position, 1, 1, kPlaneEndFarU, 1.0f);
             } else {
-                add(-0.5f, 0.5f, t * 0.5f, 0.125f, 0.5f), add(0.5f, 0.5f, t * 0.5f, 0.375f, 0.5f);
-                add(-1, 1, t, 0.25f, 1.0f), add(1, 1, t, 0.75f, 1.0f);
+                addVertex(-0.5f, 0.5f, position * 0.5f, kPlaneMiddleNearU, 0.5f);
+                addVertex(0.5f, 0.5f, position * 0.5f, kPlaneMiddleFarU, 0.5f);
+                addVertex(-1, 1, position, kPlaneEndNearU, 1.0f);
+                addVertex(1, 1, position, kPlaneEndFarU, 1.0f);
             }
 
-            idx.insert(idx.end(), {b, b + 1, b + 2, b + 1, b + 3, b + 2, b + 2, b + 3, b + 4});
+            indices.insert(indices.end(),
+                           {firstVertex, firstVertex + 1, firstVertex + 2, firstVertex + 1, firstVertex + 3,
+                            firstVertex + 2, firstVertex + 2, firstVertex + 3, firstVertex + 4});
             nextSlice();
         }
     }
 
-    for (int i = 0; i < 40; i++) {
-        const f32 a = f32(i + 1) * 0.025f, h = a * 0.5f;
-        const u32 b = u32(v.size() / kFloats);
-        add(-a, a, -a, 0.5f - h, 0.5f - h), add(a, a, -a, h + 0.5f, 0.5f - h);
-        add(-a, a, a, 0.5f - h, h + 0.5f), add(a, a, a, h + 0.5f, h + 0.5f);
-        idx.insert(idx.end(), {b, b + 1, b + 2, b + 2, b + 1, b + 3});
+    for (int i = 0; i < kSquareSlices; i++) {
+        const f32 size = f32(i + 1) * kSquareSpacing;
+        const f32 half = size * 0.5f;
+        const u32 firstVertex = u32(vertexFloats.size() / kFloats);
+
+        addVertex(-size, size, -size, 0.5f - half, 0.5f - half);
+        addVertex(size, size, -size, half + 0.5f, 0.5f - half);
+        addVertex(-size, size, size, 0.5f - half, half + 0.5f);
+        addVertex(size, size, size, half + 0.5f, half + 0.5f);
+        indices.insert(indices.end(), {firstVertex, firstVertex + 1, firstVertex + 2, firstVertex + 2, firstVertex + 1,
+                                       firstVertex + 3});
         nextSlice();
     }
 
-    for (size_t t = 0; t < idx.size(); t += 3) {  // flat: one normal per slice
-        Gear::Vec3 p[3];
-        for (int k = 0; k < 3; k++)
-            p[k] = {v[idx[t + k] * kFloats], v[idx[t + k] * kFloats + 1], v[idx[t + k] * kFloats + 2]};
-        const Gear::Vec3 n = Gear::normalize(Gear::cross(p[1] - p[0], p[2] - p[0]));
-        for (int k = 0; k < 3; k++) {
-            f32* vn = &v[idx[t + k] * kFloats + 3];
-            vn[0] = n.x, vn[1] = n.y, vn[2] = n.z;
+    for (size_t triangle = 0; triangle < indices.size(); triangle += 3) {  // flat: one normal per slice
+        Gear::Vec3 corners[kTriangleCorners];
+        for (int k = 0; k < kTriangleCorners; k++) {
+            corners[k] = {vertexFloats[indices[triangle + k] * kFloats],
+                          vertexFloats[indices[triangle + k] * kFloats + 1],
+                          vertexFloats[indices[triangle + k] * kFloats + 2]};
+        }
+
+        const Gear::Vec3 normal = Gear::normalize(Gear::cross(corners[1] - corners[0], corners[2] - corners[0]));
+        for (int k = 0; k < kTriangleCorners; k++) {
+            f32* vertexNormal = &vertexFloats[indices[triangle + k] * kFloats + 3];
+            vertexNormal[0] = normal.x;
+            vertexNormal[1] = normal.y;
+            vertexNormal[2] = normal.z;
         }
     }
 
-    shaftVertices = [device newBufferWithBytes:v.data()
-                                        length:v.size() * sizeof(f32)
+    shaftVertices = [device newBufferWithBytes:vertexFloats.data()
+                                        length:vertexFloats.size() * sizeof(f32)
                                        options:MTLResourceStorageModeShared];
-    shaftIndices = [device newBufferWithBytes:idx.data()
-                                       length:idx.size() * sizeof(u32)
+    shaftIndices = [device newBufferWithBytes:indices.data()
+                                       length:indices.size() * sizeof(u32)
                                       options:MTLResourceStorageModeShared];
-    shaftIndexCount = u32(idx.size());
+    shaftIndexCount = u32(indices.size());
 }
 
 // deviations.md #3: the dirt texture read as stored, blurred and made neutral where it's
 // faint, once (cs_restore_lens_dirt); PS_LensFlare_Render stretches it.
 id<MTLTexture> Renderer::Impl::restoredDirt(u32 texKey, LyN::K3D::Assets& assets) {
-    if (auto it = restoredDirts.find(texKey); it != restoredDirts.end()) return it->second;
-    id<MTLTexture> raw = rawTexture(texKey, assets), restored = nil;
+    if (auto found = restoredDirts.find(texKey); found != restoredDirts.end()) return found->second;
+    id<MTLTexture> raw = rawTexture(texKey, assets);
+    id<MTLTexture> restored = nil;
     if (raw) {
-        MTLTextureDescriptor* d = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA16Float
-                                                                                     width:raw.width
-                                                                                    height:raw.height
-                                                                                 mipmapped:NO];
+        MTLTextureDescriptor* descriptor =
+            [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA16Float
+                                                               width:raw.width
+                                                              height:raw.height
+                                                           mipmapped:NO];
 
-        d.usage = MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite;
-        d.storageMode = MTLStorageModePrivate;
-        restored = [device newTextureWithDescriptor:d];
-        id<MTLCommandBuffer> cb = [queue commandBuffer];
-        id<MTLComputeCommandEncoder> ce = [cb computeCommandEncoder];
-        ce.label = @"lens dirt restore";
-        [ce setComputePipelineState:dirtRestorePass];
-        [ce setTexture:raw atIndex:0];
-        [ce setTexture:restored atIndex:1];
-        [ce setSamplerState:clampSampler atIndex:0];
-        [ce dispatchThreads:MTLSizeMake(raw.width, raw.height, 1) threadsPerThreadgroup:MTLSizeMake(16, 16, 1)];
-        [ce endEncoding];
-        [cb commit];  // the queue runs it before any frame that samples it
+        descriptor.usage = MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite;
+        descriptor.storageMode = MTLStorageModePrivate;
+        restored = [device newTextureWithDescriptor:descriptor];
+        id<MTLCommandBuffer> commandBuffer = [queue commandBuffer];
+        id<MTLComputeCommandEncoder> computeEncoder = [commandBuffer computeCommandEncoder];
+        computeEncoder.label = @"lens dirt restore";
+        [computeEncoder setComputePipelineState:dirtRestorePass];
+        [computeEncoder setTexture:raw atIndex:0];
+        [computeEncoder setTexture:restored atIndex:1];
+        [computeEncoder setSamplerState:clampSampler atIndex:0];
+        [computeEncoder dispatchThreads:MTLSizeMake(raw.width, raw.height, 1)
+                  threadsPerThreadgroup:MTLSizeMake(kDirtRestoreGroupSize, kDirtRestoreGroupSize, 1)];
+        [computeEncoder endEncoding];
+        [commandBuffer commit];  // the queue runs it before any frame that samples it
     }
 
     restoredDirts.emplace(texKey, restored);
@@ -117,7 +202,7 @@ void Renderer::Impl::placeLensFlare(GpuLensFlare& flare, const Gear::Mat4& matri
     // for a moving hierarchy child.
     flare.position = matrix.transformPoint({0, 0, 0});
     flare.world = matrix;
-    for (int i = 0; i < 8; i++) {
+    for (int i = 0; i < kCubeCorners; i++) {
         // 0xC13AC0 draws the view's helper cube (view +0x2F48; 0x4CE130 with side 2 puts its
         // corners at (i - 0.5) * 2 = -1 and 1) with the instance's matrix times the view-projection.
         // The .lns box isn't part of the query.
@@ -152,25 +237,28 @@ void Renderer::Impl::setLensFlares(const LyN::K3D::Scene& scene, LyN::K3D::Asset
     flares.clear();
     flareSectors.clear();
     placedFlares.clear();
-    for (const LyN::K3D::SceneLensFlare& sf : scene.lensFlares) {
-        flareSectors.push_back(sf.sectors);
-        placedFlares[sf.objectKey].push_back(flares.size());
-        GpuLensFlare g;
-        g.flare = sf.flare;
-        g.objectKey = sf.objectKey;
-        g.lnsKey = sf.lnsKey;
-        g.registered = sf.registered;
-        g.intensity = sf.flare->intensity;
-        g.first = (sf.flare->flags & 0x40) != 0;
-        placeLensFlare(g, sf.transform);
-        for (const LyN::K3D::LensFlare::Element& e : sf.flare->elements) {
-            g.sprites.push_back(e.texture ? texture(e.texture, assets) : nil);
+    for (const LyN::K3D::SceneLensFlare& sceneFlare : scene.lensFlares) {
+        flareSectors.push_back(sceneFlare.sectors);
+        placedFlares[sceneFlare.objectKey].push_back(flares.size());
+        GpuLensFlare placed;
+        placed.flare = sceneFlare.flare;
+        placed.objectKey = sceneFlare.objectKey;
+        placed.lnsKey = sceneFlare.lnsKey;
+        placed.registered = sceneFlare.registered;
+        placed.intensity = sceneFlare.flare->intensity;
+        placed.first = (sceneFlare.flare->flags & kFlareTakeFirstValueFlag) != 0;
+        placeLensFlare(placed, sceneFlare.transform);
+        for (const LyN::K3D::LensFlare::Element& element : sceneFlare.flare->elements) {
+            placed.sprites.push_back(element.texture ? texture(element.texture, assets) : nil);
             id<MTLTexture> dirt = nil;
-            if (e.dirt) dirt = options.restoreLensDirt ? restoredDirt(e.dirt, assets) : texture(e.dirt, assets);
-            g.dirts.push_back(dirt);
+            if (element.dirt) {
+                dirt = options.restoreLensDirt ? restoredDirt(element.dirt, assets) : texture(element.dirt, assets);
+            }
+
+            placed.dirts.push_back(dirt);
         }
 
-        flares.push_back(std::move(g));
+        flares.push_back(std::move(placed));
     }
 
     flareVisibility = [device newBufferWithLength:std::max<size_t>(flares.size(), 1) * sizeof(f32)
@@ -187,7 +275,7 @@ void Renderer::Impl::setLensFlares(const LyN::K3D::Scene& scene, LyN::K3D::Asset
 // drawn with the depth test and no writes (depth state (1, 0)), at the full depth range (0xC13AC0
 // resets the viewport's when the last draw narrowed it); any pixel passing makes the flare
 // visible. The flares' pass reads the results later in the frame (0xC13C60 -> 0x5A96B0).
-void Renderer::Impl::encodeLensFlareQueries(id<MTLCommandBuffer> cb, const FrameUniforms& fu) {
+void Renderer::Impl::encodeLensFlareQueries(id<MTLCommandBuffer> commandBuffer, const FrameUniforms& frameUniforms) {
     if (flares.empty()) return;
 
     // A flare is an item of its object's sectors while its render instance is registered (0x63F550):
@@ -196,182 +284,211 @@ void Renderer::Impl::encodeLensFlareQueries(id<MTLCommandBuffer> cb, const Frame
     // the box volume's vt+0x24, 0xB70D30): the .lns box under the instance's matrix, oriented.
     flareSeen.assign(flares.size(), 0);
     bool any = false;
-    for (size_t fi = 0; fi < flares.size() && fi < flareSectors.size(); fi++) {
-        const GpuLensFlare& g = flares[fi];
+    for (size_t flareIndex = 0; flareIndex < flares.size() && flareIndex < flareSectors.size(); flareIndex++) {
+        const GpuLensFlare& placed = flares[flareIndex];
         bool seen = false;
-        if (g.registered && g.flare && viewSees(g.flare->viewports)) {
-            const Gear::Vec3 boxMin{g.flare->boxMin[0], g.flare->boxMin[1], g.flare->boxMin[2]};
-            const Gear::Vec3 boxMax{g.flare->boxMax[0], g.flare->boxMax[1], g.flare->boxMax[2]};
-            seen = sectorView.acceptsOrientedBox(flareSectors[fi], g.world, boxMin, boxMax);
+        if (placed.registered && placed.flare && viewSees(placed.flare->viewports)) {
+            const Gear::Vec3 boxMin{placed.flare->boxMin[0], placed.flare->boxMin[1], placed.flare->boxMin[2]};
+            const Gear::Vec3 boxMax{placed.flare->boxMax[0], placed.flare->boxMax[1], placed.flare->boxMax[2]};
+            seen = sectorView.acceptsOrientedBox(flareSectors[flareIndex], placed.world, boxMin, boxMax);
         }
 
-        flareSeen[fi] = seen;
-        if (debug.logFlareVolumes && g.registered && g.flare && viewSees(g.flare->viewports)) {  // ZD_LOG_FLARE_VOLUMES
-            const bool box = sectorView.acceptsBox(flareSectors[fi], g.boundsMin, g.boundsMax);
-            if (box != seen)
-                LOG_INFO("flare %zu (%s, light at %.2f %.2f %.2f): the oriented volume %s it, the world box %s", fi,
-                         library ? library->nameOf(g.objectKey).c_str() : "?", g.position.x, g.position.y, g.position.z,
-                         seen ? "keeps" : "drops", box ? "keeps" : "drops");
+        flareSeen[flareIndex] = seen;
+        if (debug.logFlareVolumes && placed.registered && placed.flare &&
+            viewSees(placed.flare->viewports)) {  // ZD_LOG_FLARE_VOLUMES
+            const bool box = sectorView.acceptsBox(flareSectors[flareIndex], placed.boundsMin, placed.boundsMax);
+            if (box != seen) {
+                LOG_INFO("flare %zu (%s, light at %.2f %.2f %.2f): the oriented volume %s it, the world box %s",
+                         flareIndex, library ? library->nameOf(placed.objectKey).c_str() : "?", placed.position.x,
+                         placed.position.y, placed.position.z, seen ? "keeps" : "drops", box ? "keeps" : "drops");
+            }
         }
 
-        any |= flareSeen[fi] != 0;
+        any |= flareSeen[flareIndex] != 0;
     }
 
-    id<MTLBlitCommandEncoder> be = beginBlit(cb, "lens flare query reset");
-    [be fillBuffer:flareHits range:NSMakeRange(0, flareHits.length) value:0];
-    [be endEncoding];
+    id<MTLBlitCommandEncoder> blitEncoder = beginBlit(commandBuffer, "lens flare query reset");
+    [blitEncoder fillBuffer:flareHits range:NSMakeRange(0, flareHits.length) value:0];
+    [blitEncoder endEncoding];
     if (!any) return;
 
-    MTLRenderPassDescriptor* qp = [MTLRenderPassDescriptor renderPassDescriptor];
-    qp.depthAttachment.texture = depthRT;
-    qp.depthAttachment.loadAction = MTLLoadActionLoad;
-    qp.depthAttachment.storeAction = MTLStoreActionStore;
-    id<MTLRenderCommandEncoder> qe = beginPass(cb, qp, "lens flare queries");
-    [qe setRenderPipelineState:flareQueryPass];
-    [qe setDepthStencilState:depthDecal];  // less-equal, no depth writes
-    [qe setCullMode:MTLCullModeNone];  // 0xC13AC0: D3DRS_CULLMODE = D3DCULL_NONE
-    [qe setVertexBytes:&fu length:sizeof(fu) atIndex:1];
-    [qe setFragmentBuffer:flareHits offset:0 atIndex:3];
-    for (size_t fi = 0; fi < flares.size(); fi++) {
-        if (!flareSeen[fi]) continue;
-        FlareQueryUniforms q{};
-        std::copy(&flares[fi].cube[0][0], &flares[fi].cube[0][0] + 32, &q.box[0][0]);
-        q.flare = u32(fi);
-        [qe setVertexBytes:&q length:sizeof(q) atIndex:2];
-        [qe setFragmentBytes:&q length:sizeof(q) atIndex:2];
-        [qe drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:36];
+    MTLRenderPassDescriptor* passDescriptor = [MTLRenderPassDescriptor renderPassDescriptor];
+    passDescriptor.depthAttachment.texture = depthRT;
+    passDescriptor.depthAttachment.loadAction = MTLLoadActionLoad;
+    passDescriptor.depthAttachment.storeAction = MTLStoreActionStore;
+    id<MTLRenderCommandEncoder> queryEncoder = beginPass(commandBuffer, passDescriptor, "lens flare queries");
+    [queryEncoder setRenderPipelineState:flareQueryPass];
+    [queryEncoder setDepthStencilState:depthDecal];  // less-equal, no depth writes
+    [queryEncoder setCullMode:MTLCullModeNone];  // 0xC13AC0: D3DRS_CULLMODE = D3DCULL_NONE
+    [queryEncoder setVertexBytes:&frameUniforms length:sizeof(frameUniforms) atIndex:kFrameUniformsSlot];
+    [queryEncoder setFragmentBuffer:flareHits offset:0 atIndex:kFlareHitsFragmentSlot];
+    for (size_t flareIndex = 0; flareIndex < flares.size(); flareIndex++) {
+        if (!flareSeen[flareIndex]) continue;
+        FlareQueryUniforms query{};
+        std::copy(&flares[flareIndex].cube[0][0], &flares[flareIndex].cube[0][0] + kCubeCornerFloats, &query.box[0][0]);
+        query.flare = u32(flareIndex);
+        [queryEncoder setVertexBytes:&query length:sizeof(query) atIndex:kDrawUniformsSlot];
+        [queryEncoder setFragmentBytes:&query length:sizeof(query) atIndex:kDrawUniformsSlot];
+        [queryEncoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:kCubeVertexCount];
     }
 
-    [qe endEncoding];
+    [queryEncoder endEncoding];
 }
 
 // 0xC13C60 for every flare the view collected (encodeLensFlareQueries), into the half-size lens
 // flare buffer. Returns false when nothing was drawn.
-bool Renderer::Impl::encodeLensFlares(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const Gear::Mat4& vp,
-                                      const Camera& cam, u32 w, u32 h) {
+bool Renderer::Impl::encodeLensFlares(id<MTLCommandBuffer> commandBuffer, const FrameUniforms& frameUniforms,
+                                      const Gear::Mat4& viewProjection, const Camera& camera, u32 width, u32 height) {
     if (flares.empty() || flareSeen.size() != flares.size()) return false;
-    const f32 screenAspect = f32(w) / f32(std::max(h, 1u));
-    const f32 tanHalfFov = std::tan(cam.fovY * 0.5f);
-    const Gear::Vec3 forward = cam.forward();
+    const f32 screenAspect = f32(width) / f32(std::max(height, 1u));
+    const f32 tanHalfFov = std::tan(camera.fovY * 0.5f);
+    const Gear::Vec3 forward = camera.forward();
     const std::vector<u8>& seen = flareSeen;
 
     // Each flare's visibility: the query result times the distance fades, eased over
     // frames by the smoothing factor (0xC13C60), or taken at once the first time a flare with
     // flag 0x40 is drawn. It stays on the GPU.
-    id<MTLComputeCommandEncoder> ce = beginCompute(cb, "lens flare visibility");
-    [ce setComputePipelineState:flareVisibilityPass];
-    [ce setBuffer:flareVisibility offset:0 atIndex:3];
-    [ce setBuffer:flareHits offset:0 atIndex:4];
-    for (size_t fi = 0; fi < flares.size(); fi++) {
-        if (!seen[fi]) continue;
-        const LyN::K3D::LensFlare& f = *flares[fi].flare;
-        const f32 camDist = Gear::length(cam.position - flares[fi].position);
+    id<MTLComputeCommandEncoder> visibilityEncoder = beginCompute(commandBuffer, "lens flare visibility");
+    [visibilityEncoder setComputePipelineState:flareVisibilityPass];
+    [visibilityEncoder setBuffer:flareVisibility offset:0 atIndex:kFlareVisibilitySlot];
+    [visibilityEncoder setBuffer:flareHits offset:0 atIndex:kFlareHitsComputeSlot];
+    for (size_t flareIndex = 0; flareIndex < flares.size(); flareIndex++) {
+        if (!seen[flareIndex]) continue;
+        const LyN::K3D::LensFlare& lensFlare = *flares[flareIndex].flare;
+        const f32 cameraDistance = Gear::length(camera.position - flares[flareIndex].position);
         f32 fade = 1;
 
-        if (f.flags & 2) fade = std::clamp((camDist - f.fadeIn[0]) / (f.fadeIn[1] - f.fadeIn[0]), 0.0f, 1.0f);
-        if (f.flags & 4) fade *= 1 - std::clamp((camDist - f.fadeOut[0]) / (f.fadeOut[1] - f.fadeOut[0]), 0.0f, 1.0f);
-        FlareVisibilityUniforms v{};
-        v.fade = fade;
-        v.smoothing = f.smoothing;
-        v.intensity = flares[fi].intensity;
-        v.first = flares[fi].first ? 1 : 0;
-        flares[fi].first = false;
-        v.flare = u32(fi);
-        [ce setBytes:&v length:sizeof(v) atIndex:2];
-        [ce dispatchThreads:MTLSizeMake(1, 1, 1) threadsPerThreadgroup:MTLSizeMake(1, 1, 1)];
+        if (lensFlare.flags & kFlareFadeInFlag) {
+            fade = std::clamp((cameraDistance - lensFlare.fadeIn[0]) / (lensFlare.fadeIn[1] - lensFlare.fadeIn[0]),
+                              0.0f, 1.0f);
+        }
+
+        if (lensFlare.flags & kFlareFadeOutFlag) {
+            fade *=
+                1 - std::clamp((cameraDistance - lensFlare.fadeOut[0]) / (lensFlare.fadeOut[1] - lensFlare.fadeOut[0]),
+                               0.0f, 1.0f);
+        }
+
+        FlareVisibilityUniforms visibility{};
+        visibility.fade = fade;
+        visibility.smoothing = lensFlare.smoothing;
+        visibility.intensity = flares[flareIndex].intensity;
+        visibility.first = flares[flareIndex].first ? 1 : 0;
+        flares[flareIndex].first = false;
+        visibility.flare = u32(flareIndex);
+        [visibilityEncoder setBytes:&visibility length:sizeof(visibility) atIndex:kDrawUniformsSlot];
+        [visibilityEncoder dispatchThreads:MTLSizeMake(1, 1, 1) threadsPerThreadgroup:MTLSizeMake(1, 1, 1)];
     }
 
-    [ce endEncoding];
+    [visibilityEncoder endEncoding];
 
-    MTLRenderPassDescriptor* d = [MTLRenderPassDescriptor renderPassDescriptor];
-    d.colorAttachments[0].texture = lensRT;
-    d.colorAttachments[0].loadAction = MTLLoadActionClear;
-    d.colorAttachments[0].storeAction = MTLStoreActionStore;
-    d.colorAttachments[0].clearColor = MTLClearColorMake(0, 0, 0, 0);
-    id<MTLRenderCommandEncoder> e = beginPass(cb, d, "lens flares");
+    MTLRenderPassDescriptor* passDescriptor = [MTLRenderPassDescriptor renderPassDescriptor];
+    passDescriptor.colorAttachments[0].texture = lensRT;
+    passDescriptor.colorAttachments[0].loadAction = MTLLoadActionClear;
+    passDescriptor.colorAttachments[0].storeAction = MTLStoreActionStore;
+    passDescriptor.colorAttachments[0].clearColor = MTLClearColorMake(0, 0, 0, 0);
+    id<MTLRenderCommandEncoder> encoder = beginPass(commandBuffer, passDescriptor, "lens flares");
 
     // (every set of the pass's pipeline, vertex slot 3, sampler 0 and textures goes through the encoder's
     // state cache: a flare's sprite or dirt texture that the last element bound isn't bound again)
-    EncoderState& state = EncoderState::of(e);
+    EncoderState& state = EncoderState::of(encoder);
     state.pipeline(flarePass);
-    state.vertexBuffer(flareVisibility, 0, 3);  // the flares' visibility, which the vertex shader reads
+    state.vertexBuffer(flareVisibility, 0,
+                       kFlareVisibilitySlot);  // the flares' visibility, which the vertex shader reads
     state.fragmentSampler(clampSampler, 0);
     int drawn = 0;
-    for (size_t fi = 0; fi < flares.size(); fi++) {
-        if (!seen[fi]) continue;
-        const GpuLensFlare& g = flares[fi];
-        const LyN::K3D::LensFlare& f = *g.flare;
-        const Gear::Vec3 p = g.position;
-        const f32 clip[4] = {vp.at(0, 0) * p.x + vp.at(0, 1) * p.y + vp.at(0, 2) * p.z + vp.at(0, 3),
-                             vp.at(1, 0) * p.x + vp.at(1, 1) * p.y + vp.at(1, 2) * p.z + vp.at(1, 3), 0,
-                             vp.at(3, 0) * p.x + vp.at(3, 1) * p.y + vp.at(3, 2) * p.z + vp.at(3, 3)};
+    for (size_t flareIndex = 0; flareIndex < flares.size(); flareIndex++) {
+        if (!seen[flareIndex]) continue;
+        const GpuLensFlare& placed = flares[flareIndex];
+        const LyN::K3D::LensFlare& lensFlare = *placed.flare;
+        const Gear::Vec3 position = placed.position;
+        const f32 clip[4] = {viewProjection.at(0, 0) * position.x + viewProjection.at(0, 1) * position.y +
+                                 viewProjection.at(0, 2) * position.z + viewProjection.at(0, 3),
+                             viewProjection.at(1, 0) * position.x + viewProjection.at(1, 1) * position.y +
+                                 viewProjection.at(1, 2) * position.z + viewProjection.at(1, 3),
+                             0,
+                             viewProjection.at(3, 0) * position.x + viewProjection.at(3, 1) * position.y +
+                                 viewProjection.at(3, 2) * position.z + viewProjection.at(3, 3)};
 
         if (clip[3] <= 1e-4f) continue;
-        const f32 lx = clip[0] / clip[3] * 0.5f + 0.5f, ly = clip[1] / clip[3] * 0.5f + 0.5f;
-        const f32 cx = 0.5f - lx, cy = 0.5f - ly;
-        const f32 dist = std::sqrt(cx * cx + cy * cy);  // from the screen centre
-        const bool inFront = Gear::dot(p - cam.position, forward) > 0;
+        const f32 lightX = clip[0] / clip[3] * 0.5f + 0.5f;
+        const f32 lightY = clip[1] / clip[3] * 0.5f + 0.5f;
+        const f32 centreOffsetX = 0.5f - lightX;
+        const f32 centreOffsetY = 0.5f - lightY;
+        const f32 dist =
+            std::sqrt(centreOffsetX * centreOffsetX + centreOffsetY * centreOffsetY);  // from the screen centre
+        const bool inFront = Gear::dot(position - camera.position, forward) > 0;
 
-        for (size_t i = 0; i < f.elements.size(); i++) {
-            const LyN::K3D::LensFlare::Element& el = f.elements[i];
-            if (!g.sprites[i]) continue;
-            auto lerpBy = [&](const f32 v[2], u32 flag) {
-                return (el.flags & flag) ? (1 - dist) * v[0] + v[1] * dist : v[0];
+        for (size_t i = 0; i < lensFlare.elements.size(); i++) {
+            const LyN::K3D::LensFlare::Element& element = lensFlare.elements[i];
+            if (!placed.sprites[i]) continue;
+            auto lerpBy = [&](const f32 range[2], u32 flag) {
+                return (element.flags & flag) ? (1 - dist) * range[0] + range[1] * dist : range[0];
             };
 
-            f32 size = lerpBy(el.size, 2);
-            const f32 alpha = lerpBy(el.alpha, 8);
-            const f32 aspect = lerpBy(el.aspect, 4);
-            const f32 ex = el.position * cx + 0.5f, ey = el.position * cy + 0.5f;
+            f32 size = lerpBy(element.size, kElementSizeByDistanceFlag);
+            const f32 alpha = lerpBy(element.alpha, kElementAlphaByDistanceFlag);
+            const f32 aspect = lerpBy(element.aspect, kElementAspectByDistanceFlag);
+            const f32 elementX = element.position * centreOffsetX + 0.5f;
+            const f32 elementY = element.position * centreOffsetY + 0.5f;
 
-            if (el.flags & 0x20) size /= clip[3] * tanHalfFov;
-            f32 angle = el.rotation * 0.017453292f;
+            if (element.flags & kElementWorldSizeFlag) size /= clip[3] * tanHalfFov;
+            f32 angle = element.rotation * kRadiansPerDegree;
             bool flip = false;
-            if (el.flags & 1) {  // turned to face the light
-                const f32 dx = 0.5f - ex, dy = 0.5f - ey;
+            if (element.flags & kElementFaceLightFlag) {  // turned to face the light
+                const f32 dx = 0.5f - elementX;
+                const f32 dy = 0.5f - elementY;
                 const f32 r = std::sqrt(dx * dx + dy * dy);
-                f32 a = r > 0 ? std::acos(std::clamp(std::fabs(dx) / r, 0.0f, 1.0f)) : 0.0f;
+                f32 faceAngle = r > 0 ? std::acos(std::clamp(std::fabs(dx) / r, 0.0f, 1.0f)) : 0.0f;
 
-                if (ex < 0.5f) a = -a, flip = true;
-                if (ey < 0.5f) a = -a;
-                angle += a;
+                if (elementX < 0.5f) {
+                    faceAngle = -faceAngle;
+                    flip = true;
+                }
+
+                if (elementY < 0.5f) faceAngle = -faceAngle;
+                angle += faceAngle;
             }
 
-            const f32 edge = inFront ? std::clamp(el.edgeFade * (1 - dist * 1.4142135f), 0.0f, 1.0f) : 0.0f;
+            const f32 edge = inFront ? std::clamp(element.edgeFade * (1 - dist * kSquareRootOfTwo), 0.0f, 1.0f) : 0.0f;
 
             // The original skips elements whose alpha (with the visibility) is under 1/255;
             // the visibility is applied on the GPU here.
-            const f32 a = alpha * edge;
-            if (a < 1.0f / 255.0f) continue;
-            FlareElementUniforms u{};
-            u.centerHalf[0] = ex, u.centerHalf[1] = ey;
-            u.centerHalf[2] = size * aspect * 0.5f, u.centerHalf[3] = size * 0.5f;
-            u.rotation[0] = std::cos(angle), u.rotation[1] = std::sin(angle), u.rotation[2] = flip ? 1.0f : 0.0f;
-            u.rotation[3] = screenAspect;
+            const f32 elementAlpha = alpha * edge;
+            if (elementAlpha < kMinElementAlpha) continue;
+            FlareElementUniforms uniforms{};
+            uniforms.centerHalf[0] = elementX;
+            uniforms.centerHalf[1] = elementY;
+            uniforms.centerHalf[2] = size * aspect * 0.5f;
+            uniforms.centerHalf[3] = size * 0.5f;
+            uniforms.rotation[0] = std::cos(angle);
+            uniforms.rotation[1] = std::sin(angle);
+            uniforms.rotation[2] = flip ? 1.0f : 0.0f;
+            uniforms.rotation[3] = screenAspect;
 
             // 0.25 because the lens buffer is merged in packed RGB10A2 units like the bloom
-            const f32 k = el.intensity * 0.25f / 255.0f;
-            u.color[0] = f32(el.color & 0xFF) * k;
-            u.color[1] = f32((el.color >> 8) & 0xFF) * k;
-            u.color[2] = f32((el.color >> 16) & 0xFF) * k;
-            u.color[3] = a;
-            if (g.dirts[i]) {
-                u.dirt[0] = 1;
-                u.dirt[1] = options.restoreLensDirt ? 1.0f : 0.0f;
-                u.dirt[2] = kLensDirtRestore * options.lensDirtStrength;
+            const f32 colourScale = element.intensity * kLensBufferScale / kColourByteRange;
+            uniforms.color[0] = f32(element.color & kColourByteMask) * colourScale;
+            uniforms.color[1] = f32((element.color >> kGreenShift) & kColourByteMask) * colourScale;
+            uniforms.color[2] = f32((element.color >> kBlueShift) & kColourByteMask) * colourScale;
+            uniforms.color[3] = elementAlpha;
+            if (placed.dirts[i]) {
+                uniforms.dirt[0] = 1;
+                uniforms.dirt[1] = options.restoreLensDirt ? 1.0f : 0.0f;
+                uniforms.dirt[2] = kLensDirtRestore * options.lensDirtStrength;
             }
 
-            u.flare = u32(fi);
-            [e setVertexBytes:&u length:sizeof(u) atIndex:2];
-            [e setFragmentBytes:&u length:sizeof(u) atIndex:2];
-            state.fragmentTexture(g.sprites[i], 1);
-            state.fragmentTexture(g.dirts[i] ? g.dirts[i] : white, 2);
-            [e drawPrimitives:MTLPrimitiveTypeTriangleStrip vertexStart:0 vertexCount:4];
+            uniforms.flare = u32(flareIndex);
+            [encoder setVertexBytes:&uniforms length:sizeof(uniforms) atIndex:kDrawUniformsSlot];
+            [encoder setFragmentBytes:&uniforms length:sizeof(uniforms) atIndex:kDrawUniformsSlot];
+            state.fragmentTexture(placed.sprites[i], kFlareSpriteTextureSlot);
+            state.fragmentTexture(placed.dirts[i] ? placed.dirts[i] : white, kFlareDirtTextureSlot);
+            [encoder drawPrimitives:MTLPrimitiveTypeTriangleStrip vertexStart:0 vertexCount:4];
             drawn++;
         }
     }
 
-    [e endEncoding];
+    [encoder endEncoding];
     return drawn > 0;
 }
 
@@ -385,84 +502,87 @@ bool Renderer::Impl::encodeLensFlares(id<MTLCommandBuffer> cb, const FrameUnifor
 // (0x5A8540). The list isn't sorted (0x4A9C40 sorts other lists). Settings flag 8 (half size,
 // without the depth buffer, read bilinear) isn't done: no shipped settings use it. Returns
 // whether the list had anything.
-bool Renderer::Impl::encodeRefraction(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const Frustum& frustum,
-                                      const std::vector<DrawItem>& meshItems,
+bool Renderer::Impl::encodeRefraction(id<MTLCommandBuffer> commandBuffer, const FrameUniforms& frameUniforms,
+                                      const Frustum& frustum, const std::vector<DrawItem>& meshItems,
                                       const std::vector<ParticleDraw>& particleDraws, id<MTLBuffer> particleVertices,
                                       FrameStats& stats) {
     std::vector<const DrawItem*> items;
-    const std::vector<DrawItem>* lists[2] = {&refractionItems, &meshItems};
-    for (const std::vector<DrawItem>* list : lists)
-        for (const DrawItem& d : *list)
-            if (visible(frustum, d)) items.push_back(&d);
+    const std::vector<DrawItem>* lists[] = {&refractionItems, &meshItems};
+    for (const std::vector<DrawItem>* list : lists) {
+        for (const DrawItem& draw : *list) {
+            if (visible(frustum, draw)) items.push_back(&draw);
+        }
+    }
+
     const bool particles = !particleDraws.empty() && !debug.noParticles;
     if (items.empty() && !particles) return false;
 
     // The post chain reads the G-buffer's depth (GBufferZRead), which these writes don't reach
     if (postDepth == depthRT) {
-        id<MTLBlitCommandEncoder> be = beginBlit(cb, "refraction: opaque depth copy");
-        [be copyFromTexture:depthRT toTexture:sceneDepthRT];
-        [be endEncoding];
+        id<MTLBlitCommandEncoder> blitEncoder = beginBlit(commandBuffer, "refraction: opaque depth copy");
+        [blitEncoder copyFromTexture:depthRT toTexture:sceneDepthRT];
+        [blitEncoder endEncoding];
         postDepth = sceneDepthRT;
     }
 
-    MTLRenderPassDescriptor* rp = [MTLRenderPassDescriptor renderPassDescriptor];
-    rp.colorAttachments[0].texture = perturbationRT;
-    rp.colorAttachments[0].loadAction = MTLLoadActionClear;
-    rp.colorAttachments[0].clearColor = MTLClearColorMake(127.0 / 255.0, 127.0 / 255.0, 0, 0);
-    rp.colorAttachments[0].storeAction = MTLStoreActionStore;
-    rp.depthAttachment.texture = depthRT;
-    rp.depthAttachment.loadAction = MTLLoadActionLoad;
-    rp.depthAttachment.storeAction = MTLStoreActionStore;
-    id<MTLRenderCommandEncoder> enc = beginPass(cb, rp, "refraction perturbation");
-    [enc setDepthStencilState:depthLessEqualWrite];
-    [enc setVertexBytes:&fu length:sizeof(fu) atIndex:1];
-    [enc setFragmentSamplerState:sampler atIndex:0];
+    MTLRenderPassDescriptor* passDescriptor = [MTLRenderPassDescriptor renderPassDescriptor];
+    passDescriptor.colorAttachments[0].texture = perturbationRT;
+    passDescriptor.colorAttachments[0].loadAction = MTLLoadActionClear;
+    passDescriptor.colorAttachments[0].clearColor = MTLClearColorMake(kNeutralPerturbation, kNeutralPerturbation, 0, 0);
+    passDescriptor.colorAttachments[0].storeAction = MTLStoreActionStore;
+    passDescriptor.depthAttachment.texture = depthRT;
+    passDescriptor.depthAttachment.loadAction = MTLLoadActionLoad;
+    passDescriptor.depthAttachment.storeAction = MTLStoreActionStore;
+    id<MTLRenderCommandEncoder> encoder = beginPass(commandBuffer, passDescriptor, "refraction perturbation");
+    [encoder setDepthStencilState:depthLessEqualWrite];
+    [encoder setVertexBytes:&frameUniforms length:sizeof(frameUniforms) atIndex:kFrameUniformsSlot];
+    [encoder setFragmentSamplerState:sampler atIndex:0];
 
     // VS_UVConst (0x4D4020, the UV clock), VS_RefElement (0x4F4FD0, once a frame), PS_RefElement
-    auto bind = [&](const RefractionMaterial& m, const f32 model[16], bool vertexColours) {
-        RefractionUniforms u{};
-        std::copy(model, model + 16, u.model);
-        worldViewProj(model, u.modelViewProj);
+    auto bind = [&](const RefractionMaterial& material, const f32 model[16], bool vertexColours) {
+        RefractionUniforms uniforms{};
+        std::copy(model, model + 16, uniforms.model);
+        worldViewProj(model, uniforms.modelViewProj);
         for (int k = 0; k < 2; k++) {
             f32 rows[8];
-            LyN::K3D::uvMatrix(m.uv[k], uvClock, rows);
-            std::copy(rows, rows + 4, u.uvMat[2 * k]);
-            std::copy(rows + 4, rows + 8, u.uvMat[2 * k + 1]);
+            LyN::K3D::uvMatrix(material.uv[k], uvClock, rows);
+            std::copy(rows, rows + 4, uniforms.uvMat[2 * k]);
+            std::copy(rows + 4, rows + 8, uniforms.uvMat[2 * k + 1]);
         }
 
-        if (m.features & Refr::kAnimatedTexture) {
-            u.atlas[0] = m.columns;
-            u.atlas[1] = 1.0f / m.columns;
-            u.atlas[3] = m.speed * globalTime;
+        if (material.features & Refr::kAnimatedTexture) {
+            uniforms.atlas[0] = material.columns;
+            uniforms.atlas[1] = 1.0f / material.columns;
+            uniforms.atlas[3] = material.speed * globalTime;
         }
 
-        u.bumpParams[0] = m.intensity;
-        u.features[0] = m.features;
-        u.features[1] = vertexColours ? 1 : 0;  // USE_RLI1
-        [enc setVertexBytes:&u length:sizeof(u) atIndex:2];
-        [enc setFragmentBytes:&u length:sizeof(u) atIndex:2];
-        [enc setFragmentTexture:m.bump atIndex:0];
-        [enc setFragmentTexture:m.mask atIndex:1];
+        uniforms.bumpParams[0] = material.intensity;
+        uniforms.features[0] = material.features;
+        uniforms.features[1] = vertexColours ? 1 : 0;  // USE_RLI1
+        [encoder setVertexBytes:&uniforms length:sizeof(uniforms) atIndex:kDrawUniformsSlot];
+        [encoder setFragmentBytes:&uniforms length:sizeof(uniforms) atIndex:kDrawUniformsSlot];
+        [encoder setFragmentTexture:material.bump atIndex:0];
+        [encoder setFragmentTexture:material.mask atIndex:1];
     };
 
     if (!items.empty()) {
-        [enc setRenderPipelineState:refractionPass];
-        for (const DrawItem* d : items) {
-            bind(*d->material->refraction, d->uniforms.model, (d->uniforms.features2[0] & 1) != 0);
-            drawIndexed(enc, *d, stats);
+        [encoder setRenderPipelineState:refractionPass];
+        for (const DrawItem* draw : items) {
+            bind(*draw->material->refraction, draw->uniforms.model, (draw->uniforms.features2[0] & 1) != 0);
+            drawIndexed(encoder, *draw, stats);
         }
     }
 
     if (particles) {  // world-space quads with vertex colours
-        [enc setRenderPipelineState:refractionParticlePass];
+        [encoder setRenderPipelineState:refractionParticlePass];
         const Gear::Mat4 identity = Gear::Mat4::identity();
-        for (const ParticleDraw& p : particleDraws) {
-            bind(*p.material->refraction, identity.m, true);
-            drawParticles(enc, p, particleVertices, stats);
+        for (const ParticleDraw& particleDraw : particleDraws) {
+            bind(*particleDraw.material->refraction, identity.m, true);
+            drawParticles(encoder, particleDraw, particleVertices, stats);
         }
     }
 
-    [enc endEncoding];
+    [encoder endEncoding];
     return true;
 }
 

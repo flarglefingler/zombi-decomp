@@ -3,18 +3,68 @@
 #include <SDL3/SDL_keyboard.h>
 #include <cstdlib>
 
-#include "Gear/Logging/Log.h"
 #include "Gear/Logging/DebugSwitches.h"
+#include "Gear/Logging/Log.h"
 
-// SdlInput (source): see the parts below.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   keyboard.cpp                       windowsKey, setKey
-//   gamepad.cpp                        Gamepads
+// SdlInput (source): SDL3's keyboard and pads, portable to every OS SDL runs on. windowsKey and setKey turn SDL's
+// scancodes into the Windows virtual keys the game's key table uses (Input::vk) and the lowercase characters of
+// Input::keys; Gamepads opens SDL's pads as XInput's four user indices and reads each into the XINPUT_GAMEPAD that
+// ZOMBI.exe's pad device polls (XInputGetState, 0x5677A0). MouseDiag (ZD_MOUSE_LOG) is all in the header.
+// Was: keyboard.cpp (windowsKey, setKey), gamepad.cpp (Gamepads).
+// Specified by docs/engine.md (Play mode) and docs/player.md (The pad).
 
 namespace Host::Platform::Sdl {
 
 namespace {
+
+// The Windows virtual-key codes (winuser.h VK_*) the game's key table uses (Input::vk), by their Windows names
+constexpr u8 kVkBackspace = 0x08;
+constexpr u8 kVkTab = 0x09;
+constexpr u8 kVkReturn = 0x0D;
+constexpr u8 kVkShift = 0x10;        // the generic code: follows kVkLShift and kVkRShift
+constexpr u8 kVkControl = 0x11;      // the generic code: follows kVkLControl and kVkRControl
+constexpr u8 kVkMenu = 0x12;         // the generic code (Alt): follows kVkLMenu and kVkRMenu
+constexpr u8 kVkCapital = 0x14;      // Caps Lock
+constexpr u8 kVkEscape = 0x1B;
+constexpr u8 kVkSpace = 0x20;
+constexpr u8 kVkPrior = 0x21;        // Page Up
+constexpr u8 kVkNext = 0x22;         // Page Down
+constexpr u8 kVkEnd = 0x23;
+constexpr u8 kVkHome = 0x24;
+constexpr u8 kVkLeft = 0x25;
+constexpr u8 kVkUp = 0x26;
+constexpr u8 kVkRight = 0x27;
+constexpr u8 kVkDown = 0x28;
+constexpr u8 kVkInsert = 0x2D;
+constexpr u8 kVkDelete = 0x2E;
+constexpr u8 kVkLWin = 0x5B;
+constexpr u8 kVkRWin = 0x5C;
+constexpr u8 kVkNumpad0 = 0x60;
+constexpr u8 kVkNumpad1 = 0x61;      // kVkNumpad1 to 9 follow
+constexpr u8 kVkMultiply = 0x6A;
+constexpr u8 kVkAdd = 0x6B;
+constexpr u8 kVkSubtract = 0x6D;
+constexpr u8 kVkDecimal = 0x6E;
+constexpr u8 kVkDivide = 0x6F;
+constexpr u8 kVkF1 = 0x70;           // kVkF1 to F12 follow
+constexpr u8 kVkNumberLock = 0x90;
+constexpr u8 kVkLShift = 0xA0;
+constexpr u8 kVkRShift = 0xA1;
+constexpr u8 kVkLControl = 0xA2;
+constexpr u8 kVkRControl = 0xA3;
+constexpr u8 kVkLMenu = 0xA4;
+constexpr u8 kVkRMenu = 0xA5;
+constexpr u8 kVkOem1 = 0xBA;         // ; :
+constexpr u8 kVkOemPlus = 0xBB;      // = +
+constexpr u8 kVkOemComma = 0xBC;
+constexpr u8 kVkOemMinus = 0xBD;
+constexpr u8 kVkOemPeriod = 0xBE;
+constexpr u8 kVkOem2 = 0xBF;         // / ?
+constexpr u8 kVkOem3 = 0xC0;         // ` ~
+constexpr u8 kVkOem4 = 0xDB;         // [ {
+constexpr u8 kVkOem5 = 0xDC;         // \ |
+constexpr u8 kVkOem6 = 0xDD;         // ] }
+constexpr u8 kVkOem7 = 0xDE;         // ' "
 
 // The key's character with no modifier held, on the current layout ('a' for the A key on QWERTY),
 // as SDL's key events give it (a layout without Latin letters gives QWERTY's, so Cmd+V and W/A/S/D
@@ -27,98 +77,98 @@ u8 windowsKey(SDL_Scancode code) {
     // By position, as the macOS key codes (Carbon kVK_*) were mapped before SDL: the same keys
     if (code >= SDL_SCANCODE_A && code <= SDL_SCANCODE_Z) return u8('A' + (code - SDL_SCANCODE_A));
     if (code >= SDL_SCANCODE_1 && code <= SDL_SCANCODE_9) return u8('1' + (code - SDL_SCANCODE_1));
-    if (code >= SDL_SCANCODE_F1 && code <= SDL_SCANCODE_F12) return u8(0x70 + (code - SDL_SCANCODE_F1));
-    if (code >= SDL_SCANCODE_KP_1 && code <= SDL_SCANCODE_KP_9) return u8(0x61 + (code - SDL_SCANCODE_KP_1));
+    if (code >= SDL_SCANCODE_F1 && code <= SDL_SCANCODE_F12) return u8(kVkF1 + (code - SDL_SCANCODE_F1));
+    if (code >= SDL_SCANCODE_KP_1 && code <= SDL_SCANCODE_KP_9) return u8(kVkNumpad1 + (code - SDL_SCANCODE_KP_1));
 
     switch (code) {
         case SDL_SCANCODE_0:
             return '0';
         case SDL_SCANCODE_RETURN:
-            return 0x0D;
+            return kVkReturn;
         case SDL_SCANCODE_TAB:
-            return 0x09;
+            return kVkTab;
         case SDL_SCANCODE_SPACE:
-            return 0x20;
+            return kVkSpace;
         case SDL_SCANCODE_BACKSPACE:
-            return 0x08;
+            return kVkBackspace;
         case SDL_SCANCODE_ESCAPE:
-            return 0x1B;
+            return kVkEscape;
         case SDL_SCANCODE_CAPSLOCK:
-            return 0x14;
+            return kVkCapital;
         case SDL_SCANCODE_LSHIFT:
-            return 0xA0;
+            return kVkLShift;
         case SDL_SCANCODE_RSHIFT:
-            return 0xA1;
+            return kVkRShift;
         case SDL_SCANCODE_LCTRL:
-            return 0xA2;
+            return kVkLControl;
         case SDL_SCANCODE_RCTRL:
-            return 0xA3;
+            return kVkRControl;
         case SDL_SCANCODE_LALT:
-            return 0xA4;
+            return kVkLMenu;
         case SDL_SCANCODE_RALT:
-            return 0xA5;      // option
+            return kVkRMenu;  // option
         case SDL_SCANCODE_LGUI:
-            return 0x5B;
+            return kVkLWin;
         case SDL_SCANCODE_RGUI:
-            return 0x5C;      // command
+            return kVkRWin;  // command
         case SDL_SCANCODE_LEFT:
-            return 0x25;
+            return kVkLeft;
         case SDL_SCANCODE_UP:
-            return 0x26;
+            return kVkUp;
         case SDL_SCANCODE_RIGHT:
-            return 0x27;
+            return kVkRight;
         case SDL_SCANCODE_DOWN:
-            return 0x28;
+            return kVkDown;
         case SDL_SCANCODE_INSERT:
-            return 0x2D;  // (Apple's Help key)
+            return kVkInsert;  // (Apple's Help key)
         case SDL_SCANCODE_DELETE:
-            return 0x2E;  // (forward delete)
+            return kVkDelete;  // (forward delete)
         case SDL_SCANCODE_HOME:
-            return 0x24;
+            return kVkHome;
         case SDL_SCANCODE_END:
-            return 0x23;
+            return kVkEnd;
         case SDL_SCANCODE_PAGEUP:
-            return 0x21;
+            return kVkPrior;
         case SDL_SCANCODE_PAGEDOWN:
-            return 0x22;
+            return kVkNext;
         case SDL_SCANCODE_KP_0:
-            return 0x60;
+            return kVkNumpad0;
         case SDL_SCANCODE_KP_MULTIPLY:
-            return 0x6A;
+            return kVkMultiply;
         case SDL_SCANCODE_KP_PLUS:
-            return 0x6B;
+            return kVkAdd;
         case SDL_SCANCODE_KP_MINUS:
-            return 0x6D;
+            return kVkSubtract;
         case SDL_SCANCODE_KP_PERIOD:
-            return 0x6E;
+            return kVkDecimal;
         case SDL_SCANCODE_KP_DIVIDE:
-            return 0x6F;
+            return kVkDivide;
         case SDL_SCANCODE_KP_ENTER:
-            return 0x0D;
+            return kVkReturn;
         case SDL_SCANCODE_NUMLOCKCLEAR:
-            return 0x90;  // (the keypad's Clear)
+            return kVkNumberLock;  // (the keypad's Clear)
         case SDL_SCANCODE_SEMICOLON:
-            return 0xBA;
+            return kVkOem1;
         case SDL_SCANCODE_EQUALS:
-            return 0xBB;
+            return kVkOemPlus;
         case SDL_SCANCODE_COMMA:
-            return 0xBC;
+            return kVkOemComma;
         case SDL_SCANCODE_MINUS:
-            return 0xBD;
+            return kVkOemMinus;
         case SDL_SCANCODE_PERIOD:
-            return 0xBE;
+            return kVkOemPeriod;
         case SDL_SCANCODE_SLASH:
-            return 0xBF;
+            return kVkOem2;
         case SDL_SCANCODE_GRAVE:
-            return 0xC0;
+            return kVkOem3;
         case SDL_SCANCODE_LEFTBRACKET:
-            return 0xDB;
+            return kVkOem4;
         case SDL_SCANCODE_BACKSLASH:
-            return 0xDC;
+            return kVkOem5;
         case SDL_SCANCODE_RIGHTBRACKET:
-            return 0xDD;
+            return kVkOem6;
         case SDL_SCANCODE_APOSTROPHE:
-            return 0xDE;
+            return kVkOem7;
         default:
             return 0;
     }
@@ -129,12 +179,13 @@ void setKey(Input& input, const SDL_KeyboardEvent& key, bool down) {
     if (const u8 code = windowsKey(key.scancode)) vk[code] = down;
 
     // The generic codes follow their left and right keys
-    vk[0x10] = vk[0xA0] || vk[0xA1];
-    vk[0x11] = vk[0xA2] || vk[0xA3];
-    vk[0x12] = vk[0xA4] || vk[0xA5];
-    input.shift = vk[0x10];
-    const SDL_Keycode c = plainKey(key.scancode);
-    if (c > 0 && c < 128) input.keys[c] = down;  // (letters are lowercase)
+    vk[kVkShift] = vk[kVkLShift] || vk[kVkRShift];
+    vk[kVkControl] = vk[kVkLControl] || vk[kVkRControl];
+    vk[kVkMenu] = vk[kVkLMenu] || vk[kVkRMenu];
+    input.shift = vk[kVkShift];
+
+    const SDL_Keycode character = plainKey(key.scancode);
+    if (character > 0 && character < Input::kKeyCount) input.keys[character] = down;  // (letters are lowercase)
 }
 
 namespace {
@@ -180,17 +231,27 @@ constexpr ButtonBit kButtons[] = {
     {SDL_GAMEPAD_BUTTON_NORTH, kY},
 };
 
+// The ranges of SDL's axis values and XInput's trigger bytes
+constexpr i32 kSdlAxisMax = 32767;  // SDL's largest axis value (a trigger's 0..32767, a stick's -32768..32767)
+constexpr i32 kSdlAxisHalfRound = 16383;  // half of kSdlAxisMax rounded down: the rounding term of the trigger's scale
+constexpr i32 kXInputTriggerMax = 255;  // XInput's trigger is a byte
+constexpr Sint16 kSdlAxisMin = -32768;  // a stick's far end: its negation does not fit
+
 // [I] SDL's values back to XInput's ranges (docs/deviations.md T63). A trigger: SDL's XInput driver
 // sends t * 257 - 32768, which the gamepad mapping scales to 0..32767, so t is v * 255 / 32767
 // rounded. A stick's y is down in SDL: -y, its centre 0 (exact for the GameController framework's
 // pads, -y * 32767; one count off for the drivers that send ~y)
-u8 trigger(Sint16 v) { return v <= 0 ? 0 : u8((i32(v) * 255 + 16383) / 32767); }
-i16 thumbY(Sint16 v) { return i16(v == -32768 ? 32767 : -v); }
+u8 trigger(Sint16 value) {
+    return value <= 0 ? 0 : u8((i32(value) * kXInputTriggerMax + kSdlAxisHalfRound) / kSdlAxisMax);
+}
 
-bool same(const XInputPad& a, const XInputPad& b) {
-    return a.connected == b.connected && a.buttons == b.buttons && a.leftTrigger == b.leftTrigger &&
-           a.rightTrigger == b.rightTrigger && a.thumbLX == b.thumbLX && a.thumbLY == b.thumbLY &&
-           a.thumbRX == b.thumbRX && a.thumbRY == b.thumbRY;
+i16 thumbY(Sint16 value) { return i16(value == kSdlAxisMin ? kSdlAxisMax : -value); }
+
+bool same(const XInputPad& left, const XInputPad& right) {
+    return left.connected == right.connected && left.buttons == right.buttons &&
+           left.leftTrigger == right.leftTrigger && left.rightTrigger == right.rightTrigger &&
+           left.thumbLX == right.thumbLX && left.thumbLY == right.thumbLY && left.thumbRX == right.thumbRX &&
+           left.thumbRY == right.thumbRY;
 }
 
 }  // namespace
@@ -198,20 +259,24 @@ bool same(const XInputPad& a, const XInputPad& b) {
 Gamepads::Gamepads() : log_(Gear::switchGet("ZD_PAD_LOG") != nullptr) {}
 
 Gamepads::~Gamepads() {
-    for (SDL_Gamepad*& g : slots_)
-        if (g) SDL_CloseGamepad(g), g = nullptr;
+    for (SDL_Gamepad*& gamepad : slots_) {
+        if (gamepad) {
+            SDL_CloseGamepad(gamepad);
+            gamepad = nullptr;
+        }
+    }
 }
 
 void Gamepads::added(SDL_JoystickID id) {
-    for (SDL_Gamepad* g : slots_)
-        if (g && SDL_GetGamepadID(g) == id) return;
+    for (SDL_Gamepad* gamepad : slots_)
+        if (gamepad && SDL_GetGamepadID(gamepad) == id) return;
 
     // The user index: the pad's player index when it has a free one, else the first free (XInput
     // has four)
     i32 slot = SDL_GetGamepadPlayerIndexForID(id);
-    if (slot < 0 || slot >= 4 || slots_[slot]) {
+    if (slot < 0 || slot >= kXInputUserCount || slots_[slot]) {
         slot = -1;
-        for (i32 i = 0; i < 4 && slot < 0; i++)
+        for (i32 i = 0; i < kXInputUserCount && slot < 0; i++)
             if (!slots_[i]) slot = i;
     }
 
@@ -220,55 +285,58 @@ void Gamepads::added(SDL_JoystickID id) {
         return;
     }
 
-    SDL_Gamepad* g = SDL_OpenGamepad(id);
-    if (!g) {
+    SDL_Gamepad* gamepad = SDL_OpenGamepad(id);
+    if (!gamepad) {
         LOG_WARN("pad: %s", SDL_GetError());
         return;
     }
 
-    SDL_SetGamepadPlayerIndex(g, slot);
-    slots_[slot] = g;
-    LOG_INFO("pad %d: %s connected", slot, SDL_GetGamepadName(g));
+    SDL_SetGamepadPlayerIndex(gamepad, slot);
+    slots_[slot] = gamepad;
+    LOG_INFO("pad %d: %s connected", slot, SDL_GetGamepadName(gamepad));
 }
 
 void Gamepads::removed(SDL_JoystickID id) {
-    for (i32 i = 0; i < 4; i++) {
+    for (i32 i = 0; i < kXInputUserCount; i++) {
         if (!slots_[i] || SDL_GetGamepadID(slots_[i]) != id) continue;
+
         LOG_INFO("pad %d: %s disconnected", i, SDL_GetGamepadName(slots_[i]));
         SDL_CloseGamepad(slots_[i]);
         slots_[i] = nullptr;
     }
 }
 
-void Gamepads::read(XInputPad (&pads)[4]) {
-    for (i32 i = 0; i < 4; i++) {
-        XInputPad p;
-        if (SDL_Gamepad* g = slots_[i]) {
-            p.connected = true;
-            for (const ButtonBit& b : kButtons)
-                if (SDL_GetGamepadButton(g, b.button)) p.buttons |= b.bit;
-            p.leftTrigger = trigger(SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFT_TRIGGER));
-            p.rightTrigger = trigger(SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER));
-            p.thumbLX = SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFTX);
-            p.thumbLY = thumbY(SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFTY));
-            p.thumbRX = SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_RIGHTX);
-            p.thumbRY = thumbY(SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_RIGHTY));
+void Gamepads::read(XInputPad (&pads)[kXInputUserCount]) {
+    for (i32 i = 0; i < kXInputUserCount; i++) {
+        XInputPad pad;
+        if (SDL_Gamepad* gamepad = slots_[i]) {
+            pad.connected = true;
+            for (const ButtonBit& entry : kButtons)
+                if (SDL_GetGamepadButton(gamepad, entry.button)) pad.buttons |= entry.bit;
+
+            pad.leftTrigger = trigger(SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER));
+            pad.rightTrigger = trigger(SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER));
+            pad.thumbLX = SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_LEFTX);
+            pad.thumbLY = thumbY(SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_LEFTY));
+            pad.thumbRX = SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_RIGHTX);
+            pad.thumbRY = thumbY(SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_RIGHTY));
         }
 
         // XInput's packet number changes with the state (the exe's device reads a state only when
         // it does, 0x567340)
-        p.packet = same(p, last_[i]) ? last_[i].packet : last_[i].packet + 1;
-        if (log_ && p.packet != last_[i].packet)
+        pad.packet = same(pad, last_[i]) ? last_[i].packet : last_[i].packet + 1;
+        if (log_ && pad.packet != last_[i].packet)
             LOG_INFO("pad %d: %s packet %u buttons %04X triggers %u %u left %d,%d right %d,%d", i,
-                     p.connected ? "on" : "off", p.packet, p.buttons, p.leftTrigger, p.rightTrigger, p.thumbLX,
-                     p.thumbLY, p.thumbRX, p.thumbRY);
-        last_[i] = p;
-        pads[i] = p;
+                     pad.connected ? "on" : "off", pad.packet, pad.buttons, pad.leftTrigger, pad.rightTrigger,
+                     pad.thumbLX, pad.thumbLY, pad.thumbRX, pad.thumbRY);
+
+        last_[i] = pad;
+        pads[i] = pad;
     }
 }
 
 void Gamepads::rumble(i32 pad, u16 low, u16 high, u32 durationMs) {
-    if (pad < 0 || pad >= 4 || !slots_[pad]) return;
+    if (pad < 0 || pad >= kXInputUserCount || !slots_[pad]) return;
 
     // [I] SDL's timed motor pulse is the macOS equivalent of the PC's XInputSetState.
     if (log_) LOG_INFO("pad %d: rumble low %u high %u duration %u ms", pad, low, high, durationMs);
