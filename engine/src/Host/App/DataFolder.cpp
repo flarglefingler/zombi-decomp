@@ -1,12 +1,10 @@
 #include "App/DataFolder.h"
 
-#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 
-#include "Platform/Folders.h"
+#include "Platform/Platform.h"
 #include "Gear/Logging/Log.h"
-#include "Platform/FolderDialog.h"
 #include "Gear/Logging/DebugSwitches.h"
 
 namespace Host::App {
@@ -20,14 +18,12 @@ constexpr const char* kDeveloperData = "references/app_339230/depot_339231/Data"
 constexpr const char* kRememberedFile = "data_folder.txt";
 
 // The user's config folder:
-// ZD_CONFIG_DIR, else ~/Library/Application Support/zdecomp. Empty when there's no HOME.
+// ZD_CONFIG_DIR, else the OS's folder for the game's files (Platform::userDataDir; on macOS
+// ~/Library/Application Support/zdecomp). Empty when there's no HOME.
 std::filesystem::path configDir() {
     if (const char* override = Gear::switchGet("ZD_CONFIG_DIR")) return override;
 
-    const char* home = std::getenv("HOME");
-    if (!home) return {};
-
-    return std::filesystem::path(home) / "Library/Application Support/zdecomp";
+    return Host::Platform::userDataDir();
 }
 
 // A folder with at least one .bfz archive (big::Library reads every .bfz in it)
@@ -83,8 +79,8 @@ std::string findDataFolder(const std::string& given, DataPrompt prompt) {
     if (!given.empty()) return given;
 
     const std::filesystem::path candidates[] = {
-        resourcesDir() / "Data",
-        bundleParentDir() / "Data",
+        Host::Platform::resourcesDir() / "Data",
+        Host::Platform::bundleParentDir() / "Data",
         rememberedFolder(),
         kDeveloperData,
     };

@@ -1,5 +1,33 @@
 #pragma once
 
+#include <SDL3/SDL_events.h>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <SDL3/SDL_gamepad.h>
+
+#include "Platform/Platform.h"
+#include "Gear/Types.h"
+#include "Gear/Logging/DebugSwitches.h"
+
+// SdlInput (header): MouseSample, MouseDiag, Gamepads.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   keyboard.h                         windowsKey, setKey
+//   mouse_diag.h                       MouseSample, MouseDiag
+//   gamepad.h                          Gamepads
+
+namespace Host::Platform::Sdl {
+
+// The keyboard (docs/engine.md, Play mode): SDL's key events to the Windows virtual keys the
+// game's key table uses (Input::vk).
+// SDL's scancode (a key's position) to its Windows virtual key; 0 for none
+u8 windowsKey(SDL_Scancode code);
+
+// A key down or up into Input: its virtual key (a modifier also sets the generic code), its
+// character without modifiers in Input::keys, and Input::shift
+void setKey(Input& input, const SDL_KeyboardEvent& key, bool down);
+
 // ZD_MOUSE_LOG=1: the windowed host's mouse diagnostics (docs/engine.md, Debug environment variables;
 // docs/known-bugs.md, the pointer that stops answering). Off by default. It prints one stderr line
 // whenever the window's focus, the capture, SDL's relative mode or the buttons change, and a
@@ -13,15 +41,6 @@
 //   - a button is down while the window has no focus.
 // The gamecode's side (the touch, its zones, the mouse hold) is the viewer's own line
 // (Host/App/Viewer.cpp, mouseLog).
-#include <cmath>
-#include <cstdio>
-#include <cstdlib>
-
-#include "Gear/Types.h"
-#include "Gear/Logging/DebugSwitches.h"
-
-namespace Host::Platform::Sdl {
-
 struct MouseSample {
     bool focus = false;       // the window has the keyboard focus
     bool captured = false;    // the host holds the mouse (SDL's relative mode asked)
@@ -109,6 +128,32 @@ private:
     bool started_ = false, buttonStuck_ = false, unfocusedDown_ = false;
     u32 n_ = 0, disagree_ = 0, frozen_ = 0;
     f64 lastButtonEvent_ = 0;
+};
+
+// The pads (docs/player.md, The pad): SDL's gamepads as XInput's four user indices, each read
+// every frame into the XINPUT_GAMEPAD that ZOMBI.exe's pad device polls (XInputGetState, 0x5677A0).
+// What the exe does with it (its buttons, dead zones and trigger threshold) is the engine's.
+class Gamepads {
+public:
+    Gamepads();
+    ~Gamepads();
+    Gamepads(const Gamepads&) = delete;
+    Gamepads& operator=(const Gamepads&) = delete;
+
+    // SDL_EVENT_GAMEPAD_ADDED / _REMOVED (SDL sends ADDED for the pads already there at start)
+    void added(SDL_JoystickID id);
+    void removed(SDL_JoystickID id);
+
+    // This frame's state of each user index
+    void read(XInputPad (&pads)[4]);
+
+    // Gear's XInputSetState motors (0x567910), for the requested pulse duration.
+    void rumble(i32 pad, u16 low, u16 high, u32 durationMs);
+
+private:
+    SDL_Gamepad* slots_[4] = {};
+    XInputPad last_[4];  // the state last read (its packet number counts the changes)
+    bool log_ = false;   // ZD_PAD_LOG: each change of a pad's state
 };
 
 }  // namespace Host::Platform::Sdl

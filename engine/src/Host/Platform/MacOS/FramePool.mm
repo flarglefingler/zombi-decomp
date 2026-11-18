@@ -1,8 +1,8 @@
-#include "Platform/FramePool.h"
+#include "Platform/Platform.h"
 
 #import <Foundation/Foundation.h>
 
-namespace Host::Render {
+namespace Host::Platform {
 
 void inFramePool(const std::function<void()>& body) {
     @autoreleasepool {
@@ -10,4 +10,4 @@ void inFramePool(const std::function<void()>& body) {
     }
 }
 
-}  // namespace Host::Render
+}  // namespace Host::Platform

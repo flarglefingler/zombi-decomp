@@ -1,10 +1,12 @@
-#include "Platform/Folders.h"
+#include "Platform/Platform.h"
 
 #include <mach-o/dyld.h>
 
+#include <cstdlib>
+
 #include "Gear/Types.h"
 
-namespace Host::App {
+namespace Host::Platform {
 
 std::filesystem::path executableDir() {
     char buffer[4096];
@@ -25,4 +27,11 @@ std::filesystem::path bundleParentDir() {
     return bundle.parent_path();
 }
 
-}  // namespace Host::App
+std::filesystem::path userDataDir() {
+    const char* home = std::getenv("HOME");
+    if (!home) return {};
+
+    return std::filesystem::path(home) / "Library/Application Support/zdecomp";
+}
+
+}  // namespace Host::Platform

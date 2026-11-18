@@ -2,7 +2,7 @@
 // a render callback. The unit converts from our rate (48 kHz, SLib's mastering rate) to the
 // device's own rate and channel layout.
 
-#include "Platform/Audio.h"
+#include "Platform/Platform.h"
 
 #include <AudioToolbox/AudioToolbox.h>
 

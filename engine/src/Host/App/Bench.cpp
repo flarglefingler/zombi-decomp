@@ -1,4 +1,4 @@
-#include "App/bench_run.h"
+#include "App/Bench.h"
 
 #include <algorithm>
 #include <chrono>

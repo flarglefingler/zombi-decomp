@@ -2,7 +2,7 @@
 // frame drawn into the CAMetalLayer of SDL's Metal view. It stands in for the exe's window and
 // input layer; the game reads what it gathers through the engine's IO (LyN/Input).
 
-#include "Platform/App.h"
+#include "Platform/Platform.h"
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_metal.h>
@@ -15,9 +15,7 @@
 #include "Gear/Logging/Log.h"
 #include "Gear/Perf.h"
 #include "Input/Input.h"
-#include "Platform/Sdl/Gamepad.h"
-#include "Platform/Sdl/Keyboard.h"
-#include "Platform/Sdl/MouseDiag.h"
+#include "Platform/Sdl/SdlInput.h"
 #include "Render/Renderer.h"
 
 namespace {

@@ -1,4 +1,4 @@
-#include "App/bench_stats.h"
+#include "App/Bench.h"
 
 #include <cxxabi.h>
 #include <dlfcn.h>

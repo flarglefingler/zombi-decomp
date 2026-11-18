@@ -444,7 +444,7 @@ No crouch or jump binding. Esc is hard-coded; Tab is ignored while Shift is held
 
 ## The pad
 
-How ZOMBI PC reads an Xbox 360 pad. **Status:** SDL supplies the four XInput states (`Host/Platform/Sdl/Gamepad.cpp`); `io::PadInterface` applies the io interface's stick threshold (Gear's own dead zones are cleared when the pad registers) and Gear's button threshold, and the gamecode reads its Xbox action groups, movement, look and HUD glyph set through `Abi/Input.h`. The connected-pad/player-slot check remains [I] (deviations.md T64; [roadmap.md](roadmap.md), Phase 1b).
+How ZOMBI PC reads an Xbox 360 pad. **Status:** SDL supplies the four XInput states (`Host/Platform/Sdl/SdlInput.cpp`); `io::PadInterface` applies the io interface's stick threshold (Gear's own dead zones are cleared when the pad registers) and Gear's button threshold, and the gamecode reads its Xbox action groups, movement, look and HUD glyph set through `Abi/Input.h`. The connected-pad/player-slot check remains [I] (deviations.md T64; [roadmap.md](roadmap.md), Phase 1b).
 
 **The exe's XInput pad** [V] (Gear's input library, `gear/input/gamepad.h`):
 - `0x54F850` polls `XInputGetState` for the user indices 0–3 that have no pad and, for one that answers, makes an XInput pad (`0x567110`) and registers it with the input manager (`0x552D50`, `interactivedevicemanager.cpp`).

@@ -720,7 +720,7 @@ target_link_libraries(zd_render PUBLIC zd_engine)
 # The platform: SDL3's window, keyboard and gamepads (fetched at a pinned release,
 # src/Host/Platform/Sdl3.cmake); the window's frame, the audio output and the folders are the OS's.
 include(src/Host/Platform/Sdl3.cmake)
-add_library(zd_platform STATIC src/Host/Platform/Sdl/Keyboard.cpp src/Host/Platform/Sdl/Gamepad.cpp)
+add_library(zd_platform STATIC src/Host/Platform/Sdl/SdlInput.cpp)
 target_link_libraries(zd_platform PUBLIC zd_engine PRIVATE SDL3::SDL3-static)
 
 # The game: the ZOMBI program, its window and its headless mode (src/Host/App/App.cmake).

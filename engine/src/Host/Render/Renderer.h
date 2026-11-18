@@ -263,7 +263,7 @@ public:
     // be framebuffer-only) into a PNG at path once the command buffer completes.
     void captureOutput(void* commandBuffer, void* pass, const std::string& path);
 
-    // The benchmark runs (Host/App/bench_stats.h, tools/perf_bench.py). A frame as the window makes
+    // The benchmark runs (Host/App/Bench.h, tools/perf_bench.py). A frame as the window makes
     // one, into an offscreen target instead of a drawable: three in flight (the window's
     // maximumDrawableCount), so the CPU waits for the frame three back before it encodes, and no
     // present. `encode` receives the command buffer and the pass (the Viewer's render).

@@ -28,7 +28,7 @@ public:
     MTLBlitPassDescriptor* blitPass(const char* label);
     void endFrame(id<MTLCommandBuffer> cb, f64 cpuMs);
 
-    // Forgets the frames so far (the benchmark runs measure after their warm-up: Host/App/bench_run.h)
+    // Forgets the frames so far (the benchmark runs measure after their warm-up: Host/App/Bench.h)
     void reset();
 
 private:

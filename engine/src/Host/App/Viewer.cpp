@@ -92,16 +92,12 @@
 #include "K3D/WorldVisuals.h"
 #include "Resource/ResourceContainer.h"
 #include "World/WorldGroup.h"
-#include "Platform/App.h"
-#include "App/bench_run.h"
-#include "App/bench_stats.h"
+#include "Platform/Platform.h"
+#include "App/Bench.h"
 #include "App/MouseLog.h"
-#include "Platform/Audio.h"
-#include "Platform/FramePool.h"
 #include "Render/Renderer.h"
 #include "Sound/SoundWorld.h"
 #include "Sound/SLib/System/PropagationWorld.h"
-#include "Platform/Folders.h"
 #include "App/DataFolder.h"
 #include "App/Viewer.h"
 #include "Tools/Play/InputScript.h"
@@ -957,7 +953,7 @@ private:
 }  // namespace
 
 int viewerMain(int argc, char** argv, const char* windowTitle) {
-    // The benchmark runs' memory attribution (Host/App/bench_stats.h): the large blocks that stay, by call stack
+    // The benchmark runs' memory attribution (Host/App/Bench.h): the large blocks that stay, by call stack
     if (Gear::switchGet("ZD_BENCH_LARGE")) Host::App::Bench::startLargeTracking();
     Host::Overlay::StatusOverlay statusOverlay;  // ZD_OVERLAY: text over the frame, off without it
     Host::DebugFeatures::DebugFeatures debugFeatures;  // ZD_DEBUG: prints which features are on
@@ -1413,7 +1409,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         LyN::K3D::Assets bootAssets(library);
         LyN::K3D::Scene bootScene;
         void* bootDevice = Host::Platform::createMetalDevice();
-        Host::Render::Renderer bootRenderer(bootDevice, (Host::App::resourcesDir() / "shaders").string());
+        Host::Render::Renderer bootRenderer(bootDevice, (Host::Platform::resourcesDir() / "shaders").string());
 
         bootRenderer.setScene(bootScene, bootAssets);
         LyN::BootEnvironment::BootSequence startup(library);
@@ -1471,7 +1467,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
              scene.groupMembers, scene.groups, scene.hierarchyChildren, scene.helperMeshes);
 
     void* device = Host::Platform::createMetalDevice();
-    Host::Render::Renderer renderer(device, (Host::App::resourcesDir() / "shaders").string());
+    Host::Render::Renderer renderer(device, (Host::Platform::resourcesDir() / "shaders").string());
     renderer.setScene(scene, assets);
     if (!strTest.empty()) {
         const auto fontBytes = library.read(0xDB0110E3u);  // shipped FONTS.mat
@@ -2261,7 +2257,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
 
             // (the window's frame is an autorelease pool around its update and its render, Platform/MacOS/App.mm: what a
             // load's uploads autorelease goes at the end of the frame, not at the end of the run)
-            Host::Render::inFramePool([&] {
+            Host::Platform::inFramePool([&] {
                 for (const PlayLoad& l : playLoads)
                     if (frame == u32(std::lround(l.time / frontEndPlayDt))) {
                         u32 key = findByName(library, l.state, ".wog");

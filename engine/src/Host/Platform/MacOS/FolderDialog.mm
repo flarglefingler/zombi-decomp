@@ -1,4 +1,4 @@
-#include "Platform/FolderDialog.h"
+#include "Platform/Platform.h"
 
 #import <AppKit/AppKit.h>
 #include <SDL3/SDL.h>
