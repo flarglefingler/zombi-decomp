@@ -2,7 +2,7 @@
 # like the game (the logos, the start screen, the menu) with the developer console inside; with
 # --headless first it runs the player without a window, for the regression checks. Included once
 # from engine/CMakeLists.txt, after the host's libraries. The bundle:
-#   Contents/MacOS/ZOMBI           the executable (main.cpp, viewer.cpp, Tools/Play/player.cpp)
+#   Contents/MacOS/ZOMBI           the executable (main.cpp, viewer.cpp, Tools/Play/PlayerTool.cpp)
 #   Contents/Frameworks/           librabbids.dylib (the gamecode) and FFmpeg's three Bink dylibs
 #   Contents/Resources/shaders/    the shader libraries (CMakeLists.txt, Shaders)
 #   Contents/Resources/ZOMBI.icns  the icon, made from engine/assets/appIcon.png
@@ -29,7 +29,7 @@ add_executable(ZOMBI MACOSX_BUNDLE
   ${ZD_APP_SOURCES}/data_folder.cpp
   ${ZD_APP_SOURCES}/bench_stats.cpp
   ${ZD_APP_SOURCES}/bench_run.cpp
-  ${CMAKE_SOURCE_DIR}/src/Host/Tools/Play/player.cpp
+  ${ZD_HEADLESS_SOURCES}
   ${ZD_APP_ICON}
 )
 target_link_libraries(ZOMBI PRIVATE zd_render zd_platform zd_play)

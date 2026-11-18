@@ -1972,6 +1972,10 @@ engine/src/Host/Tools/Play/PlayerSessionTestSwitches.cpp,engine/src/Host/Tools/P
 engine/src/Host/Tools/Play/PlayerSessionFiles.h,engine/src/Host/Tools/Play/PlayerSessionFiles.h,move,,Host::Tools,"new in wave 6b: the play session's kits and level objects, its test switches and its file lookups, split out of PlayerSession.cpp"
 engine/src/Host/Tools/ScrVmCheck.cpp,engine/src/Host/Tools/ScrVmCheck.cpp,move,,Host::Tools,"new in wave 6b: the Scr tool's evaluator check (vmCheck), split out of Scr.cpp"
 engine/src/Host/Tools/ScrVmCheck.h,engine/src/Host/Tools/ScrVmCheck.h,move,,Host::Tools,"new in wave 6b: the Scr tool's evaluator check (vmCheck), split out of Scr.cpp"
+engine/src/Host/Tools/Play/HeadlessOptions.h,engine/src/Host/Tools/Play/HeadlessOptions.h,move,,Host::Tools,"new in wave 6b: the headless tool: the options (the variables of the old function) and their argument loop, and the run"
+engine/src/Host/Tools/Play/HeadlessOptions.cpp,engine/src/Host/Tools/Play/HeadlessOptions.cpp,move,,Host::Tools,"new in wave 6b: the headless tool: the options (the variables of the old function) and their argument loop, and the run"
+engine/src/Host/Tools/Play/HeadlessRun.h,engine/src/Host/Tools/Play/HeadlessRun.h,move,,Host::Tools,"new in wave 6b: the headless tool: the options (the variables of the old function) and their argument loop, and the run"
+engine/src/Host/Tools/Play/HeadlessRun.cpp,engine/src/Host/Tools/Play/HeadlessRun.cpp,move,,Host::Tools,"new in wave 6b: the headless tool: the options (the variables of the old function) and their argument loop, and the run"
 engine/src/LyN/K3D/VisibilityInspect.cpp,engine/src/LyN/K3D/VisibilityInspect.cpp,move,,LyN::K3D,new in wave 3 (the diagnostics layer)
 engine/src/LyN/Sound/SoundWorldInspect.cpp,engine/src/LyN/Sound/SoundWorldInspect.cpp,move,,LyN::Sound,new in wave 3 (the diagnostics layer)
 engine/src/Rabbids/Inspection/DoorInspection.cpp,engine/src/Rabbids/Inspection/DoorInspection.cpp,move,,Rabbids,new in wave 3 (the diagnostics layer)
