@@ -1,0 +1,151 @@
+#pragma once
+
+#include <filesystem>
+#include <functional>
+#include <memory>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "Abi/Input.h"
+#include "Gear/Types.h"
+
+// Platform (header): the list of what the host needs from an operating system, and the one header the rest of the host
+// includes for it. Each OS folder (Platform/MacOS/ today; Windows and Linux later) implements these functions, and
+// Platform/README.md says which file of the macOS folder implements which: the window and its frame loop
+// (createMetalDevice, run, quit, rumble, displayModes, displayPresentationSet), the audio output (AudioOutput), the
+// folder picker (chooseFolder), where the program and the user's files live (executableDir, resourcesDir,
+// bundleParentDir, userDataDir), the frame pool (inFramePool) and the window's backing scale (windowBackingScale).
+// The header is portable C++: no Cocoa and no Metal type (a GPU object crosses it as void*).
+// Was: app.h (Input, AppHandler), audio.h (AudioOutput), folder_dialog.h (chooseFolder), bundle.h (executableDir,
+// resourcesDir, bundleParentDir; Host::App before), frame_pool.h (inFramePool; Host::Render before).
+
+namespace Host::Platform {
+
+// Window + main loop. The implementation (Platform/MacOS/App.mm, with the keyboard and the gamepads of
+// Platform/Sdl/) is SDL3's window, events and gamepads with a Metal layer from SDL's Metal view;
+// everything above this layer is plain C++.
+
+// XInput's number of user indices (pads): the four every Input carries and every pad reader fills.
+constexpr i32 kXInputUserCount = 4;
+
+// A pad as XInput reports it: XInputGetState's XINPUT_GAMEPAD, which ZOMBI.exe's pad device reads
+// (0x5677A0) and turns into LyN's pad state (0x567340; docs/player.md, The pad). The platform
+// fills it from SDL's gamepad API.
+using XInputPad = io::XInputPad;
+
+struct Input {
+    static constexpr i32 kKeyCount = 128;           // the ASCII characters Input::keys is indexed by
+    static constexpr i32 kVirtualKeyCount = 256;    // the Windows virtual keys (a byte) Input::vk is indexed by
+
+    bool keys[kKeyCount] = {};  // indexed by lowercase ASCII ('w', 'a', ...); shift is separate
+    bool shift = false;
+    bool mouseDown = false;
+    f32 mouseDX = 0;  // pixels moved since last frame while the button is held
+    f32 mouseDY = 0;
+    f32 scroll = 0;  // wheel delta since last frame
+
+    // For the game, which reads keys by Windows virtual key (the platform maps its key codes;
+    // left and right modifiers set both their own code and the generic one).
+    bool vk[kVirtualKeyCount] = {};
+    u32 mouseButtons = 0;  // bit 0 left, 1 right, 2 middle, 3 and 4 the side buttons
+
+    // The mouse's movement since the last frame while it's captured (or dragged), unscaled by
+    // the window (x right, y down, like the game's IO_MouseMove).
+    f32 rawMouseX = 0;
+    f32 rawMouseY = 0;
+
+    // Window-relative pointer for the PC menu's io::Interface vt+0xB8.
+    f32 pointerX = 0;
+    f32 pointerY = 0;
+
+    // XInput's four user indices, read every frame by io::PadInterface.
+    XInputPad pads[kXInputUserCount];
+    bool windowActive = true;  // the game's key tests require the display to be the active window
+
+    bool key(char c) const { return keys[u8(c) & (kKeyCount - 1)]; }
+};
+
+class AppHandler {
+public:
+    virtual ~AppHandler() = default;
+    virtual void update(f32 dt, const Input& input) = 0;
+
+    // commandBuffer: id<MTLCommandBuffer>; pass: MTLRenderPassDescriptor* for the drawable.
+    virtual void render(void* commandBuffer, void* pass, u32 width, u32 height) = 0;
+
+    // Text shown in the window title (e.g. stats); empty keeps the title.
+    virtual const char* status() { return ""; }
+
+    // Esc: true when the app used it (e.g. to leave play mode); otherwise the window closes.
+    virtual bool escape() { return false; }
+
+    // Polled every frame: while true the mouse is captured (the cursor hidden and held still,
+    // Input::rawMouseX/Y report its movement). Released while the window hasn't the focus.
+    virtual bool wantsMouseCapture() { return false; }
+};
+
+void* createMetalDevice();  // id<MTLDevice>, retained for the process lifetime
+
+// Runs until the window closes (or quit()).
+int run(const char* title, u32 width, u32 height, void* device, AppHandler& handler);
+
+// Ends run() after the frame it's called in, as closing the window does.
+void quit();
+
+// The live XInput pad's two motors (0x567910). Called from the engine's io::Interface output.
+void rumble(i32 pad, u16 low, u16 high, u32 durationMs);
+
+// The PC display interface's adapter modes and window reset, implemented by
+// the live SDL window. Headless callers receive an empty mode list.
+std::vector<std::pair<u32, u32>> displayModes();
+void displayPresentationSet(u32 width, u32 height, bool fullscreen, bool vsync);
+
+// Audio output. The macOS implementation (Platform/MacOS/Audio.cpp) is a CoreAudio output unit
+// with a render callback; everything above this layer is plain C++.
+class AudioOutput {
+public:
+    // Called on the audio thread: fill `frames` interleaved stereo float32 frames.
+    using Render = std::function<void(f32* out, u32 frames)>;
+
+    // Opens the default output device and starts pulling from `render` at `sampleRate`
+    // (the system converts to the device's own rate). nullptr if there's no device.
+    static std::unique_ptr<AudioOutput> open(u32 sampleRate, Render render);
+    virtual ~AudioOutput() = default;
+};
+
+// A native folder picker, for the plain boot's first launch without a Data folder (App/DataFolder.h).
+// Shows macOS's open panel for one folder, with `message` above its list, before the window
+// opens (SDL's application is made first, so the window that follows belongs to the same one).
+// The chosen folder, or empty when the user cancels.
+std::string chooseFolder(const char* message);
+
+// Where ZOMBI.app keeps its parts (docs/engine.md, The ZOMBI app): the executable in
+// Contents/MacOS, the shader libraries and the cloned game Data in Contents/Resources, the
+// gamecode and FFmpeg libraries in Contents/Frameworks.
+// The folder of the running executable: ZOMBI.app/Contents/MacOS.
+std::filesystem::path executableDir();
+
+// The bundle's Contents/Resources.
+std::filesystem::path resourcesDir();
+
+// The folder ZOMBI.app sits in.
+std::filesystem::path bundleParentDir();
+
+// The user's folder for the game's own files, one lookup for the OS: on macOS ~/Library/Application
+// Support/zdecomp (the saves are in its saves/ folder, the config files in it). Empty when the
+// user has no home. The environment's ZD_CONFIG_DIR and ZD_SAVE_DIR override it where the files are
+// used (App/DataFolder.cpp; LyN/SaveGame).
+std::filesystem::path userDataDir();
+
+// The window's pixels to a point of text: the backing scale of the live window (2 on a Retina screen), 1
+// without one (an offscreen render).
+f32 windowBackingScale();
+
+// Runs `body` as the window's frame runs its update and its render: inside an autorelease pool
+// (Platform/MacOS/App.mm, frame()). What Metal's calls make and drop (a load's texture descriptors) goes at the
+// end of the body. The loop of ZOMBI's offscreen runs (--front-end-play, the benchmark, the regression renders)
+// has no window around it, so it asks for the pool here.
+void inFramePool(const std::function<void()>& body);
+
+}  // namespace Host::Platform

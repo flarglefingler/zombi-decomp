@@ -70,7 +70,7 @@ public:
     bool empty(f64 clock) { return retire(age(clock)) == 0; }
 
     // 0x548A90, the visual's draw, starts with retire(age(clock)): the renderer calls this for each
-    // pack it draws (Render/Metal/gpu_sprites.mm), so a pack out of view keeps its expired sprites
+    // pack it draws (Render/Metal/Particles.mm), so a pack out of view keeps its expired sprites
     // (and takes fewer new ones) until it's drawn or full() tests it
     void drawRetire(f64 clock) { retire(age(clock)); }
 
@@ -136,7 +136,7 @@ public:
     void advance(f32 dt) { clock_ += f64(dt); }
     f64 clock() const { return clock_; }
 
-    // The packs by material, for the draw (Render/Metal/gpu_sprites.mm), which drops each drawn
+    // The packs by material, for the draw (Render/Metal/Particles.mm), which drops each drawn
     // pack's expired sprites first (0x548A90 -> 0x4EBE20)
     const std::vector<std::unique_ptr<Group>>& groups() const { return groups_; }
 

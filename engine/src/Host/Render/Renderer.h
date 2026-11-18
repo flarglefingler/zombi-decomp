@@ -1,3 +1,9 @@
+// The renderer's public interface, which the host and the viewer call; the only backend is Metal (Render/Metal/).
+//
+// What a second backend implements: the GPU objects cross this header as void* (the device, the command
+// buffer, the render pass, the overlay's texture), and kColorFormat and kDepthFormat are MTLPixelFormat numbers
+// written as integers, so another backend gives its own. See engine/src/Host/Platform/README.md, section "What a
+// second renderer backend would have to implement".
 #pragma once
 
 #include <memory>
@@ -29,12 +35,12 @@ struct TextureProjector;
 class SpritePackManager;
 }  // namespace LyN::K3D
 
-// Renderer interface. The only backend is Metal (Render/Metal/Renderer.mm and the files next to
-// it); Objective-C types cross this header as void* so engine code stays plain C++.
 namespace LyN::Pilot {
 class NavMeshManager;
 }
 
+// Renderer interface. The only backend is Metal (Render/Metal/Renderer.mm and the files next to
+// it); Objective-C types cross this header as void* so engine code stays plain C++.
 namespace Host::Render {
 
 // Z-up free camera, matching the game's coordinate system.
@@ -60,32 +66,37 @@ struct FrameStats {
 
 // The renderer's debugging switches that it reads every frame (docs/engine.md, Debug environment
 // variables): filled from their ZD_* environment variables when the renderer is made, as before,
-// and changeable while it runs. The
-// defaults draw the game's frame. The switches read when the level loads stay environment
-// variables.
+// and changeable while it runs. The defaults draw the game's frame. The switches read when the level
+// loads stay environment variables.
 struct DebugSettings {
-    u32 debugView = 0;           // ZD_DEBUG_VIEW: 1 precomputed only, 2 lights only, 3 albedo, 4 normals, 7 flares,
-                                 // 8 lights per tile, 9 smog, 10 refraction perturbation
-    f32 sectionCut = 1e30f;      // ZD_SECTION_Z: drop geometry above this height
-    bool toneMap = false;        // ZD_TONEMAP: the old Reinhard stand-in; the PC build never draws hdr_Rendering.fx
-    bool noBloom = false;        // ZD_NO_BLOOM
-    bool noSfx = false;          // ZD_NO_SFX=1 skips the forward SplashRabbids draws
-    bool noParticles = false;    // ZD_NO_PARTICLES=1 skips the particle draws
-    bool noRefraction = false;   // ZD_NO_REFRACTION=1 skips the refraction post effect
-    bool noRemanence = false;    // ZD_NO_REMANENCE=1 skips the remanence post effect
+    u32 debugView = 0;  // ZD_DEBUG_VIEW: 1 precomputed only, 2 lights only, 3 albedo, 4 normals, 7 flares,
+                        // 8 lights per tile, 9 smog, 10 refraction perturbation
+    f32 sectionCut = 1e30f;  // ZD_SECTION_Z: drop geometry above this height
+    bool toneMap = false;  // ZD_TONEMAP: the old Reinhard stand-in; the PC build never draws hdr_Rendering.fx
+
+    // What is left out of the frame
+    bool noBloom = false;  // ZD_NO_BLOOM
+    bool noSfx = false;  // ZD_NO_SFX=1 skips the forward SplashRabbids draws
+    bool noParticles = false;  // ZD_NO_PARTICLES=1 skips the particle draws
+    bool noRefraction = false;  // ZD_NO_REFRACTION=1 skips the refraction post effect
+    bool noRemanence = false;  // ZD_NO_REMANENCE=1 skips the remanence post effect
 
     // ZD_NO_VIGNETTE_BLEND=1 draws the vignette with its new texture alone (before the cross-fade was mirrored)
     bool noVignetteBlend = false;
-    bool lightCulling = true;    // ZD_NO_LIGHT_CULL=1 clears it: every light on every pixel
+
+    // Culling and visibility (true is the game's behaviour)
+    bool lightCulling = true;  // ZD_NO_LIGHT_CULL=1 clears it: every light on every pixel
     bool frustumCulling = true;  // ZD_NO_FRUSTUM_CULL=1 clears it: everything drawn
-    bool sectors = true;         // ZD_NO_SECTORS=1 clears it: no sector visibility
-    bool occluders = true;       // ZD_NO_OCCLUDERS=1 clears it: the sectors' occluders hide nothing
-    bool viewDistances = true;   // ZD_NO_VIEW_DISTANCE=1 clears it: the items' own view distances aren't applied
-    bool logSectors = false;     // ZD_LOG_SECTORS: the camera's sectors and what it sees, when they change
+    bool sectors = true;  // ZD_NO_SECTORS=1 clears it: no sector visibility
+    bool occluders = true;  // ZD_NO_OCCLUDERS=1 clears it: the sectors' occluders hide nothing
+    bool viewDistances = true;  // ZD_NO_VIEW_DISTANCE=1 clears it: the items' own view distances aren't applied
+
+    // Logging, then the debug draws
+    bool logSectors = false;  // ZD_LOG_SECTORS: the camera's sectors and what it sees, when they change
 
     // ZD_LOG_FLARE_VOLUMES: a flare its oriented volume and the world box decide differently
     bool logFlareVolumes = false;
-    std::string logItems;        // ZD_LOG_ITEMS: "1" every run-time item, or those whose object's name contains it
+    std::string logItems;  // ZD_LOG_ITEMS: "1" every run-time item, or those whose object's name contains it
     f32 smogScale = 1;  // ZD_SMOG_SCALE: PS_Smog3D.f4_Params.y, which the game never sets (known-bugs.md #14)
     u32 collision = 0;  // ZD_SHOW_COLLISION: the collision objects (setCollision's), 1 depth-tested, 2 through
     bool navMesh = false;  // ZD_SHOW_NAVMESH=<layer> sets it and navLayer: the navmeshes (setNavMesh's)
@@ -198,7 +209,7 @@ public:
 
     // The world's GPU sprite packs (wor::Objects::spritePacks: the shape sprite generators' rain
     // splashes), drawn in the transparency list; a drawn pack's expired sprites are dropped as the
-    // pack's draw does (Render/Metal/gpu_sprites.mm). It must outlive the renderer's use; null: none.
+    // pack's draw does (Render/Metal/Particles.mm). It must outlive the renderer's use; null: none.
     void setSpritePacks(LyN::K3D::SpritePackManager* packs);
     void setEventVideoFrames(const std::vector<LyN::Events::EventVideoFrame>& frames);
 
@@ -208,7 +219,7 @@ public:
 
     // The texture projectors (k3d::TextureProjectorManager::projectors: the impacts' marks and the
     // blood the gamecode projects): from the next frame on, painted into the G-buffer after the
-    // CrackDirt decals (Render/Metal/texture_projection.mm; docs/gameplay/gore.md 6.3)
+    // CrackDirt decals (Render/Metal/Projectors.mm; docs/gameplay/gore.md 6.3)
     void setTextureProjectors(const std::vector<LyN::K3D::TextureProjector>& projectors);
 
     // The level objects the engine's world runs (wor::Objects::placements: the doors), after the
@@ -263,7 +274,7 @@ public:
     // be framebuffer-only) into a PNG at path once the command buffer completes.
     void captureOutput(void* commandBuffer, void* pass, const std::string& path);
 
-    // The benchmark runs (Host/App/bench_stats.h, tools/perf_bench.py). A frame as the window makes
+    // The benchmark runs (Host/App/Bench.h, tools/perf_bench.py). A frame as the window makes
     // one, into an offscreen target instead of a drawable: three in flight (the window's
     // maximumDrawableCount), so the CPU waits for the frame three back before it encodes, and no
     // present. `encode` receives the command buffer and the pass (the Viewer's render).
@@ -310,6 +321,7 @@ public:
 
     ResourceStats resourceStats() const;
 
+    // The pixel formats, as MTLPixelFormat numbers (see the note at the top of this file)
     static constexpr u32 kColorFormat = 80;  // MTLPixelFormatBGRA8Unorm
     static constexpr u32 kDepthFormat = 252;  // MTLPixelFormatDepth32Float, for the renderer's own targets
 

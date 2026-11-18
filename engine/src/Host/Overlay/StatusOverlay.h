@@ -66,6 +66,8 @@ public:
 private:
     void refreshZombies();
     void draw(void* commandBuffer, void* texture, u32 width, u32 height);
+
+    // State: whether ZD_OVERLAY asked for it, what the lines read, the frame rate and the zombie line
     bool on_ = false;
     Source source_;
     std::string level_;

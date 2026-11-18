@@ -14,13 +14,13 @@
 //
 // A frame is the renderer's encode call (Impl::shFrameStamp). A buffer is valid for that frame only:
 // the draw lists that hold one (a DrawItem's palette) are rebuilt every frame.
+//
+// Implemented in FrameBuffers.mm; the renderer owns one (Renderer::Impl) and FirePass takes it by reference.
 
 #import <Metal/Metal.h>
 
-#include <map>
+#include <cstddef>
 #include <memory>
-#include <mutex>
-#include <vector>
 
 #include "Gear/Types.h"
 
@@ -49,7 +49,8 @@ private:
 
     std::shared_ptr<Shared> shared_;
     std::shared_ptr<Frame> frame_;  // the frame buffers are being taken for
-    u64 made_ = 0, reused_ = 0;
+    u64 made_ = 0;
+    u64 reused_ = 0;
 };
 
 }  // namespace Host::Render

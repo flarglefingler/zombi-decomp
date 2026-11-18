@@ -40,83 +40,83 @@ engine/src/gear/random.cpp,engine/src/Gear/Math/Random.cpp,move,,Gear,
 engine/src/gear/random.h,engine/src/Gear/Math/Random.h,move,,Gear,
 engine/src/gear/thread_qos.h,engine/src/Gear/Types.h,merge-into,Types,Gear,merge 4/4; file=ThreadQos.h
 engine/src/gear/types.h,engine/src/Gear/Types.h,move,,Gear,
-engine/src/host/app/Info.plist.in,engine/src/Host/App/Info.plist.in,move,,Host::App,build file: moves with its folder; CMake lists are rewritten by the mover
-engine/src/host/app/app_icon.cmake,engine/src/Host/App/App.cmake,merge-into,App/App,Host::App,merge 1/3; file=app_icon.cmake; build file: moves with its folder; CMake lists are rewritten by the mover
-engine/src/host/app/bench_run.cpp,engine/src/Host/App/Bench.cpp,merge-into,App/Bench,Host::App,merge 1/2
-engine/src/host/app/bench_run.h,engine/src/Host/App/Bench.h,merge-into,App/Bench,Host::App,merge 1/2
-engine/src/host/app/bench_stats.cpp,engine/src/Host/App/Bench.cpp,merge-into,App/Bench,Host::App,merge 2/2
-engine/src/host/app/bench_stats.h,engine/src/Host/App/Bench.h,merge-into,App/Bench,Host::App,merge 2/2
-engine/src/host/app/bundle.cpp,engine/src/Host/App/Main.cpp,merge-into,App/Main,Host::App,merge 4/4
-engine/src/host/app/bundle.h,engine/src/Host/App/Main.h,merge-into,App/Main,Host::App,merge 4/4
-engine/src/host/app/clone_data.cmake,engine/src/Host/App/App.cmake,merge-into,App/App,Host::App,merge 2/3; file=clone_data.cmake; build file: moves with its folder; CMake lists are rewritten by the mover
-engine/src/host/app/data_folder.cpp,engine/src/Host/App/Main.cpp,merge-into,App/Main,Host::App,merge 3/4
-engine/src/host/app/data_folder.h,engine/src/Host/App/Main.h,merge-into,App/Main,Host::App,merge 3/4
+engine/src/host/app/Info.plist.in,engine/src/Host/Platform/MacOS/Info.plist.in,move,,Host::Platform,wave 6a: the .app bundle is macOS packaging: it goes with the OS folder
+engine/src/host/app/app_icon.cmake,engine/src/Host/Platform/MacOS/AppIcon.cmake,move,,Host::Platform,wave 6a: a cmake -P script that runs sips and iconutil (macOS); it is not merged with the others
+engine/src/host/app/bench_run.cpp,engine/src/Host/App/Bench.cpp,move,,Host::App,wave 6a: the run; the process measurements are OS code
+engine/src/host/app/bench_run.h,engine/src/Host/App/Bench.h,move,,Host::App,merged in wave 4 (merge 2/2)
+engine/src/host/app/bench_stats.cpp,engine/src/Host/Platform/MacOS/BenchStats.cpp,move,,Host::App::Bench,"wave 6a: mach, libproc and libmalloc: the macOS side of the benchmark measurements (declared in App/Bench.h)"
+engine/src/host/app/bench_stats.h,engine/src/Host/App/Bench.h,move,,Host::App,merged in wave 4 (merge 1/2)
+engine/src/host/app/bundle.cpp,engine/src/Host/Platform/MacOS/Folders.cpp,move,,Host::Platform,"wave 6a: where the app keeps its parts and the user data live (mach-o/dyld, ~/Library): the macOS side of Platform::Folders"
+engine/src/host/app/bundle.h,engine/src/Host/Platform/Platform.h,move,,Host::Platform,merged in wave 4 (merge 4/5; wave 6a: the folder functions join the platform interface (namespace Host::Platform by hand afterwards))
+engine/src/host/app/clone_data.cmake,engine/src/Host/Platform/MacOS/CloneData.cmake,move,,Host::Platform,"wave 6a: a cmake -P script (cp -c, APFS clones: macOS); it is not merged with the others"
+engine/src/host/app/data_folder.cpp,engine/src/Host/App/DataFolder.cpp,move,,Host::App,"wave 6a: one concept, one file: finding the game Data folder"
+engine/src/host/app/data_folder.h,engine/src/Host/App/DataFolder.h,move,,Host::App,"wave 6a: one concept, one file"
 engine/src/host/app/main.cpp,engine/src/Host/App/Main.cpp,move,,Host::App,
-engine/src/host/app/mouse_log.h,engine/src/Host/App/Main.h,merge-into,App/Main,Host::App,merge 2/4; file=MouseLog.h
-engine/src/host/app/viewer.cpp,engine/src/Host/App/Viewer.cpp,split,,Host::App,"2,443 lines, the viewer's whole main (viewerMain 1,221): documented giant; wave 6 splits it into window, input, frame loop and status line"
+engine/src/host/app/mouse_log.h,engine/src/Host/App/MouseLog.h,move,,Host::App,"wave 6a: one concept, one file"
+engine/src/host/app/viewer.cpp,engine/src/Host/App/Viewer.cpp,move,,Host::App,"wave 6a: renamed; viewerMain (about 1,500 lines) and Viewer::update stay whole (cuts changed the compiled code, see cleanup-plan.md 6a): documented giant"
 engine/src/host/app/viewer.h,engine/src/Host/App/Viewer.h,move,,Host::App,
-engine/src/host/app/zombi_app.cmake,engine/src/Host/App/App.cmake,merge-into,App/App,Host::App,merge 3/3; file=zombi_app.cmake; build file: moves with its folder; CMake lists are rewritten by the mover
+engine/src/host/app/zombi_app.cmake,engine/src/Host/App/App.cmake,move,,Host::App,wave 6a: the portable part of the ZOMBI target; the bundle part is Platform/MacOS.cmake
 engine/src/host/debugfeatures/debug_features.h,engine/src/Host/DebugFeatures/DebugFeatures.h,move,,Host::DebugFeatures,
-engine/src/host/debugfeatures/debug_features.mm,engine/src/Host/DebugFeatures/DebugFeatures.mm,move,,Host::DebugFeatures,
-engine/src/host/debugfeatures/debugfeatures.cmake,engine/src/Host/DebugFeatures/DebugFeatures.cmake,merge-into,DebugFeatures/DebugFeatures,Host::DebugFeatures,merge 2/2; file=debugfeatures.cmake; build file: moves with its folder; CMake lists are rewritten by the mover
-engine/src/host/overlay/build_info.cmake,engine/src/Host/Overlay/StatusOverlay.cmake,merge-into,Overlay/StatusOverlay,Host::Overlay,merge 3/3; file=build_info.cmake; build file: moves with its folder; CMake lists are rewritten by the mover
-engine/src/host/overlay/build_info.cpp,engine/src/Host/Overlay/StatusOverlay.cpp,merge-into,Overlay/StatusOverlay,Host::Overlay,merge 2/3; file=BuildInfo.cpp
-engine/src/host/overlay/build_info.h,engine/src/Host/Overlay/StatusOverlay.h,merge-into,Overlay/StatusOverlay,Host::Overlay,merge 2/3; file=BuildInfo.h
+engine/src/host/debugfeatures/debug_features.mm,engine/src/Host/DebugFeatures/DebugFeatures.cpp,move,,Host::DebugFeatures,wave 6a: no Objective-C in it: a portable .cpp
+engine/src/host/debugfeatures/debugfeatures.cmake,engine/src/Host/DebugFeatures/DebugFeatures.cmake,move,,Host::DebugFeatures,wave 6a: build file
+engine/src/host/overlay/build_info.cmake,engine/src/Host/Overlay/BuildInfo.cmake,move,,Host::Overlay,wave 6a: a cmake -P script run at every build; not merged
+engine/src/host/overlay/build_info.cpp,engine/src/Host/Overlay/BuildInfo.cpp,move,,Host::Overlay,wave 6a: the build stamp stays its own translation unit: only it recompiles when the commit changes
+engine/src/host/overlay/build_info.h,engine/src/Host/Overlay/BuildInfo.h,move,,Host::Overlay,wave 6a: see BuildInfo.cpp
 engine/src/host/overlay/overlay.cmake,engine/src/Host/Overlay/Overlay.cmake,move,,Host::Overlay,build file: moves with its folder; CMake lists are rewritten by the mover
 engine/src/host/overlay/status_overlay.cpp,engine/src/Host/Overlay/StatusOverlay.cpp,move,,Host::Overlay,
 engine/src/host/overlay/status_overlay.h,engine/src/Host/Overlay/StatusOverlay.h,move,,Host::Overlay,
-engine/src/host/overlay/status_overlay_draw.mm,engine/src/Host/Overlay/StatusOverlay.mm,move,,Host::Overlay,
+engine/src/host/overlay/status_overlay_draw.mm,engine/src/Host/Overlay/StatusOverlay.cpp,move,,Host::Overlay,merged in wave 4 (merge 2/2; wave 6a: the one AppKit call (the window scale) moves behind Platform::windowBackingScale)
 engine/src/host/overlay/text_renderer.h,engine/src/Host/Overlay/TextRenderer.h,move,,Host::Overlay,
-engine/src/host/overlay/text_renderer.mm,engine/src/Host/Overlay/TextRenderer.mm,move,,Host::Overlay,
-engine/src/host/platform/app.h,engine/src/Host/Platform/Platform.h,merge-into,Platform/Platform,Host::Platform,merge 1/4; file=App.h
-engine/src/host/platform/audio.h,engine/src/Host/Platform/Platform.h,merge-into,Platform/Platform,Host::Platform,merge 2/4; file=Audio.h
-engine/src/host/platform/folder_dialog.h,engine/src/Host/Platform/Platform.h,merge-into,Platform/Platform,Host::Platform,merge 3/4; file=FolderDialog.h
-engine/src/host/platform/macos/audio.cpp,engine/src/Host/Platform/Platform.cpp,merge-into,Platform/Platform,Host::Platform,merge 4/4; file=Audio.cpp
-engine/src/host/platform/sdl/app.mm,engine/src/Host/Platform/Sdl/App.mm,move,,Host::Platform,
-engine/src/host/platform/sdl/folder_dialog.mm,engine/src/Host/Platform/Sdl/App.mm,merge-into,Platform/Sdl/App,Host::Platform,merge 2/2; file=FolderDialog.mm
-engine/src/host/platform/sdl/gamepad.cpp,engine/src/Host/Platform/Sdl/SdlInput.cpp,merge-into,Platform/Sdl/SdlInput,Host::Platform,merge 3/3; file=Gamepad.cpp
-engine/src/host/platform/sdl/gamepad.h,engine/src/Host/Platform/Sdl/SdlInput.h,merge-into,Platform/Sdl/SdlInput,Host::Platform,merge 3/3; file=Gamepad.h
-engine/src/host/platform/sdl/keyboard.cpp,engine/src/Host/Platform/Sdl/SdlInput.cpp,merge-into,Platform/Sdl/SdlInput,Host::Platform,merge 1/3; file=Keyboard.cpp
-engine/src/host/platform/sdl/keyboard.h,engine/src/Host/Platform/Sdl/SdlInput.h,merge-into,Platform/Sdl/SdlInput,Host::Platform,merge 1/3; file=Keyboard.h
-engine/src/host/platform/sdl/mouse_diag.h,engine/src/Host/Platform/Sdl/SdlInput.h,merge-into,Platform/Sdl/SdlInput,Host::Platform,merge 2/3; file=MouseDiag.h
+engine/src/host/overlay/text_renderer.mm,engine/src/Host/Overlay/MacOS/TextRenderer.mm,move,,Host::Overlay,wave 6a: CoreText glyphs and a Metal pipeline: the macOS side of TextRenderer.h
+engine/src/host/platform/app.h,engine/src/Host/Platform/Platform.h,move,,Host::Platform,merged in wave 4 (merge 1/5)
+engine/src/host/platform/audio.h,engine/src/Host/Platform/Platform.h,move,,Host::Platform,merged in wave 4 (merge 2/5)
+engine/src/host/platform/folder_dialog.h,engine/src/Host/Platform/Platform.h,move,,Host::Platform,merged in wave 4 (merge 3/5)
+engine/src/host/platform/macos/audio.cpp,engine/src/Host/Platform/MacOS/Audio.cpp,move,,Host::Platform,wave 6a: CoreAudio: the macOS side of AudioOutput
+engine/src/host/platform/sdl/app.mm,engine/src/Host/Platform/MacOS/App.mm,move,,Host::Platform,wave 6a: the window and its frame loop into the CAMetalLayer: the macOS side of App.h
+engine/src/host/platform/sdl/folder_dialog.mm,engine/src/Host/Platform/MacOS/FolderDialog.mm,move,,Host::Platform,wave 6a: the Cocoa open panel: the macOS side of chooseFolder
+engine/src/host/platform/sdl/gamepad.cpp,engine/src/Host/Platform/Sdl/SdlInput.cpp,move,,Host::Platform,merged in wave 4 (merge 3/3)
+engine/src/host/platform/sdl/gamepad.h,engine/src/Host/Platform/Sdl/SdlInput.h,move,,Host::Platform,merged in wave 4 (merge 3/3)
+engine/src/host/platform/sdl/keyboard.cpp,engine/src/Host/Platform/Sdl/SdlInput.cpp,move,,Host::Platform,merged in wave 4 (merge 1/3)
+engine/src/host/platform/sdl/keyboard.h,engine/src/Host/Platform/Sdl/SdlInput.h,move,,Host::Platform,merged in wave 4 (merge 1/3)
+engine/src/host/platform/sdl/mouse_diag.h,engine/src/Host/Platform/Sdl/SdlInput.h,move,,Host::Platform,merged in wave 4 (merge 2/3)
 engine/src/host/platform/sdl3.cmake,engine/src/Host/Platform/Sdl3.cmake,move,,Host::Platform,build file: moves with its folder; CMake lists are rewritten by the mover
-engine/src/host/render/debug_collision.cpp,engine/src/Host/Render/Renderer.cpp,merge-into,Render/Renderer,Host::Render,merge 2/3; file=DebugCollision.cpp
-engine/src/host/render/debug_collision.h,engine/src/Host/Render/Renderer.h,merge-into,Render/Renderer,Host::Render,merge 2/3; file=DebugCollision.h
-engine/src/host/render/frame_pool.h,engine/src/Host/Render/Renderer.h,merge-into,Render/Renderer,Host::Render,merge 3/3; file=FramePool.h
-engine/src/host/render/metal/ambient_occlusion.mm,engine/src/Host/Render/Metal/AmbientOcclusionBloom.mm,merge-into,Render/Metal/AmbientOcclusionBloom,Host::Render,merge 2/2
+engine/src/host/render/debug_collision.cpp,engine/src/Host/Render/DebugCollision.cpp,move,,Host::Render,"wave 6a: one concept, one file"
+engine/src/host/render/debug_collision.h,engine/src/Host/Render/DebugCollision.h,move,,Host::Render,"wave 6a: one concept, one file"
+engine/src/host/render/frame_pool.h,engine/src/Host/Platform/Platform.h,move,,Host::Platform,"merged in wave 4 (merge 5/5; wave 6a: the frame's autorelease scope is the OS's, not the renderer's (Platform::inFramePool by hand afterwards))"
+engine/src/host/render/metal/ambient_occlusion.mm,engine/src/Host/Render/Metal/AmbientOcclusionBloom.mm,move,,Host::Render,merged in wave 4 (merge 2/2)
 engine/src/host/render/metal/bench_support.mm,engine/src/Host/Render/Metal/BenchSupport.mm,move,,Host::Render,
 engine/src/host/render/metal/debug.mm,engine/src/Host/Render/Metal/Debug.mm,move,,Host::Render,
-engine/src/host/render/metal/device.mm,engine/src/Host/Render/Metal/Device.mm,merge-into,Render/Metal/Device,Host::Render,merge 1/3
-engine/src/host/render/metal/effects.mm,engine/src/Host/Render/Metal/PostEffects.mm,merge-into,Render/Metal/PostEffects,Host::Render,
+engine/src/host/render/metal/device.mm,engine/src/Host/Render/Metal/Device.mm,move,,Host::Render,merged in wave 4 (merge 1/3)
+engine/src/host/render/metal/effects.mm,engine/src/Host/Render/Metal/PostEffects.mm,move,,Host::Render,wave 6a: renamed
 engine/src/host/render/metal/encoder_state.h,engine/src/Host/Render/Metal/Device.h,move,,Host::Render,
-engine/src/host/render/metal/encoder_state.mm,engine/src/Host/Render/Metal/Device.mm,merge-into,Render/Metal/Device,Host::Render,merge 3/3
-engine/src/host/render/metal/fire.mm,engine/src/Host/Render/Metal/UserInterface.mm,merge-into,Render/Metal/UserInterface,Host::Render,merge 1/4
+engine/src/host/render/metal/encoder_state.mm,engine/src/Host/Render/Metal/Device.mm,move,,Host::Render,merged in wave 4 (merge 3/3)
+engine/src/host/render/metal/fire.mm,engine/src/Host/Render/Metal/UserInterface.mm,move,,Host::Render,merged in wave 4 (merge 1/4)
 engine/src/host/render/metal/fire_pass.h,engine/src/Host/Render/Metal/UserInterface.h,move,,Host::Render,
 engine/src/host/render/metal/forward.mm,engine/src/Host/Render/Metal/Forward.mm,move,,Host::Render,
 engine/src/host/render/metal/frame_buffers.h,engine/src/Host/Render/Metal/FrameBuffers.h,move,,Host::Render,
-engine/src/host/render/metal/frame_buffers.mm,engine/src/Host/Render/Metal/FrameBuffers.mm,merge-into,Render/Metal/FrameBuffers,Host::Render,merge 2/4
-engine/src/host/render/metal/frame_pool.mm,engine/src/Host/Render/Metal/FrameBuffers.mm,merge-into,Render/Metal/FrameBuffers,Host::Render,merge 3/4
-engine/src/host/render/metal/gbuffer.mm,engine/src/Host/Render/Metal/FrameBuffers.mm,merge-into,Render/Metal/FrameBuffers,Host::Render,merge 4/4
-engine/src/host/render/metal/gpu_profiler.h,engine/src/Host/Render/Metal/Debug.h,merge-into,Render/Metal/Debug,Host::Render,merge 2/2; file=GpuProfiler.h
-engine/src/host/render/metal/gpu_profiler.mm,engine/src/Host/Render/Metal/Debug.mm,merge-into,Render/Metal/Debug,Host::Render,merge 2/2; file=GpuProfiler.mm
-engine/src/host/render/metal/gpu_sprites.mm,engine/src/Host/Render/Metal/Particles.mm,merge-into,Render/Metal/Particles,Host::Render,merge 3/3
-engine/src/host/render/metal/ldr_bloom.mm,engine/src/Host/Render/Metal/AmbientOcclusionBloom.mm,merge-into,Render/Metal/AmbientOcclusionBloom,Host::Render,merge 1/2
+engine/src/host/render/metal/frame_buffers.mm,engine/src/Host/Render/Metal/FrameBuffers.mm,move,,Host::Render,merged in wave 4 (merge 1/2)
+engine/src/host/render/metal/frame_pool.mm,engine/src/Host/Platform/MacOS/FramePool.mm,move,,Host::Platform,wave 6a: the Foundation autorelease pool: the macOS side of Platform::inFramePool
+engine/src/host/render/metal/gbuffer.mm,engine/src/Host/Render/Metal/FrameBuffers.mm,move,,Host::Render,merged in wave 4 (merge 2/2)
+engine/src/host/render/metal/gpu_profiler.h,engine/src/Host/Render/Metal/GpuProfiler.h,move,,Host::Render,"wave 6a: the GPU profiler is its own concept (timing), not part of the debug draws"
+engine/src/host/render/metal/gpu_profiler.mm,engine/src/Host/Render/Metal/GpuProfiler.mm,move,,Host::Render,"wave 6a: the GPU profiler is its own concept (timing), not part of the debug draws"
+engine/src/host/render/metal/gpu_sprites.mm,engine/src/Host/Render/Metal/Particles.mm,move,,Host::Render,merged in wave 4 (merge 3/3)
+engine/src/host/render/metal/ldr_bloom.mm,engine/src/Host/Render/Metal/AmbientOcclusionBloom.mm,move,,Host::Render,merged in wave 4 (merge 1/2)
 engine/src/host/render/metal/lights.mm,engine/src/Host/Render/Metal/Lights.mm,move,,Host::Render,
-engine/src/host/render/metal/particles.mm,engine/src/Host/Render/Metal/Particles.mm,merge-into,Render/Metal/Particles,Host::Render,merge 1/3
-engine/src/host/render/metal/post_process_mask.mm,engine/src/Host/Render/Metal/PostProcessing.mm,merge-into,Render/Metal/PostProcessing,Host::Render,merge 2/2
-engine/src/host/render/metal/postprocess.mm,engine/src/Host/Render/Metal/PostProcessing.mm,merge-into,Render/Metal/PostProcessing,Host::Render,merge 1/2
-engine/src/host/render/metal/projector_material.mm,engine/src/Host/Render/Metal/Projectors.mm,merge-into,Render/Metal/Projectors,Host::Render,merge 1/2
+engine/src/host/render/metal/particles.mm,engine/src/Host/Render/Metal/Particles.mm,move,,Host::Render,merged in wave 4 (merge 1/3)
+engine/src/host/render/metal/post_process_mask.mm,engine/src/Host/Render/Metal/PostProcessing.mm,move,,Host::Render,merged in wave 4 (merge 2/2)
+engine/src/host/render/metal/postprocess.mm,engine/src/Host/Render/Metal/PostProcessing.mm,move,,Host::Render,merged in wave 4 (merge 1/2)
+engine/src/host/render/metal/projector_material.mm,engine/src/Host/Render/Metal/Projectors.mm,move,,Host::Render,merged in wave 4 (merge 1/2)
 engine/src/host/render/metal/renderer.mm,engine/src/Host/Render/Metal/Renderer.mm,move,,Host::Render,"1,800 lines, one 1,100-line frame function (lines 409 to 1520): documented giant; wave 6 splits the passes out of it if the order of the draws allows"
-engine/src/host/render/metal/renderer_impl.h,engine/src/Host/Render/Metal/RendererImpl.h,split,,Host::Render,"1,953 lines, 71 types: documented giant; wave 6 gives each owning .mm its own header and keeps the shared core here"
-engine/src/host/render/metal/resource_sweep.mm,engine/src/Host/Render/Metal/Resources.mm,merge-into,Render/Metal/Resources,Host::Render,merge 2/2
-engine/src/host/render/metal/resources.mm,engine/src/Host/Render/Metal/Resources.mm,merge-into,Render/Metal/Resources,Host::Render,merge 1/2
+engine/src/host/render/metal/renderer_impl.h,engine/src/Host/Render/Metal/RendererImpl.h,move,,Host::Render,"wave 6a: split; Renderer::Impl stays here, the shader structs and shared constants are in GpuTypes.h, Materials.h, DrawItem.h and one header per owning .mm (1,547 lines of declarations after the rewrite): documented giant"
+engine/src/host/render/metal/resource_sweep.mm,engine/src/Host/Render/Metal/Resources.mm,move,,Host::Render,merged in wave 4 (merge 2/2)
+engine/src/host/render/metal/resources.mm,engine/src/Host/Render/Metal/Resources.mm,move,,Host::Render,merged in wave 4 (merge 1/2)
 engine/src/host/render/metal/scene.mm,engine/src/Host/Render/Metal/Scene.mm,move,,Host::Render,
-engine/src/host/render/metal/shadows.mm,engine/src/Host/Render/Metal/Shadows.mm,merge-into,Render/Metal/Shadows,Host::Render,merge 1/2
-engine/src/host/render/metal/str.mm,engine/src/Host/Render/Metal/UserInterface.mm,merge-into,Render/Metal/UserInterface,Host::Render,merge 3/4
-engine/src/host/render/metal/sun.mm,engine/src/Host/Render/Metal/Shadows.mm,merge-into,Render/Metal/Shadows,Host::Render,merge 2/2
-engine/src/host/render/metal/texture_projection.mm,engine/src/Host/Render/Metal/Projectors.mm,merge-into,Render/Metal/Projectors,Host::Render,merge 2/2
-engine/src/host/render/metal/trails.mm,engine/src/Host/Render/Metal/Particles.mm,merge-into,Render/Metal/Particles,Host::Render,merge 2/3
-engine/src/host/render/metal/video.mm,engine/src/Host/Render/Metal/UserInterface.mm,merge-into,Render/Metal/UserInterface,Host::Render,merge 4/4
+engine/src/host/render/metal/shadows.mm,engine/src/Host/Render/Metal/Shadows.mm,move,,Host::Render,merged in wave 4 (merge 1/2)
+engine/src/host/render/metal/str.mm,engine/src/Host/Render/Metal/UserInterface.mm,move,,Host::Render,merged in wave 4 (merge 3/4)
+engine/src/host/render/metal/sun.mm,engine/src/Host/Render/Metal/Shadows.mm,move,,Host::Render,merged in wave 4 (merge 2/2)
+engine/src/host/render/metal/texture_projection.mm,engine/src/Host/Render/Metal/Projectors.mm,move,,Host::Render,merged in wave 4 (merge 2/2)
+engine/src/host/render/metal/trails.mm,engine/src/Host/Render/Metal/Particles.mm,move,,Host::Render,merged in wave 4 (merge 2/3)
+engine/src/host/render/metal/video.mm,engine/src/Host/Render/Metal/UserInterface.mm,move,,Host::Render,merged in wave 4 (merge 4/4)
 engine/src/host/render/metal/view_settings.mm,engine/src/Host/Render/Metal/ViewSettings.mm,move,,Host::Render,
 engine/src/host/render/metal/visual_items.mm,engine/src/Host/Render/Metal/VisualItems.mm,move,,Host::Render,
 engine/src/host/render/renderer.h,engine/src/Host/Render/Renderer.h,move,,Host::Render,
@@ -1977,3 +1977,16 @@ engine/src/Rabbids/TestSupport/InterfaceTestSupport.cpp,engine/src/Rabbids/TestS
 engine/src/Rabbids/TestSupport/PlayerTestSupport.cpp,engine/src/Rabbids/TestSupport/PlayerTestSupport.cpp,move,,Rabbids,new in wave 3 (the diagnostics layer)
 engine/src/Rabbids/TestSupport/ZombieTestSupport.cpp,engine/src/Rabbids/TestSupport/ZombieTestSupport.cpp,move,,Rabbids,new in wave 3 (the diagnostics layer)
 engine/src/LyN/World/ObjectsModifierId.h,engine/src/LyN/World/ObjectsModifierId.h,move,,LyN::World,new in wave 5.6 (5.6a): the modifier-ID reader that the object reader and the world modifiers loader share
+engine/src/Host/Platform/MacOS.cmake,engine/src/Host/Platform/MacOS.cmake,move,,Host::Platform,new in wave 6a
+engine/src/Host/Platform/MacOS/WindowScale.mm,engine/src/Host/Platform/MacOS/WindowScale.mm,move,,Host::Platform,new in wave 6a
+engine/src/Host/Render/Metal/GpuTypes.h,engine/src/Host/Render/Metal/GpuTypes.h,move,,Host::Render,new in wave 6a
+engine/src/Host/Render/Metal/Materials.h,engine/src/Host/Render/Metal/Materials.h,move,,Host::Render,new in wave 6a
+engine/src/Host/Render/Metal/DrawItem.h,engine/src/Host/Render/Metal/DrawItem.h,move,,Host::Render,new in wave 6a
+engine/src/Host/Render/Metal/Lights.h,engine/src/Host/Render/Metal/Lights.h,move,,Host::Render,new in wave 6a
+engine/src/Host/Render/Metal/ViewSettings.h,engine/src/Host/Render/Metal/ViewSettings.h,move,,Host::Render,new in wave 6a
+engine/src/Host/Render/Metal/PostEffects.h,engine/src/Host/Render/Metal/PostEffects.h,move,,Host::Render,new in wave 6a
+engine/src/Host/Render/Metal/PostProcessing.h,engine/src/Host/Render/Metal/PostProcessing.h,move,,Host::Render,new in wave 6a
+engine/src/Host/Render/Metal/AmbientOcclusionBloom.h,engine/src/Host/Render/Metal/AmbientOcclusionBloom.h,move,,Host::Render,new in wave 6a
+engine/src/Host/Render/Metal/Projectors.h,engine/src/Host/Render/Metal/Projectors.h,move,,Host::Render,new in wave 6a
+engine/src/Host/Render/Metal/Particles.h,engine/src/Host/Render/Metal/Particles.h,move,,Host::Render,new in wave 6a
+engine/src/Host/Render/Metal/README.md,engine/src/Host/Render/Metal/README.md,move,,Host::Render,new in wave 6a

@@ -177,3 +177,5 @@ ce384979e28b495748f3790f09b03a0598559b75
 4a69f3833ab73890e2fffcd9620159b4da64917e
 # wave 5.6c: the readability rewrite of DialogSDK, StringSystem, Layout, Skeleton, SkeletonModifier, AnimationModifier, EdgeAnimation, AnimationTrackList
 0de5468cdcdded2aac28fff3692c66f63985bd12
+# wave 6a: the readability rewrite of the host (platform layer, app, overlay, debug features, render interface and the Metal renderer)
+cad3341f2aa853342ea78752be03f5a0ec3d9174

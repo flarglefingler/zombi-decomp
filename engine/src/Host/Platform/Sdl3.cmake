@@ -9,7 +9,7 @@ FetchContent_Declare(SDL3
   URL_HASH SHA256=7322236cd12090c3eb40b9728be4d49c76f66ad17d04369584d4ecad5cf77c68
   SYSTEM)
 # A static library with only what the host uses: the video (Cocoa, Metal) and the joystick and
-# gamepad API. The sound stays on CoreAudio (Platform/Audio.cpp).
+# gamepad API. The sound stays on CoreAudio (Platform/MacOS/Audio.cpp).
 set(SDL_SHARED OFF)
 set(SDL_STATIC ON)
 set(SDL_TEST_LIBRARY OFF)

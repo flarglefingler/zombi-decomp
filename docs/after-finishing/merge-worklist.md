@@ -110,7 +110,7 @@ Five sites per kind:
 - `LyN/MotionLibrary/RigidBody.cpp:497` (LyN/MotionLibrary): `const u32 at = body.indexInEntity;`
 - `Host/Tools/Dump/particle_volume_check.cpp:67` (Host/Tools): `LyN::Particles::VolumeEmitter e;`
 - `Rabbids/UserInterface/GamePad/DRCApplication.cpp:97` (Rabbids/UserInterface): `const PlayerManager* pm = PlayerManager::instance();`
-- `Host/Render/Renderer.h:43` (Host/Render): `f32 yaw = 0;`
+- `Host/Render/Renderer.h:49` (Host/Render): `f32 yaw = 0;`
 - `LyN/FIRe/TextLines.cpp:135` (LyN/FIRe): `i64 pen = start;`
 
 **unnamed hex literals (gamecode)** (1828); five sites, from the five families with the most:
@@ -1326,7 +1326,9 @@ The host's own merges, for completeness; its splits (`PlayerTool`, `Viewer`, `So
 
 163 source files become 89 files (20 are one-class files that only move or rename).
 
-Batches (about 50 sources each, cut between groups): **6.0a** (43 sources: `Info.plist`, `App`, `Bench`, `Main`, `Viewer`, `DebugFeatures`, ...); **6.0b** (44 sources: `AmbientOcclusionBloom`, `BenchSupport`, `Debug`, `Device`, `PostEffects`, `UserInterface`, ...); **6.0c** (43 sources: `Scr`, `Dump`, `GeometryChecks`, `WorldChecks`, `Fire`, `FireChecks`, ...); **6.0d** (33 sources: `MotionCcd`, `MotionChecks`, `MotionPairChecks`, `Physics`, `Checks`, `InputScript`, ...).
+**Status (6a done, 2026-11-17)**: the host's non-tool folders (`App`, `DebugFeatures`, `Overlay`, `Platform`, `Render` with `Render/Metal`) are merged, moved to the per-OS layout and rewritten ([cleanup-plan.md](cleanup-plan.md) section 12, "Wave 6"; [wave6-platform-layout.md](wave6-platform-layout.md)). Differences from the tables below: the three cmake scripts, `BuildInfo`, `DebugCollision`, `DataFolder`, `MouseLog` and `GpuProfiler` are not merged (each is its own concept or a `cmake -P` script); `FramePool`, the bundle lookup and `bench_stats` went to the platform (`Platform.h`, `Platform/MacOS/`); `StatusOverlay` is one portable file; `RendererImpl.h` is split into `GpuTypes.h`, `Materials.h`, `DrawItem.h` and seven per-pass headers; `Viewer.cpp` (2,667 lines) and `Renderer.mm` (2,024) are documented giants (their long functions changed the compiled code when cut). `Host/Tools` (6.0c, 6.0d) is wave 6b.
+
+Batches (about 50 sources each, cut between groups): **6.0a** (43 sources: the app's plist, `App`, `Bench`, `Main`, `Viewer`, `DebugFeatures`, ...); **6.0b** (44 sources: `AmbientOcclusionBloom`, `BenchSupport`, `Debug`, `Device`, `PostEffects`, `UserInterface`, ...); **6.0c** (43 sources: `Scr`, `Dump`, `GeometryChecks`, `WorldChecks`, `Fire`, `FireChecks`, ...); **6.0d** (33 sources: `MotionCcd`, `MotionChecks`, `MotionPairChecks`, `Physics`, `Checks`, `InputScript`, ...).
 
 Groups (the folder is the target's folder; a file that only moves is not listed):
 
@@ -1376,9 +1378,9 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 |---|---|---|---|
 | `AmbientOcclusionBloom` | 264 | `ambient_occlusion` 168; `ldr_bloom` 96 |  |
 | `Debug` | 826 | `Debug` 624; `GpuProfiler` 202 |  |
-| `Device` | 950 | `device` 733; `encoder_state` 145; `Device` 72 | pair split by name (`Device.h` / `device.cpp`) |
-| `UserInterface` | 828 | `fire` 505; `str` 87; `video` 124; `UserInterface` 112 | pair split by name (`UserInterface.h` / `fire.cpp`) |
-| `FrameBuffers` | 327 | `FrameBuffers` 55; `frame_buffers` 122; `frame_pool` 13; `gbuffer` 137 | pair split by name (`FrameBuffers.h` / `frame_buffers.cpp`) |
+| `Device` | 950 | `device` 733; `encoder_state` 145; `Device` 72 | pair split by name (the header and the source) |
+| `UserInterface` | 828 | `fire` 505; `str` 87; `video` 124; `UserInterface` 112 | pair split by name (the header and the source) |
+| `FrameBuffers` | 327 | `FrameBuffers` 55; `frame_buffers` 122; `frame_pool` 13; `gbuffer` 137 | pair split by name (the header and the source) |
 | `Particles` | 545 | `gpu_sprites` 232; `particles` 173; `trails` 140 |  |
 | `PostProcessing` | 506 | `post_process_mask` 159; `postprocess` 347 |  |
 | `Projectors` | 436 | `projector_material` 146; `texture_projection` 290 |  |

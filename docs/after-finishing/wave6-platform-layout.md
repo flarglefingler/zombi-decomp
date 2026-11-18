@@ -28,3 +28,32 @@ Host/
 6. Docs: `Host/Platform/README.md` says what a new OS folder must provide; `docs/architecture.md` (wave 7) lists it.
 
 Not in wave 6: the shader rewrite (HLSL with SDL_shadercross) and the second renderer. They come after the facelift, and the ports sit on them.
+
+## 6a: the survey (2026-11-17) and what was done
+
+The survey ran over every file under `Host/` (the tools too: `Host/Tools` has no `.mm`, no Apple include, no `__APPLE__` and no `~/Library` path; it is portable C++). Every `.mm` (36), `<Metal/...>`, `<AppKit/...>`, `<Cocoa/...>`, `<Foundation/...>`, `<QuartzCore/...>`, `<CoreText/...>`, `<CoreGraphics/...>`, `<ImageIO/...>`, `<CoreFoundation/...>`, `<AudioToolbox/...>`, mach, libproc, dyld and libmalloc include, every `-framework` and every `~/Library` path:
+
+| file (before) | what it names | class | now |
+|---|---|---|---|
+| `App/bundle` | `<mach-o/dyld.h>` (`_NSGetExecutablePath`), the bundle's `Contents/` layout | OS glue | `Platform/MacOS/Folders.cpp` (`Platform::executableDir`, `resourcesDir`, `bundleParentDir`) |
+| `App/data_folder` | `HOME`, `~/Library/Application Support/zdecomp` | OS path inside a portable file | the path is `Platform::userDataDir` (`Platform/MacOS/Folders.cpp`); `App/DataFolder.cpp` is portable |
+| `App/bench_stats` (source and header) | mach, libproc, `getrusage`, libmalloc's `malloc_logger`, dlfcn, `pthread_*_np` | OS glue | `Platform/MacOS/BenchStats.cpp`; the interface is `App/Bench.h` |
+| `App/` the plist, the icon and the clone scripts, `zombi_app` (cmake) | the .app bundle, `sips`, `iconutil`, APFS `cp -c`, `MACOSX_BUNDLE_*` | OS packaging | `Platform/MacOS/` (plist, icon and clone scripts) and `Platform/MacOS.cmake` (the bundle); `App/App.cmake` keeps the portable executable |
+| `DebugFeatures/debug_features` (the `.mm`), its cmake file | no Objective-C at all; `-framework AppKit`, `-framework Metal` | portable | `DebugFeatures.cpp`; no framework |
+| `Overlay/status_overlay_draw` (the `.mm`) | AppKit: `NSApp.windows.firstObject.backingScaleFactor` (one call) | OS glue (one call) | the call is `Platform::windowBackingScale` (`Platform/MacOS/WindowScale.mm`); the overlay is one `StatusOverlay.cpp` |
+| `Overlay/text_renderer` (the `.mm` and the header) | AppKit, CoreText, Metal; the header names `id<MTL...>` in comments only | OS and GPU glue | `Overlay/MacOS/TextRenderer.mm`; the header is portable |
+| `Platform/app` (the header) | GPU objects as `void*` (comments name `id<MTL...>`) | portable interface | `Platform/Platform.h` |
+| `Platform/Sdl/app` (the `.mm`) | SDL3, Metal, QuartzCore (`CAMetalLayer`), `@autoreleasepool` | OS and GPU glue | `Platform/MacOS/App.mm` |
+| `Platform/Sdl/folder_dialog` (the `.mm`) | AppKit (`NSOpenPanel`) | OS glue | `Platform/MacOS/FolderDialog.mm` |
+| `Platform/Sdl/keyboard`, `gamepad`, `mouse_diag` | SDL3 only | portable | `Platform/Sdl/SdlInput` |
+| `Platform/macos/audio` | AudioToolbox, CoreAudio | OS glue | `Platform/MacOS/Audio.cpp` |
+| `Render/frame_pool` (the header), `Render/Metal/frame_pool` (the `.mm`) | Foundation (`@autoreleasepool`) | OS glue | `Platform::inFramePool` (`Platform.h`), `Platform/MacOS/FramePool.mm` |
+| `Render/Renderer.h` | GPU objects as `void*`; `kColorFormat`, `kDepthFormat` are `MTLPixelFormat` numbers | portable interface with Metal's shape (see the README of `Platform`) | unchanged |
+| `Render/Metal/*.mm` (31) and `*.h` (5) | Metal (`<Metal/Metal.h>`, `id<MTL...>`); `Renderer.mm` also CoreGraphics and ImageIO (the PNG writer); `Resources.mm` CoreFoundation (the clock); `BenchSupport.mm` swizzles Metal's encoder classes and uses an autorelease pool | GPU backend | stays in `Render/Metal/`; listed in `Platform/MacOS.cmake` |
+| `Render/DebugCollision.*` | none | portable | unchanged |
+| `engine/CMakeLists.txt`, `Overlay/Overlay.cmake`, `DebugFeatures/DebugFeatures.cmake` | `-framework Metal`, `CoreGraphics`, `ImageIO`, `Foundation`, `QuartzCore`, `AudioToolbox`, `CoreAudio`, `AppKit`, `CoreText` | OS build | every `-framework` is in `Platform/MacOS.cmake` |
+| `Platform/Sdl3.cmake` | `SDL_AUDIO` off (the sound is CoreAudio), the SDL options | portable | unchanged |
+
+`__APPLE__` is named in no file of `Host/`; the only use in `engine/src` is `Gear/ThreadQos.h` (the thread's quality of service, shared by both sides), and `LyN/SaveGame/files.cpp` spells the `~/Library` default of the saves itself (wave 5.8's module; `Platform::userDataDir` is the function it takes over).
+
+What changed in the build: `engine/CMakeLists.txt` lists `Render/DebugCollision.cpp` for `zd_render` and `Platform/Sdl/SdlInput.cpp` for `zd_platform` and includes `Platform/MacOS.cmake` under `if(APPLE)` after the portable targets exist; `MacOS.cmake` adds the macOS and Metal sources with `target_sources`, the frameworks, `-fobjc-arc` for the `.mm` files and the bundle. No compile flag changed (`-fobjc-arc` on `DebugCollision.cpp` is gone: it is a C++ file with no Objective-C), and the object code is identical (the fingerprint compare, `DebugFeatures.cpp` apart: it lost its Objective-C image-info section).

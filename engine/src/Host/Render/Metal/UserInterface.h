@@ -1,8 +1,12 @@
 #pragma once
 
-// FIRe's render device on Metal (Render/Metal/fire.mm): what K3D's implementation of FIRe's
+// FIRe's render device on Metal (Render/Metal/fire.mm, now UserInterface.mm): what K3D's implementation of FIRe's
 // callbacks does in the exe (vtable 0xC6BC58, 0x4BF600-0x4C3300; docs/formats/fire.md 2.4, 8.2),
 // for the player the renderer draws over its frame (Renderer::setFire). Private to the renderer.
+//
+// FirePass collects the triangles of one display (one of the game's FIRe movies: the menus, the HUD) as commands and
+// draws them into a render pass over the frame's target, with the masks FIRe asks for kept in the stencil. Its
+// pipelines are made on first use or ahead of time by prepare().
 
 #import <Metal/Metal.h>
 
@@ -27,14 +31,14 @@ public:
              FrameBuffers& buffers);
     ~FirePass() override;
 
-    // The player's display over the target (the frame's output, w x h), in the command buffer, in
+    // The player's display over the target (the frame's output, targetWidth x targetHeight), in the command buffer, in
     // a view's rectangle of it (CAM_ViewRectSet's x, y, width, height; {0, 0, 1, 1} the whole)
     // `ratio` is the game's screen ratio, which sets the display's size (fire::fireDisplaySize)
     // `frame` is the renderer's frame (FrameBuffers). The players of one loop of encode()s share a render
     // pass where the stencil's clear can't be seen (a display whose first draws use no stencil), so a pass
     // stays open after encode() until finish(), which the caller calls before it encodes anything else.
-    void encode(id<MTLCommandBuffer> cb, id<MTLTexture> target, u32 w, u32 h, u32 ratio, LyN::FIRe::Player& player,
-                const f32 rect[4], const f32* clip, u64 frame);
+    void encode(id<MTLCommandBuffer> commandBuffer, id<MTLTexture> target, u32 targetWidth, u32 targetHeight, u32 ratio,
+                LyN::FIRe::Player& player, const f32 rect[4], const f32* clip, u64 frame);
     void finish();
 
     // Makes the next of the pipelines the game's movies draw with that isn't made yet (the ones a draw makes on
@@ -54,9 +58,22 @@ public:
     void disableMask() override;
 
 private:
+    // The game's display size, 800 x 450 (0x4C1620), until a ratio says otherwise
+    static constexpr u32 kDisplayWidthDefault = 800;
+    static constexpr u32 kDisplayHeightDefault = 450;
+
+    // The stencil reference with no mask (+0x304): 0x7F after BeginDisplay
+    static constexpr u32 kReferenceIdle = 0x7F;
+
     // The depth-stencil modes: none, a mask's first (ALWAYS, REPLACE), a further mask's (EQUAL,
     // INCR), the masked draws' (EQUAL, KEEP)
-    enum Stencil : u8 { kNone, kReplace, kIncrement, kTest };
+    enum Stencil : u8 {
+        kNone,
+        kReplace,
+        kIncrement,
+        kTest,
+    };
+
     struct Command {
         LyN::FIRe::DrawState state;
         LyN::FIRe::VertexFormat format;
@@ -67,9 +84,10 @@ private:
         bool clearStencil;  // before it (0x5A0460 flag 0x20)
     };
 
-    static u32 pipelineKey(LyN::FIRe::VertexFormat format, const LyN::FIRe::DrawState& s, bool mask);
-    bool pipelineMade(LyN::FIRe::VertexFormat format, const LyN::FIRe::DrawState& s, bool mask) const;
-    id<MTLRenderPipelineState> pipeline(LyN::FIRe::VertexFormat format, const LyN::FIRe::DrawState& s, bool mask);
+    static u32 pipelineKey(LyN::FIRe::VertexFormat format, const LyN::FIRe::DrawState& drawState, bool mask);
+    bool pipelineMade(LyN::FIRe::VertexFormat format, const LyN::FIRe::DrawState& drawState, bool mask) const;
+    id<MTLRenderPipelineState> pipeline(LyN::FIRe::VertexFormat format, const LyN::FIRe::DrawState& drawState,
+                                        bool mask);
     id<MTLSamplerState> sampler(bool smooth, bool repeat);
     void flush();
 
@@ -99,13 +117,15 @@ private:
     u32 rect_[4] = {0, 0, 0, 0};
     MTLScissorRect scissor_{};
     id<MTLTexture> target_ = nil;
-    u32 width_ = 0, height_ = 0;                  // the target
-    u32 displayWidth_ = 800, displayHeight_ = 450;  // the display (0x4C1620)
+    u32 width_ = 0;   // the target
+    u32 height_ = 0;
+    u32 displayWidth_ = kDisplayWidthDefault;  // the display (0x4C1620)
+    u32 displayHeight_ = kDisplayHeightDefault;
     bool smoothAll_ = false;  // the player's flag 4: every bitmap smoothed (0x4BF700)
     std::vector<Command> commands_;
     std::vector<u8> vertices_;
     Stencil stencilMode_ = kNone;
-    u32 reference_ = 0x7F;  // +0x304
+    u32 reference_ = kReferenceIdle;  // +0x304
     bool clearPending_ = false;
 };
 

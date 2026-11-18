@@ -1,17 +1,30 @@
+// The status overlay's code: the lines of text it shows, and how they are drawn over the finished frame.
+//
+// - StatusOverlay::lines() and its helpers build the text: the build, the frame rate, the level, and either the
+//   player's state (feet, yaw, pitch, behaviour, health, stamina, weapon, zombies) or the free camera and the
+//   viewer's status. The printed lines are a contract: the check scripts read them, so their wording is not changed.
+// - StatusOverlay::attach() hands the renderer a drawing hook, and draw() paints one flat translucent box with the
+//   lines in it, from the top left corner, through the TextRenderer. The window's backing scale (the one AppKit
+//   call it needs) is Platform::windowBackingScale.
+//
+// Was: status_overlay.cpp (the lines), status_overlay_draw.mm (attach, draw).
+// Specified by docs/engine.md, The status overlay.
 #include "Overlay/StatusOverlay.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdarg>
 #include <cstdio>
 #include <cstdlib>
 
 #include "BigFile/Archive.h"
+#include "Gear/Logging/DebugSwitches.h"
 #include "Objects/GameObject.h"
 #include "Overlay/BuildInfo.h"
+#include "Platform/Platform.h"
 #include "Render/Renderer.h"
 #include "Time/Time.h"
 #include "Tools/Play/PlayerSession.h"
-#include "Gear/Logging/DebugSwitches.h"
 
 namespace Host::Overlay {
 
@@ -19,15 +32,38 @@ namespace {
 
 constexpr f32 kRadToDeg = 57.2957795f;
 
-std::string format(const char* fmt, ...) __attribute__((format(printf, 1, 2)));
-std::string format(const char* fmt, ...) {
-    char buf[512];
-    va_list args;
-    va_start(args, fmt);
-    std::vsnprintf(buf, sizeof(buf), fmt, args);
-    va_end(args);
+// The room the printf-style helper formats a line in
+constexpr size_t kLineBufferSize = 512;
 
-    return buf;
+// The frame time's smoothing: each frame moves the average by this share, about 20 frames' memory
+constexpr f32 kFrameMsSmoothing = 0.05f;
+
+// The zombie line is made again at most four times a second (the list holds every spawner)
+constexpr f32 kZombieRefreshSeconds = 0.25f;
+
+// The UTF-8 bytes of the viewer status' separator " · " (U+00B7), and the first byte that is not ASCII
+constexpr unsigned char kUtf8LeadByte = 0xC2;
+constexpr unsigned char kMiddleDotTrailByte = 0xB7;
+constexpr unsigned char kFirstNonAsciiByte = 0x80;
+
+// How the box is laid out (the overlay is ours; the game has none): 13-point text, 8 points of padding,
+// at most 80 columns wide, and the frame must hold four paddings to draw at all
+constexpr i32 kFontPoints = 13;
+constexpr i32 kPaddingPoints = 8;
+constexpr i32 kClipPaddings = 4;
+constexpr size_t kMaxBoxColumns = 80;
+
+constexpr Color kText{235, 235, 235, 255}, kBox{0, 0, 0, 150};
+
+std::string format(const char* formatText, ...) __attribute__((format(printf, 1, 2)));
+std::string format(const char* formatText, ...) {
+    char buffer[kLineBufferSize];
+    va_list arguments;
+    va_start(arguments, formatText);
+    std::vsnprintf(buffer, sizeof(buffer), formatText, arguments);
+    va_end(arguments);
+
+    return buffer;
 }
 
 // An object's name: its .obj's (a copy's model's), without the extension
@@ -37,6 +73,10 @@ std::string objectName(const LyN::BigFile::Library& library, OBJ* object) {
     if (name.size() > 4 && name.compare(name.size() - 4, 4, ".obj") == 0) name.resize(name.size() - 4);
     return name.empty() ? "?" : name;
 }
+
+// The window's pixels to a point of text: the backing scale of the live window, 1 without one
+// (an offscreen render)
+f32 pixelScale() { return Host::Platform::windowBackingScale(); }
 
 }  // namespace
 
@@ -54,7 +94,7 @@ void StatusOverlay::frame(f32 dt) {
     if (!std::isfinite(dt) || dt <= 0) return;
     zombiesAge_ += dt;
     const f32 ms = dt * 1000.0f;
-    frameMs_ = measured_ ? frameMs_ + (ms - frameMs_) * 0.05f : ms;  // about 20 frames' memory
+    frameMs_ = measured_ ? frameMs_ + (ms - frameMs_) * kFrameMsSmoothing : ms;  // about 20 frames' memory
     measured_ = true;
 }
 
@@ -68,36 +108,42 @@ std::vector<std::string> StatusOverlay::lines() {
     const bool playing = source_.playing && source_.playing() && player && player->spawned();
 
     if (playing) {
-        const Gear::Mat4& m = player->puppetMatrix();
-        const PlayerState s = player->state();
-        out.push_back(format("feet: %.3f %.3f %.3f", m.at(0, 3), m.at(1, 3), m.at(2, 3)));
+        const Gear::Mat4& puppetMatrix = player->puppetMatrix();
+        const PlayerState state = player->state();
         out.push_back(
-            format("yaw: %.1f  pitch: %.1f", std::atan2(m.at(1, 1), m.at(0, 1)) * kRadToDeg, s.pitch * kRadToDeg));
-        std::string behaviour = format("behaviour: 0x%X", s.behaviour);
-        if (s.behaviours[0]) behaviour += std::string(" [") + s.behaviours + "]";
+            format("feet: %.3f %.3f %.3f", puppetMatrix.at(0, 3), puppetMatrix.at(1, 3), puppetMatrix.at(2, 3)));
+        out.push_back(format("yaw: %.1f  pitch: %.1f",
+                             std::atan2(puppetMatrix.at(1, 1), puppetMatrix.at(0, 1)) * kRadToDeg,
+                             state.pitch * kRadToDeg));
+        std::string behaviour = format("behaviour: 0x%X", state.behaviour);
+        if (state.behaviours[0]) behaviour += std::string(" [") + state.behaviours + "]";
         out.push_back(behaviour);
-        out.push_back(format("health: %.0f/%.0f%s  stamina: %.0f%%", s.health, s.maxHealth, s.dead ? " dead" : "",
-                             s.stamina * 100.0f));
+        out.push_back(format("health: %.0f/%.0f%s  stamina: %.0f%%", state.health, state.maxHealth,
+                             state.dead ? " dead" : "", state.stamina * 100.0f));
         std::string weapon =
-            "weapon: " + (source_.library ? objectName(*source_.library, s.weaponObject) : std::string("?"));
-        if (s.weaponObject && s.weaponFireArm)
-            weapon += format("  clip: %d/%d  reserve: %d", s.weaponClip, s.weaponClipCapacity, s.weaponReserve);
+            "weapon: " + (source_.library ? objectName(*source_.library, state.weaponObject) : std::string("?"));
+        if (state.weaponObject && state.weaponFireArm)
+            weapon +=
+                format("  clip: %d/%d  reserve: %d", state.weaponClip, state.weaponClipCapacity, state.weaponReserve);
         out.push_back(weapon);
     } else if (source_.camera) {
-        const Host::Render::Camera& c = source_.camera();
-        out.push_back(format("camera: %.3f %.3f %.3f (flying)", c.position.x, c.position.y, c.position.z));
-        out.push_back(format("yaw: %.1f  pitch: %.1f", c.yaw * kRadToDeg, c.pitch * kRadToDeg));
+        const Host::Render::Camera& camera = source_.camera();
+        out.push_back(
+            format("camera: %.3f %.3f %.3f (flying)", camera.position.x, camera.position.y, camera.position.z));
+        out.push_back(format("yaw: %.1f  pitch: %.1f", camera.yaw * kRadToDeg, camera.pitch * kRadToDeg));
 
         // The viewer's status, as the window title showed it: the camera as --camera takes it, the
         // draws, the camera's sector and the sound areas, one per line (its first part, the frame
         // rate, is above). Its separators and the game's Latin-1 names drawn as ASCII.
-        if (const char* s = source_.status ? source_.status() : nullptr) {
+        if (const char* status = source_.status ? source_.status() : nullptr) {
             std::string text;
-            for (const unsigned char* b = reinterpret_cast<const unsigned char*>(s); *b; b++) {
-                if (b[0] == 0xC2 && b[1] == 0xB7)
-                    text += '\n', b++;  // " · "
-                else
-                    text += *b < 0x80 ? char(*b) : '?';
+            for (const unsigned char* byte = reinterpret_cast<const unsigned char*>(status); *byte; byte++) {
+                if (byte[0] == kUtf8LeadByte && byte[1] == kMiddleDotTrailByte) {
+                    text += '\n';
+                    byte++;  // " · "
+                } else {
+                    text += *byte < kFirstNonAsciiByte ? char(*byte) : '?';
+                }
             }
 
             bool first = true;
@@ -110,9 +156,10 @@ std::vector<std::string> StatusOverlay::lines() {
                 if (!first && !part.empty()) {
                     // The window status predates key/value labels. Keep its data, normalize labels here.
                     unsigned draws = 0;
-                    if (std::sscanf(part.c_str(), "%u draws", &draws) == 1 && part.find(" draws") != std::string::npos)
+                    if (std::sscanf(part.c_str(), "%u draws", &draws) == 1 &&
+                        part.find(" draws") != std::string::npos) {
                         part = format("draws: %u", draws);
-                    else {
+                    } else {
                         for (const char* key : {"camera", "speed", "sector", "sees", "mix"}) {
                             const std::string prefix = std::string(key) + " ";
                             if (part.rfind(prefix, 0) == 0) {
@@ -141,18 +188,58 @@ std::vector<std::string> StatusOverlay::lines() {
 }
 
 void StatusOverlay::refreshZombies() {
-    if (zombiesAge_ < 0.25f) return;
+    if (zombiesAge_ < kZombieRefreshSeconds) return;
     zombiesAge_ = 0;
-    u32 alive = 0, dead = 0, awake = 0, cap = 0;
+    u32 alive = 0;
+    u32 dead = 0;
+    u32 awake = 0;
+    u32 capacity = 0;
     const auto zombies = source_.player->zombies();
-    for (const ZombieState& z : zombies) {
-        if (z.status == 0 && z.actor) alive++;
-        if (z.status == 1) dead++;
-        if (z.actor) awake = z.ragdollsAwake, cap = z.ragdollMax;
+
+    for (const ZombieState& zombie : zombies) {
+        if (zombie.status == 0 && zombie.actor) alive++;
+        if (zombie.status == 1) dead++;
+        if (zombie.actor) {
+            awake = zombie.ragdollsAwake;
+            capacity = zombie.ragdollMax;
+        }
     }
 
-    zombieLine_ =
-        format("zombies: %u alive, %u dead  spawners: %zu  ragdolls: %u/%u", alive, dead, zombies.size(), awake, cap);
+    zombieLine_ = format("zombies: %u alive, %u dead  spawners: %zu  ragdolls: %u/%u", alive, dead, zombies.size(),
+                         awake, capacity);
+}
+
+void StatusOverlay::attach(Host::Render::Renderer& renderer, Source source, std::string level) {
+    source_ = std::move(source);
+    setLevel(std::move(level));
+    if (!on_) return;
+    renderer.setOverlay([this](void* commandBuffer, void* texture, u32 width, u32 height) {
+        draw(commandBuffer, texture, width, height);
+    });
+}
+
+// One flat translucent box and the lines in it, from the top left corner: 13-point text at the
+// window's scale, clipped to the frame
+void StatusOverlay::draw(void* commandBuffer, void* texture, u32 width, u32 height) {
+    const f32 scale = pixelScale();
+    text_.begin(width, height, kFontPoints * scale);
+    const f32 charWidth = text_.charWidth();
+    const f32 lineHeight = text_.lineHeight();
+    const f32 padding = std::round(kPaddingPoints * scale);
+
+    if (width < kClipPaddings * padding || height < kClipPaddings * padding + lineHeight) return;
+    const std::vector<std::string> lines = this->lines();
+    size_t columns = 0;
+    for (const std::string& line : lines) columns = std::max(columns, TextRenderer::columns(line));
+    const f32 boxWidth =
+        std::min(f32(width) - 2 * padding, f32(std::min(columns, kMaxBoxColumns)) * charWidth + 2 * padding);
+    const size_t rows = std::min(lines.size(), size_t((f32(height) - kClipPaddings * padding) / lineHeight));
+    const size_t maxColumns = size_t(std::max(1.0f, (boxWidth - 2 * padding) / charWidth));
+
+    text_.rect(padding, padding, boxWidth, 2 * padding + f32(rows) * lineHeight, kBox);
+    for (size_t i = 0; i < rows; ++i)
+        text_.text(2 * padding, 2 * padding + f32(i) * lineHeight, lines[i], kText, maxColumns);
+    text_.draw(commandBuffer, texture);
 }
 
 }  // namespace Host::Overlay
