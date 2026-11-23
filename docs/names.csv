@@ -3774,6 +3774,7 @@ constant,,,kVirtualKeyFlyToggle,engine/src/Host/App/Viewer.cpp,,,invented,,"adde
 constant,,,kVirtualKeyReturn,engine/src/Host/App/Viewer.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,,,kWheelUnitsPerNotch,engine/src/Host/App/Viewer.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,,,kWogExtensionLength,engine/src/Host/App/Viewer.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,,,kFlowStateMainMenu,engine/src/Host/App/Viewer.cpp,,,invented,,added: the live-report fix for the intro film's subtitles: a literal gets a name,applied
 constant,,,kClearGrey,engine/src/Host/Platform/MacOS/App.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,,,kHiddenWindowWaitMilliseconds,engine/src/Host/Platform/MacOS/App.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,,,kLayerDrawableCount,engine/src/Host/Platform/MacOS/App.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
@@ -5546,6 +5547,7 @@ constant,Host::Tools,,kOpeningWakeUpFrame,engine/src/Host/Tools/Play/HeadlessFro
 constant,Host::Tools,,kSkipBeforeFrame,engine/src/Host/Tools/Play/HeadlessFrontEnd.cpp,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied
 constant,Host::Tools,,kSkipClosedFrame,engine/src/Host/Tools/Play/HeadlessFrontEnd.cpp,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied
 constant,Host::Tools,,kSkipPlayableFrame,engine/src/Host/Tools/Play/HeadlessFrontEnd.cpp,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied
+constant,Host::Tools,,kFlowStateMainMenu,engine/src/Host/Tools/Play/HeadlessFrontEnd.cpp,,,invented,,added: the live-report fix for the intro film's subtitles: a literal gets a name,applied
 constant,Host::Tools,,kProjectionSlotsPrinted,engine/src/Host/Tools/Play/HeadlessGoreLog.cpp,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied
 constant,Host::Tools,,kAreaChangeFields,engine/src/Host/Tools/Play/HeadlessOptions.cpp,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied
 constant,Host::Tools,,kCustomBitsFields,engine/src/Host/Tools/Play/HeadlessOptions.cpp,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied

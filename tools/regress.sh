@@ -250,6 +250,9 @@ RENDERS=(
   "survivor_neck_side|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start -11,-14.278,60.92,180 --play-paf 0x1008001,1000,2 --play-paf-count 1 --play-input 500~.;2~Enter;898~. --play-camera -82.85,-7.85,59.05,90,0 --fov 30"
   "video_safehouse_activator|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-activator CineEVT_CCTVmonitor_MB_M01_BOB_Intro --play-input 60~. --play-camera -79,1.6,59.5,0,0"
   "video_intro_text|ZD_NO_SOUND=1|--wog M00_Nightmare --play --play-opening --play-event CineEVT_INTRO --play-input 4200~."
+  # The new game's intro film with the subtitles option on: the voice's subtitle on the HUD_VIDEO movie at the last frame (player 0's slot is active
+  # under the loading cinematic, 0x10298D60, before its actor exists)
+  "video_intro_subtitles||--front-end-play 29~.;1~Enter;40~.;1~Enter;60~.;1~Enter;40~.;1~Enter;1000~. --play-subtitles"
   "video_boot_ubisoft||--boot-time 1"
   "video_boot_launch||--boot-time 16"
   # 2D STR (the PC pointer) flushes after the post chain and FIRe, 0x47F5E0 -> 0x48E550(1,...,0).
@@ -1512,6 +1515,8 @@ TEXTS=(
   "ui_menu_remap_clamp|ZOMBI --headless --front-end-input 29~.;1~Enter;40~.;1~Down;10~.;1~Enter;60~.;1~Down;10~.;1~Down;10~.;1~Enter;60~.;1~Down;10~.;1~Down;10~.;1~Enter;60~.;300~Down;20~.;300~Up;20~.;1~LMB~pointer=0.5,0.97;20~.;1~LMB~pointer=0.5,0.97;20~.;1~LMB~pointer=0.5,0.02;20~. --front-end-frames 1400"
   "ui_menu_slots_banner|ZOMBI --headless --front-end-input 29~.;1~Enter;40~.;1~Enter;60~.;1~Down;20~.;1~Up;20~.;1~Enter;20~.;1~Down;20~.;1~Left;20~.;1~Right;20~.;1~Left;20~.;1~Enter;40~. --front-end-frames 400 --sound"
   "video_newgame_skip_sound|ZOMBI --headless --front-end-input 29~.;1~Enter;40~.;1~Enter;60~.;1~Enter;40~.;1~Enter;150~.;1~Enter;300~W;100~. --front-end-frames 720 --sound"
+  # The same new game left to play, with the subtitles option on: the intro voice's subtitle events reach the video movie (HUD_VIDEO)
+  "video_intro_subtitles_text|ZOMBI --headless --front-end-input 29~.;1~Enter;40~.;1~Enter;60~.;1~Enter;40~.;1~Enter;1000~. --front-end-frames 1200 --sound --dialogs --subtitles"
   "ui_menu_credits_music|ZOMBI --headless --front-end-input 29~.;1~Enter;40~.;1~Down;10~.;1~Enter;60~.;1~Up;10~.;1~Enter;120~.;1~Esc;120~. --front-end-frames 600 --sound"
   "ui_menu_display_default|ZOMBI --headless --front-end-input 29~.;1~Enter;40~.;1~Down;10~.;1~Enter;60~.;1~Down;10~.;1~Down;10~.;1~Down;10~.;1~Enter;60~.;1~Down;20~.;1~Down;20~.;1~Down;20~.;1~Down;20~.;1~Down;20~.;1~Right;20~.;1~Delete;20~.;1~Esc;80~. --front-end-frames 560"
   # Closing a popup must unregister its mouse hit target before hovering Display values.

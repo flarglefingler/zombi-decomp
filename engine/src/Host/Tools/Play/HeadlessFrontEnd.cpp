@@ -21,6 +21,7 @@ constexpr int kKeyE = 0x45;  // the use key
 constexpr int kKeyP = 0x50;  // the letter the remap test binds Move Forward to
 
 // The game flow's states the probes wait for ([I]: named by use, not traced to the flow's own names)
+constexpr i32 kFlowStateMainMenu = 0xB;  // the main menu: the global save is read by then
 constexpr i32 kFlowStateVideo = 0xE;  // [I] the skip probe's event video is shown in it
 constexpr i32 kFlowStatePlay =
     0x14;  // [I] the play: the skip probe expects it playable, the opening probe places the player
@@ -100,22 +101,24 @@ int HeadlessRun::frontEndProbeRun() {
     }
 
     const bool verbose = !frontEndInput.empty();
-    player.setFireEventLog(
-        [verbose](u32 firePlayer, const std::string& name, const std::vector<std::string>& args, bool sent) {
-            const bool extra = verbose && (name == "displayScrollEvent" || name == "displayKeymappingEvent" ||
-                                           name == "displayTitleEvent" || name == "displayCreditsEvent" ||
-                                           name == "displayLoadingScreenEvent" ||
-                                           name == "displayControlsLayoutEvent" || name == "resetSoloMultiEvent");
+    player.setFireEventLog([verbose, subtitleEvents = dialogLog](u32 firePlayer, const std::string& name,
+                                                                 const std::vector<std::string>& args, bool sent) {
+        // --dialogs also logs the subtitle's events to the video movie (HudLogs.cpp hudSubtitle, 0x1012ED30)
+        const bool extra = (verbose && (name == "displayScrollEvent" || name == "displayKeymappingEvent" ||
+                                        name == "displayTitleEvent" || name == "displayCreditsEvent" ||
+                                        name == "displayLoadingScreenEvent" || name == "displayControlsLayoutEvent" ||
+                                        name == "resetSoloMultiEvent")) ||
+                           (subtitleEvents && (name == "pushSubtitleTextEvent" || name == "displaySubtitleEvent"));
 
-            if (!extra && name != "displayStartScreenEvent" && name != "displaySoloMultiEvent" &&
-                name != "displaySoloMultiScrollbarEvent" && name != "displaySoloMultiGammaPicEvent" &&
-                name != "displaySaveScreenEvent" && name != "SetMainMenuPopupEvent")
-                return;
+        if (!extra && name != "displayStartScreenEvent" && name != "displaySoloMultiEvent" &&
+            name != "displaySoloMultiScrollbarEvent" && name != "displaySoloMultiGammaPicEvent" &&
+            name != "displaySaveScreenEvent" && name != "SetMainMenuPopupEvent")
+            return;
 
-            std::printf("front hud %u %s %s", firePlayer, name.c_str(), sent ? "sent" : "no movie");
-            for (const auto& arg : args) std::printf(" |%s", arg.c_str());
-            std::printf("\n");
-        });
+        std::printf("front hud %u %s %s", firePlayer, name.c_str(), sent ? "sent" : "no movie");
+        for (const auto& arg : args) std::printf(" |%s", arg.c_str());
+        std::printf("\n");
+    });
     player.startFrontEnd();
 
     i32 previousFlowState = player.flowState();
@@ -148,9 +151,17 @@ int HeadlessRun::frontEndProbeRun() {
     std::vector<std::pair<LyN::Sound::System::InstanceId, std::string>> soundsLive;
     std::vector<LyN::Sound::System::InstanceId> soundsUnnamed;  // the plays whose start (SA-035) has not come yet
     bool quitShown = false;
+    bool subtitlesPending = subtitles;
 
     for (u32 frame = 1; frame <= frontEndFrames; ++frame) {
         LyN::Input::Input input;
+
+        // --subtitles: the option as the options menu's item 7 sets it, once the global save is in (a fresh one's
+        // defaults would take it back)
+        if (subtitlesPending && player.flowState() == kFlowStateMainMenu) {
+            if (!player.subtitlesShow(true)) std::fprintf(stderr, "--subtitles: no universe\n");
+            subtitlesPending = false;
+        }
 
         if (frontEndOpeningProbe && !openingDoorPlaced && player.flowState() == kFlowStatePlay &&
             player.levelState() == kLevelStateM00) {

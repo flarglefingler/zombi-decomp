@@ -440,10 +440,13 @@ void DialogManager::radioEnd() {
 // rabbids::DialogManager's subtitles (docs/gameplay/flow/dialogues.md 4): each line's shown on the HUD
 // at once and kept with its time; the HUD's hidden when the last one's time is over.
 namespace {
-// 0x102DBCF0(0) and the manager's +0x10C8: player 0
+// 0x102DBCF0(0) and the manager's +0x10C8: player 0's slot is active and holds its player. That is the slot
+// the game flow makes before the new game's loading cinematic (0x1019CDE0, the menu's ready state 0x101AC6C0:
+// 0x102DC630 sets the active byte and 0x102D92C0 makes the 0x468-byte player at once), long before its actor
+// is spawned, so the intro film's voice reaches the HUD (0x10298D60). `slot(0)` would need the actor.
 bool player0() {
     PlayerManager* playerManager = PlayerManager::instance();
-    return playerManager && playerManager->slot(0);
+    return playerManager && playerManager->player(0);
 }
 
 void subtitleLog(i32 kind, const char* text) {

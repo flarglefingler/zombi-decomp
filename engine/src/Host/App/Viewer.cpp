@@ -13,6 +13,8 @@
 //          [--play-continue slot] (load a saved survivor before this session starts)
 //          [--play-opening] (a scripted or --play-start run keeps M01's opening: docs/engine.md)
 //          [--play-generator] (such a run begins past M01's generator too: docs/engine.md)
+//          [--play-subtitles] (the subtitles option on, as the options menu's item 7 sets it; the headless --subtitles;
+//          with --front-end-play once the main menu is up)
 //          [--play-drc-level N] [--play-shortcut ID] [--play-mission ACTION,M,O]
 //          [--play-zpaf type,damage,weaponType,part,start,period,count]
 //          [--play-zplace name,x,y,z,yawDeg] [--play-zevolved NAME] [--play-zapply NAME] [--play-omniscient NAME]
@@ -88,7 +90,7 @@
 #include "Gear/Logging/Log.h"
 #include "Gear/Perf.h"
 #include "DebugFeatures/DebugFeatures.h"  // the retail game's own developer features (ZD_DEBUG)
-#include "Overlay/StatusOverlay.h"        // ZD_OVERLAY: build, frame rate, level and player text over the frame
+#include "Overlay/StatusOverlay.h"  // ZD_OVERLAY: build, frame rate, level and player text over the frame
 #include "Dynamics/Dyn.h"
 #include "FIRe/Movie.h"
 #include "K3D/Material.h"
@@ -135,18 +137,18 @@ constexpr size_t kVirtualKeyFlyToggle = 0xDC;  // VK_OEM_5: the inspector's fly 
 constexpr f32 kWheelUnitsPerNotch = 120.0f;
 
 // CAM_ViewFlagsSet's bits (View::flags, +0x164) that the TV's display entries test (0x63BD40).
-constexpr u32 kViewFlagNoDisplayEntry = 0x80;    // a view with this flag makes no display entry
+constexpr u32 kViewFlagNoDisplayEntry = 0x80;  // a view with this flag makes no display entry
 constexpr u32 kViewFlagsGamePadBuffer = 0x1800;  // 0x800 or 0x1000: the view renders to the GamePad's 16x16 buffer
-constexpr int kRectangleValues = 4;              // a view's rectangle: x, y, width, height
+constexpr int kRectangleValues = 4;  // a view's rectangle: x, y, width, height
 constexpr u32 kViewCount = u32(LyN::Camera::kViewCount);  // the engine's four views (0 is the window's)
 
 // TIME's frame time (0x469930).
-constexpr f32 kFramesPerSecond = 60.0f;           // /forcedtframes:n and /maxdtframes:n count 60ths of a second
+constexpr f32 kFramesPerSecond = 60.0f;  // /forcedtframes:n and /maxdtframes:n count 60ths of a second
 constexpr f32 kDefaultLongestFrame = 0.1666661f;  // the dt clamp, s
 
 // The free camera's controls (the inspector's own, not the game's).
 constexpr f32 kMouseLookRadiansPerPixel = 0.004f;
-constexpr f32 kPitchLimit = 1.55f;   // rad, a little under straight up and down
+constexpr f32 kPitchLimit = 1.55f;  // rad, a little under straight up and down
 constexpr f32 kInitialSpeed = 6.0f;  // m/s
 constexpr f32 kSpeedMinimum = 0.5f;
 constexpr f32 kSpeedMaximum = 200.0f;
@@ -165,31 +167,32 @@ constexpr size_t kStatusSize = 384;  // the status line's buffer
 
 // --front-end-screen's capture script: the keys it presses and when (a frame counts from 1, at 60 Hz). The menu's
 // categories are rows below the options' page; row n is reached by n presses of Down, 15 frames apart.
-constexpr u32 kEnterFrame = 30;               // the frame of the first Enter (every page but the start screen)
-constexpr u32 kSlotsSecondEnterFrame = 60;    // the slots page: a second Enter
-constexpr u32 kOptionsDownFrame = 50;         // the options page and the categories: the first Down
-constexpr u32 kOptionsEnterFrame = 65;        // ... and an Enter after it
-constexpr u32 kFirstCategoryFrame = 80;       // the frame the first category's row is reached
-constexpr u32 kCategoryRowFrames = 15;        // the frames between one row's Down press and the next
-constexpr u32 kStopStartFrame = 24;           // the frame each page is rendered at (a category's: after its Enter)
+constexpr u32 kEnterFrame = 30;  // the frame of the first Enter (every page but the start screen)
+constexpr u32 kSlotsSecondEnterFrame = 60;  // the slots page: a second Enter
+constexpr u32 kOptionsDownFrame = 50;  // the options page and the categories: the first Down
+constexpr u32 kOptionsEnterFrame = 65;  // ... and an Enter after it
+constexpr u32 kFirstCategoryFrame = 80;  // the frame the first category's row is reached
+constexpr u32 kCategoryRowFrames = 15;  // the frames between one row's Down press and the next
+constexpr u32 kStopStartFrame = 24;  // the frame each page is rendered at (a category's: after its Enter)
 constexpr u32 kStopMainFrame = 120;
 constexpr u32 kStopSlotsFrame = 80;
 constexpr u32 kStopOptionsFrame = 90;
-constexpr u32 kStopCategoryAfter = 35;        // frames after the category's Enter
-constexpr u32 kStopRemapAfter = 75;           // the remap page needs its own presses first:
-constexpr u32 kRemapEnterAfter = 45;          // an Enter,
-constexpr u32 kRemapFirstDownAfter = 20;      // and two Downs
+constexpr u32 kStopCategoryAfter = 35;  // frames after the category's Enter
+constexpr u32 kStopRemapAfter = 75;  // the remap page needs its own presses first:
+constexpr u32 kRemapEnterAfter = 45;  // an Enter,
+constexpr u32 kRemapFirstDownAfter = 20;  // and two Downs
 constexpr u32 kRemapSecondDownAfter = 35;
-constexpr u32 kStopCreditsAfter = 600;        // the credits scroll for ten seconds
-constexpr i32 kRowController = 0;             // the categories' rows
+constexpr u32 kStopCreditsAfter = 600;  // the credits scroll for ten seconds
+constexpr i32 kRowController = 0;  // the categories' rows
 constexpr i32 kRowControls = 1;
-constexpr i32 kRowKeyboard = 2;               // the keyboard page and the remap page
+constexpr i32 kRowKeyboard = 2;  // the keyboard page and the remap page
 constexpr i32 kRowDisplay = 3;
 constexpr i32 kRowSound = 4;
 constexpr i32 kRowLanguage = 5;
 constexpr i32 kRowCredits = 7;
 
 // --front-end-play's timing (milliseconds).
+constexpr i32 kFlowStateMainMenu = 0xB;  // the game flow's main menu (0x1019E270): the global save is read by then
 constexpr f64 kStallMilliseconds = 250.0;  // --front-end-play-stalls: a frame whose update took longer is reported
 constexpr f64 kMillisecondsPerSecond = 1000.0;
 
@@ -214,12 +217,12 @@ constexpr size_t kPathSize = 1024;
 constexpr int kExitUsage = 2;
 
 // The options' defaults and limits.
-constexpr u32 kDefaultWidth = 1600;                 // --size's default, px
+constexpr u32 kDefaultWidth = 1600;  // --size's default, px
 constexpr u32 kDefaultHeight = 900;
-constexpr u32 kDefaultUntilFrames = 3600;           // --front-end-play-until-frames: a minute at 60 Hz
-constexpr f32 kShortestFrontEndFrame = 0.001f;      // --front-end-play-dt's least, s
-constexpr size_t kWogExtensionLength = 4;           // ".wog"
-constexpr size_t kPngExtensionLength = 4;           // ".png", cut off a screenshot's name for its sequence's stem
+constexpr u32 kDefaultUntilFrames = 3600;  // --front-end-play-until-frames: a minute at 60 Hz
+constexpr f32 kShortestFrontEndFrame = 0.001f;  // --front-end-play-dt's least, s
+constexpr size_t kWogExtensionLength = 4;  // ".wog"
+constexpr size_t kPngExtensionLength = 4;  // ".png", cut off a screenshot's name for its sequence's stem
 
 // The field counts of the options' sscanf formats (the number its call has to return).
 constexpr int kPoseFieldCount = 5;  // x,y,z,yawDeg,pitchDeg: --camera, --path, --play-camera, a replay's frame
@@ -544,6 +547,7 @@ struct Play {
     bool torchFull = false;  // --play-torch-full: lit, full battery for torch-specific captures
     bool opening = false;  // --play-opening: a scripted or --play-start run keeps the M01 opening
     bool generator = false;  // --play-generator: such a run begins past M01's generator too
+    bool subtitles = false;  // --play-subtitles: the subtitles option on (the headless mode's --subtitles)
     bool scripted = false;  // a --play-input (or ZD_PLAY_INPUT) capture: a test run
     std::vector<std::string> zplace, zevolved, zapply;  // spawner test switches, at the first spawn
     std::vector<std::string> objApply;  // world-object apply switches for script activation probes
@@ -612,6 +616,7 @@ bool startSession(Play& play, const Host::Render::Camera& camera) {
         if (pastOpening && play.generator) player.generatorDoneSet();
         if (play.continueSlot) player.saveContinueSet(*play.continueSlot);
         player.startSession(start ? &*start : nullptr);
+        if (play.subtitles && !player.subtitlesShow(true)) LOG_ERROR("--play-subtitles: no universe");
         loadProfile(player, *play.library, play.profile);
         if (pastOpening) player.openingDone();  // again after the profile fixture's new profile
         applySpawners(player, *play.library, play.zplace, play.zevolved, play.zapply);
@@ -1241,6 +1246,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     bool playTorchFull = false;  // --play-torch-full: test fixture for torch captures
     bool playOpening = false;  // --play-opening: keep the M01 opening with a --play-start
     bool playGenerator = false;  // --play-generator: a direct start past M01's generator
+    bool playSubtitles = false;  // --play-subtitles: the subtitles option on (the headless mode's --subtitles)
     std::string playOmniscient;  // --play-omniscient NAME (the headless mode's --omniscient)
 
     std::string playCameraArg;  // --play-camera x,y,z,yawDeg,pitchDeg: the play's end from a free camera
@@ -1457,6 +1463,8 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             playOpening = true;
         else if (option == "--play-generator")
             playGenerator = true;
+        else if (option == "--play-subtitles")
+            playSubtitles = true;
         else if (option == "--play-omniscient")
             playOmniscient = nextValue();
         else if (option == "--play-camera")
@@ -1762,6 +1770,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     playState.torchFull = playTorchFull;
     playState.opening = playOpening;
     playState.generator = playGenerator;
+    playState.subtitles = playSubtitles;
     playState.zplace = playZplace;
     playState.continueSlot = playContinue;
 
@@ -2583,6 +2592,14 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             }
 
             const i32 state = playState.player->flowState();
+
+            // --play-subtitles: the option on once the main menu is up (the global save is read by then; a fresh
+            // one's defaults would take it back), as the options menu's item 7 sets it
+            if (playState.subtitles && state == kFlowStateMainMenu) {
+                if (!playState.player->subtitlesShow(true)) LOG_ERROR("--play-subtitles: no universe");
+                playState.subtitles = false;
+            }
+
             if (state != previous) {
                 if (soundSystem)
                     say(Gear::format("front-end-play frame %u state %#x (sounds %zu, held by the world's pause %zu)",

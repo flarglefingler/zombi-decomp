@@ -180,6 +180,9 @@ bool Tools::missionAct(i32 action, i32 mission, i32 objective) {
 bool Tools::subtitlesShow(bool show) {
     Universe* universe = Universe::instance();
     if (!universe) return false;
+    // The option as the options menu's item 7 sets it (MainMenuOptions.cpp): the save's, which the options' later
+    // applications (the input's reset, the first frame's) read back
+    universe->saves().optionBoolSet("noSubtitles", !show);
     universe->subtitlesOffSet(!show);
     return true;
 }
