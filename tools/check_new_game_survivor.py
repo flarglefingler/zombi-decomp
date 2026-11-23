@@ -18,6 +18,7 @@ officer) instead of the second. The fixture plays it in one process, from the li
 """
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -61,8 +62,9 @@ def survivor_after_new_game(folder, script):
         cwd=ROOT, env={**os.environ, "ZD_SAVE_DIR": str(folder / "saves"), "ZD_CONFIG_DIR": str(folder / "config")},
         text=True, errors="backslashreplace", stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     assert result.returncode == 0, result.stdout[-2000:]
-    assert "flow rebirth: player state replaced from the universe's template" in result.stdout, "the fixture did not die"
-    assert result.stdout.count("level M00_Nightmare.wog") == 1, "the new game did not load the Nightmare once"
+    assert "rebirth: player state replaced from the universe's template" in result.stdout, "the fixture did not die"
+    levels = re.findall(r"^front-end-play frame \d+ level (\S+)$", result.stdout, re.M)
+    assert levels.count("M00_Nightmare.wog") == 1, f"the new game did not load the Nightmare once: {levels}"
     profile = read_save(folder / "saves", "ZombiU_data_0", 2)
     dna = child(child(child(profile, "player"), "state"), "character")
     return value(dna, "name")
