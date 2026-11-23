@@ -15,6 +15,10 @@
 // The view's list sort (K3D/WorldVisuals.h) against the exe's own results (tools/render_sort_golden.py).
 // zd_dump <Data dir> --check-occluders <file>
 // The occluders (K3D/Occluder/) against the exe's own results (tools/occluder_golden.py).
+// zd_dump <Data dir> --check-assert
+// The assert layer (Gear/Logging/Assert.h, Sink.h, FatalBox.h) and the start-up box texts (Host/App/StartupError.h): the
+// exe's assert text, the dispatcher's handler rules, the sink list, a failed assert's end in a child process, the
+// windowed uncaught exception's box; the log layer's own check is --check-log-format.
 // zd_dump <Data dir> --check-view-pointer
 // A cursor on the game's viewport rows in letterboxed windows reads as that row through the IO pointer.
 // zd_dump <Data dir> --check-lights
@@ -73,6 +77,7 @@
 #include "Dynamics/Dyn.h"
 #include "Gear/Logging/DebugSwitches.h"
 #include "Gear/Logging/Log.h"
+#include "AssertCheck.h"
 #include "K3D/LightModifier.h"
 #include "K3D/Lights.h"
 #include "K3D/Material.h"
@@ -99,7 +104,7 @@ constexpr int kDecimalBase = 10;
 
 // The command line: argv[0] the program, argv[1] the Data folder, argv[2] the option (or the first key).
 constexpr int kOptionIndex = 2;
-constexpr int kOperandIndex = 3;        // the option's first operand (--find text, --refs key, --reflx file ...)
+constexpr int kOperandIndex = 3;  // the option's first operand (--find text, --refs key, --reflx file ...)
 constexpr int kSecondOperandIndex = 4;  // the second operand (--refs: the first extension; --skin: the .skn)
 constexpr int kMinimumArgumentCount = 3;  // the program, the Data folder, one option or key
 constexpr int kReflxMinimumArgumentCount = 5;  // --reflx <file> <class> <field>
@@ -914,6 +919,7 @@ int main(int argc, char** argv) {
     if (std::strcmp(argv[kOptionIndex], "--check-world-natives") == 0) return Host::Tools::worldNativesCheck(library);
     if (std::strcmp(argv[kOptionIndex], "--check-item-spans") == 0) return Host::Tools::itemSpansCheck(library);
     if (std::strcmp(argv[kOptionIndex], "--check-log-format") == 0) return Host::Tools::logFormatCheck();
+    if (std::strcmp(argv[kOptionIndex], "--check-assert") == 0) return Host::Tools::assertCheck();
     if (std::strcmp(argv[kOptionIndex], "--check-save-stream") == 0) return Host::Tools::saveStreamCheck();
     if (std::strcmp(argv[kOptionIndex], "--check-view-pointer") == 0) return Host::Tools::viewPointerCheck();
     if (std::strcmp(argv[kOptionIndex], "--check-render-sort") == 0 && argc > kOperandIndex)

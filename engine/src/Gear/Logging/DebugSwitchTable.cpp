@@ -102,6 +102,7 @@ const std::vector<DebugSwitch>& debugSwitches() {
         {"ZD_HIDE", "list", "viewer", "hides the objects whose name contains one of the texts (\"a,b\"), and their children"},
         {"ZD_SHOW_HIDDEN", "set", "viewer", "draws the objects the level hides at load"},
         {"ZD_NO_SOUND", "set", "viewer", "no sound"},
+        {"ZD_FATAL_BOX", "text", "viewer", "print: a fatal-error box (start-up failure, uncaught exception, failed assert) is written to stderr as \"fatal-box: <title>: <text>\" instead of shown"},
         {"ZD_NO_MOUSE_CAPTURE", "set", "viewer", "play mode looks by dragging, the mouse is not held"},
         {"ZD_NO_SCENE_PREWARM", "set", "viewer", "the level's scene is not prepared ahead of the first frame"},
         {"ZD_ASYNC_LOADING", "set", "viewer", "a screenshot run loads the level asynchronously, as the game does"},

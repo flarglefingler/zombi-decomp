@@ -105,6 +105,7 @@ Details of the larger families are in [engine.md](engine.md) (renderer, tools), 
 | `ZD_HIDE` | list | hides the objects whose name contains one of the texts ("a,b"), and their children |
 | `ZD_SHOW_HIDDEN` | set | draws the objects the level hides at load |
 | `ZD_NO_SOUND` | set | no sound |
+| `ZD_FATAL_BOX` | text | print: a fatal-error box (start-up failure, uncaught exception, failed assert) is written to stderr as "fatal-box: <title>: <text>" instead of shown |
 | `ZD_NO_MOUSE_CAPTURE` | set | play mode looks by dragging, the mouse is not held |
 | `ZD_NO_SCENE_PREWARM` | set | the level's scene is not prepared ahead of the first frame |
 | `ZD_ASYNC_LOADING` | set | a screenshot run loads the level asynchronously, as the game does |
@@ -215,4 +216,4 @@ Details of the larger families are in [engine.md](engine.md) (renderer, tools), 
 | `ZD_NAN_TRACE` | set | the writers of positions and matrices report a non-finite value with the call stack |
 | `ZD_NAN_TRAP` | set | with ZD_NAN_TRACE: aborts there, for a debugger |
 
-162 switches.
+163 switches.

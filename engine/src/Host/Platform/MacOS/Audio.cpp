@@ -37,6 +37,9 @@ public:
         }
     }
 
+    // The XAudio2 error code of the failure start() returned false for (the codes above)
+    i32 failureCode() const { return failureCode_; }
+
     bool start(u32 sampleRate) {
         AudioComponentDescription description{};
         description.componentType = kAudioUnitType_Output;
@@ -93,17 +96,21 @@ private:
     bool fail(const char* what, OSStatus status, Failure failure) {
         switch (failure) {
             case Failure::NoDevice:  // 0x5C1972
+                failureCode_ = kNoDeviceCode;
                 Gear::logCoded("Sound", Gear::Severity::Error, kNoDeviceCode, "XAudio2 failed to find audio device !");
                 break;
             case Failure::MasteringVoice:  // 0x5C196B
+                failureCode_ = kMasteringVoiceFailedCode;
                 Gear::logCoded("Sound", Gear::Severity::Error, kMasteringVoiceFailedCode,
                                "XAudio2 failed to create mastering voice !");
                 break;
             case Failure::DeviceDetails:  // 0x5C1964
+                failureCode_ = kDeviceDetailsFailedCode;
                 Gear::logCoded("Sound", Gear::Severity::Error, kDeviceDetailsFailedCode,
                                "XAudio2 failed to get device details !");
                 break;
             case Failure::Init:  // 0x5C195D
+                failureCode_ = kInitFailedCode;
                 Gear::logCoded("Sound", Gear::Severity::Error, kInitFailedCode,
                                "XAudio2 Init() has failed. Check your DirectX version !");
                 break;
@@ -115,13 +122,17 @@ private:
 
     Render render_;
     AudioComponentInstance unit_ = nullptr;
+    i32 failureCode_ = 0;
 };
 
 }  // namespace
 
-std::unique_ptr<AudioOutput> AudioOutput::open(u32 sampleRate, Render render) {
+std::unique_ptr<AudioOutput> AudioOutput::open(u32 sampleRate, Render render, i32* failureCode) {
     auto output = std::make_unique<CoreAudioOutput>(std::move(render));
-    if (!output->start(sampleRate)) return nullptr;
+    if (!output->start(sampleRate)) {
+        if (failureCode) *failureCode = output->failureCode();
+        return nullptr;
+    }
 
     return output;
 }

@@ -5,12 +5,13 @@
 # like this one (Linux.cmake, Windows.cmake) with its own `if`; Platform/README.md lists what it must give.
 set(ZD_MACOS_DIR ${CMAKE_CURRENT_LIST_DIR}/MacOS)
 
-# The platform layer: the window and its frame loop into a CAMetalLayer, the Cocoa folder picker, the
+# The platform layer: the window and its frame loop into a CAMetalLayer, the Cocoa folder picker, the fatal-error box, the
 # CoreAudio output, the frame's autorelease pool, the app's and the user's folders, and the benchmark's
 # process measurements (mach and libmalloc)
 target_sources(zd_platform PRIVATE
   ${ZD_MACOS_DIR}/App.mm
   ${ZD_MACOS_DIR}/FolderDialog.mm
+  ${ZD_MACOS_DIR}/FatalBox.cpp
   ${ZD_MACOS_DIR}/Audio.cpp
   ${ZD_MACOS_DIR}/FramePool.mm
   ${ZD_MACOS_DIR}/WindowScale.mm

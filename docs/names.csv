@@ -17641,3 +17641,55 @@ file,engine/src/lyn/vfx,par.cpp,ParticleSystemDefinition.cpp,engine/src/lyn/vfx/
 file,engine/src/lyn/vfx,par.h,ParticleSystemDefinition.h,engine/src/lyn/vfx/par.h,engine/src/LyN/Particles/ParticleSystemDefinition.h,,invented,,target-structure.md 6: .par is a particle system definition,applied
 file,engine/src/rabbids,paf.cpp,DamageInfo.cpp,engine/src/rabbids/paf.cpp,engine/src/Rabbids/Weapons/DamageInfo.cpp,,invented,,target-structure.md 6: paf becomes DamageInfo,applied
 file,engine/src/rabbids,paf.h,DamageInfo.h,engine/src/rabbids/paf.h,engine/src/Rabbids/Weapons/DamageInfo.h,,invented,,target-structure.md 6: paf becomes DamageInfo,applied
+constant,Gear,,kSinkCapacity,engine/src/Gear/Logging/Sink.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+constant,Gear,,kSinkLevelAssert,engine/src/Gear/Logging/Sink.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+constant,Gear,,kSinkMessageCapacity,engine/src/Gear/Logging/Sink.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+type,Gear,,Sink,engine/src/Gear/Logging/Sink.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+function,Gear,,addSink,engine/src/Gear/Logging/Sink.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+function,Gear,,removeSink,engine/src/Gear/Logging/Sink.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+function,Gear,,sinkCount,engine/src/Gear/Logging/Sink.h,,,invented,,added: wave 8a (docs/after-finishing/wave8-logging-parity.md 3.1),applied
+function,Gear,,sinkWrite,engine/src/Gear/Logging/Sink.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+function,Gear,,sinkWriteList,engine/src/Gear/Logging/Sink.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+function,Gear,,writeToStderr,engine/src/Gear/Logging/Sink.cpp,,,invented,,added: wave 8a (docs/after-finishing/wave8-logging-parity.md 3.1),applied
+type,Gear,,SinkList,engine/src/Gear/Logging/Sink.cpp,,,invented,,added: wave 8a (docs/after-finishing/wave8-logging-parity.md 3.1),applied
+function,Gear,,sinks,engine/src/Gear/Logging/Sink.cpp,,,invented,,added: wave 8a (docs/after-finishing/wave8-logging-parity.md 3.1),applied
+type,Gear,,AssertHandler,engine/src/Gear/Logging/Assert.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+constant,Gear,,kAssertFormat,engine/src/Gear/Logging/Assert.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+function,Gear,,assertFailed,engine/src/Gear/Logging/Assert.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+function,Gear,,setAssertHandler,engine/src/Gear/Logging/Assert.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+function,Gear,,assertHandlerSinks,engine/src/Gear/Logging/Assert.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+function,Gear,,assertHandlerDefault,engine/src/Gear/Logging/Assert.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+function,Gear,,assertText,engine/src/Gear/Logging/Assert.h,,,invented,,added: wave 8a (docs/after-finishing/wave8-logging-parity.md 3.1),applied
+function,Gear,,assertEnd,engine/src/Gear/Logging/Assert.h,,,invented,,added: wave 8a (docs/after-finishing/wave8-logging-parity.md 3.1),applied
+macro,,,GEAR_ASSERT,engine/src/Gear/Logging/Assert.h,,,invented,,"added: wave 8a, the one macro (docs/conventions.md section 4): the exe's assert is a macro too",applied
+constant,Gear,,kDefaultHandlerTextCapacity,engine/src/Gear/Logging/Assert.cpp,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+constant,Gear,,kFatalBoxTitle,engine/src/Gear/Logging/FatalBox.h,,,invented,,added: wave 8a (docs/after-finishing/wave8-logging-parity.md 3.1),applied
+type,Gear,,FatalBoxFunction,engine/src/Gear/Logging/FatalBox.h,,,invented,,added: wave 8a (docs/after-finishing/wave8-logging-parity.md 3.1),applied
+function,Gear,,setFatalBox,engine/src/Gear/Logging/FatalBox.h,,,invented,,added: wave 8a (docs/after-finishing/wave8-logging-parity.md 3.1),applied
+function,Gear,,fatalBoxInstalled,engine/src/Gear/Logging/FatalBox.h,,,invented,,added: wave 8a (docs/after-finishing/wave8-logging-parity.md 3.1),applied
+function,Gear,,fatalBox,engine/src/Gear/Logging/FatalBox.h,,,invented,,added: wave 8a (docs/after-finishing/wave8-logging-parity.md 3.1),applied
+function,Gear,,installWindowedFatalHandler,engine/src/Gear/Logging/FatalBox.h,,,invented,,added: wave 8a (docs/after-finishing/wave8-logging-parity.md 3.1),applied
+constant,Gear,,kExitStatus,engine/src/Gear/Logging/FatalBox.cpp,,,invented,,added: wave 8a (docs/after-finishing/wave8-logging-parity.md 3.1),applied
+function,Gear,,describeCurrentException,engine/src/Gear/Logging/FatalBox.cpp,,,invented,,added: wave 8a (docs/after-finishing/wave8-logging-parity.md 3.1),applied
+function,Host::Platform,,fatalBox,engine/src/Host/Platform/Platform.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+constant,Host::App,,kNoBigFileText,engine/src/Host/App/StartupError.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+constant,Host::App,,kNoEngineText,engine/src/Host/App/StartupError.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+constant,Host::App,,kBigFileOpenFailedText,engine/src/Host/App/StartupError.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+constant,Host::App,,kNoDisplaySurfaceText,engine/src/Host/App/StartupError.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+constant,Host::App,,kUniverseInvalidText,engine/src/Host/App/StartupError.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+function,Host::App,,startupError,engine/src/Host/App/StartupError.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+function,Host::App,,audioStartupError,engine/src/Host/App/StartupError.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+function,Host::App,,audioErrorText,engine/src/Host/App/StartupError.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+function,Host::App,,audioDeviceSentence,engine/src/Host/App/StartupError.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+constant,Host::App,,kStartupErrorTitle,engine/src/Host/App/StartupError.cpp,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+constant,Host::App,,kAudioErrorTitle,engine/src/Host/App/StartupError.cpp,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+constant,Host::App,,kExitStatus,engine/src/Host/App/StartupError.cpp,,,invented,,added: wave 8a (docs/after-finishing/wave8-logging-parity.md 3.1),applied
+constant,Host::App,,kNoDeviceCode,engine/src/Host/App/StartupError.cpp,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+constant,Host::App,,kMasteringVoiceCode,engine/src/Host/App/StartupError.cpp,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+constant,Host::App,,kDeviceDetailsCode,engine/src/Host/App/StartupError.cpp,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+constant,Host::App,,kLanguageSlotCount,engine/src/Host/App/StartupError.cpp,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+constant,Host::App,,kEnglishSentence,engine/src/Host/App/StartupError.cpp,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+constant,Host::App,,kTranslations,engine/src/Host/App/StartupError.cpp,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+type,Host::App,,LanguageSentence,engine/src/Host/App/StartupError.cpp,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+type,LyN::AiNative,,UniverseInvalid,engine/src/LyN/AiNative/UniverseConfig.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+function,Host::Tools,,assertCheck,engine/src/Host/Tools/Dump/AssertCheck.h,,,invented,,added: wave 8a (docs/after-finishing/wave8-logging-parity.md 3.1),applied
