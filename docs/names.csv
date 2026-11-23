@@ -17641,3 +17641,5 @@ file,engine/src/lyn/vfx,par.cpp,ParticleSystemDefinition.cpp,engine/src/lyn/vfx/
 file,engine/src/lyn/vfx,par.h,ParticleSystemDefinition.h,engine/src/lyn/vfx/par.h,engine/src/LyN/Particles/ParticleSystemDefinition.h,,invented,,target-structure.md 6: .par is a particle system definition,applied
 file,engine/src/rabbids,paf.cpp,DamageInfo.cpp,engine/src/rabbids/paf.cpp,engine/src/Rabbids/Weapons/DamageInfo.cpp,,invented,,target-structure.md 6: paf becomes DamageInfo,applied
 file,engine/src/rabbids,paf.h,DamageInfo.h,engine/src/rabbids/paf.h,engine/src/Rabbids/Weapons/DamageInfo.h,,invented,,target-structure.md 6: paf becomes DamageInfo,applied
+constant,Host::Tools,,kFlowStateMainMenu,engine/src/Host/Tools/Play/HeadlessFrontEnd.cpp,,,invented,,"added: the live-report fix for the intro film's subtitles: a literal gets a name",applied
+constant,,,kFlowStateMainMenu,engine/src/Host/App/Viewer.cpp,,,invented,,"added: the live-report fix for the intro film's subtitles: a literal gets a name",applied
