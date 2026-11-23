@@ -7,6 +7,7 @@
 #include "Gear/Logging/Log.h"
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Library/Library.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Save/Records/Records.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
 
@@ -117,6 +118,10 @@ void SaveManager::newGame(u32 slot) {
     hasProfile_ = true;
     continued_ = false;
     treeRead();
+
+    // [I] The survivors an earlier campaign of this process used stay marked in the player manager (the
+    // shipped default profile's list is empty, so nothing is restored, 0x101BE360): known-bugs.md #262
+    if (PlayerManager* playerManager = PlayerManager::instance()) playerManager->survivorUsedReset();
 }
 
 bool SaveManager::testProfileSelect(bool rebirth) {

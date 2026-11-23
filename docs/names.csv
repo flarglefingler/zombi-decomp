@@ -1416,6 +1416,7 @@ method,LyN::Sound,settings,,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invente
 method,LyN::Sound,word,,engine/src/LyN/Sound/SLib/System/Propagation.cpp,,,invented,renamed or folded by the rewrite,removed: wave 5.5b readability rewrite: a name the rewrite renamed or dropped,applied
 method,LyN::World,,pauseFlagsFromWorld,engine/src/LyN/World/ObjectsModifiers.cpp,,,invented,,"added: wave 5.6a readability rewrite: a literal, a step or a type gets a name",applied
 method,LyN::World,,reinitRetainedObject,engine/src/LyN/World/ObjectsModifiers.cpp,,,invented,,"added: wave 5.6a readability rewrite: a literal, a step or a type gets a name",applied
+method,PlayerManager,,survivorUsedReset,engine/src/Rabbids/Player/PlayerManager/PlayerManager.cpp,,,invented,,added: deviations.md 19: a new game starts from the data's used-survivor flags,applied
 method,Rabbids::ActorDetector,,attackerForgetIfDying,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
 method,Rabbids::ActorDetector,,detectedPlayerMemory,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
 method,Rabbids::ActorDetector,,omniscienceTimerTick,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
@@ -2621,6 +2622,7 @@ member,LyN::Sound::System,,groupState_,engine/src/LyN/Sound/SLib/System/SLibSyst
 member,LyN::Sound::System,,micVelocity_,engine/src/LyN/Sound/SLib/System/SLibSystem.h,,,invented,,"added: wave 5.5b readability rewrite: a literal, a step or a type gets a name",applied
 member,LyN::Sound::System,,probes_,engine/src/LyN/Sound/SLib/System/SLibSystem.h,,,invented,,"added: wave 5.5b readability rewrite: a literal, a step or a type gets a name",applied
 member,LyN::Texts::DialogSdk,,textLanguage_,engine/src/LyN/Texts/DialogSDK.h,,,invented,,"added: wave 5.6c readability rewrite: a literal, a step or a type gets a name",applied
+member,PlayerManager::NameEntry,,usedInData,engine/src/Rabbids/Player/PlayerManager/PlayerManager.h,,m_HasBeenUsed,invented,plain-struct,"added: deviations.md 19: the data's flag, kept for a new game",applied
 member,Rabbids::AI_Paffable,,banking_,engine/src/Rabbids/Gameplay/Hazards/Paffable.h,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 member,Rabbids::AI_Paffable,,initialBanking_,engine/src/Rabbids/Gameplay/Hazards/Paffable.h,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 member,Rabbids::AI_Paffable,,initialSight_,engine/src/Rabbids/Gameplay/Hazards/Paffable.h,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
