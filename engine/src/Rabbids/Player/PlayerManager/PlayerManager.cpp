@@ -220,7 +220,8 @@ PlayerManager::PlayerManager(const reflx::View& mng) {
         const reflx::View entry = mng.element("m_NameDatabase", i);
         m_NameDatabase.push_back({entry.structField("m_SpawnData"), entry.boolField("m_CanBeReUsed").value_or(false),
                                   entry.boolField("m_HasBeenUsed").value_or(false), false,
-                                  entry.stringField("m_cJob").value_or("")});
+                                  entry.stringField("m_cJob").value_or(""),
+                                  entry.boolField("m_HasBeenUsed").value_or(false)});
         // The shipped first three alternate M/F/M; later entries' gender is selected by the
         // data's template table (1 or 3 male, 2 or 4 female) in survivorNext.
     }
@@ -515,6 +516,14 @@ std::vector<u8> PlayerManager::survivorUsed() const {
 
 void PlayerManager::survivorUsedSet(const std::vector<u8>& used) {
     for (size_t i = 0; i < m_NameDatabase.size() && i < used.size(); i++) m_NameDatabase[i].used = used[i] != 0;
+}
+
+void PlayerManager::survivorUsedReset() {
+    // [I] Not the exe's: a new game (0x101BB750) copies the shipped default profile, whose characters list is
+    // empty, so the restore at the manager's reinit (0x101BE360 -> 0x102DC840) copies nothing and the flags stay
+    // as the process left them (docs/known-bugs.md #262). A new game starts from the data's flags instead,
+    // as a fresh process does.
+    for (NameEntry& entry : m_NameDatabase) entry.used = entry.usedInData;
 }
 
 std::string PlayerManager::survivorName(const reflx::View& dna) const {

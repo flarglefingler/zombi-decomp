@@ -13,8 +13,8 @@ officer) instead of the second. The fixture plays it in one process, from the li
 
   alone:   a new game in an empty Normal slot, the Nightmare death, the Safe House bed (a save): survivor 1.
   after:   Continue a Normal-slot save made as survivor 1 (entries 0 and 1 used), quit to the menu, delete the
-           slot, a new game, the Nightmare death, the bed: survivor 1 (the order gives it); entry 1 stayed marked
-           used from the earlier campaign and was skipped.
+           slot, a new game, the Nightmare death, the bed: survivor 1. (The exe would skip entry 1, still marked used
+           from the earlier campaign, and give the police officer: known-bugs.md #262.)
 """
 import os
 from pathlib import Path
@@ -27,9 +27,10 @@ DATA = Path(os.environ.get("ZD_DATA", ROOT / "references/app_339230/depot_339231
 from check_saves import child, read_save, value
 from zombi_app import HEADLESS, ZOMBI
 
-# What the new game's Nightmare death gives after an earlier campaign in the process. 2 is the port's
-# behaviour so far, as the DLL's save/restore leaves it (docs/known-bugs.md); the order gives 1.
-SURVIVOR_AFTER_EARLIER_CAMPAIGN = 2
+# What the new game's Nightmare death gives after an earlier campaign in the process. The exe's save/restore
+# would leave the earlier campaign's flags, and give 2 (docs/known-bugs.md #262); a new game here starts from the
+# data's flags, as the order gives (docs/deviations.md).
+SURVIVOR_AFTER_EARLIER_CAMPAIGN = 1
 
 # The start screen, CAMPAIGN, the empty Normal slot's new game, STANDARD, the loading video skipped
 NEW_GAME = "200 .;1 Enter;100 .;1 Enter;100 .;1 Enter;100 .;1 Enter;150 .;1 Enter"

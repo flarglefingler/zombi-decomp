@@ -377,6 +377,7 @@ public:
     Survivor survivorNext(i32 current, std::vector<u8>& used);
     std::vector<u8> survivorUsed() const;
     void survivorUsedSet(const std::vector<u8>& used);
+    void survivorUsedReset();  // [I] T-newgame: the flags back to the data's
 
     // 0x102DA810: the profile name, or the gendered first-name and surname
     // indices from PlayerDna's CharacterIdInfos into Mng_Player's shipped name tables.
@@ -863,6 +864,7 @@ private:
         bool used = false;
         bool woman = false;
         std::string job;  // +8 m_cJob
+        bool usedInData = false;  // m_HasBeenUsed as the data ships it (a new game starts from these)
     };
 
     // +0x48..+0x54: m_YoungAgeMin, m_YoungAgeMax, m_OldAgeMin, m_OldAgeMax

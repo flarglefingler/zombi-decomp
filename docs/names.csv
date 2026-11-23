@@ -17641,3 +17641,5 @@ file,engine/src/lyn/vfx,par.cpp,ParticleSystemDefinition.cpp,engine/src/lyn/vfx/
 file,engine/src/lyn/vfx,par.h,ParticleSystemDefinition.h,engine/src/lyn/vfx/par.h,engine/src/LyN/Particles/ParticleSystemDefinition.h,,invented,,target-structure.md 6: .par is a particle system definition,applied
 file,engine/src/rabbids,paf.cpp,DamageInfo.cpp,engine/src/rabbids/paf.cpp,engine/src/Rabbids/Weapons/DamageInfo.cpp,,invented,,target-structure.md 6: paf becomes DamageInfo,applied
 file,engine/src/rabbids,paf.h,DamageInfo.h,engine/src/rabbids/paf.h,engine/src/Rabbids/Weapons/DamageInfo.h,,invented,,target-structure.md 6: paf becomes DamageInfo,applied
+method,PlayerManager,,survivorUsedReset,engine/src/Rabbids/Player/PlayerManager/PlayerManager.cpp,,,invented,,"added: deviations.md 19: a new game starts from the data's used-survivor flags",applied
+member,PlayerManager::NameEntry,,usedInData,engine/src/Rabbids/Player/PlayerManager/PlayerManager.h,,m_HasBeenUsed,invented,plain-struct,"added: deviations.md 19: the data's flag, kept for a new game",applied
