@@ -907,6 +907,9 @@ VisualInstance parseVisualInstance(const LyN::Resource::Resource& resource) {
 }
 
 f32 cullDistance(const RenderMesh::Volume* volume, const Gear::Mat4& itemMatrix, f32 factor) {
+    // The exe's products and sums (mulss, addss) each round: no fused multiply-add, which would move a distance by an
+    // ulp and the order of two items of nearly one distance with it (the sector arrays sort by it, SectorItems.h)
+#pragma clang fp contract(off)
     if (!volume) return kCullDistanceDefault;  // 0x4D1D70: no volume, nothing is made
 
     const f32 radius = volume->sphere ? volume->radius : Gear::length(volume->half);  // vt+0x44: 0xB70B40

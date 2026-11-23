@@ -306,6 +306,25 @@ i32 SectorView::firstPairBox(const SectorList& list, Gear::Vec3 lo, Gear::Vec3 h
     return best;
 }
 
+i32 SectorView::firstPairOrientedVolume(const SectorList& list, const Gear::Mat4& world, Gear::Vec3 center,
+                                        Gear::Vec3 half) const {
+    if (everything) return 0;
+
+    i32 best = -1;
+    for (u8 i = 0; i < list.count; i++) {
+        for (i32 pairIndex = first[list.sector[i] & kSectorIndexMask]; pairIndex >= 0;
+             pairIndex = pairs[size_t(pairIndex)].next) {
+            if (orientedBoxInside(volumes[pairs[size_t(pairIndex)].volume], world, center, half, nearPlane,
+                                  farDistance) &&
+                !groupsHideOrientedBox(pairs[size_t(pairIndex)].groups, world, center, half) &&
+                (best < 0 || pairIndex < best))
+                best = pairIndex;
+        }
+    }
+
+    return best;
+}
+
 i32 SectorView::firstPairAny(const SectorList& list) const {
     if (everything) return 0;
 
@@ -352,6 +371,7 @@ size_t SectorView::visibleSectors() const {
 // code, so it stays whole. The steps are marked by comments.
 void SectorSystem::build(const std::vector<LyN::World::World>& worlds) {
     sectors_ = {};
+    items_.clear();
     located_.clear();
     portals_.clear();
 

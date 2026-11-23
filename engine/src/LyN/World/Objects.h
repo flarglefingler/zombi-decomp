@@ -109,6 +109,9 @@ public:
         childPlacements_.clear();  // (the children's kept sectors were placed in the old ones)
     }
 
+    // The sector manager the objects' items register with (null: none)
+    const LyN::K3D::SectorSystem* sectors() const { return sectors_; }
+
     // 0x602340 / 0x600E50: the actor's previous sector list is replaced after the spatial
     // query, with each old sector lowered and each new one and its active links raised.
     u32 sectorUpdateApply(Gear::Vec3 point, u32 max, u32* previous, u32 previousCount);

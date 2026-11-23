@@ -8,6 +8,8 @@
 
 #include "Gear/Logging/Log.h"
 #include "Objects/GameObject.h"
+#include "K3D/SectorItems.h"
+#include "World/Objects.h"
 
 namespace LyN::K3D {
 
@@ -174,6 +176,8 @@ void LightModifier::stateChange(u32 changes) {
         // (+0xC & 0x1008) == 8: the modifier renders (bit 8, the header's bit 2 since the object's
         // init, 0x63EBC0, or MDF_ControlRenderSet's) and is active
         const bool show = (object->flags & LyN::Objects::GameObject::kFlagLights) != 0 && rendered() && !inactive_;
+        SectorItems::show(object->world().sectors(), sectorItemKey(objectKey(), fileKey()), kItemViewDistance,
+                          object->sectors, show);
         if (show) {
             // K3D_VisibilityManager vt+0x48(item, the object's sectors +0x3C, their count +0x4C)
             registered_ = true;

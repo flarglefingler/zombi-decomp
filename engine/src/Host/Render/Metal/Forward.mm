@@ -312,6 +312,29 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> commandBuffer, const Fra
             items[at->second].push_back(i);
         }
 
+        // The items in the order the view collected them (0x47D820: the traversal's sectors, each sector's array by
+        // view distance), which the sort leaves among equal keys. The items the arrays don't hold keep their places
+        // (deviations.md T312 (1)).
+        static const bool engineOrder = Gear::switchGet("ZD_LIST_COLLECTION_ORDER") &&
+                                        std::strchr(Gear::switchGet("ZD_LIST_COLLECTION_ORDER"), 'e');
+        if (!engineOrder) {
+            std::vector<u64> ranks(items.size(), LyN::K3D::kNoCollectionRank);
+            for (size_t itemIndex = 0; itemIndex < items.size(); itemIndex++) {
+                const Entry& firstEntry = entries[items[itemIndex].front()];
+                if (firstEntry.item) {
+                    ranks[itemIndex] = collectionRank(*firstEntry.item);
+                } else if (firstEntry.particles && firstEntry.particles->gpu) {
+                    ranks[itemIndex] =
+                        collectionRank(*firstEntry.particles->batch->system, firstEntry.particles->gpu->sectors);
+                }
+            }
+
+            std::vector<std::vector<size_t>> collected;
+            collected.reserve(items.size());
+            for (u32 itemIndex : LyN::K3D::collectionOrder(ranks)) collected.push_back(std::move(items[itemIndex]));
+            items = std::move(collected);
+        }
+
         std::vector<u32> keys(items.size());
         for (size_t itemIndex = 0; itemIndex < items.size(); itemIndex++) {
             std::stable_sort(items[itemIndex].begin(), items[itemIndex].end(),

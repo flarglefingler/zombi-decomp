@@ -1314,6 +1314,27 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> commandBuffer, co
             items[at->second].push_back(i);
         }
 
+        // The items in the view's collection order (see the transparency list, Forward.mm)
+        static const bool engineOrder = Gear::switchGet("ZD_LIST_COLLECTION_ORDER") &&
+                                        std::strchr(Gear::switchGet("ZD_LIST_COLLECTION_ORDER"), 'e');
+        if (!engineOrder) {
+            std::vector<u64> ranks(items.size(), LyN::K3D::kNoCollectionRank);
+            for (size_t group = 0; group < items.size(); group++) {
+                const GEntry& firstEntry = gEntries[items[group].front()];
+                if (firstEntry.item) {
+                    ranks[group] = collectionRank(*firstEntry.item);
+                } else if (firstEntry.particle && firstEntry.particle->gpu) {
+                    ranks[group] =
+                        collectionRank(*firstEntry.particle->batch->system, firstEntry.particle->gpu->sectors);
+                }
+            }
+
+            std::vector<std::vector<size_t>> collected;
+            collected.reserve(items.size());
+            for (u32 group : LyN::K3D::collectionOrder(ranks)) collected.push_back(std::move(items[group]));
+            items = std::move(collected);
+        }
+
         std::vector<u32> keys(items.size());
         for (size_t group = 0; group < items.size(); group++) {
             std::stable_sort(items[group].begin(), items[group].end(),

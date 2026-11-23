@@ -71,7 +71,7 @@ const std::vector<DebugSwitch>& debugSwitches() {
         {"ZD_RESTORE_LENS_DIRT", "set", "render", "the enhancement that stretches the PC's lens dirt (retired deviation #3)"},
         {"ZD_LENS_DIRT_STRENGTH", "number", "render", "the lens dirt enhancement's strength"},
         {"ZD_SHADOW_REDRAW_ALL", "set", "render", "redraws every spot shadow map every frame"},
-        {"ZD_LIST_COLLECTION_ORDER", "text", "render", "keeps the draws as collected: the letter f (forward list) and g (opaque list) choose which"},
+        {"ZD_LIST_COLLECTION_ORDER", "text", "render", "keeps the draws as the engine collects them, not in the exe's sector arrays' order (0x47D820): the letters f (forward list), g (opaque list) and e (the sector arrays' order off, both lists) choose which"},
         {"ZD_PROFILE", "set", "render", "the passes' GPU times, a table every 120 frames"},
         {"ZD_LOAD_PROFILE", "set", "render", "level preparation and commit timings, the kit visuals prepared and what each resource sweep let go"},
         {"ZD_CPU_PROFILE", "set", "render", "CPU phase times per frame (median, 95th, 99th, max)"},

@@ -1,5 +1,6 @@
 #include "K3D/WorldVisuals.h"
 
+#include <algorithm>
 #include <cstdlib>
 #include <functional>
 #include <optional>
@@ -234,6 +235,21 @@ f32 renderListDepth(Gear::Vec3 centre, Gear::Vec3 forward, f32 translation, bool
     f32 depth = sum + translation;
     if (backToFront) depth = farTwice - depth;
     return depth;
+}
+
+std::vector<u32> collectionOrder(const std::vector<u64>& ranks) {
+    std::vector<u32> ranked;
+    for (size_t i = 0; i < ranks.size(); i++) {
+        if (ranks[i] != kNoCollectionRank) ranked.push_back(u32(i));
+    }
+
+    std::stable_sort(ranked.begin(), ranked.end(), [&](u32 left, u32 right) { return ranks[left] < ranks[right]; });
+
+    std::vector<u32> order(ranks.size());
+    size_t next = 0;
+    for (size_t i = 0; i < ranks.size(); i++) order[i] = ranks[i] == kNoCollectionRank ? u32(i) : ranked[next++];
+
+    return order;
 }
 
 // 0x4A6BA0: nothing to do below two entries, the exchange sort below 60 (0x3C), the radix sort from

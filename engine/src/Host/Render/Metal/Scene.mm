@@ -13,6 +13,7 @@
 #include <bit>
 #include <cstring>
 #include "Gear/Logging/DebugSwitches.h"
+#include "K3D/WorldVisuals.h"
 
 namespace Host::Render {
 
@@ -904,6 +905,36 @@ bool Renderer::Impl::itemBeyondView(const DrawItem& item) const {
 
     const f32 depth = Gear::dot(center - depthCull.origin, depthCull.axis) - clipNear;
     return depth - reach > far;
+}
+
+u64 Renderer::Impl::collectionRank(const DrawItem& draw) const {
+    if (!sectorSystem || sectorView.everything || draw.hidden || !draw.viiKey || draw.system)
+        return LyN::K3D::kNoCollectionRank;
+
+    // the first pair, in traversal order, of the item's sectors that reaches it (what 0x47D820 stamps it through)
+    const i32 pair = sectorView.firstPair(sectorLists[draw.sectors], draw.center, draw.radius);
+    if (pair < 0) return LyN::K3D::kNoCollectionRank;
+
+    const u16 sector = sectorView.pairs[size_t(pair)].sector;
+    const i32 index = sectorSystem->items().indexOf(sector, LyN::K3D::sectorItemKey(draw.objectKey, draw.viiKey));
+    if (index < 0) return LyN::K3D::kNoCollectionRank;
+
+    return LyN::K3D::collectionRank(u32(pair), u32(index));
+}
+
+u64 Renderer::Impl::collectionRank(const LyN::Particles::ParticleSystem& system,
+                                   const LyN::K3D::SectorList& sectors) const {
+    if (!sectorSystem || sectorView.everything) return LyN::K3D::kNoCollectionRank;
+
+    const i32 pair =
+        sectorView.firstPairOrientedVolume(sectors, system.matrix, system.volume.center, system.volume.half);
+    if (pair < 0) return LyN::K3D::kNoCollectionRank;
+
+    const u16 sector = sectorView.pairs[size_t(pair)].sector;
+    const i32 index = sectorSystem->items().indexOf(sector, LyN::K3D::sectorItemKey(system.objectKey, system.parKey));
+    if (index < 0) return LyN::K3D::kNoCollectionRank;
+
+    return LyN::K3D::collectionRank(u32(pair), u32(index));
 }
 
 // Whether a draw can reach the view. Only BasicRabbids and CrackDirt draws are culled: a

@@ -7,6 +7,7 @@
 #include "Gear/Logging/Log.h"
 #include "K3D/Lights.h"
 #include "K3D/MaterialAnimation/MaterialAnimation.h"
+#include "K3D/SectorItems.h"
 #include "Objects/GameObject.h"
 #include "Skeleton/SkeletonModifier.h"
 #include "Gear/Types.h"
@@ -180,6 +181,9 @@ void VisualModifier::stateChange(u32 changes) {
         const bool active = vi_->visualKey != 0 && rendered();
         const bool show = (object->flags & LyN::Objects::GameObject::kFlagVisuals) != 0 && active;
 
+        // 0x4D1D70: the item's view distance, from its volume (0x4D1D50) through the object's matrix
+        SectorItems::show(object->world().sectors(), sectorItemKey(objectKey(), fileKey()),
+                          cullDistance(&volume_, object->matrix, vi_->farCullFactor), object->sectors, show);
         if (show) {
             // K3D_VisibilityManager vt+0x48(item, the object's sectors +0x3C, their count +0x4C)
             registered_ = true;

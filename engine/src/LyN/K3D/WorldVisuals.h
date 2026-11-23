@@ -84,4 +84,15 @@ f32 renderListDepth(Gear::Vec3 centre, Gear::Vec3 forward, f32 translation, bool
 // 0x4A7A00 (stable: equal keys keep their order).
 std::vector<u32> renderListSort(const std::vector<u32>& keys);
 
+// The place of a render item in a view's collection (0x47D820): the first pair of the traversal that reaches the item
+// (the high word), then the item's index in that pair's sector array (the low word; K3D/SectorItems.h). An item with
+// no place (the engine can't tell which sector array holds it) has none.
+inline constexpr u64 kNoCollectionRank = ~0ull;
+constexpr u64 collectionRank(u32 pair, u32 index) { return (u64(pair) << 32) | index; }
+
+// The items of a list in the order the view collected them, from their collection ranks (entry i of `ranks` is the
+// item at position i of the list as the engine built it): the items with a rank take their places in rank order, and
+// the items with none stay where they are. Returns the new order as indices into the old.
+std::vector<u32> collectionOrder(const std::vector<u64>& ranks);
+
 }  // namespace LyN::K3D

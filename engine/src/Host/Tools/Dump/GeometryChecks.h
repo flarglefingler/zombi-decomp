@@ -7,6 +7,7 @@
 //   edgeWeightsCheck     --check-edge-weights (per-joint animation weights)
 //   occluderCheck        --check-occluders (the occluder code)
 //   renderSortCheck      --check-render-sort (the view's draw-list sort)
+//   sectorItemsCheck     --check-sector-items (a sector's item array)
 //   viewPointerCheck     --check-view-pointer (the viewport against the IO pointer)
 //   particleFollowCheck  --check-particle-follow (a moved emitter carries its particles)
 //   particleVolumeCheck  --check-particle-volume (a particle item's box and volume object)
@@ -31,6 +32,12 @@ int occluderCheck(const char* path);
 // each line of tools/render_sort_golden.txt (made by the exe's own routines under an emulator,
 // tools/render_sort_golden.py), compared with the order the exe left them in.
 int renderSortCheck(const char* path);
+
+// zd_dump --check-sector-items <file>: a sector's item array (K3D/SectorItems.h: the add 0x4A1CC0, the removal
+// 0x4A2100, the repositioning 0x4A25C0) on the operations of each line of tools/sector_items_golden.txt (made by
+// the exe's own routines under an emulator, tools/sector_items_golden.py), compared with the order the exe left the
+// items in.
+int sectorItemsCheck(const char* path);
 
 // zd_dump --check-view-pointer: in letterboxed and pillarboxed windows, a cursor on a row (or column) of
 // the game's viewport (k3d::displayViewport, 0x48D2D0) reads as that row's fraction through the IO's

@@ -188,6 +188,7 @@ add_library(zd_engine STATIC
   src/LyN/K3D/Visual/VisualModifier.cpp
   src/LyN/K3D/MaterialAnimation/MaterialAnimation.cpp
   src/LyN/K3D/MaterialAnimation/MaterialAnimationProjector.cpp
+  src/LyN/K3D/SectorItems.cpp
   src/LyN/K3D/Visibility.cpp
   src/LyN/K3D/VisibilityInspect.cpp
   src/LyN/K3D/Occluder/OccluderFile.cpp
