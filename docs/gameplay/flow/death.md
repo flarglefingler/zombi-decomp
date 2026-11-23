@@ -280,6 +280,10 @@ The replacement guard in `0x101BB790`, the 29-entry selection in `0x102D8FB0` an
 
 `0x100DD790` calls the weapon's vt+`0x15C`, which resolves to the empty `0x101FFEF0` in the base, hand-to-hand and disposable vtables. Weapon removal follows authored signal 1012 in `0x10071D10 → 0x100E5A40(-1)`. The shipped `FPS_DTH_W00_Hit.PC.trl` (`0A10443F`) emits it from the start and the armed grab entry `FPS_GRBD_W01_STD_Enter.PC.trl` (`97D024B1`) emits it at 0.2 s.
 
+### The used flags across a new game [V DLL]
+
+The next survivor (`0x102D8FB0`) reads the player manager's flags (`m_NameDatabase[i].m_HasBeenUsed`, byte `+0xDD` of each `0x148` row). They are written there (`0x102D8FB0`), copied to the save's `playerManager.characters` (`0x101BFD30` -> `0x102DC8F0`) and restored from it at each manager reinit (`0x102DD2B0` -> `0x101BE360` -> `0x102DC840`: the smaller of the two counts). No other function in the player-manager, save-manager or game-flow ranges writes them. A new game (`0x101BB750` -> `0x101BB160`) copies the shipped default profile, whose `characters` list is empty, so nothing is restored and the flags stay what the process left them (the manager is a kit object, loaded at the boot). After an earlier campaign in the same process (Continue a save at survivor 1, quit, delete the slot, new game) the Nightmare death skips entry 1 and wakes the player as entry 2, the police officer (the live report of 2026-11-18, known-bugs.md #262). `new_game_survivor` plays both (a clean process: entry 1) and pins the original behaviour. A first run, a Continue (the save's list is restored) and a death in the Safe House are unaffected.
+
 ### Nightmare death route [V DLL/data]
 
 The life-end parent enters at `0x1019E860` by setting GameFlow flag 8. The shipped
