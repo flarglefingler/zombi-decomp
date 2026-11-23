@@ -20,7 +20,9 @@
 #include "App/DataFolder.h"
 #include "App/Viewer.h"
 #include "Gear/Logging/DebugSwitches.h"
+#include "Gear/Logging/FatalBox.h"
 #include "Gear/Logging/Log.h"
+#include "Platform/Platform.h"
 #include "Tools/Play/PlayerTool.h"
 
 namespace {
@@ -75,12 +77,26 @@ int main(int argc, char** argv) {
     if (headless) return runHeadless(argc, argv);
 
     // A screenshot or front-end-play run is offline too: it must not write the player's real saves
+    bool installedFatalHandler = false;
+    bool windowed = true;  // the run ends in the window (no offline option below)
     for (int i = 1; i < argc; i++) {
         const bool offlineRun = !std::strcmp(argv[i], "--screenshot") || !std::strcmp(argv[i], "--front-end-play");
         if (offlineRun) {
-            Gear::installFatalHandler();
-            break;
+            if (!installedFatalHandler) Gear::installFatalHandler();
+            installedFatalHandler = true;
         }
+
+        // A replay, the world-group listing and the boot's frame at a time also end without a window
+        const bool offlineOutput = offlineRun || !std::strcmp(argv[i], "--replay") ||
+                                   !std::strcmp(argv[i], "--list-wogs") || !std::strcmp(argv[i], "--boot-time");
+        if (offlineOutput) windowed = false;
+    }
+
+    // The windowed game shows a box where the exe crashes or boxes (Gear/Logging/FatalBox.h, docs/deviations.md 20): an
+    // uncaught exception, a failed assert, a start-up failure. The offline runs never do.
+    if (windowed) {
+        Gear::setFatalBox(&Host::Platform::fatalBox);
+        Gear::installWindowedFatalHandler();
     }
 
     // The window's title is the game's name alone; the version is in Info.plist and the console's overlay

@@ -172,7 +172,7 @@ The executables are `ZOMBI` (the window and, with `--headless`, the headless mod
 
 ## 7. Gear: the base library
 
-`Gear/` is LyN's own base library (`Extern/Gear` in the exe's source paths), compiled into both the engine and the gamecode: basic types (`Types.h`), byte readers, math and the random table (`Gear/Math/`), the logging layer (`Gear/Logging/`: coded log lines, traces, the `ZD_*` switch table, the fatal handler) and the CPU profile (`Perf.h`, `Gear/Core/PerfReport.cpp`). Hub headers here (`Types.h`, `Gear/Math/Math.h`, `Gear/Logging/Log.h`, `Gear/Math/Random.h`) are included everywhere; a change to them recompiles the project and is judged by the object-code fingerprint.
+`Gear/` is LyN's own base library (`Extern/Gear` in the exe's source paths), compiled into both the engine and the gamecode: basic types (`Types.h`), byte readers, math and the random table (`Gear/Math/`), the logging layer (`Gear/Logging/`: coded log lines, traces, the `ZD_*` switch table, the fatal handlers, the assert dispatcher, the sink list and the fatal box) and the CPU profile (`Perf.h`, `Gear/Core/PerfReport.cpp`). Hub headers here (`Types.h`, `Gear/Math/Math.h`, `Gear/Logging/Log.h`, `Gear/Math/Random.h`) are included everywhere; a change to them recompiles the project and is judged by the object-code fingerprint.
 
 ## 8. The physics layers: Motion and MotionLibrary
 
@@ -212,7 +212,7 @@ One layer, `Gear/Logging/`, and three kinds of output ([conventions.md](conventi
 - **Plain log lines** (`LOG_INFO`, `LOG_WARN`, `LOG_ERROR`) for status and the host's own messages.
 - **Traces** (`Gear::trace`), the developer text a `ZD_*_TRACE` switch turns on.
 
-Every `ZD_*` environment variable is declared once in `Gear/Logging/DebugSwitchTable.cpp`; `ZOMBI --list-switches` prints them and [debug_switches.md](debug_switches.md) is generated from the table. The headless mode's per-frame tables are the check scripts' input and are part of the output contract ([after-finishing/output-contract.md](after-finishing/output-contract.md)). A planned later wave (LyN-style logging parity: asserts, a fatal-error popup, more of the original's log lines) is described in [after-finishing/cleanup-plan.md](after-finishing/cleanup-plan.md), section 8 (wave 8); it is not started.
+Every `ZD_*` environment variable is declared once in `Gear/Logging/DebugSwitchTable.cpp`; `ZOMBI --list-switches` prints them and [debug_switches.md](debug_switches.md) is generated from the table. The headless mode's per-frame tables are the check scripts' input and are part of the output contract ([after-finishing/output-contract.md](after-finishing/output-contract.md)). Wave 8 (LyN-style logging parity) is designed in [after-finishing/wave8-logging-parity.md](after-finishing/wave8-logging-parity.md); its step 8a is done: `Gear/Logging/Assert.*` (the exe's assert dispatcher and `GEAR_ASSERT`), `Sink.*` (its sink list) and `FatalBox.*` (the box a windowed run shows for an uncaught exception), `Host/App/StartupError.*` (the boot's message boxes) and `Host::Platform::fatalBox` (one function per OS); the log layer (8b), the option parser (8c) and the shader cache (8d) are not started.
 
 ## 11. How to find where a game feature lives
 

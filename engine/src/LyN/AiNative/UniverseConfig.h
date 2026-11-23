@@ -8,6 +8,7 @@
 #include "Abi/Reflection.h"
 #include "AiNative/AiNativeModifier.h"
 #include "BigFile/Archive.h"
+#include "Gear/Types.h"
 #include "K3D/Curve.h"
 
 // UniverseConfig (header): the AI universe, default.cfg's AI keys, the .crv curve handles and the .reflx files.
@@ -90,10 +91,18 @@ class Objects;
 // docs/gameplay/flow/campaign.md 1.
 namespace LyN::AiNative {
 
+// What Universe's constructor throws when the universe's model is not there or is the wrong class: the exe's "Universe
+// script model is invalid." (0x45BBD5, the config processing 0x6005A0's result). A Gear::LoadError for every caller that
+// catches that; the windowed boot shows it as the exe's Startup error box (Host/App/StartupError.h).
+class UniverseInvalid : public Gear::LoadError {
+public:
+    using Gear::LoadError::LoadError;
+};
+
 class Universe {
 public:
     // default.cfg read by name (it isn't referenced by key: Sound/SLib/System/SLibSystem.cpp does the same). Throws
-    // core::LoadError without default.cfg's AI keys, the .ai, or the gamecode's class.
+    // UniverseInvalid without default.cfg's AI keys or the .ai, and core::LoadError without the gamecode's class.
     Universe(const LyN::BigFile::Library& library, const LyN::World::Objects& world);
 
     Modifier& modifier() { return *modifier_; }

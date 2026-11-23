@@ -142,6 +142,11 @@ type,,zd_WeatherInfo,WeatherInfo,engine/src/abi/tools.h,,,invented,,"D1: the zd_
 type,,zd_WorkbenchInfo,WorkbenchInfo,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,,zd_ZombieState,ZombieState,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,FIRe,zd_Listener,Listener,engine/src/abi/fire.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,Gear,,AssertHandler,engine/src/Gear/Logging/Assert.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+type,Gear,,FatalBoxFunction,engine/src/Gear/Logging/FatalBox.h,,,invented,,added: wave 8a (docs/after-finishing/wave8-logging-parity.md 3.1),applied
+type,Gear,,SinkList,engine/src/Gear/Logging/Sink.cpp,,,invented,,added: wave 8a (docs/after-finishing/wave8-logging-parity.md 3.1),applied
+type,Gear,,Sink,engine/src/Gear/Logging/Sink.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+type,Host::App,,LanguageSentence,engine/src/Host/App/StartupError.cpp,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
 type,Host::DataPack,,AstcEncoder,engine/src/Host/DataPack/AstcEncode.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
 type,Host::DataPack,,AstcTexture,engine/src/Host/DataPack/AstcTexture.h,,,invented,,added: data optimiser bfz target (docs/after-finishing/data-optimiser.md 13),applied
 type,Host::DataPack,,BfzType,engine/src/Host/DataPack/BfzFormat.h,,,invented,,added: data optimiser bfz target (docs/after-finishing/data-optimiser.md 13),applied
@@ -263,6 +268,7 @@ type,Host::Tools::HeadlessOptions,,ZPlace,engine/src/Host/Tools/Play/HeadlessOpt
 type,Host::Tools::HeadlessOptions,,ZRoam,engine/src/Host/Tools/Play/HeadlessOptions.h,,,invented,,"added: wave 6b: headlessMain's option variables are the members of HeadlessOptions, its argument loop is HeadlessOptions::parse, the rest of the old function is HeadlessRun::main",applied
 type,Host::Tools::HeadlessRun,,CommodeSeen,engine/src/Host/Tools/Play/HeadlessRun.h,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied
 type,Host::Tools::HeadlessRun,,MusicSeen,engine/src/Host/Tools/Play/HeadlessRun.h,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied
+type,LyN::AiNative,,UniverseInvalid,engine/src/LyN/AiNative/UniverseConfig.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
 type,LyN::AiNative,Localizer,,engine/src/LyN/FIRe/localizer.h,,,invented,renamed or folded by the rewrite,"removed: wave 5.4a merge: parts folded into one file, a header's scope read from its own namespace, one helper renamed",applied
 type,LyN::BigFile,CachedLayout,,engine/src/LyN/FIRe/FIRePlayer.h,,,invented,renamed or folded by the rewrite,"removed: wave 5.4a merge: parts folded into one file, a header's scope read from its own namespace, one helper renamed",applied
 type,LyN::BigFile,Element,,engine/src/LyN/FIRe/manager.h,,,invented,renamed or folded by the rewrite,"removed: wave 5.4a merge: parts folded into one file, a header's scope read from its own namespace, one helper renamed",applied
@@ -640,13 +646,37 @@ function,,tracks,,engine/src/Host/Tools/Bink.cpp,,,invented,renamed or folded by
 function,,vmCheck,,engine/src/Host/Tools/Scr.cpp,,,invented,moved by the wave 6b split,removed: wave 6b: the Scr tool's evaluator check split out of Scr.cpp,applied
 function,,writeWav,,engine/src/Host/Tools/Sound/sound.cpp,,,invented,moved by the wave 6b split,removed: wave 6b: the sound tool's commands split into files by topic (the file-local functions are Host::Tools functions of their file),applied
 function,,zd_rabbids_ToolsGet,rabbidsToolsGet,engine/src/rabbids/tools.cpp,,,invented,"the gamecode library's tools-only export (extern ""C""): its name string in abi/tools.h changes with it","D1: the zd_ prefix goes; the name is ours, not the game's",applied
+function,Gear,,assertFailed,engine/src/Gear/Logging/Assert.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+function,Gear,,setAssertHandler,engine/src/Gear/Logging/Assert.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+function,Gear,,assertHandlerSinks,engine/src/Gear/Logging/Assert.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+function,Gear,,assertHandlerDefault,engine/src/Gear/Logging/Assert.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+function,Gear,,assertText,engine/src/Gear/Logging/Assert.h,,,invented,,added: wave 8a (docs/after-finishing/wave8-logging-parity.md 3.1),applied
+function,Gear,,assertEnd,engine/src/Gear/Logging/Assert.h,,,invented,,added: wave 8a (docs/after-finishing/wave8-logging-parity.md 3.1),applied
+function,Gear,,describeCurrentException,engine/src/Gear/Logging/FatalBox.cpp,,,invented,,added: wave 8a (docs/after-finishing/wave8-logging-parity.md 3.1),applied
+function,Gear,,setFatalBox,engine/src/Gear/Logging/FatalBox.h,,,invented,,added: wave 8a (docs/after-finishing/wave8-logging-parity.md 3.1),applied
+function,Gear,,fatalBoxInstalled,engine/src/Gear/Logging/FatalBox.h,,,invented,,added: wave 8a (docs/after-finishing/wave8-logging-parity.md 3.1),applied
+function,Gear,,fatalBox,engine/src/Gear/Logging/FatalBox.h,,,invented,,added: wave 8a (docs/after-finishing/wave8-logging-parity.md 3.1),applied
+function,Gear,,installWindowedFatalHandler,engine/src/Gear/Logging/FatalBox.h,,,invented,,added: wave 8a (docs/after-finishing/wave8-logging-parity.md 3.1),applied
+function,Gear,,writeToStderr,engine/src/Gear/Logging/Sink.cpp,,,invented,,added: wave 8a (docs/after-finishing/wave8-logging-parity.md 3.1),applied
+function,Gear,,sinks,engine/src/Gear/Logging/Sink.cpp,,,invented,,added: wave 8a (docs/after-finishing/wave8-logging-parity.md 3.1),applied
+function,Gear,,addSink,engine/src/Gear/Logging/Sink.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+function,Gear,,removeSink,engine/src/Gear/Logging/Sink.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+function,Gear,,sinkCount,engine/src/Gear/Logging/Sink.h,,,invented,,added: wave 8a (docs/after-finishing/wave8-logging-parity.md 3.1),applied
+function,Gear,,sinkWrite,engine/src/Gear/Logging/Sink.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+function,Gear,,sinkWriteList,engine/src/Gear/Logging/Sink.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+function,Host::App,,startupError,engine/src/Host/App/StartupError.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+function,Host::App,,audioStartupError,engine/src/Host/App/StartupError.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+function,Host::App,,audioErrorText,engine/src/Host/App/StartupError.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+function,Host::App,,audioDeviceSentence,engine/src/Host/App/StartupError.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
 function,Host::Platform,,userDataDir,engine/src/Host/Platform/MacOS/Folders.cpp,,,invented,,added: wave 6a: the one lookup of the OS folder for the game's own files (the config folder's ~/Library path moved here from App/DataFolder.cpp),applied
 function,Host::Platform,,windowBackingScale,engine/src/Host/Platform/MacOS/WindowScale.mm,,,invented,,added: wave 6a: the status overlay's one AppKit call (the live window's backing scale) behind the platform interface,applied
+function,Host::Platform,,fatalBox,engine/src/Host/Platform/Platform.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
 function,Host::Render,,setFloat4,engine/src/Host/Render/Metal/Particles.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 function,Host::Render,,distanceBandOf,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 function,Host::Render,,edgeInPixels,engine/src/Host/Render/Metal/UserInterface.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 function,Host::Render,,copyMatrix,engine/src/Host/Render/Metal/renderer_impl.h,,,invented,,"added: wave 5.3b readability rewrite: file-local constants, steps and renamed names of Visibility, Occluder, OccluderFile, OccluderSelect, OccluderNarrow, ShapeSpriteGen, SpritePack, MaterialAnimation, MaterialAnimationProjector",applied
 function,Host::Render,set4,,engine/src/Host/Render/Metal/Particles.mm,,,invented,renamed or folded by the rewrite,removed: wave 6a readability rewrite of the host: file-local names and members renamed,applied
+function,Host::Tools,,assertCheck,engine/src/Host/Tools/Dump/AssertCheck.h,,,invented,,added: wave 8a (docs/after-finishing/wave8-logging-parity.md 3.1),applied
 function,LyN::AiNative,,buildFunctionTable,engine/src/LyN/AiNative/LibraryLoading.cpp,,,invented,,"added: wave 5.8a readability rewrite: a literal, a step or a type gets a name",applied
 function,LyN::AiNative,build,,engine/src/LyN/AiNative/LibraryLoading.cpp,,,invented,renamed or folded by the rewrite,"removed: wave 5.8a readability rewrite: file-local constants, steps and renamed names",applied
 function,LyN::Dynamics,,dynOf,engine/src/LyN/Dynamics/DynamicsModifier.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
@@ -4160,12 +4190,19 @@ constant,,,kStockPoints,engine/src/Rabbids/Triggers/TriggerExec.cpp,,,invented,,
 constant,,kDepthRange,,engine/src/Host/Tools/Play/player.cpp,,,invented,moved by the wave 6b split,"removed: wave 6b: headlessMain's option variables are the members of HeadlessOptions, its argument loop is HeadlessOptions::parse, the rest of the old function is HeadlessRun::main",applied
 constant,,kFirstWeaponAction,,engine/src/Host/Tools/Play/player.cpp,,,invented,moved by the wave 6b split,"removed: wave 6b: headlessMain's option variables are the members of HeadlessOptions, its argument loop is HeadlessOptions::parse, the rest of the old function is HeadlessRun::main",applied
 constant,,kWeaponKitId,,engine/src/Host/Tools/Play/player.cpp,,,invented,moved by the wave 6b split,"removed: wave 6b: headlessMain's option variables are the members of HeadlessOptions, its argument loop is HeadlessOptions::parse, the rest of the old function is HeadlessRun::main",applied
+constant,Gear,,kDefaultHandlerTextCapacity,engine/src/Gear/Logging/Assert.cpp,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+constant,Gear,,kAssertFormat,engine/src/Gear/Logging/Assert.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
 constant,Gear,,kFeatureCount,engine/src/Gear/Logging/DebugSwitches.cpp,,,invented,,"added: wave 5.8c readability rewrite: a literal, a step or a type gets a name",applied
 constant,Gear,,kRegionEurope,engine/src/Gear/Logging/DebugSwitches.cpp,,,invented,,"added: wave 5.8c readability rewrite: a literal, a step or a type gets a name",applied
 constant,Gear,,kRegionGermany,engine/src/Gear/Logging/DebugSwitches.cpp,,,invented,,"added: wave 5.8c readability rewrite: a literal, a step or a type gets a name",applied
 constant,Gear,,kRegionJapan,engine/src/Gear/Logging/DebugSwitches.cpp,,,invented,,"added: wave 5.8c readability rewrite: a literal, a step or a type gets a name",applied
 constant,Gear,,kRegionUnitedStates,engine/src/Gear/Logging/DebugSwitches.cpp,,,invented,,"added: wave 5.8c readability rewrite: a literal, a step or a type gets a name",applied
+constant,Gear,,kExitStatus,engine/src/Gear/Logging/FatalBox.cpp,,,invented,,added: wave 8a (docs/after-finishing/wave8-logging-parity.md 3.1),applied
+constant,Gear,,kFatalBoxTitle,engine/src/Gear/Logging/FatalBox.h,,,invented,,added: wave 8a (docs/after-finishing/wave8-logging-parity.md 3.1),applied
 constant,Gear,,kFatalExitStatus,engine/src/Gear/Logging/Log.cpp,,,invented,,"added: wave 5.8c readability rewrite: a literal, a step or a type gets a name",applied
+constant,Gear,,kSinkCapacity,engine/src/Gear/Logging/Sink.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+constant,Gear,,kSinkLevelAssert,engine/src/Gear/Logging/Sink.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+constant,Gear,,kSinkMessageCapacity,engine/src/Gear/Logging/Sink.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
 constant,Gear,,kGlitchTableWordCount,engine/src/Gear/Math/Random.cpp,,,invented,,"added: wave 5.8c readability rewrite: a literal, a step or a type gets a name",applied
 constant,Gear::perf,,kMaximumIndex,engine/src/Gear/Core/PerfReport.cpp,,,invented,,"added: wave 5.8c readability rewrite: a literal, a step or a type gets a name",applied
 constant,Gear::perf,,kMedianIndex,engine/src/Gear/Core/PerfReport.cpp,,,invented,,"added: wave 5.8c readability rewrite: a literal, a step or a type gets a name",applied
@@ -4173,6 +4210,20 @@ constant,Gear::perf,,kPercentile95Index,engine/src/Gear/Core/PerfReport.cpp,,,in
 constant,Gear::perf,,kPercentile99Index,engine/src/Gear/Core/PerfReport.cpp,,,invented,,"added: wave 5.8c readability rewrite: a literal, a step or a type gets a name",applied
 constant,Gear::perf,,kWindowFrames,engine/src/Gear/Perf.h,,,invented,,"added: wave 5.8c readability rewrite: a literal, a step or a type gets a name",applied
 constant,Host::App,,kArchiveExtension,engine/src/Host/App/DataFolder.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::App,,kStartupErrorTitle,engine/src/Host/App/StartupError.cpp,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+constant,Host::App,,kAudioErrorTitle,engine/src/Host/App/StartupError.cpp,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+constant,Host::App,,kExitStatus,engine/src/Host/App/StartupError.cpp,,,invented,,added: wave 8a (docs/after-finishing/wave8-logging-parity.md 3.1),applied
+constant,Host::App,,kNoDeviceCode,engine/src/Host/App/StartupError.cpp,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+constant,Host::App,,kMasteringVoiceCode,engine/src/Host/App/StartupError.cpp,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+constant,Host::App,,kDeviceDetailsCode,engine/src/Host/App/StartupError.cpp,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+constant,Host::App,,kLanguageSlotCount,engine/src/Host/App/StartupError.cpp,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+constant,Host::App,,kEnglishSentence,engine/src/Host/App/StartupError.cpp,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+constant,Host::App,,kTranslations,engine/src/Host/App/StartupError.cpp,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+constant,Host::App,,kNoBigFileText,engine/src/Host/App/StartupError.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+constant,Host::App,,kNoEngineText,engine/src/Host/App/StartupError.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+constant,Host::App,,kBigFileOpenFailedText,engine/src/Host/App/StartupError.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+constant,Host::App,,kNoDisplaySurfaceText,engine/src/Host/App/StartupError.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+constant,Host::App,,kUniverseInvalidText,engine/src/Host/App/StartupError.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
 constant,Host::App::Bench,,kBytesPerKib,engine/src/Host/App/Bench.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::App::Bench,,kBytesPerMib,engine/src/Host/App/Bench.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::App::Bench,,kLongStallMilliseconds,engine/src/Host/App/Bench.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
@@ -17554,6 +17605,7 @@ enumerator,tools::PlayerSession::LevelTake::Kind,Zone,kZone,engine/src/host/tool
 enumerator,tools::Shot::Kind,Box,kBox,engine/src/host/tools/motion_ccd.cpp,,,invented,enum Kind,D5: the enumerators of an unscoped enum are kName,applied
 enumerator,tools::Shot::Kind,Capsule,kCapsule,engine/src/host/tools/motion_ccd.cpp,,,invented,enum Kind,D5: the enumerators of an unscoped enum are kName,applied
 enumerator,tools::Shot::Kind,Sphere,kSphere,engine/src/host/tools/motion_ccd.cpp,,,invented,enum Kind,D5: the enumerators of an unscoped enum are kName,applied
+macro,,,GEAR_ASSERT,engine/src/Gear/Logging/Assert.h,,,invented,,"added: wave 8a, the one macro (docs/conventions.md section 4): the exe's assert is a macro too",applied
 folder,engine/src/Host,,DataPack,,engine/src/Host/DataPack,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
 folder,engine/src/Host/Tools,,Pack,,engine/src/Host/Tools/Pack,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
 folder,engine/src/Rabbids/Puppet,outfits,Outfits,,engine/src/Rabbids/Puppet/Outfits,,invented,"the characters' looks: the outfit managers and the enum lists they register with (CharactersCyclingManager, Shape_Manager, Enum*Manager)",map review 2026-11-16: the managers belong with the puppets they dress,applied

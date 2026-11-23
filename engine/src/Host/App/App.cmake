@@ -8,6 +8,7 @@ add_executable(ZOMBI
   ${CMAKE_CURRENT_LIST_DIR}/Main.cpp
   ${CMAKE_CURRENT_LIST_DIR}/Viewer.cpp
   ${CMAKE_CURRENT_LIST_DIR}/DataFolder.cpp
+  ${CMAKE_CURRENT_LIST_DIR}/StartupError.cpp
   ${CMAKE_CURRENT_LIST_DIR}/Bench.cpp
   ${ZD_HEADLESS_SOURCES}
 )

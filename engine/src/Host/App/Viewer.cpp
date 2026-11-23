@@ -106,7 +106,9 @@
 #include "Sound/SoundWorld.h"
 #include "Sound/SLib/System/PropagationWorld.h"
 #include "App/DataFolder.h"
+#include "App/StartupError.h"
 #include "App/Viewer.h"
+#include "AiNative/UniverseConfig.h"
 #include "Tools/Play/InputScript.h"
 #include "Tools/Play/PlayerSession.h"
 #include "Particles/ParticleSystem.h"
@@ -699,7 +701,14 @@ public:
                 play_.player->displayModesSet(Host::Platform::displayModes());
                 renderer_.setEventVideoFrames({});
                 renderer_.setBootImage(0, 0);
-                play_.player->startFrontEnd();
+                try {
+                    play_.player->startFrontEnd();
+                } catch (const LyN::AiNative::UniverseInvalid&) {
+                    // 0x45BBD5: the exe checks the universe at its boot, ours at the front end's first frame
+                    Host::App::startupError(Host::App::kUniverseInvalidText);
+                    throw;
+                }
+
                 frontEndStarted_ = true;
             }
 
@@ -1533,7 +1542,15 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
 
     const Host::App::DataPrompt dataPrompt = plainBoot ? Host::App::DataPrompt::picker : Host::App::DataPrompt::never;
     dataDir = Host::App::findDataFolder(dataArg, dataPrompt);
-    if (dataDir.empty()) return 1;
+    if (dataDir.empty()) {
+        // 0x45B988: the window's boot ends here with the exe's box; offline runs go on to the return
+        Host::App::startupError(Host::App::kNoBigFileText);
+        return 1;
+    }
+
+    // 0x45B9FB: the archives can't be opened (a Data folder that is not there; one with no archive follows below)
+    if (std::error_code notFound; !std::filesystem::is_directory(dataDir, notFound))
+        Host::App::startupError(Host::App::kBigFileOpenFailedText, dataDir.c_str());
 
     // --map needs the descriptors beside the selected Data tree. Worktrees pass --data from the
     // main checkout, where the old cwd-relative default is absent; --worlog still overrides it.
@@ -1552,6 +1569,8 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     // The data: the archives, then --list-wogs prints the level states and ends
     LyN::BigFile::Library library(dataDir);
     LOG_INFO("%zu archives, %zu keys", library.archiveCount(), library.keyCount());
+    // 0x45B9FB again: a Data folder with no archive
+    if (library.archiveCount() == 0) Host::App::startupError(Host::App::kBigFileOpenFailedText, dataDir.c_str());
     if (listWogs) {
         // Every level state (.wog), with how many worlds it loads (docs/levels.md explains the names)
         auto lower = [](std::string mixedCase) {
@@ -1651,6 +1670,8 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
              scene.groupMembers, scene.groups, scene.hierarchyChildren, scene.helperMeshes);
 
     void* device = Host::Platform::createMetalDevice();
+    // 0x45B9B9 [I]: no Metal device plays the part of ViD's creation failing
+    if (!device) Host::App::startupError(Host::App::kNoEngineText);
     Host::Render::Renderer renderer(device, (Host::Platform::resourcesDir() / "shaders").string());
     renderer.setScene(scene, assets);
     if (!strTest.empty()) {
@@ -2332,9 +2353,13 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             // The mixer's calls from the game thread queue, and its blocks on the audio thread take the queue
             // (Sound/SLib/Mixer/SLibMixer.h); a run with no device keeps the mixer's own-thread calls
             system->mixer().setRenderOnAudioThread(true);
+            i32 audioFailure = 0;
             audio = Host::Platform::AudioOutput::open(
-                system->outputRate(), [system](f32* output, u32 frameCount) { system->render(output, frameCount); });
+                system->outputRate(), [system](f32* output, u32 frameCount) { system->render(output, frameCount); },
+                &audioFailure);
             if (!audio) {
+                // 0x45BCB6: the window's boot ends here with the audio box (text language 0, the exe's start value)
+                Host::App::audioStartupError(audioFailure, Host::App::kBootTextLanguage);
                 LOG_WARN("no audio output: sound is off");
                 system->mixer().setRenderOnAudioThread(false);
                 system->setOutputPresent(false);  // nothing pulls the mixer: no playback clock for the events to follow
@@ -2662,5 +2687,8 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     viewer.setStatusOverlay(&statusOverlay);
     statusOverlay.setStatus([&viewer] { return viewer.status(); });
 
-    return Host::Platform::run(windowTitle, width, height, device, viewer);
+    const int windowStatus = Host::Platform::run(windowTitle, width, height, device, viewer);
+    // 0x45BA8D [I]: no window or Metal view plays the part of K3D's display failing
+    if (windowStatus != 0) Host::App::startupError(Host::App::kNoDisplaySurfaceText);
+    return windowStatus;
 }

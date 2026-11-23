@@ -176,20 +176,20 @@ Universe::Universe(const LyN::BigFile::Library& library, const LyN::World::Objec
     // AI_UniverseData model of that class
     const Config config = configRead(library);
     if (config.library.empty() || !config.universe) {
-        throw Gear::LoadError("default.cfg: no AI_LibrariesList or AI_UniverseData");
+        throw UniverseInvalid("default.cfg: no AI_LibrariesList or AI_UniverseData");
     }
 
     modifier_ = Modifier::load(library, config.universe, 0);
 
     const std::string className = config.library + "::Universe";
     if (modifier_->component().className != className) {
-        throw Gear::LoadError(Gear::format("Universe script model is invalid. (%08X is a %s)", config.universe,
+        throw UniverseInvalid(Gear::format("Universe script model is invalid. (%08X is a %s)", config.universe,
                                            modifier_->component().className.c_str()));
     }
 
     modifier_->instantiate(world);
     if (!modifier_->model()) {
-        throw Gear::LoadError(Gear::format("Universe script model is invalid. (no %s)", className.c_str()));
+        throw UniverseInvalid(Gear::format("Universe script model is invalid. (no %s)", className.c_str()));
     }
 }
 

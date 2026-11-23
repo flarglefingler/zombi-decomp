@@ -14,7 +14,7 @@
 // includes for it. Each OS folder (Platform/MacOS/ today; Windows and Linux later) implements these functions, and
 // Platform/README.md says which file of the macOS folder implements which: the window and its frame loop
 // (createMetalDevice, run, quit, rumble, displayModes, displayPresentationSet), the audio output (AudioOutput), the
-// folder picker (chooseFolder), where the program and the user's files live (executableDir, resourcesDir,
+// folder picker (chooseFolder), the fatal-error box (fatalBox), where the program and the user's files live (executableDir, resourcesDir,
 // bundleParentDir, userDataDir), the frame pool (inFramePool) and the window's backing scale (windowBackingScale).
 // The header is portable C++: no Cocoa and no Metal type (a GPU object crosses it as void*).
 // Was: app.h (Input, AppHandler), audio.h (AudioOutput), folder_dialog.h (chooseFolder), bundle.h (executableDir,
@@ -110,7 +110,10 @@ public:
 
     // Opens the default output device and starts pulling from `render` at `sampleRate`
     // (the system converts to the device's own rate). nullptr if there's no device.
-    static std::unique_ptr<AudioOutput> open(u32 sampleRate, Render render);
+    // On failure `failureCode`, when given, gets the exe's XAudio2 error code the failure plays the part of (6000 the
+    // engine, 6001 the mastering voice, 6002 the device's details, 6017 no device: 0x5C1940), which the boot's audio box
+    // shows (App/StartupError.h).
+    static std::unique_ptr<AudioOutput> open(u32 sampleRate, Render render, i32* failureCode = nullptr);
     virtual ~AudioOutput() = default;
 };
 
@@ -119,6 +122,13 @@ public:
 // opens (SDL's application is made first, so the window that follows belongs to the same one).
 // The chosen folder, or empty when the user cancels.
 std::string chooseFolder(const char* message);
+
+// A message box with a title, a text and one button, shown until it is clicked: the counterpart of the exe's
+// MessageBoxA(NULL, text, title, MB_ICONERROR) (0x45BED0, 0x45BCB6). The windowed game's start-up failures, uncaught
+// exceptions and failed asserts show it (Gear/Logging/FatalBox.h: Host/App/Main.cpp hands this function to Gear). Callable
+// before the window or SDL is up, and from the main thread only. Platform/MacOS/FatalBox.cpp is SDL3's simple message box,
+// which any OS SDL supports can reuse.
+void fatalBox(const char* title, const char* text);
 
 // Where ZOMBI.app keeps its parts (docs/engine.md, The ZOMBI app): the executable in
 // Contents/MacOS, the shader libraries and the cloned game Data in Contents/Resources, the
