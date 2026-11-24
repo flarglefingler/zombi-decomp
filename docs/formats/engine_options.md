@@ -39,9 +39,10 @@ not come from `/msaa`.
 ## 2. Every option the parser knows
 
 Matching is `strncmp` (case-sensitive) unless the column says `i` (`_strnicmp`). "Default" is the
-variable's static value in the exe. Port: whether the port reads the option (none does: the port's own
-command line, `--data`, `--size`, the window's settings and the status overlay's `ZD_OVERLAY` replace the ones that
-make sense on macOS).
+variable's static value in the exe. Port: whether the port acts on the option (section 4): `/Region:`, `/maxdtframes`,
+`/forcedtframes`, `/RagdollMaxCount` and `/nosound` do; every other option is accepted by the port's parser as the exe's is
+(its field of `ExeOptions` is set) and has no effect on macOS, where the port's own command line (`--data`, `--size`,
+`--wog`), the window's settings and the status overlay's `ZD_OVERLAY` replace the ones that make sense.
 
 | Option | Value | Variable | Default | Read by | Effect | Set by the shipped string | Port |
 |---|---|---|---|---|---|---|---|
@@ -51,7 +52,7 @@ make sense on macOS).
 | `fullversion` | | `DAT_00D9D2CC` = 1 | 0 | nothing found | | no | no |
 | `shareableSaveGame` (i) | | `DAT_00D9D2D0` = 1 | 0 | `0xB98120` | the save files' sharing | no | no |
 | `forceaitarget[:debug\|release\|optimized\|final]` (i) | build name | `DAT_00DA7548` = 1, `DAT_00D3276C` = 0..3 | 0, 3 | `0x61F240` | which AI library build `Rabbids.win32.<d\|r\|o\|f>.dll` the loader asks for (3 = `f`, the shipped DLL's) | no | the port builds its own gamecode library |
-| `Region:EU\|US\|JP\|GER` (i) | | `DAT_00D326E4` = 0x70, 1, 2, 0x40 | −1 | `0x607F40` | the region code | no | no |
+| `Region:EU\|US\|JP\|GER` (i) | | `DAT_00D326E4` = 0x70, 1, 2, 0x40 | −1 | `0x607F40` | the region code | no | yes: the boot environment's territory (vt+0x14, read by the gamecode at vt+0x18) |
 | `shaderlog[:N]` | N, default 1 | `DAT_00D310F8` | 1 | `0x5B44D0` | the shader compiler's log level | no | no |
 | `cfg-define`, `cfg-undef`, `cfg-target` | a name | three strings at `0xD9CCB8`, `0xD9CEB8`, `0xD9D0B8` | empty | the config file's reader | `default.cfg` defines, undefines and target | no | no |
 | `nodirectXhardware` | | `DAT_00D9D3E0` = 1 | 0 | `0x45B710` | the display's software flag | no | no |
@@ -59,8 +60,8 @@ make sense on macOS).
 | `res<W>x<H>` (or `<W>*<H>`) | digits | `DAT_00D326F0` / `F4` | −1 | `0x45B590`, `0x45B710`, `0x45EE70`, `0xBC1F10` | the resolution | no | `--size` |
 | `CPUProfiler`, `GPUProfiler` | | `DAT_00D9D3F0`, `F4` = 1 | 0 | nothing found | profilers | no | no |
 | `vsync[:N]`, `vsynch` | N; none: 1 | `DAT_00D9D3EC` | 0 | `0x45B710` | the swap interval (the profile overwrites it) | no | the window's own |
-| `maxdtframes:N` | frames | `DAT_00D30204` = N / 60 | 10 / 60 s | `0x469930` | the largest frame time (TIME, `0x469930`) | no | the port clamps as `0x469930` does (viewer.cpp `gameDt`) |
-| `forcedtframes:N` | frames | `DAT_00D93A68` = N / 60 | 0 | `0x469930`, `0x770B90`, `0x791060` | a fixed frame time | no | no |
+| `maxdtframes:N` | frames | `DAT_00D30204` = N / 60 | 10 / 60 s | `0x469930` | the largest frame time (TIME, `0x469930`) | no | yes: the window's `gameDt` clamps as `0x469930` does |
+| `forcedtframes:N` | frames | `DAT_00D93A68` = N / 60 | 0 | `0x469930`, `0x770B90`, `0x791060` | a fixed frame time | no | yes: the window's `gameDt` only |
 | `msaa[:N]` | 1, 2, 4 (other: 0) | `DAT_00D9D3F8` | 0 | `0x45B710` | the display's multisampling | **no** | no |
 | `projectid:<id>` | a name | the project name, `0x6066B0` (the boot calls it with `Rabbids` when none was given, `0x462910`) | | `0x6066B0` | the project name (`Rabbids` unless given) | no | n/a |
 | `TextureCapture` | | `DAT_00D9D3FC` = 1 | 0 | `0x45B710` | a display flag (bit 3) | no | no |
@@ -71,11 +72,11 @@ make sense on macOS).
 | `whiteambiant` | | `0x480D20(1)` | | | a white ambient | no | no |
 | `nocpp` | | `DAT_00D9D3E4` = 0 | 0 | `0x45B830` | the SCR2CPP library is not loaded | **yes** | n/a |
 | `nocrashreporter` | | `DAT_00D9D3E8` = 1 | 0 | nothing found | | no | no |
-| `soundnoengine`, `soundstub`, `soundnodata`, `nosound`, `soundxaudio2dbglog`, `soundxaudio2dbgbreak`, `soundcafedsp` | | `0x5C1C50(1, 0x10, …, 4, 8, 0x20)` | | SLib's flags `DAT_00D9B7C0` | the sound system's modes (docs/formats/sound.md: world reinit) | no | the port always runs the sound engine |
+| `soundnoengine`, `soundstub`, `soundnodata`, `nosound`, `soundxaudio2dbglog`, `soundxaudio2dbgbreak`, `soundcafedsp` | | `0x5C1C50(1, 0x10, …, 4, 8, 0x20)` | | SLib's flags `DAT_00D9B7C0` | the sound system's modes (docs/formats/sound.md: world reinit) | no | `/nosound`, `/soundnodata` and `/soundnoengine` (SLib's flag 2): the window starts no audio [I] (deviations.md T359); the other flags: no |
 | `showTPInputs` (i) | | `DAT_00D9D404` = 1 | 0 | `0x625350`, `0x625670` | prints the third-party inputs | no | no |
 | `jobthd:N` | | `DAT_00D32704` | 3 | nothing found | the job threads | no | the port's own |
 | `nouplaydummy`, `uplaydummy` | | `DAT_00DA763C` = 0, 1 | 0 | `0x6233D0` | the Uplay dummy services | no | no |
-| `RagdollMaxCount[:N]` | N; none: 0 | `DAT_00D32700` | **5** | `0x645530` | the enemy manager's cap on awake ragdolls (motion.md 5.4) | no | `physics::Interface vt+0x10C` answers 5 |
+| `RagdollMaxCount[:N]` | N; none: 0 | `DAT_00D32700` | **5** | `0x645530` | the enemy manager's cap on awake ragdolls (motion.md 5.4) | no | yes: the physics manager's cap, which `physics::Interface vt+0x10C` answers (5 without the option) |
 | `hiresshadowbuffer` | | `DAT_00D9D2C8` = 1 | 0 | nothing found | | no | no |
 | `gobs` | | `DAT_00D9D400` = 1 | 0 | nothing found | | no | no |
 | `LimitFrame<N>` (i) | N | `DAT_00D326FC` | −1 | `0x45BCD0` | the frame limiter | no | no |
@@ -94,3 +95,42 @@ read from the variable's name and the option's.
   shipped value.
 - A retail comparison cannot depend on a launch option; if one behaves differently on a machine, the
   cause is elsewhere (the profile's resolution and vsync, the frame rate, the data).
+
+## 4. How the port reads them
+
+`Host/App/ExeOptions.{h,cpp}` is `0x5FEA10` over a string: the same words, the same order of matches, the same prefix
+rules (`strncmp` or `_strnicmp` as the table of section 2 says), the same end of a word (an option that has its own
+digits ends there and the rest of the word is read as the next word; the ones with no digits skip to the next blank),
+and the same fields with the exe's static values. The text it reads is, in this order (a later word wins):
+
+1. the aliases `ZD_REGION` (as `/Region:<value>`), `ZD_EXE_FLAGS` (a list of words in the exe's spelling; commas and
+   semicolons also separate, a missing `/` is added) and `ZD_NO_SOUND` (as `/nosound`);
+2. the command line's words that begin with `/` and name no file or folder (a path on macOS begins with `/` too), from
+   every mode (`ZOMBI`, `ZOMBI --headless`, the offline runs). They are taken out of the command line before the port's own
+   options read it. This is ours: the shipped exe's command line is thrown away (section 1; [../deviations.md](../deviations.md) 23).
+
+Who reads the result: the window's frame time reads `/maxdtframes` and `/forcedtframes` (`gameDt`) and the audio start
+`/nosound`; the player session (`Tools/Play/PlayerSession.cpp`, which the window and the headless mode share) does what
+the exe's boot does with the others: `0x607F40` hands `/Region:` to `bootEnvironment::Interface` (vt+0x14) when the
+option was given and the gamecode asks it back (vt+0x18, `rabbids::Universe` `0x1018F507`: 2 is the Japanese version,
+-1 the PC's), and `/RagdollMaxCount` is the physics manager's cap (`DAT_00D32700`, read through physics vt+0x10C at
+`0x645530`; a bare `/RagdollMaxCount` is 0). A window launched with an option the port accepts and does not act on says so
+once, in an Info line (`exe options accepted and not acted on in this port: /fullscreen, /msaa`), only when one was given.
+`zd_dump --check-exe-options` (regress case `exe_options`) prints what the parser sets for the options of the table and for the
+quirks below.
+
+**What the parser reproduces that looks like a mistake** (it is the exe's; [../known-bugs.md](../known-bugs.md) 264, 265):
+
+- `/mempools` and `/soundstub` compare their name **with the closing NUL** (`strncmp(word, name, 9)`), so they match
+  only a word that ends the whole text: `/mempools /nocpp` skips the first word.
+- `/res` matches any word that starts with it (`/resolution` is a width-less resolution and the bare word `olution`),
+  `/maxdtframesZ:5` sets nothing and `Z:5` is the next word (a bare word, the folder), `/fullscreenfoo` sets
+  fullscreen and `foo` is the folder, and `/Region:JPN` is JP.
+- `/soundnoengine` compares 11 of its 13 characters; flag 1 brings flag 2 (`0x5C1C50`).
+- `/cfg-define`, `/cfg-undef` and `/cfg-target` append the rest of the word up to a blank (a colon included) and a `;`;
+  `/cfg-define BAR` appends just the `;` and `BAR` is the folder.
+- `/LimitFrame` and the two socket sizes look for an `=` and then a digit in the text with no check for its end
+  (`0x600B20`, `0x600A80`): the exe reads past the buffer when there is none. Ours stops at the end of the text and leaves
+  the value alone [I].
+- `/projectid:<name>` takes the length of a project name the exe's list holds (`0x6066B0`); the only name read is
+  `Rabbids` (the boot's, `0x462910`) [I].

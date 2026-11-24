@@ -23,4 +23,9 @@ enum class DataPrompt {
 // The Data folder, or empty when there's none (the reason logged) or the picker was cancelled.
 std::string findDataFolder(const std::string& given, DataPrompt prompt);
 
+// The files the exe reads from its install folder, the Data folder's parent: AIFunctionsMapping.txt (0x61E5F0), checked
+// against the compiled function table (LyN/AiNative/Engine.h, Engine::verifyFunctionsMapping). Silent when the file is
+// not there, as a copy of the Data folder alone has none. Call it once, after findDataFolder.
+void verifyInstallFiles(const std::string& dataFolder);
+
 }  // namespace Host::App

@@ -17697,3 +17697,74 @@ file,engine/src/lyn/vfx,par.cpp,ParticleSystemDefinition.cpp,engine/src/lyn/vfx/
 file,engine/src/lyn/vfx,par.h,ParticleSystemDefinition.h,engine/src/lyn/vfx/par.h,engine/src/LyN/Particles/ParticleSystemDefinition.h,,invented,,target-structure.md 6: .par is a particle system definition,applied
 file,engine/src/rabbids,paf.cpp,DamageInfo.cpp,engine/src/rabbids/paf.cpp,engine/src/Rabbids/Weapons/DamageInfo.cpp,,invented,,target-structure.md 6: paf becomes DamageInfo,applied
 file,engine/src/rabbids,paf.h,DamageInfo.h,engine/src/rabbids/paf.h,engine/src/Rabbids/Weapons/DamageInfo.h,,invented,,target-structure.md 6: paf becomes DamageInfo,applied
+type,Host::App,,ExeOptions,engine/src/Host/App/ExeOptions.h,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+type,Host::App::ExeOptions,,Given,engine/src/Host/App/ExeOptions.h,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+function,Host::App,,parseExeOptions,engine/src/Host/App/ExeOptions.h,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+function,Host::App,,aliasText,engine/src/Host/App/ExeOptions.h,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+function,Host::App,,exeOptionsFromCommandLine,engine/src/Host/App/ExeOptions.h,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+function,Host::App,,exeOptions,engine/src/Host/App/ExeOptions.h,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+function,Host::App,,ignoredOptions,engine/src/Host/App/ExeOptions.h,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+function,Host::App,,givenText,engine/src/Host/App/ExeOptions.h,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+function,Host::App,,verifyInstallFiles,engine/src/Host/App/DataFolder.h,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+method,Host::App::ExeOptions,,wasGiven,engine/src/Host/App/ExeOptions.h,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+method,Host::App::ExeOptions,,soundOff,engine/src/Host/App/ExeOptions.h,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+constant,Host::App::ExeOptions,,kSoundNoEngine,engine/src/Host/App/ExeOptions.h,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+constant,Host::App::ExeOptions,,kSoundNoData,engine/src/Host/App/ExeOptions.h,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+constant,Host::App::ExeOptions,,kSoundStub,engine/src/Host/App/ExeOptions.h,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+constant,Host::App::ExeOptions,,kSoundXAudio2DebugLog,engine/src/Host/App/ExeOptions.h,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+constant,Host::App::ExeOptions,,kSoundXAudio2DebugBreak,engine/src/Host/App/ExeOptions.h,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+constant,Host::App::ExeOptions,,kSoundCafeDsp,engine/src/Host/App/ExeOptions.h,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+constant,Host::App::ExeOptions,,kRegionEurope,engine/src/Host/App/ExeOptions.h,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+constant,Host::App::ExeOptions,,kRegionUnitedStates,engine/src/Host/App/ExeOptions.h,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+constant,Host::App::ExeOptions,,kRegionJapan,engine/src/Host/App/ExeOptions.h,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+constant,Host::App::ExeOptions,,kRegionGermany,engine/src/Host/App/ExeOptions.h,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+type,Host::App,,Parser,engine/src/Host/App/ExeOptions.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+method,Host::App::Parser,,parse,engine/src/Host/App/ExeOptions.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+method,Host::App::Parser,,note,engine/src/Host/App/ExeOptions.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+method,Host::App::Parser,,colonNumber,engine/src/Host/App/ExeOptions.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+method,Host::App::Parser,,scanToNumber,engine/src/Host/App/ExeOptions.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+method,Host::App::Parser,,skipWord,engine/src/Host/App/ExeOptions.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+method,Host::App::Parser,,bareWord,engine/src/Host/App/ExeOptions.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+method,Host::App::Parser,,configWord,engine/src/Host/App/ExeOptions.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+method,Host::App::Parser,,optionWord,engine/src/Host/App/ExeOptions.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+method,Host::App::Parser,,forceAiTarget,engine/src/Host/App/ExeOptions.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+method,Host::App::Parser,,resolution,engine/src/Host/App/ExeOptions.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+method,Host::App::Parser,,renderPath,engine/src/Host/App/ExeOptions.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+method,Host::App::Parser,,worldKey,engine/src/Host/App/ExeOptions.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+method,Host::App::Parser,,remainingOptions,engine/src/Host/App/ExeOptions.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+method,Host::App::Parser,,soundFlag,engine/src/Host/App/ExeOptions.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+method,Host::App::Parser,,soundOptions,engine/src/Host/App/ExeOptions.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+method,Host::App::Parser,,lastGroup,engine/src/Host/App/ExeOptions.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+constant,Host::App,,kWorldKeyStart,engine/src/Host/App/ExeOptions.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+constant,Host::App,,kMaxNumberDigits,engine/src/Host/App/ExeOptions.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+constant,Host::App,,kProjectName,engine/src/Host/App/ExeOptions.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+constant,Host::App,,kActedOn,engine/src/Host/App/ExeOptions.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+function,Host::App,,digit,engine/src/Host/App/ExeOptions.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+function,Host::App,,blank,engine/src/Host/App/ExeOptions.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+function,Host::App,,startsWith,engine/src/Host/App/ExeOptions.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+function,Host::App,,startsWithNoCase,engine/src/Host/App/ExeOptions.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+function,Host::App,,processOptions,engine/src/Host/App/ExeOptions.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+function,Host::App,,isExeOption,engine/src/Host/App/ExeOptions.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+constant,Host::App,,kFunctionsMappingFile,engine/src/Host/App/DataFolder.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+method,LyN::AiNative::Engine,,verifyFunctionsMapping,engine/src/LyN/AiNative/Engine.h,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+function,LyN::AiNative,,nextToken,engine/src/LyN/AiNative/Engine.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+constant,LyN::AiNative,,kMappingWarningCode,engine/src/LyN/AiNative/Engine.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+constant,LyN::AiNative,,kMappingDelimiters,engine/src/LyN/AiNative/Engine.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+method,bootEnvironment::Interface,,territorySet,engine/src/Abi/BootEnvironment.h,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+method,bootEnvironment::Interface,,territory,engine/src/Abi/BootEnvironment.h,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+method,LyN::BootEnvironment::Implementation,,territorySet,engine/src/LyN/BootEnvironment/BootEnvironment.h,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+method,LyN::BootEnvironment::Implementation,,territory,engine/src/LyN/BootEnvironment/BootEnvironment.h,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+type,ai,,FunctionIndex,engine/src/Abi/AiFunctionTable.h,,,invented,,"added: wave 8c (docs/after-finishing/wave8-logging-parity.md 3.3), written by tools/abi_table.py",applied
+constant,ai,,kFunctionIndices,engine/src/Abi/AiFunctionTable.h,,,invented,,"added: wave 8c (docs/after-finishing/wave8-logging-parity.md 3.3), written by tools/abi_table.py",applied
+constant,ai,,kFunctionIndexCount,engine/src/Abi/AiFunctionTable.h,,,invented,,"added: wave 8c (docs/after-finishing/wave8-logging-parity.md 3.3), written by tools/abi_table.py",applied
+function,Host::Tools,,exeOptionsCheck,engine/src/Host/Tools/Dump/ExeOptionsCheck.h,,,invented,,"added: wave 8c (docs/after-finishing/wave8-logging-parity.md 3.3)",applied
+function,Host::Tools,,functionsMappingCheck,engine/src/Host/Tools/Dump/FunctionsMappingCheck.h,,,invented,,"added: wave 8c (docs/after-finishing/wave8-logging-parity.md 3.3)",applied
+constant,Host::Tools,,kRunTextCapacity,engine/src/Host/Tools/Dump/FunctionsMappingCheck.cpp,,,invented,,"added: wave 8c (docs/after-finishing/wave8-logging-parity.md 3.3)",applied
+constant,Host::Tools,,kSwappedFirst,engine/src/Host/Tools/Dump/FunctionsMappingCheck.cpp,,,invented,,"added: wave 8c (docs/after-finishing/wave8-logging-parity.md 3.3)",applied
+constant,Host::Tools,,kSwappedSecond,engine/src/Host/Tools/Dump/FunctionsMappingCheck.cpp,,,invented,,"added: wave 8c (docs/after-finishing/wave8-logging-parity.md 3.3)",applied
+type,Host::Tools,,MappingFile,engine/src/Host/Tools/Dump/FunctionsMappingCheck.cpp,,,invented,,"added: wave 8c (docs/after-finishing/wave8-logging-parity.md 3.3)",applied
+function,Host::Tools,,fileOfTable,engine/src/Host/Tools/Dump/FunctionsMappingCheck.cpp,,,invented,,"added: wave 8c (docs/after-finishing/wave8-logging-parity.md 3.3)",applied
+function,Host::Tools,,verified,engine/src/Host/Tools/Dump/FunctionsMappingCheck.cpp,,,invented,,"added: wave 8c (docs/after-finishing/wave8-logging-parity.md 3.3)",applied
+function,Host::Tools,,changes,engine/src/Host/Tools/Dump/ExeOptionsCheck.cpp,,,invented,,"added: wave 8c (docs/after-finishing/wave8-logging-parity.md 3.3)",applied
+function,Host::Tools,,expectParsed,engine/src/Host/Tools/Dump/ExeOptionsCheck.cpp,,,invented,,"added: wave 8c (docs/after-finishing/wave8-logging-parity.md 3.3)",applied
+function,Host::Tools,,aliasesWith,engine/src/Host/Tools/Dump/ExeOptionsCheck.cpp,,,invented,,"added: wave 8c (docs/after-finishing/wave8-logging-parity.md 3.3)",applied

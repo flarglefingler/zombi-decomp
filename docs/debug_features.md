@@ -14,8 +14,8 @@ One master switch, `ZD_DEBUG`, a comma list; `all` is every feature, `-name` tak
 | `ZD_DEBUG=launcher` / `ZD_MAP_LAUNCHER=1` | the top menu's **MAP LAUNCHER** row (section 4) | on the title screen, past "Press to start": CAMPAIGN, OPTIONS, **MAP LAUNCHER**, QUIT; Return on it lists the 26 levels, Return loads one, Esc goes back |
 | `ZD_DEBUG=cheats`, `ZD_CHEATS=<list>` | the Cheat page; the Universe's `m_CheatMode_*` flags, on from the start only when listed (section 3) | words: `god`, `buddha`, `invisible`, `switchweapon`, `fly`, `ammo`, `perk`, `adrenalin`, `speed`, `stamina`, `xp=0..4`, `drc=0..5`, or `all` / `1` (every flag); `ZD_DEBUG=...,cheatson` is the same as `ZD_CHEATS=all` |
 | `ZD_DEBUG=displays`, `ZD_DEBUG_DISPLAYS=<list>` | the Display page; the `m_DebugMode_*` / `m_DebugOptions_*` flags (and the mission tree), on from the start only when listed (section 3) | words: `enemycount`, `feedback`, `hud`, `drc`, `bonus`, `lookat`, `mapping`, `padmotion`, `weaponsxp`, `drctouch`, `anim`, `score`, `spray`, `shakecam`, `jumprecord`, `speedfactor`, `missiontree` (by name only), or `all` (every flag but the tree); `displayson` in `ZD_DEBUG` is `all` |
-| `ZD_REGION=EU\|US\|JP\|GER` | the exe's `/Region:` switch (section 6) | `JP` is the Japanese version (tamer gore) |
-| `ZD_EXE_FLAGS="/forcedtframes:1 /maxdtframes:6 /RagdollMaxCount:2"` | the exe's command-line switches that reach this port (section 6) | space-separated, in the exe's own spelling |
+| `ZD_REGION=EU\|US\|JP\|GER`, or `/Region:JP` on the command line | the exe's `/Region:` switch (section 6) | `JP` is the Japanese version (tamer gore) |
+| `ZD_EXE_FLAGS="/forcedtframes:1 /maxdtframes:6 /RagdollMaxCount:2"`, or the same words on the command line | the exe's command-line switches that reach this port (section 6) | space-separated, in the exe's own spelling (commas and semicolons also separate, the slash is optional here) |
 
 `ZD_DEBUG=menu` also makes the DLL's debug text appear: the pages, and the `LOADING...` / `LOADING OUTGAME MAP...` lines of the loading states. **The text is placed in the game's own screen**: the DLL passes its printer fractions of the screen, and the host takes the game's viewport (the 16:9 rectangle the game draws everything into, letterboxed in a window of another aspect) as that screen, about 47 lines of text to its height (narrow enough that the longest value ends before the marker column), kept inside it, with a one-pixel shadow and a dim over the game while a page is up (T346 (3)).
 
@@ -128,18 +128,18 @@ So in the game as shipped, **Fly with LB + RB is a horizontal noclip at the play
 
 ## 6. The exe
 
-**Command line** (`0x5FEA10`, called with the process's argument string; options start with `/`, the rest is the first non-option word; the retail launcher passes `/linfsz Data /nocpp`). [V] each switch with what reads it:
+**Command line** (`0x5FEA10`, called with the process's argument string; options start with `/`, the rest is the first non-option word; the retail launcher passes `/linfsz Data /nocpp`). [V] each switch with what reads it. Ours reads these words from the command line of every mode (`ZOMBI /Region:JP /maxdtframes:30`, `ZOMBI --headless <Data> /RagdollMaxCount:2 ...`) and from the aliases `ZD_REGION`, `ZD_EXE_FLAGS` and `ZD_NO_SOUND` (read first, so the command line wins), through the exe's own matching rules (`Host/App/ExeOptions.*`, [formats/engine_options.md](formats/engine_options.md) 4); the exe itself never receives them (its boot parses the constant string above):
 
 | Switch | Sets | Read by | Ours |
 |---|---|---|---|
 | `/linfsz` | (the linearized file system: `Data`) | the boot | the engine's own data folder |
 | `/nocpp` | `DAT_00D9D3E4 = 0` | `0x45B830`: no "SCR2CPP" library (the SCR scripts run interpreted) | always (docs/gameplay/flow/scripts.md) |
-| `/nouniverse` | `DAT_00D326DD = 0` | `0x45B830`: the Universe not applied | no |
+| `/nouniverse` | `DAT_00D326DD = 0` | `0x45B830`: the Universe not applied | accepted, no effect (named in the windowed boot's Info line) |
 | `/wog<hex>` / `/wol<hex>` | `DAT_00D9D408` | `0x45B830`: "Loading wog/wol %#x..." (`0x610FA0`), a level state by key | `--wog` |
-| `/Region:EU\|US\|JP\|GER` | `DAT_00D326E4 = 0x70 / 1 / 2 / 0x40` | `0x607F40`: `bootEnvironment` vt+0x14; `2` is the Japanese version (Universe `+0x1139`, `_JAPAN` gore templates) | `ZD_REGION` |
-| `/forcedtframes:n` | `DAT_00D93A68 = n/60` | `0x469930` TIME (every frame is that long), `0x770B90`, `0x791060` | `ZD_EXE_FLAGS` |
-| `/maxdtframes:n` | `DAT_00D30204 = n/60` | `0x469930` (the frame's cap, 1/6 s otherwise) | `ZD_EXE_FLAGS` |
-| `/RagdollMaxCount:n` | `DAT_00D32700` (5 by default; 0 without a number) | `0x645530` physics vt+0x10C -> the enemy manager's ragdoll cap | `ZD_EXE_FLAGS` |
+| `/Region:EU\|US\|JP\|GER` | `DAT_00D326E4 = 0x70 / 1 / 2 / 0x40` | `0x607F40`: `bootEnvironment` vt+0x14; `2` is the Japanese version (Universe `+0x1139`, `_JAPAN` gore templates) | `/Region:`, `ZD_REGION` |
+| `/forcedtframes:n` | `DAT_00D93A68 = n/60` | `0x469930` TIME (every frame is that long), `0x770B90`, `0x791060` | `/forcedtframes:`, `ZD_EXE_FLAGS` (the window's frame time only) |
+| `/maxdtframes:n` | `DAT_00D30204 = n/60` | `0x469930` (the frame's cap, 1/6 s otherwise) | `/maxdtframes:`, `ZD_EXE_FLAGS` |
+| `/RagdollMaxCount:n` | `DAT_00D32700` (5 by default; 0 without a number) | `0x645530` physics vt+0x10C -> the enemy manager's ragdoll cap | `/RagdollMaxCount:`, `ZD_EXE_FLAGS` |
 | `/nosectorender`, `/nosectoapply` | `DAT_00D9D2B8` / `BC` | `0x607920`: world config `+0x22D5` / `+0x22D6` | no |
 | `/skipmips[:n]` | `DAT_00D93DB0` (2, or n) | `0x479A60`: textures keep `min(mips - 1, n)` less | no |
 | `/render:forward\|deferred\|lightprepass` | `DAT_00D326F8` | `0x6067E0` -> `0x41EB70` | the renderer's own path |
@@ -172,8 +172,8 @@ So in the game as shipped, **Fly with LB + RB is a horizontal noclip at the play
 | `ZD_MAP_LAUNCHER` | `UserInterface/Menus/MainMenu/MainMenu.cpp`, `MainMenu.cpp` (the row, the state), `Flow/Universe.cpp` |
 | `ZD_CHEATS` | `Flow/Cheats.cpp`, `Flow/Cheats.cpp` (Fly: `cheatFlyHeld`, with `Player/PlayableActor/PlayableActorSenses.cpp`'s move input, `Puppet/Steering.h`'s `unboundSet`, `Behaviours/Player/PlayerInteraction.cpp`'s key) and the readers in `Entity/Actor.cpp`, `Behaviours/Zombies/ZombieGrabs.cpp`, `ZombieGrabs.cpp`, `Player/PlayableActor/PlayableActorHealth.cpp`, `PlayableActor.cpp`, `Flow/GameFlow/GameFlowDeath.cpp`, `Rabbids/Weapons/` |
 | `ZD_DEBUG_DISPLAYS` | `Bunnies/EnemyManager.cpp` (counts), `Flow/Missions/Mission.cpp` (the tree) |
-| `ZD_REGION` | `Flow/Universe.cpp` |
-| `ZD_EXE_FLAGS` | `Host/App/Viewer.cpp` (`gameDt`), `LyN/Physics/Queries.cpp` |
+| `ZD_REGION` | `Host/App/ExeOptions.cpp` (read as `/Region:`), `Host/Tools/Play/PlayerSession.cpp` (hands it to the boot environment, `0x607F40`), `Flow/Universe.cpp` (asks it, vt+0x18) |
+| `ZD_EXE_FLAGS` | `Host/App/ExeOptions.cpp`, `Host/App/Viewer.cpp` (`gameDt`), `Host/Tools/Play/PlayerSession.cpp` (`/RagdollMaxCount` into the physics manager, which `LyN/Physics/Queries.cpp` answers) |
 
 ## 9. Not traced, not reachable, not built
 

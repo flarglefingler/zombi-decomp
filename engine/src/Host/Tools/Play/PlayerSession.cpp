@@ -14,6 +14,7 @@
 #include "Tools/Play/PlayerSession.h"
 #include "Tools/Play/PlayerSessionFiles.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <functional>
@@ -23,6 +24,7 @@
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
+#include "App/ExeOptions.h"
 #include "Camera/View.h"
 #include "CollisionObject/COB.h"
 #include "Gear/Logging/DebugSwitches.h"
@@ -156,6 +158,13 @@ PlayerSession::PlayerSession(const LyN::BigFile::Library& library, LyN::Collisio
     registry_.add("lynutils::DisplayInterface", static_cast<lynutils::DisplayInterface*>(&displays_));
     registry_.add("savegame::SaveInterface", static_cast<savegame::SaveInterface*>(&saves_));
     registry_.add("bootEnvironment::Interface", static_cast<bootEnvironment::Interface*>(&bootEnvironment_));
+
+    // The exe's launch options the engine and the gamecode read (0x5FEA10, Host/App/ExeOptions.h): 0x607F40 hands the
+    // territory of /Region: to the boot environment when one was given (vt+0x14), and /RagdollMaxCount is the physics
+    // manager's cap (DAT_00D32700, which physics vt+0x10C answers, 0x645530; a bare option makes it 0)
+    const Host::App::ExeOptions& exeOptions = Host::App::exeOptions();
+    if (exeOptions.region != -1) bootEnvironment_.territorySet(exeOptions.region);
+    if (exeOptions.ragdollMaxCount) motion_.ragdollMaxCount = u32(std::max(*exeOptions.ragdollMaxCount, 0));
     registry_.add("msvcr110::Interface", static_cast<msvcr110::Interface*>(&msvcr110_));  // [I] T335
     LyN::World::nativesSet(&objects_);  // PTR_DAT_00D32724: the WOR_* natives' world
     objects_.setRenderParams(&renderParams_);

@@ -52,7 +52,7 @@
 // reads (the zombies' looks; the clock's in play, as the game's, 0 offscreen, -1 the clock's:
 // Tools/Play/PlayerSession.h).
 //
-// Sound plays while flying (not with --screenshot); ZD_NO_SOUND=1 turns it off.
+// Sound plays while flying (not with --screenshot); /nosound (or ZD_NO_SOUND=1) turns it off.
 //
 // What is in this file, top to bottom:
 //   the helpers   worldsMatching and findByName (resource keys from names), makeFirePlayer (ZD_FIRE), the play
@@ -108,6 +108,7 @@
 #include "Sound/SoundWorld.h"
 #include "Sound/SLib/System/PropagationWorld.h"
 #include "App/DataFolder.h"
+#include "App/ExeOptions.h"
 #include "App/StartupError.h"
 #include "App/Viewer.h"
 #include "AiNative/UniverseConfig.h"
@@ -453,12 +454,14 @@ const std::vector<LyN::K3D::VisualItem>& pcPlayerVisuals(const Host::Tools::Play
 
 // TIME (0x469930): the frame's dt, clamped to 0.1666661 s, and 1/60 on the first frame
 // (docs/formats/physics.md, Scheduling). The exe's /forcedtframes:n makes every frame n/60 s (DAT_00D93A68)
-// and /maxdtframes:n clamps to n/60 s (DAT_00D30204) instead (ZD_EXE_FLAGS, docs/debug_features.md).
+// and /maxdtframes:n clamps to n/60 s (DAT_00D30204) instead (on the command line, or in ZD_EXE_FLAGS: Host/App/ExeOptions.h,
+// docs/debug_features.md).
 f32 gameDt(f32 dt, bool first) {
-    static const i32 forcedFrames = Gear::debugExeFlag("forcedtframes");
-    static const i32 maxFrames = Gear::debugExeFlag("maxdtframes");
+    static const Host::App::ExeOptions& options = Host::App::exeOptions();
+    const i32 forcedFrames = options.forceDtFrames.value_or(0);
     const f32 forced = forcedFrames > 0 ? f32(forcedFrames) / kFramesPerSecond : 0.0f;
-    const f32 maximum = maxFrames >= 0 ? f32(maxFrames) / kFramesPerSecond : kDefaultLongestFrame;
+    const f32 maximum =
+        options.maxDtFrames ? f32(std::max(*options.maxDtFrames, 0)) / kFramesPerSecond : kDefaultLongestFrame;
 
     if (first) return forced != 0.0f ? forced : kFrameStep;
     const f32 frameTime = forced != 0.0f ? forced : dt;
@@ -1556,6 +1559,8 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         return 1;
     }
 
+    Host::App::verifyInstallFiles(dataDir);
+
     // 0x45B9FB: the archives can't be opened (a Data folder that is not there; one with no archive follows below)
     if (std::error_code notFound; !std::filesystem::is_directory(dataDir, notFound))
         Host::App::startupError(Host::App::kBigFileOpenFailedText, dataDir.c_str());
@@ -2342,7 +2347,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     std::unique_ptr<LyN::Sound::SoundWorld> soundWorld;
     std::unique_ptr<Host::Platform::AudioOutput> audio;
 
-    if (!Gear::switchGet("ZD_NO_SOUND")) {
+    if (!Host::App::exeOptions().soundOff()) {  // /nosound, or ZD_NO_SOUND
         // --front-end-play pulls the audio itself (below): its waves load on the frame's own thread
         // (render() flushes the streamer) as the headless mode's do, not on the streaming thread, whose
         // pace decides when a voice's wave is ready, so when it ends (docs/engine.md, Headless

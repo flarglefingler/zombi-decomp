@@ -87,6 +87,13 @@ class Engine final : public ::ai::EngineInterface {
 public:
     Engine(LyN::World::Objects& objects, LyN::World::WorldCallbacks& callbacks);
 
+    // The exe reads AIFunctionsMapping.txt from its install folder at start (0x61E5F0 -> 0x6DAFD0 -> 0x6DB3D0) and
+    // fills its function table by the names in it. The gamecode here is compiled against the table's own layout
+    // (Abi/AiFunctionTable.h), so the file is only a check: each member's index against the file's. A name whose
+    // index differs logs [AI]WAR9006 and the compiled table stays in use; no file (a copy of the Data folder alone
+    // has none) is silent. Returns the number of names that differ.
+    static size_t verifyFunctionsMapping(const std::string& path);
+
     const ::ai::AIFunctionTable* functionTableGet() override;
     ::ai::Model* modelGet(MDF* aiModifier) override;
     void callbackAdd(MDF* modifier, u32 id, MDF* aiModifier, ::ai::ModifierCallback callback) override;

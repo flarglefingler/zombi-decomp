@@ -1,5 +1,10 @@
 #include "AiNative/Engine.h"
 
+#include <cstdlib>
+#include <fstream>
+#include <string>
+#include <unordered_map>
+
 #include "AiNative/AiNativeModifier.h"
 #include "AiNative/LibraryLoading.h"
 #include "AiNative/UniverseConfig.h"
@@ -25,6 +30,24 @@ namespace {
 // warnings the engine interface prints.
 constexpr int kClassInstanceWarningCode = 9001;  // the reflection files of a class instance could not be read
 constexpr int kMissingObjectWarningCode = 9002;  // an object asked for by name is in no archive
+constexpr int kMappingWarningCode = 9006;  // a name's index in AIFunctionsMapping.txt is not the table's
+
+// The characters strtok splits a line of AIFunctionsMapping.txt at (0x6DB3D0)
+constexpr const char* kMappingDelimiters = " \t\r\n";
+
+// The next token of `line` from `position`, as strtok gives it: after any delimiters, up to the next one; empty at the
+// end
+std::string nextToken(const std::string& line, size_t& position) {
+    const size_t begin = line.find_first_not_of(kMappingDelimiters, position);
+    if (begin == std::string::npos) {
+        position = line.size();
+        return {};
+    }
+
+    const size_t end = line.find_first_of(kMappingDelimiters, begin);
+    position = end == std::string::npos ? line.size() : end;
+    return line.substr(begin, position - begin);
+}
 
 }  // namespace
 
@@ -72,6 +95,41 @@ Engine::Engine(LyN::World::Objects& objects, LyN::World::WorldCallbacks& callbac
     : objects_(objects), callbacks_(callbacks) {}
 
 const ::ai::AIFunctionTable* Engine::functionTableGet() { return &functionTable(); }
+
+size_t Engine::verifyFunctionsMapping(const std::string& path) {
+    std::ifstream file(path);
+    if (!file) return 0;
+
+    // 0x6DB3D0: a line is "<index> <name>"; strtok's first token is skipped when it starts with an apostrophe (the
+    // file's comments) and is the index (atoi); the next token is the name. A std::map keeps the first of two equal
+    // names [I]. A line with an index and no name crashes the exe (strtok's null); here it is skipped
+    std::unordered_map<std::string, int> indices;
+    std::string line;
+    while (std::getline(file, line)) {
+        size_t position = 0;
+        const std::string first = nextToken(line, position);
+        if (first.empty() || first[0] == '\'') continue;
+
+        const std::string name = nextToken(line, position);
+        if (!name.empty()) indices.emplace(name, std::atoi(first.c_str()));
+    }
+
+    // 0x6DAFD0 stores each registered native at the index its name has in the file; a name the file lacks is counted
+    // and left out. The compiled table is the layout the gamecode was built against, so only a different index is
+    // worth a line
+    size_t different = 0;
+    for (const ::ai::FunctionIndex& member : ::ai::kFunctionIndices) {
+        const auto found = indices.find(member.name);
+        if (found == indices.end() || found->second == member.index) continue;
+
+        Gear::logCoded("AI", Gear::Severity::Warning, kMappingWarningCode,
+                       "AIFunctionsMapping.txt: %s is index %d in the file, %d in the table", member.name,
+                       found->second, member.index);
+        ++different;
+    }
+
+    return different;
+}
 
 ::ai::Model* Engine::modelGet(MDF* aiModifier) {
     if (!objects_.modifierHandleLive(aiModifier)) return nullptr;

@@ -623,14 +623,19 @@ set(ZD_HEADLESS_SOURCES
   ${CMAKE_SOURCE_DIR}/src/Host/Tools/Play/HeadlessSoundLogs.cpp
   ${CMAKE_SOURCE_DIR}/src/Host/Tools/Play/HeadlessPafLogs.cpp
   ${CMAKE_SOURCE_DIR}/src/Host/Tools/Play/HeadlessGoreLog.cpp)
+# The exe's launch options (Host/App/ExeOptions.h): the parser of 0x5FEA10, read by the window, the player session and
+# zd_dump's check.
+add_library(zd_exe_options STATIC src/Host/App/ExeOptions.cpp)
+target_link_libraries(zd_exe_options PUBLIC zd_core)
+target_include_directories(zd_exe_options PRIVATE src)
 add_library(zd_play STATIC src/Host/Tools/Play/Checks.cpp src/Host/Tools/Play/PlayerSession.cpp src/Host/Tools/Play/PlayerSessionKits.cpp src/Host/Tools/Play/PlayerSessionTestSwitches.cpp src/Host/Tools/Play/PlayerSessionLevel.cpp src/Host/Tools/Play/InputScript.cpp src/Host/Tools/Play/MotionListing.cpp src/Host/Tools/Play/NavigationListing.cpp)
-target_link_libraries(zd_play PUBLIC zd_engine PRIVATE zd_reflx)
+target_link_libraries(zd_play PUBLIC zd_engine zd_exe_options PRIVATE zd_reflx)
 add_dependencies(zd_play rabbids)
 
 # The dev-only command-line tools for checking the engine against the Python tools: built next to
 # the build directory's ffmpeg/lib, never part of ZOMBI.app.
-add_executable(zd_dump src/Host/Tools/Dump/Dump.cpp src/Host/Tools/Dump/GeometryChecks.cpp src/Host/Tools/Dump/WorldChecks.cpp src/Host/Tools/Dump/LogFormatCheck.cpp src/Host/Tools/Dump/AssertCheck.cpp src/Host/App/StartupError.cpp)
-target_link_libraries(zd_dump PRIVATE zd_engine zd_reflx)
+add_executable(zd_dump src/Host/Tools/Dump/Dump.cpp src/Host/Tools/Dump/GeometryChecks.cpp src/Host/Tools/Dump/WorldChecks.cpp src/Host/Tools/Dump/LogFormatCheck.cpp src/Host/Tools/Dump/AssertCheck.cpp src/Host/Tools/Dump/ExeOptionsCheck.cpp src/Host/Tools/Dump/FunctionsMappingCheck.cpp src/Host/App/StartupError.cpp)
+target_link_libraries(zd_dump PRIVATE zd_engine zd_reflx zd_exe_options)
 add_executable(zd_scene src/Host/Tools/Scene.cpp)
 target_link_libraries(zd_scene PRIVATE zd_engine)
 add_executable(zd_sound src/Host/Tools/Sound/Sound.cpp src/Host/Tools/Sound/SoundCommon.cpp src/Host/Tools/Sound/SoundItems.cpp src/Host/Tools/Sound/SoundSelfTests.cpp src/Host/Tools/Sound/SoundGoldenChecks.cpp src/Host/Tools/Sound/SoundScans.cpp
@@ -664,7 +669,7 @@ target_link_libraries(zd_platform PUBLIC zd_engine PRIVATE SDL3::SDL3-static)
 # The game: the ZOMBI program, its window and its headless mode (src/Host/App/App.cmake).
 include(src/Host/App/App.cmake)
 # The host's modules (app/, platform/, render/, tools/) are included from src/Host.
-foreach(target zd_play zd_dump zd_scene zd_sound zd_physics zd_fire zd_nav zd_scr zd_bink zd_render zd_platform)
+foreach(target zd_exe_options zd_play zd_dump zd_scene zd_sound zd_physics zd_fire zd_nav zd_scr zd_bink zd_render zd_platform)
   target_include_directories(${target} PRIVATE src/Host)
 endforeach()
 # The status overlay (ZD_OVERLAY) and the text renderer it and the developer features draw with

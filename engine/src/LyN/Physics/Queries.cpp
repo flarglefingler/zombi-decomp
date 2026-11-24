@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <cmath>
 
-#include "Gear/Logging/DebugSwitches.h"
 #include "MotionLibrary/Body.h"
 #include "MotionLibrary/Queries/WorldQuery.h"
 #include "Motion/HitSurface.h"
@@ -44,9 +43,6 @@ namespace {
 // (Motion/PhysicsWorld.h)
 constexpr i32 kWorldCount = 2;
 ::physics::World worldTags[kWorldCount] = {{0}, {1}};
-
-// Gear::debugExeFlag's answer for a switch that is absent from ZD_EXE_FLAGS
-constexpr i32 kExeFlagAbsent = -2;
 
 // The engine's gravity (0, 0, -20) without the manager (0x877B90)
 constexpr f32 kEngineGravityZ = -20.0f;
@@ -356,10 +352,8 @@ void Queries::jointRelease(::physics::Joint* joint) {
 }
 
 u32 Queries::ragdollMaxCountGet() const {
-    // 0x645530: DAT_00D32700 (the manager's option, 5; the exe's /RagdollMaxCount:n sets it, or 0 without
-    // a number: 0x5FEA10; ZD_EXE_FLAGS="/RagdollMaxCount:n")
-    if (const i32 flag = Gear::debugExeFlag("ragdollmaxcount"); flag != kExeFlagAbsent)
-        return flag >= 0 ? u32(flag) : 0;
+    // 0x645530: DAT_00D32700 (the manager's option, 5; the exe's /RagdollMaxCount:n sets it, or 0 without a number:
+    // 0x5FEA10, which the host passes to the manager, Host/Tools/Play/PlayerSession.cpp)
     const LyN::Motion::Physics* manager = LyN::Motion::Physics::instance();
 
     return manager ? manager->ragdollMaxCount : 0;
