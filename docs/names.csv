@@ -17978,3 +17978,6 @@ file,engine/src/lyn/vfx,par.cpp,ParticleSystemDefinition.cpp,engine/src/lyn/vfx/
 file,engine/src/lyn/vfx,par.h,ParticleSystemDefinition.h,engine/src/lyn/vfx/par.h,engine/src/LyN/Particles/ParticleSystemDefinition.h,,invented,,target-structure.md 6: .par is a particle system definition,applied
 file,engine/src/rabbids,paf.cpp,DamageInfo.cpp,engine/src/rabbids/paf.cpp,engine/src/Rabbids/Weapons/DamageInfo.cpp,,invented,,target-structure.md 6: paf becomes DamageInfo,applied
 file,engine/src/rabbids,paf.h,DamageInfo.h,engine/src/rabbids/paf.h,engine/src/Rabbids/Weapons/DamageInfo.h,,invented,,target-structure.md 6: paf becomes DamageInfo,applied
+method,K3D::VisualModifier,,shBlockReset,engine/src/LyN/K3D/Visual/VisualModifier.h,,,invented,,"added: T360 (deviations.md): zeroes the SH block as 0x5AE200 does at a render instance's rebuild",applied
+method,ai::EngineInterface,,visualShReset,engine/src/Abi/AiEngineInterface.h,,,invented,,"added: T360 (deviations.md): a stand-in slot after the original's, calls the visual's shBlockReset",applied
+method,PlayerManager,,cinematicArmsLightReset,engine/src/Rabbids/Player/PlayerManager/PlayerManager.h,,,invented,,"added: T360 (deviations.md): the one place a locked cinematic zeroes the first-person arms' SH block",applied
