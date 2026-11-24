@@ -23,8 +23,11 @@ TIMEOUT_SECONDS = 60
 BOX_PREFIX = "fatal-box: Startup error: "
 
 
-def run(*args):
+def run(*args, log_file=None):
+    # ZD_LOG_FILE keeps the windowed run's log file out of the player's ~/Library/Logs/ZOMBI (docs/engine.md, Logging)
     env = {**os.environ, "ZD_FATAL_BOX": "print"}
+    if log_file:
+        env["ZD_LOG_FILE"] = str(log_file)
     return subprocess.run([str(ZOMBI), *args], env=env, text=True, errors="backslashreplace", stdout=subprocess.PIPE,
                           stderr=subprocess.PIPE, timeout=TIMEOUT_SECONDS)
 
@@ -41,12 +44,18 @@ def main():
         empty.mkdir()
 
         for what, folder in (("missing", missing), ("with no archive", empty)):
-            result = run("--data", str(folder))
+            log_file = Path(scratch) / "windowed.log"
+            result = run("--data", str(folder), log_file=log_file)
             assert result.returncode == 1, f"a Data folder {what} ends with status {result.returncode}, wanted 1"
             assert boxes(result) == [f"Could not open BigFile {folder}"], f"the box for a Data folder {what}: {boxes(result)}"
             print(f"ok   a Data folder {what}: one Startup error box, status 1")
 
-        result = run("--screenshot", str(Path(scratch) / "x.png"), "--data", str(missing))
+            # The windowed run's log file has the box's text as well (Gear/Logging/LogFile.h), each line with its time
+            logged = [line[13:] for line in log_file.read_text().splitlines() if line[13:].startswith(BOX_PREFIX)]
+            assert logged == [BOX_PREFIX + f"Could not open BigFile {folder}"], f"the log file of a Data folder {what}: {logged}"
+
+        result = run("--screenshot", str(Path(scratch) / "x.png"), "--data", str(missing),
+                     log_file=Path(scratch) / "offline.log")
         assert "fatal-box" not in result.stderr, "an offline run shows a box"
         assert result.returncode == 3, f"an offline run ends with status {result.returncode}, wanted the fatal handler's 3"
         assert "fatal:" in result.stderr, "an offline run's fatal line is gone"

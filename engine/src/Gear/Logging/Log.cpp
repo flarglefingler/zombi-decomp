@@ -1,5 +1,7 @@
 #include "Gear/Logging/Log.h"
 
+#include <execinfo.h>
+
 #include <cstdarg>
 #include <cstdio>
 #include <cstdlib>
@@ -11,61 +13,103 @@
 #include <vector>
 
 #include "Gear/Logging/DebugSwitches.h"
+#include "Gear/Logging/LogSink.h"
+#include "Gear/Logging/Trace.h"
 
-// The writers of Log.h: format (printf into a std::string), log and logCoded (a line on stderr, plain or coded), the
-// handler for an exception nobody catches (installFatalHandler) and the guard that points the offline entry points
-// away from the real saves and config (isolateUserFolders).
+// The writers of Log.h: format (printf into a std::string), log and logCoded (a line as a record for the sinks, plain
+// or coded), the handler for an exception nobody catches (installFatalHandler) and the guard that points the offline
+// entry points away from the real saves and config (isolateUserFolders), and the NaN trace's report.
 // Was: log.cpp, fatal.cpp.
 
 namespace Gear {
+namespace {
 
-std::string format(const char* fmt, ...) {
-    va_list args;
-    va_start(args, fmt);
-
-    va_list copy;
-    va_copy(copy, args);
-    int length = std::vsnprintf(nullptr, 0, fmt, copy);
-    va_end(copy);
-
-    std::vector<char> buffer(length > 0 ? length + 1 : 1);
-    std::vsnprintf(buffer.data(), buffer.size(), fmt, args);
-    va_end(args);
-
-    return std::string(buffer.data());
-}
-
-std::string codedLine(const char* tag, Severity severity, int code, const char* text) {
-    static const char* const names[] = {"MSG", "WAR", "ERR", "FAT"};
-    return format("[%s]%s%04d: %s", tag, names[static_cast<int>(severity)], code, text);
-}
-
-void logCoded(const char* tag, Severity severity, int code, const char* fmt, ...) {
-    va_list args;
-    va_start(args, fmt);
-
+// printf into a std::string, from a va_list
+std::string formatList(const char* fmt, va_list args) {
     va_list copy;
     va_copy(copy, args);
     const int length = std::vsnprintf(nullptr, 0, fmt, copy);
     va_end(copy);
 
-    std::vector<char> text(length > 0 ? size_t(length) + 1 : 1);
-    std::vsnprintf(text.data(), text.size(), fmt, args);
-    va_end(args);
+    std::vector<char> buffer(length > 0 ? size_t(length) + 1 : 1);
+    std::vsnprintf(buffer.data(), buffer.size(), fmt, args);
+    return std::string(buffer.data());
+}
 
-    std::fprintf(stderr, "%s\n", codedLine(tag, severity, code, text.data()).c_str());
+// A coded line as a record: the tag as spelled, the line and its newline
+void writeCoded(Module module, const char* tag, Severity severity, int code, const char* fmt, va_list args) {
+    const std::string line = codedLine(tag, severity, code, formatList(fmt, args).c_str()) + "\n";
+
+    LogRecord record;
+    record.module = module;
+    record.severity = severity;
+    record.kind = RecordKind::Coded;
+    record.text = line;
+    logRecord(record);
+}
+
+}  // namespace
+
+std::string format(const char* fmt, ...) {
+    va_list args;
+    va_start(args, fmt);
+    std::string text = formatList(fmt, args);
+    va_end(args);
+    return text;
+}
+
+std::string codedLine(const char* tag, Severity severity, int code, const char* text) {
+    return format("[%s]%s%04d: %s", tag, severityWord(severity), code, text);
+}
+
+std::string codedLine(Module module, Severity severity, int code, const char* text) {
+    return codedLine(moduleTag(module), severity, code, text);
+}
+
+void logCoded(const char* tag, Severity severity, int code, const char* fmt, ...) {
+    va_list args;
+    va_start(args, fmt);
+    writeCoded(moduleOfTag(tag), tag, severity, code, fmt, args);
+    va_end(args);
+}
+
+void logCoded(Module module, Severity severity, int code, const char* fmt, ...) {
+    va_list args;
+    va_start(args, fmt);
+    writeCoded(module, moduleTag(module), severity, code, fmt, args);
+    va_end(args);
 }
 
 void log(LogLevel level, const char* fmt, ...) {
     static const char* const prefixes[] = {"", "warning: ", "error: "};
-    std::fputs(prefixes[static_cast<int>(level)], stderr);
+    static const Severity severities[] = {Severity::Msg, Severity::Warning, Severity::Error};
 
     va_list args;
     va_start(args, fmt);
-    std::vfprintf(stderr, fmt, args);
+    const std::string line = std::string(prefixes[static_cast<int>(level)]) + formatList(fmt, args) + "\n";
     va_end(args);
 
-    std::fputc('\n', stderr);
+    LogRecord record;
+    record.module = Module::Host;
+    record.severity = severities[static_cast<int>(level)];
+    record.kind = RecordKind::Plain;
+    record.text = line;
+    logRecord(record);
+}
+
+void nanTraceReport(const char* what, const float* v, int n) {
+    std::string line = format("nan-trace: %s non-finite:", what);
+    for (int i = 0; i < n && i < 16; i++) line += format(" %f", v[i]);
+
+    trace(Channel::NanTrace, "%s\n", line.c_str());
+
+    void* frames[24];
+    const int count = backtrace(frames, 24);
+    char** symbols = backtrace_symbols(frames, count);
+    for (int i = 0; symbols && i < count; i++) trace(Channel::NanTrace, "%s\n", symbols[i]);
+    std::free(symbols);
+
+    if (Gear::switchGet("ZD_NAN_TRAP")) std::abort();
 }
 
 namespace {
@@ -79,6 +123,11 @@ std::string offlineFolder;
 void removeOfflineFolder() {
     std::error_code error;
     if (!offlineFolder.empty()) std::filesystem::remove_all(offlineFolder, error);
+}
+
+// "fatal: <what>" to the sinks: stderr as ever, and the file of a run that has one
+void writeFatal(const char* what) {
+    logRecordFormat(Module::Host, Severity::Fatal, RecordKind::Verbatim, Stream::Stderr, "fatal: %s\n", what);
 }
 
 }  // namespace
@@ -97,8 +146,8 @@ void isolateUserFolders() {
     if (!config) setenv("ZD_CONFIG_DIR", (pattern + "/config").c_str(), 1);
 
     std::atexit(removeOfflineFolder);
-    std::fprintf(stderr, "offline: %s%s unset, using %s (the real saves and config are untouched)\n",
-                 save ? "" : "ZD_SAVE_DIR ", config ? "" : "ZD_CONFIG_DIR", pattern.c_str());
+    log(LogLevel::Info, "offline: %s%s unset, using %s (the real saves and config are untouched)",
+        save ? "" : "ZD_SAVE_DIR ", config ? "" : "ZD_CONFIG_DIR", pattern.c_str());
 }
 
 void installFatalHandler() {
@@ -107,11 +156,11 @@ void installFatalHandler() {
     std::set_terminate([] {
         try {
             if (std::exception_ptr thrown = std::current_exception()) std::rethrow_exception(thrown);
-            std::fprintf(stderr, "fatal: terminate called\n");
+            writeFatal("terminate called");
         } catch (const std::exception& ex) {
-            std::fprintf(stderr, "fatal: %s\n", ex.what());
+            writeFatal(ex.what());
         } catch (...) {
-            std::fprintf(stderr, "fatal: unknown exception\n");
+            writeFatal("unknown exception");
         }
 
         std::fflush(stderr);

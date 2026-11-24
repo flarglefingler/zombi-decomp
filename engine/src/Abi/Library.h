@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Gear/Logging/LogSink.h"
 #include "Gear/Types.h"
 
 // Library: how the engine starts the gamecode library (docs/recon.md, Engine <-> gamecode contract). The
@@ -33,3 +34,9 @@ struct LibraryContext {
 // The export, extern "C": returns 0 (the DLL always does). The first argument isn't read.
 using LibraryStartFn = int (*)(void* unused, LibraryContext* context);
 constexpr const char* kRabbidsLibraryStart = "rabbids_Library_start";
+
+// Ours (the exe has nothing like it): the gamecode library is a second copy of Gear, so the engine hands it, before it
+// calls the start function, the function that takes a log record (Gear/Logging/LogSink.h, setLogForward): the library's
+// log lines then go to the engine's sinks, with the run's levels and its log file. extern "C", optional.
+using LogAttachFn = void (*)(void (*forward)(const Gear::LogRecord& record));
+constexpr const char* kRabbidsLogAttach = "rabbids_Log_attach";

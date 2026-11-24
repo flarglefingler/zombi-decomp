@@ -77,6 +77,9 @@ Library::Library(const std::string& fileName, InterfaceRegistry& registry) {
     const auto start = reinterpret_cast<LibraryStartFn>(dlsym(handle_, kRabbidsLibraryStart));
     if (!start) throw Gear::LoadError(Gear::format("%s: no %s", path.c_str(), kRabbidsLibraryStart));
 
+    // Ours: the library's own copy of Gear writes its log lines through the engine's sinks (Abi/Library.h)
+    if (const auto attach = reinterpret_cast<LogAttachFn>(dlsym(handle_, kRabbidsLogAttach))) attach(&Gear::logRecord);
+
     LibraryContext context;
     context.registry = &registry;
     start(nullptr, &context);

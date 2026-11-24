@@ -23,6 +23,7 @@
 #include "Objects/Object.h"
 #include "World/Objects.h"
 #include "Gear/Logging/DebugSwitches.h"
+#include "Gear/Logging/Trace.h"
 
 // ObjectLists (source): the world's per-kind lists of its objects' modifiers (ObjectLists::kindsOf, update,
 // levelObjectByKey), then the ZD_CHECK_OBJECT_LISTS=1 comparison (ObjectsCheck): the original per-frame sweeps, each a
@@ -150,8 +151,9 @@ struct Tally {
     unsigned long compared = 0;
     ~Tally() {
         if (compared)
-            std::fprintf(stderr, "ZD_CHECK_OBJECT_LISTS: %lu sweeps compared with the original sweeps, no difference\n",
-                         compared);
+            Gear::trace(Gear::Channel::ObjectLists,
+                        "ZD_CHECK_OBJECT_LISTS: %lu sweeps compared with the original sweeps, no difference\n",
+                        compared);
     }
 };
 
@@ -161,7 +163,8 @@ Tally& tally() {
 }
 
 [[noreturn]] void fail(const char* sweep, const std::string& what) {
-    std::fprintf(stderr, "ZD_CHECK_OBJECT_LISTS: %s differs from the original sweep: %s\n", sweep, what.c_str());
+    Gear::trace(Gear::Channel::ObjectLists, "ZD_CHECK_OBJECT_LISTS: %s differs from the original sweep: %s\n", sweep,
+                what.c_str());
     std::fflush(stderr);
     std::abort();
 }

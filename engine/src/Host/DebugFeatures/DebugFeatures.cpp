@@ -12,6 +12,7 @@
 
 #include "Abi/Inspection.h"
 #include "Gear/Logging/DebugSwitches.h"
+#include "Gear/Logging/Trace.h"
 #include "Overlay/TextRenderer.h"
 #include "Camera/View.h"
 #include "K3D/WorldVisuals.h"
@@ -106,7 +107,8 @@ struct DebugFeatures::Impl {
 
 DebugFeatures::DebugFeatures() : impl_(std::make_unique<Impl>()) {
     const std::string line = Gear::debugStartupLine();
-    if (!line.empty()) std::fprintf(stderr, "%s\n", line.c_str());
+    // Four other switches turn a feature on besides ZD_DEBUG, so the line is written whatever the channel's switch says
+    if (!line.empty()) Gear::traceWrite(Gear::Channel::DebugFeatures, "%s\n", line.c_str());
 }
 
 DebugFeatures::~DebugFeatures() = default;

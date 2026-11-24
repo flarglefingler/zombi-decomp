@@ -19,6 +19,9 @@
 // The assert layer (Gear/Logging/Assert.h, Sink.h, FatalBox.h) and the start-up box texts (Host/App/StartupError.h): the
 // exe's assert text, the dispatcher's handler rules, the sink list, a failed assert's end in a child process, the
 // windowed uncaught exception's box; the log layer's own check is --check-log-format.
+// zd_dump <Data dir> --check-log-sinks
+// The log layer's sink list, the console sink's rule for the windowed game, ZD_LOG's levels and the file sink
+// (Gear/Logging/LogSink.h, Module.h, LogFile.h), with the runs in a child process that ZD_LOG and ZD_LOG_FILE need.
 // zd_dump <Data dir> --check-view-pointer
 // A cursor on the game's viewport rows in letterboxed windows reads as that row through the IO pointer.
 // zd_dump <Data dir> --check-lights
@@ -78,6 +81,7 @@
 #include "Gear/Logging/DebugSwitches.h"
 #include "Gear/Logging/Log.h"
 #include "AssertCheck.h"
+#include "LogSinksCheck.h"
 #include "K3D/LightModifier.h"
 #include "K3D/Lights.h"
 #include "K3D/Material.h"
@@ -907,6 +911,10 @@ int main(int argc, char** argv) {
         return kUsageExitCode;
     }
 
+    // The child run of --check-log-sinks: it needs no Data folder, and opens none
+    if (std::strcmp(argv[kOptionIndex], "--log-sinks-probe") == 0)
+        return Host::Tools::logSinksProbe(argc - kOperandIndex, argv + kOperandIndex);
+
     LyN::BigFile::Library library(argv[1]);
     LOG_INFO("%zu archives, %zu keys", library.archiveCount(), library.keyCount());
 
@@ -920,6 +928,7 @@ int main(int argc, char** argv) {
     if (std::strcmp(argv[kOptionIndex], "--check-item-spans") == 0) return Host::Tools::itemSpansCheck(library);
     if (std::strcmp(argv[kOptionIndex], "--check-log-format") == 0) return Host::Tools::logFormatCheck();
     if (std::strcmp(argv[kOptionIndex], "--check-assert") == 0) return Host::Tools::assertCheck();
+    if (std::strcmp(argv[kOptionIndex], "--check-log-sinks") == 0) return Host::Tools::logSinksCheck(argv[0]);
     if (std::strcmp(argv[kOptionIndex], "--check-save-stream") == 0) return Host::Tools::saveStreamCheck();
     if (std::strcmp(argv[kOptionIndex], "--check-view-pointer") == 0) return Host::Tools::viewPointerCheck();
     if (std::strcmp(argv[kOptionIndex], "--check-render-sort") == 0 && argc > kOperandIndex)

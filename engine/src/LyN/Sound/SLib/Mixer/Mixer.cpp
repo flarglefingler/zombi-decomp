@@ -9,6 +9,7 @@
 
 #include "Gear/Logging/DebugSwitches.h"
 #include "Gear/Logging/Log.h"
+#include "Gear/Logging/Trace.h"
 
 // The audio mixer's own parts (Mixer.h): the interpolation kernels and the ZD_AUDIO_STATS report. The command list
 // has no code of its own (it is all inline in the header).
@@ -153,20 +154,23 @@ void MixerStats::report(bool final) {
 
     if (!final) {
         if (!callbacks) return;
-        LOG_INFO("ZD_AUDIO_STATS callbacks %llu, max %.3f ms (of %.3f ms), max lock wait %.1f us, over half the budget "
-                 "%llu, over it %llu",
-                 (unsigned long long)callbacks, toMilliseconds(maxNs), toMilliseconds(budgetNs),
-                 double(maxLockNs) / kNanosecondsPerMicrosecond, (unsigned long long)overHalf,
-                 (unsigned long long)overBudget);
+        Gear::trace(
+            Gear::Channel::AudioStats,
+            "ZD_AUDIO_STATS callbacks %llu, max %.3f ms (of %.3f ms), max lock wait %.1f us, over half the budget "
+            "%llu, over it %llu\n",
+            (unsigned long long)callbacks, toMilliseconds(maxNs), toMilliseconds(budgetNs),
+            double(maxLockNs) / kNanosecondsPerMicrosecond, (unsigned long long)overHalf,
+            (unsigned long long)overBudget);
 
         return;
     }
 
-    LOG_INFO("ZD_AUDIO_STATS total: callbacks %llu, max %.3f ms, max lock wait %.1f us, over half the budget %llu, "
-             "over it %llu",
-             (unsigned long long)totalCallbacks_, toMilliseconds(totalMaxNs_),
-             double(totalMaxLockNs_) / kNanosecondsPerMicrosecond, (unsigned long long)totalOverHalf_,
-             (unsigned long long)totalOverBudget_);
+    Gear::trace(Gear::Channel::AudioStats,
+                "ZD_AUDIO_STATS total: callbacks %llu, max %.3f ms, max lock wait %.1f us, over half the budget %llu, "
+                "over it %llu\n",
+                (unsigned long long)totalCallbacks_, toMilliseconds(totalMaxNs_),
+                double(totalMaxLockNs_) / kNanosecondsPerMicrosecond, (unsigned long long)totalOverHalf_,
+                (unsigned long long)totalOverBudget_);
 }
 
 }  // namespace LyN::Sound

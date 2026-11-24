@@ -15,7 +15,7 @@
 // Platform/README.md says which file of the macOS folder implements which: the window and its frame loop
 // (createMetalDevice, run, quit, rumble, displayModes, displayPresentationSet), the audio output (AudioOutput), the
 // folder picker (chooseFolder), the fatal-error box (fatalBox), where the program and the user's files live (executableDir, resourcesDir,
-// bundleParentDir, userDataDir), the frame pool (inFramePool) and the window's backing scale (windowBackingScale).
+// bundleParentDir, userDataDir, logDir), the frame pool (inFramePool) and the window's backing scale (windowBackingScale).
 // The header is portable C++: no Cocoa and no Metal type (a GPU object crosses it as void*).
 // Was: app.h (Input, AppHandler), audio.h (AudioOutput), folder_dialog.h (chooseFolder), bundle.h (executableDir,
 // resourcesDir, bundleParentDir; Host::App before), frame_pool.h (inFramePool; Host::Render before).
@@ -147,6 +147,11 @@ std::filesystem::path bundleParentDir();
 // user has no home. The environment's ZD_CONFIG_DIR and ZD_SAVE_DIR override it where the files are
 // used (App/DataFolder.cpp; LyN/SaveGame).
 std::filesystem::path userDataDir();
+
+// The user's folder for log files, one lookup for the OS: on macOS ~/Library/Logs/ZOMBI (the place Console.app shows). Empty
+// when the user has no home. The windowed game's log file is made in it (Gear/Logging/LogFile.h; Host/App/Main.cpp hands
+// it to Gear::useWindowedLog); ZD_LOG_FILE names another file.
+std::filesystem::path logDir();
 
 // The window's pixels to a point of text: the backing scale of the live window (2 on a Retina screen), 1
 // without one (an offscreen render).

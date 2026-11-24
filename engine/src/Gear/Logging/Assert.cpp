@@ -4,6 +4,7 @@
 #include <cstdlib>
 
 #include "Gear/Logging/FatalBox.h"
+#include "Gear/Logging/LogSink.h"
 #include "Gear/Logging/Sink.h"
 #include "Gear/Types.h"
 
@@ -36,6 +37,7 @@ void assertEnd(const char* expression, const char* message, const char* file, un
 }
 
 int assertHandlerSinks(const char* expression, const char* message, const char* file, unsigned line) {
+    startLogSinks();  // ours: the file of ZD_LOG_FILE is a sink of this list too, and may not be open yet
     sinkWrite(kSinkLevelAssert, kAssertFormat, file, line, expression, message);  // 0x580490
     assertEnd(expression, message, file, line);
 }

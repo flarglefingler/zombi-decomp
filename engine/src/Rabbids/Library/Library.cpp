@@ -131,6 +131,13 @@ CrtRand g_zd_CrtRand;
 
 }  // namespace Rabbids
 
+// rabbids_Log_attach (ours, Abi/Library.h): the engine hands this copy of Gear the function that takes a log record, before
+// it calls rabbids_Library_start; the library's lines then go to the engine's sinks.
+extern "C" __attribute__((visibility("default"))) void
+rabbids_Log_attach(void (*forward)(const Gear::LogRecord& record)) {
+    Gear::setLogForward(forward);
+}
+
 // rabbids_Library_start (0x1000C320): the interfaces from the engine's registry by name (the
 // original asks for 44; these are the ones the gamecode uses so far), the AI function table from
 // ai::EngineInterface, then the classes registered with the engine's class registrator. [I] In
@@ -191,29 +198,29 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     pafListenersRegister();  // 0x1000ED60's end
 
     // The player: its actor, its puppets, its cameras and its manager
-    registerClass<PlayableActor>();            // 0x100E88A0
-    registerClass<HumanPuppetFPS>();           // 0x1007BC20
-    registerClass<HumanPuppetThird>();         // 0x10084230
-    registerClass<CAM_BaseCamera>();           // 0x10190EF0
-    registerClass<CAM_CinematicCamera>();      // 0x10192210
+    registerClass<PlayableActor>();  // 0x100E88A0
+    registerClass<HumanPuppetFPS>();  // 0x1007BC20
+    registerClass<HumanPuppetThird>();  // 0x10084230
+    registerClass<CAM_BaseCamera>();  // 0x10190EF0
+    registerClass<CAM_CinematicCamera>();  // 0x10192210
     registerClass<CAM_PlayableActorCamera>();  // 0x10195CD0
-    registerClass<ViewportManager>();          // 0x102E0D80
-    registerClass<PlayerManager>();            // 0x102DE340
+    registerClass<ViewportManager>();  // 0x102E0D80
+    registerClass<PlayerManager>();  // 0x102DE340
     PlayerManager::methodsRegister();
 
     // The level's managers and the interactive objects' scripts
     registerClass<CharactersCyclingManager>();  // 0x102BD9F0
-    registerClass<SoundBankObject>();           // 0x102BDDC0
-    registerClass<GMatManager>();               // 0x102A92A0
-    registerClass<AIManager>();                 // 0x102850A0
-    registerClass<AIDirector>();                // 0x102A0AA0
+    registerClass<SoundBankObject>();  // 0x102BDDC0
+    registerClass<GMatManager>();  // 0x102A92A0
+    registerClass<AIManager>();  // 0x102850A0
+    registerClass<AIDirector>();  // 0x102A0AA0
     AIDirector::methodsRegister();
     registerClass<WeatherManager>();  // 0x102BB210
     WeatherManager::methodsRegister();
-    registerClass<OutgameManager>();             // 0x102EECA0
-    registerClass<BasicGlobal>();                // 0x1018DB00, class 0x86A54A12
+    registerClass<OutgameManager>();  // 0x102EECA0
+    registerClass<BasicGlobal>();  // 0x1018DB00, class 0x86A54A12
     registerClass<InteractiveObjectsManager>();  // 0x102B69D0
-    registerClass<InteractiveObjects>();         // 0x101603A0
+    registerClass<InteractiveObjects>();  // 0x101603A0
     InteractiveObjects::methodsRegister();
     registerClass<AI_Mover>();  // 0x1014A270
     AI_Mover::methodsRegister();
@@ -221,35 +228,35 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     soundActionRegister();
 
     // The level's gameplay objects (traversal, doors, hazards, scanner and mini map)
-    registerClass<CrouchArea>();              // 0x10179DC0
-    registerClass<CheckPoint>();              // 0x10287140
+    registerClass<CrouchArea>();  // 0x10179DC0
+    registerClass<CheckPoint>();  // 0x10287140
     registerClass<ProhibitedPlayerZombie>();  // 0x1018D910
-    registerClass<InteractiveBed>();          // 0x1017CCB0
-    registerClass<GPE_Workbench>();           // 0x1017EAA0
-    registerClass<ObstacleLow>();             // 0x1016B360
-    registerClass<SlideArea>();               // 0x1017C0F0
-    registerClass<Ladder>();                  // 0x101757B0
-    registerClass<Shape_Manager>();           // 0x1027D410
-    registerClass<Door>();                    // 0x10158460
+    registerClass<InteractiveBed>();  // 0x1017CCB0
+    registerClass<GPE_Workbench>();  // 0x1017EAA0
+    registerClass<ObstacleLow>();  // 0x1016B360
+    registerClass<SlideArea>();  // 0x1017C0F0
+    registerClass<Ladder>();  // 0x101757B0
+    registerClass<Shape_Manager>();  // 0x1027D410
+    registerClass<Door>();  // 0x10158460
     Door::methodsRegister();
     registerClass<Crossable_Gen>();  // 0x1014CA40
     Crossable_Gen::methodsRegister();
-    registerClass<ScannerPickable>();             // 0x101E1900
+    registerClass<ScannerPickable>();  // 0x101E1900
     registerClass<AI_InteractiveObjectCallback>();  // 0x10178970
     AI_InteractiveObjectCallback::methodsRegister();
     registerClass<MiniMap_Objective>();  // 0x101F03C0
     MiniMap_Objective::methodsRegister();
     registerClass<NavGeometryGhost>();  // 0x1010C0D0
-    registerClass<MiniMap_Sector>();    // 0x101EFBB0
-    registerClass<MiniMap_Danger>();    // 0x101F0CA0
+    registerClass<MiniMap_Sector>();  // 0x101EFBB0
+    registerClass<MiniMap_Danger>();  // 0x101F0CA0
     MiniMap_Danger::methodsRegister();
     registerClass<C4_Wall>();  // 0x101837C0
     C4_Wall::methodsRegister();
     registerClass<MountedWeapon>();  // 0x1015B8B0
     MountedWeapon::methodsRegister();
     registerClass<MountedWeapon_Gun>();  // 0x1015C5E0
-    registerClass<AppMountedWeapon>();   // 0x1020D930
-    registerClass<GPE_Raven>();          // 0x10182C70
+    registerClass<AppMountedWeapon>();  // 0x1020D930
+    registerClass<GPE_Raven>();  // 0x10182C70
     GPE_Raven::methodsRegister();
     registerClass<GPE_TorchLight>();  // 0x10180960
     GPE_TorchLight::methodsRegister();
@@ -261,32 +268,32 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     // Sound and music, the outfit managers, the entities and the enemies' managers
     registerClass<SND_DistancePlayer>();  // 0x10250F70, with its method
     SND_DistancePlayer::methodsRegister();
-    registerClass<SoundManager>();                // 0x102A5BC0
-    registerClass<SoundAreaForManager>();         // 0x102A6020
-    registerClass<MusicManager>();                // 0x102BBC10
-    registerClass<MusicPlayer>();                 // 0x10250790
-    registerClass<EnumObjectManager>();           // 0x102C7B80
-    registerClass<EnumListEnumManager>();         // 0x102C6AA0
-    registerClass<EnumMtaManager>();              // (0x102C71B0)
-    registerClass<EnumColorManager>();            // 0x102C60A0's manager
-    registerClass<EnumSkinSetManager>();          // (0x102C80E0)
-    registerClass<EnumTextileSetManager>();       // 0x102C85D0
+    registerClass<SoundManager>();  // 0x102A5BC0
+    registerClass<SoundAreaForManager>();  // 0x102A6020
+    registerClass<MusicManager>();  // 0x102BBC10
+    registerClass<MusicPlayer>();  // 0x10250790
+    registerClass<EnumObjectManager>();  // 0x102C7B80
+    registerClass<EnumListEnumManager>();  // 0x102C6AA0
+    registerClass<EnumMtaManager>();  // (0x102C71B0)
+    registerClass<EnumColorManager>();  // 0x102C60A0's manager
+    registerClass<EnumSkinSetManager>();  // (0x102C80E0)
+    registerClass<EnumTextileSetManager>();  // 0x102C85D0
     registerClass<MaterialAssociationManager>();  // 0x102C8AB0
-    registerClass<EntityManager>();               // 0x102A7C00
-    registerClass<EnemyManager>();                // 0x10293ED0
+    registerClass<EntityManager>();  // 0x102A7C00
+    registerClass<EnemyManager>();  // 0x10293ED0
     EnemyManager::methodsRegister();
     registerClass<InterestManager>();  // 0x10296F70
-    registerClass<InterestPoint>();    // 0x10297050
+    registerClass<InterestPoint>();  // 0x10297050
     registerClass<AimingHelpManager>();  // 0x102B4770
-    registerClass<AimingHelper>();       // 0x102B3B80
-    registerClass<ObjOwner>();           // 0x102479C0
+    registerClass<AimingHelper>();  // 0x102B3B80
+    registerClass<ObjOwner>();  // 0x102479C0
 
     // The loot, the score, the spawners and the hordes
     registerClass<ItemsDropManager>();  // 0x102CB8F0
     registerClass<RessourcesManager>();  // 0x102C5270
     RessourcesManager::methodsRegister();
-    registerClass<AchievementManager>();   // 0x102B1770
-    registerClass<ScoreManager>();         // 0x102A84C0
+    registerClass<AchievementManager>();  // 0x102B1770
+    registerClass<ScoreManager>();  // 0x102A84C0
     registerClass<AI_Spawner_Template>();  // 0x1023DEF0
     registerClass<PlayerZombieSpawner>();  // 0x10237C10's update
     AI_Spawner_Template::methodsRegister();
@@ -294,79 +301,79 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     AI_Horde::methodsRegister();
 
     // The bunnies and the weapons: actors, puppets, weapon entities, projectiles and their effects
-    registerClass<BunnyActor>();                // 0x1009BF30
-    registerClass<BunnyPuppet>();               // 0x1008E5E0
-    registerClass<Weapon_Entity>();             // 0x1005AD70
+    registerClass<BunnyActor>();  // 0x1009BF30
+    registerClass<BunnyPuppet>();  // 0x1008E5E0
+    registerClass<Weapon_Entity>();  // 0x1005AD70
     registerClass<Weapon_Entity_Disposable>();  // 0x1006B6E0
     registerClass<Weapon_Entity_HandToHand>();  // 0x10068670
-    registerClass<Weapon_Puppet>();             // 0x1005F9B0
-    registerClass<Projectile_Bullet>();         // 0x1004C250
-    registerClass<Projectile_Arrow>();          // 0x1004C020
-    registerClass<Effect_BulletImpact>();       // 0x1003CBA0
-    registerClass<Projectile_Throwing>();       // 0x1004B300
-    registerClass<Projectile_SentFromHand>();   // 0x1004AAC0
-    registerClass<Effect_Explosion>();          // 0x10042610 (and Effect_Zone, 0x1003DAF0, its base)
+    registerClass<Weapon_Puppet>();  // 0x1005F9B0
+    registerClass<Projectile_Bullet>();  // 0x1004C250
+    registerClass<Projectile_Arrow>();  // 0x1004C020
+    registerClass<Effect_BulletImpact>();  // 0x1003CBA0
+    registerClass<Projectile_Throwing>();  // 0x1004B300
+    registerClass<Projectile_SentFromHand>();  // 0x1004AAC0
+    registerClass<Effect_Explosion>();  // 0x10042610 (and Effect_Zone, 0x1003DAF0, its base)
 
     // The game manager, the fire and the effects' managers, the inventory and the hazards
-    registerClass<GameManager>();               // 0x1028A1F0
-    registerClass<FireManager>();               // 0x102F3760
-    registerClass<FireLocalizer>();             // 0x1024FA40
+    registerClass<GameManager>();  // 0x1028A1F0
+    registerClass<FireManager>();  // 0x102F3760
+    registerClass<FireLocalizer>();  // 0x1024FA40
     registerClass<SFX_ParticuleAutoDestroy>();  // 0x10120670
-    registerClass<GFX_LightAnim>();             // 0x1013D520
-    registerClass<SynchronizedBlink>();         // 0x1024C1B0
-    registerClass<SFX_MaterialSetup>();         // 0x1011EF70
-    registerClass<SFXManager>();                // 0x1028F060
-    registerClass<Inventory>();                 // 0x1024A8A0
-    registerClass<AppInventory>();              // 0x101FFF00, with its methods
+    registerClass<GFX_LightAnim>();  // 0x1013D520
+    registerClass<SynchronizedBlink>();  // 0x1024C1B0
+    registerClass<SFX_MaterialSetup>();  // 0x1011EF70
+    registerClass<SFXManager>();  // 0x1028F060
+    registerClass<Inventory>();  // 0x1024A8A0
+    registerClass<AppInventory>();  // 0x101FFF00, with its methods
     AppInventory::methodsRegister();
     registerClass<CCTV_Office>();  // 0x10183570
     CCTV_Office::methodsRegister();
     registerClass<DRCManager>();  // 0x102AFF70
     DRCManager::methodsRegister();
-    registerClass<PickableObject>();    // 0x1016A100
+    registerClass<PickableObject>();  // 0x1016A100
     registerClass<RessourceSpawner>();  // 0x10239030
-    registerClass<HUB_CCTV>();          // 0x10251710
-    registerClass<GPE_ZonePaf>();       // 0x101857A0
+    registerClass<HUB_CCTV>();  // 0x10251710
+    registerClass<GPE_ZonePaf>();  // 0x101857A0
     GPE_ZonePaf::methodsRegister();
     registerClass<AI_Trap>();
-    registerClass<AI_Paffable>();    // 0x10134AE0
+    registerClass<AI_Paffable>();  // 0x10134AE0
     AI_Paffable::methodsRegister();  // Test_PaffableOnPaf, which nothing registered before
-    registerClass<RadarJammer>();    // 0x1017D300
-    registerClass<GPE_Destructible>();      // 0x101401D0
+    registerClass<RadarJammer>();  // 0x1017D300
+    registerClass<GPE_Destructible>();  // 0x101401D0
     registerClass<GPE_Destructible_Gen>();  // 0x10143740
     GPE_Destructible_Gen::methodsRegister();
     registerClass<AI_MineTrap>();
     AI_MineTrap::methodsRegister();  // 0x10166060: Exec_ActivateTrap
 
     // The game pad's applications (the APP* screens) and the mission recap
-    registerClass<APPAim>();         // 0x101DD630
+    registerClass<APPAim>();  // 0x101DD630
     registerClass<APPQuestItems>();  // 0x10212300
-    registerClass<APPMacroMap>();    // 0x10218430
+    registerClass<APPMacroMap>();  // 0x10218430
     APPMacroMap::methodsRegister();
     registerClass<MiniMap>();  // 0x101EE9D0
     MiniMap::methodsRegister();
-    registerClass<AppSlider>();       // 0x10206200
+    registerClass<AppSlider>();  // 0x10206200
     registerClass<AppDoorPicking>();  // 0x102088F0
-    registerClass<APPDigicode>();     // 0x1022F0B0
-    registerClass<APPMashing>();      // 0x102303B0
-    registerClass<APP_CCTV>();        // 0x10228C40
+    registerClass<APPDigicode>();  // 0x1022F0B0
+    registerClass<APPMashing>();  // 0x102303B0
+    registerClass<APP_CCTV>();  // 0x10228C40
     APP_CCTV::methodsRegister();
-    registerClass<APPWorkbench>();   // 0x10222B70
-    registerClass<MissionRecap>();   // 0x1020FB80
+    registerClass<APPWorkbench>();  // 0x10222B70
+    registerClass<MissionRecap>();  // 0x1020FB80
     registerClass<APPWeaponLevel>();  // 0x10210450
-    registerClass<APPNotebook>();    // 0x1021CE10
+    registerClass<APPNotebook>();  // 0x1021CE10
     APPNotebook::methodsRegister();
     registerClass<APPCharacterID>();  // 0x1021D770
-    registerClass<APPGameManual>();   // 0x10235EA0
+    registerClass<APPGameManual>();  // 0x10235EA0
     APPGameManual::methodsRegister();
 
     // The level flow: universe, levels, missions, dialogues, tutorials and the loadings
-    registerClass<Universe>();                   // 0x1018F890
-    registerClass<LevelManager>();               // 0x10286D50
-    registerClass<MapOverwriter>();              // 0x10244230
+    registerClass<Universe>();  // 0x1018F890
+    registerClass<LevelManager>();  // 0x10286D50
+    registerClass<MapOverwriter>();  // 0x10244230
     registerClass<MapOverwriter_PlayerStart>();  // 0x102448E0
-    registerClass<MissionManager>();             // 0x102E9D50
-    registerClass<Dialog>();                     // 0x1017AF00
+    registerClass<MissionManager>();  // 0x102E9D50
+    registerClass<Dialog>();  // 0x1017AF00
     Dialog::methodsRegister();
     registerClass<DialogManager>();  // 0x10299A40
     DialogManager::methodsRegister();
@@ -375,7 +382,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<SynchroLoading>();  // 0x101B4910
     SynchroLoading::methodsRegister();
     registerClass<ShortcutLoading>();  // 0x101B3F60
-    registerClass<DynLoading>();       // 0x101B1520
+    registerClass<DynLoading>();  // 0x101B1520
     DynLoading::methodsRegister();
 
     // A script class's registration also registers its methods (vt+0x28)
@@ -383,7 +390,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     Sequencer_LD::methodsRegister();
     registerClass<Section_LD>();  // 0x10247710
     Section_LD::methodsRegister();
-    registerClass<ActivatorEvent>();          // 0x1014EA50
+    registerClass<ActivatorEvent>();  // 0x1014EA50
     registerClass<sharedLib::TriggerExec>();  // 0x10027890
     sharedLib::TriggerExec::methodsRegister();
     registerClass<sharedLib::TriggerTest>();  // 0x10036F60

@@ -19,6 +19,7 @@
 
 #include "Abi/Inspection.h"
 #include "Gear/Logging/DebugSwitches.h"
+#include "Gear/Logging/Trace.h"
 
 namespace Host::App {
 
@@ -47,8 +48,8 @@ public:
                              leftDown != leftDown_;
 
         if (changed)
-            std::fprintf(
-                stderr,
+            Gear::trace(
+                Gear::Channel::Mouse,
                 "mouse-log %u game: application %d held %d action-set %d touch %X down %d zones %u/128 button %d\n",
                 number, info.current, int(info.mouseHeld), info.actionSet, info.touchFlags, int(info.touchDown),
                 info.zonesUsed, int(leftDown));
@@ -104,7 +105,7 @@ private:
     static constexpr u32 kFramesUntilStuckHold = 30;  // [I] frames of the mouse hold disagreeing
 
     static void stuck(u32 number, const char* why) {
-        std::fprintf(stderr, "mouse-log %u game: STUCK: %s\n", number, why);
+        Gear::trace(Gear::Channel::Mouse, "mouse-log %u game: STUCK: %s\n", number, why);
     }
 
     DrcInfo last_;

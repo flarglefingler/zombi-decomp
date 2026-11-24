@@ -2,7 +2,7 @@
 
 Original: none. `Host` is what stands in for the exe's Windows and Direct3D layer, plus our own programs; the platform layer is the part of it that talks to the operating system: the window and its frame loop, the keyboard, the mouse and the pads, the audio output, the folder picker, and where the app and the user's files live.
 Namespace: `Host::Platform`      Folder before: host/platform
-Holds: `Platform.h` (the interface, one header); `Sdl3.cmake` (SDL3, fetched at a pinned release); `MacOS.cmake` (the macOS sources, frameworks and bundle: the one per-OS build file); the folders `Sdl/` (`SdlInput`: SDL3's keys, pads and mouse diagnostics, portable) and `MacOS/` (the macOS side).
+Holds: `Platform.h` (the interface, one header: the folders `executableDir`, `resourcesDir`, `bundleParentDir`, `userDataDir` and `logDir` are in `MacOS/Folders.cpp`); `Sdl3.cmake` (SDL3, fetched at a pinned release); `MacOS.cmake` (the macOS sources, frameworks and bundle: the one per-OS build file); the folders `Sdl/` (`SdlInput`: SDL3's keys, pads and mouse diagnostics, portable) and `MacOS/` (the macOS side).
 Wave 6 of the facelift ([wave6-platform-layout.md](../../../../docs/after-finishing/wave6-platform-layout.md)): the portable code and each OS's code are in different folders, and `engine/CMakeLists.txt` names no framework.
 
 ## The layout

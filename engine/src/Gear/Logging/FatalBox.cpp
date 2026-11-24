@@ -9,6 +9,7 @@
 #include <unistd.h>
 
 #include "Gear/Logging/DebugSwitches.h"
+#include "Gear/Logging/LogSink.h"
 
 // FatalBox.h's writers: the box function the windowed run installs, the ZD_FATAL_BOX=print test mode and the windowed
 // terminate handler.
@@ -40,9 +41,13 @@ void setFatalBox(FatalBoxFunction function) { boxFunction = function; }
 bool fatalBoxInstalled() { return boxFunction != nullptr; }
 
 void fatalBox(const char* title, const char* text) {
+    // The text goes into the log sinks before anything is shown: the file of a windowed run (LogFile.h) keeps what the
+    // box said even when the box is not answered. The console takes it only in the print mode (a box is not stderr).
     const char* mode = Gear::switchGet("ZD_FATAL_BOX");
-    if (mode && std::strcmp(mode, "print") == 0) {
-        std::fprintf(stderr, "fatal-box: %s: %s\n", title, text);
+    const bool print = mode && std::strcmp(mode, "print") == 0;
+    logRecordFormat(Module::Host, Severity::Fatal, RecordKind::Verbatim, print ? Stream::Stderr : Stream::None,
+                    "fatal-box: %s: %s\n", title, text);
+    if (print) {
         std::fflush(stderr);
         return;
     }
@@ -55,7 +60,8 @@ void fatalBox(const char* title, const char* text) {
 void installWindowedFatalHandler() {
     std::set_terminate([] {
         const std::string what = describeCurrentException();
-        std::fprintf(stderr, "fatal: %s\n", what.c_str());
+        logRecordFormat(Module::Host, Severity::Fatal, RecordKind::Verbatim, Stream::Stderr, "fatal: %s\n",
+                        what.c_str());
         std::fflush(stderr);
 
         // A box is the main thread's: from another thread the process keeps its crash (a block here, with the main thread

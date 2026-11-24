@@ -27,7 +27,8 @@ bool fatalBoxInstalled();
 // Shows a box titled `title` with `text` and returns after the user's click. ZD_FATAL_BOX=print writes
 // "fatal-box: <title>: <text>" to stderr instead (for the regression checks and for runs without a screen), even when no
 // box function is set. Does nothing otherwise when none is, and from a thread other than the main one (a box blocks
-// until the click: it could wait for a main thread that waits for it).
+// until the click: it could wait for a main thread that waits for it). Before anything is shown the text is written into
+// the log sinks as "fatal-box: <title>: <text>" (LogSink.h): to the log file of a windowed run, and to stderr in the print mode.
 void fatalBox(const char* title, const char* text);
 
 // The windowed game's answer to an uncaught exception (installFatalHandler, Log.h, is the offline runs'): the text on

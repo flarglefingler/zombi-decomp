@@ -4,8 +4,9 @@
 #include <cstdio>
 
 #include "Gear/Logging/DebugSwitches.h"
+#include "Gear/Logging/LogSink.h"
 
-// Trace: the channels' table (each channel's switch and stream), the once-read switch values and the writer behind
+// Trace: the channels' table (each channel's switch, stream and module), the once-read switch values and the writer behind
 // Gear::trace. The channels and their meaning are in Trace.h; the switches are declared in DebugSwitchTable.cpp.
 // Was: trace.cpp (and its header trace.h).
 
@@ -16,17 +17,40 @@ namespace {
 struct Row {
     const char* switchName;
     bool standardOutput;
+    Module module;
 };
 
-// In the order of Channel; each row is {switchName, standardOutput} (true: the text goes to stdout, else stderr)
+// In the order of Channel; each row is {switchName, standardOutput, module} (standardOutput: the text goes to stdout, else
+// stderr; module: what the lines are filed under, Module.h)
 constexpr Row kRows[] = {
-    {"ZD_SCR_TRACE", false},        {"ZD_SCR_TRACE_RULE", false},      {"ZD_EVE_TRACE", false},
-    {"ZD_FIRE_TRACE", false},       {"ZD_FIRE_LOCALIZE_TRACE", false}, {"ZD_LOG_UNLOADED", false},
-    {"ZD_SND_LOG", false},          {"ZD_PROP_TRACE", false},          {"ZD_CCD_TRACE", false},
-    {"ZD_ZONE_TRACE", false},       {"ZD_TRIGGER_TRACE", false},       {"ZD_TRIGGER_TRACE_UNBOUND", false},
-    {"ZD_MOVER_TRACE", false},      {"ZD_INTEREST_TRACE", false},      {"ZD_DIRECTOR_TRACE", true},
-    {"ZD_CHECKPOINT_TRACE", false}, {"ZD_SECTION_TRACE", true},        {"ZD_SOUND_FIELDS_TRACE", false},
-    {"ZD_DOOR_SAVE_TRACE", false},  {"ZD_LOOT_TRACE", true},           {"ZD_BINK_INFO", false},
+    {"ZD_SCR_TRACE", false, Module::Script},
+    {"ZD_SCR_TRACE_RULE", false, Module::Script},
+    {"ZD_EVE_TRACE", false, Module::Events},
+    {"ZD_FIRE_TRACE", false, Module::Fire},
+    {"ZD_FIRE_LOCALIZE_TRACE", false, Module::Fire},
+    {"ZD_LOG_UNLOADED", false, Module::World},
+    {"ZD_SND_LOG", false, Module::Sound},
+    {"ZD_PROP_TRACE", false, Module::Sound},
+    {"ZD_CCD_TRACE", false, Module::Motion},
+    {"ZD_ZONE_TRACE", false, Module::Zones},
+    {"ZD_TRIGGER_TRACE", false, Module::Rabbids},
+    {"ZD_TRIGGER_TRACE_UNBOUND", false, Module::Rabbids},
+    {"ZD_MOVER_TRACE", false, Module::Rabbids},
+    {"ZD_INTEREST_TRACE", false, Module::Rabbids},
+    {"ZD_DIRECTOR_TRACE", true, Module::Rabbids},
+    {"ZD_CHECKPOINT_TRACE", false, Module::Rabbids},
+    {"ZD_SECTION_TRACE", true, Module::Rabbids},
+    {"ZD_SOUND_FIELDS_TRACE", false, Module::Sound},
+    {"ZD_DOOR_SAVE_TRACE", false, Module::Rabbids},
+    {"ZD_LOOT_TRACE", true, Module::Rabbids},
+    {"ZD_BINK_INFO", false, Module::Bink},
+    {"ZD_CPU_PROFILE", false, Module::Gear},
+    {"ZD_MPR_STATS", false, Module::Motion},
+    {"ZD_CHECK_OBJECT_LISTS", false, Module::World},
+    {"ZD_MOUSE_LOG", false, Module::Host},
+    {"ZD_NAN_TRACE", false, Module::Gear},
+    {"ZD_DEBUG", false, Module::Host},
+    {"ZD_AUDIO_STATS", false, Module::Sound},
 };
 static_assert(sizeof(kRows) / sizeof(kRows[0]) == size_t(Channel::Count), "a row for every channel");
 
@@ -45,6 +69,12 @@ const char* const* values() {
     return snapshot.text;
 }
 
+void write(Channel channel, const char* fmt, va_list args) {
+    const Row& row = kRows[size_t(channel)];
+    logRecordList(row.module, Severity::Msg, RecordKind::Channel, row.standardOutput ? Stream::Stdout : Stream::Stderr,
+                  fmt, args);
+}
+
 }  // namespace
 
 bool traceOn(Channel channel) { return values()[size_t(channel)] != nullptr; }
@@ -53,13 +83,21 @@ const char* traceText(Channel channel) { return values()[size_t(channel)]; }
 
 const char* traceSwitch(Channel channel) { return kRows[size_t(channel)].switchName; }
 
+Module traceModule(Channel channel) { return kRows[size_t(channel)].module; }
+
 void trace(Channel channel, const char* fmt, ...) {
     if (!traceOn(channel)) return;
 
-    std::FILE* stream = kRows[size_t(channel)].standardOutput ? stdout : stderr;
     va_list args;
     va_start(args, fmt);
-    std::vfprintf(stream, fmt, args);
+    write(channel, fmt, args);
+    va_end(args);
+}
+
+void traceWrite(Channel channel, const char* fmt, ...) {
+    va_list args;
+    va_start(args, fmt);
+    write(channel, fmt, args);
     va_end(args);
 }
 

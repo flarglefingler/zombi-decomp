@@ -27,6 +27,7 @@
 #include "CollisionObject/COB.h"
 #include "Gear/Logging/DebugSwitches.h"
 #include "Gear/Logging/Log.h"
+#include "Gear/Logging/Trace.h"
 #include "Gear/Perf.h"
 #include "MotionLibrary/RigidBody.h"
 #include "Motion/PhysicsBody.h"
@@ -445,14 +446,15 @@ void PlayerSession::frameRun(f32 dt, const LyN::Input::Input& input) {
             names[entity->name()]++;
         }
 
-        std::fprintf(stderr, "ZD_CPU_PROFILE motion frame %u entities %zu bodies %zu\n", motion_.frame(),
-                     entities.size(), bodies);
+        Gear::trace(Gear::Channel::Profile, "ZD_CPU_PROFILE motion frame %u entities %zu bodies %zu\n", motion_.frame(),
+                    entities.size(), bodies);
         static std::unordered_map<std::string, size_t> previous;
         if (motion_.frame() >= kMotionProfileChangesFrom) {
             for (const auto& [name, count] : names) {
                 const size_t old = previous.count(name) ? previous[name] : 0;
                 if (count != old)
-                    std::fprintf(stderr, "ZD_CPU_PROFILE motion entity %s %zu -> %zu\n", name.c_str(), old, count);
+                    Gear::trace(Gear::Channel::Profile, "ZD_CPU_PROFILE motion entity %s %zu -> %zu\n", name.c_str(),
+                                old, count);
             }
         }
 

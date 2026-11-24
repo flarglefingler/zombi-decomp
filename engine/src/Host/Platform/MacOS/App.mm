@@ -18,6 +18,7 @@
 #import <QuartzCore/QuartzCore.h>
 
 #include "Gear/Logging/Log.h"
+#include "Gear/Logging/Trace.h"
 #include "Gear/Perf.h"
 #include "Input/Input.h"
 #include "Platform/Sdl/SdlInput.h"
@@ -450,12 +451,12 @@ int run(const char* title, u32 width, u32 height, void* device, AppHandler& hand
             int pixelsH = 0;
             SDL_GetWindowSize(window, &pointsW, &pointsH);
             SDL_GetWindowSizeInPixels(window, &pixelsW, &pixelsH);
-            std::fprintf(stderr,
-                         "ZD_CPU_PROFILE window %dx%d points, %dx%d pixels, layer %.0fx%.0f, "
-                         "drawables %lu, sync %d, transaction %d\n",
-                         pointsW, pointsH, pixelsW, pixelsH, layer.drawableSize.width, layer.drawableSize.height,
-                         static_cast<unsigned long>(layer.maximumDrawableCount), int(layer.displaySyncEnabled),
-                         int(layer.presentsWithTransaction));
+            Gear::trace(Gear::Channel::Profile,
+                        "ZD_CPU_PROFILE window %dx%d points, %dx%d pixels, layer %.0fx%.0f, "
+                        "drawables %lu, sync %d, transaction %d\n",
+                        pointsW, pointsH, pixelsW, pixelsH, layer.drawableSize.width, layer.drawableSize.height,
+                        static_cast<unsigned long>(layer.maximumDrawableCount), int(layer.displaySyncEnabled),
+                        int(layer.presentsWithTransaction));
         }
 
         SDL_RaiseWindow(window);

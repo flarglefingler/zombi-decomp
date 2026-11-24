@@ -17697,3 +17697,144 @@ file,engine/src/lyn/vfx,par.cpp,ParticleSystemDefinition.cpp,engine/src/lyn/vfx/
 file,engine/src/lyn/vfx,par.h,ParticleSystemDefinition.h,engine/src/lyn/vfx/par.h,engine/src/LyN/Particles/ParticleSystemDefinition.h,,invented,,target-structure.md 6: .par is a particle system definition,applied
 file,engine/src/rabbids,paf.cpp,DamageInfo.cpp,engine/src/rabbids/paf.cpp,engine/src/Rabbids/Weapons/DamageInfo.cpp,,invented,,target-structure.md 6: paf becomes DamageInfo,applied
 file,engine/src/rabbids,paf.h,DamageInfo.h,engine/src/rabbids/paf.h,engine/src/Rabbids/Weapons/DamageInfo.h,,invented,,target-structure.md 6: paf becomes DamageInfo,applied
+type,Gear,,Module,engine/src/Gear/Logging/Module.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+type,Gear,,LogLevels,engine/src/Gear/Logging/Module.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+constant,Gear,,kModuleCount,engine/src/Gear/Logging/Module.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Gear,,moduleTag,engine/src/Gear/Logging/Module.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Gear,,moduleFromTag,engine/src/Gear/Logging/Module.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Gear,,moduleOfTag,engine/src/Gear/Logging/Module.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Gear,,severityWord,engine/src/Gear/Logging/Module.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Gear,,parseLogLevels,engine/src/Gear/Logging/Module.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Gear,,explicitLevel,engine/src/Gear/Logging/Module.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+enumerator,Gear::Module,,Actions,engine/src/Gear/Logging/Module.h,,,invented,enum class Module,"added: wave 8b-1, the tag of the original's lines or of ours (lyn-log-codes.md)",applied
+enumerator,Gear::Module,,BigFile,engine/src/Gear/Logging/Module.h,,,invented,enum class Module,"added: wave 8b-1, the tag of the original's lines or of ours (lyn-log-codes.md)",applied
+enumerator,Gear::Module,,Bink,engine/src/Gear/Logging/Module.h,,,invented,enum class Module,"added: wave 8b-1, the tag of the original's lines or of ours (lyn-log-codes.md)",applied
+enumerator,Gear::Module,,Config,engine/src/Gear/Logging/Module.h,,,invented,enum class Module,"added: wave 8b-1, the tag of the original's lines or of ours (lyn-log-codes.md)",applied
+enumerator,Gear::Module,,Events,engine/src/Gear/Logging/Module.h,,,invented,enum class Module,"added: wave 8b-1, the tag of the original's lines or of ours (lyn-log-codes.md)",applied
+enumerator,Gear::Module,,Flexi,engine/src/Gear/Logging/Module.h,,,invented,enum class Module,"added: wave 8b-1, the tag of the original's lines or of ours (lyn-log-codes.md)",applied
+enumerator,Gear::Module,,Grid,engine/src/Gear/Logging/Module.h,,,invented,enum class Module,"added: wave 8b-1, the tag of the original's lines or of ours (lyn-log-codes.md)",applied
+enumerator,Gear::Module,,Groups,engine/src/Gear/Logging/Module.h,,,invented,enum class Module,"added: wave 8b-1, the tag of the original's lines or of ours (lyn-log-codes.md)",applied
+enumerator,Gear::Module,,K3D,engine/src/Gear/Logging/Module.h,,,invented,enum class Module,"added: wave 8b-1, the tag of the original's lines or of ours (lyn-log-codes.md)",applied
+enumerator,Gear::Module,,Localisation,engine/src/Gear/Logging/Module.h,,,invented,enum class Module,"added: wave 8b-1, the tag of the original's lines or of ours (lyn-log-codes.md)",applied
+enumerator,Gear::Module,,LiveMoveBank,engine/src/Gear/Logging/Module.h,,,invented,enum class Module,"added: wave 8b-1, the tag of the original's lines or of ours (lyn-log-codes.md)",applied
+enumerator,Gear::Module,,Loading,engine/src/Gear/Logging/Module.h,,,invented,enum class Module,"added: wave 8b-1, the tag of the original's lines or of ours (lyn-log-codes.md)",applied
+enumerator,Gear::Module,,Objects,engine/src/Gear/Logging/Module.h,,,invented,enum class Module,"added: wave 8b-1, the tag of the original's lines or of ours (lyn-log-codes.md)",applied
+enumerator,Gear::Module,,Particles,engine/src/Gear/Logging/Module.h,,,invented,enum class Module,"added: wave 8b-1, the tag of the original's lines or of ours (lyn-log-codes.md)",applied
+enumerator,Gear::Module,,Sdp,engine/src/Gear/Logging/Module.h,,,invented,enum class Module,"added: wave 8b-1, the tag of the original's lines or of ours (lyn-log-codes.md)",applied
+enumerator,Gear::Module,,Snf,engine/src/Gear/Logging/Module.h,,,invented,enum class Module,"added: wave 8b-1, the tag of the original's lines or of ours (lyn-log-codes.md)",applied
+enumerator,Gear::Module,,Snk,engine/src/Gear/Logging/Module.h,,,invented,enum class Module,"added: wave 8b-1, the tag of the original's lines or of ours (lyn-log-codes.md)",applied
+enumerator,Gear::Module,,Subtitles,engine/src/Gear/Logging/Module.h,,,invented,enum class Module,"added: wave 8b-1, the tag of the original's lines or of ours (lyn-log-codes.md)",applied
+enumerator,Gear::Module,,Script,engine/src/Gear/Logging/Module.h,,,invented,enum class Module,"added: wave 8b-1, the tag of the original's lines or of ours (lyn-log-codes.md)",applied
+enumerator,Gear::Module,,Sound,engine/src/Gear/Logging/Module.h,,,invented,enum class Module,"added: wave 8b-1, the tag of the original's lines or of ours (lyn-log-codes.md)",applied
+enumerator,Gear::Module,,Tables,engine/src/Gear/Logging/Module.h,,,invented,enum class Module,"added: wave 8b-1, the tag of the original's lines or of ours (lyn-log-codes.md)",applied
+enumerator,Gear::Module,,DynamicPool,engine/src/Gear/Logging/Module.h,,,invented,enum class Module,"added: wave 8b-1, the tag of the original's lines or of ours (lyn-log-codes.md)",applied
+enumerator,Gear::Module,,Vegetation,engine/src/Gear/Logging/Module.h,,,invented,enum class Module,"added: wave 8b-1, the tag of the original's lines or of ours (lyn-log-codes.md)",applied
+enumerator,Gear::Module,,Visibility,engine/src/Gear/Logging/Module.h,,,invented,enum class Module,"added: wave 8b-1, the tag of the original's lines or of ours (lyn-log-codes.md)",applied
+enumerator,Gear::Module,,Vid,engine/src/Gear/Logging/Module.h,,,invented,enum class Module,"added: wave 8b-1, the tag of the original's lines or of ours (lyn-log-codes.md)",applied
+enumerator,Gear::Module,,World,engine/src/Gear/Logging/Module.h,,,invented,enum class Module,"added: wave 8b-1, the tag of the original's lines or of ours (lyn-log-codes.md)",applied
+enumerator,Gear::Module,,Zones,engine/src/Gear/Logging/Module.h,,,invented,enum class Module,"added: wave 8b-1, the tag of the original's lines or of ours (lyn-log-codes.md)",applied
+enumerator,Gear::Module,,Pilot,engine/src/Gear/Logging/Module.h,,,invented,enum class Module,"added: wave 8b-1, the tag of the original's lines or of ours (lyn-log-codes.md)",applied
+enumerator,Gear::Module,,AiNative,engine/src/Gear/Logging/Module.h,,,invented,enum class Module,"added: wave 8b-1, the tag of the original's lines or of ours (lyn-log-codes.md)",applied
+enumerator,Gear::Module,,CollisionObject,engine/src/Gear/Logging/Module.h,,,invented,enum class Module,"added: wave 8b-1, the tag of the original's lines or of ours (lyn-log-codes.md)",applied
+enumerator,Gear::Module,,Motion,engine/src/Gear/Logging/Module.h,,,invented,enum class Module,"added: wave 8b-1, the tag of the original's lines or of ours (lyn-log-codes.md)",applied
+enumerator,Gear::Module,,Fire,engine/src/Gear/Logging/Module.h,,,invented,enum class Module,"added: wave 8b-1, the tag of the original's lines or of ours (lyn-log-codes.md)",applied
+enumerator,Gear::Module,,Rabbids,engine/src/Gear/Logging/Module.h,,,invented,enum class Module,"added: wave 8b-1, the tag of the original's lines or of ours (lyn-log-codes.md)",applied
+enumerator,Gear::Module,,Texts,engine/src/Gear/Logging/Module.h,,,invented,enum class Module,"added: wave 8b-1, the tag of the original's lines or of ours (lyn-log-codes.md)",applied
+enumerator,Gear::Module,,Skeleton,engine/src/Gear/Logging/Module.h,,,invented,enum class Module,"added: wave 8b-1, the tag of the original's lines or of ours (lyn-log-codes.md)",applied
+enumerator,Gear::Module,,SaveGame,engine/src/Gear/Logging/Module.h,,,invented,enum class Module,"added: wave 8b-1, the tag of the original's lines or of ours (lyn-log-codes.md)",applied
+enumerator,Gear::Module,,EdgeAnimation,engine/src/Gear/Logging/Module.h,,,invented,enum class Module,"added: wave 8b-1, the tag of the original's lines or of ours (lyn-log-codes.md)",applied
+enumerator,Gear::Module,,Shaders,engine/src/Gear/Logging/Module.h,,,invented,enum class Module,"added: wave 8b-1, the tag of the original's lines or of ours (lyn-log-codes.md)",applied
+enumerator,Gear::Module,,Gear,engine/src/Gear/Logging/Module.h,,,invented,enum class Module,"added: wave 8b-1, the tag of the original's lines or of ours (lyn-log-codes.md)",applied
+enumerator,Gear::Module,,Host,engine/src/Gear/Logging/Module.h,,,invented,enum class Module,"added: wave 8b-1, the tag of the original's lines or of ours (lyn-log-codes.md)",applied
+enumerator,Gear::Module,,Count,engine/src/Gear/Logging/Module.h,,,invented,enum class Module,"added: wave 8b-1, the tag of the original's lines or of ours (lyn-log-codes.md)",applied
+constant,Gear,,kModuleRows,engine/src/Gear/Logging/Module.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+constant,Gear,,kSeverityWords,engine/src/Gear/Logging/Module.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Gear,,sameWord,engine/src/Gear/Logging/Module.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Gear,,levelFromWord,engine/src/Gear/Logging/Module.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Gear,,trimmed,engine/src/Gear/Logging/Module.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+type,Gear,,Spelling,engine/src/Gear/Logging/Module.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+type,Gear,,Stream,engine/src/Gear/Logging/LogSink.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+type,Gear,,RecordKind,engine/src/Gear/Logging/LogSink.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+type,Gear,,LogRecord,engine/src/Gear/Logging/LogSink.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+type,Gear,,LogSink,engine/src/Gear/Logging/LogSink.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+constant,Gear,,kLogSinkCapacity,engine/src/Gear/Logging/LogSink.h,,,invented,,"added: wave 8b-1, mirrors the exe's function (the address is in the file's comment)",applied
+enumerator,Gear::Stream,,Stderr,engine/src/Gear/Logging/LogSink.h,,,invented,enum class Stream,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+enumerator,Gear::Stream,,Stdout,engine/src/Gear/Logging/LogSink.h,,,invented,enum class Stream,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+enumerator,Gear::Stream,,None,engine/src/Gear/Logging/LogSink.h,,,invented,enum class Stream,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+enumerator,Gear::RecordKind,,Plain,engine/src/Gear/Logging/LogSink.h,,,invented,enum class RecordKind,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+enumerator,Gear::RecordKind,,Coded,engine/src/Gear/Logging/LogSink.h,,,invented,enum class RecordKind,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+enumerator,Gear::RecordKind,,Channel,engine/src/Gear/Logging/LogSink.h,,,invented,enum class RecordKind,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+enumerator,Gear::RecordKind,,Verbatim,engine/src/Gear/Logging/LogSink.h,,,invented,enum class RecordKind,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Gear,,addLogSink,engine/src/Gear/Logging/LogSink.h,,,invented,,"added: wave 8b-1, mirrors the exe's function (the address is in the file's comment)",applied
+function,Gear,,removeLogSink,engine/src/Gear/Logging/LogSink.h,,,invented,,"added: wave 8b-1, mirrors the exe's function (the address is in the file's comment)",applied
+function,Gear,,logSinkCount,engine/src/Gear/Logging/LogSink.h,,,invented,,"added: wave 8b-1, mirrors the exe's function (the address is in the file's comment)",applied
+function,Gear,,logRecord,engine/src/Gear/Logging/LogSink.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Gear,,startLogSinks,engine/src/Gear/Logging/LogSink.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Gear,,logRecordFormat,engine/src/Gear/Logging/LogSink.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Gear,,logRecordList,engine/src/Gear/Logging/LogSink.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Gear,,useWindowedLog,engine/src/Gear/Logging/LogSink.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Gear,,logIsWindowed,engine/src/Gear/Logging/LogSink.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Gear,,consoleAdmits,engine/src/Gear/Logging/LogSink.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Gear,,setLogWindowed,engine/src/Gear/Logging/LogSink.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+type,Gear,,LogSinkList,engine/src/Gear/Logging/LogSink.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Gear,,writeConsole,engine/src/Gear/Logging/LogSink.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Gear,,startOnce,engine/src/Gear/Logging/LogSink.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+constant,Gear,,kLogFilesKept,engine/src/Gear/Logging/LogFile.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Gear,,openLogFile,engine/src/Gear/Logging/LogFile.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Gear,,openDefaultLogFile,engine/src/Gear/Logging/LogFile.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Gear,,closeLogFile,engine/src/Gear/Logging/LogFile.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Gear,,logFilePath,engine/src/Gear/Logging/LogFile.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+constant,Gear,,kStampCapacity,engine/src/Gear/Logging/LogFile.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+constant,Gear,,kFilePrefix,engine/src/Gear/Logging/LogFile.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+constant,Gear,,kFileSuffix,engine/src/Gear/Logging/LogFile.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+constant,Gear,,kRecordSink,engine/src/Gear/Logging/LogFile.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+constant,Gear,,kTextSink,engine/src/Gear/Logging/LogFile.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+type,Gear,,FileState,engine/src/Gear/Logging/LogFile.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Gear,,state,engine/src/Gear/Logging/LogFile.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Gear,,writeStamp,engine/src/Gear/Logging/LogFile.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Gear,,appendText,engine/src/Gear/Logging/LogFile.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Gear,,writeRecord,engine/src/Gear/Logging/LogFile.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Gear,,writeText,engine/src/Gear/Logging/LogFile.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Gear,,keptFiles,engine/src/Gear/Logging/LogFile.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Gear,,nanTraceReport,engine/src/Gear/Logging/Log.h,,,invented,,"added: wave 8b-1: the report moved from an inline body to Log.cpp, where it writes the NanTrace channel",applied
+function,Gear,,formatList,engine/src/Gear/Logging/Log.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Gear,,writeCoded,engine/src/Gear/Logging/Log.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Gear,,writeFatal,engine/src/Gear/Logging/Log.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+enumerator,Gear::Channel,,Profile,engine/src/Gear/Logging/Trace.h,,,invented,enum class Channel,"added: wave 8b-1, the channel of a diagnostic that was printed from its own site (enum class Channel)",applied
+enumerator,Gear::Channel,,MprStats,engine/src/Gear/Logging/Trace.h,,,invented,enum class Channel,"added: wave 8b-1, the channel of a diagnostic that was printed from its own site (enum class Channel)",applied
+enumerator,Gear::Channel,,ObjectLists,engine/src/Gear/Logging/Trace.h,,,invented,enum class Channel,"added: wave 8b-1, the channel of a diagnostic that was printed from its own site (enum class Channel)",applied
+enumerator,Gear::Channel,,Mouse,engine/src/Gear/Logging/Trace.h,,,invented,enum class Channel,"added: wave 8b-1, the channel of a diagnostic that was printed from its own site (enum class Channel)",applied
+enumerator,Gear::Channel,,NanTrace,engine/src/Gear/Logging/Trace.h,,,invented,enum class Channel,"added: wave 8b-1, the channel of a diagnostic that was printed from its own site (enum class Channel)",applied
+enumerator,Gear::Channel,,DebugFeatures,engine/src/Gear/Logging/Trace.h,,,invented,enum class Channel,"added: wave 8b-1, the channel of a diagnostic that was printed from its own site (enum class Channel)",applied
+enumerator,Gear::Channel,,AudioStats,engine/src/Gear/Logging/Trace.h,,,invented,enum class Channel,"added: wave 8b-1, the channel of a diagnostic that was printed from its own site (enum class Channel)",applied
+function,Gear,,traceModule,engine/src/Gear/Logging/Trace.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Gear,,traceWrite,engine/src/Gear/Logging/Trace.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Gear,,write,engine/src/Gear/Logging/Trace.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Host::Platform,,logDir,engine/src/Host/Platform/Platform.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Host::Tools,,logSinksCheck,engine/src/Host/Tools/Dump/LogSinksCheck.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Host::Tools,,logSinksProbe,engine/src/Host/Tools/Dump/LogSinksCheck.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+type,Host::Tools,,Recorded,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+type,Host::Tools,,ProbeRun,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+constant,Host::Tools,,kAbortStatus,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+constant,Host::Tools,,kFatalExitStatus,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+constant,Host::Tools,,kOldFileCount,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+constant,Host::Tools,,kStampLength,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+constant,Host::Tools,,kSampleStderr,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+constant,Host::Tools,,kSampleStdout,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Host::Tools,,shown,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Host::Tools,,expect,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Host::Tools,,expectTrue,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Host::Tools,,captured,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Host::Tools,,capturedStderr,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Host::Tools,,readFile,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Host::Tools,,withoutStamps,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Host::Tools,,kindName,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Host::Tools,,streamName,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Host::Tools,,recordInto,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Host::Tools,,writeSampleLines,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Host::Tools,,without,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Host::Tools,,runProbe,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Host::Tools,,boxReadsFile,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Host::Tools,,boxDoesNothing,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Host::Tools,,onAbort,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Host::Tools,,failAnAssert,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied

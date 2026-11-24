@@ -28,6 +28,7 @@ AREAS = {
     "bench": "The benchmark",
     "tools": "The tools' own switches",
     "engine": "Loaders, deviations and experiments of the engine",
+    "log": "The log layer (Gear/Logging/Module.h, LogSink.h, LogFile.h)",
     "trace": "Traces (one channel each, Gear/Logging/Trace.h)",
 }
 
@@ -46,7 +47,7 @@ def sources():
     read = {}
     stray = []
     rx_get = re.compile(r'\bswitchGet\(\s*"(ZD_[A-Z0-9_]+)"')
-    rx_row = re.compile(r'\{"(ZD_[A-Z0-9_]+)", (?:true|false)\}')
+    rx_row = re.compile(r'\{"(ZD_[A-Z0-9_]+)", (?:true|false)(?:, [A-Za-z:]+)?\}')
     rx_old = re.compile(r'\bgetenv\(\s*"(ZD_[A-Z0-9_]+)"')
     for d, _, fs in os.walk(SRC):
         for f in fs:
