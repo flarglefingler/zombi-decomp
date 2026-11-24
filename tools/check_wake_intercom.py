@@ -12,7 +12,7 @@ to the echo; the room's scene mix (`SafeHouse_Room_Living.smx`) gives the reverb
 no echo (-10000 mB). `ZOMBI --headless --sound-aux` prints the slots and the voices' sends.
 
 The effects themselves are the engine's models, not XAudio2's (docs/sound_audit.md SA-024): this check pins the data
-path (what is sent, where), not how loud the tail is. `ZD_REVERB_BOOST_DB` raises the model's tail to audition it.
+path (what is sent, where), not how loud the tail is. the model's output level is deviation 25 (+12 dB, set by ear against retail).
 """
 
 import os

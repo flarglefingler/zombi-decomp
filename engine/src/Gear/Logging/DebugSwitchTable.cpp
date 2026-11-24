@@ -164,7 +164,7 @@ const std::vector<DebugSwitch>& debugSwitches() {
 
         // Loaders, deviations and experiments of the engine
         {"ZD_CHUNK_CACHE_MB", "number", "engine", "the archive chunk cache's budget in MB (experiments)"},
-        {"ZD_REVERB_BOOST_DB", "number", "engine", "the room reverb's output raised by this many dB (to audition a louder tail against retail's; off by default)"},
+        {"ZD_REVERB_BOOST_DB", "number", "engine", "the room reverb model's output raised by this many dB instead of the default +12 (0 is the level before the 2026-11-24 calibration)"},
         {"ZD_DYN_BRUTE", "set", "engine", "the DYN tests every triangle (the octree is skipped)"},
         {"ZD_CUT_SKIP_REST", "set", "engine", "sets the DYN's SkipRest flag on a cutscene's objects as the trace says"},
         {"ZD_MPR_STATS", "set", "engine", "the MPR's most portal and refinement steps, at exit"},
