@@ -89,7 +89,7 @@ Details of the larger families are in [engine.md](engine.md) (renderer, tools), 
 | `ZD_LOG_ITEMS` | text | logs the run-time items: empty or 1 every one, else those whose object's name contains the text |
 | `ZD_LOG_FLARE_VOLUMES` | set | logs a flare that its oriented volume and the world box decide differently |
 | `ZD_LOG_FLARES` | set | each flare's visibility after the last frame |
-| `ZD_LOG_FORWARD` | set | the forward pass's draw list |
+| `ZD_LOG_FORWARD` | set | the forward pass's draw list, and the count the sort selector gets (items, those that draw nothing among them, and which sort it runs) |
 | `ZD_LOG_FORWARD_FULL` | set | the lights that overflow a forward draw's spot and omni slots |
 | `ZD_LOG_GPU_SPRITES` | set | the GPU sprite batches |
 | `ZD_LOG_HIDDEN` | text | the objects whose name has the text, as their hidden visuals change (check_nursery_plaster.py) |

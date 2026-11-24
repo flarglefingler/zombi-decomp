@@ -466,6 +466,12 @@ struct Renderer::Impl {
         const EmitterGpu* gpu;
     };
 
+    // The particle systems whose item the view collects into the transparency list (0x47D820, 0x4A93C0: an item
+    // goes into every list its flags name, whatever it draws this frame) but which have no draw in `draws` or in
+    // the mesh draws: a system with no live particle is still an item of the list the sort counts
+    std::vector<const LyN::Particles::ParticleSystem*> idleParticleItems(const std::vector<ParticleDraw>& draws,
+                                                                         const std::vector<DrawItem>& meshDraws) const;
+
     // ---- SplashRabbids pipelines and the lights' per-light vectors (Forward.mm, Lights.mm) ----
 
     // SplashRabbids pipelines (rabbids/SfxMat.metal): forward by blend mode (0 = the refraction

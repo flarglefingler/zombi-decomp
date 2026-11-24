@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <bit>
 #include <unordered_map>
+#include <unordered_set>
 
 #include "Gear/Logging/DebugSwitches.h"
 #include "K3D/EffectModifier.h"
@@ -271,6 +272,49 @@ bool Renderer::Impl::particleItemSeen(const LyN::Particles::ParticleSystem& syst
     if (!viewSees(kItemViewports)) return false;
 
     return sectorView.acceptsOrientedVolume(sectors, system.matrix, system.volume.center, system.volume.half);
+}
+
+std::vector<const LyN::Particles::ParticleSystem*>
+Renderer::Impl::idleParticleItems(const std::vector<ParticleDraw>& draws,
+                                  const std::vector<DrawItem>& meshDraws) const {
+    std::unordered_set<const LyN::Particles::ParticleSystem*> drawn;
+    for (const ParticleDraw& draw : draws) drawn.insert(draw.batch->system);
+    for (const DrawItem& draw : meshDraws) {
+        if (draw.system) drawn.insert(draw.system);
+    }
+
+    // 0x4DC8F0: the item's flags are its elements' materials' masks; the 0x8 bit is a transparent layer's
+    std::vector<const LyN::Particles::ParticleSystem*> systems;
+    if (particleWorld) {
+        for (const LyN::Particles::ParticleSystem& system : particleWorld->systems()) systems.push_back(&system);
+    }
+
+    for (const LyN::Particles::ParticleItem& item : runtimeParticles) systems.push_back(item.system);
+
+    std::vector<const LyN::Particles::ParticleSystem*> idle;
+    for (const LyN::Particles::ParticleSystem* system : systems) {
+        if (drawn.count(system)) continue;
+
+        const LyN::K3D::SectorList* sectors = nullptr;
+        for (const LyN::Particles::Emitter& emitter : system->emitters) {
+            const EmitterGpu* gpu = emitterGpuFind(&emitter);
+            if (!gpu) continue;
+
+            bool transparent = !gpu->layers.empty();
+            for (const std::vector<DrawItem>& meshItems : gpu->meshItems) {
+                for (const DrawItem& meshItem : meshItems) {
+                    const GpuMaterial& material = *meshItem.material;
+                    transparent |= (material.sfx ? material.sfx->p.blendMode : material.blendMode) != 0;
+                }
+            }
+
+            if (transparent) sectors = &gpu->sectors;
+        }
+
+        if (sectors && particleItemSeen(*system, *sectors)) idle.push_back(system);
+    }
+
+    return idle;
 }
 
 // The particle systems' quads for this frame, and a draw per batch and material layer.
