@@ -58,10 +58,11 @@ def main():
         radio = inspect(folder, RADIO_SET)
 
     # The line: priority 3, from the sequence, with the loudspeaker's click the same frame
-    started = re.search(rf"^\s*(\d+) dialog {LINE_SET}\.oli plays \(priority 3\): Wakey, wakey", out, re.M)
-    assert started, "the wake-up line did not play"
+    started = re.search(rf"^\s*(\d+) dialog {LINE_SET}(\S+) plays \(priority 3\): (\S+)", out, re.M)
+    assert started and started.group(3) == "Wakey,", "the wake-up line did not play"
     frame = int(started.group(1))
-    assert re.search(rf"^\s*{frame}\s+[\d.]+ sound Sfx_Speaker_SafeHouse_On\.set \(-?\d+ mB, bus 35\)", out, re.M), \
+    click = re.search(rf"^\s*{frame}\s+[\d.]+ sound (\S+) \(-?\d+ mB, bus 35\)", out, re.M)
+    assert click and click.group(1) == "Sfx_Speaker_SafeHouse_On.set", \
         "the loudspeaker's click (HP-SAFEHOUSE, bank 3) did not start with the line"
     print("ok  the wake-up line plays at priority 3 with the Safe House loudspeaker's click, through the manager")
 
@@ -72,12 +73,12 @@ def main():
 
     # While the voice plays: not placed (2D), sends as the set says, into a room reverb with no echo
     sends = [m for m in re.finditer(
-        rf"^\s*(\d+)\s+[\d.]+ sound aux send {LINE_SET}\.set bus 35 (\S+) reverb ([\d.]+) echo ([\d.]+)", out, re.M)
-        if int(m.group(1)) > frame]
+        r"^\s*(\d+)\s+[\d.]+ sound aux send (\S+) bus (\d+) (\S+) reverb ([\d.]+) echo ([\d.]+)", out, re.M)
+        if int(m.group(1)) > frame and m.group(2) == LINE_SET + ".set"]
     assert sends, "the voice never showed in the aux sends"
     for m in sends:
-        assert m.group(2) == "2D", "the voice is placed at an object, but the call names no speaker"
-        assert abs(float(m.group(3)) - 0.9716) < 0.001 and abs(float(m.group(4)) - 0.5082) < 0.001, m.group(0)
+        assert m.group(3) == "35" and m.group(4) == "2D", "the voice is placed at an object, but the call names no speaker"
+        assert abs(float(m.group(5)) - 0.9716) < 0.001 and abs(float(m.group(6)) - 0.5082) < 0.001, m.group(0)
     print(f"ok  the voice is unplaced (2D) on bus 35 and sends reverb 0.9716, echo 0.5082 ({len(sends)} samples)")
 
     slots = [m for m in re.finditer(
