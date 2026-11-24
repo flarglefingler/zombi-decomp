@@ -266,12 +266,18 @@ struct LightItem {
 // bound (the first-person body's parts) draws with the skeleton's object's matrix and this frame's
 // palette instead (docs/formats/visual.md, Skinned meshes).
 // The run-time render instance's SH block is located by its +0x68 offset. 0x5AE200 zeros its
-// 16 coefficients and starts its cached tetrahedron at -1. 0x4D0570 overwrites the
-// coefficients and frame stamp only on a hit; 0x529FF0 leaves them after a miss.
+// 0x50 bytes (16 coefficients, +0x40 group, +0x44 cloud epoch) and starts its cached tetrahedron
+// (+0x48) at -1, whenever 0x5AE120 builds or rebuilds the instance (0x5297C0, when the visual's
+// render instance is missing or its +0x40 differs from the generation counter DAT_00D310E0).
+// 0x4D0570 overwrites the coefficients, group, cloud epoch (DAT_00D93CB0 + 0x420, the number of
+// point-cloud registration changes, not a frame stamp) and tetrahedron only on a hit; 0x529FF0
+// leaves them after a miss. frameStamp is [I] this renderer's stand-in: the exe re-looks-up when
+// the epoch differs or the visual's +0xC flag 0x80000 (set by 0x4D1B70 when its matrix changed,
+// and by 0x5297C0) is set, and a hit clears the flag.
 struct VisualShData {
     f32 coefficients[kShCoefficientCount] = {};
     u8 group = 0;  // +0x40: the hit cloud's precomputed-light group (its influence's +0x39)
-    u64 frameStamp = 0;
+    u64 frameStamp = 0;  // [I] the render frame of the last hit (see above)
     bool hasHit = false;
 };
 
