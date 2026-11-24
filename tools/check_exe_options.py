@@ -57,7 +57,8 @@ def ragdoll_cap(extra=(), env=None):
 def windowed_info(*options):
     """The boot's Info line of an accepted option the port does not act on, or None. The Data folder is missing, so
     the window's boot fails at once (the box printed, status 1): no window is opened."""
-    result = run(["--data", "/nonexistent/Data", *options], {"ZD_FATAL_BOX": "print"})
+    # the windowed console leaves out the plain Info lines unless ZD_LOG asks for them (Gear/Logging, wave 8b-1)
+    result = run(["--data", "/nonexistent/Data", *options], {"ZD_FATAL_BOX": "print", "ZD_LOG": "*=MSG"})
     assert result.returncode == 1, (result.returncode, result.stderr[-1000:])
     lines = [line[len(INFO_PREFIX):] for line in result.stderr.splitlines() if line.startswith(INFO_PREFIX)]
     assert len(lines) <= 1, lines
