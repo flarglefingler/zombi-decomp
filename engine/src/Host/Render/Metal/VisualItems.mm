@@ -399,6 +399,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                 draw.precompGroup = precompGroup;
                 draw.zList = instance.zList;
                 draw.item = itemId;
+                draw.viiKey = visualItem.viiKey;  // with its object's key, the item's place in the sectors' arrays
                 draw.depthTest = (visualItem.drawMask & kDrawMaskDepthTest) != 0;  // 0x5A6200
                 draw.lightMask = instance.lightMask;
                 draw.castsShadow = castsShadow;

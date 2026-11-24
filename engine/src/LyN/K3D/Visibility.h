@@ -7,6 +7,7 @@
 #include "Gear/Types.h"
 #include "Gear/Math/Math.h"
 #include "K3D/Occluder/OccluderSelect.h"
+#include "K3D/SectorItems.h"
 #include "World/World.h"
 
 // Sector visibility, after K3D_VisibilityManager (0x47BFF0, DAT_00D93DCC): the render side of
@@ -149,6 +150,10 @@ struct SectorView {
     i32 firstPair(const SectorList& list, Gear::Vec3 center, f32 radius) const;
     i32 firstPairBox(const SectorList& list, Gear::Vec3 lo, Gear::Vec3 hi) const;
 
+    // The same for a volume object's own centre and half-size through the item's matrix (a particle system's item)
+    i32 firstPairOrientedVolume(const SectorList& list, const Gear::Mat4& world, Gear::Vec3 center,
+                                Gear::Vec3 half) const;
+
     // The first pair of any of the item's sectors (an item with an infinite volume)
     i32 firstPairAny(const SectorList& list) const;
     size_t visibleSectors() const;
@@ -191,6 +196,11 @@ public:
 
     // 0x47D990: the sectors around the camera, then through portals and visible lists.
     void traverse(const SectorCamera& camera, SectorView& out) const;
+
+    // The sectors' item arrays (the sectors' +0 and +4, sorted by view distance): the manager's run-time state, which
+    // the modifiers of the item classes change as they show and hide (SectorItems.h). The manager is one object the
+    // whole engine reaches through a const pointer, as DAT_00D93DCC is global in the exe, so the arrays are mutable.
+    SectorItems& items() const { return items_; }
 
     std::string name(u16 index) const;
 
@@ -280,6 +290,7 @@ private:
     bool portalInVolume(const Portal& portal, const ViewVolume& volume, const SectorView& out) const;  // 0x50BE40
 
     std::array<Sector, kSectorTableSize> sectors_{};
+    mutable SectorItems items_;
     std::vector<u16> located_;  // the spatial tree's sectors, by index
     std::vector<Node> tree_;  // tree_[0] the root when there are located sectors
     std::vector<Portal> portals_;

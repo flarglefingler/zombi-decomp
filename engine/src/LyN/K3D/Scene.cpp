@@ -21,6 +21,7 @@
 
 #include "Gear/Logging/Log.h"
 #include "K3D/ObjectVolume.h"
+#include "K3D/SectorItems.h"
 #include "Events/EventModifier.h"
 #include "Objects/Object.h"
 #include "World/WorldGroup.h"
@@ -887,8 +888,25 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                 }
             }
 
+            // The items the object's modifiers register with the visibility manager (0x63DB30 hands each component
+            // the object's state, in the object's component order, and each puts its item in the object's
+            // sectors: 0x63F550 and the other item classes' flag 1), in the file's order of the components
+            struct ItemRegistration {
+                size_t component;  // the index in the object's refs
+                SectorItemKey key;
+                f32 distance;
+            };
+
+            std::vector<ItemRegistration> registrations;
+            auto registerItem = [&](const LyN::Resource::Ref* ref, f32 distance) {
+                registrations.push_back(
+                    {size_t(ref - object.refs.data()), sectorItemKey(objectKey, ref->key), distance});
+            };
+
             for (const LyN::Resource::Ref* particleRef : object.components(LyN::Objects::kComponentParticles)) {
                 if (hiddenAtLoad) break;
+
+                registerItem(particleRef, kItemViewDistance);
 
                 SceneParticles particles;
                 particles.objectKey = objectKey;
@@ -917,6 +935,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                     sceneFlare.transform = world;
                     sceneFlare.position = position;
                     sceneFlare.sectors = sectors;
+                    if (sceneFlare.registered) registerItem(lensFlareRef, kItemViewDistance);
                     scene.lensFlares.push_back(std::move(sceneFlare));
                 }
             }
@@ -958,6 +977,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
 
                 if (light && !light->live()) scene.bakeOnlyLights++;
                 if (light && light->live()) {
+                    registerItem(lightRef, kItemViewDistance);
                     SceneLight sceneLight;
                     sceneLight.objectKey = objectKey;
                     sceneLight.ligKey = lightRef->key;
@@ -1113,7 +1133,26 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                     }
                 }
 
+                // 0x4D1D70: the render instance's view distance, from its first level's volume (0x4D1D50) and its
+                // matrix at the object's first update. A hidden one registers when it is shown (its modifier), with
+                // this distance
+                const f32 distance = cullDistance(&mesh->render.volume, instance.transform, instance.farCullFactor);
+                scene.sectors.items().firstDistance(sectorItemKey(objectKey, visual->key), distance);
+                if (!instance.hiddenAtLoad) registerItem(visual, distance);
+
                 (instance.hiddenAtLoad ? scene.hiddenInstances : scene.instances).push_back(std::move(instance));
+            }
+
+            // The registration, in the object's component order, with the object's sectors (0x4A3310)
+            if (!scene.sectors.empty()) {
+                std::stable_sort(registrations.begin(), registrations.end(),
+                                 [](const ItemRegistration& left, const ItemRegistration& right) {
+                                     return left.component < right.component;
+                                 });
+
+                for (const ItemRegistration& registration : registrations) {
+                    scene.sectors.items().place(registration.key, registration.distance, sectors, scene.sectors);
+                }
             }
         } catch (const std::exception& error) {
             scene.objectsFailed++;

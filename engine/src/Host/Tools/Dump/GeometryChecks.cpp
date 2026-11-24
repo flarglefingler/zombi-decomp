@@ -18,6 +18,7 @@
 #include "K3D/Occluder/Occluder.h"
 #include "K3D/Occluder/OccluderFile.h"
 #include "K3D/Occluder/OccluderSelect.h"
+#include "K3D/SectorItems.h"
 #include "K3D/WorldVisuals.h"
 #include "Particles/ParticleSystem.h"
 #include "Particles/ParticleVolume.h"
@@ -29,6 +30,7 @@
 //   edgeWeightsCheck     --check-edge-weights: per-joint animation weights, in doubles from the exe's rules
 //   occluderCheck        --check-occluders: the occluder code against golden lines made by the exe's routines
 //   renderSortCheck      --check-render-sort: the view's draw-list sort against the exe's order
+//   sectorItemsCheck     --check-sector-items: a sector's item array against the exe's order
 //   viewPointerCheck     --check-view-pointer: the viewport and the IO pointer agree in boxed windows
 //   particleFollowCheck  --check-particle-follow: a moved emitter carries its live particles (flag 0x1000)
 //   particleVolumeCheck  --check-particle-volume: a particle item's box and volume object against the exe's
@@ -685,6 +687,69 @@ int renderSortCheck(const char* path) {
 
     std::printf("render sort: %d cases (%d exchange sorts, %d radix sorts), %d differ from the exe's\n", cases,
                 exchange, radix, bad);
+    return bad == 0 && cases > 0 ? 0 : 1;
+}
+
+// ---- --check-sector-items ----
+
+// A sector's item array (K3D/SectorItems.h) on the operations of each golden line: `i<item>:<distance bits>` adds
+// (0x4A1CC0), `r<item>` removes (0x4A2100), `d<item>:<distance bits>` changes the distance (0x4A25C0); the line
+// ends with the items in the order the exe's array held them.
+int sectorItemsCheck(const char* path) {
+    std::ifstream in(path);
+    if (!in) {
+        std::printf("sector items: cannot read %s\n", path);
+        return 1;
+    }
+
+    constexpr u16 kSector = 1;
+    std::string line;
+    int cases = 0;
+    int bad = 0;
+    while (std::getline(in, line)) {
+        if (line.empty()) continue;
+
+        std::istringstream words(line);
+        size_t operationCount = 0;
+        words >> operationCount;
+
+        LyN::K3D::SectorItems items;
+        for (size_t i = 0; i < operationCount; i++) {
+            std::string operation;
+            words >> operation;
+
+            const u64 item = std::strtoull(operation.c_str() + 1, nullptr, kDecimalBase);
+            const size_t colon = operation.find(':');
+            const f32 distance = colon == std::string::npos
+                                     ? 0.0f
+                                     : floatOf(u32(std::strtoul(operation.c_str() + colon + 1, nullptr, kHexBase)));
+
+            if (operation[0] == 'i') {
+                items.place(item, distance, &kSector, 1, nullptr);
+            } else if (operation[0] == 'r') {
+                items.remove(item);
+            } else {
+                items.distanceChanged(item, distance);
+            }
+        }
+
+        std::string bar;
+        words >> bar;
+        std::vector<u64> expected;
+        for (u64 item; words >> item;) expected.push_back(item);
+
+        std::vector<u64> got;
+        for (const LyN::K3D::SectorItems::Entry& entry : items.array(kSector)) got.push_back(entry.item);
+
+        cases++;
+        if (got != expected) {
+            if (bad++ < kMaxReportedOrders)
+                std::printf("sector items: case %d (%zu operations) differs from the exe's order\n", cases,
+                            operationCount);
+        }
+    }
+
+    std::printf("sector items: %d cases, %d differ from the exe's\n", cases, bad);
     return bad == 0 && cases > 0 ? 0 : 1;
 }
 

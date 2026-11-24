@@ -7,6 +7,8 @@
 #include "K3D/ObjectVolume.h"
 #include "Gear/Logging/Log.h"
 #include "Objects/GameObject.h"
+#include "K3D/SectorItems.h"
+#include "World/Objects.h"
 
 // LensFlare (source): parseLensFlare reads a .lns; LensFlareModifier is the component that carries it on an object.
 // Was: lensflare.cpp (the parser), lensflare_modifier.cpp (the modifier). Specified in docs/formats/postprocess.md.
@@ -125,6 +127,11 @@ void LensFlareModifier::stateChange(u32 changes) {
 
     // (+0xC & 0x1008) == 8 (nothing of the flare's sets 0x1000) and the object's +0x18 & 0x800
     const bool show = object && rendered() && (object->flags & LyN::Objects::GameObject::kFlagVisuals) != 0;
+    if (object) {
+        SectorItems::show(object->world().sectors(), sectorItemKey(objectKey(), fileKey()), kItemViewDistance,
+                          object->sectors, show);
+    }
+
     if (show) {
         registered_ = true;  // K3D_VisibilityManager vt+0x48(instance, the object's sectors +0x3C, +0x4C)
         sectors_ = object->sectors;

@@ -5,6 +5,7 @@
 #include "Gear/Logging/Log.h"
 #include "Objects/GameObject.h"
 #include "World/Objects.h"
+#include "K3D/SectorItems.h"
 #include "Objects/ObjectModifier.h"
 #include "Script/Registry.h"
 #include "Script/Evaluator.h"
@@ -118,6 +119,8 @@ void Modifier::stateChange(u32 changes) {
         const bool show = (object->flags & LyN::Objects::GameObject::kFlagVisuals) != 0 && rendered();
         registered_ = show && system_ != nullptr;
         sectors_ = registered_ ? object->sectors : LyN::K3D::SectorList{};
+        LyN::K3D::SectorItems::show(object->world().sectors(), LyN::K3D::sectorItemKey(objectKey(), fileKey()),
+                                    LyN::K3D::kItemViewDistance, object->sectors, registered_);
     }
 }
 

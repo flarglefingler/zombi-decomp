@@ -784,6 +784,14 @@ struct Renderer::Impl {
 
     bool sectorVisible(const DrawItem& draw) const { return sectorVisible(draw, sectorView); }
 
+    // Where the view's collection takes a scene draw's item (0x47D820): the first pair of the traversal whose volume
+    // holds it, then its place in that pair's sector array (K3D/SectorItems.h: sorted by view distance, equal ones in
+    // the order the arrays were filled), for the lists' ties. kNoCollectionRank for a draw the arrays don't hold.
+    u64 collectionRank(const DrawItem& draw) const;
+
+    // The same for a particle system's item (its volume through its matrix, in its object's sectors)
+    u64 collectionRank(const LyN::Particles::ParticleSystem& system, const LyN::K3D::SectorList& sectors) const;
+
     // The view being drawn's masks (its display entry's +0x374 / +0x378, the CAM view's displays
     // +0x16C / +0x170, 0x614B80): a draw is collected when its viewport bits hold every bit of the
     // first and none of the second (0x47D820). Zero both (no session: every draw)

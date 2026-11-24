@@ -709,6 +709,9 @@ TEXTS=(
   "str_timed|zd_dump --check-str-timed"
   # the view list sort against the exe's own (0x4A6BA0, run under Unicorn): 172 key sets, ties included
   "render_sort|zd_dump --check-render-sort tools/render_sort_golden.txt"
+  # a sector's item array (K3D/SectorItems.h) against the exe's own (the add 0x4A1CC0, the removal 0x4A2100 and the
+  # repositioning 0x4A25C0 under Unicorn): 300 operation sequences with many equal distances
+  "sector_items|zd_dump --check-sector-items tools/sector_items_golden.txt"
   # the occluders (K3D/Occluder/) against the exe's own (0xB72F10, 0x4A5860, 0x4A1E60, 0x4A52E0, 0x4A3960, 0xB65A20 under Unicorn): 1,920 cases
   "occluders|zd_dump --check-occluders tools/occluder_golden.txt"
   # the particle systems' volume (Particles/ParticleVolume.h) against the exe's own (0x538730 and 0xB6FCC0 under Unicorn): 3,301 cases

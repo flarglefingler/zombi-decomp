@@ -13,6 +13,8 @@
 // towards the bind pose; a blend rescales alpha by the weights.
 // zd_dump <Data dir> --check-render-sort <file>
 // The view's list sort (K3D/WorldVisuals.h) against the exe's own results (tools/render_sort_golden.py).
+// zd_dump <Data dir> --check-sector-items <file>
+// A sector's item array (K3D/SectorItems.h) against the exe's own results (tools/sector_items_golden.py).
 // zd_dump <Data dir> --check-occluders <file>
 // The occluders (K3D/Occluder/) against the exe's own results (tools/occluder_golden.py).
 // zd_dump <Data dir> --check-assert
@@ -924,6 +926,8 @@ int main(int argc, char** argv) {
     if (std::strcmp(argv[kOptionIndex], "--check-view-pointer") == 0) return Host::Tools::viewPointerCheck();
     if (std::strcmp(argv[kOptionIndex], "--check-render-sort") == 0 && argc > kOperandIndex)
         return Host::Tools::renderSortCheck(argv[kOperandIndex]);
+    if (std::strcmp(argv[kOptionIndex], "--check-sector-items") == 0 && argc > kOperandIndex)
+        return Host::Tools::sectorItemsCheck(argv[kOperandIndex]);
     if (std::strcmp(argv[kOptionIndex], "--check-occluders") == 0 && argc > kOperandIndex)
         return Host::Tools::occluderCheck(argv[kOperandIndex]);
     if (std::strcmp(argv[kOptionIndex], "--check-particle-volume") == 0 && argc > kOperandIndex)
