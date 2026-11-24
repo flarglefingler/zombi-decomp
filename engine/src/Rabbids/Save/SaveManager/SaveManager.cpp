@@ -113,6 +113,11 @@ void SaveManager::newGame(u32 slot) {
     if (slot >= kSlotCount) return;
     slot_ = slot;
     profile_ = defaultProfile_;
+
+    // 0x101BB750 ends with 0x101BDDF0 (the call at 0x101BB77F): the copy's torch (the shipped default profile's
+    // item 503 has count 0) gets count and countMax 99, so a new game's first level starts with a full battery
+    rebirthTorchesFill(
+        objectField(objectField(profile_, "player", "rabbids_save::Player"), "state", "rabbids_save::PlayerState"));
     worlds_.clear();
     worldNodes_.clear();
     hasProfile_ = true;

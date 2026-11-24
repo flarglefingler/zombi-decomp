@@ -534,7 +534,7 @@ Since the Entity's reset hooks `BeforeDestroy_CB` (`0x1025B930`), the actor's vt
 
 The torch is one object, `PC_SpotLight.obj` (`44D0529D`, the template `m_flashLightTemplate`), duplicated by the actor's init (vt+`0x14`, `0x100E72C0`, `OBJ_Duplicate`) and set not to render (vt+`0x74(0)`) until its first update. Its lights (components 0–2 and 4–6, role 9) are fetched by index with `OBJ_MDFGet(obj, 9, 0, k, 0)`, and each one's base intensity is read with `MDF_Getf(light, 1, 0)`, the multiplier (`+0xE0`). `MDF_Getf` / `MDF_Setf` / `MDF_Seti` call the modifier's vt+`0x8C` / +`0x80` / +`0x7C` with the key `param | index << 16`; a light's `MDF_Setf(light, 1, 0, v)` queues its new multiplier to the render side (`0x7E8750` → `0x505220`, field `0x8B`).
 
-The torch's reflected start is **on**, on the low beam (`m_displayFlashLight` is 1 in `PC_Actor.reflx`). The saved player state restores its battery and beam; the default new-game profile has zero battery. `0x101D8640` / `0x101D88C0` temporarily switch it off and restore it around the scope app.
+The torch's reflected start is **on**, on the low beam (`m_displayFlashLight` is 1 in `PC_Actor.reflx`). The saved player state restores its battery and beam; the default profile in the data has zero battery, but a new game fills its torch to 99 right after copying it (`0x101BB750` calls `0x101BDDF0`, [gameplay/inventory.md](gameplay/inventory.md) 3.3), so the Nightmare starts with the torch on and full (a direct start has it too; regress `new_game_torch_full`). `0x101D8640` / `0x101D88C0` temporarily switch it off and restore it around the scope app.
 
 | k | File | Kind | Flags | Colour × multiplier | Near → far | Cone (inner / outer rad) | Driven by |
 |---|---|---|---|---|---|---|---|
