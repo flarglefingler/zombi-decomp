@@ -1283,6 +1283,11 @@ struct Renderer::Impl {
                        const std::vector<EffectDraw>& effectDraws, id<MTLBuffer> effectVertices,
                        const std::vector<GpuSpriteDraw>& spriteDraws, id<MTLBuffer> spriteVertices, FrameStats& stats);
 
+    // The pass "End final shading" (FinalShading.mm): the SelfIllum layers of the list +0x74C, after the lights and
+    // before the fog
+    void encodeFinalShading(id<MTLCommandBuffer> commandBuffer, const FrameUniforms& frameUniforms,
+                            id<MTLBuffer> frameLights, const std::vector<const DrawItem*>& items, FrameStats& stats);
+
     // The LDR bloom batch buffer (AmbientOcclusionBloom.mm): drawn before the bloom's brightpass, added to its result
     bool encodeLdrBloomBatch(id<MTLCommandBuffer> commandBuffer, const FrameUniforms& frameUniforms,
                              const Frustum& frustum, const ViewSettings& vs);

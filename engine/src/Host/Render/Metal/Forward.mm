@@ -243,6 +243,9 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> commandBuffer, const Fra
     const std::vector<DrawItem>* lists[] = {&blend, &meshBlend, &itemBlend};
     for (const std::vector<DrawItem>* list : lists) {
         for (const DrawItem& draw : *list) {
+            // a SelfIllum layer whose pass mask (0x4F5FA0) isn't the transparency list's 8 isn't in this list: the
+            // frame draws it after the lights (finalShadingOrder, FinalShading.mm) or in no list
+            if (draw.material->selfIllumFinalShading || draw.material->selfIllumUnlisted) continue;
             if (!visible(frustum, draw)) continue;
             Entry entry{&draw, nullptr, nullptr, nullptr, nullptr, draw.zList};
             entry.centre = draw.center;

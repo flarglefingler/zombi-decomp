@@ -1236,7 +1236,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> commandBuffer, co
     // collects them by kind (the scene's draws, the run-time objects' visuals, SplashRabbids,
     // particles); the entries take that order as the collection order, deviations.md T312.
     struct GEntry {
-        enum Kind { kBasic, kVisual, kVisualMask, kSfx, kVisualSfx, kParticles } kind;
+        enum Kind { kBasic, kVisual, kVisualMask, kSfx, kVisualSfx, kParticles, kFinalShading } kind;
         const DrawItem* item = nullptr;
         const ParticleDraw* particle = nullptr;
         u64 group = 0;
@@ -1247,6 +1247,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> commandBuffer, co
 
     constexpr u64 kInstance = 1ull << 62, kSystem = 2ull << 62, kMeshItem = 3ull << 62;
     std::vector<GEntry> gEntries;
+    std::vector<const DrawItem*> finalShadingOrder;  // the list +0x74C: the items drawn after the lights
     auto addDraw = [&](GEntry::Kind kind, const DrawItem& item) {
         GEntry entry{kind, &item};
         entry.zList = item.zList;
@@ -1280,6 +1281,15 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> commandBuffer, co
             if (visible(frustum, item)) addDraw(k == 0 ? GEntry::kVisual : GEntry::kVisualMask, item);
         }
     }
+
+    // The SelfIllum layers of pass mask 0x120 (K3D SelfIllum::passMask, 0x4F5FA0) are items of this list too (flag 0x20):
+    // the view's sort (0x4A9C40) splits those with flag 0x100 into the list the pass "End final shading" draws after
+    // the lights (0x4A9BC0, list +0x74C), in this sorted order (encodeFinalShading). [I] The "Z Color buffer" pass
+    // (0x4CA3C0) doesn't draw them: its draws take the techniques its mask words pick (0x4CA4B0) and none of the
+    // other classes' draws is a SelfIllum one
+    for (const std::vector<DrawItem>* list : {&blend, &itemBlend})
+        for (const DrawItem& item : *list)
+            if (item.material->selfIllumFinalShading && visible(frustum, item)) addDraw(GEntry::kFinalShading, item);
 
     for (const std::vector<DrawItem>* list : {&sfxOpaque, &meshSfxOpaque})  // SplashRabbids blend mode 0 (tech_GBuffer)
         for (const DrawItem& item : *list)
@@ -1364,6 +1374,11 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> commandBuffer, co
     bool depthRangeDrawn = false;
     const u32 gbufferWidth = u32(albedoRT.width), gbufferHeight = u32(albedoRT.height);
     for (const GEntry& entry : gEntries) {
+        if (entry.kind == GEntry::kFinalShading) {
+            finalShadingOrder.push_back(entry.item);
+            continue;
+        }
+
         const bool tested = entry.item ? entry.item->depthTest : true;
         state.depthStencil(tested ? gbufferStencil : gbufferStencilNoDepth);
         switch (entry.kind) {
@@ -1606,6 +1621,10 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> commandBuffer, co
             [encoder endEncoding];
         }
     }
+
+    // The pass "End final shading" (0x4C90C0, view +0x2EF8, mask 0x100; step 7 of render_order.md), after the lights and
+    // before the fog (0x47FD00): the SelfIllum layers of the list +0x74C
+    encodeFinalShading(commandBuffer, frameUniforms, frameLights, finalShadingOrder, stats);
 
     // Fog (0x4C3550, core/fog.fx tech_Fog_Smog): over the lit scene where there's geometry,
     // before the transparent draws.

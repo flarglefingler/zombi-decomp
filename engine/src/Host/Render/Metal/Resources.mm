@@ -491,6 +491,14 @@ const GpuMaterial* Renderer::Impl::gpuMaterial(u32 mtaKey, int layerIndex, LyN::
                       gpu.vertexSelfIllum);
         } else if (layer.isClass("SelfIllum")) {
             gpu.selfIllum = true;
+            {
+                // the item's flags take the layer's pass mask (0x4F5FA0, 0x4D0AB0): the lists of 0x4A93C0
+                const u32 passMask = layer.selfIllum.passMask();
+                gpu.selfIllumFinalShading = (passMask & LyN::K3D::MaterialLayer::SelfIllum::kPassGBuffer) &&
+                                            (passMask & LyN::K3D::MaterialLayer::SelfIllum::kPassFinalShading);
+                gpu.selfIllumUnlisted =
+                    !(passMask & LyN::K3D::MaterialLayer::SelfIllum::kPassTransparency) && !gpu.selfIllumFinalShading;
+            }
             gpu.alpha = LyN::K3D::AlphaMode::Blend;  // tech_RenderSelfIllum draws directly into the scene target
             std::copy(std::begin(layer.selfIllum.diffuseColor), std::end(layer.selfIllum.diffuseColor),
                       gpu.selfIllumColor);

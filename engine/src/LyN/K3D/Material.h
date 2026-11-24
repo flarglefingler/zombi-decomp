@@ -217,6 +217,46 @@ struct MaterialLayer {
         u32 blendState = kDefaultBlendState;
         u32 field5C = 0;
         u32 opacityMask = 0;
+
+        // The render-flag bits of the exe's view lists (0x4A93C0) a layer's pass mask can hold
+        static constexpr u32 kPassTransparency = 0x8;  // the transparency list (view +0xEB0)
+        static constexpr u32 kPassGBuffer = 0x20;  // the G-buffer list (view +0x10), "Z Color buffer"
+        static constexpr u32 kPassFinalShading = 0x100;  // the list +0x74C, "End final shading" (0x4C90C0)
+
+        // The blend state the loader leaves in +0x54 (0x4F5980: the file's 0 becomes 0x1B, 1 0x1D, 5 0x1A, 0xB 0x19,
+        // 0xE 0x1C, 0xF 0x1E, 0x10 0x1F; any other value stays)
+        u32 resolvedBlendState() const {
+            switch (blendState) {
+                case 0:
+                    return 0x1B;
+                case 1:
+                    return 0x1D;
+                case 5:
+                    return 0x1A;
+                case 0xB:
+                    return 0x19;
+                case 0xE:
+                    return 0x1C;
+                case 0xF:
+                    return 0x1E;
+                case 0x10:
+                    return 0x1F;
+                default:
+                    return blendState;
+            }
+        }
+
+        // The layer's own pass mask (vt+0x28, 0x4F5FA0), which the item's render flags take (0x4D0AB0): +0x5C set
+        // gives the transparency list (8); clear gives 0x100, the list drawn after the deferred lights, with the
+        // G-buffer list's 0x20 added for the blend states 0x1A and 0x1B (the list +0x74C is split off the G-buffer
+        // list, 0x4A9C40 -> 0x4A9BC0, so a 0x100 without 0x20 is in no list). The exclusion (vt+0x2C, 0x4F5F90) is
+        // the shadow bit 2 when +0x5C is set, which doesn't reach these.
+        u32 passMask() const {
+            if (field5C != 0) return kPassTransparency;
+
+            const u32 state = resolvedBlendState();
+            return state == 0x1B || state == 0x1A ? (kPassFinalShading | kPassGBuffer) : kPassFinalShading;
+        }
     } selfIllum;
 
     // K3D_material_GPUSprite ("GPU Sprite Material", material/GPUSprite.fx; vtable 0xC6DF78, 400
