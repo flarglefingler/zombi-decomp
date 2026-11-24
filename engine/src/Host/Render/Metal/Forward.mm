@@ -325,6 +325,22 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> commandBuffer, const Fra
             }
         }
 
+        // 0x4A93C0 puts every item its flags name in the list, whatever it draws this frame: a particle system with
+        // no live particle is one of the entries 0x4A6BA0 counts, and sorts among the rest (it draws nothing)
+        for (const LyN::Particles::ParticleSystem* system : idleParticleItems(particleDraws, meshBlend)) {
+            const f32 depth =
+                LyN::K3D::renderListDepth(LyN::Particles::itemCentre(*system), forward, translation, false, 0);
+            keys.push_back(LyN::K3D::renderListKey(clipFar * 2.0f - depth, system->zList));
+        }
+
+        if (Gear::switchGet("ZD_LOG_FORWARD")) {
+            LOG_INFO("forward sort: %zu items to 0x4A6BA0 (%zu draw nothing), %s", keys.size(),
+                     keys.size() - items.size(),
+                     keys.size() < 2    ? "no sort"
+                     : keys.size() < 60 ? "exchange sort"
+                                        : "radix sort");
+        }
+
         std::vector<Entry> sorted;
         sorted.reserve(entries.size());
         static const bool collectionOrder = Gear::switchGet("ZD_LIST_COLLECTION_ORDER") &&
@@ -337,6 +353,8 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> commandBuffer, const Fra
             });
         } else {
             for (u32 itemIndex : LyN::K3D::renderListSort(keys)) {
+                if (itemIndex >= items.size()) continue;  // an item with nothing to draw this frame
+
                 for (size_t i : items[itemIndex]) {
                     sorted.push_back(entries[i]);
                 }
