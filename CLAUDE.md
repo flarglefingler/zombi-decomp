@@ -31,7 +31,7 @@ A faithful native macOS/Metal reimplementation of the PC release of ZOMBI (Ubiso
 - No leaked Ubisoft source. The Just Dance 4 ELF (`references/JD4/`) is for names and structure only, never byte layouts. Where a name comes from (the DLL, the exe, the AI table, the data, JD4, the PS4 or Wii U builds, or us) is recorded in `docs/names.csv` (the `source` column) and in the header comment of the class; there is no prefix that marks it (the old `zd_` prefix is gone).
 - Don't redistribute game audio. Write renders and WAVs outside the repo (`out/` or a scratch folder).
 - The repo is private. Don't put the user's e-mail address anywhere.
-- Claude-authored commit messages end with: `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`; other agents use their own attribution (AGENTS.md).
+- Claude-authored commit messages end with `Co-Authored-By: <the Claude model that wrote them> <noreply@anthropic.com>` (for example `Claude Sonnet 5.5`; use the attribution line the session gives, never a model that did not write the commit); other agents use their own attribution (AGENTS.md).
 
 ## Build and data
 

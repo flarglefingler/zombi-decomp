@@ -215,6 +215,8 @@ def main(argv=None):
         for r in rows:
             if r["kind"] in ("file", "folder") and r["status"] in ("approved", "applied") and r["new_file"] and r["new_file"] != r["old_file"]:
                 needle = r["old_file"].rstrip("/") if r["kind"] == "folder" else r["old_name"]
+                if not needle:  # a row without an old name would match every line
+                    continue
                 rx = re.compile(r"(?<![A-Za-z0-9_./-])" + re.escape(needle) + r"(?![A-Za-z0-9_-])")
                 for doc, text in docs:
                     if doc == "docs/names.csv":
