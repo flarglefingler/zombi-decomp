@@ -100,13 +100,17 @@ constexpr size_t kCombDelayDivisor = 4;
 
 f32 dbToGain(f32 db) { return std::pow(10.0f, db * kDbToLogGain); }
 
-// ZD_REVERB_BOOST_DB (an experiment, off by default): the room reverb's output raised by this many dB, to audition a
-// louder tail against the retail game's (the model's output level is ours, docs/sound_audit.md SA-024)
+// The room reverb model's output level, raised by this many dB (the level is ours, not the exe's: XAudio2's reverb
+// arithmetic is not in the exe). [I] Set by ear against the retail game on 2026-11-24, tried +6, +12, +18, +24 and +60:
+// +12 matched (docs/deviations.md 11 and 25; docs/sound_audit/gaps.md SA-024). 0 restores the level the model had before.
+constexpr f32 kReverbOutputBoostDb = 12.0f;
+
+// ZD_REVERB_BOOST_DB replaces it (a test or a comparison with another level)
 f32 reverbBoostGain() {
     static const f32 gain = [] {
         const char* boost = Gear::switchGet("ZD_REVERB_BOOST_DB");
 
-        return boost ? dbToGain(f32(std::atof(boost))) : 1.0f;
+        return dbToGain(boost ? f32(std::atof(boost)) : kReverbOutputBoostDb);
     }();
 
     return gain;
