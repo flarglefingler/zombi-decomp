@@ -11,6 +11,7 @@
 #include <cstdio>
 
 #include "Abi/Inspection.h"
+#include "App/ExeOptions.h"
 #include "Gear/Logging/DebugSwitches.h"
 #include "Overlay/TextRenderer.h"
 #include "Camera/View.h"
@@ -105,7 +106,10 @@ struct DebugFeatures::Impl {
 };
 
 DebugFeatures::DebugFeatures() : impl_(std::make_unique<Impl>()) {
-    const std::string line = Gear::debugStartupLine();
+    // The features that are on, then the exe's options given (/Region:JP, ZD_EXE_FLAGS...: Host/App/ExeOptions.h)
+    std::string line = Gear::debugStartupLine();
+    const std::string options = Host::App::givenText(Host::App::exeOptions());
+    if (!options.empty()) line += (line.empty() ? "ZD_DEBUG: exe options " : "; exe options ") + options;
     if (!line.empty()) std::fprintf(stderr, "%s\n", line.c_str());
 }
 

@@ -5,5 +5,5 @@
 set(ZD_DEBUGFEATURES_DIR ${CMAKE_CURRENT_LIST_DIR})
 add_library(zd_debugfeatures STATIC ${ZD_DEBUGFEATURES_DIR}/DebugFeatures.cpp)
 target_include_directories(zd_debugfeatures PRIVATE ${CMAKE_SOURCE_DIR}/src/Host)
-target_link_libraries(zd_debugfeatures PRIVATE zd_engine zd_overlay)
+target_link_libraries(zd_debugfeatures PRIVATE zd_engine zd_overlay zd_exe_options)
 target_link_libraries(ZOMBI PRIVATE zd_debugfeatures)
