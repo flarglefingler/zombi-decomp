@@ -314,10 +314,11 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> commandBuffer, const Fra
 
         // The items in the order the view collected them (0x47D820: the traversal's sectors, each sector's array by
         // view distance), which the sort leaves among equal keys. The items the arrays don't hold keep their places
-        // (deviations.md T312 (1)).
-        static const bool engineOrder = Gear::switchGet("ZD_LIST_COLLECTION_ORDER") &&
-                                        std::strchr(Gear::switchGet("ZD_LIST_COLLECTION_ORDER"), 'e');
-        if (!engineOrder) {
+        // (deviations.md T312 (1)). Off by default: with it the Safe House monitors' overlays are drawn over their
+        // videos in more views than without (render_order.md 7 (1)); ZD_LIST_COLLECTION_ORDER=s turns it on.
+        static const bool sectorOrder = Gear::switchGet("ZD_LIST_COLLECTION_ORDER") &&
+                                        std::strchr(Gear::switchGet("ZD_LIST_COLLECTION_ORDER"), 's');
+        if (sectorOrder) {
             std::vector<u64> ranks(items.size(), LyN::K3D::kNoCollectionRank);
             for (size_t itemIndex = 0; itemIndex < items.size(); itemIndex++) {
                 const Entry& firstEntry = entries[items[itemIndex].front()];

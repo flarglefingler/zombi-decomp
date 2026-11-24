@@ -180,7 +180,7 @@ Collision display (`ZD_SHOW_COLLISION`): `ZD_SHOW_COLLISION=1` depth-tests again
 
 **Regression checks:** `tools/regress.sh --update` records a known-good build in `out/regress/base`;
 `tools/regress.sh --only <case-or-group> -j 2` compares selected outputs in `out/regress/new`.
-`--texts` and `--renders` select headless and image cases; `zd_dump <Data> --check-render-sort tools/render_sort_golden.txt` (regress `render_sort`) compares the view lists' sort with the exe's own routines (`tools/render_sort_golden.py` makes the file under Unicorn), `zd_dump <Data> --check-view-pointer` (regress `view_pointer`) the IO pointer against the game viewport in letterboxed windows; `ZD_BIN=<build-dir>` chooses another build.
+`--texts` and `--renders` select headless and image cases; `zd_dump <Data> --check-render-sort tools/render_sort_golden.txt` (regress `render_sort`) compares the view lists' sort with the exe's own routines (`tools/render_sort_golden.py` makes the file under Unicorn), `zd_dump <Data> --check-sector-items tools/sector_items_golden.txt` (regress `sector_items`) a sector's item array (`K3D/SectorItems.h`: the add, removal and repositioning of the visibility manager's sectors) with the exe's own, made under Unicorn by `tools/sector_items_golden.py`, `zd_dump <Data> --check-view-pointer` (regress `view_pointer`) the IO pointer against the game viewport in letterboxed windows; `ZD_BIN=<build-dir>` chooses another build.
 The current case lists contain 225 renders and 457 headless checks. Inspect the script for current names,
 rather than relying on a copied inventory. Text must match; renders allow at most
 `ZD_REGRESS_PIXELS` pixels (default 300) to differ by more than two channel values.

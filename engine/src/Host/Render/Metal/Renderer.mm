@@ -1314,10 +1314,10 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> commandBuffer, co
             items[at->second].push_back(i);
         }
 
-        // The items in the view's collection order (see the transparency list, Forward.mm)
-        static const bool engineOrder = Gear::switchGet("ZD_LIST_COLLECTION_ORDER") &&
-                                        std::strchr(Gear::switchGet("ZD_LIST_COLLECTION_ORDER"), 'e');
-        if (!engineOrder) {
+        // The items in the view's collection order (see the transparency list, Forward.mm): off by default
+        static const bool sectorOrder = Gear::switchGet("ZD_LIST_COLLECTION_ORDER") &&
+                                        std::strchr(Gear::switchGet("ZD_LIST_COLLECTION_ORDER"), 's');
+        if (sectorOrder) {
             std::vector<u64> ranks(items.size(), LyN::K3D::kNoCollectionRank);
             for (size_t group = 0; group < items.size(); group++) {
                 const GEntry& firstEntry = gEntries[items[group].front()];
