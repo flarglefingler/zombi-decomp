@@ -126,7 +126,7 @@ The layer: `Gear::logCoded(tag, severity, code, fmt, ...)` writes `[Tag]SEV####:
 
 ### 6.2 Our lines (the 9xxx range)
 
-115 call sites (the 114 load and runtime warnings of section 9 of [target-structure.md](target-structure.md) and the Pilot hinge frame, which a check script counts) in 18 tags, 106 distinct codes. A key is `$k%08X` followed by its name in brackets where there is one; the exception text stays at the end. Two lines changed their severity on purpose: `[Script]ERR9001` (a script stopped at a word: was a warning) and `[WORld]ERR9003` (a world group not in any archive: was a warning). `[Pilot]WAR9018` is the one "isn't transcribed" note kept, because `tools/check_sound_navlinks.py` counts it. A line written once per call has the same code at every site that means the same thing (`[WORld]WAR9002` "object" at six sites).
+116 call sites (the 114 load and runtime warnings of section 9 of [target-structure.md](target-structure.md) the Pilot hinge frame, which a check script counts, and the function-table check of wave 8c) in 18 tags, 107 distinct codes. A key is `$k%08X` followed by its name in brackets where there is one; the exception text stays at the end. Two lines changed their severity on purpose: `[Script]ERR9001` (a script stopped at a word: was a warning) and `[WORld]ERR9003` (a world group not in any archive: was a warning). `[Pilot]WAR9018` is the one "isn't transcribed" note kept, because `tools/check_sound_navlinks.py` counts it. A line written once per call has the same code at every site that means the same thing (`[WORld]WAR9002` "object" at six sites).
 
 | tag | sev | code | text | site | source |
 |---|---|---|---|---|---|
@@ -189,6 +189,7 @@ The layer: `Gear::logCoded(tag, severity, code, fmt, ...)` writes `[Tag]SEV####:
 | `AI` | WAR | 9003 | `curve $k%08X (%s): %s` | `LyN/AiNative/UniverseConfig.cpp` | ours |
 | `AI` | WAR | 9004 | `reflection: %s: %s` | `LyN/AiNative/UniverseConfig.cpp` | ours |
 | `AI` | WAR | 9005 | `reflection: no %s for %s` | `LyN/AiNative/UniverseConfig.cpp` | ours |
+| `AI` | WAR | 9006 | `AIFunctionsMapping.txt: %s is index %d in the file, %d in the table` | `LyN/AiNative/Engine.cpp` | ours |
 | `COB` | WAR | 9001 | `game materials $k%08X (%s): %s` | `LyN/CollisionObject/COB.cpp` | ours |
 | `COB` | WAR | 9002 | `collision mesh $k%08X (%s): %s` | `LyN/CollisionObject/COB.cpp` | ours |
 | `COB` | WAR | 9003 | `collision object $k%08X (%s) of $k%08X (%s): %s` | `LyN/CollisionObject/COB.cpp` | ours |

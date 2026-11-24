@@ -9,6 +9,9 @@
 //   ZOMBI --list-switches
 //       the table of the ZD_* environment variables (Gear/Logging/DebugSwitchTable.cpp), then exit
 //
+// The exe's own launch options (`/Region:JP`, `/maxdtframes:30`, `/RagdollMaxCount:2`...: Host/App/ExeOptions.h) may stand
+// among the arguments of every mode; they are taken out of the command line before the rest reads it.
+//
 // Without a Data folder on the command line, both look for one (App/DataFolder.h); only the
 // plain boot ever opens a picker.
 
@@ -18,6 +21,7 @@
 #include <vector>
 
 #include "App/DataFolder.h"
+#include "App/ExeOptions.h"
 #include "App/Viewer.h"
 #include "Gear/Logging/DebugSwitches.h"
 #include "Gear/Logging/FatalBox.h"
@@ -48,6 +52,7 @@ int runHeadless(int argc, char** argv) {
 
     const std::string dataFolder = Host::App::findDataFolder(given, Host::App::DataPrompt::never);
     if (dataFolder.empty()) return 2;
+    Host::App::verifyInstallFiles(dataFolder);
 
     std::vector<std::string> arguments{argv[0], dataFolder};
     arguments.insert(arguments.end(), options.begin(), options.end());
@@ -66,6 +71,13 @@ int runHeadless(int argc, char** argv) {
 }  // namespace
 
 int main(int argc, char** argv) {
+    // The exe's own options (0x5FEA10) come out of the arguments first: the modes below see only their own
+    std::vector<char*> arguments;
+    Host::App::exeOptionsFromCommandLine(argc, argv, arguments);
+    argc = int(arguments.size());
+    arguments.push_back(nullptr);
+    argv = arguments.data();
+
     for (int i = 1; i < argc; i++) {
         if (!std::strcmp(argv[i], "--list-switches")) {
             Gear::debugSwitchesPrint(stdout);
@@ -97,6 +109,15 @@ int main(int argc, char** argv) {
     if (windowed) {
         Gear::setFatalBox(&Host::Platform::fatalBox);
         Gear::installWindowedFatalHandler();
+
+        // The exe's options this port accepts and does not act on (docs/formats/engine_options.md): said once, and only when
+        // one was given
+        std::string ignored;
+        for (const std::string& name : Host::App::ignoredOptions(Host::App::exeOptions())) {
+            ignored += (ignored.empty() ? "" : ", ") + name;
+        }
+
+        if (!ignored.empty()) LOG_INFO("exe options accepted and not acted on in this port: %s", ignored.c_str());
     }
 
     // The window's title is the game's name alone; the version is in Info.plist and the console's overlay

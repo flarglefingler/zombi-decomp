@@ -502,6 +502,26 @@ def main():
     ]
     for idx, *_ in sorted(ENTRIES, key=lambda e: e[0]):
         lines.append('static_assert(offsetof(AIFunctionTable, %s) == %d * sizeof(void*));' % (abi[idx]['name'], idx))
+    # The members' names and indices, which the engine checks AIFunctionsMapping.txt against at the start
+    # (LyN/AiNative/Engine.cpp, Engine::verifyFunctionsMapping)
+    lines += [
+        '',
+        "// The members' names at their indices, in index order: what the engine compares AIFunctionsMapping.txt with at the",
+        '// start (LyN/AiNative/Engine.cpp, Engine::verifyFunctionsMapping).',
+        'struct FunctionIndex {',
+        '    const char* name;',
+        '    int index;',
+        '};',
+        '',
+        'inline constexpr FunctionIndex kFunctionIndices[] = {',
+    ]
+    for idx, *_ in sorted(ENTRIES, key=lambda e: e[0]):
+        lines.append('    {"%s", %d},' % (abi[idx]['name'], idx))
+    lines += [
+        '};',
+        '',
+        'inline constexpr size_t kFunctionIndexCount = sizeof(kFunctionIndices) / sizeof(kFunctionIndices[0]);',
+    ]
     lines += ['', '}  // namespace ai', '']
     OUT.write_text('\n'.join(lines))
 

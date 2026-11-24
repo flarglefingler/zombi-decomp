@@ -59,9 +59,9 @@ Universe::Universe(const reflx::View& values) {
     }
 
     // +0x1139 (0x1018F507): bootEnvironment::Interface vt+0x18 == 2; on PC the territory is -1 (read
-    // as 1), so japanVersion_ stays false, unless the exe's /Region:JP sets it to 2 (0x5FEA10 -> vt+0x14):
-    // ZD_REGION=JP
-    japanVersion_ = Gear::debugRegion() == kTerritoryJapan;
+    // as 1), so japanVersion_ stays false, unless the exe's /Region:JP sets it to 2 (0x5FEA10 -> 0x607F40 -> vt+0x14):
+    // /Region:JP on the command line, or ZD_REGION=JP (Host/App/ExeOptions.h)
+    japanVersion_ = g_bootEnvironment_Interface && g_bootEnvironment_Interface->territory() == kTerritoryJapan;
     gameFlow_ = std::make_unique<GameFlow>();  // +0x10CC, 0x1019B040 (0x128 bytes)
 }
 

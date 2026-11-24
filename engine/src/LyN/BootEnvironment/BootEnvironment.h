@@ -28,12 +28,18 @@ public:
     // player (+0xC) or its table's current entry is the handoff (0xBC1ED0: type 4)
     bool sequenceReady() const override;
 
+    // vt+0x14 and vt+0x18: the territory the boot's /Region: option gave (0x607F40 sets it when the option was given),
+    // -1 for none. The PC build runs with none (the exe never receives an option, docs/formats/engine_options.md)
+    void territorySet(i32 territory) override { territory_ = territory; }
+    i32 territory() const override { return territory_; }
+
     // The BootSequence: the viewer's retail boot sets it; none for a boot without the logos
     // (the headless mode, a given state)
     void sequenceSet(const BootSequence* sequence) { sequence_ = sequence; }
 
 private:
     const BootSequence* sequence_ = nullptr;
+    i32 territory_ = -1;
 };
 
 }  // namespace LyN::BootEnvironment

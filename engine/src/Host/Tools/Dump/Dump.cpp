@@ -21,6 +21,12 @@
 // The assert layer (Gear/Logging/Assert.h, Sink.h, FatalBox.h) and the start-up box texts (Host/App/StartupError.h): the
 // exe's assert text, the dispatcher's handler rules, the sink list, a failed assert's end in a child process, the
 // windowed uncaught exception's box; the log layer's own check is --check-log-format.
+// zd_dump <Data dir> --check-exe-options
+// The exe's option parser (Host/App/ExeOptions.h, 0x5FEA10) over the options of its table, the quirks of its prefix
+// matching and the aliases (ZD_REGION, ZD_EXE_FLAGS, ZD_NO_SOUND); needs no game data.
+// zd_dump <Data dir> --check-functions-mapping
+// AIFunctionsMapping.txt against the compiled AI function table (LyN/AiNative/Engine.h, verifyFunctionsMapping, 0x6DB3D0):
+// the [AI]WAR9006 line, the reader's rules, and the install's own file when there is one beside the Data folder.
 // zd_dump <Data dir> --check-view-pointer
 // A cursor on the game's viewport rows in letterboxed windows reads as that row through the IO pointer.
 // zd_dump <Data dir> --check-lights
@@ -80,6 +86,8 @@
 #include "Gear/Logging/DebugSwitches.h"
 #include "Gear/Logging/Log.h"
 #include "AssertCheck.h"
+#include "ExeOptionsCheck.h"
+#include "FunctionsMappingCheck.h"
 #include "K3D/LightModifier.h"
 #include "K3D/Lights.h"
 #include "K3D/Material.h"
@@ -922,6 +930,9 @@ int main(int argc, char** argv) {
     if (std::strcmp(argv[kOptionIndex], "--check-item-spans") == 0) return Host::Tools::itemSpansCheck(library);
     if (std::strcmp(argv[kOptionIndex], "--check-log-format") == 0) return Host::Tools::logFormatCheck();
     if (std::strcmp(argv[kOptionIndex], "--check-assert") == 0) return Host::Tools::assertCheck();
+    if (std::strcmp(argv[kOptionIndex], "--check-exe-options") == 0) return Host::Tools::exeOptionsCheck();
+    if (std::strcmp(argv[kOptionIndex], "--check-functions-mapping") == 0)
+        return Host::Tools::functionsMappingCheck(argv[1]);
     if (std::strcmp(argv[kOptionIndex], "--check-save-stream") == 0) return Host::Tools::saveStreamCheck();
     if (std::strcmp(argv[kOptionIndex], "--check-view-pointer") == 0) return Host::Tools::viewPointerCheck();
     if (std::strcmp(argv[kOptionIndex], "--check-render-sort") == 0 && argc > kOperandIndex)

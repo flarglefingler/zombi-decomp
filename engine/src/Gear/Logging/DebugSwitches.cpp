@@ -4,23 +4,17 @@
 #include <cctype>
 #include <cstdlib>
 #include <cstring>
-#include <map>
 
 // DebugSwitches: the parsing behind the declared ZD_* switches. It reads ZD_DEBUG (the developer features and their
-// words), ZD_DEBUG_MENU, ZD_MAP_LAUNCHER, ZD_CHEATS, ZD_DEBUG_DISPLAYS, ZD_REGION and ZD_EXE_FLAGS once, at the first
-// ask, and answers the feature, word, region and exe-flag questions of DebugSwitches.h; it also looks a name up in
-// the table (DebugSwitchTable.cpp), prints it for `ZOMBI --list-switches` and builds the window's startup line.
+// words), ZD_DEBUG_MENU, ZD_MAP_LAUNCHER, ZD_CHEATS and ZD_DEBUG_DISPLAYS once, at the first ask, and answers the
+// feature and word questions of DebugSwitches.h; it also looks a name up in the table (DebugSwitchTable.cpp), prints it
+// for `ZOMBI --list-switches` and builds the window's startup line. The exe's own options (ZD_REGION, ZD_EXE_FLAGS and
+// the command line's /Region:, /maxdtframes:...) are Host/App/ExeOptions.h's.
 // Was: debug_switches.cpp (its table is DebugSwitchTable.cpp now). Specified by docs/debug_features.md.
 
 namespace Gear {
 
 namespace {
-
-// The exe's /Region: values (DAT_00D326E4, set at 0x005FEA10)
-constexpr i32 kRegionEurope = 0x70;
-constexpr i32 kRegionUnitedStates = 1;
-constexpr i32 kRegionJapan = 2;
-constexpr i32 kRegionGermany = 0x40;
 
 // How many developer features ZD_DEBUG knows (menu, launcher, cheats, displays: DebugFeature)
 constexpr size_t kFeatureCount = 4;
@@ -62,8 +56,6 @@ bool truthy(const char* value) {
 struct Switches {
     bool on[kFeatureCount] = {};
     std::vector<std::string> cheats, displays;
-    i32 region = -1;
-    std::map<std::string, i32> exeFlags;
 };
 
 const char* const kNames[] = {"menu", "launcher", "cheats", "displays"};
@@ -111,31 +103,6 @@ const Switches& switches() {
         if (displaysOn) result.displays.push_back("all");
         if (result.cheats.size() == 1 && result.cheats[0] == "1") result.cheats = {"all"};
         if (result.displays.size() == 1 && result.displays[0] == "1") result.displays = {"all"};
-
-        if (const char* region = switchGet("ZD_REGION")) {
-            const std::string regionName = lower(region);
-
-            // DAT_00D326E4 as /Region: sets it (0x005FEA10): EU 0x70, US 1, JP 2, GER 0x40
-            if (regionName == "eu")
-                result.region = kRegionEurope;
-            else if (regionName == "us")
-                result.region = kRegionUnitedStates;
-            else if (regionName == "jp")
-                result.region = kRegionJapan;
-            else if (regionName == "ger")
-                result.region = kRegionGermany;
-        }
-
-        // The exe's own command-line switches, "/name" or "/name:n"
-        for (const std::string& word : split(switchGet("ZD_EXE_FLAGS"), " ,;")) {
-            std::string flag = word[0] == '/' ? word.substr(1) : word;
-            const size_t colon = flag.find(':');
-            const std::string name = flag.substr(0, colon);
-            i32 value = -1;
-
-            if (colon != std::string::npos) value = std::atoi(flag.c_str() + colon + 1);
-            result.exeFlags[name] = value;
-        }
 
         return result;
     }();
@@ -189,13 +156,6 @@ i32 debugWordValue(const std::vector<std::string>& words, const char* name) {
     return -1;
 }
 
-i32 debugRegion() { return switches().region; }
-
-i32 debugExeFlag(const char* name) {
-    const auto found = switches().exeFlags.find(lower(name));
-    return found == switches().exeFlags.end() ? -2 : found->second;
-}
-
 std::string debugStartupLine() {
     std::string line;
     const auto add = [&](const std::string& part) { line += (line.empty() ? "" : "; ") + part; };
@@ -227,11 +187,6 @@ std::string debugStartupLine() {
         else
             add("displays ON from the start: " + join(debugDisplayWords()));
     }
-
-    if (debugRegion() != -1) add("ZD_REGION set (the exe's /Region:)");
-
-    for (const auto& [name, value] : switches().exeFlags)
-        add("exe switch /" + name + (value >= 0 ? ":" + std::to_string(value) : std::string()));
 
     return line.empty() ? std::string() : "ZD_DEBUG: " + line;
 }

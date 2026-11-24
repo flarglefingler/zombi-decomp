@@ -12,6 +12,7 @@
 #include <filesystem>
 #include <fstream>
 
+#include "AiNative/Engine.h"
 #include "Platform/Platform.h"
 #include "Gear/Logging/Log.h"
 #include "Gear/Logging/DebugSwitches.h"
@@ -28,6 +29,9 @@ constexpr const char* kRememberedFile = "data_folder.txt";
 
 // The extension of the game's archives (big::Library reads every file with it)
 constexpr const char* kArchiveExtension = ".bfz";
+
+// The file the exe reads from its install folder, beside Data (0x61E5F0)
+constexpr const char* kFunctionsMappingFile = "AIFunctionsMapping.txt";
 
 // The user's config folder:
 // ZD_CONFIG_DIR, else the OS's folder for the game's files (Platform::userDataDir; on macOS
@@ -117,6 +121,14 @@ std::string findDataFolder(const std::string& given, DataPrompt prompt) {
     LOG_ERROR("no game Data folder: pass --data <folder> (the game's Data folder, with the .bfz archives), "
               "clone it into ZOMBI.app with `ninja zombi_data`, or put it next to ZOMBI.app as Data");
     return "";
+}
+
+void verifyInstallFiles(const std::string& dataFolder) {
+    // The install folder is the Data folder's parent (a trailing slash on the given path is not a folder name)
+    std::filesystem::path data(dataFolder);
+    if (!data.has_filename()) data = data.parent_path();
+
+    LyN::AiNative::Engine::verifyFunctionsMapping((data.parent_path() / kFunctionsMappingFile).string());
 }
 
 }  // namespace Host::App
