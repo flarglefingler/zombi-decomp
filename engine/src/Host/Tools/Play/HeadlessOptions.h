@@ -71,6 +71,7 @@ struct HeadlessOptions {
     bool soundFilters = false;  // --sound-filters
     bool soundMute = false;  // --sound-mute
     bool soundBuses = false;  // --sound-buses: compare the live SFX and voice routes
+    bool soundAux = false;  // --sound-aux: the aux slots' effects and the aux sends of the live voices
 
     // --sound-mix: the buses the dialogue ducking (SMX_DIALOG_Ducking) lowers, and its trigger
     bool soundMix = false;

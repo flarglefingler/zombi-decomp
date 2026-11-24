@@ -217,6 +217,26 @@ void HeadlessRun::soundFrameLogs(u32 frame, bool rows) {
                         sound->streamCount());
         }
 
+        if (soundAux && rows && frame % u32(std::max(every, 1)) == 0) {
+            // The aux slots' effects (the room's reverb on slot 0, the echo on slot 1: wet is the aux voice's linear
+            // volume) and, for each live voice that sends to one, its sends (linear, before the voice's level)
+            const auto aux = sound->auxState();
+            std::printf("%6u %7.3f sound aux reverb %s wet %.4f decay %.2f s, echo %s wet %.4f\n", frame, frame * dt,
+                        aux.reverbOn ? "on" : "off", double(aux.reverbWet), double(aux.reverbDecaySeconds),
+                        aux.echoOn ? "on" : "off", double(aux.echoWet));
+
+            for (const LyN::Sound::System::InstanceId id : sound->liveInstances()) {
+                for (const auto& voiceInfo : sound->voices(id)) {
+                    if (voiceInfo.snapshot || (voiceInfo.wetSend <= 0 && voiceInfo.echoSend <= 0)) continue;
+
+                    std::printf("%6u %7.3f sound aux send %s bus %u %s reverb %.4f echo %.4f\n", frame, frame * dt,
+                                library_->nameOf(voiceInfo.setKey).c_str(), voiceInfo.bus,
+                                sound->positionOf(id) ? "3D" : "2D", double(voiceInfo.wetSend),
+                                double(voiceInfo.echoSend));
+                }
+            }
+        }
+
         if (soundMix && rows && frame % u32(std::max(every, 1)) == 0) {
             std::printf(
                 "%6u %7.3f sound mix music %d ambience %d zombies %d gpe %d weapons %d pc %d dialogue-group %d\n",

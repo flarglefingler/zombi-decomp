@@ -409,6 +409,16 @@ public:
 
     size_t instanceCount() const { return instances_.size(); }
 
+    // Tools: the aux slots as the last update left them (the room reverb on slot 0, the echo on slot 1)
+    struct AuxState {
+        bool reverbOn = false;
+        f32 reverbWet = 0;  // the aux voice's volume (linear)
+        f32 reverbDecaySeconds = 0;
+        bool echoOn = false;
+        f32 echoWet = 0;
+    };
+    AuxState auxState() const;
+
     // Tools: the live instances held by the world's pause (a level's flag in their pause flags)
     size_t heldCount() const;
     size_t voiceCount() const { return mixer_.voiceCount(); }
@@ -659,6 +669,7 @@ private:
     MixFiles mixFiles_;  // the per-file levels and the excluded files of this frame
     GroupInserts groupInserts_;  // the pan bounds (type 0) and 3D volume scale (type 2) inserts of this frame
     AuxBus reverbBus_{kSystemReverbAuxSlot};  // aux slot 0: the room reverb
+    ReverbSettings lastReverb_;  // what the last update gave the mixer (tools: auxState)
     AuxBus echoBus_{kSystemEchoAuxSlot};  // aux slot 1: the echo
 
     struct ActiveBusLowpass {

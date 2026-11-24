@@ -228,6 +228,12 @@ Millibel System::busOffset(u32 group) const {
     return offsetIt == busOffsets_.end() ? 0 : clampMb(offsetIt->second);
 }
 
+System::AuxState System::auxState() const {
+    const EchoSettings echo = echoBus_.echo();
+
+    return {lastReverb_.enabled, lastReverb_.wetGain, lastReverb_.decaySec, echo.enabled, echo.wetGain};
+}
+
 Millibel System::busLevel(u32 group) const {
     i64 sum = 0;
     u32 id = group;
@@ -626,7 +632,8 @@ void System::update(f32 dt, f32 wallDt) {
 
     const auto auxCurve = [this](u32 key) { return key ? curve(key) : nullptr; };
 
-    mixer_.setReverb(reverbBus_.update(dt, sceneMix_, auxCurve));
+    lastReverb_ = reverbBus_.update(dt, sceneMix_, auxCurve);
+    mixer_.setReverb(lastReverb_);
     echoBus_.update(dt, sceneMix_, auxCurve);
     mixer_.setEcho(echoBus_.echo());
 
