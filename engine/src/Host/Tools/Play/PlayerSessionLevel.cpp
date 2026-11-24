@@ -26,6 +26,7 @@
 #include "CollisionObject/COB.h"
 #include "Gear/Logging/DebugSwitches.h"
 #include "Gear/Logging/Log.h"
+#include "Gear/Logging/Trace.h"
 #include "Gear/Types.h"
 #include "K3D/WorldVisuals.h"
 #include "World/WorldGroup.h"
@@ -146,10 +147,11 @@ bool PlayerSession::levelPrepReady(u32 state) {
             preparedLevel_->state = state;
         }
 
-        if (Gear::switchGet("ZD_LOAD_PROFILE"))
-            LOG_INFO("ZD_LOAD_PROFILE %s: worker scene+collision %.1f ms, renderer warm %d",
-                     objects_.library().nameOf(state).c_str(), preparedLevel_->elapsedMs,
-                     int(bool(levelPrepared_) && bool(preparedLevel_->scene)));
+        if (Gear::traceOn(Gear::Channel::LoadProfile))
+            Gear::traceWrite(Gear::Channel::LoadProfile,
+                             "ZD_LOAD_PROFILE %s: worker scene+collision %.1f ms, renderer warm %d\n",
+                             objects_.library().nameOf(state).c_str(), preparedLevel_->elapsedMs,
+                             int(bool(levelPrepared_) && bool(preparedLevel_->scene)));
     }
 
     if (preparedLevel_->state != state) return false;
@@ -393,11 +395,12 @@ bool PlayerSession::levelSwap(u32 state) {
     keepNewest(levelScenes_);
     keepNewest(levelCollisions_);
 
-    if (Gear::switchGet("ZD_LOAD_PROFILE"))
-        LOG_INFO("ZD_LOAD_PROFILE %s: total %.1f ms; drop %.1f, scene %.1f, collision %.1f, nav %.1f, "
-                 "motion %.1f, objects %.1f, modifiers+callback %.1f",
-                 library.nameOf(state).c_str(), elapsedMs(), dropMs, sceneMs - dropMs, collisionMs - sceneMs,
-                 navMs - collisionMs, objectMs - navMs, motionMs - objectMs, elapsedMs() - motionMs);
+    if (Gear::traceOn(Gear::Channel::LoadProfile))
+        Gear::traceWrite(Gear::Channel::LoadProfile,
+                         "ZD_LOAD_PROFILE %s: total %.1f ms; drop %.1f, scene %.1f, collision %.1f, nav %.1f, "
+                         "motion %.1f, objects %.1f, modifiers+callback %.1f\n",
+                         library.nameOf(state).c_str(), elapsedMs(), dropMs, sceneMs - dropMs, collisionMs - sceneMs,
+                         navMs - collisionMs, objectMs - navMs, motionMs - objectMs, elapsedMs() - motionMs);
 
     return true;
 }
@@ -544,9 +547,11 @@ bool PlayerSession::levelSwapStep() {
             keepNewest(levelScenes_);
             keepNewest(levelCollisions_);
 
-            if (Gear::switchGet("ZD_LOAD_PROFILE"))
-                LOG_INFO("ZD_LOAD_PROFILE %s: commit %u slices, max init slice %.1f ms, host callback %.1f ms",
-                         library.nameOf(pending.state).c_str(), pending.steps + 1, pending.maxStepMs, callbackMs);
+            if (Gear::traceOn(Gear::Channel::LoadProfile))
+                Gear::traceWrite(
+                    Gear::Channel::LoadProfile,
+                    "ZD_LOAD_PROFILE %s: commit %u slices, max init slice %.1f ms, host callback %.1f ms\n",
+                    library.nameOf(pending.state).c_str(), pending.steps + 1, pending.maxStepMs, callbackMs);
 
             pendingSwap_.reset();
 
@@ -556,7 +561,9 @@ bool PlayerSession::levelSwapStep() {
         if (operation && profile) {
             const double ms =
                 std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - operationStart).count();
-            if (ms >= kSlowStepMs) LOG_INFO("ZD_LOAD_PROFILE slow %s %08X: %.1f ms", operation, key, ms);
+            if (ms >= kSlowStepMs)
+                Gear::traceWrite(Gear::Channel::LoadProfile, "ZD_LOAD_PROFILE slow %s %08X: %.1f ms\n", operation, key,
+                                 ms);
         }
     } while (withinBudget());
 

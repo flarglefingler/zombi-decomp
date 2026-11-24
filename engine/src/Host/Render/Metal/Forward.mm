@@ -12,6 +12,7 @@
 
 #include "K3D/WorldVisuals.h"
 #include "Gear/Logging/DebugSwitches.h"
+#include "Gear/Logging/Trace.h"
 
 namespace Host::Render {
 
@@ -358,11 +359,11 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> commandBuffer, const Fra
         }
 
         if (Gear::switchGet("ZD_LOG_FORWARD")) {
-            LOG_INFO("forward sort: %zu items to 0x4A6BA0 (%zu draw nothing), %s", keys.size(),
-                     keys.size() - items.size(),
-                     keys.size() < 2    ? "no sort"
-                     : keys.size() < 60 ? "exchange sort"
-                                        : "radix sort");
+            Gear::traceWrite(Gear::Channel::ForwardList, "forward sort: %zu items to 0x4A6BA0 (%zu draw nothing), %s\n",
+                             keys.size(), keys.size() - items.size(),
+                             keys.size() < 2    ? "no sort"
+                             : keys.size() < 60 ? "exchange sort"
+                                                : "radix sort");
         }
 
         std::vector<Entry> sorted;
@@ -391,7 +392,9 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> commandBuffer, const Fra
     if (entries.empty() && !shaftsThisFrame) return;
     static const bool logForward = Gear::switchGet("ZD_LOG_FORWARD") != nullptr;
     if (logForward) {  // the sorted transparency list, in draw order (diagnostic)
-        LOG_INFO("forward list: %zu entries, in draw order (zList, view depth of the bounding centre)", entries.size());
+        Gear::traceWrite(Gear::Channel::ForwardList,
+                         "forward list: %zu entries, in draw order (zList, view depth of the bounding centre)\n",
+                         entries.size());
         auto nameOf = [this](u32 key) { return library ? library->nameOf(key) : std::string(); };
         for (const Entry& entry : entries) {
             std::string what;
@@ -413,8 +416,9 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> commandBuffer, const Fra
                 what = "GPU sprites";
             }
 
-            LOG_INFO("  z%u depth %8.2f key %08X item %llx.%u  %s", unsigned(entry.zList), entry.depth, entry.key,
-                     (unsigned long long)entry.group, entry.sub, what.c_str());
+            Gear::traceWrite(Gear::Channel::ForwardList, "  z%u depth %8.2f key %08X item %llx.%u  %s\n",
+                             unsigned(entry.zList), entry.depth, entry.key, (unsigned long long)entry.group, entry.sub,
+                             what.c_str());
         }
     }
 

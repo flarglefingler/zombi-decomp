@@ -88,6 +88,7 @@
 #include "Navigation/Implementation.h"
 #include "Gear/Logging/DebugSwitches.h"
 #include "Gear/Logging/Log.h"
+#include "Gear/Logging/Trace.h"
 #include "Gear/Perf.h"
 #include "DebugFeatures/DebugFeatures.h"  // the retail game's own developer features (ZD_DEBUG)
 #include "Overlay/StatusOverlay.h"  // ZD_OVERLAY: build, frame rate, level and player text over the frame
@@ -341,7 +342,8 @@ std::unique_ptr<LyN::FIRe::Player> makeFirePlayer(const LyN::BigFile::Library& l
         }
 
         if (const char* set = Gear::switchGet("ZD_FIRE_SET")) LyN::FIRe::applyElementSettings(player->root(), set);
-        LOG_INFO("ZD_FIRE: %s (%08X), frame %u", library.nameOf(key).c_str(), key, frame);
+        Gear::traceWrite(Gear::Channel::FireMovie, "ZD_FIRE: %s (%08X), frame %u\n", library.nameOf(key).c_str(), key,
+                         frame);
         return player;
     } catch (const std::exception& error) {
         LOG_ERROR("ZD_FIRE=%s: %s", spec.c_str(), error.what());
@@ -1731,7 +1733,8 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
 
                 for (bool ok = path->pointFirst(&point); ok; ok = path->pointNext(&point))
                     pathPoints.push_back(point.pos);
-                LOG_INFO("ZD_NAV_PATH: code %d, %zu points, %.3f m", code, pathPoints.size(), path->lengthGet());
+                Gear::traceWrite(Gear::Channel::NavPath, "ZD_NAV_PATH: code %d, %zu points, %.3f m\n", code,
+                                 pathPoints.size(), path->lengthGet());
                 path->release();
             } else {
                 LOG_WARN("ZD_NAV_PATH: x,y,z:x,y,z");

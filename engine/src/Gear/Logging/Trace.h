@@ -52,6 +52,35 @@ enum class Channel : u8 {
     NanTrace,        // ZD_NAN_TRACE (nanTraceReport, Log.h)
     DebugFeatures,   // ZD_DEBUG (the line the window prints at the start; four other switches turn a feature on)
     AudioStats,      // ZD_AUDIO_STATS (LyN/Sound/SLib/Mixer/Mixer.cpp)
+    // The diagnostics a switch turned on with a plain Info line (wave 8b-2): a windowed run's console leaves the plain
+    // Info lines out, a channel is written whenever its switch asks. The text of each is what the Info line wrote.
+    LoadProfile,  // ZD_LOAD_PROFILE: the level preparation, commit and renderer sweep timings (Host/Tools/Play, Host/Render/Metal)
+    ViewSettings,  // ZD_LOG_VIEW: the combined view settings every frame (Host/Render/Metal/ViewSettings.mm, PostProcessing.mm)
+    Sectors,  // ZD_LOG_SECTORS: the camera's sectors, the lights and shadow maps they leave out
+    Items,  // ZD_LOG_ITEMS: the run-time items (the value filters by object name)
+    ForwardList,  // ZD_LOG_FORWARD: the forward pass's draw list and the sort selector's count
+    ForwardFull,  // ZD_LOG_FORWARD_FULL: the lights that overflow a forward draw's slots
+    LightKinds,  // ZD_LOG_LIGHT_KINDS: the .lig +0x91 of the level's lights
+    Trails,  // ZD_LOG_TRAILS: the run-time trails
+    GpuSprites,  // ZD_LOG_GPU_SPRITES: the GPU sprite batches
+    FlareVolumes,  // ZD_LOG_FLARE_VOLUMES: a flare its oriented volume and the world box decide differently
+    Flares,  // ZD_LOG_FLARES: each flare's visibility after the last frame
+    Hidden,  // ZD_LOG_HIDDEN: the objects whose hidden visuals change (the value is the name filter)
+    Sky,  // ZD_LOG_SKY: the sky's flags as each view sets them
+    SunCull,  // ZD_LOG_SUN_CULL: the sun cascades' culling thresholds
+    FireDisplay,  // ZD_LOG_FIRE_DISPLAY: the FIRe display size the renderer fits the stage to
+    Lods,  // ZD_LIST_LODS: every LOD set's instance and the levels the last frame drew
+    ShadowCasters,  // ZD_LIST_SHADOW_CASTERS: the forward and SplashRabbids casters in each spot's frustum
+    Pick,  // ZD_PICK: every draw at one pixel of the last frame
+    ShowCollision,  // ZD_SHOW_COLLISION: the line the collision view prints when it is built
+    ShowNavMesh,  // ZD_SHOW_NAVMESH: the line the navmesh view prints when it is built
+    EnvDump,  // ZD_ENV_DUMP: where each environment light's capture was written
+    ShadowDump,  // ZD_SHADOW_DUMP: where each spot shadow map was written
+    GpuProfile,  // ZD_PROFILE: the passes' GPU times, a table every 120 frames
+    PadLog,  // ZD_PAD_LOG: the gamepads' events
+    Find,  // ZD_FIND: how an object whose name has the text was placed (the value is the text)
+    FireMovie,  // ZD_FIRE: the line for the FIRe movie drawn over the scene (the value names it)
+    NavPath,  // ZD_NAV_PATH: the path asked of navigation::Interface (the value is the request)
     Count
 };
 

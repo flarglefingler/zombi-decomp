@@ -14,6 +14,7 @@
 #include <cstring>
 
 #include "Gear/Logging/DebugSwitches.h"
+#include "Gear/Logging/Trace.h"
 #include "Render/Metal/Device.h"
 #include "Render/Metal/RendererImpl.h"
 
@@ -495,9 +496,9 @@ void Renderer::Impl::renderShadowMaps(id<MTLCommandBuffer> commandBuffer, FrameS
             for (const DrawItem& item : shadowSolid) count(item);
             for (const DrawItem& item : shadowMasked) count(item);
             for (const SfxCaster& caster : shadowSfx) count(caster.item);
-            LOG_INFO("shadow map of %s: %s; %zu of %zu casters",
-                     job.light < lightObjects.size() ? library->nameOf(lightObjects[job.light]).c_str() : "?",
-                     sectorSystem->describe(job.sectors).c_str(), keptCount, totalCount);
+            Gear::traceWrite(Gear::Channel::Sectors, "shadow map of %s: %s; %zu of %zu casters\n",
+                             job.light < lightObjects.size() ? library->nameOf(lightObjects[job.light]).c_str() : "?",
+                             sectorSystem->describe(job.sectors).c_str(), keptCount, totalCount);
         }
 
         MTLRenderPassDescriptor* pass = [MTLRenderPassDescriptor renderPassDescriptor];
@@ -542,11 +543,11 @@ void Renderer::Impl::renderShadowMaps(id<MTLCommandBuffer> commandBuffer, FrameS
         // the camera with their sphere inside the volume it's seen through, the map's frustum)
         auto logCaster = [&](const DrawItem& item, bool kept, const char* how) {
             if (debug.logItems.empty() || !logItem(item.objectKey)) return;
-            LOG_INFO("shadow map of %s (%u texels): item %s part %td (%s) %s",
-                     library && job.light < lightObjects.size() ? library->nameOf(lightObjects[job.light]).c_str()
-                                                                : "?",
-                     job.resolution, library ? library->nameOf(item.objectKey).c_str() : "?",
-                     item.part - item.mesh->parts.data(), how, kept ? "drawn" : "culled");
+            Gear::traceWrite(
+                Gear::Channel::Items, "shadow map of %s (%u texels): item %s part %td (%s) %s\n",
+                library && job.light < lightObjects.size() ? library->nameOf(lightObjects[job.light]).c_str() : "?",
+                job.resolution, library ? library->nameOf(item.objectKey).c_str() : "?",
+                item.part - item.mesh->parts.data(), how, kept ? "drawn" : "culled");
         };
 
         for (const DrawItem& item : itemShadowSolid) {
@@ -772,9 +773,10 @@ void Renderer::Impl::setupSunShadow(const Camera& camera, f32 aspect) {
         cascade.texOffset[0] = (atlasWidth * 0.5f + 0.0f) * inverseWidth;
         cascade.texOffset[1] = (atlasWidth * 0.5f + f32(cascade.viewportY)) * inverseHeight;
         cascade.sizeThreshold = (splits[i + 1] - splits[i]) * light.sunThresholdFarCulling * maxDistance;
-        if (Gear::switchGet("ZD_LOG_SUN_CULL"))
-            LOG_INFO("sun cascade %u: casters under view distance %.2f left out (f_ThresholdFarCulling %.3f)", i,
-                     cascade.sizeThreshold / objectDistanceScale, light.sunThresholdFarCulling);
+        if (Gear::traceOn(Gear::Channel::SunCull))
+            Gear::traceWrite(Gear::Channel::SunCull,
+                             "sun cascade %u: casters under view distance %.2f left out (f_ThresholdFarCulling %.3f)\n",
+                             i, cascade.sizeThreshold / objectDistanceScale, light.sunThresholdFarCulling);
         cascade.view = view;
 
         // The slice's eight corners in the light's view: its near quad, then its far one

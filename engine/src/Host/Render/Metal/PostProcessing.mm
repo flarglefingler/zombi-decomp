@@ -9,6 +9,7 @@
 #include "Render/Metal/RendererImpl.h"
 
 #include "Gear/Logging/DebugSwitches.h"
+#include "Gear/Logging/Trace.h"
 #include "Gear/Math/Random.h"
 
 namespace Host::Render {
@@ -580,10 +581,11 @@ bool Renderer::Impl::encodePostProcessMask(id<MTLCommandBuffer> commandBuffer, F
         }
     }
 
-    if (Gear::switchGet("ZD_LOG_VIEW"))
-        LOG_INFO(
+    if (Gear::traceOn(Gear::Channel::ViewSettings))
+        Gear::traceWrite(
+            Gear::Channel::ViewSettings,
             "post-process mask: %zu items, view bits %02X, defaults remap %.2f box blur %.2f fullscreen %.2f (flags %u), "
-            "effects read it %04X, left out %04X",
+            "effects read it %04X, left out %04X\n",
             items.size(), bits, viewSettings.remapMaskDefault, viewSettings.boxBlurMaskDefault,
             viewSettings.fullscreenMaskDefault, viewSettings.fullscreenFlags, effectsReadingMask, effectsLeftOut);
     if (effectsReadingMask == 0) return false;

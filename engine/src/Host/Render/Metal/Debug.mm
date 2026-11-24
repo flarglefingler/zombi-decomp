@@ -8,6 +8,7 @@
 // The printed lines are a contract: the check scripts match them character for character.
 // Specified by the comments of the functions below and RendererImpl.h (the switches' state).
 #include "Render/Metal/RendererImpl.h"
+#include "Gear/Logging/Trace.h"
 
 #include <cstdio>
 #include <mutex>
@@ -202,7 +203,7 @@ void Renderer::Impl::pick(const Camera& camera, u32 width, u32 height, u32 x, u3
     [commandBuffer commit];
     [commandBuffer waitUntilCompleted];
     const u32* hit = static_cast<const u32*>(hits.contents);
-    LOG_INFO("pick %u,%u:", x, y);
+    Gear::traceWrite(Gear::Channel::Pick, "pick %u,%u:\n", x, y);
 
     // Particle quads covering the pixel (on the CPU, without the depth test)
     if (particleWorld) {
@@ -261,10 +262,11 @@ void Renderer::Impl::pick(const Camera& camera, u32 width, u32 height, u32 x, u3
             }
 
             if (covering && library)
-                LOG_INFO("  particles              %-40s %-36s %u quads, orientation %u, zList %u",
-                         library->nameOf(batch.system->objectKey).c_str(),
-                         library->nameOf(batch.emitter->element.pamKey).c_str(), covering,
-                         batch.emitter->def->orientation, batch.system->zList);
+                Gear::traceWrite(Gear::Channel::Pick,
+                                 "  particles              %-40s %-36s %u quads, orientation %u, zList %u\n",
+                                 library->nameOf(batch.system->objectKey).c_str(),
+                                 library->nameOf(batch.emitter->element.pamKey).c_str(), covering,
+                                 batch.emitter->def->orientation, batch.system->zList);
         }
     }
 
@@ -293,11 +295,12 @@ void Renderer::Impl::pick(const Camera& camera, u32 width, u32 height, u32 x, u3
             what += Gear::format(" (precomputed group %u x%.2f)", unsigned(item.precompGroup), precompFactor(item));
         if (item.cull) what += item.cull == 1 ? ", back faces culled" : ", back faces culled (mirrored)";
         if (item.spotShadow) what += item.spotShadow == 1 ? ", spot shadows: depth batch" : ", spot shadows: material";
-        LOG_INFO("  %-22s %-40s %-36s layer %d, zList %u, %s, centre %.1f %.1f %.1f r %.1f%s", drawList[i].second,
-                 library ? library->nameOf(item.objectKey).c_str() : "",
-                 library ? library->nameOf(item.mtaKey).c_str() : "", item.layer, item.zList, what.c_str(),
-                 item.center.x, item.center.y, item.center.z, item.radius,
-                 (hit[i] & 1) ? "" : " (behind the depth, or moved by its vertex shader)");
+        Gear::traceWrite(Gear::Channel::Pick,
+                         "  %-22s %-40s %-36s layer %d, zList %u, %s, centre %.1f %.1f %.1f r %.1f%s\n",
+                         drawList[i].second, library ? library->nameOf(item.objectKey).c_str() : "",
+                         library ? library->nameOf(item.mtaKey).c_str() : "", item.layer, item.zList, what.c_str(),
+                         item.center.x, item.center.y, item.center.z, item.radius,
+                         (hit[i] & 1) ? "" : " (behind the depth, or moved by its vertex shader)");
     }
 }
 
@@ -387,8 +390,9 @@ bool Renderer::Impl::ensureCollision() {
         return false;
     }
 
-    LOG_INFO("renderer: ZD_SHOW_COLLISION=%u, %zu collision objects, %zu triangles, %u dynamic triangles",
-             debug.collision, collisionMeshes.size(), triangles, dynamicCollisionMesh.count / 3);
+    Gear::traceWrite(Gear::Channel::ShowCollision,
+                     "renderer: ZD_SHOW_COLLISION=%u, %zu collision objects, %zu triangles, %u dynamic triangles\n",
+                     debug.collision, collisionMeshes.size(), triangles, dynamicCollisionMesh.count / 3);
     return ready();
 }
 
@@ -523,8 +527,9 @@ bool Renderer::Impl::ensureNavMesh() {
 
     upload(vertices, &navMesh);
     upload(lines, &navPath);
-    LOG_INFO("renderer: ZD_SHOW_NAVMESH=%u, %zu meshes, %zu triangles, a path of %zu points", layer, meshCount,
-             triangles, path.size());
+    Gear::traceWrite(Gear::Channel::ShowNavMesh,
+                     "renderer: ZD_SHOW_NAVMESH=%u, %zu meshes, %zu triangles, a path of %zu points\n", layer,
+                     meshCount, triangles, path.size());
 
     return true;
 }
@@ -662,7 +667,8 @@ void Renderer::Impl::dumpEnvCaptures(const std::string& prefix) {
 
         const std::string path = prefix + std::to_string(light.light) + ".png";
         if (writePng(path, image.data(), size * kCubeFaceCount, size * kEnvCaptureLevelCount, true))
-            LOG_INFO("renderer: %s's capture in %s", light.name.c_str(), path.c_str());
+            Gear::traceWrite(Gear::Channel::EnvDump, "renderer: %s's capture in %s\n", light.name.c_str(),
+                             path.c_str());
     }
 }
 
@@ -719,8 +725,9 @@ void Renderer::Impl::dumpShadowMaps(const std::string& spec) {
 
         const std::string path = prefix + name + "_" + std::to_string(i) + ".png";
         if (writePng(path, image.data(), resolution, resolution, true))
-            LOG_INFO("renderer: %s's shadow map (%u texels, the light at %.2f %.2f %.2f) in %s", name.c_str(),
-                     resolution, job.position.x, job.position.y, job.position.z, path.c_str());
+            Gear::traceWrite(Gear::Channel::ShadowDump,
+                             "renderer: %s's shadow map (%u texels, the light at %.2f %.2f %.2f) in %s\n", name.c_str(),
+                             resolution, job.position.x, job.position.y, job.position.z, path.c_str());
     }
 }
 

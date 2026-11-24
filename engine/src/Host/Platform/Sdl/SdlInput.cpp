@@ -5,6 +5,7 @@
 
 #include "Gear/Logging/DebugSwitches.h"
 #include "Gear/Logging/Log.h"
+#include "Gear/Logging/Trace.h"
 
 // SdlInput (source): SDL3's keyboard and pads, portable to every OS SDL runs on. windowsKey and setKey turn SDL's
 // scancodes into the Windows virtual keys the game's key table uses (Input::vk) and the lowercase characters of
@@ -326,9 +327,10 @@ void Gamepads::read(XInputPad (&pads)[kXInputUserCount]) {
         // it does, 0x567340)
         pad.packet = same(pad, last_[i]) ? last_[i].packet : last_[i].packet + 1;
         if (log_ && pad.packet != last_[i].packet)
-            LOG_INFO("pad %d: %s packet %u buttons %04X triggers %u %u left %d,%d right %d,%d", i,
-                     pad.connected ? "on" : "off", pad.packet, pad.buttons, pad.leftTrigger, pad.rightTrigger,
-                     pad.thumbLX, pad.thumbLY, pad.thumbRX, pad.thumbRY);
+            Gear::traceWrite(Gear::Channel::PadLog,
+                             "pad %d: %s packet %u buttons %04X triggers %u %u left %d,%d right %d,%d\n", i,
+                             pad.connected ? "on" : "off", pad.packet, pad.buttons, pad.leftTrigger, pad.rightTrigger,
+                             pad.thumbLX, pad.thumbLY, pad.thumbRX, pad.thumbRY);
 
         last_[i] = pad;
         pads[i] = pad;
@@ -339,7 +341,9 @@ void Gamepads::rumble(i32 pad, u16 low, u16 high, u32 durationMs) {
     if (pad < 0 || pad >= kXInputUserCount || !slots_[pad]) return;
 
     // [I] SDL's timed motor pulse is the macOS equivalent of the PC's XInputSetState.
-    if (log_) LOG_INFO("pad %d: rumble low %u high %u duration %u ms", pad, low, high, durationMs);
+    if (log_)
+        Gear::traceWrite(Gear::Channel::PadLog, "pad %d: rumble low %u high %u duration %u ms\n", pad, low, high,
+                         durationMs);
     if (!SDL_RumbleGamepad(slots_[pad], low, high, durationMs))
         LOG_WARN("pad %d: rumble failed: %s", pad, SDL_GetError());
 }

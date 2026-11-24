@@ -302,9 +302,10 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                 for (u32 level : lod->levels) levels += level != 0;
             }
 
-            LOG_INFO(
+            Gear::traceWrite(
+                Gear::Channel::Items,
                 "item %s (%s, draw mask %08X, G-buffer stencil 0x%02X): %s level 0 of %d drawn (%s), %s; volume %s, "
-                "centre %.3f %.3f %.3f radius %.3f",
+                "centre %.3f %.3f %.3f radius %.3f\n",
                 library->nameOf(visualItem.objectKey).c_str(), library->nameOf(instance.visualKey).c_str(),
                 visualItem.drawMask, gbufferStencilOf(visualItem.drawMask), lod ? "LOD set," : "mesh,", levels,
                 lod ? "the first level only, T21" : "one level", skinned ? "skinned" : "rigid",
@@ -324,7 +325,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                                    : 0;
 
             if (materialList && !mtaKey) {  // an empty slot: not drawn
-                if (log) LOG_INFO("  part %zu: no material, not drawn", partIndex);
+                if (log) Gear::traceWrite(Gear::Channel::Items, "  part %zu: no material, not drawn\n", partIndex);
                 continue;
             }
 
@@ -485,18 +486,19 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                 // A CrackDirt layer: the G-buffer's decals (tech_CrackDirt_GM), after the scene's
                 const bool decal = material->decal;
                 if (log)
-                    LOG_INFO("  part %zu (%u indices%s) %s layer %d%s: %s; %s", partIndex, part.indexCount,
-                             part.depthBatch ? ", depth batch" : "", library->nameOf(drawnLayer.mtaKey).c_str(), layer,
-                             drawnLayer.anim ? " (an instance's)" : "",
-                             forward        ? "forward, SplashRabbids"
-                             : forwardBasic ? "forward, BasicRabbids"
-                             : projector    ? "forward, Projector"
-                             : sfxGBuffer   ? "G-buffer, SplashRabbids"
-                             : decal        ? "G-buffer, CrackDirt decal"
-                             : !gbuffer     ? "not drawn (a refracting SplashRabbids, smog or sky layer, T21)"
-                             : material->alpha == LyN::K3D::AlphaMode::Mask ? "G-buffer, alpha-tested"
-                                                                            : "G-buffer, opaque",
-                             shadowRoute);
+                    Gear::traceWrite(Gear::Channel::Items, "  part %zu (%u indices%s) %s layer %d%s: %s; %s\n",
+                                     partIndex, part.indexCount, part.depthBatch ? ", depth batch" : "",
+                                     library->nameOf(drawnLayer.mtaKey).c_str(), layer,
+                                     drawnLayer.anim ? " (an instance's)" : "",
+                                     forward        ? "forward, SplashRabbids"
+                                     : forwardBasic ? "forward, BasicRabbids"
+                                     : projector    ? "forward, Projector"
+                                     : sfxGBuffer   ? "G-buffer, SplashRabbids"
+                                     : decal        ? "G-buffer, CrackDirt decal"
+                                     : !gbuffer     ? "not drawn (a refracting SplashRabbids, smog or sky layer, T21)"
+                                     : material->alpha == LyN::K3D::AlphaMode::Mask ? "G-buffer, alpha-tested"
+                                                                                    : "G-buffer, opaque",
+                                     shadowRoute);
 
                 if (gbuffer) {
                     (material->alpha == LyN::K3D::AlphaMode::Mask ? itemMask : itemOpaque).push_back(draw);
@@ -534,14 +536,15 @@ void Renderer::Impl::logItemDraw(const DrawItem& draw, const char* pass, const F
     const bool accepted = sectorVisible(draw);
     const bool inFrustum = draw.material->sfx || frustum.overlaps(draw.center, draw.radius * 1.001f + 0.01f);
 
-    LOG_INFO("item %s part %td %s layer %d (%s): %s; sectors [%s], centre %.3f %.3f %.3f radius %.3f",
-             library ? library->nameOf(draw.objectKey).c_str() : "?", draw.part - draw.mesh->parts.data(),
-             library ? library->nameOf(draw.mtaKey).c_str() : "?", draw.layer, pass,
-             !reached     ? "culled: no sector reached"
-             : !accepted  ? "culled: outside the sectors' volumes"
-             : !inFrustum ? "culled: outside the frustum"
-                          : "drawn",
-             sectorText.c_str(), draw.center.x, draw.center.y, draw.center.z, draw.radius);
+    Gear::traceWrite(Gear::Channel::Items,
+                     "item %s part %td %s layer %d (%s): %s; sectors [%s], centre %.3f %.3f %.3f radius %.3f\n",
+                     library ? library->nameOf(draw.objectKey).c_str() : "?", draw.part - draw.mesh->parts.data(),
+                     library ? library->nameOf(draw.mtaKey).c_str() : "?", draw.layer, pass,
+                     !reached     ? "culled: no sector reached"
+                     : !accepted  ? "culled: outside the sectors' volumes"
+                     : !inFrustum ? "culled: outside the frustum"
+                                  : "drawn",
+                     sectorText.c_str(), draw.center.x, draw.center.y, draw.center.z, draw.radius);
 }
 
 void Renderer::Impl::drawVisualItem(id<MTLRenderCommandEncoder> encoder, const DrawItem& draw, FrameStats& stats,

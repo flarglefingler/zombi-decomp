@@ -13,6 +13,7 @@
 #include <bit>
 #include <cstring>
 #include "Gear/Logging/DebugSwitches.h"
+#include "Gear/Logging/Trace.h"
 #include "K3D/WorldVisuals.h"
 
 namespace Host::Render {
@@ -118,7 +119,7 @@ void Renderer::Impl::updateSectors(const Camera& camera, const Gear::Mat4& viewP
 
         const std::string line = sectorStatus + (list.empty() ? "" : ":" + list);
         if (line != loggedSectors) {
-            LOG_INFO("sectors: %s", line.c_str());
+            Gear::traceWrite(Gear::Channel::Sectors, "sectors: %s\n", line.c_str());
             loggedSectors = line;
         }
     }
@@ -179,7 +180,8 @@ void Renderer::Impl::updateSectors(const Camera& camera, const Gear::Mat4& viewP
         }
 
         if (names != loggedHiddenLights) {
-            LOG_INFO("lights of unreached sectors:%s", names.empty() ? " none" : names.c_str());
+            Gear::traceWrite(Gear::Channel::Sectors, "lights of unreached sectors:%s\n",
+                             names.empty() ? " none" : names.c_str());
             loggedHiddenLights = names;
         }
     }
@@ -815,8 +817,8 @@ void Renderer::Impl::setObjectPlacements(const std::vector<LyN::K3D::ObjectPlace
             // event shows them: tools/check_nursery_plaster.py)
             static const char* logHidden = Gear::switchGet("ZD_LOG_HIDDEN");
             if (logHidden && library && library->nameOf(placement.objectKey).find(logHidden) != std::string::npos) {
-                LOG_INFO("hidden visuals: %s shows %zu of its %zu scene draws",
-                         library->nameOf(placement.objectKey).c_str(), shown, placed.items.size());
+                Gear::traceWrite(Gear::Channel::Hidden, "hidden visuals: %s shows %zu of its %zu scene draws\n",
+                                 library->nameOf(placement.objectKey).c_str(), shown, placed.items.size());
             }
         }
     }
