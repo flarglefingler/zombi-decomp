@@ -792,6 +792,8 @@ TEXTS=(
   "player_turn|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --input 30~.~10,0;30~W~10,0;30~.~0,100 --every 10"
   "player_torch|ZOMBI --headless --torch-full --wog M01M02_SafeHouseRoomSASS --input 30~.;30~F;60~.;10~F;90~.;5~F;30~.~20,0 --every 5 --torch --sound"
   "player_torch_battery|ZOMBI --headless --torch-full --wog M01M02_SafeHouseRoomSASS --input 30~F;22000~. --every 250 --torch"
+  # a new game's first level starts with the torch full (0x101BB750 ends with 0x101BDDF0: count 99 of 99; live report 2026-11-23)
+  "new_game_torch_full|ZOMBI --headless --wog M00_Nightmare --opening --input 200~. --every 100 --torch --inventory"
   # the pause menu holds the torch (the game flow's +0x84 bit 0x10) and the inventory's torch counts the battery
   "player_torch_pause|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --profile rebirth --input 30~.;30~F;600~.;1~Esc;300~.;1~Esc;240~. --every 120 --torch --inventory"
   # the backpack's kneel puts the third-person puppet in: the torch at its Head with the third person's offsets, its fill
