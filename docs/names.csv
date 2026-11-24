@@ -17838,3 +17838,7 @@ function,Host::Tools,,boxReadsFile,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,
 function,Host::Tools,,boxDoesNothing,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
 function,Host::Tools,,onAbort,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
 function,Host::Tools,,failAnAssert,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+type,Gear,,LogForward,engine/src/Gear/Logging/LogSink.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Gear,,setLogForward,engine/src/Gear/Logging/LogSink.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+type,,,LogAttachFn,engine/src/Abi/Library.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+constant,,,kRabbidsLogAttach,engine/src/Abi/Library.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied

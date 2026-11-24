@@ -336,6 +336,7 @@ set_source_files_properties(src/LyN/Pilot/NavMesh.cpp src/LyN/Pilot/Geometry.cpp
 # rabbids_Library_start and the tools' rabbidsToolsGet.
 add_library(rabbids SHARED
   src/Rabbids/Library/Library.cpp
+  src/Rabbids/Library/LogAttach.cpp
   src/Rabbids/Effects/SFX_ParticuleAutoDestroy.cpp
   src/Rabbids/Effects/LightEffects.cpp
   src/Rabbids/Effects/SFXManager.cpp
