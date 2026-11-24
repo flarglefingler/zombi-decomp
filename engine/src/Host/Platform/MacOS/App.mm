@@ -13,6 +13,7 @@
 #include <SDL3/SDL_metal.h>
 
 #include <algorithm>
+#include <cstdio>
 
 #import <Metal/Metal.h>
 #import <QuartzCore/QuartzCore.h>
@@ -86,6 +87,17 @@ CAMetalLayer* setUpLayer(SDL_MetalView view, id<MTLDevice> device) {
     return layer;
 }
 
+// What the window is in, for the log's lines (docs/engine.md, the window's start): "full screen WxH" or "windowed WxH" in points
+const char* windowMode(SDL_Window* window) {
+    static char text[48];
+    int width = 0;
+    int height = 0;
+    SDL_GetWindowSize(window, &width, &height);
+    std::snprintf(text, sizeof(text), "%s %dx%d",
+                  (SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN) ? "full screen" : "windowed", width, height);
+    return text;
+}
+
 // The window's frame loop: the events into Input and the handler, then a frame per display refresh
 class Loop {
 public:
@@ -140,6 +152,13 @@ private:
                 break;
             case SDL_EVENT_WINDOW_FOCUS_LOST:
                 focusLost();
+                break;
+            case SDL_EVENT_WINDOW_ENTER_FULLSCREEN:
+            case SDL_EVENT_WINDOW_LEAVE_FULLSCREEN:
+                LOG_INFO("window: %s (%s)",
+                         sdlEvent.type == SDL_EVENT_WINDOW_ENTER_FULLSCREEN ? "entered full screen"
+                                                                            : "left full screen",
+                         windowMode(window_));
                 break;
             case SDL_EVENT_KEY_DOWN: {
                 // Esc first, then the game's keys
@@ -385,6 +404,8 @@ std::vector<std::pair<u32, u32>> displayModes() {
 void displayPresentationSet(u32 width, u32 height, bool fullscreen, bool vsync) {
     if (!gWindow) return;
 
+    LOG_INFO("window: presentation %ux%u %s, vsync %s (was %s)", width, height, fullscreen ? "full screen" : "windowed",
+             vsync ? "on" : "off", windowMode(gWindow));
     if (gLayer) gLayer.displaySyncEnabled = vsync ? YES : NO;
     if (fullscreen) {
         SDL_SetWindowSize(gWindow, int(width), int(height));
@@ -412,7 +433,7 @@ void rumble(i32 pad, u16 low, u16 high, u32 durationMs) {
     if (gLiveLoop) gLiveLoop->rumble(pad, low, high, durationMs);
 }
 
-int run(const char* title, u32 width, u32 height, void* device, AppHandler& handler) {
+int run(const char* title, u32 width, u32 height, bool fullscreen, void* device, AppHandler& handler) {
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
         LOG_ERROR("SDL: %s", SDL_GetError());
         return 1;
@@ -428,6 +449,9 @@ int run(const char* title, u32 width, u32 height, void* device, AppHandler& hand
     SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_HEIGHT_NUMBER, height);
     SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_FLAGS_NUMBER,
                           SDL_WINDOW_METAL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
+
+    // Full screen from the first frame, as the exe's window is when the saved profile says so (0x45B590, 0x45B710)
+    SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_FULLSCREEN_BOOLEAN, fullscreen);
     SDL_Window* window = SDL_CreateWindowWithProperties(props);
     SDL_DestroyProperties(props);
 
@@ -459,6 +483,8 @@ int run(const char* title, u32 width, u32 height, void* device, AppHandler& hand
                         int(layer.presentsWithTransaction));
         }
 
+        LOG_INFO("window: opened %ux%u points, asked for %s (%s)", width, height,
+                 fullscreen ? "full screen" : "windowed", windowMode(window));
         SDL_RaiseWindow(window);
         Loop loop(window, layer, [metalDevice newCommandQueue], handler);
         gLiveLoop = &loop;

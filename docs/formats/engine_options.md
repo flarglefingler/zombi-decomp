@@ -30,11 +30,58 @@ data). In particular **`RagdollMaxCount` is 5** (`DAT_00D32700`, static 5, writt
 requested** (`DAT_00D9D3F8` = 0, written only by `/msaa`; `0x45B710` hands it to the display as 0).
 
 **What does come from elsewhere.** The window mode, resolution and vertical sync are not options: the
-game's global profile (`ZombiU_global`, a `DMC_` record read by `0x6D81B0`) writes `DAT_00D9D3DC`
+game's global profile (`ZombiU_global`, a `DMC_` record read by `0x6D81B0`, before the window is made: 1.1) writes `DAT_00D9D3DC`
 (fullscreen), `DAT_00D326F0` / `DAT_00D326F4` (width, height) and `DAT_00D9D3EC` (vsync), and the config
 file (`default.cfg`, "Processing config file" in the boot, `0x6005A0`) sets the engine's own keys
 (docs/formats/sound.md lists the sound ones). If a retail install showed anti-aliasing at start, it did
 not come from `/msaa`.
+
+### 1.1 The display at the boot: full screen from the first frame [V, 2026-11-24]
+
+The boot `0x45B830` runs in this order, and the display's settings are known **before** the window exists:
+
+1. `0x6073D0` builds the engine's interfaces; the last, named `lynutils::CommandLineInterface`, is made by `0x6095B0` /
+   `0x6D80C0`, whose constructor calls `0x6D81B0`. That reads the global profile, the file `ZombiU_global` (the read
+   `0xBC2FC0` / `0xBC3B50`: the file, its 16-byte STMF envelope checked by `0xBC36D0`, into a 0x800-byte buffer on the
+   stack), and scans the payload byte by byte for the signature `DMC_` (`0x5F434D44`) with the version word 2. The record is
+   eight words: signature, version, **fullscreen**, **width**, **height**, the two languages (`DAT_00D326EC`,
+   `DAT_00D326E8`), **vsync**; it sets `DAT_00D9D3DC`, `DAT_00D326F0` / `F4` and `DAT_00D9D3EC` (the last record found
+   wins; a file with no record leaves the static values: windowed, width and height -1, vsync 0). **When the read fails**
+   (the file is missing, empty or its envelope is invalid: the operation's status `+0x58` is not 0) the else branch sets
+   **fullscreen 1, 1280 by 720** (`0x500` by `0x2D0`), vsync 0 and both languages `0x21`: **a game with no profile file
+   starts full screen.** The port's own writer of the record is `SaveManager::optionsCapture` (the `commandLineSave` block
+   of the global save's options: the same eight words).
+2. `0x5FEA10` parses `"/linfsz Data /nocpp"` (section 1): it changes none of the display's variables, so the profile's
+   values stand (a `/fullscreen`, `/res<W>x<H>` or `/vsync` would override them: the parser runs after the profile).
+3. `0x45B590` creates the window `LyN` / `LyN` (class style 0, no cursor, no background brush): client size `DAT_00D326F0`
+   by `DAT_00D326F4` (0x500 by 0x2D0 when -1), style **`WS_POPUP` (`0x80000000`) when `DAT_00D9D3DC` is 1**, else
+   `WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX` (`0xCA0000`), centred on the primary monitor (`AdjustWindowRect` for the
+   caption).
+4. `0x45B710` fills the display's description for `0x5A3030`: it asks the adapter for its **largest** mode (`0x5A1000`:
+   the highest width and then height `EnumAdapterModes` gives), uses the saved size when it is not larger than that mode
+   (else the largest mode), the swap interval from `DAT_00D9D3EC` (full screen: 0, 1 or 2; windowed: on or off), the
+   multisampling from `/msaa` (0 here), and the display's flag bit 0 for a **windowed** display. So the retail full
+   screen is Direct3D 9's exclusive full screen at the saved size (1280 by 720 by default), set at the display's
+   creation, before the first frame; `ShowWindow` (`0x45B830`, after "Second init of ViD...") runs only for a
+   windowed game.
+
+So the logos already fill the screen in retail whenever the profile says full screen, and **the profile is read before
+the window**: a player who chose windowed in the options gets a windowed game at the next boot, at the size they chose.
+The gamecode reads the same fields again (the universe's save manager) and applies them through the display
+interface once its global file is read (`0x1018E740`, `0x1018E490`; the port's `SaveManager::globalApply`); on a
+second run that is the same state.
+
+**The port** (`Host/App/DisplayStart.{h,cpp}`, `Host/Platform/MacOS/App.mm`; [../deviations.md](../deviations.md) T361): the
+plain boot, the window with no `--size` and no `--play`, reads `ZombiU_global` before the window is made
+(`LyN::SaveGame::SaveImplementation::globalProfileRead`, then `displayStartFromProfile`, `0x6D81B0`'s scan over the
+payload) and opens the window full screen from the first frame when the exe's variable says so (no file: full screen,
+as the exe's else branch), or windowed at the saved size otherwise. Every other window (the inspector's worlds,
+`--size`, `--play`) opens windowed at its own size, as before; the offline runs have no window. The saved vsync is not
+applied at the start (the window's vsync stays on until the gamecode applies the saved one, as before). The exe's
+full screen is a display mode of the saved size; ours is macOS's full screen at the desktop's resolution (the saved
+resolution is the windowed size only). `zd_dump --check-display-start` (regress case `display_start`) checks the
+scan and the window's decision; `tools/check_window_start.py` (manual: it opens the window) shows the window's
+state at the start and after the intros.
 
 ## 2. Every option the parser knows
 
@@ -56,10 +103,10 @@ variable's static value in the exe. Port: whether the port acts on the option (s
 | `shaderlog[:N]` | N, default 1 | `DAT_00D310F8` | 1 | `0x5B44D0` | the shader compiler's log level | no | no |
 | `cfg-define`, `cfg-undef`, `cfg-target` | a name | three strings at `0xD9CCB8`, `0xD9CEB8`, `0xD9D0B8` | empty | the config file's reader | `default.cfg` defines, undefines and target | no | no |
 | `nodirectXhardware` | | `DAT_00D9D3E0` = 1 | 0 | `0x45B710` | the display's software flag | no | no |
-| `fullscreen` | | `DAT_00D9D3DC` = 1 | 0 | `0x45B590`, `0x45B710`, `0x45B830` | fullscreen (the profile overwrites it) | no | the window's own |
+| `fullscreen` | | `DAT_00D9D3DC` = 1 | 0 | `0x45B590`, `0x45B710`, `0x45B830` | fullscreen (the profile, read before the parser, is overwritten by it: 1.1) | no | the window's own (the saved profile decides the plain boot's start, 1.1; the option is ignored) |
 | `res<W>x<H>` (or `<W>*<H>`) | digits | `DAT_00D326F0` / `F4` | −1 | `0x45B590`, `0x45B710`, `0x45EE70`, `0xBC1F10` | the resolution | no | `--size` |
 | `CPUProfiler`, `GPUProfiler` | | `DAT_00D9D3F0`, `F4` = 1 | 0 | nothing found | profilers | no | no |
-| `vsync[:N]`, `vsynch` | N; none: 1 | `DAT_00D9D3EC` | 0 | `0x45B710` | the swap interval (the profile overwrites it) | no | the window's own |
+| `vsync[:N]`, `vsynch` | N; none: 1 | `DAT_00D9D3EC` | 0 | `0x45B710` | the swap interval (the profile is read before the parser; 1.1) | no | the window's own |
 | `maxdtframes:N` | frames | `DAT_00D30204` = N / 60 | 10 / 60 s | `0x469930` | the largest frame time (TIME, `0x469930`) | no | yes: the window's `gameDt` clamps as `0x469930` does |
 | `forcedtframes:N` | frames | `DAT_00D93A68` = N / 60 | 0 | `0x469930`, `0x770B90`, `0x791060` | a fixed frame time | no | yes: the window's `gameDt` only |
 | `msaa[:N]` | 1, 2, 4 (other: 0) | `DAT_00D9D3F8` | 0 | `0x45B710` | the display's multisampling | **no** | no |

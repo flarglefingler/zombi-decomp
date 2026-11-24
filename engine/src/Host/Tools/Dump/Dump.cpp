@@ -24,6 +24,9 @@
 // zd_dump <Data dir> --check-exe-options
 // The exe's option parser (Host/App/ExeOptions.h, 0x5FEA10) over the options of its table, the quirks of its prefix
 // matching and the aliases (ZD_REGION, ZD_EXE_FLAGS, ZD_NO_SOUND); needs no game data.
+// zd_dump <Data dir> --check-display-start
+// The display state the exe starts with (the global profile's saved window mode, 0x6D81B0, Host/App/DisplayStart.h) and the
+// window's start state taken from it; needs no game data.
 // zd_dump <Data dir> --check-functions-mapping
 // AIFunctionsMapping.txt against the compiled AI function table (LyN/AiNative/Engine.h, verifyFunctionsMapping, 0x6DB3D0):
 // the [AI]WAR9006 line, the reader's rules, and the install's own file when there is one beside the Data folder.
@@ -89,6 +92,7 @@
 #include "Gear/Logging/DebugSwitches.h"
 #include "Gear/Logging/Log.h"
 #include "AssertCheck.h"
+#include "DisplayStartCheck.h"
 #include "ExeOptionsCheck.h"
 #include "FunctionsMappingCheck.h"
 #include "LogSinksCheck.h"
@@ -939,6 +943,7 @@ int main(int argc, char** argv) {
     if (std::strcmp(argv[kOptionIndex], "--check-log-format") == 0) return Host::Tools::logFormatCheck();
     if (std::strcmp(argv[kOptionIndex], "--check-assert") == 0) return Host::Tools::assertCheck();
     if (std::strcmp(argv[kOptionIndex], "--check-exe-options") == 0) return Host::Tools::exeOptionsCheck();
+    if (std::strcmp(argv[kOptionIndex], "--check-display-start") == 0) return Host::Tools::displayStartCheck();
     if (std::strcmp(argv[kOptionIndex], "--check-functions-mapping") == 0)
         return Host::Tools::functionsMappingCheck(argv[1]);
     if (std::strcmp(argv[kOptionIndex], "--check-log-sinks") == 0) return Host::Tools::logSinksCheck(argv[0]);

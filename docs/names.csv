@@ -157,6 +157,8 @@ type,Gear,,Module,engine/src/Gear/Logging/Module.h,,,invented,,added: wave 8b-1 
 type,Gear,,LogLevels,engine/src/Gear/Logging/Module.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
 type,Gear,,SinkList,engine/src/Gear/Logging/Sink.cpp,,,invented,,added: wave 8a (docs/after-finishing/wave8-logging-parity.md 3.1),applied
 type,Gear,,Sink,engine/src/Gear/Logging/Sink.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+type,Host::App,,DisplayStart,engine/src/Host/App/DisplayStart.h,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+type,Host::App,,WindowStart,engine/src/Host/App/DisplayStart.h,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
 type,Host::App,,Parser,engine/src/Host/App/ExeOptions.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
 type,Host::App,,ExeOptions,engine/src/Host/App/ExeOptions.h,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
 type,Host::App,,LanguageSentence,engine/src/Host/App/StartupError.cpp,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
@@ -727,6 +729,8 @@ function,Gear,,write,engine/src/Gear/Logging/Trace.cpp,,,invented,,added: wave 8
 function,Gear,,traceModule,engine/src/Gear/Logging/Trace.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
 function,Gear,,traceWrite,engine/src/Gear/Logging/Trace.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
 function,Host::App,,verifyInstallFiles,engine/src/Host/App/DataFolder.h,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+function,Host::App,,displayStartFromProfile,engine/src/Host/App/DisplayStart.h,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+function,Host::App,,windowStart,engine/src/Host/App/DisplayStart.h,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
 function,Host::App,,digit,engine/src/Host/App/ExeOptions.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
 function,Host::App,,blank,engine/src/Host/App/ExeOptions.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
 function,Host::App,,startsWith,engine/src/Host/App/ExeOptions.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
@@ -743,6 +747,7 @@ function,Host::App,,startupError,engine/src/Host/App/StartupError.h,,,invented,,
 function,Host::App,,audioStartupError,engine/src/Host/App/StartupError.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
 function,Host::App,,audioErrorText,engine/src/Host/App/StartupError.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
 function,Host::App,,audioDeviceSentence,engine/src/Host/App/StartupError.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+function,Host::Platform,,windowMode,engine/src/Host/Platform/MacOS/App.mm,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
 function,Host::Platform,,userDataDir,engine/src/Host/Platform/MacOS/Folders.cpp,,,invented,,added: wave 6a: the one lookup of the OS folder for the game's own files (the config folder's ~/Library path moved here from App/DataFolder.cpp),applied
 function,Host::Platform,,windowBackingScale,engine/src/Host/Platform/MacOS/WindowScale.mm,,,invented,,added: wave 6a: the status overlay's one AppKit call (the live window's backing scale) behind the platform interface,applied
 function,Host::Platform,,fatalBox,engine/src/Host/Platform/Platform.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
@@ -753,6 +758,14 @@ function,Host::Render,,edgeInPixels,engine/src/Host/Render/Metal/UserInterface.m
 function,Host::Render,,copyMatrix,engine/src/Host/Render/Metal/renderer_impl.h,,,invented,,"added: wave 5.3b readability rewrite: file-local constants, steps and renamed names of Visibility, Occluder, OccluderFile, OccluderSelect, OccluderNarrow, ShapeSpriteGen, SpritePack, MaterialAnimation, MaterialAnimationProjector",applied
 function,Host::Render,set4,,engine/src/Host/Render/Metal/Particles.mm,,,invented,renamed or folded by the rewrite,removed: wave 6a readability rewrite of the host: file-local names and members renamed,applied
 function,Host::Tools,,assertCheck,engine/src/Host/Tools/Dump/AssertCheck.h,,,invented,,added: wave 8a (docs/after-finishing/wave8-logging-parity.md 3.1),applied
+function,Host::Tools,,putWord,engine/src/Host/Tools/Dump/DisplayStartCheck.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+function,Host::Tools,,putRecord,engine/src/Host/Tools/Dump/DisplayStartCheck.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+function,Host::Tools,,putFiller,engine/src/Host/Tools/Dump/DisplayStartCheck.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+function,Host::Tools,,describe,engine/src/Host/Tools/Dump/DisplayStartCheck.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+function,Host::Tools,,expect,engine/src/Host/Tools/Dump/DisplayStartCheck.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+function,Host::Tools,,profileCase,engine/src/Host/Tools/Dump/DisplayStartCheck.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+function,Host::Tools,,windowCase,engine/src/Host/Tools/Dump/DisplayStartCheck.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+function,Host::Tools,,displayStartCheck,engine/src/Host/Tools/Dump/DisplayStartCheck.h,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
 function,Host::Tools,,changes,engine/src/Host/Tools/Dump/ExeOptionsCheck.cpp,,,invented,,added: wave 8c (docs/after-finishing/wave8-logging-parity.md 3.3),applied
 function,Host::Tools,,expectParsed,engine/src/Host/Tools/Dump/ExeOptionsCheck.cpp,,,invented,,added: wave 8c (docs/after-finishing/wave8-logging-parity.md 3.3),applied
 function,Host::Tools,,aliasesWith,engine/src/Host/Tools/Dump/ExeOptionsCheck.cpp,,,invented,,added: wave 8c (docs/after-finishing/wave8-logging-parity.md 3.3),applied
@@ -917,6 +930,7 @@ function,LyN::Reflection,put,,engine/src/LyN/Reflection/IdentifiableServices.cpp
 function,LyN::Reflection,read,,engine/src/LyN/Reflection/IdentifiableServices.cpp,,,invented,renamed or folded by the rewrite,"removed: wave 5.8b readability rewrite: file-local constants, steps and renamed names",applied
 function,LyN::Reflection,write,,engine/src/LyN/Reflection/IdentifiableServices.cpp,,,invented,renamed or folded by the rewrite,"removed: wave 5.8b readability rewrite: file-local constants, steps and renamed names",applied
 function,LyN::SaveGame,,putU32,engine/src/LyN/SaveGame/SaveImplementation.cpp,,,invented,,"added: wave 5.8b readability rewrite: a literal, a step or a type gets a name",applied
+function,LyN::SaveGame,,globalProfileRead,engine/src/LyN/SaveGame/SaveImplementation.h,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
 function,LyN::SaveGame,put32,,engine/src/LyN/SaveGame/SaveImplementation.cpp,,,invented,renamed or folded by the rewrite,"removed: wave 5.8b readability rewrite: file-local constants, steps and renamed names",applied
 function,LyN::Strings,,horizontalOffset,engine/src/LyN/Strings/Layout.cpp,,,invented,,"added: wave 5.6c readability rewrite: a literal, a step or a type gets a name",applied
 function,LyN::Strings,,verticalOffset,engine/src/LyN/Strings/Layout.cpp,,,invented,,"added: wave 5.6c readability rewrite: a literal, a step or a type gets a name",applied
@@ -4378,6 +4392,18 @@ constant,Gear::perf,,kPercentile99Index,engine/src/Gear/Core/PerfReport.cpp,,,in
 constant,Gear::perf,,kWindowFrames,engine/src/Gear/Perf.h,,,invented,,"added: wave 5.8c readability rewrite: a literal, a step or a type gets a name",applied
 constant,Host::App,,kArchiveExtension,engine/src/Host/App/DataFolder.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::App,,kFunctionsMappingFile,engine/src/Host/App/DataFolder.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+constant,Host::App,,kRecordSignature,engine/src/Host/App/DisplayStart.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+constant,Host::App,,kRecordVersion,engine/src/Host/App/DisplayStart.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+constant,Host::App,,kRecordWords,engine/src/Host/App/DisplayStart.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+constant,Host::App,,kWordBytes,engine/src/Host/App/DisplayStart.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+constant,Host::App,,kVersionWord,engine/src/Host/App/DisplayStart.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+constant,Host::App,,kFullscreenWord,engine/src/Host/App/DisplayStart.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+constant,Host::App,,kWidthWord,engine/src/Host/App/DisplayStart.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+constant,Host::App,,kHeightWord,engine/src/Host/App/DisplayStart.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+constant,Host::App,,kVsyncWord,engine/src/Host/App/DisplayStart.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+constant,Host::App,,kScanBytes,engine/src/Host/App/DisplayStart.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+constant,Host::App,,kNoProfileWidth,engine/src/Host/App/DisplayStart.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+constant,Host::App,,kNoProfileHeight,engine/src/Host/App/DisplayStart.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
 constant,Host::App,,kWorldKeyStart,engine/src/Host/App/ExeOptions.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
 constant,Host::App,,kMaxNumberDigits,engine/src/Host/App/ExeOptions.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
 constant,Host::App,,kProjectName,engine/src/Host/App/ExeOptions.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
@@ -5260,6 +5286,14 @@ constant,Host::Render::detail::Sfx,,kSpriteNoNormal,engine/src/Host/Render/Metal
 constant,Host::Render::detail::Sfx,,kUv2Details,engine/src/Host/Render/Metal/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render::detail::ViewSettings::RemapCurves,,kCurveCount,engine/src/Host/Render/Metal/ViewSettings.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render::detail::ViewSettings::RemapCurves,,kSampleCount,engine/src/Host/Render/Metal/ViewSettings.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Tools,,kSignature,engine/src/Host/Tools/Dump/DisplayStartCheck.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+constant,Host::Tools,,kDefaultWidth,engine/src/Host/Tools/Dump/DisplayStartCheck.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+constant,Host::Tools,,kDefaultHeight,engine/src/Host/Tools/Dump/DisplayStartCheck.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+constant,Host::Tools,,kScanBytes,engine/src/Host/Tools/Dump/DisplayStartCheck.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+constant,Host::Tools,,kBitsPerByte,engine/src/Host/Tools/Dump/DisplayStartCheck.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+constant,Host::Tools,,kWordBytes,engine/src/Host/Tools/Dump/DisplayStartCheck.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+constant,Host::Tools,,kFirstFiller,engine/src/Host/Tools/Dump/DisplayStartCheck.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+constant,Host::Tools,,kFillerPeriod,engine/src/Host/Tools/Dump/DisplayStartCheck.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
 constant,Host::Tools,,kRunTextCapacity,engine/src/Host/Tools/Dump/FunctionsMappingCheck.cpp,,,invented,,added: wave 8c (docs/after-finishing/wave8-logging-parity.md 3.3),applied
 constant,Host::Tools,,kSwappedFirst,engine/src/Host/Tools/Dump/FunctionsMappingCheck.cpp,,,invented,,added: wave 8c (docs/after-finishing/wave8-logging-parity.md 3.3),applied
 constant,Host::Tools,,kSwappedSecond,engine/src/Host/Tools/Dump/FunctionsMappingCheck.cpp,,,invented,,added: wave 8c (docs/after-finishing/wave8-logging-parity.md 3.3),applied
