@@ -116,7 +116,7 @@ private:
                 break;
         }
 
-        LOG_WARN("audio output: %s failed (%d)", what, int(status));
+        LOG_WARN(Gear::Module::Sound, "audio output: %s failed (%d)", what, int(status));
         return false;
     }
 

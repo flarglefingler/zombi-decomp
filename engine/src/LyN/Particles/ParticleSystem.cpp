@@ -351,7 +351,8 @@ ParticleWorld::ParticleWorld(const LyN::K3D::Scene& scene, LyN::K3D::Assets& ass
         emitters += system.emitters.size();
     }
 
-    LOG_INFO("particles: %zu systems (%zu emitters) start on their own; %zu scripted, %zu not emitting, %zu failed",
+    LOG_INFO(Gear::Module::Particles,
+             "particles: %zu systems (%zu emitters) start on their own; %zu scripted, %zu not emitting, %zu failed",
              systems_.size(), emitters, skippedScripted, skippedNotEmitting, failed);
 }
 

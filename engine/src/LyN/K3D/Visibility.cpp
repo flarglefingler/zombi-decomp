@@ -525,8 +525,8 @@ void SectorSystem::build(const std::vector<LyN::World::World>& worlds) {
     size_t linked = 0;
     for (const Portal& portal : portals_) linked += portal.linked;
 
-    LOG_INFO("sectors: %zu (%zu located), %zu portals (%zu linked)", registeredCount, located_.size(), portals_.size(),
-             linked);
+    LOG_INFO(Gear::Module::K3D, "sectors: %zu (%zu located), %zu portals (%zu linked)", registeredCount,
+             located_.size(), portals_.size(), linked);
 }
 
 size_t SectorSystem::sectorCount() const {

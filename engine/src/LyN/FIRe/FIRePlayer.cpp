@@ -523,8 +523,8 @@ bool runDebugSteps(Player& player, const std::string& steps) {
             }
 
             const bool sent = player.event(name, parts);
-            LOG_INFO("fire: frame %u, event %s (%zu arguments) %s", player.framesRun(), name.c_str(), parts.size(),
-                     sent ? "sent" : "with no listener");
+            LOG_INFO(Gear::Module::Fire, "fire: frame %u, event %s (%zu arguments) %s", player.framesRun(),
+                     name.c_str(), parts.size(), sent ? "sent" : "with no listener");
         } else if (verb == "call") {
             // `call PATH.method arg,arg`
             const size_t gap = rest.find(' ');
@@ -543,7 +543,7 @@ bool runDebugSteps(Player& player, const std::string& steps) {
 
             std::string answer;
             const bool ok = player.callMethod(path, parts, answer);
-            LOG_INFO("fire: frame %u, call %s = %s", player.framesRun(), path.c_str(),
+            LOG_INFO(Gear::Module::Fire, "fire: frame %u, call %s = %s", player.framesRun(), path.c_str(),
                      ok ? answer.c_str() : "(no such instance)");
         } else if (verb == "set") {
             applyElementSettings(player.root(), rest);

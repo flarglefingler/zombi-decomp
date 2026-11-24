@@ -183,8 +183,8 @@ SoundWorld::SoundWorld(System& system, const LyN::K3D::Scene& scene) : system_(s
         }
     }
 
-    LOG_INFO("sound: %zu emitters (%zu start on their own), %zu sound fields", emitters_.size(), autoEmitters(),
-             fields_.size());
+    LOG_INFO(Gear::Module::Sound, "sound: %zu emitters (%zu start on their own), %zu sound fields", emitters_.size(),
+             autoEmitters(), fields_.size());
     activate();
 }
 

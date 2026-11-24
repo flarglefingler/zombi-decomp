@@ -12,7 +12,8 @@
 // Log: how the engine and the gamecode write their lines (the hub header of Gear/Logging). Every line is a record handed
 // to the sinks (LogSink.h): the console sink writes the text to stderr exactly as it always has, the file sink of a
 // windowed run keeps a copy (LogFile.h), and the modules' levels (Module.h, ZD_LOG) decide what a sink takes.
-//  - log and LOG_INFO / LOG_WARN / LOG_ERROR: plain lines with an optional "warning: " / "error: " prefix.
+//  - log and LOG_INFO / LOG_WARN / LOG_ERROR: plain lines with an optional "warning: " / "error: " prefix, under a
+//    Module when the call gives one (tools/assign_log_modules.py: the module of the file's folder).
 //  - logCoded and codedLine: the coded lines LyN prints when it complains ("[Tag]SEV####: text"), by the tag's text or by
 //    the Module that has it.
 //  - installFatalHandler and isolateUserFolders: the offline entry points' answer to an uncaught exception, and the
@@ -26,7 +27,11 @@ namespace Gear {
 
 enum class LogLevel { Info, Warn, Error };
 
+// A plain line: filed under Module::Host, or under `module` when the call names one. The macros below are the only
+// spelling: LOG_INFO("text %d", n) or LOG_INFO(Gear::Module::K3D, "text %d", n); the module only says where the line
+// belongs (ZD_LOG's levels, the file sink), never what it writes.
 void log(LogLevel level, const char* fmt, ...) __attribute__((format(printf, 2, 3)));
+void log(LogLevel level, Module module, const char* fmt, ...) __attribute__((format(printf, 3, 4)));
 
 // The coded lines LyN prints when it complains (docs/after-finishing/lyn-log-codes.md): "[Tag]SEV####: text", the
 // severity one of MSG, WAR, ERR, FAT and the code four digits. A LyN key in the text is "$k%08X". The original's lines
