@@ -10,6 +10,7 @@
 #include "AiNative/UniverseConfig.h"
 #include "Gear/Logging/Log.h"
 #include "Input/Input.h"
+#include "K3D/Visual/VisualModifier.h"
 #include "Objects/GameObject.h"
 #include "World/Objects.h"
 #include "World/World.h"
@@ -30,6 +31,7 @@ namespace {
 // warnings the engine interface prints.
 constexpr int kClassInstanceWarningCode = 9001;  // the reflection files of a class instance could not be read
 constexpr int kMissingObjectWarningCode = 9002;  // an object asked for by name is in no archive
+constexpr size_t kFirstModifier = 0;  // the first modifier of a component class
 constexpr int kMappingWarningCode = 9006;  // a name's index in AIFunctionsMapping.txt is not the table's
 
 // The characters strtok splits a line of AIFunctionsMapping.txt at (0x6DB3D0)
@@ -185,6 +187,15 @@ OBJ* Engine::kitObjectGet(u32 key) { return key ? objects_.kitObject(key) : null
 OBJ* Engine::scrObjectGet(u32 word) { return objects_.scrObject(word); }
 
 u32 Engine::scrObjectWordGet(OBJ* object) { return objects_.scrObjectWord(LyN::Objects::GameObject::from(object)); }
+
+void Engine::visualShReset(OBJ* object) {
+    // [I] T360: what 0x5AE200 does to a rebuilt render instance's SH block (zero, no hit yet)
+    if (!object) return;
+
+    if (auto* visual = dynamic_cast<LyN::K3D::VisualModifier*>(
+            LyN::Objects::GameObject::from(object)->modifier(LyN::K3D::kComponentVisual, kFirstModifier)))
+        visual->shBlockReset();
+}
 
 bool Engine::modelValuesRead(MDF* aiModifier, ModelValuesFn read, void* context) {
     const auto* modifier =

@@ -235,6 +235,12 @@ RENDERS=(
   "ravens_arms_cloud_miss_mask|ZD_DEBUG_VIEW=11|--wog M08_RavensFlatSASStoRavensFlat --play --play-torch-full --play-start 125,48.65,-19.24,90 --play-give WPN_HandGunBrowningMP_Entity --play-input 60~.;45~RMB"
   "menu_arms_no_cloud||--wog 09_Test_Menu_CINE --play --play-torch-full --play-start 0,0,0,69 --play-give WPN_HandGunBrowningMP_Entity --play-input 60~.;45~RMB"
   "menu_arms_no_cloud_mask|ZD_DEBUG_VIEW=11|--wog 09_Test_Menu_CINE --play --play-torch-full --play-start 0,0,0,69 --play-give WPN_HandGunBrowningMP_Entity --play-input 60~.;45~RMB"
+  # The Nightmare's fall (walked into from the duct's platform; the cinematic starts at about frame 170; --play-history 150
+  # renders the platform frames before it, since the arms' light is kept from frame to frame): the first-person
+  # arms' SH block is zeroed where the locked cinematic takes control (deviations.md T360), and the shaft lies between the
+  # probe clouds, so the arms stay dark (retail's); before, they kept the platform's last hit (c0 0.085, 0.068, 0.042)
+  "nightmare_fall_arms|ZD_HIDE_GAME_HUD=1|--wog M00_Nightmare --play --play-opening --play-start 0.6,-25.85,2.93,175 --play-input 20~.;2~E;198~W+D --play-history 150"
+  "nightmare_fall_arms_sh|ZD_HIDE_GAME_HUD=1 ZD_DEBUG_VIEW=1|--wog M00_Nightmare --play --play-opening --play-start 0.6,-25.85,2.93,175 --play-input 20~.;2~E;198~W+D --play-history 150"
   "ravens_flat_disco_room||--wog M08_RavensFlatSASStoRavensFlat --fov 48.82 --camera 109.0,47.8,16.7,326.5,1.5 --time 0.39"
   "material_bus_windows||--wog MBrkLnNur_TopoNIGHT --camera -142.1,314.5,2,90,0"
   "material_selfillum_screen||--wog M05_BunkerHUBtoBunkerRQ --camera -3.2,-20,2.2,90,0"

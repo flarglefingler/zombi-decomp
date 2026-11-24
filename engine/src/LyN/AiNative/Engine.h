@@ -111,6 +111,7 @@ public:
     OBJ* kitObjectGet(u32 key) override;
     OBJ* scrObjectGet(u32 word) override;
     u32 scrObjectWordGet(OBJ* object) override;
+    void visualShReset(OBJ* object) override;  // [I] T360
     bool modelValuesRead(MDF* aiModifier, ModelValuesFn read, void* context) override;
 
 private:

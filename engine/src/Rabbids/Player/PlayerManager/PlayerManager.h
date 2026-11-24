@@ -592,6 +592,7 @@ public:
     bool cinematicCanStart(const ActivatorEvent* candidate) const;
     void cinematicAdd(ActivatorEvent* event);
     void cinematicSet(ActivatorEvent* event);
+    void cinematicArmsLightReset(const ActivatorEvent* event);  // [I] T360, docs/deviations.md
     void cinematicRemove(ActivatorEvent* event);
     void cinematicRefresh(ActivatorEvent* event);  // 0x102898F0
 

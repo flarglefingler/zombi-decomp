@@ -137,6 +137,10 @@ public:
     // skeleton's matrices as they are now, and its material animation instances.
     VisualItem item() const;
 
+    // [I] T360: the render instance's SH block as 0x5AE200 leaves a rebuilt one (zeros, no hit): the
+    // arms' at the start of a locked cinematic (docs/deviations.md)
+    void shBlockReset() { *shData_ = VisualShData{}; }
+
     // item() into `out`, whatever it held: the same fields, its palette and material animation vectors reused
     // instead of allocated again (the world's per-frame list keeps its items, World/Objects.h)
     void itemInto(VisualItem& out) const;

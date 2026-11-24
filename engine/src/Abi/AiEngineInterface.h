@@ -132,6 +132,12 @@ public:
     virtual OBJ* scrObjectGet(u32 word) = 0;
     virtual u32 scrObjectWordGet(OBJ* object) = 0;
 
+    // [I] Not in the original's interface (T360, docs/deviations.md): zeroes the SH block of the object's
+    // first visual item (0x5AE200's memset, which the exe does when it rebuilds a render instance), so
+    // that the next lookup starts from nothing. The gamecode calls it once, where a locked cinematic
+    // takes control of the player (PlayerManager::cinematicSet).
+    virtual void visualShReset(OBJ* object) = 0;
+
 protected:
     ~EngineInterface() = default;
 };

@@ -3,11 +3,13 @@
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Player/Inventory.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/UserInterface/DialogManager.h"
 #include "Rabbids/UserInterface/GamePad/APPQuestItems.h"
 #include "Rabbids/UserInterface/GamePad/MiniMap/MiniMap.h"
 #include "Rabbids/Library/Library.h"
+#include "Rabbids/Puppet/Outfits/Shape_Manager.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Camera/ViewportManager.h"
 #include "Rabbids/Triggers/ActivatorEvent.h"
@@ -243,6 +245,24 @@ void minimapVisibleSet(bool visible) {
 }
 }  // namespace
 
+namespace {
+constexpr int kFirstPersonPuppet = 0;  // PlayableActor::puppetContextObject: the first-person puppet
+constexpr i32 kUpperBodyPart = 4;      // Shape_Manager::partObjectGet: the arms (the upper body)
+}  // namespace
+
+// [I] T360 (docs/deviations.md): the first-person arms' SH block is zeroed where a locked cinematic takes
+// control of the player. Retail's arms are dark from the first frame of the Nightmare's fall, which a zeroed
+// block explains (the exe zeroes a render instance's block when it rebuilds the instance, 0x5AE200 via
+// 0x5297C0, and a lookup that misses both probe clouds leaves it zero); the event that makes the exe rebuild it
+// there is not found. To revert: remove this call (and Engine::visualShReset with it).
+void PlayerManager::cinematicArmsLightReset(const ActivatorEvent* event) {
+    if (!event || !(event->lockInputs() || event->lockPlayers()) || !actor_) return;
+
+    OBJ* first = actor_->puppetContextObject(kFirstPersonPuppet);
+    const Shape_Manager* shapes = first ? instanceOf<Shape_Manager>(first) : nullptr;
+    if (OBJ* arms = shapes ? shapes->partObjectGet(kUpperBodyPart) : nullptr) g_ai_EngineInterface->visualShReset(arms);
+}
+
 void PlayerManager::cinematicSet(ActivatorEvent* event) {
     // 0x10289660 first clears the skip prompt's armed flag (the old event's cancel hides no button),
     // cancels the old current event (0x10289730: the minimap shown again), then replaces it, the skip
@@ -259,6 +279,7 @@ void PlayerManager::cinematicSet(ActivatorEvent* event) {
     cinematicCurrent_ = event;
     cinematicSkipStart_ = kSkipTimerIdle;
     minimapVisibleSet(false);
+    cinematicArmsLightReset(event);
     cinematicRefresh(event);
 }
 
