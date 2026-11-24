@@ -143,6 +143,10 @@ bool SaveImplementation::read(const char* name, std::vector<u8>& payload, u32 ve
     return true;
 }
 
+bool SaveImplementation::globalProfileRead(std::vector<u8>& payload) {
+    return read("ZombiU_global", payload, versionOf("ZombiU_global"));
+}
+
 bool SaveImplementation::exists(const char* name) const {
     const auto file = path(name);
     return !file.empty() && std::filesystem::exists(file);

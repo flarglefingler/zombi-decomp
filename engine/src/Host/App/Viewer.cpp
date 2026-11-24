@@ -109,6 +109,7 @@
 #include "Sound/SoundWorld.h"
 #include "Sound/SLib/System/PropagationWorld.h"
 #include "App/DataFolder.h"
+#include "App/DisplayStart.h"
 #include "App/ExeOptions.h"
 #include "App/StartupError.h"
 #include "App/Viewer.h"
@@ -116,6 +117,7 @@
 #include "Tools/Play/InputScript.h"
 #include "Tools/Play/PlayerSession.h"
 #include "Particles/ParticleSystem.h"
+#include "SaveGame/SaveImplementation.h"
 #include "BootEnvironment/BootEnvironment.h"
 
 namespace {
@@ -1200,6 +1202,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     f32 fovDeg = 0;  // --fov: the vertical field of view (default Camera::fovY)
     u32 width = kDefaultWidth;
     u32 height = kDefaultHeight;
+    bool sizeGiven = false;  // --size: the window's size was asked for
     u32 captureDisplay = 0;  // --display: PC composite 0, or the raw GamePad 1/2
     std::vector<u32> worlds;
     bool play = false;  // --play: start as the player
@@ -1368,9 +1371,10 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             startTime = f32(std::atof(nextValue().c_str()));
         else if (option == "--boot-time")
             bootTime = f32(std::atof(nextValue().c_str()));
-        else if (option == "--size")
+        else if (option == "--size") {
             std::sscanf(nextValue().c_str(), "%ux%u", &width, &height);
-        else if (option == "--play")
+            sizeGiven = true;
+        } else if (option == "--play")
             play = true;
         else if (option == "--play-input")
             playInput = nextValue();
@@ -2712,7 +2716,21 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     viewer.setStatusOverlay(&statusOverlay);
     statusOverlay.setStatus([&viewer] { return viewer.status(); });
 
-    const int windowStatus = Host::Platform::run(windowTitle, width, height, device, viewer);
+    // The window opens as the exe's does (0x45B830: the profile first, 0x6D81B0, then the window, 0x45B590): the saved
+    // window mode decides from the first frame, the logos included. Only the plain boot (no size asked for, no
+    // inspection session) follows it; the other windows are windowed at their own size (Host/App/DisplayStart.h)
+    const bool plainLaunch = retailBoot && !play && !sizeGiven;
+    Host::App::DisplayStart displayStart;
+    if (plainLaunch) {
+        LyN::SaveGame::SaveImplementation saves;
+        std::vector<u8> profile;
+        const bool read = saves.globalProfileRead(profile);
+        displayStart = Host::App::displayStartFromProfile(read ? &profile : nullptr);
+    }
+
+    const Host::App::WindowStart opening = Host::App::windowStart(displayStart, plainLaunch, width, height);
+    const int windowStatus =
+        Host::Platform::run(windowTitle, opening.width, opening.height, opening.fullscreen, device, viewer);
     // 0x45BA8D [I]: no window or Metal view plays the part of K3D's display failing
     if (windowStatus != 0) Host::App::startupError(Host::App::kNoDisplaySurfaceText);
     return windowStatus;

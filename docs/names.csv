@@ -17981,3 +17981,37 @@ file,engine/src/lyn/vfx,par.cpp,ParticleSystemDefinition.cpp,engine/src/lyn/vfx/
 file,engine/src/lyn/vfx,par.h,ParticleSystemDefinition.h,engine/src/lyn/vfx/par.h,engine/src/LyN/Particles/ParticleSystemDefinition.h,,invented,,target-structure.md 6: .par is a particle system definition,applied
 file,engine/src/rabbids,paf.cpp,DamageInfo.cpp,engine/src/rabbids/paf.cpp,engine/src/Rabbids/Weapons/DamageInfo.cpp,,invented,,target-structure.md 6: paf becomes DamageInfo,applied
 file,engine/src/rabbids,paf.h,DamageInfo.h,engine/src/rabbids/paf.h,engine/src/Rabbids/Weapons/DamageInfo.h,,invented,,target-structure.md 6: paf becomes DamageInfo,applied
+type,Host::App,,DisplayStart,engine/src/Host/App/DisplayStart.h,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+type,Host::App,,WindowStart,engine/src/Host/App/DisplayStart.h,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+function,Host::App,,displayStartFromProfile,engine/src/Host/App/DisplayStart.h,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+function,Host::App,,windowStart,engine/src/Host/App/DisplayStart.h,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+constant,Host::App,,kRecordSignature,engine/src/Host/App/DisplayStart.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+constant,Host::App,,kRecordVersion,engine/src/Host/App/DisplayStart.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+constant,Host::App,,kRecordWords,engine/src/Host/App/DisplayStart.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+constant,Host::App,,kWordBytes,engine/src/Host/App/DisplayStart.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+constant,Host::App,,kVersionWord,engine/src/Host/App/DisplayStart.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+constant,Host::App,,kFullscreenWord,engine/src/Host/App/DisplayStart.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+constant,Host::App,,kWidthWord,engine/src/Host/App/DisplayStart.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+constant,Host::App,,kHeightWord,engine/src/Host/App/DisplayStart.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+constant,Host::App,,kVsyncWord,engine/src/Host/App/DisplayStart.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+constant,Host::App,,kScanBytes,engine/src/Host/App/DisplayStart.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+constant,Host::App,,kNoProfileWidth,engine/src/Host/App/DisplayStart.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+constant,Host::App,,kNoProfileHeight,engine/src/Host/App/DisplayStart.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+function,LyN::SaveGame,,globalProfileRead,engine/src/LyN/SaveGame/SaveImplementation.h,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+function,Host::Tools,,displayStartCheck,engine/src/Host/Tools/Dump/DisplayStartCheck.h,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+function,Host::Tools,,putWord,engine/src/Host/Tools/Dump/DisplayStartCheck.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+function,Host::Tools,,putRecord,engine/src/Host/Tools/Dump/DisplayStartCheck.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+function,Host::Tools,,putFiller,engine/src/Host/Tools/Dump/DisplayStartCheck.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+function,Host::Tools,,describe,engine/src/Host/Tools/Dump/DisplayStartCheck.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+function,Host::Tools,,expect,engine/src/Host/Tools/Dump/DisplayStartCheck.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+function,Host::Tools,,profileCase,engine/src/Host/Tools/Dump/DisplayStartCheck.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+function,Host::Tools,,windowCase,engine/src/Host/Tools/Dump/DisplayStartCheck.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+constant,Host::Tools,,kSignature,engine/src/Host/Tools/Dump/DisplayStartCheck.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+constant,Host::Tools,,kDefaultWidth,engine/src/Host/Tools/Dump/DisplayStartCheck.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+constant,Host::Tools,,kDefaultHeight,engine/src/Host/Tools/Dump/DisplayStartCheck.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+constant,Host::Tools,,kScanBytes,engine/src/Host/Tools/Dump/DisplayStartCheck.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+constant,Host::Tools,,kBitsPerByte,engine/src/Host/Tools/Dump/DisplayStartCheck.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+constant,Host::Tools,,kWordBytes,engine/src/Host/Tools/Dump/DisplayStartCheck.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+constant,Host::Tools,,kFirstFiller,engine/src/Host/Tools/Dump/DisplayStartCheck.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+constant,Host::Tools,,kFillerPeriod,engine/src/Host/Tools/Dump/DisplayStartCheck.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+function,Host::Platform,,windowMode,engine/src/Host/Platform/MacOS/App.mm,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied

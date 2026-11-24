@@ -24,6 +24,10 @@ public:
     bool write(const char* name, const u8* payload, u32 size, u32 version) override;
     bool read(const char* name, std::vector<u8>& payload, u32 version) override;
     bool exists(const char* name) const override;
+
+    // 0x6D81B0 reads `ZombiU_global` at the engine's start, before the window: its payload, false when the file is missing
+    // or invalid (the display's saved state, Host/App/DisplayStart.h)
+    bool globalProfileRead(std::vector<u8>& payload);
     bool erase(const char* name) override;
     bool beginWork() override;
     bool commitWork() override;

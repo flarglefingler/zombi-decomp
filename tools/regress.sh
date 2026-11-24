@@ -628,6 +628,10 @@ TEXTS=(
   # the exe's launch options (Host/App/ExeOptions.h): 0x5FEA10's parser over the options of docs/formats/engine_options.md,
   # its prefix rules and off-by-ones, the aliases (ZD_REGION, ZD_EXE_FLAGS, ZD_NO_SOUND) and the command line's split
   "exe_options|zd_dump --check-exe-options"
+  # the window's start state (Host/App/DisplayStart.h): the global profile read before the window as 0x6D81B0 reads it (no
+  # file: full screen, a record's saved mode, the scan's rules), and the plain launch following it. No window is opened;
+  # tools/check_window_start.py is the manual check that opens one
+  "display_start|zd_dump --check-display-start"
   # the options on the real program's command line reach what reads them: /Region:JP the gamecode's Test_IsJapanVersion,
   # /RagdollMaxCount the ragdoll slots, the aliases and their order, the windowed boot's Info line of ignored options
   "exe_options_launch|check_exe_options.py"
