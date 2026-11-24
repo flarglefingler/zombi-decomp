@@ -407,6 +407,8 @@ int HeadlessOptions::parse(int argc, char** argv, const LyN::BigFile::Library& l
             soundMix = fields = withSound = true;  // (the kit that ducks is stepped by the sound world)
         } else if (option == "--sound-buses") {
             soundBuses = withSound = true;
+        } else if (option == "--sound-aux") {
+            soundAux = fields = withSound = true;  // (the room's reverb comes from the field's scene mix)
         } else if (option == "--zombies") {
             zombies = true;
         } else if (option == "--corpse-attachments") {

@@ -3,6 +3,9 @@
 #include <algorithm>
 #include <bit>
 #include <cmath>
+#include <cstdlib>
+
+#include "Gear/Logging/DebugSwitches.h"
 
 // SLib's auxiliary buses (AuxBus.h): the preset blending and comparison, the bus (snapshot selection, group sends and
 // the effect transition, 0x5DDF90) and the two effect models.
@@ -96,6 +99,18 @@ constexpr size_t kPredelayDivisor = 2;
 constexpr size_t kCombDelayDivisor = 4;
 
 f32 dbToGain(f32 db) { return std::pow(10.0f, db * kDbToLogGain); }
+
+// ZD_REVERB_BOOST_DB (an experiment, off by default): the room reverb's output raised by this many dB, to audition a
+// louder tail against the retail game's (the model's output level is ours, docs/sound_audit.md SA-024)
+f32 reverbBoostGain() {
+    static const f32 gain = [] {
+        const char* boost = Gear::switchGet("ZD_REVERB_BOOST_DB");
+
+        return boost ? dbToGain(f32(std::atof(boost))) : 1.0f;
+    }();
+
+    return gain;
+}
 
 // The index `count` samples behind the cursor in a ring of `size` (the cursor is below size and the count at most
 // size - 1, so one subtraction wraps it: the same index as the modulo's, without a division per sample)
@@ -439,10 +454,11 @@ void Reverb::process(f32* output, const f32* sends, u32 frames) {
     const f32 density = std::clamp(settings_.density, 0.0f, f32(kDensityMax)) * kDensityPerCent;
     const f32 decay = std::clamp(settings_.decaySec, f32(kDecayMin), f32(kDecayMax));
     const f32 main = dbToGain(std::clamp(settings_.roomMainDb, f32(kRoomLevelDbMin), f32(kRoomLevelDbMax)));
-    const f32 early = settings_.wetGain * main *
+    const f32 boost = reverbBoostGain();
+    const f32 early = boost * settings_.wetGain * main *
                       dbToGain(std::clamp(settings_.reflectionsDb, f32(kRoomLevelDbMin), f32(kRoomGainDbMax)));
-    const f32 late =
-        settings_.wetGain * main * dbToGain(std::clamp(settings_.reverbDb, f32(kRoomLevelDbMin), f32(kRoomGainDbMax)));
+    const f32 late = boost * settings_.wetGain * main *
+                     dbToGain(std::clamp(settings_.reverbDb, f32(kRoomLevelDbMin), f32(kRoomGainDbMax)));
     const f32 hz = std::clamp(settings_.roomFilterHz, f32(kFilterHzMin), f32(kFilterHzMax));
     const f32 hfGain = dbToGain(std::clamp(settings_.roomHFDb, f32(kRoomLevelDbMin), f32(kRoomLevelDbMax)));
     const f32 damp =
