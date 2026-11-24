@@ -14,7 +14,7 @@ officer) instead of the second. The fixture plays it in one process, from the li
   alone:   a new game in an empty Normal slot, the Nightmare death, the Safe House bed (a save): survivor 1.
   after:   Continue a Normal-slot save made as survivor 1 (entries 0 and 1 used), quit to the menu, delete the
            slot, a new game, the Nightmare death, the bed: survivor 1. (The exe would skip entry 1, still marked used
-           from the earlier campaign, and give the police officer: known-bugs.md #262.)
+           from the earlier campaign, and give the police officer: our port before deviations.md 19; retail does not.)
 """
 import os
 from pathlib import Path
@@ -29,7 +29,7 @@ from check_saves import child, read_save, value
 from zombi_app import HEADLESS, ZOMBI
 
 # What the new game's Nightmare death gives after an earlier campaign in the process. The exe's save/restore
-# would leave the earlier campaign's flags, and give 2 (docs/known-bugs.md #262); a new game here starts from the
+# would leave the earlier campaign's flags, and give 2 (our port before deviations.md 19; retail gives 1, checked 2026-11-23); a new game here starts from the
 # data's flags, as the order gives (docs/deviations.md).
 SURVIVOR_AFTER_EARLIER_CAMPAIGN = 1
 

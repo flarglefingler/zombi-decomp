@@ -119,8 +119,9 @@ void SaveManager::newGame(u32 slot) {
     continued_ = false;
     treeRead();
 
-    // [I] The survivors an earlier campaign of this process used stay marked in the player manager (the
-    // shipped default profile's list is empty, so nothing is restored, 0x101BE360): known-bugs.md #262
+    // The survivors an earlier campaign of this process used would stay marked in the player manager (the
+    // shipped default profile's list is empty, so nothing is restored, 0x101BE360); retail starts a new game
+    // from the data's flags: docs/deviations.md 19
     if (PlayerManager* playerManager = PlayerManager::instance()) playerManager->survivorUsedReset();
 }
 

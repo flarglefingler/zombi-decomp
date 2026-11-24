@@ -519,10 +519,11 @@ void PlayerManager::survivorUsedSet(const std::vector<u8>& used) {
 }
 
 void PlayerManager::survivorUsedReset() {
-    // [I] Not the exe's: a new game (0x101BB750) copies the shipped default profile, whose characters list is
-    // empty, so the restore at the manager's reinit (0x101BE360 -> 0x102DC840) copies nothing and the flags stay
-    // as the process left them (docs/known-bugs.md #262). A new game starts from the data's flags instead,
-    // as a fresh process does.
+    // A new game starts from the data's flags, as retail does (the user's retail check of 2026-11-23: after
+    // Continue, quit and delete the slot, the new game's Nightmare death gives the second survivor). Without this
+    // the flags stay as the process left them: a new game (0x101BB750) copies the shipped default profile, whose
+    // characters list is empty, so the restore at the manager's reinit (0x101BE360 -> 0x102DC840) copies nothing.
+    // How the exe resets them is not traced (docs/deviations.md 19).
     for (NameEntry& entry : m_NameDatabase) entry.used = entry.usedInData;
 }
 
