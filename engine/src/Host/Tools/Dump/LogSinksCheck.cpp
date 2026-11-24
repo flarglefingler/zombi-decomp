@@ -181,6 +181,20 @@ void writeSampleLines() {
     Gear::traceWrite(Gear::Channel::Section, "probe section channel\n");
 }
 
+// The lines of the module probe, in the order it writes them: a status line of a module, one of the host, a warning of
+// another module, and a diagnostic of a switch (the channel ZD_LOAD_PROFILE turns on)
+constexpr const char* kModuleStatus = "probe k3d status\n";
+constexpr const char* kHostStatus = "probe host status\n";
+constexpr const char* kSoundWarning = "warning: probe sound warning\n";
+constexpr const char* kSwitchLine = "probe load profile\n";
+
+void writeModuleLines() {
+    LOG_INFO(Gear::Module::K3D, "probe %s status", "k3d");
+    LOG_INFO("probe host status");
+    LOG_WARN(Gear::Module::Sound, "probe sound warning");
+    Gear::trace(Gear::Channel::LoadProfile, "probe load profile\n");
+}
+
 // Without the line that names a text of the sample
 std::string without(const std::string& text, const std::string& line) {
     std::string out = text;
@@ -217,6 +231,7 @@ ProbeRun runProbe(const char* executable, const std::vector<std::string>& argume
         unsetenv("ZD_LOG");
         unsetenv("ZD_LOG_FILE");
         unsetenv("ZD_FATAL_BOX");
+        unsetenv("ZD_LOAD_PROFILE");
         for (const auto& [name, value] : environment) setenv(name.c_str(), value.c_str(), 1);
 
         std::vector<std::string> words = {executable, "-", "--log-sinks-probe"};
@@ -279,6 +294,13 @@ int logSinksProbe(int argc, char** argv) {
 
         Gear::useWindowedLog(argc > 1 ? argv[1] : "");
         writeSampleLines();
+        return 0;
+    }
+
+    // The module lines, in an offline run or in the windowed game's (no log file)
+    if (mode == "modules" || mode == "modules-windowed") {
+        if (mode == "modules-windowed") Gear::useWindowedLog("");
+        writeModuleLines();
         return 0;
     }
 
@@ -379,6 +401,18 @@ int logSinksCheck(const char* executable) {
     expect(capturedStderr([] { LOG_INFO("status line"); }), "", "so a status line is not written to stderr");
     expect(first.text, "Host:MSG:plain:stderr:status line\\n;", "though every sink was handed it");
     expect(capturedStderr([] { LOG_WARN("kept"); }), "warning: kept\n", "a warning is written");
+
+    // A plain line that names a module: the same text, filed under the module
+    first.text.clear();
+    expect(capturedStderr([] {
+               LOG_WARN(Gear::Module::Sound, "careful %d", 2);
+               LOG_ERROR(Gear::Module::K3D, "broken");
+           }),
+           "warning: careful 2\nerror: broken\n", "a plain line with a module writes the text of a plain line");
+    expect(first.text, "Sound:WAR:plain:stderr:warning: careful 2\\n;K3D:ERR:plain:stderr:error: broken\\n;",
+           "and is a record of that module");
+    expect(capturedStderr([] { LOG_INFO(Gear::Module::K3D, "module status"); }), "",
+           "the windowed game's console leaves out the status line of a module too");
     Gear::setLogWindowed(false);
     Gear::removeLogSink(firstSink);
 
@@ -459,6 +493,27 @@ int logSinksCheck(const char* executable) {
     expect(run.err, "error: probe error\n[Pilot]ERR9002: probe pilot error\n",
            "ZD_LOG=*=ERR keeps the errors on stderr");
     expectTrue(run.out.empty(), "and silences a channel: stdout has nothing");
+
+    // A plain line's module: the offline run writes every line, the windowed game's console the ones it admits
+    const std::string offlineModules = std::string(kModuleStatus) + kHostStatus + kSoundWarning + kSwitchLine;
+    run = runProbe(executable, {"modules"}, {{"ZD_LOAD_PROFILE", "1"}});
+    expect(run.err, offlineModules, "an offline run writes the status lines of every module, as it always did");
+    run = runProbe(executable, {"modules"}, {});
+    expect(run.err, std::string(kModuleStatus) + kHostStatus + kSoundWarning,
+           "and the switch's line only when the switch is set");
+
+    run = runProbe(executable, {"modules-windowed"}, {});
+    expect(run.err, kSoundWarning, "the windowed game's console writes the warning and no status line");
+    run = runProbe(executable, {"modules-windowed"}, {{"ZD_LOAD_PROFILE", "1"}});
+    expect(run.err, std::string(kSoundWarning) + kSwitchLine,
+           "and a diagnostic whose switch is set (a channel: the windowed game's console does not leave it out)");
+    run = runProbe(executable, {"modules-windowed"}, {{"ZD_LOAD_PROFILE", "1"}, {"ZD_LOG", "K3D=MSG"}});
+    expect(run.err, std::string(kModuleStatus) + kSoundWarning + kSwitchLine,
+           "ZD_LOG=K3D=MSG brings back the status lines of that module only");
+    run = runProbe(executable, {"modules-windowed"}, {{"ZD_LOG", "*=MSG"}});
+    expect(run.err, std::string(kModuleStatus) + kHostStatus + kSoundWarning, "ZD_LOG=*=MSG brings back all of them");
+    run = runProbe(executable, {"modules-windowed"}, {{"ZD_LOAD_PROFILE", "1"}, {"ZD_LOG", "Sound=ERR,Host=ERR"}});
+    expect(run.err, "", "a level for a module also silences its warnings and the channels filed under it");
 
     run = runProbe(executable, {"lines"}, {{"ZD_LOG", "Rabbids=ERR"}});
     expectTrue(run.err == all && run.out.empty(), "ZD_LOG=Rabbids=ERR silences the Rabbids channel only");

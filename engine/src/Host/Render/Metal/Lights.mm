@@ -8,6 +8,7 @@
 // Specified by: docs/known-bugs.md (the cone box's slip in `reaches`), T167, T221, T314, OT-0519, OT-0525.
 #include "Render/Metal/RendererImpl.h"
 #include "Gear/Logging/DebugSwitches.h"
+#include "Gear/Logging/Trace.h"
 
 namespace Host::Render {
 
@@ -528,8 +529,9 @@ ForwardLights Renderer::Impl::pickForwardLights(Gear::Vec3 center, f32 radius, u
     if (Gear::switchGet("ZD_LOG_FORWARD_FULL") && (overflowSpots || overflowOmnis)) {
         static int loggedCount = 0;
         if (loggedCount++ < kForwardFullLogLimit)
-            LOG_INFO("forward pick full, draw centre %.1f %.1f %.1f: omni %u (+%u), spot %u (+%u)", center.x, center.y,
-                     center.z, omniCount, overflowOmnis, spotCount, overflowSpots);
+            Gear::traceWrite(Gear::Channel::ForwardFull,
+                             "forward pick full, draw centre %.1f %.1f %.1f: omni %u (+%u), spot %u (+%u)\n", center.x,
+                             center.y, center.z, omniCount, overflowOmnis, spotCount, overflowSpots);
     }
 
     for (u32 k = 0; k < omniCount; k++) picked.index[picked.omni++] = omniLights[k];
@@ -866,14 +868,18 @@ void Renderer::Impl::setLights(const LyN::K3D::Scene& scene, LyN::K3D::Assets& a
 
         for (int kind = 0; kind < kLightKindCount; kind++) {
             if (kinds[kind])
-                LOG_INFO("renderer: lights with +0x91 = %d: %zu (%zu cast shadows)", kind, kinds[kind], shadowed[kind]);
+                Gear::traceWrite(Gear::Channel::LightKinds,
+                                 "renderer: lights with +0x91 = %d: %zu (%zu cast shadows)\n", kind, kinds[kind],
+                                 shadowed[kind]);
         }
 
         for (size_t index : darkKept)
-            LOG_INFO("renderer: dark light %zu: %s, colour %.2f %.2f %.2f x %.3f, mask %04X, shadow map %s", index,
-                     index < lightObjects.size() ? assets.library().nameOf(lightObjects[index]).c_str() : "?",
-                     lightSources[index].rgb.x, lightSources[index].rgb.y, lightSources[index].rgb.z,
-                     lightSources[index].multiplier, sceneLightMasks[index], lights[index].misc[2] ? "yes" : "no");
+            Gear::traceWrite(
+                Gear::Channel::LightKinds,
+                "renderer: dark light %zu: %s, colour %.2f %.2f %.2f x %.3f, mask %04X, shadow map %s\n", index,
+                index < lightObjects.size() ? assets.library().nameOf(lightObjects[index]).c_str() : "?",
+                lightSources[index].rgb.x, lightSources[index].rgb.y, lightSources[index].rgb.z,
+                lightSources[index].multiplier, sceneLightMasks[index], lights[index].misc[2] ? "yes" : "no");
     }
 }
 
@@ -978,7 +984,7 @@ void Renderer::Impl::prepareEnvLights(id<MTLCommandBuffer> commandBuffer, const 
     if (debug.logSectors) {  // ZD_LOG_SECTORS: the view's environment lights after the sector test
         std::string names;
         for (const EnvLight* envLight : listed) names += " " + envLight->name;
-        LOG_INFO("environment lights:%s", names.c_str());
+        Gear::traceWrite(Gear::Channel::Sectors, "environment lights:%s\n", names.c_str());
     }
 
     // 0x4B1980: the listed lights' captures that are still there are kept (0x4C41B0), the

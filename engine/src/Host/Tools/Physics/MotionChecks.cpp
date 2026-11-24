@@ -150,7 +150,8 @@ void motionDrop(const LyN::BigFile::Library& library, const std::vector<LyN::K3D
             modifiers.push_back(
                 LyN::Motion::Modifier::level(library, object.mtnKey, object.objectKey, object.transform));
         } catch (const Gear::LoadError& error) {
-            LOG_WARN("motion: %08X of %s: %s", object.mtnKey, library.nameOf(object.objectKey).c_str(), error.what());
+            LOG_WARN(Gear::Module::Motion, "motion: %08X of %s: %s", object.mtnKey,
+                     library.nameOf(object.objectKey).c_str(), error.what());
         }
     }
 
@@ -373,7 +374,8 @@ void motionChain(const LyN::BigFile::Library& library, const std::vector<LyN::K3
             modifiers.push_back(
                 LyN::Motion::Modifier::level(library, object.mtnKey, object.objectKey, object.transform));
         } catch (const Gear::LoadError& error) {
-            LOG_WARN("motion: %08X of %s: %s", object.mtnKey, library.nameOf(object.objectKey).c_str(), error.what());
+            LOG_WARN(Gear::Module::Motion, "motion: %08X of %s: %s", object.mtnKey,
+                     library.nameOf(object.objectKey).c_str(), error.what());
         }
     }
 

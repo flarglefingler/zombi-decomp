@@ -14,6 +14,7 @@
 
 #include <bit>
 #include "Gear/Logging/DebugSwitches.h"
+#include "Gear/Logging/Trace.h"
 
 namespace Host::Render {
 
@@ -937,8 +938,9 @@ ViewSettings Renderer::Impl::settingsAt(Gear::Vec3 position) {
             const LyN::K3D::RenderParamsManager::Fade& fade = renderParams.fades[g];
             const f32 t = fade.duration > 0 ? (renderParams.now - fade.start) / fade.duration : 1.0f;
             if (t < 1.0f)
-                LOG_INFO("view settings: group %#x fading %08X -> %08X, %.2f of %.2f s", 1u << g, fade.from, fade.to,
-                         renderParams.now - fade.start, fade.duration);
+                Gear::traceWrite(Gear::Channel::ViewSettings,
+                                 "view settings: group %#x fading %08X -> %08X, %.2f of %.2f s\n", 1u << g, fade.from,
+                                 fade.to, renderParams.now - fade.start, fade.duration);
         }
 
         auto info = [&](u32 group) {
@@ -948,35 +950,39 @@ ViewSettings Renderer::Impl::settingsAt(Gear::Vec3 position) {
                                                          : "");
         };
 
-        LOG_INFO("view settings: effects %05X; priorities colours %s, bloom %s, grade %s, noise %s, vignette %s, "
-                 "chromatic %s, AA %s, refraction %s (flags %X); bloom threshold %.2f %.2f %.2f %.2f weight %.2f "
-                 "radius %.1f, depth fog %s "
-                 "(bloom x%.2f); saturation %.2f; chromatic %.2f; light factor %.2f, precomputed %.2f %.2f %.2f %.2f; "
-                 "fog %s (density %.0f, max %.2f), colour %.2f %.2f %.2f; smog %s (density %.1f, power %.2f); "
-                 "camera %s: clip %.3f..%.0f, object distance %.0f, distance scale %.0f%%",
-                 settings.effects, info(Group::kColours).c_str(), info(Group::kBloom).c_str(),
-                 info(Group::kGrade).c_str(), info(Group::kNoise).c_str(), info(Group::kVignette).c_str(),
-                 info(Group::kChromatic).c_str(), info(Group::kAntiAliasing).c_str(), info(Group::kRefraction).c_str(),
-                 settings.refractionFlags, settings.bloomThreshold[0], settings.bloomThreshold[1],
-                 settings.bloomThreshold[2], settings.bloomThreshold[3], settings.bloomWeight,
-                 settings.bloomExtra.radius, settings.bloomExtra.depthFog ? "on" : "off",
-                 settings.bloomExtra.mergeScale, settings.saturation, settings.chromaticAberration,
-                 settings.lightFactor, settings.precompGroups[0], settings.precompGroups[1], settings.precompGroups[2],
-                 settings.precompGroups[3], settings.fog.on ? "on" : "off", settings.fog.density, settings.fog.maxFog,
-                 settings.fog.color[0], settings.fog.color[1], settings.fog.color[2], settings.fog.smog ? "on" : "off",
-                 settings.fog.smogDensity, settings.fog.smogPower, info(Group::kCamera).c_str(), settings.camera.near,
-                 settings.camera.far, settings.camera.objectDistance, settings.camera.distanceScale);
+        Gear::traceWrite(
+            Gear::Channel::ViewSettings,
+            "view settings: effects %05X; priorities colours %s, bloom %s, grade %s, noise %s, vignette %s, "
+            "chromatic %s, AA %s, refraction %s (flags %X); bloom threshold %.2f %.2f %.2f %.2f weight %.2f "
+            "radius %.1f, depth fog %s "
+            "(bloom x%.2f); saturation %.2f; chromatic %.2f; light factor %.2f, precomputed %.2f %.2f %.2f %.2f; "
+            "fog %s (density %.0f, max %.2f), colour %.2f %.2f %.2f; smog %s (density %.1f, power %.2f); "
+            "camera %s: clip %.3f..%.0f, object distance %.0f, distance scale %.0f%%\n",
+            settings.effects, info(Group::kColours).c_str(), info(Group::kBloom).c_str(), info(Group::kGrade).c_str(),
+            info(Group::kNoise).c_str(), info(Group::kVignette).c_str(), info(Group::kChromatic).c_str(),
+            info(Group::kAntiAliasing).c_str(), info(Group::kRefraction).c_str(), settings.refractionFlags,
+            settings.bloomThreshold[0], settings.bloomThreshold[1], settings.bloomThreshold[2],
+            settings.bloomThreshold[3], settings.bloomWeight, settings.bloomExtra.radius,
+            settings.bloomExtra.depthFog ? "on" : "off", settings.bloomExtra.mergeScale, settings.saturation,
+            settings.chromaticAberration, settings.lightFactor, settings.precompGroups[0], settings.precompGroups[1],
+            settings.precompGroups[2], settings.precompGroups[3], settings.fog.on ? "on" : "off", settings.fog.density,
+            settings.fog.maxFog, settings.fog.color[0], settings.fog.color[1], settings.fog.color[2],
+            settings.fog.smog ? "on" : "off", settings.fog.smogDensity, settings.fog.smogPower,
+            info(Group::kCamera).c_str(), settings.camera.near, settings.camera.far, settings.camera.objectDistance,
+            settings.camera.distanceScale);
 
-        LOG_INFO("view AO: %s, contrast %.3f, group 0x8 priority %s", settings.ao ? "on" : "off", settings.aoContrast,
-                 info(Group::kAo).c_str());
+        Gear::traceWrite(Gear::Channel::ViewSettings, "view AO: %s, contrast %.3f, group 0x8 priority %s\n",
+                         settings.ao ? "on" : "off", settings.aoContrast, info(Group::kAo).c_str());
         auto textureName = [&](u32 key) { return key && assets ? assets->library().nameOf(key) : std::string("-"); };
-        LOG_INFO("view vignette: %s (strength %.3f, centre %.3f, width %.3f) old %s blend %.3f; remanence %s weight "
-                 "%.3f cap %.3f scale %.3f",
-                 (settings.effects & kEffectVignette) ? textureName(settings.vignetteKey).c_str() : "off",
-                 settings.vignetteStrength, settings.vignetteCenter, settings.vignetteWidth,
-                 textureName(settings.vignetteOldKey).c_str(), settings.vignetteBlend,
-                 (settings.effects & kEffectRemanence) ? "on" : "off", settings.remanenceWeight, settings.remanenceCap,
-                 settings.remanenceScale);
+        Gear::traceWrite(
+            Gear::Channel::ViewSettings,
+            "view vignette: %s (strength %.3f, centre %.3f, width %.3f) old %s blend %.3f; remanence %s weight "
+            "%.3f cap %.3f scale %.3f\n",
+            (settings.effects & kEffectVignette) ? textureName(settings.vignetteKey).c_str() : "off",
+            settings.vignetteStrength, settings.vignetteCenter, settings.vignetteWidth,
+            textureName(settings.vignetteOldKey).c_str(), settings.vignetteBlend,
+            (settings.effects & kEffectRemanence) ? "on" : "off", settings.remanenceWeight, settings.remanenceCap,
+            settings.remanenceScale);
     }
 
     return settings;

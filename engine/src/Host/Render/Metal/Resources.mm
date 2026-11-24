@@ -14,6 +14,7 @@
 
 #include "Render/Metal/RendererImpl.h"
 #include "Gear/Logging/DebugSwitches.h"
+#include "Gear/Logging/Trace.h"
 
 namespace Host::Render {
 
@@ -851,9 +852,9 @@ void Renderer::Impl::setupSky(GpuMaterial& gpu, const LyN::K3D::MaterialLayer& l
                                       std::fabs(sky.colorBack[2] - 1) > kSkyBackColorTolerance;
 
     if (backColourIsNotWhite && sky.backEnable) gpu.skyFlags |= kSkyFlagColorBack;
-    if (Gear::switchGet("ZD_LOG_SKY"))
-        LOG_INFO("sky material: flags %X, layer 0 texture %08X (%s)", gpu.skyFlags, sky.textures[0],
-                 gpu.skyLayers[0] ? "loaded" : "none");
+    if (Gear::traceOn(Gear::Channel::Sky))
+        Gear::traceWrite(Gear::Channel::Sky, "sky material: flags %X, layer 0 texture %08X (%s)\n", gpu.skyFlags,
+                         sky.textures[0], gpu.skyLayers[0] ? "loaded" : "none");
 }
 
 // CrackDirt: the textures, key flags and constants its draw setup (0x4EFF50) picks.
@@ -1111,11 +1112,13 @@ void Renderer::Impl::sweepRun() {
 
     sweepCandidates = {};
     const size_t assetsDropped = assets ? assets->dropUnused() : 0;
-    if (Gear::switchGet("ZD_LOAD_PROFILE"))
-        LOG_INFO("ZD_LOAD_PROFILE renderer sweep: %zu materials, %zu meshes, %zu skinned meshes, %zu textures and %zu "
-                 "cached files let go; %zu materials, %zu meshes, %zu textures left",
-                 materialsDropped, meshesDropped, skinnedDropped, texturesDropped, assetsDropped, materials.size(),
-                 meshes.size(), textures.size());
+    if (Gear::traceOn(Gear::Channel::LoadProfile))
+        Gear::traceWrite(
+            Gear::Channel::LoadProfile,
+            "ZD_LOAD_PROFILE renderer sweep: %zu materials, %zu meshes, %zu skinned meshes, %zu textures and %zu "
+            "cached files let go; %zu materials, %zu meshes, %zu textures left\n",
+            materialsDropped, meshesDropped, skinnedDropped, texturesDropped, assetsDropped, materials.size(),
+            meshes.size(), textures.size());
 }
 
 }  // namespace Host::Render

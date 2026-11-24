@@ -24,6 +24,7 @@
 #include "AiNative/AiNativeModifier.h"
 #include "Gear/Logging/DebugSwitches.h"
 #include "Gear/Logging/Log.h"
+#include "Gear/Logging/Trace.h"
 #include "Gear/Perf.h"  // not used here; its inline sample tables' initialiser stays in this unit's object code
 #include "Math/Matrices.h"
 #include "NavigationModifier/NavModifier.h"
@@ -534,7 +535,8 @@ void PlayerSession::setLevelMotion(const LyN::BigFile::Library& library,
                 const double ms =
                     std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - motionStart).count();
                 if (ms >= kLoadProfileMinimumMs)
-                    LOG_INFO("ZD_LOAD_PROFILE MOTION parse %08X: %.1f ms", motionObject.mtnKey, ms);
+                    Gear::traceWrite(Gear::Channel::LoadProfile, "ZD_LOAD_PROFILE MOTION parse %08X: %.1f ms\n",
+                                     motionObject.mtnKey, ms);
             }
 
             bool allStatic = !probe->file().bodies.empty();
@@ -580,7 +582,8 @@ void PlayerSession::setLevelMotion(const LyN::BigFile::Library& library,
                 const double ms =
                     std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - levelStart).count();
                 if (ms >= kLoadProfileMinimumMs)
-                    LOG_INFO("ZD_LOAD_PROFILE MOTION entity %08X: %.1f ms", motionObject.mtnKey, ms);
+                    Gear::traceWrite(Gear::Channel::LoadProfile, "ZD_LOAD_PROFILE MOTION entity %08X: %.1f ms\n",
+                                     motionObject.mtnKey, ms);
             }
 
             levelMotionWorlds_.push_back(motionObject.worldKey);

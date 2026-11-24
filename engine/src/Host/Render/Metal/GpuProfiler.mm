@@ -14,6 +14,7 @@
 #include <cstdlib>
 
 #include "Gear/Logging/Log.h"
+#include "Gear/Logging/Trace.h"
 
 namespace Host::Render {
 
@@ -174,9 +175,11 @@ void GpuProfiler::report() {
 
     // busy: the passes' charged time, what a frame costs when frames run back to back; the
     // command buffer time also counts the overlap with the frames before and after.
-    LOG_INFO("profile over %u frames: GPU busy %.2f ms per frame (command buffer %.2f ms), CPU encode %.2f ms", frames_,
-             busy, frameGpuMs_ / frames_, frameCpuMs_ / frames_);
-    for (auto& [label, ms] : rows) LOG_INFO("  %8.3f ms  %s", ms, label.c_str());
+    Gear::traceWrite(
+        Gear::Channel::GpuProfile,
+        "profile over %u frames: GPU busy %.2f ms per frame (command buffer %.2f ms), CPU encode %.2f ms\n", frames_,
+        busy, frameGpuMs_ / frames_, frameCpuMs_ / frames_);
+    for (auto& [label, ms] : rows) Gear::traceWrite(Gear::Channel::GpuProfile, "  %8.3f ms  %s\n", ms, label.c_str());
     framesSinceReport_ = 0;
 }
 

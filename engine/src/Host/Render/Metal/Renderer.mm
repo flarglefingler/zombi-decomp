@@ -232,10 +232,10 @@ void Renderer::Impl::setScene(const LyN::K3D::Scene& scene, LyN::K3D::Assets& as
                 if (lodGroup.levels[i])
                     levels += Gear::format(" %d from %.1f (%s)", i, i ? lodGroup.distances[i] : 0.0f,
                                            assets.library().nameOf(instance.lodLevels[i].meshKey).c_str());
-            LOG_INFO("LOD %s (%s) at %.2f %.2f %.2f, half diagonal %.2f:%s",
-                     assets.library().nameOf(instance.objectKey).c_str(),
-                     assets.library().nameOf(instance.meshKey).c_str(), lodGroup.center.x, lodGroup.center.y,
-                     lodGroup.center.z, lodGroup.halfDiagonal, levels.c_str());
+            Gear::traceWrite(Gear::Channel::Lods, "LOD %s (%s) at %.2f %.2f %.2f, half diagonal %.2f:%s\n",
+                             assets.library().nameOf(instance.objectKey).c_str(),
+                             assets.library().nameOf(instance.meshKey).c_str(), lodGroup.center.x, lodGroup.center.y,
+                             lodGroup.center.z, lodGroup.halfDiagonal, levels.c_str());
         }
 
         for (u8 i = 0; i < kLodLevelCount; i++) {
@@ -291,8 +291,9 @@ void Renderer::Impl::setScene(const LyN::K3D::Scene& scene, LyN::K3D::Assets& as
     const double settingsMs = profileLoad ? loadMs() : 0;
     setLensFlares(scene, assets);
     if (profileLoad)
-        LOG_INFO("ZD_LOAD_PROFILE renderer setScene: draws %.1f ms, lights %.1f, settings %.1f, flares %.1f", drawMs,
-                 lightMs - drawMs, settingsMs - lightMs, loadMs() - settingsMs);
+        Gear::traceWrite(Gear::Channel::LoadProfile,
+                         "ZD_LOAD_PROFILE renderer setScene: draws %.1f ms, lights %.1f, settings %.1f, flares %.1f\n",
+                         drawMs, lightMs - drawMs, settingsMs - lightMs, loadMs() - settingsMs);
     if (Gear::switchGet(
             "ZD_LIST_SHADOW_CASTERS")) {  // debug: the forward and SplashRabbids casters in each spot's frustum
         auto inFrustum = [](const Gear::Mat4& viewProjection, Gear::Vec3 center) {
@@ -306,10 +307,11 @@ void Renderer::Impl::setScene(const LyN::K3D::Scene& scene, LyN::K3D::Assets& as
         for (const ShadowJob& shadowJob : shadowJobs) {
             auto report = [&](const DrawItem& item, const char* how) {
                 if (inFrustum(shadowJob.viewProj, item.center))
-                    LOG_INFO("shadow caster (%s) %s %s in the map of the light at %.2f %.2f %.2f", how,
-                             assets.library().nameOf(item.objectKey).c_str(),
-                             assets.library().nameOf(item.mtaKey).c_str(), shadowJob.position.x, shadowJob.position.y,
-                             shadowJob.position.z);
+                    Gear::traceWrite(Gear::Channel::ShadowCasters,
+                                     "shadow caster (%s) %s %s in the map of the light at %.2f %.2f %.2f\n", how,
+                                     assets.library().nameOf(item.objectKey).c_str(),
+                                     assets.library().nameOf(item.mtaKey).c_str(), shadowJob.position.x,
+                                     shadowJob.position.y, shadowJob.position.z);
             };
 
             for (const SfxCaster& caster : shadowSfx)
@@ -327,9 +329,10 @@ void Renderer::Impl::setScene(const LyN::K3D::Scene& scene, LyN::K3D::Assets& as
         warmKitMaterials.clear();
         for (u32 viiKey : scene.kitVisuals) warmKitVisual(viiKey, assets);
         for (size_t at = 0; at < warmKitMaterials.size(); at++) warmMaterial(warmKitMaterials[at], assets, true);
-        if (Gear::switchGet("ZD_LOAD_PROFILE"))
-            LOG_INFO("ZD_LOAD_PROFILE renderer kit visuals: %zu visuals, %zu materials", scene.kitVisuals.size(),
-                     warmKitMaterials.size());
+        if (Gear::traceOn(Gear::Channel::LoadProfile))
+            Gear::traceWrite(Gear::Channel::LoadProfile,
+                             "ZD_LOAD_PROFILE renderer kit visuals: %zu visuals, %zu materials\n",
+                             scene.kitVisuals.size(), warmKitMaterials.size());
         warmKitMaterials.clear();
     }
     while (!prepareFirePipelines()) {}  // (the boot scene, a load without the worker: the pipelines now)
@@ -416,10 +419,11 @@ bool Renderer::Impl::prepareSceneResources(const LyN::K3D::Scene& scene, LyN::K3
         } else if (!prepareFirePipelines()) {
             // (a FIRe pipeline made here, not at the first draw that needs it: the HUD's, the first state's)
         } else {
-            if (Gear::switchGet("ZD_LOAD_PROFILE"))
-                LOG_INFO(
+            if (Gear::traceOn(Gear::Channel::LoadProfile))
+                Gear::traceWrite(
+                    Gear::Channel::LoadProfile,
                     "ZD_LOAD_PROFILE renderer prewarm: %zu meshes, %zu lightmaps, %zu materials, "
-                    "%zu slices, max %.1f ms",
+                    "%zu slices, max %.1f ms\n",
                     warmMeshes.size(), warmLightmaps.size(), warmMaterials.size(), warmSteps + 1,
                     std::max(
                         warmMaxStepMs,
@@ -1805,11 +1809,13 @@ bool Renderer::Impl::renderToPng(const Camera& camera, u32 width, u32 height, co
             const Gear::Vec3 edge{flare.cube[1][0] - flare.cube[0][0], flare.cube[1][1] - flare.cube[0][1],
                                   flare.cube[1][2] - flare.cube[0][2]};
 
-            LOG_INFO("flare %zu at %.1f %.1f %.1f: visibility %.3f, registered %d, seen %d, query cube %.2f m, "
-                     "bounds %.1f %.1f %.1f .. %.1f %.1f %.1f",
-                     i, flare.position.x, flare.position.y, flare.position.z, visibility[i], int(flare.registered),
-                     i < flareSeen.size() ? int(flareSeen[i]) : -1, Gear::length(edge), flare.boundsMin.x,
-                     flare.boundsMin.y, flare.boundsMin.z, flare.boundsMax.x, flare.boundsMax.y, flare.boundsMax.z);
+            Gear::traceWrite(Gear::Channel::Flares,
+                             "flare %zu at %.1f %.1f %.1f: visibility %.3f, registered %d, seen %d, query cube %.2f m, "
+                             "bounds %.1f %.1f %.1f .. %.1f %.1f %.1f\n",
+                             i, flare.position.x, flare.position.y, flare.position.z, visibility[i],
+                             int(flare.registered), i < flareSeen.size() ? int(flareSeen[i]) : -1, Gear::length(edge),
+                             flare.boundsMin.x, flare.boundsMin.y, flare.boundsMin.z, flare.boundsMax.x,
+                             flare.boundsMax.y, flare.boundsMax.z);
         }
     }
 
@@ -1819,10 +1825,10 @@ bool Renderer::Impl::renderToPng(const Camera& camera, u32 width, u32 height, co
         updateLods(camera.position, camera.fovY);
         for (size_t i = 0; i < lodGroups.size(); i++) {
             const LodGroup& lodGroup = lodGroups[i];
-            LOG_INFO("LOD %zu at %.1f %.1f %.1f: level %u (measure %.2f)", i, lodGroup.center.x, lodGroup.center.y,
-                     lodGroup.center.z, unsigned(lodGroup.current),
-                     std::max(Gear::length(lodGroup.center - camera.position) - lodGroup.halfDiagonal, 0.0f) *
-                         camera.fovY);
+            Gear::traceWrite(Gear::Channel::Lods, "LOD %zu at %.1f %.1f %.1f: level %u (measure %.2f)\n", i,
+                             lodGroup.center.x, lodGroup.center.y, lodGroup.center.z, unsigned(lodGroup.current),
+                             std::max(Gear::length(lodGroup.center - camera.position) - lodGroup.halfDiagonal, 0.0f) *
+                                 camera.fovY);
         }
     }
 

@@ -830,7 +830,7 @@ int runMovie(const LyN::BigFile::Library& library, std::shared_ptr<const LyN::FI
         // the step's value: the next argument
         auto value = [&]() -> std::string {
             if (argIndex + 1 >= argc) {
-                LOG_ERROR("%s needs a value", step.c_str());
+                LOG_ERROR(Gear::Module::Fire, "%s needs a value", step.c_str());
                 std::exit(2);
             }
 
@@ -957,7 +957,7 @@ int runMovie(const LyN::BigFile::Library& library, std::shared_ptr<const LyN::FI
         } else if (step == "--wallclock") {
             // read before the steps run (it picks the clock)
         } else {
-            LOG_ERROR("--run: unknown step %s", step.c_str());
+            LOG_ERROR(Gear::Module::Fire, "--run: unknown step %s", step.c_str());
             return 2;
         }
     }
@@ -1078,7 +1078,7 @@ int main(int argc, char** argv) {
         // the option's value: the next argument
         auto value = [&]() -> std::string {
             if (i + 1 >= argc) {
-                LOG_ERROR("%s needs a value", option.c_str());
+                LOG_ERROR(Gear::Module::Fire, "%s needs a value", option.c_str());
                 std::exit(2);
             }
 
@@ -1092,7 +1092,7 @@ int main(int argc, char** argv) {
             const u32 key = keyOf(library, name, ".feu");
 
             if (!key) {
-                LOG_ERROR("--run %s: no such movie", name.c_str());
+                LOG_ERROR(Gear::Module::Fire, "--run %s: no such movie", name.c_str());
                 return 2;
             }
 
@@ -1109,7 +1109,7 @@ int main(int argc, char** argv) {
             std::FILE* file = std::fopen(path.c_str(), "rb");
 
             if (!file) {
-                LOG_ERROR("--run-swf %s: can't open", path.c_str());
+                LOG_ERROR(Gear::Module::Fire, "--run-swf %s: can't open", path.c_str());
                 return 2;
             }
 
@@ -1160,7 +1160,7 @@ int main(int argc, char** argv) {
         } else if (option == "--tess-coverage") {
             // handled before the loop (it only switches counting on)
         } else {
-            LOG_ERROR("unknown option %s", option.c_str());
+            LOG_ERROR(Gear::Module::Fire, "unknown option %s", option.c_str());
             return 2;
         }
     }
@@ -1206,7 +1206,7 @@ int main(int argc, char** argv) {
         const u32 key = keyOf(library, movieArg, ".feu");
 
         if (!key) {
-            LOG_ERROR("--movie %s: no such movie", movieArg.c_str());
+            LOG_ERROR(Gear::Module::Fire, "--movie %s: no such movie", movieArg.c_str());
             return 2;
         }
 

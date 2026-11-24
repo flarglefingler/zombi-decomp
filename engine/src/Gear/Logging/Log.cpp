@@ -80,21 +80,37 @@ void logCoded(Module module, Severity severity, int code, const char* fmt, ...) 
     va_end(args);
 }
 
-void log(LogLevel level, const char* fmt, ...) {
+namespace {
+
+// A plain line as a record: the level's prefix, the text and the newline, under `module`
+void writePlain(LogLevel level, Module module, const char* fmt, va_list args) {
     static const char* const prefixes[] = {"", "warning: ", "error: "};
     static const Severity severities[] = {Severity::Msg, Severity::Warning, Severity::Error};
 
-    va_list args;
-    va_start(args, fmt);
     const std::string line = std::string(prefixes[static_cast<int>(level)]) + formatList(fmt, args) + "\n";
-    va_end(args);
 
     LogRecord record;
-    record.module = Module::Host;
+    record.module = module;
     record.severity = severities[static_cast<int>(level)];
     record.kind = RecordKind::Plain;
     record.text = line;
     logRecord(record);
+}
+
+}  // namespace
+
+void log(LogLevel level, const char* fmt, ...) {
+    va_list args;
+    va_start(args, fmt);
+    writePlain(level, Module::Host, fmt, args);
+    va_end(args);
+}
+
+void log(LogLevel level, Module module, const char* fmt, ...) {
+    va_list args;
+    va_start(args, fmt);
+    writePlain(level, module, fmt, args);
+    va_end(args);
 }
 
 void nanTraceReport(const char* what, const float* v, int n) {

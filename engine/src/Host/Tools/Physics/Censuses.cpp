@@ -460,7 +460,8 @@ void gmatCensus(const LyN::BigFile::Library& library, const LyN::CollisionObject
         try {
             modifier = LyN::Motion::Modifier::load(library, object.mtnKey, object.objectKey);
         } catch (const Gear::LoadError& error) {
-            LOG_WARN("motion: %08X of %s: %s", object.mtnKey, library.nameOf(object.objectKey).c_str(), error.what());
+            LOG_WARN(Gear::Module::Motion, "motion: %08X of %s: %s", object.mtnKey,
+                     library.nameOf(object.objectKey).c_str(), error.what());
             continue;
         }
 

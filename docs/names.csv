@@ -681,6 +681,7 @@ function,Gear,,installWindowedFatalHandler,engine/src/Gear/Logging/FatalBox.h,,,
 function,Gear,,formatList,engine/src/Gear/Logging/Log.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
 function,Gear,,writeCoded,engine/src/Gear/Logging/Log.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
 function,Gear,,writeFatal,engine/src/Gear/Logging/Log.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Gear,,writePlain,engine/src/Gear/Logging/Log.cpp,,,invented,,added: wave 8b-2 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
 function,Gear,,nanTraceReport,engine/src/Gear/Logging/Log.h,,,invented,,"added: wave 8b-1: the report moved from an inline body to Log.cpp, where it writes the NanTrace channel",applied
 function,Gear,,state,engine/src/Gear/Logging/LogFile.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
 function,Gear,,writeStamp,engine/src/Gear/Logging/LogFile.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
@@ -777,6 +778,7 @@ function,Host::Tools,,boxReadsFile,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,
 function,Host::Tools,,boxDoesNothing,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
 function,Host::Tools,,onAbort,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
 function,Host::Tools,,failAnAssert,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Host::Tools,,writeModuleLines,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,,,invented,,added: wave 8b-2 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
 function,Host::Tools,,logSinksCheck,engine/src/Host/Tools/Dump/LogSinksCheck.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
 function,Host::Tools,,logSinksProbe,engine/src/Host/Tools/Dump/LogSinksCheck.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
 function,LyN::AiNative,,nextToken,engine/src/LyN/AiNative/Engine.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
@@ -5299,6 +5301,10 @@ constant,Host::Tools,,kOldFileCount,engine/src/Host/Tools/Dump/LogSinksCheck.cpp
 constant,Host::Tools,,kStampLength,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
 constant,Host::Tools,,kSampleStderr,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
 constant,Host::Tools,,kSampleStdout,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+constant,Host::Tools,,kModuleStatus,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,,,invented,,added: wave 8b-2 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+constant,Host::Tools,,kHostStatus,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,,,invented,,added: wave 8b-2 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+constant,Host::Tools,,kSoundWarning,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,,,invented,,added: wave 8b-2 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+constant,Host::Tools,,kSwitchLine,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,,,invented,,added: wave 8b-2 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
 constant,Host::Tools,,kActionExtensionLength,engine/src/Host/Tools/Dump/WorldChecks.cpp,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied
 constant,Host::Tools,,kAllFieldsMask,engine/src/Host/Tools/Dump/WorldChecks.cpp,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied
 constant,Host::Tools,,kBytesPerInteger,engine/src/Host/Tools/Dump/WorldChecks.cpp,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied
@@ -17104,6 +17110,33 @@ enumerator,Gear::Channel,,Mouse,engine/src/Gear/Logging/Trace.h,,,invented,enum 
 enumerator,Gear::Channel,,NanTrace,engine/src/Gear/Logging/Trace.h,,,invented,enum class Channel,"added: wave 8b-1, the channel of a diagnostic that was printed from its own site (enum class Channel)",applied
 enumerator,Gear::Channel,,DebugFeatures,engine/src/Gear/Logging/Trace.h,,,invented,enum class Channel,"added: wave 8b-1, the channel of a diagnostic that was printed from its own site (enum class Channel)",applied
 enumerator,Gear::Channel,,AudioStats,engine/src/Gear/Logging/Trace.h,,,invented,enum class Channel,"added: wave 8b-1, the channel of a diagnostic that was printed from its own site (enum class Channel)",applied
+enumerator,Gear::Channel,,LoadProfile,engine/src/Gear/Logging/Trace.h,,,invented,enum class Channel,"added: wave 8b-2, the channel of ZD_LOAD_PROFILE (a diagnostic that was a plain LOG_INFO, enum class Channel)",applied
+enumerator,Gear::Channel,,ViewSettings,engine/src/Gear/Logging/Trace.h,,,invented,enum class Channel,"added: wave 8b-2, the channel of ZD_LOG_VIEW (a diagnostic that was a plain LOG_INFO, enum class Channel)",applied
+enumerator,Gear::Channel,,Sectors,engine/src/Gear/Logging/Trace.h,,,invented,enum class Channel,"added: wave 8b-2, the channel of ZD_LOG_SECTORS (a diagnostic that was a plain LOG_INFO, enum class Channel)",applied
+enumerator,Gear::Channel,,Items,engine/src/Gear/Logging/Trace.h,,,invented,enum class Channel,"added: wave 8b-2, the channel of ZD_LOG_ITEMS (a diagnostic that was a plain LOG_INFO, enum class Channel)",applied
+enumerator,Gear::Channel,,ForwardList,engine/src/Gear/Logging/Trace.h,,,invented,enum class Channel,"added: wave 8b-2, the channel of ZD_LOG_FORWARD (a diagnostic that was a plain LOG_INFO, enum class Channel)",applied
+enumerator,Gear::Channel,,ForwardFull,engine/src/Gear/Logging/Trace.h,,,invented,enum class Channel,"added: wave 8b-2, the channel of ZD_LOG_FORWARD_FULL (a diagnostic that was a plain LOG_INFO, enum class Channel)",applied
+enumerator,Gear::Channel,,LightKinds,engine/src/Gear/Logging/Trace.h,,,invented,enum class Channel,"added: wave 8b-2, the channel of ZD_LOG_LIGHT_KINDS (a diagnostic that was a plain LOG_INFO, enum class Channel)",applied
+enumerator,Gear::Channel,,Trails,engine/src/Gear/Logging/Trace.h,,,invented,enum class Channel,"added: wave 8b-2, the channel of ZD_LOG_TRAILS (a diagnostic that was a plain LOG_INFO, enum class Channel)",applied
+enumerator,Gear::Channel,,GpuSprites,engine/src/Gear/Logging/Trace.h,,,invented,enum class Channel,"added: wave 8b-2, the channel of ZD_LOG_GPU_SPRITES (a diagnostic that was a plain LOG_INFO, enum class Channel)",applied
+enumerator,Gear::Channel,,FlareVolumes,engine/src/Gear/Logging/Trace.h,,,invented,enum class Channel,"added: wave 8b-2, the channel of ZD_LOG_FLARE_VOLUMES (a diagnostic that was a plain LOG_INFO, enum class Channel)",applied
+enumerator,Gear::Channel,,Flares,engine/src/Gear/Logging/Trace.h,,,invented,enum class Channel,"added: wave 8b-2, the channel of ZD_LOG_FLARES (a diagnostic that was a plain LOG_INFO, enum class Channel)",applied
+enumerator,Gear::Channel,,Hidden,engine/src/Gear/Logging/Trace.h,,,invented,enum class Channel,"added: wave 8b-2, the channel of ZD_LOG_HIDDEN (a diagnostic that was a plain LOG_INFO, enum class Channel)",applied
+enumerator,Gear::Channel,,Sky,engine/src/Gear/Logging/Trace.h,,,invented,enum class Channel,"added: wave 8b-2, the channel of ZD_LOG_SKY (a diagnostic that was a plain LOG_INFO, enum class Channel)",applied
+enumerator,Gear::Channel,,SunCull,engine/src/Gear/Logging/Trace.h,,,invented,enum class Channel,"added: wave 8b-2, the channel of ZD_LOG_SUN_CULL (a diagnostic that was a plain LOG_INFO, enum class Channel)",applied
+enumerator,Gear::Channel,,FireDisplay,engine/src/Gear/Logging/Trace.h,,,invented,enum class Channel,"added: wave 8b-2, the channel of ZD_LOG_FIRE_DISPLAY (a diagnostic that was a plain LOG_INFO, enum class Channel)",applied
+enumerator,Gear::Channel,,Lods,engine/src/Gear/Logging/Trace.h,,,invented,enum class Channel,"added: wave 8b-2, the channel of ZD_LIST_LODS (a diagnostic that was a plain LOG_INFO, enum class Channel)",applied
+enumerator,Gear::Channel,,ShadowCasters,engine/src/Gear/Logging/Trace.h,,,invented,enum class Channel,"added: wave 8b-2, the channel of ZD_LIST_SHADOW_CASTERS (a diagnostic that was a plain LOG_INFO, enum class Channel)",applied
+enumerator,Gear::Channel,,Pick,engine/src/Gear/Logging/Trace.h,,,invented,enum class Channel,"added: wave 8b-2, the channel of ZD_PICK (a diagnostic that was a plain LOG_INFO, enum class Channel)",applied
+enumerator,Gear::Channel,,ShowCollision,engine/src/Gear/Logging/Trace.h,,,invented,enum class Channel,"added: wave 8b-2, the channel of ZD_SHOW_COLLISION (a diagnostic that was a plain LOG_INFO, enum class Channel)",applied
+enumerator,Gear::Channel,,ShowNavMesh,engine/src/Gear/Logging/Trace.h,,,invented,enum class Channel,"added: wave 8b-2, the channel of ZD_SHOW_NAVMESH (a diagnostic that was a plain LOG_INFO, enum class Channel)",applied
+enumerator,Gear::Channel,,EnvDump,engine/src/Gear/Logging/Trace.h,,,invented,enum class Channel,"added: wave 8b-2, the channel of ZD_ENV_DUMP (a diagnostic that was a plain LOG_INFO, enum class Channel)",applied
+enumerator,Gear::Channel,,ShadowDump,engine/src/Gear/Logging/Trace.h,,,invented,enum class Channel,"added: wave 8b-2, the channel of ZD_SHADOW_DUMP (a diagnostic that was a plain LOG_INFO, enum class Channel)",applied
+enumerator,Gear::Channel,,GpuProfile,engine/src/Gear/Logging/Trace.h,,,invented,enum class Channel,"added: wave 8b-2, the channel of ZD_PROFILE (a diagnostic that was a plain LOG_INFO, enum class Channel)",applied
+enumerator,Gear::Channel,,PadLog,engine/src/Gear/Logging/Trace.h,,,invented,enum class Channel,"added: wave 8b-2, the channel of ZD_PAD_LOG (a diagnostic that was a plain LOG_INFO, enum class Channel)",applied
+enumerator,Gear::Channel,,Find,engine/src/Gear/Logging/Trace.h,,,invented,enum class Channel,"added: wave 8b-2, the channel of ZD_FIND (a diagnostic that was a plain LOG_INFO, enum class Channel)",applied
+enumerator,Gear::Channel,,FireMovie,engine/src/Gear/Logging/Trace.h,,,invented,enum class Channel,"added: wave 8b-2, the channel of ZD_FIRE (a diagnostic that was a plain LOG_INFO, enum class Channel)",applied
+enumerator,Gear::Channel,,NavPath,engine/src/Gear/Logging/Trace.h,,,invented,enum class Channel,"added: wave 8b-2, the channel of ZD_NAV_PATH (a diagnostic that was a plain LOG_INFO, enum class Channel)",applied
 enumerator,Gear::Module,,Actions,engine/src/Gear/Logging/Module.h,,,invented,enum class Module,"added: wave 8b-1, the tag of the original's lines or of ours (lyn-log-codes.md)",applied
 enumerator,Gear::Module,,BigFile,engine/src/Gear/Logging/Module.h,,,invented,enum class Module,"added: wave 8b-1, the tag of the original's lines or of ours (lyn-log-codes.md)",applied
 enumerator,Gear::Module,,Bink,engine/src/Gear/Logging/Module.h,,,invented,enum class Module,"added: wave 8b-1, the tag of the original's lines or of ours (lyn-log-codes.md)",applied

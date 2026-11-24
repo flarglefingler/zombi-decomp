@@ -284,7 +284,7 @@ void Runtime::traceOutput(const std::string& text) {
     if (traceSink_)
         traceSink_(text);
     else
-        LOG_INFO("fire trace: %s", text.c_str());
+        LOG_INFO(Gear::Module::Fire, "fire trace: %s", text.c_str());
 }
 
 // FIRe's generator (0xB32DF0, `Math.random` 0xB2DE10 case 0xB x 2^-31 and `random(n)` 0xB32E70 %

@@ -8,6 +8,7 @@
 #include "Render/Metal/RendererImpl.h"
 
 #include "Gear/Math/Random.h"
+#include "Gear/Logging/Trace.h"
 
 namespace Host::Render {
 
@@ -298,9 +299,11 @@ void Renderer::Impl::encodeLensFlareQueries(id<MTLCommandBuffer> commandBuffer, 
             viewSees(placed.flare->viewports)) {  // ZD_LOG_FLARE_VOLUMES
             const bool box = sectorView.acceptsBox(flareSectors[flareIndex], placed.boundsMin, placed.boundsMax);
             if (box != seen) {
-                LOG_INFO("flare %zu (%s, light at %.2f %.2f %.2f): the oriented volume %s it, the world box %s",
-                         flareIndex, library ? library->nameOf(placed.objectKey).c_str() : "?", placed.position.x,
-                         placed.position.y, placed.position.z, seen ? "keeps" : "drops", box ? "keeps" : "drops");
+                Gear::traceWrite(
+                    Gear::Channel::FlareVolumes,
+                    "flare %zu (%s, light at %.2f %.2f %.2f): the oriented volume %s it, the world box %s\n",
+                    flareIndex, library ? library->nameOf(placed.objectKey).c_str() : "?", placed.position.x,
+                    placed.position.y, placed.position.z, seen ? "keeps" : "drops", box ? "keeps" : "drops");
             }
         }
 

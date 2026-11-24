@@ -406,9 +406,9 @@ void FirePass::encode(id<MTLCommandBuffer> commandBuffer, id<MTLTexture> target,
     static const char* overrideRatio = Gear::switchGet("ZD_FIRE_DISPLAY_RATIO");
     LyN::FIRe::fireDisplaySize(overrideRatio ? u32(std::atoi(overrideRatio)) : ratio, targetWidth, targetHeight,
                                targetWidth, targetHeight, displayWidth_, displayHeight_);
-    if (Gear::switchGet("ZD_LOG_FIRE_DISPLAY"))
-        LOG_INFO("fire display ratio %u: %ux%u over target %ux%u", ratio, displayWidth_, displayHeight_, targetWidth,
-                 targetHeight);
+    if (Gear::traceOn(Gear::Channel::FireDisplay))
+        Gear::traceWrite(Gear::Channel::FireDisplay, "fire display ratio %u: %ux%u over target %ux%u\n", ratio,
+                         displayWidth_, displayHeight_, targetWidth, targetHeight);
 
     // The view's rectangle in pixels (0x48CDA0: each edge size x r + 0.5 rounded to the nearest, ties to
     // even, as the x87 store does: 0 for 0, kept in the target)

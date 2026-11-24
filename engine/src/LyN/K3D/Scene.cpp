@@ -20,6 +20,7 @@
 #include <cstring>
 
 #include "Gear/Logging/Log.h"
+#include "Gear/Logging/Trace.h"
 #include "K3D/ObjectVolume.h"
 #include "K3D/SectorItems.h"
 #include "Events/EventModifier.h"
@@ -525,7 +526,8 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
     }
 
     for (const LyN::World::World& world : worlds) {
-        LOG_INFO("world %08X %s: %zu objects", world.key, library.nameOf(world.key).c_str(), world.objectKeys.size());
+        LOG_INFO(Gear::Module::K3D, "world %08X %s: %zu objects", world.key, library.nameOf(world.key).c_str(),
+                 world.objectKeys.size());
         walks.push_back({world.key, world.objectKeys});
     }
 
@@ -874,17 +876,19 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                     const Gear::Vec3 at = byBox ? placed.box.center : placed.point;
 
                     // The nested ternary stays: an if chain into a `placedBy` local compiles to other instructions.
-                    LOG_INFO("placed %s: control flags %08X, secto mask %02X, exceptions [%s], by %s at %.2f %.2f %.2f "
-                             "(half %.2f %.2f %.2f) -> sectors [%s]%s",
-                             library.nameOf(objectKey).c_str(), object.controlFlags, object.sectoMask,
-                             exceptionsText.c_str(),
-                             placed.infinite   ? "nothing (infinite)"
-                             : byBox           ? "its volume's box"
-                             : placed.byCenter ? "its volume's centre"
-                                               : "its position",
-                             at.x, at.y, at.z, byBox ? placed.box.half.x : 0.0f, byBox ? placed.box.half.y : 0.0f,
-                             byBox ? placed.box.half.z : 0.0f, sectorsText.empty() ? "0" : sectorsText.c_str(),
-                             placed.outside ? " (outside every sector)" : "");
+                    Gear::traceWrite(
+                        Gear::Channel::Find,
+                        "placed %s: control flags %08X, secto mask %02X, exceptions [%s], by %s at %.2f %.2f %.2f "
+                        "(half %.2f %.2f %.2f) -> sectors [%s]%s\n",
+                        library.nameOf(objectKey).c_str(), object.controlFlags, object.sectoMask,
+                        exceptionsText.c_str(),
+                        placed.infinite   ? "nothing (infinite)"
+                        : byBox           ? "its volume's box"
+                        : placed.byCenter ? "its volume's centre"
+                                          : "its position",
+                        at.x, at.y, at.z, byBox ? placed.box.half.x : 0.0f, byBox ? placed.box.half.y : 0.0f,
+                        byBox ? placed.box.half.z : 0.0f, sectorsText.empty() ? "0" : sectorsText.c_str(),
+                        placed.outside ? " (outside every sector)" : "");
                 }
             }
 

@@ -17,6 +17,7 @@
 #include <unordered_set>
 
 #include "Gear/Logging/DebugSwitches.h"
+#include "Gear/Logging/Trace.h"
 #include "K3D/EffectModifier.h"
 #include "K3D/Material.h"
 #include "K3D/Visibility.h"
@@ -564,8 +565,8 @@ id<MTLBuffer> Renderer::Impl::buildTrails(const Camera& /*cam*/, std::vector<Tra
     }
 
     if (Gear::switchGet("ZD_LOG_TRAILS") && !runtimeTrails.empty())
-        LOG_INFO("trails: %zu registered, %zu draws, %zu vertices", runtimeTrails.size(), draws.size(),
-                 vertices.size());
+        Gear::traceWrite(Gear::Channel::Trails, "trails: %zu registered, %zu draws, %zu vertices\n",
+                         runtimeTrails.size(), draws.size(), vertices.size());
     if (vertices.empty()) return nil;
 
     return frameBuffers.take(device, shFrameStamp, vertices.data(), vertices.size() * sizeof(TrailVertex));
@@ -699,8 +700,9 @@ id<MTLBuffer> Renderer::Impl::buildGpuSprites(const Camera& camera, std::vector<
         }
     }
 
-    if (Gear::switchGet("ZD_LOG_GPU_SPRITES"))
-        LOG_INFO("gpu sprites: %zu draws, %zu sprites, clock %.3f", draws.size(), sprites.size(), clock);
+    if (Gear::traceOn(Gear::Channel::GpuSprites))
+        Gear::traceWrite(Gear::Channel::GpuSprites, "gpu sprites: %zu draws, %zu sprites, clock %.3f\n", draws.size(),
+                         sprites.size(), clock);
     if (sprites.empty()) return nil;
 
     return frameBuffers.take(device, shFrameStamp, sprites.data(), sprites.size() * sizeof(LyN::K3D::SpriteRecord));
