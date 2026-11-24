@@ -233,6 +233,11 @@ struct GpuMaterial {
     bool vertexNoLighting = false;
     f32 vertexSelfIllum[3] = {0, 0, 0};
     bool selfIllum = false;  // material/selfIllumOpaque.fx, tech_RenderSelfIllum
+    // SelfIllum's list by its pass mask (K3D::MaterialLayer::SelfIllum::passMask, 0x4F5FA0): the transparency list by
+    // default, `finalShading` the list drawn after the deferred lights (the pass "End final shading", 0x4C90C0, view
+    // +0x74C), `unlisted` a layer whose mask (0x100 without the G-buffer's 0x20) is in no list
+    bool selfIllumFinalShading = false;
+    bool selfIllumUnlisted = false;
     f32 basicLightParams[4] = {12, 0, 1, 0};
     f32 selfIllumColor[4] = {1, 1, 1, 1};
     f32 selfIllumMaskColor[4] = {1, 1, 1, 1};

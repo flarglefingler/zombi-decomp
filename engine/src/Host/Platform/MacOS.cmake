@@ -31,6 +31,7 @@ set(ZD_METAL_SOURCES
   ${ZD_METAL_DIR}/Debug.mm
   ${ZD_METAL_DIR}/Device.mm
   ${ZD_METAL_DIR}/Forward.mm
+  ${ZD_METAL_DIR}/FinalShading.mm
   ${ZD_METAL_DIR}/FrameBuffers.mm
   ${ZD_METAL_DIR}/GpuProfiler.mm
   ${ZD_METAL_DIR}/Lights.mm

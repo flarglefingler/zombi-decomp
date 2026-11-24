@@ -255,6 +255,10 @@ RENDERS=(
   "survivor_neck_front|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start -11,-14.278,60.92,180 --play-paf 0x1008001,1000,2 --play-paf-count 1 --play-input 500~.;2~Enter;898~. --play-camera -82.85,-6.55,58.85,270,15 --fov 30"
   "survivor_neck_side|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start -11,-14.278,60.92,180 --play-paf 0x1008001,1000,2 --play-paf-count 1 --play-input 500~.;2~Enter;898~. --play-camera -82.85,-7.85,59.05,90,0 --fov 30"
   "video_safehouse_activator|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-activator CineEVT_CCTVmonitor_MB_M01_BOB_Intro --play-input 60~. --play-camera -79,1.6,59.5,0,0"
+  # The same desk seen from 1.5 m to the side (yaw -35): the picture and its overlay had equal keys here and the overlay was drawn
+  # first (only scanlines); the picture is a SelfIllum layer drawn in the pass "End final shading", never in the transparency
+  # list (render_order.md 7 (1), tools/check_forward_sort_order.py)
+  "video_safehouse_cctv_edge|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-activator CineEVT_CCTVmonitor_MB_M01_BOB_Intro --play-input 60~. --play-camera -78.85,2.93,59.5,-35,0"
   "video_intro_text|ZD_NO_SOUND=1|--wog M00_Nightmare --play --play-opening --play-event CineEVT_INTRO --play-input 4200~."
   # The new game's intro film with the subtitles option on: the voice's subtitle on the HUD_VIDEO movie at the last frame (player 0's slot is active
   # under the loading cinematic, 0x10298D60, before its actor exists)
