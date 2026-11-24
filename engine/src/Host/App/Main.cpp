@@ -26,6 +26,7 @@
 #include "Gear/Logging/DebugSwitches.h"
 #include "Gear/Logging/FatalBox.h"
 #include "Gear/Logging/Log.h"
+#include "Gear/Logging/LogSink.h"
 #include "Platform/Platform.h"
 #include "Tools/Play/PlayerTool.h"
 
@@ -109,6 +110,9 @@ int main(int argc, char** argv) {
     if (windowed) {
         Gear::setFatalBox(&Host::Platform::fatalBox);
         Gear::installWindowedFatalHandler();
+
+        // The windowed game keeps a log file (Gear/Logging/LogFile.h), and its stderr leaves out the status lines
+        Gear::useWindowedLog(Host::Platform::logDir());
 
         // The exe's options this port accepts and does not act on (docs/formats/engine_options.md): said once, and only when
         // one was given

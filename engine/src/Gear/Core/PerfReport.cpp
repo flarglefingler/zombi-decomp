@@ -1,5 +1,7 @@
 #include "Gear/Perf.h"
 
+#include "Gear/Logging/Trace.h"
+
 // The reports of the CPU profile and the benchmark (ZD_CPU_PROFILE, ZD_BENCH): tool output, kept out of the header the
 // frame's scopes include. Nothing in the original.
 // Was: perf_report.cpp.
@@ -17,15 +19,15 @@ constexpr size_t kMaximumIndex = 239;
 }  // namespace
 
 void windowReport() {
-    std::fprintf(stderr, "ZD_CPU_PROFILE %zu frames (ms: median / p95 / p99 / max)\n", sampled);
+    Gear::trace(Gear::Channel::Profile, "ZD_CPU_PROFILE %zu frames (ms: median / p95 / p99 / max)\n", sampled);
 
     for (size_t slot = 0; slot < kCount; ++slot) {
         std::array<double, kWindowFrames> sorted{};
         for (size_t frame = 0; frame < sampled; ++frame) sorted[frame] = samples[frame][slot];
 
         std::sort(sorted.begin(), sorted.end());
-        std::fprintf(stderr, "  %-15s %6.2f %6.2f %6.2f %6.2f\n", names[slot], sorted[kMedianIndex],
-                     sorted[kPercentile95Index], sorted[kPercentile99Index], sorted[kMaximumIndex]);
+        Gear::trace(Gear::Channel::Profile, "  %-15s %6.2f %6.2f %6.2f %6.2f\n", names[slot], sorted[kMedianIndex],
+                    sorted[kPercentile95Index], sorted[kPercentile99Index], sorted[kMaximumIndex]);
     }
 }
 

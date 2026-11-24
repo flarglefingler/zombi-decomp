@@ -7,6 +7,7 @@
 #include <cstdlib>
 
 #include "Gear/Logging/DebugSwitches.h"
+#include "Gear/Logging/Trace.h"
 #include "Gear/Types.h"
 #include "Platform/Platform.h"
 
@@ -75,8 +76,8 @@ public:
         if (!started_ || sample.focus != last_.focus || sample.captured != last_.captured ||
             sample.sdlRelative != last_.sdlRelative || sample.buttons != last_.buttons ||
             sample.wanted != last_.wanted) {
-            std::fprintf(
-                stderr,
+            Gear::trace(
+                Gear::Channel::Mouse,
                 "mouse-log %u %.3f focus %d captured %d wanted %d sdl-relative %d buttons %X pointer %.3f %.3f\n",
                 frameCount_, sample.seconds, int(sample.focus), int(sample.captured), int(sample.wanted),
                 int(sample.sdlRelative), sample.buttons, sample.pointerX, sample.pointerY);
@@ -130,10 +131,10 @@ private:
     static constexpr f32 kPointerMovedEpsilon = 1e-6f;  // case 2: the pointer fraction's smallest change that moves
 
     void stuck(const MouseSample& sample, const char* why) const {
-        std::fprintf(
-            stderr, "mouse-log %u %.3f STUCK: %s (focus %d captured %d sdl-relative %d buttons %X pointer %.3f %.3f)\n",
-            frameCount_, sample.seconds, why, int(sample.focus), int(sample.captured), int(sample.sdlRelative),
-            sample.buttons, sample.pointerX, sample.pointerY);
+        Gear::trace(Gear::Channel::Mouse,
+                    "mouse-log %u %.3f STUCK: %s (focus %d captured %d sdl-relative %d buttons %X pointer %.3f %.3f)\n",
+                    frameCount_, sample.seconds, why, int(sample.focus), int(sample.captured), int(sample.sdlRelative),
+                    sample.buttons, sample.pointerX, sample.pointerY);
     }
 
     MouseSample last_;

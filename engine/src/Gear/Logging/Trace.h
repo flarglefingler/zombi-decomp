@@ -1,18 +1,21 @@
 #pragma once
 
+#include "Gear/Logging/Module.h"
 #include "Gear/Types.h"
 
 // Trace: the trace channels, one per ZD_*_TRACE (or ZD_*_LOG) switch, with the functions that test a channel
-// (traceOn), read its switch's value (traceText), name its switch (traceSwitch) and write to its stream (trace).
-// The reading is in Trace.cpp, where each channel's row says its switch and whether its text goes to stdout.
+// (traceOn), read its switch's value (traceText), name its switch (traceSwitch) and its module (traceModule) and write
+// its text (trace). The reading is in Trace.cpp, where each channel's row says its switch, its module and whether its
+// text goes to stdout.
 // Specified by docs/after-finishing/output-contract.md; the switches are declared in DebugSwitchTable.cpp.
 // Was: trace.h (and its source trace.cpp).
 //
 // The trace channels: the developer text that a ZD_*_TRACE switch (or a ZD_*_LOG one) turns on, and which the check
 // scripts read (docs/after-finishing/output-contract.md). One channel is one switch of DebugSwitchTable.cpp, read once at
-// the first ask, with the stream its text goes to. A trace is not a diagnostic: it has no code and no severity, it is
-// the text of a switch, written as the code gives it (the format carries its own newline). The switch names, the
-// text and the stream of each channel are frozen with the scripts that match them.
+// the first ask, with the stream its text goes to. A trace is not a diagnostic: it has no code, it is the text of a
+// switch, written as the code gives it (the format carries its own newline). Its record (LogSink.h) is filed under the
+// channel's module at the lowest severity, so that ZD_LOG and the file sink treat a channel like any other line. The
+// switch names, the text and the stream of each channel are frozen with the scripts that match them.
 //
 //     if (Gear::traceOn(Gear::Channel::DoorSave)) ...             // a block that gathers more than one line
 //     Gear::trace(Gear::Channel::DoorSave, "door save write %08X\n", key);   // writes only when the channel is on
@@ -41,6 +44,14 @@ enum class Channel : u8 {
     DoorSave,        // ZD_DOOR_SAVE_TRACE
     Loot,            // ZD_LOOT_TRACE (stdout)
     Bink,            // ZD_BINK_INFO
+    // The diagnostics that were printed from their own sites (wave 8b: each has its switch and its text as before)
+    Profile,         // ZD_CPU_PROFILE (Gear/Core/PerfReport.cpp, the window's line in Host/Platform/MacOS/App.mm)
+    MprStats,        // ZD_MPR_STATS (LyN/MotionLibrary/Collision/Gjk.cpp, at exit)
+    ObjectLists,     // ZD_CHECK_OBJECT_LISTS (LyN/World/ObjectLists.cpp, a difference or the count at exit)
+    Mouse,           // ZD_MOUSE_LOG (Host/App/MouseLog.h)
+    NanTrace,        // ZD_NAN_TRACE (nanTraceReport, Log.h)
+    DebugFeatures,   // ZD_DEBUG (the line the window prints at the start; four other switches turn a feature on)
+    AudioStats,      // ZD_AUDIO_STATS (LyN/Sound/SLib/Mixer/Mixer.cpp)
     Count
 };
 
@@ -53,7 +64,16 @@ const char* traceText(Channel channel);
 // The switch's name
 const char* traceSwitch(Channel channel);
 
-// Writes the text to the channel's stream when the channel is on: printf, with no newline added
+// The module the channel's lines are filed under (Module.h): ZD_LOG can set a level for it, and the file sink keeps the text
+Module traceModule(Channel channel);
+
+// Writes the text to the channel's stream when the channel is on: printf, with no newline added. The text is one record
+// (LogSink.h) of the channel's module at severity Msg: the console writes it to the channel's stream as it is, the file
+// sink of a windowed run keeps a copy.
 void trace(Channel channel, const char* fmt, ...) __attribute__((format(printf, 2, 3)));
+
+// The same without asking the switch: for a call site whose own test is the authority (a switch that has to be "on", not
+// only set, a feature that four switches can turn on)
+void traceWrite(Channel channel, const char* fmt, ...) __attribute__((format(printf, 2, 3)));
 
 }  // namespace Gear

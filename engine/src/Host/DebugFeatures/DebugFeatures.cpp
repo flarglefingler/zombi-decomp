@@ -13,6 +13,7 @@
 #include "Abi/Inspection.h"
 #include "App/ExeOptions.h"
 #include "Gear/Logging/DebugSwitches.h"
+#include "Gear/Logging/Trace.h"
 #include "Overlay/TextRenderer.h"
 #include "Camera/View.h"
 #include "K3D/WorldVisuals.h"
@@ -110,7 +111,8 @@ DebugFeatures::DebugFeatures() : impl_(std::make_unique<Impl>()) {
     std::string line = Gear::debugStartupLine();
     const std::string options = Host::App::givenText(Host::App::exeOptions());
     if (!options.empty()) line += (line.empty() ? "ZD_DEBUG: exe options " : "; exe options ") + options;
-    if (!line.empty()) std::fprintf(stderr, "%s\n", line.c_str());
+    // Four other switches turn a feature on besides ZD_DEBUG, so the line is written whatever the channel's switch says
+    if (!line.empty()) Gear::traceWrite(Gear::Channel::DebugFeatures, "%s\n", line.c_str());
 }
 
 DebugFeatures::~DebugFeatures() = default;

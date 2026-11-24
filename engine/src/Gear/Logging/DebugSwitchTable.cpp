@@ -33,6 +33,10 @@ const std::vector<DebugSwitch>& debugSwitches() {
         {"ZD_SAVE_DIR", "path", "saves", "the folder the game saves to; the headless mode and the tools point it at a temporary folder when it is unset"},
         {"ZD_CONFIG_DIR", "path", "saves", "the folder the game's configuration is read from and written to; isolated the same way"},
 
+        // The log layer (Gear/Logging/Module.h, LogSink.h, LogFile.h)
+        {"ZD_LOG", "list", "log", "per-module log levels as Tag=MSG, WAR, ERR or FAT entries (\"Pilot=ERR,K3D=WAR,*=MSG\": * is every module the list does not name): a line reaches a sink only at or above its module's level; the windowed game's stderr leaves out the plain status lines unless a level says otherwise (*=MSG)"},
+        {"ZD_LOG_FILE", "path", "log", "the file this run writes its log lines to, each with the time; unset, the windowed game writes ~/Library/Logs/ZOMBI/ZOMBI-<date>-<time>.log (the last 10 kept) unless ZD_SAVE_DIR or ZD_CONFIG_DIR is set, and the headless mode, the tools, --screenshot and --front-end-play write none"},
+
         // The renderer's views and switches (docs/engine.md, Renderer)
         {"ZD_DEBUG_VIEW", "number", "render", "1 precomputed lighting, 2 live lights, 3 albedo, 4 normals, 7 the flare buffer, 8 lights per tile, 9 smog, 10 refraction perturbation"},
         {"ZD_SECTION_Z", "number", "render", "drops the geometry above this height"},

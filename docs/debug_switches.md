@@ -27,6 +27,13 @@ Details of the larger families are in [engine.md](engine.md) (renderer, tools), 
 | `ZD_SAVE_DIR` | path | the folder the game saves to; the headless mode and the tools point it at a temporary folder when it is unset |
 | `ZD_CONFIG_DIR` | path | the folder the game's configuration is read from and written to; isolated the same way |
 
+## The log layer (Gear/Logging/Module.h, LogSink.h, LogFile.h)
+
+| Variable | Kind | What |
+|---|---|---|
+| `ZD_LOG` | list | per-module log levels as Tag=MSG, WAR, ERR or FAT entries ("Pilot=ERR,K3D=WAR,*=MSG": * is every module the list does not name): a line reaches a sink only at or above its module's level; the windowed game's stderr leaves out the plain status lines unless a level says otherwise (*=MSG) |
+| `ZD_LOG_FILE` | path | the file this run writes its log lines to, each with the time; unset, the windowed game writes ~/Library/Logs/ZOMBI/ZOMBI-<date>-<time>.log (the last 10 kept) unless ZD_SAVE_DIR or ZD_CONFIG_DIR is set, and the headless mode, the tools, --screenshot and --front-end-play write none |
+
 ## The renderer's views and switches
 
 | Variable | Kind | What |
@@ -216,4 +223,4 @@ Details of the larger families are in [engine.md](engine.md) (renderer, tools), 
 | `ZD_NAN_TRACE` | set | the writers of positions and matrices report a non-finite value with the call stack |
 | `ZD_NAN_TRAP` | set | with ZD_NAN_TRACE: aborts there, for a debugger |
 
-163 switches.
+165 switches.

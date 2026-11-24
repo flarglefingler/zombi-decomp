@@ -14,7 +14,7 @@ add_compile_options(-Wall -Wextra -Wno-unused-parameter)
 
 # The base code both sides compile in (the DLL imports only system DLLs, so LyN's base code is
 # linked into it as well): types, byte readers, math, logging, the random table.
-add_library(zd_core STATIC src/Gear/Logging/Log.cpp src/Gear/Math/Random.cpp src/Gear/Logging/DebugSwitches.cpp src/Gear/Logging/DebugSwitchTable.cpp src/Gear/Logging/Trace.cpp src/Gear/Logging/Assert.cpp src/Gear/Logging/Sink.cpp src/Gear/Logging/FatalBox.cpp src/Gear/Core/PerfReport.cpp)
+add_library(zd_core STATIC src/Gear/Logging/Log.cpp src/Gear/Math/Random.cpp src/Gear/Logging/DebugSwitches.cpp src/Gear/Logging/DebugSwitchTable.cpp src/Gear/Logging/Trace.cpp src/Gear/Logging/Assert.cpp src/Gear/Logging/Sink.cpp src/Gear/Logging/FatalBox.cpp src/Gear/Logging/Module.cpp src/Gear/Logging/LogSink.cpp src/Gear/Logging/LogFile.cpp src/Gear/Core/PerfReport.cpp)
 
 # The gamecode's include root: only src/Abi, src/Gear and src/Rabbids (its reflection reader
 # is src/Rabbids/Reflection), so the gamecode can't include an engine or host module
@@ -337,6 +337,7 @@ set_source_files_properties(src/LyN/Pilot/NavMesh.cpp src/LyN/Pilot/Geometry.cpp
 # rabbids_Library_start and the tools' rabbidsToolsGet.
 add_library(rabbids SHARED
   src/Rabbids/Library/Library.cpp
+  src/Rabbids/Library/LogAttach.cpp
   src/Rabbids/Effects/SFX_ParticuleAutoDestroy.cpp
   src/Rabbids/Effects/LightEffects.cpp
   src/Rabbids/Effects/SFXManager.cpp
@@ -635,7 +636,7 @@ add_dependencies(zd_play rabbids)
 
 # The dev-only command-line tools for checking the engine against the Python tools: built next to
 # the build directory's ffmpeg/lib, never part of ZOMBI.app.
-add_executable(zd_dump src/Host/Tools/Dump/Dump.cpp src/Host/Tools/Dump/GeometryChecks.cpp src/Host/Tools/Dump/WorldChecks.cpp src/Host/Tools/Dump/LogFormatCheck.cpp src/Host/Tools/Dump/AssertCheck.cpp src/Host/Tools/Dump/ExeOptionsCheck.cpp src/Host/Tools/Dump/FunctionsMappingCheck.cpp src/Host/App/StartupError.cpp)
+add_executable(zd_dump src/Host/Tools/Dump/Dump.cpp src/Host/Tools/Dump/GeometryChecks.cpp src/Host/Tools/Dump/WorldChecks.cpp src/Host/Tools/Dump/LogFormatCheck.cpp src/Host/Tools/Dump/AssertCheck.cpp src/Host/Tools/Dump/ExeOptionsCheck.cpp src/Host/Tools/Dump/FunctionsMappingCheck.cpp src/Host/Tools/Dump/LogSinksCheck.cpp src/Host/App/StartupError.cpp)
 target_link_libraries(zd_dump PRIVATE zd_engine zd_reflx zd_exe_options)
 add_executable(zd_scene src/Host/Tools/Scene.cpp)
 target_link_libraries(zd_scene PRIVATE zd_engine)

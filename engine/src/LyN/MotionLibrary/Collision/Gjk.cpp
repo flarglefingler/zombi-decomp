@@ -10,6 +10,7 @@
 
 #include "MotionLibrary/Shapes/Shapes.h"
 #include "Gear/Logging/DebugSwitches.h"
+#include "Gear/Logging/Trace.h"
 
 // Gjk (source): the simplex solver the GJK distance walks, the three contact routines' supports, and the
 // Minkowski portal overlap test.
@@ -418,8 +419,8 @@ struct Stats {
     bool on = Gear::switchGet("ZD_MPR_STATS") != nullptr;
     ~Stats() {
         if (on)
-            std::fprintf(stderr, "mpr-stats: most portal steps %u, most refinement steps %u\n", portal.load(),
-                         refine.load());
+            Gear::trace(Gear::Channel::MprStats, "mpr-stats: most portal steps %u, most refinement steps %u\n",
+                        portal.load(), refine.load());
     }
 
     static void raise(std::atomic<u32>& most, u32 steps) {

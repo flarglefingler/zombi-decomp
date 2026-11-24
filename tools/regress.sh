@@ -613,6 +613,10 @@ TEXTS=(
   # rules (0x555240, 0x5552A0), the sink list, a failed assert's end in a child process (abort offline, box and trap
   # windowed), the windowed uncaught exception's box, and the start-up error texts (Host/App/StartupError.h)
   "assert_format|zd_dump --check-assert"
+  # the log layer's sinks (Gear/Logging/LogSink.h, Module.h, LogFile.h): the record list and its order, the console sink's
+  # rule for the windowed game, ZD_LOG's per-module levels, the file sink (stamp, rotation, the fatal box's and a failed
+  # assert's text), each run of the switches in a child process; every file is in a temporary folder
+  "log_sinks|zd_dump --check-log-sinks"
   # the windowed game's boot failures: the exe's "Startup error" box (0x45BED0), then exit status 1 (ours; the exe runs on)
   "startup_error|check_startup_error.py"
   # the exe's launch options (Host/App/ExeOptions.h): 0x5FEA10's parser over the options of docs/formats/engine_options.md,

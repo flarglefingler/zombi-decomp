@@ -28,6 +28,7 @@
 
 #include "Gear/Logging/DebugSwitches.h"
 #include "Gear/Logging/Log.h"
+#include "Gear/Logging/Trace.h"
 
 namespace Host::Render {
 
@@ -112,7 +113,8 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
     auto logSlow = [&](const char* stage, u32 key, const std::chrono::steady_clock::time_point& start) {
         if (!profileVisuals) return;
         const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
-        if (ms >= kSlowStageMilliseconds) LOG_INFO("ZD_CPU_PROFILE visual %s %08X: %.1f ms", stage, key, ms);
+        if (ms >= kSlowStageMilliseconds)
+            Gear::trace(Gear::Channel::Profile, "ZD_CPU_PROFILE visual %s %08X: %.1f ms\n", stage, key, ms);
     };
 
     itemOpaque.clear();

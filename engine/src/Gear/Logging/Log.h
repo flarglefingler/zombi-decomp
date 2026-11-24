@@ -3,20 +3,24 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
-#include <execinfo.h>
 #include <string>
 
 #include "Gear/Logging/DebugSwitches.h"
+#include "Gear/Logging/Module.h"
 #include "Gear/Types.h"
 
-// Log: how the engine and the gamecode write to stderr (the hub header of Gear/Logging).
+// Log: how the engine and the gamecode write their lines (the hub header of Gear/Logging). Every line is a record handed
+// to the sinks (LogSink.h): the console sink writes the text to stderr exactly as it always has, the file sink of a
+// windowed run keeps a copy (LogFile.h), and the modules' levels (Module.h, ZD_LOG) decide what a sink takes.
 //  - log and LOG_INFO / LOG_WARN / LOG_ERROR: plain lines with an optional "warning: " / "error: " prefix.
-//  - logCoded and codedLine: the coded lines LyN prints when it complains ("[Tag]SEV####: text").
+//  - logCoded and codedLine: the coded lines LyN prints when it complains ("[Tag]SEV####: text"), by the tag's text or by
+//    the Module that has it.
 //  - installFatalHandler and isolateUserFolders: the offline entry points' answer to an uncaught exception, and the
 //    guard that keeps them away from the player's real saves and config.
 //  - nanTraceCheck (nanTraceOn, allFinite, nanTraceReport): the ZD_NAN_TRACE debug switch that reports a non-finite
 //    position or matrix with the call stack (docs/engine.md, Debug variables).
-// Was: log.h / log.cpp, fatal.h / fatal.cpp, nan_trace.h. Specified by docs/after-finishing/lyn-log-codes.md.
+// Was: log.h / log.cpp, fatal.h / fatal.cpp, nan_trace.h. Specified by docs/after-finishing/lyn-log-codes.md and
+// docs/after-finishing/wave8-logging-parity.md.
 
 namespace Gear {
 
@@ -28,13 +32,16 @@ void log(LogLevel level, const char* fmt, ...) __attribute__((format(printf, 2, 
 // severity one of MSG, WAR, ERR, FAT and the code four digits. A LyN key in the text is "$k%08X". The original's lines
 // keep its tag, code and text exactly; the lines of the port itself take the codes 9000 to 9999 (the original uses none
 // there), so a line is recognisably the original's or ours. LOG_INFO / LOG_WARN / LOG_ERROR stay for text that has no
-// code. Written to stderr, one line with the newline.
-enum class Severity : u8 { Msg, Warning, Error, Fatal };
+// code. Written to stderr, one line with the newline. Severity is Module.h's.
 
 // "[Tag]SEV####: text" (no newline): what logCoded writes
 std::string codedLine(const char* tag, Severity severity, int code, const char* text);
+std::string codedLine(Module module, Severity severity, int code, const char* text);
 
+// The tag's text is written as given and the line filed under the module that has the tag (Module::Host for a tag no
+// module has); the Module form writes the module's own spelling
 void logCoded(const char* tag, Severity severity, int code, const char* fmt, ...) __attribute__((format(printf, 4, 5)));
+void logCoded(Module module, Severity severity, int code, const char* fmt, ...) __attribute__((format(printf, 4, 5)));
 
 }  // namespace Gear
 
@@ -73,21 +80,9 @@ inline bool allFinite(const float* v, int n) {
     return true;
 }
 
-// Writes the first 16 of the `n` values and the call stack (at most 24 frames, to stderr = file descriptor 2); aborts
-// when ZD_NAN_TRAP is set.
-inline void nanTraceReport(const char* what, const float* v, int n) {
-    std::fprintf(stderr, "nan-trace: %s non-finite:", what);
-    for (int i = 0; i < n && i < 16; i++) {
-        std::fprintf(stderr, " %f", v[i]);
-    }
-
-    std::fprintf(stderr, "\n");
-
-    void* frames[24];
-    const int count = backtrace(frames, 24);
-    backtrace_symbols_fd(frames, count, 2);
-    if (Gear::switchGet("ZD_NAN_TRAP")) std::abort();
-}
+// Writes the first 16 of the `n` values and the call stack (at most 24 frames) as the NanTrace channel (Trace.h: the text
+// to stderr); aborts when ZD_NAN_TRAP is set.
+void nanTraceReport(const char* what, const float* v, int n);
 
 // Reports `v` (n floats) when any is not finite
 inline void nanTraceCheck(const char* what, const float* v, int n) {

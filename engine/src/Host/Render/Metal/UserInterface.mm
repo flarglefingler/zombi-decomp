@@ -25,6 +25,7 @@
 #include "FIRe/FIRePlayer.h"
 #include "Gear/Logging/DebugSwitches.h"
 #include "Gear/Logging/Log.h"
+#include "Gear/Logging/Trace.h"
 #include "K3D/WorldVisuals.h"
 #include "Render/Metal/RendererImpl.h"
 #include "Strings/Layout.h"
@@ -342,8 +343,9 @@ id<MTLRenderPipelineState> FirePass::pipeline(LyN::FIRe::VertexFormat format, co
     id<MTLRenderPipelineState> pipelineState = [device_ newRenderPipelineStateWithDescriptor:pipelineDescriptor
                                                                                        error:&error];
     if (Gear::switchGet("ZD_CPU_PROFILE"))
-        LOG_INFO("ZD_CPU_PROFILE FIRe pipeline key %08X (%s): %.1f ms", key, preparing_ ? "prepared" : "made at a draw",
-                 std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - compileStart).count());
+        Gear::trace(Gear::Channel::Profile, "ZD_CPU_PROFILE FIRe pipeline key %08X (%s): %.1f ms\n", key,
+                    preparing_ ? "prepared" : "made at a draw",
+                    std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - compileStart).count());
     if (!pipelineState) LOG_ERROR("fire: pipeline: %s", error.localizedDescription.UTF8String);
 
     return pipelines_[key] = pipelineState;
