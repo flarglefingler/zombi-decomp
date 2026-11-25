@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "App/DisplayStart.h"
+#include "App/ExeOptions.h"
 
 // The display's start state (docs/formats/engine_options.md, 1; Host/App/DisplayStart.h): displayStartFromProfile is
 // 0x6D81B0 over the payload of `ZombiU_global`, windowStart the window's state taken from it. displayStartCheck is the body
@@ -71,6 +72,19 @@ void profileCase(const std::vector<u8>* profile, const std::string& want, const 
 
 void windowCase(const DisplayStart& display, bool plainLaunch, const std::string& want, const char* what) {
     expect(describe(Host::App::windowStart(display, plainLaunch, kDefaultWidth, kDefaultHeight)), want, what);
+}
+
+void optionsCase(DisplayStart display, const char* text, const std::string& want, const char* what) {
+    Host::App::displayStartOptionsApply(display, Host::App::parseExeOptions(text));
+    expect(describe(display), want, what);
+}
+
+void windowVsyncCase(const DisplayStart& display, const std::string& want, const char* what) {
+    const WindowStart start = Host::App::windowStart(display, true, kDefaultWidth, kDefaultHeight);
+    char text[96];
+    std::snprintf(text, sizeof(text), "%s %ux%u vsync %s", start.fullscreen ? "fullscreen" : "windowed", start.width,
+                  start.height, start.vsync ? "on" : "off");
+    expect(text, want, what);
 }
 
 }  // namespace
@@ -141,6 +155,18 @@ int displayStartCheck() {
     windowCase(profileNoSize, true, "windowed 1600x900", "plain launch, windowed with no saved size: the window's own");
     windowCase(profileFullscreen, false, "windowed 1600x900", "another window (--size, --play, a world): windowed");
     windowCase(noProfile, false, "windowed 1600x900", "another window with no profile: windowed");
+
+    // The parser's options over the profile's values (0x5FEA10 after 0x6D81B0): each overrides its own field only
+    optionsCase(profileWindowed, "", "windowed 1280x720 vsync 0", "no option leaves the profile's values");
+    optionsCase(profileWindowed, "/fullscreen", "fullscreen 1280x720 vsync 0", "/fullscreen over a windowed profile");
+    optionsCase(profileFullscreen, "/res800x600", "fullscreen 800x600 vsync 1", "/res over the saved size");
+    optionsCase(profileFullscreen, "/res640", "fullscreen 640x1080 vsync 1",
+                "/res with a width alone leaves the height");
+    optionsCase(profileFullscreen, "/vsync:0", "fullscreen 1920x1080 vsync 0", "/vsync:0 over a saved vsync");
+    optionsCase(profileWindowed, "/vsync", "windowed 1280x720 vsync 1", "/vsync alone is 1");
+    optionsCase(noProfile, "/res1024x768", "fullscreen 1024x768 vsync 0", "/res over the no-profile size");
+    windowVsyncCase({false, 1280, 720, 1}, "windowed 1280x720 vsync on", "the saved vsync opens the window with it on");
+    windowVsyncCase({false, 1280, 720, 0}, "windowed 1280x720 vsync off", "no saved vsync opens it with it off");
 
     std::printf("%s\n", failureCount ? "display start check: FAILED" : "display start check: ok");
     return failureCount ? 1 : 0;

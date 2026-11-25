@@ -106,6 +106,9 @@ void NodeAction::actionSet(u32 actionNumber, u32 setFlags) {
 
         if (father && father->type == kBlend && (static_cast<NodeBlend*>(father)->blendFlags & NodeBlend::kInStep))
             setRatio(father->ratio);
+
+        // 0x77BE50's end: the weight visitor (0xC9DC70) hands the node's share to its new item at once
+        weightsVisit();
     } else {
         transitionApply(*transition, actionNumber);
     }
@@ -297,8 +300,7 @@ f32 NodeAction::goForward(f32 dt, u32 goFlags) {
     // 0x77B310: the current item by dt × speed; when it ends (a leftover), the next item, the loop
     // or the pending action takes the rest in the same frame. When that put a blend above this node,
     // the blend goes forward with the rest instead. The magic box: each advance of an item composed
-    // in (a finished action leaves the identity). (The weight visitor it then runs, 0xC9DC70, isn't
-    // mirrored: the next apply's weights pass hands the same shares before anything reads them.)
+    // in (a finished action leaves the identity). It ends with the weight visitor (0xC9DC70).
     mb = Gear::Mat4{};
     if (frozenFor(goFlags) || curItem == kNoItem) return 0.0f;
 
@@ -338,6 +340,10 @@ f32 NodeAction::goForward(f32 dt, u32 goFlags) {
     }
 
     ratio = item ? item->ratio : -1.0f;
+
+    // 0x77B310's end, with an item: the weight visitor (0xC9DC70) hands the node's share down again, to the item the
+    // advance ended on
+    if (curItem != kNoItem) weightsVisit();
 
     return leftover;
 }

@@ -39,6 +39,9 @@ constexpr u32 kSignalCallbacks = 0x10000;  // every crossed signal goes to its d
 constexpr u32 kRootMotionTranslation = 0x40000;
 constexpr u32 kRootMotionRotation = 0x100000;
 
+// 0x77BE50's flag 4: the action at once, with no transition (0x84AC90 passes it)
+constexpr u32 kActionSetNoTransition = 4;
+
 // The action the init plays at once (0x77BE50(0, 0)).
 constexpr u32 kFirstAction = 0;
 
@@ -71,6 +74,21 @@ void ownerMagicBoxMove(LyN::Objects::GameObject& owner, const Gear::Mat4& box, b
     }
 
     owner.matrixSetM44(&matrix);
+}
+
+// 0x77AB30's shape with the visitor 0xCADE24: the node first (an action node: 0x84AC90, its number looked up in the
+// list, then 0x77BE50(number, 4)), then its children, read after the node's own handler ran (it makes its item
+// nodes anew)
+void replacedSlotsVisit(Node* node, const std::vector<u32>& replaced) {
+    if (node->type == Node::kAction) {
+        auto* actionNode = static_cast<NodeAction*>(node);
+        const u32 number = actionNode->number;
+        if (std::find(replaced.begin(), replaced.end(), number) != replaced.end()) {
+            actionNode->actionSet(number, kActionSetNoTransition);
+        }
+    }
+
+    for (size_t i = 0; i < node->children.size(); i++) replacedSlotsVisit(node->children[i], replaced);
 }
 
 }  // namespace
@@ -128,13 +146,19 @@ void Modifier::merge(const Modifier& source, u32 flags, u32 from, u32 to) {
     // ravens' merge of 0x32 to 0x37 (0x10182930) from AnimalResource_Raven gives the shot raven's
     // corpse its death actions.
     const bool modelTable = !source.tableBuilt_ && source.kit_;
+    std::vector<u32> replaced;  // the visitor's list (0x857EC0): every slot taken
     for (u32 i = from; i <= to && i < kActionSlots; i++) {
         const Action* sourceAction = modelTable ? source.kit_->action(i) : source.table_.actions[i];
         if (((flags & kMergeKeepSetSlots) == 0 || table_.actions[i] == nullptr) &&
             ((flags & kMergeSkipEmptySources) == 0 || sourceAction != nullptr)) {
             table_.actions[i] = sourceAction;
+            replaced.push_back(i);
         }
     }
+
+    // 0x8062D0's end: the tree's root (+0xFF8) takes the visitor 0xCADE24, whose action node handler (slot 9,
+    // 0x84AC90) sets every action node playing a replaced slot to that action again at once (0x77BE50(number, 4))
+    if (tree_.root && !replaced.empty()) replacedSlotsVisit(tree_.root, replaced);
 
     if (source.kit_ && std::find(merged_.begin(), merged_.end(), source.kit_) == merged_.end()) {
         merged_.push_back(source.kit_);

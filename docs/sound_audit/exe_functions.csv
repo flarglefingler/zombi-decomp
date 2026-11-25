@@ -1394,7 +1394,7 @@ address,size,module,cluster,status,evidence (first citation),note,gap
 0x6dfd70,0x40,snf_layers,"SNF layers: area ray, binds, slots, progressions, loader lookup",TRIVIAL,,,
 0x6dfdb0,0x80,snf_layers,"SNF layers: area ray, binds, slots, progressions, loader lookup",HELPER,,,
 0x6dfe30,0xe0,snf_layers,"SNF layers: area ray, binds, slots, progressions, loader lookup",HELPER,,,
-0x6dff10,0x20,snf_layers,"SNF layers: area ray, binds, slots, progressions, loader lookup",MIRRORED,engine/src/LyN/Events/EventModifier.cpp:31,,
+0x6dff10,0x20,snf_layers,"SNF layers: area ray, binds, slots, progressions, loader lookup",MIRRORED,engine/src/LyN/Events/EventModifier.cpp:32,,
 0x6dff30,0xf0,snf_layers,"SNF layers: area ray, binds, slots, progressions, loader lookup",HELPER,,,
 0x6e0020,0x80,kit_player,"Sound-kit player (state machine, conditions, localizers)",HELPER,,,
 0x6e00a0,0xd0,kit_player,"Sound-kit player (state machine, conditions, localizers)",HELPER,,,

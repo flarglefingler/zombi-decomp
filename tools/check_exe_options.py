@@ -95,8 +95,9 @@ def main():
 
     assert windowed_info() is None
     assert windowed_info("/Region:JP", "/maxdtframes:30", "/RagdollMaxCount:2", "/nosound") is None
-    assert windowed_info("/fullscreen", "/msaa:4", "/nouniverse", "/fullscreen") == "/fullscreen, /msaa, /nouniverse"
-    assert windowed_info("/Region:JP", "/vsync") == "/vsync"
+    assert windowed_info("/msaa:4", "/nouniverse", "/msaa") == "/msaa, /nouniverse"
+    assert windowed_info("/Region:JP", "/fullscreen", "/res800x600", "/vsync") is None  # the display's start reads them
+    assert windowed_info("/Region:JP", "/nocpp") == "/nocpp"
     assert mapping_lines(None) == []
     assert mapping_lines("' a comment\n40 ACT_CurFinished\n41 ACT_CurGet\n") == []
     assert mapping_lines("40 ACT_CurGet\n41 ACT_CurFinished\n") == [

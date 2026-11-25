@@ -71,7 +71,7 @@ u32 buttonBit(Uint8 button) {
 
 // The drawable as MTKView made it before SDL: the renderer's colour format, readable (the capture
 // key, P, copies it out), sRGB-tagged as MTKView's layer was, three drawables, vsync
-CAMetalLayer* setUpLayer(SDL_MetalView view, id<MTLDevice> device) {
+CAMetalLayer* setUpLayer(SDL_MetalView view, id<MTLDevice> device, bool vsync) {
     CAMetalLayer* layer = (__bridge CAMetalLayer*)SDL_Metal_GetLayer(view);
     layer.device = device;
     layer.pixelFormat = MTLPixelFormat(Host::Render::Renderer::kColorFormat);
@@ -82,7 +82,7 @@ CAMetalLayer* setUpLayer(SDL_MetalView view, id<MTLDevice> device) {
     CGColorSpaceRelease(srgb);
 
     layer.maximumDrawableCount = kLayerDrawableCount;
-    layer.displaySyncEnabled = YES;
+    layer.displaySyncEnabled = vsync ? YES : NO;
 
     return layer;
 }
@@ -433,7 +433,7 @@ void rumble(i32 pad, u16 low, u16 high, u32 durationMs) {
     if (gLiveLoop) gLiveLoop->rumble(pad, low, high, durationMs);
 }
 
-int run(const char* title, u32 width, u32 height, bool fullscreen, void* device, AppHandler& handler) {
+int run(const char* title, u32 width, u32 height, bool fullscreen, bool vsync, void* device, AppHandler& handler) {
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
         LOG_ERROR("SDL: %s", SDL_GetError());
         return 1;
@@ -465,7 +465,7 @@ int run(const char* title, u32 width, u32 height, bool fullscreen, void* device,
 
     @autoreleasepool {
         id<MTLDevice> metalDevice = (__bridge id<MTLDevice>)device;
-        CAMetalLayer* layer = setUpLayer(view, metalDevice);
+        CAMetalLayer* layer = setUpLayer(view, metalDevice, vsync);
         gWindow = window;
         gLayer = layer;
         if (Gear::perf::enabled()) {

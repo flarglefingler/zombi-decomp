@@ -52,7 +52,7 @@ The boot `0x45B830` runs in this order, and the display's settings are known **b
    starts full screen.** The port's own writer of the record is `SaveManager::optionsCapture` (the `commandLineSave` block
    of the global save's options: the same eight words).
 2. `0x5FEA10` parses `"/linfsz Data /nocpp"` (section 1): it changes none of the display's variables, so the profile's
-   values stand (a `/fullscreen`, `/res<W>x<H>` or `/vsync` would override them: the parser runs after the profile).
+   values stand unless a `/fullscreen`, `/res<W>x<H>` or `/vsync` overrides them (the parser runs after the profile; the shipped exe's constant string has none, the port's command line can).
 3. `0x45B590` creates the window `LyN` / `LyN` (class style 0, no cursor, no background brush): client size `DAT_00D326F0`
    by `DAT_00D326F4` (0x500 by 0x2D0 when -1), style **`WS_POPUP` (`0x80000000`) when `DAT_00D9D3DC` is 1**, else
    `WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX` (`0xCA0000`), centred on the primary monitor (`AdjustWindowRect` for the
@@ -76,8 +76,8 @@ plain boot, the window with no `--size` and no `--play`, reads `ZombiU_global` b
 (`LyN::SaveGame::SaveImplementation::globalProfileRead`, then `displayStartFromProfile`, `0x6D81B0`'s scan over the
 payload) and opens the window full screen from the first frame when the exe's variable says so (no file: full screen,
 as the exe's else branch), or windowed at the saved size otherwise. Every other window (the inspector's worlds,
-`--size`, `--play`) opens windowed at its own size, as before; the offline runs have no window. The saved vsync is not
-applied at the start (the window's vsync stays on until the gamecode applies the saved one, as before). The exe's
+`--size`, `--play`) opens windowed at its own size, as before; the offline runs have no window. The saved vsync is
+applied at the start (the layer's display sync is on or off from the first frame, `0x45B710`; the gamecode applies the same value again after the intros), and `/fullscreen`, `/res` and `/vsync` of the command line override the profile's values (`displayStartOptionsApply`, `0x5FEA10` after `0x6D81B0`; deviations.md 23). The exe's
 full screen is a display mode of the saved size; ours is macOS's full screen at the desktop's resolution (the saved
 resolution is the windowed size only). `zd_dump --check-display-start` (regress case `display_start`) checks the
 scan and the window's decision; `tools/check_window_start.py` (manual: it opens the window) shows the window's
@@ -87,7 +87,7 @@ state at the start and after the intros.
 
 Matching is `strncmp` (case-sensitive) unless the column says `i` (`_strnicmp`). "Default" is the
 variable's static value in the exe. Port: whether the port acts on the option (section 4): `/Region:`, `/maxdtframes`,
-`/forcedtframes`, `/RagdollMaxCount` and `/nosound` do; every other option is accepted by the port's parser as the exe's is
+`/forcedtframes`, `/RagdollMaxCount`, `/nosound`, `/fullscreen`, `/res` and `/vsync` do; every other option is accepted by the port's parser as the exe's is
 (its field of `ExeOptions` is set) and has no effect on macOS, where the port's own command line (`--data`, `--size`,
 `--wog`), the window's settings and the status overlay's `ZD_OVERLAY` replace the ones that make sense.
 
@@ -103,10 +103,10 @@ variable's static value in the exe. Port: whether the port acts on the option (s
 | `shaderlog[:N]` | N, default 1 | `DAT_00D310F8` | 1 | `0x5B44D0` | the shader compiler's log level | no | no |
 | `cfg-define`, `cfg-undef`, `cfg-target` | a name | three strings at `0xD9CCB8`, `0xD9CEB8`, `0xD9D0B8` | empty | the config file's reader | `default.cfg` defines, undefines and target | no | no |
 | `nodirectXhardware` | | `DAT_00D9D3E0` = 1 | 0 | `0x45B710` | the display's software flag | no | no |
-| `fullscreen` | | `DAT_00D9D3DC` = 1 | 0 | `0x45B590`, `0x45B710`, `0x45B830` | fullscreen (the profile, read before the parser, is overwritten by it: 1.1) | no | the window's own (the saved profile decides the plain boot's start, 1.1; the option is ignored) |
-| `res<W>x<H>` (or `<W>*<H>`) | digits | `DAT_00D326F0` / `F4` | −1 | `0x45B590`, `0x45B710`, `0x45EE70`, `0xBC1F10` | the resolution | no | `--size` |
+| `fullscreen` | | `DAT_00D9D3DC` = 1 | 0 | `0x45B590`, `0x45B710`, `0x45B830` | fullscreen (the profile, read before the parser, is overwritten by it: 1.1) | yes | the plain boot's window opens full screen (1.1, `displayStartOptionsApply`) |
+| `res<W>x<H>` (or `<W>*<H>`) | digits | `DAT_00D326F0` / `F4` | −1 | `0x45B590`, `0x45B710`, `0x45EE70`, `0xBC1F10` | the resolution | yes | the plain boot's windowed size, and the full-screen mode's saved size (1.1); `--size` |
 | `CPUProfiler`, `GPUProfiler` | | `DAT_00D9D3F0`, `F4` = 1 | 0 | nothing found | profilers | no | no |
-| `vsync[:N]`, `vsynch` | N; none: 1 | `DAT_00D9D3EC` | 0 | `0x45B710` | the swap interval (the profile is read before the parser; 1.1) | no | the window's own |
+| `vsync[:N]`, `vsynch` | N; none: 1 | `DAT_00D9D3EC` | 0 | `0x45B710` | the swap interval (the profile is read before the parser; 1.1) | yes | the window's display sync, on or off, from the first frame |
 | `maxdtframes:N` | frames | `DAT_00D30204` = N / 60 | 10 / 60 s | `0x469930` | the largest frame time (TIME, `0x469930`) | no | yes: the window's `gameDt` clamps as `0x469930` does |
 | `forcedtframes:N` | frames | `DAT_00D93A68` = N / 60 | 0 | `0x469930`, `0x770B90`, `0x791060` | a fixed frame time | no | yes: the window's `gameDt` only |
 | `msaa[:N]` | 1, 2, 4 (other: 0) | `DAT_00D9D3F8` | 0 | `0x45B710` | the display's multisampling | **no** | no |
@@ -119,7 +119,7 @@ variable's static value in the exe. Port: whether the port acts on the option (s
 | `whiteambiant` | | `0x480D20(1)` | | | a white ambient | no | no |
 | `nocpp` | | `DAT_00D9D3E4` = 0 | 0 | `0x45B830` | the SCR2CPP library is not loaded | **yes** | n/a |
 | `nocrashreporter` | | `DAT_00D9D3E8` = 1 | 0 | nothing found | | no | no |
-| `soundnoengine`, `soundstub`, `soundnodata`, `nosound`, `soundxaudio2dbglog`, `soundxaudio2dbgbreak`, `soundcafedsp` | | `0x5C1C50(1, 0x10, …, 4, 8, 0x20)` | | SLib's flags `DAT_00D9B7C0` | the sound system's modes (docs/formats/sound.md: world reinit) | no | `/nosound`, `/soundnodata` and `/soundnoengine` (SLib's flag 2): the window starts no audio [I] (deviations.md T359); the other flags: no |
+| `soundnoengine`, `soundstub`, `soundnodata`, `nosound`, `soundxaudio2dbglog`, `soundxaudio2dbgbreak`, `soundcafedsp` | | `0x5C1C50(1, 0x10, …, 4, 8, 0x20)` | | SLib's flags `DAT_00D9B7C0` | the sound system's modes (docs/formats/sound.md: world reinit): only flag 1 (`/soundnoengine`: no system start, no update steps) and the values 4, 8 and 0x40 are read; **flag 2 (`/nosound`, `/soundnodata`, and `/soundnoengine` with it) has no reader** | partly | `/nosound`, `/soundnodata` and `/soundnoengine`: the window starts no audio, the port's own (deviations.md T359); the other flags: no |
 | `showTPInputs` (i) | | `DAT_00D9D404` = 1 | 0 | `0x625350`, `0x625670` | prints the third-party inputs | no | no |
 | `jobthd:N` | | `DAT_00D32704` | 3 | nothing found | the job threads | no | the port's own |
 | `nouplaydummy`, `uplaydummy` | | `DAT_00DA763C` = 0, 1 | 0 | `0x6233D0` | the Uplay dummy services | no | no |
@@ -161,8 +161,8 @@ Who reads the result: the window's frame time reads `/maxdtframes` and `/forcedt
 the exe's boot does with the others: `0x607F40` hands `/Region:` to `bootEnvironment::Interface` (vt+0x14) when the
 option was given and the gamecode asks it back (vt+0x18, `rabbids::Universe` `0x1018F507`: 2 is the Japanese version,
 -1 the PC's), and `/RagdollMaxCount` is the physics manager's cap (`DAT_00D32700`, read through physics vt+0x10C at
-`0x645530`; a bare `/RagdollMaxCount` is 0). A window launched with an option the port accepts and does not act on says so
-once, in an Info line (`exe options accepted and not acted on in this port: /fullscreen, /msaa`), only when one was given.
+`0x645530`; a bare `/RagdollMaxCount` is 0). `/fullscreen`, `/res` and `/vsync` change the display's start (1.1). A window launched with an option the port accepts and does not act on says so
+once, in an Info line (`exe options accepted and not acted on in this port: /msaa`), only when one was given.
 `zd_dump --check-exe-options` (regress case `exe_options`) prints what the parser sets for the options of the table and for the
 quirks below.
 

@@ -268,12 +268,8 @@ void EventTransport::update(f32 dt, const ApplyCue& apply, const StopTrack& stop
         // (0x1014E0B0) watches: they stay in their event state, and their other tracks play
         if (track.cues.empty()) continue;
 
-        // A track with one cue only: [I] it stops without applying it (the exe applies it first); no shipped track has one
-        if (track.cues.size() < 2) {
-            stopTrack(i, stop);
-            continue;
-        }
-
+        // (A track with one cue goes through advanceTrack like the others: 0x791060 applies the cue first, then finds no
+        // next cue and stops the track, 0x770770 having no test of its own for it; no shipped track has one)
         if (!master_) {
             advanceTrack(i, std::max(dt, 0.0f), apply, stop);
         } else if (i != *master_) {
