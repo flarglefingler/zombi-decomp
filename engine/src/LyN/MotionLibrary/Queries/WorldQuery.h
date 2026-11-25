@@ -79,6 +79,12 @@ struct QueryResult {
 // `maxHits` hits (0: an any-hit test, no hit kept)
 QueryResult castRayWorld(const World& world, Vec3 origin, Vec3 dir, f32 length, u32 maxHits, const QueryFilter& filter);
 
+// A ray against the bodies of an entity list only (the record kind 2, 0x8D7AD0 -> 0x8D8740 for each body: the
+// proxy's query flags and the ray's box, then the body's shapes, 0x8D41F0), the hits in order; the flags' 0x2 lets a
+// ray that starts inside a shape hit it and report its exit
+QueryResult castRayEntityBodies(const std::vector<Body*>& bodies, Vec3 origin, Vec3 dir, f32 length, u32 maxHits,
+                                const QueryFilter& filter);
+
 // The same against the given candidates, in their order (0x8D2C50's loop of 0x8D41F0)
 QueryResult castRayBodies(const std::vector<Body*>& candidates, Vec3 origin, Vec3 dir, f32 length, u32 maxHits,
                           const QueryFilter& filter);

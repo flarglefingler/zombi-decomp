@@ -24,9 +24,7 @@
 //                    engine's (libraryHitSet).
 //   The rest         the MOTION entities and bodies (vt+0x2C), joints, the ragdoll cap (vt+0x10C), the ballistic
 //                    solve (vt+0x108) and the worlds' gravity and disabled pairs.
-//   segmentSegment, raySegment: the extraction's ray against a body's capsules [I].
-// Was: Queries.cpp (the physics::Interface queries: rays, sphere and capsule sweeps), CapsuleCast.cpp (the
-// capsule-cast helper, CapsuleContact etc.).
+// Was: Queries.cpp (the physics::Interface queries: rays, sphere and capsule sweeps).
 // Docs: docs/formats/physics.md (the engine's queries), docs/formats/motion_library.md 9 (the library's casts),
 // docs/deviations.md T22 and T37.
 
@@ -59,9 +57,6 @@ constexpr u64 kAnyMask = ~0ull;
 // The descriptors' mask setters take the low and the high 32 bits
 constexpr int kHighWordShift = 32;
 
-// A ray's contact time past its end (1): "no contact found yet" (raySegment)
-constexpr f32 kNoContactTime = 2.0f;
-
 // The params' library filter (0x733D30 at the params' +0x48), or 0xD42790's without params (any
 // −1: 0x733560, 0x7336A0)
 template <class P>
@@ -72,15 +67,6 @@ void filterOf(const P* params, u64& mask, u64& all, u32& flags,
     flags = params ? params->flags : 0u;
     if (params) entities = params->entities;
 }
-
-f32 clamp01(f32 value) {
-    if (value < 0.0f) return 0.0f;
-    if (value > 1.0f) return 1.0f;
-
-    return value;
-}
-
-f32 lengthOf(Gear::Vec3 vector) { return std::sqrt(Gear::dot(vector, vector)); }
 
 }  // namespace
 
@@ -396,7 +382,7 @@ struct Queries::ResultImplementation final : ::physics::Result {
 };
 
 struct Queries::Cast {
-    enum Kind { kRay, kSphere, kCapsule, kOverlapSphere, kOverlapBox, kOverlapBoxBodies } kind = kRay;
+    enum Kind { kRay, kRayBodies, kSphere, kCapsule, kOverlapSphere, kOverlapBox, kOverlapBoxBodies } kind = kRay;
     i32 context = 0;
     ::physics::World* world = nullptr;
     i32 maxHits = 0;
@@ -490,6 +476,34 @@ void Queries::worldBodyCollisionsOff(::physics::World* world, ::physics::Body* b
 
     if (!manager || !world || u32(world->index) >= manager->worldCount() || !motionBodyA || !motionEntityB) return;
     manager->world(u32(world->index)).disablePairs(*motionBodyA, *motionEntityB, flag);
+}
+
+::physics::Result* Queries::castRayEntities(i32 context, ::physics::Entity* const* entities, u32 entityCount,
+                                            ::physics::Ray* ray, i32 maxHits, ::physics::QueryParams* params) {
+    // vt+0x80 (0x6442F0) -> 0x733560 -> 0x87E910 -> 0x87D990 with the record kind 2: 0x732380 takes the given
+    // entities' library bodies, in their order
+    auto* result = new ResultImplementation;
+    const RayImplementation& rayImplementation = *static_cast<RayImplementation*>(ray);
+    Cast cast;
+
+    cast.kind = Cast::kRayBodies;
+    cast.context = context;
+    cast.origin = rayImplementation.origin;
+    cast.dir = rayImplementation.dir;
+    cast.length = rayImplementation.length;
+    cast.maxHits = maxHits;
+    for (u32 i = 0; i < entityCount; i++) {
+        auto* entity = dynamic_cast<LyN::Motion::PhysicsEntity*>(entities[i]);
+        if (!entity) continue;
+
+        for (size_t body = 0; body < entity->bodyCount(); body++) cast.bodies.push_back(&entity->body(body).library());
+    }
+
+    filterOf(static_cast<Params*>(params), cast.mask, cast.all, cast.flags, cast.entities);
+    cast.result = result;
+    queued_.push_back(std::move(cast));
+
+    return result;
 }
 
 ::physics::Result* Queries::castRayWorld(i32 context, ::physics::World* world, ::physics::Ray* ray, i32 maxHits,
@@ -655,7 +669,7 @@ void Queries::libraryCast(const Cast& queuedCast) {
     // the engine's (0x7348A0): its entity (+4), body wrapper (+8), shape wrapper (+0xC), entry
     // (+0x10), triangle (+0x14), position, normal and distance
     LyN::Motion::Physics* manager = LyN::Motion::Physics::instance();
-    const bool bodyList = queuedCast.kind == Cast::kOverlapBoxBodies;
+    const bool bodyList = queuedCast.kind == Cast::kOverlapBoxBodies || queuedCast.kind == Cast::kRayBodies;
     if (!manager || (!bodyList && (!queuedCast.world || u32(queuedCast.world->index) >= manager->worldCount()))) return;
     const LyN::MotionLibrary::World& world = manager->world(bodyList ? 0u : u32(queuedCast.world->index)).library();
     LyN::MotionLibrary::QueryFilter filter;
@@ -670,6 +684,9 @@ void Queries::libraryCast(const Cast& queuedCast) {
     if (queuedCast.kind == Cast::kRay) {
         libraryResult = LyN::MotionLibrary::castRayWorld(world, queuedCast.origin, queuedCast.dir, queuedCast.length,
                                                          maxHits, filter);
+    } else if (queuedCast.kind == Cast::kRayBodies) {
+        libraryResult = LyN::MotionLibrary::castRayEntityBodies(queuedCast.bodies, queuedCast.origin, queuedCast.dir,
+                                                                queuedCast.length, maxHits, filter);
     } else if (queuedCast.kind == Cast::kSphere) {
         libraryResult = LyN::MotionLibrary::castSphereWorld(
             world,
@@ -741,7 +758,8 @@ void Queries::libraryHitSet(Hit& hit, LyN::Motion::PhysicsBody& body, u32 entry,
 void Queries::queriesRun(i32 context) {
     // vt+0xFC (0x8D2760): the context's queued casts, in the order they were queued
     for (const Cast& queuedCast : queued_) {
-        if (queuedCast.context == context && (queuedCast.world || queuedCast.kind == Cast::kOverlapBoxBodies) &&
+        if (queuedCast.context == context &&
+            (queuedCast.world || queuedCast.kind == Cast::kOverlapBoxBodies || queuedCast.kind == Cast::kRayBodies) &&
             queuedCast.maxHits >= 0)
             libraryCast(queuedCast);
     }
@@ -762,116 +780,5 @@ void Queries::sphereSweepRelease(::physics::SphereSweep* sweep) { delete static_
 void Queries::capsuleSweepRelease(::physics::CapsuleSweep* sweep) { delete static_cast<Capsule*>(sweep); }
 ::physics::QueryParams* Queries::queryParamsNew() { return new Params; }
 void Queries::queryParamsRelease(::physics::QueryParams* params) { delete static_cast<Params*>(params); }
-
-f32 segmentSegment(Gear::Vec3 firstStart, Gear::Vec3 firstEnd, Gear::Vec3 secondStart, Gear::Vec3 secondEnd,
-                   Gear::Vec3& closestOnFirst, Gear::Vec3& closestOnSecond) {
-    // The closest points of two segments (p0p1 the first, q0q1 the second): the parameters s and t along them,
-    // each clamped to its segment
-    const Gear::Vec3 firstDirection = firstEnd - firstStart;
-    const Gear::Vec3 secondDirection = secondEnd - secondStart;
-    const Gear::Vec3 offset = firstStart - secondStart;
-    const f32 firstLengthSquared = Gear::dot(firstDirection, firstDirection);
-    const f32 secondLengthSquared = Gear::dot(secondDirection, secondDirection);
-    const f32 secondDotOffset = Gear::dot(secondDirection, offset);
-    f32 firstParameter = 0.0f;
-    f32 secondParameter = 0.0f;
-    const f32 epsilon = 1e-12f;
-
-    if (firstLengthSquared <= epsilon && secondLengthSquared <= epsilon) {
-        firstParameter = 0.0f;
-        secondParameter = 0.0f;
-    } else if (firstLengthSquared <= epsilon) {
-        firstParameter = 0.0f;
-        secondParameter = clamp01(secondDotOffset / secondLengthSquared);
-    } else {
-        const f32 firstDotOffset = Gear::dot(firstDirection, offset);
-        if (secondLengthSquared <= epsilon) {
-            secondParameter = 0.0f;
-            firstParameter = clamp01(-firstDotOffset / firstLengthSquared);
-        } else {
-            const f32 firstDotSecond = Gear::dot(firstDirection, secondDirection);
-            const f32 denominator = firstLengthSquared * secondLengthSquared - firstDotSecond * firstDotSecond;
-            firstParameter =
-                denominator != 0.0f
-                    ? clamp01((firstDotSecond * secondDotOffset - firstDotOffset * secondLengthSquared) / denominator)
-                    : 0.0f;
-            secondParameter = (firstDotSecond * firstParameter + secondDotOffset) / secondLengthSquared;
-            if (secondParameter < 0.0f) {
-                secondParameter = 0.0f;
-                firstParameter = clamp01(-firstDotOffset / firstLengthSquared);
-            } else if (secondParameter > 1.0f) {
-                secondParameter = 1.0f;
-                firstParameter = clamp01((firstDotSecond - firstDotOffset) / firstLengthSquared);
-            }
-        }
-    }
-
-    closestOnFirst = firstStart + firstDirection * firstParameter;
-    closestOnSecond = secondStart + secondDirection * secondParameter;
-    return lengthOf(closestOnFirst - closestOnSecond);
-}
-
-bool raySegment(Gear::Vec3 origin, Gear::Vec3 delta, Gear::Vec3 segmentStart, Gear::Vec3 segmentEnd, f32 reach,
-                CapsuleContact& out) {
-    // (q0, q1 of the comments are segmentStart, segmentEnd)
-    auto contact = [&](f32 time) {
-        out.time = time;
-        out.onCapsule = origin + delta * time;
-        Gear::Vec3 closestOnRay;
-        segmentSegment(out.onCapsule, out.onCapsule, segmentStart, segmentEnd, closestOnRay, out.onTarget);
-
-        return true;
-    };
-
-    // A ray that starts inside the shape doesn't hit it (the library's rays against a sphere, box
-    // or hull, docs/formats/motion_library.md 9.3; [I] its ray–capsule isn't decoded: the same)
-    Gear::Vec3 closestOnRay;
-    Gear::Vec3 closestOnSegment;
-    if (segmentSegment(origin, origin, segmentStart, segmentEnd, closestOnRay, closestOnSegment) < reach) return false;
-    const f32 reachSquared = reach * reach;
-    const f32 deltaSquared = Gear::dot(delta, delta);
-    if (deltaSquared <= 0.0f) return false;
-    f32 bestTime = kNoContactTime;
-
-    // The cylinder round q0q1, where the crossing projects inside the segment
-    const Gear::Vec3 segmentDirection = segmentEnd - segmentStart;
-    const Gear::Vec3 startToOrigin = origin - segmentStart;
-    const f32 segmentLengthSquared = Gear::dot(segmentDirection, segmentDirection);
-
-    if (0.0f < segmentLengthSquared) {
-        const f32 originDotSegment = Gear::dot(startToOrigin, segmentDirection);
-        const f32 deltaDotSegment = Gear::dot(delta, segmentDirection);
-        const f32 originDotDelta = Gear::dot(startToOrigin, delta);
-        const f32 cylinderA = segmentLengthSquared * deltaSquared - deltaDotSegment * deltaDotSegment;
-        const f32 cylinderB = segmentLengthSquared * originDotDelta - deltaDotSegment * originDotSegment;
-        const f32 cylinderC = segmentLengthSquared * (Gear::dot(startToOrigin, startToOrigin) - reachSquared) -
-                              originDotSegment * originDotSegment;
-
-        if (0.0f < cylinderA) {
-            const f32 discriminant = cylinderB * cylinderB - cylinderA * cylinderC;
-            if (0.0f <= discriminant) {
-                const f32 time = (-cylinderB - std::sqrt(discriminant)) / cylinderA;
-                const f32 alongSegment = originDotSegment + time * deltaDotSegment;
-                if (0.0f <= time && time <= 1.0f && 0.0f <= alongSegment && alongSegment <= segmentLengthSquared)
-                    bestTime = time;
-            }
-        }
-    }
-
-    // The end spheres
-    for (const Gear::Vec3& centre : {segmentStart, segmentEnd}) {
-        const Gear::Vec3 centreToOrigin = origin - centre;
-        const f32 sphereB = Gear::dot(centreToOrigin, delta);
-        const f32 sphereC = Gear::dot(centreToOrigin, centreToOrigin) - reachSquared;
-        const f32 discriminant = sphereB * sphereB - deltaSquared * sphereC;
-
-        if (discriminant < 0.0f) continue;
-        const f32 time = (-sphereB - std::sqrt(discriminant)) / deltaSquared;
-        if (0.0f <= time && time <= 1.0f && time < bestTime) bestTime = time;
-    }
-
-    if (1.0f < bestTime) return false;
-    return contact(bestTime);
-}
 
 }  // namespace LyN::Physics

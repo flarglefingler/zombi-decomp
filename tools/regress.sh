@@ -1341,6 +1341,9 @@ TEXTS=(
   "physics_rays|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,3.3,55.5,270 --local-second 4 --input 60~. --every 60 --ray-eye 60,30 --ray-eye 60,30,0x52801,8 --ray 60,3.99,3.6,57,0,0,-3 --ray 60,3.99,3.6,55.6,0,-10,0,0x52801,5 --ray 60,3.99,3.6,57,0,0,-3,1,3"
   "physics_rays_room|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --input 60~. --every 60 --ray-eye 60,40 --ray 60,-60,8,58.5,0,0,-2"
   "motion_overlap|zd_physics --motion-overlap-check"
+  # the library's rays with the query flags' 0x2 (the hits from inside and the exits) against a sphere and a capsule
+  # (0x8EF7A8, 0x8EF094, 0x8EECD8), and the entity-list cast of the ragdoll's push ray (0x87E910, motion.md 4.4)
+  "motion_ray_exits|zd_physics --motion-ray-exits-check"
   # MPR (0x91ACF0) on a non-finite pair: the exe's loops never end on it (the freeze of the user's live play, a burning zombie's
   # ragdoll box centred at z NaN), the guard of deviation 15 ends them with no overlap; 30,000 random finite pairs answer the same with
   # and without it (the check kills its own unguarded run after 10 s)

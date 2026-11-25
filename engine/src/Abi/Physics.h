@@ -346,6 +346,13 @@ public:
     // touch the library's joint)
     virtual void jointRelease(Joint* joint) = 0;
 
+    // vt+0x80 (0x6442F0 -> 0x733560 -> 0x87E910): a ray against the bodies of the given entities only, the cast of
+    // record kind 2 (the world's is kind 1), queued in `context` with room for `maxHits` hits, nearest first. With the
+    // query params' flags 0x2 a ray that starts inside a shape hits it (the exit too). The ragdoll's extraction casts it
+    // from a child body's box centre against the ragdoll's own entity (mask 0x20000, 20 hits, 0x72D060)
+    virtual Result* castRayEntities(i32 context, Entity* const* entities, u32 entityCount, Ray* ray, i32 maxHits,
+                                    QueryParams* params) = 0;
+
     // vt+0x84 (0x644330 -> 0x7336A0): a ray against a world, queued in query context `context`
     // with room for `maxHits` hits, nearest first (the pistol's bullet asks for 3, 0x100576E0).
     virtual Result* castRayWorld(i32 context, World* world, Ray* ray, i32 maxHits, QueryParams* params) = 0;

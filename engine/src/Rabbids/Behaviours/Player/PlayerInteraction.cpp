@@ -359,10 +359,18 @@ void BehaviourInteraction::walkInTargetAtPoint(WalkInTarget& target, HumanPuppet
     // 0x101049C0 resolves the generic action, then calls the active puppet's vt+0x138.
     if (puppet) puppet->interactionFrameAdjust(frame, puppet->genericLookup(template_->genericAction()));
 
-    if (template_->reachTeleport()) {
-        teleport(frame);
-        target.cut = false;
-    }
+    if (template_->reachTeleport()) reachTeleportAtPoint(frame, target.cut);
+}
+
+void BehaviourInteraction::reachTeleportAtPoint(Gear::Mat4& frame, bool& cut) {
+    teleport(frame);
+    cut = false;
+}
+
+void BehaviourInteraction::reachTeleportAtWaypoint(const Gear::Mat4& frame) {
+    // 0x101049C0: the actor placed on the waypoint at once, still and cut
+    actor_->placeAt(framePosition(frame), frameSight(frame), frameUp(frame), false, true,
+                    template_->needToResetAimOrientation(), true);
 }
 
 void BehaviourInteraction::walkInTargetAtWaypoint(WalkInTarget& target, OBJ* waypoint, HumanPuppet* puppet) {
@@ -374,8 +382,7 @@ void BehaviourInteraction::walkInTargetAtWaypoint(WalkInTarget& target, OBJ* way
     const Gear::Vec3 pos = framePosition(frame);
 
     if (template_->reachTeleport()) {
-        actor.placeAt(pos, frameSight(frame), frameUp(frame), false, true, template_->needToResetAimOrientation(),
-                      true);
+        reachTeleportAtWaypoint(frame);
     } else if (template_->reachOrientation() && puppet) {
         // How far along the walk is: 1 - 0.9 of the share of the way from the behaviour's start
         // that the puppet's object still has to go (1 when the start is on the waypoint)
@@ -669,6 +676,18 @@ void BehaviourExtractVirucide::enter(bool resumed) {
     if (InteractiveTemplate* interactiveTemplate = interactionTemplate())
         if (DRCManager* drc = DRCManager::instance())
             drc->mashingOpen(doctor_ ? kMashingModeEye : kMashingModeSerum, interactiveTemplate->object);
+}
+
+void BehaviourExtractVirucide::reachTeleportAtPoint(Gear::Mat4& frame, bool& cut) {
+    // 0x100FE650: no sweeps; the actor placed at the point, the aim orientation not reset, a cut, which the final
+    // placement then is not
+    actor_->placeAt(framePosition(frame), frameSight(frame), frameUp(frame), false, false, false, true);
+    cut = false;
+}
+
+void BehaviourExtractVirucide::reachTeleportAtWaypoint(const Gear::Mat4& frame) {
+    // 0x100FE650: 0x1025C8C0(point, sight, up, 0, 0, 1, 1)
+    actor_->placeAt(framePosition(frame), frameSight(frame), frameUp(frame), false, false, true, true);
 }
 
 void BehaviourExtractVirucide::exit(bool aborted) {

@@ -497,6 +497,101 @@ void motionChain(const LyN::BigFile::Library& library, const std::vector<LyN::K3
     LyN::Motion::Physics::setInstance(previous);
 }
 
+int motionRayExitsCheck() {
+    // A sphere (radius 0.5) at the origin and a capsule (radius 0.5, half length 1, axis along y) at x = 6, each in
+    // a static body of its own
+    LyN::MotionLibrary::World world("ray exits check");
+    LyN::MotionLibrary::Entity entity("shapes");
+    LyN::MotionLibrary::Body sphereBody(LyN::MotionLibrary::Body::kStatic);
+    LyN::MotionLibrary::Body capsuleBody(LyN::MotionLibrary::Body::kStatic);
+    LyN::MotionLibrary::Transform at;
+
+    sphereBody.addShape(std::make_unique<LyN::MotionLibrary::ShapeSphere>(0.5f), at);
+    at.t = {6, 0, 0};
+    capsuleBody.addShape(std::make_unique<LyN::MotionLibrary::ShapeCapsule>(1.0f, 0.5f), at);  // (half length, radius)
+    entity.addBody(sphereBody);
+    entity.addBody(capsuleBody);
+    world.addEntity(entity);
+
+    int failures = 0;
+    const f32 tolerance = 1e-4f;
+    LyN::MotionLibrary::QueryFilter filter;
+
+    // One cast: the hits' distances, in order, and the first's point and normal when given
+    auto check = [&](const char* name, Gear::Vec3 origin, Gear::Vec3 direction, f32 length, u32 flags,
+                     std::vector<f32> distances, Gear::Vec3 point, Gear::Vec3 normal) {
+        filter.flags = flags;
+        const LyN::MotionLibrary::QueryResult result =
+            LyN::MotionLibrary::castRayWorld(world, origin, direction, length, kQueryMaxHits, filter);
+        bool ok = result.hits.size() == distances.size();
+
+        for (size_t i = 0; ok && i < distances.size(); i++)
+            ok = std::fabs(result.hits[i].distance - distances[i]) < tolerance;
+        if (ok && !result.hits.empty()) {
+            const LyN::MotionLibrary::QueryHit& first = result.hits[0];
+            const Gear::Vec3 from = first.position;
+            const Gear::Vec3 outward = first.normal;
+
+            ok = std::fabs(from.x - point.x) < tolerance && std::fabs(from.y - point.y) < tolerance &&
+                 std::fabs(from.z - point.z) < tolerance && std::fabs(outward.x - normal.x) < tolerance &&
+                 std::fabs(outward.y - normal.y) < tolerance && std::fabs(outward.z - normal.z) < tolerance;
+        }
+
+        std::printf("ray exits %s: %zu hits %s\n", name, result.hits.size(), ok ? "ok" : "FAIL");
+        if (!ok) ++failures;
+    };
+
+    constexpr u32 kFlagsNone = 0;
+    constexpr u32 kFlagsExits = 0x2;
+    const Gear::Vec3 right{1, 0, 0};
+    const Gear::Vec3 up{0, 1, 0};
+
+    // The sphere: from its centre the ray has no hit without the flag and the exit with it; from outside, the entry
+    // and the exit
+    check("sphere from inside, flags 0", {0, 0, 0}, right, 2, kFlagsNone, {}, {}, {});
+    check("sphere from inside, flags 2", {0, 0, 0}, right, 2, kFlagsExits, {0.5f}, {0.5f, 0, 0}, {1, 0, 0});
+    check("sphere from inside, too short", {0, 0, 0}, right, 0.4f, kFlagsExits, {}, {}, {});
+    check("sphere through, flags 2", {-2, 0, 0}, right, 4, kFlagsExits, {1.5f, 2.5f}, {-0.5f, 0, 0}, {-1, 0, 0});
+    check("sphere through, flags 0", {-2, 0, 0}, right, 4, kFlagsNone, {1.5f}, {-0.5f, 0, 0}, {-1, 0, 0});
+
+    // The capsule: from its centre across the cylinder, along the axis through the top cap; from outside, both
+    // sides of the cylinder
+    check("capsule from inside, flags 0", {6, 0, 0}, right, 2, kFlagsNone, {}, {}, {});
+    check("capsule across, flags 2", {6, 0, 0}, right, 2, kFlagsExits, {0.5f}, {6.5f, 0, 0}, {1, 0, 0});
+    check("capsule up the axis, flags 2", {6, 0, 0}, up, 3, kFlagsExits, {1.5f}, {6, 1.5f, 0}, {0, 1, 0});
+    check("capsule through the cylinder, flags 2", {3, 0, 0}, right, 6, kFlagsExits, {2.5f, 3.5f}, {5.5f, 0, 0},
+          {-1, 0, 0});
+    check("capsule through the cylinder, flags 0", {3, 0, 0}, right, 6, kFlagsNone, {2.5f}, {5.5f, 0, 0}, {-1, 0, 0});
+    check("capsule down through both caps, flags 2", {6, 3, 0}, {0, -1, 0}, 6, kFlagsExits, {1.5f, 4.5f}, {6, 1.5f, 0},
+          {0, 1, 0});
+
+    // The entity-list cast (the record kind 2): the same hit from the capsule's own body, the sphere's body ignored
+    {
+        filter.flags = kFlagsExits;
+        const std::vector<LyN::MotionLibrary::Body*> list{&capsuleBody};
+        const LyN::MotionLibrary::QueryResult result =
+            LyN::MotionLibrary::castRayEntityBodies(list, {6, 0, 0}, right, 2, kQueryMaxHits, filter);
+        const bool ok = result.hits.size() == 1 && std::fabs(result.hits[0].distance - 0.5f) < tolerance;
+
+        std::printf("ray exits entity bodies: %zu hits %s\n", result.hits.size(), ok ? "ok" : "FAIL");
+        if (!ok) ++failures;
+
+        const std::vector<LyN::MotionLibrary::Body*> other{&sphereBody};
+        const LyN::MotionLibrary::QueryResult none =
+            LyN::MotionLibrary::castRayEntityBodies(other, {6, 0, 0}, right, 2, kQueryMaxHits, filter);
+        const bool noneOk = none.hits.empty();
+
+        std::printf("ray exits other entity's bodies: %zu hits %s\n", none.hits.size(), noneOk ? "ok" : "FAIL");
+        if (!noneOk) ++failures;
+    }
+
+    world.removeEntity(entity);
+    entity.removeBody(sphereBody);
+    entity.removeBody(capsuleBody);
+
+    return failures ? 1 : 0;
+}
+
 int motionOverlapCheck() {
     LyN::MotionLibrary::World world("overlap check");
     LyN::MotionLibrary::Entity entity("shapes");
