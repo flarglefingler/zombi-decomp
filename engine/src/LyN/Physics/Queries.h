@@ -7,15 +7,12 @@
 #include "Abi/Physics.h"
 #include "Gear/Math/Math.h"
 
-// The engine's physics::Interface (Abi/Physics.h; the exe's object 0x63FB60) as the gamecode calls it, and the ray
-// helpers the extraction's capsule contacts use.
-//   Queries         the interface's queries: rays (vt+0x84), sphere sweeps (vt+0x8C), capsule sweeps (vt+0x94) and the
+// The engine's physics::Interface (Abi/Physics.h; the exe's object 0x63FB60) as the gamecode calls it.
+//   Queries         the interface's queries: rays (vt+0x84, and vt+0x80 against an entity's bodies), sphere sweeps (vt+0x8C), capsule sweeps (vt+0x94) and the
 //                   sphere / box overlaps, queued in their context and run when the context's queries run (vt+0xFC)
 //                   by the MOTION library on MOTION's world; the MOTION entities and bodies, joints, the ragdoll cap,
 //                   the ballistic solve and the worlds' gravity and disabled pairs.
-//   CapsuleContact, segmentSegment, raySegment   the ray against a body's spheres and capsules [I].
-// Was: Queries.h / Queries.cpp (the physics::Interface queries: rays, sphere and capsule sweeps), CapsuleCast.h /
-// CapsuleCast.cpp (the capsule-cast helper, CapsuleContact etc.).
+// Was: Queries.h / Queries.cpp (the physics::Interface queries: rays, sphere and capsule sweeps).
 // Docs: docs/formats/physics.md (the engine's queries), docs/formats/motion_library.md 9 (the library's casts),
 // docs/deviations.md T22 and T37.
 
@@ -64,6 +61,8 @@ public:
     ::physics::Joint* pointToPointCreate(const char* name, ::physics::Body* bodyA, ::physics::Body* bodyB,
                                          const Gear::Vec3* anchorA, const Gear::Vec3* anchorB) override;
     void jointRelease(::physics::Joint* joint) override;
+    ::physics::Result* castRayEntities(i32 context, ::physics::Entity* const* entities, u32 entityCount,
+                                       ::physics::Ray* ray, i32 maxHits, ::physics::QueryParams* params) override;
     ::physics::Result* castRayWorld(i32 context, ::physics::World* world, ::physics::Ray* ray, i32 maxHits,
                                     ::physics::QueryParams* params) override;
     ::physics::Result* castSphereSweepWorld(i32 context, ::physics::World* world, ::physics::SphereSweep* sweep,
@@ -140,27 +139,5 @@ private:
     LyN::World::Objects* objects_ = nullptr;
     std::vector<Cast> queued_;
 };
-
-// [I] The extraction's ray against a body's spheres and capsules (Motion/PhysicsEntity.cpp: the
-// library's ray against an entity, physics::Interface vt+0x80 with the flags' 0x2, the hits from
-// inside and the exits, isn't transcribed; the queries' casts are the library's,
-// MotionLibrary/Queries/WorldQuery.h). Distances in float.
-struct CapsuleContact {
-    f32 time = 0;          // along the ray, 0..1
-    Gear::Vec3 onCapsule;  // the ray's point at that time
-    Gear::Vec3 onTarget;   // the closest point of the target's segment (a point for a sphere)
-};
-
-// The closest points of segments p0p1 and q0q1; their distance. (p0, p1 are firstStart, firstEnd; q0, q1 are
-// secondStart, secondEnd; cp and cq are the closest points on the first and the second.)
-f32 segmentSegment(Gear::Vec3 firstStart, Gear::Vec3 firstEnd, Gear::Vec3 secondStart, Gear::Vec3 secondEnd,
-                   Gear::Vec3& closestOnFirst, Gear::Vec3& closestOnSecond);
-
-// A ray against a capsule or sphere (the segment q0q1 within `reach`; a point when q0 == q1): its
-// first contact (0..1), solved exactly (the cylinder, then the end spheres); a ray that starts
-// inside doesn't hit it. onCapsule is the ray's point at that time, onTarget the segment's closest
-// point to it. (q0, q1 are segmentStart, segmentEnd.)
-bool raySegment(Gear::Vec3 origin, Gear::Vec3 delta, Gear::Vec3 segmentStart, Gear::Vec3 segmentEnd, f32 reach,
-                CapsuleContact& out);
 
 }  // namespace LyN::Physics

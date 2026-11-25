@@ -41,6 +41,12 @@ void motionChain(const LyN::BigFile::Library& library, const std::vector<LyN::K3
 // Synthetic query checks: discovery order, shape geometry, filters, ignore list and capacity.
 int motionOverlapCheck();
 
+// zd_physics --motion-ray-exits-check (tools only; docs/formats/motion_library.md 9.3, the push ray of the extraction,
+// docs/formats/motion.md 4.4): the library's rays with the query flags' 0x2 (the hits from inside and the exits) against
+// a sphere and a capsule of known size, the ray's own hits and the hits of the entity-list cast, each against its
+// analytic distance, point and normal; prints ok / FAIL a line, 1 when one fails.
+int motionRayExitsCheck();
+
 // A box query at a non-finite place against a capsule and a box (MPR, 0x91ACF0): deviation 15's guard, which
 // tools/check_mpr_non_finite.py runs with and without
 int motionNonFiniteCheck();

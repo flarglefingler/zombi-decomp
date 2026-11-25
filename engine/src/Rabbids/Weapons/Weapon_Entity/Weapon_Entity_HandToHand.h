@@ -94,6 +94,9 @@ protected:
     // +0x786), no entity hit (+0x788)
     void shootingEnter(f32 dt) override;
 
+    // vt+0x140 (0x10065E40): the target stays hostile only within 2 m of the holder
+    void crosshairHostileSet(bool hostile) override;
+
 private:
     // 0x10066970, 0x100676F0
     bool capsuleHits(WeaponHits& hits);

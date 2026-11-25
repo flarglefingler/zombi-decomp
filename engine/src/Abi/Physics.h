@@ -157,6 +157,11 @@ public:
     virtual u8 shapePartGet() const = 0;
     virtual const void* shapeGet() const = 0;
 
+    // The hit shape's query flags (the hit's +0xC wrapper, vt+0x5C; the setter is vt+0x58, 0x728DA0, and the engine's
+    // wrapper reads it from the library's shape at 0x7A0570): the weapon's aim ray tells a zombie's hit shape by
+    // bit 0x10000 (the group 6 defaults, docs/formats/motion.md 3)
+    virtual u64 shapeQueryFlagsGet() const = 0;
+
     // The hit's body (+8, a body wrapper): static (its vt+0xC, 0x726450) and keyframed (vt+0x100,
     // 0x7261E0) (a zone effect's ground snap and line of sight, 0x10040E50, 0x10041610)
     virtual bool bodyStaticGet() const = 0;
@@ -340,6 +345,13 @@ public:
     // vt+0x70 (0x6445E0 -> 0x72B540): the joint wrapper deleted (its destructor, 0x72AC10, doesn't
     // touch the library's joint)
     virtual void jointRelease(Joint* joint) = 0;
+
+    // vt+0x80 (0x6442F0 -> 0x733560 -> 0x87E910): a ray against the bodies of the given entities only, the cast of
+    // record kind 2 (the world's is kind 1), queued in `context` with room for `maxHits` hits, nearest first. With the
+    // query params' flags 0x2 a ray that starts inside a shape hits it (the exit too). The ragdoll's extraction casts it
+    // from a child body's box centre against the ragdoll's own entity (mask 0x20000, 20 hits, 0x72D060)
+    virtual Result* castRayEntities(i32 context, Entity* const* entities, u32 entityCount, Ray* ray, i32 maxHits,
+                                    QueryParams* params) = 0;
 
     // vt+0x84 (0x644330 -> 0x7336A0): a ray against a world, queued in query context `context`
     // with room for `maxHits` hits, nearest first (the pistol's bullet asks for 3, 0x100576E0).

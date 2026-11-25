@@ -50,6 +50,12 @@ public:
 protected:
     InteractiveTemplate* interactionTemplate() const { return templateLife_.expired() ? nullptr : template_; }
 
+    // The walk-in's m_Reach_Teleport branches, which the corpse extraction's own update (0x100FE650) does differently:
+    // at the template's point (no waypoint), the actor placed at the frame's point at once, `cut` whether the final
+    // placement is still a cut; and at a waypoint's frame
+    virtual void reachTeleportAtPoint(Gear::Mat4& frame, bool& cut);
+    virtual void reachTeleportAtWaypoint(const Gear::Mat4& frame);
+
 private:
     // The values of state_
     static constexpr i32 kStateWalkIn = 0;  // walking (or placed) to the interaction's point
@@ -129,6 +135,13 @@ public:
     i32 id() const override { return kBehaviourExtractVirucide; }
     void enter(bool resumed) override;  // 0x100F7460
     void exit(bool aborted) override;   // 0x100F94D0
+
+protected:
+    // 0x100FE650: the update of 0x56 is its own copy of 0x101049C0's, whose reach teleport places the actor at once with
+    // no sweeps: 0x1025C8C0(point, sight, up, not still, ...) with the aim orientation not reset and a cut at the
+    // template's point (the cut then cleared), a waypoint's the aim orientation reset (0x1025C8C0(.., 0, 0, 1, 1))
+    void reachTeleportAtPoint(Gear::Mat4& frame, bool& cut) override;
+    void reachTeleportAtWaypoint(const Gear::Mat4& frame) override;
 
 private:
     bool doctor_;

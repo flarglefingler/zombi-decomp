@@ -76,6 +76,9 @@ public:
     // 0x10052220: a shown sniper application hides the weapon's ordinary HUD crosshair.
     bool hidesWeaponCrosshair() const { return currentType_ == kModeSniper && shown(); }
 
+    // 0x10052220: the application's shown phase (+0xD0 bit 4), which the weapon's aim ray waits out
+    bool shownPhase() const { return shown(); }
+
     // 0x101D7F00: the view's matrix (+0x1EC, 0x101D6100's), which a shot takes its aim from while the
     // sniper is the GamePad's current application (the actor's 0x100E5BC0)
     const Gear::Mat4& viewMatrix() const { return view_; }

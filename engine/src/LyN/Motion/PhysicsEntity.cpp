@@ -46,7 +46,9 @@ constexpr u32 kRagdollGroup = 4;           // a ragdoll's shapes: the group of a
 constexpr u32 kKeyframedRagdollGroup = 5;  // the ragdoll's shapes on a keyframed body
 
 // The extraction's rays (docs/formats/motion.md 4.4)
-constexpr i32 kBodyRayQueryBit = 0x20000;  // the child body's own ray: the query flags the shapes need (0x72E2F0)
+constexpr u32 kBodyRayQueryBit = 0x20000;  // the push ray's query mask: the ragdoll's own shapes (0x72D060)
+constexpr u32 kQueryFlagExits = 0x2;       // the params' flags: the hits from inside and the exits (0x72D060)
+constexpr i32 kBodyRayMaxHits = 20;        // the push ray's room for hits (0x72D060)
 constexpr u32 kLdSurfaceQueryMask = 2;     // the world ray's mask: the LD surfaces
 constexpr f32 kExtractPushFactor = 0.5f;   // the one-way extraction's push factor (0xC946C8, 0x72D030)
 
@@ -494,45 +496,40 @@ bool worldRayHits(physics::Interface& queries, Gear::Vec3 origin, Gear::Vec3 del
     return hit;
 }
 
-// The ray against the child body itself (0x72E2F0 -> physics::Interface vt+0x80 on the entity,
-// mask 0x20000): its last hit on the body. [I] The library's ray against an entity isn't
-// reimplemented: the body's spheres and capsules whose query flags have the mask's bit, at its
-// physics pose (Physics/Queries.h: no hit from inside, so none from the body's own centre)
-bool bodyRayHit(PhysicsBody& body, Gear::Vec3 origin, Gear::Vec3 delta, Gear::Vec3& hit) {
-    bool any = false;
-    const LyN::MotionLibrary::Transform bodyFrame = body.library().transform();
-    for (auto& shape : body.shapes()) {
-        const LyN::MotionLibrary::ShapeEntry& entry = body.library().entries()[shape->entry()];
-        if (!(entry.queryFlags & kBodyRayQueryBit) || !entry.shape) continue;
+// The ray against the ragdoll's own entity (0x72D060 -> 0x72E2F0 -> physics::Interface vt+0x80, the library's entity
+// ray 0x87E910): from the child's box centre along `delta`, the query mask 0x20000 (the ragdoll's own shapes, groups
+// 4 and 5) and the params' flags 0x2 (a ray that starts inside a shape hits it and reports its exit), 20 hits at most,
+// context 0. The hit on the child's own body is the nearest one the ray makes on it (the first of the list whose body
+// is the child's), its point returned
+bool bodyRayHit(physics::Interface& queries, physics::Entity& entity, PhysicsBody& child, Gear::Vec3 origin,
+                Gear::Vec3 delta, Gear::Vec3& hit) {
+    physics::Ray* ray = queries.rayNew();
+    ray->set(&origin, &delta);
+    ray->commit();
+    physics::QueryParams* params = queries.queryParamsNew();
+    params->queryMaskSet(kBodyRayQueryBit, 0);
+    params->queryFlagsAdd(kQueryFlagExits);
+    params->commit();
+    physics::Entity* entities[] = {&entity};
+    physics::Result* result = queries.castRayEntities(0, entities, 1, ray, kBodyRayMaxHits, params);
+    queries.queriesRun(0);
 
-        const LyN::MotionLibrary::Transform shapeFrame = entry.transformIn(bodyFrame);
-        Gear::Vec3 segmentStart = shapeFrame.t;
-        Gear::Vec3 segmentEnd = shapeFrame.t;
-        f32 reach = 0;
+    bool found = false;
+    const i32 count = result ? result->countGet() : 0;
 
-        if (entry.shape->type() == LyN::MotionLibrary::Shape::kSphere) {
-            reach = static_cast<const LyN::MotionLibrary::ShapeSphere&>(*entry.shape).radius;
-        } else if (entry.shape->type() == LyN::MotionLibrary::Shape::kCapsule) {
-            const auto& capsule = static_cast<const LyN::MotionLibrary::ShapeCapsule&>(*entry.shape);
-            reach = capsule.radius;
-            segmentStart = {shapeFrame.t.x - shapeFrame.y.x * capsule.halfLength,
-                            shapeFrame.t.y - shapeFrame.y.y * capsule.halfLength,
-                            shapeFrame.t.z - shapeFrame.y.z * capsule.halfLength};
-            segmentEnd = {shapeFrame.t.x + shapeFrame.y.x * capsule.halfLength,
-                          shapeFrame.t.y + shapeFrame.y.y * capsule.halfLength,
-                          shapeFrame.t.z + shapeFrame.y.z * capsule.halfLength};
-        } else {
-            continue;
-        }
+    for (i32 index = 0; index < count && !found; index++) {
+        const physics::CastHit* cast = result->hitGet(index);
+        if (cast->bodyGet() != &child) continue;
 
-        LyN::Physics::CapsuleContact contact;
-        if (!LyN::Physics::raySegment(origin, delta, segmentStart, segmentEnd, reach, contact)) continue;
-
-        hit = contact.onCapsule;
-        any = true;
+        hit = cast->position;
+        found = true;
     }
 
-    return any;
+    queries.resultRelease(result);
+    queries.queryParamsRelease(params);
+    queries.rayRelease(ray);
+
+    return found;
 }
 
 }  // namespace
@@ -594,7 +591,7 @@ void PhysicsEntity::extractFrom(u32 index, bool clear, Gear::Vec3 reference, f32
                     const Gear::Vec3 direction{offset.x * scale, offset.y * scale, offset.z * scale};
                     Gear::Vec3 hit;
 
-                    if (bodyRayHit(child, childCentre, direction, hit))
+                    if (bodyRayHit(*queries, *this, child, childCentre, direction, hit))
                         push = {(hit.x - childCentre.x) * factor, (hit.y - childCentre.y) * factor,
                                 (hit.z - childCentre.z) * factor};
                 }

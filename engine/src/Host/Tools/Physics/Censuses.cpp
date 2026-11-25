@@ -151,6 +151,7 @@ int motionCensus(const LyN::BigFile::Library& library) {
     std::map<std::string, size_t> counts;
     std::map<std::string, std::set<std::string>> ccdFiles;
     std::map<std::string, std::set<std::string>> flagFiles;  // body flags 0x2 and 0x1000: the files that set them
+    std::set<std::string> extractFiles;  // the files with an effector that extracts after it applies
 
     for (const auto& archive : library.archives()) {
         for (const LyN::BigFile::Entry& entry : archive->entries()) {
@@ -162,6 +163,15 @@ int motionCensus(const LyN::BigFile::Library& library) {
                 motionFile = LyN::Motion::parseFile(LyN::Resource::Resource(archive->read(entry)));
             } catch (const Gear::LoadError&) {
                 continue;
+            }
+
+            // The effectors that ask for the extraction after they apply (m_extractBonesAfterApply, entity vt+0x44:
+            // the one run that casts the push's ray against a child body, docs/formats/motion.md 4.4)
+            for (const LyN::Motion::Effector& effector : motionFile.effectors) {
+                counts["effectors"]++;
+                if (!effector.extractBonesAfterApply) continue;
+                counts["effectors with m_extractBonesAfterApply"]++;
+                extractFiles.insert(entry.name);
             }
 
             for (const LyN::Motion::Body& body : motionFile.bodies) {
@@ -211,7 +221,18 @@ int motionCensus(const LyN::BigFile::Library& library) {
     }
 
     std::printf("shapes: %zu\n", allShapes.size());
+
+    // The shapes the extraction's push ray can meet: query bit 0x20000 comes with the collision groups 4 and 5
+    // (0x200A8, docs/formats/motion.md 3), whose shapes are counted by type
+    std::map<std::string, size_t> pushRayShapes;
+    for (const Seen& shape : allShapes)
+        if (shape.group == kGroupRagdollKeyframed || shape.group == kGroupRagdollDynamic)
+            pushRayShapes[std::string("group ") + std::to_string(shape.group) + " " + shapeName(shape.shapeType)]++;
+    for (const auto& [name, count] : pushRayShapes) std::printf("  push ray shapes: %-24s %zu\n", name.c_str(), count);
     for (const auto& [name, count] : counts) std::printf("  %-64s %zu\n", name.c_str(), count);
+
+    std::printf("files with an extracting effector: %zu\n", extractFiles.size());
+    for (const std::string& file : extractFiles) std::printf("    %s\n", file.c_str());
 
     for (const auto& [flag, files] : flagFiles) {
         std::printf("body flag %s files: %zu\n", flag.c_str(), files.size());

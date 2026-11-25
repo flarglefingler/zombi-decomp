@@ -184,6 +184,7 @@ int main(int argc, char** argv) {
 
     // The checks that need no data (the golden file of those that have one is the next argument)
     if (argc > 2 && std::string(argv[2]) == "--motion-overlap-check") return Host::Tools::motionOverlapCheck();
+    if (argc > 2 && std::string(argv[2]) == "--motion-ray-exits-check") return Host::Tools::motionRayExitsCheck();
     if (argc > 2 && std::string(argv[2]) == "--motion-non-finite-check") return Host::Tools::motionNonFiniteCheck();
     if (argc > 2 && std::string(argv[2]) == "--motion-mpr-sweep") return Host::Tools::motionMprSweep();
     if (argc > 3 && std::string(argv[2]) == "--motion-pairs-check") return Host::Tools::motionPairsCheck(argv[3]);

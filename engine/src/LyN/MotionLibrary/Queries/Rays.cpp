@@ -228,14 +228,17 @@ bool ShapeBox::anyRayHit(const QueryRecord& query) const {
 // ends; the hit kept within h plus an epsilon of the middle), and the other end sphere when
 // neither gave a hit; a ray starting inside doesn't hit. The any-hit test is the distance
 // between the ray's segment and the axis against the radius (the closest points of two
-// segments). The flags' 0x2 (the exits) isn't transcribed: the engine's queries leave them 0.
+// segments). The flags' 0x2 (the hits from inside and the exits: the extraction's push ray, mask 0x20000) adds the
+// exit of the ray from each end sphere and from the cylinder, and lets a ray that starts inside cast.
 namespace {
 
 // 0x8EEE50: the end sphere at y = h (`top`) or −h, its entering hit when it lies beyond the
-// cylinder (the flags-0 path: no exit). `distanceOffset` is what bringRayNear moved the ray's origin, added back to
-// the hit's distance. The ray's origin relative to the sphere's centre gives `closing` (the direction against it) and
-// `powerOfOrigin` (its squared distance less the squared radius): the quadratic's two coefficients.
-void capHit(const ShapeCapsule& capsule, const RayDescriptor& ray, ShapeHits& hits, bool top, f32 distanceOffset) {
+// cylinder and, with the flags' 0x2 (`wantsExits`), its exit hit too. `distanceOffset` is what bringRayNear moved the
+// ray's origin, added back to the hit's distance. The ray's origin relative to the sphere's centre gives `closing` (the
+// direction against it) and `powerOfOrigin` (its squared distance less the squared radius): the quadratic's two
+// coefficients.
+void capHit(const ShapeCapsule& capsule, const RayDescriptor& ray, ShapeHits& hits, bool top, bool wantsExits,
+            f32 distanceOffset) {
     const f32 halfLength = capsule.halfLength;
     const f32 centreY = top ? halfLength : -halfLength;
     const Vec3 origin = ray.origin;
@@ -253,23 +256,46 @@ void capHit(const ShapeCapsule& capsule, const RayDescriptor& ray, ShapeHits& hi
     const f32 root = std::sqrt(discriminant);
     const f32 t = -closing - root;
     if (t > ray.length) return;
-    if (!(t >= 0.0f)) return;  // (the exit, s − b, with the flags' 0x2: 0x8EF094)
 
-    const Vec3 point{origin.x + dir.x * t, origin.y + dir.y * t, origin.z + dir.z * t};
-    const bool beyond = top ? point.y >= halfLength : -halfLength >= point.y;
-    if (!beyond) return;
-
-    ShapeHit hit;
-    hit.distance = t + distanceOffset;
     const f32 inverseRadius = 1.0f / capsule.radius;
-    hit.normal = {point.x * inverseRadius, (point.y - centreY) * inverseRadius, point.z * inverseRadius};
-    hit.point = point;
-    hit.material = capsule.hitMaterial();
-    hit.subIndex = kNoSubIndex;
-    hits.push_back(hit);
 
-    // (a grazing hit, disc 0, exactly at the cylinder's end returns; otherwise the flags-0 path
-    // ends here too: 0x8EF026..0x8EF10F)
+    // The hit on the end sphere's side of the cylinder: the point `distance` along the ray, kept when it lies beyond
+    // the cylinder's end on this side
+    const auto push = [&](f32 distance) {
+        const Vec3 point{origin.x + dir.x * distance, origin.y + dir.y * distance, origin.z + dir.z * distance};
+        const bool beyond = top ? point.y >= halfLength : -halfLength >= point.y;
+        if (!beyond) return false;
+
+        ShapeHit hit;
+        hit.distance = distance + distanceOffset;
+        hit.normal = {point.x * inverseRadius, (point.y - centreY) * inverseRadius, point.z * inverseRadius};
+        hit.point = point;
+        hit.material = capsule.hitMaterial();
+        hit.subIndex = kNoSubIndex;
+        hits.push_back(hit);
+
+        return true;
+    };
+
+    if (t >= 0.0f) {
+        const f32 pointY = origin.y + dir.y * t;
+        if (push(t) && discriminant == 0.0f) {
+            // A grazing hit: at the cylinder's own end it is the cylinder's; with the exits it is listed twice
+            // (0x8EF026: the list's count made 2, the first hit copied over)
+            if (pointY == halfLength && top) return;
+            if (pointY == -halfLength && !top) return;
+            if (wantsExits) {
+                hits.resize(2);
+                hits[1] = hits[0];
+
+                return;
+            }
+        }
+    }
+
+    // 0x8EF094: the exit at s − b, within the ray's length
+    const f32 exitDistance = root - closing;
+    if (wantsExits && exitDistance >= 0.0f && exitDistance <= ray.length) push(exitDistance);
 }
 
 }  // namespace
@@ -295,7 +321,7 @@ bool ShapeCapsule::castRay(const QueryRecord& query, ShapeHits& hits) const {
 
     const u32 hitsNeeded = wantsExits ? 2u : 1u;
     const bool topFirst = 0.0f > dir.y;
-    capHit(*this, nearRay, hits, topFirst, distanceOffset);
+    capHit(*this, nearRay, hits, topFirst, wantsExits, distanceOffset);
     if (hits.size() == hitsNeeded) return true;
 
     // the cylinder: p = (0, h, 0) to q = (0, −h, 0), the segment from o along d·L. Legend: `axisDeltaY` is q − p (its
@@ -357,13 +383,32 @@ bool ShapeCapsule::castRay(const QueryRecord& query, ShapeHits& hits) const {
                 }
             }
 
-            // (the exit root with the flags' 0x2: 0x8EECD8)
+            // 0x8EECD8: with the flags' 0x2 the exit root, (root − b) / a, in the ray's length and between the cylinder's
+            // ends (no epsilon here)
+            const f32 exitT = (root - quadraticB) * inverseA;
+
+            if (wantsExits && exitT >= 0.0f && 1.0f >= exitT) {
+                const f32 distanceAlongRay = rayLength * exitT;
+                const Vec3 point{origin.x + dir.x * distanceAlongRay, origin.y + dir.y * distanceAlongRay,
+                                 origin.z + dir.z * distanceAlongRay};
+
+                if (axisHalf > std::fabs(point.y)) {
+                    ShapeHit hit;
+                    hit.distance = distanceAlongRay + distanceOffset;
+                    const f32 inverseRadius = 1.0f / radius;
+                    hit.normal = {inverseRadius * point.x, inverseRadius * 0.0f, inverseRadius * point.z};
+                    hit.point = point;
+                    hit.material = hitMaterial();
+                    hit.subIndex = kNoSubIndex;
+                    hits.push_back(hit);
+                }
+            }
         }
     }
 
     if (hits.size() == hitsNeeded) return true;
 
-    capHit(*this, nearRay, hits, !topFirst, distanceOffset);
+    capHit(*this, nearRay, hits, !topFirst, wantsExits, distanceOffset);
     return !hits.empty();
 }
 
@@ -759,8 +804,7 @@ f32 bringRayNear(const RayDescriptor& ray, f32 extent, RayDescriptor& out) {
 
 // The sphere's ray casts (vt+0xC 0x8EF5A0, vt+0x10 0x8EF470; docs/formats/motion_library.md 9.3):
 // the ray brought near the centre first (0x8EF8B0), then the analytic crossing; the normal
-// outward. A ray starting inside doesn't hit (the flags' 0x2, the exit, isn't transcribed: the
-// engine's queries leave the flags 0).
+// outward. A ray starting inside doesn't hit unless the flags have 0x2, which also gives the exit as a hit.
 bool ShapeSphere::castRay(const QueryRecord& query, ShapeHits& hits) const {
     // 0x8EF5A0, in its order
     RayDescriptor nearRay;
@@ -797,7 +841,25 @@ bool ShapeSphere::castRay(const QueryRecord& query, ShapeHits& hits) const {
         hits.push_back(hit);
     }
 
-    // (the exit at s − b, with the flags' 0x2: 0x8EF7A8)
+    // 0x8EF7A8: with the flags' 0x2 (the hits from inside and the exits), the ray's exit at s − b, within the length, as
+    // a hit of its own: the point on the sphere, the normal outward (not turned to the ray), its distance
+    const f32 exitDistance = root - closing;
+    if ((query.flags & kQueryFlagExits) && exitDistance <= nearRay.length) {
+        const Vec3 point{origin.x + dir.x * exitDistance, origin.y + dir.y * exitDistance,
+                         origin.z + dir.z * exitDistance};
+        ShapeHit hit;
+
+        hit.distance = exitDistance + distanceOffset;
+        const f32 inverseRadius = 1.0f / radius;
+        hit.normal = {point.x * inverseRadius, point.y * inverseRadius, point.z * inverseRadius};
+        hit.point = point;
+        hit.material = hitMaterial();
+        hit.subIndex = kNoSubIndex;
+        hits.push_back(hit);
+
+        return true;
+    }
+
     return !hits.empty();
 }
 

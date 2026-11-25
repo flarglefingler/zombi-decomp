@@ -173,6 +173,23 @@ QueryResult castRayWorld(const World& world, Vec3 origin, Vec3 dir, f32 length, 
     return castRayBodies(candidates, origin, dir, length, maxHits, filter);
 }
 
+QueryResult castRayEntityBodies(const std::vector<Body*>& bodies, Vec3 origin, Vec3 dir, f32 length, u32 maxHits,
+                                const QueryFilter& filter) {
+    // 0x8D7AD0 for the kind 2: each body (0x8D8740) whose proxy answers the query flags and whose box the ray meets
+    // goes to the per-body test (0x8D41F0); [I] the box test is the world cast's (the ray's own box against the
+    // proxy's) in place of 0x8D8740's segment-against-box one: a body the finer test turns away has no shape the
+    // ray can hit
+    QueryRecord record = rayRecord(origin, dir, length, maxHits, filter);
+    const Vec3 end{origin.x + dir.x * length, origin.y + dir.y * length, origin.z + dir.z * length};
+    const Aabb box{{std::min(origin.x, end.x), std::min(origin.y, end.y), std::min(origin.z, end.z)},
+                   {std::max(origin.x, end.x), std::max(origin.y, end.y), std::max(origin.z, end.z)}};
+    std::vector<Body*> candidates;
+
+    for (Body* body : bodies)
+        if (proxyAnswers(record, *body, box, Vec3{})) candidates.push_back(body);
+    return castRayBodies(candidates, origin, dir, length, maxHits, filter);
+}
+
 QueryResult castRayBodies(const std::vector<Body*>& candidates, Vec3 origin, Vec3 dir, f32 length, u32 maxHits,
                           const QueryFilter& filter) {
     // 0x8D2C50: each candidate while the any-hit test hasn't hit, then the hits in order (0x8D9030)
