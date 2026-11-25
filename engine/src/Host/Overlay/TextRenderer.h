@@ -9,7 +9,7 @@
 // developer menus, Host/DebugFeatures): a monospace system font (SF Mono, through AppKit and
 // CoreText) drawn once into a glyph atlas, and the frame's flat rectangles and glyphs as quads, in
 // pixels from the top left, blended over the output with a small Metal pipeline of its own
-// (compiled from source at first use: it's ours, so it stays out of the game's shaders/ folder).
+// (its shader is shaders/zd/overlay/text.hlsl: it's ours, so it is under zd/ in the game's shaders/ folder).
 // Not the game's FIRe HUD.
 namespace Host::Overlay {
 

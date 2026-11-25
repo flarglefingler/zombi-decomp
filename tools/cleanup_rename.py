@@ -605,7 +605,7 @@ def main(argv=None):
         for o in sorted({r["old_name"] for r in todo} - set(safe)):
             print("NOT SAFE for a token rename (a kind of symbol with this spelling has no row, or the name is not distinctive): " + o)
     print("\nmentions clangd cannot see (%s):" % ("after the edits" if a.apply else "in the tree as it is"))
-    categories = [("docs", lambda f: f.endswith(".md"), a.docs), ("tools", lambda f: f.startswith(("tools/", "data/")) or f.endswith(("CMakeLists.txt", ".cmake", ".metal", ".sh", ".py")), a.tools)]
+    categories = [("docs", lambda f: f.endswith(".md"), a.docs), ("tools", lambda f: f.startswith(("tools/", "data/")) or f.endswith(("CMakeLists.txt", ".cmake", ".hlsl", ".hlsli", ".sh", ".py")), a.tools)]
     rx_all = re.compile(r"(?<![A-Za-z0-9_])(%s)(?![A-Za-z0-9_])" % "|".join(re.escape(n) for n in sorted(old_names, key=len, reverse=True)))
     summary = collections.defaultdict(collections.Counter)
     rewrites = 0

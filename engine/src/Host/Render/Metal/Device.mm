@@ -568,7 +568,7 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
                                  kShadowFormat, vertexDescriptor);
 
     {
-        // The skinned draws (visual_items.mm, include/OpGeom.h): k3d::Vertex, then the blend
+        // The skinned draws (visual_items.mm, include/OpGeom.hlsli): k3d::Vertex, then the blend
         // stream (k3d::BlendVertex) in buffer 5, the palette in buffer 6
         MTLVertexDescriptor* skinnedDescriptor = [vertexDescriptor copy];
         skinnedDescriptor.attributes[kSkinWeightsAttribute].format = MTLVertexFormatFloat4;

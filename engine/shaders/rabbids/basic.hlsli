@@ -1,4 +1,4 @@
-// After rabbids/basic.h: the parts of rabbids/basic.fx that the files drawn through its G-buffer vertex stage
+// After rabbids/basic.fx: the parts of it that the files drawn through its G-buffer vertex stage
 // (GM_vs_Main) share: material/crackDirt.hlsl's decals and editor/picking_Rendering.hlsl, besides rabbids/basic.hlsl itself.
 // The game's basic.fxh is empty: each .fx has its own copy of these. The vertex stage and these pixel stages are in
 // different libraries, so they agree on the interface by the one struct below (its members' order gives the locations).

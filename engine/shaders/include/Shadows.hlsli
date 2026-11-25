@@ -5,6 +5,7 @@
 
 #include "include/CommonReg.hlsli"
 #include "include/ShadowsHelper.hlsli"
+#include "zd/core/select.hlsli"
 
 static const uint kMaxSpotMasks = 8;  // projected textures of shadowed spots a frame (USE_SHADOW_MASK, samp_ShadowMask)
 
@@ -82,7 +83,7 @@ float2 sunLightPos(SunShadowConsts s, float3 lightPos, out float fadeFar) {
     const uint n = s.viewports.x;
     if (n == 2) {
         // ComputeSunLightPos2: the second viewport whatever its test
-        return v12.x > 0.0 ? p12.xy : p12.zw;
+        return scalarSelect(v12.x > 0.0, p12.xy, p12.zw);
     }
     if (n == 3) {
         // ComputeSunLightPos3: lightPos3 = (x, y) x f4_ProjScale[1].xy + f4_VPOffset[1].xy

@@ -9,11 +9,11 @@ Type 3 `.lml` entries give a visual instance three lightmaps (slots 1 to 3, stag
    USE_RNM (bit 35 of the pixel define mask): ten, all of rabbids/basic.fx (nine G-buffer variants and the forward
    one with both lighting terms), no other file;
 2. runs each G-buffer variant's compiled bytecode (the lightmap output oC3.xyz) on random texels and normals, and the
-   same inputs through a float32 mirror of the Metal function (`rnmLightmap` and `convertNormalMap` in
-   engine/shaders/lighting/precompLighting.h and rabbids/basic.hlsli: the basis, the weights, the order of the sum, the scale
+   same inputs through a float32 mirror of the shader function (`rnmLightmap` and `convertNormalMap` in
+   engine/shaders/lighting/precompLighting.hlsli and rabbids/basic.hlsli: the basis, the weights, the order of the sum, the scale
    and offset): every result agrees to within a few ulps (the bytecode's own partial precision, `_pp`, is not
    reproduced: on the PC GPU the sum runs in half precision);
-3. checks the Metal source's basis constants against the bytecode's;
+3. checks the shader's basis constants against the bytecode's;
 4. censuses the data with `zd_scene` (ZD_RNM_CENSUS): the RNM instances of the four lightmap lists that hold them, the
    layers they draw and that every BasicRabbids layer has a cached USE_RNM variant.
 """
@@ -51,18 +51,18 @@ def ulps(a, b):
 
 
 def metal_constants():
-    """kRnmBasis1..3 of engine/shaders/lighting/precompLighting.h as float32 vectors."""
-    text = (SHADER_DIR / "lighting/precompLighting.h").read_text()
+    """kRnmBasis1..3 of engine/shaders/lighting/precompLighting.hlsli as float32 vectors."""
+    text = (SHADER_DIR / "lighting/precompLighting.hlsli").read_text()
     out = []
     for i in (1, 2, 3):
         m = re.search(r"kRnmBasis%d\s*=\s*float3\(([^)]*)\)" % i, text)
-        assert m, "kRnmBasis%d missing from precompLighting.h" % i
+        assert m, "kRnmBasis%d missing from precompLighting.hlsli" % i
         out.append(np.array([F(float(x)) for x in m.group(1).split(",")], dtype=F))
     return out
 
 
 def reference(basis, texel, mode, lm, scale, offset, reciprocal_root=True):
-    """rnmLightmap (precompLighting.h) in float32, with the normal map's texel decoded as convertNormalMap
+    """rnmLightmap (precompLighting.hlsli) in float32, with the normal map's texel decoded as convertNormalMap
     (rabbids/basic.hlsli): mode 0 no map (0, 0, 1), 1 RGB, 2 BC5. A BC5 map's z is rcp(rsq(1 - x^2 - y^2)) in the compiled
     blobs (`reciprocal_root`) and sqrt in rabbids/basic.hlsli: the GPU's rcp and rsq aren't correctly rounded either way."""
     if mode == 0:

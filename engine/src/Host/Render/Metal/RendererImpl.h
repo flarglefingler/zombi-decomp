@@ -27,7 +27,7 @@
 //   BenchSupport.mm      the benchmark runs' offscreen frames, the draw counters and the resources' sizes
 // The shader-matching structs and constants are in the other headers of the folder (GpuTypes.h, Materials.h,
 // DrawItem.h, Lights.h, ViewSettings.h, PostEffects.h, ...); the array sizes of the structs declared in this file that
-// mirror a shader's constants are float4 counts of the .metal file next to them (matrices 16, vectors 3 or 4).
+// mirror a shader's constants are float4 counts of the .hlsl file next to them (matrices 16, vectors 3 or 4).
 // docs/engine.md, Renderer, lists which file holds what.
 //
 // The members are grouped under heading comments by the pass that owns them. Their ORDER is the object's layout and the
@@ -915,14 +915,14 @@ struct Renderer::Impl {
 
     // ---- Shader libraries and the helpers that make pipelines (Device.mm) ----
 
-    // Shader libraries: one per shaders/<dir>/<name>.metal, as the game compiles each .fx on its
+    // Shader libraries: one per shaders/<dir>/<name>.hlsl, as the game compiles each .fx on its
     // own (CMakeLists.txt builds shaders/<dir>/<name>.metallib in ZOMBI.app's Contents/Resources). Each
     // loads once, on its first function.
     std::string shaderDir;
     std::unordered_map<std::string, id<MTLLibrary>> shaderLibraries;
 
     id<MTLFunction> fn(const char* file, const char* name);
-    id<MTLLibrary> shaderLibrary(const char* file);  // the library of shaders/<file>.metal
+    id<MTLLibrary> shaderLibrary(const char* file);  // the library of shaders/<file>.hlsl
     id<MTLComputePipelineState> makeCompute(id<MTLFunction> function);
     id<MTLRenderPipelineState> makePipeline(id<MTLFunction> vertexFunction, id<MTLFunction> fragmentFunction,
                                             std::initializer_list<MTLPixelFormat> colorFormats,

@@ -6,8 +6,8 @@
 
 // vs_Copy: every full-screen pass's vertex stage. The game gives most .fx files their own quad
 // vertex shader (vs_Main_Quad, VS_Main, vs_Fog_Quad, vs_2D, ...); where those pass extra texture
-// coordinates, the pixel stages here compute them. The outputs are separate parameters named
-// position and uv: the pixel stages that are still Metal match the vertex stage's outputs by name.
+// coordinates, the pixel stages here compute them. The uv is the one varying, at location 0: the pixel stages of the
+// full-screen passes (other libraries) read it as their TEXCOORD0, and a stage and the stage it feeds meet by location.
 void vs_Copy(uint vid : SV_VertexID, out float4 position : SV_Position, out float2 uv : TEXCOORD0) {
     const float2 p = float2((vid << 1) & 2, vid & 2);
     position = float4(p * 2.0 - 1.0, 0.0, 1.0);

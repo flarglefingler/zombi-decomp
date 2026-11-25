@@ -1,6 +1,6 @@
 # PC shader cache reference
 
-This is the source and cache check for the Metal shaders in `engine/shaders/`. The PC depot's
+This is the source and cache check for the shaders in `engine/shaders/` (HLSL, built into Metal libraries). The PC depot's
 `Shaders/*.fx` and `*.fxh` describe the intended equations and pass interfaces;
 `Cache/fxlist_PC.fxl` is the authority for the combinations the PC build compiled. The cache has
 1,838 shader entries, of which 574 refer to identical bytecode, across 34 of the 52 files in
@@ -27,7 +27,7 @@ follows. Several original draws are combined into a Metal draw but retain the pi
 | The sun, its cascades and screen shadow mask | `deferredLight.fx` tech_SunLight2D (4), `shadowFiltering.fx` tech_SunShadow_FilteringMediumDB (1), `shadowMap.fx` (ortho bias), `0x4B0330`, `0x49DA40`, `0x4AFB60` | `deferredLight.hlsl` `sunLight`, `shadowFiltering.hlsl`, `shadowMap.hlsl`, `Shadows.mm`; present (2026-10-15) without the quarter-size mask pass and the forward `USE_SUN` path (deviations.md T190). |
 | G-buffer, skinned and alpha-tested meshes | `basic.fx` tech_GBuffer (39 VS, 172 PS), `SfxMat.fx` tech_GBuffer (16 VS, 24 PS) | `basic.hlsl`, `SfxMat.hlsl`, `FrameBuffers.mm`; present. The Basic dynamic flag correction is below. |
 | G-buffer decals and projectors | `crackDirt.fx` (40), `textureProjection.fx` (4), `0x4BD490` | `crackDirt.hlsl`, `textureProjection.hlsl`; present with the original RGB-only target blends. |
-| Deferred omni, spot and environment lights; precomputed lightmaps and SH | `deferredLight.fx` (83), `precompLighting.fxh`, `0x4AEF60` | `deferredLight.hlsl`, `precompLighting.h`, `environmentLight.hlsl`; present. A single tiled draw combines the original per-light quads. The RNM lightmaps (`USE_RNM`: the ten `basic.fx` pixel shaders, run on the CPU by `tools/check_rnm_lightmap.py` and bit for bit the Metal function) since 2026-11-14: [lighting.md](lighting.md#rnm-lightmaps-type-3-use_rnm). |
+| Deferred omni, spot and environment lights; precomputed lightmaps and SH | `deferredLight.fx` (83), `precompLighting.fxh`, `0x4AEF60` | `deferredLight.hlsl`, `precompLighting.hlsli`, `environmentLight.hlsl`; present. A single tiled draw combines the original per-light quads. The RNM lightmaps (`USE_RNM`: the ten `basic.fx` pixel shaders, run on the CPU by `tools/check_rnm_lightmap.py` and bit for bit the Metal function) since 2026-11-14: [lighting.md](lighting.md#rnm-lightmaps-type-3-use_rnm). |
 | Ambient occlusion | `ambientOcclusion.fx` (14), `0x4AEF60` → `0x51A6B0` and `0x51A570` | The compute (`ambientOcclusion.hlsl`, `AmbientOcclusionBloom.mm`) is never drawn by ZOMBI: `0x4AF1E9` skips it for the "Rabbids" project. The apply runs whenever the settings' switch is on (`deferredLight.hlsl`, `ambientApply`), over a white fallback; the switch is off in shipped startup views. See below. |
 | Volumetric shafts | `lightShaft.fx` (12), `0x4C8510`, `0x4C80D0` | `lightShaft.hlsl`; present, with the spot's shadow map shaping its volume. |
 | Fog and smog | `fog.fx` (3), `smog.fx` (7), `0x4C3550`, `0x4BE2E0` | `fog.hlsl`, `smog.hlsl`, `smog.hlsli`; present for opaque and forward draws (the forward draws' smog since 2026-11-14, correction 4). |
@@ -48,7 +48,7 @@ flare visibility/dirt and debug overlays around the original equations.
 
 1. **BasicRabbids G-buffer dynamic bit.** `basic.fx` `GM_ps_Main` sets `data.dynamic` to 1 only
    under `USE_SH` (around source line 398); 53 of the 172 cached G-buffer pixel variants have
-   the `USE_SH` bit (`1 << 36`) and 119 do not. The Metal shader used *absence of a lightmap* as
+   the `USE_SH` bit (`1 << 36`) and 119 do not. Our shader used *absence of a lightmap* as
    the test. Static unlightmapped meshes could therefore receive lights marked
    `EXCLUDE_LIGHTMAPPED_OBJECTS`, whose Metal equivalent tests this alpha in
    `deferredLight.hlsl`. It now uses `DrawUniforms.params.x`, the flag the draw setup sets when
@@ -77,7 +77,7 @@ flare visibility/dirt and debug overlays around the original equations.
 
 4. **Forward draws read the smog buffer (2026-11-14, OT-0131).** `ComputeForwardFogAndSmog` (`smog.fxh`)
    applies `USE_FOG` and then `USE_SMOG` in `basic.fx`, `SfxMat.fx` and `GPUSprite.fx` tech_Forward; the Metal
-   forward shaders applied the fog only, and `applySmog` in `smog.h` was never called. The transparency pass
+   forward shaders applied the fog only, and `applySmog` in `smog.hlsli` was never called. The transparency pass
    (`0x4C96C0`) keeps `USE_SMOG` in the pixel-shader mask while the smog buffer exists and the settings allow
    it, the layers keep it by their flag (BasicRabbids `0x4`, SplashRabbids `0x4`, GPUSprite `0x1`), and the cache's
    34 USE_SMOG pixel variants (`basic.fx` 9, `SfxMat.fx` 21 + 2 `tech_BackBufferCopy`, `ProjectorMaterial.fx` 4) are

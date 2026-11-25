@@ -19,6 +19,7 @@
 #include "include/OpGeom.hlsli"
 #include "include/forwardLighting.hlsli"
 #include "postprocess/hdr.hlsli"
+#include "zd/core/select.hlsli"
 
 static const uint kProjDistFade = 1u << 0;          // USE_DIST_FADE
 static const uint kProjAngularFade = 1u << 1;       // USE_ANGULAR_FADE
@@ -168,7 +169,8 @@ float4 projMap(uint k, float4 tc, Texture2D<float4> tex, SamplerState texSampler
     const uint f = u.features.x;
     float4 m = tex.Sample(texSampler, tc.xy);
     if (f & kProjDistFade) {
-        const float2 fade = k == 0 ? u.distFade12.xy : k == 1 ? u.distFade12.zw : k == 2 ? u.distFade34.xy : u.distFade34.zw;
+        const float2 fade = scalarSelect(k == 0, u.distFade12.xy,
+                                         scalarSelect(k == 1, u.distFade12.zw, scalarSelect(k == 2, u.distFade34.xy, u.distFade34.zw)));
         const float d = k == 0 ? abs(tc.z * 1.5) : abs(tc.z);
         m.w *= saturate(d * fade.x + fade.y);
     }

@@ -13,6 +13,7 @@
 #include "include/ReadGBuffer.hlsli"
 #include "include/Shadows.hlsli"
 #include "postprocess/hdr.hlsli"
+#include "zd/core/select.hlsli"
 
 static const uint kMaxEnvMaps = 10;  // environment lights drawn per frame (the list 0x4B1980 builds)
 
@@ -115,7 +116,7 @@ float3 sunLight(float3 n, float3 reflected, float3 albedo, float specIntensity, 
     if (!(sun.flags.x & kLightNoDiffuse)) result += saturate(nl) * lightColor * albedo;
     if (!(sun.flags.x & kLightNoSpecular))
         result += pow(saturate(dot(l, reflected)), max(specPower, 1e-3)) * lightColor * specIntensity;
-    return sun.flags.w != 0 ? -result : result;
+    return scalarSelect(sun.flags.w != 0, -result, result);
 }
 
 // Every light in one pass: ps_Main_OmniLighting2D and ps_Main_SpotLighting2D (tech_OmniLighting2D,
@@ -159,7 +160,7 @@ float4 ps_Main_Lighting2D(float4 position : SV_Position, float2 uv : TEXCOORD0) 
     }
     if (debugView == 5)
         return float4(float(frame.counts.x) / 64.0, lights[0].color.g, frac(length(worldPos - lights[0].position.xyz) / 10.0), 1.0);
-    float3 color = debugView == 2 ? 0.0 : albedo.rgb * precomp;
+    float3 color = scalarSelect(debugView == 2, float3(0.0, 0.0, 0.0), albedo.rgb * precomp);
     if (debugView == 1) return float4(color, 1.0);
     const uint words = (frame.counts.x + 31) / 32;
     const uint tilesAcross = (uint(frame.viewport.x) + kLightTileSize - 1) / kLightTileSize;
@@ -213,9 +214,9 @@ float4 ps_Main_Lighting2D(float4 position : SV_Position, float2 uv : TEXCOORD0) 
                 contribution += spec * lightColor * specIntensity;
             }
             if (ambientOcclusion) {
-                afterAmbient += light.misc.w ? -contribution : contribution;
+                afterAmbient += scalarSelect(light.misc.w != 0, -contribution, contribution);
             } else {
-                color += light.misc.w ? -contribution : contribution;
+                color += scalarSelect(light.misc.w != 0, -contribution, contribution);
             }
         }
     }

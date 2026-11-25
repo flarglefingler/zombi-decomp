@@ -1442,7 +1442,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> commandBuffer, co
                     [encoder setViewport:(MTLViewport){0, 0, double(gbufferWidth), double(gbufferHeight), 0,
                                                        double(item.maxZ)}];
                 if (item.palette) {
-                    state.vertexBuffer(item.mesh->blend, 0, kSkinBlendSlot);  // include/OpGeom.h kSkinBlendBuffer
+                    state.vertexBuffer(item.mesh->blend, 0, kSkinBlendSlot);  // include/OpGeom.hlsli kSkinBlendBuffer
                     state.vertexBuffer(item.palette, 0, kSkinPaletteSlot);  // kSkinPaletteBuffer
                 }
 

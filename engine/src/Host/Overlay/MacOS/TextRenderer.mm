@@ -3,8 +3,8 @@
 //
 // - nextChar() and atlasChars(): which characters there are (UTF-8, or Latin-1 for a byte that is not UTF-8), and
 //   which ones the glyph atlas holds.
-// - kShaderSource: the small Metal pipeline of its own, compiled from this string at first use (it is ours, so it
-//   stays out of the game's shaders/ folder). The text of the shader is not touched.
+// - kShaderLibrary: the small Metal pipeline of its own, from the library built out of zd/overlay/text.hlsl with the
+//   renderer's (it is ours, so it is under zd/ in the game-mirrored shaders/ folder), loaded at first use.
 // - TextRenderer::Impl: the monospace system font (SF Mono, through AppKit and CoreText) measured at begin(), drawn
 //   once into an 8-bit glyph atlas by CoreText, and the batch of quads (the rectangles and the glyphs).
 // - TextRenderer: the public interface of the header, and draw(), which encodes the batch over the frame's texture.
@@ -23,6 +23,7 @@
 #include <vector>
 
 #include "Gear/Logging/Log.h"
+#include "Platform/Platform.h"
 
 namespace Host::Overlay {
 
@@ -66,33 +67,9 @@ constexpr f32 kLineGapRatio = 0.15f;
 // The atlas image: 8 bits to a pixel
 constexpr size_t kAtlasBitsPerComponent = 8;
 
-const char* const kShaderSource = R"(
-#include <metal_stdlib>
-using namespace metal;
-struct TextVertex {
-    packed_float2 position;  // pixels from the top left
-    packed_float2 uv;        // the atlas's pixels
-    uchar4 color;
-};
-struct TextOut {
-    float4 position [[position]];
-    float2 uv;
-    float4 color;
-};
-vertex TextOut vs_Text(const device TextVertex* v [[buffer(0)]], constant float2& size [[buffer(1)]],
-                             uint id [[vertex_id]]) {
-    TextOut o;
-    const float2 p = float2(v[id].position);
-    o.position = float4(p.x / size.x * 2.0 - 1.0, 1.0 - p.y / size.y * 2.0, 0.0, 1.0);
-    o.uv = float2(v[id].uv);
-    o.color = float4(v[id].color) / 255.0;
-    return o;
-}
-fragment float4 ps_Text(TextOut in [[stage_in]], texture2d<float> atlas [[texture(0)]]) {
-    constexpr sampler s(filter::nearest, coord::pixel);
-    return float4(in.color.rgb, in.color.a * atlas.sample(s, in.uv).r);
-}
-)";
+// The text shader's library, built with the others from engine/shaders/zd/overlay/text.hlsl (Shaders.cmake): vs_Text and
+// ps_Text, in the app's Resources like the renderer's libraries
+constexpr const char* kShaderLibrary = "shaders/zd/overlay/text.metallib";
 
 struct Vertex {
     f32 position[2];
@@ -100,7 +77,7 @@ struct Vertex {
     u8 color[4];
 };
 
-static_assert(sizeof(Vertex) == 20, "matches TextVertex");
+static_assert(sizeof(Vertex) == 20, "the 20 bytes of a vertex that vs_Text reads (zd/overlay/text.hlsl)");
 
 struct Glyph {
     f32 u = 0, v = 0;
@@ -198,7 +175,8 @@ bool TextRenderer::Impl::ensurePipeline(id<MTLDevice> metalDevice) {
     if (device) return false;  // failed before
     device = metalDevice;
     NSError* error = nil;
-    id<MTLLibrary> library = [device newLibraryWithSource:@(kShaderSource) options:nil error:&error];
+    NSURL* url = [NSURL fileURLWithPath:@((Host::Platform::resourcesDir() / kShaderLibrary).c_str())];
+    id<MTLLibrary> library = [device newLibraryWithURL:url error:&error];
     if (!library) {
         LOG_ERROR("overlay: text shader: %s", error.localizedDescription.UTF8String);
         return false;

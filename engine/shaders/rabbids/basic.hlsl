@@ -17,12 +17,7 @@
 #include "rabbids/smog.hlsli"
 #include "postprocess/hdr.hlsli"
 #include "lighting/precompLighting.hlsli"
-
-// BasicRabbids flags (+0x50) the forward pass uses (DrawUniforms.forward.x)
-static const uint kBasicSmog = 0x4;
-static const uint kBasicFog = 0x8;
-static const uint kBasicDiffuseLighting = 0x80;
-static const uint kBasicSpecularLighting = 0x100;
+#include "zd/core/select.hlsli"
 
 // The textures of a BasicRabbids draw (the slots of the draw's setup) and its sampler
 Texture2D<float4> diffuseTex : SHADER_TEXTURE(0);
@@ -39,7 +34,7 @@ SamplerState samp : SHADER_SAMPLER(0);
 
 // VS_ComputeVertexColor: colour 0 * 2 with USE_RLI1, otherwise 1; then the instance colour.
 float4 vertexColor(float4 vertexColor0) {
-    float4 color = (draw.features2.x & 1) ? vertexColor0 * 2.0 : float4(1.0, 1.0, 1.0, 1.0);
+    float4 color = scalarSelect((draw.features2.x & 1) != 0, vertexColor0 * 2.0, float4(1.0, 1.0, 1.0, 1.0));
     if (draw.features2.x & 4) {
         color.rgb *= draw.extraParam.xyz;  // USE_INSTANCECOLOR2
     } else if (draw.features2.x & 2) {
@@ -53,7 +48,7 @@ float4 getRgbao(float2 uv0, float2 uv1) {
     float4 rgbao = float4(0.0, 0.0, 0.0, 1.0);
     uint mode = draw.features.x;
     if (mode != 0) {
-        rgbao = rgbaoTex.Sample(samp, draw.features.y ? uv1 : uv0);
+        rgbao = rgbaoTex.Sample(samp, scalarSelect(draw.features.y != 0, uv1, uv0));
         if (!(mode & 2)) {  // no USE_SELFILLUM: an AO-only map (BC4, value in r)
             rgbao.a = rgbao.r;
             rgbao.rgb = 0.0;
@@ -114,7 +109,7 @@ GBufferVertexOut GM_vs_Main_Skinning(SkinnedVertexIn input) {
 float3 basicPrecomp(float2 uv0, float2 uv1, float3 n, float ao, float3 selfIllum) {
     if (draw.lmScale.w > 1.5) {
         const uint mode = uint(draw.lmOffset.w);
-        const float3 m = mode != 0 ? convertNormalMap(normalMapTex.Sample(samp, uv0), mode) : float3(0.0, 0.0, 1.0);
+        const float3 m = scalarSelect(mode != 0, convertNormalMap(normalMapTex.Sample(samp, uv0), mode), float3(0.0, 0.0, 1.0));
         return (rnmLightmap(uv1, m, lightmapTex, rnm2Tex, rnm3Tex) + selfIllum) * kMaxRgb10a2Range;
     }
     return precompLighting(uv1, n, ao, selfIllum, lightmapTex);
@@ -125,7 +120,7 @@ float3 basicPrecomp(float2 uv0, float2 uv1, float3 n, float ao, float3 selfIllum
 GBufferOut writeGBuffer(GBufferVertexOut input, float4 albedo) {
     if (input.worldPos.z > frame.debug.x) discard;
     float3 n = mappedNormal(input, normalMapTex, samp);
-    float4 params = draw.params.z > 0.0 ? uv1ParamsTex.Sample(samp, input.uv0) : float4(0.0, 0.0, 0.0, 1.0);
+    float4 params = scalarSelect(draw.params.z > 0.0, uv1ParamsTex.Sample(samp, input.uv0), float4(0.0, 0.0, 0.0, 1.0));
     // PS_ComputeAlbedo: albedo * lerp(1, vertex colour, UV1ParamsMap.a)
     albedo *= lerp(float4(1.0, 1.0, 1.0, 1.0), vertexColor(input.color), params.a);
     float4 rgbao = getRgbao(input.uv0, input.uv1);
@@ -236,7 +231,7 @@ ForwardVertexOut FW_vs_Main_Skinning(SkinnedVertexIn input) {
 
 float4 FW_ps_Main(ForwardVertexOut input) : SV_Target0 {
     // PS_ComputeAlbedo; without USE_UV1_PARAMS the shader uses half4(0, 0, 0, 1)
-    const float4 params = draw.params.z > 0.0 ? uv1ParamsTex.Sample(samp, input.uv0) : float4(0.0, 0.0, 0.0, 1.0);
+    const float4 params = scalarSelect(draw.params.z > 0.0, uv1ParamsTex.Sample(samp, input.uv0), float4(0.0, 0.0, 0.0, 1.0));
     float4 c = diffuseTex.Sample(samp, input.uv0) * draw.diffuseMultiplier;
     c *= lerp(float4(1.0, 1.0, 1.0, 1.0), vertexColor(input.color), params.a);
     const float4 rgbao = getRgbao(input.uv0, input.uv1);
@@ -292,7 +287,7 @@ float4 FW_ps_Main(ForwardVertexOut input) : SV_Target0 {
     // ComputeForwardFogAndSmog: USE_FOG, then USE_SMOG, when the material allows them
     const float z = dot(input.worldPos - frame.cameraPos.xyz, frame.cameraForward.xyz);
     // the additive blend states 0x27 / 0x28 carry fog mode 1: fog (and smog) towards black (0x5AFA10)
-    const float3 fogColor = draw.forward.y ? float3(0.0, 0.0, 0.0) : frame.worldFog.rgb;
+    const float3 fogColor = scalarSelect(draw.forward.y != 0, float3(0.0, 0.0, 0.0), frame.worldFog.rgb);
     if ((flags & kBasicFog) && frame.worldFogRange.y > 0.0) {
         color = lerp(fogColor, color, fogTransmission(z));
     }

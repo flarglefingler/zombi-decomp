@@ -14,7 +14,7 @@ Windows + Direct3D + our own programs     -->  engine/src/Host/     platform, Me
 LyN's base library, in both binaries      -->  engine/src/Gear/     types, math, logging, the random table
 ```
 
-Everything lives under `engine/src`. The other top-level folders are `engine/shaders` (the shaders, HLSL moving in from hand-written Metal, laid out like the game's `Shaders/` folder; `Shaders.cmake` builds them), `engine/assets` (the app icon), `data/` (small tables the tools and the build read, such as `data/abi_map.csv`), `tools/` (Python and shell scripts: the regression runner, the check scripts, the facelift's tooling) and `docs/` (the specification). No game files are in the repository.
+Everything lives under `engine/src`. The other top-level folders are `engine/shaders` (the shaders, all HLSL, laid out like the game's `Shaders/` folder; `Shaders.cmake` builds them at build time into the Metal libraries the renderer loads, and the overlay's text shader is one of them), `engine/assets` (the app icon), `data/` (small tables the tools and the build read, such as `data/abi_map.csv`), `tools/` (Python and shell scripts: the regression runner, the check scripts, the facelift's tooling) and `docs/` (the specification). No game files are in the repository.
 
 **The rule that keeps it honest.** The gamecode (`Rabbids/`) is built as its own shared library, `librabbids.dylib`, loaded by the engine at start-up as the exe loads the DLL. It may include only `Abi/`, `Gear/`, `Rabbids/` and system headers, and it reaches the engine only through the AI function table and the interfaces declared in `Abi/`. `tools/regress.sh` fails if a file breaks this ([engine.md](engine.md), The gamecode library).
 

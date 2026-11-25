@@ -4,6 +4,7 @@
 #include "include/CommonReg.hlsli"
 #include "include/ReadGBuffer.hlsli"
 #include "lighting/precompLighting.hlsli"
+#include "zd/core/select.hlsli"
 
 struct BasicOpaqueOut {
     float4 position : SV_Position;
@@ -28,7 +29,7 @@ BasicOpaqueOut GM_vs_Main(VertexIn input) {
     result.normal = normalize(mul(draw.model, float4(input.normal, 0.0)).xyz);
     // ComputeSourceUV1: the ground's planar mapper supplies mat_UV1;
     // USE_XYZ_MAPPING below overrides diffuse UVs by its dominant object normal.
-    float4 sourceUv = draw.features.x != 0 ? float4(input.position, 1.0) : float4(input.uv0, 0.0, 1.0);
+    float4 sourceUv = scalarSelect(draw.features.x != 0, float4(input.position, 1.0), float4(input.uv0, 0.0, 1.0));
     result.uv0 = float2(dot(sourceUv, draw.materialUv[0]), dot(sourceUv, draw.materialUv[1]));
     result.uv1 = input.uv1;
     result.color = input.color;

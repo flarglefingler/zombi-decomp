@@ -3,7 +3,7 @@
 # into ZOMBI only (never the engine library or librabbids), from engine/CMakeLists.txt's one
 # include of this file. The retail game's developer menus' text (Host/DebugFeatures) draws with the
 # same text renderer. The portable sources are here; the text renderer's own source (glyphs through the
-# OS's font API and a Metal pipeline) is the OS's, listed in Platform/MacOS.cmake.
+# OS's font API and a Metal pipeline whose shader is shaders/zd/overlay/text.hlsl) is the OS's, listed in Platform/MacOS.cmake.
 set(ZD_OVERLAY_DIR ${CMAKE_CURRENT_LIST_DIR})
 add_library(zd_overlay STATIC
   ${ZD_OVERLAY_DIR}/BuildInfo.cpp
