@@ -10,7 +10,7 @@ Type 3 `.lml` entries give a visual instance three lightmaps (slots 1 to 3, stag
    one with both lighting terms), no other file;
 2. runs each G-buffer variant's compiled bytecode (the lightmap output oC3.xyz) on random texels and normals, and the
    same inputs through a float32 mirror of the Metal function (`rnmLightmap` and `convertNormalMap` in
-   engine/shaders/lighting/precompLighting.h and rabbids/basic.h: the basis, the weights, the order of the sum, the scale
+   engine/shaders/lighting/precompLighting.h and rabbids/basic.hlsli: the basis, the weights, the order of the sum, the scale
    and offset): every result agrees to within a few ulps (the bytecode's own partial precision, `_pp`, is not
    reproduced: on the PC GPU the sum runs in half precision);
 3. checks the Metal source's basis constants against the bytecode's;
@@ -63,8 +63,8 @@ def metal_constants():
 
 def reference(basis, texel, mode, lm, scale, offset, reciprocal_root=True):
     """rnmLightmap (precompLighting.h) in float32, with the normal map's texel decoded as convertNormalMap
-    (rabbids/basic.h): mode 0 no map (0, 0, 1), 1 RGB, 2 BC5. A BC5 map's z is rcp(rsq(1 - x^2 - y^2)) in the compiled
-    blobs (`reciprocal_root`) and sqrt in rabbids/basic.h: the GPU's rcp and rsq aren't correctly rounded either way."""
+    (rabbids/basic.hlsli): mode 0 no map (0, 0, 1), 1 RGB, 2 BC5. A BC5 map's z is rcp(rsq(1 - x^2 - y^2)) in the compiled
+    blobs (`reciprocal_root`) and sqrt in rabbids/basic.hlsli: the GPU's rcp and rsq aren't correctly rounded either way."""
     if mode == 0:
         n = np.array([0, 0, 1], dtype=F)
     elif mode == 2:

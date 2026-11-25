@@ -62,7 +62,7 @@ zd_shader_library(zd/lighting/lightCulling ENTRIES cs_cull_lights:comp)
 zd_shader_library(material/G0/basic_Rendering ENTRIES VS_FireBasicTex:vert VS_FireBasicTexUVGen:vert PS_FireBasicTex:frag)
 zd_shader_library(material/basicOpaque ENTRIES GM_vs_Main:vert GM_ps_Main:frag)
 zd_shader_library(rabbids/basic ENTRIES
-  GM_vs_Main:vert:byname GM_vs_Main_Skinning:vert:byname GM_ps_Main:frag:byname GM_ps_Main_AlphaTest:frag:byname
+  GM_vs_Main:vert GM_vs_Main_Skinning:vert GM_ps_Main:frag GM_ps_Main_AlphaTest:frag
   FW_vs_Main:vert FW_vs_Main_Skinning:vert FW_ps_Main:frag)
 
 # Step 2 of the plan: the full-screen and post-process passes. Every pixel stage that the full-screen triangle (core/utils's
@@ -102,6 +102,18 @@ zd_shader_library(lighting/environmentLight ENTRIES EnvFilterMainPS:frag:byname 
 zd_shader_library(lighting/lensFlare ENTRIES VS_3D:vert:noinvariant VS_Main:vert:noinvariant PS_LensFlare_Render:frag PS_LensFlare_OcclQuery:frag)
 zd_shader_library(zd/lighting/environmentLight ENTRIES fs_env_pack:frag:byname)
 zd_shader_library(zd/lighting/lensFlare ENTRIES cs_flare_visibility:comp cs_restore_lens_dirt:comp)
+
+# Step 4 of the plan, the materials of the G-buffer side: the decals, the CCTV screens, the skies, the smog, the wounds'
+# projector and the editor's picking and collision overlays. The decals' and the picking pass's pixel stages meet
+# rabbids/basic.hlsl's GM_vs_Main by the one GBufferVertexOut of rabbids/basic.hlsli (nothing is matched by name there any
+# more); the smog's pixel stage ps_2D shares core/utils.hlsl's vs_Copy, which is still matched by member name (byname).
+zd_shader_library(material/crackDirt ENTRIES ps_CrackDirt_GBufferMonoPass:frag)
+zd_shader_library(material/selfIllumOpaque ENTRIES VS_RenderSelfIllum:vert PS_RenderSelfIllum:frag)
+zd_shader_library(material/skyMat ENTRIES vs_SkyMatMain:vert ps_SkyMatMain:frag)
+zd_shader_library(rabbids/smog ENTRIES vs_3D:vert:noinvariant ps_3D:frag ps_2D:frag:byname)
+zd_shader_library(editor/picking_Rendering ENTRIES PS_Picking:frag)
+zd_shader_library(zd/debug/collision ENTRIES vs_Collision:vert ps_Collision:frag)
+zd_shader_library(material/ProjectorMaterial ENTRIES FW_vs_Main:vert FW_vs_Main_Skinning:vert FW_ps_Main:frag)
 
 # The Metal libraries not yet moved
 foreach(source ${ZD_SHADER_METAL_SOURCES})

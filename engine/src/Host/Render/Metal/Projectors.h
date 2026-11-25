@@ -1,7 +1,7 @@
 #pragma once
 
 // The texture projectors' constant block, used by Projectors.mm to draw a K3D_material_Projector layer's projections
-// (up to four at once). It must match ProjUniforms in shaders/material/ProjectorMaterial.metal byte for byte
+// (up to four at once). It must match ProjUniforms in shaders/material/ProjectorMaterial.hlsl byte for byte
 // (Materials.h holds the layer's material, ProjectorMaterial).
 
 #include "Gear/Types.h"
@@ -17,7 +17,7 @@ constexpr u32 kProjUniformsProjections = 4;
 // coordinate j
 constexpr u32 kProjUniformsMatrixRows = 3;
 
-// shaders/material/ProjectorMaterial.metal ProjUniforms
+// shaders/material/ProjectorMaterial.hlsl ProjUniforms
 struct ProjUniforms {
     f32 model[16];
     f32 modelViewProj[16];
