@@ -318,10 +318,11 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> commandBuffer, const Fra
 
         // The items in the order the view collected them (0x47D820: the traversal's sectors, each sector's array by
         // view distance), which the sort leaves among equal keys. The items the arrays don't hold keep their places
-        // (deviations.md T312 (1)). Off by default: with it the Safe House monitors' overlays are drawn over their
-        // videos in more views than without (render_order.md 7 (1)); ZD_LIST_COLLECTION_ORDER=s turns it on.
-        static const bool sectorOrder = Gear::switchGet("ZD_LIST_COLLECTION_ORDER") &&
-                                        std::strchr(Gear::switchGet("ZD_LIST_COLLECTION_ORDER"), 's');
+        // (deviations.md T312 (1)). On since 2026-11-24 (it was off while the Safe House monitors' flip was taken
+        // for its effect; that flip was the SelfIllum picture's list, render_order.md 7 (1)); ZD_LIST_COLLECTION_ORDER=e
+        // brings back the engine's own order (the scene's draws, then the run-time items).
+        static const bool sectorOrder = !(Gear::switchGet("ZD_LIST_COLLECTION_ORDER") &&
+                                          std::strchr(Gear::switchGet("ZD_LIST_COLLECTION_ORDER"), 'e'));
         if (sectorOrder) {
             std::vector<u64> ranks(items.size(), LyN::K3D::kNoCollectionRank);
             for (size_t itemIndex = 0; itemIndex < items.size(); itemIndex++) {

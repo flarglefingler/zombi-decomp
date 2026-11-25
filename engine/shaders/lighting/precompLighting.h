@@ -10,17 +10,15 @@
 // addressing is clamp on U, V and W (state key {filter 4, 0, 0, 0}; address code 0 is D3D clamp,
 // `0x5BDA90`), not the wrap its `.tex` carries (every `_LM.tex` says wrap). A lookup outside the
 // lightmap's 0..1 (a SplashRabbids layer reads it at its diffuse UVs, known-bugs.md #10) takes the
-// edge texel. The filter here stays the engine's one (bilinear, mips, anisotropy 8): the original's
-// state is bilinear with the nearest mip, which isn't mirrored for any texture.
-constexpr sampler kLightmapSampler(coord::normalized, address::clamp_to_edge, filter::linear, mip_filter::linear,
-                                   max_anisotropy(8));
+// edge texel. The filter is the state key's own, code 4: bilinear with the nearest mip and no anisotropy (`0x5BDA90`:
+// mag and min linear, mip point).
+constexpr sampler kLightmapSampler(coord::normalized, address::clamp_to_edge, filter::linear, mip_filter::nearest);
 
 // The RNM lightmaps' sampler (stages 9 to 11, state `mgr+0x1438`, `0x4823C0`): the state key {filter 4, address 4, 4, 4,
 // border colour 0}, i.e. bilinear with the nearest mip like the plain one's, but D3D's border addressing
 // (`0x5BDA90`: address code 4 is D3DTADDRESS_BORDER) with the colour 0: a lookup outside 0..1 reads transparent black
-// instead of the edge texel. The filter is the engine's one, as above.
-constexpr sampler kRnmLightmapSampler(coord::normalized, address::clamp_to_zero, filter::linear, mip_filter::linear,
-                                      max_anisotropy(8));
+// instead of the edge texel. The filter is the same code 4, as above.
+constexpr sampler kRnmLightmapSampler(coord::normalized, address::clamp_to_zero, filter::linear, mip_filter::nearest);
 
 // precompLighting.fxh, USE_RNM: the three lightmaps hold the light that arrives along three tangent-space directions
 // (the radiosity normal mapping basis), which the pixel's tangent-space normal (convertNormalMap's, (0, 0, 1) without

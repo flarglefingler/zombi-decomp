@@ -36,8 +36,23 @@ constexpr u8 kAddressMirror = 2;
 constexpr u8 kAddressMirrorOnce = 3;
 constexpr u8 kAddressBorder = 4;
 
-constexpr u32 kAddressKeyShift = 8;  // the sampler cache key is (addressU << 8 | addressV)
-constexpr NSUInteger kSamplerMaxAnisotropy = 8;
+constexpr u32 kAddressKeyShift = 8;  // the sampler cache key is (filter << 16 | addressU << 8 | addressV)
+constexpr u32 kFilterKeyShift = 16;
+
+// The filter codes of 0x54D970 (the key's first byte; D3D9's MAG, MIN, MIP filters through 0x5BDA90)
+constexpr u8 kFilterPoint = 1;  // point, point, point
+constexpr u8 kFilterLinearNearestMip = 4;  // linear, linear, point
+constexpr u8 kFilterAnisotropic = 5;  // linear, anisotropic, point
+constexpr u8 kFilterTrilinear = 6;  // linear, linear, linear
+constexpr u8 kFilterTrilinearAnisotropic = 7;  // linear, anisotropic, linear
+constexpr NSUInteger kTextureAnisotropy = 9;  // K3D_core_AnisotropopyLevel (default.cfg)
+
+// 0x54D970's code from the .tex's filter bits (+0xC), for a file texture (+0x4A of the texture is not 1)
+u8 samplerFilterCode(u8 filterBits) {
+    if (!(filterBits & 1)) return kFilterPoint;
+    if (filterBits & 2) return (filterBits & 4) ? kFilterTrilinearAnisotropic : kFilterTrilinear;
+    return (filterBits & 4) ? kFilterAnisotropic : kFilterLinearNearestMip;
+}
 
 // The key of a GpuMaterial in the cache: the layer index above the .mta key.
 constexpr u32 kLayerIndexShift = 32;
@@ -256,11 +271,17 @@ id<MTLTexture> Renderer::Impl::texture(u32 texKey, LyN::K3D::Assets& assets) {
     return it->second;
 }
 
-// The sampler state of a texture's own address modes (0x54D430 builds it from the .tex's bytes +0x4E and +0x4F
-// through 0x54D970: 0 clamp, 1 wrap, 2 mirror, 3 mirror once, 4 border). nil for the engine's default sampler
-// (wrap on both axes, the 25,475 textures that say so) and for cube maps (the exe's builder sets both to clamp
-// for them; they are read by direction). Only the .tex's modes are taken: the filter bytes still aren't
-// (deviations.md T310). Border (4) takes transparent black [I]: no shipped texture has it.
+// The sampler state of a texture's own state: 0x54D430 builds it at load from the .tex's address bytes (+0x4E U,
+// +0x4F V: 0 clamp, 1 wrap, 2 mirror, 3 mirror once, 4 border) and its filter bits (+0xC) through 0x54D970, and
+// 0x5BDA90 / 0x5A2320 hand its code to Direct3D 9 as the mag, min and mip filters. The code (0x54D970): bit 0 clear
+// is 1 (all point); bit 0 alone is 4 (linear, the nearest mip: the `(+0x4A != 1) + 3` of a file texture, whose +0x4A
+// nothing sets [I]; the other code 3, no mips, is a render target's); bit 2 with it 5 (the min filter anisotropic,
+// the nearest mip); bit 1 with it 6 (linear, trilinear), bits 1 and 2 7 (anisotropic and trilinear). The engine's
+// default sampler (Device.mm) is code 4 on wrap, the 25,053 of 25,482 textures that say so; this returns nil for
+// that and for cube maps (read by direction; the exe forces their address modes to clamp), and a state of its own for
+// the other textures (429 with another filter, 7 with another address mode). The LOD bias is K3D_TextureLodBias
+// (0x600630: no such key in default.cfg, the global stays 0), the anisotropy K3D_core_AnisotropopyLevel (9).
+// Border (4) takes transparent black [I]: no shipped texture has it.
 id<MTLSamplerState> Renderer::Impl::textureSampler(u32 texKey, LyN::K3D::Assets& assets) {
     if (!texKey) return nil;
 
@@ -269,9 +290,10 @@ id<MTLSamplerState> Renderer::Impl::textureSampler(u32 texKey, LyN::K3D::Assets&
 
     const u8 addressU = asset->desc.addressU;
     const u8 addressV = asset->desc.addressV;
-    if (addressU == kAddressWrap && addressV == kAddressWrap) return nil;
+    const u8 filter = samplerFilterCode(asset->desc.filterBits);
+    if (addressU == kAddressWrap && addressV == kAddressWrap && filter == kFilterLinearNearestMip) return nil;
 
-    const u32 key = u32(addressU) << kAddressKeyShift | addressV;
+    const u32 key = u32(filter) << kFilterKeyShift | u32(addressU) << kAddressKeyShift | addressV;
     auto it = addressSamplers.find(key);
 
     if (it == addressSamplers.end()) {
@@ -291,13 +313,17 @@ id<MTLSamplerState> Renderer::Impl::textureSampler(u32 texKey, LyN::K3D::Assets&
         };
 
         MTLSamplerDescriptor* descriptor = [MTLSamplerDescriptor new];
-        descriptor.minFilter = MTLSamplerMinMagFilterLinear;
-        descriptor.magFilter = MTLSamplerMinMagFilterLinear;
-        descriptor.mipFilter = MTLSamplerMipFilterLinear;
+        const bool point = filter == kFilterPoint;
+        descriptor.minFilter = point ? MTLSamplerMinMagFilterNearest : MTLSamplerMinMagFilterLinear;
+        descriptor.magFilter = point ? MTLSamplerMinMagFilterNearest : MTLSamplerMinMagFilterLinear;
+        descriptor.mipFilter = (filter == kFilterTrilinear || filter == kFilterTrilinearAnisotropic)
+                                   ? MTLSamplerMipFilterLinear
+                                   : MTLSamplerMipFilterNearest;
         descriptor.sAddressMode = addressModeOf(addressU);
         descriptor.tAddressMode = addressModeOf(addressV);
         descriptor.borderColor = MTLSamplerBorderColorTransparentBlack;
-        descriptor.maxAnisotropy = kSamplerMaxAnisotropy;
+        descriptor.maxAnisotropy =
+            (filter == kFilterAnisotropic || filter == kFilterTrilinearAnisotropic) ? kTextureAnisotropy : 1;
         it = addressSamplers.emplace(key, [device newSamplerStateWithDescriptor:descriptor]).first;
     }
 

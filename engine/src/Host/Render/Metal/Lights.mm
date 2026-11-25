@@ -712,6 +712,10 @@ void Renderer::Impl::addLight(const LyN::K3D::SceneLight& sceneLight, const LyN:
             shaftJob.modParam[1] = light.shaft[0] * kShaftScaleModulatorFactor;
             shaftShapes.push_back(shape);
             shaftMods.push_back(modulation);
+
+            // Their sampler states are their textures' own (0x4ACCB0: the GPU texture's +0x54, built by 0x54D430)
+            shaftShapeSamplers.push_back(textureSampler(light.textures[0], assets));
+            shaftModSamplers.push_back(textureSampler(light.textures[1], assets));
             shaftJobs.push_back(shaftJob);
         }
     }
@@ -765,6 +769,8 @@ void Renderer::Impl::setLights(const LyN::K3D::Scene& scene, LyN::K3D::Assets& a
     shaftJobs.clear();
     shaftShapes.clear();
     shaftMods.clear();
+    shaftShapeSamplers.clear();
+    shaftModSamplers.clear();
     spotMasks.clear();
     spinningLights.clear();
     sceneSuns.clear();
@@ -906,6 +912,8 @@ void Renderer::Impl::collectLightItems() {
     shaftJobs.resize(sceneLights.shaftJobs);
     shaftShapes.resize(sceneLights.shaftJobs);
     shaftMods.resize(sceneLights.shaftJobs);
+    shaftShapeSamplers.resize(sceneLights.shaftJobs);
+    shaftModSamplers.resize(sceneLights.shaftJobs);
     if (assets) {
         for (const LyN::K3D::LightItem& item : lightItems) {
             LyN::K3D::Light light = *item.placed.light;

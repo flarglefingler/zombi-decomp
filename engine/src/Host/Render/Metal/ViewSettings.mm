@@ -38,6 +38,13 @@ constexpr u32 kFogFlagOn = 0x1;
 constexpr u32 kFogFlagSmog = 0x20;
 constexpr u32 kFogFlagSmogDebug = 0x40000000;  // the debug flag: smog off
 
+// The two switches a flags word means (the fog quad's 1, the smog pass's 0x20 without its debug flag)
+void fogFlagsSet(ViewSettings::Fog& fog, u32 flags) {
+    fog.flags = flags;
+    fog.on = (flags & kFogFlagOn) != 0;
+    fog.smog = (flags & kFogFlagSmog) && !(flags & kFogFlagSmogDebug);
+}
+
 // The parameter group that carries the viewports byte (group bit 0, 0x6AC490).
 constexpr u32 kViewportsGroup = 0x1;
 constexpr u8 kAllViewports = 0xFF;  // the composite's reset (0x48A7A0)
@@ -148,14 +155,13 @@ ViewSettings Renderer::Impl::resolveSettings(const LyN::World::RenderSettings& r
     bloom.fogStrength = post.fogStrength;
     settings.aa = renderSettings.aa;
     settings.camera = renderSettings.camera;
-    settings.fog.on = (renderSettings.fog.flags & kFogFlagOn) != 0;
+    fogFlagsSet(settings.fog, renderSettings.fog.flags);
     for (int k = 0; k < kRgbChannels; k++) {
         settings.fog.color[k] = f32((renderSettings.fog.color >> (kBitsPerChannel * k)) & kChannelMask) / kByteScale;
     }
 
     settings.fog.density = renderSettings.fog.density;
     settings.fog.maxFog = renderSettings.fog.maxFog;
-    settings.fog.smog = (renderSettings.fog.flags & kFogFlagSmog) && !(renderSettings.fog.flags & kFogFlagSmogDebug);
     settings.fog.smogDensity = renderSettings.fog.smogDensity;
     settings.fog.smogPower = renderSettings.fog.smogPower;
     settings.fullscreenColor = post.fullscreenColor;
@@ -357,14 +363,17 @@ void Renderer::Impl::blendGroup(u32 group, const ViewSettings& from, const ViewS
             }
 
             break;
-        case Group::kFog: {  // 0x6AB320: the switch OR'ed until done; values fade from 0 on the side that's off
-            out.fog.on = blend >= 1.0f ? to.fog.on : (from.fog.on || to.fog.on);
+        case Group::kFog: {  // 0x6AB320
+            // The flags word is the two sides' OR'ed until the blend is done, then the target's; a side whose flags
+            // word is 0 counts as off (its factor 0) for all six floats (+0x108..+0x11C), the smog's two among them,
+            // so a side that is off fades its values in from 0 (or out to 0)
+            fogFlagsSet(out.fog, blend >= 1.0f ? to.fog.flags : (from.fog.flags | to.fog.flags));
+            const f32 fromSide = from.fog.flags != 0 ? 1.0f : 0.0f, toSide = to.fog.flags != 0 ? 1.0f : 0.0f;
             for (int k = 0; k < kRgbChannels; k++) out.fog.color[k] = lerp(from.fog.color[k], to.fog.color[k], blend);
-            out.fog.density = lerp(from.fog.on ? from.fog.density : 0.0f, to.fog.on ? to.fog.density : 0.0f, blend);
-            out.fog.maxFog = lerp(from.fog.on ? from.fog.maxFog : 0.0f, to.fog.on ? to.fog.maxFog : 0.0f, blend);
-            out.fog.smog = blend >= 1.0f ? to.fog.smog : (from.fog.smog || to.fog.smog);
-            out.fog.smogDensity = lerp(from.fog.smogDensity, to.fog.smogDensity, blend);
-            out.fog.smogPower = lerp(from.fog.smogPower, to.fog.smogPower, blend);
+            out.fog.density = lerp(fromSide * from.fog.density, toSide * to.fog.density, blend);
+            out.fog.maxFog = lerp(fromSide * from.fog.maxFog, toSide * to.fog.maxFog, blend);
+            out.fog.smogDensity = lerp(fromSide * from.fog.smogDensity, toSide * to.fog.smogDensity, blend);
+            out.fog.smogPower = lerp(fromSide * from.fog.smogPower, toSide * to.fog.smogPower, blend);
 
             break;
         }
@@ -596,25 +605,32 @@ void Renderer::Impl::compositeGroup(u32 group, const std::vector<Weighted>& volu
             }
 
             break;
-        case Group::kFog:  // 0x6AADC0
+        case Group::kFog: {  // 0x6AADC0
+            // From zeros (0x48A7A0). The flags word (and the smog texture) is the one of the volume whose priority
+            // is the highest so far in the group's list (`0x6AADC0`'s fourth argument: the composite's priority byte
+            // below the volume's, which then takes it: a tie keeps the first); the colour and the six floats are
+            // the share-weighted sums of every volume, the smog's two included whatever its own flags
             composite.fog = {};
+            fogFlagsSet(composite.fog, 0);
             std::fill(composite.fog.color, composite.fog.color + kRgbChannels, 0.0f);
-            composite.fog.smog = false;
             composite.fog.smogDensity = composite.fog.smogPower = 0;
+            u8 compositePriority = 0;
             for (const Weighted& volume : volumes) {
                 const ViewSettings::Fog& volumeFog = volume.src->settings.fog;
-                composite.fog.on |= volumeFog.on;
-                composite.fog.smog |= volumeFog.smog;
+                if (compositePriority < volume.src->priority) {
+                    compositePriority = volume.src->priority;
+                    fogFlagsSet(composite.fog, volumeFog.flags);
+                }
+
                 composite.fog.smogDensity += volume.w * volumeFog.smogDensity;
                 composite.fog.smogPower += volume.w * volumeFog.smogPower;
                 for (int k = 0; k < kRgbChannels; k++) composite.fog.color[k] += volume.w * volumeFog.color[k];
-                if (volumeFog.on) {
-                    composite.fog.density += volume.w * volumeFog.density;
-                    composite.fog.maxFog += volume.w * volumeFog.maxFog;
-                }
+                composite.fog.density += volume.w * volumeFog.density;
+                composite.fog.maxFog += volume.w * volumeFog.maxFog;
             }
 
             break;
+        }
         case Group::kBloom: {
             ViewSettings zeroed;  // the composite starts from zeros (0x48A7A0)
             std::fill(zeroed.bloomThreshold, zeroed.bloomThreshold + kBloomThresholdLanes, 0.0f);

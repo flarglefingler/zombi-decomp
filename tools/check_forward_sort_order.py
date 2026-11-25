@@ -42,7 +42,7 @@ def poses():
 
 
 def parse(text):
-    """One record per forward list: (the selector's count, {monitor: draw position of the video and the overlay})."""
+    """One record per forward list: (the selector's count, {monitor: draw position of the video and the overlay}, rows)."""
     frames = []
     count = None
     rows = None
@@ -70,7 +70,7 @@ def parse(text):
             v = next((i for i, r in enumerate(rows) if f" {video} " in r and "layer 0" in r), None)
             o = next((i for i, r in enumerate(rows) if f" {overlay} " in r), None)
             found[name] = (v, o)
-        out.append((count, found))
+        out.append((count, found, rows))
     return out
 
 
@@ -98,14 +98,34 @@ def main():
         names = [name for name, _ in cases]
         for sweep in dict.fromkeys(names):
             mine = [f for f, n in zip(frames, names) if n == sweep]
-            counts = [c for c, _ in mine]
+            counts = [c for c, _, _ in mine]
             assert None not in counts, f"{sweep}: a list without the selector's count line (ZD_LOG_FORWARD)"
-            in_list = sum(1 for _, found in mine for v, _ in found.values() if v is not None)
-            overlays = sum(1 for _, found in mine for _, o in found.values() if o is not None)
+            in_list = sum(1 for _, found, _ in mine for v, _ in found.values() if v is not None)
+            overlays = sum(1 for _, found, _ in mine for _, o in found.values() if o is not None)
             assert in_list == 0, f"{sweep}: the picture is in the transparency list in {in_list} views"
             assert overlays > 0, f"{sweep}: the overlay is in no view's transparency list (the setup shows no monitor)"
             print(f"ok  {sweep}: {len(mine)} views, the picture is in no transparency list, the overlay is in "
                   f"{overlays} monitor views (the selector counts {min(counts)} to {max(counts)} items)")
+
+        # Equal keys between two different items come out in the exe's collection order (M001: the sector arrays,
+        # the later-registered item first among equal view distances, K3D/SectorItems.h, regress sector_items): at 2
+        # of the yaw sweep's 192 views a pair of items ties (ZList 3, equal keys) and the arrays put the first of
+        # each pair below first; the engine's old order put the other first
+        pairs = [(" PFB_Pr_BrL_Sta_Fur_Cashier.obj ", " GlassDdebris($7CD).obj "),
+                 (" PFB_Pick_Quest_WoodPlank($DAD)_1.obj ", " PFB_VFX_WaterPuddle_SF.obj ")]
+        ties = 0
+        for (name, pose), (_, _, rows) in zip(cases, frames):
+            for first, second in pairs:
+                one = next((i for i, r in enumerate(rows) if first in r), None)
+                two = next((i for i, r in enumerate(rows) if second in r), None)
+                if one is None or two is None:
+                    continue
+                if len({rows[i].split(" key ")[1].split()[0] for i in (one, two)}) == 1:
+                    ties += 1
+                    assert one < two, f"{name} at yaw {pose[3]}:{second.strip()} is drawn before{first.rstrip()}"
+        assert ties == 2, f"{ties} tied pairs in the sweeps, 2 expected"
+        print(f"ok  ties: {ties} views have two different items with one key (a desk's glass and a window's, a pickup's "
+              "highlight and a puddle) and the sector arrays' order draws the first of each pair first")
 
 
 if __name__ == "__main__":

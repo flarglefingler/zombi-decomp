@@ -84,11 +84,11 @@ fragment float4 ps_Main_Shaft(ShaftOut in [[stage_in]],
                                            u.misc.x, ndc.z);
         // Shape variant (PC cache blob 1323118): x tex2Dproj(samp_Attenuation, f4_ShapePos).x, the
         // texture projected over the light's frustum (mat_ShapeProj = world x the shadow camera x
-        // the 0.5 / -0.5 texture matrix, 0x4C8510). Its sampler state is the texture's own; clamp here.
+        // the 0.5 / -0.5 texture matrix, 0x4C8510). Its sampler state is the texture's own (the host binds it).
         if (u.misc.y) shadow *= shape.sample(shapeSampler, uv).r;
     }
     // Modulation variant (blob 847714): x tex2D(samp_ShaftMod, f2_ModCoord).x. Its sampler state is
-    // the texture's own (0x4ACCB0); wrap here, as the coordinates scroll without bound.
+    // the texture's own (0x4ACCB0, the host binds it): wrap in the shipped ones, as the coordinates scroll without bound.
     if (u.misc.z) shadow *= modulation.sample(modSampler, in.modCoord).r;
     return shadow * in.att * u.color;
 }
