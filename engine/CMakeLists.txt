@@ -14,7 +14,7 @@ add_compile_options(-Wall -Wextra -Wno-unused-parameter)
 
 # The base code both sides compile in (the DLL imports only system DLLs, so LyN's base code is
 # linked into it as well): types, byte readers, math, logging, the random table.
-add_library(zd_core STATIC src/Gear/Logging/Log.cpp src/Gear/Math/Random.cpp src/Gear/Logging/DebugSwitches.cpp src/Gear/Logging/DebugSwitchTable.cpp src/Gear/Logging/Trace.cpp src/Gear/Logging/Assert.cpp src/Gear/Logging/Sink.cpp src/Gear/Logging/FatalBox.cpp src/Gear/Logging/Module.cpp src/Gear/Logging/LogSink.cpp src/Gear/Logging/LogFile.cpp src/Gear/Core/PerfReport.cpp)
+add_library(zd_core STATIC src/Gear/Logging/Log.cpp src/Gear/Math/Random.cpp src/Gear/Math/SineTable.cpp src/Gear/Logging/DebugSwitches.cpp src/Gear/Logging/DebugSwitchTable.cpp src/Gear/Logging/Trace.cpp src/Gear/Logging/Assert.cpp src/Gear/Logging/Sink.cpp src/Gear/Logging/FatalBox.cpp src/Gear/Logging/Module.cpp src/Gear/Logging/LogSink.cpp src/Gear/Logging/LogFile.cpp src/Gear/Core/PerfReport.cpp)
 
 # The gamecode's include root: only src/Abi, src/Gear and src/Rabbids (its reflection reader
 # is src/Rabbids/Reflection), so the gamecode can't include an engine or host module
@@ -237,6 +237,7 @@ add_library(zd_engine STATIC
   src/LyN/Particles/ParticleVolume.cpp
   src/LyN/Particles/ParticleSystem.cpp
   src/LyN/Particles/ParticleSimulation.cpp
+  src/LyN/Particles/ParticleSpawn.cpp
   src/LyN/Particles/ParticleGeometry.cpp
   src/LyN/Particles/ParticleModifier.cpp
   src/LyN/K3D/RenderParamsManager.cpp
@@ -317,7 +318,9 @@ set_source_files_properties(src/LyN/Sound/SLib/Resources/Set.cpp src/LyN/Sound/S
 # And the event tracks' positions and advance (0x6FF170, 0x791060: scalar SSE; the slaved tracks' step is a difference of two positions).
 set_source_files_properties(src/LyN/Events/Transport.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And the particle systems' volume (0x538730: the emitters' boxes carried by the elements' transforms; scalar SSE, no fused multiply-adds), which its golden compares to the bit.
-set_source_files_properties(src/LyN/Particles/ParticleVolume.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+# the particle spawn and update are the exe's float expressions, which no multiply-add fuses (0x4E12A0, 0x4E6FD0); the volume's is checked bit for bit
+set_source_files_properties(src/LyN/Particles/ParticleVolume.cpp src/LyN/Particles/ParticleSpawn.cpp src/LyN/Particles/ParticleSimulation.cpp
+                            PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And the views' projections (CAM_View3Dto2D 0x48C7A0, CAM_View2Dto3D 0x48C510) and the aim assist's snap vector (0x102B2750 over
 # them: the exe's and the DLL's scalar SSE), which tools/aim_snap_golden.py compares to the bit (aim_snap).
 set_source_files_properties(src/LyN/Camera/View.cpp src/Rabbids/Weapons/AimingHelper.cpp

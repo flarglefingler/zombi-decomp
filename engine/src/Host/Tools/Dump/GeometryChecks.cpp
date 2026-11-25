@@ -14,6 +14,7 @@
 
 #include "Camera/View.h"
 #include "EdgeAnimation/AnimationTrackList.h"
+#include "Gear/Math/Random.h"
 #include "Input/Input.h"
 #include "K3D/Occluder/Occluder.h"
 #include "K3D/Occluder/OccluderFile.h"
@@ -940,7 +941,6 @@ struct SpawnCase {
         emitter.axes[1] = axisY;
         emitter.axes[2] = axisZ;
         emitter.capacity = 4;
-        emitter.seed = 5;
         emitter.scale = scale;
         system.emitters.push_back(emitter);
         LyN::Particles::systemStep(system, kSpawnStep);
@@ -1062,6 +1062,113 @@ int particleSpawnCheck() {
         const LyN::Particles::Particle& rightParticle = right.step().particles.at(0);
         spawnExpect(rightParticle.angularSpeed == 2.0f && rightParticle.uv[1] == 0.0f && rightParticle.uv[3] == 1.0f,
                     "PARFlags 0x8000 keeps the angular speed of a particle moving with the view's right");
+    }
+
+    // a position ring (+0x54, 0x4E12A0): the first spawn positions of an emitter on a shape are kept and, once the ring
+    // is full, replayed in turn
+    {
+        SpawnCase spawn;
+        spawn.def->shape = 3;
+        spawn.def->oldShape = 8;
+        spawn.def->radius = 1.0f;
+        spawn.def->positionRingSize = 2;
+        spawn.step();
+        for (int step = 0; step < 3; step++) LyN::Particles::systemStep(spawn.system, kSpawnStep);
+        const auto& particles = spawn.system.emitters[0].particles;
+
+        spawnExpect(particles.size() == 4 && spawnNear(particles[2].pos, particles[0].pos) &&
+                        spawnNear(particles[3].pos, particles[1].pos) && !spawnNear(particles[1].pos, particles[0].pos),
+                    "a position ring of 2 replays the first two spawn positions for the third and fourth");
+    }
+
+    // the shared sources (0x4E12A0): which generator the numbers of one spawn come from, and how many, in the exe's
+    // order (the 17-bit generator for the lifetime, a mesh pick, a random tile and the shape's bits; the four-lane one
+    // for the palette; the shared table for the rest); the step's update draws nothing for these emitters
+    {
+        struct Counts {
+            u32 table = 0, lcg = 0, lanes = 0;
+        };
+
+        auto count = [](SpawnCase& spawn) {
+            Gear::RandomTable& table = Gear::randomTable();
+            const u32 cursor = table.cursor;
+            const Gear::Rand17 lcgBefore = Gear::rand17();
+            const Gear::Rand16x4 lanesBefore = Gear::rand16x4();
+            spawn.step();
+
+            Counts counts;
+            counts.table = table.cursor - cursor;
+            Gear::Rand17 lcg = lcgBefore;
+            while (lcg.state != Gear::rand17().state && counts.lcg < 16) {
+                lcg.step();
+                counts.lcg++;
+            }
+
+            Gear::Rand16x4 lanes = lanesBefore;
+            auto same = [&]() {
+                for (int lane = 0; lane < 4; lane++)
+                    if (lanes.state[lane] != Gear::rand16x4().state[lane]) return false;
+                return true;
+            };
+
+            while (!same() && counts.lanes < 16) {
+                lanes.step();
+                counts.lanes++;
+            }
+
+            return counts;
+        };
+
+        auto expectCounts = [&](SpawnCase& spawn, u32 table, u32 lcg, u32 lanes, const char* what) {
+            const Counts counts = count(spawn);
+            std::printf("     %s: table %u, 17-bit %u, four-lane %u\n", what, counts.table, counts.lcg, counts.lanes);
+            spawnExpect(counts.table == table && counts.lcg == lcg && counts.lanes == lanes, what);
+        };
+
+        // a point, along x, no cone: the lifetime and the shape's bits (17-bit); the size's x and y, the two mirror
+        // entries, the speed, the three angular speeds, the start angle and the three accelerations (table)
+        SpawnCase plain;
+        expectCounts(plain, 12, 2, 0, "a plain spawn draws 12 table entries and 2 of the 17-bit generator");
+
+        SpawnCase colours;
+        colours.def->parFlags = LyN::Particles::ParFlags::kRandomColor;
+        expectCounts(
+            colours, 13, 2, 2,
+            "random colours: the palette steps the four-lane generator twice, the start colour draws one entry");
+
+        SpawnCase cone;
+        cone.def->speedAngle1 = 0.1f;
+        expectCounts(cone, 14, 2, 0, "a cone draws its two angles");
+
+        SpawnCase sphere;
+        sphere.def->oldShape = 8;
+        sphere.def->shape = 3;
+        expectCounts(sphere, 15, 2, 0, "a sphere draws the azimuth, the elevation and the radius");
+
+        SpawnCase sphereSurface;
+        sphereSurface.def->shape = 3;
+        sphereSurface.def->parFlags = LyN::Particles::ParFlags::kSurface;
+        expectCounts(sphereSurface, 14, 2, 0, "a sphere on its surface draws no radius");
+
+        SpawnCase mesh;
+        mesh.def->renderType = 2;
+        mesh.def->meshes.push_back(1);
+        expectCounts(mesh, 15, 3, 0,
+                     "a mesh emitter picks its mesh (17-bit) and draws the size's z and two more start angles");
+
+        SpawnCase facing;
+        facing.def->parFlags = LyN::Particles::ParFlags::kSignByFacing;
+        expectCounts(facing, 10, 2, 0, "PARFlags 0x8000 draws the angular speed once");
+
+        SpawnCase tile;
+        tile.def->phases[0].uvMode = 2;
+        tile.def->phases[0].uvDivX = 4;
+        tile.def->phases[0].uvDivY = 4;
+        expectCounts(tile, 12, 3, 0, "a random UV tile is drawn from the 17-bit generator");
+
+        SpawnCase axes;
+        axes.def->orientation = 0x10;
+        expectCounts(axes, 18, 2, 0, "orientation 0x10 draws six entries");
     }
 
     return spawnFailures ? 1 : 0;

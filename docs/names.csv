@@ -157,6 +157,7 @@ type,Gear,,Module,engine/src/Gear/Logging/Module.h,,,invented,,added: wave 8b-1 
 type,Gear,,LogLevels,engine/src/Gear/Logging/Module.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
 type,Gear,,SinkList,engine/src/Gear/Logging/Sink.cpp,,,invented,,added: wave 8a (docs/after-finishing/wave8-logging-parity.md 3.1),applied
 type,Gear,,Sink,engine/src/Gear/Logging/Sink.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+type,Gear,,SineTable,engine/src/Gear/Math/SineTable.h,,,invented,,added: marker-sweep M010 to M012 (the particle spawn's shared sources and prewarm),applied
 type,Host::App,,DisplayStart,engine/src/Host/App/DisplayStart.h,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
 type,Host::App,,WindowStart,engine/src/Host/App/DisplayStart.h,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
 type,Host::App,,Parser,engine/src/Host/App/ExeOptions.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
@@ -728,6 +729,7 @@ function,Gear,,sinkWriteList,engine/src/Gear/Logging/Sink.h,,,invented,,"added: 
 function,Gear,,write,engine/src/Gear/Logging/Trace.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
 function,Gear,,traceModule,engine/src/Gear/Logging/Trace.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
 function,Gear,,traceWrite,engine/src/Gear/Logging/Trace.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Gear,,sineTable,engine/src/Gear/Math/SineTable.cpp,,,invented,,added: marker-sweep M010 to M012 (the particle spawn's shared sources and prewarm),applied
 function,Host::App,,verifyInstallFiles,engine/src/Host/App/DataFolder.h,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
 function,Host::App,,displayStartFromProfile,engine/src/Host/App/DisplayStart.h,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
 function,Host::App,,windowStart,engine/src/Host/App/DisplayStart.h,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
@@ -925,6 +927,12 @@ function,LyN::MotionLibrary,world,,engine/src/LyN/MotionLibrary/body_contacts.cp
 function,LyN::NodeNetwork,,networkModifierOf,engine/src/LyN/NodeNetwork/NodeNetwork.cpp,,,invented,,"added: wave 5.7b readability rewrite: a literal, a step or a type gets a name",applied
 function,LyN::NodeNetwork,of,,engine/src/LyN/NodeNetwork/NodeNetwork.cpp,,,invented,renamed or folded by the rewrite,"removed: wave 5.7b readability rewrite: a literal, a step or a type gets a name",applied
 function,LyN::Particles,,emitterEulerAngles,engine/src/LyN/Particles/ParticleSimulation.cpp,,,invented,,"added: marker-sweep M010 to M012 (the particle spawn's flags, speed types and angles)",applied
+function,LyN::Particles,,emitterPrewarm,engine/src/LyN/Particles/ParticleSimulation.cpp,,,invented,,added: marker-sweep M010 to M012 (the particle spawn's shared sources and prewarm),applied
+function,LyN::Particles,,tableDraw,engine/src/LyN/Particles/ParticleSimulation.h,,,invented,,added: marker-sweep M010 to M012 (the particle spawn's shared sources and prewarm),applied
+function,LyN::Particles,,rangeDraw,engine/src/LyN/Particles/ParticleSimulation.h,,,invented,,added: marker-sweep M010 to M012 (the particle spawn's shared sources and prewarm),applied
+function,LyN::Particles,,blendColor,engine/src/LyN/Particles/ParticleSpawn.cpp,,,invented,,added: marker-sweep M010 to M012 (the particle spawn's shared sources and prewarm),applied
+function,LyN::Particles,,boxPoint,engine/src/LyN/Particles/ParticleSpawn.cpp,,,invented,,added: marker-sweep M010 to M012 (the particle spawn's shared sources and prewarm),applied
+function,LyN::Particles,,shapePoint,engine/src/LyN/Particles/ParticleSpawn.cpp,,,invented,,added: marker-sweep M010 to M012 (the particle spawn's shared sources and prewarm),applied
 function,LyN::Particles,,axesFromMatrix,engine/src/LyN/Particles/ParticleSystem.cpp,,,invented,,"added: wave 5.3c readability rewrite: file-local constants, steps and renamed names of Visual, Skin, VisualModifier, GeometricRay, View, CameraModifier, RenderParamsModifier, ParticleModifier, ParticleDefinitions, ParticleVolume, ParticleSystem, ParticleSimulation, ParticleGeometry",applied
 function,LyN::Pilot,,funnelSide,engine/src/LyN/Pilot/Pathfinder.cpp,,,invented,,"added: wave 5.7a readability rewrite: a literal, a step or a type gets a name",applied
 function,LyN::Pilot,bits,,engine/src/LyN/Pilot/EdgeLinkGeometry.cpp,,,invented,renamed or folded by the rewrite,"removed: wave 5.7a merge: the geometry part's copy of kEps and bits was identical to the builder's, kept once in EdgeLinkBuilder",applied
@@ -2828,6 +2836,11 @@ member,LyN::Navigation::PathImplementation,,pointIndex_,engine/src/LyN/Navigatio
 member,LyN::Navigation::PathImplementation,it_,,engine/src/LyN/Navigation/Path.h,,,invented,renamed or folded by the rewrite,"removed: wave 5.7a readability rewrite: a literal, a step or a type gets a name",applied
 member,LyN::Objects::Modifier,,fileKey_,engine/src/LyN/Objects/ObjectModifier.h,,,invented,,"added: wave 5.6a readability rewrite: a literal, a step or a type gets a name",applied
 member,LyN::Objects::Modifier,,objectKey_,engine/src/LyN/Objects/ObjectModifier.h,,,invented,,"added: wave 5.6a readability rewrite: a literal, a step or a type gets a name",applied
+member,LyN::Particles::Emitter,,prewarmElapsed,engine/src/LyN/Particles/ParticleSystem.h,,,invented,plain-struct,added: marker-sweep M010 to M012 (the particle spawn's shared sources and prewarm),applied
+member,LyN::Particles::Emitter,,positionRing,engine/src/LyN/Particles/ParticleSystem.h,,,invented,plain-struct,added: marker-sweep M010 to M012 (the particle spawn's shared sources and prewarm),applied
+member,LyN::Particles::Emitter,,positionRingCursor,engine/src/LyN/Particles/ParticleSystem.h,,,invented,plain-struct,added: marker-sweep M010 to M012 (the particle spawn's shared sources and prewarm),applied
+member,LyN::Particles::Emitter,,positionRingFull,engine/src/LyN/Particles/ParticleSystem.h,,,invented,plain-struct,added: marker-sweep M010 to M012 (the particle spawn's shared sources and prewarm),applied
+member,LyN::Particles::EmitterDef,,positionRingSize,engine/src/LyN/Particles/ParticleDefinitions.h,,,invented,plain-struct,added: marker-sweep M010 to M012 (the particle spawn's shared sources and prewarm),applied
 member,LyN::Particles::Particle,,fixedNormal,engine/src/LyN/Particles/ParticleSystem.h,,,invented,plain-struct,"added: marker-sweep M010 to M012 (the particle spawn's flags, speed types and angles)",applied
 member,LyN::Particles::Particle,,fixedUp,engine/src/LyN/Particles/ParticleSystem.h,,,invented,plain-struct,"added: marker-sweep M010 to M012 (the particle spawn's flags, speed types and angles)",applied
 member,LyN::Particles::ParticleSystem,,previousPosition,engine/src/LyN/Particles/ParticleSystem.h,,,invented,plain-struct,"added: marker-sweep M010 to M012 (the particle spawn's flags, speed types and angles)",applied

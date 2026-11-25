@@ -86,6 +86,9 @@ int particleCensus(const LyN::BigFile::Library& library) {
     Table renderTypes;
     Table shapes;
     Table flagBits;  // the bit index of each PARFlags bit set
+    Table positionRings;  // the .pam's +0x54, by its value
+    Table rateVsSpeed;  // 1 the emission rate has a curve against the item's speed
+    Table boxes;  // box shapes: hollow * 1000 + shapeMode * 100 + surface * 10 + (centre.x != 0)
     Table materialClasses;  // 0 one SplashRabbids layer only, 1 a BasicRabbids layer too, 2 other classes
     size_t emitters = 0;
     size_t used = 0;
@@ -139,6 +142,17 @@ int particleCensus(const LyN::BigFile::Library& library) {
 
         add(materialClasses, classKind, row);
 
+        // Fields of the spawn that the engine takes one way for all: the emission rate against the item's speed, and the
+        // box shape's hollow and its centre's x (0x4E12A0 adds it to the other axes' slabs)
+        if (row.def.curveKeys[LyN::Particles::kCurveRateVsSpeed]) add(rateVsSpeed, 1, row);
+        if (row.def.positionRingSize) add(positionRings, int(row.def.positionRingSize), row);
+        if (row.def.shape == 1) {
+            const int surface = (row.def.parFlags & LyN::Particles::ParFlags::kSurface) ? 1 : 0;
+            const int centred = row.def.shapeCenter[0] != 0 ? 1 : 0;
+            const int hollow = row.def.radiusMin > 0 ? 1 : 0;
+            add(boxes, row.def.shapeMode * 100 + surface * 10 + centred + hollow * 1000, row);
+        }
+
         // The rare cases in full: an emitter the engine does not model yet, or models by one example
         const bool rare = row.def.orientation == 0x10 || (row.def.parFlags & 0x40000) || row.def.renderType == 2 ||
                           row.def.speedType == 0xF;
@@ -157,6 +171,9 @@ int particleCensus(const LyN::BigFile::Library& library) {
     print("render type (+0x5C):", renderTypes);
     print("shape (file value, mu8_oldGenShapeType):", shapes);
     print("PARFlags bit set (0x274):", flagBits);
+    print("emission rate against the item's speed (+0x208):", rateVsSpeed);
+    print("spawn position ring size (+0x54), non-zero only:", positionRings);
+    print("box shapes (hollow 1000 + shape mode 100 + surface 10 + centre x != 0):", boxes);
     print("material of phase 0 (-1 none, 0 SplashRabbids only, 1 BasicRabbids, 2 another class, 3 no layer):",
           materialClasses);
     return 0;

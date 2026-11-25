@@ -435,10 +435,6 @@ public:
     // reflection curves (ai::Engine::curveGet)
     LyN::AiNative::Curves& curves() { return curves_; }
 
-    // [I] The seed of the next run-time particle system's emitters (a counter: the game's particles
-    // draw the engine's shared LCG, which isn't mirrored; docs/formats/vfx.md)
-    u32 particleSeed() { return ++particleSeed_; }
-
     // The objects in the world, in the order they came in (the physics queries' stand-in reads the
     // run-time objects' MOTION bodies, Physics/Queries.h)
     const std::vector<std::unique_ptr<LyN::Objects::GameObject>>& all() const { return objects_; }
@@ -608,7 +604,6 @@ private:
     std::vector<std::unique_ptr<LyN::Objects::ObjectRef>> refs_;
     std::unique_ptr<LyN::K3D::Assets> assets_;
     std::unique_ptr<LyN::Particles::EmitterDefs> emitterDefs_;
-    u32 particleSeed_ = 0;
 };
 
 }  // namespace LyN::World

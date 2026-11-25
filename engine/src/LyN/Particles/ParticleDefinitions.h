@@ -181,6 +181,8 @@ struct EmitterDef {
     f32 rotateOffset = 0;  // +0x1F0
     f32 localPivot[3] = {};  // +0x1F4
     f32 objtFactor = 0;  // +0x290
+    u32 positionRingSize =
+        0;  // +0x54: the spawn positions a generator keeps and replays once they are all taken (0x4E12A0)
     u32 materialKey = 0;  // .mat
     std::vector<u32> meshes;  // render type 2
     u32 curveKeys[kEmitterCurveCount] = {};
