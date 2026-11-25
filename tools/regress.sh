@@ -756,7 +756,7 @@ TEXTS=(
   # the textures' sampler filters (0x54D970, formats/material.md The filter bits): the shipped .tex bytes by filter code, 25,053 of 25,482 the
   # engine's default sampler (code 4: bilinear, the nearest mip)
   "texture_filters|check_texture_filters.py"
-  # the occluders (K3D/Occluder/) against the exe's own (0xB72F10, 0x4A5860, 0x4A1E60, 0x4A52E0, 0x4A3960, 0xB65A20 under Unicorn): 1,920 cases
+  # the occluders (K3D/Occluder/) against the exe's own (0xB72F10, 0x4A5860, 0x4A1E60, 0x4A52E0, 0x4A3960, 0xB65A20, the volume tests 0xB70D30, 0xB65A20, 0xB79080 under Unicorn): 3,520 cases
   "occluders|zd_dump --check-occluders tools/occluder_golden.txt"
   # the particle systems' volume (Particles/ParticleVolume.h) against the exe's own (0x538730 and 0xB6FCC0 under Unicorn): 3,301 cases
   "particle_volume|zd_dump --check-particle-volume tools/particle_volume_golden.txt"
