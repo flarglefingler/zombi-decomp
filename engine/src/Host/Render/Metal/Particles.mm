@@ -8,7 +8,7 @@
 //   buildEffects (0x4DAEA0)             line effects: two triangles per effect
 //   gpuSpriteConstants, buildGpuSprites K3D_SpritePack's visual (0x548A90 -> 0x548960) with its GPUSprite material
 // Was: particles.mm, trails.mm, gpu_sprites.mm.
-// Specs: docs/formats/gpu_sprite.md, docs/formats/vfx.md; shaders/material/GPUSprite.metal (the sprite constants).
+// Specs: docs/formats/gpu_sprite.md, docs/formats/vfx.md; shaders/material/GPUSprite.hlsl (the sprite constants).
 #include "Render/Metal/RendererImpl.h"
 
 #include <algorithm>
@@ -66,7 +66,7 @@ constexpr u32 kExtrusionNone = 7;  // the mesh path
 // A GPUSprite layer's blend 0..3 picks the blend states 0x25..0x28 (+0x5C), anything else none
 constexpr u32 kLastGpuSpriteBlend = 3;
 
-// The feature bits of shaders/material/GPUSprite.metal
+// The feature bits of shaders/material/GPUSprite.hlsl
 constexpr u32 kGsDepthTransparency = 1u << 0;
 constexpr u32 kGsTexAnim = 1u << 1;
 constexpr u32 kGsTexAnimClamp = 1u << 2;

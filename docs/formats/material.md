@@ -212,7 +212,7 @@ Shipped: 16 mappers have gizmo 0 (both water foams, the TV halos, `VFX_DRC_Scree
 
 The engine projects both shipped gizmos (`UvMapper::planarProjected`; the world gizmo per draw in `planarWorldGizmo`). Drawn from its mesh UVs, `VFX_DarkWater2_Water_Foam` (the foam along the wall bases of the Front Underground's water) was stretched into streaks. The rain splash layers (the ground part of the `VFX_Rain_InsideView_Door2` meshes of the Front Gates) were drawn with sprite-sheet cells about 1.5 × 0.4 m; in world space their scales of 6 and 7.5 make each 78 × 64-pixel cell of `VFX_Liquid_Splash_14_DA` 17 or 13 cm square, a fine field of splashes. The DRC screen and nurse shaders use the same projection path on their drawn player and character objects.
 
-**The engine** draws SplashRabbids with `engine/shaders/rabbids/SfxMat.metal`: blend 0 in the G-buffer after the alpha-tested draws, the rest in the forward pass (see [engine.md](../engine.md)). Differences from the original are listed there: the forward-light choice, smog; the transparent list's order is [render_order.md](render_order.md).
+**The engine** draws SplashRabbids with `engine/shaders/rabbids/SfxMat.hlsl`: blend 0 in the G-buffer after the alpha-tested draws, the rest in the forward pass (see [engine.md](../engine.md)). Differences from the original are listed there: the forward-light choice, smog; the transparent list's order is [render_order.md](render_order.md).
 
 ### CrackDirt class data (version 10 shipped, all 219)
 

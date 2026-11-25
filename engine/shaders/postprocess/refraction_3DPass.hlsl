@@ -64,7 +64,7 @@ RefractionOut vs_Refraction(VertexIn input) {
     return refractionVertex(input.position, input.uv0, input.color);
 }
 
-// vs_Refraction for particle quads (rabbids/SfxMat.metal's ParticleVertexIn layout): already in the
+// vs_Refraction for particle quads (rabbids/SfxMat.hlsl's ParticleVertexIn layout): already in the
 // world, with vertex colours.
 struct RefractionParticleIn {
     [[vk::location(0)]] float3 position : POSITION;

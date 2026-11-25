@@ -1,6 +1,8 @@
 # Rewriting the shaders in HLSL (design and spike, 2026-11-25)
 
-> **Status 2026-11-25 (latest): step 3 (Lighting) is done too** (section 3.5, Result of step 3): the eight lighting libraries are HLSL (24 entry points), the seven vertex stages of `shadowMap`, `lightShaft` and `lensFlare` are `noinvariant` as their Metal sources were, and the 260 renders match the Metal build's within its own noise. Steps 4 to 6 are open.
+> **Status 2026-11-25 (latest): step 5 (Materials, forward side) is done** (section 3.5, Result of step 5): `rabbids/SfxMat.hlsl`, `material/GPUSprite`, `material/vertexTransparency` and `material/str_text` are HLSL (their `.metal` deleted; 20 entry points), the renders match the Metal build's within its own noise, and the fusion traps of 2.3 item 1 and Result of step 3 turned up again in GPUSprite's position and in the invariance marking (two stages `noinvariant`). Step 4 (the G-buffer side) runs apart; step 6 is open.
+>
+> **Status 2026-11-25 (earlier): step 3 (Lighting) is done too** (section 3.5, Result of step 3): the eight lighting libraries are HLSL (24 entry points), the seven vertex stages of `shadowMap`, `lightShaft` and `lensFlare` are `noinvariant` as their Metal sources were, and the 260 renders match the Metal build's within its own noise. Steps 4 to 6 are open.
 >
 > **Status 2026-11-25 (later): step 2 (full-screen and post) is done** (section 3.5, Result of step 2): `core/fog.hlsl`, `core/textureProjection.hlsl`, `core/bink.hlsl`, the seven `postprocess/*` libraries and the four `zd/core/*` are HLSL (14 libraries, their `.metal` and the post chain's Metal header deleted), the zoom blur's `half` is the real 16-bit type through a `HALF` option of `zd_shader_library`, and the 260 renders are within the regress limit with no baseline change.
 >
@@ -27,7 +29,7 @@ The shaders use almost no compile-time variants. The original game compiles one 
 
 ### 1.1 The files
 
-(The first six libraries of the spike, `core/utils.hlsl`, `lighting/deferredLight.hlsl`, `zd/lighting/lightCulling.hlsl`, `material/G0/basic_Rendering.hlsl`, `material/basicOpaque.hlsl` and `rabbids/basic.hlsl`, are HLSL since step 1, and since step 2 `core/fog.hlsl`, `core/textureProjection.hlsl`, `core/bink.hlsl`, the seven `postprocess/*` libraries (`LDRBloom_3DPass`, `hdr_Rendering`, `postprocess_bloom`, `_downscale`, `_main`, `_utils`, `refraction_3DPass`) and the four `zd/core/*`; the line counts and the hard parts are those of their Metal originals; and since step 3 the eight lighting libraries (`lighting/shadowMap`, `shadowFiltering`, `lightShaft`, `ambientOcclusion`, `environmentLight`, `lensFlare`, `zd/lighting/lensFlare` and `zd/lighting/environmentLight`).)
+(The first six libraries of the spike, `core/utils.hlsl`, `lighting/deferredLight.hlsl`, `zd/lighting/lightCulling.hlsl`, `material/G0/basic_Rendering.hlsl`, `material/basicOpaque.hlsl` and `rabbids/basic.hlsl`, are HLSL since step 1, and since step 2 `core/fog.hlsl`, `core/textureProjection.hlsl`, `core/bink.hlsl`, the seven `postprocess/*` libraries (`LDRBloom_3DPass`, `hdr_Rendering`, `postprocess_bloom`, `_downscale`, `_main`, `_utils`, `refraction_3DPass`) and the four `zd/core/*`; the line counts and the hard parts are those of their Metal originals; and since step 3 the eight lighting libraries (`lighting/shadowMap`, `shadowFiltering`, `lightShaft`, `ambientOcclusion`, `environmentLight`, `lensFlare`, `zd/lighting/lensFlare` and `zd/lighting/environmentLight`), and since step 5 the forward materials `rabbids/SfxMat.hlsl`, `material/GPUSprite`, `material/vertexTransparency` and `material/str_text`.)
 
 "Drawn by" is the pass; the hard parts are explained in 1.2.
 
@@ -60,7 +62,7 @@ The shaders use almost no compile-time variants. The original game compiles one 
 | `postprocess/postprocess_bloom`, `_downscale`, `_utils` | 25, 15, 21 | 0 / 1 each | bloom bright pass, downscale, log blur | inline sampler (downscale) |
 | `postprocess/refraction_3DPass` | 101 | 2 / 1 / 0 | refraction | invariant position |
 | `rabbids/basic.hlsl` | 344 | 4 / 3 / 0 | BasicRabbids: G-buffer, forward, skinned | invariant position, inline samplers (lightmaps), cube textures |
-| `rabbids/SfxMat.metal` | 606 | 4 / 5 / 0 | SplashRabbids: forward, refraction, z-only | invariant position, cube textures |
+| `rabbids/SfxMat.hlsl` | 606 | 4 / 5 / 0 | SplashRabbids: forward, refraction, z-only | invariant position, cube textures |
 | `rabbids/smog.metal` | 79 | 1 / 2 / 0 | smog volumes | front-face flag, depth read |
 | `zd/core/border`, `display_view`, `gamma` | 13, 29, 26 | 0 / 1-2 | window border, picture in picture, display gamma | inline sampler (`display_view`) |
 | `zd/core/gbufferDepth` | 25 | 0 / 1 / 0 | G-buffer depth with draw depth ranges undone | **pixel stage writes depth** |
@@ -214,7 +216,7 @@ Every step is checked with the full `--renders` run (260 cases) against the Meta
 | 2 | **Full-screen and post (done 2026-11-25).** `core/*` rest, `postprocess/*` (9 files, about 900 lines), `zd/core/*`. Mostly arithmetic and texture reads. The zoom blur's `half` is the one precision point. | 1 agent | post cases (`eye_*`, `weather_*`, `scanner_*`, the DOF and bloom ones): expected identical |
 | 3 | **Lighting (done 2026-11-25)**: `shadowMap`, `shadowFiltering`, `lightShaft`, `ambientOcclusion`, `environmentLight` x 2, `lensFlare` x 2, the rest of `deferredLight`'s headers (`SunShadowConsts`). Depth compare, atomics from a pixel stage, texture writes. | 1 agent | shadow, shaft, flare cases: expected identical; a `pow` or `clamp` spelling difference shows up here |
 | 4 | **Materials, G-buffer side**: `crackDirt`, `selfIllumOpaque`, `skyMat`, `smog`, `picking`, `collision`, `gbufferDepth`, then `ProjectorMaterial`. The `--by-name` path disappears here since both stages of every library are HLSL. | 1 agent | decals, CCTV, sky, smog, wounds: expected identical, except invariance edge cases (the Nursery's swamp, decals over walls) |
-| 5 | **Materials, forward side**: `SfxMat` (606 lines, the biggest and the one whose position must match `basic`'s), `GPUSprite`, `vertexTransparency`, `LDRBloom`, `refraction`, `str_text`, `bink` | 1 agent | refraction, particles, bloom, text: expected identical |
+| 5 | **Materials, forward side (done 2026-11-25)**: `SfxMat` (606 lines, the biggest and the one whose position must match `basic`'s), `GPUSprite`, `vertexTransparency`, `str_text` (`LDRBloom`, `refraction` and `bink` went with step 2) | 1 agent | refraction, particles, bloom, text: expected identical |
 | 6 | **Retire the Metal sources and the overlay's text shader** (move the string in `TextRenderer.mm` to HLSL under `engine/shaders/zd/`), update every doc, remove `ZD_HLSL_SPIKE`. | 1 agent | none |
 | 7 | **Per-backend** (a separate plan with the second renderer): Vulkan or D3D12 build lines in `Platform/<OS>.cmake`; a SPIR-V `Invariant` pass; the framebuffer-fetch fallbacks; the 32-lane assumption in `cs_cull_lights`. | per backend | none on Metal |
 

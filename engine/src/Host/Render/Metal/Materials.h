@@ -11,8 +11,8 @@
 //   ProjectorMaterial      a Projector layer (a material animation instance's projections), forward
 //   ForwardLights          the forward lights a SplashRabbids draw gets
 //
-// SfxUniforms must match shaders/rabbids/SfxMat.metal byte for byte; the Sfx, Refr and Proj bits are the shaders'
-// feature defines (rabbids/SfxMat.metal, postprocess/refraction_3DPass.hlsl, material/ProjectorMaterial.metal).
+// SfxUniforms must match shaders/rabbids/SfxMat.hlsl byte for byte; the Sfx, Refr and Proj bits are the shaders'
+// feature defines (rabbids/SfxMat.hlsl, postprocess/refraction_3DPass.hlsl, material/ProjectorMaterial.metal).
 // Used by Resources.mm (builds them), Forward.mm, Renderer.mm and the passes that draw a layer.
 
 #import <Metal/Metal.h>
@@ -40,7 +40,7 @@ constexpr u32 kSfxUvMapperFloats = 8;
 // GpuMaterial::skyLayers: USE_LAYER0..3
 constexpr u32 kSkyLayerSlots = 4;
 
-// shaders/rabbids/SfxMat.metal feature bits (the SfxMat.fx defines).
+// shaders/rabbids/SfxMat.hlsl feature bits (the SfxMat.fx defines).
 namespace Sfx {
 constexpr u32 kAnimatedTexture = 1u << 0;
 constexpr u32 kAnimatedBlend = 1u << 1;
@@ -77,7 +77,7 @@ constexpr u32 kPlanar2 = 1u << 31;     // USE_PLANAR2 (0x5A49D0)
 constexpr u32 kSmog = 1u;              // SfxUniforms.features[3]: USE_SMOG (a forward layer that allows it)
 }  // namespace Sfx
 
-// shaders/rabbids/SfxMat.metal SfxUniforms
+// shaders/rabbids/SfxMat.hlsl SfxUniforms
 struct SfxUniforms {
     f32 model[16];
     f32 modelViewProj[16];
@@ -264,7 +264,7 @@ struct GpuMaterial {
     u32 skyFlags = 0;  // bits 0-3 USE_LAYER0..3, 4 USE_SKY_SUN, 5 USE_HALO, 6 USE_COLORBACK
     id<MTLTexture> skyLayers[kSkyLayerSlots];
 
-    // SplashRabbids (rabbids/SfxMat.metal): blend 0 in the G-buffer, the rest in the forward pass
+    // SplashRabbids (rabbids/SfxMat.hlsl): blend 0 in the G-buffer, the rest in the forward pass
     std::shared_ptr<SfxMaterial> sfx;
 
     // K3D_material_Refraction (postprocess/refraction_3DPass.hlsl): drawn into the refraction

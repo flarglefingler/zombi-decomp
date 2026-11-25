@@ -1,7 +1,7 @@
 #pragma once
 
 // The GPU sprites' constant block, used by Particles.mm to draw the GPU sprite particles. It must match
-// GpuSpriteUniforms in shaders/material/GPUSprite.metal byte for byte (the struct's field order is the layout the
+// GpuSpriteUniforms in shaders/material/GPUSprite.hlsl byte for byte (the struct's field order is the layout the
 // shader reads).
 
 #include "Gear/Types.h"
@@ -9,7 +9,7 @@
 namespace Host::Render {
 namespace detail {
 
-// Must match GpuSpriteUniforms in shaders/material/GPUSprite.metal (Render/Metal/Particles.mm)
+// Must match GpuSpriteUniforms in shaders/material/GPUSprite.hlsl (Render/Metal/Particles.mm)
 struct GpuSpriteUniforms {
     f32 viewProj[16];
     f32 fades[4];
