@@ -1,7 +1,8 @@
-// After postprocess/postprocess.fxh: the constants the post chain's full-screen passes share.
-#pragma once
+// After postprocess/postprocess.h (postprocess.fxh): the constants the post chain's full-screen passes share.
+#ifndef ZD_POSTPROCESS_HLSLI
+#define ZD_POSTPROCESS_HLSLI
 
-#include "system/system.h"
+#include "system/system.hlsli"
 
 // Per-pass constants for the bloom, downscale and DOF passes.
 struct BloomPass {
@@ -9,3 +10,7 @@ struct BloomPass {
     float4 threshold;  // f4_Threshold
     float4 texel;      // xy: the source's texel size
 };
+
+ConstantBuffer<BloomPass> pass : SHADER_CBUFFER(2);
+
+#endif

@@ -177,7 +177,7 @@ GBufferOut writeGBuffer(GBufferVertexOut input, float4 albedo) {
     result.albedo = float4(albedo.rgb / kBiasAlbedoFactor, draw.params.x > 0.0 ? 1.0 : 0.0);
     result.lightParams = float4(params.r, params.g, draw.rimParams.w, params.b);
     // w: what the draw's depth range takes off (zd: 1 - MaxZ, 0 for the full range), so the
-    // depth readers can undo it (zd/core/gbufferDepth.metal); the game keeps the view z there
+    // depth readers can undo it (zd/core/gbufferDepth.hlsl); the game keeps the view z there
     // instead (ReadGBuffer.fxh, SEPARATE_DEPTH 0 on PC), which a depth range doesn't change
     result.normal = float4(n, draw.params.w);
     result.precomp = float4(basicPrecomp(input.uv0, input.uv1, n, ao, rgbao.rgb), 1.0);

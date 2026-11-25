@@ -12,7 +12,7 @@
 //   ForwardLights          the forward lights a SplashRabbids draw gets
 //
 // SfxUniforms must match shaders/rabbids/SfxMat.metal byte for byte; the Sfx, Refr and Proj bits are the shaders'
-// feature defines (rabbids/SfxMat.metal, postprocess/refraction_3DPass.metal, material/ProjectorMaterial.metal).
+// feature defines (rabbids/SfxMat.metal, postprocess/refraction_3DPass.hlsl, material/ProjectorMaterial.metal).
 // Used by Resources.mm (builds them), Forward.mm, Renderer.mm and the passes that draw a layer.
 
 #import <Metal/Metal.h>
@@ -135,7 +135,7 @@ struct SfxMaterial {
     f32 uvMat[kSfxUvMapperSlots][kSfxUvMapperFloats] = {};  // mat_UV1..3 at the UV clock
 };
 
-// shaders/postprocess/refraction_3DPass.metal feature bits (the refraction_3DPass.fx defines).
+// shaders/postprocess/refraction_3DPass.hlsl feature bits (the refraction_3DPass.fx defines).
 namespace Refr {
 constexpr u32 kUvTransform = 1;
 constexpr u32 kAnimatedTexture = 2;
@@ -155,14 +155,14 @@ struct RefractionMaterial {
     LyN::K3D::UvMapper uv[2];  // mat_UV1 (the distortion map), mat_UV2 (the mask)
 };
 
-// A K3D_material_LDRBloom layer (postprocess/LDRBloom_3DPass.metal): what its draw setup (0x4F1460)
+// A K3D_material_LDRBloom layer (postprocess/LDRBloom_3DPass.hlsl): what its draw setup (0x4F1460)
 // derives from its class data. It draws only into the bloom's batch buffer (AmbientOcclusionBloom.mm).
 struct LdrBloomMaterial {
     id<MTLTexture> texture;  // samp_Bloom: +0xD8 when it is used (+0x188) and set, else the white default
     f32 color[4] = {1, 1, 1, 1};  // PS_BloomColor (c7): the colour (+0x174..+0x180) times the intensity (+0x184)
 };
 
-// A K3D_material_PostProcessMask layer (postprocess/LDRBloom_3DPass.metal tech_RenderMask): what its draw setup
+// A K3D_material_PostProcessMask layer (postprocess/LDRBloom_3DPass.hlsl tech_RenderMask): what its draw setup
 // (0x4F3C20) derives from its class data. It draws only into the post chain's mask texture (PostProcessing.mm).
 struct PostProcessMaskMaterial {
     // samp_PostProcessMaskTex: +0xD8 when +0x1C8 is set (the loader never sets it), else the white default
@@ -267,11 +267,11 @@ struct GpuMaterial {
     // SplashRabbids (rabbids/SfxMat.metal): blend 0 in the G-buffer, the rest in the forward pass
     std::shared_ptr<SfxMaterial> sfx;
 
-    // K3D_material_Refraction (postprocess/refraction_3DPass.metal): drawn into the refraction
+    // K3D_material_Refraction (postprocess/refraction_3DPass.hlsl): drawn into the refraction
     // effect's perturbation texture only
     std::shared_ptr<RefractionMaterial> refraction;
 
-    // K3D_material_LDRBloom (postprocess/LDRBloom_3DPass.metal): drawn into the bloom's batch buffer only
+    // K3D_material_LDRBloom (postprocess/LDRBloom_3DPass.hlsl): drawn into the bloom's batch buffer only
     std::shared_ptr<LdrBloomMaterial> ldrBloom;
 
     // K3D_material_PostProcessMask (the same file's tech_RenderMask): drawn into the post chain's mask texture only

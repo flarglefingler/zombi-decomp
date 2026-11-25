@@ -562,7 +562,7 @@ void Renderer::Impl::drawVisualItem(id<MTLRenderCommandEncoder> encoder, const D
     if (draw.maxZ < 1.0f) [encoder setViewport:(MTLViewport){0, double(originY), double(width), double(height), 0, 1}];
 }
 
-// The G-buffer's depth for its readers when a drawn item had a depth range (zd/core/gbufferDepth.metal).
+// The G-buffer's depth for its readers when a drawn item had a depth range (zd/core/gbufferDepth.hlsl).
 void Renderer::Impl::encodeGBufferDepth(id<MTLCommandBuffer> commandBuffer) {
     frameBuffers.attach(shFrameStamp, commandBuffer);
     if (!zFixRT || zFixRT.width != depthRT.width || zFixRT.height != depthRT.height)

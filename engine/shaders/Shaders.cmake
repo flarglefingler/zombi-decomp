@@ -25,13 +25,16 @@ set_property(GLOBAL PROPERTY ZD_SHADER_LIBRARY_NAMES)
 # from (shader-rewrite.md 3.3: per library and entry point the hash of the source and the tool versions). Nothing reads it yet.
 set_property(GLOBAL PROPERTY ZD_SHADER_LIBRARY_TABLE)
 
-# zd_shader_library(<name> ENTRIES <function:stage[:flag...]>...)
+# zd_shader_library(<name> [HALF] ENTRIES <function:stage[:flag...]>...)
+#   HALF: the library's `half` is the 16-bit type (glslang's --hlsl-enable-16bit-types), as the Metal source it follows had it;
+#   without it glslang compiles `half` and `min16float` as 32-bit float. glslang cannot yet read a Texture2D<min16float4>
+#   under it (material/G0/basic_Rendering.hlsl keeps min16float and no HALF).
 #   <name> is the path under shaders/ without the extension, as the renderer asks for it (fn("rabbids/basic", "GM_vs_Main"));
 #   an entry is the function's name and its stage (vert, frag or comp) and, after a further colon, the flags the chain knows
 #   (fetch: it reads the render target through a subpass input; byname: its stage interface is matched by member names with
 #   a Metal stage). Every entry point of a library is listed: they are what the library holds.
 function(zd_shader_library name)
-  cmake_parse_arguments(A "" "" "ENTRIES" ${ARGN})
+  cmake_parse_arguments(A "HALF" "" "ENTRIES" ${ARGN})
   set(source ${ZD_SHADER_DIR}/${name}.hlsl)
   if(NOT EXISTS ${source})
     message(FATAL_ERROR "zd_shader_library(${name}): ${source} does not exist")
@@ -39,13 +42,17 @@ function(zd_shader_library name)
   if(EXISTS ${ZD_SHADER_DIR}/${name}.metal)
     message(FATAL_ERROR "zd_shader_library(${name}): ${name}.metal exists too; a library has one source, delete the .metal")
   endif()
-  zd_platform_shader_library(NAME ${name} SOURCE ${source} HEADERS ${ZD_SHADER_HLSL_HEADERS} ENTRIES ${A_ENTRIES})
+  set(half)
+  if(A_HALF)
+    set(half HALF)
+  endif()
+  zd_platform_shader_library(NAME ${name} SOURCE ${source} HEADERS ${ZD_SHADER_HLSL_HEADERS} ${half} ENTRIES ${A_ENTRIES})
   list(JOIN A_ENTRIES "," entries)
   set_property(GLOBAL APPEND PROPERTY ZD_SHADER_LIBRARY_NAMES ${name})
   set_property(GLOBAL APPEND PROPERTY ZD_SHADER_LIBRARY_TABLE "${name}|${entries}")
 endfunction()
 
-# The HLSL libraries (the first six of the shader-rewrite plan; each of the later steps adds its own here)
+# The HLSL libraries (the first six of the shader-rewrite plan, then step 2's; each of the later steps adds its own here)
 zd_shader_library(core/utils ENTRIES
   vs_Copy:vert:byname ps_MulConst_Shaft:frag:fetch:byname vs_Main_QuadStencil:vert vs_Main_GeomStencil:vert
   ps_Main_Null:frag)
@@ -56,6 +63,28 @@ zd_shader_library(material/basicOpaque ENTRIES GM_vs_Main:vert GM_ps_Main:frag)
 zd_shader_library(rabbids/basic ENTRIES
   GM_vs_Main:vert:byname GM_vs_Main_Skinning:vert:byname GM_ps_Main:frag:byname GM_ps_Main_AlphaTest:frag:byname
   FW_vs_Main:vert FW_vs_Main_Skinning:vert FW_ps_Main:frag)
+
+# Step 2 of the plan: the full-screen and post-process passes. Every pixel stage that the full-screen triangle (core/utils's
+# vs_Copy) feeds is `byname` while a library of the pipeline may still be Metal; the libraries that hold both stages of a pipeline
+# need nothing.
+zd_shader_library(core/fog ENTRIES ps_Fog_Smog:frag:byname)
+zd_shader_library(core/textureProjection ENTRIES VS_TextureProjection:vert PS_TextureProjection_Deferred:frag)
+zd_shader_library(core/bink ENTRIES VS_Bink:vert VS_BinkTexture:vert PS_Bink:frag PS_BootImage:frag)
+zd_shader_library(postprocess/hdr_Rendering ENTRIES ps_FinalRendering:frag:byname)
+zd_shader_library(postprocess/postprocess_downscale ENTRIES PS_Downscale2x2:frag:byname)
+zd_shader_library(postprocess/postprocess_bloom ENTRIES PS_BloomBrightpass:frag:byname)
+zd_shader_library(postprocess/postprocess_utils ENTRIES PS_LogBlur:frag:byname)
+zd_shader_library(postprocess/postprocess_main HALF ENTRIES
+  PS_DOF_FirstPass:frag:byname PS_DOF_BorderPass:frag:byname PS_DOF_BlurPass:frag:byname PS_RemanenceCopy:frag:byname
+  PS_ComputeZoomBlur:frag:byname PS_Main:frag:byname PS_Main_ChromaticAberration:frag:byname PS_EdgeSmooth:frag:byname)
+zd_shader_library(postprocess/LDRBloom_3DPass ENTRIES
+  vs_RenderBloom3D:vert ps_RenderBloom3D:frag:fetch ps_LdrBloomComposite:frag:fetch:byname vs_RenderMask:vert
+  vs_RenderMask_Skinning:vert ps_RenderMask:frag)
+zd_shader_library(postprocess/refraction_3DPass ENTRIES vs_Refraction:vert vs_Refraction_Particle:vert ps_Refraction:frag)
+zd_shader_library(zd/core/border ENTRIES ps_Border:frag:byname)
+zd_shader_library(zd/core/display_view ENTRIES ps_DisplayView:frag:byname)
+zd_shader_library(zd/core/gamma ENTRIES ps_DisplayGamma:frag:byname ps_DisplayViewport:frag:byname)
+zd_shader_library(zd/core/gbufferDepth ENTRIES fs_gbuffer_depth:frag:byname)
 
 # The Metal libraries not yet moved
 foreach(source ${ZD_SHADER_METAL_SOURCES})
