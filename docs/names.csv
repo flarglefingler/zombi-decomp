@@ -18036,3 +18036,14 @@ file,engine/src/lyn/vfx,par.cpp,ParticleSystemDefinition.cpp,engine/src/lyn/vfx/
 file,engine/src/lyn/vfx,par.h,ParticleSystemDefinition.h,engine/src/lyn/vfx/par.h,engine/src/LyN/Particles/ParticleSystemDefinition.h,,invented,,target-structure.md 6: .par is a particle system definition,applied
 file,engine/src/rabbids,paf.cpp,DamageInfo.cpp,engine/src/rabbids/paf.cpp,engine/src/Rabbids/Weapons/DamageInfo.cpp,,invented,,target-structure.md 6: paf becomes DamageInfo,applied
 file,engine/src/rabbids,paf.h,DamageInfo.h,engine/src/rabbids/paf.h,engine/src/Rabbids/Weapons/DamageInfo.h,,invented,,target-structure.md 6: paf becomes DamageInfo,applied
+function,LyN::Camera,,viewsSubmit,engine/src/LyN/Camera/View.h,,,invented,,"added: the minimap lag fix (docs/deviations.md T363): the frame's start, where the exe's 0x63BC00 hands the frame to its render thread",applied
+function,LyN::Camera,,projectionTapSet,engine/src/LyN/Camera/View.h,,,invented,,"added: the tool's tap on CAM_View3Dto2D (headless --minimap-lag); not the exe's",applied
+type,LyN::Camera,,ProjectionTap,engine/src/LyN/Camera/View.h,,,invented,,"added: the tool's tap on CAM_View3Dto2D (headless --minimap-lag); not the exe's",applied
+member,LyN::Camera::View,,submittedMatrix,engine/src/LyN/Camera/View.h,,,invented,plain-struct,"added: T363: the view as the frame began, what the exe's render thread draws while the pass runs",applied
+member,LyN::Camera::View,,submittedFocal,engine/src/LyN/Camera/View.h,,,invented,plain-struct,"added: T363: the view as the frame began, what the exe's render thread draws while the pass runs",applied
+member,LyN::Camera::View,,submittedHasCamera,engine/src/LyN/Camera/View.h,,,invented,plain-struct,"added: T363: the view as the frame began, what the exe's render thread draws while the pass runs",applied
+method,Host::Tools::HeadlessRun,,minimapLagStart,engine/src/Host/Tools/Play/HeadlessRun.h,,,invented,,"added: --minimap-lag, the tool's tap on the minimap's projections",applied
+method,Host::Tools::HeadlessRun,,minimapLagCheck,engine/src/Host/Tools/Play/HeadlessRun.h,,,invented,,"added: --minimap-lag, the tool's per-frame comparison of the icons' places",applied
+function,LyN::Camera,,displayMatrix,engine/src/LyN/Camera/View.h,,,invented,,"added: T363: the matrix the later display entries are drawn from (the renderer and --minimap-lag ask here)",applied
+function,LyN::Camera,,displayFocal,engine/src/LyN/Camera/View.h,,,invented,,"added: T363: the focal the later display entries are drawn from",applied
+function,LyN::Camera,,displayHasCamera,engine/src/LyN/Camera/View.h,,,invented,,"added: T363: whether the view had a camera when the frame began",applied

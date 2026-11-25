@@ -58,7 +58,27 @@ struct View {
     // [I] Whether CAM_ViewMatrixSet has given it a camera's matrix: the exe's view keeps its camera
     // object; which views render where is the renderer's (docs/deviations.md T82)
     bool hasCamera = false;
+
+    // [I] What the exe's render thread draws the view from while the frame's object pass runs: the matrix, focal
+    // and camera flag the view held when the frame began (viewsSubmit). `matrix` is what the gamecode's natives
+    // read during the pass. The later display entries (the minimap's picture in picture) are drawn from these, so
+    // the plan is the camera the icons were projected through (docs/deviations.md T363)
+    Gear::Mat4 submittedMatrix;
+    f32 submittedFocal = 0;
+    bool submittedHasCamera = false;
 };
+
+// 0x603290: the frame's start, where the exe's `0x63BC00(0, 1)` hands the last prepared frame to its K3D_Render
+// thread (`0x480690`: the thread draws it, FIRe's players last, while the object pass of the new frame runs on the
+// main thread, which places the HUD from the views as that frame found them). Keeps each view's matrix, focal and
+// camera flag as the submitted ones. [I] the host's single thread draws at the frame's end instead (T363)
+void viewsSubmit();
+
+// [I] The matrix the later display entries (the picture in picture) are drawn from: the submitted one (T363). The
+// renderer's camera and the headless --minimap-lag's comparison both ask here
+const Gear::Mat4& displayMatrix(const View& view);
+f32 displayFocal(const View& view);
+bool displayHasCamera(const View& view);
 
 // Viewport `index` (0..3), or null.
 const View* view(size_t index);
@@ -83,6 +103,11 @@ void CAM_ViewRectSet(i64 viewport, f32 x, f32 y, f32 w, f32 h);  // 0x64A8C0: +0
 // scale and the size are the viewport's (+0x144, +0x10..+0x24): here the vertical field of view's
 // over a 16:9 viewport (docs/deviations.md T69)
 void CAM_View3Dto2D(i64 viewport, const Gear::Vec3* position, Gear::Vec3* out);
+
+// A tool's tap on CAM_View3Dto2D (the headless --minimap-lag): when set, every call hands it the viewport, the point
+// and what the native gave. Not the exe's; null (no tap) is the default and the native is the same either way.
+using ProjectionTap = void (*)(i64 viewport, const Gear::Vec3& position, const Gear::Vec3& projected);
+void projectionTapSet(ProjectionTap tap);
 
 // 0x649D10 -> 0x48C510(out, in, 1, 0, 0, 0): CAM_View3Dto2D's inverse: the screen point (x and y from 0
 // to 1 across the viewport, z the depth as CAM_View3Dto2D gives it) back to the world: the viewport's

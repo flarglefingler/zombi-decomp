@@ -67,6 +67,18 @@ ScreenSize screenSize(i64 viewport, const View& viewRecord) {
 }  // namespace
 
 const View* view(size_t index) { return index < kViewCount ? &g_views[index] : nullptr; }
+
+const Gear::Mat4& displayMatrix(const View& view) { return view.submittedMatrix; }
+f32 displayFocal(const View& view) { return view.submittedFocal; }
+bool displayHasCamera(const View& view) { return view.submittedHasCamera; }
+
+void viewsSubmit() {
+    for (View& viewRecord : g_views) {
+        viewRecord.submittedMatrix = viewRecord.matrix;
+        viewRecord.submittedFocal = viewRecord.focal;
+        viewRecord.submittedHasCamera = viewRecord.hasCamera;
+    }
+}
 View* viewMutable(size_t index) { return index < kViewCount ? &g_views[index] : nullptr; }
 
 void CAM_ViewFocalSet(i64 viewport, f32 focal) {
@@ -133,7 +145,12 @@ void CAM_ViewRectSet(i64 viewport, f32 x, f32 y, f32 w, f32 h) {
     }
 }
 
-void CAM_View3Dto2D(i64 viewport, const Gear::Vec3* position, Gear::Vec3* out) {
+namespace {
+// The tool's tap on CAM_View3Dto2D (View.h), none in the game
+ProjectionTap g_projectionTap = nullptr;
+
+// CAM_View3Dto2D's body
+void projectPoint(i64 viewport, const Gear::Vec3* position, Gear::Vec3* out) {
     // 0x649DF0 -> 0x48C7A0(out, in, 1, 0, 0): the point through the viewport's inverse block (+0x70..+0xAF, made by
     // 0x4B5B40 -> 0x478360 from the view block +0x30: the axes X, -Z, Y and the eye, transposed, the eye carried by
     // -(axis . eye)), then the projection. The exe's order of operations is kept
@@ -191,6 +208,16 @@ void CAM_View3Dto2D(i64 viewport, const Gear::Vec3* position, Gear::Vec3* out) {
 
     *out = {((screen.width * 0.5f + scaledX) - 0.0f) / screen.width,
             ((screen.height * 0.5f + scaledY) - 0.0f) / screen.height, depth};
+}
+}  // namespace
+
+void projectionTapSet(ProjectionTap tap) { g_projectionTap = tap; }
+
+void CAM_View3Dto2D(i64 viewport, const Gear::Vec3* position, Gear::Vec3* out) {
+    // A caller may give the point's own address as the result: the tap gets the point as it was given
+    const Gear::Vec3 given = position ? *position : Gear::Vec3{};
+    projectPoint(viewport, position, out);
+    if (g_projectionTap && position && out) g_projectionTap(viewport, given, *out);
 }
 
 void CAM_View2Dto3D(i64 viewport, const Gear::Vec3* in, Gear::Vec3* out) {

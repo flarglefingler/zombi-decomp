@@ -426,6 +426,11 @@ void PlayerSession::frameRun(f32 dt, const LyN::Input::Input& input) {
     const bool loadingSession = (flowState >= kFlowStateLoadingFirst && flowState <= kFlowStateLoadingLast) ||
                                 flowState == kFlowStateDirectStart;
 
+    // The frame's start (0x603290: 0x63BC00(0, 1) hands the last prepared frame to the K3D_Render thread): the views
+    // as they stand are what the later display entries are drawn from, while this pass projects the HUD's icons
+    // through them (docs/deviations.md T363)
+    LyN::Camera::viewsSubmit();
+
     {
         Gear::perf::Scope scope(Gear::perf::kObjectPass);
         objects_.pass(dt, loadingSession);

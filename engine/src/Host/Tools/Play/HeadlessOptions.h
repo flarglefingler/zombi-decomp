@@ -285,6 +285,7 @@ struct HeadlessOptions {
     bool scannerChannels = false;
     bool musicLog = false;  // --music: the music's requests, its changes and its voices (implies --sound)
     bool minimapLog = false;  // --minimap: the minimap's floors, the ghosts it renders and its lists
+    bool minimapLag = false;  // --minimap-lag: the icons against the drawn plan (HeadlessMinimapLag.cpp)
     bool dropLog = false;  // --drops: the zombies' items' drop (registrations, decisions, items given)
     bool ressLog = false;  // --ressources: the resources manager's deals, its lists, what the spawners get
     bool videoLog = false;  // --videos: active video targets and decoded frame times on each row

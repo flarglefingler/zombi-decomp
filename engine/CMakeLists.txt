@@ -624,7 +624,8 @@ set(ZD_HEADLESS_SOURCES
   ${CMAKE_SOURCE_DIR}/src/Host/Tools/Play/HeadlessZombieLog.cpp
   ${CMAKE_SOURCE_DIR}/src/Host/Tools/Play/HeadlessSoundLogs.cpp
   ${CMAKE_SOURCE_DIR}/src/Host/Tools/Play/HeadlessPafLogs.cpp
-  ${CMAKE_SOURCE_DIR}/src/Host/Tools/Play/HeadlessGoreLog.cpp)
+  ${CMAKE_SOURCE_DIR}/src/Host/Tools/Play/HeadlessGoreLog.cpp
+  ${CMAKE_SOURCE_DIR}/src/Host/Tools/Play/HeadlessMinimapLag.cpp)
 # The exe's launch options (Host/App/ExeOptions.h): the parser of 0x5FEA10, read by the window, the player session and
 # zd_dump's check.
 add_library(zd_exe_options STATIC src/Host/App/ExeOptions.cpp src/Host/App/DisplayStart.cpp)
