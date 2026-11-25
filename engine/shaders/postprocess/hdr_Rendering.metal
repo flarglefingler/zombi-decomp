@@ -29,7 +29,7 @@ static float3 toneMap(float3 color, constant FrameUniforms& frame) {
     return saturate(xyzToRgb(xyz));
 }
 
-// ps_FinalRendering (tech_FinalShading; its vs_Main_Quad is core/utils.metal's vs_Copy): the
+// ps_FinalRendering (tech_FinalShading; its vs_Main_Quad is core/utils.hlsl's vs_Copy): the
 // scene the post chain reads (samp_SourceScene), in real units. Debug views pass the raw buffer
 // through.
 fragment float4 ps_FinalRendering(QuadOut in [[stage_in]],

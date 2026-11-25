@@ -143,7 +143,7 @@ struct Renderer::Impl {
     id<MTLRenderPipelineState> lighting;
     id<MTLRenderPipelineState> shadow;
     id<MTLRenderPipelineState> shadowMask;
-    id<MTLRenderPipelineState> forwardBasic[kBlendModeSlots];  // rabbids/basic.metal tech_Forward, by blend mode 1..4
+    id<MTLRenderPipelineState> forwardBasic[kBlendModeSlots];  // rabbids/basic.hlsl tech_Forward, by blend mode 1..4
     id<MTLRenderPipelineState> vertexTransparencyPass;
     id<MTLRenderPipelineState> vertexNoLightingPass;
     id<MTLRenderPipelineState> selfIllumPass;
@@ -1024,7 +1024,7 @@ struct Renderer::Impl {
     id<MTLRenderPipelineState> sfxForwardSkinned[kBlendModeSlots];  // SfxMat's FW_vs_Main_Skinning, by blend mode
     id<MTLRenderPipelineState> sfxGBufferSkinned;  // FW_vs_Main_Skinning with GM_ps_Main
 
-    // basic.metal's FW_vs_Main_Skinning, by blend mode 1..4
+    // basic.hlsl's FW_vs_Main_Skinning, by blend mode 1..4
     id<MTLRenderPipelineState> forwardBasicSkinned[kBlendModeSlots];
 
     // GM_vs_Main_Skinning's, as decalPipelines
@@ -1400,7 +1400,7 @@ struct Renderer::Impl {
 
     std::vector<SunCandidate> sceneSuns;  // setLights
 
-    // sun.mm's SunLightConsts and SunShadowConsts (lighting/deferredLight.metal, include/Shadows.h)
+    // sun.mm's SunLightConsts and SunShadowConsts (lighting/deferredLight.hlsl, include/Shadows.h)
     struct SunLightConsts {
         f32 dir[4];
         f32 color[4];

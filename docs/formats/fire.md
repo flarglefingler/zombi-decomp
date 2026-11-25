@@ -281,7 +281,7 @@ The HUD's other parts in play: the player's actor drives the health bar, the bat
 | `debug_run` | the debug path's run of a scripted player: frames and the gamecode's events by hand (`ZD_FIRE_RUN`) |
 | `movie_element` | the debug path's operations by instance path (`ZD_FIRE_SET`: `x`, `y`, `xscale`, `yscale`, `rotation`, `visible`, `alpha`, `text`, `frame`, `label`) and a text field's script properties |
 
-The Metal side is `Render/Metal/UserInterface.mm` (`FirePass`, a `fire::RenderDevice`): the shader table's technique and defines per draw as function constants of `shaders/material/G0/basic_Rendering.metal` (`VS_FireBasicTex`, `VS_FireBasicTexUVGen`, `PS_FireBasicTex`, after the `.fx`), the device's blend states, its sampler table, its stencil chain (with the reference's 0x7F–0xFF cycle and clears), the default white texture, an orthographic projection of the display. `Renderer::setFire` draws a list of players over every frame, one display each, after the post chain and the debug overlays.
+The Metal side is `Render/Metal/UserInterface.mm` (`FirePass`, a `fire::RenderDevice`): the shader table's technique and defines per draw as function constants of `shaders/material/G0/basic_Rendering.hlsl` (`VS_FireBasicTex`, `VS_FireBasicTexUVGen`, `PS_FireBasicTex`, after the `.fx`), the device's blend states, its sampler table, its stencil chain (with the reference's 0x7F–0xFF cycle and clears), the default white texture, an orthographic projection of the display. `Renderer::setFire` draws a list of players over every frame, one display each, after the post chain and the debug overlays.
 
 ### 8.3 Implementation status
 

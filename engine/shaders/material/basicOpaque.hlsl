@@ -1,9 +1,9 @@
-// material/basicOpaque.fx, tech_CreateGBufMono, as material/basicOpaque.metal has it: the shipped diffuse-only BasicOpaque
-// variants (Material 349 and Ground_Default). HLSL spike (README.md): this is the shader the invariance check rides on,
-// since its position is the same model x view x projection product as rabbids/basic's, which stays Metal.
+// material/basicOpaque.fx, tech_CreateGBufMono, for the shipped diffuse-only
+// BasicOpaque variants (Material 349 and Ground_Default). The PC cache's file 16,
+// technique 0 has the plain VS/PS pair 0x10/0x810 and the lightmap/SH masks.
 #include "include/CommonReg.hlsli"
 #include "include/ReadGBuffer.hlsli"
-#include "include/precompLighting.hlsli"
+#include "lighting/precompLighting.hlsli"
 
 struct BasicOpaqueOut {
     float4 position : SV_Position;
@@ -17,9 +17,9 @@ struct BasicOpaqueOut {
     float2 xyzScale : TEXCOORD7;
 };
 
-Texture2D<float4> diffuse : register(t0, space1);
-Texture2D<float4> lightmap : register(t1, space1);
-SamplerState samp : register(s0, space2);
+Texture2D<float4> diffuse : ZD_TEXTURE(0);
+Texture2D<float4> lightmap : ZD_TEXTURE(1);
+SamplerState samp : ZD_SAMPLER(0);
 
 BasicOpaqueOut GM_vs_Main(VertexIn input) {
     BasicOpaqueOut result;

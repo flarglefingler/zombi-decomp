@@ -7,7 +7,7 @@
 #include "postprocess/hdr.h"
 #include "postprocess/postprocess.h"
 
-// PS_BloomBrightpass (USE_RGB10A2; its VS_BloomBrightpass is core/utils.metal's vs_Copy): the max
+// PS_BloomBrightpass (USE_RGB10A2; its VS_BloomBrightpass is core/utils.hlsl's vs_Copy): the max
 // of the centre and four diagonal neighbours, luminance in alpha, then everything at or under the
 // threshold dropped.
 fragment float4 PS_BloomBrightpass(QuadOut in [[stage_in]],

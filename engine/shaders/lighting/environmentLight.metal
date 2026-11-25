@@ -7,7 +7,7 @@
 // level copied into an A8R8G8B8 cube from a pool of ten with the light's colour, contrast and
 // saturation (tech_EnvCopy), the texels along the face edges averaged with their neighbours across
 // the edge (tech_EnvBlend2, tech_EnvBlend3; all three in EnvCopyMainPS). Their vertex shaders
-// (EnvFilterMainVS, ...) are core/utils.metal's vs_Copy, the face direction computed per pixel.
+// (EnvFilterMainVS, ...) are core/utils.hlsl's vs_Copy, the face direction computed per pixel.
 // Renderer::captureEnvLight drives it.
 
 #include "include/CommonReg.h"

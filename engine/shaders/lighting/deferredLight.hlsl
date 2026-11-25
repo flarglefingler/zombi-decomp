@@ -1,45 +1,63 @@
-// Deferred lighting, after lighting/deferredLight.fx, as lighting/deferredLight.metal has it (read its comments for the
-// trace of every term). HLSL spike (README.md): the same sums in the same order.
+// Deferred lighting, after lighting/deferredLight.fx.
+//
+// The game draws one quad per light into a light buffer that the G-buffer pass seeded with
+// the precomputed lighting; this pass does the same sum in one full-screen draw:
+//     albedo * precomp + sum over lights of (diffuse attenuation * light colour * albedo)
+// Lights with the "dynamic only" flag skip lightmapped pixels, like the game's
+// EXCLUDE_LIGHTMAPPED_OBJECTS stencil pass. Each pixel only visits the lights that reach its
+// 16x16 tile (zd/lighting/lightCulling.hlsl), in the same order; the view's sun (sunLight), a
+// full-screen quad, reaches every pixel. Specular is Phong on the reflected view vector,
+// with intensity and power from the G-buffer (UV1 params map).
+
 #include "include/CommonReg.hlsli"
 #include "include/ReadGBuffer.hlsli"
 #include "include/Shadows.hlsli"
-#include "include/hdr.hlsli"
+#include "postprocess/hdr.hlsli"
 
 static const uint kMaxEnvMaps = 10;  // environment lights drawn per frame (the list 0x4B1980 builds)
 
-// The view's sun (PS_Sun c0, c1 and how its quad is drawn)
+// The view's sun (0x4AEF60 draws a type-9 light only when it's the view's, DAT_00D93F54 +0x2E90,
+// with 0x4B0330): PS_Sun (c0, c1) and how its quad is drawn.
 struct SunLightConsts {
-    float4 dir;    // f4_SunDir, world space; w: 1 = drawn
-    float4 color;  // f4_Color
-    uint4 flags;   // x: the light's flags (+0xA4); y: 1 = the stencil quad; z: 1 = LIGHT_EMIT_SHADOWS; w: 1 = subtractive
+    float4 dir;    // f4_SunDir: the light's Y axis (render light +0x30), here in world space; w: 1 = drawn
+    float4 color;  // f4_Color: colour x |multiplier| (x the world light factor with flag 8)
+    uint4 flags;   // x: the light's flags (+0xA4); y: 1 = the stencil quad (0x4B0710): only pixels facing it;
+                   // z: 1 = LIGHT_EMIT_SHADOWS (the shadow mask); w: 1 = subtractive (blend 6)
 };
 
-StructuredBuffer<uint> tileMasks : register(t4, space0);  // cs_cull_lights: per tile, a bit per light
-ConstantBuffer<SunLightConsts> sun : register(b5, space0);
+StructuredBuffer<uint> tileMasks : ZD_BUFFER(4);  // cs_cull_lights: per tile, a bit per light
+ConstantBuffer<SunLightConsts> sun : ZD_CBUFFER(5);
 
-Texture2D<float4> albedoTex : register(t0, space1);
-Texture2D<float4> normalTex : register(t1, space1);
-Texture2D<float4> precompTex : register(t2, space1);
-Texture2D<float> depthTex : register(t3, space1);
-Texture2DArray<float> shadowMaps : register(t4, space1);
-Texture2D<float4> lightParamsTex : register(t5, space1);
-Texture2D<float4> occlusionTex : register(t6, space1);   // RenderTargetID_AOResult
-Texture2D<float4> sunShadowMask : register(t7, space1);  // RenderTargetID_DS2LightingShadow
-TextureCube<float4> envMaps[kMaxEnvMaps] : register(t8, space1);
+Texture2D<float4> albedoTex : ZD_TEXTURE(0);
+Texture2D<float4> normalTex : ZD_TEXTURE(1);
+Texture2D<float4> precompTex : ZD_TEXTURE(2);
+Texture2D<float> depthTex : ZD_TEXTURE(3);
+Texture2DArray<float> shadowMaps : ZD_TEXTURE(4);
+Texture2D<float4> lightParamsTex : ZD_TEXTURE(5);
+Texture2D<float4> occlusionTex : ZD_TEXTURE(6);   // RenderTargetID_AOResult
+Texture2D<float4> sunShadowMask : ZD_TEXTURE(7);  // RenderTargetID_DS2LightingShadow
+TextureCube<float4> envMaps[kMaxEnvMaps] : ZD_TEXTURE(8);
 
-SamplerState linearSampler : register(s0, space2);
-SamplerComparisonState shadowSampler : register(s1, space2);
-SamplerState clampSampler : register(s2, space2);
+SamplerState linearSampler : ZD_SAMPLER(0);
+SamplerComparisonState shadowSampler : ZD_SAMPLER(1);
+SamplerState clampSampler : ZD_SAMPLER(2);
 
-// computeNormalAttenuation with DISABLE_NORMAL_ATTENUATION / NORMAL_ATTENUATION_INTENSITY picked the way the engine
-// picks them (0x4AFD20): <= 0 disables, (0, 1) lerps.
+// computeNormalAttenuation with DISABLE_NORMAL_ATTENUATION / NORMAL_ATTENUATION_INTENSITY
+// picked the way the engine picks them (0x4AFD20): <= 0 disables, (0, 1) lerps.
 float normalAttenuation(float3 n, float3 l, float factor) {
     if (factor <= 0.0) return 1.0;
     float att = saturate(dot(n, l));
     return factor < 1.0 ? lerp(1.0, att, factor) : att;
 }
 
-// The environment lights, drawn before the others (0x4AEF60): box (6), spheric (7) and infinite (8)
+// The environment lights, drawn before the others (0x4AEF60): box (6, 0x4B1490), spheric (7,
+// 0x4B30E0) and infinite (8, 0x4B1AB0); ps_Main_BoxEnv, ps_Main_SphericEnv and ps_Main_InfiniEnv
+// in the PC cache. Each looks a cubemap up along the normal (the diffuse, from the 8x8 level) and
+// along the reflected view vector (the specular, at the G-buffer's blur), attenuated by the
+// light's volume and the view's intensity (f4_ViewBoxCenter.w / f4_LightInfo.w: the world's
+// +0xC0). The box and spheric lights bend the diffuse normal towards their centre by the twist.
+// The shaders add the cubemap's values to the packed light buffer as they are (the maps hold
+// light-buffer units), hence the scale to real units.
 float3 envLight(GpuLight light, float envIntensity, float3 worldPos, float3 n, float3 reflected, float3 albedo,
                 float specIntensity, float cubeSpecIntensity, float cubeSpecBlur) {
     if (light.misc.z == 0) return 0.0;  // no map this frame
@@ -70,14 +88,21 @@ float3 envLight(GpuLight light, float envIntensity, float3 worldPos, float3 n, f
     return result * kMaxRgb10a2Range;
 }
 
-// ambientOcclusion.fx ps_Main_AmbientApply: the light buffer is multiplied by (1 - o)^2 x contrast + (1 - contrast)
+// ambientOcclusion.fx ps_Main_AmbientApply (tech_AmbientApply, 0x51A570; PC cache file 9,
+// technique 8): the light buffer is multiplied by (1 - o)^2 x contrast + (1 - contrast). The
+// game draws it after the albedo x precomputed lighting and the environment lights and before
+// the other lights (0x4AEF60: 0x4AF3F9, ahead of the light loop at 0x4AF46F).
 float ambientApply(float occlusion, float contrast) {
     const float clearAmount = 1.0 - occlusion;
     return clearAmount * clearAmount * contrast + (1.0 - contrast);
 }
 
-// ps_Main_SunLight2D: N.L diffuse and the reflected view vector's specular, without distance, cone or normal
-// attenuation, times the shadow mask
+// ps_Main_SunLight2D (tech_SunLight2D; PC cache file 10, technique 3: USE_DIFFUSE, USE_SPECULAR
+// and USE_SELFILLUM by the light's flags, LIGHT_EMIT_SHADOWS with its shadow): N.L diffuse and the
+// reflected view vector's specular, without distance, cone or normal attenuation, times the
+// shadow mask (samp_ShadowAttenuation, the view's RenderTargetID_DS2LightingShadow). With the
+// stencil quad (0x4B0710: no +0x3E0 and the light's view-space z below -0.7071, i.e. the camera
+// looks towards it) only the pixels tech_SunStencil kept (clip(N.-L)) are lit.
 float3 sunLight(float3 n, float3 reflected, float3 albedo, float specIntensity, float specPower, float lightFactor,
                 float shadow) {
     const float3 l = -sun.dir.xyz;
@@ -93,9 +118,11 @@ float3 sunLight(float3 n, float3 reflected, float3 albedo, float specIntensity, 
     return sun.flags.w != 0 ? -result : result;
 }
 
-// Every light in one pass (ps_Main_OmniLighting2D, ps_Main_SpotLighting2D with the spots' shadows, and the environment
-// lights), over tech_MulConst's albedo x precomputed lighting. The position and uv are what core/utils's vs_Copy
-// writes.
+// Every light in one pass: ps_Main_OmniLighting2D and ps_Main_SpotLighting2D (tech_OmniLighting2D,
+// tech_SpotLighting2D) with the spots' shadows (include/Shadows.hlsli), and the environment lights'
+// ps_Main_BoxEnv, ps_Main_SphericEnv and ps_Main_InfiniEnv (envLight), over tech_MulConst's
+// albedo x precomputed lighting (lighting.md). Their vs_Main_Quad is core/utils.hlsl's vs_Copy; the position and uv
+// are what it writes.
 float4 ps_Main_Lighting2D(float4 position : SV_Position, float2 uv : TEXCOORD0) : SV_Target0 {
     uint2 px = uint2(position.xy);
     float depth = depthTex.Load(int3(px, 0));

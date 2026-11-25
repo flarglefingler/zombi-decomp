@@ -263,7 +263,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
             const f32 cut = scaledFactor - kDepthRangeLimit < 0.0f ? scaledFactor : kDepthRangeLimit;
 
             maxZ = 1.0f - cut;
-            uniforms.params[3] = cut;  // the G-buffer's normal w (rabbids/basic.metal)
+            uniforms.params[3] = cut;  // the G-buffer's normal w (rabbids/basic.hlsl)
         }
 
         id<MTLBuffer> palette = nil;

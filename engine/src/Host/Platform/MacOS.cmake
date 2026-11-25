@@ -134,3 +134,7 @@ add_custom_command(OUTPUT ${ZD_APP_DATA_STAMP}
           -P ${ZD_MACOS_DIR}/CloneData.cmake
   COMMENT "Cloning the game Data into ZOMBI.app" VERBATIM)
 add_custom_target(zombi_data DEPENDS ${ZD_APP_DATA_STAMP})
+
+# The shader chain (HLSL to the .metallib files in Contents/Resources/shaders): the two functions that engine/shaders/
+# Shaders.cmake calls, and the check that its compilers are installed
+include(${ZD_MACOS_DIR}/MetalShaders.cmake)

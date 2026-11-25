@@ -4,7 +4,7 @@
 // 0x100, the first-person arms: the viewport's MaxZ below 1, 0x5A5B80) still reads back at its
 // true depth. The engine reads the depth buffer instead (include/ReadGBuffer.h); when a frame drew
 // such a draw, this pass writes a copy of the depth with the range undone (the draw's 1 - MaxZ is
-// in the normal target's w, rabbids/basic.metal), which the readers take in its place
+// in the normal target's w, rabbids/basic.hlsl), which the readers take in its place
 // (Render/Metal/VisualItems.mm). Other pixels are copied as they are.
 
 #include "system/system.h"

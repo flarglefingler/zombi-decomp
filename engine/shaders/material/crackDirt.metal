@@ -5,7 +5,7 @@
 #include "rabbids/basic.h"
 
 // ps_CrackDirt_GBufferMonoPass: a decal blended into the G-buffer after the opaque draws
-// (tech_CrackDirt_GM; its vs_GM_CrackDirt is rabbids/basic.metal's GM_vs_Main, which computes
+// (tech_CrackDirt_GM; its vs_GM_CrackDirt is rabbids/basic.hlsl's GM_vs_Main, which computes
 // the decal's z fade). It leaves the precomputed lighting alone, so it takes the lighting of the
 // surface under it. Which targets it writes and how it blends are pipeline state (see the
 // renderer): alpha blend, additive, or multiply for UNBIAS_ALBEDO.

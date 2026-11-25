@@ -32,7 +32,7 @@ constexpr size_t kMaxPooledBytes = 96u << 20;
 constexpr u8 kCullNone = 0;
 constexpr u8 kCullBackFaces = 1;
 
-// The slots of a draw (shaders/rabbids/basic.metal): the uniforms are at buffer 2 of both stages, the textures and
+// The slots of a draw (shaders/rabbids/basic.hlsl): the uniforms are at buffer 2 of both stages, the textures and
 // the diffuse's sampler are fragment slots
 constexpr NSUInteger kDrawUniformsSlot = 2;
 constexpr NSUInteger kDiffuseTextureSlot = 0;
@@ -258,7 +258,7 @@ void Renderer::Impl::drawItem(id<MTLRenderCommandEncoder> encoder, const DrawIte
             }
 
             // An RNM lightmap's weights come from the material's normal map whether the lighting normal uses it or not
-            // (precompLighting.fxh USE_RNM; shaders/rabbids/basic.metal basicPrecomp): its mode travels in lmOffset.w
+            // (precompLighting.fxh USE_RNM; shaders/rabbids/basic.hlsl basicPrecomp): its mode travels in lmOffset.w
             if (uniforms.lmScale[3] > kRnmLightmapMarker) uniforms.lmOffset[3] = float(material.features[3]);
 
             // deviations.md #2: the PC G-buffer ignores normal maps; its forward pass doesn't

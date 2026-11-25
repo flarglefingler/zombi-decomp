@@ -6,7 +6,7 @@
 //     shadow buffer (0x4B3F30) and the pass that makes the screen's shadow mask (0x4AFB60).
 // Was: shadows.mm, sun.mm.
 // Specified by docs/gameplay/weather.md 6 (the thunder sun); the shaders are lighting/shadowMap.metal,
-// lighting/deferredLight.metal and lighting/shadowFiltering.metal.
+// lighting/deferredLight.hlsl and lighting/shadowFiltering.metal.
 
 #include <algorithm>
 #include <cmath>
@@ -598,7 +598,7 @@ void Renderer::Impl::renderShadowMaps(id<MTLCommandBuffer> commandBuffer, FrameS
 // The view's sun: the type-9 light (pt_Sun) 0x4AEF60 draws when it's the one the view took as it
 // collected its lights (0x505A40), its shadow cascades (0x49DA40) drawn into the sun shadow buffer
 // (0x4B3F30 -> 0x4B3A90 -> 0x4B4570), and its screen shadow mask (0x4B0330 -> 0x4AFB60 -> 0x4B5550).
-// The lighting adds it per pixel (lighting/deferredLight.metal sunLight). The one shipped sun that
+// The lighting adds it per pixel (lighting/deferredLight.hlsl sunLight). The one shipped sun that
 // renders is Front Gates' SUN_Thunder, which the thunder script shows and drives through a strike
 // (docs/gameplay/weather.md 6).
 

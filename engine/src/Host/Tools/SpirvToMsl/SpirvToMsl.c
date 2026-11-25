@@ -1,9 +1,10 @@
-// The cross-compile step of the HLSL spike (docs/after-finishing/shader-rewrite.md): SPIR-V in, Metal Shading
-// Language out, through SPIRV-Cross's C API. The command line of `spirv-cross` cannot do the two things the
-// shaders need: mark the clip-space position as invariant (the game's ISOLATE) and bake a sampler's state into the
-// shader as a `constexpr sampler` (the Metal shaders' inline samplers). Everything else it does is the CLI's.
+// zd_spirv_to_msl, the cross-compile step of the shader build on macOS (docs/engine.md, Shaders;
+// docs/after-finishing/shader-rewrite.md): SPIR-V in, Metal Shading Language out, through SPIRV-Cross's C API.
+// The command line of `spirv-cross` cannot do the two things the shaders need: mark the clip-space position as
+// invariant (the game's ISOLATE) and bake a sampler's state into the shader as a `constexpr sampler` (the Metal
+// shaders' inline samplers). Everything else it does is the CLI's.
 //
-//   spirv_to_msl in.spv out.metal [--framebuffer-fetch] [--samplers file.hlsl]... [--by-name]
+//   zd_spirv_to_msl in.spv out.metal [--framebuffer-fetch] [--samplers file.hlsl]... [--by-name]
 //
 // A sampler line in the HLSL source is the one place a sampler's state is written:
 //   //zd:sampler s4 filter=linear mip=nearest address=clamp_to_edge
@@ -15,13 +16,13 @@
 #include <string.h>
 
 static void fail(const char* what) {
-    fprintf(stderr, "spirv_to_msl: %s\n", what);
+    fprintf(stderr, "zd_spirv_to_msl: %s\n", what);
     exit(1);
 }
 
 static void onError(void* user, const char* message) {
     (void)user;
-    fprintf(stderr, "spirv_to_msl: %s\n", message);
+    fprintf(stderr, "zd_spirv_to_msl: %s\n", message);
 }
 
 enum { kSamplerSet = 2 };  // the descriptor set the HLSL puts its samplers in (register(sN, space2))
@@ -44,9 +45,12 @@ static void samplerFromLine(spvc_compiler compiler, const char* line) {
     if (mip && !strncmp(mip + 4, "none", 4)) sampler.mip_filter = SPVC_MSL_SAMPLER_MIP_FILTER_NONE;
     if (address) {
         spvc_msl_sampler_address a = SPVC_MSL_SAMPLER_ADDRESS_CLAMP_TO_EDGE;
-        if (!strncmp(address + 8, "clamp_to_zero", 13)) a = SPVC_MSL_SAMPLER_ADDRESS_CLAMP_TO_ZERO;
-        else if (!strncmp(address + 8, "repeat", 6)) a = SPVC_MSL_SAMPLER_ADDRESS_REPEAT;
-        else if (!strncmp(address + 8, "mirrored_repeat", 15)) a = SPVC_MSL_SAMPLER_ADDRESS_MIRRORED_REPEAT;
+        if (!strncmp(address + 8, "clamp_to_zero", 13))
+            a = SPVC_MSL_SAMPLER_ADDRESS_CLAMP_TO_ZERO;
+        else if (!strncmp(address + 8, "repeat", 6))
+            a = SPVC_MSL_SAMPLER_ADDRESS_REPEAT;
+        else if (!strncmp(address + 8, "mirrored_repeat", 15))
+            a = SPVC_MSL_SAMPLER_ADDRESS_MIRRORED_REPEAT;
         sampler.s_address = sampler.t_address = sampler.r_address = a;
     }
     if (spvc_compiler_msl_remap_constexpr_sampler_by_binding(compiler, kSamplerSet, binding, &sampler) != SPVC_SUCCESS)
@@ -79,17 +83,20 @@ static void stripInterfacePrefixes(spvc_compiler compiler) {
 }
 
 int main(int argc, char** argv) {
-    if (argc < 3) fail("usage: spirv_to_msl in.spv out.metal [--framebuffer-fetch] [--samplers file.hlsl]");
+    if (argc < 3) fail("usage: zd_spirv_to_msl in.spv out.metal [--framebuffer-fetch] [--samplers file.hlsl]");
     const char* samplers[16];  // the HLSL files whose //zd:sampler lines apply
     int samplerFiles = 0;
     int fetch = 0;
     int byName = 0;  // the stage interface is matched by the members' names, like the Metal shaders that stay Metal
     for (int i = 3; i < argc; i++) {
-        if (!strcmp(argv[i], "--framebuffer-fetch")) fetch = 1;
-        else if (!strcmp(argv[i], "--by-name")) byName = 1;
+        if (!strcmp(argv[i], "--framebuffer-fetch"))
+            fetch = 1;
+        else if (!strcmp(argv[i], "--by-name"))
+            byName = 1;
         else if (!strcmp(argv[i], "--samplers") && i + 1 < argc && samplerFiles < 16)
             samplers[samplerFiles++] = argv[++i];
-        else fail("unknown option");
+        else
+            fail("unknown option");
     }
     FILE* in = fopen(argv[1], "rb");
     if (!in) fail("cannot read the SPIR-V");
@@ -112,7 +119,7 @@ int main(int argc, char** argv) {
         fail("compiler");
 
     // The shader's bindings are the Metal slots: buffer(N) = register bN/tN/uN of space 0, texture(N) = space 1,
-    // sampler(N) = space 2 (shaders/hlsl/README.md)
+    // sampler(N) = space 2 (shaders/system/system.hlsli)
     spvc_compiler_create_compiler_options(compiler, &options);
     spvc_compiler_options_set_uint(options, SPVC_COMPILER_OPTION_MSL_VERSION, SPVC_MAKE_MSL_VERSION(2, 3, 0));
     spvc_compiler_options_set_bool(options, SPVC_COMPILER_OPTION_MSL_ENABLE_DECORATION_BINDING, SPVC_TRUE);

@@ -5,7 +5,7 @@
 // sections, scaled over its cone (0x5063D0). Each slice adds its colour where the shadow map
 // lets the light through, screen-blended into a quarter-size target (0x4C8510); the target is
 // blurred (0x4C80D0) and screen-blended onto the scene after the transparent draws (0x4C7FA0,
-// core/utils.metal ps_MulConst_Shaft).
+// core/utils.hlsl ps_MulConst_Shaft).
 
 #include "include/CommonReg.h"
 
@@ -95,7 +95,7 @@ fragment float4 ps_Main_Shaft(ShaftOut in [[stage_in]],
 
 // ps_Main_ShaftBlur (tech_ShaftBlur, 0x4C80D0): the mean of 3 taps at 0 and +-1.5 texels,
 // horizontally then vertically. The vertical pass steps 1.5 / width, not 1.5 / height
-// (known-bugs.md #17). Its vs_Main_ShaftBlur is core/utils.metal's vs_Copy.
+// (known-bugs.md #17). Its vs_Main_ShaftBlur is core/utils.hlsl's vs_Copy.
 fragment float4 ps_Main_ShaftBlur(QuadOut in [[stage_in]],
                                   constant float2& step [[buffer(0)]],
                                   texture2d<float> shaft [[texture(0)]],

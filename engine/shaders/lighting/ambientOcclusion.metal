@@ -1,7 +1,7 @@
 // lighting/ambientOcclusion.fx: the screen-space AO's compute passes (0x51A6B0). ZOMBI never
 // draws them: 0x4AEF60 skips 0x51A6B0 for the "Rabbids" project (0x4AF1E9), which the PC runs
 // as (0x45B8EF, default.cfg's ProjectID). The host draws them only for ZD_AO_LYNGAME, as the
-// engine's other project would. The apply (tech_AmbientApply) is lighting/deferredLight.metal's
+// engine's other project would. The apply (tech_AmbientApply) is lighting/deferredLight.hlsl's
 // ambientApply, which ZOMBI does run when the settings' switch is on.
 #include "include/ReadGBuffer.h"
 

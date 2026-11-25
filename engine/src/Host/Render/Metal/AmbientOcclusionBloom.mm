@@ -210,7 +210,7 @@ void Renderer::Impl::encodeLdrBloomComposite(id<MTLCommandBuffer> commandBuffer,
 
 // The screen-space AO's compute passes (0x4AEF60 -> 0x51A6B0) into RenderTargetID_AOResult. ZOMBI
 // never runs them (the "Rabbids" project's gate, 0x4AF1E9; renderer.mm): the host draws them only
-// for ZD_AO_LYNGAME. The apply (0x51A570) is in the lighting pass (deferredLight.metal).
+// for ZD_AO_LYNGAME. The apply (0x51A570) is in the lighting pass (deferredLight.hlsl).
 void Renderer::Impl::encodeAmbientOcclusion(id<MTLCommandBuffer> commandBuffer, const Camera& camera,
                                             const FrameUniforms& frameUniforms, u32 width, u32 height) {
     if (!aoPositionPass || !aoComputePass || !aoComputeAddPass || !aoBlurPass) return;

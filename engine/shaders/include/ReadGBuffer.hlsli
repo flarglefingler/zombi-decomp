@@ -2,7 +2,7 @@
 #ifndef ZD_READ_GBUFFER_HLSLI
 #define ZD_READ_GBUFFER_HLSLI
 
-#include "CommonReg.hlsli"
+#include "include/CommonReg.hlsli"
 
 static const float kBiasAlbedoFactor = 2.0;  // BIAS_ALBEDO_FACTOR: the G-buffer holds albedo / 2
 static const float kSpecPowerScale = 100.0;  // the light params hold specular power / 100

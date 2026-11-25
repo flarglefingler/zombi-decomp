@@ -2,7 +2,7 @@
 
 Original: none. `Host` is what stands in for the exe's Windows and Direct3D layer, plus our own programs; the platform layer is the part of it that talks to the operating system: the window and its frame loop, the keyboard, the mouse and the pads, the audio output, the folder picker, and where the app and the user's files live.
 Namespace: `Host::Platform`      Folder before: host/platform
-Holds: `Platform.h` (the interface, one header: the folders `executableDir`, `resourcesDir`, `bundleParentDir`, `userDataDir` and `logDir` are in `MacOS/Folders.cpp`); `Sdl3.cmake` (SDL3, fetched at a pinned release); `MacOS.cmake` (the macOS sources, frameworks and bundle: the one per-OS build file); the folders `Sdl/` (`SdlInput`: SDL3's keys, pads and mouse diagnostics, portable) and `MacOS/` (the macOS side).
+Holds: `Platform.h` (the interface, one header: the folders `executableDir`, `resourcesDir`, `bundleParentDir`, `userDataDir` and `logDir` are in `MacOS/Folders.cpp`); `Sdl3.cmake` (SDL3, fetched at a pinned release); `MacOS.cmake` (the macOS sources, frameworks and bundle: the one per-OS build file; it includes `MacOS/MetalShaders.cmake`, the macOS shader chain); the folders `Sdl/` (`SdlInput`: SDL3's keys, pads and mouse diagnostics, portable) and `MacOS/` (the macOS side).
 Wave 6 of the facelift ([wave6-platform-layout.md](../../../../docs/after-finishing/wave6-platform-layout.md)): the portable code and each OS's code are in different folders, and `engine/CMakeLists.txt` names no framework.
 
 ## The layout
@@ -15,7 +15,8 @@ Host/
     Sdl/SdlInput.*      SDL3's keyboard to Windows virtual keys, the pads as XInput's four states, the mouse diagnostics: portable
     MacOS.cmake         every macOS source, framework and the .app bundle, included by `if(APPLE)`
     MacOS/              App.mm (the window and its frame loop into a CAMetalLayer), FolderDialog.mm, FatalBox.cpp (SDL3's message box), Audio.cpp (CoreAudio),
-                        FramePool.mm, WindowScale.mm, Folders.cpp, BenchStats.cpp, Info.plist.in, AppIcon.cmake, CloneData.cmake
+                        FramePool.mm, WindowScale.mm, Folders.cpp, BenchStats.cpp, Info.plist.in, AppIcon.cmake, CloneData.cmake,
+                        MetalShaders.cmake (the shader chain: HLSL to .metallib, see below)
   Overlay/MacOS/        TextRenderer.mm: the status overlay's glyphs through AppKit and CoreText, a Metal pipeline of its own
   Render/Metal/         the renderer's one backend (a GPU API's, not an OS's: it is listed in MacOS.cmake because Metal only exists there)
 ```
@@ -37,6 +38,7 @@ A folder `Platform/<OS>/` with the same file names where the job is the same, an
 | `inFramePool` | runs a body the way one window frame runs (a macOS autorelease pool; an OS without such a scope calls the body) | `MacOS/FramePool.mm` |
 | `windowBackingScale` | the live window's pixels per point (1 without a window) | `MacOS/WindowScale.mm` |
 | `Host::App::Bench::processStats`, `threadCpu`, `startAllocCounting`, ... (`App/Bench.h`) | the benchmark's process measurements (CPU time, instructions, memory, malloc counts); optional: a port may give empty answers | `MacOS/BenchStats.cpp` |
+| `zd_platform_shader_library`, `zd_platform_metal_source_library` (CMake functions, called by `engine/shaders/Shaders.cmake`) | how an HLSL library, and a hand-written Metal file until they are all HLSL, becomes the shader library the renderer of that OS loads: macOS runs glslang, `zd_spirv_to_msl`, `metal` and `metallib` and checks at configure that the compilers are installed; a Vulkan or Direct3D backend keeps the SPIR-V or runs DXC instead ([shader-rewrite.md](../../../../docs/after-finishing/shader-rewrite.md) 3.4) | `MacOS/MetalShaders.cmake` |
 | `Host::Overlay::TextRenderer` (`Overlay/TextRenderer.h`) | the overlay's text over the finished frame: glyphs, a quad pipeline | `Overlay/MacOS/TextRenderer.mm` |
 
 The keyboard, the pads and the mouse come from SDL3 on every OS (`Sdl/SdlInput`), so a port reuses them as they are. `MacOS/App.mm` joins SDL's events and the Metal layer in one class (`Loop`); a port with another GPU API splits the SDL half (the events, the capture, the focus) from the half that presents.
@@ -45,7 +47,7 @@ The keyboard, the pads and the mouse come from SDL3 on every OS (`Sdl/SdlInput`)
 
 `Render/Renderer.h` is the interface the host calls; a backend is a folder beside `Render/Metal/` that defines `Host::Render::Renderer` with the same public functions. The header names no Metal type (the GPU objects cross it as `void*`: the device, `commandBuffer`, `pass`, the overlay's texture), but five things in it are Metal's and a second backend replaces them:
 
-- `Renderer(void* device, shaderDir)`: the device handle and a folder of one shader library per `shaders/<dir>/<name>.metal` (the shaders are Metal Shading Language; the HLSL port is wave 9).
+- `Renderer(void* device, shaderDir)`: the device handle and a folder of one shader library per `shaders/<dir>/<name>` (`.metallib`, built from the HLSL, or until the move is done from a `.metal`: [shader-rewrite.md](../../../../docs/after-finishing/shader-rewrite.md)).
 - `kColorFormat = 80` and `kDepthFormat = 252` are `MTLPixelFormat` values (`BGRA8Unorm`, `Depth32Float`) written as numbers: the backend gives its own.
 - `encode(commandBuffer, pass, ...)`, `captureOutput`, `submitOffscreenFrame` take and make Metal's command buffer and render pass descriptor; the window's `AppHandler::render` hands them through.
 - `setOverlay` and `setDebugOverlay` call back with `(void* commandBuffer, void* texture, width, height)`: `Overlay/MacOS/TextRenderer.mm` draws into a Metal texture, so a port needs a text renderer for its API.

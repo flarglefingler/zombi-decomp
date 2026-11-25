@@ -1,14 +1,14 @@
-// After include/Shadows.h (Shadows.fxh): the spot lights' shadows in the lighting pass. The spike carries the spot half
+// After include/Shadows.h (Shadows.fxh): the spot lights' shadows in the lighting pass. This file carries the spot half
 // only; the sun's cascades (SunShadowConsts, sunShadow) stay in include/Shadows.h until lighting/shadowFiltering moves.
 #ifndef ZD_SHADOWS_HLSLI
 #define ZD_SHADOWS_HLSLI
 
-#include "CommonReg.hlsli"
-#include "ShadowsHelper.hlsli"
+#include "include/CommonReg.hlsli"
+#include "include/ShadowsHelper.hlsli"
 
 static const uint kMaxSpotMasks = 8;  // projected textures of shadowed spots a frame (USE_SHADOW_MASK, samp_ShadowMask)
 
-Texture2D<float4> spotMasks[kMaxSpotMasks] : register(t18, space1);
+Texture2D<float4> spotMasks[kMaxSpotMasks] : ZD_TEXTURE(18);
 
 // The in-shader spot shadow (USE_SHADOW_FORWARD, f4_ComputeLightAmount with f_ShadowFilteringMediumDB): four
 // hardware-compared bilinear taps on a 2x2 texel grid shifted by f_ComputeJitteringLow, averaged. The Metal header

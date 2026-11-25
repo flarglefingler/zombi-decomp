@@ -178,7 +178,7 @@ constexpr MTLPixelFormat kStencilFormat = MTLPixelFormatStencil8;
 
 constexpr u32 kShadowSize = 1024;
 
-// shaders/lighting/deferredLight.metal: the environment lights drawn per frame (0x4B1980)
+// shaders/lighting/deferredLight.hlsl: the environment lights drawn per frame (0x4B1980)
 constexpr u32 kMaxEnvMaps = 10;
 
 constexpr u32 kEnvCaptureSize = 128;  // RenderTargetID_EnvLight's first level (0x4B2C90)

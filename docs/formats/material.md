@@ -85,7 +85,7 @@ The shader-key builder (`0x4FFDC0`) turns these into defines and `PS_MatConst`:
 
 The normal map in slot 1 sets `USE_BUMP_TEXTURE`, plus `USE_NORMALMAP_BC5` for BC5 maps. Slot 2 sets `USE_UV1_PARAMS`.
 
-**Forward pass** (transparency `+0x58` = 1..4, `tech_Forward`, `FW_vs_Main` / `FW_ps_Main`; the engine's of the same names in `rabbids/basic.metal`). The transparency picks the blend state like a SplashRabbids blend mode: 1..4 → `0x25..0x28` (table below). With `DO_DIFFUSE_LIGHTING` or `DO_SPECULAR_LIGHTING` the draw is lit:
+**Forward pass** (transparency `+0x58` = 1..4, `tech_Forward`, `FW_vs_Main` / `FW_ps_Main`; the engine's of the same names in `rabbids/basic.hlsl`). The transparency picks the blend state like a SplashRabbids blend mode: 1..4 → `0x25..0x28` (table below). With `DO_DIFFUSE_LIGHTING` or `DO_SPECULAR_LIGHTING` the draw is lit:
 - the vertex shader sums up to 3 omni and 6 spot lights (`ComputeAccumulateLighting`, half-Lambert, the same as SplashRabbids) into a colour and a weighted direction, and computes the box environment attenuation (× `MAX_RGB10A2_RANGE`) when `BOX_ENV0/1` are on;
 - the pixel shader uses the normal map (`GetWorldSpaceNormal` on the interpolated tangent frame; the PC's G-buffer bug doesn't apply here), and computes `colour = albedo × (precomputed lighting + N·L × vertex light) + cube(R, _ENC.b × 4) × env attenuation × _ENC.r × f4_RimParams.w + _ENC.r × pow(saturate(L·R), _ENC.g × 100) × vertex light`, plus the rim with `USE_RIM`, then fog and `PackColor`.
 

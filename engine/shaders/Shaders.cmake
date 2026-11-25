@@ -1,0 +1,70 @@
+# The shaders (docs/engine.md, Shaders; the plan is docs/after-finishing/shader-rewrite.md). Included by engine/CMakeLists.txt
+# after the operating system's file (src/Host/Platform/MacOS.cmake), which gives the two functions this file calls to build
+# a library on that platform: zd_platform_shader_library (HLSL) and zd_platform_metal_source_library (a .metal file).
+#
+# Like the game, which compiles each .fx on its own, each file is its own library, shaders/<dir>/<name>.metallib in
+# ZOMBI.app's Contents/Resources, so files can reuse entry-point names (GM_ps_Main, FW_vs_Main, ...). Two kinds of
+# source exist during the move from Metal to HLSL (shader-rewrite.md 3.5), and a library is one or the other, never both:
+#   <dir>/<name>.hlsl   an HLSL library, declared below with zd_shader_library (its headers are the .hlsli files)
+#   <dir>/<name>.metal  a hand-written Metal library (its headers are the .h files): every .metal file is built as found
+# The .metal of a library is deleted in the step that adds its .hlsl.
+set(ZD_SHADER_DIR ${CMAKE_SOURCE_DIR}/shaders)
+file(GLOB_RECURSE ZD_SHADER_HLSL_SOURCES CONFIGURE_DEPENDS ${ZD_SHADER_DIR}/*.hlsl)
+file(GLOB_RECURSE ZD_SHADER_HLSL_HEADERS CONFIGURE_DEPENDS ${ZD_SHADER_DIR}/*.hlsli)
+file(GLOB_RECURSE ZD_SHADER_METAL_SOURCES CONFIGURE_DEPENDS ${ZD_SHADER_DIR}/*.metal)
+file(GLOB_RECURSE ZD_SHADER_METAL_HEADERS CONFIGURE_DEPENDS ${ZD_SHADER_DIR}/*.h)
+
+if(NOT COMMAND zd_platform_shader_library)
+  message(FATAL_ERROR "No shader chain for this platform: its file under src/Host/Platform has to define "
+          "zd_platform_shader_library and zd_platform_metal_source_library (src/Host/Platform/README.md)")
+endif()
+
+set_property(GLOBAL PROPERTY ZD_SHADER_LIBRARY_FILES)  # the .metallib of every library, for the zd_shaders target
+set_property(GLOBAL PROPERTY ZD_SHADER_LIBRARY_NAMES)
+# One row per HLSL library, "<name>|<function:stage[:flag...]>,...": what the shader manifest of wave 8d would be written
+# from (shader-rewrite.md 3.3: per library and entry point the hash of the source and the tool versions). Nothing reads it yet.
+set_property(GLOBAL PROPERTY ZD_SHADER_LIBRARY_TABLE)
+
+# zd_shader_library(<name> ENTRIES <function:stage[:flag...]>...)
+#   <name> is the path under shaders/ without the extension, as the renderer asks for it (fn("rabbids/basic", "GM_vs_Main"));
+#   an entry is the function's name and its stage (vert, frag or comp) and, after a further colon, the flags the chain knows
+#   (fetch: it reads the render target through a subpass input; byname: its stage interface is matched by member names with
+#   a Metal stage). Every entry point of a library is listed: they are what the library holds.
+function(zd_shader_library name)
+  cmake_parse_arguments(A "" "" "ENTRIES" ${ARGN})
+  set(source ${ZD_SHADER_DIR}/${name}.hlsl)
+  if(NOT EXISTS ${source})
+    message(FATAL_ERROR "zd_shader_library(${name}): ${source} does not exist")
+  endif()
+  if(EXISTS ${ZD_SHADER_DIR}/${name}.metal)
+    message(FATAL_ERROR "zd_shader_library(${name}): ${name}.metal exists too; a library has one source, delete the .metal")
+  endif()
+  zd_platform_shader_library(NAME ${name} SOURCE ${source} HEADERS ${ZD_SHADER_HLSL_HEADERS} ENTRIES ${A_ENTRIES})
+  list(JOIN A_ENTRIES "," entries)
+  set_property(GLOBAL APPEND PROPERTY ZD_SHADER_LIBRARY_NAMES ${name})
+  set_property(GLOBAL APPEND PROPERTY ZD_SHADER_LIBRARY_TABLE "${name}|${entries}")
+endfunction()
+
+# The HLSL libraries (the first six of the shader-rewrite plan; each of the later steps adds its own here)
+zd_shader_library(core/utils ENTRIES
+  vs_Copy:vert:byname ps_MulConst_Shaft:frag:fetch:byname vs_Main_QuadStencil:vert vs_Main_GeomStencil:vert
+  ps_Main_Null:frag)
+zd_shader_library(lighting/deferredLight ENTRIES ps_Main_Lighting2D:frag:byname)
+zd_shader_library(zd/lighting/lightCulling ENTRIES cs_cull_lights:comp)
+zd_shader_library(material/G0/basic_Rendering ENTRIES VS_FireBasicTex:vert VS_FireBasicTexUVGen:vert PS_FireBasicTex:frag)
+zd_shader_library(material/basicOpaque ENTRIES GM_vs_Main:vert GM_ps_Main:frag)
+zd_shader_library(rabbids/basic ENTRIES
+  GM_vs_Main:vert:byname GM_vs_Main_Skinning:vert:byname GM_ps_Main:frag:byname GM_ps_Main_AlphaTest:frag:byname
+  FW_vs_Main:vert FW_vs_Main_Skinning:vert FW_ps_Main:frag)
+
+# The Metal libraries not yet moved
+foreach(source ${ZD_SHADER_METAL_SOURCES})
+  file(RELATIVE_PATH name ${ZD_SHADER_DIR} ${source})
+  string(REGEX REPLACE "\\.metal$" "" name ${name})
+  zd_platform_metal_source_library(NAME ${name} SOURCE ${source} HEADERS ${ZD_SHADER_METAL_HEADERS})
+endforeach()
+
+get_property(zdShaderLibraries GLOBAL PROPERTY ZD_SHADER_LIBRARY_FILES)
+add_custom_target(zd_shaders ALL DEPENDS ${zdShaderLibraries}
+  SOURCES ${ZD_SHADER_HLSL_SOURCES} ${ZD_SHADER_HLSL_HEADERS} ${ZD_SHADER_METAL_SOURCES} ${ZD_SHADER_METAL_HEADERS})
+add_dependencies(ZOMBI zd_shaders)
