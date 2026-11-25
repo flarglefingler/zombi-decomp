@@ -73,6 +73,8 @@ Ordered by what a player can notice first, then by size. For every item the exe,
 
 ### M002. The Nursery fall cinematic shows none of its planks and plaster pieces
 
+- **Status:** **Traced 2026-11-24, blocked on retail check 9.6 (e)** (commit 508ddc7b6): the type-22 stocks are on the player and the cue-1 script tracks destroy the props; nothing in the event shows them.
+
 - **Missing:** The cinematic `CineEVT_RTC_BrKLnNur_A_M01_FallInNursery` binds 25 planks and 15 plasters and moves them with position, rotation and scale tracks; the engine draws none of them after the event takes them in. The route the exe uses to show them (a type-22 trigger stock on three bound objects, the event binding, or neither) is untraced.
 - **What a player could notice:** A visible cinematic prop set is missing in the Nursery's floor fall.
 - **Where it is said:** rows OT-1213 (`a-rendering.md:98`); first row says: "What shows the Nursery fall cinematic's props in the exe: `CineEVT_RTC_BrKLnNur_A_M01_FallInNursery` binds 25 planks and 15 plasters, moves them with ..."; `tools/check_nursery_plaster.py:2` ("plaster")
@@ -89,6 +91,8 @@ Ordered by what a player can notice first, then by size. For every item the exe,
 
 ### M004. The crosshair frames for a hostile target
 
+- **Status:** **Done 2026-11-24** (commit b107e24f9, regress `crosshair_hostile`).
+
 - **Missing:** The crosshair's frames for a target under the ray (weapon vt+0x140 -> `0x10052C60`, the HUD crosshair's vt+0x1C call) are not mirrored.
 - **What a player could notice:** Visible on the HUD: the crosshair does not change when it is on an enemy.
 - **Where it is said:** rows OT-0356 (`a-enemies-combat.md:22`); first row says: "Crosshair frames for a hostile target (the GamePad aim application / entity under the crosshair ray, weapon vt+0x140 -> 0x10052C60) not mirrored"; `engine/src/Rabbids/Weapons/Weapon_Entity/WeaponEntityHolder.cpp:158` ("still unmirrored")
@@ -96,6 +100,8 @@ Ordered by what a player can notice first, then by size. For every item the exe,
 - **Size:** S
 
 ### M005. The virucide extraction's ray from inside a body, and its approach
+
+- **Status:** **Done 2026-11-24** (commit 42f8d8cc1, regress `motion_ray_exits`; `motion_ragdoll_zcmd` and `motion_zombie_bones` change on purpose).
 
 - **Missing:** The extraction's ray against a body (`physics::Interface` vt+0x80 with flag 0x2 on an entity, mask 0x20000, exe `0x72E2F0` -> `0x87E910`) is not transcribed, so it never hits from inside or reports the exit; the extraction's direct teleport also does not use the host's shared reach sweeps.
 - **What a player could notice:** Reachable: every skeleton extraction period asks for it; a hit from inside a body is missed.
@@ -249,6 +255,8 @@ Ordered by what a player can notice first, then by size. For every item the exe,
 
 ### M024. Player: the run roll, the outfit swap, one-frame input order, cinematic cameras
 
+- **Status:** **Looked at 2026-11-24, not done** (commit 50a50921f): the leftovers are at or below 1e-7, or need the full-suite round, or code the Ghidra database lacks.
+
 - **Missing:** The first-person IK run roll's set arithmetic (`SKL_OwnerRotationSet`, `0x10078E90`) and the later pitch set's order (`0x10079530`); a new copy's outfit from the save's shape (`0x1026D7E0`, `0x1026E7C0`, `0x1027B0D0`) with the rain channels; the GamePad applications testing bindings live before the objects (`0x10001A80`); the four cinematic-camera callers besides the two mirrored setters (`0x102E07D0` / `0x102E0890`).
 - **What a player could notice:** Visible, subtle: the first-person view while running; an outfit after a swap; a one-frame input difference.
 - **Where it is said:** rows OT-0237 (`a-player-ui.md:25`), OT-0254 (`a-player-ui.md:32`), OT-0290 (`a-player-ui.md:37`), OT-0304 (`a-player-ui.md:39`); first row says: "First-person IK: the run roll's set arithmetic: the DLL sets Spine2's rotation into the skeleton (SKL_OwnerRotationSet, 0x10078E90) and reads ..."; `docs/player.md:511` ("The look (`0x100EFA70`")
@@ -257,6 +265,8 @@ Ordered by what a player can notice first, then by size. For every item the exe,
 
 ### M025. What flips the on-screen glyphs between keyboard and pad
 
+- **Status:** **Traced again 2026-11-24, blocked on retail check 3.21** (commit a36a504a9): nothing in the exe reads which device was used last.
+
 - **Missing:** The traced rule (`0x101990B0`) is a registered pad whose in-use flag (`DAT_00DF7FD0`) is set; what sets the flag in retail (a stick, a button, a mouse move) is not traced, so ours is a guess.
 - **What a player could notice:** Visible: "Press E" against the pad's button picture while both are connected.
 - **Where it is said:** rows OT-1218 (`a-player-ui.md:50`); first row says: "What makes the retail game draw the keyboard's keys with a pad connected, and the pad's buttons once the pad is used. The traced rule (`0x101990B0`) ..."; `docs/deviations.md:292` ("| T356 |")
@@ -264,6 +274,8 @@ Ordered by what a player can notice first, then by size. For every item the exe,
 - **Size:** S
 
 ### M026. Zombie and weapon leftovers
+
+- **Status:** **Partly 2026-11-24** (commit 50a50921f): OT-1226's water byte has no reader and the holster exit is a single-player no-op; the other rows are untouched.
 
 - **Missing:** Some parameter-10 transitions and class-field branches of the puppet (m_Type, bZombie, Wii U head scales); the weapon's viewport masks (vt+0xA0); where the engine calls the weapon's machine build (vt+0xC, `0x100514A0`); the weapon puppet's movement step (`0x102751C0`); the crosshair's stick from the input map's device; projectile sound kits and visuals (vt+0x64, 0x74, 0x84); the actors' may-think gate (`0x10288E70`); the order of a zombie's water ray against its footsteps; the grab counter's separate input; the voice-kit rank of each zombie sound; the weapon puppet's water test, upgrade visuals and holster exit (`0x10273F90`, `0x10053D30`).
 - **What a player could notice:** Mostly order or presentation only; none known to be visible, the water test and holster exit possibly.
@@ -345,6 +357,8 @@ Ordered by what a player can notice first, then by size. For every item the exe,
 
 ### M036. The C4 charge's ghost is never destroyed when the state's worlds are dropped
 
+- **Status:** **Done 2026-11-24** (commit 1639b3b59, [I]: the maker rule covers the init walk; the exe deletes copies at the next load's WOR_Reinit).
+
 - **Missing:** `rabbids::C4_Wall::stateApply` makes the ghost once per load of a state with a C4 wall (the Supermarket's) and nothing destroys it: the destructor only releases the reference and `worldsDrop` drops copies made by the object applying at the time, not copies made in the init walk.
 - **What a player could notice:** A leak: 4 KB of heap and 0.14 to 0.38 MiB of GPU memory per Supermarket load.
 - **Where it is said:** rows OT-1210 (`a-flow-gpe.md:7`); first row says: "`rabbids::C4_Wall::stateApply` (`init`, `0x10183C90`) makes the charge's ghost (`GPE_C4_WithGhost.obj`, an `OBJ_Duplicate` of `m_C4Obj_Template`) ..."; `docs/performance_report.md:655` ("C4_Wall::stateApply")
@@ -352,6 +366,8 @@ Ordered by what a player can notice first, then by size. For every item the exe,
 - **Size:** S
 
 ### M037. The shelters' rugs, the flare's colour curves, the weather lists and the effect-runtime umbrella
+
+- **Status:** **Partly 2026-11-24** (commit 38949641b): OT-0121 done (the rugs are applied by `CineEVT_RTC_BuckFG_Shelter`, regress `shelter_rugs`), OT-0138 closed as unreachable (78 instances, no colour curve); OT-0139, OT-0135, OT-0096 and OT-0134 noted, not done.
 
 - **Missing:** `SFX_MaterialSetup` (the rugs, `0x1011ECE0`) is mirrored but no shipped run applies it: the sleep cinematics' event tracks that would are not traced; `GFX_LightAnim`'s colour curves; the weather's list materialisation and third-person rain FX; the order of a zombie's CharacterVFX draws; the EFF type-2 line's vertex variant (`0x52F0B0`); the umbrella row for the effect runtime (kit-template representation, prewarm timing, projector command timing).
 - **What a player could notice:** Visible only in a shelter sleep (the rug) and in rare effects; the rest unknown.
