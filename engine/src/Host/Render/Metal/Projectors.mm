@@ -314,7 +314,7 @@ void Renderer::Impl::drawProjector(id<MTLRenderCommandEncoder> encoder, const Dr
     if (item.palette) {
         [encoder setVertexBuffer:item.mesh->blend
                           offset:0
-                         atIndex:kSkinBlendSlot];  // include/OpGeom.h kSkinBlendBuffer
+                         atIndex:kSkinBlendSlot];  // include/OpGeom.hlsli kSkinBlendBuffer
         [encoder setVertexBuffer:item.palette offset:0 atIndex:kSkinPaletteSlot];  // kSkinPaletteBuffer
     }
 

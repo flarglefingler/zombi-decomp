@@ -1,6 +1,6 @@
 #!/bin/bash
 # Format the C++ and Objective-C++ sources with clang-format and the repository's .clang-format (docs/conventions.md,
-# section 7). The shaders under engine/shaders are not formatted: clang-format does not know Metal.
+# section 7). The shaders under engine/shaders are not formatted: clang-format does not know HLSL.
 #
 #   tools/format.sh                 format the files that differ from HEAD (changed, staged or new), in place
 #   tools/format.sh --all           format every source under engine/src, in place

@@ -107,7 +107,7 @@ struct DebugSettings {
 
 class Renderer {
 public:
-    // device: id<MTLDevice>. shaderDir: the folder holding the shader libraries, one per shaders/<dir>/<name>.metal
+    // device: id<MTLDevice>. shaderDir: the folder holding the shader libraries, one per shaders/<dir>/<name>.hlsl
     // (built with the engine).
     Renderer(void* device, const std::string& shaderDir);
     ~Renderer();

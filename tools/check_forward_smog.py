@@ -10,7 +10,7 @@ checks, on the compiled bytecode:
     c210.y and the lerp towards c211, in that order;
   * the twin has none of it;
   * both run (a small interpreter of the plain float subset, `zombi.shadercache.Interpreter`) on random pixels, the
-    smog variant's colour is the twin's with the smog applied as `rabbids/smog.h`'s `applySmog` computes it
+    smog variant's colour is the twin's with the smog applied as `rabbids/smog.hlsli`'s `applySmog` computes it
     (reproduced here in float32): the combine function the Metal shaders use gives the compiled shader's result.
 
 ProjectorMaterial's four USE_SMOG variants are the very bytes of their twins (the shader has no smog code), and the
@@ -41,7 +41,7 @@ PACK = np.float32(0.25)  # PackColor: the RGB10A2 target holds a quarter of the 
 
 
 def smog_reference(color, smog_color, z, smog_texel, density, power):
-    """rabbids/smog.h applySmog (and ComputeInvSmogAmount), in float32."""
+    """rabbids/smog.hlsli applySmog (and ComputeInvSmogAmount), in float32."""
     f32 = np.float32
     z_max, z_min, z_dist = f32(smog_texel[0]), f32(-smog_texel[1]), f32(smog_texel[3])
     z_min_max = z_max - z_min

@@ -27,7 +27,7 @@
 
 namespace Host::Render {
 
-// A skinned draw's vertex slots (include/OpGeom.h kSkinBlendBuffer, kSkinPaletteBuffer)
+// A skinned draw's vertex slots (include/OpGeom.hlsli kSkinBlendBuffer, kSkinPaletteBuffer)
 constexpr NSUInteger kSkinBlendSlot = 5;
 constexpr NSUInteger kSkinPaletteSlot = 6;
 constexpr u32 kSkinVertexSlots = (1u << kSkinBlendSlot) | (1u << kSkinPaletteSlot);

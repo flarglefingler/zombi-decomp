@@ -1,4 +1,4 @@
-// After postprocess/postprocess.h (postprocess.fxh): the constants the post chain's full-screen passes share.
+// After postprocess/postprocess.fxh: the constants the post chain's full-screen passes share.
 #ifndef ZD_POSTPROCESS_HLSLI
 #define ZD_POSTPROCESS_HLSLI
 

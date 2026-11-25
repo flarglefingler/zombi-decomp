@@ -3,6 +3,7 @@
 
 #include "include/CommonReg.hlsli"
 #include "lighting/lensFlare.hlsli"
+#include "zd/core/select.hlsli"
 
 // Lens flares (drawn by 0xC13C60 into a half-size A8R8G8B8 buffer, which clamps each element's
 // colour and alpha to 0..1 before the blend). One quad per flare element (lighting/lensFlare.hlsli).
@@ -55,7 +56,7 @@ FlareOut VS_Main(uint vid : SV_VertexID) {
     FlareOut result;
     result.position = float4(uv * 2.0 - 1.0, 0.0, 1.0);
     float2 t = q * 0.5 + 0.5;
-    result.uv = element.rotation.z > 0.0 ? float2(1.0 - t.x, t.y) : float2(t.x, 1.0 - t.y);
+    result.uv = scalarSelect(element.rotation.z > 0.0, float2(1.0 - t.x, t.y), float2(t.x, 1.0 - t.y));
     result.dirtUV = uv;  // screen position with y up, as the original samples it (so the image is flipped)
     result.visibility = visibilityBuffer[element.flare];
     // The original skips elements whose alpha with the visibility is under 1/255 (the CPU

@@ -658,7 +658,7 @@ TEXTS=(
   # last layer, the five classes' fields, and what binds them (OT-0144)
   "material_classes|check_material_classes.py"
   # forward draws read the smog buffer (OT-0131): the PC cache's USE_SMOG pixel shaders of basic.fx and SfxMat.fx against
-  # their twins and against rabbids/smog.h's applySmog
+  # their twins and against rabbids/smog.hlsli's applySmog
   "forward_smog|check_forward_smog.py"
   # CastShadowOnly (OT-1211): the nursery's invisible nurse parts in a spot light's shadow map, and in no colour pass
   "cast_shadow_only|check_cast_shadow_only.py"

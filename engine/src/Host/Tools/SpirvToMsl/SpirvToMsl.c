@@ -1,10 +1,10 @@
 // zd_spirv_to_msl, the cross-compile step of the shader build on macOS (docs/engine.md, Shaders;
 // docs/after-finishing/shader-rewrite.md): SPIR-V in, Metal Shading Language out, through SPIRV-Cross's C API.
-// The command line of `spirv-cross` cannot do the two things the shaders need: mark the clip-space position as
-// invariant (the game's ISOLATE) and bake a sampler's state into the shader as a `constexpr sampler` (the Metal
-// shaders' inline samplers). Everything else it does is the CLI's.
+// The command line of `spirv-cross` cannot do the three things the shaders need: mark the clip-space position as
+// invariant (the game's ISOLATE), bake a sampler's state into the shader as a `constexpr sampler` (HLSL has no inline
+// sampler) and write `pow` as `pow`. Everything else it does is the CLI's.
 //
-//   zd_spirv_to_msl in.spv out.metal [--framebuffer-fetch] [--samplers file.hlsl]... [--by-name] [--no-invariant]
+//   zd_spirv_to_msl in.spv out.metal [--framebuffer-fetch] [--samplers file.hlsl]... [--no-invariant]
 //
 // A sampler line in the HLSL source is the one place a sampler's state is written:
 //   //zd:sampler s4 filter=linear mip=nearest address=clamp_to_edge
@@ -57,43 +57,15 @@ static void samplerFromLine(spvc_compiler compiler, const char* line) {
         fail("could not bake the sampler");
 }
 
-// The stage interface of a by-name pipeline: the members' names are the variables' names, and glslang prefixes the ones
-// it makes from a struct parameter or return value (`@entryPointOutput.`, `input.`), which the Metal shader that stays
-// Metal does not have
-static void stripInterfacePrefixes(spvc_compiler compiler) {
-    static const char* const prefixes[] = {"@entryPointOutput.", "input."};
-    // Only the variables that cross between the stages: a vertex shader's outputs and a pixel shader's inputs (a pixel
-    // shader's colour outputs keep their names, which would clash with the inputs of the same name)
-    const SpvExecutionModel model = spvc_compiler_get_execution_model(compiler);
-    if (model != SpvExecutionModelVertex && model != SpvExecutionModelFragment) return;
-    spvc_resources resources;
-    const spvc_reflected_resource* list;
-    size_t count;
-    spvc_compiler_create_shader_resources(compiler, &resources);
-    spvc_resources_get_resource_list_for_type(
-        resources, model == SpvExecutionModelVertex ? SPVC_RESOURCE_TYPE_STAGE_OUTPUT : SPVC_RESOURCE_TYPE_STAGE_INPUT,
-        &list, &count);
-    for (size_t i = 0; i < count; i++) {
-        for (int p = 0; p < 2; p++) {
-            const size_t length = strlen(prefixes[p]);
-            if (!strncmp(list[i].name, prefixes[p], length))
-                spvc_compiler_set_name(compiler, list[i].id, list[i].name + length);
-        }
-    }
-}
-
 int main(int argc, char** argv) {
     if (argc < 3) fail("usage: zd_spirv_to_msl in.spv out.metal [--framebuffer-fetch] [--samplers file.hlsl]");
     const char* samplers[16];  // the HLSL files whose //zd:sampler lines apply
     int samplerFiles = 0;
     int fetch = 0;
-    int byName = 0;  // the stage interface is matched by the members' names, like the Metal shaders that stay Metal
     int noInvariant = 0;  // leave the clip-space position as it is: a vertex stage whose Metal original was not invariant
     for (int i = 3; i < argc; i++) {
         if (!strcmp(argv[i], "--framebuffer-fetch"))
             fetch = 1;
-        else if (!strcmp(argv[i], "--by-name"))
-            byName = 1;
         else if (!strcmp(argv[i], "--no-invariant"))
             noInvariant = 1;
         else if (!strcmp(argv[i], "--samplers") && i + 1 < argc && samplerFiles < 16)
@@ -146,8 +118,6 @@ int main(int argc, char** argv) {
         }
     }
 
-    if (byName) stripInterfacePrefixes(compiler);
-
     for (int i = 0; i < samplerFiles; i++) {
         FILE* source = fopen(samplers[i], "r");
         char line[512];
@@ -160,25 +130,21 @@ int main(int argc, char** argv) {
     if (spvc_compiler_compile(compiler, &text) != SPVC_SUCCESS) fail("compile");
     FILE* out = fopen(argv[2], "w");
     if (!out) fail("cannot write the MSL");
-    // SPIRV-Cross numbers the stage interface by location ([[user(locn0)]]); the Metal shaders of the same pipeline
-    // that are not converted yet match it by member name. Without the attribute Metal does the same here.
-    // SPIR-V's Pow also comes out as Metal's `powr`, which is undefined for a zero base and a zero exponent where Metal's
-    // `pow` (what the hand-written shaders call) gives 1: the specular term of a draw without a specular power went dark.
+    // SPIRV-Cross numbers the stage interface by location ([[user(locn0)]]), and a vertex stage and the pixel stage it
+    // feeds meet by that number, as they do in SPIR-V (the pixel stages of the full-screen passes declare the uv at
+    // location 0, which core/utils.hlsl's vs_Copy writes).
+    // SPIR-V's Pow comes out as Metal's `powr`, which is undefined for a zero base and a zero exponent where Metal's
+    // `pow` (what the hand-written shaders called) gives 1: the specular term of a draw without a specular power went dark.
     // The spelling is put back.
     for (const char* p = text; *p;) {
-        const char* user = byName ? strstr(p, " [[user(locn") : NULL;
         const char* power = strstr(p, "powr(");
-        if (power && (!user || power < user)) {
-            fwrite(p, 1, (size_t)(power - p), out);
-            fputs("pow(", out);
-            p = power + 5;
-        } else if (user) {
-            fwrite(p, 1, (size_t)(user - p), out);
-            p = strstr(user, ")]]") + 3;
-        } else {
+        if (!power) {
             fputs(p, out);
             break;
         }
+        fwrite(p, 1, (size_t)(power - p), out);
+        fputs("pow(", out);
+        p = power + 5;
     }
     fclose(out);
     spvc_context_destroy(context);

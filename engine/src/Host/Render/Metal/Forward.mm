@@ -457,7 +457,7 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> commandBuffer, const Fra
         state.fragmentTexture(sceneDepthRT, kSceneDepthTextureSlot);
 
         // samp_SmogBuffer (sampler 12, 0x4BE060): the smog volumes' buffer, read by the draws that keep USE_SMOG
-        // (rabbids/smog.h applySmog); a frame without smog binds a placeholder the shaders don't read
+        // (rabbids/smog.hlsli applySmog); a frame without smog binds a placeholder the shaders don't read
         state.fragmentTexture(frameUniforms.smog[2] > 0 ? smogRT : white, kSmogTextureSlot);
     };
 

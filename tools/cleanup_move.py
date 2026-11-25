@@ -53,7 +53,7 @@ import cleanup_common as cc  # noqa: E402
 import cleanup_names as nm  # noqa: E402
 
 INCLUDE_RX = re.compile(r'^(\s*#\s*include\s*")([^"\n]+)(")', re.M)
-TEXT_EXTS = (".md", ".py", ".sh", ".txt", ".csv", ".cmake", ".json", ".metal", ".yml", ".yaml", ".toml", ".plist", ".in")
+TEXT_EXTS = (".md", ".py", ".sh", ".txt", ".csv", ".cmake", ".json", ".hlsl", ".hlsli", ".yml", ".yaml", ".toml", ".plist", ".in")
 SKIP_PATH_REWRITE = ("docs/names.csv",)  # it records the old paths
 SKIP_PATH_PREFIXES = ("tools/cleanup_", "tools/test_cleanup", "tools/check_doc_paths", "tools/check_comment_preservation")  # their examples
 

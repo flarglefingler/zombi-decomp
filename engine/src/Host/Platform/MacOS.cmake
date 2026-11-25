@@ -51,7 +51,8 @@ target_sources(zd_render PRIVATE ${ZD_METAL_SOURCES})
 target_link_libraries(zd_render PUBLIC "-framework Metal" "-framework CoreGraphics" "-framework ImageIO"
                       "-framework Foundation")
 
-# The overlay's text renderer: glyphs through AppKit and CoreText, drawn with a small Metal pipeline
+# The overlay's text renderer: glyphs through AppKit and CoreText, drawn with a small Metal pipeline (its shader library,
+# zd/overlay/text, is found in the app's Resources through zd_platform's resourcesDir)
 target_sources(zd_overlay PRIVATE ${CMAKE_SOURCE_DIR}/src/Host/Overlay/MacOS/TextRenderer.mm)
 target_link_libraries(zd_overlay PRIVATE "-framework AppKit" "-framework CoreText" "-framework Metal")
 

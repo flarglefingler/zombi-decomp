@@ -29,7 +29,7 @@ constexpr u32 kSkyConstRegisters = 16;
 // ProjUniforms::lights, ForwardLights::index): three uint4 in the shaders
 constexpr u32 kForwardLightIndexWords = 12;
 
-// Must match shaders/include/CommonReg.h.
+// Must match shaders/include/CommonReg.hlsli.
 struct FrameUniforms {
     f32 viewProj[16];
     f32 invViewProj[16];
@@ -77,7 +77,7 @@ struct FrameUniforms {
     f32 postExtra[4];
 };
 
-// Must match shaders/include/CommonReg.h (DrawUniforms)
+// Must match shaders/include/CommonReg.hlsli (DrawUniforms)
 struct DrawUniforms {
     f32 model[16];
     f32 modelViewProj[16];  // per view: Impl::worldViewProj
@@ -92,7 +92,7 @@ struct DrawUniforms {
     f32 instanceColor[4];
     f32 extraParam[4];
     f32 uvScale[4];
-    f32 materialUv[2][4];  // BasicOpaque mat_UV1, matching CommonReg.h
+    f32 materialUv[2][4];  // BasicOpaque mat_UV1, matching CommonReg.hlsli
     f32 decalDiffuse[4];
     f32 decalSpecular[4];
     f32 decalAlpha[4];
@@ -102,7 +102,7 @@ struct DrawUniforms {
     u32 forwardCounts[4];
 };
 
-// Must match shaders/include/CommonReg.h (GpuLight): one light of the frame's light list, which the deferred, forward
+// Must match shaders/include/CommonReg.hlsli (GpuLight): one light of the frame's light list, which the deferred, forward
 // and culling shaders read
 struct GpuLight {
     f32 position[4];

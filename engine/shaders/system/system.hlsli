@@ -1,4 +1,12 @@
-// After system/system.h (system.fxh): what every shader starts from (HLSL, docs/after-finishing/shader-rewrite.md).
+// After system/system.fxh: what every shader starts from.
+//
+// HLSL written by us after the game's HLSL (Shaders/ in the game folder), not translated or copied. The files follow the
+// game's: each <dir>/<name>.fx is <dir>/<name>.hlsl and each .fxh is a .hlsli, entry points keep the game's names, and each
+// .hlsl is its own library, as the game compiles each .fx on its own (docs/engine.md, Shaders;
+// docs/after-finishing/shader-rewrite.md). What has no counterpart in the game is under zd/.
+//
+// Units: the game stores lighting in RGB10A2 buffers divided by MAX_RGB10A2_RANGE (4); these
+// shaders keep real (unpacked) values in half-float targets instead.
 #ifndef ZD_SYSTEM_HLSLI
 #define ZD_SYSTEM_HLSLI
 
@@ -22,5 +30,8 @@
 #define SHADER_ATTACHMENT(n) register(t##n, space3)
 
 static const float3 kLumVector = float3(0.299, 0.587, 0.114);  // LUM_VECTOR
+
+// The full-screen triangle (what ComputePosUV2D gives a full-screen pass: position and UV; core/utils.fx vsout_Copy, and each
+// .fx's own quad output) is core/utils.hlsl's vs_Copy: the position and the uv at location 0.
 
 #endif

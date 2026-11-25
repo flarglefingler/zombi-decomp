@@ -54,7 +54,7 @@
 // zd_dump <Data dir> --skin <.vii, .lod or .geo> <.skn>
 // Prints a skinned mesh's skin (docs/formats/visual.md, Skinned meshes) and checks it in the
 // skeleton's bind pose: its vertices through the palette the draws take (K3D/Visual/Skin.h, with each
-// bone's bind matrix as its owner) and the vertex shader's blend (shaders/include/OpGeom.h), which
+// bone's bind matrix as its owner) and the vertex shader's blend (shaders/include/OpGeom.hlsli), which
 // must give the mesh's own positions back. Prints the largest difference.
 
 // What is here: the checks and listings of zd_dump that read the game's files through the archives, and its main.
@@ -155,7 +155,7 @@ constexpr size_t kMaxEntityLength = 10;  // an '&name;' longer than this is not 
 constexpr size_t kSourceQuoteOffset = 4;  // in a tag's body 'src="..."': the quote follows 'src='
 constexpr size_t kSourceValueOffset = 5;  // the first character of the value follows the opening quote
 
-// checkSkin: the shapes of the skinning blend (shaders/include/OpGeom.h).
+// checkSkin: the shapes of the skinning blend (shaders/include/OpGeom.hlsli).
 constexpr int kBlendInfluences = 4;  // bone indices and weights per vertex
 constexpr int kMatrixRows = 3;  // a palette matrix is 3 rows of 4 floats
 constexpr int kMatrixColumns = 4;
@@ -798,7 +798,7 @@ int checkSkin(const LyN::BigFile::Library& library, const char* meshName, const 
         const LyN::K3D::Vertex& vertex = renderMesh.vertices[i];
         const LyN::K3D::BlendVertex& blend = renderMesh.blend[i];
 
-        // OpGeom.h: skinningMat then opGeomPos / opGeomDirection
+        // OpGeom.hlsli: skinningMat then opGeomPos / opGeomDirection
         f32 skinning[kMatrixRows][kMatrixColumns] = {};
         f32 weightSum = 0;
         u32 influenceCount = 0;

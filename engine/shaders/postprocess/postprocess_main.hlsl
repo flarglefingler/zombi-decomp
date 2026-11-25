@@ -9,6 +9,7 @@
 #include "include/ReadGBuffer.hlsli"
 #include "postprocess/hdr.hlsli"
 #include "postprocess/postprocess.hlsli"
+#include "zd/core/select.hlsli"
 
 // The passes' textures, by the slot each is bound at: the passes that read one source share it
 Texture2D<float4> source : SHADER_TEXTURE(0);   // the DOF passes', the zoom blur's and the chromatic aberration's
@@ -122,7 +123,7 @@ float4 PS_Main(float4 position : SV_Position, float2 uv : TEXCOORD0) : SV_Target
     if (frame.refraction.x > 0.0) {
         const float4 t = perturbation.Sample(pointClamp, uv);
         const float2 shifted = (t.xy * 2.0 - 1.0) * t.z * t.w * (255.0 / 128.0) + uv;
-        sceneUv = frame.refraction.y > 0.0 && perturbation.Sample(pointClamp, shifted).z - 0.01 < 0.0 ? uv : shifted;
+        sceneUv = scalarSelect(frame.refraction.y > 0.0 && perturbation.Sample(pointClamp, shifted).z - 0.01 < 0.0, uv, shifted);
         color = scene.Sample(clampSamp, sceneUv).rgb;
     }
 
@@ -189,12 +190,12 @@ float4 PS_Main(float4 position : SV_Position, float2 uv : TEXCOORD0) : SV_Target
     // ENABLE_DESAT, by the mask's r with COLOREMAP_USE_MASK (the desaturation shares the colour remap's key)
     if (frame.post.x != 1.0) {
         const float3 desaturated = lerp(dot(color, kLumVector).xxx, color, frame.post.x);
-        color = frame.mask.x > 0.0 ? lerp(color, desaturated, effectMask.r) : desaturated;
+        color = scalarSelect(frame.mask.x > 0.0, lerp(color, desaturated, effectMask.r), desaturated);
     }
     // ENABLE_COLOREMAP, by the mask's r with COLOREMAP_USE_MASK
     if (frame.post.w > 0.0) {
         const float3 remapped = float3(remapChannel(color.r, 0), remapChannel(color.g, 1), remapChannel(color.b, 2));
-        color = frame.mask.x > 0.0 ? lerp(color, remapped, effectMask.r) : remapped;
+        color = scalarSelect(frame.mask.x > 0.0, lerp(color, remapped, effectMask.r), remapped);
     }
     // ENABLE_FULLSCREENCOLOR, times the mask's b with FULLSCREENCOLOR_USE_MASK; left out (its key cleared, 0x4B9120)
     // when the mask excludes it

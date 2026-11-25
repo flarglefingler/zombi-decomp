@@ -1,13 +1,12 @@
 # macOS's shader chain: what turns the shaders into the .metallib files the Metal renderer loads. engine/shaders/
-# Shaders.cmake calls the two functions below, so the shaders' own file names no tool and a new OS gives its own
-# versions of them (docs/after-finishing/shader-rewrite.md 3.4; Platform/README.md). Included by Platform/MacOS.cmake.
+# Shaders.cmake calls the function below, so the shaders' own file names no tool and a new OS gives its own version of
+# it (docs/after-finishing/shader-rewrite.md 3.4; Platform/README.md). Included by Platform/MacOS.cmake.
 #
 #   zd_platform_shader_library   an HLSL library: one chain per entry point, then one library from all of them
 #     glslangValidator   HLSL to SPIR-V (Homebrew `glslang`), the specialisation constants left open
 #     zd_spirv_to_msl    SPIR-V to Metal Shading Language (Host/Tools/SpirvToMsl; SPIRV-Cross, Homebrew `spirv-cross`)
 #     xcrun metal        MSL to AIR, with -fpreserve-invariance: the game's ISOLATE (docs/engine.md, Transforms and depth)
 #     xcrun metallib     the AIR of every entry point to shaders/<name>.metallib in ZOMBI.app's Resources
-#   zd_platform_metal_source_library   a hand-written .metal file (the shaders not yet in HLSL): metal, then metallib
 # The generated MSL stays in the build folder (build/shaders/hlsl/<name>/<entry>.metal) for a GPU capture or a bug report;
 # nothing generated is committed.
 
@@ -43,10 +42,13 @@ include(${CMAKE_SOURCE_DIR}/src/Host/Tools/SpirvToMsl/SpirvToMsl.cmake)
 
 # zd_platform_shader_library(NAME <name> SOURCE <file.hlsl> HEADERS <.hlsli files> [HALF] ENTRIES <function:stage[:flag...]>...)
 # HALF: glslang reads `half` as the 16-bit type (--hlsl-enable-16bit-types), Metal's `half`.
-# Flags: fetch (a subpass input is the target's own value: Metal framebuffer fetch), byname (the stage interface is
-# matched by member names, because the other stage of the pipeline is still a Metal shader: until every library is HLSL),
-# noinvariant (a vertex stage's position is not marked invariant: its Metal original was not, and the marking changes the
-# bits the GPU compiler gives it)
+# Flags: fetch (a subpass input is the target's own value: Metal framebuffer fetch), noinvariant (a vertex stage's
+# position is not marked invariant: its Metal original was not, and the marking changes the bits the GPU compiler gives it).
+# A stage's outputs meet the pixel stage's inputs by location number, as in SPIR-V: nothing is matched by member name.
+# -fpreserve-invariance with the position marked invariant is the game's ISOLATE around its position transforms: an
+# object's layers draw the same geometry through different shaders and pipelines (a refracting SplashRabbids copy, then
+# its other layers, which may be BasicRabbids) with LESSEQUAL against the depth the first wrote, so positions must match
+# exactly (docs/engine.md, Transforms and depth).
 function(zd_platform_shader_library)
   cmake_parse_arguments(A "HALF" "NAME;SOURCE" "HEADERS;ENTRIES" ${ARGN})
   set(glslangFlags)
@@ -71,9 +73,6 @@ function(zd_platform_shader_library)
     if("fetch" IN_LIST parts)
       list(APPEND flags --framebuffer-fetch)
     endif()
-    if("byname" IN_LIST parts)
-      list(APPEND flags --by-name)
-    endif()
     if("noinvariant" IN_LIST parts)
       list(APPEND flags --no-invariant)
     endif()
@@ -90,26 +89,5 @@ function(zd_platform_shader_library)
     COMMAND xcrun -sdk macosx metallib ${airs} -o ${lib}
     DEPENDS ${airs}
     COMMENT "Linking shader library ${A_NAME}" VERBATIM)
-  set_property(GLOBAL APPEND PROPERTY ZD_SHADER_LIBRARY_FILES ${lib})
-endfunction()
-
-# zd_platform_metal_source_library(NAME <name> SOURCE <file.metal> HEADERS <.h files>)
-# Like the game, which compiles each .fx on its own, each file becomes its own library, so files can reuse entry-point
-# names (GM_ps_Main, FW_vs_Main, ...). -fpreserve-invariance with [[position, invariant]] is the game's ISOLATE around its
-# position transforms: an object's layers draw the same geometry through different shaders and pipelines (a refracting
-# SplashRabbids copy, then its other layers, which may be BasicRabbids) with LESSEQUAL against the depth the first
-# wrote, so positions must match exactly.
-function(zd_platform_metal_source_library)
-  cmake_parse_arguments(A "" "NAME;SOURCE" "HEADERS" ${ARGN})
-  set(lib ${ZD_APP_RESOURCES}/shaders/${A_NAME}.metallib)
-  set(air ${CMAKE_BINARY_DIR}/shaders/air/${A_NAME}.air)
-  get_filename_component(libDir ${lib} DIRECTORY)
-  get_filename_component(airDir ${air} DIRECTORY)
-  file(MAKE_DIRECTORY ${libDir} ${airDir})
-  add_custom_command(OUTPUT ${lib}
-    COMMAND xcrun -sdk macosx metal -c -fpreserve-invariance -I ${ZD_SHADER_DIR} ${A_SOURCE} -o ${air}
-    COMMAND xcrun -sdk macosx metallib ${air} -o ${lib}
-    DEPENDS ${A_SOURCE} ${A_HEADERS}
-    COMMENT "Compiling shader ${A_NAME}.metal" VERBATIM)
   set_property(GLOBAL APPEND PROPERTY ZD_SHADER_LIBRARY_FILES ${lib})
 endfunction()
