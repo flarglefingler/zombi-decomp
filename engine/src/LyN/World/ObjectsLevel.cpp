@@ -124,8 +124,14 @@ void Objects::levelInitFinish() {
     levelInitFinishes_.clear();
     for (u64 serial : pending) {
         LyN::Objects::GameObject* object = loadedObjectBySerial(serial);
-        if (object && !object->destroyed)
+        if (object && !object->destroyed) {
+            // [I] The copies an object's init makes (the C4 wall's ghost, 0x10183C90) are its own, as the copies of its
+            // apply are (applying_): the unload drops them with it (worldsDrop). The exe deletes every copy at the
+            // next load's WOR_Reinit (0x601BC0) instead (docs/deviations.md T80)
+            applying_ = object->serial;
             for (const auto& modifier : object->modifiers()) modifier->initFinish();
+            applying_ = 0;
+        }
     }
 
     // (every object of the load is applied from here: the objects pass runs after the whole init)
