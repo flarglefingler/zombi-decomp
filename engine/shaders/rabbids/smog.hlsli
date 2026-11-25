@@ -3,7 +3,7 @@
 #ifndef ZD_SMOG_HLSLI
 #define ZD_SMOG_HLSLI
 
-#include "CommonReg.hlsli"
+#include "include/CommonReg.hlsli"
 
 // ComputeInvFogAmount: the fog's transmission at a view depth in metres
 float fogTransmission(float viewZ) {

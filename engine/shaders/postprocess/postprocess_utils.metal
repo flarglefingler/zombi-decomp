@@ -4,7 +4,7 @@
 #include "system/system.h"
 #include "postprocess/postprocess.h"
 
-// PS_LogBlur (tech_LogBlur; its VS_LogBlur is core/utils.metal's vs_Copy): the centre weighted
+// PS_LogBlur (tech_LogBlur; its VS_LogBlur is core/utils.hlsl's vs_Copy): the centre weighted
 // (1 - w), three taps (+offset, +/-offset/2) at w/3 each; rgb and alpha have their own w.
 fragment float4 PS_LogBlur(QuadOut in [[stage_in]],
                            constant BloomPass& pass [[buffer(2)]],

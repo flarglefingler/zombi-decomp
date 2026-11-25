@@ -79,7 +79,7 @@ struct DrawUniforms {
     float4 decalSpecular;  // f4_Specular: yz mask hardness (smoothstep edges), w noise UV scale
     float4 decalAlpha;     // f4_Alpha: w alpha
     float4 decalFade;      // f4_FadeNearFar_Env: fade = saturate(w * w * x + y) on clip w
-    // Forward BasicRabbids (rabbids/basic.metal FW_ps_Main)
+    // Forward BasicRabbids (rabbids/basic.hlsl FW_ps_Main)
     uint4 forward;         // x: BasicRabbids flags (+0x50, kBasic* below): 4 USE_SMOG, 8 USE_FOG,
                            //    0x80 DO_DIFFUSE_LIGHTING, 0x100 DO_SPECULAR_LIGHTING, 0x400 BOX_ENV allowed;
                            // y: 1 = fog to black (additive)
@@ -117,7 +117,7 @@ struct GpuLight {
     float4x4 shadowViewProj;
 };
 
-constant uint kLightTileSize = 16;  // zd/lighting/lightCulling.metal: pixels per light tile side (ours)
+constant uint kLightTileSize = 16;  // zd/lighting/lightCulling.hlsl: pixels per light tile side (ours)
 
 constant uint kLightScaleByWorldFactor = 0x8;
 constant uint kLightShadowDistAtt = 0x10;

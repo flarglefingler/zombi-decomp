@@ -1,7 +1,7 @@
 // After editor/picking_Rendering.fx: ZD_PICK, which draws are visible at a pixel. The editor's
 // tech_Picking draws each element in its own colour (VS_f4_PickingElemColor) and reads the pixel
 // back; here each draw marks itself in a buffer instead, so every draw covering the pixel shows,
-// not only the nearest. The draws go through rabbids/basic.metal's GM_vs_Main.
+// not only the nearest. The draws go through rabbids/basic.hlsl's GM_vs_Main.
 
 #include "rabbids/basic.h"
 

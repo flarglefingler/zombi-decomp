@@ -1,21 +1,21 @@
 // After lighting/precompLighting.h (precompLighting.fxh): the precomputed lighting a BasicRabbids draw writes to the
 // G-buffer. The lightmap's sampler (stage 9) is clamp on U and V, bilinear with the nearest mip (state key code 4,
 // 0x5BDA90; the Metal header has the trace). HLSL has no inline sampler: the line above the declaration is the
-// sampler's state, which the build bakes into the shader (tool/spirv_to_msl.c) and a later backend makes a static
-// sampler of.
+// sampler's state, which the build bakes into the shader (zd_spirv_to_msl, Host/Tools/SpirvToMsl) and a later
+// backend makes a static sampler of.
 #ifndef ZD_PRECOMP_LIGHTING_HLSLI
 #define ZD_PRECOMP_LIGHTING_HLSLI
 
-#include "CommonReg.hlsli"
-#include "hdr.hlsli"
+#include "include/CommonReg.hlsli"
+#include "postprocess/hdr.hlsli"
 
 //zd:sampler s14 filter=linear mip=nearest address=clamp_to_edge
-SamplerState kLightmapSampler : register(s14, space2);
+SamplerState kLightmapSampler : ZD_SAMPLER(14);
 
 // The RNM lightmaps' sampler (stages 9 to 11, state mgr+0x1438): the same bilinear filter, but D3D's border addressing
 // (address code 4) with the colour 0: a lookup outside 0..1 reads transparent black instead of the edge texel.
 //zd:sampler s15 filter=linear mip=nearest address=clamp_to_zero
-SamplerState kRnmLightmapSampler : register(s15, space2);
+SamplerState kRnmLightmapSampler : ZD_SAMPLER(15);
 
 // precompLighting.fxh, USE_RNM: the three lightmaps hold the light that arrives along three tangent-space directions
 // (the radiosity normal mapping basis), which the pixel's tangent-space normal weighs. In real units, before the

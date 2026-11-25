@@ -1,7 +1,7 @@
 // After postprocess/postprocess_main.fx: the DOF passes, the edge anti-aliasing pass, PS_Main
 // (refraction, DOF, bloom depth fog, bloom, lens flares, noise, desaturation, colour remap,
 // fullscreen colour, vignette) and chromatic aberration as the last pass (postprocess.md). The
-// vertex shaders (VS_Main, VS_Blur, VS_DOF_BorderPass, VS_EdgeDetect, ...) are core/utils.metal's
+// vertex shaders (VS_Main, VS_Blur, VS_DOF_BorderPass, VS_EdgeDetect, ...) are core/utils.hlsl's
 // vs_Copy: the pixel stages compute their offsets.
 
 #include "include/CommonReg.h"

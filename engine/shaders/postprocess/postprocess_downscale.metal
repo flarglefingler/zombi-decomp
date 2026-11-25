@@ -5,7 +5,7 @@
 
 // PS_Downscale2x2: slot 17's scene downscale (0x51C090), tech_Downscale2x2, one bilinear tap
 // between four source texels (a 2x2 box; bilinear, mirror; its VS_Downscale2x2 is
-// core/utils.metal's vs_Copy). params.x packs the full-size scene (1/4).
+// core/utils.hlsl's vs_Copy). params.x packs the full-size scene (1/4).
 fragment float4 PS_Downscale2x2(QuadOut in [[stage_in]],
                                 constant BloomPass& pass [[buffer(2)]],
                                 texture2d<float> source [[texture(0)]]) {

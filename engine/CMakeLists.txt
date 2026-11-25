@@ -688,42 +688,9 @@ include(src/Host/DebugFeatures/DebugFeatures.cmake)
 if(APPLE)
   include(src/Host/Platform/MacOS.cmake)
 endif()
-# Shaders: laid out like the game's Shaders/ folders (docs/engine.md, Shaders). Like the game,
-# which compiles each .fx on its own, each .metal file becomes its own library,
-# shaders/<dir>/<name>.metallib in ZOMBI.app's Contents/Resources, so files can reuse entry-point names
-# (GM_ps_Main, FW_vs_Main, ...). -fpreserve-invariance with [[position, invariant]], like the
-# game's ISOLATE around its position transforms: an object's layers draw the same geometry through
-# different shaders and pipelines (a refracting SplashRabbids copy, then its other layers, which may
-# be BasicRabbids) with LESSEQUAL against the depth the first wrote, so positions must match exactly.
-file(GLOB_RECURSE ZD_SHADER_SOURCES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/shaders/*.metal)
-file(GLOB_RECURSE ZD_SHADER_HEADERS CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/shaders/*.h)
-set(ZD_SHADER_LIBS)
-# The HLSL spike (docs/after-finishing/shader-rewrite.md): a few of the libraries below built from HLSL instead
-option(ZD_HLSL_SPIKE "Build the spike's shader libraries from HLSL (shaders/hlsl), not from their .metal" OFF)
-if(ZD_HLSL_SPIKE)
-  include(shaders/hlsl/Hlsl.cmake)
-  list(APPEND ZD_SHADER_LIBS ${ZD_HLSL_LIBS})
-endif()
-foreach(src ${ZD_SHADER_SOURCES})
-  file(RELATIVE_PATH rel ${CMAKE_SOURCE_DIR}/shaders ${src})
-  string(REGEX REPLACE "\\.metal$" "" name ${rel})
-  if(ZD_HLSL_SPIKE AND name IN_LIST ZD_HLSL_NAMES)
-    continue()
-  endif()
-  get_filename_component(dir ${ZD_APP_RESOURCES}/shaders/${name} DIRECTORY)
-  set(air ${CMAKE_BINARY_DIR}/shaders/air/${name}.air)
-  set(lib ${ZD_APP_RESOURCES}/shaders/${name}.metallib)
-  get_filename_component(airDir ${air} DIRECTORY)
-  file(MAKE_DIRECTORY ${dir} ${airDir})
-  add_custom_command(OUTPUT ${lib}
-    COMMAND xcrun -sdk macosx metal -c -fpreserve-invariance -I ${CMAKE_SOURCE_DIR}/shaders ${src} -o ${air}
-    COMMAND xcrun -sdk macosx metallib ${air} -o ${lib}
-    DEPENDS ${src} ${ZD_SHADER_HEADERS}
-    COMMENT "Compiling shader ${rel}" VERBATIM)
-  list(APPEND ZD_SHADER_LIBS ${lib})
-endforeach()
-add_custom_target(zd_shaders ALL DEPENDS ${ZD_SHADER_LIBS} SOURCES ${ZD_SHADER_SOURCES} ${ZD_SHADER_HEADERS})
-add_dependencies(ZOMBI zd_shaders)
+# Shaders: laid out like the game's Shaders/ folders (docs/engine.md, Shaders); HLSL and Metal libraries, built through the
+# operating system's shader chain (src/Host/Platform/MacOS/MetalShaders.cmake) into ZOMBI.app's Resources
+include(shaders/Shaders.cmake)
 
 # zd_pack, the data optimiser (docs/after-finishing/data-optimiser.md): its library, tool and tests; skipped with a
 # message when zstd, libFLAC or libvorbis are not installed. It also builds on its own

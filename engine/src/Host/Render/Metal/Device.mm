@@ -84,7 +84,7 @@ bool disabled() {
 }  // namespace
 
 // The device side: shader libraries, pipelines, depth states, samplers and render targets.
-// A shader function: fn("rabbids/basic", "GM_vs_Main") is GM_vs_Main in rabbids/basic.metal.
+// A shader function: fn("rabbids/basic", "GM_vs_Main") is GM_vs_Main in rabbids/basic.hlsl.
 id<MTLLibrary> Renderer::Impl::shaderLibrary(const char* file) {
     auto found = shaderLibraries.find(file);
     if (found == shaderLibraries.end()) {
@@ -150,7 +150,7 @@ id<MTLRenderPipelineState> Renderer::Impl::makePipeline(id<MTLFunction> vertexFu
 
 // CrackDirt blend states (0x4EF9A0): alpha blend, additive, or multiply; each target
 // written (RGB only) only when the decal has the matching texture.
-// vs: rabbids/basic.metal's GM_vs_Main, or GM_vs_Main_Skinning for a run-time object's skinned decal
+// vs: rabbids/basic.hlsl's GM_vs_Main, or GM_vs_Main_Skinning for a run-time object's skinned decal
 id<MTLRenderPipelineState> Renderer::Impl::makeDecalPipeline(id<MTLFunction> vertexFunction,
                                                              MTLVertexDescriptor* vertexLayout, u32 blendMode,
                                                              u32 targets) {

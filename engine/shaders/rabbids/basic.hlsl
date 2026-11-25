@@ -1,13 +1,21 @@
-// BasicRabbids, after rabbids/basic.fx: the G-buffer pass (tech_GBuffer) and the forward pass (tech_Forward), as
-// rabbids/basic.metal and rabbids/basic.h have them (read their comments for the trace of every term). HLSL spike
-// (README.md): the same functions, in the same order.
+// BasicRabbids, after rabbids/basic.fx: the G-buffer pass (tech_GBuffer) and the forward pass
+// (tech_Forward).
+//
+// G-buffer targets: 0 albedo / 2 (BIAS_ALBEDO; a: 1 = dynamic, i.e. lit by SH instead of a
+//          lightmap), 1 world normal, 2 precomputed lighting (lightmap or SH + ambient),
+//          3 light params (GBufferWrite f4_Buffer1): specular intensity, specular power / 100,
+//            cubemap specular intensity, cubemap blur.
+// The PC build's basic.fx scales the normal-mapped normal by 0.00001 before adding the
+// vertex normal (known-bugs.md #1), so the PC G-buffer holds the vertex normal. Like the
+// Wii U, this pass uses the normal map (deviations.md #2; draws get no map when
+// ZD_PC_NORMALS is set).
 #include "include/CommonReg.hlsli"
 #include "include/OpGeom.hlsli"
 #include "include/ReadGBuffer.hlsli"
 #include "include/forwardLighting.hlsli"
-#include "include/smog.hlsli"
-#include "include/hdr.hlsli"
-#include "include/precompLighting.hlsli"
+#include "rabbids/smog.hlsli"
+#include "postprocess/hdr.hlsli"
+#include "lighting/precompLighting.hlsli"
 
 // BasicRabbids flags (+0x50) the forward pass uses (DrawUniforms.forward.x)
 static const uint kBasicSmog = 0x4;
@@ -16,17 +24,17 @@ static const uint kBasicDiffuseLighting = 0x80;
 static const uint kBasicSpecularLighting = 0x100;
 
 // The textures of a BasicRabbids draw (the slots of the draw's setup) and its sampler
-Texture2D<float4> diffuseTex : register(t0, space1);
-Texture2D<float4> lightmapTex : register(t1, space1);
-Texture2D<float4> uv1ParamsTex : register(t2, space1);
-Texture2D<float4> rgbaoTex : register(t3, space1);
-Texture2D<float4> normalMapTex : register(t4, space1);
-Texture2D<float4> rnm2Tex : register(t5, space1);
-Texture2D<float4> rnm3Tex : register(t6, space1);
-TextureCube<float4> env0Tex : register(t8, space1);
-TextureCube<float4> env1Tex : register(t9, space1);
-Texture2D<float4> smogBufferTex : register(t12, space1);  // samp_SmogBuffer
-SamplerState samp : register(s0, space2);
+Texture2D<float4> diffuseTex : ZD_TEXTURE(0);
+Texture2D<float4> lightmapTex : ZD_TEXTURE(1);
+Texture2D<float4> uv1ParamsTex : ZD_TEXTURE(2);
+Texture2D<float4> rgbaoTex : ZD_TEXTURE(3);
+Texture2D<float4> normalMapTex : ZD_TEXTURE(4);
+Texture2D<float4> rnm2Tex : ZD_TEXTURE(5);
+Texture2D<float4> rnm3Tex : ZD_TEXTURE(6);
+TextureCube<float4> env0Tex : ZD_TEXTURE(8);
+TextureCube<float4> env1Tex : ZD_TEXTURE(9);
+Texture2D<float4> smogBufferTex : ZD_TEXTURE(12);  // samp_SmogBuffer
+SamplerState samp : ZD_SAMPLER(0);
 
 // GM_vs_Output. The CrackDirt decals and the ZD_PICK pass draw through GM_vs_Main too, with pixel stages that are still
 // Metal: the members are matched by name.
@@ -107,25 +115,35 @@ GBufferVertexOut gbufferVertex(float3 position, float3 normal, float4 tangent, f
     return result;
 }
 
-// GM_vs_Main. The CrackDirt decals draw through it too (the z fade is theirs), and so does the ZD_PICK pass.
+// GM_vs_Main. The CrackDirt decals draw through it too (the z fade is theirs, crackDirt.fx
+// vs_GM_CrackDirt), and so does the ZD_PICK pass.
 GBufferVertexOut GM_vs_Main(VertexIn input) {
     return gbufferVertex(input.position, input.normal, input.tangent, input.uv0, input.uv1, input.color);
 }
 
-// GM_vs_Main with USE_GEOM1 (a skinned mesh): the position, normal and tangent through the vertex's bones first, then as
-// GM_vs_Main. CommonReg.fxh sets VERTEX_HAS_UV2 0 under USE_GEOM0/1: a skinned draw's second UV is its first.
+// GM_vs_Main with USE_GEOM1 (a skinned mesh, include/OpGeom.hlsli): the position, normal and tangent
+// through the vertex's bones first (OpGeomPosNrmTgt), then as GM_vs_Main. A skinned draw's model
+// matrix is the skeleton's object's (k3d::VisualItem). A run-time object's skinned CrackDirt decal
+// (the zombies' hair bands and beards) draws through it too: the PC cache has tech_CrackDirt_GM's
+// vertex shaders with USE_GEOM1 (0x0124000000000012: USE_RLI1, USE_GEOM1, USE_COMPRESSED_POS).
 GBufferVertexOut GM_vs_Main_Skinning(SkinnedVertexIn input) {
     float4 skin[3];
     skinningMat(input.geom0, input.geom1, skin);
     const float3 position = opGeomPos(input.position, skin);
     const float3 normal = opGeomDirection(input.normal, skin);
     const float4 tangent = float4(opGeomDirection(input.tangent.xyz, skin), input.tangent.w);
+    // CommonReg.fxh sets VERTEX_HAS_UV2 0 under USE_GEOM0/1, so GM_vs_Main writes
+    // f4_TexCoords01 = f2_TexCoord0.xyxy: a skinned draw's second UV (the RGBAO map with
+    // USE_UV2DETAILS, the lightmap) is its first. The skinned vertex formats carry no second UV.
     return gbufferVertex(position, normal, tangent, input.uv0, input.uv0, input.color);
 }
 
-// GetPrecompLightingAndShadow for the lightmap set the draw has: the plain lightmap (lmScale.w 1, USE_LIGHTMAP) or the
-// three RNM maps (lmScale.w 2, USE_RNM: stages 9 to 11), which weigh the light by the pixel's tangent-space normal map
-// normal; DrawUniforms.lmOffset.w is the draw's normal map mode.
+// GetPrecompLightingAndShadow for the lightmap set the draw has: the plain lightmap (lmScale.w 1, USE_LIGHTMAP) or the three
+// RNM maps (lmScale.w 2, USE_RNM: stages 9 to 11), which weigh the light by the pixel's tangent-space normal map normal,
+// the map's own (convertNormalMap), not the world normal the G-buffer holds: the PC G-buffer ignores its normal maps for
+// lighting (deviations.md #2) but not here, since the RNM weights come out of the normal map before GetWorldSpaceNormal's
+// 1e-5 scale. DrawUniforms.lmOffset.w is the draw's normal map mode (0 none: the normal (0, 0, 1)), kept apart from
+// features.w, which ZD_PC_NORMALS zeroes.
 float3 basicPrecomp(float2 uv0, float2 uv1, float3 n, float ao, float3 selfIllum) {
     if (draw.lmScale.w > 1.5) {
         const uint mode = uint(draw.lmOffset.w);
@@ -154,10 +172,13 @@ GBufferOut writeGBuffer(GBufferVertexOut input, float4 albedo) {
         albedo.rgb += rim * frame.rimColor.rgb;
     }
     GBufferOut result;
-    // basic.fx GM_ps_Main writes the dynamic flag only for USE_SH variants.
+    // basic.fx GM_ps_Main writes the dynamic flag only for USE_SH variants. A static mesh
+    // without a lightmap is still static; deferred dynamic-only lights must skip it.
     result.albedo = float4(albedo.rgb / kBiasAlbedoFactor, draw.params.x > 0.0 ? 1.0 : 0.0);
     result.lightParams = float4(params.r, params.g, draw.rimParams.w, params.b);
-    // w: what the draw's depth range takes off (zd: 1 - MaxZ, 0 for the full range), so the depth readers can undo it
+    // w: what the draw's depth range takes off (zd: 1 - MaxZ, 0 for the full range), so the
+    // depth readers can undo it (zd/core/gbufferDepth.metal); the game keeps the view z there
+    // instead (ReadGBuffer.fxh, SEPARATE_DEPTH 0 on PC), which a depth range doesn't change
     result.normal = float4(n, draw.params.w);
     result.precomp = float4(basicPrecomp(input.uv0, input.uv1, n, ao, rgbao.rgb), 1.0);
     return result;
@@ -176,7 +197,12 @@ GBufferOut GM_ps_Main_AlphaTest(GBufferVertexOut input) {
     return writeGBuffer(input, c);
 }
 
-// tech_Forward (FW_vs_Main / FW_ps_Main): BasicRabbids with a transparency mode, alpha blended in the forward pass.
+// tech_Forward (FW_vs_Main / FW_ps_Main): BasicRabbids with a transparency mode, alpha blended
+// in the forward pass with blend state 0x25..0x28 (pipeline state). With DO_DIFFUSE_LIGHTING or
+// DO_SPECULAR_LIGHTING (flags 0x80 / 0x100) a draw is lit: precomputed lighting plus up to 3 omni
+// and 6 spot lights per vertex, Phong specular on them and the box environment cube maps, with
+// the normal map. Without either it only gets its self-illumination and the ambient (x AO).
+// Units as in rabbids/SfxMat.metal: the scene target holds the colour before PackColor.
 
 // FW_vs_Output
 struct ForwardVertexOut {
@@ -227,14 +253,17 @@ ForwardVertexOut FW_vs_Main(VertexIn input) {
     return forwardVertex(input.position, input.normal, input.tangent, input.uv0, input.uv1, input.color);
 }
 
-// FW_vs_Main with USE_GEOM1 (a run-time object's skinned mesh): the position, normal and tangent through the vertex's
-// bones first, then as FW_vs_Main (the second UV is the first, as in GM_vs_Main_Skinning).
+// FW_vs_Main with USE_GEOM1 (a run-time object's skinned mesh: the PC cache's tech_Forward vertex
+// shaders with it, e.g. 0x01240000000930AD, the zombies' eyes' and the visors' define sets): the
+// position, normal and tangent through the vertex's bones first (OpGeomPosNrmTgt), then as FW_vs_Main.
 ForwardVertexOut FW_vs_Main_Skinning(SkinnedVertexIn input) {
     float4 skin[3];
     skinningMat(input.geom0, input.geom1, skin);
     const float3 position = opGeomPos(input.position, skin);
     const float3 normal = opGeomDirection(input.normal, skin);
     const float4 tangent = float4(opGeomDirection(input.tangent.xyz, skin), input.tangent.w);
+    // FW_vs_Main's own VERTEX_HAS_UV2 0 branch under USE_GEOM0/1 (basic.fx): the second UV is
+    // the first, as in GM_vs_Main_Skinning.
     return forwardVertex(position, normal, tangent, input.uv0, input.uv0, input.color);
 }
 

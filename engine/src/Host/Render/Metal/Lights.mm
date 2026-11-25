@@ -303,7 +303,7 @@ f32 Renderer::Impl::boxReach(const GpuLight& gpuLight) {
     }
 }
 
-// Per 16x16 tile, the lights that reach it (zd/lighting/lightCulling.metal), for ps_Main_Lighting2D.
+// Per 16x16 tile, the lights that reach it (zd/lighting/lightCulling.hlsl), for ps_Main_Lighting2D.
 void Renderer::Impl::cullLights(id<MTLCommandBuffer> commandBuffer, const std::vector<GpuLight>& frameLights,
                                 const Camera& camera, const Gear::Mat4& proj, u32 width, u32 height) {
     const u32 count = u32(std::min<size_t>(frameLights.size(), kMaxCulledLights));

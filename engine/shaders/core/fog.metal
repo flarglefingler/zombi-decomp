@@ -4,7 +4,7 @@
 #include "include/ReadGBuffer.h"
 #include "rabbids/smog.h"
 
-// ps_Fog_Smog (tech_Fog_Smog; its vs_Fog_Quad is core/utils.metal's vs_Copy): the fog colour
+// ps_Fog_Smog (tech_Fog_Smog; its vs_Fog_Quad is core/utils.hlsl's vs_Copy): the fog colour
 // with the transmission in alpha, blended as src * (1 - a) + dst * a over the lit scene. Only
 // where geometry was drawn (the original tests a stencil bit the G-buffer sets; not verified).
 fragment float4 ps_Fog_Smog(QuadOut in [[stage_in]],

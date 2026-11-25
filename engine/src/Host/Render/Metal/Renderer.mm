@@ -1422,7 +1422,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> commandBuffer, co
             case GEntry::kVisualSfx: {
                 // The run-time objects' SplashRabbids layers of blend mode 0 (visual_items.mm), culled by their
                 // instance's volume as the items' other draws, with their skinning and depth range. [I] Their
-                // draws don't keep the depth range in the normal's w as rabbids/basic.metal's do (no run-time
+                // draws don't keep the depth range in the normal's w as rabbids/basic.hlsl's do (no run-time
                 // object with a depth range has such a layer)
                 const DrawItem& item = *entry.item;
                 state.vertexBuffer(frameLights, 0, kLightsSlot);

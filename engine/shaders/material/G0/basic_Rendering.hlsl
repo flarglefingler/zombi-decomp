@@ -1,11 +1,13 @@
-// After material/G0/basic_Rendering.fx's Fire shaders, as material/G0/basic_Rendering.metal has them: what FIRe, the HUD's
-// Flash player, draws with (tech_FireBasicTex, tech_FireBasicTexUVGen; docs/formats/fire.md 2.4). HLSL spike
-// (README.md).
+// After material/G0/basic_Rendering.fx's Fire shaders: what FIRe, the HUD's Flash player, draws
+// with (tech_FireBasicTex, tech_FireBasicTexUVGen; docs/formats/fire.md 2.4). The render device
+// picks the technique and the defines per draw (0x4C1780, 0x4C0800). The file's other techniques
+// (tech_BasicTex, tech_LightMap, tech_CopyLightMap) aren't FIRe's and aren't here.
 //
-// The game compiles one shader per set of defines; the Metal shaders make them function constants of the same names, and
-// here they are specialisation constants (the same indices: Render/Metal/UserInterface.mm sets them per pipeline), which
-// the cross-compiler turns back into Metal function constants. A draw's combination is picked when its pipeline is made,
-// not when the library is built.
+// The game compiles one shader per set of defines; here they are specialisation constants of the same names (the
+// same indices: Render/Metal/UserInterface.mm sets them per pipeline), which the cross-compiler turns into Metal
+// function constants. A draw's combination is picked when its pipeline is made, not when the library is built.
+#include "system/system.hlsli"
+
 [[vk::constant_id(0)]] const bool FIRE_USE_TEX = false;
 [[vk::constant_id(1)]] const bool FIRE_USE_COLOR = false;
 [[vk::constant_id(2)]] const bool FIRE_VS_UV_INPUT = false;
@@ -22,9 +24,9 @@ struct FireConst {
     float4 colorTransformAdd;
 };
 
-ConstantBuffer<FireConst> fire : register(b1, space0);
-Texture2D<min16float4> samp_Texture : register(t0, space1);
-SamplerState textureSampler : register(s0, space2);
+ConstantBuffer<FireConst> fire : ZD_CBUFFER(1);
+Texture2D<min16float4> samp_Texture : ZD_TEXTURE(0);
+SamplerState textureSampler : ZD_SAMPLER(0);
 
 struct FireVertex {
     [[vk::location(0)]] float2 position : POSITION;

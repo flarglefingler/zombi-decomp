@@ -65,7 +65,7 @@ fragment float4 ps_3D(SmogOut in [[stage_in]],
 }
 
 // ps_2D: the smog colour (the fog colour) with the transmission in alpha, blended like the fog.
-// Its vs_2D is core/utils.metal's vs_Copy.
+// Its vs_2D is core/utils.hlsl's vs_Copy.
 fragment float4 ps_2D(QuadOut in [[stage_in]],
                       constant FrameUniforms& frame [[buffer(1)]],
                       texture2d<float> smogBuffer [[texture(0)]]) {

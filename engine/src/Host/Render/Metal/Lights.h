@@ -2,7 +2,7 @@
 
 // The light culling's types, used by Lights.mm and the passes that read what it makes: a light's bounding volume (what
 // the forward pick tests a draw against), the constant block of the tiled culling compute pass (it must match
-// shaders/zd/lighting/lightCulling.metal) and that pass's tile size and per-frame light limit.
+// shaders/zd/lighting/lightCulling.hlsl) and that pass's tile size and per-frame light limit.
 
 #include "Gear/Types.h"
 #include "Gear/Math/Math.h"
@@ -30,7 +30,7 @@ struct LightBounds {
     LyN::K3D::CullVolume volume;
 };
 
-// zd/lighting/lightCulling.metal
+// zd/lighting/lightCulling.hlsl
 struct LightCullUniforms {
     f32 proj[4];
     f32 viewport[4];

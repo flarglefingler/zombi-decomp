@@ -53,7 +53,7 @@ constexpr NSUInteger kAttributePosition = 0;
 constexpr NSUInteger kAttributeUv = 1;
 constexpr NSUInteger kAttributeColor = 2;
 
-// The function constants of FIRe's shaders (shaders/material/G0/basic_Rendering.metal), by their index.
+// The function constants of FIRe's shaders (shaders/material/G0/basic_Rendering.hlsl), by their index.
 constexpr NSUInteger kFunctionConstantUseTex = 0;  // FIRE_USE_TEX
 constexpr NSUInteger kFunctionConstantUseColor = 1;  // FIRE_USE_COLOR
 constexpr NSUInteger kFunctionConstantUvInput = 2;  // the vertices carry UVs
@@ -132,7 +132,7 @@ u32 vertexSize(LyN::FIRe::VertexFormat format) {  // 0x4BF970
     return kVertexSizeXY;
 }
 
-// FireConst in basic_Rendering.metal
+// FireConst in basic_Rendering.hlsl
 struct FireConst {
     f32 wvp[kMatrixFloats];
     f32 uv[kMatrixFloats];
@@ -163,7 +163,7 @@ struct StrGlyphUniform {
 }  // namespace
 
 // FIRe's render device on Metal: the player's draws over the frame, through
-// shaders/material/G0/basic_Rendering.metal's Fire techniques (docs/formats/fire.md 2.4, 8.2).
+// shaders/material/G0/basic_Rendering.hlsl's Fire techniques (docs/formats/fire.md 2.4, 8.2).
 FirePass::FirePass(id<MTLDevice> device, id<MTLLibrary> library, std::function<id<MTLTexture>(u32)> textures,
                    FrameBuffers& buffers)
     : device_(device), buffers_(buffers), library_(library), textures_(std::move(textures)) {

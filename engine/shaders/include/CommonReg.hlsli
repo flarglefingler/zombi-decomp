@@ -1,10 +1,11 @@
 // After include/CommonReg.h (CommonReg.fxh): the frame and draw constants and the light buffer, the structs the
 // renderer's FrameUniforms, DrawUniforms and GpuLight (Render/Metal/GpuTypes.h) fill. Field for field the same as
-// the Metal header; read its comments. Only what the spike's shaders read is declared as a resource.
+// the Metal header (which stays until the last Metal shader that includes it is converted; docs/engine.md, Shaders);
+// read its comments. Only what the HLSL shaders read so far is declared as a resource.
 #ifndef ZD_COMMON_REG_HLSLI
 #define ZD_COMMON_REG_HLSLI
 
-#include "system.hlsli"
+#include "system/system.hlsli"
 
 static const uint kMaxOmniLightCount = 3;  // forwardLightingCount.h
 static const uint kMaxSpotLightCount = 6;
@@ -100,9 +101,9 @@ struct VertexIn {
 };
 
 // The frame's and the draw's constants: buffer(1) and buffer(2) of every draw
-ConstantBuffer<FrameUniforms> frame : register(b1, space0);
-ConstantBuffer<DrawUniforms> draw : register(b2, space0);
+ConstantBuffer<FrameUniforms> frame : ZD_CBUFFER(1);
+ConstantBuffer<DrawUniforms> draw : ZD_CBUFFER(2);
 // The light buffer: buffer(3) of the lighting pass and of the forward draws
-StructuredBuffer<GpuLight> lights : register(t3, space0);
+StructuredBuffer<GpuLight> lights : ZD_BUFFER(3);
 
 #endif

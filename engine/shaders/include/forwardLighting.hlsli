@@ -4,7 +4,7 @@
 #ifndef ZD_FORWARD_LIGHTING_HLSLI
 #define ZD_FORWARD_LIGHTING_HLSLI
 
-#include "CommonReg.hlsli"
+#include "include/CommonReg.hlsli"
 
 // ComputeEnvLighting: 0x4CEA10 supplies the box's transform and near/far attenuation. Forward shaders don't multiply
 // by the view's deferred environment intensity.
