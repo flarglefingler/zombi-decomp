@@ -498,6 +498,13 @@ protected:
     // 0x10058F90: a shot that counted (+0x58C), the clip
     void shotCounted();
 
+    // vt+0x140 (0x10052C60; the hand-to-hand's 0x10065E40): whether the aim ray's target is hostile, for the game
+    // player's current crosshair (its second set of frames, the red ones)
+    virtual void crosshairHostileSet(bool hostile);
+
+    // The object under the crosshair (+0x604, its reference resolved: null once it is destroyed)
+    OBJ* crosshairTargetObject() const;
+
     // WeaponEntityHolder.cpp: 0x100502C0's part (crosshairUpdate when the game manager allows
     // the crosshairs, 0x10288BC0, else the current one hidden), and the crosshair's parts of the
     // holstered state's enter (0x10053C70), the arming's (0x10052CC0) and the disarming's (0x10059120)
@@ -510,6 +517,15 @@ protected:
     // alpha (false: the update ends, the DLL's call through a null playable actor), and the frame
     bool crosshairAlphaUpdate(Hud& hud);
     void crosshairFrameUpdate(Hud& hud);
+
+    // 0x10052220's aim ray, while the sniper application is not in its shown phase: from the aim matrix's origin
+    // (+0x544) along its view (+0x524) × 100, four hits at most, the first with a penetrating coefficient above 0
+    // (or the last); what the crosshair says about it (vt+0x140, crosshairHostileSet) and the entity under the
+    // crosshair kept (+0x604)
+    void crosshairTargetUpdate();
+
+    // The reference to the object under the crosshair (+0x604) released (the update and the init)
+    void crosshairTargetRelease() { crosshairTarget_ = nullptr; }
 
     // 0x10053AA0: the critical: within m_HeadShot_Proba's last x of the aim's origin (+0x544), a
     // draw of the gamecode's random table (×100) in (0, the curve's percentage] (or weapon type 4):
@@ -650,6 +666,8 @@ protected:
     i32 crosshairFrameMin_ = 0;  // +0x5FC (m_Crosshair_FrameScaleMin, _WithPerk with the precision perk)
     i32 crosshairFrameMax_ = 0;  // +0x600 (m_Crosshair_FrameScaleMax, _WithPerk)
     f32 crosshairAlpha_ = 0;  // +0x60C
+    OBJRef* crosshairTarget_ =
+        nullptr;  // +0x604: the object under the crosshair (0x1000B810 sets it); the update and the init release it
     bool aiming_ = false;  // +0x608
     bool shotDone_ = false;  // +0x610
     f32 chargingTime_ = 0;  // +0x614

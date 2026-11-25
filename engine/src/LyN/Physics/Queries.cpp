@@ -224,6 +224,10 @@ struct Queries::Hit final : ::physics::CastHit {
     u8 bodyKindGet() const override { return kind; }
     u8 shapePartGet() const override { return part; }
     const void* shapeGet() const override { return body; }
+    u64 shapeQueryFlagsGet() const override {
+        // 0x7A0570: the library shape's query flags (the body's entry the hit is on)
+        return body && entry < body->library().entries().size() ? body->library().entries()[entry].queryFlags : 0;
+    }
 
     // The hit's body wrapper (+8): its vt+0xC (0x726450) and vt+0x100 (0x7261E0)
     bool bodyStaticGet() const override { return body && body->isStatic(); }
@@ -233,6 +237,7 @@ struct Queries::Hit final : ::physics::CastHit {
     u32 material = 0;
     u32 gameMaterial = 0;
     OBJ* object = nullptr;
+    u32 entry = 0;  // +0x10: the shape's index on its body
     u8 kind = 0;
     u8 part = 0;
 };
@@ -703,6 +708,7 @@ void Queries::libraryCast(const Cast& queuedCast) {
 
 void Queries::libraryHitSet(Hit& hit, LyN::Motion::PhysicsBody& body, u32 entry, u32 triangle) {
     hit.body = &body;
+    hit.entry = entry;
 
     // hit vt+0xC (0x7347D0 -> 0x645540) and vt+0x10 (0x7346F0 -> 0x645210)
     hit.material = LyN::Motion::hitSurface(body, entry, triangle);

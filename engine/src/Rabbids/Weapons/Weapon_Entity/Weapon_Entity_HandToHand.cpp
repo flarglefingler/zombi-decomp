@@ -334,11 +334,31 @@ bool hittableByMelee(const Entity& entity) {
     return entity.hittableBy(kMeleeHitTypeA) && entity.hittableBy(kMeleeHitTypeB) && entity.hittableBy(kMeleeHitTypeC);
 }
 
+// 0x10065E40: how far (squared, m) the crosshair's hostile target may be from the holder, 2 m
+constexpr f32 kMeleeHostileRangeSquared = 4.0f;
+
 // 0x1004EA90: class 0xE6D23CD1 is GPE_Raven (registration 0x10182C70),
 // not GPE_Destructible.
 bool destructible(OBJ* object) { return instanceOf<GPE_Raven>(object) != nullptr; }
 
 }  // namespace
+
+void Weapon_Entity_HandToHand::crosshairHostileSet(bool hostile) {
+    // 0x10065E40: a hostile target (+0x604) farther than 2 m from the holder (squared distance over 4) is not one
+    if (hostile && owner_ && owner_->object) {
+        if (OBJ* target = crosshairTargetObject()) {
+            const Gear::Vec3 holderPosition = owner_->object->posGet();  // vt+0x18
+            const Gear::Vec3 targetPosition = target->posGet();
+            const f32 dx = holderPosition.x - targetPosition.x;
+            const f32 dy = holderPosition.y - targetPosition.y;
+            const f32 dz = holderPosition.z - targetPosition.z;
+
+            if (kMeleeHostileRangeSquared < dy * dy + dx * dx + dz * dz) hostile = false;
+        }
+    }
+
+    Weapon_Entity::crosshairHostileSet(hostile);  // 0x10052C60
+}
 
 bool Weapon_Entity_HandToHand::lineOfSight(Gear::Vec3 from, Gear::Vec3 to, Entity& entity, u32 mask) const {
     physics::Interface& phys = *g_physics_Interface;

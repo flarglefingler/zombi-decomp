@@ -157,6 +157,11 @@ public:
     virtual u8 shapePartGet() const = 0;
     virtual const void* shapeGet() const = 0;
 
+    // The hit shape's query flags (the hit's +0xC wrapper, vt+0x5C; the setter is vt+0x58, 0x728DA0, and the engine's
+    // wrapper reads it from the library's shape at 0x7A0570): the weapon's aim ray tells a zombie's hit shape by
+    // bit 0x10000 (the group 6 defaults, docs/formats/motion.md 3)
+    virtual u64 shapeQueryFlagsGet() const = 0;
+
     // The hit's body (+8, a body wrapper): static (its vt+0xC, 0x726450) and keyframed (vt+0x100,
     // 0x7261E0) (a zone effect's ground snap and line of sight, 0x10040E50, 0x10041610)
     virtual bool bodyStaticGet() const = 0;

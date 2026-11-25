@@ -413,6 +413,7 @@ void Weapon_Entity::init() {
     stimuliAtShootNow_ = m_ListStimulus_AtShoot;
     perksPass();
     clip_ = clipCapacity_;
+    crosshairTargetRelease();  // +0x604 (0x10059DCB)
 
     // With a game player (0x102DB660(…, 1): the first live player's), each perk it can have
     // (0x100545C0) of a weapon type 1..0x16 as the player's bit says (0x1019A240 → 0x100543C0).
@@ -507,7 +508,8 @@ void Weapon_Entity::update1(f32 dt) {
             throwableShown_ = true;
     }
 
-    // (+0x604, the entity under the crosshair, released)
+    // 0x100502C0: the entity under the crosshair (+0x604) released
+    crosshairTargetRelease();
     crosshairCheck(dt);
 }
 

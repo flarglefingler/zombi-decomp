@@ -1,5 +1,10 @@
 #include <cmath>
 
+#include "Abi/Physics.h"
+#include "Rabbids/Bunnies/BunnyPuppet/BunnyPuppet.h"
+#include "Rabbids/Entity/Actor.h"
+#include "Rabbids/Gameplay/GPE_Raven.h"
+#include "Rabbids/Managers/GameMaterialManagers.h"
 #include "Rabbids/Math/Vector.h"
 #include "Rabbids/UserInterface/GamePad/AppAim/APPAim.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
@@ -61,8 +66,20 @@ constexpr i32 kKickFallEnd = 0x18;  // the kick ends once the frame passes the m
 constexpr f32 kStillRatioDrop = -0.01f;   // the ratio fell by more than this per update ...
 constexpr f32 kStillStickLength = 0.1f;   // ... with the stick under this length: toward the minimum
 
+// The aim ray of the crosshair (crosshairTargetUpdate)
+constexpr f32 kTargetRayLength = 100.0f;  // the aim matrix's view row × this (0x10319A1C)
+constexpr i32 kTargetRayHits = 4;         // 0x1003CAA0(4, 0)
+constexpr f32 kSolidCoefficient = 0.0f;  // a hit with a penetrating coefficient above it ends the search (0x10319680)
+constexpr u64 kZombieShapeQueryFlag = 0x10000;  // the query flag of a zombie's hit shapes (group 6)
+constexpr i32 kExcludedActionCategory = 6;  // a puppet in this category is no target (0x102720B0(6))
+
 // The mask that puts the weapon puppet's views on every viewport (the vt+0x150's −1)
 constexpr u32 kAllViewportsMask = 0xFFFFFFFFu;
+
+// A row of the aim matrix (X, Y, Z, T)
+Gear::Vec3 matrixRow(const Gear::Mat4& matrix, int row) {
+    return {matrix.m[row * 4], matrix.m[row * 4 + 1], matrix.m[row * 4 + 2]};
+}
 
 // The owner's game player (its +0x328: rabbids::Actor's; the player's)
 Player* gamePlayer(Entity* owner) {
@@ -154,10 +171,96 @@ void Weapon_Entity::crosshairUpdate(f32 dt) {
             if (sniper->hidesWeaponCrosshair()) crosshair->visibleSet(false);
         }
     }
-    // Without bit 4, the original rays along aim for the entity under the crosshair (+0x604)
-    // and changes the frames for a hostile target (vt+0x140 -> 0x10052C60); still unmirrored.
+    // Without the shown phase (bit 4), the aim ray for the entity under the crosshair (+0x604) and the crosshair's
+    // frames for a hostile target (vt+0x140 -> 0x10052C60)
+    if (const DRCManager* drc = DRCManager::instance()) {
+        if (const auto* sniper = dynamic_cast<const APPAim*>(drc->applicationAt(DRCManager::kSniper))) {
+            if (!sniper->shownPhase()) crosshairTargetUpdate();
+        }
+    }
 
     crosshairFrameUpdate(*hud);
+}
+
+void Weapon_Entity::crosshairTargetUpdate() {
+    // 0x10052220 (the part after the sniper application's test): the aim ray from the aim matrix's origin (+0x544)
+    // along its view row (+0x524) × 100, ignoring the holder's puppet (+0x4D0), four hits at most, the default query
+    // mask (0x52801)
+    physics::Interface& physics = *g_physics_Interface;
+    physics::QueryParams* params = physics.queryParamsNew();  // 0x1003C1C0
+    physics::Ray* ray = physics.rayNew();
+    const Gear::Vec3 origin = matrixRow(aim_, 3);
+    const Gear::Vec3 view = matrixRow(aim_, 1);
+    const Gear::Vec3 delta{view.x * kTargetRayLength, view.y * kTargetRayLength, view.z * kTargetRayLength};
+
+    ray->set(&origin, &delta);
+    params->ignoreObject(holderObject_);
+    ray->commit();
+    params->commit();
+    physics::Result* result = physics.castRayWorld(0, physics.worldGet(0), ray, kTargetRayHits, params);  // 0x1003CAA0
+    physics.queriesRun(0);
+
+    // The first hit whose game material is solid (its penetrating coefficient above 0: 0x102A9020), else the last
+    const GMatManager* gameMaterials = GMatManager::instance();
+    const physics::CastHit* hit = nullptr;
+    const i32 count = result ? result->countGet() : 0;
+
+    for (i32 index = 0; index < count; index++) {
+        hit = result->hitGet(index);
+
+        if (gameMaterials && gameMaterials->penetratingCoef(hit->gameMaterialGet()) > kSolidCoefficient) break;
+    }
+
+    bool hostile = false;  // (the DLL's local: 0 until the hit says otherwise)
+    bool targetKept = false;
+
+    if (hit) {
+        if ((hit->shapeQueryFlagsGet() & kZombieShapeQueryFlag) == 0) {
+            // Not a zombie's shape: only an animal (a GPE_Raven, 0x1004EA90) that is alive
+            const GPE_Raven* animal = instanceOf<GPE_Raven>(hit->objectGet());
+
+            hostile = animal && !animal->dead();
+            targetKept = hostile;
+        } else {
+            // A zombie's shape: hostile unless the FIRST hit's puppet is in category 6 or its actor is dead
+            hostile = true;
+            targetKept = true;
+
+            if (BunnyPuppet* puppet = instanceOf<BunnyPuppet>(result->hitGet(0)->objectGet())) {
+                if (puppet->category(kExcludedActionCategory)) {
+                    hostile = false;
+                    targetKept = false;
+                } else if (const Actor* actor = dynamic_cast<const Actor*>(puppet->entity())) {
+                    if (actor->health() <= 0.0f) {
+                        hostile = false;
+                        targetKept = false;
+                    }
+                }
+            }
+        }
+
+        // 0x1000B810: the object under the crosshair kept (+0x604), the hit's own
+        if (targetKept) crosshairTarget_ = g_AIFunctionTable->OBJ_ObjRefGet(hit->objectGet());
+    }
+
+    crosshairHostileSet(hostile);  // vt+0x140
+
+    if (result) physics.resultRelease(result);
+    physics.queryParamsRelease(params);
+    physics.rayRelease(ray);
+}
+
+OBJ* Weapon_Entity::crosshairTargetObject() const {
+    return crosshairTarget_ ? g_AIFunctionTable->SCR_ObjRefResolve(crosshairTarget_) : nullptr;
+}
+
+void Weapon_Entity::crosshairHostileSet(bool hostile) {
+    // 0x10052C60: for an owner with a game player, the HUD's current crosshair's second set of frames (vt+0x1C)
+    if (!gamePlayer(owner_)) return;
+
+    if (Hud* hud = gameHud()) {
+        if (Crosshair* crosshair = hud->crosshair()) crosshair->alternateSet(hostile);
+    }
 }
 
 bool Weapon_Entity::crosshairAlphaUpdate(Hud& hud) {
@@ -381,7 +484,7 @@ void Weapon_Entity::puppetsSetup() {
         if (puppet_) puppet_->controlSet(false, false);  // vt+0x84(0, 0)
         if (OBJ* object = puppetOfContext(kind)) {
             if (Weapon_Puppet* weaponPuppet = instanceOf<Weapon_Puppet>(object)) {  // 0x1004EB30
-                puppetSet(weaponPuppet);                                            // 0x1025C780
+                puppetSet(weaponPuppet);  // 0x1025C780
                 weaponPuppet->kindSet(kind);
                 weaponPuppet->otherSet(nullptr);  // vt+0x9C(0)
                 created = true;
@@ -420,10 +523,10 @@ void Weapon_Entity::puppetsSetup() {
 
     if (!changed) return;
 
-    mainPuppet->setActor(this);                                              // 0x10274B00
-    mainPuppet->controlSet(true, true);                                      // vt+0x84(1, 1)
+    mainPuppet->setActor(this);  // 0x10274B00
+    mainPuppet->controlSet(true, true);  // vt+0x84(1, 1)
     mainPuppet->viewportSet(holderMain->viewportMask(), kAllViewportsMask);  // vt+0x150(the holder's vt+0x154(), −1)
-    if (mainPuppet != oldMain && oldMain) mainPuppet->stateFrom(*oldMain);   // vt+0xA0
+    if (mainPuppet != oldMain && oldMain) mainPuppet->stateFrom(*oldMain);  // vt+0xA0
 }
 
 }  // namespace Rabbids

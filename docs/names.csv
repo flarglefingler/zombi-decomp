@@ -1611,6 +1611,7 @@ method,LyN::World,,reinitRetainedObject,engine/src/LyN/World/ObjectsModifiers.cp
 method,LyN::World::Objects,,sectors,engine/src/LyN/World/Objects.h,,,invented,,"added: the sector item arrays (0x4A1CC0, 0x4A3310): the exe's collection order of equal sort keys, docs/formats/render_order.md 7 (1)",applied
 method,PlayerManager,,survivorUsedReset,engine/src/Rabbids/Player/PlayerManager/PlayerManager.cpp,,,invented,,added: deviations.md 19: a new game starts from the data's used-survivor flags,applied
 method,PlayerManager,,cinematicArmsLightReset,engine/src/Rabbids/Player/PlayerManager/PlayerManager.h,,,invented,,added: T360 (deviations.md): the one place a locked cinematic zeroes the first-person arms' SH block,applied
+method,Rabbids::APPAim,,shownPhase,engine/src/Rabbids/UserInterface/GamePad/AppAim/APPAim.h,,,invented,,added: M004: the application's shown phase (+0xD0 bit 4) that the weapon's aim ray tests,applied
 method,Rabbids::ActorDetector,,attackerForgetIfDying,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
 method,Rabbids::ActorDetector,,detectedPlayerMemory,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
 method,Rabbids::ActorDetector,,omniscienceTimerTick,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
@@ -1693,6 +1694,10 @@ method,Rabbids::Tuning,u,readUint,engine/src/Rabbids/Reflection/Reflection.h,,,i
 method,Rabbids::Tuning,v,readVec3,engine/src/Rabbids/Reflection/Reflection.h,,,invented,,2026-11-17: the reflected-field readers say what they read,applied
 method,Rabbids::Weapon_Entity,,crosshairAlphaUpdate,engine/src/Rabbids/Weapons/Weapon_Entity/WeaponEntityHolder.cpp,,,invented,,"added: wave 4 readability rewrite (4.4a): a literal, a step or a type gets a name",applied
 method,Rabbids::Weapon_Entity,,crosshairFrameUpdate,engine/src/Rabbids/Weapons/Weapon_Entity/WeaponEntityHolder.cpp,,,invented,,"added: wave 4 readability rewrite (4.4a): a literal, a step or a type gets a name",applied
+method,Rabbids::Weapon_Entity,,crosshairTargetUpdate,engine/src/Rabbids/Weapons/Weapon_Entity/WeaponEntityHolder.cpp,,,invented,,"added: M004: the aim ray's target of the HUD crosshair, 0x10052220's tail",applied
+method,Rabbids::Weapon_Entity,,crosshairHostileSet,engine/src/Rabbids/Weapons/Weapon_Entity/WeaponEntityHolder.cpp,,,invented,,"added: M004: vt+0x140 (0x10052C60), the crosshair's red frames",applied
+method,Rabbids::Weapon_Entity,,crosshairTargetObject,engine/src/Rabbids/Weapons/Weapon_Entity/WeaponEntityHolder.cpp,,,invented,,added: M004: the object reference at +0x604 resolved,applied
+method,Rabbids::Weapon_Entity,,crosshairTargetRelease,engine/src/Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h,,,invented,,added: M004: the +0x604 reference released,applied
 method,Rabbids::Weapon_Entity_HandToHand,,sweepSwing,engine/src/Rabbids/Weapons/Weapon_Entity/Weapon_Entity_HandToHand.cpp,,,invented,,"added: wave 4 readability rewrite (4.4a): a literal, a step or a type gets a name",applied
 method,Rabbids::Weapon_Entity_HandToHand,,swingCapsule,engine/src/Rabbids/Weapons/Weapon_Entity/Weapon_Entity_HandToHand.cpp,,,invented,,"added: wave 4 readability rewrite (4.4a): a literal, a step or a type gets a name",applied
 method,Rabbids::Weapon_Entity_HandToHand,,swingEntityHit,engine/src/Rabbids/Weapons/Weapon_Entity/Weapon_Entity_HandToHand.cpp,,,invented,,"added: wave 4 readability rewrite (4.4a): a literal, a step or a type gets a name",applied
@@ -1939,6 +1944,7 @@ method,physics,zd_SegmentSegment,segmentSegment,engine/src/lyn/physics/capsule_c
 method,physics::BunnyActor,zd_Hanging,hanging,engine/src/rabbids/bunny/bunny_actor.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 method,physics::BunnyActor,zd_RopeObject,ropeObject,engine/src/rabbids/bunny/bunny_actor.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 method,physics::BunnyActor,zd_lastHit,lastHit,engine/src/rabbids/bunny/bunny_actor.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+method,physics::CastHit,,shapeQueryFlagsGet,engine/src/Abi/Physics.h,,,invented,,added: M004: the hit shape wrapper's vt+0x5C (the query flags) the weapon's aim ray tests,applied
 method,physics::Queries,zd_AngularDampingSet,angularDampingSet,engine/src/lyn/physics/queries.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
 method,physics::Queries,zd_AngularVelocityGet,angularVelocityGet,engine/src/lyn/physics/queries.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
 method,physics::Queries,zd_AngularVelocitySet,angularVelocitySet,engine/src/lyn/physics/queries.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
@@ -2999,6 +3005,7 @@ member,Rabbids::Weapon_Entity,,m_HandlingUpgrade,engine/src/Rabbids/Weapons/Weap
 member,Rabbids::Weapon_Entity,,rumbleReload_,engine/src/Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h,,,invented,,"added: wave 4 readability rewrite (4.4a): a literal, a step or a type gets a name",applied
 member,Rabbids::Weapon_Entity,,rumbleShoot_,engine/src/Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h,,,invented,,"added: wave 4 readability rewrite (4.4a): a literal, a step or a type gets a name",applied
 member,Rabbids::Weapon_Entity,,shotPos_,engine/src/Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h,,,invented,,"added: wave 4 readability rewrite (4.4a): a literal, a step or a type gets a name",applied
+member,Rabbids::Weapon_Entity,,crosshairTarget_,engine/src/Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h,,,invented,,"added: M004: the weapon's +0x604, the object under the crosshair",applied
 member,Rabbids::Weapon_Entity,m_SignalAnimation_HaveShootSignal,,engine/src/Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h,,,invented,renamed or folded by the rewrite,removed: the rewrite renamed or folded this file-local name (wave 4.4a),applied
 member,ai::AIFunctionTable,zd_unused_0_37,unused0To37,engine/src/abi/ai_function_table.h,,,invented,"plain-struct: generated padding: every zd_unused_<from>_<to> field (150) becomes unused<from>To<to>, written by tools/abi_table.py","D1: the zd_ prefix goes; the name is ours, not the game's",applied
 member,cob::Instance,zd_followsObject,followsObject,engine/src/lyn/cob/cob.h,,,invented,plain-struct: state,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
