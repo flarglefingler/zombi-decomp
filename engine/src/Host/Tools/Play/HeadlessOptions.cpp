@@ -125,6 +125,8 @@ int HeadlessOptions::parse(int argc, char** argv, const LyN::BigFile::Library& l
             scannerChannels = true;
         } else if (option == "--minimap") {
             minimapLog = true;
+        } else if (option == "--minimap-lag") {
+            minimapLag = true;
         } else if (option == "--music") {
             musicLog = true;
         } else if (option == "--drops") {

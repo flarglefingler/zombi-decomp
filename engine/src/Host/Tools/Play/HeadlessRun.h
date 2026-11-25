@@ -158,6 +158,11 @@ struct HeadlessRun : HeadlessOptions {
     void pafsCheck(u32 f);
     void probesCheck(u32 f);
 
+    // --minimap-lag: the minimap's icons against the camera of the frame they were placed in (HeadlessMinimapLag.cpp)
+    void minimapLagStart();
+    void minimapLagCheck(u32 f);
+    Gear::Vec3 minimapLagLastSight{};
+
     // --gore: the effects' events of this frame, and the projections (HeadlessGoreLog.cpp)
     std::unordered_map<u32, u32> effectIds;  // world object serial, not an address reused by a later effect
     u32 effectCount = 0;

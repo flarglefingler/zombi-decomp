@@ -253,6 +253,8 @@ void HeadlessRun::afterFrame(u32 frame, bool rows) {
         for (int i = 0; i < kHitFeedbackFieldCount; i++) hitFeedbackLast[i] = feedback[i];
     }
 
+    if (minimapLag) minimapLagCheck(frame);
+
     if (melee) pafsCheck(frame);
     if (!probes.empty()) probesCheck(frame);
 

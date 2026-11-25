@@ -299,6 +299,7 @@ type,LyN::BigFile,PlayerSlot,,engine/src/LyN/FIRe/manager.h,,,invented,renamed o
 type,LyN::BigFile,Pointer,,engine/src/LyN/FIRe/FIRePlayer.h,,,invented,renamed or folded by the rewrite,"removed: wave 5.4a merge: parts folded into one file, a header's scope read from its own namespace, one helper renamed",applied
 type,LyN::BigFile,PointerEvent,,engine/src/LyN/FIRe/FIRePlayer.h,,,invented,renamed or folded by the rewrite,"removed: wave 5.4a merge: parts folded into one file, a header's scope read from its own namespace, one helper renamed",applied
 type,LyN::BigFile,PointerInput,,engine/src/LyN/FIRe/manager.h,,,invented,renamed or folded by the rewrite,"removed: wave 5.4a merge: parts folded into one file, a header's scope read from its own namespace, one helper renamed",applied
+type,LyN::Camera,,ProjectionTap,engine/src/LyN/Camera/View.h,,,invented,,added: the tool's tap on CAM_View3Dto2D (headless --minimap-lag); not the exe's,applied
 type,LyN::FIRe,,Player,engine/src/LyN/FIRe/FIRePlayer.h,,,invented,,"added: wave 5.4a merge: parts folded into one file, a header's scope read from its own namespace, one helper renamed",applied
 type,LyN::FIRe,,Localizer,engine/src/LyN/FIRe/Manager.h,,,invented,,"added: wave 5.4a merge: parts folded into one file, a header's scope read from its own namespace, one helper renamed",applied
 type,LyN::FIRe,,Manager,engine/src/LyN/FIRe/Manager.h,,,invented,,"added: wave 5.4a merge: parts folded into one file, a header's scope read from its own namespace, one helper renamed",applied
@@ -805,6 +806,11 @@ function,LyN::AiNative,,nextToken,engine/src/LyN/AiNative/Engine.cpp,,,invented,
 function,LyN::AiNative,,buildFunctionTable,engine/src/LyN/AiNative/LibraryLoading.cpp,,,invented,,"added: wave 5.8a readability rewrite: a literal, a step or a type gets a name",applied
 function,LyN::AiNative,build,,engine/src/LyN/AiNative/LibraryLoading.cpp,,,invented,renamed or folded by the rewrite,"removed: wave 5.8a readability rewrite: file-local constants, steps and renamed names",applied
 function,LyN::Camera,,nearestViewPosition,engine/src/LyN/Camera/View.cpp,,,invented,,"added: marker-sweep M010 to M012 (the particle spawn's flags, speed types and angles)",applied
+function,LyN::Camera,,viewsSubmit,engine/src/LyN/Camera/View.h,,,invented,,"added: the minimap lag fix (docs/deviations.md T363): the frame's start, where the exe's 0x63BC00 hands the frame to its render thread",applied
+function,LyN::Camera,,projectionTapSet,engine/src/LyN/Camera/View.h,,,invented,,added: the tool's tap on CAM_View3Dto2D (headless --minimap-lag); not the exe's,applied
+function,LyN::Camera,,displayMatrix,engine/src/LyN/Camera/View.h,,,invented,,added: T363: the matrix the later display entries are drawn from (the renderer and --minimap-lag ask here),applied
+function,LyN::Camera,,displayFocal,engine/src/LyN/Camera/View.h,,,invented,,added: T363: the focal the later display entries are drawn from,applied
+function,LyN::Camera,,displayHasCamera,engine/src/LyN/Camera/View.h,,,invented,,added: T363: whether the view had a camera when the frame began,applied
 function,LyN::Dynamics,,dynOf,engine/src/LyN/Dynamics/DynamicsModifier.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
 function,LyN::Dynamics,of,,engine/src/LyN/Dynamics/DynamicsModifier.cpp,,,invented,renamed or folded by the rewrite,removed: wave 5.2b readability rewrite: a name the rewrite renamed or dropped,applied
 function,LyN::Events,,keyFloat,engine/src/LyN/Events/Tracks/CinematicTracks.cpp,,,invented,,"added: wave 5.7c readability rewrite: a literal, a step or a type gets a name",applied
@@ -1436,6 +1442,8 @@ method,Host::Tools::HeadlessRun,,dynReports,engine/src/Host/Tools/Play/HeadlessR
 method,Host::Tools::HeadlessRun,,feetOf,engine/src/Host/Tools/Play/HeadlessRow.cpp,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied
 method,Host::Tools::HeadlessRun,,print,engine/src/Host/Tools/Play/HeadlessRow.cpp,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied
 method,Host::Tools::HeadlessRun,,execute,engine/src/Host/Tools/Play/HeadlessRun.cpp,,,invented,,"added: wave 6b: headlessMain's option variables are the members of HeadlessOptions, its argument loop is HeadlessOptions::parse, the rest of the old function is HeadlessRun::main",applied
+method,Host::Tools::HeadlessRun,,minimapLagStart,engine/src/Host/Tools/Play/HeadlessRun.h,,,invented,,"added: --minimap-lag, the tool's tap on the minimap's projections",applied
+method,Host::Tools::HeadlessRun,,minimapLagCheck,engine/src/Host/Tools/Play/HeadlessRun.h,,,invented,,"added: --minimap-lag, the tool's per-frame comparison of the icons' places",applied
 method,Host::Tools::HeadlessRun,,scriptedActions,engine/src/Host/Tools/Play/HeadlessScriptedActions.cpp,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied
 method,Host::Tools::HeadlessRun,,fieldsCheck,engine/src/Host/Tools/Play/HeadlessSoundLogs.cpp,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied
 method,Host::Tools::HeadlessRun,,soundFrameLogs,engine/src/Host/Tools/Play/HeadlessSoundLogs.cpp,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied
@@ -2794,6 +2802,9 @@ member,LyN::BigFile::ChunkCache,,misses_,engine/src/LyN/BigFile/ChunkCache.h,,,i
 member,LyN::Camera::DisplayInterface,,height_,engine/src/LyN/Camera/View.h,,,invented,,"added: wave 5.3c readability rewrite: file-local constants, steps and renamed names of Visual, Skin, VisualModifier, GeometricRay, View, CameraModifier, RenderParamsModifier, ParticleModifier, ParticleDefinitions, ParticleVolume, ParticleSystem, ParticleSimulation, ParticleGeometry",applied
 member,LyN::Camera::DisplayInterface,,presentationDirty_,engine/src/LyN/Camera/View.h,,,invented,,"added: wave 5.3c readability rewrite: file-local constants, steps and renamed names of Visual, Skin, VisualModifier, GeometricRay, View, CameraModifier, RenderParamsModifier, ParticleModifier, ParticleDefinitions, ParticleVolume, ParticleSystem, ParticleSimulation, ParticleGeometry",applied
 member,LyN::Camera::DisplayInterface,,vsync_,engine/src/LyN/Camera/View.h,,,invented,,"added: wave 5.3c readability rewrite: file-local constants, steps and renamed names of Visual, Skin, VisualModifier, GeometricRay, View, CameraModifier, RenderParamsModifier, ParticleModifier, ParticleDefinitions, ParticleVolume, ParticleSystem, ParticleSimulation, ParticleGeometry",applied
+member,LyN::Camera::View,,submittedMatrix,engine/src/LyN/Camera/View.h,,,invented,plain-struct,"added: T363: the view as the frame began, what the exe's render thread draws while the pass runs",applied
+member,LyN::Camera::View,,submittedFocal,engine/src/LyN/Camera/View.h,,,invented,plain-struct,"added: T363: the view as the frame began, what the exe's render thread draws while the pass runs",applied
+member,LyN::Camera::View,,submittedHasCamera,engine/src/LyN/Camera/View.h,,,invented,plain-struct,"added: T363: the view as the frame began, what the exe's render thread draws while the pass runs",applied
 member,LyN::Dynamics::Dyn,,friction_,engine/src/LyN/Dynamics/Dyn.h,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
 member,LyN::Dynamics::Dyn,,speed_,engine/src/LyN/Dynamics/Dyn.h,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
 member,LyN::Dynamics::Dyn,,traction_,engine/src/LyN/Dynamics/Dyn.h,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied

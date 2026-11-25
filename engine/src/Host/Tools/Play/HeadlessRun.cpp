@@ -352,6 +352,8 @@ int HeadlessRun::execute(int argc, char** argv) {
         }
     }
 
+    if (minimapLag) minimapLagStart();
+
     lastFeet = feetOf();
     print(frame);
     survivorLookCheck(frame);

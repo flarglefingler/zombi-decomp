@@ -356,20 +356,24 @@ std::unique_ptr<LyN::FIRe::Player> makeFirePlayer(const LyN::BigFile::Library& l
 // The render camera for the player's view: the viewport's, which the gamecode's camera sets from
 // the camera object's matrix (X right, Y the view, Z up) and its field of view. Yaw and pitch are
 // kept for the title and captures.
-Host::Render::Camera playerCamera(const Host::Tools::PlayerSession& player, u32 display = 0) {
+Host::Render::Camera playerCamera(const Host::Tools::PlayerSession& player, u32 display = 0, bool submitted = false) {
     Host::Render::Camera camera;
     const LyN::Camera::View* viewport = LyN::Camera::view(display);
 
     // A cinematic camera can own TV view 0 even when no playable actor exists
     // (CineCAM in the outgame world). CAM_ViewMatrixSet receives that camera's
-    // matrix at the views manager's frame end, 0x102E0C10/0x64A4C0.
-    const Gear::Mat4& matrix = viewport && viewport->hasCamera ? viewport->matrix : player.viewMatrix();
+    // matrix at the views manager's frame end, 0x102E0C10/0x64A4C0. `submitted`: the view as the frame began
+    // (View::submittedMatrix, T363)
+    const Gear::Mat4& matrix = viewport && viewport->hasCamera
+                                   ? (submitted ? LyN::Camera::displayMatrix(*viewport) : viewport->matrix)
+                                   : player.viewMatrix();
     camera.position = {matrix.at(0, 3), matrix.at(1, 3), matrix.at(2, 3)};
     camera.look = {matrix.at(0, 1), matrix.at(1, 1), matrix.at(2, 1)};
     camera.up = {matrix.at(0, 2), matrix.at(1, 2), matrix.at(2, 2)};
     camera.yaw = std::atan2(camera.look.y, camera.look.x);
     camera.pitch = std::asin(std::fmax(-1.0f, std::fmin(1.0f, camera.look.z)));
-    camera.fovY = viewport && viewport->hasCamera ? viewport->focal : player.fovY();
+    camera.fovY = viewport && viewport->hasCamera ? (submitted ? LyN::Camera::displayFocal(*viewport) : viewport->focal)
+                                                  : player.fovY();
 
     return camera;
 }
@@ -420,11 +424,12 @@ std::vector<Host::Render::Renderer::Display> pcPlayerDisplays(Host::Tools::Playe
 
         // Its own view of the level with a camera and masks something passes (the views manager's mode
         // 5, the minimap's picture in picture; mode 1's −1 passes nothing): its camera, its displays and
-        // its render parameters' view
-        if (view->hasCamera && view->displayFlags != LyN::Camera::kDisplayAll &&
+        // its render parameters' view. [I] The camera is the one the view had as the frame began, which is what
+        // the exe's render thread draws while the frame's pass places the HUD's icons through it (T363)
+        if (LyN::Camera::displayHasCamera(*view) && view->displayFlags != LyN::Camera::kDisplayAll &&
             view->displayFlags2 != LyN::Camera::kDisplayAll) {
             display.scene = true;
-            display.camera = playerCamera(player, viewIndex);
+            display.camera = playerCamera(player, viewIndex, true);
             display.required = view->displayFlags ? view->displayFlags : 1u << viewIndex;
             display.excluded = view->displayFlags2;
             display.params = player.renderParams(viewIndex);
