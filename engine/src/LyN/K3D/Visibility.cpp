@@ -161,38 +161,6 @@ bool boxInside(const ViewVolume& volume, Gear::Vec3 center, Gear::Vec3 half, con
     return planeDistance(nearPlane, center) + farDistance + reach(nearPlane) >= 0;
 }
 
-// 0xB70D30: the planes carried into the box's space, (n . axis0, n . axis1, n . axis2, w + n . origin),
-// where the box is a centre and half-extents; outside when its centre is past the plane by more than
-// the extents' reach. The far distance is tested the same way along the near plane.
-bool orientedBoxInside(const ViewVolume& volume, const Gear::Mat4& world, Gear::Vec3 center, Gear::Vec3 half,
-                       const std::array<f32, 4>& nearPlane, f32 farDistance) {
-    const Gear::Vec3 axis[3] = {{world.m[0], world.m[1], world.m[2]},
-                                {world.m[4], world.m[5], world.m[6]},
-                                {world.m[8], world.m[9], world.m[10]}};
-    const Gear::Vec3 origin{world.m[12], world.m[13], world.m[14]};
-
-    auto test = [&](const std::array<f32, 4>& plane, f32 pad, bool& outside) {
-        const Gear::Vec3 normal{plane[0], plane[1], plane[2]};
-        const f32 local[3] = {Gear::dot(normal, axis[0]), Gear::dot(normal, axis[1]), Gear::dot(normal, axis[2])};
-        const f32 distance =
-            plane[3] + Gear::dot(normal, origin) + local[0] * center.x + local[1] * center.y + local[2] * center.z;
-        const f32 reach = std::fabs(local[0]) * half.x + std::fabs(local[1]) * half.y + std::fabs(local[2]) * half.z;
-
-        outside = distance + pad - reach > 0;
-        return distance + pad + reach;
-    };
-
-    bool outside = false;
-    for (const auto& plane : volume.planes) {
-        test(plane, 0.0f, outside);
-        if (outside) return false;
-    }
-
-    // along the near plane's normal the far distance is added; inside when the farthest point
-    // of the box is not short of it
-    return test(nearPlane, farDistance, outside) >= 0;
-}
-
 }  // namespace
 
 // 0x47C890 / 0x47C670: the camera frustum as five outward planes, near first (skipped when
@@ -310,13 +278,33 @@ i32 SectorView::firstPairOrientedVolume(const SectorList& list, const Gear::Mat4
                                         Gear::Vec3 half) const {
     if (everything) return 0;
 
+    return firstPair(list, CullVolume::box(world, center, half), farDistance);
+}
+
+bool SectorView::accepts(const SectorList& list, const CullVolume& volume, f32 itemFarDistance) const {
+    if (everything) return true;
+
+    for (u8 i = 0; i < list.count; i++) {
+        for (i32 pairIndex = first[list.sector[i] & kSectorIndexMask]; pairIndex >= 0;
+             pairIndex = pairs[size_t(pairIndex)].next) {
+            const Pair& pair = pairs[size_t(pairIndex)];
+            if (volumeAccepted(volume, volumes[pair.volume].planes, pair.groups, nearPlane, itemFarDistance))
+                return true;
+        }
+    }
+
+    return false;
+}
+
+i32 SectorView::firstPair(const SectorList& list, const CullVolume& volume, f32 itemFarDistance) const {
+    if (everything) return 0;
+
     i32 best = -1;
     for (u8 i = 0; i < list.count; i++) {
         for (i32 pairIndex = first[list.sector[i] & kSectorIndexMask]; pairIndex >= 0;
              pairIndex = pairs[size_t(pairIndex)].next) {
-            if (orientedBoxInside(volumes[pairs[size_t(pairIndex)].volume], world, center, half, nearPlane,
-                                  farDistance) &&
-                !groupsHideOrientedBox(pairs[size_t(pairIndex)].groups, world, center, half) &&
+            const Pair& pair = pairs[size_t(pairIndex)];
+            if (volumeAccepted(volume, volumes[pair.volume].planes, pair.groups, nearPlane, itemFarDistance) &&
                 (best < 0 || pairIndex < best))
                 best = pairIndex;
         }
@@ -347,19 +335,7 @@ bool SectorView::acceptsOrientedBox(const SectorList& list, const Gear::Mat4& wo
 
 bool SectorView::acceptsOrientedVolume(const SectorList& list, const Gear::Mat4& world, Gear::Vec3 center,
                                        Gear::Vec3 half) const {
-    if (everything) return true;
-
-    for (u8 i = 0; i < list.count; i++) {
-        for (i32 pairIndex = first[list.sector[i] & kSectorIndexMask]; pairIndex >= 0;
-             pairIndex = pairs[size_t(pairIndex)].next) {
-            if (orientedBoxInside(volumes[pairs[size_t(pairIndex)].volume], world, center, half, nearPlane,
-                                  farDistance) &&
-                !groupsHideOrientedBox(pairs[size_t(pairIndex)].groups, world, center, half))
-                return true;
-        }
-    }
-
-    return false;
+    return accepts(list, CullVolume::box(world, center, half));
 }
 
 size_t SectorView::visibleSectors() const {

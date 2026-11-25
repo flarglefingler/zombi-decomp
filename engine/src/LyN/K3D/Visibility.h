@@ -8,6 +8,7 @@
 #include "Gear/Math/Math.h"
 #include "K3D/Occluder/OccluderSelect.h"
 #include "K3D/SectorItems.h"
+#include "K3D/VolumeTest.h"
 #include "World/World.h"
 
 // Sector visibility, after K3D_VisibilityManager (0x47BFF0, DAT_00D93DCC): the render side of
@@ -153,6 +154,18 @@ struct SectorView {
     // The same for a volume object's own centre and half-size through the item's matrix (a particle system's item)
     i32 firstPairOrientedVolume(const SectorList& list, const Gear::Mat4& world, Gear::Vec3 center,
                                 Gear::Vec3 half) const;
+
+    // 0x47D820 for an item whose bounding volume is `volume` under the item's matrix (the volume class's vt+0x24: the
+    // sphere's 0xB65A20, the box's 0xB70D30, a spot light's cone 0xB79080, K3D/VolumeTest.h), with the item's own far
+    // distance (47D820: the view's, or the item's view distance x the view's scale when that is less)
+    bool accepts(const SectorList& list, const CullVolume& volume, f32 itemFarDistance) const;
+    bool accepts(const SectorList& list, const CullVolume& volume) const { return accepts(list, volume, farDistance); }
+
+    // The first recorded pair whose volume holds it, as firstPair
+    i32 firstPair(const SectorList& list, const CullVolume& volume, f32 itemFarDistance) const;
+    i32 firstPair(const SectorList& list, const CullVolume& volume) const {
+        return firstPair(list, volume, farDistance);
+    }
 
     // The first pair of any of the item's sectors (an item with an infinite volume)
     i32 firstPairAny(const SectorList& list) const;

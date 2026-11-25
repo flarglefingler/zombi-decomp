@@ -17,6 +17,7 @@
 #include "Gear/Math/Math.h"
 #include "K3D/MaterialAnimation/MaterialAnimation.h"
 #include "K3D/Visual/Visual.h"
+#include "K3D/VolumeTest.h"
 #include "Particles/ParticleSystem.h"
 #include "Render/Metal/GpuTypes.h"
 #include "Render/Metal/Materials.h"
@@ -130,6 +131,11 @@ struct DrawItem {
     f32 viewDistance = kDrawItemNoViewDistance;
     f32 farCullFactor = 1;
 
+    // Its render instance's bounding volume with the instance's matrix, as the view's collection tests it (0x47D820 ->
+    // the volume class's vt+0x24: K3D/VolumeTest.h); kind None for a draw that has none, which is tested as its sphere
+    // (center, radius)
+    LyN::K3D::CullVolume cullVolume;
+
     // An RNM lightmap set's RNM2 and RNM3 (stages 10 and 11; `lightmap` is RNM1 and the uniforms' lmScale.w is 2),
     // nil for a plain lightmap
     id<MTLTexture> lightmapRnm[2] = {nil, nil};
@@ -149,6 +155,13 @@ inline void volumeWorldBox(const Gear::Mat4& matrix, const LyN::K3D::RenderMesh:
 
     lo = center - halfExtent;
     hi = center + halfExtent;
+}
+
+// A mesh volume (a visual's stored box or sphere) under a matrix, as the collection tests it (0x47D820: the box's
+// 0xB70D30, the sphere's 0xB65A20)
+inline LyN::K3D::CullVolume cullVolumeOf(const Gear::Mat4& matrix, const LyN::K3D::RenderMesh::Volume& volume) {
+    return volume.sphere ? LyN::K3D::CullVolume::sphere(matrix, volume.center, volume.radius)
+                         : LyN::K3D::CullVolume::box(matrix, volume.center, volume.half);
 }
 
 // The 16 floats of a matrix, row after row, into a uniform block's array

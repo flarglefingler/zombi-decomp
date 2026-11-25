@@ -117,6 +117,15 @@ LightBounds coneBounds(Gear::Vec3 apex, Gear::Vec3 axis, f32 length, f32 angle) 
                           std::sqrt(std::max(0.0f, 1.0f - axis.y * axis.y)),
                           std::sqrt(std::max(0.0f, 1.0f - axis.z * axis.z))};
 
+    Gear::Mat4 world;  // the object's matrix as 0xB79080 reads it: the +Y row and the position
+    world.m[4] = axis.x;
+    world.m[5] = axis.y;
+    world.m[6] = axis.z;
+    world.m[12] = apex.x;
+    world.m[13] = apex.y;
+    world.m[14] = apex.z;
+    bounds.volume = LyN::K3D::CullVolume::spot(world, LyN::K3D::ConeShape::make(length, angle));
+
     bounds.min = bounds.max = apex;
     const std::pair<f32, f32> discs[2] = {{nearDiscDistance, nearDiscRadius}, {length, farDiscRadius}};
     for (auto [distance, radius] : discs) {

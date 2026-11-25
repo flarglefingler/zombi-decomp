@@ -790,7 +790,17 @@ struct Renderer::Impl {
     std::string sectorStatus;
     std::string loggedSectors;
 
-    bool sectorVisible(const DrawItem& draw) const { return sectorVisible(draw, sectorView); }
+    bool sectorVisible(const DrawItem& draw) const { return sectorVisible(draw, sectorView, itemFarDistance(draw)); }
+
+    // 0x47D820's far distance for an item of the view being drawn: the view's (DAT_00D93CA4), or the item's view distance
+    // (+0x64) times the view's scale (+0x2F0) when that is less; the scale is set while a view with flag 8 is drawn
+    // (itemViewScale), 0 for the others
+    f32 itemFarDistance(const DrawItem& draw) const {
+        if (itemViewScale <= 0 || depthCull.distance <= 0) return sectorView.farDistance;
+
+        const f32 ownDistance = draw.viewDistance * itemViewScale;
+        return ownDistance - sectorView.farDistance < 0.0f ? ownDistance : sectorView.farDistance;
+    }
 
     // Where the view's collection takes a scene draw's item (0x47D820): the first pair of the traversal whose volume
     // holds it, then its place in that pair's sector array (K3D/SectorItems.h: sorted by view distance, equal ones in
@@ -824,12 +834,18 @@ struct Renderer::Impl {
     }
 
     bool sectorVisible(const DrawItem& draw, const LyN::K3D::SectorView& view) const {
-        // Tested with the item's world bounds (the mesh box through its matrix, scale included), like
-        // the game's box volume test (0xB70D30: the .geo's stored box through the item's matrix); the
-        // unscaled farthest-vertex sphere culled scaled objects at the view's edges (the Palace's
-        // paintings are scaled up to 2.58). A hidden item (its visual taken out of the visibility
-        // manager, 0x63F550) is in no view.
+        return sectorVisible(draw, view, view.farDistance);
+    }
+
+    // Tested with the render instance's volume under its matrix, as the exe's (0x47D820 -> the volume class's vt+0x24:
+    // the .geo's stored box through the item's matrix, scale included, 0xB70D30; K3D/VolumeTest.h) and the item's
+    // far distance. A draw with no volume (a sprite pack's, a decal's) is tested as the sphere around its bounds. A
+    // hidden item (its visual taken out of the visibility manager, 0x63F550) is in no view.
+    bool sectorVisible(const DrawItem& draw, const LyN::K3D::SectorView& view, f32 farDistance) const {
         if (draw.hidden) return false;
+
+        if (draw.cullVolume.kind != LyN::K3D::CullVolume::Kind::None)
+            return view.accepts(sectorLists[draw.sectors], draw.cullVolume, farDistance);
 
         return view.accepts(sectorLists[draw.sectors], draw.center, draw.radius);
     }

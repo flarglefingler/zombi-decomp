@@ -20,6 +20,7 @@
 #include "K3D/Occluder/OccluderFile.h"
 #include "K3D/Occluder/OccluderSelect.h"
 #include "K3D/SectorItems.h"
+#include "K3D/VolumeTest.h"
 #include "K3D/WorldVisuals.h"
 #include "Particles/ParticleSystem.h"
 #include "Particles/ParticleVolume.h"
@@ -590,6 +591,62 @@ void checkBoxGroups(Reader& reader, Tally& tally, int line) {
     tally.note(!LyN::K3D::groupsHideOrientedBox(groups, world, centre, half) == accepted, "box groups", line);
 }
 
+// F, Q and K: a volume's whole test (0xB70D30 the box, 0xB65A20 the sphere, 0xB79080 a spot light's cone): the hull's
+// planes, the far distance along the near plane, then the plane groups (K3D/VolumeTest.h)
+void checkVolume(Reader& reader, Tally& tally, int line, char kind) {
+    LyN::K3D::CullVolume volume;
+    Gear::Vec3 centre, half;
+    f32 radius = 0;
+    f32 length = 0, angle = 0;
+    if (kind == 'K') {
+        length = reader.flt();
+        angle = reader.flt();
+    } else {
+        centre.x = reader.flt();
+        centre.y = reader.flt();
+        centre.z = reader.flt();
+        if (kind == 'F') {
+            half.x = reader.flt();
+            half.y = reader.flt();
+            half.z = reader.flt();
+        } else {
+            radius = reader.flt();
+        }
+    }
+
+    Gear::Mat4 world;
+    reader.floats(world.m, kMatrixFloats);
+    std::array<f32, 4> nearPlane;
+    reader.floats(nearPlane.data(), kPlaneFloats);
+    const f32 farDistance = reader.flt();
+
+    LyN::K3D::PlaneList planes(size_t(reader.num()));
+    for (auto& plane : planes) reader.floats(plane.data(), kPlaneFloats);
+
+    std::vector<LyN::K3D::PlaneGroup> groups(size_t(reader.num()));
+    for (auto& group : groups) {
+        group.planes.resize(size_t(reader.num()));
+        for (auto& plane : group.planes) reader.floats(plane.data(), kPlaneFloats);
+    }
+
+    reader.word();  // |
+    const bool accepted = reader.num() != 0;
+
+    if (kind == 'F') {
+        volume = LyN::K3D::CullVolume::box(world, centre, half);
+    } else if (kind == 'Q') {
+        volume = LyN::K3D::CullVolume::sphere(world, centre, radius);
+    } else {
+        volume = LyN::K3D::CullVolume::spot(world, LyN::K3D::ConeShape::make(length, angle));
+    }
+
+    tally.note(LyN::K3D::volumeAccepted(volume, planes, groups, nearPlane, farDistance) == accepted,
+               kind == 'F'   ? "box volume"
+               : kind == 'Q' ? "sphere volume"
+                             : "cone volume",
+               line);
+}
+
 }  // namespace
 
 int occluderCheck(const char* path) {
@@ -606,6 +663,7 @@ int occluderCheck(const char* path) {
     int views = 0;
     int sectors = 0;
     int groupTests = 0;
+    int volumeTests = 0;
     while (std::getline(in, text)) {
         line++;
         if (text.empty()) continue;
@@ -627,12 +685,16 @@ int occluderCheck(const char* path) {
         } else if (kind == "B") {
             checkBoxGroups(reader, tally, line);
             groupTests++;
+        } else if (kind == "F" || kind == "Q" || kind == "K") {
+            checkVolume(reader, tally, line, kind[0]);
+            volumeTests++;
         }
     }
 
     std::printf(
-        "occluders: %d cases (%d hulls, %d view matrices, %d sector entries, %d group tests), %d differ from the exe's\n",
-        tally.cases, hulls, views, sectors, groupTests, tally.bad);
+        "occluders: %d cases (%d hulls, %d view matrices, %d sector entries, %d group tests, %d volume tests), %d differ "
+        "from the exe's\n",
+        tally.cases, hulls, views, sectors, groupTests, volumeTests, tally.bad);
     return tally.bad == 0 && tally.cases > 0 ? 0 : 1;
 }
 
