@@ -231,6 +231,7 @@ Ordered by what a player can notice first, then by size. For every item the exe,
 - **Where it is said:** rows OT-0101 (`a-rendering.md:31`), OT-0148 (`a-rendering.md:75`); first row says: "The SFX manager's Exec_FadeToBlack / Exec_FadeToWhite (0x1028DBC0, 0x1028DBF0: 1 s) and the GamePad map's travel fades (0x10216770) are not registered"; `docs/formats/postprocess.md:232` ("T166")
 - **Start from:** Count the calls in the script graph first; if there are none this moves to B.
 - **Size:** S
+- **Status (2026-11-24): closed.** The two execs: the data's 169 called methods (6,600 calls) don't name them (`tools/level_scripts.py --methods`), so they are unreachable (OT-0101 moved to b.md). The map's travel fades are mirrored already (`APPMacroMap::travelChoose`, both sites of `0x10216770`: the row was stale). The unwritten word of `Exec_StartFade` (`0x10022C70` builds the four words on its stack and never writes +0xC; `FadeToBlack` / `FadeToWhite` and the death exit do the same) is the stack's of the exe's trigger dispatcher: it cannot be read from the code, so it stays -1 [I] and is a retail check (OT-0148, c.md: which sound the airlock fade plays).
 
 ### M022. SelfIllum layers: the "Z Color buffer" pass and what else is inferred
 
