@@ -46,7 +46,7 @@ void System::trackObject(InstanceId id, const void* object) {
 bool System::stopRequested(InstanceId id) const {
     const Instance* instance = find(id);
 
-    return instance && instance->stopping;
+    return instance && (instance->stopRequested || instance->stopping);
 }
 
 u32 System::instancePauseFlags(InstanceId id) const {

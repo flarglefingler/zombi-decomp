@@ -923,9 +923,8 @@ System::Cursor& System::cursor(const SoundSet& soundSet, u32 key) {
 // before its start (0x5C7980, at the next update for a deferred play). Its draws: a random set's first
 // instance draws the resource's current slot, then each insert's init (event 0) in resource order: the
 // pitch inserts' value (0x5F6B90 -> 0x5F6C10), the pan insert's spread (0x5F2950 -> 0x5F2980), the user
-// inserts' first value (0x5CC160). [I] A multi-player's children are made here with the play, where SLib
-// makes them when the multi-player starts (0x5DAED0 -> 0x5DB5A0), so the draws of a deferred multi-player
-// come before the update's start draws of the plays made first (T66, OT-0223).
+// inserts' first value (0x5CC160). A multi-player's children are made as it starts (0x5DAED0 -> 0x5DB5A0: a
+// deferred one's at the update, System::startInstance), a set's own at its play.
 void System::createSet(Instance& instance, SetPlay& setPlay) {
     if (!setPlay.set) return;
 
@@ -979,7 +978,23 @@ void System::startInstance(Instance& instance) {
     // (0x5C7980), a hole playing (0x5DB770)
     instance.pending = false;
 
+    bool makeSets = false;
+    if (instance.childrenPending) {
+        // 0x5DAED0 -> 0x5DB5A0: the multi-player's children are made as it starts (a level paused since the play holds
+        // them at once, as 0x5C3860 holds the instance)
+        instance.childrenPending = false;
+        makeSets = true;
+        addChild(instance, instance.key, instance.type, 0);
+
+        if (pausedLevels_) {
+            for (SetPlay& setPlay : instance.sets) pauseFlagsSet(setPlay, pausedLevels_);
+            for (Snapshot& snapshot : instance.snapshots) snapshot.pauseFlags |= pausedLevels_ & ~snapshot.exempt;
+        }
+    }
+
     for (SetPlay& setPlay : instance.sets) {
+        if (makeSets) createSet(instance, setPlay);  // (a child is made, then started, one after the other: 0x5DB5A0)
+
         if (!admitSet(instance, setPlay)) {
             setPlay.finished = true;
             continue;

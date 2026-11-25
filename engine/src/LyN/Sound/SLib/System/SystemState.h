@@ -245,6 +245,10 @@ struct System::Instance {
     u32 positionBone = kWholeObjectBone;
     f32 age = 0;
     bool stopping = false;
+    // The stop request (0x5D5560(2), what the callers' stop makes: +0x14 = 2): the instance's update runs it after its
+    // own step (0x5C24E0 -> 0x5D5500), so the instance plays on until then; a deferred start waiting for its turn is
+    // replaced by it
+    bool stopRequested = false;
     f32 stopAge = 0;
     f32 stopDuration = 0;
     bool ended = false;
@@ -252,6 +256,8 @@ struct System::Instance {
     // A deferred play (flag 0x20): its start request (+0x14) waits for an update, and for its delay
     // (+0xD0, startDelaySet)
     bool pending = false;
+    // A deferred multi-player's children aren't made yet: its start makes them (0x5DAED0 -> 0x5DB5A0)
+    bool childrenPending = false;
     f32 startDelay = 0;
     Millibel frameVolume = 0;  // +0x24 from volumeAdd, this update's
     Millibel committed = 0;  // +0x128, the last update's commit
