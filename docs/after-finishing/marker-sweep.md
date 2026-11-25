@@ -70,6 +70,7 @@ Ordered by what a player can notice first, then by size. For every item the exe,
 - **Where it is said:** rows OT-0116 (`a-rendering.md:46`), OT-0153 (`a-rendering.md:80`), OT-0117 (`a-rendering.md:47`), OT-0118 (`a-rendering.md:48`), OT-0120 (`a-rendering.md:50`), OT-0164 (`a-rendering.md:91`); first row says: "Render collection order for ties between different items: the exe's sector item arrays (insertion 0x4A1CC0, re-sorted 0x4A25C0, equal distances in ..."; `engine/src/Host/Render/Metal/Forward.mm:321` ("Off by default: with it the Safe House monitors"); `docs/deviations.md:256` ("**off by default** (`ZD_LIST_COLLECTION_ORDER=s`"); `docs/roadmap.md:79` ("the SelfIllum layers of mask `0x120` leave the transparency list")
 - **Start from:** Run the Safe House desk sweep and `forward_sort_order` with `ZD_LIST_COLLECTION_ORDER=s`; if the monitors are steady, make it the default and re-store the render baselines. The remaining parts (view distance made again after a placement, `0x4A25C0`; the volume-query classes) are one M item after that.
 - **Size:** S for the switch, M for the rest
+- **Status (2026-11-24): the switch is done** (commit f88ec8e67). The sectors' item arrays are the default order of equal keys in the transparency and G-buffer lists (`ZD_LIST_COLLECTION_ORDER=e` is the old one). The desk cases (`video_safehouse_*`, the yaw -35 `_cctv_edge`) and the whole regress (263 render cases) come out pixel for pixel as before; in the desk sweep of `forward_sort_order` (192 views) the order of one pair of items differs in 2 views (a desk's glass against a window's at yaw -2, a plank pickup's highlight against a puddle at yaw 10.5), neither changing a pixel; the new line of that check pins the arrays' order in those two views. It is the exe's order as far as `K3D/SectorItems.h` is (the arrays against the exe's routines under Unicorn, `sector_items`). Left, as before: the volume-query classes, the view distance made again and its reposition (`0x4A25C0`), the queued registrations, the oriented-box pair test (T312 (1)).
 
 ### M002. The Nursery fall cinematic shows none of its planks and plaster pieces
 
@@ -173,6 +174,7 @@ Ordered by what a player can notice first, then by size. For every item the exe,
 - **Where it is said:** rows OT-0089 (`a-rendering.md:19`); first row says: "Wound projector draw has no sun (USE_SUN) and BOX_ENV stays off (class flag 0x40 masks it); the T58 reason 'the engine draws none' is out of date ..."; `docs/formats/lighting.md:172`
 - **Start from:** The wound projector draw and the forward sun path (`Forward.mm`); the T58 text.
 - **Size:** M
+- **Status (2026-11-24): closed as unreachable in the shipped data** (commit f88ec8e67). The projector's forward draw gets `USE_SUN` through the per-item light pick like every forward draw, but the sun's constants carry a colour only for a sun in the forward list (`+0x10 & 0x8000`) and the only live sun, `SUN_Thunder`, is deferred only (`0x4000`): the term is zero in the exe too. `BOX_ENV` is masked by the class flag `0x40` (`0x4FDFF5`), which both shipped layers lack (flags `0x32`). T58 (3), OT-0089.
 
 ### M014. Texture sampler states: filter bits, light-shaft samplers, the lightmap key byte
 
@@ -181,6 +183,7 @@ Ordered by what a player can notice first, then by size. For every item the exe,
 - **Where it is said:** rows OT-0115 (`a-rendering.md:45`), OT-0127 (`a-rendering.md:57`), OT-1217 (`a-rendering.md:99`); first row says: "Per-texture sampler states: the diffuse's address modes (+0x4E U, +0x4F V: clamp/wrap/mirror/mirror-once/border, 0x54D430) are used since 2026-11-12 ..."; `docs/formats/lighting.md:336`
 - **Start from:** `0x54D430`, `0x54D430`, `0x4ACCB0`, `0x4823C0`; a census found 25,324 textures all wrap except 7.
 - **Size:** M
+- **Status (2026-11-24): done except the other slots' own states** (commit f88ec8e67). The filter bits are `+0xC` of the `.tex`; `0x54D970` makes the code and `0x5BDA90` / `0x5A2320` give Direct3D 9 the mag, min and mip filters: 25,053 of 25,482 textures are code 4 (bilinear, the **nearest mip**, no anisotropy), now the default sampler (it was trilinear with anisotropy 8, so this changes every textured render: 232 of the 260 render cases beyond the regress's threshold, 14 more by a few pixels, and the 14 that stay are screens without a scene), 260 are code 5, 110 code 6, 52 code 7 (anisotropy 9), 7 point; the lightmap samplers are code 4; the light shafts' textures take their own states (`0x4ACCB0` is the texture's `+0x54`); the key byte 5 of OT-1217 has no reader in the Direct3D 9 path. `check_texture_filters` (regress `texture_filters`) pins the census. Left: a layer's other slots are sampled with its diffuse's state (the census says nearly every texture is code 4 and wrap). OT-0115 (part), OT-0127, OT-1217.
 
 ### M015. Small shader and light constants: spot shadow bias, CrackDirt write mask, fog stencil, smog blend, instance colour, light timing
 
@@ -189,6 +192,7 @@ Ordered by what a player can notice first, then by size. For every item the exe,
 - **Where it is said:** rows OT-1219 (`a-rendering.md:100`), OT-0133 (`a-rendering.md:62`), OT-0130 (`a-rendering.md:60`), OT-0143 (`a-rendering.md:71`), OT-0166 (`a-rendering.md:93`), OT-0102 (`a-rendering.md:32`), OT-0104 (`a-rendering.md:34`), OT-0078 (`a-rendering.md:8`); first row says: "The spot shadow casters' per-draw bias factor is taken as 1. `0x5A6580` passes `0x5A8770` the factor `(group record float at +0x10 of 0x14 bytes) × ..."; `engine/src/Host/Render/Metal/RendererImpl.h`
 - **Start from:** Each row names its function; do them one per branch with a render baseline.
 - **Size:** S each
+- **Status (2026-11-24): four of eight** (commit f88ec8e67). Done: OT-0143 (`0x6AB320` fades all six floats `+0x108..+0x11C` by the side's flags word and `0x6AADC0` takes the highest-priority volume's flags: the engine did neither; no standard render changes: the 45 smog cases were run with and without), OT-0102 (closed by the code: the three environment draws read no colour or multiplier), OT-0166 (traced: bytes lowest first, x 1/255, the engine's conversion), OT-1217 with M014. Traced further, not built: OT-1219 (the factor is the draw program's entry float times the instance's `+0xB8`; the entry float's writer is not found, and the per-draw bias needs the `.vii` float in `DrawItem`), OT-0130 (the fog quad's depth-stencil state is mode 10, `0x518F50`; which passes write the bit it tests needs the state records decoded). Not done: OT-0133 (CrackDirt write mask), OT-0104 and OT-0078 (they show only with a second view or a script that raises a light).
 
 ### M016. Run-time lights, hidden instances and visuals drawn through their render instance
 
@@ -205,6 +209,7 @@ Ordered by what a player can notice first, then by size. For every item the exe,
 - **Where it is said:** rows OT-0086 (`a-rendering.md:16`), OT-0136 (`a-rendering.md:65`), OT-0087 (`a-rendering.md:17`), OT-0088 (`a-rendering.md:18`); first row says: "Material animation instances update once a frame for every registered visual item (wor::Objects::renderUpdate) where the exe updates the render ..."; `engine/src/LyN/K3D/MaterialAnimation/MaterialAnimation.cpp:413` ("BasicRabbids' own 0x4FF5E0 isn't mirrored")
 - **Start from:** `0x529FF0` callers; `SfxMat.fx` skinned `tech_ZOnly`.
 - **Size:** M
+- **Status (2026-11-24): traced, not built** (commit f88ec8e67). The id-to-field maps of BasicRabbids' own parameters (`0x4FF5E0` / `0x4FFA20`: `0x10006` the float at `+0x78`, `0xD0005`..`0xD0007` the rim values at `+0xF0`..`+0xF8`, `0xE0002`..`0xE0005` the floats at `+0x104`..`+0x110`) and of SplashRabbids' UV mapper (`0x4ECB50` / `0x4EC900`) are in T44 (3). The gamecode's recovered calls send only `0x10000001`, `0x1C`, `0x1D`, `0x10006` and the effect tables' ids; whether a shipped `.mta` makes `0x10006` reach a BasicRabbids layer (the mounted gun's barrel glow) is the check to make before building the BasicRabbids half. The updates by view (`0x529FF0` per collected item) need the views' per-frame collection, and the skinned `tech_ZOnly` of the splash layers' spot shadows the matanim instance's pass mask: neither is built.
 
 ### M018. The G-buffer depth prepass
 
@@ -246,6 +251,7 @@ Ordered by what a player can notice first, then by size. For every item the exe,
 - **Where it is said:** no OT row; `docs/deviations.md:298` ("| T362 |")
 - **Start from:** `0x4CA4B0`, `DAT_00D93E78`..`DAT_00D93F0C`; render the Safe House desk.
 - **Size:** S
+- **Status (2026-11-24): traced as far as the exe's tables allow, open piece named** (commit f88ec8e67). The words `0x4CA4B0` stores are not technique words but the shader defines' bits (`USE_RLI1`, `USE_SUN`, `USE_FOG`, `BOX_ENV0` ...): the "Z Color buffer" pass (the mask-`0x20` list, not the mask-`0x40` G-buffer) strips the lighting defines from every draw's key and excludes no technique by them. Whether file 29's technique 0 draws there depends on the pass mask of the technique entries in the draw program, whose writer is not found (`FxDescription_PC.fxd` holds names only): T362 (1).
 
 ### M023. The shader audit's scope and the render-order readings still inferred
 
