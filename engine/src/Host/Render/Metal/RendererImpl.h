@@ -157,7 +157,7 @@ struct Renderer::Impl {
 
     // ---- Display entries, the TV view and the game's viewport in the window ----
 
-    // A display entry's view drawn into its rectangle (zd/core/display_view.metal) from displayTarget,
+    // A display entry's view drawn into its rectangle (zd/core/display_view.hlsl) from displayTarget,
     // the view rendered at the window's size (renderer.mm, encodeDisplayView)
     id<MTLRenderPipelineState> displayViewPass;
     id<MTLTexture> displayTarget;
@@ -169,7 +169,7 @@ struct Renderer::Impl {
 
     // The game's viewport in a window of another aspect (Camera/View.h): the whole frame is
     // drawn at the viewport's size into viewportTarget, then set into the window over the uncovered
-    // part's colour by viewportPass (zd/core/gamma.metal, ps_DisplayViewport)
+    // part's colour by viewportPass (zd/core/gamma.hlsl, ps_DisplayViewport)
     id<MTLRenderPipelineState> viewportPass;
     id<MTLTexture> viewportTarget;
     f32 displayGamma = 1.0f;
@@ -1036,7 +1036,7 @@ struct Renderer::Impl {
     // A Projector layer's draw in the forward pass (Projectors.mm)
     void drawProjector(id<MTLRenderCommandEncoder> encoder, const DrawItem& draw, const Camera& camera,
                        FrameStats& stats);
-    id<MTLRenderPipelineState> gbufferDepthPass;  // zd/core/gbufferDepth.metal
+    id<MTLRenderPipelineState> gbufferDepthPass;  // zd/core/gbufferDepth.hlsl
     id<MTLDepthStencilState> depthAlwaysWrite;  // its depth: always written
     MTLVertexDescriptor* skinnedVertexDescriptor;
 

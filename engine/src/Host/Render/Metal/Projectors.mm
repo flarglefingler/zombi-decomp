@@ -37,7 +37,7 @@ constexpr f32 kMinFadeFraction = 0.01f;
 constexpr NSUInteger kProjectorDiffuseSlot = 4;
 constexpr NSUInteger kProjectorNormalSlot = 5;
 
-// core/textureProjection.metal's TextureProjectionUniforms
+// core/textureProjection.hlsl's TextureProjectionUniforms
 struct TextureProjectionUniforms {
     f32 worldToTexture[16];
     f32 rect[4];

@@ -109,7 +109,7 @@ LightmapList parseLightmapList(const LyN::Resource::Resource& resource);  // thr
 // A texture projector (the K3D item 0x522330, 0x160 bytes, vtable 0xC6F860, type 0x8000000): a
 // texture projected along its Z axis onto whatever the G-buffer holds inside its box, painted into
 // the albedo and the light parameters after the CrackDirt decals (Render/Metal's texture projection
-// pass, core/textureProjection.metal). docs/gameplay/gore.md 6.3.
+// pass, core/textureProjection.hlsl). docs/gameplay/gore.md 6.3.
 // A description's matrix, as the projector manager's fill (0x523F20) and the Projector material's
 // AddProjDesc (0x4FD980) make it: the explicit one (+0x44) when its +0x80 isn't 0, else Z the
 // normalised direction (zero when it's zero), Y up (0, 0, 1) made orthogonal (0xB63390), turned by

@@ -3,7 +3,7 @@
 // The post effects' types, used by PostEffects.mm: the lens flares' three constant blocks (the elements drawn, the
 // occlusion query and the visibility update: each must match its struct in the shader file named above it), a lens
 // flare placed in the scene with its textures, and the refraction effect's constant block (it must match
-// shaders/postprocess/refraction_3DPass.metal).
+// shaders/postprocess/refraction_3DPass.hlsl).
 
 #import <Metal/Metal.h>
 
@@ -83,7 +83,7 @@ constexpr f32 kLensDirtByteMax = 255.0f;
 constexpr f32 kLensDirtPeakByte = 20.0f;
 constexpr f32 kLensDirtRestore = kLensDirtByteMax / kLensDirtPeakByte;
 
-// shaders/postprocess/refraction_3DPass.metal RefractionUniforms
+// shaders/postprocess/refraction_3DPass.hlsl RefractionUniforms
 struct RefractionUniforms {
     f32 model[16];
     f32 modelViewProj[16];

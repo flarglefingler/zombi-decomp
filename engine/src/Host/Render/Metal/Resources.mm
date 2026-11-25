@@ -839,7 +839,7 @@ void Renderer::Impl::setupRefraction(GpuMaterial& gpu, const LyN::K3D::MaterialL
     refraction->uv[0] = refractionData.uv[0];
     refraction->uv[1] = refractionData.uv[1];
 
-    // refraction_3DPass.metal takes the mesh UVs: the PC cache has no variant with USE_PLANAR1/2,
+    // refraction_3DPass.hlsl takes the mesh UVs: the PC cache has no variant with USE_PLANAR1/2,
     // and no shipped Refraction mapper is planar with a gizmo the engine projects (refract.mta's
     // has gizmo 2), so uvMatrix must not return a planar mapper's position rows here.
     for (LyN::K3D::UvMapper& mapper : refraction->uv)

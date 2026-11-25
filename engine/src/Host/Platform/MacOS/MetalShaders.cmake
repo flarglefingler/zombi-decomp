@@ -41,11 +41,16 @@ unset(zdMissingShaderTools)
 
 include(${CMAKE_SOURCE_DIR}/src/Host/Tools/SpirvToMsl/SpirvToMsl.cmake)
 
-# zd_platform_shader_library(NAME <name> SOURCE <file.hlsl> HEADERS <.hlsli files> ENTRIES <function:stage[:flag...]>...)
+# zd_platform_shader_library(NAME <name> SOURCE <file.hlsl> HEADERS <.hlsli files> [HALF] ENTRIES <function:stage[:flag...]>...)
+# HALF: glslang reads `half` as the 16-bit type (--hlsl-enable-16bit-types), Metal's `half`.
 # Flags: fetch (a subpass input is the target's own value: Metal framebuffer fetch), byname (the stage interface is
 # matched by member names, because the other stage of the pipeline is still a Metal shader: until every library is HLSL)
 function(zd_platform_shader_library)
-  cmake_parse_arguments(A "" "NAME;SOURCE" "HEADERS;ENTRIES" ${ARGN})
+  cmake_parse_arguments(A "HALF" "NAME;SOURCE" "HEADERS;ENTRIES" ${ARGN})
+  set(glslangFlags)
+  if(A_HALF)
+    set(glslangFlags --hlsl-enable-16bit-types)
+  endif()
   set(work ${CMAKE_BINARY_DIR}/shaders/hlsl/${A_NAME})
   set(lib ${ZD_APP_RESOURCES}/shaders/${A_NAME}.metallib)
   get_filename_component(libDir ${lib} DIRECTORY)
@@ -68,7 +73,7 @@ function(zd_platform_shader_library)
       list(APPEND flags --by-name)
     endif()
     add_custom_command(OUTPUT ${work}/${function}.air
-      COMMAND ${ZD_GLSLANG} --quiet -D -V --target-env vulkan1.1 -e ${function} -S ${stage} -I${ZD_SHADER_DIR}
+      COMMAND ${ZD_GLSLANG} --quiet -D -V --target-env vulkan1.1 ${glslangFlags} -e ${function} -S ${stage} -I${ZD_SHADER_DIR}
               -o ${work}/${function}.spv ${A_SOURCE}
       COMMAND zd_spirv_to_msl ${work}/${function}.spv ${work}/${function}.metal ${flags} ${samplerArgs}
       COMMAND xcrun -sdk macosx metal -c -fpreserve-invariance ${work}/${function}.metal -o ${work}/${function}.air
