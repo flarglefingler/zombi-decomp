@@ -3,6 +3,7 @@
 #include <cmath>
 
 #include "Gear/Math/Math.h"
+#include "Gear/Math/Random.h"
 #include "Particles/ParticleSystem.h"
 
 namespace LyN::Particles {
@@ -29,7 +30,26 @@ inline Gear::Vec3 rotateAbout(Gear::Vec3 vector, Gear::Vec3 axis, f32 angle) {
     return vector * cosine + Gear::cross(axis, vector) * sine + axis * (Gear::dot(axis, vector) * (1 - cosine));
 }
 
+// A direction through a matrix: the point carried by it less the origin carried by it.
+inline Gear::Vec3 transformVector(const Gear::Mat4& matrix, Gear::Vec3 vector) {
+    const Gear::Vec3 origin = matrix.transformPoint({});
+    return matrix.transformPoint(vector) - origin;
+}
+
+// The shared random numbers a particle draws (Gear/Math/Random.h), as the exe's 0x4C8FC0 does:
+//   tableDraw   the next entry of the table of 2,048 floats at the shared cursor (DAT_00DB9360, DAT_00DBB360)
+//   rangeDraw   one such entry between `from` and `to`, (to - from) * entry + from
+inline f32 tableDraw() { return Gear::randomTable().next(); }
+inline f32 rangeDraw(f32 from, f32 to) { return (to - from) * tableDraw() + from; }
+
 // One step of the frame function (0x538480) on one emitter of a system, defined in ParticleSimulation.cpp.
 void emitterStep(ParticleSystem& system, Emitter& emitter, f32 dt);
+
+// The prewarm of one emitter (0x538480's loop over its .pam's SimTimeInit), before its first step of a time above 0.
+void emitterPrewarm(ParticleSystem& system, Emitter& emitter);
+
+// FUN_004E12A0 (ParticleSpawn.cpp): `count` new particles, or with a record the one a parent's transfer makes, for an
+// emitter stepped by `dt` in a system whose item is where `system` says.
+void spawn(const ParticleSystem& system, Emitter& emitter, u32 count, f32 dt, const TransferRecord* record = nullptr);
 
 }  // namespace LyN::Particles

@@ -157,6 +157,7 @@ type,Gear,,Module,engine/src/Gear/Logging/Module.h,,,invented,,added: wave 8b-1 
 type,Gear,,LogLevels,engine/src/Gear/Logging/Module.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
 type,Gear,,SinkList,engine/src/Gear/Logging/Sink.cpp,,,invented,,added: wave 8a (docs/after-finishing/wave8-logging-parity.md 3.1),applied
 type,Gear,,Sink,engine/src/Gear/Logging/Sink.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
+type,Gear,,SineTable,engine/src/Gear/Math/SineTable.h,,,invented,,added: marker-sweep M010 to M012 (the particle spawn's shared sources and prewarm),applied
 type,Host::App,,DisplayStart,engine/src/Host/App/DisplayStart.h,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
 type,Host::App,,WindowStart,engine/src/Host/App/DisplayStart.h,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
 type,Host::App,,Parser,engine/src/Host/App/ExeOptions.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
@@ -728,6 +729,7 @@ function,Gear,,sinkWriteList,engine/src/Gear/Logging/Sink.h,,,invented,,"added: 
 function,Gear,,write,engine/src/Gear/Logging/Trace.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
 function,Gear,,traceModule,engine/src/Gear/Logging/Trace.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
 function,Gear,,traceWrite,engine/src/Gear/Logging/Trace.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Gear,,sineTable,engine/src/Gear/Math/SineTable.cpp,,,invented,,added: marker-sweep M010 to M012 (the particle spawn's shared sources and prewarm),applied
 function,Host::App,,verifyInstallFiles,engine/src/Host/App/DataFolder.h,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
 function,Host::App,,displayStartFromProfile,engine/src/Host/App/DisplayStart.h,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
 function,Host::App,,windowStart,engine/src/Host/App/DisplayStart.h,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
@@ -775,6 +777,7 @@ function,Host::Tools,,exeOptionsCheck,engine/src/Host/Tools/Dump/ExeOptionsCheck
 function,Host::Tools,,fileOfTable,engine/src/Host/Tools/Dump/FunctionsMappingCheck.cpp,,,invented,,added: wave 8c (docs/after-finishing/wave8-logging-parity.md 3.3),applied
 function,Host::Tools,,verified,engine/src/Host/Tools/Dump/FunctionsMappingCheck.cpp,,,invented,,added: wave 8c (docs/after-finishing/wave8-logging-parity.md 3.3),applied
 function,Host::Tools,,functionsMappingCheck,engine/src/Host/Tools/Dump/FunctionsMappingCheck.h,,,invented,,added: wave 8c (docs/after-finishing/wave8-logging-parity.md 3.3),applied
+function,Host::Tools,,particleSpawnCheck,engine/src/Host/Tools/Dump/GeometryChecks.cpp,,,invented,,"added: marker-sweep M010 to M012 (the particle spawn's flags, speed types and angles)",applied
 function,Host::Tools,,sectorItemsCheck,engine/src/Host/Tools/Dump/GeometryChecks.h,,,invented,,"added: the sector item arrays (0x4A1CC0, 0x4A3310): the exe's collection order of equal sort keys, docs/formats/render_order.md 7 (1)",applied
 function,Host::Tools,,shown,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
 function,Host::Tools,,expect,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
@@ -796,10 +799,12 @@ function,Host::Tools,,failAnAssert,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,
 function,Host::Tools,,writeModuleLines,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,,,invented,,added: wave 8b-2 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
 function,Host::Tools,,logSinksCheck,engine/src/Host/Tools/Dump/LogSinksCheck.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
 function,Host::Tools,,logSinksProbe,engine/src/Host/Tools/Dump/LogSinksCheck.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Host::Tools,,particleCensus,engine/src/Host/Tools/Dump/ParticleCensus.cpp,,,invented,,"added: marker-sweep M010 to M012 (the particle spawn's flags, speed types and angles)",applied
 function,Host::Tools,,motionRayExitsCheck,engine/src/Host/Tools/Physics/MotionChecks.cpp,,,invented,,added: M005: zd_physics --motion-ray-exits-check,applied
 function,LyN::AiNative,,nextToken,engine/src/LyN/AiNative/Engine.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
 function,LyN::AiNative,,buildFunctionTable,engine/src/LyN/AiNative/LibraryLoading.cpp,,,invented,,"added: wave 5.8a readability rewrite: a literal, a step or a type gets a name",applied
 function,LyN::AiNative,build,,engine/src/LyN/AiNative/LibraryLoading.cpp,,,invented,renamed or folded by the rewrite,"removed: wave 5.8a readability rewrite: file-local constants, steps and renamed names",applied
+function,LyN::Camera,,nearestViewPosition,engine/src/LyN/Camera/View.cpp,,,invented,,"added: marker-sweep M010 to M012 (the particle spawn's flags, speed types and angles)",applied
 function,LyN::Dynamics,,dynOf,engine/src/LyN/Dynamics/DynamicsModifier.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
 function,LyN::Dynamics,of,,engine/src/LyN/Dynamics/DynamicsModifier.cpp,,,invented,renamed or folded by the rewrite,removed: wave 5.2b readability rewrite: a name the rewrite renamed or dropped,applied
 function,LyN::Events,,keyFloat,engine/src/LyN/Events/Tracks/CinematicTracks.cpp,,,invented,,"added: wave 5.7c readability rewrite: a literal, a step or a type gets a name",applied
@@ -923,6 +928,13 @@ function,LyN::MotionLibrary,sum,,engine/src/LyN/MotionLibrary/Solver/Solver.cpp,
 function,LyN::MotionLibrary,world,,engine/src/LyN/MotionLibrary/body_contacts.cpp,,,invented,renamed or folded by the rewrite,"removed: wave 5.1a readability rewrite: file-local constants, steps and renamed names of Body, Math, RigidBody, MotWorld, Polytope, PolytopeContacts, CollideTriangle, CollideBox, Broadphase",applied
 function,LyN::NodeNetwork,,networkModifierOf,engine/src/LyN/NodeNetwork/NodeNetwork.cpp,,,invented,,"added: wave 5.7b readability rewrite: a literal, a step or a type gets a name",applied
 function,LyN::NodeNetwork,of,,engine/src/LyN/NodeNetwork/NodeNetwork.cpp,,,invented,renamed or folded by the rewrite,"removed: wave 5.7b readability rewrite: a literal, a step or a type gets a name",applied
+function,LyN::Particles,,emitterEulerAngles,engine/src/LyN/Particles/ParticleSimulation.cpp,,,invented,,"added: marker-sweep M010 to M012 (the particle spawn's flags, speed types and angles)",applied
+function,LyN::Particles,,emitterPrewarm,engine/src/LyN/Particles/ParticleSimulation.cpp,,,invented,,added: marker-sweep M010 to M012 (the particle spawn's shared sources and prewarm),applied
+function,LyN::Particles,,tableDraw,engine/src/LyN/Particles/ParticleSimulation.h,,,invented,,added: marker-sweep M010 to M012 (the particle spawn's shared sources and prewarm),applied
+function,LyN::Particles,,rangeDraw,engine/src/LyN/Particles/ParticleSimulation.h,,,invented,,added: marker-sweep M010 to M012 (the particle spawn's shared sources and prewarm),applied
+function,LyN::Particles,,blendColor,engine/src/LyN/Particles/ParticleSpawn.cpp,,,invented,,added: marker-sweep M010 to M012 (the particle spawn's shared sources and prewarm),applied
+function,LyN::Particles,,boxPoint,engine/src/LyN/Particles/ParticleSpawn.cpp,,,invented,,added: marker-sweep M010 to M012 (the particle spawn's shared sources and prewarm),applied
+function,LyN::Particles,,shapePoint,engine/src/LyN/Particles/ParticleSpawn.cpp,,,invented,,added: marker-sweep M010 to M012 (the particle spawn's shared sources and prewarm),applied
 function,LyN::Particles,,axesFromMatrix,engine/src/LyN/Particles/ParticleSystem.cpp,,,invented,,"added: wave 5.3c readability rewrite: file-local constants, steps and renamed names of Visual, Skin, VisualModifier, GeometricRay, View, CameraModifier, RenderParamsModifier, ParticleModifier, ParticleDefinitions, ParticleVolume, ParticleSystem, ParticleSimulation, ParticleGeometry",applied
 function,LyN::Pilot,,funnelSide,engine/src/LyN/Pilot/Pathfinder.cpp,,,invented,,"added: wave 5.7a readability rewrite: a literal, a step or a type gets a name",applied
 function,LyN::Pilot,bits,,engine/src/LyN/Pilot/EdgeLinkGeometry.cpp,,,invented,renamed or folded by the rewrite,"removed: wave 5.7a merge: the geometry part's copy of kEps and bits was identical to the builder's, kept once in EdgeLinkBuilder",applied
@@ -2831,6 +2843,14 @@ member,LyN::Navigation::PathImplementation,,pointIndex_,engine/src/LyN/Navigatio
 member,LyN::Navigation::PathImplementation,it_,,engine/src/LyN/Navigation/Path.h,,,invented,renamed or folded by the rewrite,"removed: wave 5.7a readability rewrite: a literal, a step or a type gets a name",applied
 member,LyN::Objects::Modifier,,fileKey_,engine/src/LyN/Objects/ObjectModifier.h,,,invented,,"added: wave 5.6a readability rewrite: a literal, a step or a type gets a name",applied
 member,LyN::Objects::Modifier,,objectKey_,engine/src/LyN/Objects/ObjectModifier.h,,,invented,,"added: wave 5.6a readability rewrite: a literal, a step or a type gets a name",applied
+member,LyN::Particles::Emitter,,prewarmElapsed,engine/src/LyN/Particles/ParticleSystem.h,,,invented,plain-struct,added: marker-sweep M010 to M012 (the particle spawn's shared sources and prewarm),applied
+member,LyN::Particles::Emitter,,positionRing,engine/src/LyN/Particles/ParticleSystem.h,,,invented,plain-struct,added: marker-sweep M010 to M012 (the particle spawn's shared sources and prewarm),applied
+member,LyN::Particles::Emitter,,positionRingCursor,engine/src/LyN/Particles/ParticleSystem.h,,,invented,plain-struct,added: marker-sweep M010 to M012 (the particle spawn's shared sources and prewarm),applied
+member,LyN::Particles::Emitter,,positionRingFull,engine/src/LyN/Particles/ParticleSystem.h,,,invented,plain-struct,added: marker-sweep M010 to M012 (the particle spawn's shared sources and prewarm),applied
+member,LyN::Particles::EmitterDef,,positionRingSize,engine/src/LyN/Particles/ParticleDefinitions.h,,,invented,plain-struct,added: marker-sweep M010 to M012 (the particle spawn's shared sources and prewarm),applied
+member,LyN::Particles::Particle,,fixedNormal,engine/src/LyN/Particles/ParticleSystem.h,,,invented,plain-struct,"added: marker-sweep M010 to M012 (the particle spawn's flags, speed types and angles)",applied
+member,LyN::Particles::Particle,,fixedUp,engine/src/LyN/Particles/ParticleSystem.h,,,invented,plain-struct,"added: marker-sweep M010 to M012 (the particle spawn's flags, speed types and angles)",applied
+member,LyN::Particles::ParticleSystem,,previousPosition,engine/src/LyN/Particles/ParticleSystem.h,,,invented,plain-struct,"added: marker-sweep M010 to M012 (the particle spawn's flags, speed types and angles)",applied
 member,LyN::Pilot::NavMesh,,agentHeight_,engine/src/LyN/Pilot/NavMesh.h,,,invented,,"added: wave 5.7a readability rewrite: a literal, a step or a type gets a name",applied
 member,LyN::Pilot::NavMesh,,cellHeight_,engine/src/LyN/Pilot/NavMesh.h,,,invented,,"added: wave 5.7a readability rewrite: a literal, a step or a type gets a name",applied
 member,LyN::Pilot::NavMesh,,cellSize_,engine/src/LyN/Pilot/NavMesh.h,,,invented,,"added: wave 5.7a readability rewrite: a literal, a step or a type gets a name",applied

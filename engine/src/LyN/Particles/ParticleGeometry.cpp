@@ -38,6 +38,7 @@ constexpr u8 kOrientationVelocityInPlaneY = 0xC;  // up = the velocity, normal =
 constexpr u8 kOrientationVelocityInPlaneZ = 0xD;  // up = the velocity, normal = Z
 constexpr u8 kOrientationFacingMotion = 0xE;  // facing along the motion
 constexpr u8 kOrientationWorldAxes = 0xF;  // the world's x, y, z as right, up, normal
+constexpr u8 kOrientationRandomAxes = 0x10;  // the particle's two random unit vectors: normal, up, up x normal
 
 // Orientation 0xE builds right and up from the motion only when its x or y squared reaches this; below it the quad
 // takes the world's x and y. [I] where the value comes from is untraced.
@@ -229,6 +230,11 @@ void quadsBuild(const std::vector<const ParticleSystem*>& systems, Gear::Vec3 ca
                             right = {1, 0, 0};
                             up = {0, 1, 0};
                             normal = {0, 0, 1};
+                            break;
+                        case kOrientationRandomAxes:  // 0x494300: the spawn's vectors (0x4E12A0), the right left as is
+                            normal = particle.fixedNormal;
+                            up = particle.fixedUp;
+                            right = Gear::cross(up, normal);
                             break;
                         case kOrientationCameraFacing:
                         default:

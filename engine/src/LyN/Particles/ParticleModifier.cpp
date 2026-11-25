@@ -105,8 +105,8 @@ void Modifier::enterWorld() {
     LyN::Objects::GameObject* object = owner();
     if (!object || system_) return;
     LyN::World::Objects& world = object->world();
-    system_ = std::make_unique<ParticleSystem>(systemMake(*def_, objectKey(), fileKey(), object->matrix, world.assets(),
-                                                          world.emitterDefs(), false, world.particleSeed()));
+    system_ = std::make_unique<ParticleSystem>(
+        systemMake(*def_, objectKey(), fileKey(), object->matrix, world.assets(), world.emitterDefs(), false));
 }
 
 void Modifier::stateChange(u32 changes) {
@@ -128,13 +128,6 @@ void Modifier::renderUpdate(f32 dt) {
     if (!registered_ || !system_ || !applied()) return;
     const LyN::Objects::GameObject* object = owner();
     if (!object || !(object->control & LyN::Objects::GameObject::kControlApplied)) return;
-    if (!started_) {
-        // [I] The first update: its prewarm (mf32_SimTimeInit, in steps of at most 1/30 s), as the
-        // scene's systems have theirs at the load
-        started_ = true;
-        systemPrewarm(*system_, ParticleWorld::kStep);
-    }
-
     if (dt > 0.0f) systemStep(*system_, dt);
 }
 
@@ -232,6 +225,7 @@ void Modifier::resetOldMatrix() {
     // old position, leaving the old orientation alone. The host's previous
     // transform is steppedMatrix, whose translation occupies indices 12..14.
     if (!system_) return;
+    system_->previousPosition = system_->position;  // the item's +0x178 (0x4DCAF0), the object's position
     for (Emitter& emitter : system_->emitters) {
         for (int axis = 0; axis < 3; ++axis) {
             emitter.steppedMatrix.m[kTranslationIndex + axis] = emitter.matrix.m[kTranslationIndex + axis];
@@ -253,12 +247,9 @@ void subFxSeti(Emitter& emitter, u32 param, i64 index, i64 value) {
         case kSetEmitting:  // 0x7E96E0(value != 0)
             if (value == 1) {
                 if (!(flags & ElementFlags::kEmitting)) {
-                    // 0x490420: [I] the generator's restart (command 0x100C01 type 0, not traced)
-                    emitter.state = Emitter::kStateIdle;
-                    emitter.age = 0;
-                    emitter.emitAge = 0;
-                    emitter.accumulator = 0;
-                    emitter.spawned = 0;
+                    // 0x490420 queues command 0x100C01 type 0, which (0x490B50 -> 0x490470) only makes the mesh
+                    // emitter's render items again: no clock or counter of the generator is touched, so an emission
+                    // that was over stays over (the generator's reset is type 6, 0x48FC60, from parameter 0x3C)
                     flags |= ElementFlags::kEmitting;  // 0x490C60(4, 0)
                 }
             } else if (flags & ElementFlags::kEmitting) {
@@ -278,7 +269,8 @@ void subFxSeti(Emitter& emitter, u32 param, i64 index, i64 value) {
             }
 
             break;
-        default:  // [I] 3, 0x3C and the generator's own setter (0x48FB50) aren't traced
+        default:  // not built: 3 (0x4D36F0), 0x3C (the generator's reset, 0x48FC60) and the generator's own setter
+            // (0x48FB50) are in no call of the gamecode (its PAR_SubFX_Seti calls all pass 0x3A)
             break;
     }
 }

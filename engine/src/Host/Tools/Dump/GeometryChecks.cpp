@@ -14,6 +14,7 @@
 
 #include "Camera/View.h"
 #include "EdgeAnimation/AnimationTrackList.h"
+#include "Gear/Math/Random.h"
 #include "Input/Input.h"
 #include "K3D/Occluder/Occluder.h"
 #include "K3D/Occluder/OccluderFile.h"
@@ -33,6 +34,7 @@
 //   sectorItemsCheck     --check-sector-items: a sector's item array against the exe's order
 //   viewPointerCheck     --check-view-pointer: the viewport and the IO pointer agree in boxed windows
 //   particleFollowCheck  --check-particle-follow: a moved emitter carries its live particles (flag 0x1000)
+//   particleSpawnCheck   --check-particle-spawn: the spawn's flags, speed type 0xF, orientation 0x10, a mesh's angles
 //   particleVolumeCheck  --check-particle-volume: a particle item's box and volume object against the exe's
 // Specified by docs/formats/census.md 3, docs/formats/postprocess.md (The game's viewport) and the headers of
 // the code each check runs (K3D/Occluder, K3D/WorldVisuals.h, Particles/ParticleVolume.h); each part keeps its own
@@ -896,6 +898,280 @@ int particleFollowCheck() {
     std::puts("ok  PAM 0x1000 carries existing particles by emitter translation without turning velocity");
     std::puts("ok  particles without follow flags remain in world space");
     return 0;
+}
+
+// ---- --check-particle-spawn ----
+
+namespace {
+
+constexpr f32 kSpawnStep = 1.0f / 30.0f;  // one step: with 30 particles a second, exactly one spawns in it
+constexpr f32 kSpawnTolerance = 1e-4f;
+constexpr f32 kQuarterTurnAngle = 1.5707964f;
+int spawnFailures = 0;
+
+void spawnExpect(bool ok, const char* what) {
+    std::printf("%s  %s\n", ok ? "ok  " : "FAIL", what);
+    if (!ok) spawnFailures++;
+}
+
+bool spawnNear(Gear::Vec3 value, Gear::Vec3 expected) { return Gear::length(value - expected) <= kSpawnTolerance; }
+
+// A system of one emitter that spawns one particle in its first step (30 a second over a 1/30 s step) at the origin,
+// along the given axes, with the .pam fields the check sets
+struct SpawnCase {
+    std::shared_ptr<LyN::Particles::EmitterDef> def = std::make_shared<LyN::Particles::EmitterDef>();
+    LyN::Particles::ParticleSystem system;
+
+    SpawnCase() {
+        def->nbPerSec = 30.0f;
+        def->phases.emplace_back();
+        def->phases[0].timeMin = 10.0f;
+        def->phases[0].timeMax = 10.0f;
+    }
+
+    // Makes the emitter, steps the system once and returns the emitter
+    LyN::Particles::Emitter& step(Gear::Vec3 axisX = {1, 0, 0}, Gear::Vec3 axisY = {0, 1, 0},
+                                  Gear::Vec3 axisZ = {0, 0, 1}, f32 scale = 1.0f) {
+        LyN::Particles::Emitter emitter;
+        emitter.def = def;
+        emitter.element.flags = LyN::Particles::ElementFlags::kUpdated | LyN::Particles::ElementFlags::kEmitting;
+        emitter.matrix = Gear::Mat4::identity();
+        emitter.steppedMatrix = emitter.matrix;
+        emitter.axes[0] = axisX;
+        emitter.axes[1] = axisY;
+        emitter.axes[2] = axisZ;
+        emitter.capacity = 4;
+        emitter.scale = scale;
+        system.emitters.push_back(emitter);
+        LyN::Particles::systemStep(system, kSpawnStep);
+
+        return system.emitters.back();
+    }
+};
+
+// A view with a camera for a check, and the one it replaced given back
+struct ViewForCheck {
+    LyN::Camera::View* view = LyN::Camera::viewMutable(0);
+    LyN::Camera::View before = *view;
+
+    ViewForCheck() {
+        view->hasCamera = true;
+        view->matrix = Gear::Mat4::identity();
+    }
+
+    ~ViewForCheck() { *view = before; }
+};
+
+}  // namespace
+
+int particleSpawnCheck() {
+    // PARFlags 0x40000 (0x4E12A0, 0x4E4B10): the particle is put back along the item's movement since its last step and
+    // given that movement as velocity, both times OBJTFactor. The emitter's scale 2 makes the update's move (the
+    // velocity times 2 / 30) show the placement: position = -k D + 2 k D = k D, velocity = k D / dt
+    {
+        SpawnCase spawn;
+        spawn.def->parFlags = LyN::Particles::ParFlags::kInheritVelocity;
+        spawn.def->objtFactor = 0.5f;
+        spawn.system.position = {1, 2, 3};
+        spawn.system.previousPosition = {0, 0, 0};
+        const LyN::Particles::Particle& particle = spawn.step({1, 0, 0}, {0, 1, 0}, {0, 0, 1}, 2.0f).particles.at(0);
+        spawnExpect(spawnNear(particle.vel, {15, 30, 45}),
+                    "PARFlags 0x40000 adds the item's movement x OBJTFactor / dt to the velocity");
+        spawnExpect(spawnNear(particle.pos, {0.5f, 1.0f, 1.5f}),
+                    "PARFlags 0x40000 puts the particle back by the item's movement x OBJTFactor");
+        spawnExpect(spawnNear(spawn.system.previousPosition, {1, 2, 3}),
+                    "the item's previous position becomes its position after a step that found it moved");
+    }
+
+    // speed type 0xF (0x4E4B10): towards the eye of the nearest view, at the emitter's speed
+    {
+        ViewForCheck view;
+        view.view->matrix.m[12] = 10.0f;
+        SpawnCase first;
+        first.def->speedType = 0xF;
+        first.def->speedMin = 4.0f;
+        first.def->speedMax = 4.0f;
+        spawnExpect(spawnNear(first.step().particles.at(0).vel, {4, 0, 0}),
+                    "speed type 0xF goes to the nearest view's eye (10, 0, 0) at the speed");
+
+        view.view->matrix.m[12] = 0.0f;
+        view.view->matrix.m[13] = -5.0f;
+        SpawnCase second;
+        second.def->speedType = 0xF;
+        second.def->speedMin = 4.0f;
+        second.def->speedMax = 4.0f;
+        spawnExpect(spawnNear(second.step().particles.at(0).vel, {0, -4, 0}),
+                    "speed type 0xF follows the eye (0, -5, 0)");
+    }
+
+    // a mesh emitter's start angles take the Euler angles of the emitter's axes (0xB62440): a quarter turn about z
+    {
+        SpawnCase spawn;
+        spawn.def->renderType = 2;
+        spawn.def->meshes.push_back(1);
+        spawn.def->parFlags = LyN::Particles::ParFlags::kTumble;
+        const LyN::Particles::Particle& particle = spawn.step({0, 1, 0}, {-1, 0, 0}, {0, 0, 1}).particles.at(0);
+        spawnExpect(std::fabs(particle.tumble[1] - kQuarterTurnAngle) <= kSpawnTolerance &&
+                        std::fabs(particle.angle) <= kSpawnTolerance &&
+                        std::fabs(particle.tumble[0]) <= kSpawnTolerance,
+                    "a mesh particle starts with the emitter's Euler angles (0, 0, a quarter turn about z)");
+    }
+
+    // orientation 0x10: two unit vectors from the spawn, which the quad takes as its normal and up
+    {
+        SpawnCase spawn;
+        spawn.def->orientation = 0x10;
+        LyN::Particles::Emitter& emitter = spawn.step();
+        emitter.materialKey = 1;
+        const LyN::Particles::Particle& particle = emitter.particles.at(0);
+        spawnExpect(std::fabs(Gear::length(particle.fixedNormal) - 1.0f) <= kSpawnTolerance &&
+                        std::fabs(Gear::length(particle.fixedUp) - 1.0f) <= kSpawnTolerance,
+                    "orientation 0x10 draws two unit vectors at the spawn");
+
+        std::vector<LyN::Particles::ParticleVertex> vertices;
+        std::vector<LyN::Particles::ParticleBatch> batches;
+        LyN::Particles::quadsBuild({&spawn.system}, {0, 0, 0}, {1, 0, 0}, {0, 0, 1}, {0, 1, 0}, vertices, batches);
+        spawnExpect(
+            vertices.size() == 4 &&
+                spawnNear({vertices[0].normal[0], vertices[0].normal[1], vertices[0].normal[2]}, particle.fixedNormal),
+            "orientation 0x10 draws the quad with the particle's own normal");
+    }
+
+    // PARFlags 0x8000: the angular speed's sign by the direction against the view's right (and 0x20000: V mirrored)
+    {
+        ViewForCheck view;
+        SpawnCase left;
+        left.def->parFlags = LyN::Particles::ParFlags::kSignByFacing | LyN::Particles::ParFlags::kSwapUvMirrored;
+        left.def->speedType = 3;  // along -X
+        left.def->speedMin = 1.0f;
+        left.def->speedMax = 1.0f;
+        left.def->angleMin = 2.0f;
+        left.def->angleMax = 2.0f;
+        const LyN::Particles::Particle& leftParticle = left.step().particles.at(0);
+        spawnExpect(
+            leftParticle.angularSpeed == -2.0f && leftParticle.uv[1] == 1.0f && leftParticle.uv[3] == 0.0f,
+            "PARFlags 0x8000 turns a particle moving against the view's right the other way, 0x20000 mirrors V");
+
+        SpawnCase right;
+        right.def->parFlags = LyN::Particles::ParFlags::kSignByFacing | LyN::Particles::ParFlags::kSwapUvMirrored;
+        right.def->speedType = 0;  // along +X
+        right.def->speedMin = 1.0f;
+        right.def->speedMax = 1.0f;
+        right.def->angleMin = 2.0f;
+        right.def->angleMax = 2.0f;
+        const LyN::Particles::Particle& rightParticle = right.step().particles.at(0);
+        spawnExpect(rightParticle.angularSpeed == 2.0f && rightParticle.uv[1] == 0.0f && rightParticle.uv[3] == 1.0f,
+                    "PARFlags 0x8000 keeps the angular speed of a particle moving with the view's right");
+    }
+
+    // a position ring (+0x54, 0x4E12A0): the first spawn positions of an emitter on a shape are kept and, once the ring
+    // is full, replayed in turn
+    {
+        SpawnCase spawn;
+        spawn.def->shape = 3;
+        spawn.def->oldShape = 8;
+        spawn.def->radius = 1.0f;
+        spawn.def->positionRingSize = 2;
+        spawn.step();
+        for (int step = 0; step < 3; step++) LyN::Particles::systemStep(spawn.system, kSpawnStep);
+        const auto& particles = spawn.system.emitters[0].particles;
+
+        spawnExpect(particles.size() == 4 && spawnNear(particles[2].pos, particles[0].pos) &&
+                        spawnNear(particles[3].pos, particles[1].pos) && !spawnNear(particles[1].pos, particles[0].pos),
+                    "a position ring of 2 replays the first two spawn positions for the third and fourth");
+    }
+
+    // the shared sources (0x4E12A0): which generator the numbers of one spawn come from, and how many, in the exe's
+    // order (the 17-bit generator for the lifetime, a mesh pick, a random tile and the shape's bits; the four-lane one
+    // for the palette; the shared table for the rest); the step's update draws nothing for these emitters
+    {
+        struct Counts {
+            u32 table = 0, lcg = 0, lanes = 0;
+        };
+
+        auto count = [](SpawnCase& spawn) {
+            Gear::RandomTable& table = Gear::randomTable();
+            const u32 cursor = table.cursor;
+            const Gear::Rand17 lcgBefore = Gear::rand17();
+            const Gear::Rand16x4 lanesBefore = Gear::rand16x4();
+            spawn.step();
+
+            Counts counts;
+            counts.table = table.cursor - cursor;
+            Gear::Rand17 lcg = lcgBefore;
+            while (lcg.state != Gear::rand17().state && counts.lcg < 16) {
+                lcg.step();
+                counts.lcg++;
+            }
+
+            Gear::Rand16x4 lanes = lanesBefore;
+            auto same = [&]() {
+                for (int lane = 0; lane < 4; lane++)
+                    if (lanes.state[lane] != Gear::rand16x4().state[lane]) return false;
+                return true;
+            };
+
+            while (!same() && counts.lanes < 16) {
+                lanes.step();
+                counts.lanes++;
+            }
+
+            return counts;
+        };
+
+        auto expectCounts = [&](SpawnCase& spawn, u32 table, u32 lcg, u32 lanes, const char* what) {
+            const Counts counts = count(spawn);
+            std::printf("     %s: table %u, 17-bit %u, four-lane %u\n", what, counts.table, counts.lcg, counts.lanes);
+            spawnExpect(counts.table == table && counts.lcg == lcg && counts.lanes == lanes, what);
+        };
+
+        // a point, along x, no cone: the lifetime and the shape's bits (17-bit); the size's x and y, the two mirror
+        // entries, the speed, the three angular speeds, the start angle and the three accelerations (table)
+        SpawnCase plain;
+        expectCounts(plain, 12, 2, 0, "a plain spawn draws 12 table entries and 2 of the 17-bit generator");
+
+        SpawnCase colours;
+        colours.def->parFlags = LyN::Particles::ParFlags::kRandomColor;
+        expectCounts(
+            colours, 13, 2, 2,
+            "random colours: the palette steps the four-lane generator twice, the start colour draws one entry");
+
+        SpawnCase cone;
+        cone.def->speedAngle1 = 0.1f;
+        expectCounts(cone, 14, 2, 0, "a cone draws its two angles");
+
+        SpawnCase sphere;
+        sphere.def->oldShape = 8;
+        sphere.def->shape = 3;
+        expectCounts(sphere, 15, 2, 0, "a sphere draws the azimuth, the elevation and the radius");
+
+        SpawnCase sphereSurface;
+        sphereSurface.def->shape = 3;
+        sphereSurface.def->parFlags = LyN::Particles::ParFlags::kSurface;
+        expectCounts(sphereSurface, 14, 2, 0, "a sphere on its surface draws no radius");
+
+        SpawnCase mesh;
+        mesh.def->renderType = 2;
+        mesh.def->meshes.push_back(1);
+        expectCounts(mesh, 15, 3, 0,
+                     "a mesh emitter picks its mesh (17-bit) and draws the size's z and two more start angles");
+
+        SpawnCase facing;
+        facing.def->parFlags = LyN::Particles::ParFlags::kSignByFacing;
+        expectCounts(facing, 10, 2, 0, "PARFlags 0x8000 draws the angular speed once");
+
+        SpawnCase tile;
+        tile.def->phases[0].uvMode = 2;
+        tile.def->phases[0].uvDivX = 4;
+        tile.def->phases[0].uvDivY = 4;
+        expectCounts(tile, 12, 3, 0, "a random UV tile is drawn from the 17-bit generator");
+
+        SpawnCase axes;
+        axes.def->orientation = 0x10;
+        expectCounts(axes, 18, 2, 0, "orientation 0x10 draws six entries");
+    }
+
+    return spawnFailures ? 1 : 0;
 }
 
 // ---- --check-particle-volume ----

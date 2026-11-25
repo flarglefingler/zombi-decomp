@@ -108,6 +108,7 @@
 #include "Skeleton/Skeleton.h"
 #include "Texts/DialogSDK.h"
 #include "Tools/Dump/GeometryChecks.h"
+#include "Tools/Dump/ParticleCensus.h"
 #include "Tools/Dump/WorldChecks.h"
 #include "World/World.h"
 
@@ -961,8 +962,10 @@ int main(int argc, char** argv) {
     if (std::strcmp(argv[kOptionIndex], "--check-materials") == 0) return checkMaterials(library);
 
     if (std::strcmp(argv[kOptionIndex], "--check-particle-follow") == 0) return Host::Tools::particleFollowCheck();
+    if (std::strcmp(argv[kOptionIndex], "--check-particle-spawn") == 0) return Host::Tools::particleSpawnCheck();
     if (std::strcmp(argv[kOptionIndex], "--check-str-timed") == 0) return Host::Tools::strTimedCheck();
     if (std::strcmp(argv[kOptionIndex], "--check-vfx") == 0) return checkVfx(library);
+    if (std::strcmp(argv[kOptionIndex], "--census-particles") == 0) return Host::Tools::particleCensus(library);
     if (std::strcmp(argv[kOptionIndex], "--check-worlds") == 0) return checkWorlds(library);
     if (std::strcmp(argv[kOptionIndex], "--check-texts") == 0) return checkTexts(library);
     if (std::strcmp(argv[kOptionIndex], "--check-text-markup") == 0) return checkTextMarkup(library);

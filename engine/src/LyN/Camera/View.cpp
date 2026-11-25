@@ -69,6 +69,25 @@ ScreenSize screenSize(i64 viewport, const View& viewRecord) {
 const View* view(size_t index) { return index < kViewCount ? &g_views[index] : nullptr; }
 View* viewMutable(size_t index) { return index < kViewCount ? &g_views[index] : nullptr; }
 
+Gear::Vec3 nearestViewPosition(Gear::Vec3 point) {
+    // 0x478020: the smallest distance wins, strictly, so the first view at that distance does
+    f32 nearest = 3.402822e+38f;
+    Gear::Vec3 result{};
+    for (const View& viewRecord : g_views) {
+        if (!viewRecord.hasCamera) continue;
+
+        const Gear::Vec3 eye{viewRecord.matrix.at(0, kColumnEye), viewRecord.matrix.at(1, kColumnEye),
+                             viewRecord.matrix.at(2, kColumnEye)};
+        const f32 distance = Gear::length(eye - point);
+        if (distance < nearest) {
+            nearest = distance;
+            result = eye;
+        }
+    }
+
+    return result;
+}
+
 void CAM_ViewFocalSet(i64 viewport, f32 focal) {
     // 0x64A190: below 0.05 gives 0.05, above 2.8 gives 2.8
     if (View* viewRecord = at(viewport)) viewRecord->focal = std::clamp(focal, kFocalMin, kFocalMax);

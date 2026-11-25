@@ -145,6 +145,8 @@ Ordered by what a player can notice first, then by size. For every item the exe,
 
 ### M010. Particle step timing and the shared random generators
 
+- **Status:** **Done 2026-11-24, partly** (commit 97138a578, regress `particle_spawn`; the particles' renders change through the random streams). Built: the spawn and the update draw the three shared sources in the exe's order (`ParticleSpawn.cpp`: the 17-bit generator, the four-lane one, the table at the shared cursor; the per-system seeds are gone), the sine table, the start colour's 128ths blend, the box slabs, the position ring, the rate against the item's speed, each generator's prewarm at its turn (`0x538480`'s loop). **Traced, not built:** the update list (`0x48D630`; its members are the particle systems, effects, trails, lens flares and shape sprite generators, in join order): the engine's list is the objects' order with the visuals and belongs to the object pass (M007). OT-0083 and OT-0111 done, OT-0082, OT-0110 and OT-0146 partly.
+
 - **Missing:** The engine steps every registered particle system once a frame; the exe steps only the items its render reaches (`0x538420` -> `0x538480`). Particle spawns draw their own per-emitter generator where the exe draws the shared four-lane generator (`DAT_00D91CB0`) and the 17-bit one (`DAT_00D91CC0`); the render update list's order (`0x48D6C0`) is not mirrored.
 - **What a player could notice:** Subtle: which random numbers a smoke puff gets and when out-of-view systems age.
 - **Where it is said:** rows OT-0082 (`a-rendering.md:12`), OT-0083 (`a-rendering.md:13`), OT-0111 (`a-rendering.md:41`), OT-0146 (`a-rendering.md:73`), OT-0110 (`a-rendering.md:40`); first row says: "Run-time particle system steps once a frame after the flush with the frame's dt for every registered applied one (exe steps only the K3D items its ..."; `engine/src/Gear/Math/Random.h`
@@ -153,6 +155,8 @@ Ordered by what a player can notice first, then by size. For every item the exe,
 
 ### M011. Particle spawn flags, speed types, orientations and mesh emitters' angles
 
+- **Status:** **Done 2026-11-24** (commit 33a9e9838, regress `particle_spawn`; `zombie_explosive` and `palace_spitter_spit` change). A census of the 1,142 `.pam` (`zd_dump --census-particles`) decided it: PARFlags 0x40000 (5 emitters), speed type 0xF (27), orientation 0x10 (5) and the mesh emitters' Euler angles (11) are built, and 0x8000 (3) and 0x20000 (1), missing in the same function, too; **closed as unreachable:** speed types 0xB and 0xC and orientations 5 and 6 are in no emitter. [I]: the nearest view, the item's `+0x80` and 0x8000's vector (T370 to T372). OT-0157, OT-0158, OT-0142, OT-0159 done.
+
 - **Missing:** Velocity inheritance (PAMFlags 0x40000), speed types 0xB, 0xC, 0xF, orientations 5, 6 and 0x10 (they fall to the camera-facing default) and the mesh emitter's Euler angles (`0xB62440`) are not modelled.
 - **What a player could notice:** Visible, subtle: some one-shot effects are oriented or moved a little differently.
 - **Where it is said:** rows OT-0157 (`a-rendering.md:84`), OT-0158 (`a-rendering.md:85`), OT-0142 (`a-rendering.md:70`), OT-0159 (`a-rendering.md:86`); first row says: "Particle spawn flags not modelled: velocity inheritance (PAMFlags 0x40000, x OBJTFactor; kInheritVelocity in pam.h is defined but unused)"; `engine/src/LyN/Particles/ParticleSimulation.cpp:35`
@@ -160,6 +164,8 @@ Ordered by what a player can notice first, then by size. For every item the exe,
 - **Size:** S each
 
 ### M012. Particle sprite materials of other classes, generator parameters and camera vectors
+
+- **Status:** **Done 2026-11-24, partly** (commit 97138a578). Traced and closed: OT-0161 (the camera of the view being drawn, `0x498850`), OT-0162 (no restart without the script's reset command), OT-0163 (the direction curve read twice: known-bugs #266), OT-0165 (the global colour and size, `0x4E6D60`); OT-0084: the setter's emission switch resets nothing (the engine's reset was an [I] and is gone), the rest (`0x3C`, the generator's own) is in no gamecode call. OT-0112 and OT-0113 looked at, no difference in output. **Blocked:** OT-0160, the 8 BasicRabbids emitters are the elements of two RTS-kit objects (`Flag_Domination_Puppet`, `SafeHouseCorePuppet`) that nothing traced starts, and their draw is the material code's.
 
 - **Missing:** Eight BasicRabbids emitters are not drawn as the exe does; the generator's own parameters (`0x48FB50`), the restart command (`0x490420`), where its camera vectors come from, the twice-read `+0x21C` curve, one-shot restarts, the global colour and size (+0x1B0 / +0x1AC), the GPUSprite packs' release (`0x4FB450`) and the .ssg's 14-byte block are untraced.
 - **What a player could notice:** Visible, subtle (sprite look and timing).

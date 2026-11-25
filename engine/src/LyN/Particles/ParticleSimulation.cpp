@@ -1,13 +1,14 @@
 // ParticleSimulation: the particle simulation of one emitter, step by step. Holds the generator's frame step
-// (emitterStep: the spawn driver, then the update of every live particle), the spawn of new particles (shape,
-// velocity by speed type, rotation, acceleration), the transfers between emitters (send: queue a record of a
-// particle in another emitter's inbox), the contact response (contact) and the per-particle update (updateParticle:
-// transfers, motion, offsets, rotation, appearance, UV, constraint fields).
+// (emitterPrewarm, emitterStep: the spawn driver, then the update of every live particle), the transfers between
+// emitters (send: queue a record of a particle in another emitter's inbox), the contact response (contact) and the
+// per-particle update (updateParticle: transfers, motion, offsets, rotation, appearance, UV, constraint fields). The
+// spawn of a particle is ParticleSpawn.cpp. The numbers the update draws (a physical particle's gravity, a contact's
+// deflection, a continuous transfer's random rate) come from the shared table (Gear/Math/Random.h), as the exe's.
 //
-// Was: particles.cpp, its second of three parts (the old file's lines 358 to 1056; the helpers rnd, lerpColor,
-// transformVector, bitsOf, nonZero and kTwoPi moved in from its first part). The file was split in wave 5 into
-// ParticleSystem.cpp (systems and quads), ParticleSimulation.cpp (this file) and ParticleGeometry.cpp (the quad
-// geometry).
+// Was: particles.cpp, its second of three parts (the old file's lines 358 to 1056; the helpers lerpColor,
+// transformVector, bitsOf, nonZero and kTwoPi moved in from its first part); the spawn went to ParticleSpawn.cpp with
+// the shared random sources. The file was split in wave 5 into ParticleSystem.cpp (systems and quads),
+// ParticleSimulation.cpp (this file) and ParticleGeometry.cpp (the quad geometry).
 //
 // Specified by docs/formats/vfx.md.
 
@@ -18,6 +19,7 @@
 #include <bit>
 #include <cmath>
 
+#include "Camera/View.h"
 #include "Gear/Logging/Log.h"
 #include "K3D/Scene.h"
 #include "Math/Matrices.h"
@@ -26,22 +28,8 @@
 namespace LyN::Particles {
 namespace {
 
-constexpr f32 kTwoPi = 6.2831855f;
-constexpr f32 kPi = kTwoPi * 0.5f;            // the hemisphere's longitude range
-constexpr f32 kQuarterTurn = kTwoPi * 0.25f;  // the sphere's latitude is drawn in -kQuarterTurn .. kQuarterTurn
-
-// The engine's LCG (0x4E60A0): seed = (seed * kRandomMultiplier + kRandomIncrement) & kRandomMask, value
-// (seed >> 8) ^ seed, scaled to [0, 1].
-constexpr u32 kRandomMultiplier = 0xF25;
-constexpr u32 kRandomIncrement = 0x7385;
-constexpr u32 kRandomMask = 0x1FFFF;         // the 17 bits of the state and of the value
-constexpr f32 kRandomScale = 7.629453e-06f;  // 1 / 0x1FFFF
-constexpr f32 kRandomRange = 131071.0f;      // 0x1FFFF as a float: the mesh pick scales the value back by it
-constexpr int kRandomValueShift = 8;
-
 // A colour is 4 bytes (R, G, B, A, the alpha in the top byte).
 constexpr int kBitsPerByte = 8;
-constexpr int kColorChannels = 4;
 constexpr u32 kByteMask = 0xFF;
 constexpr int kMaxChannel = 255;
 constexpr f32 kMaxChannelFloat = 255.0f;
@@ -49,25 +37,26 @@ constexpr int kAlphaShift = 24;
 constexpr u32 kAlphaMask = 0xFF000000;
 constexpr u32 kRgbMask = 0xFFFFFF;
 
-// The palette of a particle: 8 colours between ColorMin and ColorMax; the phase's colour curves pick between two.
-constexpr int kPaletteSize = 8;
+// The palette of a particle, 8 colours (ParticleSpawn.cpp): the phase's colour curves pick between two.
 constexpr int kPaletteLast = 7;
 constexpr f32 kPaletteLastFloat = 7.0f;
 
 // Counts of the emitter's tables.
 constexpr int kAxisCount = 3;            // x, y, z: the emitter's axes, the box's axes, the size slots
-constexpr f32 kAxisCountFloat = 3.0f;
 constexpr int kTransferSlotCount = 4;    // the sub-emitter slots (EmitterDef::transferMode...)
 constexpr int kConstraintSlotCount = 8;  // EmitterDef::constraints
 constexpr int kMatrixSize = 16;          // the 4x4 matrix's elements
 constexpr int kMatrixTranslation = 12;   // its translation row
 
 // Small numbers of the exe's routines.
+constexpr f32 kPrewarmMaxStep = 0.033333335f;  // 0x538480: a prewarm step is at most 1/30 s
 constexpr f32 kMatrixMoveThreshold = 1e-6f;     // 0xB64930: two emitter matrices differ above this
-constexpr f32 kMinLifetime = 1e-4f;             // a particle lives at least this long (seconds)
 constexpr f32 kMinFalloffRadius = 0.01f;        // [I] below this radius a constraint has no falloff
 constexpr f32 kKeepSpeedMinSpeed = 0.001f;      // [I] the vortex keeps the speed only above this
 constexpr f32 kUvAnimRateScale = 0.016666668f;  // 1 / 60: the UV animation rate to a rate per second
+
+// PhaseDef::uvMode 1: an animated tile range (the update steps through it)
+constexpr int kUvTileRange = 1;
 
 // Emitter states (Emitter::state, +0xA0): 0 idle, 1 running, 4 emission over, 5 dead.
 constexpr int kStateIdle = 0;
@@ -86,29 +75,9 @@ constexpr int kRenderTypeMesh = 2;
 constexpr int kRenderTypeFirstSized = 1;  // [I] 1..3: the constraint planes use the x size for the z reach
 constexpr int kRenderTypeLastSized = 3;   // [I] 2 and 3: size z is drawn at random as well
 
-// EmitterDef::shape (FUN_00548600): 0 point, 1 box, 2 disc, 3 sphere, 4 hemisphere, 5 cylinder, 6 mesh.
-constexpr int kShapeBox = 1;
-constexpr int kShapeDisc = 2;
-constexpr int kShapeSphere = 3;
-constexpr int kShapeHemisphere = 4;
-constexpr int kShapeCylinder = 5;
-constexpr int kShapeModeDiscXY = 3;  // a disc's shapeMode: 1 YZ plane, 2 XZ, 3 XY
-
 // EmitterDef::speedType (+0x58), FUN_004E4B10: 0..5 along an emitter axis (x, y, z, -x, -y, -z), 6 random
 // direction, 7 radial out, 8 mesh normals, 9 and 10 from a record, 0xB and 0xC cones about the record, 0xD radial
-// in, 0xE physical, 0xF towards the camera.
-constexpr int kSpeedAlongX = 0;
-constexpr int kSpeedAlongY = 1;
-constexpr int kSpeedAlongZ = 2;
-constexpr int kSpeedAlongMinusX = 3;
-constexpr int kSpeedAlongMinusY = 4;
-constexpr int kSpeedAlongMinusZ = 5;
-constexpr int kSpeedAxisTypeCount = 6;
-constexpr int kSpeedRandom = 6;
-constexpr int kSpeedRadialOut = 7;
-constexpr int kSpeedRecordNormal = 9;
-constexpr int kSpeedRecordVelocity = 10;
-constexpr int kSpeedRadialIn = 0xD;
+// in, 0xE physical, 0xF towards the camera of the nearest view.
 constexpr int kSpeedPhysical = 0xE;
 
 // EmitterDef::contactMode (+0x64).
@@ -125,16 +94,6 @@ constexpr u32 kPhaseConstraintOffFirst = 0x100u;
 
 // ParFlags: bits 24 to 31 turn the constraint slots 0 to 7 on.
 constexpr u32 kConstraintOnFirst = 0x1000000u;
-
-// PhaseDef::uvMode: 0 the whole texture, 1 an animated tile range, 2 a random tile.
-constexpr int kUvTileRange = 1;
-constexpr int kUvRandomTile = 2;
-
-// PhaseDef::uvFlags: 1 and 2 mirror U and V at random, 4 and 8 mirror them always.
-constexpr int kUvRandomMirrorU = 1;
-constexpr int kUvRandomMirrorV = 2;
-constexpr int kUvAlwaysMirrorU = 4;
-constexpr int kUvAlwaysMirrorV = 8;
 
 // Constraint::type (the slot's field kind), FUN_004E0500: 1..6 planes x>=, x<=, y>=, y<=, z>= (floor), z<=
 // (ceiling); 7 drag; 8 external fields and colliders; 9 point attractor; 10 flocking; 11 vortex about an axis; 12
@@ -173,42 +132,49 @@ constexpr int kVortexFlags = 11;
 
 bool nonZero(Gear::Vec3 vector) { return vector.x != 0 || vector.y != 0 || vector.z != 0; }
 
-Gear::Vec3 transformVector(const Gear::Mat4& matrix, Gear::Vec3 vector) {
-    const Gear::Vec3 origin = matrix.transformPoint({});
-    return matrix.transformPoint(vector) - origin;
-}
-
 // Flags stored in float slots are tested as raw bits (test byte ptr [slot], 1): 1.0f reads as off,
 // the integer 1 (a denormal) as on.
 u32 bitsOf(f32 value) { return std::bit_cast<u32>(value); }
 
-// FUN_00b60620: a colour lerp, per byte.
+// The colour of the update's appearance (0x4E35E0, inline): each of the red, green and blue bytes between two palette
+// entries in 255ths, ((to / 255 - from / 255) * t + from / 255) * 255 cut to an integer and kept in 0 to 255 (the
+// alpha has its own: the palette's alpha bytes, rounded)
+constexpr f32 kByteToUnit = 0.003921569f;  // 1 / 255, the exe's constant
+constexpr int kColorBytes = 3;
+
 u32 lerpColor(u32 from, u32 to, f32 t) {
     u32 out = 0;
-    for (int k = 0; k < kColorChannels; k++) {
-        const f32 channelFrom = f32((from >> (kBitsPerByte * k)) & kByteMask);
-        const f32 channelTo = f32((to >> (kBitsPerByte * k)) & kByteMask);
+    for (int channel = 0; channel < kColorBytes; channel++) {
+        const f32 channelFrom = f32((from >> (kBitsPerByte * channel)) & kByteMask) * kByteToUnit;
+        const f32 channelTo = f32((to >> (kBitsPerByte * channel)) & kByteMask) * kByteToUnit;
+        const int value = int(((channelTo - channelFrom) * t + channelFrom) * kMaxChannelFloat);
 
-        out |= u32(std::clamp(int((channelTo - channelFrom) * t + channelFrom), 0, kMaxChannel)) << (kBitsPerByte * k);
+        out |= u32(std::clamp(value, 0, kMaxChannel)) << (kBitsPerByte * channel);
     }
 
     return out;
 }
 
-void spawn(Emitter& emitter, u32 count, f32 dt, const TransferRecord* record = nullptr);
 bool updateParticle(ParticleSystem& sys, Emitter& emitter, Particle& particle, f32 dt, const Gear::Mat4* movement);
 void contact(ParticleSystem& sys, Emitter& emitter, Particle& particle, int slot, Gear::Vec3 normal, f32 dt);
 void send(ParticleSystem& sys, Emitter& emitter, int transferSlot, Particle& particle, Gear::Vec3 normal, f32 dt);
 
-// The engine's LCG (0x4E60A0): seed = (seed * 0xF25 + 0x7385) & 0x1FFFF, value (seed >> 8) ^ seed.
-f32 rnd(Emitter& emitter) {
-    emitter.seed = (emitter.seed * kRandomMultiplier + kRandomIncrement) & kRandomMask;
-    return f32(((emitter.seed >> kRandomValueShift) ^ emitter.seed) & kRandomMask) * kRandomScale;
-}
-
-f32 rnd(Emitter& emitter, f32 a, f32 b) { return a + (b - a) * rnd(emitter); }
-
 }  // namespace
+
+// The prewarm of one generator (0x538480, before its first step with a time above 0): steps of the time left of its
+// .pam's SimTimeInit, at most 1/30 s each, each a spawn driver and an update, until its own prewarm clock has run it out.
+// The generators prewarm one after the other in element order, each at its turn in the frame function, so a record a
+// prewarming generator sends is taken by its target's own prewarm or step.
+void emitterPrewarm(ParticleSystem& sys, Emitter& emitter) {
+    const f32 total = emitter.def->simTimeInit;
+    while (emitter.prewarmElapsed < total) {
+        f32 step = total - emitter.prewarmElapsed;
+        if (kPrewarmMaxStep - step < 0) step = kPrewarmMaxStep;
+
+        emitter.prewarmElapsed += step;
+        emitterStep(sys, emitter, step);
+    }
+}
 
 // One step of the frame function (0x538480): the spawn driver (0x4DF4A0 -> 0x4E12A0), then the
 // particle update (0x4E6FD0). Emitters step in element order, so a record sent to a later element
@@ -280,7 +246,7 @@ void emitterStep(ParticleSystem& sys, Emitter& emitter, f32 dt) {
 
                 emitter.age = record.parent.transferTime;  // gen+0x68 = the record's +0x108
                 emitter.state = kStateRunning;
-                spawn(emitter, 1, dt, &record);
+                spawn(sys, emitter, 1, dt, &record);
             }
         }  // InTransfert 0 and 1 (adopting the parent) aren't in the shipped data
     } else if (emitter.state >= kStateEmissionOver) {
@@ -294,10 +260,11 @@ void emitterStep(ParticleSystem& sys, Emitter& emitter, f32 dt) {
         const f32 delay = def.delay * emitter.element.delayFactor;
 
         if (emitter.age >= delay) {
-            // FUN_004DF7C0: the rate (the rate-vs-speed curve at the emitter's speed, 0 here)
+            // FUN_004DF7C0: the rate, its curve against the item's speed (its movement since the last step, per second)
             f32 rate = def.nbPerSec * emitter.element.freqFactor;
             if (emitter.curves[kCurveRateVsSpeed]) {
-                rate *= emitter.curves[kCurveRateVsSpeed]->evaluate(0);
+                rate *=
+                    emitter.curves[kCurveRateVsSpeed]->evaluate(Gear::length(sys.position - sys.previousPosition) / dt);
             }
 
             u32 spawnCount = 0;
@@ -340,7 +307,7 @@ void emitterStep(ParticleSystem& sys, Emitter& emitter, f32 dt) {
                 spawnCount = std::min(spawnCount, emitter.capacity > live ? emitter.capacity - live : 0u);
                 if (spawnCount > 0) {
                     emitter.state = kStateRunning;
-                    spawn(emitter, spawnCount, dt);
+                    spawn(sys, emitter, spawnCount, dt);
                 }
             }
         }
@@ -357,380 +324,6 @@ void emitterStep(ParticleSystem& sys, Emitter& emitter, f32 dt) {
 }
 
 namespace {
-
-// FUN_004E12A0: n new particles; with a record, one particle from a parent's transfer.
-void spawn(Emitter& emitter, u32 count, f32 dt, const TransferRecord* record) {
-    const EmitterDef& def = *emitter.def;
-    const PhaseDef& phase = def.phases[0];
-    const f32 emitterTime = emitter.invEmitterLife * emitter.age;
-
-    auto emitterCurve = [&](int curveSlot, f32 fallback) {
-        return emitter.curves[curveSlot] ? emitter.curves[curveSlot]->evaluate(emitterTime) : fallback;
-    };
-
-    // ParFlags::kAtParent: the emitter's position (gen+0x294) is the parent's for this spawn
-    Gear::Mat4 matrix = emitter.matrix;
-    if (record && (def.parFlags & ParFlags::kAtParent)) {
-        matrix.m[kMatrixTranslation] = record->parent.pos.x;
-        matrix.m[kMatrixTranslation + 1] = record->parent.pos.y;
-        matrix.m[kMatrixTranslation + 2] = record->parent.pos.z;
-    }
-
-    const Gear::Vec3 emitterPos{matrix.m[kMatrixTranslation], matrix.m[kMatrixTranslation + 1],
-                                matrix.m[kMatrixTranslation + 2]};
-    const Gear::Vec3 axisX = emitter.axes[0];
-    const Gear::Vec3 axisY = emitter.axes[1];
-    const Gear::Vec3 axisZ = emitter.axes[2];
-
-    for (u32 k = 0; k < count; k++) {
-        Particle particle;
-        emitter.spawned++;
-
-        // FUN_004E60A0: lifetime and palette
-        f32 life = rnd(emitter, phase.timeMin, phase.timeMax);
-        if (phase.curves[kPhaseLifetime].valid) {
-            const f32 lifeFraction = phase.curves[kPhaseLifetime].eval(rnd(emitter));
-            life = lifeFraction * (phase.timeMax - phase.timeMin) + phase.timeMin;
-        }
-
-        life = std::max(life, kMinLifetime);
-        particle.remaining = life;
-        particle.invLife = 1.0f / life;
-        for (int j = 0; j < kPaletteSize; j++) {
-            particle.palette[j] = (def.parFlags & ParFlags::kRandomColor)
-                                      ? lerpColor(phase.colorMin[j], phase.colorMax[j], rnd(emitter))
-                                      : phase.colorMin[j];
-        }
-
-        // FUN_004E5B30: the start state
-        u32 color = (def.parFlags & ParFlags::kRandomColor)
-                        ? lerpColor(phase.colorMin[0], phase.colorMax[0], rnd(emitter))
-                        : phase.colorMin[0];
-
-        if (emitter.curves[kCurveAlpha]) {
-            const f32 alpha =
-                std::clamp(f32(color >> kAlphaShift) * emitterCurve(kCurveAlpha, 1), 0.0f, kMaxChannelFloat);
-            color = (color & kRgbMask) | (u32(alpha) << kAlphaShift);
-        }
-
-        particle.startColor = color;
-        particle.startSize[0] = rnd(emitter, phase.sizeMin[0], phase.sizeMax[0]);
-        if (def.parFlags & ParFlags::kSquare) {
-            particle.startSize[1] = particle.startSize[0];
-        } else {
-            particle.startSize[1] = rnd(emitter, phase.sizeMin[1], phase.sizeMax[1]);
-            if (def.renderType == kRenderTypeMesh || def.renderType == kRenderTypeLastSized) {
-                particle.startSize[2] = rnd(emitter, phase.sizeMin[2], phase.sizeMax[2]);
-            }
-        }
-
-        particle.startSize[0] *= emitterCurve(kCurveSizeX, 1);
-        particle.startSize[1] *= emitterCurve(kCurveSizeY, 1);
-
-        // The texture tile at spawn: the whole texture, the range's first tile or a random one, mirrored by the
-        // phase's flags.
-        f32 uv[4] = {0, 0, 1, 1};  // u0, v0, u1, v1 (v counts up from the bottom)
-        const f32 columns = f32(std::max<u16>(phase.uvDivX, 1));
-        const f32 rows = f32(std::max<u16>(phase.uvDivY, 1));
-
-        if (phase.uvMode == kUvTileRange || phase.uvMode == kUvRandomTile) {
-            f32 column = phase.uvFirstX;
-            f32 row = phase.uvFirstY;
-            if (phase.uvMode == kUvRandomTile) {
-                const u32 tile = std::min(u32(rnd(emitter) * columns * rows), u32(columns * rows) - 1);
-                column = f32(tile % u32(columns));
-                row = f32(tile / u32(columns));
-            }
-
-            uv[0] = column / columns;
-            uv[2] = uv[0] + 1.0f / columns;
-            uv[3] = 1.0f - row / rows;
-            uv[1] = 1.0f - (row + 1.0f) / rows;
-        }
-
-        if (((phase.uvFlags & kUvRandomMirrorU) && rnd(emitter) < 0.5f) || (phase.uvFlags & kUvAlwaysMirrorU)) {
-            std::swap(uv[0], uv[2]);
-        }
-
-        if (((phase.uvFlags & kUvRandomMirrorV) && rnd(emitter) < 0.5f) || (phase.uvFlags & kUvAlwaysMirrorV)) {
-            std::swap(uv[1], uv[3]);
-        }
-
-        std::copy(uv, uv + 4, particle.uv);
-        std::copy(particle.startSize, particle.startSize + kAxisCount, particle.size);
-        particle.color = particle.startColor;
-
-        // The position on the shape (emitter space), then into the world.
-        const f32* shapeCenter = def.shapeCenter;
-        Gear::Vec3 local{shapeCenter[0], shapeCenter[1], shapeCenter[2]};
-        const bool surface = (def.parFlags & ParFlags::kSurface) != 0;
-        auto shapeRadius = [&]() { return surface ? def.radius : rnd(emitter, def.radiusMin, def.radius); };
-
-        switch (def.shape) {
-            case kShapeBox: {  // box: volume (mode 0) or the plane through the centre (modes 1..3)
-                const f32 low[3] = {shapeCenter[0] + def.boxMin[0], shapeCenter[1] + def.boxMin[1],
-                                    shapeCenter[2] + def.boxMin[2]};
-                const f32 high[3] = {shapeCenter[0] + def.boxMax[0], shapeCenter[1] + def.boxMax[1],
-                                     shapeCenter[2] + def.boxMax[2]};
-                f32 point[3];
-
-                for (int axis = 0; axis < kAxisCount; axis++) {
-                    point[axis] = rnd(emitter, low[axis], high[axis]);
-                }
-
-                if (def.shapeMode == 0) {
-                    if (surface) {  // on a face
-                        const int axis = std::min(int(rnd(emitter) * kAxisCountFloat), 2);
-                        point[axis] = rnd(emitter) < 0.5f ? low[axis] : high[axis];
-                    } else if (def.radiusMin > 0) {  // the shell outside the box scaled by RadiusMin
-                        const int axis = std::min(int(rnd(emitter) * kAxisCountFloat), 2);
-                        const bool top = rnd(emitter) < 0.5f;
-                        const f32 inner =
-                            shapeCenter[axis] + (top ? def.boxMax[axis] : def.boxMin[axis]) * def.radiusMin;
-
-                        point[axis] = rnd(emitter, inner, top ? high[axis] : low[axis]);
-                    }
-                } else {
-                    const int fixedAxis = def.shapeMode - 1;  // mode 1: x = centre, 2: y, 3: z
-                    point[fixedAxis] = shapeCenter[fixedAxis];
-                    if (surface) {  // on an edge
-                        const int axis = (fixedAxis + 1 + (rnd(emitter) < 0.5f ? 0 : 1)) % kAxisCount;
-                        point[axis] = rnd(emitter) < 0.5f ? low[axis] : high[axis];
-                    }
-                }
-
-                local = {point[0], point[1], point[2]};
-                break;
-            }
-            case kShapeDisc: {  // disc in the YZ (mode 1), XZ (2) or XY (3) plane
-                const f32 theta = rnd(emitter) * kTwoPi;
-                const f32 radius = shapeRadius();
-                const Gear::Vec3 inPlaneU = def.shapeMode == 1 ? Gear::Vec3{0, 1, 0} : Gear::Vec3{1, 0, 0};
-                const Gear::Vec3 inPlaneV =
-                    def.shapeMode == kShapeModeDiscXY ? Gear::Vec3{0, 1, 0} : Gear::Vec3{0, 0, 1};
-
-                local = local + inPlaneU * (radius * std::cos(theta)) + inPlaneV * (radius * std::sin(theta));
-                break;
-            }
-            case kShapeSphere:
-            case kShapeHemisphere: {  // sphere; hemisphere (z >= 0)
-                const bool hemisphere = def.shape == kShapeHemisphere;
-                const f32 azimuth = rnd(emitter) * (hemisphere ? kPi : kTwoPi);
-                const f32 elevation = rnd(emitter, -kQuarterTurn, kQuarterTurn);
-                const f32 radius = shapeRadius();
-                const f32 cosAzimuth = std::cos(azimuth);
-                const f32 sinAzimuth = std::sin(azimuth);
-                const f32 cosElevation = std::cos(elevation);
-                const f32 sinElevation = std::sin(elevation);
-
-                local = hemisphere ? local + Gear::Vec3{radius * cosAzimuth * cosElevation, radius * sinElevation,
-                                                        radius * sinAzimuth * cosElevation}
-                                   : local + Gear::Vec3{radius * cosAzimuth * cosElevation,
-                                                        radius * sinAzimuth * cosElevation, radius * sinElevation};
-
-                break;
-            }
-            case kShapeCylinder: {  // cylinder about z, height centred
-                const f32 theta = rnd(emitter) * kTwoPi;
-                const f32 radius = shapeRadius();
-
-                local = local + Gear::Vec3{radius * std::cos(theta), radius * std::sin(theta),
-                                           rnd(emitter, -0.5f * def.height, 0.5f * def.height)};
-                break;
-            }
-            default:  // point; mesh points (shape 6) aren't loaded: the centre
-                break;
-        }
-
-        if (emitter.positionCurve) {
-            local = local * emitter.positionCurve->evaluate(emitterTime);
-        }
-
-        particle.pos = matrix.transformPoint(local);
-
-        // FUN_004E4B10: the velocity by speed type
-        const Gear::Vec3 speedCentre = def.shape <= kShapeHemisphere
-                                           ? matrix.transformPoint({shapeCenter[0], shapeCenter[1], shapeCenter[2]})
-                                           : emitterPos;
-        const f32 speed = rnd(emitter, def.speedMin, def.speedMax);
-
-        switch (def.speedType) {
-            case kSpeedAlongX:
-            case kSpeedAlongY:
-            case kSpeedAlongZ:
-            case kSpeedAlongMinusX:
-            case kSpeedAlongMinusY:
-            case kSpeedAlongMinusZ: {
-                // FUN_004E6DC0: the main axis and the two across it
-                // The emitter axis (0 x, 1 y, 2 z) of each speed type 0..5: x, y, z, -x, -y, -z.
-                static const int kMainAxis[kSpeedAxisTypeCount] = {0, 1, 2, 0, 1, 2};
-                Gear::Vec3 axis[kAxisCount] = {axisX, axisY, axisZ};
-                Gear::Vec3 main = axis[kMainAxis[def.speedType]];
-                Gear::Vec3 across1;
-                Gear::Vec3 across2;
-
-                switch (def.speedType) {
-                    case kSpeedAlongX:
-                        across1 = axisY;
-                        across2 = axisZ;
-                        break;
-                    case kSpeedAlongY:
-                        across1 = axisX;
-                        across2 = axisZ;
-                        break;
-                    case kSpeedAlongZ:
-                        across1 = axisX;
-                        across2 = axisY;
-                        break;
-                    case kSpeedAlongMinusX:
-                        main = axisX * -1.0f;
-                        across1 = axisY;
-                        across2 = axisZ * -1.0f;
-                        break;
-                    case kSpeedAlongMinusY:
-                        main = axisY * -1.0f;
-                        across1 = axisX;
-                        across2 = axisZ * -1.0f;
-                        break;
-                    default:
-                        main = axisZ * -1.0f;
-                        across1 = axisX;
-                        across2 = axisY * -1.0f;
-                        break;
-                }
-
-                const bool hasDirectionX = emitter.curves[kCurveSpawnDirX] != nullptr;
-                const bool hasDirectionY = emitter.curves[kCurveSpawnDirY] != nullptr;
-                if (hasDirectionX) {
-                    main.x += emitterCurve(kCurveSpawnDirX, 0);
-                }
-
-                if (hasDirectionY) {
-                    main.y += emitterCurve(kCurveSpawnDirY, 0);
-                    main.z += emitterCurve(kCurveSpawnDirY, 0);  // +0x21C read again for z
-                }
-
-                if (hasDirectionX || hasDirectionY) {
-                    main = normalizeOrZero(main);
-                }
-
-                const f32 cone = emitterCurve(kCurveCone, 1);
-                if (def.speedAngle1 == 0 && def.speedAngle2 == 0) {
-                    particle.vel = main * speed;
-                } else {
-                    const f32 angle1 = rnd(emitter, -def.speedAngle1, def.speedAngle1) * cone;
-                    const f32 angle2 = rnd(emitter, -def.speedAngle2, def.speedAngle2) * cone;
-                    particle.vel = main * (std::cos(angle1) * speed * std::cos(angle2)) +
-                                   across1 * (std::sin(angle1) * speed * std::cos(angle2)) +
-                                   across2 * (std::sin(angle2) * speed);
-                }
-
-                break;
-            }
-            case kSpeedRandom:
-                particle.vel =
-                    normalizeOrZero({rnd(emitter) * 2 - 1, rnd(emitter) * 2 - 1, rnd(emitter) * 2 - 1}) * speed;
-                break;
-            case kSpeedRadialOut:
-            case kSpeedRadialIn: {  // radial, out (7) or in (0xD)
-                const Gear::Vec3 offset = particle.pos - speedCentre;
-                const f32 distance = Gear::length(offset);
-                particle.vel = distance != 0 ? offset * ((def.speedType == kSpeedRadialIn ? -speed : speed) / distance)
-                                             : Gear::Vec3{};
-
-                break;
-            }
-            case kSpeedPhysical: {  // physical: along the emitter's Z, around it and away from its centre
-                particle.radial = normalizeOrZero(particle.pos - speedCentre);
-                const Gear::Vec3 physicalAxis = axisZ;
-                particle.vel = physicalAxis *
-                               rnd(emitter, def.physAxial[0] - def.physAxial[1], def.physAxial[0] + def.physAxial[1]);
-                particle.vel = particle.vel + Gear::cross(physicalAxis, particle.radial) *
-                                                  rnd(emitter, def.physTangential[0] - def.physTangential[1],
-                                                      def.physTangential[0] + def.physTangential[1]);
-                particle.vel = particle.vel + particle.radial * rnd(emitter, def.physRadial[0] - def.physRadial[1],
-                                                                    def.physRadial[0] + def.physRadial[1]);
-
-                break;
-            }
-            case kSpeedRecordNormal:  // from a record: along the contact normal at the parent's speed
-                if (record) {
-                    particle.vel = record->normal * Gear::length(record->parent.vel);
-                }
-
-                break;
-            case kSpeedRecordVelocity:  // from a record: the parent's velocity
-                if (record) {
-                    particle.vel = record->parent.vel;
-                }
-
-                break;
-            default:  // mesh normals (8), cones about the record (0xB, 0xC), towards the camera (0xF): not modelled
-                break;
-        }
-
-        particle.velStart = particle.vel;
-        if (emitter.curves[kCurveSpeedBoost]) {
-            particle.boostPrev = emitter.curves[kCurveSpeedBoost]->evaluate(dt);
-            particle.vel = particle.vel * particle.boostPrev;
-        }
-
-        particle.dir = normalizeOrZero(particle.vel);
-
-        // Rotation; mesh particles also tumble about y and z (the emitter matrix's Euler angles,
-        // 0xB62440, would be added to the start angles: static emitters aren't turned)
-        particle.angularSpeed = rnd(emitter, def.angleMin, def.angleMax);
-        if (def.renderType == kRenderTypeMesh) {
-            particle.tumble[0] = rnd(emitter, def.angleInitMin, def.angleInitMax);
-            particle.tumble[1] = rnd(emitter, def.angleInitMin, def.angleInitMax);
-            particle.tumbleSpeed[0] = rnd(emitter, def.angleOther[0], def.angleOther[1]);
-            particle.tumbleSpeed[1] = rnd(emitter, def.angleOther[2], def.angleOther[3]);
-            if (!def.meshes.empty()) {
-                particle.mesh = u8(u32(rnd(emitter) * kRandomRange) % def.meshes.size());
-            }
-        }
-
-        if (record && (def.parFlags & ParFlags::kParentAngularSpeed)) {
-            particle.angularSpeed = record->parent.angularSpeed;
-        }
-
-        particle.angle = rnd(emitter, def.angleInitMin, def.angleInitMax);
-        if (emitter.curves[kCurveAngularSpeed]) {
-            particle.angle += emitter.curves[kCurveAngularSpeed]->evaluate(dt) * particle.angularSpeed * dt;
-        }
-
-        // Acceleration
-        if (def.speedType == kSpeedPhysical) {
-            for (int axis = 0; axis < kAxisCount; axis++) {
-                const f32 value = rnd(emitter, def.axialAcc[axis] - def.deltaAxialAcc[axis],
-                                      def.axialAcc[axis] + def.deltaAxialAcc[axis]);
-                (axis == 0 ? particle.acc.x : axis == 1 ? particle.acc.y : particle.acc.z) = value;
-            }
-
-            particle.acc = particle.acc + particle.radial * rnd(emitter, def.radialAcc[0] - def.radialAcc[1],
-                                                                def.radialAcc[0] + def.radialAcc[1]);
-        } else {
-            particle.acc = {rnd(emitter, def.accMin[0], def.accMax[0]), rnd(emitter, def.accMin[1], def.accMax[1]),
-                            rnd(emitter, def.accMin[2], def.accMax[2])};
-        }
-
-        particle.acc = particle.acc * emitterCurve(kCurveAccelSpawn, 1);
-        if (record && (def.parFlags & ParFlags::kParentAcceleration) && def.speedType != kSpeedPhysical) {
-            particle.acc = record->parent.acc;
-        }
-
-        // 0x4E12A0, element +0x524 & 0x200: the quad builder applies the live
-        // emitter matrix at draw time. Position, velocity and direction are stored local.
-        if (emitter.element.flags & ElementFlags::kEmitterSpace) {
-            const Gear::Mat4 inverse = LyN::Math::invertAffine(emitter.matrix);
-            particle.pos = inverse.transformPoint(particle.pos);
-            particle.vel = transformVector(inverse, particle.vel);
-            particle.dir = transformVector(inverse, particle.dir);
-        }
-
-        emitter.particles.push_back(particle);
-    }
-}
 
 // FUN_004DF320: queue a record of the particle into transfer slot k's target.
 void send(ParticleSystem& sys, Emitter& emitter, int transferSlot, Particle& particle, Gear::Vec3 normal, f32 dt) {
@@ -757,8 +350,7 @@ void contact(ParticleSystem& sys, Emitter& emitter, Particle& particle, int slot
     }
 
     if (def.contactDeflection != 0) {
-        particle.vel =
-            rotateAbout(particle.vel, {0, 0, 1}, rnd(emitter, -def.contactDeflection, def.contactDeflection));
+        particle.vel = rotateAbout(particle.vel, {0, 0, 1}, rangeDraw(-def.contactDeflection, def.contactDeflection));
     }
 
     const bool still = !nonZero(particle.vel);
@@ -861,12 +453,12 @@ bool updateParticle(ParticleSystem& sys, Emitter& emitter, Particle& particle, f
 
                 particle.transferAccum = accumulated;
             } else {
-                f32 records = (rnd(emitter) + 0.5f) * rate * dt;
+                f32 records = (tableDraw() + 0.5f) * rate * dt;
                 for (; records >= 1.0f; records -= 1.0f) {
                     send(sys, emitter, k, particle, {0, 0, 1}, dt);
                 }
 
-                if (rnd(emitter) < records) {
+                if (tableDraw() < records) {
                     send(sys, emitter, k, particle, {0, 0, 1}, dt);
                 }
             }
@@ -901,7 +493,7 @@ bool updateParticle(ParticleSystem& sys, Emitter& emitter, Particle& particle, f
 
         const Gear::Vec3 move = particle.vel;
         particle.dir = normalizeOrZero(move);
-        particle.vel.z -= rnd(emitter, def.gravity[0] - def.gravity[1], def.gravity[0] + def.gravity[1]) * dt;
+        particle.vel.z -= rangeDraw(def.gravity[0] - def.gravity[1], def.gravity[1] + def.gravity[0]) * dt;
         particle.pos = particle.pos + move * (scale * dt);
     } else {
         if (nonZero(particle.acc)) {  // FUN_004E8BA0

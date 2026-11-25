@@ -79,6 +79,11 @@ struct Particle {
     f32 tumble[2] = {};         // +0xD0, +0xD4: the angles about y and z (angle is about x)
     f32 tumbleSpeed[2] = {};    // +0xDC, +0xE0
     u8 mesh = 0;                // +0x05: which of the emitter's meshes
+
+    // Orientation 0x10 (random fixed axes): the quad's normal and up, two random unit vectors made at the spawn
+    // (0x4E12A0: +0x58 and +0x64); the right is up x normal
+    Gear::Vec3 fixedNormal;     // +0x58
+    Gear::Vec3 fixedUp;         // +0x64
 };
 
 // A transfer (FUN_004DF320): the sending particle as it was, and the contact normal ((0, 0, 1) for
@@ -113,13 +118,16 @@ struct Emitter {
     u32 spawned = 0;                // +0x70
     u32 capacity = 0;               // +0x540
     f32 invEmitterLife = 1;         // +0x558
-    u32 seed = 1;
+    std::vector<Gear::Vec3> positionRing;  // +0x564: the first spawn positions of a .pam with a ring (+0x54), replayed
+    u32 positionRingCursor = 0;  // +0x560
+    bool positionRingFull = false;  // +0x55C: every place of the ring holds one
+    f32 prewarmElapsed = 0;  // +0x74: the prewarm's clock, run up to the .pam's SimTimeInit
     std::vector<Particle> particles;
-    Gear::Vec3 objectPos;           // the object's position: force fields and relative planes are around it
+    Gear::Vec3 objectPos;  // the object's position: force fields and relative planes are around it
     int targets[kTransferSlotCount] = {-1, -1, -1, -1};  // transfer targets: indices into the system's emitters
     std::shared_ptr<const LyN::K3D::Curve> transferCurves[kTransferSlotCount];
     std::vector<TransferRecord> inbox;  // gen+0x56C: records waiting for this emitter's next step
-    f32 scale = 1;                  // gen+0x94: the .par's global size, from the second step on
+    f32 scale = 1;  // gen+0x94: the .par's global size, from the second step on
 };
 
 struct ParticleSystem {
@@ -138,6 +146,11 @@ struct ParticleSystem {
     u32 parKey = 0;
     Gear::Vec3 position;
 
+    // The item's previous position (+0x178): the one before its last step that found it moved (0x538480), where it
+    // is made (0x4DCB50, at the modifier's init) or a PAR_ResetOldMatrix (0x4DCAF0) put it. The emitters with
+    // PARFlags 0x40000 take its difference from the position as the object's movement
+    Gear::Vec3 previousPosition;
+
     // Its render item's matrix (+0x20: the object's, which the PAR modifier hands it when its object's matrix
     // changes, 0x7E9C00 flag 2 -> 0x4C2B90) and its volume object (+0x60, vt+0x10 / vt+0x24: the sort centre and
     // the sector cull, 0x4D10D0 and 0x47D820). The volume is the box of no size at the origin 0xB6EF90 makes until
@@ -147,13 +160,13 @@ struct ParticleSystem {
     Gear::Mat4 matrix = Gear::Mat4::identity();
     LyN::K3D::ObjectVolume volume = LyN::K3D::volumeObjectAsMade();
     u32 globalColor = kNoGlobalColor;  // the .par's global colour (gen+0x98): multiplies the quads' colour
-    f32 globalSize = 1;             // the .par's global size (gen+0x94)
-    u8 zList = kDefaultZList;      // the .par's u8_ZList (visual instance +0x92): the transparent sort's first key
+    f32 globalSize = 1;  // the .par's global size (gen+0x94)
+    u8 zList = kDefaultZList;  // the .par's u8_ZList (visual instance +0x92): the transparent sort's first key
 
     // the .par's u32_DrawMask, its visual instance's (vt+0x18 at 0x7EA4D0; 0x4DC540's default)
     u32 drawMask = kDefaultDrawMask;
     bool stepped = false;
-    f32 lastStep = kStepSeconds;   // its last step's dt: the quads' age one step back (NORMAL.w)
+    f32 lastStep = kStepSeconds;  // its last step's dt: the quads' age one step back (NORMAL.w)
     std::vector<Emitter> emitters;  // in element order, which is also the update and draw order
 };
 
@@ -214,23 +227,23 @@ private:
 
 // A system from its .par at `transform` (its object's world matrix): an emitter per element with a
 // .pam, only those flagged 0x4 (emitting) with `emittingOnly` (the scene's self-starting systems);
-// the transfer targets resolved (0x7E9940). [I] The emitters' random seeds come from `seedKey` and
-// the element's index (the game's particles draw the engine's shared LCG, DAT_00D91CC0).
+// the transfer targets resolved (0x7E9940).
 ParticleSystem systemMake(const ParticleSystemDef& def, u32 objectKey, u32 parKey, const Gear::Mat4& transform,
-                          LyN::K3D::Assets& assets, EmitterDefs& defs, bool emittingOnly, u32 seedKey);
+                          LyN::K3D::Assets& assets, EmitterDefs& defs, bool emittingOnly);
 
 // Its emitters at a new object matrix (object × element), as the PAR modifier hands its object's
 // matrix to each sub-system (0x7E9C00 flag 2 -> 0x849990). The element's 0x200 flag stores
 // particles in emitter space; a .pam with 0x1040 moves its live particles at the next step.
 void systemPlace(ParticleSystem& system, const Gear::Mat4& transform);
 
-// One step of every emitter in element order (the frame function 0x538480's work for each element:
-// the spawn driver 0x4DF4A0, then the update 0x4E6FD0); after the first, the .par's global size
-// reaches the quad emitters (0x4E6D60).
+// One step of every emitter in element order (the frame function 0x538480's work for each element: its prewarm the
+// first time (a step of a time above 0), the spawn driver 0x4DF4A0, then the update 0x4E6FD0); after the first, the
+// .par's global size reaches the quad emitters (0x4E6D60).
 void systemStep(ParticleSystem& system, f32 dt);
 
-// The prewarm (mf32_SimTimeInit): steps of `step` up to each emitter's own time, in element order.
-void systemPrewarm(ParticleSystem& system, f32 step);
+// The prewarm (mf32_SimTimeInit) of every emitter, one after the other in element order, as a first step of a time
+// above 0 does it.
+void systemPrewarm(ParticleSystem& system);
 
 // The emitter's state is 5 (dead), what PAR_AreAllSubFXDead (0x7ED360) tests of each sub-system.
 inline bool emitterDead(const Emitter& emitter) { return emitter.state == Emitter::kStateDead; }

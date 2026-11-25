@@ -168,7 +168,7 @@ EmitterDef parseEmitter(const LyN::Resource::Resource& resource) {
         emitter.gravity[0] = reader.readF32();
         emitter.gravity[1] = reader.readF32();
         reader.readF32();  // +0x194
-        reader.readF32();  // +0x54
+        emitter.positionRingSize = reader.readU32();  // +0x54
     }
 
     emitter.radiusMin = reader.readF32();

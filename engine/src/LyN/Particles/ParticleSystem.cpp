@@ -49,11 +49,8 @@ constexpr u32 kModifierSelfStartFlags = 5;
 // (Prepared::activeAlways).
 constexpr u32 kGateControlActiveAlways = 0x40000u;
 
-// [I] The emitters' random seeds (the game's particles draw the engine's shared LCG, DAT_00D91CC0): a multiplicative
-// hash of the system's seed key and the element's index, kept to the LCG's 17 bits.
-constexpr u32 kSeedKeyMultiplier = 2654435761u;
-constexpr u32 kSeedElementMultiplier = 40503u;
-constexpr u32 kSeedMask = 0x1FFFF;
+// 0x538480: how far the item's position may differ from its previous one before it becomes the previous one.
+constexpr f32 kPreviousPositionTolerance = 1e-6f;
 
 // Coded log lines of ours (the 9xxx range).
 constexpr int kLogEmitterFailed = 9001;
@@ -144,11 +141,12 @@ std::shared_ptr<const EmitterDef> EmitterDefs::get(u32 pamKey, LyN::K3D::Assets&
 }
 
 ParticleSystem systemMake(const ParticleSystemDef& def, u32 objectKey, u32 parKey, const Gear::Mat4& transform,
-                          LyN::K3D::Assets& assets, EmitterDefs& defs, bool emittingOnly, u32 seedKey) {
+                          LyN::K3D::Assets& assets, EmitterDefs& defs, bool emittingOnly) {
     ParticleSystem system;
     system.objectKey = objectKey;
     system.parKey = parKey;
     system.position = {transform.m[12], transform.m[13], transform.m[14]};
+    system.previousPosition = system.position;  // 0x4DCB50, at the modifier's init (0x759960)
     system.matrix = transform;  // the item's matrix (0x4C2B90)
     system.globalColor = def.globalColor;
     system.globalSize = def.globalSize;
@@ -187,7 +185,6 @@ ParticleSystem systemMake(const ParticleSystemDef& def, u32 objectKey, u32 parKe
         }
 
         emitter.capacity = capacityOf(*pam, pam->nbPerSec * element.freqFactor);
-        emitter.seed = (seedKey * kSeedKeyMultiplier + u32(elementIndex) * kSeedElementMultiplier) & kSeedMask;
         emitter.particles.reserve(emitter.capacity);
         system.emitters.push_back(std::move(emitter));
     }
@@ -226,23 +223,18 @@ void systemPlace(ParticleSystem& system, const Gear::Mat4& transform) {
     }
 }
 
-void systemPrewarm(ParticleSystem& system, f32 step) {
-    // Prewarm (mf32_SimTimeInit): the frame function catches up in steps of at most 1/30 s,
-    // each emitter for its own time, in element order.
-    f32 longest = 0;
-    for (const Emitter& emitter : system.emitters) {
-        longest = std::max(longest, emitter.def->simTimeInit);
-    }
-
-    for (f32 t = 0; t < longest; t += step) {
-        for (Emitter& emitter : system.emitters) {
-            if (t < emitter.def->simTimeInit) emitterStep(system, emitter, step);
-        }
+void systemPrewarm(ParticleSystem& system) {
+    // 0x538480: each generator in element order runs its whole prewarm (0x538480's loop), then goes on
+    for (Emitter& emitter : system.emitters) {
+        emitterPrewarm(system, emitter);
     }
 }
 
 void systemStep(ParticleSystem& system, f32 dt) {
+    // 0x538480, for each generator in element order: its prewarm when it has not had it (a step of a time above 0),
+    // then the step
     for (Emitter& emitter : system.emitters) {
+        if (dt > 0) emitterPrewarm(system, emitter);
         emitterStep(system, emitter, dt);
     }
 
@@ -253,6 +245,16 @@ void systemStep(ParticleSystem& system, f32 dt) {
             if (emitter.def->renderType == kRenderTypeQuads || emitter.def->renderType == kRenderTypeQuadsAlternate) {
                 emitter.scale = system.globalSize;
             }
+        }
+    }
+
+    // 0x538480's end: an item that moved more than 1e-6 on an axis since its last step keeps this position for the
+    // next (and has its box handed over again, which the engine's one-time hand-over doesn't need)
+    if (dt > 0) {
+        const Gear::Vec3 moved = system.position - system.previousPosition;
+        if (std::fabs(moved.x) > kPreviousPositionTolerance || std::fabs(moved.y) > kPreviousPositionTolerance ||
+            std::fabs(moved.z) > kPreviousPositionTolerance) {
+            system.previousPosition = system.position;
         }
     }
 
@@ -316,7 +318,7 @@ ParticleWorld::ParticleWorld(const LyN::K3D::Scene& scene, LyN::K3D::Assets& ass
             }
 
             ParticleSystem system = systemMake(def, sceneParticles.objectKey, sceneParticles.parKey,
-                                               sceneParticles.transform, assets, defs, true, sceneParticles.objectKey);
+                                               sceneParticles.transform, assets, defs, true);
             if (system.emitters.empty()) continue;
             attached_ |= sceneParticles.fatherKey != 0;
 
@@ -343,7 +345,7 @@ ParticleWorld::ParticleWorld(const LyN::K3D::Scene& scene, LyN::K3D::Assets& ass
     }
 
     for (ParticleSystem& system : systems_) {
-        systemPrewarm(system, kStep);
+        systemPrewarm(system);
     }
 
     size_t emitters = 0;

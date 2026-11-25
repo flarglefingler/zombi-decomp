@@ -222,7 +222,9 @@ def check_same_session_rebirths(folder):
     # off, then the weather's state on) have built their map and switch the outfit's own dirt layers on, the
     # trader's shirt (ChGen_Trd_M_UpBody00_Misc_Dirt0_Chemisette, 05D192A6) and trousers (..._LoBody00_Misc_Dirt0_Pant_D,
     # 05D192A5); the third person the host used to make at the actor's creation never got those sets
-    assert head_material and re.search(r"\bcloth (00000000/00000000|05D192A6/05D192A5)\b", trader), trader
+    # (the trader's upper body is a draw too: the shirt, UpBody00, or the vest, UpBody02, 05D192A7, which the
+    # particles' shared draws, M010, put on this life)
+    assert head_material and re.search(r"\bcloth (00000000/00000000|05D192A[67]/05D192A5)\b", trader), trader
     bound_voice(trader_spawn)
     assert "arms ChGen_Trd_H_M_Reg_Arms" in trader
     # 0x102D9470 resolves the new survivor's skin colour before kind-1 arms
@@ -240,15 +242,26 @@ def check_same_session_rebirths(folder):
     expect(rows, "corpse human body Trader_Third_H_M_Reg_Test.obj",
            f"material {head_material[1]}/{head_material[2]}")
     # After the fifth death the profile has advanced again, but this script does
-    # not confirm the sixth loading state. Match the loaded fifth actor only.
-    next_woman = expect(rows, "first Chav_First_H_F_Reg.obj", "third Chav_Third_H_F_Reg.obj",
-                        "head ChGen_Nak_H_F_Reg_Head")
-    bound_voice(expect(rows, "survivor 4 ", "first Chav_First_H_F_Reg.obj", "third - "))
-    arms_tint = re.search(r"\barmsDraw [0-9A-F]{8}/([0-9A-F]{8})\b", next_woman)
-    body_tint = re.search(r"\btint ([0-9A-F]{8})/([0-9A-F]{8})/([0-9A-F]{8})\b", next_woman)
-    assert arms_tint and body_tint and all(arms_tint[1] == channel for channel in body_tint.groups()), (
-        f"the fifth survivor's arms/body skin colour diverged: {next_woman}")
-    assert "Head02_skA_SecondPlayer" not in next_woman, "the fifth survivor reused the second's head"
+    # not confirm the sixth loading state. Match the loaded fifth actor only. Who the fifth survivor is
+    # is a draw (the particles draw the shared table too, so a change in their draws moves it, M010): take
+    # the spawn's own first-person template and check that life's third person.
+    fifth_spawn = expect(rows, "survivor 4 ", "third - ")
+    bound_voice(fifth_spawn)
+    fifth_first = re.search(r"\bfirst (\S+\.obj)", fifth_spawn)
+    assert fifth_first, fifth_spawn
+    fifth_rows = [row for row in rows if f"first {fifth_first[1]}" in row and re.search(r"\bthird (?!- )\S+\.obj", row)
+                  and "head ChGen_Nak_H_" in row]
+    assert fifth_rows, f"the fifth survivor ({fifth_first[1]}) has no third person with a head: {rows[-3:]}"
+    next_survivor = fifth_rows[-1]
+    arms_tint = re.search(r"\barmsDraw [0-9A-F]{8}/([0-9A-F]{8})\b", next_survivor)
+    body_tint = re.search(r"\btint ([0-9A-F]{8})/([0-9A-F]{8})/([0-9A-F]{8})\b", next_survivor)
+    if "material 05D1904B/" in next_survivor:
+        # skin set 11's arms are the police colour whatever the skin (as for the trader above)
+        assert arms_tint and arms_tint[1] == "FF757989", f"skin set 11's arms aren't the police colour: {next_survivor}"
+    else:
+        assert arms_tint and body_tint and all(arms_tint[1] == channel for channel in body_tint.groups()), (
+            f"the fifth survivor's arms/body skin colour diverged: {next_survivor}")
+    assert "Head02_skA_SecondPlayer" not in next_survivor, "the fifth survivor reused the second's head"
     print("ok  five deaths in one process retain human H outfits, matching arms/body tint and selected voice banks")
 
 

@@ -126,7 +126,6 @@ private:
     std::shared_ptr<const ParticleSystemDef> def_;
     std::unique_ptr<ParticleSystem> system_;
     bool registered_ = false;
-    bool started_ = false;                             // stepped once (after its prewarm)
     LyN::K3D::SectorList sectors_;                     // the sectors its item is registered in
     LyN::K3D::ObjectVolume volume_ = initialVolume();  // +0xD0's content
     bool boxed_ = false;                               // the item's box handed to it (prepare)
@@ -138,14 +137,14 @@ private:
 // Systems on run-time objects.
 
 // 0x84A950 (thiscall on the sub-system): a parameter set, `index` its index. 0x38 visible (element
-// flag 1, 0x7E9A20), 0x3A emitting (flag 4: on, with the generator's restart 0x490420 when it was
-// off; off: cleared, 0x7E96E0), 0x3D stop (flag 4 cleared and the stop request 8 set: the emitter's
+// flag 1, 0x7E9A20), 0x3A emitting (flag 4: on, with the render command 0x100C01 type 0, which only makes a mesh
+// emitter's render items again, 0x490420; off: cleared, 0x7E96E0: no clock or counter is reset, so an emission
+// that is over stays over), 0x3D stop (flag 4 cleared and the stop request 8 set: the emitter's
 // emission ends and it dies with its last particle), 0x3E flag 0x400 (0x7E95E0, whose clear tests
 // the flag clear: a no-op). The flags go through the render command queue (0x490C60 ->
-// 0x477AF0), which runs at the next render's start, before the steps: here at once. [I] 3
-// (0x4D36F0), 0x3C (command 0x100C01 type 6) and the generator's own parameters (0x48FB50, every
-// other) aren't traced; the restart (command 0x100C01 type 0) is taken as the emission's state
-// back to its start.
+// 0x477AF0), which runs at the next render's start, before the steps: here at once. Not built: 3
+// (0x4D36F0), 0x3C (command type 6, the generator's reset 0x48FC60) and the generator's own parameters
+// (0x48FB50, parameters 0x66 to 0x69 and 0xC9): no shipped call of the gamecode passes them.
 void subFxSeti(Emitter& emitter, u32 param, i64 index, i64 value);
 
 // 0x84A030: a parameter read. 1 the speed type (+0x58), 3 and 4 the PARFlags (+0x274), 6 the phase
