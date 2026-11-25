@@ -10,6 +10,7 @@
 //   sectorItemsCheck     --check-sector-items (a sector's item array)
 //   viewPointerCheck     --check-view-pointer (the viewport against the IO pointer)
 //   particleFollowCheck  --check-particle-follow (a moved emitter carries its particles)
+//   particleSpawnCheck   --check-particle-spawn (the spawn's flags, speed types and angles)
 //   particleVolumeCheck  --check-particle-volume (a particle item's box and volume object)
 // Specified by docs/formats/census.md 3 and docs/formats/postprocess.md (The game's viewport).
 // Was: edge_weights_check.h, occluder_check.h, render_sort_check.h, view_pointer_check.h, particle_follow_check.h,
@@ -49,6 +50,12 @@ int viewPointerCheck();
 // by its translation only when the definition's follow flag (0x1000) is set, and without turning their velocity
 // (0x4E6FD0); compared with an otherwise identical stationary emitter.
 int particleFollowCheck();
+
+// zd_dump --check-particle-spawn: what one spawn does with the .pam fields the engine models one at a time: PARFlags
+// 0x40000 (the item's movement as position and velocity), speed type 0xF (towards the nearest view's eye), a mesh
+// particle's start angles with the emitter's Euler angles, orientation 0x10's random axes and PARFlags 0x8000 /
+// 0x20000 (the angular speed's sign by the view, the UV mirrored), on emitters made for the check.
+int particleSpawnCheck();
 
 // zd_dump --check-particle-volume <file>: the particle systems' volume code (Particles/ParticleVolume.h) on the input of each
 // line of tools/particle_volume_golden.txt (made by the exe's own routines under an emulator,

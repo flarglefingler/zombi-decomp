@@ -616,6 +616,9 @@ TEXTS=(
   "save_records|check_save_records.py"
   "molotov_held|check_molotov_held.py"
   "particle_follow|zd_dump --check-particle-follow"
+  # The spawn's .pam fields (marker-sweep M011): PARFlags 0x40000, speed type 0xF, a mesh emitter's Euler angles,
+  # orientation 0x10, PARFlags 0x8000 / 0x20000 (docs/formats/vfx.md)
+  "particle_spawn|zd_dump --check-particle-spawn"
   # Small engine-side facts traced from the exe that need no level (docs/open-traces/a-physics-world.md, Round 3): the
   # DialogSDK's language table (0x6A1A60), the lazy snapping of the collision normals (0x7BA650); OBJ_PosSetCut's DYN
   # flag 8 on the zombies of the Safe House (0x6D0730)

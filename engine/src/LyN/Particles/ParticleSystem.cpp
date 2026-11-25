@@ -55,6 +55,9 @@ constexpr u32 kSeedKeyMultiplier = 2654435761u;
 constexpr u32 kSeedElementMultiplier = 40503u;
 constexpr u32 kSeedMask = 0x1FFFF;
 
+// 0x538480: how far the item's position may differ from its previous one before it becomes the previous one.
+constexpr f32 kPreviousPositionTolerance = 1e-6f;
+
 // Coded log lines of ours (the 9xxx range).
 constexpr int kLogEmitterFailed = 9001;
 constexpr int kLogSystemFailed = 9002;
@@ -149,6 +152,7 @@ ParticleSystem systemMake(const ParticleSystemDef& def, u32 objectKey, u32 parKe
     system.objectKey = objectKey;
     system.parKey = parKey;
     system.position = {transform.m[12], transform.m[13], transform.m[14]};
+    system.previousPosition = system.position;  // 0x4DCB50, at the modifier's init (0x759960)
     system.matrix = transform;  // the item's matrix (0x4C2B90)
     system.globalColor = def.globalColor;
     system.globalSize = def.globalSize;
@@ -253,6 +257,16 @@ void systemStep(ParticleSystem& system, f32 dt) {
             if (emitter.def->renderType == kRenderTypeQuads || emitter.def->renderType == kRenderTypeQuadsAlternate) {
                 emitter.scale = system.globalSize;
             }
+        }
+    }
+
+    // 0x538480's end: an item that moved more than 1e-6 on an axis since its last step keeps this position for the
+    // next (and has its box handed over again, which the engine's one-time hand-over doesn't need)
+    if (dt > 0) {
+        const Gear::Vec3 moved = system.position - system.previousPosition;
+        if (std::fabs(moved.x) > kPreviousPositionTolerance || std::fabs(moved.y) > kPreviousPositionTolerance ||
+            std::fabs(moved.z) > kPreviousPositionTolerance) {
+            system.previousPosition = system.position;
         }
     }
 

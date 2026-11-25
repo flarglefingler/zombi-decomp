@@ -232,6 +232,7 @@ void Modifier::resetOldMatrix() {
     // old position, leaving the old orientation alone. The host's previous
     // transform is steppedMatrix, whose translation occupies indices 12..14.
     if (!system_) return;
+    system_->previousPosition = system_->position;  // the item's +0x178 (0x4DCAF0), the object's position
     for (Emitter& emitter : system_->emitters) {
         for (int axis = 0; axis < 3; ++axis) {
             emitter.steppedMatrix.m[kTranslationIndex + axis] = emitter.matrix.m[kTranslationIndex + axis];

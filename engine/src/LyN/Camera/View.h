@@ -64,6 +64,14 @@ struct View {
 const View* view(size_t index);
 View* viewMutable(size_t index);
 
+// 0x478020 (the render engine's view list, DAT_00D93CA0 + 0x12F4): the eye of the view nearest to `point`, the first one
+// by index at equal distances, among the views that have a camera; the zero vector with none (the exe returns a
+// default block, DAT_00D94460, whose +0x30 position is not traced). Speed type 0xF of a particle emitter takes its
+// direction to it (Particles/ParticleSimulation.cpp). [I] The exe's list is the render engine's own views (stride
+// 0x2D0, those whose first byte has none of the bits 0xC1), not the CAM_* table: the views that have a camera stand
+// for them (docs/deviations.md T370).
+Gear::Vec3 nearestViewPosition(Gear::Vec3 point);
+
 // The natives (Abi/AiFunctionTable.h).
 void CAM_ViewFocalSet(i64 viewport, f32 focal);     // 0x64A190: clamped to 0.05..2.8
 void CAM_ViewMatrixSet(i64 viewport, OBJ* camera);  // 0x64A4C0

@@ -79,6 +79,11 @@ struct Particle {
     f32 tumble[2] = {};         // +0xD0, +0xD4: the angles about y and z (angle is about x)
     f32 tumbleSpeed[2] = {};    // +0xDC, +0xE0
     u8 mesh = 0;                // +0x05: which of the emitter's meshes
+
+    // Orientation 0x10 (random fixed axes): the quad's normal and up, two random unit vectors made at the spawn
+    // (0x4E12A0: +0x58 and +0x64); the right is up x normal
+    Gear::Vec3 fixedNormal;     // +0x58
+    Gear::Vec3 fixedUp;         // +0x64
 };
 
 // A transfer (FUN_004DF320): the sending particle as it was, and the contact normal ((0, 0, 1) for
@@ -137,6 +142,11 @@ struct ParticleSystem {
     u32 objectKey = 0;
     u32 parKey = 0;
     Gear::Vec3 position;
+
+    // The item's previous position (+0x178): the one before its last step that found it moved (0x538480), where it
+    // is made (0x4DCB50, at the modifier's init) or a PAR_ResetOldMatrix (0x4DCAF0) put it. The emitters with
+    // PARFlags 0x40000 take its difference from the position as the object's movement
+    Gear::Vec3 previousPosition;
 
     // Its render item's matrix (+0x20: the object's, which the PAR modifier hands it when its object's matrix
     // changes, 0x7E9C00 flag 2 -> 0x4C2B90) and its volume object (+0x60, vt+0x10 / vt+0x24: the sort centre and

@@ -18,6 +18,7 @@
 #include <bit>
 #include <cmath>
 
+#include "Camera/View.h"
 #include "Gear/Logging/Log.h"
 #include "K3D/Scene.h"
 #include "Math/Matrices.h"
@@ -65,6 +66,9 @@ constexpr int kMatrixTranslation = 12;   // its translation row
 // Small numbers of the exe's routines.
 constexpr f32 kMatrixMoveThreshold = 1e-6f;     // 0xB64930: two emitter matrices differ above this
 constexpr f32 kMinLifetime = 1e-4f;             // a particle lives at least this long (seconds)
+constexpr f32 kEulerPoleThreshold =
+    1.0f - 0.001f;  // 0xB62440: the third element's size within which the angles are plain
+constexpr f32 kInheritMinStep = 0.001f;        // 0x4E4B10: the velocity of PARFlags 0x40000 needs a step above this
 constexpr f32 kMinFalloffRadius = 0.01f;        // [I] below this radius a constraint has no falloff
 constexpr f32 kKeepSpeedMinSpeed = 0.001f;      // [I] the vortex keeps the speed only above this
 constexpr f32 kUvAnimRateScale = 0.016666668f;  // 1 / 60: the UV animation rate to a rate per second
@@ -96,20 +100,23 @@ constexpr int kShapeModeDiscXY = 3;  // a disc's shapeMode: 1 YZ plane, 2 XZ, 3 
 
 // EmitterDef::speedType (+0x58), FUN_004E4B10: 0..5 along an emitter axis (x, y, z, -x, -y, -z), 6 random
 // direction, 7 radial out, 8 mesh normals, 9 and 10 from a record, 0xB and 0xC cones about the record, 0xD radial
-// in, 0xE physical, 0xF towards the camera.
+// in, 0xE physical, 0xF towards the camera of the nearest view.
 constexpr int kSpeedAlongX = 0;
 constexpr int kSpeedAlongY = 1;
 constexpr int kSpeedAlongZ = 2;
 constexpr int kSpeedAlongMinusX = 3;
 constexpr int kSpeedAlongMinusY = 4;
 constexpr int kSpeedAlongMinusZ = 5;
-constexpr int kSpeedAxisTypeCount = 6;
 constexpr int kSpeedRandom = 6;
 constexpr int kSpeedRadialOut = 7;
 constexpr int kSpeedRecordNormal = 9;
 constexpr int kSpeedRecordVelocity = 10;
 constexpr int kSpeedRadialIn = 0xD;
 constexpr int kSpeedPhysical = 0xE;
+constexpr int kSpeedTowardsCamera = 0xF;
+
+// EmitterDef::orientation (+0x60) 0x10: random fixed axes, two random unit vectors drawn at the spawn (0x4E12A0).
+constexpr int kOrientationRandomAxes = 0x10;
 
 // EmitterDef::contactMode (+0x64).
 constexpr int kContactKill = 2;
@@ -195,7 +202,21 @@ u32 lerpColor(u32 from, u32 to, f32 t) {
     return out;
 }
 
-void spawn(Emitter& emitter, u32 count, f32 dt, const TransferRecord* record = nullptr);
+// FUN_00B62440 on the emitter's rotation block (+0x254: the unit axes as rows): the angles about x, y and z that a
+// mesh particle starts with besides its own. Within 0.999 of the pole (the matrix's third element, the x axis's z) x is
+// the atan2 of the y axis's z and the z axis's z, y the arcsine's negative and z the atan2 of the x axis's y and x;
+// beyond it x is the atan2 of the z axis's negated y and the y axis's y, y a quarter turn by the element's sign and z 0.
+Gear::Vec3 emitterEulerAngles(Gear::Vec3 axisX, Gear::Vec3 axisY, Gear::Vec3 axisZ) {
+    // (the exe's atan2 takes and gives doubles, its asin is the float one)
+    if (std::fabs(axisX.z) <= kEulerPoleThreshold) {
+        return {f32(std::atan2(double(axisY.z), double(axisZ.z))), -std::asin(axisX.z),
+                f32(std::atan2(double(axisX.y), double(axisX.x)))};
+    }
+
+    return {f32(std::atan2(double(-axisZ.y), double(axisY.y))), axisX.z * kQuarterTurn, 0.0f};
+}
+
+void spawn(const ParticleSystem& sys, Emitter& emitter, u32 count, f32 dt, const TransferRecord* record = nullptr);
 bool updateParticle(ParticleSystem& sys, Emitter& emitter, Particle& particle, f32 dt, const Gear::Mat4* movement);
 void contact(ParticleSystem& sys, Emitter& emitter, Particle& particle, int slot, Gear::Vec3 normal, f32 dt);
 void send(ParticleSystem& sys, Emitter& emitter, int transferSlot, Particle& particle, Gear::Vec3 normal, f32 dt);
@@ -280,7 +301,7 @@ void emitterStep(ParticleSystem& sys, Emitter& emitter, f32 dt) {
 
                 emitter.age = record.parent.transferTime;  // gen+0x68 = the record's +0x108
                 emitter.state = kStateRunning;
-                spawn(emitter, 1, dt, &record);
+                spawn(sys, emitter, 1, dt, &record);
             }
         }  // InTransfert 0 and 1 (adopting the parent) aren't in the shipped data
     } else if (emitter.state >= kStateEmissionOver) {
@@ -340,7 +361,7 @@ void emitterStep(ParticleSystem& sys, Emitter& emitter, f32 dt) {
                 spawnCount = std::min(spawnCount, emitter.capacity > live ? emitter.capacity - live : 0u);
                 if (spawnCount > 0) {
                     emitter.state = kStateRunning;
-                    spawn(emitter, spawnCount, dt);
+                    spawn(sys, emitter, spawnCount, dt);
                 }
             }
         }
@@ -359,7 +380,7 @@ void emitterStep(ParticleSystem& sys, Emitter& emitter, f32 dt) {
 namespace {
 
 // FUN_004E12A0: n new particles; with a record, one particle from a parent's transfer.
-void spawn(Emitter& emitter, u32 count, f32 dt, const TransferRecord* record) {
+void spawn(const ParticleSystem& sys, Emitter& emitter, u32 count, f32 dt, const TransferRecord* record) {
     const EmitterDef& def = *emitter.def;
     const PhaseDef& phase = def.phases[0];
     const f32 emitterTime = emitter.invEmitterLife * emitter.age;
@@ -548,6 +569,28 @@ void spawn(Emitter& emitter, u32 count, f32 dt, const TransferRecord* record) {
 
         particle.pos = matrix.transformPoint(local);
 
+        // 0x4E12A0 (at 0x4E280D): PARFlags 0x40000 puts the particle back along the item's movement since its last
+        // step (the previous position less the current), scaled by OBJTFactor; [I] the item's +0x80 is its position
+        // (docs/deviations.md T371)
+        if (def.parFlags & ParFlags::kInheritVelocity) {
+            particle.pos = particle.pos + (sys.previousPosition - sys.position) * def.objtFactor;
+        }
+
+        // 0x4E12A0: orientation 0x10, two random unit vectors, the normal (+0x58) and the up (+0x64), each from three
+        // draws (x from the third, z from the first)
+        if (def.orientation == kOrientationRandomAxes) {
+            const f32 firstUp = rnd(emitter);
+            const f32 secondUp = rnd(emitter);
+            const f32 thirdUp = rnd(emitter);
+            particle.fixedUp = normalizeOrZero({thirdUp * 2.0f - 1.0f, secondUp * 2.0f - 1.0f, firstUp * 2.0f - 1.0f});
+
+            const f32 firstNormal = rnd(emitter);
+            const f32 secondNormal = rnd(emitter);
+            const f32 thirdNormal = rnd(emitter);
+            particle.fixedNormal =
+                normalizeOrZero({thirdNormal * 2.0f - 1.0f, secondNormal * 2.0f - 1.0f, firstNormal * 2.0f - 1.0f});
+        }
+
         // FUN_004E4B10: the velocity by speed type
         const Gear::Vec3 speedCentre = def.shape <= kShapeHemisphere
                                            ? matrix.transformPoint({shapeCenter[0], shapeCenter[1], shapeCenter[2]})
@@ -560,25 +603,28 @@ void spawn(Emitter& emitter, u32 count, f32 dt, const TransferRecord* record) {
             case kSpeedAlongZ:
             case kSpeedAlongMinusX:
             case kSpeedAlongMinusY:
-            case kSpeedAlongMinusZ: {
-                // FUN_004E6DC0: the main axis and the two across it
-                // The emitter axis (0 x, 1 y, 2 z) of each speed type 0..5: x, y, z, -x, -y, -z.
-                static const int kMainAxis[kSpeedAxisTypeCount] = {0, 1, 2, 0, 1, 2};
-                Gear::Vec3 axis[kAxisCount] = {axisX, axisY, axisZ};
-                Gear::Vec3 main = axis[kMainAxis[def.speedType]];
+            case kSpeedAlongMinusZ:
+            case kSpeedTowardsCamera: {
+                // FUN_004E6DC0: the main axis and the two across it (for 0xF, 0x4E4B10's own case: the direction to
+                // the nearest view's eye from the particle (0x478020 at the emitter's position), a horizontal axis
+                // across it (the direction x up, the z of the result zeroed in the cross) and the cross of the two)
+                Gear::Vec3 main;
                 Gear::Vec3 across1;
                 Gear::Vec3 across2;
 
                 switch (def.speedType) {
                     case kSpeedAlongX:
+                        main = axisX;
                         across1 = axisY;
                         across2 = axisZ;
                         break;
                     case kSpeedAlongY:
+                        main = axisY;
                         across1 = axisX;
                         across2 = axisZ;
                         break;
                     case kSpeedAlongZ:
+                        main = axisZ;
                         across1 = axisX;
                         across2 = axisY;
                         break;
@@ -591,6 +637,11 @@ void spawn(Emitter& emitter, u32 count, f32 dt, const TransferRecord* record) {
                         main = axisY * -1.0f;
                         across1 = axisX;
                         across2 = axisZ * -1.0f;
+                        break;
+                    case kSpeedTowardsCamera:
+                        main = normalizeOrZero(LyN::Camera::nearestViewPosition(emitterPos) - particle.pos);
+                        across1 = normalizeOrZero({main.y, -main.x, 0});
+                        across2 = Gear::cross(across1, main);
                         break;
                     default:
                         main = axisZ * -1.0f;
@@ -669,6 +720,12 @@ void spawn(Emitter& emitter, u32 count, f32 dt, const TransferRecord* record) {
                 break;
         }
 
+        // 0x4E4B10 (at 0x4E5697): the item's movement over the step, scaled by OBJTFactor, joins the velocity, before
+        // the speed boost takes its copy of it
+        if ((def.parFlags & ParFlags::kInheritVelocity) && kInheritMinStep < dt) {
+            particle.vel = particle.vel + (sys.position - sys.previousPosition) * (def.objtFactor / dt);
+        }
+
         particle.velStart = particle.vel;
         if (emitter.curves[kCurveSpeedBoost]) {
             particle.boostPrev = emitter.curves[kCurveSpeedBoost]->evaluate(dt);
@@ -677,12 +734,24 @@ void spawn(Emitter& emitter, u32 count, f32 dt, const TransferRecord* record) {
 
         particle.dir = normalizeOrZero(particle.vel);
 
-        // Rotation; mesh particles also tumble about y and z (the emitter matrix's Euler angles,
-        // 0xB62440, would be added to the start angles: static emitters aren't turned)
+        // Rotation (0x4E12A0): the angular speed, with PARFlags 0x8000 its sign by the particle's direction against
+        // the view's right (a particle moving to its left turns the other way, and with 0x20000 its UV is mirrored
+        // in V); mesh particles also tumble about y and z.
+        // [I] the vector the exe tests against is the first row of the matrix at the display object's +0x4C
+        // (DAT_00D94460, 0x4772B0 hands it to the view), taken here as the window view's right (docs/deviations.md T372)
         particle.angularSpeed = rnd(emitter, def.angleMin, def.angleMax);
+        if (def.parFlags & ParFlags::kSignByFacing) {
+            Gear::Vec3 viewRight;
+            LyN::Camera::CAM_ViewHorizonGet(i64(LyN::Camera::windowView()), &viewRight);
+            if (Gear::dot(particle.vel, viewRight) < 0) {
+                particle.angularSpeed = -particle.angularSpeed;
+                if (def.parFlags & ParFlags::kSwapUvMirrored) {
+                    std::swap(particle.uv[1], particle.uv[3]);
+                }
+            }
+        }
+
         if (def.renderType == kRenderTypeMesh) {
-            particle.tumble[0] = rnd(emitter, def.angleInitMin, def.angleInitMax);
-            particle.tumble[1] = rnd(emitter, def.angleInitMin, def.angleInitMax);
             particle.tumbleSpeed[0] = rnd(emitter, def.angleOther[0], def.angleOther[1]);
             particle.tumbleSpeed[1] = rnd(emitter, def.angleOther[2], def.angleOther[3]);
             if (!def.meshes.empty()) {
@@ -694,9 +763,23 @@ void spawn(Emitter& emitter, u32 count, f32 dt, const TransferRecord* record) {
             particle.angularSpeed = record->parent.angularSpeed;
         }
 
-        particle.angle = rnd(emitter, def.angleInitMin, def.angleInitMax);
+        // The start angles: a mesh particle's three are the .pam's range plus the angles of the emitter's axes
+        // (0xB62440: FUN_00B62440 of the rotation block at +0x254), one draw each, x then y then z (0x4E12A0)
+        if (def.renderType == kRenderTypeMesh) {
+            const Gear::Vec3 euler = emitterEulerAngles(axisX, axisY, axisZ);
+            particle.angle = rnd(emitter, def.angleInitMin, def.angleInitMax) + euler.x;
+            particle.tumble[0] = rnd(emitter, def.angleInitMin, def.angleInitMax) + euler.y;
+            particle.tumble[1] = rnd(emitter, def.angleInitMin, def.angleInitMax) + euler.z;
+        } else {
+            particle.angle = rnd(emitter, def.angleInitMin, def.angleInitMax);
+        }
+
         if (emitter.curves[kCurveAngularSpeed]) {
-            particle.angle += emitter.curves[kCurveAngularSpeed]->evaluate(dt) * particle.angularSpeed * dt;
+            // 0x4E12A0: the three angles (+0x1C, +0xD0, +0xD4) all take it
+            const f32 turn = emitter.curves[kCurveAngularSpeed]->evaluate(dt) * particle.angularSpeed * dt;
+            particle.angle += turn;
+            particle.tumble[0] += turn;
+            particle.tumble[1] += turn;
         }
 
         // Acceleration
