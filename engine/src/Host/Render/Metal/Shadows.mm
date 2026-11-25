@@ -17,6 +17,7 @@
 #include "Gear/Logging/Trace.h"
 #include "Render/Metal/Device.h"
 #include "Render/Metal/RendererImpl.h"
+#include "K3D/WorldVisuals.h"
 
 namespace Host::Render {
 
@@ -631,8 +632,30 @@ void Renderer::Impl::pickSun(const Camera& camera) {
         if (!chosen || !(chosen->flags & 2)) chosen = &candidate;
     };
 
-    for (const SunCandidate& candidate : sceneSuns) consider(candidate);
-    for (const SunCandidate& candidate : itemSuns) consider(candidate);
+    // 0x505A40 runs for each sun the view's collection reaches, in the order it collects them: each takes the view's
+    // sun unless the one held has flag 2, so the last collected one wins. The collection's order is the traversal's
+    // pairs, then the sector's array (K3D/SectorItems.h); a sun the arrays don't hold (or a view that sees every
+    // sector) keeps the scene's suns first, then the registered items'.
+    std::vector<const SunCandidate*> order;
+    for (const SunCandidate& candidate : sceneSuns) order.push_back(&candidate);
+    for (const SunCandidate& candidate : itemSuns) order.push_back(&candidate);
+
+    if (sectorSystem && !sectorView.everything) {
+        auto rank = [&](const SunCandidate& candidate) {
+            const i32 pair = sectorView.firstPairAny(candidate.placed.sectors);
+            if (pair < 0) return LyN::K3D::kNoCollectionRank;
+
+            const u16 sector = sectorView.pairs[size_t(pair)].sector;
+            const i32 index = sectorSystem->items().indexOf(
+                sector, LyN::K3D::sectorItemKey(candidate.placed.objectKey, candidate.placed.ligKey));
+            return index < 0 ? LyN::K3D::kNoCollectionRank : LyN::K3D::collectionRank(u32(pair), u32(index));
+        };
+
+        std::stable_sort(order.begin(), order.end(),
+                         [&](const SunCandidate* a, const SunCandidate* b) { return rank(*a) < rank(*b); });
+    }
+
+    for (const SunCandidate* candidate : order) consider(*candidate);
     if (!chosen || !(chosen->placed.light->editableRenderMask & kRenderMaskDeferredList)) return;
 
     sun.light = *chosen;

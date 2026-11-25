@@ -6,6 +6,7 @@
 
 #include "Gear/Types.h"
 #include "Gear/Math/Math.h"
+#include "K3D/VolumeTest.h"
 
 namespace Host::Render {
 namespace detail {
@@ -22,6 +23,11 @@ struct LightBounds {
     Gear::Vec3 min;    // sphere: min is the centre
     Gear::Vec3 max;
     f32 radius = 0;  // sphere
+
+    // A spot's volume class as the view's collection tests it (0xB79080: the apex and the two discs against the
+    // volume's planes, the far distance and the plane groups; K3D/VolumeTest.h), under the matrix its object's axis and
+    // position make. The scene's lights keep only the object's normalized Y axis, so the matrix's scale is taken as 1 [I].
+    LyN::K3D::CullVolume volume;
 };
 
 // zd/lighting/lightCulling.metal

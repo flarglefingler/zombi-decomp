@@ -160,8 +160,8 @@ void Renderer::Impl::updateSectors(const Camera& camera, const Gear::Mat4& viewP
                                    : sectorView.firstPair(lightSectors[i], position, envReach[i]);
         } else if (gpuLight.misc[0] == kLightTypeEnvironmentBox) {
             pair = sectorView.firstPair(lightSectors[i], position, boxReach(gpuLight));
-        } else if (i < lightBounds.size() && lightBounds[i].box) {  // a spot: its cone's box (0xB79080 not traced)
-            pair = sectorView.firstPairBox(lightSectors[i], lightBounds[i].min, lightBounds[i].max);
+        } else if (i < lightBounds.size() && lightBounds[i].box) {  // a spot: its cone (0xB79080)
+            pair = sectorView.firstPair(lightSectors[i], lightBounds[i].volume);
         } else if (i < lightBounds.size() && lightBounds[i].radius > 0) {  // an omni light: its far sphere
             pair = sectorView.firstPair(lightSectors[i], lightBounds[i].min, lightBounds[i].radius);
         } else {
@@ -270,6 +270,10 @@ void Renderer::Impl::addInstance(const LyN::K3D::DrawInstance& instance, u32 mes
             firstLevel ? LyN::K3D::cullDistance(&firstLevel->render.volume, instance.transform, instance.farCullFactor)
                        : LyN::K3D::cullDistance(nullptr, instance.transform, instance.farCullFactor);
 
+        // the render instance's volume under its matrix (0x47D820: the visual's, a LOD set's its first level's)
+        const LyN::K3D::CullVolume instanceVolume =
+            firstLevel ? cullVolumeOf(instance.transform, firstLevel->render.volume) : LyN::K3D::CullVolume{};
+
         Gear::Vec3 localCenter = (mesh->render.boundsMin + mesh->render.boundsMax) * 0.5f;
         Gear::Vec3 center = instance.transform.transformPoint(localCenter);
         f32 radius = 0;  // the bounds' corners in the world, around the centre
@@ -345,6 +349,7 @@ void Renderer::Impl::addInstance(const LyN::K3D::DrawInstance& instance, u32 mes
                 }
 
                 item.viewDistance = viewDistance;
+                item.cullVolume = instanceVolume;
                 item.farCullFactor = instance.farCullFactor;
                 if (!(mta && mta->doubleSided())) item.cull = maskCull;
 
@@ -445,6 +450,7 @@ void Renderer::Impl::addInstance(const LyN::K3D::DrawInstance& instance, u32 mes
                 }
 
                 item.viewDistance = viewDistance;
+                item.cullVolume = instanceVolume;
                 item.farCullFactor = instance.farCullFactor;
                 if (!(mta && mta->doubleSided())) item.cull = maskCull;
 
@@ -478,6 +484,7 @@ void Renderer::Impl::addInstance(const LyN::K3D::DrawInstance& instance, u32 mes
                 }
 
                 item.viewDistance = viewDistance;
+                item.cullVolume = instanceVolume;
                 item.farCullFactor = instance.farCullFactor;
                 if (!(mta && mta->doubleSided())) item.cull = maskCull;
 
@@ -526,6 +533,7 @@ void Renderer::Impl::addInstance(const LyN::K3D::DrawInstance& instance, u32 mes
                     }
 
                     item.viewDistance = viewDistance;
+                    item.cullVolume = instanceVolume;
                     item.farCullFactor = instance.farCullFactor;
                     if (!(mta && mta->doubleSided())) item.cull = maskCull;
 
@@ -566,6 +574,7 @@ void Renderer::Impl::placeItem(DrawItem& item, const Gear::Mat4& objectMatrix) {
         // the view distance follows the matrix's scale (0x4D1D70 on the object's update flag 0x10)
         if (auto first = item.instanceMeshKey ? assets->mesh(item.instanceMeshKey) : nullptr) {
             item.viewDistance = LyN::K3D::cullDistance(&first->render.volume, matrix, item.farCullFactor);
+            item.cullVolume = cullVolumeOf(matrix, first->render.volume);
         }
 
         if (item.lodGroup >= 0 && item.lodLevel == 0 && size_t(item.lodGroup) < lodGroups.size()) {
@@ -914,7 +923,9 @@ u64 Renderer::Impl::collectionRank(const DrawItem& draw) const {
         return LyN::K3D::kNoCollectionRank;
 
     // the first pair, in traversal order, of the item's sectors that reaches it (what 0x47D820 stamps it through)
-    const i32 pair = sectorView.firstPair(sectorLists[draw.sectors], draw.center, draw.radius);
+    const i32 pair = draw.cullVolume.kind != LyN::K3D::CullVolume::Kind::None
+                         ? sectorView.firstPair(sectorLists[draw.sectors], draw.cullVolume, itemFarDistance(draw))
+                         : sectorView.firstPair(sectorLists[draw.sectors], draw.center, draw.radius);
     if (pair < 0) return LyN::K3D::kNoCollectionRank;
 
     const u16 sector = sectorView.pairs[size_t(pair)].sector;
@@ -939,13 +950,17 @@ u64 Renderer::Impl::collectionRank(const LyN::Particles::ParticleSystem& system,
     return LyN::K3D::collectionRank(u32(pair), u32(index));
 }
 
-// Whether a draw can reach the view. Only BasicRabbids and CrackDirt draws are culled: a
-// SplashRabbids vertex shader can move vertices off the mesh (noise, sprites). In an
-// environment light's capture, draws beyond its distance aren't drawn either (depthCull).
+// Whether a draw can reach the view (0x47D820): its volume under its matrix inside the volume its sector was reached
+// through (the camera's frustum or a portal's narrowing of it), within the item's own far distance. A draw with a
+// volume needs no test of its own against the frustum: the pair's planes are the frustum's. A draw without one
+// (sprite packs, particles) and a view that sees every sector (no sector worlds) keep the sphere against the frustum,
+// the capture's depth cull and the item's own distance as the engine's own stand-in.
 bool Renderer::Impl::visible(const Frustum& frustum, const DrawItem& item) const {
     if (!lodShown(item)) return false;
     if (!viewShown(item)) return false;  // the view's masks (0x47D820)
-    if (!sectorVisible(item)) return false;  // every item, SplashRabbids included, goes through its sectors
+    if (!sectorVisible(item)) return false;  // every item goes through its sectors and its volume
+
+    if (item.cullVolume.kind != LyN::K3D::CullVolume::Kind::None && !sectorView.everything) return true;
 
     if (depthCull.distance > 0 &&
         Gear::dot(item.center - depthCull.origin, depthCull.axis) - item.radius > depthCull.distance) {

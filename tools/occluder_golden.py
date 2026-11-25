@@ -11,7 +11,11 @@ tools/motion_pairs_golden.py, whose emulator this uses) on invented cameras and 
      (0x4A5B70, 0x4A4820), pruned by 0x4A52E0 (0x4A5D60, 0x4A5CD0, 0x4A4C80, 0x4A3A40, 0x4A52B0) and the first three
      copied into groups by 0x4A3960, from a list the parents carried and a volume (plane list and skip);
   G  0xB65A20, a sphere against a volume with plane groups (the exe's sphere test);
-  B  0xB70D30, an oriented box under a matrix against plane groups (the exe's box test).
+  B  0xB70D30, an oriented box under a matrix against plane groups (the exe's box test);
+  F  0xB70D30 whole: the box against the volume's planes, the far distance along the near plane, and the groups;
+  Q  0xB65A20 whole: the sphere against the volume's planes, the far distance and the groups;
+  K  0xB79080 whole: a spot light's cone volume (its apex, the shoulder disc and the end disc, 0xB781C0) against the
+     volume's planes, the far distance and the groups.
 
 The file is the input of `zd_dump --check-occluders` (tools/regress.sh, occluders), which runs the engine's
 K3D/Occluder code on the same input and compares every output to the bit. Floats are hex bits. Line formats:
@@ -24,6 +28,9 @@ K3D/Occluder code on the same input and compares every output to the bit. Floats
       <per out entry: area planeCount key>
     B <centre 3> <half 3> <matrix 16> <groups: count, each planes n then 4> | <0/1>
     G <centre 3> <radius> <matrix 16> <near 4> <far> <volume planes: n then 4 each> <groups: count, each planes n then 4> | <0/1>
+    F <centre 3> <half 3> <matrix 16> <near 4> <far> <volume planes: n then 4 each> <groups: count, each planes n then 4> | <0/1>
+    Q <centre 3> <radius> <matrix 16> <near 4> <far> <volume planes: n then 4 each> <groups: count, each planes n then 4> | <0/1>
+    K <length> <angle> <matrix 16> <near 4> <far> <volume planes: n then 4 each> <groups: count, each planes n then 4> | <0/1>
 
 Nothing of the game's data is in the file: only numbers the exe's code makes of invented input.
 """
@@ -435,6 +442,145 @@ def case_box_group(e, out):
     out.append(' '.join(parts))
 
 
+def make_block(e, planes, groups):
+    """The view's volume record (planes at +8, count byte at +0) and the block 0xB70D30 / 0xB65A20 / 0xB79080 read:
+    the record, the groups' array (16 bytes each: count byte, planes at +8) and the group count."""
+    rec = e.alloc(0x40)
+    pl = e.alloc(16 * max(1, len(planes)))
+    e.write_floats(pl, [v for p in planes for v in p] or [0.0] * 4)
+    e.uc.mem_write(rec, bytes([len(planes), 0, 0, 0]))
+    e.write_u32(rec + 8, [pl])
+    garr = e.alloc(16 * max(1, len(groups)))
+    for gi, g in enumerate(groups):
+        gp = e.alloc(16 * len(g))
+        e.write_floats(gp, [v for p in g for v in p])
+        e.uc.mem_write(garr + 16 * gi, bytes([len(g)]) + b'\x00' * 15)
+        e.write_u32(garr + 16 * gi + 8, [gp])
+    block = e.alloc(16)
+    e.write_u32(block, [rec, garr, len(groups)])
+    return block
+
+
+def rand_planes_around(centre, reach):
+    """Planes with unit normals, offset so that about half of them clip a body of this size at this place."""
+    planes = []
+    for _ in range(rng.choice([1, 2, 3, 4, 5])):
+        n = rand_dir()
+        d = -float(np.dot(n, centre)) + rng.uniform(-1.5, 1.5) * reach
+        planes.append([float(f32(n[0])), float(f32(n[1])), float(f32(n[2])), float(f32(d))])
+    return planes
+
+
+def rand_far_and_near(centre, reach):
+    """A near plane through a random place and a far distance that straddles the body about half of the time."""
+    n = rand_dir()
+    near = [float(f32(n[0])), float(f32(n[1])), float(f32(n[2])),
+            float(f32(-float(np.dot(n, centre)) + rng.uniform(-1, 1) * reach))]
+    far = float(f32(rng.choice([1e30, rng.uniform(0.0, 2.5) * reach])))
+    return near, far
+
+
+def rand_groups(centre, reach):
+    groups = []
+    for _ in range(rng.choice([0, 0, 1, 2])):
+        g = []
+        for _ in range(rng.choice([1, 2, 4])):
+            n = rand_dir()
+            g.append([float(f32(n[0])), float(f32(n[1])), float(f32(n[2])),
+                      float(f32(-float(np.dot(n, centre)) + rng.uniform(-1.5, 1.5) * reach))])
+        groups.append(g)
+    return groups
+
+
+def rand_matrix(scaled=True):
+    R = rand_rot3()
+    sx = [rng.choice([1.0, 1.0, rng.uniform(0.5, 3)]) if scaled else 1.0 for _ in range(3)]
+    return [float(f32(R[0][0] * sx[0])), float(f32(R[0][1] * sx[0])), float(f32(R[0][2] * sx[0])), 0.0,
+            float(f32(R[1][0] * sx[1])), float(f32(R[1][1] * sx[1])), float(f32(R[1][2] * sx[1])), 0.0,
+            float(f32(R[2][0] * sx[2])), float(f32(R[2][1] * sx[2])), float(f32(R[2][2] * sx[2])), 0.0] + \
+        [float(f32(rng.uniform(-40, 40))) for _ in range(3)] + [1.0]
+
+
+def tail(parts, planes, groups, ret):
+    parts += [str(len(planes)), hx([v for p in planes for v in p]), str(len(groups))]
+    for g in groups:
+        parts += [str(len(g)), hx([v for p in g for v in p])]
+    parts += ['|', str(ret & 0xFF)]
+    return ' '.join(x for x in parts if x != '')
+
+
+def case_box_volume(e, out):
+    # 0xB70D30 whole: the volume's planes, the far distance along the near plane, then the groups
+    half = [float(f32(rng.uniform(0.2, 8))) for _ in range(3)]
+    centre = [float(f32(rng.uniform(-20, 20))) for _ in range(3)]
+    M = rand_matrix()
+    where = [M[12] + centre[0], M[13] + centre[1], M[14] + centre[2]]
+    reach = max(half) * 2.0
+    planes = rand_planes_around(where, reach)
+    near, far = rand_far_and_near(where, reach)
+    groups = rand_groups(where, reach)
+    box = e.alloc(0x40)
+    e.uc.mem_write(box, b'\x00' * 0x40)
+    e.write_floats(box + 0x10, centre + [0.0])
+    e.write_floats(box + 0x20, half + [0.0])
+    mat = e.alloc(64)
+    e.write_floats(mat, M)
+    block = make_block(e, planes, groups)
+    nearp = e.alloc(16)
+    e.write_floats(nearp, near)
+    ret = e.call(0xB70D30, [mat, block, bits(far), nearp], ecx=box)
+    out.append(tail(['F', hx(centre), hx(half), hx(M), hx(near), '%08X' % bits(far)], planes, groups, ret))
+
+
+def case_sphere_volume(e, out):
+    # 0xB65A20 whole
+    radius = float(f32(rng.uniform(0.1, 20)))
+    centre = [float(f32(rng.uniform(-60, 60))) for _ in range(3)]
+    M = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0] + [float(f32(rng.uniform(-30, 30))) for _ in range(3)] + [1.0]
+    where = [M[12] + centre[0], M[13] + centre[1], M[14] + centre[2]]
+    planes = rand_planes_around(where, radius * 2)
+    near, far = rand_far_and_near(where, radius * 2)
+    groups = rand_groups(where, radius * 2)
+    sphere = e.alloc(0x40)
+    e.uc.mem_write(sphere, b'\x00' * 0x40)
+    e.write_floats(sphere + 0x10, centre)
+    e.write_floats(sphere + 0x20, [radius])
+    mat = e.alloc(64)
+    e.write_floats(mat, M)
+    block = make_block(e, planes, groups)
+    e.uc.reg_write(UC_X86_REG_XMM0, int.from_bytes(struct.pack('<4f', *near), 'little'))
+    ret = e.call(0xB65A20, [sphere, mat, block, bits(far)])
+    out.append(tail(['Q', hx(centre), '%08X' % bits(radius), hx(M), hx(near), '%08X' % bits(far)], planes, groups, ret))
+
+
+def case_cone_volume(e, out):
+    # 0xB79080 whole, the cone 0xB781C0 makes from (far, angle): +0x10 far, +0x20 far cos a, +0x18 far sin a, +0x1C the
+    # end disc's radius
+    length = float(f32(rng.uniform(1, 40)))
+    angle = float(f32(rng.uniform(0.15, 1.4)))
+    cone = e.alloc(0x40)
+    e.uc.mem_write(cone, b'\x00' * 0x40)
+    # (0xB781C0 itself calls the C runtime's trigonometry, which the image does not carry: its stores are made here)
+    shoulder_distance = float(f32(f32(math.cos(angle)) * f32(length)))
+    shoulder_radius = float(f32(f32(math.sin(angle)) * f32(length)))
+    end_radius = float(f32(f32(shoulder_radius) - f32(f32(length) - f32(shoulder_distance)) / f32(math.tan(angle))))
+    e.write_floats(cone + 0x10, [length, angle])
+    e.write_floats(cone + 0x18, [shoulder_radius, end_radius, shoulder_distance])
+    M = rand_matrix(scaled=False)
+    M = M[:12] + [float(f32(rng.uniform(-30, 30))) for _ in range(3)] + [1.0]
+    where = [M[12] + M[4] * length * 0.5, M[13] + M[5] * length * 0.5, M[14] + M[6] * length * 0.5]
+    planes = rand_planes_around(where, length)
+    near, far = rand_far_and_near(where, length)
+    groups = rand_groups(where, length)
+    mat = e.alloc(64)
+    e.write_floats(mat, M)
+    block = make_block(e, planes, groups)
+    nearp = e.alloc(16)
+    e.write_floats(nearp, near)
+    ret = e.call(0xB79080, [mat, block, bits(far), nearp], ecx=cone)
+    out.append(tail(['K', '%08X' % bits(length), '%08X' % bits(angle), hx(M), hx(near), '%08X' % bits(far)], planes, groups, ret))
+
+
 def rand_rot3():
     ax = rand_dir()
     ang = rng.uniform(0, 6.2831853)
@@ -451,8 +597,9 @@ def main():
     e = Occ(exe)
     out = []
     heap0 = e.heap_top
-    counts = {'H': 400, 'V': 120, 'S': 600, 'G': 400, 'B': 400}
-    for kind, fn in (('H', case_hull), ('V', case_view), ('S', case_sector), ('G', case_group), ('B', case_box_group)):
+    counts = {'H': 400, 'V': 120, 'S': 600, 'G': 400, 'B': 400, 'F': 600, 'Q': 400, 'K': 600}
+    for kind, fn in (('H', case_hull), ('V', case_view), ('S', case_sector), ('G', case_group), ('B', case_box_group),
+                     ('F', case_box_volume), ('Q', case_sphere_volume), ('K', case_cone_volume)):
         for _ in range(counts[kind]):
             e.heap_top = heap0  # each case builds its own memory image
             fn(e, out)

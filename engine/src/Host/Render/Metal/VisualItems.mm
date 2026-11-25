@@ -409,6 +409,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                 draw.stencil = gbufferStencilOf(visualItem.drawMask);
                 draw.sectors = sectorList;
                 draw.viewDistance = viewDistance;
+                draw.cullVolume = cullVolumeOf(cullMatrix, stored ? volume : boundsVolume);
                 draw.farCullFactor = instance.farCullFactor;
 
                 // The forward light pick tests the render instance's volume (item +0x60) through the item's own
