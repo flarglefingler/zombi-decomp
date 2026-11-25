@@ -308,6 +308,8 @@ Ordered by what a player can notice first, then by size. For every item the exe,
 
 ### M028. Action kit and skeleton: init order, KitMerge, blend and mix visitors, which objects compute
 
+- **Status (2026-11-24, engine side):** **Partly 2026-11-24** (bucket-A engine agent): done: the KitMerge end (OT-0205: the replaced-slot list and the visitor `0xCADE24`, `replacedSlotsVisit`; the 2026-11-10 camera shift does not reproduce, `player_kneel_return` and `player_equip_aim` are identical, the kneel makes no merge) and the weight visitor at the end of `0x77BE50` and `0x77B310` (OT-0204). Traced, not changed: the init order (OT-0173: the order of the two components in the object's file; the walk that calls the kit's vt+`0x24` is not found), the `+0xFD8` bitset (reference counting). Not done, each needs more than a trace: the blend and mix speed visitors `0x7813C0` / `0x77E0E0` (OT-0202: nothing the engine runs reads the speeds they set), the magic box copy (OT-0203), every model's action table (OT-0194, needs the kit worlds of M030), skeletons for visible objects only (OT-0201: it moves every pose read of an unseen object), the skinned hand-over `0x71B220` (OT-0175) and SKL `+0x65`'s reader (OT-0211).
+
 - **Missing:** The action-kit component's (re)init order against the AI instance's (`0x75B7C0` vs `0x7032B0`); the replaced-slot bookkeeping of ACT_KitMerge (`0x857EC0`, `0xB7DBF0`); every model's action table; the blend and mix speed visitors (`0x7813C0`, `0x77E0E0`); the magic box copy; the weight visitor `0xC9DC70`; skeletons computed for unseen objects (the exe: visible ones, `0x63B9C0`); the skinned hand-over (`0x71B220`); SKL +0x65's reader; the KitMerge end (`0x8062D0`).
 - **What a player could notice:** Possibly visible in the first frames of poses; the KitMerge end was reverted once because it lowered the first-person camera by 0.21 m for 150 frames (do it last).
 - **Where it is said:** rows OT-0173 (`a-sound-misc.md:55`), OT-0206 (`a-sound-misc.md:74`), OT-0179 (`a-sound-misc.md:58`), OT-0194 (`a-sound-misc.md:66`), OT-0201 (`a-sound-misc.md:69`), OT-0202 (`a-sound-misc.md:70`), OT-0203 (`a-sound-misc.md:71`), OT-0204 (`a-sound-misc.md:72`), OT-0175 (`a-sound-misc.md:56`), OT-0211 (`a-sound-misc.md:77`), OT-0205 (`a-sound-misc.md:73`); first row says: "Order of the action-kit component's (re)init (0x75B7C0, when it enters the world) vs the object's AI instances' init (which builds the tree) not ..."; `docs/formats/animation.md:490` ("8. Open questions")
@@ -315,6 +317,8 @@ Ordered by what a player can notice first, then by size. For every item the exe,
 - **Size:** S to M each
 
 ### M029. Events (EVE): optional binding records, trigger stock, the one-cue track
+
+- **Status (2026-11-24, engine side):** **Done 2026-11-24** except one trace: the class-13 loader is `0x774DB0` and the "optional binding records" are the event list's labels (`numLabels`, then `f32_Time`, `u32_ID`, a 32-byte name and `u32_Color` each: OT-0187, OT-0188, T112 retired; `EventComponent::Label`); a one-cue track goes through `0x791060` like the others (OT-0208, T327 (2)). Left: the type-21/22 stock's listeners (OT-0189): `0x463890` is traced as the dispatcher over the listener list (flag `0x100000`, vt+`0x5C`), the registration of the listeners is in undefined code and the host crosses the boundary with a callback (T113 stays).
 
 - **Missing:** The class-13 optional binding records (flags at data +0x16, 44 / 88 / 176 bytes) are skipped by size, their serializer unlocated; the type-21/22 trigger stock's other fields and listeners (`0x463890`) are untraced; a track with a single cue stops without applying it (`0x791060` applies first).
 - **What a player could notice:** None known (all 250 shipped files parse; none has a one-cue track per T327).
@@ -324,6 +328,8 @@ Ordered by what a player can notice first, then by size. For every item the exe,
 
 ### M030. Host side: kit worlds, loader tables, manager reset order at the area commit, the launch-screen quad
 
+- **Status (2026-11-24, engine side):** **Partly 2026-11-24:** the launch screen's quad is traced as far as the size and the UVs (OT-0190: rectangle `(0,0)` to `(w', h')`, the fit of `0xBC1F10`, V running against y); the vertex transform, which says whether the black band sits above or below, is not followed, so the host's centred 16:9 viewport stays. Not done: the kit worlds at boot (OT-0046, OT-0048, OT-0170: an L item that changes what every state loads), the loader tables at the commit and the viewport manager's early reset (OT-0191, OT-0192: the order of `0x610FD0` / `0x601880` was not re-traced).
+
 - **Missing:** The exe loads the kit worlds at boot (`0x45B830`); the host takes kit objects in by name and finds a kit model by key but not by a trigger parameter; the PC loader's exact reset order around `0x610FD0` / `0x601880` and the viewport manager's early reset (`0x102E0D30`); loader-table changes at the commit; the launch screen's final UVs (`0x480D90` / `0x48DB00`).
 - **What a player could notice:** None in play; the kit objects' jingle (`SND_Seq_ActivateUpgradeWeapon`) was not seen to evaluate headless.
 - **Where it is said:** rows OT-0170 (`a-sound-misc.md:54`), OT-0046 (`a-physics-world.md:28`), OT-0048 (`a-physics-world.md:29`), OT-0190 (`a-sound-misc.md:63`), OT-0191 (`a-sound-misc.md:64`), OT-0192 (`a-sound-misc.md:65`); first row says: "The kit worlds' objects other than the ones taken in by name (managers through static instances [I], the sound kit objects `SND_Dialog_Ducking`, ..."; `docs/deviations.md:48` ("| T10 |")
@@ -331,6 +337,8 @@ Ordered by what a player can notice first, then by size. For every item the exe,
 - **Size:** L (kit worlds), S the rest
 
 ### M031. FIRe: number parsing, bounds, the HUD draw target, a font flag, the store count, the timeline queue
+
+- **Status (2026-11-24, engine side):** **Not worked 2026-11-24 beyond the rows' own status:** parseFloat (OT-0314), the HUD draw target (OT-0316), font `+0x4E` (OT-0319), `.ffd` loader (OT-0317) and the constructor queue (OT-0245) were closed by the FIRe rounds of 2026-11-12 and only their rows still said PARTLY. Open: the bounds behind `_width` / `_height` (OT-1206: `0xB0C8C0` walks the node chain with the matrices `0xB02EA0` and `0xB0A790` reads shape paths and text runs; it needs the box helpers `0xB034D0`, `0xB0C810` and a golden like `tools/fire_matrix_golden.py`), the STR count's gate (OT-0293: the Bink player's flag `0x10`; no shipped caller found), the ActionScript dispatcher end to end and the untraced natives (OT-0244, OT-0315). No pixel of the nine movies is known to differ.
 
 - **Missing:** `parseFloat` rounds a double where the exe sums digits in x87 extended precision (`0xAF3340`); `_width` / `_height` use the box of four corners (the exe: `0xB0C8C0`, `0xB0A790`); whether the post chain's output is the HUD's draw target (`0x4C1050`) is inferred; font `+0x4E`; the STR count's world gate `+0x4178` (`0x4AAF70`); where a timeline-placed clip's constructor runs and the Startup event (`0xAF5620`); the ActionScript dispatcher (`0xB201F0`) traced end to end; the natives the movies call whose exe code is untraced (Array methods, `Function.call/apply`, `ASSetPropFlags` `0xB30750`); the .ffd font loader.
 - **What a player could notice:** None observed: the nine movies compare identical in drawn pixels (OT-0245 measurement).
@@ -340,6 +348,8 @@ Ordered by what a player can notice first, then by size. For every item the exe,
 
 ### M032. The engine runs every level object (the world chain behind the 47 inert classes)
 
+- **Status (2026-11-24, engine side):** **Closed 2026-11-24 by census** (`tools/level_scripts.py --inert`, [formats/census.md](../formats/census.md) 2.1): 73 objects have only unregistered classes; 57 are named by nothing, 16 by reflected fields of RTS, DRC, label or crystal classes, and the seven that carry a collision, motion or zone are RTS puppets and crates: no shipped script shows or moves an object the engine does not run (OT-0008, OT-0011, OT-0038, OT-0039, OT-0070, OT-0074). Not part of the closure: the per-class box merge and the modifier insertion order (OT-0036, OT-0064).
+
 - **Missing:** The engine takes in only level objects whose AI class the gamecode implements plus zones, events and props; the 47 inert classes' objects and scene-only children (door card lights, a tag) are not in the world; a hit on such a MOTION component returns a component-less stand-in; a box merge of each modifier (`0x631930`), modifier insertion order (`0x631E40`), the on-demand lookup that may take in a placed object, ANI-only objects.
 - **What a player could notice:** Visible only where a script shows or moves an object the engine does not run; none found in the shipped data (OT-0010 was closed that way).
 - **Where it is said:** rows OT-0008 (`a-physics-world.md:9`), OT-0011 (`a-physics-world.md:12`), OT-0038 (`a-physics-world.md:23`), OT-0039 (`a-physics-world.md:24`), OT-0070 (`a-physics-world.md:36`), OT-0074 (`a-physics-world.md:40`), OT-0036 (`a-physics-world.md:22`), OT-0064 (`a-physics-world.md:33`); first row says: "The engine's world takes in only level objects whose AI class the gamecode implements plus zone/event/prop objects (selective loading); the 47 inert ..."; `docs/deviations.md:60` ("| T22 |")
@@ -347,6 +357,8 @@ Ordered by what a player can notice first, then by size. For every item the exe,
 - **Size:** L
 
 ### M033. Area streaming prefetch
+
+- **Status (2026-11-24, engine side):** **Not done 2026-11-24:** retail's prefetch is a loader thread (`0x63AE00` / `0x63B230`) that reads slots 1 to 7's files while the loader is idle; it changes load times only and our loader runs on the host's own schedule, so it needs the streaming design of [gameplay/flow/streaming.md](../gameplay/flow/streaming.md) 4 first. No retail check can show it other than a stopwatch.
 
 - **Missing:** Retail prefetches slots 1 to 7 (files only) while the loader is idle, on a loader thread (`0x63AE00` / `0x63B230`); not implemented.
 - **What a player could notice:** Load times (the first visit to an area), nothing else.
@@ -356,6 +368,8 @@ Ordered by what a player can notice first, then by size. For every item the exe,
 
 ### M034. The broadphase k-d tree, the proxies' serial order, the DYN's sweep-and-prune pairs
 
+- **Status (2026-11-24, engine side):** **Not done 2026-11-24:** the k-d tree is an L item (ctor `0x8E2610`, split heuristic `0x915E10`, the segment walk `0x913A60`) that reorders which candidate is met first in queries, CCD and overlaps, and the DYN's sweep-and-prune pairs (`0x7B8F60`) replace its sphere test; both change the order of results the text baselines record, so they need their own full-suite round, run alone.
+
 - **Missing:** The k-d tree (ctor `0x8E2610`, split heuristic `0x915E10` not decoded, segment walk `0x913A60`) is not built: the engine tests every body against every proxy; the order in which queries, CCD and overlaps meet candidates differs; the DYN uses every COB overlapping the shapes' spheres, not the sweep-and-prune pairs (`0x7B8F60`).
 - **What a player could notice:** Order only: which candidate is met first; no known visible output.
 - **Where it is said:** rows OT-0056 (`a-physics-world.md:31`), OT-0024 (`a-physics-world.md:18`), OT-0001 (`a-physics-world.md:7`); first row says: "Broadphase k-d tree (0x8E2610 ctor, split heuristic 0x915E10 not decoded, 0x915BD0/0x911E10/0x916420, segment walk 0x913A60 not transcribed) is not ..."; `docs/formats/motion_library.md:375`
@@ -363,6 +377,8 @@ Ordered by what a player can notice first, then by size. For every item the exe,
 - **Size:** L
 
 ### M035. Small traces: point-triangle distance, the .oli loader, variant ids, engine-side reflection
+
+- **Status (2026-11-24, engine side):** **Not done 2026-11-24:** the point-triangle distance `0x407B00` is not a function in Ghidra (583 instructions of x87 and SSE) and needs a disassembler and the golden of `tools/pilot_edge_golden.py`; the `.oli` loader and the variant ids (OT-0016, OT-0018) are read through LyN's serializer, whose class is not located; the engine-side reflection: `0x704790` re-reads the instance's stored `.reflx` buffer through the class's serializer (vt+`0x28`, flags `0xFF`) on the AI re-init and `0x7043D0` re-inits it, which is what OT-0068 asks (the re-init returns a changed field to the file's value); the `.rflxi` merge and the unknown hashes (OT-0213, OT-0214) live in that serializer, not traced.
 
 - **Missing:** Point-triangle distance `0x407B00` is not transcribed in the exe's operation order (the engine skips four degenerate triangles of 209,782); the .oli text loader (`0x70A190`) and a text variant's id resolution (`0x6E2950`) are read off the data; the engine-side reflection (class registrator, the .reflx apply over .rflxi, the AI re-init `0x7032B0`) and what a .reflx lacking a field or carrying an unregistered hash does.
 - **What a player could notice:** None known.
@@ -391,6 +407,8 @@ Ordered by what a player can notice first, then by size. For every item the exe,
 - **Size:** S to M
 
 ### M038. The exe's command-line options and the first frame's settings
+
+- **Status (2026-11-24, engine side):** **Done 2026-11-24:** `/fullscreen`, `/res<W>x<H>` and `/vsync` override the profile's display fields after `0x6D81B0` as `0x5FEA10` does (`displayStartOptionsApply`), and the saved vsync is applied from the first frame (`WindowStart::vsync`, `Platform::run`); `zd_dump --check-display-start` pins them. `/nosound` in SLib: traced, flag 2 has no reader in the exe (T359 rewritten: the port's `ZD_NO_SOUND` stays a port feature). `/projectid` selects the project by index (`0x6066B0` -> `0x6E3CA0`); the list's other names were not read and nothing reads the choice.
 
 - **Missing:** The exe's `/fullscreen`, `/res` and `/vsync` (they override the profile) stay ignored and the saved vsync is not applied before the intros; `/nosound`'s effect on SLib (flag 2, `0x5C1C50`) is untraced past "the sound system's modes"; `/projectid` knows one name.
 - **What a player could notice:** Only for someone launching with those options.

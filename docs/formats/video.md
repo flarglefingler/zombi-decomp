@@ -357,8 +357,8 @@ track's linked modifier (`eve::EventModifier::linkedModifier`,
 `Events/Tracks/Track.cpp`; [I, T108] the main world's rank is the host's combined
 list of the worlds' modifiers, as for SCR's packed references).
 The EVE owner supplies the track's binding ID, type and key (`0x6FE970`),
-resolving type 1 as an OBJ and type 2 through OBJRef (`0x6FFBF0`). The parser's
-optional prefix sizes remain inferred from the shipped 250 EVE files (T112).
+resolving type 1 as an OBJ and type 2 through OBJRef (`0x6FFBF0`). The event list's
+labels (`numLabels`, 44 bytes each) and its bindings follow the TRE_ key (`0x774DB0`, 2026-11-24).
 The EXE's
 `0x618F30`/`0x657520`/native registries identify object render and apply
 control (`0x1903FFFF`, `0x1902FFFF`), destroy (`0x19D2FFFF`), **resurrect**

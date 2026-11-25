@@ -38,7 +38,7 @@ How each print was removed: the statement is gone and a comment at the same plac
 
 | file:line | text | verdict | evidence |
 |---|---|---|---|
-| `LyN/Actions/ActionModifier.cpp:164` | `MB %p %f %f %f dt %f` (stderr, with `ZD_DBGMB`) | a debug leftover, with its switch (`ZD_DBGMB`: no doc, no script, no regress case, no mention outside the code and the facelift's own plan) | the only reader of the switch was this print; the switch's row is removed from the table, so `ZD_*` is 162 names |
+| `LyN/Actions/ActionModifier.cpp:188` | `MB %p %f %f %f dt %f` (stderr, with `ZD_DBGMB`) | a debug leftover, with its switch (`ZD_DBGMB`: no doc, no script, no regress case, no mention outside the code and the facelift's own plan) | the only reader of the switch was this print; the switch's row is removed from the table, so `ZD_*` is 162 names |
 | `Host/App/Viewer.cpp:1039` | `play: W/A/S/D to move, hold Left Shift to run, mouse to look, F torch; Esc pauses, backslash flies, Enter drops the player at the camera` (a how-to-play line printed on entering play mode) | port-era help text | no check script matches it (checked: `grep` over `tools/`), 3 render logs of the baseline hold it |
 | `Host/App/Viewer.cpp:906` | the status line's tail ` · \\ flies · Esc pauses` | the same help, in the window's status line | no script matches `flies` (the status line is not read by a check) |
 

@@ -1,6 +1,7 @@
 #include "Events/EventModifier.h"
 
 #include <algorithm>
+#include <cstring>
 
 #include "Gear/Logging/Log.h"
 #include "Events/Tracks/Track.h"
@@ -26,27 +27,25 @@ namespace {
 constexpr u32 kEveVersion = 4;               // the only version the shipped files have
 constexpr size_t kTrackListRefOffset = 0x12;  // the TRE_ reference: right after the common MDF header
 constexpr size_t kTrackListRefEnd = 0x16;     // the TRE_ reference's end (0x12 + 4): the shortest component
-constexpr size_t kBindingFlagsOffset = 0x16;  // the binding header's flags word
-constexpr int kBindingCountBase = 0x1a;       // the binding count's offset without any optional prefix
-constexpr size_t kBindingHeaderMinSize = 0x1e;  // the shortest binding header: flags, then the count (0x1a + 4)
+constexpr size_t kLabelCountOffset = 0x16;  // "numLabels" (0x774E…): the u32 right after the TRE_ reference
+constexpr size_t kLabelCountSize = 4;
 
-// The binding header's flags: each of bits 0 to 2 adds a prefix of its own size before the binding count.
-// [I, T112] The sizes are fitted to the 250 shipped files; their own serializer isn't traced.
-constexpr u32 kBindingFlagShortPrefix = 1;
-constexpr u32 kBindingFlagMediumPrefix = 2;
-constexpr u32 kBindingFlagLongPrefix = 4;
-constexpr u32 kBindingFlagsKnown = 7;  // every bit that has a prefix; any other bit is refused
-constexpr int kShortPrefixSize = 44;   // [I, T112] the prefix of flag bit 0, in bytes
-constexpr int kMediumPrefixSize = 88;  // [I, T112] the prefix of flag bit 1
-constexpr int kLongPrefixSize = 176;   // [I, T112] the prefix of flag bit 2
+// One label (0x774F6F…): f32_Time, u32_ID, 0x20 bytes (the name), u32_Color
+constexpr size_t kLabelTimeOffset = 0;
+constexpr size_t kLabelIdOffset = 4;
+constexpr size_t kLabelNameOffset = 8;
+constexpr size_t kLabelNameSize = 32;
+constexpr size_t kLabelColorOffset = 40;
+constexpr size_t kLabelSize = 44;
 
-// The bindings: a count, then one record each, then a four-byte footer.
+// The aliases (the bindings) of a version 4 file (0x774BD0): "numAliases", then per alias u32 id, u32 type and the
+// key, then "exNumSnapshots" (0x775119): the snapshots, none in the shipped files
 constexpr size_t kBindingCountSize = 4;  // the count word
 constexpr u32 kMaxBindings = 1024;  // [I] a bound the loader puts on the count (shipped files have far fewer)
 constexpr size_t kBindingRecordSize = 12;  // id, type, key
 constexpr size_t kBindingTypeOffset = 4;  // in a record: the type
 constexpr size_t kBindingKeyOffset = 8;  // in a record: the reference that resolves to the object's key
-constexpr size_t kBindingFooterSize = 4;  // after the last record
+constexpr size_t kBindingFooterSize = 4;  // after the last record: exNumSnapshots, 0 in the shipped files
 
 // A binding's type (0x6FE970 -> 0x6FFBF0)
 constexpr u32 kBindingLevelObject = 1;  // a direct OBJ pointer
@@ -239,23 +238,34 @@ std::unique_ptr<EventModifier> EventModifier::load(const LyN::BigFile::Library& 
     std::vector<EventComponent::Binding> bindings;
     const auto data = event.data();
 
-    if (data.size() < kBindingHeaderMinSize) throw Gear::LoadError("EVE: short binding header");
+    if (data.size() < kLabelCountOffset + kLabelCountSize) throw Gear::LoadError("EVE: short label count");
 
-    const u32 headerFlags = Gear::readU32(data.data() + kBindingFlagsOffset);
-    if (headerFlags & ~kBindingFlagsKnown) throw Gear::LoadError("EVE: unknown binding header flags");
+    // 0x774DB0: after the TRE_ reference, "numLabels" and that many labels of 44 bytes (what the old reading took for
+    // flags whose bits 0 to 2 added 44, 88 and 176 bytes: the same sizes up to 7 labels)
+    const u32 labelCount = Gear::readU32(data.data() + kLabelCountOffset);
+    const size_t countOffset = kLabelCountOffset + kLabelCountSize + size_t(labelCount) * kLabelSize;
+    if (labelCount > data.size() || countOffset + kBindingCountSize > data.size())
+        throw Gear::LoadError("EVE: short binding count");
 
-    // [I, T112] The optional prefixes' sizes are fitted to the 250 shipped files; their own
-    // serializer isn't traced.
-    const size_t countOffset = kBindingCountBase + ((headerFlags & kBindingFlagShortPrefix) ? kShortPrefixSize : 0) +
-                               ((headerFlags & kBindingFlagMediumPrefix) ? kMediumPrefixSize : 0) +
-                               ((headerFlags & kBindingFlagLongPrefix) ? kLongPrefixSize : 0);
-
-    if (countOffset + kBindingCountSize > data.size()) throw Gear::LoadError("EVE: short binding count");
+    std::vector<EventComponent::Label> labels;
+    for (u32 i = 0; i < labelCount; ++i) {
+        const u8* label = data.data() + kLabelCountOffset + kLabelCountSize + size_t(i) * kLabelSize;
+        EventComponent::Label entry;
+        entry.time = Gear::readF32(label + kLabelTimeOffset);
+        entry.id = Gear::readU32(label + kLabelIdOffset);
+        std::memcpy(entry.name.data(), label + kLabelNameOffset, kLabelNameSize);
+        entry.color = Gear::readU32(label + kLabelColorOffset);
+        labels.push_back(entry);
+    }
 
     const u32 bindingCount = Gear::readU32(data.data() + countOffset);
     if (bindingCount > kMaxBindings ||
         data.size() != countOffset + kBindingCountSize + size_t(bindingCount) * kBindingRecordSize + kBindingFooterSize)
         throw Gear::LoadError("EVE: binding list does not reach its footer");
+
+    // exNumSnapshots (0x775119): the exe reads that many snapshot records after it; the shipped files have none
+    const size_t snapshotCountOffset = countOffset + kBindingCountSize + size_t(bindingCount) * kBindingRecordSize;
+    if (Gear::readU32(data.data() + snapshotCountOffset) != 0) throw Gear::LoadError("EVE: snapshots are not read");
 
     for (u32 i = 0; i < bindingCount; ++i) {
         const size_t at = countOffset + kBindingCountSize + size_t(i) * kBindingRecordSize;
@@ -267,9 +277,9 @@ std::unique_ptr<EventModifier> EventModifier::load(const LyN::BigFile::Library& 
         bindings.push_back({Gear::readU32(data.data() + at), type, event.keyAt(at + kBindingKeyOffset, storedKey)});
     }
 
-    auto file = std::make_shared<EventComponent>(
-        EventComponent{trackListKey, std::move(*timeline), std::move(trackList), std::move(sounds), std::move(videos),
-                       std::move(scripts), std::move(bindings), LyN::Objects::readModifierHeader(event).flags});
+    auto file = std::make_shared<EventComponent>(EventComponent{
+        trackListKey, std::move(*timeline), std::move(trackList), std::move(sounds), std::move(videos),
+        std::move(scripts), std::move(bindings), std::move(labels), LyN::Objects::readModifierHeader(event).flags});
 
     return std::make_unique<EventModifier>(key, objectKey, std::move(file));
 }

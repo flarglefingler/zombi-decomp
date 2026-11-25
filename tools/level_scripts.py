@@ -25,6 +25,8 @@ Usage:
                            states have them
   --registered-classes <file>  with --classes: the output of `ZOMBI --headless <Data> --wog <state>
                            --script-classes`; lists the classes the gamecode doesn't register
+  --inert                  with --registered-classes: the objects of the classes the gamecode doesn't register, by class,
+                           with how many of them anything that can act on an object names (M032)
   --unloaded [text]        the object references (AI instance fields, trigger parameters, event track
                            lists) whose object a level state loads without them (the loader's lookup
                            finds none, docs/gameplay/flow/scripts.md 8): with text, those of the
@@ -503,6 +505,82 @@ def print_classes(d, registered=None):
         print("%d of the classes are not registered by the gamecode" % missing)
 
 
+# The resources whose references name an object so that a script, an event, a table or the gamecode can act on it (the
+# NAMING set of data_census.py); the worlds, prefab groups and the like only place it.
+NAMING = {"ai", "reflx", "rflxi", "eve", "tre", "grp", "tbl"}
+ROLES = {68: "MTN motion", 20: "COI collision", 21: "DYN", 3: "VII visual", 19: "ZDE zone", 9: "LIG light"}
+
+
+def print_inert(d, registered):
+    """The objects of the AI classes the gamecode doesn't register (M032, open-traces OT-0008, OT-0011, OT-0038,
+    OT-0070): the engine's world doesn't run them. Whether it matters is whether anything can act on one: its class
+    is run by nothing, and only a script, an event track, a table or the gamecode's reflected object fields can show,
+    hide or move an object, by naming it (the gamecode has no native that finds an object by name or key,
+    data_census.py hidden). For each class: its objects, how many of them have no AI class the gamecode registers
+    (the objects with one are run anyway), how many of those are named by nothing that can act on them, and the
+    kinds of resource that name the rest. Slow: reads every small resource once."""
+    inert = {}
+    for ok, (on, aik, _) in d.objs.items():
+        classes = [d.ai[a][0] for a in aik if a in d.ai]
+        if classes and all(reflection.name_hash(c) not in registered for c in classes):
+            inert[ok] = classes
+    referrers = collections.defaultdict(lambda: collections.defaultdict(list))
+    class_of_reflx = {rk: c for _, (c, rk) in d.ai.items()}
+    for key, (a, e) in d.files.items():
+        extension = e.name.rsplit(".", 1)[-1].lower() if "." in e.name else ""
+        if extension not in NAMING:
+            continue
+        try:
+            refs = Resource(a.read(e)).refs
+        except Exception:
+            continue
+        for r in refs:
+            if r.key in inert and r.key != key:
+                referrers[r.key][extension].append("%s (%s)" % (e.name, class_of_reflx.get(key, "no instance class")))
+    per_class = collections.defaultdict(lambda: [0, 0, collections.Counter()])
+    named_by_registered = collections.Counter()
+    for ok, classes in inert.items():
+        row = per_class[classes[0]]
+        row[0] += 1
+        kinds = referrers.get(ok, {})
+        if not kinds:
+            row[1] += 1
+        for kind in kinds:
+            row[2][kind] += 1
+    total = sum(r[0] for r in per_class.values())
+    unnamed = sum(r[1] for r in per_class.values())
+    print("%d objects of %d classes the gamecode doesn't register; %d are named by nothing that can act on them" % (
+        total, len(per_class), unnamed))
+    for cls, (n, none, kinds) in sorted(per_class.items(), key=lambda x: (-x[1][0], x[0])):
+        print("%5d objects, %5d unnamed  %-44s named by %s" % (n, none, cls, dict(sorted(kinds.items())) or "-"))
+    # the named ones: the instance classes whose reflected fields name them (an .ai file's own class)
+    ai_class = {k: v[0] for k, v in d.ai.items()}
+    by_field = collections.Counter()
+    named = 0
+    for ok, classes in inert.items():
+        names = referrers.get(ok, {})
+        if not names:
+            continue
+        named += 1
+        for kind in ("ai", "reflx", "rflxi"):
+            for n in names.get(kind, ()):
+                by_field[kind] += 1
+    print("%d of them are named: by %s" % (named, dict(sorted(by_field.items()))))
+    # the components a hit or a draw could reach: MTN (68), COI (20), DYN (21), visual (3), zone (19), light (9)
+    roles = collections.Counter()
+    for ok in inert:
+        a, e = d.files[ok]
+        found = {r.role for r in Resource(a.read(e)).refs if not r.flags & 0x10000000}
+        for role in (68, 20, 21, 3, 19, 9):
+            roles[role] += role in found
+        if found & {68, 20, 19, 3}:
+            print("  with a component: %-36s %-30s %s" % (d.objs[ok][0], inert[ok][0], sorted(ROLES[r] for r in found & set(ROLES))))
+    print("their components: %s" % {ROLES.get(r, r): n for r, n in sorted(roles.items())})
+    for ok, classes in sorted(inert.items(), key=lambda x: d.objs[x[0]][0]):
+        for kind, names in sorted(referrers.get(ok, {}).items()):
+            print("  %-40s %-26s named in %s: %s" % (d.objs[ok][0], classes[0], kind, ", ".join(sorted(set(names))[:3])))
+
+
 def find(d, text, cls=None):
     try:
         key = int(text, 16)
@@ -528,6 +606,7 @@ def main():
     ap.add_argument("--bindings", action="store_true")
     ap.add_argument("--classes", action="store_true")
     ap.add_argument("--registered-classes")
+    ap.add_argument("--inert", action="store_true")
     a = ap.parse_args()
     data_dir = Path(a.data)
     d = Data(data_dir, Path(a.bin) if a.bin else data_dir.parent)
@@ -644,6 +723,10 @@ def main():
             registered = {int(w[2], 16) for w in (line.split() for line in Path(a.registered_classes).read_text().splitlines())
                           if len(w) >= 4 and w[:2] == ["script", "class"]}
         print_classes(d, registered)
+    if a.inert:
+        assert a.registered_classes, "--inert needs --registered-classes"
+        print_inert(d, {int(w[2], 16) for w in (line.split() for line in Path(a.registered_classes).read_text().splitlines())
+                        if len(w) >= 4 and w[:2] == ["script", "class"]})
 
 
 if __name__ == "__main__":

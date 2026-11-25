@@ -88,8 +88,9 @@ public:
 void* createMetalDevice();  // id<MTLDevice>, retained for the process lifetime
 
 // Runs until the window closes (or quit()). The window opens at `width` by `height` points, or full screen (at the desktop's
-// resolution: the size is the windowed mode's) when `fullscreen`, so the first frame is already full screen.
-int run(const char* title, u32 width, u32 height, bool fullscreen, void* device, AppHandler& handler);
+// resolution: the size is the windowed mode's) when `fullscreen`, so the first frame is already full screen,
+// and with the display's vertical sync on or off from the first frame (0x45B710).
+int run(const char* title, u32 width, u32 height, bool fullscreen, bool vsync, void* device, AppHandler& handler);
 
 // Ends run() after the frame it's called in, as closing the window does.
 void quit();

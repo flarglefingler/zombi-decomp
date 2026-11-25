@@ -258,7 +258,7 @@ int exeOptionsCheck() {
         std::string ignored;
         for (const std::string& name : Host::App::ignoredOptions(options))
             ignored += (ignored.empty() ? "" : " ") + name;
-        expectText(ignored, "/fullscreen /msaa", "the options the port does not act on, each once");
+        expectText(ignored, "/msaa", "the options the port does not act on, each once");
         expectCount(Host::App::ignoredOptions(Host::App::parseExeOptions("/Region:JP /RagdollMaxCount:2")).size(), 0,
                     "no ignored option when only the acted-on ones are given");
     }

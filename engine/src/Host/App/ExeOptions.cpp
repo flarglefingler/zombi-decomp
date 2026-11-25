@@ -39,7 +39,8 @@ constexpr const char* kProjectName = "Rabbids";
 
 // The words of a name that the "acted on" rule and the Info line leave out: options this port acts on
 const char* const kActedOn[] = {"Region",  "maxdtframes", "forcedtframes", "RagdollMaxCount",
-                                "nosound", "soundnodata", "soundnoengine"};
+                                "nosound", "soundnodata", "soundnoengine", "fullscreen",
+                                "res",     "vsync"};
 
 bool digit(char c) { return std::isdigit(static_cast<unsigned char>(c)) != 0; }
 bool blank(char c) { return std::isspace(static_cast<unsigned char>(c)) != 0; }

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <memory>
 #include <vector>
 
@@ -43,6 +44,18 @@ struct EventComponent {
     };
 
     std::vector<Binding> bindings;
+
+    // The event list's labels (0x774DB0: "numLabels", then po_New->mo_Labels[i]: f32_Time, u32_ID, 32 bytes of
+    // name, u32_Color). Only EVE_SetTimeAllToLabel (0x7736D0) reads them, and the gamecode never calls it
+    // (data/abi_map.csv), so they are kept and read by nothing.
+    struct Label {
+        f32 time = 0;
+        u32 id = 0;
+        std::array<char, 32> name{};
+        u32 color = 0;
+    };
+
+    std::vector<Label> labels;
     u32 modifierFlags = kFlagApplied | kFlagRendered;
 };
 

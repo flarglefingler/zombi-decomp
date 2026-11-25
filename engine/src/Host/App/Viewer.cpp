@@ -2731,11 +2731,12 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         std::vector<u8> profile;
         const bool read = saves.globalProfileRead(profile);
         displayStart = Host::App::displayStartFromProfile(read ? &profile : nullptr);
+        Host::App::displayStartOptionsApply(displayStart, Host::App::exeOptions());  // 0x5FEA10, after 0x6D81B0
     }
 
     const Host::App::WindowStart opening = Host::App::windowStart(displayStart, plainLaunch, width, height);
-    const int windowStatus =
-        Host::Platform::run(windowTitle, opening.width, opening.height, opening.fullscreen, device, viewer);
+    const int windowStatus = Host::Platform::run(windowTitle, opening.width, opening.height, opening.fullscreen,
+                                                 opening.vsync, device, viewer);
     // 0x45BA8D [I]: no window or Metal view plays the part of K3D's display failing
     if (windowStatus != 0) Host::App::startupError(Host::App::kNoDisplaySurfaceText);
     return windowStatus;

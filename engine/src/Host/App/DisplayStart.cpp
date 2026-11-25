@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <array>
 
+#include "App/ExeOptions.h"
+
 // DisplayStart (source): 0x6D81B0 over the global profile's payload, and the window's start state taken from it.
 // Specified by docs/formats/engine_options.md (1).
 
@@ -66,6 +68,14 @@ DisplayStart displayStartFromProfile(const std::vector<u8>* profile) {
     return start;
 }
 
+void displayStartOptionsApply(DisplayStart& display, const ExeOptions& options) {
+    // 0x5FEA10: /fullscreen (a word that starts with it), /res (width and height as given, -1 when not) and /vsync
+    if (options.fullscreen) display.fullscreen = true;
+    if (options.width != -1) display.width = options.width;
+    if (options.height != -1) display.height = options.height;
+    if (options.wasGiven("vsync")) display.vsync = options.vsync;
+}
+
 WindowStart windowStart(const DisplayStart& display, bool plainLaunch, u32 defaultWidth, u32 defaultHeight) {
     WindowStart start;
     start.width = defaultWidth;
@@ -73,6 +83,7 @@ WindowStart windowStart(const DisplayStart& display, bool plainLaunch, u32 defau
     if (!plainLaunch) return start;
 
     start.fullscreen = display.fullscreen;
+    start.vsync = display.vsync != 0;
 
     // The windowed mode's size is the saved one (0x45B590: the client area of that size), when there is one
     if (!display.fullscreen && display.width > 0 && display.height > 0) {
