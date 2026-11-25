@@ -10,12 +10,12 @@
 #include "postprocess/hdr.hlsli"
 
 //zd:sampler s14 filter=linear mip=nearest address=clamp_to_edge
-SamplerState kLightmapSampler : ZD_SAMPLER(14);
+SamplerState kLightmapSampler : SHADER_SAMPLER(14);
 
 // The RNM lightmaps' sampler (stages 9 to 11, state mgr+0x1438): the same bilinear filter, but D3D's border addressing
 // (address code 4) with the colour 0: a lookup outside 0..1 reads transparent black instead of the edge texel.
 //zd:sampler s15 filter=linear mip=nearest address=clamp_to_zero
-SamplerState kRnmLightmapSampler : ZD_SAMPLER(15);
+SamplerState kRnmLightmapSampler : SHADER_SAMPLER(15);
 
 // precompLighting.fxh, USE_RNM: the three lightmaps hold the light that arrives along three tangent-space directions
 // (the radiosity normal mapping basis), which the pixel's tangent-space normal weighs. In real units, before the

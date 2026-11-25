@@ -25,22 +25,22 @@ struct SunLightConsts {
                    // z: 1 = LIGHT_EMIT_SHADOWS (the shadow mask); w: 1 = subtractive (blend 6)
 };
 
-StructuredBuffer<uint> tileMasks : ZD_BUFFER(4);  // cs_cull_lights: per tile, a bit per light
-ConstantBuffer<SunLightConsts> sun : ZD_CBUFFER(5);
+StructuredBuffer<uint> tileMasks : SHADER_BUFFER(4);  // cs_cull_lights: per tile, a bit per light
+ConstantBuffer<SunLightConsts> sun : SHADER_CBUFFER(5);
 
-Texture2D<float4> albedoTex : ZD_TEXTURE(0);
-Texture2D<float4> normalTex : ZD_TEXTURE(1);
-Texture2D<float4> precompTex : ZD_TEXTURE(2);
-Texture2D<float> depthTex : ZD_TEXTURE(3);
-Texture2DArray<float> shadowMaps : ZD_TEXTURE(4);
-Texture2D<float4> lightParamsTex : ZD_TEXTURE(5);
-Texture2D<float4> occlusionTex : ZD_TEXTURE(6);   // RenderTargetID_AOResult
-Texture2D<float4> sunShadowMask : ZD_TEXTURE(7);  // RenderTargetID_DS2LightingShadow
-TextureCube<float4> envMaps[kMaxEnvMaps] : ZD_TEXTURE(8);
+Texture2D<float4> albedoTex : SHADER_TEXTURE(0);
+Texture2D<float4> normalTex : SHADER_TEXTURE(1);
+Texture2D<float4> precompTex : SHADER_TEXTURE(2);
+Texture2D<float> depthTex : SHADER_TEXTURE(3);
+Texture2DArray<float> shadowMaps : SHADER_TEXTURE(4);
+Texture2D<float4> lightParamsTex : SHADER_TEXTURE(5);
+Texture2D<float4> occlusionTex : SHADER_TEXTURE(6);   // RenderTargetID_AOResult
+Texture2D<float4> sunShadowMask : SHADER_TEXTURE(7);  // RenderTargetID_DS2LightingShadow
+TextureCube<float4> envMaps[kMaxEnvMaps] : SHADER_TEXTURE(8);
 
-SamplerState linearSampler : ZD_SAMPLER(0);
-SamplerComparisonState shadowSampler : ZD_SAMPLER(1);
-SamplerState clampSampler : ZD_SAMPLER(2);
+SamplerState linearSampler : SHADER_SAMPLER(0);
+SamplerComparisonState shadowSampler : SHADER_SAMPLER(1);
+SamplerState clampSampler : SHADER_SAMPLER(2);
 
 // computeNormalAttenuation with DISABLE_NORMAL_ATTENUATION / NORMAL_ATTENUATION_INTENSITY
 // picked the way the engine picks them (0x4AFD20): <= 0 disables, (0, 1) lerps.

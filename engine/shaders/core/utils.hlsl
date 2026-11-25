@@ -19,9 +19,9 @@ void vs_Copy(uint vid : SV_VertexID, out float4 position : SV_Position, out floa
 // the packed scene (blend 0x10: INVDESTCOLOR / ONE), i.e. in real units scene + shaft x (1 - scene
 // / 4). The blend is done here, reading the target. The target is read as a subpass input: Metal
 // framebuffer fetch, Vulkan's input attachment; D3D12 has nothing like it.
-[[vk::input_attachment_index(0)]] SubpassInput<float4> scene : ZD_ATTACHMENT(0);
-Texture2D<float4> shaft : ZD_TEXTURE(0);
-SamplerState linearSampler : ZD_SAMPLER(0);
+[[vk::input_attachment_index(0)]] SubpassInput<float4> scene : SHADER_ATTACHMENT(0);
+Texture2D<float4> shaft : SHADER_TEXTURE(0);
+SamplerState linearSampler : SHADER_SAMPLER(0);
 
 float4 ps_MulConst_Shaft(float4 position : SV_Position, float2 uv : TEXCOORD0) : SV_Target0 {
     const float4 sceneColor = scene.SubpassLoad();
@@ -33,7 +33,7 @@ float4 ps_MulConst_Shaft(float4 position : SV_Position, float2 uv : TEXCOORD0) :
 // screen rectangle (left, top, right, bottom in 0..1, the top left the origin), given here
 // instead of its vertices. Without TEST_ENVLIGHT_INTENSITY and EXCLUDE_LIGHTMAPPED_OBJECTS (as
 // 0x518D30 draws it), so no texture coordinates.
-cbuffer QuadRect : ZD_CBUFFER(3) {
+cbuffer QuadRect : SHADER_CBUFFER(3) {
     float4 rect;
 };
 
@@ -46,8 +46,8 @@ float4 vs_Main_QuadStencil(uint vid : SV_VertexID) : SV_Position {
 // tech_GeomStencil's vertex stage (vs_Main_GeomStencil): a mesh's positions through
 // VS_GeomStencilConst.mat_WVP (c4). The positions are the mesh's vertices, indexed, three packed floats each (a byte buffer: a structured buffer of
 // float3 would be 16 bytes a vertex in some layouts).
-ByteAddressBuffer stencilPositions : ZD_BUFFER(0);
-cbuffer StencilTransform : ZD_CBUFFER(3) {
+ByteAddressBuffer stencilPositions : SHADER_BUFFER(0);
+cbuffer StencilTransform : SHADER_CBUFFER(3) {
     float4x4 stencilWvp;
 };
 

@@ -8,7 +8,7 @@
 
 static const uint kMaxSpotMasks = 8;  // projected textures of shadowed spots a frame (USE_SHADOW_MASK, samp_ShadowMask)
 
-Texture2D<float4> spotMasks[kMaxSpotMasks] : ZD_TEXTURE(18);
+Texture2D<float4> spotMasks[kMaxSpotMasks] : SHADER_TEXTURE(18);
 
 // The in-shader spot shadow (USE_SHADOW_FORWARD, f4_ComputeLightAmount with f_ShadowFilteringMediumDB): four
 // hardware-compared bilinear taps on a 2x2 texel grid shifted by f_ComputeJitteringLow, averaged. The Metal header

@@ -18,7 +18,7 @@ struct SkinnedVertexIn {
     [[vk::location(7)]] uint4 geom1 : BLENDINDICES0;   // f4_Geom1: the four skin bones
 };
 
-StructuredBuffer<float4> palette : ZD_BUFFER(6);  // kSkinPaletteBuffer
+StructuredBuffer<float4> palette : SHADER_BUFFER(6);  // kSkinPaletteBuffer
 
 // fetchMatrix (the texture path): the three rows at 3 x index
 void fetchMatrix(uint index, out float4 m[3]) {

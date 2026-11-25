@@ -101,9 +101,9 @@ struct VertexIn {
 };
 
 // The frame's and the draw's constants: buffer(1) and buffer(2) of every draw
-ConstantBuffer<FrameUniforms> frame : ZD_CBUFFER(1);
-ConstantBuffer<DrawUniforms> draw : ZD_CBUFFER(2);
+ConstantBuffer<FrameUniforms> frame : SHADER_CBUFFER(1);
+ConstantBuffer<DrawUniforms> draw : SHADER_CBUFFER(2);
 // The light buffer: buffer(3) of the lighting pass and of the forward draws
-StructuredBuffer<GpuLight> lights : ZD_BUFFER(3);
+StructuredBuffer<GpuLight> lights : SHADER_BUFFER(3);
 
 #endif

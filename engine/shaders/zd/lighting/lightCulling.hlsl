@@ -19,10 +19,10 @@ struct LightCullUniforms {
     uint4 counts;     // x: lights, y: mask words per tile, z: tiles across, w: 1 = cull (0 = every light everywhere)
 };
 
-ConstantBuffer<LightCullUniforms> cull : ZD_CBUFFER(0);
-StructuredBuffer<float4> bounds : ZD_BUFFER(1);  // view space (looking down -z): centre, radius (< 0: never)
-RWStructuredBuffer<uint> tileMasks : ZD_RWBUFFER(2);
-Texture2D<float> depthTex : ZD_TEXTURE(0);
+ConstantBuffer<LightCullUniforms> cull : SHADER_CBUFFER(0);
+StructuredBuffer<float4> bounds : SHADER_BUFFER(1);  // view space (looking down -z): centre, radius (< 0: never)
+RWStructuredBuffer<uint> tileMasks : SHADER_RWBUFFER(2);
+Texture2D<float> depthTex : SHADER_TEXTURE(0);
 
 groupshared uint depthMin;
 groupshared uint depthMax;

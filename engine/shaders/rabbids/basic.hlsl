@@ -24,17 +24,17 @@ static const uint kBasicDiffuseLighting = 0x80;
 static const uint kBasicSpecularLighting = 0x100;
 
 // The textures of a BasicRabbids draw (the slots of the draw's setup) and its sampler
-Texture2D<float4> diffuseTex : ZD_TEXTURE(0);
-Texture2D<float4> lightmapTex : ZD_TEXTURE(1);
-Texture2D<float4> uv1ParamsTex : ZD_TEXTURE(2);
-Texture2D<float4> rgbaoTex : ZD_TEXTURE(3);
-Texture2D<float4> normalMapTex : ZD_TEXTURE(4);
-Texture2D<float4> rnm2Tex : ZD_TEXTURE(5);
-Texture2D<float4> rnm3Tex : ZD_TEXTURE(6);
-TextureCube<float4> env0Tex : ZD_TEXTURE(8);
-TextureCube<float4> env1Tex : ZD_TEXTURE(9);
-Texture2D<float4> smogBufferTex : ZD_TEXTURE(12);  // samp_SmogBuffer
-SamplerState samp : ZD_SAMPLER(0);
+Texture2D<float4> diffuseTex : SHADER_TEXTURE(0);
+Texture2D<float4> lightmapTex : SHADER_TEXTURE(1);
+Texture2D<float4> uv1ParamsTex : SHADER_TEXTURE(2);
+Texture2D<float4> rgbaoTex : SHADER_TEXTURE(3);
+Texture2D<float4> normalMapTex : SHADER_TEXTURE(4);
+Texture2D<float4> rnm2Tex : SHADER_TEXTURE(5);
+Texture2D<float4> rnm3Tex : SHADER_TEXTURE(6);
+TextureCube<float4> env0Tex : SHADER_TEXTURE(8);
+TextureCube<float4> env1Tex : SHADER_TEXTURE(9);
+Texture2D<float4> smogBufferTex : SHADER_TEXTURE(12);  // samp_SmogBuffer
+SamplerState samp : SHADER_SAMPLER(0);
 
 // GM_vs_Output. The CrackDirt decals and the ZD_PICK pass draw through GM_vs_Main too, with pixel stages that are still
 // Metal: the members are matched by name.

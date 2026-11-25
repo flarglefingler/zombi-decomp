@@ -17,9 +17,9 @@ struct BasicOpaqueOut {
     float2 xyzScale : TEXCOORD7;
 };
 
-Texture2D<float4> diffuse : ZD_TEXTURE(0);
-Texture2D<float4> lightmap : ZD_TEXTURE(1);
-SamplerState samp : ZD_SAMPLER(0);
+Texture2D<float4> diffuse : SHADER_TEXTURE(0);
+Texture2D<float4> lightmap : SHADER_TEXTURE(1);
+SamplerState samp : SHADER_SAMPLER(0);
 
 BasicOpaqueOut GM_vs_Main(VertexIn input) {
     BasicOpaqueOut result;

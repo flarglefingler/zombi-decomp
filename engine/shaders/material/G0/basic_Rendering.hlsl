@@ -24,9 +24,9 @@ struct FireConst {
     float4 colorTransformAdd;
 };
 
-ConstantBuffer<FireConst> fire : ZD_CBUFFER(1);
-Texture2D<min16float4> samp_Texture : ZD_TEXTURE(0);
-SamplerState textureSampler : ZD_SAMPLER(0);
+ConstantBuffer<FireConst> fire : SHADER_CBUFFER(1);
+Texture2D<min16float4> samp_Texture : SHADER_TEXTURE(0);
+SamplerState textureSampler : SHADER_SAMPLER(0);
 
 struct FireVertex {
     [[vk::location(0)]] float2 position : POSITION;
