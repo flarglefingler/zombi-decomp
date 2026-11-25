@@ -84,6 +84,8 @@ Every component class's init starts with `0x63EBC0` (37 callers in the exe, 7 vt
 
 Before this audit the engine started every ZDE, MTN and TRG modifier applied and rendered. `0x63EBC0` also hands a change to the modifier's `vt+0x9C` when its object applies (`+0x14 & 0x400`) or the modifier has flag `0x40`; the MTN loader ORs the apply and render bits into the header's before the bodies are bound (`0x7C8320`, `0x741160`), so a header without the bit is a change from applied that clears the bodies' apply at the init when the object applies.
 
+**The zones' modifier IDs** (the header's `mu16_ID`, which `OBJ_MDFGetByID` asks, `0x633930`): 0 in 2,435 files, 4 in 8, 11 in 8, 13 in 45, 14 in 91 and 15 in 20; **none is 5**, the ID of the zones `rabbids::SoundManager` collects (`0x102A4C00`) for its fade of global sound parameter 0, so its list is empty in every level and the fade never leaves 0 (M003 of the marker sweep, 2026-11-24; asserted by `check_data_census.py`).
+
 A zone's other two bytes (`+0x34` flags, `+0x35`, which `0x75CB80` copies into `+0x34` at the init): the 2,607 zones have `+0x35` 1 (2,580) or 0 (27); bits 1 and 2 are clear in both bytes of every file, so the engine's use of the first byte's is the init's; the first byte's bit 8 (set in 2,058 zones) is replaced at the init by the modifier-and-object rule.
 
 ### 2.3 The GamePad (DRC) applications table

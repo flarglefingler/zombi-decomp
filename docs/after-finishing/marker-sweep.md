@@ -86,6 +86,7 @@ Ordered by what a player can notice first, then by size. For every item the exe,
 - **Where it is said:** rows OT-0178 (`a-sound-misc.md:57`); first row says: "SoundManager::update (0x102A51A0) does not fade global sound parameter 0 (+0x254) by whether the viewports' listeners are inside the sound zones ..."; `engine/src/Rabbids/Audio/SoundManager.cpp:313` ("The sound zones' fade with global parameter 0: not mirrored")
 - **Start from:** Zone queries `0x102A4C00` / `0x102A4790`, the global parameter setter (slib::ai vt+0x88); capture parameter 0 as `tools/check_audio_propagation_flags.py` does.
 - **Size:** M
+- **Status (2026-11-24): closed as unreachable.** The zones are the zone modifiers of ID 5 (`OBJ_MDFGetByID(object, 0x13, 5)`, `0x102A4C00`); none of the 2,607 shipped `.zde` has that ID (0 x 2,435, 4 x 8, 11 x 8, 13 x 45, 14 x 91, 15 x 20: `tools/data_census.py zones`, asserted by `tools/check_data_census.py`), so the list is empty, no listener is inside and the fade stays 0; global parameter 0 is read by no shipped insert either. Not built; OT-0178 moved to b.md, T28 (4), census.md 2.2, sound.md and sound_audit/gaps.md SA-014 say so.
 
 ### M004. The crosshair frames for a hostile target
 

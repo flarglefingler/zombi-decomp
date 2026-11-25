@@ -162,6 +162,8 @@ def data_censuses():
     for name, (label, files, no_apply, no_render) in wanted.items():
         m = re.search(rf"^{re.escape(label)}\s+(\d+)\s+(\d+)\s+(\d+)\s", out, re.M)
         assert m and tuple(map(int, m.groups())) == (files, no_apply, no_render), (name, m and m.groups())
+    # M003 (OT-0178): the sound manager's zones are the zone modifiers of ID 5, and no shipped .zde has that ID
+    assert "zone IDs (header mu16_ID): {0: 2435, 4: 8, 11: 8, 13: 45, 14: 91, 15: 20}" in out
     print("ok  headers: files without the apply bit: 208 of 2,607 zones, 28 of 18,780 motion modifiers, 202 of 8,034 AI "
           "instances, 2 of 4 trails (the engine reads it for every one)")
     m = re.search(r"^104 AI_Mover instances$", out, re.M)

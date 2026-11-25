@@ -200,11 +200,13 @@ def modifiers(d):
 def zones(d):
     """The .zde zones by (version, header flags, flags byte, init flags byte): 0x75CB80 copies +0x35 into +0x34."""
     rows, names = collections.Counter(), collections.defaultdict(list)
+    ids = collections.Counter()
     for key, name, data in entries(d, ".zde"):
         res = Resource(data)
         body = res.data
         p = 6 + (2 if struct.unpack_from("<H", body, 4)[0] == 3 else 0)
         header = struct.unpack_from("<I", body, p)[0]
+        ids[struct.unpack_from("<H", body, p + 6)[0]] += 1  # the header's mu16_ID, what OBJ_MDFGetByID asks (0x633930)
         p += 4 + 2 + 2 + 4 + 4
         shape, flags = body[p], body[p + 1]
         init = body[p + 2] if res.version >= 4 else None
@@ -214,6 +216,8 @@ def zones(d):
     print("%-44s %6s  example" % ("(version, header flags, flags byte +0x34, init byte +0x35)", "files"))
     for row, n in rows.most_common():
         print("%-44s %6d  %s" % (row, n, names[row][0]))
+    # The sound manager's zones are the zone modifiers of ID 5 (0x102A4C00): the census says there are none
+    print("zone IDs (header mu16_ID): %s" % dict(sorted(ids.items())))
 
 
 def fields(d):
