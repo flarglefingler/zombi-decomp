@@ -60,9 +60,6 @@ constexpr int kShaftUv0Offset = 24;
 constexpr int kShaftUvBytes = 8;
 constexpr int kShaftVertexStride = 40;
 
-// The default sampler's anisotropy
-constexpr NSUInteger kSamplerMaxAnisotropy = 8;
-
 // The G-buffer's stencil states read and write every bit
 constexpr u32 kStencilAllBits = 0xFF;
 
@@ -752,13 +749,14 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
     }
 
     // The samplers
+    // The default texture sampler is the exe's filter code 4 on wrap (0x54D970): bilinear with the nearest mip, no
+    // anisotropy, which 25,053 of the 25,482 textures say (the others are textureSampler's, Resources.mm)
     MTLSamplerDescriptor* repeatDescriptor = [MTLSamplerDescriptor new];
     repeatDescriptor.minFilter = MTLSamplerMinMagFilterLinear;
     repeatDescriptor.magFilter = MTLSamplerMinMagFilterLinear;
-    repeatDescriptor.mipFilter = MTLSamplerMipFilterLinear;
+    repeatDescriptor.mipFilter = MTLSamplerMipFilterNearest;
     repeatDescriptor.sAddressMode = MTLSamplerAddressModeRepeat;
     repeatDescriptor.tAddressMode = MTLSamplerAddressModeRepeat;
-    repeatDescriptor.maxAnisotropy = kSamplerMaxAnisotropy;
     sampler = [device newSamplerStateWithDescriptor:repeatDescriptor];
 
     MTLSamplerDescriptor* shadowDescriptor = [MTLSamplerDescriptor new];

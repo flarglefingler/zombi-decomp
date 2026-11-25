@@ -754,7 +754,9 @@ function,Host::Platform,,fatalBox,engine/src/Host/Platform/Platform.h,,,invented
 function,Host::Platform,,logDir,engine/src/Host/Platform/Platform.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
 function,Host::Render,,setFloat4,engine/src/Host/Render/Metal/Particles.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 function,Host::Render,,distanceBandOf,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+function,Host::Render,,samplerFilterCode,engine/src/Host/Render/Metal/Resources.mm,,,invented,,added: M014: 0x54D970's code from the .tex's filter bits,applied
 function,Host::Render,,edgeInPixels,engine/src/Host/Render/Metal/UserInterface.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+function,Host::Render,,fogFlagsSet,engine/src/Host/Render/Metal/ViewSettings.mm,,,invented,,added: M015: the fog flags word's two switches (+0xFC),applied
 function,Host::Render,,copyMatrix,engine/src/Host/Render/Metal/renderer_impl.h,,,invented,,"added: wave 5.3b readability rewrite: file-local constants, steps and renamed names of Visibility, Occluder, OccluderFile, OccluderSelect, OccluderNarrow, ShapeSpriteGen, SpritePack, MaterialAnimation, MaterialAnimationProjector",applied
 function,Host::Render,set4,,engine/src/Host/Render/Metal/Particles.mm,,,invented,renamed or folded by the rewrite,removed: wave 6a readability rewrite of the host: file-local names and members renamed,applied
 function,Host::Tools,,assertCheck,engine/src/Host/Tools/Dump/AssertCheck.h,,,invented,,added: wave 8a (docs/after-finishing/wave8-logging-parity.md 3.1),applied
@@ -2765,6 +2767,9 @@ member,Host::Render::GpuMaterial,,selfIllumFinalShading,engine/src/Host/Render/M
 member,Host::Render::GpuMaterial,,selfIllumUnlisted,engine/src/Host/Render/Metal/Materials.h,,,invented,plain-struct,"added: the SelfIllum layers' pass mask (0x4F5FA0) and the pass End final shading (0x4C90C0), docs/formats/render_order.md 1 step 7",applied
 member,Host::Render::GpuProfiler,,frameCpuMs_,engine/src/Host/Render/Metal/GpuProfiler.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 member,Host::Render::GpuProfiler,,framesSinceReport_,engine/src/Host/Render/Metal/GpuProfiler.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+member,Host::Render::Renderer::Impl,,shaftShapeSamplers,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,plain-struct,added: M014: the shafts' shape textures' own sampler states (0x4ACCB0),applied
+member,Host::Render::Renderer::Impl,,shaftModSamplers,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,plain-struct,added: M014: the shafts' modulation textures' own sampler states (0x4ACCB0),applied
+member,Host::Render::ViewSettings::Fog,,flags,engine/src/Host/Render/Metal/ViewSettings.h,,,invented,plain-struct,added: M015: the fog flags word (+0xFC) the blend and the composite carry,applied
 member,Host::Tools::HeadlessRun,,dt_,engine/src/Host/Tools/Play/HeadlessRun.h,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied
 member,Host::Tools::HeadlessRun,,library_,engine/src/Host/Tools/Play/HeadlessRun.h,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied
 member,Host::Tools::HeadlessRun,,player_,engine/src/Host/Tools/Play/HeadlessRun.h,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied
@@ -2814,6 +2819,8 @@ member,LyN::K3D::SectorSystem,,items_,engine/src/LyN/K3D/Visibility.h,,,invented
 member,LyN::K3D::SpritePack,,timeBase_,engine/src/LyN/K3D/GpuSprite/SpritePack.h,,,invented,,"added: wave 5.3b readability rewrite: file-local constants, steps and renamed names of Visibility, Occluder, OccluderFile, OccluderSelect, OccluderNarrow, ShapeSpriteGen, SpritePack, MaterialAnimation, MaterialAnimationProjector",applied
 member,LyN::K3D::SpritePack,base_,,engine/src/LyN/K3D/GpuSprite/SpritePack.h,,,invented,renamed or folded by the rewrite,"removed: wave 5.3b readability rewrite: file-local constants, steps and renamed names of Visibility, Occluder, OccluderFile, OccluderSelect, OccluderNarrow, ShapeSpriteGen, SpritePack, MaterialAnimation, MaterialAnimationProjector",applied
 member,LyN::K3D::SpritePack,max_,,engine/src/LyN/K3D/GpuSprite/SpritePack.h,,,invented,renamed or folded by the rewrite,"removed: wave 5.3b readability rewrite: file-local constants, steps and renamed names of Visibility, Occluder, OccluderFile, OccluderSelect, OccluderNarrow, ShapeSpriteGen, SpritePack, MaterialAnimation, MaterialAnimationProjector",applied
+member,LyN::K3D::TextureDesc,,filterBits,engine/src/LyN/K3D/Textures.h,,,invented,plain-struct,added: M014: the .tex's +0xC filter bits,applied
+member,LyN::K3D::TextureDesc,,kind,engine/src/LyN/K3D/Textures.h,,,invented,plain-struct,added: M014: the .tex's +0xD (3 for a cube map),applied
 member,LyN::MotionLibrary::CcdPass,,stepTime_,engine/src/LyN/MotionLibrary/Queries/Sweeps.h,,,invented,,"added: wave 5.1c readability rewrite: file-local constants, steps and renamed names of Overlaps, JointSpherical, Constraint, JointRows, Sweeps, ContactQueries, ContactMeshQueries",applied
 member,LyN::MotionLibrary::CcdPass,h_,,engine/src/LyN/MotionLibrary/Queries/Sweeps.h,,,invented,renamed or folded by the rewrite,"removed: wave 5.1c readability rewrite: file-local constants, steps and renamed names of Overlaps, JointSpherical, Constraint, JointRows, Sweeps, ContactQueries, ContactMeshQueries",applied
 member,LyN::MotionLibrary::RigidBody,,centerOfMass_,engine/src/LyN/MotionLibrary/RigidBody.h,,,invented,,"added: wave 5.1a readability rewrite: file-local constants, steps and renamed names of Body, Math, RigidBody, MotWorld, Polytope, PolytopeContacts, CollideTriangle, CollideBox, Broadphase",applied
@@ -5047,6 +5054,13 @@ constant,Host::Render,,kSkySun,engine/src/Host/Render/Metal/Resources.mm,,,inven
 constant,Host::Render,,kSkySunDirection,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kTexFlagColourMap,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kTexFlagLightmap,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kFilterKeyShift,engine/src/Host/Render/Metal/Resources.mm,,,invented,,added: M014: the sampler cache key's filter byte,applied
+constant,Host::Render,,kFilterPoint,engine/src/Host/Render/Metal/Resources.mm,,,invented,,added: M014: 0x54D970's filter code 1 (all point),applied
+constant,Host::Render,,kFilterLinearNearestMip,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: M014: 0x54D970's filter code 4 (linear, point mip)",applied
+constant,Host::Render,,kFilterAnisotropic,engine/src/Host/Render/Metal/Resources.mm,,,invented,,added: M014: 0x54D970's filter code 5,applied
+constant,Host::Render,,kFilterTrilinear,engine/src/Host/Render/Metal/Resources.mm,,,invented,,added: M014: 0x54D970's filter code 6,applied
+constant,Host::Render,,kFilterTrilinearAnisotropic,engine/src/Host/Render/Metal/Resources.mm,,,invented,,added: M014: 0x54D970's filter code 7,applied
+constant,Host::Render,,kTextureAnisotropy,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: M014: K3D_core_AnisotropopyLevel, the anisotropy of codes 5 and 7",applied
 constant,Host::Render,,kAugmentedColumnCount,engine/src/Host/Render/Metal/Scene.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kCullSphereMargin,engine/src/Host/Render/Metal/Scene.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kCullSphereScale,engine/src/Host/Render/Metal/Scene.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied

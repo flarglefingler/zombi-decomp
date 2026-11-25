@@ -66,6 +66,11 @@ struct TextureDesc {
     // state's builder 0x54D970: 0 clamp, 1 wrap, 2 mirror, 3 mirror once, 4 border
     u8 addressU = 1;
     u8 addressV = 1;
+
+    // The texture's filter bits, the first of the two sampler bytes after the flags (+0xC; the second, +0xD, is 3
+    // for a cube map): bit 0 set takes the linear filters, bit 1 trilinear mips, bit 2 anisotropy (0x54D970)
+    u8 filterBits = 1;
+    u8 kind = 0;
     f32 colorScale[4] = {1, 1, 1, 1};   // m_colorScaleAndOffset[0]; for lightmaps: PS_LMScale
     f32 colorOffset[4] = {0, 0, 0, 0};  // m_colorScaleAndOffset[1]; for lightmaps: PS_LMOffset
     u32 tdtKey = 0;    // pixel data, streamed in by the engine

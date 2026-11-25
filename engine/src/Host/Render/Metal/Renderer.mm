@@ -1328,9 +1328,9 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> commandBuffer, co
             items[at->second].push_back(i);
         }
 
-        // The items in the view's collection order (see the transparency list, Forward.mm): off by default
-        static const bool sectorOrder = Gear::switchGet("ZD_LIST_COLLECTION_ORDER") &&
-                                        std::strchr(Gear::switchGet("ZD_LIST_COLLECTION_ORDER"), 's');
+        // The items in the view's collection order (see the transparency list, Forward.mm): on, as in the exe
+        static const bool sectorOrder = !(Gear::switchGet("ZD_LIST_COLLECTION_ORDER") &&
+                                          std::strchr(Gear::switchGet("ZD_LIST_COLLECTION_ORDER"), 'e'));
         if (sectorOrder) {
             std::vector<u64> ranks(items.size(), LyN::K3D::kNoCollectionRank);
             for (size_t group = 0; group < items.size(); group++) {
@@ -1573,9 +1573,8 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> commandBuffer, co
         [encoder setFragmentTexture:zReadRT atIndex:0];  // GBufferZRead
         [encoder setFragmentTexture:shadowMaps atIndex:1];
         [encoder setFragmentSamplerState:shadowSampler atIndex:0];
-        [encoder setFragmentSamplerState:clampSampler atIndex:1];
-        [encoder setFragmentSamplerState:sampler
-                                 atIndex:2];  // samp_ShaftMod: wrap (its coordinates scroll without bound)
+        // samp_Attenuation (the shape) and samp_ShaftMod (its coordinates scroll without bound): each texture's own
+        // sampler state, set per job below
         bool clockRan = false;
         for (size_t k = 0; k < shaftJobs.size(); k++) {
             ShaftJob shaftJob = shaftJobs[k];
@@ -1592,6 +1591,8 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> commandBuffer, co
             shaftJob.modParam[0] *= shaftClock;
             [encoder setVertexBytes:&shaftJob length:sizeof(shaftJob) atIndex:2];
             [encoder setFragmentBytes:&shaftJob length:sizeof(shaftJob) atIndex:2];
+            [encoder setFragmentSamplerState:shaftShapeSamplers[k] ? shaftShapeSamplers[k] : sampler atIndex:1];
+            [encoder setFragmentSamplerState:shaftModSamplers[k] ? shaftModSamplers[k] : sampler atIndex:2];
             [encoder setFragmentTexture:shaftShapes[k] ? shaftShapes[k] : white atIndex:2];
             [encoder setFragmentTexture:shaftMods[k] ? shaftMods[k] : white atIndex:3];
             [encoder drawIndexedPrimitives:MTLPrimitiveTypeTriangle

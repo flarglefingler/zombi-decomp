@@ -27,7 +27,6 @@ constexpr u32 kL8BytesPerPixel = 1;
 constexpr const char* kTexTag = "TEX_";
 constexpr u32 kTexMinVersion = 16;  // the oldest shipped version (FONTS.mat's RGH page, HUD_Scan_DA.tex)
 constexpr u32 kTexFifthSkippedWordVersion = 16;  // versions above it have one more skipped u32
-constexpr size_t kTexSamplerSettingsBytes = 2;  // two u8 sampler settings (version >= 16)
 constexpr size_t kTexSkippedBytesAfterFormat = 1 + 1 + 1;  // u8, skipped byte, skipped byte (version > 12)
 constexpr size_t kTexOptionalKeyBytes = 4 + 4 + 2;  // optional key (callback 0x54EFF0), u32, u16
 constexpr size_t kTexSkippedWordsBytes = 16;  // four skipped u32, plus one more for version > 16
@@ -215,7 +214,8 @@ TextureDesc parseTex(const LyN::Resource::Resource& resource) {
     LyN::Resource::Reader reader(resource.data());
     TextureDesc desc;
     desc.flags = reader.readU32();
-    reader.skip(kTexSamplerSettingsBytes);
+    desc.filterBits = reader.readU8();  // +0xC
+    desc.kind = reader.readU8();        // +0xD
     desc.width = reader.readU16();
     desc.height = reader.readU16();
     desc.format = reader.readU8();

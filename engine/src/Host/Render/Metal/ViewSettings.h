@@ -121,13 +121,14 @@ struct ViewSettings {
     LyN::World::RenderSettings::AntiAliasing aa;  // group 0x40
 
     struct Fog {  // group 0x4 (0x47A650)
-        bool on = false;
+        u32 flags = LyN::World::RenderDefaults::kFogFlagSmog;  // +0xFC: the word the group blend and composite carry
+        bool on = false;  // flags & 1
         f32 color[3] = {0.5f, 0.5f, 0.5f};
         f32 density = 0;
         f32 maxFog = 0;
         bool smog = true;  // flag 0x20 without the debug flag 0x40000000
         f32 smogDensity = 10;
-        f32 smogPower = 1;  // +0x110, +0x114 (blended like the fog's values; not traced)
+        f32 smogPower = 1;  // +0x110, +0x114 (blended and summed like the fog's values: 0x6AB320, 0x6AADC0)
     } fog;
 
     // The effects' mask defaults, which the PostProcessMask texture is cleared to (PostProcessing.mm), and the

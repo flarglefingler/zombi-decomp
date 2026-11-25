@@ -249,7 +249,7 @@ struct Renderer::Impl {
     std::unordered_map<u32, GpuMesh> meshes;
     std::unordered_map<u32, f32> bvRadii;  // per mesh: DrawItem::bvRadius
     std::unordered_map<u32, id<MTLTexture>> textures;
-    std::unordered_map<u32, id<MTLSamplerState>> addressSamplers;  // by (U << 8 | V), see textureSampler
+    std::unordered_map<u32, id<MTLSamplerState>> addressSamplers;  // by (filter << 16 | U << 8 | V), see textureSampler
     struct VideoTexture {
         std::unique_ptr<LyN::Bink::Player> player;
         const LyN::Bink::Frame* eventFrame = nullptr;
@@ -693,6 +693,8 @@ struct Renderer::Impl {
     std::vector<ShaftJob> shaftJobs;
     std::vector<id<MTLTexture>> shaftShapes;  // per job, its light's shape texture (+0xD4) or nil
     std::vector<id<MTLTexture>> shaftMods;  // per job, its light's modulation texture (+0xD8) or nil
+    std::vector<id<MTLSamplerState>> shaftShapeSamplers;  // their textures' own sampler states (nil: the default)
+    std::vector<id<MTLSamplerState>> shaftModSamplers;
 
     // The shafts' modulation clock (DAT_00D944C8): on each frame that draws a shaft, before the
     // first one, it advances by a tenth of TIME's dt and wraps at 100 (0x4C8510). frameDt is the
