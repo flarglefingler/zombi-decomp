@@ -357,7 +357,7 @@ struct Renderer::Impl {
 
     // ---- SplashRabbids shadow casters (Shadows.mm) ----
 
-    // SplashRabbids casters with alpha test or noise (rabbids/SfxMat.metal ZOnly_vs_Main): mode 0
+    // SplashRabbids casters with alpha test or noise (rabbids/SfxMat.hlsl ZOnly_vs_Main): mode 0
     // the layer's own tech_ZOnly with SHADOW_MAP, 1 tech_ShadowMapDB with USE_MASK. Their clocks
     // run, so the maps are redrawn every frame when there are any (as the original always does).
     struct SfxCaster {
@@ -430,7 +430,7 @@ struct Renderer::Impl {
     id<MTLBuffer> buildEffects(const Camera& camera, std::vector<LyN::Particles::ParticleVertex>& vertices,
                                std::vector<EffectDraw>& draws);
 
-    // The GPU sprite packs (Render/Metal/Particles.mm, shaders/material/GPUSprite.metal): the
+    // The GPU sprite packs (Render/Metal/Particles.mm, shaders/material/GPUSprite.hlsl): the
     // world's manager (setSpritePacks), whose drawn packs' expired sprites the draw drops
     LyN::K3D::SpritePackManager* spritePacks = nullptr;
     id<MTLRenderPipelineState> gpuSpritePass[kBlendModeSlots];  // by blend: 0 none, 1..4 the blend states 0x25..0x28
@@ -474,7 +474,7 @@ struct Renderer::Impl {
 
     // ---- SplashRabbids pipelines and the lights' per-light vectors (Forward.mm, Lights.mm) ----
 
-    // SplashRabbids pipelines (rabbids/SfxMat.metal): forward by blend mode (0 = the refraction
+    // SplashRabbids pipelines (rabbids/SfxMat.hlsl): forward by blend mode (0 = the refraction
     // composite, blend state 0), tech_OnlyRefract, tech_BackBufferCopy, tech_GBuffer
     id<MTLRenderPipelineState> sfxForward[kBlendModeSlots];
     id<MTLRenderPipelineState> sfxOnlyRefract;
@@ -1371,7 +1371,7 @@ struct Renderer::Impl {
         f32 bias[4];  // c9 of the ortho bias: x the least push, w per metre of view depth
     };
 
-    // rabbids/SfxMat.metal SfxShadowUniforms: a SplashRabbids caster's constants
+    // rabbids/SfxMat.hlsl SfxShadowUniforms: a SplashRabbids caster's constants
     struct SfxShadowUniforms {
         f32 viewProj[16];
         f32 light[4];

@@ -43,7 +43,7 @@ struct ObjectPlacement;
 // Notes: docs/formats/vfx.md.
 namespace LyN::Particles {
 
-// One quad corner, as shaders/rabbids/SfxMat.metal FW_vs_Main_Particle reads it (the game's
+// One quad corner, as shaders/rabbids/SfxMat.hlsl FW_vs_Main_Particle reads it (the game's
 // 0x20/0x24-byte particle vertices carry the same data: position, UV, colour bytes, the quad
 // normal and the normalised age).
 struct ParticleVertex {

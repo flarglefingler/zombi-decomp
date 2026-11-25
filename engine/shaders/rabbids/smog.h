@@ -1,5 +1,5 @@
 // After rabbids/smog.fxh: the fog and smog amounts, and reading the smog buffer that the smog
-// volumes drew (rabbids/smog.metal), for the fullscreen pass and for forward draws (USE_SMOG).
+// volumes drew (rabbids/smog.hlsl), for the fullscreen pass and for forward draws (USE_SMOG).
 #pragma once
 
 #include "include/CommonReg.h"
@@ -17,7 +17,7 @@ static inline float invSmogAmount(constant FrameUniforms& frame, float thickness
 
 // applySmog (ComputeForwardFogAndSmog's USE_SMOG half, read after the fog): a forward draw at view
 // depth z behind (or inside) the smog volumes. The buffer holds, per pixel, the farthest depth inside
-// a volume (r), minus the nearest (g) and the summed thickness (a) (smog.metal ps_3D); the draw reads it
+// a volume (r), minus the nearest (g) and the summed thickness (a) (smog.hlsl ps_3D); the draw reads it
 // at its own pixel (samp_SmogBuffer, sampler 12: point filter, the texel of the pixel's own uv), clamps
 // both ends of the span to its own depth and takes the thickness in front of it in proportion
 // (ZDist / ZMinMax): the PC cache's compiled shaders (basic.fx tech_Forward key 0x8AD, SfxMat.fx key

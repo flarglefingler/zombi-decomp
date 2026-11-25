@@ -114,6 +114,18 @@ zd_shader_library(rabbids/smog ENTRIES vs_3D:vert:noinvariant ps_3D:frag ps_2D:f
 zd_shader_library(editor/picking_Rendering ENTRIES PS_Picking:frag)
 zd_shader_library(zd/debug/collision ENTRIES vs_Collision:vert ps_Collision:frag)
 zd_shader_library(material/ProjectorMaterial ENTRIES FW_vs_Main:vert FW_vs_Main_Skinning:vert FW_ps_Main:frag)
+# Step 5 of the plan, the forward materials: SplashRabbids (SfxMat: the meshes', the skinned meshes' and the particles' vertex
+# stages, whose positions are invariant as basic.hlsl's are, and the spot shadow caster's, which is not), the GPU sprite
+# packs, the trail's and the bus windows' vertex transparency, and STR's text quads (not invariant). Both stages of each
+# pipeline are in the same library, so none is `byname`.
+zd_shader_library(rabbids/SfxMat ENTRIES
+  FW_vs_Main:vert FW_vs_Main_Skinning:vert FW_vs_Main_Particle:vert FW_ps_Main:frag FW_ps_OnlyRefract:frag
+  BackBufferCopy_ps_Main:frag GM_ps_Main:frag ZOnly_vs_Main:vert:noinvariant ZOnly_ps_Main:frag)
+zd_shader_library(material/GPUSprite ENTRIES FW_vs_Main:vert FW_ps_Main:frag)
+zd_shader_library(material/vertexTransparency ENTRIES
+  vs_Transparency_NoLighting:vert ps_Transparency_Vertex:frag vs_Transparency_Vertex:vert ps_Transparency_Vertex_Scene:frag
+  vs_Transparency_NoLighting_Scene:vert)
+zd_shader_library(material/str_text ENTRIES VS_STR:vert:noinvariant PS_STR:frag)
 
 # The Metal libraries not yet moved
 foreach(source ${ZD_SHADER_METAL_SOURCES})

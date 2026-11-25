@@ -169,7 +169,7 @@ GBufferOut GM_ps_Main_AlphaTest(GBufferVertexOut input) {
 // DO_SPECULAR_LIGHTING (flags 0x80 / 0x100) a draw is lit: precomputed lighting plus up to 3 omni
 // and 6 spot lights per vertex, Phong specular on them and the box environment cube maps, with
 // the normal map. Without either it only gets its self-illumination and the ambient (x AO).
-// Units as in rabbids/SfxMat.metal: the scene target holds the colour before PackColor.
+// Units as in rabbids/SfxMat.hlsl: the scene target holds the colour before PackColor.
 
 // FW_vs_Output
 struct ForwardVertexOut {

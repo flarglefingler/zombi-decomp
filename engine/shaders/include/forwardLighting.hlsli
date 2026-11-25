@@ -49,4 +49,23 @@ void accumulateLighting(uint omniCount, uint spotCount, float3 pos, float3 n, bo
         addForwardLight(draw.forwardLights[i / 4][i % 4], i >= omniCount, pos, n, withNormal, color, dir);
 }
 
+// The same with the light indices given: a layer's own constants hold them (SfxMat, ProjectorMaterial), not the draw's
+// DrawUniforms.forwardLights.
+void accumulateLighting(uint4 indices[(kMaxOmniLightCount + kMaxSpotLightCount + 3) / 4], uint omniCount, uint spotCount,
+                        float3 pos, float3 n, bool withNormal, out float3 color, out float3 dir) {
+    color = 0.0;
+    dir = withNormal ? n * 0.0001 : float3(0, 0, 0.0001);
+    for (uint i = 0; i < omniCount + spotCount; i++) {
+        GpuLight l = lights[indices[i / 4][i % 4]];
+        float3 d = l.position.xyz - pos;
+        float dist = length(d);
+        d /= max(dist, 1e-5);
+        float att = withNormal ? dot(n, d) * 0.5 + 0.5 : 1.0;
+        if (i >= omniCount) att *= saturate(dot(d, -l.direction.xyz) * l.info.z + l.info.w);  // spot cone
+        att *= saturate(dist * l.info.x + l.info.y);
+        color += forwardLightColor(l) * att;
+        dir += d * att;
+    }
+}
+
 #endif

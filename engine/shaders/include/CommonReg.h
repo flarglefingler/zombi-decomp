@@ -45,7 +45,7 @@ struct FrameUniforms {
                        // z: unused
     float4 time;       // x: the global time (Trans_VS_Global.f4_Ambient.w, TIME_Get), seconds
     float4 smog;       // PS_GlobalSmog3D.f4_SmogCurve: x density, y power; z: 1 = the smog buffer was drawn
-                       // this frame; w: the smog volumes' thickness scale (PS_Smog3D.f4_Params.y, see smog.metal)
+                       // this frame; w: the smog volumes' thickness scale (PS_Smog3D.f4_Params.y, see smog.hlsl)
     float4 smogNearPlane;  // VS_Smog3D.f4_NearPlane: the camera's forward axis and -dot(it, a point just past the near plane)
     float4 fillColor;  // rgb: the background colour (settings +0x9C, FillHole 0x4BCA80), real units
     float4 refraction; // x: 1 = ENABLE_REFRACTION (the perturbation texture was drawn), y: 1 = REFRACTION_MASK

@@ -13,7 +13,7 @@
 // - the tangent is the stream's raw UBYTE4N (0..1, neither decoded nor skinned): the bump's basis leans,
 //   and where the binormal's sign byte is 0 the binormal is zero (D3D9's nrm of a zero vector: 0 × ∞ =
 //   0 on the PC's drivers [I]).
-// Units: real units, PackColor (× 0.25) left out, as the SfxMat port does (rabbids/SfxMat.metal).
+// Units: real units, PackColor (× 0.25) left out, as the SfxMat port does (rabbids/SfxMat.hlsl).
 
 #include "include/CommonReg.hlsli"
 #include "include/OpGeom.hlsli"
