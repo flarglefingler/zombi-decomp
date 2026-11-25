@@ -677,7 +677,7 @@ struct Renderer::Impl {
 
     // ---- The light shafts and the smog (PostEffects.mm, Renderer.mm) ----
 
-    // Volumetric shafts (lighting/lightShaft.metal): per spot with flags 0x240 and a shadow map
+    // Volumetric shafts (lighting/lightShaft.hlsl): per spot with flags 0x240 and a shadow map
     struct ShaftJob {
         f32 world[16];
         f32 lightProj[16];
@@ -1400,7 +1400,7 @@ struct Renderer::Impl {
 
     std::vector<SunCandidate> sceneSuns;  // setLights
 
-    // sun.mm's SunLightConsts and SunShadowConsts (lighting/deferredLight.hlsl, include/Shadows.h)
+    // sun.mm's SunLightConsts and SunShadowConsts (lighting/deferredLight.hlsl, include/Shadows.hlsli)
     struct SunLightConsts {
         f32 dir[4];
         f32 color[4];
@@ -1457,8 +1457,8 @@ struct Renderer::Impl {
     } sun;
     static constexpr u32 kSunShadowWidth = 512;  // 0x49C210, type 3
     static constexpr u32 kSunShadowHeight = 2048;
-    id<MTLRenderPipelineState> sunMaskPass;  // lighting/shadowFiltering.metal
-    id<MTLRenderPipelineState> sunClearPass;  // a cascade viewport's depth clear (lighting/shadowMap.metal)
+    id<MTLRenderPipelineState> sunMaskPass;  // lighting/shadowFiltering.hlsl
+    id<MTLRenderPipelineState> sunClearPass;  // a cascade viewport's depth clear (lighting/shadowMap.hlsl)
     void pickSun(const Camera& camera);  // the view's sun this frame (0x505A40)
     void setupSunShadow(const Camera& camera, f32 aspect);  // 0x49DA40, 0x4B3BF0
     void renderSunShadowMap(id<MTLCommandBuffer> commandBuffer, const Camera& camera,
@@ -1512,7 +1512,7 @@ struct Renderer::Impl {
                           const ViewSettings& vs, FrameStats& stats);
     static void envFaceAxes(u32 face, Gear::Vec3& right, Gear::Vec3& up, Gear::Vec3& forward);
 
-    // lighting/environmentLight.metal EnvFaceUniforms
+    // lighting/environmentLight.hlsl EnvFaceUniforms
     struct EnvFaceUniforms {
         f32 axisX[4];
         f32 axisY[4];

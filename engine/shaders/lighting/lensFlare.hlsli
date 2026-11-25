@@ -1,7 +1,8 @@
 // After lighting/lensFlare.fxh: a flare element's constants.
-#pragma once
+#ifndef ZD_LENS_FLARE_HLSLI
+#define ZD_LENS_FLARE_HLSLI
 
-#include "system/system.h"
+#include "system/system.hlsli"
 
 // One quad per flare element (VS_LensFlareParams, PS_LensFlareParams); the CPU works out its
 // centre, size, rotation and colour like the original.
@@ -12,3 +13,5 @@ struct FlareElement {
     float4 dirt;        // x: 1 = USE_DIRT_TEXTURE; y: 1 = restore the PC's crushed dirt (raw texture), z: its scale
     uint flare;         // index into the visibility buffer
 };
+
+#endif

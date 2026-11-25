@@ -43,7 +43,9 @@ include(${CMAKE_SOURCE_DIR}/src/Host/Tools/SpirvToMsl/SpirvToMsl.cmake)
 
 # zd_platform_shader_library(NAME <name> SOURCE <file.hlsl> HEADERS <.hlsli files> ENTRIES <function:stage[:flag...]>...)
 # Flags: fetch (a subpass input is the target's own value: Metal framebuffer fetch), byname (the stage interface is
-# matched by member names, because the other stage of the pipeline is still a Metal shader: until every library is HLSL)
+# matched by member names, because the other stage of the pipeline is still a Metal shader: until every library is HLSL),
+# noinvariant (a vertex stage's position is not marked invariant: its Metal original was not, and the marking changes the
+# bits the GPU compiler gives it)
 function(zd_platform_shader_library)
   cmake_parse_arguments(A "" "NAME;SOURCE" "HEADERS;ENTRIES" ${ARGN})
   set(work ${CMAKE_BINARY_DIR}/shaders/hlsl/${A_NAME})
@@ -66,6 +68,9 @@ function(zd_platform_shader_library)
     endif()
     if("byname" IN_LIST parts)
       list(APPEND flags --by-name)
+    endif()
+    if("noinvariant" IN_LIST parts)
+      list(APPEND flags --no-invariant)
     endif()
     add_custom_command(OUTPUT ${work}/${function}.air
       COMMAND ${ZD_GLSLANG} --quiet -D -V --target-env vulkan1.1 -e ${function} -S ${stage} -I${ZD_SHADER_DIR}

@@ -554,13 +554,13 @@ fragment GBufferOut GM_ps_Main(SfxVertexOut in [[stage_in]],
 // caster (a forward layer) draws with shadowMap.fx tech_ShadowMapDB and USE_MASK (+
 // USE_UV_TRANSFORM with the layer's UV transform): the diffuse alpha alone against the threshold
 // (0x500D50, 0x5AFAF0: PS c0.x); mode 1 here stands in for it, as it needs the layer's constants.
-// Both move the casters away from the light like lighting/shadowMap.metal.
+// Both move the casters away from the light like lighting/shadowMap.hlsl.
 struct SfxShadowUniforms {
     float4x4 lightViewProj;
     float4 light;   // xyz: the light's position, w: how far casters move away from it, relative
     uint4 mode;     // x: 0 the layer's own shader, 1 tech_ShadowMapDB; y: 1 = alpha test
     float4 time;    // x: the global clock (Trans_VS_Global.f4_Ambient.w), for the noise
-    float4 ortho;   // the sun's cascades: xyz the light's direction, w: 1 = ortho (lighting/shadowMap.metal)
+    float4 ortho;   // the sun's cascades: xyz the light's direction, w: 1 = ortho (lighting/shadowMap.hlsl)
     float4 cameraZ; // the player's camera view-depth row
     float4 bias;    // x the least push, w per metre of view depth
 };
