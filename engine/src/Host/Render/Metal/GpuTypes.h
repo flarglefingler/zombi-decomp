@@ -183,7 +183,7 @@ constexpr u32 kMaxEnvMaps = 10;
 
 constexpr u32 kEnvCaptureSize = 128;  // RenderTargetID_EnvLight's first level (0x4B2C90)
 
-constexpr u32 kMaxSpotMasks = 8;  // shaders/include/Shadows.h
+constexpr u32 kMaxSpotMasks = 8;  // shaders/include/Shadows.hlsli
 
 // Deliberate differences from the PC build, each logged in docs/deviations.md.
 struct RenderOptions {

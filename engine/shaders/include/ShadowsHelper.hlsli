@@ -1,9 +1,10 @@
-// After include/ShadowsHelper.h (ShadowsHelper.fxh): fetching the shadow maps.
+// After include/ShadowsHelper.fxh: fetching the shadow maps.
 #ifndef ZD_SHADOWS_HELPER_HLSLI
 #define ZD_SHADOWS_HELPER_HLSLI
 
 // fFetchShadowMapLod: one hardware-compared bilinear tap (the sampler's compare function is the host's: a
-// SamplerComparisonState). The reference depth is the lookup's own: no bias. The map sits in the corner of its slice.
+// SamplerComparisonState). The reference depth is the lookup's own: no bias in the compare. The map sits in the corner
+// of its slice (renderShadowMaps); the taps clamp to it, as the original's clamp sampler does on its own texture.
 float shadowTap(Texture2DArray<float> shadowMaps, SamplerComparisonState shadowSampler, uint slice, float2 texel,
                 float resolution, float depth) {
     uint width, height, slices;

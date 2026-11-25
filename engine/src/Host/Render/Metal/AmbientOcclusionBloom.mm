@@ -16,7 +16,7 @@ namespace Host::Render {
 
 namespace {
 
-// Matches the layout in lighting/ambientOcclusion.metal. The source's jitter branch is dead;
+// Matches the layout in lighting/ambientOcclusion.hlsl. The source's jitter branch is dead;
 // its 32 offsets are made once by 0x51B320 from the game's random table.
 struct AoUniforms {
     f32 projection[4];

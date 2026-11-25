@@ -32,7 +32,8 @@ set_property(GLOBAL PROPERTY ZD_SHADER_LIBRARY_TABLE)
 #   <name> is the path under shaders/ without the extension, as the renderer asks for it (fn("rabbids/basic", "GM_vs_Main"));
 #   an entry is the function's name and its stage (vert, frag or comp) and, after a further colon, the flags the chain knows
 #   (fetch: it reads the render target through a subpass input; byname: its stage interface is matched by member names with
-#   a Metal stage). Every entry point of a library is listed: they are what the library holds.
+#   a Metal stage; noinvariant: a vertex stage's position is left as the original Metal source had it, not invariant:
+#   the shadow maps', the shafts' and the lens flares' stages). Every entry point of a library is listed: they are what the library holds.
 function(zd_shader_library name)
   cmake_parse_arguments(A "HALF" "" "ENTRIES" ${ARGN})
   set(source ${ZD_SHADER_DIR}/${name}.hlsl)
@@ -85,6 +86,22 @@ zd_shader_library(zd/core/border ENTRIES ps_Border:frag:byname)
 zd_shader_library(zd/core/display_view ENTRIES ps_DisplayView:frag:byname)
 zd_shader_library(zd/core/gamma ENTRIES ps_DisplayGamma:frag:byname ps_DisplayViewport:frag:byname)
 zd_shader_library(zd/core/gbufferDepth ENTRIES fs_gbuffer_depth:frag:byname)
+# Step 3 of the plan, the lighting: the shadow maps and the sun's mask, the shafts, the ambient occlusion, the
+# environment maps' filtering and packing, the lens flares and their compute kernels. The quad pixel stages share
+# core/utils.hlsl's vs_Copy, which is still matched by member name (byname).
+zd_shader_library(lighting/shadowMap ENTRIES
+  vs_Main_ShadowMapDB:vert:noinvariant vs_Main_ShadowMapDB_Skinning:vert:noinvariant
+  vs_Main_ShadowMapDB_Mask:vert:noinvariant vs_Main_ShadowMapDB_Mask_Skinning:vert:noinvariant
+  ps_Main_ShadowMapDB_Mask:frag zd_vs_ClearDepth:vert:noinvariant)
+zd_shader_library(lighting/shadowFiltering ENTRIES ps_Main_SunShadow_FilteringMediumDB:frag:byname)
+zd_shader_library(lighting/lightShaft ENTRIES vs_Main_Shaft:vert:noinvariant ps_Main_Shaft:frag ps_Main_ShaftBlur:frag:byname)
+zd_shader_library(lighting/ambientOcclusion ENTRIES
+  ps_Main_ComputePosFromZ:frag:byname ps_Main_AmbientOcclusion16:frag:byname ps_Main_AmbientOcclBlur:frag:byname
+  ps_Main_AmbientOcclEdge:frag:byname zd_ps_Main_AmbientResolve:frag:byname)
+zd_shader_library(lighting/environmentLight ENTRIES EnvFilterMainPS:frag:byname EnvCopyMainPS:frag:byname)
+zd_shader_library(lighting/lensFlare ENTRIES VS_3D:vert:noinvariant VS_Main:vert:noinvariant PS_LensFlare_Render:frag PS_LensFlare_OcclQuery:frag)
+zd_shader_library(zd/lighting/environmentLight ENTRIES fs_env_pack:frag:byname)
+zd_shader_library(zd/lighting/lensFlare ENTRIES cs_flare_visibility:comp cs_restore_lens_dirt:comp)
 
 # The Metal libraries not yet moved
 foreach(source ${ZD_SHADER_METAL_SOURCES})

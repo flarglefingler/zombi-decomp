@@ -15,7 +15,7 @@ void vs_Copy(uint vid : SV_VertexID, out float4 position : SV_Position, out floa
 }
 
 // ps_MulConst (tech_MulConst) as the shaft composite draws it (0x4C7FA0), the last transparent
-// draw: the shaft buffer (lighting/lightShaft.metal) x 0.25 (ps_MulConstColor) screen-blended onto
+// draw: the shaft buffer (lighting/lightShaft.hlsl) x 0.25 (ps_MulConstColor) screen-blended onto
 // the packed scene (blend 0x10: INVDESTCOLOR / ONE), i.e. in real units scene + shaft x (1 - scene
 // / 4). The blend is done here, reading the target. The target is read as a subpass input: Metal
 // framebuffer fetch, Vulkan's input attachment; D3D12 has nothing like it.

@@ -5,8 +5,8 @@
 //   The sun: the view's pick of its sun (0x505A40), its four shadow cascades (0x49DA40), their pass into the sun
 //     shadow buffer (0x4B3F30) and the pass that makes the screen's shadow mask (0x4AFB60).
 // Was: shadows.mm, sun.mm.
-// Specified by docs/gameplay/weather.md 6 (the thunder sun); the shaders are lighting/shadowMap.metal,
-// lighting/deferredLight.hlsl and lighting/shadowFiltering.metal.
+// Specified by docs/gameplay/weather.md 6 (the thunder sun); the shaders are lighting/shadowMap.hlsl,
+// lighting/deferredLight.hlsl and lighting/shadowFiltering.hlsl.
 
 #include <algorithm>
 #include <cmath>
@@ -354,7 +354,7 @@ void Renderer::Impl::updateShadowCasters() {
 }
 
 // Everything a run-time caster's draw into a spot shadow map reads (renderShadowMaps; the shaders
-// lighting/shadowMap.metal): the draw's mesh, part and material (the mask's texture and threshold), its constants
+// lighting/shadowMap.hlsl): the draw's mesh, part and material (the mask's texture and threshold), its constants
 // (the whole block: the model matrix the vertices take, the rest conservatively), its cull mode and depth range, and
 // the bone palette's bytes. A caster whose hash is the one it had when a map was drawn draws the same thing again.
 u64 Renderer::Impl::shadowItemHash(const DrawItem& item) const {

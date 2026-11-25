@@ -20,7 +20,7 @@ namespace detail {
 // The corners of a lens flare's helper cube, which its occlusion query draws (FlareQuery::box, GpuLensFlare::cube)
 constexpr u32 kFlareCubeCorners = 8;
 
-// shaders/lighting/lensFlare.h FlareElement
+// shaders/lighting/lensFlare.hlsli FlareElement
 struct FlareElementUniforms {
     f32 centerHalf[4];
     f32 rotation[4];
@@ -30,14 +30,14 @@ struct FlareElementUniforms {
     u32 pad[3];  // pads the block to a multiple of 16 bytes
 };
 
-// shaders/lighting/lensFlare.metal FlareQuery: one flare's occlusion cube (tech_LensFlare_OcclQuery).
+// shaders/lighting/lensFlare.hlsl FlareQuery: one flare's occlusion cube (tech_LensFlare_OcclQuery).
 struct FlareQueryUniforms {
     f32 box[kFlareCubeCorners][4];  // the helper cube's corners, world space
     u32 flare;
     u32 pad[3];  // pads the block to a multiple of 16 bytes
 };
 
-// shaders/zd/lighting/lensFlare.metal FlareVisibilityIn: one flare's visibility update (0xC13C60).
+// shaders/zd/lighting/lensFlare.hlsl FlareVisibilityIn: one flare's visibility update (0xC13C60).
 struct FlareVisibilityUniforms {
     f32 fade;       // distance fades (flare flags 2 and 4)
     f32 smoothing;  // +0x3C

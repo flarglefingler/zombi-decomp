@@ -1072,7 +1072,7 @@ void Renderer::Impl::envFaceAxes(u32 face, Gear::Vec3& right, Gear::Vec3& up, Ge
 
 // Draws an environment light's cube (0x4B13C0): 0x4B2C90 sets the capture view up, 0x4B2ED0
 // draws the scene into each face, 0x4B1CC0 blurs the smaller levels and copies them into the
-// light's pool cube (lighting/environmentLight.metal).
+// light's pool cube (lighting/environmentLight.hlsl).
 void Renderer::Impl::captureEnvLight(id<MTLCommandBuffer> commandBuffer, const EnvLight& envLight,
                                      id<MTLTexture> target, const ViewSettings& viewSettings, FrameStats& stats) {
     const LyN::K3D::Light& light = *envLight.data;

@@ -4,7 +4,7 @@
 // invariant (the game's ISOLATE) and bake a sampler's state into the shader as a `constexpr sampler` (the Metal
 // shaders' inline samplers). Everything else it does is the CLI's.
 //
-//   zd_spirv_to_msl in.spv out.metal [--framebuffer-fetch] [--samplers file.hlsl]... [--by-name]
+//   zd_spirv_to_msl in.spv out.metal [--framebuffer-fetch] [--samplers file.hlsl]... [--by-name] [--no-invariant]
 //
 // A sampler line in the HLSL source is the one place a sampler's state is written:
 //   //zd:sampler s4 filter=linear mip=nearest address=clamp_to_edge
@@ -88,11 +88,14 @@ int main(int argc, char** argv) {
     int samplerFiles = 0;
     int fetch = 0;
     int byName = 0;  // the stage interface is matched by the members' names, like the Metal shaders that stay Metal
+    int noInvariant = 0;  // leave the clip-space position as it is: a vertex stage whose Metal original was not invariant
     for (int i = 3; i < argc; i++) {
         if (!strcmp(argv[i], "--framebuffer-fetch"))
             fetch = 1;
         else if (!strcmp(argv[i], "--by-name"))
             byName = 1;
+        else if (!strcmp(argv[i], "--no-invariant"))
+            noInvariant = 1;
         else if (!strcmp(argv[i], "--samplers") && i + 1 < argc && samplerFiles < 16)
             samplers[samplerFiles++] = argv[++i];
         else
@@ -127,8 +130,10 @@ int main(int argc, char** argv) {
     spvc_compiler_install_compiler_options(compiler, options);
 
     // The ISOLATE: a vertex shader's clip-space position is invariant, so that two shaders that compute it the same
-    // way agree to the bit (the depth equal tests between an object's layers)
-    if (spvc_compiler_get_execution_model(compiler) == SpvExecutionModelVertex) {
+    // way agree to the bit (the depth equal tests between an object's layers). A stage whose position never meets another
+    // shader's (the shadow maps' casters, the lens flares' queries, the shafts) was not invariant in its Metal source, and
+    // the marking changes the bits the GPU compiler gives it (the multiply-adds it fuses): --no-invariant leaves it as it was.
+    if (!noInvariant && spvc_compiler_get_execution_model(compiler) == SpvExecutionModelVertex) {
         spvc_resources resources;
         const spvc_reflected_builtin_resource* list;
         size_t count;

@@ -9,6 +9,7 @@
 //   SHADER_BUFFER(n)      a read-only structured or byte-address buffer (t register, space 0)
 //   SHADER_RWBUFFER(n)    a read-write buffer (u register, space 0)
 //   SHADER_TEXTURE(n)     a texture (t register, space 1)
+//   SHADER_RWTEXTURE(n)   a texture a compute shader writes (u register, space 1: the texture(N) numbering)
 //   SHADER_SAMPLER(n)     a sampler (s register, space 2); one whose state is baked into the shader has a `//zd:sampler`
 //                     comment above it (docs/engine.md, Shaders)
 //   SHADER_ATTACHMENT(n)  a subpass input, the render target's own value (framebuffer fetch; t register, space 3)
@@ -16,6 +17,7 @@
 #define SHADER_BUFFER(n) register(t##n, space0)
 #define SHADER_RWBUFFER(n) register(u##n, space0)
 #define SHADER_TEXTURE(n) register(t##n, space1)
+#define SHADER_RWTEXTURE(n) register(u##n, space1)
 #define SHADER_SAMPLER(n) register(s##n, space2)
 #define SHADER_ATTACHMENT(n) register(t##n, space3)
 
