@@ -62,12 +62,20 @@ System::InstanceId System::play(u32 key, u32 type, const PlayParams& params) {
     instance->type = type;
     instance->params = params;
 
-    addChild(*instance, key, type, 0);
-    for (SetPlay& setPlay : instance->sets) createSet(*instance, setPlay);
+    // A multi-player makes its children (the pick, the sets' creation draws) at its start (0x5DAED0 -> 0x5DB5A0), so a
+    // deferred one (play flag 0x20: every gamecode play) makes them at the update that starts it, after the draws of
+    // the other instances' creation in the frame
+    const bool childrenAtStart = params.deferred && type == u32(SlibType::MultiPlayer);
+    if (childrenAtStart) {
+        instance->childrenPending = true;
+    } else {
+        addChild(*instance, key, type, 0);
+        for (SetPlay& setPlay : instance->sets) createSet(*instance, setPlay);
+    }
 
     if (params.deferred) {
         // Play flag 0x20 (0x5C3860): the start waits for the next update (0x5C24E0)
-        if (instance->sets.empty() && instance->snapshots.empty()) return 0;
+        if (!childrenAtStart && instance->sets.empty() && instance->snapshots.empty()) return 0;
         instance->pending = true;
     } else {
         startInstance(*instance);
@@ -75,7 +83,8 @@ System::InstanceId System::play(u32 key, u32 type, const PlayParams& params) {
 
     // Preserve the flattened child slots: multi-player groups refer to their
     // ranges, including a first child that was refused or ended at start.
-    if (std::none_of(instance->sets.begin(), instance->sets.end(),
+    if (!childrenAtStart &&
+        std::none_of(instance->sets.begin(), instance->sets.end(),
                      [](const SetPlay& setPlay) { return !setPlay.finished; }) &&
         instance->snapshots.empty())
         return 0;
@@ -169,9 +178,21 @@ System::InstanceId System::playKitItem(const SoundKit& kit, u32 item, const Play
 }
 
 void System::stop(InstanceId id) {
+    // 0x5D5560(2): the request word set (the start one a deferred play waits with replaced by it) and the start delay
+    // (+0xD0) dropped; the stop itself is run at the instance's turn in the next update (0x5D5500, stopInstance)
     Instance* instance = find(id);
-    if (!instance || instance->stopping || instance->ended) return;
+    if (!instance || instance->stopping || instance->stopRequested || instance->ended) return;
 
+    instance->stopRequested = true;
+    instance->startDelay = 0;
+}
+
+void System::stopInstance(Instance& target) {
+    // 0x5D5500, request 2: unless the instance is stopping or over already, the stop of 0x5C85F0 and the others
+    target.stopRequested = false;
+    if (target.stopping || target.ended) return;
+
+    Instance* instance = &target;
     instance->stopping = true;
     instance->pending = false;  // a deferred one's start request replaced by the stop's (0x5D5560(2))
 

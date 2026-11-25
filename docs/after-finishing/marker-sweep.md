@@ -86,6 +86,7 @@ Ordered by what a player can notice first, then by size. For every item the exe,
 - **Where it is said:** rows OT-0178 (`a-sound-misc.md:57`); first row says: "SoundManager::update (0x102A51A0) does not fade global sound parameter 0 (+0x254) by whether the viewports' listeners are inside the sound zones ..."; `engine/src/Rabbids/Audio/SoundManager.cpp:313` ("The sound zones' fade with global parameter 0: not mirrored")
 - **Start from:** Zone queries `0x102A4C00` / `0x102A4790`, the global parameter setter (slib::ai vt+0x88); capture parameter 0 as `tools/check_audio_propagation_flags.py` does.
 - **Size:** M
+- **Status (2026-11-24): closed as unreachable.** The zones are the zone modifiers of ID 5 (`OBJ_MDFGetByID(object, 0x13, 5)`, `0x102A4C00`); none of the 2,607 shipped `.zde` has that ID (0 x 2,435, 4 x 8, 11 x 8, 13 x 45, 14 x 91, 15 x 20: `tools/data_census.py zones`, asserted by `tools/check_data_census.py`), so the list is empty, no listener is inside and the fade stays 0; global parameter 0 is read by no shipped insert either. Not built; OT-0178 moved to b.md, T28 (4), census.md 2.2, sound.md and sound_audit/gaps.md SA-014 say so.
 
 ### M004. The crosshair frames for a hostile target
 
@@ -230,6 +231,7 @@ Ordered by what a player can notice first, then by size. For every item the exe,
 - **Where it is said:** rows OT-0101 (`a-rendering.md:31`), OT-0148 (`a-rendering.md:75`); first row says: "The SFX manager's Exec_FadeToBlack / Exec_FadeToWhite (0x1028DBC0, 0x1028DBF0: 1 s) and the GamePad map's travel fades (0x10216770) are not registered"; `docs/formats/postprocess.md:232` ("T166")
 - **Start from:** Count the calls in the script graph first; if there are none this moves to B.
 - **Size:** S
+- **Status (2026-11-24): closed.** The two execs: the data's 169 called methods (6,600 calls) don't name them (`tools/level_scripts.py --methods`), so they are unreachable (OT-0101 moved to b.md). The map's travel fades are mirrored already (`APPMacroMap::travelChoose`, both sites of `0x10216770`: the row was stale). The unwritten word of `Exec_StartFade` (`0x10022C70` builds the four words on its stack and never writes +0xC; `FadeToBlack` / `FadeToWhite` and the death exit do the same) is the stack's of the exe's trigger dispatcher: it cannot be read from the code, so it stays -1 [I] and is a retail check (OT-0148, c.md: which sound the airlock fade plays).
 
 ### M022. SelfIllum layers: the "Z Color buffer" pass and what else is inferred
 
@@ -278,6 +280,7 @@ Ordered by what a player can notice first, then by size. For every item the exe,
 - **Where it is said:** rows OT-0182 (`a-sound-misc.md:53`), OT-0180 (`a-sound-misc.md:59`), OT-0198 (`a-sound-misc.md:67`), OT-0199 (`a-sound-misc.md:68`), OT-0223 (`a-sound-misc.md:81`), OT-0224 (`a-sound-misc.md:82`); first row says: "Obstruction, the part left: the exe submits the two path requests (`0x5CF760`, path vt+`0xC`) and reads them on the next update only when their ..."; `docs/formats/sound.md`
 - **Start from:** Do the stop timing (OT-0224) last: it moves the sound baselines in one commit.
 - **Size:** S each
+- **Status (2026-11-24): partly done.** Done: the stop timing (OT-0224: `System::stop` is the request, `System::stopInstance` runs it at the instance's turn after its own step, as `0x5C24E0` -> `0x5D5500`; the multi-player's group stop already ran at the children's turn of the same update) and, from OT-0223, the multi-player's children made as it starts (a deferred one's in the update that starts it, as `0x5DAED0` -> `0x5DB5A0`), which moves the creation and start draws of every gamecode multi-player play after the frame's other plays. Closed: the loop flag +0xC (OT-0198, moved to b.md: no set instance reads it). Traced, still open, each row says why: OT-0182 (the path request is the Pathfinder's slice `0x416AA0` / `0x416900`, status 2 until the search ends; the slice's budget isn't read), OT-0180 (the gate `0x5C2940` reads the first child instance's state: it needs the children as instances, with the rest of OT-0223), OT-0199 (no guard in the exe because its preparation `0x806040` drops the ended signals each frame for the visible objects; the host's guard stays until M028's visible-only rule), OT-0223 (the children as instances of their own; the exe's instance for a play that can't start).
 
 ### M028. Action kit and skeleton: init order, KitMerge, blend and mix visitors, which objects compute
 

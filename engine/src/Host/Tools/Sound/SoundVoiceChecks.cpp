@@ -635,6 +635,35 @@ int selfTestVoices(const LyN::BigFile::Library& library, LyN::Sound::System& sys
         }
     }
 
+    // ---- OT-0224: a stop is a request (0x5D5560(2)), which the instance's turn in the next update runs (0x5D5500) ----
+    {
+        const auto [name, key] = pickPlain(library, system, kStartDelaySetSeconds, 0);
+
+        check.expect(key != 0, "a set to stop is shipped: " + name);
+        if (key) {
+            const auto id = system.play(key, u32(LyN::Sound::SlibType::Set));
+
+            frame(system);
+            system.stop(id);
+            check.expect(system.playing(id) && system.stopRequested(id),
+                         "a stop only asks: the instance plays on until its turn in the next update");
+            for (int i = 0; i < kRampOutFrames; i++) frame(system);
+            check.expect(!system.playing(id), "and it is over once the update has run it");
+
+            LyN::Sound::PlayParams deferred;
+            deferred.deferred = true;
+
+            const auto waiting = system.play(key, u32(LyN::Sound::SlibType::Set), deferred);
+
+            system.stop(waiting);
+            check.expect(system.playing(waiting) && system.voices(waiting).empty(),
+                         "a deferred play stopped before its start waits for its turn, and never starts");
+            frame(system);
+            check.expect(!system.playing(waiting) && system.voices(waiting).empty(),
+                         "its stop replaced the start: nothing played, the instance is over");
+        }
+    }
+
     std::printf("%d failures\n", check.failures);
 
     return check.failures ? 1 : 0;

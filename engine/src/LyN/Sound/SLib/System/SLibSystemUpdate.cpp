@@ -587,7 +587,7 @@ void System::update(f32 dt, f32 wallDt) {
     for (auto& instancePtr : instances_) {
         Instance& inst = *instancePtr;
 
-        if (!inst.pending || inst.ended) continue;
+        if (!inst.pending || inst.ended || inst.stopRequested) continue;  // (a stop request replaced the start's)
 
         const bool held =
             std::any_of(inst.sets.begin(), inst.sets.end(), [](const SetPlay& sp) { return sp.pauseFlags != 0; }) ||
@@ -644,6 +644,10 @@ void System::update(f32 dt, f32 wallDt) {
 
         if (inst.pending) {  // not started yet (its delay): nothing plays, and its +0x24 isn't kept
             inst.frameVolume = 0;
+
+            // 0x5D5500 at the instance's turn: the stop that replaced its start request
+            if (inst.stopRequested) stopInstance(inst);
+
             continue;
         }
 
@@ -821,6 +825,10 @@ void System::update(f32 dt, f32 wallDt) {
 
             for (size_t i = multiGroup.snapshotBegin; i < multiGroup.snapshotEnd; ++i) stopSnapshot(inst.snapshots[i]);
         }
+
+        // 0x5C24E0: the request (0x5D5500) runs after the instance's own step (vt+0x34): a stop asked since the last
+        // update starts here, so a fade-out counts from the next update (0x5D5560(2), System::stop)
+        if (inst.stopRequested) stopInstance(inst);
 
         any = std::any_of(inst.sets.begin(), inst.sets.end(), [](const SetPlay& sp) { return !sp.finished; });
 

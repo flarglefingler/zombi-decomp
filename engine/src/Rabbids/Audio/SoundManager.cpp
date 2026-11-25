@@ -310,7 +310,9 @@ void SoundManager::managerUpdate(f32 dt) {
         impactBlocked_ = false;
     }
 
-    // (The sound zones' fade with global parameter 0: not mirrored, [I] above.)
+    // (The sound zones' fade with global parameter 0 isn't built: its zones are the zone modifiers of ID 5, and none of
+    // the shipped .zde has it, so the fade stays 0, global parameter 0 is read by no insert, and the list 0x102A4C00
+    // builds is empty. docs/deviations.md T28.)
     // 0x102A5370: the first field whose layer 1 has a current bind (snf::Interface vt+0x10) gives
     // its progression (vt+0x18) to +0x84 and to global parameter 16 (slib::ai +0x88, id 0xA6); with
     // none, +0x84 is 0 and the parameter is left as it was. (The debug display of the bind and its

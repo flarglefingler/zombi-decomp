@@ -54,15 +54,16 @@ public:
     // its vt+0x48 (0x102A4C00, which the AI manager's init runs, 0x10284DB0) the impacts use: each
     // impact's sound helper on its object's sound kits (0x10039B30), when its reference is loaded
     // ([I] the key's model), its list untracked (0x10039B10). (The sound zones' list it also
-    // builds isn't mirrored.)
+    // builds, the zone of ID 5 of each object of the world, isn't built: no shipped .zde has that ID,
+    // so it is always empty, docs/deviations.md T28.)
     void init() override;
     // vt+0x1C: nothing (the AIManager runs the update)
 
     // vt+0x4C (0x102A51A0), the AIManager's update: the impacts' play limits (a frame that played
     // an impact sound, its time at least dt, starts the next count: +0x68 0, +0x240 -1; the frame
-    // counter +0x6C up to m_Sound_CountTrameLimitation, then 0 with the block +0x70 lifted); [I] the
+    // counter +0x6C up to m_Sound_CountTrameLimitation, then 0 with the block +0x70 lifted); the
     // sound zones' fade (+0x254, global parameter 0, from the zones vt+0x48 collects, 0x102A4C00 /
-    // 0x102A4790) isn't mirrored; then 0x102A5370: the first field whose listener is in a bind on
+    // 0x102A4790) isn't built (no shipped .zde has the zones' ID 5: the fade stays 0 and nothing reads it); then 0x102A5370: the first field whose listener is in a bind on
     // layer 1 gives global parameter 16 its progression (+0x84).
     void managerUpdate(f32 dt);
 

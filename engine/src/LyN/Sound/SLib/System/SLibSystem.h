@@ -208,7 +208,10 @@ public:
     // (Sound/SnlModifier.h)
     InstanceId playHole(f32 duration, bool loop, const PlayParams& params = {});
 
-    void stop(InstanceId id);  // with the set's fade-out insert when it has one
+    // SND_InstanceStop and the others' stop (0x5D5560(2)): a request. The instance plays on until its turn in the next
+    // update (0x5C24E0 runs the request after the instance's own step, 0x5D5500), when it stops with the set's
+    // fade-out insert if it has one; a deferred start still waiting is replaced by it (and its delay dropped)
+    void stop(InstanceId id);
 
     // SLib vt+8 (0x5C1C20: the instance's callback dropped, its vt+0x64, 0x5C72B0 for a set): the
     // instance destroyed at once, without its fade-out (its voices cut with the mixer's ramp, its
@@ -491,6 +494,7 @@ private:
     void panDraw(SetPlay& setPlay, const Insert& pan);  // 0x5F2980
     Cursor& cursor(const SoundSet& set, u32 key);
     void startInstance(Instance& instance);  // 0x5D5500's start: the sets started, a hole playing
+    void stopInstance(Instance& instance);  // 0x5D5500's stop (request 2): the sets' stop, with their fade-out inserts
     void registerPropagation(const Instance& instance, SetPlay& setPlay);  // 0x5F5250 event 0 -> 0x5CFBA0
 
     // The set's insert type 27 (system_micro.cpp, now Micro.cpp, 0x5F6450): the instance's level on the micro and its
