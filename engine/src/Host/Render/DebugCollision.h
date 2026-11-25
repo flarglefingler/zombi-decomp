@@ -1,5 +1,5 @@
 // Host diagnostic triangles from live MOTION shapes (Renderer::setDynamicCollision), already in world space: the
-// vertices Render/Metal/Debug.mm draws with zd/debug/collision.metal.
+// vertices Render/Metal/Debug.mm draws with zd/debug/collision.hlsl.
 #pragma once
 
 #include <vector>
@@ -18,7 +18,7 @@ struct CollisionVertex {
     u8 color[4];
 };
 
-static_assert(sizeof(CollisionVertex) == 16, "matches zd/debug/collision.metal");
+static_assert(sizeof(CollisionVertex) == 16, "matches zd/debug/collision.hlsl");
 
 // The triangles of every dynamic body's shapes in the world (static level geometry comes from COB, not from here)
 std::vector<CollisionVertex> dynamicCollisionVertices(const LyN::MotionLibrary::World& world);

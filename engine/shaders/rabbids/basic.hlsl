@@ -13,6 +13,7 @@
 #include "include/OpGeom.hlsli"
 #include "include/ReadGBuffer.hlsli"
 #include "include/forwardLighting.hlsli"
+#include "rabbids/basic.hlsli"
 #include "rabbids/smog.hlsli"
 #include "postprocess/hdr.hlsli"
 #include "lighting/precompLighting.hlsli"
@@ -35,40 +36,6 @@ TextureCube<float4> env0Tex : SHADER_TEXTURE(8);
 TextureCube<float4> env1Tex : SHADER_TEXTURE(9);
 Texture2D<float4> smogBufferTex : SHADER_TEXTURE(12);  // samp_SmogBuffer
 SamplerState samp : SHADER_SAMPLER(0);
-
-// GM_vs_Output. The CrackDirt decals and the ZD_PICK pass draw through GM_vs_Main too, with pixel stages that are still
-// Metal: the members are matched by name.
-struct GBufferVertexOut {
-    float4 position : SV_Position;
-    float3 worldPos : TEXCOORD0;
-    float3 normal : TEXCOORD1;
-    float3 tangent : TEXCOORD2;
-    float3 binormal : TEXCOORD3;
-    float2 uv0 : TEXCOORD4;
-    float2 uv1 : TEXCOORD5;
-    float4 color : TEXCOORD6;  // vertex colour 0, raw
-    float fade : TEXCOORD7;    // crackDirt.fx z fade, before saturate
-};
-
-// convertNormalMap (system.fxh): the tangent-space normal a map texel holds (mode 1 RGB, 2 BC5: USE_NORMALMAP_BC5).
-float3 convertNormalMap(float4 texel, uint mode) {
-    float3 m;
-    if (mode == 2) {  // USE_NORMALMAP_BC5
-        m.xy = texel.xy * 2.0 - 1.0;
-        m.z = sqrt(max(1.0 + dot(m.xy, -m.xy), 0.0));
-    } else {
-        m = texel.xyz * 2.0 - 1.0;
-    }
-    return m;
-}
-
-// convertNormalMap then GetWorldSpaceNormal (basic.fx).
-float3 mappedNormal(GBufferVertexOut input) {
-    float3 n = normalize(input.normal);
-    if (draw.features.w == 0) return n;
-    const float3 m = convertNormalMap(normalMapTex.Sample(samp, input.uv0), draw.features.w);
-    return normalize(m.x * normalize(input.tangent) + m.y * normalize(input.binormal) + m.z * n);
-}
 
 // VS_ComputeVertexColor: colour 0 * 2 with USE_RLI1, otherwise 1; then the instance colour.
 float4 vertexColor(float4 vertexColor0) {
@@ -157,7 +124,7 @@ float3 basicPrecomp(float2 uv0, float2 uv1, float3 n, float ao, float3 selfIllum
 // specular.
 GBufferOut writeGBuffer(GBufferVertexOut input, float4 albedo) {
     if (input.worldPos.z > frame.debug.x) discard;
-    float3 n = mappedNormal(input);
+    float3 n = mappedNormal(input, normalMapTex, samp);
     float4 params = draw.params.z > 0.0 ? uv1ParamsTex.Sample(samp, input.uv0) : float4(0.0, 0.0, 0.0, 1.0);
     // PS_ComputeAlbedo: albedo * lerp(1, vertex colour, UV1ParamsMap.a)
     albedo *= lerp(float4(1.0, 1.0, 1.0, 1.0), vertexColor(input.color), params.a);

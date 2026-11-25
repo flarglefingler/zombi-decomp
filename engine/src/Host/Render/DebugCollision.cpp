@@ -2,7 +2,7 @@
 // dynamic body's shapes (boxes, convex hulls, triangle meshes, spheres and capsules), already in world space, coloured
 // by what the body is (yellow dynamic, blue keyframed, grey disabled or not collidable). The static level geometry is
 // drawn from COB instead, so a static body is left out. It is ours (the game has no such view); the vertices go to
-// zd/debug/collision.metal through Render/Metal/Debug.mm.
+// zd/debug/collision.hlsl through Render/Metal/Debug.mm.
 #include "Render/DebugCollision.h"
 
 #include <cmath>

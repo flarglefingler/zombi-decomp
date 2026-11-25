@@ -210,7 +210,7 @@ struct GpuMesh {
     id<MTLBuffer> blend;  // a skinned mesh's k3d::BlendVertex stream (visual_items.mm), nil otherwise
 };
 
-// shaders/material/skyMat.metal SkyUniforms
+// shaders/material/skyMat.hlsl SkyUniforms
 struct SkyUniforms {
     f32 c[kSkyConstRegisters][4];
     u32 flags[4];

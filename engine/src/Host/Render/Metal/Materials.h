@@ -12,7 +12,7 @@
 //   ForwardLights          the forward lights a SplashRabbids draw gets
 //
 // SfxUniforms must match shaders/rabbids/SfxMat.metal byte for byte; the Sfx, Refr and Proj bits are the shaders'
-// feature defines (rabbids/SfxMat.metal, postprocess/refraction_3DPass.hlsl, material/ProjectorMaterial.metal).
+// feature defines (rabbids/SfxMat.metal, postprocess/refraction_3DPass.hlsl, material/ProjectorMaterial.hlsl).
 // Used by Resources.mm (builds them), Forward.mm, Renderer.mm and the passes that draw a layer.
 
 #import <Metal/Metal.h>
@@ -175,7 +175,7 @@ struct PostProcessMaskMaterial {
     LyN::K3D::MaterialLayer::PostProcessMask classData;
 };
 
-// shaders/material/ProjectorMaterial.metal feature bits (the ProjectorMaterial.fx defines).
+// shaders/material/ProjectorMaterial.hlsl feature bits (the ProjectorMaterial.fx defines).
 namespace Proj {
 constexpr u32 kDistFade = 1u << 0;
 constexpr u32 kAngularFade = 1u << 1;
@@ -277,10 +277,10 @@ struct GpuMaterial {
     // K3D_material_PostProcessMask (the same file's tech_RenderMask): drawn into the post chain's mask texture only
     std::shared_ptr<PostProcessMaskMaterial> postProcessMask;
 
-    // K3D_material_Projector (material/ProjectorMaterial.metal): a run-time item's projections, forward
+    // K3D_material_Projector (material/ProjectorMaterial.hlsl): a run-time item's projections, forward
     std::shared_ptr<ProjectorMaterial> projector;
 
-    // SmogRabbids (rabbids/smog.metal): drawn into the smog buffer
+    // SmogRabbids (rabbids/smog.hlsl): drawn into the smog buffer
     bool smog = false;
     u32 smogMode = 0;
     f32 smogNoise[3] = {};  // scale, speed, intensity (+0x80, +0x78, +0x7C)

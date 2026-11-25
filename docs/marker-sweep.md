@@ -187,7 +187,7 @@ Each cluster merges rows that name the same piece; `OT-` numbers are in `docs/op
 #### A-13. Lighting shaders and lights: RNM lightmaps, forward smog, fog stencil, instance colour, light multiplier timing
 
 - **Rows:** OT-0077, OT-0078, OT-0089, OT-0102, OT-0104, OT-0127, OT-0130, OT-0132, OT-0133, OT-0166 (S 6, M 3, L 1; OT-0131 closed 2026-11-14)
-- **Where:** Host/Render/Metal (basic.hlsl, SfxMat.metal, GPUSprite.metal, lights.mm, lightShaft.hlsl, crackDirt.metal), shaders/rabbids, lyn/k3d/light*
+- **Where:** Host/Render/Metal (basic.hlsl, SfxMat.metal, GPUSprite.metal, lights.mm, lightShaft.hlsl, crackDirt.hlsl), shaders/rabbids, lyn/k3d/light*
 - **Visible or audible?** visible and reached by shipped data: ~~75 RNM entries (129 RNM maps, `USE_RNM`) are drawn as a plain lightmap (OT-0132)~~ **done 2026-11-14**; transparent forward draws behind a smog volume read no smog (OT-0131, closed 2026-11-14: it showed in the Brick Lane freezer, where the cold room's smoke particles are forward layers inside the volume, and by 13 pixels at the gas station; the Bucks-out volume (z -64.5, in the Front Gates cases' logs) changes none of the renders); the wound projector has no sun (OT-0089); CrackDirt write masks (OT-0133).
 - **Start from:** ~~OT-0132: lighting.md:469, `Textures.cpp` (the old `lightmap` source) already parses `rnmKeys[3]`, the PC cache blob of `precompLighting` `USE_RNM` (sampler +0x1438, stages 9-11)~~ done (OT-1216 retail check, OT-1217 the samplers' byte 5); OT-0131 (done): `ComputeForwardFogAndSmog` in `smog.fxh`, `0x4C96C0`; fog quad 0x4C3550 (stencil bit); light multiplier queue 0x4B1CC0.
 

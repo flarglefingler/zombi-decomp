@@ -27,7 +27,7 @@ struct OverlayVertex {
     u8 color[4];
 };
 
-static_assert(sizeof(OverlayVertex) == 16, "matches CollisionVertex in zd/debug/collision.metal");
+static_assert(sizeof(OverlayVertex) == 16, "matches CollisionVertex in zd/debug/collision.hlsl");
 
 // The navmesh overlay's vertex: the same layout as the collision overlay's, a type of its own as it was a local one
 // (the compiler's code is the same for both).
@@ -36,9 +36,9 @@ struct NavMeshVertex {
     u8 color[4];
 };
 
-static_assert(sizeof(NavMeshVertex) == 16, "matches CollisionVertex in zd/debug/collision.metal");
+static_assert(sizeof(NavMeshVertex) == 16, "matches CollisionVertex in zd/debug/collision.hlsl");
 
-// The overlay shader's constants (zd/debug/collision.metal): the matrix, then tint[0] the fill's alpha and
+// The overlay shader's constants (zd/debug/collision.hlsl): the matrix, then tint[0] the fill's alpha and
 // tint[1] the wireframe's.
 struct OverlayUniforms {
     f32 modelViewProj[16];
@@ -396,7 +396,7 @@ bool Renderer::Impl::ensureCollision() {
     return ready();
 }
 
-// The overlays' pipeline (zd/debug/collision.metal): a tinted fill or a wireframe, blended over
+// The overlays' pipeline (zd/debug/collision.hlsl): a tinted fill or a wireframe, blended over
 // the frame, with or without the scene's depth.
 bool Renderer::Impl::makeCollisionPipeline() {
     if (collisionPipeline) return true;
