@@ -641,6 +641,10 @@ TEXTS=(
   # rule for the windowed game, ZD_LOG's per-module levels, the file sink (stamp, rotation, the fatal box's and a failed
   # assert's text), each run of the switches in a child process; every file is in a temporary folder
   "log_sinks|zd_dump --check-log-sinks"
+  # the render thread's primitives (Gear/Thread/: Event, RecursiveMutex, Thread) and its hand-over protocol on them
+  # (docs/after-finishing/render-thread.md 1.2 to 1.6): two threads pass 10,000 frames through a Start and a Finish event
+  # under the device mutex, in order, with no lost wake-up and no deadlock at the stop
+  "thread_handover|zd_dump --check-thread"
   # the windowed game's boot failures: the exe's "Startup error" box (0x45BED0), then exit status 1 (ours; the exe runs on)
   "startup_error|check_startup_error.py"
   # the exe's launch options (Host/App/ExeOptions.h): 0x5FEA10's parser over the options of docs/formats/engine_options.md,
