@@ -72,7 +72,7 @@ void Prefetch::setAddTree(u32 groupKey, std::vector<u32>& visited) {
             setAddTree(entry.key, visited);
         }
     } catch (const std::exception& error) {
-        Gear::logCoded("WORld", Gear::Severity::Warning, 9008, "prefetch: world group $k%08X (%s): %s", groupKey,
+        Gear::logCoded("WORld", Gear::Severity::Warning, 9009, "prefetch: world group $k%08X (%s): %s", groupKey,
                        library_.nameOf(groupKey).c_str(), error.what());
     }
 }
