@@ -145,7 +145,7 @@ LyN::Objects::GameObject* Objects::levelObject(u32 key, bool model) {
         if (object->key() == key && !object->destroyed) return object;
 
     // An object the world loaded from that file itself (a kit's: Triggers.obj, the managers), not a copy
-    // A destroyed ActivatorEvent can run its stop triggers while flush() is
+    // A destroyed ActivatorEvent can run its stop triggers while deletedErase() is
     // erasing objects. std::remove_if moves unique_ptrs before their final
     // destructors run, so this search can see a moved-from (null) slot.
     for (const auto& object : objects_)

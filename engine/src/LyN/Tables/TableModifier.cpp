@@ -361,7 +361,7 @@ void Modifier::teardown() {
         if (!link.object) continue;
 
         if (!(link.type & Link::kNotShapeBit)) {
-            link.object->world().destroy(*link.object);
+            link.object->world().unload(*link.object);
         } else if (link.object->tableLink && link.object->tableLink->table == this) {
             link.object->tableLink.reset();
         }

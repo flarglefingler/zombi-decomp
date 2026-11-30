@@ -342,7 +342,7 @@ PlayerSession::~PlayerSession() {
     // stop triggers (0x1014E330); their target is commonly a kit object.
     if (!levelWorlds_.empty()) {
         objects_.worldsDrop(std::unordered_set<u32>(levelWorlds_.begin(), levelWorlds_.end()));
-        objects_.flush();
+        objects_.deleteDestroyed();
     }
 
     objects_.clear();
@@ -542,8 +542,10 @@ void PlayerSession::frameRun(f32 dt, const LyN::Input::Input& input) {
         }
     }
 
-    // The world's frame's end (0x603290): the deferred pauses, the reinit (WOR_Reinit); [I] the
-    // loader's commit done
+    // The world's frame's tail (0x603290), after the draw's wait: the deletion queue (0x6014C0: an object destroyed
+    // in a frame is deleted at the end of the next one), then the deferred pauses and the reinit (WOR_Reinit);
+    // [I] the loader's commit done
+    objects_.deletionRun();
     objects_.worldFrameEnd();
     loading_.frameEnd();
 }

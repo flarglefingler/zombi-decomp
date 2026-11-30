@@ -164,7 +164,8 @@ The Common worlds' AI minimap meshes (`LD_AI_MiniMap*`, up to 256 × 108 m) cove
 | `+0x3C` | `mau16_Secto[8]`: the sectors it's in, computed at load ([Sectors](#sectors)); the count is at `+0x4C` |
 | `+0x4D`..`+0x50` | dynamic state, secto mask, secto exception count, `m_ListFlagInit`. `0x63F550` copies the dynamic state (1–4, else 0) into the visual instance's `+0x70`: 3 or more makes the object take SH from the probe cloud ([lighting.md](lighting.md)). The secto mask picks which sector levels an object is looked up in (`0x63E1E0`); 0 leaves it in sector 0 unless an exception adds a sector (`VFX_Swamp_Water`: drawn from everywhere, and always active on the update side, `0x602FE0`) |
 | `+0x64` | bounding volume (its components', [Sectors](#sectors)) |
-| `+0x54` | owning world |
+| `+0x54` | owning world (the deletion queue's walk clears it, `0x633BA0`) |
+| `+0x90` | the deletion countdown (u16): the visits of the world's deletion queue `0x6014C0` an object destroyed by `0x632A60` waits out (at least 1); at 0 and with every modifier agreeing (vt+`0xC`, always 1) it is deleted (T27) |
 | `+0x70` | secto exception table |
 | `+0x74` | transform block (0x90 bytes, or 0x120 with the initial copy) |
 

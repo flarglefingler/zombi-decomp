@@ -783,6 +783,7 @@ function,Host::Tools,,expect,engine/src/Host/Tools/Dump/DisplayStartCheck.cpp,,,
 function,Host::Tools,,profileCase,engine/src/Host/Tools/Dump/DisplayStartCheck.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
 function,Host::Tools,,windowCase,engine/src/Host/Tools/Dump/DisplayStartCheck.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
 function,Host::Tools,,displayStartCheck,engine/src/Host/Tools/Dump/DisplayStartCheck.h,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
+function,Host::Tools,,checkTextLines,engine/src/Host/Tools/Dump/Dump.cpp,,,invented,zd_dump --check-text-lines,"added: M035, the exe's point-triangle distance (0x407B00, 0x406DC0) and the .oli layout (docs/deviations.md T36)",applied
 function,Host::Tools,,changes,engine/src/Host/Tools/Dump/ExeOptionsCheck.cpp,,,invented,,added: wave 8c (docs/after-finishing/wave8-logging-parity.md 3.3),applied
 function,Host::Tools,,expectParsed,engine/src/Host/Tools/Dump/ExeOptionsCheck.cpp,,,invented,,added: wave 8c (docs/after-finishing/wave8-logging-parity.md 3.3),applied
 function,Host::Tools,,aliasesWith,engine/src/Host/Tools/Dump/ExeOptionsCheck.cpp,,,invented,,added: wave 8c (docs/after-finishing/wave8-logging-parity.md 3.3),applied
@@ -967,6 +968,8 @@ function,LyN::Particles,,blendColor,engine/src/LyN/Particles/ParticleSpawn.cpp,,
 function,LyN::Particles,,boxPoint,engine/src/LyN/Particles/ParticleSpawn.cpp,,,invented,,added: marker-sweep M010 to M012 (the particle spawn's shared sources and prewarm),applied
 function,LyN::Particles,,shapePoint,engine/src/LyN/Particles/ParticleSpawn.cpp,,,invented,,added: marker-sweep M010 to M012 (the particle spawn's shared sources and prewarm),applied
 function,LyN::Particles,,axesFromMatrix,engine/src/LyN/Particles/ParticleSystem.cpp,,,invented,,"added: wave 5.3c readability rewrite: file-local constants, steps and renamed names of Visual, Skin, VisualModifier, GeometricRay, View, CameraModifier, RenderParamsModifier, ParticleModifier, ParticleDefinitions, ParticleVolume, ParticleSystem, ParticleSimulation, ParticleGeometry",applied
+function,LyN::Pilot,,collapsedTriangleDistanceSq,engine/src/LyN/Pilot/Geometry.cpp,,,invented,0x40811B,"added: M035, the exe's point-triangle distance (0x407B00, 0x406DC0) and the .oli layout (docs/deviations.md T36)",applied
+function,LyN::Pilot,,segmentDistanceSqParameter,engine/src/LyN/Pilot/Geometry.h,,,invented,0x406DC0,"added: M035, the exe's point-triangle distance (0x407B00, 0x406DC0) and the .oli layout (docs/deviations.md T36)",applied
 function,LyN::Pilot,,funnelSide,engine/src/LyN/Pilot/Pathfinder.cpp,,,invented,,"added: wave 5.7a readability rewrite: a literal, a step or a type gets a name",applied
 function,LyN::Pilot,bits,,engine/src/LyN/Pilot/EdgeLinkGeometry.cpp,,,invented,renamed or folded by the rewrite,"removed: wave 5.7a merge: the geometry part's copy of kEps and bits was identical to the builder's, kept once in EdgeLinkBuilder",applied
 function,LyN::Pilot,side,,engine/src/LyN/Pilot/Pathfinder.cpp,,,invented,renamed or folded by the rewrite,"removed: wave 5.7a readability rewrite: a literal, a step or a type gets a name",applied
@@ -1647,6 +1650,7 @@ method,LyN::Resource::Movie,stage,,engine/src/LyN/FIRe/Movie.h,,,invented,rename
 method,LyN::Resource::Movie,tag249,,engine/src/LyN/FIRe/Movie.h,,,invented,renamed or folded by the rewrite,"removed: wave 5.4a merge: parts folded into one file, a header's scope read from its own namespace, one helper renamed",applied
 method,LyN::Resource::Movie,tagCount,,engine/src/LyN/FIRe/Movie.h,,,invented,renamed or folded by the rewrite,"removed: wave 5.4a merge: parts folded into one file, a header's scope read from its own namespace, one helper renamed",applied
 method,LyN::Resource::Movie,version,,engine/src/LyN/FIRe/Movie.h,,,invented,renamed or folded by the rewrite,"removed: wave 5.4a merge: parts folded into one file, a header's scope read from its own namespace, one helper renamed",applied
+method,LyN::Resource::Resource,,stream,engine/src/LyN/Resource/ResourceContainer.h,,,invented,the stream a serializer reads,"added: M035, the exe's point-triangle distance (0x407B00, 0x406DC0) and the .oli layout (docs/deviations.md T36)",applied
 method,LyN::Sound,,ringAdvance,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
 method,LyN::Sound,,ringBehind,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
 method,LyN::Sound,,roomSettings,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
@@ -1671,6 +1675,11 @@ method,LyN::World,,reinitRetainedObject,engine/src/LyN/World/ObjectsModifiers.cp
 method,LyN::World::Loading,,setPrefetch,engine/src/LyN/World/WorldGroup.h,,,invented,,"added: M033, the loader's prefetch of the later slots (0x613C00, docs/gameplay/flow/streaming.md 3.1)",applied
 method,LyN::World::Loading,,prefetchStep,engine/src/LyN/World/WorldGroup.h,,,invented,,"added: M033, the loader's prefetch of the later slots (0x613C00, docs/gameplay/flow/streaming.md 3.1)",applied
 method,LyN::World::Objects,,sectors,engine/src/LyN/World/Objects.h,,,invented,,"added: the sector item arrays (0x4A1CC0, 0x4A3310): the exe's collection order of equal sort keys, docs/formats/render_order.md 7 (1)",applied
+method,LyN::World::Objects,,deletionRun,engine/src/LyN/World/Objects.h,,,invented,0x6014C0,"added: M007, the exe's deletion queue (0x6014C0, 0x632A60, 0x6311A0; docs/deviations.md T27)",applied
+method,LyN::World::Objects,,deleteDestroyed,engine/src/LyN/World/Objects.h,,,invented,0x601BC0 / 0x6311A0,"added: M007, the exe's deletion queue (0x6014C0, 0x632A60, 0x6311A0; docs/deviations.md T27)",applied
+method,LyN::World::Objects,,deleteObject,engine/src/LyN/World/Objects.h,,,invented,0x6311A0,"added: M007, the exe's deletion queue (0x6014C0, 0x632A60, 0x6311A0; docs/deviations.md T27)",applied
+method,LyN::World::Objects,,deletedErase,engine/src/LyN/World/Objects.h,,,invented,0x632690 / 0x6101F0,"added: M007, the exe's deletion queue (0x6014C0, 0x632A60, 0x6311A0; docs/deviations.md T27)",applied
+method,LyN::World::Objects,,unload,engine/src/LyN/World/Objects.h,,,invented,0x6311A0 direct,"added: M007, the exe's deletion queue (0x6014C0, 0x632A60, 0x6311A0; docs/deviations.md T27)",applied
 method,LyN::World::Prefetch,,stateLoaded,engine/src/LyN/World/Prefetch.h,,,invented,,"added: M033, the loader's prefetch of the later slots (0x613C00, docs/gameplay/flow/streaming.md 3.1)",applied
 method,LyN::World::Prefetch,,requestMade,engine/src/LyN/World/Prefetch.h,,,invented,,"added: M033, the loader's prefetch of the later slots (0x613C00, docs/gameplay/flow/streaming.md 3.1)",applied
 method,LyN::World::Prefetch,,idleStep,engine/src/LyN/World/Prefetch.h,,,invented,,"added: M033, the loader's prefetch of the later slots (0x613C00, docs/gameplay/flow/streaming.md 3.1)",applied
@@ -2898,6 +2907,7 @@ member,LyN::MotionLibrary::RigidBody,,inverseMass_,engine/src/LyN/MotionLibrary/
 member,LyN::MotionLibrary::RigidBody,com_,,engine/src/LyN/MotionLibrary/RigidBody.h,,,invented,renamed or folded by the rewrite,"removed: wave 5.1a readability rewrite: file-local constants, steps and renamed names of Body, Math, RigidBody, MotWorld, Polytope, PolytopeContacts, CollideTriangle, CollideBox, Broadphase",applied
 member,LyN::Navigation::PathImplementation,,pointIndex_,engine/src/LyN/Navigation/Path.h,,,invented,,"added: wave 5.7a readability rewrite: a literal, a step or a type gets a name",applied
 member,LyN::Navigation::PathImplementation,it_,,engine/src/LyN/Navigation/Path.h,,,invented,renamed or folded by the rewrite,"removed: wave 5.7a readability rewrite: a literal, a step or a type gets a name",applied
+member,LyN::Objects::GameObject,,destroyCountdown,engine/src/LyN/Objects/GameObject.h,,,invented,plain-struct: object +0x90,"added: M007, the exe's deletion queue (0x6014C0, 0x632A60, 0x6311A0; docs/deviations.md T27)",applied
 member,LyN::Objects::Modifier,,fileKey_,engine/src/LyN/Objects/ObjectModifier.h,,,invented,,"added: wave 5.6a readability rewrite: a literal, a step or a type gets a name",applied
 member,LyN::Objects::Modifier,,objectKey_,engine/src/LyN/Objects/ObjectModifier.h,,,invented,,"added: wave 5.6a readability rewrite: a literal, a step or a type gets a name",applied
 member,LyN::Particles::Emitter,,prewarmElapsed,engine/src/LyN/Particles/ParticleSystem.h,,,invented,plain-struct,added: marker-sweep M010 to M012 (the particle spawn's shared sources and prewarm),applied
@@ -2922,6 +2932,7 @@ member,LyN::Sound::System,,groupState_,engine/src/LyN/Sound/SLib/System/SLibSyst
 member,LyN::Sound::System,,micVelocity_,engine/src/LyN/Sound/SLib/System/SLibSystem.h,,,invented,,"added: wave 5.5b readability rewrite: a literal, a step or a type gets a name",applied
 member,LyN::Sound::System,,probes_,engine/src/LyN/Sound/SLib/System/SLibSystem.h,,,invented,,"added: wave 5.5b readability rewrite: a literal, a step or a type gets a name",applied
 member,LyN::Texts::DialogSdk,,textLanguage_,engine/src/LyN/Texts/DialogSDK.h,,,invented,,"added: wave 5.6c readability rewrite: a literal, a step or a type gets a name",applied
+member,LyN::World::Objects,,destroyQueue_,engine/src/LyN/World/Objects.h,,,invented,world +0x418C,"added: M007, the exe's deletion queue (0x6014C0, 0x632A60, 0x6311A0; docs/deviations.md T27)",applied
 member,PlayerManager::NameEntry,,usedInData,engine/src/Rabbids/Player/PlayerManager/PlayerManager.h,,m_HasBeenUsed,invented,plain-struct,"added: deviations.md 19: the data's flag, kept for a new game",applied
 member,Rabbids::AI_Paffable,,banking_,engine/src/Rabbids/Gameplay/Hazards/Paffable.h,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 member,Rabbids::AI_Paffable,,initialBanking_,engine/src/Rabbids/Gameplay/Hazards/Paffable.h,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
@@ -9271,6 +9282,8 @@ constant,LyN::Pilot,,kProjectionEps,engine/src/LyN/Pilot/EdgeLinkBuilder.cpp,,,i
 constant,LyN::Pilot,,kSegmentTolerance,engine/src/LyN/Pilot/EdgeLinkBuilder.cpp,,,invented,,"added: wave 5.7a readability rewrite: a literal, a step or a type gets a name",applied
 constant,LyN::Pilot,,kWellInside,engine/src/LyN/Pilot/EdgeLinkBuilder.cpp,,,invented,,"added: wave 5.7a readability rewrite: a literal, a step or a type gets a name",applied
 constant,LyN::Pilot,,kDegenerateTriangle,engine/src/LyN/Pilot/Geometry.cpp,,,invented,,"added: wave 5.7a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Pilot,,kDegenerateFar,engine/src/LyN/Pilot/Geometry.cpp,,,invented,0xD2510C,"added: M035, the exe's point-triangle distance (0x407B00, 0x406DC0) and the .oli layout (docs/deviations.md T36)",applied
+constant,LyN::Pilot,,kNearlyOne,engine/src/LyN/Pilot/Geometry.cpp,,,invented,0xD250BC,"added: M035, the exe's point-triangle distance (0x407B00, 0x406DC0) and the .oli layout (docs/deviations.md T36)",applied
 constant,LyN::Pilot,,kBitsPerByte,engine/src/LyN/Pilot/NavLinks.cpp,,,invented,,"added: wave 5.7a readability rewrite: a literal, a step or a type gets a name",applied
 constant,LyN::Pilot,,kCrcPolynomial,engine/src/LyN/Pilot/NavLinks.cpp,,,invented,,"added: wave 5.7a readability rewrite: a literal, a step or a type gets a name",applied
 constant,LyN::Pilot,,kCrcSeed,engine/src/LyN/Pilot/NavLinks.cpp,,,invented,,"added: wave 5.7a readability rewrite: a literal, a step or a type gets a name",applied
@@ -10509,6 +10522,8 @@ constant,LyN::Texts,,kSupplementaryBase,engine/src/LyN/Texts/DialogSDK.cpp,,,inv
 constant,LyN::Texts,,kTextFileReferenceFlags,engine/src/LyN/Texts/DialogSDK.cpp,,,invented,,"added: wave 5.6c readability rewrite: a literal, a step or a type gets a name",applied
 constant,LyN::Texts,,kTextFileVersion,engine/src/LyN/Texts/DialogSDK.cpp,,,invented,,"added: wave 5.6c readability rewrite: a literal, a step or a type gets a name",applied
 constant,LyN::Texts,,kTwoByteEnd,engine/src/LyN/Texts/DialogSDK.cpp,,,invented,,"added: wave 5.6c readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::Texts,,kLineLanguageCount,engine/src/LyN/Texts/DialogSDK.cpp,,,invented,32 languages in every shipped .oli,"added: M035, the exe's point-triangle distance (0x407B00, 0x406DC0) and the .oli layout (docs/deviations.md T36)",applied
+constant,LyN::Texts,,kLineHeaderBytesV1,engine/src/LyN/Texts/DialogSDK.cpp,,,invented,.oli version 1,"added: M035, the exe's point-triangle distance (0x407B00, 0x406DC0) and the .oli layout (docs/deviations.md T36)",applied
 constant,LyN::Texts::TextFile::Entry,,kLineCount,engine/src/LyN/Texts/DialogSDK.h,,,invented,,"added: wave 5.6c readability rewrite: a literal, a step or a type gets a name",applied
 constant,LyN::Time,,kScriptWordGet,engine/src/LyN/Time/Time.cpp,,,invented,,"added: wave 5.8b readability rewrite: a literal, a step or a type gets a name",applied
 constant,LyN::Time,,kScriptWordGetDeltaTime,engine/src/LyN/Time/Time.cpp,,,invented,,"added: wave 5.8b readability rewrite: a literal, a step or a type gets a name",applied
@@ -10542,6 +10557,7 @@ constant,LyN::World,,kItemDynamicStateLast,engine/src/LyN/World/ObjectsPass.cpp,
 constant,LyN::World,,kSoundEventDestroyed,engine/src/LyN/World/ObjectsPass.cpp,,,invented,,"added: wave 5.6a readability rewrite: a literal, a step or a type gets a name",applied
 constant,LyN::World,,kSoundEventSectorActive,engine/src/LyN/World/ObjectsPass.cpp,,,invented,,"added: wave 5.6a readability rewrite: a literal, a step or a type gets a name",applied
 constant,LyN::World,,kSoundEventSectorInactive,engine/src/LyN/World/ObjectsPass.cpp,,,invented,,"added: wave 5.6a readability rewrite: a literal, a step or a type gets a name",applied
+constant,LyN::World,,kDeletedCountdown,engine/src/LyN/World/ObjectsPass.cpp,,,invented,,"added: M007, the exe's deletion queue (0x6014C0, 0x632A60, 0x6311A0; docs/deviations.md T27)",applied
 constant,LyN::World,,kFlagsPauseInitClear,engine/src/LyN/World/ObjectsRegistry.cpp,,,invented,,"added: wave 5.6a readability rewrite: a literal, a step or a type gets a name",applied
 constant,LyN::World,,kListBitCount,engine/src/LyN/World/ObjectsRegistry.cpp,,,invented,,"added: wave 5.6a readability rewrite: a literal, a step or a type gets a name",applied
 constant,LyN::World,,kScrWordSearchLimit,engine/src/LyN/World/ObjectsRegistry.cpp,,,invented,,"added: wave 5.6a readability rewrite: a literal, a step or a type gets a name",applied
