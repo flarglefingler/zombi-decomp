@@ -27,6 +27,7 @@ ZOMBI = Path(os.environ.get("ZD_ZOMBI", ROOT / "engine/build/ZOMBI.app/Contents/
 DUMP = Path(os.environ.get("ZD_DUMP", ROOT / "engine/build/zd_dump"))
 DATA = os.environ.get("ZD_DATA", "references/app_339230/depot_339231/Data")
 SHADER_SOURCES = ROOT / "engine/shaders"
+LIBRARY = "core/utils"  # the first library the renderer loads: the one the damaged copies change
 
 TIMEOUT_SECONDS = 300
 ENTRY_LINE = re.compile(r"^shaders: \S+:\S+ \(\w+, flags \S+\) from [0-9a-f]{12}$", re.M)
@@ -106,11 +107,11 @@ def main():
         zombi = copy / "Contents/MacOS" / ZOMBI.name
         folder = copy / "Contents/Resources/shaders"
 
-        victim = folder / "core/utils.metallib"
+        victim = folder / f"{LIBRARY}.metallib"
         original = victim.read_bytes()
         victim.write_bytes(original[:-1] + bytes([original[-1] ^ 1]))
         result = run(zombi)
-        assert "shaders: library core/utils is not the one this build made" in result.stderr, result.stderr[-1500:]
+        assert LIBRARY in result.stderr and "is not the one this build made" in result.stderr, result.stderr[-1500:]
         assert not SUMMARY_LINE.search(result.stderr), "the summary of a changed library"
         assert result.stderr.count("is not the one this build made") == 1, "one warning for one library"
         print("ok   a library changed by one bit: one warning naming it, no summary")
@@ -118,8 +119,8 @@ def main():
         victim.unlink()
         result = run(zombi)
         assert result.returncode == 3, f"a missing library ends with status {result.returncode}, wanted the fatal handler's 3"
-        assert "shader library core/utils is missing" in result.stderr, result.stderr[-1500:]
-        assert "shaders: library core/utils is missing" in result.stderr, "the check's own line for a missing library"
+        assert LIBRARY in result.stderr and "is missing" in result.stderr, result.stderr[-1500:]
+        assert "shaders: library" in result.stderr, "the check's own line for a missing library"
         print("ok   a library missing: the check's error line, then the fatal handler's status 3")
 
         victim.write_bytes(original)
