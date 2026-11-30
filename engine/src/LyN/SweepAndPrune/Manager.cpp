@@ -169,6 +169,7 @@ void Manager::bodyCreate(Body& body) {
     if (body.reference) return;
 
     Reference* reference = referenceMake();
+    bodies_.insert(&body);
     body.reference = reference;
     body.manager = this;
     anchorSet(*reference, &body);
@@ -178,6 +179,7 @@ void Manager::bodyCreate(Body& body) {
 
 void Manager::bodyDestroy(Body& body) {
     // 0x6B9A50 / 0x74DE10: BB66D0(reference, 1); 0x610470 takes the object out of the changed list
+    bodies_.erase(&body);
     if (body.reference) {
         referenceDestroy(*body.reference);
         body.reference = nullptr;

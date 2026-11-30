@@ -3,6 +3,7 @@
 #include <array>
 #include <functional>
 #include <memory>
+#include <unordered_set>
 #include <vector>
 
 #include "SweepAndPrune/Axis.h"
@@ -27,7 +28,7 @@
 
 namespace LyN::SweepAndPrune {
 
-class Manager {
+class Manager : public std::enable_shared_from_this<Manager> {
 public:
     // 0xB7ED10, 0xB7EF30(id 0, three axes, `references * 2` endpoints, not sorted every frame): the exe's has 3600
     // references (default.cfg `SNP_SizeColmapZDM`)
@@ -69,6 +70,10 @@ public:
 
     // 0x60CE30: the body's object moved: the body joins the list the next box update serves, once
     void bodyChanged(Body& body);
+
+    // [I] Whether the manager made a reference for the body and has not freed it (the pointer is only compared): what
+    // an owner that may have outlived its body asks before it calls the manager (the exe's modifier owns its body)
+    bool bodyKnown(const Body* body) const { return bodies_.count(body) != 0; }
 
     // 0x60FF40: the changed bodies' box updates in the order they joined, then the list is empty
     void bodiesUpdate();
@@ -122,6 +127,7 @@ private:
     std::vector<u32> pairBits_;  // +0x24: three bits a pair
     std::vector<Reference*> suspended_;  // +0x00 (the vector's pointer, +0x04 its count)
     std::vector<Reference*> queue_;  // +0x0C (+0x10)
+    std::unordered_set<const Body*> bodies_;              // the bodies that have had a reference made
     std::vector<Body*> changedBodies_;  // the world's +0x4204 (+0x4208): the objects that moved
     u32 endpointCount_ = 0;  // +0x18
     u32 endpointCapacity_ = 0;  // +0x1C

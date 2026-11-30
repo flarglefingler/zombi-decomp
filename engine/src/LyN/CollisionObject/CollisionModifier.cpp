@@ -52,8 +52,15 @@ std::unique_ptr<LyN::Objects::Modifier> Modifier::copy() const {
     return modifierCopy;
 }
 
+std::shared_ptr<LyN::SweepAndPrune::Manager> Modifier::liveManager() const {
+    std::shared_ptr<LyN::SweepAndPrune::Manager> manager = manager_.lock();
+    return manager && manager->bodyKnown(instance_) ? manager : nullptr;
+}
+
 void Modifier::link(Instance* instance) {
     instance_ = instance;
+    manager_.reset();
+    if (instance_ && instance_->manager) manager_ = instance_->manager->weak_from_this();
     if (instance_) {
         instance_->followsObject = true;
         instance_->modifier = handle();
@@ -95,7 +102,7 @@ void Modifier::applyChanged(bool applies, bool flag) {
     if (flag && !(owner()->control & LyN::Objects::GameObject::kControlApplied)) return;
 
     activeUpdate();
-    if (instance_ && instance_->manager) instance_->manager->bodyApply(*instance_, applies);
+    if (auto manager = liveManager()) manager->bodyApply(*instance_, applies);
 }
 
 void Modifier::release() {
@@ -103,16 +110,18 @@ void Modifier::release() {
     // cleared) and the buffers (0x6B9BC0); the object's deletion (0x6311A0) runs it, so the linked
     // instance leaves the DYN's pairs from then on
     released_ = true;
-    if (!instance_) return;
+    const auto manager = liveManager();
+    if (!instance_ || !manager) return;
 
     instance_->active = false;
-    if (instance_->manager) instance_->manager->bodyDestroy(*instance_);
+    manager->bodyDestroy(*instance_);
     instance_->objectMatrix = nullptr;  // its object is going: the instance keeps the matrix it was left with
 }
 
 void Modifier::matrixSet() {
     // 0x6316D0 -> 0x60CE30: the object moved: its box update waits in the world's list for the next DYN query
-    if (instance_ && instance_->manager && !released_) instance_->manager->bodyChanged(*instance_);
+    if (released_) return;
+    if (auto manager = liveManager()) manager->bodyChanged(*instance_);
 }
 
 void Modifier::activeUpdate() {

@@ -222,6 +222,12 @@ void transformBox(const LyN::Math::TrMatrix& matrix, Gear::Vec3 lo, Gear::Vec3 h
     }
 }
 
+World::~World() {
+    if (!snp) return;
+
+    for (Instance& instance : instances) snp->bodyDestroy(instance);
+}
+
 void World::query(Gear::Vec3 lo, Gear::Vec3 hi, std::vector<const Instance*>& out) const {
     for (const Instance& instance : instances) {
         if (instance.boxMax.x < lo.x || instance.boxMin.x > hi.x || instance.boxMax.y < lo.y ||

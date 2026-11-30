@@ -156,6 +156,15 @@ struct Instance final : public LyN::SweepAndPrune::Body {
 // sweep-and-prune broadphase, SnP_Manager, whose pairs are a subset of the boxes that overlap).
 class World {
 public:
+    World() = default;
+    World(World&&) = default;
+    World& operator=(World&&) = default;
+    World(const World&) = delete;
+    World& operator=(const World&) = delete;
+
+    // The instances' references leave the manager before the instances go (a DYN may keep the manager alive)
+    ~World();
+
     std::vector<Instance> instances;
 
     // The sweep-and-prune manager the instances' references (and the DYNs') live in: the exe has one, sized by

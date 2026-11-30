@@ -17,6 +17,10 @@
 // game-materials list parser: GameMaterialList, parseGameMaterialList, findMaterial).
 // Docs: docs/formats/physics.md (COB, Moving COBs; GMAT 1.4 and A.1.8), docs/gpe/doors.md 8.
 
+namespace LyN::SweepAndPrune {
+class Manager;
+}
+
 namespace LyN::CollisionObject {
 
 struct Instance;
@@ -69,7 +73,13 @@ public:
 
 private:
     void activeUpdate();
+
+    // The instance's manager while the instance is still in it: the modifier may outlive the world that held the
+    // instance (the instance_ pointer is then only compared)
+    std::shared_ptr<LyN::SweepAndPrune::Manager> liveManager() const;
+
     Instance* instance_ = nullptr;
+    std::weak_ptr<LyN::SweepAndPrune::Manager> manager_;
     bool released_ = false;  // the reference (+0x2C) freed by the destructor
 };
 
