@@ -1694,6 +1694,8 @@ method,LyN::World::Objects,,deleteDestroyed,engine/src/LyN/World/Objects.h,,,inv
 method,LyN::World::Objects,,deleteObject,engine/src/LyN/World/Objects.h,,,invented,0x6311A0,"added: M007, the exe's deletion queue (0x6014C0, 0x632A60, 0x6311A0; docs/deviations.md T27)",applied
 method,LyN::World::Objects,,deletedErase,engine/src/LyN/World/Objects.h,,,invented,0x632690 / 0x6101F0,"added: M007, the exe's deletion queue (0x6014C0, 0x632A60, 0x6311A0; docs/deviations.md T27)",applied
 method,LyN::World::Objects,,unload,engine/src/LyN/World/Objects.h,,,invented,0x6311A0 direct,"added: M007, the exe's deletion queue (0x6014C0, 0x632A60, 0x6311A0; docs/deviations.md T27)",applied
+method,LyN::World::Objects,,changeHandToAll,engine/src/LyN/World/Objects.h,,,invented,,"added: M030 (2026-11-30): 0x63C690, a change handed at once to every object outside a group",applied
+method,LyN::World::Objects,,loadedObjectsAdd,engine/src/LyN/World/Objects.h,,,invented,,added: M030 (2026-11-30): the loader's table holds both states' objects until the commit,applied
 method,LyN::World::Prefetch,,stateLoaded,engine/src/LyN/World/Prefetch.h,,,invented,,"added: M033, the loader's prefetch of the later slots (0x613C00, docs/gameplay/flow/streaming.md 3.1)",applied
 method,LyN::World::Prefetch,,requestMade,engine/src/LyN/World/Prefetch.h,,,invented,,"added: M033, the loader's prefetch of the later slots (0x613C00, docs/gameplay/flow/streaming.md 3.1)",applied
 method,LyN::World::Prefetch,,idleStep,engine/src/LyN/World/Prefetch.h,,,invented,,"added: M033, the loader's prefetch of the later slots (0x613C00, docs/gameplay/flow/streaming.md 3.1)",applied

@@ -213,6 +213,12 @@ public:
     // found as before.
     void loadedObjectsSet(std::unordered_set<u32> keys) { loaded_ = std::move(keys); }
 
+    // The loader's thread has made the next state's objects before the commit drops the old worlds' (0x60DE30,
+    // 0x610FD0): both are in the table until the commit sets the new state's. Nothing is added to an unknown table
+    void loadedObjectsAdd(const std::unordered_set<u32>& keys) {
+        if (!loaded_.empty()) loaded_.insert(keys.begin(), keys.end());
+    }
+
     // Session groups requested alongside the state (0x1019DB90 -> 0x610F30).
     // Keep them through state-only preloads; replace them when a request supplies its kits.
     void loadedKitObjectsSet(std::unordered_set<u32> keys) { loadedKits_ = std::move(keys); }
@@ -303,6 +309,14 @@ public:
     // objects are made: the AI manager's reset starts the game flow's session, which reaches the kit's
     // managers (docs/gameplay/flow/campaign.md 2)
     void worldModifiersInit();
+
+    // The change a new placement hands the modifiers: bit 0x100 (registered again in the new sectors) with the render
+    // state's 1
+    static constexpr u32 kChangeSectorsMoved = 0x101u;
+
+    // 0x63C690: the change `changes` handed to every object outside a group that isn't a table's shape, at once (the
+    // area commit's 0x101 after the sectors are registered again)
+    void changeHandToAll(u32 changes);
 
     // 0x6CC350: the worlds' own modifier of that class and ID, the worlds from the last one (each
     // world's 0x6A2900); null for none. [I] Only their AI modifiers are loaded (loadWorldModifiers)
