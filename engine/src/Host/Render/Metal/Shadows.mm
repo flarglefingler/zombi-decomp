@@ -105,6 +105,12 @@ constexpr f32 kMinLightBrightness = 1.0f / 255.0f;
 // (-sqrt(1/2))
 constexpr f32 kSunStencilFacingCosine = -0.70710677f;
 
+// 0x4B4BA0: the mini targets are a quarter of the mask's size, each side rounded up to a multiple of 16; the edge pass's
+// pixel shift (VS_SunLR.f4_PixelShift zw) is half a texel
+constexpr f32 kSunMiniScale = 0.25f;
+constexpr u32 kSunMiniRounding = 15;
+constexpr f32 kHalfPixel = 0.5f;
+
 // The caster bias's texel scale: pt bAD (0x4A0330) / 64, squared
 constexpr f32 kCasterBiasTexelDivisor = 64.0f;
 
@@ -983,24 +989,96 @@ void Renderer::Impl::renderSunShadowMap(id<MTLCommandBuffer> commandBuffer, cons
 
 // The screen's sun shadow mask (0x4AFB60 -> 0x4B5550 -> 0x4B4AC0, tech_SunShadow_FilteringMediumDB)
 // into RenderTargetID_DS2LightingShadow (0x4AEF60: the view's size, made while the view has a sun).
-// [I] Drawn at full size everywhere; the original's quarter-size pass refined at its edges
-// (0x4B4BA0) isn't mirrored, nor its format (taken as 8 bits).
+// [I] The mask's format is taken as 8 bits (the view's +0xA5B4, whose writer isn't found).
+//
+// A sun whose flag 0x20000 is clear (every shipped sun) goes through the quarter-size pass of 0x4B4BA0 first:
+// the filter at a quarter of the size ("Sun mini shadow"), tech_SunLR_Edge over it ("Sun mini stencil"), the mask
+// made of the mini shadow (tech_SunLR_Copy, sampled bilinearly) and the full-size filter drawn again over it where the
+// edges are 0.1 or more (tech_SunLR_Stencil's clip, then 0x4B4AC0 under stencil state 0xB). One with the flag takes
+// the full-size filter alone, over the whole screen: [I] the original draws that one through the stencil quad's mark
+// (0x4B0710), which no shipped sun uses.
 void Renderer::Impl::encodeSunShadowMask(id<MTLCommandBuffer> commandBuffer, const FrameUniforms& frameUniforms,
                                          u32 width, u32 height) {
     if (!sun.mask || sun.mask.width != width || sun.mask.height != height) {
         sun.mask = makeTarget(MTLPixelFormatR8Unorm, width, height);
     }
 
+    if (sun.light.flags & LyN::K3D::LightFlags::kSunFullSizeMask) {
+        MTLRenderPassDescriptor* pass = [MTLRenderPassDescriptor renderPassDescriptor];
+        pass.colorAttachments[0].texture = sun.mask;
+        pass.colorAttachments[0].loadAction = MTLLoadActionDontCare;
+        pass.colorAttachments[0].storeAction = MTLStoreActionStore;
+        id<MTLRenderCommandEncoder> encoder = beginPass(commandBuffer, pass, "sun shadow mask");
+        [encoder setRenderPipelineState:sunMaskPass];
+        [encoder setFragmentBytes:&frameUniforms length:sizeof(frameUniforms) atIndex:1];
+        [encoder setFragmentBytes:&sun.shadow length:sizeof(sun.shadow) atIndex:2];
+        [encoder setFragmentTexture:zReadRT atIndex:0];  // GBufferZRead
+        [encoder setFragmentTexture:sun.map atIndex:1];
+        [encoder setFragmentSamplerState:shadowSampler atIndex:0];
+        [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+        [encoder endEncoding];
+        return;
+    }
+
+    // 0x4B4BA0: each side of the mini targets is a quarter of the mask's (truncated), rounded up to 16, 1 at least
+    auto miniSide = [](u32 side) {
+        const u32 rounded = (u32(f32(side) * kSunMiniScale) + kSunMiniRounding) & ~kSunMiniRounding;
+        return rounded ? rounded : 1u;
+    };
+
+    const u32 miniWidth = miniSide(width);
+    const u32 miniHeight = miniSide(height);
+    if (!sun.miniShadow || sun.miniShadow.width != miniWidth || sun.miniShadow.height != miniHeight) {
+        sun.miniShadow = makeTarget(MTLPixelFormatR8Unorm, miniWidth, miniHeight);
+        sun.miniEdge = makeTarget(MTLPixelFormatR8Unorm, miniWidth, miniHeight);
+    }
+
+    // The filter at the mini pixels
     MTLRenderPassDescriptor* pass = [MTLRenderPassDescriptor renderPassDescriptor];
-    pass.colorAttachments[0].texture = sun.mask;
+    pass.colorAttachments[0].texture = sun.miniShadow;
     pass.colorAttachments[0].loadAction = MTLLoadActionDontCare;
     pass.colorAttachments[0].storeAction = MTLStoreActionStore;
-    id<MTLRenderCommandEncoder> encoder = beginPass(commandBuffer, pass, "sun shadow mask");
-    [encoder setRenderPipelineState:sunMaskPass];
+    id<MTLRenderCommandEncoder> encoder = beginPass(commandBuffer, pass, "sun mini shadow");
+    [encoder setRenderPipelineState:sunLRShadowPass];
     [encoder setFragmentBytes:&frameUniforms length:sizeof(frameUniforms) atIndex:1];
     [encoder setFragmentBytes:&sun.shadow length:sizeof(sun.shadow) atIndex:2];
     [encoder setFragmentTexture:zReadRT atIndex:0];  // GBufferZRead
     [encoder setFragmentTexture:sun.map atIndex:1];
+    [encoder setFragmentSamplerState:shadowSampler atIndex:0];
+    [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+    [encoder endEncoding];
+
+    // Its edges: VS_SunLR.f4_PixelShift (c150) = (1 / w, 1 / h, 0.5 / w, 0.5 / h) of the mini target
+    pass = [MTLRenderPassDescriptor renderPassDescriptor];
+    pass.colorAttachments[0].texture = sun.miniEdge;
+    pass.colorAttachments[0].loadAction = MTLLoadActionDontCare;
+    pass.colorAttachments[0].storeAction = MTLStoreActionStore;
+    encoder = beginPass(commandBuffer, pass, "sun mini stencil");
+    const f32 inverseMiniWidth = 1.0f / f32(miniWidth);
+    const f32 inverseMiniHeight = 1.0f / f32(miniHeight);
+    const f32 pixelShift[4] = {inverseMiniWidth, inverseMiniHeight, inverseMiniWidth * kHalfPixel,
+                               inverseMiniHeight * kHalfPixel};
+    [encoder setRenderPipelineState:sunLREdgePass];
+    [encoder setFragmentBytes:pixelShift length:sizeof(pixelShift) atIndex:0];
+    [encoder setFragmentTexture:sun.miniShadow atIndex:3];
+    [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+    [encoder endEncoding];
+
+    // The mask: the mini shadow upsampled, then the full-size filter where the edges are
+    pass = [MTLRenderPassDescriptor renderPassDescriptor];
+    pass.colorAttachments[0].texture = sun.mask;
+    pass.colorAttachments[0].loadAction = MTLLoadActionDontCare;
+    pass.colorAttachments[0].storeAction = MTLStoreActionStore;
+    encoder = beginPass(commandBuffer, pass, "sun shadow mask");
+    [encoder setRenderPipelineState:sunLRCopyPass];
+    [encoder setFragmentTexture:sun.miniShadow atIndex:3];
+    [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+    [encoder setRenderPipelineState:sunLRRefinePass];
+    [encoder setFragmentBytes:&frameUniforms length:sizeof(frameUniforms) atIndex:1];
+    [encoder setFragmentBytes:&sun.shadow length:sizeof(sun.shadow) atIndex:2];
+    [encoder setFragmentTexture:zReadRT atIndex:0];  // GBufferZRead
+    [encoder setFragmentTexture:sun.map atIndex:1];
+    [encoder setFragmentTexture:sun.miniEdge atIndex:2];
     [encoder setFragmentSamplerState:shadowSampler atIndex:0];
     [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
     [encoder endEncoding];

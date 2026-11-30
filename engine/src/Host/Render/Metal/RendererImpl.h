@@ -1454,10 +1454,16 @@ struct Renderer::Impl {
         u32 rotation = 0;  // +0x70: the round-robin of the cascades not redrawn every frame
         id<MTLTexture> map;  // RenderTargetID_ShadowMap of the sun buffer: 512 x 2048 depth
         id<MTLTexture> mask;  // RenderTargetID_DS2LightingShadow: the screen's shadow mask
+        id<MTLTexture> miniShadow;  // "Sun mini shadow": the mask's quarter-size pass (0x4B4BA0)
+        id<MTLTexture> miniEdge;  // "Sun mini stencil": its edges (tech_SunLR_Edge)
     } sun;
     static constexpr u32 kSunShadowWidth = 512;  // 0x49C210, type 3
     static constexpr u32 kSunShadowHeight = 2048;
     id<MTLRenderPipelineState> sunMaskPass;  // lighting/shadowFiltering.hlsl
+    id<MTLRenderPipelineState> sunLRShadowPass;  // the quarter-size pass's four draws (ps_Main_SunLR_*)
+    id<MTLRenderPipelineState> sunLREdgePass;
+    id<MTLRenderPipelineState> sunLRCopyPass;
+    id<MTLRenderPipelineState> sunLRRefinePass;
     id<MTLRenderPipelineState> sunClearPass;  // a cascade viewport's depth clear (lighting/shadowMap.hlsl)
     void pickSun(const Camera& camera);  // the view's sun this frame (0x505A40)
     void setupSunShadow(const Camera& camera, f32 aspect);  // 0x49DA40, 0x4B3BF0

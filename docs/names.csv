@@ -5161,6 +5161,9 @@ constant,Host::Render,,kSunStencilFacingCosine,engine/src/Host/Render/Metal/Shad
 constant,Host::Render,,kViewportValidConstant,engine/src/Host/Render/Metal/Shadows.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kViewportValidScaleX,engine/src/Host/Render/Metal/Shadows.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kViewportValidScaleY,engine/src/Host/Render/Metal/Shadows.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kSunMiniScale,engine/src/Host/Render/Metal/Shadows.mm,,,invented,,"added: M008 (2026-11-29): the sun's shadow mask quarter-size pass (0x4B4BA0), docs/formats/lighting.md (The shadow mask)",applied
+constant,Host::Render,,kSunMiniRounding,engine/src/Host/Render/Metal/Shadows.mm,,,invented,,"added: M008 (2026-11-29): the sun's shadow mask quarter-size pass (0x4B4BA0), docs/formats/lighting.md (The shadow mask)",applied
+constant,Host::Render,,kHalfPixel,engine/src/Host/Render/Metal/Shadows.mm,,,invented,,"added: M008 (2026-11-29): the sun's shadow mask quarter-size pass (0x4B4BA0), docs/formats/lighting.md (The shadow mask)",applied
 constant,Host::Render,,kAttributeColor,engine/src/Host/Render/Metal/UserInterface.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kAttributePosition,engine/src/Host/Render/Metal/UserInterface.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kAttributeUv,engine/src/Host/Render/Metal/UserInterface.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied

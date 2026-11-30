@@ -19,7 +19,7 @@ constexpr f32 kHalf = 0.5f;
 constexpr int kQuadCorners = 4;
 constexpr int kSliceCorners = 8;
 
-// The weld and the clip of the hull polygon: its four sides
+// The box's four sides, which the hull polygon is clipped by
 constexpr size_t kBoxSides = 4;
 
 // The record's byte 1: the polygon's own plane is the one the portals' narrowing skips

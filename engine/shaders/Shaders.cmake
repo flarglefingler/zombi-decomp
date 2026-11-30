@@ -86,7 +86,8 @@ zd_shader_library(lighting/shadowMap ENTRIES
   vs_Main_ShadowMapDB:vert:noinvariant vs_Main_ShadowMapDB_Skinning:vert:noinvariant
   vs_Main_ShadowMapDB_Mask:vert:noinvariant vs_Main_ShadowMapDB_Mask_Skinning:vert:noinvariant
   ps_Main_ShadowMapDB_Mask:frag zd_vs_ClearDepth:vert:noinvariant)
-zd_shader_library(lighting/shadowFiltering ENTRIES ps_Main_SunShadow_FilteringMediumDB:frag)
+zd_shader_library(lighting/shadowFiltering ENTRIES ps_Main_SunShadow_FilteringMediumDB:frag
+  ps_Main_SunLR_Shadow:frag ps_Main_SunLR_Edge:frag ps_Main_SunLR_Copy:frag ps_Main_SunLR_Refine:frag)
 zd_shader_library(lighting/lightShaft ENTRIES vs_Main_Shaft:vert:noinvariant ps_Main_Shaft:frag ps_Main_ShaftBlur:frag)
 zd_shader_library(lighting/ambientOcclusion ENTRIES
   ps_Main_ComputePosFromZ:frag ps_Main_AmbientOcclusion16:frag ps_Main_AmbientOcclBlur:frag

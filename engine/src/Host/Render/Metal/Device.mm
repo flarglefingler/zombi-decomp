@@ -564,6 +564,14 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
     sunClearPass = makePipeline(fn("lighting/shadowMap", "zd_vs_ClearDepth"), nil, {}, kShadowFormat, nil);
     sunMaskPass = makePipeline(quad, fn("lighting/shadowFiltering", "ps_Main_SunShadow_FilteringMediumDB"),
                                {MTLPixelFormatR8Unorm}, noDepth, nil);
+    sunLRShadowPass = makePipeline(quad, fn("lighting/shadowFiltering", "ps_Main_SunLR_Shadow"),
+                                   {MTLPixelFormatR8Unorm}, noDepth, nil);
+    sunLREdgePass =
+        makePipeline(quad, fn("lighting/shadowFiltering", "ps_Main_SunLR_Edge"), {MTLPixelFormatR8Unorm}, noDepth, nil);
+    sunLRCopyPass =
+        makePipeline(quad, fn("lighting/shadowFiltering", "ps_Main_SunLR_Copy"), {MTLPixelFormatR8Unorm}, noDepth, nil);
+    sunLRRefinePass = makePipeline(quad, fn("lighting/shadowFiltering", "ps_Main_SunLR_Refine"),
+                                   {MTLPixelFormatR8Unorm}, noDepth, nil);
     shadowSfxPass = makePipeline(fn("rabbids/SfxMat", "ZOnly_vs_Main"), fn("rabbids/SfxMat", "ZOnly_ps_Main"), {},
                                  kShadowFormat, vertexDescriptor);
 
