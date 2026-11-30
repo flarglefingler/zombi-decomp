@@ -162,8 +162,13 @@ void Modifier::initFinish() {
 }
 
 void Modifier::reinit() {
-    // 0x7032B0: the instance's values applied again (0x704790, 0x7043D0: [I] not mirrored, the
-    // gamecode reads its values once), its vt+0x10, the flag 0x10000000 set (vt+0x18 at the next apply)
+    // 0x7032B0: the instance's values read again over the live instance (0x704790: the stored .reflx buffer
+    // through the class's registered reader, 0xBB14C0 / 0xBB2570, so a reflected field changed at run time is
+    // back at the file's value; 0x7043D0: the method stock re-initialised), its vt+0x10, the flag 0x10000000 set
+    // (vt+0x18 at the next apply). Traced 2026-11-30 (docs/formats/reflection.md, How the engine applies them),
+    // [I] not mirrored: the gamecode's classes register no field table here, they read their fields once in
+    // their constructors, and the run-time changes the census found are set again by each class's own reset or
+    // init (docs/open-traces/a-physics-world.md OT-0068)
     //
     // It starts with the modifier's own init (0x63EBC0), instance or not: the apply flag (+0xC bit 2)
     // back at the file's (the header's bit 0). So a modifier a script switched off (Exec_MdfActive)
