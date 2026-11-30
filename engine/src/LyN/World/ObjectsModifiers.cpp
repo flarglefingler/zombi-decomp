@@ -257,7 +257,7 @@ size_t Objects::worldsDrop(const std::unordered_set<u32>& worlds) {
     for (LyN::Objects::GameObject* object : level_)
         if (!object->destroyed && worlds.count(object->worldKey)) {
             object->unloaded = true;
-            destroy(*object);
+            unload(*object);
             goneSerials.insert(object->serial);
             droppedCount++;
         }
@@ -271,7 +271,7 @@ size_t Objects::worldsDrop(const std::unordered_set<u32>& worlds) {
     for (const auto& object : objects_)
         if (object->duplicated && !object->destroyed && object->maker && goneSerials.count(object->maker)) {
             object->control |= LyN::Objects::GameObject::kControlDestroyRequested;
-            destroy(*object);
+            unload(*object);
             goneSerials.insert(object->serial);
             copiesDropped_++;
         }
@@ -415,7 +415,7 @@ void Objects::worldFrameEnd() {
         // the flush's table teardown.)
         for (const auto& object : objects_)
             if (!object->destroyed && object->duplicated && !object->appliedByOwner) destroy(*object);
-        flush();
+        deleteDestroyed();
 
         // 0x601CF0 -> 0x632250: every retained object's modifiers receive reinit (vt+0x1C),
         // then init (vt+0xCC). This rearms _kit_interne's PlayerZombieSpawner +0x120 for the

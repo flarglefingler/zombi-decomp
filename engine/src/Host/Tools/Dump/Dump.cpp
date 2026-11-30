@@ -47,6 +47,9 @@
 // zd_dump <Data dir> --check-text-markup
 // The markup in every language of every text line the .txd files list (the HTML the movies' text
 // fields would parse: docs/formats/fire.md 8.10): the tags by name and attribute, the entities.
+// zd_dump <Data dir> --check-text-lines
+// Every text line (.oli) the .txd files list: how many parse, their versions, how many languages each holds, and
+// that every variant an entry names is an entry of its own file (docs/open-traces OT-0016, OT-0018).
 // zd_dump <Data dir> --reflx <file name or key> <class> <field>[/<field>|[i]]...
 // Prints reflection fields (docs/formats/reflection.md), the instance's value over its class's
 // defaults, e.g. --reflx PC_Actor.reflx rabbids::PlayableActor m_flashLight_ConsumeSpeed
@@ -65,6 +68,7 @@
 //   checkWorlds       every .wor read up to its sector block
 //   checkTexts        every .txd (Texts/DialogSDK.h): entries and the messages with their English line
 //   checkTextMarkup   the HTML tags and entities of every language of every text line
+//   checkTextLines    every text line parsed: versions, languages, and that the entries' variants resolve in their file
 //   checkVfx          every .par and .pam read to its last byte
 //   printReflection   --reflx: reflection field values; checkSkin: --skin, a skin against the bind pose
 //   findNames, findRefs   --find and --refs: files by name, files that hold a key
@@ -623,6 +627,84 @@ static int checkTextMarkup(const LyN::BigFile::Library& library) {
     return 0;
 }
 
+// Every text line the .txd files list, as the engine reads them (Texts/DialogSDK.h parseLine), and every variant the
+// entries name: the census behind OT-0016 (the .oli layout read off the data) and OT-0018 (a variant is the entry of
+// its id in the same file)
+static int checkTextLines(const LyN::BigFile::Library& library) {
+    constexpr size_t kExpectedLanguages = 32;
+    std::unordered_set<u32> seenKeys;
+    std::unordered_set<u32> seenLines;
+    std::map<u32, size_t> versions;
+    std::map<size_t, size_t> languageCounts;
+    size_t files = 0, entries = 0, lines = 0, unreadable = 0, missing = 0, empty = 0;
+    size_t variantEntries = 0, variants = 0, variantsInFile = 0, variantsNotInFile = 0;
+
+    for (const auto& archive : library.archives()) {
+        for (const LyN::BigFile::Entry& entry : archive->entries()) {
+            if (entry.name.size() < kExtensionLength ||
+                strcasecmp(entry.name.c_str() + entry.name.size() - kExtensionLength, ".txd") != 0)
+                continue;
+            if (!seenKeys.insert(entry.key).second) continue;
+
+            try {
+                const LyN::Texts::TextFile textFile =
+                    LyN::Texts::parseTextFile(LyN::Resource::Resource(archive->read(entry)));
+                files++;
+
+                for (const LyN::Texts::TextFile::Entry& textEntry : textFile.entries) {
+                    entries++;
+                    if (!textEntry.variants.empty()) variantEntries++;
+                    for (u32 variant : textEntry.variants) {
+                        variants++;
+                        (textFile.byId(variant) ? variantsInFile : variantsNotInFile)++;
+                    }
+
+                    for (u32 lineKey : textEntry.lines) {
+                        if (!lineKey) {
+                            empty++;
+                            continue;
+                        }
+
+                        if (!seenLines.insert(lineKey).second) continue;
+
+                        auto bytes = library.read(lineKey);
+                        if (!bytes) {
+                            missing++;
+                            continue;
+                        }
+
+                        try {
+                            LyN::Resource::Resource resource(std::move(*bytes));
+                            versions[resource.version()]++;
+                            const LyN::Texts::Line line = LyN::Texts::parseLine(resource);
+                            languageCounts[line.languages.size()]++;
+                            lines++;
+                        } catch (const Gear::LoadError&) {
+                            unreadable++;
+                        }
+                    }
+                }
+            } catch (const Gear::LoadError&) {}
+        }
+    }
+
+    std::printf(
+        "text files: %zu; entries: %zu; lines listed (distinct): %zu parsed, %zu unreadable, %zu not in the archives, "
+        "%zu empty slots\n",
+        files, entries, lines, unreadable, missing, empty);
+    std::printf("line versions:");
+    for (auto& [version, count] : versions) std::printf(" %u x%zu", version, count);
+    std::printf("\nlanguages per line:");
+    for (auto& [count, lineCount] : languageCounts) std::printf(" %zu x%zu", count, lineCount);
+    std::printf("\nvariants: %zu entries name %zu, %zu in their own file, %zu not\n", variantEntries, variants,
+                variantsInFile, variantsNotInFile);
+
+    return unreadable == 0 && variantsNotInFile == 0 && languageCounts.size() <= 1 &&
+                   (languageCounts.empty() || languageCounts.begin()->first == kExpectedLanguages)
+               ? 0
+               : 1;
+}
+
 // Parses every .par and .pam: how many read exactly to their end.
 static int checkVfx(const LyN::BigFile::Library& library) {
     std::unordered_set<u32> seenKeys;
@@ -975,6 +1057,7 @@ int main(int argc, char** argv) {
     if (std::strcmp(argv[kOptionIndex], "--check-worlds") == 0) return checkWorlds(library);
     if (std::strcmp(argv[kOptionIndex], "--check-texts") == 0) return checkTexts(library);
     if (std::strcmp(argv[kOptionIndex], "--check-text-markup") == 0) return checkTextMarkup(library);
+    if (std::strcmp(argv[kOptionIndex], "--check-text-lines") == 0) return checkTextLines(library);
     if (std::strcmp(argv[kOptionIndex], "--reflx") == 0 && argc >= kReflxMinimumArgumentCount)
         return printReflection(library, argc - kOperandIndex, argv + kOperandIndex);
     if (std::strcmp(argv[kOptionIndex], "--skin") == 0 && argc == kSkinArgumentCount) {

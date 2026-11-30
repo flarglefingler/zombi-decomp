@@ -617,7 +617,7 @@ bool NavMesh::locateNearest(const PathEndpoint& endpoint, NavIndex* out, const s
         }
 
         const f32 distance = triangleDistanceSq(endpoint.pos, vertices_[triangle.v[0]].pos,
-                                                vertices_[triangle.v[1]].pos, vertices_[triangle.v[2]].pos);
+                                                vertices_[triangle.v[1]].pos, vertices_[triangle.v[2]].pos, false);
         if (distance != -kFltMax && best > distance) {
             best = distance;
             bestTriangle = candidate;

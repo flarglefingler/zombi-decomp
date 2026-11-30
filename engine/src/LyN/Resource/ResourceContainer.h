@@ -32,6 +32,11 @@ public:
     const std::string& tag() const { return tag_; }
     u32 version() const { return version_; }
     std::span<const u8> data() const { return {bytes_.data() + dataOffset_, dataSize_}; }
+
+    // The file from the data section's start to its end, the bytes after the sections included: a loader that
+    // reads the stream through, as the exe's serializers do, sees them (240 shipped `.oli` files hold their last
+    // languages' strings there, past the size their header gives the data section)
+    std::span<const u8> stream() const { return {bytes_.data() + dataOffset_, bytes_.size() - dataOffset_}; }
     const std::vector<Ref>& refs() const { return refs_; }
 
     // Throws unless the tag matches.

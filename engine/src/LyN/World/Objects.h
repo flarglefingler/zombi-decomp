@@ -387,6 +387,17 @@ public:
     // render state or volume changed (0x63E1E0), then hands them the render state's.
     void flush();
 
+    // The frame's tail (0x603290 -> 0x6014C0, after the frame's draw): the deletion queue. Each object destroyed
+    // (destroy, unload) is visited: the first visit of one destroyed with a countdown takes one off, the visit that
+    // finds none deletes it (deleteObject), so an object destroyed in a frame is deleted at the end of the next
+    // one. The walk reads the queue's size as it goes (the deletions' callbacks queue more) and keeps no wall-clock
+    // budget (docs/deviations.md T27).
+    void deletionRun();
+
+    // Every destroyed object deleted at once, queued or not (the sweep of a reinit, 0x601BC0 -> 0x6311A0, and the
+    // world's teardown), the queue then empty (0x601880 clears +0x4190)
+    void deleteDestroyed();
+
     // The lists below are built from the world's per-kind lists of its modifiers (World/ObjectLists.h) into
     // vectors the world keeps between calls, valid until the next call of the same list: a caller that wants
     // to keep one copies it.
@@ -443,9 +454,16 @@ public:
     // lists (World/ObjectLists.h) are built again at the next sweep
     void modifiersChanged() { lists_.invalidate(); }
 
-    // 0x632A60: the object is destroyed (a table's shape objects when the shape changes); the
-    // world drops it at the next flush. Its reference (OBJ_ObjRefGet) resolves to null from now on.
+    // 0x632A60(1): the object is destroyed (OBJ_DestroyRequest's copy; a table's shape objects when the shape
+    // changes) and queued; the deletion queue deletes it at its second visit (deletionRun), at the end of the
+    // next frame. Its reference (OBJ_ObjRefGet) resolves to null from now on.
     void destroy(LyN::Objects::GameObject& o);
+
+    // The exe's direct deletions (0x6311A0 from the world's unload 0x6A23C0, a table's teardown 0x6A0AA0, the
+    // load's abandon paths): the object is destroyed as destroy does and deleted at the first visit of the next
+    // deletionRun. [I] The exe deletes at the call; the engine's passes and callbacks hold pointers to the objects
+    // that are running, so the deletion waits for the frame's tail.
+    void unload(LyN::Objects::GameObject& o);
 
     // A new reference to the object (obj::GameObject::ref), kept for the world's life.
     LyN::Objects::ObjectRef* refMake(LyN::Objects::GameObject& o);
@@ -489,6 +507,13 @@ private:
 
     // 0x63E1E0; `changes`: from the flush, which hands the modifiers 0x101 when the sectors changed.
     void place(LyN::Objects::GameObject& o, bool changes = false) const;
+
+    // 0x6311A0(o, 0, 0): a destroyed object's deletion up to its leaving the lists: its callbacks, its table's links,
+    // its listeners and its COB's pairs; the lists themselves are erased by deletedErase
+    void deleteObject(LyN::Objects::GameObject& o);
+
+    // The objects deleteObject ran for, out of the world's lists and freed (the exe frees each at its own turn)
+    void deletedErase(const std::vector<const LyN::Objects::GameObject*>& deleted);
 
     // The visual items of the shown visuals, into `out`, kept between calls; `filtered`: only the items a view with
     // those viewport masks takes
@@ -600,6 +625,7 @@ private:
     u32 applying_ = 0;  // the object being applied in the pass (its serial), 0 none
     size_t copiesDropped_ = 0;
     std::vector<LyN::Objects::GameObject*> changed_;  // the world's list at +0x483C
+    std::vector<LyN::Objects::GameObject*> destroyQueue_;  // the deletion queue (+0x418C, count +0x4190)
     std::unordered_set<u32> failedComponents_;  // logged once
     std::vector<std::unique_ptr<LyN::Objects::ObjectRef>> refs_;
     std::unique_ptr<LyN::K3D::Assets> assets_;

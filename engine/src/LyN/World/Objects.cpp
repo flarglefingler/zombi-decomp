@@ -138,6 +138,7 @@ void Objects::clear() {
     activeSectors_.fill(0);
     sectorRefresh_ = false;
     changed_.clear();
+    destroyQueue_.clear();
     level_.clear();
     gone_.clear();
     levelLoad_ = LevelLoad::None;

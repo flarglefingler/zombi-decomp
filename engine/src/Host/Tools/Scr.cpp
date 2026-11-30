@@ -421,6 +421,20 @@ int main(int argc, char** argv) {
             runOnWorld(environment, {wordLiteral(serial), {kNativeObjRefResolve}}).value != std::optional<u32>(0))
             throw std::runtime_error("SCR destroyed object reference remained valid");
 
+        // 0x632A60(1), then the frame's tail (0x6014C0): the object waits out one visit of the deletion queue and is
+        // deleted at the second
+        const auto inWorld = [&] {
+            for (const auto& object : world.all())
+                if (object.get() == probeObject) return true;
+
+            return false;
+        };
+        if (!inWorld()) throw std::runtime_error("SCR destroyed object was deleted at once");
+        world.deletionRun();
+        if (!inWorld()) throw std::runtime_error("SCR destroyed object was deleted at the first visit");
+        world.deletionRun();
+        if (inWorld()) throw std::runtime_error("SCR destroyed object was not deleted at the second visit");
+
         // Front Gates' shipped init (0x5F10C6B6) takes CloudSkyFoggy's visual
         // modifier and calls MATANIM_CreateInstanceAnim(sub 0). Exercise the
         // same asset and host handle rather than a fabricated animation.

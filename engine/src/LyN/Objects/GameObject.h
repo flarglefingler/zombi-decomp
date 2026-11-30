@@ -240,6 +240,10 @@ public:
     // Destroyed (0x632A60: +0x18 | 2), waiting for the world to drop it (wor::Objects::destroy).
     bool destroyed = false;
 
+    // +0x90: the visits of the world's deletion queue (0x6014C0) it waits out before it is deleted: 1 for a destroy
+    // (0x632A60's argument, at least 1), each visit takes one off and the visit that finds 0 deletes it
+    u16 destroyCountdown = 0;
+
     // Its father in a hierarchy (+0xC's +8, set by 0x62F1D0: OBJ_HieSetFather) and its matrix in the
     // father's space, which it follows. [I] The exe brings a child's transform block up to date
     // from its father's when it's read (flag 0x8000000, 0x62F340; 0x62EC80 when set); here the

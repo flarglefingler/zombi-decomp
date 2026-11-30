@@ -101,7 +101,7 @@ void PlayerSession::kitBanksLoad(const u32* kits, u32 count) {
     // in insertion order, so a reborn policeman could inherit the woman's bank.
     for (u32 old : kitBanks_) {
         if (requested.count(old)) continue;
-        if (LyN::Objects::GameObject* bank = objects_.kitObject(old)) objects_.destroy(*bank);
+        if (LyN::Objects::GameObject* bank = objects_.kitObject(old)) objects_.unload(*bank);
     }
 
     kitBanks_ = requested;
@@ -466,7 +466,7 @@ void PlayerSession::zombieKitsLoad(u32 state) {
     const std::set<u32> wantedSet(wanted.begin(), wanted.end());
     for (u32 old : zombieKitObjects_) {
         if (wantedSet.count(old)) continue;
-        if (LyN::Objects::GameObject* manager = objects_.kitObject(old)) objects_.destroy(*manager);
+        if (LyN::Objects::GameObject* manager = objects_.kitObject(old)) objects_.unload(*manager);
     }
 
     size_t managers = 0;

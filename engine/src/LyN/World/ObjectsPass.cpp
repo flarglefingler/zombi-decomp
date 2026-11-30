@@ -77,6 +77,10 @@ constexpr u32 kChangesThatPlace = 7u;
 // state's 1.
 constexpr u32 kChangeSectorsMoved = 0x101u;
 
+// A destroyed object's countdown (+0x90) once its deletion has run, until the walk frees it: a call that destroys or
+// unloads it again finds it gone
+constexpr u16 kDeletedCountdown = 0xFFFFu;
+
 // SLib's object events (0xC31AA0 cases 0xE .. 0x12) that the world sends from its passes (0x630A10, 0x6311A0).
 constexpr u32 kSoundEventDestroyed = u32(LyN::Sound::System::ObjectEvent::Destroyed);
 constexpr u32 kSoundEventSectorInactive = u32(LyN::Sound::System::ObjectEvent::SectorInactive);
@@ -258,14 +262,31 @@ void Objects::soundObjectEvent(u32 code, const LyN::Objects::GameObject& object)
 }
 
 void Objects::destroy(LyN::Objects::GameObject& object) {
-    // 0x632A60: flagged (+0x18 | 2), out of the world's lists, deleted later (0x614290). Its
-    // pending changes are dropped; the world drops it at the next flush.
+    // 0x632A60(1) (OBJ_DestroyRequest, 0x6CDCF0; a table's shape copies, 0x6A0460): once (+0x18 & 2), the handles
+    // let go, flagged, a countdown of at least one visit (+0x90) and, without a group above it (+0x60), put in the
+    // deletion queue (+0x418C) that 0x6014C0 walks at the frame's tail. Its pending changes stay: the frame's
+    // flush (0x610AE0) still hands them to its modifiers, and it leaves the change queue with its deletion
+    // (0x632690 -> 0x6105A0)
+    if (object.destroyed) return;
+
     object.destroyed = true;
     for (const auto& ref : refs_)
         if (ref->object == &object) ref->object = nullptr;
 
-    object.pendingChanges = 0;
-    changed_.erase(std::remove(changed_.begin(), changed_.end(), &object), changed_.end());
+    object.destroyCountdown = 1;
+    if (!object.group) destroyQueue_.push_back(&object);
+}
+
+void Objects::unload(LyN::Objects::GameObject& object) {
+    // The exe's direct deletions (0x6311A0): the object leaves at the next walk's first visit, with no wait; one that
+    // is destroyed and waiting in the queue loses its wait. (The exe's unload takes a group member from the world's
+    // list, where destroy leaves it out of the queue: here it goes in, to be deleted at the walk too)
+    if (object.destroyCountdown == kDeletedCountdown) return;
+
+    destroy(object);
+    object.destroyCountdown = 0;
+    if (std::find(destroyQueue_.begin(), destroyQueue_.end(), &object) == destroyQueue_.end())
+        destroyQueue_.push_back(&object);
 }
 
 void Objects::modifierRelease(std::unique_ptr<LyN::Objects::Modifier> modifier) {
@@ -286,10 +307,7 @@ void Objects::changed(LyN::Objects::GameObject& object, u32 flags) {
 }
 
 void Objects::flush() {
-    // Kept whole (about 100 lines): cutting the destroyed level objects' step (the placement that hides its scene
-    // draws) into a file-local function made the compiler outline a vector's grow path as a new function (wave 5.6a,
-    // cleanup_tucheck.py), so the parity check refuses the cut.
-    // 0x610AE0
+    // 0x610AE0: the queued changes (the deletion queue is the frame's tail, deletionRun)
     const std::vector<LyN::Objects::GameObject*> changedObjects = std::move(changed_);
     changed_.clear();
     for (LyN::Objects::GameObject* object : changedObjects) {
@@ -299,16 +317,40 @@ void Objects::flush() {
         if (changes & kChangeRenderState) object->stateChange(changes & kChangeRenderState);
         object->pendingChanges = 0;
     }
+}
 
-    // The destroyed objects go (0x632A60 queues them at the world's +0x418C, which 0x6014C0 deletes
-    // from). Their deletion (0x6311A0) first runs each of their modifiers' callbacks of 0xDFFFF
-    // (0x630940: an effect object's BeforeDestroy_CB) and, for one OBJ_DestroyRequest destroyed
-    // (control 0x1000000), of 0xEFFFF (an entity's BeforeDestroy_CB), then (0x632690) a table's link
-    // to it is undone (its +0x58's table, 0x6A0C70, 0x6A09F0). [I] Its other work (0x6103D0) isn't
-    // mirrored. Those callbacks can destroy more objects (an actor's teardown destroys its puppet):
-    // 0x6014C0 rereads the queue's count, so they go too; here a pass in the world's order repeats
-    // until none is left. The queue's order, its countdown (+0x90, a frame at least) and its 5 ms
-    // budget aren't mirrored (docs/deviations.md T27).
+void Objects::deletionRun() {
+    // 0x6014C0, run by 0x603290 under the device lock after the frame's draw: the queue walked from its start,
+    // its size read at every step. An object whose countdown is 0 and whose modifiers all agree (0x6309A0: each
+    // modifier's vt+0xC, which none of the 49 modifier classes overrides: every vtable of the exe has the base's
+    // `return 1`, 0x608930) is deleted (0x6311A0(0, 0)) and swapped out of the queue by the last entry
+    // (0x6425F0); one that still counts takes one off. The exe also clears the object's owner-world word (+0x54,
+    // 0x633BA0) and recomputes its rendered bit (0x632D10) at every visit, both already done by the destroy
+    // here. The exe stops the walk after the first deletion past 5 ms of wall clock (the rest wait for the next
+    // frame): not mirrored, a deterministic walk never runs out (docs/deviations.md T27).
+    std::vector<const LyN::Objects::GameObject*> deleted;
+    for (size_t i = 0; i < destroyQueue_.size(); i++) {
+        LyN::Objects::GameObject* object = destroyQueue_[i];
+        if (object->destroyCountdown != 0) {
+            object->destroyCountdown--;
+            continue;
+        }
+
+        deleteObject(*object);
+        deleted.push_back(object);
+        object->destroyCountdown = kDeletedCountdown;
+        destroyQueue_[i] = destroyQueue_.back();
+        destroyQueue_.pop_back();
+        i--;  // (the entry that took its place is visited next; i wraps when the first one went)
+    }
+
+    deletedErase(deleted);
+}
+
+void Objects::deleteDestroyed() {
+    // The sweep of a reinit (0x601BC0 -> 0x6311A0 for each copy, then 0x601880 empties the queue) and the world's
+    // teardown: every destroyed object, one that waits in the queue as well. Their callbacks can destroy more
+    // objects (an actor's teardown destroys its puppet), which go too: the pass repeats until none is left
     std::vector<const LyN::Objects::GameObject*> deleted;
     for (bool more = true; more;) {
         more = false;
@@ -316,48 +358,68 @@ void Objects::flush() {
         // (by index: a callback can bring objects in)
         for (size_t i = 0; i < objects_.size(); ++i) {
             LyN::Objects::GameObject* object = objects_[i].get();
-            if (!object->destroyed || std::find(deleted.begin(), deleted.end(), object) != deleted.end()) continue;
+            if (!object->destroyed || object->destroyCountdown == kDeletedCountdown) continue;
 
             deleted.push_back(object);
             more = true;
-            // 0x6311A0: SLib's event first (the instances that follow it let go)
-            soundObjectEvent(kSoundEventDestroyed, *object);
-            for (const auto& modifier : object->modifiers()) modifier->callbacksRun(ai::kCallbackBeforeDestroy);
-
-            if (object->control & LyN::Objects::GameObject::kControlDestroyRequested)
-                for (const auto& modifier : object->modifiers())
-                    modifier->callbacksRun(ai::kCallbackBeforeDestroyRequested);
-
-            if (object->tableLink && object->tableLink->table) object->tableLink->table->linkForget(*object);
-
-            // Its table's links undone (0x6A0AA0, the table's vt+0x14): its shapes' copies destroyed
-            // (they go in this flush too), the objects linked to it let go
-            for (const auto& modifier : object->modifiers())
-                if (auto* table = dynamic_cast<LyN::Tables::Modifier*>(modifier.get())) table->teardown();
-
-            // Its AI modifiers' teardown (0x7049A0 -> 0x706450(0)) takes their world callbacks out
-            // (0x6059A0)
-            if (worldCallbacks_)
-                for (const auto& modifier : object->modifiers()) worldCallbacks_->remove(modifier.get());
-
-            // Each modifier's destructor (0x63E9F0, the modifiers' base part) tells the listeners of
-            // event 0x8000000 it goes (0x463F10): the gamecode's paf listeners drop its records.
-            // [I] Told here, at the deletion, rather than in the destructors
-            if (users_)
-                for (const auto& modifier : object->modifiers()) users_->modifierDestroyed(modifier->handle());
-
-            // A COB modifier's destructor (0x6B9A50) frees its sweep-and-prune reference (0xBB66D0): the
-            // instance leaves the DYN's pairs
-            for (const auto& modifier : object->modifiers())
-                if (auto* collisionModifier = dynamic_cast<LyN::CollisionObject::Modifier*>(modifier.get()))
-                    collisionModifier->release();
+            deleteObject(*object);
+            object->destroyCountdown = kDeletedCountdown;
         }
     }
 
-    // Out of the level's list too (a picked-up item is the first level object a run destroys), its
-    // scene draws hidden from then on (the world drops the object and its visuals with it)
+    destroyQueue_.clear();
+    deletedErase(deleted);
+}
+
+void Objects::deleteObject(LyN::Objects::GameObject& object) {
+    // 0x6311A0 first runs SLib's event (the instances that follow it let go), then each of the modifiers' callbacks of
+    // 0xDFFFF (0x630940: an effect object's BeforeDestroy_CB) and, for one OBJ_DestroyRequest destroyed (control
+    // 0x1000000), of 0xEFFFF (an entity's BeforeDestroy_CB), then (0x632690) a table's link to it is undone
+    // (its +0x58's table, 0x6A0C70, 0x6A09F0). [I] Its other work (0x6103D0) isn't mirrored.
+    soundObjectEvent(kSoundEventDestroyed, object);
+    for (const auto& modifier : object.modifiers()) modifier->callbacksRun(ai::kCallbackBeforeDestroy);
+
+    if (object.control & LyN::Objects::GameObject::kControlDestroyRequested)
+        for (const auto& modifier : object.modifiers()) modifier->callbacksRun(ai::kCallbackBeforeDestroyRequested);
+
+    if (object.tableLink && object.tableLink->table) object.tableLink->table->linkForget(object);
+
+    // Its table's links undone (0x6A0AA0, the table's vt+0x14): its shapes' copies deleted (they go in this walk
+    // too), the objects linked to it let go
+    for (const auto& modifier : object.modifiers())
+        if (auto* table = dynamic_cast<LyN::Tables::Modifier*>(modifier.get())) table->teardown();
+
+    // Its AI modifiers' teardown (0x7049A0 -> 0x706450(0)) takes their world callbacks out (0x6059A0)
+    if (worldCallbacks_)
+        for (const auto& modifier : object.modifiers()) worldCallbacks_->remove(modifier.get());
+
+    // Each modifier's destructor (0x63E9F0, the modifiers' base part) tells the listeners of event 0x8000000 it goes
+    // (0x463F10): the gamecode's paf listeners drop its records. [I] Told here, at the deletion, rather than in the
+    // destructors
+    if (users_)
+        for (const auto& modifier : object.modifiers()) users_->modifierDestroyed(modifier->handle());
+
+    // A COB modifier's destructor (0x6B9A50) frees its sweep-and-prune reference (0xBB66D0): the instance leaves
+    // the DYN's pairs
+    for (const auto& modifier : object.modifiers())
+        if (auto* collisionModifier = dynamic_cast<LyN::CollisionObject::Modifier*>(modifier.get()))
+            collisionModifier->release();
+}
+
+void Objects::deletedErase(const std::vector<const LyN::Objects::GameObject*>& deleted) {
+    if (deleted.empty()) {
+        releasedModifiers_.clear();
+        return;
+    }
+
+    const auto isDeleted = [&](const LyN::Objects::GameObject* object) {
+        return std::find(deleted.begin(), deleted.end(), object) != deleted.end();
+    };
+
+    // Out of the level's list too (a picked-up item is the first level object a run destroys), its scene draws hidden
+    // from then on (the world drops the object and its visuals with it)
     for (const LyN::Objects::GameObject* object : level_) {
-        if (!object->destroyed || object->unloaded) continue;
+        if (!isDeleted(object) || object->unloaded) continue;
 
         LyN::K3D::ObjectPlacement goneObject;
         goneObject.objectKey = object->key();
@@ -375,17 +437,19 @@ void Objects::flush() {
     }
 
     const size_t levelBefore = level_.size(), objectsBefore = objects_.size();
-    level_.erase(std::remove_if(level_.begin(), level_.end(),
-                                [](const LyN::Objects::GameObject* object) { return object->destroyed; }),
-                 level_.end());
+    level_.erase(std::remove_if(level_.begin(), level_.end(), isDeleted), level_.end());
 
-    // (out of their hierarchies first: 0x62F1D0's lists keep no deleted object)
+    // (out of their hierarchies first: 0x62F1D0's lists keep no deleted object; out of the change queue, 0x6105A0)
     for (const auto& object : objects_)
-        if (object->destroyed) object->hierarchyLeave();
+        if (isDeleted(object.get())) {
+            object->hierarchyLeave();
+            object->pendingChanges = 0;
+        }
 
+    changed_.erase(std::remove_if(changed_.begin(), changed_.end(), isDeleted), changed_.end());
     objects_.erase(std::remove_if(objects_.begin(), objects_.end(),
                                   [&](const auto& object) {
-                                      if (!object->destroyed) return false;
+                                      if (!isDeleted(object.get())) return false;
                                       serialObjects_.erase(object->serial);
                                       return true;
                                   }),
