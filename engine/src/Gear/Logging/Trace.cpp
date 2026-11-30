@@ -57,6 +57,8 @@ constexpr Row kRows[] = {
     {"ZD_LOG_ITEMS", false, Module::Host},
     {"ZD_LOG_FORWARD", false, Module::Host},
     {"ZD_LOG_FORWARD_FULL", false, Module::Host},
+    {"ZD_LOG_SHADOW_POOL", false, Module::Host},
+    {"ZD_LOG_MATANIM_PARAMS", false, Module::Host},
     {"ZD_LOG_LIGHT_KINDS", false, Module::Host},
     {"ZD_LOG_TRAILS", false, Module::Host},
     {"ZD_LOG_GPU_SPRITES", false, Module::Host},

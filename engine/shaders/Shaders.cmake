@@ -57,7 +57,7 @@ zd_shader_library(zd/lighting/lightCulling ENTRIES cs_cull_lights:comp)
 zd_shader_library(material/G0/basic_Rendering ENTRIES VS_FireBasicTex:vert VS_FireBasicTexUVGen:vert PS_FireBasicTex:frag)
 zd_shader_library(material/basicOpaque ENTRIES GM_vs_Main:vert GM_ps_Main:frag)
 zd_shader_library(rabbids/basic ENTRIES
-  GM_vs_Main:vert GM_vs_Main_Skinning:vert GM_ps_Main:frag GM_ps_Main_AlphaTest:frag
+  GM_vs_Main:vert GM_vs_Main_Skinning:vert GM_ps_Main:frag GM_ps_Main_AlphaTest:frag GM_ps_Main_AlphaTestDxt1:frag
   FW_vs_Main:vert FW_vs_Main_Skinning:vert FW_ps_Main:frag)
 
 # The full-screen and post-process passes. Every pixel stage here is fed by the full-screen triangle (core/utils's vs_Copy)

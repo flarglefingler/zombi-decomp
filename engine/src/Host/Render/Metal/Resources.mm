@@ -461,8 +461,10 @@ const GpuMaterial* Renderer::Impl::gpuMaterial(u32 mtaKey, int layerIndex, LyN::
             namespace BasicFlags = LyN::K3D::BasicRabbidsFlags;
             gpu.forwardFlags =
                 basic->classFlags & (BasicFlags::kSmog | BasicFlags::kFog | BasicFlags::kDiffuseLighting |
-                                     BasicFlags::kSpecularLighting | BasicFlags::kBoxEnv);
+                                     BasicFlags::kSpecularLighting | BasicFlags::kBoxEnv | BasicFlags::kAlphaTest);
             basic->diffuseMultiplier(gpu.diffuseMultiplier);
+            gpu.basicRabbids = true;
+            if (!basic->slotParams.empty()) gpu.diffuseIntensity = basic->slotParams[0].intensity;
             gpu.rimParams[0] = basic->rimPower();
             gpu.rimParams[1] = basic->rimMul();
             gpu.rimParams[2] = basic->rim[2];
@@ -569,6 +571,11 @@ const GpuMaterial* Renderer::Impl::gpuMaterial(u32 mtaKey, int layerIndex, LyN::
             if (id<MTLTexture> diffuseTexture = texture(layer.textureSlots[0], assets)) {
                 gpu.diffuse = diffuseTexture;
                 gpu.diffuseSampler = textureSampler(layer.textureSlots[0], assets);
+                if (layer.isClass("BasicRabbids") && (layer.classFlags & LyN::K3D::BasicRabbidsFlags::kAlphaTest)) {
+                    const auto diffuseAsset = assets.texture(layer.textureSlots[0]);
+                    gpu.diffuseDxt1 = diffuseAsset && diffuseAsset->data.format == LyN::K3D::PixelFormat::DXT1;
+                    if (gpu.diffuseDxt1) gpu.forwardFlags |= GpuMaterial::kForwardDxt1Alpha;
+                }
             }
         }
 

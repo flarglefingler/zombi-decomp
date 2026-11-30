@@ -8,6 +8,7 @@
 //   occluderCheck        --check-occluders (the occluder code)
 //   renderSortCheck      --check-render-sort (the view's draw-list sort)
 //   sectorItemsCheck     --check-sector-items (a sector's item array)
+//   shadowPoolCheck      --check-shadow-pool (the spot shadow maps' pool)
 //   viewPointerCheck     --check-view-pointer (the viewport against the IO pointer)
 //   viewRectCheck        --check-view-rect (a view's rectangle and clip-space place, 0x48CDA0 / 0x48C9F0)
 //   particleFollowCheck  --check-particle-follow (a moved emitter carries its particles)
@@ -40,6 +41,11 @@ int renderSortCheck(const char* path);
 // the exe's own routines under an emulator, tools/sector_items_golden.py), compared with the order the exe left the
 // items in.
 int sectorItemsCheck(const char* path);
+
+// zd_dump --check-shadow-pool <file>: the spot shadow maps' pool (K3D/ShadowMapPool.h: 0x4A0500, 0x4A0680, 0x49CC90,
+// 0x49D5C0) on the operations of each line of tools/shadow_pool_golden.txt (made by the exe's own routines under an
+// emulator, tools/shadow_pool_golden.py), compared with the map the exe gave each light.
+int shadowPoolCheck(const char* path);
 
 // zd_dump --check-view-pointer: in letterboxed and pillarboxed windows, a cursor on a row (or column) of
 // the game's viewport (k3d::displayViewport, 0x48D2D0) reads as that row's fraction through the IO's

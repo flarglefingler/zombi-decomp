@@ -1,9 +1,13 @@
 #include "K3D/MaterialAnimation/MaterialAnimation.h"
 
 #include <algorithm>
+#include <set>
+#include <string>
+#include <tuple>
 
 #include "K3D/Scene.h"
 #include "Gear/Logging/Log.h"
+#include "Gear/Logging/Trace.h"
 
 // MaterialAnimation (source): the material animation instances the gamecode drives with the MATANIM_* natives.
 //   MatAnimLayer      the copy of a .mta layer an instance owns: SplashRabbids' parameters and clock (0x501310,
@@ -29,13 +33,16 @@ constexpr u32 kLevelEnable = 0x10000001;  // SetInt / GetInt: the layer's activi
 constexpr u32 kLevelCount = 0x10000002;   // GetInt: the instance's layer count
 
 // SplashRabbids' parameters (0x501310 / 0x500CA0)
-constexpr u32 kSlot0Alpha = 0x10006;       // +0x7C
+constexpr u32 kSlot0Alpha = 0x10006;       // +0x7C (BasicRabbids' +0x78: its diffuse colour's alpha)
 constexpr u32 kClock = 0x1C;               // +0x50
 constexpr u32 kThreshold = 0x1D;           // +0xF8 (the read: the curve +0xF4 at the clock)
 constexpr u32 kOpacity = 0x1E;             // +0x100 (+0xFC)
 constexpr u32 kSpeedU = 0x1F;              // +0x108 (+0x104)
 constexpr u32 kSpeedV = 0x20;              // +0x110 (+0x10C)
 constexpr u32 kProjectionCount = 0xB0101;  // Projector's GetInt (0x4FD740): +0x90
+
+// VertexLitTransparency's colour alpha (+0x1C0): ids 2, 0x10006 and 0x10024 (0x4F6120 / 0x4F64E0)
+constexpr bool isVertexLitAlpha(u32 param) { return param == 2 || param == 0x10006 || param == 0x10024; }
 
 // The curve slots of a SplashRabbids layer: f4_Curves and the values behind them (+0xF8 .. +0x110)
 constexpr int kThresholdIndex = 0;
@@ -356,6 +363,14 @@ MatAnimLayer::MatAnimLayer(std::shared_ptr<const Material> mta, u32 mtaKey, u16 
         if (!layer.slotParams.empty()) colorAlpha_ = layer.slotParams[0].color[3];
     }
 
+    // BasicRabbids' own parameter 0x10006 is the diffuse colour's alpha (+0x78: 0x4FFA20 stores it, the shader key
+    // builder 0x4FFDC0 multiplies it into the diffuse multiplier's alpha; 0x4FF940 sets it with the colour), and
+    // VertexLitTransparency's the colour's alpha too (+0x1C0: 0x4F64E0 for ids 2, 0x10006 and 0x10024)
+    basic_ = layer.isClass("BasicRabbids");
+    vertexLit_ = layer.isClass("VertexLitTransparency");
+    if (basic_ && !layer.slotParams.empty()) colorAlpha_ = layer.slotParams[0].color[3];
+    if (vertexLit_) colorAlpha_ = layer.vertexTransparency.color[3];
+
     if (layer.isClass("PostProcessMask")) maskEnabled_ = layer.postProcessMask.enabled != 0;
     if (layer.isClass("Projector")) projector_ = std::make_unique<MatAnimProjector>();
     if (layer.isClass("SkyMat")) sky_ = layer.sky;  // vt+0x4C copies the source layer
@@ -402,6 +417,20 @@ bool MatAnimLayer::setFloat4(u32 param, const f32 value[4]) {
     return true;  // the SkyMat handler delegates to the base class
 }
 
+// ZD_LOG_MATANIM_PARAMS: a parameter a layer's class does not mirror (BasicRabbids' own 0x4FF5E0 / 0x4FFA20, SplashRabbids'
+// UV mapper 0x4ECB50 / 0x4EC900, every other class's base answers), once for each class, call and id: the census that says
+// which of them a shipped run reaches (docs/open-traces/a-rendering.md OT-0087)
+static void logUnmirrored(u32 mtaKey, const MaterialLayer& layer, const char* call, u32 param) {
+    if (!Gear::traceOn(Gear::Channel::MatAnimParams)) return;
+
+    static std::set<std::tuple<std::string, std::string, u32>> seen;
+    if (!seen.insert({layer.className, call, param}).second) return;
+
+    Gear::traceWrite(Gear::Channel::MatAnimParams,
+                     "matanim: %s %s 0x%X reaches a layer the engine does not mirror (%08X)\n", layer.className.c_str(),
+                     call, param, mtaKey);
+}
+
 f32 MatAnimLayer::curveAt(int curveIndex) const {
     // 0x500BA0 (threshold), 0x500BE0 (opacity): the curve at the clock, else the value; 0x500C20 (U),
     // 0x500C60 (V): the curve at the clock, else the speed x the clock (0xB61450 evaluates)
@@ -410,7 +439,12 @@ f32 MatAnimLayer::curveAt(int curveIndex) const {
 }
 
 f32 MatAnimLayer::getFloat(u32 param) const {
-    if (!splash_) return -1.0f;  // 0x4ED740 (BasicRabbids' own 0x4FF5E0 isn't mirrored: nothing reads it)
+    if (!splash_) {  // 0x4ED740 for the classes that answer as the base does
+        if (basic_ && param == kSlot0Alpha) return colorAlpha_;  // 0x4FF5E0: +0x78
+        if (vertexLit_ && isVertexLitAlpha(param)) return colorAlpha_;  // 0x4F6120: +0x1C0
+        if (!projector_) logUnmirrored(mtaKey_, source(), "GetFloat", param);
+        return -1.0f;
+    }
 
     // 0x500CA0
     switch (param) {
@@ -433,11 +467,20 @@ f32 MatAnimLayer::getFloat(u32 param) const {
     // [I] The parameters SplashRabbids hands its UV mapper (0x4ECB50 / 0x4EC900 on +0x160: a modifier's scale,
     // translation or rotation, made when missing, 0x4ED130) aren't mirrored; nothing in the gamecode that's
     // implemented sets them (OT-0087, T44 (3))
+    logUnmirrored(mtaKey_, source(), "GetFloat", param);
     return -1.0f;  // 0x4EC900 found nothing: 0x4ED740
 }
 
 bool MatAnimLayer::setFloat(u32 param, f32 value) {
-    if (!splash_) return true;  // 0x5F7880 (BasicRabbids' own 0x4FFA20 isn't mirrored)
+    if (!splash_) {  // 0x5F7880 for the classes that answer as the base does
+        if ((basic_ && param == kSlot0Alpha) || (vertexLit_ && isVertexLitAlpha(param))) {
+            colorAlpha_ = value;  // 0x4FFA20: +0x78, 0x4F64E0: +0x1C0
+            return true;
+        }
+
+        if (!projector_) logUnmirrored(mtaKey_, source(), "SetFloat", param);
+        return true;
+    }
 
     // 0x501310
     switch (param) {
@@ -464,11 +507,13 @@ bool MatAnimLayer::setFloat(u32 param, f32 value) {
     }
 
     // [I] The UV mapper's parameters aren't mirrored (see GetFloat above; OT-0087)
+    logUnmirrored(mtaKey_, source(), "SetFloat", param);
     return true;  // 0x4ECB50 took nothing: 0x5F7880
 }
 
 i32 MatAnimLayer::getInt(u32 param) const {
     if (projector_ && param == kProjectionCount) return i32(projector_->count());  // 0x4FD740
+    logUnmirrored(mtaKey_, source(), "GetInt", param);
     return -1;  // 0x4ED770, SplashRabbids' too
 }
 
@@ -479,6 +524,7 @@ bool MatAnimLayer::setInt(u32 param, i32 value) {
         return true;  // 0x4F3B90 returns 1
     }
 
+    logUnmirrored(mtaKey_, source(), "SetInt", param);
     return true;  // 0x5F7880, SplashRabbids' and Projector's (0x4FD970) too
 }
 

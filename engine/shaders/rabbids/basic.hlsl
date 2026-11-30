@@ -159,6 +159,18 @@ GBufferOut GM_ps_Main_AlphaTest(GBufferVertexOut input) {
     return writeGBuffer(input, c);
 }
 
+// GM_ps_Main with USE_ALPHATEST and DXT1_ALPHATEST (the key builder 0x4FFDC0 adds it for a DXT1 diffuse): PS_ComputeAlbedo
+// divides the colour by the multiplied alpha (basic.fx: "fix black border due to blend with black transparent"), after
+// the test has killed the texels under the threshold (the PC cache's variants: rcp r0.w, mul r0.xyz, r0.w, r0). The
+// division has no guard in the original; a texel with alpha 0 that passes a threshold of 0 would give 0 / 0 there, and
+// keeps its colour here.
+GBufferOut GM_ps_Main_AlphaTestDxt1(GBufferVertexOut input) {
+    float4 c = diffuseTex.Sample(samp, input.uv0) * draw.diffuseMultiplier;
+    if (c.a < draw.params.y) discard;  // clip(albedo.a - f4_AlphaThreshold)
+    if (c.a > 0.0) c.rgb *= 1.0 / c.a;  // rcp, then mul
+    return writeGBuffer(input, c);
+}
+
 // tech_Forward (FW_vs_Main / FW_ps_Main): BasicRabbids with a transparency mode, alpha blended
 // in the forward pass with blend state 0x25..0x28 (pipeline state). With DO_DIFFUSE_LIGHTING or
 // DO_SPECULAR_LIGHTING (flags 0x80 / 0x100) a draw is lit: precomputed lighting plus up to 3 omni
@@ -233,9 +245,15 @@ float4 FW_ps_Main(ForwardVertexOut input) : SV_Target0 {
     // PS_ComputeAlbedo; without USE_UV1_PARAMS the shader uses half4(0, 0, 0, 1)
     const float4 params = scalarSelect(draw.params.z > 0.0, uv1ParamsTex.Sample(samp, input.uv0), float4(0.0, 0.0, 0.0, 1.0));
     float4 c = diffuseTex.Sample(samp, input.uv0) * draw.diffuseMultiplier;
+    const uint flags = draw.forward.x;
+    // PS_ComputeAlbedo's USE_ALPHATEST (the PC cache's tech_Forward has 38 of 217 pixel shaders with it, 6 with
+    // DXT1_ALPHATEST: texkill on the multiplied alpha less the threshold, then the colour times 1 / alpha)
+    if (flags & kBasicAlphaTest) {
+        if (c.a < draw.params.y) discard;
+        if ((flags & kBasicDxt1Alpha) && c.a > 0.0) c.rgb *= 1.0 / c.a;
+    }
     c *= lerp(float4(1.0, 1.0, 1.0, 1.0), vertexColor(input.color), params.a);
     const float4 rgbao = getRgbao(input.uv0, input.uv1);
-    const uint flags = draw.forward.x;
     float3 color;
     if (flags & (kBasicDiffuseLighting | kBasicSpecularLighting)) {
         // USE_BUMP_TEXTURE: GetWorldSpaceNormal on the interpolated T, B, N

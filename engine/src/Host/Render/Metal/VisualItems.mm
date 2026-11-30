@@ -459,10 +459,27 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                         (material->shadowMask ? itemShadowMasked : itemShadowSolid).push_back(draw);
                         shadowRoute = material->shadowMask ? "shadow: its material, through its mask"
                                                            : "shadow: its material, solid";
+                    } else if (mtaMaterial && mtaMaterial->castsSpotShadow() && material->sfx && !material->smog &&
+                               !material->decal && !material->sky) {
+                        // A SplashRabbids layer whose material casts (0x499AA0 gives every layer the pass): 0x5A8A00 draws
+                        // a G-buffer one with alpha test or noise through tech_ZOnly, a masked one through its mask, and any
+                        // other (the forward effect layers: a zombie's scan or virucide shell, a crate's overlay) solid
+                        // through shadowMap.fx like the scene's (scene.mm). The two with their own shaders aren't built for
+                        // a run-time item (OT-0088: tech_ZOnly's skinned variant, the mask's threshold curve)
+                        const LyN::K3D::SplashParams& splash = material->sfx->p;
+                        const bool noise = splash.noiseIntensity[0] != 0 || splash.noiseIntensity[1] != 0 ||
+                                           splash.noiseIntensity[2] != 0;
+                        const bool ownShader =
+                            splash.blendMode == 0 && ((splash.flags & LyN::K3D::SplashFlags::kAlphaTest) || noise);
+                        if (!ownShader && !material->shadowMask) {
+                            draw.spotShadow = 2;
+                            itemShadowSolid.push_back(draw);
+                            shadowRoute = "shadow: its SplashRabbids layer, solid";
+                        } else {
+                            shadowRoute = "no shadow: a SplashRabbids layer through tech_ZOnly or its mask (not built)";
+                        }
                     } else if (mtaMaterial && mtaMaterial->castsSpotShadow()) {
-                        // [I] A SplashRabbids layer whose material casts (the scene's go through
-                        // tech_ZOnly or the mask, scene.mm): none of the run-time objects' does
-                        shadowRoute = "no shadow: a SplashRabbids, smog, decal or sky layer";
+                        shadowRoute = "no shadow: a smog, decal or sky layer";
                     }
                 }
 

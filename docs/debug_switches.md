@@ -91,6 +91,8 @@ Details of the larger families are in [engine.md](engine.md) (renderer, tools), 
 | `ZD_LOG_FLARES` | set | each flare's visibility after the last frame |
 | `ZD_LOG_FORWARD` | set | the forward pass's draw list, and the count the sort selector gets (items, those that draw nothing among them, and which sort it runs) |
 | `ZD_LOG_FORWARD_FULL` | set | the lights that overflow a forward draw's spot and omni slots |
+| `ZD_LOG_MATANIM_PARAMS` | set | each material animation parameter a layer's class does not mirror, once: the class, the call and the id (M017) |
+| `ZD_LOG_SHADOW_POOL` | set | the shadowed spots of the view's list and the pool's maps they take, the lights left without, when that changes |
 | `ZD_LOG_GPU_SPRITES` | set | the GPU sprite batches |
 | `ZD_LOG_HIDDEN` | text | the objects whose name has the text, as their hidden visuals change (check_nursery_plaster.py) |
 | `ZD_LOG_LIGHT_KINDS` | set | the .lig's +0x91 of the level's lights, and of the shadowed ones (T221) |
@@ -225,4 +227,4 @@ Details of the larger families are in [engine.md](engine.md) (renderer, tools), 
 | `ZD_NAN_TRACE` | set | the writers of positions and matrices report a non-finite value with the call stack |
 | `ZD_NAN_TRAP` | set | with ZD_NAN_TRACE: aborts there, for a debugger |
 
-167 switches.
+169 switches.

@@ -76,7 +76,7 @@ The shader-key builder (`0x4FFDC0`) turns these into defines and `PS_MatConst`:
 | `0x1` | `USE_INSTANCECOLOR` |
 | `0x4`, `0x8` | allow `USE_SMOG` / `USE_FOG` (forward pass; the vertex shader never gets `USE_FOG`) |
 | `0x8000` | `USE_INSTANCECOLOR2` (instead of the above) |
-| `0x40` | `USE_ALPHATEST`, plus `DXT1_ALPHATEST` for DXT1 diffuse maps |
+| `0x40` | `USE_ALPHATEST`, plus `DXT1_ALPHATEST` for DXT1 diffuse maps (the pixel shader kills the texels under the threshold, then multiplies the colour by 1 / the multiplied alpha: `basic.fx` `PS_ComputeAlbedo`, "fix black border due to blend with black transparent"; 48 of the 172 cached G-buffer pixel shaders and 6 of the forward ones; the engine's `GM_ps_Main_AlphaTestDxt1` and the forward flags since 2026-11-30, shader-rewrite.md 7.3 D1 and D2) |
 | `0x80`, `0x100` | `DO_DIFFUSE_LIGHTING`, `DO_SPECULAR_LIGHTING` (forward pass) |
 | `0x800` | `USE_UV2DETAILS`: the RGBAO map uses the second UV set. A skinned draw has none: `CommonReg.fxh` sets `VERTEX_HAS_UV2 0` under `USE_GEOM0/1`, and `basic.fx`'s `GM_vs_Main` / `FW_vs_Main` then write `f4_TexCoords01 = f2_TexCoord0.xyxy`, so the second UV is the first (the survivors' and Sondra's heads, whose skinned vertex format `0x487B` has no second UV) |
 | `0x1000` | `USE_RIM` |

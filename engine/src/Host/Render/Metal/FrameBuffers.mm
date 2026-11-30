@@ -233,6 +233,13 @@ void Renderer::Impl::drawItem(id<MTLRenderCommandEncoder> encoder, const DrawIte
             uniforms.params[1] = material.alphaThreshold;
             uniforms.params[2] = material.uv1Params ? 1.0f : 0.0f;
             std::copy(material.diffuseMultiplier, material.diffuseMultiplier + 4, uniforms.diffuseMultiplier);
+
+            // An instance's BasicRabbids or VertexLitTransparency layer draws with the colour alpha the gamecode set (0x10006:
+            // 0x4FFDC0 multiplies BasicRabbids' +0x78 into the diffuse multiplier's alpha, VertexLitTransparency's +0x1C0 is its alpha)
+            if (item.matAnim && material.basicRabbids)
+                uniforms.diffuseMultiplier[3] = item.matAnim->colorAlpha * material.diffuseIntensity;
+            else if (item.matAnim && material.vertexTransparency)
+                uniforms.diffuseMultiplier[3] = item.matAnim->colorAlpha;
             std::copy(material.rimParams, material.rimParams + 4, uniforms.rimParams);
             std::copy(material.features, material.features + 4, uniforms.features);
 

@@ -95,6 +95,8 @@ struct DrawUniforms {
 // BasicRabbids flags (+0x50) the forward pass uses (DrawUniforms.forward.x)
 static const uint kBasicSmog = 0x4;
 static const uint kBasicFog = 0x8;
+static const uint kBasicAlphaTest = 0x40;  // USE_ALPHATEST (forward draws; the G-buffer has its own entry)
+static const uint kBasicDxt1Alpha = 0x40000000u;  // DXT1_ALPHATEST: ours, in the forward flags (the class has no such bit)
 static const uint kBasicDiffuseLighting = 0x80;
 static const uint kBasicSpecularLighting = 0x100;
 static const uint kBasicBoxEnv = 0x400;

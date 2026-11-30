@@ -433,19 +433,17 @@ void Renderer::Impl::collectForwardLights(const std::vector<GpuLight>& frameList
             continue;
         }
 
-        viewForward.push_back({i, bounds, lightMaskOf[i]});
+        viewForward.push_back({i, bounds, lightMaskOf[i], lightCollectionRank(i)});
     }
 
     // The list is filled sector pair by pair in the order the traversal recorded them (0x47DDD0 -> 0x47D820), a
-    // light joining at the first pair that holds it. [I] Within one pair, the sector's array order is the scene's
-    // (its items sit sorted by view distance, equal ones in the order they were registered, 0x4A1CC0); a draw
-    // reached by more lights than the 3 omni / 6 spot slots is the only place the order shows (T314).
-    std::stable_sort(viewForward.begin(), viewForward.end(),
-                     [&](const ForwardCandidate& left, const ForwardCandidate& right) {
-                         const i32 leftPair = left.index < lightPair.size() ? lightPair[left.index] : 0;
-                         const i32 rightPair = right.index < lightPair.size() ? lightPair[right.index] : 0;
-                         return leftPair < rightPair;
-                     });
+    // light joining at the first pair that holds it, and within one pair in its sector's array order (the items
+    // sorted by view distance, the later registered of equal ones first, 0x4A1CC0; every light's is 10000): the
+    // same order as the deferred list's (lightCollectionRank). A draw reached by more lights than the 3 omni / 6 spot
+    // slots is the only place the order shows.
+    std::stable_sort(
+        viewForward.begin(), viewForward.end(),
+        [](const ForwardCandidate& left, const ForwardCandidate& right) { return left.rank < right.rank; });
 }
 
 // A scene draw's forward lights: its volume's world box when it has a box volume, else its bounding sphere.
@@ -976,14 +974,13 @@ void Renderer::Impl::prepareEnvLights(id<MTLCommandBuffer> commandBuffer, const 
     };
 
     // The view's deferred list (0x4A93C0): the lights that reach the view: in a reached sector
-    // (lightHidden, updateSectors), then the light's volume against the frustum. The order the
-    // game collects them in (sector by sector) isn't mirrored.
+    // (lightHidden, updateSectors), then the light's volume against the frustum, in the order the view
+    // collects them (lightCollectionRank), the first ten kept.
     const Frustum frustum(camera.projection(f32(width) / f32(std::max(height, 1u)), clipNear, clipFar) * camera.view());
     std::vector<EnvLight*> listed;
     std::vector<EnvLight*> toCapture;
 
     for (EnvLight& envLight : envLights) {
-        if (listed.size() == kMaxEnvMaps) break;
         if (!(lightRenderMask[envLight.light] & kDeferredListMask)) continue;
         if (envLight.light < lightHidden.size() && lightHidden[envLight.light])
             continue;  // its sectors aren't reached (0x47D820)
@@ -995,6 +992,11 @@ void Renderer::Impl::prepareEnvLights(id<MTLCommandBuffer> commandBuffer, const 
 
         listed.push_back(&envLight);
     }
+
+    std::stable_sort(listed.begin(), listed.end(), [&](const EnvLight* left, const EnvLight* right) {
+        return lightCollectionRank(left->light) < lightCollectionRank(right->light);
+    });
+    if (listed.size() > kMaxEnvMaps) listed.resize(kMaxEnvMaps);
 
     if (debug.logSectors) {  // ZD_LOG_SECTORS: the view's environment lights after the sector test
         std::string names;

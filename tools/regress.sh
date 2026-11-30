@@ -753,6 +753,9 @@ TEXTS=(
   # a sector's item array (K3D/SectorItems.h) against the exe's own (the add 0x4A1CC0, the removal 0x4A2100 and the
   # repositioning 0x4A25C0 under Unicorn): 300 operation sequences with many equal distances
   "sector_items|zd_dump --check-sector-items tools/sector_items_golden.txt"
+  # the spot shadow maps' pool (K3D/ShadowMapPool.h) against the exe's own (the light's map 0x4A0500 with 0x4A0680 and
+  # 0x49CC90, the update tick's release 0x49D5C0 under Unicorn): 400 sequences of frames with more lights than maps
+  "shadow_pool|zd_dump --check-shadow-pool tools/shadow_pool_golden.txt"
   # the Safe House monitors' picture under its overlay in every view of three sweeps: the selector's count (every item of the list,
   # a particle system with no live particle among them) is 60 or more there, the stable radix sort (0x4A6BA0, render_order.md 7)
   "forward_sort_order|check_forward_sort_order.py"

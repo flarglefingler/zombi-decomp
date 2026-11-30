@@ -102,10 +102,12 @@ private:
     f32 clock_ = 0;  // +0x50: the material clock. [I] The copy takes the source's, which
                      // a library layer (inactive) never runs: 0 (docs/deviations.md)
     f32 values_[kCurveCount] = {};  // +0xF8, +0x100, +0x108, +0x110: threshold, opacity, U and V speeds
-    f32 colorAlpha_ = 1;            // +0x7C: slot 0's colour alpha
-    bool maskEnabled_ = true;       // +0x180 of a PostProcessMask layer
+    f32 colorAlpha_ = 1;  // +0x7C: slot 0's colour alpha (BasicRabbids' +0x78, VertexLitTransparency's +0x1C0)
+    bool maskEnabled_ = true;  // +0x180 of a PostProcessMask layer
+    bool basic_ = false;  // a BasicRabbids layer: colorAlpha_ is its +0x78 (parameter 0x10006)
+    bool vertexLit_ = false;  // a VertexLitTransparency layer: colorAlpha_ is its +0x1C0
     std::shared_ptr<const Curve> curves_[kCurveCount];  // +0xF4, +0xFC, +0x104, +0x10C
-    f32 curvesNow_[kCurveCount] = {};                   // f4_Curves (0x503580's locals, into VS_MatConst)
+    f32 curvesNow_[kCurveCount] = {};  // f4_Curves (0x503580's locals, into VS_MatConst)
 
     // Projector's run-time part (+0x90..+0x3DC); the copy starts with the source's, which has none
     std::unique_ptr<MatAnimProjector> projector_;
@@ -133,10 +135,10 @@ struct MatAnimDraw {
         u16 index = 0;
         bool active = false;
         bool splash = false;
-        bool maskEnabled = true;                            // a PostProcessMask layer's +0x180
-        f32 curves[MatAnimLayer::kCurveCount] = {};         // f4_Curves
-        f32 colorAlpha = 1;                                 // f4_Color.w
-        std::optional<MaterialLayer::Sky> sky;              // the SkyMat instance's mutable copy
+        bool maskEnabled = true;  // a PostProcessMask layer's +0x180
+        f32 curves[MatAnimLayer::kCurveCount] = {};  // f4_Curves
+        f32 colorAlpha = 1;  // f4_Color.w
+        std::optional<MaterialLayer::Sky> sky;  // the SkyMat instance's mutable copy
 
         // A Projector layer's projections as its update left them (null for another class, or
         // without a projection)
@@ -195,7 +197,7 @@ public:
 
 private:
     std::vector<MatAnimLayer> layers_;
-    u32 mtaKey_ = 0;                                  // +0xC: the .mta it copies
+    u32 mtaKey_ = 0;  // +0xC: the .mta it copies
     const VisualModifier* renderInstance_ = nullptr;  // +0x10
     MatAnimCommands* commands_ = nullptr;
 };
@@ -247,7 +249,7 @@ private:
         enum class Kind : u8 { Call, SetFloat, SetFloat4, SetInt, Words };
         const void* target = nullptr;
         Kind kind = Kind::Call;
-        std::function<void()> command;              // Call
+        std::function<void()> command;  // Call
         std::shared_ptr<MatAnimInstance> instance;  // the sets: kept until the message has run
         u32 level = 0;
         u32 param = 0;

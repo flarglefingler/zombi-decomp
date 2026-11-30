@@ -219,9 +219,14 @@ struct GpuMaterial {
     LyN::K3D::AlphaMode alpha = LyN::K3D::AlphaMode::Opaque;
     u32 blendMode = 1;  // forward BasicRabbids: +0x58, blend states 0x25..0x28
 
-    // forward BasicRabbids: the +0x50 flags FW_ps_Main reads (DrawUniforms.forward.x)
+    // forward BasicRabbids: the +0x50 flags FW_ps_Main reads (DrawUniforms.forward.x), with kForwardDxt1Alpha ours
+    static constexpr u32 kForwardDxt1Alpha =
+        0x40000000u;  // DXT1_ALPHATEST of an alpha-tested layer's DXT1 diffuse (shaders/include/CommonReg.hlsli kBasicDxt1Alpha)
     u32 forwardFlags = 0;
     f32 alphaThreshold = 0.5f;
+    bool basicRabbids = false;  // a BasicRabbids layer (its instance's colour alpha, parameter 0x10006)
+    f32 diffuseIntensity = 1;  // slot 0's intensity: the diffuse multiplier's alpha is the colour's alpha times it
+    bool diffuseDxt1 = false;  // an alpha-tested BasicRabbids layer's diffuse is DXT1: DXT1_ALPHATEST (0x4FFDC0)
     bool shadowMask = false;  // the spot shadow maps alpha-test it (flag 0x40 and a diffuse; 0x4FF6A0, 0x500D50)
     f32 diffuseMultiplier[4] = {1, 1, 1, 1};
     f32 rimParams[4] = {4, 1, 0.5f, 0};  // f4_RimParams

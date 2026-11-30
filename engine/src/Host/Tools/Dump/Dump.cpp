@@ -15,6 +15,8 @@
 // The view's list sort (K3D/WorldVisuals.h) against the exe's own results (tools/render_sort_golden.py).
 // zd_dump <Data dir> --check-sector-items <file>
 // A sector's item array (K3D/SectorItems.h) against the exe's own results (tools/sector_items_golden.py).
+// zd_dump <Data dir> --check-shadow-pool <file>
+// The spot shadow maps' pool (K3D/ShadowMapPool.h) against the exe's own results (tools/shadow_pool_golden.py).
 // zd_dump <Data dir> --check-occluders <file>
 // The occluders (K3D/Occluder/) against the exe's own results (tools/occluder_golden.py).
 // zd_dump <Data dir> --check-assert
@@ -254,6 +256,7 @@ static int checkMaterials(const LyN::BigFile::Library& library) {
     std::map<unsigned, size_t> modifiers;
     size_t splashLayers = 0;
     size_t inactive = 0;
+    std::map<std::string, size_t> basicOpaqueFields;  // BasicOpaque layers by the fields the audit asks about
     size_t refraction = 0;
 
     // The census of OT-0144: per class, the materials that hold it, as their base layer and after another
@@ -304,6 +307,17 @@ static int checkMaterials(const LyN::BigFile::Library& library) {
                 for (const LyN::K3D::MaterialLayer& layer : material.layers) {
                     layersByClass[layer.className]++;
                     inactive += layer.inactive;
+
+                    // shader-rewrite.md, the audit of the libraries: which of material/basicOpaque.fx's defines a shipped layer sets
+                    if (layer.isClass("BasicOpaque")) {
+                        basicOpaqueFields["layers"]++;
+                        basicOpaqueFields[layer.basicOpaque.color2Mod ? "+0x20C set (USE_COLOR2_MOD)"
+                                                                      : "+0x20C clear"]++;
+                        if (layer.basicOpaque.color2Mod)
+                            basicOpaqueFields[Gear::format("+0x20C set in %08X %s", entry.key, entry.name.c_str())]++;
+                        basicOpaqueFields[layer.basicOpaque.xyzMapping ? "+0x218 set (USE_XYZ_MAPPING)"
+                                                                       : "+0x218 clear"]++;
+                    }
 
                     // the channel modes (+0x178, +0x174, +0x17C) and the layer's activity
                     if (layer.className == "PostProcessMask")
@@ -400,6 +414,8 @@ static int checkMaterials(const LyN::BigFile::Library& library) {
     std::printf("; inactive layers (all classes) %zu\n", inactive);
     std::printf("layers of materials with the spot shadow flag (.mta +0x18 & 2):");
     for (auto& [kind, count] : shadowKinds) std::printf(" [%s] %zu", kind.c_str(), count);
+    std::printf("\nBasicOpaque layers:");
+    for (auto& [field, count] : basicOpaqueFields) std::printf(" [%s] %zu", field.c_str(), count);
     std::printf("\n");
 
     // Every material reads to its last layer and ends exactly, bar the one whose layer the exe cannot make
@@ -1042,6 +1058,8 @@ int main(int argc, char** argv) {
         return Host::Tools::renderSortCheck(argv[kOperandIndex]);
     if (std::strcmp(argv[kOptionIndex], "--check-sector-items") == 0 && argc > kOperandIndex)
         return Host::Tools::sectorItemsCheck(argv[kOperandIndex]);
+    if (std::strcmp(argv[kOptionIndex], "--check-shadow-pool") == 0 && argc > kOperandIndex)
+        return Host::Tools::shadowPoolCheck(argv[kOperandIndex]);
     if (std::strcmp(argv[kOptionIndex], "--check-occluders") == 0 && argc > kOperandIndex)
         return Host::Tools::occluderCheck(argv[kOperandIndex]);
     if (std::strcmp(argv[kOptionIndex], "--check-particle-volume") == 0 && argc > kOperandIndex)
