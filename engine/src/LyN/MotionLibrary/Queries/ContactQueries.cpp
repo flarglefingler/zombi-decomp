@@ -34,29 +34,18 @@ bool rulesPass(const ContactQuery& query, const FilterMasks& other, const Entity
     return collisionFilter(query.masks, other, query.entity == otherEntity, localOnly);
 }
 
-// [I] The broadphase's walk (0x913A60 with the rules filter, 0x90F2B0): the proxies whose ORs pass
-// and whose box the cast's box, the segment from the centre along the direction for the length,
-// meets (the tree's segment test isn't transcribed: docs/deviations.md T52)
+// The broadphase's walk (vt+0x40, 0x913A60) with the groups' rules filter (0x90F2B0) and the cast shape's box: the
+// proxies whose ORs pass and that the segment from the centre along the direction for the length meets, in the tree's
+// order. The CCD pass doesn't bring the tree up to date (0x90F150 asks with the flag clear)
 std::vector<Body*> candidates(const World& world, const ContactQuery& query, Vec3 centre, Vec3 direction, f32 length,
-                              Vec3 halfExtent) {
-    const Vec3 end{centre.x + direction.x * length, centre.y + direction.y * length, centre.z + direction.z * length};
-    const Aabb castBox{{std::min(centre.x, end.x), std::min(centre.y, end.y), std::min(centre.z, end.z)},
-                       {std::max(centre.x, end.x), std::max(centre.y, end.y), std::max(centre.z, end.z)}};
+                              Vec3 boxMin, Vec3 boxMax) {
     std::vector<Body*> result;
+    KdFilter filter;
+    filter.flags = KdFilter::kByGroups;
+    filter.masks = query.masks;
+    filter.entity = query.entity;
 
-    for (Body* body : world.broadPhase().proxies()) {
-        const FilterMasks masks{body->proxy.group, body->proxy.rules, body->proxy.localGroup, body->proxy.localRules};
-        if (!rulesPass(query, masks, body->entity(), body->proxy.flags & Proxy::LocalOnly)) continue;
-
-        const Aabb& proxyBox = body->proxy.aabb;
-        if (proxyBox.min.x > castBox.max.x + halfExtent.x || castBox.min.x - halfExtent.x > proxyBox.max.x ||
-            proxyBox.min.y > castBox.max.y + halfExtent.y || castBox.min.y - halfExtent.y > proxyBox.max.y ||
-            proxyBox.min.z > castBox.max.z + halfExtent.z || castBox.min.z - halfExtent.z > proxyBox.max.z)
-            continue;
-
-        result.push_back(body);
-    }
-
+    world.broadPhase().walkSegment(centre, direction, length, filter, boxMin, boxMax, result);
     return result;
 }
 
@@ -85,13 +74,6 @@ void appendHits(Collector& collector, Body& body, u32 entry, const Transform& sh
         hit.depth = contact.separation;                  // +0x54
         collector.hits.push_back(hit);
     }
-}
-
-// The half extents of a descriptor's box: (max − min) * 0.5 (the same fields of the three descriptors)
-template <typename Descriptor>
-Vec3 halfExtentOf(const Descriptor& descriptor) {
-    return {(descriptor.boxMax.x - descriptor.boxMin.x) * 0.5f, (descriptor.boxMax.y - descriptor.boxMin.y) * 0.5f,
-            (descriptor.boxMax.z - descriptor.boxMin.z) * 0.5f};
 }
 
 // 0x8D4CF0 / 0x8D3DB0: one candidate body
@@ -187,7 +169,8 @@ std::vector<ContactHit> runContactQuery(const World& world, const ContactQuery& 
     Collector collector{hits, query.maxHits};
     Vec3 castCentre;
     Vec3 castDirection;
-    Vec3 castHalfExtent;
+    Vec3 castBoxMin;
+    Vec3 castBoxMax;
     f32 castLength;
 
     // The cast shape's centre, direction, length and the half extents of its box: the same fields of the three
@@ -197,23 +180,26 @@ std::vector<ContactHit> runContactQuery(const World& world, const ContactQuery& 
         castCentre = descriptor.centre;
         castDirection = descriptor.dir;
         castLength = descriptor.length;
-        castHalfExtent = halfExtentOf(descriptor);
+        castBoxMin = descriptor.boxMin;
+        castBoxMax = descriptor.boxMax;
     } else if (query.kind == ContactQuery::Kind::Box) {
         const BoxDescriptor& descriptor = query.box;
         castCentre = descriptor.centre;
         castDirection = descriptor.dir;
         castLength = descriptor.length;
-        castHalfExtent = halfExtentOf(descriptor);
+        castBoxMin = descriptor.boxMin;
+        castBoxMax = descriptor.boxMax;
     } else {
         const CapsuleDescriptor& descriptor = query.capsule;
         castCentre = descriptor.centre;
         castDirection = descriptor.dir;
         castLength = descriptor.length;
-        castHalfExtent = halfExtentOf(descriptor);
+        castBoxMin = descriptor.boxMin;
+        castBoxMax = descriptor.boxMax;
     }
 
     bool keepGoing = true;
-    for (Body* body : candidates(world, query, castCentre, castDirection, castLength, castHalfExtent)) {
+    for (Body* body : candidates(world, query, castCentre, castDirection, castLength, castBoxMin, castBoxMax)) {
         if (!keepGoing) break;
 
         testBody(query, *body, collector, keepGoing);

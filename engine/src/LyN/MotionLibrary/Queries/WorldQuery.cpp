@@ -162,14 +162,16 @@ QueryRecord rayRecord(Vec3 origin, Vec3 dir, f32 length, u32 maxHits, const Quer
 QueryResult castRayWorld(const World& world, Vec3 origin, Vec3 dir, f32 length, u32 maxHits,
                          const QueryFilter& filter) {
     // 0x8D60E0: the candidates (0x8DAA20), then 0x8D7AD0 -> 0x8D2C50
-    QueryRecord record = rayRecord(origin, dir, length, maxHits, filter);
-    const Vec3 end{origin.x + dir.x * length, origin.y + dir.y * length, origin.z + dir.z * length};
-    const Aabb box{{std::min(origin.x, end.x), std::min(origin.y, end.y), std::min(origin.z, end.z)},
-                   {std::max(origin.x, end.x), std::max(origin.y, end.y), std::max(origin.z, end.z)}};
+    // The broadphase's segment walk (vt+0x40, 0x8DAA20) with no extents, the tree brought up to date as the engine's
+    // query run does (0x6446D0): the proxies the segment meets, in the tree's order
+    const QueryRecord record = rayRecord(origin, dir, length, maxHits, filter);
     std::vector<Body*> candidates;
+    KdFilter walkFilter;
+    walkFilter.flags = record.flags;
+    walkFilter.any = record.any;
 
-    for (Body* body : world.broadPhase().proxies())
-        if (proxyAnswers(record, *body, box, Vec3{})) candidates.push_back(body);
+    world.broadPhase().flush();
+    world.broadPhase().walkSegment(origin, dir, length, walkFilter, Vec3{}, Vec3{}, candidates);
     return castRayBodies(candidates, origin, dir, length, maxHits, filter);
 }
 
@@ -232,8 +234,7 @@ QueryResult overlapShape(const std::vector<Body*>& candidates, const Shape& shap
     const Aabb box = shape.aabb(frame);
     QueryResult result;
 
-    // [I] The broadphase tree's discovery order remains T52. Use the existing
-    // proxy order, as casts do; a full overlap list can therefore select different bodies.
+    // The candidates come in the broadphase tree's order (the world's: its box walk; a given list: its own)
     for (Body* body : candidates) {
         if (!proxyAnswers(record, *body, box, {})) continue;
         if (body->proxy.kind != Body::kStatic && body->proxy.kind != Body::kRigid) continue;
@@ -270,12 +271,29 @@ QueryResult overlapShape(const std::vector<Body*>& candidates, const Shape& shap
 
 }  // namespace
 
+namespace {
+
+// 0x8D70E0: the broadphase's box walk (vt+0x44, 0x9132D0) with the shape's box, the tree brought up to date as the
+// engine's query run does (0x6446D0): the proxies it meets, in the tree's order
+std::vector<Body*> worldCandidates(const World& world, const Aabb& box, const QueryFilter& filter) {
+    std::vector<Body*> candidates;
+    KdFilter walkFilter;
+    walkFilter.flags = filter.flags;
+    walkFilter.any = filter.any;
+
+    world.broadPhase().flush();
+    world.broadPhase().walkBox(box, walkFilter, candidates);
+    return candidates;
+}
+
+}  // namespace
+
 // 0x880EA0 / 0x880650 -> 0x8D66F0 -> 0x8D5640 -> 0x8DEAF0, the sphere at `centre`
 QueryResult overlapSphereWorld(const World& world, Vec3 centre, f32 radius, u32 maxHits, const QueryFilter& filter) {
     ShapeSphere sphere(radius);
     Transform frame;
     frame.t = centre;
-    return overlapShape(world.broadPhase().proxies(), sphere, frame, maxHits, filter);
+    return overlapShape(worldCandidates(world, sphere.aabb(frame), filter), sphere, frame, maxHits, filter);
 }
 
 // 0x881160 -> 0x880AC0 (the shape record 0x880530): a box (half extents, in the frame) against the
@@ -283,7 +301,7 @@ QueryResult overlapSphereWorld(const World& world, Vec3 centre, f32 radius, u32 
 QueryResult overlapBoxWorld(const World& world, const Transform& frame, Vec3 halfExtents, u32 maxHits,
                             const QueryFilter& filter) {
     ShapeBox box(halfExtents);
-    return overlapShape(world.broadPhase().proxies(), box, frame, maxHits, filter);
+    return overlapShape(worldCandidates(world, box.aabb(frame), filter), box, frame, maxHits, filter);
 }
 
 // 0x8812B0 -> 0x880AC0 (the body list, mode 2 of 0x8D8250): the same against the given bodies only

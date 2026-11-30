@@ -134,6 +134,12 @@ add_library(zd_engine STATIC
   src/LyN/MotionLibrary/Collision/Narrowphase.cpp
   src/LyN/MotionLibrary/Collision/Contacts.cpp
   src/LyN/MotionLibrary/Collision/Broadphase.cpp
+  src/LyN/MotionLibrary/Collision/KdTree.cpp
+  src/LyN/MotionLibrary/Collision/KdTreeCells.cpp
+  src/LyN/MotionLibrary/Collision/KdTreeSplit.cpp
+  src/LyN/MotionLibrary/Collision/KdTreeBuild.cpp
+  src/LyN/MotionLibrary/Collision/KdTreeWalk.cpp
+  src/LyN/MotionLibrary/Collision/KdTreeSegment.cpp
   src/LyN/MotionLibrary/Collision/Overlaps.cpp
   src/LyN/MotionLibrary/Solver/Islands.cpp
   src/LyN/MotionLibrary/Solver/Solver.cpp
@@ -306,7 +312,7 @@ set_source_files_properties(src/LyN/Motion/MotionSetup/MotionBody.cpp src/LyN/Mo
                             src/LyN/MotionLibrary/Shapes/ShapeMesh.cpp src/LyN/MotionLibrary/Shapes/MeshTree.cpp src/LyN/CRuntime/Msvcr110.cpp
                             src/LyN/MotionLibrary/Collision/CollideTriangle.cpp src/LyN/MotionLibrary/Collision/CollideMesh.cpp
                             src/LyN/MotionLibrary/Collision/Polytope.cpp src/LyN/MotionLibrary/Collision/PolytopeContacts.cpp src/LyN/MotionLibrary/Collision/Gjk.cpp src/LyN/MotionLibrary/Collision/CollideBox.cpp src/LyN/MotionLibrary/Collision/CollideSphere.cpp src/LyN/MotionLibrary/Collision/CollideConvex.cpp
-                            src/LyN/MotionLibrary/Collision/Narrowphase.cpp src/LyN/MotionLibrary/Collision/Contacts.cpp src/LyN/MotionLibrary/Collision/Broadphase.cpp src/LyN/MotionLibrary/Collision/Overlaps.cpp
+                            src/LyN/MotionLibrary/Collision/Narrowphase.cpp src/LyN/MotionLibrary/Collision/Contacts.cpp src/LyN/MotionLibrary/Collision/Broadphase.cpp src/LyN/MotionLibrary/Collision/KdTree.cpp src/LyN/MotionLibrary/Collision/KdTreeCells.cpp src/LyN/MotionLibrary/Collision/KdTreeSplit.cpp src/LyN/MotionLibrary/Collision/KdTreeBuild.cpp src/LyN/MotionLibrary/Collision/KdTreeWalk.cpp src/LyN/MotionLibrary/Collision/KdTreeSegment.cpp src/LyN/MotionLibrary/Collision/Overlaps.cpp
                             src/LyN/MotionLibrary/Solver/Islands.cpp src/LyN/MotionLibrary/Solver/Solver.cpp
                             src/LyN/MotionLibrary/Joints/Constraint.cpp src/LyN/MotionLibrary/Joints/JointRows.cpp src/LyN/MotionLibrary/Joints/JointSpherical.cpp
                             src/LyN/MotionLibrary/Queries/Rays.cpp
@@ -651,7 +657,7 @@ target_link_libraries(zd_scene PRIVATE zd_engine)
 add_executable(zd_sound src/Host/Tools/Sound/Sound.cpp src/Host/Tools/Sound/SoundCommon.cpp src/Host/Tools/Sound/SoundItems.cpp src/Host/Tools/Sound/SoundSelfTests.cpp src/Host/Tools/Sound/SoundGoldenChecks.cpp src/Host/Tools/Sound/SoundScans.cpp
   src/Host/Tools/Sound/SoundMixerChecks.cpp src/Host/Tools/Sound/SoundVoiceChecks.cpp)
 target_link_libraries(zd_sound PRIVATE zd_engine)
-add_executable(zd_physics src/Host/Tools/Physics/Physics.cpp src/Host/Tools/Physics/Censuses.cpp src/Host/Tools/Play/MotionListing.cpp src/Host/Tools/Physics/MotionChecks.cpp src/Host/Tools/Physics/MotionPairChecks.cpp src/Host/Tools/Physics/RayChecks.cpp src/Host/Tools/Physics/MotionCcd.cpp)
+add_executable(zd_physics src/Host/Tools/Physics/Physics.cpp src/Host/Tools/Physics/Censuses.cpp src/Host/Tools/Play/MotionListing.cpp src/Host/Tools/Physics/MotionChecks.cpp src/Host/Tools/Physics/MotionPairChecks.cpp src/Host/Tools/Physics/MotionTreeChecks.cpp src/Host/Tools/Physics/RayChecks.cpp src/Host/Tools/Physics/MotionCcd.cpp)
 target_link_libraries(zd_physics PRIVATE zd_engine)
 add_executable(zd_fire src/Host/Tools/Fire/Fire.cpp src/Host/Tools/Fire/FireChecks.cpp)
 target_link_libraries(zd_fire PRIVATE zd_engine)
