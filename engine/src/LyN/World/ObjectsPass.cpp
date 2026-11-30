@@ -215,6 +215,10 @@ void Objects::pass(f32 dt, bool loadingSession) {
 }
 
 void Objects::endFrame() {
+    // 0xB7F900 (the frame's, before the old-transform pass 0x610BE0): the sweep-and-prune manager frees a suspended
+    // reference while it keeps more than ten
+    if (collision_ && collision_->snp) collision_->snp->trim();
+
     for (const auto& object : objects_)
         for (const auto& modifier : object->modifiers()) modifier->frameEnd();
 }
@@ -400,6 +404,10 @@ void Objects::deleteObject(LyN::Objects::GameObject& object) {
     for (const auto& modifier : object.modifiers())
         if (auto* collisionModifier = dynamic_cast<LyN::CollisionObject::Modifier*>(modifier.get()))
             collisionModifier->release();
+
+    // A DYN modifier's destructor (0x74DE10) frees its reference the same way
+    for (const auto& modifier : object.modifiers())
+        if (auto* dynModifier = dynamic_cast<LyN::Dynamics::Modifier*>(modifier.get())) dynModifier->dyn.snpRelease();
 }
 
 void Objects::deletedErase(const std::vector<const LyN::Objects::GameObject*>& deleted) {

@@ -52,8 +52,15 @@ std::unique_ptr<LyN::Objects::Modifier> Modifier::copy() const {
     return modifierCopy;
 }
 
+std::shared_ptr<LyN::SweepAndPrune::Manager> Modifier::liveManager() const {
+    std::shared_ptr<LyN::SweepAndPrune::Manager> manager = manager_.lock();
+    return manager && manager->bodyKnown(instance_) ? manager : nullptr;
+}
+
 void Modifier::link(Instance* instance) {
     instance_ = instance;
+    manager_.reset();
+    if (instance_ && instance_->manager) manager_ = instance_->manager->weak_from_this();
     if (instance_) {
         instance_->followsObject = true;
         instance_->modifier = handle();
@@ -63,6 +70,7 @@ void Modifier::link(Instance* instance) {
 }
 
 void Modifier::appliedSet(bool on) {
+    const bool changed = applied() != on;
     LyN::Objects::Modifier::appliedSet(on);
     if (instance_) {
         instance_->cob.mdfFlags =
@@ -70,6 +78,11 @@ void Modifier::appliedSet(bool on) {
     }
 
     activeUpdate();
+
+    // 0x63EBC0: a change of the apply flag of a modifier whose object applies (+0x14 & 0x400) calls vt+0x9C (0x6B9830)
+    if (changed && instance_ && owner() && (owner()->control & LyN::Objects::GameObject::kControlApplied)) {
+        applyChanged(on, false);
+    }
 }
 
 void Modifier::init() {
@@ -87,8 +100,9 @@ void Modifier::applyChanged(bool applies, bool flag) {
     if (!owner()) return;
     if (!flag && (owner()->flags & kObjectFlagSectorAsleep)) return;
     if (flag && !(owner()->control & LyN::Objects::GameObject::kControlApplied)) return;
-    (void)applies;
+
     activeUpdate();
+    if (auto manager = liveManager()) manager->bodyApply(*instance_, applies);
 }
 
 void Modifier::release() {
@@ -96,12 +110,24 @@ void Modifier::release() {
     // cleared) and the buffers (0x6B9BC0); the object's deletion (0x6311A0) runs it, so the linked
     // instance leaves the DYN's pairs from then on
     released_ = true;
-    if (instance_) instance_->active = false;
+    const auto manager = liveManager();
+    if (!instance_ || !manager) return;
+
+    instance_->active = false;
+    manager->bodyDestroy(*instance_);
+    instance_->objectMatrix = nullptr;  // its object is going: the instance keeps the matrix it was left with
+}
+
+void Modifier::matrixSet() {
+    // 0x6316D0 -> 0x60CE30: the object moved: its box update waits in the world's list for the next DYN query
+    if (released_) return;
+    if (auto manager = liveManager()) manager->bodyChanged(*instance_);
 }
 
 void Modifier::activeUpdate() {
     // 0x602FE0's flags, the object's run-time ones: the applied bit 0x400, not 0x20000000
     if (!instance_ || !owner() || released_) return;
+    instance_->objectMatrix = &owner()->matrix;
     const u32 control = owner()->control;
     instance_->active = (control & LyN::Objects::GameObject::kControlApplied) && !(control & kObjectControlNotActive);
 }

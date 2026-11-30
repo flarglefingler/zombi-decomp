@@ -40,9 +40,22 @@ public:
 
     void apply(f32 dt) override;
     void frameEnd() override;
+
+    // vt+0x9C (0x74DA40): its object's apply changed: the sweep-and-prune reference made or suspended
+    void applyChanged(bool applies, bool flag) override;
+
+    // 0x6316D0 -> 0x60CE30: the object's matrix was set: the reference's box is taken again at the next query
+    void matrixSet() override { dyn.snpChanged(); }
+
+    // The object is in the world: the matrix the reference follows is the object's
+    void enterWorld() override;
+
     std::unique_ptr<LyN::Objects::Modifier> copy() const override { return std::make_unique<Modifier>(*this); }
 
     Dyn dyn;
+
+private:
+    void matrixSourceSet();
 };
 
 // The DYN_* natives of the AI function table (Abi/AiFunctionTable.h), on a DYN modifier

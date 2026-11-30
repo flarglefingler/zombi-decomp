@@ -109,6 +109,11 @@ public:
         (void)flag;
     }
 
+    // The object's matrix was set (0x62F880 and its kin, which queue the object for the world's list of changed
+    // objects, 0x60CE30, 0x6316D0): the COB's and the DYN's modifiers join the list their box update is served from
+    // (SweepAndPrune/Manager.h). The others ignore it.
+    virtual void matrixSet() {}
+
     // The object it's on is in the world (loaded or copied there, or it was inserted into such
     // an object): the AI modifier creates its gamecode instance.
     virtual void enterWorld() {}

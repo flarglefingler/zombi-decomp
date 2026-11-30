@@ -522,6 +522,11 @@ void PlayerSession::setLevelMotion(const LyN::BigFile::Library& library,
 
     const std::set<u32>& run = runOverride ? *runOverride : builtRun;
     const bool profile = Gear::switchGet("ZD_LOAD_PROFILE") != nullptr;
+
+    // The proxies' serials follow the world's object order (0x7C8150's turn), whichever the order of the makes below
+    for (const LyN::K3D::SceneMotionObject& motionObject : objects)
+        LyN::Motion::Modifier::levelOrderAdd(motionObject.objectKey);
+
     for (const LyN::K3D::SceneMotionObject& motionObject : objects) {
         if (run.count(motionObject.objectKey)) continue;
 

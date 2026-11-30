@@ -1,4 +1,5 @@
 kind,scope,old_name,new_name,old_file,new_file,original_name,source,evidence,reason,status
+namespace,,,SweepAndPrune,,,,invented,nested in LyN:: (LyN::SweepAndPrune); folder LyN/SweepAndPrune,"added: M034 (the DYN's sweep-and-prune pairs, docs/formats/sweep_and_prune.md)",applied
 namespace,,,Thread,engine/src/Gear/Thread/Thread.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
 namespace,,,RenderDefaults,engine/src/LyN/World/World.h,,,invented,,"added: wave 5.6a readability rewrite: a literal, a step or a type gets a name",applied
 namespace,,,ArrayHeader,engine/src/Rabbids/Save/SaveManager/SaveRecordNodes.h,,,invented,,"added: wave 4 readability rewrite (4.7b): a literal, a step or a type gets a name",applied
@@ -321,6 +322,8 @@ type,LyN::BigFile,PointerInput,,engine/src/LyN/FIRe/manager.h,,,invented,renamed
 type,LyN::Camera,,ProjectionTap,engine/src/LyN/Camera/View.h,,,invented,,added: the tool's tap on CAM_View3Dto2D (headless --minimap-lag); not the exe's,applied
 type,LyN::Camera,,ViewRect,engine/src/LyN/Camera/View.h,,,invented,,"added: M016, M019, M020 (2026-11-30): a view's rectangle in the display's pixels (0x48CDA0)",applied
 type,LyN::Camera,,ViewProjection,engine/src/LyN/Camera/View.h,,,invented,,"added: M016, M019, M020 (2026-11-30): 0x48C9F0: a view's scale and offset in the display's clip space",applied
+type,LyN::Dynamics::Dyn,,SnpBody,engine/src/LyN/Dynamics/Dyn.h,,,invented,0x74DA40 / 0x74D4E0: the DYN's sweep-and-prune body (DynSnp.cpp),"added: M034 (the DYN's sweep-and-prune pairs, docs/formats/sweep_and_prune.md)",applied
+type,LyN::Dynamics::Dyn,,SnpState,engine/src/LyN/Dynamics/Dyn.h,,,invented,what a DYN keeps of its sweep-and-prune body (a copy keeps none),"added: M034 (the DYN's sweep-and-prune pairs, docs/formats/sweep_and_prune.md)",applied
 type,LyN::FIRe,,Player,engine/src/LyN/FIRe/FIRePlayer.h,,,invented,,"added: wave 5.4a merge: parts folded into one file, a header's scope read from its own namespace, one helper renamed",applied
 type,LyN::FIRe,,Localizer,engine/src/LyN/FIRe/Manager.h,,,invented,,"added: wave 5.4a merge: parts folded into one file, a header's scope read from its own namespace, one helper renamed",applied
 type,LyN::FIRe,,Manager,engine/src/LyN/FIRe/Manager.h,,,invented,,"added: wave 5.4a merge: parts folded into one file, a header's scope read from its own namespace, one helper renamed",applied
@@ -397,6 +400,13 @@ type,LyN::Resource,PlayerEntry,,engine/src/LyN/FIRe/manager_file.h,,,invented,re
 type,LyN::Resource,RemoveObject,,engine/src/LyN/FIRe/Movie.h,,,invented,renamed or folded by the rewrite,"removed: wave 5.4a merge: parts folded into one file, a header's scope read from its own namespace, one helper renamed",applied
 type,LyN::Resource,SpriteDef,,engine/src/LyN/FIRe/Movie.h,,,invented,renamed or folded by the rewrite,"removed: wave 5.4a merge: parts folded into one file, a header's scope read from its own namespace, one helper renamed",applied
 type,LyN::Sound::SoundKit,,LocalizerMode,engine/src/LyN/Sound/SnkKit.h,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+type,LyN::SweepAndPrune,,Axis,engine/src/LyN/SweepAndPrune/Axis.h,,,invented,0xB7EF30: the 0xC-byte axis object at manager +0x28 / +0x2C / +0x30,"added: M034 (the DYN's sweep-and-prune pairs, docs/formats/sweep_and_prune.md)",applied
+type,LyN::SweepAndPrune,,Endpoint,engine/src/LyN/SweepAndPrune/Axis.h,,,invented,0xBB6580: the 0x10-byte endpoint of an axis,"added: M034 (the DYN's sweep-and-prune pairs, docs/formats/sweep_and_prune.md)",applied
+type,LyN::SweepAndPrune,,Body,engine/src/LyN/SweepAndPrune/Body.h,,,invented,"the modifier that holds a reference (0x6B9830, 0x74DA40; vt+0x64)","added: M034 (the DYN's sweep-and-prune pairs, docs/formats/sweep_and_prune.md)",applied
+type,LyN::SweepAndPrune,,BoxWords,engine/src/LyN/SweepAndPrune/BodyBoxes.h,,,invented,0xB76AE0 / 0xB755C0 / 0xBBA200: the nine floats a box update hands the reference,"added: M034 (the DYN's sweep-and-prune pairs, docs/formats/sweep_and_prune.md)",applied
+type,LyN::SweepAndPrune,,Manager,engine/src/LyN/SweepAndPrune/Manager.h,,SnP_Manager,lyn-jd4,0xB7ED10 / 0xB7EF30; the exe's setting SNP_SizeColmapZDM (0xB7F270); JD4 SnP_Manager: names and structure only,"added: M034 (the DYN's sweep-and-prune pairs, docs/formats/sweep_and_prune.md)",applied
+type,LyN::SweepAndPrune,,Reference,engine/src/LyN/SweepAndPrune/Reference.h,,,invented,0xBB6C40 / 0xB7EDE0: the 0x84-byte reference the COB and DYN modifiers hold at +0x2C,"added: M034 (the DYN's sweep-and-prune pairs, docs/formats/sweep_and_prune.md)",applied
+type,LyN::SweepAndPrune,,Anchor,engine/src/LyN/SweepAndPrune/Reference.h,,,invented,0xB7FCC0 / 0xB7FC80: the two positions a reference follows,"added: M034 (the DYN's sweep-and-prune pairs, docs/formats/sweep_and_prune.md)",applied
 type,LyN::World,,Prefetch,engine/src/LyN/World/Prefetch.h,,,invented,,"added: M033, the loader's prefetch of the later slots (0x613C00, docs/gameplay/flow/streaming.md 3.1)",applied
 type,LyN::World::Prefetch,,Unit,engine/src/LyN/World/Prefetch.h,,,invented,,"added: M033, the loader's prefetch of the later slots (0x613C00, docs/gameplay/flow/streaming.md 3.1)",applied
 type,LyN::World::Prefetch,,SetEntry,engine/src/LyN/World/Prefetch.h,,,invented,,"added: M033, the loader's prefetch of the later slots (0x613C00, docs/gameplay/flow/streaming.md 3.1)",applied

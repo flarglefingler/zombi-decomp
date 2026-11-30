@@ -27,6 +27,10 @@ namespace {
 
 u32 nextProxySerial = 0;  // DAT_00D427C0
 
+// The serial the next body takes instead of the counter's (Body::serialForNext), none when it is the counter's
+constexpr u32 kNoForcedSerial = 0xFFFFFFFF;
+u32 forcedSerial = kNoForcedSerial;
+
 // A shape's mass is its volume times this density (the library's default, 1000)
 constexpr f32 kDefaultShapeDensity = 1000.0f;
 
@@ -91,9 +95,24 @@ Transform ShapeEntry::transformIn(const Transform& bodyTransform) const {
 
 Body::Body(Kind bodyKind) {
     // 0x877E10 -> 0x877EE0 (the proxy, its serial), then the kind (0x878D90: 1; 0x87EB50: 0x8002)
-    proxy.serial = nextProxySerial++;
+    if (forcedSerial != kNoForcedSerial) {
+        proxy.serial = forcedSerial;
+        forcedSerial = kNoForcedSerial;
+    } else {
+        proxy.serial = nextProxySerial++;
+    }
+
     proxy.kind = bodyKind;
 }
+
+u32 Body::serialBlockReserve(u32 count) {
+    const u32 first = nextProxySerial;
+    nextProxySerial += count;
+
+    return first;
+}
+
+void Body::serialForNext(u32 serial) { forcedSerial = serial; }
 
 Body::~Body() = default;
 

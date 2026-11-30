@@ -17,6 +17,10 @@
 // game-materials list parser: GameMaterialList, parseGameMaterialList, findMaterial).
 // Docs: docs/formats/physics.md (COB, Moving COBs; GMAT 1.4 and A.1.8), docs/gpe/doors.md 8.
 
+namespace LyN::SweepAndPrune {
+class Manager;
+}
+
 namespace LyN::CollisionObject {
 
 struct Instance;
@@ -55,6 +59,10 @@ public:
     // flag is set. [I] The reference itself isn't modelled (deviations.md #5).
     void applyChanged(bool applies, bool flag) override;
 
+    // vt+0x64's trigger (0x6316D0): the object's matrix was set; the instance's reference takes its box again at the
+    // next query
+    void matrixSet() override;
+
     // The object's deletion: the modifier's destructor (0x6B9A50) frees the reference, so the
     // instance stops being a candidate. wor::Objects::flush calls it for a destroyed object.
     void release();
@@ -65,7 +73,13 @@ public:
 
 private:
     void activeUpdate();
+
+    // The instance's manager while the instance is still in it: the modifier may outlive the world that held the
+    // instance (the instance_ pointer is then only compared)
+    std::shared_ptr<LyN::SweepAndPrune::Manager> liveManager() const;
+
     Instance* instance_ = nullptr;
+    std::weak_ptr<LyN::SweepAndPrune::Manager> manager_;
     bool released_ = false;  // the reference (+0x2C) freed by the destructor
 };
 

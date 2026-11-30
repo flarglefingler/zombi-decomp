@@ -129,10 +129,16 @@ u32 KdTree::findNode(const Aabb& box, u32 node) const {
 }
 
 void KdTree::add(Body& body) {
-    if (built_)
+    if (built_) {
         insert(body);
-    else
-        flat_.push_back(&body);  // 0x911F30
+        return;
+    }
+
+    // 0x911F30: the proxy joins the flat list, in the order of the serials (the order the exe's proxies were made in and
+    // joined; the engine's level objects join in its own load order, OT-0024)
+    auto place = flat_.end();
+    while (place != flat_.begin() && (*(place - 1))->proxy.serial > body.proxy.serial) --place;
+    flat_.insert(place, &body);
 }
 
 void KdTree::insert(Body& body) {

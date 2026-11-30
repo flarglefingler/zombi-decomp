@@ -61,6 +61,12 @@ public:
 
     const File& file() const { return *file_; }
 
+    // The proxies' serials of a level's objects follow the order of the exe's AfterLoading over the world's object
+    // array (0x6A2C40 -> 0x6A2E80 -> 0x6E9510 -> 0x7C8150), not the order the engine loads them in (the statics, then
+    // the props, then...): the session lists the level's MOTION objects in the scene's order, each reserves a block of
+    // serials, and the bodies of the object's modifier take theirs from its block (docs/deviations.md T51 (3)).
+    static void levelOrderAdd(u32 objectKey);
+
     // AfterLoading (0x7C8150) when it enters the world: the entity (0x750B60 -> 0x750BE0), the
     // skeleton (0x752120), the bodies made with the entity's lists frozen (0x750C90(1)), then
     // thawed

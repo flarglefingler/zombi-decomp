@@ -101,6 +101,14 @@ public:
     enum Kind : u16 { kStatic = 1, kRigid = 0x8002 };
     explicit Body(Kind bodyKind);
     virtual ~Body();
+
+    // The proxies' serials (DAT_00D427C0) count the order the proxies are made in. A level's objects make theirs as the
+    // engine loads them, not in the order the exe's world load runs their modifiers' AfterLoading (0x6A2C40 ->
+    // 0x6A2E80 -> 0x6E9510 -> 0x7C8150: the objects of the world's array, in that order), so a block of serials is
+    // reserved for each object in that order (the first of `count` serials, the counter moved past them), and the
+    // object's bodies take theirs from its block (the next body made takes `serial`).
+    static u32 serialBlockReserve(u32 count);
+    static void serialForNext(u32 serial);
     Body(const Body&) = delete;
     Body& operator=(const Body&) = delete;
 

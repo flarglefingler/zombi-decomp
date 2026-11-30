@@ -30,6 +30,15 @@ namespace LyN::Motion {
 
 namespace {
 
+// The serials an object's bodies can take from its block (a .mtn has a few bodies: a ragdoll's is the most)
+constexpr u32 kSerialBlockSize = 256;
+
+// The objects' blocks of serials, by the object's key, until its modifier has made its bodies
+std::unordered_map<u32, u32>& levelBlocks() {
+    static std::unordered_map<u32, u32> blocks;
+    return blocks;
+}
+
 // The effector command that picks a random effector among those usable at spawn (0x7A0DA0: id 14)
 constexpr i32 kCommandRandomSpawnEffector = 0xE;
 
@@ -140,14 +149,31 @@ void Modifier::enterWorld() {
     }
 }
 
+void Modifier::levelOrderAdd(u32 objectKey) {
+    // 0x7C8150's turn of the object in the world's load: its block of serials, once
+    auto& blocks = levelBlocks();
+    if (blocks.count(objectKey)) return;
+
+    blocks[objectKey] = LyN::MotionLibrary::Body::serialBlockReserve(kSerialBlockSize);
+}
+
 void Modifier::createPhysics() {
     // 0x750C90(1): the lists frozen; each body's vt+0xC then vt+0x10; the contact analysis and its
     // bodies (0x7524B0, 0x752420), the entity's thresholds and sounds, the extraction period
     entity_->setListsFrozen(true);
+
+    // A level object's bodies take their serials from its block
+    auto& blocks = levelBlocks();
+    const u32 ownKey = owner() ? owner()->key() : objectKey();
+    const auto block = blocks.find(ownKey);
     for (u32 i = 0; i < file_->bodies.size(); i++) {
+        if (block != blocks.end() && i < kSerialBlockSize) LyN::MotionLibrary::Body::serialForNext(block->second + i);
+
         bodies_.push_back(std::make_unique<MotionBody>(*this, file_->bodies[i], i));
         bodies_.back()->create(*entity_);
     }
+
+    if (block != blocks.end()) blocks.erase(block);
 
     // The analysis (entity vt+0x4C) before its bodies (0x752420: the list cleared, vt+0x58, then each
     // added, vt+0x54, which turns its contact reports on); its thresholds (0x72F040 .. 0x72F180)

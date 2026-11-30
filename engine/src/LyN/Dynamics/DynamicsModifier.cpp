@@ -27,6 +27,9 @@ namespace {
 constexpr u32 kCobFileControlAlwaysActive = 0x20000u;
 constexpr u32 kObjectControlAlwaysActive = 0x40000u;
 
+// The object's flags (+0x18): its sector's
+constexpr u32 kObjectFlagSectorAsleep = 0x10000;  // 0x74DA40: the object's sector is asleep
+
 // The report fields the integer getter answers (0x7BA2E0; docs/formats/physics.md 2.7): any field from
 // kReportFieldLimit on answers 0
 constexpr i64 kReportFieldLimit = 0xD0;
@@ -69,6 +72,8 @@ public:
         return owner_.father && objectOf(cob) == owner_.father;
     }
 
+    bool isOwn(const LyN::CollisionObject::Instance& cob) const override { return objectOf(cob) == &owner_; }
+
     void groundOn(const LyN::CollisionObject::Instance& cob, bool parents) override {
         if (!parents) {
             // 0x62F1D0(0): out of its father's children, where it is
@@ -110,9 +115,32 @@ std::unique_ptr<Modifier> Modifier::load(const LyN::BigFile::Library& library, u
     return std::make_unique<Modifier>(Dyn::load(LyN::Resource::Resource(std::move(*bytes))), dynKey, objectKey);
 }
 
+void Modifier::enterWorld() { matrixSourceSet(); }
+
+void Modifier::matrixSourceSet() {
+    // The matrix 0xB7FCC0 links: the object's, whenever it is asked for
+    if (!owner()) return;
+
+    LyN::Objects::GameObject* object = owner();
+    dyn.snpMatrixSourceSet([object] { return LyN::Math::TrMatrix::fromMat4(object->matrix); });
+}
+
+void Modifier::applyChanged(bool applies, bool flag) {
+    // vt+0x9C, 0x74DA40: acts only when the change is the apply bit's (flag clear) of an object whose sector isn't asleep
+    // (its +0x18 & 0x10000), or the sector's (flag set) of an object that applies (its +0x14 & 0x400); then the reference
+    // is made for applies != 0 and suspended for 0
+    if (!owner()) return;
+    if (!flag && (owner()->flags & kObjectFlagSectorAsleep)) return;
+    if (flag && !(owner()->control & LyN::Objects::GameObject::kControlApplied)) return;
+
+    matrixSourceSet();
+    dyn.snpApply(owner()->world().collision(), applies);
+}
+
 void Modifier::apply(f32 dt) {
     // 0x74DA20 -> DYN::BasicApply (0x7BEC80), on the owner's matrix
     LyN::Objects::GameObject& object = *owner();
+    matrixSourceSet();
     Gear::Mat4 next = object.matrix;
     OwnerHierarchy hierarchy(object);
 
@@ -121,6 +149,9 @@ void Modifier::apply(f32 dt) {
     // 0x7BEC80 commits the contact transform through 0x62F880 or 0x62FA40.
     // [I, T288] Publish the final transform once. The flush places the skin with it.
     if (!std::equal(std::begin(next.m), std::end(next.m), std::begin(object.matrix.m))) object.matrixSetM44(&next);
+
+    // 0x7BF909: the commit is a set of the object's matrix whether or not it moved
+    dyn.snpChanged();
 }
 
 void Modifier::frameEnd() { dyn.frameEnd(owner()->matrix); }

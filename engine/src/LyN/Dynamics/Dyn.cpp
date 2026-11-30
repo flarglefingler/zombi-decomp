@@ -66,7 +66,6 @@ constexpr u32 kModifierTakesChild = 0x20000;
 
 // The contact tolerances
 constexpr f32 kRestMargin = 0.03f;        // a tiny move: every enabled shape moved less than this times dt
-constexpr f32 kBroadphaseMargin = 0.01f;  // added to every shape's radius for the broadphase box
 constexpr f32 kBackFaceEpsilon = 1e-7f;   // a face normal against the sweep above this is a back face
 constexpr f32 kSnapTime = 0.001f;         // [I] a positive sweep time under this is taken as 0
 constexpr f32 kMinCenterMove = 0.001f;    // the centre moved less than 1 mm: the report keeps the start (NoMove)
@@ -197,13 +196,6 @@ f32 maxOf3(Vec3 values) {
 
 }  // namespace
 
-// The owner object's transforms during an apply (obj+0x74 and its old block).
-struct Dyn::Owner {
-    LyN::Math::TrMatrix cur;
-    LyN::Math::TrMatrix old;
-    bool hasFather = false;  // a hierarchy with a father at the apply's start (0x7BEC80)
-};
-
 Dyn::Dyn() = default;
 
 Dyn Dyn::load(const LyN::Resource::Resource& resource) {
@@ -313,6 +305,14 @@ void Dyn::apply(f32 dt, Gear::Mat4& ownerMatrix, const LyN::CollisionObject::Wor
     world_ = world;
     frameDt_ = dt;
 
+    // The reference is made here when no owner has made it, and the object found where its last apply left it, or
+    // moved by what set its matrix since (0x62F880 and its kin, 0x60CE30: the engine's tools set it directly)
+    snpEnsure(world);
+    if (std::memcmp(owner.cur.m, lastTransform_.m, sizeof owner.cur.m) != 0 || owner.cur.t.x != lastTransform_.t.x ||
+        owner.cur.t.y != lastTransform_.t.y || owner.cur.t.z != lastTransform_.t.z) {
+        snpChanged();
+    }
+
     groundLatch_ = false;  // +0x310
     const bool hasFather = owner.hasFather;
 
@@ -349,6 +349,7 @@ void Dyn::apply(f32 dt, Gear::Mat4& ownerMatrix, const LyN::CollisionObject::Wor
     auto restoreRotation = [&] {  // 0x62FA40 with the start rotation
         std::memcpy(owner.cur.r, startCur.r, sizeof(owner.cur.r));
         if (!owner.cur.scaled()) std::memcpy(owner.cur.m, owner.cur.r, sizeof(owner.cur.m));
+        snpChanged();
     };
 
     for (; i < recCount_; i++) {
@@ -387,6 +388,7 @@ void Dyn::apply(f32 dt, Gear::Mat4& ownerMatrix, const LyN::CollisionObject::Wor
                         // 0x74DC30 drops the reports of dying COBs: none die here
                         lastIterations_ = 0;
                         ownerMatrix = owner.cur.toMat4();
+                        lastTransform_ = owner.cur;
                         owner_ = nullptr;  // (the old transform is untouched: frameEnd sets it)
 
                         return;
@@ -467,6 +469,7 @@ void Dyn::apply(f32 dt, Gear::Mat4& ownerMatrix, const LyN::CollisionObject::Wor
 
     owner.old = startOld;  // 0x62FA10: the old transform is the frame's start again (old_ is untouched)
     ownerMatrix = owner.cur.toMat4();
+    lastTransform_ = owner.cur;
     owner_ = nullptr;
 }
 
@@ -559,6 +562,7 @@ const Dyn::Report* Dyn::collide(Owner& owner, bool prePass, u32 iteration, bool&
 
     Report& taken = reports_[size_t(bestIndex)];
     owner.cur = taken.matrix;  // 0x62F880
+    snpChanged();
     if (taken.flags & kGround) groundLatch_ = true;
     taken.taken = true;
     if (!(taken.flags & kWall)) {
@@ -585,55 +589,6 @@ const Dyn::Report* Dyn::collide(Owner& owner, bool prePass, u32 iteration, bool&
     }
 
     return &taken;
-}
-
-// 0x7B8F60: the COBs the DYN's broadphase pairs it with. The game reads the pairs of its
-// sweep-and-prune reference; here, every COB whose world box overlaps the shapes' spheres at the
-// old and current transforms (a superset of the pairs; the triangle tests decide).
-void Dyn::collideCandidates(Owner& owner, bool prePass, u32 iteration, u32& colFlags) {
-    if (!world_ || zdms_.empty()) return;
-    Vec3 boxMin{kFar, kFar, kFar};
-    Vec3 boxMax{-kFar, -kFar, -kFar};
-    for (const Zdm& shape : zdms_) {
-        f32 radius = 0;
-        if (shape.type == Zdm::kSphere) {
-            radius = shape.radius;
-        } else if (shape.type == Zdm::kEllipsoid) {
-            radius = maxOf3(shape.radii);
-        }
-
-        if (shape.type == Zdm::kBox) {
-            radius = std::sqrt(LyN::Math::lengthSq(scale(sub(shape.max, shape.min), 0.5f)));
-        }
-
-        if (owner.cur.scaled() && !(shape.flags & Zdm::kFlagRadiusUnscaled)) {
-            radius *= maxOf3(LyN::Math::scaleOf(owner.cur));
-        }
-
-        radius += kBroadphaseMargin;
-        for (const LyN::Math::TrMatrix* transform : {&owner.cur, &owner.old}) {
-            const Vec3 center = LyN::Math::mulPoint(*transform, shape.center);
-            boxMin = {std::min(boxMin.x, center.x - radius), std::min(boxMin.y, center.y - radius),
-                      std::min(boxMin.z, center.z - radius)};
-            boxMax = {std::max(boxMax.x, center.x + radius), std::max(boxMax.y, center.y + radius),
-                      std::max(boxMax.z, center.z + radius)};
-        }
-    }
-
-    std::vector<const LyN::CollisionObject::Instance*> candidates;
-    world_->query(boxMin, boxMax, candidates);
-    for (const LyN::CollisionObject::Instance* instance : candidates) {
-        // The pair filter: an active object, an applied modifier of type 0 whose object isn't in
-        // the DYN's list (DYN_UnColAdd, 0x74F610); the father's COB only from the second pass
-        if (!instance->active || !(instance->cob.mdfFlags & kModifierApplied) || instance->cob.type != 0 ||
-            unCol(instance->objectKey)) {
-            continue;
-        }
-
-        if (objects_ && !objects_->inRange(*instance)) continue;
-        if (objects_ && objects_->isFather(*instance) && (prePass || iteration == 0)) continue;
-        collideCob(owner, *instance, prePass, colFlags);
-    }
 }
 
 void Dyn::unColAdd(u32 objectKey) {
