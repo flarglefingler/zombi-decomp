@@ -149,7 +149,10 @@ id<MTLRenderPipelineState> Renderer::Impl::makePipeline(id<MTLFunction> vertexFu
 }
 
 // CrackDirt blend states (0x4EF9A0): alpha blend, additive, or multiply; each target
-// written (RGB only) only when the decal has the matching texture.
+// written (RGB only) only when the decal has the matching texture. The exe's mask enables the normal target (its RT0)
+// with a bump map, the light properties (RT1) with a specular map, the albedo (RT2) always and the precomputed
+// lighting (RT3) with a diffuse; the pixel shaders write RT2 only in the diffuse variants and never RT3, so what is
+// written is the albedo with a diffuse and nothing for the precomputed lighting (known-bugs.md #268, OT-0133).
 // vs: rabbids/basic.hlsl's GM_vs_Main, or GM_vs_Main_Skinning for a run-time object's skinned decal
 id<MTLRenderPipelineState> Renderer::Impl::makeDecalPipeline(id<MTLFunction> vertexFunction,
                                                              MTLVertexDescriptor* vertexLayout, u32 blendMode,
