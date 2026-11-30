@@ -29,6 +29,7 @@ Usage (from the repo root):
     minimap     the objects named for the minimap and their components: visuals with a .lod, lights, particles (M019, OT-0109)
     lights      the light types of the objects a world lists and of those none lists (the templates the gamecode copies at run
                 time): which types the run-time items must draw (M016, OT-0077)
+    kit         the kit worlds' objects and which of them the triggers and the SCR files name (OT-0046, OT-0048, OT-0170)
 
 Prints to stdout only; the first run indexes the archives (about 30 s). Needs `dissect.util` (requirements.txt).
 """
@@ -990,10 +991,81 @@ def lights(d):
             "lists" if kind == "listed" else "does not list", sum(counter.values()), dict(sorted(counter.items()))))
 
 
+def kit(d):
+    """The kit worlds' objects (MAP_kit.wog's worlds) and what names them (open-traces OT-0046, OT-0048, OT-0170): the
+    exe loads every kit object at the boot; this host takes in some by name or key (Host/Tools/Play/PlayerSessionKits.cpp),
+    places two worlds' objects as the scene's (_kit_VFX_camera_rain, _kit_VFX_objects), holds two worlds' as templates
+    (_kit_VFX_characters, _kit_VFX_weapons) and finds the rest by key when the gamecode asks (a model). Only what the
+    data names matters: an object nothing names can be absent without a difference. Names come from the ai::Trigger
+    structs of every AI instance (m_obj and the keys of the parameter buffer) and from the references of the SCR files
+    (.efg .efl .efc .eru: the objects their words name)."""
+    from zombi import reflection
+    import level_scripts as ls
+
+    name_key = {}
+    for key, (archive, entry) in d.files.items():
+        name_key.setdefault(entry.name.lower(), key)
+    worlds, groups, stack = [], set(), [name_key["map_kit.wog"]]
+    while stack:
+        group = stack.pop()
+        if group in groups:
+            continue
+        groups.add(group)
+        for ref in Resource(d.lib.read(group)).refs:
+            if ref.role & 3 == 3:
+                stack.append(ref.key)
+            elif ref.role & 3 == 1:
+                worlds.append(ref.key)
+    kit_objects = {}
+    for world in worlds:
+        for object_key in d.worlds.get(world, ("", []))[1]:
+            kit_objects[object_key] = d.name(world)
+    in_worlds = collections.Counter(kit_objects.values())
+    print("MAP_kit: %d groups, %d worlds (%d with objects), %d objects" % (len(groups), len(worlds), len(in_worlds),
+                                                                         len(kit_objects)))
+
+    named = collections.defaultdict(collections.Counter)
+    triggers = instances = 0
+    for object_key, object_name, class_name, reflx_key in d.instances():
+        instances += 1
+        roots, refs = d.reflx(reflx_key)
+        for root in roots:
+            for path, trigger in ls.triggers(root):
+                triggers += 1
+                keys = []
+                target = trigger.get("m_obj")
+                if target is not None:
+                    keys.append(refs.get(target.off, target.value))
+                buffer = trigger.get("m_fileBuffer")
+                if buffer is not None and buffer.raw:
+                    parsed, _ = reflection.parse_node(buffer.raw, 0)
+
+                    def collect(node):
+                        for child in node.children:
+                            if child.children and not child.is_array:
+                                collect(child)
+                            elif child.type in reflection.KEY_TYPES:
+                                for value, offset in (child.elements() if child.is_array else [(child.value, child.off)]):
+                                    keys.append(refs.get(offset + buffer.off, value))
+                    collect(parsed)
+                for key in keys:
+                    if key in kit_objects:
+                        named[key]["trigger"] += 1
+    print("triggers read: %d, in %d AI instances" % (triggers, instances))
+    for extension in (".efg", ".efl", ".efc", ".eru"):
+        for key, name, data in entries(d, extension):
+            for ref in Resource(data).refs:
+                if ref.key in kit_objects:
+                    named[ref.key]["SCR file"] += 1
+    print("kit objects named by a trigger or an SCR file: %d" % len(named))
+    for key, counter in sorted(named.items(), key=lambda item: (-sum(item[1].values()), d.name(item[0]))):
+        print("  %-36s %-26s %s" % (d.name(key), kit_objects[key], dict(counter)))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("data")
-    ap.add_argument("census", nargs="+", choices=("animation", "modifiers", "zones", "fields", "movers", "skips", "scr", "hordes", "ladders", "world", "steering", "dynamics", "groups", "controls", "worldmods", "fauna", "materials", "orphans", "hidden", "particles", "volumes", "minimap", "lights"))
+    ap.add_argument("census", nargs="+", choices=("animation", "modifiers", "zones", "fields", "movers", "skips", "scr", "hordes", "ladders", "world", "steering", "dynamics", "groups", "controls", "worldmods", "fauna", "materials", "orphans", "hidden", "particles", "volumes", "minimap", "lights", "kit"))
     a = ap.parse_args()
     data_dir = Path(a.data)
     d = Data(data_dir, data_dir.parent)
@@ -1003,7 +1075,7 @@ def main():
          "skips": skips, "scr": scr_waits, "hordes": hordes, "ladders": ladders, "world": world, "steering": steering,
          "dynamics": dynamics, "groups": groups, "controls": controls, "worldmods": worldmods, "fauna": fauna,
          "orphans": orphans, "hidden": hidden, "particles": particles, "materials": materials,
-         "volumes": volumes, "minimap": minimap, "lights": lights}[census](d)
+         "volumes": volumes, "minimap": minimap, "lights": lights, "kit": kit}[census](d)
 
 
 if __name__ == "__main__":
