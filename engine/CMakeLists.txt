@@ -166,6 +166,7 @@ add_library(zd_engine STATIC
   src/LyN/Objects/ObjectNatives.cpp
   src/LyN/World/World.cpp
   src/LyN/World/WorldGroup.cpp
+  src/LyN/World/Prefetch.cpp
   src/LyN/World/Objects.cpp
   src/LyN/World/ObjectsLevel.cpp
   src/LyN/World/ObjectsRegistry.cpp
@@ -637,13 +638,13 @@ set(ZD_HEADLESS_SOURCES
 add_library(zd_exe_options STATIC src/Host/App/ExeOptions.cpp src/Host/App/DisplayStart.cpp)
 target_link_libraries(zd_exe_options PUBLIC zd_core)
 target_include_directories(zd_exe_options PRIVATE src)
-add_library(zd_play STATIC src/Host/Tools/Play/Checks.cpp src/Host/Tools/Play/PlayerSession.cpp src/Host/Tools/Play/PlayerSessionKits.cpp src/Host/Tools/Play/PlayerSessionTestSwitches.cpp src/Host/Tools/Play/PlayerSessionLevel.cpp src/Host/Tools/Play/InputScript.cpp src/Host/Tools/Play/MotionListing.cpp src/Host/Tools/Play/NavigationListing.cpp)
+add_library(zd_play STATIC src/Host/Tools/Play/Checks.cpp src/Host/Tools/Play/PlayerSession.cpp src/Host/Tools/Play/PlayerSessionKits.cpp src/Host/Tools/Play/PlayerSessionTestSwitches.cpp src/Host/Tools/Play/PlayerSessionLevel.cpp src/Host/Tools/Play/PlayerSessionPrefetch.cpp src/Host/Tools/Play/InputScript.cpp src/Host/Tools/Play/MotionListing.cpp src/Host/Tools/Play/NavigationListing.cpp)
 target_link_libraries(zd_play PUBLIC zd_engine zd_exe_options PRIVATE zd_reflx)
 add_dependencies(zd_play rabbids)
 
 # The dev-only command-line tools for checking the engine against the Python tools: built next to
 # the build directory's ffmpeg/lib, never part of ZOMBI.app.
-add_executable(zd_dump src/Host/Tools/Dump/Dump.cpp src/Host/Tools/Dump/GeometryChecks.cpp src/Host/Tools/Dump/WorldChecks.cpp src/Host/Tools/Dump/ParticleCensus.cpp src/Host/Tools/Dump/LogFormatCheck.cpp src/Host/Tools/Dump/AssertCheck.cpp src/Host/Tools/Dump/ExeOptionsCheck.cpp src/Host/Tools/Dump/DisplayStartCheck.cpp src/Host/Tools/Dump/FunctionsMappingCheck.cpp src/Host/Tools/Dump/LogSinksCheck.cpp src/Host/App/StartupError.cpp)
+add_executable(zd_dump src/Host/Tools/Dump/Dump.cpp src/Host/Tools/Dump/GeometryChecks.cpp src/Host/Tools/Dump/WorldChecks.cpp src/Host/Tools/Dump/PrefetchCheck.cpp src/Host/Tools/Dump/ParticleCensus.cpp src/Host/Tools/Dump/LogFormatCheck.cpp src/Host/Tools/Dump/AssertCheck.cpp src/Host/Tools/Dump/ExeOptionsCheck.cpp src/Host/Tools/Dump/DisplayStartCheck.cpp src/Host/Tools/Dump/FunctionsMappingCheck.cpp src/Host/Tools/Dump/LogSinksCheck.cpp src/Host/App/StartupError.cpp)
 target_link_libraries(zd_dump PRIVATE zd_engine zd_reflx zd_exe_options)
 add_executable(zd_scene src/Host/Tools/Scene.cpp)
 target_link_libraries(zd_scene PRIVATE zd_engine)

@@ -109,6 +109,7 @@
 #include "Texts/DialogSDK.h"
 #include "Tools/Dump/GeometryChecks.h"
 #include "Tools/Dump/ParticleCensus.h"
+#include "Tools/Dump/PrefetchCheck.h"
 #include "Tools/Dump/WorldChecks.h"
 #include "World/World.h"
 
@@ -941,6 +942,8 @@ int main(int argc, char** argv) {
     if (std::strcmp(argv[kOptionIndex], "--check-edge-weights") == 0) return Host::Tools::edgeWeightsCheck(library);
     if (std::strcmp(argv[kOptionIndex], "--check-world-natives") == 0) return Host::Tools::worldNativesCheck(library);
     if (std::strcmp(argv[kOptionIndex], "--check-item-spans") == 0) return Host::Tools::itemSpansCheck(library);
+    if (std::strcmp(argv[kOptionIndex], "--check-prefetch") == 0 && argc > kOperandIndex)
+        return Host::Tools::prefetchCheck(library, std::vector<std::string>(argv + kOperandIndex, argv + argc));
     if (std::strcmp(argv[kOptionIndex], "--check-log-format") == 0) return Host::Tools::logFormatCheck();
     if (std::strcmp(argv[kOptionIndex], "--check-assert") == 0) return Host::Tools::assertCheck();
     if (std::strcmp(argv[kOptionIndex], "--check-exe-options") == 0) return Host::Tools::exeOptionsCheck();

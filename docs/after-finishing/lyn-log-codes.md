@@ -141,6 +141,7 @@ The layer: `Gear::logCoded(tag, severity, code, fmt, ...)` writes `[Tag]SEV####:
 | `WORld` | WAR | 9006 | `world $k%08X: render settings not read: %s` | `LyN/World/World.cpp` | ours |
 | `WORld` | WAR | 9007 | `world group $k%08X (%s): %s` | `LyN/World/WorldGroup.cpp` | ours |
 | `WORld` | WAR | 9008 | `kit world $k%08X (%s): %s` | `LyN/World/WorldGroup.cpp` | ours |
+| `WORld` | WAR | 9009 | `prefetch: world group $k%08X (%s): %s` | `LyN/World/Prefetch.cpp` | ours |
 | `K3D` | WAR | 9001 | `%s $k%08X (%s): %s` | `LyN/K3D/Scene.cpp` | ours |
 | `K3D` | ERR | 9001 | `world $k%08X: %s` | `LyN/K3D/Scene.cpp` | ours |
 | `K3D` | WAR | 9002 | `modifier $k%08X (%s): %s` | `LyN/K3D/Scene.cpp` | ours |

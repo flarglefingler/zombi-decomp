@@ -258,9 +258,33 @@ std::vector<u32> kitWorlds(const LyN::BigFile::Library& lib) {
     return {};
 }
 
+void Loading::setBootState(u32 key) {
+    states_ = {key};
+    if (prefetch_ && key) prefetch_->stateLoaded(&key, 1);
+}
+
+void Loading::setPrefetch(std::unique_ptr<Prefetch> prefetch, std::function<void(const Prefetch::Unit&)> start,
+                          std::function<bool()> finished) {
+    prefetch_ = std::move(prefetch);
+    prefetchStart_ = std::move(start);
+    prefetchFinished_ = std::move(finished);
+    prefetchUnit_.reset();
+
+    // the state loaded so far (the boot's) is the walk's first
+    if (prefetch_ && !states_.empty() && states_[0]) prefetch_->stateLoaded(states_.data(), u32(states_.size()));
+}
+
 void Loading::request(const u32* keys, u32 count) {
     // 0x6E42D0 -> 0x610F30(keys, count, 1, 1): keys[0] the state, the rest the session's kits
     if (count == 0) return;
+
+    // 0x614410 first: the walk in flight is dropped (the unit on the loader thread ends by itself, as the cycle that
+    // is running does in the exe)
+    if (prefetch_) {
+        if (prefetchUnit_) prefetch_->unitFinished(*prefetchUnit_);
+        prefetchUnit_.reset();
+        prefetch_->requestMade();
+    }
     if (requested_) requested_(keys[0]);
     if (kits_ && count > 1) kits_(keys + 1, count - 1);
     const u32 state = keys[0];
@@ -268,6 +292,7 @@ void Loading::request(const u32* keys, u32 count) {
         // [I] The state is loaded: its kits are the tools' (docs/deviations.md T10), so nothing loads
         status_ = loading::kCommitted;
         committedFrames_ = 0;
+        if (prefetch_) prefetch_->stateLoaded(states_.data(), u32(states_.size()));
         return;
     }
 
@@ -309,10 +334,15 @@ void Loading::finishCommit() {
     states_ = {state};
     status_ = loading::kCommitted;
     committedFrames_ = 0;
+    if (prefetch_) prefetch_->stateLoaded(states_.data(), u32(states_.size()));
 }
 
 void Loading::cancel(bool) {
     // 0x6E41D0 (0x60E7A0 / 0x60E7D0)
+    // [I] A unit of the prefetch walk ends by itself: the exe's cancel sets the flag the cycle's end reads (+0x4080)
+    // and what the walk loaded stays
+    if (prefetchUnit_) return;
+
     if (status_ != loading::kCommitted && status_ != loading::kCommitting) {
         status_ = loading::kIdle;
         pending_ = 0;
@@ -320,6 +350,34 @@ void Loading::cancel(bool) {
 }
 
 void Loading::frameEnd() {
+    if (prefetchUnit_) {
+        // A cycle of the walk on the loader thread: the loader is busy until it ends (0x60DE30 clears +0x4084)
+        if (prefetchFinished_ && !prefetchFinished_()) return;
+
+        prefetch_->unitFinished(*prefetchUnit_);
+        prefetchUnit_.reset();
+        status_ = loading::kIdle;
+        return;
+    }
+
+    const loading::Status before = status_;
+    frameStep();
+
+    // [I] The idle step (0x613C00) comes when the loader was idle through the frame, so that the gamecode's update
+    // saw it idle between two cycles and could hand a request
+    if (before == loading::kIdle && status_ == loading::kIdle && prefetch_) prefetchStep();
+}
+
+void Loading::prefetchStep() {
+    const std::optional<Prefetch::Unit> unit = prefetch_->idleStep();
+    if (!unit) return;
+
+    prefetchUnit_ = unit;
+    status_ = loading::kLoading;
+    if (prefetchStart_) prefetchStart_(*unit);
+}
+
+void Loading::frameStep() {
     if (status_ == loading::kCommitting && commitStep_) {
         if (commitStep_()) finishCommit();
         return;

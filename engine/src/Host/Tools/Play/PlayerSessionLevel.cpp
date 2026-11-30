@@ -3,6 +3,7 @@
 //   setLevelState, levelRequest: the boot's level state, and the test hook that requests and commits another one
 //   enableAsyncLoading, levelPrepBegin, levelPrepReady: the live viewer's worker that builds the next scene and
 //     collision while the loading screen runs
+//     (the loader's own asset cache, kept across loads: PlayerSessionPrefetch.cpp's prefetch parses the later slots into it)
 //   levelSwap: the synchronous commit (unload the dropped worlds, rebuild the level, take the new objects in)
 //   levelSwapStep: the same commit in slices of the loader's frames (the live host)
 //   levelTakes, levelTake: the list of objects a commit takes in, in the scene's order, and one object taken in
@@ -75,6 +76,9 @@ void PlayerSession::enableAsyncLoading() {
     loading_.setPrepare([this](u32 state) { levelPrepBegin(state); },
                         [this](u32 state) { return levelPrepReady(state); });
     loading_.setCommitStep([this] { return levelSwapStep(); }, [this] { return pendingSwap_.has_value(); });
+
+    // the loader's idle prefetch of the later slots (the exe's, 0x613C00)
+    prefetchEnable();
 }
 
 void PlayerSession::levelPrepBegin(u32 state) {
@@ -84,8 +88,9 @@ void PlayerSession::levelPrepBegin(u32 state) {
 
     const LyN::BigFile::Library* library = &objects_.library();
     const std::vector<u32> currentWorlds = levelWorlds_;
+    const std::shared_ptr<LyN::K3D::Assets> loaderAssets = loaderAssets_;
 
-    levelPrep_ = std::async(std::launch::async, [library, state, currentWorlds] {
+    levelPrep_ = std::async(std::launch::async, [library, state, currentWorlds, loaderAssets] {
         // The player waits for this load, so not the background class (the streamer's), but below the
         // main thread's: the window keeps its frames while it runs
         Gear::setThreadQos(Gear::ThreadQos::UserInitiated);
@@ -109,8 +114,11 @@ void PlayerSession::levelPrepBegin(u32 state) {
 
         if (!load.empty() && prepared.worlds != currentWorlds) {
             // A private cache keeps the worker's long mesh/material parses from holding the
-            // renderer's Assets mutex during a visible loading frame.
-            LyN::K3D::Assets assets(*library);
+            // renderer's Assets mutex during a visible loading frame. With the prefetch it is the loader
+            // thread's own (the files the walk parsed for the later slots, which this load finds loaded)
+            std::optional<LyN::K3D::Assets> ownAssets;
+            if (!loaderAssets) ownAssets.emplace(*library);
+            LyN::K3D::Assets& assets = loaderAssets ? *loaderAssets : *ownAssets;
 
             prepared.scene = std::make_unique<LyN::K3D::Scene>(
                 LyN::K3D::buildScene(assets, prepared.worlds, LyN::K3D::BuildActivity::AsLoaded));
@@ -262,6 +270,7 @@ bool PlayerSession::levelSwap(u32 state) {
     // The engine's world's assets follow the level state: what the new state's objects ask for in this
     // commit is the new generation's, and what no object holds and nothing asked for goes at its end
     objects_.assets().beginGeneration();
+    if (!dropped.empty()) prefetchAssetsRelease();
     const double dropMs = elapsedMs();
 
     // [I] The level built again for the kept and new worlds (the exe adds the new worlds with their

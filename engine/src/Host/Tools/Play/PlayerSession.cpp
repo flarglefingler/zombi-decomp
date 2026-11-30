@@ -136,6 +136,7 @@ PlayerSession::PlayerSession(const LyN::BigFile::Library& library, LyN::Collisio
     // game flow's loading enter preloads it, 0x1019E040), whose kit the host takes in after that frame
     loading_.setRequested([this](u32 state) {
         if (state_ && state != state_) sessionStateAsked_ = true;
+        prefetchRequested(state);
     });
 
     // headless loader check; live viewer enables it directly
