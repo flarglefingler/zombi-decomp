@@ -1284,9 +1284,9 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> commandBuffer, co
 
     // The SelfIllum layers of pass mask 0x120 (K3D SelfIllum::passMask, 0x4F5FA0) are items of this list too (flag 0x20):
     // the view's sort (0x4A9C40) splits those with flag 0x100 into the list the pass "End final shading" draws after
-    // the lights (0x4A9BC0, list +0x74C), in this sorted order (encodeFinalShading). [I] The "Z Color buffer" pass
-    // (0x4CA3C0) doesn't draw them: its draws take the techniques its mask words pick (0x4CA4B0) and none of the
-    // other classes' draws is a SelfIllum one
+    // the lights (0x4A9BC0, list +0x74C), in this sorted order (encodeFinalShading). The "Z Color buffer" pass
+    // (0x4CA3C0) draws them (depth only) with the rest of the list: an entry's pass mask is its layer's (0x4ED900),
+    // 0x120 here, and the pass's is 0x20
     for (const std::vector<DrawItem>* list : {&blend, &itemBlend})
         for (const DrawItem& item : *list)
             if (item.material->selfIllumFinalShading && visible(frustum, item)) addDraw(GEntry::kFinalShading, item);
@@ -1386,7 +1386,21 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> commandBuffer, co
         };
         for (const GEntry& entry : gEntries) {
             if (entry.kind == GEntry::kFinalShading) {
-                if (!depthPass) finalShadingOrder.push_back(entry.item);
+                if (!depthPass) {
+                    finalShadingOrder.push_back(entry.item);
+                    continue;
+                }
+
+                // A SelfIllum layer's pass mask 0x120 has the G-buffer list's bit 0x20: this pass draws it (its
+                // entry's mask & 0x20, 0x4ED900 / 0x5A6EA0), depth only: the G-buffer pass proper (mask 0x40) does
+                // not, and its colour is the pass of mask 0x100's. Its screen's depth is then in the depth buffer
+                // under the lights, the fog, the sky and the transparency list, with no G-buffer on it
+                const DrawItem& item = *entry.item;
+                state.depthStencil(item.depthTest ? depthLessEqualWrite : depthAlwaysWrite);
+                state.pipeline(depthPassOf(selfIllumGBuffer));
+                state.vertexBuffer(frameLights, 0, kLightsSlot);
+                state.fragmentSampler(clampSampler, 1);
+                drawVisualItem(encoder, item, drawStats, true, gbufferWidth, gbufferHeight);
                 continue;
             }
 

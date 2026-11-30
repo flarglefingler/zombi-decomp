@@ -231,6 +231,7 @@ Ordered by what a player can notice first, then by size. For every item the exe,
 - **Start from:** `0x4CA930`; full render baseline round.
 - **Size:** L
 - **Status (2026-11-24): not started.** It rebuilds the G-buffer's encoding (a depth and stencil pass over the same list, then the colour pass with LESSEQUAL and no depth writes) and belongs with a full baseline round of its own.
+- **Status (2026-11-29): done** (commit `1ac76d484`, the cases it moved are in the report). The prepass the item named (`0x4CA930`) is the forward mode's (`0x47FA10`, `+0x3E0` = 1); the deferred frame's is the "Z Color buffer" pass (`0x4CA3C0`, begin `0x4CA4B0`: colour write mask 0, depth states of variant 0 modes 4 / 5), then the G-buffer pass proper with LESSEQUAL and no depth writes (variant 2): each G-buffer pipeline now has a colour-less twin and the list is drawn twice (`Renderer.mm`, `drawGBufferList`). OT-0085, T43 (5).
 
 ### M019. Views and the minimap's picture-in-picture
 
@@ -268,6 +269,7 @@ Ordered by what a player can notice first, then by size. For every item the exe,
 - **Size:** S
 - **Status (2026-11-24): traced as far as the exe's tables allow, open piece named** (commit f88ec8e67). The words `0x4CA4B0` stores are not technique words but the shader defines' bits (`USE_RLI1`, `USE_SUN`, `USE_FOG`, `BOX_ENV0` ...): the "Z Color buffer" pass (the mask-`0x20` list, not the mask-`0x40` G-buffer) strips the lighting defines from every draw's key and excludes no technique by them. Whether file 29's technique 0 draws there depends on the pass mask of the technique entries in the draw program, whose writer is not found (`FxDescription_PC.fxd` holds names only): T362 (1).
 - **Status (2026-11-24, second look):** `0x5AEF40` is the draw program's constructor (sizes and offsets of its blocks), not the writer of the entries' pass masks; the writer is still not found.
+- **Status (2026-11-29): done.** The writer of an entry's pass mask is the base layer method `0x4ED900` (layer vt+`0x18`, called by `0x499C70` for each layer of a part and stored by `0x5ADEA0`): it fills, for each of up to five programs of the layer, the program and the layer's own pass mask (`+0x10`), `0x120` for a SelfIllum layer with state `0x1B` / `0x1A`; `0x5A6EA0` draws an entry when `entry mask & pass mask` is non-zero, so the "Z Color buffer" pass (mask `0x20`) draws the SelfIllum items, depth only (its blend state `0x14` writes no colour), and the G-buffer pass proper (`0x40`) does not. The engine draws them in the Z pass (`Renderer.mm`, `selfIllumGBuffer`'s twin): the screens' depth is in the depth buffer before the lights. What the G-buffer holds under a screen is stale in the exe (nothing clears its targets, FillHole does not reach a pixel with a depth): the engine's is zero [I], T362. T362 (1).
 
 ### M023. The shader audit's scope and the render-order readings still inferred
 

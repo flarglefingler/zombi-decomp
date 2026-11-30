@@ -666,6 +666,12 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
 
         gbufferDepthPass =
             makePipeline(quad, fn("zd/core/gbufferDepth", "fs_gbuffer_depth"), {}, kDepthFormatMtl(), nil);
+
+        // A SelfIllum draw's pipeline shaped as a G-buffer draw's (its functions are the later pass' own: the same
+        // vertex stage), for its depth-pass twin
+        selfIllumGBuffer = makePipeline(fn("material/selfIllumOpaque", "VS_RenderSelfIllum"),
+                                        fn("material/selfIllumOpaque", "PS_RenderSelfIllum"), gbufferFormats,
+                                        kDepthFormatMtl(), vertexDescriptor, false, kStencilFormat, true);
     }
 
     {

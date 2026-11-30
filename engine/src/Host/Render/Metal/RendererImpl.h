@@ -1045,6 +1045,7 @@ struct Renderer::Impl {
     void drawProjector(id<MTLRenderCommandEncoder> encoder, const DrawItem& draw, const Camera& camera,
                        FrameStats& stats);
     id<MTLRenderPipelineState> gbufferDepthPass;  // zd/core/gbufferDepth.hlsl
+    id<MTLRenderPipelineState> selfIllumGBuffer;  // a SelfIllum draw's G-buffer-shaped pipeline: its depth-pass twin
     id<MTLDepthStencilState> depthAlwaysWrite;  // its depth: always written
     MTLVertexDescriptor* skinnedVertexDescriptor;
 
