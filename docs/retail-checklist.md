@@ -326,6 +326,11 @@ These need no particular level. Do them on the side whenever you have the weapon
   Look at: the glyph each time the prompt first shows again; whether a prompt already on screen changes at once when you switch (ours: it keeps its glyph until it shows again); what switches back to the keyboard (a key, a mouse move, a click, the wheel?) and what switches to the pad (the stick out of its dead zone, a button, a trigger?); whether the pad's glyph is there with the pad untouched at the first prompt in play.
   Same: close OT-1218's check and T356's "guessed" list. Differs: say which input flipped it (or didn't) and the glyph shown; that fixes the rule in `Input/Input.cpp`.
 
+- [ ] **3.22 The zombies' hair bands and the multiply decals.** Settles OT-0133 (known-bugs #268).
+  Do: look closely at a zombie's hair band in a lit room and in daylight (the `HairBandMat_H` / `_Z` decal on the head), and at a stone wall crack or a plank crack in a lit room (`ToL_WallStoneCrack02`, `ToL_GroundPlankCrack`, the sewer's `nuroutWALLCrackDirt`).
+  Look at: whether the band or the crack is a black patch with no light on it (the decal's multiply blend would also have multiplied the baked lighting by 0 where the GPU writes zero for an output the shader does not write), or the same lit surface as around it with a darker tint (ours).
+  Same: close known-bugs #268 as not visible. Differs: say which decals are black; the multiply decals then write 0 to the precomputed lighting target (mask `0x7000`, `Device.mm` `makeDecalPipeline`).
+
 ---
 
 ## Sitting 4. M02 Brick Lane supermarket and the market (30 min)
@@ -765,6 +770,7 @@ Needs: a **copy** of your retail save (`Saved Games\Ubisoft\ZOMBI\Player_n`, a l
 | Id | Item |
 |---|---|
 | OT-0132 | 5.11 |
+| OT-0133 | 3.22 |
 | OT-0137 | 6.2 |
 | OT-0297 | 3.1 |
 | OT-0307 | 3.4 |

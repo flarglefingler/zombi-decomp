@@ -4,7 +4,7 @@ Status: decoded end to end for the Safe House. Lightmaps, light files, the SH pr
 
 ## How a level is lit
 
-The G-buffer pass writes each pixel's *precomputed lighting*, and then the deferred pass adds the live lights:
+The G-buffer pass writes each pixel's *precomputed lighting*, and then the deferred pass adds the live lights. The exe's G-buffer has four targets, named in its pass `0x47FAF0`: RT0 "normal/position" (`oC0`: the world normal, the view depth in `.w`), RT1 "light properties" (`oC1`), RT2 "albedo + fresnel" (`oC2`: the albedo / 2, the shadow and dynamic bits in `.w`) and RT3 "precomp lighting" (`oC3`); the engine has the same four as colour attachments 1, 3, 0 and 2 (albedo, normal, precomputed lighting, light parameters: `GBufferOut` in `include/ReadGBuffer.hlsli`). The exe's CrackDirt write masks are against these, [material.md](material.md) (CrackDirt class data).
 
 ```
 final = albedo × precomp + Σ live lights (diffuse and specular)          (then HDR tone mapping)

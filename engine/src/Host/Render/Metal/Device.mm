@@ -120,7 +120,8 @@ id<MTLRenderPipelineState> Renderer::Impl::makePipeline(id<MTLFunction> vertexFu
                                                         id<MTLFunction> fragmentFunction,
                                                         std::initializer_list<MTLPixelFormat> colorFormats,
                                                         MTLPixelFormat depthFormat, MTLVertexDescriptor* vertexLayout,
-                                                        bool blendEnabled, MTLPixelFormat stencilFormat) {
+                                                        bool blendEnabled, MTLPixelFormat stencilFormat,
+                                                        bool depthPassTwin) {
     MTLRenderPipelineDescriptor* descriptor = [MTLRenderPipelineDescriptor new];
     descriptor.vertexFunction = vertexFunction;
     descriptor.fragmentFunction = fragmentFunction;
@@ -145,11 +146,29 @@ id<MTLRenderPipelineState> Renderer::Impl::makePipeline(id<MTLFunction> vertexFu
                                            fragmentFunction ? fragmentFunction.name.UTF8String : "-",
                                            error.localizedDescription.UTF8String));
 
+    // The G-buffer draw's twin for the "Z Color buffer" pass (0x4CA3C0): the same functions with no colour written
+    // (the pass's global blend state 0x14, 0x4CA4B0: write mask 0), so the pass's depth comes out of the very same
+    // vertex stage and, for an alpha-tested draw, the same discards
+    if (depthPassTwin) {
+        for (int i = 0; i < colorIndex; i++) descriptor.colorAttachments[i].writeMask = MTLColorWriteMaskNone;
+
+        id<MTLRenderPipelineState> twin = [device newRenderPipelineStateWithDescriptor:descriptor error:&error];
+        if (!twin)
+            throw Gear::LoadError(Gear::format("depth pass pipeline %s/%s: %s", vertexFunction.name.UTF8String,
+                                               fragmentFunction ? fragmentFunction.name.UTF8String : "-",
+                                               error.localizedDescription.UTF8String));
+
+        depthPassPipelines[(__bridge const void*)pipeline] = twin;
+    }
+
     return pipeline;
 }
 
 // CrackDirt blend states (0x4EF9A0): alpha blend, additive, or multiply; each target
-// written (RGB only) only when the decal has the matching texture.
+// written (RGB only) only when the decal has the matching texture. The exe's mask enables the normal target (its RT0)
+// with a bump map, the light properties (RT1) with a specular map, the albedo (RT2) always and the precomputed
+// lighting (RT3) with a diffuse; the pixel shaders write RT2 only in the diffuse variants and never RT3, so what is
+// written is the albedo with a diffuse and nothing for the precomputed lighting (known-bugs.md #268, OT-0133).
 // vs: rabbids/basic.hlsl's GM_vs_Main, or GM_vs_Main_Skinning for a run-time object's skinned decal
 id<MTLRenderPipelineState> Renderer::Impl::makeDecalPipeline(id<MTLFunction> vertexFunction,
                                                              MTLVertexDescriptor* vertexLayout, u32 blendMode,
@@ -317,11 +336,11 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
     id<MTLFunction> basicGM = fn("rabbids/basic", "GM_vs_Main");
 
     gbufferOpaque = makePipeline(basicGM, fn("rabbids/basic", "GM_ps_Main"), gbufferFormats, kDepthFormatMtl(),
-                                 vertexDescriptor, false, kStencilFormat);
+                                 vertexDescriptor, false, kStencilFormat, true);
     gbufferMask = makePipeline(basicGM, fn("rabbids/basic", "GM_ps_Main_AlphaTest"), gbufferFormats, kDepthFormatMtl(),
-                               vertexDescriptor, false, kStencilFormat);
+                               vertexDescriptor, false, kStencilFormat, true);
     basicOpaquePass = makePipeline(fn("material/basicOpaque", "GM_vs_Main"), fn("material/basicOpaque", "GM_ps_Main"),
-                                   gbufferFormats, kDepthFormatMtl(), vertexDescriptor, false, kStencilFormat);
+                                   gbufferFormats, kDepthFormatMtl(), vertexDescriptor, false, kStencilFormat, true);
     for (u32 blend = 1; blend < kSfxBlendModeCount; blend++)
         forwardBasic[blend] = makeSfxPipeline(fn("rabbids/basic", "FW_vs_Main"), fn("rabbids/basic", "FW_ps_Main"),
                                               kHdrFormat, blend, vertexDescriptor);
@@ -504,8 +523,8 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
         sfxForward[blend] = makeSfxPipeline(sfxVs, sfxForwardPs, kHdrFormat, blend, vertexDescriptor);
     sfxOnlyRefract = makeSfxPipeline(sfxVs, sfxOnlyRefractPs, kHdrFormat, 0, vertexDescriptor);
     sfxCopy = makeSfxPipeline(sfxVs, sfxCopyPs, kHdrFormat, 0, vertexDescriptor);
-    sfxGBuffer =
-        makePipeline(sfxVs, sfxGBufferPs, gbufferFormats, kDepthFormatMtl(), vertexDescriptor, false, kStencilFormat);
+    sfxGBuffer = makePipeline(sfxVs, sfxGBufferPs, gbufferFormats, kDepthFormatMtl(), vertexDescriptor, false,
+                              kStencilFormat, true);
     {
         // vfx::ParticleVertex
         MTLVertexDescriptor* particleVertexDescriptor = [MTLVertexDescriptor vertexDescriptor];
@@ -537,7 +556,7 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
         psfxOnlyRefract = makeSfxPipeline(psfxVs, sfxOnlyRefractPs, kHdrFormat, 0, particleVertexDescriptor);
         psfxCopy = makeSfxPipeline(psfxVs, sfxCopyPs, kHdrFormat, 0, particleVertexDescriptor);
         psfxGBuffer = makePipeline(psfxVs, sfxGBufferPs, gbufferFormats, kDepthFormatMtl(), particleVertexDescriptor,
-                                   false, kStencilFormat);
+                                   false, kStencilFormat, true);
         refractionParticlePass = makePipeline(fn("postprocess/refraction_3DPass", "vs_Refraction_Particle"),
                                               fn("postprocess/refraction_3DPass", "ps_Refraction"), {kLdrFormat},
                                               kDepthFormatMtl(), particleVertexDescriptor);
@@ -581,9 +600,9 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
         skinnedVertexDescriptor = skinnedDescriptor;
         id<MTLFunction> skinnedGM = fn("rabbids/basic", "GM_vs_Main_Skinning");
         gbufferOpaqueSkinned = makePipeline(skinnedGM, fn("rabbids/basic", "GM_ps_Main"), gbufferFormats,
-                                            kDepthFormatMtl(), skinnedDescriptor, false, kStencilFormat);
+                                            kDepthFormatMtl(), skinnedDescriptor, false, kStencilFormat, true);
         gbufferMaskSkinned = makePipeline(skinnedGM, fn("rabbids/basic", "GM_ps_Main_AlphaTest"), gbufferFormats,
-                                          kDepthFormatMtl(), skinnedDescriptor, false, kStencilFormat);
+                                          kDepthFormatMtl(), skinnedDescriptor, false, kStencilFormat, true);
         shadowSkinned = makePipeline(fn("lighting/shadowMap", "vs_Main_ShadowMapDB_Skinning"), nil, {}, kShadowFormat,
                                      skinnedDescriptor);
         shadowMaskSkinned =
@@ -635,7 +654,7 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
             forwardBasicSkinned[blend] =
                 makeSfxPipeline(skinnedFw, fn("rabbids/basic", "FW_ps_Main"), kHdrFormat, blend, skinnedDescriptor);
         sfxGBufferSkinned = makePipeline(skinnedSfx, sfxGBufferPs, gbufferFormats, kDepthFormatMtl(), skinnedDescriptor,
-                                         false, kStencilFormat);
+                                         false, kStencilFormat, true);
         id<MTLFunction> projPs = fn("material/ProjectorMaterial", "FW_ps_Main");
         id<MTLFunction> projVs = fn("material/ProjectorMaterial", "FW_vs_Main");
         id<MTLFunction> projSkinnedVs = fn("material/ProjectorMaterial", "FW_vs_Main_Skinning");
@@ -647,6 +666,12 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
 
         gbufferDepthPass =
             makePipeline(quad, fn("zd/core/gbufferDepth", "fs_gbuffer_depth"), {}, kDepthFormatMtl(), nil);
+
+        // A SelfIllum draw's pipeline shaped as a G-buffer draw's (its functions are the later pass' own: the same
+        // vertex stage), for its depth-pass twin
+        selfIllumGBuffer = makePipeline(fn("material/selfIllumOpaque", "VS_RenderSelfIllum"),
+                                        fn("material/selfIllumOpaque", "PS_RenderSelfIllum"), gbufferFormats,
+                                        kDepthFormatMtl(), vertexDescriptor, false, kStencilFormat, true);
     }
 
     {
@@ -723,13 +748,13 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
     depthAlwaysWrite = [device newDepthStencilStateWithDescriptor:depthDescriptor];
     {
         // The G-buffer's draws (the list's begin 0x4BCD00, depth-stencil states 2 and 3 of 0x4ABA00's
-        // table, 0x519050 / 0x519080): ALWAYS, the reference written where the depth test passes
-        // (REPLACE; KEEP otherwise), every bit read and written. The original draws a depth
-        // prepass first (renderer +0x2F38, 0x4CA930: state 2 everywhere) and the G-buffer with
-        // LESSEQUAL and no depth writes, so a pixel keeps its nearest surface's reference, as here.
+        // table, 0x519050 / 0x519080): the reference written where the depth test passes (REPLACE; KEEP
+        // otherwise), every bit read and written. The depth test is LESSEQUAL and nothing writes depth: the
+        // list was drawn first with no colour by the "Z Color buffer" pass (0x4CA3C0, Renderer.mm), so a pixel
+        // keeps the reference of the last of the draws at its nearest depth
         MTLDepthStencilDescriptor* gbufferDescriptor = [MTLDepthStencilDescriptor new];
-        gbufferDescriptor.depthCompareFunction = MTLCompareFunctionLess;
-        gbufferDescriptor.depthWriteEnabled = YES;
+        gbufferDescriptor.depthCompareFunction = MTLCompareFunctionLessEqual;
+        gbufferDescriptor.depthWriteEnabled = NO;
         MTLStencilDescriptor* stencil = [MTLStencilDescriptor new];
         stencil.stencilCompareFunction = MTLCompareFunctionAlways;
         stencil.stencilFailureOperation = MTLStencilOperationKeep;
