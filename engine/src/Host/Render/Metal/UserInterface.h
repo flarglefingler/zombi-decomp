@@ -17,9 +17,7 @@
 #include "FIRe/Interface.h"
 #include "Render/Metal/FrameBuffers.h"
 
-namespace LyN::FIRe {
-class Player;
-}
+#include "Render/FireRecording.h"
 
 namespace Host::Render {
 
@@ -38,7 +36,11 @@ public:
     // pass where the stencil's clear can't be seen (a display whose first draws use no stencil), so a pass
     // stays open after encode() until finish(), which the caller calls before it encodes anything else.
     void encode(id<MTLCommandBuffer> commandBuffer, id<MTLTexture> target, u32 targetWidth, u32 targetHeight, u32 ratio,
-                LyN::FIRe::Player& player, const f32 rect[4], const f32* clip, u64 frame);
+                const FireRecording& player, const f32 rect[4], const f32* clip, u64 frame);
+
+    // The display's size for the game's ratio and a target of this size (0x4C1620); the recording of a player is made for
+    // it (ZD_FIRE_DISPLAY_RATIO overrides the ratio)
+    static void displayFor(u32 ratio, u32 targetWidth, u32 targetHeight, u32& width, u32& height);
     void finish();
 
     // Makes the next of the pipelines the game's movies draw with that isn't made yet (the ones a draw makes on

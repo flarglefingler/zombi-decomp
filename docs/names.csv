@@ -1,4 +1,5 @@
 kind,scope,old_name,new_name,old_file,new_file,original_name,source,evidence,reason,status
+namespace,,,Thread,engine/src/Gear/Thread/Thread.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
 namespace,,,RenderDefaults,engine/src/LyN/World/World.h,,,invented,,"added: wave 5.6a readability rewrite: a literal, a step or a type gets a name",applied
 namespace,,,ArrayHeader,engine/src/Rabbids/Save/SaveManager/SaveRecordNodes.h,,,invented,,"added: wave 4 readability rewrite (4.7b): a literal, a step or a type gets a name",applied
 namespace,,,NodeFlag,engine/src/Rabbids/Save/SaveManager/SaveRecordNodes.h,,,invented,,"added: wave 4 readability rewrite (4.7b): a literal, a step or a type gets a name",applied
@@ -158,6 +159,10 @@ type,Gear,,LogLevels,engine/src/Gear/Logging/Module.h,,,invented,,added: wave 8b
 type,Gear,,SinkList,engine/src/Gear/Logging/Sink.cpp,,,invented,,added: wave 8a (docs/after-finishing/wave8-logging-parity.md 3.1),applied
 type,Gear,,Sink,engine/src/Gear/Logging/Sink.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
 type,Gear,,SineTable,engine/src/Gear/Math/SineTable.h,,,invented,,added: marker-sweep M010 to M012 (the particle spawn's shared sources and prewarm),applied
+type,Gear,,Event,engine/src/Gear/Thread/Event.h,,,invented,class,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): the exe's event wrapper 0x475610 (K3D_StartJob, K3D_FinishJob)",applied
+type,Gear,,RecursiveMutex,engine/src/Gear/Thread/RecursiveMutex.h,,,invented,class,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): the K3D device's mutex +0x1334 with the lock depth (0x480640, 0x480B60)",applied
+type,Gear,,RecursiveLock,engine/src/Gear/Thread/RecursiveMutex.h,,,invented,class,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): a scope that holds a RecursiveMutex",applied
+type,Gear,,Thread,engine/src/Gear/Thread/Thread.h,,,invented,class,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): the exe's thread wrapper 0x475A40 (K3D_Render)",applied
 type,Host::App,,DisplayStart,engine/src/Host/App/DisplayStart.h,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
 type,Host::App,,WindowStart,engine/src/Host/App/DisplayStart.h,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
 type,Host::App,,Parser,engine/src/Host/App/ExeOptions.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
@@ -226,14 +231,27 @@ type,Host::DataPack,,HoldBack,engine/src/Host/DataPack/TexturePolicy.h,,,invente
 type,Host::DataPack,,VerifyOptions,engine/src/Host/DataPack/Verifier.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
 type,Host::DataPack,,VerifyResult,engine/src/Host/DataPack/Verifier.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
 type,Host::DataPack,,WaveLayout,engine/src/Host/DataPack/WaveLayout.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
+type,Host::Render,,FireRecording,engine/src/Host/Render/FireRecording.h,,,invented,class,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): a FIRe player's draw as the calls it made on the render device, replayed by the draw",applied
+type,Host::Render,,FrameSubmission,engine/src/Host/Render/FrameSubmission.h,,,invented,struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+type,Host::Render,,TrailRender,engine/src/Host/Render/FrameSubmission.h,,,invented,struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+type,Host::Render,,EffectRender,engine/src/Host/Render/FrameSubmission.h,,,invented,struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+type,Host::Render,,RenderBlock,engine/src/Host/Render/FrameSubmission.h,,,invented,struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+type,Host::Render,,Camera,engine/src/Host/Render/FrameSubmission.h,,,invented,struct,added: moved from Renderer.h: the submission carries the frame's camera,applied
+type,Host::Render,,Display,engine/src/Host/Render/FrameSubmission.h,,,invented,struct,added: moved from Renderer.h (Renderer::Display): the submission carries the later display entries,applied
 type,Host::Render,,LastSetState,engine/src/Host/Render/Metal/BenchSupport.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 type,Host::Render,,NavMeshVertex,engine/src/Host/Render/Metal/Debug.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 type,Host::Render,,OverlayUniforms,engine/src/Host/Render/Metal/Debug.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 type,Host::Render,,OverlayVertex,engine/src/Host/Render/Metal/Debug.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 type,Host::Render,,ColorBytes,engine/src/Host/Render/Metal/Debug.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+type,Host::Render,,RenderThread,engine/src/Host/Render/RenderThread.h,,,invented,class,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): the exe's K3D_Render thread and its hand-over (0x480690, 0x47F3F0)",applied
 type,Host::Render,EncoderState,,engine/src/Host/Render/Metal/BenchSupport.mm,,,invented,renamed or folded by the rewrite,removed: wave 6a readability rewrite of the host: file-local names and members renamed,applied
 type,Host::Render,Uniforms,,engine/src/Host/Render/Metal/Debug.mm,,,invented,renamed or folded by the rewrite,removed: wave 6a readability rewrite of the host: file-local names and members renamed,applied
 type,Host::Render,Vertex,,engine/src/Host/Render/Metal/Debug.mm,,,invented,renamed or folded by the rewrite,removed: wave 6a readability rewrite of the host: file-local names and members renamed,applied
+type,Host::Render::FrameSubmission,,Field,engine/src/Host/Render/FrameSubmission.h,,,invented,enum class,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): the fields of a submission in the order they were set",applied
+type,Host::Render::FrameSubmission,,Step,engine/src/Host/Render/FrameSubmission.h,,,invented,struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+type,Host::Render::RenderThread,,Mode,engine/src/Host/Render/RenderThread.h,,,invented,enum class,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): inline (the oracle) or threaded",applied
+type,Host::Render::RenderThread,,Times,engine/src/Host/Render/RenderThread.h,,,invented,struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): the main thread's wait and the draws' time (0x469910, 0x4698F0)",applied
+type,Host::Render::RenderThread,,Draw,engine/src/Host/Render/RenderThread.h,,,invented,using,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
 type,Host::Render::ensureNavMesh,Uniforms,,engine/src/Host/Render/Metal/Debug.mm,,,invented,second local type of the same name,removed: wave 6a readability rewrite of the host: file-local names and members renamed,applied
 type,Host::Render::ensureNavMesh,Vertex,,engine/src/Host/Render/Metal/Debug.mm,,,invented,second local type of the same name,removed: wave 6a readability rewrite of the host: file-local names and members renamed,applied
 type,Host::Tools,,MappingFile,engine/src/Host/Tools/Dump/FunctionsMappingCheck.cpp,,,invented,,added: wave 8c (docs/after-finishing/wave8-logging-parity.md 3.3),applied
@@ -288,6 +306,7 @@ type,Host::Tools::HeadlessOptions,,ZPlace,engine/src/Host/Tools/Play/HeadlessOpt
 type,Host::Tools::HeadlessOptions,,ZRoam,engine/src/Host/Tools/Play/HeadlessOptions.h,,,invented,,"added: wave 6b: headlessMain's option variables are the members of HeadlessOptions, its argument loop is HeadlessOptions::parse, the rest of the old function is HeadlessRun::main",applied
 type,Host::Tools::HeadlessRun,,CommodeSeen,engine/src/Host/Tools/Play/HeadlessRun.h,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied
 type,Host::Tools::HeadlessRun,,MusicSeen,engine/src/Host/Tools/Play/HeadlessRun.h,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied
+type,Host::Tools::PlayerSession,,FrameHooks,engine/src/Host/Tools/Play/PlayerSession.h,,,invented,struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): the hand-over and wait of the exe's frame with the render thread on (0x63BC00, 0x480BE0)",applied
 type,LyN::AiNative,,UniverseInvalid,engine/src/LyN/AiNative/UniverseConfig.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
 type,LyN::AiNative,Localizer,,engine/src/LyN/FIRe/localizer.h,,,invented,renamed or folded by the rewrite,"removed: wave 5.4a merge: parts folded into one file, a header's scope read from its own namespace, one helper renamed",applied
 type,LyN::BigFile,CachedLayout,,engine/src/LyN/FIRe/FIRePlayer.h,,,invented,renamed or folded by the rewrite,"removed: wave 5.4a merge: parts folded into one file, a header's scope read from its own namespace, one helper renamed",applied
@@ -348,6 +367,7 @@ type,LyN::K3D,,SunCascadePlacement,engine/src/LyN/K3D/SunCascades.h,,,invented,,
 type,LyN::K3D,,ConeShape,engine/src/LyN/K3D/VolumeTest.h,,,invented,,"added: M009 (2026-11-24): the item's volume tests of 0x47D820 (0xB70D30, 0xB65A20, 0xB79080), docs/formats/world.md (The volume test)",applied
 type,LyN::K3D,,CullVolume,engine/src/LyN/K3D/VolumeTest.h,,,invented,,"added: M009 (2026-11-24): the item's volume tests of 0x47D820 (0xB70D30, 0xB65A20, 0xB79080), docs/formats/world.md (The volume test)",applied
 type,LyN::K3D,,PlaneList,engine/src/LyN/K3D/VolumeTest.h,,,invented,,"added: M009 (2026-11-24): the item's volume tests of 0x47D820 (0xB70D30, 0xB65A20, 0xB79080), docs/formats/world.md (The volume test)",applied
+type,LyN::K3D,,RenderGlobalsScope,engine/src/LyN/K3D/WorldVisuals.h,,,invented,class,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): the render thread draws with the frame's own copy of the render globals",applied
 type,LyN::K3D::SectorItems,,Entry,engine/src/LyN/K3D/SectorItems.h,,,invented,,"added: the sector item arrays (0x4A1CC0, 0x4A3310): the exe's collection order of equal sort keys, docs/formats/render_order.md 7 (1)",applied
 type,LyN::K3D::ShadowMapPool,,Map,engine/src/LyN/K3D/ShadowMapPool.h,,,invented,,"added: the spot shadow maps' pool (0x4A0500, 0x4A0680, 0x49CC90, 0x49D5C0), M016, docs/formats/lighting.md (Spot shadow maps)",applied
 type,LyN::K3D::ShadowMapPool,,Owner,engine/src/LyN/K3D/ShadowMapPool.h,,,invented,,"added: the spot shadow maps' pool (0x4A0500, 0x4A0680, 0x49CC90, 0x49D5C0), M016, docs/formats/lighting.md (Spot shadow maps)",applied
@@ -776,6 +796,9 @@ function,Host::Platform,,userDataDir,engine/src/Host/Platform/MacOS/Folders.cpp,
 function,Host::Platform,,windowBackingScale,engine/src/Host/Platform/MacOS/WindowScale.mm,,,invented,,added: wave 6a: the status overlay's one AppKit call (the live window's backing scale) behind the platform interface,applied
 function,Host::Platform,,fatalBox,engine/src/Host/Platform/Platform.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
 function,Host::Platform,,logDir,engine/src/Host/Platform/Platform.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+function,Host::Platform,,drawFrame,engine/src/Host/Platform/Platform.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): one frame of the window drawn from the calling thread (the render thread's present, 0x482830)",applied
+function,Host::Platform,,surfaceSize,engine/src/Host/Platform/Platform.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+function,Host::Render,,vertexBytes,engine/src/Host/Render/FireRecording.cpp,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): the vertex formats' sizes (0x4BF970)",applied
 function,Host::Render,,setFloat4,engine/src/Host/Render/Metal/Particles.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 function,Host::Render,,distanceBandOf,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 function,Host::Render,,samplerFilterCode,engine/src/Host/Render/Metal/Resources.mm,,,invented,,added: M014: 0x54D970's code from the .tex's filter bits,applied
@@ -785,6 +808,7 @@ function,Host::Render,,applyShadowResolutions,engine/src/Host/Render/Metal/Shado
 function,Host::Render,,edgeInPixels,engine/src/Host/Render/Metal/UserInterface.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 function,Host::Render,,fogFlagsSet,engine/src/Host/Render/Metal/ViewSettings.mm,,,invented,,added: M015: the fog flags word's two switches (+0xFC),applied
 function,Host::Render,,copyMatrix,engine/src/Host/Render/Metal/renderer_impl.h,,,invented,,"added: wave 5.3b readability rewrite: file-local constants, steps and renamed names of Visibility, Occluder, OccluderFile, OccluderSelect, OccluderNarrow, ShapeSpriteGen, SpritePack, MaterialAnimation, MaterialAnimationProjector",applied
+function,Host::Render,,millisecondsSince,engine/src/Host/Render/RenderThread.cpp,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
 function,Host::Render,set4,,engine/src/Host/Render/Metal/Particles.mm,,,invented,renamed or folded by the rewrite,removed: wave 6a readability rewrite of the host: file-local names and members renamed,applied
 function,Host::Render::detail,,cullVolumeOf,engine/src/Host/Render/Metal/DrawItem.h,,,invented,,"added: M009 (2026-11-24): the item's volume tests of 0x47D820 (0xB70D30, 0xB65A20, 0xB79080), docs/formats/world.md (The volume test)",applied
 function,Host::Tools,,assertCheck,engine/src/Host/Tools/Dump/AssertCheck.h,,,invented,,added: wave 8a (docs/after-finishing/wave8-logging-parity.md 3.1),applied
@@ -831,6 +855,7 @@ function,Host::Tools,,logSinksCheck,engine/src/Host/Tools/Dump/LogSinksCheck.h,,
 function,Host::Tools,,logSinksProbe,engine/src/Host/Tools/Dump/LogSinksCheck.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
 function,Host::Tools,,particleCensus,engine/src/Host/Tools/Dump/ParticleCensus.cpp,,,invented,,"added: marker-sweep M010 to M012 (the particle spawn's flags, speed types and angles)",applied
 function,Host::Tools,,prefetchCheck,engine/src/Host/Tools/Dump/PrefetchCheck.h,,,invented,,"added: M033, the loader's prefetch of the later slots (0x613C00, docs/gameplay/flow/streaming.md 3.1)",applied
+function,Host::Tools,,threadCheck,engine/src/Host/Tools/Dump/ThreadCheck.cpp,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): zd_dump --check-thread",applied
 function,Host::Tools,,motionRayExitsCheck,engine/src/Host/Tools/Physics/MotionChecks.cpp,,,invented,,added: M005: zd_physics --motion-ray-exits-check,applied
 function,LyN::AiNative,,nextToken,engine/src/LyN/AiNative/Engine.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
 function,LyN::AiNative,,buildFunctionTable,engine/src/LyN/AiNative/LibraryLoading.cpp,,,invented,,"added: wave 5.8a readability rewrite: a literal, a step or a type gets a name",applied
@@ -911,6 +936,7 @@ function,LyN::K3D,,sphereWorldCenter,engine/src/LyN/K3D/VolumeTest.h,,,invented,
 function,LyN::K3D,,coneInsidePlanes,engine/src/LyN/K3D/VolumeTest.h,,,invented,,"added: M009 (2026-11-24): the item's volume tests of 0x47D820 (0xB70D30, 0xB65A20, 0xB79080), docs/formats/world.md (The volume test)",applied
 function,LyN::K3D,,groupsHideCone,engine/src/LyN/K3D/VolumeTest.h,,,invented,,"added: M009 (2026-11-24): the item's volume tests of 0x47D820 (0xB70D30, 0xB65A20, 0xB79080), docs/formats/world.md (The volume test)",applied
 function,LyN::K3D,,volumeAccepted,engine/src/LyN/K3D/VolumeTest.h,,,invented,,"added: M009 (2026-11-24): the item's volume tests of 0x47D820 (0xB70D30, 0xB65A20, 0xB79080), docs/formats/world.md (The volume test)",applied
+function,LyN::K3D,,threadGlobals,engine/src/LyN/K3D/WorldVisuals.cpp,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
 function,LyN::K3D,,collectionRank,engine/src/LyN/K3D/WorldVisuals.h,,,invented,,"added: the sector item arrays (0x4A1CC0, 0x4A3310): the exe's collection order of equal sort keys, docs/formats/render_order.md 7 (1)",applied
 function,LyN::K3D,,collectionOrder,engine/src/LyN/K3D/WorldVisuals.h,,,invented,,"added: the sector item arrays (0x4A1CC0, 0x4A3310): the exe's collection order of equal sort keys, docs/formats/render_order.md 7 (1)",applied
 function,LyN::K3D,copy16,,engine/src/LyN/K3D/MaterialAnimation/MaterialAnimationProjector.cpp,,,invented,renamed or folded by the rewrite,"removed: wave 5.3b readability rewrite: file-local constants, steps and renamed names of Visibility, Occluder, OccluderFile, OccluderSelect, OccluderNarrow, ShapeSpriteGen, SpritePack, MaterialAnimation, MaterialAnimationProjector",applied
@@ -1334,6 +1360,21 @@ method,FIRe::Model,zd_Init,init,engine/src/abi/ai_model.h,,,invented,,"D1: the z
 method,FIRe::Model,zd_Reset,reset,engine/src/abi/ai_model.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 method,FIRe::Model,zd_Start,start,engine/src/abi/ai_model.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 method,FIRe::Model,zd_Update,update,engine/src/abi/ai_model.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+method,Gear::Event,,signal,engine/src/Gear/Thread/Event.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): SetEvent, ResetEvent, WaitForSingleObject",applied
+method,Gear::Event,,reset,engine/src/Gear/Thread/Event.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): SetEvent, ResetEvent, WaitForSingleObject",applied
+method,Gear::Event,,wait,engine/src/Gear/Thread/Event.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): SetEvent, ResetEvent, WaitForSingleObject",applied
+method,Gear::Event,,waitFor,engine/src/Gear/Thread/Event.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): SetEvent, ResetEvent, WaitForSingleObject",applied
+method,Gear::Event,,signaled,engine/src/Gear/Thread/Event.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): SetEvent, ResetEvent, WaitForSingleObject",applied
+method,Gear::Event,,label,engine/src/Gear/Thread/Event.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): SetEvent, ResetEvent, WaitForSingleObject",applied
+method,Gear::RecursiveMutex,,lock,engine/src/Gear/Thread/RecursiveMutex.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): 0x480640 / 0x480B60 and the depth they keep",applied
+method,Gear::RecursiveMutex,,unlock,engine/src/Gear/Thread/RecursiveMutex.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): 0x480640 / 0x480B60 and the depth they keep",applied
+method,Gear::RecursiveMutex,,depth,engine/src/Gear/Thread/RecursiveMutex.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): 0x480640 / 0x480B60 and the depth they keep",applied
+method,Gear::RecursiveMutex,,heldByThisThread,engine/src/Gear/Thread/RecursiveMutex.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): 0x480640 / 0x480B60 and the depth they keep",applied
+method,Gear::Thread,,start,engine/src/Gear/Thread/Thread.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): 0x475A40 / 0x476930",applied
+method,Gear::Thread,,stop,engine/src/Gear/Thread/Thread.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): 0x475A40 / 0x476930",applied
+method,Gear::Thread,,stopRequested,engine/src/Gear/Thread/Thread.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): 0x475A40 / 0x476930",applied
+method,Gear::Thread,,join,engine/src/Gear/Thread/Thread.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): 0x475A40 / 0x476930",applied
+method,Gear::Thread,,running,engine/src/Gear/Thread/Thread.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): 0x475A40 / 0x476930",applied
 method,Host::App::ExeOptions,,wasGiven,engine/src/Host/App/ExeOptions.h,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
 method,Host::App::ExeOptions,,soundOff,engine/src/Host/App/ExeOptions.h,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
 method,Host::App::Parser,,parse,engine/src/Host/App/ExeOptions.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
@@ -1352,12 +1393,51 @@ method,Host::App::Parser,,remainingOptions,engine/src/Host/App/ExeOptions.cpp,,,
 method,Host::App::Parser,,soundFlag,engine/src/Host/App/ExeOptions.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
 method,Host::App::Parser,,soundOptions,engine/src/Host/App/ExeOptions.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
 method,Host::App::Parser,,lastGroup,engine/src/Host/App/ExeOptions.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
+method,Host::Platform::AppHandler,,drawsOnThread,engine/src/Host/Platform/Platform.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+method,Host::Platform::AppHandler,,stop,engine/src/Host/Platform/Platform.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
 method,Host::Platform::Loop,,focusLost,engine/src/Host/Platform/MacOS/App.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 method,Host::Render::Camera,,projection,engine/src/Host/Render/Renderer.h,,,invented,,"added: M016, M019, M020 (2026-11-30): the perspective projection through the camera's rectangle",applied
+method,Host::Render::FirePass,,displayFor,engine/src/Host/Render/Metal/UserInterface.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): the display's size for a ratio and a target (0x4C1620)",applied
+method,Host::Render::FireRecording,,record,engine/src/Host/Render/FireRecording.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+method,Host::Render::FireRecording,,replay,engine/src/Host/Render/FireRecording.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+method,Host::Render::FireRecording,,playerFlags,engine/src/Host/Render/FireRecording.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+method,Host::Render::FireRecording,,stage,engine/src/Host/Render/FireRecording.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+method,Host::Render::FireRecording,,displaySize,engine/src/Host/Render/FireRecording.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+method,Host::Render::FireRecording,,beginDisplay,engine/src/Host/Render/FireRecording.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+method,Host::Render::FireRecording,,endDisplay,engine/src/Host/Render/FireRecording.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+method,Host::Render::FireRecording,,drawTriangles,engine/src/Host/Render/FireRecording.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+method,Host::Render::FireRecording,,beginSubmitMask,engine/src/Host/Render/FireRecording.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+method,Host::Render::FireRecording,,nextNestedMask,engine/src/Host/Render/FireRecording.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+method,Host::Render::FireRecording,,endSubmitMask,engine/src/Host/Render/FireRecording.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+method,Host::Render::FireRecording,,disableMask,engine/src/Host/Render/FireRecording.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+method,Host::Render::FrameSubmission,,touch,engine/src/Host/Render/FrameSubmission.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+method,Host::Render::FrameSubmission,,advance,engine/src/Host/Render/FrameSubmission.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+method,Host::Render::FrameSubmission,,empty,engine/src/Host/Render/FrameSubmission.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+method,Host::Render::RenderThread,,handOver,engine/src/Host/Render/RenderThread.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): 0x480690 / 0x480BE0 / 0x6208B0 / 0x480640 / 0x476930",applied
+method,Host::Render::RenderThread,,waitFinished,engine/src/Host/Render/RenderThread.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): 0x480690 / 0x480BE0 / 0x6208B0 / 0x480640 / 0x476930",applied
+method,Host::Render::RenderThread,,drawAndWait,engine/src/Host/Render/RenderThread.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): 0x480690 / 0x480BE0 / 0x6208B0 / 0x480640 / 0x476930",applied
+method,Host::Render::RenderThread,,lock,engine/src/Host/Render/RenderThread.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): 0x480690 / 0x480BE0 / 0x6208B0 / 0x480640 / 0x476930",applied
+method,Host::Render::RenderThread,,unlock,engine/src/Host/Render/RenderThread.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): 0x480690 / 0x480BE0 / 0x6208B0 / 0x480640 / 0x476930",applied
+method,Host::Render::RenderThread,,heldByThisThread,engine/src/Host/Render/RenderThread.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): 0x480690 / 0x480BE0 / 0x6208B0 / 0x480640 / 0x476930",applied
+method,Host::Render::RenderThread,,stop,engine/src/Host/Render/RenderThread.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): 0x480690 / 0x480BE0 / 0x6208B0 / 0x480640 / 0x476930",applied
+method,Host::Render::RenderThread,,mode,engine/src/Host/Render/RenderThread.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): 0x480690 / 0x480BE0 / 0x6208B0 / 0x480640 / 0x476930",applied
+method,Host::Render::RenderThread,,threaded,engine/src/Host/Render/RenderThread.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): 0x480690 / 0x480BE0 / 0x6208B0 / 0x480640 / 0x476930",applied
+method,Host::Render::RenderThread,,takeTimes,engine/src/Host/Render/RenderThread.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): 0x480690 / 0x480BE0 / 0x6208B0 / 0x480640 / 0x476930",applied
+method,Host::Render::RenderThread,,drawLoop,engine/src/Host/Render/RenderThread.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): 0x480690 / 0x480BE0 / 0x6208B0 / 0x480640 / 0x476930",applied
+method,Host::Render::RenderThread,,drawOne,engine/src/Host/Render/RenderThread.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): 0x480690 / 0x480BE0 / 0x6208B0 / 0x480640 / 0x476930",applied
+method,Host::Render::Renderer,,takeSubmission,engine/src/Host/Render/Renderer.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): the pending submission taken whole for the render thread",applied
+method,Host::Render::Renderer,,draw,engine/src/Host/Render/Renderer.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): applies a taken submission and encodes the frame (the render thread)",applied
+method,Host::Render::Renderer,,drawOffscreen,engine/src/Host/Render/Renderer.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): draw into an offscreen target (the test runs)",applied
 method,Host::Render::Renderer::Impl,,collectionRank,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,,"added: the sector item arrays (0x4A1CC0, 0x4A3310): the exe's collection order of equal sort keys, docs/formats/render_order.md 7 (1)",applied
 method,Host::Render::Renderer::Impl,,encodeFinalShading,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,,"added: the SelfIllum layers' pass mask (0x4F5FA0) and the pass End final shading (0x4C90C0), docs/formats/render_order.md 1 step 7",applied
 method,Host::Render::Renderer::Impl,,itemFarDistance,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,,"added: M009 (2026-11-24): the item's volume tests of 0x47D820 (0xB70D30, 0xB65A20, 0xB79080), docs/formats/world.md (The volume test)",applied
 method,Host::Render::Renderer::Impl,,depthPassOf,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,,"added: M018 (2026-11-29): the Z Color buffer pass (0x4CA3C0) draws the G-buffer list with each pipeline's colour-less twin, docs/formats/render_order.md 1 (The Z Color buffer pass)",applied
+method,Host::Render::Renderer::Impl,,apply,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+method,Host::Render::Renderer::Impl,,applyPending,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+method,Host::Render::Renderer::Impl,,applyEventVideoFrames,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+method,Host::Render::Renderer::Impl,,applyRenderParams,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+method,Host::Render::Renderer::Impl,,snapshotLive,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+method,Host::Render::Renderer::Impl,,frameTargetSize,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
 method,Host::Tools,,poseOf,engine/src/Host/Tools/Dump/GeometryChecks.cpp,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied
 method,Host::Tools,,floatBits,engine/src/Host/Tools/Dump/WorldChecks.cpp,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied
 method,Host::Tools,,bitsText,engine/src/Host/Tools/Fire/FireChecks.cpp,,,invented,,added: wave 6b merge: a helper repeated in two parts of a merged tool file is kept once; a clashing name is made distinct,applied
@@ -1528,8 +1608,15 @@ method,Host::Tools::HeadlessRun,,zombieShown,engine/src/Host/Tools/Play/Headless
 method,Host::Tools::HeadlessRun,,zombiesCheck,engine/src/Host/Tools/Play/HeadlessZombieLog.cpp,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied
 method,Host::Tools::ParticleVolumeReader,,flt,engine/src/Host/Tools/Dump/GeometryChecks.cpp,,,invented,,added: wave 6b merge: a helper repeated in two parts of a merged tool file is kept once; a clashing name is made distinct,applied
 method,Host::Tools::ParticleVolumeReader,,word,engine/src/Host/Tools/Dump/GeometryChecks.cpp,,,invented,,added: wave 6b merge: a helper repeated in two parts of a merged tool file is kept once; a clashing name is made distinct,applied
+method,Host::Tools::PlayerSession,,frameStart,engine/src/Host/Tools/Play/PlayerSession.cpp,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): frameRun's parts (0x603290)",applied
+method,Host::Tools::PlayerSession,,frameUpdate,engine/src/Host/Tools/Play/PlayerSession.cpp,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): frameRun's parts (0x603290)",applied
+method,Host::Tools::PlayerSession,,frameSubmit,engine/src/Host/Tools/Play/PlayerSession.cpp,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): frameRun's parts (0x603290)",applied
+method,Host::Tools::PlayerSession,,frameEnd,engine/src/Host/Tools/Play/PlayerSession.cpp,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): frameRun's parts (0x603290)",applied
+method,Host::Tools::PlayerSession,,submitNow,engine/src/Host/Tools/Play/PlayerSession.cpp,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): frameRun's parts (0x603290)",applied
 method,Host::Tools::PlayerSession,,activeRenderVolumes,engine/src/Host/Tools/Play/PlayerSession.h,,,invented,,"added: M016, M019, M020 (2026-11-30): the render parameters' volumes in the list (tools' logs)",applied
 method,Host::Tools::PlayerSession,,renderVolumes,engine/src/Host/Tools/Play/PlayerSession.h,,,invented,,"added: M016, M019, M020 (2026-11-30): the level's render-parameter volumes (tools' logs)",applied
+method,Host::Tools::PlayerSession,,frameHooksSet,engine/src/Host/Tools/Play/PlayerSession.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): frameRun's parts (0x603290)",applied
+method,Host::Tools::PlayerSession,,submitDiscard,engine/src/Host/Tools/Play/PlayerSession.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): frameRun's parts (0x603290)",applied
 method,Host::Tools::PlayerSession,,prefetchEnable,engine/src/Host/Tools/Play/PlayerSessionPrefetch.cpp,,,invented,,"added: M033, the loader's prefetch of the later slots (0x613C00, docs/gameplay/flow/streaming.md 3.1)",applied
 method,Host::Tools::PlayerSession,,prefetchStart,engine/src/Host/Tools/Play/PlayerSessionPrefetch.cpp,,,invented,,"added: M033, the loader's prefetch of the later slots (0x613C00, docs/gameplay/flow/streaming.md 3.1)",applied
 method,Host::Tools::PlayerSession,,prefetchFinished,engine/src/Host/Tools/Play/PlayerSessionPrefetch.cpp,,,invented,,"added: M033, the loader's prefetch of the later slots (0x613C00, docs/gameplay/flow/streaming.md 3.1)",applied
@@ -2866,6 +2953,9 @@ member,Host::Platform::Sdl::MouseDiag::SdlInput,,disagreeFrames_,engine/src/Host
 member,Host::Platform::Sdl::MouseDiag::SdlInput,,frozenFrames_,engine/src/Host/Platform/Sdl/SdlInput.h,,,invented,second hit of the census (the reset in the source),"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 member,Host::Render::Camera,,ndcScale,engine/src/Host/Render/Renderer.h,,,invented,plain-struct,"added: M016, M019, M020 (2026-11-30): the clip-space scale of a view that fills a rectangle of the target (0x48C9F0)",applied
 member,Host::Render::Camera,,ndcOffset,engine/src/Host/Render/Renderer.h,,,invented,plain-struct,"added: M016, M019, M020 (2026-11-30): the clip-space offset of a view that fills a rectangle of the target (0x48C9F0)",applied
+member,Host::Render::Display,,fireRecorded,engine/src/Host/Render/FrameSubmission.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): the displays' players' draws, as the draw reads them",applied
+member,Host::Render::EffectRender,,effect,engine/src/Host/Render/FrameSubmission.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+member,Host::Render::EffectRender,,sectors,engine/src/Host/Render/FrameSubmission.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
 member,Host::Render::EncoderState,,bufferKnown_,engine/src/Host/Render/Metal/Device.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 member,Host::Render::EncoderState,,cullKnown_,engine/src/Host/Render/Metal/Device.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 member,Host::Render::EncoderState,,depthStencilKnown_,engine/src/Host/Render/Metal/Device.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
@@ -2875,6 +2965,33 @@ member,Host::Render::FirePass,,library_,engine/src/Host/Render/Metal/UserInterfa
 member,Host::Render::FirePass,,displayHeight_,engine/src/Host/Render/Metal/UserInterface.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 member,Host::Render::FirePass,,height_,engine/src/Host/Render/Metal/UserInterface.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 member,Host::Render::FrameBuffers,,reused_,engine/src/Host/Render/Metal/FrameBuffers.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+member,Host::Render::FrameSubmission,,steps,engine/src/Host/Render/FrameSubmission.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+member,Host::Render::FrameSubmission,,camera,engine/src/Host/Render/FrameSubmission.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+member,Host::Render::FrameSubmission,,width,engine/src/Host/Render/FrameSubmission.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+member,Host::Render::FrameSubmission,,height,engine/src/Host/Render/FrameSubmission.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+member,Host::Render::FrameSubmission,,capturePath,engine/src/Host/Render/FrameSubmission.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+member,Host::Render::FrameSubmission,,displays,engine/src/Host/Render/FrameSubmission.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+member,Host::Render::FrameSubmission,,viewMasks,engine/src/Host/Render/FrameSubmission.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+member,Host::Render::FrameSubmission,,gamma,engine/src/Host/Render/FrameSubmission.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+member,Host::Render::FrameSubmission,,lightItems,engine/src/Host/Render/FrameSubmission.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+member,Host::Render::FrameSubmission,,visualItems,engine/src/Host/Render/FrameSubmission.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+member,Host::Render::FrameSubmission,,runtimeParticles,engine/src/Host/Render/FrameSubmission.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+member,Host::Render::FrameSubmission,,trailItems,engine/src/Host/Render/FrameSubmission.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+member,Host::Render::FrameSubmission,,effectItems,engine/src/Host/Render/FrameSubmission.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+member,Host::Render::FrameSubmission,,spritePacks,engine/src/Host/Render/FrameSubmission.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+member,Host::Render::FrameSubmission,,eventVideoFrames,engine/src/Host/Render/FrameSubmission.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+member,Host::Render::FrameSubmission,,bootImage,engine/src/Host/Render/FrameSubmission.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+member,Host::Render::FrameSubmission,,textureProjectors,engine/src/Host/Render/FrameSubmission.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+member,Host::Render::FrameSubmission,,renderParams,engine/src/Host/Render/FrameSubmission.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+member,Host::Render::FrameSubmission,,renderBlocks,engine/src/Host/Render/FrameSubmission.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+member,Host::Render::FrameSubmission,,objectPlacements,engine/src/Host/Render/FrameSubmission.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+member,Host::Render::FrameSubmission,,liveTaken,engine/src/Host/Render/FrameSubmission.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+member,Host::Render::FrameSubmission,,fireRecorded,engine/src/Host/Render/FrameSubmission.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+member,Host::Render::FrameSubmission,,displayFireRecorded,engine/src/Host/Render/FrameSubmission.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+member,Host::Render::FrameSubmission,,stringEntries,engine/src/Host/Render/FrameSubmission.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+member,Host::Render::FrameSubmission,,globals,engine/src/Host/Render/FrameSubmission.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+member,Host::Render::FrameSubmission,,ownedSystems,engine/src/Host/Render/FrameSubmission.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+member,Host::Render::FrameSubmission,,ownedFrames,engine/src/Host/Render/FrameSubmission.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
 member,Host::Render::GpuMaterial,,selfIllumFinalShading,engine/src/Host/Render/Metal/Materials.h,,,invented,plain-struct,"added: the SelfIllum layers' pass mask (0x4F5FA0) and the pass End final shading (0x4C90C0), docs/formats/render_order.md 1 step 7",applied
 member,Host::Render::GpuMaterial,,selfIllumUnlisted,engine/src/Host/Render/Metal/Materials.h,,,invented,plain-struct,"added: the SelfIllum layers' pass mask (0x4F5FA0) and the pass End final shading (0x4C90C0), docs/formats/render_order.md 1 step 7",applied
 member,Host::Render::GpuMaterial,,basicRabbids,engine/src/Host/Render/Metal/Materials.h,,,invented,plain-struct,"added: the instance's colour alpha, parameter 0x10006 of BasicRabbids (+0x78, 0x4FFA20) and VertexLitTransparency (+0x1C0, 0x4F64E0), M017",applied
@@ -2890,10 +3007,27 @@ member,Host::Render::Impl::ForwardCandidate,,rank,engine/src/Host/Render/Metal/R
 member,Host::Render::Impl::ShadowJob,,level,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,plain-struct,added: the light's level +0x93 (M016),applied
 member,Host::Render::Impl::ShadowJob,,wantedResolution,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,plain-struct,"added: the resolution its level gives, before the pool's answer (M016)",applied
 member,Host::Render::Impl::ShadowJob,,lost,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,plain-struct,added: the pool had no map of its level for the light (M016),applied
+member,Host::Render::RenderBlock,,key,engine/src/Host/Render/FrameSubmission.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+member,Host::Render::RenderBlock,,settings,engine/src/Host/Render/FrameSubmission.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
 member,Host::Render::Renderer::Impl,,shaftShapeSamplers,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,plain-struct,added: M014: the shafts' shape textures' own sampler states (0x4ACCB0),applied
 member,Host::Render::Renderer::Impl,,shaftModSamplers,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,plain-struct,added: M014: the shafts' modulation textures' own sampler states (0x4ACCB0),applied
 member,Host::Render::Renderer::Impl,,depthPassPipelines,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,plain-struct,"added: M018 (2026-11-29): the Z Color buffer pass (0x4CA3C0) draws the G-buffer list with each pipeline's colour-less twin, docs/formats/render_order.md 1 (The Z Color buffer pass)",applied
 member,Host::Render::Renderer::Impl,,selfIllumGBuffer,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,plain-struct,"added: M022 (2026-11-29): the SelfIllum layers are drawn depth only by the Z Color buffer pass (0x4CA3C0), docs/formats/render_order.md 1 (The Z Color buffer pass)",applied
+member,Host::Render::Renderer::Impl,,pending,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+member,Host::Render::Renderer::Impl,,captureWrites,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+member,Host::Render::Renderer::Impl,,mainFire,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+member,Host::Render::Renderer::Impl,,mainDisplays,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+member,Host::Render::Renderer::Impl,,fireRecorded,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+member,Host::Render::Renderer::Impl,,stringEntries,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+member,Host::Render::Renderer::Impl,,runtimeParticleOwners,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+member,Host::Render::Renderer::Impl,,eventFrameOwners,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+member,Host::Render::Renderer::Impl,,overlayPrepare,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+member,Host::Render::Renderer::Impl,,debugOverlayPrepare,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+member,Host::Render::TrailRender,,def,engine/src/Host/Render/FrameSubmission.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+member,Host::Render::TrailRender,,points,engine/src/Host/Render/FrameSubmission.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+member,Host::Render::TrailRender,,alpha,engine/src/Host/Render/FrameSubmission.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+member,Host::Render::TrailRender,,edges,engine/src/Host/Render/FrameSubmission.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+member,Host::Render::TrailRender,,sectors,engine/src/Host/Render/FrameSubmission.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
 member,Host::Render::ViewSettings::Fog,,flags,engine/src/Host/Render/Metal/ViewSettings.h,,,invented,plain-struct,added: M015: the fog flags word (+0xFC) the blend and the composite carry,applied
 member,Host::Tools::HeadlessRun,,dt_,engine/src/Host/Tools/Play/HeadlessRun.h,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied
 member,Host::Tools::HeadlessRun,,library_,engine/src/Host/Tools/Play/HeadlessRun.h,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied
@@ -2903,6 +3037,8 @@ member,Host::Tools::HeadlessRun,,sound_,engine/src/Host/Tools/Play/HeadlessRun.h
 member,Host::Tools::HeadlessRun,,lastRenderVolumes,engine/src/Host/Tools/Play/HeadlessRun.h,,,invented,plain-struct,"added: M016, M019, M020 (2026-11-30): --render-params: the volumes in the list at the last frame",applied
 member,Host::Tools::HeadlessRun,,lastRenderVolumeTotal,engine/src/Host/Tools/Play/HeadlessRun.h,,,invented,plain-struct,added: M020 (2026-11-30): --render-params: the level's volumes at the last frame,applied
 member,Host::Tools::PlayerSession,,created_,engine/src/Host/Tools/Play/PlayerSession.h,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied
+member,Host::Tools::PlayerSession,,hooks_,engine/src/Host/Tools/Play/PlayerSession.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+member,Host::Tools::PlayerSession,,submitPending_,engine/src/Host/Tools/Play/PlayerSession.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
 member,LyN::AiNative::ReflectionFiles,,instance_,engine/src/LyN/AiNative/UniverseConfig.h,,,invented,,"added: wave 5.8a readability rewrite: a literal, a step or a type gets a name",applied
 member,LyN::BigFile::ChunkCache,,decodedBytes_,engine/src/LyN/BigFile/ChunkCache.h,,,invented,,"added: wave 5.8b readability rewrite: a literal, a step or a type gets a name",applied
 member,LyN::BigFile::ChunkCache,,misses_,engine/src/LyN/BigFile/ChunkCache.h,,,invented,,"added: wave 5.8b readability rewrite: a literal, a step or a type gets a name",applied

@@ -678,7 +678,7 @@ target_link_libraries(zd_bink PRIVATE zd_engine)
 # are in one file under src/Host/Platform, included at the end of this section: macOS's is MacOS.cmake
 # (the Metal renderer's sources, Cocoa and CoreAudio glue, the .app bundle). A new OS adds its own file
 # and the `if` that picks it; Host/Platform/README.md lists what it has to provide.
-add_library(zd_render STATIC src/Host/Render/DebugCollision.cpp)
+add_library(zd_render STATIC src/Host/Render/DebugCollision.cpp src/Host/Render/RenderThread.cpp src/Host/Render/FireRecording.cpp)
 target_link_libraries(zd_render PUBLIC zd_engine)
 # The platform: SDL3's window, keyboard and gamepads (fetched at a pinned release,
 # src/Host/Platform/Sdl3.cmake); the window's frame, the audio output and the folders are the OS's.

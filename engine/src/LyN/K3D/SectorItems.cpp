@@ -57,10 +57,32 @@ f32 SectorItems::firstDistance(SectorItemKey item, f32 distance) {
     return distances_.try_emplace(item, distance).first->second;
 }
 
+namespace {
+void (*lockHook)() = nullptr;  // SectorItems::lockHookSet's
+void (*unlockHook)() = nullptr;
+
+// Holds the hooks' lock for a scope
+struct HookLock {
+    HookLock() {
+        if (lockHook) lockHook();
+    }
+
+    ~HookLock() {
+        if (unlockHook) unlockHook();
+    }
+};
+}  // namespace
+
+void SectorItems::lockHookSet(void (*lock)(), void (*unlock)()) {
+    lockHook = lock;
+    unlockHook = unlock;
+}
+
 void SectorItems::show(const SectorSystem* manager, SectorItemKey item, f32 viewDistance, const SectorList& sectors,
                        bool shown) {
     if (!manager || manager->empty()) return;
 
+    const HookLock lock;
     if (shown) {
         manager->items().place(item, manager->items().firstDistance(item, viewDistance), sectors, *manager);
     } else {

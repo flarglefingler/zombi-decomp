@@ -15,6 +15,7 @@
 #include "K3D/Scene.h"
 #include "K3D/EffectModifier.h"
 #include "Events/EventModifier.h"
+#include "Render/FrameSubmission.h"
 
 namespace LyN::Particles {
 class ParticleWorld;
@@ -42,33 +43,6 @@ class NavMeshManager;
 // Renderer interface. The only backend is Metal (Render/Metal/Renderer.mm and the files next to
 // it); Objective-C types cross this header as void* so engine code stays plain C++.
 namespace Host::Render {
-
-// Z-up free camera, matching the game's coordinate system.
-struct Camera {
-    Gear::Vec3 position;
-    f32 yaw = 0;    // radians, around +Z; 0 looks along +X
-    f32 pitch = 0;  // radians, positive looks up
-    f32 fovY = 1.05f;
-
-    // An explicit orientation instead of yaw and pitch (the faces of an environment light's
-    // capture): the camera looks along `look` with `up` up. Unused while `up` is zero.
-    Gear::Vec3 look, up;
-    f32 aspect = 0;  // 0 uses the render target's aspect
-
-    // A view that fills a rectangle of the target and not all of it (the minimap's picture in picture): its place in
-    // the target's clip space, as the exe's projection gives it (LyN::Camera::viewProjection, 0x48C9F0): the
-    // projection's clip x and y times `ndcScale`, then moved by `ndcOffset` (in units of w). The defaults leave the
-    // projection as `perspective` gives it
-    f32 ndcScale[2] = {1, 1};
-    f32 ndcOffset[2] = {0, 0};
-
-    Gear::Vec3 forward() const;
-    Gear::Vec3 right() const;
-    Gear::Mat4 view() const;
-
-    // The perspective projection at `aspect` (the target's, or `this->aspect`), through the rectangle above
-    Gear::Mat4 projection(f32 aspect, f32 zNear, f32 zFar) const;
-};
 
 struct FrameStats {
     u32 drawCalls = 0;
@@ -162,23 +136,8 @@ public:
     // players must outlive the renderer's use. Without one the frame is unchanged.
     void setFire(std::vector<LyN::FIRe::Player*> players);
 
-    // A further display entry the TV shows after view 0's (0x480830 renders the views' entries in
-    // order, 0x63BD40: a CAM view without flag 0x80 nor 0x800 / 0x1000): its rectangle of the window
-    // (CAM_ViewRectSet's x, y, width, height), the FIRe players whose screen is its index (0x628900)
-    // and its index as STR's viewport (0x517C30's +0x15). With `scene`, its view of the level first
-    // (the views manager's mode 5: the minimap's picture in picture): its camera, its CAM view's
-    // displays (+0x16C required, +0x170 excluded, 0x47D820) and its render parameters' view
-    // (0x607270 -> 0x6A6940 for its index); without (mode 1 gives its masks −1: none passes) its
-    // FIRe and STR alone
-    struct Display {
-        f32 rect[4] = {0, 0, 1, 1};
-        std::vector<LyN::FIRe::Player*> fire;
-        u32 strViewport = 0;
-        bool scene = false;
-        Camera camera;
-        u32 required = 0, excluded = 0;
-        LyN::K3D::RenderParamsManager::View params;
-    };
+    // A further display entry the TV shows after view 0's (FrameSubmission.h)
+    using Display = Host::Render::Display;
 
     // The displays drawn over every frame from now on, after view 0's HUD and 2D text, in order
     // (Render/Metal/fire.mm, str.mm), or none
@@ -249,12 +208,16 @@ public:
     // Host/Overlay): called at the end of every frame's encode, the offscreen ones' too, with its
     // command buffer (id<MTLCommandBuffer>), the output texture (id<MTLTexture>, kColorFormat) and
     // its size. Without one the frame is unchanged.
+    //
+    // `prepare` runs on the main thread when the frame is handed over (Renderer::takeSubmission, or at the start of the sync
+    // path's encode), before the draw: the overlay reads the game's live state there, and its drawing, on the render
+    // thread, reads only what prepare took
     using Overlay = std::function<void(void* commandBuffer, void* texture, u32 width, u32 height)>;
-    void setOverlay(Overlay overlay);
+    void setOverlay(Overlay overlay, std::function<void()> prepare = {});
 
     // A second drawing over the finished frame, after the first's (the developer features' text,
     // Host/DebugFeatures)
-    void setDebugOverlay(Overlay overlay);
+    void setDebugOverlay(Overlay overlay, std::function<void()> prepare = {});
 
     // One frame of the engine clocks (the global time, the UV modifiers' clock, the SplashRabbids
     // material clocks). dt is clamped to 1/6 s like the game's TIME.
@@ -263,6 +226,18 @@ public:
     // Encodes one frame. commandBuffer: id<MTLCommandBuffer>; pass: MTLRenderPassDescriptor*
     // with one kColorFormat attachment (no depth); the final tone-mapped image goes there.
     FrameStats encode(void* commandBuffer, void* pass, const Camera& camera, u32 width, u32 height);
+
+    // The render thread's frame (Render/RenderThread.h, docs/after-finishing/render-thread.md): takeSubmission takes what the
+    // set* calls and advance() put in the pending submission, with the frame's camera and size, whole and leaves the
+    // pending one empty (the main thread); draw applies it and encodes the frame (the render thread). takeSubmission
+    // also makes what the draw would otherwise read of the game's live objects its own copy (the submission owns it), so
+    // the draw reads nothing the next frame's update changes.
+    FrameSubmission takeSubmission(const Camera& camera, u32 width, u32 height);
+    FrameStats draw(FrameSubmission& submission, void* commandBuffer, void* pass);
+
+    // draw into an offscreen target as the window's frame is (three in flight, no present): with `submission.capturePath`
+    // the output is written to that PNG (finishOffscreenFrames waits for it)
+    void drawOffscreen(FrameSubmission& submission);
 
     // The last frame's sectors: where the camera is and how many it sees ("" without sectors;
     // K3D/Visibility.h).

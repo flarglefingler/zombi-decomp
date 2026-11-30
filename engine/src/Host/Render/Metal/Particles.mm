@@ -484,16 +484,15 @@ id<MTLBuffer> Renderer::Impl::buildTrails(const Camera& /*cam*/, std::vector<Tra
                                           std::vector<TrailDraw>& draws) {
     if (!assets || debug.noSfx || Gear::switchGet("ZD_NO_TRAILS")) return nil;
 
-    for (const LyN::K3D::TrailItem& item : runtimeTrails) {
-        if (!item.trail) continue;
-        const LyN::K3D::TrailDef& def = item.trail->def();
-        const auto& points = item.trail->points();
-        const auto& alpha = item.trail->alpha();
+    for (const TrailRender& item : runtimeTrails) {
+        const LyN::K3D::TrailDef& def = item.def;
+        const auto& points = item.points;
+        const auto& alpha = item.alpha;
 
         if (points.size() < 2) continue;
         const Gear::Vec3 center = points.back();
         if (!viewSees(kItemViewports)) continue;  // the item's default viewport bits (0x47D820)
-        if (debug.sectors && !sectorView.accepts(item.trail->sectors(), center, kTrailSectorRadius)) continue;
+        if (debug.sectors && !sectorView.accepts(item.sectors, center, kTrailSectorRadius)) continue;
 
         auto materialList = assets->materialList(def.materialKey);
         if (!materialList || materialList->empty()) continue;
@@ -508,7 +507,7 @@ id<MTLBuffer> Renderer::Impl::buildTrails(const Camera& /*cam*/, std::vector<Tra
             }
         if (!layer) continue;
 
-        const std::vector<LyN::K3D::TrailEdge> edges = item.trail->smoothedEdges();
+        const std::vector<LyN::K3D::TrailEdge>& edges = item.edges;
 
         TrailDraw draw;
         draw.first = u32(vertices.size());
@@ -576,9 +575,8 @@ id<MTLBuffer> Renderer::Impl::buildEffects(const Camera& camera, std::vector<LyN
                                            std::vector<EffectDraw>& draws) {
     if (!assets || debug.noSfx) return nil;
 
-    for (const LyN::K3D::EffectModifier* modifier : runtimeEffects) {
-        if (!modifier || !modifier->registered()) continue;
-        const LyN::K3D::LineEffect& line = modifier->effect();
+    for (const EffectRender& modifier : runtimeEffects) {
+        const LyN::K3D::LineEffect& line = modifier.effect;
         const Gear::Vec3 start = line.vectors[0];
         const Gear::Vec3 end = line.vectors[1];
         const Gear::Vec3 axis = end - start;
@@ -587,7 +585,7 @@ id<MTLBuffer> Renderer::Impl::buildEffects(const Camera& camera, std::vector<LyN
         if (length2 <= 0 || line.width <= 0) continue;
         const Gear::Vec3 center = (start + end) * 0.5f;
         if (!viewSees(kItemViewports)) continue;  // the item's default viewport bits (0x47D820)
-        if (debug.sectors && !sectorView.accepts(modifier->sectors(), center, Gear::length(axis) * 0.5f + line.width))
+        if (debug.sectors && !sectorView.accepts(modifier.sectors, center, Gear::length(axis) * 0.5f + line.width))
             continue;
 
         auto materialList = assets->materialList(line.materialKey);
@@ -630,7 +628,10 @@ id<MTLBuffer> Renderer::Impl::buildEffects(const Camera& camera, std::vector<LyN
 
 // The GPU sprite packs' draws: K3D_SpritePack's visual (0x548A90 -> 0x548960) with its GPUSprite
 // material (the per-frame update 0x4FC9B0 and the draw setup 0x4FB890), material/GPUSprite.fx.
-void Renderer::setSpritePacks(LyN::K3D::SpritePackManager* packs) { impl_->spritePacks = packs; }
+void Renderer::setSpritePacks(LyN::K3D::SpritePackManager* packs) {
+    impl_->pending.spritePacks = packs;
+    impl_->pending.touch(FrameSubmission::Field::SpritePacks);
+}
 
 id<MTLBuffer> Renderer::Impl::buildGpuSprites(const Camera& camera, std::vector<LyN::K3D::SpriteRecord>& sprites,
                                               std::vector<GpuSpriteDraw>& draws, bool viewFog) {

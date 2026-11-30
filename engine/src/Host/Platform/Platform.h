@@ -80,6 +80,14 @@ public:
     // Esc: true when the app used it (e.g. to leave play mode); otherwise the window closes.
     virtual bool escape() { return false; }
 
+    // True when the handler draws on its own thread (Host/Render/RenderThread, the exe's K3D_Render thread): the frame loop
+    // then reads the input and calls update() and does not wait for a drawable nor call render(); the render thread calls
+    // drawFrame() below. render() is the draw in line of the sync order, the host's default.
+    virtual bool drawsOnThread() const { return false; }
+
+    // Called once when the loop has ended and before the window goes: the handler stops its render thread
+    virtual void stop() {}
+
     // Polled every frame: while true the mouse is captured (the cursor hidden and held still,
     // Input::rawMouseX/Y report its movement). Released while the window hasn't the focus.
     virtual bool wantsMouseCapture() { return false; }
@@ -91,6 +99,16 @@ void* createMetalDevice();  // id<MTLDevice>, retained for the process lifetime
 // resolution: the size is the windowed mode's) when `fullscreen`, so the first frame is already full screen,
 // and with the display's vertical sync on or off from the first frame (0x45B710).
 int run(const char* title, u32 width, u32 height, bool fullscreen, bool vsync, void* device, AppHandler& handler);
+
+// One frame of the window drawn from the calling thread, which may be the render thread (the one place the window's drawable
+// is acquired, written and presented): waits for a drawable (the display's pacing: the layer's three), makes the pass
+// (the drawable cleared to grey) and the command buffer, calls `encode(commandBuffer, pass)` and presents and commits it. It
+// draws nothing, and returns false, when no drawable comes or its size is not `width` x `height`, the size the caller's
+// frame was made for (surfaceSize() at its hand-over: a resize between them drops the frame).
+bool drawFrame(u32 width, u32 height, const std::function<void(void* commandBuffer, void* pass)>& encode);
+
+// The window's drawable size in pixels now (the layer's), 0 x 0 without a window
+void surfaceSize(u32& width, u32& height);
 
 // Ends run() after the frame it's called in, as closing the window does.
 void quit();

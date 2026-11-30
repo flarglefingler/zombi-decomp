@@ -75,6 +75,7 @@
 #include <ctime>
 #include <filesystem>
 #include <fstream>
+#include <mutex>
 #include <regex>
 #include <set>
 #include <string>
@@ -99,6 +100,7 @@
 #include "FIRe/DisplayList/MovieClip.h"
 #include "FIRe/FIRePlayer.h"
 #include "K3D/Scene.h"
+#include "K3D/SectorItems.h"
 #include "K3D/WorldVisuals.h"
 #include "Resource/ResourceContainer.h"
 #include "World/WorldGroup.h"
@@ -106,6 +108,7 @@
 #include "App/Bench.h"
 #include "App/MouseLog.h"
 #include "Render/Renderer.h"
+#include "Render/RenderThread.h"
 #include "Sound/SoundWorld.h"
 #include "Sound/SLib/System/PropagationWorld.h"
 #include "App/DataFolder.h"
@@ -675,6 +678,29 @@ bool startSession(Play& play, const Host::Render::Camera& camera) {
     return true;
 }
 
+// The render thread of the running viewer, for the code that changes what the draw reads from outside it (the level loader's
+// callbacks): null in the sync order
+Host::Render::RenderThread* gRenderThread = nullptr;
+
+// The device lock of the render thread (0x480640 / 0x480B60) for a scope: waits out the draw in progress and keeps the next one
+// from starting; nothing in the sync order
+class DeviceLock {
+public:
+    DeviceLock() : thread_(gRenderThread) {
+        if (thread_) thread_->lock();
+    }
+
+    ~DeviceLock() {
+        if (thread_) thread_->unlock();
+    }
+
+    DeviceLock(const DeviceLock&) = delete;
+    DeviceLock& operator=(const DeviceLock&) = delete;
+
+private:
+    Host::Render::RenderThread* thread_;
+};
+
 // The window's frame handler (Platform's AppHandler): the retail boot or the inspector over a loaded level.
 // update runs the game's frame (the logos, the front end, the player, or the free camera) and hands the renderer what
 // it draws; render encodes it; status is the title's text; the capture key (P) writes the next frames.
@@ -690,12 +716,17 @@ public:
         if (startPlaying) startPlay();
     }
 
+    ~Viewer() override { stop(); }
+
     // One frame: the game's (the logos, the front end, the player or the free camera), then what the renderer draws
     // of it, the capture, the clocks and the sound. It stays one function: cut into steps at its seams (the logos,
     // the front end, the inspection, the items handed to the renderer) the compiler lays out its frame and its
     // calls differently (947 assembly lines differ, also with always_inline).
     void update(f32 dt, const Host::Platform::Input& platformInput) override {
         if (statusOverlay_) statusOverlay_->frame(dt);  // the real frame time, for its frame rate
+        frameDt_ = dt;
+        handedOver_ = false;
+        playerFrameRan_ = false;
 
         // The inspector's fly toggle is separate from the PC game's
         // VK_ESCAPE action (slot 0, 0x100015C0 / 0x1019EFF0).
@@ -703,21 +734,17 @@ public:
         if (flyKey && !flyKeyHeld_ && playing_ && !retailBoot_) flyFromPlayer();
         flyKeyHeld_ = flyKey;
         const bool logos = startup_ && !startup_->done();
+        feed_.logos = logos;
         if (logos) {
             // 0xBC1F10 / 0x6AF890: the EXE's boot table completes before the
             // DLL's outgame loader. Its Bink audio uses the shared mixer.
             startup_->update(dt);
-            if (startup_->frame())
-                renderer_.setEventVideoFrames({{0, 0, true, startup_->frame()}});
-            else
-                renderer_.setEventVideoFrames({});
-            renderer_.setBootImage(startup_->imageKey(), startup_->imageAlpha());
+            feed_.kind = Feed::Kind::Logos;
         } else if (retailBoot_) {
             // The retail boot past the logos: the front end's frame, then the camera and the displays it set
             if (!frontEndStarted_) {
                 play_.player->displayModesSet(Host::Platform::displayModes());
-                renderer_.setEventVideoFrames({});
-                renderer_.setBootImage(0, 0);
+                feed_.frontEndFirst = true;  // (the renderer's video frames and boot image start empty)
                 try {
                     play_.player->startFrontEnd();
                 } catch (const LyN::AiNative::UniverseInvalid&) {
@@ -731,7 +758,7 @@ public:
 
             LyN::Input::Input gameInput = rawInput(platformInput);
             if (frontEscapeQueued_) gameInput.vk[kVirtualKeyEscape] = true;
-            play_.player->frontEndFrame(gameDt(dt, !frontEndFrameSeen_), gameInput);
+            playerFrame([&] { play_.player->frontEndFrame(gameDt(dt, !frontEndFrameSeen_), gameInput); });
             cursorHeld_ = play_.player->cursorCentredTake();
             if (Host::App::MouseLog::enabled())
                 mouseLog_.frame(++mouseLogFrame_, play_.player->drc(), (platformInput.mouseButtons & 1) != 0);
@@ -740,16 +767,17 @@ public:
             bool fullscreen = false;
             bool vsync = true;
 
-            if (play_.player->displayPresentationTake(displayWidth, displayHeight, fullscreen, vsync))
+            if (play_.player->displayPresentationTake(displayWidth, displayHeight, fullscreen, vsync)) {
+                // (the exe applies a resize in the hand-over with the render thread idle, 0x4830D0: the device lock)
+                const DeviceLock lock;
                 Host::Platform::displayPresentationSet(displayWidth, displayHeight, fullscreen, vsync);
+            }
             frontEscapeQueued_ = false;
             if (play_.player->quitRequested()) Host::Platform::quit();
             frontEndFrameSeen_ = true;
             playing_ = play_.player->spawned();
             camera_ = pcPlayerCamera(*play_.player);
-
-            if (!hud_) renderer_.setFire(pcPlayerFire(*play_.player));
-            renderer_.setDisplays(pcPlayerDisplays(*play_.player));
+            feed_.kind = Feed::Kind::FrontEnd;
         } else {
             // Enter starts the inspection session; Esc (escape()) leaves it.
             const bool enter = platformInput.vk[kVirtualKeyReturn];
@@ -760,7 +788,7 @@ public:
                 LyN::Input::Input gameInput = rawInput(platformInput);
                 if (frontEscapeQueued_) gameInput.vk[kVirtualKeyEscape] = true;
                 frontEscapeQueued_ = false;
-                play_.player->frame(gameDt(dt, firstPlayFrame_), gameInput);
+                playerFrame([&] { play_.player->frame(gameDt(dt, firstPlayFrame_), gameInput); });
                 cursorHeld_ = play_.player->cursorCentredTake();
                 if (Host::App::MouseLog::enabled())
                     mouseLog_.frame(++mouseLogFrame_, play_.player->drc(), (platformInput.mouseButtons & 1) != 0);
@@ -811,40 +839,16 @@ public:
                 firstPlayFrame_ = false;
 
                 // FIRe's players over the view (the HUD), unless ZD_FIRE draws a movie of its own
-                if (!hud_) renderer_.setFire(pcPlayerFire(*play_.player));
-                renderer_.setDisplays(pcPlayerDisplays(*play_.player));
+                feed_.kind = Feed::Kind::Play;
             } else {
                 updateFreeFly(dt, platformInput);
-                if (!hud_) renderer_.setFire({});  // flying is the viewer's, not the game's: no HUD
-                renderer_.setDisplays({});
+                feed_.kind = Feed::Kind::Fly;  // flying is the viewer's, not the game's: no HUD
             }
         }
 
-        // The run-time objects' lights (the player's torch) as the last frame left them; while
-        // flying they stay where the player is
-        if (play_.player && !logos) {
-            Gear::perf::Scope scope(Gear::perf::kViewerSets);
-            renderer_.setLightItems(play_.player->lightItems());
-            renderer_.setVisualItems(pcPlayerVisuals(*play_.player));
-            {
-                const auto [required, excluded] = pcPlayerViewMasks();
-                renderer_.setViewMasks(required, excluded);  // the level's draws' (0x47D820)
-            }
-
-            renderer_.setRuntimeParticles(play_.player->particleItems());  // the effects
-            renderer_.setTrailItems(play_.player->trailItems());
-            renderer_.setEffectItems(play_.player->effectItems());
-            renderer_.setSpritePacks(play_.player->spritePacks());  // the rain splashes
-            renderer_.setEventVideoFrames(play_.player->eventVideoFrames());
-            renderer_.setTextureProjectors(play_.player->textureProjectors());  // their marks
-            renderer_.setRenderParams(play_.player->renderParams());  // the settings' sources and fades
-            const auto& placements = play_.player->placements();
-            particles_.placeObjects(placements);
-
-            // the object pass's preparation (0x63B9C0), before the render
-            particles_.prepare(play_.player->sectorGate());
-            renderer_.setObjectPlacements(placements);  // the doors and their children
-        }
+        // What the renderer draws of the frame (in the sync order here, at the frame's end; the render thread's order hands it
+        // over at the next frame's start, from the hand-over hook)
+        if (!threadedOrder()) feedRenderer(dt);
 
         if (platformInput.key('p') && !captureHeld_ && captureLeft_ == 0) startCapture();
         if (captureAt_ >= 0 && (runTime_ += dt) >= captureAt_) {  // ZD_CAPTURE=seconds
@@ -855,17 +859,6 @@ public:
         captureHeld_ = platformInput.key('p');
         dt_ = dt;
         clock_ += std::min(dt, kLongestFrame);  // the renderer's clamp
-        {
-            Gear::perf::Scope scope(Gear::perf::kSceneUpdate);
-            renderer_.advance(dt);
-        }
-
-        // TIME's clamp
-        {
-            Gear::perf::Scope scope(Gear::perf::kParticles);
-            particles_.update(std::min(dt, kLongestFrame));
-        }
-
         {
             Gear::perf::Scope scope(Gear::perf::kSound);
             if (LyN::Sound::SoundWorld* const sound = sound_.get()) {
@@ -880,6 +873,14 @@ public:
 
         fps_ = dt > 0 ? fps_ * kFpsKept + (1.0f / dt) * kFpsNew : fps_;
         if (hud_ && hudPlays_) hud_->advance(dt);  // ZD_FIRE_PLAY: the movie's timelines run
+
+        // The render thread's order: a frame whose update did not run the player's frame (the logos, the free camera) has
+        // no hand-over hook; its data goes over now
+        if (threadedOrder() && !handedOver_ && !playerFrameRan_) {
+            if (play_.player) play_.player->submitDiscard();
+            feedRenderer(dt);
+            handOver();
+        }
     }
 
     // logos: the BootSequence's videos and image first (off: the front end at once, a test run's)
@@ -905,9 +906,65 @@ public:
         hudPlays_ = plays;
     }
 
+    // ZD_RENDER_THREAD: the render thread's order of the frame (docs/after-finishing/render-thread.md 4.1): the mode `inline`
+    // draws at the hand-over on the caller's thread, `threaded` on the render thread. `offscreenWidth` x `offscreenHeight`
+    // (not 0): no window, the frames are drawn into offscreen targets of that size (the test runs).
+    void setRenderThread(Host::Render::RenderThread::Mode mode, u32 offscreenWidth = 0, u32 offscreenHeight = 0) {
+        offscreenWidth_ = offscreenWidth;
+        offscreenHeight_ = offscreenHeight;
+        thread_ = std::make_unique<Host::Render::RenderThread>(
+            mode, [this](Host::Render::FrameSubmission& submission) { drawSubmission(submission); });
+        gRenderThread = thread_.get();
+
+        // The K3D registrations the update makes take the device lock, as the exe's mutators do (0x47E6F0, 0x480640)
+        LyN::K3D::SectorItems::lockHookSet(
+            [] {
+                if (gRenderThread) gRenderThread->lock();
+            },
+            [] {
+                if (gRenderThread) gRenderThread->unlock();
+            });
+    }
+
+    bool threadedOrderOn() const { return threadedOrder(); }
+
+    // An offscreen run's window changes size: the next hand-over is of this size
+    void setOffscreenSize(u32 width, u32 height) {
+        offscreenWidth_ = width;
+        offscreenHeight_ = height;
+    }
+
+    // The next hand-over also writes its frame to this PNG (the offscreen runs' shots)
+    void requestPng(const std::string& path) { pngNext_ = path; }
+
+    // The last frame's "render now" (0x6208B0): the pending submission drawn with `camera` and written to `png`, waited for
+    void drawNow(const Host::Render::Camera& camera, const std::string& png) {
+        if (!thread_) return;
+        camera_ = camera;
+        pngNext_ = png;
+        if (play_.player && (feed_.kind == Feed::Kind::Play || feed_.kind == Feed::Kind::FrontEnd))
+            play_.player->submitNow();
+        feedRenderer(0);
+        handOver();
+        waitFinished();
+        renderer_.finishOffscreenFrames();
+    }
+
+    bool drawsOnThread() const override { return thread_ != nullptr && !offscreenWidth_; }
+    void stop() override {
+        LyN::K3D::SectorItems::lockHookSet(nullptr, nullptr);
+        gRenderThread = nullptr;
+        thread_.reset();
+    }
+
+    // The render thread's times since the last call (the stopwatch)
+    Host::Render::RenderThread::Times renderTimes() {
+        return thread_ ? thread_->takeTimes() : Host::Render::RenderThread::Times{};
+    }
+
     void render(void* commandBuffer, void* pass, u32 width, u32 height) override {
         renderer_.setDisplayGamma(play_.player ? play_.player->displayGamma() : 1.0f);
-        stats_ = renderer_.encode(commandBuffer, pass, camera_, width, height);
+        publish(renderer_.encode(commandBuffer, pass, camera_, width, height));
         if (captureLeft_ > 0) captureFrame(commandBuffer, pass, width, height);
     }
 
@@ -938,10 +995,17 @@ public:
         f32 yaw = std::fmod(camera_.yaw / kDegToRad, kDegreesPerTurn);
         if (yaw < 0) yaw += kDegreesPerTurn;
         const std::string sound = sound_ ? sound_->status() : "";
-        const std::string& sectors = renderer_.sectorStatus();  // "sector SCT_Parc (3) · sees 4 of 21"
+        Host::Render::FrameStats stats;
+        std::string sectors;  // "sector SCT_Parc (3) · sees 4 of 21"
+        {
+            std::lock_guard<std::mutex> lock(resultsMutex_);
+            stats = stats_;
+            sectors = sectors_;
+        }
+
         std::snprintf(status_, sizeof(status_),
                       "%.0f fps · %u draws · camera %.1f,%.1f,%.1f,%.0f,%.0f · speed %.1f%s%s%s%s", fps_,
-                      stats_.drawCalls, camera_.position.x, camera_.position.y, camera_.position.z, yaw,
+                      stats.drawCalls, camera_.position.x, camera_.position.y, camera_.position.z, yaw,
                       camera_.pitch / kDegToRad, speed_, sectors.empty() ? "" : " · ", sectors.c_str(),
                       sound.empty() ? "" : " · ", sound.c_str());
 
@@ -979,6 +1043,170 @@ public:
     bool playing() const { return playing_; }
 
 private:
+    // What the renderer draws of the frame, handed to its pending submission: FIRe's players and the later displays of the
+    // frame's kind, the run-time objects' lights (the player's torch) as the last frame left them (while flying they stay
+    // where the player is), the first-person body, the view's masks, the effects, the projected textures, the render
+    // parameters and the doors, the scene's particles' preparation and the clocks' step. The sync order calls it at the
+    // frame's end; the render thread's order from the hand-over hook, at the start of the next frame (render-thread.md 2.1).
+    void feedRenderer(f32 dt) {
+        // The feed changes what the draw reads (the scene's particles, the renderer's pending submission): the draw before it
+        // is over (0x480BE0)
+        waitFinished();
+        switch (feed_.kind) {
+            case Feed::Kind::Logos:
+                // 0xBC1F10 / 0x6AF890: the EXE's boot table completes before the DLL's outgame loader. Its Bink audio uses
+                // the shared mixer.
+                if (startup_ && startup_->frame())
+                    renderer_.setEventVideoFrames({{0, 0, true, startup_->frame()}});
+                else
+                    renderer_.setEventVideoFrames({});
+                if (startup_) renderer_.setBootImage(startup_->imageKey(), startup_->imageAlpha());
+                break;
+            case Feed::Kind::FrontEnd:
+            case Feed::Kind::Play:
+                if (feed_.frontEndFirst) {
+                    renderer_.setEventVideoFrames({});
+                    renderer_.setBootImage(0, 0);
+                    feed_.frontEndFirst = false;
+                }
+
+                if (!hud_) renderer_.setFire(pcPlayerFire(*play_.player));
+                renderer_.setDisplays(pcPlayerDisplays(*play_.player));
+                break;
+            case Feed::Kind::Fly:
+                if (!hud_) renderer_.setFire({});
+                renderer_.setDisplays({});
+                break;
+            case Feed::Kind::None:
+                break;
+        }
+
+        // The run-time objects' lights (the player's torch) as the last frame left them; while
+        // flying they stay where the player is
+        if (play_.player && !feed_.logos) {
+            Gear::perf::Scope scope(Gear::perf::kViewerSets);
+            renderer_.setLightItems(play_.player->lightItems());
+            renderer_.setVisualItems(pcPlayerVisuals(*play_.player));
+            {
+                const auto [required, excluded] = pcPlayerViewMasks();
+                renderer_.setViewMasks(required, excluded);  // the level's draws' (0x47D820)
+            }
+
+            renderer_.setRuntimeParticles(play_.player->particleItems());  // the effects
+            renderer_.setTrailItems(play_.player->trailItems());
+            renderer_.setEffectItems(play_.player->effectItems());
+            renderer_.setSpritePacks(play_.player->spritePacks());  // the rain splashes
+            renderer_.setEventVideoFrames(play_.player->eventVideoFrames());
+            renderer_.setTextureProjectors(play_.player->textureProjectors());  // their marks
+            renderer_.setRenderParams(play_.player->renderParams());  // the settings' sources and fades
+            const auto& placements = play_.player->placements();
+            particles_.placeObjects(placements);
+
+            // the object pass's preparation (0x63B9C0), before the render
+            particles_.prepare(play_.player->sectorGate());
+            renderer_.setObjectPlacements(placements);  // the doors and their children
+        }
+
+        {
+            Gear::perf::Scope scope(Gear::perf::kSceneUpdate);
+            renderer_.advance(dt);
+        }
+
+        // TIME's clamp
+        {
+            Gear::perf::Scope scope(Gear::perf::kParticles);
+            particles_.update(std::min(dt, kLongestFrame));
+        }
+    }
+
+    // The player's frame: in the render thread's order its hooks hand the last frame over after TIME's step and wait for the
+    // draw before its tail (PlayerSession::frameHooksSet)
+    template <class Body>
+    void playerFrame(Body&& body) {
+        if (threadedOrder() && !hooksSet_) {
+            Host::Tools::PlayerSession::FrameHooks hooks;
+            hooks.handOver = [this](f32) {
+                feedRenderer(frameDt_);
+                handOver();
+                handedOver_ = true;
+            };
+
+            hooks.waitFinished = [this] { waitFinished(); };
+            play_.player->frameHooksSet(std::move(hooks));
+            hooksSet_ = true;
+        }
+
+        playerFrameRan_ = true;
+        body();
+    }
+
+    // The render thread's order (not the sync one) is on
+    bool threadedOrder() const { return thread_ != nullptr; }
+
+    // 0x63BC00 + 0x480690: the frame's pending submission, with its camera and the window's size, goes to the render thread
+    void handOver() {
+        if (!thread_) return;
+        thread_->waitFinished();
+        u32 width = offscreenWidth_, height = offscreenHeight_;
+        if (!offscreenWidth_) Host::Platform::surfaceSize(width, height);
+        renderer_.setDisplayGamma(play_.player ? play_.player->displayGamma() : 1.0f);
+        Host::Render::FrameSubmission submission = renderer_.takeSubmission(camera_, width, height);
+        submission.capturePath = std::move(pngNext_);
+        pngNext_.clear();
+        if (captureLeft_ > 0) captureRequest(submission);
+        thread_->handOver(std::move(submission));
+    }
+
+    // 0x480BE0: the wait for the draw, and what it made (the frame's draw calls, the sectors' text)
+    void waitFinished() {
+        if (!thread_) return;
+        thread_->waitFinished();
+    }
+
+    // The render thread's draw: the window's frame (the drawable, the pass, present) or an offscreen one
+    void drawSubmission(Host::Render::FrameSubmission& submission) {
+        if (offscreenWidth_) {
+            renderer_.drawOffscreen(submission);
+            publish(Host::Render::FrameStats{});
+            return;
+        }
+
+        Host::Render::FrameStats stats;
+        const bool drawn =
+            Host::Platform::drawFrame(submission.width, submission.height, [&](void* commandBuffer, void* pass) {
+                stats = renderer_.draw(submission, commandBuffer, pass);
+            });
+        if (drawn) publish(stats);
+    }
+
+    // What the draw reports: its draw calls and the camera's sectors, read by status()
+    void publish(const Host::Render::FrameStats& stats) {
+        std::lock_guard<std::mutex> lock(resultsMutex_);
+        stats_ = stats;
+        sectors_ = renderer_.sectorStatus();
+    }
+
+
+    // What the frame's kind asks the renderer to draw (feedRenderer), set by update()'s branches
+    struct Feed {
+        enum class Kind { None, Logos, FrontEnd, Play, Fly };
+        Kind kind = Kind::None;
+        bool logos = false;  // the boot's logos were running at the frame's start
+        bool frontEndFirst =
+            false;  // the front end's first frame: the renderer's video frames and boot image start empty
+    } feed_;
+
+    f32 frameDt_ = 0;  // the window frame's own dt (the player's is the game's: gameDt)
+    bool handedOver_ = false;  // the frame's hand-over hook ran
+    bool playerFrameRan_ = false;  // the frame ran the player's frame (the first frame hands nothing over)
+    bool hooksSet_ = false;
+    u32 offscreenWidth_ = 0, offscreenHeight_ = 0;  // no window: the offscreen size of the draws
+    std::string pngNext_;  // the next hand-over's PNG
+    std::mutex resultsMutex_;  // stats_ and sectors_ (written by the draw)
+    std::string sectors_;
+    std::unique_ptr<Host::Render::RenderThread>
+        thread_;  // the render thread's order of the frame, null: the sync order
+
     std::unique_ptr<LyN::BootEnvironment::BootSequence> startup_;
     bool retailBoot_ = false;
     bool frontEndStarted_ = false;
@@ -1048,6 +1276,7 @@ private:
         // Collect once here to populate only the renderer caches; encode collects again after
         // the first update with that frame's current transforms, SH and animations.
         if (firstStart) {
+            const DeviceLock lock;
             renderer_.setVisualItems(pcPlayerVisuals(*play_.player));
             renderer_.prepareVisualItems();
         }
@@ -1082,6 +1311,34 @@ private:
 
         captureLeft_ = kCaptureFrames;
         LOG_INFO("capture: %u frames to %s", kCaptureFrames, captureDir_.c_str());
+    }
+
+    // The render thread's order: the capture's frame as a request of the submission (the draw copies its output into the file)
+    void captureRequest(Host::Render::FrameSubmission& submission) {
+        const u32 i = kCaptureFrames - captureLeft_;
+        char path[kFrameNameSize];
+        std::snprintf(path, sizeof(path), "/live_%03u.png", i);
+        submission.capturePath = captureDir_ + path;
+        captureLine(submission.width, submission.height);
+    }
+
+    // The frame's line of cameras.txt (the first also has the size's header) and the count down
+    void captureLine(u32 width, u32 height) {
+        const u32 i = kCaptureFrames - captureLeft_;
+        char line[kFrameLineSize];
+        if (i == 0) {
+            std::snprintf(line, sizeof(line), "# size %ux%u fov %.9g\n", width, height, camera_.fovY / kDegToRad);
+            captureLog_ << line;
+        }
+
+        std::snprintf(line, sizeof(line), "%.9g,%.9g,%.9g,%.9g,%.9g %.9g %.9g\n", camera_.position.x,
+                      camera_.position.y, camera_.position.z, camera_.yaw / kDegToRad, camera_.pitch / kDegToRad, dt_,
+                      clock_);
+        captureLog_ << line;
+        if (--captureLeft_ == 0) {
+            captureLog_.close();
+            LOG_INFO("capture: done (%s)", captureDir_.c_str());
+        }
     }
 
     void captureFrame(void* commandBuffer, void* pass, u32 width, u32 height) {
@@ -1131,6 +1388,26 @@ private:
     f32 fps_ = 0;
     char status_[kStatusSize] = {};
 };
+
+// ZD_RENDER_THREAD: unset takes the mode of the run: the window (the plain boot, a level's inspection window) draws on the render
+// thread, as the exe does; `--front-end-play` (offscreen) takes the sync order, as every headless run and regress case does.
+// `0` is the sync order (the draw at the frame's end: a frame less of input latency, no overlap), `inline` the exe's order with
+// the render thread on, on one thread (the oracle), `1` the render thread (docs/after-finishing/render-thread.md 4.1, 10.4).
+// `offscreen`: a --front-end-play run.
+std::optional<Host::Render::RenderThread::Mode> renderThreadModeOf(bool offscreen) {
+    const char* text = Gear::switchGet("ZD_RENDER_THREAD");
+    if (!text || !*text) {
+        if (offscreen) return std::nullopt;
+
+        return Host::Render::RenderThread::Mode::Threaded;
+    }
+
+    if (std::strcmp(text, "inline") == 0) return Host::Render::RenderThread::Mode::Inline;
+    if (std::strcmp(text, "1") == 0) return Host::Render::RenderThread::Mode::Threaded;
+    if (std::strcmp(text, "0") != 0) LOG_WARN("ZD_RENDER_THREAD=%s: 0, inline or 1; the sync order is used", text);
+
+    return std::nullopt;
+}
 
 }  // namespace
 
@@ -1246,6 +1523,16 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     };
 
     std::vector<PlayAreaChange> playAreaChanges;
+
+    // --front-end-play-resize FRAME,WxH: the offscreen window's size changes at that frame of the script (the render thread's
+    // order only: the frames are drawn at the new size from the next hand-over; a window's resize between a frame's hand-over and
+    // its draw is what the live window's does)
+    struct PlayResize {
+        u32 frame;
+        u32 width, height;
+    };
+
+    std::vector<PlayResize> playResizes;
     std::vector<PlayBed> playBeds;
     std::vector<PlayTeleport> playTeleports;  // --play-teleport T,x,y,z,yawDeg (the headless mode's --teleport)
     std::string playGive;  // --play-give weapon (the headless mode's --give)
@@ -1427,6 +1714,20 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             areaChange.state = changeText.substr(first + 1, second - first - 1);
             areaChange.map = i32(std::strtol(changeText.c_str() + second + 1, nullptr, 10));
             playAreaChanges.push_back(areaChange);
+        } else if (option == "--front-end-play-resize") {
+            PlayResize resize{};
+            const std::string resizeText = nextValue();
+            unsigned frameNumber = 0, newWidth = 0, newHeight = 0;
+            if (std::sscanf(resizeText.c_str(), "%u,%ux%u", &frameNumber, &newWidth, &newHeight) != 3 || !newWidth ||
+                !newHeight) {
+                LOG_ERROR("--front-end-play-resize needs FRAME,WxH");
+                return kExitUsage;
+            }
+
+            resize.frame = frameNumber;
+            resize.width = newWidth;
+            resize.height = newHeight;
+            playResizes.push_back(resize);
         } else if (option == "--front-end-play-bed") {
             PlayBed bed{};
             const std::string bedText = nextValue();
@@ -1846,6 +2147,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         // An area change's level (docs/gameplay/flow/streaming.md 4): the renderer's scene and the
         // self-starting particles built again (the sound world's below)
         playState.player->setLevelChanged([&](const LyN::K3D::Scene& levelScene, LyN::CollisionObject::World&) {
+            const DeviceLock lock;
             renderer.setScene(levelScene, assets);
             particles = LyN::Particles::ParticleWorld(levelScene, assets);
             renderer.setParticles(&particles, assets);
@@ -1854,6 +2156,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         if (!Gear::switchGet("ZD_NO_SCENE_PREWARM") &&
             (screenshot.empty() || Gear::switchGet("ZD_ASYNC_LOADING") || frontEndPlayAsync))
             playState.player->setLevelPrepared([&](const LyN::K3D::Scene& levelScene, u64 generation) {
+                const DeviceLock lock;
                 return renderer.prepareSceneResources(levelScene, assets, generation);
             });
     } catch (const std::exception& error) {
@@ -2414,6 +2717,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     // whose objects unload (0x610FD0 -> 0x60EC90 -> 0x6311A0).
     if (playState.player)
         playState.player->setLevelChanged([&](const LyN::K3D::Scene& levelScene, LyN::CollisionObject::World& world) {
+            const DeviceLock lock;
             renderer.setScene(levelScene, assets);
             particles = LyN::Particles::ParticleWorld(levelScene, assets);
             renderer.setParticles(&particles, assets);
@@ -2439,6 +2743,16 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     if (retailBoot && playState.player)
         viewer.setRetailBoot(library, soundSystem ? &soundSystem->mixer() : nullptr,
                              frontEndPlay.empty() || frontEndPlayLogos);
+
+    // ZD_RENDER_THREAD (docs/debug_switches.md): the render thread's order of the frame, for the window and for
+    // --front-end-play (offscreen); unset or 0 is the sync order, which every other run takes
+    const std::optional<Host::Render::RenderThread::Mode> renderThreadMode = renderThreadModeOf(!frontEndPlay.empty());
+    if (renderThreadMode) {
+        if (!frontEndPlay.empty())
+            viewer.setRenderThread(*renderThreadMode, width, height);
+        else
+            viewer.setRenderThread(*renderThreadMode);
+    }
 
     if (!frontEndPlay.empty()) {
         // --front-end-play: the live loop's frames (Viewer::update) at 60 Hz with the script's input,
@@ -2520,6 +2834,8 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                     target.yaw = teleport.yaw * kDegToRad;
                     playState.player->teleport(cameraStart(target));
                 }
+            for (const PlayResize& resize : playResizes)
+                if (frame == resize.frame) viewer.setOffscreenSize(resize.width, resize.height);
             for (const PlayAreaChange& areaChange : playAreaChanges)
                 if (frame == areaChange.frame) {
                     const u32 key = findByName(library, areaChange.state, ".wog");
@@ -2550,8 +2866,9 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                 }
             });
 
-            // --bench: the frame the window would draw, committed offscreen with three in flight
-            if (bench)
+            // --bench: the frame the window would draw, committed offscreen with three in flight (the render thread's order
+            // draws its own frames at the hand-over)
+            if (bench && !viewer.threadedOrderOn())
                 bench->gpuWait(renderer.submitOffscreenFrame(width, height, [&](void* commandBuffer, void* pass) {
                     viewer.render(commandBuffer, pass, width, height);
                 }));
@@ -2687,7 +3004,10 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                                                                 shot.extension().string()))
                                              .string();
 
-                if (!renderer.renderToPng(viewCamera, width, height, path)) return 1;
+                if (viewer.threadedOrderOn())
+                    viewer.requestPng(path);  // the next hand-over writes this frame
+                else if (!renderer.renderToPng(viewCamera, width, height, path))
+                    return 1;
             }
 
             if (viewer.quitAsked()) {
@@ -2709,6 +3029,15 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             probeCamera.up = {};
             probeCamera.yaw = yaw * kDegToRad;
             probeCamera.pitch = pitch * kDegToRad;
+        }
+
+        if (viewer.threadedOrderOn()) {  // the last frame's "render now" (0x6208B0)
+            viewer.drawNow(probeCamera, screenshot);
+            const Host::Render::RenderThread::Times times = viewer.renderTimes();
+            LOG_INFO(
+                "front-end-play: render thread: %llu frames, the main thread waited %.1f ms, the draws took %.1f ms",
+                static_cast<unsigned long long>(times.frames), times.waitMilliseconds, times.drawMilliseconds);
+            return 0;
         }
 
         const bool ok = renderer.renderToPng(probeCamera, width, height, screenshot);

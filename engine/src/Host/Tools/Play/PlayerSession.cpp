@@ -274,7 +274,7 @@ void PlayerSession::startFrontEnd() {
 }
 
 void PlayerSession::frontEndFrame(f32 dt, const LyN::Input::Input& input) {
-    frameRun(dt, input);
+    frameRun(dt, input, true);
 
     // The outgame state commits with WOR_Reinit (0x1019D6B0). The host's
     // individually loaded _kit_interne AIManager would call directStartCheck
@@ -385,10 +385,46 @@ void PlayerSession::debugKeysFrame(const LyN::Input::Input& input) {
 
 void PlayerSession::frame(f32 dt, const LyN::Input::Input& input) {
     if (!created_) return;
-    frameRun(dt, input);
+    frameRun(dt, input, true);
 }
 
-void PlayerSession::frameRun(f32 dt, const LyN::Input::Input& input) {
+// One frame, in the order of the exe's frame with the draw in line (0x603290 with the K3D device's thread flag +0x3D8 = 0,
+// docs/after-finishing/render-thread.md 1.9): TIME's step, the object pass and the rest of the update, the preparation,
+// the render's submit rows and the frame's tail. With the hand-over hooks set (frameHooksSet) it is the order of the exe's
+// frame with the render thread on (1.2): TIME's step, the hand-over of the last frame's data (the submit rows and the
+// hook), the update, the wait for the draw, the tail. The parts are frameStart, frameUpdate, frameSubmit and frameEnd.
+// `hooked`: the host's frames (frame, frontEndFrame) take the hooks' order; the session's loading frames (runToPlay) never.
+void PlayerSession::frameRun(f32 dt, const LyN::Input::Input& input, bool hooked) {
+    frameStart(dt, input);
+    if (!hooked || !hooks_.handOver) {
+        frameUpdate(dt, false);
+        frameSubmit(dt);
+        frameEnd();
+        return;
+    }
+
+    // 0x603290: the first frame hands nothing over (DAT_00D32714); frame 2's start hands frame 1's data over
+    LyN::Camera::viewsSubmit();
+    if (submitPending_) {
+        frameSubmit(dt);
+        hooks_.handOver(dt);
+    }
+
+    frameUpdate(dt, true);
+
+    // 0x480BE0: the wait for the draw, before the world's tail (0x6014C0 and the loader run with the thread idle)
+    if (hooks_.waitFinished) hooks_.waitFinished();
+    submitPending_ = true;
+    frameEnd();
+}
+
+void PlayerSession::submitNow() {
+    LyN::Camera::viewsSubmit();
+    frameSubmit(0.0f);
+}
+
+// TIME's step and what the frame starts with: the NAV attach, the save worker's poll, TIME (0x469930), the input
+void PlayerSession::frameStart(f32 dt, const LyN::Input::Input& input) {
     // [I] T31: finish NAV Attach once the selective host load has created NMOB actors.
     // The EXE does both in its world loading walk before the first play frame.
     // Not while an area change's commit is still initialising the new objects (the loader's 5 ms
@@ -408,7 +444,11 @@ void PlayerSession::frameRun(f32 dt, const LyN::Input::Input& input) {
     projectors_.setClock(LyN::Time::TIME_Get());  // [I] the render's clock (+0x33C) taken as TIME's
     if (Gear::debugFeature(Gear::DebugFeature::Menu)) debugKeysFrame(input);
     LyN::Input::set(input);
+}
 
+// The update: the object pass, MOTION's step, the queries, the callbacks of the physics' end and the objects' preparation
+// (0x63B910). `viewsSubmitted`: the hand-over took the views' copy already (frameRun)
+void PlayerSession::frameUpdate(f32 dt, bool viewsSubmitted) {
     // The object pass (0x601010): first the AI universe (its game flow, loading and save managers:
     // 0x61DDA0, whatever the pause), the worlds' own modifiers (the AI manager), then, unless the
     // world is paused (WOR_PauseApply), the actor (PC_Actor.obj's copy, rank 10), its puppet (the
@@ -430,7 +470,7 @@ void PlayerSession::frameRun(f32 dt, const LyN::Input::Input& input) {
     // The frame's start (0x603290: 0x63BC00(0, 1) hands the last prepared frame to the K3D_Render thread): the views
     // as they stand are what the later display entries are drawn from, while this pass projects the HUD's icons
     // through them (docs/deviations.md T363)
-    LyN::Camera::viewsSubmit();
+    if (!viewsSubmitted) LyN::Camera::viewsSubmit();
 
     {
         Gear::perf::Scope scope(Gear::perf::kObjectPass);
@@ -483,7 +523,11 @@ void PlayerSession::frameRun(f32 dt, const LyN::Input::Input& input) {
 
     callbacks_.run(LyN::World::WorldCallbacks::kAfterPhysics);
     objects_.prepare();
+}
 
+// The submit rows of the frame (0x63BC00 and the render's step): the STR entries' count, the render parameters of the views,
+// the objects' changes, the K3D items' step, SLib's AI and FIRe's players' advance
+void PlayerSession::frameSubmit(f32 dt) {
     // The STR entries' times counted down by the frame's dt (0x63BC00 -> 0x4AAF70, after the objects'
     // preparation): the menu pointer's, submitted afresh each frame with 1e-5 s, is drawn this frame
     // and gone at the next count
@@ -541,7 +585,10 @@ void PlayerSession::frameRun(f32 dt, const LyN::Input::Input& input) {
             fire_->advance(dt);
         }
     }
+}
 
+// The world's frame's tail
+void PlayerSession::frameEnd() {
     // The world's frame's tail (0x603290), after the draw's wait: the deletion queue (0x6014C0: an object destroyed
     // in a frame is deleted at the end of the next one), then the deferred pauses and the reinit (WOR_Reinit);
     // [I] the loader's commit done

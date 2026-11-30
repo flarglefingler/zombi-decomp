@@ -43,6 +43,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cmath>
 #include <cstdlib>
 #include <memory>
@@ -263,6 +264,7 @@ struct Renderer::Impl {
     std::unordered_map<u32, VideoTexture> videoTextures;
     VideoTexture fullScreenVideo;
     std::vector<LyN::Events::EventVideoFrame> eventVideoFrames;
+    std::vector<std::shared_ptr<const LyN::Bink::Frame>> eventFrameOwners;  // eventVideoFrames' frames
     id<MTLRenderPipelineState> binkPass;
     id<MTLRenderPipelineState> binkTexturePass;
     u32 bootImageKey = 0;
@@ -396,8 +398,10 @@ struct Renderer::Impl {
     // The run-time objects' systems (setRuntimeParticles) and their emitters' constants, made again
     // with every call (an emitter's address can be a new one's)
     std::vector<LyN::Particles::ParticleItem> runtimeParticles;
-    std::vector<LyN::K3D::TrailItem> runtimeTrails;
-    std::vector<const LyN::K3D::EffectModifier*> runtimeEffects;
+    std::vector<std::shared_ptr<const LyN::Particles::ParticleSystem>>
+        runtimeParticleOwners;  // runtimeParticles' systems
+    std::vector<TrailRender> runtimeTrails;
+    std::vector<EffectRender> runtimeEffects;
     id<MTLRenderPipelineState> trailPass;
     struct TrailVertex {
         f32 position[3];
@@ -1186,7 +1190,8 @@ struct Renderer::Impl {
     // ---- FIRe, STR and the host's overlays over the finished frame (UserInterface.mm) ----
 
     // The FIRe players over the frame, in order (fire.mm, Renderer::setFire)
-    std::vector<LyN::FIRe::Player*> firePlayers;
+    std::vector<FireRecording> fireRecorded;  // their draws (FrameSubmission::fireRecorded)
+    std::vector<LyN::Strings::Entry> stringEntries;  // STR's strings of the frame (FrameSubmission::stringEntries)
 
     // The later display entries (Renderer::setDisplays)
     std::vector<Renderer::Display> displays;
@@ -1203,7 +1208,7 @@ struct Renderer::Impl {
 
     // The players over the frame in a view's rectangle of the window (x, y, width, height)
     void encodeFire(id<MTLCommandBuffer> commandBuffer, MTLRenderPassDescriptor* output, u32 width, u32 height,
-                    const std::vector<LyN::FIRe::Player*>& players, const f32 rect[4], const f32* clip = nullptr);
+                    const std::vector<FireRecording>& players, const f32 rect[4], const f32* clip = nullptr);
     id<MTLRenderPipelineState> strPipeline;
 
     // STR's 2D text of a viewport in its view's rectangle (view 0's: the whole window)
@@ -1213,6 +1218,7 @@ struct Renderer::Impl {
     // The host's drawing over the finished frame (Renderer::setOverlay: the developer console)
     Renderer::Overlay overlay;
     Renderer::Overlay debugOverlay;  // Renderer::setDebugOverlay: the developer features' text
+    std::function<void()> overlayPrepare, debugOverlayPrepare;  // their prepare steps (snapshotLive)
     void encodeCollision(id<MTLCommandBuffer> commandBuffer, MTLRenderPassDescriptor* output, const Camera& camera,
                          u32 width, u32 height);
 
@@ -1557,6 +1563,23 @@ struct Renderer::Impl {
                          const ViewSettings& vs, FrameStats& stats);
 
     // ---- The frame: encode, the views, the scene and the post chain, the offscreen renders (Renderer.mm) ----
+
+    // What the host set since the last frame (Renderer::set*, FrameSubmission.h), applied by the next encode in the order it
+    // was set; a call that reads the applied state applies it first (applyPending)
+    FrameSubmission pending;
+
+    // The game's live lists of FIRe players, which the draw replays recorded: main thread only (setFire, setDisplays,
+    // snapshotLive)
+    std::vector<LyN::FIRe::Player*> mainFire;
+    std::vector<Renderer::Display> mainDisplays;
+    void snapshotLive(FrameSubmission& submission, u32 width, u32 height);
+    void applyPending(u32 width, u32 height);
+    static void frameTargetSize(u32 width, u32 height, u32& targetWidth, u32& targetHeight);
+    std::atomic<u32> captureWrites{0};  // captures whose PNG is not written yet (finishOffscreenFrames waits for them)
+    void applyPending();
+    void apply(FrameSubmission& submission);
+    void applyEventVideoFrames(const std::vector<LyN::Events::EventVideoFrame>& frames);
+    void applyRenderParams(const LyN::K3D::RenderParamsManager::View& view, const std::vector<RenderBlock>& blocks);
 
     FrameStats encode(id<MTLCommandBuffer> commandBuffer, MTLRenderPassDescriptor* output, const Camera& camera,
                       u32 width, u32 height);

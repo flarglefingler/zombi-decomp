@@ -207,7 +207,16 @@ std::vector<u32> stateVisuals(const LyN::BigFile::Library& library, u32 state) {
     return worldVisuals(library, LyN::World::zombieKitWorlds(library, state), outfits);
 }
 
-const RenderGlobals& renderGlobals() { return currentGlobals; }
+namespace {
+thread_local const RenderGlobals* threadGlobals = nullptr;  // RenderGlobalsScope's
+}
+
+const RenderGlobals& renderGlobals() { return threadGlobals ? *threadGlobals : currentGlobals; }
+
+RenderGlobalsScope::RenderGlobalsScope(const RenderGlobals& globals) : previous_(threadGlobals) {
+    threadGlobals = &globals;
+}
+RenderGlobalsScope::~RenderGlobalsScope() { threadGlobals = previous_; }
 
 void K3D_RatioSet(i64 ratio) { currentGlobals.ratio = u32(ratio); }
 
