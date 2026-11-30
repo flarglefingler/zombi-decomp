@@ -1644,6 +1644,10 @@ TEXTS=(
   # the markup of every language of every text line (the HTML the movies' text fields would parse, fire.md 8.10): tags,
   # attributes, the <img> sources and the one file that holds them (Multiplayer_texts.txd), the entities
   "text_markup|zd_dump --check-text-markup"
+  # every text line (.oli) the .txd files list parses with its 32 languages (the four version 1 lines of Tuto.txd and the 240
+  # lines whose last languages follow the data section's size included), and every variant an entry names is an entry of
+  # its own file (OT-0016, OT-0018)
+  "text_lines|zd_dump --check-text-lines"
   # every .lig parses; the lights with the flag 0x10000 (the torch's spots) are given their kept values back by the
   # light modifier's init (0x505910, docs/player.md Shadow): the totals and that each one is restored
   "lights_initial|zd_dump --check-lights"

@@ -14,8 +14,8 @@ namespace {
 
 constexpr f32 kEps = 9.99999997e-07f;                  // 0xD25058
 constexpr f32 kNegEps = -9.99999997e-07f;              // 0xD25118
-constexpr f32 kDegenerateTriangle =
-    -3.40282347e+38f;  // -FLT_MAX: triangleDistanceSq's answer for a degenerate triangle
+constexpr f32 kDegenerateFar = 999900032.0f;           // 0xD2510C: a degenerate triangle's answer when asked for it
+constexpr f32 kNearlyOne = 0.999998987f;               // 0xD250BC
 
 }  // namespace
 
@@ -222,11 +222,92 @@ f32 segmentDistanceSq(const Vec4& point, const Vec4& start, const Vec4& end) {
     return dot(offset, offset);
 }
 
+// 0x406DC0: the squared distance from `point` to the segment from `start` to `end`, and the parameter along it:
+// 0 before the start, 1 from the end on, else the projection over |AB|² (the nearest point is start + along · AB).
+f32 segmentDistanceSqParameter(const Vec4& start, const Vec4& end, const Vec4& point, f32* parameter) {
+    const Vec4 startToPoint = point - start;
+    const Vec4 startToEnd = end - start;
+    const f32 projection = dot(startToPoint, startToEnd);
+
+    *parameter = projection;
+    if (!(projection > 0.0f)) {
+        *parameter = 0.0f;
+        return dot(startToPoint, startToPoint);
+    }
+
+    const f32 lengthSquared = dot(startToEnd, startToEnd);
+    if (!(projection < lengthSquared)) {
+        *parameter = 1.0f;
+        const Vec4 offset = startToPoint - startToEnd;
+        return dot(offset, offset);
+    }
+
+    *parameter = projection / lengthSquared;
+    const Vec4 offset = startToPoint - startToEnd * *parameter;
+
+    return dot(offset, offset);
+}
+
+// 0x40811B on: the distance to a triangle that has collapsed (an edge under 1e-6 squared, or its determinant): to
+// the point the three vertices make, or to the longest of its edges (the segment the triangle has become)
+f32 collapsedTriangleDistanceSq(const Vec4& point, const Vec4& vertex0, const Vec4& vertex1, const Vec4& vertex2,
+                                bool edge0Tiny, bool edge1Tiny) {
+    Vec4 start, end;
+    if (edge0Tiny) {
+        if (edge1Tiny) {
+            const Vec4 offset = vertex0 - point;
+            return dot(offset, offset);
+        }
+
+        start = vertex1;  // vertex0 is on vertex2
+        end = vertex2;
+    } else if (edge1Tiny) {
+        start = vertex0;  // vertex1 is on vertex2
+        end = vertex1;
+    } else {
+        // collinear: the longest of the three edges, the first of two that tie (0x408164 on: each is told from the
+        // next with a strict greater-than)
+        const Vec4 edge01 = vertex1 - vertex0;
+        const Vec4 edge12 = vertex2 - vertex1;
+        const Vec4 edge02 = vertex2 - vertex0;
+        const f32 length01 = dot(edge01, edge01), length12 = dot(edge12, edge12), length02 = dot(edge02, edge02);
+        const bool first01 = length01 > length12;
+        const bool second01 = length01 > length02;
+        const bool second12 = length12 > length02;
+        if (first01 && second01) {
+            start = vertex0;
+            end = vertex1;
+        } else if (second12 && !first01) {
+            start = vertex1;
+            end = vertex2;
+        } else {
+            start = vertex0;
+            end = vertex2;
+        }
+    }
+
+    f32 along = 0;
+    const f32 distanceSq = segmentDistanceSqParameter(start, end, point, &along);
+    if (along > kNearlyOne) {
+        const Vec4 offset = end - point;
+        return dot(offset, offset);
+    }
+
+    if (kEps > along) {
+        const Vec4 offset = start - point;
+        return dot(offset, offset);
+    }
+
+    return distanceSq;
+}
+
 // Eberly's quadratic Q(s, t) = edge0Sq s² + 2 edge01 s t + edge1Sq t² + 2 edge0Offset s + 2 edge1Offset t
 // + offsetSq over the triangle; the regions 0..6 are his, and so are the formulas below. (His a b c d e f
 // are edge0Sq, edge01, edge1Sq, edge0Offset, edge1Offset, offsetSq.)
-f32 triangleDistanceSq(const Vec4& point, const Vec4& vertex0, const Vec4& vertex1, const Vec4& vertex2) {
-    // 0x407B00 (called with the triangle's vertices in order, the third the base): edges from v2
+f32 triangleDistanceSq(const Vec4& point, const Vec4& vertex0, const Vec4& vertex1, const Vec4& vertex2,
+                       bool degenerateFar) {
+    // 0x407B00 (called with the triangle's vertices in order, the third the base): edges from v2. `degenerateFar` is
+    // its fourth argument (the nav mesh's locators, 0x429540 and 0x429910, pass false; the radius query 0x42E400 true)
     const Vec4 edge0 = vertex0 - vertex2;
     const Vec4 edge1 = vertex1 - vertex2;
     const Vec4 baseMinusPoint = vertex2 - point;
@@ -238,7 +319,13 @@ f32 triangleDistanceSq(const Vec4& point, const Vec4& vertex0, const Vec4& verte
     const f32 offsetSq = dot(baseMinusPoint, baseMinusPoint);
     const f32 determinant = std::fabs(edge0Sq * edge1Sq - edge01 * edge01);
 
-    if (std::fabs(edge0Sq) <= kEps || std::fabs(edge1Sq) <= kEps || determinant <= kEps) return kDegenerateTriangle;
+    const bool edge0Tiny = std::fabs(edge0Sq) <= kEps;
+    const bool edge1Tiny = std::fabs(edge1Sq) <= kEps;
+    if (edge0Tiny || edge1Tiny || determinant <= kEps) {
+        if (degenerateFar) return kDegenerateFar;
+
+        return collapsedTriangleDistanceSq(point, vertex0, vertex1, vertex2, edge0Tiny, edge1Tiny);
+    }
 
     f32 s = edge01 * edge1Offset - edge1Sq * edge0Offset;
     f32 t = edge01 * edge0Offset - edge0Sq * edge1Offset;
@@ -382,7 +469,7 @@ f32 triangleDistanceSq(const Vec4& point, const Vec4& vertex0, const Vec4& verte
         }
     }
 
-    return std::fabs(distanceSq);
+    return distanceSq;
 }
 
 }  // namespace LyN::Pilot

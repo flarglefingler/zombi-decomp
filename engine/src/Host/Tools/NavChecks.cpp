@@ -72,7 +72,7 @@ bool sameWord(u32 left, u32 right) {
 
 // A line of the file: `<routine> <number of input words> <the words> <number of expected words> <the words>`, all in
 // hex. The routines: tri (pointInTriangle), isx (segmentIntersectXY), cls (closestOnSegment), cov (segmentCovers), ovl
-// (segmentsOverlap), clip (clipEdges), sat (boxMeetsTriangle), box (segmentBox). Prints the mismatches (the first 12),
+// (segmentsOverlap), clip (clipEdges), sat (boxMeetsTriangle), box (segmentBox), tdist (triangleDistanceSq). Prints the mismatches (the first 12),
 // a count of cases per routine and the totals.
 int edgeGoldenCheck(const char* path) {
     std::ifstream in(path);
@@ -176,6 +176,12 @@ int edgeGoldenCheck(const char* path) {
             got.push_back(LyN::Pilot::boxMeetsTriangle(box, readVec4(input, 5 * kVectorWords),
                                                        readVec4(input, 6 * kVectorWords),
                                                        readVec4(input, 7 * kVectorWords)));
+        } else if (name == "tdist") {
+            // input: the point, the triangle's three vertices (the third is the base), the flag for a degenerate
+            // triangle; the answer is the squared distance (0x407B00)
+            got.push_back(bitsOfFloat(LyN::Pilot::triangleDistanceSq(
+                readVec4(input, 0), readVec4(input, kVectorWords), readVec4(input, 2 * kVectorWords),
+                readVec4(input, 3 * kVectorWords), input[4 * kVectorWords] != 0)));
         } else if (name == "box") {
             // input: the start, the direction, the length, the radius; the answer is the box about the segment
             LyN::Pilot::BoxQuery box;

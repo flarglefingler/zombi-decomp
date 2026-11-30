@@ -345,6 +345,66 @@ def gen(e, count):
         r = e.call(0x409690, [p2, mat, ext, pmn, pmx], ecx=p0, edx=p1) & 0xFF
         out.append(line("sat", w[0:4] + w[4:8] + w[8:12] + w[12:16] + w[16:20] + vb(tri[0]) + vb(tri[1]) + vb(tri[2]), [r]))
         n += 1
+    # --- tdist (after the others: the random stream of the lines above is unchanged)
+    out += gen_triangle_distance(e, count * 4)
+    return out
+
+
+def gen_triangle_distance(e, count):
+    """0x407B00, the point-triangle distance (squared) the nav mesh's nearest-triangle search uses: ecx = the
+    point, edx = the first vertex, the stack the second and third (the base of Eberly's s and t) and a flag; the answer is
+    xmm0's float. The points are put in each of Eberly's seven regions (inside, past each edge, past each vertex),
+    and the triangles include the degenerate ones (collinear or coincident vertices, a sliver, a tiny one)."""
+    out = []
+    for i in range(count):
+        mode = i % 10
+        v = case_triangle()
+        if mode == 8:  # a sliver: the third vertex almost on the first two's line
+            v[2] = [v[0][k] + (v[1][k] - v[0][k]) * 0.5 + rng.uniform(-1e-4, 1e-4) for k in range(3)]
+        elif mode == 9:  # collinear, coincident or tiny
+            kind = rng.randrange(4)
+            if kind == 0:
+                v[2] = lerp(v[0], v[1], rng.random())
+            elif kind == 1:
+                v[1] = list(v[0])
+            elif kind == 2:
+                v[2] = list(v[0])
+            else:
+                v = [[v[0][k] + rng.uniform(-3e-4, 3e-4) for k in range(3)] for _ in range(3)]
+        pick = rng.randrange(8)
+        if pick == 0:  # inside (region 0)
+            u, w = rng.random(), rng.random()
+            if u + w > 1:
+                u, w = 1 - u, 1 - w
+            p = [v[2][k] + (v[0][k] - v[2][k]) * u + (v[1][k] - v[2][k]) * w + rng.uniform(-0.3, 0.3) * (k == 2)
+                 for k in range(3)]
+        elif pick == 1:  # past the edge v0-v1 (region 1)
+            m = lerp(v[0], v[1], rng.uniform(0.05, 0.95))
+            p = [m[k] + (m[k] - v[2][k]) * rng.uniform(0.05, 2) + rng.uniform(-0.2, 0.2) * (k == 2) for k in range(3)]
+        elif pick == 2:  # past the edge v0-v2 (region 3 or 5)
+            m = lerp(v[0], v[2], rng.uniform(0.05, 0.95))
+            p = [m[k] + (m[k] - v[1][k]) * rng.uniform(0.05, 2) for k in range(3)]
+        elif pick == 3:  # past the edge v1-v2
+            m = lerp(v[1], v[2], rng.uniform(0.05, 0.95))
+            p = [m[k] + (m[k] - v[0][k]) * rng.uniform(0.05, 2) for k in range(3)]
+        elif pick == 4:  # past a vertex
+            a = rng.randrange(3)
+            p = [v[a][k] + (v[a][k] - v[(a + 1) % 3][k]) * rng.uniform(0, 2) + (v[a][k] - v[(a + 2) % 3][k]) * rng.uniform(0, 2)
+                 for k in range(3)]
+        elif pick == 5:  # on a vertex or an edge
+            p = v[rng.randrange(3)] if rng.random() < 0.5 else lerp(v[0], v[1], rng.random())
+        elif pick == 6:  # above or below the plane
+            u, w = rng.random(), rng.random()
+            if u + w > 1:
+                u, w = 1 - u, 1 - w
+            p = [v[2][k] + (v[0][k] - v[2][k]) * u + (v[1][k] - v[2][k]) * w for k in range(3)]
+            p[2] += rng.choice([-1, 1]) * rng.uniform(0.001, 5)
+        else:
+            p = rv(12)
+        pp, p0, p1, p2 = (e.put_vec(vb(x)) for x in (p, v[0], v[1], v[2]))
+        for far in (0, 1):  # the fourth argument: a degenerate triangle answers 999900032 (1) or its real distance (0)
+            e.call(0x407B00, [p1, p2, far], ecx=pp, edx=p0)
+            out.append(line("tdist", vb(p) + vb(v[0]) + vb(v[1]) + vb(v[2]) + [far], [e.xmm0_float()]))
     return out
 
 

@@ -109,10 +109,16 @@ bool pointInTriangle(const Vec4& vertex0, const Vec4& vertex1, const Vec4& verte
 // 0x4075D0: the squared distance from p to segment AB.
 f32 segmentDistanceSq(const Vec4& point, const Vec4& start, const Vec4& end);
 
-// 0x407B00: the squared distance from p to the triangle (v0, v1, v2). [I] Eberly's region
-// algorithm in single precision; the exe's operation order and its degenerate branch (a triangle
-// with an edge or determinant under 1e-6 returns −FLT_MAX here, which its callers skip) aren't
-// transcribed from its 583 instructions.
-f32 triangleDistanceSq(const Vec4& point, const Vec4& vertex0, const Vec4& vertex1, const Vec4& vertex2);
+// 0x406DC0: the squared distance from `point` to the segment `start` to `end`, with the parameter along it (0 before
+// the start, 1 from the end on, else the projection over |AB|²).
+f32 segmentDistanceSqParameter(const Vec4& start, const Vec4& end, const Vec4& point, f32* parameter);
+
+// 0x407B00: the squared distance from p to the triangle (v0, v1, v2), Eberly's region algorithm in the exe's
+// single-precision operation order (golden-checked against the exe's own code, tools/pilot_edge_golden.py). A
+// triangle with an edge squared or a determinant under 1e-6 has collapsed: with `degenerateFar` (the exe's fourth
+// argument: the radius query 0x42E400 passes it) it answers 999900032, otherwise its distance as the point or the
+// longest segment it has become (the nav mesh's locators, 0x429540 and 0x429910, pass false).
+f32 triangleDistanceSq(const Vec4& point, const Vec4& vertex0, const Vec4& vertex1, const Vec4& vertex2,
+                       bool degenerateFar);
 
 }  // namespace LyN::Pilot

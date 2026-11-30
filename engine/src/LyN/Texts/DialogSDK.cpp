@@ -30,11 +30,13 @@ constexpr u32 kChunkSizeMask = 0x7FFFFFFFu;        // the chunk's byte size, wit
 constexpr u32 kEntryAttributePeriodPick = 0x1000;   // [I] a pick among the variants by their period (0x70AD30)
 constexpr u32 kEntryAttributeVariantItem = 0x2000;  // an item of a variant group: not in the rank list (0x70B150)
 
-// The .oli's layout [I] (read off the data)
-constexpr size_t kLineHeaderBytes = 13;    // before the label
+// The .oli's layout [I] (read off the data: 2,837 shipped files, tools in docs/formats/fire.md 7.4)
+constexpr size_t kLineHeaderBytes = 13;    // before the label (version 2: a flag byte, the id, a category, a key)
+constexpr size_t kLineHeaderBytesV1 = 9;   // version 1 (the four lines of Tuto.txd): the same without the category
 constexpr size_t kAfterLabelBytes = 2;     // a byte (0 in every file), then the attribute count
 constexpr u32 kLengthPrefixBytes = 4;      // each string's u32 byte length
 constexpr u32 kLanguageTrailerBytes = 12;  // the voice's key (u32) and 8 bytes, after each language's string
+constexpr size_t kLineLanguageCount = 32;  // the strings of a line: every one of the 2,837 shipped files holds 32
 
 // UTF-16 and UTF-8 (the .oli's strings): surrogate pairs and the encoded lengths' limits
 constexpr u32 kHighSurrogateBegin = 0xD800;  // a high surrogate: 0xD800..0xDBFF
@@ -363,10 +365,12 @@ TextFile parseTextFile(const LyN::Resource::Resource& resource) {
 
 Line parseLine(const LyN::Resource::Resource& resource) {
     resource.expectTag("OLI_");
-    const auto data = resource.data();
+
+    // The whole stream: the header's data size is short for 240 files, whose languages 26 to 31 follow it
+    const auto data = resource.stream();
     const u8* bytes = data.data();
     Line out;
-    size_t position = kLineHeaderBytes;
+    size_t position = resource.version() == 1 ? kLineHeaderBytesV1 : kLineHeaderBytes;
 
     // a string: its u32 byte length, then that many bytes of UTF-16
     auto readString = [&](std::string& to) {
@@ -389,7 +393,8 @@ Line parseLine(const LyN::Resource::Resource& resource) {
         out.attributes.push_back(std::move(attribute));
     }
 
-    while (position + kLengthPrefixBytes <= data.size()) {
+    // (32 languages in every shipped file; what follows them, a reference table or spare bytes, isn't one)
+    while (out.languages.size() < kLineLanguageCount && position + kLengthPrefixBytes <= data.size()) {
         const u32 byteLength = Gear::readU32(bytes + position);
         if (byteLength == 0 || position + kLengthPrefixBytes + byteLength + kLanguageTrailerBytes > data.size()) break;
         Line::Language language;
