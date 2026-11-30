@@ -179,6 +179,7 @@ Details of the larger families are in [engine.md](engine.md) (renderer, tools), 
 | Variable | Kind | What |
 |---|---|---|
 | `ZD_CHUNK_CACHE_MB` | number | the archive chunk cache's budget in MB (experiments) |
+| `ZD_PREFETCH` | text | 0: the window's loader does not prefetch the later slots while idle (as before the prefetch; a stopwatch comparison) |
 | `ZD_REVERB_BOOST_DB` | number | the room reverb model's output raised by this many dB instead of the default +10 (0 is the level before the 2026-11-24 calibration) |
 | `ZD_DYN_BRUTE` | set | the DYN tests every triangle (the octree is skipped) |
 | `ZD_CUT_SKIP_REST` | set | sets the DYN's SkipRest flag on a cutscene's objects as the trace says |
@@ -224,4 +225,4 @@ Details of the larger families are in [engine.md](engine.md) (renderer, tools), 
 | `ZD_NAN_TRACE` | set | the writers of positions and matrices report a non-finite value with the call stack |
 | `ZD_NAN_TRAP` | set | with ZD_NAN_TRACE: aborts there, for a debugger |
 
-166 switches.
+167 switches.

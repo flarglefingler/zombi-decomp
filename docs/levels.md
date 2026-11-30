@@ -78,7 +78,7 @@ Every M01M02 Safe House state names the same 69 worlds over its slots and every 
 3. When the gamecode commits, the worlds the new state doesn't name in any slot are unloaded. So inside an area nothing is: every state of the area names all of its groups. The new worlds come in with their sectors and their objects are initialised a few milliseconds a frame.
 4. The door that names that loading object (`m_DynLoadingObject`, 52 doors) waits in WaitLoading, with a HUD text, until the state is loaded, then opens. It closes once another state has taken over.
 5. Airlock exits and lifts (`rabbids::SynchroLoading`) change area instead: a fade, then the other area's airlock state, unloading this one.
-6. Retail also prefetches slots 1–7 (files only) while the loader is idle; that prefetch is not implemented ([gameplay/flow/streaming.md](gameplay/flow/streaming.md) 4).
+6. Retail also walks the groups the loaded state's tree names at slots 1 and up while the loader is idle and loads their worlds ahead, so that the load that asks for them finds them loaded; it changes load times only. Mirrored in the window's asynchronous loader (`LyN/World/Prefetch.h`; [gameplay/flow/streaming.md](gameplay/flow/streaming.md) 3.1).
 
 In play, `DynLoading` streams the destination state's worlds as the door's loading object fires. For inspection without play, `ZOMBI --wog <state> --all-slots` loads every slot's worlds at once (a viewing aid, not the game's behaviour); or add the missing worlds' keys after `--wog`, e.g. `--wog M06_PalacetoPalaceSAS1 E3901C7B ADD18044 7DD05537 5800C4AE CE900B08`.
 

@@ -367,6 +367,9 @@ type,LyN::Resource,PlayerEntry,,engine/src/LyN/FIRe/manager_file.h,,,invented,re
 type,LyN::Resource,RemoveObject,,engine/src/LyN/FIRe/Movie.h,,,invented,renamed or folded by the rewrite,"removed: wave 5.4a merge: parts folded into one file, a header's scope read from its own namespace, one helper renamed",applied
 type,LyN::Resource,SpriteDef,,engine/src/LyN/FIRe/Movie.h,,,invented,renamed or folded by the rewrite,"removed: wave 5.4a merge: parts folded into one file, a header's scope read from its own namespace, one helper renamed",applied
 type,LyN::Sound::SoundKit,,LocalizerMode,engine/src/LyN/Sound/SnkKit.h,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+type,LyN::World,,Prefetch,engine/src/LyN/World/Prefetch.h,,,invented,,"added: M033, the loader's prefetch of the later slots (0x613C00, docs/gameplay/flow/streaming.md 3.1)",applied
+type,LyN::World::Prefetch,,Unit,engine/src/LyN/World/Prefetch.h,,,invented,,"added: M033, the loader's prefetch of the later slots (0x613C00, docs/gameplay/flow/streaming.md 3.1)",applied
+type,LyN::World::Prefetch,,SetEntry,engine/src/LyN/World/Prefetch.h,,,invented,,"added: M033, the loader's prefetch of the later slots (0x613C00, docs/gameplay/flow/streaming.md 3.1)",applied
 type,LyN::Zones,,ShapeField,engine/src/LyN/Zones/ZoneModifier.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
 type,Rabbids,,BehaviourId,engine/src/Rabbids/Behaviours/Behaviour.h,,,invented,,"added: wave 4 readability rewrite (4.1a-b): a literal, a step or a type gets a name",applied
 type,Rabbids,,FinishAction,engine/src/Rabbids/Behaviours/Player/PlayerFinishHim.cpp,,,invented,,"added: wave 4 readability rewrite (4.1a-b): a literal, a step or a type gets a name",applied
@@ -811,6 +814,7 @@ function,Host::Tools,,writeModuleLines,engine/src/Host/Tools/Dump/LogSinksCheck.
 function,Host::Tools,,logSinksCheck,engine/src/Host/Tools/Dump/LogSinksCheck.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
 function,Host::Tools,,logSinksProbe,engine/src/Host/Tools/Dump/LogSinksCheck.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
 function,Host::Tools,,particleCensus,engine/src/Host/Tools/Dump/ParticleCensus.cpp,,,invented,,"added: marker-sweep M010 to M012 (the particle spawn's flags, speed types and angles)",applied
+function,Host::Tools,,prefetchCheck,engine/src/Host/Tools/Dump/PrefetchCheck.h,,,invented,,"added: M033, the loader's prefetch of the later slots (0x613C00, docs/gameplay/flow/streaming.md 3.1)",applied
 function,Host::Tools,,motionRayExitsCheck,engine/src/Host/Tools/Physics/MotionChecks.cpp,,,invented,,added: M005: zd_physics --motion-ray-exits-check,applied
 function,LyN::AiNative,,nextToken,engine/src/LyN/AiNative/Engine.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
 function,LyN::AiNative,,buildFunctionTable,engine/src/LyN/AiNative/LibraryLoading.cpp,,,invented,,"added: wave 5.8a readability rewrite: a literal, a step or a type gets a name",applied
@@ -1492,6 +1496,11 @@ method,Host::Tools::HeadlessRun,,zombieShown,engine/src/Host/Tools/Play/Headless
 method,Host::Tools::HeadlessRun,,zombiesCheck,engine/src/Host/Tools/Play/HeadlessZombieLog.cpp,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied
 method,Host::Tools::ParticleVolumeReader,,flt,engine/src/Host/Tools/Dump/GeometryChecks.cpp,,,invented,,added: wave 6b merge: a helper repeated in two parts of a merged tool file is kept once; a clashing name is made distinct,applied
 method,Host::Tools::ParticleVolumeReader,,word,engine/src/Host/Tools/Dump/GeometryChecks.cpp,,,invented,,added: wave 6b merge: a helper repeated in two parts of a merged tool file is kept once; a clashing name is made distinct,applied
+method,Host::Tools::PlayerSession,,prefetchEnable,engine/src/Host/Tools/Play/PlayerSessionPrefetch.cpp,,,invented,,"added: M033, the loader's prefetch of the later slots (0x613C00, docs/gameplay/flow/streaming.md 3.1)",applied
+method,Host::Tools::PlayerSession,,prefetchStart,engine/src/Host/Tools/Play/PlayerSessionPrefetch.cpp,,,invented,,"added: M033, the loader's prefetch of the later slots (0x613C00, docs/gameplay/flow/streaming.md 3.1)",applied
+method,Host::Tools::PlayerSession,,prefetchFinished,engine/src/Host/Tools/Play/PlayerSessionPrefetch.cpp,,,invented,,"added: M033, the loader's prefetch of the later slots (0x613C00, docs/gameplay/flow/streaming.md 3.1)",applied
+method,Host::Tools::PlayerSession,,prefetchAssetsRelease,engine/src/Host/Tools/Play/PlayerSessionPrefetch.cpp,,,invented,,"added: M033, the loader's prefetch of the later slots (0x613C00, docs/gameplay/flow/streaming.md 3.1)",applied
+method,Host::Tools::PlayerSession,,prefetchRequested,engine/src/Host/Tools/Play/PlayerSessionPrefetch.cpp,,,invented,,"added: M033, the loader's prefetch of the later slots (0x613C00, docs/gameplay/flow/streaming.md 3.1)",applied
 method,Host::Tools::RampSource,,channels,engine/src/Host/Tools/Sound/SoundSelfTests.cpp,,,invented,,added: wave 6b: the sound tool's commands split into files by topic (the file-local functions are Host::Tools functions of their file),applied
 method,Host::Tools::RampSource,,ended,engine/src/Host/Tools/Sound/SoundSelfTests.cpp,,,invented,,added: wave 6b: the sound tool's commands split into files by topic (the file-local functions are Host::Tools functions of their file),applied
 method,Host::Tools::RampSource,,read,engine/src/Host/Tools/Sound/SoundSelfTests.cpp,,,invented,,added: wave 6b: the sound tool's commands split into files by topic (the file-local functions are Host::Tools functions of their file),applied
@@ -1659,7 +1668,14 @@ method,LyN::Sound,settings,,engine/src/LyN/Sound/SLib/Mixer/AuxBus.cpp,,,invente
 method,LyN::Sound,word,,engine/src/LyN/Sound/SLib/System/Propagation.cpp,,,invented,renamed or folded by the rewrite,removed: wave 5.5b readability rewrite: a name the rewrite renamed or dropped,applied
 method,LyN::World,,pauseFlagsFromWorld,engine/src/LyN/World/ObjectsModifiers.cpp,,,invented,,"added: wave 5.6a readability rewrite: a literal, a step or a type gets a name",applied
 method,LyN::World,,reinitRetainedObject,engine/src/LyN/World/ObjectsModifiers.cpp,,,invented,,"added: wave 5.6a readability rewrite: a literal, a step or a type gets a name",applied
+method,LyN::World::Loading,,setPrefetch,engine/src/LyN/World/WorldGroup.h,,,invented,,"added: M033, the loader's prefetch of the later slots (0x613C00, docs/gameplay/flow/streaming.md 3.1)",applied
+method,LyN::World::Loading,,prefetchStep,engine/src/LyN/World/WorldGroup.h,,,invented,,"added: M033, the loader's prefetch of the later slots (0x613C00, docs/gameplay/flow/streaming.md 3.1)",applied
 method,LyN::World::Objects,,sectors,engine/src/LyN/World/Objects.h,,,invented,,"added: the sector item arrays (0x4A1CC0, 0x4A3310): the exe's collection order of equal sort keys, docs/formats/render_order.md 7 (1)",applied
+method,LyN::World::Prefetch,,stateLoaded,engine/src/LyN/World/Prefetch.h,,,invented,,"added: M033, the loader's prefetch of the later slots (0x613C00, docs/gameplay/flow/streaming.md 3.1)",applied
+method,LyN::World::Prefetch,,requestMade,engine/src/LyN/World/Prefetch.h,,,invented,,"added: M033, the loader's prefetch of the later slots (0x613C00, docs/gameplay/flow/streaming.md 3.1)",applied
+method,LyN::World::Prefetch,,idleStep,engine/src/LyN/World/Prefetch.h,,,invented,,"added: M033, the loader's prefetch of the later slots (0x613C00, docs/gameplay/flow/streaming.md 3.1)",applied
+method,LyN::World::Prefetch,,unitFinished,engine/src/LyN/World/Prefetch.h,,,invented,,"added: M033, the loader's prefetch of the later slots (0x613C00, docs/gameplay/flow/streaming.md 3.1)",applied
+method,LyN::World::Prefetch,,loadedReleased,engine/src/LyN/World/Prefetch.h,,,invented,,"added: M033, the loader's prefetch of the later slots (0x613C00, docs/gameplay/flow/streaming.md 3.1)",applied
 method,PlayerManager,,survivorUsedReset,engine/src/Rabbids/Player/PlayerManager/PlayerManager.cpp,,,invented,,added: deviations.md 19: a new game starts from the data's used-survivor flags,applied
 method,PlayerManager,,cinematicArmsLightReset,engine/src/Rabbids/Player/PlayerManager/PlayerManager.h,,,invented,,added: T360 (deviations.md): the one place a locked cinematic zeroes the first-person arms' SH block,applied
 method,Rabbids::APPAim,,shownPhase,engine/src/Rabbids/UserInterface/GamePad/AppAim/APPAim.h,,,invented,,added: M004: the application's shown phase (+0xD0 bit 4) that the weapon's aim ray tests,applied
@@ -17459,6 +17475,9 @@ enumerator,LyN::Sound::SoundKit::LocalizerMode,,kLocalizerChannelCentres,engine/
 enumerator,LyN::Sound::SoundKit::LocalizerMode,,kLocalizerChannelObjects,engine/src/LyN/Sound/SnkKit.h,,,invented,enum LocalizerMode,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
 enumerator,LyN::Sound::SoundKit::LocalizerMode,,kLocalizerTowardsCentre,engine/src/LyN/Sound/SnkKit.h,,,invented,enum LocalizerMode,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
 enumerator,LyN::Sound::SoundKit::LocalizerMode,,kLocalizerWeightedCentre,engine/src/LyN/Sound/SnkKit.h,,,invented,enum LocalizerMode,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
+enumerator,LyN::World::Prefetch::Unit::Kind,,Group,engine/src/LyN/World/Prefetch.h,,,invented,enum class Kind,"added: M033, the loader's prefetch of the later slots (0x613C00, docs/gameplay/flow/streaming.md 3.1)",applied
+enumerator,LyN::World::Prefetch::Unit::Kind,,World,engine/src/LyN/World/Prefetch.h,,,invented,enum class Kind,"added: M033, the loader's prefetch of the later slots (0x613C00, docs/gameplay/flow/streaming.md 3.1)",applied
+enumerator,LyN::World::Prefetch::Unit::Kind,,Init,engine/src/LyN/World/Prefetch.h,,,invented,enum class Kind,"added: M033, the loader's prefetch of the later slots (0x613C00, docs/gameplay/flow/streaming.md 3.1)",applied
 enumerator,LyN::Zones::ShapeField,,Centre,engine/src/LyN/Zones/ZoneModifier.cpp,,,invented,enum class ShapeField,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
 enumerator,LyN::Zones::ShapeField,,Maximum,engine/src/LyN/Zones/ZoneModifier.cpp,,,invented,enum class ShapeField,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
 enumerator,LyN::Zones::ShapeField,,Minimum,engine/src/LyN/Zones/ZoneModifier.cpp,,,invented,enum class ShapeField,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied

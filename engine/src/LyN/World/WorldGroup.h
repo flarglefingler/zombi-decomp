@@ -1,5 +1,7 @@
 #pragma once
 
+#include <memory>
+#include <optional>
 #include <unordered_set>
 #include <vector>
 #include <functional>
@@ -7,6 +9,7 @@
 #include "BigFile/Archive.h"
 #include "Resource/ResourceContainer.h"
 #include "Abi/Loading.h"
+#include "World/Prefetch.h"
 
 // World groups (.wog) and the level state loader. Two parts, in this order:
 //   1. WorldGroup (a group's worlds and nested groups) with the functions that flatten it (worldsToLoad,
@@ -97,7 +100,7 @@ class Loading final : public loading::Interface {
 public:
     // The state the boot loaded (0x45B830's DAT_00D9D408: "Loading wog/wol %#x..."), the one state
     // in the list
-    void setBootState(u32 key) { states_ = {key}; }
+    void setBootState(u32 key);
 
     // The commit to another state (0x60DE30): true when it's swapped in
     void setSwap(std::function<bool(u32 state)> swap) { swap_ = std::move(swap); }
@@ -115,6 +118,15 @@ public:
         begin_ = std::move(begin);
         ready_ = std::move(ready);
     }
+
+    // The idle prefetch of the later slots (the walk in World/Prefetch.h, 0x613C00): `start` runs a unit of the
+    // walk's work on the host's loader thread and `finished` says whether it is done. While a unit runs the loader's
+    // status is "loading" (0x60F340: the idle step sets the loader's busy flag +0x4084), so the gamecode hands its
+    // next request when the unit has ended
+    void setPrefetch(std::unique_ptr<Prefetch> prefetch, std::function<void(const Prefetch::Unit&)> start,
+                     std::function<bool()> finished);
+    Prefetch* prefetch() { return prefetch_.get(); }
+    const Prefetch* prefetch() const { return prefetch_.get(); }
 
     // The session's kits of a request (its keys after the state's: the character and voice kits'
     // level states), handed to the host as it receives them. [I] The loader doesn't load the kits'
@@ -137,7 +149,14 @@ public:
     void frameEnd();
 
 private:
+    void frameStep();
+    void prefetchStep();
+
     std::vector<u32> states_;
+    std::unique_ptr<Prefetch> prefetch_;
+    std::function<void(const Prefetch::Unit&)> prefetchStart_;
+    std::function<bool()> prefetchFinished_;
+    std::optional<Prefetch::Unit> prefetchUnit_;  // the unit on the loader thread: the loader is busy
     u32 pending_ = 0;  // the state loaded, waiting for the commit (+0x4034)
     std::function<bool(u32)> swap_;
     std::function<void(const u32*, u32)> kits_;

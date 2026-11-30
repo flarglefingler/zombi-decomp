@@ -422,7 +422,7 @@ The benchmark (the performance report, [performance_report.md](performance_repor
 The live loader prepares scene and COB data on a worker, then commits objects, zones, MOTION entities,
 props and world modifiers in sequence within a 5 ms frame budget. An indivisible initializer may exceed
 that budget. The renderer prewarms mesh/material/lightmap caches before swapping scene draw lists.
-`ZD_ASYNC_LOADING=1` exercises this path in offline checks; `ZD_NO_SCENE_PREWARM=1` disables preparation. Anything the host finishes after the loader (NAV Attach, [formats/nav.md](formats/nav.md) 4) waits for the slices: the Ravens Flat lift lost its car's navigation on every live arrival until 2026-11-11 (`nav_lift_arrival`).
+`ZD_ASYNC_LOADING=1` exercises this path in offline checks; `ZD_NO_SCENE_PREWARM=1` disables preparation. While the asynchronous loader is idle it walks the loaded state's later slots and parses their worlds ahead (the exe's prefetch, [gameplay/flow/streaming.md](gameplay/flow/streaming.md) 3.1, T374); `ZD_PREFETCH=0` turns that off, `ZD_LOAD_PROFILE=1` prints each unit. Anything the host finishes after the loader (NAV Attach, [formats/nav.md](formats/nav.md) 4) waits for the slices: the Ravens Flat lift lost its car's navigation on every live arrival until 2026-11-11 (`nav_lift_arrival`).
 See `Host/Tools/Play/PlayerSessionLevel.cpp` and `Host/Render/Metal/Renderer.mm`.
 
 The SDL window uses native drawable pixels, so Retina points and render pixels differ. The bundle enables

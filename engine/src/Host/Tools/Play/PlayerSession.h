@@ -40,6 +40,7 @@
 #include "Sound/SnkKitModifier.h"
 #include "Sound/SnlModifier.h"
 #include "Texts/DialogSDK.h"
+#include "World/Prefetch.h"
 #include "Particles/ParticleModifier.h"
 #include "World/WorldGroup.h"
 #include "SaveGame/SaveImplementation.h"
@@ -143,7 +144,8 @@ public:
     }
 
     // The live viewer's loader worker prepares scene/collision while the old world and loading
-    // screen keep updating. Deterministic headless tools use the original synchronous host path.
+    // screen keep updating, and the idle loader walks the later slots ahead (the prefetch, wor::Prefetch; ZD_PREFETCH=0
+    // off). Deterministic headless tools use the original synchronous host path.
     void enableAsyncLoading();
 
     // A test hook (--play-load): the request and commit the gamecode's loading manager makes for a level
@@ -827,6 +829,16 @@ private:
 
     void levelPrepBegin(u32 state);
     bool levelPrepReady(u32 state);
+
+    // The loader thread's prefetch of the later slots (PlayerSessionPrefetch.cpp, wor::Prefetch): a unit of the walk
+    // on the thread, and what the thread parsed, kept for the loads that follow
+    void prefetchEnable();
+    void prefetchStart(const LyN::World::Prefetch::Unit& unit);
+    bool prefetchFinished();
+    void prefetchAssetsRelease();
+    void prefetchRequested(u32 state);
+    std::shared_ptr<LyN::K3D::Assets> loaderAssets_;  // the loader thread's parsed files (null: each load's own)
+    std::future<void> prefetchJob_;                   // the unit on the loader thread
     std::future<PreparedLevel> levelPrep_;                     // the worker building the next scene and collision
     std::vector<std::future<PreparedLevel>> staleLevelPreps_;  // workers whose state is no longer the one asked for
     std::optional<PreparedLevel> preparedLevel_;               // the worker's result, once it has finished
