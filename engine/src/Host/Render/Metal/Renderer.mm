@@ -155,6 +155,19 @@ Gear::Mat4 Camera::view() const {
     return Gear::Mat4::lookAt(position, position + forward(), hasAxes(*this) ? up : Gear::Vec3{0, 0, 1});
 }
 
+Gear::Mat4 Camera::projection(f32 aspect, f32 zNear, f32 zFar) const {
+    Gear::Mat4 result = Gear::Mat4::perspective(fovY, aspect, zNear, zFar);
+    if (ndcScale[0] == 1.0f && ndcScale[1] == 1.0f && ndcOffset[0] == 0.0f && ndcOffset[1] == 0.0f) return result;
+
+    // 0x48C9F0: `_11` and `_22` scaled; the centre's offset is the terms the depth multiplies (the clip w is -z)
+    result.at(0, 0) *= ndcScale[0];
+    result.at(1, 1) *= ndcScale[1];
+    result.at(0, 2) = -ndcOffset[0];
+    result.at(1, 2) = -ndcOffset[1];
+
+    return result;
+}
+
 // A scene's draws, lights, settings and flares into the renderer. Kept whole (about 180 lines): cutting its
 // view-distance log into a function changed the compiled code (cleanup_asm_compare.py: 131 differing lines).
 void Renderer::Impl::setScene(const LyN::K3D::Scene& scene, LyN::K3D::Assets& assets) {
@@ -820,8 +833,7 @@ void Renderer::Impl::encodeView(id<MTLCommandBuffer> commandBuffer, MTLRenderPas
     depthCull = {std::min(viewSettings.camera.objectDistance, clipFar - clipNear) * kObjectDistanceMargin,
                  camera.position, camera.forward()};
     const f32 aspect = camera.aspect > 0 ? camera.aspect : f32(width) / f32(std::max(height, 1u));
-    updateSectors(camera, Gear::Mat4::perspective(camera.fovY, aspect, clipNear, clipFar) * camera.view(), aspect,
-                  display);
+    updateSectors(camera, camera.projection(aspect, clipNear, clipFar) * camera.view(), aspect, display);
     depthCull.distance = 0;
 
     // The view's sun, and its shadow buffer's cascades drawn with the other shadow buffers before
@@ -866,10 +878,22 @@ void Renderer::Impl::encodeView(id<MTLCommandBuffer> commandBuffer, MTLRenderPas
 
 void Renderer::Impl::encodeDisplayView(id<MTLCommandBuffer> commandBuffer, MTLRenderPassDescriptor* output,
                                        const Renderer::Display& display, u32 width, u32 height, FrameStats& stats) {
-    // [I] The exe draws the view into its viewport of the back buffer at the viewport's size; here it's
-    // drawn at the window's size (the same aspect) into its own target, then into the rectangle with a
-    // linear filter (docs/deviations.md T222). Its masks and render parameters are its own; the frame's
-    // noise (frameIndex) and the LOD levels are left as the main view had them
+    // The exe draws a later view over the display's whole viewport, through a projection that puts it in its
+    // rectangle: the standalone projection over the rectangle's own aspect, scaled by the rectangle's share of
+    // the display and moved to its centre (0x48CDA0, 0x48C9F0, LyN::Camera::viewRect / viewProjection). So its
+    // pixels in the rectangle are the display's own, at the display's scale, and the item scale of its objects'
+    // view distances (0x47C7B0: the projection's smaller scale) is the rectangle's share smaller. The view is
+    // drawn into a target of its own the display's size, and its rectangle's pixels are copied into the frame
+    // (below). Its masks and render parameters are its own; the frame's noise (frameIndex) and the LOD levels
+    // are left as the main view had them [I]
+    const LyN::Camera::ViewRect viewRect = LyN::Camera::viewRect(display.rect, width, height);
+    const LyN::Camera::ViewProjection viewProjection = LyN::Camera::viewProjection(viewRect, width, height);
+    Camera viewCamera = display.camera;
+    viewCamera.aspect = viewProjection.aspect;
+    viewCamera.ndcScale[0] = viewProjection.scale[0];
+    viewCamera.ndcScale[1] = viewProjection.scale[1];
+    viewCamera.ndcOffset[0] = viewProjection.offset[0];
+    viewCamera.ndcOffset[1] = viewProjection.offset[1];
     if (!displayTarget || displayTarget.width != width || displayTarget.height != height) {
         MTLTextureDescriptor* descriptor =
             [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormat(kColorFormat)
@@ -912,7 +936,7 @@ void Renderer::Impl::encodeDisplayView(id<MTLCommandBuffer> commandBuffer, MTLRe
     target.colorAttachments[0].texture = displayTarget;
     target.colorAttachments[0].loadAction = MTLLoadActionDontCare;
     target.colorAttachments[0].storeAction = MTLStoreActionStore;
-    encodeView(commandBuffer, target, display.camera, width, height, true, stats);
+    encodeView(commandBuffer, target, viewCamera, width, height, true, stats);
     viewRequired = savedRequired;
     viewExcluded = savedExcluded;
     renderParams = savedParams;
@@ -929,24 +953,18 @@ void Renderer::Impl::encodeDisplayView(id<MTLCommandBuffer> commandBuffer, MTLRe
     // around its floor plans. [I] Which of the TV view's targets shows there and how the later view's
     // post chain treats it isn't traced: the TV view's image as its post chain left it (tvViewCopy,
     // encode) is taken (docs/deviations.md T250). The coverage is the view's depth (written where it
-    // drew), filtered with its colour
+    // drew); each pixel of the rectangle is the view's own at the same place
     MTLRenderPassDescriptor* into = [MTLRenderPassDescriptor renderPassDescriptor];
     into.colorAttachments[0].texture = output.colorAttachments[0].texture;
     into.colorAttachments[0].loadAction = MTLLoadActionLoad;
     into.colorAttachments[0].storeAction = MTLStoreActionStore;
     id<MTLRenderCommandEncoder> encoder = beginPass(commandBuffer, into, "display: view");
-    const f64 windowWidth = f64(width), windowHeight = f64(height);
-    [encoder setViewport:(MTLViewport){display.rect[0] * windowWidth, display.rect[1] * windowHeight,
-                                       display.rect[2] * windowWidth, display.rect[3] * windowHeight, 0.0, 1.0}];
+    [encoder setViewport:(MTLViewport){f64(viewRect.x), f64(viewRect.y), f64(viewRect.width), f64(viewRect.height), 0.0,
+                                       1.0}];
     [encoder setRenderPipelineState:displayViewPass];
     [encoder setFragmentTexture:displayTarget atIndex:0];
     [encoder setFragmentTexture:depthRT atIndex:1];
     [encoder setFragmentTexture:tvViewCopy atIndex:2];
-
-    // The rectangle's pixel footprint in the view's target (the window's size over the rectangle's)
-    const f32 footprint[2] = {f32(1.0 / std::max(display.rect[2] * windowWidth, 1.0)),
-                              f32(1.0 / std::max(display.rect[3] * windowHeight, 1.0))};
-    [encoder setFragmentBytes:footprint length:sizeof(footprint) atIndex:0];
     [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
     [encoder endEncoding];
 }
@@ -974,7 +992,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> commandBuffer, co
     // with the camera's field of view (camera +0x84), which a capture doesn't change
     updateLods(camera.position, viewFovY);
     const f32 aspect = camera.aspect > 0 ? camera.aspect : f32(width) / f32(std::max(height, 1u));
-    Gear::Mat4 projection = Gear::Mat4::perspective(camera.fovY, aspect, clipNear, clipFar);
+    Gear::Mat4 projection = camera.projection(aspect, clipNear, clipFar);
     viewProjection = projection * camera.view();
 
     // The view's object distance scale (view +0x2F0, 0x47C7B0): a perspective projection (its _34 is not 0)

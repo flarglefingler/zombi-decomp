@@ -300,6 +300,8 @@ type,LyN::BigFile,Pointer,,engine/src/LyN/FIRe/FIRePlayer.h,,,invented,renamed o
 type,LyN::BigFile,PointerEvent,,engine/src/LyN/FIRe/FIRePlayer.h,,,invented,renamed or folded by the rewrite,"removed: wave 5.4a merge: parts folded into one file, a header's scope read from its own namespace, one helper renamed",applied
 type,LyN::BigFile,PointerInput,,engine/src/LyN/FIRe/manager.h,,,invented,renamed or folded by the rewrite,"removed: wave 5.4a merge: parts folded into one file, a header's scope read from its own namespace, one helper renamed",applied
 type,LyN::Camera,,ProjectionTap,engine/src/LyN/Camera/View.h,,,invented,,added: the tool's tap on CAM_View3Dto2D (headless --minimap-lag); not the exe's,applied
+type,LyN::Camera,,ViewRect,engine/src/LyN/Camera/View.h,,,invented,,"added: M016, M019, M020 (2026-11-30): a view's rectangle in the display's pixels (0x48CDA0)",applied
+type,LyN::Camera,,ViewProjection,engine/src/LyN/Camera/View.h,,,invented,,"added: M016, M019, M020 (2026-11-30): 0x48C9F0: a view's scale and offset in the display's clip space",applied
 type,LyN::FIRe,,Player,engine/src/LyN/FIRe/FIRePlayer.h,,,invented,,"added: wave 5.4a merge: parts folded into one file, a header's scope read from its own namespace, one helper renamed",applied
 type,LyN::FIRe,,Localizer,engine/src/LyN/FIRe/Manager.h,,,invented,,"added: wave 5.4a merge: parts folded into one file, a header's scope read from its own namespace, one helper renamed",applied
 type,LyN::FIRe,,Manager,engine/src/LyN/FIRe/Manager.h,,,invented,,"added: wave 5.4a merge: parts folded into one file, a header's scope read from its own namespace, one helper renamed",applied
@@ -793,6 +795,7 @@ function,Host::Tools,,functionsMappingCheck,engine/src/Host/Tools/Dump/Functions
 function,Host::Tools,,particleSpawnCheck,engine/src/Host/Tools/Dump/GeometryChecks.cpp,,,invented,,"added: marker-sweep M010 to M012 (the particle spawn's flags, speed types and angles)",applied
 function,Host::Tools,,checkVolume,engine/src/Host/Tools/Dump/GeometryChecks.cpp,,,invented,,"added: M009 (2026-11-24): the item's volume tests of 0x47D820 (0xB70D30, 0xB65A20, 0xB79080), docs/formats/world.md (The volume test)",applied
 function,Host::Tools,,sectorItemsCheck,engine/src/Host/Tools/Dump/GeometryChecks.h,,,invented,,"added: the sector item arrays (0x4A1CC0, 0x4A3310): the exe's collection order of equal sort keys, docs/formats/render_order.md 7 (1)",applied
+function,Host::Tools,,viewRectCheck,engine/src/Host/Tools/Dump/GeometryChecks.h,,,invented,,"added: M016, M019, M020 (2026-11-30): zd_dump --check-view-rect",applied
 function,Host::Tools,,shown,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
 function,Host::Tools,,expect,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
 function,Host::Tools,,expectTrue,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
@@ -825,6 +828,8 @@ function,LyN::Camera,,projectionTapSet,engine/src/LyN/Camera/View.h,,,invented,,
 function,LyN::Camera,,displayMatrix,engine/src/LyN/Camera/View.h,,,invented,,added: T363: the matrix the later display entries are drawn from (the renderer and --minimap-lag ask here),applied
 function,LyN::Camera,,displayFocal,engine/src/LyN/Camera/View.h,,,invented,,added: T363: the focal the later display entries are drawn from,applied
 function,LyN::Camera,,displayHasCamera,engine/src/LyN/Camera/View.h,,,invented,,added: T363: whether the view had a camera when the frame began,applied
+function,LyN::Camera,,viewRect,engine/src/LyN/Camera/View.h,,,invented,,"added: M016, M019, M020 (2026-11-30): 0x48CDA0: a view's fractions in the display's pixels",applied
+function,LyN::Camera,,viewProjection,engine/src/LyN/Camera/View.h,,,invented,,"added: M016, M019, M020 (2026-11-30): 0x48C9F0: the projection that puts a view in its rectangle",applied
 function,LyN::Dynamics,,dynOf,engine/src/LyN/Dynamics/DynamicsModifier.cpp,,,invented,,"added: wave 5.2b readability rewrite: a literal, a step or a type gets a name",applied
 function,LyN::Dynamics,of,,engine/src/LyN/Dynamics/DynamicsModifier.cpp,,,invented,renamed or folded by the rewrite,removed: wave 5.2b readability rewrite: a name the rewrite renamed or dropped,applied
 function,LyN::Events,,keyFloat,engine/src/LyN/Events/Tracks/CinematicTracks.cpp,,,invented,,"added: wave 5.7c readability rewrite: a literal, a step or a type gets a name",applied
@@ -1322,6 +1327,7 @@ method,Host::App::Parser,,soundFlag,engine/src/Host/App/ExeOptions.cpp,,,invente
 method,Host::App::Parser,,soundOptions,engine/src/Host/App/ExeOptions.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
 method,Host::App::Parser,,lastGroup,engine/src/Host/App/ExeOptions.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
 method,Host::Platform::Loop,,focusLost,engine/src/Host/Platform/MacOS/App.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+method,Host::Render::Camera,,projection,engine/src/Host/Render/Renderer.h,,,invented,,"added: M016, M019, M020 (2026-11-30): the perspective projection through the camera's rectangle",applied
 method,Host::Render::Renderer::Impl,,collectionRank,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,,"added: the sector item arrays (0x4A1CC0, 0x4A3310): the exe's collection order of equal sort keys, docs/formats/render_order.md 7 (1)",applied
 method,Host::Render::Renderer::Impl,,encodeFinalShading,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,,"added: the SelfIllum layers' pass mask (0x4F5FA0) and the pass End final shading (0x4C90C0), docs/formats/render_order.md 1 step 7",applied
 method,Host::Render::Renderer::Impl,,itemFarDistance,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,,"added: M009 (2026-11-24): the item's volume tests of 0x47D820 (0xB70D30, 0xB65A20, 0xB79080), docs/formats/world.md (The volume test)",applied
@@ -1496,6 +1502,8 @@ method,Host::Tools::HeadlessRun,,zombieShown,engine/src/Host/Tools/Play/Headless
 method,Host::Tools::HeadlessRun,,zombiesCheck,engine/src/Host/Tools/Play/HeadlessZombieLog.cpp,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied
 method,Host::Tools::ParticleVolumeReader,,flt,engine/src/Host/Tools/Dump/GeometryChecks.cpp,,,invented,,added: wave 6b merge: a helper repeated in two parts of a merged tool file is kept once; a clashing name is made distinct,applied
 method,Host::Tools::ParticleVolumeReader,,word,engine/src/Host/Tools/Dump/GeometryChecks.cpp,,,invented,,added: wave 6b merge: a helper repeated in two parts of a merged tool file is kept once; a clashing name is made distinct,applied
+method,Host::Tools::PlayerSession,,activeRenderVolumes,engine/src/Host/Tools/Play/PlayerSession.h,,,invented,,"added: M016, M019, M020 (2026-11-30): the render parameters' volumes in the list (tools' logs)",applied
+method,Host::Tools::PlayerSession,,renderVolumes,engine/src/Host/Tools/Play/PlayerSession.h,,,invented,,"added: M016, M019, M020 (2026-11-30): the level's render-parameter volumes (tools' logs)",applied
 method,Host::Tools::PlayerSession,,prefetchEnable,engine/src/Host/Tools/Play/PlayerSessionPrefetch.cpp,,,invented,,"added: M033, the loader's prefetch of the later slots (0x613C00, docs/gameplay/flow/streaming.md 3.1)",applied
 method,Host::Tools::PlayerSession,,prefetchStart,engine/src/Host/Tools/Play/PlayerSessionPrefetch.cpp,,,invented,,"added: M033, the loader's prefetch of the later slots (0x613C00, docs/gameplay/flow/streaming.md 3.1)",applied
 method,Host::Tools::PlayerSession,,prefetchFinished,engine/src/Host/Tools/Play/PlayerSessionPrefetch.cpp,,,invented,,"added: M033, the loader's prefetch of the later slots (0x613C00, docs/gameplay/flow/streaming.md 3.1)",applied
@@ -1598,6 +1606,12 @@ method,LyN::Input,state,,engine/src/LyN/Input/Input.cpp,,,invented,renamed or fo
 method,LyN::Input,value,,engine/src/LyN/Input/Input.cpp,,,invented,renamed or folded by the rewrite,"removed: wave 5.8b readability rewrite: file-local constants, steps and renamed names",applied
 method,LyN::K3D::MaterialLayer::SelfIllum,,resolvedBlendState,engine/src/LyN/K3D/Material.h,,,invented,,"added: the SelfIllum layers' pass mask (0x4F5FA0) and the pass End final shading (0x4C90C0), docs/formats/render_order.md 1 step 7",applied
 method,LyN::K3D::MaterialLayer::SelfIllum,,passMask,engine/src/LyN/K3D/Material.h,,,invented,,"added: the SelfIllum layers' pass mask (0x4F5FA0) and the pass End final shading (0x4C90C0), docs/formats/render_order.md 1 step 7",applied
+method,LyN::K3D::RenderParamsManager,,volumeActiveSet,engine/src/LyN/K3D/RenderParamsManager.h,,,invented,,"added: M016, M019, M020 (2026-11-30): 0x747420 / 0x747380: a volume out of or back in the list",applied
+method,LyN::K3D::RenderParamsManager,,activeVolumeCount,engine/src/LyN/K3D/RenderParamsManager.h,,,invented,,"added: M016, M019, M020 (2026-11-30): the volumes in the list (tools' logs)",applied
+method,LyN::K3D::RenderParamsManager,,volumeCount,engine/src/LyN/K3D/RenderParamsManager.h,,,invented,,"added: M016, M019, M020 (2026-11-30): the level's volumes (tools' logs)",applied
+method,LyN::K3D::RenderParamsManager,,compositeKey,engine/src/LyN/K3D/RenderParamsManager.h,,,invented,,"added: M016, M019, M020 (2026-11-30): the key of a view's composite block in a fade",applied
+method,LyN::K3D::RenderParamsManager,,isComposite,engine/src/LyN/K3D/RenderParamsManager.h,,,invented,,"added: M016, M019, M020 (2026-11-30): a fade's block is a view's composite",applied
+method,LyN::K3D::RenderParamsManager,,compositeView,engine/src/LyN/K3D/RenderParamsManager.h,,,invented,,"added: M016, M019, M020 (2026-11-30): the view a composite key names",applied
 method,LyN::K3D::SectorItems,,insert,engine/src/LyN/K3D/SectorItems.cpp,,,invented,,"added: the sector item arrays (0x4A1CC0, 0x4A3310): the exe's collection order of equal sort keys, docs/formats/render_order.md 7 (1)",applied
 method,LyN::K3D::SectorItems,,erase,engine/src/LyN/K3D/SectorItems.cpp,,,invented,,"added: the sector item arrays (0x4A1CC0, 0x4A3310): the exe's collection order of equal sort keys, docs/formats/render_order.md 7 (1)",applied
 method,LyN::K3D::SectorItems,,place,engine/src/LyN/K3D/SectorItems.h,,,invented,,"added: the sector item arrays (0x4A1CC0, 0x4A3310): the exe's collection order of equal sort keys, docs/formats/render_order.md 7 (1)",applied
@@ -2816,6 +2830,8 @@ member,Host::Platform::Sdl::MouseDiag,frozen_,,engine/src/Host/Platform/Sdl/SdlI
 member,Host::Platform::Sdl::MouseDiag,n_,,engine/src/Host/Platform/Sdl/SdlInput.h,,,invented,renamed or folded by the rewrite,removed: wave 6a readability rewrite of the host: file-local names and members renamed,applied
 member,Host::Platform::Sdl::MouseDiag::SdlInput,,disagreeFrames_,engine/src/Host/Platform/Sdl/SdlInput.h,,,invented,second hit of the census (the reset in the source),"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 member,Host::Platform::Sdl::MouseDiag::SdlInput,,frozenFrames_,engine/src/Host/Platform/Sdl/SdlInput.h,,,invented,second hit of the census (the reset in the source),"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+member,Host::Render::Camera,,ndcScale,engine/src/Host/Render/Renderer.h,,,invented,plain-struct,"added: M016, M019, M020 (2026-11-30): the clip-space scale of a view that fills a rectangle of the target (0x48C9F0)",applied
+member,Host::Render::Camera,,ndcOffset,engine/src/Host/Render/Renderer.h,,,invented,plain-struct,"added: M016, M019, M020 (2026-11-30): the clip-space offset of a view that fills a rectangle of the target (0x48C9F0)",applied
 member,Host::Render::EncoderState,,bufferKnown_,engine/src/Host/Render/Metal/Device.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 member,Host::Render::EncoderState,,cullKnown_,engine/src/Host/Render/Metal/Device.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 member,Host::Render::EncoderState,,depthStencilKnown_,engine/src/Host/Render/Metal/Device.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
@@ -2839,6 +2855,8 @@ member,Host::Tools::HeadlessRun,,library_,engine/src/Host/Tools/Play/HeadlessRun
 member,Host::Tools::HeadlessRun,,player_,engine/src/Host/Tools/Play/HeadlessRun.h,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied
 member,Host::Tools::HeadlessRun,,soundWorld_,engine/src/Host/Tools/Play/HeadlessRun.h,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied
 member,Host::Tools::HeadlessRun,,sound_,engine/src/Host/Tools/Play/HeadlessRun.h,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied
+member,Host::Tools::HeadlessRun,,lastRenderVolumes,engine/src/Host/Tools/Play/HeadlessRun.h,,,invented,plain-struct,"added: M016, M019, M020 (2026-11-30): --render-params: the volumes in the list at the last frame",applied
+member,Host::Tools::HeadlessRun,,lastRenderVolumeTotal,engine/src/Host/Tools/Play/HeadlessRun.h,,,invented,plain-struct,added: M020 (2026-11-30): --render-params: the level's volumes at the last frame,applied
 member,Host::Tools::PlayerSession,,created_,engine/src/Host/Tools/Play/PlayerSession.h,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied
 member,LyN::AiNative::ReflectionFiles,,instance_,engine/src/LyN/AiNative/UniverseConfig.h,,,invented,,"added: wave 5.8a readability rewrite: a literal, a step or a type gets a name",applied
 member,LyN::BigFile::ChunkCache,,decodedBytes_,engine/src/LyN/BigFile/ChunkCache.h,,,invented,,"added: wave 5.8b readability rewrite: a literal, a step or a type gets a name",applied
@@ -2879,6 +2897,10 @@ member,LyN::K3D::Assets,lib_,,engine/src/LyN/K3D/Scene.h,,,invented,renamed or f
 member,LyN::K3D::GeometricRay,,boxMax_,engine/src/LyN/K3D/Visual/GeometricRay.h,,,invented,,"added: wave 5.3b readability rewrite: file-local constants, steps and renamed names of Visibility, Occluder, OccluderFile, OccluderSelect, OccluderNarrow, ShapeSpriteGen, SpritePack, MaterialAnimation, MaterialAnimationProjector",applied
 member,LyN::K3D::GeometricRay,,boxMin_,engine/src/LyN/K3D/Visual/GeometricRay.h,,,invented,,"added: wave 5.3c readability rewrite: file-local constants, steps and renamed names of Visual, Skin, VisualModifier, GeometricRay, View, CameraModifier, RenderParamsModifier, ParticleModifier, ParticleDefinitions, ParticleVolume, ParticleSystem, ParticleSimulation, ParticleGeometry",applied
 member,LyN::K3D::MatAnimProjector,,count_,engine/src/LyN/K3D/MaterialAnimation/MaterialAnimationProjector.h,,,invented,,"added: wave 5.3b readability rewrite: file-local constants, steps and renamed names of Visibility, Occluder, OccluderFile, OccluderSelect, OccluderNarrow, ShapeSpriteGen, SpritePack, MaterialAnimation, MaterialAnimationProjector",applied
+member,LyN::K3D::RenderParamsManager,,frameComposites_,engine/src/LyN/K3D/RenderParamsManager.h,,,invented,,"added: M016, M019, M020 (2026-11-30): the views' composites registered in the frame's list (0x6A68C0)",applied
+member,LyN::K3D::RenderParamsManager::View,,shared,engine/src/LyN/K3D/RenderParamsManager.h,,,invented,plain-struct,"added: M016, M019, M020 (2026-11-30): the composites in the frame's list when the view was updated",applied
+member,LyN::K3D::RenderParamsManager::Volume,,active,engine/src/LyN/K3D/RenderParamsManager.h,,,invented,plain-struct,"added: M016, M019, M020 (2026-11-30): the volume is in the list +0x4A84 (registered, not taken out by 0x6ABBB0)",applied
+member,LyN::K3D::SceneRenderParams,,objectApplied,engine/src/LyN/K3D/Scene.h,,,invented,plain-struct,"added: M016, M019, M020 (2026-11-30): a volume's object applies at load (0x602FE0 gates its registration)",applied
 member,LyN::K3D::SectorItems,,arrays_,engine/src/LyN/K3D/SectorItems.h,,,invented,,"added: the sector item arrays (0x4A1CC0, 0x4A3310): the exe's collection order of equal sort keys, docs/formats/render_order.md 7 (1)",applied
 member,LyN::K3D::SectorItems,,members_,engine/src/LyN/K3D/SectorItems.h,,,invented,,"added: the sector item arrays (0x4A1CC0, 0x4A3310): the exe's collection order of equal sort keys, docs/formats/render_order.md 7 (1)",applied
 member,LyN::K3D::SectorItems,,distances_,engine/src/LyN/K3D/SectorItems.h,,,invented,,"added: the sector item arrays (0x4A1CC0, 0x4A3310): the exe's collection order of equal sort keys, docs/formats/render_order.md 7 (1)",applied
@@ -2912,6 +2934,8 @@ member,LyN::Pilot::NavMesh,,agentHeight_,engine/src/LyN/Pilot/NavMesh.h,,,invent
 member,LyN::Pilot::NavMesh,,cellHeight_,engine/src/LyN/Pilot/NavMesh.h,,,invented,,"added: wave 5.7a readability rewrite: a literal, a step or a type gets a name",applied
 member,LyN::Pilot::NavMesh,,cellSize_,engine/src/LyN/Pilot/NavMesh.h,,,invented,,"added: wave 5.7a readability rewrite: a literal, a step or a type gets a name",applied
 member,LyN::Pilot::NavMesh,,min_,engine/src/LyN/Pilot/NavMesh.h,,,invented,,"added: wave 5.7a readability rewrite: a literal, a step or a type gets a name",applied
+member,LyN::RenderParams::Modifier,,volume_,engine/src/LyN/RenderParams/RenderParamsModifier.h,,,invented,,"added: M016, M019, M020 (2026-11-30): an object's block, not a world's (+0xC & 0x40 clear)",applied
+member,LyN::RenderParams::Modifier,,registered_,engine/src/LyN/RenderParams/RenderParamsModifier.h,,,invented,,"added: M016, M019, M020 (2026-11-30): +0x4C: a volume is in the list",applied
 member,LyN::Sound::ChainSource,,channels_,engine/src/LyN/Sound/SLib/Resources/ChainSource.h,,,invented,,"added: wave 5.5b readability rewrite: a literal, a step or a type gets a name",applied
 member,LyN::Sound::SnlModifier,,curr_,engine/src/LyN/Sound/SnlModifier.h,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied
 member,LyN::Sound::SnlModifier,,nextIdx_,engine/src/LyN/Sound/SnlModifier.h,,,invented,,"added: wave 5.5a readability rewrite: a literal, a step or a type gets a name",applied

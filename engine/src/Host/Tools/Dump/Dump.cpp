@@ -35,6 +35,8 @@
 // (Gear/Logging/LogSink.h, Module.h, LogFile.h), with the runs in a child process that ZD_LOG and ZD_LOG_FILE need.
 // zd_dump <Data dir> --check-view-pointer
 // A cursor on the game's viewport rows in letterboxed windows reads as that row through the IO pointer.
+// zd_dump <Data dir> --check-view-rect
+// A view's rectangle in a display's pixels (0x48CDA0) and the projection that puts it there (0x48C9F0); needs no game data.
 // zd_dump <Data dir> --check-lights
 // Parses every .lig in the game and prints totals.
 // zd_dump <Data dir> --check-worlds
@@ -953,6 +955,7 @@ int main(int argc, char** argv) {
     if (std::strcmp(argv[kOptionIndex], "--check-log-sinks") == 0) return Host::Tools::logSinksCheck(argv[0]);
     if (std::strcmp(argv[kOptionIndex], "--check-save-stream") == 0) return Host::Tools::saveStreamCheck();
     if (std::strcmp(argv[kOptionIndex], "--check-view-pointer") == 0) return Host::Tools::viewPointerCheck();
+    if (std::strcmp(argv[kOptionIndex], "--check-view-rect") == 0) return Host::Tools::viewRectCheck();
     if (std::strcmp(argv[kOptionIndex], "--check-render-sort") == 0 && argc > kOperandIndex)
         return Host::Tools::renderSortCheck(argv[kOperandIndex]);
     if (std::strcmp(argv[kOptionIndex], "--check-sector-items") == 0 && argc > kOperandIndex)

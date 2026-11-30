@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <memory>
 #include <vector>
@@ -55,8 +56,14 @@ public:
     static constexpr f32 kDefaultsFadeSeconds = 2.0f;
 
     // The composite's key in a Fade (no render-parameter file has it): the renderer takes the group's
-    // values from the volumes' shares (View::composite) for it
+    // values from the volumes' shares (View::shared) for it. View 0's composite block (+0x770) is this key, each later
+    // view's (+0x770 + view * 0x10C0) the next lower: every later view's list holds the composites of the views
+    // updated before it in the frame too (0x6A68C0 at the end of each view's update, the list cleared once a frame by
+    // 0x6A6920)
     static constexpr u32 kCompositeKey = 0xFFFFFFFEu;
+    static constexpr u32 compositeKey(u32 view) { return kCompositeKey - view; }
+    static constexpr bool isComposite(u32 key) { return key <= kCompositeKey && kCompositeKey - key < kViews; }
+    static constexpr u32 compositeView(u32 key) { return kCompositeKey - key; }
 
     // A settings block's header as the update reads it: +1 priority, +2 viewports, +0x10 groups,
     // +8 / +0xC the fade-in and fade-out (seconds). `key` is the render-parameter file the renderer
@@ -112,6 +119,11 @@ public:
         u8 viewports = kAllViewports;
         u32 groups = 0;
 
+        // Registered in the list (+0x4A84): its object is applied and its modifier was prepared (0x747380 sets the
+        // modifier's +0x4C once), and no apply-off callback has taken it out since (0x747420 -> 0x6ABBB0). Only a
+        // registered volume is weighed (0x6ACED0)
+        bool active = true;
+
         // the post-process object's effect mask (+0x518): the bloom and the grade count with theirs on
         u32 effects = 0;
         Gear::Mat4 worldToLocal;
@@ -131,6 +143,11 @@ public:
     struct View {
         std::array<Fade, kGroups> fades{};
         Composite composite;
+
+        // The composites in the frame's list when this view was updated: the views' before it (as they were left)
+        // and its own, `composite`. A group's fade whose block is a composite (isComposite) takes its shares and
+        // coverage from the entry of that composite's view
+        std::array<Composite, kViews> shared{};
         std::array<u8, kGroups> priority{};             // +0x1038: each group's highest priority
         std::array<const Block*, kGroups> source{};     // the block each group shows (null: none yet)
         f32 now = 0;           // the clock at the update (DAT_00D93A58)
@@ -144,8 +161,12 @@ public:
         f32 weight = 0;
     };
 
-    // 0x6A6920: the frame's sources forgotten (+0x4A7C = 0), before the prepare pass registers them again
-    void globalsClear() { globals_.clear(); }
+    // 0x6A6920: the frame's sources forgotten (+0x4A7C = 0), before the prepare pass registers them again. The views'
+    // composites registered into the same list (viewUpdate) go with them
+    void globalsClear() {
+        globals_.clear();
+        frameComposites_.clear();
+    }
 
     // 0x6A68C0: a block registered (+0x4A78), once a frame (one already in the list isn't added again)
     void globalAdd(const Block* block);
@@ -153,8 +174,16 @@ public:
     // 0x6ABC10: a block that goes; a group showing it shows the defaults' block from then on
     void blockForget(const Block* block);
 
-    // The level's volumes (the scene's, applied at load: deviations.md T165 (3)), in place of the last level's
+    // The level's volumes (the scene's), in place of the last level's. A volume is registered as the exe's would be at
+    // the start: its object applies and its block is applied (the first frame's preparation, 0x63B9C0 -> 0x747380:
+    // an unapplied object's modifiers aren't prepared, 0x602FE0); a script that applies or unapplies its object then
+    // switches it (volumeActiveSet)
     void setVolumes(const std::vector<SceneRenderParams>& renderParams);
+
+    // 0x747420 (the modifier's apply callback, vt+0x9C, with the apply off: 0x6ABBB0 takes the volume out of the
+    // list) and 0x747380 (its preparation, which registers it again once its object applies): the volume of object
+    // `objectKey` is weighed or not from the next update on
+    void volumeActiveSet(u32 objectKey, bool active);
 
     // 0x6A6940's choice for view `index` (0 the TV's) at `now`, with the view's camera at `camera`: the
     // volumes' composite built (0x6ACED0, 0x6AC490) and registered after the world blocks; per group the
@@ -163,6 +192,13 @@ public:
     // they show it already (a tie: the last one, its fade started again each update)
     void viewUpdate(u32 index, f32 now, Gear::Vec3 camera);
     const View& view(u32 index) const { return views_[index]; }
+
+    // How many volumes are in the list and how many of the level's there are (tools' logs)
+    size_t activeVolumeCount() const {
+        return size_t(
+            std::count_if(volumes_.begin(), volumes_.end(), [](const Volume& volume) { return volume.active; }));
+    }
+    size_t volumeCount() const { return volumes_.size(); }
 
     // The blocks registered this frame, in order (tools' logs)
     const std::vector<const Block*>& globals() const { return globals_; }
@@ -187,6 +223,9 @@ private:
     // priority to 0)
     Block defaults_{0, 0, kAllViewports, kAllGroups, kDefaultsFadeSeconds, kDefaultsFadeSeconds};
     std::vector<const Block*> globals_;
+
+    // The composites of the views updated this frame, in the order they were registered (0x6A68C0 adds a block once)
+    std::vector<const Block*> frameComposites_;
     std::vector<Volume> volumes_;
 
     // Each view's composite block (+0x770 + view * 0x10C0), which the view's list holds by address

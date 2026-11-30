@@ -29,13 +29,19 @@ public:
 
     // The block of file `fileKey` in world `worldKey`, its header's flags (bit 0: applied at load,
     // 0x63EBC0; 0x10000: a copy of the settings kept, which the reinit restores), registering with
-    // `manager`
+    // `manager`. With `volume` it is an object's block (the modifier's flag 0x40 clear, 0x747380): `worldKey` is its
+    // object's key, and the manager keeps its box and weighs it (the volumes' list, +0x4A84)
     Modifier(u32 fileKey, u32 worldKey, u32 headerFlags, const LyN::World::RenderSettings& settings,
-             LyN::K3D::RenderParamsManager* manager);
+             LyN::K3D::RenderParamsManager* manager, bool volume = false);
     ~Modifier() override;
 
-    // vt+0x3C (0x747380): a world's block joins the frame's sources (+0x4A78) while applied
+    // vt+0x3C (0x747380): a world's block joins the frame's sources (+0x4A78) while applied; a volume registers
+    // itself in the volumes' list the first time it's prepared (+0x4C), and again after an apply-off took it out
     void prepare() override;
+
+    // vt+0x9C (0x747420): a volume whose object stops applying is taken out of the list (0x6ABBB0) and clears its
+    // registered flag (+0x4C); the apply-on callback does nothing, the next preparation registers it again
+    void applyChanged(bool applies, bool flag) override;
 
     // vt+0x80 (0x7AA910): params 0x67 and 0x68 the fade-in and fade-out (+8, +0xC), 0x6E..0x71 the
     // precomputed light's group factors (+0xB0..+0xBC), 0x72 the environment intensity (+0xC0).
@@ -64,6 +70,8 @@ private:
     LyN::K3D::RenderParamsManager::Block block_;
     f32 fileFadeIn_ = 0, fileFadeOut_ = 0;  // +0x30's copy (flag 0x10000)
     LyN::K3D::RenderParamsManager* manager_ = nullptr;
+    bool volume_ = false;      // an object's block, not a world's (+0xC & 0x40 clear)
+    bool registered_ = false;  // +0x4C: a volume is in the list
 };
 
 }  // namespace LyN::RenderParams

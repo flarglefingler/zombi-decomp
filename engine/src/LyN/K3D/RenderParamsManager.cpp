@@ -44,6 +44,7 @@ void RenderParamsManager::globalAdd(const Block* block) {
 void RenderParamsManager::blockForget(const Block* block) {
     // 0x6ABC10: out of the list; each view's group entry that shows it shows the defaults
     std::erase(globals_, block);
+    std::erase(frameComposites_, block);
     for (View& view : views_) {
         for (u32 group = 0; group < kGroups; ++group) {
             if (view.source[group] == block) {
@@ -55,14 +56,18 @@ void RenderParamsManager::blockForget(const Block* block) {
 }
 
 void RenderParamsManager::setVolumes(const std::vector<SceneRenderParams>& renderParams) {
-    // The volumes the level applies at load (0x63EBC0): the objects' blocks with boxes. [I] A script can't
-    // switch one (deviations.md T165 (3))
+    // The objects' blocks with boxes. A volume is in the list from the first frame's preparation (0x63B9C0 ->
+    // 0x63D8B0 -> 0x747380) when its block is applied (the header's bit 0, 0x63EBC0, the modifier's flag 2 that
+    // 0x63D8B0 tests) and its object applies (control 0x400, which 0x602FE0 tests): the 11 of the data's 338 that
+    // aren't never register, and nothing names them to apply them. [I] It's taken as registered at load, where the
+    // exe's registers at the preparation of its object's first active frame (its sectors active)
     volumes_.clear();
     for (u32 i = 0; i < renderParams.size(); ++i) {
         const SceneRenderParams& sceneParams = renderParams[i];
-        if (!sceneParams.params.hasBox || !sceneParams.params.applied) continue;
+        if (!sceneParams.params.hasBox) continue;
 
         Volume& volume = volumes_.emplace_back();
+        volume.active = sceneParams.params.applied && sceneParams.objectApplied;
         volume.index = i;
         volume.key = sceneParams.objectKey;
         volume.priority = sceneParams.params.settings.priority;
@@ -74,6 +79,12 @@ void RenderParamsManager::setVolumes(const std::vector<SceneRenderParams>& rende
         std::copy(sceneParams.params.boxNear, sceneParams.params.boxNear + 3, volume.nearBox);
         std::copy(sceneParams.params.boxFar, sceneParams.params.boxFar + 3, volume.farBox);
     }
+}
+
+void RenderParamsManager::volumeActiveSet(u32 objectKey, bool active) {
+    // 0x747420 / 0x747380 (the list's entries are the volume's modifier, here its object)
+    for (Volume& volume : volumes_)
+        if (volume.key == objectKey) volume.active = active;
 }
 
 f32 RenderParamsManager::boxWeight(const Gear::Mat4& worldToLocal, const f32 nearBox[3], const f32 farBox[3],
@@ -150,7 +161,7 @@ void RenderParamsManager::buildComposite(u32 index, Gear::Vec3 camera) {
     std::vector<f32> weights(volumes_.size());
     for (size_t i = 0; i < volumes_.size(); ++i) {
         const Volume& volume = volumes_[i];
-        weights[i] = boxWeight(volume.worldToLocal, volume.nearBox, volume.farBox, camera);
+        weights[i] = volume.active ? boxWeight(volume.worldToLocal, volume.nearBox, volume.farBox, camera) : 0.0f;
     }
 
     std::vector<Stacked> stacked;
@@ -204,20 +215,32 @@ void RenderParamsManager::viewUpdate(u32 index, f32 now, Gear::Vec3 camera) {
     View& view = views_[index];
     const u32 viewBit = 1u << index;
 
-    // The output the view showed at the last update, which a switch now copies (0x6A7C50): the composite as it was
-    const Composite before = view.composite;
+    // The output the view showed at the last update, which a switch now copies (0x6A7C50): the composites as they were
+    const std::array<Composite, kViews> before = view.shared;
     const f32 beforeNow = view.now;
 
-    // The composite, registered after the world blocks (0x6A68C0) like any block
+    // The composite, registered after the world blocks and the composites of the views updated before this one
+    // (0x6A68C0, once a block): the list is shared by the frame's views, so a block of an earlier view's composite
+    // whose viewports byte has this view's bit competes in it too
     buildComposite(index, camera);
     Block& compositeBlock = compositeBlocks_[index];
-    compositeBlock.key = kCompositeKey;
+    compositeBlock.key = compositeKey(index);
     compositeBlock.priority = view.composite.priority;
     compositeBlock.viewports = u8(view.composite.viewports);
     compositeBlock.groups = view.composite.groups;
     compositeBlock.fadeIn = compositeBlock.fadeOut = 0;  // (the reset's: 0x48A7A0)
+    if (std::find(frameComposites_.begin(), frameComposites_.end(), &compositeBlock) == frameComposites_.end())
+        frameComposites_.push_back(&compositeBlock);
+
     std::vector<const Block*> blocks = globals_;
-    blocks.push_back(&compositeBlock);
+    blocks.insert(blocks.end(), frameComposites_.begin(), frameComposites_.end());
+
+    // The composites those blocks stand for, as they are now
+    view.shared = {};
+    for (const Block* block : frameComposites_) {
+        const u32 owner = compositeView(block->key);
+        view.shared[owner] = owner == index ? view.composite : views_[owner].composite;
+    }
 
     // The highest priority of each group among the blocks this view sees
     std::array<u8, kGroups> best{};
@@ -254,15 +277,16 @@ void RenderParamsManager::viewUpdate(u32 index, f32 now, Gear::Vec3 camera) {
             // 0x6A7C50: what the group showed at the last update is what the new blend starts from: the block it
             // was going to, in as far as its own blend had got, over the origin that one started from
             if (view.source[group]) {
-                const bool wasComposite = fade.to == kCompositeKey;
-                const f32 shown = blendFactor(beforeNow, fade, wasComposite ? before.strength[group] : 1.0f);
+                const bool wasComposite = isComposite(fade.to);
+                const Composite* wasShown = wasComposite ? &before[compositeView(fade.to)] : nullptr;
+                const f32 shown = blendFactor(beforeNow, fade, wasShown ? wasShown->strength[group] : 1.0f);
                 if (shown <= 0.0f) {
                     // (nothing of the block yet: the origin stays)
                 } else {
                     auto origin = std::make_shared<Origin>();
                     origin->key = fade.to;
-                    if (wasComposite) {
-                        for (const Share& share : before.shares) {
+                    if (wasShown) {
+                        for (const Share& share : wasShown->shares) {
                             if (share.group == group) origin->shares.push_back(share);
                         }
                     }

@@ -255,7 +255,9 @@ void Renderer::Impl::setViewSettings(const LyN::K3D::Scene& scene, LyN::K3D::Ass
     for (size_t i = 0; i < scene.renderParams.size(); ++i) {
         const LyN::K3D::SceneRenderParams& volumeBlock = scene.renderParams[i];
         if (!volumeBlock.params.hasBox) continue;
-        if (!volumeBlock.params.applied) {
+        // (a volume is registered when its block is applied and its object applies, the manager's rule:
+        // K3D/RenderParamsManager.h, setVolumes)
+        if (!volumeBlock.params.applied || !volumeBlock.objectApplied) {
             scripted++;
             continue;
         }
@@ -750,7 +752,7 @@ void Renderer::Impl::compositeGroup(u32 group, const std::vector<Weighted>& volu
 // have the group), the volumes' composite built from the shares it had (0x6AC490), or the defaults
 ViewSettings Renderer::Impl::blockSettings(u32 key, const std::vector<LyN::K3D::RenderParamsManager::Share>& shares,
                                            u32 group, const ViewSettings& base, const ViewSettings& neutral) {
-    if (key == LyN::K3D::RenderParamsManager::kCompositeKey) {
+    if (LyN::K3D::RenderParamsManager::isComposite(key)) {
         const int groupIndex = std::countr_zero(group);
         std::vector<Weighted> volumes;
         for (const LyN::K3D::RenderParamsManager::Share& share : shares) {
@@ -800,12 +802,14 @@ ViewSettings Renderer::Impl::originSettings(const LyN::K3D::RenderParamsManager:
 void Renderer::Impl::settingsFromFades(ViewSettings& settings, f32* coverage, int* winnerPriority) {
     const ViewSettings base;  // the engine's defaults (mgr+0x4A70), priority 0, every group
     const ViewSettings neutral = neutralSettings();
-    const LyN::K3D::RenderParamsManager::Composite& composite = renderParams.composite;
-
     for (u32 group : kResolvedGroups) {
         const int groupIndex = std::countr_zero(group);
         const LyN::K3D::RenderParamsManager::Fade& fade = renderParams.fades[groupIndex];
-        const bool showsComposite = fade.to == LyN::K3D::RenderParamsManager::kCompositeKey;
+        const bool showsComposite = LyN::K3D::RenderParamsManager::isComposite(fade.to);
+
+        // The composite the group shows: this view's, or an earlier view's of the frame's shared list
+        const LyN::K3D::RenderParamsManager::Composite& composite =
+            renderParams.shared[showsComposite ? LyN::K3D::RenderParamsManager::compositeView(fade.to) : 0];
         const f32 toStrength = showsComposite ? composite.strength[groupIndex] : 1.0f;  // +0x24 + g * 4
         const ViewSettings from = originSettings(fade.origin.get(), group, base, neutral);
         const ViewSettings to = blockSettings(fade.to, composite.shares, group, base, neutral);

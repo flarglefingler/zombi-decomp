@@ -100,6 +100,9 @@ struct HeadlessRun : HeadlessOptions {
     std::string lastInteract = "|";  // --interact: the prompt and behaviours last seen
     size_t lastKeyedProbes = size_t(-1), lastKeyedWaiting = size_t(-1);  // --sound-keyed: the counts last printed
     LyN::K3D::RenderParamsManager::View lastRenderParams;  // --render-params: the view last printed
+    size_t lastRenderVolumes =
+        size_t(-1);  // --render-params: the volumes in the list at the last frame (none before the first)
+    size_t lastRenderVolumeTotal = 0;  // --render-params: the level's volumes at the last frame
     std::vector<std::string> lastFields;  // --fields
     std::vector<OBJ*> bindsSaid;
     void fieldsCheck(u32 f);

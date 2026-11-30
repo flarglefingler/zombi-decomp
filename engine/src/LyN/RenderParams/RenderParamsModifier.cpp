@@ -1,5 +1,8 @@
 #include "RenderParams/RenderParamsModifier.h"
 
+#include "Objects/GameObject.h"
+#include "World/Objects.h"
+
 // The RDP modifier (class 0x28): see RenderParamsModifier.h.
 //   Modifier::Modifier / ~Modifier   register the block with K3D's render parameters, forget it
 //   Modifier::prepare                a world's applied block joins the frame's sources (0x747380)
@@ -107,9 +110,9 @@ constexpr u32 kEffectVignette = 0x4000;           // bit 14
 }  // namespace
 
 Modifier::Modifier(u32 fileKey, u32 worldKey, u32 headerFlags, const LyN::World::RenderSettings& settings,
-                   LyN::K3D::RenderParamsManager* manager)
+                   LyN::K3D::RenderParamsManager* manager, bool volume)
     : LyN::Objects::Modifier(kType, fileKey, worldKey), headerFlags_(headerFlags), settings_(settings),
-      fileSettings_(settings), manager_(manager) {
+      fileSettings_(settings), manager_(manager), volume_(volume) {
     block_.key = fileKey;
     block_.settings = &settings_;
     block_.priority = settings.priority;
@@ -125,9 +128,28 @@ Modifier::~Modifier() {
 }
 
 void Modifier::prepare() {
-    // 0x747380: a world's block (flag 0x40) goes in the global list each frame; [I] an object's
-    // (the volumes' list +0x4A84, once) isn't made here. 0x6A2270 calls it for the applied ones
-    if (manager_ && applied()) manager_->globalAdd(&block_);
+    // 0x747380: a world's block (flag 0x40) goes in the global list each frame (0x6A2270 calls it for the applied
+    // ones); an object's (flag 0x40 clear) goes in the volumes' list +0x4A84 once, +0x4C set, when the object pass
+    // prepares it (0x63D8B0: its object applies and is active, the modifier's flags 0x2002)
+    if (!manager_ || !applied()) return;
+
+    if (!volume_) {
+        manager_->globalAdd(&block_);
+        return;
+    }
+
+    // 0x63B9C0 prepares only an object the pass would apply (0x602FE0), which the world's modifiers don't need
+    if (registered_ || !owner() || !owner()->world().objectActive(*owner())) return;
+    manager_->volumeActiveSet(objectKey(), true);
+    registered_ = true;
+}
+
+void Modifier::applyChanged(bool applies, bool) {
+    // 0x747420: not for a world's block (+0xC & 0x40), and only with the apply off
+    if (!manager_ || !volume_ || applies) return;
+
+    manager_->volumeActiveSet(objectKey(), false);
+    registered_ = false;
 }
 
 void Modifier::setf(u64 key, f32 value) {

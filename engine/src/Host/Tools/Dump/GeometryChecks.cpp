@@ -35,6 +35,7 @@
 //   renderSortCheck      --check-render-sort: the view's draw-list sort against the exe's order
 //   sectorItemsCheck     --check-sector-items: a sector's item array against the exe's order
 //   viewPointerCheck     --check-view-pointer: the viewport and the IO pointer agree in boxed windows
+//   viewRectCheck        --check-view-rect: a view's rectangle in the display's pixels (0x48CDA0) and its place in clip space
 //   particleFollowCheck  --check-particle-follow: a moved emitter carries its live particles (flag 0x1000)
 //   particleSpawnCheck   --check-particle-spawn: the spawn's flags, speed type 0xF, orientation 0x10, a mesh's angles
 //   particleVolumeCheck  --check-particle-volume: a particle item's box and volume object against the exe's
@@ -982,6 +983,77 @@ int viewPointerCheck() {
 
     std::printf("view pointer: %d of %zu window sizes beyond what the exe's roundings allow\n", bad,
                 sizeof(sizes) / sizeof(sizes[0]));
+    return bad == 0 ? 0 : 1;
+}
+
+// ---- --check-view-rect ----
+
+namespace {
+
+constexpr f32 kViewRectFocal = 1.05f;  // a field of view the projection is built at
+constexpr f32 kViewRectNear = 0.1f;
+constexpr f32 kViewRectFar = 100.0f;
+constexpr f32 kViewRectEdgeTolerance = 5e-4f;  // pixels: the corner's float error
+
+}  // namespace
+
+int viewRectCheck() {
+    // 0x48CDA0 and 0x48C9F0: a view's rectangle (CAM_ViewRectSet's fractions) in a display's pixels, and the projection
+    // that puts the view into it. The standalone projection's clip-space corners (+-1) must land on the rectangle's
+    // edges, in pixels of the display, through the scale and the offset: that is what draws the minimap's picture in
+    // picture at the display's own pixel scale
+    struct Size {
+        u32 width, height;
+    };
+
+    const Size sizes[] = {{1280, 720}, {1281, 721}, {1920, 1080}, {1000, 562}, {2560, 1440}, {854, 480}};
+    const f32 rectangles[][4] = {{0.68f, 0.68f, 0.28f, 0.28f}, {0, 0, 1, 1},
+                                 {0.5f, 0, 0.5f, 1},           {0.35f, 0, 0.3f, 0.15f},
+                                 {0.87f, 0.8f, 0.13f, 0.2f},   {0.7f, 0.7f, 0.5f, 0.5f}};
+    int bad = 0;
+    int cases = 0;
+
+    for (const Size& size : sizes) {
+        for (const f32* fractions : rectangles) {
+            const LyN::Camera::ViewRect rect = LyN::Camera::viewRect(fractions, size.width, size.height);
+            const LyN::Camera::ViewProjection projection = LyN::Camera::viewProjection(rect, size.width, size.height);
+
+            // The standalone projection over the rectangle's own aspect, and the exe's through the display
+            const Gear::Mat4 standalone =
+                Gear::Mat4::perspective(kViewRectFocal, projection.aspect, kViewRectNear, kViewRectFar);
+            f32 worst = 0;
+            for (f32 cornerX : {-1.0f, 1.0f}) {
+                for (f32 cornerY : {-1.0f, 1.0f}) {
+                    const f32 clipX = cornerX * projection.scale[0] + projection.offset[0];
+                    const f32 clipY = cornerY * projection.scale[1] + projection.offset[1];
+                    const f32 pixelX = (clipX + 1.0f) * 0.5f * f32(size.width);
+                    const f32 pixelY = (1.0f - clipY) * 0.5f * f32(size.height);
+                    const f32 wantX = f32(rect.x) + (cornerX > 0 ? f32(rect.width) : 0.0f);
+                    const f32 wantY = f32(rect.y) + (cornerY < 0 ? f32(rect.height) : 0.0f);
+                    worst = std::max(worst, std::max(std::fabs(pixelX - wantX), std::fabs(pixelY - wantY)));
+                }
+            }
+
+            // The finding of M019: the exe's `_11` is cot(f / 2) x H / Wd and its `_22` cot(f / 2) x H / Hd
+            const f32 cotangent = 1.0f / std::tan(kViewRectFocal * 0.5f);
+            const f32 wantFirst = cotangent * f32(rect.height) / f32(size.width);
+            const f32 wantSecond = cotangent * f32(rect.height) / f32(size.height);
+            const f32 first = standalone.at(0, 0) * projection.scale[0];
+            const f32 second = standalone.at(1, 1) * projection.scale[1];
+            const bool scales = std::fabs(first - wantFirst) < 1e-5f && std::fabs(second - wantSecond) < 1e-5f;
+
+            std::printf(
+                "view rect %ux%u (%.2f, %.2f, %.2f, %.2f): %d,%d %dx%d, aspect %.4f, _11 %.5f _22 %.5f, corners "
+                "within %.4f px%s\n",
+                size.width, size.height, fractions[0], fractions[1], fractions[2], fractions[3], rect.x, rect.y,
+                rect.width, rect.height, projection.aspect, first, second, worst,
+                scales ? "" : " (the scales are not the exe's)");
+            if (worst > kViewRectEdgeTolerance || !scales) bad++;
+            cases++;
+        }
+    }
+
+    std::printf("view rect: %d of %d cases off the rectangle or the exe's scales\n", bad, cases);
     return bad == 0 ? 0 : 1;
 }
 

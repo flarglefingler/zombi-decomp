@@ -9,6 +9,7 @@
 //   renderSortCheck      --check-render-sort (the view's draw-list sort)
 //   sectorItemsCheck     --check-sector-items (a sector's item array)
 //   viewPointerCheck     --check-view-pointer (the viewport against the IO pointer)
+//   viewRectCheck        --check-view-rect (a view's rectangle and clip-space place, 0x48CDA0 / 0x48C9F0)
 //   particleFollowCheck  --check-particle-follow (a moved emitter carries its particles)
 //   particleSpawnCheck   --check-particle-spawn (the spawn's flags, speed types and angles)
 //   particleVolumeCheck  --check-particle-volume (a particle item's box and volume object)
@@ -45,6 +46,7 @@ int sectorItemsCheck(const char* path);
 // pointer (io::pointerInWindow, 0x45EB30), which is what the menus' hit tests and the STR cursor take,
 // to within the pixel their two roundings can differ by (docs/formats/postprocess.md, The game's viewport)
 int viewPointerCheck();
+int viewRectCheck();
 
 // zd_dump --check-particle-follow: a particle emitter that is moved and turned carries its live particles
 // by its translation only when the definition's follow flag (0x1000) is set, and without turning their velocity

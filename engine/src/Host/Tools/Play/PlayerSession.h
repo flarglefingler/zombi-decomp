@@ -361,6 +361,10 @@ public:
     // each parameter group's block and cross-fade, for the renderer (render::Renderer::setRenderParams)
     const LyN::K3D::RenderParamsManager::View& renderParams() const { return renderParams_.view(0); }
 
+    // The render parameters' volumes in the list (the objects' blocks, K3D/RenderParamsManager.h) and the level's in all
+    size_t activeRenderVolumes() const { return renderParams_.activeVolumeCount(); }
+    size_t renderVolumes() const { return renderParams_.volumeCount(); }
+
     // A later display entry's (views 1 to 3, updated each frame for the views that make one: without
     // the CAM view's flag 0x80)
     const LyN::K3D::RenderParamsManager::View& renderParams(u32 index) const { return renderParams_.view(index); }

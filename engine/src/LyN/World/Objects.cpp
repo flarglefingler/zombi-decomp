@@ -457,14 +457,15 @@ std::unique_ptr<LyN::Objects::GameObject> Objects::read(u32 key, bool inWorld) {
                 break;
             case LyN::RenderParams::Modifier::kType:
                 // A render-parameter volume (0x7ABCA0): its block, which events set parameters of
-                // (0x83C3F0); not one of the frame's global sources (the volumes' list, 0x747380)
+                // (0x83C3F0); not one of the frame's global sources but the volumes' list's (0x747380), which the
+                // manager keeps from the scene's: its object's apply switches it (0x747420)
                 try {
                     auto bytes = library_.read(ref.key);
                     if (!bytes) throw Gear::LoadError("not in the archives");
                     const LyN::Resource::Resource resource(std::move(*bytes));
                     object->modifierAdd(std::make_unique<LyN::RenderParams::Modifier>(
                         ref.key, key, LyN::Objects::readModifierHeader(resource).flags,
-                        LyN::World::parseRenderParams(resource).settings, nullptr));
+                        LyN::World::parseRenderParams(resource).settings, renderParams_, true));
                 } catch (const std::exception& failure) {
                     logFailure(failure);
                     object->modifierAdd(std::make_unique<LyN::Objects::Modifier>(ref.role, ref.key, key));
