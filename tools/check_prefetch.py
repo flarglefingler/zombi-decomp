@@ -57,28 +57,35 @@ def room(folder, prefetch, idle_frames):
 
 def first_visit(folder):
     quiet = {}
+    rooms = set()
     for name, prefetch, frames in (("off", False, 3000), ("idle", True, 3000), ("cut", True, 15)):
         out, err = room(folder / name, prefetch, frames)
-        assert re.search(r"loading M06_PalaceSASStoPalace\.wog loaded", out), f"{name}: the room did not load"
-        worker = re.search(r"M06_PalaceSASStoPalace\.wog: worker scene\+collision ([\d.]+) ms", err)
+        # the state the back door streamed in is the last one the loading manager took as loaded
+        loaded = re.findall(r"loading (\S+) loaded", out)
+        assert loaded, f"{name}: the room did not load"
+        room_state = loaded[-1]
+        workers = re.findall(r"(\S+): worker scene\+collision ([\d.]+) ms", err)
+        worker = next((w for w in workers if w[0] == room_state), None)
         assert worker, f"{name}: no worker line"
         units = re.findall(r"prefetch (group|load|init) (\S+)", err)
-        request = re.search(r"prefetch request for M06_PalaceSASStoPalace\.wog: (\d+) worlds held, (\d+) groups cached, "
-                            r"(\d+) carried", err)
-        quiet[name] = (float(worker.group(1)), units, request)
+        requests = re.findall(r"prefetch request for (\S+): (\d+) worlds held, (\d+) groups cached, (\d+) carried", err)
+        request = next((r for r in requests if r[0] == room_state), None)
+        quiet[name] = (float(worker[1]), units, request)
+        rooms.add(room_state)
 
+    assert len(rooms) == 1, f"the three runs streamed in different states: {rooms}"
     off_ms, off_units, off_request = quiet["off"]
     assert not off_units and off_request is None, "ZD_PREFETCH=0 must not prefetch"
 
     idle_ms, idle_units, idle_request = quiet["idle"]
     room_units = [u for u in idle_units if u[1].startswith(ROOM)]
     assert len([u for u in room_units if u[0] == "init"]) == SUBWAY_WORLDS, idle_units
-    assert idle_request and int(idle_request.group(1)) == SUBWAY_WORLDS and int(idle_request.group(3)) == 0, \
+    assert idle_request and int(idle_request[1]) == SUBWAY_WORLDS and int(idle_request[3]) == 0, \
         "the whole walk should be held when the request comes"
 
     cut_ms, cut_units, cut_request = quiet["cut"]
     assert cut_request, "the cut run's request line is missing"
-    held, _, carried = int(cut_request.group(1)), int(cut_request.group(2)), int(cut_request.group(3))
+    held, carried = int(cut_request[1]), int(cut_request[3])
     assert held < SUBWAY_WORLDS and carried == 1, (held, carried)
 
     print(f"ok  first visit: the Palace's storage room loads with the prefetch off, after the whole walk "
