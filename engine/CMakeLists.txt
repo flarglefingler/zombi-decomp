@@ -661,7 +661,7 @@ add_dependencies(zd_play rabbids)
 
 # The dev-only command-line tools for checking the engine against the Python tools: built next to
 # the build directory's ffmpeg/lib, never part of ZOMBI.app.
-add_executable(zd_dump src/Host/Tools/Dump/Dump.cpp src/Host/Tools/Dump/GeometryChecks.cpp src/Host/Tools/Dump/WorldChecks.cpp src/Host/Tools/Dump/PrefetchCheck.cpp src/Host/Tools/Dump/ParticleCensus.cpp src/Host/Tools/Dump/LogFormatCheck.cpp src/Host/Tools/Dump/AssertCheck.cpp src/Host/Tools/Dump/ExeOptionsCheck.cpp src/Host/Tools/Dump/DisplayStartCheck.cpp src/Host/Tools/Dump/FunctionsMappingCheck.cpp src/Host/Tools/Dump/LogSinksCheck.cpp src/Host/Tools/Dump/ThreadCheck.cpp src/Host/App/StartupError.cpp)
+add_executable(zd_dump src/Host/Tools/Dump/Dump.cpp src/Host/Tools/Dump/GeometryChecks.cpp src/Host/Tools/Dump/WorldChecks.cpp src/Host/Tools/Dump/PrefetchCheck.cpp src/Host/Tools/Dump/ParticleCensus.cpp src/Host/Tools/Dump/LogFormatCheck.cpp src/Host/Tools/Dump/AssertCheck.cpp src/Host/Tools/Dump/ExeOptionsCheck.cpp src/Host/Tools/Dump/DisplayStartCheck.cpp src/Host/Tools/Dump/FunctionsMappingCheck.cpp src/Host/Tools/Dump/LogSinksCheck.cpp src/Host/Tools/Dump/ThreadCheck.cpp src/Host/Tools/Dump/LightSetfCheck.cpp src/Host/App/StartupError.cpp)
 target_link_libraries(zd_dump PRIVATE zd_engine zd_reflx zd_exe_options)
 add_executable(zd_scene src/Host/Tools/Scene.cpp)
 target_link_libraries(zd_scene PRIVATE zd_engine)

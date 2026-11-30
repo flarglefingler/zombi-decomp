@@ -670,6 +670,10 @@ struct Renderer::Impl {
     // list's state 0: ALWAYS, no writes, 0x4BCD00, 0x5A6200)
     id<MTLDepthStencilState> gbufferStencilNoDepth;
 
+    // The fog quad (0x4C3550, depth-stencil state mode 10 of variant 0, 0x518F50): no depth test or write, the stencil
+    // tested EQUAL to the G-buffer's mark (bit 0) and kept
+    id<MTLDepthStencilState> fogStencil;
+
     // The "Z Color buffer" pass (0x4CA3C0, step 5 of render_order.md): each G-buffer pipeline's twin that writes no
     // colour (makePipeline's depthPassTwin), by the pipeline it twins
     std::unordered_map<const void*, id<MTLRenderPipelineState>> depthPassPipelines;

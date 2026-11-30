@@ -843,6 +843,7 @@ function,Host::Tools,,checkVolume,engine/src/Host/Tools/Dump/GeometryChecks.cpp,
 function,Host::Tools,,shadowPoolCheck,engine/src/Host/Tools/Dump/GeometryChecks.cpp,,,invented,,"added: the spot shadow maps' pool (0x4A0500, 0x4A0680, 0x49CC90, 0x49D5C0), M016, docs/formats/lighting.md (Spot shadow maps)",applied
 function,Host::Tools,,sectorItemsCheck,engine/src/Host/Tools/Dump/GeometryChecks.h,,,invented,,"added: the sector item arrays (0x4A1CC0, 0x4A3310): the exe's collection order of equal sort keys, docs/formats/render_order.md 7 (1)",applied
 function,Host::Tools,,viewRectCheck,engine/src/Host/Tools/Dump/GeometryChecks.h,,,invented,,"added: M016, M019, M020 (2026-11-30): zd_dump --check-view-rect",applied
+function,Host::Tools,,lightSetfCheck,engine/src/Host/Tools/Dump/LightSetfCheck.h,,,invented,,"added: M020, the light MDF_Setf / MDF_Getf keys and their clamps (zd_dump --check-lights)",applied
 function,Host::Tools,,shown,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
 function,Host::Tools,,expect,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
 function,Host::Tools,,expectTrue,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied

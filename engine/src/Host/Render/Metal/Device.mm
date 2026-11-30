@@ -445,9 +445,11 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
         attachment.sourceRGBBlendFactor = MTLBlendFactorOneMinusSourceAlpha;
         attachment.destinationRGBBlendFactor = MTLBlendFactorSourceAlpha;
         attachment.writeMask = MTLColorWriteMaskRed | MTLColorWriteMaskGreen | MTLColorWriteMaskBlue;
+        descriptor.stencilAttachmentPixelFormat = kStencilFormat;  // the fog quad tests the G-buffer's mark
         NSError* error = nil;
         fogPass = [device newRenderPipelineStateWithDescriptor:descriptor error:&error];
-        if (fogPass) {  // Smog Final: the same blend (state 42)
+        if (fogPass) {  // Smog Final: the same blend (state 42), without the stencil
+            descriptor.stencilAttachmentPixelFormat = MTLPixelFormatInvalid;
             descriptor.fragmentFunction = fn("rabbids/smog", "ps_2D");
             smogFinalPass = [device newRenderPipelineStateWithDescriptor:descriptor error:&error];
         }
@@ -784,6 +786,26 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
         gbufferDescriptor.depthCompareFunction = MTLCompareFunctionAlways;
         gbufferDescriptor.depthWriteEnabled = NO;
         gbufferStencilNoDepth = [device newDepthStencilStateWithDescriptor:gbufferDescriptor];
+
+        // The fog quad (0x4C3550) draws with the state of mode 10 (0x518F50): stencil EQUAL to reference 3 under the read
+        // mask 3, nothing written (its ZERO on pass has the write mask `+0x6C7C` bit 3 gives, 0x5A2D00, which nothing
+        // sets), depth ALWAYS. Bit 1 is the mark `0x5192A0` (state 8, 0x5190E0: REPLACE with 2 under write mask 2, depth
+        // ALWAYS) puts on every pixel of the quad just before, so the test is the G-buffer's bit 0: the pixels a
+        // G-buffer draw marked (reference 0x01, or 0x81 for the texture projectors' draws), not the sky, not a screen
+        // the Z pass drew with no colour (M015: OT-0130)
+        MTLDepthStencilDescriptor* fogDescriptor = [MTLDepthStencilDescriptor new];
+        fogDescriptor.depthCompareFunction = MTLCompareFunctionAlways;
+        fogDescriptor.depthWriteEnabled = NO;
+        MTLStencilDescriptor* fogStencilTest = [MTLStencilDescriptor new];
+        fogStencilTest.stencilCompareFunction = MTLCompareFunctionEqual;
+        fogStencilTest.stencilFailureOperation = MTLStencilOperationKeep;
+        fogStencilTest.depthFailureOperation = MTLStencilOperationKeep;
+        fogStencilTest.depthStencilPassOperation = MTLStencilOperationKeep;
+        fogStencilTest.readMask = kStencilGBufferBit;
+        fogStencilTest.writeMask = 0;
+        fogDescriptor.frontFaceStencil = fogStencilTest;
+        fogDescriptor.backFaceStencil = fogStencilTest;
+        fogStencil = [device newDepthStencilStateWithDescriptor:fogDescriptor];
     }
 
     // The samplers

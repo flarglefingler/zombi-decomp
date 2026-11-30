@@ -173,6 +173,11 @@ struct VisualInstance {
     // 0.999), the camera's +0x120 when it's 0 (0x4D3E70, 0x497E30; Render/Metal/VisualItems.mm)
     f32 depthFactor = 0;
 
+    // +0xA4: the float after mu32_ColorObject, the render instance's +0xB8 (0x537E73, 0x4D3EF6; 0x5AE200 resets it to 1),
+    // which the spot shadow pass multiplies into the casters' depth push and slope bias (0x5A6580 -> 0x5A8770).
+    // 1 for 27,285 of the 27,446 .vii, 2 for the other 161
+    f32 spotShadowBiasFactor = 1;
+
     // +0xA8: mf32_AutoFarCullDistFactor, the render instance's own view distance factor
     // (cullDistance below). 1 for 25,278 of the 27,446 .vii, up to 20 for the rest; the item
     // constructor's default is 1 (0x4D0790) for a version without the field.

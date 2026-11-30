@@ -1792,15 +1792,21 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> commandBuffer, co
     // before the fog (0x47FD00): the SelfIllum layers of the list +0x74C
     encodeFinalShading(commandBuffer, frameUniforms, frameLights, finalShadingOrder, stats);
 
-    // Fog (0x4C3550, core/fog.fx tech_Fog_Smog): over the lit scene where there's geometry,
-    // before the transparent draws.
+    // Fog (0x4C3550, core/fog.fx tech_Fog_Smog): over the lit scene where a G-buffer draw marked the stencil (state 10 of
+    // variant 0: not the sky, which holes' stencil is clear, and not a screen only the Z pass drew), before the
+    // sky and the transparent draws.
     if (frameUniforms.worldFogRange[1] > 0) {
         MTLRenderPassDescriptor* fogDescriptor = [MTLRenderPassDescriptor renderPassDescriptor];
         fogDescriptor.colorAttachments[0].texture = hdrRT;
         fogDescriptor.colorAttachments[0].loadAction = MTLLoadActionLoad;
         fogDescriptor.colorAttachments[0].storeAction = MTLStoreActionStore;
+        fogDescriptor.stencilAttachment.texture = stencilRT;
+        fogDescriptor.stencilAttachment.loadAction = MTLLoadActionLoad;
+        fogDescriptor.stencilAttachment.storeAction = MTLStoreActionStore;
         encoder = beginPass(commandBuffer, fogDescriptor, "fog");
         [encoder setRenderPipelineState:fogPass];
+        [encoder setDepthStencilState:fogStencil];
+        [encoder setStencilReferenceValue:kStencilGBufferBit];
         [encoder setFragmentBytes:&frameUniforms length:sizeof(frameUniforms) atIndex:1];
         [encoder setFragmentTexture:zReadRT atIndex:0];  // GBufferZRead
         [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];

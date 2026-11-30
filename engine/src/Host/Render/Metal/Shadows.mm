@@ -527,17 +527,32 @@ void Renderer::Impl::renderShadowMaps(id<MTLCommandBuffer> commandBuffer, FrameS
         uniforms.light[3] = kSpotShadowLightPushScale * bias;
         [encoder setVertexBytes:&uniforms length:sizeof(uniforms) atIndex:1];
 
+        // A caster's render instance scales the push and the slope bias by its own factor (0x5A6580 -> 0x5A8770: the
+        // .vii's +0xA4, 1 for nearly every instance): the state is set again only when the factor changes
+        f32 appliedFactor = 1.0f;
+        auto biasFactorApply = [&](f32 factor) {
+            if (factor == appliedFactor) return;
+            appliedFactor = factor;
+            uniforms.light[3] = kSpotShadowLightPushScale * bias * factor;
+            [encoder setDepthBias:0.0f slopeScale:bias * factor clamp:0.0f];
+            [encoder setVertexBytes:&uniforms length:sizeof(uniforms) atIndex:1];
+        };
+
         // The casters (see the draw list build): depth batches and the flagged materials'
         // solid layers, then the alpha-tested ones, then the SplashRabbids ones with their own
         // shader or a mask
         for (const DrawItem& item : shadowSolid) {
-            if (lodShown(item) && casterKept(item, reachedSectors)) drawItem(encoder, item, stats, false);
+            if (!lodShown(item) || !casterKept(item, reachedSectors)) continue;
+            biasFactorApply(item.spotShadowBiasFactor);
+            drawItem(encoder, item, stats, false);
         }
 
         state.pipeline(shadowMask);
         state.fragmentSampler(sampler, 0);
         for (const DrawItem& item : shadowMasked) {
-            if (lodShown(item) && casterKept(item, reachedSectors)) drawItem(encoder, item, stats, true);
+            if (!lodShown(item) || !casterKept(item, reachedSectors)) continue;
+            biasFactorApply(item.spotShadowBiasFactor);
+            drawItem(encoder, item, stats, true);
         }
 
         // The run-time objects' visuals that cast (visual_items.mm; the first-person body's lower
@@ -558,6 +573,7 @@ void Renderer::Impl::renderShadowMaps(id<MTLCommandBuffer> commandBuffer, FrameS
             logCaster(item, kept, item.spotShadow == 1 ? "depth batch" : "solid");
             if (!kept) continue;
             state.pipeline(item.palette ? shadowSkinned : shadow);
+            biasFactorApply(item.spotShadowBiasFactor);
             drawVisualItem(encoder, item, stats, false, job.resolution, job.resolution);
         }
 
@@ -566,6 +582,7 @@ void Renderer::Impl::renderShadowMaps(id<MTLCommandBuffer> commandBuffer, FrameS
             logCaster(item, kept, "masked");
             if (!kept) continue;
             state.pipeline(item.palette ? shadowMaskSkinned : shadowMask);
+            biasFactorApply(item.spotShadowBiasFactor);
             drawVisualItem(encoder, item, stats, true, job.resolution, job.resolution);
         }
 
@@ -573,11 +590,12 @@ void Renderer::Impl::renderShadowMaps(id<MTLCommandBuffer> commandBuffer, FrameS
             state.pipeline(shadowSfxPass);
             SfxShadowUniforms sfxShadowUniforms{};
             std::copy(uniforms.viewProj, uniforms.viewProj + 16, sfxShadowUniforms.viewProj);
-            std::copy(uniforms.light, uniforms.light + 4, sfxShadowUniforms.light);
             sfxShadowUniforms.time[0] = globalTime;
             for (const SfxCaster& caster : shadowSfx) {
                 const DrawItem& item = caster.item;
                 if (!lodShown(item) || !casterKept(item, reachedSectors)) continue;
+                biasFactorApply(item.spotShadowBiasFactor);
+                std::copy(uniforms.light, uniforms.light + 4, sfxShadowUniforms.light);
                 const SfxMaterial& material = *item.material->sfx;
                 sfxShadowUniforms.mode[0] = caster.mode;
                 sfxShadowUniforms.mode[1] =

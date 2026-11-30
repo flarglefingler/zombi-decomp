@@ -351,6 +351,7 @@ void Renderer::Impl::addInstance(const LyN::K3D::DrawInstance& instance, u32 mes
                 item.viewDistance = viewDistance;
                 item.cullVolume = instanceVolume;
                 item.farCullFactor = instance.farCullFactor;
+                item.spotShadowBiasFactor = instance.spotShadowBiasFactor;
                 if (!(mta && mta->doubleSided())) item.cull = maskCull;
 
                 // Spot shadow maps (pass 2, 0x5A6580), for instances whose .vii casts
@@ -452,6 +453,7 @@ void Renderer::Impl::addInstance(const LyN::K3D::DrawInstance& instance, u32 mes
                 item.viewDistance = viewDistance;
                 item.cullVolume = instanceVolume;
                 item.farCullFactor = instance.farCullFactor;
+                item.spotShadowBiasFactor = instance.spotShadowBiasFactor;
                 if (!(mta && mta->doubleSided())) item.cull = maskCull;
 
                 refractionItems.push_back(item);
@@ -486,6 +488,7 @@ void Renderer::Impl::addInstance(const LyN::K3D::DrawInstance& instance, u32 mes
                 item.viewDistance = viewDistance;
                 item.cullVolume = instanceVolume;
                 item.farCullFactor = instance.farCullFactor;
+                item.spotShadowBiasFactor = instance.spotShadowBiasFactor;
                 if (!(mta && mta->doubleSided())) item.cull = maskCull;
 
                 return item;
@@ -535,6 +538,7 @@ void Renderer::Impl::addInstance(const LyN::K3D::DrawInstance& instance, u32 mes
                     item.viewDistance = viewDistance;
                     item.cullVolume = instanceVolume;
                     item.farCullFactor = instance.farCullFactor;
+                    item.spotShadowBiasFactor = instance.spotShadowBiasFactor;
                     if (!(mta && mta->doubleSided())) item.cull = maskCull;
 
                     item.spotShadow = 2;
