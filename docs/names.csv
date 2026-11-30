@@ -2856,6 +2856,7 @@ member,Host::Tools::HeadlessRun,,player_,engine/src/Host/Tools/Play/HeadlessRun.
 member,Host::Tools::HeadlessRun,,soundWorld_,engine/src/Host/Tools/Play/HeadlessRun.h,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied
 member,Host::Tools::HeadlessRun,,sound_,engine/src/Host/Tools/Play/HeadlessRun.h,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied
 member,Host::Tools::HeadlessRun,,lastRenderVolumes,engine/src/Host/Tools/Play/HeadlessRun.h,,,invented,plain-struct,"added: M016, M019, M020 (2026-11-30): --render-params: the volumes in the list at the last frame",applied
+member,Host::Tools::HeadlessRun,,lastRenderVolumeTotal,engine/src/Host/Tools/Play/HeadlessRun.h,,,invented,plain-struct,added: M020 (2026-11-30): --render-params: the level's volumes at the last frame,applied
 member,Host::Tools::PlayerSession,,created_,engine/src/Host/Tools/Play/PlayerSession.h,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied
 member,LyN::AiNative::ReflectionFiles,,instance_,engine/src/LyN/AiNative/UniverseConfig.h,,,invented,,"added: wave 5.8a readability rewrite: a literal, a step or a type gets a name",applied
 member,LyN::BigFile::ChunkCache,,decodedBytes_,engine/src/LyN/BigFile/ChunkCache.h,,,invented,,"added: wave 5.8b readability rewrite: a literal, a step or a type gets a name",applied

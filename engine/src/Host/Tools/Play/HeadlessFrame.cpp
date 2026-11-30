@@ -330,13 +330,16 @@ void HeadlessRun::afterFrame(u32 frame, bool rows) {
         }
 
         // The objects' render-parameter volumes in the list (0x6ABBB0 takes one out when its object stops applying,
-        // 0x747380 puts it back): a line when the count changes after the first frame
+        // 0x747380 puts it back): a line when the count changes after the first frame within a level state's volumes
+        // (a level's commit makes a new list, which isn't a change)
         const size_t volumes = player.activeRenderVolumes();
-        if (lastRenderVolumes != size_t(-1) && volumes != lastRenderVolumes)
+        const size_t volumeTotal = player.renderVolumes();
+        if (lastRenderVolumes != size_t(-1) && volumeTotal == lastRenderVolumeTotal && volumes != lastRenderVolumes)
             std::printf("%6u %7.3f render params volumes %zu of %zu in the list\n", frame, frame * dt, volumes,
-                        player.renderVolumes());
+                        volumeTotal);
 
         lastRenderVolumes = volumes;
+        lastRenderVolumeTotal = volumeTotal;
         lastRenderParams = renderView;
     }
 
