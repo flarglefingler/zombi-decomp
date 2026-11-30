@@ -18,6 +18,9 @@ pefile numpy, as for tools/motion_pairs_golden.py, whose emulator this extends w
     CAM slots pointing at those exe natives, its object's matrix (vt+0x3C) a stub and the helper's four snap
     bones and offsets invented: the lines `SN ...`.
 
+  - the DLL's `0x103000A0` (a matrix turned about an axis read through its own 3x3, the first person's view pitch and
+    kick yaw, 0x10079F40 / 0x10079F60), run on invented frames: the lines `TA ...`.
+
 The file is the input of `ZOMBI --headless --check-aim-snap tools/aim_snap_golden.txt` (tools/regress.sh,
 aim_snap), which runs the engine's cam::CAM_View3Dto2D / CAM_View2Dto3D and rabbids::AimingHelper::snapVector
 on the same inputs. Nothing of the game's data is in the file: only numbers the code makes of invented values.
@@ -26,6 +29,8 @@ Line formats (floats as 8 hex digits of their bits):
     V3 <focal> <frame: 12 (rows X, Y, Z, T)> <point 3> | <out 3>            CAM_View3Dto2D
     V2 <focal> <frame: 12> <point 3> | <out 3>                              CAM_View2Dto3D
     SN <focal> <view frame: 12> <object frame: 12> <point 2> <offsets 2> <bones: 4 x (id factor x y z)> | <yaw pitch>
+    TA <angle> <axis 3> <frame: 16, a Mat4's elements> | <result: 16>     0x103000A0, bit for bit (the 4th element of
+                                                                         each row is not written by it)
 
 The exe's scale is the f32 of the double (height / 2) / tan(focal / 2); the engine takes it through its own f32
 tangent, so the check compares the engine within a few units in the last place (the projections) and a few
@@ -54,6 +59,7 @@ VIEWPORT_SIZE = 0x178
 # The DLL: its AI function table pointer (0x1035C308) and the snap vector (0x102B2750)
 TABLE_POINTER = 0x1035C308
 SNAP = 0x102B2750
+TURN = 0x103000A0  # the matrix turned about an axis of its own (the first person's view pitch)
 NATIVES = {198: 0x649D10, 199: 0x649DF0, 200: 0x649ED0, 205: 0x64A280, 209: 0x64A5A0, 211: 0x64AA40}
 WIDTH, HEIGHT = 1280, 720
 
@@ -281,10 +287,32 @@ def snap_cases(e, count):
     return lines
 
 
+def turn_cases(e, count):
+    """0x103000A0 (cdecl: out, in, angle, axis) on invented frames, the axis the DLL's X (view pitch) or Z (kick yaw)."""
+    lines = []
+    for n in range(count):
+        e.heap_top = e.mark
+        rows = rnd_rotation() if n % 3 else look_rotation(rng.uniform(-3, 3), rng.uniform(-1, 1), rng.uniform(-.2, .2))
+        pos = [rng.uniform(-30, 30) for _ in range(3)]
+        m = [float(v) for r in rows for v in r]
+        frame = [m[0], m[1], m[2], 0.0, m[3], m[4], m[5], 0.0, m[6], m[7], m[8], 0.0, pos[0], pos[1], pos[2], 1.0]
+        angle = float(np.float32(rng.uniform(-1.6, 1.6) if n % 5 else rng.uniform(-0.01, 0.01)))
+        axis = (1.0, 0.0, 0.0) if n % 2 == 0 else (0.0, 0.0, 1.0)
+        if n % 17 == 0:
+            angle = 0.0
+        inp, out, ax = e.alloc(64), e.alloc(64), e.alloc(16)
+        e.write_floats(inp, frame)
+        e.write_floats(out, [9.0] * 16)
+        e.write_floats(ax, list(axis))
+        e.call(TURN, [out, inp, bits(angle), ax])
+        lines.append('TA %08X %s %s | %s' % (bits(angle), hx(axis), hx(frame), hx(e.read_floats(out, 16))))
+    return lines
+
+
 def main():
     exe, dll, out = sys.argv[1], sys.argv[2], sys.argv[3]
     e = TwoImages(exe, dll)
-    lines = view_cases(e, 1200) + snap_cases(e, 1500)
+    lines = view_cases(e, 1200) + snap_cases(e, 1500) + turn_cases(e, 600)
     with open(out, 'w') as f:
         f.write('\n'.join(lines) + '\n')
     print('%d cases written to %s' % (len(lines), out))

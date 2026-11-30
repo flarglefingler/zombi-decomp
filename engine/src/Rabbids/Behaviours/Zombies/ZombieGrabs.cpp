@@ -300,7 +300,8 @@ i32 BehaviourGrab::update(f32, bool abort) {
             // starts, or, when the press came in time, the zombie is thrown off
             if (struggle_ && !thrownOff_) {
                 // 0x100A2600–0x100A2842: the action in gameplay set 0, down and changed.
-                // [I] The separate +0x2D20 GamePad input is still being traced.
+                // The separate +0x2D20 input (0.5 <= it, 0x100A2842) is the GamePad's motion read, skipped on PC (0x101989F0:
+                // io::Interface vt+0x18 = 0xBA0A00 returns -1): it is 0, so nothing is added here.
                 const PlayerManager* controller = playable->player() ? playable->player()->controller : nullptr;
                 const u32 action = !crouchArea_ && crawling ? kCounterCrawler : kCounterWithInjector;
                 thrownOff_ = controller && controller->held(action) && controller->changed(action);

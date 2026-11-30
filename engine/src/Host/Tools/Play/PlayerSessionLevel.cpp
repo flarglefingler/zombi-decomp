@@ -98,6 +98,7 @@ void PlayerSession::levelPrepBegin(u32 state) {
         const auto start = std::chrono::steady_clock::now();
         PreparedLevel prepared;
         prepared.state = state;
+        prepared.loadedObjects = LyN::World::loadedObjects(*library, state);
 
         const auto load = LyN::World::worldsToLoad(*library, state);
         const auto named = LyN::World::worldsToLoad(*library, state, true);
@@ -155,6 +156,10 @@ bool PlayerSession::levelPrepReady(u32 state) {
             preparedLevel_->state = state;
         }
 
+        // The loader's thread has made the state's objects: the table finds them with the old worlds' until the commit
+        // drops those (0x60DE30 -> 0x610FD0) and sets the new state's (OT-0192)
+        if (preparedLevel_->state == state) objects_.loadedObjectsAdd(preparedLevel_->loadedObjects);
+
         if (Gear::traceOn(Gear::Channel::LoadProfile))
             Gear::traceWrite(Gear::Channel::LoadProfile,
                              "ZD_LOAD_PROFILE %s: worker scene+collision %.1f ms, renderer warm %d\n",
@@ -188,6 +193,11 @@ bool PlayerSession::levelSwap(u32 state) {
         LOG_ERROR("loading: %08X (%s): no world to load", state, library.nameOf(state).c_str());
         return false;
     }
+
+    // The commit's order (0x60DE30): the changes pending are flushed first (0x610AE0: the modifiers take them before
+    // anything is dropped), then the unload (0x610FD0), the sectors registered again and the change 0x101 handed to
+    // every object at once (0x6028F0, 0x63C700, 0x63C690: Objects::levelSet), then the adds
+    objects_.flush();
 
     std::unordered_set<u32> keep(named.begin(), named.end());
 

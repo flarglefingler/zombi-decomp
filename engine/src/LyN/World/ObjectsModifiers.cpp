@@ -326,6 +326,21 @@ void Objects::levelSet(LyN::CollisionObject::World* collision, const LyN::K3D::S
 
     for (const auto& object : objects_)
         if (!object->destroyed && !(object->flags & LyN::Objects::GameObject::kFlagTableShape)) place(*object);
+
+    // 0x60E420 (the add job, after the new worlds' sectors are registered: 0x6028F0, and 0x63C700 placed every object
+    // above): every object is handed the change 0x101 at once (0x63C690), not queued for the flush
+    changeHandToAll(kChangeSectorsMoved);
+}
+
+void Objects::changeHandToAll(u32 changes) {
+    // 0x63C690: each object of the world's list that is not inside a group (+0x60) and is not a table's shape object
+    // (+0x18 & 0x200) takes the change (0x63DB30) now; the objects the commit adds after it are not in the list yet
+    for (size_t i = 0; i < objects_.size(); ++i) {
+        LyN::Objects::GameObject& object = *objects_[i];
+        if (object.group || (object.flags & LyN::Objects::GameObject::kFlagTableShape)) continue;
+
+        object.stateChange(changes);
+    }
 }
 
 void Objects::worldModifiersInit() {

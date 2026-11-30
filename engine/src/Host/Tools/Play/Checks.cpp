@@ -21,6 +21,7 @@
 
 #include "Abi/Inspection.h"
 #include "Camera/View.h"
+#include "Rabbids/Math/Matrix.h"
 #include "Sound/SnkKit.h"
 #include "Tools/Play/PlayerSession.h"
 
@@ -55,6 +56,16 @@ constexpr int kMatrixRowStride = 4;
 constexpr int kFrameRowStride = 3;
 constexpr int kMatrixPositionIndex = 12;
 constexpr int kFramePositionOffset = 9;
+
+// A TA case: angle (1), axis (3), frame (16 elements of a Mat4) | the turned frame (16). The 4th element of each of the
+// rows isn't written by the DLL (0x103000A0), so those four aren't compared
+constexpr size_t kTurnInputCount = 1 + 3 + 16;
+constexpr size_t kTurnOutputCount = 16;
+constexpr size_t kTurnAngleIndex = 0;
+constexpr size_t kTurnAxisIndex = 1;
+constexpr size_t kTurnFrameIndex = 4;
+constexpr int kMatrixElementCount = 16;
+constexpr int kMatrixRowSize = 4;
 
 // The projections agree within this relative error (a few units in the last place), the snap's angles within 1e-5 rad
 constexpr f64 kProjectionTolerance = 3e-6;
@@ -177,6 +188,7 @@ int aimSnapCheck(PlayerSession& session, const std::string& goldenFile) {
     Tally to2D{"CAM_View3Dto2D"};
     Tally to3D{"CAM_View2Dto3D"};
     Tally snap{"snap vector"};
+    Tally turn{"turn about an axis (0x103000A0)"};
 
     for (const Case& testCase : cases) {
         if (testCase.kind == "V3" || testCase.kind == "V2") {
@@ -248,13 +260,38 @@ int aimSnapCheck(PlayerSession& session, const std::string& goldenFile) {
                           output[0], output[1], floatOf(testCase.out[0]), floatOf(testCase.out[1]), snapCase.point[0],
                           snapCase.point[1], size_t(&testCase - cases.data()) + 1);
             snap.add(worst, kSnapTolerance, description);
+        } else if (testCase.kind == "TA") {
+            // angle, axis (3), frame (16) | the frame turned (16): the gamecode's turnAbout against the DLL's own, bit for bit
+            if (testCase.in.size() != kTurnInputCount || testCase.out.size() != kTurnOutputCount) continue;
+
+            Gear::Mat4 frame;
+            for (int i = 0; i < kMatrixElementCount; i++)
+                frame.m[i] = floatOf(testCase.in[kTurnFrameIndex + size_t(i)]);
+
+            const Gear::Vec3 axis{floatOf(testCase.in[kTurnAxisIndex]), floatOf(testCase.in[kTurnAxisIndex + 1]),
+                                  floatOf(testCase.in[kTurnAxisIndex + 2])};
+            const Gear::Mat4 turned = Rabbids::turnAbout(frame, floatOf(testCase.in[kTurnAngleIndex]), axis);
+
+            f64 worst = 0;
+            for (int i = 0; i < kMatrixElementCount; i++) {
+                if (i % kMatrixRowSize == kMatrixRowSize - 1) continue;
+
+                if (std::bit_cast<u32>(turned.m[i]) != testCase.out[size_t(i)]) worst = kUnboundedError;
+            }
+
+            char description[kDescriptionSize];
+            std::snprintf(description, sizeof description, "angle %g axis %g %g %g (case line %zu)",
+                          floatOf(testCase.in[kTurnAngleIndex]), axis.x, axis.y, axis.z,
+                          size_t(&testCase - cases.data()) + 1);
+            turn.add(worst, 0.0, description);
         }
     }
 
     to2D.print();
     to3D.print();
     snap.print();
-    return to2D.badCount + to3D.badCount + snap.badCount == 0 ? 0 : 1;
+    turn.print();
+    return to2D.badCount + to3D.badCount + snap.badCount + turn.badCount == 0 ? 0 : 1;
 }
 
 int kitTriggerCensus(const LyN::BigFile::Library& library, PlayerSession& session) {

@@ -73,10 +73,6 @@ constexpr size_t kApplyRankCount = 256;
 constexpr u32 kChangeRenderState = 1u;
 constexpr u32 kChangesThatPlace = 7u;
 
-// The change a new placement hands the modifiers: bit 0x100 (registered again in the new sectors) with the render
-// state's 1.
-constexpr u32 kChangeSectorsMoved = 0x101u;
-
 // A destroyed object's countdown (+0x90) once its deletion has run, until the walk frees it: a call that destroys or
 // unloads it again finds it gone
 constexpr u16 kDeletedCountdown = 0xFFFFu;

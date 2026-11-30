@@ -828,6 +828,8 @@ private:
         std::vector<u32> worlds;
         std::unique_ptr<LyN::K3D::Scene> scene;
         std::unique_ptr<LyN::CollisionObject::World> collision;
+        std::unordered_set<u32>
+            loadedObjects;  // what the state's load leaves in the loader's table (wor::loadedObjects)
         double elapsedMs = 0;
     };
 
