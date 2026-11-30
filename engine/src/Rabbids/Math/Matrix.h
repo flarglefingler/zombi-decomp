@@ -503,6 +503,26 @@ inline Gear::Mat4 axisRotation(Gear::Vec3 axis, f32 angle) {
     return result;
 }
 
+// 0x103000A0 (cdecl: out, in, angle, axis): `frame` turned by `angle` about `axis` read through its own 3x3 (the axis
+// as a row vector times the rows: its first row for (1, 0, 0), its third for (0, 0, 1)), normalised (zero when its
+// length is), then the rotation's matrix (0x102FF480) before the frame in the DLL's rows; the translation is the
+// frame's
+inline Gear::Mat4 turnAbout(const Gear::Mat4& frame, f32 angle, Gear::Vec3 axis) {
+    const f32* m = frame.m;
+    const f32 x = axis.x * m[0] + axis.y * m[1] + axis.z * m[2];
+    const f32 y = axis.x * m[4] + axis.y * m[5] + axis.z * m[6];
+    const f32 z = axis.y * m[9] + axis.x * m[8] + axis.z * m[10];
+    const f32 length = std::sqrt(y * y + x * x + z * z);
+
+    Gear::Vec3 unit{0.0f, 0.0f, 0.0f};
+    if (length != 0.0f) {
+        const f32 inverseLength = 1.0f / length;
+        unit = {inverseLength * x, inverseLength * y, inverseLength * z};
+    }
+
+    return mulRows(axisRotation(unit, angle), frame);
+}
+
 // 0x102FF610: the same rotation about the line through `p`
 inline Gear::Mat4 rotationAbout(Gear::Vec3 p, Gear::Vec3 axis, f32 angle) {
     Gear::Mat4 result = axisRotation(axis, angle);

@@ -1043,6 +1043,7 @@ function,Rabbids,,sonarMdlMethodApplyOn,engine/src/Rabbids/Gameplay/MiniMapEleme
 function,Rabbids,,highItemType,engine/src/Rabbids/Gameplay/Scanner/ScannerPickableKinds.cpp,,,invented,,"added: wave 4.5b rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 function,Rabbids,,lowItemType,engine/src/Rabbids/Gameplay/Scanner/ScannerPickableKinds.cpp,,,invented,,"added: wave 4.5b rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 function,Rabbids,,navLinkOf,engine/src/Rabbids/Gameplay/Traversal/Crossable_Gen.cpp,,,invented,,"added: wave 4.5b rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+function,Rabbids,,turnAbout,engine/src/Rabbids/Math/Matrix.h,,,invented,,"added: M024 (2026-11-30): 0x103000A0, a matrix turned about an axis read through its own rows",applied
 function,Rabbids,,ammoIconOf,engine/src/Rabbids/Player/PlayableActor/PlayableActorHud.cpp,,,invented,,"added: wave 4 readability rewrite (4.3b): a literal, a step or a type gets a name",applied
 function,Rabbids,,currentHud,engine/src/Rabbids/Player/PlayableActor/PlayableActorHud.cpp,,,invented,,"added: wave 4 readability rewrite (4.3b): a literal, a step or a type gets a name",applied
 function,Rabbids,,healthBarStep,engine/src/Rabbids/Player/PlayableActor/PlayableActorHud.cpp,,,invented,,"added: wave 4 readability rewrite (4.3b): a literal, a step or a type gets a name",applied

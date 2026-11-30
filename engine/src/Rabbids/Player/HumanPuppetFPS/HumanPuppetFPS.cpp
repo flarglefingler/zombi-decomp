@@ -689,50 +689,33 @@ void HumanPuppetFPS::ikArmsOffsets(f32 dt, Gear::Mat4& spine, Gear::Mat4& cam) {
 
 void HumanPuppetFPS::ikViewPitch(f32 dt, Gear::Mat4& spine, Gear::Mat4& cam) {
     // The view's pitch, times the view mode's blend (written back): Spine2 turns so that CamProp1
-    // turns about owner X through the camera point (FUN_103000A0 on CamProp1, then Spine2 =
-    // Spine2 x CamProp1^-1 x the turned CamProp1), then Spine2 slides forward and down; set into
-    // the skeleton (SKL_OwnerSet(Spine2)), it carries the arms, the head and CamProp1 under it,
-    // where the camera reads it. [I] The inverse is core::Mat4's (the DLL's FUN_1005F560 is an
-    // affine one by cofactors) and the products' arithmetic order isn't the DLL's; the run roll,
-    // which the game sets into the skeleton before (SKL_OwnerRotationSet(Spine2) in 0x10078E90),
-    // reaches it only through this set (docs/deviations.md T20).
+    // turns about its own X (0x103000A0 with DAT_1035C0D0) through the camera point: Spine2 =
+    // Spine2 x CamProp1^-1 x the turned CamProp1 in the DLL's rows (0x10079716 on, the inverse
+    // 0x1005F560 and the products 0x10012790 inlined), then Spine2 slides forward and down; set
+    // into the skeleton (SKL_OwnerSet(Spine2)), it carries the arms, the head and CamProp1 under
+    // it, where the camera reads it. The run roll, which the game sets into the skeleton before
+    // (SKL_OwnerRotationSet(Spine2) in 0x10078E90), reaches it only through this set.
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
 
     f32 viewPitch = (viewMode_ == kViewModeNormal ? viewBlend_ : 1.0f - viewBlend_) * pitch_;
     pitch_ = viewPitch;
 
     // The recoil's kick (HumanPuppetFPSMotion.cpp) on top of the view's pitch, which keeps none
-    // of it; then CamProp1 turned about owner X by the pitch (0x103000A0 with DAT_1035C0D0) and
-    // about owner Z by the kick's yaw (DAT_1035C0E8: [I] the yaw is 0 for every weapon mirrored,
-    // docs/known-bugs.md #57, so its sense isn't checked)
+    // of it; then CamProp1 turned about its X by the pitch (0x10079F40, 0x103000A0 with
+    // DAT_1035C0D0) and about its Z by the kick's yaw (0x10079F60, DAT_1035C0E8: [I] the yaw is 0
+    // for every weapon mirrored, docs/known-bugs.md #57, so its sense isn't checked), both always
     f32 kickYaw = 0.0f;
     recoil(dt, viewPitch, kickYaw);
     recoilPitch_ = viewPitch - pitch_;
     recoilYaw_ = kickYaw;
 
     const f32 pitchCos = std::cos(viewPitch);
-    const f32 pitchSin = std::sin(viewPitch);
-    const Gear::Mat4 spineInCam = cam.inverse() * spine;  // Spine2 in CamProp1's frame
+    const Gear::Mat4 spineInCam = mulRows(spine, inverseRows(cam));  // Spine2 in CamProp1's frame
 
-    for (int axis = 0; axis < 3; axis++) {
-        const Gear::Vec3 camAxis = column(cam, axis);
-        setColumn(
-            cam, axis,
-            {camAxis.x, camAxis.y * pitchCos - camAxis.z * pitchSin, camAxis.y * pitchSin + camAxis.z * pitchCos});
-    }
+    cam = turnAbout(cam, viewPitch, {1.0f, 0.0f, 0.0f});
+    cam = turnAbout(cam, kickYaw, {0.0f, 0.0f, 1.0f});
 
-    if (kickYaw != 0.0f) {
-        const f32 kickCos = std::cos(kickYaw);
-        const f32 kickSin = std::sin(kickYaw);
-        for (int axis = 0; axis < 3; axis++) {
-            const Gear::Vec3 camAxis = column(cam, axis);
-            setColumn(
-                cam, axis,
-                {camAxis.x * kickCos - camAxis.y * kickSin, camAxis.x * kickSin + camAxis.y * kickCos, camAxis.z});
-        }
-    }
-
-    spine = cam * spineInCam;
+    spine = mulRows(spineInCam, cam);
     spine.at(1, 3) -= viewPitch * kSpineSlide;
     spine.at(2, 3) -= (1.0f - pitchCos) * kSpineSlide;
     ai.SKL_OwnerSet(skeleton_, kSpine2, &spine);
