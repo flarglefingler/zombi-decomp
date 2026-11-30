@@ -459,17 +459,18 @@ QueryResult runBodies(QueryRecord& record, const std::vector<Body*>& candidates,
     return result;
 }
 
-// The broadphase's candidates for a swept box (the segment from `centre` along `direction` × `length`, its
-// half extents `halfExtents`)
+// The broadphase's candidates for a swept shape (the segment from `centre` along `direction` × `length`, the shape's box
+// `boxMin`..`boxMax`): the segment walk (vt+0x40, 0x8D6250 / 0x8D5DC0) with the tree brought up to date as the engine's
+// query run does (0x6446D0), the proxies in the tree's order
 std::vector<Body*> sweepCandidates(const World& world, const QueryRecord& record, Vec3 centre, Vec3 direction,
-                                   f32 length, Vec3 halfExtents) {
-    const Vec3 end{centre.x + direction.x * length, centre.y + direction.y * length, centre.z + direction.z * length};
-    const Aabb box{{std::min(centre.x, end.x), std::min(centre.y, end.y), std::min(centre.z, end.z)},
-                   {std::max(centre.x, end.x), std::max(centre.y, end.y), std::max(centre.z, end.z)}};
+                                   f32 length, Vec3 boxMin, Vec3 boxMax) {
     std::vector<Body*> bodies;
+    KdFilter filter;
+    filter.flags = record.flags;
+    filter.any = record.any;
 
-    for (Body* body : world.broadPhase().proxies())
-        if (proxyAnswers(record, *body, box, halfExtents)) bodies.push_back(body);
+    world.broadPhase().flush();
+    world.broadPhase().walkSegment(centre, direction, length, filter, boxMin, boxMax, bodies);
     return bodies;
 }
 
@@ -526,22 +527,18 @@ QueryResult castSphereWorld(const World& world, const SphereDescriptor& sphere, 
                             const QueryFilter& filter) {
     // 0x8D6250: the broadphase's walk with the sphere's box (+0x80)
     const QueryRecord record = sweepRecord(maxHits, filter);
-    const Vec3 halfExtents{(sphere.boxMax.x - sphere.boxMin.x) * 0.5f, (sphere.boxMax.y - sphere.boxMin.y) * 0.5f,
-                           (sphere.boxMax.z - sphere.boxMin.z) * 0.5f};
-
-    return castSphereBodies(sweepCandidates(world, record, sphere.centre, sphere.dir, sphere.length, halfExtents),
-                            sphere, maxHits, filter);
+    return castSphereBodies(
+        sweepCandidates(world, record, sphere.centre, sphere.dir, sphere.length, sphere.boxMin, sphere.boxMax), sphere,
+        maxHits, filter);
 }
 
 QueryResult castCapsuleWorld(const World& world, const CapsuleDescriptor& capsule, u32 maxHits,
                              const QueryFilter& filter) {
     // 0x8D5DC0: the broadphase's walk with the capsule's box (+0x90)
     const QueryRecord record = sweepRecord(maxHits, filter);
-    const Vec3 halfExtents{(capsule.boxMax.x - capsule.boxMin.x) * 0.5f, (capsule.boxMax.y - capsule.boxMin.y) * 0.5f,
-                           (capsule.boxMax.z - capsule.boxMin.z) * 0.5f};
-
-    return castCapsuleBodies(sweepCandidates(world, record, capsule.centre, capsule.dir, capsule.length, halfExtents),
-                             capsule, maxHits, filter);
+    return castCapsuleBodies(
+        sweepCandidates(world, record, capsule.centre, capsule.dir, capsule.length, capsule.boxMin, capsule.boxMax),
+        capsule, maxHits, filter);
 }
 
 namespace {

@@ -201,6 +201,10 @@ void World::solve(f32 dt) {
         broadphase_.append({record->bodyA, record->bodyB, record->serialA, record->serialB});
 
     islands_.solve(dt);
+
+    // 0x891C1C: with islands awake the bodies were integrated, so the broadphase is told (vt+0x54)
+    if (!islands_.active().empty()) broadphase_.moved(false);
+
     ccd.removeConstraints();
     state_ = 0;
 }
@@ -245,17 +249,18 @@ void World::dropContacts(Body& body) {
 void World::bodyChanged(Body& body) {
     if (body.world() != this) return;
 
+    // 0x890EB0 case 0: the broadphase is told in every case (vt+0x54, 0x890FA3), after the body's own part
     if (body.proxy.movable()) {
-        if (body.sleepState() != kBodySleeping) return;
-
-        wakeBody(body);
-    } else {
-        if (body.proxy.movedStep == stepCounter_) return;
-
+        if (body.sleepState() == kBodySleeping) {
+            wakeBody(body);
+            dropContacts(body);
+        }
+    } else if (body.proxy.movedStep != stepCounter_) {
         body.proxy.movedStep = stepCounter_;
+        dropContacts(body);
     }
 
-    dropContacts(body);
+    broadphase_.moved(!body.proxy.movable());
 }
 
 void World::wakeBody(Body& body) {

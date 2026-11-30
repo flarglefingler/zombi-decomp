@@ -7,6 +7,7 @@
 
 #include "Gear/Types.h"
 #include "MotionLibrary/Collision/Broadphase.h"
+#include "MotionLibrary/Collision/CollisionFilter.h"
 #include "MotionLibrary/Collision/Contacts.h"
 #include "MotionLibrary/Math.h"
 
@@ -14,7 +15,7 @@
 //   - NarrowPhase: the contact records and the zones' overlap records of the pairs the broadphase reports, updated
 //     once per step (0x88AFC0).
 //   - collideShapes: the pair routine by shape type (0x906720's table), with the swapped orders.
-//   - FilterMasks and collisionFilter: whether two blocks of masks let their bodies collide (0x88B750).
+//   - FilterMasks and collisionFilter (CollisionFilter.h): whether two blocks of masks let their bodies collide (0x88B750).
 //   - CollisionPair: two shapes with their world frames, as the routines take them.
 // Was: narrowphase.h (NarrowPhase), collision_dispatcher.h (collideShapes), collision_filter.h (FilterMasks,
 // collisionFilter), collision_pair.h (CollisionPair).
@@ -92,27 +93,6 @@ private:
 // [I] Every pair is in but type 7's (the heightfield's: no .mtn shape is of that type), which gives
 // no contact (docs/deviations.md T53).
 u32 collideShapes(const CollisionPair& pair, Contact* out, u32 maxContacts);
-
-// A block of masks: a proxy's ORs or a shape entry's (group bit, rules, local group bit, local rules)
-struct FilterMasks {
-    u64 group = 0;
-    u64 rules = 0;
-    u32 localGroup = 0;
-    u32 localRules = 0;
-};
-
-// 0x88B750: whether two blocks of masks (a proxy's ORs or a shape entry's: group bit, rules, local
-// group bit, local rules) let their bodies collide (docs/formats/motion_library.md 8.2). Two bodies
-// of different entities need a group in the other's rules; of one entity, their local groups and
-// rules too, or those alone when `localOnly` (never set).
-inline bool collisionFilter(const FilterMasks& a, const FilterMasks& b, bool sameEntity, bool localOnly) {
-    const bool groupsAllow = (a.rules & b.group) != 0 || (b.rules & a.group) != 0;
-    const bool localGroupsAllow = (a.localGroup & b.localRules) != 0 || (a.localRules & b.localGroup) != 0;
-    if (!sameEntity) return groupsAllow;
-    if (localOnly) return localGroupsAllow;
-
-    return groupsAllow && localGroupsAllow;
-}
 
 // Two shapes as the narrowphase hands them to a pair routine (0x88D0B0's block at [EBP−0x150],
 // 0x90 bytes): each shape's frame in the world (its body's transform composed with its entry's

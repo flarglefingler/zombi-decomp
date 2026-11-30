@@ -744,7 +744,10 @@ int motionOverlapCheck() {
 // query of PhysicsBody::ignoreOverlappedBodies): the world has capsules, one at that place and one at the origin, and a box
 // query is made at a centre with a NaN or infinite lane. MPR's loops (box-capsule, 0x91ACF0) never end on it in the exe
 // (every one of its tests is a CMPLEPS / CMPLTPS, false on a NaN, and it has no counter); with deviation 15's guard it
-// ends with no overlap, and a finite query at the same places still hits
+// ends with no overlap, and a finite query at the same places still hits. The non-finite queries ask the bodies' list
+// (physics::Interface vt+0xB0, mode 2 of 0x8D8250: no tree walk): the world's walk of the exe's k-d tree prunes a node
+// by tests false on a NaN (0x9103E0), and a one-node tree like this world's gives it nothing to walk, so only a proxy in
+// an ancestor or a path node of a deeper tree can reach MPR through it
 int motionNonFiniteCheck() {
     LyN::MotionLibrary::World world("non-finite check");
     LyN::MotionLibrary::Entity entity("shapes");
@@ -759,14 +762,16 @@ int motionNonFiniteCheck() {
 
     int failures = 0;
     LyN::MotionLibrary::QueryFilter filter;
-    auto query = [&](const char* name, Gear::Vec3 centre, Gear::Vec3 half, bool hit) {
+    auto query = [&](const char* name, Gear::Vec3 centre, Gear::Vec3 half, bool hit, bool inList = false) {
         LyN::MotionLibrary::Transform frame;
         frame.t = centre;
         std::printf("non-finite query %s: ", name);
         std::fflush(stdout);
 
         const LyN::MotionLibrary::QueryResult result =
-            LyN::MotionLibrary::overlapBoxWorld(world, frame, half, kQueryMaxHits, filter);
+            inList
+                ? LyN::MotionLibrary::overlapBoxBodies(world.broadPhase().proxies(), frame, half, kQueryMaxHits, filter)
+                : LyN::MotionLibrary::overlapBoxWorld(world, frame, half, kQueryMaxHits, filter);
         const bool ok = result.hit == hit;
 
         std::printf("hit %d %s\n", int(result.hit), ok ? "ok" : "FAIL");
@@ -779,11 +784,11 @@ int motionNonFiniteCheck() {
 
     query("finite box on the capsule", {0, 0.4f, 0}, half, true);
     query("finite box on the far capsule", {-311.32f, 113.96f, 6.2f}, half, true);
-    query("centre z NaN (the freeze's)", {-311.32f, 113.96f, nan}, half, false);
-    query("centre z NaN at the capsule", {0, 0, nan}, half, false);
-    query("centre x NaN at the capsule", {nan, 0, 0}, half, false);
-    query("centre y infinite at the capsule", {0, inf, 0}, half, false);
-    query("half extent NaN by the capsule", {0, 0.4f, 0}, {nan, 0.5f, 0.5f}, false);
+    query("centre z NaN (the freeze's)", {-311.32f, 113.96f, nan}, half, false, true);
+    query("centre z NaN at the capsule", {0, 0, nan}, half, false, true);
+    query("centre x NaN at the capsule", {nan, 0, 0}, half, false, true);
+    query("centre y infinite at the capsule", {0, inf, 0}, half, false, true);
+    query("half extent NaN by the capsule", {0, 0.4f, 0}, {nan, 0.5f, 0.5f}, false, true);
     query("finite box on the capsule again", {0, 0.4f, 0}, half, true);
     world.removeEntity(entity);
     entity.removeBody(body);

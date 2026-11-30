@@ -55,6 +55,9 @@ struct ShapeEntry {
 
 // The broadphase proxy (0x877EE0, 0x50 bytes)
 struct Proxy {
+    // +0: the broadphase tree's item of this proxy (0: none; 0xFFFFFFFF after it left the tree)
+    u32 treeItem = 0;
+
     // The box a fresh proxy covers: everything (the largest finite f32 each way)
     static constexpr f32 kUnboundedExtent = 3.4028235e38f;
 

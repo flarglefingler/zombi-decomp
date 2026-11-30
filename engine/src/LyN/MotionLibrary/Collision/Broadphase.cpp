@@ -8,7 +8,8 @@
 // The broadphase's pair finder (header: Broadphase.h): the pair test (0x914970), the canonical pair entry (0x8E30C0),
 // the proxies' list, one update that finds, sorts and excludes the pairs and takes the difference with the last
 // update's list (0x912970), and the excluded-pair set (0x911FF0, 0x915450, 0x914930).
-// [I] The k-d tree is not built: every body that can pair is tested against every proxy (docs/deviations.md).
+// The k-d tree (KdTree.h) follows the proxies in and out; [I] the pairs are found by testing every body that can pair
+// against every proxy (docs/deviations.md).
 
 namespace LyN::MotionLibrary {
 
@@ -82,7 +83,15 @@ PairEntry BroadPhase::entry(Body& body, Body& other) {
 }
 
 void BroadPhase::add(Body& body) {
-    if (std::find(proxies_.begin(), proxies_.end(), &body) == proxies_.end()) proxies_.push_back(&body);
+    if (std::find(proxies_.begin(), proxies_.end(), &body) != proxies_.end()) return;
+
+    // 0x911F30 / 0x911E10: the proxy's serial leaves the list of the removed ones (0x913140's search, a memmove): it is
+    // back, so its old pairs are lost pairs as any
+    proxies_.push_back(&body);
+    tree_.add(body);
+
+    auto removedSerial = std::lower_bound(gone_.begin(), gone_.end(), body.proxy.serial);
+    if (removedSerial != gone_.end() && *removedSerial == body.proxy.serial) gone_.erase(removedSerial);
 }
 
 void BroadPhase::remove(Body& body) {
@@ -93,7 +102,10 @@ void BroadPhase::remove(Body& body) {
     // come out of the difference as lost ones); its serial (proxy +0x4C) is kept, sorted (+0x6EC),
     // for the next update to take its lost pairs out (0x915660)
     auto found = std::find(proxies_.begin(), proxies_.end(), &body);
-    if (found != proxies_.end()) proxies_.erase(found);
+    if (found != proxies_.end()) {
+        proxies_.erase(found);
+        tree_.remove(body);
+    }
 
     for (size_t i = added_.size(); i-- > 0;) {
         if (added_[i].a != &body && added_[i].b != &body) continue;
@@ -106,6 +118,9 @@ void BroadPhase::remove(Body& body) {
 }
 
 void BroadPhase::update() {
+    // 0x913230: the tree first (0x916A60)
+    tree_.update(step);
+
     // The lists swap: the last update's (with what was appended to it) becomes the old one
     std::swap(current_, old_);
     current_.clear();
