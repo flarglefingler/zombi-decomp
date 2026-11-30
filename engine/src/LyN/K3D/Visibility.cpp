@@ -7,6 +7,7 @@
 
 #include "Gear/Logging/Log.h"
 #include "Gear/Logging/DebugSwitches.h"
+#include "K3D/PolygonClip.h"
 
 namespace LyN::K3D {
 
@@ -73,31 +74,6 @@ f32 planeReach(const std::array<f32, 4>& plane, Gear::Vec3 half) {
 std::array<f32, 4> planeThrough(Gear::Vec3 first, Gear::Vec3 second, Gear::Vec3 third) {
     const Gear::Vec3 normal = Gear::normalize(Gear::cross(second - first, third - first));
     return {normal.x, normal.y, normal.z, -Gear::dot(normal, first)};
-}
-
-// 0xB72AD0: keeps the part of a polygon on the inner side of a plane (distance <= 0), with a new
-// vertex where an edge crosses it (0xB72710).
-// (into `out`, which is emptied first and keeps its storage)
-void clipPolygonInto(const std::vector<Gear::Vec3>& polygon, const std::array<f32, 4>& plane,
-                     std::vector<Gear::Vec3>& out) {
-    out.clear();
-    if (polygon.empty()) return;
-
-    Gear::Vec3 previous = polygon.back();
-    f32 previousDistance = planeDistance(plane, previous);
-
-    for (const Gear::Vec3& current : polygon) {
-        const f32 distance = planeDistance(plane, current);
-
-        if (distance * previousDistance < 0) {
-            out.push_back(previous + (current - previous) * (previousDistance / (previousDistance - distance)));
-        }
-
-        if (distance <= 0) out.push_back(current);
-
-        previous = current;
-        previousDistance = distance;
-    }
 }
 
 // 0xB7BEA0: how far a point is from a convex polygon: from its projection on the polygon's plane
@@ -792,6 +768,7 @@ void SectorSystem::traverse(const SectorCamera& camera, SectorView& out) const {
     out.first.fill(-1);
     out.nearPlane = camera.frustum.planes.empty() ? std::array<f32, 4>{} : camera.frustum.planes[0];
     out.farDistance = camera.farDistance;
+    const ViewVolume& clipVolume = camera.hull ? *camera.hull : camera.frustum;  // 0x47C670
     if (empty()) return;
 
     // The sectors around the camera: those holding it, else those within 0.1 (a sphere, as a
@@ -806,7 +783,7 @@ void SectorSystem::traverse(const SectorCamera& camera, SectorView& out) const {
             // 0x47D820 still tests each item's bounds against the full view volume. Treating
             // this as "everything visible" also kept off-frustum shadow casters.
             out.everything = false;
-            out.volumes.push_back(camera.frustum);
+            out.volumes.push_back(clipVolume);
 
             for (size_t i = 0; i < sectors_.size(); i++) {
                 if (!sectors_[i].used) continue;
@@ -837,7 +814,7 @@ void SectorSystem::traverse(const SectorCamera& camera, SectorView& out) const {
 
     out.everything = false;
     out.cameraSectors.assign(start.begin(), start.end());
-    out.volumes.push_back(camera.frustum);
+    out.volumes.push_back(clipVolume);
 
     std::vector<u8> busy(portals_.size(), 0);
 

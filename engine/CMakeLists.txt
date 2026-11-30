@@ -191,6 +191,8 @@ add_library(zd_engine STATIC
   src/LyN/K3D/SectorItems.cpp
   src/LyN/K3D/Visibility.cpp
   src/LyN/K3D/VolumeTest.cpp
+  src/LyN/K3D/PolygonClip.cpp
+  src/LyN/K3D/SunCascades.cpp
   src/LyN/K3D/VisibilityInspect.cpp
   src/LyN/K3D/Occluder/OccluderFile.cpp
   src/LyN/K3D/Occluder/Occluder.cpp
@@ -310,8 +312,8 @@ set_source_files_properties(src/LyN/Motion/MotionSetup/MotionBody.cpp src/LyN/Mo
                             src/LyN/MotionLibrary/Queries/WorldQuery.cpp src/LyN/MotionLibrary/Queries/Sweeps.cpp
                             src/LyN/MotionLibrary/Queries/ContactQueries.cpp src/LyN/MotionLibrary/Queries/ContactMeshQueries.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
-# And the occluders and the volume tests (K3D/VolumeTest.cpp: 0xB70D30, 0xB65A20, 0xB79080) (0x4A4820, 0x4A4C80, 0x4A3A40, 0x4A5D60, 0xB72F10, the matrix routines 0x478AA0 ...: scalar SSE, no fused multiply-adds), which the golden compares to the bit.
-set_source_files_properties(src/LyN/K3D/Occluder/OccluderFile.cpp src/LyN/K3D/Occluder/Occluder.cpp src/LyN/K3D/Occluder/OccluderNarrow.cpp src/LyN/K3D/Occluder/OccluderSelect.cpp src/LyN/K3D/VolumeTest.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+# And the occluders and the volume tests (K3D/VolumeTest.cpp: 0xB70D30, 0xB65A20, 0xB79080), the polygon clip (K3D/PolygonClip.cpp: 0xB72AD0, 0xB72650) and the sun cascades' placement (K3D/SunCascades.cpp: the geometry of 0x49DA40) (0x4A4820, 0x4A4C80, 0x4A3A40, 0x4A5D60, 0xB72F10, the matrix routines 0x478AA0 ...: scalar SSE, no fused multiply-adds), which the golden compares to the bit.
+set_source_files_properties(src/LyN/K3D/Occluder/OccluderFile.cpp src/LyN/K3D/Occluder/Occluder.cpp src/LyN/K3D/Occluder/OccluderNarrow.cpp src/LyN/K3D/Occluder/OccluderSelect.cpp src/LyN/K3D/VolumeTest.cpp src/LyN/K3D/PolygonClip.cpp src/LyN/K3D/SunCascades.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And the skin palette (0x5199A0, K3D/Visual/Skin.h), the K3D mesh ray (0x512940, K3D/Visual/GeometricRay.h) and the sound fields' bind shapes (Sound/Snf/BindShape.h).
 set_source_files_properties(src/LyN/K3D/Visual/Skin.cpp src/LyN/K3D/Visual/GeometricRay.cpp src/LyN/Sound/Snf/BindShape.cpp src/LyN/Sound/Snf/BindGeometry.cpp src/LyN/Sound/Snf/BindProgress.cpp src/LyN/Sound/Snf/BindPerimeter.cpp src/LyN/Sound/SnkKit.cpp src/LyN/Zones/ZonePoint.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And SLib's random draws (0x5CA5E0, 0x5EB6F0, 0x5C9510, 0x5F6C10: scalar SSE, no fused multiply-adds), which the golden compares to the bit.

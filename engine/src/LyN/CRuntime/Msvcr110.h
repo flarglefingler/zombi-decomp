@@ -7,7 +7,7 @@
 #include "Gear/Types.h"
 
 // The C runtime the exe imports from MSVCR110.dll, as the engine's own code:
-//   libm_sse2_powf, _sinf, _cosf, _asinf, _acosf, _atan2   the CRT's SSE2 maths, in double precision from IEEE
+//   libm_sse2_powf, _sinf, _cosf, _tanf, _asinf, _acosf, _atan2   the CRT's SSE2 maths, in double precision from IEEE
 //                                                          operations only (spelled as the CRT's exports)
 //   ftol2         the compiler's float-to-integer conversion (0xAA23D6)
 //   qsort         the CRT's quicksort, which MOTION's library sorts with where the order of equal keys matters
@@ -18,8 +18,8 @@
 namespace LyN::CRuntime {
 
 // The C runtime's maths the exe imports from MSVCR110 (the SSE2 entry points __libm_sse2_powf,
-// _sinf, _cosf, _asinf, _acosf and the double _atan2, called through the thunks at 0xAA20AE, 0xAA2080,
-// 0xAA20CC, 0xAA20EA, 0xAA20C6 and 0xAA229E with their arguments in XMM0 and XMM1). [I] The CRT's own code
+// _sinf, _cosf, _asinf, _acosf, _tanf and the double _atan2, called through the thunks at 0xAA20AE, 0xAA2080,
+// 0xAA20CC, 0xAA20B4, 0xAA20EA, 0xAA20C6 and 0xAA229E with their arguments in XMM0 and XMM1). [I] The CRT's own code
 // isn't in the exe: these are our own, computed in double precision from IEEE operations only (no
 // system libm), the float ones rounded once, so they repeat bit for bit on any machine and give the
 // correctly rounded result, which the CRT's agree with except where its own rounding differs; atan2
@@ -29,6 +29,9 @@ namespace LyN::CRuntime {
 f32 libm_sse2_powf(f32 base, f32 exponent);
 f32 libm_sse2_sinf(f32 angle);
 f32 libm_sse2_cosf(f32 angle);
+
+// __libm_sse2_tanf (thunk 0xAA20B4): the half field of view of the sun's cascades (0x49DA40)
+f32 libm_sse2_tanf(f32 angle);
 
 // __libm_sse2_asinf (thunk 0xAA20EA): the joints' cone (0x936E50) and orientation motor (0x9557D0)
 f32 libm_sse2_asinf(f32 value);

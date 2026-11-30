@@ -226,6 +226,19 @@ f32 libm_sse2_cosf(f32 angle) {
     }
 }
 
+f32 libm_sse2_tanf(f32 angle) {
+    if (std::isnan(angle) || std::isinf(angle)) return std::numeric_limits<f32>::quiet_NaN();
+    if (angle == 0.0f) return angle;
+
+    int quadrant = 0;
+    const f64 remainder = reduce(f64(angle), quadrant);
+    const f64 sine = sinKernel(remainder);
+    const f64 cosine = cosKernel(remainder);
+
+    // The odd quadrants swap the two (tan(x + π/2) = -cos x / sin x)
+    return f32((quadrant & 1) == 0 ? sine / cosine : -cosine / sine);
+}
+
 f64 libm_sse2_atan2(f64 y, f64 x) {
     if (std::isnan(x) || std::isnan(y)) return std::numeric_limits<f64>::quiet_NaN();
 

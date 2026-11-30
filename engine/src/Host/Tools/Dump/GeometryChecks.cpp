@@ -20,6 +20,7 @@
 #include "K3D/Occluder/OccluderFile.h"
 #include "K3D/Occluder/OccluderSelect.h"
 #include "K3D/SectorItems.h"
+#include "K3D/SunCascades.h"
 #include "K3D/VolumeTest.h"
 #include "K3D/WorldVisuals.h"
 #include "Particles/ParticleSystem.h"
@@ -67,6 +68,10 @@ constexpr int kMatrixFloats = 16;  // a 4x4 matrix
 constexpr int kPlaneFloats = 4;  // a plane (a, b, c, d)
 constexpr int kVec3Floats = 3;  // a point or a direction
 constexpr int kBoxFloats = 6;  // a box: lo x, y, z then hi x, y, z (or centre then half-size)
+constexpr u32 kSunCascadeLimit = 4;  // a sun has at most four cascades
+constexpr int kSunCascadeBoxFloats = 6;
+constexpr size_t kSunHullInputPoints =
+    8;  // the hull's input: the near quad and the last cascade's far quad  // a cascade's left, right, bottom, top, zNear and zFar
 
 }  // namespace
 
@@ -647,6 +652,91 @@ void checkVolume(Reader& reader, Tally& tally, int line, char kind) {
                line);
 }
 
+// W: a sun's cascades placed over the view frustum (0x49DA40 whole): the light's view, each cascade's box and the hull
+// record the collecting view's +0x230 points at, and the hull routine on the points the exe fed it (K3D/SunCascades.h).
+// A case that differs says which part (the first few are printed).
+void checkSunCascades(Reader& reader, Tally& tally, int line) {
+    const u32 cascadeCount = u32(reader.num());
+    const u32 viewWidth = u32(reader.num());
+    const u32 viewHeight = u32(reader.num());
+    const u32 bufferWidth = u32(reader.num());
+
+    LyN::K3D::SunView view;
+    view.fieldOfView = reader.flt();
+    view.nearPlane = reader.flt();
+    view.aspect = f32(viewWidth) / f32(viewHeight);
+    reader.floats(&view.right.x, kVec3Floats);
+    reader.floats(&view.second.x, kVec3Floats);
+    reader.floats(&view.forward.x, kVec3Floats);
+    reader.floats(&view.position.x, kVec3Floats);
+
+    const f32 maxShadowDistance = reader.flt();
+    const f32 cascadeFactor = reader.flt();
+    f32 cascadeSplit[kSunCascadeLimit];
+    reader.floats(cascadeSplit, kSunCascadeLimit);
+    Gear::Vec3 volumeMin, volumeMax, axisX, axisZ, axisY, position;
+    reader.floats(&volumeMin.x, kVec3Floats);
+    reader.floats(&volumeMax.x, kVec3Floats);
+    reader.floats(&axisX.x, kVec3Floats);
+    reader.floats(&axisZ.x, kVec3Floats);
+    reader.floats(&axisY.x, kVec3Floats);
+    reader.floats(&position.x, kVec3Floats);
+    f32 wantView[kMatrixFloats];
+    reader.floats(wantView, kMatrixFloats);
+    reader.word();  // |
+
+    f32 splits[kSunCascadeLimit + 1] = {};
+    LyN::K3D::sunCascadeSplits(cascadeCount, cascadeFactor, cascadeSplit, splits);
+    const LyN::K3D::SunSlices slices(view, maxShadowDistance);
+    const LyN::K3D::SunLightSpace light =
+        LyN::K3D::SunLightSpace::make(axisX, axisZ, axisY, position, volumeMin, volumeMax);
+    const bool report = tally.bad < Tally::kMaxReportedDifferences;
+
+    // the light's view: 0x49DA40's first sixteen floats (x' = x P0 + y P4 + z P8 + P12)
+    bool ok = true;
+    for (int r = 0; r < 3; r++) {
+        for (int c = 0; c < 4; c++) ok = ok && bitsOf(light.view.at(r, c)) == bitsOf(wantView[c * 4 + r]);
+    }
+
+    if (!ok && report) std::printf("  line %d: the light's view differs\n", line);
+
+    for (u32 index = 0; index < cascadeCount; index++) {
+        f32 want[kSunCascadeBoxFloats];
+        reader.floats(want, kSunCascadeBoxFloats);
+        const size_t planeCount = size_t(reader.num());
+        const size_t skipped = size_t(reader.num());
+        std::vector<std::array<f32, 4>> wantPlanes(planeCount);
+        for (auto& plane : wantPlanes) reader.floats(plane.data(), kPlaneFloats);
+
+        // what the exe fed its hull (0xB72F10, called at the stack of 0x49DA40) and got back
+        std::vector<Gear::Vec3> hullInput(kSunHullInputPoints);
+        for (auto& point : hullInput) reader.floats(&point.x, kVec3Floats);
+        std::vector<Gear::Vec3> wantHull(size_t(reader.num()));
+        for (auto& point : wantHull) reader.floats(&point.x, kVec3Floats);
+
+        const LyN::K3D::SunCascadePlacement placement =
+            LyN::K3D::placeSunCascade(slices, splits, cascadeCount, index, light, 1.0f / f32(bufferWidth));
+        const f32 got[kSunCascadeBoxFloats] = {placement.left, placement.right, placement.bottom,
+                                               placement.top,  light.zNear,     light.zFar};
+        const bool boxOk = sameBits(got, want, kSunCascadeBoxFloats);
+        bool planesOk = placement.hull.planes.size() == planeCount && placement.hull.skip == skipped;
+        for (size_t i = 0; planesOk && i < planeCount; i++)
+            planesOk = sameBits(placement.hull.planes[i].data(), wantPlanes[i].data(), kPlaneFloats);
+
+        const std::vector<Gear::Vec3> hull = LyN::K3D::convexHull(hullInput, LyN::K3D::kPolygonWeld);
+        bool hullOk = hull.size() == wantHull.size();
+        for (size_t i = 0; hullOk && i < hull.size(); i++) hullOk = sameBits(&hull[i].x, &wantHull[i].x, kVec3Floats);
+
+        if (report && (!boxOk || !planesOk || !hullOk))
+            std::printf("  line %d cascade %u of %u: box %s, planes %s, hull %s\n", line, index, cascadeCount,
+                        boxOk ? "same" : "differs", planesOk ? "same" : "differs", hullOk ? "same" : "differs");
+
+        ok = ok && boxOk && planesOk && hullOk;
+    }
+
+    tally.note(ok, "sun cascades", line);
+}
+
 }  // namespace
 
 int occluderCheck(const char* path) {
@@ -664,6 +754,7 @@ int occluderCheck(const char* path) {
     int sectors = 0;
     int groupTests = 0;
     int volumeTests = 0;
+    int sunTests = 0;
     while (std::getline(in, text)) {
         line++;
         if (text.empty()) continue;
@@ -688,13 +779,16 @@ int occluderCheck(const char* path) {
         } else if (kind == "F" || kind == "Q" || kind == "K") {
             checkVolume(reader, tally, line, kind[0]);
             volumeTests++;
+        } else if (kind == "W") {
+            checkSunCascades(reader, tally, line);
+            sunTests++;
         }
     }
 
     std::printf(
-        "occluders: %d cases (%d hulls, %d view matrices, %d sector entries, %d group tests, %d volume tests), %d differ "
-        "from the exe's\n",
-        tally.cases, hulls, views, sectors, groupTests, volumeTests, tally.bad);
+        "occluders: %d cases (%d hulls, %d view matrices, %d sector entries, %d group tests, %d volume tests, %d sun "
+        "cascade placements), %d differ from the exe's\n",
+        tally.cases, hulls, views, sectors, groupTests, volumeTests, sunTests, tally.bad);
     return tally.bad == 0 && tally.cases > 0 ? 0 : 1;
 }
 

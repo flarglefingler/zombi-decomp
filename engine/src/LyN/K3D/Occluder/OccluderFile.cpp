@@ -8,7 +8,7 @@
 
 // OccluderFile (source): the .occ file and the welded convex hull.
 //   parseOccluder, OccluderFile::hull / volume / worldPolygon / registers   the occluder modifier (0x7606C0, 0x7607B0)
-//   planeThrough3, convexHull                                                0xB72850, 0xB72F10 (the base library's)
+//   planeThrough3, planeAlongDirection, convexHull                           0xB72850, 0xB72780, 0xB72F10 (the base library's)
 // Was: occluder_file.cpp, hull.cpp. Specified in docs/formats/world.md (Occluders); this unit is built with
 // -ffp-contract=off (scalar SSE, as the exe) and the hull is compared to the exe bit for bit by
 // tools/occluder_golden.py. `convexHull` is the exe's one routine (0xB72F10) and stays whole.
@@ -175,6 +175,20 @@ PlaneEq planeThrough3(const Vec3& a, const Vec3& b, const Vec3& c) {
     plane.n[1] = normal.y;
     plane.n[2] = normal.z;
     plane.d = -(normal.x * a.x + normal.y * a.y + normal.z * a.z);
+
+    return plane;
+}
+
+PlaneEq planeAlongDirection(const Vec3& start, const Vec3& end, const Vec3& direction) {
+    const Vec3 edge{end.x - start.x, end.y - start.y, end.z - start.z};
+    Vec3 normal = cross3(edge, direction);
+
+    normalize3(normal);
+    PlaneEq plane;
+    plane.n[0] = normal.x;
+    plane.n[1] = normal.y;
+    plane.n[2] = normal.z;
+    plane.d = -(normal.x * start.x + normal.y * start.y + normal.z * start.z);
 
     return plane;
 }

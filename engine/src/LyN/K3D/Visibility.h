@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -85,6 +86,11 @@ struct SectorCamera {
     f32 nearDistance = 0.05f;  // DAT_00D93D64 (frustum +0xA4): how close to a portal counts as at it
     f32 farDistance = 3000;    // DAT_00D93CA4: 1.05 x the depth from the near to the far plane
 
+    // The volume the view collects with where it is not the frustum: 0x47C670 copies the planes of the record the
+    // collecting view's +0x230 points at instead of the frustum's (a sun's cascade: its hull, K3D/SunCascades.h). The
+    // near plane that the far distance is measured along stays the frustum's (DAT_00D93D00).
+    std::optional<ViewVolume> hull;
+
     // The view's occlusion state (manager matrices, near plane, direction; K3D/Occluder/Occluder.h). Without
     // it the traversal gathers no occluders.
     const OcclusionView* occlusion = nullptr;
@@ -98,7 +104,7 @@ struct SectorView {
     // No sectors are loaded or sector culling is off (ZD_NO_SECTORS). A camera outside every
     // sector still tests every sector's items against the view frustum (0x47E0A0 -> 0x47D820).
     bool everything = true;
-    std::vector<u16> cameraSectors;   // where the traversal started
+    std::vector<u16> cameraSectors;  // where the traversal started
     std::vector<ViewVolume> volumes;  // volumes[0] is the camera frustum
 
     struct Pair {
@@ -229,13 +235,13 @@ private:
         u16 index = 0;
         std::string name;
         u32 flags = 0;
-        u8 levelMask = 1;           // +0xA: 1 << u8_Level
-        bool located = false;       // in the spatial tree (0x4A30D0): index >= 1, a volume, not flag 0x40
+        u8 levelMask = 1;  // +0xA: 1 << u8_Level
+        bool located = false;  // in the spatial tree (0x4A30D0): index >= 1, a volume, not flag 0x40
         bool alwaysListed = false;  // +0xE: flags 0x180
         bool hasBox = false;
-        Gear::Vec3 center, half;   // the box volume (0x50DE20)
+        Gear::Vec3 center, half;  // the box volume (0x50DE20)
         std::vector<u16> visible;  // visible links (0x4A3810 -> 0x50C6D0), in list order
-        std::vector<u16> active;   // +0x144: sectors raised with this sector (0x600E50)
+        std::vector<u16> active;  // +0x144: sectors raised with this sector (0x600E50)
 
         struct Link {
             u16 sector;
@@ -248,7 +254,7 @@ private:
     struct Portal {
         std::string name;
         std::vector<Gear::Vec3> vertices;  // welded (0xB72F10)
-        Gear::Vec3 normal;                 // the plane through the first three (0xB72850)
+        Gear::Vec3 normal;  // the plane through the first three (0xB72850)
         f32 d = 0;
         Gear::Vec3 center;  // the vertices' average and the farthest one's distance
         f32 radius = 0;
@@ -281,7 +287,7 @@ private:
     static constexpr size_t kHitCapacity = 32;  // twice the ten a query keeps, and room [I]
     using Hits = Gear::InlineVec<Hit, kHitCapacity>;
     using Visited = std::array<u8, kSectorTableSize>;
-    Found pointQuery(Gear::Vec3 point, u8 mask, u32 max) const;   // 0x4A3000
+    Found pointQuery(Gear::Vec3 point, u8 mask, u32 max) const;  // 0x4A3000
     Found boxQuery(const WorldBox& box, u8 mask, u32 max) const;  // 0x4A2EC0
     void boxQueryNode(i32 node, const WorldBox& box, u8 mask, u32 cap, Hits& hits, Visited& visited) const;  // 0x4A2AB0
     Found keepHighest(const Hits& hits, u32 max) const;  // 0x4A28D0
