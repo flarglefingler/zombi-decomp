@@ -50,15 +50,20 @@ struct DebugFeatures::Impl {
     // x and y as fractions of the screen (0.5 is the middle); the game's screen is its viewport, the 16:9 rectangle
     // it draws the 3D view, FIRe and every menu into and letterboxes in a window of another aspect
     // (k3d::displayViewport, 0x48D2D0), so the fractions are of that rectangle, not of the window.
-    void draw(void* commandBuffer, void* texture, u32 width, u32 height) {
+    // The game's printer's lines and the menu's state, from the live session (the main thread, at the hand-over)
+    void prepare() {
         Host::Tools::PlayerSession* session = session_ ? session_() : nullptr;
-        if (!session) return;
+        lineCount_ = session ? session->debugTextGet(lines_, kMaxTextLines) : 0;
+        menu_ = session && lineCount_ > 0 && session->debugMenuActive();
+    }
 
-        DebugTextLineReport lines[kMaxTextLines];
-        const i32 lineCount = session->debugTextGet(lines, kMaxTextLines);
+    // Paints them (the render thread)
+    void draw(void* commandBuffer, void* texture, u32 width, u32 height) {
+        const DebugTextLineReport* lines = lines_;
+        const i32 lineCount = lineCount_;
         if (lineCount <= 0) return;
 
-        const bool menu = session->debugMenuActive();
+        const bool menu = menu_;
 
         // The game's screen inside the window
         LyN::K3D::Viewport screen = LyN::K3D::displayViewport(LyN::K3D::renderGlobals().ratio, width, height);
@@ -104,6 +109,9 @@ struct DebugFeatures::Impl {
 
     std::function<Host::Tools::PlayerSession*()> session_;
     Host::Overlay::TextRenderer text_;
+    DebugTextLineReport lines_[kMaxTextLines];
+    i32 lineCount_ = 0;
+    bool menu_ = false;
 };
 
 DebugFeatures::DebugFeatures() : impl_(std::make_unique<Impl>()) {
@@ -126,9 +134,9 @@ void DebugFeatures::attach(Host::Render::Renderer* renderer, std::function<Host:
 
     if (!on() || !renderer) return;
     Impl* impl = impl_.get();
-    renderer->setDebugOverlay([impl](void* commandBuffer, void* texture, u32 width, u32 height) {
-        impl->draw(commandBuffer, texture, width, height);
-    });
+    renderer->setDebugOverlay([impl](void* commandBuffer, void* texture, u32 width,
+                                     u32 height) { impl->draw(commandBuffer, texture, width, height); },
+                              [impl] { impl->prepare(); });
 }
 
 }  // namespace Host::DebugFeatures

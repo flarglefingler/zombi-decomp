@@ -273,6 +273,28 @@ public:
     // session's start.
     void frame(f32 dt, const LyN::Input::Input& input);
 
+    // The order of the exe's frame with the render thread on (docs/after-finishing/render-thread.md 1.2): with `handOver`
+    // set, frame and frontEndFrame run TIME's step, then the hand-over of the last frame's data (the submit rows, then this
+    // hook, which gives the host's items to the renderer and hands the frame over), then the update, then `waitFinished`
+    // (the wait for the draw), then the frame's tail. The first frame hands nothing over. Without hooks (the default) the
+    // frame is the exe's order with the draw in line: update, submit rows, tail, and the host draws afterwards.
+    struct FrameHooks {
+        std::function<void(f32 dt)> handOver;
+        std::function<void()> waitFinished;
+    };
+
+    void frameHooksSet(FrameHooks hooks) {
+        hooks_ = std::move(hooks);
+        submitPending_ = false;
+    }
+
+    // The exe's "render now" (0x6208B0): the data of the frame last run handed over at once, with no time passing (the
+    // submit rows with dt 0), for the last frame's draw and a loading screen's
+    void submitNow();
+
+    // A frame the host did not run through the hooks (the logos, the free camera) leaves no data to hand over at the next one
+    void submitDiscard() { submitPending_ = false; }
+
     // The view (viewport 0): the camera object's matrix (X right, Y the view, Z up; the eye) and
     // the vertical field of view (rad).
     const Gear::Mat4& viewMatrix() const;
@@ -877,7 +899,13 @@ private:
     // FIRe's localizer (the FIR modifier's) with the gamecode's FireLocalizer: after the library, so
     // that its instance goes before the library does
     LyN::FIRe::Localizer fireLocalizer_;
-    void frameRun(f32 dt, const LyN::Input::Input& input);
+    void frameRun(f32 dt, const LyN::Input::Input& input, bool hooked = false);
+    void frameStart(f32 dt, const LyN::Input::Input& input);
+    void frameUpdate(f32 dt, bool viewsSubmitted);
+    void frameSubmit(f32 dt);
+    void frameEnd();
+    FrameHooks hooks_;
+    bool submitPending_ = false;  // a frame's data waits to be handed over (the hand-over order's)
     std::array<bool, 256> debugKeysPrev_{};  // the last frame's keys, for debugKeysFrame's presses
 
     // [I] The objects of a kit world whose AI is one of `classes`, loaded into the world (the game

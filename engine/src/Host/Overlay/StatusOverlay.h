@@ -65,7 +65,10 @@ public:
 
 private:
     void refreshZombies();
-    void draw(void* commandBuffer, void* texture, u32 width, u32 height);
+    void prepare();  // the lines of the frame (the main thread, at the hand-over)
+    void draw(void* commandBuffer, void* texture, u32 width, u32 height);  // paints them (the render thread)
+    std::vector<std::string> drawLines_;
+    f32 drawScale_ = 1;  // the window's pixels per point, taken by prepare()
 
     // State: whether ZD_OVERLAY asked for it, what the lines read, the frame rate and the zombie line
     bool on_ = false;

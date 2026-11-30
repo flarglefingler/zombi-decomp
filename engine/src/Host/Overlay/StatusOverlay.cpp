@@ -213,22 +213,27 @@ void StatusOverlay::attach(Host::Render::Renderer& renderer, Source source, std:
     source_ = std::move(source);
     setLevel(std::move(level));
     if (!on_) return;
-    renderer.setOverlay([this](void* commandBuffer, void* texture, u32 width, u32 height) {
-        draw(commandBuffer, texture, width, height);
-    });
+    renderer.setOverlay([this](void* commandBuffer, void* texture, u32 width,
+                               u32 height) { draw(commandBuffer, texture, width, height); },
+                        [this] { prepare(); });
+}
+
+void StatusOverlay::prepare() {
+    drawLines_ = lines();
+    drawScale_ = pixelScale();  // (AppKit's window list is the main thread's)
 }
 
 // One flat translucent box and the lines in it, from the top left corner: 13-point text at the
 // window's scale, clipped to the frame
 void StatusOverlay::draw(void* commandBuffer, void* texture, u32 width, u32 height) {
-    const f32 scale = pixelScale();
+    const f32 scale = drawScale_;
     text_.begin(width, height, kFontPoints * scale);
     const f32 charWidth = text_.charWidth();
     const f32 lineHeight = text_.lineHeight();
     const f32 padding = std::round(kPaddingPoints * scale);
 
     if (width < kClipPaddings * padding || height < kClipPaddings * padding + lineHeight) return;
-    const std::vector<std::string> lines = this->lines();
+    const std::vector<std::string>& lines = drawLines_;
     size_t columns = 0;
     for (const std::string& line : lines) columns = std::max(columns, TextRenderer::columns(line));
     const f32 boxWidth =

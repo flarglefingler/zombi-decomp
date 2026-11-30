@@ -60,6 +60,20 @@ struct RenderGlobals {
 
 const RenderGlobals& renderGlobals();
 
+// The render thread draws a frame with the globals the frame was handed over with, not the ones the game's natives change
+// while it draws (docs/after-finishing/render-thread.md 2.2): while a scope lives on a thread, renderGlobals() answers with
+// its copy there
+class RenderGlobalsScope {
+public:
+    explicit RenderGlobalsScope(const RenderGlobals& globals);
+    ~RenderGlobalsScope();
+    RenderGlobalsScope(const RenderGlobalsScope&) = delete;
+    RenderGlobalsScope& operator=(const RenderGlobalsScope&) = delete;
+
+private:
+    const RenderGlobals* previous_;
+};
+
 // A view's draw lists and the order the exe sorts them in (docs/formats/render_order.md, 3): the
 // G-buffer list (view +0x10, front to back), the transparency list (+0xEB0, back to front) and the
 // others of 0x4A9C40 all go through one sort, 0x4A9F40, which keys each item (0x4D10D0) and sorts the

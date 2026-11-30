@@ -128,6 +128,8 @@ constexpr u32 kBytesPerPixel = 4;  // the colour format's (BGRA8) and the PNG's 
 constexpr size_t kBitsPerComponent = 8;
 constexpr f32 kMinDisplayGamma = 0.01f;  // setDisplayGamma's floor
 
+using Field = FrameSubmission::Field;
+
 bool hasAxes(const Camera& camera) { return camera.up.x != 0 || camera.up.y != 0 || camera.up.z != 0; }
 
 // The band of the instances' view distances (setScene's log) a distance falls in
@@ -517,18 +519,14 @@ void Renderer::Impl::setRuntimeParticles(const std::vector<LyN::Particles::Parti
             runtimeEmitterGpu.emplace(&emitter, emitterGpuMake(emitter, item.sectors, item.system->drawMask, *assets));
 }
 
-void Renderer::setTrailItems(const std::vector<LyN::K3D::TrailItem>& items) { impl_->runtimeTrails = items; }
-void Renderer::setEffectItems(const std::vector<const LyN::K3D::EffectModifier*>& items) {
-    impl_->runtimeEffects = items;
-}
-
-void Renderer::setEventVideoFrames(const std::vector<LyN::Events::EventVideoFrame>& frames) {
-    impl_->eventVideoFrames = frames;
+// The event videos' frames (Renderer::setEventVideoFrames, applied with the frame's submission)
+void Renderer::Impl::applyEventVideoFrames(const std::vector<LyN::Events::EventVideoFrame>& frames) {
+    eventVideoFrames = frames;
     if (Gear::traceOn(Gear::Channel::Eve))
         Gear::trace(Gear::Channel::Eve, "EVE render: %zu video frame(s), %zu video texture(s)\n", frames.size(),
-                    impl_->videoTextures.size());
-    for (auto& [key, video] : impl_->videoTextures) video.eventFrame = nullptr;
-    if (!impl_->assets) return;
+                    videoTextures.size());
+    for (auto& [key, video] : videoTextures) video.eventFrame = nullptr;
+    if (!assets) return;
     for (const auto& event : frames) {
         if (Gear::traceOn(Gear::Channel::Eve))
             Gear::trace(Gear::Channel::Eve, "EVE render: target %08X frame %p full %d\n", event.textureKey, event.frame,
@@ -536,22 +534,17 @@ void Renderer::setEventVideoFrames(const std::vector<LyN::Events::EventVideoFram
         if (!event.frame || !event.textureKey) continue;
 
         // 0x796900 replaces the GPU texture the scene material already samples.
-        impl_->texture(event.textureKey, *impl_->assets);
-        if (auto it = impl_->videoTextures.find(event.textureKey); it != impl_->videoTextures.end()) {
+        texture(event.textureKey, *assets);
+        if (auto it = videoTextures.find(event.textureKey); it != videoTextures.end()) {
             it->second.eventFrame = event.frame;
 
             // 0x4DA1A0 supplies the active video to the texture draw (0x4B8060).
             // Upload when assigned, including a capture with no later clock tick.
-            impl_->uploadVideoPlanes(it->second, event.frame);
+            uploadVideoPlanes(it->second, event.frame);
             it->second.dirty = true;
         } else if (Gear::traceOn(Gear::Channel::Eve))
             LOG_WARN("EVE render: texture %08X is not an animated TEX", event.textureKey);
     }
-}
-
-void Renderer::setBootImage(u32 textureKey, f32 alpha) {
-    impl_->bootImageKey = textureKey;
-    impl_->bootImageAlpha = std::clamp(alpha, 0.0f, 1.0f);
 }
 
 void Renderer::Impl::setParticles(const LyN::Particles::ParticleWorld* world, LyN::K3D::Assets& assets) {
@@ -572,6 +565,121 @@ void Renderer::Impl::setParticles(const LyN::Particles::ParticleWorld* world, Ly
 
     LOG_INFO("renderer: %zu emitters, %zu particle material layers, %zu emitters with refraction layers",
              emitterGpu.size(), layers, refractionEmitters);
+}
+
+// What the host set since the last frame, applied in the order it was set (FrameSubmission.h): each case is what the
+// setter did when it was called directly.
+void Renderer::Impl::apply(FrameSubmission& submission) {
+    for (const FrameSubmission::Step& step : submission.steps) {
+        switch (step.field) {
+            case Field::Fire:
+                break;  // (the players' draws come with the submission, below)
+            case Field::Displays:
+                displays = std::move(*submission.displays);
+                break;
+            case Field::ViewMasks:
+                viewRequired = submission.viewMasks->first;
+                viewExcluded = submission.viewMasks->second;
+                break;
+            case Field::Gamma:
+                displayGamma = std::max(kMinDisplayGamma, *submission.gamma);
+                break;
+            case Field::LightItems:
+                lightItems = std::move(*submission.lightItems);
+                break;
+            case Field::VisualItems:
+                visualItems = std::move(*submission.visualItems);
+                break;
+            case Field::RuntimeParticles:
+                runtimeParticleOwners = std::move(submission.ownedSystems);
+                setRuntimeParticles(*submission.runtimeParticles);
+                break;
+            case Field::TrailItems:
+                runtimeTrails = std::move(*submission.trailItems);
+                break;
+            case Field::EffectItems:
+                runtimeEffects = std::move(*submission.effectItems);
+                break;
+            case Field::SpritePacks:
+                spritePacks = *submission.spritePacks;
+                break;
+            case Field::EventVideoFrames:
+                eventFrameOwners = std::move(submission.ownedFrames);
+                applyEventVideoFrames(*submission.eventVideoFrames);
+                break;
+            case Field::BootImage:
+                bootImageKey = submission.bootImage->first;
+                bootImageAlpha = std::clamp(submission.bootImage->second, 0.0f, 1.0f);
+                break;
+            case Field::TextureProjectors:
+                setTextureProjectors(*submission.textureProjectors);
+                break;
+            case Field::RenderParams:
+                applyRenderParams(*submission.renderParams, submission.renderBlocks);
+                break;
+            case Field::ObjectPlacements:
+                setObjectPlacements(*submission.objectPlacements);
+                break;
+            case Field::Advance:
+                advance(step.dt);
+                break;
+        }
+    }
+
+    // FIRe's draws of the frame, the view's and each display's
+    if (submission.liveTaken) {
+        fireRecorded = std::move(submission.fireRecorded);
+        for (size_t i = 0; i < displays.size() && i < submission.displayFireRecorded.size(); ++i)
+            displays[i].fireRecorded = std::move(submission.displayFireRecorded[i]);
+        stringEntries = std::move(submission.stringEntries);
+        submission.liveTaken = false;
+    }
+
+    submission.steps.clear();
+}
+
+void Renderer::Impl::applyPending() { apply(pending); }
+
+// The frame's target size: the game's viewport (the 16:9 the gamecode set) in a window of another shape is drawn at its own
+// size (encode's `boxed`)
+void Renderer::Impl::frameTargetSize(u32 width, u32 height, u32& targetWidth, u32& targetHeight) {
+    const LyN::K3D::Viewport viewport = LyN::K3D::displayViewport(LyN::K3D::renderGlobals().ratio, width, height);
+    const bool boxed = !viewport.covers(width, height) && viewport.width > 0 && viewport.height > 0;
+    targetWidth = boxed ? viewport.width : width;
+    targetHeight = boxed ? viewport.height : height;
+}
+
+// What the draw reads of the game's live state, for a frame of this size: FIRe's players walked into recordings, the STR
+// strings that show, and the render globals. On the main thread, in the frame's hand-over (render-thread.md 2.2, 7.1 step 3)
+void Renderer::Impl::snapshotLive(FrameSubmission& submission, u32 width, u32 height) {
+    u32 targetWidth = 0, targetHeight = 0;
+    frameTargetSize(width, height, targetWidth, targetHeight);
+    const u32 ratio = LyN::K3D::renderGlobals().ratio;
+    u32 displayWidth = 0, displayHeight = 0;
+    FirePass::displayFor(ratio, targetWidth, targetHeight, displayWidth, displayHeight);
+
+    submission.fireRecorded.clear();
+    for (LyN::FIRe::Player* player : mainFire)
+        submission.fireRecorded.push_back(FireRecording::record(*player, displayWidth, displayHeight));
+    submission.displayFireRecorded.clear();
+    for (const Display& display : mainDisplays) {
+        std::vector<FireRecording>& recorded = submission.displayFireRecorded.emplace_back();
+        for (LyN::FIRe::Player* player : display.fire)
+            recorded.push_back(FireRecording::record(*player, displayWidth, displayHeight));
+    }
+
+    submission.stringEntries.clear();
+    for (const LyN::Strings::Entry& entry : LyN::Strings::system().entries())
+        if ((entry.displayed || entry.expiring) && !entry.threeD) submission.stringEntries.push_back(entry);
+    submission.globals = LyN::K3D::renderGlobals();
+    if (overlayPrepare) overlayPrepare();
+    if (debugOverlayPrepare) debugOverlayPrepare();
+    submission.liveTaken = true;
+}
+
+void Renderer::Impl::applyPending(u32 width, u32 height) {
+    snapshotLive(pending, width, height);
+    apply(pending);
 }
 
 // The frame (about 200 lines, kept whole): the view (encodeView), the full-screen video, the border and the boot
@@ -692,7 +800,7 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> commandBuffer, MTLRenderP
     if (debug.navMesh && ensureNavMesh()) encodeNavMesh(commandBuffer, frameOutput, camera, width, height);
     {
         Gear::perf::Scope scope(Gear::perf::kFireEncode);
-        if (!firePlayers.empty()) encodeFire(commandBuffer, frameOutput, width, height, firePlayers, kFullRect);
+        if (!fireRecorded.empty()) encodeFire(commandBuffer, frameOutput, width, height, fireRecorded, kFullRect);
     }  // the HUD (fire.mm)
 
     // 0x4802C0 -> 0x47F5E0 -> 0x48E550(1,...,0): 2D STR is queued before
@@ -705,12 +813,12 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> commandBuffer, MTLRenderP
     // FIRe, then 0x47F5E0's 2D batch)
     for (const Renderer::Display& display : displays) {
         Renderer::Display content = display;
-        const bool fitMap = display.scene && display.strViewport == 1 && !display.fire.empty();
+        const bool fitMap = display.scene && display.strViewport == 1 && !display.fireRecorded.empty();
         if (fitMap) {
             // [I, T282] Map geometry and STR share the authored FIRe stage's bounds.
             // 0x4772B0 scissors to the display rectangle, and 0xADF8F0 fits its stage.
             // Apply the same fit when the native drawable is taller or wider than the stage.
-            const LyN::FIRe::Rect& stage = display.fire.front()->movie().stage();
+            const LyN::FIRe::Rect& stage = display.fireRecorded.front().stage();
 
             // The fit is on FIRe's display (800 x 450 for the game's ratio, 0x4C1620), which the entry's
             // rectangle is stretched over, so its places are fractions of the display
@@ -732,8 +840,8 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> commandBuffer, MTLRenderP
         }
 
         if (content.scene) encodeDisplayView(commandBuffer, frameOutput, content, width, height, stats);
-        if (!display.fire.empty())
-            encodeFire(commandBuffer, frameOutput, width, height, display.fire, display.rect,
+        if (!display.fireRecorded.empty())
+            encodeFire(commandBuffer, frameOutput, width, height, display.fireRecorded, display.rect,
                        fitMap ? content.rect : nullptr);
         encodeStr(commandBuffer, frameOutput, width, height, display.strViewport, content.rect);
     }
@@ -1848,6 +1956,7 @@ bool Renderer::Impl::renderToPng(const Camera& camera, u32 width, u32 height, co
     pass.colorAttachments[0].loadAction = MTLLoadActionDontCare;
     pass.colorAttachments[0].storeAction = MTLStoreActionStore;
 
+    applyPending(width, height);
     for (u32 i = 1; i < frames; i++) {
         id<MTLCommandBuffer> warm = [queue commandBuffer];
         encode(warm, pass, camera, width, height);
@@ -1936,6 +2045,7 @@ bool Renderer::Impl::renderSequenceToPngs(const std::vector<Camera>& cameras, u3
         pass.colorAttachments[0].texture = color;
         pass.colorAttachments[0].loadAction = MTLLoadActionDontCare;
         pass.colorAttachments[0].storeAction = MTLStoreActionStore;
+        applyPending(width, height);
         id<MTLCommandBuffer> commandBuffer = [queue commandBuffer];
         encode(commandBuffer, pass, camera, width, height);
         id<MTLBuffer> readback = [device newBufferWithLength:size_t(width) * height * kBytesPerPixel
@@ -1984,8 +2094,10 @@ void Renderer::Impl::captureOutput(id<MTLCommandBuffer> commandBuffer, MTLRender
         destinationBytesPerImage:size_t(width) * height * kBytesPerPixel];
     [blit endEncoding];
     const std::string file = path;  // a copy: the block would capture the reference
+    captureWrites.fetch_add(1);
     [commandBuffer addCompletedHandler:^(id<MTLCommandBuffer>) {
       if (!writePng(file, readback.contents, width, height, false)) LOG_ERROR("capture: can't write %s", file.c_str());
+      captureWrites.fetch_sub(1);
     }];
 }
 
@@ -2020,50 +2132,144 @@ Renderer::Renderer(void* device, const std::string& shaderDir)
 
 Renderer::~Renderer() = default;
 
-void Renderer::setScene(const LyN::K3D::Scene& scene, LyN::K3D::Assets& assets) { impl_->setScene(scene, assets); }
+void Renderer::setScene(const LyN::K3D::Scene& scene, LyN::K3D::Assets& assets) {
+    impl_->applyPending();
+    impl_->setScene(scene, assets);
+}
+
 bool Renderer::prepareSceneResources(const LyN::K3D::Scene& scene, LyN::K3D::Assets& assets, u64 generation) {
     return impl_->prepareSceneResources(scene, assets, generation);
 }
 
-void Renderer::setLightItems(const std::vector<LyN::K3D::LightItem>& items) { impl_->lightItems = items; }
-void Renderer::setVisualItems(const std::vector<LyN::K3D::VisualItem>& items) { impl_->visualItems = items; }
-void Renderer::prepareVisualItems() { impl_->collectVisualItems(0.0f); }
+// The setters write into the pending submission (FrameSubmission.h); the next encode applies it (Impl::apply)
+void Renderer::setLightItems(const std::vector<LyN::K3D::LightItem>& items) {
+    impl_->pending.lightItems = items;
+    impl_->pending.touch(Field::LightItems);
+}
+
+void Renderer::setVisualItems(const std::vector<LyN::K3D::VisualItem>& items) {
+    impl_->pending.visualItems = items;
+    impl_->pending.touch(Field::VisualItems);
+}
+
+void Renderer::prepareVisualItems() {
+    impl_->applyPending();
+    impl_->collectVisualItems(0.0f);
+}
+
+// The systems are copied: the draw reads the frame's own state of them (the item's object may go before the draw does)
 void Renderer::setRuntimeParticles(const std::vector<LyN::Particles::ParticleItem>& items) {
-    impl_->setRuntimeParticles(items);
+    FrameSubmission& pending = impl_->pending;
+    pending.ownedSystems.clear();
+    std::vector<LyN::Particles::ParticleItem> copies = items;
+    for (LyN::Particles::ParticleItem& item : copies) {
+        if (!item.system) continue;
+        pending.ownedSystems.push_back(std::make_shared<const LyN::Particles::ParticleSystem>(*item.system));
+        item.system = pending.ownedSystems.back().get();
+    }
+
+    pending.runtimeParticles = std::move(copies);
+    pending.touch(Field::RuntimeParticles);
 }
 
 void Renderer::setTextureProjectors(const std::vector<LyN::K3D::TextureProjector>& projectors) {
-    impl_->setTextureProjectors(projectors);
+    impl_->pending.textureProjectors = projectors;
+    impl_->pending.touch(Field::TextureProjectors);
 }
 
 void Renderer::setObjectPlacements(const std::vector<LyN::K3D::ObjectPlacement>& placements) {
-    impl_->setObjectPlacements(placements);
+    impl_->pending.objectPlacements = placements;
+    impl_->pending.touch(Field::ObjectPlacements);
 }
 
+// The source blocks' settings are copied with the view: the RDP modifiers own them
 void Renderer::setRenderParams(const LyN::K3D::RenderParamsManager::View& view) {
-    impl_->renderParams = view;
+    FrameSubmission& pending = impl_->pending;
+    pending.renderBlocks.clear();
+    for (const auto* block : view.source) {
+        if (!block || !block->settings) continue;
+        pending.renderBlocks.push_back({block->key, *block->settings});
+    }
+
+    pending.renderParams = view;
+    pending.renderParams->source = {};
+    pending.touch(Field::RenderParams);
+}
+
+// The trails' and effects' state as the frame has it (what the draw reads of them)
+void Renderer::setTrailItems(const std::vector<LyN::K3D::TrailItem>& items) {
+    std::vector<TrailRender> trails;
+    for (const LyN::K3D::TrailItem& item : items) {
+        if (!item.trail) continue;
+        TrailRender& trail = trails.emplace_back();
+        trail.def = item.trail->def();
+        trail.points = item.trail->points();
+        trail.alpha = item.trail->alpha();
+        if (trail.points.size() >= 2) trail.edges = item.trail->smoothedEdges();
+        trail.sectors = item.trail->sectors();
+    }
+
+    impl_->pending.trailItems = std::move(trails);
+    impl_->pending.touch(Field::TrailItems);
+}
+
+void Renderer::setEffectItems(const std::vector<const LyN::K3D::EffectModifier*>& items) {
+    std::vector<EffectRender> effects;
+    for (const LyN::K3D::EffectModifier* modifier : items) {
+        if (!modifier || !modifier->registered()) continue;
+        effects.push_back({modifier->effect(), modifier->sectors()});
+    }
+
+    impl_->pending.effectItems = std::move(effects);
+    impl_->pending.touch(Field::EffectItems);
+}
+
+// The frames are copied: the video's decoder owns the frame and writes the next one into it
+void Renderer::setEventVideoFrames(const std::vector<LyN::Events::EventVideoFrame>& frames) {
+    FrameSubmission& pending = impl_->pending;
+    pending.ownedFrames.clear();
+    std::vector<LyN::Events::EventVideoFrame> copies = frames;
+    for (LyN::Events::EventVideoFrame& event : copies) {
+        if (!event.frame) continue;
+        pending.ownedFrames.push_back(std::make_shared<const LyN::Bink::Frame>(*event.frame));
+        event.frame = pending.ownedFrames.back().get();
+    }
+
+    pending.eventVideoFrames = std::move(copies);
+    pending.touch(Field::EventVideoFrames);
+}
+
+void Renderer::setBootImage(u32 textureKey, f32 alpha) {
+    impl_->pending.bootImage = std::make_pair(textureKey, alpha);
+    impl_->pending.touch(Field::BootImage);
+}
+
+// The render parameters' view (the session's after its frame): each parameter group shows its block, cross-fading from the
+// one before. 0x6A6940 consumes the source blocks' current settings, including MDF_Setf curves. Loading the scene once
+// must not freeze a world's RDP at its serialized values.
+void Renderer::Impl::applyRenderParams(const LyN::K3D::RenderParamsManager::View& view,
+                                       const std::vector<RenderBlock>& blocks) {
+    renderParams = view;
 
     // 0x6A6940 consumes the source blocks' current settings, including MDF_Setf curves.
     // Loading the scene once must not freeze a world's RDP at its serialized values.
-    if (!impl_->assets) return;
+    if (!assets) return;
 
     // resolveSettings is a function of the block's settings (the assets and the options it reads don't change
     // between two setViewSettings), so a block is resolved again only when its settings are not the bytes they were
     // when it was last resolved (a bytewise compare of a trivially copyable struct can only call a block changed
     // that wasn't, never the reverse)
     static_assert(std::is_trivially_copyable_v<LyN::World::RenderSettings>);
-    std::vector<u32>& updated = impl_->resolvedThisCall;
+    std::vector<u32>& updated = resolvedThisCall;
     updated.clear();
-    for (const auto* block : view.source) {
-        if (!block || !block->settings) continue;
-        if (std::find(updated.begin(), updated.end(), block->key) != updated.end()) continue;
-        updated.push_back(block->key);
-        auto [kept, fresh] = impl_->resolvedBlocks.try_emplace(block->key);
-        if (!fresh && std::memcmp(&kept->second, block->settings, sizeof(LyN::World::RenderSettings)) == 0) continue;
-        std::memcpy(&kept->second, block->settings, sizeof(LyN::World::RenderSettings));
-        for (auto& source : impl_->sources)
-            if (!source.volume && source.key == block->key)
-                source.settings = impl_->resolveSettings(*block->settings, *impl_->assets);
+    for (const RenderBlock& block : blocks) {
+        if (std::find(updated.begin(), updated.end(), block.key) != updated.end()) continue;
+        updated.push_back(block.key);
+        auto [kept, fresh] = resolvedBlocks.try_emplace(block.key);
+        if (!fresh && std::memcmp(&kept->second, &block.settings, sizeof(LyN::World::RenderSettings)) == 0) continue;
+        std::memcpy(&kept->second, &block.settings, sizeof(LyN::World::RenderSettings));
+        for (auto& source : sources)
+            if (!source.volume && source.key == block.key) source.settings = resolveSettings(block.settings, *assets);
     }
 }
 
@@ -2087,26 +2293,78 @@ void Renderer::Impl::pickWithMeshParticles(const Camera& camera, u32 width, u32 
     pick(camera, width, height, x, y, meshOpaque);
 }
 
-void Renderer::setFire(std::vector<LyN::FIRe::Player*> players) { impl_->firePlayers = std::move(players); }
-void Renderer::setDisplays(std::vector<Display> displays) { impl_->displays = std::move(displays); }
-void Renderer::setViewMasks(u32 required, u32 excluded) {
-    impl_->viewRequired = required;
-    impl_->viewExcluded = excluded;
+void Renderer::setFire(std::vector<LyN::FIRe::Player*> players) {
+    impl_->mainFire = std::move(players);
+    impl_->pending.touch(Field::Fire);
 }
 
-void Renderer::setDisplayGamma(f32 gamma) { impl_->displayGamma = std::max(kMinDisplayGamma, gamma); }
-void Renderer::setOverlay(Overlay overlay) { impl_->overlay = std::move(overlay); }
-void Renderer::setDebugOverlay(Overlay overlay) { impl_->debugOverlay = std::move(overlay); }
+void Renderer::setDisplays(std::vector<Display> displays) {
+    impl_->mainDisplays = std::move(displays);
+    impl_->pending.displays = impl_->mainDisplays;
+    for (Display& display : *impl_->pending.displays) display.fire.clear();  // the players stay with the main thread
+    impl_->pending.touch(Field::Displays);
+}
 
-void Renderer::advance(f32 dt) { impl_->advance(dt); }
+void Renderer::setViewMasks(u32 required, u32 excluded) {
+    impl_->pending.viewMasks = std::make_pair(required, excluded);
+    impl_->pending.touch(Field::ViewMasks);
+}
+
+void Renderer::setDisplayGamma(f32 gamma) {
+    impl_->pending.gamma = gamma;
+    impl_->pending.touch(Field::Gamma);
+}
+
+void Renderer::setOverlay(Overlay overlay, std::function<void()> prepare) {
+    impl_->overlay = std::move(overlay);
+    impl_->overlayPrepare = std::move(prepare);
+}
+
+void Renderer::setDebugOverlay(Overlay overlay, std::function<void()> prepare) {
+    impl_->debugOverlay = std::move(overlay);
+    impl_->debugOverlayPrepare = std::move(prepare);
+}
+
+void Renderer::advance(f32 dt) { impl_->pending.advance(dt); }
 
 const std::string& Renderer::sectorStatus() const { return impl_->sectorStatus; }
 
 void Renderer::setParticles(const LyN::Particles::ParticleWorld* world, LyN::K3D::Assets& assets) {
+    impl_->applyPending();
     impl_->setParticles(world, assets);
 }
 
+FrameSubmission Renderer::takeSubmission(const Camera& camera, u32 width, u32 height) {
+    impl_->snapshotLive(impl_->pending, width, height);
+    FrameSubmission submission = std::move(impl_->pending);
+    impl_->pending = FrameSubmission{};
+    submission.camera = camera;
+    submission.width = width;
+    submission.height = height;
+
+    return submission;
+}
+
+FrameStats Renderer::draw(FrameSubmission& submission, void* commandBuffer, void* pass) {
+    const LyN::K3D::RenderGlobalsScope globals(submission.globals);  // the frame's own render globals
+    impl_->apply(submission);
+    FrameStats stats =
+        impl_->encode((__bridge id<MTLCommandBuffer>)commandBuffer, (__bridge MTLRenderPassDescriptor*)pass,
+                      submission.camera, submission.width, submission.height);
+    if (!submission.capturePath.empty())
+        impl_->captureOutput((__bridge id<MTLCommandBuffer>)commandBuffer, (__bridge MTLRenderPassDescriptor*)pass,
+                             submission.capturePath);
+
+    return stats;
+}
+
+void Renderer::drawOffscreen(FrameSubmission& submission) {
+    submitOffscreenFrame(submission.width, submission.height,
+                         [&](void* commandBuffer, void* pass) { draw(submission, commandBuffer, pass); });
+}
+
 FrameStats Renderer::encode(void* commandBuffer, void* pass, const Camera& camera, u32 width, u32 height) {
+    impl_->applyPending(width, height);
     return impl_->encode((__bridge id<MTLCommandBuffer>)commandBuffer, (__bridge MTLRenderPassDescriptor*)pass, camera,
                          width, height);
 }

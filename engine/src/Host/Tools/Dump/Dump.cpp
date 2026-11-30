@@ -23,6 +23,9 @@
 // The assert layer (Gear/Logging/Assert.h, Sink.h, FatalBox.h) and the start-up box texts (Host/App/StartupError.h): the
 // exe's assert text, the dispatcher's handler rules, the sink list, a failed assert's end in a child process, the
 // windowed uncaught exception's box; the log layer's own check is --check-log-format.
+// zd_dump <Data dir> --check-thread
+// The render thread's primitives (Gear/Thread: Event, RecursiveMutex, Thread) and its hand-over protocol at 10,000 frames; needs
+// no game data.
 // zd_dump <Data dir> --check-exe-options
 // The exe's option parser (Host/App/ExeOptions.h, 0x5FEA10) over the options of its table, the quirks of its prefix
 // matching and the aliases (ZD_REGION, ZD_EXE_FLAGS, ZD_NO_SOUND); needs no game data.
@@ -104,6 +107,7 @@
 #include "ExeOptionsCheck.h"
 #include "FunctionsMappingCheck.h"
 #include "LogSinksCheck.h"
+#include "ThreadCheck.h"
 #include "K3D/LightModifier.h"
 #include "K3D/Lights.h"
 #include "K3D/Material.h"
@@ -1051,6 +1055,7 @@ int main(int argc, char** argv) {
     if (std::strcmp(argv[kOptionIndex], "--check-functions-mapping") == 0)
         return Host::Tools::functionsMappingCheck(argv[1]);
     if (std::strcmp(argv[kOptionIndex], "--check-log-sinks") == 0) return Host::Tools::logSinksCheck(argv[0]);
+    if (std::strcmp(argv[kOptionIndex], "--check-thread") == 0) return Host::Tools::threadCheck();
     if (std::strcmp(argv[kOptionIndex], "--check-save-stream") == 0) return Host::Tools::saveStreamCheck();
     if (std::strcmp(argv[kOptionIndex], "--check-view-pointer") == 0) return Host::Tools::viewPointerCheck();
     if (std::strcmp(argv[kOptionIndex], "--check-view-rect") == 0) return Host::Tools::viewRectCheck();

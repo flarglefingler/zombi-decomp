@@ -392,8 +392,15 @@ bool FirePass::prepare() {
     return true;
 }
 
+void FirePass::displayFor(u32 ratio, u32 targetWidth, u32 targetHeight, u32& width, u32& height) {
+    // (ZD_FIRE_DISPLAY_RATIO=0, diagnostic: the display at the target's size, the engine's old layout)
+    static const char* overrideRatio = Gear::switchGet("ZD_FIRE_DISPLAY_RATIO");
+    LyN::FIRe::fireDisplaySize(overrideRatio ? u32(std::atoi(overrideRatio)) : ratio, targetWidth, targetHeight,
+                               targetWidth, targetHeight, width, height);
+}
+
 void FirePass::encode(id<MTLCommandBuffer> commandBuffer, id<MTLTexture> target, u32 targetWidth, u32 targetHeight,
-                      u32 ratio, LyN::FIRe::Player& player, const f32 rect[4], const f32* clip, u64 frame) {
+                      u32 ratio, const FireRecording& player, const f32 rect[4], const f32* clip, u64 frame) {
     cb_ = commandBuffer;
     frame_ = frame;
     target_ = target;
@@ -402,10 +409,7 @@ void FirePass::encode(id<MTLCommandBuffer> commandBuffer, id<MTLTexture> target,
 
     // The display: the render device's size for the game's ratio (0x4C1620), which the view's rectangle
     // (the whole target here, the viewport's size) is stretched over (flush)
-    // (ZD_FIRE_DISPLAY_RATIO=0, diagnostic: the display at the target's size, the engine's old layout)
-    static const char* overrideRatio = Gear::switchGet("ZD_FIRE_DISPLAY_RATIO");
-    LyN::FIRe::fireDisplaySize(overrideRatio ? u32(std::atoi(overrideRatio)) : ratio, targetWidth, targetHeight,
-                               targetWidth, targetHeight, displayWidth_, displayHeight_);
+    displayFor(ratio, targetWidth, targetHeight, displayWidth_, displayHeight_);
     if (Gear::traceOn(Gear::Channel::FireDisplay))
         Gear::traceWrite(Gear::Channel::FireDisplay, "fire display ratio %u: %ux%u over target %ux%u\n", ratio,
                          displayWidth_, displayHeight_, targetWidth, targetHeight);
@@ -432,7 +436,7 @@ void FirePass::encode(id<MTLCommandBuffer> commandBuffer, id<MTLTexture> target,
                     clipBottom > clipTop ? clipBottom - clipTop : 0};
     }
 
-    smoothAll_ = (player.flags() & kPlayerFlagSmoothAll) != 0;
+    smoothAll_ = (player.playerFlags() & kPlayerFlagSmoothAll) != 0;
     if (!stencil_ || stencil_.width != targetWidth || stencil_.height != targetHeight) {
         MTLTextureDescriptor* descriptor =
             [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatStencil8
@@ -445,7 +449,7 @@ void FirePass::encode(id<MTLCommandBuffer> commandBuffer, id<MTLTexture> target,
         stencil_ = [device_ newTextureWithDescriptor:descriptor];
     }
 
-    player.draw(*this);
+    player.replay(*this);
     cb_ = nil;
     target_ = nil;
 }
@@ -621,12 +625,12 @@ void FirePass::flush() {
 // debug overlays, into its output, as the exe draws its HUD players after 0x4B8BE0's post chain
 // and the cinematic bars (0x47FD00 -> 0x4C1050 -> 0x62A6D0)
 void Renderer::Impl::encodeFire(id<MTLCommandBuffer> commandBuffer, MTLRenderPassDescriptor* output, u32 targetWidth,
-                                u32 targetHeight, const std::vector<LyN::FIRe::Player*>& players, const f32 rect[4],
+                                u32 targetHeight, const std::vector<FireRecording>& players, const f32 rect[4],
                                 const f32* clip) {
     FirePass& fire = fireDevice();
-    for (LyN::FIRe::Player* player : players)
+    for (const FireRecording& player : players)
         fire.encode(commandBuffer, output.colorAttachments[0].texture, targetWidth, targetHeight,
-                    LyN::K3D::renderGlobals().ratio, *player, rect, clip, shFrameStamp);
+                    LyN::K3D::renderGlobals().ratio, player, rect, clip, shFrameStamp);
     fire.finish();  // (the players' displays share a pass where they can: the next pass starts after it)
 }
 
@@ -651,7 +655,7 @@ void Renderer::Impl::encodeStr(id<MTLCommandBuffer> commandBuffer, MTLRenderPass
     // pointer, 0x10198190, is viewport 3's) in its view's rectangle (Renderer::setDisplays).
     // An entry whose time ran out in this frame's count (0x4AAF70) is drawn once more (flag 8), by
     // each display that draws its viewport
-    const auto& entries = LyN::Strings::system().entries();
+    const auto& entries = stringEntries;  // the frame's (Renderer::takeSubmission)
     const auto& sources = LyN::Strings::system().sources();
     if (!assets || sources.empty()) return;
     std::vector<const LyN::Strings::Entry*> selected;

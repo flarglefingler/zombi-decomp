@@ -14,6 +14,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <mutex>
 
 #import <Metal/Metal.h>
 #import <QuartzCore/QuartzCore.h>
@@ -31,6 +32,9 @@ id<MTLDevice> gDevice;
 bool gRunning = false;  // run() is in its loop (quit() ends it)
 SDL_Window* gWindow = nullptr;
 CAMetalLayer* gLayer = nullptr;
+id<MTLCommandQueue> gQueue = nil;  // the window's command queue (drawFrame's)
+std::mutex gLastFrameMutex;
+id<MTLCommandBuffer> gLastFrame = nil;  // the last frame drawFrame committed
 
 // The mouse's buttons in Input::mouseButtons (bit 0 left, 1 right, 2 middle, 3 and 4 the side
 // buttons, as the engine's IO counts them)
@@ -132,9 +136,16 @@ public:
 
         gRunning = false;
 
-        // The last frame done (and so presented) before its layer goes with the window (a present to
-        // a layer that's gone crashes, under the Metal HUD at least)
+        // The render thread's last frame is committed before the loop lets go (the handler stops it), then done (and so
+        // presented) before its layer goes with the window (a present to a layer that's gone crashes, under the Metal HUD
+        // at least)
+        handler_.stop();
         [lastFrame_ waitUntilCompleted];
+        {
+            std::lock_guard<std::mutex> lock(gLastFrameMutex);
+            [gLastFrame waitUntilCompleted];
+            gLastFrame = nil;
+        }
 
         // Never leave the cursor hidden and detached
         if (captured_) SDL_SetWindowRelativeMouseMode(window_, false);
@@ -238,8 +249,10 @@ private:
             // The display paces the frames (vsync): the drawable comes once one of the layer's three
             // is free, so the next frame is encoded while the GPU draws the last (MTKView's overlapped
             // too); the input is read after the wait, just before it's used
-            id<CAMetalDrawable> drawable;
-            {
+            // (a handler that draws on a thread leaves the drawable to it: the thread's draw waits for it)
+            const bool onThread = handler_.drawsOnThread();
+            id<CAMetalDrawable> drawable = nil;
+            if (!onThread) {
                 Gear::perf::Scope scope(Gear::perf::kDrawableWait);
                 drawable = [layer_ nextDrawable];
             }
@@ -302,7 +315,7 @@ private:
             pressedSinceFrame_ = 0;
             input_.mouseDX = input_.mouseDY = input_.scroll = 0;
             input_.rawMouseX = input_.rawMouseY = 0;
-            if (!drawable) return;
+            if (onThread || !drawable) return;
 
             // The pass MTKView's currentRenderPassDescriptor gave: the drawable, cleared to grey
             MTLRenderPassDescriptor* pass = [MTLRenderPassDescriptor renderPassDescriptor];
@@ -416,6 +429,35 @@ void displayPresentationSet(u32 width, u32 height, bool fullscreen, bool vsync) 
     }
 }
 
+bool drawFrame(u32 width, u32 height, const std::function<void(void* commandBuffer, void* pass)>& encode) {
+    if (!gLayer || !gQueue) return false;
+    @autoreleasepool {
+        id<CAMetalDrawable> drawable = [gLayer nextDrawable];
+        if (!drawable || u32(drawable.texture.width) != width || u32(drawable.texture.height) != height) return false;
+
+        // The pass MTKView's currentRenderPassDescriptor gave: the drawable, cleared to grey
+        MTLRenderPassDescriptor* pass = [MTLRenderPassDescriptor renderPassDescriptor];
+        pass.colorAttachments[0].texture = drawable.texture;
+        pass.colorAttachments[0].loadAction = MTLLoadActionClear;
+        pass.colorAttachments[0].storeAction = MTLStoreActionStore;
+        pass.colorAttachments[0].clearColor = MTLClearColorMake(kClearGrey, kClearGrey, kClearGrey, 1);
+
+        id<MTLCommandBuffer> commandBuffer = [gQueue commandBuffer];
+        encode((__bridge void*)commandBuffer, (__bridge void*)pass);
+        [commandBuffer presentDrawable:drawable];
+        [commandBuffer commit];
+        std::lock_guard<std::mutex> lock(gLastFrameMutex);
+        gLastFrame = commandBuffer;
+    }
+
+    return true;
+}
+
+void surfaceSize(u32& width, u32& height) {
+    width = gLayer ? u32(gLayer.drawableSize.width) : 0;
+    height = gLayer ? u32(gLayer.drawableSize.height) : 0;
+}
+
 void* createMetalDevice() {
     gDevice = MTLCreateSystemDefaultDevice();
     return (__bridge void*)gDevice;
@@ -486,12 +528,14 @@ int run(const char* title, u32 width, u32 height, bool fullscreen, bool vsync, v
         LOG_INFO("window: opened %ux%u points, asked for %s (%s)", width, height,
                  fullscreen ? "full screen" : "windowed", windowMode(window));
         SDL_RaiseWindow(window);
-        Loop loop(window, layer, [metalDevice newCommandQueue], handler);
+        gQueue = [metalDevice newCommandQueue];
+        Loop loop(window, layer, gQueue, handler);
         gLiveLoop = &loop;
         loop.run();
         gLiveLoop = nullptr;
         gWindow = nullptr;
         gLayer = nullptr;
+        gQueue = nil;
     }  // (the gamepads closed before SDL goes)
 
     SDL_Metal_DestroyView(view);

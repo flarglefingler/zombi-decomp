@@ -14,7 +14,7 @@ add_compile_options(-Wall -Wextra -Wno-unused-parameter)
 
 # The base code both sides compile in (the DLL imports only system DLLs, so LyN's base code is
 # linked into it as well): types, byte readers, math, logging, the random table.
-add_library(zd_core STATIC src/Gear/Logging/Log.cpp src/Gear/Math/Random.cpp src/Gear/Math/SineTable.cpp src/Gear/Logging/DebugSwitches.cpp src/Gear/Logging/DebugSwitchTable.cpp src/Gear/Logging/Trace.cpp src/Gear/Logging/Assert.cpp src/Gear/Logging/Sink.cpp src/Gear/Logging/FatalBox.cpp src/Gear/Logging/Module.cpp src/Gear/Logging/LogSink.cpp src/Gear/Logging/LogFile.cpp src/Gear/Core/PerfReport.cpp)
+add_library(zd_core STATIC src/Gear/Logging/Log.cpp src/Gear/Math/Random.cpp src/Gear/Math/SineTable.cpp src/Gear/Logging/DebugSwitches.cpp src/Gear/Logging/DebugSwitchTable.cpp src/Gear/Logging/Trace.cpp src/Gear/Logging/Assert.cpp src/Gear/Logging/Sink.cpp src/Gear/Logging/FatalBox.cpp src/Gear/Logging/Module.cpp src/Gear/Logging/LogSink.cpp src/Gear/Logging/LogFile.cpp src/Gear/Core/PerfReport.cpp src/Gear/Thread/Thread.cpp)
 
 # The gamecode's include root: only src/Abi, src/Gear and src/Rabbids (its reflection reader
 # is src/Rabbids/Reflection), so the gamecode can't include an engine or host module
@@ -654,7 +654,7 @@ add_dependencies(zd_play rabbids)
 
 # The dev-only command-line tools for checking the engine against the Python tools: built next to
 # the build directory's ffmpeg/lib, never part of ZOMBI.app.
-add_executable(zd_dump src/Host/Tools/Dump/Dump.cpp src/Host/Tools/Dump/GeometryChecks.cpp src/Host/Tools/Dump/WorldChecks.cpp src/Host/Tools/Dump/PrefetchCheck.cpp src/Host/Tools/Dump/ParticleCensus.cpp src/Host/Tools/Dump/LogFormatCheck.cpp src/Host/Tools/Dump/AssertCheck.cpp src/Host/Tools/Dump/ExeOptionsCheck.cpp src/Host/Tools/Dump/DisplayStartCheck.cpp src/Host/Tools/Dump/FunctionsMappingCheck.cpp src/Host/Tools/Dump/LogSinksCheck.cpp src/Host/App/StartupError.cpp)
+add_executable(zd_dump src/Host/Tools/Dump/Dump.cpp src/Host/Tools/Dump/GeometryChecks.cpp src/Host/Tools/Dump/WorldChecks.cpp src/Host/Tools/Dump/PrefetchCheck.cpp src/Host/Tools/Dump/ParticleCensus.cpp src/Host/Tools/Dump/LogFormatCheck.cpp src/Host/Tools/Dump/AssertCheck.cpp src/Host/Tools/Dump/ExeOptionsCheck.cpp src/Host/Tools/Dump/DisplayStartCheck.cpp src/Host/Tools/Dump/FunctionsMappingCheck.cpp src/Host/Tools/Dump/LogSinksCheck.cpp src/Host/Tools/Dump/ThreadCheck.cpp src/Host/App/StartupError.cpp)
 target_link_libraries(zd_dump PRIVATE zd_engine zd_reflx zd_exe_options)
 add_executable(zd_scene src/Host/Tools/Scene.cpp)
 target_link_libraries(zd_scene PRIVATE zd_engine)
@@ -678,7 +678,7 @@ target_link_libraries(zd_bink PRIVATE zd_engine)
 # are in one file under src/Host/Platform, included at the end of this section: macOS's is MacOS.cmake
 # (the Metal renderer's sources, Cocoa and CoreAudio glue, the .app bundle). A new OS adds its own file
 # and the `if` that picks it; Host/Platform/README.md lists what it has to provide.
-add_library(zd_render STATIC src/Host/Render/DebugCollision.cpp)
+add_library(zd_render STATIC src/Host/Render/DebugCollision.cpp src/Host/Render/RenderThread.cpp src/Host/Render/FireRecording.cpp)
 target_link_libraries(zd_render PUBLIC zd_engine)
 # The platform: SDL3's window, keyboard and gamepads (fetched at a pinned release,
 # src/Host/Platform/Sdl3.cmake); the window's frame, the audio output and the folders are the OS's.

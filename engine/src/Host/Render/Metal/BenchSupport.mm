@@ -18,6 +18,7 @@
 #import <objc/runtime.h>
 
 #include <atomic>
+#include <thread>
 #include <chrono>
 #include <mutex>
 #include <set>
@@ -140,6 +141,9 @@ void Renderer::resetOffscreenGpu() {
 void Renderer::finishOffscreenFrames() {
     for (id<MTLCommandBuffer> commandBuffer : impl_->benchFlight)
         if (commandBuffer) [commandBuffer waitUntilCompleted];
+
+    // (a capture's PNG is written in the completion handler, which runs just after the wait returns)
+    while (impl_->captureWrites.load() != 0) std::this_thread::sleep_for(std::chrono::milliseconds(1));
 }
 
 // ---- the draw counters ----------------------------------------------------------------------

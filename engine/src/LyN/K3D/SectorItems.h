@@ -52,6 +52,12 @@ public:
     static void show(const SectorSystem* manager, SectorItemKey item, f32 viewDistance, const SectorList& sectors,
                      bool shown);
 
+    // The registration changes what the render thread's draw reads (the sector arrays: the collection order of the lights
+    // and the view's walk), so the exe's K3D mutators take the device lock when they run in the update (0x47E6F0, 0x480640,
+    // docs/after-finishing/render-thread.md 1.5): `show` calls these around its change, waiting out a draw in progress. The
+    // host sets them when it makes a render thread (null: no lock).
+    static void lockHookSet(void (*lock)(), void (*unlock)());
+
     // 0x4A25C0 (the sector's vt+0x18): the item's view distance changed; it moves in each sector to keep the array
     // sorted
     void distanceChanged(SectorItemKey item, f32 viewDistance);
