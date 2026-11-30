@@ -1369,104 +1369,121 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> commandBuffer, co
         }
     }
 
-    // The draws in that order. The draw record's mask bit 0x4000 picks the depth-tested state (the
-    // pass's state 1) over state 0, which neither tests nor writes depth (0x5A6200, 0x4BCD00)
+    // The draws in that order, twice (0x47F960): the "Z Color buffer" pass first (0x4CA3C0, its begin 0x4CA4B0: the
+    // list drawn with no colour written, the depth states of mode 4 / 5 of variant 0, `depthLessEqualWrite` for a draw
+    // record whose mask has 0x4000 and `depthAlwaysWrite` for one without), then the G-buffer pass proper (0x4BCD00:
+    // LESSEQUAL and no depth writes for a draw with 0x4000, ALWAYS and none without, the stencil marked where the
+    // depth test passes), so of draws at the same depth the last drawn keeps the pixel (docs/formats/render_order.md,
+    // The Z Color buffer pass). The draw record's mask bit 0x4000 picks the depth-tested state (the pass's state 1)
+    // over state 0 (0x5A6200)
     bool depthRangeDrawn = false;
     const u32 gbufferWidth = u32(albedoRT.width), gbufferHeight = u32(albedoRT.height);
-    for (const GEntry& entry : gEntries) {
-        if (entry.kind == GEntry::kFinalShading) {
-            finalShadingOrder.push_back(entry.item);
-            continue;
-        }
-
-        const bool tested = entry.item ? entry.item->depthTest : true;
-        state.depthStencil(tested ? gbufferStencil : gbufferStencilNoDepth);
-        switch (entry.kind) {
-            case GEntry::kBasic: {
-                const DrawItem& item = *entry.item;
-
-                // (the pipeline is picked by nested ternaries: an if chain into a local compiles to other code)
-                state.pipeline(item.material->basicOpaque
-                                   ? basicOpaquePass
-                                   : (item.material->alpha == LyN::K3D::AlphaMode::Mask ? gbufferMask : gbufferOpaque));
-                state.stencilReference(item.stencil);
-                drawItem(encoder, item, stats, true);
-
-                break;
+    auto drawGBufferList = [&](bool depthPass) {
+        FrameStats depthPassStats;  // (the Z pass's draws are not counted)
+        FrameStats& drawStats = depthPass ? depthPassStats : stats;
+        auto pipelineFor = [&](id<MTLRenderPipelineState> pipeline) {
+            return depthPass ? depthPassOf(pipeline) : pipeline;
+        };
+        for (const GEntry& entry : gEntries) {
+            if (entry.kind == GEntry::kFinalShading) {
+                if (!depthPass) finalShadingOrder.push_back(entry.item);
+                continue;
             }
-            case GEntry::kVisual:
-            case GEntry::kVisualMask: {
-                const DrawItem& item = *entry.item;
-                const bool masked = entry.kind == GEntry::kVisualMask;
-                state.pipeline(!masked ? (item.palette ? gbufferOpaqueSkinned : gbufferOpaque)
-                                       : (item.palette ? gbufferMaskSkinned : gbufferMask));
-                state.stencilReference(item.stencil);
-                drawVisualItem(encoder, item, stats, true, gbufferWidth, gbufferHeight);
-                depthRangeDrawn |= item.maxZ < 1.0f;
 
-                break;
-            }
-            case GEntry::kSfx: {
-                const DrawItem& item = *entry.item;
-                state.pipeline(sfxGBuffer);
-                state.vertexBuffer(frameLights, 0, kLightsSlot);
-                const SfxMaterial& sfxMaterial = *item.material->sfx;
-                bindSfx(encoder, sfxMaterial,
-                        sfxUniforms(sfxMaterial, item.uniforms, ForwardLights{}, false, precompFactor(item)),
-                        item.lightmap, nil);
-                state.stencilReference(item.stencil);
-                drawIndexedCached(encoder, item, stats);
+            const bool tested = entry.item ? entry.item->depthTest : true;
+            state.depthStencil(depthPass ? (tested ? depthLessEqualWrite : depthAlwaysWrite)
+                                         : (tested ? gbufferStencil : gbufferStencilNoDepth));
+            switch (entry.kind) {
+                case GEntry::kBasic: {
+                    const DrawItem& item = *entry.item;
 
-                break;
-            }
-            case GEntry::kVisualSfx: {
-                // The run-time objects' SplashRabbids layers of blend mode 0 (visual_items.mm), culled by their
-                // instance's volume as the items' other draws, with their skinning and depth range. [I] Their
-                // draws don't keep the depth range in the normal's w as rabbids/basic.hlsl's do (no run-time
-                // object with a depth range has such a layer)
-                const DrawItem& item = *entry.item;
-                state.vertexBuffer(frameLights, 0, kLightsSlot);
-                state.pipeline(item.palette ? sfxGBufferSkinned : sfxGBuffer);
-                const SfxMaterial& sfxMaterial = *item.material->sfx;
-                SfxUniforms uniforms =
-                    sfxUniforms(sfxMaterial, item.uniforms, ForwardLights{}, false, precompFactor(item));
+                    // (the pipeline is picked by nested ternaries: an if chain into a local compiles to other code)
+                    state.pipeline(pipelineFor(
+                        item.material->basicOpaque
+                            ? basicOpaquePass
+                            : (item.material->alpha == LyN::K3D::AlphaMode::Mask ? gbufferMask : gbufferOpaque)));
+                    state.stencilReference(item.stencil);
+                    drawItem(encoder, item, drawStats, true);
 
-                if (item.matAnim) {  // an instance's values (K3D/MaterialAnimation/MaterialAnimation.h)
-                    std::copy(item.matAnim->curves, item.matAnim->curves + 4, uniforms.curves);
-                    uniforms.color[3] = item.matAnim->colorAlpha;
+                    break;
                 }
+                case GEntry::kVisual:
+                case GEntry::kVisualMask: {
+                    const DrawItem& item = *entry.item;
+                    const bool masked = entry.kind == GEntry::kVisualMask;
+                    state.pipeline(pipelineFor(!masked ? (item.palette ? gbufferOpaqueSkinned : gbufferOpaque)
+                                                       : (item.palette ? gbufferMaskSkinned : gbufferMask)));
+                    state.stencilReference(item.stencil);
+                    drawVisualItem(encoder, item, drawStats, true, gbufferWidth, gbufferHeight);
+                    depthRangeDrawn |= item.maxZ < 1.0f;
 
-                bindSfx(encoder, sfxMaterial, uniforms, item.lightmap, nil);
-                state.stencilReference(item.stencil);
-                if (item.maxZ < 1.0f)
-                    [encoder setViewport:(MTLViewport){0, 0, double(gbufferWidth), double(gbufferHeight), 0,
-                                                       double(item.maxZ)}];
-                if (item.palette) {
-                    state.vertexBuffer(item.mesh->blend, 0, kSkinBlendSlot);  // include/OpGeom.hlsli kSkinBlendBuffer
-                    state.vertexBuffer(item.palette, 0, kSkinPaletteSlot);  // kSkinPaletteBuffer
+                    break;
                 }
+                case GEntry::kSfx: {
+                    const DrawItem& item = *entry.item;
+                    state.pipeline(pipelineFor(sfxGBuffer));
+                    state.vertexBuffer(frameLights, 0, kLightsSlot);
+                    const SfxMaterial& sfxMaterial = *item.material->sfx;
+                    bindSfx(encoder, sfxMaterial,
+                            sfxUniforms(sfxMaterial, item.uniforms, ForwardLights{}, false, precompFactor(item)),
+                            item.lightmap, nil);
+                    state.stencilReference(item.stencil);
+                    drawIndexedCached(encoder, item, drawStats);
 
-                drawIndexedCached(encoder, item, stats);
-                if (item.maxZ < 1.0f)
-                    [encoder setViewport:(MTLViewport){0, 0, double(gbufferWidth), double(gbufferHeight), 0, 1}];
-                depthRangeDrawn |= item.maxZ < 1.0f;
+                    break;
+                }
+                case GEntry::kVisualSfx: {
+                    // The run-time objects' SplashRabbids layers of blend mode 0 (visual_items.mm), culled by their
+                    // instance's volume as the items' other draws, with their skinning and depth range. [I] Their
+                    // draws don't keep the depth range in the normal's w as rabbids/basic.hlsl's do (no run-time
+                    // object with a depth range has such a layer)
+                    const DrawItem& item = *entry.item;
+                    state.vertexBuffer(frameLights, 0, kLightsSlot);
+                    state.pipeline(pipelineFor(item.palette ? sfxGBufferSkinned : sfxGBuffer));
+                    const SfxMaterial& sfxMaterial = *item.material->sfx;
+                    SfxUniforms uniforms =
+                        sfxUniforms(sfxMaterial, item.uniforms, ForwardLights{}, false, precompFactor(item));
 
-                break;
-            }
-            case GEntry::kParticles: {
-                const ParticleDraw& particle = *entry.particle;
-                state.pipeline(psfxGBuffer);
-                state.vertexBuffer(frameLights, 0, kLightsSlot);
-                const SfxMaterial& sfxMaterial = *particle.material->sfx;
-                bindSfx(encoder, sfxMaterial, sfxUniforms(sfxMaterial, particle.gpu->uniforms, ForwardLights{}, false),
-                        nil, nil);
-                state.stencilReference(particle.gpu->stencil);
-                drawParticles(encoder, particle, particleVertices, stats);
+                    if (item.matAnim) {  // an instance's values (K3D/MaterialAnimation/MaterialAnimation.h)
+                        std::copy(item.matAnim->curves, item.matAnim->curves + 4, uniforms.curves);
+                        uniforms.color[3] = item.matAnim->colorAlpha;
+                    }
 
-                break;
+                    bindSfx(encoder, sfxMaterial, uniforms, item.lightmap, nil);
+                    state.stencilReference(item.stencil);
+                    if (item.maxZ < 1.0f)
+                        [encoder setViewport:(MTLViewport){0, 0, double(gbufferWidth), double(gbufferHeight), 0,
+                                                           double(item.maxZ)}];
+                    if (item.palette) {
+                        state.vertexBuffer(item.mesh->blend, 0,
+                                           kSkinBlendSlot);  // include/OpGeom.hlsli kSkinBlendBuffer
+                        state.vertexBuffer(item.palette, 0, kSkinPaletteSlot);  // kSkinPaletteBuffer
+                    }
+
+                    drawIndexedCached(encoder, item, drawStats);
+                    if (item.maxZ < 1.0f)
+                        [encoder setViewport:(MTLViewport){0, 0, double(gbufferWidth), double(gbufferHeight), 0, 1}];
+                    depthRangeDrawn |= item.maxZ < 1.0f;
+
+                    break;
+                }
+                case GEntry::kParticles: {
+                    const ParticleDraw& particle = *entry.particle;
+                    state.pipeline(pipelineFor(psfxGBuffer));
+                    state.vertexBuffer(frameLights, 0, kLightsSlot);
+                    const SfxMaterial& sfxMaterial = *particle.material->sfx;
+                    bindSfx(encoder, sfxMaterial,
+                            sfxUniforms(sfxMaterial, particle.gpu->uniforms, ForwardLights{}, false), nil, nil);
+                    state.stencilReference(particle.gpu->stencil);
+                    drawParticles(encoder, particle, particleVertices, drawStats);
+
+                    break;
+                }
             }
         }
-    }
+    };
+    drawGBufferList(true);
+    drawGBufferList(false);
 
     // CrackDirt decals, in scene order, without a depth bias: the PC build sets none for them
     // (crackDirt.fx's USE_DEPTHBIAS is never defined, and the exe's only depth-bias writes are

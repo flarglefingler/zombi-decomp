@@ -659,6 +659,13 @@ struct Renderer::Impl {
     // The same without the depth test or depth writes, for a draw record whose mask lacks 0x4000 (the G-buffer
     // list's state 0: ALWAYS, no writes, 0x4BCD00, 0x5A6200)
     id<MTLDepthStencilState> gbufferStencilNoDepth;
+
+    // The "Z Color buffer" pass (0x4CA3C0, step 5 of render_order.md): each G-buffer pipeline's twin that writes no
+    // colour (makePipeline's depthPassTwin), by the pipeline it twins
+    std::unordered_map<const void*, id<MTLRenderPipelineState>> depthPassPipelines;
+    id<MTLRenderPipelineState> depthPassOf(id<MTLRenderPipelineState> gbufferPipeline) const {
+        return depthPassPipelines.at((__bridge const void*)gbufferPipeline);
+    }
     id<MTLTexture> copyRT;  // RenderTargetID_CopyBackBuffer: the scene under refracting objects
     id<MTLTexture> smogRT;  // smogBuffer (0x4BE2E0): per pixel the smog volumes' depth span and thickness
 
@@ -927,7 +934,8 @@ struct Renderer::Impl {
     id<MTLRenderPipelineState> makePipeline(id<MTLFunction> vertexFunction, id<MTLFunction> fragmentFunction,
                                             std::initializer_list<MTLPixelFormat> colorFormats,
                                             MTLPixelFormat depthFormat, MTLVertexDescriptor* vertexDescriptor,
-                                            bool blend = false, MTLPixelFormat stencilFormat = MTLPixelFormatInvalid);
+                                            bool blend = false, MTLPixelFormat stencilFormat = MTLPixelFormatInvalid,
+                                            bool depthPassTwin = false);
     id<MTLRenderPipelineState> makeDecalPipeline(id<MTLFunction> vertexFunction, MTLVertexDescriptor* vertexDescriptor,
                                                  u32 blendMode, u32 targets);
     id<MTLRenderPipelineState> makeSfxPipeline(id<MTLFunction> vertexFunction, id<MTLFunction> fragmentFunction,
