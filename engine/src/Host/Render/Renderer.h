@@ -55,9 +55,19 @@ struct Camera {
     Gear::Vec3 look, up;
     f32 aspect = 0;  // 0 uses the render target's aspect
 
+    // A view that fills a rectangle of the target and not all of it (the minimap's picture in picture): its place in
+    // the target's clip space, as the exe's projection gives it (LyN::Camera::viewProjection, 0x48C9F0): the
+    // projection's clip x and y times `ndcScale`, then moved by `ndcOffset` (in units of w). The defaults leave the
+    // projection as `perspective` gives it
+    f32 ndcScale[2] = {1, 1};
+    f32 ndcOffset[2] = {0, 0};
+
     Gear::Vec3 forward() const;
     Gear::Vec3 right() const;
     Gear::Mat4 view() const;
+
+    // The perspective projection at `aspect` (the target's, or `this->aspect`), through the rectangle above
+    Gear::Mat4 projection(f32 aspect, f32 zNear, f32 zFar) const;
 };
 
 struct FrameStats {
@@ -70,7 +80,7 @@ struct FrameStats {
 // loads stay environment variables.
 struct DebugSettings {
     u32 debugView = 0;  // ZD_DEBUG_VIEW: 1 precomputed only, 2 lights only, 3 albedo, 4 normals, 7 flares,
-                        // 8 lights per tile, 9 smog, 10 refraction perturbation
+    // 8 lights per tile, 9 smog, 10 refraction perturbation
     f32 sectionCut = 1e30f;  // ZD_SECTION_Z: drop geometry above this height
     bool toneMap = false;  // ZD_TONEMAP: the old Reinhard stand-in; the PC build never draws hdr_Rendering.fx
 

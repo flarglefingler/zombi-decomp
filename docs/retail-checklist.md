@@ -376,6 +376,11 @@ Needs: the M02 state (the supermarket world `BrickLane_CommonSupermarket`) **bef
   Do: in the supermarket compare the ambient level with the torch on and off (see 2.6 (a)).
   Same / differs: as 2.6.
 
+- [ ] **4.9 The supermarket's storeroom: is its volume off?** Settles M020 (`RDP_SM_entrepot`, OT-0099).
+  Do: after the Safe House's manhole (or by the supermarket's airlock), walk into the storeroom ("entrepot") with the torch on and look at the shelves, the floor and the dark corners.
+  Look at: the ambient level. Since 2026-11-30 our storeroom is brighter than before (up to about 50 grey levels in the regress render `minimap_pip_travel`): the render-parameter volume `RDP_SM_entrepot` has an object that doesn't apply (control flag `0x4` clear), so the exe never registers it (`0x602FE0`), and nothing names it; the same for `RDP_SUB_flashLight_01` / `_07` (the subway), `RDP_NurOutside_Room` and `rdp_MBukPaBH_TopoSAS3`.
+  Same: close M020 (the exe does not register unapplied objects' volumes). Differs (retail is darker, like our old picture): an unapplied object's volume counts in the exe after all: send where and how dark, and the registration rule gets another look.
+
 ---
 
 ## Sitting 5. M04-M05 Front Gates and the Front Swamp (60 min)

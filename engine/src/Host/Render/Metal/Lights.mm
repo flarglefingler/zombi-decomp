@@ -978,9 +978,7 @@ void Renderer::Impl::prepareEnvLights(id<MTLCommandBuffer> commandBuffer, const 
     // The view's deferred list (0x4A93C0): the lights that reach the view: in a reached sector
     // (lightHidden, updateSectors), then the light's volume against the frustum. The order the
     // game collects them in (sector by sector) isn't mirrored.
-    const Frustum frustum(
-        Gear::Mat4::perspective(camera.fovY, f32(width) / f32(std::max(height, 1u)), clipNear, clipFar) *
-        camera.view());
+    const Frustum frustum(camera.projection(f32(width) / f32(std::max(height, 1u)), clipNear, clipFar) * camera.view());
     std::vector<EnvLight*> listed;
     std::vector<EnvLight*> toCapture;
 

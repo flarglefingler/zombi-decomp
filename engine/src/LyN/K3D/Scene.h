@@ -345,6 +345,10 @@ struct SceneRenderParams {
     u32 objectKey = 0;
     LyN::World::RenderParams params;
     Gear::Mat4 transform;  // object transform; scales the boxes
+
+    // Its object applies at load (control flag 0x4): the exe's object pass prepares an object's modifiers only
+    // while it applies (0x602FE0), and the volume registers itself in that preparation (0x747380)
+    bool objectApplied = true;
 };
 
 // An object with sound components (event zones 19, sound kits 22, sound fields 23), for snd.

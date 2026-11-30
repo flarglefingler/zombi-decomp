@@ -24,6 +24,11 @@ Usage (from the repo root):
     fauna       the GPE_Raven animals' components (a zone among them?) and the objects' list bits (OT-0394, OT-0388)
     materials   the .mta layers of the classes the engine used not to decode (OT-0144) and what binds them: the
                 .mat lists, meshes, visuals, objects and worlds that reach each
+    volumes     the objects' render-parameter blocks (component class 40): which are volumes, whether their object and block
+                apply at load, and what names them (M020, OT-0099, OT-0103)
+    minimap     the objects named for the minimap and their components: visuals with a .lod, lights, particles (M019, OT-0109)
+    lights      the light types of the objects a world lists and of those none lists (the templates the gamecode copies at run
+                time): which types the run-time items must draw (M016, OT-0077)
 
 Prints to stdout only; the first run indexes the archives (about 30 s). Needs `dissect.util` (requirements.txt).
 """
@@ -865,10 +870,130 @@ def materials(d):
             print("  %-4s %4d  %s%s" % (ext, len(names), ", ".join(names[:10]), " ..." if len(names) > 10 else ""))
 
 
+def volumes(d):
+    """The objects' render-parameter blocks (component class 40, `.rdp`): volumes (the modifier header's flag 0x40 clear)
+    or a world's own block, whether the object applies at load (control flag 0x4: 0x632250 sets run-time 0x8 from it,
+    and the object pass prepares only an object that applies, 0x602FE0 -> 0x63B9C0 -> 0x63D8B0, which is where a volume
+    registers in the manager's list, 0x747380) and whether the block does (the header's bit 0, 0x63EBC0), and which of
+    them anything that can act on an object names (the AI instances' object fields, the event tracks, the groups, the
+    tables: a script's Exec_GaoControlFlagSet or an event's parameter track). open-traces OT-0099, OT-0103, M020."""
+    objs = {}
+    rdp_flags = {}
+    for key, (archive, entry) in d.files.items():
+        extension = entry.name.rsplit(".", 1)[-1].lower() if "." in entry.name else ""
+        if extension == "obj":
+            try:
+                objs[key] = obj.parse(archive.read(entry))
+            except Exception:
+                pass
+        elif extension == "rdp":
+            try:
+                rdp_flags[key] = header_flags(Resource(archive.read(entry)).data)
+            except Exception:
+                pass
+    cands = {k: [r.key for r in o.refs if r.role == 40 and not r.flags & 0x10000000] for k, o in objs.items()}
+    cands = {k: v for k, v in cands.items() if v}
+    kinds = collections.Counter()
+    for k, rs in cands.items():
+        for r in rs:
+            flags = rdp_flags.get(r)
+            kinds["world block (0x40)" if flags is not None and flags & 0x40 else "volume"] += 1
+    print("objects with a render-parameter block: %d, their blocks by kind: %s" % (len(cands), dict(kinds)))
+    referrers = collections.defaultdict(set)
+    for key, (archive, entry) in d.files.items():
+        extension = entry.name.rsplit(".", 1)[-1].lower() if "." in entry.name else ""
+        if extension not in NAMING | PLACING:
+            continue
+        try:
+            resource = Resource(archive.read(entry))
+        except Exception:
+            continue
+        for ref in resource.refs:
+            if ref.key in cands:
+                referrers[ref.key].add((extension, entry.name))
+    named = {k for k in cands if {e for e, _ in referrers.get(k, ())} & NAMING}
+    states = collections.Counter()
+    for k, rs in cands.items():
+        flags = rdp_flags.get(rs[0])
+        states[("object applies" if objs[k].control_flags & 4 else "object does not apply",
+                "block applied" if flags is not None and flags & 1 else "block not applied")] += 1
+    print("by what applies at load: %s" % dict(sorted(states.items())))
+    registered = sum(n for (o, b), n in states.items() if o == "object applies" and b == "block applied")
+    print("volumes registered in the manager's list at the first preparation: %d of %d; never registered: %d" % (
+        registered, len(cands), len(cands) - registered))
+    print("named by something that can act on them: %d" % len(named))
+    for k in sorted(named, key=lambda k: d.name(k)):
+        print("  %-30s %s" % (d.name(k), ", ".join(sorted({n for e, n in referrers[k] if e in NAMING}))[:150]))
+
+
+def minimap(d):
+    """The objects named for the minimap (the picture in picture's only draws are the floor plans, rabbids::
+    NavGeometryGhost, and the GamePad application's objects): their components by class, and the visuals with a
+    `.lod` set. open-traces OT-0109, docs/gameplay/minimap.md 7."""
+    roles = collections.Counter()
+    count = lods = 0
+    for key, (archive, entry) in d.files.items():
+        low = entry.name.lower()
+        if not low.endswith(".obj") or "minimap" not in low:
+            continue
+        try:
+            o = obj.parse(archive.read(entry))
+        except Exception:
+            continue
+        count += 1
+        for r in o.refs:
+            if r.flags & 0x10000000:
+                continue
+            roles[r.role] += 1
+            if r.role == 3 and d.files.get(r.key):
+                for ref in Resource(d.files[r.key][0].read(d.files[r.key][1])).refs:
+                    found = d.files.get(ref.key)
+                    if found and found[1].name.lower().endswith(".lod"):
+                        lods += 1
+    print("objects named for the minimap: %d, components by class %s, visuals with a .lod: %d" % (
+        count, {ROLE_NAMES.get(r, r): n for r, n in sorted(roles.items())}, lods))
+
+
+def lights(d):
+    """The light components by type, for the objects some world lists and for those no world lists (the templates the
+    gamecode copies at run time: the player's torch, the muzzle flashes, the door lamps...). The engine draws a
+    run-time light item of the omni and spot types only (`Renderer::collectLightItems`): this says whether another
+    type can come from the second group. open-traces OT-0077, docs/formats/lighting.md (Lights of run-time objects)."""
+    from zombi import light
+
+    listed = set()
+    objs = {}
+    for key, (archive, entry) in d.files.items():
+        extension = entry.name.rsplit(".", 1)[-1].lower() if "." in entry.name else ""
+        if extension == "wor":
+            try:
+                listed.update(ref.key for ref in Resource(archive.read(entry)).refs)
+            except Exception:
+                pass
+        elif extension == "obj":
+            try:
+                objs[key] = obj.parse(archive.read(entry))
+            except Exception:
+                pass
+    types = {"listed": collections.Counter(), "not listed": collections.Counter()}
+    for key, o in objs.items():
+        for r in o.refs:
+            if r.role != 9 or r.flags & 0x10000000 or not d.files.get(r.key):
+                continue
+            try:
+                parsed = light.parse(d.files[r.key][0].read(d.files[r.key][1]))
+            except Exception:
+                continue
+            types["listed" if key in listed else "not listed"][light.TYPE_NAMES.get(parsed.type, str(parsed.type))] += 1
+    for kind, counter in types.items():
+        print("light components of the objects a world %s: %d, by type %s" % (
+            "lists" if kind == "listed" else "does not list", sum(counter.values()), dict(sorted(counter.items()))))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("data")
-    ap.add_argument("census", nargs="+", choices=("animation", "modifiers", "zones", "fields", "movers", "skips", "scr", "hordes", "ladders", "world", "steering", "dynamics", "groups", "controls", "worldmods", "fauna", "materials", "orphans", "hidden", "particles"))
+    ap.add_argument("census", nargs="+", choices=("animation", "modifiers", "zones", "fields", "movers", "skips", "scr", "hordes", "ladders", "world", "steering", "dynamics", "groups", "controls", "worldmods", "fauna", "materials", "orphans", "hidden", "particles", "volumes", "minimap", "lights"))
     a = ap.parse_args()
     data_dir = Path(a.data)
     d = Data(data_dir, data_dir.parent)
@@ -877,7 +1002,8 @@ def main():
         {"animation": animations, "modifiers": modifiers, "zones": zones, "fields": fields, "movers": movers,
          "skips": skips, "scr": scr_waits, "hordes": hordes, "ladders": ladders, "world": world, "steering": steering,
          "dynamics": dynamics, "groups": groups, "controls": controls, "worldmods": worldmods, "fauna": fauna,
-         "orphans": orphans, "hidden": hidden, "particles": particles, "materials": materials}[census](d)
+         "orphans": orphans, "hidden": hidden, "particles": particles, "materials": materials,
+         "volumes": volumes, "minimap": minimap, "lights": lights}[census](d)
 
 
 if __name__ == "__main__":

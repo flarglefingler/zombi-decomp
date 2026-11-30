@@ -329,6 +329,14 @@ void HeadlessRun::afterFrame(u32 frame, bool rows) {
                         t, strength, blend, renderView.priority[group]);
         }
 
+        // The objects' render-parameter volumes in the list (0x6ABBB0 takes one out when its object stops applying,
+        // 0x747380 puts it back): a line when the count changes after the first frame
+        const size_t volumes = player.activeRenderVolumes();
+        if (lastRenderVolumes != size_t(-1) && volumes != lastRenderVolumes)
+            std::printf("%6u %7.3f render params volumes %zu of %zu in the list\n", frame, frame * dt, volumes,
+                        player.renderVolumes());
+
+        lastRenderVolumes = volumes;
         lastRenderParams = renderView;
     }
 

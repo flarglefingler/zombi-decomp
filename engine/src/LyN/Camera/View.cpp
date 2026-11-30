@@ -72,6 +72,47 @@ const Gear::Mat4& displayMatrix(const View& view) { return view.submittedMatrix;
 f32 displayFocal(const View& view) { return view.submittedFocal; }
 bool displayHasCamera(const View& view) { return view.submittedHasCamera; }
 
+ViewRect viewRect(const f32 fractions[4], u32 displayWidth, u32 displayHeight) {
+    // 0x48CDA0: `round(size x fraction + 0.5)` for the position and the size on each axis (the display's size as
+    // a float, the sum in x87's extended precision and its round to nearest even: double and nearbyint here)
+    auto edge = [](u32 size, f32 fraction) { return i32(std::nearbyint(f64(f32(size)) * f64(fraction) + 0.5)); };
+
+    ViewRect rect;
+    rect.x = edge(displayWidth, fractions[0]);
+    rect.y = edge(displayHeight, fractions[1]);
+    rect.width = edge(displayWidth, fractions[2]);
+    rect.height = edge(displayHeight, fractions[3]);
+
+    // A rectangle that runs past the display loses a pixel, and none is empty
+    if (displayWidth < u32(rect.x + rect.width)) rect.width -= 1;
+    if (displayHeight < u32(rect.height + rect.y)) rect.height -= 1;
+    if (rect.width == 0) rect.width = 1;
+    if (rect.height == 0) rect.height = 1;
+
+    return rect;
+}
+
+ViewProjection viewProjection(const ViewRect& rect, u32 displayWidth, u32 displayHeight) {
+    // 0x48C9F0: the focal's projection over the rectangle's own aspect (0xB63BA0 with an aspect of 1, then its
+    // `_11` times height over width), its `_11` and `_22` times the rectangle's width over the display's and its
+    // height over the display's, and the rectangle's centre's distance from the display's centre in clip space
+    // (`_31`: (centre x - Wd / 2) x 2 / Wd; `_32`: (Hd / 2 - centre y) x 2 / Hd, which in the exe's matrix are the
+    // terms its depth multiplies)
+    const f32 displayW = f32(displayWidth);
+    const f32 displayH = f32(displayHeight);
+    const f32 width = f32(rect.width);
+    const f32 height = f32(rect.height);
+
+    ViewProjection projection;
+    projection.aspect = width / height;
+    projection.scale[0] = (1.0f / displayW) * width;
+    projection.scale[1] = (1.0f / displayH) * height;
+    projection.offset[0] = -(displayW * 0.5f - (width * 0.5f + f32(rect.x))) * 2.0f * (1.0f / displayW);
+    projection.offset[1] = (displayH * 0.5f - (height * 0.5f + f32(rect.y))) * 2.0f * (1.0f / displayH);
+
+    return projection;
+}
+
 void viewsSubmit() {
     for (View& viewRecord : g_views) {
         viewRecord.submittedMatrix = viewRecord.matrix;

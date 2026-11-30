@@ -68,6 +68,34 @@ struct View {
     bool submittedHasCamera = false;
 };
 
+// A view's rectangle in the display's pixels and its place in the display's clip space (the exe's 0x48CDA0 and
+// 0x48C9F0, which each of a frame's CAM views goes through when its item is made, 0x63C4E0 -> 0x63C260). The exe draws
+// every view over the display's whole viewport; a view smaller than the display (the minimap's picture in
+// picture) shows through its projection, which is the standalone one scaled by the rectangle's share of the display
+// and moved to the rectangle's centre, so its pixels are the display's own pixels, at the display's scale.
+struct ViewRect {
+    i32 x = 0, y = 0, width = 0, height = 0;
+};
+
+// 0x48CDA0: CAM_ViewRectSet's fractions (x, y, width, height) of a display of `displayWidth` x `displayHeight`
+// pixels: each edge is `round(size x fraction + 0.5)` (x87's round to nearest even, the sum in extended
+// precision), a rectangle past the display loses one pixel of width or height, and none is smaller than one pixel
+ViewRect viewRect(const f32 fractions[4], u32 displayWidth, u32 displayHeight);
+
+// 0x48C9F0 (the perspective case, its last argument 0) in the PC build's vertical-focal mode (`DAT_00D303B8` set):
+// the projection the view's focal gives over its own rectangle (a vertical scale of cot(focal / 2), the horizontal's
+// by the rectangle's aspect), multiplied by the rectangle's share of the display on each axis, and moved by the
+// distance of the rectangle's centre from the display's, in clip space. So `_11` is cot(focal / 2) x H / Wd and `_22`
+// cot(focal / 2) x H / Hd, with H the rectangle's height and Wd x Hd the display's. `scale` multiplies the standalone
+// projection's clip x and y; `offset` is added to them (clip space divided by w).
+struct ViewProjection {
+    f32 aspect = 1;  // the rectangle's width over its height (the standalone projection's)
+    f32 scale[2] = {1, 1};
+    f32 offset[2] = {0, 0};
+};
+
+ViewProjection viewProjection(const ViewRect& rect, u32 displayWidth, u32 displayHeight);
+
 // 0x603290: the frame's start, where the exe's `0x63BC00(0, 1)` hands the last prepared frame to its K3D_Render
 // thread (`0x480690`: the thread draws it, FIRe's players last, while the object pass of the new frame runs on the
 // main thread, which places the HUD from the views as that frame found them). Keeps each view's matrix, focal and

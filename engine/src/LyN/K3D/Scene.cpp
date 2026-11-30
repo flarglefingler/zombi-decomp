@@ -711,6 +711,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                     renderParams.params =
                         LyN::World::parseRenderParams(LyN::Resource::Resource(std::move(*renderParamsBytes)));
                     renderParams.transform = world;
+                    renderParams.objectApplied = (object.controlFlags & LyN::Objects::kControlApplyInit) != 0;
                     scene.renderParams.push_back(std::move(renderParams));
                 } catch (const std::exception& error) {
                     Gear::logCoded("K3D", Gear::Severity::Warning, kLogRenderParamsUnreadable,

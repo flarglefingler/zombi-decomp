@@ -582,6 +582,9 @@ TEXTS=(
   "circus_button_presentation|check_circus_presentation.py"
   "circus_drop_rooms|check_circus_drop.py"
   "circus_cage_sound|ZOMBI --headless --wog M14_ChurchCircustoChurchCatacombs --start 113.178,12.096,-0.6,270 --input 900~. --sound-watch GPE_Cage01_lp.set --seq --every 60"
+  # an object's render-parameter volume leaves the composite's list when its object stops applying (the arena's three
+  # volumes, switched off and on by the stage lights' sequencers; docs/formats/postprocess.md, Per view)
+  "render_volumes|check_render_volumes.py"
   "safehouse_wire_sparks|ZOMBI --headless --wog M09_SafeHouseRoomSASS --start -64.493,-3.892,57.914,37.5 --input 240~. --particles Spark_Blue_Light_AI --sound --every 10"
   "survivor_look|check_survivor_look.py"
   "survivor_sequence|check_survivor_sequence.py"
@@ -765,6 +768,8 @@ TEXTS=(
   "world_volumes|check_world_volumes.py"
   # the IO pointer in letterboxed windows against the game viewport (1440x900, 2560x1080 and eight more sizes)
   "view_pointer|zd_dump --check-view-pointer"
+  # a view's rectangle in the display's pixels and its place in clip space (the minimap's picture in picture is drawn through it)
+  "view_rect|zd_dump --check-view-rect"
   # The text submitted afresh each frame is drawn (the entry's last frame, flag 8): the menu's pointer after a
   # key press and the sonar's dot on the minimap, as pixels of the live loop's renders
   "str_drawn|check_str_drawn.py"
