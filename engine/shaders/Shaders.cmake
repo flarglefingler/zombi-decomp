@@ -16,8 +16,8 @@ endif()
 
 set_property(GLOBAL PROPERTY ZD_SHADER_LIBRARY_FILES)  # the .metallib of every library, for the zd_shaders target
 set_property(GLOBAL PROPERTY ZD_SHADER_LIBRARY_NAMES)
-# One row per HLSL library, "<name>|<function:stage[:flag...]>,...": what the shader manifest of wave 8d would be written
-# from (shader-rewrite.md 3.3: per library and entry point the hash of the source and the tool versions). Nothing reads it yet.
+# One row per HLSL library, "<name>|<function:stage[:flag...]>,...": what the shader manifest of wave 8d is written from
+# (the end of this file; shader-rewrite.md 3.3: per library and entry point the hashes and the tool versions).
 set_property(GLOBAL PROPERTY ZD_SHADER_LIBRARY_TABLE)
 
 # zd_shader_library(<name> [HALF] ENTRIES <function:stage[:flag...]>...)
@@ -124,7 +124,31 @@ zd_shader_library(material/str_text ENTRIES VS_STR:vert:noinvariant PS_STR:frag)
 # its quads are drawn over the finished frame and meet no other shader's depth (not invariant).
 zd_shader_library(zd/overlay/text ENTRIES vs_Text:vert:noinvariant ps_Text:frag)
 
+# The shader manifest (wave 8d, docs/after-finishing/wave8-logging-parity.md 3.4): shaders/shaders.manifest beside the
+# libraries, written once they are all built, from the table above and from what the platform's chain says of itself
+# (ZD_SHADER_OUTPUT_DIR, ZD_SHADER_LIBRARY_EXTENSION, ZD_SHADER_GENERATED_EXTENSION, ZD_SHADER_TOOLS). The renderer's
+# start-up check (src/Host/Render/ShaderManifest.h) compares the libraries it loads with it.
 get_property(zdShaderLibraries GLOBAL PROPERTY ZD_SHADER_LIBRARY_FILES)
-add_custom_target(zd_shaders ALL DEPENDS ${zdShaderLibraries}
+get_property(zdShaderTable GLOBAL PROPERTY ZD_SHADER_LIBRARY_TABLE)
+set(ZD_SHADER_MANIFEST_TABLE ${CMAKE_BINARY_DIR}/shaders/library_table.txt)
+set(ZD_SHADER_MANIFEST ${ZD_SHADER_OUTPUT_DIR}/shaders.manifest)
+string(REPLACE ";" "\n" zdShaderTableText "${zdShaderTable}")
+set(zdShaderTableText "${zdShaderTableText}\n")
+set(zdShaderTableOld)
+if(EXISTS ${ZD_SHADER_MANIFEST_TABLE})
+  file(READ ${ZD_SHADER_MANIFEST_TABLE} zdShaderTableOld)
+endif()
+if(NOT zdShaderTableOld STREQUAL zdShaderTableText)  # not rewritten when it is the same: the manifest stays up to date
+  file(WRITE ${ZD_SHADER_MANIFEST_TABLE} "${zdShaderTableText}")
+endif()
+add_custom_command(OUTPUT ${ZD_SHADER_MANIFEST}
+  COMMAND ${CMAKE_COMMAND} -DTABLE=${ZD_SHADER_MANIFEST_TABLE} -DSHADER_DIR=${ZD_SHADER_DIR}
+          -DWORK=${CMAKE_BINARY_DIR}/shaders/hlsl -DGENERATED_EXTENSION=${ZD_SHADER_GENERATED_EXTENSION}
+          -DLIBRARY_DIR=${ZD_SHADER_OUTPUT_DIR} -DLIBRARY_EXTENSION=${ZD_SHADER_LIBRARY_EXTENSION}
+          "-DTOOLS=${ZD_SHADER_TOOLS}" -DOUT=${ZD_SHADER_MANIFEST} -P ${ZD_SHADER_DIR}/WriteShaderManifest.cmake
+  DEPENDS ${zdShaderLibraries} ${ZD_SHADER_HLSL_SOURCES} ${ZD_SHADER_HLSL_HEADERS} ${ZD_SHADER_MANIFEST_TABLE}
+          ${ZD_SHADER_DIR}/WriteShaderManifest.cmake
+  COMMENT "Writing the shader manifest" VERBATIM)
+add_custom_target(zd_shaders ALL DEPENDS ${zdShaderLibraries} ${ZD_SHADER_MANIFEST}
   SOURCES ${ZD_SHADER_HLSL_SOURCES} ${ZD_SHADER_HLSL_HEADERS})
 add_dependencies(ZOMBI zd_shaders)

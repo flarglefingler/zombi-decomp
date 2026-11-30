@@ -87,7 +87,7 @@ state at the start and after the intros.
 
 Matching is `strncmp` (case-sensitive) unless the column says `i` (`_strnicmp`). "Default" is the
 variable's static value in the exe. Port: whether the port acts on the option (section 4): `/Region:`, `/maxdtframes`,
-`/forcedtframes`, `/RagdollMaxCount`, `/nosound`, `/fullscreen`, `/res` and `/vsync` do; every other option is accepted by the port's parser as the exe's is
+`/forcedtframes`, `/RagdollMaxCount`, `/nosound`, `/fullscreen`, `/res`, `/vsync` and `/shaderlog` do; every other option is accepted by the port's parser as the exe's is
 (its field of `ExeOptions` is set) and has no effect on macOS, where the port's own command line (`--data`, `--size`,
 `--wog`), the window's settings and the status overlay's `ZD_OVERLAY` replace the ones that make sense.
 
@@ -100,7 +100,7 @@ variable's static value in the exe. Port: whether the port acts on the option (s
 | `shareableSaveGame` (i) | | `DAT_00D9D2D0` = 1 | 0 | `0xB98120` | the save files' sharing | no | no |
 | `forceaitarget[:debug\|release\|optimized\|final]` (i) | build name | `DAT_00DA7548` = 1, `DAT_00D3276C` = 0..3 | 0, 3 | `0x61F240` | which AI library build `Rabbids.win32.<d\|r\|o\|f>.dll` the loader asks for (3 = `f`, the shipped DLL's) | no | the port builds its own gamecode library |
 | `Region:EU\|US\|JP\|GER` (i) | | `DAT_00D326E4` = 0x70, 1, 2, 0x40 | −1 | `0x607F40` | the region code | no | yes: the boot environment's territory (vt+0x14, read by the gamecode at vt+0x18) |
-| `shaderlog[:N]` | N, default 1 | `DAT_00D310F8` | 1 | `0x5B44D0` | the shader compiler's log level | no | no |
+| `shaderlog[:N]` | N, default 1 | `DAT_00D310F8` | 1 | `0x5B44D0` | the shader compiler's log level | no | yes ([I]: the shader start-up check's line for each entry point at 2 or more, `Host/Render/ShaderManifest.h`, T380) |
 | `cfg-define`, `cfg-undef`, `cfg-target` | a name | three strings at `0xD9CCB8`, `0xD9CEB8`, `0xD9D0B8` | empty | the config file's reader | `default.cfg` defines, undefines and target | no | no |
 | `nodirectXhardware` | | `DAT_00D9D3E0` = 1 | 0 | `0x45B710` | the display's software flag | no | no |
 | `fullscreen` | | `DAT_00D9D3DC` = 1 | 0 | `0x45B590`, `0x45B710`, `0x45B830` | fullscreen (the profile, read before the parser, is overwritten by it: 1.1) | yes | the plain boot's window opens full screen (1.1, `displayStartOptionsApply`) |
