@@ -17,6 +17,7 @@
 #include "Gear/Logging/Trace.h"
 #include "Render/Metal/Device.h"
 #include "Render/Metal/RendererImpl.h"
+#include "K3D/SunCascades.h"
 #include "K3D/WorldVisuals.h"
 
 namespace Host::Render {
@@ -91,17 +92,6 @@ constexpr u32 kMaxSunCascades = 4;
 // them as its columns (core::Mat4::fromRowAxes)
 Gear::Vec3 row(const Gear::Mat4& m, int axis) { return {m.m[axis * 4], m.m[axis * 4 + 1], m.m[axis * 4 + 2]}; }
 
-// 0x49DA40's rounding of a cascade's centre to its texels: truncated, then one less below zero
-// (so an exact negative integer goes one further, as there)
-f32 texelFloor(f32 v) {
-    f32 t = f32(i32(v));
-    if (v < 0.0f) t -= 1.0f;
-    return t;
-}
-
-// 0x49DA40's lerps clamp the fraction to 0..1
-f32 clamp01(f32 t) { return t < 0.0f ? 0.0f : (1.0f - t < 0.0f ? 1.0f : t); }
-
 // DAT_00C6B084: which of the cascades not redrawn every frame takes this frame's turn
 constexpr u8 kRotation[16] = {0, 1, 0, 2, 0, 1, 0, 3, 0, 1, 0, 2, 0, 1, 0, 4};
 
@@ -115,12 +105,11 @@ constexpr f32 kMinLightBrightness = 1.0f / 255.0f;
 // (-sqrt(1/2))
 constexpr f32 kSunStencilFacingCosine = -0.70710677f;
 
-// The frustum's four corners of a plane, and the eight of a slice (its near quad, then its far one)
-constexpr int kQuadCorners = 4;
-constexpr int kBoxCorners = 8;
-
-// A cascade's square is 1.1 x the slice's longer diagonal (0x49DA40)
-constexpr f32 kSunCascadeMargin = 1.1f;
+// 0x4B4BA0: the mini targets are a quarter of the mask's size, each side rounded up to a multiple of 16; the edge pass's
+// pixel shift (VS_SunLR.f4_PixelShift zw) is half a texel
+constexpr f32 kSunMiniScale = 0.25f;
+constexpr u32 kSunMiniRounding = 15;
+constexpr f32 kHalfPixel = 0.5f;
 
 // The caster bias's texel scale: pt bAD (0x4A0330) / 64, squared
 constexpr f32 kCasterBiasTexelDivisor = 64.0f;
@@ -697,12 +686,12 @@ void Renderer::Impl::pickSun(const Camera& camera) {
 // camera +0x84 the vertical field of view, +0x118 the near plane). Each cascade covers a slice of
 // the view frustum between pt_Sun +4 (f_MaxShadowDist) x its splits, seen down the light's Y axis
 // in an orthographic box: square, 1.1 x the slice's longer diagonal, its centre snapped to texels,
-// its depth range the light volume's half-diagonal around its centre's z.
+// its depth range the light volume's half-diagonal around its centre's z. The geometry (the light's view, the slice
+// corners, the splits, each cascade's box and the hull volume it collects with) is `K3D/SunCascades.h`, in the exe's
+// order of operations; what is here is the redraw rotation, the atlas's constants and the mask's.
 //
-// About 165 lines, kept whole: its steps (the light's view, the slice corners, the splits, the redraw rotation, the
-// cascades' boxes, the mask's constants) share a dozen locals in float arithmetic whose order is the original's, and
-// a file-local step function cannot name `Renderer::Impl`'s private types (`SunState`, `SunCascade`) without a header
-// change.
+// About 100 lines, kept whole: its steps share locals, and a file-local step function cannot name `Renderer::Impl`'s
+// private types (`SunState`, `SunCascade`) without a header change.
 void Renderer::Impl::setupSunShadow(const Camera& camera, f32 aspect) {
     const LyN::K3D::Light& light = *sun.light.placed.light;
     const Gear::Mat4& lightMatrix = sun.light.placed.transform;
@@ -711,16 +700,11 @@ void Renderer::Impl::setupSunShadow(const Camera& camera, f32 aspect) {
     const Gear::Vec3 lightZ = row(lightMatrix, 2);
     const Gear::Vec3 lightPosition{lightMatrix.m[12], lightMatrix.m[13], lightMatrix.m[14]};
 
-    // The light's view (0x506E10's rows X, Z, Y and the position, inverted): x along X, y along Z,
-    // depth along Y
-    Gear::Mat4 view;
-    const Gear::Vec3 viewAxes[3] = {lightX, lightZ, lightY};
-    for (int r = 0; r < 3; r++) {
-        view.at(r, 0) = viewAxes[r].x;
-        view.at(r, 1) = viewAxes[r].y;
-        view.at(r, 2) = viewAxes[r].z;
-        view.at(r, 3) = -Gear::dot(viewAxes[r], lightPosition);
-    }
+    // The light's view and depth range (0x506E10's rows X, Z, Y and the position, inverted): x along X, y along Z,
+    // depth along Y, over the light volume's half-diagonal around its centre's z
+    const LyN::K3D::SunLightSpace lightSpace =
+        LyN::K3D::SunLightSpace::make(lightX, lightZ, lightY, lightPosition, light.sunVolumeMin, light.sunVolumeMax);
+    const Gear::Mat4& view = lightSpace.view;
 
     const u32 cascadeCount = std::min<u32>(light.sunCascades, kMaxSunCascades);
     sun.cascadeCount = cascadeCount;
@@ -730,33 +714,20 @@ void Renderer::Impl::setupSunShadow(const Camera& camera, f32 aspect) {
     const f32 inverseHeight = 1.0f / atlasHeight;
     const f32 maxDistance = light.sunMaxShadowDist;
 
-    // The slices' corners: the frustum at f_MaxShadowDist, and at the near plane by the fraction
-    const Gear::Vec3 cameraRight = camera.right();
-    const Gear::Vec3 cameraForward = camera.forward();
-    const Gear::Vec3 cameraSecondRow =
-        Gear::cross(cameraRight, cameraForward) * -1.0f;  // the camera matrix's second row, -Z
-    const f32 halfHeight = std::tan(camera.fovY * 0.5f) * maxDistance;
-    const f32 halfWidth = aspect * halfHeight;
-    const Gear::Vec3 farCentre = camera.position + cameraForward * maxDistance;
-    const Gear::Vec3 farCorners[kQuadCorners] = {farCentre - cameraSecondRow * halfHeight - cameraRight * halfWidth,
-                                                 farCentre - cameraRight * halfWidth + cameraSecondRow * halfHeight,
-                                                 farCentre + cameraRight * halfWidth - cameraSecondRow * halfHeight,
-                                                 farCentre + cameraRight * halfWidth + cameraSecondRow * halfHeight};
-    const f32 nearFraction = clamp01(clipNear / maxDistance);
-    Gear::Vec3 nearCorners[kQuadCorners];
-
-    for (int corner = 0; corner < kQuadCorners; corner++) {
-        nearCorners[corner] = camera.position + (farCorners[corner] - camera.position) * nearFraction;
-    }
+    // The slices' corners: the frustum at f_MaxShadowDist, and at the near plane by the fraction (K3D/SunCascades.h)
+    LyN::K3D::SunView sunView;
+    sunView.right = camera.right();
+    sunView.forward = camera.forward();
+    sunView.second = Gear::cross(sunView.right, sunView.forward) * -1.0f;  // the camera matrix's second row, -Z
+    sunView.position = camera.position;
+    sunView.fieldOfView = camera.fovY;
+    sunView.nearPlane = clipNear;
+    sunView.aspect = aspect;
+    const LyN::K3D::SunSlices slices(sunView, maxDistance);
 
     // The splits: 1 at the far end, each earlier one f_CascadeFactor x f_CascadeVP x the next, 0 at the near plane
     f32 splits[kMaxSunCascades + 1] = {};
-    splits[cascadeCount] = 1.0f;
-    for (i32 i = i32(cascadeCount) - 1, k = 0; i > 0; i--, k++) {
-        splits[i] = light.sunCascadeFactor * light.sunCascadeSplit[k] * splits[i + 1];
-    }
-
-    splits[0] = 0.0f;
+    LyN::K3D::sunCascadeSplits(cascadeCount, light.sunCascadeFactor, light.sunCascadeSplit, splits);
 
     // Which cascades are redrawn (+0x6C): the first min(+1, n) - 1 every frame, then one of the
     // others in turn (DAT_00C6B084), while the device's +0x1300 is below 2 and the buffer's flag
@@ -777,11 +748,8 @@ void Renderer::Impl::setupSunShadow(const Camera& camera, f32 aspect) {
         }
     }
 
-    // The depth range: the light volume's centre z +/- its half-diagonal
-    const Gear::Vec3 volumeCentre = (light.sunVolumeMin + light.sunVolumeMax) * 0.5f;
-    const f32 reach = Gear::length(light.sunVolumeMax - volumeCentre);
-    const f32 zNear = volumeCentre.z - reach;
-    const f32 zFar = volumeCentre.z + reach;
+    const f32 zNear = lightSpace.zNear;
+    const f32 zFar = lightSpace.zFar;
 
     // The caster bias's texel scale: pt bAD (0x4A0330) / 64, squared
     const f32 biasScale = (f32(light.bAD) / kCasterBiasTexelDivisor) * (f32(light.bAD) / kCasterBiasTexelDivisor);
@@ -802,35 +770,14 @@ void Renderer::Impl::setupSunShadow(const Camera& camera, f32 aspect) {
                              i, cascade.sizeThreshold / objectDistanceScale, light.sunThresholdFarCulling);
         cascade.view = view;
 
-        // The slice's eight corners in the light's view: its near quad, then its far one
-        Gear::Vec3 corners[kBoxCorners];
-        for (int k = 0; k < kBoxCorners; k++) {
-            const f32 t = clamp01(splits[i + (k >> 2)]);
-            corners[k] = view.transformPoint(nearCorners[k & 3] + (farCorners[k & 3] - nearCorners[k & 3]) * t);
-        }
+        // The cascade's box and hull (K3D/SunCascades.h; the box's depth range is the light volume's)
+        const LyN::K3D::SunCascadePlacement placement =
+            LyN::K3D::placeSunCascade(slices, splits, cascadeCount, i, lightSpace, inverseWidth);
 
-        f32 minX = corners[0].x;
-        f32 maxX = corners[0].x;
-        f32 minY = corners[0].y;
-        f32 maxY = corners[0].y;
-
-        for (int k = 1; k < kBoxCorners; k++) {
-            minX = std::min(minX, corners[k].x);
-            maxX = std::max(maxX, corners[k].x);
-            minY = std::min(minY, corners[k].y);
-            maxY = std::max(maxY, corners[k].y);
-        }
-
-        const f32 diagonal = std::max(Gear::length(corners[4] - corners[3]), Gear::length(corners[4] - corners[7]));
-        const f32 texel = inverseWidth * diagonal * kSunCascadeMargin;
-        const f32 half = diagonal * kSunCascadeMargin * 0.5f;
-        const f32 centreX = texelFloor((maxX + minX) * 0.5f * (1.0f / texel));
-        const f32 centreY = texelFloor((maxY + minY) * 0.5f * (1.0f / texel));
-
-        cascade.left = texel * centreX - half;
-        cascade.right = texel * centreX + half;
-        cascade.bottom = texel * centreY - half;
-        cascade.top = texel * centreY + half;
+        cascade.left = placement.left;
+        cascade.right = placement.right;
+        cascade.bottom = placement.bottom;
+        cascade.top = placement.top;
         cascade.zNear = zNear;
         cascade.zFar = zFar;
 
@@ -865,12 +812,13 @@ void Renderer::Impl::setupSunShadow(const Camera& camera, f32 aspect) {
         projection.at(2, 3) = cascade.zNear / (cascade.zNear - cascade.zFar);
         cascade.viewProj = projection * cascade.view;
 
-        // [I] The cascade's hull planes (+0x60, the collection's volume, 0xB72F10 / 0xB72650) aren't
-        // mirrored: its box is the volume. The casters' least view distance (+0x11C) is applied below.
+        // The collection's volume is the cascade's hull (the +0x60 record, 0x4B4150 -> 0x47C670), not the box's frustum;
+        // the casters' least view distance (+0x11C) is applied below.
         if (sectorSystem && debug.sectors && !sectorSystem->empty()) {
-            sectorSystem->traverse(
-                LyN::K3D::SectorCamera::fromViewProj(cascade.viewProj, lightPosition, cascade.zNear, cascade.zFar),
-                cascade.sectors);
+            LyN::K3D::SectorCamera sectorCamera =
+                LyN::K3D::SectorCamera::fromViewProj(cascade.viewProj, lightPosition, cascade.zNear, cascade.zFar);
+            sectorCamera.hull = placement.hull;
+            sectorSystem->traverse(sectorCamera, cascade.sectors);
         } else {
             cascade.sectors = LyN::K3D::SectorView{};
         }
@@ -1041,24 +989,96 @@ void Renderer::Impl::renderSunShadowMap(id<MTLCommandBuffer> commandBuffer, cons
 
 // The screen's sun shadow mask (0x4AFB60 -> 0x4B5550 -> 0x4B4AC0, tech_SunShadow_FilteringMediumDB)
 // into RenderTargetID_DS2LightingShadow (0x4AEF60: the view's size, made while the view has a sun).
-// [I] Drawn at full size everywhere; the original's quarter-size pass refined at its edges
-// (0x4B4BA0) isn't mirrored, nor its format (taken as 8 bits).
+// [I] The mask's format is taken as 8 bits (the view's +0xA5B4, whose writer isn't found).
+//
+// A sun whose flag 0x20000 is clear (every shipped sun) goes through the quarter-size pass of 0x4B4BA0 first:
+// the filter at a quarter of the size ("Sun mini shadow"), tech_SunLR_Edge over it ("Sun mini stencil"), the mask
+// made of the mini shadow (tech_SunLR_Copy, sampled bilinearly) and the full-size filter drawn again over it where the
+// edges are 0.1 or more (tech_SunLR_Stencil's clip, then 0x4B4AC0 under stencil state 0xB). One with the flag takes
+// the full-size filter alone, over the whole screen: [I] the original draws that one through the stencil quad's mark
+// (0x4B0710), which no shipped sun uses.
 void Renderer::Impl::encodeSunShadowMask(id<MTLCommandBuffer> commandBuffer, const FrameUniforms& frameUniforms,
                                          u32 width, u32 height) {
     if (!sun.mask || sun.mask.width != width || sun.mask.height != height) {
         sun.mask = makeTarget(MTLPixelFormatR8Unorm, width, height);
     }
 
+    if (sun.light.flags & LyN::K3D::LightFlags::kSunFullSizeMask) {
+        MTLRenderPassDescriptor* pass = [MTLRenderPassDescriptor renderPassDescriptor];
+        pass.colorAttachments[0].texture = sun.mask;
+        pass.colorAttachments[0].loadAction = MTLLoadActionDontCare;
+        pass.colorAttachments[0].storeAction = MTLStoreActionStore;
+        id<MTLRenderCommandEncoder> encoder = beginPass(commandBuffer, pass, "sun shadow mask");
+        [encoder setRenderPipelineState:sunMaskPass];
+        [encoder setFragmentBytes:&frameUniforms length:sizeof(frameUniforms) atIndex:1];
+        [encoder setFragmentBytes:&sun.shadow length:sizeof(sun.shadow) atIndex:2];
+        [encoder setFragmentTexture:zReadRT atIndex:0];  // GBufferZRead
+        [encoder setFragmentTexture:sun.map atIndex:1];
+        [encoder setFragmentSamplerState:shadowSampler atIndex:0];
+        [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+        [encoder endEncoding];
+        return;
+    }
+
+    // 0x4B4BA0: each side of the mini targets is a quarter of the mask's (truncated), rounded up to 16, 1 at least
+    auto miniSide = [](u32 side) {
+        const u32 rounded = (u32(f32(side) * kSunMiniScale) + kSunMiniRounding) & ~kSunMiniRounding;
+        return rounded ? rounded : 1u;
+    };
+
+    const u32 miniWidth = miniSide(width);
+    const u32 miniHeight = miniSide(height);
+    if (!sun.miniShadow || sun.miniShadow.width != miniWidth || sun.miniShadow.height != miniHeight) {
+        sun.miniShadow = makeTarget(MTLPixelFormatR8Unorm, miniWidth, miniHeight);
+        sun.miniEdge = makeTarget(MTLPixelFormatR8Unorm, miniWidth, miniHeight);
+    }
+
+    // The filter at the mini pixels
     MTLRenderPassDescriptor* pass = [MTLRenderPassDescriptor renderPassDescriptor];
-    pass.colorAttachments[0].texture = sun.mask;
+    pass.colorAttachments[0].texture = sun.miniShadow;
     pass.colorAttachments[0].loadAction = MTLLoadActionDontCare;
     pass.colorAttachments[0].storeAction = MTLStoreActionStore;
-    id<MTLRenderCommandEncoder> encoder = beginPass(commandBuffer, pass, "sun shadow mask");
-    [encoder setRenderPipelineState:sunMaskPass];
+    id<MTLRenderCommandEncoder> encoder = beginPass(commandBuffer, pass, "sun mini shadow");
+    [encoder setRenderPipelineState:sunLRShadowPass];
     [encoder setFragmentBytes:&frameUniforms length:sizeof(frameUniforms) atIndex:1];
     [encoder setFragmentBytes:&sun.shadow length:sizeof(sun.shadow) atIndex:2];
     [encoder setFragmentTexture:zReadRT atIndex:0];  // GBufferZRead
     [encoder setFragmentTexture:sun.map atIndex:1];
+    [encoder setFragmentSamplerState:shadowSampler atIndex:0];
+    [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+    [encoder endEncoding];
+
+    // Its edges: VS_SunLR.f4_PixelShift (c150) = (1 / w, 1 / h, 0.5 / w, 0.5 / h) of the mini target
+    pass = [MTLRenderPassDescriptor renderPassDescriptor];
+    pass.colorAttachments[0].texture = sun.miniEdge;
+    pass.colorAttachments[0].loadAction = MTLLoadActionDontCare;
+    pass.colorAttachments[0].storeAction = MTLStoreActionStore;
+    encoder = beginPass(commandBuffer, pass, "sun mini stencil");
+    const f32 inverseMiniWidth = 1.0f / f32(miniWidth);
+    const f32 inverseMiniHeight = 1.0f / f32(miniHeight);
+    const f32 pixelShift[4] = {inverseMiniWidth, inverseMiniHeight, inverseMiniWidth * kHalfPixel,
+                               inverseMiniHeight * kHalfPixel};
+    [encoder setRenderPipelineState:sunLREdgePass];
+    [encoder setFragmentBytes:pixelShift length:sizeof(pixelShift) atIndex:0];
+    [encoder setFragmentTexture:sun.miniShadow atIndex:3];
+    [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+    [encoder endEncoding];
+
+    // The mask: the mini shadow upsampled, then the full-size filter where the edges are
+    pass = [MTLRenderPassDescriptor renderPassDescriptor];
+    pass.colorAttachments[0].texture = sun.mask;
+    pass.colorAttachments[0].loadAction = MTLLoadActionDontCare;
+    pass.colorAttachments[0].storeAction = MTLStoreActionStore;
+    encoder = beginPass(commandBuffer, pass, "sun shadow mask");
+    [encoder setRenderPipelineState:sunLRCopyPass];
+    [encoder setFragmentTexture:sun.miniShadow atIndex:3];
+    [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+    [encoder setRenderPipelineState:sunLRRefinePass];
+    [encoder setFragmentBytes:&frameUniforms length:sizeof(frameUniforms) atIndex:1];
+    [encoder setFragmentBytes:&sun.shadow length:sizeof(sun.shadow) atIndex:2];
+    [encoder setFragmentTexture:zReadRT atIndex:0];  // GBufferZRead
+    [encoder setFragmentTexture:sun.map atIndex:1];
+    [encoder setFragmentTexture:sun.miniEdge atIndex:2];
     [encoder setFragmentSamplerState:shadowSampler atIndex:0];
     [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
     [encoder endEncoding];

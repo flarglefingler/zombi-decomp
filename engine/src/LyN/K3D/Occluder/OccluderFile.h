@@ -10,7 +10,7 @@
 // OccluderFile (header): the .occ modifier file and the convex polygon routine the occluders and the portals share.
 //   OccluderFile   the occluder modifier (.occ, tag OCC, class 35): a polygon of three or four points; its welded hull,
 //                  its box volume, its polygon in the world, and whether it registers with the visibility manager
-//   PlaneEq        the plane through three points (0xB72850)
+//   PlaneEq        the plane through three points (0xB72850) and the plane along a direction through an edge (0xB72780)
 //   convexHull     the base library's welded convex polygon (0xB72F10)
 // Was: occluder_file.h / occluder_file.cpp, hull.h / hull.cpp. Specified in docs/formats/world.md (Occluders); the hull
 // is checked against the exe by tools/occluder_golden.py (zd_dump --check-occluders).
@@ -57,6 +57,11 @@ struct PlaneEq {
 };
 
 PlaneEq planeThrough3(const Gear::Vec3& a, const Gear::Vec3& b, const Gear::Vec3& c);
+
+// 0xB72780: the plane that holds the edge from `start` to `end` and runs along `direction` (the sun's cascade hulls'
+// side planes, 0x49DA40): the cross product of the edge (end - start) and the direction (0x498B10) normalised
+// (0x498C00), d = -(n . start)
+PlaneEq planeAlongDirection(const Gear::Vec3& start, const Gear::Vec3& end, const Gear::Vec3& direction);
 
 // 0xB72F10(out, &count, points, n, weld): the points within `weld` of an earlier one are dropped
 // (0x479410), a polygon of fewer than 3 given points is empty, the rest is flattened onto the plane

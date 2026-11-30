@@ -15,7 +15,9 @@ tools/motion_pairs_golden.py, whose emulator this uses) on invented cameras and 
   F  0xB70D30 whole: the box against the volume's planes, the far distance along the near plane, and the groups;
   Q  0xB65A20 whole: the sphere against the volume's planes, the far distance and the groups;
   K  0xB79080 whole: a spot light's cone volume (its apex, the shoulder disc and the end disc, 0xB781C0) against the
-     volume's planes, the far distance and the groups.
+     volume's planes, the far distance and the groups;
+  W  0x49DA40 whole: a sun's cascades placed over the view frustum (the slices' corners, each cascade's orthographic box,
+     the hull record that the collecting view's +0x230 points at: 0xB72F10, 0xB72650, 0xB72780 carried through).
 
 The file is the input of `zd_dump --check-occluders` (tools/regress.sh, occluders), which runs the engine's
 K3D/Occluder code on the same input and compares every output to the bit. Floats are hex bits. Line formats:
@@ -31,6 +33,10 @@ K3D/Occluder code on the same input and compares every output to the bit. Floats
     F <centre 3> <half 3> <matrix 16> <near 4> <far> <volume planes: n then 4 each> <groups: count, each planes n then 4> | <0/1>
     Q <centre 3> <radius> <matrix 16> <near 4> <far> <volume planes: n then 4 each> <groups: count, each planes n then 4> | <0/1>
     K <length> <angle> <matrix 16> <near 4> <far> <volume planes: n then 4 each> <groups: count, each planes n then 4> | <0/1>
+    W <cascades> <width> <height> <viewport width> <fov> <near> <camera: X row 3, second row 3, Y row 3, position 3>
+      <f_MaxShadowDist> <f_CascadeFactor> <f_CascadeVP 4> <volume min 3> <volume max 3> <light X 3> <light Z 3> <light Y 3>
+      <light position 3> <the exe's view matrix 16> | per cascade: <left right bottom top zNear zFar> <plane count> <skipped planes> <planes 4 each>
+      <the hull's eight input points 24> <its point count> <its points>
 
 Nothing of the game's data is in the file: only numbers the exe's code makes of invented input.
 """
@@ -71,10 +77,11 @@ class Occ(Emu):
         uc = self.uc
         for base, size in ((MANAGER, 0x1000), (DEVICE, 0x2000), (PAIRS, 0x10000), (POOL, 0x20000)):
             uc.mem_map(base, size, UC_PROT_ALL)
-        # IAT: memmove (0xC5E3F8), memcpy (0xC5E3FC; 0xAA1C3A jumps through it), malloc (0xC5E414), free (0xC5E41C), qsort (0xC5E464)
+        # IAT: memmove (0xC5E3F8), memcpy (0xC5E3FC; 0xAA1C3A jumps through it), malloc (0xC5E414), free (0xC5E41C), qsort (0xC5E464),
+        # __libm_sse2_tanf (0xC5E4B4; 0xAA20B4 jumps through it; the CRT's own code is not in the image)
         self.stub = {}
         for i, (iat, name) in enumerate(((0xC5E3F8, 'memmove'), (0xC5E414, 'malloc'), (0xC5E41C, 'free'), (0xC5E464, 'qsort'),
-                                         (0xC5E3FC, 'memmove'))):
+                                         (0xC5E3FC, 'memmove'), (0xC5E4B4, 'tanf'))):
             addr = STUBS + 0x10 * i
             uc.mem_write(addr, b'\xC3')
             self.write_u32(iat, [addr])
@@ -100,6 +107,13 @@ class Occ(Emu):
             uc.reg_write(UC_X86_REG_EAX, self.alloc(self.arg(0)))
         elif name == 'free':
             pass
+        elif name == 'tanf':
+            # the float in XMM0's low lane in, the tangent rounded once to a float out (the engine's
+            # LyN::CRuntime::libm_sse2_tanf is the same in double precision)
+            lane = uc.reg_read(UC_X86_REG_XMM0)
+            x = struct.unpack('<f', (lane & 0xFFFFFFFF).to_bytes(4, 'little'))[0]
+            result = struct.unpack('<I', struct.pack('<f', math.tan(x)))[0]
+            uc.reg_write(UC_X86_REG_XMM0, (lane & ~0xFFFFFFFF) | result)
         elif name == 'qsort':
             base, num, width, cmp = self.arg(0), self.arg(1), self.arg(2), self.arg(3)
             items = [bytes(uc.mem_read(base + i * width, width)) for i in range(num)]
@@ -109,7 +123,24 @@ class Occ(Emu):
                     return struct.unpack('<f', bytes(uc.mem_read(p + 0x6C, 4)))[0]
                 items.sort(key=key, reverse=True)
             elif cmp == 0xB749C0:  # 16-byte records by the float at +12, descending
-                items.sort(key=lambda b: struct.unpack('<f', b[12:16])[0], reverse=True)
+                # the CRT's qsort on up to 8 elements is a selection sort that moves the greatest to the end (the comparator
+                # answers -1 for a tie, so the first of equal keys stays the running greatest): where keys tie, which of
+                # the points comes first is the algorithm's, not a stable sort's
+                if num > 8:
+                    raise RuntimeError('qsort stub: more than 8 elements')
+
+                def cmp_records(a, b):  # 0xB749C0
+                    ka, kb = struct.unpack('<f', a[12:16])[0], struct.unpack('<f', b[12:16])[0]
+                    return -1 if kb <= ka else 1
+
+                hi = num - 1
+                while hi > 0:
+                    largest = 0
+                    for p in range(1, hi + 1):
+                        if cmp_records(items[p], items[largest]) > 0:
+                            largest = p
+                    items[largest], items[hi] = items[hi], items[largest]
+                    hi -= 1
             else:
                 raise RuntimeError('qsort comparator %X' % cmp)
             for i, b in enumerate(items):
@@ -581,6 +612,114 @@ def case_cone_volume(e, out):
     out.append(tail(['K', '%08X' % bits(length), '%08X' % bits(angle), hx(M), hx(near), '%08X' % bits(far)], planes, groups, ret))
 
 
+def case_sun(e, out):
+    # 0x49DA40 whole (the sun buffer's cascades): the view's frustum cut at f_MaxShadowDist x the splits, each cascade's
+    # box in the light's view and its hull record (the planes the collecting view's +0x230 points at)
+    uc = e.uc
+    count = rng.choice([1, 2, 3, 4, 4, 4])
+    _, _, _, _, (right, up, fwd), pos = rand_camera()
+    second = up * rng.choice([1.0, -1.0])
+    fov = float(f32(rng.uniform(0.6, 1.6)))
+    near = float(f32(rng.choice([0.05, 0.1, 0.3])))
+    width, height = rng.choice([(1280, 720), (1920, 1080), (1024, 768), (800, 600), (2560, 1440)])
+    viewport = 512
+    max_dist = float(f32(rng.choice([150.0, 300.0, 300.0, 500.0, 1000.0])))
+    factor = float(f32(rng.choice([0.333, 0.25, 0.4, 0.5])))
+    vp = [float(f32(rng.uniform(0.5, 1.5))) for _ in range(4)]
+    scale = rng.choice([1.0, 1.0, 0.5, 2.0])
+    cx, cy, cz = [rng.uniform(-100, 100) for _ in range(3)]
+    vmin = [float(f32(cx - 500 * scale)), float(f32(cy - 500 * scale)), float(f32(cz - 200 * scale))]
+    vmax = [float(f32(cx + 500 * scale)), float(f32(cy + 500 * scale)), float(f32(cz + 200 * scale))]
+    # the light: Y its direction (pointing down-ish), X and Z the rest of an orthonormal frame
+    ly = rand_dir()
+    ly[2] = -abs(ly[2]) - 0.2
+    ly /= np.linalg.norm(ly)
+    lx = np.cross(ly, rand_dir())
+    lx /= np.linalg.norm(lx)
+    lz = np.cross(lx, ly)
+    lpos = [float(f32(rng.uniform(-300, 300))) for _ in range(3)]
+    cam_rows = [float(f32(v)) for v in list(right) + list(second) + list(fwd)]
+    lx, lz, ly = [[float(f32(v)) for v in vec] for vec in (lx, lz, ly)]
+    pos = [float(f32(v)) for v in pos]
+
+    # the buffer object, its light and pt_Sun, the camera and viewport objects, the cascade and hull records
+    buf = e.alloc(0x200)
+    light = e.alloc(0x200)
+    pt = e.alloc(0x100)
+    cam_obj = e.alloc(0x200)
+    vp_obj = e.alloc(0x100)
+    settings = e.alloc(0x1000)
+    casc = e.alloc(0x140 * 4 + 0x100)
+    hull = e.alloc(0x10 * 4)
+    points = e.alloc(0x400 * 4)
+    planes = e.alloc(0x400 * 4)
+    mat = e.alloc(64)
+    for base, size in ((buf, 0x200), (light, 0x200), (pt, 0x100), (cam_obj, 0x200), (vp_obj, 0x100), (settings, 0x1000),
+                       (casc, 0x240), (hull, 0x40), (points, 0x1000), (planes, 0x1000)):
+        uc.mem_write(base, b'\x00' * size)
+    # DAT_00DB9338 (1, 0, 0) and DAT_00DB9344 (0, 1, 0): the x and y axes, which the startup code (0xC5A610, 0xC5A690) sets
+    e.write_floats(0xDB9338, [1.0, 0.0, 0.0, 0.0, 1.0, 0.0])
+    e.write_u32(0xD93CA0, [DEVICE])
+    e.write_u32(DEVICE + 0x450, [settings])
+    e.write_u32(0xD94460, [cam_obj])
+    e.write_floats(cam_obj + 0x84, [fov])
+    e.write_floats(cam_obj + 0x118, [near])
+    e.write_u32(0xD93F68, [vp_obj])
+    e.write_u32(vp_obj + 0x2C, [width, height])
+    # the camera matrix (rows X, second, Y, position)
+    e.write_floats(mat, cam_rows[0:3] + [0.0] + cam_rows[3:6] + [0.0] + cam_rows[6:9] + [0.0] + pos + [1.0])
+    # the light object: 0x506E10 reads +0x20 X, +0x40 Z, +0x30 Y and +0x50 the position; +0xAD the bias byte, +0xB8 pt_Sun
+    e.write_floats(light + 0x20, lx)
+    e.write_floats(light + 0x30, ly)
+    e.write_floats(light + 0x40, lz)
+    e.write_floats(light + 0x50, lpos)
+    uc.mem_write(light + 0xAD, bytes([32]))
+    e.write_u32(light + 0xB8, [pt])
+    uc.mem_write(pt, bytes([count, 4, 255, 0]))
+    e.write_floats(pt + 4, [max_dist, factor, 1.0] + vmin + vmax)
+    e.write_floats(pt + 0x28, [1.0] * 4 + [1.0] * 4 + [1.0] * 4 + [1.0] * 4)
+    e.write_floats(pt + 0x58, vp)
+    e.write_u32(buf + 0x90, [light])
+    uc.mem_write(buf + 0x68, struct.pack('<HH', viewport, 2048))
+    e.write_u32(buf + 0x5C, [casc])
+    e.write_u32(buf + 0x60, [hull])
+    e.write_u32(buf + 0x94, [0x80000])
+    for k in range(4):
+        e.write_u32(hull + 0x10 * k + 4, [points + 0x400 * k])
+        e.write_u32(hull + 0x10 * k + 8, [planes + 0x400 * k])
+    # what goes into the hull and what comes out of it, per cascade (the stack of 0x49DA40 after each call of 0xB72F10)
+    seen = []
+    view_seen = []
+
+    def after_hull(uc_, address, size, user):
+        ebp = uc.reg_read(UC_X86_REG_EBP)
+        n = struct.unpack('<H', bytes(uc.mem_read(ebp - 0x48, 2)))[0]
+        seen.append((struct.unpack('<24f', bytes(uc.mem_read(ebp - 0x1F0, 96))),
+                     struct.unpack('<%df' % (3 * n), bytes(uc.mem_read(ebp - 0x490, 12 * n)))))
+        view_seen[:] = [struct.unpack('<16f', bytes(uc.mem_read(uc.reg_read(UC_X86_REG_ESI), 64)))]
+
+    hook = uc.hook_add(UC_HOOK_CODE, after_hull, begin=0x49F68E, end=0x49F68E)
+    e.call(0x49DA40, [mat], ecx=buf, limit=4000000)
+    uc.hook_del(hook)
+    parts = ['W', str(count), str(width), str(height), str(viewport), hx([fov, near]), hx(cam_rows + pos),
+             hx([max_dist, factor] + vp + vmin + vmax + lx + lz + ly + lpos), hx(view_seen[0])]
+    tail_parts = []
+    for k in range(count):
+        rec = casc + 0x140 * k
+        box = e.read_floats(rec + 0xEC, 6)   # zNear, zFar, left, right, bottom, top
+        znear, zfar, left, right, bottom, top = box
+        h = hull + 0x10 * k
+        header = bytes(uc.mem_read(h, 3))
+        plane_count, skip, n = header[0], header[1], header[2]
+        if n == 0:
+            return  # an empty polygon reads the previous cascade's stale first point: not a case
+        pl = e.read_floats(planes + 0x400 * k, 4 * plane_count)
+        pts_in, pts_out = seen[k]
+        tail_parts += [hx([left, right, bottom, top, znear, zfar]), str(plane_count), str(skip), hx(pl), hx(pts_in),
+                       str(len(pts_out) // 3), hx(pts_out)]
+    out.append(' '.join(parts + ['|'] + tail_parts))
+
+
 def rand_rot3():
     ax = rand_dir()
     ang = rng.uniform(0, 6.2831853)
@@ -597,9 +736,9 @@ def main():
     e = Occ(exe)
     out = []
     heap0 = e.heap_top
-    counts = {'H': 400, 'V': 120, 'S': 600, 'G': 400, 'B': 400, 'F': 600, 'Q': 400, 'K': 600}
+    counts = {'H': 400, 'V': 120, 'S': 600, 'G': 400, 'B': 400, 'F': 600, 'Q': 400, 'K': 600, 'W': 400}
     for kind, fn in (('H', case_hull), ('V', case_view), ('S', case_sector), ('G', case_group), ('B', case_box_group),
-                     ('F', case_box_volume), ('Q', case_sphere_volume), ('K', case_cone_volume)):
+                     ('F', case_box_volume), ('Q', case_sphere_volume), ('K', case_cone_volume), ('W', case_sun)):
         for _ in range(counts[kind]):
             e.heap_top = heap0  # each case builds its own memory image
             fn(e, out)

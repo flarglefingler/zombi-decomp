@@ -67,6 +67,7 @@ constexpr u32 kNoDiffuse = 0x1000000;  // clears USE_DIFFUSE
 constexpr u32 kNoAmbientOcclusion = 0x2000000;  // clears USE_AMBIANT_OCCLUSION
 constexpr u32 kNoSelfIllum = 0x4000000;  // clears USE_SELFILLUM
 constexpr u32 kDynamicOnly = 0x8000000;  // stencil skips lightmapped pixels (EXCLUDE_LIGHTMAPPED_OBJECTS)
+constexpr u32 kSunFullSizeMask = 0x20000;  // a sun: no quarter-size pass for its shadow mask (0x4B5550) [I: the name]
 }  // namespace LightFlags
 
 // The render mask bit (mu32_EditableRenderMask, +0xC0) that puts a light in the view's deferred list
