@@ -362,13 +362,15 @@ def gen_triangle_distance(e, count):
         if mode == 8:  # a sliver: the third vertex almost on the first two's line
             v[2] = [v[0][k] + (v[1][k] - v[0][k]) * 0.5 + rng.uniform(-1e-4, 1e-4) for k in range(3)]
         elif mode == 9:  # collinear, coincident or tiny
-            kind = rng.randrange(4)
+            kind = rng.randrange(5)
             if kind == 0:
                 v[2] = lerp(v[0], v[1], rng.random())
             elif kind == 1:
                 v[1] = list(v[0])
             elif kind == 2:
                 v[2] = list(v[0])
+            elif kind == 3:
+                v[2] = list(v[1])
             else:
                 v = [[v[0][k] + rng.uniform(-3e-4, 3e-4) for k in range(3)] for _ in range(3)]
         pick = rng.randrange(8)
