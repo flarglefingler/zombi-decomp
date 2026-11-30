@@ -10,6 +10,8 @@
 //                  (0x7BE260 and below) and the kept contact reports (DYN_ReportGet*, 0x7BA2E0)
 // Specified by docs/formats/physics.md, sections 1.5 and 2 (the format, the natives, the apply).
 
+#include <functional>
+#include <memory>
 #include <vector>
 
 #include "Gear/Math/Math.h"
@@ -83,6 +85,9 @@ public:
     // 0x7B8F60: the COB's object is the owner's father, whose COB the first pass leaves alone
     virtual bool isFather(const LyN::CollisionObject::Instance& cob) const = 0;
 
+    // 0x7B8F60: the COB's object is the owner itself (its own COB is not a candidate)
+    virtual bool isOwn(const LyN::CollisionObject::Instance& cob) const = 0;
+
     // 0x7BE260, a ground report taken: a COB whose modifier has flag 0x20000 becomes the owner's
     // father (zd_OBJ_CreateHierarchy 0x62ED80 when it has no hierarchy, else 0x62F1D0 with the COB's
     // object); any other COB drops the father (0x62F1D0(0))
@@ -99,6 +104,13 @@ public:
     // The constructor's defaults (0x74D300): mass 1, gravity (0, 0, −9.81), WallCos 0.5,
     // MaxStep 0, RecCount 5, TimeToStop 1, everything else 0.
     Dyn();
+
+    // The destructor (0x74DE10) frees the sweep-and-prune reference. A copy has none (a copy is made before it applies)
+    ~Dyn();
+    Dyn(const Dyn&) = default;
+    Dyn(Dyn&&) = default;
+    Dyn& operator=(const Dyn&) = default;
+    Dyn& operator=(Dyn&&) = default;
 
     // A .dyn (DYN v4, loader 0x7B8770) over those defaults. Throws core::LoadError.
     static Dyn load(const LyN::Resource::Resource& resource);
@@ -216,8 +228,50 @@ public:
     // How many collision passes (Collide calls after the pre-pass) the last apply ran.
     u32 lastIterations() const { return lastIterations_; }
 
+    // --- The sweep-and-prune reference (modifier +0x2C; SweepAndPrune/Manager.h) ---
+    // 0x74DA40 (the owner has tested its object's flags): the reference made in the world's manager, with the box of the
+    // shapes (0x74D4E0), or suspended when the DYN stops applying. A DYN that no owner drives makes its own at its first
+    // apply.
+    void snpApply(const LyN::CollisionObject::World* world, bool applies);
+
+    // 0x74DE10: the reference freed (the DYN's object is deleted)
+    void snpRelease();
+
+    // 0x60CE30: the owner's matrix was set; the box is taken again at the next query
+    void snpChanged();
+
+    // The owner's matrix when no apply is running (the object's: the world's pointer the exe's reference follows). A
+    // DYN without one keeps the matrix its last apply left.
+    void snpMatrixSourceSet(std::function<LyN::Math::TrMatrix()> source);
+
 private:
-    struct Owner;
+    // The owner object's transforms during an apply (obj+0x74 and its old block).
+    struct Owner {
+        LyN::Math::TrMatrix cur;
+        LyN::Math::TrMatrix old;
+        bool hasFather = false;  // a hierarchy with a father at the apply's start (0x7BEC80)
+    };
+
+    // The sweep-and-prune body (Dynamics/DynSnp.cpp) and what a copy of the DYN keeps of it: nothing
+    class SnpBody;
+    struct SnpState {
+        SnpState() = default;
+        SnpState(const SnpState&) {}
+        SnpState& operator=(const SnpState&) { return *this; }
+
+        std::shared_ptr<SnpBody> body;
+        std::function<LyN::Math::TrMatrix()> matrixSource;
+        bool suspended = false;  // the owner stopped it applying (0x74DA40 with 0): the apply doesn't make it again
+    };
+
+    // The body for the world's manager, made when the DYN has none or has the last world's
+    void snpBind(const LyN::CollisionObject::World* world);
+    void snpEnsure(const LyN::CollisionObject::World* world);
+
+    // 0x74D4E0 (vt+0x64): the box of the shapes through the owner's transform
+    void snpBoxUpdate();
+    LyN::Math::TrMatrix snpTransform() const;
+    LyN::Math::TrMatrix snpOldTransform() const;
 
     // The pieces of BasicApply, named as in JD4.
     const Report* collide(Owner& owner, bool prePass, u32 iteration, bool& stop, u32& colFlags);
@@ -290,6 +344,8 @@ private:
         f32 sphereRadius = 0;                                 // +0x264
     } sweep_;
     Owner* owner_ = nullptr;    // during apply
+    LyN::Math::TrMatrix lastTransform_;  // the owner's transform the last apply left (the DYN without a matrix source)
+    SnpState snp_;
     std::vector<u32> visited_;  // the octree walk's per-triangle bitset (DAT_00D93CB0 + 0x308)
 };
 

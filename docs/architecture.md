@@ -83,6 +83,7 @@ LyN is Ubisoft's engine; its source tree is flat by module, and so is ours. Each
 |---|---|---|
 | `LyN/CollisionObject` | COB | Collision objects and meshes (`.coi`) and the game materials. |
 | `LyN/Dynamics` | DYN | The character controller: integration, swept collision, response. |
+| `LyN/SweepAndPrune` | SnP | The broadphase of the collision objects and the characters: references, three sorted lists of endpoints, pairs. The DYN reads its reference's pairs. |
 | `LyN/Motion` | MOTION | LyN's layer over the physics library: the `.mtn` files, collision groups, bodies, constraints and effectors at run time. [Section 8.](#8-the-physics-layers-motion-and-motionlibrary) |
 | `LyN/MotionLibrary` | mot | The physics library itself, the exe's own `Motion::Module`: bodies, shapes, broadphase, narrowphase, solver, joints, queries. |
 | `LyN/Physics` | physics | The `physics::Interface` the gamecode queries (rays, sweeps) over the library. |

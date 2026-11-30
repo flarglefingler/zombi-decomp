@@ -23,6 +23,8 @@
 #include "K3D/Visual/Visual.h"
 #include "Math/Vectors.h"
 #include "Resource/ResourceContainer.h"
+#include "SweepAndPrune/Body.h"
+#include "SweepAndPrune/Manager.h"
 
 // Forward declarations: the archive library the loader reads through and the scene's collision-object list.
 namespace LyN::BigFile {
@@ -105,8 +107,10 @@ private:
 // Builds a collision mesh from a parsed .geo. Throws core::LoadError when it has no triangles.
 Geometry buildGeometry(const LyN::K3D::GeometricMesh& mesh);
 
-// A COB placed in the level: one object's role-20 component.
-struct Instance {
+// A COB placed in the level: one object's role-20 component. It is also the body of the sweep-and-prune reference the
+// exe's COB modifier holds (+0x2C, SweepAndPrune/Body.h): its box from the mesh's bounds turned by the object's
+// transform (0x6B3CB0), its positions the object's.
+struct Instance final : public LyN::SweepAndPrune::Body {
     u32 objectKey = 0;
     u32 coiKey = 0;
     std::string name;  // the object's file name, for logs and tools
@@ -131,6 +135,21 @@ struct Instance {
     // modifier in the exe: MDF_OwnerGet gives its object); null for a level's COB no object runs
     void* modifier = nullptr;
     Gear::Vec3 boxMin, boxMax;  // world box: the bounding volume through the matrix
+
+    // The run-time applied bit the object's initialisation gave it (0x632250 / 0x632BA0), whatever the inactive bit
+    // says: the reference exists (is not suspended) while it holds and the modifier applies
+    bool applies = false;
+
+    // The matrix of the object this instance follows (the linked modifier's owner), null for a level COB no object
+    // runs: its position is the reference's, read when the endpoints take their values (0xB7FCC0 links the
+    // pointer of the object's transform)
+    const Gear::Mat4* objectMatrix = nullptr;
+
+    // Body
+    void boxUpdate() override;  // 0x6B3CB0
+    u32 modifierType() const override { return LyN::SweepAndPrune::kModifierCollisionObject; }
+    Gear::Vec3 position() const override;
+    Gear::Vec3 oldPosition() const override;
 };
 
 // Every COB of the loaded worlds. The DYN takes its candidates here (the game uses a
@@ -138,6 +157,11 @@ struct Instance {
 class World {
 public:
     std::vector<Instance> instances;
+
+    // The sweep-and-prune manager the instances' references (and the DYNs') live in: the exe has one, sized by
+    // default.cfg's SNP_SizeColmapZDM (3600 references). Shared with the DYNs that hold a reference in it, so that it
+    // outlives the world when a character does.
+    std::shared_ptr<LyN::SweepAndPrune::Manager> snp;
 
     // The instances whose world box overlaps [lo, hi], in the order they were added.
     void query(Gear::Vec3 lo, Gear::Vec3 hi, std::vector<const Instance*>& out) const;

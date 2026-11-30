@@ -1389,6 +1389,8 @@ TEXTS=(
   "motion_pairs|zd_physics --motion-pairs-check tools/motion_pairs_golden.txt"
   # the broadphase's k-d tree (0x8E2610: its build, joins, moves and leaves, its splits, collapses and rotations, its box walk 0x9132D0 and segment walk 0x913A60) against the exe's own tree run under the emulator (tools/motion_tree_golden.py): the hash of the tree's words after each update and the proxies of each walk in order, 30 scenarios
   "motion_tree|zd_physics --motion-tree-check tools/motion_tree_golden.txt"
+  # LyN's sweep-and-prune manager (0xB7ED10 .. 0xB85B00: the references, their endpoints in three sorted lists, the pair bits and each reference's pairs in order, the queue, the suspended references and the frame's trim) against the exe's own manager run under the emulator (tools/snp_golden.py): the hash of the manager's words after each change and the pairs of references in order, 40 scenarios
+  "snp|zd_physics --snp-check tools/snp_golden.txt"
   # the DYN's max-step walk (the mesh reaper 0x6B87A0 and the edge adjacency 0x52A5D0) and its sphere-against-triangle sweep (Wml 0xBBA750) against the exe's own results: 1,780 walks and 5,000 sweeps on invented meshes
   "reaper_golden|zd_physics --reaper-check tools/reaper_golden.txt"
   # K3D_geometric's ray cast (0x512940: the sound fields' area ray, with its octree walk, cached triangle and scaled transforms) against the exe's own results on 3,600 casts of invented meshes (tools/geo_ray_golden.py)

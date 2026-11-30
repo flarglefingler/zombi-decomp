@@ -74,6 +74,7 @@
 #include "Tools/Physics/MotionChecks.h"
 #include "Tools/Physics/MotionPairChecks.h"
 #include "Tools/Physics/MotionTreeChecks.h"
+#include "Tools/Physics/SnpChecks.h"
 #include "Tools/Physics/RayChecks.h"
 #include "Tools/Play/MotionListing.h"
 #include "World/WorldGroup.h"
@@ -146,6 +147,7 @@ public:
     explicit ToolObjects(std::string outOfRange) : outOfRange_(std::move(outOfRange)) {}
     bool hasFather() const override { return false; }
     bool isFather(const LyN::CollisionObject::Instance&) const override { return false; }
+    bool isOwn(const LyN::CollisionObject::Instance&) const override { return false; }
     void groundOn(const LyN::CollisionObject::Instance&, bool) override {}
     bool inRange(const LyN::CollisionObject::Instance& cob) const override {
         return outOfRange_.empty() || cob.name.find(outOfRange_) == std::string::npos;
@@ -190,6 +192,7 @@ int main(int argc, char** argv) {
     if (argc > 2 && std::string(argv[2]) == "--motion-mpr-sweep") return Host::Tools::motionMprSweep();
     if (argc > 3 && std::string(argv[2]) == "--motion-pairs-check") return Host::Tools::motionPairsCheck(argv[3]);
     if (argc > 3 && std::string(argv[2]) == "--motion-tree-check") return Host::Tools::motionTreeCheck(argv[3]);
+    if (argc > 3 && std::string(argv[2]) == "--snp-check") return Host::Tools::snpCheck(argv[3]);
     if (argc > 2 && std::string(argv[2]) == "--motion-ignore-check") return Host::Tools::motionIgnoreCheck();
     if (argc > 3 && std::string(argv[2]) == "--motion-tribox-check") return Host::Tools::motionTriboxCheck(argv[3]);
     if (argc > 3 && std::string(argv[2]) == "--motion-mesh-check") return Host::Tools::motionMeshCheck(argv[3]);

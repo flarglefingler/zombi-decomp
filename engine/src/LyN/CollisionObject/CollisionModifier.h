@@ -55,6 +55,10 @@ public:
     // flag is set. [I] The reference itself isn't modelled (deviations.md #5).
     void applyChanged(bool applies, bool flag) override;
 
+    // vt+0x64's trigger (0x6316D0): the object's matrix was set; the instance's reference takes its box again at the
+    // next query
+    void matrixSet() override;
+
     // The object's deletion: the modifier's destructor (0x6B9A50) frees the reference, so the
     // instance stops being a candidate. wor::Objects::flush calls it for a destroyed object.
     void release();

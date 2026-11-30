@@ -13,6 +13,7 @@
 #include "Gear/Logging/Log.h"
 #include "K3D/Lights.h"  // readModifierHeader
 #include "K3D/Scene.h"
+#include "SweepAndPrune/BodyBoxes.h"
 
 namespace LyN::CollisionObject {
 
@@ -239,6 +240,37 @@ size_t World::triangleCount() const {
     return count;
 }
 
+namespace {
+
+// default.cfg's SNP_SizeColmapZDM: the references the exe's one sweep-and-prune manager holds (docs/formats/physics.md
+// 6, `0xB7F270` reads it for manager 0; 0x400 only when the variable is missing)
+constexpr u32 kSnpReferences = 3600;
+
+}  // namespace
+
+Gear::Vec3 Instance::position() const {
+    // 0xB7FCC0 links the object's transform: its position now, from the object itself when a modifier runs it
+    if (objectMatrix) return {objectMatrix->at(0, 3), objectMatrix->at(1, 3), objectMatrix->at(2, 3)};
+    return matrix.t;
+}
+
+Gear::Vec3 Instance::oldPosition() const {
+    // 0xB7FC80 links 0x633B20's transform: the old one when the object keeps one (no COB's does, control flag 0x100
+    // is not set: its current one)
+    return objectMatrix ? position() : oldMatrix.t;
+}
+
+void Instance::boxUpdate() {
+    // 0x6B3CB0: the mesh's bounds through the object's transform (the axes only: the reference adds the position),
+    // handed to the reference and queued
+    if (!geometry || !manager) return;
+
+    const LyN::Math::TrMatrix current = objectMatrix ? LyN::Math::TrMatrix::fromMat4(*objectMatrix) : matrix;
+    const LyN::SweepAndPrune::BoxWords box =
+        LyN::SweepAndPrune::boxTurned(geometry->boundsMin, geometry->boundsMax, current);
+    manager->boxSet(*this, box.data());
+}
+
 World buildWorld(const LyN::BigFile::Library& library, const std::vector<LyN::K3D::SceneCollisionObject>& objects) {
     World world;
     std::unordered_map<u32, std::shared_ptr<const Geometry>> geometries;
@@ -286,6 +318,7 @@ World buildWorld(const LyN::BigFile::Library& library, const std::vector<LyN::K3
 
             // 0x602FE0's flags: the run-time applied bit 0x400 (the initialisation's, from the
             // file's 0x4 and the fathers', not the file's 0x400) without 0x20000000
+            instance.applies = object.applied;
             instance.active = object.applied && !(object.controlFlags & kControlFlagInactive);
             if (!instance.cob.geoKey) throw Gear::LoadError("no collision mesh");
 
@@ -324,6 +357,18 @@ World buildWorld(const LyN::BigFile::Library& library, const std::vector<LyN::K3
                            library.nameOf(object.coiKey).c_str(), object.objectKey,
                            library.nameOf(object.objectKey).c_str(), error.what());
         }
+    }
+
+    // The sweep-and-prune references, in the order of the objects: each COB modifier makes its reference when it is
+    // made (0x6B9FF0), then every object's initialisation takes the box (0x6B9D60 -> 0x6B3CB0) and the object's apply
+    // suspends the reference of a COB that doesn't apply (0x6B9830 with 0).
+    // [I] The exe makes the modifiers as the world loads its objects and runs the initialisations after; the order here
+    // is the scene's object order and the references of the level are made at once (docs/deviations.md).
+    world.snp = std::make_shared<LyN::SweepAndPrune::Manager>(kSnpReferences);
+    for (Instance& instance : world.instances) world.snp->bodyCreate(instance);
+    for (Instance& instance : world.instances) {
+        instance.boxUpdate();
+        if (!instance.applies || !(instance.cob.mdfFlags & kMdfFlagApplied)) world.snp->bodyApply(instance, false);
     }
 
     return world;

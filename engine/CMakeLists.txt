@@ -91,6 +91,12 @@ add_library(zd_engine STATIC
   src/LyN/CollisionObject/COB.cpp
   src/LyN/CollisionObject/Reaper.cpp
   src/LyN/Dynamics/Dyn.cpp
+  src/LyN/SweepAndPrune/Reference.cpp
+  src/LyN/SweepAndPrune/Axis.cpp
+  src/LyN/SweepAndPrune/Manager.cpp
+  src/LyN/SweepAndPrune/ManagerInspect.cpp
+  src/LyN/SweepAndPrune/BodyBoxes.cpp
+  src/LyN/Dynamics/DynSnp.cpp
   src/LyN/Dynamics/DynamicsModifier.cpp
   src/LyN/NodeNetwork/NodeNetwork.cpp
   src/LyN/Physics/Queries.cpp
@@ -300,7 +306,8 @@ target_link_libraries(zd_engine PUBLIC zd_ffmpeg_avformat zd_ffmpeg_avcodec zd_f
 # Physics (docs/formats/physics.md) mirrors the exe's SSE single-precision arithmetic operation by
 # operation: no fused multiply-adds, so every product and sum rounds on its own as it does there.
 set_source_files_properties(src/LyN/Math/Vectors.cpp src/LyN/Math/Wml.cpp src/LyN/CollisionObject/CollisionModifier.cpp src/LyN/CollisionObject/COB.cpp src/LyN/CollisionObject/Reaper.cpp
-                            src/LyN/Dynamics/Dyn.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+                            src/LyN/Dynamics/Dyn.cpp src/LyN/SweepAndPrune/Reference.cpp src/LyN/SweepAndPrune/Axis.cpp src/LyN/SweepAndPrune/Manager.cpp src/LyN/SweepAndPrune/BodyBoxes.cpp src/LyN/Dynamics/DynSnp.cpp
+                            PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # So do the animation job (Edge's SSE code), the action tree's timing and the skeleton's matrices
 # (docs/formats/animation.md).
 set_source_files_properties(src/LyN/EdgeAnimation/EdgeAnimation.cpp src/LyN/EdgeAnimation/AnimationTrackList.cpp src/LyN/Actions/Tree/NodeAction.cpp src/LyN/Actions/Tree/Tree.cpp
@@ -661,7 +668,7 @@ target_link_libraries(zd_scene PRIVATE zd_engine)
 add_executable(zd_sound src/Host/Tools/Sound/Sound.cpp src/Host/Tools/Sound/SoundCommon.cpp src/Host/Tools/Sound/SoundItems.cpp src/Host/Tools/Sound/SoundSelfTests.cpp src/Host/Tools/Sound/SoundGoldenChecks.cpp src/Host/Tools/Sound/SoundScans.cpp
   src/Host/Tools/Sound/SoundMixerChecks.cpp src/Host/Tools/Sound/SoundVoiceChecks.cpp)
 target_link_libraries(zd_sound PRIVATE zd_engine)
-add_executable(zd_physics src/Host/Tools/Physics/Physics.cpp src/Host/Tools/Physics/Censuses.cpp src/Host/Tools/Play/MotionListing.cpp src/Host/Tools/Physics/MotionChecks.cpp src/Host/Tools/Physics/MotionPairChecks.cpp src/Host/Tools/Physics/MotionTreeChecks.cpp src/Host/Tools/Physics/RayChecks.cpp src/Host/Tools/Physics/MotionCcd.cpp)
+add_executable(zd_physics src/Host/Tools/Physics/Physics.cpp src/Host/Tools/Physics/SnpChecks.cpp src/Host/Tools/Physics/Censuses.cpp src/Host/Tools/Play/MotionListing.cpp src/Host/Tools/Physics/MotionChecks.cpp src/Host/Tools/Physics/MotionPairChecks.cpp src/Host/Tools/Physics/MotionTreeChecks.cpp src/Host/Tools/Physics/RayChecks.cpp src/Host/Tools/Physics/MotionCcd.cpp)
 target_link_libraries(zd_physics PRIVATE zd_engine)
 add_executable(zd_fire src/Host/Tools/Fire/Fire.cpp src/Host/Tools/Fire/FireChecks.cpp)
 target_link_libraries(zd_fire PRIVATE zd_engine)

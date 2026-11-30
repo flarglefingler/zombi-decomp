@@ -155,6 +155,10 @@ void GameObject::hierarchyMatrixSet(const Gear::Mat4& worldMatrix) {
     // 0x62F880 -> 0x62F3F0(0): pending flag 2, the object queued for the flush (0x60CEB0).
     if (inWorld_) world_.changed(*this, kChangeMatrix);
 
+    // 0x6316D0 -> 0x60CE30: the object joins the list of the moved ones that the sweep-and-prune boxes are taken
+    // from (0x60FF40)
+    for (const auto& component : modifiers_) component->matrixSet();
+
     // 0x62F880's last argument (vt+0x40 0x710F00, zd_OBJ_SetPosition and 0x62FA40 pass 1) ->
     // 0x62F250(1): each child's block out of date (+0x18 | 0x8000000) and its matrix change
     // queued (0x62F3F0(0)), down the hierarchy. The flush's reads bring it up to date from its
