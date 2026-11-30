@@ -43,6 +43,7 @@ set(ZD_METAL_SOURCES
   ${ZD_METAL_DIR}/Resources.mm
   ${ZD_METAL_DIR}/Scene.mm
   ${ZD_METAL_DIR}/Shadows.mm
+  ${ZD_METAL_DIR}/ShadowPool.mm
   ${ZD_METAL_DIR}/UserInterface.mm
   ${ZD_METAL_DIR}/ViewSettings.mm
   ${ZD_METAL_DIR}/VisualItems.mm

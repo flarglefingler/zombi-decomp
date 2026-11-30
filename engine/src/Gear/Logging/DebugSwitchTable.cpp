@@ -88,6 +88,8 @@ const std::vector<DebugSwitch>& debugSwitches() {
         {"ZD_LOG_FLARES", "set", "render log", "each flare's visibility after the last frame"},
         {"ZD_LOG_FORWARD", "set", "render log", "the forward pass's draw list, and the count the sort selector gets (items, those that draw nothing among them, and which sort it runs)"},
         {"ZD_LOG_FORWARD_FULL", "set", "render log", "the lights that overflow a forward draw's spot and omni slots"},
+        {"ZD_LOG_MATANIM_PARAMS", "set", "render log", "each material animation parameter a layer's class does not mirror, once: the class, the call and the id (M017)"},
+        {"ZD_LOG_SHADOW_POOL", "set", "render log", "the shadowed spots of the view's list and the pool's maps they take, the lights left without, when that changes"},
         {"ZD_LOG_GPU_SPRITES", "set", "render log", "the GPU sprite batches"},
         {"ZD_LOG_HIDDEN", "text", "render log", "the objects whose name has the text, as their hidden visuals change (check_nursery_plaster.py)"},
         {"ZD_LOG_LIGHT_KINDS", "set", "render log", "the .lig's +0x91 of the level's lights, and of the shadowed ones (T221)"},

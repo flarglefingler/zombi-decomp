@@ -20,6 +20,7 @@
 #include "K3D/Occluder/OccluderFile.h"
 #include "K3D/Occluder/OccluderSelect.h"
 #include "K3D/SectorItems.h"
+#include "K3D/ShadowMapPool.h"
 #include "K3D/SunCascades.h"
 #include "K3D/VolumeTest.h"
 #include "K3D/WorldVisuals.h"
@@ -34,6 +35,7 @@
 //   occluderCheck        --check-occluders: the occluder code against golden lines made by the exe's routines
 //   renderSortCheck      --check-render-sort: the view's draw-list sort against the exe's order
 //   sectorItemsCheck     --check-sector-items: a sector's item array against the exe's order
+//   shadowPoolCheck      --check-shadow-pool: the spot shadow maps' pool against the exe's choices
 //   viewPointerCheck     --check-view-pointer: the viewport and the IO pointer agree in boxed windows
 //   viewRectCheck        --check-view-rect: a view's rectangle in the display's pixels (0x48CDA0) and its place in clip space
 //   particleFollowCheck  --check-particle-follow: a moved emitter carries its live particles (flag 0x1000)
@@ -909,6 +911,76 @@ int sectorItemsCheck(const char* path) {
     }
 
     std::printf("sector items: %d cases, %d differ from the exe's\n", cases, bad);
+    return bad == 0 && cases > 0 ? 0 : 1;
+}
+
+// ---- --check-shadow-pool ----
+
+// The spot shadow maps' pool (K3D/ShadowMapPool.h) on the operations of each golden line: `T` the update tick
+// (0x476DD0 -> 0x49D5C0), `F` a draw frame (0x47F210), `A<light>:<level>` the light's map (0x4A0500), `W<light>` its
+// map drawn (0x4AF9E0); the line ends with the map each A got (`<pool>.<index>`) or `-`.
+int shadowPoolCheck(const char* path) {
+    std::ifstream in(path);
+    if (!in) {
+        std::printf("shadow pool: cannot read %s\n", path);
+        return 1;
+    }
+
+    std::string line;
+    int cases = 0;
+    int bad = 0;
+    int acquired = 0;
+    int refused = 0;
+    while (std::getline(in, line)) {
+        if (line.empty()) continue;
+
+        std::istringstream words(line);
+        size_t operationCount = 0;
+        words >> operationCount;
+
+        LyN::K3D::ShadowMapPool pool;
+        std::vector<std::string> got;
+        for (size_t i = 0; i < operationCount; i++) {
+            std::string operation;
+            words >> operation;
+
+            const u64 light = std::strtoull(operation.c_str() + 1, nullptr, kDecimalBase);
+            if (operation[0] == 'T') {
+                pool.updateTick();
+            } else if (operation[0] == 'F') {
+                pool.drawFrame();
+            } else if (operation[0] == 'W') {
+                bool stale = false;
+                pool.drawn(light, stale);
+            } else {
+                const size_t colon = operation.find(':');
+                const int level = int(std::strtol(operation.c_str() + colon + 1, nullptr, kDecimalBase));
+                LyN::K3D::ShadowMapPool::Map map;
+                if (pool.acquire(light, level, map)) {
+                    got.push_back(std::to_string(map.pool) + "." + std::to_string(map.index));
+                    acquired++;
+                } else {
+                    got.push_back("-");
+                    refused++;
+                }
+            }
+        }
+
+        std::string bar;
+        words >> bar;
+        std::vector<std::string> expected;
+        for (std::string result; words >> result;) expected.push_back(result);
+
+        cases++;
+        if (got != expected) {
+            if (bad++ < kMaxReportedOrders)
+                std::printf("shadow pool: case %d (%zu operations) differs from the exe's maps\n", cases,
+                            operationCount);
+        }
+    }
+
+    std::printf("shadow pool: %d cases (%d maps given, %d lights without), %d differ from the exe's\n", cases, acquired,
+                refused, bad);
     return bad == 0 && cases > 0 ? 0 : 1;
 }
 

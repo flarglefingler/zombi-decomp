@@ -54,6 +54,7 @@
 
 #include "Gear/Logging/Log.h"
 #include "Bink/BinkPlayer.h"
+#include "K3D/ShadowMapPool.h"
 #include "K3D/Textures.h"
 #include "K3D/GpuSprite/SpritePack.h"
 #include "Particles/ParticleSystem.h"
@@ -139,6 +140,7 @@ struct Renderer::Impl {
     id<MTLCommandQueue> queue;
     id<MTLRenderPipelineState> gbufferOpaque;
     id<MTLRenderPipelineState> gbufferMask;
+    id<MTLRenderPipelineState> gbufferMaskDxt1;  // GM_ps_Main_AlphaTestDxt1: an alpha-tested DXT1 diffuse
     id<MTLRenderPipelineState> basicOpaquePass;
     id<MTLRenderPipelineState> lighting;
     id<MTLRenderPipelineState> shadow;
@@ -493,6 +495,7 @@ struct Renderer::Impl {
         u32 index;
         LightBounds bounds;  // omni, spot (0x506800)
         u8 mask;  // the light's light mask
+        u64 rank;  // its place in the view's collection (lightCollectionRank)
     };
 
     std::vector<LightBounds> lightBounds;  // per light (omni, spot): its bounding volume
@@ -526,7 +529,10 @@ struct Renderer::Impl {
         f32 lodDist = 0;  // mf_ShadowLodDist (+0xC4)
         u8 maxLevel = 0;  // +0x92
         f32 biasTexels = 0;  // bAD / 64 x tan(bigAlpha): / resolution = the bias +0xD4 (= +0xD8)
-        u32 resolution = 0;  // this frame's, 0 when the light has no shadow map (+0x93 < 0)
+        u32 resolution = 0;  // this frame's, 0 when the light has no shadow map (+0x93 < 0, or the pool's none)
+        i32 level = -1;  // +0x93: -1 none, else 0 to 2 (the pool it takes from)
+        u32 wantedResolution = 0;  // what its level gives (updateShadowLevels), before the pool's answer
+        bool lost = false;  // the pool had no map of its level for it this frame (assignShadowMaps)
         bool redraw = false;  // the resolution changed since the map was drawn
         f32 fade = 1;  // +0x98
         f32 shaftColor[4] = {};  // the shaft's f4_Color before the fade
@@ -1027,6 +1033,7 @@ struct Renderer::Impl {
     bool itemDepthRange = false;  // a drawn item has a depth range this frame
     id<MTLRenderPipelineState> gbufferOpaqueSkinned;
     id<MTLRenderPipelineState> gbufferMaskSkinned;
+    id<MTLRenderPipelineState> gbufferMaskDxt1Skinned;
     id<MTLRenderPipelineState> shadowSkinned;
     id<MTLRenderPipelineState> shadowMaskSkinned;
     id<MTLRenderPipelineState> sfxForwardSkinned[kBlendModeSlots];  // SfxMat's FW_vs_Main_Skinning, by blend mode
@@ -1361,6 +1368,14 @@ struct Renderer::Impl {
     std::vector<u64> itemShadowMaskedHash;
     std::vector<u64> shadowSfxHashes;
     bool shadowLightCollected(const ShadowJob& job) const;
+
+    // The spot shadow maps' pool (ShadowPool.mm; K3D/ShadowMapPool.h): a new update tick and draw frame, then each
+    // shadowed spot of the view's deferred list in collection order takes a map of its level or is left without
+    void assignShadowMaps(const Frustum& frustum);
+    u64 lightCollectionRank(size_t light) const;
+    void applyShadowResolutions();
+    LyN::K3D::ShadowMapPool shadowPool;
+    std::string loggedShadowPool;
     void lightSwitchedOn(size_t index);
 
     // Each map is drawn into the top-left resolution x resolution corner of its slice; the lookups

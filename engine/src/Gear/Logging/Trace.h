@@ -60,6 +60,8 @@ enum class Channel : u8 {
     Items,  // ZD_LOG_ITEMS: the run-time items (the value filters by object name)
     ForwardList,  // ZD_LOG_FORWARD: the forward pass's draw list and the sort selector's count
     ForwardFull,  // ZD_LOG_FORWARD_FULL: the lights that overflow a forward draw's slots
+    ShadowPool,  // ZD_LOG_SHADOW_POOL: the shadowed spots of the view's list against the pool's maps, when that changes
+    MatAnimParams,  // ZD_LOG_MATANIM_PARAMS: each parameter a material layer's class does not mirror, once (LyN/K3D/MaterialAnimation)
     LightKinds,  // ZD_LOG_LIGHT_KINDS: the .lig +0x91 of the level's lights
     Trails,  // ZD_LOG_TRAILS: the run-time trails
     GpuSprites,  // ZD_LOG_GPU_SPRITES: the GPU sprite batches

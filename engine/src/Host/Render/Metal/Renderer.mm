@@ -804,20 +804,6 @@ void Renderer::Impl::encodeView(id<MTLCommandBuffer> commandBuffer, MTLRenderPas
         // the view picks them, so a map whose kept casters' levels changed redraws (updateShadowCasters)
         viewFovY = camera.fovY;
         updateLods(camera.position, viewFovY);
-
-        // Each map's casters from its shadow camera (0x4B3A90 -> 0x47D990): a map whose kept casters changed, or
-        // that keeps a level object's caster that moved (setObjectPlacements: a door), redraws
-        updateShadowCasters();
-
-        // Moving casters (SplashRabbids with their clocks, the run-time objects' visuals) redraw every map every
-        // frame in the original; here the maps they would draw something different into (updateShadowRedraws)
-        updateShadowRedraws();
-        {
-            Gear::perf::Scope scope(Gear::perf::kShadows);
-            if (shadowsDirty) renderShadowMaps(commandBuffer, stats);
-        }
-
-        if (const char* path = Gear::switchGet("ZD_SHADOW_HASH")) hashShadowMaps(commandBuffer, path);
     }
 
     // The camera's clip planes, every frame from the settings (0x4B5FB0 -> 0x4A0910): the far
@@ -835,6 +821,25 @@ void Renderer::Impl::encodeView(id<MTLCommandBuffer> commandBuffer, MTLRenderPas
     const f32 aspect = camera.aspect > 0 ? camera.aspect : f32(width) / f32(std::max(height, 1u));
     updateSectors(camera, camera.projection(aspect, clipNear, clipFar) * camera.view(), aspect, display);
     depthCull.distance = 0;
+
+    // The spot shadow maps (0x4B3F30 at the start of the scene's render 0x47FD00, after the view's collection): the
+    // pool gives each shadowed spot of the view's list a map in the order the view collected them, then each map's
+    // casters from its shadow camera (0x4B3A90 -> 0x47D990): a map whose kept casters changed, or that keeps a level
+    // object's caster that moved (setObjectPlacements: a door), redraws
+    if (!display) {
+        assignShadowMaps(Frustum(camera.projection(aspect, clipNear, clipFar) * camera.view()));
+        updateShadowCasters();
+
+        // Moving casters (SplashRabbids with their clocks, the run-time objects' visuals) redraw every map every
+        // frame in the original; here the maps they would draw something different into (updateShadowRedraws)
+        updateShadowRedraws();
+        {
+            Gear::perf::Scope scope(Gear::perf::kShadows);
+            if (shadowsDirty) renderShadowMaps(commandBuffer, stats);
+        }
+
+        if (const char* path = Gear::switchGet("ZD_SHADOW_HASH")) hashShadowMaps(commandBuffer, path);
+    }
 
     // The view's sun, and its shadow buffer's cascades drawn with the other shadow buffers before
     // the scene (0x4B3F30; sun.mm). The captures below are views of their own without it.
@@ -1430,10 +1435,11 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> commandBuffer, co
                     const DrawItem& item = *entry.item;
 
                     // (the pipeline is picked by nested ternaries: an if chain into a local compiles to other code)
-                    state.pipeline(pipelineFor(
-                        item.material->basicOpaque
-                            ? basicOpaquePass
-                            : (item.material->alpha == LyN::K3D::AlphaMode::Mask ? gbufferMask : gbufferOpaque)));
+                    state.pipeline(pipelineFor(item.material->basicOpaque
+                                                   ? basicOpaquePass
+                                                   : (item.material->alpha == LyN::K3D::AlphaMode::Mask
+                                                          ? (item.material->diffuseDxt1 ? gbufferMaskDxt1 : gbufferMask)
+                                                          : gbufferOpaque)));
                     state.stencilReference(item.stencil);
                     drawItem(encoder, item, drawStats, true);
 
@@ -1443,7 +1449,9 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> commandBuffer, co
                 case GEntry::kVisualMask: {
                     const DrawItem& item = *entry.item;
                     const bool masked = entry.kind == GEntry::kVisualMask;
+                    const bool dxt1 = masked && item.material->diffuseDxt1;
                     state.pipeline(pipelineFor(!masked ? (item.palette ? gbufferOpaqueSkinned : gbufferOpaque)
+                                               : dxt1  ? (item.palette ? gbufferMaskDxt1Skinned : gbufferMaskDxt1)
                                                        : (item.palette ? gbufferMaskSkinned : gbufferMask)));
                     state.stencilReference(item.stencil);
                     drawVisualItem(encoder, item, drawStats, true, gbufferWidth, gbufferHeight);

@@ -339,6 +339,8 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
                                  vertexDescriptor, false, kStencilFormat, true);
     gbufferMask = makePipeline(basicGM, fn("rabbids/basic", "GM_ps_Main_AlphaTest"), gbufferFormats, kDepthFormatMtl(),
                                vertexDescriptor, false, kStencilFormat, true);
+    gbufferMaskDxt1 = makePipeline(basicGM, fn("rabbids/basic", "GM_ps_Main_AlphaTestDxt1"), gbufferFormats,
+                                   kDepthFormatMtl(), vertexDescriptor, false, kStencilFormat, true);
     basicOpaquePass = makePipeline(fn("material/basicOpaque", "GM_vs_Main"), fn("material/basicOpaque", "GM_ps_Main"),
                                    gbufferFormats, kDepthFormatMtl(), vertexDescriptor, false, kStencilFormat, true);
     for (u32 blend = 1; blend < kSfxBlendModeCount; blend++)
@@ -611,6 +613,9 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
                                             kDepthFormatMtl(), skinnedDescriptor, false, kStencilFormat, true);
         gbufferMaskSkinned = makePipeline(skinnedGM, fn("rabbids/basic", "GM_ps_Main_AlphaTest"), gbufferFormats,
                                           kDepthFormatMtl(), skinnedDescriptor, false, kStencilFormat, true);
+        gbufferMaskDxt1Skinned =
+            makePipeline(skinnedGM, fn("rabbids/basic", "GM_ps_Main_AlphaTestDxt1"), gbufferFormats, kDepthFormatMtl(),
+                         skinnedDescriptor, false, kStencilFormat, true);
         shadowSkinned = makePipeline(fn("lighting/shadowMap", "vs_Main_ShadowMapDB_Skinning"), nil, {}, kShadowFormat,
                                      skinnedDescriptor);
         shadowMaskSkinned =

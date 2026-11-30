@@ -250,6 +250,10 @@ void Renderer::Impl::lightSwitchedOn(size_t index) {
     }
 }
 
+// Every frame from the camera position (0x506AC0, lighting.md Spot shadow maps): with d the camera's distance to the
+// light and L its +0xC4, f = (2L - d) / L gives the level (+0x93: the light's own at f >= 1, one lower below, none
+// below 0), the fade (+0x98) and the resolution the map would be drawn at. Whether the light gets a map is the pool's
+// answer (assignShadowMaps, ShadowPool.mm), which needs this frame's sectors.
 void Renderer::Impl::updateShadowLevels(Gear::Vec3 camera) {
     for (ShadowJob& job : shadowJobs) {
         const f32 distance = Gear::length(camera - job.position);
@@ -266,21 +270,30 @@ void Renderer::Impl::updateShadowLevels(Gear::Vec3 camera) {
         }
 
         // 256 << level texels, the level capped at 2 and the size at the map's
-        const u32 resolution = level < 0 ? 0 : std::min(kSpotShadowLevelZeroTexels << std::min(level, 2), kShadowSize);
+        job.level = level;
+        job.wantedResolution = level < 0 ? 0 : std::min(kSpotShadowLevelZeroTexels << std::min(level, 2), kShadowSize);
+        job.fade = fade;
+    }
+}
+
+// What a map's resolution means to the rest of the frame: the lighting (the light's resolution and fade), the shaft's
+// constants, and the redraw when it changed
+void Renderer::Impl::applyShadowResolutions() {
+    for (ShadowJob& job : shadowJobs) {
+        const u32 resolution = job.lost ? 0 : job.wantedResolution;
         if (resolution != job.resolution) {
             job.resolution = resolution;
             job.redraw = resolution != 0;
             shadowsDirty |= job.redraw;
         }
 
-        job.fade = fade;
         GpuLight& gpuLight = lights[job.light];
-        gpuLight.color[3] = fade;
+        gpuLight.color[3] = job.fade;
         gpuLight.normalAtt[1] = f32(resolution);
         if (job.shaft >= 0) {
             ShaftJob& shaft = shaftJobs[size_t(job.shaft)];
             for (int channel = 0; channel < kColorChannels; channel++) {
-                shaft.color[channel] = job.shaftColor[channel] * fade;
+                shaft.color[channel] = job.shaftColor[channel] * job.fade;
             }
 
             shaft.lightPos[3] = f32(resolution);
