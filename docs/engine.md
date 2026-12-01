@@ -223,7 +223,7 @@ commits one (the synchronous host path only), for the memory loops of the perfor
 ```
 src/
   Abi/            the engine / gamecode boundary, header-only, included by both sides
-  Gear/           the base code both binaries compile in (namespace Gear)
+  Gear/           the base code both binaries compile in (namespace Gear): Core  Logging  Math  Thread  (and Types.h, Perf.h)
   LyN/            ZOMBI.exe's LyN: one PascalCase folder per LyN module, flat (the system grouping below is ours); namespace LyN::<Module>
                     Actions (Tree/)  AiNative  Animation  BigFile  Bink  BootEnvironment  Camera  CollisionObject  CRuntime
                     Dynamics  EdgeAnimation  Events (Tracks/)  FIRe (Swf/ DisplayList/ ActionScript/ Tessellation/)  Input
@@ -236,8 +236,7 @@ src/
                     Library  Managers  Math  Player  Puppet  Reflection (the gamecode's reflection reader)  Save
                     Triggers  UserInterface  Weapons; and ours, not the DLL's: Inspection  TestSupport
   Host/           what stands in for the exe's Windows and Direct3D layer, and our programs; namespace Host::<Area>
-                    App  DebugFeatures  Overlay  Platform (Sdl/ MacOS/)  Render (Metal/)  Tools (one folder per executable)
-  Gear/           Core  Logging  Math  (and Types.h, Perf.h)
+                    App  DataPack  DebugFeatures  Overlay  Platform (Sdl/ MacOS/)  Render (Metal/)  Tools (one folder per executable)
 ```
 
 The map from the game's concepts to these folders, and how a frame flows through them, is [architecture.md](architecture.md); the words are in the [glossary](glossary.md).
@@ -296,6 +295,8 @@ The modules used to sit in system folders (`engine/<system>/<module>`); LyN's ow
 | `src/Rabbids` | DLL classes and managers, grouped by their original systems. Player/puppet and behaviour contracts: [player.md](player.md); campaign systems: [gameplay/flow.md](gameplay/flow.md); zombies, weapons, inventory and other systems: [gameplay/](gameplay/). |
 | `src/Rabbids/Reflection` | the gamecode's reflection reader (`.reflx` over `.rflxi`, the name hash), linked into the gamecode and the tools, never the engine (library `zd_reflx`) | the gamecode's `reflx::` |
 | `src/Host/App` | ZOMBI.app (The ZOMBI app): `Main` (the two modes), `Viewer` (the window), `DataFolder` (the Data folder's lookup, and the check of AIFunctionsMapping.txt beside it), `ExeOptions` (the exe's launch options, `/Region:JP`, `/maxdtframes:30`...: [formats/engine_options.md](formats/engine_options.md) 4), `StartupError` (the exe's start-up failure boxes), `Bench` (the benchmark run), `App.cmake` (the portable executable); the bundle's folders, plist, icon and data step are macOS packaging in `Platform/MacOS/` | the exe's start-up |
+| `src/Host/DataPack` | the data optimiser's library behind `zd_pack` ([after-finishing/data-optimiser.md](after-finishing/data-optimiser.md)): the retail folder scanned and hashed, a pack (its own format) or a Data folder of retail-format `.bfz` archives written and verified byte for byte; ours, not part of the game | none (ours) |
+| `src/Host/DebugFeatures` | the retail game's own developer features in the window (`ZD_DEBUG`: their keys and text; [debug_features.md](debug_features.md)) | none (ours) |
 | `src/Host/Overlay` | our text over the finished frame (the status overlay, above): the plain text renderer (`Overlay/MacOS/TextRenderer.mm`: a glyph atlas and flat rectangles), the build's commit (`BuildInfo`) and the status overlay `ZD_OVERLAY` turns on (`StatusOverlay`); library `zd_overlay`, linked into ZOMBI only | |
 | `src/Host/Platform` | what the host needs from an operating system, one folder per OS ([the platform README](../engine/src/Host/Platform/README.md)): `Platform.h` is the portable interface (the window and its main loop, the audio output, the folder picker, the fatal-error box, the app's and the user's folders, the frame's autorelease scope); `Sdl/SdlInput`: SDL3's keys to Windows virtual keys, the pads as XInput's state and the mouse diagnostics; `MacOS/`: the macOS side (`App.mm` the window and its frame loop into a CAMetalLayer, `Audio.cpp` the CoreAudio output, `FolderDialog.mm` the Cocoa picker, `FatalBox.cpp` the message box, `Folders.cpp`, `FramePool.mm`, `BenchStats.cpp`, the .app's plist, icon and data-clone scripts); `MacOS.cmake` lists the macOS sources, frameworks and bundle | the exe's window, DirectInput and XInput layer |
 | `src/Host/Render` | renderer interface (`Renderer.h`, portable); `Metal/` backend, one `Renderer::Impl` (`RendererImpl.h`) split by pass: `Renderer`, `Device`, `Resources`, `Scene`, `Lights`, `Shadows`, `Forward`, `PostEffects`, `Particles`, `UserInterface`... ([its README](../engine/src/Host/Render/Metal/README.md)) | K3D renderer |

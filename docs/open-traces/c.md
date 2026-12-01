@@ -1,6 +1,6 @@
 # Open traces C: the retail-check checklist
 
-Category C of [open-traces](../open-traces.md). 209 checks to run in the real PC game, grouped by level or area so one session can walk through them. The walk-through itself (in the order of the game, with the steps, the outcomes and how to report) is [../retail-checklist.md](../retail-checklist.md); this file is the row list it was built from. Each line is `OT id`, where it comes from, what to do and what to look for. Tick a line when done and write the result next to the spec row it came from (fidelity: if retail differs from ours, file it as an A item; if it matches, close the doc text). Where the steps say "from the row" the full wording is at the source.
+Category C of [open-traces](../open-traces.md). 210 checks to run in the real PC game, grouped by level or area so one session can walk through them. The walk-through itself (in the order of the game, with the steps, the outcomes and how to report) is [../retail-checklist.md](../retail-checklist.md); this file is the row list it was built from. Each line is `OT id`, where it comes from, what to do and what to look for. Tick a line when done and write the result next to the spec row it came from (fidelity: if retail differs from ours, file it as an A item; if it matches, close the doc text). Where the steps say "from the row" the full wording is at the source.
 
 ## Ending, credits and campaign route (12)
 

@@ -12,10 +12,10 @@ Written 2026-11-11 from a docs-and-code-comments sweep (read and grep only; noth
 |---|---|---:|---|
 | A | traceable and implementable now | 205 | one file per agent group, below |
 | B | unreachable with shipped data | 361 | [b.md](open-traces/b.md) |
-| C | needs a retail check by the user | 209 | [c.md](open-traces/c.md) |
+| C | needs a retail check by the user | 210 | [c.md](open-traces/c.md) |
 | D | stale, duplicate or already done | 167 | [d.md](open-traces/d.md) |
 | E | blocked on tooling or a permanent platform adaptation | 108 | [e.md](open-traces/e.md) |
-| | total | 1050 | |
+| | total | 1051 | |
 
 By module group (the six groups are also the six agents of category A). The A column is counted from the rows on 2026-11-14; B, D and E are the rows of their files by group as of 2026-11-11 (their totals still hold); C is listed by area in section 4, not by group:
 
@@ -31,6 +31,8 @@ By module group (the six groups are also the six agents of category A). The A co
 Category A by size (S about an agent-hour, M a few hours, L a day or more), counted from the rows on 2026-11-14: S 113, M 70, L 23 (S 175, M 98, L 27 on 2026-11-11; the 52 done rows were deleted on 2026-11-14, [marker-sweep.md](marker-sweep.md) 5.1).
 
 IDs are `OT-0001` and up, numbered by category, group and source, and are stable: when an item closes, delete its row and leave the number unused (do not renumber).
+
+**Row counts on 2026-11-30** (counted from the files, closed rows included; the table above is the 2026-11-14 count): A 273 (physics-world 24, rendering 95, sound-misc 47, player-ui 23, enemies-combat 18, flow-gpe 66), B 361, C 210, D 167, E 110, 1,121 in all. The A files keep the rows the rounds since 2026-11-14 closed, each with its leading **Closed** / **Done** / **Partly** and the date and commit; the current view of what is still open is the status of each M-item in [after-finishing/marker-sweep.md](after-finishing/marker-sweep.md) section 3.
 
 ## 2. Category A: traceable and implementable now
 
@@ -79,7 +81,7 @@ Proposed split: three agents, (physics-world + sound-misc), (rendering + player-
 
 The walk-through, in the order of the game with the steps and what each outcome means, is [retail-checklist.md](retail-checklist.md); c.md is the row list it was built from.
 
-209 checks in [c.md](open-traces/c.md), grouped by level or area so one session can run through them (each line has the steps and what to look for):
+210 checks in [c.md](open-traces/c.md), grouped by level or area so one session can run through them (each line has the steps and what to look for):
 
 | Area | Checks |
 |---|---:|
@@ -90,7 +92,7 @@ The walk-through, in the order of the game with the steps and what each outcome 
 | Circus, Nightmare, Nursery and Church | 12 |
 | Palace, Tower, Swamp, Ravens Flat, crypt and lifts | 11 |
 | Window, display, menus, options and input | 22 |
-| Audio (any level) | 3 |
+| Audio (any level) | 4 |
 | Rendering look (any level) | 16 |
 | Any level (general) | 37 |
 
@@ -106,6 +108,6 @@ How to use it: play with the checklist open, tick a line when done, and note the
 
 ## 7. Keeping this list true
 
-- Closing an item: delete its row from the file, fix or retire the T-row or doc text it came from in the same commit, and subtract it from the counts above.
+- Closing an item: fix or retire the T-row or doc text it came from in the same commit and mark the row **Closed** (or **Done**) with the date and the commit or the proof. The original rule was to delete the row; the rounds since 2026-11-14 kept closed A rows because the marker sweep cites them by number and the closing evidence lives in them, so a row is open only when its text has no such mark. A sweep may delete the marked rows and subtract them from the counts above; the numbers are never reused.
 - A new "not mirrored / not traced" statement in a doc or code comment gets an `OT-` row at the same time (the next free number); a statement that is not a real missing piece is not written.
 - A retail check that finds a difference becomes an A row; one that matches deletes its C row and the doc text that asked for it.
