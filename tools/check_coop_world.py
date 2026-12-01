@@ -83,6 +83,26 @@ def exec_replay(temp):
     print("ok    the scripts' execs the host runs are replayed on the guest, each on its own copy of the trigger")
 
 
+def zombie_target(temp):
+    """The host's rules over every player: an omniscient zombie 22 m from the host's own player and 9 m from the guest's body goes
+    for the nearer one (the DLL takes the first slot detected, the host's: ours takes the nearest in a session)."""
+    wog = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1"]
+    host_text, guest_text = session(temp, "host", "guest",
+                                    [*wog, "--start", "-12.2,-14.278,60.92,180", "--zombies", "--zombie", "Roaming_00",
+                                     "--omniscient", "Roaming_00", "--every", "40", "--input", "400 ."],
+                                    [*wog, "--start", "7,-7,55.5,-90", "--input", "400 ."], 400)
+    pose = re.findall(r"coop host pose from=1 seq=\d+ sent=\d+ at=\d+ x=(\S+) y=(\S+) z=(\S+)", host_text)
+    assert pose, "the guest's pose never reached the host"
+    guest = (float(pose[-1][0]), float(pose[-1][1]))
+    at = [tuple(float(v) for v in m.split(",")[:2]) for m in re.findall(
+        r"zombie LD_Spawner_Scripted_Roaming_00\.obj st \d+ at ([-\d.,]+) sight", host_text)]
+    assert len(at) > 5, "no row of the roaming zombie"
+    import math
+    first, last = math.dist(at[0], guest), math.dist(at[-1], guest)
+    assert last < first - 4.0 and last < 4.0, f"the zombie did not go for the guest's body: {first:.1f} m then {last:.1f} m"
+    print("ok    a zombie near the guest's body and far from the host's player goes for the guest")
+
+
 def main():
     assert DATA.is_dir(), f"shipped Data missing: {DATA}"
     with tempfile.TemporaryDirectory(prefix="zd-coop-world-") as temp:
@@ -113,6 +133,8 @@ def main():
         door_use(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-exec-") as temp:
         exec_replay(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-target-") as temp:
+        zombie_target(Path(temp))
 
 
 if __name__ == "__main__":

@@ -7,6 +7,7 @@
 // docs/known-bugs.md #43 and #61.
 
 #include "Rabbids/Entity/ActorDetector.h"
+#include "Rabbids/Coop/CoopLink.h"
 
 #include <cmath>
 
@@ -267,14 +268,23 @@ void ActorDetector::perceptionForget() {
 Entity* ActorDetector::bestTarget(bool playersOnly, bool playersFirst) const {
     // 0x10258260
     Entity* best = nullptr;
+    int chosen = -1;
     for (int i = 0; i < kMaxPlayers; i++) {
-        if ((slots_[i].flags & kSlotDetected) && !(slots_[i].flags & kSlotCleared)) {
-            // 0x102DBCF0(i): the player slot's +0x44
-            PlayerManager* playerManager = PlayerManager::instance();
-            Player* player = playerManager ? playerManager->slot(i) : nullptr;
-            best = player ? player->actor : nullptr;
+        if (!((slots_[i].flags & kSlotDetected) && !(slots_[i].flags & kSlotCleared))) continue;
 
-            break;
+        // 0x102DBCF0(i): the player slot's +0x44
+        PlayerManager* playerManager = PlayerManager::instance();
+        Player* player = playerManager ? playerManager->slot(i) : nullptr;
+
+        // The DLL takes the first detected slot. Ours (co-op, coop.md 12.6): in a session the nearest of the detected
+        // ones, so a zombie goes for the player it is by
+        if (chosen < 0) {
+            best = player ? player->actor : nullptr;
+            chosen = i;
+            if (!CoopLink::host()) break;
+        } else if (player && player->actor && slots_[i].distance < slots_[size_t(chosen)].distance) {
+            best = player->actor;
+            chosen = i;
         }
     }
 

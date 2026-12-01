@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
+#include "Rabbids/Coop/CoopLink.h"
 #include "Rabbids/Bunnies/EnemyManager.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
@@ -168,6 +169,14 @@ i32 isOnePlayerAlive(ai::Model*, const reflx::MethodParams*) {
     // (m_Invert isn't read)
     PlayerManager* playerManager = PlayerManager::instance();
     const Player* gamePlayer = playerManager ? playerManager->slot(0) : nullptr;
+
+    // Ours (co-op): the DLL loops the players; any alive one, a remote body too
+    if (CoopLink::host() && playerManager) {
+        for (u32 slot = 1; slot < PlayerManager::kSlotCount; slot++) {
+            const Player* other = playerManager->slot(int(slot));
+            if (other && other->remote && other->actor && 0.0f < other->actor->health()) return 1;
+        }
+    }
 
     return gamePlayer && gamePlayer->actor && 0.0f < gamePlayer->actor->health() ? 1 : 0;
 }
@@ -890,6 +899,22 @@ i32 pivotInBV(ai::Model* instance, const reflx::MethodParams* params) {
 
         if (pivot)
             inside = zone && inZone(zone, pivot->posGet()) && instanceLifeOk(aiModelAt(pivot, 0), pivotState.lifeType);
+
+        // Ours (co-op, docs/after-finishing/coop.md 12.6): the data's player 0 is any player of the session: the
+        // host's other players' bodies count too (a streaming zone loads for whoever stands in it)
+        if (pivotState.keyObject == 0 && CoopLink::host()) {
+            if (PlayerManager* playerManager = PlayerManager::instance()) {
+                for (u32 slot = 1; slot < PlayerManager::kSlotCount; slot++) {
+                    Player* other = playerManager->player(slot);
+                    if (!other || !other->remote || !other->actor || !other->actor->object) continue;
+
+                    OBJ* body = other->actor->object;
+                    if (!pivot) pivot = body;
+                    inside = inside || (zone && inZone(zone, body->posGet()) &&
+                                        instanceLifeOk(aiModelAt(body, 0), pivotState.lifeType));
+                }
+            }
+        }
     } else if (pivotState.mode == kModeByType) {
         if (pivotState.keyType == kKeyTypeHumanPuppetFPS)
             pivot = g_ai_EngineInterface->objectGet(kHumanPuppetFPSTemplateKey);
