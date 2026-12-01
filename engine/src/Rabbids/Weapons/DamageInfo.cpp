@@ -1,4 +1,5 @@
 #include "Rabbids/Weapons/DamageInfo.h"
+#include "Rabbids/Coop/CoopLink.h"
 
 #include <algorithm>
 
@@ -129,8 +130,28 @@ void pafMessageSend(MDF* target, u32 type, Gear::Vec3 dir, f32 damage, f32 impul
     // Every listener of that modifier, the list's count read again each time
     for (size_t i = 0; i < listeners().size(); i++) {
         const Listener listener = listeners()[i];
-        if (listener.target == target) listener.callback(listener.instance, paf);
+        if (listener.target != target) continue;
+
+        // Ours: a guest's hit on a zombie of the host's goes to the host instead (Rabbids/Coop/CoopLink.h)
+        if (CoopLink::pafIntercept(listener.instance, paf)) continue;
+
+        listener.callback(listener.instance, paf);
     }
+}
+
+bool pafDeliverTo(ai::Model* instance, const DamageInfo& paf) {
+    bool delivered = false;
+    for (size_t i = 0; i < listeners().size(); i++) {
+        const Listener listener = listeners()[i];
+        if (listener.instance != instance) continue;
+
+        DamageInfo own = paf;
+        own.target = listener.target;
+        listener.callback(listener.instance, own);
+        delivered = true;
+    }
+
+    return delivered;
 }
 
 std::vector<DamageInfo> pafsTake() {

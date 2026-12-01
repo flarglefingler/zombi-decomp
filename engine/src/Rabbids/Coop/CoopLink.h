@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Abi/AiModel.h"
 #include "Abi/Coop.h"
 #include "Gear/Types.h"
 
@@ -21,6 +22,7 @@
 namespace Rabbids {
 
 class Entity;
+struct DamageInfo;
 
 class CoopLink {
 public:
@@ -39,6 +41,10 @@ public:
     // Entity::afterPhysics: true when `entity` is a replica of the other machine's and was placed (the caller
     // skips its own follow); false for every other entity.
     static bool replicaPlace(Entity& entity);
+
+    // pafMessageSend: a paf about to be delivered to `instance`. On a guest, a hit of the local player on one of the host's
+    // zombies is sent to the host (reliable) and not applied here: true. Everything else is the caller's.
+    static bool pafIntercept(ai::Model* instance, const DamageInfo& paf);
 };
 
 }  // namespace Rabbids

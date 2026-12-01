@@ -72,6 +72,10 @@ using PafCallback = void (*)(ai::Model* instance, const DamageInfo& paf);
 // (docs/deviations.md T11).
 void pafListenerAdd(MDF* target, ai::Model* instance, PafCallback callback);
 
+// Ours (co-op): the pafs sent to that listener's targets delivered to it alone, as the host does a guest's hit; false
+// when it listens to nothing (docs/after-finishing/coop.md 12, C5)
+bool pafDeliverTo(ai::Model* instance, const DamageInfo& paf);
+
 // 0x10010840: that listener's record taken out
 void pafListenerRemove(MDF* target, ai::Model* instance, PafCallback callback);
 

@@ -1267,6 +1267,7 @@ function,Rabbids,,readController,engine/src/Rabbids/UserInterface/Menus/MainMenu
 function,Rabbids,,readKeyboard,engine/src/Rabbids/UserInterface/Menus/MainMenu/MenuControls.cpp,,,invented,,"added: wave 4 readability rewrite (4.7c): a literal, a step or a type gets a name",applied
 function,Rabbids,,readPads,engine/src/Rabbids/UserInterface/Menus/MainMenu/MenuControls.cpp,,,invented,,"added: wave 4 readability rewrite (4.7c): a literal, a step or a type gets a name",applied
 function,Rabbids,,readPopupMouse,engine/src/Rabbids/UserInterface/Menus/MainMenu/MenuControls.cpp,,,invented,,"added: wave 4 readability rewrite (4.7c): a literal, a step or a type gets a name",applied
+function,Rabbids,,pafDeliverTo,engine/src/Rabbids/Weapons/DamageInfo.h,,,invented,,"added: co-op step C5, the host's world (docs/after-finishing/coop.md 12.3, 2026-12-01)",applied
 function,Rabbids,,eventLog,engine/src/Rabbids/Weapons/Projectiles/Projectile_Base.cpp,,,invented,,"added: wave 4.10 readability rewrite of the leftover files: a literal, a step or a type gets a name",applied
 function,Rabbids,,matrixRow,engine/src/Rabbids/Weapons/Weapon_Entity/WeaponEntityShots.cpp,,,invented,,"added: wave 4 readability rewrite (4.4a): a literal, a step or a type gets a name",applied
 function,Rabbids,,pelletDirection,engine/src/Rabbids/Weapons/Weapon_Entity/WeaponEntityShots.cpp,,,invented,,"added: wave 4 readability rewrite (4.4a): a literal, a step or a type gets a name",applied
@@ -2013,6 +2014,7 @@ method,Rabbids::BehaviourScanner,,updateLowered,engine/src/Rabbids/Behaviours/Pl
 method,Rabbids::BehaviourScanner,,updateRaised,engine/src/Rabbids/Behaviours/Player/PlayerInteraction.cpp,,,invented,,"added: wave 4 readability rewrite (4.1a-b): a literal, a step or a type gets a name",applied
 method,Rabbids::BehaviourScanner,,updateReleased,engine/src/Rabbids/Behaviours/Player/PlayerInteraction.cpp,,,invented,,"added: wave 4 readability rewrite (4.1a-b): a literal, a step or a type gets a name",applied
 method,Rabbids::BehaviourScanner,,updateWaitingForWeapon,engine/src/Rabbids/Behaviours/Player/PlayerInteraction.cpp,,,invented,,"added: wave 4 readability rewrite (4.1a-b): a literal, a step or a type gets a name",applied
+method,Rabbids::CoopLink,,pafIntercept,engine/src/Rabbids/Coop/CoopLink.h,,,invented,,"added: co-op step C5, the host's world (docs/after-finishing/coop.md 12.3, 2026-12-01)",applied
 method,Rabbids::Door,,barricadeRuleApply,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 method,Rabbids::Door,,gatesFind,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 method,Rabbids::Door,,interactionValuesForce,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
@@ -12370,6 +12372,7 @@ constant,Rabbids,,kZombiesPerBatch,engine/src/Rabbids/Coop/CoopLink.cpp,,,invent
 constant,Rabbids,,kMaxSamples,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op step C3, the spike (docs/after-finishing/coop.md 12, 2026-12-01)",applied
 constant,Rabbids,,kNoAction,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op step C3, the spike (docs/after-finishing/coop.md 12, 2026-12-01)",applied
 constant,Rabbids,,kClockOffsetWindow,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op step C3, the spike (docs/after-finishing/coop.md 12, 2026-12-01)",applied
+constant,Rabbids,,kPacketZombieHit,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op step C5, the host's world (docs/after-finishing/coop.md 12.3, 2026-12-01)",applied
 constant,Rabbids,,kAllRegions,engine/src/Rabbids/Effects/CharacterVFX.cpp,,,invented,,"added: wave 4 readability rewrite (4.4b): a literal, a step or a type gets a name",applied
 constant,Rabbids,,kCutBoneScale,engine/src/Rabbids/Effects/CharacterVFX.cpp,,,invented,,"added: wave 4 readability rewrite (4.4b): a literal, a step or a type gets a name",applied
 constant,Rabbids,,kCutProjectileDisplacement,engine/src/Rabbids/Effects/CharacterVFX.cpp,,,invented,,"added: wave 4 readability rewrite (4.4b): a literal, a step or a type gets a name",applied

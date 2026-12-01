@@ -17,6 +17,7 @@
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Puppet/Puppet.h"
+#include "Rabbids/Weapons/DamageInfo.h"
 
 // CoopLink: see CoopLink.h. The wire format is two packet kinds on the State channel, little-endian by the machine
 // (both ends are the same macOS build, a protocol version of the session's handshake guards the rest).
@@ -26,6 +27,7 @@ namespace {
 
 constexpr u8 kPacketPlayerPose = 1;
 constexpr u8 kPacketZombieStates = 2;
+constexpr u8 kPacketZombieHit = 3;  // a guest's hit on a zombie: on the events channel, to the host
 
 // How often each side sends (the plan's "about 20 a second"), and how far in the past a guest shows the others
 constexpr f32 kSendPeriodSeconds = 0.05f;
@@ -260,6 +262,69 @@ void playerPoseReceive(u8 from, Reader& reader) {
         double(pose.position[1]), double(pose.position[2]), double(body.x), double(body.y), double(body.z));
 }
 
+// ---- a guest's hits on the host's zombies ----
+
+void zombieHitSend(const ZombieRef& zombie, const DamageInfo& paf) {
+    Writer packet;
+    packet.u8v(kPacketZombieHit);
+    packet.u32v(zombie.key);
+    packet.u32v(paf.type);
+    packet.raw(&paf.dir, sizeof paf.dir);
+    packet.raw(&paf.damage, sizeof paf.damage);
+    packet.raw(&paf.impulse, sizeof paf.impulse);
+    packet.raw(&paf.pos, sizeof paf.pos);
+    packet.i32v(paf.weaponType);
+    packet.i32v(paf.f2C);
+    packet.i32v(paf.f30);
+    packet.u8v(u8(paf.parts.empty() ? 0 : 1));
+    if (!paf.parts.empty()) packet.raw(&paf.parts.front(), sizeof(DamageInfoBodyPart));
+    g_session->send(coop::kHostPlayerId, coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+
+    Gear::trace(Gear::Channel::Coop, "coop guest hit sent key=%08X type=%#x damage=%.2f\n", zombie.key, paf.type,
+                double(paf.damage));
+}
+
+void zombieHitReceive(u8 from, Reader& reader) {
+    const u32 key = reader.u32v();
+    DamageInfo paf;
+    paf.type = reader.u32v();
+    reader.read(&paf.dir, sizeof paf.dir);
+    reader.read(&paf.damage, sizeof paf.damage);
+    reader.read(&paf.impulse, sizeof paf.impulse);
+    reader.read(&paf.pos, sizeof paf.pos);
+    paf.weaponType = reader.i32v();
+    paf.f2C = reader.i32v();
+    paf.f30 = reader.i32v();
+    const u8 partCount = reader.u8v();
+    if (partCount > 1) return;
+
+    DamageInfoBodyPart part;
+    if (partCount == 1) {
+        reader.read(&part, sizeof part);
+        paf.parts.push_back(part);
+    }
+
+    if (reader.bad || from == coop::kHostPlayerId || from >= coop::kMaxPlayers) return;
+
+    PlayerManager* players = PlayerManager::instance();
+    Player* sender = players ? players->player(from) : nullptr;
+    if (!sender || !sender->actor) return;
+
+    std::vector<ZombieRef> zombies;
+    zombiesCollect(zombies);
+    for (const ZombieRef& zombie : zombies) {
+        if (zombie.key != key) continue;
+
+        // The hit is the body's of that guest on the host's zombie, as the bat of a local player would be
+        paf.sender = sender->actor->handle();
+        const bool delivered = pafDeliverTo(zombie.actor, paf);
+        Gear::trace(Gear::Channel::Coop, "coop host hit from=%u key=%08X type=%#x damage=%.2f delivered=%d\n",
+                    unsigned(from), key, paf.type, double(paf.damage), delivered ? 1 : 0);
+
+        return;
+    }
+}
+
 // ---- the host's zombies to the guests ----
 
 void zombieStatesSend() {
@@ -388,12 +453,13 @@ void CoopLink::update(f32 dt) {
 
     coop::Message message;
     while (g_session->poll(message)) {
-        if (message.channel != coop::Channel::State || message.data.empty()) continue;
+        if (message.data.empty()) continue;
 
         Reader reader{message.data};
         const u8 kind = reader.u8v();
         if (kind == kPacketPlayerPose && g_session->isHost()) playerPoseReceive(message.from, reader);
         if (kind == kPacketZombieStates && !g_session->isHost()) zombieStatesReceive(reader);
+        if (kind == kPacketZombieHit && g_session->isHost()) zombieHitReceive(message.from, reader);
     }
 
     if (g_session->isHost()) playersGoneRemove();
@@ -424,6 +490,30 @@ void CoopLink::update(f32 dt) {
 
         g_traceTick++;
     }
+}
+
+bool CoopLink::pafIntercept(ai::Model* instance, const DamageInfo& paf) {
+    if (!guest()) return false;
+
+    auto* bunny = dynamic_cast<BunnyActor*>(instance);
+    if (!bunny) return false;
+
+    // Only what the local player does: the guest's zombies are the host's, and the host hears the player's hits
+    PlayerManager* players = PlayerManager::instance();
+    PlayableActor* local = players ? players->actor() : nullptr;
+    if (!local || paf.sender.entity != local) return false;
+
+    std::vector<ZombieRef> zombies;
+    zombiesCollect(zombies);
+    for (const ZombieRef& zombie : zombies) {
+        if (zombie.actor != bunny) continue;
+
+        zombieHitSend(zombie, paf);
+
+        return true;
+    }
+
+    return false;
 }
 
 bool CoopLink::replicaPlace(Entity& entity) {
