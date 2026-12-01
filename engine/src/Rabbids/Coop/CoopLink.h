@@ -1,0 +1,44 @@
+#pragma once
+
+#include "Abi/Coop.h"
+#include "Gear/Types.h"
+
+// CoopLink: the gamecode's side of a co-op session (docs/after-finishing/coop.md 2, 4 and 5; step C3, the spike).
+// Ours: the original has no replication code behind its network hooks (coop/original-hooks.md 2.3).
+//
+// What it does today, with a session running and nothing otherwise:
+//   - a guest sends its own player's pose to the host about 20 times a second (State channel, unreliable);
+//   - the host makes a body for that guest (a PlayableActor in the guest's slot, Player::remote) and places it at
+//     the pose after the physics, as the DLL's replica check (Entity +0x18, "with no network replica") would;
+//   - the host sends the zombies' states (place, facing, the action the puppet wants) the same way, and a guest
+//     shows them about 100 ms in the past, interpolated between the last two states it holds; on a guest the
+//     zombies don't think (BunnyActor::mayThink), they are puppets of the host's.
+// A zombie is named by its spawner's save key (the spike's id: the level's spawners are the same objects on every
+// machine; the entity manager's request queue becomes the id's source in C5).
+//
+// The seams in existing code are one call each: PlayerManager::update (once a frame), Entity::afterPhysics (the
+// replica's place) and BunnyActor::mayThink (a guest's zombie doesn't think).
+namespace Rabbids {
+
+class Entity;
+
+class CoopLink {
+public:
+    // The session the host registered, or none (NoSession): kept by the library's start.
+    static void sessionSet(coop::Session* session);
+    static coop::Session& session();
+
+    // A session is running (cheap: every seam asks it first).
+    static bool active();
+    static bool guest() { return active() && !session().isHost(); }
+    static bool host() { return active() && session().isHost(); }
+
+    // Once a frame: receive, then send what this machine owns.
+    static void update(f32 dt);
+
+    // Entity::afterPhysics: true when `entity` is a replica of the other machine's and was placed (the caller
+    // skips its own follow); false for every other entity.
+    static bool replicaPlace(Entity& entity);
+};
+
+}  // namespace Rabbids

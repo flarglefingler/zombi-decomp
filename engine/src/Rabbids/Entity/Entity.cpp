@@ -1,4 +1,5 @@
 #include "Rabbids/Entity/Entity.h"
+#include "Rabbids/Coop/CoopLink.h"
 
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Entity/EntityManager.h"
@@ -269,6 +270,10 @@ void Entity::callbackAfterPhysics(ai::Model* entity) {
 }
 
 void Entity::afterPhysics(f32 dt) {
+    // Ours: another machine's entity in a co-op session is placed by the session, not followed from its puppet (the
+    // DLL's own "network replica" check, +0x18, whose branch isn't mirrored: below)
+    if (CoopLink::replicaPlace(*this)) return;
+
     // 0x1025B140. Follow mode (+0x1A4) 2, on a ladder: the puppet's position (vt+0x1C) and its
     // object's sight and banking (vt+0x2C, vt+0x34), exactly.
     if (followMode_ == kFollowModePuppet && puppet_) {

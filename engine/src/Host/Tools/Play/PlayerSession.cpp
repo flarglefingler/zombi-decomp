@@ -25,6 +25,7 @@
 #include <unordered_set>
 #include <vector>
 #include "App/ExeOptions.h"
+#include "Network/CoopSession.h"
 #include "Camera/View.h"
 #include "CollisionObject/COB.h"
 #include "Gear/Logging/DebugSwitches.h"
@@ -116,6 +117,13 @@ void PlayerSession::setSoundWorld(LyN::Sound::SoundWorld* world) {
     if (world) world->setObjects(&objects_);
 }
 
+namespace {
+// The co-op session of this run, when there is one (PlayerSession::coopSessionSet)
+Host::Network::CoopSession* g_coopSession = nullptr;
+}  // namespace
+
+void PlayerSession::coopSessionSet(Host::Network::CoopSession* session) { g_coopSession = session; }
+
 PlayerSession::PlayerSession(const LyN::BigFile::Library& library, LyN::CollisionObject::World* collision,
                              bool fireEngineClock)
     : objects_(library, classes_), texts_(library), engine_(objects_, callbacks_) {
@@ -168,6 +176,7 @@ PlayerSession::PlayerSession(const LyN::BigFile::Library& library, LyN::Collisio
     if (exeOptions.region != -1) bootEnvironment_.territorySet(exeOptions.region);
     if (exeOptions.ragdollMaxCount) motion_.ragdollMaxCount = u32(std::max(*exeOptions.ragdollMaxCount, 0));
     registry_.add("msvcr110::Interface", static_cast<msvcr110::Interface*>(&msvcr110_));  // [I] T335
+    if (g_coopSession) registry_.add(coop::kSessionInterface, static_cast<coop::Session*>(g_coopSession));  // ours
     LyN::World::nativesSet(&objects_);  // PTR_DAT_00D32724: the WOR_* natives' world
     objects_.setRenderParams(&renderParams_);
     objects_.setNavigationEditor(&navEditor_);
@@ -440,6 +449,7 @@ void PlayerSession::frameStart(f32 dt, const LyN::Input::Input& input) {
     // Keep the gamecode's operation/delay polls, but finish each worker before its next poll.
     if (deterministicSaveJobs_) saves_.waitForWorker();
     saves_.update();
+    if (g_coopSession) g_coopSession->update(double(dt) * 1000.0);  // ours: the co-op session read, before the frame
     LyN::Time::frame(dt);
     projectors_.setClock(LyN::Time::TIME_Get());  // [I] the render's clock (+0x33C) taken as TIME's
     if (Gear::debugFeature(Gear::DebugFeature::Menu)) debugKeysFrame(input);
@@ -595,6 +605,7 @@ void PlayerSession::frameEnd() {
     objects_.deletionRun();
     objects_.worldFrameEnd();
     loading_.frameEnd();
+    if (g_coopSession) g_coopSession->flush();  // ours: what the frame sent goes out now
 }
 
 void PlayerSession::setSound(LyN::Sound::System* system) {

@@ -238,6 +238,8 @@ The layer: `Gear::logCoded(tag, severity, code, fmt, ...)` writes `[Tag]SEV####:
 | `Rabbids` | WAR | 9011 | `sound trigger stock: %s` | `Rabbids/Triggers/Trigger.cpp` | ours |
 | `Rabbids` | WAR | 9012 | `EVE trigger stock: %s` | `Rabbids/Triggers/Trigger.cpp` | ours |
 | `Rabbids` | WAR | 9013 | `EVE dialogue stock: %s` | `Rabbids/Triggers/Trigger.cpp` | ours |
+| `Rabbids` | ERR | 9014 | `rabbids::PlayerManager: no playable model object ($k%08X) for a remote player` | `Rabbids/Player/PlayerManager/PlayerManagerRemote.cpp` | ours |
+| `Rabbids` | ERR | 9015 | `rabbids::PlayerManager: the remote player's actor has no gamecode instance` | `Rabbids/Player/PlayerManager/PlayerManagerRemote.cpp` | ours |
 
 (The tags are the original's habit: the module's code with its capitals, `WORld`, `BIGfile`, `FIRe`; the ones the original does not have are `Edge`, `PAR`, `SAV`, `SKL`, `TXT`, `Rabbids` and `AI`.)
 

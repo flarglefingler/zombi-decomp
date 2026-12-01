@@ -66,6 +66,10 @@ class Dyn;
 // runs those frames without input until play. It runs frames through the engine: TIME's dt, the IO
 // input, the object pass (the universe first), the old-transform pass, the physics, the world's
 // frame end. The view is viewport 0's, as the gamecode's camera sets it.
+namespace Host::Network {
+class CoopSession;
+}
+
 namespace Host::Tools {
 
 class PlayerSession {
@@ -105,6 +109,11 @@ public:
     PlayerSession(const LyN::BigFile::Library& library, LyN::CollisionObject::World* collision,
                   bool fireEngineClock = false);
     ~PlayerSession();
+
+    // Ours (co-op, docs/after-finishing/coop.md 5.6): the session the gamecode gets from the interface registry as
+    // "coop::Session" (Abi/Coop.h). Set before the session is made, read when it is; its frame is read at each
+    // frame's start and flushed at its end. None (the default) is a single player's run.
+    static void coopSessionSet(Host::Network::CoopSession* session);
 
     // Test-only (headless and offscreen runs; docs/engine.md, Headless determinism): what a frame
     // decides doesn't ride on the machine's timing. Each save-file job finishes before the frame

@@ -247,6 +247,8 @@ type,Host::DataPack,,HoldBack,engine/src/Host/DataPack/TexturePolicy.h,,,invente
 type,Host::DataPack,,VerifyOptions,engine/src/Host/DataPack/Verifier.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
 type,Host::DataPack,,VerifyResult,engine/src/Host/DataPack/Verifier.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
 type,Host::DataPack,,WaveLayout,engine/src/Host/DataPack/WaveLayout.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
+type,Host::Network,,CoopSession,engine/src/Host/Network/CoopSession.h,,,invented,,"added: co-op step C3, the spike (docs/after-finishing/coop.md 12, 2026-12-01)",applied
+type,Host::Network,,CoopOptions,engine/src/Host/Network/CoopSession.h,,,invented,,"added: co-op step C3, the spike (docs/after-finishing/coop.md 12, 2026-12-01)",applied
 type,Host::Network,,Transport,engine/src/Host/Network/Transport.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
 type,Host::Network,,Channel,engine/src/Host/Network/Transport.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
 type,Host::Network,,Address,engine/src/Host/Network/Transport.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
@@ -484,6 +486,7 @@ type,Rabbids,,BehaviourId,engine/src/Rabbids/Behaviours/Behaviour.h,,,invented,,
 type,Rabbids,,FinishAction,engine/src/Rabbids/Behaviours/Player/PlayerFinishHim.cpp,,,invented,,"added: wave 4 readability rewrite (4.1a-b): a literal, a step or a type gets a name",applied
 type,Rabbids,,Pull,engine/src/Rabbids/Behaviours/Player/PlayerFinishHim.cpp,,,invented,,"added: wave 4 readability rewrite (4.1a-b): a literal, a step or a type gets a name",applied
 type,Rabbids,,BehaviourHitReaction,engine/src/Rabbids/Behaviours/Zombies/ZombieHitReactions.cpp,,,invented,,"added: wave 4 readability rewrite (4.1c): a literal, a step or a type gets a name",applied
+type,Rabbids,,CoopLink,engine/src/Rabbids/Coop/CoopLink.h,,,invented,,"added: co-op step C3, the spike (docs/after-finishing/coop.md 12, 2026-12-01)",applied
 type,Rabbids,,ActorDetector,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
 type,Rabbids,,HealthBarState,engine/src/Rabbids/Player/PlayableActor/PlayableActorHud.cpp,,,invented,,"added: wave 4 readability rewrite (4.3b): a literal, a step or a type gets a name",applied
 type,Rabbids,,PadActionTables,engine/src/Rabbids/Player/PlayerManager/PlayerManagerInput.cpp,,,invented,,"added: wave 4 readability rewrite (4.3b): a literal, a step or a type gets a name",applied
@@ -1762,6 +1765,7 @@ method,Host::Tools::PlayerSession,,activeRenderVolumes,engine/src/Host/Tools/Pla
 method,Host::Tools::PlayerSession,,renderVolumes,engine/src/Host/Tools/Play/PlayerSession.h,,,invented,,"added: M016, M019, M020 (2026-11-30): the level's render-parameter volumes (tools' logs)",applied
 method,Host::Tools::PlayerSession,,frameHooksSet,engine/src/Host/Tools/Play/PlayerSession.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): frameRun's parts (0x603290)",applied
 method,Host::Tools::PlayerSession,,submitDiscard,engine/src/Host/Tools/Play/PlayerSession.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): frameRun's parts (0x603290)",applied
+method,Host::Tools::PlayerSession,,coopSessionSet,engine/src/Host/Tools/Play/PlayerSession.h,,,invented,,"added: co-op step C3, the spike (docs/after-finishing/coop.md 12, 2026-12-01)",applied
 method,Host::Tools::PlayerSession,,prefetchEnable,engine/src/Host/Tools/Play/PlayerSessionPrefetch.cpp,,,invented,,"added: M033, the loader's prefetch of the later slots (0x613C00, docs/gameplay/flow/streaming.md 3.1)",applied
 method,Host::Tools::PlayerSession,,prefetchStart,engine/src/Host/Tools/Play/PlayerSessionPrefetch.cpp,,,invented,,"added: M033, the loader's prefetch of the later slots (0x613C00, docs/gameplay/flow/streaming.md 3.1)",applied
 method,Host::Tools::PlayerSession,,prefetchFinished,engine/src/Host/Tools/Play/PlayerSessionPrefetch.cpp,,,invented,,"added: M033, the loader's prefetch of the later slots (0x613C00, docs/gameplay/flow/streaming.md 3.1)",applied
@@ -2030,6 +2034,7 @@ method,Rabbids::ItemsDropManager,,dropsToRandom,engine/src/Rabbids/Gameplay/Loot
 method,Rabbids::ItemsDropManager,,dropsToSpecial,engine/src/Rabbids/Gameplay/Loot/ItemsDropManager.cpp,,,invented,,"added: wave 4.5b rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 method,Rabbids::ItemsDropManager,,itemCountDraw,engine/src/Rabbids/Gameplay/Loot/ItemsDropManager.cpp,,,invented,,"added: wave 4.5b rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 method,Rabbids::PadReading,,held,engine/src/Rabbids/Player/PlayerManager/PlayerManagerInput.cpp,,,invented,,"added: wave 4 readability rewrite (4.3b): a literal, a step or a type gets a name",applied
+method,Rabbids::PlayerManager,,remotePlayerMake,engine/src/Rabbids/Player/PlayerManager/PlayerManager.h,,,invented,,"added: co-op step C3, the spike (docs/after-finishing/coop.md 12, 2026-12-01)",applied
 method,Rabbids::Shape_Manager,,firstPersonSkinApply,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
 method,Rabbids::Shape_Manager,,garmentsApply,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
 method,Rabbids::Shape_Manager,,headAccessoryMake,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
@@ -12347,6 +12352,14 @@ constant,Rabbids,,kViewFlagGamePad,engine/src/Rabbids/Camera/ViewportManagerLayo
 constant,Rabbids,,kViewFlagOn,engine/src/Rabbids/Camera/ViewportManagerLayout.cpp,,,invented,,"added: wave 4 readability rewrite (4.4b): a literal, a step or a type gets a name",applied
 constant,Rabbids,,kViewFlagsBoth,engine/src/Rabbids/Camera/ViewportManagerLayout.cpp,,,invented,,"added: wave 4 readability rewrite (4.4b): a literal, a step or a type gets a name",applied
 constant,Rabbids,,kViewOwnBits,engine/src/Rabbids/Camera/ViewportManagerLayout.cpp,,,invented,,"added: wave 4 readability rewrite (4.4b): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kPacketPlayerPose,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op step C3, the spike (docs/after-finishing/coop.md 12, 2026-12-01)",applied
+constant,Rabbids,,kPacketZombieStates,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op step C3, the spike (docs/after-finishing/coop.md 12, 2026-12-01)",applied
+constant,Rabbids,,kSendPeriodSeconds,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op step C3, the spike (docs/after-finishing/coop.md 12, 2026-12-01)",applied
+constant,Rabbids,,kShowDelayMilliseconds,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op step C3, the spike (docs/after-finishing/coop.md 12, 2026-12-01)",applied
+constant,Rabbids,,kZombiesPerBatch,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op step C3, the spike (docs/after-finishing/coop.md 12, 2026-12-01)",applied
+constant,Rabbids,,kMaxSamples,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op step C3, the spike (docs/after-finishing/coop.md 12, 2026-12-01)",applied
+constant,Rabbids,,kNoAction,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op step C3, the spike (docs/after-finishing/coop.md 12, 2026-12-01)",applied
+constant,Rabbids,,kClockOffsetWindow,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op step C3, the spike (docs/after-finishing/coop.md 12, 2026-12-01)",applied
 constant,Rabbids,,kAllRegions,engine/src/Rabbids/Effects/CharacterVFX.cpp,,,invented,,"added: wave 4 readability rewrite (4.4b): a literal, a step or a type gets a name",applied
 constant,Rabbids,,kCutBoneScale,engine/src/Rabbids/Effects/CharacterVFX.cpp,,,invented,,"added: wave 4 readability rewrite (4.4b): a literal, a step or a type gets a name",applied
 constant,Rabbids,,kCutProjectileDisplacement,engine/src/Rabbids/Effects/CharacterVFX.cpp,,,invented,,"added: wave 4 readability rewrite (4.4b): a literal, a step or a type gets a name",applied
@@ -18538,6 +18551,7 @@ folder,engine/src/Host,Console,Console,engine/src/Host/Console,engine/src/Host/C
 folder,engine/src/Host,Network,Network,engine/src/Host/Network,engine/src/Host/Network,,invented,co-op transport,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
 folder,engine/src/Host/Network,MacOS,MacOS,engine/src/Host/Network/MacOS,engine/src/Host/Network/MacOS,,invented,co-op transport,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
 folder,engine/src/Host/Tools,Net,Net,engine/src/Host/Tools/Net,engine/src/Host/Tools/Net,,invented,co-op transport,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+folder,engine/src/Rabbids,,Coop,engine/src/Rabbids/Coop,engine/src/Rabbids/Coop,,invented,co-op session link,"added: co-op step C3, the spike (docs/after-finishing/coop.md 12, 2026-12-01)",applied
 folder,engine/src,abi,Abi,engine/src/abi,engine/src/Abi,,invented,the boundary between the exe's engine and the gamecode (the exe's own folder is AInative),target-structure.md 2: PascalCase top folders,applied
 folder,engine/src,gear,Gear,engine/src/gear,engine/src/Gear,,lyn-jd4,LyN's base library: Extern/Gear in the exe's source paths,target-structure.md 2: PascalCase top folders,applied
 folder,engine/src,host,Host,engine/src/host,engine/src/Host,,invented,"what stands in for the exe's Windows and Direct3D layer, and our programs",target-structure.md 2: PascalCase top folders,applied

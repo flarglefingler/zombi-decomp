@@ -1,11 +1,17 @@
 #pragma once
 
+#include <memory>
+
 #include "Console/Console.h"
 #include "Tools/Play/HeadlessOptions.h"
 
 // One run of ZOMBI --headless: the options (HeadlessOptions) and the run itself, whose steps are the member functions
 // of the Headless*.cpp files. execute (HeadlessRun.cpp) makes the library, the scene, the player session and the sound
 // system, and runs the frames; every check below prints what its option watches, and keeps what it saw last.
+namespace Host::Network {
+class CoopSession;
+}
+
 namespace Host::Tools {
 
 struct HeadlessRun : HeadlessOptions {
@@ -50,6 +56,7 @@ struct HeadlessRun : HeadlessOptions {
     void musicFrameEnd();
     void printFlow(i32 frame);
     void printBoot(u32 frame);
+    int coopStart(std::unique_ptr<Host::Network::CoopSession>& coop);
 
     // The GamePad applications and the inventory (HeadlessAppLogs.cpp): each keeps the line it printed last
     std::string drcLast;  // --drc

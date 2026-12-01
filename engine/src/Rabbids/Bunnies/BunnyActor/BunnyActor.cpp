@@ -1,4 +1,5 @@
 #include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
+#include "Rabbids/Coop/CoopLink.h"
 
 #include <bit>
 #include <cmath>
@@ -564,6 +565,7 @@ bool BunnyActor::mayThink() const {
     // 0x10095790: the game-active bit (0x10254310 -> 0x10288E70) [I] taken as set, then
     // 0x10288DA0's NPC-allowed result, false while a playing cinematic has m_LockNPCs set
     if (!Entity::mayThink()) return false;
+    if (CoopLink::guest()) return false;  // ours: a guest's zombie is the host's puppet (Rabbids/Coop/CoopLink.h)
     const PlayerManager* playerManager = PlayerManager::instance();
 
     return !(playerManager && playerManager->cinematicLocksNPCs());

@@ -226,7 +226,8 @@ Details of the larger families are in [engine.md](engine.md) (renderer, tools), 
 | `ZD_SOUND_FIELDS_TRACE` | set | the number of sound fields the manager holds, when it changes |
 | `ZD_DOOR_SAVE_TRACE` | set | each door record read and written, with its map, state, release bits and code |
 | `ZD_LOOT_TRACE` | on | the looting's frames and waits, with the wall time |
+| `ZD_COOP_TRACE` | on | a co-op session's lines (the poses and zombie states sent and shown, who joined), for the co-op checks |
 | `ZD_NAN_TRACE` | set | the writers of positions and matrices report a non-finite value with the call stack |
 | `ZD_NAN_TRAP` | set | with ZD_NAN_TRACE: aborts there, for a debugger |
 
-171 switches.
+172 switches.

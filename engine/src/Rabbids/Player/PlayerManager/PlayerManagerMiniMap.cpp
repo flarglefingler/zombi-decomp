@@ -1,4 +1,5 @@
 #include "Rabbids/Gameplay/MiniMapElements.h"
+#include "Rabbids/Coop/CoopLink.h"
 #include "Rabbids/Gameplay/Scanner/ScannerPickableKinds.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Flow/Universe.h"
@@ -377,6 +378,7 @@ u32 PlayerManager::minimapFloorShow(i32 floor, bool blink) {
 
 void PlayerManager::update(f32 dt) {
     // 0x102DD4E0
+    CoopLink::update(dt);  // ours: a co-op session's frame (Rabbids/Coop/CoopLink.h); nothing without one
     if (slotActive(0)) minimapUpdate(dt);
 }
 

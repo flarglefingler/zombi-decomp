@@ -7,9 +7,17 @@
 // Was: the old headlessMain (HeadlessOptions holds its option loop).
 #include "Tools/Play/HeadlessRun.h"
 
+#include <chrono>
+#include <thread>
+
+#include "Network/CoopSession.h"
+
 namespace Host::Tools {
 
 namespace {
+
+// The clock --coop-pace paces the frames against
+using Pace = std::chrono::steady_clock::time_point;
 
 // The version of the profile's data file, as the front end's continue path reads it (SaveManager::continueLoad)
 constexpr u32 kProfileDataFileVersion = 2;
@@ -38,6 +46,58 @@ constexpr u16 kWavBytesPerFrame = 4;  // two channels of 16-bit samples
 constexpr u16 kWavBitsPerSample = 16;
 
 }  // namespace
+
+// The co-op session of --coop-host / --coop-join: started, its port printed, and waited for until a peer is in (the
+// host) or the join is answered (a guest); 0, or the exit status of a failure
+int HeadlessRun::coopStart(std::unique_ptr<Host::Network::CoopSession>& coop) {
+    constexpr double kWaitSeconds = 60.0;
+    constexpr double kStepMilliseconds = 1000.0 / 60.0;
+
+    Host::Network::CoopOptions options;
+    options.host = coopHost;
+    options.port = coopPort;
+    options.address = coopAddress;
+    options.playerName = coopName;
+    if (!coopSimulation.empty()) {
+        std::string error;
+        options.simulate = Host::Network::parseSimulatedLinkConfig(coopSimulation, options.simulation, &error);
+        if (!options.simulate) {
+            std::fprintf(stderr, "--coop-sim: %s\n", error.c_str());
+            return 2;
+        }
+    }
+
+    std::string error;
+    coop = Host::Network::CoopSession::start(options, &error);
+    if (!coop) {
+        std::fprintf(stderr, "co-op: %s\n", error.c_str());
+        return 2;
+    }
+
+    if (coopHost) std::printf("coop listening port=%u\n", unsigned(coop->listeningPort()));
+    std::fflush(stdout);
+    Host::Tools::PlayerSession::coopSessionSet(coop.get());
+
+    const auto begin = std::chrono::steady_clock::now();
+    while (std::chrono::duration<double>(std::chrono::steady_clock::now() - begin).count() < kWaitSeconds) {
+        coop->update(kStepMilliseconds);
+        for (const std::string& notice : coop->notices()) std::printf("coop %s\n", notice.c_str());
+        coop->clearNotices();
+        if (coop->refused()) return 2;
+        if (coopHost ? coop->peerCount() > 0 : coop->joined()) {
+            std::printf("coop session up: player %u, %d other(s)\n", unsigned(coop->localPlayerId()),
+                        coop->peerCount());
+            std::fflush(stdout);
+            return 0;
+        }
+
+        std::this_thread::sleep_for(std::chrono::milliseconds(16));
+    }
+
+    std::fprintf(stderr, "co-op: nobody joined within %.0f s\n", kWaitSeconds);
+
+    return 2;
+}
 
 int HeadlessRun::execute(int argc, char** argv) {
     if (argc < 2) {
@@ -96,6 +156,13 @@ int HeadlessRun::execute(int argc, char** argv) {
     std::unique_ptr<LyN::Sound::SoundWorld> soundWorld;
     sound_ = &sound;
     soundWorld_ = &soundWorld;
+    // A co-op session (ours, --coop-host / --coop-join): made before the player session, whose registry hands it to
+    // the gamecode, and waited for (the handshake) before the first frame
+    std::unique_ptr<Host::Network::CoopSession> coop;
+    if (coopHost || coopJoin) {
+        if (const int status = coopStart(coop); status != 0) return status;
+    }
+
     Host::Tools::PlayerSession player(library, noCollision ? nullptr : &collision, true);
     player_ = &player;
 
@@ -317,6 +384,7 @@ int HeadlessRun::execute(int argc, char** argv) {
     workbenchKey = workbenchName.empty() ? 0 : library.keyByName(workbenchName + ".obj");
 
     steps = Host::Tools::loadInputScript(script);
+    Pace coopPaceStart{};
 
     // speed: the DYN's speed after the frame. The mv columns are what the view saw this frame:
     // the feet's horizontal move per second, along the camera's right (mvLat) and view (mvFwd)
@@ -403,6 +471,13 @@ int HeadlessRun::execute(int argc, char** argv) {
                 std::chrono::duration<double, std::milli>(Gear::perf::Clock::now() - frameStart).count());
             frame++;
             afterFrame(frame, true);
+
+            // --coop-pace: each frame lasts its time on the clock, so two processes play side by side
+            if (coopPace) {
+                if (coopPaceStart == Pace{}) coopPaceStart = std::chrono::steady_clock::now();
+                std::this_thread::sleep_until(coopPaceStart + std::chrono::duration_cast<Pace::duration>(
+                                                                  std::chrono::duration<double>(double(frame) * dt)));
+            }
         }
     }
 

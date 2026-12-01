@@ -9,7 +9,8 @@
 // channels. What a byte means is the gamecode's; the session only carries it. Time is the session's own clock, in
 // milliseconds, so the gamecode never reads a wall clock for a network decision.
 //
-// Header-only, and not wired into Abi/Library.h yet: the first user is step C3.
+// Header-only. The gamecode gets it from the interface registry under `kSessionInterface` (Rabbids/Library/Library.cpp
+// keeps it in `g_coop_Session`; a run with no session has none and the gamecode uses `NoSession`).
 //
 // Ours (names.csv, source `invented`): the original's own network hook is the DLL's `gamenet::Interface`, whose
 // exe side is a null object (coop.md 3.4); this is the interface the host puts behind it.
@@ -20,6 +21,10 @@
 #include <vector>
 
 namespace coop {
+
+// The name the host registers the session under in the interface registry (Abi/Library.h); the gamecode keeps
+// `NoSession` when the registry has none
+constexpr const char* kSessionInterface = "coop::Session";
 
 constexpr int kMaxPlayers = 4;
 constexpr uint8_t kHostPlayerId = 0;

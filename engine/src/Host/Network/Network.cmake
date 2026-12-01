@@ -24,6 +24,7 @@ set_directory_properties(PROPERTIES COMPILE_OPTIONS "${ZD_NETWORK_COMPILE_OPTION
 get_filename_component(ZD_NETWORK_HOST ${CMAKE_CURRENT_LIST_DIR}/.. ABSOLUTE)
 
 set(ZD_NETWORK_SOURCES
+  ${ZD_NETWORK_HOST}/Network/CoopSession.cpp
   ${ZD_NETWORK_HOST}/Network/EnetTransport.cpp
   ${ZD_NETWORK_HOST}/Network/FakeDiscovery.cpp
   ${ZD_NETWORK_HOST}/Network/LoopbackTransport.cpp
@@ -36,7 +37,7 @@ if(APPLE)
 endif()
 add_library(zd_network STATIC ${ZD_NETWORK_SOURCES})
 # includes are module-relative ("Network/Transport.h"), from the Host folder
-target_include_directories(zd_network PUBLIC ${ZD_NETWORK_HOST})
+target_include_directories(zd_network PUBLIC ${ZD_NETWORK_HOST} ${ZD_NETWORK_HOST}/..)
 # the ENet header is private to the one file that uses it
 target_include_directories(zd_network PRIVATE ${enet_SOURCE_DIR}/include)
 target_link_libraries(zd_network PUBLIC enet)

@@ -147,6 +147,13 @@ public:
     // Spawns the player with its feet at the matrix's position, facing its sight (Y).
     void spawn(const Gear::Mat4& startMatrix);
 
+    // Ours (co-op, docs/after-finishing/coop.md 4; PlayerManagerRemote.cpp): the body of another machine's player in
+    // slot `index` (1 to 3): the slot made active with no pad, `Player::remote` set and an actor made as a copy of the
+    // playable model, as 0x102D93A0 asks of the entity manager for any slot. It has no controller, camera or puppet
+    // (PlayableActor::update does nothing without them) and the session places it. The actor, null when it cannot be
+    // made (no local player yet, no model).
+    PlayableActor* remotePlayerMake(u32 index);
+
     // Viewer tool, not game behaviour: moves the spawned player to the matrix like spawn() and
     // stops its DYN (no fall speed carried over).
     void teleport(const Gear::Mat4& destination);

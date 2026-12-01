@@ -385,6 +385,8 @@ set_source_files_properties(src/LyN/Pilot/NavMesh.cpp src/LyN/Pilot/Geometry.cpp
 add_library(rabbids SHARED
   src/Rabbids/Library/Library.cpp
   src/Rabbids/Library/LogAttach.cpp
+  src/Rabbids/Coop/CoopLink.cpp
+  src/Rabbids/Player/PlayerManager/PlayerManagerRemote.cpp
   src/Rabbids/Effects/SFX_ParticuleAutoDestroy.cpp
   src/Rabbids/Effects/LightEffects.cpp
   src/Rabbids/Effects/SFXManager.cpp
@@ -758,3 +760,5 @@ include(src/Host/Tools/Pack/Pack.cmake)
 # zd_net_test, the co-op transport's test tool and its library Host/Network (ENet fetched at a pinned release); it also builds on its own
 # (src/Host/Tools/Net/CMakeLists.txt).
 include(src/Host/Tools/Net/Net.cmake)
+# The co-op session the player session registers for the gamecode (Host/Network/CoopSession.h)
+target_link_libraries(zd_play PUBLIC zd_network)

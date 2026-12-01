@@ -83,6 +83,7 @@ enum class Channel : u8 {
     Find,  // ZD_FIND: how an object whose name has the text was placed (the value is the text)
     FireMovie,  // ZD_FIRE: the line for the FIRe movie drawn over the scene (the value names it)
     NavPath,  // ZD_NAV_PATH: the path asked of navigation::Interface (the value is the request)
+    Coop,  // ZD_COOP_TRACE (stdout): a co-op session's lines, the check scripts' input (docs/after-finishing/coop.md 5.7)
     Count
 };
 

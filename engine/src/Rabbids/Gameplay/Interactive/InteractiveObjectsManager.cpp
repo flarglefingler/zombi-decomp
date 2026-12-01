@@ -347,7 +347,9 @@ void InteractiveObjectsManager::playersCollect() {
     playerCount_ = 0;
     if (PlayerManager* playerManager = PlayerManager::instance())
         for (int i = 0; i < kPlayerSlots && playerCount_ < kPlayerSlots; i++)
-            if (Player* slotPlayer = playerManager->slot(i)) players_[size_t(playerCount_++)] = slotPlayer;
+            if (Player* slotPlayer = playerManager->slot(i);
+                slotPlayer && !slotPlayer->remote)  // (co-op: not another machine's)
+                players_[size_t(playerCount_++)] = slotPlayer;
 }
 
 int InteractiveObjectsManager::bestCandidate(const std::vector<Candidate>& candidates) const {

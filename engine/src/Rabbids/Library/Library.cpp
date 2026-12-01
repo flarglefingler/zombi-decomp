@@ -5,6 +5,7 @@
 
 #include "Abi/Library.h"
 #include "Rabbids/Flow/Universe.h"
+#include "Rabbids/Coop/CoopLink.h"
 #include "Rabbids/Flow/Loading/LoadingKinds.h"
 #include "Rabbids/Flow/MapOverwriter.h"
 #include "Rabbids/Bunnies/Spawning/PlayerZombieSpawner.h"
@@ -174,6 +175,9 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
 
     // [I] The CRT's rand(), shared with the exe through MSVCR110.DLL in the original (T335)
     g_msvcr110_Interface = static_cast<msvcr110::Interface*>(registry.interfaceGet("msvcr110::Interface"));
+
+    // Ours: a co-op session, when the host registered one (Abi/Coop.h); none keeps the gamecode a single player's
+    CoopLink::sessionSet(static_cast<coop::Session*>(registry.interfaceGet(coop::kSessionInterface)));
 
     g_AIFunctionTable = g_ai_EngineInterface->functionTableGet();  // vt+0xC -> 0x1035C308
 

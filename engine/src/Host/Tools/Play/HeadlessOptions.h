@@ -396,6 +396,18 @@ struct HeadlessOptions {
     };
 
     std::vector<ConsoleLine> consoleLines;
+
+    // A co-op session (docs/after-finishing/coop.md 5.7), ours: --coop-host PORT[,NAME] (PORT 0 picks one, printed as
+    // `coop listening port=N`) or --coop-join ADDRESS:PORT[,NAME]; --coop-sim latency_ms=..,jitter_ms=..,loss=..,seed=..
+    // puts the simulated link under the session; --coop-pace runs the frames in real time (two processes then play
+    // side by side). The run waits for the handshake before the first frame.
+    bool coopHost = false;
+    bool coopJoin = false;
+    u16 coopPort = 0;
+    std::string coopAddress;
+    std::string coopName = "player";
+    std::string coopSimulation;
+    bool coopPace = false;
     struct AreaChange {
         u32 state = 0;
         i32 map = 0;

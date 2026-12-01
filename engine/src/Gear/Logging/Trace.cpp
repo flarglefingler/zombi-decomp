@@ -80,6 +80,7 @@ constexpr Row kRows[] = {
     {"ZD_FIND", false, Module::K3D},
     {"ZD_FIRE", false, Module::Host},
     {"ZD_NAV_PATH", false, Module::Host},
+    {"ZD_COOP_TRACE", true, Module::Rabbids},
 };
 static_assert(sizeof(kRows) / sizeof(kRows[0]) == size_t(Channel::Count), "a row for every channel");
 
