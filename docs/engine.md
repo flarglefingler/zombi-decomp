@@ -12,6 +12,8 @@ open engine/build/ZOMBI.app        # the game: the logos, the start screen, the 
 engine/build/ZOMBI.app/Contents/MacOS/ZOMBI --map "/SafeHouse_Room/MAP_Topo/"
 ```
 
+Two build options, both off, for a shipped build (not for the edit-and-run loop): `-DZD_LTO=ON` (ThinLTO: every link takes 30 to 37 s) and `-DZD_O3=ON` (`-O3` in place of `-O2`). Together they give 3 to 9 % fewer instructions a frame and were checked identical to the default build on 52 of `tools/perf_identical.py`'s cases ([performance_report.md](performance_report.md) 16.4); run `tools/perf_identical.py --a <default build> --b <release build>` before shipping one.
+
 Prerequisites besides Xcode and CMake with Ninja: the shader compilers, `brew install glslang spirv-cross` (the shaders are HLSL, [Shaders](#shaders) below); configure stops at once and names the package when one is missing. The other libraries (FFmpeg for Bink, the data optimiser's codecs) are covered where they are used.
 
 In this document `ZOMBI` is the app's executable, `engine/build/ZOMBI.app/Contents/MacOS/ZOMBI`. Run from the repo root, it finds the game's Data folder as The game data below says (the repository's `references/app_339230/depot_339231/Data` among them) and the world list in `references/ZOMBI-Manager-main/Wor Descriptors.txt`. When `--data` selects another Data tree, `--map` finds the descriptors beside that tree; `--worlog` overrides the derived path. This lets a worktree use `--data` pointed at the main checkout. Worlds can also be given as keys: `ZOMBI ADD0ED19`.
