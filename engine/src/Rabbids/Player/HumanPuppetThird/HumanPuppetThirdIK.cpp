@@ -95,7 +95,7 @@ void HumanPuppetThird::objectPassEnd() {
 
     // The aiming IK while the action's custom flags (vt+0x118) have 0x20, its blend (+0x5DC) up
     // at 20 / s; else the blend down at 20 / s and the room ahead FLT_MAX
-    if ((customFlags() >> kCustomFlagAimingShift) & 1u) {
+    if (((customFlags() >> kCustomFlagAimingShift) & 1u) && !aimingIkOff_) {
         aimingIk(dt);
     } else {
         f32 blend = m_Aiming_Blend_Factor - dt * kAimBlendRate;

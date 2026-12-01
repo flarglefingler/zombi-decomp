@@ -174,6 +174,10 @@ public:
     // DYN_SpeedSet)
     void jump(f32 vz);
 
+    // Ours (co-op, PlayableActorRemote.cpp): a remote player's body has no aim (no weapon, no look command), so its aiming IK, which
+    // turns the spine and reaches the hands for the weapon's props, is left off and its bones are the animation's
+    void aimingIkOffSet(bool off) { aimingIkOff_ = off; }
+
     // vt+0x14C (0x1007F7D0): the depth range (draw mask 0x100) with the outfit's (Shape_Manager
     // 0x1007F720: its +0xA0 / +0xA1 / +0xA2) on a table and `on`, else the object's visuals'
     // (0x10275430)
@@ -289,6 +293,7 @@ private:
     Gear::Mat4 leftArmPose_[3];
     Gear::Mat4 rightArmPose_[3];
     Gear::Mat4 neckPose_, headPose_;
+    bool aimingIkOff_ = false;           // ours (co-op): the aiming IK never runs (a remote player's body)
     bool ikRan_ = false;                 // +0xADC: the aiming IK has run (never cleared)
 
     // +0xAE0: the room ahead along the aim, the IK's sphere sweep's hit distance (FLT_MAX while the

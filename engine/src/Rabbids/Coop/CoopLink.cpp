@@ -107,6 +107,7 @@ struct RemoteLook {
 };
 std::array<RemoteLook, coop::kMaxPlayers> g_remoteLook{};
 u32 g_lookClock = 0;
+u32 g_bodyTraceClock = 0;
 
 // The level change the host made last (its serial counts them), and on a guest the last one it heard and the last one it
 // made itself
@@ -306,7 +307,12 @@ void remoteLookApply(u8 slot) {
 
     remote->actor->remoteBodySetup(look.family, look.outfit, look.look);
     look.applied = true;
-    Gear::trace(Gear::Channel::Coop, "coop body look applied for slot %u\n", unsigned(slot));
+    Gear::trace(
+        Gear::Channel::Coop,
+        "coop body look applied for slot %u family=%d outfit=%d shape=%d head=%d skin=%d,%d body=%d,%d,%d,%d acc=%d hat=%d\n",
+        unsigned(slot), look.family, look.outfit, look.look.shape, look.look.head, look.look.skinSet,
+        look.look.skinColor, look.look.upBodyMat, look.look.upBodyColor, look.look.lowBodyMat, look.look.lowBodyColor,
+        look.look.accessory, look.look.hasHat ? 1 : 0);
 }
 
 // One look a session: the body wears the first it was told
@@ -489,6 +495,11 @@ void bodiesReceive(Reader& reader) {
 
         remoteSpeedUpdate(slot, pose, sentMilliseconds);
         g_remoteHeard[slot] = g_session->timeMilliseconds();
+        static u32 heardCount = 0;
+        if (heardCount++ % 40 == 0)
+            Gear::trace(Gear::Channel::Coop, "coop guest pose of=%u x=%.3f y=%.3f z=%.3f sight=%.2f,%.2f\n",
+                        unsigned(id), double(pose.position[0]), double(pose.position[1]), double(pose.position[2]),
+                        double(pose.sight[0]), double(pose.sight[1]));
         remoteLookApply(slot);
     }
 }
@@ -1154,7 +1165,9 @@ bool CoopLink::replicaPlace(Entity& entity) {
 
         poseApply(entity.object, g_remotePose[slot]);
         if (Puppet* body = entity.puppet()) poseApply(body->object, g_remotePose[slot]);  // its third-person body
-        actor->remoteBodyAnimate(g_remoteSpeed[slot]);
+        const Pose& shown = g_remotePose[slot];
+        actor->remoteBodyAnimate(g_remoteSpeed[slot], Gear::Vec3{shown.sight[0], shown.sight[1], shown.sight[2]});
+        if (g_bodyTraceClock++ % 30 == 0) actor->remoteBodyBonesTrace();
 
         return true;
     }

@@ -99,6 +99,29 @@ def host_quits(temp):
     print("ok    the host ends the session: the guest is told and plays on")
 
 
+def bodies_stand(text, who):
+    """The remote body's bones (`coop body bones`, the head, the neck and the hands in metres from its feet) once its action plays: a survivor
+    standing, as the retail third-person survivor does (the head about 1.6 m up, the hands at the sides, not up or out or past an arm's
+    length). The mangled body of the first two-window run (no head, the chest folded, an arm up) had the hands at 2 to 4 m and the head at
+    0.7 to 1.3 m: the aiming IK on a puppet with no aim, over an action that was not running."""
+    playing = False
+    seen = 0
+    for line in text.splitlines():
+        m = re.search(r"coop body action=(-?\d+) kit=\S+ has=1 playing=(\d)", line)
+        if m:
+            playing = m[2] == "1"
+            continue
+        m = re.search(r"coop body bones head=(\S+) neck=(\S+) right=(\S+) left=(\S+)", line)
+        if not m or not playing:
+            continue
+        head, right, left = ([float(v) for v in m[i].split(",")] for i in (1, 3, 4))
+        assert 1.45 < head[2] < 1.75, f"{who}: the body's head is {head[2]:.2f} m up: {line}"
+        for hand in (right, left):
+            assert 0.5 < hand[2] < 1.3 and (hand[0] ** 2 + hand[1] ** 2) ** 0.5 < 0.75, f"{who}: a hand is out of place: {line}"
+        seen += 1
+    assert seen >= 3, f"{who}: the body's bones were read {seen} times with its action playing"
+
+
 def main():
     with tempfile.TemporaryDirectory(prefix="zd-coop-join-") as temp:
         temp = Path(temp)
@@ -127,6 +150,9 @@ def main():
         print("ok    the guest continues the host's campaign as a new survivor of its own, not the host's")
         assert re.search(r"coop host pose from=1 ", host_text), "the guest's pose never reached the host"
         print("ok    the guest plays in the session: its pose reaches the host")
+        bodies_stand(host_text, "the host's body of the guest")
+        bodies_stand(guest_text, "the guest's body of the host")
+        print("ok    each body stands as a survivor does: the head 1.6 m up, the hands at its sides (the bones are read)")
         first_survivor = picked[1]
 
         # the guest sleeps at a bed: its profile and its player block are saved; the host stands
