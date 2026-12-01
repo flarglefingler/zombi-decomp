@@ -57,6 +57,7 @@ Every option, the developer tools and the debug variables are in [the engine gui
 
 ## Key documents
 
+- [The docs' index](docs/README.md): every doc, in one page.
 - [Fidelity](docs/fidelity.md): what "faithful" means here.
 - [Conventions](docs/conventions.md): how the code is organised, named and checked.
 - [Roadmap](docs/roadmap.md): the plan and the working rules.

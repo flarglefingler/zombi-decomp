@@ -20,48 +20,48 @@ One list of every place where this project says, in its own words, that a piece 
 
 ## 3. Bucket A: traceable and buildable now
 
-Ordered by what a player can notice first, then by size. For every item the exe, the DLL or the data answers the question; "start from" names the function or file. Every A item is worked as in [../roadmap.md](../roadmap.md) "How to work": trace, transcribe, cite the address at the code, retire the deviation row, run `tools/regress.sh` sized to the change.
+The Status column was added 2026-11-30 from each item's last status line below (the counts of section 1 stay the 2026-11-24 snapshot): 21 of the 38 items are done, closed or have nothing left that a trace answers (seven of them with one named exception), 11 are partly done, and the rest wait on a retail check or have rows still open. Ordered by what a player can notice first, then by size. For every item the exe, the DLL or the data answers the question; "start from" names the function or file. Every A item is worked as in [../roadmap.md](../roadmap.md) "How to work": trace, transcribe, cite the address at the code, retire the deviation row, run `tools/regress.sh` sized to the change.
 
-| ID | Item | Effect on the game | Size |
-|---|---|---|---|
-| M001 | Make the exe's draw order for equal-distance items the default | Which of two overlapping transparent things (smoke and fire, an overlay and a video) is drawn on top when ... | S |
-| M002 | The Nursery fall cinematic shows none of its planks and plaster pieces | A visible cinematic prop set is missing in the Nursery's floor fall. | M |
-| M003 | The sound zones' fade of global sound parameter 0 | Audible: ambience and music level inside and outside those zones. The row says the number of shipped ID-5 ... | M |
-| M004 | The crosshair frames for a hostile target | Visible on the HUD: the crosshair does not change when it is on an enemy. | S |
-| M005 | The virucide extraction's ray from inside a body, and its approach | Reachable: every skeleton extraction period asks for it; a hit from inside a body is missed. | M |
-| M006 | What makes the exe rebuild the first-person arms' lighting at a cinematic's start | Visible: the arms' brightness in the shaft (matches the user's retail observation), and possibly in any other ... | M |
-| M007 | The object pass, deletion queue and first-load order against the exe's | Callbacks of destroyed objects land one frame early; OT-0044 is audible (the Safe House hanging zombie's booh ... | L |
-| M008 | The sun's shadow cascades: hull planes, the quarter-size mask pass, candidate order | Visible at shadow edges and at the cascades' borders; one frame of mask artefact after a handover. | M |
-| M009 | Culling by the exe's volumes: skinned draws, the view far test, item distances | Visible only at the edges: a thing popping in or out a little earlier or later. | M |
-| M010 | Particle step timing and the shared random generators | Subtle: which random numbers a smoke puff gets and when out-of-view systems age. | M |
-| M011 | Particle spawn flags, speed types, orientations and mesh emitters' angles | Visible, subtle: some one-shot effects are oriented or moved a little differently. | S |
-| M012 | Particle sprite materials of other classes, generator parameters and camera vectors | Visible, subtle (sprite look and timing). | M |
-| M013 | The wound projector has no sun, and its environment box is off | A wound decal is drawn without the sun's light (visible outdoors in sunlight). | M |
-| M014 | Texture sampler states: filter bits, light-shaft samplers, the lightmap key byte | Visible, subtle: edge blending and shaft borders. | M |
-| M015 | Small shader and light constants: spot shadow bias, CrackDirt write mask, fog stencil, smog blend, instance colour, light timing | Visible only in particular places (decal edges, sky fog, a light that fades); each is one pixel-level ... | S |
-| M016 | Run-time lights, hidden instances and visuals drawn through their render instance | Visible only where a script shows an object the engine does not run; the pickups' highlight is the one known ... | L |
-| M017 | Material animation: updates by view, layer-class parameters, spot shadows of splash layers | Visible, subtle: clocks of unseen items and a missing shadow of a splash effect. | M |
-| M018 | The G-buffer depth prepass | Visible only on coplanar surfaces (decals, double geometry). | L |
-| M019 | Views and the minimap's picture-in-picture | Visible: the minimap's brightness and the picture of a second view. Wait for retail check "the minimap's ... | L |
-| M020 | Render-parameter groups: the objects' blocks, other views, the world's own blocks | Visible only where a script sets an object's block or a second view is drawn; none known in the shipped data. | M |
-| M021 | The SFX manager's fade natives and its stack-word quirk | A scripted fade would do nothing if a shipped script called it (the row does not say one does). | S |
-| M022 | SelfIllum layers: the "Z Color buffer" pass and what else is inferred | None known after the 2026-11-24 fix; could change a depth edge behind the CCTV monitors. | S |
-| M023 | The shader audit's scope and the render-order readings still inferred | None known; the audit would find or rule out shader differences. | L |
-| M024 | Player: the run roll, the outfit swap, one-frame input order, cinematic cameras | Visible, subtle: the first-person view while running; an outfit after a swap; a one-frame input difference. | M |
-| M025 | What flips the on-screen glyphs between keyboard and pad | Visible: "Press E" against the pad's button picture while both are connected. | S |
-| M026 | Zombie and weapon leftovers | Mostly order or presentation only; none known to be visible, the water test and holster exit possibly. | S |
-| M027 | Sound: obstruction path timing, the interrupted-voice gate, the loop flag, multi-player flattening, stop timing | Audible, subtle: a sound ends or starts one update early or late; the stop timing re-baselines the sound ... | S |
-| M028 | Action kit and skeleton: init order, KitMerge, blend and mix visitors, which objects compute | Possibly visible in the first frames of poses; the KitMerge end was reverted once because it lowered the ... | S |
-| M029 | Events (EVE): optional binding records, trigger stock, the one-cue track | None known (all 250 shipped files parse; none has a one-cue track per T327). | S |
-| M030 | Host side: kit worlds, loader tables, manager reset order at the area commit, the launch-screen quad | None in play; the kit objects' jingle (`SND_Seq_ActivateUpgradeWeapon`) was not seen to evaluate headless. | L |
-| M031 | FIRe: number parsing, bounds, the HUD draw target, a font flag, the store count, the timeline queue | None observed: the nine movies compare identical in drawn pixels (OT-0245 measurement). | S |
-| M032 | The engine runs every level object (the world chain behind the 47 inert classes) | Visible only where a script shows or moves an object the engine does not run; none found in the shipped data ... | L |
-| M033 | Area streaming prefetch | Load times (the first visit to an area), nothing else. | L |
-| M034 | The broadphase k-d tree, the proxies' serial order, the DYN's sweep-and-prune pairs (done 2026-11-30, T375 (3) left) | Order only: which candidate is met first; no known visible output. | L |
-| M035 | Small traces: point-triangle distance, the .oli loader, variant ids, engine-side reflection | None known. | S |
-| M036 | The C4 charge's ghost is never destroyed when the state's worlds are dropped | A leak: 4 KB of heap and 0.14 to 0.38 MiB of GPU memory per Supermarket load. | S |
-| M037 | The shelters' rugs, the flare's colour curves, the weather lists and the effect-runtime umbrella | Visible only in a shelter sleep (the rug) and in rare effects; the rest unknown. | S |
-| M038 | The exe's command-line options and the first frame's settings | Only for someone launching with those options. | S |
+| ID | Item | Effect on the game | Size | Status (2026-11-30) |
+|---|---|---|---|---|
+| M001 | Make the exe's draw order for equal-distance items the default | Which of two overlapping transparent things (smoke and fire, an overlay and a video) is drawn on top when ... | S | done (f88ec8e67) |
+| M002 | The Nursery fall cinematic shows none of its planks and plaster pieces | A visible cinematic prop set is missing in the Nursery's floor fall. | M | traced; blocked on retail check 9.6 (e) (508ddc7b6) |
+| M003 | The sound zones' fade of global sound parameter 0 | Audible: ambience and music level inside and outside those zones. The row says the number of shipped ID-5 ... | M | closed: unreachable (no shipped ID-5 zone) |
+| M004 | The crosshair frames for a hostile target | Visible on the HUD: the crosshair does not change when it is on an enemy. | S | done (b107e24f9) |
+| M005 | The virucide extraction's ray from inside a body, and its approach | Reachable: every skeleton extraction period asks for it; a hit from inside a body is missed. | M | done (42f8d8cc1) |
+| M006 | What makes the exe rebuild the first-person arms' lighting at a cinematic's start | Visible: the arms' brightness in the shaft (matches the user's retail observation), and possibly in any other ... | M | open: three traces found nothing; T360 stand-in |
+| M007 | The object pass, deletion queue and first-load order against the exe's | Callbacks of destroyed objects land one frame early; OT-0044 is audible (the Safe House hanging zombie's booh ... | L | partly: deletion queue and pass order built (420259d61); copy rule T159 left |
+| M008 | The sun's shadow cascades: hull planes, the quarter-size mask pass, candidate order | Visible at shadow edges and at the cascades' borders; one frame of mask artefact after a handover. | M | nothing left (renderer round 2026-11-30) |
+| M009 | Culling by the exe's volumes: skinned draws, the view far test, item distances | Visible only at the edges: a thing popping in or out a little earlier or later. | M | done except two rows (43a3e5c2e) |
+| M010 | Particle step timing and the shared random generators | Subtle: which random numbers a smoke puff gets and when out-of-view systems age. | M | partly (97138a578); update list order left |
+| M011 | Particle spawn flags, speed types, orientations and mesh emitters' angles | Visible, subtle: some one-shot effects are oriented or moved a little differently. | S | done (33a9e9838) |
+| M012 | Particle sprite materials of other classes, generator parameters and camera vectors | Visible, subtle (sprite look and timing). | M | partly (97138a578) |
+| M013 | The wound projector has no sun, and its environment box is off | A wound decal is drawn without the sun's light (visible outdoors in sunlight). | M | closed: unreachable (f88ec8e67) |
+| M014 | Texture sampler states: filter bits, light-shaft samplers, the lightmap key byte | Visible, subtle: edge blending and shaft borders. | M | done except the other slots' own states (f88ec8e67) |
+| M015 | Small shader and light constants: spot shadow bias, CrackDirt write mask, fog stencil, smog blend, instance colour, light timing | Visible only in particular places (decal edges, sky fog, a light that fades); each is one pixel-level ... | S | done except OT-1219 half (c3a01672c) |
+| M016 | Run-time lights, hidden instances and visuals drawn through their render instance | Visible only where a script shows an object the engine does not run; the pickups' highlight is the one known ... | L | partly: gates closed, shadow pool done (4f8d83cc1); scene split left |
+| M017 | Material animation: updates by view, layer-class parameters, spot shadows of splash layers | Visible, subtle: clocks of unseen items and a missing shadow of a splash effect. | M | partly: BasicRabbids half and solid splash shadows built; updates by view not built |
+| M018 | The G-buffer depth prepass | Visible only on coplanar surfaces (decals, double geometry). | L | done (1ac76d484); nothing left |
+| M019 | Views and the minimap's picture-in-picture | Visible: the minimap's brightness and the picture of a second view. Wait for retail check "the minimap's ... | L | done except the brightness decision and the post chain's noise |
+| M020 | Render-parameter groups: the objects' blocks, other views, the world's own blocks | Visible only where a script sets an object's block or a second view is drawn; none known in the shipped data. | M | done except the kit worlds' blocks (Setf keys: c3a01672c) |
+| M021 | The SFX manager's fade natives and its stack-word quirk | A scripted fade would do nothing if a shipped script called it (the row does not say one does). | S | nothing a trace can answer; retail check (OT-0148) |
+| M022 | SelfIllum layers: the "Z Color buffer" pass and what else is inferred | None known after the 2026-11-24 fix; could change a depth edge behind the CCTV monitors. | S | done (b8aefbac4); nothing left |
+| M023 | The shader audit's scope and the render-order readings still inferred | None known; the audit would find or rule out shader differences. | L | partly: audit made, two differences fixed; instruction-level comparisons open |
+| M024 | Player: the run roll, the outfit swap, one-frame input order, cinematic cameras | Visible, subtle: the first-person view while running; an outfit after a swap; a one-frame input difference. | M | partly (OT-0237 done; others closed or left) |
+| M025 | What flips the on-screen glyphs between keyboard and pad | Visible: "Press E" against the pad's button picture while both are connected. | S | traced; blocked on retail check 3.21 (a36a504a9) |
+| M026 | Zombie and weapon leftovers | Mostly order or presentation only; none known to be visible, the water test and holster exit possibly. | S | partly (OT-0352 closed; OT-0330 open) |
+| M027 | Sound: obstruction path timing, the interrupted-voice gate, the loop flag, multi-player flattening, stop timing | Audible, subtle: a sound ends or starts one update early or late; the stop timing re-baselines the sound ... | S | four rows closed with proof; stop timing built |
+| M028 | Action kit and skeleton: init order, KitMerge, blend and mix visitors, which objects compute | Possibly visible in the first frames of poses; the KitMerge end was reverted once because it lowered the ... | S | rows closed; OT-0201 and OT-0194 not done |
+| M029 | Events (EVE): optional binding records, trigger stock, the one-cue track | None known (all 250 shipped files parse; none has a one-cue track per T327). | S | done except OT-0189 (T113 stays) |
+| M030 | Host side: kit worlds, loader tables, manager reset order at the area commit, the launch-screen quad | None in play; the kit objects' jingle (`SND_Seq_ActivateUpgradeWeapon`) was not seen to evaluate headless. | L | partly: commit order and loader table built; kit worlds censused, launch quad left |
+| M031 | FIRe: number parsing, bounds, the HUD draw target, a font flag, the store count, the timeline queue | None observed: the nine movies compare identical in drawn pixels (OT-0245 measurement). | S | four stale rows closed; the timeline queue traced, not built |
+| M032 | The engine runs every level object (the world chain behind the 47 inert classes) | Visible only where a script shows or moves an object the engine does not run; none found in the shipped data ... | L | closed by census (2026-11-24) |
+| M033 | Area streaming prefetch | Load times (the first visit to an area), nothing else. | L | done (485de4964) |
+| M034 | The broadphase k-d tree, the proxies' serial order, the DYN's sweep-and-prune pairs (done 2026-11-30, T375 (3) left) | Order only: which candidate is met first; no known visible output. | L | done except T375 (3) (73294f284, 09fbe8af9, 932c873dd) |
+| M035 | Small traces: point-triangle distance, the .oli loader, variant ids, engine-side reflection | None known. | S | partly (882ebe5ba: OT-0014 done; OT-0213, OT-0214 closed) |
+| M036 | The C4 charge's ghost is never destroyed when the state's worlds are dropped | A leak: 4 KB of heap and 0.14 to 0.38 MiB of GPU memory per Supermarket load. | S | done (1639b3b59) |
+| M037 | The shelters' rugs, the flare's colour curves, the weather lists and the effect-runtime umbrella | Visible only in a shelter sleep (the rug) and in rare effects; the rest unknown. | S | partly (38949641b); OT-0139, OT-0135 need retail |
+| M038 | The exe's command-line options and the first frame's settings | Only for someone launching with those options. | S | done (2026-11-24) |
 
 ### M001. Make the exe's draw order for equal-distance items the default
 
@@ -246,7 +246,7 @@ Ordered by what a player can notice first, then by size. For every item the exe,
 - **Status (2026-11-24): not started.** It rebuilds the G-buffer's encoding (a depth and stencil pass over the same list, then the colour pass with LESSEQUAL and no depth writes) and belongs with a full baseline round of its own.
 - **Status (2026-11-29): done** (commit `1ac76d484`, the cases it moved are in the report). The prepass the item named (`0x4CA930`) is the forward mode's (`0x47FA10`, `+0x3E0` = 1); the deferred frame's is the "Z Color buffer" pass (`0x4CA3C0`, begin `0x4CA4B0`: colour write mask 0, depth states of variant 0 modes 4 / 5), then the G-buffer pass proper with LESSEQUAL and no depth writes (variant 2): each G-buffer pipeline now has a colour-less twin and the list is drawn twice (`Renderer.mm`, `drawGBufferList`). OT-0085, T43 (5).
 
-- **Status (2026-11-30, renderer round): nothing left to build.** Re-read: the Z pass (`0x4CA3C0`) and the LESSEQUAL G-buffer pass are in; the forward mode's `0x4CA930` is not the shipped mode's (`+0x3E0` is 0). The depth-stencil table's two indices: `0x4AC8F0(a, b)` is entry `b + a * 20` of the table at `+0x14FC`, `0x4ABA00` fills `b` as the record (0 to 19: stencil) and `a` as the depth variant (0 to 5); [formats/render_order.md](formats/render_order.md)'s "variant" is the record and its "mode" the depth variant (the Z pass's `+0x163C` / `+0x168C` are record 0 under depth variants 4 and 5).
+- **Status (2026-11-30, renderer round): nothing left to build.** Re-read: the Z pass (`0x4CA3C0`) and the LESSEQUAL G-buffer pass are in; the forward mode's `0x4CA930` is not the shipped mode's (`+0x3E0` is 0). The depth-stencil table's two indices: `0x4AC8F0(a, b)` is entry `b + a * 20` of the table at `+0x14FC`, `0x4ABA00` fills `b` as the record (0 to 19: stencil) and `a` as the depth variant (0 to 5); [formats/render_order.md](../formats/render_order.md)'s "variant" is the record and its "mode" the depth variant (the Z pass's `+0x163C` / `+0x168C` are record 0 under depth variants 4 and 5).
 
 ### M019. Views and the minimap's picture-in-picture
 

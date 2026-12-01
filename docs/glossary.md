@@ -42,7 +42,7 @@ The words a newcomer trips on, in alphabetical order. For where the folders are,
 
 **Enhancements.** The branch planned to carry changes that differ from the original, once the faithful game is complete ([after-finishing/enhancements.md](after-finishing/enhancements.md)). Nothing for it is built on the faithful line.
 
-**Facelift.** The 2026-11 clean-up of the whole code base: names, folders, merged files, readability, docs, with the compiled code unchanged ([after-finishing/cleanup-plan.md](after-finishing/cleanup-plan.md)). It ran in waves (0 to 7); wave 7 is the docs.
+**Facelift.** The 2026-11 clean-up of the whole code base: names, folders, merged files, readability, docs, with the compiled code unchanged ([after-finishing/cleanup-plan.md](after-finishing/cleanup-plan.md)). It ran in waves (0 to 8): wave 7 is the docs, wave 8 the logging, asserts and option parity (done 2026-11-30).
 
 **Fingerprint (object-code fingerprint).** `tools/cleanup_fingerprint.py`: a hash per function of the compiled code with names masked. It says `identical` after a pure rename or move, so the facelift proves it changed no behaviour. See [after-finishing/facelift-tools.md](after-finishing/facelift-tools.md).
 
@@ -98,11 +98,17 @@ The words a newcomer trips on, in alphabetical order. For where the folders are,
 
 **Reflection (`.reflx`, `.rflxi`).** The files that give a class's fields (name, offset, type) and their values. The gamecode's tuning values are reflected fields, not constants: `Rabbids/Reflection` reads them (`Tuning`); the engine's `LyN/Reflection` is the class registrator. See [formats/reflection.md](formats/reflection.md).
 
+**Render thread.** The exe's `K3D_Render` thread: it draws the frame the main thread prepared before while the next one is computed, behind a mutex, two events and two swapped buffers. The host has the same seam (`Host/Render/RenderThread.*`, `FrameSubmission.h`); the window draws on it by default and `ZD_RENDER_THREAD=0` is the exe's own synchronous order that every headless run and regress case takes ([after-finishing/render-thread.md](after-finishing/render-thread.md)).
+
 **Regress (`tools/regress.sh`).** The regression runner: renders the standard views, runs the headless checks and compares them with baselines. Run what a change can affect ([roadmap.md](roadmap.md), How to work).
 
 **Retail check.** A check only the retail PC game can settle (a look, a sound, a timing). Listed in [retail-checklist.md](retail-checklist.md).
 
+**Shader manifest.** `shaders/shaders.manifest`, written by the build beside the Metal libraries (the tools' versions and a hash of each library, its HLSL source and each entry point). The start-up check in `Host/Render/ShaderManifest.*` compares the libraries with it and logs `Initializing shaders...`, as the exe's own shader start does ([engine.md](engine.md), Shaders; deviations T380). The shaders are HLSL (`engine/shaders`), built at build time ([after-finishing/shader-rewrite.md](after-finishing/shader-rewrite.md)).
+
 **SLib.** Ubisoft's sound library, as in Just Dance 4: waves, sets, the mixer, streaming, the system. Code: `LyN/Sound/SLib`. The engine replaces XAudio2 with its own mixer and a CoreAudio output ([formats/sound.md](formats/sound.md)).
+
+**SnP (sweep and prune).** LyN's broadphase of the collision objects and the characters (`LyN/SweepAndPrune`): a reference for each COB and DYN, three sorted lists of their boxes' endpoints and the pairs between them; the DYN's candidates are its reference's pairs ([formats/sweep_and_prune.md](formats/sweep_and_prune.md)). Not the same as the physics library's own broadphase, a k-d tree in `LyN/MotionLibrary/Collision`.
 
 **SNF.** Sound fields (`.snf`): the bind shapes that give each room its ambience bed and scene mix. `LyN/Sound/Snf`.
 
@@ -112,7 +118,7 @@ The words a newcomer trips on, in alphabetical order. For where the folders are,
 
 **Tuning.** `Rabbids::Tuning`: how the gamecode reads a reflected field (`readFloat`, `readInt`, `readUint`, `readBool`, `readVec3`, `readKey`); it logs a field it cannot find.
 
-**Wave.** One step of the facelift's plan. Wave 4 was the gamecode, wave 5 the engine, wave 6 the host, wave 7 the docs. Later waves (logging parity, shader layout) are plans only ([after-finishing/cleanup-plan.md](after-finishing/cleanup-plan.md) section 8).
+**Wave.** One step of the facelift's plan. Wave 4 was the gamecode, wave 5 the engine, wave 6 the host, wave 7 the docs, wave 8 the logging layer, the asserts and the fatal box, the exe's option parser and the shader manifest ([after-finishing/wave8-logging-parity.md](after-finishing/wave8-logging-parity.md)); all are done. The plan is [after-finishing/cleanup-plan.md](after-finishing/cleanup-plan.md) section 8, what each wave did is listed in its section 12.
 
 **World / world group (`.wor`, `.wog`).** A world is a set of objects and render settings; a world group (`.wog`) is the set a level state loads. A "level state" is a named group of worlds (`--list-wogs`). See [levels.md](levels.md), [formats/world.md](formats/world.md).
 

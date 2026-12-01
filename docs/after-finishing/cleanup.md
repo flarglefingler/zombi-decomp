@@ -61,6 +61,10 @@
 
 ## 3. The docs
 
+### Status (2026-11-30)
+
+The first docs pass is done before the `pc-base` freeze, with the numbers in [docs-cleanup.md](docs-cleanup.md): an index of every doc ([../README.md](../README.md)), the audit, the stale status lines and the closed rows fixed with their evidence, the six start-here docs checked against the tree, and the one doc over 1,500 lines split ([cleanup-plan.md](cleanup-plan.md): its wave status moved to four files under `cleanup-plan/`). What the target below asks for beyond that (`player.md` and `engine.md` as folders, `deviations.md` and `known-bugs.md` split by system, specs without their work logs, an overview at the top of every doc) is not done and stays after the milestone: no doc is over 1,500 lines any more, and each of those moves risks the numbering and the links the code's comments cite.
+
 ### The target
 
 - **Big docs are split by topic into a folder with an index page.** The game flow already works this way: `gameplay/flow.md` plus `gameplay/flow/`.
