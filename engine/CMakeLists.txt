@@ -744,3 +744,7 @@ include(shaders/Shaders.cmake)
 # message when zstd, libFLAC or libvorbis are not installed. It also builds on its own
 # (src/Host/Tools/Pack/CMakeLists.txt).
 include(src/Host/Tools/Pack/Pack.cmake)
+
+# zd_net_test, the co-op transport's test tool and its library Host/Network (ENet fetched at a pinned release); it also builds on its own
+# (src/Host/Tools/Net/CMakeLists.txt).
+include(src/Host/Tools/Net/Net.cmake)

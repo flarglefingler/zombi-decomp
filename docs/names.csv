@@ -1,7 +1,10 @@
 kind,scope,old_name,new_name,old_file,new_file,original_name,source,evidence,reason,status
 namespace,,,SweepAndPrune,,,,invented,nested in LyN:: (LyN::SweepAndPrune); folder LyN/SweepAndPrune,"added: M034 (the DYN's sweep-and-prune pairs, docs/formats/sweep_and_prune.md)",applied
+namespace,,,coop,engine/src/Abi/Coop.h,,,invented,the gamecode's boundary to a co-op session; lowercase like the exe's own Abi namespaces,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
 namespace,,,Thread,engine/src/Gear/Thread/Thread.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
 namespace,,,Console,engine/src/Host/Console/Console.h,,,invented,nested in Host:: (Host::Console); folder Host/Console,"added: ZD_CONSOLE, the developer console (docs/after-finishing/dev-console.md, 2026-11-30)",applied
+namespace,,,Network,engine/src/Host/Network/Transport.h,,,invented,nested in Host:: (Host::Network); folder Host/Network,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+namespace,,,Net,engine/src/Host/Tools/Net/NetChecks.h,,,invented,nested in Host::Tools:: (Host::Tools::Net); folder Host/Tools/Net,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
 namespace,,,RenderDefaults,engine/src/LyN/World/World.h,,,invented,,"added: wave 5.6a readability rewrite: a literal, a step or a type gets a name",applied
 namespace,,,ArrayHeader,engine/src/Rabbids/Save/SaveManager/SaveRecordNodes.h,,,invented,,"added: wave 4 readability rewrite (4.7b): a literal, a step or a type gets a name",applied
 namespace,,,NodeFlag,engine/src/Rabbids/Save/SaveManager/SaveRecordNodes.h,,,invented,,"added: wave 4 readability rewrite (4.7b): a literal, a step or a type gets a name",applied
@@ -242,6 +245,39 @@ type,Host::DataPack,,HoldBack,engine/src/Host/DataPack/TexturePolicy.h,,,invente
 type,Host::DataPack,,VerifyOptions,engine/src/Host/DataPack/Verifier.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
 type,Host::DataPack,,VerifyResult,engine/src/Host/DataPack/Verifier.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
 type,Host::DataPack,,WaveLayout,engine/src/Host/DataPack/WaveLayout.h,,,invented,,added: data optimiser phase 2 (docs/after-finishing/data-optimiser.md),applied
+type,Host::Network,,Transport,engine/src/Host/Network/Transport.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+type,Host::Network,,Channel,engine/src/Host/Network/Transport.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+type,Host::Network,,Address,engine/src/Host/Network/Transport.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+type,Host::Network,,PeerStatistics,engine/src/Host/Network/Transport.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+type,Host::Network,,Event,engine/src/Host/Network/Transport.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+type,Host::Network,,EventType,engine/src/Host/Network/Transport.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+type,Host::Network,,PeerId,engine/src/Host/Network/Transport.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+type,Host::Network,,EnetTransport,engine/src/Host/Network/Transport.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+type,Host::Network,,LoopbackNetwork,engine/src/Host/Network/Transport.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+type,Host::Network,,LoopbackTransport,engine/src/Host/Network/Transport.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+type,Host::Network,,SimulatedLink,engine/src/Host/Network/Transport.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+type,Host::Network,,SimulatedLinkConfig,engine/src/Host/Network/Transport.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+type,Host::Network,,SimulatedLinkCounters,engine/src/Host/Network/Transport.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+type,Host::Network,,Session,engine/src/Host/Network/Transport.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+type,Host::Network,,SessionIdentity,engine/src/Host/Network/Transport.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+type,Host::Network,,SessionState,engine/src/Host/Network/Transport.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+type,Host::Network,,SessionEvent,engine/src/Host/Network/Transport.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+type,Host::Network,,SessionEventType,engine/src/Host/Network/Transport.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+type,Host::Network,,PlayerInfo,engine/src/Host/Network/Transport.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+type,Host::Network,,ReasonCode,engine/src/Host/Network/Transport.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+type,Host::Network,,Fingerprint,engine/src/Host/Network/Transport.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+type,Host::Network,,MessageType,engine/src/Host/Network/Transport.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+type,Host::Network,,MessageWriter,engine/src/Host/Network/Transport.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+type,Host::Network,,MessageReader,engine/src/Host/Network/Transport.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+type,Host::Network,,Discovery,engine/src/Host/Network/Transport.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+type,Host::Network,,ServiceInfo,engine/src/Host/Network/Transport.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+type,Host::Network,,DiscoveryEvent,engine/src/Host/Network/Transport.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+type,Host::Network,,DiscoveryEventType,engine/src/Host/Network/Transport.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+type,Host::Network,,FakeDiscovery,engine/src/Host/Network/Transport.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+type,Host::Network,,FakeDiscoveryBoard,engine/src/Host/Network/Transport.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+type,Host::Network,,BonjourDiscovery,engine/src/Host/Network/Transport.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+type,Host::Network,,BonjourState,engine/src/Host/Network/Transport.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+type,Host::Network,,BonjourLookup,engine/src/Host/Network/Transport.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
 type,Host::Render,,FireRecording,engine/src/Host/Render/FireRecording.h,,,invented,class,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): a FIRe player's draw as the calls it made on the render device, replayed by the draw",applied
 type,Host::Render,,FrameSubmission,engine/src/Host/Render/FrameSubmission.h,,,invented,struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
 type,Host::Render,,TrailRender,engine/src/Host/Render/FrameSubmission.h,,,invented,struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
@@ -321,6 +357,11 @@ type,Host::Tools::HeadlessOptions,,ZPlace,engine/src/Host/Tools/Play/HeadlessOpt
 type,Host::Tools::HeadlessOptions,,ZRoam,engine/src/Host/Tools/Play/HeadlessOptions.h,,,invented,,"added: wave 6b: headlessMain's option variables are the members of HeadlessOptions, its argument loop is HeadlessOptions::parse, the rest of the old function is HeadlessRun::main",applied
 type,Host::Tools::HeadlessRun,,CommodeSeen,engine/src/Host/Tools/Play/HeadlessRun.h,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied
 type,Host::Tools::HeadlessRun,,MusicSeen,engine/src/Host/Tools/Play/HeadlessRun.h,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied
+type,Host::Tools::Net,,Checker,engine/src/Host/Tools/Net/NetChecks.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+type,Host::Tools::Net,,Member,engine/src/Host/Tools/Net/NetChecks.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+type,Host::Tools::Net,,Random,engine/src/Host/Tools/Net/NetChecks.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+type,Host::Tools::Net,,SessionRig,engine/src/Host/Tools/Net/NetChecks.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+type,Host::Tools::Net,,ScenarioOptions,engine/src/Host/Tools/Net/NetChecks.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
 type,Host::Tools::PlayerSession,,FrameHooks,engine/src/Host/Tools/Play/PlayerSession.h,,,invented,struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): the hand-over and wait of the exe's frame with the render thread on (0x63BC00, 0x480BE0)",applied
 type,LyN::AiNative,,UniverseInvalid,engine/src/LyN/AiNative/UniverseConfig.h,,,invented,,"added: wave 8a, mirrors the exe's function (the address is in the file's comment)",applied
 type,LyN::AiNative,Localizer,,engine/src/LyN/FIRe/localizer.h,,,invented,renamed or folded by the rewrite,"removed: wave 5.4a merge: parts folded into one file, a header's scope read from its own namespace, one helper renamed",applied
@@ -485,6 +526,11 @@ type,ai,,FunctionIndex,engine/src/Abi/AiFunctionTable.h,,,invented,,"added: wave
 type,ai,InterfaceRegistry,InterfaceRegistryImplementation,engine/src/lyn/ai/interface_registry.h,,,invented,,D1 collision: the abi's zd_InterfaceRegistry becomes InterfaceRegistry: the engine's implementation of it takes the descriptive name (as PathImplementation),applied
 type,anim,TrackList,AnimationTrackList,engine/src/lyn/edgeanim/track_list.h,,,invented,".trl files; JD4 has edgeanim* files, no name for the track list",target-structure.md 6: the .trl track list of an Edge animation; target-structure.md 6: .trl is an animation track list (Edge),applied
 type,big,zd_NmobModifier,NmobModifier,engine/src/lyn/nav/nmob/modifier.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,coop,,Channel,engine/src/Abi/Coop.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+type,coop,,Peer,engine/src/Abi/Coop.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+type,coop,,Message,engine/src/Abi/Coop.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+type,coop,,Session,engine/src/Abi/Coop.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+type,coop,,NoSession,engine/src/Abi/Coop.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
 type,eve,zd_EventCueScale,EventCueScale,engine/src/lyn/eve/transport.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,k3d,zd_MatAnimCommands,MatAnimCommands,engine/src/lyn/k3d/material_anim/material_anim_commands.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,k3d,zd_SpritePackManager,SpritePackManager,engine/src/lyn/k3d/gpu_sprite/sprite_pack_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
@@ -4921,6 +4967,21 @@ constant,Host::DebugFeatures,,kShadowAlphaDivisor,engine/src/Host/DebugFeatures/
 constant,Host::DebugFeatures,,kShadowFontDivisor,engine/src/Host/DebugFeatures/DebugFeatures.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::DebugFeatures,,kSmallestFont,engine/src/Host/DebugFeatures/DebugFeatures.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::DebugFeatures,,kValueSpaceOfWidth,engine/src/Host/DebugFeatures/DebugFeatures.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Network,,kDiscoveryServiceType,engine/src/Host/Network/Discovery.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+constant,Host::Network,,kMaxDiscoveryTextBytes,engine/src/Host/Network/Discovery.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+constant,Host::Network,,kMessageHeaderSize,engine/src/Host/Network/Message.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+constant,Host::Network,,kMaxMessagePayload,engine/src/Host/Network/Message.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+constant,Host::Network,,kMaxStringLength,engine/src/Host/Network/Message.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+constant,Host::Network,,kMaxPlayers,engine/src/Host/Network/Session.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+constant,Host::Network,,kHostPlayerId,engine/src/Host/Network/Session.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+constant,Host::Network,,kNoPlayer,engine/src/Host/Network/Session.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+constant,Host::Network,,kProtocolVersion,engine/src/Host/Network/Session.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+constant,Host::Network,,kFingerprintSize,engine/src/Host/Network/Session.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+constant,Host::Network,,kMaxPlayerNameLength,engine/src/Host/Network/Session.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+constant,Host::Network,,kHandshakeTimeoutMilliseconds,engine/src/Host/Network/Session.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+constant,Host::Network,,kJoinTimeoutMilliseconds,engine/src/Host/Network/Session.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+constant,Host::Network,,kInvalidPeer,engine/src/Host/Network/Transport.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+constant,Host::Network,,kChannelCount,engine/src/Host/Network/Transport.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
 constant,Host::Overlay,,kAsciiLimit,engine/src/Host/Overlay/MacOS/TextRenderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Overlay,,kAtlasBitsPerComponent,engine/src/Host/Overlay/MacOS/TextRenderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Overlay,,kAtlasColumns,engine/src/Host/Overlay/MacOS/TextRenderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
@@ -17343,6 +17404,9 @@ constant,ai,,kCueStockDuration,engine/src/Rabbids/Triggers/Trigger.cpp,,,invente
 constant,ai,,kMinSerializedStock,engine/src/Rabbids/Triggers/Trigger.cpp,,,invented,,"added: wave 4 readability rewrite (4.6a): a literal, a step or a type gets a name",applied
 constant,ai,,kResultUnbound,engine/src/Rabbids/Triggers/Trigger.cpp,,,invented,,"added: wave 4 readability rewrite (4.6a): a literal, a step or a type gets a name",applied
 constant,ai,,kTriggerStructSize,engine/src/Rabbids/Triggers/Trigger.cpp,,,invented,,"added: wave 4 readability rewrite (4.6a): a literal, a step or a type gets a name",applied
+constant,coop,,kMaxPlayers,engine/src/Abi/Coop.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+constant,coop,,kHostPlayerId,engine/src/Abi/Coop.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+constant,coop,,kNoPlayer,engine/src/Abi/Coop.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
 constant,rabbids_save,,kEnumKeyColor,engine/src/Rabbids/Save/Records/Records.cpp,,,invented,,"added: wave 4 readability rewrite (4.7b): a literal, a step or a type gets a name",applied
 constant,rabbids_save,,kEnumKeyFamily,engine/src/Rabbids/Save/Records/Records.cpp,,,invented,,"added: wave 4 readability rewrite (4.7b): a literal, a step or a type gets a name",applied
 constant,rabbids_save,,kEnumKeyHeadId,engine/src/Rabbids/Save/Records/Records.cpp,,,invented,,"added: wave 4 readability rewrite (4.7b): a literal, a step or a type gets a name",applied
@@ -18426,6 +18490,9 @@ folder,engine/src/Rabbids/Puppet,outfits,Outfits,,engine/src/Rabbids/Puppet/Outf
 folder,engine/src/LyN/Sound/SLib,resources,Resources,,engine/src/LyN/Sound/SLib/Resources,,invented,"SLib's resource files: sets, multi-players, scene mixes, waves, chains",map review 2026-11-16: 32 files in one folder get three sub-folders,applied
 folder,engine/src/LyN/Sound/SLib,system,System,,engine/src/LyN/Sound/SLib/System,,invented,"SLib's System class and the parts that carry its state (probes, microphones, propagation)",map review 2026-11-16: 32 files in one folder get three sub-folders,applied
 folder,engine/src/Host,Console,Console,engine/src/Host/Console,engine/src/Host/Console,,invented,ZD_CONSOLE: the developer console,"added: ZD_CONSOLE, the developer console (docs/after-finishing/dev-console.md, 2026-11-30)",applied
+folder,engine/src/Host,Network,Network,engine/src/Host/Network,engine/src/Host/Network,,invented,co-op transport,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+folder,engine/src/Host/Network,MacOS,MacOS,engine/src/Host/Network/MacOS,engine/src/Host/Network/MacOS,,invented,co-op transport,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+folder,engine/src/Host/Tools,Net,Net,engine/src/Host/Tools/Net,engine/src/Host/Tools/Net,,invented,co-op transport,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
 folder,engine/src,abi,Abi,engine/src/abi,engine/src/Abi,,invented,the boundary between the exe's engine and the gamecode (the exe's own folder is AInative),target-structure.md 2: PascalCase top folders,applied
 folder,engine/src,gear,Gear,engine/src/gear,engine/src/Gear,,lyn-jd4,LyN's base library: Extern/Gear in the exe's source paths,target-structure.md 2: PascalCase top folders,applied
 folder,engine/src,host,Host,engine/src/host,engine/src/Host,,invented,"what stands in for the exe's Windows and Direct3D layer, and our programs",target-structure.md 2: PascalCase top folders,applied
@@ -18490,6 +18557,7 @@ folder,engine/src/rabbids,sondra,Sondra,engine/src/rabbids/sondra,engine/src/Rab
 folder,engine/src/rabbids,sound,Sound,engine/src/rabbids/sound,engine/src/Rabbids/Audio/Sound,,invented,target-structure.md 5: the 18 families,target-structure.md 5: the gamecode regrouped by what a reader looks for,applied
 folder,engine/src/rabbids,vfx,Effects,engine/src/rabbids/vfx,engine/src/Rabbids/Effects,,invented,target-structure.md 5: the 18 families,target-structure.md 5: the gamecode regrouped by what a reader looks for,applied
 folder,engine/src/rabbids,weapons,Weapons,engine/src/rabbids/weapons,engine/src/Rabbids/Weapons,,invented,target-structure.md 5: the 18 families,target-structure.md 5: the gamecode regrouped by what a reader looks for,applied
+file,engine/src/Abi,Coop.h,Coop.h,engine/src/Abi/Coop.h,engine/src/Abi/Coop.h,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
 file,engine/src/Host/Console,CommandLine.cpp,CommandLine.cpp,engine/src/Host/Console/CommandLine.cpp,engine/src/Host/Console/CommandLine.cpp,,invented,,"added: ZD_CONSOLE, the developer console (docs/after-finishing/dev-console.md, 2026-11-30)",applied
 file,engine/src/Host/Console,CommandLine.h,CommandLine.h,engine/src/Host/Console/CommandLine.h,engine/src/Host/Console/CommandLine.h,,invented,,"added: ZD_CONSOLE, the developer console (docs/after-finishing/dev-console.md, 2026-11-30)",applied
 file,engine/src/Host/Console,Commands.cpp,Commands.cpp,engine/src/Host/Console/Commands.cpp,engine/src/Host/Console/Commands.cpp,,invented,,"added: ZD_CONSOLE, the developer console (docs/after-finishing/dev-console.md, 2026-11-30)",applied
@@ -18504,6 +18572,30 @@ file,engine/src/Host/Console,InputLine.h,InputLine.h,engine/src/Host/Console/Inp
 file,engine/src/Host/Console,KeyText.cpp,KeyText.cpp,engine/src/Host/Console/KeyText.cpp,engine/src/Host/Console/KeyText.cpp,,invented,,"added: ZD_CONSOLE, the developer console (docs/after-finishing/dev-console.md, 2026-11-30)",applied
 file,engine/src/Host/Console,KeyText.h,KeyText.h,engine/src/Host/Console/KeyText.h,engine/src/Host/Console/KeyText.h,,invented,,"added: ZD_CONSOLE, the developer console (docs/after-finishing/dev-console.md, 2026-11-30)",applied
 file,engine/src/Host/Console,PlayerCommands.cpp,PlayerCommands.cpp,engine/src/Host/Console/PlayerCommands.cpp,engine/src/Host/Console/PlayerCommands.cpp,,invented,,"added: ZD_CONSOLE, the developer console (docs/after-finishing/dev-console.md, 2026-11-30)",applied
+file,engine/src/Host/Network,Discovery.h,Discovery.h,engine/src/Host/Network/Discovery.h,engine/src/Host/Network/Discovery.h,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+file,engine/src/Host/Network,EnetTransport.cpp,EnetTransport.cpp,engine/src/Host/Network/EnetTransport.cpp,engine/src/Host/Network/EnetTransport.cpp,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+file,engine/src/Host/Network,EnetTransport.h,EnetTransport.h,engine/src/Host/Network/EnetTransport.h,engine/src/Host/Network/EnetTransport.h,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+file,engine/src/Host/Network,FakeDiscovery.cpp,FakeDiscovery.cpp,engine/src/Host/Network/FakeDiscovery.cpp,engine/src/Host/Network/FakeDiscovery.cpp,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+file,engine/src/Host/Network,FakeDiscovery.h,FakeDiscovery.h,engine/src/Host/Network/FakeDiscovery.h,engine/src/Host/Network/FakeDiscovery.h,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+file,engine/src/Host/Network,LoopbackTransport.cpp,LoopbackTransport.cpp,engine/src/Host/Network/LoopbackTransport.cpp,engine/src/Host/Network/LoopbackTransport.cpp,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+file,engine/src/Host/Network,LoopbackTransport.h,LoopbackTransport.h,engine/src/Host/Network/LoopbackTransport.h,engine/src/Host/Network/LoopbackTransport.h,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+file,engine/src/Host/Network/MacOS,BonjourDiscovery.cpp,BonjourDiscovery.cpp,engine/src/Host/Network/MacOS/BonjourDiscovery.cpp,engine/src/Host/Network/MacOS/BonjourDiscovery.cpp,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+file,engine/src/Host/Network/MacOS,BonjourDiscovery.h,BonjourDiscovery.h,engine/src/Host/Network/MacOS/BonjourDiscovery.h,engine/src/Host/Network/MacOS/BonjourDiscovery.h,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+file,engine/src/Host/Network,Message.cpp,Message.cpp,engine/src/Host/Network/Message.cpp,engine/src/Host/Network/Message.cpp,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+file,engine/src/Host/Network,Message.h,Message.h,engine/src/Host/Network/Message.h,engine/src/Host/Network/Message.h,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+file,engine/src/Host/Network,Session.cpp,Session.cpp,engine/src/Host/Network/Session.cpp,engine/src/Host/Network/Session.cpp,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+file,engine/src/Host/Network,Session.h,Session.h,engine/src/Host/Network/Session.h,engine/src/Host/Network/Session.h,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+file,engine/src/Host/Network,SessionHost.cpp,SessionHost.cpp,engine/src/Host/Network/SessionHost.cpp,engine/src/Host/Network/SessionHost.cpp,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+file,engine/src/Host/Network,SimulatedLink.cpp,SimulatedLink.cpp,engine/src/Host/Network/SimulatedLink.cpp,engine/src/Host/Network/SimulatedLink.cpp,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+file,engine/src/Host/Network,SimulatedLink.h,SimulatedLink.h,engine/src/Host/Network/SimulatedLink.h,engine/src/Host/Network/SimulatedLink.h,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+file,engine/src/Host/Network,Transport.h,Transport.h,engine/src/Host/Network/Transport.h,engine/src/Host/Network/Transport.h,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+file,engine/src/Host/Tools/Net,Net.cpp,Net.cpp,engine/src/Host/Tools/Net/Net.cpp,engine/src/Host/Tools/Net/Net.cpp,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+file,engine/src/Host/Tools/Net,NetCheckSupport.h,NetCheckSupport.h,engine/src/Host/Tools/Net/NetCheckSupport.h,engine/src/Host/Tools/Net/NetCheckSupport.h,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+file,engine/src/Host/Tools/Net,NetChecks.cpp,NetChecks.cpp,engine/src/Host/Tools/Net/NetChecks.cpp,engine/src/Host/Tools/Net/NetChecks.cpp,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+file,engine/src/Host/Tools/Net,NetChecks.h,NetChecks.h,engine/src/Host/Tools/Net/NetChecks.h,engine/src/Host/Tools/Net/NetChecks.h,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+file,engine/src/Host/Tools/Net,NetScenario.cpp,NetScenario.cpp,engine/src/Host/Tools/Net/NetScenario.cpp,engine/src/Host/Tools/Net/NetScenario.cpp,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+file,engine/src/Host/Tools/Net,NetScenario.h,NetScenario.h,engine/src/Host/Tools/Net/NetScenario.h,engine/src/Host/Tools/Net/NetScenario.h,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+file,engine/src/Host/Tools/Net,NetSessionChecks.cpp,NetSessionChecks.cpp,engine/src/Host/Tools/Net/NetSessionChecks.cpp,engine/src/Host/Tools/Net/NetSessionChecks.cpp,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
 file,engine/src/Rabbids/UserInterface/Menus,DeveloperRows.cpp,DeveloperRows.cpp,engine/src/Rabbids/UserInterface/Menus/DeveloperRows.cpp,engine/src/Rabbids/UserInterface/Menus/DeveloperRows.cpp,,invented,,"added: ZD_CONSOLE, the developer console (docs/after-finishing/dev-console.md, 2026-11-30)",applied
 file,engine/src/Rabbids/UserInterface/Menus,DeveloperRows.h,DeveloperRows.h,engine/src/Rabbids/UserInterface/Menus/DeveloperRows.h,engine/src/Rabbids/UserInterface/Menus/DeveloperRows.h,,invented,,"added: ZD_CONSOLE, the developer console (docs/after-finishing/dev-console.md, 2026-11-30)",applied
 file,engine/src/gamecode/rabbids/music,music_manager.cpp,MusicManager.cpp,engine/src/gamecode/rabbids/music/music_manager.cpp,engine/src/gamecode/rabbids/music/MusicManager.cpp,,invented,,D3: named after the class it holds [reviewed: wv0 dry run],applied
