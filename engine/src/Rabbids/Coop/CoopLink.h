@@ -52,6 +52,12 @@ public:
     // is one the host runs) is not used here: its owner's key and tag go to the host (reliable), which uses its own as the
     // guest's body. True when forwarded.
     static bool interactiveForward(InteractiveCallback& callback, Player* player);
+
+    // The scripts' execs (ai::Trigger::run): the host names each it ran (`execSend`, a trigger's coop id), a guest runs its own
+    // copy of that trigger as a replay: `replaying` is true for its length, so the gates a guest has (Door::open) let it through
+    static void execSend(u64 id);
+    static bool replaying();
+    static void replayingSet(bool on);
 };
 
 }  // namespace Rabbids

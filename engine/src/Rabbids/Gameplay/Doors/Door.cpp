@@ -832,7 +832,8 @@ void Door::use() {
 
 void Door::open(Player* opener, bool force, bool sound, i32 direction) {
     // 0x10156000
-    if (CoopLink::guest()) return;  // ours: a guest's doors move as the host's do (CoopWorld), they are not opened here
+    if (CoopLink::guest() && !CoopLink::replaying())
+        return;  // ours: a guest's doors move as the host's do (CoopWorld); a script's replay opens it
     if (specialGameState()) return;
     if (!force && locked()) return;
 

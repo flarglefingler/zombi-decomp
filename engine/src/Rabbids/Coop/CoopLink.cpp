@@ -19,6 +19,7 @@
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Puppet/Puppet.h"
+#include "Rabbids/Triggers/Trigger.h"
 #include "Rabbids/Weapons/DamageInfo.h"
 
 // CoopLink: see CoopLink.h. The wire format is two packet kinds on the State channel, little-endian by the machine
@@ -31,6 +32,7 @@ constexpr u8 kPacketPlayerPose = 1;
 constexpr u8 kPacketZombieStates = 2;
 constexpr i64 kAiModifierClass = 0x45;  // the AI modifier's class
 constexpr i32 kMaxAiModifiers = 8;
+constexpr u8 kPacketExec = 5;  // a script exec the host ran: on the events channel, to the guests
 constexpr u8 kPacketUse = 4;  // a guest's use of an owner's callback: on the events channel, to the host
 constexpr u8 kPacketZombieHit = 3;  // a guest's hit on a zombie: on the events channel, to the host
 
@@ -71,6 +73,7 @@ struct ZombieRef {
 coop::NoSession g_noSession;
 coop::Session* g_session = &g_noSession;
 
+bool g_replaying = false;
 f32 g_sendClock = 0;
 u32 g_sequence = 0;
 
@@ -265,6 +268,19 @@ void playerPoseReceive(u8 from, Reader& reader) {
         Gear::Channel::Coop, "coop host pose from=%u seq=%u sent=%u at=%u x=%.3f y=%.3f z=%.3f body=%.3f,%.3f,%.3f\n",
         unsigned(from), sequence, sentMilliseconds, unsigned(g_session->timeMilliseconds()), double(pose.position[0]),
         double(pose.position[1]), double(pose.position[2]), double(body.x), double(body.y), double(body.z));
+}
+
+// ---- the host's execs on the guests ----
+
+void execReceive(Reader& reader) {
+    u64 id = 0;
+    reader.read(&id, sizeof id);
+    if (reader.bad) return;
+
+    const ai::Trigger* trigger = ai::Trigger::coopFind(id);
+    Gear::trace(Gear::Channel::Coop, "coop guest exec id=%016llX found=%d\n", static_cast<unsigned long long>(id),
+                trigger ? 1 : 0);
+    if (trigger) trigger->runReplayed();
 }
 
 // ---- a guest's use of an owner's callback ----
@@ -511,6 +527,7 @@ void CoopLink::update(f32 dt) {
         if (kind == kPacketZombieStates && !g_session->isHost()) zombieStatesReceive(reader);
         if (kind == kPacketZombieHit && g_session->isHost()) zombieHitReceive(message.from, reader);
         if (kind == kPacketUse && g_session->isHost()) useReceive(message.from, reader);
+        if (kind == kPacketExec && !g_session->isHost()) execReceive(reader);
     }
 
     if (g_session->isHost()) playersGoneRemove();
@@ -566,6 +583,20 @@ bool CoopLink::pafIntercept(ai::Model* instance, const DamageInfo& paf) {
 
     return false;
 }
+
+void CoopLink::execSend(u64 id) {
+    if (!host()) return;
+
+    Writer packet;
+    packet.u8v(kPacketExec);
+    packet.raw(&id, sizeof id);
+    g_session->sendToAll(coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+    Gear::trace(Gear::Channel::Coop, "coop host exec id=%016llX\n", static_cast<unsigned long long>(id));
+}
+
+bool CoopLink::replaying() { return g_replaying; }
+
+void CoopLink::replayingSet(bool on) { g_replaying = on; }
 
 bool CoopLink::interactiveForward(InteractiveCallback& callback, Player*) {
     if (!guest() || callback.coopTag() == InteractiveCallback::kNoCoopTag || !callback.object) return false;

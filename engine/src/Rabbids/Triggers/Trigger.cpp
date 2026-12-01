@@ -4,7 +4,9 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <unordered_map>
 
+#include "Rabbids/Coop/CoopLink.h"
 #include "Rabbids/Library/Library.h"
 #include "Gear/Logging/Log.h"
 #include "Gear/Logging/Trace.h"
@@ -55,12 +57,107 @@ Trigger::Trigger(const reflx::View& values) {
     paramId_ = values.u32Field("m_paramId").value_or(0);
     paramsSize_ = values.bufferSize("m_fileBuffer");
     params_ = values.buffer("m_fileBuffer");
+
+    // Ours (co-op): a hash of the trigger's fields and its parameters' bytes (FNV-1a)
+    u64 hash = 14695981039346656037ull;
+    auto mix = [&hash](u64 value) {
+        for (int i = 0; i < 8; i++) hash = (hash ^ ((value >> (8 * i)) & 0xFF)) * 1099511628211ull;
+    };
+    mix(operation_);
+    mix(objectKey_);
+    mix(classId_);
+    mix(paramId_);
+    for (size_t i = 0; i < paramsSize_; i++) mix(values.byteElement("m_fileBuffer", i).value_or(0));
+    contentHash_ = hash;
+}
+
+namespace {
+// The bound triggers by their coop id (the host's exec names one, a guest runs its own)
+std::unordered_map<u64, const Trigger*>& coopRegistry() {
+    static std::unordered_map<u64, const Trigger*> registry;
+
+    return registry;
+}
+
+// The scripts' execs the host runs alone: spawns and waves, the zombies' own doings, the movers' starts (their places
+// travel), the sequencers' starts (a guest's sequencers do not run), the area loads and the flow's
+constexpr const char* kHostOnlyExecs[] = {"Exec_ActivateTrap",
+                                          "Exec_ActivateZonePaf",
+                                          "Exec_ActivatorAddInterestingPointForZombie",
+                                          "Exec_AddLinearImpulse",
+                                          "Exec_AIDirector_MissionSet",
+                                          "Exec_Break",
+                                          "Exec_ChangeLinkType",
+                                          "Exec_ChangeZombiPerception",
+                                          "Exec_DoHeadShot",
+                                          "Exec_DuplicateObj",
+                                          "Exec_KillWave",
+                                          "Exec_OnOffWave",
+                                          "Exec_OnOffPersistant",
+                                          "Exec_RemoveAllPlayerZombies",
+                                          "Exec_RemoveSpawnedZombie",
+                                          "Exec_Screamer_ForceScream",
+                                          "Exec_SendPaf",
+                                          "Exec_WakeUpSleeper",
+                                          "Exec_ZombieInfoGet",
+                                          "Exec_Move",
+                                          "Exec_SeqStart",
+                                          "Exec_Load",
+                                          "Exec_ShortcutLoadingLocking",
+                                          "Exec_SaveAndGoToMainMenu",
+                                          "Exec_LaunchCredits",
+                                          "Exec_StartRebirthLoading",
+                                          "Exec_SetGameInPause",
+                                          "Exec_SetSpecificRebirthRule",
+                                          "Exec_CancelSpecificRebirthRule",
+                                          "Exec_RessourcesManager_Reroll",
+                                          "Exec_ComputeStartStop",
+                                          "Exec_NavLinkEnable",
+                                          "Exec_AllowFriendZombies",
+                                          "Exec_GetPlayerObject"};
+
+bool isExec(const char* name) { return name && std::strncmp(name, "Exec_", 5) == 0; }
+
+bool isHostOnly(const char* name) {
+    for (const char* hostOnly : kHostOnlyExecs)
+        if (std::strcmp(name, hostOnly) == 0) return true;
+
+    return false;
+}
+}  // namespace
+
+Trigger::~Trigger() {
+    if (!coopId_) return;
+
+    const auto found = coopRegistry().find(coopId_);
+    if (found != coopRegistry().end() && found->second == this) coopRegistry().erase(found);
+}
+
+const Trigger* Trigger::coopFind(u64 id) {
+    const auto found = coopRegistry().find(id);
+
+    return found == coopRegistry().end() ? nullptr : found->second;
+}
+
+i32 Trigger::runReplayed() const {
+    Rabbids::CoopLink::replayingSet(true);
+    const i32 result = run();
+    Rabbids::CoopLink::replayingSet(false);
+
+    return result;
 }
 
 void Trigger::bind(MDF* owner) {
     using namespace Rabbids;
     method_ = nullptr;
     modifier_ = nullptr;
+
+    // Ours: a re-bound trigger leaves the registry first
+    if (coopId_) {
+        const auto found = coopRegistry().find(coopId_);
+        if (found != coopRegistry().end() && found->second == this) coopRegistry().erase(found);
+        coopId_ = 0;
+    }
 
     // 0x6DBA50: m_obj 0 (DAT_00DAC7BC) names the AI being loaded (vt+0x34): its instance's class must
     // be m_classId; else the object's (DAT_00DB9258 vt+0x28: the world's object of that key) first AI
@@ -85,6 +182,14 @@ void Trigger::bind(MDF* owner) {
 
     // 0x102FE760: with the modifier, the class registrator's method (vt+0x48(class, m_operationId))
     if (modifier_) method_ = g_reflx_ClassRegistratorInterface->methodGet(classId_, operation_);
+
+    // Ours: its name for a co-op session: the content and the object whose instance it runs on
+    if (method_ && modifier_ && isExec(method_->name)) {
+        if (const ai::Model* instance = g_ai_EngineInterface->modelGet(modifier_); instance && instance->object) {
+            coopId_ = contentHash_ ^ (u64(instance->object->saveKeyGet()) * 0x9E3779B97F4A7C15ull);
+            if (coopId_) coopRegistry()[coopId_] = this;
+        }
+    }
     const bool traceUnbound = Gear::traceOn(Gear::Channel::TriggerUnbound);
     if (traceUnbound && !method_ && operation_)
         Gear::trace(Gear::Channel::TriggerUnbound,
@@ -93,6 +198,9 @@ void Trigger::bind(MDF* owner) {
 }
 
 i32 Trigger::run() const {
+    // Ours (co-op): on a guest the scripts' execs are the host's, replayed (runReplayed); not run from here
+    if (Rabbids::CoopLink::guest() && method_ && isExec(method_->name) && !Rabbids::CoopLink::replaying()) return 0;
+
     // 0x102FE8D0
     if (!method_) {
         // Tools: ZD_TRIGGER_TRACE_UNBOUND prints each unbound trigger once (its operation hash and object)
@@ -124,6 +232,10 @@ i32 Trigger::run() const {
     const reflx::MethodParams callParams{this, kTriggerStructSize, kTriggerClass, true};  // 0x102FE670
     const i32 result = method_->function(instance, &callParams);
     trace(result);
+
+    // Ours: the host names the exec it ran, for the guests (the host-only ones stay)
+    if (coopId_ && Rabbids::CoopLink::host() && !isHostOnly(method_->name)) Rabbids::CoopLink::execSend(coopId_);
+
     return result;
 }
 

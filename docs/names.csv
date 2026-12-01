@@ -2020,6 +2020,9 @@ method,Rabbids::BehaviourScanner,,updateReleased,engine/src/Rabbids/Behaviours/P
 method,Rabbids::BehaviourScanner,,updateWaitingForWeapon,engine/src/Rabbids/Behaviours/Player/PlayerInteraction.cpp,,,invented,,"added: wave 4 readability rewrite (4.1a-b): a literal, a step or a type gets a name",applied
 method,Rabbids::CoopLink,,pafIntercept,engine/src/Rabbids/Coop/CoopLink.h,,,invented,,"added: co-op step C5, the host's world (docs/after-finishing/coop.md 12.3, 2026-12-01)",applied
 method,Rabbids::CoopLink,,interactiveForward,engine/src/Rabbids/Coop/CoopLink.h,,,invented,,"added: co-op step C5, the world (docs/after-finishing/coop.md 12.4, 2026-12-01)",applied
+method,Rabbids::CoopLink,,execSend,engine/src/Rabbids/Coop/CoopLink.h,,,invented,,"added: co-op step C5, the scripts' execs (docs/after-finishing/coop.md 12.5, 2026-12-01)",applied
+method,Rabbids::CoopLink,,replaying,engine/src/Rabbids/Coop/CoopLink.h,,,invented,,"added: co-op step C5, the scripts' execs (docs/after-finishing/coop.md 12.5, 2026-12-01)",applied
+method,Rabbids::CoopLink,,replayingSet,engine/src/Rabbids/Coop/CoopLink.h,,,invented,,"added: co-op step C5, the scripts' execs (docs/after-finishing/coop.md 12.5, 2026-12-01)",applied
 method,Rabbids::Door,,barricadeRuleApply,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 method,Rabbids::Door,,gatesFind,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 method,Rabbids::Door,,interactionValuesForce,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
@@ -2125,6 +2128,9 @@ method,ai::Modifier,zd_ReinitInit,reinitInit,engine/src/lyn/ai/modifier.cpp,,,in
 method,ai::Modifier,zd_RenderChanged,renderChanged,engine/src/lyn/ai/modifier.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
 method,ai::Msvcr110,zd_Rand,rand,engine/src/lyn/ai/msvcr110.h,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
 method,ai::Objects,zd_ParticleSeed,particleSeed,engine/src/lyn/wor/objects.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+method,ai::Trigger,,coopFind,engine/src/Rabbids/Triggers/Trigger.h,,,invented,,"added: co-op step C5, the scripts' execs (docs/after-finishing/coop.md 12.5, 2026-12-01)",applied
+method,ai::Trigger,,runReplayed,engine/src/Rabbids/Triggers/Trigger.h,,,invented,,"added: co-op step C5, the scripts' execs (docs/after-finishing/coop.md 12.5, 2026-12-01)",applied
+method,ai::Trigger,,coopId,engine/src/Rabbids/Triggers/Trigger.h,,,invented,,"added: co-op step C5, the scripts' execs (docs/after-finishing/coop.md 12.5, 2026-12-01)",applied
 method,ai::TriggerStock,zd_Describe,describe,engine/src/rabbids/scripts/trigger.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
 method,bink::EventModifier,zd_ObjectReinit,objectReinit,engine/src/lyn/eve/event_modifier.h,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
 method,bootEnvironment::Implementation,zd_SequenceReady,sequenceReady,engine/src/lyn/boot_environment/implementation.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
@@ -3495,6 +3501,8 @@ member,Rabbids::Weapon_Entity,,shotPos_,engine/src/Rabbids/Weapons/Weapon_Entity
 member,Rabbids::Weapon_Entity,,crosshairTarget_,engine/src/Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h,,,invented,,"added: M004: the weapon's +0x604, the object under the crosshair",applied
 member,Rabbids::Weapon_Entity,m_SignalAnimation_HaveShootSignal,,engine/src/Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h,,,invented,renamed or folded by the rewrite,removed: the rewrite renamed or folded this file-local name (wave 4.4a),applied
 member,ai::AIFunctionTable,zd_unused_0_37,unused0To37,engine/src/abi/ai_function_table.h,,,invented,"plain-struct: generated padding: every zd_unused_<from>_<to> field (150) becomes unused<from>To<to>, written by tools/abi_table.py","D1: the zd_ prefix goes; the name is ours, not the game's",applied
+member,ai::Trigger,,contentHash_,engine/src/Rabbids/Triggers/Trigger.h,,,invented,,"added: co-op step C5, the scripts' execs (docs/after-finishing/coop.md 12.5, 2026-12-01)",applied
+member,ai::Trigger,,coopId_,engine/src/Rabbids/Triggers/Trigger.h,,,invented,,"added: co-op step C5, the scripts' execs (docs/after-finishing/coop.md 12.5, 2026-12-01)",applied
 member,cob::Instance,zd_followsObject,followsObject,engine/src/lyn/cob/cob.h,,,invented,plain-struct: state,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 member,cob::Instance,zd_modifier,modifier,engine/src/lyn/cob/cob.h,,,invented,plain-struct: state,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 member,obj::GameObject,zd_appliedByOwner,appliedByOwner,engine/src/lyn/obj/game_object.h,,,invented,plain-struct: tools state,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
@@ -12380,6 +12388,7 @@ constant,Rabbids,,kNoAction,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"ad
 constant,Rabbids,,kClockOffsetWindow,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op step C3, the spike (docs/after-finishing/coop.md 12, 2026-12-01)",applied
 constant,Rabbids,,kPacketZombieHit,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op step C5, the host's world (docs/after-finishing/coop.md 12.3, 2026-12-01)",applied
 constant,Rabbids,,kPacketUse,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op step C5, the world (docs/after-finishing/coop.md 12.4, 2026-12-01)",applied
+constant,Rabbids,,kPacketExec,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op step C5, the scripts' execs (docs/after-finishing/coop.md 12.5, 2026-12-01)",applied
 constant,Rabbids,,kAllRegions,engine/src/Rabbids/Effects/CharacterVFX.cpp,,,invented,,"added: wave 4 readability rewrite (4.4b): a literal, a step or a type gets a name",applied
 constant,Rabbids,,kCutBoneScale,engine/src/Rabbids/Effects/CharacterVFX.cpp,,,invented,,"added: wave 4 readability rewrite (4.4b): a literal, a step or a type gets a name",applied
 constant,Rabbids,,kCutProjectileDisplacement,engine/src/Rabbids/Effects/CharacterVFX.cpp,,,invented,,"added: wave 4 readability rewrite (4.4b): a literal, a step or a type gets a name",applied
@@ -17485,6 +17494,7 @@ constant,ai,,kCueStockDuration,engine/src/Rabbids/Triggers/Trigger.cpp,,,invente
 constant,ai,,kMinSerializedStock,engine/src/Rabbids/Triggers/Trigger.cpp,,,invented,,"added: wave 4 readability rewrite (4.6a): a literal, a step or a type gets a name",applied
 constant,ai,,kResultUnbound,engine/src/Rabbids/Triggers/Trigger.cpp,,,invented,,"added: wave 4 readability rewrite (4.6a): a literal, a step or a type gets a name",applied
 constant,ai,,kTriggerStructSize,engine/src/Rabbids/Triggers/Trigger.cpp,,,invented,,"added: wave 4 readability rewrite (4.6a): a literal, a step or a type gets a name",applied
+constant,ai,,kHostOnlyExecs,engine/src/Rabbids/Triggers/Trigger.cpp,,,invented,,"added: co-op step C5, the scripts' execs (docs/after-finishing/coop.md 12.5, 2026-12-01)",applied
 constant,coop,,kMaxPlayers,engine/src/Abi/Coop.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
 constant,coop,,kHostPlayerId,engine/src/Abi/Coop.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
 constant,coop,,kNoPlayer,engine/src/Abi/Coop.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied

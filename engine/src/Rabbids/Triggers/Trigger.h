@@ -29,6 +29,18 @@ public:
     // m_fileBuffer (+0x18, the parameters: one reflection node tree)
     explicit Trigger(const reflx::View& values);
 
+    // Ours (co-op, docs/after-finishing/coop.md 12.5): a bound trigger is named by what it is and where it points (its method,
+    // object, class, parameters' bytes and the instance's object), the same on every machine that loaded the same data,
+    // so the host names the exec it ran and a guest finds its own copy and runs that
+    Trigger(const Trigger&) = default;
+    Trigger(Trigger&&) = default;
+    Trigger& operator=(const Trigger&) = default;
+    Trigger& operator=(Trigger&&) = default;
+    ~Trigger();
+    u64 coopId() const { return coopId_; }
+    static const Trigger* coopFind(u64 id);
+    i32 runReplayed() const;  // run() as the host's replay: not held back on a guest
+
     // The binding: the engine's resolution of m_obj when it's read (ai::EngineInterface vt+0x24,
     // 0x6DBA50: the object's AI modifier, OBJ_MDFGet 0x45, whose instance's class, vt+0x20, is
     // m_classId; m_obj 0: the AI modifier being loaded, vt+0x34, here `owner`'s), then the class hook
@@ -79,6 +91,8 @@ private:
     // Tools (ZD_TRIGGER_TRACE): the result the trace last printed for this trigger
     // (0x7FFFFFFF, the largest i32: nothing printed yet, so no real result equals it)
     mutable i32 traceLast_ = 0x7FFFFFFF;
+    u64 contentHash_ = 0;  // ours (co-op): the parameters' bytes, with the method, object and classes
+    u64 coopId_ = 0;       // ours: set when bound
     u32 operation_ = 0;  // +8
     u32 objectKey_ = 0;  // +0xC
     u32 classId_ = 0;    // +0x10

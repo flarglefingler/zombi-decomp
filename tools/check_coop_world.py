@@ -70,6 +70,19 @@ def door_use(temp):
     print("ok    a guest's use of a door goes to the host, which opens it: the door swings open on both")
 
 
+def exec_replay(temp):
+    """The level's scripts run on the host; each exec it runs is named to the guest (a trigger's id: its method, object, classes and
+    parameters' bytes, the same on both), which runs its own copy of that trigger as a replay. A guest's own execs do not run."""
+    place = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1", "--start", "7,-7,55.5,-90"]
+    host_text, guest_text = session(temp, "host", "guest", [*place, "--input", "300 ."], [*place, "--input", "300 ."], 300)
+    sent = len(re.findall(r"coop host exec id=", host_text))
+    found = len(re.findall(r"coop guest exec id=\w+ found=1", guest_text))
+    missing = len(re.findall(r"coop guest exec id=\w+ found=0", guest_text))
+    assert sent > 100, f"the host ran few execs: {sent}"
+    assert missing == 0 and found == sent, f"the guest found {found} of the host's {sent} execs ({missing} unknown)"
+    print("ok    the scripts' execs the host runs are replayed on the guest, each on its own copy of the trigger")
+
+
 def main():
     assert DATA.is_dir(), f"shipped Data missing: {DATA}"
     with tempfile.TemporaryDirectory(prefix="zd-coop-world-") as temp:
@@ -98,6 +111,8 @@ def main():
         door_world(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-use-") as temp:
         door_use(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-exec-") as temp:
+        exec_replay(Path(temp))
 
 
 if __name__ == "__main__":
