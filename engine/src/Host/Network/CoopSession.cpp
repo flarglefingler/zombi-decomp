@@ -1,5 +1,6 @@
 #include "Network/CoopSession.h"
 
+#include <algorithm>
 #include <cstdio>
 
 #include "Network/EnetTransport.h"
@@ -7,6 +8,22 @@
 namespace Host::Network {
 
 namespace {
+
+// The package's own messages: a first byte the gamecode's never starts with (the gamecode's are 1 and 2 so far; the
+// host's layer keeps the top of the range), then 1 + total size, or 2 + a chunk
+constexpr uint8_t kPackageMagic = 0xF0;
+constexpr uint8_t kPackageStart = 1;
+constexpr uint8_t kPackageChunk = 2;
+constexpr size_t kPackageChunkBytes = 16000;
+constexpr uint32_t kPackageMaxBytes = 16u << 20;
+
+void put32(std::vector<uint8_t>& out, uint32_t value) {
+    for (int i = 0; i < 4; i++) out.push_back(uint8_t(value >> (8 * i)));
+}
+
+uint32_t get32(const uint8_t* at) {
+    return uint32_t(at[0]) | uint32_t(at[1]) << 8 | uint32_t(at[2]) << 16 | uint32_t(at[3]) << 24;
+}
 
 std::string notice(const char* format, const std::string& text) {
     char buffer[256];
@@ -28,6 +45,8 @@ std::unique_ptr<CoopSession> CoopSession::start(const CoopOptions& options, std:
         coop->link_ = simulated.get();
         transport = std::move(simulated);
     }
+
+    coop->package_ = options.package;
 
     SessionIdentity identity;
     identity.buildId = options.buildId;
@@ -56,6 +75,11 @@ void CoopSession::update(double frameMilliseconds) {
     for (SessionEvent& event : events) {
         switch (event.type) {
             case SessionEventType::Received: {
+                if (!event.data.empty() && event.data[0] == kPackageMagic) {
+                    if (!session_->isHost()) packageReceive(event.data);
+                    break;
+                }
+
                 coop::Message message;
                 message.from = event.playerId;
                 message.channel = coop::Channel(uint8_t(event.channel));
@@ -72,6 +96,7 @@ void CoopSession::update(double frameMilliseconds) {
                 break;
             case SessionEventType::PlayerJoined:
                 notices_.push_back(notice("player joined: %s", event.text));
+                if (session_->isHost()) packageSend(event.playerId);
                 break;
             case SessionEventType::PlayerLeft:
                 notices_.push_back(notice("player left: %s", event.text));
@@ -84,6 +109,48 @@ void CoopSession::update(double frameMilliseconds) {
                 break;
         }
     }
+}
+
+// The host sends a guest its package: a start (the size), then the chunks, reliable and in order on the events channel
+void CoopSession::packageSend(uint8_t playerId) {
+    // (no package: a start of size 0, so a guest knows there is none to wait for)
+    std::vector<uint8_t> start{kPackageMagic, kPackageStart};
+    put32(start, uint32_t(package_.size()));
+    session_->send(playerId, Channel::Events, start.data(), start.size(), true);
+
+    for (size_t at = 0; at < package_.size(); at += kPackageChunkBytes) {
+        const size_t count = std::min(kPackageChunkBytes, package_.size() - at);
+        std::vector<uint8_t> chunk{kPackageMagic, kPackageChunk};
+        chunk.insert(chunk.end(), package_.begin() + long(at), package_.begin() + long(at + count));
+        session_->send(playerId, Channel::Events, chunk.data(), chunk.size(), true);
+    }
+
+    if (!package_.empty()) notices_.push_back("package sent: " + std::to_string(package_.size()) + " bytes");
+}
+
+bool CoopSession::packageReceive(const std::vector<uint8_t>& data) {
+    if (data.size() < 2) return false;
+
+    if (data[1] == kPackageStart && data.size() == 6) {
+        packageExpected_ = get32(data.data() + 2);
+        if (packageExpected_ > kPackageMaxBytes) return false;
+
+        package_.clear();
+        packageReady_ = packageExpected_ == 0;
+
+        return true;
+    }
+
+    if (data[1] != kPackageChunk || packageReady_) return false;
+
+    package_.insert(package_.end(), data.begin() + 2, data.end());
+    if (package_.size() >= packageExpected_) {
+        package_.resize(packageExpected_);
+        packageReady_ = true;
+        notices_.push_back("package received: " + std::to_string(package_.size()) + " bytes");
+    }
+
+    return true;
 }
 
 bool CoopSession::active() const {

@@ -55,6 +55,17 @@ int HeadlessRun::coopStart(std::unique_ptr<Host::Network::CoopSession>& coop) {
 
     Host::Network::CoopOptions options;
     options.host = coopHost;
+
+    // The host's package is its save as it stands on disk (--continue N: "joining happens at a save")
+    LyN::SaveGame::SaveImplementation saveFiles;
+    if (coopHost && continueSlot >= 0) {
+        if (!saveFiles.read(("ZombiU_data_" + std::to_string(continueSlot)).c_str(), options.package,
+                            kProfileDataFileVersion)) {
+            std::fprintf(stderr, "co-op: slot %d is missing or invalid\n", continueSlot);
+            return 2;
+        }
+    }
+
     options.port = coopPort;
     options.address = coopAddress;
     options.playerName = coopName;
@@ -84,9 +95,22 @@ int HeadlessRun::coopStart(std::unique_ptr<Host::Network::CoopSession>& coop) {
         for (const std::string& notice : coop->notices()) std::printf("coop %s\n", notice.c_str());
         coop->clearNotices();
         if (coop->refused()) return 2;
-        if (coopHost ? coop->peerCount() > 0 : coop->joined()) {
+        if (coopHost ? coop->peerCount() > 0 : coop->joined() && coop->packageReady()) {
             std::printf("coop session up: player %u, %d other(s)\n", unsigned(coop->localPlayerId()),
                         coop->peerCount());
+
+            // A guest plays the host's campaign from its own copy of the host's save, in a slot of its own
+            if (coopJoin && !coop->package().empty()) {
+                if (!saveFiles.write(("ZombiU_data_" + std::to_string(coop::kGuestSaveSlot)).c_str(),
+                                     coop->package().data(), u32(coop->package().size()), kProfileDataFileVersion)) {
+                    std::fprintf(stderr, "co-op: the guest's copy of the save could not be written\n");
+                    return 2;
+                }
+
+                continueSlot = int(coop::kGuestSaveSlot);
+                std::printf("coop guest continues the host's save in slot %d\n", continueSlot);
+            }
+
             std::fflush(stdout);
             return 0;
         }
@@ -115,6 +139,13 @@ int HeadlessRun::execute(int argc, char** argv) {
     LyN::BigFile::Library library(argv[1]);
     library_ = &library;
     if (const int status = parse(argc, argv, library); status >= 0) return status;
+
+    // A co-op session (ours, --coop-host / --coop-join): started and waited for (the handshake, and a guest's copy of the
+    // host's save) before anything is loaded; the player session's registry hands it to the gamecode
+    std::unique_ptr<Host::Network::CoopSession> coop;
+    if (coopHost || coopJoin) {
+        if (const int status = coopStart(coop); status != 0) return status;
+    }
 
     // A continue is selected before the world load. The front end's continue path reads the
     // profile's saved WOG (0x101BE4F0, PlayerState.loadedWog) to choose that level state.
@@ -156,13 +187,6 @@ int HeadlessRun::execute(int argc, char** argv) {
     std::unique_ptr<LyN::Sound::SoundWorld> soundWorld;
     sound_ = &sound;
     soundWorld_ = &soundWorld;
-    // A co-op session (ours, --coop-host / --coop-join): made before the player session, whose registry hands it to
-    // the gamecode, and waited for (the handshake) before the first frame
-    std::unique_ptr<Host::Network::CoopSession> coop;
-    if (coopHost || coopJoin) {
-        if (const int status = coopStart(coop); status != 0) return status;
-    }
-
     Host::Tools::PlayerSession player(library, noCollision ? nullptr : &collision, true);
     player_ = &player;
 

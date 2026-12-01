@@ -154,6 +154,9 @@ public:
     // made (no local player yet, no model).
     PlayableActor* remotePlayerMake(u32 index);
 
+    // Ours (co-op): that player left: its body destroyed, its slot free for the next to join
+    void remotePlayerRemove(u32 index);
+
     // Viewer tool, not game behaviour: moves the spawned player to the matrix like spawn() and
     // stops its DYN (no fall speed carried over).
     void teleport(const Gear::Mat4& destination);

@@ -1524,6 +1524,7 @@ method,Host::Console::Console,,setMirror,engine/src/Host/Console/Console.h,,,inv
 method,Host::Console::InputLine,,older,engine/src/Host/Console/InputLine.h,,,invented,,"added: ZD_CONSOLE, the developer console (docs/after-finishing/dev-console.md, 2026-11-30)",applied
 method,Host::Console::InputLine,,newer,engine/src/Host/Console/InputLine.h,,,invented,,"added: ZD_CONSOLE, the developer console (docs/after-finishing/dev-console.md, 2026-11-30)",applied
 method,Host::Console::InputLine,,remember,engine/src/Host/Console/InputLine.h,,,invented,,"added: ZD_CONSOLE, the developer console (docs/after-finishing/dev-console.md, 2026-11-30)",applied
+method,Host::Network::CoopSession,,packageReady,engine/src/Host/Network/CoopSession.h,,,invented,,"added: co-op step C4, joining from a save (docs/after-finishing/coop.md 12.2, 2026-12-01)",applied
 method,Host::Platform::AppHandler,,drawsOnThread,engine/src/Host/Platform/Platform.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
 method,Host::Platform::AppHandler,,stop,engine/src/Host/Platform/Platform.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
 method,Host::Platform::AppHandler,,wantsTextInput,engine/src/Host/Platform/Platform.h,,,invented,,"added: ZD_CONSOLE, the developer console (docs/after-finishing/dev-console.md, 2026-11-30)",applied
@@ -2035,6 +2036,12 @@ method,Rabbids::ItemsDropManager,,dropsToSpecial,engine/src/Rabbids/Gameplay/Loo
 method,Rabbids::ItemsDropManager,,itemCountDraw,engine/src/Rabbids/Gameplay/Loot/ItemsDropManager.cpp,,,invented,,"added: wave 4.5b rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 method,Rabbids::PadReading,,held,engine/src/Rabbids/Player/PlayerManager/PlayerManagerInput.cpp,,,invented,,"added: wave 4 readability rewrite (4.3b): a literal, a step or a type gets a name",applied
 method,Rabbids::PlayerManager,,remotePlayerMake,engine/src/Rabbids/Player/PlayerManager/PlayerManager.h,,,invented,,"added: co-op step C3, the spike (docs/after-finishing/coop.md 12, 2026-12-01)",applied
+method,Rabbids::PlayerManager,,remotePlayerRemove,engine/src/Rabbids/Player/PlayerManager/PlayerManager.h,,,invented,,"added: co-op step C4, joining from a save (docs/after-finishing/coop.md 12.2, 2026-12-01)",applied
+method,Rabbids::SaveManager,,coopGuestPlayerApply,engine/src/Rabbids/Save/SaveManager/SaveManager.h,,,invented,,"added: co-op step C4, joining from a save (docs/after-finishing/coop.md 12.2, 2026-12-01)",applied
+method,Rabbids::SaveManager,,coopSurvivorMake,engine/src/Rabbids/Save/SaveManager/SaveManager.h,,,invented,,"added: co-op step C4, joining from a save (docs/after-finishing/coop.md 12.2, 2026-12-01)",applied
+method,Rabbids::SaveManager,,coopPlayerFilePrepare,engine/src/Rabbids/Save/SaveManager/SaveManager.h,,,invented,,"added: co-op step C4, joining from a save (docs/after-finishing/coop.md 12.2, 2026-12-01)",applied
+method,Rabbids::SaveManager,,coopPlayerBuffer,engine/src/Rabbids/Save/SaveManager/SaveManager.h,,,invented,,"added: co-op step C4, joining from a save (docs/after-finishing/coop.md 12.2, 2026-12-01)",applied
+method,Rabbids::SaveManager,,coopPlayerFileName,engine/src/Rabbids/Save/SaveManager/SaveManager.h,,,invented,,"added: co-op step C4, joining from a save (docs/after-finishing/coop.md 12.2, 2026-12-01)",applied
 method,Rabbids::Shape_Manager,,firstPersonSkinApply,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
 method,Rabbids::Shape_Manager,,garmentsApply,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
 method,Rabbids::Shape_Manager,,headAccessoryMake,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
@@ -3464,6 +3471,7 @@ member,Rabbids::PuppetActions,b2_,,engine/src/Rabbids/Puppet/PuppetActions.cpp,,
 member,Rabbids::PuppetActions,b2_,,engine/src/Rabbids/Puppet/PuppetActions.h,,,invented,renamed or folded by the rewrite,removed: wave 4.10 readability rewrite of the leftover files: file-local names and members renamed,applied
 member,Rabbids::PuppetActions,endFn_,,engine/src/Rabbids/Puppet/PuppetActions.cpp,,,invented,renamed or folded by the rewrite; second hit of the census (the reset in the source),removed: wave 4.10 readability rewrite of the leftover files: file-local names and members renamed,applied
 member,Rabbids::PuppetActions,endFn_,,engine/src/Rabbids/Puppet/PuppetActions.h,,,invented,renamed or folded by the rewrite,removed: wave 4.10 readability rewrite of the leftover files: file-local names and members renamed,applied
+member,Rabbids::SaveManager,,coopSurvivorPending_,engine/src/Rabbids/Save/SaveManager/SaveManager.h,,,invented,,"added: co-op step C4, joining from a save (docs/after-finishing/coop.md 12.2, 2026-12-01)",applied
 member,Rabbids::ScannerPickable,,markerWithoutGrow_,engine/src/Rabbids/Gameplay/Scanner/ScannerPickable.h,,,invented,,"added: wave 4.5b rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 member,Rabbids::ScannerPickable,,revealWithoutBlink_,engine/src/Rabbids/Gameplay/Scanner/ScannerPickable.h,,,invented,,"added: wave 4.5b rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 member,Rabbids::ScannerPickable,flagE6_,,engine/src/Rabbids/Gameplay/Scanner/ScannerPickable.h,,,invented,renamed or folded by the rewrite,"removed: wave 4.5b rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
@@ -5014,6 +5022,8 @@ constant,Host::DebugFeatures,,kShadowAlphaDivisor,engine/src/Host/DebugFeatures/
 constant,Host::DebugFeatures,,kShadowFontDivisor,engine/src/Host/DebugFeatures/DebugFeatures.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::DebugFeatures,,kSmallestFont,engine/src/Host/DebugFeatures/DebugFeatures.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::DebugFeatures,,kValueSpaceOfWidth,engine/src/Host/DebugFeatures/DebugFeatures.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Network,,kPackageMagic,engine/src/Host/Network/CoopSession.cpp,,,invented,,"added: co-op step C4, joining from a save (docs/after-finishing/coop.md 12.2, 2026-12-01)",applied
+constant,Host::Network,,kPackageChunkBytes,engine/src/Host/Network/CoopSession.cpp,,,invented,,"added: co-op step C4, joining from a save (docs/after-finishing/coop.md 12.2, 2026-12-01)",applied
 constant,Host::Network,,kDiscoveryServiceType,engine/src/Host/Network/Discovery.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
 constant,Host::Network,,kMaxDiscoveryTextBytes,engine/src/Host/Network/Discovery.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
 constant,Host::Network,,kMessageHeaderSize,engine/src/Host/Network/Message.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
@@ -14406,6 +14416,8 @@ constant,Rabbids,,kStepBegin,engine/src/Rabbids/Save/SaveManager/SaveManager.cpp
 constant,Rabbids,,kStepCommit,engine/src/Rabbids/Save/SaveManager/SaveManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7b): a literal, a step or a type gets a name",applied
 constant,Rabbids,,kStepWrite,engine/src/Rabbids/Save/SaveManager/SaveManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7b): a literal, a step or a type gets a name",applied
 constant,Rabbids,,kWriteAllFields,engine/src/Rabbids/Save/SaveManager/SaveManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.7b): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kCoopPlayerJob,engine/src/Rabbids/Save/SaveManager/SaveManager.cpp,,,invented,,"added: co-op step C4, joining from a save (docs/after-finishing/coop.md 12.2, 2026-12-01)",applied
+constant,Rabbids,,kRandomStartRange,engine/src/Rabbids/Save/SaveManager/SaveManagerCoop.cpp,,,invented,,"added: co-op step C4, joining from a save (docs/after-finishing/coop.md 12.2, 2026-12-01)",applied
 constant,Rabbids,,kArrayHeaderMarkIndex,engine/src/Rabbids/Save/SaveManager/SaveManagerOptions.cpp,,,invented,,"added: wave 4 readability rewrite (4.7b): a literal, a step or a type gets a name",applied
 constant,Rabbids,,kBitsPerByte,engine/src/Rabbids/Save/SaveManager/SaveManagerOptions.cpp,,,invented,,"added: wave 4 readability rewrite (4.7b): a literal, a step or a type gets a name",applied
 constant,Rabbids,,kCommandLineSignature,engine/src/Rabbids/Save/SaveManager/SaveManagerOptions.cpp,,,invented,,"added: wave 4 readability rewrite (4.7b): a literal, a step or a type gets a name",applied
@@ -17465,6 +17477,7 @@ constant,ai,,kTriggerStructSize,engine/src/Rabbids/Triggers/Trigger.cpp,,,invent
 constant,coop,,kMaxPlayers,engine/src/Abi/Coop.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
 constant,coop,,kHostPlayerId,engine/src/Abi/Coop.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
 constant,coop,,kNoPlayer,engine/src/Abi/Coop.h,,,invented,,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+constant,coop,,kGuestSaveSlot,engine/src/Abi/Coop.h,,,invented,,"added: co-op step C4, joining from a save (docs/after-finishing/coop.md 12.2, 2026-12-01)",applied
 constant,rabbids_save,,kEnumKeyColor,engine/src/Rabbids/Save/Records/Records.cpp,,,invented,,"added: wave 4 readability rewrite (4.7b): a literal, a step or a type gets a name",applied
 constant,rabbids_save,,kEnumKeyFamily,engine/src/Rabbids/Save/Records/Records.cpp,,,invented,,"added: wave 4 readability rewrite (4.7b): a literal, a step or a type gets a name",applied
 constant,rabbids_save,,kEnumKeyHeadId,engine/src/Rabbids/Save/Records/Records.cpp,,,invented,,"added: wave 4 readability rewrite (4.7b): a literal, a step or a type gets a name",applied

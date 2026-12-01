@@ -449,7 +449,12 @@ void PlayerSession::frameStart(f32 dt, const LyN::Input::Input& input) {
     // Keep the gamecode's operation/delay polls, but finish each worker before its next poll.
     if (deterministicSaveJobs_) saves_.waitForWorker();
     saves_.update();
-    if (g_coopSession) g_coopSession->update(double(dt) * 1000.0);  // ours: the co-op session read, before the frame
+    if (g_coopSession) {  // ours: the co-op session read, before the frame
+        g_coopSession->update(double(dt) * 1000.0);
+        for (const std::string& line : g_coopSession->notices())
+            Gear::trace(Gear::Channel::Coop, "coop %s\n", line.c_str());
+        g_coopSession->clearNotices();
+    }
     LyN::Time::frame(dt);
     projectors_.setClock(LyN::Time::TIME_Get());  // [I] the render's clock (+0x33C) taken as TIME's
     if (Gear::debugFeature(Gear::DebugFeature::Menu)) debugKeysFrame(input);

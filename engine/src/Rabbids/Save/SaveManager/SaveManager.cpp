@@ -1,4 +1,5 @@
 #include "Rabbids/Save/SaveManager/SaveManager.h"
+#include "Rabbids/Coop/CoopLink.h"
 
 #include <string>
 #include <algorithm>
@@ -68,6 +69,9 @@ constexpr i32 kGlobalWriteCommitJob = kGlobalWriteFirstJob + kStepCommit;
 void saving(bool on) {
     if (Universe* universe = Universe::instance()) universe->gameFlow().savingTextSet(on);
 }
+
+// Ours: the job id of a co-op guest's player file write, beside the profile's (1), the info's (2) and the commit's (3)
+constexpr i32 kCoopPlayerJob = 4;
 
 std::string slotFile(const char* type, u32 slot) { return std::string("ZombiU_") + type + "_" + std::to_string(slot); }
 }  // namespace
@@ -231,7 +235,8 @@ void SaveManager::profileReadFailure() {
 }
 
 bool SaveManager::continueLoad(u32 slot) {
-    if (slot >= kSlotCount || !g_savegame_SaveInterface) return false;
+    // (ours: a co-op guest's copy of the host's save has a slot past the front end's two)
+    if ((slot >= kSlotCount && slot != coop::kGuestSaveSlot) || !g_savegame_SaveInterface) return false;
     const std::string name = "ZombiU_data_" + std::to_string(slot);
     std::vector<u8> payload;
     if (!g_savegame_SaveInterface->read(name.c_str(), payload, kDataFileVersion)) return false;
@@ -249,6 +254,7 @@ bool SaveManager::continueLoad(u32 slot) {
     hasProfile_ = true;
     continued_ = true;
     treeRead();
+    if (slot == coop::kGuestSaveSlot && CoopLink::guest()) coopGuestPlayerApply();
 
     return true;
 }
@@ -410,6 +416,10 @@ void SaveManager::operationEnter(i32 state) {
             queue(Job::kBegin, kBeginWorkJob);
             queue(Job::kWrite, 1, slotFile("data", slot_).c_str(), &profileBuffer_);
             queue(Job::kWrite, 2, slotFile("info", slot_).c_str(), &infoBuffer_);
+            if (CoopLink::guest()) {  // ours: a guest's own player block too
+                coopPlayerFilePrepare();
+                queue(Job::kWrite, kCoopPlayerJob, coopPlayerFileName().c_str(), &coopPlayerBuffer());
+            }
             queue(Job::kCommit, 3);
             requests_[kRequestProfileSave] = 0;
             saving(true);

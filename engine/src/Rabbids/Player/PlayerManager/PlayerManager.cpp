@@ -319,6 +319,7 @@ void PlayerManager::start() {
     Universe* universe = Universe::instance();
     if (!universe || universe->loading().loadedMode() != kLoadedModeSinglePlayer) return;
     SaveManager& saves = universe->saves();
+    saves.coopSurvivorMake();  // ours: a co-op guest's new survivor, picked now that this manager is here
 
     // 0x102DD1E0 calls 0x102D9470 whenever the placed model is loaded in
     // single-player, independently of the new-character flag. That flag only

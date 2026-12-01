@@ -198,6 +198,27 @@ void zombiesCollect(std::vector<ZombieRef>& out) {
     }
 }
 
+// ---- a guest that left: its body goes, its slot is free again ----
+
+void playersGoneRemove() {
+    PlayerManager* players = PlayerManager::instance();
+    if (!players) return;
+
+    for (u8 id = 1; id < coop::kMaxPlayers; id++) {
+        if (!g_remoteSeen[id]) continue;
+
+        bool present = false;
+        coop::Peer peer;
+        for (int i = 0; i < g_session->peerCount() && !present; i++)
+            present = g_session->peer(i, peer) && peer.playerId == id;
+        if (present) continue;
+
+        players->remotePlayerRemove(id);
+        g_remoteSeen[id] = false;
+        Gear::trace(Gear::Channel::Coop, "coop host body removed for player %u\n", unsigned(id));
+    }
+}
+
 // ---- the guest's own pose to the host ----
 
 void playerPoseSend() {
@@ -374,6 +395,8 @@ void CoopLink::update(f32 dt) {
         if (kind == kPacketPlayerPose && g_session->isHost()) playerPoseReceive(message.from, reader);
         if (kind == kPacketZombieStates && !g_session->isHost()) zombieStatesReceive(reader);
     }
+
+    if (g_session->isHost()) playersGoneRemove();
 
     g_sendClock += dt;
     if (g_sendClock < kSendPeriodSeconds) return;

@@ -27,7 +27,11 @@ struct CoopOptions {
     bool simulate = false;    // the simulated link between the transport and the session (tests)
     SimulatedLinkConfig simulation;
     uint64_t buildId = 0;
-    uint8_t fingerprintByte = 0;  // [I] the data fingerprint of a headless run (step C4 supplies the real one)
+    uint8_t fingerprintByte = 0;  // [I] the data fingerprint of a headless run (the real one is a later step's)
+
+    // The host's join package (docs/after-finishing/coop.md 5.3): the bytes a guest gets as it is let in, the host's
+    // save as it stands on disk ("joining happens at a save"); empty sends nothing
+    std::vector<uint8_t> package;
 };
 
 class CoopSession final : public coop::Session {
@@ -41,6 +45,10 @@ public:
 
     // Pushes what was sent this frame onto the wire (the frame's end).
     void flush() { session_->flush(); }
+
+    // A guest: the host's package, once all of it has come (the host's own messages, never the gamecode's)
+    bool packageReady() const { return packageReady_; }
+    const std::vector<uint8_t>& package() const { return package_; }
 
     // True once a guest is accepted (a host: someone is in; nothing to wait for before that).
     bool joined() const { return state() == SessionState::Joined; }
@@ -72,6 +80,12 @@ private:
     double frameMilliseconds_ = 1000.0 / 60.0;
     uint64_t frames_ = 0;
     bool refused_ = false;
+    void packageSend(uint8_t playerId);
+    bool packageReceive(const std::vector<uint8_t>& data);
+
+    std::vector<uint8_t> package_;  // the host's to send, a guest's as it arrives
+    uint32_t packageExpected_ = 0;
+    bool packageReady_ = false;
     std::deque<coop::Message> inbox_;
     std::vector<std::string> notices_;
 };

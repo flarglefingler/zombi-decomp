@@ -129,6 +129,16 @@ public:
     bool allowFriendZombies() const;         // the profile's allowFriendZombies
     bool continueLoad(u32 slot);           // profile read, before the front end's continue
 
+    // Ours (co-op, SaveManagerCoop.cpp; docs/after-finishing/coop.md 5.3): a guest plays the host's campaign from its own
+    // copy of the host's save (the slot coop::kGuestSaveSlot, which `continueLoad` accepts), but the player block of the
+    // profile is its own: its last one for this host (a file of its own, written with each profile save) or, the first
+    // time, a new survivor picked at random among the unused ones, from the rebirth state.
+    void coopGuestPlayerApply();
+    void coopSurvivorMake();  // the new survivor, once the player manager is there to pick it (its start)
+    static std::vector<u8>& coopPlayerBuffer();  // the player block's bytes a profile save writes
+    static std::string coopPlayerFileName();  // its file, named by the host
+    void coopPlayerFilePrepare();  // the buffer filled from the profile's player block
+
     // The front end's save slots (the slot arguments below are 0 or 1; ZombiU_data_N / ZombiU_info_N files)
     static constexpr u32 kSlotCount = 2;
 
@@ -140,13 +150,13 @@ public:
         i32 year = 0, month = 0, day = 0, hour = 0, minute = 0, second = 0;
     };
 
-    SlotInfo slotInfo(u32 slot) const;      // 0x101BCD90: ProfileInfo for the front-end slot list
+    SlotInfo slotInfo(u32 slot) const;  // 0x101BCD90: ProfileInfo for the front-end slot list
     bool survivorMode() const { return survivorMode_; }  // 0x101BD280
-    bool casual() const { return casual_; }              // 0x101BD080
+    bool casual() const { return casual_; }  // 0x101BD080
 
     u32 progressionMask(u32 mode) const { return mode < kProgressionModes ? progressionMasks_[mode] : 0; }
     void progressionMaskSet(u32 mode, u32 mask);
-    void changed();                       // 0x101BCDE0, global counter +0xEBC
+    void changed();  // 0x101BCDE0, global counter +0xEBC
 
     // The PC options block at universe +0x10D0 is rabbids_save::Global.options.
     // Keep the reflected tree, including unrecognised fields, through writes.
@@ -157,14 +167,14 @@ public:
     std::vector<i32> keyBindings() const;
     void keyBindingsSet(const std::vector<i32>& slots);
     void optionsApply();
-    void tutorialsCapture();               // 0x101C0200 -> 0x102F1E40
-    void tutorialsRestore();               // 0x101BE730 -> 0x102F18E0
-    void snapshot();                      // 0x101C0020
-    void restore();                       // 0x101BE4F0
-    void missionsCapture();              // 0x101BFC40
-    void missionsRestore();               // 0x101BE270, at MissionManager's init after WOR_Reinit
-    void playerApply();                   // the player made at set-up after restore
-    void questCapture();                  // 0x101C00E0 -> 0x10211320
+    void tutorialsCapture();  // 0x101C0200 -> 0x102F1E40
+    void tutorialsRestore();  // 0x101BE730 -> 0x102F18E0
+    void snapshot();  // 0x101C0020
+    void restore();  // 0x101BE4F0
+    void missionsCapture();  // 0x101BFC40
+    void missionsRestore();  // 0x101BE270, at MissionManager's init after WOR_Reinit
+    void playerApply();  // the player made at set-up after restore
+    void questCapture();  // 0x101C00E0 -> 0x10211320
     const QuestState& questState() const { return quest_; }  // 0x101BE550 -> 0x102111E0
 
     // 0x101BD2C0(position, keep), the death's (APPQuestItems 0x10210D20): with a map (GF+0xA8) and
@@ -182,8 +192,8 @@ public:
 
     // 0x101BCE00: any record (+0xBF8)
     bool hasLostItems() const { return !quest_.lostItems.empty(); }
-    void requestProfileSave();            // 0x101BE7D0, counter +0xEC8
-    void resumeSet(u32 wog, i32 mapId);   // 0x101BFC20, the bed's resume state
+    void requestProfileSave();  // 0x101BE7D0, counter +0xEC8
+    void resumeSet(u32 wog, i32 mapId);  // 0x101BFC20, the bed's resume state
 
     // +0xD50: the unlocked shortcuts (the profile's shortcuts.unlockedShortcuts, rabbids_save::Shortcuts
     // 0x101C7980): the game manager's discovered items' ids, which the snapshot (0x101C0020) and a
@@ -212,7 +222,7 @@ public:
     void lastZombieClear();  // 0x101BDE40: clear location, inventory, score and zombified map/state
     void lastZombieFamilySet(i32 family, u32 enumKey);  // 0x101BE8A0
     void rebirth(bool useRebirthState);
-    void gameOver();      // 0x101BFB60(1): the death's end of the profile
+    void gameOver();  // 0x101BFB60(1): the death's end of the profile
     void gameOverMark();  // 0x101BFB60(0): the profile finished with no death counted
     void deathRecap();
     u32 resumeWog() const { return resumeWog_; }
@@ -247,18 +257,18 @@ public:
         i32 digicodeUnlockNumber = -1;
     };
 
-    void sequencerWrite(u32 key, const SequencerRecord& record);   // 0x101C0190
+    void sequencerWrite(u32 key, const SequencerRecord& record);  // 0x101C0190
     std::optional<SequencerRecord> sequencerRead(u32 key) const;  // 0x101BE640
-    void doorWrite(u32 key, const DoorRecord& record);           // 0x101BFB20
-    std::optional<DoorRecord> doorRead(u32 key) const;           // 0x101BDFA0
+    void doorWrite(u32 key, const DoorRecord& record);  // 0x101BFB20
+    std::optional<DoorRecord> doorRead(u32 key) const;  // 0x101BDFA0
     void spawnerWrite(u32 key, bool dontRespawn);
     bool spawnerDontRespawn(u32 key) const;
-    void activatorWrite(u32 key, bool done);                // 0x101BFA80
-    bool activatorDone(u32 key) const;                      // 0x101BDEC0
-    void ladderWrite(u32 key, bool unfold);                    // 0x101BFBB0
-    bool ladderUnfolded(u32 key) const;                        // 0x101BE130
-    void pickupWrite(u32 key, bool taken);                       // 0x101BFCA0
-    bool pickupTaken(u32 key) const;                             // 0x101BE310
+    void activatorWrite(u32 key, bool done);  // 0x101BFA80
+    bool activatorDone(u32 key) const;  // 0x101BDEC0
+    void ladderWrite(u32 key, bool unfold);  // 0x101BFBB0
+    bool ladderUnfolded(u32 key) const;  // 0x101BE130
+    void pickupWrite(u32 key, bool taken);  // 0x101BFCA0
+    bool pickupTaken(u32 key) const;  // 0x101BE310
 
     // A loot container's items (rabbids_save::LootInventory, the world's lootInventories at
     // +0x8: {aiRef, inventory} with InventoryContent's {type, count} items) and its dialogues'
@@ -286,15 +296,15 @@ public:
 
     // 0x101CAD00: World +0x98 is reflected as "hub", records {aiRef, scanned} (0x101CA6A0).
     void hubWrite(u32 key, bool scanned);  // 0x101C0220 (0x101B7550(key, 0x98): made on first use)
-    bool hubScanned(u32 key) const;        // 0x101BE770
-    void c4Write(u32 key, bool exploded);                 // 0x101BFAA0
-    bool c4Exploded(u32 key) const;                       // 0x101BDF10
-    void mountedWeaponWrite(u32 key, i32 ammunition);      // 0x101BFC60
-    void mountedWeaponRead(u32 key, i32& ammunition) const; // 0x101BE290: leave unchanged without a record
-    void scannerWrite(u32 key, u32 state);                // 0x101C0160
-    std::optional<u32> scannerRead(u32 key) const;          // 0x101BE5D0
-    void hordeWrite(u32 key, u32 waves);                   // 0x101BFB90
-    bool hordeRead(u32 key) const;                        // 0x101BE0D0 (boolean, not the mask)
+    bool hubScanned(u32 key) const;  // 0x101BE770
+    void c4Write(u32 key, bool exploded);  // 0x101BFAA0
+    bool c4Exploded(u32 key) const;  // 0x101BDF10
+    void mountedWeaponWrite(u32 key, i32 ammunition);  // 0x101BFC60
+    void mountedWeaponRead(u32 key, i32& ammunition) const;  // 0x101BE290: leave unchanged without a record
+    void scannerWrite(u32 key, u32 state);  // 0x101C0160
+    std::optional<u32> scannerRead(u32 key) const;  // 0x101BE5D0
+    void hordeWrite(u32 key, u32 waves);  // 0x101BFB90
+    bool hordeRead(u32 key) const;  // 0x101BE0D0 (boolean, not the mask)
 
     // The resources manager's part of the profile (docs/gameplay/loot.md 8), each with the manager
     // (the AI manager's +0x9C): +0xD90 rabbids_save::RessourceDistribution (Profile +0x298:
@@ -316,46 +326,46 @@ public:
     void gameManualCapture(const class APPGameManual* app);
     void gameManualRestore(class APPGameManual* app) const;
     bool deeLettersUnlocked() const { return deeLettersUnlocked_; }  // 0x101BDF70
-    void deeLettersUnlock() { deeLettersUnlocked_ = true; }           // 0x101BFAC0
-    void ressourcesCapture();    // 0x101C0100 -> 0x102C5C90
-    void ressourcesRestore();    // 0x101BE570 -> 0x102C4F70
-    void scannedHubsCapture();   // 0x101C0130 -> 0x102C5C10
-    void scannedHubsRestore();   // 0x101BE5A0 -> 0x102C4EF0
+    void deeLettersUnlock() { deeLettersUnlocked_ = true; }  // 0x101BFAC0
+    void ressourcesCapture();  // 0x101C0100 -> 0x102C5C90
+    void ressourcesRestore();  // 0x101BE570 -> 0x102C4F70
+    void scannedHubsCapture();  // 0x101C0130 -> 0x102C5C10
+    void scannedHubsRestore();  // 0x101BE5A0 -> 0x102C4EF0
 
 private:
     // The state machine's states (ids 4..17 as 0x101BBC70 registers them) and its events. The machine runs the
     // global (options) save's first read, then waits idle for an operation to be requested (requests_) and runs
     // it in the matching operation state.
     static constexpr i32 kStateRoot = 4;
-    static constexpr i32 kStateStarting = 5;        // before the user's activation, and after the reset
-    static constexpr i32 kStateActive = 6;          // after the activation (event 6)
-    static constexpr i32 kStateGlobalLoad = 7;      // 0x101BEF80: the first read of the global save
-    static constexpr i32 kStateOperations = 8;      // the parent of the idle and the operation states
-    static constexpr i32 kStateIdle = 9;            // waiting for a request
-    static constexpr i32 kStateGlobalWrite = 0xA;   // 0x101BED50
-    static constexpr i32 kStateList = 0xB;          // 0x101BEA60: lists the files, reads the slots' info
-    static constexpr i32 kStateErase = 0xC;         // 0x101BEAE0
+    static constexpr i32 kStateStarting = 5;  // before the user's activation, and after the reset
+    static constexpr i32 kStateActive = 6;  // after the activation (event 6)
+    static constexpr i32 kStateGlobalLoad = 7;  // 0x101BEF80: the first read of the global save
+    static constexpr i32 kStateOperations = 8;  // the parent of the idle and the operation states
+    static constexpr i32 kStateIdle = 9;  // waiting for a request
+    static constexpr i32 kStateGlobalWrite = 0xA;  // 0x101BED50
+    static constexpr i32 kStateList = 0xB;  // 0x101BEA60: lists the files, reads the slots' info
+    static constexpr i32 kStateErase = 0xC;  // 0x101BEAE0
     static constexpr i32 kStateProfileWrite = 0xD;  // 0x101BF100
-    static constexpr i32 kStateProfileRead = 0xE;   // 0x101BF010
-    static constexpr i32 kStateVersusWrite = 0xF;   // 0x101BF5B0
-    static constexpr i32 kStateVersusRead = 0x10;   // 0x101BF500
-    static constexpr i32 kStateReset = 0x11;        // 0x101BF480
+    static constexpr i32 kStateProfileRead = 0xE;  // 0x101BF010
+    static constexpr i32 kStateVersusWrite = 0xF;  // 0x101BF5B0
+    static constexpr i32 kStateVersusRead = 0x10;  // 0x101BF500
+    static constexpr i32 kStateReset = 0x11;  // 0x101BF480
 
-    static constexpr i32 kEventActivate = 6;    // posted by activate()
+    static constexpr i32 kEventActivate = 6;  // posted by activate()
     static constexpr i32 kEventQueueEmpty = 7;  // no job is running or waiting
     static constexpr i32 kEventJobSuccess = 8;  // the running job finished with result 0
     static constexpr i32 kEventJobFailure = 9;  // the running job finished with another result
 
     // The indexes of requests_ (+0xEB8..+0xED4): one counter per operation, in the order the idle state tries them
     static constexpr size_t kRequestCount = 8;
-    static constexpr size_t kRequestReset = 0;        // state 0x11
+    static constexpr size_t kRequestReset = 0;  // state 0x11
     static constexpr size_t kRequestGlobalWrite = 1;  // state 0xA, +0xEBC (changed())
-    static constexpr size_t kRequestList = 2;         // state 0xB, +0xEC0
-    static constexpr size_t kRequestErase = 3;        // state 0xC, +0xEC4
+    static constexpr size_t kRequestList = 2;  // state 0xB, +0xEC0
+    static constexpr size_t kRequestErase = 3;  // state 0xC, +0xEC4
     static constexpr size_t kRequestProfileSave = 4;  // state 0xD, +0xEC8
     static constexpr size_t kRequestProfileLoad = 5;  // state 0xE, +0xECC
     static constexpr size_t kRequestVersusWrite = 6;  // state 0xF
-    static constexpr size_t kRequestVersusRead = 7;   // state 0x10
+    static constexpr size_t kRequestVersusRead = 7;  // state 0x10
 
     // The operation state each request index starts, the order of the idle state's transitions (0x101BBC70)
     static constexpr i32 kOperationStates[kRequestCount] = {kStateReset,       kStateGlobalWrite,  kStateList,
@@ -382,7 +392,7 @@ private:
         std::vector<std::pair<u32, u32>> hordes;
     };
 
-    i32 currentMap() const;              // 0x101BCC80, GF+0xA8
+    i32 currentMap() const;  // 0x101BCC80, GF+0xA8
     World* currentWorld();
     const World* currentWorld() const;
     void treeUpdate();
@@ -418,10 +428,10 @@ private:
 
     reflx::Node defaultProfile_, profile_, rebirthState_, global_, versus_;
     std::vector<std::pair<i32, World>> worlds_;  // first-use order, 0x101BCB90
-    std::map<i32, reflx::Node> worldNodes_; // retain reflected metadata while updating each registered world list
+    std::map<i32, reflx::Node> worldNodes_;  // retain reflected metadata while updating each registered world list
     std::vector<MissionManager::SaveMission> missions_;
     PageLists gameManual_ = PageLists(kGameManualLists);  // +0xDB4
-    PageLists notebook_ = PageLists(kNotebookLists);      // +0xE04
+    PageLists notebook_ = PageLists(kNotebookLists);  // +0xE04
 
     // +0xD90's list and +0xDA4's areas (written to the tree by treeUpdate, read by treeRead)
     struct Ressource {
@@ -437,8 +447,8 @@ private:
     // pad level (+0x45C), which the snapshot takes (0x101BFD50 -> 0x1019A920) and the actor's set-up
     // gives back (0x101BE380 -> 0x1019A420). Outside the player state, so a rebirth keeps it
     i32 drcLevel_ = 0;
-    std::vector<i32> shortcuts_;          // +0xD50
-    MacromapState macromap_;              // +0xCC8: the player's macromapState
+    std::vector<i32> shortcuts_;  // +0xD50
+    MacromapState macromap_;  // +0xCC8: the player's macromapState
     LastZombie lastZombie_;
     std::vector<u8> usedCharacters_;
     u32 lastDeathScore_ = 0;
@@ -447,24 +457,25 @@ private:
     u32 resumeWog_ = 0;
     i32 resumeMapId_ = 0;
     std::array<u32, kRequestCount> requests_{};  // +0xEB8..+0xED4, in machine priority order
-    StateMachine machine_;           // +0xE88, states 4..17
-    std::deque<Job> jobs_;               // +0xF0C
-    std::optional<Job> currentJob_;      // +0xF18
+    StateMachine machine_;  // +0xE88, states 4..17
+    std::deque<Job> jobs_;  // +0xF0C
+    std::optional<Job> currentJob_;  // +0xF18
     std::vector<u8> infoBuffer_, profileBuffer_;
     std::vector<std::string> listedFiles_;
     std::array<SlotInfo, kSlotCount> slotInfos_{};
-    bool globalLoaded_ = false;          // +0xF24
+    bool globalLoaded_ = false;  // +0xF24
     bool versusPresent_ = false, versusLoaded_ = false;
-    bool listed_ = false;                // +0xF27
+    bool listed_ = false;  // +0xF27
     Running running_;
     void soundOutputApply();  // 0x1018E9A0, options +0x40/+0x44/+0x48
     i32 soundSnapshotIndex_ = -1;
     i64 soundSnapshotInstance_ = -1;
-    u32 slot_ = 0;                        // +0xEB4
+    u32 slot_ = 0;  // +0xEB4
     u32 progressionMasks_[kProgressionModes] = {};  // +0x314..+0x31C
     i32 family_ = 0, kind_ = 0, shape_ = -1, voice_ = -1;
-    bool hasProfile_ = false;            // +0xAF4
+    bool hasProfile_ = false;  // +0xAF4
     bool continued_ = false, newCharacter_ = false;
+    bool coopSurvivorPending_ = false;  // ours (co-op): a guest's new survivor is still to be picked
     bool hasHealth_ = false;
     bool casual_ = false, survivorMode_ = false;
 };

@@ -1,0 +1,157 @@
+#!/usr/bin/env python3
+"""Co-op step C4: joining a session from a save (docs/after-finishing/coop.md 5.3 and 12).
+
+The host plays from a save (`--continue 0`, a Safe House save made by a bed as tools/check_saves.py makes it); a guest
+joins with nothing but the host's address (`--coop-join`), each with its own save and config folders, over loopback.
+ - the host's package is its save as it stands on disk: the guest gets exactly those bytes and puts them in its own
+   slot 2, which the front end's two never are, so its own campaign is untouched (no slot 0 or 1 in its folder);
+ - the guest continues the host's save (the same level state, "save: continued slot 2") and plays in the session: its
+   pose reaches the host, which makes its body;
+ - the player block of the profile is the guest's own: the first time a new survivor, picked at random among the unused
+   ones (not the host's); a bed saves it, in a file of its own named by the host, and the next session with the same
+   host takes it back (the same survivor, "from its last session").
+Uses the installed game Data and temporary save/config folders; nothing enters the repo."""
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+from check_saves import run as saves_run
+from check_coop_spike import DATA, HEADLESS, ROOT, start, wait_for, finish, processes
+
+BED = ["--teleport", "2.6,12.23,-12.30,55.5,0", "--teleport", "4.5,-83.3,-6.8,57.913,-90", "--bed-use",
+       "WP_LD_Trigg_REST,5"]
+FIRST_RUN = ["--wog", "M01M02_SafeHouseRoomSASS", "--start", "-77.5,11.156,57.922,0", "--profile", "rebirth", "--input",
+             "90 .;2 E;64 .;20 . 0,26;30 .;40 E;420 .", "--give-item", "532,1,228", "--drc", *BED]
+
+
+def session(temp, host_name, guest_name, host_extra, guest_extra, frames):
+    """One host and one guest to the end of their scripts; the two texts."""
+    for process in processes:
+        if process.poll() is None:
+            process.kill()
+    processes.clear()
+    host, host_out = start_in(Path(temp) / host_name, ["--input", f"{frames} .", "--every", "600", *host_extra,
+                                                           "--coop-host", "0,Host"])
+    port = int(wait_for(host_out, r"coop listening port=(\d+)", host, 120)[1])
+    guest, guest_out = start_in(Path(temp) / guest_name, ["--every", "600", *guest_extra, "--coop-join",
+                                                              f"127.0.0.1:{port},Guest"])
+    try:
+        finish(host, 300)
+        finish(guest, 300)
+    finally:
+        for process in processes:
+            if process.poll() is None:
+                process.kill()
+    assert host.returncode == 0 and guest.returncode == 0, f"exit {host.returncode}/{guest.returncode}\n" \
+        f"{host_out.read_text(errors='replace')[-1500:]}\n{guest_out.read_text(errors='replace')[-1500:]}"
+    return host_out.read_text(errors="replace"), guest_out.read_text(errors="replace")
+
+
+def start_in(folder, extra):
+    """start() of the spike's check, on a given folder (the save folders already hold what the run needs)."""
+    folder.mkdir(exist_ok=True)
+    log = (folder / "out.txt").open("w")
+    env = {**os.environ, "ZD_SAVE_DIR": str(folder), "ZD_CONFIG_DIR": str(folder / "config"), "ZD_COOP_TRACE": "1",
+           "ZD_LOG_FILE": str(folder / "log.txt")}
+    process = subprocess.Popen([*HEADLESS, str(DATA), *extra, "--coop-pace"], cwd=ROOT, env=env, stdout=log,
+                               stderr=subprocess.STDOUT, text=True)
+    processes.append(process)
+    return process, folder / "out.txt"
+
+
+def leave_and_rejoin(temp):
+    """A guest leaves while the host plays on; another joins: the first's body goes, the second's is made."""
+    host_name, first_name, second_name = "leave-host", "leave-first", "leave-second"
+    (temp / host_name).mkdir()
+    saves_run(temp / host_name, *FIRST_RUN)
+    for process in processes:
+        if process.poll() is None:
+            process.kill()
+    processes.clear()
+    host, host_out = start_in(temp / host_name, ["--continue", "0", "--input", "2400 .", "--every", "600", "--coop-host", "0,Host"])
+    port = int(wait_for(host_out, r"coop listening port=(\d+)", host, 120)[1])
+    first, first_out = start_in(temp / first_name, ["--every", "600", "--input", "240 .", "--coop-join", f"127.0.0.1:{port},First"])
+    finish(first, 300)
+    # the host sees it go (the connection's own timeout is a few seconds on the host's clock)
+    wait_for(host_out, r"coop host body removed for player 1", host, 120)
+    second, second_out = start_in(temp / second_name, ["--every", "600", "--input", "240 .", "--coop-join", f"127.0.0.1:{port},Second"])
+    finish(second, 300)
+    finish(host, 300)
+    host_text = host_out.read_text(errors="replace")
+    assert host_text.count("coop host body made for player 1") == 2, "the host did not make a body for each guest"
+    assert "coop player left: First" in host_text and "coop player joined: Second" in host_text
+    assert "coop package received" in second_out.read_text(errors="replace")
+    print("ok    a guest leaves and another joins the host's running session: its body goes, the next one's is made")
+
+
+def host_quits(temp):
+    """The host ends first: the guest is told, and plays on as a single player."""
+    host_name, guest_name = "quit-host", "quit-guest"
+    (temp / host_name).mkdir()
+    saves_run(temp / host_name, *FIRST_RUN)
+    host_text, guest_text = session(temp, host_name, guest_name, ["--continue", "0"], ["--input", "1500 ."], 200)
+    assert re.search(r"coop (the host ended the session|the connection to the host was lost)", guest_text), \
+        "the guest was not told the host ended"
+    print("ok    the host ends the session: the guest is told and plays on")
+
+
+def main():
+    with tempfile.TemporaryDirectory(prefix="zd-coop-join-") as temp:
+        temp = Path(temp)
+        host_folder = temp / "join-host"
+        host_folder.mkdir()
+        saves_run(host_folder, *FIRST_RUN)
+        data = host_folder / "ZombiU_data_0"
+        assert data.is_file(), "the host's save was not made"
+        host_bytes = data.read_bytes()
+
+        # the host plays from its save, the guest joins with nothing
+        host_text, guest_text = session(temp, "join-host", "join-guest", ["--continue", "0"], ["--input", "900 .", *BED], 900)
+        sent = int(re.search(r"coop package sent: (\d+) bytes", host_text)[1])
+        got = int(re.search(r"coop package received: (\d+) bytes", guest_text)[1])
+        assert sent == got == len(host_bytes) - 16, f"package {sent}/{got} against the save's {len(host_bytes) - 16}"
+        guest_folder = temp / "join-guest"
+        assert (guest_folder / "ZombiU_data_2").read_bytes()[16:16 + 4] == host_bytes[16:16 + 4]
+        assert not list(guest_folder.glob("ZombiU_data_[01]")), "the guest's own campaign slots were touched"
+        print("ok    the host's save reaches the guest, which keeps it in slot 2 and leaves its own slots alone")
+        assert "save: continued slot 2" in guest_text and "save: continued slot 0" in host_text
+        assert "coop guest continues the host's save in slot 2" in guest_text
+        picked = re.search(r"coop guest survivor picked: (\d+)", guest_text)
+        m = re.search(r"coop guest player survivor host=(\d+) own=(\d+) new=1", guest_text)
+        assert picked and m and m[1] != picked[1], "the guest has the host's survivor or none of its own:\n" + "\n".join(
+            line for line in guest_text.splitlines() if ("coop" in line or "save" in line) and "zombie" not in line)[:1800]
+        print("ok    the guest continues the host's campaign as a new survivor of its own, not the host's")
+        assert re.search(r"coop host pose from=1 ", host_text), "the guest's pose never reached the host"
+        print("ok    the guest plays in the session: its pose reaches the host")
+        first_survivor = picked[1]
+
+        # the guest sleeps at a bed: its profile and its player block are saved; the host stands
+        assert "bed use WP_LD_Trigg_REST: done" in guest_text, "the guest never slept at the bed"
+        assert list(guest_folder.glob("ZombiU_coopplayer_*")), "no player file of the guest's was written:\n" + "\n".join(
+            line for line in guest_text.splitlines() if "player file" in line or "bed" in line)
+        assert (guest_folder / "ZombiU_data_2").is_file() and (guest_folder / "ZombiU_info_2").is_file()
+        print("ok    the guest's bed saves its profile in slot 2 and its own player block in a file named by the host")
+
+        # the next session with the same host: the guest's own survivor again, and nothing new picked
+        host_text, guest_text = session(temp, "join-host", "join-guest", ["--continue", "0"], ["--input", "300 ."], 300)
+        assert re.search(r"coop guest player survivor host=\d+ own=%s new=0" % first_survivor, guest_text), \
+            "the guest's player block was not the one of its last session (files: %s):\n" % sorted(
+                p.name for p in guest_folder.glob("ZombiU_*")) + "\n".join(
+                line for line in guest_text.splitlines() if ("coop" in line or "save" in line) and "zombie" not in line)[:1500]
+        assert "coop guest survivor picked" not in guest_text
+        print("ok    the next session with the same host gives the guest its own survivor back")
+
+        leave_and_rejoin(temp)
+        host_quits(temp)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except AssertionError as error:
+        print(f"FAIL  {error}")
+        sys.exit(1)

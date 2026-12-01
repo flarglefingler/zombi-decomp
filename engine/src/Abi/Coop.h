@@ -26,6 +26,10 @@ namespace coop {
 // `NoSession` when the registry has none
 constexpr const char* kSessionInterface = "coop::Session";
 
+// The save slot a guest's copy of the host's campaign goes in: not one of the front end's (SaveManager::kSlotCount is
+// 2), so the guest's own campaign is never touched (docs/after-finishing/coop.md 5.3)
+constexpr uint32_t kGuestSaveSlot = 2;
+
 constexpr int kMaxPlayers = 4;
 constexpr uint8_t kHostPlayerId = 0;
 constexpr uint8_t kNoPlayer = 0xFF;

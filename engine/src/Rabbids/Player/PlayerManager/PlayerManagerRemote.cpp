@@ -42,4 +42,19 @@ PlayableActor* PlayerManager::remotePlayerMake(u32 index) {
     return actor;
 }
 
+void PlayerManager::remotePlayerRemove(u32 index) {
+    if (index == kLocalSlot || index >= kSlotCount || !slotActive_[index] || !players_[index].remote) return;
+
+    Player& remote = players_[index];
+    if (PlayableActor* actor = remote.actor) {
+        // Not through the actor's destructor first: the manager was never set on it, so nothing points back
+        remote.actor = nullptr;
+        g_AIFunctionTable->OBJ_DestroyRequest(actor->object);
+    }
+
+    if (count_ > 0) count_--;
+    slotActive_[index] = false;
+    remote = Player{};
+}
+
 }  // namespace Rabbids
