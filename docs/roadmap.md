@@ -125,6 +125,7 @@ These systems run; individual limits and retail checks remain in their specs.
 ## After the faithful game is complete
 
 - [ ] Publish a faithful `pc` branch and `v1.0-pc` tag after the game can be completed and verified.
+- **Co-op** (Owner: Claude, session `coop`, 2026-11-30): phase 0 done (the audit, the original's hooks, the build order C1 to C11), in [after-finishing/coop.md](after-finishing/coop.md); lives on the local branch `coop` (cut from `enhancements`, `enhancements` merged into it, never the other way); nothing built until the user has read the plan and said go.
 - Keep faithful behavior the default. Optional Wii U parity, per-bug fixes, mod support, co-op, achievements, performance work, additional platforms and companion support are planned separately in [after-finishing](after-finishing/README.md).
 
 ## Retail checks

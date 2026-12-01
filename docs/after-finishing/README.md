@@ -17,7 +17,7 @@ Plans for work after the [faithful-game milestone](../roadmap.md). These are pro
 
 | Plan | What | Where it would live |
 |---|---|---|
-| [coop.md](coop.md) | A co-op campaign for friends over a LAN or Tailscale | its own branch off main |
+| [coop.md](coop.md) | A co-op campaign for friends over a LAN or Tailscale: the plan, the phase 0 audit (2026-11-30: the original's four slots, the hooks, the one-player sites counted per area), the model (every machine's own player is slot 0), the build order C1 to C11 with tests and merge ledger | its own branch `coop`, cut from `enhancements` (never merged back) |
 | [modding-suite.md](modding-suite.md) | Mounting mod content, a browser for the archives, editors, new content in standard formats | main |
 | [cleanup.md](cleanup.md) | An uplift for the code and the docs with parity untouched: class folders, catch-all files split, test hooks out of the game, readable code that speaks for itself, big docs split by topic | main |
 | [cleanup-plan.md](cleanup-plan.md) | The facelift's audit and plan: measurements, ranked problems, name sources, naming conventions, the rename tooling and the waves; the status of each wave is in four files under [cleanup-plan/](cleanup-plan/waves-0-3.md) (split from its section 12 on 2026-11-30) | main, before the `pc-base` freeze |
