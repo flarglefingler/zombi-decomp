@@ -86,7 +86,7 @@ public:
     View base(std::string_view className) const;
 
     // An array's length, and one element of an array of structs (the instance's element over
-    // the defaults' element with the same index [I: the merge isn't traced]).
+    // the defaults' element with the same index [V 0xBB2570: the exe merges only when the instance's count equals the defaults' (the elements are read in place); with another count it default-constructs every element. The shipped data has no instance with another count: 80 of 80 arrays of structs agree, docs/formats/reflection.md]).
     size_t arraySize(std::string_view name) const;
     View element(std::string_view name, size_t index) const;
 

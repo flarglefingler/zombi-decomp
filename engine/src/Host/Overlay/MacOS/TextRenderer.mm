@@ -24,6 +24,7 @@
 
 #include "Gear/Logging/Log.h"
 #include "Platform/Platform.h"
+#include "Render/ShaderManifest.h"
 
 namespace Host::Overlay {
 
@@ -175,6 +176,8 @@ bool TextRenderer::Impl::ensurePipeline(id<MTLDevice> metalDevice) {
     if (device) return false;  // failed before
     device = metalDevice;
     NSError* error = nil;
+    // The shader start-up check, once per process whoever asks first (wave 8d, Render/ShaderManifest.h)
+    Host::Render::initializeShaders(Host::Platform::resourcesDir() / "shaders", ".metallib");
     NSURL* url = [NSURL fileURLWithPath:@((Host::Platform::resourcesDir() / kShaderLibrary).c_str())];
     id<MTLLibrary> library = [device newLibraryWithURL:url error:&error];
     if (!library) {

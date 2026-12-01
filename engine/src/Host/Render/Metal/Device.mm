@@ -16,6 +16,7 @@
 
 #include "Gear/Logging/DebugSwitches.h"
 #include "Render/Metal/RendererImpl.h"
+#include "Render/ShaderManifest.h"
 
 namespace Host::Render {
 
@@ -75,6 +76,9 @@ constexpr NSUInteger kTileMasksPlaceholderBytes = 4;
 // The shafts' targets are a quarter of the view's size on each side
 constexpr u32 kShaftTargetDivisor = 4;
 
+// A shader library's file name ends with this (the build's, shaders/MetalShaders.cmake)
+constexpr const char* kLibraryExtension = ".metallib";
+
 // ZD_NO_STATE_CACHE=1: every set goes through (to compare a frame with and without the cache)
 bool disabled() {
     static const bool off = Gear::switchGet("ZD_NO_STATE_CACHE") != nullptr;
@@ -88,8 +92,14 @@ bool disabled() {
 id<MTLLibrary> Renderer::Impl::shaderLibrary(const char* file) {
     auto found = shaderLibraries.find(file);
     if (found == shaderLibraries.end()) {
+        // The shader start-up check, once per process before the first library (wave 8d, Render/ShaderManifest.h): a
+        // library the build's manifest lists and the folder lacks is the same failure the load below would be, found at the start
+        const ShaderCheck& check = initializeShaders(shaderDir, kLibraryExtension);
+        for (const std::string& missing : check.missing)
+            if (missing == file) throw Gear::LoadError(Gear::format("shader library %s is missing", file));
+
         NSError* error = nil;
-        NSURL* url = [NSURL fileURLWithPath:@((shaderDir + "/" + file + ".metallib").c_str())];
+        NSURL* url = [NSURL fileURLWithPath:@((shaderDir + "/" + file + kLibraryExtension).c_str())];
         id<MTLLibrary> metalLibrary = [device newLibraryWithURL:url error:&error];
 
         if (!metalLibrary)

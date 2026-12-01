@@ -18,7 +18,7 @@
 //   2. the command line's words that begin with `/` and are no path (exeOptionsFromCommandLine).
 //
 // Readers: Viewer.cpp (the frame time, /maxdtframes and /forcedtframes, the audio start, /nosound) reads exeOptions()
-// itself; the gamecode and the physics reach the other two through the engine's own objects, as in the exe (the region
+// itself, and so does the shader start-up check (Render/ShaderManifest.h, /shaderlog); the gamecode and the physics reach the other two through the engine's own objects, as in the exe (the region
 // through bootEnvironment::Interface, 0x607F40; /RagdollMaxCount through the physics manager, 0x645530).
 // Was: Gear::debugRegion and Gear::debugExeFlag (Gear/Logging/DebugSwitches). Specified by
 // docs/formats/engine_options.md.

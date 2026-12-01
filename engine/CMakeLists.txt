@@ -661,7 +661,7 @@ add_dependencies(zd_play rabbids)
 
 # The dev-only command-line tools for checking the engine against the Python tools: built next to
 # the build directory's ffmpeg/lib, never part of ZOMBI.app.
-add_executable(zd_dump src/Host/Tools/Dump/Dump.cpp src/Host/Tools/Dump/GeometryChecks.cpp src/Host/Tools/Dump/WorldChecks.cpp src/Host/Tools/Dump/PrefetchCheck.cpp src/Host/Tools/Dump/ParticleCensus.cpp src/Host/Tools/Dump/LogFormatCheck.cpp src/Host/Tools/Dump/AssertCheck.cpp src/Host/Tools/Dump/ExeOptionsCheck.cpp src/Host/Tools/Dump/DisplayStartCheck.cpp src/Host/Tools/Dump/FunctionsMappingCheck.cpp src/Host/Tools/Dump/LogSinksCheck.cpp src/Host/Tools/Dump/ThreadCheck.cpp src/Host/Tools/Dump/LightSetfCheck.cpp src/Host/App/StartupError.cpp)
+add_executable(zd_dump src/Host/Tools/Dump/Dump.cpp src/Host/Tools/Dump/GeometryChecks.cpp src/Host/Tools/Dump/WorldChecks.cpp src/Host/Tools/Dump/PrefetchCheck.cpp src/Host/Tools/Dump/ParticleCensus.cpp src/Host/Tools/Dump/LogFormatCheck.cpp src/Host/Tools/Dump/AssertCheck.cpp src/Host/Tools/Dump/ExeOptionsCheck.cpp src/Host/Tools/Dump/ShaderManifestCheck.cpp src/Host/Render/ShaderManifest.cpp src/Host/DataPack/Hashing.cpp src/Host/Tools/Dump/DisplayStartCheck.cpp src/Host/Tools/Dump/FunctionsMappingCheck.cpp src/Host/Tools/Dump/LogSinksCheck.cpp src/Host/Tools/Dump/ThreadCheck.cpp src/Host/Tools/Dump/LightSetfCheck.cpp src/Host/App/StartupError.cpp)
 target_link_libraries(zd_dump PRIVATE zd_engine zd_reflx zd_exe_options)
 add_executable(zd_scene src/Host/Tools/Scene.cpp)
 target_link_libraries(zd_scene PRIVATE zd_engine)
@@ -685,8 +685,11 @@ target_link_libraries(zd_bink PRIVATE zd_engine)
 # are in one file under src/Host/Platform, included at the end of this section: macOS's is MacOS.cmake
 # (the Metal renderer's sources, Cocoa and CoreAudio glue, the .app bundle). A new OS adds its own file
 # and the `if` that picks it; Host/Platform/README.md lists what it has to provide.
-add_library(zd_render STATIC src/Host/Render/DebugCollision.cpp src/Host/Render/RenderThread.cpp src/Host/Render/FireRecording.cpp)
-target_link_libraries(zd_render PUBLIC zd_engine)
+# The shader start-up check (Render/ShaderManifest.h, wave 8d) reads the options' /shaderlog level and hashes with the data
+# pack's SHA-256 (DataPack/Hashing.cpp: CommonCrypto on Apple systems, a portable one elsewhere)
+add_library(zd_render STATIC src/Host/Render/DebugCollision.cpp src/Host/Render/RenderThread.cpp src/Host/Render/FireRecording.cpp
+  src/Host/Render/ShaderManifest.cpp src/Host/DataPack/Hashing.cpp)
+target_link_libraries(zd_render PUBLIC zd_engine PRIVATE zd_exe_options)
 # The platform: SDL3's window, keyboard and gamepads (fetched at a pinned release,
 # src/Host/Platform/Sdl3.cmake); the window's frame, the audio output and the folders are the OS's.
 include(src/Host/Platform/Sdl3.cmake)

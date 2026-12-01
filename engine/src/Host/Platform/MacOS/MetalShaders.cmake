@@ -40,6 +40,27 @@ unset(zdMissingShaderTools)
 
 include(${CMAKE_SOURCE_DIR}/src/Host/Tools/SpirvToMsl/SpirvToMsl.cmake)
 
+# What engine/shaders/Shaders.cmake needs of this chain to write the shader manifest (wave 8d, shaders/WriteShaderManifest.cmake):
+# where the libraries are, the extension of a library and of the source generated for each entry point, and the tools'
+# versions as they report them (one "name version" each, joined with `|`)
+set(ZD_SHADER_OUTPUT_DIR ${ZD_APP_RESOURCES}/shaders)
+set(ZD_SHADER_LIBRARY_EXTENSION .metallib)
+set(ZD_SHADER_GENERATED_EXTENSION .metal)
+execute_process(COMMAND ${ZD_GLSLANG} --version OUTPUT_VARIABLE zdGlslangVersion ERROR_QUIET)
+string(REGEX MATCH "Glslang Version: ([^\n]+)" zdGlslangVersion "${zdGlslangVersion}")
+set(zdGlslangVersion ${CMAKE_MATCH_1})
+file(STRINGS ${ZD_SPIRV_CROSS_INCLUDE}/spirv_cross_c.h zdSpvcVersionLines REGEX "#define SPVC_C_API_VERSION_(MAJOR|MINOR|PATCH) ")
+set(zdSpvcVersion)
+foreach(line ${zdSpvcVersionLines})
+  string(REGEX MATCH "([0-9]+)$" number "${line}")
+  list(APPEND zdSpvcVersion ${CMAKE_MATCH_1})
+endforeach()
+list(JOIN zdSpvcVersion "." zdSpvcVersion)
+execute_process(COMMAND xcrun -sdk macosx metal --version OUTPUT_VARIABLE zdMetalVersion ERROR_QUIET)
+string(REGEX MATCH "version ([^\n]+)" zdMetalVersion "${zdMetalVersion}")
+set(zdMetalVersion ${CMAKE_MATCH_1})
+set(ZD_SHADER_TOOLS "glslangValidator ${zdGlslangVersion}|spirv-cross ${zdSpvcVersion}|metal ${zdMetalVersion}")
+
 # zd_platform_shader_library(NAME <name> SOURCE <file.hlsl> HEADERS <.hlsli files> [HALF] ENTRIES <function:stage[:flag...]>...)
 # HALF: glslang reads `half` as the 16-bit type (--hlsl-enable-16bit-types), Metal's `half`.
 # Flags: fetch (a subpass input is the target's own value: Metal framebuffer fetch), noinvariant (a vertex stage's

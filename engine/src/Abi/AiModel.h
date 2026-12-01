@@ -20,7 +20,7 @@ public:
     virtual ~Model() = default;
 
     // vt+0x10: the object's (re)init (0x632250) runs its modifiers' vt+0x1C; the AI modifier's
-    // (0x7032B0) applies the instance's values again (0x704790, 0x7043D0), then calls this and arms
+    // (0x7032B0) reads the instance's values again over it (0x704790, 0x7043D0: not mirrored, OT-0068), then calls this and arms
     // vt+0x18 (flag 0x10000000). rabbids::InteractiveTemplate: 0x10161D40 (CrouchArea 0x10179BB0);
     // PlayableActor: 0x100E7C70 (docs/player.md, Reset).
     virtual void reset() {}

@@ -245,6 +245,10 @@ type,Host::Render,,OverlayUniforms,engine/src/Host/Render/Metal/Debug.mm,,,inven
 type,Host::Render,,OverlayVertex,engine/src/Host/Render/Metal/Debug.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 type,Host::Render,,ColorBytes,engine/src/Host/Render/Metal/Debug.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 type,Host::Render,,RenderThread,engine/src/Host/Render/RenderThread.h,,,invented,class,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): the exe's K3D_Render thread and its hand-over (0x480690, 0x47F3F0)",applied
+type,Host::Render,,ShaderLibraryRecord,engine/src/Host/Render/ShaderManifest.h,,,invented,,"added: wave 8d, the shader start-up check (docs/after-finishing/wave8-logging-parity.md 3.4)",applied
+type,Host::Render,,ShaderEntryRecord,engine/src/Host/Render/ShaderManifest.h,,,invented,,"added: wave 8d, the shader start-up check (docs/after-finishing/wave8-logging-parity.md 3.4)",applied
+type,Host::Render,,ShaderManifest,engine/src/Host/Render/ShaderManifest.h,,,invented,,"added: wave 8d, the shader start-up check (docs/after-finishing/wave8-logging-parity.md 3.4)",applied
+type,Host::Render,,ShaderCheck,engine/src/Host/Render/ShaderManifest.h,,,invented,,"added: wave 8d, the shader start-up check (docs/after-finishing/wave8-logging-parity.md 3.4)",applied
 type,Host::Render,EncoderState,,engine/src/Host/Render/Metal/BenchSupport.mm,,,invented,renamed or folded by the rewrite,removed: wave 6a readability rewrite of the host: file-local names and members renamed,applied
 type,Host::Render,Uniforms,,engine/src/Host/Render/Metal/Debug.mm,,,invented,renamed or folded by the rewrite,removed: wave 6a readability rewrite of the host: file-local names and members renamed,applied
 type,Host::Render,Vertex,,engine/src/Host/Render/Metal/Debug.mm,,,invented,renamed or folded by the rewrite,removed: wave 6a readability rewrite of the host: file-local names and members renamed,applied
@@ -819,6 +823,12 @@ function,Host::Render,,edgeInPixels,engine/src/Host/Render/Metal/UserInterface.m
 function,Host::Render,,fogFlagsSet,engine/src/Host/Render/Metal/ViewSettings.mm,,,invented,,added: M015: the fog flags word's two switches (+0xFC),applied
 function,Host::Render,,copyMatrix,engine/src/Host/Render/Metal/renderer_impl.h,,,invented,,"added: wave 5.3b readability rewrite: file-local constants, steps and renamed names of Visibility, Occluder, OccluderFile, OccluderSelect, OccluderNarrow, ShapeSpriteGen, SpritePack, MaterialAnimation, MaterialAnimationProjector",applied
 function,Host::Render,,millisecondsSince,engine/src/Host/Render/RenderThread.cpp,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+function,Host::Render,,words,engine/src/Host/Render/ShaderManifest.cpp,,,invented,,"added: wave 8d, the shader start-up check (docs/after-finishing/wave8-logging-parity.md 3.4)",applied
+function,Host::Render,,readFile,engine/src/Host/Render/ShaderManifest.cpp,,,invented,,"added: wave 8d, the shader start-up check (docs/after-finishing/wave8-logging-parity.md 3.4)",applied
+function,Host::Render,,parseShaderManifest,engine/src/Host/Render/ShaderManifest.h,,,invented,,"added: wave 8d, the shader start-up check (docs/after-finishing/wave8-logging-parity.md 3.4)",applied
+function,Host::Render,,checkShaders,engine/src/Host/Render/ShaderManifest.h,,,invented,,"added: wave 8d, the shader start-up check (docs/after-finishing/wave8-logging-parity.md 3.4)",applied
+function,Host::Render,,reportShaders,engine/src/Host/Render/ShaderManifest.h,,,invented,,"added: wave 8d, the shader start-up check (docs/after-finishing/wave8-logging-parity.md 3.4)",applied
+function,Host::Render,,initializeShaders,engine/src/Host/Render/ShaderManifest.h,,,invented,,"added: wave 8d, the shader start-up check (docs/after-finishing/wave8-logging-parity.md 3.4)",applied
 function,Host::Render,set4,,engine/src/Host/Render/Metal/Particles.mm,,,invented,renamed or folded by the rewrite,removed: wave 6a readability rewrite of the host: file-local names and members renamed,applied
 function,Host::Render::detail,,cullVolumeOf,engine/src/Host/Render/Metal/DrawItem.h,,,invented,,"added: M009 (2026-11-24): the item's volume tests of 0x47D820 (0xB70D30, 0xB65A20, 0xB79080), docs/formats/world.md (The volume test)",applied
 function,Host::Tools,,assertCheck,engine/src/Host/Tools/Dump/AssertCheck.h,,,invented,,added: wave 8a (docs/after-finishing/wave8-logging-parity.md 3.1),applied
@@ -866,6 +876,11 @@ function,Host::Tools,,logSinksCheck,engine/src/Host/Tools/Dump/LogSinksCheck.h,,
 function,Host::Tools,,logSinksProbe,engine/src/Host/Tools/Dump/LogSinksCheck.h,,,invented,,added: wave 8b-1 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
 function,Host::Tools,,particleCensus,engine/src/Host/Tools/Dump/ParticleCensus.cpp,,,invented,,"added: marker-sweep M010 to M012 (the particle spawn's flags, speed types and angles)",applied
 function,Host::Tools,,prefetchCheck,engine/src/Host/Tools/Dump/PrefetchCheck.h,,,invented,,"added: M033, the loader's prefetch of the later slots (0x613C00, docs/gameplay/flow/streaming.md 3.1)",applied
+function,Host::Tools,,expect,engine/src/Host/Tools/Dump/ShaderManifestCheck.cpp,,,invented,,"added: wave 8d, the shader start-up check (docs/after-finishing/wave8-logging-parity.md 3.4)",applied
+function,Host::Tools,,parsed,engine/src/Host/Tools/Dump/ShaderManifestCheck.cpp,,,invented,,"added: wave 8d, the shader start-up check (docs/after-finishing/wave8-logging-parity.md 3.4)",applied
+function,Host::Tools,,write,engine/src/Host/Tools/Dump/ShaderManifestCheck.cpp,,,invented,,"added: wave 8d, the shader start-up check (docs/after-finishing/wave8-logging-parity.md 3.4)",applied
+function,Host::Tools,,names,engine/src/Host/Tools/Dump/ShaderManifestCheck.cpp,,,invented,,"added: wave 8d, the shader start-up check (docs/after-finishing/wave8-logging-parity.md 3.4)",applied
+function,Host::Tools,,shaderManifestCheck,engine/src/Host/Tools/Dump/ShaderManifestCheck.h,,,invented,,"added: wave 8d, the shader start-up check (docs/after-finishing/wave8-logging-parity.md 3.4)",applied
 function,Host::Tools,,threadCheck,engine/src/Host/Tools/Dump/ThreadCheck.cpp,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): zd_dump --check-thread",applied
 function,Host::Tools,,motionRayExitsCheck,engine/src/Host/Tools/Physics/MotionChecks.cpp,,,invented,,added: M005: zd_physics --motion-ray-exits-check,applied
 function,LyN::AiNative,,nextToken,engine/src/LyN/AiNative/Engine.cpp,,,invented,,"added: wave 8c, mirrors the exe's function (the address is in the file's comment)",applied
@@ -3034,6 +3049,22 @@ member,Host::Render::Renderer::Impl,,runtimeParticleOwners,engine/src/Host/Rende
 member,Host::Render::Renderer::Impl,,eventFrameOwners,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
 member,Host::Render::Renderer::Impl,,overlayPrepare,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
 member,Host::Render::Renderer::Impl,,debugOverlayPrepare,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+member,Host::Render::ShaderCheck,,manifestFound,engine/src/Host/Render/ShaderManifest.h,,,invented,plain-struct,"added: wave 8d, the shader start-up check (docs/after-finishing/wave8-logging-parity.md 3.4)",applied
+member,Host::Render::ShaderCheck,,manifestProblem,engine/src/Host/Render/ShaderManifest.h,,,invented,plain-struct,"added: wave 8d, the shader start-up check (docs/after-finishing/wave8-logging-parity.md 3.4)",applied
+member,Host::Render::ShaderCheck,,manifest,engine/src/Host/Render/ShaderManifest.h,,,invented,plain-struct,"added: wave 8d, the shader start-up check (docs/after-finishing/wave8-logging-parity.md 3.4)",applied
+member,Host::Render::ShaderCheck,,missing,engine/src/Host/Render/ShaderManifest.h,,,invented,plain-struct,"added: wave 8d, the shader start-up check (docs/after-finishing/wave8-logging-parity.md 3.4)",applied
+member,Host::Render::ShaderCheck,,changed,engine/src/Host/Render/ShaderManifest.h,,,invented,plain-struct,"added: wave 8d, the shader start-up check (docs/after-finishing/wave8-logging-parity.md 3.4)",applied
+member,Host::Render::ShaderEntryRecord,,library,engine/src/Host/Render/ShaderManifest.h,,,invented,plain-struct,"added: wave 8d, the shader start-up check (docs/after-finishing/wave8-logging-parity.md 3.4)",applied
+member,Host::Render::ShaderEntryRecord,,function,engine/src/Host/Render/ShaderManifest.h,,,invented,plain-struct,"added: wave 8d, the shader start-up check (docs/after-finishing/wave8-logging-parity.md 3.4)",applied
+member,Host::Render::ShaderEntryRecord,,stage,engine/src/Host/Render/ShaderManifest.h,,,invented,plain-struct,"added: wave 8d, the shader start-up check (docs/after-finishing/wave8-logging-parity.md 3.4)",applied
+member,Host::Render::ShaderEntryRecord,,flags,engine/src/Host/Render/ShaderManifest.h,,,invented,plain-struct,"added: wave 8d, the shader start-up check (docs/after-finishing/wave8-logging-parity.md 3.4)",applied
+member,Host::Render::ShaderEntryRecord,,generatedHash,engine/src/Host/Render/ShaderManifest.h,,,invented,plain-struct,"added: wave 8d, the shader start-up check (docs/after-finishing/wave8-logging-parity.md 3.4)",applied
+member,Host::Render::ShaderLibraryRecord,,name,engine/src/Host/Render/ShaderManifest.h,,,invented,plain-struct,"added: wave 8d, the shader start-up check (docs/after-finishing/wave8-logging-parity.md 3.4)",applied
+member,Host::Render::ShaderLibraryRecord,,libraryHash,engine/src/Host/Render/ShaderManifest.h,,,invented,plain-struct,"added: wave 8d, the shader start-up check (docs/after-finishing/wave8-logging-parity.md 3.4)",applied
+member,Host::Render::ShaderLibraryRecord,,sourceHash,engine/src/Host/Render/ShaderManifest.h,,,invented,plain-struct,"added: wave 8d, the shader start-up check (docs/after-finishing/wave8-logging-parity.md 3.4)",applied
+member,Host::Render::ShaderManifest,,tools,engine/src/Host/Render/ShaderManifest.h,,,invented,plain-struct,"added: wave 8d, the shader start-up check (docs/after-finishing/wave8-logging-parity.md 3.4)",applied
+member,Host::Render::ShaderManifest,,libraries,engine/src/Host/Render/ShaderManifest.h,,,invented,plain-struct,"added: wave 8d, the shader start-up check (docs/after-finishing/wave8-logging-parity.md 3.4)",applied
+member,Host::Render::ShaderManifest,,entries,engine/src/Host/Render/ShaderManifest.h,,,invented,plain-struct,"added: wave 8d, the shader start-up check (docs/after-finishing/wave8-logging-parity.md 3.4)",applied
 member,Host::Render::TrailRender,,def,engine/src/Host/Render/FrameSubmission.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
 member,Host::Render::TrailRender,,points,engine/src/Host/Render/FrameSubmission.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
 member,Host::Render::TrailRender,,alpha,engine/src/Host/Render/FrameSubmission.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
@@ -5015,6 +5046,7 @@ constant,Host::Render,,kSkinWeightsAttribute,engine/src/Host/Render/Metal/Device
 constant,Host::Render,,kStencilAllBits,engine/src/Host/Render/Metal/Device.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kTileMasksPlaceholderBytes,engine/src/Host/Render/Metal/Device.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kVertexAttributeCount,engine/src/Host/Render/Metal/Device.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kLibraryExtension,engine/src/Host/Render/Metal/Device.mm,,,invented,,"added: wave 8d, the shader start-up check (docs/after-finishing/wave8-logging-parity.md 3.4)",applied
 constant,Host::Render,,kAllLightMasks,engine/src/Host/Render/Metal/Forward.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kBlendAdditive,engine/src/Host/Render/Metal/Forward.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kBlendOneOne,engine/src/Host/Render/Metal/Forward.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
@@ -5484,6 +5516,10 @@ constant,Host::Render,,kInstanceMirrorBits,engine/src/Host/Render/Metal/VisualIt
 constant,Host::Render,,kMinPaletteBytes,engine/src/Host/Render/Metal/VisualItems.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kSlowStageMilliseconds,engine/src/Host/Render/Metal/VisualItems.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kBoxCorners,engine/src/Host/Render/Metal/texture_projection.mm,,,invented,,"added: wave 5.3c readability rewrite: file-local constants, steps and renamed names of Visual, Skin, VisualModifier, GeometricRay, View, CameraModifier, RenderParamsModifier, ParticleModifier, ParticleDefinitions, ParticleVolume, ParticleSystem, ParticleSimulation, ParticleGeometry",applied
+constant,Host::Render,,kManifestFile,engine/src/Host/Render/ShaderManifest.cpp,,,invented,,"added: wave 8d, the shader start-up check (docs/after-finishing/wave8-logging-parity.md 3.4)",applied
+constant,Host::Render,,kFirstLine,engine/src/Host/Render/ShaderManifest.cpp,,,invented,,"added: wave 8d, the shader start-up check (docs/after-finishing/wave8-logging-parity.md 3.4)",applied
+constant,Host::Render,,kShaderLogEntries,engine/src/Host/Render/ShaderManifest.cpp,,,invented,,"added: wave 8d, the shader start-up check (docs/after-finishing/wave8-logging-parity.md 3.4)",applied
+constant,Host::Render,,kHashDigits,engine/src/Host/Render/ShaderManifest.cpp,,,invented,,"added: wave 8d, the shader start-up check (docs/after-finishing/wave8-logging-parity.md 3.4)",applied
 constant,Host::Render::Device,,kCubeFaceCount,engine/src/Host/Render/Metal/Device.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render::EncoderState,,kFragmentSamplers,engine/src/Host/Render/Metal/Device.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render::EncoderState,,kVertexBuffers,engine/src/Host/Render/Metal/Device.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
@@ -5679,6 +5715,11 @@ constant,Host::Tools,,kModuleStatus,engine/src/Host/Tools/Dump/LogSinksCheck.cpp
 constant,Host::Tools,,kHostStatus,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,,,invented,,added: wave 8b-2 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
 constant,Host::Tools,,kSoundWarning,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,,,invented,,added: wave 8b-2 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
 constant,Host::Tools,,kSwitchLine,engine/src/Host/Tools/Dump/LogSinksCheck.cpp,,,invented,,added: wave 8b-2 (docs/after-finishing/wave8-logging-parity.md 3.2),applied
+constant,Host::Tools,,kExtension,engine/src/Host/Tools/Dump/ShaderManifestCheck.cpp,,,invented,,"added: wave 8d, the shader start-up check (docs/after-finishing/wave8-logging-parity.md 3.4)",applied
+constant,Host::Tools,,kHashOfAbc,engine/src/Host/Tools/Dump/ShaderManifestCheck.cpp,,,invented,,"added: wave 8d, the shader start-up check (docs/after-finishing/wave8-logging-parity.md 3.4)",applied
+constant,Host::Tools,,kHashOfNothing,engine/src/Host/Tools/Dump/ShaderManifestCheck.cpp,,,invented,,"added: wave 8d, the shader start-up check (docs/after-finishing/wave8-logging-parity.md 3.4)",applied
+constant,Host::Tools,,kSourceHash,engine/src/Host/Tools/Dump/ShaderManifestCheck.cpp,,,invented,,"added: wave 8d, the shader start-up check (docs/after-finishing/wave8-logging-parity.md 3.4)",applied
+constant,Host::Tools,,kManifest,engine/src/Host/Tools/Dump/ShaderManifestCheck.cpp,,,invented,,"added: wave 8d, the shader start-up check (docs/after-finishing/wave8-logging-parity.md 3.4)",applied
 constant,Host::Tools,,kActionExtensionLength,engine/src/Host/Tools/Dump/WorldChecks.cpp,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied
 constant,Host::Tools,,kAllFieldsMask,engine/src/Host/Tools/Dump/WorldChecks.cpp,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied
 constant,Host::Tools,,kBytesPerInteger,engine/src/Host/Tools/Dump/WorldChecks.cpp,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied

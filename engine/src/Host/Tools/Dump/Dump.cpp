@@ -29,6 +29,10 @@
 // zd_dump <Data dir> --check-exe-options
 // The exe's option parser (Host/App/ExeOptions.h, 0x5FEA10) over the options of its table, the quirks of its prefix
 // matching and the aliases (ZD_REGION, ZD_EXE_FLAGS, ZD_NO_SOUND); needs no game data.
+// zd_dump <Data dir> --check-shader-manifest [<shaders folder>]
+// The shader start-up check's manifest reader and the comparison of libraries with their hashes (Host/Render/ShaderManifest.h)
+// over files it makes in a temporary folder; with an app's Contents/Resources/shaders also that folder's own manifest; needs no
+// game data.
 // zd_dump <Data dir> --check-display-start
 // The display state the exe starts with (the global profile's saved window mode, 0x6D81B0, Host/App/DisplayStart.h) and the
 // window's start state taken from it; needs no game data.
@@ -105,6 +109,7 @@
 #include "AssertCheck.h"
 #include "DisplayStartCheck.h"
 #include "ExeOptionsCheck.h"
+#include "ShaderManifestCheck.h"
 #include "FunctionsMappingCheck.h"
 #include "LogSinksCheck.h"
 #include "ThreadCheck.h"
@@ -1053,6 +1058,8 @@ int main(int argc, char** argv) {
     if (std::strcmp(argv[kOptionIndex], "--check-assert") == 0) return Host::Tools::assertCheck();
     if (std::strcmp(argv[kOptionIndex], "--check-exe-options") == 0) return Host::Tools::exeOptionsCheck();
     if (std::strcmp(argv[kOptionIndex], "--check-display-start") == 0) return Host::Tools::displayStartCheck();
+    if (std::strcmp(argv[kOptionIndex], "--check-shader-manifest") == 0)
+        return Host::Tools::shaderManifestCheck(argc > kOperandIndex ? argv[kOperandIndex] : nullptr);
     if (std::strcmp(argv[kOptionIndex], "--check-functions-mapping") == 0)
         return Host::Tools::functionsMappingCheck(argv[1]);
     if (std::strcmp(argv[kOptionIndex], "--check-log-sinks") == 0) return Host::Tools::logSinksCheck(argv[0]);
