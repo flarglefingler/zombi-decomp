@@ -701,8 +701,15 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> commandBuffer, MTLRenderP
     const u32 windowWidth = width, windowHeight = height;
     const bool boxed = !viewport.covers(width, height) && viewport.width > 0 && viewport.height > 0;
 
+    // With the ramp on, the ramp's pass writes the viewport's rectangle into the window itself (one pass and no
+    // viewport-sized target in place of the ramp into the target and a copy of that into the window: the copy
+    // is exact, both are 8-bit unsigned normalised)
+    const bool gammaRamp = std::fabs(displayGamma - 1.0f) > kDisplayGammaIdentityEpsilon;
+    const bool foldViewport = boxed && gammaRamp;
+
     if (boxed) {
-        if (!viewportTarget || viewportTarget.width != viewport.width || viewportTarget.height != viewport.height) {
+        if (!foldViewport &&
+            (!viewportTarget || viewportTarget.width != viewport.width || viewportTarget.height != viewport.height)) {
             MTLTextureDescriptor* descriptor =
                 [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormat(kColorFormat)
                                                                    width:viewport.width
@@ -714,10 +721,13 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> commandBuffer, MTLRenderP
             viewportTarget = [device newTextureWithDescriptor:descriptor];
         }
 
-        output = [MTLRenderPassDescriptor renderPassDescriptor];
-        output.colorAttachments[0].texture = viewportTarget;
-        output.colorAttachments[0].loadAction = MTLLoadActionDontCare;
-        output.colorAttachments[0].storeAction = MTLStoreActionStore;
+        if (!foldViewport) {
+            output = [MTLRenderPassDescriptor renderPassDescriptor];
+            output.colorAttachments[0].texture = viewportTarget;
+            output.colorAttachments[0].loadAction = MTLLoadActionDontCare;
+            output.colorAttachments[0].storeAction = MTLStoreActionStore;
+        }
+
         width = viewport.width;
         height = viewport.height;
     }
@@ -728,7 +738,7 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> commandBuffer, MTLRenderP
     // its final eight-bit colour into the drawable. The developer overlay is
     // host-only and is drawn after this conversion.
     MTLRenderPassDescriptor* frameOutput = output;
-    if (std::fabs(displayGamma - 1.0f) > kDisplayGammaIdentityEpsilon) {
+    if (gammaRamp) {
         if (!gammaTarget || gammaTarget.width != width || gammaTarget.height != height) {
             MTLTextureDescriptor* descriptor =
                 [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormat(kColorFormat)
@@ -789,9 +799,14 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> commandBuffer, MTLRenderP
             tvViewCopy = [device newTextureWithDescriptor:descriptor];
         }
 
-        id<MTLBlitCommandEncoder> blit = beginBlit(commandBuffer, "display: the TV view's image");
-        [blit copyFromTexture:frame toTexture:tvViewCopy];
-        [blit endEncoding];
+        if (frame
+                .framebufferOnly) {  // (Renderer::outputRead asks for a readable drawable whenever a display has a view)
+            LOG_ERROR("display: the TV view's image can't be read from a framebuffer-only drawable");
+        } else {
+            id<MTLBlitCommandEncoder> blit = beginBlit(commandBuffer, "display: the TV view's image");
+            [blit copyFromTexture:frame toTexture:tvViewCopy];
+            [blit endEncoding];
+        }
     }
 
     // ZD_SHOW_COLLISION (debug.mm)
@@ -848,16 +863,36 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> commandBuffer, MTLRenderP
     }
 
     if (frameOutput != output) {
-        id<MTLRenderCommandEncoder> encoder = beginPass(commandBuffer, output, "display: gamma ramp");
-        [encoder setRenderPipelineState:gammaPass];
         const f32 inverse = 1.0f / displayGamma;
-        [encoder setFragmentBytes:&inverse length:sizeof(inverse) atIndex:0];
-        [encoder setFragmentTexture:gammaTarget atIndex:0];
-        [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
-        [encoder endEncoding];
+        if (foldViewport) {
+            // The uncovered part cleared as the copy below clears it (black), the ramp over the viewport's rectangle
+            MTLRenderPassDescriptor* const compose = [windowOutput copy];
+            compose.colorAttachments[0].loadAction = MTLLoadActionClear;
+            compose.colorAttachments[0].clearColor = MTLClearColorMake(0.0, 0.0, 0.0, 1.0);
+            id<MTLRenderCommandEncoder> encoder = beginPass(commandBuffer, compose, "display: gamma ramp");
+            [encoder setRenderPipelineState:gammaViewportPass];
+            [encoder setViewport:MTLViewport{f64(viewport.x), f64(viewport.y), f64(viewport.width),
+                                             f64(viewport.height), 0, 1}];
+            const struct {
+                u32 origin[2];
+                f32 inverse;
+                u32 padding;
+            } bytes = {{viewport.x, viewport.y}, inverse, 0};
+            [encoder setFragmentBytes:&bytes length:sizeof(bytes) atIndex:0];
+            [encoder setFragmentTexture:gammaTarget atIndex:0];
+            [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+            [encoder endEncoding];
+        } else {
+            id<MTLRenderCommandEncoder> encoder = beginPass(commandBuffer, output, "display: gamma ramp");
+            [encoder setRenderPipelineState:gammaPass];
+            [encoder setFragmentBytes:&inverse length:sizeof(inverse) atIndex:0];
+            [encoder setFragmentTexture:gammaTarget atIndex:0];
+            [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+            [encoder endEncoding];
+        }
     }
 
-    if (boxed) {
+    if (boxed && !foldViewport) {
         // The uncovered part: the whole back buffer cleared, then the viewport over it. The exe's clear
         // (0x482BB0 -> 0x4828E0, a D3DCOLOR) is set by the gamecode to 0x121212 (K3D_ClearUncoveredScreenSet),
         // which our ramp pass would brighten to a clear gray; the retail game's bars are BLACK (the user's
@@ -2088,6 +2123,12 @@ bool Renderer::Impl::renderSequenceToPngs(const std::vector<Camera>& cameras, u3
 void Renderer::Impl::captureOutput(id<MTLCommandBuffer> commandBuffer, MTLRenderPassDescriptor* pass,
                                    const std::string& path) {
     id<MTLTexture> color = pass.colorAttachments[0].texture;
+    if (color
+            .framebufferOnly) {  // a drawable that was not asked to be readable (Renderer::outputRead): nothing to copy
+        LOG_ERROR("capture: the output is a framebuffer-only drawable, %s not written", path.c_str());
+        return;
+    }
+
     const u32 width = u32(color.width), height = u32(color.height);
     id<MTLBuffer> readback = [device newBufferWithLength:size_t(width) * height * kBytesPerPixel
                                                  options:MTLResourceStorageModeShared];
@@ -2371,6 +2412,14 @@ FrameStats Renderer::draw(FrameSubmission& submission, void* commandBuffer, void
                              submission.capturePath);
 
     return stats;
+}
+
+bool Renderer::outputRead(const FrameSubmission& submission) const {
+    if (!submission.capturePath.empty()) return true;
+
+    const std::vector<Display>& shown = submission.displays ? *submission.displays : impl_->displays;
+
+    return std::any_of(shown.begin(), shown.end(), [](const Display& display) { return display.scene; });
 }
 
 void Renderer::drawOffscreen(FrameSubmission& submission) {

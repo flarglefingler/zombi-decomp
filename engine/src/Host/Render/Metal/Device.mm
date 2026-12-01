@@ -496,6 +496,8 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
         makePipeline(quad, fn("zd/core/gamma", "ps_DisplayGamma"), {MTLPixelFormat(kColorFormat)}, noDepth, nil);
     viewportPass =
         makePipeline(quad, fn("zd/core/gamma", "ps_DisplayViewport"), {MTLPixelFormat(kColorFormat)}, noDepth, nil);
+    gammaViewportPass = makePipeline(quad, fn("zd/core/gamma", "ps_DisplayGammaViewport"),
+                                     {MTLPixelFormat(kColorFormat)}, noDepth, nil);
 
     {
         // Blend state 14 (0x4ABA00): SrcAlpha / One, into the A8R8G8B8 lens flare buffer (lensRT).

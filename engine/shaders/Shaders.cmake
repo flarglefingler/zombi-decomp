@@ -78,7 +78,7 @@ zd_shader_library(postprocess/LDRBloom_3DPass ENTRIES
 zd_shader_library(postprocess/refraction_3DPass ENTRIES vs_Refraction:vert vs_Refraction_Particle:vert ps_Refraction:frag)
 zd_shader_library(zd/core/border ENTRIES ps_Border:frag)
 zd_shader_library(zd/core/display_view ENTRIES ps_DisplayView:frag)
-zd_shader_library(zd/core/gamma ENTRIES ps_DisplayGamma:frag ps_DisplayViewport:frag)
+zd_shader_library(zd/core/gamma ENTRIES ps_DisplayGamma:frag ps_DisplayViewport:frag ps_DisplayGammaViewport:frag)
 zd_shader_library(zd/core/gbufferDepth ENTRIES fs_gbuffer_depth:frag)
 # The lighting: the shadow maps and the sun's mask, the shafts, the ambient occlusion, the environment maps' filtering and
 # packing, the lens flares and their compute kernels. The quad pixel stages share core/utils.hlsl's vs_Copy.

@@ -239,6 +239,11 @@ public:
     FrameSubmission takeSubmission(const Camera& camera, u32 width, u32 height);
     FrameStats draw(FrameSubmission& submission, void* commandBuffer, void* pass);
 
+    // Whether drawing this submission reads its output texture back (the capture's copy, a display entry's TV view image
+    // copied before the view's FIRe players draw): the window's drawable must then be readable, not framebuffer-only
+    // (Platform::drawFrame's `outputRead`). Asked on the render thread before the drawable is taken
+    bool outputRead(const FrameSubmission& submission) const;
+
     // draw into an offscreen target as the window's frame is (three in flight, no present): with `submission.capturePath`
     // the output is written to that PNG (finishOffscreenFrames waits for it)
     void drawOffscreen(FrameSubmission& submission);

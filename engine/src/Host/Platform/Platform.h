@@ -114,8 +114,12 @@ int run(const char* title, u32 width, u32 height, bool fullscreen, bool vsync, v
 // is acquired, written and presented): waits for a drawable (the display's pacing: the layer's three), makes the pass
 // (the drawable cleared to grey) and the command buffer, calls `encode(commandBuffer, pass)` and presents and commits it. It
 // draws nothing, and returns false, when no drawable comes or its size is not `width` x `height`, the size the caller's
-// frame was made for (surfaceSize() at its hand-over: a resize between them drops the frame).
-bool drawFrame(u32 width, u32 height, const std::function<void(void* commandBuffer, void* pass)>& encode);
+// frame was made for (surfaceSize() at its hand-over: a resize between them drops the frame). `outputRead`: the frame
+// reads its drawable back after drawing it (the capture's copy, the TV view's image): the drawable is then readable;
+// otherwise it is a render target only (the layer's framebufferOnly, which lets the system keep the drawable's compressed
+// layout and put it on the screen without a conversion pass).
+bool drawFrame(u32 width, u32 height, const std::function<void(void* commandBuffer, void* pass)>& encode,
+               bool outputRead = false);
 
 // The window's drawable size in pixels now (the layer's), 0 x 0 without a window
 void surfaceSize(u32& width, u32& height);

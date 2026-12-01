@@ -174,6 +174,7 @@ struct Renderer::Impl {
     // drawn at the viewport's size into viewportTarget, then set into the window over the uncovered
     // part's colour by viewportPass (zd/core/gamma.hlsl, ps_DisplayViewport)
     id<MTLRenderPipelineState> viewportPass;
+    id<MTLRenderPipelineState> gammaViewportPass;  // the ramp written into the viewport's rectangle: both in one pass
     id<MTLTexture> viewportTarget;
     f32 displayGamma = 1.0f;
 

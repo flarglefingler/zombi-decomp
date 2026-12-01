@@ -7,6 +7,10 @@ cbuffer DisplayGamma : SHADER_CBUFFER(0) {
 cbuffer DisplayViewport : SHADER_CBUFFER(0) {
     uint2 origin;
 };
+cbuffer DisplayGammaViewport : SHADER_CBUFFER(0) {
+    uint2 gammaOrigin;
+    float gammaInverse;
+};
 
 // ZOMBI.exe 0x5A02B0 -> 0x5A93D0: the D3D gamma ramp uses
 // clamp(pow(i / 255, 1 / gamma) * 65535, 0, 65535) for each channel.
@@ -24,4 +28,15 @@ float4 ps_DisplayGamma(float4 position : SV_Position) : SV_Target0 {
 // pixel is `origin`.
 float4 ps_DisplayViewport(float4 position : SV_Position) : SV_Target0 {
     return source.Load(int3(uint2(position.xy) - origin, 0));
+}
+
+// The ramp and the viewport in one pass (renderer.mm, encode): ps_DisplayGamma's colour, written straight into the
+// viewport's rectangle of the window, whose first pixel is `gammaOrigin`; the same bytes as the ramp into a target of the
+// viewport's size and ps_DisplayViewport's copy of it (both targets are 8-bit unsigned normalised: the copy is exact).
+float4 ps_DisplayGammaViewport(float4 position : SV_Position) : SV_Target0 {
+    uint2 pixel = uint2(position.xy) - gammaOrigin;
+    float4 c = source.Load(int3(pixel, 0));
+    float3 level = floor(clamp(c.rgb, 0.0, 1.0) * 255.0 + 0.5) / 255.0;
+    float3 mapped = floor(min(pow(level, float3(gammaInverse, gammaInverse, gammaInverse)) * 65535.0, 65535.0)) / 65535.0;
+    return float4(mapped, c.a);
 }
