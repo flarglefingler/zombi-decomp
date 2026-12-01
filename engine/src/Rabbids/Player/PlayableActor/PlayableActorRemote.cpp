@@ -25,6 +25,9 @@ constexpr f32 kTorchSide =
     0.15f;  // the torch in metres from the head: to the right, ahead and down (ours: a held torch)
 constexpr f32 kTorchAhead = 0.2f;
 constexpr f32 kTorchDown = -0.15f;
+constexpr u32 kLeftLegBone = 0x060DF401;  // the legs' upper bones (ZombieHitReactions.cpp's table)
+constexpr u32 kRightLegBone = 0x863D09FC;
+constexpr u32 kSpine2Bone = 0x1630ABF4;
 constexpr u32 kHeadBone = 0x07C159A2;  // the skeleton's bones (HumanPuppetThirdIK.cpp)
 constexpr u32 kNeckBone = 0x8023796D;
 constexpr u32 kRightHandBone = 0x75F94D30;
@@ -155,6 +158,19 @@ void PlayableActor::remoteBodyBonesTrace() const {
         Gear::trace(Gear::Channel::Coop, "coop body facing=%.2f look=%.2f pitch=%.2f\n",
                     double(std::atan2(facing.y, facing.x)), double(std::atan2(looking.y, looking.x)),
                     double(std::asin(looking.z)));
+    }
+    {
+        Gear::Vec3 leftLeg{}, rightLeg{}, headSight{}, spineSight{};
+        ai.SKL_GlobalSightGet(body->skeleton(), kSpine2Bone, &spineSight);
+        ai.SKL_GlobalSightGet(body->skeleton(), kLeftLegBone, &leftLeg);
+        ai.SKL_GlobalSightGet(body->skeleton(), kRightLegBone, &rightLeg);
+        ai.SKL_GlobalSightGet(body->skeleton(), kHeadBone, &headSight);
+        Gear::trace(
+            Gear::Channel::Coop,
+            "coop body legs left=%.2f,%.2f,%.2f right=%.2f,%.2f,%.2f head=%.2f,%.2f,%.2f spine=%.2f,%.2f,%.2f\n",
+            double(leftLeg.x), double(leftLeg.y), double(leftLeg.z), double(rightLeg.x), double(rightLeg.y),
+            double(rightLeg.z), double(headSight.x), double(headSight.y), double(headSight.z), double(spineSight.x),
+            double(spineSight.y), double(spineSight.z));
     }
     Gear::trace(Gear::Channel::Coop,
                 "coop body bones head=%.2f,%.2f,%.2f neck=%.2f,%.2f,%.2f right=%.2f,%.2f,%.2f left=%.2f,%.2f,%.2f\n",

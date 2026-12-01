@@ -261,7 +261,7 @@ OBJ* CharactersCyclingManager::zombieMake(OBJ* actorTemplate, const std::vector<
     if (Puppet* puppet = instanceOf<Puppet>(body)) actor->puppetSet(puppet);  // 0x1025C7C0 (0x10140E70)
     if (Shape_Manager* shapes = instanceOf<Shape_Manager>(body)) {  // 0x100717C0
         if (forced && forced->known)
-            shapes->spawnDataSet(forced->data);  // ours (co-op): the host's picks
+            shapes->spawnDataForce(forced->data);  // ours (co-op): the host's picks, hat and accessory included
         else
             shapes->picksMake(shape, variant, head, 0, 0, 0);  // 0x1027B110(param_4, param_5, param_6, 0, 0, 0)
         shapes->puppetSetup(nullptr, body, 0, true);  // 0x10278FD0(0, body, 0, 1)
@@ -366,7 +366,7 @@ OBJ* CharactersCyclingManager::specialMake(OBJ* actorTemplate, i32 special, cons
     if (Shape_Manager* shapes = instanceOf<Shape_Manager>(body)) {  // 0x100717C0
         shapes->familyManagerSet(familyManagerId(special));  // +0xB4 = 0x102BCEA0
         if (forced && forced->known)
-            shapes->spawnDataSet(forced->data);  // ours (co-op): the host's picks
+            shapes->spawnDataForce(forced->data);  // ours (co-op): the host's picks, hat and accessory included
         else
             shapes->picksMake(-1, -1, 0, 0, 0, 0);  // 0x1027B110
         shapes->puppetSetup(nullptr, body, 0, true);  // 0x10278FD0(0, body, 0, 1)

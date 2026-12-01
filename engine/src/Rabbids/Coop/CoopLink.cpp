@@ -953,9 +953,11 @@ void zombieCensusTrace() {
         const ZombieLook& look = zombie.spawner->zombieLook();
         Gear::trace(
             Gear::Channel::Coop,
-            "coop %s zombie look key=%08X known=%d family=%d manager=%d outfit=%d shape=%d head=%d skin=%d,%d\n",
+            "coop %s zombie look key=%08X known=%d family=%d manager=%d outfit=%d shape=%d head=%d skin=%d,%d body=%d,%d,%d,%d acc=%d hat=%d\n",
             g_session->isHost() ? "host" : "guest", zombie.key, look.known ? 1 : 0, look.family, look.manager,
-            look.outfit, look.data.shape, look.data.head, look.data.skinSet, look.data.skinColor);
+            look.outfit, look.data.shape, look.data.head, look.data.skinSet, look.data.skinColor, look.data.upBodyMat,
+            look.data.upBodyColor, look.data.lowBodyMat, look.data.lowBodyColor, look.data.accessory,
+            look.data.hasHat ? 1 : 0);
     }
 }
 

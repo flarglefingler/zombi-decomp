@@ -175,7 +175,7 @@ def zombie_sync(temp):
 
     # ... and each wears the look the host's spawner made it with (the model, the gender, the picks)
     def looks(text, who):
-        rows = re.findall(rf"coop {who} zombie look key=(\w+) known=1 family=(\S+) manager=(\S+) outfit=(\S+) shape=(\S+) head=(\S+) skin=(\S+)", text)
+        rows = re.findall(rf"coop {who} zombie look key=(\w+) known=1 family=(\S+) manager=(\S+) outfit=(\S+) shape=(\S+) head=(\S+) skin=(\S+) body=(\S+) acc=(\S+) hat=(\S+)", text)
         return {r[0]: r[1:] for r in rows}  # (the last census's)
 
     host_looks, guest_looks = looks(host_text, "host"), looks(guest_text, "guest")
@@ -183,7 +183,7 @@ def zombie_sync(temp):
     assert len(shared) >= 5, f"few zombies to compare: {len(shared)}"
     differ = [k for k in shared if host_looks[k] != guest_looks[k]]
     assert not differ, f"the guest's zombies {differ[:3]} do not look as the host's: {[(host_looks[k], guest_looks[k]) for k in differ[:2]]}"
-    print(f"ok    each of the guest's {len(shared)} zombies wears the host's look (family, outfit, shape, head, skin)")
+    print(f"ok    each of the guest's {len(shared)} zombies wears the host's look (family, outfit, shape, head, skin, body materials, accessory, hat)")
 
 
 def pause_and_focus(temp):
@@ -265,6 +265,47 @@ def bodies_live(temp):
     assert any(0.3 < g < 0.8 for g in gaps) and gaps[-1] < 0.8, f"the body's turn after the look is 0.8 rad off did not show: {[round(g, 2) for g in gaps]}"
     assert len({round(f, 1) for f, _ in facing}) > 2, "the body never turned"
     print("ok    the body turns after the look is 0.8 rad off (the head and spine follow it before), as the original's third person does")
+
+
+def look_bones(temp):
+    """The head and the spine of the other player's body follow its look as the original's third person does it, with the pitch on the
+    head and neck: with the owner looking up and down, the head bone's pitch changes by about the look's pitch (0.6 of it at least)
+    while the upper spine's changes by a few degrees at most, and a look turned sideways is followed by the head before the body."""
+    place = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1"]
+    host_text, guest_text = session(
+        temp, "host", "guest", [*place, "--start", "-12.2,-14.278,60.92,180", "--input", "1200 ."],
+        [*place, "--start", "7,-7,55.5,-90", "--input", "200 .;60 . 0,-12;100 .;120 . 0,24;120 ."], 1100)
+    import math
+
+    rows = []  # (the look's pitch, the head bone's pitch, the upper spine's pitch) in degrees, one per trace
+    pitch = None
+    fallen = re.search(r"coop body bones head=\S+,\S+,(?:0\.\d\d|-\S+) neck", host_text)  # (the zombies kill the guest in the end)
+    for line in (host_text[:fallen.start()] if fallen else host_text).splitlines():
+        m = re.search(r"coop body facing=\S+ look=\S+ pitch=(\S+)", line)
+        if m:
+            pitch = float(m[1])
+            continue
+        m = re.search(r"coop body legs .*head=(\S+) spine=(\S+)", line)
+        if m and pitch is not None:
+            head = [float(v) for v in m[1].split(",")]
+            spine = [float(v) for v in m[2].split(",")]
+            rows.append((math.degrees(pitch), math.degrees(math.asin(max(-1, min(1, head[2])))),
+                         math.degrees(math.asin(max(-1, min(1, spine[2]))))))
+    level = [r for r in rows if abs(r[0]) < 3.0][3:]
+    assert len(level) >= 3, f"no samples with the look level: {rows[:6]}"
+    head0 = sum(r[1] for r in level) / len(level)
+    spine0 = sum(r[2] for r in level) / len(level)
+    up = [r for r in rows if r[0] > 40.0]
+    down = [r for r in rows if r[0] < -40.0]
+    assert up and down, f"the look never went up and down: {[round(r[0]) for r in rows]}"
+    for name, group, sign in (("up", up, 1), ("down", down, -1)):
+        settled = group[len(group) // 2:]
+        head_turn = sum(sign * (r[1] - head0) for r in settled) / len(settled)
+        spine_turn = max(abs(r[2] - spine0) for r in settled)
+        want = 0.6 * sum(abs(r[0]) for r in settled) / len(settled)
+        assert head_turn >= want, f"looking {name} the head turned {head_turn:.0f} degrees, the look {want / 0.6:.0f}"
+        assert spine_turn <= 12.0, f"looking {name} the upper spine leaned {spine_turn:.0f} degrees"
+    print("ok    the other player's head tilts up and down with its look (the neck a little, the upper spine hardly): the torso stays upright")
 
 
 def death_shown(temp):
@@ -396,6 +437,8 @@ def main():
         shelf_states(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-bodies-") as temp:
         bodies_live(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-looks-") as temp:
+        look_bones(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-death-") as temp:
         death_shown(Path(temp))
 

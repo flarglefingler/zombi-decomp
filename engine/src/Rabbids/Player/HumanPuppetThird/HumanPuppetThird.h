@@ -178,6 +178,7 @@ public:
     // head toward the aim (the owner's look) within the original's limits and reaches the hands for the weapon's props, runs
     // for the spine and the head and leaves the arms to the animation, whatever the action's flags say
     void remoteAimSet(bool on) { remoteAim_ = on; }
+    void remoteLook(f32 dt);
 
     // vt+0x14C (0x1007F7D0): the depth range (draw mask 0x100) with the outfit's (Shape_Manager
     // 0x1007F720: its +0xA0 / +0xA1 / +0xA2) on a table and `on`, else the object's visuals'
@@ -294,7 +295,10 @@ private:
     Gear::Mat4 leftArmPose_[3];
     Gear::Mat4 rightArmPose_[3];
     Gear::Mat4 neckPose_, headPose_;
-    bool remoteAim_ = false;  // ours (co-op): a remote player's body: the aiming IK runs for the head and spine only
+    f32 lookYaw_[3] = {};  // ours (co-op): the angle each of Spine2, Neck and Head is turned (remoteLook)
+    f32 lookPitch_[3] = {};
+    bool remoteAim_ =
+        false;  // ours (co-op): a remote player's body: its head and spine follow its owner's look (remoteLook)
     bool ikRan_ = false;  // +0xADC: the aiming IK has run (never cleared)
 
     // +0xAE0: the room ahead along the aim, the IK's sphere sweep's hit distance (FLT_MAX while the

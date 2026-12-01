@@ -597,7 +597,7 @@ void Shape_Manager::headAccessoryMake(MDF* table, bool accessories, const Charac
     if (accessoryList == 0) {
         none = true;
     } else {
-        if (accessories && spawn_.accessory == 0)
+        if (accessories && spawn_.accessory == 0 && !lookForced_)
             spawn_.accessory = characters->listPick(kListAccessories, accessoryList);
         if (spawn_.accessory == 0) {
             none = true;
@@ -612,7 +612,7 @@ void Shape_Manager::headAccessoryMake(MDF* table, bool accessories, const Charac
     }
 
     if (OBJ* hatPart = partObject(kBodyPartHat)) {
-        if (accessories) spawn_.hasHat = none ? randomRange(0, kHatRollRange) < kHatRollShown : false;
+        if (accessories && !lookForced_) spawn_.hasHat = none ? randomRange(0, kHatRollRange) < kHatRollShown : false;
         ai.OBJ_ControlRenderSet(hatPart, spawn_.hasHat ? 1 : 0);
     }
 }

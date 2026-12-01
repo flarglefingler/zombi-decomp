@@ -2054,6 +2054,7 @@ method,Rabbids::HumanPuppetFPS,,ikRunRoll,engine/src/Rabbids/Player/HumanPuppetF
 method,Rabbids::HumanPuppetFPS,,ikViewBlend,engine/src/Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.cpp,,,invented,,"added: wave 4 readability rewrite (4.3a): a literal, a step or a type gets a name",applied
 method,Rabbids::HumanPuppetFPS,,ikViewPitch,engine/src/Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.cpp,,,invented,,"added: wave 4 readability rewrite (4.3a): a literal, a step or a type gets a name",applied
 method,Rabbids::HumanPuppetThird,,remoteAimSet,engine/src/Rabbids/Player/HumanPuppetThird/HumanPuppetThird.h,,,invented,,"added: co-op, the remote body's pose (docs/after-finishing/coop.md 12.8, 2026-12-01)",applied
+method,Rabbids::HumanPuppetThird,,remoteLook,engine/src/Rabbids/Player/HumanPuppetThird/HumanPuppetThird.h,,,invented,,"added: co-op, hats and the look (docs/after-finishing/coop.md 12.12, 2026-12-01)",applied
 method,Rabbids::Inspection::Tools,,developerRowsGet,engine/src/Rabbids/Inspection/Tools.h,,,invented,,"added: ZD_CONSOLE, the developer console (docs/after-finishing/dev-console.md, 2026-11-30)",applied
 method,Rabbids::Inspection::Tools,,developerRowPress,engine/src/Rabbids/Inspection/Tools.h,,,invented,,"added: ZD_CONSOLE, the developer console (docs/after-finishing/dev-console.md, 2026-11-30)",applied
 method,Rabbids::Inspection::Tools,,coopFrame,engine/src/Rabbids/Inspection/Tools.h,,,invented,,"added: co-op, the link every frame and the guest's zombies (docs/after-finishing/coop.md 12.8, 2026-12-01)",applied
@@ -2088,6 +2089,7 @@ method,Rabbids::Shape_Manager,,headSkinApply,engine/src/Rabbids/Puppet/Outfits/S
 method,Rabbids::Shape_Manager,,thirdPersonHeadMake,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
 method,Rabbids::Shape_Manager,,familyManager,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.h,,,invented,,"added: co-op, what the other player shows (docs/after-finishing/coop.md 12.9, 2026-12-01)",applied
 method,Rabbids::Shape_Manager,,outfitId,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.h,,,invented,,"added: co-op, what the other player shows (docs/after-finishing/coop.md 12.9, 2026-12-01)",applied
+method,Rabbids::Shape_Manager,,spawnDataForce,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.h,,,invented,,"added: co-op, hats and the look (docs/after-finishing/coop.md 12.12, 2026-12-01)",applied
 method,Rabbids::Tuning,b,readBool,engine/src/Rabbids/Reflection/Reflection.h,,,invented,,2026-11-17: the reflected-field readers say what they read,applied
 method,Rabbids::Tuning,f,readFloat,engine/src/Rabbids/Reflection/Reflection.h,,,invented,,2026-11-17: the reflected-field readers say what they read,applied
 method,Rabbids::Tuning,i,readInt,engine/src/Rabbids/Reflection/Reflection.h,,,invented,,2026-11-17: the reflected-field readers say what they read,applied

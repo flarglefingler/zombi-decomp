@@ -64,6 +64,13 @@ public:
     // previous survivor's zombie, 0x102BD4A0)
     void spawnDataSet(const SpawnData& data) { spawn_ = data; }
 
+    // Ours (co-op): a look that is another machine's, kept as it is: the set-up's own rolls (the hat's, the head's accessory) do not
+    // run, so the body wears the parts the host's spawner picked (docs/after-finishing/coop.md 12.12)
+    void spawnDataForce(const SpawnData& data) {
+        spawn_ = data;
+        lookForced_ = true;
+    }
+
     // 0x1027B930 -> 0x1026DF60 copies the preview's resolved fields into the DNA.
     const SpawnData& spawnDataGet() const { return spawn_; }
 
@@ -284,6 +291,7 @@ private:
     i32 m_HeadsListId = 0;  // +0x30 m_HeadsListId
     std::vector<ObjectDefinition> objects_;
     std::vector<ShapeData> shapes_;
+    bool lookForced_ = false;  // ours (co-op): spawnDataForce
     SpawnData spawn_;
     OBJ* puppet_ = nullptr;     // +0xAC
     i32 puppetType_ = 0;           // +0xB0
