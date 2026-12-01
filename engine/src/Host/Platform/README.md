@@ -46,6 +46,8 @@ The keyboard, the pads and the mouse come from SDL3 on every OS (`Sdl/SdlInput`)
 
 ## What a second renderer backend would have to implement
 
+The Vulkan backend's design, its spike and its plan are in [vulkan-backend.md](../../../../docs/after-finishing/vulkan-backend.md) (2026-11-30); this section is the interface it starts from.
+
 `Render/Renderer.h` is the interface the host calls; a backend is a folder beside `Render/Metal/` that defines `Host::Render::Renderer` with the same public functions. The header names no Metal type (the GPU objects cross it as `void*`: the device, `commandBuffer`, `pass`, the overlay's texture), but five things in it are Metal's and a second backend replaces them:
 
 - `Renderer(void* device, shaderDir)`: the device handle and a folder of one shader library per `shaders/<dir>/<name>` (`.metallib`, built from the HLSL: [shader-rewrite.md](../../../../docs/after-finishing/shader-rewrite.md)).

@@ -1,0 +1,37 @@
+#pragma once
+
+#include <vector>
+
+#include "Gear/Types.h"
+#include "Render/Vulkan/Context.h"
+
+// Swapchain: the window's images, the Vulkan side of Platform::drawFrame (acquire, draw, present).
+//
+// The format is B8G8R8A8_UNORM, the Metal layer's pixel format (Renderer::kColorFormat 80, BGRA8Unorm): the game's
+// frames are display-referred 8-bit and the gamma ramp is applied by the game's own pass, so the presentation is not
+// sRGB-encoded by the surface. The images carry TRANSFER_SRC so a frame can be read back (the capture, the spike's
+// comparison). One render-finished semaphore per image, not per frame in flight: the presentation engine holds the
+// semaphore until the image comes back (vulkan-backend.md 3.5).
+
+namespace Host::Render::Vulkan {
+
+class Swapchain {
+public:
+    bool create(Context& context, u32 width, u32 height);
+    void destroy(Context& context);
+
+    // The next image: 0 on success with `index` set, 1 when the swapchain is out of date (recreate it), -1 on a failure
+    int acquire(Context& context, VkSemaphore imageAvailable, u32& index);
+
+    // Presents `index` once its render-finished semaphore is signalled; same return as acquire
+    int present(Context& context, u32 index);
+
+    VkSwapchainKHR swapchain = VK_NULL_HANDLE;
+    VkFormat format = VK_FORMAT_B8G8R8A8_UNORM;
+    VkExtent2D extent{};
+    std::vector<VkImage> images;
+    std::vector<VkImageView> views;
+    std::vector<VkSemaphore> renderFinished;  // per image
+};
+
+}  // namespace Host::Render::Vulkan
