@@ -204,6 +204,8 @@ Start with none: the shaders already branch on per-draw flags, and the spike sho
 
 ### 3.4 How another backend reuses the same sources
 
+*The second backend is raw Vulkan (the user's choice, 2026-11-30; SDL_GPU and Direct3D 12 are not built): [vulkan-backend.md](vulkan-backend.md) 3.6 is the Vulkan chain's finishing of the SPIR-V (`Invariant`, `Pow`, the 32-lane kernel, `half`), and its spike drew `ps_DisplayGamma`, `PS_Downscale2x2` and `ps_MulConst_Shaft` from the `.spv` files this build keeps, identical to Metal on MoltenVK.*
+
 | Backend | Compile | Binding | Specialisation | Framebuffer fetch | Invariance |
 |---|---|---|---|---|---|
 | Metal (now) | HLSL, SPIR-V, MSL, metallib | register = Metal slot | function constants | `[[color(0)]]` | `[[position, invariant]]` set by `zd_spirv_to_msl` |

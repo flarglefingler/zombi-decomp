@@ -4,7 +4,9 @@ namespace,,,coop,engine/src/Abi/Coop.h,,,invented,the gamecode's boundary to a c
 namespace,,,Thread,engine/src/Gear/Thread/Thread.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
 namespace,,,Console,engine/src/Host/Console/Console.h,,,invented,nested in Host:: (Host::Console); folder Host/Console,"added: ZD_CONSOLE, the developer console (docs/after-finishing/dev-console.md, 2026-11-30)",applied
 namespace,,,Network,engine/src/Host/Network/Transport.h,,,invented,nested in Host:: (Host::Network); folder Host/Network,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+namespace,,,Vulkan,engine/src/Host/Render/Vulkan/FunctionTable.h,,,invented,nested in Host::Render (Host::Render::Vulkan); folder Host/Render/Vulkan,"added: the Vulkan backend's step 1 (docs/after-finishing/vulkan-backend.md, 2026-11-30)",applied
 namespace,,,Net,engine/src/Host/Tools/Net/NetChecks.h,,,invented,nested in Host::Tools:: (Host::Tools::Net); folder Host/Tools/Net,"added: co-op step C2, the transport (docs/after-finishing/coop.md 5.4, 2026-12-01)",applied
+namespace,,,Spike,engine/src/Host/Tools/VulkanSpike/FullScreenPass.h,,,invented,nested in Host::Render::Vulkan (Host::Render::Vulkan::Spike); folder Host/Tools/VulkanSpike,"added: the Vulkan backend's step 1 (docs/after-finishing/vulkan-backend.md, 2026-11-30)",applied
 namespace,,,RenderDefaults,engine/src/LyN/World/World.h,,,invented,,"added: wave 5.6a readability rewrite: a literal, a step or a type gets a name",applied
 namespace,,,ArrayHeader,engine/src/Rabbids/Save/SaveManager/SaveRecordNodes.h,,,invented,,"added: wave 4 readability rewrite (4.7b): a literal, a step or a type gets a name",applied
 namespace,,,NodeFlag,engine/src/Rabbids/Save/SaveManager/SaveRecordNodes.h,,,invented,,"added: wave 4 readability rewrite (4.7b): a literal, a step or a type gets a name",applied
@@ -303,6 +305,18 @@ type,Host::Render::FrameSubmission,,Step,engine/src/Host/Render/FrameSubmission.
 type,Host::Render::RenderThread,,Mode,engine/src/Host/Render/RenderThread.h,,,invented,enum class,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): inline (the oracle) or threaded",applied
 type,Host::Render::RenderThread,,Times,engine/src/Host/Render/RenderThread.h,,,invented,struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): the main thread's wait and the draws' time (0x469910, 0x4698F0)",applied
 type,Host::Render::RenderThread,,Draw,engine/src/Host/Render/RenderThread.h,,,invented,using,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+type,Host::Render::Vulkan,,ContextOptions,engine/src/Host/Render/Vulkan/Context.h,,,invented,struct,"added: the Vulkan backend's step 1 (docs/after-finishing/vulkan-backend.md, 2026-11-30)",applied
+type,Host::Render::Vulkan,,DeviceReport,engine/src/Host/Render/Vulkan/Context.h,,,invented,struct,"added: the Vulkan backend's step 1 (docs/after-finishing/vulkan-backend.md, 2026-11-30)",applied
+type,Host::Render::Vulkan,,Context,engine/src/Host/Render/Vulkan/Context.h,,,invented,class,"added: the Vulkan backend's step 1 (docs/after-finishing/vulkan-backend.md, 2026-11-30)",applied
+type,Host::Render::Vulkan,,FunctionTable,engine/src/Host/Render/Vulkan/FunctionTable.h,,,invented,struct,"added: the Vulkan backend's step 1 (docs/after-finishing/vulkan-backend.md, 2026-11-30)",applied
+type,Host::Render::Vulkan,,Buffer,engine/src/Host/Render/Vulkan/Memory.h,,,invented,struct,"added: the Vulkan backend's step 1 (docs/after-finishing/vulkan-backend.md, 2026-11-30)",applied
+type,Host::Render::Vulkan,,Image,engine/src/Host/Render/Vulkan/Memory.h,,,invented,struct,"added: the Vulkan backend's step 1 (docs/after-finishing/vulkan-backend.md, 2026-11-30)",applied
+type,Host::Render::Vulkan,,Swapchain,engine/src/Host/Render/Vulkan/Swapchain.h,,,invented,class,"added: the Vulkan backend's step 1 (docs/after-finishing/vulkan-backend.md, 2026-11-30)",applied
+type,Host::Render::Vulkan::Spike,,SamplerState,engine/src/Host/Tools/VulkanSpike/FullScreenPass.h,,,invented,struct,"added: the Vulkan backend's step 1 (docs/after-finishing/vulkan-backend.md, 2026-11-30)",applied
+type,Host::Render::Vulkan::Spike,,FullScreenPassDescription,engine/src/Host/Tools/VulkanSpike/FullScreenPass.h,,,invented,struct,"added: the Vulkan backend's step 1 (docs/after-finishing/vulkan-backend.md, 2026-11-30)",applied
+type,Host::Render::Vulkan::Spike,,FullScreenPass,engine/src/Host/Tools/VulkanSpike/FullScreenPass.h,,,invented,class,"added: the Vulkan backend's step 1 (docs/after-finishing/vulkan-backend.md, 2026-11-30)",applied
+type,Host::Render::Vulkan::Spike,,ReferencePass,engine/src/Host/Tools/VulkanSpike/MetalReference.h,,,invented,struct,"added: the Vulkan backend's step 1 (docs/after-finishing/vulkan-backend.md, 2026-11-30)",applied
+type,Host::Render::Vulkan::Spike,,PixelDifference,engine/src/Host/Tools/VulkanSpike/PixelDifference.h,,,invented,struct,"added: the Vulkan backend's step 1 (docs/after-finishing/vulkan-backend.md, 2026-11-30)",applied
 type,Host::Render::ensureNavMesh,Uniforms,,engine/src/Host/Render/Metal/Debug.mm,,,invented,second local type of the same name,removed: wave 6a readability rewrite of the host: file-local names and members renamed,applied
 type,Host::Render::ensureNavMesh,Vertex,,engine/src/Host/Render/Metal/Debug.mm,,,invented,second local type of the same name,removed: wave 6a readability rewrite of the host: file-local names and members renamed,applied
 type,Host::Tools,,MappingFile,engine/src/Host/Tools/Dump/FunctionsMappingCheck.cpp,,,invented,,added: wave 8c (docs/after-finishing/wave8-logging-parity.md 3.3),applied
@@ -896,6 +910,17 @@ function,Host::Render,,checkShaders,engine/src/Host/Render/ShaderManifest.h,,,in
 function,Host::Render,,reportShaders,engine/src/Host/Render/ShaderManifest.h,,,invented,,"added: wave 8d, the shader start-up check (docs/after-finishing/wave8-logging-parity.md 3.4)",applied
 function,Host::Render,,initializeShaders,engine/src/Host/Render/ShaderManifest.h,,,invented,,"added: wave 8d, the shader start-up check (docs/after-finishing/wave8-logging-parity.md 3.4)",applied
 function,Host::Render,set4,,engine/src/Host/Render/Metal/Particles.mm,,,invented,renamed or folded by the rewrite,removed: wave 6a readability rewrite of the host: file-local names and members renamed,applied
+function,Host::Render::Vulkan,,createBuffer,engine/src/Host/Render/Vulkan/Memory.h,,,invented,,"added: the Vulkan backend's step 1 (docs/after-finishing/vulkan-backend.md, 2026-11-30)",applied
+function,Host::Render::Vulkan,,destroyBuffer,engine/src/Host/Render/Vulkan/Memory.h,,,invented,,"added: the Vulkan backend's step 1 (docs/after-finishing/vulkan-backend.md, 2026-11-30)",applied
+function,Host::Render::Vulkan,,createImage,engine/src/Host/Render/Vulkan/Memory.h,,,invented,,"added: the Vulkan backend's step 1 (docs/after-finishing/vulkan-backend.md, 2026-11-30)",applied
+function,Host::Render::Vulkan,,destroyImage,engine/src/Host/Render/Vulkan/Memory.h,,,invented,,"added: the Vulkan backend's step 1 (docs/after-finishing/vulkan-backend.md, 2026-11-30)",applied
+function,Host::Render::Vulkan,,readSpirv,engine/src/Host/Render/Vulkan/SpirvModule.h,,,invented,,"added: the Vulkan backend's step 1 (docs/after-finishing/vulkan-backend.md, 2026-11-30)",applied
+function,Host::Render::Vulkan,,markPositionInvariant,engine/src/Host/Render/Vulkan/SpirvModule.h,,,invented,,"added: the Vulkan backend's step 1 (docs/after-finishing/vulkan-backend.md, 2026-11-30)",applied
+function,Host::Render::Vulkan,,executionModel,engine/src/Host/Render/Vulkan/SpirvModule.h,,,invented,,"added: the Vulkan backend's step 1 (docs/after-finishing/vulkan-backend.md, 2026-11-30)",applied
+function,Host::Render::Vulkan::Spike,,renderMetalReference,engine/src/Host/Tools/VulkanSpike/MetalReference.h,,,invented,,"added: the Vulkan backend's step 1 (docs/after-finishing/vulkan-backend.md, 2026-11-30)",applied
+function,Host::Render::Vulkan::Spike,,comparePixels,engine/src/Host/Tools/VulkanSpike/PixelDifference.h,,,invented,,"added: the Vulkan backend's step 1 (docs/after-finishing/vulkan-backend.md, 2026-11-30)",applied
+function,Host::Render::Vulkan::Spike,,compareHalfPixels,engine/src/Host/Tools/VulkanSpike/PixelDifference.h,,,invented,,"added: the Vulkan backend's step 1 (docs/after-finishing/vulkan-backend.md, 2026-11-30)",applied
+function,Host::Render::Vulkan::Spike,,describe,engine/src/Host/Tools/VulkanSpike/PixelDifference.h,,,invented,,"added: the Vulkan backend's step 1 (docs/after-finishing/vulkan-backend.md, 2026-11-30)",applied
 function,Host::Render::detail,,cullVolumeOf,engine/src/Host/Render/Metal/DrawItem.h,,,invented,,"added: M009 (2026-11-24): the item's volume tests of 0x47D820 (0xB70D30, 0xB65A20, 0xB79080), docs/formats/world.md (The volume test)",applied
 function,Host::Tools,,assertCheck,engine/src/Host/Tools/Dump/AssertCheck.h,,,invented,,added: wave 8a (docs/after-finishing/wave8-logging-parity.md 3.1),applied
 function,Host::Tools,,putWord,engine/src/Host/Tools/Dump/DisplayStartCheck.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
@@ -1544,6 +1569,20 @@ method,Host::Render::Renderer::Impl,,applyEventVideoFrames,engine/src/Host/Rende
 method,Host::Render::Renderer::Impl,,applyRenderParams,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
 method,Host::Render::Renderer::Impl,,snapshotLive,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
 method,Host::Render::Renderer::Impl,,frameTargetSize,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
+method,Host::Render::Vulkan::Context,,create,engine/src/Host/Render/Vulkan/Context.h,,,invented,,"added: the Vulkan backend's step 1 (docs/after-finishing/vulkan-backend.md, 2026-11-30)",applied
+method,Host::Render::Vulkan::Context,,destroy,engine/src/Host/Render/Vulkan/Context.h,,,invented,,"added: the Vulkan backend's step 1 (docs/after-finishing/vulkan-backend.md, 2026-11-30)",applied
+method,Host::Render::Vulkan::Context,,memoryType,engine/src/Host/Render/Vulkan/Context.h,,,invented,,"added: the Vulkan backend's step 1 (docs/after-finishing/vulkan-backend.md, 2026-11-30)",applied
+method,Host::Render::Vulkan::Context,,formatUsable,engine/src/Host/Render/Vulkan/Context.h,,,invented,,"added: the Vulkan backend's step 1 (docs/after-finishing/vulkan-backend.md, 2026-11-30)",applied
+method,Host::Render::Vulkan::FunctionTable,,loadGlobal,engine/src/Host/Render/Vulkan/FunctionTable.h,,,invented,,"added: the Vulkan backend's step 1 (docs/after-finishing/vulkan-backend.md, 2026-11-30)",applied
+method,Host::Render::Vulkan::FunctionTable,,loadInstance,engine/src/Host/Render/Vulkan/FunctionTable.h,,,invented,,"added: the Vulkan backend's step 1 (docs/after-finishing/vulkan-backend.md, 2026-11-30)",applied
+method,Host::Render::Vulkan::FunctionTable,,loadDevice,engine/src/Host/Render/Vulkan/FunctionTable.h,,,invented,,"added: the Vulkan backend's step 1 (docs/after-finishing/vulkan-backend.md, 2026-11-30)",applied
+method,Host::Render::Vulkan::Spike::FullScreenPass,,create,engine/src/Host/Tools/VulkanSpike/FullScreenPass.h,,,invented,,"added: the Vulkan backend's step 1 (docs/after-finishing/vulkan-backend.md, 2026-11-30)",applied
+method,Host::Render::Vulkan::Spike::FullScreenPass,,destroy,engine/src/Host/Tools/VulkanSpike/FullScreenPass.h,,,invented,,"added: the Vulkan backend's step 1 (docs/after-finishing/vulkan-backend.md, 2026-11-30)",applied
+method,Host::Render::Vulkan::Spike::FullScreenPass,,record,engine/src/Host/Tools/VulkanSpike/FullScreenPass.h,,,invented,,"added: the Vulkan backend's step 1 (docs/after-finishing/vulkan-backend.md, 2026-11-30)",applied
+method,Host::Render::Vulkan::Swapchain,,create,engine/src/Host/Render/Vulkan/Swapchain.h,,,invented,,"added: the Vulkan backend's step 1 (docs/after-finishing/vulkan-backend.md, 2026-11-30)",applied
+method,Host::Render::Vulkan::Swapchain,,destroy,engine/src/Host/Render/Vulkan/Swapchain.h,,,invented,,"added: the Vulkan backend's step 1 (docs/after-finishing/vulkan-backend.md, 2026-11-30)",applied
+method,Host::Render::Vulkan::Swapchain,,acquire,engine/src/Host/Render/Vulkan/Swapchain.h,,,invented,,"added: the Vulkan backend's step 1 (docs/after-finishing/vulkan-backend.md, 2026-11-30)",applied
+method,Host::Render::Vulkan::Swapchain,,present,engine/src/Host/Render/Vulkan/Swapchain.h,,,invented,,"added: the Vulkan backend's step 1 (docs/after-finishing/vulkan-backend.md, 2026-11-30)",applied
 method,Host::Tools,,poseOf,engine/src/Host/Tools/Dump/GeometryChecks.cpp,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied
 method,Host::Tools,,floatBits,engine/src/Host/Tools/Dump/WorldChecks.cpp,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied
 method,Host::Tools,,bitsText,engine/src/Host/Tools/Fire/FireChecks.cpp,,,invented,,added: wave 6b merge: a helper repeated in two parts of a merged tool file is kept once; a clashing name is made distinct,applied
@@ -5752,6 +5791,7 @@ constant,Host::Render::VisualItems,,kColorComponents,engine/src/Host/Render/Meta
 constant,Host::Render::VisualItems,,kDefaultMaterialId,engine/src/Host/Render/Metal/VisualItems.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render::VisualItems,,kDrawMaskCastsShadow,engine/src/Host/Render/Metal/VisualItems.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render::VisualItems,,kDrawMaskDepthTest,engine/src/Host/Render/Metal/VisualItems.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::Vulkan::Spike,,kPassSlots,engine/src/Host/Tools/VulkanSpike/FullScreenPass.h,,,invented,constexpr,"added: the Vulkan backend's step 1 (docs/after-finishing/vulkan-backend.md, 2026-11-30)",applied
 constant,Host::Render::detail,,kDrawItemAllLightsMask,engine/src/Host/Render/Metal/DrawItem.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render::detail,,kDrawItemAllViewports,engine/src/Host/Render/Metal/DrawItem.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render::detail,,kDrawItemDefaultZList,engine/src/Host/Render/Metal/DrawItem.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
