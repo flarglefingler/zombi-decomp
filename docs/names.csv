@@ -331,6 +331,7 @@ type,Host::Tools,,SyntheticFile,engine/src/Host/Tools/Pack/SyntheticData.h,,,inv
 type,Host::Tools,,Rotation3,engine/src/Host/Tools/Physics/MotionChecks.cpp,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied
 type,Host::Tools,,ShapeKind,engine/src/Host/Tools/Physics/MotionChecks.cpp,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied
 type,Host::Tools,,ReaperMesh,engine/src/Host/Tools/Physics/RayChecks.cpp,,,invented,,added: wave 6b merge: a helper repeated in two parts of a merged tool file is kept once; a clashing name is made distinct,applied
+type,Host::Tools,,CoopWorld,engine/src/Host/Tools/Play/CoopWorld.h,,,invented,,"added: co-op step C5, the world (docs/after-finishing/coop.md 12.4, 2026-12-01)",applied
 type,Host::Tools,,Position,engine/src/Host/Tools/Play/HeadlessFrontEnd.cpp,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied
 type,Host::Tools,,HeadlessOptions,engine/src/Host/Tools/Play/HeadlessOptions.h,,,invented,,"added: wave 6b: headlessMain's option variables are the members of HeadlessOptions, its argument loop is HeadlessOptions::parse, the rest of the old function is HeadlessRun::main",applied
 type,Host::Tools,,CommodeSeen,engine/src/Host/Tools/Play/HeadlessRun.cpp,,,invented,,"added: wave 6b: headlessMain's option variables are the members of HeadlessOptions, its argument loop is HeadlessOptions::parse, the rest of the old function is HeadlessRun::main",applied
@@ -479,6 +480,7 @@ type,LyN::SweepAndPrune,,Manager,engine/src/LyN/SweepAndPrune/Manager.h,,SnP_Man
 type,LyN::SweepAndPrune,,Reference,engine/src/LyN/SweepAndPrune/Reference.h,,,invented,0xBB6C40 / 0xB7EDE0: the 0x84-byte reference the COB and DYN modifiers hold at +0x2C,"added: M034 (the DYN's sweep-and-prune pairs, docs/formats/sweep_and_prune.md)",applied
 type,LyN::SweepAndPrune,,Anchor,engine/src/LyN/SweepAndPrune/Reference.h,,,invented,0xB7FCC0 / 0xB7FC80: the two positions a reference follows,"added: M034 (the DYN's sweep-and-prune pairs, docs/formats/sweep_and_prune.md)",applied
 type,LyN::World,,Prefetch,engine/src/LyN/World/Prefetch.h,,,invented,,"added: M033, the loader's prefetch of the later slots (0x613C00, docs/gameplay/flow/streaming.md 3.1)",applied
+type,LyN::World::Objects,,MatrixObserver,engine/src/LyN/World/Objects.h,,,invented,,"added: co-op step C5, the world (docs/after-finishing/coop.md 12.4, 2026-12-01)",applied
 type,LyN::World::Prefetch,,Unit,engine/src/LyN/World/Prefetch.h,,,invented,,"added: M033, the loader's prefetch of the later slots (0x613C00, docs/gameplay/flow/streaming.md 3.1)",applied
 type,LyN::World::Prefetch,,SetEntry,engine/src/LyN/World/Prefetch.h,,,invented,,"added: M033, the loader's prefetch of the later slots (0x613C00, docs/gameplay/flow/streaming.md 3.1)",applied
 type,LyN::Zones,,ShapeField,engine/src/LyN/Zones/ZoneModifier.cpp,,,invented,,"added: wave 5.6b readability rewrite: a literal, a step or a type gets a name",applied
@@ -1526,6 +1528,7 @@ method,Host::Console::InputLine,,older,engine/src/Host/Console/InputLine.h,,,inv
 method,Host::Console::InputLine,,newer,engine/src/Host/Console/InputLine.h,,,invented,,"added: ZD_CONSOLE, the developer console (docs/after-finishing/dev-console.md, 2026-11-30)",applied
 method,Host::Console::InputLine,,remember,engine/src/Host/Console/InputLine.h,,,invented,,"added: ZD_CONSOLE, the developer console (docs/after-finishing/dev-console.md, 2026-11-30)",applied
 method,Host::Network::CoopSession,,packageReady,engine/src/Host/Network/CoopSession.h,,,invented,,"added: co-op step C4, joining from a save (docs/after-finishing/coop.md 12.2, 2026-12-01)",applied
+method,Host::Network::CoopSession,,layerPoll,engine/src/Host/Network/CoopSession.h,,,invented,,"added: co-op step C5, the world (docs/after-finishing/coop.md 12.4, 2026-12-01)",applied
 method,Host::Platform::AppHandler,,drawsOnThread,engine/src/Host/Platform/Platform.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
 method,Host::Platform::AppHandler,,stop,engine/src/Host/Platform/Platform.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
 method,Host::Platform::AppHandler,,wantsTextInput,engine/src/Host/Platform/Platform.h,,,invented,,"added: ZD_CONSOLE, the developer console (docs/after-finishing/dev-console.md, 2026-11-30)",applied
@@ -1957,6 +1960,7 @@ method,LyN::World::Objects,,deletedErase,engine/src/LyN/World/Objects.h,,,invent
 method,LyN::World::Objects,,unload,engine/src/LyN/World/Objects.h,,,invented,0x6311A0 direct,"added: M007, the exe's deletion queue (0x6014C0, 0x632A60, 0x6311A0; docs/deviations.md T27)",applied
 method,LyN::World::Objects,,changeHandToAll,engine/src/LyN/World/Objects.h,,,invented,,"added: M030 (2026-11-30): 0x63C690, a change handed at once to every object outside a group",applied
 method,LyN::World::Objects,,loadedObjectsAdd,engine/src/LyN/World/Objects.h,,,invented,,added: M030 (2026-11-30): the loader's table holds both states' objects until the commit,applied
+method,LyN::World::Objects,,matrixObserverSet,engine/src/LyN/World/Objects.h,,,invented,,"added: co-op step C5, the world (docs/after-finishing/coop.md 12.4, 2026-12-01)",applied
 method,LyN::World::Prefetch,,stateLoaded,engine/src/LyN/World/Prefetch.h,,,invented,,"added: M033, the loader's prefetch of the later slots (0x613C00, docs/gameplay/flow/streaming.md 3.1)",applied
 method,LyN::World::Prefetch,,requestMade,engine/src/LyN/World/Prefetch.h,,,invented,,"added: M033, the loader's prefetch of the later slots (0x613C00, docs/gameplay/flow/streaming.md 3.1)",applied
 method,LyN::World::Prefetch,,idleStep,engine/src/LyN/World/Prefetch.h,,,invented,,"added: M033, the loader's prefetch of the later slots (0x613C00, docs/gameplay/flow/streaming.md 3.1)",applied
@@ -2015,6 +2019,7 @@ method,Rabbids::BehaviourScanner,,updateRaised,engine/src/Rabbids/Behaviours/Pla
 method,Rabbids::BehaviourScanner,,updateReleased,engine/src/Rabbids/Behaviours/Player/PlayerInteraction.cpp,,,invented,,"added: wave 4 readability rewrite (4.1a-b): a literal, a step or a type gets a name",applied
 method,Rabbids::BehaviourScanner,,updateWaitingForWeapon,engine/src/Rabbids/Behaviours/Player/PlayerInteraction.cpp,,,invented,,"added: wave 4 readability rewrite (4.1a-b): a literal, a step or a type gets a name",applied
 method,Rabbids::CoopLink,,pafIntercept,engine/src/Rabbids/Coop/CoopLink.h,,,invented,,"added: co-op step C5, the host's world (docs/after-finishing/coop.md 12.3, 2026-12-01)",applied
+method,Rabbids::CoopLink,,interactiveForward,engine/src/Rabbids/Coop/CoopLink.h,,,invented,,"added: co-op step C5, the world (docs/after-finishing/coop.md 12.4, 2026-12-01)",applied
 method,Rabbids::Door,,barricadeRuleApply,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 method,Rabbids::Door,,gatesFind,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 method,Rabbids::Door,,interactionValuesForce,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
@@ -3417,6 +3422,7 @@ member,Rabbids::GPE_ZonePaf,,elapsed_,engine/src/Rabbids/Gameplay/Hazards/Paffab
 member,Rabbids::GPE_ZonePaf,,frequency_,engine/src/Rabbids/Gameplay/Hazards/Paffable.h,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 member,Rabbids::GPE_ZonePaf,,playerDamage_,engine/src/Rabbids/Gameplay/Hazards/Paffable.h,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 member,Rabbids::InteractiveCallback,,secondaryDisplayed_,engine/src/Rabbids/Gameplay/Interactive/InteractiveCallback.h,,,invented,,"added: wave 4.5b rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+member,Rabbids::InteractiveCallback,,coopTag_,engine/src/Rabbids/Gameplay/Interactive/InteractiveCallback.h,,,invented,,"added: co-op step C5, the world (docs/after-finishing/coop.md 12.4, 2026-12-01)",applied
 member,Rabbids::InteractiveCallback,displayed2_,,engine/src/Rabbids/Gameplay/Interactive/InteractiveCallback.h,,,invented,renamed or folded by the rewrite,"removed: wave 4.5b rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 member,Rabbids::InteractiveObjects,,allowedAngle_,engine/src/Rabbids/Gameplay/Interactive/InteractiveObjects.h,,,invented,,"added: wave 4.5b rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 member,Rabbids::InteractiveObjects,,angle_,engine/src/Rabbids/Gameplay/Interactive/InteractiveObjects.h,,,invented,,"added: wave 4.5b rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
@@ -12373,6 +12379,7 @@ constant,Rabbids,,kMaxSamples,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"
 constant,Rabbids,,kNoAction,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op step C3, the spike (docs/after-finishing/coop.md 12, 2026-12-01)",applied
 constant,Rabbids,,kClockOffsetWindow,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op step C3, the spike (docs/after-finishing/coop.md 12, 2026-12-01)",applied
 constant,Rabbids,,kPacketZombieHit,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op step C5, the host's world (docs/after-finishing/coop.md 12.3, 2026-12-01)",applied
+constant,Rabbids,,kPacketUse,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op step C5, the world (docs/after-finishing/coop.md 12.4, 2026-12-01)",applied
 constant,Rabbids,,kAllRegions,engine/src/Rabbids/Effects/CharacterVFX.cpp,,,invented,,"added: wave 4 readability rewrite (4.4b): a literal, a step or a type gets a name",applied
 constant,Rabbids,,kCutBoneScale,engine/src/Rabbids/Effects/CharacterVFX.cpp,,,invented,,"added: wave 4 readability rewrite (4.4b): a literal, a step or a type gets a name",applied
 constant,Rabbids,,kCutProjectileDisplacement,engine/src/Rabbids/Effects/CharacterVFX.cpp,,,invented,,"added: wave 4 readability rewrite (4.4b): a literal, a step or a type gets a name",applied
@@ -17291,6 +17298,7 @@ constant,Rabbids::Inspection,,kZombiePafImpulse,engine/src/Rabbids/TestSupport/Z
 constant,Rabbids::InteractiveCallback,,kActionButton1,engine/src/Rabbids/Gameplay/Interactive/InteractiveCallback.h,,,invented,,"added: wave 4.5b rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 constant,Rabbids::InteractiveCallback,,kActionButton3,engine/src/Rabbids/Gameplay/Interactive/InteractiveCallback.h,,,invented,,"added: wave 4.5b rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 constant,Rabbids::InteractiveCallback,,kActionInteractPrimary,engine/src/Rabbids/Gameplay/Interactive/InteractiveCallback.h,,,invented,,"added: wave 4.5b rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+constant,Rabbids::InteractiveCallback,,kNoCoopTag,engine/src/Rabbids/Gameplay/Interactive/InteractiveCallback.h,,,invented,,"added: co-op step C5, the world (docs/after-finishing/coop.md 12.4, 2026-12-01)",applied
 constant,Rabbids::InteractiveObjects,,kInteractAction8,engine/src/Rabbids/Gameplay/Interactive/InteractiveObjects.h,,,invented,,"added: wave 4.5b rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 constant,Rabbids::InteractiveObjects,,kInteractPrimaryAction,engine/src/Rabbids/Gameplay/Interactive/InteractiveObjects.h,,,invented,,"added: wave 4.5b rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 constant,Rabbids::InterestPoint,,kApplyRank,engine/src/Rabbids/Bunnies/InterestManager.h,,,invented,,"added: wave 4 readability rewrite (4.2a): a literal, a step or a type gets a name",applied

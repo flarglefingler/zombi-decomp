@@ -93,6 +93,9 @@ public:
     f32 direction() const { return direction_; }       // D+0x608
     f32 openAngle() const;                              // |the sight's angle from its initial one| (deg)
     const InteractiveCallback& callback() const { return *m_OpenCloseCallback; }
+    InteractiveCallback& callback() {
+        return *m_OpenCloseCallback;
+    }  // ours (co-op): a guest's use of it, run by the host
     const std::vector<DoorBlocker>& locks() const { return m_Locks; }
     i32 lockedMask() const;  // the locks active and on (0x10155610)
     void saveRecord();       // 0x101BFB20 -> 0x10156B20

@@ -71,6 +71,10 @@ class CoopSession;
 }
 
 namespace Host::Tools {
+class CoopWorld;
+}
+
+namespace Host::Tools {
 
 class PlayerSession {
     // How many rows of each list the tools ask the gamecode's inspection functions for (Abi/Inspection.h): the size of
@@ -909,6 +913,7 @@ private:
     LyN::AiNative::Engine engine_;
     LyN::Input::PadInterface pads_;
     LyN::AiNative::InterfaceRegistryImplementation registry_;
+    std::unique_ptr<CoopWorld> coopWorld_;  // ours (co-op): the level objects' places in a session
     std::unique_ptr<LyN::AiNative::Library> library_;
     RabbidsTools* tools_ = nullptr;  // the gamecode library's inspection and test functions (Abi/Inspection.h)
 

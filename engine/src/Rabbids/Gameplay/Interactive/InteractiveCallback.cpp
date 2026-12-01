@@ -8,6 +8,7 @@
 // Spec: docs/gpe/doors.md 7, docs/gameplay/melee.md 6, docs/gameplay/loot.md, docs/player.md (Vault and ladders;
 // Doors).
 #include "Rabbids/Gameplay/Interactive/InteractiveCallback.h"
+#include "Rabbids/Coop/CoopLink.h"
 
 #include <cmath>
 
@@ -224,6 +225,9 @@ void InteractiveCallback::startUse(Player* player) {
 
 void InteractiveCallback::use(Player* player) {
     // 0x1015E380
+    // Ours: on a guest the use of an owner the host runs is the host's to do (Rabbids/Coop/CoopLink.h)
+    if (CoopLink::interactiveForward(*this, player)) return;
+
     InteractiveTemplate::use(player);
     if (activation_) activation_();
 }

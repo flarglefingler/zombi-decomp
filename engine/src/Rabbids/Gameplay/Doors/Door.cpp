@@ -1,4 +1,5 @@
 #include "Rabbids/Gameplay/Doors/Door.h"
+#include "Rabbids/Coop/CoopLink.h"
 
 #include <cmath>
 
@@ -402,6 +403,7 @@ void Door::init() {
     if (forceInteractionParams_) interactionValuesForce();
 
     openCloseCallback.objectSet(object, modifier);  // +0x298 = +0x20, 0x1015E270
+    openCloseCallback.coopTagSet(0);                 // ours: the door's own callback, which a guest's use forwards
     openCloseCallback.reset();  // vt+0x10 (0x1015E440)
     openCloseCallback.endsAtUseSet(true);  // +0x3D8 (cb+0x160)
     openCloseCallback.activationSet([this] { use(); });  // cb+0x198: 0x101569C0
@@ -830,6 +832,7 @@ void Door::use() {
 
 void Door::open(Player* opener, bool force, bool sound, i32 direction) {
     // 0x10156000
+    if (CoopLink::guest()) return;  // ours: a guest's doors move as the host's do (CoopWorld), they are not opened here
     if (specialGameState()) return;
     if (!force && locked()) return;
 

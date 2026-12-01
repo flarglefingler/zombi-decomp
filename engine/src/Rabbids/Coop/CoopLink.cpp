@@ -14,6 +14,8 @@
 #include "Rabbids/Bunnies/EnemyManager.h"
 #include "Rabbids/Bunnies/Spawning/AI_Spawner_Template.h"
 #include "Rabbids/Entity/Entity.h"
+#include "Rabbids/Gameplay/Doors/Door.h"
+#include "Rabbids/Gameplay/Interactive/InteractiveCallback.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Puppet/Puppet.h"
@@ -27,6 +29,9 @@ namespace {
 
 constexpr u8 kPacketPlayerPose = 1;
 constexpr u8 kPacketZombieStates = 2;
+constexpr i64 kAiModifierClass = 0x45;  // the AI modifier's class
+constexpr i32 kMaxAiModifiers = 8;
+constexpr u8 kPacketUse = 4;  // a guest's use of an owner's callback: on the events channel, to the host
 constexpr u8 kPacketZombieHit = 3;  // a guest's hit on a zombie: on the events channel, to the host
 
 // How often each side sends (the plan's "about 20 a second"), and how far in the past a guest shows the others
@@ -262,6 +267,51 @@ void playerPoseReceive(u8 from, Reader& reader) {
         double(pose.position[1]), double(pose.position[2]), double(body.x), double(body.y), double(body.z));
 }
 
+// ---- a guest's use of an owner's callback ----
+
+// The model of the level object with that key (its AI instance), null without one
+template <class T>
+T* modelOfKey(u32 key) {
+    // (objectGet is the loader's lookup, the model's: the placed object is the level's)
+    OBJ* object = g_ai_EngineInterface->levelObjectGet(key);
+    if (!object) return nullptr;
+
+    // An object can hold several AI modifiers (class 0x45): the one whose instance is a T
+    for (i32 id = 0; id < kMaxAiModifiers; id++) {
+        MDF* model = g_AIFunctionTable->OBJ_MDFGet(object, kAiModifierClass, id);
+        if (!model) break;
+
+        if (T* found = dynamic_cast<T*>(g_ai_EngineInterface->modelGet(model))) return found;
+    }
+
+    return nullptr;
+}
+
+void useReceive(u8 from, Reader& reader) {
+    const u32 key = reader.u32v();
+    const u8 tag = reader.u8v();
+    if (reader.bad || from == coop::kHostPlayerId || from >= coop::kMaxPlayers) return;
+
+    PlayerManager* players = PlayerManager::instance();
+    Player* user = players ? players->player(from) : nullptr;
+    if (!user || !user->actor) return;
+
+    bool used = false;
+    if (tag == 0) {
+        if (Door* door = modelOfKey<Door>(key)) {
+            InteractiveCallback& callback = door->callback();
+            // The user only for the use: a remote player has no controller for the callback's input to read
+            callback.userSet(user);
+            callback.use(user);
+            callback.userSet(nullptr);
+            used = true;
+        }
+    }
+
+    Gear::trace(Gear::Channel::Coop, "coop host use from=%u key=%08X tag=%u used=%d\n", unsigned(from), key,
+                unsigned(tag), used ? 1 : 0);
+}
+
 // ---- a guest's hits on the host's zombies ----
 
 void zombieHitSend(const ZombieRef& zombie, const DamageInfo& paf) {
@@ -460,6 +510,7 @@ void CoopLink::update(f32 dt) {
         if (kind == kPacketPlayerPose && g_session->isHost()) playerPoseReceive(message.from, reader);
         if (kind == kPacketZombieStates && !g_session->isHost()) zombieStatesReceive(reader);
         if (kind == kPacketZombieHit && g_session->isHost()) zombieHitReceive(message.from, reader);
+        if (kind == kPacketUse && g_session->isHost()) useReceive(message.from, reader);
     }
 
     if (g_session->isHost()) playersGoneRemove();
@@ -514,6 +565,20 @@ bool CoopLink::pafIntercept(ai::Model* instance, const DamageInfo& paf) {
     }
 
     return false;
+}
+
+bool CoopLink::interactiveForward(InteractiveCallback& callback, Player*) {
+    if (!guest() || callback.coopTag() == InteractiveCallback::kNoCoopTag || !callback.object) return false;
+
+    Writer packet;
+    packet.u8v(kPacketUse);
+    packet.u32v(callback.object->saveKeyGet());
+    packet.u8v(callback.coopTag());
+    g_session->send(coop::kHostPlayerId, coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+    Gear::trace(Gear::Channel::Coop, "coop guest use sent key=%08X tag=%u\n", callback.object->saveKeyGet(),
+                unsigned(callback.coopTag()));
+
+    return true;
 }
 
 bool CoopLink::replicaPlace(Entity& entity) {

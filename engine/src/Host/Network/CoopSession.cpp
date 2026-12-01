@@ -81,6 +81,14 @@ void CoopSession::update(double frameMilliseconds) {
                 }
 
                 coop::Message message;
+                if (!event.data.empty() && event.data[0] > kPackageMagic) {
+                    message.from = event.playerId;
+                    message.channel = coop::Channel(uint8_t(event.channel));
+                    message.data = std::move(event.data);
+                    layerInbox_.push_back(std::move(message));
+                    break;
+                }
+
                 message.from = event.playerId;
                 message.channel = coop::Channel(uint8_t(event.channel));
                 message.data = std::move(event.data);
@@ -195,6 +203,15 @@ bool CoopSession::send(uint8_t playerId, coop::Channel channel, const uint8_t* d
 
 bool CoopSession::sendToAll(coop::Channel channel, const uint8_t* data, size_t size, bool reliable) {
     return session_->sendToAll(Channel(uint8_t(channel)), data, size, reliable);
+}
+
+bool CoopSession::layerPoll(coop::Message& out) {
+    if (layerInbox_.empty()) return false;
+
+    out = std::move(layerInbox_.front());
+    layerInbox_.pop_front();
+
+    return true;
 }
 
 bool CoopSession::poll(coop::Message& out) {

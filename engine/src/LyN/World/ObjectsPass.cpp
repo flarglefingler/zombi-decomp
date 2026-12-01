@@ -71,6 +71,7 @@ constexpr size_t kApplyRankCount = 256;
 // 4 the volume. The flush places an object that has any of the last three (0x63E1E0) and hands the rest, then the
 // render state last, to its modifiers (0x63DB30).
 constexpr u32 kChangeRenderState = 1u;
+constexpr u32 kChangeMatrix = 2u;  // the object's matrix (GameObject::matrixSetM44's flag)
 constexpr u32 kChangesThatPlace = 7u;
 
 // A destroyed object's countdown (+0x90) once its deletion has run, until the walk frees it: a call that destroys or
@@ -312,6 +313,8 @@ void Objects::flush() {
     changed_.clear();
     for (LyN::Objects::GameObject* object : changedObjects) {
         const u32 changes = object->pendingChanges;
+        if (matrixObserver_ && (changes & kChangeMatrix) && object->level && !object->duplicated)
+            matrixObserver_(*object);
         if (changes & ~kChangeRenderState) object->stateChange(changes & ~kChangeRenderState);
         if (changes & kChangesThatPlace) place(*object, true);  // 0x63E1E0
         if (changes & kChangeRenderState) object->stateChange(changes & kChangeRenderState);

@@ -26,6 +26,7 @@
 #include <vector>
 #include "App/ExeOptions.h"
 #include "Network/CoopSession.h"
+#include "Tools/Play/CoopWorld.h"
 #include "Camera/View.h"
 #include "CollisionObject/COB.h"
 #include "Gear/Logging/DebugSwitches.h"
@@ -177,6 +178,7 @@ PlayerSession::PlayerSession(const LyN::BigFile::Library& library, LyN::Collisio
     if (exeOptions.ragdollMaxCount) motion_.ragdollMaxCount = u32(std::max(*exeOptions.ragdollMaxCount, 0));
     registry_.add("msvcr110::Interface", static_cast<msvcr110::Interface*>(&msvcr110_));  // [I] T335
     if (g_coopSession) registry_.add(coop::kSessionInterface, static_cast<coop::Session*>(g_coopSession));  // ours
+    if (g_coopSession) coopWorld_ = std::make_unique<CoopWorld>(objects_, *g_coopSession);
     LyN::World::nativesSet(&objects_);  // PTR_DAT_00D32724: the WOR_* natives' world
     objects_.setRenderParams(&renderParams_);
     objects_.setNavigationEditor(&navEditor_);
@@ -566,7 +568,10 @@ void PlayerSession::frameSubmit(f32 dt) {
             renderParams_.viewUpdate(viewIndex, LyN::Time::TIME_Get(), cameraOf(viewIndex));
     }
 
+    // Ours (co-op): a guest sets the host's places on the level's objects after its own pass; the host sends what moved
+    if (coopWorld_ && g_coopSession && !g_coopSession->isHost()) coopWorld_->guestFrame();
     objects_.flush();
+    if (coopWorld_ && g_coopSession && g_coopSession->isHost()) coopWorld_->hostFrame(double(dt) * 1000.0);
 
     // [I] The render's update of the registered K3D items (the run-time particle systems' steps,
     // 0x538420): after the flush, with the frame's dt

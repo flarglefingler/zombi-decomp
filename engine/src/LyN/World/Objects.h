@@ -401,6 +401,11 @@ public:
     // render state or volume changed (0x63E1E0), then hands them the render state's.
     void flush();
 
+    // Ours (co-op, docs/after-finishing/coop.md 12, C5): a function told of each level object (not a copy) whose matrix
+    // changed, at the flush, before it is placed; the host's session sends them to the guests
+    using MatrixObserver = std::function<void(const LyN::Objects::GameObject&)>;
+    void matrixObserverSet(MatrixObserver observer) { matrixObserver_ = std::move(observer); }
+
     // The frame's tail (0x603290 -> 0x6014C0, after the frame's draw): the deletion queue. Each object destroyed
     // (destroy, unload) is visited: the first visit of one destroyed with a countdown takes one off, the visit that
     // finds none deletes it (deleteObject), so an object destroyed in a frame is deleted at the end of the next
@@ -639,6 +644,7 @@ private:
     u32 applying_ = 0;  // the object being applied in the pass (its serial), 0 none
     size_t copiesDropped_ = 0;
     std::vector<LyN::Objects::GameObject*> changed_;  // the world's list at +0x483C
+    MatrixObserver matrixObserver_;  // ours: the co-op session's
     std::vector<LyN::Objects::GameObject*> destroyQueue_;  // the deletion queue (+0x418C, count +0x4190)
     std::unordered_set<u32> failedComponents_;  // logged once
     std::vector<std::unique_ptr<LyN::Objects::ObjectRef>> refs_;

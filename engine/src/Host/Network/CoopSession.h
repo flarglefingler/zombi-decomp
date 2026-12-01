@@ -46,6 +46,10 @@ public:
     // Pushes what was sent this frame onto the wire (the frame's end).
     void flush() { session_->flush(); }
 
+    // The host layer's own world messages (a first byte of 0xF1 and up; 0xF0 is the package): what Host/Tools/Play's co-op
+    // world sends and reads, never the gamecode's
+    bool layerPoll(coop::Message& out);
+
     // A guest: the host's package, once all of it has come (the host's own messages, never the gamecode's)
     bool packageReady() const { return packageReady_; }
     const std::vector<uint8_t>& package() const { return package_; }
@@ -87,6 +91,7 @@ private:
     uint32_t packageExpected_ = 0;
     bool packageReady_ = false;
     std::deque<coop::Message> inbox_;
+    std::deque<coop::Message> layerInbox_;
     std::vector<std::string> notices_;
 };
 

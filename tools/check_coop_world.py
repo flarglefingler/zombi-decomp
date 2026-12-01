@@ -19,6 +19,57 @@ WOG = "M01M02_SafeHouseSUBtoSafeHouseSAS1"
 SHOVE_START = ["--start", "3.99,3.3,55.5,270", "--local-second", "4"]
 
 
+DOOR_LINE = re.compile(r"^\s*(\d+)\s+\S+ door (?:listed|moves|state) GPE_Door_WoodCardLocker\(\$DAD\)\.obj .*sight ([+-]?[\d.]+),([+-]?[\d.]+)",
+                       re.M)
+
+
+def door_world(temp):
+    """The host opens a card door (it has the card, `check_door_attachments.py`'s door); the guest stands still: the door's
+    places on the host reach the guest's object, which shows the host's open door although its own door never opened."""
+    place = ["--wog", "M01M02_SafeHouseRoomSASS", "--start", "-36.5,-15.535,60.941,0"]
+    host_text, guest_text = session(temp, "host", "guest", [*place, "--give-item", "523,1", "--every", "20", "--doors",
+                                                             "--input", "30 .;2 E;300 ."],
+                                    [*place, "--every", "20", "--doors", "--input", "332 ."], 332)
+    host = [(int(m[1]), float(m[2]), float(m[3])) for m in DOOR_LINE.finditer(host_text)]
+    guest = [(int(m[1]), float(m[2]), float(m[3])) for m in DOOR_LINE.finditer(guest_text)]
+    assert host and guest, "the door was not listed"
+
+    def angle(sight):
+        import math
+        return math.degrees(math.atan2(sight[1], sight[0]))
+
+    opened = angle(host[-1][1:]) - angle(host[0][1:])
+    assert abs(opened) > 60.0, f"the door never opened on the host: {opened:.1f} degrees"
+    shown = angle(guest[-1][1:]) - angle(host[0][1:])  # (the door starts shut on both: its first line may be after its start)
+    assert abs(shown - opened) < 3.0, (f"the guest's door ended at {shown:.1f} degrees, the host's at {opened:.1f}: guest "
+                                        f"{[(g[0], round(angle(g[1:]), 1)) for g in guest[-8:]]}, host "
+                                        f"{[(h[0], round(angle(h[1:]), 1)) for h in host[-4:]]}")
+    assert len({round(g[1], 2) for g in guest}) > 6, "the guest's door did not swing: it jumped"
+    print("ok    a door the host opens swings open on the guest too (the level objects' places)")
+
+
+def door_use(temp):
+    """The guest uses a door (E at the Palace's plain metal door): its use goes to the host, which opens the door as the guest's
+    body used it; the door swings open on the host and on the guest, whose own gamecode never opens it."""
+    place = ["--wog", "M06_PalacetoPalaceSAS1", "--start", "-301.137,51.2,6.0,90", "--every", "20", "--doors"]
+    host_text, guest_text = session(temp, "host", "guest", [*place, "--input", "340 ."],
+                                    [*place, "--input", "60 .;2 E;278 ."], 340)
+    assert re.search(r"coop guest use sent key=\w+ tag=0", guest_text), "the guest's use of the door was not sent"
+    assert re.search(r"coop host use from=1 key=\w+ tag=0 used=1", host_text), "the host did not use the door for the guest"
+    line = re.compile(r"^\s*(\d+)\s+\S+ door (?:listed|moves|state) GPE_Door_MetalPalace\.obj .*sight ([+-]?[\d.]+),([+-]?[\d.]+)", re.M)
+
+    def swing(text):
+        import math
+        rows = [math.degrees(math.atan2(float(m[3]), float(m[2]))) for m in line.finditer(text)]
+        return rows
+
+    host, guest = swing(host_text), swing(guest_text)
+    assert host and max(abs(a - 90.0) for a in host) > 60.0, f"the door did not open on the host: {host[:3]} .. {host[-3:]}"
+    assert max(abs(a - 90.0) for a in guest) > 60.0 and len({round(g, 1) for g in guest}) > 6, \
+        f"the door did not swing open on the guest: {guest[:3]} .. {guest[-3:]}"
+    print("ok    a guest's use of a door goes to the host, which opens it: the door swings open on both")
+
+
 def main():
     assert DATA.is_dir(), f"shipped Data missing: {DATA}"
     with tempfile.TemporaryDirectory(prefix="zd-coop-world-") as temp:
@@ -43,6 +94,10 @@ def main():
     shown = {a for _, a in guest_actions}
     assert len(shown) > 1 and shown <= {a for _, a in host_actions}, "the guest shows other actions than the host's"
     print("ok    the zombie reacts on the host and the guest shows the host's reaction")
+    with tempfile.TemporaryDirectory(prefix="zd-coop-door-") as temp:
+        door_world(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-use-") as temp:
+        door_use(Path(temp))
 
 
 if __name__ == "__main__":

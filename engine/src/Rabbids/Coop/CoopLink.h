@@ -22,7 +22,9 @@
 namespace Rabbids {
 
 class Entity;
+class InteractiveCallback;
 struct DamageInfo;
+struct Player;
 
 class CoopLink {
 public:
@@ -45,6 +47,11 @@ public:
     // pafMessageSend: a paf about to be delivered to `instance`. On a guest, a hit of the local player on one of the host's
     // zombies is sent to the host (reliable) and not applied here: true. Everything else is the caller's.
     static bool pafIntercept(ai::Model* instance, const DamageInfo& paf);
+
+    // InteractiveCallback::use: the local player used `callback`. On a guest, a callback that has a coop tag (the owner
+    // is one the host runs) is not used here: its owner's key and tag go to the host (reliable), which uses its own as the
+    // guest's body. True when forwarded.
+    static bool interactiveForward(InteractiveCallback& callback, Player* player);
 };
 
 }  // namespace Rabbids

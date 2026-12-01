@@ -38,6 +38,12 @@ public:
     // takes its point through.
     void objectSet(OBJ* ownerObject, MDF* ownerModifier);
 
+    // Ours (co-op, docs/after-finishing/coop.md 12, C5): which of its owner's callbacks this is, for a guest's use of it to
+    // reach the host's same one (a door's open/close callback is 0); 0xFF: not forwarded, it runs where it is used
+    static constexpr u8 kNoCoopTag = 0xFF;
+    u8 coopTag() const { return coopTag_; }
+    void coopTagSet(u8 tag) { coopTag_ = tag; }
+
     // vt+0x10 (0x1015E440): the base's reset, the displays off (+0x158), the saved animation −1
     // (+0x24C, vt+0xFC), the base position the object's (+0x228), the timer −1 (+0x254) and its
     // user none (+0x250), the point's height m_PositionGlobal.z + m_Position.z (+0x1D8)
@@ -177,6 +183,7 @@ protected:
     InteractiveCallback(const reflx::View& values, const char* className);
 
 private:
+    u8 coopTag_ = kNoCoopTag;  // ours (co-op)
     // 0x1015E080: m_Button 0 is INTERACTPRIMARY (10, E), 1 action 8, 3 action 0x16, the others none
     // (a nested ternary kept: an if chain compiled to other instructions)
     static i32 actionOf(i32 button) {
