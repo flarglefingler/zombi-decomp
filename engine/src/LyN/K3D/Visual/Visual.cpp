@@ -117,7 +117,6 @@ constexpr u32 kInstanceViewportAboveVersion = 0x23;  // above it viewportVisibil
 constexpr u32 kInstanceOldFieldsBelowVersion = 0x19;  // [I] below it 8 more bytes
 constexpr size_t kInstanceOldFieldsBytes = 8;
 constexpr size_t kInstanceColorObjectBytes = 4;  // mu32_ColorObject
-constexpr size_t kInstanceFloatBytes = 4;  // a float (+0xA4)
 constexpr size_t kInstanceLightmapVersionBytes = 4;  // u32_LightmapVersion's payload
 constexpr size_t kInstanceSpecBytes = 12;  // f32_Value, mf32_LMMul, mu32_SpecFlags
 constexpr size_t kInstanceSortingPlaneBytes = 25;  // useSortingPlane: position, normal, priority
@@ -856,7 +855,8 @@ VisualInstance parseVisualInstance(const LyN::Resource::Resource& resource) {
     instance.postRenderMask = reader.readU8();  // mu8_PostRenderMask
     if (version > kInstanceLightmapGroupAboveVersion) instance.lightmapGroup = reader.readU8();
 
-    reader.skip(kInstanceColorObjectBytes + kInstanceFloatBytes);  // mu32_ColorObject, a float (+0xA4)
+    reader.skip(kInstanceColorObjectBytes);
+    instance.spotShadowBiasFactor = reader.readF32();  // +0xA4: the render instance's +0xB8 (0x537E73, 0x4D3EF6)
     instance.farCullFactor = reader.readF32();  // +0xA8 mf32_AutoFarCullDistFactor
     if (version > kInstanceDepthFactorAboveVersion) instance.depthFactor = reader.readF32();  // +0xAC
 

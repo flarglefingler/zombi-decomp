@@ -18,6 +18,8 @@ namespace {
 // The change flags of Modifier::stateChange (0x759340, 0x63F550).
 constexpr u32 kChangeActive = 1;  // the light's enabled / live state, and its registration
 constexpr u32 kChangeMatrix = 2;  // the object's transform (0x50A4D0)
+constexpr u32 kChangeVolume = 4;  // the object's volume, from its components (0x63DB30 flag 4)
+constexpr u32 kChangeScale = 0x10;  // its scale (0x63DB30 flag 0x10)
 
 // MDF_Seti keys (0x7E9060: keys 1..0x2BC). Key 1 is the colour, 0x1F8 a sun's cascade count and 700 a render
 // command.
@@ -37,15 +39,82 @@ constexpr u64 kKeySpotShaftFirst = 106;          // spot: first of the three sha
 constexpr u64 kKeySpotShaftLast = 108;           // spot: last of the three shaft modulators
 constexpr u64 kKeyDirectNear = 150;              // direct: near radius
 constexpr u64 kKeyDirectFar = 151;               // direct: far radius
-constexpr u64 kKeyBoxDirFirst = 202;             // box direction: t_Far x (first of x, y, z)
-constexpr u64 kKeyBoxDirLast = 204;              // box direction: t_Far z
-constexpr u64 kKeyBoxEnvTwist = 302;             // box environment: the diffuse normal's twist
-constexpr u64 kKeySphericNear = 400;             // spheric environment: near radius
-constexpr u64 kKeySphericFar = 401;              // spheric environment: far radius
-constexpr u64 kKeySphericTwist = 402;            // spheric environment: the diffuse normal's twist
-constexpr u64 kKeySunMaxShadowDist = 500;        // sun: f_MaxShadowDist
-constexpr u64 kKeySunCascadeFactor = 501;        // sun: f_CascadeFactor
+constexpr u64 kKeyBoxDirFirst = 202;  // box direction: f_ShaftScaleModulator (the first of the three modulators)
+constexpr u64 kKeyBoxDirLast = 204;  // box direction: f_ShaftIntensity
+constexpr u64 kKeyBoxEnvTwist = 302;  // box environment: the diffuse normal's twist
+constexpr u64 kKeySphericNear = 400;  // spheric environment: near radius
+constexpr u64 kKeySphericFar = 401;  // spheric environment: far radius
+constexpr u64 kKeySphericTwist = 402;  // spheric environment: the diffuse normal's twist
+constexpr u64 kKeySunMaxShadowDist = 500;  // sun: f_MaxShadowDist
+constexpr u64 kKeySunCascadeFactor = 501;  // sun: f_CascadeFactor
 constexpr u64 kKeySunThresholdFarCulling = 502;  // sun: f_ThresholdFarCulling
+
+// The exe's setters of the type data (the render item's command executor 0x508230: the commands MDF_Setf queues,
+// 0x7E8750), each a clamp of its own: the near and far radii keep their order, the spot's angles keep theirs and stay
+// under 1.5607964 (89.4 degrees), a twist stays in 0..0.95, a sun's shadow distance in 10..1000 and its cascade factor
+// in 0.2..0.5. The exe's compares are SSE `comiss` ones: an unordered pair (a NaN) takes the branch of "below" and of
+// "below or equal", which the forms below keep.
+constexpr f32 kSpotRadiusGap = 0.01f;  // 0xD25080: the spot's near and far radii stay this far apart
+constexpr f32 kSpotAngleGap = 0.01f;  // the same constant: the spot's angles stay this far apart
+constexpr f32 kSpotAngleLimit = 1.5607964f;  // 0xC6ECA4: the largest spot angle
+constexpr f32 kTwistLimit = 0.95f;  // 0xC6ECA0: the largest diffuse normal twist
+constexpr f32 kSunShadowDistMin = 10.0f;  // 0xC6B150
+constexpr f32 kSunShadowDistMax = 1000.0f;  // 0xD25100
+constexpr f32 kSunCascadeFactorMin = 0.2f;  // 0xD0E384
+constexpr f32 kSunCascadeFactorMax = 0.5f;  // 0xD2509C
+
+// 0x50A160 and 0x50A610 (the near radius of an omni, a direct and a spheric environment light): never over the far one
+void radiusNearSet(f32& nearRadius, f32 farRadius, f32 value) { nearRadius = value > farRadius ? farRadius : value; }
+
+// 0x50A120 and 0x50A5D0 (the far radius): never under the near one
+void radiusFarSet(f32 nearRadius, f32& farRadius, f32 value) { farRadius = nearRadius > value ? nearRadius : value; }
+
+// 0x50AB40 (the spot's near radius): at least 0.01, and 0.01 under the far one
+void spotNearSet(f32& nearRadius, f32 farRadius, f32 value) {
+    if (kSpotRadiusGap - value >= 0.0f) value = kSpotRadiusGap;
+    const f32 limit = farRadius - kSpotRadiusGap;
+    nearRadius = value - limit >= 0.0f ? limit : value;
+}
+
+// 0x50AA90 (the spot's far radius): 0.01 over the near one
+void spotFarSet(f32 nearRadius, f32& farRadius, f32 value) {
+    const f32 limit = nearRadius + kSpotRadiusGap;
+    farRadius = limit - value >= 0.0f ? limit : value;
+}
+
+// 0x50A800 (the little angle): at least 0.01, at most the big angle and 1.5607964
+void spotLittleAlphaSet(f32& littleAlpha, f32 bigAlpha, f32 value) {
+    if (!(value - kSpotAngleGap >= 0.0f)) value = kSpotAngleGap;
+    if (!(bigAlpha - value >= 0.0f)) value = bigAlpha;
+    littleAlpha = kSpotAngleLimit - value >= 0.0f ? value : kSpotAngleLimit;
+}
+
+// 0x50A730 (the big angle): 0.01 over the little angle, and under 1.5607964
+void spotBigAlphaSet(f32 littleAlpha, f32& bigAlpha, f32 value) {
+    const f32 least = littleAlpha + kSpotAngleGap;
+    if (least - value >= 0.0f) value = least;
+    bigAlpha = value - kSpotAngleLimit >= 0.0f ? kSpotAngleLimit : value;
+}
+
+// 0x50A380 (the twist of the box and spheric environments): 0 below 0, 0.95 above 0.95 (a NaN stays)
+void twistSet(f32& twist, f32 value) {
+    if (0.0f > value)
+        twist = 0.0f;
+    else
+        twist = value > kTwistLimit ? kTwistLimit : value;
+}
+
+// 0x50AC70 (a sun's f_MaxShadowDist)
+void sunShadowDistSet(f32& shadowDist, f32 value) {
+    if (!(value - kSunShadowDistMin >= 0.0f)) value = kSunShadowDistMin;
+    shadowDist = kSunShadowDistMax - value >= 0.0f ? value : kSunShadowDistMax;
+}
+
+// 0x50ABA0 (its f_CascadeFactor)
+void sunCascadeFactorSet(f32& cascadeFactor, f32 value) {
+    if (!(value - kSunCascadeFactorMin >= 0.0f)) value = kSunCascadeFactorMin;
+    cascadeFactor = kSunCascadeFactorMax - value >= 0.0f ? value : kSunCascadeFactorMax;
+}
 
 }  // namespace
 
@@ -207,71 +276,97 @@ void LightModifier::seti(u64 key, i64 value) {
 }
 
 void LightModifier::setf(u64 key, f32 value) {
-    // 0x7E8750: keys 1..0x1F6
+    // 0x7E8750: keys 1..0x1F6. Each key checks the light's type (a key of another type does nothing) and queues the
+    // command that sets the field through its clamp (0x508230); every key that took ends with the object's
+    // stateChange(0x14) (0x63DB30: its volume and scale), so a light whose radii change is placed again
     if (key == 0 || key >= kSetfKeyLimit) return;
+    Light& light = *current_;
+    bool done = true;
     if (key == 1) {
         multiplier_ = value;  // 0x505220(&value, 0, 0x8B): the render side's +0xB0
-        current_->multiplier = value;
-        return;
-    }
+        light.multiplier = value;
+    } else {
+        switch (light.type) {
+            case LightType::Omni:
+                if (key == kKeyOmniNear)
+                    radiusNearSet(light.nearRadius, light.farRadius, value);  // command 0xBA
+                else if (key == kKeyOmniFar)
+                    radiusFarSet(light.nearRadius, light.farRadius, value);  // 0xBB
+                else
+                    done = false;
 
-    // The exe's per-type switch checks the light type before changing the type data. The four
-    // radii are the values animated by GFX_LightAnim (0x1013CB50/0x1013C840).
-    const LightType type = current_->type;
-    if ((type == LightType::Omni && (key == kKeyOmniNear || key == kKeyOmniFar)) ||
-        (type == LightType::Spot && (key == kKeySpotNear || key == kKeySpotFar)) ||
-        (type == LightType::Direct && (key == kKeyDirectNear || key == kKeyDirectFar))) {
-        if (key == kKeyOmniNear || key == kKeySpotNear || key == kKeyDirectNear)
-            current_->nearRadius = value;
-        else
-            current_->farRadius = value;
+                break;
+            case LightType::Direct:
+                if (key == kKeyDirectNear)
+                    radiusNearSet(light.nearRadius, light.farRadius, value);  // 0xBC
+                else if (key == kKeyDirectFar)
+                    radiusFarSet(light.nearRadius, light.farRadius, value);  // 0xBD
+                else
+                    done = false;
 
-        return;
-    }
+                break;
+            case LightType::Spot:
+                if (key == kKeySpotNear)
+                    spotNearSet(light.nearRadius, light.farRadius, value);  // 0xBE
+                else if (key == kKeySpotFar)
+                    spotFarSet(light.nearRadius, light.farRadius, value);  // 0xBF
+                else if (key == kKeySpotLittleAlpha)
+                    spotLittleAlphaSet(light.littleAlpha, light.bigAlpha, value);  // 0xC0
+                else if (key == kKeySpotBigAlpha)
+                    spotBigAlphaSet(light.littleAlpha, light.bigAlpha, value);  // 0xC1
+                else if (key >= kKeySpotShaftFirst && key <= kKeySpotShaftLast)
+                    light.shaft[key - kKeySpotShaftFirst] = value;  // 0xC2..0xC4: +0x28, +0x2C, +0x30
+                else
+                    done = false;
 
-    if (type == LightType::Spot) {
-        if (key == kKeySpotLittleAlpha) {
-            current_->littleAlpha = value;
-            return;
+                break;
+            case LightType::BoxDir:
+                // 0xC7..0xC9 write the type data's +0x18, +0x1C and +0x20: pt_BoxDir's three shaft modulators, after
+                // its t_Near and t_Far (0x507600), which the parser keeps in `shaft`
+                if (key >= kKeyBoxDirFirst && key <= kKeyBoxDirLast)
+                    light.shaft[key - kKeyBoxDirFirst] = value;
+                else
+                    done = false;
+
+                break;
+            case LightType::BoxEnv:
+                if (key == kKeyBoxEnvTwist)
+                    twistSet(light.env.twist, value);  // 0xCA
+                else
+                    done = false;
+
+                break;
+            case LightType::SphericEnv:
+                if (key == kKeySphericNear)
+                    radiusNearSet(light.nearRadius, light.farRadius, value);  // 0xD4
+                else if (key == kKeySphericFar)
+                    radiusFarSet(light.nearRadius, light.farRadius, value);  // 0xD5
+                else if (key == kKeySphericTwist)
+                    twistSet(light.env.twist, value);  // 0xCA
+                else
+                    done = false;
+
+                break;
+            case LightType::Sun:
+                if (key == kKeySunMaxShadowDist)
+                    sunShadowDistSet(light.sunMaxShadowDist, value);  // 0xDA
+                else if (key == kKeySunCascadeFactor)
+                    sunCascadeFactorSet(light.sunCascadeFactor, value);  // 0xDB
+                else if (key == kKeySunThresholdFarCulling)
+                    light.sunThresholdFarCulling = value;  // 0xDC
+                else
+                    done = false;
+
+                break;
+            default:
+                done = false;
+                break;
         }
-
-        if (key == kKeySpotBigAlpha) {
-            current_->bigAlpha = value;
-            return;
-        }
-
-        if (key >= kKeySpotShaftFirst && key <= kKeySpotShaftLast) {
-            current_->shaft[key - kKeySpotShaftFirst] = value;
-            return;
-        }
     }
 
-    // [I] The key/type/offset pairs are verified at 0x7E7730 and 0x7E8750; the names of the
-    // type-struct fields are inferred from the .lig loader's order (deviations.md T67).
-    if (type == LightType::BoxDir && key >= kKeyBoxDirFirst && key <= kKeyBoxDirLast) {
-        (&current_->boxFar.x)[key - kKeyBoxDirFirst] = value;
-        return;
-    }
-
-    if ((type == LightType::BoxEnv && key == kKeyBoxEnvTwist) ||
-        (type == LightType::SphericEnv && key == kKeySphericTwist)) {
-        current_->env.twist = value;
-        return;
-    }
-
-    if (type == LightType::SphericEnv && (key == kKeySphericNear || key == kKeySphericFar)) {
-        (key == kKeySphericNear ? current_->nearRadius : current_->farRadius) = value;
-        return;
-    }
-
-    if (type == LightType::Sun && key >= kKeySunMaxShadowDist && key <= kKeySunThresholdFarCulling) {
-        if (key == kKeySunMaxShadowDist) current_->sunMaxShadowDist = value;
-        if (key == kKeySunCascadeFactor) current_->sunCascadeFactor = value;
-        if (key == kKeySunThresholdFarCulling) current_->sunThresholdFarCulling = value;
-        return;
-    }
-
-    // The other keys aren't implemented (OT-0462)
+    // The keys the exe's switch has for no type of this light, or a key of another type, change nothing (OT-0462)
+    if (!done) return;
+    if (LyN::Objects::GameObject* object = owner()) object->stateChange(kChangeVolume | kChangeScale);
 }
 
 f32 LightModifier::getf(u64 key) const {
@@ -290,7 +385,8 @@ f32 LightModifier::getf(u64 key) const {
     }
 
     if (type == LightType::BoxDir && key >= kKeyBoxDirFirst && key <= kKeyBoxDirLast) {
-        return (&current_->boxFar.x)[key - kKeyBoxDirFirst];
+        return current_
+            ->shaft[key - kKeyBoxDirFirst];  // +0x18, +0x1C, +0x20 of the type data (0x4C8ED0, 0x4A0380, 0x4B3530)
     }
 
     if ((type == LightType::BoxEnv && key == kKeyBoxEnvTwist) ||

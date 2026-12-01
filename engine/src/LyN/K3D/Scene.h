@@ -217,6 +217,7 @@ struct DrawInstance {
 
     // the .vii's mf32_AutoFarCullDistFactor (+0xA8): the item's view distance (cullDistance)
     f32 farCullFactor = 1;
+    f32 spotShadowBiasFactor = 1;  // the .vii's +0xA4: the spot shadow casters' bias factor (0x5A6580)
     u32 instanceFlags = 0;  // the .vii's instanceFlags: bits 1, 2, 4 mirror an axis (each flips the culling)
     SectorList sectors;  // its object's sectors (0x63E1E0): drawn only when a view reaches one of them
 

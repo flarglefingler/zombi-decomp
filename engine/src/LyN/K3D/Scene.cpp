@@ -1089,6 +1089,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                 instance.drawMask = visualInstance->drawMask;
                 instance.viewportVisibility = visualInstance->viewportVisibility;
                 instance.farCullFactor = visualInstance->farCullFactor;
+                instance.spotShadowBiasFactor = visualInstance->spotShadowBiasFactor;
                 instance.instanceFlags = visualInstance->instanceFlags;
                 visualInstance->instanceColorRgba(instance.instanceColor);
                 std::copy(visualInstance->extra, visualInstance->extra + kExtraParamCount, instance.extraParam);

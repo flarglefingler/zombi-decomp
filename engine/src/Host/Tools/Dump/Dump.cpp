@@ -113,6 +113,7 @@
 #include "K3D/Material.h"
 #include "K3D/Visual/Skin.h"
 #include "K3D/Visual/Visual.h"
+#include "LightSetfCheck.h"
 #include "LogFormatCheck.h"
 #include "Math/Matrices.h"
 #include "Particles/ParticleDefinitions.h"
@@ -240,7 +241,7 @@ static int checkLights(const LyN::BigFile::Library& library) {
     std::printf("\n");
     std::printf("lights with flag 0x10000: %zu, %zu not restored by the modifier's init\n", keeps, restoreFailed);
 
-    return failed || restoreFailed ? 1 : 0;
+    return failed || restoreFailed || Host::Tools::lightSetfCheck(library) ? 1 : 0;
 }
 
 // Parses every .mta: how many are read to their last layer, and whether those end exactly.

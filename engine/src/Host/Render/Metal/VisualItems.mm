@@ -411,6 +411,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                 draw.viewDistance = viewDistance;
                 draw.cullVolume = cullVolumeOf(cullMatrix, stored ? volume : boundsVolume);
                 draw.farCullFactor = instance.farCullFactor;
+                draw.spotShadowBiasFactor = instance.spotShadowBiasFactor;
 
                 // The forward light pick tests the render instance's volume (item +0x60) through the item's own
                 // matrix, a box's world box when the volume is a box (0x4CF280, vt+0x38): the visual's, or the

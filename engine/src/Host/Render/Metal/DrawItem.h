@@ -131,6 +131,11 @@ struct DrawItem {
     f32 viewDistance = kDrawItemNoViewDistance;
     f32 farCullFactor = 1;
 
+    // Its render instance's +0xB8 (the .vii's +0xA4): the factor the spot shadow pass multiplies into the push and the
+    // slope-scaled bias of its draw (0x5A6580 -> 0x5A8770); the draw program's own entry float, which the exe
+    // multiplies in for the solid layers, is taken as 1 [I] (docs/deviations.md T379)
+    f32 spotShadowBiasFactor = 1;
+
     // Its render instance's bounding volume with the instance's matrix, as the view's collection tests it (0x47D820 ->
     // the volume class's vt+0x24: K3D/VolumeTest.h); kind None for a draw that has none, which is tested as its sphere
     // (center, radius)

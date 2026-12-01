@@ -176,6 +176,10 @@ constexpr MTLPixelFormat kShadowFormat = MTLPixelFormatDepth32Float;
 // depth: the G-buffer's draws mark it (DrawItem::stencil) and the texture projectors test it
 constexpr MTLPixelFormat kStencilFormat = MTLPixelFormatStencil8;
 
+// The bit a G-buffer draw marks (reference 0x01, 0x81 for a texture projector's draw), which the fog quad's state tests
+// with the mark it puts on its own pixels (bit 1): 0x4C3550, 0x518F50, 0x5190E0
+constexpr u32 kStencilGBufferBit = 0x01;
+
 constexpr u32 kShadowSize = 1024;
 
 // shaders/lighting/deferredLight.hlsl: the environment lights drawn per frame (0x4B1980)
