@@ -119,6 +119,8 @@
 #include "App/Viewer.h"
 #include "AiNative/UniverseConfig.h"
 #include "Tools/Play/InputScript.h"
+#include "Network/CoopSession.h"
+#include "Tools/Play/CoopLaunch.h"
 #include "Tools/Play/PlayerSession.h"
 #include "Particles/ParticleSystem.h"
 #include "SaveGame/SaveImplementation.h"
@@ -1568,6 +1570,9 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     i32 playWeather = -1;  // --play-weather 0|1|2: weather script call at play start
     std::string playProfile;  // --play-profile rebirth|new (the headless mode's --profile)
     std::optional<u32> playContinue;  // --play-continue slot
+    Host::Tools::CoopLaunch
+        coopLaunch;  // --coop-host / --coop-join / --coop-sim (ours, docs/after-finishing/coop.md 12)
+    std::unique_ptr<Host::Network::CoopSession> coopSession;  // outlives the player session it is given to
     bool playTorchFull = false;  // --play-torch-full: test fixture for torch captures
     bool playOpening = false;  // --play-opening: keep the M01 opening with a --play-start
     bool playGenerator = false;  // --play-generator: a direct start past M01's generator
@@ -1795,7 +1800,10 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                 playMissions.push_back(mission);
         } else if (option == "--play-profile")
             playProfile = nextValue();
-        else if (option == "--play-continue")
+        else if (option == "--coop-host" || option == "--coop-join" || option == "--coop-sim") {
+            std::string error;
+            if (!coopLaunch.parse(option, nextValue(), &error)) LOG_ERROR("%s", error.c_str());
+        } else if (option == "--play-continue")
             playContinue = u32(std::max(0, std::atoi(nextValue().c_str())));
         else if (option == "--play-torch-full")
             playTorchFull = true;
@@ -2144,6 +2152,19 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         } else {
             LOG_ERROR("--play-start needs x,y,z,yawDeg");
         }
+    }
+
+    // A co-op session (ours): made and waited for before the player session, whose registry hands it to the gamecode; a
+    // guest continues from the host's save, in its slot of the host's campaign
+    if (coopLaunch.enabled()) {
+        int slot = playContinue ? int(*playContinue) : -1;
+        const int status = coopLaunch.start(coopSession, slot, [](const std::string& line) {
+            LOG_INFO("%s", line.c_str());
+            std::fprintf(stderr, "%s\n", line.c_str());
+        });
+        if (status != 0) return status;
+
+        if (slot >= 0) playState.continueSlot = u32(slot);
     }
 
     try {

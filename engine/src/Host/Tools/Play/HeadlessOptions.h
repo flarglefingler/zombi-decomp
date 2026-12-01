@@ -30,6 +30,7 @@
 #include "Strings/StringSystem.h"
 #include "Tables/TableModifier.h"
 #include "Tools/Play/Checks.h"
+#include "Tools/Play/CoopLaunch.h"
 #include "Tools/Play/InputScript.h"
 #include "Tools/Play/MotionListing.h"
 #include "Tools/Play/NavigationListing.h"
@@ -401,12 +402,7 @@ struct HeadlessOptions {
     // `coop listening port=N`) or --coop-join ADDRESS:PORT[,NAME]; --coop-sim latency_ms=..,jitter_ms=..,loss=..,seed=..
     // puts the simulated link under the session; --coop-pace runs the frames in real time (two processes then play
     // side by side). The run waits for the handshake before the first frame.
-    bool coopHost = false;
-    bool coopJoin = false;
-    u16 coopPort = 0;
-    std::string coopAddress;
-    std::string coopName = "player";
-    std::string coopSimulation;
+    CoopLaunch coopLaunch;  // (Tools/Play/CoopLaunch.h)
     bool coopPace = false;
     struct AreaChange {
         u32 state = 0;

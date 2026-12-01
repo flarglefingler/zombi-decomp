@@ -300,29 +300,12 @@ int HeadlessOptions::parse(int argc, char** argv, const LyN::BigFile::Library& l
 
             line.text = spec.substr(comma + 1);
             consoleLines.push_back(std::move(line));
-        } else if (option == "--coop-host" || option == "--coop-join") {
-            // PORT[,NAME] for the host, ADDRESS:PORT[,NAME] for a guest
-            std::string spec = value();
-            if (const size_t comma = spec.find(','); comma != std::string::npos) {
-                coopName = spec.substr(comma + 1);
-                spec.resize(comma);
+        } else if (option == "--coop-host" || option == "--coop-join" || option == "--coop-sim") {
+            std::string error;
+            if (!coopLaunch.parse(option, value(), &error)) {
+                std::fprintf(stderr, "%s\n", error.c_str());
+                return 2;
             }
-
-            if (option == "--coop-join") {
-                const size_t colon = spec.rfind(':');
-                if (colon == std::string::npos) {
-                    std::fprintf(stderr, "--coop-join needs ADDRESS:PORT[,NAME]\n");
-                    return 2;
-                }
-
-                coopAddress = spec.substr(0, colon);
-                spec = spec.substr(colon + 1);
-            }
-
-            coopPort = u16(std::strtoul(spec.c_str(), nullptr, kDecimalBase));
-            (option == "--coop-host" ? coopHost : coopJoin) = true;
-        } else if (option == "--coop-sim") {
-            coopSimulation = value();
         } else if (option == "--coop-pace") {
             coopPace = true;
         } else if (option == "--teleport") {

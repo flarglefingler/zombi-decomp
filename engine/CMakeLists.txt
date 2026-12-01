@@ -683,7 +683,7 @@ set(ZD_HEADLESS_SOURCES
 add_library(zd_exe_options STATIC src/Host/App/ExeOptions.cpp src/Host/App/DisplayStart.cpp)
 target_link_libraries(zd_exe_options PUBLIC zd_core)
 target_include_directories(zd_exe_options PRIVATE src)
-add_library(zd_play STATIC src/Host/Tools/Play/Checks.cpp src/Host/Tools/Play/PlayerSession.cpp src/Host/Tools/Play/PlayerSessionKits.cpp src/Host/Tools/Play/PlayerSessionTestSwitches.cpp src/Host/Tools/Play/PlayerSessionLevel.cpp src/Host/Tools/Play/PlayerSessionPrefetch.cpp src/Host/Tools/Play/CoopWorld.cpp src/Host/Tools/Play/InputScript.cpp src/Host/Tools/Play/MotionListing.cpp src/Host/Tools/Play/NavigationListing.cpp)
+add_library(zd_play STATIC src/Host/Tools/Play/Checks.cpp src/Host/Tools/Play/PlayerSession.cpp src/Host/Tools/Play/PlayerSessionKits.cpp src/Host/Tools/Play/PlayerSessionTestSwitches.cpp src/Host/Tools/Play/PlayerSessionLevel.cpp src/Host/Tools/Play/PlayerSessionPrefetch.cpp src/Host/Tools/Play/CoopWorld.cpp src/Host/Tools/Play/CoopLaunch.cpp src/Host/Tools/Play/InputScript.cpp src/Host/Tools/Play/MotionListing.cpp src/Host/Tools/Play/NavigationListing.cpp)
 # The turn-about check compares Rabbids::turnAbout bit for bit with the DLL's (tools/aim_snap_golden.py): no fused multiply-adds
 set_source_files_properties(src/Host/Tools/Play/Checks.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 target_link_libraries(zd_play PUBLIC zd_engine zd_exe_options PRIVATE zd_reflx)

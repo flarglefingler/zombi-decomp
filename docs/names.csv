@@ -331,6 +331,7 @@ type,Host::Tools,,SyntheticFile,engine/src/Host/Tools/Pack/SyntheticData.h,,,inv
 type,Host::Tools,,Rotation3,engine/src/Host/Tools/Physics/MotionChecks.cpp,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied
 type,Host::Tools,,ShapeKind,engine/src/Host/Tools/Physics/MotionChecks.cpp,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied
 type,Host::Tools,,ReaperMesh,engine/src/Host/Tools/Physics/RayChecks.cpp,,,invented,,added: wave 6b merge: a helper repeated in two parts of a merged tool file is kept once; a clashing name is made distinct,applied
+type,Host::Tools,,CoopLaunch,engine/src/Host/Tools/Play/CoopLaunch.h,,,invented,,"added: co-op, the window's options (docs/after-finishing/coop.md 12.7, 2026-12-01)",applied
 type,Host::Tools,,CoopWorld,engine/src/Host/Tools/Play/CoopWorld.h,,,invented,,"added: co-op step C5, the world (docs/after-finishing/coop.md 12.4, 2026-12-01)",applied
 type,Host::Tools,,Position,engine/src/Host/Tools/Play/HeadlessFrontEnd.cpp,,,invented,,"added: wave 6b readability rewrite: a literal, a step or a type gets a name",applied
 type,Host::Tools,,HeadlessOptions,engine/src/Host/Tools/Play/HeadlessOptions.h,,,invented,,"added: wave 6b: headlessMain's option variables are the members of HeadlessOptions, its argument loop is HeadlessOptions::parse, the rest of the old function is HeadlessRun::main",applied
