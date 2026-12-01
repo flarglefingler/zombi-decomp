@@ -12,6 +12,28 @@ endif()
 
 add_compile_options(-Wall -Wextra -Wno-unused-parameter)
 
+# Release options (docs/performance_report.md section 7 and 16): both off, the development build is what it was. They change the
+# code the compiler makes, never the arithmetic's meaning: no -ffast-math, and the per-file -ffp-contract=off of the bit-exact
+# files below stays. A release build is checked with tools/perf_identical.py against a default build before it is shipped.
+#   ZD_LTO  ThinLTO over the engine, the gamecode and the tools (fewer instructions, a smaller executable; every link takes
+#           30 to 37 s, so an edit-and-run loop is slower)
+#   ZD_O3   -O3 in place of -O2 in the RelWithDebInfo and Release builds
+option(ZD_LTO "ThinLTO for release builds (-flto=thin at compile and link; slow links)" OFF)
+option(ZD_O3 "-O3 in place of -O2 for the RelWithDebInfo and Release builds" OFF)
+if(ZD_LTO)
+  add_compile_options(-flto=thin)
+  add_link_options(-flto=thin)
+endif()
+if(ZD_O3)
+  foreach(language C CXX OBJC OBJCXX)
+    foreach(config RELWITHDEBINFO RELEASE)
+      if(DEFINED CMAKE_${language}_FLAGS_${config})
+        string(REPLACE "-O2" "-O3" CMAKE_${language}_FLAGS_${config} "${CMAKE_${language}_FLAGS_${config}}")
+      endif()
+    endforeach()
+  endforeach()
+endif()
+
 # The base code both sides compile in (the DLL imports only system DLLs, so LyN's base code is
 # linked into it as well): types, byte readers, math, logging, the random table.
 add_library(zd_core STATIC src/Gear/Logging/Log.cpp src/Gear/Math/Random.cpp src/Gear/Math/SineTable.cpp src/Gear/Logging/DebugSwitches.cpp src/Gear/Logging/DebugSwitchTable.cpp src/Gear/Logging/Trace.cpp src/Gear/Logging/Assert.cpp src/Gear/Logging/Sink.cpp src/Gear/Logging/FatalBox.cpp src/Gear/Logging/Module.cpp src/Gear/Logging/LogSink.cpp src/Gear/Logging/LogFile.cpp src/Gear/Core/PerfReport.cpp src/Gear/Thread/Thread.cpp)
