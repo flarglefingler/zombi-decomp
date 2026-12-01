@@ -62,6 +62,7 @@ int CoopLaunch::start(std::unique_ptr<Network::CoopSession>& coop, int& continue
     options.port = port;
     options.address = address;
     options.playerName = name;
+    options.wallClock = wallClock;
 
     // The host's package is its save as it stands on disk (a continue slot: "joining happens at a save")
     LyN::SaveGame::SaveImplementation saveFiles;

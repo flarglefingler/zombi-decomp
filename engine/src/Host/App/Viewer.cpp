@@ -2157,6 +2157,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     // A co-op session (ours): made and waited for before the player session, whose registry hands it to the gamecode; a
     // guest continues from the host's save, in its slot of the host's campaign
     if (coopLaunch.enabled()) {
+        coopLaunch.wallClock = true;
         int slot = playContinue ? int(*playContinue) : -1;
         const int status = coopLaunch.start(coopSession, slot, [](const std::string& line) {
             LOG_INFO("%s", line.c_str());

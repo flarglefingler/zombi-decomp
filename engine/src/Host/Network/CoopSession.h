@@ -27,6 +27,9 @@ struct CoopOptions {
     bool simulate = false;    // the simulated link between the transport and the session (tests)
     SimulatedLinkConfig simulation;
     uint64_t buildId = 0;
+    // The session's clock follows the wall clock, not the frames' lengths added up: a window, or a paced run. A frame that
+    // takes longer than its length (a loaded machine) would otherwise slow the clock the others' states are shown by
+    bool wallClock = false;
     uint8_t fingerprintByte = 0;  // [I] the data fingerprint of a headless run (the real one is a later step's)
 
     // The host's join package (docs/after-finishing/coop.md 5.3): the bytes a guest gets as it is let in, the host's
@@ -80,6 +83,8 @@ private:
     // (`Session` alone would be the base class's name)
     std::unique_ptr<Network::Session> session_;
     SimulatedLink* link_ = nullptr;
+    bool wallClock_ = false;
+    double lastWallMilliseconds_ = -1.0;
     double clockMilliseconds_ = 0.0;
     double frameMilliseconds_ = 1000.0 / 60.0;
     uint64_t frames_ = 0;

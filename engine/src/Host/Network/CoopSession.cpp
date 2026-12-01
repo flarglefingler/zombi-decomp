@@ -1,6 +1,7 @@
 #include "Network/CoopSession.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cstdio>
 
 #include "Network/EnetTransport.h"
@@ -47,6 +48,7 @@ std::unique_ptr<CoopSession> CoopSession::start(const CoopOptions& options, std:
     }
 
     coop->package_ = options.package;
+    coop->wallClock_ = options.wallClock;
 
     SessionIdentity identity;
     identity.buildId = options.buildId;
@@ -64,6 +66,15 @@ std::unique_ptr<CoopSession> CoopSession::start(const CoopOptions& options, std:
 }
 
 void CoopSession::update(double frameMilliseconds) {
+    if (wallClock_) {
+        const double nowWall = double(std::chrono::duration_cast<std::chrono::microseconds>(
+                                          std::chrono::steady_clock::now().time_since_epoch())
+                                          .count()) /
+                               1000.0;
+        if (lastWallMilliseconds_ >= 0.0) frameMilliseconds = nowWall - lastWallMilliseconds_;
+        lastWallMilliseconds_ = nowWall;
+    }
+
     frameMilliseconds_ = frameMilliseconds;
     clockMilliseconds_ += frameMilliseconds;
     frames_++;

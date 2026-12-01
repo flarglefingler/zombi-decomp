@@ -24,6 +24,7 @@ struct CoopLaunch {
     std::string address;
     std::string name = "player";
     std::string simulation;
+    bool wallClock = false;  // the session's clock is the wall clock (a window, a paced run)
 
     bool enabled() const { return host || join; }
 

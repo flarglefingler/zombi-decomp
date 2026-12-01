@@ -50,6 +50,7 @@ constexpr u16 kWavBitsPerSample = 16;
 // The co-op session of --coop-host / --coop-join: started, its port printed, and waited for until a peer is in (the
 // host) or the join is answered and the host's package has come (a guest); 0, or the exit status of a failure
 int HeadlessRun::coopStart(std::unique_ptr<Host::Network::CoopSession>& coop) {
+    coopLaunch.wallClock = coopPace;
     const int status = coopLaunch.start(coop, continueSlot, [](const std::string& line) {
         std::printf("%s\n", line.c_str());
         std::fflush(stdout);
