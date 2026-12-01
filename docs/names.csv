@@ -2055,6 +2055,11 @@ method,Rabbids::HumanPuppetFPS,,ikViewBlend,engine/src/Rabbids/Player/HumanPuppe
 method,Rabbids::HumanPuppetFPS,,ikViewPitch,engine/src/Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.cpp,,,invented,,"added: wave 4 readability rewrite (4.3a): a literal, a step or a type gets a name",applied
 method,Rabbids::HumanPuppetThird,,remoteAimSet,engine/src/Rabbids/Player/HumanPuppetThird/HumanPuppetThird.h,,,invented,,"added: co-op, the remote body's pose (docs/after-finishing/coop.md 12.8, 2026-12-01)",applied
 method,Rabbids::HumanPuppetThird,,remoteLook,engine/src/Rabbids/Player/HumanPuppetThird/HumanPuppetThird.h,,,invented,,"added: co-op, hats and the look (docs/after-finishing/coop.md 12.12, 2026-12-01)",applied
+method,Rabbids::HumanPuppetThird,,remoteStride,engine/src/Rabbids/Player/HumanPuppetThird/HumanPuppetThird.h,,,invented,,"added: co-op, the walk (docs/after-finishing/coop.md 12.13, 2026-12-01)",applied
+method,Rabbids::HumanPuppetThird,,remoteMoveSet,engine/src/Rabbids/Player/HumanPuppetThird/HumanPuppetThird.h,,,invented,,"added: co-op, the walk (docs/after-finishing/coop.md 12.13, 2026-12-01)",applied
+method,Rabbids::HumanPuppetThird,,strideBlend,engine/src/Rabbids/Player/HumanPuppetThird/HumanPuppetThird.h,,,invented,,"added: co-op, the walk (docs/after-finishing/coop.md 12.13, 2026-12-01)",applied
+method,Rabbids::HumanPuppetThird,,stridePhase,engine/src/Rabbids/Player/HumanPuppetThird/HumanPuppetThird.h,,,invented,,"added: co-op, the walk (docs/after-finishing/coop.md 12.13, 2026-12-01)",applied
+method,Rabbids::HumanPuppetThird,,strideVelocity,engine/src/Rabbids/Player/HumanPuppetThird/HumanPuppetThird.h,,,invented,,"added: co-op, the walk (docs/after-finishing/coop.md 12.13, 2026-12-01)",applied
 method,Rabbids::Inspection::Tools,,developerRowsGet,engine/src/Rabbids/Inspection/Tools.h,,,invented,,"added: ZD_CONSOLE, the developer console (docs/after-finishing/dev-console.md, 2026-11-30)",applied
 method,Rabbids::Inspection::Tools,,developerRowPress,engine/src/Rabbids/Inspection/Tools.h,,,invented,,"added: ZD_CONSOLE, the developer console (docs/after-finishing/dev-console.md, 2026-11-30)",applied
 method,Rabbids::Inspection::Tools,,coopFrame,engine/src/Rabbids/Inspection/Tools.h,,,invented,,"added: co-op, the link every frame and the guest's zombies (docs/after-finishing/coop.md 12.8, 2026-12-01)",applied
@@ -2072,6 +2077,7 @@ method,Rabbids::PlayableActor,,survivorOutfit,engine/src/Rabbids/Player/Playable
 method,Rabbids::PlayableActor,,survivorLook,engine/src/Rabbids/Player/PlayableActor/PlayableActor.h,,,invented,,"added: co-op, the visible third-person bodies (docs/after-finishing/coop.md 12.8, 2026-12-01)",applied
 method,Rabbids::PlayableActor,,remoteBodyBonesTrace,engine/src/Rabbids/Player/PlayableActor/PlayableActor.h,,,invented,,"added: co-op, the remote body's pose (docs/after-finishing/coop.md 12.8, 2026-12-01)",applied
 method,Rabbids::PlayableActor,,flashLightRemoteSet,engine/src/Rabbids/Player/PlayableActor/PlayableActor.h,,,invented,,"added: co-op, what the other player shows (docs/after-finishing/coop.md 12.9, 2026-12-01)",applied
+method,Rabbids::PlayableActor,,remoteBodyStrideTrace,engine/src/Rabbids/Player/PlayableActor/PlayableActor.h,,,invented,,"added: co-op, the walk (docs/after-finishing/coop.md 12.13, 2026-12-01)",applied
 method,Rabbids::PlayerManager,,remotePlayerMake,engine/src/Rabbids/Player/PlayerManager/PlayerManager.h,,,invented,,"added: co-op step C3, the spike (docs/after-finishing/coop.md 12, 2026-12-01)",applied
 method,Rabbids::PlayerManager,,remotePlayerRemove,engine/src/Rabbids/Player/PlayerManager/PlayerManager.h,,,invented,,"added: co-op step C4, joining from a save (docs/after-finishing/coop.md 12.2, 2026-12-01)",applied
 method,Rabbids::PlayerManager,,remoteActorDestroyed,engine/src/Rabbids/Player/PlayerManager/PlayerManager.h,,,invented,,"added: co-op, bodies, damage and area changes (docs/after-finishing/coop.md 12.8, 2026-12-01)",applied

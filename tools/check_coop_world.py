@@ -308,6 +308,41 @@ def look_bones(temp):
     print("ok    the other player's head tilts up and down with its look (the neck a little, the upper spine hardly): the torso stays upright")
 
 
+def walk_legs(temp):
+    """The other player's body walks while its owner does (docs/after-finishing/coop.md 12.13): its shins swing, the two out of phase,
+    while the guest walks forward, and the body stands (the legs as they were before) once the guest stops."""
+    place = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1"]
+    host_text, guest_text = session(
+        temp, "host", "guest", [*place, "--start", "-12.2,-14.278,60.92,180", "--input", "1100 ."],
+        [*place, "--start", "4,-5.4,55.5,90", "--input", "300 .;150 W;400 ."], 1100)
+    # Each trace gives the body's walk (its speed and the stride's weight) and its shins' sights in the body's own space
+    samples = []  # (the stride's weight, the speed, the left shin's sight, the right's)
+    for line in host_text.splitlines():
+        m = re.search(r"coop body stride speed=(\S+) blend=(\S+) phase=\S+ at=\S+ left=(\S+) right=(\S+)", line)
+        if m:
+            samples.append((float(m[2]), float(m[1]), [float(v) for v in m[3].split(",")], [float(v) for v in m[4].split(",")]))
+    samples = samples[4:]  # (the first poses come before the idle has settled)
+    assert len(samples) >= 40, f"too few body samples on the host: {len(samples)}"
+    still = [x for x in samples if x[0] == 0.0 and x[1] == 0.0]
+    walking = [x for x in samples if x[0] > 0.9 and x[1] > 1.0]
+    assert len(still) >= 10 and len(walking) >= 4, f"the guest's walk did not show: {len(still)} still, {len(walking)} walking samples"
+    rest_left = [sum(x[2][k] for x in still) / len(still) for k in range(3)]
+    rest_right = [sum(x[3][k] for x in still) / len(still) for k in range(3)]
+
+    def off(vector, rest):
+        return max(abs(a - b) for a, b in zip(vector, rest))
+
+    # the idle itself moves a little (breathing: up to 0.1); a walk moves the shins far more
+    idle = max(max(off(x[2], rest_left), off(x[3], rest_right)) for x in still)
+    swing = [max(off(x[2], rest_left), off(x[3], rest_right)) for x in walking]
+    assert idle < 0.15, f"the legs were not still while the guest stood: {idle:.2f}"
+    assert max(swing) > 0.3 and sum(1 for v in swing if v > 0.15) >= len(swing) // 2, f"the legs did not swing while the guest walked: {[round(v, 2) for v in swing]}"
+    left_forward = [x[2][1] - rest_left[1] for x in walking]
+    right_forward = [x[3][1] - rest_right[1] for x in walking]
+    assert any(v < -0.04 for v in left_forward) or any(v < -0.04 for v in right_forward), "the legs never moved apart"
+    print("ok    the other player's body walks (the legs swing in turn) while its owner does and stands when it stops")
+
+
 def death_shown(temp):
     """A player's death is shown on the other machine (the body falls, with the health 0 so the zombies take it for a corpse) and its
     rebirth stands it up again, in the look of the survivor it was reborn as; both ways round."""
@@ -439,6 +474,8 @@ def main():
         bodies_live(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-looks-") as temp:
         look_bones(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-walk-") as temp:
+        walk_legs(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-death-") as temp:
         death_shown(Path(temp))
 

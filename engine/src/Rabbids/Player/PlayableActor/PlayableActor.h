@@ -228,10 +228,12 @@ public:
     // third-person puppet of that look, standing at the actor, with none of the camera and views the local player's
     // set-up (0x100E47B0) needs
     void remoteBodySetup(i32 family, i32 outfit, const Shape_Manager::SpawnData& look);
-    // ... and its animation each frame: the kit's wait or a movement by how fast the player moves (metres a second)
-    void remoteBodyAnimate(f32 speed, const Gear::Vec3& sight, f32 pitch, bool dead, bool torchOn);
+    // ... and its animation each frame: the kit's wait, its walk by how the player moves (velocity, metres a second), its look
+    void remoteBodyAnimate(const Gear::Vec3& velocity, const Gear::Vec3& sight, f32 pitch, bool dead, bool torchOn);
     // ... and where its head, neck and hands are, traced (the checks)
     void remoteBodyBonesTrace() const;
+    // ... and its walk's numbers, traced more often (the walk's check)
+    void remoteBodyStrideTrace() const;
 
     // --- The controller (PlayableActor.cpp; docs/player.md, Behaviours) ---
     // The controller's leaf state (tools)

@@ -76,6 +76,7 @@ struct Pose {
 
 // What a player's body shows besides where it stands (docs/after-finishing/coop.md 12.9): dead or alive, the torch on or off, and the
 // pitch of its look (its yaw is the pose's sight)
+constexpr f32 kRemoteSpeedMost = 15.0f;  // m/s: faster between two poses is a jump of the body, not a walk
 constexpr u8 kBodyDead = 1;
 constexpr u8 kBodyTorchOn = 2;
 
@@ -153,6 +154,7 @@ std::array<BodyExtra, coop::kMaxPlayers> g_remoteExtra{};
 std::array<bool, coop::kMaxPlayers>
     g_remoteTurned{};  // the body's facing was set once: after it the puppet's own steering turns it
 std::array<f32, coop::kMaxPlayers> g_remoteSpeed{};  // the remote body's horizontal speed (m/s), from its poses
+std::array<std::array<f32, 2>, coop::kMaxPlayers> g_remoteVelocity{};  // ... and its velocity (x, y), for the walk
 std::array<u32, coop::kMaxPlayers> g_remotePoseTime{};  // the sent time of the pose it came from
 
 // Guest: the replicas by their entity, the host's clock against ours, the zombies shown at the last send tick
@@ -419,8 +421,13 @@ void remoteSpeedUpdate(u8 slot, const Pose& pose, u32 sentMilliseconds) {
     if (g_remotePoseTime[slot] != 0 && sentMilliseconds > g_remotePoseTime[slot]) {
         const f32 dx = pose.position[0] - g_remotePose[slot].position[0];
         const f32 dy = pose.position[1] - g_remotePose[slot].position[1];
-        const f32 measured = std::sqrt(dx * dx + dy * dy) * 1000.0f / f32(sentMilliseconds - g_remotePoseTime[slot]);
-        g_remoteSpeed[slot] += (measured - g_remoteSpeed[slot]) * 0.5f;
+        const f32 seconds = f32(sentMilliseconds - g_remotePoseTime[slot]) * 0.001f;
+        const f32 measured = std::sqrt(dx * dx + dy * dy) / seconds;
+        // A jump (a teleport, an area change) is no walk
+        const bool jumped = measured > kRemoteSpeedMost;
+        g_remoteSpeed[slot] += ((jumped ? 0.0f : measured) - g_remoteSpeed[slot]) * 0.5f;
+        g_remoteVelocity[slot][0] += ((jumped ? 0.0f : dx / seconds) - g_remoteVelocity[slot][0]) * 0.5f;
+        g_remoteVelocity[slot][1] += ((jumped ? 0.0f : dy / seconds) - g_remoteVelocity[slot][1]) * 0.5f;
     }
 
     g_remotePoseTime[slot] = sentMilliseconds;
@@ -431,6 +438,7 @@ void remoteBodyRemove(PlayerManager& players, u8 slot) {
     players.remotePlayerRemove(slot);
     g_remoteLook[slot] = RemoteLook{};
     g_remoteSpeed[slot] = 0;
+    g_remoteVelocity[slot] = {};
     g_remotePoseTime[slot] = 0;
     g_remoteExtra[slot] = BodyExtra{};
     g_remoteTurned[slot] = false;
@@ -1144,6 +1152,7 @@ void CoopLink::playersReset() {
     for (u8 slot = 0; slot < coop::kMaxPlayers; slot++) {
         g_remoteSeen[slot] = false;
         g_remoteSpeed[slot] = 0;
+        g_remoteVelocity[slot] = {};
         g_remotePoseTime[slot] = 0;
         g_remoteExtra[slot] = BodyExtra{};
         g_remoteTurned[slot] = false;
@@ -1164,6 +1173,7 @@ void CoopLink::bodyGone(u32 slot) {
 
     g_remoteSeen[slot] = false;
     g_remoteSpeed[slot] = 0;
+    g_remoteVelocity[slot] = {};
     g_remotePoseTime[slot] = 0;
     g_remoteExtra[slot] = BodyExtra{};
     g_remoteTurned[slot] = false;
@@ -1454,10 +1464,12 @@ bool CoopLink::replicaPlace(Entity& entity) {
         }
 
         const Pose& shown = g_remotePose[slot];
-        actor->remoteBodyAnimate(g_remoteSpeed[slot], Gear::Vec3{shown.sight[0], shown.sight[1], shown.sight[2]},
-                                 g_remoteExtra[slot].pitch, (g_remoteExtra[slot].flags & kBodyDead) != 0,
+        actor->remoteBodyAnimate(Gear::Vec3{g_remoteVelocity[slot][0], g_remoteVelocity[slot][1], 0.0f},
+                                 Gear::Vec3{shown.sight[0], shown.sight[1], shown.sight[2]}, g_remoteExtra[slot].pitch,
+                                 (g_remoteExtra[slot].flags & kBodyDead) != 0,
                                  (g_remoteExtra[slot].flags & kBodyTorchOn) != 0);
-        if (g_bodyTraceClock++ % 30 == 0) actor->remoteBodyBonesTrace();
+        if (g_bodyTraceClock % 30 == 0) actor->remoteBodyBonesTrace();
+        if (g_bodyTraceClock++ % 6 == 0) actor->remoteBodyStrideTrace();
 
         return true;
     }

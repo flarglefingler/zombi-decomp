@@ -179,6 +179,11 @@ public:
     // for the spine and the head and leaves the arms to the animation, whatever the action's flags say
     void remoteAimSet(bool on) { remoteAim_ = on; }
     void remoteLook(f32 dt);
+    void remoteMoveSet(const Gear::Vec3& velocity) { strideVelocity_ = velocity; }
+    void remoteStride(f32 dt);
+    f32 strideBlend() const { return strideBlend_; }
+    f32 stridePhase() const { return stridePhase_; }
+    const Gear::Vec3& strideVelocity() const { return strideVelocity_; }
 
     // vt+0x14C (0x1007F7D0): the depth range (draw mask 0x100) with the outfit's (Shape_Manager
     // 0x1007F720: its +0xA0 / +0xA1 / +0xA2) on a table and `on`, else the object's visuals'
@@ -297,6 +302,10 @@ private:
     Gear::Mat4 neckPose_, headPose_;
     f32 lookYaw_[3] = {};  // ours (co-op): the angle each of Spine2, Neck and Head is turned (remoteLook)
     f32 lookPitch_[3] = {};
+    Gear::Vec3 strideVelocity_{};  // ours (co-op): a remote body's velocity (world, m/s), from its poses (remoteStride)
+    Gear::Vec3 strideWay_{0.0f, 1.0f, 0.0f};  // the way it moves in its object's space, the swing's across
+    f32 stridePhase_ = 0.0f;
+    f32 strideBlend_ = 0.0f;
     bool remoteAim_ =
         false;  // ours (co-op): a remote player's body: its head and spine follow its owner's look (remoteLook)
     bool ikRan_ = false;  // +0xADC: the aiming IK has run (never cleared)

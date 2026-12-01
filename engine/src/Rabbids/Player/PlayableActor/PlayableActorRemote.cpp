@@ -67,12 +67,13 @@ void PlayableActor::remoteBodySetup(i32 family, i32 outfit, const Shape_Manager:
     puppetPlace(false, false, true);
 }
 
-void PlayableActor::remoteBodyAnimate(f32 speed, const Gear::Vec3& sight, f32 pitch, bool dead, bool torchOn) {
-    // One standing action for now (the kit's weapon-less movement trees are weighed by the FPS puppet's inputs only,
-    // and which action is a plain walk is not traced yet: docs/after-finishing/coop.md 12.8, what is missing)
-    (void)speed;
+void PlayableActor::remoteBodyAnimate(const Gear::Vec3& velocity, const Gear::Vec3& sight, f32 pitch, bool dead,
+                                      bool torchOn) {
+    // The standing action, and the walk over it by the body's velocity (HumanPuppetThird::remoteStride: the data has no walk
+    // for this body, docs/after-finishing/coop.md 12.13)
     HumanPuppet* body = puppet();
     if (!body) return;
+    if (auto* third = dynamic_cast<HumanPuppetThird*>(body)) third->remoteMoveSet(dead ? Gear::Vec3{} : velocity);
 
     // The torch as its owner has it (the actor's own update of it follows the body's head)
     flashLightRemoteSet(torchOn && !dead);
@@ -124,6 +125,30 @@ void PlayableActor::remoteBodyAnimate(f32 speed, const Gear::Vec3& sight, f32 pi
 
     if (body->actions().action() == kActionStand && !body->actions().notPlaying(kActionStand)) return;
     body->playAction(kActionStand, true, false, 0);
+}
+
+void PlayableActor::remoteBodyStrideTrace() const {
+    // For the walk's check (docs/after-finishing/coop.md 12.13): the body's speed, the stride's weight and phase, where it stands and its
+    // shins' sights in its own space, traced often enough (every 6 frames) for a cycle of 36 frames at a walk's speed
+    const auto* third = dynamic_cast<const HumanPuppetThird*>(puppet());
+    if (!third || !third->skeleton()) return;
+
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    Gear::Vec3 shins[2]{};
+    ai.SKL_GlobalSightGet(third->skeleton(), kLeftLegBone, &shins[0]);
+    ai.SKL_GlobalSightGet(third->skeleton(), kRightLegBone, &shins[1]);
+    for (Gear::Vec3& shin : shins) {
+        const Gear::Vec3 global = shin;
+        ai.OBJ_VecGlobalToLocal(third->object, &global, &shin);
+    }
+    const Gear::Vec3& velocity = third->strideVelocity();
+    const Gear::Vec3 feet = object->posGet();
+    Gear::trace(
+        Gear::Channel::Coop,
+        "coop body stride speed=%.2f blend=%.2f phase=%.2f at=%.2f,%.2f left=%.2f,%.2f,%.2f right=%.2f,%.2f,%.2f\n",
+        double(std::sqrt(velocity.x * velocity.x + velocity.y * velocity.y)), double(third->strideBlend()),
+        double(third->stridePhase()), double(feet.x), double(feet.y), double(shins[0].x), double(shins[0].y),
+        double(shins[0].z), double(shins[1].x), double(shins[1].y), double(shins[1].z));
 }
 
 void PlayableActor::remoteBodyBonesTrace() const {

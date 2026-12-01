@@ -96,8 +96,9 @@ void HumanPuppetThird::objectPassEnd() {
     // The aiming IK while the action's custom flags (vt+0x118) have 0x20, its blend (+0x5DC) up
     // at 20 / s; else the blend down at 20 / s and the room ahead FLT_MAX
     if (remoteAim_) {
-        remoteLook(
-            dt);  // ours (co-op, HumanPuppetThirdRemote.cpp): a remote body's head and spine follow its owner's look
+        // ours (co-op, HumanPuppetThirdRemote.cpp): a remote body's walk, and its head and spine follow its owner's look
+        remoteStride(dt);
+        remoteLook(dt);
     } else if ((customFlags() >> kCustomFlagAimingShift) & 1u) {
         aimingIk(dt);
     } else {
