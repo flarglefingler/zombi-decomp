@@ -14,6 +14,7 @@
 #include "Rabbids/Weapons/Projectiles/Projectile_Base.h"
 #include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Effects/SFXManager.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
 
 // The code of the impact effects (Effect_Base.h):
 //   Effect_Base           the apply a projectile's impact calls: the stimuli emitted, the effect objects copied;
@@ -277,6 +278,12 @@ void Effect_BulletImpact::apply(Gear::Vec3 offset, const WeaponPafRecord& record
     // the record's normal (+0x3C) and material (+4), the weapon type (+0x12C)
     if (SFXManager* sfx = SFXManager::instance())
         sfx->impact(hit, record_.position, record_.normal, i32(record_.material), impactWeaponType_);
+
+    // Ours (co-op, docs/after-finishing/coop.md 12.14): a bullet of another machine's player's body shows its impact and does nothing
+    // more here; its owner's machine applied the hit (a guest's hits go to the host, the host's are the host's own)
+    const auto* shooter = owner ? dynamic_cast<const PlayableActor*>(owner->playableGet()) : nullptr;
+    if (shooter && shooter->remoteBody()) return;
+
     target(offset, projectileBase->impulse());  // 0x1003C2E0 with the projectile's +0x21C
 }
 

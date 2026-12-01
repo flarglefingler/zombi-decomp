@@ -105,11 +105,16 @@ def bodies_stand(text, who):
     length). The mangled body of the first two-window run (no head, the chest folded, an arm up) had the hands at 2 to 4 m and the head at
     0.7 to 1.3 m: the aiming IK on a puppet with no aim, over an action that was not running."""
     playing = False
+    armed = False
     seen = 0
     for line in text.splitlines():
         m = re.search(r"coop body action=(-?\d+) kit=\S+ has=1 playing=(\d)", line)
         if m:
             playing = m[2] == "1"
+            armed = False
+            continue
+        if line.startswith("coop body weapon "):  # (a body holding a weapon holds it at the chest: its hands are up and forward)
+            armed = True
             continue
         m = re.search(r"coop body bones head=(\S+) neck=(\S+) right=(\S+) left=(\S+)", line)
         if not m or not playing:
@@ -117,7 +122,9 @@ def bodies_stand(text, who):
         head, right, left = ([float(v) for v in m[i].split(",")] for i in (1, 3, 4))
         assert 1.45 < head[2] < 1.75, f"{who}: the body's head is {head[2]:.2f} m up: {line}"
         for hand in (right, left):
-            assert 0.5 < hand[2] < 1.3 and (hand[0] ** 2 + hand[1] ** 2) ** 0.5 < 0.75, f"{who}: a hand is out of place: {line}"
+            reach = (hand[0] ** 2 + hand[1] ** 2) ** 0.5
+            assert (0.7 < hand[2] < 1.6 and reach < 0.95 if armed else 0.5 < hand[2] < 1.3 and reach < 0.75), \
+                f"{who}: a hand is out of place: {line}"
         seen += 1
     assert seen >= 3, f"{who}: the body's bones were read {seen} times with its action playing"
 

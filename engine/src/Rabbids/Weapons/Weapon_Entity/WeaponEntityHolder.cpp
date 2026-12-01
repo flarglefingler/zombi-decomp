@@ -85,6 +85,9 @@ Gear::Vec3 matrixRow(const Gear::Mat4& matrix, int row) {
 Player* gamePlayer(Entity* owner) {
     Entity* playable = owner ? owner->playableGet() : nullptr;
 
+    // (a remote body's player is not the local one: no crosshair, no HUD)
+    if (playable && static_cast<PlayableActor*>(playable)->remoteBody()) return nullptr;
+
     return playable ? static_cast<PlayableActor*>(playable)->player() : nullptr;
 }
 

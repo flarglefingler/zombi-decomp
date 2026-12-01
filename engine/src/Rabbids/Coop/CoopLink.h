@@ -28,6 +28,7 @@ class Door;
 class DoorBlocker;
 class Entity;
 class InteractiveCallback;
+struct SoundInstanceList;
 struct DamageInfo;
 struct Player;
 
@@ -97,6 +98,19 @@ public:
     static void execSend(u64 id);
     static bool replaying();
     static void replayingSet(bool on);
+
+    // The local player's weapon's events (PlayableActor::shoot, reloadStart): sent to the others (reliable) as what that player's body
+    // shows (PlayableActor::remoteBodyEvent): a guest tells the host, which tells the others; the host tells the guests. `event` is a
+    // PlayableActor::RemoteBodyEvent, `weapon` the weapon type in hand and `argument` the attack's index or whether a reload starts
+    // from the aim
+    static void bodyEventSend(u8 event, i32 weapon, i32 argument);
+
+    // Entity::playSound and playItem (an entity's sounds, played by its puppet): what the local player plays for its body (its voice,
+    // its foley, its torch's click, the weapon's take-out) is played again at its body on the other machines (reliable): `kind` 0 a
+    // sound of the list, 1 an item. Nothing for another entity's, a remote body's own (never played here) or the sounds that are
+    // its owner's alone (its heartbeat and breath)
+    static void entitySoundOut(Entity& entity, u8 kind, i32 item, const SoundInstanceList* list, i32 switchVariable,
+                               i32 switchValue, i32 kitRank);
 };
 
 }  // namespace Rabbids

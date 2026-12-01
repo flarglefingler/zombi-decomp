@@ -343,6 +343,107 @@ def walk_legs(temp):
     print("ok    the other player's body walks (the legs swing in turn) while its owner does and stands when it stops")
 
 
+def weapon_shown(temp):
+    """The other player's weapon is shown (docs/after-finishing/coop.md 12.14): the guest holds a pistol, aims and fires, the host holds
+    the bat and swings; each machine's body of the other has the weapon in its hand (the weapon's own object where the hand's bone is),
+    the aim's pose while the owner aims and the wait's while it does not, hears the shot's sound at the body, and the shot reaches the
+    other as an event. The guest ends first with its weapon in hand: the host drops the body and its weapon and goes on (the session
+    checks the exit code)."""
+    place = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1"]
+    host_text, guest_text = session(
+        temp, "host", "guest",
+        [*place, "--start", "-12.2,-14.278,60.92,180", "--sound", "--give", "WPN_BaseballBat_Entity",
+         "--input", "150 .;40 RMB;2 RMB+LMB;100 RMB;2 RMB+LMB;100 RMB;300 ."],
+        [*place, "--start", "4,-5.4,55.5,90", "--sound", "--give", "WPN_HandGunBrowningMP_Entity",
+         "--input", "150 .;40 RMB;2 RMB+LMB;40 RMB;40 .;80 ."], 900)
+
+    def weapon_rows(text):
+        rows = []
+        for line in text.splitlines():
+            m = re.search(r"coop body weapon type=(\d+) action=(-?\d+) aiming=(\d) hand=(\S+) held=(\S+)", line)
+            if m:
+                rows.append((int(m[1]), int(m[2]), int(m[3]), [float(v) for v in m[4].split(",")],
+                             [float(v) for v in m[5].split(",")]))
+        return rows
+
+    # the guest's pistol on the host
+    rows = [r for r in weapon_rows(host_text) if r[0] == 1]
+    assert rows, "the host's body of the guest never held the pistol:\n" + host_text[-600:]
+    near = [r for r in rows if max(abs(a - b) for a, b in zip(r[3], r[4])) < 0.35]
+    assert len(near) >= len(rows) * 0.8, f"the pistol was not in the hand: {[(r[3], r[4]) for r in rows[:3]]}"
+    assert any(r[2] == 1 and r[1] == 42 for r in rows), f"the aim's pose never showed: {[(r[1], r[2]) for r in rows]}"
+    assert any(r[2] == 0 and r[1] in (39, 30) for r in rows), f"the wait's pose never showed: {[(r[1], r[2]) for r in rows]}"
+    assert re.search(r"coop body event of=1 event=1 weapon=1", host_text), "the guest's shot did not reach the host"
+    assert re.search(r"sound Wea_HandGun_Shoot", host_text), "the host did not hear the guest's shot"
+
+    # the host's bat on the guest
+    rows = [r for r in weapon_rows(guest_text) if r[0] == 6]
+    assert rows, "the guest's body of the host never held the bat"
+    assert re.search(r"coop body event of=0 event=1 weapon=6", guest_text), "the host's swing did not reach the guest"
+    print("ok    the other player's weapon is in its hand (pistol, bat), aimed and waiting, its shot heard and shown")
+
+
+def gait(temp):
+    """The other player's walk and run (docs/after-finishing/coop.md 12.16): the guest walks and then runs; its body's feet stay
+    where they land through each stance (the planted foot moves a millimetre between two samples, 6 frames apart, while the body moves 0.3 m), it
+    steps in turn, it takes the run's gait at the run's speed, and each foot lands with a footstep sound."""
+    place = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1"]
+    host_text, guest_text = session(
+        temp, "host", "guest", [*place, "--start", "-12.2,-14.278,60.92,180", "--sound", "--input", "1000 ."],
+        [*place, "--start", "4,-5.4,55.5,90", "--input", "300 .;200 W;60 .;150 W+LShift;300 ."], 1000)
+    rows = []
+    for line in host_text.splitlines():
+        m = re.search(r"coop body stride speed=(\S+) blend=(\S+) phase=\S+ at=\S+ left=\S+ right=\S+ feet=(\S+) stance=(\d)(\d) steps=(\d+) run=(\S+)", line)
+        if m:
+            f = [float(v) for v in m[3].split(",")]
+            rows.append((float(m[1]), float(m[2]), (f[:3], f[3:]), (int(m[4]), int(m[5])), int(m[6]), float(m[7])))
+    assert len(rows) >= 60, f"too few samples: {len(rows)}"
+    moved = []
+    for a, b in zip(rows, rows[1:]):
+        if a[1] < 0.95 or b[1] < 0.95 or a[0] < 1.0:
+            continue
+        for foot in (0, 1):
+            if a[3][foot] and b[3][foot] and a[4] == b[4]:
+                moved.append(((a[2][foot][0] - b[2][foot][0]) ** 2 + (a[2][foot][1] - b[2][foot][1]) ** 2) ** 0.5)
+    assert len(moved) >= 12, f"too few stance samples: {len(moved)}"
+    moved.sort()
+    p90 = moved[int(len(moved) * 0.9)]
+    assert moved[len(moved) // 2] < 0.03 and p90 < 0.10, f"a foot slid on its plant: median {moved[len(moved) // 2]:.3f} m, p90 {p90:.3f} m"
+    assert max(r[4] for r in rows) - min(r[4] for r in rows) >= 8, "the feet took fewer than eight steps"
+    assert any(r[5] > 0.8 and r[0] > 4.0 for r in rows), f"the run's gait never showed at the run's speed: {max(r[0] for r in rows):.1f} m/s"
+    assert any(r[5] < 0.1 and 1.5 < r[0] < 3.4 for r in rows), "the walk's gait never showed"
+    steps = len(re.findall(r"sound PC_Fs_Male_(?:Walk|Run)", host_text))
+    assert steps >= 8, f"the host heard {steps} footsteps of the guest's body"
+    print("ok    the other player's feet stay planted through each stance and land with a footstep; it walks and runs by its speed")
+
+
+def player_sounds(temp):
+    """What a player makes is heard at its body on the other machine (docs/after-finishing/coop.md 12.15): the guest's foley and voice
+    (here its first move's foley and its torch's click) come out of the host as sounds of the body."""
+    place = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1"]
+    host_text, guest_text = session(
+        temp, "host", "guest", [*place, "--start", "-12.2,-14.278,60.92,180", "--sound", "--input", "500 ."],
+        [*place, "--start", "4,-5.4,55.5,90", "--input", "150 .;60 W;2 F;30 .;2 F;200 ."], 500)
+    heard = re.findall(r"coop body sound of=1 kind=(\d) item=(\d+) kit=(\d+)", host_text)
+    assert heard, "no sound of the guest's body reached the host:\n" + host_text[-400:]
+    assert re.search(r"sound PC_Fol_Walk_FirstMove", host_text), "the guest's first move's foley was not heard on the host"
+    print("ok    the sounds a player makes are played at its body on the other machine")
+
+
+def scanner_shown(temp):
+    """The other player\'s scanner is shown (docs/after-finishing/coop.md 12.14): the guest holds C, the host\'s body of it takes the
+    scanner\'s take-out (350) and loop (351) with the pad in its hands (the copy of the pad\'s model linked to the third person\'s bone),
+    and stands again once the guest lets go."""
+    base = ["--wog", "M01M02_SafeHouseRoomSASS"]
+    host_text, guest_text = session(
+        temp, "host", "guest", [*base, "--start", "-62.25,9.2,57.924,-90", "--input", "700 ."],
+        [*base, "--start", "-47.7,-11.41,57.93,180", "--drc-level", "2", "--input", "150 .;220 c;200 ."], 700)
+    actions = [int(m[1]) for m in re.finditer(r"coop body action=(\d+) kit=", host_text)]
+    assert 350 in actions and 351 in actions, f"the scanner\'s actions never showed on the body: {sorted(set(actions))}"
+    assert actions[-1] in (283, 352), f"the body did not stand again after the scan: {actions[-6:]}"
+    print("ok    the other player\'s scanner is shown: its take-out and its loop while the owner holds it, the body standing after")
+
+
 def death_shown(temp):
     """A player's death is shown on the other machine (the body falls, with the health 0 so the zombies take it for a corpse) and its
     rebirth stands it up again, in the look of the survivor it was reborn as; both ways round."""
@@ -466,6 +567,14 @@ def main():
         pause_and_focus(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-hostdeath-") as temp:
         host_death(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-weapon-") as temp:
+        weapon_shown(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-scanner-") as temp:
+        scanner_shown(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-gait-") as temp:
+        gait(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-sounds-") as temp:
+        player_sounds(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-doors-") as temp:
         door_states(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-shelves-") as temp:

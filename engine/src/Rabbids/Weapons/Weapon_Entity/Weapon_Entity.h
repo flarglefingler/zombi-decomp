@@ -73,6 +73,10 @@ public:
     // --- The holder (+0x56C) ---
     Entity* owner() const { return owner_; }
 
+    // Ours (co-op, docs/after-finishing/coop.md 12.14): the holder is another machine's player's body: what the weapon does for the
+    // local player (the pad's rumble, the HUD, the inventory, the sniper's view) it leaves alone
+    bool ownerRemote() const;
+
     // 0x10059200 (SetupPuppets', 0x100E47B0, and the arming's, 0x10052CC0): its puppets follow its
     // holder's (+0x56C, the holder's puppet's vt+0x94(0)): the puppet of the holder's main puppet's
     // kind its own (the m_PuppetsContext puppet of that kind, copied the first time and kept in its

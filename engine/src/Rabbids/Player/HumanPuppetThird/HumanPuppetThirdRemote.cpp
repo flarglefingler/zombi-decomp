@@ -5,9 +5,11 @@
 // share on the upper spine, and the yaw the same way, each bone within its own limit (docs/after-finishing/coop.md 12.12).
 // The body's own turn is the original's (movementStep, 0x1007F490: the body turns after the look is 0.8 rad off).
 //
-// The walk (remoteStride) is ours [I]: the data has no walk for the survivor's body (docs/after-finishing/coop.md 12.13, T515).
-// The legs and arms swing about the axis across the way the body moves, from the idle's pose, by a phase that grows with the
-// distance travelled so the feet keep up with the floor.
+// The walk and the run (remoteStride) are ours [I]: the data has no locomotion for the survivor's body (docs/after-finishing/coop.md
+// 12.13, 12.16, T515). A gait cycle by the body's speed (the original's walk is 3 m/s, its run 4.9: docs/player.md, Locomotion), the
+// feet planted in the world through each stance (a two-bone IK puts each foot on its plant and over the swing's arc), the hips
+// bobbing and swaying, the torso leaning forward with the speed and turning against the hips, the arms swinging against the legs
+// (not with a weapon in the hands: then they are the weapon kit's), and a footstep sound as each foot lands.
 #include <algorithm>
 #include <cmath>
 
@@ -54,17 +56,51 @@ constexpr u32 kLeftArm = 0xEB830ADA;
 constexpr u32 kRightForeArm = 0x7257A1AA;
 constexpr u32 kLeftForeArm = 0x89B93A80;
 
-constexpr f32 kLegLength = 0.85f;  // m, hip to foot: with the swing it gives the step the body covers in half a cycle
-constexpr f32 kSwingBase = 0.20f;  // rad: the thighs' swing at a crawl, and what each m/s adds, to the most
-constexpr f32 kSwingPerSpeed = 0.12f;
-constexpr f32 kSwingMost = 0.62f;
-constexpr f32 kKneeMost = 0.95f;  // rad: the shin's bend at the swing's middle, at the most swing
-constexpr f32 kArmShare = 0.45f;  // the arms' swing as a share of the thighs' (opposite them)
-constexpr f32 kForeArmBend = 0.35f;  // rad: the forearms' bend forward at the most swing
-constexpr f32 kMovingSpeed = 0.15f;  // m/s: below it the body stands; it is at full swing by kMovingFull
+constexpr u32 kHips = 0xDED10611;
+constexpr u32 kSpine = 0x530EC1CB;
+constexpr u32 kLeftFoot = 0x58988870;
+constexpr u32 kRightFoot = 0x9B14362C;
+
+// The speeds of the original's survivor (docs/player.md: NORMAL 3.0, RUN 4.9 m/s; aimed 2.0, crouched 1.5): the gait is a walk up to
+// kWalkMost, a run from kRunFrom, and a blend between
+constexpr f32 kWalkMost = 3.4f;
+constexpr f32 kRunFrom = 4.3f;
+constexpr f32 kMovingSpeed = 0.15f;  // m/s: below it the body stands; it is at full gait by kMovingFull
 constexpr f32 kMovingFull = 0.5f;
-constexpr f32 kBlendRate = 8.0f;  // per second: the swing's weight going to its target
-constexpr f32 kDirectionRate = 10.0f;  // per second: the way of the swing following the way the body moves
+constexpr f32 kBlendRate = 8.0f;  // per second: the gait's weight going to its target
+constexpr f32 kDirectionRate = 10.0f;  // per second: the way of the gait following the way the body moves
+constexpr f32 kRunRate = 4.0f;  // per second: the walk and the run's blend
+
+// A foot's reach in front of and behind the hip over its stance (A): grows with the speed, to what a leg can reach
+constexpr f32 kReachBase = 0.20f;
+constexpr f32 kReachPerSpeed = 0.14f;
+constexpr f32 kReachWalkMost = 0.50f;
+constexpr f32 kReachRun = 0.55f;
+constexpr f32 kDutyWalk =
+    0.62f;  // the share of the cycle a foot is on the ground: less as the speed grows, in a run less than a half
+constexpr f32 kDutyWalkFast = 0.56f;
+constexpr f32 kDutyRun = 0.38f;
+constexpr f32 kStepLiftBase = 0.06f;  // m: how high a swinging foot goes, and what each m/s adds; the run's knee lift
+constexpr f32 kStepLiftPerSpeed = 0.035f;
+constexpr f32 kStepLiftRun = 0.22f;
+constexpr f32 kHipDropExtra = 0.03f;  // m: the hips' drop past what the reach needs
+constexpr f32 kBobWalk = 0.03f;  // m: the hips' rise and fall
+constexpr f32 kBobRun = 0.06f;
+constexpr f32 kSwayWalk = 0.02f;  // m: the hips' shift toward the stance leg
+constexpr f32 kPelvisYaw = 0.08f;  // rad: the hips turn toward the forward leg, the spine against them
+constexpr f32 kSpineAgainst = 0.10f;
+constexpr f32 kLeanBase = 0.02f;  // rad: the torso's forward lean, and what each m/s adds
+constexpr f32 kLeanPerSpeed = 0.045f;
+constexpr f32 kArmSwingBase = 0.30f;  // rad: the upper arms' swing against the legs, and what each m/s adds
+constexpr f32 kArmSwingPerSpeed = 0.07f;
+constexpr f32 kForeArmWalk = 0.30f;  // rad: the forearms' bend forward; the run's
+constexpr f32 kForeArmRun = 1.1f;
+constexpr f32 kHeelStrike =
+    0.30f;  // rad: the toe up at the heel's strike, down at the push-off, down in the swing and up to land
+constexpr f32 kPushOff = -0.55f;
+constexpr f32 kFootstepFoleyLead =
+    0.05f;  // s: the foley comes before the step (the original's FolleyDelay, docs/player.md)
+constexpr f32 kStepSoundSpeedMin = 0.4f;  // m/s: below it the original plays no steps
 
 constexpr f32 kLookFollowRate = 14.0f;  // per second: how fast a bone's angle goes to its target
 constexpr f32 kPitchLimit = 80.0f * kDegrees;
@@ -128,20 +164,53 @@ void HumanPuppetThird::remoteLook(f32 dt) {
     }
 }
 
+namespace {
+
+using Vec = Gear::Vec3;
+
+Vec vSub(const Vec& a, const Vec& b) { return {a.x - b.x, a.y - b.y, a.z - b.z}; }
+Vec vAdd(const Vec& a, const Vec& b) { return {a.x + b.x, a.y + b.y, a.z + b.z}; }
+Vec vMul(const Vec& a, f32 k) { return {a.x * k, a.y * k, a.z * k}; }
+f32 vDot(const Vec& a, const Vec& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+Vec vCross(const Vec& a, const Vec& b) { return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x}; }
+f32 vLen(const Vec& a) { return std::sqrt(vDot(a, a)); }
+Vec vUnit(const Vec& a, const Vec& fallback) {
+    const f32 l = vLen(a);
+    return l > 1e-6f ? vMul(a, 1.0f / l) : fallback;
+}
+f32 smoothStep(f32 t) {
+    t = std::clamp(t, 0.0f, 1.0f);
+    return t * t * (3.0f - 2.0f * t);
+}
+Vec matPos(const Gear::Mat4& m) { return {m.m[12], m.m[13], m.m[14]}; }
+void matPosSet(Gear::Mat4& m, const Vec& p) { m.m[12] = p.x, m.m[13] = p.y, m.m[14] = p.z; }
+
+// The turn that takes the direction `from` to `to`, applied to a bone's axes (its position kept)
+void aimTurn(Gear::Mat4& bone, const Vec& from, const Vec& to) {
+    const Vec axis = vCross(from, to);
+    const f32 sine = vLen(axis);
+    if (sine < 1e-6f) return;
+
+    turnAxes(bone, vMul(axis, 1.0f / sine), std::atan2(sine, std::clamp(vDot(from, to), -1.0f, 1.0f)));
+}
+
+}  // namespace
+
 void HumanPuppetThird::remoteStride(f32 dt) {
     if (!skeleton_ || dt <= 0.0f) return;
 
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
 
-    // The way the body moves in its own space, kept while it stands still (so a stop doesn't swing the legs about another axis)
+    // The way the body moves in its own space, kept while it stands still (so a stop doesn't turn the gait about another axis)
     const f32 speed = std::sqrt(strideVelocity_.x * strideVelocity_.x + strideVelocity_.y * strideVelocity_.y);
+    strideSpeed_ = speed;
     if (speed > kMovingSpeed) {
         Gear::Vec3 way{strideVelocity_.x / speed, strideVelocity_.y / speed, 0.0f};
         Gear::Vec3 local{};
         ai.OBJ_VecGlobalToLocal(object, &way, &local);
-        const f32 length = std::sqrt(local.x * local.x + local.y * local.y);
-        if (length > 1e-4f) {
-            const Gear::Vec3 target{local.x / length, local.y / length, 0.0f};
+        const f32 length2 = std::sqrt(local.x * local.x + local.y * local.y);
+        if (length2 > 1e-4f) {
+            const Gear::Vec3 target{local.x / length2, local.y / length2, 0.0f};
             const f32 follow = std::min(1.0f, dt * kDirectionRate);
             Gear::Vec3 next{strideWay_.x + (target.x - strideWay_.x) * follow,
                             strideWay_.y + (target.y - strideWay_.y) * follow, 0.0f};
@@ -154,46 +223,206 @@ void HumanPuppetThird::remoteStride(f32 dt) {
     strideBlend_ += (moving - strideBlend_) * std::min(1.0f, dt * kBlendRate);
     if (strideBlend_ < 1e-3f) {
         strideBlend_ = 0.0f;
+        stridePhase_ = 0.0f;
+        for (StrideFoot& foot : strideFoot_) foot = StrideFoot{};
         return;
     }
 
-    // The swing and the phase: half a cycle is one step, 2 L sin(swing) long, which the body covers at its speed
-    const f32 swing = std::min(kSwingBase + kSwingPerSpeed * speed, kSwingMost);
-    const f32 step = 2.0f * kLegLength * std::sin(swing);
-    stridePhase_ += 3.14159265f * speed / step * dt;
-    if (stridePhase_ > 6.2831853f) stridePhase_ -= 6.2831853f;
+    // Walk or run, and the gait's numbers by the speed
+    const f32 runTarget = std::clamp((speed - kWalkMost) / (kRunFrom - kWalkMost), 0.0f, 1.0f);
+    strideRun_ += (runTarget - strideRun_) * std::min(1.0f, dt * kRunRate);
+    const f32 reachWalk = std::min(kReachBase + kReachPerSpeed * speed, kReachWalkMost);
+    const f32 reach = reachWalk + (kReachRun - reachWalk) * strideRun_;
+    const f32 dutyWalk = kDutyWalk + (kDutyWalkFast - kDutyWalk) * std::min(speed / kWalkMost, 1.0f);
+    const f32 duty = dutyWalk + (kDutyRun - dutyWalk) * strideRun_;
 
-    const f32 weight = strideBlend_ * (swing / kSwingMost);
-    const Gear::Vec3 axis{strideWay_.y, -strideWay_.x,
-                          0.0f};  // way x up: a positive turn takes the hanging limb forward
+    // The cycle: a stance carries a foot back 2 reach while the body moves at its speed, and lasts duty of the cycle
+    const f32 safeSpeed = std::max(speed, kMovingSpeed);
+    const f32 cycleSeconds = 2.0f * reach / (duty * safeSpeed);
+    stridePhase_ += dt / cycleSeconds;
+    stridePhase_ -= std::floor(stridePhase_);
+    const f32 phase = stridePhase_;
 
-    struct Limb {
-        u32 bone;
-        f32 angle;
+    // The body's frame in the world (its object's rows: right, sight, up, position) to take a point to its space and back
+    Gear::Mat4 objectMatrix;
+    object->matrixGetM44(&objectMatrix);
+    const Vec right{objectMatrix.m[0], objectMatrix.m[1], objectMatrix.m[2]};
+    const Vec forward{objectMatrix.m[4], objectMatrix.m[5], objectMatrix.m[6]};
+    const Vec up{objectMatrix.m[8], objectMatrix.m[9], objectMatrix.m[10]};
+    const Vec origin = matPos(objectMatrix);
+    auto toLocal = [&](const Vec& world) {
+        const Vec d = vSub(world, origin);
+        return Vec{vDot(d, right), vDot(d, forward), vDot(d, up)};
     };
-    const f32 sine = std::sin(stridePhase_);
-    const f32 cosine = std::cos(stridePhase_);
-    const f32 thigh = swing * strideBlend_ * sine;
-    const f32 leftKnee = -kKneeMost * weight * std::max(0.0f, cosine);
-    const f32 rightKnee = -kKneeMost * weight * std::max(0.0f, -cosine);
-    const f32 arm = kArmShare * swing * strideBlend_ * sine;
-    const Limb limbs[8] = {
-        {kLeftUpLeg, thigh},   {kLeftLeg, leftKnee},
-        {kRightUpLeg, -thigh}, {kRightLeg, rightKnee},
-        {kLeftArm, -arm},      {kLeftForeArm, kForeArmBend * weight},
-        {kRightArm, arm},      {kRightForeArm, kForeArmBend * weight},
+    auto toWorld = [&](const Vec& local) {
+        return vAdd(origin, vAdd(vAdd(vMul(right, local.x), vMul(forward, local.y)), vMul(up, local.z)));
     };
-    for (const Limb& limb : limbs) {
-        // The bone's matrix in the object's space turned about the axis (its parent's turn is in it already: the parent was set
-        // first), set as a local against its parent's matrix (read back from the owner and the local)
-        Gear::Mat4 owner;
-        Gear::Mat4 local;
-        ai.SKL_OwnerGet(skeleton_, limb.bone, &owner);
-        ai.SKL_LocalGet(skeleton_, limb.bone, &local);
-        const Gear::Mat4 parent = mulRows(inverseRows(local), owner);  // owner = local x parent
-        turnAxes(owner, axis, limb.angle);
-        const Gear::Mat4 localPose = mulRows(owner, inverseRows(parent));
-        ai.SKL_LocalSet(skeleton_, limb.bone, &localPose);
+
+    const Vec way{strideWay_.x, strideWay_.y, 0.0f};  // forward of the gait, in the object's space
+    const Vec lateral{strideWay_.y, -strideWay_.x, 0.0f};  // its right
+    const Vec velocityWorld{strideVelocity_.x, strideVelocity_.y, strideVelocity_.z};
+
+    // The animation's pose as it stands (the idle: the feet flat on the floor under the hips), in the object's space
+    struct Pose {
+        Gear::Mat4 hips, upLeg[2], leg[2], foot[2];
+    } idle;
+    const u32 upLegs[2] = {kLeftUpLeg, kRightUpLeg};
+    const u32 legs[2] = {kLeftLeg, kRightLeg};
+    const u32 feet[2] = {kLeftFoot, kRightFoot};
+    ai.SKL_OwnerGet(skeleton_, kHips, &idle.hips);
+    for (int i = 0; i < 2; i++) {
+        ai.SKL_OwnerGet(skeleton_, upLegs[i], &idle.upLeg[i]);
+        ai.SKL_OwnerGet(skeleton_, legs[i], &idle.leg[i]);
+        ai.SKL_OwnerGet(skeleton_, feet[i], &idle.foot[i]);
+    }
+
+    const f32 footHeight = std::max(0.0f, matPos(idle.foot[0]).z);
+    const f32 legMost =
+        vLen(vSub(matPos(idle.leg[0]), matPos(idle.upLeg[0]))) + vLen(vSub(matPos(idle.foot[0]), matPos(idle.leg[0])));
+
+    // The hips: down far enough for the reach, bobbing (highest as a foot passes under them) and swaying toward the stance leg and
+    // turning toward the forward one; the torso leaning forward and turning against the hips
+    const f32 weight = strideBlend_;
+    const f32 drop = (legMost - std::sqrt(std::max(legMost * legMost - reach * reach, 0.0f)) + kHipDropExtra) * weight;
+    const f32 bobAmplitude = kBobWalk + (kBobRun - kBobWalk) * strideRun_;
+    const f32 twoPi = 6.2831853f;
+    const f32 bob = bobAmplitude * 0.5f * (1.0f + std::cos(2.0f * twoPi * (phase - duty * 0.5f))) * weight;
+    const f32 sway = -kSwayWalk * std::cos(twoPi * (phase - duty * 0.5f)) * weight * (1.0f - strideRun_);
+    const f32 speedScale = std::min(speed / 2.0f, 1.0f) * weight;
+    const f32 pelvisYaw = -kPelvisYaw * std::cos(twoPi * phase) * speedScale;
+    {
+        Gear::Mat4 hips = idle.hips;
+        matPosSet(hips, vAdd(matPos(hips), Vec{lateral.x * sway, lateral.y * sway, bob - drop}));
+        turnAxes(hips, {0.0f, 0.0f, 1.0f}, pelvisYaw);
+        ai.SKL_OwnerSet(skeleton_, kHips, &hips);
+
+        Gear::Mat4 spine;
+        ai.SKL_OwnerGet(skeleton_, kSpine, &spine);
+        turnAxes(spine, {0.0f, 0.0f, 1.0f}, -pelvisYaw * (kSpineAgainst / kPelvisYaw));
+        turnAxes(spine, lateral, -(kLeanBase + kLeanPerSpeed * std::min(speed, 5.0f)) * weight);
+        ai.SKL_OwnerSet(skeleton_, kSpine, &spine);
+    }
+
+    // The arms against the legs, from the animation's pose; with a weapon in the hands they are its kit's
+    if (strideArmsFree_) {
+        const f32 armSwing = (kArmSwingBase + kArmSwingPerSpeed * speed) * weight;
+        const f32 foreArm = (kForeArmWalk + (kForeArmRun - kForeArmWalk) * strideRun_) * weight;
+        const f32 swing = std::cos(twoPi * phase);
+        struct Limb {
+            u32 bone;
+            f32 angle;
+        };
+        const Limb limbs[4] = {{kLeftArm, -armSwing * swing},
+                               {kLeftForeArm, foreArm},
+                               {kRightArm, armSwing * swing},
+                               {kRightForeArm, foreArm}};
+        for (const Limb& limb : limbs) {
+            Gear::Mat4 bone;
+            ai.SKL_OwnerGet(skeleton_, limb.bone, &bone);
+            turnAxes(bone, lateral, limb.angle);
+            ai.SKL_OwnerSet(skeleton_, limb.bone, &bone);
+        }
+    }
+
+    // The legs: each foot on its plant through the stance (fixed in the world) and over an arc through the swing to the next one
+    for (int i = 0; i < 2; i++) {
+        StrideFoot& foot = strideFoot_[i];
+        const f32 own = phase + 0.5f * f32(i);
+        const f32 p = own - std::floor(own);
+        const bool stance = p < duty;
+
+        const Vec idleFoot = matPos(idle.foot[i]);
+        const Vec base{idleFoot.x, idleFoot.y, footHeight};  // where it stands at rest, on the floor
+        const Vec landing = toWorld(vAdd(base, vMul(way, reach)));
+
+        if (!foot.planted) {
+            foot.planted = true;
+            foot.stance = stance;
+            foot.plant = toWorld(base);
+            foot.liftoff = foot.plant;
+        }
+
+        if (stance && !foot.stance) {  // lands: its plant is where the swing was going
+            foot.stance = true;
+            foot.plant = landing;
+            foot.foleyDone = false;
+            strideSteps_++;
+            if (speed > kStepSoundSpeedMin) footstepPlay(strideRun_ > 0.5f ? 8 + i : i);
+        } else if (!stance && foot.stance) {  // lifts
+            foot.stance = false;
+            foot.liftoff = foot.plant;
+            foot.foleyDone = false;
+        }
+
+        Vec target;
+        f32 roll;
+        if (foot.stance) {
+            const f32 t = p / duty;  // 0 at the heel's strike, 1 at the toe's push-off
+            target = foot.plant;
+            roll = kHeelStrike * (1.0f - smoothStep(t / 0.25f)) + kPushOff * smoothStep((t - 0.6f) / 0.4f);
+        } else {
+            const f32 q = (p - duty) / (1.0f - duty);
+            const f32 remaining = (1.0f - q) * (1.0f - duty) * cycleSeconds;
+            const Vec next = vAdd(landing, vMul(velocityWorld, remaining));
+            target = vAdd(foot.liftoff, vMul(vSub(next, foot.liftoff), smoothStep(q)));
+            const f32 lift = kStepLiftBase + kStepLiftPerSpeed * speed;
+            const f32 lifted = lift + (kStepLiftRun - lift) * strideRun_;
+            target = vAdd(target, vMul(up, lifted * std::sin(3.14159265f * q)));
+            roll = kPushOff + (kHeelStrike - kPushOff) * smoothStep(q);
+
+            // The foley comes before the step
+            const f32 swingSeconds = (1.0f - duty) * cycleSeconds;
+            if (!foot.foleyDone && q >= 1.0f - kFootstepFoleyLead / std::max(swingSeconds, 1e-3f)) {
+                foot.foleyDone = true;
+                if (speed > kStepSoundSpeedMin) footstepPlay(strideRun_ > 0.5f ? 10 + i : 6 + i);
+            }
+        }
+
+        // Standing to walking and back: the foot goes from where the animation had it to where the gait puts it
+        const Vec idleWorld = toWorld(idleFoot);
+        target = vAdd(idleWorld, vMul(vSub(target, idleWorld), weight));
+        foot.world = target;
+        foot.roll = roll * weight;
+
+        // The two-bone solve in the object's space: the knee toward the front, the thigh and the shin turned to put the foot on it
+        Gear::Mat4 upLeg;
+        ai.SKL_OwnerGet(skeleton_, upLegs[i], &upLeg);  // (the hips have moved: the thigh with them)
+        const Vec hip = matPos(upLeg);
+        Gear::Mat4 knee;
+        ai.SKL_OwnerGet(skeleton_, legs[i], &knee);
+        Gear::Mat4 ankle;
+        ai.SKL_OwnerGet(skeleton_, feet[i], &ankle);
+        const f32 thigh = vLen(vSub(matPos(knee), hip));
+        const f32 shin = vLen(vSub(matPos(ankle), matPos(knee)));
+        Vec goal = toLocal(target);
+        Vec toGoal = vSub(goal, hip);
+        f32 distance = vLen(toGoal);
+        const f32 most = (thigh + shin) * 0.995f;
+        const f32 least = std::fabs(thigh - shin) + 0.01f;
+        const Vec direction = vUnit(toGoal, Vec{0.0f, 0.0f, -1.0f});
+        distance = std::clamp(distance, least, most);
+        goal = vAdd(hip, vMul(direction, distance));
+        const f32 cosine =
+            std::clamp((thigh * thigh + distance * distance - shin * shin) / (2.0f * thigh * distance), -1.0f, 1.0f);
+        const f32 sine = std::sqrt(1.0f - cosine * cosine);
+        const Vec ahead{0.0f, 1.0f, 0.0f};
+        const Vec pole = vUnit(vSub(ahead, vMul(direction, vDot(ahead, direction))), Vec{0.0f, 1.0f, 0.0f});
+        const Vec kneeGoal = vAdd(hip, vAdd(vMul(direction, thigh * cosine), vMul(pole, thigh * sine)));
+
+        aimTurn(upLeg, vUnit(vSub(matPos(knee), hip), direction), vUnit(vSub(kneeGoal, hip), direction));
+        ai.SKL_OwnerSet(skeleton_, upLegs[i], &upLeg);
+
+        ai.SKL_OwnerGet(skeleton_, legs[i], &knee);
+        ai.SKL_OwnerGet(skeleton_, feet[i], &ankle);
+        aimTurn(knee, vUnit(vSub(matPos(ankle), matPos(knee)), direction), vUnit(vSub(goal, matPos(knee)), direction));
+        ai.SKL_OwnerSet(skeleton_, legs[i], &knee);
+
+        // The foot flat as the animation has it, turned about its axis across by the roll (toe up positive)
+        ai.SKL_OwnerGet(skeleton_, feet[i], &ankle);
+        Gear::Mat4 flat = idle.foot[i];
+        turnAxes(flat, {1.0f, 0.0f, 0.0f}, foot.roll);
+        matPosSet(flat, matPos(ankle));
+        ai.SKL_OwnerSet(skeleton_, feet[i], &flat);
     }
 }
 

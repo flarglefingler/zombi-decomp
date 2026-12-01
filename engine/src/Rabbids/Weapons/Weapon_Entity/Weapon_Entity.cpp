@@ -559,7 +559,7 @@ void Weapon_Entity::armingEnter() {
         holderObject_ = nullptr;
     crosshairArmed();
     hudStateUpdate();  // 0x10053DB0
-    if (playable && playable->player())
+    if (playable && playable->player() && !playable->remoteBody())
         if (Inventory* inventory = playable->inventory()) inventory->equip(m_WeaponType);  // 0x1024A7E0
     controlSet(true, !owner_ || (playable && playable->weaponInUse() == this));
     if (m_WeaponType == kWeaponTypeMolotov) {
@@ -638,6 +638,12 @@ void Weapon_Entity::chargingUpdate(f32 dt) {
     chargingTime_ = chargingTime_ + dt;
     if (attack_->chargingDuration <= chargingTime_ && chargingTime_ != attack_->chargingDuration)
         machine_.post(kEventShoot);
+}
+
+bool Weapon_Entity::ownerRemote() const {
+    const auto* playable = owner_ ? dynamic_cast<const PlayableActor*>(owner_->playableGet()) : nullptr;
+
+    return playable && playable->remoteBody();
 }
 
 void Weapon_Entity::shoot(i32 index, Gear::Vec3 pos, Gear::Vec3 dir) {
@@ -744,7 +750,7 @@ void Weapon_Entity::shootingEnter(f32 dt) {
 
     // The DRC's part: a gun with the sniper's application of type 0x12 (the Remington) starts the
     // view's kick when the sniper is shown (application 7, 0x102AABF0; its +0xD0 bit 4, mode 1)
-    if (m_DRC_HaveAimApplication && m_WeaponType == kWeaponTypeRemington)
+    if (m_DRC_HaveAimApplication && m_WeaponType == kWeaponTypeRemington && !ownerRemote())
         if (const DRCManager* drc = DRCManager::instance())
             if (APPAim* sniper = dynamic_cast<APPAim*>(drc->applicationAt(DRCManager::kSniper))) sniper->recoilStart();
 
@@ -755,7 +761,8 @@ void Weapon_Entity::shootingEnter(f32 dt) {
         soundPlay(kSoundItemShot, list, 0);
     }
 
-    PadRumble::queue(rumbleShoot_);  // 0x10055620 -> 0x102BE6B0 (0x100557AF), outside the test above
+    if (!ownerRemote())
+        PadRumble::queue(rumbleShoot_);  // 0x10055620 -> 0x102BE6B0 (0x100557AF), outside the test above
     const auto* heldPuppet = dynamic_cast<const Weapon_Puppet*>(puppet_);
     puppetAction_ =
         ammunition() == 1 && heldPuppet && heldPuppet->haveLastShootAnimation() ? kActionLastShoot : kActionShoot;
@@ -832,7 +839,7 @@ void Weapon_Entity::shootingUpdate(f32 dt) {
             if (std::find(shotEntities_.begin(), shotEntities_.end(), record.entity) != shotEntities_.end()) continue;
             if (pafSend(record) && i == 0) {
                 shotCounted();
-                PadRumble::queue(rumblePaf_);  // 0x10055320 -> 0x102BE6B0
+                if (!ownerRemote()) PadRumble::queue(rumblePaf_);  // 0x10055320 -> 0x102BE6B0
             }
 
             if (record.entity) shotEntities_.push_back(record.entity);
@@ -870,7 +877,7 @@ void Weapon_Entity::shotCounted() {
     if (!ammoCheat() && clipCapacity_ != -1) {  // (no round is taken with the unlimited ammunition)
         clip_ = clip_ - 1 < 0 ? -1 : clip_ - 1;
         if (PlayableActor* playable = owner_ ? dynamic_cast<PlayableActor*>(owner_->playableGet()) : nullptr;
-            playable && playable->player() && playable->weaponInUse() == this)
+            playable && playable->player() && !playable->remoteBody() && playable->weaponInUse() == this)
             if (Inventory* inventory = playable->inventory()) inventory->shotTaken();
     }
 

@@ -1,3 +1,4 @@
+#include "Rabbids/Coop/CoopLink.h"
 #include "Rabbids/Behaviours/Player/PlayerShooting.h"
 
 #include <memory>
@@ -112,6 +113,10 @@ void BehaviourShoot::enter(bool resumed) {
 
     puppet->playAction(action_, true, b2_, 0);
     puppet->actions().speedSet(action_, weapon->perkCounts(kFiringSpeedPerk) ? weapon->firingAnimationSpeed() : 1.0f);
+
+    // Ours (co-op): the other players see the throw (a gun's shot is told by the actor's shot, a blow by the melee attack's enter)
+    if (!playable->remoteBody() && weapon->weaponType() >= PlayableActor::kRemoteThrowableTypeFirst)
+        CoopLink::bodyEventSend(u8(PlayableActor::RemoteBodyEvent::Shot), weapon->weaponType(), action_);
 }
 
 i32 BehaviourShoot::update(f32 dt, bool abort) {
@@ -335,6 +340,11 @@ void BehaviourMeleeAttack::enter(bool resumed) {
     shotsAtEnter_ = playable->weaponInUse()->successfulShots();
     playable->invincibilityRaise(playable->meleeInvincibility());
     strain_ = 1.0f - playable->stamina();
+
+    // Ours (co-op): the other players see the blow: the arms' action the swing began with
+    if (!playable->remoteBody() && playable->puppet())
+        CoopLink::bodyEventSend(u8(PlayableActor::RemoteBodyEvent::Shot), playable->weaponInUse()->weaponType(),
+                                playable->puppet()->actions().action());
 }
 
 i32 BehaviourMeleeAttack::update(f32 dt, bool abort) {

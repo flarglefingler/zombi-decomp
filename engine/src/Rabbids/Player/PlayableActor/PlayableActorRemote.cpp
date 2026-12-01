@@ -9,6 +9,11 @@
 #include "Gear/Logging/Trace.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Puppet/Outfits/Shape_Manager.h"
+#include "Rabbids/Player/Inventory.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
+#include "Rabbids/UserInterface/GamePad/AppAim/APPAim.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
+#include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
 namespace Rabbids {
 
@@ -30,6 +35,24 @@ constexpr u32 kRightLegBone = 0x863D09FC;
 constexpr u32 kSpine2Bone = 0x1630ABF4;
 constexpr u32 kHeadBone = 0x07C159A2;  // the skeleton's bones (HumanPuppetThirdIK.cpp)
 constexpr u32 kNeckBone = 0x8023796D;
+constexpr i32 kActionTakeOut =
+    30;  // the third-person weapon kits' actions, the first person's numbers (docs/after-finishing/coop.md 12.14)
+constexpr i32 kActionShoot = 40;  // RightShoot
+constexpr i32 kActionReload = 34;  // Reload
+constexpr i32 kActionReloadFromAim = 64;  // Reload from the aim's end
+constexpr i32 kActionWeaponWait = 39;  // Weapon_Wait: its owner's idle (holds the weapon at the chest)
+constexpr i32 kActionIronSightWait = 42;  // IronSight_Wait: the aim
+constexpr i32 kActionReloadShotgun = 72;  // the double-barrelled shotgun's reloads
+constexpr i32 kActionReloadShotgunFromAim = 76;
+constexpr i32 kWeaponTypeDoubleBarrel = 0xF;
+constexpr i32 kWeaponPuppetReload = 3;  // Weapon_Puppet's actions: 1 Shoot, 3 Reload
+constexpr i32 kWeaponPuppetShoot = 1;
+constexpr u32 kLeftFootBone = 0x58988870;
+constexpr u32 kRightFootBone = 0x9B14362C;
+constexpr u32 kPadBone = 0x9820BF06;  // the third-person puppet's bone the scanner's model hangs on (RightProp1)
+constexpr i32 kActionScannerTakeOut = 350;
+constexpr i32 kActionScannerLoop = 351;
+constexpr i32 kActionScannerTakeIn = 352;
 constexpr u32 kRightHandBone = 0x75F94D30;
 constexpr u32 kLeftHandBone = 0xB675F36C;
 }  // namespace
@@ -37,6 +60,14 @@ constexpr u32 kLeftHandBone = 0xB675F36C;
 void PlayableActor::remoteBodySetup(i32 family, i32 outfit, const Shape_Manager::SpawnData& look) {
     survivorAppearanceSet(family, outfit, look);
     survivorAppearanceBound_ = true;
+    remoteScannerSet(false);  // (its pad was on the old puppet)
+    remoteScanner_ = false;
+    if (weaponInUse_)
+        weaponInUse_
+            ->disarmed();  // (a body made again has the new puppet empty-handed: its owner's weapon is set again)
+    weaponInUse_ = nullptr;
+    remoteWeaponType_ = 0;
+    remoteWeaponAsked_ = 0;
 
     bool created = false;
     HumanPuppet* body = puppetOfContext(kKindThirdPerson, &created);
@@ -67,21 +98,157 @@ void PlayableActor::remoteBodySetup(i32 family, i32 outfit, const Shape_Manager:
     puppetPlace(false, false, true);
 }
 
-void PlayableActor::remoteBodyAnimate(const Gear::Vec3& velocity, const Gear::Vec3& sight, f32 pitch, bool dead,
-                                      bool torchOn) {
-    // The standing action, and the walk over it by the body's velocity (HumanPuppetThird::remoteStride: the data has no walk
-    // for this body, docs/after-finishing/coop.md 12.13)
+void PlayableActor::remoteWeaponSet(i32 type) {
+    HumanPuppet* body = puppet();
+    if (!body || type == remoteWeaponAsked_) return;
+
+    remoteWeaponAsked_ = type;
+    if (weaponInUse_) weaponInUse_->disarmed();
+    body->weaponSet(nullptr);
+    weaponInUse_ = nullptr;
+    remoteWeaponType_ = 0;
+
+    if (type > 0) {
+        // The remote body's own inventory object (the actor's spawn makes the local player's: 0x100E2BD0's start), without the
+        // game player's application, which belongs to the local player's
+        if (!inventory_) {
+            OBJ* model = m_BackPack_Inventory_Template ? g_ai_EngineInterface->objectGet(m_BackPack_Inventory_Template)
+                                                       : nullptr;
+            if (model) {
+                inventoryObject_ = g_AIFunctionTable->OBJ_Duplicate(model);
+                inventory_ = instanceOf<Inventory>(inventoryObject_);
+                remoteInventoryRef_ = inventoryObject_ ? g_AIFunctionTable->OBJ_ObjRefGet(inventoryObject_) : nullptr;
+            }
+        }
+
+        const i32 index = inventory_ ? inventory_->itemInstance(type, false) : -1;
+        Weapon_Entity* weapon = index >= 0 ? inventory_->weaponOf(index) : nullptr;
+        if (weapon) {
+            weaponInUse_ = weapon;
+            remoteWeaponType_ = type;
+            weapon->armedBy(this);
+            body->weaponSet(weapon);
+        }
+    }
+
+    body->kitMergeRequest(true);
+}
+
+void PlayableActor::remoteScannerSet(bool on) {
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     HumanPuppet* body = puppet();
     if (!body) return;
-    if (auto* third = dynamic_cast<HumanPuppetThird*>(body)) third->remoteMoveSet(dead ? Gear::Vec3{} : velocity);
+
+    if (on) {
+        if (remoteScannerLink_ != -1) return;
+
+        DRCManager* drc = DRCManager::instance();
+        APPAim* application = drc ? dynamic_cast<APPAim*>(drc->applicationAt(DRCManager::kAim)) : nullptr;
+        OBJ* model = application ? application->scannerObject() : nullptr;
+        MDF* table = body->table();
+        if (!model || !table) return;
+
+        OBJ* copy = ai.OBJ_Duplicate(model);
+        if (!copy) return;
+
+        remoteScannerRef_ = ai.OBJ_ObjRefGet(copy);
+        remoteScannerLink_ = i32(ai.TBL_LinkCreate(table, i64(kPadBone), copy));
+        const Gear::Mat4 identity;
+        ai.TBL_LinkOffsetSet(table, remoteScannerLink_, &identity);
+        copy->controlRenderSet(true);
+        return;
+    }
+
+    if (remoteScannerLink_ != -1) {
+        MDF* table = body->table();
+        if (table && ai.TBL_LinkExists(table, remoteScannerLink_) != 0) ai.TBL_LinkDestroy(table, remoteScannerLink_);
+        remoteScannerLink_ = -1;
+    }
+
+    if (remoteScannerRef_) {
+        if (OBJ* copy = ai.SCR_ObjRefResolve(remoteScannerRef_)) ai.OBJ_DestroyRequest(copy);
+        remoteScannerRef_ = nullptr;
+    }
+}
+
+void PlayableActor::remoteWeaponRelease() {
+    // Called as the body goes, or as its level ends (teardown: then the objects may be gone already, so the inventory is used only
+    // while its reference still resolves)
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    if (remoteScannerRef_) {  // (its pad's copy: the link goes with the puppet)
+        if (OBJ* copy = ai.SCR_ObjRefResolve(remoteScannerRef_)) ai.OBJ_DestroyRequest(copy);
+        remoteScannerRef_ = nullptr;
+        remoteScannerLink_ = -1;
+    }
+
+    const bool inventoryAlive = remoteInventoryRef_ && ai.SCR_ObjRefResolve(remoteInventoryRef_) != nullptr;
+    if (!inventoryAlive) {
+        weaponInUse_ = nullptr;
+        remoteWeaponType_ = 0;
+        remoteWeaponAsked_ = 0;
+        inventory_ = nullptr;
+        inventoryObject_ = nullptr;
+        remoteInventoryRef_ = nullptr;
+        return;
+    }
+
+    remoteWeaponSet(0);
+    for (i32 i = 0; i < inventory_->itemCount(); i++)
+        if (OBJ* pickup = inventory_->itemObject(i)) ai.OBJ_DestroyRequest(pickup);
+
+    ai.OBJ_DestroyRequest(inventoryObject_);
+    inventory_ = nullptr;
+    inventoryObject_ = nullptr;
+    remoteInventoryRef_ = nullptr;
+}
+
+bool PlayableActor::soundShared(const SoundInstanceList* list) const {
+    return !list || (list != &heartbeat_ && list != &breath_ && list != &anxiousSounds_);
+}
+
+void PlayableActor::remoteSoundPlay(u8 kind, i32 item, i32 switchVariable, i32 switchValue, i32 kitRank) {
+    HumanPuppet* body = puppet();
+    if (!body) return;
+
+    if (kind == 1) {
+        body->playItem(item, kitRank);
+        return;
+    }
+
+    SoundInstanceList
+        list;  // (a sound of its own that nobody stops: a one-shot, as its owner's lists of this kind are)
+    body->playSound(item, list, switchVariable, switchValue, kitRank);
+}
+
+bool PlayableActor::remoteBody() const { return player_ && player_->remote; }
+
+i32 PlayableActor::weaponTypeShown() const {
+    // What its owner holds, for the others: the weapon in use, not the front kick's boots (no weapon in the hand)
+    if (!weaponInUse_ || weaponInUse_ == frontKick_ || kickOut_ || scannerRaised_) return 0;
+
+    return weaponInUse_->weaponType();
+}
+
+void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
+    // The standing action, and the walk over it by the body's velocity (HumanPuppetThird::remoteStride: the data has no walk
+    // for this body, docs/after-finishing/coop.md 12.13)
+    const bool dead = shown.dead;
+    HumanPuppet* body = puppet();
+    if (!body) return;
+    if (auto* third = dynamic_cast<HumanPuppetThird*>(body)) third->remoteMoveSet(dead ? Gear::Vec3{} : shown.velocity);
 
     // The torch as its owner has it (the actor's own update of it follows the body's head)
-    flashLightRemoteSet(torchOn && !dead);
+    flashLightRemoteSet(shown.torchOn && !dead);
 
     // The death: its health goes to 0 (so the zombies take it for a corpse), and the kit's death plays once; the owner's rebirth
     // (alive again) gives the health back and the body its idle
     if (remoteLife_ <= 0.0f && health() > 0.0f) remoteLife_ = health();
     if (dead) {
+        remoteWeaponSet(0);  // (it falls without it: the dead survivor's death action has no weapon's)
+        if (remoteScanner_) {
+            remoteScannerSet(false);
+            remoteScanner_ = false;
+        }
         if (health() > 0.0f) healthSet(0.0f, false, false);
         if (body->actions().action() != kActionDeath) body->playAction(kActionDeath, false, false, 0);
 
@@ -94,6 +261,8 @@ void PlayableActor::remoteBodyAnimate(const Gear::Vec3& velocity, const Gear::Ve
     // turns the body toward the yaw only once it is more than 0.8 rad off and until it is within 0.3 (HumanPuppetThird::movementStep,
     // 0x1007F490), and its aiming IK turns the spine and the head toward the look within 1.2 rad of the body's sight
     // (aimingIk, 0x1007FBA0), as it does for a survivor aiming
+    const Gear::Vec3& sight = shown.sight;
+    const f32 pitch = shown.pitch;
     const f32 flat = std::sqrt(sight.x * sight.x + sight.y * sight.y);
     const Gear::Vec3 direction = flat > 1e-4f ? Gear::Vec3{sight.x / flat, sight.y / flat, 0.0f} : Gear::Vec3{0, 1, 0};
     body->targetMutable().dir = direction;
@@ -123,8 +292,125 @@ void PlayableActor::remoteBodyAnimate(const Gear::Vec3& velocity, const Gear::Ve
         overrideMatrix_ = true;
     }
 
-    if (body->actions().action() == kActionStand && !body->actions().notPlaying(kActionStand)) return;
-    body->playAction(kActionStand, true, false, 0);
+    // The pad in its hands: raised with the take-out (350) and held in the loop (351), lowered with the take-in (352)
+    if (shown.scanning != remoteScanner_) {
+        remoteScanner_ = shown.scanning;
+        remoteScannerSet(shown.scanning);
+        const i32 entering = shown.scanning ? kActionScannerTakeOut : kActionScannerTakeIn;
+        if (body->hasAction(entering, false)) {
+            body->playAction(entering, true, false, 0);
+            remoteBusyAction_ = entering;
+        }
+    }
+
+    // The weapon in its hand, as its owner holds it: it comes out with the kit's take-out (30) when it was empty-handed or another
+    remoteAimingNow_ = shown.aiming;
+    if (auto* third = dynamic_cast<HumanPuppetThird*>(body)) third->strideArmsSet(shown.weapon <= 0);
+    if (shown.weapon != remoteWeaponAsked_) {
+        const bool drawn = shown.weapon > 0;
+        remoteWeaponSet(shown.weapon);
+        remoteBusyAction_ = -1;
+        if (drawn && remoteWeaponType_ == shown.weapon && body->hasAction(kActionTakeOut, false)) {
+            body->playAction(kActionTakeOut, true, false, 0);
+            remoteBusyAction_ = kActionTakeOut;
+        }
+    }
+
+    // What it plays: an event's action (a shot, a reload, the take-out) to its end, else the aim, the weapon's wait or the standing
+    // action
+    if (remoteBusyAction_ != -1) {
+        if (body->actions().action() == remoteBusyAction_ && !body->actions().notPlaying(remoteBusyAction_)) return;
+
+        remoteBusyAction_ = -1;
+    }
+
+    i32 idle = kActionStand;
+    if (remoteScanner_ && body->hasAction(kActionScannerLoop, false)) {
+        idle = kActionScannerLoop;
+    } else if (remoteWeaponType_ > 0) {
+        const i32 wanted = shown.aiming ? kActionIronSightWait : kActionWeaponWait;
+        if (body->hasAction(wanted, false)) idle = wanted;
+    }
+
+    if (body->actions().action() == idle && !body->actions().notPlaying(idle)) return;
+    body->playAction(idle, true, false, 0);
+}
+
+void PlayableActor::remoteShotShow(i32 attack) {
+    // A gun's shot as the weapon makes it (Weapon_Entity::shoot: its sound, its puppet's shoot action and flash, the casing, the
+    // bullet toward the hits the aim's rays find and the noise that zombies hear), from this body's head along its owner's look. Not
+    // a hand-to-hand weapon's swing (its hits are its owner's machine's: the guest sends them, as a guest's blow on a zombie is), and
+    // never the hit itself: a bullet of a remote body does no damage here (Effect_Base: the owner's machine applied it)
+    Weapon_Entity* weapon = weaponInUse_;
+    HumanPuppet* body = puppet();
+    if (!weapon || !body || !body->skeleton() || weapon->handToHand()) return;
+
+    Gear::Vec3 head{};
+    g_AIFunctionTable->SKL_GlobalTranslationGet(body->skeleton(), kHeadBone, &head);
+    const Gear::Vec3 look = body->target().look;
+    const f32 flat = std::sqrt(look.x * look.x + look.y * look.y);
+    const Gear::Vec3 side = flat > 1e-4f ? Gear::Vec3{look.y / flat, -look.x / flat, 0.0f} : Gear::Vec3{1, 0, 0};
+    const Gear::Vec3 up{side.y * look.z - 0.0f, -side.x * look.z, side.x * look.y - side.y * look.x};
+    Gear::Mat4 aim = Gear::Mat4::identity();
+    aim.m[0] = side.x, aim.m[1] = side.y, aim.m[2] = side.z;
+    aim.m[4] = look.x, aim.m[5] = look.y, aim.m[6] = look.z;
+    aim.m[8] = up.x, aim.m[9] = up.y, aim.m[10] = up.z;
+    aim.m[12] = head.x, aim.m[13] = head.y, aim.m[14] = head.z;
+    weapon->aimMatrixSet(aim);
+
+    // (a round is always there: the owner's machine counts them)
+    if (weapon->clipCapacity() != -1) weapon->clipSet(weapon->clipCapacity());
+    weapon->movingSet(false);
+    WeaponHits hits;
+    weapon->pressHits(attack, hits);
+    weapon->matrixUpdate();
+    const Gear::Mat4& matrix = weapon->matrix();
+    weapon->shoot(attack, {matrix.m[12], matrix.m[13], matrix.m[14]}, {matrix.m[4], matrix.m[5], matrix.m[6]});
+    weapon->pafRecordsFrom(hits);
+}
+
+void PlayableActor::remoteBodyEvent(RemoteBodyEvent event, i32 argument) {
+    // What its owner did with the weapon in its hand, shown (docs/after-finishing/coop.md 12.14): the arms' action of the kit
+    // that the weapon's own third-person kit merged (the first person's numbers), the weapon puppet's own action (the gun's
+    // slide, magazine; its sounds and flash come with its actions) and, for a gun's shot, the weapon's shot itself
+    HumanPuppet* body = puppet();
+    Weapon_Entity* weapon = weaponInUse_;
+    if (!body || !weapon || health() <= 0.0f) return;
+
+    const bool aiming = event == RemoteBodyEvent::Reload ? argument != 0 : remoteAimingNow_;
+    i32 action = -1;
+    switch (event) {
+        case RemoteBodyEvent::Shot:
+            if (weapon->handToHand() || weapon->weaponType() >= kRemoteThrowableTypeFirst) {
+                action = argument;  // the owner's blow or throw: the action it played
+                if (Puppet* weaponPuppet =
+                        weapon->puppet())  // (the weapon's own swing: the bat's and the boots' action 1)
+                    if (weaponPuppet->hasAction(kWeaponPuppetShoot, false))
+                        weaponPuppet->playAction(kWeaponPuppetShoot, false, false, 0);
+            } else {
+                action = weapon->shootAction(argument);
+                if (action == -1) action = kActionShoot;
+            }
+            break;
+
+        case RemoteBodyEvent::Reload:
+            if (weapon->weaponType() == kWeaponTypeDoubleBarrel)
+                action = aiming ? kActionReloadShotgunFromAim : kActionReloadShotgun;
+            else
+                action = aiming ? kActionReloadFromAim : kActionReload;
+            if (Puppet* weaponPuppet = weapon->puppet())
+                if (weaponPuppet->hasAction(kWeaponPuppetReload, false))
+                    weaponPuppet->playAction(kWeaponPuppetReload, true, false, 0);
+            break;
+    }
+
+    if (event == RemoteBodyEvent::Shot && !weapon->handToHand() && weapon->weaponType() < kRemoteThrowableTypeFirst)
+        remoteShotShow(argument);
+
+    if (action != -1 && body->hasAction(action, false)) {
+        body->playAction(action, true, false, 0);
+        remoteBusyAction_ = action;
+    }
 }
 
 void PlayableActor::remoteBodyStrideTrace() const {
@@ -143,12 +429,19 @@ void PlayableActor::remoteBodyStrideTrace() const {
     }
     const Gear::Vec3& velocity = third->strideVelocity();
     const Gear::Vec3 feet = object->posGet();
+    Gear::Vec3 foot[2]{};
+    ai.SKL_GlobalTranslationGet(third->skeleton(), kLeftFootBone, &foot[0]);
+    ai.SKL_GlobalTranslationGet(third->skeleton(), kRightFootBone, &foot[1]);
     Gear::trace(
         Gear::Channel::Coop,
-        "coop body stride speed=%.2f blend=%.2f phase=%.2f at=%.2f,%.2f left=%.2f,%.2f,%.2f right=%.2f,%.2f,%.2f\n",
+        "coop body stride speed=%.2f blend=%.2f phase=%.2f at=%.2f,%.2f left=%.2f,%.2f,%.2f right=%.2f,%.2f,%.2f "
+        "feet=%.3f,%.3f,%.3f,%.3f,%.3f,%.3f stance=%d%d steps=%u run=%.2f\n",
         double(std::sqrt(velocity.x * velocity.x + velocity.y * velocity.y)), double(third->strideBlend()),
         double(third->stridePhase()), double(feet.x), double(feet.y), double(shins[0].x), double(shins[0].y),
-        double(shins[0].z), double(shins[1].x), double(shins[1].y), double(shins[1].z));
+        double(shins[0].z), double(shins[1].x), double(shins[1].y), double(shins[1].z), double(foot[0].x),
+        double(foot[0].y), double(foot[0].z), double(foot[1].x), double(foot[1].y), double(foot[1].z),
+        third->strideFootStance(0) ? 1 : 0, third->strideFootStance(1) ? 1 : 0, third->strideSteps(),
+        double(third->strideRun()));
 }
 
 void PlayableActor::remoteBodyBonesTrace() const {
@@ -171,7 +464,18 @@ void PlayableActor::remoteBodyBonesTrace() const {
     const Gear::Vec3 left = from(kLeftHandBone);
     Gear::trace(Gear::Channel::Coop, "coop body action=%d kit=%d has=%d playing=%d\n", body->actions().action(),
                 body->actions().kitAction(), body->hasAction(kActionStand, false) ? 1 : 0,
-                body->actions().notPlaying(kActionStand) ? 0 : 1);
+                body->actions().notPlaying(body->actions().action()) ? 0 : 1);
+    if (weaponInUse_ && weaponInUse_->puppet() && remoteWeaponType_ > 0) {
+        // The weapon's own object (hung on the right hand's bone) against that hand, in metres from the feet
+        const Gear::Vec3 held = weaponInUse_->puppet()->object->posGet();
+        Gear::Vec3 hand{};
+        ai.SKL_GlobalTranslationGet(body->skeleton(), kRightHandBone, &hand);
+        Gear::trace(Gear::Channel::Coop,
+                    "coop body weapon type=%d action=%d aiming=%d hand=%.2f,%.2f,%.2f held=%.2f,%.2f,%.2f\n",
+                    remoteWeaponType_, body->actions().action(), remoteAimingNow_ ? 1 : 0, double(hand.x - feet.x),
+                    double(hand.y - feet.y), double(hand.z - feet.z), double(held.x - feet.x), double(held.y - feet.y),
+                    double(held.z - feet.z));
+    }
     if (flashLight_) {
         const Gear::Vec3 torch = flashLight_->posGet();
         Gear::trace(Gear::Channel::Coop, "coop body torch on=%d at=%.2f,%.2f,%.2f\n", m_displayFlashLight ? 1 : 0,

@@ -323,11 +323,13 @@ void Entity::afterPhysics(f32 dt) {
 
 i32 Entity::playSound(i32 item, SoundInstanceList& list, i32 switchVariable, i32 switchValue, i32 kitRank) {
     // 0x1025C000 -> the puppet's 0x10274DE0
+    CoopLink::entitySoundOut(*this, 0, item, &list, switchVariable, switchValue, kitRank);  // ours (co-op)
     return puppet_ ? puppet_->playSound(item, list, switchVariable, switchValue, kitRank) : -1;
 }
 
 void Entity::playItem(i32 item, i32 kitRank) {
     // 0x1025C040 -> the puppet's 0x10274F20
+    CoopLink::entitySoundOut(*this, 1, item, nullptr, -1, -1, kitRank);  // ours (co-op)
     if (puppet_) puppet_->playItem(item, kitRank);
 }
 

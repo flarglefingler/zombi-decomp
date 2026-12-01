@@ -326,6 +326,7 @@ PlayableActor::~PlayableActor() {
 void PlayableActor::teardown() {
     // 0x100E11A0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    if (remoteInventoryRef_) remoteWeaponRelease();  // ours (co-op): a remote body's weapon does not outlive it
     if (flashLightRef_) {
         // The reference holds a live object (its serial +8 positive, the object +4)
         if (OBJ* torch = ai.SCR_ObjRefResolve(flashLightRef_)) ai.OBJ_DestroyRequest(torch);

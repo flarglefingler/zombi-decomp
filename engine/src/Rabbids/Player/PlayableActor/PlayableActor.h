@@ -228,8 +228,45 @@ public:
     // third-person puppet of that look, standing at the actor, with none of the camera and views the local player's
     // set-up (0x100E47B0) needs
     void remoteBodySetup(i32 family, i32 outfit, const Shape_Manager::SpawnData& look);
-    // ... and its animation each frame: the kit's wait, its walk by how the player moves (velocity, metres a second), its look
-    void remoteBodyAnimate(const Gear::Vec3& velocity, const Gear::Vec3& sight, f32 pitch, bool dead, bool torchOn);
+    // ... and what its owner shows of itself each frame: how it moves (velocity, metres a second), its look, whether it lives, its
+    // torch, the weapon it holds (a weapon type, 0 none) and whether it aims
+    struct RemoteBodyShown {
+        Gear::Vec3 velocity{};
+        Gear::Vec3 sight{0, 1, 0};
+        f32 pitch = 0;
+        bool dead = false;
+        bool torchOn = false;
+        bool aiming = false;
+        bool scanning = false;  // the scanner (the pad) raised in its hands
+        i32 weapon = 0;
+    };
+    void remoteBodyAnimate(const RemoteBodyShown& shown);
+    // ... and the weapon in its hand (a weapon type, 0 or less none): the inventory's own pickup of that type armed by this body and
+    // hung on its puppet's bone as the survivor's puppets hold a weapon (Puppet::weaponSet), with the kit merge
+    void remoteWeaponSet(i32 type);
+    i32 remoteWeaponType() const { return remoteWeaponType_; }
+    i32 remoteWeaponAsked() const { return remoteWeaponAsked_; }
+    // ... and the end of it: the weapon out of the hand and its own inventory (the pickups' objects and the inventory's) destroyed.
+    // A body that goes (its owner left, its level ended) must not leave a weapon that still points at it
+    void remoteWeaponRelease();
+    // ... the Prepper pad in its hands while its owner scans: a copy of the pad's model hung on the third person's bone the original hangs
+    // it on (behaviour 0x47, docs/gameplay/scanner.md), the scanner's take-out (350) and loop (351)
+    void remoteScannerSet(bool on);
+    // ... what its owner did with the weapon (the events the owner's machine sent): a shot (the attack's index) or a reload
+    // (a Shot's argument is the attack's index for a gun, the arms' action for a blow or a throw: weapon types from kRemoteThrowableTypeFirst
+    // on are the throwables and traps)
+    static constexpr i32 kRemoteThrowableTypeFirst = 0x51;
+    enum class RemoteBodyEvent : u8 { Shot = 1, Reload = 2 };
+    void remoteBodyEvent(RemoteBodyEvent event, i32 argument);
+    // The body is another machine's player (its Player is a remote one)
+    bool remoteBody() const;
+    // A sound of the local player the others hear too (not its heartbeat, its breath or its anxious voice: its own alone)
+    bool soundShared(const SoundInstanceList* list) const;
+    // ... and the sound its owner made, played at the remote body (`kind` 0 a sound, 1 an item; the puppet plays it as it plays its own)
+    void remoteSoundPlay(u8 kind, i32 item, i32 switchVariable, i32 switchValue, i32 kitRank);
+    // What this player shows the others (CoopLink): the weapon type in hand, 0 when none or lowered, and whether it aims
+    i32 weaponTypeShown() const;
+    bool aimingShown() const { return aiming_; }
     // ... and where its head, neck and hands are, traced (the checks)
     void remoteBodyBonesTrace() const;
     // ... and its walk's numbers, traced more often (the walk's check)
@@ -1123,6 +1160,17 @@ private:
     Shape_Manager::SpawnData survivorLook_;
     bool survivorAppearanceBound_ = false;
     f32 remoteLife_ = 0;  // ours (co-op): a remote body's health while it lives (restored when its owner is reborn)
+    i32 remoteWeaponType_ = 0;  // ours (co-op): the weapon type in a remote body's hand (0 none)
+    i32 remoteWeaponAsked_ =
+        0;  // ... and the one its owner holds (a type without a pickup is held by nobody: asked once)
+    OBJRef* remoteInventoryRef_ = nullptr;  // ours (co-op): a remote body's own inventory object, as long as it exists
+    bool remoteScanner_ = false;  // ours (co-op): a remote body's owner has the scanner raised
+    OBJRef* remoteScannerRef_ = nullptr;  // ... its copy of the pad's model
+    i32 remoteScannerLink_ = -1;  // ... and its link on the puppet's table
+    i32 remoteBusyAction_ = -1;  // ours (co-op): the action of an event a remote body plays (a shot, a reload), -1 none
+    bool remoteAimingNow_ = false;  // ours (co-op): the owner aims (its aim's own pose)
+
+    void remoteShotShow(i32 attack);  // ours (co-op): a gun's shot shown on a remote body (PlayableActorRemote.cpp)
 
     HumanPuppet* puppetOfContext(i32 kind, bool* made);
 

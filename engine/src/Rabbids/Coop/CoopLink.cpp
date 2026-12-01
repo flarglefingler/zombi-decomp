@@ -79,10 +79,15 @@ struct Pose {
 constexpr f32 kRemoteSpeedMost = 15.0f;  // m/s: faster between two poses is a jump of the body, not a walk
 constexpr u8 kBodyDead = 1;
 constexpr u8 kBodyTorchOn = 2;
+constexpr u8 kBodyAiming = 4;
+constexpr u8 kBodyScanning = 8;
+constexpr u8 kPacketBodySound = 16;  // a sound a player made, to be heard at its body: on the events channel, both ways
+constexpr u8 kPacketBodyEvent = 15;  // what a player's body does with its weapon: on the events channel, both ways
 
 struct BodyExtra {
     u8 flags = 0;
     f32 pitch = 0;
+    u16 weapon = 0;  // the weapon type in its hand, 0 none
 };
 
 struct ZombieSample {
@@ -307,12 +312,14 @@ void zombiesCollect(std::vector<ZombieRef>& out) {
 void extraWrite(Writer& packet, const BodyExtra& extra) {
     packet.u8v(extra.flags);
     packet.raw(&extra.pitch, sizeof extra.pitch);
+    packet.u16v(extra.weapon);
 }
 
 BodyExtra extraRead(Reader& reader) {
     BodyExtra extra;
     extra.flags = reader.u8v();
     reader.read(&extra.pitch, sizeof extra.pitch);
+    extra.weapon = reader.u16v();
     return extra;
 }
 
@@ -321,6 +328,9 @@ BodyExtra extraOf(const PlayableActor& actor) {
     BodyExtra extra;
     if (!actor.alive()) extra.flags |= kBodyDead;
     if (actor.flashLightOn()) extra.flags |= kBodyTorchOn;
+    if (actor.aimingShown()) extra.flags |= kBodyAiming;
+    if (actor.scannerRaised()) extra.flags |= kBodyScanning;
+    extra.weapon = u16(actor.weaponTypeShown());
     if (const HumanPuppet* body = actor.puppet()) extra.pitch = body->pitch();
 
     return extra;
@@ -617,6 +627,128 @@ void bodiesStaleRemove() {
         remoteBodyRemove(*players, slot);
         Gear::trace(Gear::Channel::Coop, "coop guest body removed for slot %u\n", unsigned(slot));
     }
+}
+
+// ---- what a player's body does with its weapon ----
+
+struct BodyEvent {
+    u8 event = 0;
+    u16 weapon = 0;
+    i32 argument = 0;
+};
+
+void bodyEventWrite(Writer& packet, u8 id, const BodyEvent& event) {
+    packet.u8v(kPacketBodyEvent);
+    packet.u8v(id);
+    packet.u8v(event.event);
+    packet.u16v(event.weapon);
+    packet.i32v(event.argument);
+}
+
+// The event of the player `id` (its session id), shown on its body here
+void bodyEventShow(u8 id, const BodyEvent& event) {
+    PlayerManager* players = PlayerManager::instance();
+    if (!players || id == g_session->localPlayerId() || id >= coop::kMaxPlayers) return;
+
+    const u8 slot = slotOf(id);
+    if (slot == PlayerManager::kLocalSlot || !g_remoteSeen[slot]) return;
+
+    const Player* remote = players->player(slot);
+    PlayableActor* actor = remote ? remote->actor : nullptr;
+    if (!actor || !actor->remoteBody()) return;
+
+    // The weapon the event is about is the one in hand (the pose's may be a packet behind)
+    if (i32(event.weapon) != actor->remoteWeaponAsked()) actor->remoteWeaponSet(i32(event.weapon));
+    Gear::trace(Gear::Channel::Coop, "coop body event of=%u event=%u weapon=%u argument=%d\n", unsigned(id),
+                unsigned(event.event), unsigned(event.weapon), event.argument);
+    actor->remoteBodyEvent(PlayableActor::RemoteBodyEvent(event.event), event.argument);
+}
+
+void bodyEventReceive(u8 from, Reader& reader) {
+    const u8 id = reader.u8v();
+    BodyEvent event;
+    event.event = reader.u8v();
+    event.weapon = reader.u16v();
+    event.argument = reader.i32v();
+    if (reader.bad) return;
+
+    // The host hears a guest's own (and tells the other guests); a guest hears the host's about any player
+    const u8 player = g_session->isHost() ? from : id;
+    if (g_session->isHost()) {
+        if (from == coop::kHostPlayerId || from >= coop::kMaxPlayers) return;
+
+        Writer relay;
+        bodyEventWrite(relay, player, event);
+        for (int i = 0; i < g_session->peerCount(); i++) {
+            coop::Peer peer;
+            if (g_session->peer(i, peer) && peer.playerId != from && peer.playerId != coop::kHostPlayerId)
+                g_session->send(peer.playerId, coop::Channel::Events, relay.bytes.data(), relay.bytes.size(), true);
+        }
+    }
+
+    bodyEventShow(player, event);
+}
+
+// ---- what a player's body sounds ----
+
+struct BodySound {
+    u8 kind = 0;
+    i32 item = 0;
+    i32 switchVariable = -1;
+    i32 switchValue = -1;
+    i32 kitRank = 0;
+};
+
+void bodySoundWrite(Writer& packet, u8 id, const BodySound& sound) {
+    packet.u8v(kPacketBodySound);
+    packet.u8v(id);
+    packet.u8v(sound.kind);
+    packet.i32v(sound.item);
+    packet.i32v(sound.switchVariable);
+    packet.i32v(sound.switchValue);
+    packet.i32v(sound.kitRank);
+}
+
+void bodySoundShow(u8 id, const BodySound& sound) {
+    PlayerManager* players = PlayerManager::instance();
+    if (!players || id == g_session->localPlayerId() || id >= coop::kMaxPlayers) return;
+
+    const u8 slot = slotOf(id);
+    if (slot == PlayerManager::kLocalSlot || !g_remoteSeen[slot]) return;
+
+    const Player* remote = players->player(slot);
+    PlayableActor* actor = remote ? remote->actor : nullptr;
+    if (!actor || !actor->remoteBody()) return;
+
+    Gear::trace(Gear::Channel::Coop, "coop body sound of=%u kind=%u item=%d kit=%d\n", unsigned(id),
+                unsigned(sound.kind), sound.item, sound.kitRank);
+    actor->remoteSoundPlay(sound.kind, sound.item, sound.switchVariable, sound.switchValue, sound.kitRank);
+}
+
+void bodySoundReceive(u8 from, Reader& reader) {
+    const u8 id = reader.u8v();
+    BodySound sound;
+    sound.kind = reader.u8v();
+    sound.item = reader.i32v();
+    sound.switchVariable = reader.i32v();
+    sound.switchValue = reader.i32v();
+    sound.kitRank = reader.i32v();
+    if (reader.bad) return;
+
+    const u8 player = g_session->isHost() ? from : id;
+    if (g_session->isHost()) {
+        if (from == coop::kHostPlayerId || from >= coop::kMaxPlayers) return;
+
+        Writer relay;
+        bodySoundWrite(relay, player, sound);
+        for (int i = 0; i < g_session->peerCount(); i++) {
+            coop::Peer peer;
+            if (g_session->peer(i, peer) && peer.playerId != from && peer.playerId != coop::kHostPlayerId)
+                g_session->send(peer.playerId, coop::Channel::Events, relay.bytes.data(), relay.bytes.size(), true);
+        }
+    }
+
+    bodySoundShow(player, sound);
 }
 
 // ---- the host's execs on the guests ----
@@ -1205,6 +1337,8 @@ void CoopLink::update(f32 dt) {
         if (kind == kPacketDoor && !g_session->isHost()) doorReceive(reader);
         if (kind == kPacketLockRequest && g_session->isHost()) lockRequestReceive(message.from, reader);
         if (kind == kPacketLookOf && !g_session->isHost()) lookOfReceive(reader);
+        if (kind == kPacketBodyEvent) bodyEventReceive(message.from, reader);
+        if (kind == kPacketBodySound) bodySoundReceive(message.from, reader);
     }
 
     if (g_session->isHost()) {
@@ -1420,6 +1554,44 @@ void CoopLink::execSend(u64 id) {
     Gear::trace(Gear::Channel::Coop, "coop host exec id=%016llX\n", static_cast<unsigned long long>(id));
 }
 
+void CoopLink::bodyEventSend(u8 event, i32 weapon, i32 argument) {
+    if (!active()) return;
+
+    Writer packet;
+    BodyEvent body;
+    body.event = event;
+    body.weapon = u16(weapon);
+    body.argument = argument;
+    bodyEventWrite(packet, g_session->localPlayerId(), body);
+    Gear::trace(Gear::Channel::Coop, "coop body event sent event=%u weapon=%d argument=%d\n", unsigned(event), weapon,
+                argument);
+    if (g_session->isHost())
+        g_session->sendToAll(coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+    else
+        g_session->send(coop::kHostPlayerId, coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+}
+
+void CoopLink::entitySoundOut(Entity& entity, u8 kind, i32 item, const SoundInstanceList* list, i32 switchVariable,
+                              i32 switchValue, i32 kitRank) {
+    if (!active()) return;
+
+    auto* actor = dynamic_cast<PlayableActor*>(&entity);
+    if (!actor || actor->remoteBody() || !actor->soundShared(list)) return;
+
+    Writer packet;
+    BodySound sound;
+    sound.kind = kind;
+    sound.item = item;
+    sound.switchVariable = switchVariable;
+    sound.switchValue = switchValue;
+    sound.kitRank = kitRank;
+    bodySoundWrite(packet, g_session->localPlayerId(), sound);
+    if (g_session->isHost())
+        g_session->sendToAll(coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+    else
+        g_session->send(coop::kHostPlayerId, coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+}
+
 bool CoopLink::replaying() { return g_replaying; }
 
 void CoopLink::replayingSet(bool on) { g_replaying = on; }
@@ -1464,10 +1636,16 @@ bool CoopLink::replicaPlace(Entity& entity) {
         }
 
         const Pose& shown = g_remotePose[slot];
-        actor->remoteBodyAnimate(Gear::Vec3{g_remoteVelocity[slot][0], g_remoteVelocity[slot][1], 0.0f},
-                                 Gear::Vec3{shown.sight[0], shown.sight[1], shown.sight[2]}, g_remoteExtra[slot].pitch,
-                                 (g_remoteExtra[slot].flags & kBodyDead) != 0,
-                                 (g_remoteExtra[slot].flags & kBodyTorchOn) != 0);
+        PlayableActor::RemoteBodyShown body;
+        body.velocity = Gear::Vec3{g_remoteVelocity[slot][0], g_remoteVelocity[slot][1], 0.0f};
+        body.sight = Gear::Vec3{shown.sight[0], shown.sight[1], shown.sight[2]};
+        body.pitch = g_remoteExtra[slot].pitch;
+        body.dead = (g_remoteExtra[slot].flags & kBodyDead) != 0;
+        body.torchOn = (g_remoteExtra[slot].flags & kBodyTorchOn) != 0;
+        body.aiming = (g_remoteExtra[slot].flags & kBodyAiming) != 0;
+        body.scanning = (g_remoteExtra[slot].flags & kBodyScanning) != 0;
+        body.weapon = g_remoteExtra[slot].weapon;
+        actor->remoteBodyAnimate(body);
         if (g_bodyTraceClock % 30 == 0) actor->remoteBodyBonesTrace();
         if (g_bodyTraceClock++ % 6 == 0) actor->remoteBodyStrideTrace();
 

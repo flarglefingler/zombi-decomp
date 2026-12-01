@@ -50,6 +50,7 @@ void PlayerManager::remotePlayerRemove(u32 index) {
     if (PlayableActor* actor = remote.actor) {
         // Not through the actor's destructor first: the manager was never set on it, so nothing points back
         remote.actor = nullptr;
+        actor->remoteWeaponRelease();  // (its weapon is armed by it: it lets go before the body goes)
         g_AIFunctionTable->OBJ_DestroyRequest(actor->object);
     }
 

@@ -246,7 +246,8 @@ void Weapon_Entity::hudStateUpdate() {
     // RELOAD prompt refreshed (0x100E6330). (+0x18's reference test, and the versus mode's part:
     // [I] taken as passing / off)
     PlayableActor* playable = playableOf(owner_);
-    if (!playable || !playable->player() || playable->weaponInUse() != this || !gameHud()) return;
+    if (!playable || !playable->player() || playable->remoteBody() || playable->weaponInUse() != this || !gameHud())
+        return;
 
     const i32 reserveCount = reserve();
     u32 setBits = reserveCount == 0 ? kBlockNoReserve : 0u;
@@ -291,7 +292,7 @@ void Weapon_Entity::transfer(bool rumble) {
     }
 
     if (rumble) {
-        PadRumble::queue(rumbleReload_);
+        if (!ownerRemote()) PadRumble::queue(rumbleReload_);
         hudStateUpdate();
     }
 }
@@ -489,7 +490,7 @@ void Weapon_Entity::reloadOneByOneUpdate(f32 dt) {
         } else {
             if (reloadRoundTime() <= reloadTimer_ && !reloadRoundIn_) {
                 reloadRoundInsert();
-                PadRumble::queue(rumbleReload_);  // 0x10056570 -> 0x102BE6B0
+                if (!ownerRemote()) PadRumble::queue(rumbleReload_);  // 0x10056570 -> 0x102BE6B0
                 reloadRoundIn_ = true;
             }
 
@@ -669,7 +670,7 @@ void Weapon_Entity::specialReloadUpdate(f32 dt) {
 
     if (reloadTransferNow_ && !reloadBarrelRoundIn_) {
         reloadRoundInsert();
-        PadRumble::queue(rumbleReload_);  // 0x10056570 -> 0x102BE6B0, once per shell
+        if (!ownerRemote()) PadRumble::queue(rumbleReload_);  // 0x10056570 -> 0x102BE6B0, once per shell
         reloadBarrelRoundIn_ = true;
 
         SoundInstanceList soundList{{0}, 0};  // 0x1000D3F0(0, 0)

@@ -1,3 +1,4 @@
+#include "Rabbids/Coop/CoopLink.h"
 #include <bit>
 
 #include "Rabbids/Behaviours/Player/PlayerArms.h"
@@ -516,6 +517,11 @@ void PlayableActor::shoot(i32 attack, const WeaponHits& hits) {
     // vt+0x184 (+0x75C, the shot's feedback); (the DRC's and the empty clip's: [I] not mirrored)
     emptyClip_ = weapon->clipEmpty();
     if (!emptyClip_ && puppet_) puppet()->shotFeedbackSet();
+
+    // Ours (co-op): the other players see the shot on this player's body (a remote body's own shot is its owner's)
+    // (a gun's shot here; a blow's and a throw's are told when their action starts: BehaviourShoot::enter)
+    if (!remoteBody() && !weapon->handToHand() && weapon->weaponType() < kRemoteThrowableTypeFirst)
+        CoopLink::bodyEventSend(u8(RemoteBodyEvent::Shot), weapon->weaponType(), attack);
 }
 
 bool PlayableActor::aimWanted() const {

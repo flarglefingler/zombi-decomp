@@ -184,6 +184,14 @@ public:
     f32 strideBlend() const { return strideBlend_; }
     f32 stridePhase() const { return stridePhase_; }
     const Gear::Vec3& strideVelocity() const { return strideVelocity_; }
+    // ... the arms swing with the legs unless the hands hold a weapon (its kit's actions pose them)
+    void strideArmsSet(bool free) { strideArmsFree_ = free; }
+    f32 strideRun() const { return strideRun_; }
+    f32 strideSpeed() const { return strideSpeed_; }
+    u32 strideSteps() const { return strideSteps_; }
+    // A foot of the gait (0 left, 1 right): where the gait put it (world), whether it is on its plant, and its roll
+    const Gear::Vec3& strideFootWorld(int foot) const { return strideFoot_[foot].world; }
+    bool strideFootStance(int foot) const { return strideFoot_[foot].stance; }
 
     // vt+0x14C (0x1007F7D0): the depth range (draw mask 0x100) with the outfit's (Shape_Manager
     // 0x1007F720: its +0xA0 / +0xA1 / +0xA2) on a table and `on`, else the object's visuals'
@@ -304,8 +312,22 @@ private:
     f32 lookPitch_[3] = {};
     Gear::Vec3 strideVelocity_{};  // ours (co-op): a remote body's velocity (world, m/s), from its poses (remoteStride)
     Gear::Vec3 strideWay_{0.0f, 1.0f, 0.0f};  // the way it moves in its object's space, the swing's across
-    f32 stridePhase_ = 0.0f;
+    f32 stridePhase_ = 0.0f;  // turns: 0 to 1 over a cycle of two steps
     f32 strideBlend_ = 0.0f;
+    f32 strideRun_ = 0.0f;  // 0 a walk, 1 a run
+    f32 strideSpeed_ = 0.0f;
+    u32 strideSteps_ = 0;
+    bool strideArmsFree_ = true;
+    struct StrideFoot {
+        bool planted = false;
+        bool stance = false;
+        bool foleyDone = false;
+        Gear::Vec3 plant{};
+        Gear::Vec3 liftoff{};
+        Gear::Vec3 world{};
+        f32 roll = 0.0f;
+    };
+    StrideFoot strideFoot_[2];
     bool remoteAim_ =
         false;  // ours (co-op): a remote player's body: its head and spine follow its owner's look (remoteLook)
     bool ikRan_ = false;  // +0xADC: the aiming IK has run (never cleared)

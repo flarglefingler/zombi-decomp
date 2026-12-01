@@ -1,3 +1,4 @@
+#include "Rabbids/Coop/CoopLink.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/UserInterface/Hud/Hud.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
@@ -102,7 +103,7 @@ void PlayableActor::reloadPromptUpdate() {
     // versus mode's part: [I] off); its icon the HUD's for action 20 on the player's device type
     // (0x1012F200), its text the player manager's m_LocalizationMenuBank's rank 7, entry 0x11
     // ("RELOAD"); into the HUD's active text (0x1012E530)
-    if (!player_) return;
+    if (!player_ || player_->remote) return;
 
     const Weapon_Entity* weapon = weaponInHand();
     const bool show = weaponUsable() && !kickOut_ && weapon && weapon->reloadWarning();
@@ -160,6 +161,11 @@ void PlayableActor::reloadStart(f32 length, f32 speed) {
     }
 
     humanPuppet->playAction(action, true, false, 0);
+
+    // Ours (co-op): the other players see the reload on this player's body
+    if (!remoteBody())
+        CoopLink::bodyEventSend(u8(RemoteBodyEvent::Reload), weapon->weaponType(),
+                                currentAction == kAimToNeutre ? 1 : 0);
 
     const GameManager* gameManager = GameManager::instance();
     const WeaponModifiers* modifiers =
