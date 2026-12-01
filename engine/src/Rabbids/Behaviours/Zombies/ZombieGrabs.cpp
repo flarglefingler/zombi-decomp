@@ -19,6 +19,7 @@
 #include "Rabbids/UserInterface/Hud/Hud.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
+#include "Rabbids/Coop/CoopLink.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Puppet/SoftCol.h"
 #include "Rabbids/UserInterface/DialogManager.h"
@@ -185,7 +186,16 @@ void BehaviourGrab::enter(bool resumed) {
     struggle_ = !(bunny && bunny->jammer()) && ((!crouchArea_ && crawling) || hasDose);
     lethal_ = !(playable && spared(*playable));
     bites_ = false;
-    if (!struggle_) {
+
+    // Ours (co-op): the body of a guest's player is grabbed by its zombie and bitten, but the bite is the guest's own
+    // (CoopLink::biteSend): no counter (its inventory is the guest's), a lethal bite, and the host's death bookkeeping
+    // (player 0's) not run
+    remote_ = playable && playable->player() && playable->player()->remote;
+    if (remote_) {
+        struggle_ = false;
+        lethal_ = true;
+        bites_ = true;
+    } else if (!struggle_) {
         bites_ = true;
         if (GameFlow* flow = GameFlow::instance(); lethal_ && flow)
             flow->deathBookkeeping(0, true);  // 0x100A1BD0 -> 0x101A03E0(0, 1)
@@ -212,6 +222,8 @@ i32 BehaviourGrab::update(f32, bool abort) {
 
     auto* playable = dynamic_cast<PlayableActor*>(player->playableGet());
     if (!playable) return kFailed;
+
+    if (remote_) return updateRemote(*player);
 
     Actor& zombie = *owner_;
     auto* bunny = dynamic_cast<BunnyActor*>(owner_);
@@ -455,12 +467,47 @@ i32 BehaviourGrab::update(f32, bool abort) {
     }
 }
 
+i32 BehaviourGrab::updateRemote(Actor& player) {
+    // Ours (co-op): the grab of a guest's body, the zombie's side of it only (the body runs no behaviours): its grab
+    // pair, the bite pair, and the bite, which is the guest's
+    Actor& zombie = *owner_;
+    auto* bunny = dynamic_cast<BunnyActor*>(owner_);
+    switch (phase_) {
+        case kPhaseStart:
+            pair(zombie, true, player, kGrabAction, nextUpdate(), kAlignPartnerFaced, true, &paired_);
+            phase_ = kPhaseBiteLeadIn;
+            return kRunning;
+        case kPhaseBiteLeadIn:
+            if (!paired_.ended()) return kRunning;
+            if (!paired_.succeeded()) return kFailed;
+
+            paired_.release();
+            pair(zombie, true, player, kBiteLethalAction, nextUpdate(), kAlignPartnerFaced, true, &paired_);
+            phase_ = kPhaseBite;
+            return kRunning;
+        case kPhaseBite:
+            if (paired_.ended()) {
+                bite(player);
+                return paired_.succeeded() ? kDone : kFailed;
+            }
+
+            if (Puppet* zombiePuppet = owner_->puppet(); zombiePuppet && zombiePuppet->hitSignal()) bite(player);
+            return kRunning;
+        default:
+            (void)bunny;
+            return kDone;
+    }
+}
+
 void BehaviourGrab::bite(Actor& player) {
     // 0x100A3440
     if (bitten_) return;
 
     auto* bunny = dynamic_cast<BunnyActor*>(owner_);
-    if (bites_) {
+    if (bites_ && remote_) {
+        // A guest's player: its own machine takes the bite (the host's body of it has no health of its own)
+        CoopLink::biteSend(player, bunny, lethal_ ? 0.0f : (bunny ? bunny->biteDamage() : 0.0f), lethal_);
+    } else if (bites_) {
         // The player's health less m_DamageFirstattack (+0x59C), at least 0; all of it when lethal
         f32 newHealth = 0.0f;
         if (!lethal_) {

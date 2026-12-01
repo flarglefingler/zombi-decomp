@@ -17,6 +17,8 @@ from check_coop_spike import DATA, finish, processes, wait_for
 
 WOG = "M01M02_SafeHouseSUBtoSafeHouseSAS1"
 SHOVE_START = ["--start", "3.99,3.3,55.5,270", "--local-second", "4"]
+# (the host stands a metre aside: its body on the guest is a body the guest's own would be pushed by)
+HOST_SHOVE_START = ["--start", "5.4,3.3,55.5,270", "--local-second", "4"]
 
 
 DOOR_LINE = re.compile(r"^\s*(\d+)\s+\S+ door (?:listed|moves|state) GPE_Door_WoodCardLocker\(\$DAD\)\.obj .*sight ([+-]?[\d.]+),([+-]?[\d.]+)",
@@ -103,13 +105,30 @@ def zombie_target(temp):
     print("ok    a zombie near the guest's body and far from the host's player goes for the guest")
 
 
+def zombie_hurts(temp):
+    """The same zombie reaches the guest's body and punches it: the punch's paf (the zombie's hit on the body's puppet, which the host
+    hears for it) goes to the guest, whose own player takes it as it takes a zombie's punch in a single-player game. (A grab goes the
+    same way: the zombie's side of it on the host, the bite sent to the guest.)"""
+    wog = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1"]
+    host_text, guest_text = session(temp, "host", "guest",
+                                    [*wog, "--start", "-12.2,-14.278,60.92,180", "--zombies", "--zombie", "Roaming_00",
+                                     "--omniscient", "Roaming_00", "--every", "40", "--input", "1500 ."],
+                                    [*wog, "--start", "7,-7,55.5,-90", "--input", "1500 ."], 1500)
+    sent = re.findall(r"coop host damage sent to=1 zombie=(\w+) type=(\S+) damage=(\S+)", host_text)
+    assert sent, "the zombie never hurt the guest's body:\n" + host_text[-600:]
+    taken = re.findall(r"coop guest damage from zombie=(\w+) type=(\S+) damage=(\S+) delivered=(\d)", guest_text)
+    assert len(taken) == len(sent) and all(t[3] == "1" for t in taken), f"the guest took {taken} of the host's {sent}"
+    assert [t[:3] for t in taken] == [s[:3] for s in sent], "the guest took other pafs than the host sent"
+    print("ok    a zombie's punch on the guest's body goes to the guest, which takes it on its own player")
+
+
 def main():
     assert DATA.is_dir(), f"shipped Data missing: {DATA}"
     with tempfile.TemporaryDirectory(prefix="zd-coop-world-") as temp:
         temp = Path(temp)
         for name in ("host", "guest"):
             (temp / name).mkdir()
-        host_text, guest_text = session(temp, "host", "guest", ["--wog", WOG, *SHOVE_START],
+        host_text, guest_text = session(temp, "host", "guest", ["--wog", WOG, *HOST_SHOVE_START],
                                         ["--wog", WOG, *SHOVE_START, "--input", "122 .;5 LMB;300 ."], 430)
     hits = re.findall(r"coop guest hit sent key=(\w+) type=(\S+) damage=(\S+)", guest_text)
     assert hits, "the guest's shove never reached the zombie it was sent to:\n" + guest_text[-800:]
@@ -135,6 +154,8 @@ def main():
         exec_replay(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-target-") as temp:
         zombie_target(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-hurt-") as temp:
+        zombie_hurts(Path(temp))
 
 
 if __name__ == "__main__":

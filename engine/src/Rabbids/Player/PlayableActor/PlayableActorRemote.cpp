@@ -37,6 +37,11 @@ void PlayableActor::remoteBodySetup(i32 family, i32 outfit, const Shape_Manager:
     }
 
     puppetChanged(nullptr);
+
+    // What hits the body is heard (the zombies' pafs to its puppet go to CoopLink): the listener, once, whether the actor
+    // was active for puppetChanged or not
+    deactivated();
+    activated();
     viewportSet(kFourViewsMask, kFourViewsMask);
     puppetPlace(false, false, true);
 }

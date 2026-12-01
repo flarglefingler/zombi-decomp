@@ -21,6 +21,8 @@
 // replica's place) and BunnyActor::mayThink (a guest's zombie doesn't think).
 namespace Rabbids {
 
+class Actor;
+class BunnyActor;
 class Entity;
 class InteractiveCallback;
 struct DamageInfo;
@@ -47,6 +49,10 @@ public:
     // pafMessageSend: a paf about to be delivered to `instance`. On a guest, a hit of the local player on one of the host's
     // zombies is sent to the host (reliable) and not applied here: true. Everything else is the caller's.
     static bool pafIntercept(ai::Model* instance, const DamageInfo& paf);
+
+    // BehaviourGrab::bite: a zombie of the host bit the body of a guest's player. The bite goes to that guest (reliable),
+    // whose own player takes it: its health less `damage` (all of it when `lethal`), killed at 0. `player` is the body.
+    static void biteSend(Actor& player, BunnyActor* zombie, f32 damage, bool lethal);
 
     // InteractiveCallback::use: the local player used `callback`. On a guest, a callback that has a coop tag (the owner
     // is one the host runs) is not used here: its owner's key and tag go to the host (reliable), which uses its own as the

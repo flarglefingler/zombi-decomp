@@ -34,6 +34,9 @@ constexpr u8 kPacketZombieStates = 2;
 constexpr i64 kAiModifierClass = 0x45;  // the AI modifier's class
 constexpr i32 kMaxAiModifiers = 8;
 constexpr u32 kLookPeriodPoses = 100;  // a look every 100 poses (5 s)
+constexpr u8 kPacketBite = 10;  // a zombie's bite on a guest's player, from the host: on the events channel
+constexpr u32 kGrabKillType = 0x1008001;  // the grab's kill (BehaviourGrab's)
+constexpr u8 kPacketDamage = 9;  // a paf for a guest's player (a zombie's hit), from the host: on the events channel
 constexpr u8 kPacketBodies = 7;  // the host's players' poses, to the guests: on the state channel
 constexpr u8 kPacketLookOf = 8;  // a player's survivor look as the host knows it, to the guests: on the events channel
 constexpr u64 kBodyGoneMilliseconds = 5000;  // a guest drops a body its host has said nothing of for this long
@@ -542,10 +545,7 @@ void useReceive(u8 from, Reader& reader) {
 
 // ---- a guest's hits on the host's zombies ----
 
-void zombieHitSend(const ZombieRef& zombie, const DamageInfo& paf) {
-    Writer packet;
-    packet.u8v(kPacketZombieHit);
-    packet.u32v(zombie.key);
+void pafWrite(Writer& packet, const DamageInfo& paf) {
     packet.u32v(paf.type);
     packet.raw(&paf.dir, sizeof paf.dir);
     packet.raw(&paf.damage, sizeof paf.damage);
@@ -556,15 +556,9 @@ void zombieHitSend(const ZombieRef& zombie, const DamageInfo& paf) {
     packet.i32v(paf.f30);
     packet.u8v(u8(paf.parts.empty() ? 0 : 1));
     if (!paf.parts.empty()) packet.raw(&paf.parts.front(), sizeof(DamageInfoBodyPart));
-    g_session->send(coop::kHostPlayerId, coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
-
-    Gear::trace(Gear::Channel::Coop, "coop guest hit sent key=%08X type=%#x damage=%.2f\n", zombie.key, paf.type,
-                double(paf.damage));
 }
 
-void zombieHitReceive(u8 from, Reader& reader) {
-    const u32 key = reader.u32v();
-    DamageInfo paf;
+bool pafRead(Reader& reader, DamageInfo& paf) {
     paf.type = reader.u32v();
     reader.read(&paf.dir, sizeof paf.dir);
     reader.read(&paf.damage, sizeof paf.damage);
@@ -574,7 +568,7 @@ void zombieHitReceive(u8 from, Reader& reader) {
     paf.f2C = reader.i32v();
     paf.f30 = reader.i32v();
     const u8 partCount = reader.u8v();
-    if (partCount > 1) return;
+    if (partCount > 1) return false;
 
     DamageInfoBodyPart part;
     if (partCount == 1) {
@@ -582,7 +576,24 @@ void zombieHitReceive(u8 from, Reader& reader) {
         paf.parts.push_back(part);
     }
 
-    if (reader.bad || from == coop::kHostPlayerId || from >= coop::kMaxPlayers) return;
+    return !reader.bad;
+}
+
+void zombieHitSend(const ZombieRef& zombie, const DamageInfo& paf) {
+    Writer packet;
+    packet.u8v(kPacketZombieHit);
+    packet.u32v(zombie.key);
+    pafWrite(packet, paf);
+    g_session->send(coop::kHostPlayerId, coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+
+    Gear::trace(Gear::Channel::Coop, "coop guest hit sent key=%08X type=%#x damage=%.2f\n", zombie.key, paf.type,
+                double(paf.damage));
+}
+
+void zombieHitReceive(u8 from, Reader& reader) {
+    const u32 key = reader.u32v();
+    DamageInfo paf;
+    if (!pafRead(reader, paf) || from == coop::kHostPlayerId || from >= coop::kMaxPlayers) return;
 
     PlayerManager* players = PlayerManager::instance();
     Player* sender = players ? players->player(from) : nullptr;
@@ -601,6 +612,56 @@ void zombieHitReceive(u8 from, Reader& reader) {
 
         return;
     }
+}
+
+// A paf for a guest's player (a zombie's hit on its body on the host): sent to that guest, which receives it as its own
+// player's, from the replica of the zombie that hit (its spawner's key, 0 for none)
+void damageSend(u8 player, u32 zombieKey, const DamageInfo& paf) {
+    Writer packet;
+    packet.u8v(kPacketDamage);
+    packet.u32v(zombieKey);
+    pafWrite(packet, paf);
+    g_session->send(player, coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+    Gear::trace(Gear::Channel::Coop, "coop host damage sent to=%u zombie=%08X type=%#x damage=%.2f\n", unsigned(player),
+                zombieKey, paf.type, double(paf.damage));
+}
+
+void damageReceive(Reader& reader) {
+    const u32 zombieKey = reader.u32v();
+    DamageInfo paf;
+    if (!pafRead(reader, paf)) return;
+
+    PlayerManager* players = PlayerManager::instance();
+    PlayableActor* local = players ? players->actor() : nullptr;
+    if (!local) return;
+
+    // The sender is the replica of the zombie that hit, when this guest shows it
+    for (const auto& [entity, replica] : g_replicas)
+        if (replica.key == zombieKey) paf.sender = const_cast<Entity*>(entity)->handle();
+
+    const bool delivered = pafDeliverTo(local, paf);
+    Gear::trace(Gear::Channel::Coop, "coop guest damage from zombie=%08X type=%#x damage=%.2f delivered=%d\n",
+                zombieKey, paf.type, double(paf.damage), delivered ? 1 : 0);
+}
+
+void biteReceive(Reader& reader) {
+    const u32 zombieKey = reader.u32v();
+    f32 damage = 0;
+    reader.read(&damage, sizeof damage);
+    const bool lethal = reader.u8v() != 0;
+    if (reader.bad) return;
+
+    PlayerManager* players = PlayerManager::instance();
+    PlayableActor* local = players ? players->actor() : nullptr;
+    if (!local || local->health() <= 0.0f) return;
+
+    // As BehaviourGrab::bite does it for the local player: the health less the bite, all of it when lethal
+    f32 health = 0.0f;
+    if (!lethal) health = std::max(0.0f, local->healthOf(false) - damage);
+    local->healthSet(health, false, true);
+    if (local->health() <= 0.0f) local->killed(kGrabKillType);
+    Gear::trace(Gear::Channel::Coop, "coop guest bite from zombie=%08X damage=%.2f lethal=%d health=%.2f\n", zombieKey,
+                double(damage), lethal ? 1 : 0, double(local->health()));
 }
 
 // ---- the host's zombies to the guests ----
@@ -742,6 +803,8 @@ void CoopLink::update(f32 dt) {
         if (kind == kPacketExec && !g_session->isHost()) execReceive(reader);
         if (kind == kPacketLook && g_session->isHost()) playerLookReceive(message.from, reader);
         if (kind == kPacketBodies && !g_session->isHost()) bodiesReceive(reader);
+        if (kind == kPacketDamage && !g_session->isHost()) damageReceive(reader);
+        if (kind == kPacketBite && !g_session->isHost()) biteReceive(reader);
         if (kind == kPacketLookOf && !g_session->isHost()) lookOfReceive(reader);
     }
 
@@ -780,6 +843,23 @@ void CoopLink::update(f32 dt) {
 }
 
 bool CoopLink::pafIntercept(ai::Model* instance, const DamageInfo& paf) {
+    // The host: what hits a guest's body goes to that guest, whose own player takes it (the body never updates)
+    if (host()) {
+        auto* body = dynamic_cast<PlayableActor*>(instance);
+        const Player* player = body ? body->player() : nullptr;
+        if (!player || !player->remote || player->index < 1 || player->index >= coop::kMaxPlayers) return false;
+
+        u32 zombieKey = 0;
+        std::vector<ZombieRef> zombies;
+        zombiesCollect(zombies);
+        for (const ZombieRef& zombie : zombies)
+            if (zombie.actor == paf.sender.entity) zombieKey = zombie.key;
+
+        damageSend(u8(player->index), zombieKey, paf);
+
+        return true;
+    }
+
     if (!guest()) return false;
 
     auto* bunny = dynamic_cast<BunnyActor*>(instance);
@@ -801,6 +881,29 @@ bool CoopLink::pafIntercept(ai::Model* instance, const DamageInfo& paf) {
     }
 
     return false;
+}
+
+void CoopLink::biteSend(Actor& player, BunnyActor* zombie, f32 damage, bool lethal) {
+    if (!host()) return;
+
+    auto* body = dynamic_cast<PlayableActor*>(&player);
+    const Player* owner = body ? body->player() : nullptr;
+    if (!owner || !owner->remote || owner->index < 1 || owner->index >= coop::kMaxPlayers) return;
+
+    u32 zombieKey = 0;
+    std::vector<ZombieRef> zombies;
+    zombiesCollect(zombies);
+    for (const ZombieRef& candidate : zombies)
+        if (candidate.actor == zombie) zombieKey = candidate.key;
+
+    Writer packet;
+    packet.u8v(kPacketBite);
+    packet.u32v(zombieKey);
+    packet.raw(&damage, sizeof damage);
+    packet.u8v(lethal ? 1 : 0);
+    g_session->send(u8(owner->index), coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+    Gear::trace(Gear::Channel::Coop, "coop host bite sent to=%u zombie=%08X damage=%.2f lethal=%d\n",
+                unsigned(owner->index), zombieKey, double(damage), lethal ? 1 : 0);
 }
 
 void CoopLink::execSend(u64 id) {

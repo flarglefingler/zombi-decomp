@@ -59,6 +59,9 @@ private:
     // 0x100A3440: the bite, once (+0x18)
     void bite(Actor& player);
 
+    // Ours (co-op, step C9): the grab of a guest's body: the zombie's side of the phases, the bite sent to the guest
+    i32 updateRemote(Actor& player);
+
     // The phases (+0x14), in the order a grab goes through them; each one waits for the zombie's paired action of the
     // phase before it starts the next.
     enum Phase : i32 {
@@ -78,6 +81,7 @@ private:
     bool thrownOff_ = false;    // +0x19: the struggle's press came in time
     bool struggle_ = false;     // +0x1A
     bool bites_ = false;        // +0x1B: the bite takes health
+    bool remote_ = false;       // ours: the target is a guest's body (updateRemote)
     bool lethal_ = false;       // +0x1C
     bool crouchArea_ = false;   // +0x1D: the player was in a crouch area
     bool prompt_ = false;       // +0x61: the struggle's prompt is up
