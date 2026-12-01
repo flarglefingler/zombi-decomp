@@ -286,6 +286,20 @@ int HeadlessOptions::parse(int argc, char** argv, const LyN::BigFile::Library& l
             }
 
             areaChanges.push_back(change);
+        } else if (option == "--console") {
+            // FRAME,TEXT: the text is everything after the first comma (a command line can hold commas)
+            const std::string spec = value();
+            const size_t comma = spec.find(',');
+            char* end = nullptr;
+            ConsoleLine line;
+            line.frame = u32(std::strtoul(spec.c_str(), &end, 10));
+            if (comma == std::string::npos || end != spec.c_str() + comma || comma + 1 >= spec.size()) {
+                std::fprintf(stderr, "--console needs FRAME,TEXT (e.g. 60,god)\n");
+                return 2;
+            }
+
+            line.text = spec.substr(comma + 1);
+            consoleLines.push_back(std::move(line));
         } else if (option == "--teleport") {
             Teleport teleport;
             if (std::sscanf(value().c_str(), "%f,%f,%f,%f,%f", &teleport.start, &teleport.x, &teleport.y, &teleport.z,

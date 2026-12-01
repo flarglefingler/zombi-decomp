@@ -1,6 +1,6 @@
 # The ZOMBI program (docs/engine.md, The ZOMBI app): the one executable that ships. Launched plainly it
-# boots like the game (the logos, the start screen, the menu) with the developer console inside; with
-# --headless first it runs the player without a window, for the regression checks. Included once from
+# boots like the game (the logos, the start screen, the menu), with the developer console (ZD_CONSOLE) only when
+# asked; with --headless first it runs the player without a window, for the regression checks. Included once from
 # engine/CMakeLists.txt, after the host's libraries. This file is the portable part (the sources and
 # the libraries); the .app bundle that wraps it on macOS (Info.plist, the icon, Contents/Frameworks,
 # the cloned game Data) is Platform/MacOS.cmake.

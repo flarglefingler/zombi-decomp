@@ -9,7 +9,7 @@
 //           [--script-methods] [--script-classes]
 //           [--flow] [--seq] [--missions] [--mission ACTION,M,O,T] [--custom-bits NAME,set,clear,T]
 //           [--continue SLOT] [--bed-use NAME,T] [--survival] [--chicken] [--loot-zombie T] [--torch-full]
-//           [--teleport T,x,y,z,yawDeg] [--dialogs] [--subtitles] [--loot NAME]
+//           [--console FRAME,TEXT] [--teleport T,x,y,z,yawDeg] [--dialogs] [--subtitles] [--loot NAME]
 //           [--weather] [--weather-set STATE,T] [--render-params] [--render-params-blend MASK] [--drops] [--pickups NAME] [--water]
 //           [--ressources] [--score] [--arms]
 //

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Console/Console.h"
 #include "Tools/Play/HeadlessOptions.h"
 
 // One run of ZOMBI --headless: the options (HeadlessOptions) and the run itself, whose steps are the member functions
@@ -21,6 +22,10 @@ struct HeadlessRun : HeadlessOptions {
     std::unique_ptr<LyN::Sound::System>* sound_ = nullptr;
     std::unique_ptr<LyN::Sound::SoundWorld>* soundWorld_ = nullptr;
     f32 dt_ = 0;  // the frame time the run's frames and rows are timed with (1 / --fps)
+
+    // The developer console (ZD_CONSOLE, Host/Console): off unless the variable is set; --console's lines and the keys of
+    // the input script (the ` key opens it) drive it
+    Host::Console::Console console_;
 
     u32 frame = 0;  // the script's frame being run (the rows' number)
     u32 hudFrame = 0;  // the frame being run, as the --hud and --rumble lines number it (0: the start)

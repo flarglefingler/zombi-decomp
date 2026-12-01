@@ -674,6 +674,7 @@ void Renderer::Impl::snapshotLive(FrameSubmission& submission, u32 width, u32 he
     submission.globals = LyN::K3D::renderGlobals();
     if (overlayPrepare) overlayPrepare();
     if (debugOverlayPrepare) debugOverlayPrepare();
+    if (consoleOverlayPrepare) consoleOverlayPrepare();
     submission.liveTaken = true;
 }
 
@@ -885,6 +886,9 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> commandBuffer, MTLRenderP
     if (debugOverlay)  // the developer features' text, over the console's
         debugOverlay((__bridge void*)commandBuffer, (__bridge void*)windowOutput.colorAttachments[0].texture,
                      windowWidth, windowHeight);
+    if (consoleOverlay)  // the developer console (ZD_CONSOLE), over the others
+        consoleOverlay((__bridge void*)commandBuffer, (__bridge void*)windowOutput.colorAttachments[0].texture,
+                       windowWidth, windowHeight);
     if (profiler)
         profiler->endFrame(commandBuffer,
                            std::chrono::duration<f64, std::milli>(std::chrono::steady_clock::now() - cpuStart).count());
@@ -2329,6 +2333,11 @@ void Renderer::setOverlay(Overlay overlay, std::function<void()> prepare) {
 void Renderer::setDebugOverlay(Overlay overlay, std::function<void()> prepare) {
     impl_->debugOverlay = std::move(overlay);
     impl_->debugOverlayPrepare = std::move(prepare);
+}
+
+void Renderer::setConsoleOverlay(Overlay overlay, std::function<void()> prepare) {
+    impl_->consoleOverlay = std::move(overlay);
+    impl_->consoleOverlayPrepare = std::move(prepare);
 }
 
 void Renderer::advance(f32 dt) { impl_->pending.advance(dt); }

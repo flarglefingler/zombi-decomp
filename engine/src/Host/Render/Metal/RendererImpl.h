@@ -1222,7 +1222,9 @@ struct Renderer::Impl {
     // The host's drawing over the finished frame (Renderer::setOverlay: the developer console)
     Renderer::Overlay overlay;
     Renderer::Overlay debugOverlay;  // Renderer::setDebugOverlay: the developer features' text
-    std::function<void()> overlayPrepare, debugOverlayPrepare;  // their prepare steps (snapshotLive)
+    Renderer::Overlay consoleOverlay;  // Renderer::setConsoleOverlay: the developer console (ZD_CONSOLE)
+    std::function<void()> overlayPrepare, debugOverlayPrepare,
+        consoleOverlayPrepare;  // their prepare steps (snapshotLive)
     void encodeCollision(id<MTLCommandBuffer> commandBuffer, MTLRenderPassDescriptor* output, const Camera& camera,
                          u32 width, u32 height);
 

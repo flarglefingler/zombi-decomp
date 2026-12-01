@@ -184,6 +184,10 @@ private:
             case SDL_EVENT_KEY_UP:
                 Host::Platform::Sdl::setKey(input, sdlEvent.key, false);
                 break;
+            case SDL_EVENT_TEXT_INPUT:
+                // (only while the handler asked for text: syncTextInput)
+                input.text += sdlEvent.text.text;
+                break;
             case SDL_EVENT_MOUSE_MOTION:
                 // 0x10009A60 uses IO_MouseMove even while the PC menu owns the
                 // cursor, so preserve motion without a held button too.
@@ -266,6 +270,7 @@ private:
             {
                 Gear::perf::Scope scope(Gear::perf::kInput);
                 syncCapture();
+                syncTextInput();
                 pads_.read(input_.pads);
                 input_.windowActive = (SDL_GetWindowFlags(window_) & SDL_WINDOW_INPUT_FOCUS) != 0;
 
@@ -315,6 +320,7 @@ private:
             pressedSinceFrame_ = 0;
             input_.mouseDX = input_.mouseDY = input_.scroll = 0;
             input_.rawMouseX = input_.rawMouseY = 0;
+            input_.text.clear();
             if (onThread || !drawable) return;
 
             // The pass MTKView's currentRenderPassDescriptor gave: the drawable, cleared to grey
@@ -338,6 +344,17 @@ private:
 
             lastFrame_ = commandBuffer;
         }
+    }
+
+    // SDL's text input (the characters of the keyboard layout, for the developer console) on while the handler wants it:
+    // off otherwise, so no key press is held back for an input method and a long press opens no accent menu
+    void syncTextInput() {
+        const bool want = handler_.wantsTextInput();
+        if (want && !textInput_) SDL_StartTextInput(window_);
+        if (!want && textInput_) SDL_StopTextInput(window_);
+        textInput_ = want;
+        input_.textGiven = want;
+        if (!want) input_.text.clear();
     }
 
     // The capture: the cursor hidden and held still while the handler wants it and the window has
@@ -383,6 +400,7 @@ private:
     Host::Platform::Sdl::Gamepads pads_;
     id<MTLCommandBuffer> lastFrame_;
     bool captured_ = false;
+    bool textInput_ = false;  // SDL's text input is on (syncTextInput)
 
     // The mouse buttons: as the events left them, the ones pressed since the last frame, and the ones the last
     // frame showed (see the button events and frame())

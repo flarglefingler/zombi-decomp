@@ -205,6 +205,13 @@ public:
     void debugMenuKey(i32 button) { tools_->debugMenuKey(button); }
     bool debugMenuActive() { return tools_->debugMenuActive(); }
     i32 debugTextGet(DebugTextLineReport* out, i32 max) { return tools_->debugTextGet(out, max); }
+
+    // The developer menus' rows by name (the host's console, ZD_CONSOLE, Host/Console): the list, and a press as
+    // the page's confirm runs it (Abi/Inspection.h, Rabbids/UserInterface/Menus/DeveloperRows.h)
+    i32 developerRowsGet(DeveloperRowReport* out, i32 max) { return tools_->developerRowsGet(out, max); }
+    bool developerRowPress(const char* group, const char* word, const char* value, char* answer, i32 answerSize) {
+        return tools_->developerRowPress(group, word, value, answer, answerSize);
+    }
     void saveContinueSet(u32 slot) { pendingContinue_ = slot; }
     void testSurvivalSet(bool on) { tools_->testSurvivalSet(on); }
     void testChickenSet(bool on) { tools_->testChickenSet(on); }

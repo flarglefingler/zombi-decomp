@@ -166,6 +166,7 @@ Each interface is declared here in the exe's own namespace spelling; the engine'
 | `Host/Render` | The renderer: `Renderer.h` is the portable interface (GPU objects cross it as `void*`), `FrameSubmission.h` what the host hands it for a frame, `RenderThread.*` the exe's K3D_Render thread and its hand-over, `FireRecording.*` a FIRe player's draw recorded for the thread; `Metal/` is the one backend, one source file per pass (G-buffer, lights, shadows, forward, post effects, particles, UI, video). The shaders are `engine/shaders`, built into `.metallib` files by the OS's chain (`Platform/MacOS/MetalShaders.cmake`: glslang, `zd_spirv_to_msl`, `metal`) and loaded by name by `Host/Render/Metal/Device.mm`. |
 | `Host/Overlay` | The status overlay (`ZD_OVERLAY=1`) and its text renderer; ours alone, never in the engine's way. |
 | `Host/DebugFeatures` | The retail game's own developer features (`ZD_DEBUG`): their keys and text in the window. |
+| `Host/Console` | The developer console (`ZD_CONSOLE`, ours; off by default): a text line in the window and in `--headless` that runs the DLL's Cheat and Debug pages by name and the play options ([after-finishing/dev-console.md](after-finishing/dev-console.md)). |
 | `Host/DataPack` | The data optimiser's library: a pack of the retail data with each file once, textures cut into mip tiers, lossless sound and zstd, rebuilt and verified byte for byte ([after-finishing/data-optimiser.md](after-finishing/data-optimiser.md)). Ours; not part of the game. |
 | `Host/Tools` | Our command-line tools, one folder per executable: `Dump/` (`zd_dump`), `Fire/` (`zd_fire`), `Physics/` (`zd_physics`), `Sound/` (`zd_sound`), `Pack/` (`zd_pack`, the data optimiser), `SpirvToMsl/` (`zd_spirv_to_msl`, a step of the shader build), `Play/` (the player run through the engine and gamecode: `PlayerSession` and the headless mode `ZOMBI --headless`), and single-file tools (`Scene`, `Nav`, `Scr`, `Bink`). |
 
@@ -242,7 +243,7 @@ Every `ZD_*` environment variable is declared once in `Gear/Logging/DebugSwitchT
 | Rendering, lighting, post effects | `Host/Render/Metal`, `engine/shaders`, `LyN/K3D`, `LyN/RenderParams` |
 | Video and the boot logos | `LyN/Bink`, `LyN/BootEnvironment` |
 | The window, input devices, audio output | `Host/Platform` |
-| Debug switches and developer tools | `Gear/Logging`, `Host/DebugFeatures`, `Host/Tools` |
+| Debug switches and developer tools | `Gear/Logging`, `Host/DebugFeatures`, `Host/Console`, `Host/Tools` |
 
 If the feature is not in the table, grep the docs for its in-game name first; the specs cite the classes.
 

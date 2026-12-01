@@ -124,6 +124,7 @@ const std::vector<DebugSwitch>& debugSwitches() {
         {"ZD_SND_LIST", "set", "viewer", "lists the level's emitters and sound fields at the start"},
         {"ZD_LIST_PARTICLES", "set", "viewer", "lists every running particle system and its emitters"},
         {"ZD_OVERLAY", "on", "viewer", "the status overlay"},
+        {"ZD_CONSOLE", "on", "viewer", "the developer console: the ` key opens it in the window, ZOMBI --headless --console runs its lines; commands for the Cheat and Debug pages of the gamecode (god, buddha, ...) and for the play options (teleport, give, area); ours, off unless set (docs/after-finishing/dev-console.md)"},
         {"ZD_MOUSE_LOG", "on", "viewer", "logs the mouse as the window reads it and as the game sees it"},
         {"ZD_PAD_LOG", "set", "viewer", "logs the gamepads' events"},
         {"ZD_FIRE", "text", "viewer", "a FIRe movie drawn over the scene: name or key, with options"},

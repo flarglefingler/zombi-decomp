@@ -99,6 +99,15 @@ int HeadlessRun::execute(int argc, char** argv) {
     Host::Tools::PlayerSession player(library, noCollision ? nullptr : &collision, true);
     player_ = &player;
 
+    // The developer console (--console's lines, the ` key of the input script): ours, off without ZD_CONSOLE
+    if (!consoleLines.empty() && !console_.enabled()) {
+        std::fprintf(stderr, "--console needs ZD_CONSOLE=1 (the developer console is off without it)\n");
+        return 2;
+    }
+
+    console_.attach({[&player] { return &player; }, &library});
+    console_.setMirror([this](const std::string& line) { std::printf("%6u console %s\n", frame, line.c_str()); });
+
     if (kitTriggers) return Host::Tools::kitTriggerCensus(library, player);
     if (!aimSnapGolden.empty()) return Host::Tools::aimSnapCheck(player, aimSnapGolden);
     player.setDeterministicRun(true);
@@ -376,7 +385,20 @@ int HeadlessRun::execute(int argc, char** argv) {
                           kMillisecondsToSeconds;
             }
 
-            player.frame(frameDt, step.input);
+            // The developer console: its lines before the frame, then its keys; while it holds the keyboard the game gets
+            // an empty input (the window's connected state kept)
+            const LyN::Input::Input* gameInput = &step.input;
+            LyN::Input::Input consoleHeld;
+            if (console_.enabled()) {
+                for (const ConsoleLine& line : consoleLines)
+                    if (line.frame == frame) console_.run(line.text);
+                if (console_.frame(frameDt, {step.input.vk.data(), {}, false})) {
+                    consoleHeld.windowActive = step.input.windowActive;
+                    gameInput = &consoleHeld;
+                }
+            }
+
+            player.frame(frameDt, *gameInput);
             Gear::perf::frameEnd(
                 std::chrono::duration<double, std::milli>(Gear::perf::Clock::now() - frameStart).count());
             frame++;
