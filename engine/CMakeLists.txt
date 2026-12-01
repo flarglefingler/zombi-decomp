@@ -425,6 +425,7 @@ add_library(rabbids SHARED
   src/Rabbids/Flow/Cheats.cpp
   src/Rabbids/Flow/GameFlow/GameFlowDeath.cpp
   src/Rabbids/UserInterface/Menus/DeveloperMenus.cpp
+  src/Rabbids/UserInterface/Menus/DeveloperRows.cpp
   src/Rabbids/Gameplay/Interactive/InteractiveObjects.cpp
   src/Rabbids/Gameplay/Interactive/InteractiveObjectsManager.cpp
   src/Rabbids/Gameplay/AI_Mover.cpp
@@ -707,6 +708,8 @@ endforeach()
 include(src/Host/Overlay/Overlay.cmake)
 # The retail game's own developer features (ZD_DEBUG): their keys and text in the window.
 include(src/Host/DebugFeatures/DebugFeatures.cmake)
+# The developer console (ZD_CONSOLE): ours, off without its variable.
+include(src/Host/Console/Console.cmake)
 # The operating system's part of all of the above, one file per OS
 if(APPLE)
   include(src/Host/Platform/MacOS.cmake)

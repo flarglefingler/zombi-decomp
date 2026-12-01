@@ -20,6 +20,60 @@ namespace Rabbids {
 
 class DeveloperMenus;
 
+// The rows of the Cheat page and of the Debug pages, in the order of their labels (0x10124FE0, 0x10122500): the
+// pages' own code and the console's rows (DeveloperRows.cpp) name them
+// The Cheat page's rows (0x10124FE0), kItems in the class
+enum CheatItem : i32 {
+    kCheatItemGodMode,
+    kCheatItemBuddhaMode,
+    kCheatItemInvisible,
+    kCheatItemFlyMode,
+    kCheatItemSpeedMode,
+    kCheatItemUnlimitedAmmo,
+    kCheatItemUnlimitedAdrenalin,
+    kCheatItemSwitchWeapons,
+    kCheatItemFullfillFeverMeter,
+    kCheatItemUnlimitedStamina,
+    kCheatItemWeaponXpLevel,
+    kCheatItemDrcUpgradeLevel,
+    kCheatItemForcePerkWeapon
+};
+
+enum GeneralItem : i32 {
+    kGeneralItemReinitMap,
+    kGeneralItemKillAllBunnies,
+    kGeneralItemAllowBonus,
+    kGeneralItemActivateRts,
+    kGeneralItemUnlockAll,
+    kGeneralItemForceGameOver,
+    kGeneralItemStartAutoTest,
+    kGeneralItemSprayPaintOffline,
+    kGeneralItemCount
+};
+
+enum DisplayItem : i32 {
+    kDisplayItemDebugHelp,
+    kDisplayItemHud,
+    kDisplayItemDrcViewport,
+    kDisplayItemLookAtHud,
+    kDisplayItemPadMotionInfo,
+    kDisplayItemMapping,
+    kDisplayItemWeaponsXp,
+    kDisplayItemDrcTouch,
+    kDisplayItemScoreUpdates,
+    kDisplayItemEnemyCount,
+    kDisplayItemCount
+};
+
+enum TrackingItem : i32 { kTrackingItemCurves, kTrackingItemStatistics, kTrackingItemAnim, kTrackingItemCount };
+
+enum AiDirectorItem : i32 {
+    kAiDirectorItemDisplayNotes,
+    kAiDirectorItemForceInitLevel,
+    kAiDirectorItemDifficultyMax,
+    kAiDirectorItemCount
+};
+
 // The three developer menus of rabbids::BasicGlobal (_global.obj's AI, 0x1018DB00): the pause menu
 // (+0x3C, vtable 0x1032C3EC, ctor 0x10122B20), the Debug pages (+0x38, vtable 0x1032C03C, ctor
 // 0x10120900) and the Cheat page (+0x40, vtable 0x1032C744, ctor 0x10124160). The game flow's state
@@ -65,12 +119,14 @@ public:
     // 0x101244A0, once a frame while active
     void update();
 
-private:
-    static constexpr i32 kItems = 13;  // 0x10124690
+    // The page's rows, as the console reaches them by name (DeveloperRows.cpp): the confirm of a row is `change`
+    static constexpr i32 kItems = 13;   // 0x10124690
     std::string label(i32 item) const;  // 0x10124FE0
     std::string value(i32 item) const;  // 0x10124BE0
     void change(i32 item);              // 0x101250B0
-    void draw() const;                  // 0x101246B0, 0x101248A0
+
+private:
+    void draw() const;  // 0x101246B0, 0x101248A0
 
     DeveloperMenus& owner_;
     bool active_ = false;
@@ -91,14 +147,16 @@ public:
     // 0x10121C60 and the page states' updates, once a frame while active
     void update();
 
-private:
-    // The states of 0x10120970's registration
+    // The states of 0x10120970's registration, and the pages' rows as the console reaches them by name
+    // (DeveloperRows.cpp): the confirm of a row is `pick`
     enum Page : i32 { kTop = 6, kGeneral = 8, kDifficulty = 9, kDisplay = 10, kTracking = 0xC, kAiDirector = 0xF };
     static i32 itemCount(Page page);
     std::string label(Page page, i32 item) const;  // 0x10122500
     std::string value(Page page, i32 item) const;  // 0x101221C0
     void pick(Page page, i32 item);                // 0x10122740
-    void draw() const;                             // 0x10121F20, 0x10122030
+
+private:
+    void draw() const;  // 0x10121F20, 0x10122030
     void enter(Page page);
     void back();
     bool animTracker() const;  // m_DebugMode_AnimTracker, +0x108A

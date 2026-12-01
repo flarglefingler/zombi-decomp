@@ -130,6 +130,7 @@ Details of the larger families are in [engine.md](engine.md) (renderer, tools), 
 | `ZD_SND_LIST` | set | lists the level's emitters and sound fields at the start |
 | `ZD_LIST_PARTICLES` | set | lists every running particle system and its emitters |
 | `ZD_OVERLAY` | on | the status overlay |
+| `ZD_CONSOLE` | on | the developer console: the ` key opens it in the window, ZOMBI --headless --console runs its lines; commands for the Cheat and Debug pages of the gamecode (god, buddha, ...) and for the play options (teleport, give, area); ours, off unless set (docs/after-finishing/dev-console.md) |
 | `ZD_MOUSE_LOG` | on | logs the mouse as the window reads it and as the game sees it |
 | `ZD_PAD_LOG` | set | logs the gamepads' events |
 | `ZD_FIRE` | text | a FIRe movie drawn over the scene: name or key, with options |
@@ -228,4 +229,4 @@ Details of the larger families are in [engine.md](engine.md) (renderer, tools), 
 | `ZD_NAN_TRACE` | set | the writers of positions and matrices report a non-finite value with the call stack |
 | `ZD_NAN_TRAP` | set | with ZD_NAN_TRACE: aborts there, for a debugger |
 
-170 switches.
+171 switches.

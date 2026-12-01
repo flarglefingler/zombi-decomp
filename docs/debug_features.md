@@ -21,6 +21,8 @@ One master switch, `ZD_DEBUG`, a comma list; `all` is every feature, `-name` tak
 
 `ZOMBI --list-switches` prints every `ZD_*` variable the engine reads, these seven among them ([debug_switches.md](debug_switches.md) is the same table, generated).
 
+**`ZD_CONSOLE=1`** is not one of the game's tools: it is ours, a text console (the ` key) that presses the Cheat page's and the Debug pages' rows by name (`god`, `buddha`, `cheat xp 2`, `display enemycount on`, `debug killbunnies` ...) through the same confirm the pages use, so a flag it sets is the flag the page sets and sections 2 and 3 say what reads it; the retail game has no console ([after-finishing/dev-console.md](after-finishing/dev-console.md) section 1, T381). It needs no `ZD_DEBUG`.
+
 The headless mode takes the same variables; `ZOMBI --headless ... --debug-text` prints the text lines when they change (`tools/check_debug_features.py`, regress case `debug_features`, runs the checks).
 
 ## 1. What retail leaves of them

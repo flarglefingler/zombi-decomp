@@ -110,6 +110,11 @@ public:
 
     i32 debugTextGet(DebugTextLineReport* out, i32 max) override;
 
+    i32 developerRowsGet(DeveloperRowReport* out, i32 max) override;
+
+    bool developerRowPress(const char* group, const char* word, const char* value, char* answer,
+                           i32 answerSize) override;
+
     void saveServiceStart() override;
 
     void saveServiceStep() override;

@@ -330,7 +330,7 @@ The rule that made this tractable: **the main thread changes the data the draw r
 | FIRe's players (the walk of the display list) | the walk run at the hand-over into a `FireRecording` (the calls on the render device), replayed by `FirePass` | `Renderer::takeSubmission` / `Impl::snapshotLive`, `Render/FireRecording.*` |
 | STR's strings | the entries that show copied | `snapshotLive` |
 | `K3D::renderGlobals()` (the ratio, the clear colour) | a copy; `RenderGlobalsScope` makes the draw's thread answer with it | `snapshotLive`, `Renderer::draw`, `K3D/WorldVisuals.h` |
-| the overlays' live reads (the status overlay, the developer features' text) | the lines taken by a `prepare` step at the hand-over, painted by the draw | `Renderer::setOverlay(overlay, prepare)` |
+| the overlays' live reads (the status overlay, the developer features' text, the developer console's lines and input, `ZD_CONSOLE`) | the lines taken by a `prepare` step at the hand-over, painted by the draw | `Renderer::setOverlay(overlay, prepare)`, `setDebugOverlay`, `setConsoleOverlay` |
 | the camera, size, gamma, masks, lights, visuals, placements, projectors, displays | values already (copies made by the setters), now in the submission | |
 
 Not copied because nothing the update does changes it while the thread draws: the scene's particle world (`ParticleWorld`: changed in the feed only), the sprite packs (the generators run in `renderUpdate`, in the hand-over; the draw's `drawRetire` is the draw's write to main-owned data, read only in the window), the scene and the asset caches (the commit; `Assets` has its own mutex), the shader and pipeline caches (the renderer's). `ThreadSanitizer` (10.4) is the check of this list.

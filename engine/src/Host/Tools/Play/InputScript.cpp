@@ -32,6 +32,10 @@ constexpr int kVkRight = 0x27;
 constexpr int kVkDown = 0x28;
 constexpr int kVkDelete = 0x2E;
 constexpr int kVkF9 = 0x78;
+constexpr int kVkComma = 0xBC;   // VK_OEM_COMMA
+constexpr int kVkMinus = 0xBD;   // VK_OEM_MINUS
+constexpr int kVkPeriod = 0xBE;  // VK_OEM_PERIOD
+constexpr int kVkGrave = 0xC0;   // VK_OEM_3, the key of ` and ~ (the developer console's)
 constexpr int kVkF10 = 0x79;
 constexpr int kVkLeftShift = 0xA0;
 constexpr int kVkRightShift = 0xA1;
@@ -92,7 +96,8 @@ int virtualKey(const std::string& keyName) {
         {"enter", kVkEnter},       {"esc", kVkEscape},          {"up", kVkUp},
         {"down", kVkDown},         {"left", kVkLeft},           {"right", kVkRight},
         {"delete", kVkDelete},     {"backspace", kVkBackspace}, {"f9", kVkF9},
-        {"f10", kVkF10},
+        {"f10", kVkF10},           {"grave", kVkGrave},         {"minus", kVkMinus},
+        {"period", kVkPeriod},     {"comma", kVkComma},
     };
     for (const auto& entry : kKeyNames)
         if (name == entry.name) return entry.virtualKey;

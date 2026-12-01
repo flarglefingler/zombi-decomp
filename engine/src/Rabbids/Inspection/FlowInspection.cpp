@@ -1,5 +1,5 @@
 // Tools only, not in the original DLL: what the tools read of the game flow: the player zombie's gamer tag, the flow's
-// current state, whether the developer menu is active and the text it drew last frame, the save's difficulty and the
+// current state, whether the developer menu is active and the text it drew last frame, the developer menus' rows, the save's difficulty and the
 // flow's logged events.
 // (Abi/Inspection.h; Inspection/Tools.h is the class they are members of.)
 
@@ -25,6 +25,7 @@
 #include "Rabbids/UserInterface/Hud/Hud.h"
 #include "Rabbids/UserInterface/Hud/HudElement.h"
 #include "Rabbids/UserInterface/Menus/DeveloperMenus.h"
+#include "Rabbids/UserInterface/Menus/DeveloperRows.h"
 
 namespace Rabbids::Inspection {
 
@@ -65,6 +66,21 @@ i32 Tools::debugTextGet(DebugTextLineReport* out, i32 maxCount) {
         report.y = line.y;
         report.argb = line.argb;
         std::snprintf(report.text, sizeof(report.text), "%s", line.text.c_str());
+        ++count;
+    }
+
+    return count;
+}
+
+i32 Tools::developerRowsGet(DeveloperRowReport* out, i32 maxCount) {
+    i32 count = 0;
+    for (const DeveloperRow& row : developerRows()) {
+        if (count >= maxCount) break;
+        DeveloperRowReport& report = out[count];
+        std::snprintf(report.group, sizeof(report.group), "%s", row.group.c_str());
+        std::snprintf(report.word, sizeof(report.word), "%s", row.word.c_str());
+        std::snprintf(report.label, sizeof(report.label), "%s", row.label.c_str());
+        std::snprintf(report.value, sizeof(report.value), "%s", row.value.c_str());
         ++count;
     }
 

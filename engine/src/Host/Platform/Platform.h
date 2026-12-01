@@ -59,6 +59,12 @@ struct Input {
     f32 pointerX = 0;
     f32 pointerY = 0;
 
+    // The characters typed since the last frame (UTF-8, in the keyboard layout's own): SDL's text input, which is on
+    // only while the handler wants it (AppHandler::wantsTextInput). `textGiven` says the platform supplies it this
+    // frame; the game never reads either (it reads keys), the host's developer console does (Host/Console).
+    std::string text;
+    bool textGiven = false;
+
     // XInput's four user indices, read every frame by io::PadInterface.
     XInputPad pads[kXInputUserCount];
     bool windowActive = true;  // the game's key tests require the display to be the active window
@@ -87,6 +93,10 @@ public:
 
     // Called once when the loop has ended and before the window goes: the handler stops its render thread
     virtual void stop() {}
+
+    // Polled every frame: while true the platform delivers the characters typed (Input::text), for the host's own text
+    // entry (the developer console); false otherwise, so a long press on a key never opens the OS's accent menu
+    virtual bool wantsTextInput() { return false; }
 
     // Polled every frame: while true the mouse is captured (the cursor hidden and held still,
     // Input::rawMouseX/Y report its movement). Released while the window hasn't the focus.

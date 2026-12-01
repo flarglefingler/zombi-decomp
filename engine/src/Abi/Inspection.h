@@ -195,6 +195,16 @@ struct DebugTextLineReport {
     char text[120] = {};
 };
 
+// One row of the DLL's Cheat page or Debug pages, for the host's developer console (ZD_CONSOLE,
+// docs/after-finishing/dev-console.md): the console command that groups it (cheat, debug, display), the word it is
+// called by, the DLL's label and the value its page shows
+struct DeveloperRowReport {
+    char group[12] = {};
+    char word[20] = {};
+    char label[40] = {};
+    char value[48] = {};
+};
+
 // A stimulus a weapon's shot emitted (0x10295490's call; the interest manager isn't mirrored).
 struct StimulusInfo {
     Gear::Vec3 position;
@@ -1050,6 +1060,15 @@ public:
 
     // The text printed in the last frame, at most `max` lines into `out`; how many
     virtual i32 debugTextGet(struct DebugTextLineReport* out, i32 max) = 0;
+
+    // The rows of the Cheat page and the Debug pages by name (ZD_CONSOLE): their list into `out` (at most `max`; how
+    // many) and the press of one, as the page's own confirm runs it (Rabbids/UserInterface/Menus/DeveloperRows.h):
+    // `value` null presses once, "on" / "off", a level or a difficulty's name presses until the row reads it.
+    // `answer` (a text of `answerSize` bytes) says the row's label and value after, or why it wasn't pressed.
+    // Tools only: nothing in the shipped game calls these (docs/deviations.md T381)
+    virtual i32 developerRowsGet(struct DeveloperRowReport* out, i32 max) = 0;
+    virtual bool developerRowPress(const char* group, const char* word, const char* value, char* answer,
+                                   i32 answerSize) = 0;
 
     // Headless save checks: a slot read before the session's first frame, and the bed's normal
     // callback path at a scripted frame. These calls are tools-only; the game uses its menu and

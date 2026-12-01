@@ -91,6 +91,7 @@
 #include "Gear/Logging/Log.h"
 #include "Gear/Logging/Trace.h"
 #include "Gear/Perf.h"
+#include "Console/Console.h"  // ZD_CONSOLE: the developer console (ours)
 #include "DebugFeatures/DebugFeatures.h"  // the retail game's own developer features (ZD_DEBUG)
 #include "Overlay/StatusOverlay.h"  // ZD_OVERLAY: build, frame rate, level and player text over the frame
 #include "Dynamics/Dyn.h"
@@ -722,7 +723,9 @@ public:
     // of it, the capture, the clocks and the sound. It stays one function: cut into steps at its seams (the logos,
     // the front end, the inspection, the items handed to the renderer) the compiler lays out its frame and its
     // calls differently (947 assembly lines differ, also with always_inline).
-    void update(f32 dt, const Host::Platform::Input& platformInput) override {
+    void update(f32 dt, const Host::Platform::Input& windowInput) override {
+        const Host::Platform::Input& platformInput =
+            consoleFiltered(dt, windowInput);  // (ZD_CONSOLE: else the window's)
         if (statusOverlay_) statusOverlay_->frame(dt);  // the real frame time, for its frame rate
         frameDt_ = dt;
         handedOver_ = false;
@@ -899,6 +902,7 @@ public:
     // The gamecode asked the display to quit (a test run's end; the window quits through platform)
     bool quitAsked() const { return play_.player && play_.player->quitRequested(); }
     void setStatusOverlay(Host::Overlay::StatusOverlay* overlay) { statusOverlay_ = overlay; }
+    void setConsole(Host::Console::Console* console) { console_ = console; }
 
     // ZD_FIRE's player, drawn by the renderer; it advances only with ZD_FIRE_PLAY
     void setHud(LyN::FIRe::Player* player, bool plays) {
@@ -1013,6 +1017,7 @@ public:
     }
 
     bool escape() override {
+        if (console_ && console_->escape()) return true;  // (the developer console is open: Esc closes it)
         if (retailBoot_) {
             // SDL reserves Esc for the app handler; the PC menu reads VK_ESCAPE
             // through IO_KeyboardKeyJustPressed (0x10007D40).
@@ -1035,7 +1040,24 @@ public:
         // asks for it (0x10004500, while the keyboard input's +0x428 is set: not while a GamePad
         // application such as the backpack is open, nor while the world is paused). [I] The host
         // holds the mouse (SDL's relative mode) for those frames (docs/deviations.md T126, T155)
-        return playing_ && play_.player && cursorHeld_ && !Gear::switchGet("ZD_NO_MOUSE_CAPTURE");
+        return playing_ && play_.player && cursorHeld_ && !Gear::switchGet("ZD_NO_MOUSE_CAPTURE") &&
+               !(console_ && console_->open());
+    }
+
+    // The developer console (ZD_CONSOLE) asks for the typed characters while it is open
+    bool wantsTextInput() override { return console_ && console_->wantsText(); }
+
+    // The developer console (ZD_CONSOLE) reads the frame's keys first; while it holds the keyboard the game gets an
+    // input with nothing pressed (the window's focus and the pointer kept). Off, the input is the window's own.
+    const Host::Platform::Input& consoleFiltered(f32 dt, const Host::Platform::Input& input) {
+        if (!console_ || !console_->enabled()) return input;
+        if (!console_->frame(dt, {input.vk, input.text, input.textGiven})) return input;
+
+        consoleHeld_ = Host::Platform::Input{};
+        consoleHeld_.windowActive = input.windowActive;
+        consoleHeld_.pointerX = input.pointerX;
+        consoleHeld_.pointerY = input.pointerY;
+        return consoleHeld_;
     }
 
     // The view the frame renders, and whether it's the player's (the status overlay reads them)
@@ -1220,6 +1242,8 @@ private:
     LyN::FIRe::Player* hud_ = nullptr;
     bool hudPlays_ = false;
     Host::Overlay::StatusOverlay* statusOverlay_ = nullptr;
+    Host::Console::Console* console_ = nullptr;  // ZD_CONSOLE
+    Host::Platform::Input consoleHeld_;  // the input the game gets while the console holds the keyboard
 
     void flyFromPlayer() {
         playing_ = false;
@@ -1431,6 +1455,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     if (Gear::switchGet("ZD_BENCH_LARGE")) Host::App::Bench::startLargeTracking();
     Host::Overlay::StatusOverlay statusOverlay;  // ZD_OVERLAY: text over the frame, off without it
     Host::DebugFeatures::DebugFeatures debugFeatures;  // ZD_DEBUG: prints which features are on
+    Host::Console::Console console;  // ZD_CONSOLE: the developer console, off without it
 
     // The plain boot (no options, as the Finder launches the app): the only run that may ask for
     // the Data folder with a picker (App/DataFolder.h)
@@ -2167,6 +2192,9 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         if (const char* scriptPath = Gear::switchGet("ZD_PLAY_INPUT")) playInput = scriptPath;
     playState.scripted = !playInput.empty();
     debugFeatures.attach(&renderer, [&playState] { return playState.player.get(); });
+    console.attach({[&playState] { return playState.player.get(); }, &library});
+    console.setMirror([](const std::string& line) { LOG_INFO("console: %s", line.c_str()); });
+    console.attachRenderer(renderer);
 
     // ZD_SHOW_COLLISION also draws MOTION's live bodies (debug.mm), the play session's world
     if (playState.player) renderer.setDynamicCollision(&playState.player->motion().world(0).library());
@@ -2740,6 +2768,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         });
     Viewer viewer(renderer, particles, camera, soundWorld, playState, play,
                   !frontEndPlay.empty() && !frontEndPlayAsync);
+    viewer.setConsole(&console);  // ZD_CONSOLE (the window's and --front-end-play's frames)
     if (retailBoot && playState.player)
         viewer.setRetailBoot(library, soundSystem ? &soundSystem->mixer() : nullptr,
                              frontEndPlay.empty() || frontEndPlayLogos);

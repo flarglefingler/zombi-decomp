@@ -219,6 +219,10 @@ public:
     // Host/DebugFeatures)
     void setDebugOverlay(Overlay overlay, std::function<void()> prepare = {});
 
+    // A third drawing over the finished frame, after the second's: the developer console (ZD_CONSOLE, Host/Console), over
+    // everything else; its `prepare` copies the console's lines at the hand-over like the others'
+    void setConsoleOverlay(Overlay overlay, std::function<void()> prepare = {});
+
     // One frame of the engine clocks (the global time, the UV modifiers' clock, the SplashRabbids
     // material clocks). dt is clamped to 1/6 s like the game's TIME.
     void advance(f32 dt);

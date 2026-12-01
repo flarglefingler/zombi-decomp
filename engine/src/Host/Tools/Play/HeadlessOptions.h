@@ -387,6 +387,15 @@ struct HeadlessOptions {
     };
 
     std::vector<Teleport> teleports;
+
+    // --console FRAME,TEXT (any number): a line of the developer console (ZD_CONSOLE, Host/Console; docs/after-finishing/dev-console.md)
+    // run before that frame, as if typed and entered. A test switch of the tools: the console is ours and needs ZD_CONSOLE
+    struct ConsoleLine {
+        u32 frame = 0;
+        std::string text;
+    };
+
+    std::vector<ConsoleLine> consoleLines;
     struct AreaChange {
         u32 state = 0;
         i32 map = 0;

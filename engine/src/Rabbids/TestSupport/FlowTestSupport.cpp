@@ -1,5 +1,5 @@
 // Tools only, not in the original DLL: the fixtures of the game flow: a level script's method call and a sequencer's
-// triggers, the developer menu's keys, the save service (start, step, continue, the test switches that mark chickens,
+// triggers, the developer menu's keys and its rows pressed by name, the save service (start, step, continue, the test switches that mark chickens,
 // the survival mode, a sequence or an activator as done), an area change, a bed, the missions' execs, the subtitles,
 // the profile and a discovered shortcut.
 // (Abi/Inspection.h; Inspection/Tools.h is the class they are members of.)
@@ -8,7 +8,9 @@
 #include "Rabbids/Inspection/Tools.h"
 
 #include <array>
+#include <cstdio>
 #include <cstring>
+#include <string>
 
 #include "Abi/Inspection.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
@@ -28,6 +30,7 @@
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/UserInterface/GamePad/Workbench/APPWorkbench.h"
 #include "Rabbids/UserInterface/Menus/DeveloperMenus.h"
+#include "Rabbids/UserInterface/Menus/DeveloperRows.h"
 
 namespace Rabbids::Inspection {
 
@@ -99,6 +102,13 @@ bool Tools::debugMenuOpen() {
 
 void Tools::debugMenuKey(i32 button) {
     if (button >= 0 && button < DebugInput::kCount) DebugInput::hostPress(DebugInput::Button(button));
+}
+
+bool Tools::developerRowPress(const char* group, const char* word, const char* value, char* answer, i32 answerSize) {
+    std::string text;
+    const bool done = Rabbids::developerRowPress(group ? group : "", word ? word : "", value, text);
+    if (answer && answerSize > 0) std::snprintf(answer, size_t(answerSize), "%s", text.c_str());
+    return done;
 }
 
 void Tools::saveServiceStart() {

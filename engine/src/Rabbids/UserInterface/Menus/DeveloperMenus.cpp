@@ -72,23 +72,6 @@ enum OptionsItem : i32 {
     kOptionsItemCount
 };
 
-// The Cheat page's rows (0x10124FE0), kItems in the class
-enum CheatItem : i32 {
-    kCheatItemGodMode,
-    kCheatItemBuddhaMode,
-    kCheatItemInvisible,
-    kCheatItemFlyMode,
-    kCheatItemSpeedMode,
-    kCheatItemUnlimitedAmmo,
-    kCheatItemUnlimitedAdrenalin,
-    kCheatItemSwitchWeapons,
-    kCheatItemFullfillFeverMeter,
-    kCheatItemUnlimitedStamina,
-    kCheatItemWeaponXpLevel,
-    kCheatItemDrcUpgradeLevel,
-    kCheatItemForcePerkWeapon
-};
-
 // The Debug pages' rows (0x10122500): the top page, then each page
 enum TopItem : i32 {
     kTopItemGeneral,
@@ -99,42 +82,7 @@ enum TopItem : i32 {
     kTopItemCount
 };
 
-enum GeneralItem : i32 {
-    kGeneralItemReinitMap,
-    kGeneralItemKillAllBunnies,
-    kGeneralItemAllowBonus,
-    kGeneralItemActivateRts,
-    kGeneralItemUnlockAll,
-    kGeneralItemForceGameOver,
-    kGeneralItemStartAutoTest,
-    kGeneralItemSprayPaintOffline,
-    kGeneralItemCount
-};
-
 constexpr i32 kDifficultyItemCount = 3;  // Difficulty Min, Difficulty Max, Player Level (no case in 0x10122740)
-
-enum DisplayItem : i32 {
-    kDisplayItemDebugHelp,
-    kDisplayItemHud,
-    kDisplayItemDrcViewport,
-    kDisplayItemLookAtHud,
-    kDisplayItemPadMotionInfo,
-    kDisplayItemMapping,
-    kDisplayItemWeaponsXp,
-    kDisplayItemDrcTouch,
-    kDisplayItemScoreUpdates,
-    kDisplayItemEnemyCount,
-    kDisplayItemCount
-};
-
-enum TrackingItem : i32 { kTrackingItemCurves, kTrackingItemStatistics, kTrackingItemAnim, kTrackingItemCount };
-
-enum AiDirectorItem : i32 {
-    kAiDirectorItemDisplayNotes,
-    kAiDirectorItemForceInitLevel,
-    kAiDirectorItemDifficultyMax,
-    kAiDirectorItemCount
-};
 
 // The Cheat page's levels
 constexpr i32 kWeaponXpStateCount = 6;  // inactive (-1) and the levels 0..4
