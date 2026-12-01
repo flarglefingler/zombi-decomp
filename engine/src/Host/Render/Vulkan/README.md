@@ -1,0 +1,7 @@
+# Vulkan: the renderer's second backend, begun
+
+Original: none. The exe draws through Direct3D 9; this folder is the start of the renderer's Vulkan backend for Windows and Linux (and for testing on a Mac through MoltenVK or KosmicKrisp). Built only with `-DZD_VULKAN=ON`; the game does not use it yet: step 1 of [docs/after-finishing/vulkan-backend.md](../../../../../docs/after-finishing/vulkan-backend.md) is the design and a spike, `zd_vulkan_spike`.
+Namespace: `Host::Render::Vulkan`
+Holds: `FunctionTable.h` and `FunctionTable.cpp` (the table of Vulkan function pointers, filled through SDL3's `vkGetInstanceProcAddr`: nothing links the Vulkan loader), `Context.h` and `Context.cpp` (the instance, the device with the 1.3 features asked for, its one queue, the validation layer's messenger and the `DeviceReport` of what the driver is), `Swapchain.h` and `Swapchain.cpp` (the window's images, `B8G8R8A8_UNORM`, one render-finished semaphore per image), `Memory.h` and `Memory.cpp` (a buffer or an image with its own memory: the placeholder VMA replaces), `SpirvModule.h` and `SpirvModule.cpp` (a `.spv` of the build read, and the `Invariant` marking of the vertex position that `zd_spirv_to_msl` does for Metal), `Vulkan.cmake` (the library `zd_render_vulkan` and where the Vulkan headers come from).
+
+The shaders are the HLSL libraries the Metal chain builds; their SPIR-V is in `build/shaders/hlsl/<library>/<entry>.spv`. The backend that implements `Host::Render::Renderer` is later steps (V1 to V4 of the plan).

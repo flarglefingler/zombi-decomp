@@ -20,6 +20,10 @@ add_compile_options(-Wall -Wextra -Wno-unused-parameter)
 #   ZD_O3   -O3 in place of -O2 in the RelWithDebInfo and Release builds
 option(ZD_LTO "ThinLTO for release builds (-flto=thin at compile and link; slow links)" OFF)
 option(ZD_O3 "-O3 in place of -O2 for the RelWithDebInfo and Release builds" OFF)
+# The Vulkan backend (docs/after-finishing/vulkan-backend.md): off, the build is the Metal build and nothing of Vulkan is configured.
+# On, SDL3 is built with its Vulkan support and the Vulkan spike (src/Host/Tools/VulkanSpike) and the backend's first files
+# (src/Host/Render/Vulkan) are built beside the game; the game itself still draws through Metal.
+option(ZD_VULKAN "Build the Vulkan backend's spike and its support (not wired into the game yet)" OFF)
 if(ZD_LTO)
   add_compile_options(-flto=thin)
   add_link_options(-flto=thin)
@@ -739,6 +743,12 @@ endif()
 # Shaders: laid out like the game's Shaders/ folders (docs/engine.md, Shaders); HLSL and Metal libraries, built through the
 # operating system's shader chain (src/Host/Platform/MacOS/MetalShaders.cmake) into ZOMBI.app's Resources
 include(shaders/Shaders.cmake)
+
+# The Vulkan backend's library and its spike (ZD_VULKAN, docs/after-finishing/vulkan-backend.md): not part of the game yet
+if(ZD_VULKAN)
+  include(src/Host/Render/Vulkan/Vulkan.cmake)
+  include(src/Host/Tools/VulkanSpike/VulkanSpike.cmake)
+endif()
 
 # zd_pack, the data optimiser (docs/after-finishing/data-optimiser.md): its library, tool and tests; skipped with a
 # message when zstd, libFLAC or libvorbis are not installed. It also builds on its own

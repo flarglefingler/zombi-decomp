@@ -19,6 +19,10 @@ set(SDL_INSTALL OFF)
 foreach(part AUDIO GPU RENDER CAMERA HAPTIC POWER DIALOG TRAY OPENGL OPENGLES VULKAN)
   set(SDL_${part} OFF)
 endforeach()
+# The Vulkan backend (ZD_VULKAN) needs SDL_Vulkan_*: the loader is opened at run time, the surface made over the window
+if(ZD_VULKAN)
+  set(SDL_VULKAN ON)
+endif()
 # SDL builds with its own warning flags, not the engine's -Wall -Wextra
 get_directory_property(ZD_COMPILE_OPTIONS COMPILE_OPTIONS)
 set_directory_properties(PROPERTIES COMPILE_OPTIONS "")
