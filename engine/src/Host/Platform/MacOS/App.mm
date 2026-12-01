@@ -74,12 +74,13 @@ u32 buttonBit(Uint8 button) {
 }
 
 // The drawable as MTKView made it before SDL: the renderer's colour format, readable (the capture
-// key, P, copies it out), sRGB-tagged as MTKView's layer was, three drawables, vsync
-CAMetalLayer* setUpLayer(SDL_MetalView view, id<MTLDevice> device, bool vsync) {
+// key, P, copies it out) unless the frame is drawn on the render thread, which asks for a readable drawable
+// when it reads one (drawFrame's `outputRead`), sRGB-tagged as MTKView's layer was, three drawables, vsync
+CAMetalLayer* setUpLayer(SDL_MetalView view, id<MTLDevice> device, bool vsync, bool framebufferOnly) {
     CAMetalLayer* layer = (__bridge CAMetalLayer*)SDL_Metal_GetLayer(view);
     layer.device = device;
     layer.pixelFormat = MTLPixelFormat(Host::Render::Renderer::kColorFormat);
-    layer.framebufferOnly = NO;
+    layer.framebufferOnly = framebufferOnly ? YES : NO;
 
     CGColorSpaceRef srgb = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
     layer.colorspace = srgb;
@@ -447,9 +448,12 @@ void displayPresentationSet(u32 width, u32 height, bool fullscreen, bool vsync) 
     }
 }
 
-bool drawFrame(u32 width, u32 height, const std::function<void(void* commandBuffer, void* pass)>& encode) {
+bool drawFrame(u32 width, u32 height, const std::function<void(void* commandBuffer, void* pass)>& encode,
+               bool outputRead) {
     if (!gLayer || !gQueue) return false;
     @autoreleasepool {
+        // (the property is set only when it changes: the layer makes its drawables again for the new use)
+        if (gLayer.framebufferOnly == outputRead) gLayer.framebufferOnly = outputRead ? NO : YES;
         id<CAMetalDrawable> drawable = [gLayer nextDrawable];
         if (!drawable || u32(drawable.texture.width) != width || u32(drawable.texture.height) != height) return false;
 
@@ -525,7 +529,7 @@ int run(const char* title, u32 width, u32 height, bool fullscreen, bool vsync, v
 
     @autoreleasepool {
         id<MTLDevice> metalDevice = (__bridge id<MTLDevice>)device;
-        CAMetalLayer* layer = setUpLayer(view, metalDevice, vsync);
+        CAMetalLayer* layer = setUpLayer(view, metalDevice, vsync, handler.drawsOnThread());
         gWindow = window;
         gLayer = layer;
         if (Gear::perf::enabled()) {

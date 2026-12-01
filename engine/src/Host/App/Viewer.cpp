@@ -1194,10 +1194,10 @@ private:
         }
 
         Host::Render::FrameStats stats;
-        const bool drawn =
-            Host::Platform::drawFrame(submission.width, submission.height, [&](void* commandBuffer, void* pass) {
-                stats = renderer_.draw(submission, commandBuffer, pass);
-            });
+        const bool drawn = Host::Platform::drawFrame(
+            submission.width, submission.height,
+            [&](void* commandBuffer, void* pass) { stats = renderer_.draw(submission, commandBuffer, pass); },
+            renderer_.outputRead(submission));
         if (drawn) publish(stats);
     }
 
