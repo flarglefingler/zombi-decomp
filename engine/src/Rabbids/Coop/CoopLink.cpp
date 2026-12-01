@@ -34,6 +34,9 @@ constexpr u8 kPacketZombieStates = 2;
 constexpr i64 kAiModifierClass = 0x45;  // the AI modifier's class
 constexpr i32 kMaxAiModifiers = 8;
 constexpr u32 kLookPeriodPoses = 100;  // a look every 100 poses (5 s)
+constexpr u8 kPacketBodies = 7;  // the host's players' poses, to the guests: on the state channel
+constexpr u8 kPacketLookOf = 8;  // a player's survivor look as the host knows it, to the guests: on the events channel
+constexpr u64 kBodyGoneMilliseconds = 5000;  // a guest drops a body its host has said nothing of for this long
 constexpr u8 kPacketLook = 6;  // a guest's survivor look: on the events channel, to the host, now and then
 constexpr u8 kPacketExec = 5;  // a script exec the host ran: on the events channel, to the guests
 constexpr u8 kPacketUse = 4;  // a guest's use of an owner's callback: on the events channel, to the host
@@ -91,9 +94,19 @@ struct RemoteLook {
 std::array<RemoteLook, coop::kMaxPlayers> g_remoteLook{};
 u32 g_lookClock = 0;
 
+// The slot a player's body has on this machine: the host's guests keep their session ids; on a guest the local player
+// is slot 0 and the host (id 0) takes the slot of the id this guest has, which no body of its own needs
+u8 slotOf(u8 playerId) {
+    if (g_session->isHost()) return playerId;
+    return playerId == coop::kHostPlayerId ? g_session->localPlayerId() : playerId;
+}
+
 // Host: the pose of each guest's body, by session player id
 std::array<Pose, coop::kMaxPlayers> g_remotePose{};
 std::array<bool, coop::kMaxPlayers> g_remoteSeen{};
+std::array<u64, coop::kMaxPlayers> g_remoteHeard{};  // a guest: when the host last sent this body
+std::array<f32, coop::kMaxPlayers> g_remoteSpeed{};  // the remote body's horizontal speed (m/s), from its poses
+std::array<u32, coop::kMaxPlayers> g_remotePoseTime{};  // the sent time of the pose it came from
 
 // Guest: the replicas by their entity, the host's clock against ours, the zombies shown at the last send tick
 std::unordered_map<const Entity*, Replica> g_replicas;
@@ -222,7 +235,92 @@ void zombiesCollect(std::vector<ZombieRef>& out) {
     }
 }
 
-// ---- a guest that left: its body goes, its slot is free again ----
+// ---- a look on the wire ----
+
+void lookWrite(Writer& packet, i32 family, i32 outfit, const Shape_Manager::SpawnData& look) {
+    packet.i32v(family);
+    packet.i32v(outfit);
+    for (i32 value : {look.shape, look.head, look.skinSet, look.skinColor, look.upBodyMat, look.upBodyColor,
+                      look.lowBodyMat, look.lowBodyColor, look.accessory})
+        packet.i32v(value);
+    packet.u8v(look.hasHat ? 1 : 0);
+}
+
+bool lookRead(Reader& reader, RemoteLook& out) {
+    out.family = reader.i32v();
+    out.outfit = reader.i32v();
+    Shape_Manager::SpawnData& look = out.look;
+    look.shape = reader.i32v();
+    look.head = reader.i32v();
+    look.skinSet = reader.i32v();
+    look.skinColor = reader.i32v();
+    look.upBodyMat = reader.i32v();
+    look.upBodyColor = reader.i32v();
+    look.lowBodyMat = reader.i32v();
+    look.lowBodyColor = reader.i32v();
+    look.accessory = reader.i32v();
+    look.hasHat = reader.u8v() != 0;
+    out.known = !reader.bad;
+
+    return out.known;
+}
+
+void remoteLookApply(u8 slot) {
+    PlayerManager* players = PlayerManager::instance();
+    Player* remote = players ? players->player(slot) : nullptr;
+    RemoteLook& look = g_remoteLook[slot];
+    if (!remote || !remote->actor || !look.known || look.applied) return;
+
+    remote->actor->remoteBodySetup(look.family, look.outfit, look.look);
+    look.applied = true;
+    Gear::trace(Gear::Channel::Coop, "coop body look applied for slot %u\n", unsigned(slot));
+}
+
+// One look a session: the body wears the first it was told
+void remoteLookKeep(u8 slot, const RemoteLook& parsed) {
+    if (slot >= coop::kMaxPlayers || g_remoteLook[slot].known) return;
+
+    g_remoteLook[slot] = parsed;
+    g_remoteLook[slot].applied = false;
+    remoteLookApply(slot);
+}
+
+// The body of the player in a slot, made when it is first heard of (false when it cannot be)
+bool remoteBodyEnsure(PlayerManager& players, u8 slot) {
+    if (g_remoteSeen[slot]) return true;
+    if (!players.remotePlayerMake(slot)) return false;
+
+    g_remoteSeen[slot] = true;
+    g_remoteLook[slot].applied = false;
+    Gear::trace(Gear::Channel::Coop,
+                g_session->isHost() ? "coop host body made for player %u\n" : "coop guest body made for slot %u\n",
+                unsigned(slot));
+
+    return true;
+}
+
+void remoteSpeedUpdate(u8 slot, const Pose& pose, u32 sentMilliseconds) {
+    // Its speed from the last two poses (smoothed a little: poses come every 50 ms)
+    if (g_remotePoseTime[slot] != 0 && sentMilliseconds > g_remotePoseTime[slot]) {
+        const f32 dx = pose.position[0] - g_remotePose[slot].position[0];
+        const f32 dy = pose.position[1] - g_remotePose[slot].position[1];
+        const f32 measured = std::sqrt(dx * dx + dy * dy) * 1000.0f / f32(sentMilliseconds - g_remotePoseTime[slot]);
+        g_remoteSpeed[slot] += (measured - g_remoteSpeed[slot]) * 0.5f;
+    }
+
+    g_remotePoseTime[slot] = sentMilliseconds;
+    g_remotePose[slot] = pose;
+}
+
+void remoteBodyRemove(PlayerManager& players, u8 slot) {
+    players.remotePlayerRemove(slot);
+    g_remoteLook[slot] = RemoteLook{};
+    g_remoteSpeed[slot] = 0;
+    g_remotePoseTime[slot] = 0;
+    g_remoteSeen[slot] = false;
+}
+
+// ---- the host's bodies of the guests (a guest that left: its body goes, its slot is free again) ----
 
 void playersGoneRemove() {
     PlayerManager* players = PlayerManager::instance();
@@ -237,16 +335,41 @@ void playersGoneRemove() {
             present = g_session->peer(i, peer) && peer.playerId == id;
         if (present) continue;
 
-        players->remotePlayerRemove(id);
-        g_remoteLook[id] = RemoteLook{};
-        g_remoteSeen[id] = false;
+        remoteBodyRemove(*players, id);
         Gear::trace(Gear::Channel::Coop, "coop host body removed for player %u\n", unsigned(id));
     }
 }
 
-// ---- the guest's own pose to the host ----
+void playerPoseReceive(u8 from, Reader& reader) {
+    const u32 sequence = reader.u32v();
+    const u32 sentMilliseconds = reader.u32v();
+    const Pose pose = reader.pose();
+    if (reader.bad || from == coop::kHostPlayerId || from >= coop::kMaxPlayers) return;
 
-void playerLookSend(PlayableActor& actor);
+    PlayerManager* players = PlayerManager::instance();
+    if (!players || !players->actor()) return;  // not in play yet: the next pose finds it
+    if (!remoteBodyEnsure(*players, from)) return;
+
+    // The body as it stands now: where the last pose put it (it is placed after each frame's physics)
+    const Player* remote = players->player(from);
+    const Gear::Vec3 body = remote && remote->actor ? remote->actor->object->posGet() : Gear::Vec3{};
+
+    remoteSpeedUpdate(from, pose, sentMilliseconds);
+    remoteLookApply(from);  // (the look may have come before the body)
+    Gear::trace(
+        Gear::Channel::Coop, "coop host pose from=%u seq=%u sent=%u at=%u x=%.3f y=%.3f z=%.3f body=%.3f,%.3f,%.3f\n",
+        unsigned(from), sequence, sentMilliseconds, unsigned(g_session->timeMilliseconds()), double(pose.position[0]),
+        double(pose.position[1]), double(pose.position[2]), double(body.x), double(body.y), double(body.z));
+}
+
+void playerLookReceive(u8 from, Reader& reader) {
+    RemoteLook parsed;
+    if (!lookRead(reader, parsed) || from == coop::kHostPlayerId || from >= coop::kMaxPlayers) return;
+
+    remoteLookKeep(from, parsed);
+}
+
+// ---- the guest's own pose and look to the host ----
 
 void playerPoseSend() {
     PlayerManager* players = PlayerManager::instance();
@@ -261,84 +384,102 @@ void playerPoseSend() {
     g_session->send(coop::kHostPlayerId, coop::Channel::State, packet.bytes.data(), packet.bytes.size(), false);
 
     // Its look, at once and then every few seconds (a host that makes its body later still hears it)
-    if (g_lookClock++ % kLookPeriodPoses == 0) playerLookSend(*actor);
+    if (g_lookClock++ % kLookPeriodPoses == 0) {
+        Writer look;
+        look.u8v(kPacketLook);
+        lookWrite(look, actor->survivorFamily(), actor->survivorOutfit(), actor->survivorLook());
+        g_session->send(coop::kHostPlayerId, coop::Channel::Events, look.bytes.data(), look.bytes.size(), true);
+    }
 }
 
-void remoteLookApply(u8 from) {
+// ---- the host's players to the guests ----
+
+// The host's bodies as they stand, its own player's first: one packet a period, each guest filtering its own out
+void bodiesSend() {
     PlayerManager* players = PlayerManager::instance();
-    Player* remote = players ? players->player(from) : nullptr;
-    RemoteLook& look = g_remoteLook[from];
-    if (!remote || !remote->actor || !look.known || look.applied) return;
+    PlayableActor* actor = players ? players->actor() : nullptr;
 
-    remote->actor->remoteBodySetup(look.family, look.outfit, look.look);
-    look.applied = true;
-    Gear::trace(Gear::Channel::Coop, "coop host body look applied for player %u\n", unsigned(from));
-}
-
-void playerLookSend(PlayableActor& actor) {
-    const Shape_Manager::SpawnData& look = actor.survivorLook();
     Writer packet;
-    packet.u8v(kPacketLook);
-    packet.i32v(actor.survivorFamily());
-    packet.i32v(actor.survivorOutfit());
-    for (i32 value : {look.shape, look.head, look.skinSet, look.skinColor, look.upBodyMat, look.upBodyColor,
-                      look.lowBodyMat, look.lowBodyColor, look.accessory})
-        packet.i32v(value);
-    packet.u8v(look.hasHat ? 1 : 0);
-    g_session->send(coop::kHostPlayerId, coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
-}
-
-void playerLookReceive(u8 from, Reader& reader) {
-    RemoteLook parsed;
-    parsed.family = reader.i32v();
-    parsed.outfit = reader.i32v();
-    Shape_Manager::SpawnData& look = parsed.look;
-    look.shape = reader.i32v();
-    look.head = reader.i32v();
-    look.skinSet = reader.i32v();
-    look.skinColor = reader.i32v();
-    look.upBodyMat = reader.i32v();
-    look.upBodyColor = reader.i32v();
-    look.lowBodyMat = reader.i32v();
-    look.lowBodyColor = reader.i32v();
-    look.accessory = reader.i32v();
-    look.hasHat = reader.u8v() != 0;
-    if (reader.bad || from == coop::kHostPlayerId || from >= coop::kMaxPlayers) return;
-
-    RemoteLook& stored = g_remoteLook[from];
-    if (stored.known) return;  // one look a session: the body wears the first it was told
-
-    parsed.known = true;
-    stored = parsed;
-    remoteLookApply(from);
-}
-
-void playerPoseReceive(u8 from, Reader& reader) {
-    const u32 sequence = reader.u32v();
-    const u32 sentMilliseconds = reader.u32v();
-    const Pose pose = reader.pose();
-    if (reader.bad || from == coop::kHostPlayerId || from >= coop::kMaxPlayers) return;
-
-    PlayerManager* players = PlayerManager::instance();
-    if (!players || !players->actor()) return;  // not in play yet: the next pose finds it
-
-    if (!g_remoteSeen[from]) {
-        if (!players->remotePlayerMake(from)) return;
-        g_remoteSeen[from] = true;
-        g_remoteLook[from].applied = false;
-        Gear::trace(Gear::Channel::Coop, "coop host body made for player %u\n", unsigned(from));
+    packet.u8v(kPacketBodies);
+    packet.u32v(u32(g_session->timeMilliseconds()));
+    const size_t countAt = packet.bytes.size();
+    packet.u8v(0);
+    u8 count = 0;
+    if (actor && actor->object && players->spawned()) {
+        packet.u8v(coop::kHostPlayerId);
+        packet.pose(poseOf(actor->object));
+        count++;
     }
 
-    // The body as it stands now: where the last pose put it (it is placed after each frame's physics)
-    const Player* remote = players->player(from);
-    const Gear::Vec3 body = remote && remote->actor ? remote->actor->object->posGet() : Gear::Vec3{};
+    for (u8 id = 1; id < coop::kMaxPlayers; id++) {
+        if (!g_remoteSeen[id]) continue;
 
-    g_remotePose[from] = pose;
-    remoteLookApply(from);  // (the look may have come before the body)
-    Gear::trace(
-        Gear::Channel::Coop, "coop host pose from=%u seq=%u sent=%u at=%u x=%.3f y=%.3f z=%.3f body=%.3f,%.3f,%.3f\n",
-        unsigned(from), sequence, sentMilliseconds, unsigned(g_session->timeMilliseconds()), double(pose.position[0]),
-        double(pose.position[1]), double(pose.position[2]), double(body.x), double(body.y), double(body.z));
+        packet.u8v(id);
+        packet.pose(g_remotePose[id]);
+        count++;
+    }
+
+    if (count == 0) return;
+
+    packet.bytes[countAt] = count;
+    g_session->sendToAll(coop::Channel::State, packet.bytes.data(), packet.bytes.size(), false);
+
+    // The looks, now and then: the host's own and each guest's it has heard
+    if (g_lookClock++ % kLookPeriodPoses != 0) return;
+
+    auto lookSend = [&](u8 id, i32 family, i32 outfit, const Shape_Manager::SpawnData& look) {
+        Writer message;
+        message.u8v(kPacketLookOf);
+        message.u8v(id);
+        lookWrite(message, family, outfit, look);
+        g_session->sendToAll(coop::Channel::Events, message.bytes.data(), message.bytes.size(), true);
+    };
+    if (actor) lookSend(coop::kHostPlayerId, actor->survivorFamily(), actor->survivorOutfit(), actor->survivorLook());
+    for (u8 id = 1; id < coop::kMaxPlayers; id++)
+        if (g_remoteLook[id].known)
+            lookSend(id, g_remoteLook[id].family, g_remoteLook[id].outfit, g_remoteLook[id].look);
+}
+
+void bodiesReceive(Reader& reader) {
+    const u32 sentMilliseconds = reader.u32v();
+    const u8 count = reader.u8v();
+    PlayerManager* players = PlayerManager::instance();
+    const u8 own = g_session->localPlayerId();
+    for (u8 i = 0; i < count && !reader.bad; i++) {
+        const u8 id = reader.u8v();
+        const Pose pose = reader.pose();
+        if (reader.bad || id == own || id >= coop::kMaxPlayers) continue;
+        if (!players || !players->actor() || !players->spawned()) continue;  // not in play yet
+
+        const u8 slot = slotOf(id);
+        if (slot == PlayerManager::kLocalSlot || !remoteBodyEnsure(*players, slot)) continue;
+
+        remoteSpeedUpdate(slot, pose, sentMilliseconds);
+        g_remoteHeard[slot] = g_session->timeMilliseconds();
+        remoteLookApply(slot);
+    }
+}
+
+void lookOfReceive(Reader& reader) {
+    const u8 id = reader.u8v();
+    RemoteLook parsed;
+    if (!lookRead(reader, parsed) || id == g_session->localPlayerId() || id >= coop::kMaxPlayers) return;
+
+    remoteLookKeep(slotOf(id), parsed);
+}
+
+// A guest drops a body the host has stopped sending
+void bodiesStaleRemove() {
+    PlayerManager* players = PlayerManager::instance();
+    if (!players) return;
+
+    for (u8 slot = 1; slot < coop::kMaxPlayers; slot++) {
+        if (!g_remoteSeen[slot] || g_session->timeMilliseconds() < g_remoteHeard[slot] + kBodyGoneMilliseconds)
+            continue;
+
+        remoteBodyRemove(*players, slot);
+        Gear::trace(Gear::Channel::Coop, "coop guest body removed for slot %u\n", unsigned(slot));
+    }
 }
 
 // ---- the host's execs on the guests ----
@@ -600,9 +741,14 @@ void CoopLink::update(f32 dt) {
         if (kind == kPacketUse && g_session->isHost()) useReceive(message.from, reader);
         if (kind == kPacketExec && !g_session->isHost()) execReceive(reader);
         if (kind == kPacketLook && g_session->isHost()) playerLookReceive(message.from, reader);
+        if (kind == kPacketBodies && !g_session->isHost()) bodiesReceive(reader);
+        if (kind == kPacketLookOf && !g_session->isHost()) lookOfReceive(reader);
     }
 
-    if (g_session->isHost()) playersGoneRemove();
+    if (g_session->isHost())
+        playersGoneRemove();
+    else
+        bodiesStaleRemove();
 
     g_sendClock += dt;
     if (g_sendClock < kSendPeriodSeconds) return;
@@ -610,6 +756,7 @@ void CoopLink::update(f32 dt) {
 
     if (g_session->isHost()) {
         zombieStatesSend();
+        bodiesSend();
     } else {
         playerPoseSend();
 
@@ -687,16 +834,17 @@ bool CoopLink::interactiveForward(InteractiveCallback& callback, Player*) {
 bool CoopLink::replicaPlace(Entity& entity) {
     if (!active()) return false;
 
-    // The host's body of a guest
-    if (g_session->isHost()) {
-        auto* actor = dynamic_cast<PlayableActor*>(&entity);
-        const Player* player = actor ? actor->player() : nullptr;
+    // Another player's body on this machine (the host's guests; on a guest the host and the other guests)
+    if (auto* actor = dynamic_cast<PlayableActor*>(&entity)) {
+        const Player* player = actor->player();
         if (!player || !player->remote || player->index < 0 || player->index >= coop::kMaxPlayers) return false;
-        if (!g_remoteSeen[size_t(player->index)]) return false;
 
-        poseApply(entity.object, g_remotePose[size_t(player->index)]);
-        if (Puppet* body = entity.puppet())
-            poseApply(body->object, g_remotePose[size_t(player->index)]);  // its third-person body
+        const size_t slot = size_t(player->index);
+        if (!g_remoteSeen[slot]) return false;
+
+        poseApply(entity.object, g_remotePose[slot]);
+        if (Puppet* body = entity.puppet()) poseApply(body->object, g_remotePose[slot]);  // its third-person body
+        actor->remoteBodyAnimate(g_remoteSpeed[slot]);
 
         return true;
     }

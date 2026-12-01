@@ -9,6 +9,7 @@
 namespace Rabbids {
 
 namespace {
+constexpr i32 kActionStand = 143;  // a standing movement of the third-person kit (141 and 142 show a weapon's prop)
 constexpr i32 kKindThirdPerson = 2;  // the puppet kinds (PlayableActorPuppets.cpp): 1 first person, 2 third
 constexpr u32 kFourViewsMask = 0xF;  // the views' bits that matter
 }  // namespace
@@ -38,6 +39,17 @@ void PlayableActor::remoteBodySetup(i32 family, i32 outfit, const Shape_Manager:
     puppetChanged(nullptr);
     viewportSet(kFourViewsMask, kFourViewsMask);
     puppetPlace(false, false, true);
+}
+
+void PlayableActor::remoteBodyAnimate(f32 speed) {
+    // One standing action for now (the kit's weapon-less movement trees are weighed by the FPS puppet's inputs only,
+    // and which action is a plain walk is not traced yet: docs/after-finishing/coop.md 12.8, what is missing)
+    (void)speed;
+    HumanPuppet* body = puppet();
+    if (!body) return;
+
+    if (body->actions().action() == kActionStand && !body->actions().notPlaying(kActionStand)) return;
+    body->playAction(kActionStand, true, false, 0);
 }
 
 }  // namespace Rabbids
