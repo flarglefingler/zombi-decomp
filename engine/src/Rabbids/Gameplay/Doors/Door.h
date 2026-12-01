@@ -97,6 +97,7 @@ public:
         return *m_OpenCloseCallback;
     }  // ours (co-op): a guest's use of it, run by the host
     const std::vector<DoorBlocker>& locks() const { return m_Locks; }
+    std::vector<DoorBlocker>& locksEdit() { return m_Locks; }  // ours (co-op): a lock as the host has it, applied
     i32 lockedMask() const;  // the locks active and on (0x10155610)
     void saveRecord();       // 0x101BFB20 -> 0x10156B20
     i32 fieldBind(u32 layer) const { return fieldBind_[layer & 1]; }  // D+0x620 / +0x624
@@ -127,6 +128,10 @@ public:
     // 0x10155D00 (the minimap's doors, 0x101E91D0): its place's minimap floor (kept, +0x6AC / +0x6B0,
     // until the players list's floors change) has its plan visible (mb_Visible)
     bool minimapFloorShown();
+
+    // Ours (co-op, docs/after-finishing/coop.md 12.10): the door as the host has it: opened-ish (opening or opened) or closed-ish
+    // (closing, closed), opened or closed here the way a script's replay does (`direction` the host's -1 or +1)
+    void coopApply(i32 hostState, f32 hostDirection);
 
     // Exec_OpenDoor's body (0x10153B50): the open (0x10156000) by the player of that slot (none when
     // the slot isn't active), forced or not, with its sound, in that direction

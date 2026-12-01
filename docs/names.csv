@@ -2033,12 +2033,20 @@ method,Rabbids::CoopLink,,levelChangeGate,engine/src/Rabbids/Coop/CoopLink.h,,,i
 method,Rabbids::CoopLink,,playersReset,engine/src/Rabbids/Coop/CoopLink.h,,,invented,,"added: co-op, bodies, damage and area changes (docs/after-finishing/coop.md 12.8, 2026-12-01)",applied
 method,Rabbids::CoopLink,,bodyGone,engine/src/Rabbids/Coop/CoopLink.h,,,invented,,"added: co-op, bodies, damage and area changes (docs/after-finishing/coop.md 12.8, 2026-12-01)",applied
 method,Rabbids::CoopLink,,frame,engine/src/Rabbids/Coop/CoopLink.h,,,invented,,"added: co-op, the link every frame and the guest's zombies (docs/after-finishing/coop.md 12.8, 2026-12-01)",applied
+method,Rabbids::CoopLink,,doorUpdate,engine/src/Rabbids/Coop/CoopLink.h,,,invented,,"added: co-op, doors, shelves and their prompts (docs/after-finishing/coop.md 12.10, 2026-12-01)",applied
+method,Rabbids::CoopLink,,lockChanged,engine/src/Rabbids/Coop/CoopLink.h,,,invented,,"added: co-op, doors, shelves and their prompts (docs/after-finishing/coop.md 12.10, 2026-12-01)",applied
+method,Rabbids::CoopLink,,applying,engine/src/Rabbids/Coop/CoopLink.h,,,invented,,"added: co-op, doors, shelves and their prompts (docs/after-finishing/coop.md 12.10, 2026-12-01)",applied
+method,Rabbids::CoopLink,,applyingSet,engine/src/Rabbids/Coop/CoopLink.h,,,invented,,"added: co-op, doors, shelves and their prompts (docs/after-finishing/coop.md 12.10, 2026-12-01)",applied
 method,Rabbids::Door,,barricadeRuleApply,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 method,Rabbids::Door,,gatesFind,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 method,Rabbids::Door,,interactionValuesForce,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 method,Rabbids::Door,,machineStart,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 method,Rabbids::Door,,navigationLinkPlace,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 method,Rabbids::Door,,savedStateRestore,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
+method,Rabbids::Door,,coopApply,engine/src/Rabbids/Gameplay/Doors/Door.h,,,invented,,"added: co-op, doors, shelves and their prompts (docs/after-finishing/coop.md 12.10, 2026-12-01)",applied
+method,Rabbids::Door,,locksEdit,engine/src/Rabbids/Gameplay/Doors/Door.h,,,invented,,"added: co-op, doors, shelves and their prompts (docs/after-finishing/coop.md 12.10, 2026-12-01)",applied
+method,Rabbids::DoorBlocker,,coopSet,engine/src/Rabbids/Gameplay/Doors/DoorBlocker.h,,,invented,,"added: co-op, doors, shelves and their prompts (docs/after-finishing/coop.md 12.10, 2026-12-01)",applied
+method,Rabbids::DoorBlocker,,usedOnceValue,engine/src/Rabbids/Gameplay/Doors/DoorBlocker.h,,,invented,,"added: co-op, doors, shelves and their prompts (docs/after-finishing/coop.md 12.10, 2026-12-01)",applied
 method,Rabbids::HumanPuppetFPS,,ikArmsOffsets,engine/src/Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.cpp,,,invented,,"added: wave 4 readability rewrite (4.3a): a literal, a step or a type gets a name",applied
 method,Rabbids::HumanPuppetFPS,,ikDeepWaterShoulders,engine/src/Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.cpp,,,invented,,"added: wave 4 readability rewrite (4.3a): a literal, a step or a type gets a name",applied
 method,Rabbids::HumanPuppetFPS,,ikHips,engine/src/Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.cpp,,,invented,,"added: wave 4 readability rewrite (4.3a): a literal, a step or a type gets a name",applied

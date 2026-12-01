@@ -747,6 +747,7 @@ void Door::update3(f32) {
     callbackEnable();
     for (DoorBlocker& lock : m_Locks) lock.lateUpdate();
     flags_ |= kFlagLate;
+    CoopLink::doorUpdate(*this);  // ours: a session's door states (the host names them, the guests follow)
 }
 
 DoorBlocker* Door::commode() {
@@ -891,6 +892,24 @@ void Door::open(Player* opener, bool force, bool sound, i32 direction) {
     // opener's puppet (vt+0x94(0), then 0x102713F0(1): [I] not mirrored)
     streamingRequest(opener);
     machine_.dispatch(kOpen);
+}
+
+void Door::coopApply(i32 hostState, f32 hostDirection) {
+    const bool hostOpen = hostState == kOpening || hostState == kOpened;
+    const bool hostClosed = hostState == kClosing || hostState == kClosed;
+    const bool openHere = state_ == kOpening || state_ == kOpened;
+    const bool closedHere = state_ == kClosing || state_ == kClosed;
+
+    if (hostOpen && closedHere) {
+        // opened as a script's replay opens it, in the host's direction (open's direction 1 is backward, 2 forward)
+        const bool before = CoopLink::replaying();
+        CoopLink::replayingSet(true);
+        open(nullptr, true, false, hostDirection < 0.0f ? 1 : 2);
+        CoopLink::replayingSet(before);
+    } else if (hostClosed && openHere) {
+        fastClose_ = false;
+        machine_.post(kClose);
+    }
 }
 
 void Door::scriptOpen(i32 playerId, bool force, i32 direction) {

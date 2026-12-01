@@ -2,6 +2,7 @@
 
 #include "Abi/AiModel.h"
 #include "Abi/Coop.h"
+#include "Abi/Handles.h"
 #include "Gear/Types.h"
 
 // CoopLink: the gamecode's side of a co-op session (docs/after-finishing/coop.md 2, 4 and 5; step C3, the spike).
@@ -23,6 +24,8 @@ namespace Rabbids {
 
 class Actor;
 class BunnyActor;
+class Door;
+class DoorBlocker;
 class Entity;
 class InteractiveCallback;
 struct DamageInfo;
@@ -71,6 +74,18 @@ public:
     // on a guest, false for everything but the host's (its door, its rebirth: the host's last area, when it has one,
     // in place of the rebirth's own).
     static bool levelChangeGate(u32& state, i32& mapId, i32& mode);
+
+    // Door::update3, every machine's doors: the host names a door's state and its locks' when they change (reliable, and all of
+    // them again now and then), a guest opens or closes its copy the way the host's went and sets its locks, so its prompt
+    // ("Open" or "Close") and its shelf's blocking read the same state; each machine traces the door's state and prompt
+    // when they change (for the checks)
+    static void doorUpdate(Door& door);
+
+    // DoorBlocker::onSet: on a guest, a lock changed by its own player's use (a card, a lockpick, a shelf pulled): told to the host,
+    // which sets its own and names the result. `applying` is true while a state the other machine named is being set
+    static void lockChanged(OBJ* doorObject, const DoorBlocker& lock, bool on);
+    static bool applying();
+    static void applyingSet(bool on);
 
     // InteractiveCallback::use: the local player used `callback`. On a guest, a callback that has a coop tag (the owner
     // is one the host runs) is not used here: its owner's key and tag go to the host (reliable), which uses its own as the

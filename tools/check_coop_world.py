@@ -295,6 +295,57 @@ def death_shown(temp):
     print("ok    the host's death is shown on the guest too")
 
 
+def door_states(temp):
+    """The host opens a door, the guest closes it (its use goes to the host) and opens it again: each machine's copy of the door goes
+    through the same states and shows the same prompt (Open, Close) at each step, which the guest's own copy never did when only the
+    host's door moved. (The host opening it again from where it stood is not scripted: the headless player's first use stays the current
+    interaction, in single player too.)"""
+    base = ["--wog", "M06_PalacetoPalaceSAS1", "--every", "20", "--doors"]
+    host_text, guest_text = session(temp, "host", "guest",
+                                    [*base, "--start", "-301.137,51.2,6.0,90", "--input", "60 .;2 E;760 ."],
+                                    [*base, "--start", "-301.137,54.9,6.0,-90", "--input", "260 .;2 E;300 .;2 E;300 ."], 860)
+
+    def sequence(text, who):
+        rows = re.findall(rf"coop {who} door key=AFD0DB31 state=(\d+) prompt=(\w*)", text)
+        out = []
+        for state, prompt in rows:
+            if state in ("10", "11", "12", "6") and (not out or out[-1] != (state, prompt)):
+                out.append((state, prompt))
+        return out
+
+    host, guest = sequence(host_text, "host"), sequence(guest_text, "guest")
+    want = [("10", "CLOSE"), ("12", "CLOSE"), ("11", "OPEN"), ("6", "OPEN"), ("10", "CLOSE"), ("12", "CLOSE")]
+    assert re.search(r"coop guest use sent key=AFD0DB31 tag=0", guest_text), "the guest's close was not sent"
+    # (the guest's copy may be a state ahead or behind a frame; what each shows between its steps is the host's)
+    assert host[-len(want):] == want, f"the host's door went {host}"
+    assert guest[-len(want):] == want, f"the guest's door went {guest}, the host's {host}"
+    print("ok    a door the host opens, the guest closes and opens again goes through the same states with the same prompt on both")
+
+
+def shelf_states(temp):
+    """A shelf pulled by one player blocks the door on both machines: the host pulls it and the guest's copy of the lock follows; the guest
+    pulls it (the lock's change goes to the host), the host's door refuses to open while it blocks and opens once the guest pulls it back."""
+    base = ["--wog", "M01M02_SafeHouseRoomSASS", "--every", "20", "--commodes", "--interact"]
+    host_text, guest_text = session(temp, "host", "guest",
+                                    [*base, "--start", "-62.25,9.2,57.924,-90", "--input", "30 .;2 Q;250 .;2 Q;260 ."],
+                                    [*base, "--start", "-65.0,9.6,57.924,-90", "--input", "560 ."], 560)
+    ons = [m for m in re.findall(r"commode (?:state|moves) PFB_GPE_Shelves\(\$DAD\)\.obj of \S+ at \S+ sight \S+ on (\d)", guest_text)]
+    assert "1" in ons and ons[-1] == "0", f"the host's pull of the shelf did not reach the guest's lock: {sorted(set(ons))}, last {ons[-1:]}"
+    print("ok    a shelf the host pulls blocks the door on the guest too, and pulled back frees it")
+
+    host_text, guest_text = session(temp, "host", "guest",
+                                    [*base, "--start", "-63.0,5.0,57.924,90", "--input", "320 .;2 E;240 .;2 E;300 ."],
+                                    [*base, "--start", "-62.25,9.2,57.924,-90", "--input", "30 .;2 Q;250 .;2 Q;260 ."], 860)
+    requests = re.findall(r"coop host lock request from=1 key=DAD02845 lock=2 on=(\d)", host_text)
+    assert requests[:2] == ["1", "0"], f"the guest's pulls did not reach the host: {requests}"
+    first_open = host_text.find("coop host door key=DAD02845 state=10")
+    unblocked = [m.start() for m in re.finditer(r"coop host lock request from=1 key=DAD02845 lock=2 on=0", host_text)]
+    assert first_open > 0, "the host's door never opened"
+    assert unblocked and first_open > unblocked[0], "the host's door opened while the guest's shelf blocked it"
+    assert "coop guest door key=DAD02845 heard state=10" in guest_text, "the guest was not told the door opened"
+    print("ok    a shelf the guest pulls blocks the host's door until the guest pulls it back; then the host opens it, and the guest hears it")
+
+
 def main():
     assert DATA.is_dir(), f"shipped Data missing: {DATA}"
     with tempfile.TemporaryDirectory(prefix="zd-coop-world-") as temp:
@@ -339,6 +390,10 @@ def main():
         pause_and_focus(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-hostdeath-") as temp:
         host_death(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-doors-") as temp:
+        door_states(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-shelves-") as temp:
+        shelf_states(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-bodies-") as temp:
         bodies_live(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-death-") as temp:

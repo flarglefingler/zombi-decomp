@@ -37,6 +37,9 @@ constexpr u8 kPacketZombieStates = 2;
 constexpr i64 kAiModifierClass = 0x45;  // the AI modifier's class
 constexpr i32 kMaxAiModifiers = 8;
 constexpr u32 kLookPeriodPoses = 100;  // a look every 100 poses (5 s)
+constexpr u8 kPacketDoor = 13;         // a door's state and its locks', from the host: on the events channel
+constexpr u8 kPacketLockRequest = 14;  // a guest's change of a door's lock, to the host: on the events channel
+constexpr f32 kDoorResendSeconds = 8.0f;
 constexpr u8 kPacketZombieLook = 12;  // the look of a spawner's zombie, from the host: on the events channel
 constexpr u8 kPacketArea = 11;  // the host's level change, to the guests: on the events channel
 constexpr i32 kLoadModeRebirth = 2;  // the game flow's load mode of a rebirth
@@ -161,6 +164,18 @@ std::unordered_map<u32, ZombieLook>
     g_zombieLooks;  // a guest: the look of the host's zombie of the spawner with this key
 std::unordered_map<u32, const BunnyActor*>
     g_zombieLookSent;  // the host: the zombie whose look each spawner's was last sent for
+struct DoorSent {
+    i32 state = -1;
+    f32 direction = 0;
+    std::vector<u8> locks;  // per lock: on, enable, usedOnce
+    std::string prompt;
+    bool touched = false;  // it changed after it was first seen: a door worth naming again now and then
+};
+std::unordered_map<const Door*, DoorSent>
+    g_doors;  // each machine: what its doors last were (the host's sends, the traces)
+f32 g_doorClock = 0;
+bool g_doorResendAll = false;  // this frame the host names every door that ever changed again
+bool g_applying = false;
 bool g_batchSeen = false;  // a guest: the host's states of this level have come
 double g_clockOffset = 0.0;  // local ms minus host ms, the smallest of the last few seconds' batches
 bool g_clockOffsetKnown = false;
@@ -853,6 +868,73 @@ void zombieLookReceive(Reader& reader) {
     g_zombieLooks[key] = look;
 }
 
+// ---- the doors: the host's states, followed by the guests ----
+
+std::vector<u8> doorLocksOf(const Door& door) {
+    std::vector<u8> out;
+    for (const DoorBlocker& lock : door.locks()) {
+        out.push_back(lock.on() ? 1 : 0);
+        out.push_back(u8(lock.enable()));
+        out.push_back(lock.usedOnceValue() ? 1 : 0);
+    }
+
+    return out;
+}
+
+void doorSend(const Door& door, const DoorSent& sent) {
+    Writer packet;
+    packet.u8v(kPacketDoor);
+    packet.u32v(door.object->saveKeyGet());
+    packet.u8v(u8(sent.state));
+    packet.raw(&sent.direction, sizeof sent.direction);
+    packet.u8v(u8(sent.locks.size() / 3));
+    packet.raw(sent.locks.data(), sent.locks.size());
+    g_session->sendToAll(coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+}
+
+void doorReceive(Reader& reader) {
+    const u32 key = reader.u32v();
+    const i32 state = reader.u8v();
+    f32 direction = 0;
+    reader.read(&direction, sizeof direction);
+    const u8 lockCount = reader.u8v();
+    std::vector<u8> locks(size_t(lockCount) * 3);
+    if (lockCount) reader.read(locks.data(), locks.size());
+    if (reader.bad) return;
+
+    Door* door = modelOfKey<Door>(key);
+    if (!door) return;
+
+    // Its locks first (a shelf that stands aside, a card that opened it), then the door's way
+    std::vector<DoorBlocker>& mine = door->locksEdit();
+    for (size_t i = 0; i < mine.size() && i < lockCount; i++) {
+        const bool on = locks[i * 3] != 0;
+        const i32 enable = locks[i * 3 + 1];
+        const bool usedOnce = locks[i * 3 + 2] != 0;
+        if (mine[i].on() != on || mine[i].enable() != enable || mine[i].usedOnceValue() != usedOnce)
+            mine[i].coopSet(on, enable, usedOnce);
+    }
+
+    door->coopApply(state, direction);
+    Gear::trace(Gear::Channel::Coop, "coop guest door key=%08X heard state=%d locks=%u\n", key, state,
+                unsigned(lockCount));
+}
+
+void lockRequestReceive(u8 from, Reader& reader) {
+    const u32 key = reader.u32v();
+    const u8 index = reader.u8v();
+    const bool on = reader.u8v() != 0;
+    if (reader.bad || from == coop::kHostPlayerId || from >= coop::kMaxPlayers) return;
+
+    Door* door = modelOfKey<Door>(key);
+    if (!door || index >= door->locks().size()) return;
+
+    DoorBlocker& lock = door->locksEdit()[index];
+    lock.coopSet(on, lock.enable(), true);
+    Gear::trace(Gear::Channel::Coop, "coop host lock request from=%u key=%08X lock=%u on=%d\n", unsigned(from), key,
+                unsigned(index), on ? 1 : 0);
+}
+
 // For the checks and for a bug report: how many zombies this machine has, how many of them are a spawner's (the ones that are
 // replicated) and, on a guest, how many follow the host, about every two seconds
 void zombieCensusTrace() {
@@ -1067,6 +1149,7 @@ void CoopLink::playersReset() {
     }
 
     g_replicas.clear();
+    g_doors.clear();
     g_zombieHeard.clear();
     g_zombieMadeAt.clear();
     g_zombieLooks.clear();
@@ -1107,6 +1190,8 @@ void CoopLink::update(f32 dt) {
         if (kind == kPacketBite && !g_session->isHost()) biteReceive(reader);
         if (kind == kPacketArea && !g_session->isHost()) areaReceive(reader);
         if (kind == kPacketZombieLook && !g_session->isHost()) zombieLookReceive(reader);
+        if (kind == kPacketDoor && !g_session->isHost()) doorReceive(reader);
+        if (kind == kPacketLockRequest && g_session->isHost()) lockRequestReceive(message.from, reader);
         if (kind == kPacketLookOf && !g_session->isHost()) lookOfReceive(reader);
     }
 
@@ -1114,6 +1199,12 @@ void CoopLink::update(f32 dt) {
         playersGoneRemove();
 
         // The last level change again now and then: a guest that joined after it, or loaded slowly, follows it too
+        g_doorClock += dt;
+        g_doorResendAll = false;
+        if (g_doorClock >= kDoorResendSeconds) {
+            g_doorClock = 0;
+            g_doorResendAll = true;
+        }
         g_areaClock += dt;
         if (g_areaClock >= kAreaAnnouncePeriodSeconds) {
             g_areaClock = 0;
@@ -1251,6 +1342,61 @@ bool CoopLink::levelChangeGate(u32& state, i32& mapId, i32& mode) {
 
     return false;
 }
+
+void CoopLink::doorUpdate(Door& door) {
+    if (!active() || !door.object) return;
+
+    DoorSent now;
+    now.state = door.state();
+    now.direction = door.direction();
+    now.locks = doorLocksOf(door);
+    now.prompt = door.callback().text().text();
+
+    DoorSent& before = g_doors[&door];
+    const bool changed = before.state != now.state || before.locks != now.locks || before.direction != now.direction;
+    const bool promptChanged = before.prompt != now.prompt || before.state != now.state;
+    if (promptChanged)
+        Gear::trace(Gear::Channel::Coop,
+                    "coop %s door key=%08X state=%d prompt=%s point=%.2f,%.2f,%.2f range=%.1f angle=%.0f\n",
+                    host() ? "host" : "guest", door.object->saveKeyGet(), now.state, now.prompt.c_str(),
+                    double(door.callback().point().x), double(door.callback().point().y),
+                    double(door.callback().point().z), double(door.callback().range()),
+                    double(door.callback().allowedAngle()));
+
+    // The host names a change at once, and every door that ever changed now and then (a guest that came late, or lost one)
+    if (changed && before.state >= 0) before.touched = true;
+    now.touched = before.touched;
+    if (host() && (changed || (g_doorResendAll && before.touched))) doorSend(door, now);
+
+    before = now;
+}
+
+void CoopLink::lockChanged(OBJ* doorObject, const DoorBlocker& lock, bool on) {
+    if (!guest() || !doorObject) return;
+
+    Door* door = instanceOf<Door>(doorObject);
+    if (!door) return;
+
+    const std::vector<DoorBlocker>& locks = door->locks();
+    for (size_t i = 0; i < locks.size(); i++) {
+        if (&locks[i] != &lock) continue;
+
+        Writer packet;
+        packet.u8v(kPacketLockRequest);
+        packet.u32v(doorObject->saveKeyGet());
+        packet.u8v(u8(i));
+        packet.u8v(on ? 1 : 0);
+        g_session->send(coop::kHostPlayerId, coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+        Gear::trace(Gear::Channel::Coop, "coop guest lock changed key=%08X lock=%zu on=%d\n", doorObject->saveKeyGet(),
+                    i, on ? 1 : 0);
+
+        return;
+    }
+}
+
+bool CoopLink::applying() { return g_applying; }
+
+void CoopLink::applyingSet(bool on) { g_applying = on; }
 
 void CoopLink::execSend(u64 id) {
     if (!host()) return;

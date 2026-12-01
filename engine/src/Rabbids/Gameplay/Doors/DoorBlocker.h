@@ -148,6 +148,11 @@ public:
     // DLL's own test is not traced).
     void onSet(bool on);
 
+    // Ours (co-op, docs/after-finishing/coop.md 12.10): a lock's state as the other machine has it (its use's effect without the
+    // use): m_IsEnable, m_IsOn (through onSet, so the text and the shelf follow) and whether it was ever used
+    void coopSet(bool on, i32 enable, bool usedOnce);
+    bool usedOnceValue() const { return usedOnce_; }
+
     // m_Visual.m_Blocker (+0x38): the bar, plank, padlock or commode object, null for none; the
     // level's object, which the world runs (ai::EngineInterface's levelObjectGet stand-in,
     // docs/deviations.md T9, T22).

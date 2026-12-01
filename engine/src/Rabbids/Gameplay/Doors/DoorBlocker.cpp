@@ -7,6 +7,7 @@
 // Docs: docs/gpe/doors.md 11.1 (the locks), docs/gpe/commodes.md (the commode), docs/gameplay/scanner.md 5 (the hack).
 
 #include "Rabbids/Gameplay/Doors/DoorBlocker.h"
+#include "Rabbids/Coop/CoopLink.h"
 
 #include <algorithm>
 
@@ -283,6 +284,9 @@ void DoorBlocker::visualOff() {
 }
 
 void DoorBlocker::onSet(bool on) {
+    // Ours (co-op): a guest's own use of a lock (a card, a lockpick, a shelf pulled) is told to the host, which owns the door's state
+    if (on_ != on && !CoopLink::applying()) CoopLink::lockChanged(door_, *this, on);
+
     // 0x1016DE80: the changed state runs its trigger list before storing m_IsOn.
     if (on_ != on) {
         if (!on_) {
@@ -301,6 +305,16 @@ void DoorBlocker::onSet(bool on) {
 
     on_ = on;
     placePending_ = true;  // +0x3E4
+}
+
+void DoorBlocker::coopSet(bool on, i32 enable, bool usedOnce) {
+    const bool applyingBefore = CoopLink::applying();
+    CoopLink::applyingSet(true);
+    m_IsEnable = enable;
+    usedOnce_ = usedOnce;
+    onSet(on);
+    placePending_ = true;
+    CoopLink::applyingSet(applyingBefore);
 }
 
 bool DoorBlocker::beginCheck(Player* player) {

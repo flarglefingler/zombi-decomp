@@ -292,3 +292,21 @@ The census of the data (`docs/formats/census.md` 2.1) counts 8,034 AI instances 
 12. `CheckPoint`, `SynchroLoading`, `ShortcutLoading`, `InteractiveBed`: whose position or whose presence counts (C6).
 13. `InteractiveObjects` (generators, switches) have no record: their on/off state is not in a save at all; E per use, and what a late joiner sees (the sequencers' records that the switch drives).
 14. Thrown items: who owns them (recommended: host after the throw event).
+
+
+## Physics objects (added with the physics plan, coop.md 12.11)
+
+| Kind | Count in the data | Reads it | Replicate? |
+|---|---|---|---|
+| Zombie ragdolls (`Fixed_Part_skeleton.mtn`, 11 bodies) | every zombie body | the loot interaction point, feeding, the zombies' targets, the hit map's follow-up | **yes**: the host streams the bodies while a zombie is in ragdoll (12.11) |
+| Corpses at rest (lootable) | the dead of the level | loot, `corpses` list, saves | **yes**: the final rest pose, reliable |
+| Doors (keyframed type 2 and door zones, 228) | 234 doors | prompts, locks, the navmesh links, zombies' bash | **yes**: state named (12.10), place by the level objects' places |
+| Shelves (commodes: a lock and a placed object) | 10 | the door's `locked()` and prompt | **yes**: the lock's state (12.10), place by the level objects' places |
+| Lifts, movers, cages, fans (`AI_Mover`, keyframed) | 104 | players riding, zombies' navmesh | **yes**: starts by exec replay (done), the car's place by the level objects' places (done) |
+| Destructibles (`GPE_Destructible_Gen`) | 28 | damage, explosions, scripts' tests | **yes**: destroyed event; debris per machine |
+| Thrown projectiles, mines, C4 | run-time | damage | **yes**: the host owns them |
+| Dropped loot that falls (`PickableObject`) | run-time | walking to it, the taken set | **yes**: spawn event with the rest place |
+| Small props `PFB_GPE_PHY_*` (dynamic, 768 in the game) | 768 | nothing in the gamecode or scripts | **no**: per machine (a prop in a doorway on one machine only blocks a door there) |
+| `GPE_MovableObjects` (zone-pushed props) | 0 placed | none | no |
+| Plastic curtains, hanging decor, shells, debris, blood | many | none | no |
+| A prop a player climbs or pushes as a step | none found | the player's DYN | needs a decision if one is found |
