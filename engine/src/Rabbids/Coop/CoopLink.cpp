@@ -18,6 +18,7 @@
 #include "Rabbids/Gameplay/Interactive/InteractiveCallback.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
+#include "Rabbids/Puppet/Outfits/Shape_Manager.h"
 #include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Triggers/Trigger.h"
 #include "Rabbids/Weapons/DamageInfo.h"
@@ -32,6 +33,8 @@ constexpr u8 kPacketPlayerPose = 1;
 constexpr u8 kPacketZombieStates = 2;
 constexpr i64 kAiModifierClass = 0x45;  // the AI modifier's class
 constexpr i32 kMaxAiModifiers = 8;
+constexpr u32 kLookPeriodPoses = 100;  // a look every 100 poses (5 s)
+constexpr u8 kPacketLook = 6;  // a guest's survivor look: on the events channel, to the host, now and then
 constexpr u8 kPacketExec = 5;  // a script exec the host ran: on the events channel, to the guests
 constexpr u8 kPacketUse = 4;  // a guest's use of an owner's callback: on the events channel, to the host
 constexpr u8 kPacketZombieHit = 3;  // a guest's hit on a zombie: on the events channel, to the host
@@ -76,6 +79,17 @@ coop::Session* g_session = &g_noSession;
 bool g_replaying = false;
 f32 g_sendClock = 0;
 u32 g_sequence = 0;
+
+// Host: the look each guest told of itself, and whether its body wears it
+struct RemoteLook {
+    bool known = false;
+    bool applied = false;
+    i32 family = 0;
+    i32 outfit = 0;
+    Shape_Manager::SpawnData look;
+};
+std::array<RemoteLook, coop::kMaxPlayers> g_remoteLook{};
+u32 g_lookClock = 0;
 
 // Host: the pose of each guest's body, by session player id
 std::array<Pose, coop::kMaxPlayers> g_remotePose{};
@@ -224,12 +238,15 @@ void playersGoneRemove() {
         if (present) continue;
 
         players->remotePlayerRemove(id);
+        g_remoteLook[id] = RemoteLook{};
         g_remoteSeen[id] = false;
         Gear::trace(Gear::Channel::Coop, "coop host body removed for player %u\n", unsigned(id));
     }
 }
 
 // ---- the guest's own pose to the host ----
+
+void playerLookSend(PlayableActor& actor);
 
 void playerPoseSend() {
     PlayerManager* players = PlayerManager::instance();
@@ -242,6 +259,58 @@ void playerPoseSend() {
     packet.u32v(u32(g_session->timeMilliseconds()));
     packet.pose(poseOf(actor->object));
     g_session->send(coop::kHostPlayerId, coop::Channel::State, packet.bytes.data(), packet.bytes.size(), false);
+
+    // Its look, at once and then every few seconds (a host that makes its body later still hears it)
+    if (g_lookClock++ % kLookPeriodPoses == 0) playerLookSend(*actor);
+}
+
+void remoteLookApply(u8 from) {
+    PlayerManager* players = PlayerManager::instance();
+    Player* remote = players ? players->player(from) : nullptr;
+    RemoteLook& look = g_remoteLook[from];
+    if (!remote || !remote->actor || !look.known || look.applied) return;
+
+    remote->actor->remoteBodySetup(look.family, look.outfit, look.look);
+    look.applied = true;
+    Gear::trace(Gear::Channel::Coop, "coop host body look applied for player %u\n", unsigned(from));
+}
+
+void playerLookSend(PlayableActor& actor) {
+    const Shape_Manager::SpawnData& look = actor.survivorLook();
+    Writer packet;
+    packet.u8v(kPacketLook);
+    packet.i32v(actor.survivorFamily());
+    packet.i32v(actor.survivorOutfit());
+    for (i32 value : {look.shape, look.head, look.skinSet, look.skinColor, look.upBodyMat, look.upBodyColor,
+                      look.lowBodyMat, look.lowBodyColor, look.accessory})
+        packet.i32v(value);
+    packet.u8v(look.hasHat ? 1 : 0);
+    g_session->send(coop::kHostPlayerId, coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+}
+
+void playerLookReceive(u8 from, Reader& reader) {
+    RemoteLook parsed;
+    parsed.family = reader.i32v();
+    parsed.outfit = reader.i32v();
+    Shape_Manager::SpawnData& look = parsed.look;
+    look.shape = reader.i32v();
+    look.head = reader.i32v();
+    look.skinSet = reader.i32v();
+    look.skinColor = reader.i32v();
+    look.upBodyMat = reader.i32v();
+    look.upBodyColor = reader.i32v();
+    look.lowBodyMat = reader.i32v();
+    look.lowBodyColor = reader.i32v();
+    look.accessory = reader.i32v();
+    look.hasHat = reader.u8v() != 0;
+    if (reader.bad || from == coop::kHostPlayerId || from >= coop::kMaxPlayers) return;
+
+    RemoteLook& stored = g_remoteLook[from];
+    if (stored.known) return;  // one look a session: the body wears the first it was told
+
+    parsed.known = true;
+    stored = parsed;
+    remoteLookApply(from);
 }
 
 void playerPoseReceive(u8 from, Reader& reader) {
@@ -256,6 +325,7 @@ void playerPoseReceive(u8 from, Reader& reader) {
     if (!g_remoteSeen[from]) {
         if (!players->remotePlayerMake(from)) return;
         g_remoteSeen[from] = true;
+        g_remoteLook[from].applied = false;
         Gear::trace(Gear::Channel::Coop, "coop host body made for player %u\n", unsigned(from));
     }
 
@@ -264,6 +334,7 @@ void playerPoseReceive(u8 from, Reader& reader) {
     const Gear::Vec3 body = remote && remote->actor ? remote->actor->object->posGet() : Gear::Vec3{};
 
     g_remotePose[from] = pose;
+    remoteLookApply(from);  // (the look may have come before the body)
     Gear::trace(
         Gear::Channel::Coop, "coop host pose from=%u seq=%u sent=%u at=%u x=%.3f y=%.3f z=%.3f body=%.3f,%.3f,%.3f\n",
         unsigned(from), sequence, sentMilliseconds, unsigned(g_session->timeMilliseconds()), double(pose.position[0]),
@@ -528,6 +599,7 @@ void CoopLink::update(f32 dt) {
         if (kind == kPacketZombieHit && g_session->isHost()) zombieHitReceive(message.from, reader);
         if (kind == kPacketUse && g_session->isHost()) useReceive(message.from, reader);
         if (kind == kPacketExec && !g_session->isHost()) execReceive(reader);
+        if (kind == kPacketLook && g_session->isHost()) playerLookReceive(message.from, reader);
     }
 
     if (g_session->isHost()) playersGoneRemove();
@@ -623,6 +695,8 @@ bool CoopLink::replicaPlace(Entity& entity) {
         if (!g_remoteSeen[size_t(player->index)]) return false;
 
         poseApply(entity.object, g_remotePose[size_t(player->index)]);
+        if (Puppet* body = entity.puppet())
+            poseApply(body->object, g_remotePose[size_t(player->index)]);  // its third-person body
 
         return true;
     }

@@ -219,6 +219,16 @@ public:
         survivorLook_ = look;
     }
 
+    // The survivor's look as the puppets are set up with it (what a co-op guest tells the host of its own)
+    i32 survivorFamily() const { return survivorFamily_; }
+    i32 survivorOutfit() const { return survivorOutfit_; }
+    const Shape_Manager::SpawnData& survivorLook() const { return survivorLook_; }
+
+    // Ours (co-op, PlayableActorRemote.cpp; docs/after-finishing/coop.md 12.8): a remote player's body: the survivor's
+    // third-person puppet of that look, standing at the actor, with none of the camera and views the local player's
+    // set-up (0x100E47B0) needs
+    void remoteBodySetup(i32 family, i32 outfit, const Shape_Manager::SpawnData& look);
+
     // --- The controller (PlayableActor.cpp; docs/player.md, Behaviours) ---
     // The controller's leaf state (tools)
     i32 controllerState() const { return controller_.machine().leaf(); }

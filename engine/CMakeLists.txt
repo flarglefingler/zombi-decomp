@@ -386,6 +386,7 @@ add_library(rabbids SHARED
   src/Rabbids/Library/Library.cpp
   src/Rabbids/Library/LogAttach.cpp
   src/Rabbids/Coop/CoopLink.cpp
+  src/Rabbids/Player/PlayableActor/PlayableActorRemote.cpp
   src/Rabbids/Save/SaveManager/SaveManagerCoop.cpp
   src/Rabbids/Player/PlayerManager/PlayerManagerRemote.cpp
   src/Rabbids/Effects/SFX_ParticuleAutoDestroy.cpp
