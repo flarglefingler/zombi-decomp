@@ -496,6 +496,7 @@ type,Rabbids,,PadActionTables,engine/src/Rabbids/Player/PlayerManager/PlayerMana
 type,Rabbids,,PadReading,engine/src/Rabbids/Player/PlayerManager/PlayerManagerInput.cpp,,,invented,,"added: wave 4 readability rewrite (4.3b): a literal, a step or a type gets a name",applied
 type,Rabbids,,TouchRefs,engine/src/Rabbids/Player/PlayerManager/PlayerManagerInput.cpp,,,invented,,"added: wave 4 readability rewrite (4.3b): a literal, a step or a type gets a name",applied
 type,Rabbids,,XboxGroup,engine/src/Rabbids/Player/PlayerManager/PlayerManagerInput.cpp,,,invented,,"added: wave 4 readability rewrite (4.3b): a literal, a step or a type gets a name",applied
+type,Rabbids,,ZombieLook,engine/src/Rabbids/Puppet/Outfits/CharactersCyclingManager.h,,,invented,,"added: co-op, what the other player shows (docs/after-finishing/coop.md 12.9, 2026-12-01)",applied
 type,Rabbids,,PageTemplate,engine/src/Rabbids/UserInterface/GamePad/APPGameManual.cpp,,,invented,,"added: wave 4 readability rewrite (4.8a): a literal, a step or a type gets a name",applied
 type,Rabbids,,StageRectangle,engine/src/Rabbids/UserInterface/GamePad/APP_CCTV.cpp,,,invented,,"added: wave 4 readability rewrite (4.8a): a literal, a step or a type gets a name",applied
 type,Rabbids,,HotkeyWord,engine/src/Rabbids/UserInterface/GamePad/AppInventory/AppInventoryItems.cpp,,,invented,,"added: wave 4 readability rewrite (4.8a): a literal, a step or a type gets a name",applied
@@ -1970,6 +1971,7 @@ method,LyN::World::Prefetch,,loadedReleased,engine/src/LyN/World/Prefetch.h,,,in
 method,PlayerManager,,survivorUsedReset,engine/src/Rabbids/Player/PlayerManager/PlayerManager.cpp,,,invented,,added: deviations.md 19: a new game starts from the data's used-survivor flags,applied
 method,PlayerManager,,cinematicArmsLightReset,engine/src/Rabbids/Player/PlayerManager/PlayerManager.h,,,invented,,added: T360 (deviations.md): the one place a locked cinematic zeroes the first-person arms' SH block,applied
 method,Rabbids::AI_Spawner_Template,,coopSpawnAsk,engine/src/Rabbids/Bunnies/Spawning/AI_Spawner_Template.h,,,invented,,"added: co-op, the link every frame and the guest's zombies (docs/after-finishing/coop.md 12.8, 2026-12-01)",applied
+method,Rabbids::AI_Spawner_Template,,zombieLook,engine/src/Rabbids/Bunnies/Spawning/AI_Spawner_Template.h,,,invented,,"added: co-op, what the other player shows (docs/after-finishing/coop.md 12.9, 2026-12-01)",applied
 method,Rabbids::APPAim,,shownPhase,engine/src/Rabbids/UserInterface/GamePad/AppAim/APPAim.h,,,invented,,added: M004: the application's shown phase (+0xD0 bit 4) that the weapon's aim ray tests,applied
 method,Rabbids::ActorDetector,,attackerForgetIfDying,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
 method,Rabbids::ActorDetector,,detectedPlayerMemory,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
@@ -2043,7 +2045,7 @@ method,Rabbids::HumanPuppetFPS,,ikHips,engine/src/Rabbids/Player/HumanPuppetFPS/
 method,Rabbids::HumanPuppetFPS,,ikRunRoll,engine/src/Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.cpp,,,invented,,"added: wave 4 readability rewrite (4.3a): a literal, a step or a type gets a name",applied
 method,Rabbids::HumanPuppetFPS,,ikViewBlend,engine/src/Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.cpp,,,invented,,"added: wave 4 readability rewrite (4.3a): a literal, a step or a type gets a name",applied
 method,Rabbids::HumanPuppetFPS,,ikViewPitch,engine/src/Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.cpp,,,invented,,"added: wave 4 readability rewrite (4.3a): a literal, a step or a type gets a name",applied
-method,Rabbids::HumanPuppetThird,,aimingIkOffSet,engine/src/Rabbids/Player/HumanPuppetThird/HumanPuppetThird.h,,,invented,,"added: co-op, the remote body's pose (docs/after-finishing/coop.md 12.8, 2026-12-01)",applied
+method,Rabbids::HumanPuppetThird,,remoteAimSet,engine/src/Rabbids/Player/HumanPuppetThird/HumanPuppetThird.h,,,invented,,"added: co-op, the remote body's pose (docs/after-finishing/coop.md 12.8, 2026-12-01)",applied
 method,Rabbids::Inspection::Tools,,developerRowsGet,engine/src/Rabbids/Inspection/Tools.h,,,invented,,"added: ZD_CONSOLE, the developer console (docs/after-finishing/dev-console.md, 2026-11-30)",applied
 method,Rabbids::Inspection::Tools,,developerRowPress,engine/src/Rabbids/Inspection/Tools.h,,,invented,,"added: ZD_CONSOLE, the developer console (docs/after-finishing/dev-console.md, 2026-11-30)",applied
 method,Rabbids::Inspection::Tools,,coopFrame,engine/src/Rabbids/Inspection/Tools.h,,,invented,,"added: co-op, the link every frame and the guest's zombies (docs/after-finishing/coop.md 12.8, 2026-12-01)",applied
@@ -2060,6 +2062,7 @@ method,Rabbids::PlayableActor,,survivorFamily,engine/src/Rabbids/Player/Playable
 method,Rabbids::PlayableActor,,survivorOutfit,engine/src/Rabbids/Player/PlayableActor/PlayableActor.h,,,invented,,"added: co-op, the visible third-person bodies (docs/after-finishing/coop.md 12.8, 2026-12-01)",applied
 method,Rabbids::PlayableActor,,survivorLook,engine/src/Rabbids/Player/PlayableActor/PlayableActor.h,,,invented,,"added: co-op, the visible third-person bodies (docs/after-finishing/coop.md 12.8, 2026-12-01)",applied
 method,Rabbids::PlayableActor,,remoteBodyBonesTrace,engine/src/Rabbids/Player/PlayableActor/PlayableActor.h,,,invented,,"added: co-op, the remote body's pose (docs/after-finishing/coop.md 12.8, 2026-12-01)",applied
+method,Rabbids::PlayableActor,,flashLightRemoteSet,engine/src/Rabbids/Player/PlayableActor/PlayableActor.h,,,invented,,"added: co-op, what the other player shows (docs/after-finishing/coop.md 12.9, 2026-12-01)",applied
 method,Rabbids::PlayerManager,,remotePlayerMake,engine/src/Rabbids/Player/PlayerManager/PlayerManager.h,,,invented,,"added: co-op step C3, the spike (docs/after-finishing/coop.md 12, 2026-12-01)",applied
 method,Rabbids::PlayerManager,,remotePlayerRemove,engine/src/Rabbids/Player/PlayerManager/PlayerManager.h,,,invented,,"added: co-op step C4, joining from a save (docs/after-finishing/coop.md 12.2, 2026-12-01)",applied
 method,Rabbids::PlayerManager,,remoteActorDestroyed,engine/src/Rabbids/Player/PlayerManager/PlayerManager.h,,,invented,,"added: co-op, bodies, damage and area changes (docs/after-finishing/coop.md 12.8, 2026-12-01)",applied
@@ -2075,6 +2078,8 @@ method,Rabbids::Shape_Manager,,headLinkMake,engine/src/Rabbids/Puppet/Outfits/Sh
 method,Rabbids::Shape_Manager,,headObjectMake,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
 method,Rabbids::Shape_Manager,,headSkinApply,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
 method,Rabbids::Shape_Manager,,thirdPersonHeadMake,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+method,Rabbids::Shape_Manager,,familyManager,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.h,,,invented,,"added: co-op, what the other player shows (docs/after-finishing/coop.md 12.9, 2026-12-01)",applied
+method,Rabbids::Shape_Manager,,outfitId,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.h,,,invented,,"added: co-op, what the other player shows (docs/after-finishing/coop.md 12.9, 2026-12-01)",applied
 method,Rabbids::Tuning,b,readBool,engine/src/Rabbids/Reflection/Reflection.h,,,invented,,2026-11-17: the reflected-field readers say what they read,applied
 method,Rabbids::Tuning,f,readFloat,engine/src/Rabbids/Reflection/Reflection.h,,,invented,,2026-11-17: the reflected-field readers say what they read,applied
 method,Rabbids::Tuning,i,readInt,engine/src/Rabbids/Reflection/Reflection.h,,,invented,,2026-11-17: the reflected-field readers say what they read,applied

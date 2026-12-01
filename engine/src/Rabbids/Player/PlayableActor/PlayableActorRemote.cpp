@@ -4,6 +4,8 @@
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/HumanPuppetThird/HumanPuppetThird.h"
 #include "Rabbids/Puppet/HumanPuppet.h"
+#include <cmath>
+
 #include "Gear/Logging/Trace.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Puppet/Outfits/Shape_Manager.h"
@@ -11,6 +13,7 @@
 namespace Rabbids {
 
 namespace {
+constexpr i32 kActionDeath = 2;  // the kit's death (the generic 0x100000's action): the body falls and lies
 constexpr i32 kActionStand =
     283;  // a standing idle of the third-person kit (found by playing each action on a remote body and reading its
 // bones: the head 1.63 m up all along, the arms at the sides; 2, 5 and 11 are deaths, 140 to 160 and
@@ -18,6 +21,10 @@ constexpr i32 kActionStand =
 // puppet gives them)
 constexpr i32 kKindThirdPerson = 2;  // the puppet kinds (PlayableActorPuppets.cpp): 1 first person, 2 third
 constexpr u32 kFourViewsMask = 0xF;  // the views' bits that matter
+constexpr f32 kTorchSide =
+    0.15f;  // the torch in metres from the head: to the right, ahead and down (ours: a held torch)
+constexpr f32 kTorchAhead = 0.2f;
+constexpr f32 kTorchDown = -0.15f;
 constexpr u32 kHeadBone = 0x07C159A2;  // the skeleton's bones (HumanPuppetThirdIK.cpp)
 constexpr u32 kNeckBone = 0x8023796D;
 constexpr u32 kRightHandBone = 0x75F94D30;
@@ -33,7 +40,7 @@ void PlayableActor::remoteBodySetup(i32 family, i32 outfit, const Shape_Manager:
     if (!body) return;
 
     puppetSet(body);
-    if (auto* third = dynamic_cast<HumanPuppetThird*>(body)) third->aimingIkOffSet(true);
+    if (auto* third = dynamic_cast<HumanPuppetThird*>(body)) third->remoteAimSet(true);
     body->kindSet(kKindThirdPerson);
     body->otherSet(nullptr);
     body->setActor(this);
@@ -57,18 +64,60 @@ void PlayableActor::remoteBodySetup(i32 family, i32 outfit, const Shape_Manager:
     puppetPlace(false, false, true);
 }
 
-void PlayableActor::remoteBodyAnimate(f32 speed, const Gear::Vec3& sight) {
+void PlayableActor::remoteBodyAnimate(f32 speed, const Gear::Vec3& sight, f32 pitch, bool dead, bool torchOn) {
     // One standing action for now (the kit's weapon-less movement trees are weighed by the FPS puppet's inputs only,
     // and which action is a plain walk is not traced yet: docs/after-finishing/coop.md 12.8, what is missing)
     (void)speed;
     HumanPuppet* body = puppet();
     if (!body) return;
 
-    // What the actor's command would give the puppet each frame: the way it faces and looks. The third-person puppet's aiming IK
-    // turns the spine and the arms toward the look it is given, and a puppet with none looks at the world's +Y whichever way it stands
-    body->targetMutable().dir = sight;
-    body->targetMutable().look = sight;
+    // The torch as its owner has it (the actor's own update of it follows the body's head)
+    flashLightRemoteSet(torchOn && !dead);
+
+    // The death: its health goes to 0 (so the zombies take it for a corpse), and the kit's death plays once; the owner's rebirth
+    // (alive again) gives the health back and the body its idle
+    if (remoteLife_ <= 0.0f && health() > 0.0f) remoteLife_ = health();
+    if (dead) {
+        if (health() > 0.0f) healthSet(0.0f, false, false);
+        if (body->actions().action() != kActionDeath) body->playAction(kActionDeath, false, false, 0);
+
+        return;
+    }
+
+    if (health() <= 0.0f && remoteLife_ > 0.0f) healthSet(remoteLife_, false, false);
+
+    // What the actor's command would give the puppet each frame: the way it looks (its owner's yaw and pitch). The puppet's steering
+    // turns the body toward the yaw only once it is more than 0.8 rad off and until it is within 0.3 (HumanPuppetThird::movementStep,
+    // 0x1007F490), and its aiming IK turns the spine and the head toward the look within 1.2 rad of the body's sight
+    // (aimingIk, 0x1007FBA0), as it does for a survivor aiming
+    const f32 flat = std::sqrt(sight.x * sight.x + sight.y * sight.y);
+    const Gear::Vec3 direction = flat > 1e-4f ? Gear::Vec3{sight.x / flat, sight.y / flat, 0.0f} : Gear::Vec3{0, 1, 0};
+    body->targetMutable().dir = direction;
+    body->targetMutable().look =
+        Gear::Vec3{direction.x * std::cos(pitch), direction.y * std::cos(pitch), std::sin(pitch)};
     body->targetMutable().up = Gear::Vec3{0, 0, 1};
+
+    // The torch: at the body's head a little to the side and ahead, aimed where its owner looks, with its up the world's (the actor's
+    // own placement follows the head bone's axes, which put a third person's torch on the ground)
+    if (body->skeleton() && flashLight_) {
+        Gear::Vec3 head{};
+        g_AIFunctionTable->SKL_GlobalTranslationGet(body->skeleton(), kHeadBone, &head);
+        const Gear::Vec3 look = body->target().look;
+        const Gear::Vec3 right{look.y * 1.0f - look.z * 0.0f, -look.x, 0.0f};  // look x up, the world's up
+        const f32 rightLength = std::sqrt(right.x * right.x + right.y * right.y);
+        const Gear::Vec3 side =
+            rightLength > 1e-4f ? Gear::Vec3{right.x / rightLength, right.y / rightLength, 0.0f} : Gear::Vec3{1, 0, 0};
+        const Gear::Vec3 up{side.y * look.z, -side.x * look.z, side.x * look.y - side.y * look.x};  // side x look
+        Gear::Mat4 torch = Gear::Mat4::identity();
+        torch.m[0] = side.x, torch.m[1] = side.y, torch.m[2] = 0.0f;
+        torch.m[4] = look.x, torch.m[5] = look.y, torch.m[6] = look.z;
+        torch.m[8] = up.x, torch.m[9] = up.y, torch.m[10] = up.z;
+        torch.m[12] = head.x + side.x * kTorchSide + look.x * kTorchAhead;
+        torch.m[13] = head.y + side.y * kTorchSide + look.y * kTorchAhead;
+        torch.m[14] = head.z + kTorchDown;
+        savedMatrix_ = torch;
+        overrideMatrix_ = true;
+    }
 
     if (body->actions().action() == kActionStand && !body->actions().notPlaying(kActionStand)) return;
     body->playAction(kActionStand, true, false, 0);
@@ -95,6 +144,18 @@ void PlayableActor::remoteBodyBonesTrace() const {
     Gear::trace(Gear::Channel::Coop, "coop body action=%d kit=%d has=%d playing=%d\n", body->actions().action(),
                 body->actions().kitAction(), body->hasAction(kActionStand, false) ? 1 : 0,
                 body->actions().notPlaying(kActionStand) ? 0 : 1);
+    if (flashLight_) {
+        const Gear::Vec3 torch = flashLight_->posGet();
+        Gear::trace(Gear::Channel::Coop, "coop body torch on=%d at=%.2f,%.2f,%.2f\n", m_displayFlashLight ? 1 : 0,
+                    double(torch.x - feet.x), double(torch.y - feet.y), double(torch.z - feet.z));
+    }
+    {
+        const Gear::Vec3 facing = body->object->sightGet();
+        const Gear::Vec3 looking = body->target().look;
+        Gear::trace(Gear::Channel::Coop, "coop body facing=%.2f look=%.2f pitch=%.2f\n",
+                    double(std::atan2(facing.y, facing.x)), double(std::atan2(looking.y, looking.x)),
+                    double(std::asin(looking.z)));
+    }
     Gear::trace(Gear::Channel::Coop,
                 "coop body bones head=%.2f,%.2f,%.2f neck=%.2f,%.2f,%.2f right=%.2f,%.2f,%.2f left=%.2f,%.2f,%.2f\n",
                 double(head.x), double(head.y), double(head.z), double(neck.x), double(neck.y), double(neck.z),

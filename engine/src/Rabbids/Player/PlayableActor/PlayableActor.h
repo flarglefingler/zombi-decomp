@@ -229,7 +229,7 @@ public:
     // set-up (0x100E47B0) needs
     void remoteBodySetup(i32 family, i32 outfit, const Shape_Manager::SpawnData& look);
     // ... and its animation each frame: the kit's wait or a movement by how fast the player moves (metres a second)
-    void remoteBodyAnimate(f32 speed, const Gear::Vec3& sight);
+    void remoteBodyAnimate(f32 speed, const Gear::Vec3& sight, f32 pitch, bool dead, bool torchOn);
     // ... and where its head, neck and hands are, traced (the checks)
     void remoteBodyBonesTrace() const;
 
@@ -807,6 +807,8 @@ public:
 
     bool flashLightHighLit() const;  // 0x10180670: the high beam lit
     bool flashLightOn() const { return m_displayFlashLight; }  // +0x950 m_displayFlashLight
+    // Ours (co-op): a remote body's torch as its owner has it, with no sound and no battery
+    void flashLightRemoteSet(bool on) { m_displayFlashLight = on; }
     bool flashLightHighBeam() const { return highBeam_; }  // +0xEA0
     f32 flashLightBattery() const { return battery_; }  // +0xEC0, 0..99
     f32 sleepTime() const { return m_SleepTime; }  // +0x384 m_SleepTime
@@ -1118,6 +1120,7 @@ private:
     i32 survivorFamily_ = kDefaultSurvivorFamily, survivorOutfit_ = kDefaultSurvivorOutfit;
     Shape_Manager::SpawnData survivorLook_;
     bool survivorAppearanceBound_ = false;
+    f32 remoteLife_ = 0;  // ours (co-op): a remote body's health while it lives (restored when its owner is reborn)
 
     HumanPuppet* puppetOfContext(i32 kind, bool* made);
 

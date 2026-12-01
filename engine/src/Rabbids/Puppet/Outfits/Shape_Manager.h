@@ -38,6 +38,10 @@ public:
         outfit_ = outfit;
     }
 
+    // The family manager id (+0xB4) and outfit id (+0xB8) a body was made of (co-op: replicated to the guests)
+    i32 familyManager() const { return family_; }
+    i32 outfitId() const { return outfit_; }
+
     // A special zombie's (0x102BCC80): the family manager id (+0xB4) only
     void familyManagerSet(i32 managerId) { family_ = managerId; }
 

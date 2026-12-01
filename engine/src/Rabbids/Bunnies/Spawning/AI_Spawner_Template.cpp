@@ -133,6 +133,7 @@ void AI_Spawner_Template::update(f32 dt) {
         if (coopSpawnAsked_) {
             coopSpawnAsked_ = false;
             if (!zombieObject()) spawn();
+            coopForced_ = ZombieLook{};
         }
 
         if (0.0f <= timerAtStart) timer_ = timerAtStart + dt;
@@ -169,11 +170,13 @@ OBJ* AI_Spawner_Template::spawn() {
     OBJ* actorObject = nullptr;
     if (tuning_.zombieType == 0) {
         // (0x1023CF60..0x1023CF7E: the shape -1, the variant -1, the head 0, so one is picked)
-        actorObject = charactersCycling->zombieMake(actorTemplate, tuning_.familySet, tuning_.outfit, -1, -1, 0);
+        actorObject = charactersCycling->zombieMake(actorTemplate, tuning_.familySet, tuning_.outfit, -1, -1, 0,
+                                                    coopForced_.known ? &coopForced_ : nullptr, &look_);
     } else {
         // 0x102BCC80: a special body, m_SpecialsZombies' for m_ZombieSpecialType
         // (docs/gameplay/zombie_types.md 2)
-        actorObject = charactersCycling->specialMake(actorTemplate, tuning_.specialType);
+        actorObject = charactersCycling->specialMake(actorTemplate, tuning_.specialType,
+                                                     coopForced_.known ? &coopForced_ : nullptr, &look_);
     }
 
     if (!actorObject) return nullptr;

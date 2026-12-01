@@ -6,6 +6,7 @@
 #include "Abi/Handles.h"
 #include "Rabbids/Reflection/Reflection.h"
 #include "Gear/Math/Math.h"
+#include "Rabbids/Puppet/Outfits/CharactersCyclingManager.h"
 #include "Rabbids/Triggers/Trigger.h"
 
 // A zombie spawner and the tuning of the zombie it makes.
@@ -136,7 +137,13 @@ public:
 
     // Ours (co-op, CoopLink): a guest's spawner makes its zombie when the host says it has one, and not by itself (update); the
     // spawn is its own update's, as the original's, so the copy it makes is its own and is dropped with it
-    void coopSpawnAsk() { coopSpawnAsked_ = true; }
+    void coopSpawnAsk(const ZombieLook& look) {
+        coopSpawnAsked_ = true;
+        coopForced_ = look;
+    }
+
+    // ... and the look its last zombie was made with (the host names it to the guests)
+    const ZombieLook& zombieLook() const { return look_; }
 
     // State, for the tools
     i32 status() const { return status_; }        // +0x144: −1 not spawned, 0 alive, 1 dead, 2 gone
@@ -220,6 +227,8 @@ public:
 
 private:
     bool coopSpawnAsked_ = false;  // ours: CoopLink asked for the zombie (update spawns it)
+    ZombieLook coopForced_;        // ours: the look the host's zombie has, which the asked one is made with
+    ZombieLook look_;              // ours: the look the last zombie was made with
     static void spawnedGone(ai::Model* owner);  // 0x1023D7B0, actor death or object deletion
     static void beforeDestroy(ai::Model* owner); // 0x1023DB70
     void callbacksRemove();

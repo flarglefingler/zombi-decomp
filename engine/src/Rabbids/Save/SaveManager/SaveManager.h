@@ -475,6 +475,8 @@ private:
     i32 family_ = 0, kind_ = 0, shape_ = -1, voice_ = -1;
     bool hasProfile_ = false;  // +0xAF4
     bool continued_ = false, newCharacter_ = false;
+    bool coopSurvivorDone_ =
+        false;  // ours (co-op): this guest's survivor has been settled (read from its file or picked)
     bool coopSurvivorPending_ = false;  // ours (co-op): a guest's new survivor is still to be picked
     bool hasHealth_ = false;
     bool casual_ = false, survivorMode_ = false;

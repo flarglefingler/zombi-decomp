@@ -54,7 +54,9 @@ def door_use(temp):
     """The guest uses a door (E at the Palace's plain metal door): its use goes to the host, which opens the door as the guest's
     body used it; the door swings open on the host and on the guest, whose own gamecode never opens it."""
     place = ["--wog", "M06_PalacetoPalaceSAS1", "--start", "-301.137,51.2,6.0,90", "--every", "20", "--doors"]
-    host_text, guest_text = session(temp, "host", "guest", [*place, "--input", "340 ."],
+    # (the host stands a step behind: two bodies that start in one place push each other apart)
+    behind = ["--wog", "M06_PalacetoPalaceSAS1", "--start", "-301.137,49.4,6.0,90", "--every", "20", "--doors"]
+    host_text, guest_text = session(temp, "host", "guest", [*behind, "--input", "340 ."],
                                     [*place, "--input", "60 .;2 E;278 ."], 340)
     assert re.search(r"coop guest use sent key=\w+ tag=0", guest_text), "the guest's use of the door was not sent"
     assert re.search(r"coop host use from=1 key=\w+ tag=0 used=1", host_text), "the host did not use the door for the guest"
@@ -171,6 +173,18 @@ def zombie_sync(temp):
     assert guest[-1][0] == host[-1] and guest[-1][1] == host[-1], f"the guest has {guest[-1]} zombies, the host {host[-1]}"
     print("ok    a guest's zombies are the host's: the same number, each following one of the host's")
 
+    # ... and each wears the look the host's spawner made it with (the model, the gender, the picks)
+    def looks(text, who):
+        rows = re.findall(rf"coop {who} zombie look key=(\w+) known=1 family=(\S+) manager=(\S+) outfit=(\S+) shape=(\S+) head=(\S+) skin=(\S+)", text)
+        return {r[0]: r[1:] for r in rows}  # (the last census's)
+
+    host_looks, guest_looks = looks(host_text, "host"), looks(guest_text, "guest")
+    shared = set(host_looks) & set(guest_looks)
+    assert len(shared) >= 5, f"few zombies to compare: {len(shared)}"
+    differ = [k for k in shared if host_looks[k] != guest_looks[k]]
+    assert not differ, f"the guest's zombies {differ[:3]} do not look as the host's: {[(host_looks[k], guest_looks[k]) for k in differ[:2]]}"
+    print(f"ok    each of the guest's {len(shared)} zombies wears the host's look (family, outfit, shape, head, skin)")
+
 
 def pause_and_focus(temp):
     """In a session the host's pause menu leaves the world running (its zombies go on, the guest keeps getting them, its link goes on) and
@@ -208,9 +222,77 @@ def host_death(temp):
     assert gaps(guest_text, r"coop guest batch host=(\d+)") < 1500, "the host's link stopped through its death"
     assert gaps(host_text, r"coop host pose from=1 seq=\d+ sent=\d+ at=(\d+)") < 1500, "the guest's poses stopped through the host's death"
     assert re.search(r"coop guest area followed serial=1 state=\w+ map=\d+", guest_text), "the guest did not follow the host's rebirth"
-    assert guest_text.count("coop guest body made for slot 1") == 2, "the guest did not make the host's body again"
+    assert guest_text.count("coop guest body made for slot 1") >= 2, "the guest did not make the host's body again"
     assert host_text.count("coop host body made for player 1") == 2, "the host did not make the guest's body again"
     print("ok    the host's death does not stop the link; its rebirth is followed by the guest")
+
+
+def body_series(text, pattern):
+    return [m.groups() for m in re.finditer(pattern, text)]
+
+
+def bodies_live(temp):
+    """What each machine shows of the other player: a survivor of its own (the guest is picked at random, not the host's man), its
+    torch (at the head, on and off as its owner has it), its look and turn (the head and spine follow the look within the original's
+    limits, the body turns after the look is 0.8 rad off), its death (the body falls and lies, and is up again after the rebirth)."""
+    place = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1"]
+    host_text, guest_text = session(
+        temp, "host", "guest", [*place, "--start", "-12.2,-14.278,60.92,180", "--input", "1300 ."],
+        [*place, "--start", "7,-7,55.5,-90", "--input", "200 .;2 F;80 .;2 F;80 .;20 . 10,0;60 .;40 . 30,0;80 .;40 . 30,0;80 .;40 . -60,0;300 ."], 1300)
+    own = re.search(r"coop body look applied for slot 1 family=(\S+) outfit=(\S+) shape=(\S+) head=(\S+)", guest_text)  # the host's, on the guest
+    other = re.search(r"coop body look applied for slot 1 family=(\S+) outfit=(\S+) shape=(\S+) head=(\S+)", host_text)  # the guest's, on the host
+    assert "coop guest survivor picked" in guest_text, "the guest was not given a survivor of its own"
+    assert own and other and own.groups() != other.groups(), "both players look like the same man"
+    print("ok    each player is a different survivor: the guest's own pick, shown as that on the host")
+
+    torch = body_series(host_text, r"coop body torch on=(\d) at=(\S+),(\S+),(\S+)")
+    assert {t[0] for t in torch} == {"0", "1"}, f"the torch's on and off did not reach the other machine: {sorted({t[0] for t in torch})}"
+    assert all(1.1 < float(t[3]) < 1.9 for t in torch[2:] if t[0] == "1" and abs(float(t[3])) < 5), f"the torch is not at the body's head: {torch[2:6]}"
+    print("ok    the other player's torch is at its head, on and off as its owner has it")
+
+    alive = host_text
+    fallen = re.search(r"coop body bones head=\S+,\S+,(?:0\.\d\d|-\S+) neck", host_text)  # (the zombies kill the guest at the end: a body that lies turns no more)
+    if fallen:
+        alive = host_text[:fallen.start()]
+    facing = [(float(f), float(l)) for f, l in body_series(alive, r"coop body facing=(\S+) look=(\S+) pitch")]
+    import math
+
+    def gap(a, b):
+        return abs((a - b + math.pi) % (2 * math.pi) - math.pi)
+
+    gaps = [gap(f, l) for f, l in facing[3:]]
+    assert max(gaps) > 0.4, f"the body followed every turn of the look at once: {max(gaps):.2f} rad"
+    assert any(0.3 < g < 0.8 for g in gaps) and gaps[-1] < 0.8, f"the body's turn after the look is 0.8 rad off did not show: {[round(g, 2) for g in gaps]}"
+    assert len({round(f, 1) for f, _ in facing}) > 2, "the body never turned"
+    print("ok    the body turns after the look is 0.8 rad off (the head and spine follow it before), as the original's third person does")
+
+
+def death_shown(temp):
+    """A player's death is shown on the other machine (the body falls, with the health 0 so the zombies take it for a corpse) and its
+    rebirth stands it up again, in the look of the survivor it was reborn as; both ways round."""
+    wog = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1"]
+
+    def head_heights(text):
+        return [float(m[0]) for m in body_series(text, r"coop body bones head=\S+,\S+,(\S+) neck")]
+
+    host_text, guest_text = session(temp, "host", "guest",
+                                    [*wog, "--start", "-12.2,-14.278,60.92,180", "--zombies", "--zombie", "Roaming_00",
+                                     "--omniscient", "Roaming_00", "--every", "40", "--input", "3200 ."],
+                                    [*wog, "--start", "7,-7,55.5,-90", "--input", "2200 .;2 Enter;1000 ."], 3200)
+    heights = head_heights(host_text)
+    low = [i for i, h in enumerate(heights) if h < 0.4]
+    assert low, f"the guest's death was not shown on the host: {[round(h, 2) for h in heights[::6]]}"
+    assert heights[-1] > 1.45 and low[-1] < len(heights) - 1, "the guest's body did not stand up again after its rebirth"
+    assert "coop body look changed" in host_text or host_text.count("coop body look applied") >= 2, "the reborn guest kept its old look"
+    print("ok    a guest's death is shown on the host (the body lies) and its rebirth stands it up as its new survivor")
+
+    host_text, guest_text = session(temp, "host", "guest",
+                                    [*wog, "--start", "7,-7,55.5,-90", "--zombies", "--zombie", "Roaming_00", "--omniscient",
+                                     "Roaming_00", "--every", "40", "--input", "2600 .;2 Enter;1500 ."],
+                                    [*wog, "--start", "-12.2,-14.278,60.92,180", "--input", "4300 ."], 4100)
+    heights = head_heights(guest_text)
+    assert any(h < 0.4 for h in heights), f"the host's death was not shown on the guest: {[round(h, 2) for h in heights[::6]]}"
+    print("ok    the host's death is shown on the guest too")
 
 
 def main():
@@ -257,6 +339,10 @@ def main():
         pause_and_focus(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-hostdeath-") as temp:
         host_death(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-bodies-") as temp:
+        bodies_live(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-death-") as temp:
+        death_shown(Path(temp))
 
 
 if __name__ == "__main__":

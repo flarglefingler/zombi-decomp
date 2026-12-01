@@ -25,6 +25,21 @@ class EnumSkinSetManager;
 class EnumTextileSetManager;
 class MaterialAssociationManager;
 
+// Ours (co-op): the look a zombie's body was made with, which the host names to the guests so each shows the zombie as the host's
+// spawner made it: the family and outfit its body was copied from, and the Shape_Manager's resolved picks
+struct ZombieLook {
+    bool known = false;
+    i32 family = 0;
+    i32 manager = 0;  // the family's outfit manager (Shape_Manager +0xB4)
+    i32 outfit = 0;   // +0xB8
+    Shape_Manager::SpawnData data;
+    bool operator==(const ZombieLook& other) const {
+        return family == other.family && manager == other.manager && outfit == other.outfit &&
+               data.shape == other.data.shape && data.head == other.data.head && data.skinSet == other.data.skinSet &&
+               data.skinColor == other.data.skinColor;
+    }
+};
+
 class CharactersCyclingManager final : public ai::Model {
 public:
     static constexpr const char* kClassName = "rabbids::CharactersCyclingManager";
@@ -101,8 +116,10 @@ public:
     // linked to its rabbids::Actor (0x1025C7C0), the body's Shape_Manager's picks (0x1027B110(shape,
     // variant, head, 0, 0, 0): the spawner's -1, -1, 0, a random variant and a picked head) and
     // set-up (0x10278FD0(0, body, 0, 1)); the actor's object, null when something is missing
-    OBJ* zombieMake(OBJ* actorTemplate, const std::vector<i32>& familySet, i32 outfit, i32 shape, i32 variant,
-                    i32 head);
+    // Ours (co-op): `made` takes the look the body ended with (its family, outfit and the Shape_Manager's resolved picks) and
+    // `forced`, when given, is a look to make it with instead of picking one (a guest makes the host's zombie as the host's was)
+    OBJ* zombieMake(OBJ* actorTemplate, const std::vector<i32>& familySet, i32 outfit, i32 shape, i32 variant, i32 head,
+                    const ZombieLook* forced = nullptr, ZombieLook* made = nullptr);
 
     // 0x10236ED0 -> 0x102DB3C0 / 0x102BD420 / 0x102BD4A0: a dead player's
     // character kit uses manager family+2 (human) or family+3 (infected).
@@ -117,7 +134,8 @@ public:
     // (0x102C78B0), copied (its vt+0x80(0)), the zombie fixed part's modifiers put in (0x102BD620),
     // the Shape_Manager's family and outfit (+0xB4, +0xB8), the voice (0x102BD720); the body, null
     // when something is missing
-    OBJ* bodyMake(const std::vector<i32>& familySet, i32 outfit);
+    OBJ* bodyMake(const std::vector<i32>& familySet, i32 outfit, const ZombieLook* forced = nullptr,
+                  i32* familyMade = nullptr);
 
     // 0x102BCC80: a special zombie (docs/gameplay/zombie_types.md 2): the body a copy of
     // m_SpecialsZombies' puppet for `special` (0x102BD340), the zombie fixed part's modifiers put
@@ -125,7 +143,7 @@ public:
     // Shape_Manager's family manager (+0xB4 = 0x102BCEA0(special)), picks and set-up, and its voice
     // (0x102BD720, male, the armored banks for 22) unless the body has its own voice kit (ID 0);
     // the actor's object, null when something is missing (what was made is destroyed)
-    OBJ* specialMake(OBJ* actorTemplate, i32 special);
+    OBJ* specialMake(OBJ* actorTemplate, i32 special, const ZombieLook* forced = nullptr, ZombieLook* made = nullptr);
 
     // 0x102BCEA0: a family's outfit manager id (m_MngId)
     static i32 familyManagerId(i32 family);

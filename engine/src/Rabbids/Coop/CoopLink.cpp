@@ -37,6 +37,7 @@ constexpr u8 kPacketZombieStates = 2;
 constexpr i64 kAiModifierClass = 0x45;  // the AI modifier's class
 constexpr i32 kMaxAiModifiers = 8;
 constexpr u32 kLookPeriodPoses = 100;  // a look every 100 poses (5 s)
+constexpr u8 kPacketZombieLook = 12;  // the look of a spawner's zombie, from the host: on the events channel
 constexpr u8 kPacketArea = 11;  // the host's level change, to the guests: on the events channel
 constexpr i32 kLoadModeRebirth = 2;  // the game flow's load mode of a rebirth
 constexpr f32 kAreaAnnouncePeriodSeconds = 2.0f;
@@ -68,6 +69,16 @@ struct Pose {
     f32 position[3] = {};
     f32 sight[3] = {0, 1, 0};
     f32 banking[3] = {0, 0, 1};
+};
+
+// What a player's body shows besides where it stands (docs/after-finishing/coop.md 12.9): dead or alive, the torch on or off, and the
+// pitch of its look (its yaw is the pose's sight)
+constexpr u8 kBodyDead = 1;
+constexpr u8 kBodyTorchOn = 2;
+
+struct BodyExtra {
+    u8 flags = 0;
+    f32 pitch = 0;
 };
 
 struct ZombieSample {
@@ -135,6 +146,9 @@ u8 slotOf(u8 playerId) {
 std::array<Pose, coop::kMaxPlayers> g_remotePose{};
 std::array<bool, coop::kMaxPlayers> g_remoteSeen{};
 std::array<u64, coop::kMaxPlayers> g_remoteHeard{};  // a guest: when the host last sent this body
+std::array<BodyExtra, coop::kMaxPlayers> g_remoteExtra{};
+std::array<bool, coop::kMaxPlayers>
+    g_remoteTurned{};  // the body's facing was set once: after it the puppet's own steering turns it
 std::array<f32, coop::kMaxPlayers> g_remoteSpeed{};  // the remote body's horizontal speed (m/s), from its poses
 std::array<u32, coop::kMaxPlayers> g_remotePoseTime{};  // the sent time of the pose it came from
 
@@ -143,6 +157,10 @@ std::unordered_map<const Entity*, Replica> g_replicas;
 std::unordered_map<u32, u64>
     g_zombieHeard;  // a guest: when the host last named the zombie of the spawner with this key
 std::unordered_map<u32, u64> g_zombieMadeAt;  // a guest: when its spawner with this key was last asked for a zombie
+std::unordered_map<u32, ZombieLook>
+    g_zombieLooks;  // a guest: the look of the host's zombie of the spawner with this key
+std::unordered_map<u32, const BunnyActor*>
+    g_zombieLookSent;  // the host: the zombie whose look each spawner's was last sent for
 bool g_batchSeen = false;  // a guest: the host's states of this level have come
 double g_clockOffset = 0.0;  // local ms minus host ms, the smallest of the last few seconds' batches
 bool g_clockOffsetKnown = false;
@@ -269,6 +287,28 @@ void zombiesCollect(std::vector<ZombieRef>& out) {
     }
 }
 
+void extraWrite(Writer& packet, const BodyExtra& extra) {
+    packet.u8v(extra.flags);
+    packet.raw(&extra.pitch, sizeof extra.pitch);
+}
+
+BodyExtra extraRead(Reader& reader) {
+    BodyExtra extra;
+    extra.flags = reader.u8v();
+    reader.read(&extra.pitch, sizeof extra.pitch);
+    return extra;
+}
+
+// What this machine's own player shows of itself to the others
+BodyExtra extraOf(const PlayableActor& actor) {
+    BodyExtra extra;
+    if (!actor.alive()) extra.flags |= kBodyDead;
+    if (actor.flashLightOn()) extra.flags |= kBodyTorchOn;
+    if (const HumanPuppet* body = actor.puppet()) extra.pitch = body->pitch();
+
+    return extra;
+}
+
 // ---- a look on the wire ----
 
 void lookWrite(Writer& packet, i32 family, i32 outfit, const Shape_Manager::SpawnData& look) {
@@ -315,12 +355,33 @@ void remoteLookApply(u8 slot) {
         look.look.accessory, look.look.hasHat ? 1 : 0);
 }
 
-// One look a session: the body wears the first it was told
+// A player's look: the body wears the first it was told, and a new one (the player was reborn as another survivor) makes the body
+// again with it
 void remoteLookKeep(u8 slot, const RemoteLook& parsed) {
-    if (slot >= coop::kMaxPlayers || g_remoteLook[slot].known) return;
+    if (slot >= coop::kMaxPlayers) return;
 
-    g_remoteLook[slot] = parsed;
-    g_remoteLook[slot].applied = false;
+    RemoteLook& stored = g_remoteLook[slot];
+    if (stored.known) {
+        const bool same = stored.family == parsed.family && stored.outfit == parsed.outfit &&
+                          stored.look.shape == parsed.look.shape && stored.look.head == parsed.look.head &&
+                          stored.look.skinSet == parsed.look.skinSet &&
+                          stored.look.upBodyMat == parsed.look.upBodyMat &&
+                          stored.look.lowBodyMat == parsed.look.lowBodyMat;
+        if (same) return;
+
+        // The body is dropped and made again from the next pose, in the new look
+        PlayerManager* players = PlayerManager::instance();
+        if (players && g_remoteSeen[slot]) {
+            players->remotePlayerRemove(slot);
+            g_remoteSeen[slot] = false;
+            g_remoteTurned[slot] = false;
+            Gear::trace(Gear::Channel::Coop, "coop body look changed for slot %u: the body is made again\n",
+                        unsigned(slot));
+        }
+    }
+
+    stored = parsed;
+    stored.applied = false;
     remoteLookApply(slot);
 }
 
@@ -356,6 +417,8 @@ void remoteBodyRemove(PlayerManager& players, u8 slot) {
     g_remoteLook[slot] = RemoteLook{};
     g_remoteSpeed[slot] = 0;
     g_remotePoseTime[slot] = 0;
+    g_remoteExtra[slot] = BodyExtra{};
+    g_remoteTurned[slot] = false;
     g_remoteSeen[slot] = false;
 }
 
@@ -383,6 +446,7 @@ void playerPoseReceive(u8 from, Reader& reader) {
     const u32 sequence = reader.u32v();
     const u32 sentMilliseconds = reader.u32v();
     const Pose pose = reader.pose();
+    const BodyExtra extra = extraRead(reader);
     if (reader.bad || from == coop::kHostPlayerId || from >= coop::kMaxPlayers) return;
 
     PlayerManager* players = PlayerManager::instance();
@@ -394,6 +458,7 @@ void playerPoseReceive(u8 from, Reader& reader) {
     const Gear::Vec3 body = remote && remote->actor ? remote->actor->object->posGet() : Gear::Vec3{};
 
     remoteSpeedUpdate(from, pose, sentMilliseconds);
+    g_remoteExtra[from] = extra;
     remoteLookApply(from);  // (the look may have come before the body)
     Gear::trace(
         Gear::Channel::Coop, "coop host pose from=%u seq=%u sent=%u at=%u x=%.3f y=%.3f z=%.3f body=%.3f,%.3f,%.3f\n",
@@ -420,6 +485,7 @@ void playerPoseSend() {
     packet.u32v(g_sequence++);
     packet.u32v(u32(g_session->timeMilliseconds()));
     packet.pose(poseOf(actor->object));
+    extraWrite(packet, extraOf(*actor));
     g_session->send(coop::kHostPlayerId, coop::Channel::State, packet.bytes.data(), packet.bytes.size(), false);
 
     // Its look, at once and then every few seconds (a host that makes its body later still hears it)
@@ -447,6 +513,7 @@ void bodiesSend() {
     if (actor && actor->object && players->spawned()) {
         packet.u8v(coop::kHostPlayerId);
         packet.pose(poseOf(actor->object));
+        extraWrite(packet, extraOf(*actor));
         count++;
     }
 
@@ -455,6 +522,7 @@ void bodiesSend() {
 
         packet.u8v(id);
         packet.pose(g_remotePose[id]);
+        extraWrite(packet, g_remoteExtra[id]);
         count++;
     }
 
@@ -487,6 +555,7 @@ void bodiesReceive(Reader& reader) {
     for (u8 i = 0; i < count && !reader.bad; i++) {
         const u8 id = reader.u8v();
         const Pose pose = reader.pose();
+        const BodyExtra extra = extraRead(reader);
         if (reader.bad || id == own || id >= coop::kMaxPlayers) continue;
         if (!players || !players->actor() || !players->spawned()) continue;  // not in play yet
 
@@ -494,6 +563,7 @@ void bodiesReceive(Reader& reader) {
         if (slot == PlayerManager::kLocalSlot || !remoteBodyEnsure(*players, slot)) continue;
 
         remoteSpeedUpdate(slot, pose, sentMilliseconds);
+        g_remoteExtra[slot] = extra;
         g_remoteHeard[slot] = g_session->timeMilliseconds();
         static u32 heardCount = 0;
         if (heardCount++ % 40 == 0)
@@ -747,6 +817,42 @@ void biteReceive(Reader& reader) {
 
 // ---- the host's zombies to the guests ----
 
+// The look each zombie was made with, to the guests (reliable): when its zombie is a new one, and all of them now and then (a guest
+// that came later, or lost one)
+void zombieLooksSend(const std::vector<ZombieRef>& zombies) {
+    static u32 period = 0;
+    const bool all = period++ % 100 == 0;
+    for (const ZombieRef& zombie : zombies) {
+        const ZombieLook& look = zombie.spawner->zombieLook();
+        const auto sent = g_zombieLookSent.find(zombie.key);
+        if (!look.known || (!all && sent != g_zombieLookSent.end() && sent->second == zombie.actor)) continue;
+
+        g_zombieLookSent[zombie.key] = zombie.actor;
+        Writer packet;
+        packet.u8v(kPacketZombieLook);
+        packet.u32v(zombie.key);
+        lookWrite(packet, look.family, look.manager, look.data);
+        packet.i32v(look.outfit);
+        g_session->sendToAll(coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+    }
+}
+
+void zombieLookReceive(Reader& reader) {
+    const u32 key = reader.u32v();
+    RemoteLook parsed;
+    if (!lookRead(reader, parsed)) return;
+
+    ZombieLook look;
+    look.known = true;
+    look.family = parsed.family;
+    look.manager = parsed.outfit;
+    look.data = parsed.look;
+    look.outfit = reader.i32v();
+    if (reader.bad) return;
+
+    g_zombieLooks[key] = look;
+}
+
 // For the checks and for a bug report: how many zombies this machine has, how many of them are a spawner's (the ones that are
 // replicated) and, on a guest, how many follow the host, about every two seconds
 void zombieCensusTrace() {
@@ -759,11 +865,22 @@ void zombieCensusTrace() {
     Gear::trace(Gear::Channel::Coop, "coop %s census alive=%zu spawners=%zu following=%zu\n",
                 g_session->isHost() ? "host" : "guest", enemies ? enemies->alive().size() : size_t(0), zombies.size(),
                 g_replicas.size());
+
+    // The look of each zombie as this machine made it, for the checks (the guests' are the host's)
+    for (const ZombieRef& zombie : zombies) {
+        const ZombieLook& look = zombie.spawner->zombieLook();
+        Gear::trace(
+            Gear::Channel::Coop,
+            "coop %s zombie look key=%08X known=%d family=%d manager=%d outfit=%d shape=%d head=%d skin=%d,%d\n",
+            g_session->isHost() ? "host" : "guest", zombie.key, look.known ? 1 : 0, look.family, look.manager,
+            look.outfit, look.data.shape, look.data.head, look.data.skinSet, look.data.skinColor);
+    }
 }
 
 void zombieStatesSend() {
     std::vector<ZombieRef> zombies;
     zombiesCollect(zombies);
+    zombieLooksSend(zombies);
 
     const u32 hostMilliseconds = u32(g_session->timeMilliseconds());
     for (size_t first = 0; first < zombies.size(); first += kZombiesPerBatch) {
@@ -807,7 +924,10 @@ void zombiesReconcile() {
     const u64 now = g_session->timeMilliseconds();
     for (const ZombieRef& zombie : zombies) {
         const auto heard = g_zombieHeard.find(zombie.key);
-        if (heard != g_zombieHeard.end() && now < heard->second + kZombieGoneMilliseconds) continue;
+        const auto host = g_zombieLooks.find(zombie.key);
+        const bool differs = host != g_zombieLooks.end() && zombie.spawner->zombieLook().known &&
+                             !(zombie.spawner->zombieLook() == host->second);
+        if (!differs && heard != g_zombieHeard.end() && now < heard->second + kZombieGoneMilliseconds) continue;
 
         g_replicas.erase(zombie.actor);
         zombie.spawner->zombieRemove();
@@ -857,12 +977,13 @@ void zombieStatesReceive(Reader& reader) {
         const auto madeBefore = g_zombieMadeAt.find(key);
         const bool asked =
             madeBefore != g_zombieMadeAt.end() && nowMs < madeBefore->second + kZombieMakeRetryMilliseconds;
-        if (!present && !asked && made < kZombiesMadePerBatch && flowPlaying()) {
+        const auto look = g_zombieLooks.find(key);
+        if (!present && !asked && look != g_zombieLooks.end() && made < kZombiesMadePerBatch && flowPlaying()) {
             for (AI_Spawner_Template* spawner : AI_Spawner_Template::allInstances()) {
                 if (!spawner || !spawner->object || spawner->object->saveKeyGet() != key) continue;
 
                 g_zombieMadeAt[key] = nowMs;
-                spawner->coopSpawnAsk();
+                spawner->coopSpawnAsk(look->second);
                 made++;
                 break;
             }
@@ -940,12 +1061,16 @@ void CoopLink::playersReset() {
         g_remoteSeen[slot] = false;
         g_remoteSpeed[slot] = 0;
         g_remotePoseTime[slot] = 0;
+        g_remoteExtra[slot] = BodyExtra{};
+        g_remoteTurned[slot] = false;
         g_remoteLook[slot].applied = false;
     }
 
     g_replicas.clear();
     g_zombieHeard.clear();
     g_zombieMadeAt.clear();
+    g_zombieLooks.clear();
+    g_zombieLookSent.clear();
     g_batchSeen = false;
 }
 
@@ -955,6 +1080,8 @@ void CoopLink::bodyGone(u32 slot) {
     g_remoteSeen[slot] = false;
     g_remoteSpeed[slot] = 0;
     g_remotePoseTime[slot] = 0;
+    g_remoteExtra[slot] = BodyExtra{};
+    g_remoteTurned[slot] = false;
     g_remoteLook[slot].applied = false;
 }
 
@@ -979,6 +1106,7 @@ void CoopLink::update(f32 dt) {
         if (kind == kPacketDamage && !g_session->isHost()) damageReceive(reader);
         if (kind == kPacketBite && !g_session->isHost()) biteReceive(reader);
         if (kind == kPacketArea && !g_session->isHost()) areaReceive(reader);
+        if (kind == kPacketZombieLook && !g_session->isHost()) zombieLookReceive(reader);
         if (kind == kPacketLookOf && !g_session->isHost()) lookOfReceive(reader);
     }
 
@@ -1164,9 +1292,23 @@ bool CoopLink::replicaPlace(Entity& entity) {
         if (!g_remoteSeen[slot]) return false;
 
         poseApply(entity.object, g_remotePose[slot]);
-        if (Puppet* body = entity.puppet()) poseApply(body->object, g_remotePose[slot]);  // its third-person body
+        if (Puppet* body = entity.puppet()) {
+            // Its third-person body: put where its owner is; which way it faces is the puppet's own (its steering turns it toward the
+            // owner's look only when the angle is large: PlayableActorRemote.cpp), set once from the pose
+            const Pose& shown = g_remotePose[slot];
+            if (!g_remoteTurned[slot]) {
+                poseApply(body->object, shown);
+                g_remoteTurned[slot] = true;
+            } else {
+                const Gear::Vec3 position{shown.position[0], shown.position[1], shown.position[2]};
+                body->object->posSet(&position);
+            }
+        }
+
         const Pose& shown = g_remotePose[slot];
-        actor->remoteBodyAnimate(g_remoteSpeed[slot], Gear::Vec3{shown.sight[0], shown.sight[1], shown.sight[2]});
+        actor->remoteBodyAnimate(g_remoteSpeed[slot], Gear::Vec3{shown.sight[0], shown.sight[1], shown.sight[2]},
+                                 g_remoteExtra[slot].pitch, (g_remoteExtra[slot].flags & kBodyDead) != 0,
+                                 (g_remoteExtra[slot].flags & kBodyTorchOn) != 0);
         if (g_bodyTraceClock++ % 30 == 0) actor->remoteBodyBonesTrace();
 
         return true;

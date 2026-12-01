@@ -95,7 +95,7 @@ void HumanPuppetThird::objectPassEnd() {
 
     // The aiming IK while the action's custom flags (vt+0x118) have 0x20, its blend (+0x5DC) up
     // at 20 / s; else the blend down at 20 / s and the room ahead FLT_MAX
-    if (((customFlags() >> kCustomFlagAimingShift) & 1u) && !aimingIkOff_) {
+    if (((customFlags() >> kCustomFlagAimingShift) & 1u) || remoteAim_) {
         aimingIk(dt);
     } else {
         f32 blend = m_Aiming_Blend_Factor - dt * kAimBlendRate;
@@ -268,35 +268,43 @@ void HumanPuppetThird::aimingIk(f32 dt) {
         ai.SKL_LocalSet(skeleton_, kShoulder[1], &left);
     }
 
-    // The arms: each prop carried from the pivot's first frame to its turned one (P·V⁻¹·V'), the
-    // hand's target that prop's hand (H·P⁻¹·P'); the chain (arm, forearm, hand, in the object's
-    // space after the turns above) solved toward it (0x10011F70: 20 passes, 0.01 m); kept as
-    // locals: the arm against its shoulder, the forearm against the arm, the hand the target
-    // against the forearm
-    {
-        Gear::Mat4 shoulder;
-        ai.SKL_OwnerGet(skeleton_, kShoulder[0], &shoulder);
-        const Gear::Mat4 shoulderInv = inverseRows(shoulder);
-        Gear::Mat4 chain[kArmChainCount];
-        for (int i = 0; i < kArmChainCount; i++) ai.SKL_OwnerGet(skeleton_, kRightArm[i], &chain[i]);
-        const Gear::Mat4 handTarget = mulRows(rightHandInProp, mulRows(rightPropInPivot, pivot));
-        chainSolve(chain, kArmChainCount, handTarget, kArmSolverPasses, kArmSolverTolerance);
-        rightArmPose_[0] = mulRows(chain[0], shoulderInv);
-        rightArmPose_[1] = mulRows(chain[1], inverseRows(chain[0]));
-        rightArmPose_[2] = mulRows(handTarget, inverseRows(chain[1]));
-    }
+    if (remoteAim_) {
+        // A remote body's arms are the animation's: its locals kept as they stand
+        for (int i = 0; i < kArmChainCount; i++) {
+            ai.SKL_LocalGet(skeleton_, kRightArm[i], &rightArmPose_[i]);
+            ai.SKL_LocalGet(skeleton_, kLeftArm[i], &leftArmPose_[i]);
+        }
+    } else {
+        // The arms: each prop carried from the pivot's first frame to its turned one (P·V⁻¹·V'), the
+        // hand's target that prop's hand (H·P⁻¹·P'); the chain (arm, forearm, hand, in the object's
+        // space after the turns above) solved toward it (0x10011F70: 20 passes, 0.01 m); kept as
+        // locals: the arm against its shoulder, the forearm against the arm, the hand the target
+        // against the forearm
+        {
+            Gear::Mat4 shoulder;
+            ai.SKL_OwnerGet(skeleton_, kShoulder[0], &shoulder);
+            const Gear::Mat4 shoulderInv = inverseRows(shoulder);
+            Gear::Mat4 chain[kArmChainCount];
+            for (int i = 0; i < kArmChainCount; i++) ai.SKL_OwnerGet(skeleton_, kRightArm[i], &chain[i]);
+            const Gear::Mat4 handTarget = mulRows(rightHandInProp, mulRows(rightPropInPivot, pivot));
+            chainSolve(chain, kArmChainCount, handTarget, kArmSolverPasses, kArmSolverTolerance);
+            rightArmPose_[0] = mulRows(chain[0], shoulderInv);
+            rightArmPose_[1] = mulRows(chain[1], inverseRows(chain[0]));
+            rightArmPose_[2] = mulRows(handTarget, inverseRows(chain[1]));
+        }
 
-    {
-        Gear::Mat4 shoulder;
-        ai.SKL_OwnerGet(skeleton_, kShoulder[1], &shoulder);
-        const Gear::Mat4 shoulderInv = inverseRows(shoulder);
-        Gear::Mat4 chain[kArmChainCount];
-        for (int i = 0; i < kArmChainCount; i++) ai.SKL_OwnerGet(skeleton_, kLeftArm[i], &chain[i]);
-        const Gear::Mat4 handTarget = mulRows(leftHandInProp, mulRows(leftPropInPivot, pivot));
-        chainSolve(chain, kArmChainCount, handTarget, kArmSolverPasses, kArmSolverTolerance);
-        leftArmPose_[0] = mulRows(chain[0], shoulderInv);
-        leftArmPose_[1] = mulRows(chain[1], inverseRows(chain[0]));
-        leftArmPose_[2] = mulRows(handTarget, inverseRows(chain[1]));
+        {
+            Gear::Mat4 shoulder;
+            ai.SKL_OwnerGet(skeleton_, kShoulder[1], &shoulder);
+            const Gear::Mat4 shoulderInv = inverseRows(shoulder);
+            Gear::Mat4 chain[kArmChainCount];
+            for (int i = 0; i < kArmChainCount; i++) ai.SKL_OwnerGet(skeleton_, kLeftArm[i], &chain[i]);
+            const Gear::Mat4 handTarget = mulRows(leftHandInProp, mulRows(leftPropInPivot, pivot));
+            chainSolve(chain, kArmChainCount, handTarget, kArmSolverPasses, kArmSolverTolerance);
+            leftArmPose_[0] = mulRows(chain[0], shoulderInv);
+            leftArmPose_[1] = mulRows(chain[1], inverseRows(chain[0]));
+            leftArmPose_[2] = mulRows(handTarget, inverseRows(chain[1]));
+        }
     }
 
     // Neck and Head: with m_Aiming_Head, the angle from Head's sight (its Y) to the aimed point,

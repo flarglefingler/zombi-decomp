@@ -60,6 +60,7 @@ void SaveManager::coopPlayerFilePrepare() {
 }
 
 void SaveManager::coopGuestPlayerApply() {
+    coopSurvivorDone_ = true;
     // The host's profile is in `profile_`; the player block is this machine's own
     const u32 hostSurvivor = characterDna().u32Field("name").value_or(0);
     std::vector<u8> payload;
@@ -98,8 +99,11 @@ void SaveManager::coopGuestPlayerApply() {
 }
 
 void SaveManager::coopSurvivorMake() {
+    // A guest that started at a level directly (no host save, so no guest player block to read) is a new survivor too
+    if (!coopSurvivorPending_ && CoopLink::guest() && !coopSurvivorDone_) coopSurvivorPending_ = true;
     if (!coopSurvivorPending_) return;
     coopSurvivorPending_ = false;
+    coopSurvivorDone_ = true;
 
     // The rebirth's replacement of the state, with a survivor picked from a random start (the walk skips the used ones,
     // the host's own among them)

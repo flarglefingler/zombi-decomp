@@ -245,10 +245,11 @@ i32 CharactersCyclingManager::familyManagerId(i32 family) {
 }
 
 OBJ* CharactersCyclingManager::zombieMake(OBJ* actorTemplate, const std::vector<i32>& familySet, i32 outfit, i32 shape,
-                                          i32 variant, i32 head) {
+                                          i32 variant, i32 head, const ZombieLook* forced, ZombieLook* made) {
     // 0x102BCBE0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    OBJ* body = bodyMake(familySet, outfit);
+    i32 familyMade = 0;
+    OBJ* body = bodyMake(familySet, outfit, forced, &familyMade);
     if (!body) return nullptr;
 
     OBJ* actorObject = ai.OBJ_Duplicate(actorTemplate);
@@ -259,8 +260,12 @@ OBJ* CharactersCyclingManager::zombieMake(OBJ* actorTemplate, const std::vector<
 
     if (Puppet* puppet = instanceOf<Puppet>(body)) actor->puppetSet(puppet);  // 0x1025C7C0 (0x10140E70)
     if (Shape_Manager* shapes = instanceOf<Shape_Manager>(body)) {  // 0x100717C0
-        shapes->picksMake(shape, variant, head, 0, 0, 0);  // 0x1027B110(param_4, param_5, param_6, 0, 0, 0)
+        if (forced && forced->known)
+            shapes->spawnDataSet(forced->data);  // ours (co-op): the host's picks
+        else
+            shapes->picksMake(shape, variant, head, 0, 0, 0);  // 0x1027B110(param_4, param_5, param_6, 0, 0, 0)
         shapes->puppetSetup(nullptr, body, 0, true);  // 0x10278FD0(0, body, 0, 1)
+        if (made) *made = {true, familyMade, shapes->familyManager(), shapes->outfitId(), shapes->spawnDataGet()};
     }
 
     return actorObject;
@@ -319,7 +324,8 @@ OBJ* CharactersCyclingManager::playerZombieMake(OBJ* actorTemplate, i32 family, 
     return actorObject;
 }
 
-OBJ* CharactersCyclingManager::specialMake(OBJ* actorTemplate, i32 special) {
+OBJ* CharactersCyclingManager::specialMake(OBJ* actorTemplate, i32 special, const ZombieLook* forced,
+                                           ZombieLook* made) {
     // 0x102BCC80
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (special == -1) return nullptr;
@@ -359,8 +365,12 @@ OBJ* CharactersCyclingManager::specialMake(OBJ* actorTemplate, i32 special) {
     if (Puppet* puppet = instanceOf<Puppet>(body)) actor->puppetSet(puppet);  // 0x1025C7C0
     if (Shape_Manager* shapes = instanceOf<Shape_Manager>(body)) {  // 0x100717C0
         shapes->familyManagerSet(familyManagerId(special));  // +0xB4 = 0x102BCEA0
-        shapes->picksMake(-1, -1, 0, 0, 0, 0);  // 0x1027B110
+        if (forced && forced->known)
+            shapes->spawnDataSet(forced->data);  // ours (co-op): the host's picks
+        else
+            shapes->picksMake(-1, -1, 0, 0, 0, 0);  // 0x1027B110
         shapes->puppetSetup(nullptr, body, 0, true);  // 0x10278FD0(0, body, 0, 1)
+        if (made) *made = {true, special, shapes->familyManager(), shapes->outfitId(), shapes->spawnDataGet()};
     }
 
     // The voice (with the AI manager, DAT_1038D7B4): a rabbids::BunnyPuppet (0x1002DCE0) without a
@@ -373,12 +383,16 @@ OBJ* CharactersCyclingManager::specialMake(OBJ* actorTemplate, i32 special) {
     return actorObject;
 }
 
-OBJ* CharactersCyclingManager::bodyMake(const std::vector<i32>& familySet, i32 outfit) {
+OBJ* CharactersCyclingManager::bodyMake(const std::vector<i32>& familySet, i32 outfit, const ZombieLook* forced,
+                                        i32* familyMade) {
     // 0x102BCAB0
     const i32 familyCount = i32(familySet.size());
     if (familyCount < 1) return nullptr;
 
-    const i32 family = familySet[size_t(i32(g_zd_Random.step()) % familyCount)];
+    const i32 family =
+        forced && forced->known ? forced->family : familySet[size_t(i32(g_zd_Random.step()) % familyCount)];
+    if (familyMade) *familyMade = family;
+    if (forced && forced->known) outfit = forced->outfit;  // ours (co-op): the host's outfit, not a weighted pick
 
     // 0x102BD3A0: the outfit manager of the family, then the outfit by its id or by weight
     auto it = outfits_.find(familyManagerId(family));
