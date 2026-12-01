@@ -25,7 +25,7 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 
 ## Current status
 
-The user reports reaching the **ending cinematic** as of 2026-11-07. Credits still hang, so a complete start-to-finish playthrough is not yet verified. Headless, the whole route from M16's Prepper film to the main menu runs in one process, success and death (`ending_campaign`, [campaign](gameplay/flow/campaign.md) 4); the live credits hang is not reproduced there. This milestone does not establish complete fidelity. Technical gaps belong in [deviations.md](deviations.md); original bugs in [known-bugs.md](known-bugs.md). Completed implementation histories stay in Git rather than being repeated here.
+The user reports reaching the **ending cinematic** as of 2026-11-07, and a **complete start-to-finish playthrough on a fresh save as of 2026-11-14** (the user's report; retail checks of individual details are still collected as the rows below say). Headless, the whole route from M16's Prepper film to the main menu runs in one process, success and death (`ending_campaign`, [campaign](gameplay/flow/campaign.md) 4); the live credits hang is not reproduced there. This milestone does not establish complete fidelity. Technical gaps belong in [deviations.md](deviations.md); original bugs in [known-bugs.md](known-bugs.md). Completed implementation histories stay in Git rather than being repeated here.
 
 ## Open traces
 
