@@ -122,6 +122,37 @@ def zombie_hurts(temp):
     print("ok    a zombie's punch on the guest's body goes to the guest, which takes it on its own player")
 
 
+def area_follow(temp):
+    """The host changes level (an airlock's load, `--area-change`): the guest is told, makes the same level change, and both make the
+    other's body again in the new level (the old level's bodies went with it) and go on sending poses."""
+    place = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1", "--start", "7,-7,55.5,-90"]
+    host_text, guest_text = session(temp, "host", "guest", [*place, "--area-change", "M02_SupermarketSAS1toSupermarketEXT,300,6"],
+                                    [*place, "--input", "3000 ."], 3000)
+    assert re.search(r"coop host area serial=1 state=\w+ map=300", host_text), "the host's level change was not named to the guest"
+    assert re.search(r"coop guest area followed serial=1 state=\w+ map=300", guest_text), "the guest did not follow the level change"
+    assert guest_text.count("zombies' kit managers (M02_SupermarketSAS1toSupermarketEXT.wog)") == 1, "the guest did not load the host's level"
+    assert host_text.count("coop host body made for player 1") == 2, "the host did not make the guest's body again in the new level"
+    assert guest_text.count("coop guest body made for slot 1") == 2, "the guest did not make the host's body again in the new level"
+    last = re.findall(r"coop host pose from=1 seq=\d+ sent=\d+ at=\d+ x=(\S+) y=(\S+) z=\S+", host_text)[-1]
+    assert float(last[0]) < -50.0, f"the guest's poses never came from the new level: {last}"
+    print("ok    a level change of the host is followed by the guest: the same level, and the bodies made again in it")
+
+
+def guest_rebirth(temp):
+    """The guest dies of the zombie's punches on its own machine and goes on through its own rebirth (a new survivor, a level load); the
+    session goes on: the guest makes the host's body again in its new level and the host gets its poses from there."""
+    wog = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1"]
+    host_text, guest_text = session(temp, "host", "guest",
+                                    [*wog, "--start", "-12.2,-14.278,60.92,180", "--zombies", "--zombie", "Roaming_00",
+                                     "--omniscient", "Roaming_00", "--every", "40", "--input", "4000 ."],
+                                    [*wog, "--start", "7,-7,55.5,-90", "--input", "2400 .;2 Enter;1500 ."], 4000)
+    assert "REBIRTH_Cine.wor" in guest_text, "the guest did not die and be reborn"
+    assert guest_text.count("coop guest body made for slot 1") >= 2, "the guest did not make the host's body again after its rebirth"
+    poses = re.findall(r"coop host pose from=1 seq=\d+ sent=\d+ at=\d+ x=(\S+) y=(\S+) z=\S+", host_text)
+    assert len(poses) > 600 and abs(float(poses[-1][0]) - 7.0) > 20.0, f"the host got no poses from the guest's new life: {poses[-1:]}"
+    print("ok    a guest killed by the host's zombies is reborn on its own machine and the session goes on")
+
+
 def main():
     assert DATA.is_dir(), f"shipped Data missing: {DATA}"
     with tempfile.TemporaryDirectory(prefix="zd-coop-world-") as temp:
@@ -156,6 +187,10 @@ def main():
         zombie_target(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-hurt-") as temp:
         zombie_hurts(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-area-") as temp:
+        area_follow(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-rebirth-") as temp:
+        guest_rebirth(Path(temp))
 
 
 if __name__ == "__main__":

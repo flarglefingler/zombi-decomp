@@ -152,6 +152,9 @@ void EnetTransport::poll(std::vector<Event>& events) {
             // costs nothing, but a throttled one is a lost one that nothing explains: deceleration 0 keeps it off
             enet_peer_throttle_configure(received.peer, ENET_PEER_PACKET_THROTTLE_INTERVAL,
                                          ENET_PEER_PACKET_THROTTLE_ACCELERATION, 0);
+            // A machine that loads a level does not answer for the seconds it takes (a rebirth or an airlock's load): the
+            // peer is given 20 s of silence (60 at most) before it is dropped, ENet's default is 5
+            enet_peer_timeout(received.peer, 0, 20000, 60000);
             Event event;
             event.type = EventType::Connected;
             event.peer = id;

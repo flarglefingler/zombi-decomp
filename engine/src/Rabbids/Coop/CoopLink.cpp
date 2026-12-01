@@ -14,6 +14,9 @@
 #include "Rabbids/Bunnies/EnemyManager.h"
 #include "Rabbids/Bunnies/Spawning/AI_Spawner_Template.h"
 #include "Rabbids/Entity/Entity.h"
+#include "Rabbids/Flow/GameFlow/GameFlow.h"
+#include "Rabbids/Flow/Universe.h"
+#include "Rabbids/Save/SaveManager/SaveManager.h"
 #include "Rabbids/Gameplay/Doors/Door.h"
 #include "Rabbids/Gameplay/Interactive/InteractiveCallback.h"
 #include "Rabbids/Library/Library.h"
@@ -34,6 +37,9 @@ constexpr u8 kPacketZombieStates = 2;
 constexpr i64 kAiModifierClass = 0x45;  // the AI modifier's class
 constexpr i32 kMaxAiModifiers = 8;
 constexpr u32 kLookPeriodPoses = 100;  // a look every 100 poses (5 s)
+constexpr u8 kPacketArea = 11;  // the host's level change, to the guests: on the events channel
+constexpr i32 kLoadModeRebirth = 2;  // the game flow's load mode of a rebirth
+constexpr f32 kAreaAnnouncePeriodSeconds = 2.0f;
 constexpr u8 kPacketBite = 10;  // a zombie's bite on a guest's player, from the host: on the events channel
 constexpr u32 kGrabKillType = 0x1008001;  // the grab's kill (BehaviourGrab's)
 constexpr u8 kPacketDamage = 9;  // a paf for a guest's player (a zombie's hit), from the host: on the events channel
@@ -96,6 +102,20 @@ struct RemoteLook {
 };
 std::array<RemoteLook, coop::kMaxPlayers> g_remoteLook{};
 u32 g_lookClock = 0;
+
+// The level change the host made last (its serial counts them), and on a guest the last one it heard and the last one it
+// made itself
+struct Area {
+    u32 serial = 0;
+    u32 state = 0;
+    i32 map = 0;
+    i32 mode = 0;
+};
+Area g_hostArea;
+Area g_guestArea;
+u32 g_areaApplied = 0;
+bool g_areaFollowing = false;
+f32 g_areaClock = 0;
 
 // The slot a player's body has on this machine: the host's guests keep their session ids; on a guest the local player
 // is slot 0 and the host (id 0) takes the slot of the id this guest has, which no body of its own needs
@@ -644,6 +664,46 @@ void damageReceive(Reader& reader) {
                 zombieKey, paf.type, double(paf.damage), delivered ? 1 : 0);
 }
 
+void areaSend(const Area& area) {
+    Writer packet;
+    packet.u8v(kPacketArea);
+    packet.u32v(area.serial);
+    packet.u32v(area.state);
+    packet.i32v(area.map);
+    packet.i32v(area.mode);
+    g_session->sendToAll(coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+}
+
+void areaReceive(Reader& reader) {
+    Area area;
+    area.serial = reader.u32v();
+    area.state = reader.u32v();
+    area.map = reader.i32v();
+    area.mode = reader.i32v();
+    if (reader.bad || area.serial <= g_guestArea.serial) return;
+
+    g_guestArea = area;
+    Gear::trace(Gear::Channel::Coop, "coop guest area heard serial=%u state=%08X map=%d mode=%d\n", area.serial,
+                area.state, area.map, area.mode);
+}
+
+// A guest makes the host's last level change when the game flow is playing (its own save kept first, as the flow's own
+// airlock does)
+void areaFollow() {
+    if (g_guestArea.serial <= g_areaApplied) return;
+
+    Universe* universe = Universe::instance();
+    if (!universe || universe->gameFlow().current() != GameFlow::kPlay) return;
+
+    if (!universe->gameFlow().lifeEnded()) universe->saves().snapshot();
+    g_areaApplied = g_guestArea.serial;
+    g_areaFollowing = true;
+    universe->gameFlow().levelChange(g_guestArea.state, g_guestArea.map, g_guestArea.mode, true);
+    g_areaFollowing = false;
+    Gear::trace(Gear::Channel::Coop, "coop guest area followed serial=%u state=%08X map=%d\n", g_guestArea.serial,
+                g_guestArea.state, g_guestArea.map);
+}
+
 void biteReceive(Reader& reader) {
     const u32 zombieKey = reader.u32v();
     f32 damage = 0;
@@ -787,6 +847,26 @@ coop::Session& CoopLink::session() { return *g_session; }
 
 bool CoopLink::active() { return g_session->active(); }
 
+void CoopLink::playersReset() {
+    for (u8 slot = 0; slot < coop::kMaxPlayers; slot++) {
+        g_remoteSeen[slot] = false;
+        g_remoteSpeed[slot] = 0;
+        g_remotePoseTime[slot] = 0;
+        g_remoteLook[slot].applied = false;
+    }
+
+    g_replicas.clear();
+}
+
+void CoopLink::bodyGone(u32 slot) {
+    if (slot >= coop::kMaxPlayers) return;
+
+    g_remoteSeen[slot] = false;
+    g_remoteSpeed[slot] = 0;
+    g_remotePoseTime[slot] = 0;
+    g_remoteLook[slot].applied = false;
+}
+
 void CoopLink::update(f32 dt) {
     if (!active()) return;
 
@@ -805,13 +885,23 @@ void CoopLink::update(f32 dt) {
         if (kind == kPacketBodies && !g_session->isHost()) bodiesReceive(reader);
         if (kind == kPacketDamage && !g_session->isHost()) damageReceive(reader);
         if (kind == kPacketBite && !g_session->isHost()) biteReceive(reader);
+        if (kind == kPacketArea && !g_session->isHost()) areaReceive(reader);
         if (kind == kPacketLookOf && !g_session->isHost()) lookOfReceive(reader);
     }
 
-    if (g_session->isHost())
+    if (g_session->isHost()) {
         playersGoneRemove();
-    else
+
+        // The last level change again now and then: a guest that joined after it, or loaded slowly, follows it too
+        g_areaClock += dt;
+        if (g_areaClock >= kAreaAnnouncePeriodSeconds) {
+            g_areaClock = 0;
+            if (g_hostArea.serial > 0) areaSend(g_hostArea);
+        }
+    } else {
         bodiesStaleRemove();
+        areaFollow();
+    }
 
     g_sendClock += dt;
     if (g_sendClock < kSendPeriodSeconds) return;
@@ -904,6 +994,38 @@ void CoopLink::biteSend(Actor& player, BunnyActor* zombie, f32 damage, bool leth
     g_session->send(u8(owner->index), coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
     Gear::trace(Gear::Channel::Coop, "coop host bite sent to=%u zombie=%08X damage=%.2f lethal=%d\n",
                 unsigned(owner->index), zombieKey, double(damage), lethal ? 1 : 0);
+}
+
+bool CoopLink::levelChangeGate(u32& state, i32& mapId, i32& mode) {
+    if (!active()) return true;
+
+    if (g_session->isHost()) {
+        g_hostArea = {g_hostArea.serial + 1, state, mapId, mode};
+        areaSend(g_hostArea);
+        Gear::trace(Gear::Channel::Coop, "coop host area serial=%u state=%08X map=%d mode=%d\n", g_hostArea.serial,
+                    state, mapId, mode);
+
+        return true;
+    }
+
+    if (g_areaFollowing) return true;
+
+    // A guest's rebirth goes where the host is
+    if (mode == kLoadModeRebirth && g_guestArea.serial > 0) {
+        state = g_guestArea.state;
+        mapId = g_guestArea.map;
+        g_areaApplied = g_guestArea.serial;
+        Gear::trace(Gear::Channel::Coop, "coop guest rebirth into the host's area state=%08X map=%d\n", state, mapId);
+
+        return true;
+    }
+
+    if (mode == kLoadModeRebirth) return true;  // the host has not left where the session began
+
+    Gear::trace(Gear::Channel::Coop, "coop guest level change held back state=%08X map=%d mode=%d\n", state, mapId,
+                mode);
+
+    return false;
 }
 
 void CoopLink::execSend(u64 id) {

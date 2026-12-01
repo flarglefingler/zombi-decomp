@@ -156,6 +156,9 @@ public:
 
     // Ours (co-op): that player left: its body destroyed, its slot free for the next to join
     void remotePlayerRemove(u32 index);
+    // ... and the body gone by itself (the level it was made in is dropped): its slot is free, and the session's link
+    // makes it again when its player is next heard of
+    void remoteActorDestroyed(const PlayableActor* actor);
 
     // Viewer tool, not game behaviour: moves the spawned player to the matrix like spawn() and
     // stops its DYN (no fall speed carried over).

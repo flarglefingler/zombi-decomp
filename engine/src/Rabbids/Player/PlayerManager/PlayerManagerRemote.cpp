@@ -2,6 +2,7 @@
 // network player (docs/after-finishing/coop/original-hooks.md 2.1); its 0x102D93A0 makes a slot's actor as a copy of
 // the playable model through the entity manager, which this does for a remote slot, at once.
 #include "Gear/Logging/Log.h"
+#include "Rabbids/Coop/CoopLink.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 
@@ -55,6 +56,19 @@ void PlayerManager::remotePlayerRemove(u32 index) {
     if (count_ > 0) count_--;
     slotActive_[index] = false;
     remote = Player{};
+}
+
+void PlayerManager::remoteActorDestroyed(const PlayableActor* actor) {
+    for (u32 index = 1; index < kSlotCount; index++) {
+        if (!slotActive_[index] || !players_[index].remote || players_[index].actor != actor) continue;
+
+        if (count_ > 0) count_--;
+        slotActive_[index] = false;
+        players_[index] = Player{};
+        CoopLink::bodyGone(index);
+
+        return;
+    }
 }
 
 }  // namespace Rabbids

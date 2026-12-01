@@ -39,6 +39,12 @@ public:
     static bool guest() { return active() && !session().isHost(); }
     static bool host() { return active() && session().isHost(); }
 
+    // A player manager was made (every level makes one, and drops the last level's bodies of the other players with it): the
+    // link forgets the bodies it made, so each is made again in the new level when its player is next heard of.
+    static void playersReset();
+    // ... and one body that went by itself
+    static void bodyGone(u32 slot);
+
     // Once a frame: receive, then send what this machine owns.
     static void update(f32 dt);
 
@@ -53,6 +59,13 @@ public:
     // BehaviourGrab::bite: a zombie of the host bit the body of a guest's player. The bite goes to that guest (reliable),
     // whose own player takes it: its health less `damage` (all of it when `lethal`), killed at 0. `player` is the body.
     static void biteSend(Actor& player, BunnyActor* zombie, f32 damage, bool lethal);
+
+    // GameFlow::levelChange: the game flow is about to change level (an airlock, a lift, a shortcut, a rebirth). The host
+    // names the change to the guests (reliable, and again every few seconds for a guest that is not there yet), which
+    // change level too, to the same state and map: a guest never changes level by itself. True when the change goes on;
+    // on a guest, false for everything but the host's (its door, its rebirth: the host's last area, when it has one,
+    // in place of the rebirth's own).
+    static bool levelChangeGate(u32& state, i32& mapId, i32& mode);
 
     // InteractiveCallback::use: the local player used `callback`. On a guest, a callback that has a coop tag (the owner
     // is one the host runs) is not used here: its owner's key and tag go to the host (reliable), which uses its own as the

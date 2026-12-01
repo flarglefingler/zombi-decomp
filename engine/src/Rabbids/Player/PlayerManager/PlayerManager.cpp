@@ -1,4 +1,5 @@
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
+#include "Rabbids/Coop/CoopLink.h"
 
 #include "Rabbids/Gameplay/MiniMapElements.h"
 #include "Gear/Logging/Log.h"
@@ -685,7 +686,13 @@ void PlayerManager::playersRemove() {
     for (u32 index = 0; index < kSlotCount; index++) {
         if (slotActive_[index] && count_ > 0) count_--;
         slotActive_[index] = false;
+
+        // Ours (co-op): the body of another machine's player goes with the level (the loader drops its objects), and the
+        // link makes it again in the next one
+        if (players_[index].remote) players_[index] = Player{};
     }
+
+    CoopLink::playersReset();
 }
 
 void PlayerManager::playerAdd(u32 index, i32 pad, i32 type, bool flag) {

@@ -1,4 +1,5 @@
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
+#include "Rabbids/Coop/CoopLink.h"
 
 #include <cstdio>
 
@@ -441,6 +442,9 @@ bool padsJustPressed(u32 mask) {
 }
 
 void GameFlow::levelChange(u32 state, i32 mapId, i32 mode, bool postIt) {
+    // Ours (co-op): a session's host names the change to the guests; a guest makes the host's only (CoopLink.h)
+    if (!CoopLink::levelChangeGate(state, mapId, mode)) return;
+
     // 0x101A0C00
     mode_ = mode;  // +0xDC
     loadFlagD8_ = false;  // +0xD8
