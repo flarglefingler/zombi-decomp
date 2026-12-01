@@ -1978,6 +1978,7 @@ method,Rabbids::ActorDetector,,playersBlind,engine/src/Rabbids/Entity/ActorDetec
 method,Rabbids::ActorDetector,,playersPerceive,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
 method,Rabbids::ActorDetector,,sightDetects,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
 method,Rabbids::ActorDetector,,stimulusSelect,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+method,Rabbids::BehaviourGrab,,updateRemote,engine/src/Rabbids/Behaviours/Zombies/ZombieGrabs.h,,,invented,,"added: co-op, bodies, damage and area changes (docs/after-finishing/coop.md 12.8, 2026-12-01)",applied
 method,Rabbids::BehaviourHitReaction,,applyArmour,engine/src/Rabbids/Behaviours/Zombies/ZombieHitReactions.cpp,,,invented,,"added: wave 4 readability rewrite (4.1c): a literal, a step or a type gets a name",applied
 method,Rabbids::BehaviourHitReaction,,applyDamage,engine/src/Rabbids/Behaviours/Zombies/ZombieHitReactions.cpp,,,invented,,"added: wave 4 readability rewrite (4.1c): a literal, a step or a type gets a name",applied
 method,Rabbids::BehaviourHitReaction,,bloodOnPlayer,engine/src/Rabbids/Behaviours/Zombies/ZombieHitReactions.cpp,,,invented,,"added: wave 4 readability rewrite (4.1c): a literal, a step or a type gets a name",applied
@@ -2024,6 +2025,10 @@ method,Rabbids::CoopLink,,interactiveForward,engine/src/Rabbids/Coop/CoopLink.h,
 method,Rabbids::CoopLink,,execSend,engine/src/Rabbids/Coop/CoopLink.h,,,invented,,"added: co-op step C5, the scripts' execs (docs/after-finishing/coop.md 12.5, 2026-12-01)",applied
 method,Rabbids::CoopLink,,replaying,engine/src/Rabbids/Coop/CoopLink.h,,,invented,,"added: co-op step C5, the scripts' execs (docs/after-finishing/coop.md 12.5, 2026-12-01)",applied
 method,Rabbids::CoopLink,,replayingSet,engine/src/Rabbids/Coop/CoopLink.h,,,invented,,"added: co-op step C5, the scripts' execs (docs/after-finishing/coop.md 12.5, 2026-12-01)",applied
+method,Rabbids::CoopLink,,biteSend,engine/src/Rabbids/Coop/CoopLink.h,,,invented,,"added: co-op, bodies, damage and area changes (docs/after-finishing/coop.md 12.8, 2026-12-01)",applied
+method,Rabbids::CoopLink,,levelChangeGate,engine/src/Rabbids/Coop/CoopLink.h,,,invented,,"added: co-op, bodies, damage and area changes (docs/after-finishing/coop.md 12.8, 2026-12-01)",applied
+method,Rabbids::CoopLink,,playersReset,engine/src/Rabbids/Coop/CoopLink.h,,,invented,,"added: co-op, bodies, damage and area changes (docs/after-finishing/coop.md 12.8, 2026-12-01)",applied
+method,Rabbids::CoopLink,,bodyGone,engine/src/Rabbids/Coop/CoopLink.h,,,invented,,"added: co-op, bodies, damage and area changes (docs/after-finishing/coop.md 12.8, 2026-12-01)",applied
 method,Rabbids::Door,,barricadeRuleApply,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 method,Rabbids::Door,,gatesFind,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
 method,Rabbids::Door,,interactionValuesForce,engine/src/Rabbids/Gameplay/Doors/Door.cpp,,,invented,,"added: wave 4.5a rewrite: file-local constants, steps and renamed names of the Gameplay files",applied
@@ -2052,6 +2057,7 @@ method,Rabbids::PlayableActor,,survivorOutfit,engine/src/Rabbids/Player/Playable
 method,Rabbids::PlayableActor,,survivorLook,engine/src/Rabbids/Player/PlayableActor/PlayableActor.h,,,invented,,"added: co-op, the visible third-person bodies (docs/after-finishing/coop.md 12.8, 2026-12-01)",applied
 method,Rabbids::PlayerManager,,remotePlayerMake,engine/src/Rabbids/Player/PlayerManager/PlayerManager.h,,,invented,,"added: co-op step C3, the spike (docs/after-finishing/coop.md 12, 2026-12-01)",applied
 method,Rabbids::PlayerManager,,remotePlayerRemove,engine/src/Rabbids/Player/PlayerManager/PlayerManager.h,,,invented,,"added: co-op step C4, joining from a save (docs/after-finishing/coop.md 12.2, 2026-12-01)",applied
+method,Rabbids::PlayerManager,,remoteActorDestroyed,engine/src/Rabbids/Player/PlayerManager/PlayerManager.h,,,invented,,"added: co-op, bodies, damage and area changes (docs/after-finishing/coop.md 12.8, 2026-12-01)",applied
 method,Rabbids::SaveManager,,coopGuestPlayerApply,engine/src/Rabbids/Save/SaveManager/SaveManager.h,,,invented,,"added: co-op step C4, joining from a save (docs/after-finishing/coop.md 12.2, 2026-12-01)",applied
 method,Rabbids::SaveManager,,coopSurvivorMake,engine/src/Rabbids/Save/SaveManager/SaveManager.h,,,invented,,"added: co-op step C4, joining from a save (docs/after-finishing/coop.md 12.2, 2026-12-01)",applied
 method,Rabbids::SaveManager,,coopPlayerFilePrepare,engine/src/Rabbids/Save/SaveManager/SaveManager.h,,,invented,,"added: co-op step C4, joining from a save (docs/after-finishing/coop.md 12.2, 2026-12-01)",applied
