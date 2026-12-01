@@ -5,6 +5,8 @@
 #include "Rabbids/UserInterface/DialogManager.h"
 #include "Rabbids/UserInterface/Menus/DeveloperMenus.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
+#include "Gear/Logging/Trace.h"
+#include "Rabbids/Coop/CoopLink.h"
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Flow/Loading/LoadingManager.h"
 #include "Rabbids/Save/SaveManager/SaveManager.h"
@@ -493,7 +495,9 @@ void GameFlow::playUpdate(f32 dt) {
     }
 
     pad = pad && gate;
-    if (!pad && !keyboard && (!g_ai_EngineInterface || g_ai_EngineInterface->applicationActive())) return;
+    // Ours (co-op): in a session the window's focus loss does not pause (T500)
+    const bool inactive = g_ai_EngineInterface && !g_ai_EngineInterface->applicationActive() && !CoopLink::active();
+    if (!pad && !keyboard && !inactive) return;
     if (!mainMenu_.overlayShown()) post(kEventPause);
 }
 
@@ -517,7 +521,13 @@ void GameFlow::pauseEnter() {
     flagsSet(kFlagPaused, true);
     displayDirty_ = true;
     pauseQuit_ = false;  // +0x11E
-    g_AIFunctionTable->WOR_PauseApply(0, 0, 1, 0);
+
+    // Ours (co-op): in a session the world runs under the pause menu (T500; the local player's input is locked
+    // instead, PlayerManager::cinematicLocksInputs)
+    if (!CoopLink::active())
+        g_AIFunctionTable->WOR_PauseApply(0, 0, 1, 0);
+    else
+        Gear::trace(Gear::Channel::Coop, "coop pause opened: the world keeps running\n");
     mainMenu_.pauseReset();  // 0x101A46A0
 }
 
@@ -530,7 +540,7 @@ void GameFlow::pauseExit() {
     displayDirty_ = true;
     if (GameManager* game = GameManager::instance()) game->ingameMenuSounds().trackedStop();
     if (!pauseQuit_) mainMenu_.sessionExit();
-    g_AIFunctionTable->WOR_UnPauseApply(0, 0, 0, 0);
+    if (!CoopLink::active()) g_AIFunctionTable->WOR_UnPauseApply(0, 0, 0, 0);
 }
 
 void GameFlow::pauseUpdate(f32 dt) {

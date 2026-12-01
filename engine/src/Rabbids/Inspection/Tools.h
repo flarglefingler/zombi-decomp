@@ -136,6 +136,7 @@ public:
     void testMissionPlayerTake() override;
 
     bool testAreaChange(u32 state, i32 mapId) override;
+    void coopFrame(f32 dt) override;
 
     bool bedUse(u32 objectKey) override;
 

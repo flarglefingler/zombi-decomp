@@ -569,6 +569,13 @@ void PlayerSession::frameSubmit(f32 dt) {
     }
 
     // Ours (co-op): a guest sets the host's places on the level's objects after its own pass; the host sends what moved
+    // (the link goes on when the pass left the player manager out: a pause, a hold; not while a level is being swapped)
+    if (g_coopSession && !pendingSwap_) {
+        const i32 flowNow = tools_->flowStateGet();
+        const bool loadingNow =
+            (flowNow >= kFlowStateLoadingFirst && flowNow <= kFlowStateLoadingLast) || flowNow == kFlowStateDirectStart;
+        if (!loadingNow) tools_->coopFrame(dt);
+    }
     if (coopWorld_ && g_coopSession && !g_coopSession->isHost()) coopWorld_->guestFrame();
     objects_.flush();
     if (coopWorld_ && g_coopSession && g_coopSession->isHost()) coopWorld_->hostFrame(double(dt) * 1000.0);

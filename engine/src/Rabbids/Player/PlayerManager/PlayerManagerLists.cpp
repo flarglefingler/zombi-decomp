@@ -5,6 +5,7 @@
 #include "Rabbids/Player/Inventory.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
+#include "Rabbids/Coop/CoopLink.h"
 #include "Rabbids/UserInterface/DialogManager.h"
 #include "Rabbids/UserInterface/GamePad/APPQuestItems.h"
 #include "Rabbids/UserInterface/GamePad/MiniMap/MiniMap.h"
@@ -411,6 +412,13 @@ bool cinematicFlag(const ActivatorEvent* current, const std::vector<ActivatorEve
 }  // namespace
 
 bool PlayerManager::cinematicLocksInputs() const {
+    // Ours (co-op): the pause menu of a session does not pause the world, so it locks the local player's input as a
+    // cinematic does (T500)
+    if (CoopLink::active()) {
+        const GameFlow* flow = GameFlow::instance();
+        if (flow && (flow->flags() & GameFlow::kFlagPaused)) return true;
+    }
+
     // 0x10288D60 alone omits the current event's +0xF5 playing test.
     return cinematicFlag(cinematicCurrent_, cinematicList_, &ActivatorEvent::lockInputs, false);
 }

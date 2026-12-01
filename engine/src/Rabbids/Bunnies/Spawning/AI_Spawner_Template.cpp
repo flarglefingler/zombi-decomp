@@ -1,4 +1,5 @@
 #include "Rabbids/Bunnies/Spawning/AI_Spawner_Template.h"
+#include "Rabbids/Coop/CoopLink.h"
 
 #include <cstring>
 
@@ -126,6 +127,19 @@ BunnyActor* AI_Spawner_Template::liveZombie() const {
 void AI_Spawner_Template::update(f32 dt) {
     // 0x1023DCB0 (its frame's parts, 0x10251910, are empty)
     const f32 timerAtStart = timer_;
+
+    // Ours (co-op): a guest's zombies are the host's: this spawner makes one when the host's states name it (CoopLink)
+    if (CoopLink::guest()) {
+        if (coopSpawnAsked_) {
+            coopSpawnAsked_ = false;
+            if (!zombieObject()) spawn();
+        }
+
+        if (0.0f <= timerAtStart) timer_ = timerAtStart + dt;
+        post();
+        return;
+    }
+
     if (m_DelaiBeforeActivation <= timerAtStart) {
         EntityManager* entities = EntityManager::instance();
 

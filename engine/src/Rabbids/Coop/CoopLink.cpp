@@ -58,6 +58,10 @@ constexpr f32 kShowDelayMilliseconds = 100.0f;
 // A batch holds this many zombies at most (47 bytes each; the rest wait for the next one, in turn)
 constexpr size_t kZombiesPerBatch = 40;
 constexpr size_t kMaxSamples = 8;
+constexpr u32 kZombiesMadePerBatch = 4;  // a guest makes this many of the host's zombies from one batch
+constexpr u64 kZombieMakeRetryMilliseconds =
+    3000;  // ... and is not asked again for this long (the zombie is ready on a later frame)
+constexpr u64 kZombieGoneMilliseconds = 1500;  // a guest's zombie the host has not named for this long is removed
 constexpr i32 kNoAction = -1;
 
 struct Pose {
@@ -80,6 +84,7 @@ struct Replica {
 };
 
 struct ZombieRef {
+    AI_Spawner_Template* spawner = nullptr;
     BunnyActor* actor = nullptr;
     u32 key = 0;
     u16 ordinal = 0;
@@ -116,6 +121,7 @@ Area g_guestArea;
 u32 g_areaApplied = 0;
 bool g_areaFollowing = false;
 f32 g_areaClock = 0;
+bool g_stepped = false;  // `update` ran this frame (from the player manager)
 
 // The slot a player's body has on this machine: the host's guests keep their session ids; on a guest the local player
 // is slot 0 and the host (id 0) takes the slot of the id this guest has, which no body of its own needs
@@ -133,6 +139,10 @@ std::array<u32, coop::kMaxPlayers> g_remotePoseTime{};  // the sent time of the 
 
 // Guest: the replicas by their entity, the host's clock against ours, the zombies shown at the last send tick
 std::unordered_map<const Entity*, Replica> g_replicas;
+std::unordered_map<u32, u64>
+    g_zombieHeard;  // a guest: when the host last named the zombie of the spawner with this key
+std::unordered_map<u32, u64> g_zombieMadeAt;  // a guest: when its spawner with this key was last asked for a zombie
+bool g_batchSeen = false;  // a guest: the host's states of this level have come
 double g_clockOffset = 0.0;  // local ms minus host ms, the smallest of the last few seconds' batches
 bool g_clockOffsetKnown = false;
 std::deque<double> g_clockOffsets;  // the last batches' own, one a batch (a window, so a clock that drifts is followed)
@@ -254,7 +264,7 @@ void zombiesCollect(std::vector<ZombieRef>& out) {
         BunnyActor* bunny = spawner->zombie();
         if (!bunny || !bunny->object) continue;
 
-        out.push_back({bunny, spawner->object->saveKeyGet(), 0});
+        out.push_back({const_cast<AI_Spawner_Template*>(spawner), bunny, spawner->object->saveKeyGet(), 0});
     }
 }
 
@@ -726,6 +736,20 @@ void biteReceive(Reader& reader) {
 
 // ---- the host's zombies to the guests ----
 
+// For the checks and for a bug report: how many zombies this machine has, how many of them are a spawner's (the ones that are
+// replicated) and, on a guest, how many follow the host, about every two seconds
+void zombieCensusTrace() {
+    static u32 tick = 0;
+    if (tick++ % 40 != 0) return;
+
+    const EnemyManager* enemies = EnemyManager::instance();
+    std::vector<ZombieRef> zombies;
+    zombiesCollect(zombies);
+    Gear::trace(Gear::Channel::Coop, "coop %s census alive=%zu spawners=%zu following=%zu\n",
+                g_session->isHost() ? "host" : "guest", enemies ? enemies->alive().size() : size_t(0), zombies.size(),
+                g_replicas.size());
+}
+
 void zombieStatesSend() {
     std::vector<ZombieRef> zombies;
     zombiesCollect(zombies);
@@ -756,6 +780,30 @@ void zombieStatesSend() {
     }
 }
 
+// The game flow is playing: not loading a level, whose swap drops the zombies a guest would make or remove
+bool flowPlaying() {
+    Universe* universe = Universe::instance();
+    return universe && universe->gameFlow().current() == GameFlow::kPlay;
+}
+
+// A guest has the zombies the host names and no others: one the host has not named for a while (its zombie died or went, or it
+// is one this guest's own spawner made before the first states came) is removed
+void zombiesReconcile() {
+    if (!g_clockOffsetKnown || !g_batchSeen || !flowPlaying()) return;
+
+    std::vector<ZombieRef> zombies;
+    zombiesCollect(zombies);
+    const u64 now = g_session->timeMilliseconds();
+    for (const ZombieRef& zombie : zombies) {
+        const auto heard = g_zombieHeard.find(zombie.key);
+        if (heard != g_zombieHeard.end() && now < heard->second + kZombieGoneMilliseconds) continue;
+
+        g_replicas.erase(zombie.actor);
+        zombie.spawner->zombieRemove();
+        Gear::trace(Gear::Channel::Coop, "coop guest zombie removed key=%08X\n", zombie.key);
+    }
+}
+
 void zombieStatesReceive(Reader& reader) {
     const u32 hostMilliseconds = reader.u32v();
     const u16 count = reader.u16v();
@@ -777,7 +825,9 @@ void zombieStatesReceive(Reader& reader) {
         it = alive ? std::next(it) : g_replicas.erase(it);
     }
 
+    g_batchSeen = true;
     u32 matched = 0;
+    u32 made = 0;
     for (u16 i = 0; i < count; i++) {
         const u32 key = reader.u32v();
         const u16 ordinal = reader.u16v();
@@ -786,6 +836,26 @@ void zombieStatesReceive(Reader& reader) {
         sample.pose = reader.pose();
         sample.action = reader.i32v();
         if (reader.bad) return;
+
+        g_zombieHeard[key] = g_session->timeMilliseconds();
+
+        // The host has this zombie and this guest has none at that spawner: it makes one (a few a frame)
+        const bool present =
+            std::any_of(zombies.begin(), zombies.end(), [&](const ZombieRef& zombie) { return zombie.key == key; });
+        const u64 nowMs = g_session->timeMilliseconds();
+        const auto madeBefore = g_zombieMadeAt.find(key);
+        const bool asked =
+            madeBefore != g_zombieMadeAt.end() && nowMs < madeBefore->second + kZombieMakeRetryMilliseconds;
+        if (!present && !asked && made < kZombiesMadePerBatch && flowPlaying()) {
+            for (AI_Spawner_Template* spawner : AI_Spawner_Template::allInstances()) {
+                if (!spawner || !spawner->object || spawner->object->saveKeyGet() != key) continue;
+
+                g_zombieMadeAt[key] = nowMs;
+                spawner->coopSpawnAsk();
+                made++;
+                break;
+            }
+        }
 
         for (const ZombieRef& zombie : zombies) {
             if (zombie.key != key || zombie.ordinal != ordinal) continue;
@@ -847,6 +917,13 @@ coop::Session& CoopLink::session() { return *g_session; }
 
 bool CoopLink::active() { return g_session->active(); }
 
+void CoopLink::frame(f32 dt) {
+    if (!active()) return;
+
+    if (!g_stepped) update(dt);
+    g_stepped = false;
+}
+
 void CoopLink::playersReset() {
     for (u8 slot = 0; slot < coop::kMaxPlayers; slot++) {
         g_remoteSeen[slot] = false;
@@ -856,6 +933,9 @@ void CoopLink::playersReset() {
     }
 
     g_replicas.clear();
+    g_zombieHeard.clear();
+    g_zombieMadeAt.clear();
+    g_batchSeen = false;
 }
 
 void CoopLink::bodyGone(u32 slot) {
@@ -869,6 +949,8 @@ void CoopLink::bodyGone(u32 slot) {
 
 void CoopLink::update(f32 dt) {
     if (!active()) return;
+
+    g_stepped = true;
 
     coop::Message message;
     while (g_session->poll(message)) {
@@ -901,6 +983,7 @@ void CoopLink::update(f32 dt) {
     } else {
         bodiesStaleRemove();
         areaFollow();
+        zombiesReconcile();
     }
 
     g_sendClock += dt;
@@ -910,8 +993,10 @@ void CoopLink::update(f32 dt) {
     if (g_session->isHost()) {
         zombieStatesSend();
         bodiesSend();
+        zombieCensusTrace();
     } else {
         playerPoseSend();
+        zombieCensusTrace();
 
         // The zombies as this guest shows them, for the checks
         if (g_clockOffsetKnown) {

@@ -1104,6 +1104,9 @@ public:
     // Tools-only area round-trip fixture: SynchroLoading::load's snapshot and
     // level-change calls (0x101B46E0), with its no-ellipse mode 6.
     virtual bool testAreaChange(u32 state, i32 mapId) = 0;
+
+    // Ours (co-op): the host's frame's call to the session's link once a frame (CoopLink::frame)
+    virtual void coopFrame(f32 dt) = 0;
     virtual bool bedUse(u32 objectKey) = 0;
 
     // Focused death check: hand the spawned previous survivor's loot to the inventory, as the

@@ -48,6 +48,11 @@ public:
     // Once a frame: receive, then send what this machine owns.
     static void update(f32 dt);
 
+    // Once a frame from the host's frame, after the object pass: runs `update` when the pass did not (the player manager is
+    // an object of the world, which a world pause or a cinematic's hold keeps out of the pass), so a machine's link goes on
+    // whatever its game is doing: the host's death, its pause, its cinematics.
+    static void frame(f32 dt);
+
     // Entity::afterPhysics: true when `entity` is a replica of the other machine's and was placed (the caller
     // skips its own follow); false for every other entity.
     static bool replicaPlace(Entity& entity);

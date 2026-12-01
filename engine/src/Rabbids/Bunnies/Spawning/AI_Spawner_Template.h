@@ -134,6 +134,10 @@ public:
     // (0x1023D390) asked of the entity manager; the zombie's object, null when none
     OBJ* spawn();
 
+    // Ours (co-op, CoopLink): a guest's spawner makes its zombie when the host says it has one, and not by itself (update); the
+    // spawn is its own update's, as the original's, so the copy it makes is its own and is dropped with it
+    void coopSpawnAsk() { coopSpawnAsked_ = true; }
+
     // State, for the tools
     i32 status() const { return status_; }        // +0x144: −1 not spawned, 0 alive, 1 dead, 2 gone
     BunnyActor* zombie() const { return zombie_; } // +0x14C
@@ -215,6 +219,7 @@ public:
     void animationPlay(i32 generic);
 
 private:
+    bool coopSpawnAsked_ = false;  // ours: CoopLink asked for the zombie (update spawns it)
     static void spawnedGone(ai::Model* owner);  // 0x1023D7B0, actor death or object deletion
     static void beforeDestroy(ai::Model* owner); // 0x1023DB70
     void callbacksRemove();

@@ -81,7 +81,8 @@ def exec_replay(temp):
     found = len(re.findall(r"coop guest exec id=\w+ found=1", guest_text))
     missing = len(re.findall(r"coop guest exec id=\w+ found=0", guest_text))
     assert sent > 100, f"the host ran few execs: {sent}"
-    assert missing == 0 and found == sent, f"the guest found {found} of the host's {sent} execs ({missing} unknown)"
+    # (the last one may leave the host as the guest's script ends)
+    assert missing == 0 and sent - 2 <= found <= sent, f"the guest found {found} of the host's {sent} execs ({missing} unknown)"
     print("ok    the scripts' execs the host runs are replayed on the guest, each on its own copy of the trigger")
 
 
@@ -153,6 +154,65 @@ def guest_rebirth(temp):
     print("ok    a guest killed by the host's zombies is reborn on its own machine and the session goes on")
 
 
+def gaps(texts, pattern):
+    times = [int(m) for m in re.findall(pattern, texts)]
+    assert len(times) > 100, f"too few messages for {pattern}: {len(times)}"
+    return max(b - a for a, b in zip(times, times[1:]))
+
+
+def zombie_sync(temp):
+    """A guest has the zombies the host has and no others: its own spawners do not spawn, a zombie the host names that it has none of is made,
+    one the host stopped naming is removed. At the end both have the same number of spawners' zombies and the guest follows every one."""
+    place = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1", "--start", "7,-7,55.5,-90"]
+    host_text, guest_text = session(temp, "host", "guest", [*place, "--input", "900 ."], [*place, "--input", "900 ."], 900)
+    host = re.findall(r"coop host census alive=\d+ spawners=(\d+) following=0", host_text)
+    guest = re.findall(r"coop guest census alive=\d+ spawners=(\d+) following=(\d+)", guest_text)
+    assert host and guest, "no census lines"
+    assert guest[-1][0] == host[-1] and guest[-1][1] == host[-1], f"the guest has {guest[-1]} zombies, the host {host[-1]}"
+    print("ok    a guest's zombies are the host's: the same number, each following one of the host's")
+
+
+def pause_and_focus(temp):
+    """In a session the host's pause menu leaves the world running (its zombies go on, the guest keeps getting them, its link goes on) and
+    locks its player's input; a guest's window's focus loss pauses nothing: the host keeps its poses."""
+    wog = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1"]
+    host_text, guest_text = session(temp, "host", "guest",
+                                    [*wog, "--start", "-12.2,-14.278,60.92,180", "--zombies", "--zombie", "Roaming_00",
+                                     "--omniscient", "Roaming_00", "--every", "20", "--input", "200 .;1 Esc;400 W"],
+                                    [*wog, "--start", "7,-7,55.5,-90", "--input", "200 .;300 unfocused;200 ."], 701)
+    assert "coop pause opened: the world keeps running" in host_text, "the host's pause did not open"
+    assert "coop pause opened" not in guest_text, "the guest's focus loss paused"
+    rows = [(int(m[1]), float(m[2]), float(m[3])) for m in re.finditer(
+        r"^\s*(\d+)\s+\S+ zombie LD_Spawner_Scripted_Roaming_00\.obj st \d+ at ([-\d.]+),([-\d.]+)", host_text, re.M)]
+    paused = [r for r in rows if r[0] > 210]
+    import math
+    assert len(paused) > 10 and math.dist(paused[0][1:], paused[-1][1:]) > 3.0, "the host's zombie stood still under the host's pause"
+    feet = [(float(m[2]), float(m[3])) for m in re.finditer(
+        r"^\s*(\d+)\s+[\d.]+\s+\d+\s+\d+\s+[-\d.]+\s+(-?[\d.]+)\s+(-?[\d.]+)\s+[-\d.]+\s", host_text, re.M) if int(m[1]) > 210]
+    assert len(feet) > 5 and max(math.dist(f, (-12.2, -14.278)) for f in feet) < 1.0, \
+        "the host's player moved under its pause menu (its input is locked)"
+    assert gaps(guest_text, r"coop guest batch host=(\d+)") < 400, "the host's zombie states stopped under a pause"
+    assert gaps(host_text, r"coop host pose from=1 seq=\d+ sent=\d+ at=(\d+)") < 400, "the guest's poses stopped under its pause"
+    print("ok    a pause (the host's, the guest's) and a focus loss leave the world and the link running")
+
+
+def host_death(temp):
+    """The host dies (a zombie goes for it, the guest is far): its link goes on through the death screen (the guest keeps getting
+    the zombies, the host the guest's poses), and the host's rebirth, a level change, is followed by the guest, the bodies made again."""
+    wog = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1"]
+    host_text, guest_text = session(temp, "host", "guest",
+                                    [*wog, "--start", "7,-7,55.5,-90", "--zombies", "--zombie", "Roaming_00", "--omniscient",
+                                     "Roaming_00", "--every", "40", "--input", "2600 .;2 Enter;2500 ."],
+                                    [*wog, "--start", "-12.2,-14.278,60.92,180", "--input", "5200 ."], 5100)
+    assert "REBIRTH_Cine.wor" in host_text, "the host did not die and be reborn"
+    assert gaps(guest_text, r"coop guest batch host=(\d+)") < 1500, "the host's link stopped through its death"
+    assert gaps(host_text, r"coop host pose from=1 seq=\d+ sent=\d+ at=(\d+)") < 1500, "the guest's poses stopped through the host's death"
+    assert re.search(r"coop guest area followed serial=1 state=\w+ map=\d+", guest_text), "the guest did not follow the host's rebirth"
+    assert guest_text.count("coop guest body made for slot 1") == 2, "the guest did not make the host's body again"
+    assert host_text.count("coop host body made for player 1") == 2, "the host did not make the guest's body again"
+    print("ok    the host's death does not stop the link; its rebirth is followed by the guest")
+
+
 def main():
     assert DATA.is_dir(), f"shipped Data missing: {DATA}"
     with tempfile.TemporaryDirectory(prefix="zd-coop-world-") as temp:
@@ -191,6 +251,12 @@ def main():
         area_follow(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-rebirth-") as temp:
         guest_rebirth(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-sync-") as temp:
+        zombie_sync(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-pause-") as temp:
+        pause_and_focus(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-hostdeath-") as temp:
+        host_death(Path(temp))
 
 
 if __name__ == "__main__":

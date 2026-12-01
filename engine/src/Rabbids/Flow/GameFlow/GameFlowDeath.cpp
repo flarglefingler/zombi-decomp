@@ -11,6 +11,7 @@
 #include "Rabbids/UserInterface/GamePad/APPQuestItems.h"
 #include "Rabbids/UserInterface/GamePad/MacroMap/APPMacroMap.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
+#include "Rabbids/Coop/CoopLink.h"
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Flow/Loading/LoadingManager.h"
 #include "Rabbids/Save/SaveManager/SaveManager.h"
@@ -381,7 +382,7 @@ void GameFlow::debugPauseEnter() {
         global->menus().open();
     }
 
-    g_AIFunctionTable->WOR_PauseApply(0, 0, 1, 0);
+    if (!CoopLink::active()) g_AIFunctionTable->WOR_PauseApply(0, 0, 1, 0);  // (ours: not in a co-op session, T500)
 }
 
 void GameFlow::debugPauseExit() {
@@ -389,7 +390,7 @@ void GameFlow::debugPauseExit() {
     // menu's overlay closed (0x101A6A40: [I] nothing here), BasicGlobal's +0x4C = 0, the pause menu
     // hidden (0x10123BA0) and the Debug and Cheat menus told to stop (0x10124240)
     flagsSet(kFlagPaused, false);
-    g_AIFunctionTable->WOR_UnPauseApply(0, 0, 0, 0);
+    if (!CoopLink::active()) g_AIFunctionTable->WOR_UnPauseApply(0, 0, 0, 0);
 
     if (BasicGlobal* global = BasicGlobal::instance()) {
         global->pausedSet(false);

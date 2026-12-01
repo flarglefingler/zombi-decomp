@@ -5,6 +5,7 @@
 // (Abi/Inspection.h; Inspection/Tools.h is the class they are members of.)
 // Test fixtures: they set state for the check scripts.
 
+#include "Rabbids/Coop/CoopLink.h"
 #include "Rabbids/Inspection/Tools.h"
 
 #include <array>
@@ -157,6 +158,8 @@ bool Tools::testAreaChange(u32 state, i32 mapId) {
 
     return true;
 }
+
+void Tools::coopFrame(f32 dt) { CoopLink::frame(dt); }
 
 bool Tools::bedUse(u32 objectKey) {
     OBJ* object = g_ai_EngineInterface ? g_ai_EngineInterface->levelObjectGet(objectKey) : nullptr;
