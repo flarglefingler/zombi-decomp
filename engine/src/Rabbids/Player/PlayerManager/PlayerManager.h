@@ -85,8 +85,9 @@ public:
     // universe's +0x8C, the loading manager's +0x34) and a new character in the save (0x101BD1A0,
     // +0xB00), its DNA from the name database (0x1007EE30, 0x102DA4C0) into the save's player state
     // and the flag cleared (0x101BFCC0), so the next death's rebirth replaces the state again. [I]
-    // The DNA is picked by the rebirth here (SaveManager::rebirth, T88): only the flag is cleared;
-    // the network players' part (0x102DBC80, 0x102D9470) isn't mirrored
+    // The DNA is picked by the rebirth here (SaveManager::rebirth, T88): only the flag is cleared.
+    // (0x102DBC80 and 0x102D9470, which this runs, are the new-character preview, not network code:
+    // docs/after-finishing/coop/original-hooks.md 2.1)
     void start() override;
 
     // [I] How the gamecode reaches the manager isn't traced: the one in the world.
@@ -105,7 +106,7 @@ public:
     void playerAdd(u32 index, i32 pad, i32 type, bool flag);
 
     // 0x102DC390: no player waiting to be made (+0x110C) and one at least (+0x10E4)
-    bool playersReady() const { return active_ && count_ != 0; }
+    bool playersReady() const { return slotActive_[kLocalSlot] && count_ != 0; }
     u32 playerCount() const { return count_; }  // +0x10E4
 
     // 0x102D93A0 (the set-up's enter): an active slot's actor asked of the entity manager (0x102A70A0:
@@ -122,7 +123,8 @@ public:
     // network entity's vt+0x3C, else the actor's vt+0x58: spawn() stands in)
     void playerPlace(u32 index, const Gear::Mat4& matrix);
 
-    // +0x44 m_ForceUseNetworkPlayer, which a rabbids::MapOverwriter's init sets
+    // +0x44 m_ForceUseNetworkPlayer, which a rabbids::MapOverwriter's init sets: not a network switch, it makes
+    // the survivor through the entity manager's request of the playable model (+0x10BC), 0x102D93A0
     bool forceUseNetworkPlayer() const { return forceUseNetworkPlayer_; }
     void forceUseNetworkPlayerSet(bool enabled) { forceUseNetworkPlayer_ = enabled; }
 
@@ -351,16 +353,25 @@ public:
     Gear::Vec3 touchScreenStart() const;
     Gear::Vec3 touchScreenLast() const;
 
-    // Player slot i (0..3), null when empty: single player has slot 0 (0x102DBCF0: its +0x10C4
-    // active byte)
-    Player* slot(int slotIndex) { return slotIndex == 0 && actor_ ? &player_ : nullptr; }
+    // The slots of the DLL's player manager (0x102DBCF0: `slot < 4`): +0x10C4 + 8i the active byte, +0x10C8 + 8i
+    // the player. [I, co-op] Slot 0 is always the player of the machine the game runs on (its controller, camera,
+    // HUD, GamePad, inventory and save are the single player's code); a session's other players are the slots 1 to 3
+    // (Player::remote), made by the session and never by the game flow. With no session only slot 0 is ever active.
+    static constexpr u32 kSlotCount = 4;
+    static constexpr u32 kLocalSlot = 0;
+
+    // Player slot i (0..3), null when it has no actor
+    Player* slot(int slotIndex) {
+        return slotIndex >= 0 && u32(slotIndex) < kSlotCount && players_[slotIndex].actor ? &players_[slotIndex]
+                                                                                          : nullptr;
+    }
 
     // 0x102DBCF0: slot i (0..3) active (+0x10C4 + i * 8)
-    bool slotActive(u32 slotIndex) const { return slotIndex == 0 && active_; }
+    bool slotActive(u32 slotIndex) const { return slotIndex < kSlotCount && slotActive_[slotIndex]; }
 
     // +0x10C8 + i * 8: an active slot's game player (whether its actor is made or not)
-    const Player* player(u32 slotIndex) const { return slotActive(slotIndex) ? &player_ : nullptr; }
-    Player* player(u32 slotIndex) { return slotActive(slotIndex) ? &player_ : nullptr; }
+    const Player* player(u32 slotIndex) const { return slotActive(slotIndex) ? &players_[slotIndex] : nullptr; }
+    Player* player(u32 slotIndex) { return slotActive(slotIndex) ? &players_[slotIndex] : nullptr; }
 
     // 0x102DB6C0: the character kit (m_WogList's m_WogKey, a .wog) of a family (the m_Family enum's
     // value, 38D018F8), the null key for a family the list doesn't name
@@ -818,11 +829,14 @@ private:
     std::vector<ItemDiscoveryDialog> m_ItemDiscoveryDialogs;  // m_ItemDiscoveryDialogs (+0x1008)
     SoundKitPlayer loadingSounds_;                            // +0x11A4
 
+    // The local player's actor and camera (slot 0's, the machine's own survivor)
     PlayableActor* actor_ = nullptr;
     CAM_PlayableActorCamera* camera_ = nullptr;
-    Player player_;        // slot 0
-    bool active_ = false;  // slot 0's +0x10C4
-    u32 count_ = 0;        // +0x10E4
+
+    // The four slots (+0x10C8 + 8i the player, +0x10C4 + 8i its active byte)
+    std::array<Player, kSlotCount> players_;
+    std::array<bool, kSlotCount> slotActive_{};
+    u32 count_ = 0;  // +0x10E4
     bool forceUseNetworkPlayer_ = false;  // +0x44
 
     Gear::Mat4 startOverride_ = Gear::Mat4::identity();

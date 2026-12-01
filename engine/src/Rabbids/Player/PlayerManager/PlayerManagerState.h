@@ -210,6 +210,11 @@ struct Player {
     // +0x48: see the comment above the struct (the weapons' holstered state; the local players made before it)
     i32 localIndex = 0;
 
+    // [I, co-op] A player of another machine in the session (slots 1 to 3 of the manager): it has no controller
+    // and no camera of its own, and its actor is the body the session feeds. False for the local player (slot 0)
+    // and for every player when there is no session (docs/after-finishing/coop.md 4)
+    bool remote = false;
+
     // +0x3D0, 0x101BE800: this life owns a copy of the profile's PlayerDna.
     reflx::Node characterDna;
     void dnaSet(const reflx::View& source);

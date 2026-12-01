@@ -63,9 +63,6 @@ constexpr i32 kLastActionSet = 3;              // the sets 0..3
 constexpr u32 kBitsPerMaskWord = 32;           // an action index below 32 is in word 0, below 64 in word 1
 constexpr u32 kBitIndexMask = 31u;
 
-// The four player slots (+0x10C4 / +0x10C8, 8 bytes each)
-constexpr i32 kPlayerSlotCount = 4;
-
 // Distance when no player is found: FLT_MAX (0x102DB110)
 constexpr f32 kNoPlayerDistance = 3.402822e+38f;
 
@@ -664,7 +661,7 @@ Player* PlayerManager::nearestPlayer(Gear::Vec3 pos, f32* distance) {
 #pragma clang fp contract(off)
     Player* nearest = nullptr;
     f32 nearestDistanceSquared = kNoPlayerDistance;
-    for (int i = 0; i < kPlayerSlotCount; i++) {
+    for (int i = 0; i < int(kSlotCount); i++) {
         Player* candidate = slot(i);
         if (!candidate || !candidate->actor || !candidate->actor->object) continue;
 
@@ -683,28 +680,33 @@ Player* PlayerManager::nearestPlayer(Gear::Vec3 pos, f32* distance) {
 }
 
 void PlayerManager::playersRemove() {
-    // 0x102DC5B0: slot 0 (the one single player has); its player (0x10199C60, deleted) [I] kept
-    if (active_ && count_ > 0) count_--;
-    active_ = false;
+    // 0x102DC5B0: every active slot's player (0x10199C60, deleted) [I] kept, the live count taken down
+    for (u32 index = 0; index < kSlotCount; index++) {
+        if (slotActive_[index] && count_ > 0) count_--;
+        slotActive_[index] = false;
+    }
 }
 
 void PlayerManager::playerAdd(u32 index, i32 pad, i32 type, bool flag) {
     // 0x102DC630: none with that pad already (a slot's +0x2C, the requests' first word), room left
     // (+0x10F4 + +0x10E4 < +0x10B8), then the request (0x1026B9C0, 0x102DA610, 0x102D92C0(index, ...)).
-    // [I] Single player's one slot, made now
-    if (index != 0 || active_) return;
-    active_ = true;
+    // [I] The slot made now, by the caller's index: the game flow makes the local player's (slot 0, 0x1019CDE0's
+    // single-player branch), a session the other players' (co-op, docs/after-finishing/coop.md 4)
+    if (index >= kSlotCount || slotActive_[index]) return;
+    slotActive_[index] = true;
     count_++;
-    player_.pad = pad;
-    player_.type = type;
-    player_.drc = flag;
+    players_[index].index = i32(index);  // 0x102D92C0's index (+0x1C)
+    players_[index].pad = pad;
+    players_[index].type = type;
+    players_[index].drc = flag;
 }
 
 void PlayerManager::playerSpawn(u32 index) {
     // 0x102D93A0: an active slot's player; 0x102DDBA0(&player) [I] not mirrored; state 1 (the
     // commander's model, +0x10C0) or m_ForceUseNetworkPlayer (the playable model, +0x10BC): the entity
     // manager's request of a copy, its callback 0x102DC1D0 making the player
-    if (index >= u32(kPlayerSlotCount) || index != 0 || !active_) return;
+    // [I] Only the local player's actor is made here: a remote player's body is made by the session
+    if (index != kLocalSlot || !slotActive_[kLocalSlot]) return;
 
     // 0x601BC0 deletes the previous area's duplicated player and inventory before the next
     // set-up's 0x102D93A0 request. The host has no general duplicate sweep yet; retire this
@@ -739,8 +741,8 @@ void PlayerManager::playerSpawn(u32 index) {
         ai.OBJ_DestroyRequest(actor_->object);
         actor_ = nullptr;
         camera_ = nullptr;
-        player_.actor = nullptr;
-        player_.cameras[0] = nullptr;  // the camera slot 0 (0x1019A7C0), its object just destroyed
+        players_[kLocalSlot].actor = nullptr;
+        players_[kLocalSlot].cameras[0] = nullptr;  // the camera slot 0 (0x1019A7C0), its object just destroyed
     }
 
     // 0x102D93A0 requests a new actor for this set-up even when the old duplicate
@@ -751,24 +753,24 @@ void PlayerManager::playerSpawn(u32 index) {
 
     // (the tools' start override makes the player in a state without a MapOverwriter too: a test
     // switch, Abi/Inspection.h)
-    if (player_.state == 1 || forceUseNetworkPlayer_ || hasStartOverride_) createPlayer();
+    if (players_[kLocalSlot].state == 1 || forceUseNetworkPlayer_ || hasStartOverride_) createPlayer();
 }
 
 void PlayerManager::actorDestroyed(PlayableActor* actor) {
     if (actor_ != actor) return;
     actor_ = nullptr;
     camera_ = nullptr;
-    player_.actor = nullptr;
+    players_[kLocalSlot].actor = nullptr;
 
     // The copied camera may already have been freed by the same sweep; cameraSet would
     // try to toggle its controls. The next spawn binds a new camera and lays out the view.
-    player_.cameras.fill(nullptr);
+    players_[kLocalSlot].cameras.fill(nullptr);
 }
 
 void PlayerManager::playerPlace(u32 index, const Gear::Mat4& placement) {
     // 0x102DC6D0: an active slot's player with an actor (+0x44): its network entity's vt+0x3C (none
     // here), else the actor's vt+0x58 with the matrix's position and axes (spawn() stands in)
-    if (index != 0 || !active_ || !actor_) return;
+    if (index != kLocalSlot || !slotActive_[kLocalSlot] || !actor_) return;
 
     // The override belongs to the session's first placement, not to a player's lifetime: rebirth
     // makes another actor, whose first placement must use the destination world's start.
@@ -819,11 +821,11 @@ bool PlayerManager::createPlayer() {
     actor->survivorAppearanceSet(saves->family(), saves->kind(), survivorSpawnData());
 
     // Slot 0's player (0x102D93A0's chain), which the actor points back to (+0x328).
-    player_.dnaSet(saves->characterDna());
-    player_.controller = this;
+    players_[kLocalSlot].dnaSet(saves->characterDna());
+    players_[kLocalSlot].controller = this;
     controllerRenew();  // 0x102D90A0: a new controller with its own touch and zones
-    player_.actor = actor;
-    actor->setPlayer(&player_);
+    players_[kLocalSlot].actor = actor;
+    actor->setPlayer(&players_[kLocalSlot]);
 
     // 0x100E2BD0's front kick. (Its inventory and puppets are made at the spawn, spawn() below:
     // 0x100E2BD0 is the actor's vt+0x58, which 0x102DC6D0 runs at the placement, so PA+0xDB0 is 0
@@ -831,7 +833,7 @@ bool PlayerManager::createPlayer() {
     // (0x100E2C7C at the spawn, 0x100DB2ED every frame): the first person's at the spawn, the third
     // person's when a view that has a camera of another context than 2 or 3 wants it (T100)
     actor->frontKickCreate();
-    player_.cameraSet(0, camera);  // 0x1019A7C0(0, camera)
+    players_[kLocalSlot].cameraSet(0, camera);  // 0x1019A7C0(0, camera)
     actor_ = actor;
     camera_ = camera;
 
@@ -1017,7 +1019,7 @@ bool PlayerManager::menuStick(Gear::Vec3* out) const {
     // +0x10D1: [I] not mirrored, as for the move stick), z 0
     *out = {};
     if (actionSet_ != 1 || cinematicLocksInputs()) return false;
-    if (g_io_Interface) g_io_Interface->padStick(out, player_.pad, options.leftHanded ? 1 : 0);
+    if (g_io_Interface) g_io_Interface->padStick(out, players_[kLocalSlot].pad, options.leftHanded ? 1 : 0);
 
     // (the keys over the stick)
     auto keyHeld = [&](u32 menuAction) { return menuKeyHeld_[menuAction - kMenuActionBase]; };
@@ -1043,7 +1045,7 @@ bool PlayerManager::menuStickRight(Gear::Vec3* out) const {
     // 0x10004EA0 for action 0x107 in the menus' set: the other stick than the move's, z 0
     *out = {};
     if (actionSet_ != 1 || cinematicLocksInputs()) return false;
-    if (g_io_Interface) g_io_Interface->padStick(out, player_.pad, options.leftHanded ? 0 : 1);
+    if (g_io_Interface) g_io_Interface->padStick(out, players_[kLocalSlot].pad, options.leftHanded ? 0 : 1);
     out->z = 0;
 
     return true;
@@ -1053,7 +1055,7 @@ bool PlayerManager::lookStick(Gear::Vec3* out) const {
     // 0x100050A0, reached through action 0x11 and its group check (0x1000A7B0).
     *out = {};
     if (actionSet_ != 0 || cinematicLocksInputs()) return false;
-    if (g_io_Interface) g_io_Interface->padStick(out, player_.pad, options.leftHanded ? 0 : 1);
+    if (g_io_Interface) g_io_Interface->padStick(out, players_[kLocalSlot].pad, options.leftHanded ? 0 : 1);
     if (options.invertY) out->y = -out->y;
     out->z = 0;
 
@@ -1085,7 +1087,7 @@ ControlInput PlayerManager::controlInput() {
     // the controller's set is the move's group, 0 (0x1000A7B0; in the scope's set 1 the explore
     // reads no move)
     if (g_io_Interface && actionSet_ == 0) {
-        g_io_Interface->padStick(&input.stick, player_.pad, options.leftHanded ? 1 : 0);
+        g_io_Interface->padStick(&input.stick, players_[kLocalSlot].pad, options.leftHanded ? 1 : 0);
     }
 
     if (held(action::Forward)) {
@@ -1129,7 +1131,8 @@ ControlInput PlayerManager::controlInput() {
     if (!(g_io_Interface && g_io_Interface->windowActive() && padLookAllowed)) input.mouse = {};
 
     Gear::Vec3 look;
-    if (g_io_Interface && padLookAllowed) g_io_Interface->padStick(&look, player_.pad, options.leftHanded ? 0 : 1);
+    if (g_io_Interface && padLookAllowed)
+        g_io_Interface->padStick(&look, players_[kLocalSlot].pad, options.leftHanded ? 0 : 1);
     if (options.invertY) look.y = -look.y;  // 0x100050A0, after 0x10004860
     input.padLook = {look.x, look.y};
 

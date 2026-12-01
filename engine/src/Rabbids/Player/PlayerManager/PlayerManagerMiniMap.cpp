@@ -385,8 +385,8 @@ void PlayerManager::minimapUpdate(f32 dt) {
     minimapTime_ += dt;
     if (minimapTime_ <= 1.0f) return;
 
-    if (slotActive(0) && player_.actor) {
-        const Gear::Vec3 playerPosition = player_.actor->object->posGet();  // (0x1019A150)
+    if (slotActive(0) && players_[kLocalSlot].actor) {
+        const Gear::Vec3 playerPosition = players_[kLocalSlot].actor->object->posGet();  // (0x1019A150)
         u32 index = 0;
         minimapFloorOf(playerPosition, &index);
         if (index < floors_.size()) {

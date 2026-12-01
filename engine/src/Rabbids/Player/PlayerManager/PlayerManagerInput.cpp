@@ -646,7 +646,7 @@ void applyGroupToActions(const PadActionTables& tables, const std::vector<u32>& 
 
 void PlayerManager::readPadActions(f32 dt) {
     io::Interface* io = g_io_Interface;
-    const i32 pad = player_.pad;
+    const i32 pad = players_[kLocalSlot].pad;
     if (triggerPress_.empty()) triggerPressMake();
     if (!io || !io->windowActive() || !io->padExists(pad)) {
         padGroupHeld_.fill(false);
@@ -774,9 +774,9 @@ void PlayerManager::doublePressUpdate(f32 dt) {
     io::Interface* io = g_io_Interface;
     if (!io) return;
     for (DoublePress& doublePress : dpadDouble_) {
-        doublePress.justPressed = io->padJustPressed(player_.pad, doublePress.mask);
+        doublePress.justPressed = io->padJustPressed(players_[kLocalSlot].pad, doublePress.mask);
         if (doublePress.active) {
-            if (io->padJustReleased(player_.pad, doublePress.mask)) {
+            if (io->padJustReleased(players_[kLocalSlot].pad, doublePress.mask)) {
                 doublePress.active = false;
                 doublePress.waiting = false;
             }
@@ -840,7 +840,8 @@ void PlayerManager::triggerPressUpdate(f32 dt) {
     // 0x80 (RT), read only while the game's window is the active one
     const bool windowActive = io && io->windowActive();
     for (TriggerPress& press : triggerPress_) {
-        const bool held = windowActive && (actionKeyHeld(press.action) || io->padHeld(player_.pad, kPadRightTrigger));
+        const bool held =
+            windowActive && (actionKeyHeld(press.action) || io->padHeld(players_[kLocalSlot].pad, kPadRightTrigger));
         if (press.group == kShortTriggerGroup) {
             // 0x10005CC0: held, the time counted; let go within the threshold, the result set (the
             // time kept); the result seen for a frame, then the time cleared, then the result taken back
@@ -1017,7 +1018,7 @@ void PlayerManager::touchMouse(f32 x, f32 y, i32 event) {
     // 0x10199460: with the players list, for a controller other than the GamePad's (+0x2C54 != 4)
     if (inputType_ == kInputTypeGamePad) return;
     Touch& touch = touch_;
-    const bool owned = player_.controller == this;  // 0x102DB210: the game player of this controller
+    const bool owned = players_[kLocalSlot].controller == this;  // 0x102DB210: the game player of this controller
     const Gear::Vec3 at{x, y, 0};
 
     if (event == kMousePressed) {
@@ -1206,18 +1207,18 @@ bool PlayerManager::pointerInputUsed() const {
     // (the button 0x800) .. 0x106, 0x109, 0x115 .. 0x11E held. [I] The sets' enabled masks are taken
     // as on (T81)
     io::Interface* io = g_io_Interface;
-    if (!io || !io->padExists(player_.pad) || actionSet_ != kActionSetMenus || !inputsRead()) return false;
+    if (!io || !io->padExists(players_[kLocalSlot].pad) || actionSet_ != kActionSetMenus || !inputsRead()) return false;
     for (u32 action : {kMenuActionLeftStick, kMenuActionRightStick, kMenuActionStickOther}) {
         const i32 group = padGroupOf(padXbox360_, action);
 
         // (a stick's group: 0x10004EA0's value)
         if (group != kGroupLeftStickMoved && group != kGroupRightStickMoved) continue;
         Gear::Vec3 stick{};
-        io->padStick(&stick, player_.pad, group == kGroupLeftStickMoved ? 0 : 1);
+        io->padStick(&stick, players_[kLocalSlot].pad, group == kGroupLeftStickMoved ? 0 : 1);
         if (kStickPointerThreshold < touchLength(stick)) return true;
     }
 
-    if (io->padHeld(player_.pad, kPadRightStickClick)) return true;  // 0x100
+    if (io->padHeld(players_[kLocalSlot].pad, kPadRightStickClick)) return true;  // 0x100
     for (u32 action = kMenuActionHeldFirst; action <= kMenuActionHeldLast; action++) {
         const bool stickAction = action >= kMenuActionRightStick && action <= kMenuActionStickOther;
         const bool skippedRun = action >= kMenuActionSkipFirst && action <= kMenuActionSkipLast;
@@ -1345,7 +1346,7 @@ void PlayerManager::pointerUpdate(f32 dt) {
     // 0x10198190 (from 0x101991C0, its position into +0x2C68), for its game player's controller with
     // the GamePad flag (+0x25); (the second argument taken as 0: the click distance the DRC
     // manager's)
-    Player& gamePadPlayer = player_;
+    Player& gamePadPlayer = players_[kLocalSlot];
     if (gamePadPlayer.controller != this || !gamePadPlayer.drc) return;
     TouchRefs touch{touch_.flags, touch_.time,  touch_.tapTime, touch_.cursor,
                     touch_.down,  touch_.start, touch_.last,    touch_.delta};
