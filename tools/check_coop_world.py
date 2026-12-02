@@ -6,6 +6,7 @@ not applied on the guest (its zombies are the host's puppets) but goes to the ho
 a hit of the guest's body; the zombie's reaction (its action) is the host's, and the guest shows it through the zombie
 states. A host and a guest in the same place, each with its own save and config folders, over loopback.
 Uses the installed game Data and temporary save/config folders; nothing enters the repo."""
+import math
 import os
 import re
 import sys
@@ -23,6 +24,84 @@ HOST_SHOVE_START = ["--start", "5.4,3.3,55.5,270", "--local-second", "4"]
 
 DOOR_LINE = re.compile(r"^\s*(\d+)\s+\S+ door (?:listed|moves|state) GPE_Door_WoodCardLocker\(\$DAD\)\.obj .*sight ([+-]?[\d.]+),([+-]?[\d.]+)",
                        re.M)
+
+
+def own_rows(text):
+    """A player's own rows (--every): (frame, feet x, feet y)."""
+    return [(int(m[1]), float(m[2]), float(m[3])) for m in re.finditer(
+        r"^\s*(\d+)\s+[\d.]+\s+\d+\s+\d+\s+\S+\s+(-?[\d.]+)\s+(-?[\d.]+)\s+-?[\d.]+\s+-?[\d.]+\s+-?[\d.]+", text, re.M)]
+
+
+def players_pass(temp):
+    """Players do not collide with each other (docs/after-finishing/coop.md 12.24): the guest walks straight through the host, which
+    stands still; the guest's way is not bent or stopped by the host's body, and the host is not pushed by the guest's; two players
+    on one spot do not push each other apart (zombies still meet both, the bullets and blows still find the other body)."""
+    wog = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1"]
+    # (the line x -12.2 from y -11.5 is clear to -16.3 alone, with no zombie near; the host stands on it at -13.5)
+    host_text, guest_text = session(temp, "host", "guest", [*wog, "--start", "-12.2,-13.5,60.92,90", "--every", "5", "--input", "400 ."],
+                                    [*wog, "--start", "-12.2,-11.5,60.92,270", "--every", "5", "--input", "200 .;100 W;100 ."], 400)
+    guest = [r for r in own_rows(guest_text) if r[0] >= 200]
+    host = [r for r in own_rows(host_text) if r[0] >= 150]
+    assert guest and host, "no rows"
+    side = max(abs(x + 12.2) for _, x, _ in guest)
+    assert guest[-1][2] < -15.0 and side < 0.1, f"the host's body stopped or turned the guest: it ended at {guest[-1][1:]}, {side:.2f} m off its line"
+    moved = max(math.dist(host[0][1:], r[1:]) for r in host)
+    assert moved < 0.05, f"the guest's body pushed the host {moved:.2f} m"
+    print(f"ok    the guest walks through the host's body ({side:.3f} m off its line, to y {guest[-1][2]:.1f}), the host unmoved ({moved:.3f} m)")
+
+    # two players on one spot stay where they are (they pushed each other apart, door_world's runs before T544)
+    host_text, guest_text = session(temp, "host", "guest", [*wog, "--start", "-12.2,-13.5,60.92,90", "--every", "5", "--input", "400 ."],
+                                    [*wog, "--start", "-12.2,-13.5,60.92,270", "--every", "5", "--input", "400 ."], 400)
+    for name, text in (("host", host_text), ("guest", guest_text)):
+        rows = [r for r in own_rows(text) if r[0] >= 100]
+        assert rows, f"no rows of the {name}"
+        moved = max(math.dist((-12.2, -13.5), r[1:]) for r in rows)
+        assert moved < 0.05, f"the {name} was pushed {moved:.2f} m by the other player standing on its spot"
+    print("ok    two players standing on one spot do not push each other")
+
+
+def crouch_shown(temp):
+    """The other player's body crouches as its owner does (docs/after-finishing/coop.md 12.24): the guest crouches into the Safe House
+    subway's crouch area (regress.sh's player_crawl: E at the tunnel, the crawl through, the stand-up past it), the host watches from
+    behind; the host's body of the guest goes down by its owner's hips curves (its head under the tunnel's 1.21 m ceiling, near the
+    owner's 0.80 m eye), walks crouched, and stands up again."""
+    wog = ["--wog", "M01M02_SafeHouseRoomToSUB"]
+    host_text, guest_text = session(temp, "host", "guest", [*wog, "--start", "-6.6,18.268,55.6,0", "--input", "650 ."],
+                                    [*wog, "--start", "-5.2,18.268,55.6,0", "--every", "10", "--input",
+                                     "30 .;2 E;120 .;60 W;120 .;100 W;218 ."], 650)
+    eyes = [float(m[1]) for m in re.finditer(r"^\s*\d+\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+(\S+)", guest_text, re.M)]
+    assert eyes and min(eyes) < 0.85, f"the guest did not crouch (its eye at least {min(eyes, default=0):.2f} m over its feet)"
+    body = [(float(m[1]), float(m[2])) for m in re.finditer(r"coop body idle action=\S+ weapon=\S+ chest=\S+ head=[^,]+,[^,]+,(\S+) clock=\S+ span=\S+ crouch=(\S+)", host_text)]
+    assert body, "the host traced no body of the guest"
+    down = [head for head, crouch in body if crouch >= 0.99]
+    assert down, f"the guest's body never crouched fully: {[c for _, c in body][:40]}"
+    assert max(down) < 1.1, f"the crouched body's head is {max(down):.2f} m up, over the tunnel's 1.21 m ceiling with the skull"
+    standing = [head for head, crouch in body if crouch == 0.0]
+    assert standing and min(standing[:3]) > 1.45 and body[-1][1] == 0.0 and body[-1][0] > 1.45, \
+        f"the body did not stand before and after: first {body[:3]}, last {body[-1]}"
+    print(f"ok    the guest's body crouches with its owner (its head {min(down):.2f} to {max(down):.2f} m up crouched, {body[-1][0]:.2f} standing again)")
+
+
+def chute_all(temp):
+    """The Nightmare's chute takes every player (docs/after-finishing/coop.md 12.24): whichever player steps into LD_entre_teleport (the host
+    by a teleport, then the guest), the host's CineEVT_RTC_MNm__M01_Nightmare_Fall starts and is named to the guest; the player who was
+    not in it is put where the other stood, and both fall down the shaft to Cine_Teleport_out (-2.49, -25.75, -29.64), each on its own
+    machine. Before T547 the guest stayed at the top whichever went in, and fell with neither (its event's cues never ran on it)."""
+    wog = ["--wog", "M00_Nightmare", "--opening", "--every", "20"]
+    enter = ["--teleport", "1,-2.81,-25.82,0.7,180"]
+    for who in ("host", "guest"):
+        host_text, guest_text = session(temp, "host", "guest",
+                                        [*wog, "--start", "0.6,-25.85,2.93,175", *(enter if who == "host" else []), "--input", "500 ."],
+                                        [*wog, "--start", "1.6,-25.85,2.93,175", *(enter if who == "guest" else []), "--input", "500 ."], 500)
+        for name, text in (("host", host_text), ("guest", guest_text)):
+            rows = [(f, x, y, z) for f, x, y, z in (
+                (int(m[1]), float(m[2]), float(m[3]), float(m[4])) for m in re.finditer(
+                    r"^\s*(\d+)\s+[\d.]+\s+\d+\s+\d+\s+\S+\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s", text, re.M))]
+            assert rows, f"no rows of the {name}"
+            end = rows[-1]
+            assert end[3] < -29.0 and math.dist(end[1:3], (-2.49, -25.75)) < 1.5, \
+                f"the {who} went in, but the {name} did not reach the shaft's bottom: it ended at {end[1:]}"
+        print(f"ok    the {who} steps into the chute and both players fall to its bottom")
 
 
 def door_world(temp):
@@ -743,6 +822,25 @@ def ladder_shared(temp):
     print("ok    a pull-down ladder is the host's: the guest's pull unfolds it on both machines, and so does the host's")
 
 
+def name_tag_places(temp):
+    """The name tag stays over the head in any window (docs/after-finishing/coop.md 12.24): the game draws its frame into a 16:9
+    viewport of the window (letterboxed or pillarboxed), so the overlay places the tag in that rectangle through the window
+    view's camera; at five window sizes (16:9, taller, wider, a laptop's, a laptop's full screen) its place is the game's own
+    projection of the point (CAM_View3Dto2D across the viewport), within a pixel and a half."""
+    place = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1"]
+    # (the guest stands 3.4 m off in the room; the host's view turns right and up across it, so the tag crosses its frame)
+    host_text, _ = session(temp, "host", "guest", [*place, "--start", "7,-7,55.5,170", "--every", "10", "--name-tag-places", "--input",
+                                                   "150 .;120 . 2,-1;130 ."], [*place, "--start", "4,-5.4,55.5,90", "--input", "400 ."], 400)
+    rows = [(m[1], float(m[2]), float(m[3]), float(m[4]), float(m[5])) for m in re.finditer(
+        r"name tag \S+ place (\d+x\d+) ours (\S+),(\S+) game (\S+),(\S+)", host_text)]
+    sizes = {r[0] for r in rows}
+    assert len(sizes) >= 4 and len(rows) >= 20, f"few tag places: {len(rows)} in {sorted(sizes)}"
+    worst = max(rows, key=lambda r: math.dist(r[1:3], r[3:5]))
+    off = math.dist(worst[1:3], worst[3:5])
+    assert off < 1.5, f"the tag is {off:.1f} px off the head in a {worst[0]} window: {worst}"
+    print(f"ok    the name tag stays over the head in {len(sizes)} window sizes ({len(rows)} places, at most {off:.2f} px off the game's projection)")
+
+
 def name_tags(temp):
     """The name tags (docs/after-finishing/coop.md 12.20): the two players start 3 m apart in one room, each machine names the other's body
     (the host's 'Player1', the guest's 'Player2'); the guest walks out of the room and the host's tag of it goes as the walls come between,
@@ -1191,6 +1289,12 @@ def main():
     shown = {a for _, a in guest_actions}
     assert len(shown) > 1 and shown <= {a for _, a in host_actions}, "the guest shows other actions than the host's"
     print("ok    the zombie reacts on the host and the guest shows the host's reaction")
+    with tempfile.TemporaryDirectory(prefix="zd-coop-pass-") as temp:
+        players_pass(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-crouch-") as temp:
+        crouch_shown(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-chute-") as temp:
+        chute_all(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-door-") as temp:
         door_world(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-use-") as temp:
@@ -1239,6 +1343,8 @@ def main():
         ladder_shared(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-tags-") as temp:
         name_tags(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-tagplaces-") as temp:
+        name_tag_places(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-scanner-") as temp:
         scanner_shown(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-scanner-live-") as temp:

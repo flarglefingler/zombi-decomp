@@ -7,6 +7,7 @@
 set(ZD_OVERLAY_DIR ${CMAKE_CURRENT_LIST_DIR})
 add_library(zd_overlay STATIC
   ${ZD_OVERLAY_DIR}/BuildInfo.cpp
+  ${ZD_OVERLAY_DIR}/NameTagPlace.cpp
   ${ZD_OVERLAY_DIR}/StatusOverlay.cpp
 )
 # The build's commit for the first line, checked at every build and written only when it changed

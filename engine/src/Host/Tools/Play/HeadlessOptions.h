@@ -291,6 +291,8 @@ struct HeadlessOptions {
     bool ressLog = false;  // --ressources: the resources manager's deals, its lists, what the spawners get
     bool videoLog = false;  // --videos: active video targets and decoded frame times on each row
     bool viewLog = false;  // --view: view 0's sight on each row
+    bool nameTagPlaces =
+        false;  // --name-tag-places: each co-op name tag's place in five windows, ours and the game's (ours)
     bool weatherLog = false;  // --weather: state, blend and the two global SLib parameters
     std::string soundWatch;  // --sound-watch: live instances of one sound set
     bool shakeLog = false;  // --shakes: the camera action list and the camera kit's action, on change

@@ -147,6 +147,9 @@ public:
     bool crouchRequested() const { return crouchRequested_; }  // +0x6D0
     bool crouchApplied() const { return crouchApplied_; }      // +0x6D1
     f32 crouchTime() const { return crouchT_; }                // +0x72C
+    // Ours (co-op, docs/after-finishing/coop.md 12.24): the crouch's hips offset along Z this frame (the Down or Up hips curve at the
+    // clock, 0 standing: what crouchUpdate added), which the other players' copy of this body crouches by
+    f32 crouchHipsZ() const { return crouchHipsZ_; }
 
     // SKL_GlobalGet(skeleton, m_HeadFrame_JointIndex): CamProp1's world matrix (vt+0x15C,
     // 0x10074C50), after the IK. Columns: X right, Y the view direction, Z up; translation: the eye.
@@ -191,7 +194,7 @@ public:
     u32 handIkRuns() const { return handIkRuns_; }
     f32 handIkGap() const { return handIkGap_; }
     f32 landingTime() const { return landT_; }  // +0x728: the landing curves' time, −1 when none
-    f32 pitch() const override { return pitch_; }   // +0x6A0 (vt+0x104)
+    f32 pitch() const override { return pitch_; }  // +0x6A0 (vt+0x104)
 
     // 0x100F68A0 (called with this puppet by the interaction behaviour's wait, 0x101049C0): the
     // pitch eased toward 0 by 5 per second (at most all of it), the look marked to be rebuilt
@@ -199,7 +202,7 @@ public:
 
     // vt+0x100 (0x10076660): the look's up (+0x6B4), the body's up pitched about its X (as look())
     Gear::Vec3 lookUp() override;
-    f32 roll() const { return roll_; }     // +0x738
+    f32 roll() const { return roll_; }  // +0x738
     const Steering& steering() const { return steering_; }
     Steering& steeringMutable() override { return steering_; }  // vt+0xD4
 
@@ -228,7 +231,7 @@ private:
     // IK (0x10079530), the head's cache and the repulsive zone's switch (0x10276F90).
     static void callbackActionAfterApply(ai::Model* puppet);
     void afterApply(f32 dt);
-    void updateLook(f32 dt);   // the AI update's turn and pitch (vt+0x6C, 0x1007AEC0)
+    void updateLook(f32 dt);  // the AI update's turn and pitch (vt+0x6C, 0x1007AEC0)
     void animationUpdate(f32 dt);  // vt+0x78 (0x1007A8A0)
 
     // The idle variations (HumanPuppetFPSMotion.cpp, docs/formats/animation.md 5.2):
@@ -237,12 +240,12 @@ private:
     // 0x100765B0 counts it down and plays the action again, which the vt+0x148 turns into it
     void idleVariationsRead(const reflx::View& puppet);
     void idleVariationsArm(i32 previousAction, i32 action);  // 0x100762D0's end
-    void idleVariationsUpdate(f32 dt);                       // 0x100765B0
+    void idleVariationsUpdate(f32 dt);  // 0x100765B0
     void ik(f32 dt);
 
     // The steps of ik() (0x10079530, HumanPuppetFPS.cpp), run in this order. `spine` is Spine2's owner matrix, `cam`
     // CamProp1's; the steps hand them on, and write them into the skeleton where the DLL does.
-    void ikViewBlend(f32 dt);                                          // the view mode's blend (+0x6CC)
+    void ikViewBlend(f32 dt);  // the view mode's blend (+0x6CC)
     void ikHips(f32 dt);  // 0x10077E10: crouch and landing move the hips
     void ikRunRoll(f32 dt, Gear::Mat4& spine, Gear::Mat4& cam);  // 0x10078E90: the roll into turns
     void ikArmsOffsets(f32 dt, Gear::Mat4& spine, Gear::Mat4& cam);  // 0x10076760: the arms' offsets, the free look
@@ -356,6 +359,7 @@ private:
     bool canStand_ = true;  // +0x6D2
     bool standTest_ = false;  // +0x6D3
     f32 crouchT_ = 0;  // +0x72C
+    f32 crouchHipsZ_ = 0;  // ours (co-op): crouchUpdate's Z this frame
 
 
     // Footsteps (the init 0x1007B560)

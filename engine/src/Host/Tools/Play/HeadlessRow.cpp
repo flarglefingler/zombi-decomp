@@ -8,6 +8,10 @@
 // Was: the old headlessMain's feetOf, dynReports and print.
 
 #include "Tools/Play/HeadlessRun.h"
+#include "Abi/Coop.h"
+#include "Camera/View.h"
+#include "K3D/WorldVisuals.h"
+#include "Overlay/NameTagPlace.h"
 
 namespace Host::Tools {
 
@@ -122,6 +126,31 @@ void HeadlessRun::print(u32 frame) {
             if (video.frame) {
                 std::printf("%6u video target %08X display %u full %d time %.3f\n", frame, video.textureKey,
                             video.display, int(video.fullScreen), video.frame->time);
+            }
+        }
+    }
+
+    // Each co-op name tag's place in five windows (16:9, taller, wider, a laptop's, a laptop's full screen): the overlay's
+    // (NameTagPlace) and the game's own projection's, CAM_View3Dto2D's 0..1 across the game's viewport of that window
+    if (nameTagPlaces) {
+        if (const coop::Session* session = PlayerSession::coopSession()) {
+            constexpr u32 kSizes[][2] = {{1280, 720}, {1280, 1024}, {2560, 1080}, {1512, 982}, {3456, 2234}};
+            const u32 ratio = LyN::K3D::renderGlobals().ratio;
+            const Host::Overlay::TagView view = Host::Overlay::windowTagView(viewMatrix);
+            for (int i = 0; i < session->nameTagCount(); i++) {
+                coop::NameTag tag;
+                if (!session->nameTag(i, tag)) continue;
+                const Gear::Vec3 point{tag.position[0], tag.position[1], tag.position[2]};
+                Gear::Vec3 game{};
+                LyN::Camera::CAM_View3Dto2D(i64(LyN::Camera::windowView()), &point, &game);
+                for (const auto& size : kSizes) {
+                    Host::Overlay::TagPlace place;
+                    if (!Host::Overlay::nameTagPlace(view, ratio, size[0], size[1], point, &place)) continue;
+                    const LyN::K3D::Viewport viewport = LyN::K3D::displayViewport(ratio, size[0], size[1]);
+                    std::printf("%6u name tag %s place %ux%u ours %.2f,%.2f game %.2f,%.2f\n", frame, tag.text, size[0],
+                                size[1], place.x, place.y, f32(viewport.x) + game.x * f32(viewport.width),
+                                f32(viewport.y) + game.y * f32(viewport.height));
+                }
             }
         }
     }

@@ -117,6 +117,16 @@ constexpr f32 kFootstepFoleyLead =
     0.05f;  // s: the foley comes before the step (the original's FolleyDelay, docs/player.md)
 constexpr f32 kStepSoundSpeedMin = 0.4f;  // m/s: below it the original plays no steps
 
+// The crouch (a crouch area's; docs/player.md, Crouch): the owner's first person drops its hips (and its eye) 0.80143 m, the Down hips
+// curve's end, over half a second, and rises by the Up one. The data has no crouch for this body (the third person's kit has the crouch
+// grabs' deaths and crunches only): [I] (ours, T546) it squats by that share, its hips at 0.5 m over the floor (from the idle's 0.95), a
+// little behind the feet, and the torso bent forward 0.6 rad, so its head comes near the owner's crouched eye (0.80 m) and under the
+// crouch areas' ceilings (1.21 m in the Safe House's subway); the knees bend forward over the planted feet (the legs' solve)
+constexpr f32 kCrouchDropFull = 0.80143f;  // m: the owner's Down hips curve at its end
+constexpr f32 kCrouchHipsHeight = 0.50f;  // m over the object's floor
+constexpr f32 kCrouchHipsBack = 0.12f;  // m behind
+constexpr f32 kCrouchLean = 0.60f;  // rad
+
 constexpr f32 kLookFollowRate = 14.0f;  // per second: how fast a bone's angle goes to its target
 constexpr f32 kPitchLimit = 80.0f * kDegrees;
 
@@ -458,6 +468,8 @@ void HumanPuppetThird::remoteArmsEnd() {
     }
 }
 
+f32 HumanPuppetThird::crouchShare() const { return std::clamp(crouchDrop_ / kCrouchDropFull, 0.0f, 1.0f); }
+
 void HumanPuppetThird::remoteStride(f32 dt) {
     if (!skeleton_ || dt <= 0.0f) return;
 
@@ -483,11 +495,13 @@ void HumanPuppetThird::remoteStride(f32 dt) {
 
     const f32 moving = std::clamp((speed - kMovingSpeed) / (kMovingFull - kMovingSpeed), 0.0f, 1.0f);
     strideBlend_ += (moving - strideBlend_) * std::min(1.0f, dt * kBlendRate);
+    const f32 crouch = crouchShare();
     if (strideBlend_ < 1e-3f) {
         strideBlend_ = 0.0f;
         stridePhase_ = 0.0f;
         for (StrideFoot& foot : strideFoot_) foot = StrideFoot{};
-        return;
+        if (crouch <= 0.0f)
+            return;  // (crouched, the legs are solved standing still too: the feet where the idle has them)
     }
 
     // Walk or run, and the gait's numbers by the speed: the step's length gives the cycle (two steps), the stance's way under the body is
@@ -567,7 +581,9 @@ void HumanPuppetThird::remoteStride(f32 dt) {
     const f32 pelvisYaw = -own * kPelvisYaw * std::cos(twoPi * phase) * speedScale;
     {
         Gear::Mat4 hips = idle.hips;
-        matPosSet(hips, vAdd(matPos(hips), Vec{lateral.x * sway, lateral.y * sway, bob - drop}));
+        const f32 squat = crouch * std::max(0.0f, matPos(idle.hips).z - kCrouchHipsHeight);
+        matPosSet(hips, vAdd(matPos(hips),
+                             Vec{lateral.x * sway, lateral.y * sway - crouch * kCrouchHipsBack, bob - drop - squat}));
         turnAxes(hips, {0.0f, 0.0f, 1.0f}, pelvisYaw);
         ai.SKL_OwnerSet(skeleton_, kHips, &hips);
 
@@ -576,6 +592,7 @@ void HumanPuppetThird::remoteStride(f32 dt) {
             ai.SKL_OwnerGet(skeleton_, kSpine, &spine);
             turnAxes(spine, {0.0f, 0.0f, 1.0f}, -pelvisYaw * (kSpineAgainst / kPelvisYaw));
             turnAxes(spine, lateral, -(kLeanBase + kLeanPerSpeed * std::min(speed, 5.0f)) * weight);
+            turnAxes(spine, {1.0f, 0.0f, 0.0f}, -kCrouchLean * crouch);
             ai.SKL_OwnerSet(skeleton_, kSpine, &spine);
         }
     }

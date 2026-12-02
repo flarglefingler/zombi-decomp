@@ -19,6 +19,8 @@
 
 #include "BigFile/Archive.h"
 #include "Gear/Logging/DebugSwitches.h"
+#include "K3D/WorldVisuals.h"
+#include "Overlay/NameTagPlace.h"
 #include "Objects/GameObject.h"
 #include "Overlay/BuildInfo.h"
 #include "Platform/Platform.h"
@@ -231,16 +233,8 @@ void StatusOverlay::prepare() {
                 drawTags_.push_back({{tag.position[0], tag.position[1], tag.position[2]}, tag.text, tag.alpha});
         }
         if (source_.playing && source_.playing() && source_.player) {
-            // The player's view: the columns of its matrix are the right, the sight and the up, the last the eye
-            const Gear::Mat4& view = source_.player->viewMatrix();
-            drawView_ = {{view.at(0, 3), view.at(1, 3), view.at(2, 3)},
-                         {view.at(0, 1), view.at(1, 1), view.at(2, 1)},
-                         {view.at(0, 0), view.at(1, 0), view.at(2, 0)},
-                         {0, 0, 0}};
-            // (the up is the right across the sight: the view's third column is not it)
-            drawView_.up = {drawView_.right.y * drawView_.forward.z - drawView_.right.z * drawView_.forward.y,
-                            drawView_.right.z * drawView_.forward.x - drawView_.right.x * drawView_.forward.z,
-                            drawView_.right.x * drawView_.forward.y - drawView_.right.y * drawView_.forward.x};
+            // The window's view, as the renderer draws it (else the player's at 60 degrees)
+            drawView_ = windowTagView(source_.player->viewMatrix());
         } else if (source_.camera) {
             const Host::Render::Camera& camera = source_.camera();
             const Gear::Vec3 forward = camera.forward();
@@ -260,27 +254,20 @@ void StatusOverlay::prepare() {
 // shipped HUD movie draws (docs/gameplay/zombie_actor_fields.md 6.7), so this is built to that look in the overlay's own text]: the point's
 // place in the frame by the camera (the frame's, a point ahead of it inside the field of view), centred above it; not past 40 m
 void StatusOverlay::nameTagsDraw(u32 width, u32 height, f32 scale) {
-    const DrawView& camera = drawView_;
-    const Gear::Vec3 forward = camera.forward;
-    const Gear::Vec3 right = camera.right;
-    const Gear::Vec3 up = camera.up;
-    const f32 aspect = camera.aspect > 0.0f ? camera.aspect : f32(width) / f32(std::max(height, 1u));
-    const f32 tangent = std::tan(camera.fovY * 0.5f);
     const f32 charWidth = text_.charWidth();
     const f32 lineHeight = text_.lineHeight();
+    const u32 ratio = LyN::K3D::renderGlobals().ratio;
 
     for (const DrawTag& tag : drawTags_) {
-        const Gear::Vec3 d{tag.position.x - camera.position.x, tag.position.y - camera.position.y,
-                           tag.position.z - camera.position.z};
-        const f32 depth = d.x * forward.x + d.y * forward.y + d.z * forward.z;
-        if (depth < 0.2f || depth > 40.0f) continue;
+        // (in the game's viewport of the window: NameTagPlace)
+        TagPlace place;
+        if (!nameTagPlace(drawView_, ratio, width, height, tag.position, &place) || place.depth > 40.0f) continue;
+        if (place.x < -0.05f * f32(width) || place.x > 1.05f * f32(width) || place.y < -0.05f * f32(height) ||
+            place.y > 1.05f * f32(height))
+            continue;
 
-        const f32 ndcX = (d.x * right.x + d.y * right.y + d.z * right.z) / depth / (tangent * aspect);
-        const f32 ndcY = (d.x * up.x + d.y * up.y + d.z * up.z) / depth / tangent;
-        if (std::fabs(ndcX) > 1.1f || std::fabs(ndcY) > 1.1f) continue;
-
-        const f32 centerX = (ndcX * 0.5f + 0.5f) * f32(width);
-        const f32 top = (0.5f - ndcY * 0.5f) * f32(height) - lineHeight;
+        const f32 centerX = place.x;
+        const f32 top = place.y - lineHeight;
         const f32 textWidth = f32(TextRenderer::columns(tag.text)) * charWidth;
         const f32 dash = std::round(0.8f * charWidth * 2.0f);
         const f32 gap = std::round(0.6f * charWidth);

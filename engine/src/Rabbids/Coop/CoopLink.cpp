@@ -34,6 +34,8 @@
 #include "Rabbids/Puppet/Outfits/CharactersCyclingManager.h"
 #include "Rabbids/Puppet/Outfits/Shape_Manager.h"
 #include "Rabbids/Puppet/Puppet.h"
+#include "Rabbids/Puppet/SoftCol.h"
+#include "Rabbids/Triggers/ActivatorEvent.h"
 #include "Rabbids/Triggers/Trigger.h"
 #include "Rabbids/UserInterface/GamePad/AppAim/APPAim.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
@@ -126,6 +128,10 @@ constexpr u8 kNoHitter = 0xFF;  // a destructible's hit that no player made
 constexpr u8 kPacketJammer = 20;  // the radar jammer's teleport on the host, to the guests: on the events channel
 constexpr u8 kPacketFinish =
     19;  // a guest's finishing blow's begin or end on a zombie, to the host: on the events channel
+constexpr u8 kPacketEventStart =
+    28;  // an event the host started that takes every player (the chute), to the guests: events
+constexpr u32 kNightmareChuteEvent = 0xD4900400;  // CineEVT_RTC_MNm__M01_Nightmare_Fall.obj
+constexpr f32 kChuteTogether = 1.5f;  // m: a player this near the chute's entry (flat) is in it already
 constexpr u8 kPacketLadder = 18;  // a pull-down ladder the host unfolded, to the guests: on the events channel
 constexpr u8 kCoopTagLadderUnfold = 1;  // the ladder's top callback's coop tag (Ladder::reset)
 constexpr u8 kPacketBodySound = 16;  // a sound a player made, to be heard at its body: on the events channel, both ways
@@ -141,6 +147,7 @@ struct BodyExtra {
     f32 facing = 0;  // the yaw of its body (its puppet's sight), which the scanner's clips turn
     f32 scanAim =
         0;  // while it scans: the yaw of the scanner's sight (BehaviourScanner's aim_, the application's object's sight)
+    u8 crouchDrop = 0;  // cm: how far its hips are down for the crouch (PlayableActor::crouchDropShown), 0 standing
 };
 
 struct ZombieSample {
@@ -430,6 +437,7 @@ void extraWrite(Writer& packet, const BodyExtra& extra) {
     packet.u16v(u16(extra.thirdAction));
     packet.raw(&extra.facing, sizeof extra.facing);
     packet.raw(&extra.scanAim, sizeof extra.scanAim);
+    packet.u8v(extra.crouchDrop);
 }
 
 BodyExtra extraRead(Reader& reader) {
@@ -440,6 +448,7 @@ BodyExtra extraRead(Reader& reader) {
     extra.thirdAction = i16(reader.u16v());
     reader.read(&extra.facing, sizeof extra.facing);
     reader.read(&extra.scanAim, sizeof extra.scanAim);
+    extra.crouchDrop = reader.u8v();
     return extra;
 }
 
@@ -453,6 +462,7 @@ BodyExtra extraOf(const PlayableActor& actor) {
     if (actor.flashLightHighBeam()) extra.flags |= kBodyHighBeam;
     if (actor.deepWaterShown()) extra.flags |= kBodyDeepWater;
     extra.weapon = u16(actor.weaponTypeShown());
+    extra.crouchDrop = u8(std::clamp(std::lround(actor.crouchDropShown() * 100.0f), 0L, 255L));
     static u8 lastFlags = 0xFF;
     static u16 lastWeapon = 0xFFFF;
     if (extra.flags != lastFlags || extra.weapon != lastWeapon) {
@@ -1049,6 +1059,33 @@ bool nameTagSeen(const Gear::Vec3& from, const Gear::Vec3& to, const Puppet* own
     physics.rayRelease(ray);
 
     return seen;
+}
+
+// [I] (ours, T544) Players pass through each other. Characters meet only through their puppets' soft collisions (the
+// DYN's candidates are COBs, 0x7B8F60; sharedLib::SoftCol: a zone at the feet whose custom bits are 2 for the player, 4
+// for a zombie, pushed by the overlapping zones whose bits it doesn't exclude): every player's puppet here (its own and
+// the other players' bodies) excludes the player's bit, so the players neither push nor stop each other while the
+// zombies (4) still meet them all and they the zombies. Set every frame: the game's own code rewrites the excluded bits
+// (a crouch area's 2 | 4 set and cleared, PlayerPosture; a survivor's takeover copies them). The aim's rays and the
+// blows' sweeps don't read the zones.
+constexpr u32 kPlayerSoftColBit = 2;  // sharedLib::SoftCol's i_CBits of the player's puppet
+std::array<bool, coop::kMaxPlayers> g_softColTraced{};
+
+void playersUncollide() {
+    PlayerManager* players = PlayerManager::instance();
+    for (u8 slot = 0; slot < coop::kMaxPlayers && players; slot++) {
+        const Player* player = players->player(slot);
+        HumanPuppet* body = player && player->actor ? player->actor->puppet() : nullptr;
+        sharedLib::SoftCol* softCol = body ? body->softColGet() : nullptr;
+        if (!softCol) continue;
+        softCol->excludedSet(kPlayerSoftColBit, 0);
+        if (!g_softColTraced[slot]) {
+            g_softColTraced[slot] = true;
+            Gear::trace(Gear::Channel::Coop, "coop players pass through: slot %u bits=%u zone=%d\n", unsigned(slot),
+                        softCol->zone() ? unsigned(g_AIFunctionTable->ZDE_CustomBitsGet(softCol->zone())) : 0u,
+                        softCol->zone() ? 1 : 0);
+        }
+    }
 }
 
 void nameTagsPublish() {
@@ -1955,6 +1992,43 @@ void ladderReceive(Reader& reader) {
     }
 }
 
+// Every player into the chute: the local player, when it is not where the entering one stood, is moved there (facing as it does)
+// and falls as that one does
+Gear::Vec3 g_zoneEnteredAt{};
+
+void chuteJoin(const Gear::Vec3& at) {
+    PlayerManager* players = PlayerManager::instance();
+    const HumanPuppet* own = players ? players->puppet() : nullptr;
+    if (!own) return;
+
+    const Gear::Vec3 feet = own->position();
+    const f32 flat = std::sqrt((feet.x - at.x) * (feet.x - at.x) + (feet.y - at.y) * (feet.y - at.y));
+    if (flat > kChuteTogether) {
+        Gear::Mat4 to;
+        own->object->matrixGetM44(&to);
+        to.m[12] = at.x, to.m[13] = at.y, to.m[14] = at.z;
+        players->teleport(to);
+    }
+    Gear::trace(Gear::Channel::Coop, "coop chute join at=%.2f,%.2f,%.2f from=%.2f,%.2f,%.2f moved=%d\n", double(at.x),
+                double(at.y), double(at.z), double(feet.x), double(feet.y), double(feet.z),
+                flat > kChuteTogether ? 1 : 0);
+}
+
+void eventStartReceive(Reader& reader) {
+    const u32 key = reader.u32v();
+    Gear::Vec3 at{};
+    reader.read(&at, sizeof at);
+    if (reader.bad) return;
+
+    chuteJoin(at);
+
+    ActivatorEvent* event = modelOfKey<ActivatorEvent>(key);
+    const bool already = event && event->running();
+    if (event && !already) event->coopStart();
+    Gear::trace(Gear::Channel::Coop, "coop guest event key=%08X found=%d already=%d\n", key, event ? 1 : 0,
+                already ? 1 : 0);
+}
+
 void doorSend(const Door& door, const DoorSent& sent) {
     Writer packet;
     packet.u8v(kPacketDoor);
@@ -2242,6 +2316,7 @@ void CoopLink::playersReset() {
     g_thrown.clear();
     g_zombieShownHeard.clear();
     g_ragdolls.clear();
+    g_softColTraced = {};
     g_zombieHeard.clear();
     g_zombieMadeAt.clear();
     g_zombieLooks.clear();
@@ -2306,6 +2381,7 @@ void CoopLink::update(f32 dt) {
         if (kind == kPacketBodySound) bodySoundReceive(message.from, reader);
         if (kind == kPacketSurvivor) survivorReceive(reader);
         if (kind == kPacketLadder && !g_session->isHost()) ladderReceive(reader);
+        if (kind == kPacketEventStart && !g_session->isHost()) eventStartReceive(reader);
         if (kind == kPacketThrow) throwReceive(message.from, reader);
         if (kind == kPacketZombieShown && !g_session->isHost()) zombieShownReceive(reader);
         if (kind == kPacketRagdolls && !g_session->isHost()) ragdollsReceive(reader);
@@ -2313,6 +2389,7 @@ void CoopLink::update(f32 dt) {
     }
 
     nameTagsPublish();
+    playersUncollide();
     thrownForget();
 
     if (g_session->isHost()) {
@@ -2649,6 +2726,29 @@ void CoopLink::ladderUnfolded(const Ladder& ladder) {
     }
 }
 
+void CoopLink::zoneEnteredAt(const Gear::Vec3& at) { g_zoneEnteredAt = at; }
+
+bool CoopLink::cuesLocal(const OBJ* eventOwner) {
+    return guest() && eventOwner && eventOwner->saveKeyGet() == kNightmareChuteEvent;
+}
+
+void CoopLink::eventStarted(ActivatorEvent& event) {
+    if (!active() || !event.object) return;
+
+    const u32 key = event.object->saveKeyGet();
+    if (key != kNightmareChuteEvent) return;
+
+    if (host()) {
+        chuteJoin(g_zoneEnteredAt);
+        Writer packet;
+        packet.u8v(kPacketEventStart);
+        packet.u32v(key);
+        packet.raw(&g_zoneEnteredAt, sizeof g_zoneEnteredAt);
+        g_session->sendToAll(coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+    }
+    Gear::trace(Gear::Channel::Coop, "coop %s event key=%08X started\n", host() ? "host" : "guest", key);
+}
+
 void CoopLink::doorUpdate(Door& door) {
     if (!active() || !door.object) return;
 
@@ -2854,6 +2954,7 @@ bool CoopLink::replicaPlace(Entity& entity) {
         body.scanning = (g_remoteExtra[slot].flags & kBodyScanning) != 0;
         body.highBeam = (g_remoteExtra[slot].flags & kBodyHighBeam) != 0;
         body.deepWater = (g_remoteExtra[slot].flags & kBodyDeepWater) != 0;
+        body.crouchDrop = f32(g_remoteExtra[slot].crouchDrop) * 0.01f;
         body.weapon = g_remoteExtra[slot].weapon;
         body.thirdAction = g_remoteExtra[slot].thirdAction;
         body.facing = g_remoteExtra[slot].facing;

@@ -44,6 +44,8 @@
 // and the behaviours; with --zombies each shown zombie's too.
 // --view adds a line with view 0's sight (what the TV shows: the player camera's, or the GamePad
 // application's camera that took its place): its yaw and pitch, degrees.
+// --name-tag-places (ours, co-op) adds, for each name tag, its place in five window sizes as the overlay puts it and as
+// the game's own projection (CAM_View3Dto2D across the game's viewport of the window) does (Overlay/NameTagPlace).
 // --doors also prints, at each door's stop, how many objects its zone held and how many stuck actors
 // it placed beside it (0x10152730).
 // --fields (implies --sound) runs the level's sound world (its sound fields and emitters, heard at

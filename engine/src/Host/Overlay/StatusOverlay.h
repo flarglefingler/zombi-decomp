@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Overlay/NameTagPlace.h"
+
 #include "Abi/Coop.h"
 #include "Render/FrameSubmission.h"
 #include <functional>
@@ -80,11 +82,7 @@ private:
         f32 alpha = 1.0f;
     };
     std::vector<DrawTag> drawTags_;  // the name tags of the frame, in the world
-    struct DrawView {
-        Gear::Vec3 position, forward, right, up;
-        f32 fovY = 1.0472f;
-        f32 aspect = 0;
-    } drawView_;  // the view the frame renders: the player's (60 degrees) or the free camera's
+    TagView drawView_;  // the view the frame renders: the window's (the player's) or the free camera's
     f32 drawScale_ = 1;  // the window's pixels per point, taken by prepare()
 
     // State: whether ZD_OVERLAY asked for it, what the lines read, the frame rate and the zombie line

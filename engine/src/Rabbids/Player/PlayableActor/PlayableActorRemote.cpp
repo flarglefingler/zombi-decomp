@@ -2,6 +2,7 @@
 // makes the actor's puppet of the kind its camera's views want; a remote player has no camera, and its body is always
 // the third person's, so this makes that one, with the pieces of the set-up that put it in the world.
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
+#include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/HumanPuppetThird/HumanPuppetThird.h"
 #include "Rabbids/Puppet/HumanPuppet.h"
 #include <cmath>
@@ -48,6 +49,9 @@ constexpr i32 kActionReload = 34;  // Reload
 constexpr i32 kActionReloadFromAim = 64;  // Reload from the aim's end
 constexpr i32 kActionReloadEnd = 36;  // a one-by-one reload's end (ReloadCancel), 84 the expert's
 constexpr i32 kActionReloadEndExpert = 84;
+constexpr i32 kActionStandToCrouch =
+    52;  // Weapon_*_StandToCrouch: the weapon lowered at the crouch-in (its kit's, at 1.5)
+constexpr f32 kStandToCrouchSpeed = 1.5f;
 constexpr i32 kActionWeaponWait = 39;  // Weapon_Wait: its owner's idle (holds the weapon at the chest)
 constexpr i32 kActionIronSightWait = 42;  // IronSight_Wait: the aim
 constexpr i32 kActionReloadShotgun = 72;  // the double-barrelled shotgun's reloads
@@ -292,6 +296,14 @@ i32 PlayableActor::weaponTypeShown() const {
     return weaponInUse_->weaponType();
 }
 
+f32 PlayableActor::crouchDropShown() const {
+    // The first person's crouch (a crouch area's: docs/player.md, Crouch), whichever of the survivor's puppets is in use
+    HumanPuppet* body = const_cast<HumanPuppet*>(puppet());
+    if (!body) return 0.0f;
+    const auto* first = dynamic_cast<const HumanPuppetFPS*>(body->puppetOfKind(0));
+    return first ? std::max(0.0f, -first->crouchHipsZ()) : 0.0f;
+}
+
 bool PlayableActor::deepWaterShown() const {
     // BehaviourDeepWater sets the flag on the puppet of kind 0 it entered with (0x102722B0): either of the survivor's puppets
     HumanPuppet* body = const_cast<HumanPuppet*>(puppet());
@@ -336,7 +348,10 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
     const bool dead = shown.dead;
     HumanPuppet* body = puppet();
     if (!body) return;
-    if (auto* third = dynamic_cast<HumanPuppetThird*>(body)) third->remoteMoveSet(dead ? Gear::Vec3{} : shown.velocity);
+    if (auto* third = dynamic_cast<HumanPuppetThird*>(body)) {
+        third->remoteMoveSet(dead ? Gear::Vec3{} : shown.velocity);
+        third->remoteCrouchSet(dead ? 0.0f : shown.crouchDrop);
+    }
 
     // The torch as its owner has it (the actor's own update of it follows the body's head)
     flashLightRemoteSet(shown.torchOn && !dead);
@@ -654,6 +669,21 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
         }
     }
 
+    // Crouching with the weapon in hand: its kit's StandToCrouch, as its owner's CrouchIn plays it (0x100F70D0, docs/player.md, Crouch)
+    const bool crouched = shown.crouchDrop > 0.0f;
+    if (crouched != remoteCrouchEdge_) {
+        remoteCrouchEdge_ = crouched;
+        if (crouched && remoteWeaponType_ > 0 && remoteBusyAction_ == -1 &&
+            body->hasAction(kActionStandToCrouch, false)) {
+            body->playAction(kActionStandToCrouch, true, false, 0);
+            body->actions().speedSet(kActionStandToCrouch, kStandToCrouchSpeed);
+            remoteBusyAction_ = kActionStandToCrouch;
+            remoteBusyTime_ = 0.0f;
+        }
+        Gear::trace(Gear::Channel::Coop, "coop body crouch=%d weapon=%d action=%d\n", crouched ? 1 : 0,
+                    remoteWeaponType_, body->actions().action());
+    }
+
     // The weapon is drawn with the world: the first person's weapon has the depth range (draw mask bit 0x100: squeezed in front of
     // everything so it never meets a wall), which the same weapon's puppet of this body carries too
     if (weaponInUse_ && weaponInUse_->hasDepthRange())
@@ -844,10 +874,10 @@ void PlayableActor::remoteBodyStrideTrace() const {
         }
         Gear::trace(
             Gear::Channel::Coop,
-            "coop body idle action=%d weapon=%d chest=%.4f,%.4f,%.4f head=%.4f,%.4f,%.4f clock=%.4f span=%.4f\n",
+            "coop body idle action=%d weapon=%d chest=%.4f,%.4f,%.4f head=%.4f,%.4f,%.4f clock=%.4f span=%.4f crouch=%.3f\n",
             third->actions().action(), remoteWeaponType_, double(chest.x - at.x), double(chest.y - at.y),
             double(chest.z - at.z), double(head.x - at.x), double(head.y - at.y), double(head.z - at.z), double(clock),
-            double(span));
+            double(span), double(third->crouchShare()));
     }
     Gear::Vec3 shins[2]{};
     ai.SKL_GlobalSightGet(third->skeleton(), kLeftLegBone, &shins[0]);

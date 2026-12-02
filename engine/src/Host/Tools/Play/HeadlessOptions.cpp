@@ -137,6 +137,8 @@ int HeadlessOptions::parse(int argc, char** argv, const LyN::BigFile::Library& l
             videoLog = true;
         } else if (option == "--view") {
             viewLog = true;
+        } else if (option == "--name-tag-places") {
+            nameTagPlaces = true;
         } else if (option == "--water") {
             waterLog = true;
         } else if (option == "--weather") {

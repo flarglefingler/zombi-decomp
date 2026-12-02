@@ -542,6 +542,7 @@ void HumanPuppetFPS::ikHips(f32 dt) {
 
     Gear::Vec3 hips;
     crouchUpdate(hips);
+    crouchHipsZ_ = hips.z;  // ours (co-op)
 
     const bool airborne = inAir();  // vt+0x180
     if (airborne) airTime_ += dt;

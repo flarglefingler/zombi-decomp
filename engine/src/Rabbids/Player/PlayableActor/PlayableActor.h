@@ -240,6 +240,7 @@ public:
         bool highBeam = false;  // the torch's high beam (its halo and flare are the third person's)
         bool scanning = false;  // the scanner (the pad) raised in its hands
         bool deepWater = false;  // in deep water (behaviour 0x58): the bag held over its head, the weapon away
+        f32 crouchDrop = 0.0f;  // m: how far its hips are down for the crouch (its first person's crouch hips curves)
         f32 facing = 0.0f;  // the yaw of its owner's body (which the scanner's clips turn)
         f32 scanAim = 0.0f;  // while it scans: the yaw its owner looks at through the pad (the scanner's sight)
         i32 thirdAction =
@@ -275,6 +276,8 @@ public:
     i32 weaponTypeShown() const;
     // Ours (co-op): its puppet is in deep water (BehaviourDeepWater's flag, Puppet::deepWaterFlag, on either of its puppets)
     bool deepWaterShown() const;
+    // Ours (co-op): how far its first person's hips are down for the crouch (HumanPuppetFPS::crouchHipsZ, metres, 0 standing)
+    f32 crouchDropShown() const;
     bool aimingShown() const { return aiming_; }
     // ... and where its head, neck and hands are, traced (the checks)
     void remoteBodyBonesTrace() const;
@@ -1185,6 +1188,8 @@ private:
     i32 remoteScannerLink_ = -1;  // ... and its link on the puppet's table
     bool remoteAimEdge_ =
         false;  // ours (co-op): the aim the body was last shown in (its raise 47 and release 48 play on the change)
+    bool remoteCrouchEdge_ =
+        false;  // ours (co-op): the crouch the body was last shown in (the weapon's StandToCrouch on the change)
     f32 remoteBusyTime_ =
         0.0f;  // ours (co-op): seconds the busy action has been playing (a bare shove's clip never ends)
     i32 remoteBusyAction_ = -1;  // ours (co-op): the action of an event a remote body plays (a shot, a reload), -1 none

@@ -319,6 +319,15 @@ i32 eventTriggerRun(const u8* stock, u64 size, OBJ* eventOwner) {
         MDF* ownerAI = eventOwner ? Rabbids::g_AIFunctionTable->OBJ_MDFGet(eventOwner, kAiModifierClass, 0) : nullptr;
         trigger.bind(ownerAI);
 
+        // Ours (co-op): a cue's exec is a trigger made for the cue alone, which a guest cannot find by the host's name of it; the events
+        // that take every player (the chute: CoopLink::cuesLocal) run their cues on the guest's own player as the host's do on its own
+        if (Rabbids::CoopLink::cuesLocal(eventOwner)) {
+            Rabbids::CoopLink::replayingSet(true);
+            const i32 result = trigger.run();
+            Rabbids::CoopLink::replayingSet(false);
+            return result;
+        }
+
         return trigger.run();
     } catch (const std::exception& error) {
         Gear::logCoded("Rabbids", Gear::Severity::Warning, 9012, "EVE trigger stock: %s", error.what());

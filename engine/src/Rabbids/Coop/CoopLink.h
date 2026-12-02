@@ -29,6 +29,7 @@ class Weapon_Entity;
 class BunnyActor;
 class Door;
 class Ladder;
+class ActivatorEvent;
 class DoorBlocker;
 class Entity;
 class InteractiveCallback;
@@ -128,6 +129,18 @@ public:
     // Ladder::unfold, a pull-down ladder unfolded (docs/after-finishing/coop.md 12.23): on the host, named to the guests (reliable, and
     // all of them again now and then); on a guest, only the host's word unfolds its copy (a guest's use of the top goes to the host)
     static void ladderUnfolded(const Ladder& ladder);
+
+    // ActivatorEvent::sessionEnter, an event started (docs/after-finishing/coop.md 12.24): [I] (ours, T547) the Nightmare's chute
+    // (CineEVT_RTC_MNm__M01_Nightmare_Fall, started by its Test_PivotInBV on LD_entre_teleport, which on the host any player's body
+    // passes, T507) takes every player: on the host its start is named to the guests (reliable), and a guest's copy starts at its
+    // next update (ActivatorEvent::coopStart), its own player falling with it. Other events stay each machine's own
+    static void eventStarted(ActivatorEvent& event);
+    // ... the place of the player the host's last passed Test_PivotInBV of the data's player 0 found in its zone (TriggerTestObjects.cpp):
+    // where the chute's event takes the others to (each player not within 1.5 m of it is moved there, then falls as its owner did)
+    static void zoneEnteredAt(const Gear::Vec3& at);
+    // ... and on a guest, that event's track's cues (its teleports of the player, its action) run there, on its own player
+    // (ai::eventTriggerRun): a cue's trigger is made for the cue alone, so the host's name of it finds nothing on a guest
+    static bool cuesLocal(const OBJ* eventOwner);
 
     // DoorBlocker::onSet: on a guest, a lock changed by its own player's use (a card, a lockpick, a shelf pulled): told to the host,
     // which sets its own and names the result. `applying` is true while a state the other machine named is being set

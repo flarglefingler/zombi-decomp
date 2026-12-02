@@ -53,6 +53,9 @@ public:
     void hidePlayersSet(bool value) { hidePlayers_ = value; }
     void hideCrosshairSet(bool value) { hideCrosshair_ = value; }
     void hideHUDSet(bool value);
+    // Ours (co-op, docs/after-finishing/coop.md 12.24): the host's copy of this event started (the Nightmare's chute, CoopLink), so a
+    // guest's starts at its next start test as if its own tests had passed
+    void coopStart() { coopStartPending_ = true; }
 
 private:
     struct Bypass {
@@ -96,6 +99,7 @@ private:
     bool displayCinematicInterface_ = true, displayBackpackInCine_ = true;
     bool reinitAtEnd_ = false, save_ = false, userCanSkip_ = false;
     bool active_ = false, playing_ = false, over_ = false;
+    bool coopStartPending_ = false;  // ours (co-op): coopStart's
     FadeParams startFade_, stopFade_;      // m_Start_Fade (+0x5C), m_Stop_Fade (+0x6C)
     const FadeParams* fadeRunning_ = nullptr;  // +0xF8
 };

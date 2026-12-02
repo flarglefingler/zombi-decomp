@@ -15,6 +15,7 @@
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Library/MsvcRuntime.h"
 #include "Rabbids/Effects/SFXManager.h"
+#include "Rabbids/Coop/CoopLink.h"
 #include <utility>
 #include "Gear/Logging/Trace.h"
 
@@ -221,6 +222,8 @@ bool ActivatorEvent::startTest() const {
         }
     }
 
+    if (coopStartPending_) return true;  // ours (co-op): the host's started
+
     const bool andMode = testOperator_ != 0;
     bool result = false;
     for (const ai::Trigger& trigger : startTests_) {
@@ -268,6 +271,8 @@ void ActivatorEvent::sessionEnter() {
     // 0x1014DA20: the player manager's active cinematic registration follows
     // separately from the EVE transport. The world MDF is the cinematic UI.
     active_ = true;
+    coopStartPending_ = false;  // ours (co-op)
+    CoopLink::eventStarted(*this);  // ours (co-op): the host names the chute's to the guests
     const GameFlow* flow = GameFlow::instance();
     if (PlayerManager* playerManager = PlayerManager::instance()) {
         if (kind_ == 0) {

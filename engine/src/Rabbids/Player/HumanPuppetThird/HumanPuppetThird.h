@@ -180,6 +180,9 @@ public:
     void remoteAimSet(bool on) { remoteAim_ = on; }
     void remoteLook(f32 dt);
     void remoteMoveSet(const Gear::Vec3& velocity) { strideVelocity_ = velocity; }
+    // ... and crouched as its owner is (a crouch area's crouch: its first person's hips drop, metres, 0 standing; remoteStride squats it)
+    void remoteCrouchSet(f32 drop) { crouchDrop_ = drop; }
+    f32 crouchShare() const;  // how far into the crouch, 0 standing to 1 down
     void remoteStride(f32 dt);
     f32 strideBlend() const { return strideBlend_; }
     f32 stridePhase() const { return stridePhase_; }
@@ -345,6 +348,7 @@ private:
     f32 strideRun_ = 0.0f;  // 0 a walk, 1 a run
     f32 strideSpeed_ = 0.0f;
     u32 strideSteps_ = 0;
+    f32 crouchDrop_ = 0.0f;  // ours (co-op): the owner's crouch hips drop, m
     bool strideArmsFree_ = true;
     bool remoteMasked_ = false;
     bool remoteOwnClip_ = false;

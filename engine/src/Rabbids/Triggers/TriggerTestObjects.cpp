@@ -903,6 +903,9 @@ i32 pivotInBV(ai::Model* instance, const reflx::MethodParams* params) {
         // Ours (co-op, docs/after-finishing/coop.md 12.6): the data's player 0 is any player of the session: the
         // host's other players' bodies count too (a streaming zone loads for whoever stands in it)
         if (pivotState.keyObject == 0 && CoopLink::host()) {
+            // (and where the first player found in it stands, for an event that takes every player: CoopLink::eventStarted)
+            bool noted = inside && pivot;
+            Gear::Vec3 insideAt = noted ? pivot->posGet() : Gear::Vec3{};
             if (PlayerManager* playerManager = PlayerManager::instance()) {
                 for (u32 slot = 1; slot < PlayerManager::kSlotCount; slot++) {
                     Player* other = playerManager->player(slot);
@@ -910,10 +913,16 @@ i32 pivotInBV(ai::Model* instance, const reflx::MethodParams* params) {
 
                     OBJ* body = other->actor->object;
                     if (!pivot) pivot = body;
-                    inside = inside || (zone && inZone(zone, body->posGet()) &&
-                                        instanceLifeOk(aiModelAt(body, 0), pivotState.lifeType));
+                    const bool bodyInside =
+                        zone && inZone(zone, body->posGet()) && instanceLifeOk(aiModelAt(body, 0), pivotState.lifeType);
+                    if (bodyInside && !noted) {
+                        noted = true;
+                        insideAt = body->posGet();
+                    }
+                    inside = inside || bodyInside;
                 }
             }
+            if (noted) CoopLink::zoneEnteredAt(insideAt);
         }
     } else if (pivotState.mode == kModeByType) {
         if (pivotState.keyType == kKeyTypeHumanPuppetFPS)
