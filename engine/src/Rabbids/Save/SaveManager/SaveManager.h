@@ -27,6 +27,8 @@
 
 namespace Rabbids {
 
+struct SurvivorRestrict;  // PlayerManager.h
+
 // rabbids::SaveManager (hash 0x81459685, universe +0xA4). The shipped profile and rebirth
 // state are sparse reflected values; keep their node trees so fields not yet interpreted by a
 // mirrored class survive a save and load. The operations are served in the exe's counter order.
@@ -134,7 +136,16 @@ public:
     // profile is its own: its last one for this host (a file of its own, written with each profile save) or, the first
     // time, a new survivor picked at random among the unused ones, from the rebirth state.
     void coopGuestPlayerApply();
-    void coopSurvivorMake();  // the new survivor, once the player manager is there to pick it (its start)
+    void
+    coopSurvivorMake();  // the new survivor, once the player manager is there to pick it (the session's kits, or its start)
+    void
+    coopLoadoutMake();  // the new survivor's gear (a rebirth's state) once the player manager starts, with the DNA picked before
+    SurvivorRestrict coopRestrict() const;  // the restriction of a pick now (SaveManagerCoop.cpp)
+    // The entry the session knows this machine's survivor by (the picked one before the profile has it)
+    i32 coopSurvivorEntry() const { return coopDnaHeld_ ? coopIndex_ : i32(survivorIndex()); }
+    void coopHostSurvivorSet(i32 index) {
+        coopHostSurvivor_ = index;
+    }  // the host's survivor's entry, which a guest leaves out
     static std::vector<u8>& coopPlayerBuffer();  // the player block's bytes a profile save writes
     static std::string coopPlayerFileName();  // its file, named by the host
     void coopPlayerFilePrepare();  // the buffer filled from the profile's player block
@@ -222,6 +233,10 @@ public:
     void lastZombieClear();  // 0x101BDE40: clear location, inventory, score and zombified map/state
     void lastZombieFamilySet(i32 family, u32 enumKey);  // 0x101BE8A0
     void rebirth(bool useRebirthState);
+    void survivorPick(
+        reflx::Node& state, i32 currentSurvivor,
+        bool
+            store);  // the next survivor into `state`'s DNA (rebirth's, and a session's new survivor's; `store`: its used mark kept in the profile)
     void gameOver();  // 0x101BFB60(1): the death's end of the profile
     void gameOverMark();  // 0x101BFB60(0): the profile finished with no death counted
     void deathRecap();
@@ -479,8 +494,13 @@ private:
         false;  // ours (co-op): this guest's survivor has been settled (read from its file or picked)
     bool coopSurvivorPending_ =
         false;  // ours (co-op): a new survivor (a guest's, or a new game's host) is still to be picked
-    // ours (co-op): the slice of the name database the pick is held to (-1: none) and the entry it leaves out (the host's)
-    i32 coopPartition_ = -1, coopPartitionCount_ = 1, coopExcluded_ = -1;
+    bool coopUniform_ = false;  // ours (co-op): the pick in progress is a uniform draw (a session's new survivor)
+    i32 coopExcluded_ = -1;  // ours (co-op): the entry it leaves out (the host's)
+    reflx::Node coopDna_;  // ours (co-op): the DNA picked before the level's kits, which the state's replacement keeps
+    bool coopDnaHeld_ = false;
+    bool coopKeepDna_ = false;
+    bool coopLoadoutDone_ = false;
+    i32 coopIndex_ = -1;  // ours (co-op): the picked survivor's entry
     i32 coopHostSurvivor_ = -1;  // ours (co-op): the host's survivor in its save, as a guest read it
     bool hasHealth_ = false;
     bool casual_ = false, survivorMode_ = false;

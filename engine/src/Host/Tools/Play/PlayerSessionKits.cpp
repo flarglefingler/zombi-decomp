@@ -59,6 +59,9 @@ constexpr u32 kSurvivorCinematicObject = 0xA6D02886;
 // zones, the events' components and the props)
 constexpr size_t kLevelTakeKindCount = 4;
 
+// The request's kits: the character's, then the voice's (0x1019DB90), then the others (co-op: the other players')
+constexpr u32 kOwnVoiceKitIndex = 1;
+
 // ZD_LOAD_PROFILE logs a MOTION load only when it took at least this long (milliseconds)
 constexpr double kLoadProfileMinimumMs = 5.0;
 
@@ -73,6 +76,7 @@ void PlayerSession::kitBanksLoad(const u32* kits, u32 count) {
     // the state's objects, even when only the voice bank needs a live instance.
     std::unordered_set<u32> held;
     std::set<u32> requested;
+    std::set<u32> ownVoice;  // (ours, co-op: the banks of the session's own voice kit, the request's second)
     for (u32 i = 0; i < count; i++) {
         const auto objects = LyN::World::loadedObjects(library, kits[i], false);
         held.insert(objects.begin(), objects.end());
@@ -86,6 +90,7 @@ void PlayerSession::kitBanksLoad(const u32* kits, u32 count) {
                 for (u32 objectKey : world.objectKeys) {
                     if (!LyN::AiNative::findComponent(library, objectKey, "rabbids::SoundBankObject")) continue;
                     requested.insert(objectKey);
+                    if (i == kOwnVoiceKitIndex) ownVoice.insert(objectKey);
                 }
             } catch (const std::exception& error) {
                 LOG_WARN("player: kit %08X: %s", kits[i], error.what());
@@ -105,7 +110,15 @@ void PlayerSession::kitBanksLoad(const u32* kits, u32 count) {
     }
 
     kitBanks_ = requested;
-    for (u32 key : requested) {
+    // Each bank's init makes it the characters manager's (CharactersCyclingManager+0xF4, the voice the survivor's puppets copy): ours (co-op),
+    // the other players' voice kits come with the request too, so the own voice kit's bank goes last and is the one kept. With one
+    // voice kit (single player) the order is the set's, as it was
+    std::vector<u32> order;
+    for (u32 key : requested)
+        if (!ownVoice.count(key)) order.push_back(key);
+    for (u32 key : requested)
+        if (ownVoice.count(key)) order.push_back(key);
+    for (u32 key : order) {
         if (LyN::Objects::GameObject* bank = objects_.kitObject(key)) {
             bank->reinit();
         } else if (!objects_.load(key)) {

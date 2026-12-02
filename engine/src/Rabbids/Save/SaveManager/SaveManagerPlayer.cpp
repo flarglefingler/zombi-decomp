@@ -474,6 +474,31 @@ const SaveManager::LastZombie* SaveManager::lastZombieForMap(i32 map) const {
     return map && lastZombie_.map == map ? &lastZombie_ : nullptr;
 }
 
+void SaveManager::survivorPick(Node& state, i32 currentSurvivor, bool store) {
+    // The part of 0x101BB790 that picks the next survivor (0x102D8FB0) and puts its entry, its look's picks, its voice and its sex into the DNA
+    // of `state`; ours, taken apart so that a session's new survivor can be picked without the rest of a rebirth (the state replaced)
+    if (PlayerManager* playerManager = PlayerManager::instance()) {
+        const PlayerManager::Survivor selected =
+            playerManager->survivorNext(currentSurvivor, usedCharacters_, coopRestrict());
+        Node& dna = objectField(state, "character", SaveClass::kPlayerDna);
+        setU32(dna, "name", selected.index);
+        Node& spawn = objectField(dna, "m_SpawnData", SaveClass::kSpawnData);
+        static constexpr const char* spawnFieldNames[] = {
+            "m_Family",    "m_Template",    "m_ShapeIdx",   "m_HeadId",       "m_SkinSet",       "m_SkinColor",
+            "m_UpBodyMat", "m_UpBodyColor", "m_LowBodyMat", "m_LowBodyColor", "m_BankSoundIndex"};
+
+        for (size_t i = 0; i < std::size(spawnFieldNames); i++) {
+            if (i == kSpawnFieldShapeIndex || i == kSpawnFieldBankSoundIndex)
+                setI32(spawn, spawnFieldNames[i], selected.spawn[i]);
+            else
+                setI32(objectField(spawn, spawnFieldNames[i], SaveClass::kEnumRef), "m_value", selected.spawn[i]);
+        }
+
+        setBool(objectField(dna, "idInfos", "rabbids::CharacterIdInfos"), "m_IsWoman", selected.woman);
+        if (store) charactersSet(profile_, usedCharacters_);
+    }
+}
+
 void SaveManager::rebirth(bool useRebirthState) {
     // 0x101BB790: one replacement per survivor. Preserve the dead survivor's score and time,
     // then replace only the player state; missions, worlds and the zombie record survive.
@@ -500,25 +525,11 @@ void SaveManager::rebirth(bool useRebirthState) {
     Node& state = objectField(player, "state", SaveClass::kPlayerState);
     rebirthTorchesFill(state);  // 0x101BDDF0
     setBool(state, "newCharacter", true);
-    if (PlayerManager* playerManager = PlayerManager::instance()) {
-        const PlayerManager::Survivor selected = playerManager->survivorNext(
-            currentSurvivor, usedCharacters_, {coopPartition_, coopPartitionCount_, coopExcluded_});
-        Node& dna = objectField(state, "character", SaveClass::kPlayerDna);
-        setU32(dna, "name", selected.index);
-        Node& spawn = objectField(dna, "m_SpawnData", SaveClass::kSpawnData);
-        static constexpr const char* spawnFieldNames[] = {
-            "m_Family",    "m_Template",    "m_ShapeIdx",   "m_HeadId",       "m_SkinSet",       "m_SkinColor",
-            "m_UpBodyMat", "m_UpBodyColor", "m_LowBodyMat", "m_LowBodyColor", "m_BankSoundIndex"};
-
-        for (size_t i = 0; i < std::size(spawnFieldNames); i++) {
-            if (i == kSpawnFieldShapeIndex || i == kSpawnFieldBankSoundIndex)
-                setI32(spawn, spawnFieldNames[i], selected.spawn[i]);
-            else
-                setI32(objectField(spawn, spawnFieldNames[i], SaveClass::kEnumRef), "m_value", selected.spawn[i]);
-        }
-
-        setBool(objectField(dna, "idInfos", "rabbids::CharacterIdInfos"), "m_IsWoman", selected.woman);
-        charactersSet(profile_, usedCharacters_);
+    if (coopKeepDna_) {
+        // (ours, co-op: the survivor was picked before the kits: its DNA goes back into the replaced state)
+        objectField(state, "character", SaveClass::kPlayerDna) = coopDna_;
+    } else {
+        survivorPick(state, currentSurvivor, true);
     }
 
     treeRead();

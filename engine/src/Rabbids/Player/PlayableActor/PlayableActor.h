@@ -239,6 +239,10 @@ public:
         bool aiming = false;
         bool highBeam = false;  // the torch's high beam (its halo and flare are the third person's)
         bool scanning = false;  // the scanner (the pad) raised in its hands
+        f32 facing = 0.0f;  // the yaw of its owner's body (which the scanner's clips turn)
+        f32 scanAim = 0.0f;  // while it scans: the yaw its owner looks at through the pad (the scanner's sight)
+        i32 thirdAction =
+            -1;  // the action its owner's third-person puppet plays (a loot, the backpack, a vault...), -1 when it is in the first person
         i32 weapon = 0;
     };
     void remoteBodyAnimate(const RemoteBodyShown& shown);
@@ -270,6 +274,7 @@ public:
     bool aimingShown() const { return aiming_; }
     // ... and where its head, neck and hands are, traced (the checks)
     void remoteBodyBonesTrace() const;
+    void remoteBodyArmsTrace() const;  // each frame while the owner aims (coop.md 12.21)
     // ... and its walk's numbers, traced more often (the walk's check)
     void remoteBodyStrideTrace() const;
 
@@ -1160,6 +1165,9 @@ private:
     i32 survivorFamily_ = kDefaultSurvivorFamily, survivorOutfit_ = kDefaultSurvivorOutfit;
     Shape_Manager::SpawnData survivorLook_;
     bool survivorAppearanceBound_ = false;
+    i32 remoteThirdAction_ = -1;  // ours (co-op): the third-person action of its owner this body plays
+    f32 remoteScanYaw_ = 0.0f;  // ours (co-op): the body's yaw while its owner scans (the pad on the look)
+    bool remoteScanYawKnown_ = false;
     f32 remoteLife_ = 0;  // ours (co-op): a remote body's health while it lives (restored when its owner is reborn)
     i32 remoteWeaponType_ = 0;  // ours (co-op): the weapon type in a remote body's hand (0 none)
     i32 remoteWeaponAsked_ =

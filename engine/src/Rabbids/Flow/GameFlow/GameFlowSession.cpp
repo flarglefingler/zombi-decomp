@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cstdio>
 #include <vector>
 #include <string>
@@ -221,6 +222,15 @@ void GameFlow::loadingUpdate() {
         if (ready && downloadsIdle) {
             // The session's kits, the loader's request after the state (docs/gameplay/flow/streaming.md 4;
             // the tools load the kits' objects themselves, docs/deviations.md T10):
+            // Ours (co-op, docs/after-finishing/coop.md 12.19): every player's survivor is settled and known before the kits are chosen
+            // (a new one is picked here, not at the player manager's start, so its family's kit and voice kit are the ones loaded), and
+            // the others' families' kits go in with ours: the wait is a few frames at most
+            std::vector<u32> sessionKits;
+            if (CoopLink::active()) {
+                SaveManager* coopSaves = saveManager();
+                if (coopSaves && !CoopLink::survivorsStep(*coopSaves, sessionKits)) return;
+            }
+
             std::vector<u32> kits;
             SaveManager* saves = saveManager();
             const PlayerManager* players = PlayerManager::instance();
@@ -270,6 +280,10 @@ void GameFlow::loadingUpdate() {
 
                 kits.push_back(formerSurvivorKit);
             }
+
+            // (ours, co-op: the other players' survivors' families' kits)
+            for (const u32 kit : sessionKits)
+                if (std::find(kits.begin(), kits.end(), kit) == kits.end()) kits.push_back(kit);
 
             // The multiplayer AI manager's +0x98 list remains outside this
             // single-player host (T88).

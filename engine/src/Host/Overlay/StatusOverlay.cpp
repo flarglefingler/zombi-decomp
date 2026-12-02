@@ -53,7 +53,7 @@ constexpr i32 kPaddingPoints = 8;
 constexpr i32 kClipPaddings = 4;
 constexpr size_t kMaxBoxColumns = 80;
 
-constexpr Color kText{235, 235, 235, 255}, kBox{0, 0, 0, 150}, kTagRed{205, 40, 40, 255};
+constexpr Color kText{235, 235, 235, 255}, kBox{0, 0, 0, 150}, kTagRed{205, 40, 40, 255}, kTagShadow{0, 0, 0, 255};
 
 std::string format(const char* formatText, ...) __attribute__((format(printf, 1, 2)));
 std::string format(const char* formatText, ...) {
@@ -228,7 +228,7 @@ void StatusOverlay::prepare() {
         for (int i = 0; i < session->nameTagCount(); i++) {
             coop::NameTag tag;
             if (session->nameTag(i, tag))
-                drawTags_.push_back({{tag.position[0], tag.position[1], tag.position[2]}, tag.text});
+                drawTags_.push_back({{tag.position[0], tag.position[1], tag.position[2]}, tag.text, tag.alpha});
         }
         if (source_.playing && source_.playing() && source_.player) {
             // The player's view: the columns of its matrix are the right, the sight and the up, the last the eye
@@ -286,9 +286,19 @@ void StatusOverlay::nameTagsDraw(u32 width, u32 height, f32 scale) {
         const f32 gap = std::round(0.6f * charWidth);
         const f32 thick = std::max(1.0f, std::round(scale * 2.0f));
         const f32 middle = top + lineHeight * 0.5f - thick * 0.5f;
-        text_.text(centerX - textWidth * 0.5f, top, tag.text, kText);
-        text_.rect(centerX - textWidth * 0.5f - gap - dash, middle, dash, thick, kTagRed);
-        text_.rect(centerX + textWidth * 0.5f + gap, middle, dash, thick, kTagRed);
+        // (faded as the gamecode says; a black copy a pixel down and right under the name and the dashes, as the game's tag has)
+        auto faded = [&](Color color) {
+            color.a = u8(std::clamp(f32(color.a) * tag.alpha, 0.0f, 255.0f));
+            return color;
+        };
+        const f32 shadow = std::max(1.0f, std::round(scale));
+        const f32 left = centerX - textWidth * 0.5f;
+        text_.text(left + shadow, top + shadow, tag.text, faded(kTagShadow));
+        text_.rect(left - gap - dash + shadow, middle + shadow, dash, thick, faded(kTagShadow));
+        text_.rect(left + textWidth + gap + shadow, middle + shadow, dash, thick, faded(kTagShadow));
+        text_.text(left, top, tag.text, faded(kText));
+        text_.rect(left - gap - dash, middle, dash, thick, faded(kTagRed));
+        text_.rect(left + textWidth + gap, middle, dash, thick, faded(kTagRed));
     }
 }
 

@@ -77,6 +77,7 @@ private:
     struct DrawTag {
         Gear::Vec3 position;
         std::string text;
+        f32 alpha = 1.0f;
     };
     std::vector<DrawTag> drawTags_;  // the name tags of the frame, in the world
     struct DrawView {

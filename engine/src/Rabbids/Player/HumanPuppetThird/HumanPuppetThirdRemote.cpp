@@ -62,33 +62,45 @@ constexpr u32 kSpine = 0x530EC1CB;
 constexpr u32 kLeftFoot = 0x58988870;
 constexpr u32 kRightFoot = 0x9B14362C;
 
-// The speeds of the original's survivor (docs/player.md: NORMAL 3.0, RUN 4.9 m/s; aimed 2.0, crouched 1.5): the gait is a walk up to
-// kWalkMost, a run from kRunFrom, and a blend between
-constexpr f32 kWalkMost = 3.4f;
-constexpr f32 kRunFrom = 4.3f;
+// The speeds of the original's survivor (docs/player.md: NORMAL 3.0, RUN 4.9 m/s; aimed 2.0, crouched 1.5). A walker of this leg (0.85 m)
+// breaks into a run at a Froude number of a half (v = sqrt(g L / 2), about 2.0 m/s) [I]: the gait is a walk up to kWalkMost, a run (the
+// normal speed's jog, the run's run) from kRunFrom, and a blend between
+constexpr f32 kWalkMost = 2.1f;
+constexpr f32 kRunFrom = 2.6f;
 constexpr f32 kMovingSpeed = 0.15f;  // m/s: below it the body stands; it is at full gait by kMovingFull
 constexpr f32 kMovingFull = 0.5f;
 constexpr f32 kBlendRate = 8.0f;  // per second: the gait's weight going to its target
 constexpr f32 kDirectionRate = 10.0f;  // per second: the way of the gait following the way the body moves
 constexpr f32 kRunRate = 4.0f;  // per second: the walk and the run's blend
 
-// A foot's reach in front of and behind the hip over its stance (A): grows with the speed, to what a leg can reach
-constexpr f32 kReachBase = 0.20f;
-constexpr f32 kReachPerSpeed = 0.14f;
-constexpr f32 kReachWalkMost = 0.50f;
-constexpr f32 kReachRun = 0.55f;
-constexpr f32 kDutyWalk =
-    0.62f;  // the share of the cycle a foot is on the ground: less as the speed grows, in a run less than a half
-constexpr f32 kDutyWalkFast = 0.56f;
-constexpr f32 kDutyRun = 0.38f;
+// The step's length by the speed, the norms of human gait [I]: a walk's 0.35 + 0.30 v m (0.77 m at 1.4 m/s, about 120 steps a minute),
+// a run's 0.35 + 0.265 v (1.15 m at 3 m/s, 1.65 m at 4.9: 157 and 178 steps a minute)
+constexpr f32 kStepWalkBase = 0.35f;
+constexpr f32 kStepWalkPerSpeed = 0.30f;
+constexpr f32 kStepRunBase = 0.35f;
+constexpr f32 kStepRunPerSpeed = 0.265f;
+// A foot lands this far ahead of the hip and leaves at most this far behind it (with the heel up): the stance's way under the body is the
+// two together, so the hips drop only what the front leg needs (a walker's knee is near straight at the heel's strike and bent 15 to 20
+// degrees under the body, not bent the whole stance)
+constexpr f32 kFrontWalk = 0.32f;
+constexpr f32 kFrontRun = 0.28f;
+constexpr f32 kRearMost = 0.50f;
+constexpr f32 kDutyWalk = 0.62f;  // the share of the cycle a foot is on the ground: less as the speed grows
+constexpr f32 kDutyWalkFast = 0.58f;
+constexpr f32 kContactRun = 0.30f;  // s: a running foot's time on the ground at 3 m/s, and what each m/s takes off it
+constexpr f32 kContactRunPerSpeed = 0.04f;
+constexpr f32 kHeelRiseWalk =
+    0.08f;  // m: the heel's rise at the push-off (the ankle goes up as the foot rolls onto its toes)
+constexpr f32 kHeelRiseRun = 0.12f;
 constexpr f32 kStepLiftBase = 0.06f;  // m: how high a swinging foot goes, and what each m/s adds; the run's knee lift
 constexpr f32 kStepLiftPerSpeed = 0.035f;
 constexpr f32 kStepLiftRun = 0.22f;
-constexpr f32 kFootNarrow = 0.70f;  // the gait's feet's lateral place against the idle's
+constexpr f32 kFootNarrow = 0.50f;  // the gait's feet's lateral place against the idle's
 constexpr f32 kSwingCross = 0.04f;  // m: how far a swinging foot crosses toward the middle line
-constexpr f32 kHipDropExtra = 0.03f;  // m: the hips' drop past what the reach needs
-constexpr f32 kBobWalk = 0.03f;  // m: the hips' rise and fall
-constexpr f32 kBobRun = 0.06f;
+constexpr f32 kHipDropExtra = 0.01f;  // m: the hips' drop past what the front leg needs
+constexpr f32 kBobWalk =
+    0.04f;  // m: a walker's hips rise over the stance leg (an inverted pendulum, highest under the body)
+constexpr f32 kBobRun = 0.045f;  // m: a runner's sink at mid-stance (a spring, lowest under the body)
 constexpr f32 kSwayWalk = 0.02f;  // m: the hips' shift toward the stance leg
 constexpr f32 kPelvisYaw = 0.08f;  // rad: the hips turn toward the forward leg, the spine against them
 constexpr f32 kSpineAgainst = 0.10f;
@@ -250,6 +262,15 @@ constexpr u32 kFaceBones[33] = {0x864EE6AB, 0x4E1F6AB1, 0x39B92201, 0x2E6A5C4B, 
                                 0x2DFB118A, 0x2A5F9E7B, 0xACCBECD5, 0x67973F70, 0x7A920FC8, 0x06710547, 0xE5635E51,
                                 0xECF4107F, 0x77AFA174, 0x8EC8C804, 0x085CBAAA, 0x836CC393};
 constexpr u32 kHands[2] = {0xB675F36C, 0x75F94D30};
+constexpr u32 kShoulderBones[2] = {0xF60647E5, 0x2D4660A8};  // the clavicles (HumanPuppetThirdIK.cpp's kShoulder)
+constexpr f32 kArmsAimRate = 8.0f;  // per second: the arms toward the whole look when the weapon is raised
+// The aim's pitch past the spine's share, shared out on the arms as a body's is ([I], a human's ranges): the clavicles' share and range,
+// the upper arms' range at their joints past the clip's own (level ahead: 90 degrees of elevation, so 150 at most up)
+constexpr f32 kClaviclePitchShare = 0.25f;
+constexpr f32 kClaviclePitchUpMost = 20.0f * kDegrees;
+constexpr f32 kClaviclePitchDownMost = 10.0f * kDegrees;
+constexpr f32 kArmPitchUpMost = 60.0f * kDegrees;
+constexpr f32 kArmPitchDownMost = 70.0f * kDegrees;
 constexpr u32 kArmBones[8] = {0xF60647E5,   0x2D4660A8,    kLeftArm,   kRightArm,
                               kLeftForeArm, kRightForeArm, 0xB675F36C, 0x75F94D30};
 // A bare shove's arms (ours, [I]): both hands at the chest, thrust ahead along the look and drawn back (the clip's own arms spin on this
@@ -302,10 +323,44 @@ void HumanPuppetThird::remoteArmsBegin() {
 
     if (!remoteMasked_ || !idleKnown_) return;
 
-    // The rest of the body is the idle's (the order is the skeleton's: a bone then what hangs on it), the face too
-    for (int i = 0; i < kMaskedBoneCount; i++) ai.SKL_LocalSet(skeleton_, kMaskedBones[i], &idleLocal_[i]);
+    // The clip's chest, whose orientation the arms keep (remoteArmsEnd)
+    ai.SKL_OwnerGet(skeleton_, kSpine2, &chestInClip_);
+
+    // The rest of the body is the idle's as it plays (the order is the skeleton's: a bone then what hangs on it), the face too: the idle's
+    // clip (283) sampled at its own clock, which runs and loops while a weapon's clip has the arms (a snapshot of one frame stood the body
+    // still); the snapshot only where the kit gives no sample
+    // (the idle's items: a short lead-in and the loop; the longest is the loop)
+    MDF* kit = actions_.kit();
+    f32 idleLength = 0.0f;
+    i32 idleItem = 0;
+    const i64 idleItems = kit ? ai.ACT_ActionItemsNbGet(kit, i32(kStandingAction)) : 0;
+    for (i32 item = 0; item < i32(idleItems); item++) {
+        const f32 length = ai.ACT_ActionDurationGet(kit, i32(kStandingAction), item);
+        if (length > idleLength) {
+            idleLength = length;
+            idleItem = item;
+        }
+    }
+    if (idleLength > 0.0f) {
+        idleClock_ += ai.TIME_GetDT();
+        idleClock_ = std::fmod(idleClock_, idleLength);
+    }
+    auto idleSample = [&](u32 bone, const Gear::Mat4& snapshot) {
+        Gear::Mat4 local = snapshot;
+        if (idleLength > 0.0f &&
+            ai.ACT_ActionItemBonePosGet(kit, i32(kStandingAction), idleItem, idleClock_, bone, &local) == 0)
+            local = snapshot;
+        return local;
+    };
+    for (int i = 0; i < kMaskedBoneCount; i++) {
+        const Gear::Mat4 local = idleSample(kMaskedBones[i], idleLocal_[i]);
+        ai.SKL_LocalSet(skeleton_, kMaskedBones[i], &local);
+    }
     faceClipMoved_ = faceOffIdle(ai, skeleton_, idleFace_);
-    for (int i = 0; i < kFaceBoneCount; i++) ai.SKL_LocalSet(skeleton_, kFaceBones[i], &idleFace_[i]);
+    for (int i = 0; i < kFaceBoneCount; i++) {
+        idleFaceNow_[i] = idleSample(kFaceBones[i], idleFace_[i]);
+        ai.SKL_LocalSet(skeleton_, kFaceBones[i], &idleFaceNow_[i]);
+    }
     // A bare shove's arms are not the clip's
     if (strideArmsFree_ && (actions_.action() == kActionPush || actions_.action() == kActionPushCrouched))
         for (int i = 0; i < 8; i++) ai.SKL_LocalSet(skeleton_, kArmBones[i], &idleArm_[i]);
@@ -353,7 +408,7 @@ void HumanPuppetThird::remoteArmsEnd() {
     const bool shoving = actions_.action() == kActionPush || actions_.action() == kActionPushCrouched;
     if (!shoving || !strideArmsFree_) shoveTime_ = 0.0f;
     if (!skeleton_ || !remoteMasked_ || !idleKnown_) return;
-    faceKept_ = faceOffIdle(*g_AIFunctionTable, skeleton_, idleFace_);
+    faceKept_ = faceOffIdle(*g_AIFunctionTable, skeleton_, idleFaceNow_);  // (against this frame's idle)
 
     if (shoving && strideArmsFree_) {
         remoteShoveArms(g_AIFunctionTable->TIME_GetDT());
@@ -362,7 +417,39 @@ void HumanPuppetThird::remoteArmsEnd() {
         return;
     }
 
-    // A weapon's clip: its arm bones are the body's as they are (no placement of ours)
+    // A weapon's clip: its arm bones are the body's as they are, but the shoulders (and all that hangs on them) take the clip's chest's
+    // orientation, not the idle's: the first person's clips bend the chest so that the arms point ahead of the camera, and on the upright
+    // idle chest they pointed at the ground. That chest is turned by the look (the spine's share of it while the weapon is held, all of
+    // it while it is aimed). The pitch past the spine's share is not turned about the chest (that swung the clavicles back into the
+    // head and the arms behind it when the owner looked up): it is shared out as a body's is, the clavicles a quarter of it (at most
+    // 20 degrees up and 10 down), the upper arms the rest at their own joints (at most 60 up and 70 down past the clip's own, which
+    // holds them level ahead: 150 degrees of elevation at most), each turned where it stands, so the shoulders stay on the body. The
+    // elbows and the hands are the clip's (no reach is solved, nothing to flip or stretch)
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    armsAim_ += (armsAimWanted_ - armsAim_) * std::min(1.0f, kArmsAimRate * ai.TIME_GetDT());
+    const f32 yaw = lookYaw_[0] + (aimYawWanted_ - lookYaw_[0]) * armsAim_;
+    const f32 pitchPast = (aimPitchWanted_ - lookPitch_[0]) * armsAim_;
+    const f32 claviclePitch =
+        std::clamp(pitchPast * kClaviclePitchShare, -kClaviclePitchDownMost, kClaviclePitchUpMost);
+    const f32 armPitch = std::clamp(pitchPast - claviclePitch, -kArmPitchDownMost, kArmPitchUpMost);
+    const Gear::Vec3 right{std::cos(yaw), std::sin(yaw), 0.0f};
+    Gear::Mat4 chestNow;
+    ai.SKL_OwnerGet(skeleton_, kSpine2, &chestNow);
+    Gear::Mat4 chest = chestInClip_;
+    turnAxes(chest, {0.0f, 0.0f, 1.0f}, yaw);
+    turnAxes(chest, right, lookPitch_[0]);
+    matPosSet(chest, matPos(chestNow));
+    for (int i = 0; i < 2; i++) {
+        Gear::Mat4 local;
+        ai.SKL_LocalGet(skeleton_, kShoulderBones[i], &local);
+        Gear::Mat4 clavicle = mulRows(local, chest);
+        turnAxes(clavicle, right, claviclePitch);
+        ai.SKL_OwnerSet(skeleton_, kShoulderBones[i], &clavicle);
+        Gear::Mat4 arm;
+        ai.SKL_OwnerGet(skeleton_, kUpperArms[i], &arm);
+        turnAxes(arm, right, armPitch);
+        ai.SKL_OwnerSet(skeleton_, kUpperArms[i], &arm);
+    }
 }
 
 void HumanPuppetThird::remoteStride(f32 dt) {
@@ -397,17 +484,27 @@ void HumanPuppetThird::remoteStride(f32 dt) {
         return;
     }
 
-    // Walk or run, and the gait's numbers by the speed
+    // Walk or run, and the gait's numbers by the speed: the step's length gives the cycle (two steps), the stance's way under the body is
+    // where the foot lands ahead of the hip to where it leaves behind it, and its share of the cycle follows (the body covers that way
+    // while the foot is down)
     const f32 runTarget = std::clamp((speed - kWalkMost) / (kRunFrom - kWalkMost), 0.0f, 1.0f);
     strideRun_ += (runTarget - strideRun_) * std::min(1.0f, dt * kRunRate);
-    const f32 reachWalk = std::min(kReachBase + kReachPerSpeed * speed, kReachWalkMost);
-    const f32 reach = reachWalk + (kReachRun - reachWalk) * strideRun_;
-    const f32 dutyWalk = kDutyWalk + (kDutyWalkFast - kDutyWalk) * std::min(speed / kWalkMost, 1.0f);
-    const f32 duty = dutyWalk + (kDutyRun - dutyWalk) * strideRun_;
-
-    // The cycle: a stance carries a foot back 2 reach while the body moves at its speed, and lasts duty of the cycle
     const f32 safeSpeed = std::max(speed, kMovingSpeed);
-    const f32 cycleSeconds = 2.0f * reach / (duty * safeSpeed);
+    const f32 dutyWalk = kDutyWalk + (kDutyWalkFast - kDutyWalk) * std::min(speed / kWalkMost, 1.0f);
+    const f32 stepWalk = kStepWalkBase + kStepWalkPerSpeed * speed;
+    const f32 stanceWalk = std::min(2.0f * dutyWalk * stepWalk, kFrontWalk + kRearMost);
+    const f32 cycleWalk = stanceWalk / (dutyWalk * safeSpeed);
+    const f32 frontWalk = std::min(kFrontWalk, 0.5f * stanceWalk);
+    const f32 stepRun = kStepRunBase + kStepRunPerSpeed * speed;
+    const f32 cycleRun = 2.0f * stepRun / safeSpeed;
+    const f32 contact = std::clamp(kContactRun - kContactRunPerSpeed * (speed - 3.0f), 0.18f, 0.34f);
+    const f32 stanceRun = std::min(safeSpeed * contact, kFrontRun + kRearMost);
+    const f32 dutyRun = std::clamp(stanceRun / (safeSpeed * cycleRun), 0.2f, 0.5f);
+    const f32 run = strideRun_;
+    const f32 front = frontWalk + (kFrontRun - frontWalk) * run;
+    const f32 duty = dutyWalk + (dutyRun - dutyWalk) * run;
+    const f32 cycleSeconds = cycleWalk + (cycleRun - cycleWalk) * run;
+    const f32 heelRise = kHeelRiseWalk + (kHeelRiseRun - kHeelRiseWalk) * run;
     stridePhase_ += dt / cycleSeconds;
     stridePhase_ -= std::floor(stridePhase_);
     const f32 phase = stridePhase_;
@@ -449,11 +546,12 @@ void HumanPuppetThird::remoteStride(f32 dt) {
     const f32 legMost =
         vLen(vSub(matPos(idle.leg[0]), matPos(idle.upLeg[0]))) + vLen(vSub(matPos(idle.foot[0]), matPos(idle.leg[0])));
 
-    // The hips: down far enough for the reach, bobbing (highest as a foot passes under them) and swaying toward the stance leg and
+    // The hips: down far enough for the front leg's reach, bobbing (walking highest as a foot passes under them, running lowest) and swaying toward the stance leg and
     // turning toward the forward one; the torso leaning forward and turning against the hips
     const f32 weight = strideBlend_;
-    const f32 drop = (legMost - std::sqrt(std::max(legMost * legMost - reach * reach, 0.0f)) + kHipDropExtra) * weight;
-    const f32 bobAmplitude = kBobWalk + (kBobRun - kBobWalk) * strideRun_;
+    const f32 drop = (legMost - std::sqrt(std::max(legMost * legMost - front * front, 0.0f)) + kHipDropExtra) * weight;
+    // (up over the stance leg walking, down on it running: the walk's and the run's bobs blended)
+    const f32 bobAmplitude = kBobWalk * (1.0f - run) - kBobRun * run;
     const f32 twoPi = 6.2831853f;
     // (a game-own clip's hips are its own but for the drop the legs' reach needs: the pad, hung on a bone of its own, stays in the hands)
     const f32 own = remoteOwnClip_ ? 0.0f : 1.0f;
@@ -508,7 +606,7 @@ void HumanPuppetThird::remoteStride(f32 dt) {
         // where it stands at rest, on the floor, the feet brought in toward the hips' width (a walker's feet fall under the hips, not
         // wider: the idle's stance is wider than a gait's)
         const Vec base{idleFoot.x * (1.0f - (1.0f - kFootNarrow) * weight), idleFoot.y, footHeight};
-        const Vec landing = toWorld(vAdd(base, vMul(way, reach)));
+        const Vec landing = toWorld(vAdd(base, vMul(way, front)));
 
         if (!foot.planted) {
             foot.planted = true;
@@ -523,9 +621,9 @@ void HumanPuppetThird::remoteStride(f32 dt) {
             foot.foleyDone = false;
             strideSteps_++;
             if (speed > kStepSoundSpeedMin) footstepPlay(strideRun_ > 0.5f ? 8 + i : i);
-        } else if (!stance && foot.stance) {  // lifts
+        } else if (!stance && foot.stance) {  // lifts (from its toes: the ankle up by the heel's rise)
             foot.stance = false;
-            foot.liftoff = foot.plant;
+            foot.liftoff = vAdd(foot.plant, vMul(up, heelRise));
             foot.foleyDone = false;
         }
 
@@ -535,6 +633,8 @@ void HumanPuppetThird::remoteStride(f32 dt) {
             const f32 t = p / duty;  // 0 at the heel's strike, 1 at the toe's push-off
             target = foot.plant;
             roll = kHeelStrike * (1.0f - smoothStep(t / 0.25f)) + kPushOff * smoothStep((t - 0.6f) / 0.4f);
+            // the heel comes up from 0.6 of the stance, the foot rolling onto its toes: the ankle rises (the toes stay where they stand)
+            target = vAdd(target, vMul(up, heelRise * smoothStep((t - 0.6f) / 0.4f)));
         } else {
             const f32 q = (p - duty) / (1.0f - duty);
             const f32 remaining = (1.0f - q) * (1.0f - duty) * cycleSeconds;

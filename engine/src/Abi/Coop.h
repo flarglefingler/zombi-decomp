@@ -61,6 +61,7 @@ struct Message {
 struct NameTag {
     float position[3] = {};
     char text[24] = {};
+    float alpha = 1.0f;  // 0 to 1: its fade (in and out as the game's gamer tag does, and with distance)
 };
 
 class Session {

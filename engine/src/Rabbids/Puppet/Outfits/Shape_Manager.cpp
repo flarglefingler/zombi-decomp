@@ -243,14 +243,14 @@ void Shape_Manager::picksMake(i32 /*shape: [ebp+8], not read*/, i32 variant, i32
                               i32 /*colours: only ever 0*/) {
     // 0x1027B110 (the shape argument, [ebp+8], isn't read)
     const CharactersCyclingManager* characters = CharactersCyclingManager::instance();
-    if (spawn_.head == 0 && m_HeadsListId != 0) {
+    if (spawn_.head == 0 && m_HeadsListId != 0 && !lookForced_) {
         // (with `head` nonzero, 0x102BD040's list entry of that index: [I] not mirrored, never here)
         spawn_.head = head == 0 && characters ? characters->listPick(kListHeads, m_HeadsListId) : 0;
     }
 
     spawn_.skinSet = skinSet;      // +0x64
     spawn_.skinColor = skinColor;  // +0x6C
-    if (spawn_.shape != -1) return;
+    if (spawn_.shape != -1 || lookForced_) return;
 
     const size_t shapeCount = shapes_.size();
     if (shapeCount < 2) {
@@ -284,8 +284,8 @@ void Shape_Manager::picksMake(i32 /*shape: [ebp+8], not read*/, i32 variant, i32
         }
     }
 
-    if (spawn_.shape == -1 || spawn_.lowBodyColor != 0 || spawn_.upBodyColor != 0 || spawn_.upBodyMat != 0 ||
-        spawn_.lowBodyMat != 0)
+    if (spawn_.shape == -1 || lookForced_ || spawn_.lowBodyColor != 0 || spawn_.upBodyColor != 0 ||
+        spawn_.upBodyMat != 0 || spawn_.lowBodyMat != 0)
         return;
 
     ShapeData& shape = shapes_[size_t(spawn_.shape)];

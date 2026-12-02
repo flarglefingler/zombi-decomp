@@ -70,6 +70,8 @@ constexpr auto kSaveInitPollInterval = std::chrono::milliseconds(1);
 
 // The most session frames runToPlay runs before it gives up on the game flow making a player
 constexpr u32 kMaxStartFrames = 600;
+constexpr u32 kCoopStartFrames =
+    8000;  // (ours, co-op: the frames a session's kit step may wait for the other players' survivors)
 
 // The game flow's states the host looks at (the flow's machine, docs/player.md):
 //   0xD .. 0xF and 0x11 (the direct-start state) take the session's loading branch: 0x1019DA00 requests WOR_Reinit at
@@ -314,8 +316,8 @@ void PlayerSession::runToPlay(f32 dt, const std::function<void(u32)>& onFrame) {
     // The session's frames until play (the loading, the set-up that makes the player, the start that
     // places it, play), without input
     const LyN::Input::Input noInput;
-    for (startFrames_ = 0;
-         startFrames_ < kMaxStartFrames && !(tools_->flowStateGet() == kFlowStatePlay && spawned());) {
+    for (startFrames_ = 0; startFrames_ < kMaxStartFrames + (g_coopSession ? kCoopStartFrames : 0) &&
+                           !(tools_->flowStateGet() == kFlowStatePlay && spawned());) {
         frameRun(dt, noInput);
         startFrames_++;
         if (onFrame) onFrame(startFrames_);

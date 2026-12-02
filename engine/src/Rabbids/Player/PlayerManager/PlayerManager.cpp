@@ -1,3 +1,4 @@
+#include <algorithm>
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Coop/CoopLink.h"
 
@@ -320,7 +321,8 @@ void PlayerManager::start() {
     Universe* universe = Universe::instance();
     if (!universe || universe->loading().loadedMode() != kLoadedModeSinglePlayer) return;
     SaveManager& saves = universe->saves();
-    saves.coopSurvivorMake();  // ours: a co-op guest's new survivor, picked now that this manager is here
+    saves.coopSurvivorMake();  // ours: a co-op guest's new survivor, if the session's kit step did not pick it
+    saves.coopLoadoutMake();  // ... and its gear
 
     // 0x102DD1E0 calls 0x102D9470 whenever the placed model is loaded in
     // single-player, independently of the new-character flag. That flag only
@@ -338,6 +340,10 @@ void PlayerManager::start() {
         cinePreview(cinePlayer, saves);
     }
 
+    newCharacterSettle(saves);
+}
+
+void PlayerManager::newCharacterSettle(SaveManager& saves) {
     if (saves.newCharacter()) {
         // 0x101BD1A0: the new survivor's identity (0x102DA4C0, after the preview's picks), then
         // 0x101BFCC0: the name index, the identity, the spawn data, newCharacter cleared
@@ -549,22 +555,36 @@ PlayerManager::Survivor PlayerManager::survivorNext(i32 current, std::vector<u8>
     if (used.size() == m_NameDatabase.size()) survivorUsedSet(used);
 
     size_t index = size_t(current < 0 ? 0 : current) % m_NameDatabase.size();
-    if (restrict.partition >= 0 && restrict.partitionCount > 0) {
-        // (ours, co-op: one of the entries of this player's slice, the host's own left out, at random: a walk from a random
-        // start would favour the entry after the longest gap)
+    // (ours, co-op: the entry's family, the one the entry's table names)
+    auto familyOf = [&](size_t i) -> i32 {
+        const reflx::View& spawn = m_NameDatabase[i].spawn;
+        if (!spawn.arraySize("m_FamilyTab")) return -1;
+
+        const reflx::View element = spawn.element("m_FamilyTab", 0);
+        return element.valid() ? element.i32Field("m_value").value_or(-1)
+                               : i32(spawn.keyElement("m_FamilyTab", 0).value_or(0));
+    };
+    auto accepted = [&](size_t i) {
+        const NameEntry& candidate = m_NameDatabase[i];
+        if (i32(i) == restrict.excluded) return false;
+        if (!restrict.families.empty() &&
+            std::find(restrict.families.begin(), restrict.families.end(), familyOf(i)) == restrict.families.end())
+            return false;
+
+        return candidate.reusable || !candidate.used;
+    };
+
+    if (restrict.uniform) {
+        // (ours, co-op: a draw among the accepted entries: a walk from a random start would favour the entry after the longest gap)
         std::vector<size_t> candidates;
-        for (size_t i = 0; i < m_NameDatabase.size(); i++) {
-            const NameEntry& candidate = m_NameDatabase[i];
-            if (i32(i % size_t(restrict.partitionCount)) != restrict.partition || i32(i) == restrict.excluded) continue;
-            if (candidate.reusable || !candidate.used) candidates.push_back(i);
-        }
+        for (size_t i = 0; i < m_NameDatabase.size(); i++)
+            if (accepted(i)) candidates.push_back(i);
 
         if (!candidates.empty()) index = candidates[g_zd_Random.step() % candidates.size()];
     } else {
         for (size_t i = 0; i < m_NameDatabase.size(); i++) {
             index = (index + 1) % m_NameDatabase.size();
-            const NameEntry& candidate = m_NameDatabase[index];
-            if (candidate.reusable || !candidate.used) break;
+            if (accepted(index)) break;
         }
     }
 

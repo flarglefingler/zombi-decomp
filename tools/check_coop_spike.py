@@ -116,10 +116,23 @@ def check(host_text, guest_text):
     moved = max(abs(a - b) for a, b in zip(poses[0][3], poses[-1][3]))
     travelled = sum(((a[3][0] - b[3][0]) ** 2 + (a[3][1] - b[3][1]) ** 2) ** 0.5 for a, b in zip(poses[1:], poses))
     assert travelled > 3.0, f"the guest barely moved on the host's side: {travelled:.2f} m"
+    # the body stands where the poses put the guest about 100 ms before the newest one's stamp (docs/deviations.md T528, T530: shown in the
+    # past, between two poses, at the sender's clock; the body is read a frame before the pose arrives, and the link's latency varies by
+    # a few ms: within 90 to 130 ms)
+    def along(when):
+        for earlier, later in zip(poses, poses[1:]):
+            if earlier[1] <= when <= later[1] and later[1] > earlier[1]:
+                share = (when - earlier[1]) / (later[1] - earlier[1])
+                return [a + (b - a) * share for a, b in zip(earlier[3], later[3])]
+        return None
+
     worst_body = 0.0
-    for previous, current in zip(poses[2:], poses[3:]):  # the body stands where the previous pose put it
-        worst_body = max(worst_body, max(abs(a - b) for a, b in zip(previous[3], current[4])))
-    assert worst_body < 0.05, f"the host's body is not where the last pose put it: {worst_body:.3f} m"
+    for index in range(3, len(poses)):
+        shown = [along(poses[index][1] - delay) for delay in range(90, 131, 2)]
+        shown = [place for place in shown if place]
+        if shown:
+            worst_body = max(worst_body, min(max(abs(a - b) for a, b in zip(place, poses[index][4])) for place in shown))
+    assert worst_body < 0.05, f"the host's body is not where the poses put it 90 to 130 ms before the newest: {worst_body:.3f} m"
     print("ok    the guest's pose reaches the host and its body follows it (slot 1, Player::remote)")
     delays = [p[2] - p[1] for p in poses]
     base = min(delays)

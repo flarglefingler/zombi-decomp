@@ -7,6 +7,7 @@
 #include <cstdio>
 #include <cstring>
 #include <deque>
+#include <thread>
 #include <unordered_map>
 #include <vector>
 
@@ -23,9 +24,12 @@
 #include "Rabbids/Gameplay/Interactive/InteractiveCallback.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
+#include "Rabbids/Puppet/Outfits/CharactersCyclingManager.h"
 #include "Rabbids/Puppet/Outfits/Shape_Manager.h"
 #include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Triggers/Trigger.h"
+#include "Rabbids/UserInterface/GamePad/AppAim/APPAim.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Weapons/DamageInfo.h"
 
 // CoopLink: see CoopLink.h. The wire format is two packet kinds on the State channel, little-endian by the machine
@@ -50,6 +54,8 @@ constexpr u8 kPacketBite = 10;  // a zombie's bite on a guest's player, from the
 constexpr u32 kGrabKillType = 0x1008001;  // the grab's kill (BehaviourGrab's)
 constexpr u8 kPacketDamage = 9;  // a paf for a guest's player (a zombie's hit), from the host: on the events channel
 constexpr u8 kPacketBodies = 7;  // the host's players' poses, to the guests: on the state channel
+constexpr u8 kPacketSurvivor =
+    17;  // a player's survivor's identity for the kits (entry, family, template, voice): on the events channel
 constexpr u8 kPacketLookOf = 8;  // a player's survivor look as the host knows it, to the guests: on the events channel
 constexpr u64 kBodyGoneMilliseconds = 5000;  // a guest drops a body its host has said nothing of for this long
 constexpr u8 kPacketLook = 6;  // a guest's survivor look: on the events channel, to the host, now and then
@@ -89,10 +95,16 @@ constexpr f32 kNameTagAboveHead = 0.22f;  // m: a name tag over the head bone
 constexpr u8 kPacketBodySound = 16;  // a sound a player made, to be heard at its body: on the events channel, both ways
 constexpr u8 kPacketBodyEvent = 15;  // what a player's body does with its weapon: on the events channel, both ways
 
+constexpr i32 kThirdPersonKind = 2;  // the puppet kinds (PlayableActorPuppets.cpp): 1 first person, 2 third
+
 struct BodyExtra {
     u8 flags = 0;
     f32 pitch = 0;
     u16 weapon = 0;  // the weapon type in its hand, 0 none
+    i16 thirdAction = -1;  // the action of its third-person puppet (a loot, the backpack's kneel...), -1 none
+    f32 facing = 0;  // the yaw of its body (its puppet's sight), which the scanner's clips turn
+    f32 scanAim =
+        0;  // while it scans: the yaw of the scanner's sight (BehaviourScanner's aim_, the application's object's sight)
 };
 
 struct ZombieSample {
@@ -165,6 +177,29 @@ std::array<bool, coop::kMaxPlayers>
     g_remoteTurned{};  // the body's facing was set once: after it the puppet's own steering turns it
 std::array<f32, coop::kMaxPlayers> g_remoteSpeed{};  // the remote body's horizontal speed (m/s), from its poses
 std::array<std::array<f32, 2>, coop::kMaxPlayers> g_remoteVelocity{};  // ... and its velocity (x, y), for the walk
+// The poses of each body as they came (its owner's sent time), and the time of its owner's it shows: a body is shown a little in the past,
+// between two of them, so it moves every frame and not in the steps of the poses (20 a second)
+struct PoseSample {
+    u32 sent = 0;
+    Pose pose;
+    f32 scanAim =
+        0;  // the look through the pad that came with it (BodyExtra::scanAim), shown between two as the place is
+};
+std::array<std::deque<PoseSample>, coop::kMaxPlayers> g_poseSamples{};
+std::array<f64, coop::kMaxPlayers> g_poseShownAt{};
+// The owner's clock against this machine's, from the poses' arrivals: the least of (arrival - sent) over the last ones is the offset plus
+// the least delay of the way; the body is shown at this machine's time less that and kBodyDelayMilliseconds, so it moves with the time that
+// passes here (a frame's step stood for it, and against the sends' milliseconds the body surged and stalled five times a second)
+std::array<std::deque<f64>, coop::kMaxPlayers> g_poseOffsets{};
+std::array<f64, coop::kMaxPlayers> g_poseOffset{};
+constexpr size_t kPoseOffsetsKept = 40;  // two seconds of poses
+constexpr f64 kPoseOffsetSlewPerSecond = 20.0;  // ms a second: how fast the offset in use follows a new least
+std::array<Gear::Vec3, coop::kMaxPlayers> g_shownVelocity{};  // the shown velocity, smoothed (the gait reads it)
+constexpr f32 kShownVelocityRate = 8.0f;  // per second
+constexpr f32 kShownVelocityStill = 0.05f;  // m/s: slower is standing
+constexpr f64 kBodyDelayMilliseconds = 100.0;
+constexpr size_t kPoseSamplesKept = 16;
+constexpr f32 kFullTurn = 6.28318531f;  // rad
 std::array<u32, coop::kMaxPlayers> g_remotePoseTime{};  // the sent time of the pose it came from
 
 // Guest: the replicas by their entity, the host's clock against ours, the zombies shown at the last send tick
@@ -336,6 +371,9 @@ void extraWrite(Writer& packet, const BodyExtra& extra) {
     packet.u8v(extra.flags);
     packet.raw(&extra.pitch, sizeof extra.pitch);
     packet.u16v(extra.weapon);
+    packet.u16v(u16(extra.thirdAction));
+    packet.raw(&extra.facing, sizeof extra.facing);
+    packet.raw(&extra.scanAim, sizeof extra.scanAim);
 }
 
 BodyExtra extraRead(Reader& reader) {
@@ -343,6 +381,9 @@ BodyExtra extraRead(Reader& reader) {
     extra.flags = reader.u8v();
     reader.read(&extra.pitch, sizeof extra.pitch);
     extra.weapon = reader.u16v();
+    extra.thirdAction = i16(reader.u16v());
+    reader.read(&extra.facing, sizeof extra.facing);
+    reader.read(&extra.scanAim, sizeof extra.scanAim);
     return extra;
 }
 
@@ -355,7 +396,38 @@ BodyExtra extraOf(const PlayableActor& actor) {
     if (actor.scannerRaised()) extra.flags |= kBodyScanning;
     if (actor.flashLightHighBeam()) extra.flags |= kBodyHighBeam;
     extra.weapon = u16(actor.weaponTypeShown());
-    if (const HumanPuppet* body = actor.puppet()) extra.pitch = body->pitch();
+    static u8 lastFlags = 0xFF;
+    static u16 lastWeapon = 0xFFFF;
+    if (extra.flags != lastFlags || extra.weapon != lastWeapon) {
+        lastFlags = extra.flags;
+        lastWeapon = extra.weapon;
+        Gear::trace(Gear::Channel::Coop, "coop own flags=%u weapon=%u\n", unsigned(extra.flags),
+                    unsigned(extra.weapon));
+    }
+    if (const HumanPuppet* body = actor.puppet()) {
+        extra.pitch = body->pitch();
+        const Gear::Vec3 facing = body->object->sightGet();
+        extra.facing = std::atan2(facing.y, facing.x);
+        // While the scanner is raised the player looks through the pad: where it looks is the scanner application's sight (BehaviourScanner
+        // reads it into aim_ each frame, 0x101D7F00), not the body's, which the scanner's clips turn a quarter at a time
+        extra.scanAim =
+            extra.facing;  // (the body's own when not scanning: the shown look goes on from it when the pad comes out)
+        if (actor.scannerRaised()) {
+            DRCManager* drc = DRCManager::instance();
+            const APPAim* application = drc ? dynamic_cast<APPAim*>(drc->applicationAt(DRCManager::kAim)) : nullptr;
+            const Gear::Vec3 aim = application && application->object ? application->object->sightGet() : facing;
+            extra.scanAim = std::atan2(aim.y, aim.x);
+        }
+        // Whatever puts the player in the third person (the backpack's kneel, a loot, a vault...) plays an action of the third-person puppet:
+        // the other machines' body of it plays that one
+        if (actor.alive() && body->kind() == kThirdPersonKind) extra.thirdAction = i16(body->actions().action());
+
+        static i16 lastSent = -2;
+        if (extra.thirdAction != lastSent) {
+            lastSent = extra.thirdAction;
+            Gear::trace(Gear::Channel::Coop, "coop own third-person action=%d\n", int(extra.thirdAction));
+        }
+    }
 
     return extra;
 }
@@ -369,6 +441,27 @@ void lookWrite(Writer& packet, i32 family, i32 outfit, const Shape_Manager::Spaw
                       look.lowBodyMat, look.lowBodyColor, look.accessory})
         packet.i32v(value);
     packet.u8v(look.hasHat ? 1 : 0);
+}
+
+// The look this machine's own player tells (once per change, for the checks)
+void ownLookTrace(const PlayableActor& actor) {
+    static Shape_Manager::SpawnData last;
+    static i32 lastFamily = -1, lastOutfit = -1;
+    const Shape_Manager::SpawnData& look = actor.survivorLook();
+    if (lastFamily == actor.survivorFamily() && lastOutfit == actor.survivorOutfit() && last.shape == look.shape &&
+        last.head == look.head && last.skinSet == look.skinSet && last.skinColor == look.skinColor &&
+        last.upBodyMat == look.upBodyMat && last.upBodyColor == look.upBodyColor &&
+        last.lowBodyMat == look.lowBodyMat && last.lowBodyColor == look.lowBodyColor &&
+        last.accessory == look.accessory && last.hasHat == look.hasHat)
+        return;
+
+    last = look;
+    lastFamily = actor.survivorFamily();
+    lastOutfit = actor.survivorOutfit();
+    Gear::trace(Gear::Channel::Coop,
+                "coop own look family=%d outfit=%d shape=%d head=%d skin=%d,%d body=%d,%d,%d,%d acc=%d hat=%d\n",
+                lastFamily, lastOutfit, look.shape, look.head, look.skinSet, look.skinColor, look.upBodyMat,
+                look.upBodyColor, look.lowBodyMat, look.lowBodyColor, look.accessory, look.hasHat ? 1 : 0);
 }
 
 bool lookRead(Reader& reader, RemoteLook& out) {
@@ -388,6 +481,72 @@ bool lookRead(Reader& reader, RemoteLook& out) {
     out.known = !reader.bad;
 
     return out.known;
+}
+
+
+// What each player's survivor is (for the session's kits: ours, docs/after-finishing/coop.md 12.19)
+struct SurvivorIdentity {
+    bool known = false;
+    i32 index = -1;
+    i32 family = 0;
+    i32 kind = 0;
+    i32 voice = -1;
+};
+
+std::array<SurvivorIdentity, coop::kMaxPlayers> g_survivors{};
+bool g_survivorOwnDone = false;
+std::chrono::steady_clock::time_point
+    g_survivorStarted{};  // when the step first ran (the wall clock: the others load in real time)
+u64 g_survivorSentAt = 0;
+std::vector<i32> g_loadedFamilies;
+std::vector<coop::Message> g_deferred;  // what the step read that is not its own: the link's update handles it next
+constexpr i64 kSurvivorWaitMilliseconds = 25000;
+constexpr u64 kSurvivorResendMilliseconds = 1000;
+constexpr int kSurvivorWaitSleepMilliseconds = 5;
+
+void survivorWrite(Writer& packet, u8 player, const SurvivorIdentity& who) {
+    packet.u8v(kPacketSurvivor);
+    packet.u8v(player);
+    packet.i32v(who.index);
+    packet.i32v(who.family);
+    packet.i32v(who.kind);
+    packet.i32v(who.voice);
+}
+
+void survivorSend() {
+    const u8 me = g_session->localPlayerId();
+    if (me >= coop::kMaxPlayers) return;
+
+    Writer packet;
+    survivorWrite(packet, me, g_survivors[me]);
+    if (g_session->isHost())
+        g_session->sendToAll(coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+    else
+        g_session->send(coop::kHostPlayerId, coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+    g_survivorSentAt = g_session->timeMilliseconds();
+}
+
+void survivorReceive(Reader& reader) {
+    const u8 player = reader.u8v();
+    SurvivorIdentity who;
+    who.index = reader.i32v();
+    who.family = reader.i32v();
+    who.kind = reader.i32v();
+    who.voice = reader.i32v();
+    who.known = !reader.bad;
+    if (!who.known || player >= coop::kMaxPlayers || player == g_session->localPlayerId()) return;
+
+    const bool fresh = !g_survivors[player].known;
+    g_survivors[player] = who;
+    if (fresh)
+        Gear::trace(Gear::Channel::Coop, "coop survivor of player %u: entry=%d family=%d template=%d voice=%d\n",
+                    unsigned(player), who.index, who.family, who.kind, who.voice);
+    // The host names every player's to the others (a guest knows the other guests' through it)
+    if (g_session->isHost()) {
+        Writer packet;
+        survivorWrite(packet, player, who);
+        g_session->sendToAll(coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+    }
 }
 
 void remoteLookApply(u8 slot) {
@@ -413,11 +572,13 @@ void remoteLookKeep(u8 slot, const RemoteLook& parsed) {
 
     RemoteLook& stored = g_remoteLook[slot];
     if (stored.known) {
-        const bool same = stored.family == parsed.family && stored.outfit == parsed.outfit &&
-                          stored.look.shape == parsed.look.shape && stored.look.head == parsed.look.head &&
-                          stored.look.skinSet == parsed.look.skinSet &&
-                          stored.look.upBodyMat == parsed.look.upBodyMat &&
-                          stored.look.lowBodyMat == parsed.look.lowBodyMat;
+        const bool same =
+            stored.family == parsed.family && stored.outfit == parsed.outfit &&
+            stored.look.shape == parsed.look.shape && stored.look.head == parsed.look.head &&
+            stored.look.skinSet == parsed.look.skinSet && stored.look.skinColor == parsed.look.skinColor &&
+            stored.look.upBodyMat == parsed.look.upBodyMat && stored.look.upBodyColor == parsed.look.upBodyColor &&
+            stored.look.lowBodyMat == parsed.look.lowBodyMat && stored.look.lowBodyColor == parsed.look.lowBodyColor &&
+            stored.look.accessory == parsed.look.accessory && stored.look.hasHat == parsed.look.hasHat;
         if (same) return;
 
         // The body is dropped and made again from the next pose, in the new look
@@ -462,7 +623,17 @@ void remoteSpeedUpdate(u8 slot, const Pose& pose, u32 sentMilliseconds) {
         g_remoteSpeed[slot] += ((jumped ? 0.0f : measured) - g_remoteSpeed[slot]) * 0.5f;
         g_remoteVelocity[slot][0] += ((jumped ? 0.0f : dx / seconds) - g_remoteVelocity[slot][0]) * 0.5f;
         g_remoteVelocity[slot][1] += ((jumped ? 0.0f : dy / seconds) - g_remoteVelocity[slot][1]) * 0.5f;
+        if (jumped) g_poseSamples[slot].clear();  // (a jump is shown at once)
     }
+
+    std::deque<PoseSample>& samples = g_poseSamples[slot];
+    if (samples.empty() || sentMilliseconds > samples.back().sent) samples.push_back({sentMilliseconds, pose});
+    std::deque<f64>& offsets = g_poseOffsets[slot];
+    const f64 offset = f64(g_session->timeMilliseconds()) - f64(sentMilliseconds);
+    if (offsets.empty()) g_poseOffset[slot] = offset;
+    offsets.push_back(offset);
+    while (offsets.size() > kPoseOffsetsKept) offsets.pop_front();
+    while (samples.size() > kPoseSamplesKept) samples.pop_front();
 
     g_remotePoseTime[slot] = sentMilliseconds;
     g_remotePose[slot] = pose;
@@ -474,6 +645,10 @@ void remoteBodyRemove(PlayerManager& players, u8 slot) {
     g_remoteSpeed[slot] = 0;
     g_remoteVelocity[slot] = {};
     g_remotePoseTime[slot] = 0;
+    g_poseSamples[slot].clear();
+    g_poseShownAt[slot] = 0;
+    g_poseOffsets[slot].clear();
+    g_shownVelocity[slot] = {};
     g_remoteExtra[slot] = BodyExtra{};
     g_remoteTurned[slot] = false;
     g_remoteSeen[slot] = false;
@@ -516,6 +691,8 @@ void playerPoseReceive(u8 from, Reader& reader) {
 
     remoteSpeedUpdate(from, pose, sentMilliseconds);
     g_remoteExtra[from] = extra;
+    if (!g_poseSamples[from].empty() && g_poseSamples[from].back().sent == sentMilliseconds)
+        g_poseSamples[from].back().scanAim = extra.scanAim;
     remoteLookApply(from);  // (the look may have come before the body)
     Gear::trace(
         Gear::Channel::Coop, "coop host pose from=%u seq=%u sent=%u at=%u x=%.3f y=%.3f z=%.3f body=%.3f,%.3f,%.3f\n",
@@ -549,6 +726,7 @@ void playerPoseSend() {
     if (g_lookClock++ % kLookPeriodPoses == 0) {
         Writer look;
         look.u8v(kPacketLook);
+        ownLookTrace(*actor);
         lookWrite(look, actor->survivorFamily(), actor->survivorOutfit(), actor->survivorLook());
         g_session->send(coop::kHostPlayerId, coop::Channel::Events, look.bytes.data(), look.bytes.size(), true);
     }
@@ -598,7 +776,10 @@ void bodiesSend() {
         lookWrite(message, family, outfit, look);
         g_session->sendToAll(coop::Channel::Events, message.bytes.data(), message.bytes.size(), true);
     };
-    if (actor) lookSend(coop::kHostPlayerId, actor->survivorFamily(), actor->survivorOutfit(), actor->survivorLook());
+    if (actor) {
+        ownLookTrace(*actor);
+        lookSend(coop::kHostPlayerId, actor->survivorFamily(), actor->survivorOutfit(), actor->survivorLook());
+    }
     for (u8 id = 1; id < coop::kMaxPlayers; id++)
         if (g_remoteLook[id].known)
             lookSend(id, g_remoteLook[id].family, g_remoteLook[id].outfit, g_remoteLook[id].look);
@@ -621,6 +802,8 @@ void bodiesReceive(Reader& reader) {
 
         remoteSpeedUpdate(slot, pose, sentMilliseconds);
         g_remoteExtra[slot] = extra;
+        if (!g_poseSamples[slot].empty() && g_poseSamples[slot].back().sent == sentMilliseconds)
+            g_poseSamples[slot].back().scanAim = extra.scanAim;
         g_remoteHeard[slot] = g_session->timeMilliseconds();
         static u32 heardCount = 0;
         if (heardCount++ % 40 == 0)
@@ -779,29 +962,93 @@ void bodySoundReceive(u8 from, Reader& reader) {
 
 // "Player1" for the host, then each guest by its id (the join order): the names the window draws over the other bodies (Host/Overlay),
 // never over this machine's own player
+std::array<f32, coop::kMaxPlayers> g_tagAlpha{};  // each tag's fade
+constexpr f32 kNameTagReach = 40.0f;  // m
+constexpr f32 kNameTagFadeDistance = 10.0f;
+constexpr f32 kNameTagFadeSeconds = 7.0f / 30.0f;
+constexpr f32 kNameTagEyeHeight = 1.6f;  // m above the local player's feet
+
+// A tag shows only while the head it is over can be seen from the local player's eyes: the zombies' own sight ray (ActorDetector::lineOfSight,
+// mask 0x801), the two bodies left out
+bool nameTagSeen(const Gear::Vec3& from, const Gear::Vec3& to, const Puppet* ownBody, const Puppet* theirBody) {
+    if (!g_physics_Interface) return true;
+
+    constexpr u32 kSightRayMask = 0x801;
+    physics::Interface& physics = *g_physics_Interface;
+    physics::QueryParams* query = physics.queryParamsNew();
+    physics::Ray* ray = physics.rayNew();
+    const Gear::Vec3 delta{to.x - from.x, to.y - from.y, to.z - from.z};
+    ray->set(&from, &delta);
+    query->queryMaskSet(kSightRayMask, 0);
+    if (ownBody) query->ignoreObject(ownBody->object);
+    if (theirBody) query->ignoreObject(theirBody->object);
+    ray->commit();
+    query->commit();
+    physics::Result* result = physics.castRayWorld(0, physics.worldGet(0), ray, 0, query);
+    physics.queriesRun(0);
+    const bool seen = !(result && result->hasHit());
+    if (result) physics.resultRelease(result);
+    physics.queryParamsRelease(query);
+    physics.rayRelease(ray);
+
+    return seen;
+}
+
 void nameTagsPublish() {
     coop::NameTag tags[coop::kMaxPlayers];
     int count = 0;
     PlayerManager* players = PlayerManager::instance();
+    const Player* local = players ? players->player(0) : nullptr;
+    const PlayableActor* own = local ? local->actor : nullptr;
+    const f32 dt = g_AIFunctionTable->TIME_GetDT();
     for (u8 slot = 1; slot < coop::kMaxPlayers && players; slot++) {
-        if (!g_remoteSeen[slot]) continue;
+        f32& alpha = g_tagAlpha[slot];
+        if (!g_remoteSeen[slot]) {
+            alpha = 0.0f;
+            continue;
+        }
 
         const Player* remote = players->player(slot);
         PlayableActor* actor = remote ? remote->actor : nullptr;
         HumanPuppet* body = actor ? actor->puppet() : nullptr;
-        if (!body || !body->skeleton() || !actor->alive()) continue;
+        if (!body || !body->skeleton()) continue;
 
         Gear::Vec3 head{};
         g_AIFunctionTable->SKL_GlobalTranslationGet(body->skeleton(), kHeadBoneKey, &head);
-        const u32 id = g_session->isHost() ? slot : (slot == g_session->localPlayerId() ? coop::kHostPlayerId : slot);
-        coop::NameTag& tag = tags[count++];
         // (the head against the puppet's object, on the actor's place: the puppet is put at the actor's place after the frame's physics,
         // so before it its own place is last frame's)
         const Gear::Vec3 puppetAt = body->object->posGet();
         const Gear::Vec3 actorAt = actor->object->posGet();
-        tag.position[0] = actorAt.x + (head.x - puppetAt.x);
-        tag.position[1] = actorAt.y + (head.y - puppetAt.y);
-        tag.position[2] = actorAt.z + (head.z - puppetAt.z) + kNameTagAboveHead;
+        const Gear::Vec3 at{actorAt.x + (head.x - puppetAt.x), actorAt.y + (head.y - puppetAt.y),
+                            actorAt.z + (head.z - puppetAt.z)};
+
+        // Shown while alive, within reach and in sight; faded in and out over the game's gamer tag's 7 frames at 30 a second
+        // (GAMERTAG_ANIME of the Wii U's HUD movie) and down over the last 10 m of the reach
+        f32 wanted = 0.0f;
+        if (actor->alive() && own) {
+            const Gear::Vec3 ownAt = own->object->posGet();
+            const Gear::Vec3 eye{ownAt.x, ownAt.y, ownAt.z + kNameTagEyeHeight};
+            const f32 distance = std::sqrt((at.x - eye.x) * (at.x - eye.x) + (at.y - eye.y) * (at.y - eye.y) +
+                                           (at.z - eye.z) * (at.z - eye.z));
+            const bool seen = distance < kNameTagReach && nameTagSeen(eye, at, own->puppet(), body);
+            if (seen) wanted = std::clamp((kNameTagReach - distance) / kNameTagFadeDistance, 0.0f, 1.0f);
+            static std::array<i8, coop::kMaxPlayers> seenBefore{-1, -1, -1, -1};
+            if (seenBefore[slot] != i8(seen)) {  // (for the checks)
+                seenBefore[slot] = i8(seen);
+                Gear::trace(Gear::Channel::Coop, "coop name tag of slot %u: seen=%d distance=%.1f\n", unsigned(slot),
+                            seen ? 1 : 0, double(distance));
+            }
+        }
+        const f32 step = dt / kNameTagFadeSeconds;
+        alpha = wanted > alpha ? std::min(wanted, alpha + step) : std::max(wanted, alpha - step);
+        if (alpha <= 0.0f) continue;
+
+        const u32 id = g_session->isHost() ? slot : (slot == g_session->localPlayerId() ? coop::kHostPlayerId : slot);
+        coop::NameTag& tag = tags[count++];
+        tag.position[0] = at.x;
+        tag.position[1] = at.y;
+        tag.position[2] = at.z + kNameTagAboveHead;
+        tag.alpha = alpha;
         std::snprintf(tag.text, sizeof tag.text, "Player%u", id + 1);
     }
 
@@ -1392,8 +1639,10 @@ void CoopLink::update(f32 dt) {
         g_perf = PerfClock{};
     }
 
-    coop::Message message;
-    while (g_session->poll(message)) {
+    std::vector<coop::Message> pending;
+    pending.swap(g_deferred);
+    for (coop::Message incoming; g_session->poll(incoming);) pending.push_back(std::move(incoming));
+    for (coop::Message& message : pending) {
         if (message.data.empty()) continue;
 
         Reader reader{message.data};
@@ -1414,6 +1663,7 @@ void CoopLink::update(f32 dt) {
         if (kind == kPacketLookOf && !g_session->isHost()) lookOfReceive(reader);
         if (kind == kPacketBodyEvent) bodyEventReceive(message.from, reader);
         if (kind == kPacketBodySound) bodySoundReceive(message.from, reader);
+        if (kind == kPacketSurvivor) survivorReceive(reader);
     }
 
     nameTagsPublish();
@@ -1700,11 +1950,51 @@ bool CoopLink::replicaPlace(Entity& entity) {
 
         PerfSpan perfBody(g_perf.bodySeconds);
 
-        poseApply(entity.object, g_remotePose[slot]);
+        // Where it is shown: between the two poses around its owner's time a little in the past (this machine's time less the owner's
+        // clock's offset and the delay: g_poseOffsets), and its velocity that pair's
+        Pose shown = g_remotePose[slot];
+        f32 shownAim = g_remoteExtra[slot].scanAim;
+        Gear::Vec3 velocity{g_remoteVelocity[slot][0], g_remoteVelocity[slot][1], 0.0f};
+        std::deque<PoseSample>& samples = g_poseSamples[slot];
+        if (samples.size() >= 2) {
+            const f64 latest = samples.back().sent;
+            const std::deque<f64>& offsets = g_poseOffsets[slot];
+            f64& offset = g_poseOffset[slot];
+            if (!offsets.empty()) {
+                const f64 least = *std::min_element(offsets.begin(), offsets.end());
+                const f64 slew = kPoseOffsetSlewPerSecond * f64(g_AIFunctionTable->TIME_GetDT());
+                offset += std::clamp(least - offset, -slew, slew);
+                if (std::fabs(least - offset) > 4.0 * kBodyDelayMilliseconds) offset = least;  // (a new owner's clock)
+            }
+            f64& at = g_poseShownAt[slot];
+            at = std::clamp(f64(g_session->timeMilliseconds()) - offset - kBodyDelayMilliseconds,
+                            f64(samples.front().sent), latest);
+            size_t i = 0;
+            while (i + 2 < samples.size() && samples[i + 1].sent <= at) i++;
+            const PoseSample& from = samples[i];
+            const PoseSample& to = samples[i + 1];
+            const f64 span = f64(to.sent) - f64(from.sent);
+            const f32 t = span > 0.0 ? f32(std::clamp((at - f64(from.sent)) / span, 0.0, 1.0)) : 1.0f;
+            shown = poseBlend(from.pose, to.pose, t);
+            shownAim = from.scanAim + std::remainder(to.scanAim - from.scanAim, kFullTurn) * t;
+            if (span > 0.0) {
+                const f32 seconds = f32(span * 0.001);
+                velocity = Gear::Vec3{(to.pose.position[0] - from.pose.position[0]) / seconds,
+                                      (to.pose.position[1] - from.pose.position[1]) / seconds, 0.0f};
+                if (std::sqrt(velocity.x * velocity.x + velocity.y * velocity.y) > kRemoteSpeedMost) velocity = {};
+            }
+        }
+        Gear::Vec3& smoothed = g_shownVelocity[slot];
+        const f32 follow = std::min(1.0f, g_AIFunctionTable->TIME_GetDT() * kShownVelocityRate);
+        smoothed = Gear::Vec3{smoothed.x + (velocity.x - smoothed.x) * follow,
+                              smoothed.y + (velocity.y - smoothed.y) * follow, 0.0f};
+        if (std::sqrt(smoothed.x * smoothed.x + smoothed.y * smoothed.y) < kShownVelocityStill) smoothed = {};
+        velocity = smoothed;
+
+        poseApply(entity.object, shown);
         if (Puppet* body = entity.puppet()) {
             // Its third-person body: put where its owner is; which way it faces is the puppet's own (its steering turns it toward the
             // owner's look only when the angle is large: PlayableActorRemote.cpp), set once from the pose
-            const Pose& shown = g_remotePose[slot];
             if (!g_remoteTurned[slot]) {
                 poseApply(body->object, shown);
                 g_remoteTurned[slot] = true;
@@ -1714,9 +2004,8 @@ bool CoopLink::replicaPlace(Entity& entity) {
             }
         }
 
-        const Pose& shown = g_remotePose[slot];
         PlayableActor::RemoteBodyShown body;
-        body.velocity = Gear::Vec3{g_remoteVelocity[slot][0], g_remoteVelocity[slot][1], 0.0f};
+        body.velocity = velocity;
         body.sight = Gear::Vec3{shown.sight[0], shown.sight[1], shown.sight[2]};
         body.pitch = g_remoteExtra[slot].pitch;
         body.dead = (g_remoteExtra[slot].flags & kBodyDead) != 0;
@@ -1725,8 +2014,12 @@ bool CoopLink::replicaPlace(Entity& entity) {
         body.scanning = (g_remoteExtra[slot].flags & kBodyScanning) != 0;
         body.highBeam = (g_remoteExtra[slot].flags & kBodyHighBeam) != 0;
         body.weapon = g_remoteExtra[slot].weapon;
+        body.thirdAction = g_remoteExtra[slot].thirdAction;
+        body.facing = g_remoteExtra[slot].facing;
+        body.scanAim = shownAim;
         actor->remoteBodyAnimate(body);
         if (g_bodyTraceClock % 30 == 0) actor->remoteBodyBonesTrace();
+        actor->remoteBodyArmsTrace();
         if (g_bodyTraceClock++ % 6 == 0) actor->remoteBodyStrideTrace();
 
         return true;
@@ -1750,6 +2043,134 @@ bool CoopLink::replicaPlace(Entity& entity) {
     }
 
     return true;
+}
+
+bool CoopLink::survivorsStep(SaveManager& saves, std::vector<u32>& extraKits) {
+    if (!active()) return true;
+
+    const u64 now = g_session->timeMilliseconds();
+    if (g_survivorStarted == std::chrono::steady_clock::time_point{})
+        g_survivorStarted = std::chrono::steady_clock::now();
+    const bool timedOut =
+        std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - g_survivorStarted)
+            .count() > kSurvivorWaitMilliseconds;
+    const u8 me = g_session->localPlayerId();
+    if (me >= coop::kMaxPlayers) return true;
+
+    // What the others said so far (the packets the link's update has not yet read: the session's pump runs every frame, the link's
+    // update not while a level loads)
+    for (coop::Message incoming; g_session->poll(incoming);) {
+        if (!incoming.data.empty() && incoming.data[0] == kPacketSurvivor) {
+            Reader reader{incoming.data};
+            reader.u8v();
+            survivorReceive(reader);
+        } else {
+            g_deferred.push_back(std::move(incoming));
+        }
+    }
+
+    // This machine's: a guest's after the host's is known (it takes another entry than the host's)
+    if (!g_survivorOwnDone && (g_session->isHost() || g_survivors[coop::kHostPlayerId].known || timedOut)) {
+        if (g_survivors[coop::kHostPlayerId].known) saves.coopHostSurvivorSet(g_survivors[coop::kHostPlayerId].index);
+        saves.coopSurvivorMake();
+        g_survivors[me] = {true, saves.coopSurvivorEntry(), saves.family(), saves.kind(), saves.voice()};
+        g_survivorOwnDone = true;
+        Gear::trace(Gear::Channel::Coop, "coop survivor of player %u (own): entry=%d family=%d template=%d voice=%d\n",
+                    unsigned(me), g_survivors[me].index, g_survivors[me].family, g_survivors[me].kind,
+                    g_survivors[me].voice);
+        if (const PlayerManager* players = PlayerManager::instance())
+            if (const CharactersCyclingManager* cycling = CharactersCyclingManager::instance())
+                Gear::trace(Gear::Channel::Coop, "coop own kits: family kit=%08X voice kit=%08X\n",
+                            players->wogOf(g_survivors[me].family),
+                            cycling->soundBankWog(g_survivors[me].kind, g_survivors[me].voice));
+        survivorSend();
+    }
+
+    if (!g_survivorOwnDone) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(kSurvivorWaitSleepMilliseconds));
+        return false;
+    }
+    if (now - g_survivorSentAt >= kSurvivorResendMilliseconds) survivorSend();
+
+    bool everyone = true;
+    coop::Peer peer;
+    for (int i = 0; i < g_session->peerCount(); i++)
+        if (g_session->peer(i, peer) && peer.playerId < coop::kMaxPlayers && !g_survivors[peer.playerId].known)
+            everyone = false;
+    if (!everyone && !timedOut) {
+        std::this_thread::sleep_for(
+            std::chrono::milliseconds(kSurvivorWaitSleepMilliseconds));  // (the others load in real time)
+        return false;
+    }
+
+    // The kits: the families of the others' survivors, once each, besides this one's
+    const PlayerManager* players = PlayerManager::instance();
+    g_loadedFamilies.clear();
+    g_loadedFamilies.push_back(g_survivors[me].family);
+    for (int id = 0; id < coop::kMaxPlayers; id++) {
+        if (id == me || !g_survivors[id].known) continue;
+
+        const i32 family = g_survivors[id].family;
+        if (std::find(g_loadedFamilies.begin(), g_loadedFamilies.end(), family) != g_loadedFamilies.end()) continue;
+
+        const u32 kit = players ? players->wogOf(family) : 0;
+        if (!kit) continue;
+
+        g_loadedFamilies.push_back(family);
+        extraKits.push_back(kit);
+        Gear::trace(Gear::Channel::Coop, "coop kit of family %d for player %d: %08X\n", family, id, kit);
+    }
+
+    // ... and their voices' kits (a woman's bank is not a man's)
+    if (const CharactersCyclingManager* cycling = CharactersCyclingManager::instance()) {
+        const u32 ownVoice = cycling->soundBankWog(g_survivors[me].kind, g_survivors[me].voice);
+        for (int id = 0; id < coop::kMaxPlayers; id++) {
+            if (id == me || !g_survivors[id].known) continue;
+
+            const u32 kit = cycling->soundBankWog(g_survivors[id].kind, g_survivors[id].voice);
+            if (!kit || kit == ownVoice || std::find(extraKits.begin(), extraKits.end(), kit) != extraKits.end())
+                continue;
+
+            extraKits.push_back(kit);
+            Gear::trace(Gear::Channel::Coop, "coop voice kit for player %d: %08X\n", id, kit);
+        }
+    }
+
+    return true;
+}
+
+const std::vector<i32>& CoopLink::loadedFamilies() { return g_loadedFamilies; }
+
+namespace {
+
+// The object of a survivor's voice bank in its kit (_kit_PC_SoundBank_Female_03.wog holds PC_SoundBank_Female_03.obj): the templates 1 and 3
+// are men's, 2 and 4 women's, and the voice is 0 to 2
+OBJ* voiceBankObject(const SurvivorIdentity& who) {
+    const bool man = who.kind == 1 || who.kind == 3;
+    const bool woman = who.kind == 2 || who.kind == 4;
+    if (!who.known || (!man && !woman) || who.voice < 0) return nullptr;
+
+    char name[48];
+    std::snprintf(name, sizeof name, "PC_SoundBank_%s_%02d.obj", woman ? "Female" : "Male", who.voice + 1);
+    return g_ai_EngineInterface->objectGetByName(name);
+}
+
+}  // namespace
+
+MDF* CoopLink::remoteVoiceKit(u32 slot) {
+    if (!active()) return nullptr;
+
+    constexpr i64 kSoundKitComponent = 0x16;
+    constexpr i64 kVoiceKitId = 1;
+    const u8 me = g_session->localPlayerId();
+    for (int id = 0; id < coop::kMaxPlayers; id++) {
+        if (id == me || !g_survivors[id].known || slotOf(u8(id)) != slot) continue;
+
+        OBJ* bank = voiceBankObject(g_survivors[id]);
+        return bank ? g_AIFunctionTable->OBJ_MDFGetByID(bank, kSoundKitComponent, kVoiceKitId) : nullptr;
+    }
+
+    return nullptr;
 }
 
 }  // namespace Rabbids

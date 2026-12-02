@@ -44,6 +44,16 @@ struct SonarActor;
 class SaveManager;
 struct View;
 
+// Ours (co-op, docs/after-finishing/coop.md 7.1, 12.19): a session's pick draws uniformly among the accepted entries of the whole
+// database (`uniform`; the original walks on from the dead survivor's), leaves one entry out (the host's) and, when `families` is not
+// empty, takes only entries of the families whose character kits the session has loaded
+struct SurvivorRestrict {
+    bool uniform = false;
+    i32 excluded = -1;
+    std::vector<i32> families;
+};
+
+
 class PlayerManager final : public ai::Model {
 public:
     static constexpr const char* kClassName = "rabbids::PlayerManager";
@@ -89,6 +99,9 @@ public:
     // (0x102DBC80 and 0x102D9470, which this runs, are the new-character preview, not network code:
     // docs/after-finishing/coop/original-hooks.md 2.1)
     void start() override;
+    // The identity of a new survivor settled and its flag cleared (the part of start() that does it, 0x101BD1A0; ours, co-op: a session's pick does it
+    // too, before the level's kits, so the game does not play the rebirth for a survivor that only just began)
+    void newCharacterSettle(SaveManager& saves);
 
     // [I] How the gamecode reaches the manager isn't traced: the one in the world.
     static PlayerManager* instance();
@@ -108,6 +121,13 @@ public:
     // 0x102DC390: no player waiting to be made (+0x110C) and one at least (+0x10E4)
     bool playersReady() const { return slotActive_[kLocalSlot] && count_ != 0; }
     u32 playerCount() const { return count_; }  // +0x10E4
+    // Ours (co-op): the count less a session's other players (Player::remote): the players of this machine
+    u32 localPlayerCount() const {
+        u32 count = count_;
+        for (u32 index = 0; index < kSlotCount; index++)
+            if (slotActive_[index] && players_[index].remote && count > 0) count--;
+        return count;
+    }
 
     // 0x102D93A0 (the set-up's enter): an active slot's actor asked of the entity manager (0x102A70A0:
     // a copy of the commander's model, +0x10C0, for a player of state 1, else of the playable model,
@@ -396,15 +416,6 @@ public:
         bool woman = false;
         std::array<i32, kSurvivorSpawnFields>
             spawn{};  // family, template, shape, head, skin set/color, materials/colors, voice
-    };
-
-    // Ours (co-op, docs/after-finishing/coop.md 7.1): a player's pick is held to its own slice of the name database
-    // (the entries whose index leaves `partition` when divided by `partitionCount`, so no two players get the same
-    // entry) and leaves out one entry (the host's own survivor); -1 is no restriction, the original's walk
-    struct SurvivorRestrict {
-        i32 partition = -1;
-        i32 partitionCount = 1;
-        i32 excluded = -1;
     };
 
     Survivor survivorNext(i32 current, std::vector<u8>& used) {

@@ -189,7 +189,12 @@ public:
     // ... a weapon's clip, played on this body, is the first person's: its spine, head and legs are posed for a camera (the animators
     // bent them out of the way of the arms). Masked, only the clip's arm bones are the body's, as the clip has them: the hips, the
     // spine, the head, the face and the legs are the standing idle's (then the gait's and the look's) (docs/after-finishing/coop.md 12.19)
-    void remoteMaskSet(bool masked) { remoteMasked_ = masked; }
+    // The arms keep the clip's own orientation in the body (the clip's chest's, which the first person's camera holds level, so a weapon points
+    // ahead and not at the ground) turned by the look: fully while the weapon is aimed (`aimed`), as the spine takes it while it is held
+    void remoteMaskSet(bool masked, bool aimed = false) {
+        remoteMasked_ = masked;
+        armsAimWanted_ = aimed ? 1.0f : 0.0f;
+    }
     // ... the scanner's clips are the game's own on this body (the head upright, both hands on the pad): no look-at, no arms' retarget
     void remoteOwnClipSet(bool on) { remoteOwnClip_ = on; }
     void shoveRestart() { shoveTime_ = 0.0f; }  // a new shove's arms start from the guard
@@ -337,6 +342,10 @@ private:
     bool strideArmsFree_ = true;
     bool remoteMasked_ = false;
     bool remoteOwnClip_ = false;
+    Gear::Mat4 chestInClip_;  // the clip's chest (Spine2) in the object's space, before the mask (remoteArmsBegin)
+    f32 idleClock_ = 0.0f;  // s into the idle's clip while a weapon's clip has the arms
+    f32 armsAim_ = 0.0f;  // 1 the arms follow the whole look (aimed), 0 as the spine does
+    f32 armsAimWanted_ = 0.0f;
     bool idleKnown_ = false;  // the standing idle's locals of the masked bones were kept
     static constexpr int kMaskedBoneCount = 12;
     Gear::Mat4 idleLocal_[kMaskedBoneCount];  // ... (hips, spine, head, legs)
@@ -345,6 +354,8 @@ private:
     static constexpr int kFaceBoneCount = 33;
     Gear::Mat4
         idleFace_[kFaceBoneCount];  // the idle's face (the first person's clips move the jaw and the lips on their own)
+    Gear::Mat4 idleFaceNow_
+        [kFaceBoneCount]{};  // the idle's face as sampled this frame (remoteArmsBegin), which the mask keeps
     f32 faceClipMoved_ = 0.0f;
     f32 faceKept_ = 0.0f;
     f32 aimYawWanted_ = 0.0f;  // the look off the body's facing (remoteLook)

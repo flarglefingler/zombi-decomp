@@ -106,8 +106,15 @@ def bodies_stand(text, who):
     0.7 to 1.3 m: the aiming IK on a puppet with no aim, over an action that was not running."""
     playing = False
     armed = False
+    shared = False  # (what its owner's third-person puppet plays, a wake-up lying in a bed, is not a standing body's pose: coop.md 12.19)
     seen = 0
     for line in text.splitlines():
+        m = re.match(r"coop body third-person action=(-?\d+)", line)
+        if m:
+            shared = m[1] != "-1"
+            continue
+        if shared:
+            continue
         m = re.search(r"coop body action=(-?\d+) kit=\S+ has=1 playing=(\d)", line)
         if m:
             playing = m[2] == "1"

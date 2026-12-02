@@ -103,6 +103,23 @@ void SaveManager::coopGuestPlayerApply() {
                 characterDna().u32Field("name").value_or(0));
 }
 
+void SaveManager::coopLoadoutMake() {
+    // The new survivor's gear: the rebirth's replacement of the state (the inventory, the stats), as a guest's first continue gave it (T502), with
+    // the DNA that was picked before the level's kits put back in. The rebirth counted a death for the survivor that never lived
+    if (!coopDnaHeld_ || coopLoadoutDone_) return;
+
+    coopLoadoutDone_ = true;
+    newCharacter_ = false;  // (rebirth does nothing for a profile whose survivor is still to be made)
+    coopKeepDna_ = true;
+    rebirth(true);
+    coopKeepDna_ = false;
+
+    Node& stats =
+        objectField(objectField(profile_, "player", SaveClass::kPlayer), "stats", "rabbids_save::PlayerStats");
+    setU32(stats, "deaths", 0);
+    treeRead();
+}
+
 void SaveManager::coopSurvivorMake() {
     // A guest that started at a level directly (no host save, so no guest player block to read) is a new survivor too,
     // and so is a host whose campaign is new (not continued from a save: it has no survivor of its own yet)
@@ -113,10 +130,9 @@ void SaveManager::coopSurvivorMake() {
     coopSurvivorPending_ = false;
     coopSurvivorDone_ = true;
 
-    // The pick is held to the slice of the name database of this player's id (so no two players get the same entry) and
-    // leaves out the host's survivor a guest read from the host's save
-    coopPartition_ = i32(CoopLink::session().localPlayerId());
-    coopPartitionCount_ = coop::kMaxPlayers;
+    // The pick is a draw among all the accepted entries of the name database and leaves out the host's survivor (known to a guest
+    // from the host's save or, first, from the host's own word)
+    coopUniform_ = true;
     coopExcluded_ = CoopLink::guest() ? coopHostSurvivor_ : -1;
 
     // The generator of the game is the same in every fresh process, and most survivors' looks are drawn from it later (the
@@ -125,24 +141,41 @@ void SaveManager::coopSurvivorMake() {
     std::random_device entropy;
     g_zd_Random.state = entropy() & kRandomStateMask;
 
-    // The rebirth's replacement of the state, with a survivor picked from a random start (the walk skips the used ones,
-    // the host's own among them)
-    Node& state = objectField(objectField(profile_, "player", SaveClass::kPlayer), "state", SaveClass::kPlayerState);
-    setU32(objectField(state, "character", SaveClass::kPlayerDna), "name", g_zd_Random.step() % kRandomStartRange);
-    treeRead();
-    newCharacter_ = false;  // (rebirth does nothing for a profile whose survivor is still to be made)
-    rebirth(true);
-    coopPartition_ = -1;
-    coopPartitionCount_ = 1;
+    // Only the survivor is picked, into a copy of the player's state: the profile keeps the survivor it has until the player manager starts
+    // (the game flow reads it between: a profile that changes there leaves the new player without control), and the kits are chosen by
+    // the pick (the cached family, template, shape and voice that the session's kit step reads). The pick is put in the profile with
+    // the gear by coopLoadoutMake
+    Node scratch = objectField(objectField(profile_, "player", SaveClass::kPlayer), "state", SaveClass::kPlayerState);
+    const i32 current = i32(characterDna().u32Field("name").value_or(0));
+    survivorPick(scratch, current, false);
+    coopDna_ = objectField(scratch, "character", SaveClass::kPlayerDna);
+    coopDnaHeld_ = true;
+    const reflx::View picked = viewOf(coopDna_);
+    coopIndex_ = i32(picked.u32Field("name").value_or(0));
+    const reflx::View spawn = picked.structField("m_SpawnData");
+    family_ = spawn.structField("m_Family").i32Field("m_value").value_or(0);
+    kind_ = spawn.structField("m_Template").i32Field("m_value").value_or(0);
+    shape_ = spawn.i32Field("m_ShapeIdx").value_or(-1);
+    voice_ = spawn.i32Field("m_BankSoundIndex").value_or(-1);
+    coopUniform_ = false;
     coopExcluded_ = -1;
 
-    // The rebirth counted a death for the survivor that never lived
-    Node& stats =
-        objectField(objectField(profile_, "player", SaveClass::kPlayer), "stats", "rabbids_save::PlayerStats");
-    setU32(stats, "deaths", 0);
-    treeRead();
-    Gear::trace(Gear::Channel::Coop, "coop %s survivor picked: %u\n", CoopLink::guest() ? "guest" : "host",
-                characterDna().u32Field("name").value_or(0));
+    Gear::trace(Gear::Channel::Coop, "coop %s survivor picked: %d\n", CoopLink::guest() ? "guest" : "host", coopIndex_);
+}
+
+}  // namespace Rabbids
+
+namespace Rabbids {
+
+SurvivorRestrict SaveManager::coopRestrict() const {
+    SurvivorRestrict restrict;
+    restrict.uniform = coopUniform_;
+    restrict.excluded = coopExcluded_;
+    // A rebirth in a session takes only the families whose character kits the level loaded (the others' bodies would have no clothes
+    // on the other machine): the session's own set, empty before it is known
+    if (CoopLink::active() && !coopUniform_) restrict.families = CoopLink::loadedFamilies();
+
+    return restrict;
 }
 
 }  // namespace Rabbids

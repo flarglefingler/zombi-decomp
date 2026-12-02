@@ -526,7 +526,9 @@ bool DRCManager::readyTest() {
     // 0x102AB000
     if (ready_) return true;
     PlayerManager* playerManager = PlayerManager::instance();
-    if (!playerManager || playerManager->playerCount() != 1) return false;
+    // (ours, co-op: a session's other players are not counted, docs/deviations.md T532: their bodies are made before this machine's
+    // GamePad is ready, and the original's one-player test would leave it never ready: no pad, no minimap, no pause)
+    if (!playerManager || playerManager->localPlayerCount() != 1) return false;
     player_ = playerManager->slot(0);
     if (!player_ || !player_->actor || !player_->actor->inventory()) return false;
     Hud* hud = gameHud();

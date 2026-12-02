@@ -28,6 +28,7 @@ class Door;
 class DoorBlocker;
 class Entity;
 class InteractiveCallback;
+class SaveManager;
 struct SoundInstanceList;
 struct DamageInfo;
 struct Player;
@@ -98,6 +99,18 @@ public:
     static void execSend(u64 id);
     static bool replaying();
     static void replayingSet(bool on);
+
+    // GameFlow::loadingUpdate, each frame until it answers true, before the level's kits are chosen (docs/after-finishing/coop.md 12.19): this
+    // machine's survivor is settled (a new one is picked now, a guest's after the host's is known, so it takes another entry), told to the
+    // others (reliable, again every second) and the others' awaited (a few seconds at most). True when every one is known: `extraKits` then
+    // holds the character kits (the .wog of each family) of the others' survivors, which the level loads with its own, so their bodies
+    // have their clothes and not the casual man's. False while one is still to come.
+    static bool survivorsStep(SaveManager& saves, std::vector<u32>& extraKits);
+    // The families of the survivors whose kits the level loaded: a rebirth in a session takes one of them, so the other machine can dress it
+    static const std::vector<i32>& loadedFamilies();
+    // Another player's body plays its voice's items from its owner's survivor's voice bank (the object PC_SoundBank_<Male|Female>_<NN>.obj of the
+    // voice kit the session loaded for it): that bank's sound kit ID 1, null when it is not loaded
+    static MDF* remoteVoiceKit(u32 slot);
 
     // The local player's weapon's events (PlayableActor::shoot, reloadStart): sent to the others (reliable) as what that player's body
     // shows (PlayableActor::remoteBodyEvent): a guest tells the host, which tells the others; the host tells the guests. `event` is a

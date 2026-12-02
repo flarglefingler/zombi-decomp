@@ -78,13 +78,25 @@ def exec_replay(temp):
     """The level's scripts run on the host; each exec it runs is named to the guest (a trigger's id: its method, object, classes and
     parameters' bytes, the same on both), which runs its own copy of that trigger as a replay. A guest's own execs do not run."""
     place = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1", "--start", "7,-7,55.5,-90"]
-    host_text, guest_text = session(temp, "host", "guest", [*place, "--input", "300 ."], [*place, "--input", "300 ."], 300)
-    sent = len(re.findall(r"coop host exec id=", host_text))
-    found = len(re.findall(r"coop guest exec id=\w+ found=1", guest_text))
+    # (the host outlives the guest: it starts its level before the guest's survivor kit is in, and a host that ends first loses what it sent last)
+    host_text, guest_text = session(temp, "host", "guest", [*place, "--input", "900 ."], [*place, "--input", "300 ."], 900)
+    host_ids = re.findall(r"coop host exec id=(\w+)", host_text)
+    found_ids = re.findall(r"coop guest exec id=(\w+) found=1", guest_text)
     missing = len(re.findall(r"coop guest exec id=\w+ found=0", guest_text))
-    assert sent > 100, f"the host ran few execs: {sent}"
-    # (the last one may leave the host as the guest's script ends)
-    assert missing == 0 and sent - 2 <= found <= sent, f"the guest found {found} of the host's {sent} execs ({missing} unknown)"
+    assert len(host_ids) > 100, f"the host ran few execs: {len(host_ids)}"
+    # (every exec the host ran up to the last one the guest heard of, before the guest's script ended: one or two may be in flight)
+    # (the guest hears them in order: the host's list is walked along the guest's, an exec of the host's the walk passes over is one the guest
+    # did not run; the same exec can run again, so ids repeat)
+    i = 0
+    skipped = 0
+    for x in found_ids:
+        while i < len(host_ids) and host_ids[i] != x:
+            i += 1
+            skipped += 1
+        i += 1
+    sent = min(i, len(host_ids))
+    found = sent - skipped
+    assert sent > 100 and missing == 0 and sent - 2 <= found <= sent, f"the guest found {found} of the host's {sent} execs ({missing} unknown)"
     print("ok    the scripts' execs the host runs are replayed on the guest, each on its own copy of the trigger")
 
 
@@ -228,7 +240,20 @@ def host_death(temp):
 
 
 def body_series(text, pattern):
-    return [m.groups() for m in re.finditer(pattern, text)]
+    """The values of a body's trace lines, but not while it plays what its owner's third-person puppet plays (the wake-up lying in a bed, a
+    kneel: docs/after-finishing/coop.md 12.19), which is not a standing body's pose."""
+    out = []
+    shared = False
+    for line in text.splitlines():
+        m = re.match(r"coop body third-person action=(-?\d+)", line)
+        if m:
+            shared = m[1] != "-1"
+            continue
+        if not shared:
+            found = re.search(pattern, line)
+            if found:
+                out.append(found.groups())
+    return out
 
 
 def bodies_live(temp):
@@ -246,7 +271,7 @@ def bodies_live(temp):
     host_pick = re.search(r"coop host survivor picked: (\d+)", host_text)
     guest_pick = re.search(r"coop guest survivor picked: (\d+)", guest_text)
     assert host_pick and guest_pick, "the host's or the guest's survivor was not picked at random"
-    assert int(host_pick[1]) % 4 == 0 and int(guest_pick[1]) % 4 == 1, f"the picks are not in their players' slices: {host_pick[1]}, {guest_pick[1]}"
+    assert host_pick[1] != guest_pick[1], f"both players picked the same entry: {host_pick[1]}"
     print("ok    each player is a different survivor: the guest's own pick, shown as that on the host")
 
     torch = body_series(host_text, r"coop body torch on=(\d) at=(\S+),(\S+),(\S+)")
@@ -258,6 +283,9 @@ def bodies_live(temp):
     fallen = re.search(r"coop body bones head=\S+,\S+,(?:0\.\d\d|-\S+) neck", host_text)  # (the zombies kill the guest at the end: a body that lies turns no more)
     if fallen:
         alive = host_text[:fallen.start()]
+    falling = re.search(r"coop body action=2 ", alive)  # (the fall's own clip comes before the bones' trace, every 30 frames, sees it lie)
+    if falling:
+        alive = alive[:falling.start()]
     facing = [(float(f), float(l)) for f, l in body_series(alive, r"coop body facing=(\S+) look=(\S+) pitch")]
     import math
 
@@ -323,13 +351,20 @@ def walk_legs(temp):
         [*place, "--start", "4,-5.4,55.5,90", "--input", "300 .;150 W;400 ."], 1100)
     # Each trace gives the body's walk (its speed and the stride's weight) and its shins' sights in the body's own space
     samples = []  # (the stride's weight, the speed, the left shin's sight, the right's)
+    shared = False  # (not while it plays its owner's third-person action: the wake-up lies in a bed)
+    hit = False
     for line in host_text.splitlines():
+        if line.startswith("coop host damage sent to=1 "):
+            hit = True  # (a zombie that reaches the guest pushes it about: its feet step again, coop.md 12.21)
+        third = re.match(r"coop body third-person action=(-?\d+)", line)
+        if third:
+            shared = third[1] != "-1"
         m = re.search(r"coop body stride speed=(\S+) blend=(\S+) phase=\S+ at=\S+ left=(\S+) right=(\S+)", line)
-        if m:
-            samples.append((float(m[2]), float(m[1]), [float(v) for v in m[3].split(",")], [float(v) for v in m[4].split(",")]))
+        if m and not shared:
+            samples.append((float(m[2]), float(m[1]), [float(v) for v in m[3].split(",")], [float(v) for v in m[4].split(",")], hit))
     samples = samples[4:]  # (the first poses come before the idle has settled)
     assert len(samples) >= 40, f"too few body samples on the host: {len(samples)}"
-    still = [x for x in samples if x[0] == 0.0 and x[1] == 0.0]
+    still = [x for x in samples if x[0] == 0.0 and x[1] == 0.0 and not x[4]]
     walking = [x for x in samples if x[0] > 0.9 and x[1] > 1.0]
     assert len(still) >= 10 and len(walking) >= 4, f"the guest's walk did not show: {len(still)} still, {len(walking)} walking samples"
     rest_left = [sum(x[2][k] for x in still) / len(still) for k in range(3)]
@@ -347,6 +382,93 @@ def walk_legs(temp):
     right_forward = [x[3][1] - rest_right[1] for x in walking]
     assert any(v < -0.04 for v in left_forward) or any(v < -0.04 for v in right_forward), "the legs never moved apart"
     print("ok    the other player's body walks (the legs swing in turn) while its owner does and stands when it stops")
+
+
+def aim_arms(temp):
+    """The other player's aimed arms through the whole pitch (docs/after-finishing/coop.md 12.21, item D): the guest aims a pistol, a
+    shotgun and the bat and sweeps its look from all the way down to all the way up and back. On the host's body of it the weapon's
+    forward follows the look's pitch, the hands stay ahead of the shoulders, the shoulder joints stay where the body has them (aiming up
+    swung them back into the head and the arms behind it: 40 cm), the elbows bend within 0 to 145 degrees and the hands stay within the arms'
+    reach."""
+    import math
+    import statistics
+    place = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1"]
+    sweep = "150 .;30 RMB;40 RMB 0,-60;240 RMB 0,6;240 RMB 0,-6;60 RMB;100 ."
+    for weapon, gun in (("WPN_HandGunBrowningMP_Entity", True), ("WPN_ShotGun01_Entity", True), ("WPN_BaseballBat_Entity", False)):
+        (temp / weapon).mkdir()
+        host_text, _ = session(temp / weapon, "host", "guest", [*place, "--start", "7,-7,55.5,-90", "--input", "860 ."],
+                               [*place, "--start", "4,-5.4,55.5,90", "--give", weapon, "--input", sweep], 860)
+        rows = []
+        for m in re.finditer(r"coop body arms points=(\S+) look=(\S+) shoulders=(\S+) elbows=(\S+) hands=(\S+) facing=(\S+)", host_text):
+            v = [[float(x) for x in g.split(",")] for g in m.groups()]
+            rows.append(dict(points=v[0], look=v[1], shoulders=(v[2][0:3], v[2][3:6]), elbows=(v[3][0:3], v[3][3:6]),
+                             hands=(v[4][0:3], v[4][3:6]), facing=v[5]))
+        rows = rows[20:]  # (the arms on their way to the aim)
+        assert len(rows) > 300, f"{weapon}: too few aimed frames ({len(rows)})"
+        pitch = lambda d: math.degrees(math.asin(max(-1.0, min(1.0, d[2] / max(1e-6, math.hypot(*d))))))
+        looks = [pitch(r["look"]) for r in rows]
+        assert min(looks) < -55 and max(looks) > 55, f"{weapon}: the look did not sweep the pitch: {min(looks):.0f}..{max(looks):.0f}"
+        level = [r for r, p in zip(rows, looks) if abs(p) < 10]
+        assert level, f"{weapon}: no level aim"
+        sub = lambda a, b: [x - y for x, y in zip(a, b)]
+        dot = lambda a, b: sum(x * y for x, y in zip(a, b))
+        def flat(r):
+            f = r["facing"]
+            n = math.hypot(f[0], f[1])
+            return [f[0] / n, f[1] / n, 0.0]
+        rest = [statistics.median(r["shoulders"][s][k] for r in level) for s in (0, 1) for k in (0, 1, 2)]
+        worst_shift = worst_reach = worst_pitch = 0.0
+        worst_back = 1.0
+        flexions = ([], [])
+        for r, p in zip(rows, looks):
+            ahead = flat(r)
+            for side in (0, 1):
+                shoulder, elbow, hand = r["shoulders"][side], r["elbows"][side], r["hands"][side]
+                worst_shift = max(worst_shift, math.dist(shoulder, rest[3 * side:3 * side + 3]))
+                worst_back = min(worst_back, dot(sub(hand, shoulder), ahead))
+                upper, fore = sub(elbow, shoulder), sub(hand, elbow)
+                flexions[side].append(math.degrees(math.acos(max(-1.0, min(1.0, dot(upper, fore) / (math.hypot(*upper) * math.hypot(*fore)))))))
+                worst_reach = max(worst_reach, math.hypot(*sub(hand, shoulder)) - math.hypot(*upper) - math.hypot(*fore))
+        # the weapon against the look once the look has held still (the arms follow a turn at their own rate)
+        for i in range(20, len(rows)):
+            if gun and max(looks[i - 20:i + 1]) - min(looks[i - 20:i + 1]) < 1.5:
+                worst_pitch = max(worst_pitch, abs(pitch(rows[i]["points"]) - looks[i]))
+        name = weapon.split("_")[1]
+        least_flex = min(min(f) for f in flexions)
+        most_flex = max(max(f) for f in flexions)
+        # the elbows are the clip's (the first person's: the shotgun's folds the trigger arm 155 degrees with the hand at the shoulder,
+        # coop.md 12.21): the pitch turns the arm at the shoulder and bends no elbow
+        flex_spread = max(max(f) - min(f) for f in flexions)
+        print(f"  {name}: look {min(looks):.0f}..{max(looks):.0f} deg; weapon off the look's pitch at most {worst_pitch:.1f} deg; "
+              f"shoulders moved at most {100 * worst_shift:.1f} cm; hands ahead of the shoulders at least {100 * worst_back:.1f} cm; "
+              f"elbow flexion {least_flex:.0f}..{most_flex:.0f} deg (changed by at most {flex_spread:.1f}); reach past the arm "
+              f"{100 * worst_reach:.2f} cm")
+        # (a shoulder joint rises and moves with the shoulder blade as the arm goes up, by up to about 10 cm)
+        assert worst_shift < 0.12, f"{name}: the shoulders are swung off the body ({100 * worst_shift:.1f} cm) as the aim pitches"
+        assert worst_back > -0.05, f"{name}: a hand went behind its shoulder ({100 * worst_back:.1f} cm) as the aim pitches"
+        assert flex_spread < 3.0 and least_flex >= 0.0, f"{name}: the pitch bends an elbow ({flex_spread:.1f} degrees)"
+        assert most_flex <= 145.0 or name == "ShotGun01", f"{name}: an elbow bends {most_flex:.0f} degrees"
+        assert worst_reach < 0.01, f"{name}: a hand is past its arm's reach ({100 * worst_reach:.2f} cm)"
+        if gun:
+            assert worst_pitch < 8.0, f"{name}: the weapon's pitch is {worst_pitch:.1f} degrees off the look's"
+    print("ok    the other player's aimed arms follow the look from all the way down to all the way up, the shoulders on the body")
+
+
+def name_tags(temp):
+    """The name tags (docs/after-finishing/coop.md 12.20): the two players start 3 m apart in one room, each machine names the other's body
+    (the host's 'Player1', the guest's 'Player2'); the guest walks out of the room and the host's tag of it goes as the walls come between,
+    while it is still well within the tag's 40 m reach (the zombies' sight ray: no tag through a wall)."""
+    place = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1"]
+    host_text, guest_text = session(temp, "host", "guest", [*place, "--start", "7,-7,55.5,-90", "--input", "900 ."],
+                                    [*place, "--start", "4,-5.4,55.5,90", "--input", "200 .;300 W;400 ."], 900)
+    assert "coop name tags: Player2" in host_text, "the host did not name the guest's body"
+    assert "coop name tags: Player1" in guest_text, "the guest did not name the host's body"
+    sight = [(int(m[1]), float(m[2])) for m in re.finditer(r"coop name tag of slot 1: seen=(\d) distance=(\S+)", host_text)]
+    first = next((i for i, (seen, _) in enumerate(sight) if seen), None)
+    assert first is not None, "the host never saw the guest's head"
+    hidden = [d for seen, d in sight[first + 1:] if not seen]
+    assert hidden and min(hidden) < 30.0, f"the tag did not go behind the walls within its reach: {sight}"
+    print(f"ok    each machine names the other's body, and the tag goes when a wall comes between ({min(hidden):.1f} m away, within the 40 m reach)")
 
 
 def weapon_shown(temp):
@@ -385,12 +507,21 @@ def weapon_shown(temp):
     assert "coop body aim transition=47 weapon=1" in host_text and "coop body aim transition=48 weapon=1" in host_text, "the raise (47) and the release (48) of the aim were not played"
     # the arms are the clip's own (no placement of ours): the hands stay at the chest and the chin, never out in the air
     assert all(1.0 < r[3][2] < 1.65 for r in rows), f"a hand strays from the chest: {sorted(r[3][2] for r in rows)[:2]} {sorted(r[3][2] for r in rows)[-2:]}"
+    # aimed, the pistol points along the look (the arms take the clip's chest, which holds the first person's camera level); held, its wait
+    # (the normal one, not the breathless) plays and is not stuck on a frame
+    aims = []
+    for line in host_text.splitlines():
+        m = re.search(r"coop body weapon type=1 action=42 aiming=1 .* points=(\S+),(\S+),(\S+) look=(\S+),(\S+),(\S+)", line)
+        if m:
+            v = [float(x) for x in m.groups()]
+            aims.append(v[0] * v[3] + v[1] * v[4] + v[2] * v[5])
+    assert aims and min(aims) > 0.9, f"the aimed pistol does not point along the look: {aims[:4]}"
+    held = [tuple(r[3]) for r in rows if r[2] == 0 and r[1] == 39]
+    assert len(set(held)) > 1, "the held wait is stuck on one frame"
     # the face is the idle's (the first person's clips move the jaw and the lips on their own)
     faces = [(float(m[1]), float(m[2])) for m in re.finditer(r"coop body face clip=(\S+) kept=(\S+)", host_text + guest_text)]
     assert faces and max(f[1] for f in faces) < 0.001, f"the face is moved by a weapon's clip: {max(f[1] for f in faces) if faces else None}"
     # the name over the other player's head: "Player2" for the guest on the host, "Player1" for the host on the guest
-    assert "coop name tags: Player2" in host_text, "the host did not name the guest's body"
-    assert "coop name tags: Player1" in guest_text, "the guest did not name the host's body"
     assert re.search(r"coop body event of=1 event=1 weapon=1", host_text), "the guest's shot did not reach the host"
     assert re.search(r"sound Wea_HandGun_Shoot", host_text), "the host did not hear the guest's shot"
 
@@ -402,19 +533,22 @@ def weapon_shown(temp):
 
 
 def gait(temp):
-    """The other player's walk and run (docs/after-finishing/coop.md 12.16): the guest walks and then runs; its body's feet stay
-    where they land through each stance (the planted foot moves a millimetre between two samples, 6 frames apart, while the body moves 0.3 m), it
-    steps in turn, it takes the run's gait at the run's speed, and each foot lands with a footstep sound."""
+    """The other player's walk and run (docs/after-finishing/coop.md 12.16, 12.21): the guest goes at the normal speed, runs, then walks
+    crouched; its body's feet stay where they land through each stance (the planted foot moves a millimetre between two samples, 6 frames
+    apart, while the body moves 0.3 m), it steps in turn, it walks below 2.1 m/s and jogs at the normal speed (3 m/s: a walker of this
+    leg breaks into a run above about 2 m/s), its cadence is a jog's and a run's (140 to 180 steps a minute at 3 m/s, 160 to 195 at the
+    run's 4.9), and each foot lands with a footstep sound."""
     place = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1"]
     host_text, guest_text = session(
-        temp, "host", "guest", [*place, "--start", "-12.2,-14.278,60.92,180", "--sound", "--input", "1000 ."],
-        [*place, "--start", "4,-5.4,55.5,90", "--input", "300 .;200 W;60 .;150 W+LShift;300 ."], 1000)
+        temp, "host", "guest", [*place, "--start", "-12.2,-14.278,60.92,180", "--sound", "--input", "1300 ."],
+        [*place, "--start", "4,-5.4,55.5,90", "--input", "300 .;200 W;60 .;150 W+LShift;60 .;250 W+LCtrl;300 ."], 1300)
     rows = []
     for line in host_text.splitlines():
-        m = re.search(r"coop body stride speed=(\S+) blend=(\S+) phase=\S+ at=\S+ left=\S+ right=\S+ feet=(\S+) stance=(\d)(\d) steps=(\d+) run=(\S+)", line)
+        m = re.search(r"coop body stride speed=(\S+) blend=(\S+) phase=(\S+) at=(\S+),(\S+) left=\S+ right=\S+ feet=(\S+) stance=(\d)(\d) steps=(\d+) run=(\S+)", line)
         if m:
-            f = [float(v) for v in m[3].split(",")]
-            rows.append((float(m[1]), float(m[2]), (f[:3], f[3:]), (int(m[4]), int(m[5])), int(m[6]), float(m[7])))
+            f = [float(v) for v in m[6].split(",")]
+            rows.append((float(m[1]), float(m[2]), (f[:3], f[3:]), (int(m[7]), int(m[8])), int(m[9]), float(m[10]), float(m[3]),
+                         (float(m[4]), float(m[5]))))
     assert len(rows) >= 60, f"too few samples: {len(rows)}"
     moved = []
     for a, b in zip(rows, rows[1:]):
@@ -428,16 +562,32 @@ def gait(temp):
     p90 = moved[int(len(moved) * 0.9)]
     assert moved[len(moved) // 2] < 0.06 and p90 < 0.15, f"a foot slid on its plant: median {moved[len(moved) // 2]:.3f} m, p90 {p90:.3f} m"
     assert max(r[4] for r in rows) - min(r[4] for r in rows) >= 8, "the feet took fewer than eight steps"
-    assert any(r[5] > 0.8 and r[0] > 4.0 for r in rows), f"the run's gait never showed at the run's speed: {max(r[0] for r in rows):.1f} m/s"
-    assert any(r[5] < 0.1 and 1.5 < r[0] < 3.4 for r in rows), "the walk's gait never showed"
+    assert any(r[5] > 0.8 and r[0] > 4.3 for r in rows), f"the run's gait never showed at the run's speed: {max(r[0] for r in rows):.1f} m/s"
+    assert any(r[5] > 0.8 and 2.6 < r[0] < 3.6 for r in rows), "the normal speed is not a jog"
+    assert any(r[5] < 0.1 and 0.8 < r[0] < 2.1 for r in rows), "the walk's gait never showed (crouched)"
+    # the cadence: steps a minute from the phase's advance between two samples (6 frames at 60 a second; a cycle is two steps)
+    def cadence(low, high):
+        rates = [120.0 * ((b[6] - a[6]) % 1.0) / 0.1 for a, b in zip(rows, rows[1:]) if a[1] > 0.95 and b[1] > 0.95 and a[5] > 0.9 and low < a[0] < high and low < b[0] < high]
+        return sorted(rates)[len(rates) // 2] if rates else None
+    jog, run = cadence(2.6, 3.6), cadence(4.3, 6.0)
+    assert jog and 140 <= jog <= 180, f"the jog's cadence is not a jog's: {jog} steps a minute"
+    assert run and 160 <= run <= 195, f"the run's cadence is not a run's: {run} steps a minute"
     # the feet fall under the hips: across the way (the guest walks along y) they are about hip width apart, never wide (the idle's own is
     # 0.25 m); the first gait had them wider
-    apart = sorted(abs(r[2][0][0] - r[2][1][0]) for r in rows if r[1] > 0.95 and r[0] > 1.5)
+    # (across the way the body moves between two samples: the crouched walk may slide along a wall)
+    apart = []
+    for a, b in zip(rows, rows[1:]):
+        way = (b[7][0] - a[7][0], b[7][1] - a[7][1])
+        length = (way[0] ** 2 + way[1] ** 2) ** 0.5
+        if b[1] > 0.95 and b[0] > 1.5 and length > 0.05:
+            d = (b[2][0][0] - b[2][1][0], b[2][0][1] - b[2][1][1])
+            apart.append(abs(d[0] * way[1] - d[1] * way[0]) / length)
+    apart.sort()
     assert apart and apart[len(apart) // 2] < 0.22 and apart[int(len(apart) * 0.9)] < 0.30, \
         f"the feet were wide apart: median {apart[len(apart) // 2]:.2f} m, p90 {apart[int(len(apart) * 0.9)]:.2f} m"
     steps = len(re.findall(r"sound PC_Fs_Male_(?:Walk|Run)", host_text))
     assert steps >= 8, f"the host heard {steps} footsteps of the guest's body"
-    print("ok    the other player's feet stay planted through each stance and land with a footstep; it walks and runs by its speed")
+    print(f"ok    the other player's feet stay planted through each stance and land with a footstep; it walks crouched, jogs at the normal speed ({jog:.0f} steps a minute) and runs ({run:.0f})")
 
 
 def player_sounds(temp):
@@ -459,18 +609,19 @@ def scanner_shown(temp):
     and stands again once the guest lets go."""
     base = ["--wog", "M01M02_SafeHouseRoomSASS"]
     host_text, guest_text = session(
-        temp, "host", "guest", [*base, "--start", "-62.25,9.2,57.924,-90", "--input", "800 ."],
-        [*base, "--start", "-47.7,-11.41,57.93,180", "--drc-level", "2", "--input", "150 .;60 c+w;40 c+w 30,0;100 c+w;40 c+w -60,0;100 c+w;200 ."], 800)
+        temp, "host", "guest", [*base, "--start", "-62.25,9.2,57.924,-90", "--input", "1800 ."],
+        [*base, "--start", "-47.7,-11.41,57.93,180", "--drc-level", "2", "--input", "150 .;60 c+w;40 c+w 30,0;100 c+w;40 c+w -60,0;100 c+w;200 ."], 1800)
     actions = [int(m[1]) for m in re.finditer(r"coop body action=(\d+) kit=", host_text)]
     assert 350 in actions and 351 in actions, f"the scanner's actions never showed on the body: {sorted(set(actions))}"
     assert actions[-1] in (283, 352), f"the body did not stand again after the scan: {actions[-6:]}"
-    # the game's own turns (BehaviourScanner::raisedTurns): past 1.3 rad off the body's sight the loop turns (354 / 355), then the loop again,
-    # or a second turn (356 / 357); the body turns with the clip, so the angle comes back
-    scan = [(float(m[1]), int(m[2])) for m in re.finditer(r"coop body scan angle=(\S+) action=(-?\d+)", host_text)]
-    turns = [i for i, (_, a) in enumerate(scan) if a in (354, 355, 356, 357)]
-    assert turns, f"the scanner's turn clips never played: {sorted({a for _, a in scan})}"
-    assert any(a == 351 and abs(g) < 1.3 for g, a in scan[turns[0]:]), "the loop did not come back after a turn"
-    assert max(abs(g) for g, _ in scan) < 3.3, "the body never caught up with the look"
+    # the scanner is played as its owner's third-person puppet plays it (the game's own clips, its turns 354 to 357 included) and the body is
+    # turned so that the pad points where its owner looks through it (scanner_live measures it closely)
+    scan = [m.groups() for m in re.finditer(r"coop body scan angle=(\S+) action=(\d+) owner=(-?\d+) leftpad=\S+ rightpad=\S+ yaw=(\S+) owneryaw=(\S+) weapon=(\d+)", host_text)]
+    assert scan, "the scanner's actions never showed on the body"
+    owned = [r for r in scan if int(r[2]) >= 350]
+    assert owned and sum(r[1] == r[2] for r in owned) >= 0.8 * len(owned), "the body does not play its owner's scanner clips"
+    assert any(int(r[2]) in (354, 355, 356, 357) for r in scan), "the owner never turned with the scanner's turn clips"
+    assert all(r[5] == "0" for r in scan), "the weapon stayed in the hand while the pad was out"
     # the clip is the game's own: the head upright (no look-at or arm placement of ours on it)
     lines = host_text.splitlines()
     heads = []
@@ -481,11 +632,51 @@ def scanner_shown(temp):
                 heads.append(float(re.search(r"head=\S+,\S+,(\S+) neck", bones)[1]))
     assert heads and all(1.5 < h < 1.75 for h in heads), f"the head is not upright in the scanner's loop: {heads}"
     # both hands stay on the pad as the clip has them, walking too (the stride's arm swing, spine lean and hips' sway are off for it)
-    pads = [(float(m[1]), float(m[2])) for m in re.finditer(r"coop body scan angle=\S+ action=\d+ leftpad=(\S+) rightpad=(\S+)", host_text)]
+    # (held: the loop and the turns; the take-out and the take-in move the pad to and from the hands)
+    pads = [(float(m[2]), float(m[3])) for m in re.finditer(r"coop body scan angle=\S+ action=(\d+) owner=-?\d+ leftpad=(\S+) rightpad=(\S+)", host_text) if int(m[1]) in (351, 354, 355, 356, 357)]
     pads = [p for p in pads if p[0] < 2 and p[1] < 2]  # (the first frames, before the pad is placed, are far)
-    assert pads and sorted(p[0] for p in pads)[len(pads) // 2] < 0.25 and max(p[0] for p in pads) < 0.7, f"the left hand is off the pad: {max(p[0] for p in pads) if pads else None}"
+    # (the pad's origin is at the right hand's grip: the left hand holds its other side, about 0.13 m off, as the clip has it)
+    assert pads and sorted(p[0] for p in pads)[len(pads) // 2] < 0.2 and max(p[0] for p in pads) < 0.5, f"the left hand is off the pad: {sorted(p[0] for p in pads)[len(pads) // 2] if pads else None}"
     assert max(float(m[1]) for m in re.finditer(r"coop body stride speed=(\S+)", host_text)) > 0.3, "the body did not walk while it scanned"
     print("ok    the other player\'s scanner is shown: its take-out and its loop while the owner holds it, the body standing after")
+
+
+def scanner_live(temp):
+    """The other player's scanner is held as its owner holds it (docs/after-finishing/coop.md 12.21): the guest raises the scanner, stands,
+    then whips its look round both ways. On the host's body of it the loop (351) plays on (its clock goes round, the pad moves with it), the
+    left hand stays on the pad, the pad does not shake (the second difference of its place against the body, frame to frame, in the loop
+    and the turns), and the pad's flat forward is on the look the owner has through it, at any angle, within a few degrees."""
+    import math
+    import statistics
+    base = ["--wog", "M01M02_SafeHouseRoomSASS"]
+    host_text, guest_text = session(
+        temp, "host", "guest", [*base, "--start", "-62.25,9.2,57.924,-90", "--input", "1500 ."],
+        [*base, "--start", "-47.7,-11.41,57.93,180", "--drc-level", "2", "--input", "150 .;60 c;200 c;100 c 20,0;100 c -25,0;100 c 40,0;100 c;200 ."], 1500)
+    rows = []
+    for m in re.finditer(r"coop body scan angle=\S+ action=(\d+) owner=-?\d+ leftpad=(\S+) rightpad=\S+ yaw=\S+ owneryaw=\S+ weapon=\d+ pad=(\S+),(\S+),(\S+) lookyaw=(\S+) ratio=(\S+)", host_text):
+        if float(m[2]) < 2:  # (the first frames, before the pad is placed, are far)
+            rows.append((int(m[1]), float(m[2]), (float(m[3]), float(m[4]), float(m[5])), float(m[6]), float(m[7])))
+    held = [r for r in rows if r[0] in (351, 354, 355, 356, 357)]
+    assert len(held) > 200, f"the scanner was not held long enough to judge: {len(held)} frames"
+    # the loop plays on: its clock goes round and the pad moves with it
+    loop = [r for r in rows if r[0] == 351]
+    ratios = [r[4] for r in loop]
+    assert loop and max(ratios) - min(ratios) > 0.5, f"the scanner's loop is stuck: its clock stays within {min(ratios):.3f}..{max(ratios):.3f}"
+    moving = sum(1 for a, b in zip(loop, loop[1:]) if max(abs(x - y) for x, y in zip(a[2], b[2])) > 0.0002)
+    assert moving > 0.3 * (len(loop) - 1), f"the pad stands still in the loop: it moves in {100 * moving // max(1, len(loop) - 1)}% of the frames"
+    # the left hand holds the pad's other side
+    left = statistics.median(r[1] for r in held)
+    assert left < 0.2, f"the left hand is off the pad: {left:.3f} m from it"
+    # no shake: the second difference of the pad's place against the body (a smooth path has almost none)
+    shake = sorted(max(abs(a - 2 * b + c) for a, b, c in zip(r1[2], r2[2], r3[2])) for r1, r2, r3 in zip(held, held[1:], held[2:]) if r1[0] == r2[0] == r3[0])
+    assert shake[len(shake) // 2] < 0.005 and shake[int(len(shake) * 0.95)] < 0.05, f"the pad shakes: second difference median {shake[len(shake) // 2]:.4f} m, p95 {shake[int(len(shake) * 0.95)]:.4f} m"
+    # the pad's flat forward (the way from the body to it) is on the look, at any angle (the look went more than a full turn round)
+    looks = [r[3] for r in held]
+    swept = sum(abs(math.remainder(b - a, 2 * math.pi)) for a, b in zip(looks, looks[1:]))
+    assert swept > 2 * math.pi, f"the look did not go round: {swept:.2f} rad"
+    errors = sorted(abs(math.remainder(math.atan2(r[2][1], r[2][0]) - r[3], 2 * math.pi)) for r in held)
+    assert errors[int(len(errors) * 0.95)] < 0.15 and errors[-1] < 0.25, f"the pad is off the look: p95 {errors[int(len(errors) * 0.95)]:.3f} rad, most {errors[-1]:.3f} rad"
+    print(f"ok    the other player's scanner is held live: the loop plays on, the left hand on the pad ({left:.3f} m), no shake (p95 {shake[int(len(shake) * 0.95)]:.4f} m), the pad on the look (p95 {errors[int(len(errors) * 0.95)]:.3f} rad) through {swept:.1f} rad of turning")
 
 
 def shove_shown(temp):
@@ -511,6 +702,76 @@ def shove_shown(temp):
     print("ok    the other player's empty-handed shove: hands thrust and drawn back on a body that keeps its hips and head, over after each")
 
 
+def survivors_kits(temp):
+    """Each player's survivor is settled and told before the level's kits are chosen (docs/after-finishing/coop.md 12.19): a guest's own
+    survivor's family kit and voice kit are loaded (a woman has a woman's voice kit), the other player's family kit is loaded too (its body
+    has its clothes and not the casual man's), the two are different entries, and what its owner's third-person puppet plays (the start's
+    wake-up here) is played by the other machine's body of it."""
+    place = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1"]
+    host_text, guest_text = session(temp, "host", "guest", [*place, "--start", "-12.2,-14.278,60.92,180", "--input", "300 ."],
+                                    [*place, "--start", "7,-7,55.5,-90", "--input", "300 ."], 300)
+    for name, text in (("host", host_text), ("guest", guest_text)):
+        own = re.search(r"coop survivor of player \d \(own\): entry=(\d+) family=(\d+) template=(\d) voice=(\d)", text)
+        assert own, f"the {name} settled no survivor before its kits"
+        kits = re.search(r"coop own kits: family kit=([0-9A-F]+) voice kit=([0-9A-F]+)", text)
+        assert kits and int(kits[1], 16) != 0 and int(kits[2], 16) != 0, f"the {name}'s own family or voice kit is not loaded: {kits and kits.groups()}"
+        assert re.search(r"coop kit of family \d+ for player \d: [0-9A-F]{8}", text), f"the {name} loaded no kit for the other player's family"
+    entries = {re.search(r"entry=(\d+)", re.search(r"coop survivor of player \d \(own\):[^\n]*", t)[0])[1] for t in (host_text, guest_text)}
+    assert len(entries) == 2, "both players have the same survivor"
+    # what each machine's body of the other wears is what the other's own puppet wears (all of the look, colours and accessory too)
+    for name, mine, theirs in (("host", host_text, guest_text), ("guest", guest_text, host_text)):
+        own = re.findall(r"coop own look (family=\S+ outfit=\S+ shape=\S+ head=\S+ skin=\S+ body=\S+ acc=\S+ hat=\S+)", mine)
+        shown = re.findall(r"coop body look applied for slot \d+ (family=\S+ outfit=\S+ shape=\S+ head=\S+ skin=\S+ body=\S+ acc=\S+ hat=\S+)", theirs)
+        assert own and shown and own[-1] == shown[-1], f"the {name}'s look is not what the other machine shows of it: {own[-1:]} / {shown[-1:]}"
+    sent = re.findall(r"coop own third-person action=(\d+)", host_text)
+    seen = re.findall(r"coop body third-person action=(\d+)", guest_text)
+    # (what the third-person puppet plays at the start varies: when it played something, the other machine's body played it too)
+    assert not sent or (seen and set(seen) & set(sent)), f"the other machine's body did not play what its owner's third-person puppet did: {sent} / {seen}"
+    print("ok    each player's survivor is settled before the kits: its family and voice kits are loaded, the other's family kit too, and the third-person actions are shared")
+
+
+def scanner_weapon(temp):
+    """The other player's weapon is put away while it scans (docs/after-finishing/coop.md 12.20, as the game lowers it): a guest with a pistol
+    raises the scanner; the host's body of it has no weapon while the pad is out and takes the pistol out again after."""
+    base = ["--wog", "M01M02_SafeHouseRoomSASS"]
+    host_text, guest_text = session(
+        temp, "host", "guest", [*base, "--start", "-62.25,9.2,57.924,-90", "--input", "1500 ."],
+        [*base, "--start", "-47.7,-11.41,57.93,180", "--drc-level", "2", "--give", "WPN_HandGunBrowningMP_Entity", "--input", "150 .;60 c;200 ."], 1500)
+    # the weapon is put away while the pad is out (the game lowers it) and taken out again after
+    scan = re.findall(r"coop body scan angle=\S+ action=\d+ owner=-?\d+ leftpad=\S+ rightpad=\S+ yaw=\S+ owneryaw=\S+ weapon=(\d+)", host_text)
+    assert scan and all(w == "0" for w in scan), f"the weapon stayed in the hand while the pad was out: {sorted(set(scan))}"
+    after = host_text[host_text.rindex("coop body scan"):]
+    assert re.search(r"coop body weapon type=1 ", after), "the weapon was not taken out again after the scan"
+    print("ok    the other player's weapon is put away while it scans and taken out after")
+
+
+def idle_live(temp):
+    """The other player's body breathes with a weapon in its hands as it does without (docs/after-finishing/coop.md 12.21): its owner stands
+    still for seconds, unarmed then with a pistol; the chest's and the head's places in the body's space move over that time as much
+    armed as unarmed (the idle's clip, not one frame of it, under the weapon's arms)."""
+    place = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1"]
+
+    def spread(text, action):
+        # (how often the head and the chest moved more than a millimetre between two samples, 6 frames apart, in the idle's own action
+        # once it has settled: a frozen idle holds the same pose sample after sample)
+        rows = [[float(v) for v in (m[2] + "," + m[3]).split(",")]
+                for m in re.finditer(r"coop body idle action=(\d+) weapon=\d+ chest=(\S+) head=(\S+)", text) if m[1] == action]
+        rows = rows[len(rows) // 3:]
+        assert len(rows) >= 20, f"too few idle samples of {action}: {len(rows)}"
+        moved = sum(1 for a, b in zip(rows, rows[1:]) if max(abs(x - y) for x, y in zip(a, b)) > 0.001)
+        return moved / (len(rows) - 1)
+
+    host_text, _ = session(temp, "host", "guest", [*place, "--start", "-12.2,-14.278,60.92,180", "--input", "900 ."],
+                           [*place, "--start", "4,-5.4,55.5,90", "--input", "600 ."], 900)
+    unarmed = spread(host_text, "283")
+    host_text, _ = session(temp, "host", "guest", [*place, "--start", "-12.2,-14.278,60.92,180", "--input", "900 ."],
+                           [*place, "--start", "4,-5.4,55.5,90", "--give", "WPN_HandGunBrowningMP_Entity", "--input", "600 ."], 900)
+    armed = spread(host_text, "39")
+    assert unarmed > 0.5, f"the unarmed idle does not move: {unarmed:.2f}"
+    assert armed > 0.8 * unarmed, f"the armed body stands still: its chest and head move in {armed:.0%} of the samples against {unarmed:.0%} unarmed"
+    print(f"ok    the other player's body breathes with a weapon as without (chest and head move in {armed:.0%} of the samples armed, {unarmed:.0%} unarmed)")
+
+
 def death_shown(temp):
     """A player's death is shown on the other machine (the body falls, with the health 0 so the zombies take it for a corpse) and its
     rebirth stands it up again, in the look of the survivor it was reborn as; both ways round."""
@@ -528,6 +789,14 @@ def death_shown(temp):
     assert low, f"the guest's death was not shown on the host: {[round(h, 2) for h in heights[::6]]}"
     assert heights[-1] > 1.45 and low[-1] < len(heights) - 1, "the guest's body did not stand up again after its rebirth"
     assert "coop body look changed" in host_text or host_text.count("coop body look applied") >= 2, "the reborn guest kept its old look"
+    # the reborn guest's body on the host wears what the guest's own puppet wears (colours and accessory too), and its family is one of the
+    # two whose character kits the level loaded (a rebirth in a session takes one of them: the host has the clothes for it)
+    pattern = r"family=\S+ outfit=\S+ shape=\S+ head=\S+ skin=\S+ body=\S+ acc=\S+ hat=\S+"
+    own = re.findall(r"coop own look (%s)" % pattern, guest_text)
+    shown = re.findall(r"coop body look applied for slot \d+ (%s)" % pattern, host_text)
+    assert len(own) >= 2 and own[-1] == shown[-1], f"the reborn guest's look is not what the host shows of it: {own[-2:]} / {shown[-2:]}"
+    families = {int(m[1]) for m in re.finditer(r"coop survivor of player \d(?: \(own\))?: entry=\d+ family=(\d+)", host_text)}
+    assert int(re.match(r"family=(\d+)", own[-1])[1]) in families, f"the reborn guest is a family whose kit was not loaded: {own[-1]} / {families}"
     print("ok    a guest's death is shown on the host (the body lies) and its rebirth stands it up as its new survivor")
 
     host_text, guest_text = session(temp, "host", "guest",
@@ -579,7 +848,8 @@ def shelf_states(temp):
 
     host_text, guest_text = session(temp, "host", "guest",
                                     [*base, "--start", "-63.0,5.0,57.924,90", "--input", "320 .;2 E;240 .;2 E;300 ."],
-                                    [*base, "--start", "-62.25,9.2,57.924,-90", "--input", "30 .;2 Q;250 .;2 Q;260 ."], 860)
+                                    [*base, "--start", "-62.25,9.2,57.924,-90", "--input", "30 .;2 Q;250 .;2 Q;560 ."], 860)
+    # (the guest stays to hear the host's door open: since the survivors' step, coop.md 12.19, both start their frames together)
     requests = re.findall(r"coop host lock request from=1 key=DAD02845 lock=2 on=(\d)", host_text)
     assert requests[:2] == ["1", "0"], f"the guest's pulls did not reach the host: {requests}"
     first_open = host_text.find("coop host door key=DAD02845 state=10")
@@ -638,14 +908,26 @@ def main():
         host_death(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-weapon-") as temp:
         weapon_shown(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-aim-") as temp:
+        aim_arms(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-tags-") as temp:
+        name_tags(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-scanner-") as temp:
         scanner_shown(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-scanner-live-") as temp:
+        scanner_live(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-gait-") as temp:
         gait(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-sounds-") as temp:
         player_sounds(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-shove-") as temp:
         shove_shown(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-scanner-weapon-") as temp:
+        scanner_weapon(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-kits-") as temp:
+        survivors_kits(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-idle-") as temp:
+        idle_live(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-doors-") as temp:
         door_states(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-shelves-") as temp:
