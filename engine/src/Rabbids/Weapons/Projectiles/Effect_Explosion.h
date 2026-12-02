@@ -32,6 +32,11 @@ public:
     // vt+0x80 (0x10043320): event 8 queued (the end)
     void finish();
 
+    // Ours (co-op, docs/after-finishing/coop.md 12.23): the host's explosion started on a guest (CoopLink::explosionSend); false when the
+    // model is not loaded here or is not an Effect_Explosion
+    static bool coopReplay(u32 model, const Gear::Mat4& matrix, const Gear::Vec3& offset, const Gear::Vec3& at,
+                           const Gear::Vec3& normal, i32 weaponType);
+
     // Tools only (ZOMBI --headless --explosions)
     void stateGet(ExplosionState* out) const;
 

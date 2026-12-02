@@ -239,6 +239,7 @@ public:
         bool aiming = false;
         bool highBeam = false;  // the torch's high beam (its halo and flare are the third person's)
         bool scanning = false;  // the scanner (the pad) raised in its hands
+        bool deepWater = false;  // in deep water (behaviour 0x58): the bag held over its head, the weapon away
         f32 facing = 0.0f;  // the yaw of its owner's body (which the scanner's clips turn)
         f32 scanAim = 0.0f;  // while it scans: the yaw its owner looks at through the pad (the scanner's sight)
         i32 thirdAction =
@@ -261,7 +262,8 @@ public:
     // (a Shot's argument is the attack's index for a gun, the arms' action for a blow or a throw: weapon types from kRemoteThrowableTypeFirst
     // on are the throwables and traps)
     static constexpr i32 kRemoteThrowableTypeFirst = 0x51;
-    enum class RemoteBodyEvent : u8 { Shot = 1, Reload = 2, Push = 3 };  // (a Push's argument is its arms' action)
+    // (a Push's argument is its arms' action; a ReloadRound's the arms' action of a one-by-one reload's next round or its end)
+    enum class RemoteBodyEvent : u8 { Shot = 1, Reload = 2, Push = 3, ReloadRound = 4 };
     void remoteBodyEvent(RemoteBodyEvent event, i32 argument);
     // The body is another machine's player (its Player is a remote one)
     bool remoteBody() const;
@@ -271,6 +273,8 @@ public:
     void remoteSoundPlay(u8 kind, i32 item, i32 switchVariable, i32 switchValue, i32 kitRank);
     // What this player shows the others (CoopLink): the weapon type in hand, 0 when none or lowered, and whether it aims
     i32 weaponTypeShown() const;
+    // Ours (co-op): its puppet is in deep water (BehaviourDeepWater's flag, Puppet::deepWaterFlag, on either of its puppets)
+    bool deepWaterShown() const;
     bool aimingShown() const { return aiming_; }
     // ... and where its head, neck and hands are, traced (the checks)
     void remoteBodyBonesTrace() const;
@@ -1166,6 +1170,7 @@ private:
     Shape_Manager::SpawnData survivorLook_;
     bool survivorAppearanceBound_ = false;
     i32 remoteThirdAction_ = -1;  // ours (co-op): the third-person action of its owner this body plays
+    u32 remoteThirdTraceClock_ = 0;  // ours (co-op): the third-person action's trace, every tenth frame
     f32 remoteScanYaw_ = 0.0f;  // ours (co-op): the body's yaw while its owner scans (the pad on the look)
     bool remoteScanYawKnown_ = false;
     f32 remoteLife_ = 0;  // ours (co-op): a remote body's health while it lives (restored when its owner is reborn)
@@ -1184,6 +1189,12 @@ private:
         0.0f;  // ours (co-op): seconds the busy action has been playing (a bare shove's clip never ends)
     i32 remoteBusyAction_ = -1;  // ours (co-op): the action of an event a remote body plays (a shot, a reload), -1 none
     bool remoteAimingNow_ = false;  // ours (co-op): the owner aims (its aim's own pose)
+    // ours (co-op): a remote body's bag over its head in deep water (BehaviourDeepWater's states: 0 none, 1 the take-out, 2 held,
+    // 3 the take-in), its copy of the backpack shown and its link on the puppet's table
+    i32 remoteBagState_ = 0;
+    i32 remoteBagLink_ = -1;
+    bool remoteBagKit_ = false;  // ... the first person's bag actions (120 to 123) merged into its kit
+    void remoteBagShow(bool on);  // (PlayableActorRemote.cpp)
 
     void remoteShotShow(i32 attack);  // ours (co-op): a gun's shot shown on a remote body (PlayableActorRemote.cpp)
 

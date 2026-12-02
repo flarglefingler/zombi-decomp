@@ -1,4 +1,5 @@
 #include "Rabbids/Weapons/Projectiles/Effect_Explosion.h"
+#include "Rabbids/Coop/CoopLink.h"
 
 #include <algorithm>
 #include <cmath>
@@ -242,6 +243,14 @@ void Effect_Explosion::reset() {
 
 void Effect_Explosion::effectStart() {
     // 0x100414A0
+    // Ours (co-op, docs/after-finishing/coop.md 12.23): a guest's own is not started; the host names its own to the guests
+    if (CoopLink::explosionDropped(*this)) return;
+    if (CoopLink::host()) {
+        Gear::Mat4 matrix;
+        object->matrixGetM44(&matrix);
+        CoopLink::explosionSend(object->saveKeyGet(), matrix, offset_, record_.position, record_.normal, weaponType_);
+    }
+
     waitTime_ = m_Explosion_WaitBeforeExplode;
     if (0.0f < waitTime_) {
         waiting_ = true;
@@ -752,7 +761,8 @@ void Effect_Explosion::pafPass() {
 
         f32 damageToSend = damage;
         effectsApply(&type, &damageToSend);  // 0x1003B9E0
-        if (0.0f < damage) {  // (the curve's damage, before the bonuses)
+        // (ours, co-op: a guest's copy of the host's explosion hurts nothing, coop.md 12.23: the host's pafs reach its player as its body's)
+        if (0.0f < damage && !CoopLink::guest()) {  // (the curve's damage, before the bonuses)
             pafMessageSend(target, type, direction, damageToSend, 0.0f, owner_, zonePosition, weaponType_, 0, 0,
                            DamageInfoBodyPart{}, nullptr);
             cooling_.push_back({hitObject, 0.0f});
@@ -912,6 +922,30 @@ void Effect_Explosion::state7Update(f32 dt) {
     }
 
     waitElapsed_ += dt;
+}
+
+bool Effect_Explosion::coopReplay(u32 model, const Gear::Mat4& matrix, const Gear::Vec3& offset, const Gear::Vec3& at,
+                                  const Gear::Vec3& normal, i32 weaponType) {
+    // Ours (co-op): the host's explosion on a guest, made as the sites make theirs (a copy of the model at the matrix, applied with the
+    // record's point and normal and the weapon type, started), with no owner and no projectile
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    OBJ* source = model ? g_ai_EngineInterface->objectGet(model) : nullptr;
+    OBJ* copy = source ? ai.OBJ_Duplicate(source) : nullptr;
+    if (!copy) return false;
+
+    copy->matrixSetM44(&matrix);
+    auto* effect = instanceOf<Effect_Explosion>(copy);
+    if (!effect) {
+        ai.OBJ_DestroyRequest(copy);
+        return false;
+    }
+
+    WeaponPafRecord record;
+    record.position = at;
+    record.normal = normal;
+    effect->apply(offset, record, true, nullptr, weaponType, nullptr, 0, true);
+    effect->effectStart();
+    return true;
 }
 
 }  // namespace Rabbids

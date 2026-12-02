@@ -3,6 +3,7 @@
 #include "Rabbids/Bunnies/BaseEnemy_Puppet.h"
 #include "Rabbids/Behaviours/Zombies/ZombieHitReactions.h"
 #include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
+#include "Rabbids/Coop/CoopLink.h"
 #include "Rabbids/Bunnies/BunnyPuppet/BunnyPuppet.h"
 #include "Rabbids/Gameplay/Loot/AI_InteractiveObjectCallback.h"
 #include "Rabbids/Library/Library.h"
@@ -448,7 +449,8 @@ void BunnyActor::finishHimRefresh() {
     if (BaseEnemy_Puppet* enemyBody = body()) {
         offered = (!enemyBody->category(kCategoryStanding) && !enemyBody->category(kCategoryClimbing)) ||
                   (stuck() && stuckType() == kStuckTypeUnderShutter);
-        const bool alive = 0.0f < health() || reviving();
+        // (ours, co-op: a guest's copy of a zombie the host's states call dead, coop.md 12.23)
+        const bool alive = (0.0f < health() || reviving()) && !CoopLink::replicaDead(*this);
         offered = offered && alive;
         offered = offered && !enemyBody->effects().boneCut(kHead);
         offered = offered && !callback.inUse();  // 0x10161CB0
@@ -531,7 +533,13 @@ bool BunnyActor::finishHimLastTest(Player* player) const {
 
 bool BunnyActor::finishHimBegin() {
     // 0x10098AD0: the brain frozen (its 0x10096320: state 8, behaviour 0x59), the puppet's soft
-    // collision off (vt+0xE0 -> 0x10012C80(0))
+    // collision off (vt+0xE0 -> 0x10012C80(0)). Ours (co-op, coop.md 12.23): on a guest the brain and the blow are the host's (told
+    // here); the soft collision is let go here too, so the player is pulled onto the head
+    if (CoopLink::finishForward(*this, false)) {
+        if (BaseEnemy_Puppet* enemyBody = body()) enemyBody->softColGet()->applySet(false);
+        return true;
+    }
+
     if (controller_) controller_->finishHimFreeze();
     if (BaseEnemy_Puppet* enemyBody = body()) enemyBody->softColGet()->applySet(false);
 
@@ -542,6 +550,8 @@ void BunnyActor::finishHimUse() {
     // 0x10099080: with the generic action 0x1000003 in the puppet's category (0x1025BCF0: 439
     // Interaction_FinishHim, 115 crawling), behaviour 0x3E (0x10092E90) plays it once (0x10091DB0:
     // b2, no sound), started directly and let go
+    if (CoopLink::guest()) return;  // ours (co-op): the host's zombie plays it, and its action comes with its state
+
     const Puppet* currentPuppet = puppet();
     if (!currentPuppet || currentPuppet->genericLookup(kFinishHimGeneric) == -1) return;
     std::unique_ptr<Behaviour> made = bunnyBehaviourTable().create(kBehaviourPlayGeneric);
@@ -569,6 +579,8 @@ void BunnyActor::finishHimEnd() {
     BaseEnemy_Puppet* enemyBody = body();
     if (enemyBody && !enemyBody->effects().boneCut(kHead)) enemyBody->effectSignal(1);
     reviveSet(false);
+    // Ours (co-op, coop.md 12.23): on a guest the head is smashed here at once, the kill is the host's
+    if (CoopLink::finishForward(*this, true)) return;
     Entity* sender = nullptr;
     if (PlayerManager* players = PlayerManager::instance()) {
         for (u32 i = 0; i < kPlayerSlots && !sender; i++) {

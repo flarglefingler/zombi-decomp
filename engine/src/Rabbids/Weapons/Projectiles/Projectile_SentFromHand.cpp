@@ -346,4 +346,26 @@ void Projectile_SentFromHand::projectileIsPaffed(ai::Model* instance, const Dama
     }
 }
 
+bool Projectile_SentFromHand::coopMotion(Gear::Vec3& linear, Gear::Vec3& angular) const {
+    const physics::Body* body = entity_ ? entity_->bodyGet(0) : nullptr;
+    if (!body) return false;
+
+    body->linearVelocityGet(&linear);
+    body->angularVelocityGet(&angular);
+    return true;
+}
+
+void Projectile_SentFromHand::coopPlace(const Gear::Mat4& matrix, const Gear::Vec3& linear, const Gear::Vec3& angular) {
+    const Gear::Vec3 position{matrix.m[12], matrix.m[13], matrix.m[14]};
+    object->matrixSetM44(&matrix);
+    g_AIFunctionTable->OBJ_PosSetCut(object, &position);
+    if (!entity_) return;
+
+    entity_->resetBodiesToTargets();
+    if (physics::Body* body = entity_->bodyGet(0)) {
+        body->linearVelocitySet(&linear, true);
+        body->angularVelocitySet(&angular, true);
+    }
+}
+
 }  // namespace Rabbids

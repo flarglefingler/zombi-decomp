@@ -1,4 +1,5 @@
 #include "Rabbids/Weapons/Projectiles/Effect_Base.h"
+#include "Rabbids/Coop/CoopLink.h"
 
 #include <cmath>
 
@@ -94,6 +95,11 @@ Effect_Base::~Effect_Base() {
 
 void Effect_Base::apply(Gear::Vec3 offset, const WeaponPafRecord& record, bool autoDelete, Entity* owner,
                         i32 weaponType, OBJ* projectile, i32 value80, bool autoDeleteAllowed) {
+    // Ours (co-op, docs/after-finishing/coop.md 12.23): a guest's own explosion is not made (the host's is replayed there): its copy goes
+    if (CoopLink::explosionDropped(*this)) {
+        g_AIFunctionTable->OBJ_DestroyRequest(object);
+        return;
+    }
     applyBase(offset, record, autoDelete, owner, weaponType, projectile, value80, autoDeleteAllowed);
 }
 

@@ -140,6 +140,8 @@ public:
     void screamBurstStop();
     void ghostMake(Gear::Vec3 dir);
     void ghostDestroy();
+    bool ghostLive() const { return ghostRef_ != nullptr; }  // ours (co-op: the check of a guest's teleport)
+    bool burning() const { return burning_; }                 // ours (co-op: a zombie's fire told to the guests)
     void teleportFlash();
 
     // 0x10269EA0 / 0x1026AF90: wet material and linked shoulder/head rain

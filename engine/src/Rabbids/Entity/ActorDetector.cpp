@@ -8,6 +8,7 @@
 
 #include "Rabbids/Entity/ActorDetector.h"
 #include "Rabbids/Coop/CoopLink.h"
+#include "Gear/Logging/Trace.h"
 
 #include <cmath>
 
@@ -82,6 +83,9 @@ constexpr f32 kDegreesToRadians = 0.017453292f;
 
 // The torch's cone (0x10300CD0): its half angle, 15 degrees.
 constexpr f32 kTorchConeHalfAngle = 0.2618f;
+
+// Ours (co-op, coop.md 12.23): how much nearer another player must be before a zombie leaves the one it chases. [I]
+constexpr f32 kCoopSwitchMargin = 2.0f;
 
 // 0x102DB660 (PlayerManager, max 4): the slots with a player whose state (+0x18) is 0 and that
 // has an actor (0x1019A080), compacted
@@ -268,23 +272,18 @@ void ActorDetector::perceptionForget() {
 Entity* ActorDetector::bestTarget(bool playersOnly, bool playersFirst) const {
     // 0x10258260
     Entity* best = nullptr;
-    int chosen = -1;
-    for (int i = 0; i < kMaxPlayers; i++) {
-        if (!((slots_[i].flags & kSlotDetected) && !(slots_[i].flags & kSlotCleared))) continue;
+    if (CoopLink::host()) {
+        best = coopNearestPlayer();  // ours (co-op, coop.md 12.23)
+    } else {
+        // The DLL takes the first detected slot
+        for (int i = 0; i < kMaxPlayers; i++) {
+            if (!((slots_[i].flags & kSlotDetected) && !(slots_[i].flags & kSlotCleared))) continue;
 
-        // 0x102DBCF0(i): the player slot's +0x44
-        PlayerManager* playerManager = PlayerManager::instance();
-        Player* player = playerManager ? playerManager->slot(i) : nullptr;
-
-        // The DLL takes the first detected slot. Ours (co-op, coop.md 12.6): in a session the nearest of the detected
-        // ones, so a zombie goes for the player it is by
-        if (chosen < 0) {
+            // 0x102DBCF0(i): the player slot's +0x44
+            PlayerManager* playerManager = PlayerManager::instance();
+            Player* player = playerManager ? playerManager->slot(i) : nullptr;
             best = player ? player->actor : nullptr;
-            chosen = i;
-            if (!CoopLink::host()) break;
-        } else if (player && player->actor && slots_[i].distance < slots_[size_t(chosen)].distance) {
-            best = player->actor;
-            chosen = i;
+            break;
         }
     }
 
@@ -302,6 +301,47 @@ Entity* ActorDetector::bestTarget(bool playersOnly, bool playersFirst) const {
     if ((heard_ || roamValid_) && kBlockingPriority < priority_) best = nullptr;
 
     return best;
+}
+
+Entity* ActorDetector::coopNearestPlayer() const {
+    // Ours (co-op, coop.md 12.23; the DLL has one player and takes the first detected slot). The slots follow the valid
+    // players' compacted list (playersDetect, playersPerceive), so each is read with its own player; of the detected
+    // ones the nearest now (the horizontal distance, as the slots measure it, but live: a slot's distance is written
+    // only when it is detected) is taken, and the one chased is kept until another is nearer by kCoopSwitchMargin
+    Player* players[kMaxPlayers];
+    const i32 count = validPlayers(players);
+    const Gear::Vec3 zombiePosition = object->posGet();
+    Player* nearest = nullptr;
+    f32 nearestDistance = 0.0f;
+    f32 keptDistance = -1.0f;
+    for (i32 i = 0; i < count; i++) {
+        if (!((slots_[i].flags & kSlotDetected) && !(slots_[i].flags & kSlotCleared)) || !players[i]->actor) continue;
+
+        const Gear::Vec3 playerPosition = players[i]->actor->object->posGet();
+        const f32 dx = playerPosition.x - zombiePosition.x;
+        const f32 dy = playerPosition.y - zombiePosition.y;
+        const f32 distance = std::sqrt(dx * dx + dy * dy);
+        if (players[i]->actor == coopTarget_) keptDistance = distance;
+        if (!nearest || distance < nearestDistance) {
+            nearest = players[i];
+            nearestDistance = distance;
+        }
+    }
+
+    if (!nearest) return nullptr;
+
+    if (0.0f <= keptDistance && keptDistance <= nearestDistance + kCoopSwitchMargin) return coopTarget_;
+
+    if (coopTarget_ != nearest->actor) {
+        // (the one chased before: its distance now, -1 when it is no longer a detected player)
+        Gear::trace(Gear::Channel::Coop,
+                    "coop zombie %p at %.2f,%.2f,%.2f targets player %d at %.2f m, the one before at %.2f m\n",
+                    static_cast<const void*>(object), double(zombiePosition.x), double(zombiePosition.y),
+                    double(zombiePosition.z), int(nearest->index), double(nearestDistance), double(keptDistance));
+    }
+
+    coopTarget_ = nearest->actor;
+    return coopTarget_;
 }
 
 bool ActorDetector::hasTarget(bool playersOnly) const {

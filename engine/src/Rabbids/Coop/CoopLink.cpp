@@ -11,7 +11,13 @@
 #include <unordered_map>
 #include <vector>
 
+#include "Abi/Physics.h"
 #include "Gear/Logging/Trace.h"
+#include "Rabbids/Behaviours/Zombies/ZombieSpecials.h"
+#include "Rabbids/Gameplay/Hazards/Destructible.h"
+#include "Rabbids/Weapons/Projectiles/Effect_Explosion.h"
+#include "Rabbids/Weapons/Projectiles/Projectile_SentFromHand.h"
+#include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 #include "Rabbids/Bunnies/BaseEnemy_Puppet.h"
 #include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Bunnies/EnemyManager.h"
@@ -21,6 +27,7 @@
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Save/SaveManager/SaveManager.h"
 #include "Rabbids/Gameplay/Doors/Door.h"
+#include "Rabbids/Gameplay/Traversal/MovementAreas.h"
 #include "Rabbids/Gameplay/Interactive/InteractiveCallback.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
@@ -69,6 +76,7 @@ constexpr f32 kShowDelayMilliseconds = 100.0f;
 
 // A batch holds this many zombies at most (47 bytes each; the rest wait for the next one, in turn)
 constexpr size_t kZombiesPerBatch = 40;
+constexpr u8 kZombieBurning = 1;  // a zombie's flags in the states: on fire
 constexpr size_t kMaxSamples = 8;
 constexpr u32 kZombiesMadePerBatch = 4;  // a guest makes this many of the host's zombies from one batch
 constexpr u64 kZombieMakeRetryMilliseconds =
@@ -90,8 +98,36 @@ constexpr u8 kBodyTorchOn = 2;
 constexpr u8 kBodyAiming = 4;
 constexpr u8 kBodyScanning = 8;
 constexpr u8 kBodyHighBeam = 16;
+constexpr u8 kBodyDeepWater = 32;  // in deep water: the bag over its head (BehaviourDeepWater, coop.md 12.23)
 constexpr u32 kHeadBoneKey = 0x07C159A2;  // the survivor skeleton's head
 constexpr f32 kNameTagAboveHead = 0.22f;  // m: a name tag over the head bone
+constexpr i64 kMotionComponent =
+    0x44;  // the MOTION component's class (a zombie's ragdoll is its second, PuppetRagdoll.cpp)
+constexpr u8 kPacketRagdolls = 27;  // the host's ragdolls' bodies, to the guests: on the state channel
+constexpr u8 kPacketZombieShown =
+    26;  // a zombie's gore or ragdoll command on the host, to the guests: on the events channel
+constexpr u8 kZombieEventRagdoll = 6;  // kPacketZombieShown's kind of a ragdoll command (after CoopLink::GoreKind's)
+constexpr u8 kZombieDead = 4;  // a zombie's flags in the states: dead (its health out and not reviving)
+constexpr u8 kZombieRagdoll = 2;  // a zombie's flags in the states: its ragdoll's bodies (some) limp or powered
+constexpr u32 kRagdollRestPeriodTicks =
+    20;  // a ragdoll whose bodies all sleep is sent every 20th send (a second), an awake one every send
+constexpr size_t kRagdollSamples = 8;  // the guest keeps the last 8 streamed poses of a ragdoll
+constexpr u64 kRagdollFreshMilliseconds = 1500;  // a streamed pose older than this is not followed
+constexpr u8 kPacketThrownStates = 25;  // the host's thrown projectiles' places, to the guests: on the state channel
+constexpr u8 kPacketThrow =
+    24;  // a player's throw: to the host from a guest, to the guests from the host (its own and relayed), events
+constexpr f32 kThrownCorrectDistance =
+    0.3f;  // a guest's copy of a thrown projectile this far from the host's is put on the host's
+constexpr u64 kThrownGoneMilliseconds = 1000;  // a guest's copy the host has stopped naming for this long is removed
+constexpr u8 kPacketWorldPaf = 23;  // a hit the host's destructible took, to the guests: on the events channel
+constexpr u8 kPacketWorldHit = 22;  // a guest's player's hit on a destructible, to the host: on the events channel
+constexpr u8 kPacketExplosion = 21;  // an explosion the host started, to the guests: on the events channel
+constexpr u8 kNoHitter = 0xFF;  // a destructible's hit that no player made
+constexpr u8 kPacketJammer = 20;  // the radar jammer's teleport on the host, to the guests: on the events channel
+constexpr u8 kPacketFinish =
+    19;  // a guest's finishing blow's begin or end on a zombie, to the host: on the events channel
+constexpr u8 kPacketLadder = 18;  // a pull-down ladder the host unfolded, to the guests: on the events channel
+constexpr u8 kCoopTagLadderUnfold = 1;  // the ladder's top callback's coop tag (Ladder::reset)
 constexpr u8 kPacketBodySound = 16;  // a sound a player made, to be heard at its body: on the events channel, both ways
 constexpr u8 kPacketBodyEvent = 15;  // what a player's body does with its weapon: on the events channel, both ways
 
@@ -111,6 +147,9 @@ struct ZombieSample {
     u32 hostMilliseconds = 0;
     Pose pose;
     i32 action = kNoAction;
+    i16 category =
+        0;  // its puppet's category (Puppet::categoryCurrent): what the finishing blow's offer reads (coop.md 12.23)
+    u8 flags = 0;  // kZombieBurning: its effects' fire (CharacterVFX::burning)
 };
 
 // A zombie of the other machine's simulation: its id and the states the host sent
@@ -198,6 +237,7 @@ std::array<Gear::Vec3, coop::kMaxPlayers> g_shownVelocity{};  // the shown veloc
 constexpr f32 kShownVelocityRate = 8.0f;  // per second
 constexpr f32 kShownVelocityStill = 0.05f;  // m/s: slower is standing
 constexpr f64 kBodyDelayMilliseconds = 100.0;
+constexpr f32 kBodyCutDistance = 0.5f;
 constexpr size_t kPoseSamplesKept = 16;
 constexpr f32 kFullTurn = 6.28318531f;  // rad
 std::array<u32, coop::kMaxPlayers> g_remotePoseTime{};  // the sent time of the pose it came from
@@ -220,6 +260,19 @@ struct DoorSent {
 };
 std::unordered_map<const Door*, DoorSent>
     g_doors;  // each machine: what its doors last were (the host's sends, the traces)
+// guest: the jammer's teleport events heard, applied when the zombies' shown time reaches them (as her pose is)
+struct JammerHeard {
+    u32 hostMilliseconds = 0;
+    u32 key = 0;
+    u8 event = 0;
+    Gear::Vec3 at{};
+    i32 point = -1;
+};
+std::vector<JammerHeard> g_jammerHeard;
+std::vector<u32>
+    g_finishing;  // host: the zombies a guest's finishing blow holds (their keys, from its taken begin to its end)
+std::vector<u32>
+    g_laddersUnfolded;  // the host: the keys of the pull-down ladders it unfolded in this level (sent again now and then)
 f32 g_doorClock = 0;
 bool g_doorResendAll = false;  // this frame the host names every door that ever changed again
 bool g_applying = false;
@@ -360,7 +413,10 @@ void zombiesCollect(std::vector<ZombieRef>& out) {
     for (const AI_Spawner_Template* spawner : AI_Spawner_Template::allInstances()) {
         if (!spawner || !spawner->object || !spawner->zombieObject()) continue;
 
+        // its live zombie, or its corpse (a death clears the spawner's actor, AI_Spawner_Template::spawnedGone, not its object's reference:
+        // the corpse stays named until it decays, so the guests' copy falls, ragdolls and lies as the host's, coop.md 12.23)
         BunnyActor* bunny = spawner->zombie();
+        if (!bunny) bunny = instanceOf<BunnyActor>(spawner->zombieObject());
         if (!bunny || !bunny->object) continue;
 
         out.push_back({const_cast<AI_Spawner_Template*>(spawner), bunny, spawner->object->saveKeyGet(), 0});
@@ -395,6 +451,7 @@ BodyExtra extraOf(const PlayableActor& actor) {
     if (actor.aimingShown()) extra.flags |= kBodyAiming;
     if (actor.scannerRaised()) extra.flags |= kBodyScanning;
     if (actor.flashLightHighBeam()) extra.flags |= kBodyHighBeam;
+    if (actor.deepWaterShown()) extra.flags |= kBodyDeepWater;
     extra.weapon = u16(actor.weaponTypeShown());
     static u8 lastFlags = 0xFF;
     static u16 lastWeapon = 0xFFFF;
@@ -1118,6 +1175,16 @@ void useReceive(u8 from, Reader& reader) {
         }
     }
 
+    if (tag == kCoopTagLadderUnfold) {
+        if (Ladder* ladder = modelOfKey<Ladder>(key)) {
+            InteractiveCallback& callback = ladder->up();
+            callback.userSet(user);
+            callback.use(user);
+            callback.userSet(nullptr);
+            used = true;
+        }
+    }
+
     Gear::trace(Gear::Channel::Coop, "coop host use from=%u key=%08X tag=%u used=%d\n", unsigned(from), key,
                 unsigned(tag), used ? 1 : 0);
 }
@@ -1191,6 +1258,539 @@ void zombieHitReceive(u8 from, Reader& reader) {
 
         return;
     }
+}
+
+// A guest's finishing blow (coop.md 12.23): its begin and its end on the host's zombie of that key, run there as the game's own
+void finishReceive(u8 from, Reader& reader) {
+    const u32 key = reader.u32v();
+    const bool end = reader.u8v() != 0;
+    if (reader.bad || from == coop::kHostPlayerId || from >= coop::kMaxPlayers) return;
+
+    std::vector<ZombieRef> zombies;
+    zombiesCollect(zombies);
+    for (const ZombieRef& zombie : zombies) {
+        if (zombie.key != key) continue;
+
+        // The first claim wins: a begin is taken while this machine still offers the blow (not in use by its own player, the zombie
+        // still down), and only a taken begin's end kills
+        const auto taken = std::find(g_finishing.begin(), g_finishing.end(), key);
+        const bool take =
+            zombie.actor->alive() && (end ? taken != g_finishing.end() : zombie.actor->finishHimOffered());
+        Gear::trace(Gear::Channel::Coop, "coop host finish from=%u key=%08X %s alive=%d taken=%d\n", unsigned(from),
+                    key, end ? "end" : "begin", zombie.actor->alive() ? 1 : 0, take ? 1 : 0);
+        if (end && taken != g_finishing.end()) g_finishing.erase(taken);
+        if (!take) return;
+
+        if (end) {
+            zombie.actor->coopFinishEnd();
+        } else {
+            g_finishing.push_back(key);
+            zombie.actor->coopFinishBegin();
+        }
+
+        return;
+    }
+}
+
+void jammerReceive(Reader& reader) {
+    JammerHeard heard;
+    heard.hostMilliseconds = reader.u32v();
+    heard.key = reader.u32v();
+    heard.event = reader.u8v();
+    reader.read(&heard.at, sizeof heard.at);
+    heard.point = reader.i32v();
+    if (reader.bad) return;
+
+    g_jammerHeard.push_back(heard);
+}
+
+double hostMillisecondsShown();
+
+// The ones due: shown on the guest's replica of her (its spawner's key) at the time its pose is
+void jammerApply() {
+    if (g_jammerHeard.empty() || !g_clockOffsetKnown) return;
+
+    const double shown = hostMillisecondsShown();
+    std::vector<ZombieRef> zombies;
+    zombiesCollect(zombies);
+    for (auto heard = g_jammerHeard.begin(); heard != g_jammerHeard.end();) {
+        if (double(heard->hostMilliseconds) > shown) {
+            ++heard;
+            continue;
+        }
+
+        for (const ZombieRef& zombie : zombies)
+            if (zombie.key == heard->key) {
+                jammerTeleportShown(*zombie.actor, heard->event, heard->at, heard->point);
+                const BaseEnemy_Puppet* body = zombie.actor->body();
+                Gear::trace(Gear::Channel::Coop, "coop guest jammer key=%08X event=%u point=%d rendered=%d ghost=%d\n",
+                            heard->key, unsigned(heard->event), heard->point,
+                            body && body->object->controlRenderGet() ? 1 : 0,
+                            body && body->effects().ghostLive() ? 1 : 0);
+            }
+        heard = g_jammerHeard.erase(heard);
+    }
+}
+
+void explosionReceive(Reader& reader) {
+    const u32 model = reader.u32v();
+    Gear::Mat4 matrix;
+    Gear::Vec3 offset, at, normal;
+    reader.read(&matrix, sizeof matrix);
+    reader.read(&offset, sizeof offset);
+    reader.read(&at, sizeof at);
+    reader.read(&normal, sizeof normal);
+    const i32 weaponType = reader.i32v();
+    if (reader.bad) return;
+
+    const bool before = g_replaying;
+    g_replaying = true;
+    const bool started = Effect_Explosion::coopReplay(model, matrix, offset, at, normal, weaponType);
+    g_replaying = before;
+    Gear::trace(Gear::Channel::Coop, "coop guest explosion model=%08X weapon=%d at=%.2f,%.2f,%.2f started=%d\n", model,
+                weaponType, double(matrix.m[12]), double(matrix.m[13]), double(matrix.m[14]), started ? 1 : 0);
+}
+
+// ---- thrown things (coop.md 12.23) ----
+
+// A thrown projectile of the session on this machine: the thrower's session id and its own serial name it on every machine
+struct Thrown {
+    u8 player = 0;
+    u16 serial = 0;
+    OBJRef* ref = nullptr;
+    u64 heard = 0;  // a guest: when the host last named it (0 never)
+    bool own =
+        false;  // this machine's player threw it: its own flight, never put on the host's (which is later by the way there and back)
+};
+std::vector<Thrown> g_thrown;
+u16 g_throwSerial = 0;
+
+Projectile_SentFromHand* thrownResolve(const Thrown& thrown) {
+    OBJ* object = thrown.ref ? g_AIFunctionTable->SCR_ObjRefResolve(thrown.ref) : nullptr;
+    return object ? instanceOf<Projectile_SentFromHand>(object) : nullptr;
+}
+
+struct ThrowSent {
+    u16 serial = 0;
+    u16 weapon = 0;
+    Gear::Vec3 start, sight, banking, velocity, at, normal;
+};
+
+void throwWrite(Writer& packet, u8 player, const ThrowSent& sent) {
+    packet.u8v(kPacketThrow);
+    packet.u8v(player);
+    packet.u16v(sent.serial);
+    packet.u16v(sent.weapon);
+    for (const Gear::Vec3* v : {&sent.start, &sent.sight, &sent.banking, &sent.velocity, &sent.at, &sent.normal})
+        packet.raw(v, sizeof *v);
+}
+
+void throwReceive(u8 from, Reader& reader) {
+    u8 player = reader.u8v();
+    ThrowSent sent;
+    sent.serial = reader.u16v();
+    sent.weapon = reader.u16v();
+    for (Gear::Vec3* v : {&sent.start, &sent.sight, &sent.banking, &sent.velocity, &sent.at, &sent.normal})
+        reader.read(v, sizeof *v);
+    if (reader.bad) return;
+
+    // The host hears a guest's own (and names it to the other guests); a guest hears the host's about any player
+    if (g_session->isHost()) {
+        if (from == coop::kHostPlayerId || from >= coop::kMaxPlayers) return;
+
+        player = from;
+        Writer relay;
+        throwWrite(relay, player, sent);
+        for (int i = 0; i < g_session->peerCount(); i++) {
+            coop::Peer peer;
+            if (g_session->peer(i, peer) && peer.playerId != from && peer.playerId != coop::kHostPlayerId)
+                g_session->send(peer.playerId, coop::Channel::Events, relay.bytes.data(), relay.bytes.size(), true);
+        }
+    }
+    if (player == g_session->localPlayerId() || player >= coop::kMaxPlayers) return;
+
+    // Launched from the thrower's body here, with the weapon it threw (the pose's may be a packet behind)
+    PlayerManager* players = PlayerManager::instance();
+    const u8 slot = slotOf(player);
+    const Player* remote = players && slot != PlayerManager::kLocalSlot ? players->player(slot) : nullptr;
+    PlayableActor* actor = remote ? remote->actor : nullptr;
+    OBJ* made = nullptr;
+    if (actor && actor->remoteBody()) {
+        if (i32(sent.weapon) != actor->remoteWeaponAsked()) actor->remoteWeaponSet(i32(sent.weapon));
+        Weapon_Entity* weapon = actor->weaponInUse();
+        if (weapon && weapon->weaponType() == i32(sent.weapon)) {
+            WeaponPafRecord record;
+            record.position = sent.at;
+            record.normal = sent.normal;
+            made = weapon->coopProjectileLaunch(sent.start, sent.sight, sent.banking, sent.velocity, record);
+        }
+    }
+    if (made) g_thrown.push_back(Thrown{player, sent.serial, g_AIFunctionTable->OBJ_ObjRefGet(made), 0, false});
+    Gear::trace(Gear::Channel::Coop,
+                "coop throw shown of=%u serial=%u weapon=%u at=%.2f,%.2f,%.2f velocity=%.2f,%.2f,%.2f made=%d\n",
+                unsigned(player), unsigned(sent.serial), unsigned(sent.weapon), double(sent.start.x),
+                double(sent.start.y), double(sent.start.z), double(sent.velocity.x), double(sent.velocity.y),
+                double(sent.velocity.z), made ? 1 : 0);
+}
+
+// The host: where each thrown projectile is, with its velocities
+void thrownStatesSend() {
+    Writer packet;
+    packet.u8v(kPacketThrownStates);
+    std::vector<std::pair<const Thrown*, Projectile_SentFromHand*>> live;
+    for (const Thrown& thrown : g_thrown)
+        if (Projectile_SentFromHand* projectile = thrownResolve(thrown)) live.emplace_back(&thrown, projectile);
+    if (live.empty()) return;
+
+    packet.u16v(u16(live.size()));
+    for (const auto& [thrown, projectile] : live) {
+        Gear::Mat4 matrix;
+        projectile->object->matrixGetM44(&matrix);
+        Gear::Vec3 linear{}, angular{};
+        projectile->coopMotion(linear, angular);
+        packet.u8v(thrown->player);
+        packet.u16v(thrown->serial);
+        packet.raw(&matrix, sizeof matrix);
+        packet.raw(&linear, sizeof linear);
+        packet.raw(&angular, sizeof angular);
+        Gear::trace(Gear::Channel::Coop, "coop host thrown of=%u serial=%u at=%.3f,%.3f,%.3f\n",
+                    unsigned(thrown->player), unsigned(thrown->serial), double(matrix.m[12]), double(matrix.m[13]),
+                    double(matrix.m[14]));
+    }
+    g_session->sendToAll(coop::Channel::State, packet.bytes.data(), packet.bytes.size(), false);
+}
+
+// A guest: its copies kept on the host's path (put there when they are further off than kThrownCorrectDistance)
+void thrownStatesReceive(Reader& reader) {
+    const u16 count = reader.u16v();
+    const u64 now = g_session->timeMilliseconds();
+    for (u16 i = 0; i < count && !reader.bad; i++) {
+        const u8 player = reader.u8v();
+        const u16 serial = reader.u16v();
+        Gear::Mat4 matrix;
+        Gear::Vec3 linear, angular;
+        reader.read(&matrix, sizeof matrix);
+        reader.read(&linear, sizeof linear);
+        reader.read(&angular, sizeof angular);
+        if (reader.bad) return;
+
+        for (Thrown& thrown : g_thrown) {
+            if (thrown.player != player || thrown.serial != serial) continue;
+
+            thrown.heard = now;
+            Projectile_SentFromHand* projectile = thrownResolve(thrown);
+            if (!projectile || thrown.own) break;
+
+            const Gear::Vec3 at = projectile->object->posGet();
+            const f32 dx = at.x - matrix.m[12], dy = at.y - matrix.m[13], dz = at.z - matrix.m[14];
+            const f32 off = std::sqrt(dx * dx + dy * dy + dz * dz);
+            if (off > kThrownCorrectDistance) projectile->coopPlace(matrix, linear, angular);
+            Gear::trace(Gear::Channel::Coop, "coop guest thrown of=%u serial=%u at=%.3f,%.3f,%.3f off=%.3f placed=%d\n",
+                        unsigned(player), unsigned(serial), double(at.x), double(at.y), double(at.z), double(off),
+                        off > kThrownCorrectDistance ? 1 : 0);
+            break;
+        }
+    }
+}
+
+// Every machine: a projectile that is gone is forgotten; a guest's copy the host no longer names is removed
+void thrownForget() {
+    const u64 now = g_session->timeMilliseconds();
+    for (auto it = g_thrown.begin(); it != g_thrown.end();) {
+        Projectile_SentFromHand* projectile = thrownResolve(*it);
+        const bool stale =
+            !g_session->isHost() && !it->own && it->heard != 0 && now > it->heard + kThrownGoneMilliseconds;
+        if (projectile && stale) {
+            g_AIFunctionTable->OBJ_DestroyRequest(projectile->object);
+            Gear::trace(Gear::Channel::Coop, "coop guest thrown gone of=%u serial=%u\n", unsigned(it->player),
+                        unsigned(it->serial));
+        }
+        it = projectile && !stale ? std::next(it) : g_thrown.erase(it);
+    }
+}
+
+// ---- a zombie's gore and ragdoll (coop.md 12.23) ----
+
+// The spawner key of the zombie whose puppet `body` is, 0 for none
+u32 zombieKeyOf(const Puppet& body) {
+    std::vector<ZombieRef> zombies;
+    zombiesCollect(zombies);
+    for (const ZombieRef& zombie : zombies)
+        if (zombie.actor->body() == &body) return zombie.key;
+    return 0;
+}
+
+// A guest: what the host named of a zombie, shown at the time its pose is the host's
+struct ZombieShownHeard {
+    u32 hostMilliseconds = 0;
+    u32 key = 0;
+    u8 kind = 0;
+    std::vector<u8> payload;
+};
+std::vector<ZombieShownHeard> g_zombieShownHeard;
+
+void zombieShownReceive(Reader& reader) {
+    ZombieShownHeard heard;
+    heard.hostMilliseconds = reader.u32v();
+    heard.key = reader.u32v();
+    heard.kind = reader.u8v();
+    if (reader.bad) return;
+
+    heard.payload.assign(reader.bytes.begin() + i64(reader.at), reader.bytes.end());
+    g_zombieShownHeard.push_back(std::move(heard));
+}
+
+void zombieShownShow(BaseEnemy_Puppet& body, u32 key, u8 kind, Reader& reader) {
+    Gear::Vec3 pos{}, dir{};
+    reader.read(&pos, sizeof pos);
+    reader.read(&dir, sizeof dir);
+    f32 damage = 0;
+    reader.read(&damage, sizeof damage);
+    const u32 type = reader.u32v();
+    const i32 weaponType = reader.i32v();
+    const i32 level = reader.i32v();
+    const u32 bone = reader.u32v();
+    const bool flag = reader.u8v() != 0;
+    if (reader.bad) return;
+
+    CharacterVFX& effects = body.effects();
+    switch (CoopLink::GoreKind(kind)) {
+        case CoopLink::GoreKind::Cut:
+            effects.cut(bone);
+            break;
+        case CoopLink::GoreKind::HitEffect:
+            effects.hitEffect(pos, dir, damage, type, weaponType, level, bone, flag);
+            break;
+        case CoopLink::GoreKind::Splash:
+            effects.splash(pos, dir, flag);
+            break;
+        case CoopLink::GoreKind::HeadSmash:
+            effects.headSmash();
+            break;
+        case CoopLink::GoreKind::Explode:
+            effects.explode(0, flag);
+            break;
+    }
+    Gear::trace(Gear::Channel::Coop, "coop guest gore key=%08X kind=%u bone=%08X\n", key, unsigned(kind), bone);
+}
+
+void zombieShownApply() {
+    if (g_zombieShownHeard.empty() || !g_clockOffsetKnown) return;
+
+    const double shown = hostMillisecondsShown();
+    std::vector<ZombieRef> zombies;
+    zombiesCollect(zombies);
+    size_t done = 0;
+    for (; done < g_zombieShownHeard.size(); done++) {
+        const ZombieShownHeard& heard = g_zombieShownHeard[done];
+        if (double(heard.hostMilliseconds) > shown) break;
+
+        for (const ZombieRef& zombie : zombies) {
+            BaseEnemy_Puppet* body = zombie.key == heard.key ? zombie.actor->body() : nullptr;
+            if (!body) continue;
+
+            Reader reader{heard.payload};
+            const bool before = g_replaying;
+            g_replaying = true;
+            if (heard.kind == kZombieEventRagdoll) {
+                const i32 command = reader.i32v();
+                f32 value = 0;
+                reader.read(&value, sizeof value);
+                const u8 flags = reader.u8v();
+                if (!reader.bad) {
+                    body->ragdollFlagsSet((flags & 1) != 0, (flags & 2) != 0);
+                    body->ragdollCommand(command, value);
+                    Gear::trace(Gear::Channel::Coop, "coop guest ragdoll command key=%08X command=%d value=%.2f\n",
+                                heard.key, command, double(value));
+                }
+            } else {
+                zombieShownShow(*body, heard.key, heard.kind, reader);
+            }
+            g_replaying = before;
+        }
+    }
+    g_zombieShownHeard.erase(g_zombieShownHeard.begin(), g_zombieShownHeard.begin() + i64(done));
+}
+
+void zombieShownSend(const Puppet& body, u8 kind, const Writer& payload) {
+    const u32 key = zombieKeyOf(body);
+    if (!key) return;
+
+    Writer packet;
+    packet.u8v(kPacketZombieShown);
+    packet.u32v(u32(g_session->timeMilliseconds()));
+    packet.u32v(key);
+    packet.u8v(kind);
+    packet.raw(payload.bytes.data(), payload.bytes.size());
+    g_session->sendToAll(coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+}
+
+// The ragdolls' bodies: the host's world matrices of each zombie's ragdoll (its puppet's MOTION component 1) while some of its bodies
+// are limp or powered; a guest keeps the last few with the host's time and puts its copy's bodies on them, interpolated
+struct RagdollSample {
+    u32 hostMilliseconds = 0;
+    std::vector<Gear::Mat4> bodies;
+};
+std::unordered_map<u32, std::deque<RagdollSample>> g_ragdolls;  // a guest: by the zombie's key
+u32 g_ragdollTick = 0;
+
+physics::Entity* ragdollEntityOf(const Puppet& body) {
+    MDF* motion = g_AIFunctionTable->OBJ_MDFGet(body.object, kMotionComponent, 1);
+    return motion ? g_physics_Interface->entityGet(motion) : nullptr;
+}
+
+void ragdollsSend(const std::vector<ZombieRef>& zombies) {
+    g_ragdollTick++;
+    Writer packet;
+    packet.u8v(kPacketRagdolls);
+    packet.u32v(u32(g_session->timeMilliseconds()));
+    u16 count = 0;
+    Writer entries;
+    for (const ZombieRef& zombie : zombies) {
+        const BaseEnemy_Puppet* body = zombie.actor->body();
+        const u32 flags = body ? body->ragdollFlagsGet() : 0;
+        if (!(flags & 1)) continue;
+
+        const bool idle = (flags & 2) != 0;
+        if (idle && g_ragdollTick % kRagdollRestPeriodTicks != 0) continue;
+
+        physics::Entity* entity = ragdollEntityOf(*body);
+        if (!entity) continue;
+
+        const u32 bodies = std::min<u32>(entity->bodyCountGet(), 255);
+        if (bodies > 0) {
+            Gear::Vec3 first{};
+            entity->bodyGet(0)->positionGet(&first);
+            Gear::trace(Gear::Channel::Coop, "coop host ragdoll key=%08X t=%u idle=%d body=%.3f,%.3f,%.3f\n",
+                        zombie.key, u32(g_session->timeMilliseconds()), idle ? 1 : 0, double(first.x), double(first.y),
+                        double(first.z));
+        }
+        entries.u32v(zombie.key);
+        entries.u8v(u8(bodies));
+        for (u32 i = 0; i < bodies; i++) {
+            Gear::Mat4 matrix;
+            entity->bodyGet(i)->matrixGet(&matrix);
+            entries.raw(&matrix, sizeof matrix);
+        }
+        count++;
+    }
+    if (count == 0) return;
+
+    packet.u16v(count);
+    packet.raw(entries.bytes.data(), entries.bytes.size());
+    g_session->sendToAll(coop::Channel::State, packet.bytes.data(), packet.bytes.size(), false);
+}
+
+void ragdollsReceive(Reader& reader) {
+    const u32 hostMilliseconds = reader.u32v();
+    const u16 count = reader.u16v();
+    for (u16 i = 0; i < count && !reader.bad; i++) {
+        const u32 key = reader.u32v();
+        const u8 bodies = reader.u8v();
+        RagdollSample sample;
+        sample.hostMilliseconds = hostMilliseconds;
+        sample.bodies.resize(bodies);
+        for (Gear::Mat4& matrix : sample.bodies) reader.read(&matrix, sizeof matrix);
+        if (reader.bad) return;
+
+        std::deque<RagdollSample>& samples = g_ragdolls[key];
+        if (!samples.empty() && samples.back().hostMilliseconds >= hostMilliseconds) continue;
+        samples.push_back(std::move(sample));
+        while (samples.size() > kRagdollSamples) samples.pop_front();
+    }
+}
+
+// A guest's copy of a zombie whose host's ragdoll runs: its bodies on the host's (their positions interpolated at the shown time, the
+// rotation the nearer sample's), still
+void ragdollShow(u32 key, BaseEnemy_Puppet& body, bool ragdolled) {
+    const auto found = g_ragdolls.find(key);
+    if (found == g_ragdolls.end()) return;
+    if (!ragdolled) {
+        g_ragdolls.erase(found);
+        return;
+    }
+
+    const std::deque<RagdollSample>& samples = found->second;
+    const double shown = hostMillisecondsShown();
+    if (samples.empty() || double(samples.back().hostMilliseconds) + double(kRagdollFreshMilliseconds) < shown) return;
+
+    const RagdollSample* from = &samples.front();
+    const RagdollSample* to = &samples.front();
+    for (const RagdollSample& sample : samples) {
+        if (double(sample.hostMilliseconds) <= shown) from = &sample;
+        to = &sample;
+        if (double(sample.hostMilliseconds) >= shown) break;
+    }
+    const f64 span = f64(to->hostMilliseconds) - f64(from->hostMilliseconds);
+    const f32 t = span > 0.0 ? f32(std::clamp((shown - f64(from->hostMilliseconds)) / span, 0.0, 1.0)) : 1.0f;
+
+    physics::Entity* entity = ragdollEntityOf(body);
+    if (!entity || entity->bodyCountGet() != from->bodies.size() || from->bodies.size() != to->bodies.size()) return;
+
+    const Gear::Vec3 still{};
+    for (u32 i = 0; i < entity->bodyCountGet(); i++) {
+        Gear::Mat4 matrix = t < 0.5f ? from->bodies[i] : to->bodies[i];
+        for (int k = 12; k < 15; k++)
+            matrix.m[k] = from->bodies[i].m[k] + (to->bodies[i].m[k] - from->bodies[i].m[k]) * t;
+        physics::Body* physicsBody = entity->bodyGet(i);
+        if (!physicsBody->isEnabled()) continue;
+        physicsBody->matrixSet(&matrix);
+        physicsBody->linearVelocitySet(&still, false);
+        physicsBody->angularVelocitySet(&still, false);
+    }
+    if (g_traceTick % 3 == 0 && entity->bodyCountGet() > 0) {
+        Gear::Vec3 first{};
+        entity->bodyGet(0)->positionGet(&first);
+        Gear::trace(Gear::Channel::Coop, "coop guest ragdoll key=%08X shown=%.1f body=%.3f,%.3f,%.3f\n", key, shown,
+                    double(first.x), double(first.y), double(first.z));
+    }
+}
+
+// The player whose actor hit (the hitter of a destructible's hit on the wire), kNoHitter for none
+u8 hitterOf(const DamageInfo& paf) {
+    PlayerManager* players = PlayerManager::instance();
+    for (i32 i = 0; players && i < coop::kMaxPlayers; i++)
+        if (Player* player = players->player(i); player && player->actor && paf.sender.entity == player->actor)
+            return u8(i);
+    return kNoHitter;
+}
+
+// A guest's player's hit on a destructible, on the host: the hit of that guest's body, taken by the host's copy (whose onPaf names it on)
+void worldHitReceive(u8 from, Reader& reader) {
+    const u32 key = reader.u32v();
+    DamageInfo paf;
+    if (!pafRead(reader, paf) || from == coop::kHostPlayerId || from >= coop::kMaxPlayers) return;
+
+    PlayerManager* players = PlayerManager::instance();
+    Player* sender = players ? players->player(from) : nullptr;
+    GPE_Destructible_Gen* destructible = modelOfKey<GPE_Destructible_Gen>(key);
+    if (!sender || !sender->actor || !destructible) return;
+
+    paf.sender = sender->actor->handle();
+    const bool delivered = pafDeliverTo(destructible, paf);
+    Gear::trace(Gear::Channel::Coop, "coop host destructible hit from=%u key=%08X damage=%.2f delivered=%d\n",
+                unsigned(from), key, double(paf.damage), delivered ? 1 : 0);
+}
+
+// A hit the host's destructible took, on a guest: its copy takes the same, from the same player's actor (this one's own or a body)
+void worldPafReceive(Reader& reader) {
+    const u32 key = reader.u32v();
+    const u8 hitter = reader.u8v();
+    DamageInfo paf;
+    if (!pafRead(reader, paf)) return;
+
+    GPE_Destructible_Gen* destructible = modelOfKey<GPE_Destructible_Gen>(key);
+    if (!destructible) return;
+
+    PlayerManager* players = PlayerManager::instance();
+    Player* player = players && hitter < coop::kMaxPlayers ? players->player(hitter) : nullptr;
+    if (player && player->actor) paf.sender = player->actor->handle();
+    const bool before = g_applying;
+    g_applying = true;
+    pafDeliverTo(destructible, paf);
+    g_applying = before;
+    Gear::trace(Gear::Channel::Coop, "coop guest destructible paf key=%08X hitter=%u damage=%.2f\n", key,
+                unsigned(hitter), double(paf.damage));
 }
 
 // A paf for a guest's player (a zombie's hit on its body on the host): sent to that guest, which receives it as its own
@@ -1334,6 +1934,27 @@ std::vector<u8> doorLocksOf(const Door& door) {
     return out;
 }
 
+void ladderSend(u32 key) {
+    Writer packet;
+    packet.u8v(kPacketLadder);
+    packet.u32v(key);
+    g_session->sendToAll(coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+}
+
+void ladderReceive(Reader& reader) {
+    const u32 key = reader.u32v();
+    if (reader.bad) return;
+
+    Ladder* ladder = modelOfKey<Ladder>(key);
+    const bool unfolded = ladder && ladder->up().reachPosition();
+    if (ladder && !unfolded) {
+        CoopLink::applyingSet(true);
+        ladder->coopUnfold();
+        CoopLink::applyingSet(false);
+        Gear::trace(Gear::Channel::Coop, "coop guest ladder key=%08X unfolded\n", key);
+    }
+}
+
 void doorSend(const Door& door, const DoorSent& sent) {
     Writer packet;
     packet.u8v(kPacketDoor);
@@ -1434,11 +2055,18 @@ void zombieStatesSend() {
             packet.u16v(zombie.ordinal);
             packet.pose(poseOf(zombie.actor->object));
             packet.i32v(body ? body->actions().action() : kNoAction);
+            packet.u16v(u16(body ? body->categoryCurrent() : 0));
+            const bool burning = body && body->effects().burning();
+            const bool ragdolled = body && (body->ragdollFlagsGet() & 1) != 0;
+            const bool dead = !(0.0f < zombie.actor->health() || zombie.actor->reviving());
+            packet.u8v(
+                u8((burning ? kZombieBurning : 0) | (ragdolled ? kZombieRagdoll : 0) | (dead ? kZombieDead : 0)));
 
             const Gear::Vec3 position = zombie.actor->object->posGet();
-            Gear::trace(Gear::Channel::Coop, "coop host zombie t=%u key=%08X n=%u x=%.3f y=%.3f z=%.3f action=%d\n",
+            Gear::trace(Gear::Channel::Coop,
+                        "coop host zombie t=%u key=%08X n=%u x=%.3f y=%.3f z=%.3f action=%d burning=%d\n",
                         hostMilliseconds, zombie.key, unsigned(zombie.ordinal), double(position.x), double(position.y),
-                        double(position.z), body ? body->actions().action() : kNoAction);
+                        double(position.z), body ? body->actions().action() : kNoAction, int(burning));
         }
 
         g_session->sendToAll(coop::Channel::State, packet.bytes.data(), packet.bytes.size(), false);
@@ -1503,6 +2131,8 @@ void zombieStatesReceive(Reader& reader) {
         sample.hostMilliseconds = hostMilliseconds;
         sample.pose = reader.pose();
         sample.action = reader.i32v();
+        sample.category = i16(reader.u16v());
+        sample.flags = reader.u8v();
         if (reader.bad) return;
 
         g_zombieHeard[key] = g_session->timeMilliseconds();
@@ -1606,6 +2236,12 @@ void CoopLink::playersReset() {
 
     g_replicas.clear();
     g_doors.clear();
+    g_laddersUnfolded.clear();
+    g_finishing.clear();
+    g_jammerHeard.clear();
+    g_thrown.clear();
+    g_zombieShownHeard.clear();
+    g_ragdolls.clear();
     g_zombieHeard.clear();
     g_zombieMadeAt.clear();
     g_zombieLooks.clear();
@@ -1650,6 +2286,11 @@ void CoopLink::update(f32 dt) {
         if (kind == kPacketPlayerPose && g_session->isHost()) playerPoseReceive(message.from, reader);
         if (kind == kPacketZombieStates && !g_session->isHost()) zombieStatesReceive(reader);
         if (kind == kPacketZombieHit && g_session->isHost()) zombieHitReceive(message.from, reader);
+        if (kind == kPacketFinish && g_session->isHost()) finishReceive(message.from, reader);
+        if (kind == kPacketJammer && !g_session->isHost()) jammerReceive(reader);
+        if (kind == kPacketExplosion && !g_session->isHost()) explosionReceive(reader);
+        if (kind == kPacketWorldHit && g_session->isHost()) worldHitReceive(message.from, reader);
+        if (kind == kPacketWorldPaf && !g_session->isHost()) worldPafReceive(reader);
         if (kind == kPacketUse && g_session->isHost()) useReceive(message.from, reader);
         if (kind == kPacketExec && !g_session->isHost()) execReceive(reader);
         if (kind == kPacketLook && g_session->isHost()) playerLookReceive(message.from, reader);
@@ -1664,9 +2305,15 @@ void CoopLink::update(f32 dt) {
         if (kind == kPacketBodyEvent) bodyEventReceive(message.from, reader);
         if (kind == kPacketBodySound) bodySoundReceive(message.from, reader);
         if (kind == kPacketSurvivor) survivorReceive(reader);
+        if (kind == kPacketLadder && !g_session->isHost()) ladderReceive(reader);
+        if (kind == kPacketThrow) throwReceive(message.from, reader);
+        if (kind == kPacketZombieShown && !g_session->isHost()) zombieShownReceive(reader);
+        if (kind == kPacketRagdolls && !g_session->isHost()) ragdollsReceive(reader);
+        if (kind == kPacketThrownStates && !g_session->isHost()) thrownStatesReceive(reader);
     }
 
     nameTagsPublish();
+    thrownForget();
 
     if (g_session->isHost()) {
         playersGoneRemove();
@@ -1677,6 +2324,7 @@ void CoopLink::update(f32 dt) {
         if (g_doorClock >= kDoorResendSeconds) {
             g_doorClock = 0;
             g_doorResendAll = true;
+            for (const u32 key : g_laddersUnfolded) ladderSend(key);
         }
         g_areaClock += dt;
         if (g_areaClock >= kAreaAnnouncePeriodSeconds) {
@@ -1687,6 +2335,8 @@ void CoopLink::update(f32 dt) {
         bodiesStaleRemove();
         areaFollow();
         zombiesReconcile();
+        jammerApply();
+        zombieShownApply();
     }
 
     g_sendClock += dt;
@@ -1695,6 +2345,12 @@ void CoopLink::update(f32 dt) {
 
     if (g_session->isHost()) {
         zombieStatesSend();
+        {
+            std::vector<ZombieRef> zombies;
+            zombiesCollect(zombies);
+            ragdollsSend(zombies);
+        }
+        thrownStatesSend();
         bodiesSend();
         zombieCensusTrace();
     } else {
@@ -1740,6 +2396,23 @@ bool CoopLink::pafIntercept(ai::Model* instance, const DamageInfo& paf) {
 
     if (!guest()) return false;
 
+    // A destructible's hits are the host's (coop.md 12.23): this guest's own player's goes there, the host's copy's are named back
+    // (worldPafReceive, delivered past this), and no other is taken here
+    if (auto* destructible = dynamic_cast<GPE_Destructible_Gen*>(instance)) {
+        PlayerManager* players = PlayerManager::instance();
+        PlayableActor* local = players ? players->actor() : nullptr;
+        if (local && paf.sender.entity == local) {
+            Writer packet;
+            packet.u8v(kPacketWorldHit);
+            packet.u32v(destructible->object->saveKeyGet());
+            pafWrite(packet, paf);
+            g_session->send(coop::kHostPlayerId, coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+            Gear::trace(Gear::Channel::Coop, "coop guest destructible hit sent key=%08X damage=%.2f\n",
+                        destructible->object->saveKeyGet(), double(paf.damage));
+        }
+        return true;
+    }
+
     auto* bunny = dynamic_cast<BunnyActor*>(instance);
     if (!bunny) return false;
 
@@ -1759,6 +2432,151 @@ bool CoopLink::pafIntercept(ai::Model* instance, const DamageInfo& paf) {
     }
 
     return false;
+}
+
+bool CoopLink::finishForward(BunnyActor& zombie, bool end) {
+    if (!guest()) return false;
+
+    for (const auto& [entity, replica] : g_replicas) {
+        if (entity != &zombie) continue;
+
+        Writer packet;
+        packet.u8v(kPacketFinish);
+        packet.u32v(replica.key);
+        packet.u8v(end ? 1 : 0);
+        g_session->send(coop::kHostPlayerId, coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+        Gear::trace(Gear::Channel::Coop, "coop guest finish sent key=%08X %s\n", replica.key, end ? "end" : "begin");
+        break;
+    }
+
+    return true;
+}
+
+bool CoopLink::replicaDead(const Entity& zombie) {
+    if (host()) return false;
+
+    const auto found = g_replicas.find(&zombie);
+    return found != g_replicas.end() && !found->second.samples.empty() &&
+           (found->second.samples.back().flags & kZombieDead) != 0;
+}
+
+void CoopLink::goreSend(const Puppet& body, GoreKind kind, const Gear::Vec3& pos, const Gear::Vec3& dir, f32 damage,
+                        u32 type, i32 weaponType, i32 level, u32 bone, bool flag) {
+    if (!host()) return;
+
+    Writer payload;
+    payload.raw(&pos, sizeof pos);
+    payload.raw(&dir, sizeof dir);
+    payload.raw(&damage, sizeof damage);
+    payload.u32v(type);
+    payload.i32v(weaponType);
+    payload.i32v(level);
+    payload.u32v(bone);
+    payload.u8v(flag ? 1 : 0);
+    zombieShownSend(body, u8(kind), payload);
+    Gear::trace(Gear::Channel::Coop, "coop host gore kind=%u bone=%08X\n", unsigned(kind), bone);
+}
+
+void CoopLink::ragdollCommandSend(const Puppet& body, i32 command, f32 value) {
+    if (!host()) return;
+
+    const u32 flags = body.ragdollFlagsGet();
+    Writer payload;
+    payload.i32v(command);
+    payload.raw(&value, sizeof value);
+    payload.u8v(u8(((flags >> 3) & 1) | (((flags >> 4) & 1) << 1)));
+    zombieShownSend(body, kZombieEventRagdoll, payload);
+    Gear::trace(Gear::Channel::Coop, "coop host ragdoll command command=%d value=%.2f\n", command, double(value));
+}
+
+void CoopLink::throwSend(Weapon_Entity& weapon, Projectile_Base& projectile, const Gear::Vec3& start,
+                         const WeaponPafRecord& record) {
+    if (!active()) return;
+
+    // A local player's throw only (a body's is its owner's), of a thrown projectile (not a gun's bullet)
+    const auto* thrower = weapon.owner() ? dynamic_cast<const PlayableActor*>(weapon.owner()->playableGet()) : nullptr;
+    if (!thrower || thrower->remoteBody() || !instanceOf<Projectile_SentFromHand>(projectile.object)) return;
+
+    ThrowSent sent;
+    sent.serial = ++g_throwSerial;
+    sent.weapon = u16(weapon.weaponType());
+    sent.start = start;
+    sent.sight = weapon.object->sightGet();
+    sent.banking = weapon.object->bankingGet();
+    sent.velocity = projectile.launchVelocity();
+    sent.at = record.position;
+    sent.normal = record.normal;
+    const u8 player = g_session->localPlayerId();
+    g_thrown.push_back(Thrown{player, sent.serial, g_AIFunctionTable->OBJ_ObjRefGet(projectile.object), 0, true});
+
+    Writer packet;
+    throwWrite(packet, player, sent);
+    if (g_session->isHost())
+        g_session->sendToAll(coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+    else
+        g_session->send(coop::kHostPlayerId, coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+    Gear::trace(Gear::Channel::Coop, "coop throw sent serial=%u weapon=%u at=%.2f,%.2f,%.2f velocity=%.2f,%.2f,%.2f\n",
+                unsigned(sent.serial), unsigned(sent.weapon), double(start.x), double(start.y), double(start.z),
+                double(sent.velocity.x), double(sent.velocity.y), double(sent.velocity.z));
+}
+
+bool CoopLink::explosionDropped(const ai::Model& effect) {
+    return guest() && !g_replaying && dynamic_cast<const Effect_Explosion*>(&effect) != nullptr;
+}
+
+void CoopLink::explosionSend(u32 model, const Gear::Mat4& matrix, const Gear::Vec3& offset, const Gear::Vec3& at,
+                             const Gear::Vec3& normal, i32 weaponType) {
+    if (!host()) return;
+
+    Writer packet;
+    packet.u8v(kPacketExplosion);
+    packet.u32v(model);
+    packet.raw(&matrix, sizeof matrix);
+    packet.raw(&offset, sizeof offset);
+    packet.raw(&at, sizeof at);
+    packet.raw(&normal, sizeof normal);
+    packet.i32v(weaponType);
+    g_session->sendToAll(coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+    Gear::trace(Gear::Channel::Coop, "coop host explosion model=%08X weapon=%d at=%.2f,%.2f,%.2f\n", model, weaponType,
+                double(matrix.m[12]), double(matrix.m[13]), double(matrix.m[14]));
+}
+
+void CoopLink::destructiblePaf(ai::Model& destructible, const DamageInfo& paf) {
+    if (!host()) return;
+
+    auto* entity = dynamic_cast<Entity*>(&destructible);
+    if (!entity || !entity->object) return;
+
+    Writer packet;
+    packet.u8v(kPacketWorldPaf);
+    packet.u32v(entity->object->saveKeyGet());
+    packet.u8v(hitterOf(paf));
+    pafWrite(packet, paf);
+    g_session->sendToAll(coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+    Gear::trace(Gear::Channel::Coop, "coop host destructible paf key=%08X hitter=%u damage=%.2f\n",
+                entity->object->saveKeyGet(), unsigned(hitterOf(paf)), double(paf.damage));
+}
+
+void CoopLink::jammerSend(BunnyActor& zombie, JammerEvent event, const Gear::Vec3& at, i32 point) {
+    if (!host()) return;
+
+    std::vector<ZombieRef> zombies;
+    zombiesCollect(zombies);
+    for (const ZombieRef& ref : zombies) {
+        if (ref.actor != &zombie) continue;
+
+        Writer packet;
+        packet.u8v(kPacketJammer);
+        packet.u32v(u32(g_session->timeMilliseconds()));
+        packet.u32v(ref.key);
+        packet.u8v(u8(event));
+        packet.raw(&at, sizeof at);
+        packet.i32v(point);
+        g_session->sendToAll(coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+        Gear::trace(Gear::Channel::Coop, "coop host jammer key=%08X event=%u point=%d\n", ref.key, unsigned(event),
+                    point);
+        return;
+    }
 }
 
 void CoopLink::biteSend(Actor& player, BunnyActor* zombie, f32 damage, bool lethal) {
@@ -1814,6 +2632,21 @@ bool CoopLink::levelChangeGate(u32& state, i32& mapId, i32& mode) {
                 mode);
 
     return false;
+}
+
+void CoopLink::ladderUnfolded(const Ladder& ladder) {
+    if (!active() || !ladder.object) return;
+
+    const u32 key = ladder.object->saveKeyGet();
+    if (host()) {
+        if (std::find(g_laddersUnfolded.begin(), g_laddersUnfolded.end(), key) == g_laddersUnfolded.end())
+            g_laddersUnfolded.push_back(key);
+        ladderSend(key);
+        Gear::trace(Gear::Channel::Coop, "coop host ladder key=%08X unfolded\n", key);
+    } else if (!applying()) {
+        // (a guest's own unfold, other than by its use of the top, which went to the host: its shot at the part, coop.md 12.23)
+        Gear::trace(Gear::Channel::Coop, "coop guest ladder key=%08X unfolded by itself\n", key);
+    }
 }
 
 void CoopLink::doorUpdate(Door& door) {
@@ -2000,7 +2833,14 @@ bool CoopLink::replicaPlace(Entity& entity) {
                 g_remoteTurned[slot] = true;
             } else {
                 const Gear::Vec3 position{shown.position[0], shown.position[1], shown.position[2]};
-                body->object->posSet(&position);
+                const Gear::Vec3 was = body->object->posGet();
+                const f32 gap = std::sqrt((was.x - position.x) * (was.x - position.x) +
+                                          (was.y - position.y) * (was.y - position.y) +
+                                          (was.z - position.z) * (was.z - position.z));
+                if (gap > kBodyCutDistance)
+                    g_AIFunctionTable->OBJ_PosSetCut(body->object, &position);
+                else
+                    body->object->posSet(&position);
             }
         }
 
@@ -2013,6 +2853,7 @@ bool CoopLink::replicaPlace(Entity& entity) {
         body.aiming = (g_remoteExtra[slot].flags & kBodyAiming) != 0;
         body.scanning = (g_remoteExtra[slot].flags & kBodyScanning) != 0;
         body.highBeam = (g_remoteExtra[slot].flags & kBodyHighBeam) != 0;
+        body.deepWater = (g_remoteExtra[slot].flags & kBodyDeepWater) != 0;
         body.weapon = g_remoteExtra[slot].weapon;
         body.thirdAction = g_remoteExtra[slot].thirdAction;
         body.facing = g_remoteExtra[slot].facing;
@@ -2040,6 +2881,29 @@ bool CoopLink::replicaPlace(Entity& entity) {
     if (BaseEnemy_Puppet* body = bunny->body()) {
         poseApply(body->object, pose);
         if (action != kNoAction && body->actions().action() != action) body->actions().play(action, false, false, 0);
+        // the host's category as it is (the game's vt+0x120 of a zombie picks a random child: Puppet's own sets it exactly), which the
+        // finishing blow's offer reads (coop.md 12.23)
+        if (!found->second.samples.empty() && body->categoryCurrent() != found->second.samples.back().category)
+            body->Puppet::categorySet(found->second.samples.back().category);
+        // the host's fire on it (BehaviourBurn, BehaviourBurnDeath: the behaviours run on the host only), started and stopped as the host's
+        if (!found->second.samples.empty()) {
+            const bool burning = (found->second.samples.back().flags & kZombieBurning) != 0;
+            if (burning != body->effects().burning()) {
+                if (burning)
+                    body->effects().burnStart();
+                else
+                    body->effects().burnStop();
+                Gear::trace(Gear::Channel::Coop, "coop guest zombie fire key=%08X burning=%d\n", found->second.key,
+                            int(burning));
+            }
+        }
+        // the host's ragdoll: its bodies where the host's are while it runs (the commands that make them limp came as events)
+        if (!found->second.samples.empty())
+            ragdollShow(found->second.key, *body, (found->second.samples.back().flags & kZombieRagdoll) != 0);
+        // its animation's signals, as the entity's after-physics reads them (Entity::afterPhysics, the puppet's vt+0x80): the sounds, the
+        // steps and the effects of the action it plays (the radar jammer's death, coop.md 12.23), not the ragdoll's commands
+        body->coopReplicaSet(true);
+        body->afterPhysics(g_AIFunctionTable->TIME_GetDT());
     }
 
     return true;

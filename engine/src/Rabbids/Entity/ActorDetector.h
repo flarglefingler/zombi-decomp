@@ -210,6 +210,12 @@ protected:
     bool waitFlag_ = false;         // +0x465
     i32 omniscient_ = 0;            // (vt+0x150's last mode, tools)
 
+    // Ours (co-op): the player a zombie chases on the host, kept until another is nearer by a margin
+    mutable Entity* coopTarget_ = nullptr;
+
+    // Ours (co-op, coop.md 12.23): bestTarget's players on the host, the nearest detected one (with the margin)
+    Entity* coopNearestPlayer() const;
+
     friend class InterestManager;
 
 private:

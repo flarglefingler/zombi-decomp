@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "Rabbids/Library/Library.h"
+#include "Rabbids/Coop/CoopLink.h"
 #include "Rabbids/Gameplay/Hazards/Destructible.h"
 #include "Rabbids/Save/SaveManager/SaveManager.h"
 #include "Rabbids/Flow/Universe.h"
@@ -37,6 +38,8 @@ constexpr i32 kInteractionZoneId = 0xF;
 // Ladder (0x10175410, 0x10174E60, 0x101751A0)
 constexpr size_t kSecondPart = 1;  // m_LadderParts[1]: the part that unfolds on shoot and plays the sound
 constexpr i32 kLadderPartCount = 2;
+constexpr u8 kCoopTagUnfold =
+    1;  // ours (co-op): the pull-down ladder's top, which a guest's use forwards (CoopLink::useReceive)
 constexpr f32 kUnfoldSpeed = 9.0f;                   // m/s a sliding part moves toward the ladder
 constexpr i64 kUnfoldSoundFlags = i64(0xFFFFFFFFu);  // [I] untraced: the flags word of the unfold sound
 
@@ -140,6 +143,8 @@ void Ladder::reset() {
     up_->reachPositionSet(unfolded);
     up_->activationSet([this] { unfold(); });  // 0x10175160
     up_->enable(true);
+    if (m_LadderType == 3)
+        up_->coopTagSet(kCoopTagUnfold);  // ours: a guest's pull of the top goes to the host (CoopLink)
 
     // Then the bottom's: its point the bottom frame's T, its direction the bottom's Y (the ladder's
     // −Y), enabled by type, its activation nothing (0x10254C80)
@@ -240,6 +245,7 @@ void Ladder::unfold() {
     sounds_.play(list, 0, owner, 0, false, kUnfoldSoundFlags, -1, -1, 0);
     if (Universe* universe = Universe::instance(); universe && object)
         universe->saves().ladderWrite(object->saveKeyGet(), true);
+    CoopLink::ladderUnfolded(*this);  // ours (co-op)
 }
 
 CrouchArea::CrouchArea(const reflx::View& values) : InteractiveTemplate(values, kClassName), m_Text(values, "m_Text") {

@@ -46,6 +46,8 @@ constexpr i32 kActionTakeOut =
 constexpr i32 kActionShoot = 40;  // RightShoot
 constexpr i32 kActionReload = 34;  // Reload
 constexpr i32 kActionReloadFromAim = 64;  // Reload from the aim's end
+constexpr i32 kActionReloadEnd = 36;  // a one-by-one reload's end (ReloadCancel), 84 the expert's
+constexpr i32 kActionReloadEndExpert = 84;
 constexpr i32 kActionWeaponWait = 39;  // Weapon_Wait: its owner's idle (holds the weapon at the chest)
 constexpr i32 kActionIronSightWait = 42;  // IronSight_Wait: the aim
 constexpr i32 kActionReloadShotgun = 72;  // the double-barrelled shotgun's reloads
@@ -53,6 +55,8 @@ constexpr i32 kActionReloadShotgunFromAim = 76;
 constexpr i32 kWeaponTypeDoubleBarrel = 0xF;
 constexpr i32 kWeaponPuppetReload = 3;  // Weapon_Puppet's actions: 1 Shoot, 3 Reload
 constexpr i32 kWeaponPuppetShoot = 1;
+constexpr i32 kThirdPersonPuppetKind = 2;  // the puppet kinds (PlayableActorPuppets.cpp): 1 first person, 2 third
+constexpr i32 kWeaponPuppetReloadEnd = 4;  // Weapon_Puppet's 4 ReloadEnd (the pump shotgun's, WeaponEntityReload.cpp)
 constexpr u32 kLeftFootBone = 0x58988870;
 constexpr u32 kRightFootBone = 0x9B14362C;
 constexpr u32 kPadBone = 0x9820BF06;  // the third-person puppet's bone the scanner's model hangs on (RightProp1)
@@ -73,6 +77,17 @@ constexpr u32 kRightArmBone =
 constexpr u32 kLeftArmBone = 0xEB830ADA;
 constexpr u32 kRightForeArmBone = 0x7257A1AA;
 constexpr u32 kLeftForeArmBone = 0x89B93A80;
+// Deep water's (BehaviourDeepWater, PlayerTraversal.cpp): the bag's actions of the first person's kit, its bone and the ground speed
+// over which it is held walking
+constexpr i32 kActionLiftTakeOut = 120;  // Backpack_Lift_TakeOut
+constexpr i32 kActionLiftWait = 121;  // Backpack_Lift_Wait
+constexpr i32 kActionLiftMove = 122;  // Backpack_Lift_Move
+constexpr i32 kActionLiftTakeIn = 123;  // Backpack_Lift_TakeIn
+constexpr u32 kBagBone = 0x9820BF06;  // RightProp1
+constexpr f32 kBagWalkingSpeed = 0.05f;
+constexpr i64 kActionKitComponent = 0xF;  // the action kit's component type (HumanPuppetFPS::kitMerge)
+constexpr i64 kKitMergeEverySlot = 0;
+enum : i32 { kBagNone = 0, kBagTakeOut = 1, kBagHeld = 2, kBagTakeIn = 3 };
 }  // namespace
 
 void PlayableActor::remoteBodySetup(i32 family, i32 outfit, const Shape_Manager::SpawnData& look) {
@@ -269,8 +284,50 @@ i32 PlayableActor::weaponTypeShown() const {
     // What its owner holds, for the others: the weapon in use, not the front kick's boots (no weapon in the hand)
     if (!weaponInUse_ || weaponInUse_ == frontKick_ || kickOut_ || scannerRaised_)
         return 0;  // (the scanner puts it away)
+    // ... nor in deep water: the bag is held over the head instead (BehaviourDeepWater lowers it, coop.md 12.23)
+    if (deepWaterShown()) return 0;
+    // ... and so does an action of the third person (the first person's arms and weapon are not shown then: coop.md 12.23)
+    if (const HumanPuppet* body = puppet(); body && body->kind() == kThirdPersonPuppetKind) return 0;
 
     return weaponInUse_->weaponType();
+}
+
+bool PlayableActor::deepWaterShown() const {
+    // BehaviourDeepWater sets the flag on the puppet of kind 0 it entered with (0x102722B0): either of the survivor's puppets
+    HumanPuppet* body = const_cast<HumanPuppet*>(puppet());
+    if (!body) return false;
+    if (body->deepWaterFlag()) return true;
+    Puppet* other = body->puppetOfKind(kThirdPersonPuppetKind);
+    if (other && other->deepWaterFlag()) return true;
+    other = body->puppetOfKind(0);
+    return other && other->deepWaterFlag();
+}
+
+void PlayableActor::remoteBagShow(bool on) {
+    // The body's own copy of the backpack (HumanPuppet::backpackObject, m_BackpackTemplate's) shown and linked to RightProp1, as
+    // BehaviourDeepWater does on its owner's puppet (0x10105900), hidden and unlinked as its exit does (0x100FA660)
+    auto* body = puppet();
+    OBJ* bag = body ? body->backpackObject() : nullptr;
+    if (!bag) return;
+    if (on) {
+        // [I] The bag's clips are the first person's kit's only (HumanFPSActionKit, which the first person's fixed part holds: the third
+        // person's kit has nothing at 120 to 123), merged into the body's kit as a weapon's first-person-numbered clips are (kitMerge),
+        // once: outside the weapons' 20 to 100, so no weapon's merge undoes it
+        if (!remoteBagKit_) {
+            remoteBagKit_ = true;
+            if (OBJ* fixedPart = puppetFixedPart(1))
+                if (MDF* source = g_AIFunctionTable->OBJ_MDFGet(fixedPart, kActionKitComponent, 0))
+                    if (MDF* kit = body->actions().kit())
+                        g_AIFunctionTable->ACT_KitMerge(kit, source, kKitMergeEverySlot, kActionLiftTakeOut,
+                                                        kActionLiftTakeIn);
+        }
+        g_AIFunctionTable->OBJ_ControlRenderSet(bag, 1);
+        if (remoteBagLink_ == -1) remoteBagLink_ = body->boneLink(bag, kBagBone, nullptr);
+    } else {
+        g_AIFunctionTable->OBJ_ControlRenderSet(bag, 0);
+        if (remoteBagLink_ != -1) body->boneUnlink(remoteBagLink_);
+        remoteBagLink_ = -1;
+    }
 }
 
 void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
@@ -294,6 +351,10 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
             falling->remoteOwnClipSet(false);
         }
         remoteWeaponSet(0);  // (it falls without it: the dead survivor's death action has no weapon's)
+        if (remoteBagState_ != kBagNone) {
+            remoteBagShow(false);
+            remoteBagState_ = kBagNone;
+        }
         if (remoteScanner_) {
             remoteScannerSet(false);
             remoteScanner_ = false;
@@ -345,6 +406,15 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
         body->object->sightBankingSet(&bodyFacing, &up);
     } else {
         remoteScanYawKnown_ = false;
+        // Ours (co-op, coop.md 12.23): in an action of the third person (a bar removed, a loot, a vault...) the owner's body is placed and
+        // turned by the interaction (its waypoint and its sight), not by its look: the body takes its owner's facing as it is, not after
+        // the steering's 0.8 rad
+        if (shown.thirdAction >= 0) {
+            bodyFacing = Gear::Vec3{std::cos(shown.facing), std::sin(shown.facing), 0.0f};
+            direction = bodyFacing;
+            const Gear::Vec3 up{0.0f, 0.0f, 1.0f};
+            body->object->sightBankingSet(&bodyFacing, &up);
+        }
     }
     body->targetMutable().dir = bodyFacing;
     body->targetMutable().look =
@@ -389,11 +459,19 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
     if (shown.thirdAction >= 0 && !shown.scanning && third && body->hasAction(shown.thirdAction, false)) {
         third->remoteMaskSet(false);
         third->strideArmsSet(false);
+        if (remoteWeaponAsked_ != 0)
+            remoteWeaponSet(0);  // (put away: its owner shows none in the third person, weaponTypeShown)
         if (shown.thirdAction != remoteThirdAction_) {
             remoteThirdAction_ = shown.thirdAction;
             remoteBusyAction_ = -1;
             body->playAction(shown.thirdAction, false, true, 0);
             Gear::trace(Gear::Channel::Coop, "coop body third-person action=%d\n", shown.thirdAction);
+        }
+        // (for the check: the body's facing against its owner's, and the weapon shown, every tenth frame)
+        if (remoteThirdTraceClock_++ % 10 == 0) {
+            const Gear::Vec3 facing = body->object->sightGet();
+            Gear::trace(Gear::Channel::Coop, "coop body third-person facing=%.3f owner=%.3f weapon=%d\n",
+                        double(std::atan2(facing.y, facing.x)), double(shown.facing), remoteWeaponType_);
         }
 
         return;
@@ -494,6 +572,74 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
         return;
     }
 
+
+    // Deep water: the bag over its head as its owner's BehaviourDeepWater plays it (0x10105900): the weapon away, the lift's take-out
+    // (120) with the body's backpack shown on RightProp1, then held, still (121) or, faster than 0.05 m/s, walking (122), and the
+    // take-in (123) when its owner is out of it, the bag hidden after. The clips are the first person's: their arms over the body's
+    // own legs and spine, as a weapon's are
+    if (third && (shown.deepWater || remoteBagState_ != kBagNone)) {
+        if (remoteWeaponAsked_ != 0) remoteWeaponSet(0);
+        remoteBusyAction_ = -1;
+        remoteAimEdge_ = false;
+        third->remoteMaskSet(true);
+        third->strideArmsSet(false);
+        auto over = [&](i32 action) { return !body->actions().pending(action) && body->actions().notPlaying(action); };
+        auto play = [&](i32 action) {
+            if (body->hasAction(action, false)) body->playAction(action, true, false, 0);
+        };
+        const i32 before = remoteBagState_;
+        switch (remoteBagState_) {
+            case kBagNone:
+                remoteBagShow(true);
+                play(kActionLiftTakeOut);
+                remoteBagState_ = kBagTakeOut;
+                break;
+            case kBagTakeOut:
+                if (!shown.deepWater) {
+                    play(kActionLiftTakeIn);
+                    remoteBagState_ = kBagTakeIn;
+                } else if (body->actions().action() != kActionLiftTakeOut || over(kActionLiftTakeOut))
+                    remoteBagState_ = kBagHeld;
+                break;
+            case kBagHeld: {
+                if (!shown.deepWater) {
+                    play(kActionLiftTakeIn);
+                    remoteBagState_ = kBagTakeIn;
+                    break;
+                }
+                const f32 speed = std::sqrt(shown.velocity.x * shown.velocity.x + shown.velocity.y * shown.velocity.y);
+                const i32 wanted = speed > kBagWalkingSpeed ? kActionLiftMove : kActionLiftWait;
+                if (body->actions().action() != wanted || over(wanted)) play(wanted);
+                break;
+            }
+            case kBagTakeIn:
+                if (shown.deepWater) {  // (back in before the bag was put away)
+                    play(kActionLiftTakeOut);
+                    remoteBagState_ = kBagTakeOut;
+                } else if (body->actions().action() != kActionLiftTakeIn || over(kActionLiftTakeIn)) {
+                    remoteBagShow(false);
+                    remoteBagState_ = kBagNone;
+                }
+                break;
+            default:
+                break;
+        }
+        // (for the check: the bag's height over the head bone, every tenth frame and at each change)
+        if (remoteBagState_ != before || remoteThirdTraceClock_++ % 10 == 0) {
+            f32 above = -9.0f;
+            if (OBJ* bag = body->backpackObject(); bag && body->skeleton() && remoteBagLink_ != -1) {
+                Gear::Vec3 head{};
+                g_AIFunctionTable->SKL_GlobalTranslationGet(body->skeleton(), kHeadBone, &head);
+                above = bag->posGet().z - head.z;
+            }
+            Gear::trace(Gear::Channel::Coop,
+                        "coop body deep water state=%d action=%d has=%d bag=%d above=%.3f weapon=%d\n", remoteBagState_,
+                        body->actions().action(), int(body->hasAction(kActionLiftWait, false)),
+                        int(remoteBagLink_ != -1), double(above), remoteWeaponType_);
+        }
+        if (remoteBagState_ != kBagNone) return;
+        third->remoteMaskSet(false);
+    }
 
     // The weapon in its hand, as its owner holds it: it comes out with the kit's take-out (30) when it was empty-handed or another
     remoteAimingNow_ = shown.aiming;
@@ -618,6 +764,25 @@ void PlayableActor::remoteBodyEvent(RemoteBodyEvent event, i32 argument) {
     }
 
     if (!weapon) return;
+
+    // A one-by-one reload's next round or its end (the pump shotgun's shells, docs/after-finishing/coop.md 12.23): the arms' action its
+    // owner played (35 / 83 a round, 36 / 84 the end: PlayableActor::reloadRoundEnded, 0x100E5F50), and the weapon puppet's reload
+    // again for a round, its end for the end
+    if (event == RemoteBodyEvent::ReloadRound) {
+        if (body->hasAction(argument, false)) {
+            body->playAction(argument, true, false, 0);
+            remoteBusyAction_ = argument;
+            remoteBusyTime_ = 0.0f;
+        }
+        const bool end = argument == kActionReloadEnd || argument == kActionReloadEndExpert;
+        if (Puppet* weaponPuppet = weapon->puppet()) {
+            const i32 own = end ? kWeaponPuppetReloadEnd : kWeaponPuppetReload;
+            if (weaponPuppet->hasAction(own, false)) weaponPuppet->playAction(own, true, false, 0);
+        }
+        Gear::trace(Gear::Channel::Coop, "coop body reload round action=%d end=%d\n", argument, end ? 1 : 0);
+
+        return;
+    }
 
     const bool aiming = event == RemoteBodyEvent::Reload ? argument != 0 : remoteAimingNow_;
     i32 action = -1;

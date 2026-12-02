@@ -28,10 +28,11 @@ DOOR_LINE = re.compile(r"^\s*(\d+)\s+\S+ door (?:listed|moves|state) GPE_Door_Wo
 def door_world(temp):
     """The host opens a card door (it has the card, `check_door_attachments.py`'s door); the guest stands still: the door's
     places on the host reach the guest's object, which shows the host's open door although its own door never opened."""
-    place = ["--wog", "M01M02_SafeHouseRoomSASS", "--start", "-36.5,-15.535,60.941,0"]
-    host_text, guest_text = session(temp, "host", "guest", [*place, "--give-item", "523,1", "--every", "20", "--doors",
-                                                             "--input", "30 .;2 E;300 ."],
-                                    [*place, "--every", "20", "--doors", "--input", "332 ."], 332)
+    # (the guest 1.5 m behind the host: a body stands where its owner is, coop.md 12.23, and two that start in one place push each other)
+    wog = ["--wog", "M01M02_SafeHouseRoomSASS"]
+    host_text, guest_text = session(temp, "host", "guest", [*wog, "--start", "-36.5,-15.535,60.941,0", "--give-item", "523,1", "--every",
+                                                             "20", "--doors", "--input", "30 .;2 E;300 ."],
+                                    [*wog, "--start", "-38,-15.535,60.941,0", "--every", "20", "--doors", "--input", "332 ."], 332)
     host = [(int(m[1]), float(m[2]), float(m[3])) for m in DOOR_LINE.finditer(host_text)]
     guest = [(int(m[1]), float(m[2]), float(m[3])) for m in DOOR_LINE.finditer(guest_text)]
     assert host and guest, "the door was not listed"
@@ -118,6 +119,266 @@ def zombie_target(temp):
     first, last = math.dist(at[0], guest), math.dist(at[-1], guest)
     assert last < first - 4.0 and last < 4.0, f"the zombie did not go for the guest's body: {first:.1f} m then {last:.1f} m"
     print("ok    a zombie near the guest's body and far from the host's player goes for the guest")
+
+
+def zombie_switch(temp):
+    """A zombie switches between the players by their distance now (docs/after-finishing/coop.md 12.23): two zombies first go for
+    the guest; the host walks up to one of them and it leaves the guest for the host (the guest still detected and more than the
+    2 m margin farther), then the host backs away. Every switch between two detected players takes one nearer by the margin."""
+    wog = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1"]
+    host_text, _ = session(temp, "host", "guest",
+                           [*wog, "--start", "-2,-8,55.5,40", "--zombies", "--zombie", "Roaming_00", "--omniscient", "Roaming_00",
+                            "--every", "40", "--input", "60 .;200 W;20 .;400 S+LShift;300 ."],
+                           [*wog, "--start", "7,-7,55.5,-90", "--input", "2400 ."], 980)
+    rows = [(m[1], int(m[2]), float(m[3]), float(m[4])) for m in re.finditer(
+        r"coop zombie (\S+) at \S+ targets player (\d) at (\S+) m, the one before at (\S+) m", host_text)]
+    assert rows, "no zombie chose a player"
+    first = {}
+    for zombie, player, _, _ in rows:
+        first.setdefault(zombie, player)
+    assert 1 in first.values(), f"no zombie went for the guest first: {rows}"
+    live = [r for r in rows if r[3] >= 0]
+    assert any(r[1] == 0 for r in live), f"no zombie left the guest for the nearer host: {rows}"
+    bad = [r for r in live if not r[2] + 2.0 <= r[3] + 1e-3]
+    assert not bad, f"a zombie switched to a player that was not nearer by the margin: {bad}"
+    back = any(r[1] == 1 for r in rows[2:])
+    print(f"ok    a zombie leaves the guest for the host who comes nearer, by the margin ({'and back to the guest' if back else 'no switch back this run'})")
+
+
+def finish_guest(temp):
+    """A guest's finishing blow (docs/after-finishing/coop.md 12.23): the host knocks a zombie down (the combo's three pafs, as
+    zombie_finish); the guest's copy is lying too (the host's puppet category comes with its state, and the offer reads it), the
+    guest walks up with a bat and holds the left mouse: its finishing blow (0x53) starts, the begin and the end go to the host, whose
+    zombie freezes (and plays its own blow when its category has one) and dies."""
+    wog = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1"]
+    # (where the zombie lands, and so whether the guest is offered the blow, varies with the session's timing; the guest is offered
+    # it in about two runs of three: up to four sessions until it is, the rest checked strictly)
+    for attempt in range(4):
+        folder = Path(temp) / f"attempt{attempt}"  # (a fresh save and config each time)
+        folder.mkdir()
+        host_text, guest_text = session(
+            folder, "host", "guest",
+            [*wog, "--start", "3.99,3.3,55.5,270", "--local-second", "4", "--zombie", "Roaming_00", "--zpaf", "0x100032,95,6,6,3,2.5,3",
+             "--melee", "--every", "60", "--input", "1400 ."],
+            # (the combo as zombie_finish's, three pafs by frame 480 that lay the zombie down at 4.0,-1.7 from frame 493 to 603;
+            # zombie_finish_lying's four only staggered it here, the blow offered when its fall happened to go one way. The guest waits
+            # off the zombie's way, never 2 m nearer it than the host (a zombie takes the nearest detected player since T534, and
+            # turned to it, or met by a walking guest, the pafs knock it another way), and walks up once it is down, to where
+            # zombie_finish's player is offered the blow, on the side the zombie faced)
+            [*wog, "--start", "2.5,1.0,55.5,319", "--give", "WPN_BaseballBat_Entity", "--melee", "--interact", "--every", "60", "--input",
+             "495 .;50 W;5 .;" + "30 LMB;10 .;" * 12 + "370 ."], 1400)
+        if re.search(r"interact prompt .* beh \[[^]]*53", guest_text):
+            break
+    assert re.search(r"interact prompt .* beh \[[^]]*53", guest_text), "the guest was never offered (or never started) the finishing blow"
+    sent = re.findall(r"coop guest finish sent key=(\w+) (begin|end)", guest_text)
+    assert [w for _, w in sent] == ["begin", "end"], f"the guest did not send the blow's begin and end: {sent}"
+    got = re.findall(r"coop host finish from=1 key=(\w+) (begin|end) alive=(\d) taken=(\d)", host_text)
+    assert [(k, w) for k, w, _, _ in got] == sent and all(a == "1" and t == "1" for _, _, a, t in got), f"the host did not take them: {got}"
+    # (its own blow, 0x3E, only when its category has the action: not while the knock-down's fall still plays, as in a single game)
+    after = host_text[host_text.index("coop host finish from=1"):]
+    rows = re.findall(r"zombie LD_Spawner_Scripted_Roaming_00\.obj act \S+ node \S+ cat \d+ beh \[([^]]*)\] brain \S+ hp (\S+)", after)
+    assert any("59" in b for b, _ in rows), "the host's zombie was not frozen for the blow"
+    assert rows and float(rows[-1][1]) == 0.0, f"the host's zombie is not dead after the blow: {rows[-1] if rows else None}"
+    print("ok    a guest's finishing blow on a downed zombie: offered on the guest, begun and ended on the host, which kills it")
+
+
+def shotgun_reload(temp):
+    """The pump shotgun's reload shown shell by shell (docs/after-finishing/coop.md 12.23): the guest fires it twice and reloads; its
+    owner's reload goes a round at a time (PlayableActor::reloadRoundEnded, 0x100E5F50: 35 a shell, 36 the end); the host's body of it
+    plays each shell it put in and the end, not the reload's start alone."""
+    place = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1"]
+    host_text, guest_text = session(temp, "host", "guest", [*place, "--start", "7,-7,55.5,-90", "--input", "900 ."],
+                                    [*place, "--start", "4,-5.4,55.5,90", "--give", "WPN_ShotGun01_Entity,4,9", "--input",
+                                     "150 .;10 RMB;5 RMB+LMB;60 RMB;5 RMB+LMB;60 RMB;30 .;3 R;500 ."], 900)
+    rounds = re.findall(r"coop body reload round action=(\d+) end=(\d)", host_text)
+    shells = [a for a, e in rounds if e == "0"]
+    assert len(shells) >= 2, f"the body did not put the shells in one by one: {rounds}"
+    assert rounds and rounds[-1][1] == "1", f"the body did not end the reload: {rounds}"
+    print(f"ok    the pump shotgun's reload is shown shell by shell ({len(shells)} shells) and ended on the other machine")
+
+
+def bar_shown(temp):
+    """An action of the third person shown in place (docs/after-finishing/coop.md 12.23): the guest, a pistol in hand, removes the
+    subway door's bar (player_door_bar: teleported to the bar's waypoint, facing the door, 0x1000038 in the third person, the mashing);
+    the host's body of it plays the action turned as its owner is (not by the look's steering) and with no weapon in its hands; the bar is
+    off on the host too and the host opens the door from the bar's side."""
+    wog = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1"]
+    mash = "1 E;3 .;" * 14
+    host_text, guest_text = session(
+        temp, "host", "guest",
+        [*wog, "--start", "-0.3,13.3,55.46,-90", "--doors", "--interact", "--every", "60", "--input", "700 .;2 E;200 .;2 E;200 ."],
+        [*wog, "--start", "0.9,13.4,55.46,-90", "--give", "WPN_HandGunBrowningMP_Entity", "--doors", "--interact", "--drc", "--every",
+         "60", "--input", "60 .;2 E;150 .;" + mash + "800 ."], 1100)
+    rows = [(float(a), float(b), int(w)) for a, b, w in re.findall(r"coop body third-person facing=(\S+) owner=(\S+) weapon=(-?\d+)", host_text)]
+    assert len(rows) > 10, f"the bar's action was not shown on the body ({len(rows)} rows)"
+    import math
+    off = [abs(math.remainder(a - b, 2 * math.pi)) for a, b, _ in rows[2:]]
+    assert max(off) < 0.05, f"the body is not turned as its owner during the action: {max(off):.2f} rad"
+    assert all(w == 0 for _, _, w in rows[2:]), f"the weapon stayed in the hands during the action: {sorted({w for *_, w in rows})}"
+    bar = re.findall(r"door lock GPE_Door_MetalClassicBlue\.obj 2 type 6 active \d on (\d)", host_text)
+    assert bar and bar[-1] == "0", "the bar is still on the host's door"
+    opened = re.findall(r"door moves GPE_Door_MetalClassicBlue\.obj state (\d+)", host_text)
+    assert "10" in opened, "the host could not open the door the guest unbarred"
+    print("ok    the bar's removal is shown in place (turned as its owner, no weapon) and the door it unbarred opens for the other player")
+
+
+def deep_water_shown(temp):
+    """Deep water shown on the other machine (docs/after-finishing/coop.md 12.23): the guest, a pistol in hand, walks into the front swamp's
+    deep water (behaviour 0x58) and out again; the host's body of it puts the pistol away, plays the bag's take-out, holds the bag over its
+    head still and walking (121 and 122) with the body's backpack on RightProp1, puts it back (123) and takes the pistol out again."""
+    wog = ["--wog", "M04M05_FrontSwamptoFrontGates"]
+    host_text, guest_text = session(
+        temp, "host", "guest", [*wog, "--start", "-126,-31,-5,0", "--input", "900 ."],
+        [*wog, "--start", "-126,-28,-5,0", "--give", "WPN_HandGunBrowningMP_Entity", "--input", "240 .;300 W;200 .;300 S;200 ."], 900)
+    rows = [(int(a), int(b), float(c), int(w)) for a, b, c, w in
+            re.findall(r"coop body deep water state=(\d) action=(\d+) has=1 bag=\d above=(\S+) weapon=(\d+)", host_text)]
+    assert rows, "the guest's deep water was not shown on its body"
+    actions = {a for _, a, _, _ in rows}
+    assert {120, 121, 122, 123} <= actions, f"the bag's actions were not all played: {sorted(actions)}"
+    held = [c for s, a, c, _ in rows if s == 2 and a in (121, 122)]
+    assert held and min(held) > 0.15, f"the bag is not held over the head: {held[:4]}"
+    assert all(w == 0 for *_, w in rows), "the weapon stayed in the hand in deep water"
+    assert rows[-1][0] == 0, "the bag was not put away after the water"
+    after = host_text[host_text.rindex("coop body deep water"):]
+    assert re.search(r"coop body weapon type=1 ", after), "the weapon was not taken out again after the water"
+    print("ok    deep water is shown on the other player's body: the weapon away, the bag over its head, put back and the weapon out again")
+
+
+def jammer_shown(temp):
+    """The radar jammer (the nurse) on the guest's screen (docs/after-finishing/coop.md 12.23): 400 damage on the host makes her teleport;
+    the guest's replica of her vanishes (unrendered) with the ghost running off, hears her whispers and reappears (rendered, the ghost
+    gone). Then 2,000 damage kills her: the guest's replica reads her animation's signals, so her death's voice and the final
+    disappearance (with its exploding effect) play there too, and the zombies' sounds reach the guest at least half as often as the host."""
+    wog = ["--wog", "M15_PalacetoPalaceSAS1"]
+    nurse = ["--zombie", "SPW_Zombie_Nurse.obj", "--omniscient", "SPW_Zombie_Nurse.obj"]
+    (temp / "teleport").mkdir()
+    host_text, guest_text = session(
+        temp / "teleport", "host", "guest",
+        [*wog, "--start", "-302.6,103.5,9.5,90", *nurse, "--zpaf", "0x100,400,1,0,1.0,10,1", "--every", "60", "--input", "1100 ."],
+        [*wog, "--start", "-301.6,103.5,9.5,90", "--every", "60", "--input", "1100 ."], 1100)
+    sent = re.findall(r"coop host jammer key=\w+ event=(\d)", host_text)
+    shown = [(int(e), int(r), int(g)) for e, r, g in re.findall(r"coop guest jammer key=\w+ event=(\d) point=-?\d+ rendered=(\d) ghost=(\d)", guest_text)]
+    assert "1" in sent and "3" in sent, f"the host's nurse did not teleport: {sent}"
+    assert (1, 0, 1) in shown, f"the guest's nurse did not vanish with her ghost: {shown[:3]}"
+    assert any(e == 2 for e, _, _ in shown), "the guest heard none of her whispers"
+    assert shown[-1] == (3, 1, 0), f"the guest's nurse did not reappear: {shown[-1:]}"
+    (temp / "death").mkdir()
+    host_text, guest_text = session(
+        temp / "death", "host", "guest",
+        [*wog, "--start", "-302.6,103.5,9.5,90", *nurse, "--zpaf", "0x100,2000,1,0,1.0,10,1", "--every", "60", "--sound", "--input", "1100 ."],
+        [*wog, "--start", "-301.6,103.5,9.5,90", "--every", "60", "--sound", "--input", "1100 ."], 1100)
+    for name in ("ZMB_ACT_PRN_BoohDeath_Nurse_N1", "Zmb_Nrs_N1_Sfx_Teleport_FinalDisappear"):
+        assert name in host_text and name in guest_text, f"{name} did not play on both machines"
+    count = lambda text: len(re.findall(r"\b(?:Zmb|ZMB)_\w+\.set", text))
+    assert count(guest_text) * 2 >= count(host_text), f"the guest hears few of the zombies' sounds: {count(guest_text)} of {count(host_text)}"
+    print("ok    the radar jammer vanishes, whispers and reappears on the guest, and her death and the zombies' sounds play there")
+
+
+def explosion_shared(temp):
+    """Explosives on both machines (docs/after-finishing/coop.md 12.23): the guest shoots the subway's gas tank; its hit goes to the host,
+    which takes it on its own tank and tells the guests; the tank leaks and blows up on both; the host's explosion is replayed on the
+    guest (whose own is not started) and hurts the guest's body where it stands (the remote body placed at its owner's height, not
+    left on the rails under the platform), and the guest takes that damage once, from the host."""
+    wog = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1"]
+    host_text, guest_text = session(
+        temp, "host", "guest",
+        # (the room's roaming zombie is moved off, 20 m away: chasing the guest, the nearest player since T534, it spoilt the shots)
+        [*wog, "--start", "7,-7,55.5,-90", "--zplace", "Roaming_00,-12.2,-14.278,60.92,0", "--every", "10", "--destructibles",
+         "--explosions", "--input", "700 ."],
+        [*wog, "--start", "8.44,-1,55.5,90", "--give", "WPN_HandGunBrowningMP_Entity,3,0", "--drc-level", "2", "--every", "10",
+         "--destructibles", "--explosions", "--input", "120 .;1 . 0,75;60 RMB;2 RMB+LMB;500 ."], 700)
+    sent = re.findall(r"coop guest destructible hit sent key=(\w+)", guest_text)
+    assert sent, "the guest's shot never hit the tank"
+    key = sent[0]
+    assert re.search(rf"coop host destructible hit from=1 key={key} damage=\S+ delivered=1", host_text), "the host did not take the guest's hit"
+    assert re.search(rf"coop guest destructible paf key={key} hitter=1", guest_text), "the host did not tell the guest of the hit"
+    for name, text in (("host", host_text), ("guest", guest_text)):
+        assert re.search(rf"destructible \S+ \({key}\) .* destroyed 1", text), f"the tank was not destroyed on the {name}"
+    explosions = re.findall(r"coop host explosion model=(\w+)", host_text)
+    replayed = re.findall(r"coop guest explosion model=(\w+) weapon=\S+ at=\S+ started=1", guest_text)
+    assert explosions and replayed == explosions, f"the guest did not replay the host's explosions: {explosions} / {replayed}"
+    taken = re.findall(r"coop guest damage from zombie=00000000 type=(\S+) damage=\S+ delivered=1", guest_text)
+    assert len(taken) == 1, f"the guest did not take the explosion's damage once: {taken}"
+    print("ok    the guest's shot blows up the host's tank, the explosion is the host's on both machines and hurts the guest once")
+
+
+def zombie_fire_shown(temp):
+    """A zombie on fire (docs/after-finishing/coop.md 12.23): a burning paf on the host sets its zombie alight (BehaviourBurn, the
+    host's only); the guest's replica of it burns too, from the zombie states' flag, for as long as the host's does."""
+    wog = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1"]
+    host_text, guest_text = session(
+        temp, "host", "guest",
+        [*wog, "--start", "-12.2,-14.278,60.92,180", "--zombies", "--zombie", "Roaming_00", "--omniscient", "Roaming_00",
+         "--zpaf", "0x300,5,1,0,1.0,10,1", "--every", "40", "--input", "900 ."],
+        [*wog, "--start", "7,-7,55.5,-90", "--every", "40", "--input", "900 ."], 900)
+    burning = set(re.findall(r"coop host zombie t=\d+ key=(\w+) .* burning=1", host_text))
+    assert burning, "no zombie caught fire on the host"
+    shown = re.findall(r"coop guest zombie fire key=(\w+) burning=([01])", guest_text)
+    assert any(k in burning and b == "1" for k, b in shown), f"the guest's zombie did not catch fire: {shown}"
+    print("ok    a zombie set on fire on the host burns on the guest")
+
+
+def throw_shared(temp):
+    """Thrown things (docs/after-finishing/coop.md 12.23): the host throws a grenade and the guest a molotov. Each throw is named to the
+    other machine, which launches the same projectile from its body of the thrower; the guest's copy of the host's grenade follows the
+    host's path (its places from the host within kThrownCorrectDistance); the host's projectile of the guest's molotov is the session's:
+    its fire is the host's, replayed on the guest, as the grenade's explosion is, and the guest starts no explosion of its own."""
+    wog = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1"]
+    throw = lambda item: ["--give-item", f"{item},1", "--input", "60 .;1 WheelDown;90 .;45 RMB;2 RMB+LMB;600 ."]
+    host_text, guest_text = session(
+        temp, "host", "guest", [*wog, "--start", "4,-5.4,55.5,90", "--every", "10", "--explosions", *throw(81)],
+        [*wog, "--start", "7,-7,55.5,90", "--every", "10", "--explosions", *throw(82)], 800)
+    for text, other, weapon, who in ((host_text, guest_text, "81", 0), (guest_text, host_text, "82", 1)):
+        sent = re.search(rf"coop throw sent serial=(\d+) weapon={weapon} at=(\S+) velocity=(\S+)", text)
+        assert sent, f"player {who}'s throw of {weapon} was not named"
+        shown = re.search(rf"coop throw shown of={who} serial={sent[1]} weapon={weapon} at=(\S+) velocity=(\S+) made=1", other)
+        assert shown and shown[1] == sent[2] and shown[2] == sent[3], f"the other machine did not launch player {who}'s {weapon} as thrown"
+    offs = [float(o) for o in re.findall(r"coop guest thrown of=0 serial=\d+ at=\S+ off=(\S+)", guest_text)]
+    assert len(offs) > 10 and sorted(offs)[len(offs) // 2] < 0.3, f"the guest's grenade does not follow the host's: {offs[:6]}"
+    explosions = re.findall(r"coop host explosion model=(\w+) weapon=(\d+)", host_text)
+    assert ("5AD0296D", "81") in explosions and ("5AD0402A", "82") in explosions, f"the host did not start both throws' effects: {explosions}"
+    replayed = re.findall(r"coop guest explosion model=(\w+) weapon=(\d+) at=\S+ started=1", guest_text)
+    assert replayed == explosions, f"the guest did not replay the host's effects: {explosions} / {replayed}"
+    print("ok    a throw is launched on every machine from the thrower's body, the copies follow the host's, and its effect is the host's")
+
+
+def ragdoll_gore_shown(temp):
+    """A zombie's death on the guest's screen (docs/after-finishing/coop.md 12.23): the host kills its zombie with a shot to the head; the
+    guest's copy of it takes the same gore (the cut and the splash, CharacterVFX's calls named by the host), the same ragdoll commands
+    (limp at the host's moment), and its ragdoll's bodies lie where the host's do (the host's stream, within a centimetre, to the same rest
+    pose); the corpse stays (a dead zombie is still named, so the guest's copy is not removed as gone)."""
+    wog = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1"]
+    host_text, guest_text = session(
+        temp, "host", "guest",
+        [*wog, "--start", "3.99,9,55.5,270", "--local-second", "4", "--zombie", "Roaming_00", "--zpaf", "0x100032,400,6,6,9,1,1",
+         "--every", "60", "--melee", "--input", "960 ."],
+        [*wog, "--start", "6,9,55.5,270", "--every", "60", "--input", "960 ."], 960)
+    gore_host = re.findall(r"coop host gore kind=(\d) bone=(\w+)", host_text)
+    assert gore_host, "the host's kill made no gore"
+    keys = set(re.findall(r"coop guest gore key=(\w+)", guest_text))
+    assert len(keys) == 1, f"the gore went to {keys}"
+    key = keys.pop()
+    gore_guest = re.findall(rf"coop guest gore key={key} kind=(\d) bone=(\w+)", guest_text)
+    assert gore_guest == gore_host, f"the guest's gore is not the host's: {gore_host} / {gore_guest}"
+    commands = lambda text, who: [c for c in re.findall(rf"coop {who} ragdoll command (?:key={key} )?command=(\d+) value=\S+", text) if c in ("50", "51")]
+    assert commands(guest_text, "guest") and commands(guest_text, "guest") == commands(host_text, "host")[-len(commands(guest_text, "guest")):], \
+        "the guest's ragdoll took other commands than the host's"
+    host = [(int(t), tuple(map(float, b.split(",")))) for t, b in re.findall(rf"coop host ragdoll key={key} t=(\d+) idle=\d body=(\S+)", host_text)]
+    guest = [(float(t), tuple(map(float, b.split(",")))) for t, b in re.findall(rf"coop guest ragdoll key={key} shown=(\S+) body=(\S+)", guest_text)]
+    assert len(host) > 10 and len(guest) > 10, f"the ragdoll was not streamed: {len(host)} / {len(guest)}"
+    import bisect, math
+    times = [t for t, _ in host]
+    gaps = []
+    for shown, at in guest:
+        i = bisect.bisect_right(times, shown) - 1
+        if i < 0 or i + 1 >= len(host): continue
+        (t0, p0), (t1, p1) = host[i], host[i + 1]
+        f = (shown - t0) / (t1 - t0) if t1 > t0 else 0.0
+        gaps.append(math.dist([a + (b - a) * f for a, b in zip(p0, p1)], at))
+    assert gaps and max(gaps) < 0.01, f"the guest's ragdoll is not the host's: {max(gaps) if gaps else None}"
+    assert math.dist(host[-1][1], guest[-1][1]) < 0.01, "the corpse does not lie where the host's does"
+    assert f"coop guest zombie removed key={key}" not in guest_text, "the guest's copy of the corpse was removed"
+    print("ok    a zombie's death shows on the guest: the host's gore, its ragdoll's commands and bodies, and the corpse kept")
 
 
 def zombie_hurts(temp):
@@ -212,7 +473,11 @@ def pause_and_focus(temp):
         r"^\s*(\d+)\s+\S+ zombie LD_Spawner_Scripted_Roaming_00\.obj st \d+ at ([-\d.]+),([-\d.]+)", host_text, re.M)]
     paused = [r for r in rows if r[0] > 210]
     import math
-    assert len(paused) > 10 and math.dist(paused[0][1:], paused[-1][1:]) > 3.0, "the host's zombie stood still under the host's pause"
+    # it chases the nearest player (T534): the guest, standing 9 m from it, which it reaches under the pause; frozen it stays 4 m off
+    guest_at = (7.0, -7.0)
+    moved = len(paused) > 10 and (math.dist(paused[0][1:], paused[-1][1:]) > 3.0
+                                  or (math.dist(paused[0][1:], guest_at) > 3.0 and math.dist(paused[-1][1:], guest_at) < 2.0))
+    assert moved, "the host's zombie stood still under the host's pause"
     feet = [(float(m[2]), float(m[3])) for m in re.finditer(
         r"^\s*(\d+)\s+[\d.]+\s+\d+\s+\d+\s+[-\d.]+\s+(-?[\d.]+)\s+(-?[\d.]+)\s+[-\d.]+\s", host_text, re.M) if int(m[1]) > 210]
     assert len(feet) > 5 and max(math.dist(f, (-12.2, -14.278)) for f in feet) < 1.0, \
@@ -417,6 +682,8 @@ def aim_arms(temp):
             n = math.hypot(f[0], f[1])
             return [f[0] / n, f[1] / n, 0.0]
         rest = [statistics.median(r["shoulders"][s][k] for r in level) for s in (0, 1) for k in (0, 1, 2)]
+        # how far the shoulder joints are ahead of the feet along the facing at a level aim (the user found them too far back)
+        forward = statistics.median(dot([(a + b) / 2 for a, b in zip(*r["shoulders"])], flat(r)) for r in level)
         worst_shift = worst_reach = worst_pitch = 0.0
         worst_back = 1.0
         flexions = ([], [])
@@ -440,11 +707,14 @@ def aim_arms(temp):
         # coop.md 12.21): the pitch turns the arm at the shoulder and bends no elbow
         flex_spread = max(max(f) - min(f) for f in flexions)
         print(f"  {name}: look {min(looks):.0f}..{max(looks):.0f} deg; weapon off the look's pitch at most {worst_pitch:.1f} deg; "
-              f"shoulders moved at most {100 * worst_shift:.1f} cm; hands ahead of the shoulders at least {100 * worst_back:.1f} cm; "
+              f"shoulders moved at most {100 * worst_shift:.1f} cm, {100 * forward:.1f} cm ahead of the feet at a level aim; hands ahead of the shoulders at least {100 * worst_back:.1f} cm; "
               f"elbow flexion {least_flex:.0f}..{most_flex:.0f} deg (changed by at most {flex_spread:.1f}); reach past the arm "
               f"{100 * worst_reach:.2f} cm")
         # (a shoulder joint rises and moves with the shoulder blade as the arm goes up, by up to about 10 cm)
-        assert worst_shift < 0.12, f"{name}: the shoulders are swung off the body ({100 * worst_shift:.1f} cm) as the aim pitches"
+        # (the aimed lean of coop.md 12.23 adds a little to it: 13 cm still catches the 40 cm swing it guards against)
+        assert worst_shift < 0.13, f"{name}: the shoulders are swung off the body ({100 * worst_shift:.1f} cm) as the aim pitches"
+        # aimed, the shoulders lean forward over the feet (the clip's chest held them 18 to 26 cm behind: coop.md 12.23)
+        assert forward > -0.16, f"{name}: the aimed shoulders are {-100 * forward:.1f} cm behind the feet"
         assert worst_back > -0.05, f"{name}: a hand went behind its shoulder ({100 * worst_back:.1f} cm) as the aim pitches"
         assert flex_spread < 3.0 and least_flex >= 0.0, f"{name}: the pitch bends an elbow ({flex_spread:.1f} degrees)"
         assert most_flex <= 145.0 or name == "ShotGun01", f"{name}: an elbow bends {most_flex:.0f} degrees"
@@ -454,13 +724,34 @@ def aim_arms(temp):
     print("ok    the other player's aimed arms follow the look from all the way down to all the way up, the shoulders on the body")
 
 
+def ladder_shared(temp):
+    """A pull-down ladder is the host's (docs/after-finishing/coop.md 12.23): the guest pulls the Palace's ladder down (its use of the top
+    goes to the host, which unfolds its own and names it), the guest's copy unfolds from the host's word; then the other way round, the
+    host pulls it and the guest's unfolds."""
+    place = ["--wog", "M06_PalacetoPalaceSAS1", "--interact"]
+    at_ladder = ["--start", "-288.54,30.2,3.5,270", "--input", "10 .;1 . 0,300;20 .;2 E;600 ."]
+    away = ["--start", "-284.0,30.2,3.5,270", "--input", "640 ."]
+    host_text, guest_text = session(temp, "host", "guest", [*place, *away], [*place, *at_ladder], 640)
+    used = re.search(r"coop host use from=1 key=(\w+) tag=1 used=1", host_text)
+    assert used, "the guest's pull of the ladder did not reach the host"
+    assert f"coop host ladder key={used[1]} unfolded" in host_text, "the host's ladder did not unfold for the guest's pull"
+    assert f"coop guest ladder key={used[1]} unfolded" in guest_text, "the guest's ladder did not unfold on the host's word"
+    assert "unfolded by itself" not in guest_text, "the guest unfolded its own ladder"
+    host_text, guest_text = session(temp, "host", "guest", [*place, *at_ladder], [*place, *away], 640)
+    unfolded = re.search(r"coop host ladder key=(\w+) unfolded", host_text)
+    assert unfolded and f"coop guest ladder key={unfolded[1]} unfolded" in guest_text, "the host's pull did not unfold the guest's ladder"
+    print("ok    a pull-down ladder is the host's: the guest's pull unfolds it on both machines, and so does the host's")
+
+
 def name_tags(temp):
     """The name tags (docs/after-finishing/coop.md 12.20): the two players start 3 m apart in one room, each machine names the other's body
     (the host's 'Player1', the guest's 'Player2'); the guest walks out of the room and the host's tag of it goes as the walls come between,
     while it is still well within the tag's 40 m reach (the zombies' sight ray: no tag through a wall)."""
     place = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1"]
     host_text, guest_text = session(temp, "host", "guest", [*place, "--start", "7,-7,55.5,-90", "--input", "900 ."],
-                                    [*place, "--start", "4,-5.4,55.5,90", "--input", "200 .;300 W;400 ."], 900)
+                                    # (walked past the door's sight line: the body stands at its true height since T537, its head no
+                                    # longer sunk below the doorway's edge)
+                                    [*place, "--start", "4,-5.4,55.5,90", "--input", "200 .;600 W;100 ."], 900)
     assert "coop name tags: Player2" in host_text, "the host did not name the guest's body"
     assert "coop name tags: Player1" in guest_text, "the guest did not name the host's body"
     sight = [(int(m[1]), float(m[2])) for m in re.finditer(r"coop name tag of slot 1: seen=(\d) distance=(\S+)", host_text)]
@@ -908,6 +1199,26 @@ def main():
         exec_replay(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-target-") as temp:
         zombie_target(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-switch-") as temp:
+        zombie_switch(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-finish-") as temp:
+        finish_guest(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-reload-") as temp:
+        shotgun_reload(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-bar-") as temp:
+        bar_shown(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-water-") as temp:
+        deep_water_shown(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-jammer-") as temp:
+        jammer_shown(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-explosion-") as temp:
+        explosion_shared(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-fire-") as temp:
+        zombie_fire_shown(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-throw-") as temp:
+        throw_shared(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-ragdoll-") as temp:
+        ragdoll_gore_shown(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-hurt-") as temp:
         zombie_hurts(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-area-") as temp:
@@ -924,6 +1235,8 @@ def main():
         weapon_shown(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-aim-") as temp:
         aim_arms(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-ladder-") as temp:
+        ladder_shared(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-tags-") as temp:
         name_tags(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-scanner-") as temp:

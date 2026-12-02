@@ -527,6 +527,10 @@ public:
     // signals: Puppet 0x10271420, PuppetRagdoll.cpp), then 0x10275000 (the signal sounds that
     // ended forgotten), then vt+0x7C (nothing for the puppets here).
     void afterPhysics(f32 dt);
+    // Ours (co-op, docs/after-finishing/coop.md 12.23): a guest's puppet of one of the host's zombies, posed by the host's states: its
+    // animation's signals are read as any puppet's (its sounds, steps and effects), but not its ragdoll commands (list 3000), which are the
+    // host's simulation's, nor its random stop timers (list 1003: its actions end as the host's do)
+    void coopReplicaSet(bool on) { coopReplica_ = on; }
 
 protected:
     // vt+0x10 (0x10276570): the request's state cleared, the category tree built (45 entries: 8, 9,
@@ -641,6 +645,7 @@ protected:
     bool ragdollSome_ = false;  // +0x280: some ragdoll body limp or powered (0x10275F30)
     bool ragdollIdle_ = true;  // +0x281: those bodies asleep or disabled (0x10275F30; the constructor 0x102708B0's 1)
     bool ragdollFull_ = false;  // +0x282: all of them (0x10275F30); list 1007 ignored
+    bool coopReplica_ = false;  // ours (co-op): posed by another machine (coopReplicaSet)
     bool ragdoll283_ = false;  // +0x283
     bool ragdollUsed_ = false;  // +0x284
     bool ragdollLimp_ = false;  // +0x285: list 1007 ignored too

@@ -3,6 +3,7 @@
 // (idle, hit, destruction, removal) are in Destructible.h; the script methods it registers are at the end.
 // Specified in docs/gameplay/throwables.md 10.
 #include "Rabbids/Gameplay/Hazards/Destructible.h"
+#include "Rabbids/Coop/CoopLink.h"
 
 #include <cmath>
 
@@ -291,6 +292,7 @@ void GPE_Destructible_Gen::onPaf(ai::Model* listener, const DamageInfo& paf) {
     // CB_Paf (0x10141DD0): above m_DamageThreshold and of a type it reacts to
     auto& destructible = *static_cast<GPE_Destructible_Gen*>(listener);
     const ai::AIFunctionTable& functions = *g_AIFunctionTable;
+    CoopLink::destructiblePaf(destructible, paf);  // ours (co-op: the host's hits named to the guests, coop.md 12.23)
     if (!(destructible.m_DamageThreshold < paf.damage) || !destructible.accepts(paf)) return;
     destructible.paffed_ = true;
 
@@ -694,12 +696,12 @@ i32 testThreshold(ai::Model* model, const reflx::MethodParams* methodArguments) 
 }
 
 reflx::Method methods[] = {
-    {"TrigExec_ObjectDestroy", 0, 0, &destroy},       // 0x10142930
-    {"TrigTest_Paf", 0, 0, &testPaf},                 // 0x101433E0
-    {"TrigTest_Destroy", 0, 0, &testDestroy},         // 0x101433C0
-    {"TrigTest_NotDestroy", 0, 0, &testNotDestroy},   // 0x101433D0
+    {"TrigExec_ObjectDestroy", 0, 0, &destroy},  // 0x10142930
+    {"TrigTest_Paf", 0, 0, &testPaf},  // 0x101433E0
+    {"TrigTest_Destroy", 0, 0, &testDestroy},  // 0x101433C0
+    {"TrigTest_NotDestroy", 0, 0, &testNotDestroy},  // 0x101433D0
     {"TrigTest_PafThreshold", 0, 0, &testThreshold},  // 0x10143400
-    {"TrigExec_StopText", 0, 0, &stopText},           // 0x101433B0
+    {"TrigExec_StopText", 0, 0, &stopText},  // 0x101433B0
 };
 
 }  // namespace

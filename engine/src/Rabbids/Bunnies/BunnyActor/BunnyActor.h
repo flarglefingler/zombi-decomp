@@ -305,6 +305,14 @@ public:
     bool finishHimOffered() const;
     InteractiveCallback* finishHim() const { return m_finishHimCallback.get(); }
 
+    // Ours (co-op, docs/after-finishing/coop.md 12.23): a guest's finishing blow on the host's zombie, which the host runs as the
+    // game's begin and use (the brain frozen, the soft collision off, the zombie's own blow played) and end (the kill)
+    void coopFinishBegin() {
+        finishHimBegin();
+        finishHimUse();
+    }
+    void coopFinishEnd() { finishHimEnd(); }
+
     // State, for the tools
     i32 speedCategory() const { return speedCategory_; }  // +0x46C m_SpeedCategory
     f32 roamingRadius() const { return roamingRadius_; }  // +0xC10 m_RoamingRadius

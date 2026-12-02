@@ -23,14 +23,19 @@
 namespace Rabbids {
 
 class Actor;
+class Puppet;
+class Projectile_Base;
+class Weapon_Entity;
 class BunnyActor;
 class Door;
+class Ladder;
 class DoorBlocker;
 class Entity;
 class InteractiveCallback;
 class SaveManager;
 struct SoundInstanceList;
 struct DamageInfo;
+struct WeaponPafRecord;
 struct Player;
 
 class CoopLink {
@@ -70,6 +75,43 @@ public:
     // whose own player takes it: its health less `damage` (all of it when `lethal`), killed at 0. `player` is the body.
     static void biteSend(Actor& player, BunnyActor* zombie, f32 damage, bool lethal);
 
+    // A guest's finishing blow on one of the host's zombies (docs/after-finishing/coop.md 12.23): its begin (`end` false) or its end,
+    // sent to the host, which runs the game's own on its zombie. True on a guest (the caller leaves the zombie's part to the host)
+    static bool finishForward(BunnyActor& zombie, bool end);
+    // The radar jammer's teleport on the host (BehaviourJammerTeleport, docs/after-finishing/coop.md 12.23): what the guests show of it,
+    // as its pose, a little in the past: she vanishes (the ghost along `at`), her presence's whisper at her teleport point `point`, she
+    // reappears. Nothing on a guest
+    enum class JammerEvent : u8 { Vanish = 1, Whisper = 2, Reappear = 3 };
+    // Explosions (docs/after-finishing/coop.md 12.23): the host's are the session's. A guest starts none of its own (true: dropped; the
+    // gamecode's own start on a guest, whatever made it: a barrel, a grenade, a mine, a C4 charge, an explosive zombie), and the host names
+    // each one it starts (the effect's model, its matrix, the apply's offset, the record's point and normal, the weapon type), which the
+    // guests start as their own copy with no damage of its own (Effect_Explosion::pafPass: the host's damage reaches a guest's player as
+    // its body's)
+    static bool explosionDropped(const ai::Model& effect);
+    static void explosionSend(u32 model, const Gear::Mat4& matrix, const Gear::Vec3& offset, const Gear::Vec3& at,
+                              const Gear::Vec3& normal, i32 weaponType);
+    // A destructible's hits (GPE_Destructible_Gen::onPaf, coop.md 12.23): on the host each one it takes is named to the guests, whose
+    // copy takes the same (its leak, its health, its destruction); a guest's own player's hit on one goes to the host instead
+    static void destructiblePaf(ai::Model& destructible, const DamageInfo& paf);
+    static void jammerSend(BunnyActor& zombie, JammerEvent event, const Gear::Vec3& at, i32 point);
+    // A thrown thing (a grenade, a molotov, a flare: Weapon_Entity::pafSend's projectile, docs/after-finishing/coop.md 12.23): a local
+    // player's throw is named to the other machines (its start, the weapon's sight and banking, the launch's velocity, the record), and
+    // each launches the same projectile from its body of the thrower: the host's is the session's (its effect is the explosion the
+    // guests replay), a guest's a copy that the host's positions keep on the host's path (and whose own effect is dropped)
+    // A zombie's gore and ragdoll on the host (docs/after-finishing/coop.md 12.23), named to the guests, which show them on their copy of
+    // the zombie at the moment its pose is the host's: the CharacterVFX calls (a cut, a hit's effect, the splash behind, the head smashed,
+    // an explosion's own effect: each cut of it is named by itself) and each of its ragdoll's effector commands (Puppet::ragdollCommand,
+    // with the flags +0x283 and +0x284 that let it run); the ragdoll's bodies follow the host's stream while it lies (CoopLink.cpp)
+    enum class GoreKind : u8 { Cut = 1, HitEffect = 2, Splash = 3, HeadSmash = 4, Explode = 5 };
+    static void goreSend(const Puppet& body, GoreKind kind, const Gear::Vec3& pos, const Gear::Vec3& dir, f32 damage,
+                         u32 type, i32 weaponType, i32 level, u32 bone, bool flag);
+    static void ragdollCommandSend(const Puppet& body, i32 command, f32 value);
+    // A guest's copy of a zombie that is dead on the host (its health is the guest's own, untouched: the host's states say it): what the
+    // finishing blow's offer reads, as the host's dead zombie offers none (BunnyActor::finishHimRefresh)
+    static bool replicaDead(const Entity& zombie);
+    static void throwSend(Weapon_Entity& weapon, Projectile_Base& projectile, const Gear::Vec3& start,
+                          const WeaponPafRecord& record);
+
     // GameFlow::levelChange: the game flow is about to change level (an airlock, a lift, a shortcut, a rebirth). The host
     // names the change to the guests (reliable, and again every few seconds for a guest that is not there yet), which
     // change level too, to the same state and map: a guest never changes level by itself. True when the change goes on;
@@ -82,6 +124,10 @@ public:
     // ("Open" or "Close") and its shelf's blocking read the same state; each machine traces the door's state and prompt
     // when they change (for the checks)
     static void doorUpdate(Door& door);
+
+    // Ladder::unfold, a pull-down ladder unfolded (docs/after-finishing/coop.md 12.23): on the host, named to the guests (reliable, and
+    // all of them again now and then); on a guest, only the host's word unfolds its copy (a guest's use of the top goes to the host)
+    static void ladderUnfolded(const Ladder& ladder);
 
     // DoorBlocker::onSet: on a guest, a lock changed by its own player's use (a card, a lockpick, a shelf pulled): told to the host,
     // which sets its own and names the result. `applying` is true while a state the other machine named is being set

@@ -35,6 +35,12 @@ public:
     // fathered to it (OBJ_HieSetFather), rendered and applied
     void init() override;
 
+    // Ours (co-op, docs/after-finishing/coop.md 12.23): its MOTION body's velocities (false without the body), and the body put at a
+    // matrix with those velocities (the host's projectile, followed by a guest's copy: the object cut there, its bodies reset to it as
+    // Puppet::placeObject does, then the velocities)
+    bool coopMotion(Gear::Vec3& linear, Gear::Vec3& angular) const;
+    void coopPlace(const Gear::Mat4& matrix, const Gear::Vec3& linear, const Gear::Vec3& angular);
+
 protected:
     // vt+0x74 (0x1004B1F0): event 6 at once (the flight); (the statistics of weapon types 0x51,
     // 0x52 and 0x55)

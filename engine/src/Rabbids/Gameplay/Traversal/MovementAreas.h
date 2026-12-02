@@ -51,6 +51,11 @@ public:
     i32 barCount() const { return m_LadderBarCount; }        // +0x5B4
     i32 type() const { return m_LadderType; }                // +0x5B8
 
+    // Ours (co-op): a guest's copy unfolded as the host's was (CoopLink); nothing when it is already
+    void coopUnfold() {
+        if (!up_->reachPosition()) unfold();
+    }
+
     // +0x681: read by the behaviour's start, never set (dead code there)
     bool startOnRung() const { return false; }
 

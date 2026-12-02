@@ -101,6 +101,11 @@ public:
 
     static std::vector<Event> eventsTake();
 
+    // Ours (co-op, docs/after-finishing/coop.md 12.23): the launch's velocity (+0x138), read on the thrower's machine and given to the
+    // other machines' copy of the throw before its flight starts
+    Gear::Vec3 launchVelocity() const { return velocity_; }
+    void launchVelocitySet(const Gear::Vec3& velocity) { velocity_ = velocity; }
+
 protected:
     // The machine's states (0x10044AD0): 5 the root; 6 the launch (enter vt+0x74); 7 the flight
     // (enter vt+0x6C, update vt+0x70); 8 the impact (enter vt+0x64, update vt+0x68: nothing); the

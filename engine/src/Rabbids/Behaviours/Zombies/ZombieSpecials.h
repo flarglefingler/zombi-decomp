@@ -176,4 +176,12 @@ private:
     OBJRef* target_ = nullptr;  // +0x10
 };
 
+class BunnyActor;
+
+// Ours (co-op, docs/after-finishing/coop.md 12.23): what a guest shows of the host's teleport (CoopLink::JammerEvent) on its replica of
+// her, whose behaviours don't run: the vanishing's (1: her body hidden and off, her look off, the ghost along `at`, her voice), the
+// whisper's at her teleport point `point` (2) and the reappearance's with the exit's (3: the ghost ended, her look, the sound, the flash,
+// her body shown and on). Where she reappears is her pose's
+void jammerTeleportShown(BunnyActor& zombie, i32 event, const Gear::Vec3& at, i32 point);
+
 }  // namespace Rabbids

@@ -20,6 +20,7 @@
 #include <cmath>
 
 #include "Abi/Inspection.h"
+#include "Rabbids/Coop/CoopLink.h"
 #include "Rabbids/Bunnies/EnemyManager.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Library/MsvcRuntime.h"
@@ -262,6 +263,8 @@ void Puppet::ragdollCommand(i32 command, f32 value) {
 
     if (entity) entity->command(command, value);  // vt+0x48
     ragdollCommands_.push_back({command, value});
+    // Ours (co-op, docs/after-finishing/coop.md 12.23): a zombie's on the host is named to the guests, whose copy takes the same
+    CoopLink::ragdollCommandSend(*this, command, value);
 }
 
 i32 Puppet::stanceFromBody(u32 body, f32 up, f32 down, f32 side) const {
@@ -398,7 +401,8 @@ void Puppet::signalsPlay() {
     // timer (+0xF8) with the signal's length times the shared random table's next entry; the request
     // (0x10273880) counts it down and stops the action at 0. The shipped lists are the zombies' hit
     // reactions (ZMB_HIT_STD_Ft_Body_Med var2 / var3), their window and barricade landings
-    const i64 timerCount = ai.ACT_CurNumSignalsGet(kit, kStopTimer);
+    const i64 timerCount =
+        coopReplica_ ? 0 : ai.ACT_CurNumSignalsGet(kit, kStopTimer);  // (a replica's actions end as the host's do)
     for (i64 i = 0; i < timerCount; i++) {
         if (i32(ai.ACT_CurSignalInvokingActionGet(kit, kStopTimer, i)) != kitAction) continue;
         if (!(u32(ai.ACT_CurSignalFlagsGet(kit, kStopTimer, i)) & kSignalIn)) continue;
@@ -427,7 +431,8 @@ void Puppet::signalsPlay() {
     // List 3000: a signal of the kit action beginning (flag 1) sends its id to the ragdoll with its
     // length (0x10276080; 0x3C only with +0x283), then 0x3C, 0x33 and 0x35 lay the puppet down
     // (category 2)
-    const i64 commandCount = ai.ACT_CurNumSignalsGet(kit, kRagdollCommands);
+    const i64 commandCount =
+        coopReplica_ ? 0 : ai.ACT_CurNumSignalsGet(kit, kRagdollCommands);  // (a replica's: none, coopReplicaSet)
     for (i64 i = 0; i < commandCount; i++) {
         if (i32(ai.ACT_CurSignalInvokingActionGet(kit, kRagdollCommands, i)) != kitAction) continue;
         if (!(u32(ai.ACT_CurSignalFlagsGet(kit, kRagdollCommands, i)) & kSignalIn)) continue;

@@ -148,6 +148,12 @@ public:
     // impact sends the paf (Rabbids/Weapons/Projectiles/Projectile_Base.h); always true
     virtual bool pafSend(const WeaponPafRecord& record);
 
+    // Ours (co-op, docs/after-finishing/coop.md 12.23): the projectile of a throw another machine's player made with this weapon (its
+    // body's here), as pafSend makes it: the template's copy at `start` given the thrower's weapon's sight and banking, applied,
+    // rendered, launched with the record and then given the thrower's launch velocity. The copy, or null
+    OBJ* coopProjectileLaunch(const Gear::Vec3& start, const Gear::Vec3& sight, const Gear::Vec3& banking,
+                              const Gear::Vec3& velocity, const WeaponPafRecord& record);
+
     // vt+0x134 (0x100510A0 / the hand-to-hand's 0x10065A80, false): a running shot may be followed
     // by the next (the controller's chain): with an owner whose puppet's signal list 6003 is live,
     // or the shot's timer (+0x6A4) past the attack's m_ShootAnimTimer_BeforeSkip (≥ 0)

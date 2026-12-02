@@ -271,6 +271,10 @@ constexpr f32 kClaviclePitchUpMost = 20.0f * kDegrees;
 constexpr f32 kClaviclePitchDownMost = 10.0f * kDegrees;
 constexpr f32 kArmPitchUpMost = 60.0f * kDegrees;
 constexpr f32 kArmPitchDownMost = 70.0f * kDegrees;
+// Aimed, the clavicles' frame leans forward about the chest by this much (the clip's chest, the first person's, holds them some 20 cm
+// behind the feet: the user found the shoulders too far back) and the upper arms turn back by as much, so the weapon stays on the look.
+// [I] (ours, coop.md 12.23)
+constexpr f32 kAimShoulderLean = 30.0f * kDegrees;
 constexpr u32 kArmBones[8] = {0xF60647E5,   0x2D4660A8,    kLeftArm,   kRightArm,
                               kLeftForeArm, kRightForeArm, 0xB675F36C, 0x75F94D30};
 // A bare shove's arms (ours, [I]): both hands at the chest, thrust ahead along the look and drawn back (the clip's own arms spin on this
@@ -432,13 +436,14 @@ void HumanPuppetThird::remoteArmsEnd() {
     const f32 pitchPast = (aimPitchWanted_ - lookPitch_[0]) * armsAim_;
     const f32 claviclePitch =
         std::clamp(pitchPast * kClaviclePitchShare, -kClaviclePitchDownMost, kClaviclePitchUpMost);
-    const f32 armPitch = std::clamp(pitchPast - claviclePitch, -kArmPitchDownMost, kArmPitchUpMost);
+    const f32 lean = kAimShoulderLean * armsAim_;
+    const f32 armPitch = std::clamp(pitchPast - claviclePitch, -kArmPitchDownMost, kArmPitchUpMost) + lean;
     const Gear::Vec3 right{std::cos(yaw), std::sin(yaw), 0.0f};
     Gear::Mat4 chestNow;
     ai.SKL_OwnerGet(skeleton_, kSpine2, &chestNow);
     Gear::Mat4 chest = chestInClip_;
     turnAxes(chest, {0.0f, 0.0f, 1.0f}, yaw);
-    turnAxes(chest, right, lookPitch_[0]);
+    turnAxes(chest, right, lookPitch_[0] - lean);
     matPosSet(chest, matPos(chestNow));
     for (int i = 0; i < 2; i++) {
         Gear::Mat4 local;

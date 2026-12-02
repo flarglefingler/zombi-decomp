@@ -18,6 +18,7 @@
 #include "Rabbids/Bunnies/EnemyManager.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Puppet/Outfits/Shape_Manager.h"
+#include "Rabbids/Coop/CoopLink.h"
 
 // ZombieSpecials (source): the special zombies' behaviours of the zombies' table.
 //   BehaviourPunch (0x4E)          the punch: its generic action and, in the hit window, the damage sent to the target
@@ -625,6 +626,7 @@ void BehaviourJammerTeleport::vanish() {
 
     body->effects().ghostMake(direction);
     body->playSoundAt(kTeleportDisappearVoice, body->wetSoundList(), body->object, -1, -1, 0);  // 0x10274E90
+    if (zombie) CoopLink::jammerSend(*zombie, CoopLink::JammerEvent::Vanish, direction, -1);  // ours (co-op)
 }
 
 void BehaviourJammerTeleport::reappear() {
@@ -702,6 +704,7 @@ void BehaviourJammerTeleport::reappear() {
         body->playSoundAt(kTeleportAppearSound, body->wetSoundList(), body->object, -1, -1, 0);
         body->effects().teleportFlash();
     }
+    if (zombie) CoopLink::jammerSend(*zombie, CoopLink::JammerEvent::Reappear, pos, -1);  // ours (co-op)
 }
 
 i32 BehaviourJammerTeleport::update(f32 dt, bool abort) {
@@ -732,11 +735,13 @@ i32 BehaviourJammerTeleport::update(f32 dt, bool abort) {
         const std::vector<OBJ*> points = zombie ? zombie->jammerPointObjects() : std::vector<OBJ*>{};
 
         if (!points.empty()) {
-            OBJ* pick = points[size_t(randomRange(0, i32(points.size())))];
+            const i32 index = randomRange(0, i32(points.size()));
+            OBJ* pick = points[size_t(index)];
 
             if (BaseEnemy_Puppet* body = zombie->body()) {
                 body->playSoundAt(kTeleportPresenceOffVoice, body->wetSoundList(), pick, -1, -1, 0);
             }
+            CoopLink::jammerSend(*zombie, CoopLink::JammerEvent::Whisper, pick->posGet(), index);  // ours (co-op)
         }
     }
 
@@ -763,6 +768,41 @@ void BehaviourJammerTeleport::exit(bool) {
     if (Shape_Manager* shapes = instanceOf<Shape_Manager>(body->object)) shapes->partsShow(kJammerBodyParts, true);
 
     body->effects().ghostDestroy();
+}
+
+void jammerTeleportShown(BunnyActor& zombie, i32 event, const Gear::Vec3& at, i32 point) {
+    BaseEnemy_Puppet* body = zombie.body();
+    if (!body) return;
+
+    switch (CoopLink::JammerEvent(event)) {
+        case CoopLink::JammerEvent::Vanish:  // (BehaviourJammerTeleport::vanish, 0x100A5FE0)
+            if (Shape_Manager* shapes = instanceOf<Shape_Manager>(body->object))
+                shapes->partsShow(kJammerBodyParts, false);
+            body->effects().jammerLookSet(false, false);
+            body->object->controlRenderSet(false);
+            if (sharedLib::SoftCol* softCol = body->softColGet()) softCol->applySet(false);
+            motionApply(body->object, false);
+            body->effects().ghostMake(at);
+            body->playSoundAt(kTeleportDisappearVoice, body->wetSoundList(), body->object, -1, -1, 0);
+            break;
+        case CoopLink::JammerEvent::Whisper: {  // (its update's, each second)
+            const std::vector<OBJ*> points = zombie.jammerPointObjects();
+            if (point >= 0 && size_t(point) < points.size())
+                body->playSoundAt(kTeleportPresenceOffVoice, body->wetSoundList(), points[size_t(point)], -1, -1, 0);
+            break;
+        }
+        case CoopLink::JammerEvent::Reappear:  // (reappear's, then exit's, 0x100A5F00)
+            body->effects().ghostDestroy();
+            body->effects().jammerLookSet(true, false);
+            body->playSoundAt(kTeleportAppearSound, body->wetSoundList(), body->object, -1, -1, 0);
+            body->effects().teleportFlash();
+            body->object->controlRenderSet(true);
+            if (sharedLib::SoftCol* softCol = body->softColGet()) softCol->applySet(true);
+            motionApply(body->object, true);
+            if (Shape_Manager* shapes = instanceOf<Shape_Manager>(body->object))
+                shapes->partsShow(kJammerBodyParts, true);
+            break;
+    }
 }
 
 }  // namespace Rabbids

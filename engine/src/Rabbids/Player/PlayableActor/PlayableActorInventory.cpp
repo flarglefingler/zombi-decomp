@@ -224,6 +224,8 @@ void PlayableActor::reloadRoundEnded(i32 action, i32 reason) {
         humanPuppet->actions().speedSet(roundAction, reloadRatio);
         humanPuppet->actions().endCallbackSet(this, &reloadRoundCallback);
         weapon->reloadRound(humanPuppet->actionDuration(roundAction) / reloadRatio, reloadRatio, false);
+        // Ours (co-op, coop.md 12.23): the others see each round go in
+        if (!remoteBody()) CoopLink::bodyEventSend(u8(RemoteBodyEvent::ReloadRound), weapon->weaponType(), roundAction);
     } else {
         if (reloadAimLock_) {
             reloadCancel();
@@ -233,6 +235,9 @@ void PlayableActor::reloadRoundEnded(i32 action, i32 reason) {
         const i32 cancelAction = expert ? kReloadCancelExpert : kReloadCancel;
         humanPuppet->playAction(cancelAction, true, false, 0);
         humanPuppet->actions().speedSet(cancelAction, reloadRatio);
+        // Ours (co-op, coop.md 12.23): ... and the reload's end
+        if (!remoteBody())
+            CoopLink::bodyEventSend(u8(RemoteBodyEvent::ReloadRound), weapon->weaponType(), cancelAction);
         if (weapon->weaponType() != kWeaponTypePumpShotgun) return;
 
         weapon->reloadRound(humanPuppet->actionDuration(cancelAction) / reloadRatio, reloadRatio, true);

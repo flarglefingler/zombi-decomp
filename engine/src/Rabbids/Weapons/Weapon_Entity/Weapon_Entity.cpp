@@ -8,6 +8,7 @@
 // Was: weapon_entity.cpp
 // docs/gameplay/inventory.md 4.1, 5.
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
+#include "Rabbids/Coop/CoopLink.h"
 
 #include <algorithm>
 #include <array>
@@ -933,10 +934,34 @@ bool Weapon_Entity::pafSend(const WeaponPafRecord& record) {
             ai.OBJ_ControlRenderSet(projectileObject, close ? 0 : 1);
             if (projectile) projectile->launch(*this, record);
             heldFireStop();  // 0x10051F40: the flame belongs to the projectile now
+            // Ours (co-op, docs/after-finishing/coop.md 12.23): a local player's throw is told to the other machines
+            if (projectile) CoopLink::throwSend(*this, *projectile, start, record);
         }
     }
 
     return true;
+}
+
+OBJ* Weapon_Entity::coopProjectileLaunch(const Gear::Vec3& start, const Gear::Vec3& sight, const Gear::Vec3& banking,
+                                         const Gear::Vec3& velocity, const WeaponPafRecord& record) {
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    OBJ* projectileTemplate = m_Projectile_Obj ? g_ai_EngineInterface->objectGet(m_Projectile_Obj) : nullptr;
+    if (!projectileTemplate) return nullptr;
+
+    projectileTemplate->posSet(&start);
+    OBJ* projectileObject = ai.OBJ_DuplicatePosSet(projectileTemplate, &start);
+    if (!projectileObject) return nullptr;
+
+    projectileObject->sightBankingSet(&sight, &banking);
+    Projectile_Base* projectile = instanceOf<Projectile_Base>(projectileObject);
+    ai.OBJ_ControlApplySet(projectileObject, 1);
+    ai.OBJ_ControlRenderSet(projectileObject, 1);
+    if (projectile) {
+        projectile->launch(*this, record);
+        projectile->launchVelocitySet(velocity);
+    }
+    heldFireStop();
+    return projectileObject;
 }
 
 bool Weapon_Entity::chainReady() const {

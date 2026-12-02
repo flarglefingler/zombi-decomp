@@ -2,6 +2,7 @@
 #include <bit>
 
 #include "Rabbids/Effects/CharacterVFX.h"
+#include "Rabbids/Coop/CoopLink.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Puppet/Puppet.h"
@@ -68,6 +69,8 @@ constexpr Stump kStumps[] = {
 void CharacterVFX::cut(u32 part) {
     // 0x102663C0
 #pragma clang fp contract(off)
+    // Ours (co-op, docs/after-finishing/coop.md 12.23): the host names it to the guests, which show it on their copy of the zombie
+    CoopLink::goreSend(*puppet_, CoopLink::GoreKind::Cut, {}, {}, 0, 0, 0, 0, part, false);
     if (!m_bCanGetDismembered || boneCut(part)) return;
     const Stump* stump = nullptr;
     for (const Stump& candidate : kStumps)
@@ -172,6 +175,8 @@ void CharacterVFX::headOff(u32 bone) {
 void CharacterVFX::headSmash() {
     // 0x10267630
 #pragma clang fp contract(off)
+    // Ours (co-op, docs/after-finishing/coop.md 12.23): the host names it to the guests, which show it on their copy of the zombie
+    CoopLink::goreSend(*puppet_, CoopLink::GoreKind::HeadSmash, {}, {}, 0, 0, 0, 0, 0, false);
     if (headSmashed_ || !enabled_) return;
     headSmashed_ = true;
 
@@ -212,6 +217,8 @@ void CharacterVFX::headSmash() {
 
 u32 CharacterVFX::explode(i32 limbs, bool head) {
     // 0x102673F0: once (+0x1BC), not decaying (+0x1BE) and enabled (+0x1C1)
+    // Ours (co-op, coop.md 12.23): the host names the explosion's own effect to the guests (no cuts: each cut below is named itself)
+    CoopLink::goreSend(*puppet_, CoopLink::GoreKind::Explode, {}, {}, 0, 0, 0, 0, 0, head);
     u32 bone = kSpine;
     if (exploded_ || decaying_ || !enabled_) return bone;
     exploded_ = true;
@@ -314,6 +321,9 @@ void CharacterVFX::hitEffect(Gear::Vec3 pos, Gear::Vec3 dir, f32 damage, u32 typ
                              bool armour) {
     // 0x10267A00
 #pragma clang fp contract(off)
+    // Ours (co-op, docs/after-finishing/coop.md 12.23): the host names it to the guests, which show it on their copy of the zombie
+    CoopLink::goreSend(*puppet_, CoopLink::GoreKind::HitEffect, pos, dir, damage, type, weaponType, level, bone,
+                       armour);
     (void)damage;  // (the hole's, 0x10267F70)
     if (decaying_ || !enabled_) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
@@ -403,6 +413,8 @@ void CharacterVFX::hitEffect(Gear::Vec3 pos, Gear::Vec3 dir, f32 damage, u32 typ
 void CharacterVFX::splash(Gear::Vec3 pos, Gear::Vec3 dir, bool tilted) {
     // 0x102657C0
 #pragma clang fp contract(off)
+    // Ours (co-op, docs/after-finishing/coop.md 12.23): the host names it to the guests, which show it on their copy of the zombie
+    CoopLink::goreSend(*puppet_, CoopLink::GoreKind::Splash, pos, dir, 0, 0, 0, 0, 0, tilted);
     if (!loaded(m_BloodSplash_SFXTemplate) || decaying_ || !enabled_) return;
     physics::Interface& phys = *g_physics_Interface;
     physics::QueryParams* params = phys.queryParamsNew();  // vt+0xF4
