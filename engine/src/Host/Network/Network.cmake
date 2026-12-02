@@ -27,6 +27,7 @@ set(ZD_NETWORK_SOURCES
   ${ZD_NETWORK_HOST}/Network/CoopSession.cpp
   ${ZD_NETWORK_HOST}/Network/EnetTransport.cpp
   ${ZD_NETWORK_HOST}/Network/FakeDiscovery.cpp
+  ${ZD_NETWORK_HOST}/Network/LocalAddress.cpp
   ${ZD_NETWORK_HOST}/Network/LoopbackTransport.cpp
   ${ZD_NETWORK_HOST}/Network/Message.cpp
   ${ZD_NETWORK_HOST}/Network/Session.cpp

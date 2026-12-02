@@ -26,6 +26,7 @@
 #include <vector>
 #include "App/ExeOptions.h"
 #include "Network/CoopSession.h"
+#include "Tools/Play/CoopLobby.h"
 #include "Tools/Play/CoopWorld.h"
 #include "Camera/View.h"
 #include "CollisionObject/COB.h"
@@ -181,8 +182,14 @@ PlayerSession::PlayerSession(const LyN::BigFile::Library& library, LyN::Collisio
     if (exeOptions.region != -1) bootEnvironment_.territorySet(exeOptions.region);
     if (exeOptions.ragdollMaxCount) motion_.ragdollMaxCount = u32(std::max(*exeOptions.ragdollMaxCount, 0));
     registry_.add("msvcr110::Interface", static_cast<msvcr110::Interface*>(&msvcr110_));  // [I] T335
-    if (g_coopSession) registry_.add(coop::kSessionInterface, static_cast<coop::Session*>(g_coopSession));  // ours
+    // Ours (co-op): the session a --coop-host / --coop-join run made, else the menu's lobby, which stands for the session
+    // it makes later (none until then); the lobby itself for the menu's co-op pages
+    coopLobby_ = std::make_unique<CoopLobby>();
+    registry_.add(coop::kSessionInterface, g_coopSession ? static_cast<coop::Session*>(g_coopSession)
+                                                         : static_cast<coop::Session*>(coopLobby_.get()));
+    registry_.add(coop::kLobbyInterface, static_cast<coop::Lobby*>(coopLobby_.get()));
     if (g_coopSession) coopWorld_ = std::make_unique<CoopWorld>(objects_, *g_coopSession);
+    coopWorldSession_ = g_coopSession;
     LyN::World::nativesSet(&objects_);  // PTR_DAT_00D32724: the WOR_* natives' world
     objects_.setRenderParams(&renderParams_);
     objects_.setNavigationEditor(&navEditor_);
@@ -457,14 +464,27 @@ void PlayerSession::frameStart(f32 dt, const LyN::Input::Input& input) {
     saves_.update();
     if (g_coopSession) {  // ours: the co-op session read, before the frame
         g_coopSession->update(double(dt) * 1000.0);
-        for (const std::string& line : g_coopSession->notices())
+        for (const std::string& line : g_coopSession->notices()) {
             Gear::trace(Gear::Channel::Coop, "coop %s\n", line.c_str());
+            coopLobby_->notice(line);
+        }
         g_coopSession->clearNotices();
     }
+
+    // Ours (co-op): the lobby's frame (its messages; a line being typed takes the keys), then the world's link for the
+    // session the lobby made or dropped
+    LyN::Input::Input frameInput = input;
+    coopLobby_->frame(frameInput);
+    if (coopWorldSession_ != g_coopSession) {
+        coopWorld_.reset();
+        if (g_coopSession) coopWorld_ = std::make_unique<CoopWorld>(objects_, *g_coopSession);
+        coopWorldSession_ = g_coopSession;
+    }
+
     LyN::Time::frame(dt);
     projectors_.setClock(LyN::Time::TIME_Get());  // [I] the render's clock (+0x33C) taken as TIME's
-    if (Gear::debugFeature(Gear::DebugFeature::Menu)) debugKeysFrame(input);
-    LyN::Input::set(input);
+    if (Gear::debugFeature(Gear::DebugFeature::Menu)) debugKeysFrame(frameInput);
+    LyN::Input::set(frameInput);
 }
 
 // The update: the object pass, MOTION's step, the queries, the callbacks of the physics' end and the objects' preparation

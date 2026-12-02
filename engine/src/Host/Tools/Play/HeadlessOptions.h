@@ -406,6 +406,11 @@ struct HeadlessOptions {
     // side by side). The run waits for the handshake before the first frame.
     CoopLaunch coopLaunch;  // (Tools/Play/CoopLaunch.h)
     bool coopPace = false;
+    // The menu's co-op lobby (coop.md 12.25), ours: --coop-port N, the port its HOST A GAME listens on (the default's
+    // coop::kDefaultPort; a check runs side by side with others); --coop-build-id N, a build id of the test's in place of
+    // the build's own (a mismatch refused). The front end's frames are paced too with --coop-pace.
+    u16 coopPort = 0;
+    u64 coopBuildId = 0;
     struct AreaChange {
         u32 state = 0;
         i32 map = 0;

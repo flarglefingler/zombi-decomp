@@ -141,7 +141,7 @@ void Session::hostHello(Remote& remote, MessageReader& reader, std::vector<Sessi
 
     remote.greeted = true;
     remote.playerId = playerId;
-    remote.name = name.empty() ? "Player " + std::to_string(playerId + 1) : name;
+    remote.name = name.empty() ? "Player" + std::to_string(playerId + 1) : name;  // (the tags' PlayerN, coop.md 12.25)
 
     // the guest first: its id and everyone in, itself included
     const std::vector<PlayerInfo> everyone = players();

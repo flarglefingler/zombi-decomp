@@ -14,7 +14,7 @@ Host/
     Sdl3.cmake          SDL3 built statically into the host (video and gamepads only)
     Sdl/SdlInput.*      SDL3's keyboard to Windows virtual keys, the pads as XInput's four states, the mouse diagnostics: portable
     MacOS.cmake         every macOS source, framework and the .app bundle, included by `if(APPLE)`
-    MacOS/              App.mm (the window and its frame loop into a CAMetalLayer), FolderDialog.mm, FatalBox.cpp (SDL3's message box), Audio.cpp (CoreAudio),
+    MacOS/              App.mm (the window and its frame loop into a CAMetalLayer), FolderDialog.mm, FatalBox.cpp (SDL3's message box), Clipboard.cpp (SDL3's clipboard), Audio.cpp (CoreAudio),
                         FramePool.mm, WindowScale.mm, Folders.cpp, BenchStats.cpp, Info.plist.in, AppIcon.cmake, CloneData.cmake,
                         MetalShaders.cmake (the shader chain: HLSL to .metallib, see below)
   Overlay/MacOS/        TextRenderer.mm: the status overlay's glyphs through AppKit and CoreText, a Metal pipeline of its own (its shader is the library `zd/overlay/text`)
@@ -34,6 +34,7 @@ A folder `Platform/<OS>/` with the same file names where the job is the same, an
 | `AudioOutput::open` | the default output device pulling stereo float32 frames from a callback | `MacOS/Audio.cpp` (CoreAudio) |
 | `chooseFolder` | a native "choose a folder" dialog | `MacOS/FolderDialog.mm` |
 | `fatalBox` | a blocking message box with a title, a text and one button (the exe's `MessageBoxA(..., MB_ICONERROR)`): the windowed game's start-up failures, uncaught exceptions and failed asserts (`Gear/Logging/FatalBox.h`; `Host/App/Main.cpp` hands it to Gear). SDL3's `SDL_ShowSimpleMessageBox` serves any OS SDL supports | `MacOS/FatalBox.cpp` |
+| `clipboardSet` | the clipboard's text (the co-op lobby's COPY ADDRESS); false without a window. SDL3's `SDL_SetClipboardText` serves any OS SDL supports | `MacOS/Clipboard.cpp` |
 | `executableDir`, `resourcesDir`, `bundleParentDir` | where the program and its parts are (the Data folder is looked for there) | `MacOS/Folders.cpp` |
 | `userDataDir` | the folder for the game's own files (saves, config); the `ZD_SAVE_DIR` and `ZD_CONFIG_DIR` switches override it where the files are used. The save lookup in `LyN/SaveGame` is the other place that spells `~/Library/Application Support/zdecomp`; it goes through this function when wave 5.8 reaches that module | `MacOS/Folders.cpp` |
 | `inFramePool` | runs a body the way one window frame runs (a macOS autorelease pool; an OS without such a scope calls the body) | `MacOS/FramePool.mm` |

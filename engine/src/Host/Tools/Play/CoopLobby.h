@@ -1,0 +1,137 @@
+#pragma once
+
+#include <array>
+#include <filesystem>
+#include <functional>
+#include <memory>
+#include <set>
+#include <string>
+#include <vector>
+
+#include "Abi/Coop.h"
+#include "Gear/Types.h"
+
+namespace LyN::Input {
+struct Input;
+}
+namespace Host::Network {
+class CoopSession;
+}
+
+// CoopLobby: the co-op session made from the menu (docs/after-finishing/coop.md 12.25), the host's side of the gamecode's
+// coop::Lobby. The menu's CO-OP CAMPAIGN pages host, join and leave through it while the game runs; it makes the
+// Network::CoopSession (and hands it to the player session, PlayerSession::coopSessionSet, as a --coop-host run's is), reads
+// the lobby's own messages (the host's START), keeps the player's name in the config folder (coop_name.txt) and takes the
+// keys of a line being typed so none reaches the game. To the gamecode it is also the coop::Session it was given at start-up:
+// the calls go to the session it made, or to none. Ours: the original's multiplayer menu state (0x21) is empty on PC.
+namespace Host::Tools {
+
+class CoopLobby final : public coop::Lobby, public coop::Session {
+public:
+    // The character a key types (Host/Console/KeyText: the US layout's), for a run whose platform gives no typed text
+    using KeyText = std::function<std::string(u8 virtualKey, bool shift)>;
+
+    CoopLobby();
+    ~CoopLobby() override;
+    CoopLobby(const CoopLobby&) = delete;
+    CoopLobby& operator=(const CoopLobby&) = delete;
+
+    // The run's set-up (ZOMBI's window and headless mode give it; zd_play links no platform code): the config folder when
+    // ZD_CONFIG_DIR is not set, the program's folders (the build id hashes their files), the clipboard's writer, the
+    // key-to-character map, and whether the session's clock is the wall clock (a window, a paced run)
+    struct Services {
+        std::filesystem::path configFolder;
+        std::vector<std::filesystem::path> programFolders;
+        std::function<bool(const std::string&)> clipboard;
+        KeyText keyText;
+        bool wallClock = false;
+        u16 port = 0;  // HOST A GAME's port (0: coop::kDefaultPort): a test's
+    };
+    void servicesSet(Services services);  // (the saved name read)
+    // A test's build id in place of the build's own (--coop-build-id), to see a mismatch refused
+    static void buildIdOverride(u64 id);
+
+    // The frame's typed characters from the platform (the window's text input, its keyboard layout's); `given` false: none
+    // came from the platform this frame and the keys are mapped instead
+    void textSet(const std::string& text, bool given) {
+        text_ = text;
+        textGiven_ = given;
+    }
+    // Whether the window should deliver typed text (a line is being typed)
+    bool wantsText() const { return typing_ == coop::Typing::Typing; }
+
+    // Once a frame, after the session's update: the lobby's messages and the session's state read, the frame's keys to the
+    // line being typed: true when they were taken (`input` is then left with none, so nothing leaks to the game; keys still
+    // held from a line just ended stay out of it until let go)
+    bool frame(LyN::Input::Input& input);
+    void notice(const std::string& line);
+
+    // coop::Lobby
+    bool host(uint16_t port, int saveSlot, std::string* message) override;
+    bool join(const std::string& address, std::string* message) override;
+    void leave() override;
+    coop::LobbyState state() const override { return state_; }
+    std::string messageTake() override;
+    std::string address() const override;
+    bool addressCopy() override;
+    int playerCount() const override;
+    std::string playerName(int index) const override;
+    bool start(const coop::LobbyStart& start) override;
+    bool started(coop::LobbyStart& out) override;
+    std::string name() const override { return name_; }
+    void nameSet(const std::string& name) override;
+    std::string version() const override;
+    void typingBegin(const std::string& text, int maxLength) override;
+    coop::Typing typing(std::string& text) const override;
+    void typingEnd() override;
+
+    // coop::Session: the menu's session, or none
+    void nameTagsSet(const coop::NameTag* tags, int count) override;
+    int nameTagCount() const override;
+    bool nameTag(int index, coop::NameTag& out) const override;
+    bool active() const override;
+    bool isHost() const override;
+    uint8_t localPlayerId() const override;
+    int peerCount() const override;
+    bool peer(int index, coop::Peer& out) const override;
+    bool send(uint8_t playerId, coop::Channel channel, const uint8_t* data, size_t size, bool reliable) override;
+    bool sendToAll(coop::Channel channel, const uint8_t* data, size_t size, bool reliable) override;
+    bool poll(coop::Message& out) override;
+    uint64_t timeMilliseconds() const override;
+
+private:
+    std::filesystem::path nameFile() const;
+    u64 buildId() const;
+    bool sessionMake(bool host, const std::string& address, uint16_t port, std::vector<u8> package,
+                     std::string* message);
+    void sessionDrop();
+    void closedWith(const std::string& message);
+    void startSend(uint8_t playerId);
+    void startReceive(const std::vector<u8>& data);
+    void typingKeys(const LyN::Input::Input& input);
+
+    std::unique_ptr<Network::CoopSession> session_;
+    coop::LobbyState state_ = coop::LobbyState::Idle;
+    std::string message_;
+    std::string name_;
+    Services services_;
+    u16 port_ = 0;
+
+    // START: the host's choice (sent to each guest in once it is made), a guest's received
+    coop::LobbyStart start_;
+    bool startChosen_ = false;
+    bool startReceived_ = false;
+    std::set<uint8_t> startSentTo_;
+
+    // The line being typed
+    coop::Typing typing_ = coop::Typing::Off;
+    std::string line_;
+    size_t lineMax_ = 0;
+    std::string text_;
+    bool textGiven_ = false;
+    std::array<bool, 256> keysBefore_{};
+    std::array<bool, 256> held_{};  // keys down while the line was typed, kept from the game until let go
+    mutable u64 buildId_ = 0;
+};
+
+}  // namespace Host::Tools

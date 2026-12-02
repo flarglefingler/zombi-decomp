@@ -73,7 +73,8 @@ class CoopSession;
 
 namespace Host::Tools {
 class CoopWorld;
-}
+class CoopLobby;
+}  // namespace Host::Tools
 
 namespace Host::Tools {
 
@@ -121,6 +122,9 @@ public:
     static void coopSessionSet(Host::Network::CoopSession* session);
     // ... and what the window's overlay reads of it (the name tags), null without one
     static const coop::Session* coopSession();
+    // ... and the menu's co-op lobby (docs/after-finishing/coop.md 12.25): the gamecode's "coop::Lobby", and its
+    // "coop::Session" when no session was set before the player session was made
+    CoopLobby& coopLobby() { return *coopLobby_; }
 
     // Test-only (headless and offscreen runs; docs/engine.md, Headless determinism): what a frame
     // decides doesn't ride on the machine's timing. Each save-file job finishes before the frame
@@ -916,6 +920,8 @@ private:
     LyN::AiNative::Engine engine_;
     LyN::Input::PadInterface pads_;
     LyN::AiNative::InterfaceRegistryImplementation registry_;
+    std::unique_ptr<CoopLobby> coopLobby_;  // ours (co-op): the menu's lobby (before coopWorld_: it goes after it)
+    const Host::Network::CoopSession* coopWorldSession_ = nullptr;  // the session coopWorld_ was made for
     std::unique_ptr<CoopWorld> coopWorld_;  // ours (co-op): the level objects' places in a session
     std::unique_ptr<LyN::AiNative::Library> library_;
     RabbidsTools* tools_ = nullptr;  // the gamecode library's inspection and test functions (Abi/Inspection.h)

@@ -310,6 +310,10 @@ int HeadlessOptions::parse(int argc, char** argv, const LyN::BigFile::Library& l
             }
         } else if (option == "--coop-pace") {
             coopPace = true;
+        } else if (option == "--coop-port") {
+            coopPort = u16(std::strtoul(value().c_str(), nullptr, 10));
+        } else if (option == "--coop-build-id") {
+            coopBuildId = std::strtoull(value().c_str(), nullptr, 10);
         } else if (option == "--teleport") {
             Teleport teleport;
             if (std::sscanf(value().c_str(), "%f,%f,%f,%f,%f", &teleport.start, &teleport.x, &teleport.y, &teleport.z,

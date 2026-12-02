@@ -92,6 +92,7 @@
 #include "Gear/Logging/Trace.h"
 #include "Gear/Perf.h"
 #include "Console/Console.h"  // ZD_CONSOLE: the developer console (ours)
+#include "Console/KeyText.h"  // the co-op lobby's typed line on a US layout (ours)
 #include "DebugFeatures/DebugFeatures.h"  // the retail game's own developer features (ZD_DEBUG)
 #include "Overlay/StatusOverlay.h"  // ZD_OVERLAY: build, frame rate, level and player text over the frame
 #include "Dynamics/Dyn.h"
@@ -121,6 +122,7 @@
 #include "Tools/Play/InputScript.h"
 #include "Network/CoopSession.h"
 #include "Tools/Play/CoopLaunch.h"
+#include "Tools/Play/CoopLobby.h"
 #include "Tools/Play/PlayerSession.h"
 #include "Particles/ParticleSystem.h"
 #include "SaveGame/SaveImplementation.h"
@@ -728,6 +730,8 @@ public:
     void update(f32 dt, const Host::Platform::Input& windowInput) override {
         const Host::Platform::Input& platformInput =
             consoleFiltered(dt, windowInput);  // (ZD_CONSOLE: else the window's)
+        // The co-op lobby's typed line (ours, docs/after-finishing/coop.md 12.25): the window's typed characters
+        if (play_.player) play_.player->coopLobby().textSet(platformInput.text, platformInput.textGiven);
         if (statusOverlay_) statusOverlay_->frame(dt);  // the real frame time, for its frame rate
         frameDt_ = dt;
         handedOver_ = false;
@@ -1047,7 +1051,10 @@ public:
     }
 
     // The developer console (ZD_CONSOLE) asks for the typed characters while it is open
-    bool wantsTextInput() override { return console_ && console_->wantsText(); }
+    // ... and the co-op lobby while a line (a name, an address, a chat line) is being typed (ours)
+    bool wantsTextInput() override {
+        return (console_ && console_->wantsText()) || (play_.player && play_.player->coopLobby().wantsText());
+    }
 
     // The developer console (ZD_CONSOLE) reads the frame's keys first; while it holds the keyboard the game gets an
     // input with nothing pressed (the window's focus and the pointer kept). Off, the input is the window's own.
@@ -2172,6 +2179,17 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         playState.player = std::make_unique<Host::Tools::PlayerSession>(library, &collision,
                                                                         !screenshot.empty() && !frontEndPlayAsync);
         playState.player->setLocalSecond(localSecond);
+
+        // The co-op lobby's services (ours, docs/after-finishing/coop.md 12.25): the config folder for the name, the
+        // program's files for the build id, the clipboard, the US keys' characters when the window gives none
+        Host::Tools::CoopLobby::Services coopServices;
+        coopServices.configFolder = Host::Platform::userDataDir();
+        coopServices.programFolders = {Host::Platform::executableDir(),
+                                       Host::Platform::executableDir() / "../Frameworks"};
+        coopServices.clipboard = [](const std::string& text) { return Host::Platform::clipboardSet(text); };
+        coopServices.keyText = [](u8 key, bool shift) { return Host::Console::keyText(key, shift); };
+        coopServices.wallClock = true;
+        playState.player->coopLobby().servicesSet(std::move(coopServices));
 
         // The offscreen runs (--screenshot, --front-end-play) are deterministic like the headless
         // mode: each save-file job finishes before the frame that polls it (so the frame a job's

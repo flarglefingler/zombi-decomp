@@ -843,15 +843,15 @@ def name_tag_places(temp):
 
 def name_tags(temp):
     """The name tags (docs/after-finishing/coop.md 12.20): the two players start 3 m apart in one room, each machine names the other's body
-    (the host's 'Player1', the guest's 'Player2'); the guest walks out of the room and the host's tag of it goes as the walls come between,
+    by the name its player gave (12.25: the session's names, 'Host' and 'Guest' here; 'Player1' and 'Player2' before them); the guest walks out of the room and the host's tag of it goes as the walls come between,
     while it is still well within the tag's 40 m reach (the zombies' sight ray: no tag through a wall)."""
     place = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1"]
     host_text, guest_text = session(temp, "host", "guest", [*place, "--start", "7,-7,55.5,-90", "--input", "900 ."],
                                     # (walked past the door's sight line: the body stands at its true height since T537, its head no
                                     # longer sunk below the doorway's edge)
                                     [*place, "--start", "4,-5.4,55.5,90", "--input", "200 .;600 W;100 ."], 900)
-    assert "coop name tags: Player2" in host_text, "the host did not name the guest's body"
-    assert "coop name tags: Player1" in guest_text, "the guest did not name the host's body"
+    assert "coop name tags: Guest" in host_text, "the host did not name the guest's body by the guest's name"
+    assert "coop name tags: Host" in guest_text, "the guest did not name the host's body by the host's name"
     sight = [(int(m[1]), float(m[2])) for m in re.finditer(r"coop name tag of slot 1: seen=(\d) distance=(\S+)", host_text)]
     first = next((i for i, (seen, _) in enumerate(sight) if seen), None)
     assert first is not None, "the host never saw the guest's head"

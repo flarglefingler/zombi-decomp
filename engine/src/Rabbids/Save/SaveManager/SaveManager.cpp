@@ -114,7 +114,8 @@ void SaveManager::loadRequest(u32 slot) {
 
 void SaveManager::newGame(u32 slot) {
     // 0x101BB750: the default profile is copied, and the slot becomes writable.
-    if (slot >= kSlotCount) return;
+    // (ours: a co-op guest's new game of the host's campaign has a slot past the front end's two, T548)
+    if (slot >= kSlotCount && slot != coop::kGuestSaveSlot) return;
     slot_ = slot;
     profile_ = defaultProfile_;
 

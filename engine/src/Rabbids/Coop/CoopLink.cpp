@@ -175,6 +175,7 @@ struct ZombieRef {
 
 coop::NoSession g_noSession;
 coop::Session* g_session = &g_noSession;
+coop::Lobby* g_lobby = nullptr;  // the menu's (CoopLink::lobbySet)
 
 bool g_replaying = false;
 f32 g_sendClock = 0;
@@ -1143,7 +1144,15 @@ void nameTagsPublish() {
         tag.position[1] = at.y;
         tag.position[2] = at.z + kNameTagAboveHead;
         tag.alpha = alpha;
-        std::snprintf(tag.text, sizeof tag.text, "Player%u", id + 1);
+        // The player's name in the session (12.25: the menu's SET NAME), else "PlayerN" by the id
+        std::string name;
+        for (int i = 0; i < g_session->peerCount() && name.empty(); i++) {
+            coop::Peer peer;
+            if (g_session->peer(i, peer) && peer.playerId == id) name = peer.name;
+        }
+
+        if (name.empty()) name = "Player" + std::to_string(id + 1);
+        std::snprintf(tag.text, sizeof tag.text, "%s", name.c_str());
     }
 
     // (traced when the names change, for the checks)
@@ -2287,6 +2296,10 @@ double hostMillisecondsShown() {
 void CoopLink::sessionSet(coop::Session* session) { g_session = session ? session : &g_noSession; }
 
 coop::Session& CoopLink::session() { return *g_session; }
+
+void CoopLink::lobbySet(coop::Lobby* lobby) { g_lobby = lobby; }
+
+coop::Lobby* CoopLink::lobby() { return g_lobby; }
 
 bool CoopLink::active() { return g_session->active(); }
 

@@ -92,6 +92,14 @@ void CoopSession::update(double frameMilliseconds) {
                 }
 
                 coop::Message message;
+                if (!event.data.empty() && event.data[0] >= kLobbyFirstKind) {
+                    message.from = event.playerId;
+                    message.channel = coop::Channel(uint8_t(event.channel));
+                    message.data = std::move(event.data);
+                    lobbyInbox_.push_back(std::move(message));
+                    break;
+                }
+
                 if (!event.data.empty() && event.data[0] > kPackageMagic) {
                     message.from = event.playerId;
                     message.channel = coop::Channel(uint8_t(event.channel));

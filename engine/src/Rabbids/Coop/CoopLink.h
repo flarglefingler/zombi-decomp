@@ -44,6 +44,9 @@ public:
     // The session the host registered, or none (NoSession): kept by the library's start.
     static void sessionSet(coop::Session* session);
     static coop::Session& session();
+    // The menu's co-op lobby the host registered (null: none; docs/after-finishing/coop.md 12.25)
+    static void lobbySet(coop::Lobby* lobby);
+    static coop::Lobby* lobby();
 
     // A session is running (cheap: every seam asks it first).
     static bool active();

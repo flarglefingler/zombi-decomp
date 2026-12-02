@@ -178,6 +178,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
 
     // Ours: a co-op session, when the host registered one (Abi/Coop.h); none keeps the gamecode a single player's
     CoopLink::sessionSet(static_cast<coop::Session*>(registry.interfaceGet(coop::kSessionInterface)));
+    CoopLink::lobbySet(static_cast<coop::Lobby*>(registry.interfaceGet(coop::kLobbyInterface)));
 
     g_AIFunctionTable = g_ai_EngineInterface->functionTableGet();  // vt+0xC -> 0x1035C308
 

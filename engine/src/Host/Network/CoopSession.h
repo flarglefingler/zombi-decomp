@@ -19,6 +19,9 @@
 
 namespace Host::Network {
 
+// The first byte of the lobby's messages (0xF0 is the join package's, 0xF1 the world's)
+constexpr uint8_t kLobbyFirstKind = 0xFA;
+
 struct CoopOptions {
     bool host = false;
     uint16_t port = 0;        // the host's UDP port (0 picks one), a guest's target
@@ -52,6 +55,15 @@ public:
     // The host layer's own world messages (a first byte of 0xF1 and up; 0xF0 is the package): what Host/Tools/Play's co-op
     // world sends and reads, never the gamecode's
     bool layerPoll(coop::Message& out);
+
+    // The lobby's own messages (a first byte of kLobbyFirstKind and up: Host/Tools/Play/CoopLobby's START), apart from the
+    // world's so the menu reads them before any level is loaded
+    bool lobbyPoll(coop::Message& out) {
+        if (lobbyInbox_.empty()) return false;
+        out = std::move(lobbyInbox_.front());
+        lobbyInbox_.pop_front();
+        return true;
+    }
 
     // A guest: the host's package, once all of it has come (the host's own messages, never the gamecode's)
     bool packageReady() const { return packageReady_; }
@@ -105,6 +117,7 @@ private:
     bool packageReady_ = false;
     std::deque<coop::Message> inbox_;
     std::deque<coop::Message> layerInbox_;
+    std::deque<coop::Message> lobbyInbox_;
     std::vector<std::string> notices_;
 };
 

@@ -4,6 +4,7 @@
 #include <array>
 #include <cstring>
 
+#include "Rabbids/Coop/CoopLink.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
@@ -84,7 +85,7 @@ constexpr i32 kProfileLoadingRank = 0x33;  // the rank of the profile's loading 
 // [I] The names are ours: what the row does.
 enum ListAction : i32 {
     kActionCampaign = 0,  // the save slots
-    kActionMultiplayer = 1,  // not in this list
+    kActionMultiplayer = 1,  // not in the PC list; ours: CO-OP CAMPAIGN (T548)
     kActionUplay = 2,  // not in this list
     kActionOptions = 3,
     kActionMapLauncher = 4,  // the developer's list (only with the universe's +0x113A)
@@ -153,9 +154,15 @@ MainMenu::MainMenu() {
     machine.transitionAdd(kPause, kOptions, kEventOptions);
     machine.transitionAdd(kRoot, kPause, kEventPause);
 
-    // [I] 0x101AF790, the multiplayer's (not reached in single player)
-    machine.stateAdd(kMultiplayer, kRoot);
+    // [I] 0x101AF790, the multiplayer's (not reached in single player); ours: the CO-OP CAMPAIGN pages in it
+    // (MainMenuCoop.cpp, docs/after-finishing/coop.md 12.25, T548), with their ways out: back to the top menu, a new game's
+    // ready state, a continue's wait
+    machine.stateAdd(kMultiplayer, kRoot, handler(&MainMenu::coopEnter), handler(&MainMenu::coopExit),
+                     handler(&MainMenu::coopUpdate));
     machine.transitionAdd(kMultiplayer, kStartScreen, kEventBackToStartScreen);
+    machine.transitionAdd(kMultiplayer, kTop, kEventBack);
+    machine.transitionAdd(kMultiplayer, kReadyRoot, kEventForward);
+    machine.transitionAdd(kMultiplayer, kContinueLoad, kEventContinue);
     machine.transitionAdd(kRoot, kMultiplayer, kEventMultiplayer);
     machine.stateAdd(kTop, kRoot, handler(&MainMenu::topEnter), handler(&MainMenu::topExit),
                      handler(&MainMenu::topUpdate));
@@ -658,6 +665,9 @@ void MainMenu::topShow() {
     // (the developer's MAP LAUNCHER with the universe's +0x113A), QUIT
     MenuList list;
     list.add(kTopCampaignLabel, kActionCampaign, kTopCampaignDescription);
+    // Ours (co-op, docs/after-finishing/coop.md 12.25, T548): CO-OP CAMPAIGN, the multiplayer action, when the host has a lobby
+    if (CoopLink::lobby())
+        list.addText("CO-OP CAMPAIGN", kActionMultiplayer, "Play the campaign with friends over the network.");
     list.add(kOptionsLabel, kActionOptions, kOptionsDescription);
     if (const Universe* universe = Universe::instance(); universe && universe->mapLauncher())
         list.addText("MAP LAUNCHER", kActionMapLauncher, "");  // 0x10006380(L"MAP LAUNCHER", 4, 0), with +0x113A
@@ -717,7 +727,13 @@ void MainMenu::topUpdate() {
                         transitionQueue(kEventMapLauncher, kTransitionTime, selection_);
                         return;
                     }
-                    default:  // (1 multiplayer, 2 Uplay: not in this list)
+                    // Ours: CO-OP CAMPAIGN (T548): the multiplayer pages (event 0x1A), the campaign's camera transition [I]
+                    case kActionMultiplayer:
+                        transitionQueue(kEventMultiplayer, kTransitionTime, selection_);
+                        if (OutgameManager* outgame = OutgameManager::instance())
+                            if (outgame->transition(0)) menuSound(kCueCameraTransition);
+                        return;
+                    default:  // (2 Uplay: not in this list)
                         return;
                 }
             case kMenuBack:  // back to the start screen (event 7)

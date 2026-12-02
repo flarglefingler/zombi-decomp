@@ -278,6 +278,24 @@ private:
     void slotsUpdate();  // 0x101A79A0
     void slotChosen(i32 slot, bool newGame, bool easy);  // 0x101A79A0's confirm paths
 
+    // MainMenuCoop.cpp (ours, docs/after-finishing/coop.md 12.25): the CO-OP CAMPAIGN pages in the multiplayer state (0x21,
+    // which the PC DLL leaves empty): host or join through the host's lobby (CoopLink::lobby), the name, the lobby, START
+    enum class CoopPage : u8 {
+        Root,  // HOST A GAME, JOIN A GAME, NAME
+        HostChoice,  // the host's saved game or a new one
+        Name,  // the name being typed
+        Address,  // the host's address being typed
+        Lobby,  // who is in; the host's START, COPY ADDRESS; LEAVE
+        Message,  // why a session ended or could not start
+    };
+    void coopEnter();
+    void coopExit();
+    void coopUpdate();
+    void coopShow();
+    void coopPageSet(CoopPage page);
+    void coopMessage(const std::string& text);
+    void coopLoad(bool host, bool newGame, bool easy);
+
     StateMachine machine_;  // +0x04 (context +0x1C)
     StateMachine overlay_;  // +0x44 (context +0x5C)
     f32 timer_ = 0;  // +0x84: the input's timer (0x10009A60)
@@ -322,6 +340,13 @@ private:
     std::array<std::string, 20> slotsSent_{};
     bool slotsForce_ = true;
     std::vector<i32> optionsSnapshot_;  // +0 (0x101AAA30): the options as 0x1018E1A0 compares them
+
+    // The co-op pages (ours, MainMenuCoop.cpp): the page, the list last sent, the address last typed, the message shown
+    CoopPage coopPage_ = CoopPage::Root;
+    std::string coopShown_;
+    std::string coopAddress_;
+    std::string coopMessageText_;
+    bool coopHostNewGame_ = true;  // the host's choice: a new game (else its saved one)
 
     // The credits' end (+0xE1, +0xE4, +0xE8)
     bool creditsEnding_ = false;

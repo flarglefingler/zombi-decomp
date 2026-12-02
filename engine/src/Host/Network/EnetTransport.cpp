@@ -43,6 +43,8 @@ struct EnetTransport::State {
         uint64_t bytesReceived = 0;
         uint64_t packetsSent = 0;
         uint64_t packetsReceived = 0;
+        bool disconnecting = false;  // disconnect() asked, with `reason`
+        uint32_t reason = 0;
     };
 
     bool acquired = false;
@@ -118,6 +120,8 @@ void EnetTransport::disconnect(PeerId peer, uint32_t reason) {
     if (found == state_->peers.end()) return;
     // after everything already queued has gone out
     enet_peer_disconnect_later(found->second.peer, reason);
+    found->second.disconnecting = true;
+    found->second.reason = reason;
 }
 
 bool EnetTransport::send(PeerId peer, Channel channel, const uint8_t* data, size_t size, bool reliable) {
@@ -208,7 +212,9 @@ bool EnetTransport::peerStatistics(PeerId peer, PeerStatistics& out) const {
 
 void EnetTransport::shutdown() {
     if (state_->host != nullptr) {
-        for (auto& entry : state_->peers) enet_peer_disconnect(entry.second.peer, 0);
+        // (a peer already told why keeps its reason: the host's quit reaches its guests as one)
+        for (auto& entry : state_->peers)
+            enet_peer_disconnect(entry.second.peer, entry.second.disconnecting ? entry.second.reason : 0);
         // let the disconnects go out and be answered, discarding what comes back
         ENetEvent discarded;
         const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(kShutdownMilliseconds);

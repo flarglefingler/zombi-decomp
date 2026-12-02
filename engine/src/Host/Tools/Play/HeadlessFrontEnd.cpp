@@ -8,6 +8,9 @@
 
 #include "Tools/Play/HeadlessRun.h"
 
+#include <chrono>
+#include <thread>
+
 namespace Host::Tools {
 
 namespace {
@@ -153,6 +156,7 @@ int HeadlessRun::frontEndProbeRun() {
     bool quitShown = false;
     bool subtitlesPending = subtitles;
 
+    std::chrono::steady_clock::time_point paceStart{};
     for (u32 frame = 1; frame <= frontEndFrames; ++frame) {
         LyN::Input::Input input;
 
@@ -381,6 +385,13 @@ int HeadlessRun::frontEndProbeRun() {
         if (verbose && player.quitRequested() && !quitShown) {  // the display's quit (vt+0x48)
             std::printf("front quit frame %u\n", frame);
             quitShown = true;
+        }
+
+        // --coop-pace: each frame lasts its time on the clock, so two processes meet in the menu's co-op lobby (ours)
+        if (coopPace) {
+            if (paceStart == std::chrono::steady_clock::time_point{}) paceStart = std::chrono::steady_clock::now();
+            std::this_thread::sleep_until(paceStart + std::chrono::duration_cast<std::chrono::steady_clock::duration>(
+                                                          std::chrono::duration<double>(double(frame) * dt)));
         }
 
         const i32 flowState = player.flowState();

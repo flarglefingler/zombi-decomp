@@ -114,6 +114,8 @@ void Session::leave() {
     if (state_ == SessionState::Joined) {
         MessageWriter writer(static_cast<uint8_t>(MessageType::Leave));
         sendMessage(hostPeer_, Channel::Control, writer.finish(), true);
+        // (out before the disconnect: ENet's drops what is still queued for a peer it disconnects)
+        transport_->flush();
         transport_->disconnect(hostPeer_, static_cast<uint32_t>(ReasonCode::Left));
     } else if (state_ == SessionState::Joining) {
         transport_->disconnect(hostPeer_, static_cast<uint32_t>(ReasonCode::Left));
@@ -121,10 +123,12 @@ void Session::leave() {
         MessageWriter writer(static_cast<uint8_t>(MessageType::HostQuit));
         writer.u8(static_cast<uint8_t>(ReasonCode::HostQuit));
         const std::vector<uint8_t> packet = writer.finish();
-        for (const Remote& remote : remotes_) {
+        for (const Remote& remote : remotes_)
             if (remote.greeted) sendMessage(remote.peer, Channel::Control, packet, true);
+        // (out before the disconnects: ENet's drops what is still queued for a peer it disconnects)
+        transport_->flush();
+        for (const Remote& remote : remotes_)
             transport_->disconnect(remote.peer, static_cast<uint32_t>(ReasonCode::HostQuit));
-        }
         remotes_.clear();
     } else {
         return;
@@ -253,6 +257,9 @@ void Session::guestHandle(const Event& event, std::vector<SessionEvent>& out) {
     } else if (event.type == EventType::Disconnected) {
         if (state_ == SessionState::Joining) {
             guestEnd(SessionEventType::JoinRefused, ReasonCode::Timeout, "could not reach the host", out);
+        } else if (event.reason == static_cast<uint32_t>(ReasonCode::HostQuit)) {
+            // (the host's disconnect names its quit when its HostQuit message did not come first)
+            guestEnd(SessionEventType::HostQuit, ReasonCode::HostQuit, reasonText(ReasonCode::HostQuit), out);
         } else {
             guestEnd(SessionEventType::ConnectionLost, ReasonCode::ConnectionLost,
                      reasonText(ReasonCode::ConnectionLost), out);

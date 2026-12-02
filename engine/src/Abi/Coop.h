@@ -94,6 +94,75 @@ public:
     virtual uint64_t timeMilliseconds() const = 0;
 };
 
+// The name the host registers the lobby under (docs/after-finishing/coop.md 12.25): the menu's co-op pages make, join and
+// leave a session through it while the game runs, where a --coop-host / --coop-join run has its session before the game starts
+constexpr const char* kLobbyInterface = "coop::Lobby";
+
+// [I] The port a host listens on and a guest's address names when it gives none (ours: any free UDP port would do)
+constexpr uint16_t kDefaultPort = 27960;
+
+// Where the lobby stands
+enum class LobbyState : uint8_t {
+    Idle,      // no session
+    Hosting,   // this machine hosts: guests can join, START not chosen yet
+    Joining,   // a guest: connecting, or in and waiting for the host's save
+    Joined,    // a guest: in, the host's save here, waiting for the host's START
+    Started,   // START chosen (the host) or received (a guest): the game loads
+    Closed,  // the session is over (refused, the host closed it, the link lost): message() says why; leave() goes Idle
+};
+
+// What the host's START asks of everyone: a new game, or the host's saved game (a guest continues its copy of it)
+struct LobbyStart {
+    bool newGame = true;
+    bool easy = false;  // a new game's Chicken (easy) mode
+};
+
+// A line being typed (the name, the address, a chat line): the text so far, and whether Enter or Esc ended it
+enum class Typing : uint8_t { Off, Typing, Entered, Cancelled };
+
+class Lobby {
+public:
+    virtual ~Lobby() = default;
+
+    // Hosts on `port` (0: kDefaultPort). `saveSlot` is the host's saved game a guest gets as it joins (-1: a new game, none
+    // sent). False with the reason in `message`.
+    virtual bool host(uint16_t port, int saveSlot, std::string* message) = 0;
+    // Joins "address[:port]" (no port: kDefaultPort). False with the reason in `message`.
+    virtual bool join(const std::string& address, std::string* message) = 0;
+    // Ends this machine's part of the session: a host's guests are told it closed, a guest leaves politely
+    virtual void leave() = 0;
+
+    virtual LobbyState state() const = 0;
+    // The last thing to tell the player (a refusal's reason, "the host closed the session"), taken: empty when none
+    virtual std::string messageTake() = 0;
+
+    // The host's address for a guest to type ("192.168.1.20:27960"), and its copy to the clipboard (false: none copied)
+    virtual std::string address() const = 0;
+    virtual bool addressCopy() = 0;
+
+    // Everyone in the session, this machine included, in player-id order: a name ("Player2" for one not given)
+    virtual int playerCount() const = 0;
+    virtual std::string playerName(int index) const = 0;
+
+    // The host: START for everyone (later joiners get it as they come in). A guest: true once, when the host's START came;
+    // a continue's copy of the host's save is then in kGuestSaveSlot
+    virtual bool start(const LobbyStart& start) = 0;
+    virtual bool started(LobbyStart& out) = 0;
+
+    // This player's name (the config's; empty: none set, the session's "PlayerN" stands)
+    virtual std::string name() const = 0;
+    virtual void nameSet(const std::string& name) = 0;
+
+    // The build this is (a short text the menu shows; a guest of another build is refused)
+    virtual std::string version() const = 0;
+
+    // A line typed: begun with its text, read each frame until Enter or Esc ends it (the keys go to it, never the game,
+    // while it is on); off again with typingEnd
+    virtual void typingBegin(const std::string& text, int maxLength) = 0;
+    virtual Typing typing(std::string& text) const = 0;
+    virtual void typingEnd() = 0;
+};
+
 // What a single-player run has: no session, nothing sent, nothing received.
 class NoSession final : public Session {
 public:
