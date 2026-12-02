@@ -383,9 +383,8 @@ def weapon_shown(temp):
     assert any(r[2] == 0 and r[1] == 39 for r in rows), f"the held weapon's wait (39) never showed: {[(r[1], r[2]) for r in rows]}"
     assert not any(r[2] == 0 and r[1] == 42 for r in rows), "the aim's wait showed while its owner was not aiming"
     assert "coop body aim transition=47 weapon=1" in host_text and "coop body aim transition=48 weapon=1" in host_text, "the raise (47) and the release (48) of the aim were not played"
-    held = sorted(r[3][2] for r in rows if r[2] == 0 and r[1] == 39)
-    aimed = sorted(r[3][2] for r in rows if r[2] == 1 and r[1] == 42)
-    assert held and aimed and aimed[len(aimed) // 2] - held[len(held) // 2] > 0.15, f"the held weapon is not lower than the aimed one: {held[:2]} {aimed[:2]}"
+    # the arms are the clip's own (no placement of ours): the hands stay at the chest and the chin, never out in the air
+    assert all(1.0 < r[3][2] < 1.65 for r in rows), f"a hand strays from the chest: {sorted(r[3][2] for r in rows)[:2]} {sorted(r[3][2] for r in rows)[-2:]}"
     # the face is the idle's (the first person's clips move the jaw and the lips on their own)
     faces = [(float(m[1]), float(m[2])) for m in re.finditer(r"coop body face clip=(\S+) kept=(\S+)", host_text + guest_text)]
     assert faces and max(f[1] for f in faces) < 0.001, f"the face is moved by a weapon's clip: {max(f[1] for f in faces) if faces else None}"
@@ -461,7 +460,7 @@ def scanner_shown(temp):
     base = ["--wog", "M01M02_SafeHouseRoomSASS"]
     host_text, guest_text = session(
         temp, "host", "guest", [*base, "--start", "-62.25,9.2,57.924,-90", "--input", "800 ."],
-        [*base, "--start", "-47.7,-11.41,57.93,180", "--drc-level", "2", "--input", "150 .;60 c;40 c 30,0;100 c;40 c -60,0;100 c;200 ."], 800)
+        [*base, "--start", "-47.7,-11.41,57.93,180", "--drc-level", "2", "--input", "150 .;60 c+w;40 c+w 30,0;100 c+w;40 c+w -60,0;100 c+w;200 ."], 800)
     actions = [int(m[1]) for m in re.finditer(r"coop body action=(\d+) kit=", host_text)]
     assert 350 in actions and 351 in actions, f"the scanner's actions never showed on the body: {sorted(set(actions))}"
     assert actions[-1] in (283, 352), f"the body did not stand again after the scan: {actions[-6:]}"
@@ -481,6 +480,11 @@ def scanner_shown(temp):
             if bones:
                 heads.append(float(re.search(r"head=\S+,\S+,(\S+) neck", bones)[1]))
     assert heads and all(1.5 < h < 1.75 for h in heads), f"the head is not upright in the scanner's loop: {heads}"
+    # both hands stay on the pad as the clip has them, walking too (the stride's arm swing, spine lean and hips' sway are off for it)
+    pads = [(float(m[1]), float(m[2])) for m in re.finditer(r"coop body scan angle=\S+ action=\d+ leftpad=(\S+) rightpad=(\S+)", host_text)]
+    pads = [p for p in pads if p[0] < 2 and p[1] < 2]  # (the first frames, before the pad is placed, are far)
+    assert pads and sorted(p[0] for p in pads)[len(pads) // 2] < 0.25 and max(p[0] for p in pads) < 0.7, f"the left hand is off the pad: {max(p[0] for p in pads) if pads else None}"
+    assert max(float(m[1]) for m in re.finditer(r"coop body stride speed=(\S+)", host_text)) > 0.3, "the body did not walk while it scanned"
     print("ok    the other player\'s scanner is shown: its take-out and its loop while the owner holds it, the body standing after")
 
 

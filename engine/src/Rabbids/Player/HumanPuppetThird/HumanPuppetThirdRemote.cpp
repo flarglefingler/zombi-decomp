@@ -262,19 +262,12 @@ constexpr f32 kShoveThrustStart = 0.10f;  // s
 constexpr f32 kShoveThrustTime = 0.15f;
 constexpr f32 kShoveHold = 0.37f;
 constexpr f32 kShoveReturnTime = 0.35f;
-constexpr u32 kCameraBone =
-    0x9AB57F8A;  // CamBox: where the first person's camera sits, which its arms are posed against
 constexpr u32 kForeArms[2] = {kLeftForeArm, kRightForeArm};
 constexpr u32 kUpperArms[2] = {kLeftArm, kRightArm};
 constexpr f32 kStandingAction = 283;
 constexpr i32 kActionPush =
     46;  // the arms' shove (Weapon_Pickaxe_Push), crouched 212: the first person's clips (PlayerShooting.cpp)
 constexpr i32 kActionPushCrouched = 212;
-constexpr f32 kEyeAhead = 0.08f;  // m: the eyes ahead of and above the head's bone
-constexpr f32 kEyeUp = 0.07f;
-constexpr f32 kHeldDrop = 0.28f;  // m: the weapon held (not aimed) hangs this much below where the camera's pose has it
-constexpr f32 kHeldLookShare = 0.3f;  // how much of the look the weapon follows while it is held (not aimed)
-constexpr f32 kArmsAimRate = 8.0f;  // per second
 
 }  // namespace
 
@@ -308,15 +301,6 @@ void HumanPuppetThird::remoteArmsBegin() {
     }
 
     if (!remoteMasked_ || !idleKnown_) return;
-
-    // Where the hands are against the camera's bone in the clip (the first person's arms are posed against the camera), before the
-    // body's pose is the idle's
-    ai.SKL_OwnerGet(skeleton_, kCameraBone, &cameraInClip_);
-    for (int i = 0; i < 2; i++) {
-        Gear::Mat4 hand;
-        ai.SKL_OwnerGet(skeleton_, kHands[i], &hand);
-        handInCamera_[i] = mulRows(hand, inverseRows(cameraInClip_));
-    }
 
     // The rest of the body is the idle's (the order is the skeleton's: a bone then what hangs on it), the face too
     for (int i = 0; i < kMaskedBoneCount; i++) ai.SKL_LocalSet(skeleton_, kMaskedBones[i], &idleLocal_[i]);
@@ -378,37 +362,7 @@ void HumanPuppetThird::remoteArmsEnd() {
         return;
     }
 
-    // The hands as the clip has them against the camera, the camera put at the eyes (the head's bone, as the look and the gait have
-    // left it) and turned toward the look: fully while the weapon is aimed, a share of it while it is held
-    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    armsAim_ += (armsAimWanted_ - armsAim_) * std::min(1.0f, kArmsAimRate * ai.TIME_GetDT());
-    const f32 share = kHeldLookShare + (1.0f - kHeldLookShare) * armsAim_;
-    const f32 yaw = aimYawWanted_ * share;
-    const f32 pitch = aimPitchWanted_ * share;
-    const Vec forward{-std::sin(yaw) * std::cos(pitch), std::cos(yaw) * std::cos(pitch), std::sin(pitch)};
-    const Vec headingRight{std::cos(yaw), std::sin(yaw), 0.0f};
-
-    Gear::Mat4 head;
-    ai.SKL_OwnerGet(skeleton_, kHead, &head);
-    Gear::Mat4 camera = cameraInClip_;
-    turnAxes(camera, {0.0f, 0.0f, 1.0f}, yaw);
-    turnAxes(camera, headingRight, pitch);
-    matPosSet(camera, vAdd(matPos(head),
-                           vAdd(vMul(forward, kEyeAhead), Vec{0.0f, 0.0f, kEyeUp - kHeldDrop * (1.0f - armsAim_)})));
-
-    for (int i = 0; i < 2; i++) {
-        Gear::Mat4 hand = mulRows(handInCamera_[i], camera);
-        // The elbow down and out, as an arm holds a weapon in front of it
-        const f32 outward = i == 0 ? -1.0f : 1.0f;
-        limbSolve(ai, skeleton_, kUpperArms[i], kForeArms[i], kHands[i], matPos(hand),
-                  Vec{outward * 0.5f, -0.2f, -1.0f});
-
-        Gear::Mat4 reached;
-        ai.SKL_OwnerGet(skeleton_, kHands[i], &reached);
-        matPosSet(hand, matPos(reached));
-        ai.SKL_OwnerSet(skeleton_, kHands[i], &hand);
-    }
-    if (shoving) remoteShoveTrace();
+    // A weapon's clip: its arm bones are the body's as they are (no placement of ours)
 }
 
 void HumanPuppetThird::remoteStride(f32 dt) {
@@ -501,25 +455,29 @@ void HumanPuppetThird::remoteStride(f32 dt) {
     const f32 drop = (legMost - std::sqrt(std::max(legMost * legMost - reach * reach, 0.0f)) + kHipDropExtra) * weight;
     const f32 bobAmplitude = kBobWalk + (kBobRun - kBobWalk) * strideRun_;
     const f32 twoPi = 6.2831853f;
-    const f32 bob = bobAmplitude * 0.5f * (1.0f + std::cos(2.0f * twoPi * (phase - duty * 0.5f))) * weight;
-    const f32 sway = -kSwayWalk * std::cos(twoPi * (phase - duty * 0.5f)) * weight * (1.0f - strideRun_);
+    // (a game-own clip's hips are its own but for the drop the legs' reach needs: the pad, hung on a bone of its own, stays in the hands)
+    const f32 own = remoteOwnClip_ ? 0.0f : 1.0f;
+    const f32 bob = own * bobAmplitude * 0.5f * (1.0f + std::cos(2.0f * twoPi * (phase - duty * 0.5f))) * weight;
+    const f32 sway = -own * kSwayWalk * std::cos(twoPi * (phase - duty * 0.5f)) * weight * (1.0f - strideRun_);
     const f32 speedScale = std::min(speed / 2.0f, 1.0f) * weight;
-    const f32 pelvisYaw = -kPelvisYaw * std::cos(twoPi * phase) * speedScale;
+    const f32 pelvisYaw = -own * kPelvisYaw * std::cos(twoPi * phase) * speedScale;
     {
         Gear::Mat4 hips = idle.hips;
         matPosSet(hips, vAdd(matPos(hips), Vec{lateral.x * sway, lateral.y * sway, bob - drop}));
         turnAxes(hips, {0.0f, 0.0f, 1.0f}, pelvisYaw);
         ai.SKL_OwnerSet(skeleton_, kHips, &hips);
 
-        Gear::Mat4 spine;
-        ai.SKL_OwnerGet(skeleton_, kSpine, &spine);
-        turnAxes(spine, {0.0f, 0.0f, 1.0f}, -pelvisYaw * (kSpineAgainst / kPelvisYaw));
-        turnAxes(spine, lateral, -(kLeanBase + kLeanPerSpeed * std::min(speed, 5.0f)) * weight);
-        ai.SKL_OwnerSet(skeleton_, kSpine, &spine);
+        if (!remoteOwnClip_) {  // (a game-own clip's spine is its own)
+            Gear::Mat4 spine;
+            ai.SKL_OwnerGet(skeleton_, kSpine, &spine);
+            turnAxes(spine, {0.0f, 0.0f, 1.0f}, -pelvisYaw * (kSpineAgainst / kPelvisYaw));
+            turnAxes(spine, lateral, -(kLeanBase + kLeanPerSpeed * std::min(speed, 5.0f)) * weight);
+            ai.SKL_OwnerSet(skeleton_, kSpine, &spine);
+        }
     }
 
     // The arms against the legs, from the animation's pose; with a weapon in the hands they are its kit's
-    if (strideArmsFree_) {
+    if (strideArmsFree_ && !remoteOwnClip_) {
         const f32 armSwing = (kArmSwingBase + kArmSwingPerSpeed * speed) * weight;
         const f32 foreArm = (kForeArmWalk + (kForeArmRun - kForeArmWalk) * strideRun_) * weight;
         const f32 swing = std::cos(twoPi * phase);

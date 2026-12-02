@@ -278,7 +278,7 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
     if (remoteLife_ <= 0.0f && health() > 0.0f) remoteLife_ = health();
     if (dead) {
         if (auto* falling = dynamic_cast<HumanPuppetThird*>(body)) {
-            falling->remoteMaskSet(false, false);
+            falling->remoteMaskSet(false);
             falling->remoteOwnClipSet(false);
         }
         remoteWeaponSet(0);  // (it falls without it: the dead survivor's death action has no weapon's)
@@ -345,6 +345,9 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
             body->playAction(kActionStand, true, false, 0);
         return;
     }
+
+    // (the arms swing with the legs only with nothing in the hands: set before the scanner's early return)
+    if (third) third->strideArmsSet(shown.weapon <= 0 && !shown.scanning);
 
     // The pad in its hands: raised with the take-out (350) and held in the loop (351), lowered with the take-in (352)
     if (shown.scanning != remoteScanner_) {
@@ -421,8 +424,23 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
                 break;
         }
 
-        Gear::trace(Gear::Channel::Coop, "coop body scan angle=%.2f action=%d\n", double(angle),
-                    body->actions().action());
+        // The pad and the hands: each hand's distance to the pad (the left hand holds it from the other side)
+        f32 leftPad = -1.0f, rightPad = -1.0f;
+        if (remoteScannerRef_ && body->skeleton())
+            if (OBJ* pad = g_AIFunctionTable->SCR_ObjRefResolve(remoteScannerRef_)) {
+                const Gear::Vec3 at = pad->posGet();
+                Gear::Vec3 left{}, right{};
+                g_AIFunctionTable->SKL_GlobalTranslationGet(body->skeleton(), kLeftHandBone, &left);
+                g_AIFunctionTable->SKL_GlobalTranslationGet(body->skeleton(), kRightHandBone, &right);
+                auto distance = [&](const Gear::Vec3& hand) {
+                    return std::sqrt((hand.x - at.x) * (hand.x - at.x) + (hand.y - at.y) * (hand.y - at.y) +
+                                     (hand.z - at.z) * (hand.z - at.z));
+                };
+                leftPad = distance(left);
+                rightPad = distance(right);
+            }
+        Gear::trace(Gear::Channel::Coop, "coop body scan angle=%.2f action=%d leftpad=%.3f rightpad=%.3f\n",
+                    double(angle), body->actions().action(), double(leftPad), double(rightPad));
 
         return;
     }
@@ -430,7 +448,6 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
     // The weapon in its hand, as its owner holds it: it comes out with the kit's take-out (30) when it was empty-handed or another
     remoteAimingNow_ = shown.aiming;
     const bool shoving = remoteBusyAction_ == kActionPush || remoteBusyAction_ == kActionPushCrouched;
-    if (auto* third = dynamic_cast<HumanPuppetThird*>(body)) third->strideArmsSet(shown.weapon <= 0 && !shown.scanning);
     if (shown.weapon != remoteWeaponAsked_) {
         const bool drawn = shown.weapon > 0;
         remoteWeaponSet(shown.weapon);
@@ -447,7 +464,7 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
         if (Puppet* weaponPuppet = weaponInUse_->puppet()) weaponPuppet->depthRangeSet(false, false);
 
     // Only the clip's arms are the body's while it holds a weapon or the pad
-    if (third) third->remoteMaskSet(remoteWeaponType_ > 0 || shoving, shown.aiming || shoving);
+    if (third) third->remoteMaskSet(remoteWeaponType_ > 0 || shoving);
 
     // What it plays: an event's action (a shot, a reload, the take-out) to its end, else the aim, the weapon's wait or the standing
     // action
