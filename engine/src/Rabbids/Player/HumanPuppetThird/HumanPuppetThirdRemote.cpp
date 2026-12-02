@@ -83,6 +83,8 @@ constexpr f32 kDutyRun = 0.38f;
 constexpr f32 kStepLiftBase = 0.06f;  // m: how high a swinging foot goes, and what each m/s adds; the run's knee lift
 constexpr f32 kStepLiftPerSpeed = 0.035f;
 constexpr f32 kStepLiftRun = 0.22f;
+constexpr f32 kFootNarrow = 0.70f;  // the gait's feet's lateral place against the idle's
+constexpr f32 kSwingCross = 0.04f;  // m: how far a swinging foot crosses toward the middle line
 constexpr f32 kHipDropExtra = 0.03f;  // m: the hips' drop past what the reach needs
 constexpr f32 kBobWalk = 0.03f;  // m: the hips' rise and fall
 constexpr f32 kBobRun = 0.06f;
@@ -140,6 +142,8 @@ void HumanPuppetThird::remoteLook(f32 dt) {
     ai.OBJ_VecGlobalToLocal(object, &look, &local);
     const f32 yawWanted = std::atan2(-local.x, local.y);
     const f32 pitchWanted = std::clamp(std::asin(std::clamp(local.z, -1.0f, 1.0f)), -kPitchLimit, kPitchLimit);
+    aimYawWanted_ = yawWanted;
+    aimPitchWanted_ = pitchWanted;
 
     const f32 follow = std::min(1.0f, dt * kLookFollowRate);
     f32 cumulativeYaw = 0.0f;
@@ -194,7 +198,115 @@ void aimTurn(Gear::Mat4& bone, const Vec& from, const Vec& to) {
     turnAxes(bone, vMul(axis, 1.0f / sine), std::atan2(sine, std::clamp(vDot(from, to), -1.0f, 1.0f)));
 }
 
+// A two-bone limb (the thigh and the shin, the arm and the forearm) put on a goal in the object's space with its joint toward `pole`: the
+// upper bone turned to the joint's place, the lower bone to the goal, from the pose as it stands (the lengths are the skeleton's)
+void limbSolve(const ai::AIFunctionTable& ai, MDF* skeleton, u32 upperBone, u32 lowerBone, u32 endBone, const Vec& goal,
+               const Vec& pole) {
+    Gear::Mat4 upper;
+    Gear::Mat4 lower;
+    Gear::Mat4 end;
+    ai.SKL_OwnerGet(skeleton, upperBone, &upper);
+    ai.SKL_OwnerGet(skeleton, lowerBone, &lower);
+    ai.SKL_OwnerGet(skeleton, endBone, &end);
+
+    const Vec root = matPos(upper);
+    const f32 first = vLen(vSub(matPos(lower), root));
+    const f32 second = vLen(vSub(matPos(end), matPos(lower)));
+    const Vec direction = vUnit(vSub(goal, root), Vec{0.0f, 0.0f, -1.0f});
+    const f32 distance =
+        std::clamp(vLen(vSub(goal, root)), std::fabs(first - second) + 0.01f, (first + second) * 0.995f);
+    const Vec reached = vAdd(root, vMul(direction, distance));
+    const f32 cosine =
+        std::clamp((first * first + distance * distance - second * second) / (2.0f * first * distance), -1.0f, 1.0f);
+    const f32 sine = std::sqrt(1.0f - cosine * cosine);
+    const Vec bend = vUnit(vSub(pole, vMul(direction, vDot(pole, direction))), Vec{0.0f, 1.0f, 0.0f});
+    const Vec jointGoal = vAdd(root, vAdd(vMul(direction, first * cosine), vMul(bend, first * sine)));
+
+    aimTurn(upper, vUnit(vSub(matPos(lower), root), direction), vUnit(vSub(jointGoal, root), direction));
+    ai.SKL_OwnerSet(skeleton, upperBone, &upper);
+
+    ai.SKL_OwnerGet(skeleton, lowerBone, &lower);
+    ai.SKL_OwnerGet(skeleton, endBone, &end);
+    aimTurn(lower, vUnit(vSub(matPos(end), matPos(lower)), direction), vUnit(vSub(reached, matPos(lower)), direction));
+    ai.SKL_OwnerSet(skeleton, lowerBone, &lower);
+}
+
+constexpr u32 kMaskedBones[12] = {kHips,      kSpine,      kSpine1,  kSpine2,   kNeck,     kHead,
+                                  kLeftUpLeg, kRightUpLeg, kLeftLeg, kRightLeg, kLeftFoot, kRightFoot};
+constexpr u32 kHands[2] = {0xB675F36C, 0x75F94D30};
+constexpr u32 kProps[2] = {0xFA3E2E67, 0x9820BF06};  // LeftProp1, RightProp1
+constexpr u32 kForeArms[2] = {kLeftForeArm, kRightForeArm};
+constexpr u32 kUpperArms[2] = {kLeftArm, kRightArm};
+constexpr u32 kCustomFlagArmsShift = 5;  // the aiming IK's flag (0x20) on a weapon's waits, aims, shots and reloads
+constexpr f32 kStandingAction = 283;
+constexpr f32 kLowReady = 0.75f;  // rad: how far down a weapon is held while its owner does not aim
+constexpr f32 kArmsLowerRate = 8.0f;  // per second
+
 }  // namespace
+
+void HumanPuppetThird::remoteArmsBegin() {
+    if (!skeleton_) return;
+
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    // The standing idle's locals, kept once while it plays (the animation has just posed the body)
+    if (!idleKnown_ && actions_.action() == i32(kStandingAction)) {
+        for (int i = 0; i < kMaskedBoneCount; i++) ai.SKL_LocalGet(skeleton_, kMaskedBones[i], &idleLocal_[i]);
+        idleKnown_ = true;
+    }
+
+    if (!remoteMasked_ || !idleKnown_) return;
+
+    // The rest of the body is the idle's (the order is the skeleton's: a bone then what hangs on it)
+    // Where the hands are against their props in the clip (the props are where the weapon is held, the original's aiming IK reaches
+    // the hands for them), before the body's pose is the idle's
+    for (int i = 0; i < 2; i++) {
+        Gear::Mat4 prop;
+        Gear::Mat4 hand;
+        ai.SKL_OwnerGet(skeleton_, kProps[i], &prop);
+        ai.SKL_OwnerGet(skeleton_, kHands[i], &hand);
+        handInProp_[i] = mulRows(hand, inverseRows(prop));
+    }
+
+    // The rest of the body is the idle's (the order is the skeleton's: a bone then what hangs on it)
+    for (int i = 0; i < kMaskedBoneCount; i++) ai.SKL_LocalSet(skeleton_, kMaskedBones[i], &idleLocal_[i]);
+}
+
+void HumanPuppetThird::remoteArmsEnd() {
+    // The hands on the props as the body stands now (the spine and the head are the idle's and the look's, the gait's lean), the props
+    // turned about the chest by the look past what the spine took, so the weapon points where its owner looks. A clip of the aiming kind
+    // only (the take-out's arms are the clip's own)
+    if (!skeleton_ || !remoteMasked_ || !idleKnown_ || !((customFlags() >> kCustomFlagArmsShift) & 1u)) return;
+
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    Gear::Mat4 chest;
+    ai.SKL_OwnerGet(skeleton_, kSpine2, &chest);
+    armsLower_ += (armsLowerWanted_ - armsLower_) * std::min(1.0f, kArmsLowerRate * ai.TIME_GetDT());
+    const f32 extraYaw = aimYawWanted_ - lookYaw_[0];
+    const f32 extraPitch = aimPitchWanted_ - lookPitch_[0] - kLowReady * armsLower_;
+    const Vec pivot = matPos(chest);
+    const Vec headingRight{std::cos(extraYaw), std::sin(extraYaw), 0.0f};
+
+    for (int i = 0; i < 2; i++) {
+        Gear::Mat4 prop;
+        ai.SKL_OwnerGet(skeleton_, kProps[i], &prop);
+        Gear::Mat4 hand = mulRows(handInProp_[i], prop);
+        const Vec carried =
+            turned(turned(vSub(matPos(hand), pivot), {0.0f, 0.0f, 1.0f}, extraYaw), headingRight, extraPitch);
+        turnAxes(hand, {0.0f, 0.0f, 1.0f}, extraYaw);
+        turnAxes(hand, headingRight, extraPitch);
+        matPosSet(hand, vAdd(pivot, carried));
+
+        // The elbow down and out, as an arm holds a weapon in front of it
+        const f32 outward = i == 0 ? -1.0f : 1.0f;
+        limbSolve(ai, skeleton_, kUpperArms[i], kForeArms[i], kHands[i], matPos(hand),
+                  Vec{outward * 0.5f, -0.2f, -1.0f});
+
+        Gear::Mat4 reached;
+        ai.SKL_OwnerGet(skeleton_, kHands[i], &reached);
+        matPosSet(hand, matPos(reached));
+        ai.SKL_OwnerSet(skeleton_, kHands[i], &hand);
+    }
+}
 
 void HumanPuppetThird::remoteStride(f32 dt) {
     if (!skeleton_ || dt <= 0.0f) return;
@@ -332,7 +444,9 @@ void HumanPuppetThird::remoteStride(f32 dt) {
         const bool stance = p < duty;
 
         const Vec idleFoot = matPos(idle.foot[i]);
-        const Vec base{idleFoot.x, idleFoot.y, footHeight};  // where it stands at rest, on the floor
+        // where it stands at rest, on the floor, the feet brought in toward the hips' width (a walker's feet fall under the hips, not
+        // wider: the idle's stance is wider than a gait's)
+        const Vec base{idleFoot.x * (1.0f - (1.0f - kFootNarrow) * weight), idleFoot.y, footHeight};
         const Vec landing = toWorld(vAdd(base, vMul(way, reach)));
 
         if (!foot.planted) {
@@ -368,6 +482,9 @@ void HumanPuppetThird::remoteStride(f32 dt) {
             const f32 lift = kStepLiftBase + kStepLiftPerSpeed * speed;
             const f32 lifted = lift + (kStepLiftRun - lift) * strideRun_;
             target = vAdd(target, vMul(up, lifted * std::sin(3.14159265f * q)));
+            // the swing foot passes the other leg's side, over the middle line, not out to the side
+            target = vAdd(target, vMul(right, (idleFoot.x > 0.0f ? -kSwingCross : kSwingCross) *
+                                                  std::sin(3.14159265f * q) * weight));
             roll = kPushOff + (kHeelStrike - kPushOff) * smoothStep(q);
 
             // The foley comes before the step
@@ -384,38 +501,9 @@ void HumanPuppetThird::remoteStride(f32 dt) {
         foot.world = target;
         foot.roll = roll * weight;
 
-        // The two-bone solve in the object's space: the knee toward the front, the thigh and the shin turned to put the foot on it
-        Gear::Mat4 upLeg;
-        ai.SKL_OwnerGet(skeleton_, upLegs[i], &upLeg);  // (the hips have moved: the thigh with them)
-        const Vec hip = matPos(upLeg);
-        Gear::Mat4 knee;
-        ai.SKL_OwnerGet(skeleton_, legs[i], &knee);
+        // The two-bone solve in the object's space: the knee toward the front
+        limbSolve(ai, skeleton_, upLegs[i], legs[i], feet[i], toLocal(target), Vec{0.0f, 1.0f, 0.0f});
         Gear::Mat4 ankle;
-        ai.SKL_OwnerGet(skeleton_, feet[i], &ankle);
-        const f32 thigh = vLen(vSub(matPos(knee), hip));
-        const f32 shin = vLen(vSub(matPos(ankle), matPos(knee)));
-        Vec goal = toLocal(target);
-        Vec toGoal = vSub(goal, hip);
-        f32 distance = vLen(toGoal);
-        const f32 most = (thigh + shin) * 0.995f;
-        const f32 least = std::fabs(thigh - shin) + 0.01f;
-        const Vec direction = vUnit(toGoal, Vec{0.0f, 0.0f, -1.0f});
-        distance = std::clamp(distance, least, most);
-        goal = vAdd(hip, vMul(direction, distance));
-        const f32 cosine =
-            std::clamp((thigh * thigh + distance * distance - shin * shin) / (2.0f * thigh * distance), -1.0f, 1.0f);
-        const f32 sine = std::sqrt(1.0f - cosine * cosine);
-        const Vec ahead{0.0f, 1.0f, 0.0f};
-        const Vec pole = vUnit(vSub(ahead, vMul(direction, vDot(ahead, direction))), Vec{0.0f, 1.0f, 0.0f});
-        const Vec kneeGoal = vAdd(hip, vAdd(vMul(direction, thigh * cosine), vMul(pole, thigh * sine)));
-
-        aimTurn(upLeg, vUnit(vSub(matPos(knee), hip), direction), vUnit(vSub(kneeGoal, hip), direction));
-        ai.SKL_OwnerSet(skeleton_, upLegs[i], &upLeg);
-
-        ai.SKL_OwnerGet(skeleton_, legs[i], &knee);
-        ai.SKL_OwnerGet(skeleton_, feet[i], &ankle);
-        aimTurn(knee, vUnit(vSub(matPos(ankle), matPos(knee)), direction), vUnit(vSub(goal, matPos(knee)), direction));
-        ai.SKL_OwnerSet(skeleton_, legs[i], &knee);
 
         // The foot flat as the animation has it, turned about its axis across by the roll (toe up positive)
         ai.SKL_OwnerGet(skeleton_, feet[i], &ankle);

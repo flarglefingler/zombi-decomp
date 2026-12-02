@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Abi/Coop.h"
+#include "Render/FrameSubmission.h"
 #include <functional>
 #include <string>
 #include <vector>
@@ -40,6 +42,9 @@ struct Source {
     // The viewer's status line: while flying, the camera as --camera takes it, the draws, the
     // camera's sector and the sound areas. Set once the viewer exists (setStatus).
     std::function<const char*()> status;
+
+    // Ours (co-op): the session whose name tags are drawn over the frame (nothing else of the overlay with it off)
+    std::function<const coop::Session*()> coop;
 };
 
 class StatusOverlay {
@@ -67,7 +72,18 @@ private:
     void refreshZombies();
     void prepare();  // the lines of the frame (the main thread, at the hand-over)
     void draw(void* commandBuffer, void* texture, u32 width, u32 height);  // paints them (the render thread)
+    void nameTagsDraw(u32 width, u32 height, f32 scale);
     std::vector<std::string> drawLines_;
+    struct DrawTag {
+        Gear::Vec3 position;
+        std::string text;
+    };
+    std::vector<DrawTag> drawTags_;  // the name tags of the frame, in the world
+    struct DrawView {
+        Gear::Vec3 position, forward, right, up;
+        f32 fovY = 1.0472f;
+        f32 aspect = 0;
+    } drawView_;  // the view the frame renders: the player's (60 degrees) or the free camera's
     f32 drawScale_ = 1;  // the window's pixels per point, taken by prepare()
 
     // State: whether ZD_OVERLAY asked for it, what the lines read, the frame rate and the zombie line

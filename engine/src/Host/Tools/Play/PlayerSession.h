@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Abi/Coop.h"
 #include <array>
 #include <functional>
 #include <future>
@@ -118,6 +119,8 @@ public:
     // "coop::Session" (Abi/Coop.h). Set before the session is made, read when it is; its frame is read at each
     // frame's start and flushed at its end. None (the default) is a single player's run.
     static void coopSessionSet(Host::Network::CoopSession* session);
+    // ... and what the window's overlay reads of it (the name tags), null without one
+    static const coop::Session* coopSession();
 
     // Test-only (headless and offscreen runs; docs/engine.md, Headless determinism): what a frame
     // decides doesn't ride on the machine's timing. Each save-file job finishes before the frame

@@ -413,6 +413,9 @@ void BehaviourPush::enter(bool resumed) {
     if (!resumed) {
         playable->puppet()->playAction(action_, true, false, 0);  // 0x1025BF60
         voiceAllowed_ = true;
+        // Ours (co-op): the other players see the shove (its hits are this player's machine's: a guest's go to the host)
+        if (!playable->remoteBody())
+            CoopLink::bodyEventSend(u8(PlayableActor::RemoteBodyEvent::Push), playable->weaponTypeShown(), action_);
         return;
     }
 

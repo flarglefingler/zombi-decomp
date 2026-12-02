@@ -57,9 +57,20 @@ struct Message {
     std::vector<uint8_t> data;
 };
 
+// A name over another player's head (ours: the gamecode names where, the host's window draws it): a point in the world, and the text
+struct NameTag {
+    float position[3] = {};
+    char text[24] = {};
+};
+
 class Session {
 public:
     virtual ~Session() = default;
+
+    // The tags of the frame, set by the gamecode (CoopLink) and read by the window's overlay when it draws; none in a single-player run.
+    virtual void nameTagsSet(const NameTag*, int) {}
+    virtual int nameTagCount() const { return 0; }
+    virtual bool nameTag(int, NameTag&) const { return false; }
 
     // A session is running: this machine is the host or a guest that is in. False in a single-player run.
     virtual bool active() const = 0;

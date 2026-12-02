@@ -237,6 +237,7 @@ public:
         bool dead = false;
         bool torchOn = false;
         bool aiming = false;
+        bool highBeam = false;  // the torch's high beam (its halo and flare are the third person's)
         bool scanning = false;  // the scanner (the pad) raised in its hands
         i32 weapon = 0;
     };
@@ -256,7 +257,7 @@ public:
     // (a Shot's argument is the attack's index for a gun, the arms' action for a blow or a throw: weapon types from kRemoteThrowableTypeFirst
     // on are the throwables and traps)
     static constexpr i32 kRemoteThrowableTypeFirst = 0x51;
-    enum class RemoteBodyEvent : u8 { Shot = 1, Reload = 2 };
+    enum class RemoteBodyEvent : u8 { Shot = 1, Reload = 2, Push = 3 };  // (a Push's argument is its arms' action)
     void remoteBodyEvent(RemoteBodyEvent event, i32 argument);
     // The body is another machine's player (its Player is a remote one)
     bool remoteBody() const;
@@ -1166,6 +1167,8 @@ private:
     OBJRef* remoteInventoryRef_ = nullptr;  // ours (co-op): a remote body's own inventory object, as long as it exists
     bool remoteScanner_ = false;  // ours (co-op): a remote body's owner has the scanner raised
     OBJRef* remoteScannerRef_ = nullptr;  // ... its copy of the pad's model
+    OBJRef* remoteScannerLight_ = nullptr;  // ... and of its blue light
+    SoundInstanceList remoteScannerLoop_;  // ... and the scanner's loop at the pad
     i32 remoteScannerLink_ = -1;  // ... and its link on the puppet's table
     i32 remoteBusyAction_ = -1;  // ours (co-op): the action of an event a remote body plays (a shot, a reload), -1 none
     bool remoteAimingNow_ = false;  // ours (co-op): the owner aims (its aim's own pose)

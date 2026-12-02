@@ -81,6 +81,9 @@ void HumanPuppetThird::objectPassEnd() {
     // [I] The original has no test: the third-person puppet always has its skeleton
     if (!skeleton_) return;
 
+    // Ours (co-op): a body holding a weapon or the pad takes the idle's pose but its clip's arms, before the animation's locals are read
+    if (remoteAim_) remoteArmsBegin();
+
     // The animation's locals of the IK's bones
     AimingLocals anim;
     for (int i = 0; i < kSpineCount; i++) ai.SKL_LocalGet(skeleton_, kSpine[i], &anim.spine[i]);
@@ -99,6 +102,7 @@ void HumanPuppetThird::objectPassEnd() {
         // ours (co-op, HumanPuppetThirdRemote.cpp): a remote body's walk, and its head and spine follow its owner's look
         remoteStride(dt);
         remoteLook(dt);
+        remoteArmsEnd();
     } else if ((customFlags() >> kCustomFlagAimingShift) & 1u) {
         aimingIk(dt);
     } else {

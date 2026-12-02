@@ -30,6 +30,11 @@ class HudElement;
 
 class APPAim final : public DRCApplication {
 public:
+    // Ours (co-op): another player's scanner shows with the pad's blue light (+0x168's object, null without it) and the scanner's loop (the
+    // application's kit, item 1) played at its pad (the object the sound follows)
+    OBJ* blueLight() const;
+    void remoteLoopStart(SoundInstanceList& list, OBJ* follow);
+
     static constexpr const char* kClassName = "rabbids::APPAim";
 
     // The mode (m_currentType, +0xD8): which of its three uses the object is
@@ -152,7 +157,6 @@ private:
 
     // The blue light's object (+0x168) and its flares on the pad (+0x290 VFX_BlueLight_Third.obj
     // 5800B3D0, +0x298 VFX_BlueLight_Third_Flare.obj 5800B3D6; the kit's objects), null without them
-    OBJ* blueLight() const;
     static OBJ* blueFlare(u32 key);
     static constexpr u32 kBlueFlare = 0x5800B3D0;
     static constexpr u32 kBlueFlare2 = 0x5800B3D6;

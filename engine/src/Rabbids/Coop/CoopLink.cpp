@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <chrono>
+#include <cstdio>
 #include <cstring>
 #include <deque>
 #include <unordered_map>
@@ -81,6 +83,9 @@ constexpr u8 kBodyDead = 1;
 constexpr u8 kBodyTorchOn = 2;
 constexpr u8 kBodyAiming = 4;
 constexpr u8 kBodyScanning = 8;
+constexpr u8 kBodyHighBeam = 16;
+constexpr u32 kHeadBoneKey = 0x07C159A2;  // the survivor skeleton's head
+constexpr f32 kNameTagAboveHead = 0.22f;  // m: a name tag over the head bone
 constexpr u8 kPacketBodySound = 16;  // a sound a player made, to be heard at its body: on the events channel, both ways
 constexpr u8 kPacketBodyEvent = 15;  // what a player's body does with its weapon: on the events channel, both ways
 
@@ -189,6 +194,24 @@ bool g_clockOffsetKnown = false;
 std::deque<double> g_clockOffsets;  // the last batches' own, one a batch (a window, so a clock that drifts is followed)
 constexpr size_t kClockOffsetWindow = 60;  // three seconds of batches
 u32 g_traceTick = 0;
+
+// What the link costs a frame (traced every 120 frames: the link's update and the remote bodies' animation, in milliseconds a
+// frame, with the whole frame's period): the diagnostic behind "the game is slow with the other player there"
+struct PerfClock {
+    using Clock = std::chrono::steady_clock;
+    f64 updateSeconds = 0;
+    f64 bodySeconds = 0;
+    u32 frames = 0;
+    Clock::time_point last = Clock::now();
+};
+PerfClock g_perf;
+
+struct PerfSpan {
+    f64& total;
+    PerfClock::Clock::time_point start = PerfClock::Clock::now();
+    explicit PerfSpan(f64& to) : total(to) {}
+    ~PerfSpan() { total += std::chrono::duration<f64>(PerfClock::Clock::now() - start).count(); }
+};
 
 // ---- the byte writer and reader of the two packets ----
 
@@ -330,6 +353,7 @@ BodyExtra extraOf(const PlayableActor& actor) {
     if (actor.flashLightOn()) extra.flags |= kBodyTorchOn;
     if (actor.aimingShown()) extra.flags |= kBodyAiming;
     if (actor.scannerRaised()) extra.flags |= kBodyScanning;
+    if (actor.flashLightHighBeam()) extra.flags |= kBodyHighBeam;
     extra.weapon = u16(actor.weaponTypeShown());
     if (const HumanPuppet* body = actor.puppet()) extra.pitch = body->pitch();
 
@@ -749,6 +773,48 @@ void bodySoundReceive(u8 from, Reader& reader) {
     }
 
     bodySoundShow(player, sound);
+}
+
+// ---- the name over each other player's head ----
+
+// "Player1" for the host, then each guest by its id (the join order): the names the window draws over the other bodies (Host/Overlay),
+// never over this machine's own player
+void nameTagsPublish() {
+    coop::NameTag tags[coop::kMaxPlayers];
+    int count = 0;
+    PlayerManager* players = PlayerManager::instance();
+    for (u8 slot = 1; slot < coop::kMaxPlayers && players; slot++) {
+        if (!g_remoteSeen[slot]) continue;
+
+        const Player* remote = players->player(slot);
+        PlayableActor* actor = remote ? remote->actor : nullptr;
+        HumanPuppet* body = actor ? actor->puppet() : nullptr;
+        if (!body || !body->skeleton() || !actor->alive()) continue;
+
+        Gear::Vec3 head{};
+        g_AIFunctionTable->SKL_GlobalTranslationGet(body->skeleton(), kHeadBoneKey, &head);
+        const u32 id = g_session->isHost() ? slot : (slot == g_session->localPlayerId() ? coop::kHostPlayerId : slot);
+        coop::NameTag& tag = tags[count++];
+        // (the head against the puppet's object, on the actor's place: the puppet is put at the actor's place after the frame's physics,
+        // so before it its own place is last frame's)
+        const Gear::Vec3 puppetAt = body->object->posGet();
+        const Gear::Vec3 actorAt = actor->object->posGet();
+        tag.position[0] = actorAt.x + (head.x - puppetAt.x);
+        tag.position[1] = actorAt.y + (head.y - puppetAt.y);
+        tag.position[2] = actorAt.z + (head.z - puppetAt.z) + kNameTagAboveHead;
+        std::snprintf(tag.text, sizeof tag.text, "Player%u", id + 1);
+    }
+
+    // (traced when the names change, for the checks)
+    static std::string shown;
+    std::string now;
+    for (int i = 0; i < count; i++) now += std::string(tags[i].text) + " ";
+    if (now != shown) {
+        shown = now;
+        Gear::trace(Gear::Channel::Coop, "coop name tags: %s\n", now.c_str());
+    }
+
+    g_session->nameTagsSet(tags, count);
 }
 
 // ---- the host's execs on the guests ----
@@ -1315,7 +1381,16 @@ void CoopLink::bodyGone(u32 slot) {
 void CoopLink::update(f32 dt) {
     if (!active()) return;
 
+    PerfSpan perf(g_perf.updateSeconds);
     g_stepped = true;
+    if (++g_perf.frames >= 120) {
+        const auto now = PerfClock::Clock::now();
+        const f64 period = std::chrono::duration<f64>(now - g_perf.last).count();
+        Gear::trace(Gear::Channel::Coop, "coop perf frames=%u period=%.2f ms update=%.3f ms bodies=%.3f ms\n",
+                    g_perf.frames, period * 1000.0 / g_perf.frames, g_perf.updateSeconds * 1000.0 / g_perf.frames,
+                    g_perf.bodySeconds * 1000.0 / g_perf.frames);
+        g_perf = PerfClock{};
+    }
 
     coop::Message message;
     while (g_session->poll(message)) {
@@ -1340,6 +1415,8 @@ void CoopLink::update(f32 dt) {
         if (kind == kPacketBodyEvent) bodyEventReceive(message.from, reader);
         if (kind == kPacketBodySound) bodySoundReceive(message.from, reader);
     }
+
+    nameTagsPublish();
 
     if (g_session->isHost()) {
         playersGoneRemove();
@@ -1621,6 +1698,8 @@ bool CoopLink::replicaPlace(Entity& entity) {
         const size_t slot = size_t(player->index);
         if (!g_remoteSeen[slot]) return false;
 
+        PerfSpan perfBody(g_perf.bodySeconds);
+
         poseApply(entity.object, g_remotePose[slot]);
         if (Puppet* body = entity.puppet()) {
             // Its third-person body: put where its owner is; which way it faces is the puppet's own (its steering turns it toward the
@@ -1644,6 +1723,7 @@ bool CoopLink::replicaPlace(Entity& entity) {
         body.torchOn = (g_remoteExtra[slot].flags & kBodyTorchOn) != 0;
         body.aiming = (g_remoteExtra[slot].flags & kBodyAiming) != 0;
         body.scanning = (g_remoteExtra[slot].flags & kBodyScanning) != 0;
+        body.highBeam = (g_remoteExtra[slot].flags & kBodyHighBeam) != 0;
         body.weapon = g_remoteExtra[slot].weapon;
         actor->remoteBodyAnimate(body);
         if (g_bodyTraceClock % 30 == 0) actor->remoteBodyBonesTrace();

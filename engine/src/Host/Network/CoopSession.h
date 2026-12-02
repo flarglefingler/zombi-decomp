@@ -75,6 +75,13 @@ public:
     bool sendToAll(coop::Channel channel, const uint8_t* data, size_t size, bool reliable) override;
     bool poll(coop::Message& out) override;
     uint64_t timeMilliseconds() const override { return uint64_t(clockMilliseconds_); }
+    void nameTagsSet(const coop::NameTag* tags, int count) override { tags_.assign(tags, tags + count); }
+    int nameTagCount() const override { return int(tags_.size()); }
+    bool nameTag(int index, coop::NameTag& out) const override {
+        if (index < 0 || size_t(index) >= tags_.size()) return false;
+        out = tags_[size_t(index)];
+        return true;
+    }
 
 private:
     CoopSession() = default;
@@ -92,6 +99,7 @@ private:
     void packageSend(uint8_t playerId);
     bool packageReceive(const std::vector<uint8_t>& data);
 
+    std::vector<coop::NameTag> tags_;  // the frame's name tags (nameTagsSet)
     std::vector<uint8_t> package_;  // the host's to send, a guest's as it arrives
     uint32_t packageExpected_ = 0;
     bool packageReady_ = false;

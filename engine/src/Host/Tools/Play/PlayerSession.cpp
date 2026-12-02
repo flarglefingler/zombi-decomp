@@ -125,6 +125,8 @@ Host::Network::CoopSession* g_coopSession = nullptr;
 
 void PlayerSession::coopSessionSet(Host::Network::CoopSession* session) { g_coopSession = session; }
 
+const coop::Session* PlayerSession::coopSession() { return g_coopSession; }
+
 PlayerSession::PlayerSession(const LyN::BigFile::Library& library, LyN::CollisionObject::World* collision,
                              bool fireEngineClock)
     : objects_(library, classes_), texts_(library), engine_(objects_, callbacks_) {

@@ -48,14 +48,23 @@ void GPE_TorchLight::init() {
 }
 
 void GPE_TorchLight::update(f32) {
-    // 0x10180040 -> 0x101800C0: only the local player's current puppet owns these effects.
+    // 0x10180040 -> 0x101800C0: only the local player's current puppet owns these effects. Ours (co-op): and the puppet of another
+    // machine's player's body (the original has one player: its torch is the one the effects follow)
     PlayerManager* manager = PlayerManager::instance();
-    Player* player = manager ? manager->player(0) : nullptr;
-    PlayableActor* actor = player ? player->actor : nullptr;
-    Puppet* puppet = actor && actor->puppet() ? actor->puppet()->puppetOfKind(0) : nullptr;
+    PlayableActor* actor = nullptr;
+    Puppet* puppet = nullptr;
     const auto& aiTable = *g_AIFunctionTable;
+    for (u32 slot = 0; manager && slot < PlayerManager::kSlotCount && !actor; slot++) {
+        Player* player = manager->player(slot);
+        PlayableActor* candidate = player ? player->actor : nullptr;
+        Puppet* main = candidate && candidate->puppet() ? candidate->puppet()->puppetOfKind(0) : nullptr;
+        if (main && aiTable.OBJ_OwnerGet(object) == main->object) {
+            actor = candidate;
+            puppet = main;
+        }
+    }
 
-    if (!puppet || aiTable.OBJ_OwnerGet(object) != puppet->object) return;
+    if (!puppet) return;
 
     // Both effects exist: show them with the flashlight's high beam.
     const bool lit = actor->flashLightHighLit();

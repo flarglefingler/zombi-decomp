@@ -186,6 +186,19 @@ public:
     const Gear::Vec3& strideVelocity() const { return strideVelocity_; }
     // ... the arms swing with the legs unless the hands hold a weapon (its kit's actions pose them)
     void strideArmsSet(bool free) { strideArmsFree_ = free; }
+    // ... a weapon's or the scanner's clip, played on this body, is the first person's: its spine, head and legs are posed for a camera
+    // (the animators bent them out of the way of the arms). Masked, only the clip's arms are the body's: the hips, the spine, the head and
+    // the legs are the standing idle's (then the gait's and the look's), and the hands are put on the clip's weapon props turned toward
+    // the look (docs/after-finishing/coop.md 12.17)
+    void remoteMaskSet(bool masked, bool lowered) {
+        remoteMasked_ = masked;
+        armsLowerWanted_ = lowered ? 1.0f : 0.0f;
+    }
+    f32 armsLowered() const { return armsLower_; }
+    f32 aimYaw() const { return aimYawWanted_; }
+    bool idleKnown() const { return idleKnown_; }
+    void remoteArmsBegin();
+    void remoteArmsEnd();
     f32 strideRun() const { return strideRun_; }
     f32 strideSpeed() const { return strideSpeed_; }
     u32 strideSteps() const { return strideSteps_; }
@@ -318,6 +331,16 @@ private:
     f32 strideSpeed_ = 0.0f;
     u32 strideSteps_ = 0;
     bool strideArmsFree_ = true;
+    bool remoteMasked_ = false;
+    bool idleKnown_ = false;  // the standing idle's locals of the masked bones were kept
+    static constexpr int kMaskedBoneCount = 12;
+    Gear::Mat4 idleLocal_[kMaskedBoneCount];  // ... (hips, spine, head, legs)
+    Gear::Mat4 handInProp_[2];  // each hand against its weapon prop in the clip (left, right)
+    f32 armsLower_ = 0.0f;  // 0 the weapon aimed along the look, 1 held low (a low ready) while its owner does not aim
+    f32 armsLowerWanted_ = 0.0f;
+    f32 aimYawWanted_ = 0.0f;  // the look off the body's facing (remoteLook)
+    f32 aimPitchWanted_ = 0.0f;
+
     struct StrideFoot {
         bool planted = false;
         bool stance = false;

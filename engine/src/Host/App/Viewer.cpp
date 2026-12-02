@@ -2227,7 +2227,8 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                           playState.player.get(),
                           [&camera]() -> Host::Render::Camera& { return camera; },
                           [play] { return play; },
-                          {}},
+                          {},
+                          [] { return Host::Tools::PlayerSession::coopSession(); }},
                          !wogArg.empty()    ? wogArg
                          : !mapPart.empty() ? mapPart
                                             : std::to_string(worlds.size()) + " worlds");

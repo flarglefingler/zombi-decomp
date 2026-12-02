@@ -407,6 +407,10 @@ void APPAim::scannerLook(bool on) {
     if (manager_) manager_->eventSet(on ? kScannerShownEvent : kScannerHiddenEvent);
 }
 
+void APPAim::remoteLoopStart(SoundInstanceList& list, OBJ* follow) {
+    sounds_.play(list, kAmbientSoundItem, follow, 0, false, kNoFlags, -1, -1, 0);
+}
+
 OBJ* APPAim::blueLight() const {
     // (+0x168's object, the kit's the world runs)
     return m_BlueLight_Object && g_ai_EngineInterface ? g_ai_EngineInterface->kitObjectGet(m_BlueLight_Object)
