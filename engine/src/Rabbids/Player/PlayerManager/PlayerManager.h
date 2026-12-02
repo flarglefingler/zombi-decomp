@@ -398,7 +398,19 @@ public:
             spawn{};  // family, template, shape, head, skin set/color, materials/colors, voice
     };
 
-    Survivor survivorNext(i32 current, std::vector<u8>& used);
+    // Ours (co-op, docs/after-finishing/coop.md 7.1): a player's pick is held to its own slice of the name database
+    // (the entries whose index leaves `partition` when divided by `partitionCount`, so no two players get the same
+    // entry) and leaves out one entry (the host's own survivor); -1 is no restriction, the original's walk
+    struct SurvivorRestrict {
+        i32 partition = -1;
+        i32 partitionCount = 1;
+        i32 excluded = -1;
+    };
+
+    Survivor survivorNext(i32 current, std::vector<u8>& used) {
+        return survivorNext(current, used, SurvivorRestrict{});
+    }
+    Survivor survivorNext(i32 current, std::vector<u8>& used, const SurvivorRestrict& restrict);
     std::vector<u8> survivorUsed() const;
     void survivorUsedSet(const std::vector<u8>& used);
     void survivorUsedReset();  // [I] T-newgame: the flags back to the data's

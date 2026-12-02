@@ -540,7 +540,8 @@ std::string PlayerManager::survivorName(const reflx::View& dna) const {
     return firstName + " " + lastName;
 }
 
-PlayerManager::Survivor PlayerManager::survivorNext(i32 current, std::vector<u8>& used) {
+PlayerManager::Survivor PlayerManager::survivorNext(i32 current, std::vector<u8>& used,
+                                                    const SurvivorRestrict& restrict) {
     // 0x102D8FB0: starting after the old DNA's name index, skip only an entry that is
     // non-reusable and has already been used. The first three are non-reusable in the data.
     Survivor result;
@@ -548,10 +549,23 @@ PlayerManager::Survivor PlayerManager::survivorNext(i32 current, std::vector<u8>
     if (used.size() == m_NameDatabase.size()) survivorUsedSet(used);
 
     size_t index = size_t(current < 0 ? 0 : current) % m_NameDatabase.size();
-    for (size_t i = 0; i < m_NameDatabase.size(); i++) {
-        index = (index + 1) % m_NameDatabase.size();
-        const NameEntry& candidate = m_NameDatabase[index];
-        if (candidate.reusable || !candidate.used) break;
+    if (restrict.partition >= 0 && restrict.partitionCount > 0) {
+        // (ours, co-op: one of the entries of this player's slice, the host's own left out, at random: a walk from a random
+        // start would favour the entry after the longest gap)
+        std::vector<size_t> candidates;
+        for (size_t i = 0; i < m_NameDatabase.size(); i++) {
+            const NameEntry& candidate = m_NameDatabase[i];
+            if (i32(i % size_t(restrict.partitionCount)) != restrict.partition || i32(i) == restrict.excluded) continue;
+            if (candidate.reusable || !candidate.used) candidates.push_back(i);
+        }
+
+        if (!candidates.empty()) index = candidates[g_zd_Random.step() % candidates.size()];
+    } else {
+        for (size_t i = 0; i < m_NameDatabase.size(); i++) {
+            index = (index + 1) % m_NameDatabase.size();
+            const NameEntry& candidate = m_NameDatabase[index];
+            if (candidate.reusable || !candidate.used) break;
+        }
     }
 
     NameEntry& entry = m_NameDatabase[index];

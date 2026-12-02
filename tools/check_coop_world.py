@@ -232,7 +232,7 @@ def body_series(text, pattern):
 
 
 def bodies_live(temp):
-    """What each machine shows of the other player: a survivor of its own (the guest is picked at random, not the host's man), its
+    """What each machine shows of the other player: a survivor of its own (the host's and the guest's are each picked at random, in a slice of the name database of their own), its
     torch (at the head, on and off as its owner has it), its look and turn (the head and spine follow the look within the original's
     limits, the body turns after the look is 0.8 rad off), its death (the body falls and lies, and is up again after the rebirth)."""
     place = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1"]
@@ -243,6 +243,10 @@ def bodies_live(temp):
     other = re.search(r"coop body look applied for slot 1 family=(\S+) outfit=(\S+) shape=(\S+) head=(\S+)", host_text)  # the guest's, on the host
     assert "coop guest survivor picked" in guest_text, "the guest was not given a survivor of its own"
     assert own and other and own.groups() != other.groups(), "both players look like the same man"
+    host_pick = re.search(r"coop host survivor picked: (\d+)", host_text)
+    guest_pick = re.search(r"coop guest survivor picked: (\d+)", guest_text)
+    assert host_pick and guest_pick, "the host's or the guest's survivor was not picked at random"
+    assert int(host_pick[1]) % 4 == 0 and int(guest_pick[1]) % 4 == 1, f"the picks are not in their players' slices: {host_pick[1]}, {guest_pick[1]}"
     print("ok    each player is a different survivor: the guest's own pick, shown as that on the host")
 
     torch = body_series(host_text, r"coop body torch on=(\d) at=(\S+),(\S+),(\S+)")
@@ -374,7 +378,17 @@ def weapon_shown(temp):
     near = [r for r in rows if max(abs(a - b) for a, b in zip(r[3], r[4])) < 0.35]
     assert len(near) >= len(rows) * 0.8, f"the pistol was not in the hand: {[(r[3], r[4]) for r in rows[:3]]}"
     assert any(r[2] == 1 and r[1] == 42 for r in rows), f"the aim's pose never showed: {[(r[1], r[2]) for r in rows]}"
-    assert any(r[2] == 0 and r[1] in (42, 39, 30) for r in rows), f"the wait's pose never showed: {[(r[1], r[2]) for r in rows]}"
+    # the weapon is held (the kit's wait, 39) until its owner aims, raised by 47 and let go by 48 (the firearms' 10.3): the aim's wait
+    # (42) is never the pose of a body that is not aiming
+    assert any(r[2] == 0 and r[1] == 39 for r in rows), f"the held weapon's wait (39) never showed: {[(r[1], r[2]) for r in rows]}"
+    assert not any(r[2] == 0 and r[1] == 42 for r in rows), "the aim's wait showed while its owner was not aiming"
+    assert "coop body aim transition=47 weapon=1" in host_text and "coop body aim transition=48 weapon=1" in host_text, "the raise (47) and the release (48) of the aim were not played"
+    held = sorted(r[3][2] for r in rows if r[2] == 0 and r[1] == 39)
+    aimed = sorted(r[3][2] for r in rows if r[2] == 1 and r[1] == 42)
+    assert held and aimed and aimed[len(aimed) // 2] - held[len(held) // 2] > 0.15, f"the held weapon is not lower than the aimed one: {held[:2]} {aimed[:2]}"
+    # the face is the idle's (the first person's clips move the jaw and the lips on their own)
+    faces = [(float(m[1]), float(m[2])) for m in re.finditer(r"coop body face clip=(\S+) kept=(\S+)", host_text + guest_text)]
+    assert faces and max(f[1] for f in faces) < 0.001, f"the face is moved by a weapon's clip: {max(f[1] for f in faces) if faces else None}"
     # the name over the other player's head: "Player2" for the guest on the host, "Player1" for the host on the guest
     assert "coop name tags: Player2" in host_text, "the host did not name the guest's body"
     assert "coop name tags: Player1" in guest_text, "the guest did not name the host's body"
@@ -446,12 +460,51 @@ def scanner_shown(temp):
     and stands again once the guest lets go."""
     base = ["--wog", "M01M02_SafeHouseRoomSASS"]
     host_text, guest_text = session(
-        temp, "host", "guest", [*base, "--start", "-62.25,9.2,57.924,-90", "--input", "700 ."],
-        [*base, "--start", "-47.7,-11.41,57.93,180", "--drc-level", "2", "--input", "150 .;220 c;200 ."], 700)
+        temp, "host", "guest", [*base, "--start", "-62.25,9.2,57.924,-90", "--input", "800 ."],
+        [*base, "--start", "-47.7,-11.41,57.93,180", "--drc-level", "2", "--input", "150 .;60 c;40 c 30,0;100 c;40 c -60,0;100 c;200 ."], 800)
     actions = [int(m[1]) for m in re.finditer(r"coop body action=(\d+) kit=", host_text)]
-    assert 350 in actions and 351 in actions, f"the scanner\'s actions never showed on the body: {sorted(set(actions))}"
+    assert 350 in actions and 351 in actions, f"the scanner's actions never showed on the body: {sorted(set(actions))}"
     assert actions[-1] in (283, 352), f"the body did not stand again after the scan: {actions[-6:]}"
+    # the game's own turns (BehaviourScanner::raisedTurns): past 1.3 rad off the body's sight the loop turns (354 / 355), then the loop again,
+    # or a second turn (356 / 357); the body turns with the clip, so the angle comes back
+    scan = [(float(m[1]), int(m[2])) for m in re.finditer(r"coop body scan angle=(\S+) action=(-?\d+)", host_text)]
+    turns = [i for i, (_, a) in enumerate(scan) if a in (354, 355, 356, 357)]
+    assert turns, f"the scanner's turn clips never played: {sorted({a for _, a in scan})}"
+    assert any(a == 351 and abs(g) < 1.3 for g, a in scan[turns[0]:]), "the loop did not come back after a turn"
+    assert max(abs(g) for g, _ in scan) < 3.3, "the body never caught up with the look"
+    # the clip is the game's own: the head upright (no look-at or arm placement of ours on it)
+    lines = host_text.splitlines()
+    heads = []
+    for i, l in enumerate(lines):
+        if l.startswith("coop body action=351"):
+            bones = next((x for x in lines[i + 1:i + 10] if x.startswith("coop body bones")), None)
+            if bones:
+                heads.append(float(re.search(r"head=\S+,\S+,(\S+) neck", bones)[1]))
+    assert heads and all(1.5 < h < 1.75 for h in heads), f"the head is not upright in the scanner's loop: {heads}"
     print("ok    the other player\'s scanner is shown: its take-out and its loop while the owner holds it, the body standing after")
+
+
+def shove_shown(temp):
+    """The other player's empty-handed shove (docs/after-finishing/coop.md 12.17): the guest shoves twice with nothing in its hands; the host's
+    body of it keeps its hips, head and spine (the first person's clip, played raw, sank the body and spun the arms), thrusts both hands
+    ahead along the look and draws them back, stands again after each (the empty-handed clip never ends by itself), and the second shove
+    shows as the first did."""
+    place = ["--wog", WOG]
+    host_text, guest_text = session(temp, "host", "guest", [*place, *HOST_SHOVE_START],
+                                    [*place, *SHOVE_START, "--input", "122 .;5 LMB;100 .;5 LMB;250 ."], 520)
+    events = re.findall(r"coop body event of=1 event=3 weapon=0 argument=\d+", host_text)
+    assert len(events) >= 2, f"the guest's shoves did not both reach the host's body of it: {len(events)}"
+    frames = [[float(x) for x in m.groups()] for m in re.finditer(
+        r"coop body shove hips=(\S+) head=(\S+) right=(\S+),(\S+),(\S+) left=(\S+),(\S+),(\S+)", host_text)]
+    assert frames, "no shove was shown on the body"
+    assert min(f[0] for f in frames) > 0.6 and min(f[1] for f in frames) > 1.3, f"the body sinks in a shove: hips {min(f[0] for f in frames)}, head {min(f[1] for f in frames)}"
+    assert max(max(f[3], f[6]) for f in frames) > 0.3, "the hands never thrust ahead"
+    assert all(abs(f[2]) < 0.6 and abs(f[5]) < 0.6 and f[4] > 0.8 and f[7] > 0.8 for f in frames), "a hand strays from the chest"
+    # (each shove is an episode of frames of its own, and the body is standing after the last)
+    actions = [int(m[1]) for m in re.finditer(r"coop body action=(\d+) kit=", host_text)]
+    assert actions and actions[-1] == 283, f"the body stays in the shove's action: {actions[-6:]}"
+    assert len(frames) < 200, f"the shove does not end by itself: {len(frames)} frames"
+    print("ok    the other player's empty-handed shove: hands thrust and drawn back on a body that keeps its hips and head, over after each")
 
 
 def death_shown(temp):
@@ -587,6 +640,8 @@ def main():
         gait(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-sounds-") as temp:
         player_sounds(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-shove-") as temp:
+        shove_shown(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-doors-") as temp:
         door_states(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-shelves-") as temp:

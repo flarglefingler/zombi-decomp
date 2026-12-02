@@ -1170,6 +1170,10 @@ private:
     OBJRef* remoteScannerLight_ = nullptr;  // ... and of its blue light
     SoundInstanceList remoteScannerLoop_;  // ... and the scanner's loop at the pad
     i32 remoteScannerLink_ = -1;  // ... and its link on the puppet's table
+    bool remoteAimEdge_ =
+        false;  // ours (co-op): the aim the body was last shown in (its raise 47 and release 48 play on the change)
+    f32 remoteBusyTime_ =
+        0.0f;  // ours (co-op): seconds the busy action has been playing (a bare shove's clip never ends)
     i32 remoteBusyAction_ = -1;  // ours (co-op): the action of an event a remote body plays (a shot, a reload), -1 none
     bool remoteAimingNow_ = false;  // ours (co-op): the owner aims (its aim's own pose)
 

@@ -2,6 +2,7 @@
 // the host's save, with a player block of its own. Ours: the original has one player per profile (docs/after-finishing/coop.md
 // 5.3 and 7.1, deviation T502).
 #include <cstdio>
+#include <random>
 #include <string>
 
 #include "Gear/Logging/Trace.h"
@@ -27,6 +28,9 @@ constexpr u8 kSaveStreamAllFields = 0xFF;
 
 // The survivor walk starts at a random place of the name database (survivorNext takes it modulo its size)
 constexpr u32 kRandomStartRange = 1024;
+
+// The generator's state is 17 bits (Gear::Rand17)
+constexpr u32 kRandomStateMask = 0x1FFFF;
 
 }  // namespace
 
@@ -63,6 +67,7 @@ void SaveManager::coopGuestPlayerApply() {
     coopSurvivorDone_ = true;
     // The host's profile is in `profile_`; the player block is this machine's own
     const u32 hostSurvivor = characterDna().u32Field("name").value_or(0);
+    coopHostSurvivor_ = i32(hostSurvivor);
     std::vector<u8> payload;
     const bool found = g_savegame_SaveInterface->read(coopPlayerFileName().c_str(), payload, kPlayerFileVersion);
     Gear::trace(Gear::Channel::Coop, "coop guest player file %s: %s\n", coopPlayerFileName().c_str(),
@@ -99,11 +104,26 @@ void SaveManager::coopGuestPlayerApply() {
 }
 
 void SaveManager::coopSurvivorMake() {
-    // A guest that started at a level directly (no host save, so no guest player block to read) is a new survivor too
-    if (!coopSurvivorPending_ && CoopLink::guest() && !coopSurvivorDone_) coopSurvivorPending_ = true;
+    // A guest that started at a level directly (no host save, so no guest player block to read) is a new survivor too,
+    // and so is a host whose campaign is new (not continued from a save: it has no survivor of its own yet)
+    if (!coopSurvivorPending_ && !coopSurvivorDone_ &&
+        (CoopLink::guest() || (CoopLink::host() && hasProfile_ && !continued_)))
+        coopSurvivorPending_ = true;
     if (!coopSurvivorPending_) return;
     coopSurvivorPending_ = false;
     coopSurvivorDone_ = true;
+
+    // The pick is held to the slice of the name database of this player's id (so no two players get the same entry) and
+    // leaves out the host's survivor a guest read from the host's save
+    coopPartition_ = i32(CoopLink::session().localPlayerId());
+    coopPartitionCount_ = coop::kMaxPlayers;
+    coopExcluded_ = CoopLink::guest() ? coopHostSurvivor_ : -1;
+
+    // The generator of the game is the same in every fresh process, and most survivors' looks are drawn from it later (the
+    // entries' tables are mostly empty, the body's set-up fills them), so a session's machines would all look alike: it is
+    // seeded from the system's entropy here, and goes on from there
+    std::random_device entropy;
+    g_zd_Random.state = entropy() & kRandomStateMask;
 
     // The rebirth's replacement of the state, with a survivor picked from a random start (the walk skips the used ones,
     // the host's own among them)
@@ -112,13 +132,17 @@ void SaveManager::coopSurvivorMake() {
     treeRead();
     newCharacter_ = false;  // (rebirth does nothing for a profile whose survivor is still to be made)
     rebirth(true);
+    coopPartition_ = -1;
+    coopPartitionCount_ = 1;
+    coopExcluded_ = -1;
 
     // The rebirth counted a death for the survivor that never lived
     Node& stats =
         objectField(objectField(profile_, "player", SaveClass::kPlayer), "stats", "rabbids_save::PlayerStats");
     setU32(stats, "deaths", 0);
     treeRead();
-    Gear::trace(Gear::Channel::Coop, "coop guest survivor picked: %u\n", characterDna().u32Field("name").value_or(0));
+    Gear::trace(Gear::Channel::Coop, "coop %s survivor picked: %u\n", CoopLink::guest() ? "guest" : "host",
+                characterDna().u32Field("name").value_or(0));
 }
 
 }  // namespace Rabbids

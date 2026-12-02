@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "Gear/Logging/Trace.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Player/HumanPuppetThird/HumanPuppetThird.h"
@@ -146,6 +147,16 @@ void HumanPuppetThird::remoteLook(f32 dt) {
     aimPitchWanted_ = pitchWanted;
 
     const f32 follow = std::min(1.0f, dt * kLookFollowRate);
+    if (remoteOwnClip_) {
+        // The clip is the game's own (the scanner's): the head and the spine are its, the look is only measured
+        for (int i = 0; i < 3; i++) {
+            lookYaw_[i] -= lookYaw_[i] * follow;
+            lookPitch_[i] -= lookPitch_[i] * follow;
+        }
+
+        return;
+    }
+
     f32 cumulativeYaw = 0.0f;
     for (int i = 0; i < 3; i++) {
         const LookBone& bone = kLookBones[i];
@@ -233,14 +244,54 @@ void limbSolve(const ai::AIFunctionTable& ai, MDF* skeleton, u32 upperBone, u32 
 
 constexpr u32 kMaskedBones[12] = {kHips,      kSpine,      kSpine1,  kSpine2,   kNeck,     kHead,
                                   kLeftUpLeg, kRightUpLeg, kLeftLeg, kRightLeg, kLeftFoot, kRightFoot};
+constexpr u32 kFaceBones[33] = {0x864EE6AB, 0x4E1F6AB1, 0x39B92201, 0x2E6A5C4B, 0x92A12444, 0x143556EA, 0xF6BB36C7,
+                                0xA58F0410, 0x231B76BE, 0xE847A51B, 0xF54295A3, 0xDD31220A, 0xEDD5235B, 0x59F084A3,
+                                0xF87F3B1F, 0x5A9325B9, 0xDC075717, 0xD9647D62, 0xB8B91BAD, 0x1D71BE2F, 0x9BE5CC81,
+                                0x2DFB118A, 0x2A5F9E7B, 0xACCBECD5, 0x67973F70, 0x7A920FC8, 0x06710547, 0xE5635E51,
+                                0xECF4107F, 0x77AFA174, 0x8EC8C804, 0x085CBAAA, 0x836CC393};
 constexpr u32 kHands[2] = {0xB675F36C, 0x75F94D30};
-constexpr u32 kProps[2] = {0xFA3E2E67, 0x9820BF06};  // LeftProp1, RightProp1
+constexpr u32 kArmBones[8] = {0xF60647E5,   0x2D4660A8,    kLeftArm,   kRightArm,
+                              kLeftForeArm, kRightForeArm, 0xB675F36C, 0x75F94D30};
+// A bare shove's arms (ours, [I]): both hands at the chest, thrust ahead along the look and drawn back (the clip's own arms spin on this
+// body: they are the first person's)
+constexpr f32 kShoveGuardReach = 0.20f;  // m ahead of the chest
+constexpr f32 kShoveThrust = 0.38f;
+constexpr f32 kShoveSide = 0.13f;
+constexpr f32 kShoveDrop = 0.05f;  // m under the chest bone
+constexpr f32 kShoveThrustStart = 0.10f;  // s
+constexpr f32 kShoveThrustTime = 0.15f;
+constexpr f32 kShoveHold = 0.37f;
+constexpr f32 kShoveReturnTime = 0.35f;
+constexpr u32 kCameraBone =
+    0x9AB57F8A;  // CamBox: where the first person's camera sits, which its arms are posed against
 constexpr u32 kForeArms[2] = {kLeftForeArm, kRightForeArm};
 constexpr u32 kUpperArms[2] = {kLeftArm, kRightArm};
-constexpr u32 kCustomFlagArmsShift = 5;  // the aiming IK's flag (0x20) on a weapon's waits, aims, shots and reloads
 constexpr f32 kStandingAction = 283;
-constexpr f32 kLowReady = 0.75f;  // rad: how far down a weapon is held while its owner does not aim
-constexpr f32 kArmsLowerRate = 8.0f;  // per second
+constexpr i32 kActionPush =
+    46;  // the arms' shove (Weapon_Pickaxe_Push), crouched 212: the first person's clips (PlayerShooting.cpp)
+constexpr i32 kActionPushCrouched = 212;
+constexpr f32 kEyeAhead = 0.08f;  // m: the eyes ahead of and above the head's bone
+constexpr f32 kEyeUp = 0.07f;
+constexpr f32 kHeldDrop = 0.28f;  // m: the weapon held (not aimed) hangs this much below where the camera's pose has it
+constexpr f32 kHeldLookShare = 0.3f;  // how much of the look the weapon follows while it is held (not aimed)
+constexpr f32 kArmsAimRate = 8.0f;  // per second
+
+}  // namespace
+
+namespace {
+
+// The largest difference of an element of a face bone's local from the idle's
+f32 faceOffIdle(const ai::AIFunctionTable& ai, MDF* skeleton, const Gear::Mat4* idle) {
+    f32 largest = 0.0f;
+    for (int i = 0; i < 33; i++) {
+        Gear::Mat4 now;
+        ai.SKL_LocalGet(skeleton, kFaceBones[i], &now);
+        for (int element = 0; element < 16; element++)
+            largest = std::max(largest, std::fabs(now.m[element] - idle[i].m[element]));
+    }
+
+    return largest;
+}
 
 }  // namespace
 
@@ -251,51 +302,102 @@ void HumanPuppetThird::remoteArmsBegin() {
     // The standing idle's locals, kept once while it plays (the animation has just posed the body)
     if (!idleKnown_ && actions_.action() == i32(kStandingAction)) {
         for (int i = 0; i < kMaskedBoneCount; i++) ai.SKL_LocalGet(skeleton_, kMaskedBones[i], &idleLocal_[i]);
+        for (int i = 0; i < 8; i++) ai.SKL_LocalGet(skeleton_, kArmBones[i], &idleArm_[i]);
+        for (int i = 0; i < kFaceBoneCount; i++) ai.SKL_LocalGet(skeleton_, kFaceBones[i], &idleFace_[i]);
         idleKnown_ = true;
     }
 
     if (!remoteMasked_ || !idleKnown_) return;
 
-    // The rest of the body is the idle's (the order is the skeleton's: a bone then what hangs on it)
-    // Where the hands are against their props in the clip (the props are where the weapon is held, the original's aiming IK reaches
-    // the hands for them), before the body's pose is the idle's
+    // Where the hands are against the camera's bone in the clip (the first person's arms are posed against the camera), before the
+    // body's pose is the idle's
+    ai.SKL_OwnerGet(skeleton_, kCameraBone, &cameraInClip_);
     for (int i = 0; i < 2; i++) {
-        Gear::Mat4 prop;
         Gear::Mat4 hand;
-        ai.SKL_OwnerGet(skeleton_, kProps[i], &prop);
         ai.SKL_OwnerGet(skeleton_, kHands[i], &hand);
-        handInProp_[i] = mulRows(hand, inverseRows(prop));
+        handInCamera_[i] = mulRows(hand, inverseRows(cameraInClip_));
     }
 
-    // The rest of the body is the idle's (the order is the skeleton's: a bone then what hangs on it)
+    // The rest of the body is the idle's (the order is the skeleton's: a bone then what hangs on it), the face too
     for (int i = 0; i < kMaskedBoneCount; i++) ai.SKL_LocalSet(skeleton_, kMaskedBones[i], &idleLocal_[i]);
+    faceClipMoved_ = faceOffIdle(ai, skeleton_, idleFace_);
+    for (int i = 0; i < kFaceBoneCount; i++) ai.SKL_LocalSet(skeleton_, kFaceBones[i], &idleFace_[i]);
+    // A bare shove's arms are not the clip's
+    if (strideArmsFree_ && (actions_.action() == kActionPush || actions_.action() == kActionPushCrouched))
+        for (int i = 0; i < 8; i++) ai.SKL_LocalSet(skeleton_, kArmBones[i], &idleArm_[i]);
+}
+
+void HumanPuppetThird::remoteShoveArms(f32 dt) {
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    shoveTime_ += dt;
+    const f32 phase = smoothStep((shoveTime_ - kShoveThrustStart) / kShoveThrustTime) -
+                      smoothStep((shoveTime_ - kShoveHold) / kShoveReturnTime);
+    const f32 reach = kShoveGuardReach + kShoveThrust * phase;
+
+    Gear::Mat4 chest;
+    ai.SKL_OwnerGet(skeleton_, kSpine2, &chest);
+    const f32 yaw = aimYawWanted_;
+    const f32 pitch = aimPitchWanted_;
+    const Vec forward{-std::sin(yaw) * std::cos(pitch), std::cos(yaw) * std::cos(pitch), std::sin(pitch)};
+    const Vec right{std::cos(yaw), std::sin(yaw), 0.0f};
+    for (int i = 0; i < 2; i++) {
+        const f32 outward = i == 0 ? -1.0f : 1.0f;
+        Vec goal = vAdd(matPos(chest), vMul(forward, reach));
+        goal = vAdd(goal, vMul(right, outward * kShoveSide));
+        goal.z -= kShoveDrop;
+        limbSolve(ai, skeleton_, kUpperArms[i], kForeArms[i], kHands[i], goal, Vec{outward * 0.5f, -0.2f, -1.0f});
+    }
+}
+
+void HumanPuppetThird::remoteShoveTrace() const {
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    // For the shove's check (tools/check_coop_world.py): the body's hips, head and hands against its place while it shoves
+    Gear::Mat4 hips;
+    Gear::Mat4 head;
+    Gear::Mat4 right;
+    Gear::Mat4 left;
+    ai.SKL_OwnerGet(skeleton_, kHips, &hips);
+    ai.SKL_OwnerGet(skeleton_, kHead, &head);
+    ai.SKL_OwnerGet(skeleton_, kHands[1], &right);
+    ai.SKL_OwnerGet(skeleton_, kHands[0], &left);
+    Gear::trace(Gear::Channel::Coop, "coop body shove hips=%.2f head=%.2f right=%.2f,%.2f,%.2f left=%.2f,%.2f,%.2f\n",
+                double(hips.m[14]), double(head.m[14]), double(right.m[12]), double(right.m[13]), double(right.m[14]),
+                double(left.m[12]), double(left.m[13]), double(left.m[14]));
 }
 
 void HumanPuppetThird::remoteArmsEnd() {
-    // The hands on the props as the body stands now (the spine and the head are the idle's and the look's, the gait's lean), the props
-    // turned about the chest by the look past what the spine took, so the weapon points where its owner looks. A clip of the aiming kind
-    // only (the take-out's arms are the clip's own)
-    if (!skeleton_ || !remoteMasked_ || !idleKnown_ || !((customFlags() >> kCustomFlagArmsShift) & 1u)) return;
+    const bool shoving = actions_.action() == kActionPush || actions_.action() == kActionPushCrouched;
+    if (!shoving || !strideArmsFree_) shoveTime_ = 0.0f;
+    if (!skeleton_ || !remoteMasked_ || !idleKnown_) return;
+    faceKept_ = faceOffIdle(*g_AIFunctionTable, skeleton_, idleFace_);
 
+    if (shoving && strideArmsFree_) {
+        remoteShoveArms(g_AIFunctionTable->TIME_GetDT());
+        remoteShoveTrace();
+
+        return;
+    }
+
+    // The hands as the clip has them against the camera, the camera put at the eyes (the head's bone, as the look and the gait have
+    // left it) and turned toward the look: fully while the weapon is aimed, a share of it while it is held
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    Gear::Mat4 chest;
-    ai.SKL_OwnerGet(skeleton_, kSpine2, &chest);
-    armsLower_ += (armsLowerWanted_ - armsLower_) * std::min(1.0f, kArmsLowerRate * ai.TIME_GetDT());
-    const f32 extraYaw = aimYawWanted_ - lookYaw_[0];
-    const f32 extraPitch = aimPitchWanted_ - lookPitch_[0] - kLowReady * armsLower_;
-    const Vec pivot = matPos(chest);
-    const Vec headingRight{std::cos(extraYaw), std::sin(extraYaw), 0.0f};
+    armsAim_ += (armsAimWanted_ - armsAim_) * std::min(1.0f, kArmsAimRate * ai.TIME_GetDT());
+    const f32 share = kHeldLookShare + (1.0f - kHeldLookShare) * armsAim_;
+    const f32 yaw = aimYawWanted_ * share;
+    const f32 pitch = aimPitchWanted_ * share;
+    const Vec forward{-std::sin(yaw) * std::cos(pitch), std::cos(yaw) * std::cos(pitch), std::sin(pitch)};
+    const Vec headingRight{std::cos(yaw), std::sin(yaw), 0.0f};
+
+    Gear::Mat4 head;
+    ai.SKL_OwnerGet(skeleton_, kHead, &head);
+    Gear::Mat4 camera = cameraInClip_;
+    turnAxes(camera, {0.0f, 0.0f, 1.0f}, yaw);
+    turnAxes(camera, headingRight, pitch);
+    matPosSet(camera, vAdd(matPos(head),
+                           vAdd(vMul(forward, kEyeAhead), Vec{0.0f, 0.0f, kEyeUp - kHeldDrop * (1.0f - armsAim_)})));
 
     for (int i = 0; i < 2; i++) {
-        Gear::Mat4 prop;
-        ai.SKL_OwnerGet(skeleton_, kProps[i], &prop);
-        Gear::Mat4 hand = mulRows(handInProp_[i], prop);
-        const Vec carried =
-            turned(turned(vSub(matPos(hand), pivot), {0.0f, 0.0f, 1.0f}, extraYaw), headingRight, extraPitch);
-        turnAxes(hand, {0.0f, 0.0f, 1.0f}, extraYaw);
-        turnAxes(hand, headingRight, extraPitch);
-        matPosSet(hand, vAdd(pivot, carried));
-
+        Gear::Mat4 hand = mulRows(handInCamera_[i], camera);
         // The elbow down and out, as an arm holds a weapon in front of it
         const f32 outward = i == 0 ? -1.0f : 1.0f;
         limbSolve(ai, skeleton_, kUpperArms[i], kForeArms[i], kHands[i], matPos(hand),
@@ -306,6 +408,7 @@ void HumanPuppetThird::remoteArmsEnd() {
         matPosSet(hand, matPos(reached));
         ai.SKL_OwnerSet(skeleton_, kHands[i], &hand);
     }
+    if (shoving) remoteShoveTrace();
 }
 
 void HumanPuppetThird::remoteStride(f32 dt) {

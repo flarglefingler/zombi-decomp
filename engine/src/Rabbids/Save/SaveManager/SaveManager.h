@@ -477,7 +477,11 @@ private:
     bool continued_ = false, newCharacter_ = false;
     bool coopSurvivorDone_ =
         false;  // ours (co-op): this guest's survivor has been settled (read from its file or picked)
-    bool coopSurvivorPending_ = false;  // ours (co-op): a guest's new survivor is still to be picked
+    bool coopSurvivorPending_ =
+        false;  // ours (co-op): a new survivor (a guest's, or a new game's host) is still to be picked
+    // ours (co-op): the slice of the name database the pick is held to (-1: none) and the entry it leaves out (the host's)
+    i32 coopPartition_ = -1, coopPartitionCount_ = 1, coopExcluded_ = -1;
+    i32 coopHostSurvivor_ = -1;  // ours (co-op): the host's survivor in its save, as a guest read it
     bool hasHealth_ = false;
     bool casual_ = false, survivorMode_ = false;
 };

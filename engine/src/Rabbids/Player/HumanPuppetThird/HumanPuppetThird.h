@@ -186,17 +186,26 @@ public:
     const Gear::Vec3& strideVelocity() const { return strideVelocity_; }
     // ... the arms swing with the legs unless the hands hold a weapon (its kit's actions pose them)
     void strideArmsSet(bool free) { strideArmsFree_ = free; }
-    // ... a weapon's or the scanner's clip, played on this body, is the first person's: its spine, head and legs are posed for a camera
-    // (the animators bent them out of the way of the arms). Masked, only the clip's arms are the body's: the hips, the spine, the head and
-    // the legs are the standing idle's (then the gait's and the look's), and the hands are put on the clip's weapon props turned toward
-    // the look (docs/after-finishing/coop.md 12.17)
-    void remoteMaskSet(bool masked, bool lowered) {
+    // ... a weapon's clip, played on this body, is the first person's: its spine, head and legs are posed for a camera (the animators
+    // bent them out of the way of the arms). Masked, only the clip's arms are the body's: the hips, the spine, the head, the face and
+    // the legs are the standing idle's (then the gait's and the look's), and the hands are where the clip has them against the
+    // camera's bone, the camera put at the body's eyes and turned toward the look (the weapon follows it fully while its owner aims,
+    // little while it is held) (docs/after-finishing/coop.md 12.18)
+    void remoteMaskSet(bool masked, bool aimed) {
         remoteMasked_ = masked;
-        armsLowerWanted_ = lowered ? 1.0f : 0.0f;
+        armsAimWanted_ = aimed ? 1.0f : 0.0f;
     }
-    f32 armsLowered() const { return armsLower_; }
+    // ... the scanner's clips are the game's own on this body (the head upright, both hands on the pad): no look-at, no arms' retarget
+    void remoteOwnClipSet(bool on) { remoteOwnClip_ = on; }
+    void shoveRestart() { shoveTime_ = 0.0f; }  // a new shove's arms start from the guard
+    void remoteShoveTrace() const;
+    void remoteShoveArms(f32 dt);  // a bare shove's arms, drawn here (HumanPuppetThirdRemote.cpp)
     f32 aimYaw() const { return aimYawWanted_; }
     bool idleKnown() const { return idleKnown_; }
+    f32 faceClipMoved() const {
+        return faceClipMoved_;
+    }  // how far a weapon's clip moved the face off the idle's (the last masked frame)
+    f32 faceKept() const { return faceKept_; }  // how far the face is off the idle's after the mask
     void remoteArmsBegin();
     void remoteArmsEnd();
     f32 strideRun() const { return strideRun_; }
@@ -332,12 +341,21 @@ private:
     u32 strideSteps_ = 0;
     bool strideArmsFree_ = true;
     bool remoteMasked_ = false;
+    bool remoteOwnClip_ = false;
     bool idleKnown_ = false;  // the standing idle's locals of the masked bones were kept
     static constexpr int kMaskedBoneCount = 12;
     Gear::Mat4 idleLocal_[kMaskedBoneCount];  // ... (hips, spine, head, legs)
-    Gear::Mat4 handInProp_[2];  // each hand against its weapon prop in the clip (left, right)
-    f32 armsLower_ = 0.0f;  // 0 the weapon aimed along the look, 1 held low (a low ready) while its owner does not aim
-    f32 armsLowerWanted_ = 0.0f;
+    Gear::Mat4 idleArm_[8];  // the idle's shoulders, upper arms, forearms and hands (a bare shove starts from them)
+    f32 shoveTime_ = 0.0f;  // s into a bare shove's arms
+    static constexpr int kFaceBoneCount = 33;
+    Gear::Mat4
+        idleFace_[kFaceBoneCount];  // the idle's face (the first person's clips move the jaw and the lips on their own)
+    Gear::Mat4 handInCamera_[2];  // each hand against the camera's bone in the clip (left, right)
+    Gear::Mat4 cameraInClip_;  // the camera's bone in the clip, in the object's space
+    f32 faceClipMoved_ = 0.0f;
+    f32 faceKept_ = 0.0f;
+    f32 armsAim_ = 0.0f;  // 1 the weapon follows the look, less while it is held
+    f32 armsAimWanted_ = 0.0f;
     f32 aimYawWanted_ = 0.0f;  // the look off the body's facing (remoteLook)
     f32 aimPitchWanted_ = 0.0f;
 

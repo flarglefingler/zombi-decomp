@@ -501,7 +501,8 @@ void SaveManager::rebirth(bool useRebirthState) {
     rebirthTorchesFill(state);  // 0x101BDDF0
     setBool(state, "newCharacter", true);
     if (PlayerManager* playerManager = PlayerManager::instance()) {
-        const PlayerManager::Survivor selected = playerManager->survivorNext(currentSurvivor, usedCharacters_);
+        const PlayerManager::Survivor selected = playerManager->survivorNext(
+            currentSurvivor, usedCharacters_, {coopPartition_, coopPartitionCount_, coopExcluded_});
         Node& dna = objectField(state, "character", SaveClass::kPlayerDna);
         setU32(dna, "name", selected.index);
         Node& spawn = objectField(dna, "m_SpawnData", SaveClass::kSpawnData);

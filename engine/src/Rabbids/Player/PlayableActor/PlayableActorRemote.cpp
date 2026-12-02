@@ -35,6 +35,9 @@ constexpr u32 kRightLegBone = 0x863D09FC;
 constexpr u32 kSpine2Bone = 0x1630ABF4;
 constexpr u32 kHeadBone = 0x07C159A2;  // the skeleton's bones (HumanPuppetThirdIK.cpp)
 constexpr u32 kNeckBone = 0x8023796D;
+constexpr i32 kActionPush = 46;  // the arms' shove, with or without a weapon (212 crouched): the first person's clip
+constexpr i32 kActionPushCrouched = 212;
+constexpr f32 kShoveSeconds = 0.9f;  // a shove is over by then: the empty-handed kit's clip never ends on its own
 constexpr i32 kActionTakeOut =
     30;  // the third-person weapon kits' actions, the first person's numbers (docs/after-finishing/coop.md 12.14)
 constexpr i32 kActionShoot = 40;  // RightShoot
@@ -55,6 +58,17 @@ constexpr i32 kActionScannerLoop = 351;
 constexpr i32 kActionScannerTakeIn = 352;
 constexpr f32 kBlueLightAlongZ = 0.03f;  // m (APPAim::blueLightPlace)
 constexpr f32 kLoopLeanScale = 1.0f / 1.3f;
+constexpr f32 kScannerTurnAngle = 1.3f;  // BehaviourScanner's: rad, past it the loop turns (354 / 355)
+constexpr f32 kScannerSecondTurnAngle = 1.0f;
+constexpr f32 kScannerTurnEndRatio = 0.95f;
+constexpr i32 kActionScannerScary = 353;
+constexpr i32 kActionScannerTurnLeft = 354;
+constexpr i32 kActionScannerTurnRight = 355;
+constexpr i32 kActionScannerTurnLeft2 = 356;
+constexpr i32 kActionScannerTurnRight2 = 357;
+constexpr i32 kActionNeutralToAim =
+    47;  // the arms' raise of the aim and its release (the firearms' 10.3: right mouse, release)
+constexpr i32 kActionAimToNeutral = 48;
 constexpr u32 kRightHandBone = 0x75F94D30;
 constexpr u32 kLeftHandBone = 0xB675F36C;
 }  // namespace
@@ -263,7 +277,10 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
     // (alive again) gives the health back and the body its idle
     if (remoteLife_ <= 0.0f && health() > 0.0f) remoteLife_ = health();
     if (dead) {
-        if (auto* falling = dynamic_cast<HumanPuppetThird*>(body)) falling->remoteMaskSet(false, false);
+        if (auto* falling = dynamic_cast<HumanPuppetThird*>(body)) {
+            falling->remoteMaskSet(false, false);
+            falling->remoteOwnClipSet(false);
+        }
         remoteWeaponSet(0);  // (it falls without it: the dead survivor's death action has no weapon's)
         if (remoteScanner_) {
             remoteScannerSet(false);
@@ -285,7 +302,16 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
     const f32 pitch = shown.pitch;
     const f32 flat = std::sqrt(sight.x * sight.x + sight.y * sight.y);
     const Gear::Vec3 direction = flat > 1e-4f ? Gear::Vec3{sight.x / flat, sight.y / flat, 0.0f} : Gear::Vec3{0, 1, 0};
-    body->targetMutable().dir = direction;
+    // The body's sight is kept while its owner scans (BehaviourScanner::updateRaised's command: the sight kept, the look along the
+    // scanner's): the body does not turn in place, the scanner's turn clips turn it (their magic box), and the angle the scanner
+    // reads is the look against the body's sight as it is now
+    Gear::Vec3 bodyFacing = direction;
+    if (shown.scanning) {
+        const Gear::Vec3 facing = body->object->sightGet();
+        const f32 facingFlat = std::sqrt(facing.x * facing.x + facing.y * facing.y);
+        if (facingFlat > 1e-4f) bodyFacing = Gear::Vec3{facing.x / facingFlat, facing.y / facingFlat, 0.0f};
+    }
+    body->targetMutable().dir = bodyFacing;
     body->targetMutable().look =
         Gear::Vec3{direction.x * std::cos(pitch), direction.y * std::cos(pitch), std::sin(pitch)};
     body->targetMutable().up = Gear::Vec3{0, 0, 1};
@@ -326,8 +352,10 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
         remoteScannerSet(shown.scanning);
         const i32 entering = shown.scanning ? kActionScannerTakeOut : kActionScannerTakeIn;
         if (body->hasAction(entering, false)) {
-            body->playAction(entering, true, false, 0);
-            remoteBusyAction_ = entering;
+            body->playAction(entering, false, true,
+                             0);  // (as BehaviourScanner plays them: the steering not following the command)
+            remoteBusyAction_ = shown.scanning ? -1 : entering;
+            remoteBusyTime_ = 0.0f;
         }
     }
 
@@ -346,19 +374,62 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
             light->matrixSetM44(&matrix);
         }
     }
-    if (remoteScanner_ && third && body->actions().action() == kActionScannerLoop) {
-        const f32 angle = third->aimYaw();  // (left positive, as the scanner's)
-        const f32 lean = std::min(std::fabs(angle) * kLoopLeanScale, 1.0f);
-        const f32 right = angle < 0.0f ? lean : 0.0f;
-        body->actionVariableSet(kActionScannerLoop, 0, angle >= 0.0f ? lean : 0.0f);
-        body->actionVariableSet(kActionScannerLoop, 1, 1.0f - lean);
-        body->actionVariableSet(kActionScannerLoop, 2, right);
-        for (int variable = 3; variable < 8; variable++)
-            body->actionVariableSet(kActionScannerLoop, variable, variable % 2 == 0 ? 0.0f : 1.0f);
+    // The scanner's actions are the game's own (BehaviourScanner::raisedTurns): the loop (351) leans toward the look within 1.3 rad of the
+    // body's sight and turns the arms (354 / 355) past it, then the loop again, or a second turn (356 / 357) while still more than a
+    // radian off; the body's own look-at and arm placement are off (HumanPuppetThird::remoteOwnClipSet)
+    if (third) third->remoteOwnClipSet(remoteScanner_);
+    if (remoteScanner_ && third) {
+        const Gear::Vec3 face = bodyFacing;
+        const f32 angle =
+            std::atan2(face.x * direction.y - face.y * direction.x, face.x * direction.x + face.y * direction.y);
+        const i32 current = body->actions().action();
+        switch (current) {
+            case kActionScannerLoop:
+                if (kScannerTurnAngle < angle) {
+                    body->playAction(kActionScannerTurnLeft, false, true, 0);
+                } else if (angle < -kScannerTurnAngle) {
+                    body->playAction(kActionScannerTurnRight, false, true, 0);
+                } else {
+                    const f32 lean = std::min(std::fabs(angle) * kLoopLeanScale, 1.0f);
+                    const f32 right = angle < 0.0f ? lean : 0.0f;
+                    body->actionVariableSet(kActionScannerLoop, 0, angle >= 0.0f ? lean : 0.0f);
+                    body->actionVariableSet(kActionScannerLoop, 1, angle >= 0.0f ? 1.0f - lean : 1.0f - right);
+                    body->actionVariableSet(kActionScannerLoop, 2, right);
+                    for (int variable = 3; variable < 8; variable++)
+                        body->actionVariableSet(kActionScannerLoop, variable, variable % 2 == 0 ? 0.0f : 1.0f);
+                }
+                break;
+            case kActionScannerScary:
+                break;
+            case kActionScannerTurnLeft:
+            case kActionScannerTurnRight:
+            case kActionScannerTurnLeft2:
+            case kActionScannerTurnRight2:
+                if (body->actions().notPlaying(current)) {
+                    body->playAction(kActionScannerLoop, false, false, 0);
+                } else if (kScannerTurnEndRatio < body->actions().nodeRatio(current)) {
+                    if (kScannerSecondTurnAngle < angle)
+                        body->playAction(kActionScannerTurnLeft2, false, true, 0);
+                    else if (angle < -kScannerSecondTurnAngle)
+                        body->playAction(kActionScannerTurnRight2, false, true, 0);
+                }
+                break;
+            default:
+                if (!body->actions().pending(kActionScannerTakeOut) &&
+                    body->actions().notPlaying(kActionScannerTakeOut))
+                    body->playAction(kActionScannerLoop, false, false, 0);
+                break;
+        }
+
+        Gear::trace(Gear::Channel::Coop, "coop body scan angle=%.2f action=%d\n", double(angle),
+                    body->actions().action());
+
+        return;
     }
 
     // The weapon in its hand, as its owner holds it: it comes out with the kit's take-out (30) when it was empty-handed or another
     remoteAimingNow_ = shown.aiming;
+    const bool shoving = remoteBusyAction_ == kActionPush || remoteBusyAction_ == kActionPushCrouched;
     if (auto* third = dynamic_cast<HumanPuppetThird*>(body)) third->strideArmsSet(shown.weapon <= 0 && !shown.scanning);
     if (shown.weapon != remoteWeaponAsked_) {
         const bool drawn = shown.weapon > 0;
@@ -376,25 +447,48 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
         if (Puppet* weaponPuppet = weaponInUse_->puppet()) weaponPuppet->depthRangeSet(false, false);
 
     // Only the clip's arms are the body's while it holds a weapon or the pad
-    if (third)
-        third->remoteMaskSet(remoteWeaponType_ > 0 || remoteScanner_,
-                             !shown.aiming && remoteBusyAction_ == -1 && !remoteScanner_);
+    if (third) third->remoteMaskSet(remoteWeaponType_ > 0 || shoving, shown.aiming || shoving);
 
     // What it plays: an event's action (a shot, a reload, the take-out) to its end, else the aim, the weapon's wait or the standing
     // action
     if (remoteBusyAction_ != -1) {
-        if (body->actions().action() == remoteBusyAction_ && !body->actions().notPlaying(remoteBusyAction_)) return;
+        remoteBusyTime_ += g_AIFunctionTable->TIME_GetDT();
+        const bool shoveOver = shoving && remoteBusyTime_ > kShoveSeconds;
+        if (!shoveOver && body->actions().action() == remoteBusyAction_ &&
+            !body->actions().notPlaying(remoteBusyAction_))
+            return;
 
         remoteBusyAction_ = -1;
     }
 
+    // The weapon is held (the kit's wait, 39) until its owner aims: the raise (47) when the right mouse goes down, the aim's wait (42)
+    // for as long as it is held, the release (48) and the wait again (the firearms' 10.3)
+    const bool aimingWeapon = remoteWeaponType_ > 0 && shown.aiming;
+    if (remoteWeaponType_ > 0 && aimingWeapon != remoteAimEdge_) {
+        remoteAimEdge_ = aimingWeapon;
+        const i32 transition = aimingWeapon ? kActionNeutralToAim : kActionAimToNeutral;
+        if (body->hasAction(transition, false)) {
+            body->playAction(transition, true, false, 0);
+            remoteBusyAction_ = transition;
+            remoteBusyTime_ = 0.0f;
+            Gear::trace(Gear::Channel::Coop, "coop body aim transition=%d weapon=%d\n", transition, remoteWeaponType_);
+
+            return;
+        }
+    }
+
     i32 idle = kActionStand;
-    if (remoteScanner_ && body->hasAction(kActionScannerLoop, false)) {
-        idle = kActionScannerLoop;
-    } else if (remoteWeaponType_ > 0) {
-        // (the aim's pose is the one that is a body's: the weapon in front of the chest; not aiming it is held low, HumanPuppetThird::remoteArmsEnd)
-        const i32 wanted = body->hasAction(kActionIronSightWait, false) ? kActionIronSightWait : kActionWeaponWait;
-        if (body->hasAction(wanted, false)) idle = wanted;
+    if (remoteWeaponType_ > 0) {
+        const i32 wanted = aimingWeapon ? kActionIronSightWait : kActionWeaponWait;
+        if (body->hasAction(wanted, false))
+            idle = wanted;
+        else if (body->hasAction(kActionIronSightWait, false))
+            idle = kActionIronSightWait;
+    }
+    if (idle == kActionWeaponWait) {
+        // (the wait is a tree of the breathless and the normal wait: the weights the first person gives it at full stamina)
+        body->actionVariableSet(kActionWeaponWait, 0, 1.0f);
+        body->actionVariableSet(kActionWeaponWait, 1, 0.01f);
     }
 
     if (body->actions().action() == idle && !body->actions().notPlaying(idle)) return;
@@ -447,6 +541,8 @@ void PlayableActor::remoteBodyEvent(RemoteBodyEvent event, i32 argument) {
         if (body->hasAction(argument, false)) {
             body->playAction(argument, true, false, 0);
             remoteBusyAction_ = argument;
+            remoteBusyTime_ = 0.0f;
+            if (auto* third = dynamic_cast<HumanPuppetThird*>(body)) third->shoveRestart();
         }
 
         return;
@@ -553,10 +649,19 @@ void PlayableActor::remoteBodyBonesTrace() const {
                     double(hand.y - feet.y), double(hand.z - feet.z), double(held.x - feet.x), double(held.y - feet.y),
                     double(held.z - feet.z), weaponInUse_->hasDepthRange() ? 1 : 0, body->hasDepthRange() ? 1 : 0);
     }
+    if (const auto* third = dynamic_cast<const HumanPuppetThird*>(puppet())) {
+        // The face is the idle's while a weapon's clip is on the body: how far the clip moved it, and how far it is left from the idle
+        Gear::trace(Gear::Channel::Coop, "coop body face clip=%.3f kept=%.4f\n", double(third->faceClipMoved()),
+                    double(third->faceKept()));
+    }
     if (flashLight_) {
         const Gear::Vec3 torch = flashLight_->posGet();
-        Gear::trace(Gear::Channel::Coop, "coop body torch on=%d at=%.2f,%.2f,%.2f\n", m_displayFlashLight ? 1 : 0,
-                    double(torch.x - feet.x), double(torch.y - feet.y), double(torch.z - feet.z));
+        const OBJ* halo = torchHalo();
+        const OBJ* flare = torchFlare();
+        Gear::trace(Gear::Channel::Coop, "coop body torch on=%d at=%.2f,%.2f,%.2f beam=%d lit=%d halo=%d flare=%d\n",
+                    m_displayFlashLight ? 1 : 0, double(torch.x - feet.x), double(torch.y - feet.y),
+                    double(torch.z - feet.z), flashLightHighBeam() ? 1 : 0, flashLightHighLit() ? 1 : 0, halo ? 1 : 0,
+                    flare ? 1 : 0);
     }
     {
         const Gear::Vec3 facing = body->object->sightGet();
