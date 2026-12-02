@@ -761,15 +761,29 @@ def idle_live(temp):
         moved = sum(1 for a, b in zip(rows, rows[1:]) if max(abs(x - y) for x, y in zip(a, b)) > 0.001)
         return moved / (len(rows) - 1)
 
+    def rate(text, action):
+        # (the standing idle's clock against the game's: the samples are 6 frames of 1/60 s apart, the clock wraps at its span)
+        rows = [(float(m[2]), float(m[3])) for m in re.finditer(r"coop body idle action=(\d+) weapon=\d+ chest=\S+ head=\S+ clock=(\S+) span=(\S+)", text)
+                if m[1] == action]
+        rows = rows[len(rows) // 3:]
+        steps = sorted(((b[0] - a[0]) % a[1]) / 0.1 for a, b in zip(rows, rows[1:]) if a[1] > 0.0 and a[1] == b[1])
+        assert len(steps) >= 20, f"too few idle clock samples of {action}: {len(steps)}"
+        return steps[len(steps) // 2]
+
     host_text, _ = session(temp, "host", "guest", [*place, "--start", "-12.2,-14.278,60.92,180", "--input", "900 ."],
                            [*place, "--start", "4,-5.4,55.5,90", "--input", "600 ."], 900)
     unarmed = spread(host_text, "283")
+    unarmed_rate = rate(host_text, "283")
     host_text, _ = session(temp, "host", "guest", [*place, "--start", "-12.2,-14.278,60.92,180", "--input", "900 ."],
                            [*place, "--start", "4,-5.4,55.5,90", "--give", "WPN_HandGunBrowningMP_Entity", "--input", "600 ."], 900)
     armed = spread(host_text, "39")
+    armed_rate = rate(host_text, "39")
     assert unarmed > 0.5, f"the unarmed idle does not move: {unarmed:.2f}"
+    # the body's own standing idle plays at three quarters of its clip's speed, unarmed and under a weapon's arms (coop.md 12.22, T533)
+    assert 0.7 < unarmed_rate < 0.8 and 0.7 < armed_rate < 0.8, f"the idle plays at {unarmed_rate:.2f} unarmed, {armed_rate:.2f} armed, not 0.75"
     assert armed > 0.8 * unarmed, f"the armed body stands still: its chest and head move in {armed:.0%} of the samples against {unarmed:.0%} unarmed"
-    print(f"ok    the other player's body breathes with a weapon as without (chest and head move in {armed:.0%} of the samples armed, {unarmed:.0%} unarmed)")
+    print(f"ok    the other player's body breathes with a weapon as without (chest and head move in {armed:.0%} of the samples armed, {unarmed:.0%} unarmed), "
+          f"its idle at {unarmed_rate:.2f} of the clip's speed unarmed and {armed_rate:.2f} armed")
 
 
 def death_shown(temp):

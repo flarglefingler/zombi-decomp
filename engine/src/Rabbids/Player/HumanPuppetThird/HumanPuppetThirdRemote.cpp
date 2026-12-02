@@ -341,8 +341,9 @@ void HumanPuppetThird::remoteArmsBegin() {
             idleItem = item;
         }
     }
+    idleSpan_ = idleLength;
     if (idleLength > 0.0f) {
-        idleClock_ += ai.TIME_GetDT();
+        idleClock_ += ai.TIME_GetDT() * kRemoteIdleSpeed;
         idleClock_ = std::fmod(idleClock_, idleLength);
     }
     auto idleSample = [&](u32 bone, const Gear::Mat4& snapshot) {

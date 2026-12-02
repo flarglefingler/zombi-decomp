@@ -559,8 +559,9 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
     }
 
     // (played once: a tree such as the wait answers "not playing" while it loops, and playing it again every frame held its first frame)
-    if (body->actions().action() == idle) return;
-    body->playAction(idle, true, false, 0);
+    if (body->actions().action() != idle) body->playAction(idle, true, false, 0);
+    // the standing idle at the remote body's own speed (T533; PuppetActions::speedSet, 0x102735D0: only while it is the action asked for)
+    body->actions().speedSet(kActionStand, HumanPuppetThird::kRemoteIdleSpeed);
 }
 
 void PlayableActor::remoteShotShow(i32 attack) {
@@ -667,10 +668,21 @@ void PlayableActor::remoteBodyStrideTrace() const {
         Gear::Vec3 chest{}, head{}, at = third->object->posGet();
         ai.SKL_GlobalTranslationGet(third->skeleton(), kSpine2Bone, &chest);
         ai.SKL_GlobalTranslationGet(third->skeleton(), kHeadBone, &head);
-        Gear::trace(Gear::Channel::Coop,
-                    "coop body idle action=%d weapon=%d chest=%.4f,%.4f,%.4f head=%.4f,%.4f,%.4f\n",
-                    third->actions().action(), remoteWeaponType_, double(chest.x - at.x), double(chest.y - at.y),
-                    double(chest.z - at.z), double(head.x - at.x), double(head.y - at.y), double(head.z - at.z));
+        // and the standing idle's clock against its span (T533): the played clip's (its node's ratio of the action's length) or, under a
+        // weapon's arms, the sampled one's
+        f32 clock = third->idleClock();
+        f32 span = third->idleSpan();
+        if (third->actions().action() == kActionStand) {
+            MDF* kit = third->actions().kit();
+            span = kit ? ai.ACT_ActionDurationGet(kit, kActionStand, -1) : 0.0f;
+            clock = kit ? ai.ACT_NodeRatioGet(kit, 0, third->actions().node()) * span : 0.0f;
+        }
+        Gear::trace(
+            Gear::Channel::Coop,
+            "coop body idle action=%d weapon=%d chest=%.4f,%.4f,%.4f head=%.4f,%.4f,%.4f clock=%.4f span=%.4f\n",
+            third->actions().action(), remoteWeaponType_, double(chest.x - at.x), double(chest.y - at.y),
+            double(chest.z - at.z), double(head.x - at.x), double(head.y - at.y), double(head.z - at.z), double(clock),
+            double(span));
     }
     Gear::Vec3 shins[2]{};
     ai.SKL_GlobalSightGet(third->skeleton(), kLeftLegBone, &shins[0]);

@@ -202,6 +202,12 @@ public:
     void remoteShoveArms(f32 dt);  // a bare shove's arms, drawn here (HumanPuppetThirdRemote.cpp)
     f32 aimYaw() const { return aimYawWanted_; }
     bool idleKnown() const { return idleKnown_; }
+    // Ours (co-op, [I], docs/deviations.md T533): a remote body's own standing idle plays at three quarters of its clip's speed, the
+    // played clip (unarmed) as the clip sampled under a weapon's arms (armed); the user found the clip's own speed too quick on a body
+    // that a camera looks at from outside
+    static constexpr f32 kRemoteIdleSpeed = 0.75f;
+    f32 idleClock() const { return idleClock_; }  // s into the idle's loop while a weapon's clip has the arms
+    f32 idleSpan() const { return idleSpan_; }    // that loop's length
     f32 faceClipMoved() const {
         return faceClipMoved_;
     }  // how far a weapon's clip moved the face off the idle's (the last masked frame)
@@ -344,6 +350,7 @@ private:
     bool remoteOwnClip_ = false;
     Gear::Mat4 chestInClip_;  // the clip's chest (Spine2) in the object's space, before the mask (remoteArmsBegin)
     f32 idleClock_ = 0.0f;  // s into the idle's clip while a weapon's clip has the arms
+    f32 idleSpan_ = 0.0f;  // the idle loop's length
     f32 armsAim_ = 0.0f;  // 1 the arms follow the whole look (aimed), 0 as the spine does
     f32 armsAimWanted_ = 0.0f;
     bool idleKnown_ = false;  // the standing idle's locals of the masked bones were kept
