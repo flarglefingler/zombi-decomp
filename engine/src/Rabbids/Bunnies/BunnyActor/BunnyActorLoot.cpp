@@ -14,6 +14,7 @@
 #include "Rabbids/Library/MsvcRuntime.h"
 #include "Rabbids/Gameplay/Loot/AI_InteractiveObjectCallback.h"
 #include "Rabbids/Puppet/Puppet.h"
+#include "Rabbids/Coop/CoopLink.h"
 
 // BunnyActorLoot: what a rabbids::BunnyActor (a zombie) carries and gives, as members of BunnyActor (no class of its
 // own). Three parts:
@@ -202,8 +203,10 @@ bool BunnyActor::lootRefresh(const Gear::Vec3& finishPoint, bool& finishOn) {
     BaseEnemy_Puppet* enemyBody = body();
     const bool down = enemyBody && (enemyBody->category(kCategoryLying) || enemyBody->category(kCategoryDown));
 
-    // The serum callback's timed message (vt+0xE0) takes precedence.
-    const bool lootable = !alive() && !decaying_ && (!m_RadarJammer_Enabled || jammerDeathHandled_) && down &&
+    // The serum callback's timed message (vt+0xE0) takes precedence. Ours (co-op, coop.md 12.31): a guest's copy has no
+    // health of its own (the host's brain kills it), so the host's states saying it is dead count as its death
+    const bool dead = !alive() || CoopLink::replicaDead(*this);
+    const bool lootable = dead && !decaying_ && (!m_RadarJammer_Enabled || jammerDeathHandled_) && down &&
                           m_takeSerumCallback->busyValue() < 0.0f;
     if (loot_trace::on()) {
         // ZD_LOOT_TRACE: a body's lootable state and what it's made of, when it changes. The key's bits:

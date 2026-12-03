@@ -9,6 +9,7 @@
 #include <deque>
 #include <thread>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 #include "Abi/Physics.h"
@@ -131,6 +132,9 @@ constexpr u8 kPacketRagdolls = 27;  // the host's ragdolls' bodies, to the guest
 constexpr u8 kPacketZombieShown =
     26;  // a zombie's gore or ragdoll command on the host, to the guests: on the events channel
 constexpr u8 kZombieEventRagdoll = 6;  // kPacketZombieShown's kind of a ragdoll command (after CoopLink::GoreKind's)
+constexpr u8 kZombieEventGone =
+    7;  // kPacketZombieShown's kind of a zombie the host no longer has (destroyed: an explosive's blast, a decayed corpse)
+constexpr u32 kSoftColDeadBit = 8;  // a soft collision's custom bit of a dead body (BehaviourDeath's 0x10012CC0(8, 0))
 constexpr u8 kZombieDead = 4;  // a zombie's flags in the states: dead (its health out and not reviving)
 constexpr u8 kZombieRagdoll = 2;  // a zombie's flags in the states: its ragdoll's bodies (some) limp or powered
 constexpr u32 kRagdollRestPeriodTicks =
@@ -299,6 +303,12 @@ std::unordered_map<const Entity*, Replica> g_replicas;
 std::unordered_map<u32, u64>
     g_zombieHeard;  // a guest: when the host last named the zombie of the spawner with this key
 std::unordered_map<u32, u64> g_zombieMadeAt;  // a guest: when its spawner with this key was last asked for a zombie
+std::unordered_map<u32, u32>
+    g_zombieGoneAt;  // a guest: the host's time its zombie of this key went (older states make none)
+std::vector<u32>
+    g_zombiesNamed;  // the host: the keys its last states named (one gone from them is told, kZombieEventGone)
+std::unordered_set<const Entity*>
+    g_corpses;  // a guest: the replicas whose soft collision went as the host's death's (traced once)
 std::unordered_map<u32, ZombieLook>
     g_zombieLooks;  // a guest: the look of the host's zombie of the spawner with this key
 std::unordered_map<u32, const BunnyActor*>
@@ -1694,6 +1704,21 @@ void zombieShownApply() {
         const ZombieShownHeard& heard = g_zombieShownHeard[done];
         if (double(heard.hostMilliseconds) > shown) break;
 
+        // The host's zombie went: this copy goes now, after what was told before it (an explosive's blast), as the host's did
+        if (heard.kind == kZombieEventGone) {
+            u32& goneAt = g_zombieGoneAt[heard.key];
+            goneAt = std::max(goneAt, heard.hostMilliseconds);
+            for (const ZombieRef& zombie : zombies) {
+                if (zombie.key != heard.key) continue;
+
+                g_replicas.erase(zombie.actor);
+                g_corpses.erase(zombie.actor);
+                zombie.spawner->zombieRemove();
+                Gear::trace(Gear::Channel::Coop, "coop guest zombie gone key=%08X\n", heard.key);
+            }
+            continue;
+        }
+
         for (const ZombieRef& zombie : zombies) {
             BaseEnemy_Puppet* body = zombie.key == heard.key ? zombie.actor->body() : nullptr;
             if (!body) continue;
@@ -2187,6 +2212,23 @@ void zombieStatesSend() {
     zombieLooksSend(zombies);
 
     const u32 hostMilliseconds = u32(g_session->timeMilliseconds());
+    // A zombie the last states named and these don't is gone on the host (its object destroyed: an explosive's blast kills it
+    // outright, ActorDamage's kPafTypeKilled, and a corpse decays): told at once, so the guests' copy goes with it, not after
+    // kZombieGoneMilliseconds of silence (ours, coop.md 12.31)
+    std::vector<u32> named;
+    for (const ZombieRef& zombie : zombies) named.push_back(zombie.key);
+    for (const u32 key : g_zombiesNamed) {
+        if (std::find(named.begin(), named.end(), key) != named.end()) continue;
+
+        Writer packet;
+        packet.u8v(kPacketZombieShown);
+        packet.u32v(hostMilliseconds);
+        packet.u32v(key);
+        packet.u8v(kZombieEventGone);
+        g_session->sendToAll(coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+        Gear::trace(Gear::Channel::Coop, "coop host zombie gone key=%08X t=%u\n", key, hostMilliseconds);
+    }
+    g_zombiesNamed = std::move(named);
     for (size_t first = 0; first < zombies.size(); first += kZombiesPerBatch) {
         const size_t count = std::min(kZombiesPerBatch, zombies.size() - first);
         Writer packet;
@@ -2241,6 +2283,7 @@ void zombiesReconcile() {
         if (!differs && heard != g_zombieHeard.end() && now < heard->second + kZombieGoneMilliseconds) continue;
 
         g_replicas.erase(zombie.actor);
+        g_corpses.erase(zombie.actor);
         zombie.spawner->zombieRemove();
         Gear::trace(Gear::Channel::Coop, "coop guest zombie removed key=%08X\n", zombie.key);
     }
@@ -2264,6 +2307,7 @@ void zombieStatesReceive(Reader& reader) {
     for (auto it = g_replicas.begin(); it != g_replicas.end();) {
         const bool alive = std::any_of(zombies.begin(), zombies.end(),
                                        [&](const ZombieRef& zombie) { return zombie.actor == it->first; });
+        if (!alive) g_corpses.erase(it->first);
         it = alive ? std::next(it) : g_replicas.erase(it);
     }
 
@@ -2280,6 +2324,13 @@ void zombieStatesReceive(Reader& reader) {
         sample.category = i16(reader.u16v());
         sample.flags = reader.u8v();
         if (reader.bad) return;
+
+        // states sent before the host's zombie went (a late unreliable batch) neither make nor move a copy of it
+        const auto gone = g_zombieGoneAt.find(key);
+        if (gone != g_zombieGoneAt.end()) {
+            if (hostMilliseconds <= gone->second) continue;
+            g_zombieGoneAt.erase(gone);
+        }
 
         g_zombieHeard[key] = g_session->timeMilliseconds();
 
@@ -2789,6 +2840,9 @@ void CoopLink::playersReset() {
     g_softColTraced = {};
     g_zombieHeard.clear();
     g_zombieMadeAt.clear();
+    g_zombieGoneAt.clear();
+    g_zombiesNamed.clear();
+    g_corpses.clear();
     g_zombieLooks.clear();
     g_zombieLookSent.clear();
     g_batchSeen = false;
@@ -3485,6 +3539,17 @@ bool CoopLink::replicaPlace(Entity& entity) {
         // the host's ragdoll: its bodies where the host's are while it runs (the commands that make them limp came as events)
         if (!found->second.samples.empty())
             ragdollShow(found->second.key, *body, (found->second.samples.back().flags & kZombieRagdoll) != 0);
+        // the host's death: BehaviourDeath (enter and every update, DeathBehaviours.cpp) lets the soft collision go and marks
+        // its zone a dead body's (custom bit 8), on the host only (the brain's); a copy the host's states call dead does the
+        // same, so a guest no longer bumps into the corpse (nothing turns it on again, as on the host; ours, coop.md 12.31)
+        if (!found->second.samples.empty() && (found->second.samples.back().flags & kZombieDead) != 0) {
+            if (sharedLib::SoftCol* softCol = body->softColGet()) {
+                softCol->applySet(false);
+                softCol->bitsSet(kSoftColDeadBit, 0);
+                if (g_corpses.insert(&entity).second)
+                    Gear::trace(Gear::Channel::Coop, "coop guest zombie corpse key=%08X\n", found->second.key);
+            }
+        }
         // its animation's signals, as the entity's after-physics reads them (Entity::afterPhysics, the puppet's vt+0x80): the sounds, the
         // steps and the effects of the action it plays (the radar jammer's death, coop.md 12.23), not the ragdoll's commands
         body->coopReplicaSet(true);

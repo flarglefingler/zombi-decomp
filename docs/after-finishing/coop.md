@@ -691,6 +691,18 @@ Check: `lobby_lan` (the host names itself `Lan<port>` and hosts a new game; the 
 
 **Not done.** Only Bonjour (macOS): another OS would need its own `Discovery`; games on another subnet or over the internet are not found (that is what an address, a forwarded port or Tailscale is for); the list shows at most what the menu's list holds (eight rows).
 
+### 12.31 A guest's corpses: looted, walked through, and gone with the host's (2026-12-02)
+
+Reported from the first two-window play. All ours and [I], in `docs/deviations.md` (T555). Built, not yet checked: the user tests it.
+
+**Looting.** A corpse's loot is offered by `BunnyActor::lootRefresh` (0x1009A930's loot part) when the zombie is not alive, down and not decaying. A guest's copy has no health of its own (the host's brain kills it; 12.23), so it never counted as dead and its loot was never offered. It now counts as dead when the host's last state calls it dead (`CoopLink::replicaDead`, the states' dead flag), as the finishing blow's offer already did. What it holds is dealt on each machine (12.27).
+
+**Bumping into corpses.** The host's death (`BehaviourDeath`, its enter and every update) turns the zombie's soft collision off and marks its zone a dead body's (custom bit 8, 0x10012C80(0) and 0x10012CC0(8, 0)). That runs in the brain, on the host only, so a guest's copy kept pushing the guest like a living zombie, both the ones killed in play and the ones the level places dead. The guest's placement of a copy (`CoopLink::replicaPlace`) now does the same once the host's states call the copy dead. As on the host, nothing turns it on again.
+
+**An exploded zombie lingering.** An explosive's blast kills it outright (`ActorDamage`'s killed paf): the host's object is destroyed at once, with no corpse. A guest removed its copy only after the host had not named it for `kZombieGoneMilliseconds` (1.5 s). The host now tells the guests when a zombie its last states named is gone (`kPacketZombieShown`, kind `kZombieEventGone`, on the events channel). The guest removes its copy at that moment of the host's time, after what was told before it (the explosion's gore), and makes no copy from states older than that. A decayed corpse goes the same way.
+
+**Not done.** Nothing above has been run yet. A guest's corpse does not decay by itself (the decay is the brain's); it goes when the host's does.
+
 ## 13. The merge ledger
 
 The existing files each step has changed, kept current as steps land, for checking a `git merge enhancements`.
