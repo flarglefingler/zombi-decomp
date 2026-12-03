@@ -120,6 +120,15 @@ struct LobbyStart {
 // What happened to this machine's player that the chat tells everyone (docs/after-finishing/coop.md 12.26)
 enum class ChatEvent : uint8_t { Died, Reborn };
 
+// A game hosted on the local network, as JOIN A GAME's search finds it (docs/after-finishing/coop.md 12.30)
+struct LanGame {
+    std::string name;  // what the host calls it ("Alice's game")
+    std::string address;  // "address:port", for join
+    int players = 0;  // in the session, the host included
+    bool sameBuild = true;  // false: the host runs another build (a join would be refused)
+    bool playing = false;  // the host has chosen START (a guest joining now comes into the game)
+};
+
 // A line being typed (the name, the address, a chat line): the text so far, and whether Enter or Esc ended it
 enum class Typing : uint8_t { Off, Typing, Entered, Cancelled };
 
@@ -173,6 +182,12 @@ public:
     virtual bool logOn() const = 0;
     virtual void logSet(bool on) = 0;
     virtual std::string logFolder() const = 0;
+
+    // The local network's games (coop.md 12.30): a hosted lobby announces itself until it is left; a search, on while the
+    // menu's list is shown, finds the others' (empty: none found yet, or no search)
+    virtual void lanSearch(bool on) = 0;
+    virtual int lanGameCount() const = 0;
+    virtual bool lanGame(int index, LanGame& out) const = 0;
 };
 
 // What a single-player run has: no session, nothing sent, nothing received.

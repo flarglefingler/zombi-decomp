@@ -19224,3 +19224,29 @@ constant,Host::Tools,,kKeyLeftWindows,engine/src/Host/Tools/Play/CoopLobby.cpp,,
 constant,Host::Tools,,kKeyRightWindows,engine/src/Host/Tools/Play/CoopLobby.cpp,,,invented,,"added: co-op, paste into a typed line (docs/after-finishing/coop.md 12.29, 2026-12-02)",applied
 constant,Host::Tools,,kKeyLeftControl,engine/src/Host/Tools/Play/CoopLobby.cpp,,,invented,,"added: co-op, paste into a typed line (docs/after-finishing/coop.md 12.29, 2026-12-02)",applied
 constant,Host::Tools,,kKeyRightControl,engine/src/Host/Tools/Play/CoopLobby.cpp,,,invented,,"added: co-op, paste into a typed line (docs/after-finishing/coop.md 12.29, 2026-12-02)",applied
+type,coop,,LanGame,engine/src/Abi/Coop.h,,,invented,,"added: co-op, the local network's games (docs/after-finishing/coop.md 12.30, 2026-12-02)",applied
+member,coop::LanGame,,name,engine/src/Abi/Coop.h,,,invented,plain-struct,"added: co-op, the local network's games (docs/after-finishing/coop.md 12.30, 2026-12-02)",applied
+member,coop::LanGame,,address,engine/src/Abi/Coop.h,,,invented,plain-struct,"added: co-op, the local network's games (docs/after-finishing/coop.md 12.30, 2026-12-02)",applied
+member,coop::LanGame,,players,engine/src/Abi/Coop.h,,,invented,plain-struct,"added: co-op, the local network's games (docs/after-finishing/coop.md 12.30, 2026-12-02)",applied
+member,coop::LanGame,,sameBuild,engine/src/Abi/Coop.h,,,invented,plain-struct,"added: co-op, the local network's games (docs/after-finishing/coop.md 12.30, 2026-12-02)",applied
+member,coop::LanGame,,playing,engine/src/Abi/Coop.h,,,invented,plain-struct,"added: co-op, the local network's games (docs/after-finishing/coop.md 12.30, 2026-12-02)",applied
+method,coop::Lobby,,lanSearch,engine/src/Abi/Coop.h,,,invented,,"added: co-op, the local network's games (docs/after-finishing/coop.md 12.30, 2026-12-02)",applied
+method,coop::Lobby,,lanGameCount,engine/src/Abi/Coop.h,,,invented,,"added: co-op, the local network's games (docs/after-finishing/coop.md 12.30, 2026-12-02)",applied
+method,coop::Lobby,,lanGame,engine/src/Abi/Coop.h,,,invented,,"added: co-op, the local network's games (docs/after-finishing/coop.md 12.30, 2026-12-02)",applied
+method,Host::Tools::CoopLobby,,lanSearch,engine/src/Host/Tools/Play/CoopLobby.h,,,invented,,"added: co-op, the local network's games (docs/after-finishing/coop.md 12.30, 2026-12-02)",applied
+method,Host::Tools::CoopLobby,,lanGameCount,engine/src/Host/Tools/Play/CoopLobby.h,,,invented,,"added: co-op, the local network's games (docs/after-finishing/coop.md 12.30, 2026-12-02)",applied
+method,Host::Tools::CoopLobby,,lanGame,engine/src/Host/Tools/Play/CoopLobby.h,,,invented,,"added: co-op, the local network's games (docs/after-finishing/coop.md 12.30, 2026-12-02)",applied
+method,Host::Tools::CoopLobby,,discovery,engine/src/Host/Tools/Play/CoopLobby.h,,,invented,,"added: co-op, the local network's games (docs/after-finishing/coop.md 12.30, 2026-12-02)",applied
+method,Host::Tools::CoopLobby,,lanAnnounce,engine/src/Host/Tools/Play/CoopLobby.h,,,invented,,"added: co-op, the local network's games (docs/after-finishing/coop.md 12.30, 2026-12-02)",applied
+method,Host::Tools::CoopLobby,,lanPoll,engine/src/Host/Tools/Play/CoopLobby.h,,,invented,,"added: co-op, the local network's games (docs/after-finishing/coop.md 12.30, 2026-12-02)",applied
+member,Host::Tools::CoopLobby,,discovery_,engine/src/Host/Tools/Play/CoopLobby.h,,,invented,,"added: co-op, the local network's games (docs/after-finishing/coop.md 12.30, 2026-12-02)",applied
+member,Host::Tools::CoopLobby,,discoveryTried_,engine/src/Host/Tools/Play/CoopLobby.h,,,invented,,"added: co-op, the local network's games (docs/after-finishing/coop.md 12.30, 2026-12-02)",applied
+member,Host::Tools::CoopLobby,,lanAnnounced_,engine/src/Host/Tools/Play/CoopLobby.h,,,invented,,"added: co-op, the local network's games (docs/after-finishing/coop.md 12.30, 2026-12-02)",applied
+member,Host::Tools::CoopLobby,,lanSearching_,engine/src/Host/Tools/Play/CoopLobby.h,,,invented,,"added: co-op, the local network's games (docs/after-finishing/coop.md 12.30, 2026-12-02)",applied
+member,Host::Tools::CoopLobby,,lanGames_,engine/src/Host/Tools/Play/CoopLobby.h,,,invented,,"added: co-op, the local network's games (docs/after-finishing/coop.md 12.30, 2026-12-02)",applied
+member,Host::Tools::CoopLobby::Services,,discoveryMake,engine/src/Host/Tools/Play/CoopLobby.h,,,invented,plain-struct,"added: co-op, the local network's games (docs/after-finishing/coop.md 12.30, 2026-12-02)",applied
+enumerator,Rabbids::MainMenu::CoopPage,,JoinChoice,engine/src/Rabbids/UserInterface/Menus/MainMenu/MainMenu.h,,,invented,enum class CoopPage,"added: co-op, the local network's games (docs/after-finishing/coop.md 12.30, 2026-12-02)",applied
+enumerator,Rabbids::MainMenu::CoopPage,,LocalNetwork,engine/src/Rabbids/UserInterface/Menus/MainMenu/MainMenu.h,,,invented,enum class CoopPage,"added: co-op, the local network's games (docs/after-finishing/coop.md 12.30, 2026-12-02)",applied
+enumerator,Rabbids::CoopAction,,kCoopJoinAddress,engine/src/Rabbids/UserInterface/Menus/MainMenu/MainMenuCoop.cpp,,,invented,enum CoopAction,"added: co-op, the local network's games (docs/after-finishing/coop.md 12.30, 2026-12-02)",applied
+enumerator,Rabbids::CoopAction,,kCoopJoinLan,engine/src/Rabbids/UserInterface/Menus/MainMenu/MainMenuCoop.cpp,,,invented,enum CoopAction,"added: co-op, the local network's games (docs/after-finishing/coop.md 12.30, 2026-12-02)",applied
+enumerator,Rabbids::CoopAction,,kCoopLanFirst,engine/src/Rabbids/UserInterface/Menus/MainMenu/MainMenuCoop.cpp,,,invented,enum CoopAction,"added: co-op, the local network's games (docs/after-finishing/coop.md 12.30, 2026-12-02)",applied

@@ -6,6 +6,7 @@ real menus from the start screen, each with its own save and config folders, ove
    machines and the host makes the guest's body. Esc while typing the address goes back to the co-op page, not the top
    menu (a typed line keeps the keys from the game);
  - lobby_paste: the host's address pasted (Ctrl+V) into JOIN A GAME's line joins, a space and a line end pasted with it dropped;
+ - lobby_lan: the guest finds the host's lobby on the local network (FIND GAMES ON THIS NETWORK, Bonjour) and joins it;
  - lobby_refuse: a guest of another build (--coop-build-id) is refused, and told so on its message page;
  - lobby_close: the host leaves its lobby (Esc) with a guest in: the guest is told the host closed the session and is back
    on the co-op page;
@@ -25,6 +26,8 @@ NIGHTMARE = "ADD199BF"  # M00_Nightmare's level state, the new game's first
 
 # From the start screen to the co-op page: the start screen's press, the top menu's CO-OP CAMPAIGN (the row under CAMPAIGN)
 TO_COOP = "29 .;1 Enter;60 .;1 Down;20 .;1 Enter;90 ."
+# From the co-op page to the typed address: JOIN A GAME, then its first choice, JOIN BY ADDRESS (coop.md 12.30)
+TO_ADDRESS = "1 Down;20 .;1 Enter;30 .;1 Enter;30 ."
 
 
 def typed(text):
@@ -91,16 +94,16 @@ def lobby_start(temp):
     host_script = (f"{TO_COOP};1 Down;20 .;1 Down;20 .;1 Enter;30 .;{typed('Alice')};1 Enter;30 .;"
                    "1 Enter;30 .;1 Enter;1800 .;1 Enter;" + ";".join(["150 .;1 Enter"] * 12) + ";600 .")
     # The guest: JOIN A GAME, Esc (back to the co-op page), JOIN A GAME again, the address, Enter
-    guest_script = (f"{TO_COOP};1 Down;20 .;1 Enter;30 .;{typed('12')};1 Esc;30 .;1 Down;20 .;1 Enter;30 .;"
+    guest_script = (f"{TO_COOP};{TO_ADDRESS};{typed('12')};1 Esc;30 .;1 Enter;30 .;"
                     f"{typed(f'127.0.0.1:{port}')};1 Enter;" + ";".join(["150 .;1 Enter"] * 24) + ";300 .")
     host_text, guest_text = run_pair(temp, "start", host_script, 4600, guest_script, 4300, port)
 
     assert 'coop lobby name set "Alice"' in host_text, "the host's name was not kept"
     assert re.search(r"coop lobby hosting port=%d" % port, host_text), "the host did not host"
     assert "coop lobby joined as player 1" in guest_text, "the guest did not join the host's lobby"
-    # Esc while typing: the co-op page again (page 0), never the top menu (no CAMPAIGN list after the co-op page)
+    # Esc while typing: JOIN A GAME's choice again (page 6), never the top menu (no CAMPAIGN list after the co-op page)
     pages = re.findall(r"coop menu page (\d)", guest_text)
-    assert pages[:3] == ["3", "0", "3"], f"Esc while typing the address did not go back to the co-op page: {pages}"
+    assert pages[:4] == ["6", "3", "6", "3"], f"Esc while typing the address did not go back to the join choice: {pages}"
     for who, text in (("host", host_text), ("guest", guest_text)):
         assert any("PLAYERS: Alice, Player2 |" in row for row in lists(text)), \
             f"the {who}'s lobby did not list Alice and Player2: {[r for r in lists(text) if 'PLAYERS' in r][-2:]}"
@@ -109,7 +112,7 @@ def lobby_start(temp):
     for who, text in (("host", host_text), ("guest", guest_text)):
         assert NIGHTMARE in levels(text), f"the {who} did not load M00 after START: {levels(text)}"
     assert "coop host body made for player 1" in host_text, "the host made no body for the guest"
-    print("ok    the menus host and join a lobby (names Alice and Player2), Esc while typing stays on the co-op page, "
+    print("ok    the menus host and join a lobby (names Alice and Player2), Esc while typing goes back to the join choice, "
           "START loads M00 on both and the host makes the guest's body")
 
 
@@ -118,7 +121,7 @@ def lobby_paste(temp):
     pasted with it dropped, and the guest joins. Before, Ctrl+V typed a stray "v" into the line and the address did not resolve."""
     port = free_port()
     host_script = f"{TO_COOP};1 Enter;30 .;1 Enter;900 ."
-    guest_script = f"{TO_COOP};1 Down;20 .;1 Enter;30 .;1 LCtrl+V;5 .;1 Enter;600 ."
+    guest_script = f"{TO_COOP};{TO_ADDRESS};1 LCtrl+V;5 .;1 Enter;600 ."
     host_text, guest_text = run_pair(temp, "paste", host_script, 1100, guest_script, 900, port,
                                      ["--coop-clipboard", f" 127.0.0.1:{port}\n"])
     assert "coop lobby joined as player 1" in guest_text, \
@@ -126,10 +129,31 @@ def lobby_paste(temp):
     print("ok    JOIN A GAME takes a pasted address (Ctrl+V), the space and line end pasted with it dropped, and joins")
 
 
+def lobby_lan(temp):
+    """The local network (coop.md 12.30): a hosted lobby announces itself (Bonjour); the guest's JOIN A GAME, FIND GAMES ON THIS
+    NETWORK lists it ("Lan<port>'s game - 1/4 PLAYERS") without any address typed, and Enter on it joins."""
+    port = free_port()
+    name = f"Lan{port}"
+    # the host: NAME (a name of its own, so its record is told from any other on the network), HOST A GAME, NEW GAME
+    host_script = (f"{TO_COOP};1 Down;20 .;1 Down;20 .;1 Enter;30 .;{typed(name)};1 Enter;30 .;"
+                   "1 Enter;30 .;1 Enter;1500 .")
+    # the guest: JOIN A GAME, FIND GAMES ON THIS NETWORK, a few seconds' search, Enter on the first game
+    guest_script = f"{TO_COOP};1 Down;20 .;1 Enter;30 .;1 Down;20 .;1 Enter;300 .;1 Enter;600 ."
+    host_text, guest_text = run_pair(temp, "lan", host_script, 1800, guest_script, 1300, port)
+    assert re.search(r'coop lan announced "%s\'s game" port=%d' % (name, port), host_text), "the host's lobby was not announced"
+    found = re.search(r'coop lan found "%s\'s game" at (\S+) players=1 same_build=1' % name, guest_text)
+    assert found, f"the guest's search did not find the host's game: {re.findall(r'coop lan .*', guest_text)[:5]}"
+    assert any(f"{name}'s game - 1/4 PLAYERS" in row for row in lists(guest_text)), "the list did not show the host's game"
+    assert re.search(r'coop menu lan join "%s\'s game"' % name, guest_text), "Enter on the found game did not join it"
+    assert "coop lobby joined as player 1" in guest_text, "the guest did not get into the host's lobby"
+    assert re.search(r"coop lan (withdrawn|announced .* players=2)", host_text), "the host's record did not follow its lobby"
+    print(f"ok    FIND GAMES ON THIS NETWORK lists the host's lobby ({name}'s game at {found[1]}) and Enter on it joins")
+
+
 def lobby_refuse(temp):
     port = free_port()
     host_script = f"{TO_COOP};1 Enter;30 .;1 Enter;900 ."
-    guest_script = f"{TO_COOP};1 Down;20 .;1 Enter;30 .;{typed(f'127.0.0.1:{port}')};1 Enter;600 ."
+    guest_script = f"{TO_COOP};{TO_ADDRESS};{typed(f'127.0.0.1:{port}')};1 Enter;600 ."
     host_text, guest_text = run_pair(temp, "refuse", host_script, 1100, guest_script, 900, port,
                                      ["--coop-build-id", "7"])
     found = re.search(r'coop menu message "([^"]*)"', guest_text)
@@ -142,7 +166,7 @@ def lobby_refuse(temp):
 def lobby_close(temp):
     port = free_port()
     host_script = f"{TO_COOP};1 Enter;30 .;1 Enter;1500 .;1 Esc;300 ."
-    guest_script = f"{TO_COOP};1 Down;20 .;1 Enter;30 .;{typed(f'127.0.0.1:{port}')};1 Enter;1800 ."
+    guest_script = f"{TO_COOP};{TO_ADDRESS};{typed(f'127.0.0.1:{port}')};1 Enter;1800 ."
     host_text, guest_text = run_pair(temp, "close", host_script, 1900, guest_script, 2100, port)
     assert "coop lobby joined as player 1" in guest_text, "the guest did not join"
     found = re.search(r'coop menu message "([^"]*)"', guest_text)
@@ -193,7 +217,7 @@ def main():
         keep = arguments[at + 1]
         del arguments[at:at + 2]
     with (tempfile.TemporaryDirectory(prefix="zd-coop-lobby-") if not keep else _Keep(keep)) as temp:
-        for name in arguments or ["lobby_start", "lobby_paste", "lobby_refuse", "lobby_close", "lobby_log"]:
+        for name in arguments or ["lobby_start", "lobby_paste", "lobby_lan", "lobby_refuse", "lobby_close", "lobby_log"]:
             try:
                 globals()[name](Path(temp))
             except AssertionError as error:

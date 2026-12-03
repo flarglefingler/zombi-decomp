@@ -17,7 +17,8 @@ struct Input;
 }
 namespace Host::Network {
 class CoopSession;
-}
+class Discovery;
+}  // namespace Host::Network
 
 // CoopLobby: the co-op session made from the menu (docs/after-finishing/coop.md 12.25), the host's side of the gamecode's
 // coop::Lobby. The menu's CO-OP CAMPAIGN pages host, join and leave through it while the game runs; it makes the
@@ -49,6 +50,8 @@ public:
         bool wallClock = false;
         u16 port = 0;  // HOST A GAME's port (0: coop::kDefaultPort): a test's
         std::filesystem::path logFolder;  // where the game's log files are (the window's: Platform::logDir)
+        // The local network's discovery (Bonjour on macOS: Network/MacOS/BonjourDiscovery.h); none: no LAN games
+        std::function<std::unique_ptr<Network::Discovery>()> discoveryMake;
     };
     void servicesSet(Services services);  // (the saved name read)
     // A test's build id in place of the build's own (--coop-build-id), to see a mismatch refused
@@ -92,6 +95,9 @@ public:
     bool logOn() const override { return logOn_; }
     void logSet(bool on) override;
     std::string logFolder() const override { return services_.logFolder.string(); }
+    void lanSearch(bool on) override;
+    int lanGameCount() const override { return int(lanGames_.size()); }
+    bool lanGame(int index, coop::LanGame& out) const override;
 
     // The chat (coop.md 12.26): Y opens a line in a session, Enter says it, Esc drops it; a line goes through the host,
     // which names its sayer and tells everyone. The lines the overlay draws, oldest first, each with its alpha (shown for
@@ -137,6 +143,9 @@ private:
     void chatAdd(const std::string& text, bool system);
     void chatTell(const std::string& text, bool system);  // the host: a line to everyone (and here)
     std::string nameOf(uint8_t playerId) const;
+    Network::Discovery* discovery();  // (made on first use, none without the service)
+    void lanAnnounce();  // the host: its lobby's record, again when it changed
+    void lanPoll();  // the found and lost games of the search
 
     std::unique_ptr<Network::CoopSession> session_;
     coop::LobbyState state_ = coop::LobbyState::Idle;
@@ -173,6 +182,14 @@ private:
     size_t chatScroll_ = 0;
     // The host: the guests in as of the last frame (id, name), whose joining and leaving the chat tells
     std::vector<std::pair<uint8_t, std::string>> chatPeers_;
+
+    // The local network (coop.md 12.30): the discovery, the record announced (its text, to announce again only on a change),
+    // whether the menu searches, and what it found (by the record's name)
+    std::unique_ptr<Network::Discovery> discovery_;
+    bool discoveryTried_ = false;
+    std::string lanAnnounced_;
+    bool lanSearching_ = false;
+    std::vector<coop::LanGame> lanGames_;
 };
 
 }  // namespace Host::Tools

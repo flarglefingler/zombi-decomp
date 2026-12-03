@@ -679,6 +679,18 @@ All ours and [I], in `docs/deviations.md` (T552, T553). How to run the test: [co
 
 **Not done in 5c.** No in-game "report a bug" button (the friend sends the log folder by hand); the crash log does not name the frame's state (the level, the players); four players are not checked.
 
+### 12.30 Joining on the local network (2026-12-02)
+
+Asked for after the first two-window try. All ours and [I], in `docs/deviations.md` (T554). Checked by `tools/check_coop_lobby.py`'s `lobby_lan` (fails with the announce off: "the host's lobby was not announced").
+
+**JOIN A GAME** is now a choice: **JOIN BY ADDRESS** (the typed or pasted address, 12.25, for the internet or when the search finds nothing) and **FIND GAMES ON THIS NETWORK**, a list of the lobbies hosted on the local network, each "Alice's game - 2/4 PLAYERS" (with "(PLAYING)" once its host chose START, "(ANOTHER BUILD)" for a host whose build would refuse this one); Enter on one joins it by its address, as a typed one would. While nothing is found the list shows SEARCHING...; Esc goes back to the choice (as Esc while typing the address now does).
+
+**The record.** A hosted lobby (the menu's HOST A GAME) announces itself through the network library's discovery (`Host/Network/Discovery.h`; on macOS Bonjour, `MacOS/BonjourDiscovery`, `_zombi-coop._udp`): its name (the host's name and "'s game", `Player1's game` with none set), its port, and the text fields `version` (the build id), `players` and `playing`; it is announced again when one of them changes and withdrawn when the lobby is left. The search runs only while the list is shown. The app's Info.plist declares the service type (`NSBonjourServices`) and why it uses the local network (`NSLocalNetworkUsageDescription`): macOS 15 and later ask the player once, at the first search or announce; refused, the list stays empty and JOIN BY ADDRESS still works. A `--coop-host` run is not announced (the menu's lobbies only).
+
+Check: `lobby_lan` (the host names itself `Lan<port>` and hosts a new game; the guest's FIND GAMES ON THIS NETWORK lists "Lan<port>'s game - 1/4 PLAYERS" without any address typed, and Enter on it joins; the host's record follows its lobby: 2 players, then withdrawn as it leaves).
+
+**Not done.** Only Bonjour (macOS): another OS would need its own `Discovery`; games on another subnet or over the internet are not found (that is what an address, a forwarded port or Tailscale is for); the list shows at most what the menu's list holds (eight rows).
+
 ## 13. The merge ledger
 
 The existing files each step has changed, kept current as steps land, for checking a `git merge enhancements`.

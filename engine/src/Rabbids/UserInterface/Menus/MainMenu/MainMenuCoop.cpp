@@ -34,6 +34,9 @@ enum CoopAction : i32 {
     kCoopLeave,
     kCoopOk,
     kCoopLog,
+    kCoopJoinAddress,
+    kCoopJoinLan,
+    kCoopLanFirst = 100,  // the local network's games: kCoopLanFirst + its index (coop::Lobby::lanGame)
 };
 
 // The longest name and address typed
@@ -77,11 +80,16 @@ void MainMenu::coopEnter() {
 }
 
 void MainMenu::coopExit() {
-    if (coop::Lobby* lobby = CoopLink::lobby()) lobby->typingEnd();
+    if (coop::Lobby* lobby = CoopLink::lobby()) {
+        lobby->typingEnd();
+        lobby->lanSearch(false);
+    }
     menuListsHide();
 }
 
 void MainMenu::coopPageSet(CoopPage page) {
+    // The local network is searched while its list is shown
+    if (coop::Lobby* lobby = CoopLink::lobby()) lobby->lanSearch(page == CoopPage::LocalNetwork);
     coopPage_ = page;
     selection_ = 0;
     coopShown_.clear();
@@ -106,7 +114,8 @@ void MainMenu::coopShow() {
         case CoopPage::Root: {
             const std::string name = lobby->name();
             list.addText("HOST A GAME", kCoopHost, "Start a session other players can join. " + version);
-            list.addText("JOIN A GAME", kCoopJoin, "Join a session by its host's address. " + version);
+            list.addText("JOIN A GAME", kCoopJoin,
+                         "Join a session on this network, or by its host's address. " + version);
             list.addText("NAME: " + (name.empty() ? std::string("(Player1, Player2... by joining order)") : name),
                          kCoopName, "The name over your head in a session. " + version);
             const std::string folder = lobby->logFolder();
@@ -155,6 +164,33 @@ void MainMenu::coopShow() {
         case CoopPage::Message:
             list.addText("OK", kCoopOk, coopMessageText_);
             break;
+        case CoopPage::JoinChoice:
+            list.addText("JOIN BY ADDRESS", kCoopJoinAddress,
+                         "Type or paste the host's address: over the internet, or when the search finds nothing. " +
+                             version);
+            list.addText("FIND GAMES ON THIS NETWORK", kCoopJoinLan,
+                         "The games hosted on your local network (the same Wi-Fi or home network). " + version);
+            break;
+        case CoopPage::LocalNetwork: {
+            coop::LanGame game;
+            for (int i = 0; lobby->lanGame(i, game); i++) {
+                std::string row = game.name + " - " + std::to_string(game.players) + "/" +
+                                  std::to_string(coop::kMaxPlayers) + " PLAYERS";
+                if (!game.sameBuild)
+                    row += " (ANOTHER BUILD)";
+                else if (game.playing)
+                    row += " (PLAYING)";
+                list.addText(
+                    row, kCoopLanFirst + i,
+                    "Join this game (" + game.address + ")." +
+                        (game.sameBuild ? std::string() : " The host runs another build: it will refuse you."));
+            }
+            if (list.count() == 0)
+                list.addText(
+                    "SEARCHING...", kCoopNone,
+                    "Looking for games hosted on this network. Esc goes back; JOIN BY ADDRESS works anywhere.");
+            break;
+        }
     }
 
     // Sent again only when a row changed (the names come and go, a typed line grows)
@@ -164,6 +200,9 @@ void MainMenu::coopShow() {
         std::to_string(int(coopPage_)) + "|" + typed + "|" + std::to_string(selection_) + "|" + lobby->name() + "|";
     for (int i = 0; i < lobby->playerCount(); i++) shown += lobby->playerName(i) + ",";
     shown += std::to_string(int(lobby->state())) + (lobby->logOn() ? "|log" : "");
+    coop::LanGame game;
+    for (int i = 0; coopPage_ == CoopPage::LocalNetwork && lobby->lanGame(i, game); i++)
+        shown += "|" + game.name + game.address + std::to_string(game.players) + std::to_string(int(game.playing));
     if (shown == coopShown_) return;
 
     coopShown_ = shown;
@@ -233,7 +272,7 @@ void MainMenu::coopUpdate() {
             coopPageSet(CoopPage::Root);
         } else if (coopPage_ == CoopPage::Address) {
             if (!entered) {
-                coopPageSet(CoopPage::Root);
+                coopPageSet(CoopPage::JoinChoice);
             } else {
                 coopAddress_ = typed;
                 std::string message;
@@ -261,8 +300,14 @@ void MainMenu::coopUpdate() {
                     coopPageSet(CoopPage::HostChoice);
                     return;
                 case kCoopJoin:
+                    coopPageSet(CoopPage::JoinChoice);
+                    return;
+                case kCoopJoinAddress:
                     coopPageSet(CoopPage::Address);
                     lobby->typingBegin(coopAddress_, kAddressLength);
+                    return;
+                case kCoopJoinLan:
+                    coopPageSet(CoopPage::LocalNetwork);
                     return;
                 case kCoopName:
                     coopPageSet(CoopPage::Name);
@@ -298,8 +343,21 @@ void MainMenu::coopUpdate() {
                 case kCoopOk:
                     coopPageSet(CoopPage::Root);
                     return;
-                default:
+                default: {
+                    // A game of the local network's list: joined by its address
+                    coop::LanGame game;
+                    if (menuListAction(selection_) < kCoopLanFirst ||
+                        !lobby->lanGame(menuListAction(selection_) - kCoopLanFirst, game))
+                        return;
+                    coopAddress_ = game.address;
+                    Gear::trace(Gear::Channel::Coop, "coop menu lan join \"%s\" %s\n", game.name.c_str(),
+                                game.address.c_str());
+                    if (lobby->join(game.address, &message))
+                        coopPageSet(CoopPage::Lobby);
+                    else
+                        coopMessage(message);
                     return;
+                }
             }
         }
         case kMenuBack:
@@ -314,6 +372,9 @@ void MainMenu::coopUpdate() {
                 case CoopPage::Lobby:
                     lobby->leave();
                     coopPageSet(CoopPage::Root);
+                    return;
+                case CoopPage::LocalNetwork:
+                    coopPageSet(CoopPage::JoinChoice);
                     return;
                 default:
                     coopPageSet(CoopPage::Root);

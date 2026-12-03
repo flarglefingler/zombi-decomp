@@ -4,12 +4,14 @@
 #include <cctype>
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <fstream>
 
 #include "Gear/Logging/DebugSwitches.h"
 #include "Gear/Logging/Trace.h"
 #include "Input/Input.h"
 #include "Network/CoopSession.h"
+#include "Network/Discovery.h"
 #include "Network/LocalAddress.h"
 #include "SaveGame/SaveImplementation.h"
 #include "Tools/Play/PlayerSession.h"
@@ -210,6 +212,12 @@ bool CoopLobby::sessionMake(bool host, const std::string& address, uint16_t port
 }
 
 void CoopLobby::sessionDrop() {
+    // (a hosted lobby's record goes with it)
+    if (discovery_ && !lanAnnounced_.empty()) {
+        discovery_->withdraw();
+        lanAnnounced_.clear();
+        Gear::trace(Gear::Channel::Coop, "coop lan withdrawn\n");
+    }
     if (!session_) return;
     PlayerSession::coopSessionSet(nullptr);
     session_.reset();
@@ -437,6 +445,10 @@ void CoopLobby::typingKeys(const LyN::Input::Input& input) {
 }
 
 bool CoopLobby::frame(LyN::Input::Input& input) {
+    // The local network: the host's record kept up to date, the search's finds
+    lanAnnounce();
+    lanPoll();
+
     // The lobby's messages (the menu's session's, or a --coop-host / --coop-join run's: the chat is in both)
     Network::CoopSession* live = this->live();
     if (live) lobbyMessages(*live);
@@ -683,5 +695,105 @@ bool CoopLobby::sendToAll(coop::Channel channel, const uint8_t* data, size_t siz
 bool CoopLobby::poll(coop::Message& out) { return session_ && session_->poll(out); }
 
 uint64_t CoopLobby::timeMilliseconds() const { return session_ ? session_->timeMilliseconds() : 0; }
+
+// The local network (docs/after-finishing/coop.md 12.30) [I]: a hosted lobby is a Bonjour record ("Alice's game", its port,
+// the build, the players, whether START was chosen) until it is left; JOIN A GAME's search lists the records found
+Network::Discovery* CoopLobby::discovery() {
+    if (!discovery_ && !discoveryTried_ && services_.discoveryMake) discovery_ = services_.discoveryMake();
+    discoveryTried_ = true;
+
+    return discovery_.get();
+}
+
+void CoopLobby::lanAnnounce() {
+    if (!session_ || !session_->isHost() || !session_->active()) return;
+
+    Network::ServiceInfo record;
+    record.name = (name_.empty() ? std::string("Player1") : name_) + "'s game";
+    record.port = port_;
+    char build[16];
+    std::snprintf(build, sizeof build, "%08X", unsigned(buildId() >> 32));
+    record.text = {
+        {"version", build}, {"players", std::to_string(playerCount())}, {"playing", startChosen_ ? "1" : "0"}};
+    std::string key = record.name + "|" + std::to_string(record.port);
+    for (const auto& [field, value] : record.text) key += "|" + field + "=" + value;
+    if (key == lanAnnounced_) return;
+
+    Network::Discovery* lan = discovery();
+    if (!lan) return;
+
+    std::string error;
+    if (!lan->announce(record, &error)) {
+        Gear::trace(Gear::Channel::Coop, "coop lan announce failed: %s\n", error.c_str());
+        lanAnnounced_ = key;  // (not tried again until it changes)
+        return;
+    }
+
+    lanAnnounced_ = key;
+    Gear::trace(Gear::Channel::Coop, "coop lan announced \"%s\" port=%u players=%s playing=%s\n", record.name.c_str(),
+                unsigned(record.port), record.text["players"].c_str(), record.text["playing"].c_str());
+}
+
+void CoopLobby::lanSearch(bool on) {
+    if (on == lanSearching_) return;
+
+    lanSearching_ = on;
+    lanGames_.clear();
+    Network::Discovery* lan = discovery();
+    if (!lan) return;
+
+    if (!on) {
+        lan->stopBrowsing();
+        Gear::trace(Gear::Channel::Coop, "coop lan search off\n");
+        return;
+    }
+
+    std::string error;
+    if (!lan->browse(&error)) {
+        Gear::trace(Gear::Channel::Coop, "coop lan search failed: %s\n", error.c_str());
+        return;
+    }
+
+    Gear::trace(Gear::Channel::Coop, "coop lan search on\n");
+}
+
+void CoopLobby::lanPoll() {
+    if (!lanSearching_ || !discovery_) return;
+
+    std::vector<Network::DiscoveryEvent> events;
+    discovery_->poll(events);
+    char build[16];
+    std::snprintf(build, sizeof build, "%08X", unsigned(buildId() >> 32));
+    for (const Network::DiscoveryEvent& event : events) {
+        const std::string& name = event.service.name;
+        std::erase_if(lanGames_, [&](const coop::LanGame& game) { return game.name == name; });
+        if (event.type == Network::DiscoveryEventType::Lost) {
+            Gear::trace(Gear::Channel::Coop, "coop lan lost \"%s\"\n", name.c_str());
+            continue;
+        }
+
+        const auto field = [&](const char* key) {
+            const auto found = event.service.text.find(key);
+            return found == event.service.text.end() ? std::string() : found->second;
+        };
+        coop::LanGame game;
+        game.name = name;
+        game.address = event.service.address + ":" + std::to_string(event.service.port);
+        game.players = std::atoi(field("players").c_str());
+        game.sameBuild = field("version") == build;
+        game.playing = field("playing") == "1";
+        lanGames_.push_back(game);
+        Gear::trace(Gear::Channel::Coop, "coop lan found \"%s\" at %s players=%d same_build=%d playing=%d\n",
+                    name.c_str(), game.address.c_str(), game.players, int(game.sameBuild), int(game.playing));
+    }
+}
+
+bool CoopLobby::lanGame(int index, coop::LanGame& out) const {
+    if (index < 0 || index >= int(lanGames_.size())) return false;
+
+    out = lanGames_[size_t(index)];
+
+    return true;
+}
 
 }  // namespace Host::Tools

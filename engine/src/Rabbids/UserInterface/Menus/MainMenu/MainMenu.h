@@ -287,6 +287,8 @@ private:
         Address,  // the host's address being typed
         Lobby,  // who is in; the host's START, COPY ADDRESS; LEAVE
         Message,  // why a session ended or could not start
+        JoinChoice,  // JOIN BY ADDRESS, or FIND GAMES ON THIS NETWORK
+        LocalNetwork,  // the local network's games (coop.md 12.30), searched for while shown
     };
     void coopEnter();
     void coopExit();

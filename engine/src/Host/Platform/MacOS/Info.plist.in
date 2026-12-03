@@ -29,5 +29,13 @@
   <string>${ZD_MACOS_MINIMUM}</string>
   <key>NSHighResolutionCapable</key>
   <true/>
+  <!-- The co-op lobby's local network games (docs/after-finishing/coop.md 12.30): Bonjour's service type, and why the
+       game asks for the local network (macOS 15 and later ask the player once) -->
+  <key>NSBonjourServices</key>
+  <array>
+    <string>_zombi-coop._udp</string>
+  </array>
+  <key>NSLocalNetworkUsageDescription</key>
+  <string>ZOMBI finds and announces co-op games on your local network.</string>
 </dict>
 </plist>
