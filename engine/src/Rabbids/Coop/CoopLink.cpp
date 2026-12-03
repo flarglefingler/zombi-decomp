@@ -2009,8 +2009,61 @@ void ragdollsReceive(Reader& reader) {
     }
 }
 
-// A guest's copy of a zombie whose host's ragdoll runs: its bodies on the host's (their positions interpolated at the shown time, the
-// rotation the nearer sample's), still
+// A rotation as a quaternion (x, y, z, w) from the 3x3 part of a body's matrix, and back: the ragdoll's samples blend their
+// rotations through it (the same conversion both ways, so the matrix's convention does not matter)
+struct Quaternion {
+    f32 x = 0.0f, y = 0.0f, z = 0.0f, w = 1.0f;
+};
+
+Quaternion quaternionOf(const Gear::Mat4& m) {
+    const f32 m00 = m.m[0], m01 = m.m[1], m02 = m.m[2];
+    const f32 m10 = m.m[4], m11 = m.m[5], m12 = m.m[6];
+    const f32 m20 = m.m[8], m21 = m.m[9], m22 = m.m[10];
+    Quaternion q;
+    const f32 trace = m00 + m11 + m22;
+    if (trace > 0.0f) {
+        const f32 r = std::sqrt(trace + 1.0f) * 2.0f;
+        q = {(m21 - m12) / r, (m02 - m20) / r, (m10 - m01) / r, 0.25f * r};
+    } else if (m00 > m11 && m00 > m22) {
+        const f32 r = std::sqrt(1.0f + m00 - m11 - m22) * 2.0f;
+        q = {0.25f * r, (m01 + m10) / r, (m02 + m20) / r, (m21 - m12) / r};
+    } else if (m11 > m22) {
+        const f32 r = std::sqrt(1.0f + m11 - m00 - m22) * 2.0f;
+        q = {(m01 + m10) / r, 0.25f * r, (m12 + m21) / r, (m02 - m20) / r};
+    } else {
+        const f32 r = std::sqrt(1.0f + m22 - m00 - m11) * 2.0f;
+        q = {(m02 + m20) / r, (m12 + m21) / r, 0.25f * r, (m10 - m01) / r};
+    }
+    return q;
+}
+
+// The normalised blend from a to b by t, the shorter way round
+Quaternion quaternionBlend(const Quaternion& a, Quaternion b, f32 t) {
+    if (a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w < 0.0f) b = {-b.x, -b.y, -b.z, -b.w};
+    Quaternion q{a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t, a.w + (b.w - a.w) * t};
+    const f32 length = std::sqrt(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w);
+    if (length > 0.0f) q = {q.x / length, q.y / length, q.z / length, q.w / length};
+    return q;
+}
+
+void quaternionInto(const Quaternion& q, Gear::Mat4& m) {
+    const f32 xx = q.x * q.x, yy = q.y * q.y, zz = q.z * q.z;
+    const f32 xy = q.x * q.y, xz = q.x * q.z, yz = q.y * q.z;
+    const f32 wx = q.w * q.x, wy = q.w * q.y, wz = q.w * q.z;
+    m.m[0] = 1.0f - 2.0f * (yy + zz);
+    m.m[1] = 2.0f * (xy - wz);
+    m.m[2] = 2.0f * (xz + wy);
+    m.m[4] = 2.0f * (xy + wz);
+    m.m[5] = 1.0f - 2.0f * (xx + zz);
+    m.m[6] = 2.0f * (yz - wx);
+    m.m[8] = 2.0f * (xz - wy);
+    m.m[9] = 2.0f * (yz + wx);
+    m.m[10] = 1.0f - 2.0f * (xx + yy);
+}
+
+// A guest's copy of a zombie whose host's ragdoll runs: its bodies on the host's at the shown time (their positions and rotations
+// blended between the two samples round it), moving with the velocity between them (ours, coop.md 12.32: the guest's physics steps
+// them on to where the next frame puts them, where a still body sagged under gravity each step and was set back, a jitter)
 void ragdollShow(u32 key, BaseEnemy_Puppet& body, bool ragdolled, double shown) {
     const auto found = g_ragdolls.find(key);
     if (found == g_ragdolls.end()) return;
@@ -2036,14 +2089,20 @@ void ragdollShow(u32 key, BaseEnemy_Puppet& body, bool ragdolled, double shown) 
     if (!entity || entity->bodyCountGet() != from->bodies.size() || from->bodies.size() != to->bodies.size()) return;
 
     const Gear::Vec3 still{};
+    const bool moving = span > 0.0 && t < 1.0f;
+    const f32 perSecond = moving ? f32(1000.0 / span) : 0.0f;
     for (u32 i = 0; i < entity->bodyCountGet(); i++) {
-        Gear::Mat4 matrix = t < 0.5f ? from->bodies[i] : to->bodies[i];
+        Gear::Mat4 matrix = from->bodies[i];
+        quaternionInto(quaternionBlend(quaternionOf(from->bodies[i]), quaternionOf(to->bodies[i]), t), matrix);
         for (int k = 12; k < 15; k++)
             matrix.m[k] = from->bodies[i].m[k] + (to->bodies[i].m[k] - from->bodies[i].m[k]) * t;
         physics::Body* physicsBody = entity->bodyGet(i);
         if (!physicsBody->isEnabled()) continue;
         physicsBody->matrixSet(&matrix);
-        physicsBody->linearVelocitySet(&still, false);
+        const Gear::Vec3 velocity{(to->bodies[i].m[12] - from->bodies[i].m[12]) * perSecond,
+                                  (to->bodies[i].m[13] - from->bodies[i].m[13]) * perSecond,
+                                  (to->bodies[i].m[14] - from->bodies[i].m[14]) * perSecond};
+        physicsBody->linearVelocitySet(moving ? &velocity : &still, false);
         physicsBody->angularVelocitySet(&still, false);
     }
     if (g_traceTick % 3 == 0 && entity->bodyCountGet() > 0) {

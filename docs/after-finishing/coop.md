@@ -715,6 +715,10 @@ Asked for after the first two-window play: as a guest everything came late, a zo
 
 **The shooter is favoured** (T558). A zombie's hit (`kPacketDamage`) or bite (`kPacketBite`) on a guest that comes from a zombie the guest shows dead (its own kill shown at once, or the host's states) is not taken: it was dealt on the host before the guest's shot got there. The host's own view of the swing is unchanged; a grab still runs, only its bite's damage is dropped.
 
+**Smoother ragdolls** (T559). A guest's copy of a ragdoll took each body's position blended between the host's two samples round the shown time but its rotation from the nearer one (a snap halfway), and its velocity was set to zero each frame, so the guest's physics let it sag under gravity for a step and the next frame set it back. The rotations now blend too (through quaternions), and each body moves with the velocity between the two samples (zero once the newest sample is reached), so the physics step carries it where the next frame puts it. The ragdolls stay streamed (a guest's own simulation of them from the host's commands, blended to the host's at rest, was the other way: not done, it would need the host's impulses as well).
+
+**Not done.** None of 12.32 has been run yet, and the coop checks (`tools/check_coop_*.py`) were not rerun: the send rate and the delay changed under them. A prediction is not made for special zombies, explosions, pushes or fire, and the guest's own kill sound is still the host's.
+
 ## 13. The merge ledger
 
 The existing files each step has changed, kept current as steps land, for checking a `git merge enhancements`.
