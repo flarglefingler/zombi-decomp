@@ -2113,10 +2113,16 @@ void damageSend(u8 player, u32 zombieKey, const DamageInfo& paf) {
                 zombieKey, paf.type, double(paf.damage));
 }
 
+bool shownDead(u32 zombieKey);
+
 void damageReceive(Reader& reader) {
     const u32 zombieKey = reader.u32v();
     DamageInfo paf;
     if (!pafRead(reader, paf)) return;
+    if (zombieKey != 0 && shownDead(zombieKey)) {
+        Gear::trace(Gear::Channel::Coop, "coop guest damage from a zombie dead here dropped zombie=%08X\n", zombieKey);
+        return;
+    }
 
     PlayerManager* players = PlayerManager::instance();
     PlayableActor* local = players ? players->actor() : nullptr;
@@ -2171,12 +2177,28 @@ void areaFollow() {
                 g_guestArea.state, g_guestArea.map);
 }
 
+// A guest: the zombie of this key shown dead here, by the guest's own kill (zombieHitPredict) or the host's states. Its hit or bite
+// that comes now was dealt on the host before the host knew (the guest's shot was on its way): the shooter is favoured and it is
+// not taken (ours, coop.md 12.32)
+bool shownDead(u32 zombieKey) {
+    for (const auto& [entity, replica] : g_replicas) {
+        if (replica.key != zombieKey) continue;
+        return replica.prediction.killedAt != 0 ||
+               (!replica.samples.empty() && (replica.samples.back().flags & kZombieDead) != 0);
+    }
+    return false;
+}
+
 void biteReceive(Reader& reader) {
     const u32 zombieKey = reader.u32v();
     f32 damage = 0;
     reader.read(&damage, sizeof damage);
     const bool lethal = reader.u8v() != 0;
     if (reader.bad) return;
+    if (shownDead(zombieKey)) {
+        Gear::trace(Gear::Channel::Coop, "coop guest bite from a zombie dead here dropped zombie=%08X\n", zombieKey);
+        return;
+    }
 
     PlayerManager* players = PlayerManager::instance();
     PlayableActor* local = players ? players->actor() : nullptr;
