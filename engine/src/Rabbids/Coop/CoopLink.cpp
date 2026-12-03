@@ -23,6 +23,7 @@
 #include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Bunnies/EnemyManager.h"
 #include "Rabbids/Bunnies/Spawning/AI_Spawner_Template.h"
+#include "Rabbids/Behaviours/Zombies/ZombieHitReactions.h"
 #include "Rabbids/Entity/Entity.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
 #include "Rabbids/Flow/Universe.h"
@@ -129,7 +130,7 @@ struct ShowDelay {
     }
 };
 
-// A batch holds this many zombies at most (47 bytes each; the rest wait for the next one, in turn)
+// A batch holds this many zombies at most (51 bytes each; the rest wait for the next one, in turn)
 constexpr size_t kZombiesPerBatch = 40;
 constexpr u8 kZombieBurning = 1;  // a zombie's flags in the states: on fire
 constexpr size_t kMaxSamples = 8;
@@ -164,6 +165,17 @@ constexpr u8 kPacketZombieShown =
 constexpr u8 kZombieEventRagdoll = 6;  // kPacketZombieShown's kind of a ragdoll command (after CoopLink::GoreKind's)
 constexpr u8 kZombieEventGone =
     7;  // kPacketZombieShown's kind of a zombie the host no longer has (destroyed: an explosive's blast, a decayed corpse)
+constexpr u32 kHeadBone = 0x07C159A2;  // the Head bone's hash (ZombieHitReactions' kHead)
+constexpr u32 kPafTypePush = 0x8000;  // a paf that pushes (ZombieHitReactions' kPafPush)
+constexpr u32 kPafTypeMelee = 0x100000;  // a melee paf: no headshot multiplier (ZombieHitReactions' kPafMelee)
+constexpr u32 kPafTypeBurn = 0x200;  // a burn tick (ZombieHitReactions' kPafBurn)
+constexpr u32 kPafTypeExplosionBit = 12;  // an explosion's paf (ZombieHitReactions' kPafExplosionBit)
+constexpr i32 kPredictedHitLevel =
+    1;  // the hit effect's level a guest shows its own hit with (the host's combo grade is the host's)
+constexpr u64 kPredictionGraceMilliseconds =
+    300;  // over the round trip: how long a kill shown here waits for the host's word
+constexpr f32 kHealthScale =
+    10.0f;  // the states' health: tenths, rounded up (a prediction never calls a kill the host won't)
 constexpr u32 kSoftColDeadBit = 8;  // a soft collision's custom bit of a dead body (BehaviourDeath's 0x10012CC0(8, 0))
 constexpr u8 kZombieDead = 4;  // a zombie's flags in the states: dead (its health out and not reviving)
 constexpr u8 kZombieRagdoll = 2;  // a zombie's flags in the states: its ragdoll's bodies (some) limp or powered
@@ -213,6 +225,22 @@ struct ZombieSample {
     i16 category =
         0;  // its puppet's category (Puppet::categoryCurrent): what the finishing blow's offer reads (coop.md 12.23)
     u8 flags = 0;  // kZombieBurning: its effects' fire (CharacterVFX::burning)
+    f32 health = 0.0f;  // the body's and the head's health (Actor::healthOf), for a guest's prediction of its own kill
+    f32 headHealth = 0.0f;
+};
+
+// A guest's prediction of its own hits on a replica (coop.md 12.32): the damage sent and not yet in the host's states, and a kill
+// it showed at once (the copy frozen in its pose, its head off for a headshot) until the host's states say dead or the wait runs out
+struct HitPrediction {
+    f32 pendingBody = 0.0f;  // damage sent on the body's health and the head's, not yet in a state
+    f32 pendingHead = 0.0f;
+    u64 pendingAt = 0;  // the session's ms of the last hit sent
+    u64 killedAt = 0;  // the session's ms of the kill shown here (0: none)
+    u64 bloodAt = 0;  // the session's ms of the last blood shown here (the host's echo of it is not shown again)
+    i32 frozenAction = -1;  // the action stopped at the kill, and its play speed then
+    f32 frozenSpeed = 1.0f;
+    bool confirmed =
+        false;  // the host's states said dead after the kill shown: the copy is shown at the host's newest state
 };
 
 // A zombie of the other machine's simulation: its id and the states the host sent
@@ -220,6 +248,7 @@ struct Replica {
     u32 key = 0;
     u16 ordinal = 0;
     std::vector<ZombieSample> samples;
+    HitPrediction prediction;
 };
 
 struct ZombieRef {
@@ -1389,6 +1418,95 @@ void zombieHitSend(const ZombieRef& zombie, const DamageInfo& paf) {
                 double(paf.damage));
 }
 
+double hostMillisecondsShown();
+
+// A guest: how long a kill shown here waits for the host's word (the round trip to the host and kPredictionGraceMilliseconds)
+u64 predictionWindow() {
+    u64 roundTrip = 0;
+    coop::Peer peer;
+    for (int i = 0; i < g_session->peerCount(); i++)
+        if (g_session->peer(i, peer) && peer.isHost) roundTrip = peer.roundTripMilliseconds;
+    return roundTrip + kPredictionGraceMilliseconds;
+}
+
+// A guest's own hit on a replica, shown at once (ours, coop.md 12.32): its blood, and when the health the host's last state gave,
+// less the damage this guest sent since, is gone, the kill: the copy stopped where it stands and, for a gun's headshot, its head
+// off. The host still decides; its states confirm the kill, or the copy goes back to following them (zombieKillPredictionStep).
+// Only the plain case is predicted: a bullet's or a melee weapon's hit on a zombie that is not special (no armour, explosive,
+// jammer, spitter, screamer or super zombie) nor the doctor's; a push, a burn and an explosion are the host's alone
+void zombieHitPredict(const ZombieRef& zombie, const DamageInfo& paf) {
+    const auto found = g_replicas.find(zombie.actor);
+    BaseEnemy_Puppet* body = zombie.actor->body();
+    if (found == g_replicas.end() || found->second.samples.empty() || !body) return;
+    if ((paf.type & (kPafTypePush | kPafTypeBurn)) != 0 || ((paf.type >> kPafTypeExplosionBit) & 1) != 0) return;
+    if (paf.damage <= 0.0f || paf.weaponType == -1) return;
+
+    Replica& replica = found->second;
+    HitPrediction& prediction = replica.prediction;
+    const ZombieSample& last = replica.samples.back();
+    const u64 now = g_session->timeMilliseconds();
+    const u32 bone = pafBone(paf.parts);
+
+    // The blood (BehaviourHitReaction's hit effect, the level this guest can't know: kPredictedHitLevel)
+    body->effects().hitEffect(paf.pos, paf.dir, paf.damage, paf.type, paf.weaponType, kPredictedHitLevel, bone, false);
+    prediction.bloodAt = now;
+
+    if ((last.flags & kZombieDead) != 0 || prediction.killedAt != 0) return;
+    if (zombie.actor->special() || zombie.actor->d2e()) return;
+
+    // The damage as the hit reaction grades it (gradeDamage: the head's multiplier but for a melee weapon) and applies it (BehaviourHit::apply:
+    // the head's health for a head hit)
+    if (now > prediction.pendingAt + predictionWindow()) prediction.pendingBody = prediction.pendingHead = 0.0f;
+    const bool head = bone == kHeadBone;
+    const bool melee = (paf.type & kPafTypeMelee) != 0;
+    const f32 damage = head && !melee ? paf.damage * zombie.actor->headshotMultiplier() : paf.damage;
+    f32& pending = head ? prediction.pendingHead : prediction.pendingBody;
+    const f32 left = (head ? last.headHealth : last.health) - pending;
+    pending += damage;
+    prediction.pendingAt = now;
+    if (damage < left) return;
+
+    prediction.killedAt = now;
+    prediction.confirmed = false;
+    prediction.frozenAction = body->actions().action();
+    prediction.frozenSpeed = body->actions().speed();
+    body->actions().speedSet(prediction.frozenAction, 0.0f);
+    if (head && !melee) body->effects().cut(kHeadBone);
+    Gear::trace(Gear::Channel::Coop, "coop guest kill predicted key=%08X damage=%.2f left=%.2f head=%d\n", replica.key,
+                double(damage), double(left), head ? 1 : 0);
+}
+
+// A guest: a kill shown here against the host's states, each frame: confirmed when they say dead (the copy then shows the host's
+// newest state, its death playing as soon as it comes), undone when the wait runs out with the zombie alive (it moves again).
+// True while the copy stays frozen
+bool zombieKillPredictionStep(Replica& replica, BaseEnemy_Puppet& body) {
+    HitPrediction& prediction = replica.prediction;
+    if (prediction.killedAt == 0 || prediction.confirmed || replica.samples.empty()) return false;
+
+    const bool hostDead = (replica.samples.back().flags & kZombieDead) != 0;
+    const bool expired = g_session->timeMilliseconds() > prediction.killedAt + predictionWindow();
+    if (!hostDead && !expired) return true;
+
+    body.actions().speedSet(prediction.frozenAction, prediction.frozenSpeed);
+    if (hostDead) {
+        prediction.confirmed = true;
+        Gear::trace(Gear::Channel::Coop, "coop guest kill confirmed key=%08X after=%u ms\n", replica.key,
+                    unsigned(g_session->timeMilliseconds() - prediction.killedAt));
+    } else {
+        prediction = HitPrediction{};
+        Gear::trace(Gear::Channel::Coop, "coop guest kill prediction undone key=%08X\n", replica.key);
+    }
+    return false;
+}
+
+// The host time a replica is shown at: the guest's delayed time, or the host's newest state for a kill confirmed here (no smoothing
+// left to wait for: the death is shown as soon as the host's word is in)
+double replicaShownAt(const Replica& replica) {
+    const double shown = hostMillisecondsShown();
+    if (!replica.prediction.confirmed || replica.samples.empty()) return shown;
+    return std::max(shown, double(replica.samples.back().hostMilliseconds));
+}
+
 void zombieHitReceive(u8 from, Reader& reader) {
     const u32 key = reader.u32v();
     DamageInfo paf;
@@ -1733,10 +1851,28 @@ void zombieShownApply() {
     const double shown = hostMillisecondsShown();
     std::vector<ZombieRef> zombies;
     zombiesCollect(zombies);
-    size_t done = 0;
-    for (; done < g_zombieShownHeard.size(); done++) {
-        const ZombieShownHeard& heard = g_zombieShownHeard[done];
-        if (double(heard.hostMilliseconds) > shown) break;
+
+    // Each is due at its zombie's shown time (a kill confirmed here shows the host's newest: its gore comes at once), in order
+    // within a zombie
+    const auto replicaOf = [&](u32 key) -> Replica* {
+        for (const ZombieRef& zombie : zombies) {
+            if (zombie.key != key) continue;
+            const auto found = g_replicas.find(zombie.actor);
+            return found == g_replicas.end() ? nullptr : &found->second;
+        }
+        return nullptr;
+    };
+    std::vector<ZombieShownHeard> later;
+    std::vector<u32> waiting;  // the keys with one not due yet (the next ones of that key wait behind it)
+    for (ZombieShownHeard& heard : g_zombieShownHeard) {
+        const Replica* replica = replicaOf(heard.key);
+        const double due = replica ? replicaShownAt(*replica) : shown;
+        if (double(heard.hostMilliseconds) > due ||
+            std::find(waiting.begin(), waiting.end(), heard.key) != waiting.end()) {
+            waiting.push_back(heard.key);
+            later.push_back(std::move(heard));
+            continue;
+        }
 
         // The host's zombie went: this copy goes now, after what was told before it (an explosive's blast), as the host's did
         if (heard.kind == kZombieEventGone) {
@@ -1752,6 +1888,11 @@ void zombieShownApply() {
             }
             continue;
         }
+
+        // The host's blood of a hit this guest already showed its own of (zombieHitPredict) is not shown again
+        if (heard.kind == u8(CoopLink::GoreKind::HitEffect) && replica && replica->prediction.bloodAt != 0 &&
+            g_session->timeMilliseconds() <= replica->prediction.bloodAt + predictionWindow())
+            continue;
 
         for (const ZombieRef& zombie : zombies) {
             BaseEnemy_Puppet* body = zombie.key == heard.key ? zombie.actor->body() : nullptr;
@@ -1777,7 +1918,7 @@ void zombieShownApply() {
             g_replaying = before;
         }
     }
-    g_zombieShownHeard.erase(g_zombieShownHeard.begin(), g_zombieShownHeard.begin() + i64(done));
+    g_zombieShownHeard = std::move(later);
 }
 
 void zombieShownSend(const Puppet& body, u8 kind, const Writer& payload) {
@@ -1870,7 +2011,7 @@ void ragdollsReceive(Reader& reader) {
 
 // A guest's copy of a zombie whose host's ragdoll runs: its bodies on the host's (their positions interpolated at the shown time, the
 // rotation the nearer sample's), still
-void ragdollShow(u32 key, BaseEnemy_Puppet& body, bool ragdolled) {
+void ragdollShow(u32 key, BaseEnemy_Puppet& body, bool ragdolled, double shown) {
     const auto found = g_ragdolls.find(key);
     if (found == g_ragdolls.end()) return;
     if (!ragdolled) {
@@ -1879,7 +2020,6 @@ void ragdollShow(u32 key, BaseEnemy_Puppet& body, bool ragdolled) {
     }
 
     const std::deque<RagdollSample>& samples = found->second;
-    const double shown = hostMillisecondsShown();
     if (samples.empty() || double(samples.back().hostMilliseconds) + double(kRagdollFreshMilliseconds) < shown) return;
 
     const RagdollSample* from = &samples.front();
@@ -2240,6 +2380,8 @@ void zombieCensusTrace() {
     }
 }
 
+u16 healthPacked(f32 health) { return u16(std::clamp(std::ceil(health * kHealthScale), 0.0f, 65535.0f)); }
+
 void zombieStatesSend() {
     std::vector<ZombieRef> zombies;
     zombiesCollect(zombies);
@@ -2283,6 +2425,8 @@ void zombieStatesSend() {
             const bool dead = !(0.0f < zombie.actor->health() || zombie.actor->reviving());
             packet.u8v(
                 u8((burning ? kZombieBurning : 0) | (ragdolled ? kZombieRagdoll : 0) | (dead ? kZombieDead : 0)));
+            packet.u16v(healthPacked(zombie.actor->healthOf(false)));
+            packet.u16v(healthPacked(zombie.actor->healthOf(true)));
 
             const Gear::Vec3 position = zombie.actor->object->posGet();
             Gear::trace(Gear::Channel::Coop,
@@ -2357,6 +2501,8 @@ void zombieStatesReceive(Reader& reader) {
         sample.action = reader.i32v();
         sample.category = i16(reader.u16v());
         sample.flags = reader.u8v();
+        sample.health = f32(reader.u16v()) / kHealthScale;
+        sample.headHealth = f32(reader.u16v()) / kHealthScale;
         if (reader.bad) return;
 
         // states sent before the host's zombie went (a late unreliable batch) neither make nor move a copy of it
@@ -3075,6 +3221,7 @@ bool CoopLink::pafIntercept(ai::Model* instance, const DamageInfo& paf) {
     for (const ZombieRef& zombie : zombies) {
         if (zombie.actor != bunny) continue;
 
+        zombieHitPredict(zombie, paf);
         zombieHitSend(zombie, paf);
 
         return true;
@@ -3547,9 +3694,17 @@ bool CoopLink::replicaPlace(Entity& entity) {
     const auto found = g_replicas.find(&entity);
     if (found == g_replicas.end()) return false;
 
+    // A kill this guest showed at once (zombieHitPredict): the copy stays where it stood until the host's word
+    if (BaseEnemy_Puppet* body = bunny->body(); body && zombieKillPredictionStep(found->second, *body)) {
+        body->coopReplicaSet(true);
+        body->afterPhysics(g_AIFunctionTable->TIME_GetDT());
+        return true;
+    }
+
     Pose pose;
     i32 action = kNoAction;
-    if (!replicaShown(found->second, hostMillisecondsShown(), pose, action)) return false;
+    const double shownAt = replicaShownAt(found->second);
+    if (!replicaShown(found->second, shownAt, pose, action)) return false;
 
     poseApply(entity.object, pose);
     if (BaseEnemy_Puppet* body = bunny->body()) {
@@ -3573,7 +3728,7 @@ bool CoopLink::replicaPlace(Entity& entity) {
         }
         // the host's ragdoll: its bodies where the host's are while it runs (the commands that make them limp came as events)
         if (!found->second.samples.empty())
-            ragdollShow(found->second.key, *body, (found->second.samples.back().flags & kZombieRagdoll) != 0);
+            ragdollShow(found->second.key, *body, (found->second.samples.back().flags & kZombieRagdoll) != 0, shownAt);
         // the host's death: BehaviourDeath (enter and every update, DeathBehaviours.cpp) lets the soft collision go and marks
         // its zone a dead body's (custom bit 8), on the host only (the brain's); a copy the host's states call dead does the
         // same, so a guest no longer bumps into the corpse (nothing turns it on again, as on the host; ours, coop.md 12.31)

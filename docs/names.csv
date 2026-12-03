@@ -19259,3 +19259,11 @@ constant,Rabbids,,kShowDelayRise,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented
 constant,Rabbids,,kShowDelayFall,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op, how fast the show delay shrinks (docs/after-finishing/coop.md 12.32, 2026-12-02)",applied
 constant,Rabbids,,kShowDelayFewest,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op, the arrivals needed before the show delay follows them (docs/after-finishing/coop.md 12.32, 2026-12-02)",applied
 constant,Rabbids,,kRagdollSendSkip,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op, the sends of which the ragdolls skip one (docs/after-finishing/coop.md 12.32, 2026-12-02)",applied
+constant,Rabbids,,kHeadBone,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op, the Head bone's hash, for a guest's headshot prediction (docs/after-finishing/coop.md 12.32, 2026-12-02)",applied
+constant,Rabbids,,kPafTypePush,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op, a pushing paf, not predicted (docs/after-finishing/coop.md 12.32, 2026-12-02)",applied
+constant,Rabbids,,kPafTypeMelee,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op, a melee paf, no headshot multiplier in the prediction (docs/after-finishing/coop.md 12.32, 2026-12-02)",applied
+constant,Rabbids,,kPafTypeBurn,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op, a burn tick, not predicted (docs/after-finishing/coop.md 12.32, 2026-12-02)",applied
+constant,Rabbids,,kPafTypeExplosionBit,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op, an explosion's paf, not predicted (docs/after-finishing/coop.md 12.32, 2026-12-02)",applied
+constant,Rabbids,,kPredictedHitLevel,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op, the hit effect's level of a guest's own hit (docs/after-finishing/coop.md 12.32, 2026-12-02)",applied
+constant,Rabbids,,kPredictionGraceMilliseconds,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op, how long over the round trip a predicted kill waits for the host (docs/after-finishing/coop.md 12.32, 2026-12-02)",applied
+constant,Rabbids,,kHealthScale,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op, the states' health in tenths (docs/after-finishing/coop.md 12.32, 2026-12-02)",applied
