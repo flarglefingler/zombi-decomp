@@ -69,6 +69,9 @@ public:
     bool packageReady() const { return packageReady_; }
     const std::vector<uint8_t>& package() const { return package_; }
 
+    // The session's silence limit (Session::silenceLimitSet): the lobby's while it waits for START, off once the game loads
+    void silenceLimitSet(uint64_t milliseconds) { session_->silenceLimitSet(milliseconds); }
+
     // True once a guest is accepted (a host: someone is in; nothing to wait for before that).
     bool joined() const { return state() == SessionState::Joined; }
     SessionState state() const { return session_->state(); }

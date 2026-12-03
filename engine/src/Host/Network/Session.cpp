@@ -1,8 +1,24 @@
 #include "Network/Session.h"
 
 #include <algorithm>
+#include <random>
 
 namespace Host::Network {
+
+namespace {
+
+// The process's token for Hello: made once, at random, so a guest that joins again in the same run is known again (0 is no token)
+uint64_t runToken() {
+    static const uint64_t token = [] {
+        std::random_device device;
+        uint64_t made = 0;
+        while (made == 0) made = (uint64_t(device()) << 32) ^ uint64_t(device());
+        return made;
+    }();
+    return token;
+}
+
+}  // namespace
 
 const char* reasonName(ReasonCode reason) {
     switch (reason) {
@@ -68,6 +84,32 @@ bool playerNameIsValid(const std::string& name) {
 Session::Session(std::unique_ptr<Transport> transport, const SessionIdentity& identity)
     : transport_(std::move(transport)), identity_(identity) {
     identity_.maxPlayers = std::clamp(identity_.maxPlayers, 1, kMaxPlayers);
+    if (identity_.token == 0) identity_.token = runToken();
+}
+
+void Session::silenceLimitSet(uint64_t milliseconds) {
+    silenceLimitMilliseconds_ = milliseconds;
+    // counted from now: a player is not dropped for a silence from before the limit
+    hostHeardMilliseconds_ = nowMilliseconds_;
+    for (Remote& remote : remotes_) remote.heardMilliseconds = nowMilliseconds_;
+}
+
+void Session::pingAndListen(std::vector<SessionEvent>& out) {
+    if (nowMilliseconds_ - pingedMilliseconds_ >= kPingPeriodMilliseconds) {
+        pingedMilliseconds_ = nowMilliseconds_;
+        const std::vector<uint8_t> ping = MessageWriter(static_cast<uint8_t>(MessageType::Ping)).finish();
+        if (state_ == SessionState::Hosting) {
+            for (const Remote& remote : remotes_)
+                if (remote.greeted) sendMessage(remote.peer, Channel::Control, ping, false);
+        } else if (state_ == SessionState::Joined) {
+            sendMessage(hostPeer_, Channel::Control, ping, false);
+        }
+    }
+
+    if (silenceLimitMilliseconds_ == 0 || state_ != SessionState::Joined) return;
+    if (nowMilliseconds_ - hostHeardMilliseconds_ > silenceLimitMilliseconds_)
+        guestEnd(SessionEventType::ConnectionLost, ReasonCode::ConnectionLost, reasonText(ReasonCode::ConnectionLost),
+                 out);
 }
 
 Session::~Session() {
@@ -155,8 +197,9 @@ void Session::update(uint64_t nowMilliseconds, std::vector<SessionEvent>& events
             guestHandle(event, events);
         }
     }
+    pingAndListen(events);
     if (state_ == SessionState::Hosting) {
-        hostCheckTimeouts();
+        hostCheckTimeouts(events);
     } else if (state_ == SessionState::Joining &&
                nowMilliseconds - joinStartedMilliseconds_ > kJoinTimeoutMilliseconds) {
         guestEnd(SessionEventType::JoinRefused, ReasonCode::Timeout, "the host did not answer", events);
@@ -245,12 +288,14 @@ void Session::guestEnd(SessionEventType type, ReasonCode reason, const std::stri
 
 void Session::guestHandle(const Event& event, std::vector<SessionEvent>& out) {
     if (event.peer != hostPeer_ || state_ == SessionState::Ended) return;
+    hostHeardMilliseconds_ = nowMilliseconds_;
     if (event.type == EventType::Connected) {
         MessageWriter hello(static_cast<uint8_t>(MessageType::Hello));
         hello.u16(identity_.protocolVersion);
         hello.u64(identity_.buildId);
         hello.bytes(identity_.dataFingerprint.data(), identity_.dataFingerprint.size());
         hello.string(identity_.playerName);
+        hello.u64(identity_.token);
         if (!sendMessage(hostPeer_, Channel::Control, hello.finish(), true)) {
             guestEnd(SessionEventType::JoinRefused, ReasonCode::Malformed, "the player name is too long", out);
         }
@@ -335,6 +380,8 @@ void Session::guestReceive(const Event& event, std::vector<SessionEvent>& out) {
             break;
         }
         out.push_back(std::move(left));
+    } else if (type == MessageType::Ping && control && state_ == SessionState::Joined) {
+        if (!reader.atEnd()) return malformed();
     } else if (type == MessageType::HostQuit && control && state_ == SessionState::Joined) {
         reader.u8();
         if (!reader.valid() || !reader.atEnd()) return malformed();

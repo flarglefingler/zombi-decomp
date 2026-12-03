@@ -719,6 +719,18 @@ Asked for after the first two-window play: as a guest everything came late, a zo
 
 **Not done.** None of 12.32 has been run yet, and the coop checks (`tools/check_coop_*.py`) were not rerun: the send rate and the delay changed under them. A prediction is not made for special zombies, explosions, pushes or fire, and the guest's own kill sound is still the host's.
 
+### 12.33 A player whose link dies in the lobby (2026-12-02)
+
+Reported: a guest that lost its connection in the lobby was not dropped, joined again and took a second place (three places filled, two of them the same player). All ours and [I], in `docs/deviations.md` (T560). Built, not yet checked: the user tests it.
+
+**Why.** The host noticed a dead link only by the link's own timeout, which waits 20 to 60 s of silence (set for the level loads, 12.27). A guest that joined again sooner came in over a new link as a new player while its old place was still held.
+
+**The keep-alive.** The session (`Host/Network/Session.cpp`, protocol 2) sends a `Ping` (empty, unreliable, on the control channel) to each other player once a second, and has a silence limit (`silenceLimitSet`). With one set, the host drops a guest it has heard nothing from for that long (`ConnectionLost`, so the other players are told) and a guest ends its session the same way when its host goes silent. The lobby (`CoopLobby`) sets 10 s while it waits for START (hosting, joining or joined) and turns it off at START, as the levels load; from then on the link's own 20 to 60 s timeout stands.
+
+**The same player again.** `Hello` now ends with the run's token, a random number made once per game run. A guest that joins with the token of a player still in is that player coming back over a new link: the old place is freed first (the others are told it left), then the guest is welcomed and normally gets the same id. A guest that restarted the game has a new token; its old place is freed by the silence limit.
+
+**Not done.** The net checks (`zd_netcheck`) and the coop checks were not rerun; their hand-made `Hello` now carries a token. In a game (after START) a dead link is still noticed only after 20 to 60 s, unless the player comes back from the same run.
+
 ## 13. The merge ledger
 
 The existing files each step has changed, kept current as steps land, for checking a `git merge enhancements`.

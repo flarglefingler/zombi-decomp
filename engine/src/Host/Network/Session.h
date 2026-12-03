@@ -8,12 +8,16 @@
 //
 // The handshake (everything on the control channel, reliable):
 //   guest   Hello         protocol version first, then build id, data fingerprint (32 bytes the caller supplies:
-//                         the game's data, see Abi/Coop.h) and the player's name
+//                         the game's data, see Abi/Coop.h), the player's name and the run's token (a guest that comes
+//                         back with the token of a player still in replaces it: its old link is dead)
 //   host    Welcome       the guest's id and the players, or Refuse with a reason code and a text:
 //                         ProtocolVersion, DataFingerprint, BuildMismatch (when the host requires the same
 //                         build), SessionFull
 //   host    PlayerJoined  to the guests already in; PlayerLeft when one goes; HostQuit when the host ends it
 //   guest   Leave         the polite way out
+//   both    Ping          once a second, unreliable; with a silence limit set, a player not heard from for that long is
+//                         gone (the host drops the guest, a guest leaves): the lobby's, where no level load stalls a
+//                         machine (the link's own timeout waits 20 to 60 s for those)
 // The version is the first field of Hello and of nothing that changes, so a host that does not know a guest's
 // protocol can still say so. A packet that does not read (short, a tail, a name with control characters, a type
 // at the wrong time) is a protocol violation: the peer is disconnected and nothing it said is used.
@@ -36,11 +40,12 @@ namespace Host::Network {
 constexpr int kMaxPlayers = 4;
 constexpr uint8_t kHostPlayerId = 0;
 constexpr uint8_t kNoPlayer = 0xFF;
-constexpr uint16_t kProtocolVersion = 1;
+constexpr uint16_t kProtocolVersion = 2;  // 2: Hello's token, Ping
 constexpr size_t kFingerprintSize = 32;
 constexpr size_t kMaxPlayerNameLength = 31;
 constexpr uint64_t kHandshakeTimeoutMilliseconds = 5000;  // a connected peer must have said Hello by then
 constexpr uint64_t kJoinTimeoutMilliseconds = 10000;      // a join must have been answered by then
+constexpr uint64_t kPingPeriodMilliseconds = 1000;        // a Ping to each other player this often
 
 using Fingerprint = std::array<uint8_t, kFingerprintSize>;
 
@@ -68,6 +73,8 @@ struct SessionIdentity {
     uint64_t buildId = 0;
     Fingerprint dataFingerprint{};
     std::string playerName;
+    // This run's token in Hello (0: the process's own, made once at random; a rejoin from the same run carries the same)
+    uint64_t token = 0;
     // host only
     bool requireSameBuild = true;
     int maxPlayers = kMaxPlayers;
@@ -123,6 +130,10 @@ public:
     // Pushes what is queued onto the wire now (update() does it at its end).
     void flush();
 
+    // A player not heard from (a Ping or anything else) for `milliseconds` is gone: the host drops the guest
+    // (ConnectionLost), a guest ends the session (ConnectionLost). 0: off, the transport's own timeout only.
+    void silenceLimitSet(uint64_t milliseconds);
+
     // Reads the transport and acts on it, appending what the caller should know to `events`.
     void update(uint64_t nowMilliseconds, std::vector<SessionEvent>& events);
 
@@ -150,6 +161,8 @@ private:
         std::string name;
         bool greeted = false;
         uint64_t connectedAtMilliseconds = 0;
+        uint64_t heardMilliseconds = 0;  // the last thing it said
+        uint64_t token = 0;              // its Hello's
     };
 
     // Session.cpp: the guest's side and the shared helpers
@@ -164,10 +177,12 @@ private:
     void hostHandle(const Event& event, std::vector<SessionEvent>& out);
     void hostReceive(const Event& event, std::vector<SessionEvent>& out);
     void hostHello(Remote& remote, MessageReader& reader, std::vector<SessionEvent>& out);
+    void hostWelcome(Remote& remote, const std::string& name, uint64_t token, std::vector<SessionEvent>& out);
     void hostRefuse(Remote& remote, ReasonCode reason, const std::string& text);
     void hostViolation(Remote& remote, std::vector<SessionEvent>& out);
     void hostRemove(Remote& remote, ReasonCode reason, bool closeConnection, std::vector<SessionEvent>& out);
-    void hostCheckTimeouts();
+    void hostCheckTimeouts(std::vector<SessionEvent>& out);
+    void pingAndListen(std::vector<SessionEvent>& out);
     Remote* findRemote(PeerId peer);
     Remote* findGuest(uint8_t playerId);
     int greetedCount() const;
@@ -178,6 +193,8 @@ private:
     SessionState state_ = SessionState::Idle;
     uint64_t nowMilliseconds_ = 0;
     std::vector<Event> pending_;
+    uint64_t silenceLimitMilliseconds_ = 0;
+    uint64_t pingedMilliseconds_ = 0;
 
     // host
     std::vector<Remote> remotes_;
@@ -186,6 +203,7 @@ private:
     uint8_t localId_ = kNoPlayer;
     std::vector<PlayerInfo> guestPlayers_;
     uint64_t joinStartedMilliseconds_ = 0;
+    uint64_t hostHeardMilliseconds_ = 0;
     bool joinClockStarted_ = false;
 };
 

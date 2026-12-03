@@ -88,6 +88,8 @@ std::vector<uint8_t> helloPacket(uint16_t version, uint64_t build, uint8_t finge
     const std::vector<uint8_t> bytes(kFingerprintSize, fingerprint);
     hello.bytes(bytes.data(), bytes.size());
     hello.string(name);
+    static uint64_t token = 0;
+    hello.u64(++token);  // a run's token: each packet made here is another run's
     return hello.finish();
 }
 
@@ -386,7 +388,8 @@ void checkSessionFuzz(Checker& checker) {
                 const size_t fields = random.next() % 60;
                 for (size_t field = 0; field < fields; ++field) writer.u8(static_cast<uint8_t>(random.next()));
                 packet = writer.finish();
-                if (shape == 2 && packet.size() > 8) packet[5] = 1;  // protocol version 1 in a Hello-shaped packet
+                if (shape == 2 && packet.size() > 8)
+                    packet[5] = uint8_t(kProtocolVersion);  // the protocol's version in a Hello-shaped packet
             }
             peer.transport.send(peer.peer, static_cast<Channel>(random.next() % kChannelCount), packet.data(),
                                 packet.size(), random.next() % 2 == 0);

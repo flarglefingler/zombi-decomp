@@ -24,6 +24,7 @@ enum class MessageType : uint8_t {
     HostQuit = 6,      // host to guests: the session ends
     Leave = 7,         // guest to host: I am going
     Application = 8,   // the game's own packet, from one player to another
+    Ping = 9,          // either way, once a second, empty: the sender is still there (Session::silenceLimitSet)
 };
 
 constexpr size_t kMessageHeaderSize = 5;

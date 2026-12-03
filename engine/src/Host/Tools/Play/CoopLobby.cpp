@@ -20,6 +20,10 @@ namespace Host::Tools {
 
 namespace {
 
+// [I] In the lobby, a player not heard from for this long is gone (its link died): the host frees its place and a guest is told,
+// where the link's own timeout waits 20 to 60 s (for the level loads after START). Long enough for a window in the background
+constexpr uint64_t kLobbySilenceMilliseconds = 10000;
+
 // The lobby's message: START, then whether it is a new game and whether that is easy (Chicken)
 constexpr u8 kStartPacket = Network::kLobbyFirstKind;
 
@@ -239,6 +243,7 @@ bool CoopLobby::host(uint16_t port, int saveSlot, std::string* message) {
     if (!sessionMake(true, {}, listen, std::move(package), message)) return false;
 
     state_ = coop::LobbyState::Hosting;
+    session_->silenceLimitSet(kLobbySilenceMilliseconds);
     Gear::trace(Gear::Channel::Coop, "coop lobby hosting port=%u save=%d version=%s\n", unsigned(port_), saveSlot,
                 version().c_str());
 
@@ -267,6 +272,7 @@ bool CoopLobby::join(const std::string& text, std::string* message) {
     if (!sessionMake(false, address, port, {}, message)) return false;
 
     state_ = coop::LobbyState::Joining;
+    session_->silenceLimitSet(kLobbySilenceMilliseconds);
     Gear::trace(Gear::Channel::Coop, "coop lobby joining %s:%u version=%s\n", address.c_str(), unsigned(port),
                 version().c_str());
 
@@ -346,6 +352,7 @@ bool CoopLobby::start(const coop::LobbyStart& start) {
     start_ = start;
     startChosen_ = true;
     state_ = coop::LobbyState::Started;
+    session_->silenceLimitSet(0);  // the levels load now: the link's own timeout
     Gear::trace(Gear::Channel::Coop, "coop lobby start new=%d easy=%d players=%d\n", int(start.newGame),
                 int(start.easy), playerCount());
     for (int i = 0; i < session_->peerCount(); i++) {
@@ -382,6 +389,7 @@ void CoopLobby::startReceive(const std::vector<u8>& data) {
 
     startReceived_ = true;
     state_ = coop::LobbyState::Started;
+    session_->silenceLimitSet(0);  // the levels load now: the link's own timeout
     Gear::trace(Gear::Channel::Coop, "coop lobby start received new=%d easy=%d\n", int(start_.newGame),
                 int(start_.easy));
 }

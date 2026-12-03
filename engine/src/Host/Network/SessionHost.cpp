@@ -52,11 +52,13 @@ void Session::hostHandle(const Event& event, std::vector<SessionEvent>& out) {
         Remote remote;
         remote.peer = event.peer;
         remote.connectedAtMilliseconds = nowMilliseconds_;
+        remote.heardMilliseconds = nowMilliseconds_;
         remotes_.push_back(remote);
     } else if (event.type == EventType::Disconnected) {
         Remote* remote = findRemote(event.peer);
         if (remote != nullptr) hostRemove(*remote, ReasonCode::ConnectionLost, false, out);
     } else {
+        if (Remote* remote = findRemote(event.peer)) remote->heardMilliseconds = nowMilliseconds_;
         hostReceive(event, out);
     }
 }
@@ -80,6 +82,8 @@ void Session::hostReceive(const Event& event, std::vector<SessionEvent>& out) {
     } else if (type == MessageType::Leave && control && remote.greeted) {
         if (!reader.atEnd()) return hostViolation(remote, out);
         hostRemove(remote, ReasonCode::Left, true, out);
+    } else if (type == MessageType::Ping && control && remote.greeted) {
+        if (!reader.atEnd()) return hostViolation(remote, out);
     } else if (type == MessageType::Application && remote.greeted) {
         reader.u8();  // the sender the guest wrote: ignored, the host knows who it is
         std::vector<uint8_t> payload = reader.rest();
@@ -120,6 +124,7 @@ void Session::hostHello(Remote& remote, MessageReader& reader, std::vector<Sessi
     Fingerprint fingerprint{};
     reader.bytes(fingerprint.data(), fingerprint.size());
     const std::string name = reader.string(kMaxPlayerNameLength);
+    const uint64_t token = reader.u64();
     if (!reader.valid() || !reader.atEnd() || !playerNameIsValid(name)) return hostViolation(remote, out);
 
     if (fingerprint != identity_.dataFingerprint) {
@@ -133,6 +138,24 @@ void Session::hostHello(Remote& remote, MessageReader& reader, std::vector<Sessi
                           "the host runs build " + std::to_string(identity_.buildId) + " and you run build " +
                               std::to_string(buildId));
     }
+    // The same run's token as a player still in: that player came back over a new link and the old one is dead (its timeout
+    // would only end it seconds later): the old one leaves first, so the player has one place, not two
+    const PeerId joining = remote.peer;
+    if (token != 0) {
+        for (size_t index = 0; index < remotes_.size();) {
+            Remote& other = remotes_[index];
+            if (other.greeted && other.token == token && other.peer != joining) {
+                hostRemove(other, ReasonCode::ConnectionLost, true, out);
+                index = 0;
+            } else {
+                ++index;
+            }
+        }
+    }
+    return hostWelcome(*findRemote(joining), name, token, out);
+}
+
+void Session::hostWelcome(Remote& remote, const std::string& name, uint64_t token, std::vector<SessionEvent>& out) {
     const uint8_t playerId = freePlayerId();
     if (greetedCount() + 1 >= identity_.maxPlayers || playerId == kNoPlayer) {
         return hostRefuse(remote, ReasonCode::SessionFull,
@@ -140,6 +163,7 @@ void Session::hostHello(Remote& remote, MessageReader& reader, std::vector<Sessi
     }
 
     remote.greeted = true;
+    remote.token = token;
     remote.playerId = playerId;
     remote.name = name.empty() ? "Player" + std::to_string(playerId + 1) : name;  // (the tags' PlayerN, coop.md 12.25)
 
@@ -195,7 +219,20 @@ void Session::hostRemove(Remote& remote, ReasonCode reason, bool closeConnection
     out.push_back(std::move(event));
 }
 
-void Session::hostCheckTimeouts() {
+void Session::hostCheckTimeouts(std::vector<SessionEvent>& out) {
+    // a guest not heard from for the silence limit (the lobby's): its link is dead
+    if (silenceLimitMilliseconds_ != 0) {
+        for (size_t index = 0; index < remotes_.size();) {
+            Remote& remote = remotes_[index];
+            if (remote.greeted && nowMilliseconds_ - remote.heardMilliseconds > silenceLimitMilliseconds_) {
+                hostRemove(remote, ReasonCode::ConnectionLost, true, out);
+            } else {
+                ++index;
+            }
+        }
+    }
+
+
     // a peer that connected and never said Hello
     for (size_t index = 0; index < remotes_.size();) {
         const Remote& remote = remotes_[index];
