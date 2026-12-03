@@ -81,12 +81,13 @@ def check_cheats(folder):
 
 
 def check_launcher(folder):
-    script = "29 .;1 Enter;60 .;1 Down;10 .;1 Down;10 .;1 Enter;80 .;1 Down;10 .;1 Down;10 .;1 Enter;300 ."
+    # (the top menu's fourth row: CAMPAIGN, CO-OP CAMPAIGN (the co-op branch, coop.md 12.25), OPTIONS, MAP LAUNCHER)
+    script = "29 .;1 Enter;60 .;1 Down;10 .;1 Down;10 .;1 Down;10 .;1 Enter;80 .;1 Down;10 .;1 Down;10 .;1 Enter;300 ."
     args = ["--front-end-input", script, "--front-end-frames", "700", "--front-end-play-fire"]
     off = play(folder, {}, *args)
     assert "MAP LAUNCHER" not in off, "the MAP LAUNCHER row shows without ZD_MAP_LAUNCHER"
     on = play(folder, {"ZD_MAP_LAUNCHER": "1"}, *args)
-    assert "|CAMPAIGN |OPTIONS |MAP LAUNCHER |QUIT" in on, "the top menu lacks the MAP LAUNCHER row"
+    assert "|CAMPAIGN |CO-OP CAMPAIGN |OPTIONS |MAP LAUNCHER |QUIT" in on, "the top menu lacks the MAP LAUNCHER row"
     assert "|M00 Nightmare |M01 Get prepared - Safehouse |M02 CCTV Shortcut - Supermarket" in on, "the level list isn't shown"
     # the third entry (M02 CCTV Shortcut - Supermarket) loads its wog state, ADD19188
     assert re.search(r"state 0x10 level ADD19188", on), "the chosen level state isn't loaded"
