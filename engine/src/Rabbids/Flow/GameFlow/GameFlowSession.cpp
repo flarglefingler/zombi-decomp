@@ -538,10 +538,12 @@ void GameFlow::pauseEnter() {
 
     // Ours (co-op): in a session the world runs under the pause menu (T500; the local player's input is locked
     // instead, PlayerManager::cinematicLocksInputs)
-    if (!CoopLink::active())
+    if (!CoopLink::active()) {
         g_AIFunctionTable->WOR_PauseApply(0, 0, 1, 0);
-    else
+    } else {
         Gear::trace(Gear::Channel::Coop, "coop pause opened: the world keeps running\n");
+        CoopLink::pausedSet(true);  // (frozen only while everyone's pause is open, 12.27)
+    }
     mainMenu_.pauseReset();  // 0x101A46A0
 }
 
@@ -554,7 +556,10 @@ void GameFlow::pauseExit() {
     displayDirty_ = true;
     if (GameManager* game = GameManager::instance()) game->ingameMenuSounds().trackedStop();
     if (!pauseQuit_) mainMenu_.sessionExit();
-    if (!CoopLink::active()) g_AIFunctionTable->WOR_UnPauseApply(0, 0, 0, 0);
+    if (!CoopLink::active())
+        g_AIFunctionTable->WOR_UnPauseApply(0, 0, 0, 0);
+    else
+        CoopLink::pausedSet(false);
 }
 
 void GameFlow::pauseUpdate(f32 dt) {

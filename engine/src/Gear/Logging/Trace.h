@@ -93,6 +93,10 @@ bool traceOn(Channel channel);
 // The switch's value, null when it is not set
 const char* traceText(Channel channel);
 
+// Ours (co-op's log switch, docs/after-finishing/coop.md 12.29): a channel turned on while the program runs, as if its switch
+// were set (off again: as its switch says)
+void traceForce(Channel channel, bool on);
+
 // The switch's name
 const char* traceSwitch(Channel channel);
 

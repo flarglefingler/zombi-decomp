@@ -8,6 +8,8 @@
 // docs/gameplay/loot.md 8.
 #include "Rabbids/Gameplay/Loot/RessourcesManager.h"
 
+#include "Rabbids/Coop/CoopLink.h"
+
 #include <cmath>
 
 #include "Rabbids/Library/Library.h"
@@ -230,6 +232,9 @@ void RessourcesManager::update(f32 dt) {
 
     PlayableActor* actor = player ? player->actor : nullptr;
     if (!actor || !actor->inventory()) return;
+
+    // Ours (co-op, coop.md 12.28): a guest deals and delivers nothing; the host's pickups are made on it (CoopLink)
+    if (CoopLink::guest()) return;
 
     if (dealt_) {
         if (!delivered_ && !spawners_.empty() && !hubs_.empty()) {

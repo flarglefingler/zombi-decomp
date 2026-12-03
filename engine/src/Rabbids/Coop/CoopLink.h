@@ -33,6 +33,7 @@ class ActivatorEvent;
 class DoorBlocker;
 class Entity;
 class InteractiveCallback;
+class PickableObject;
 class SaveManager;
 struct SoundInstanceList;
 struct DamageInfo;
@@ -179,6 +180,18 @@ public:
     // PlayableActor::RemoteBodyEvent, `weapon` the weapon type in hand and `argument` the attack's index or whether a reload starts
     // from the aim
     static void bodyEventSend(u8 event, i32 weapon, i32 argument);
+
+    // The local player's pause menu opened or closed (GameFlow's pause): in a session the world runs on under it, and is
+    // frozen only while every player's is open (docs/after-finishing/coop.md 12.27)
+    static void pausedSet(bool paused);
+
+    // The world's items (docs/after-finishing/coop.md 12.28): the host owns them. A guest's use of a pickup is its claim to the
+    // host (true: asked, the pickup is the host's to give); the host's taking of one tells the guests it is gone; a pickup's
+    // copy made in game (a resources spawner's, a drop) is the host's, numbered and made on the guests too (a guest's drop
+    // goes to the host, which makes it)
+    static bool pickupClaim(PickableObject& pickup);
+    static void pickupGone(const PickableObject& pickup);
+    static void pickupMade(OBJ* copy, i32 type, i32 count, i32 max, bool invisible);
 
     // Entity::playSound and playItem (an entity's sounds, played by its puppet): what the local player plays for its body (its voice,
     // its foley, its torch's click, the weapon's take-out) is played again at its body on the other machines (reliable): `kind` 0 a

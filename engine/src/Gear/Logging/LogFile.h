@@ -38,4 +38,7 @@ void closeLogFile();
 // The open file's path, empty when there is none
 std::filesystem::path logFilePath();
 
+// The open file's descriptor, -1 when there is none (for CrashLog's signal handler, which cannot take the file's lock)
+int logFileDescriptor();
+
 }  // namespace Gear

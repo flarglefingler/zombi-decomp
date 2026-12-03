@@ -27,6 +27,8 @@
 // Was: pickable_object.h / pickable_object.cpp (moved only).
 namespace Rabbids {
 
+class Inventory;
+
 class PickableObject : public Entity {
 public:
     static constexpr const char* kClassName = "rabbids::PickableObject";
@@ -62,6 +64,16 @@ public:
     // manager (0x102C4D80)
     void ressourceMarkSet() { ressource_ = true; }
 
+    // Ours (co-op, docs/after-finishing/coop.md 12.28: the host owns the world's items). A copy made while the game runs has
+    // the host's number for it (0: a placed pickup, named by its object's save key)
+    u32 coopId() const { return coopId_; }
+    void coopIdSet(u32 id) { coopId_ = id; }
+    // The host: taken by a player (`inventory` given: the item added to it at the pickup's matrix, as use() adds it), then
+    // gone as a use leaves it (destroyed, its taken record, its triggers, the resources manager told)
+    void takenBy(Inventory* inventory);
+    // Another machine's copy of a pickup that is gone: destroyed, nothing else
+    void removed() { destroy(); }
+
     // 0x10169600: the item's instance (+0x4A8), m_TemplateItem_Reference (+0x450) duplicated the
     // first time (OBJ_Duplicate); null without a template
     OBJ* itemInstance();
@@ -95,6 +107,9 @@ protected:
     i32 rank() const override { return 30; }
 
 private:
+    // use()'s end once the item is added (0x101698D0's tail): destroyed, the taken record, the triggers, the resources manager
+    void taken();
+
     // 0x101697F0: the callback's begin delegate: with a user whose inventory has no room for the
     // item, m_TextFull for 1.5 s in place of the prompt and no use
     bool beginCheck(Player* player);
@@ -129,6 +144,7 @@ private:
     bool shown33_ = false;      // +0x621
     bool shownThird_ = false;   // +0x622
     bool picked_ = false;       // +0x641: picked already (the save's, at the init)
+    u32 coopId_ = 0;  // ours: the host's number of a copy made in game (coopIdSet)
     bool ressource_ = false;  // +0x640: a resources manager's copy (its spawner's, 0x10238CE0; cleared by the reset)
     Gear::Mat4 m_Pickable_Offset{};  // +0x458 m_Pickable_Offset (its translation +0x488)
 };

@@ -25,6 +25,8 @@ constexpr u32 kProfileDataFileVersion = 2;
 
 // The file in the config folder that keeps the player's co-op name
 constexpr const char* kNameFile = "coop_name.txt";
+// ... and the one that keeps the co-op log's switch ("1": on)
+constexpr const char* kLogFile = "coop_log.txt";
 
 // The keys a typed line reads itself (Windows virtual keys)
 constexpr int kKeyBackspace = 0x08;
@@ -112,13 +114,34 @@ void CoopLobby::servicesSet(Services services) {
     name_.clear();
     std::ifstream in(nameFile());
     std::getline(in, name_);
+
+    std::string log;
+    std::ifstream logIn(configFile(kLogFile));
+    std::getline(logIn, log);
+    logOn_ = log == "1";
+    Gear::traceForce(Gear::Channel::Coop, logOn_);
 }
 
-std::filesystem::path CoopLobby::nameFile() const {
-    if (const char* folder = Gear::switchGet("ZD_CONFIG_DIR")) return std::filesystem::path(folder) / kNameFile;
+std::filesystem::path CoopLobby::configFile(const char* name) const {
+    if (const char* folder = Gear::switchGet("ZD_CONFIG_DIR")) return std::filesystem::path(folder) / name;
     if (services_.configFolder.empty()) return {};
 
-    return services_.configFolder / kNameFile;
+    return services_.configFolder / name;
+}
+
+std::filesystem::path CoopLobby::nameFile() const { return configFile(kNameFile); }
+
+void CoopLobby::logSet(bool on) {
+    logOn_ = on;
+    Gear::traceForce(Gear::Channel::Coop, on);
+    Gear::trace(Gear::Channel::Coop, "coop log %s\n", on ? "on" : "off");
+    const std::filesystem::path file = configFile(kLogFile);
+    if (file.empty()) return;
+
+    std::error_code error;
+    std::filesystem::create_directories(file.parent_path(), error);
+    std::ofstream out(file);
+    out << (on ? "1" : "0") << "\n";
 }
 
 u64 CoopLobby::buildId() const {

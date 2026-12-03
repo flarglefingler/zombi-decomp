@@ -47,6 +47,7 @@ public:
         KeyText keyText;
         bool wallClock = false;
         u16 port = 0;  // HOST A GAME's port (0: coop::kDefaultPort): a test's
+        std::filesystem::path logFolder;  // where the game's log files are (the window's: Platform::logDir)
     };
     void servicesSet(Services services);  // (the saved name read)
     // A test's build id in place of the build's own (--coop-build-id), to see a mismatch refused
@@ -87,6 +88,9 @@ public:
     void typingEnd() override;
 
     void chatEvent(coop::ChatEvent event) override;
+    bool logOn() const override { return logOn_; }
+    void logSet(bool on) override;
+    std::string logFolder() const override { return services_.logFolder.string(); }
 
     // The chat (coop.md 12.26): Y opens a line in a session, Enter says it, Esc drops it; a line goes through the host,
     // which names its sayer and tells everyone. The lines the overlay draws, oldest first, each with its alpha (shown for
@@ -116,6 +120,7 @@ public:
 
 private:
     std::filesystem::path nameFile() const;
+    std::filesystem::path configFile(const char* name) const;
     u64 buildId() const;
     bool sessionMake(bool host, const std::string& address, uint16_t port, std::vector<u8> package,
                      std::string* message);
@@ -138,6 +143,7 @@ private:
     std::string name_;
     Services services_;
     u16 port_ = 0;
+    bool logOn_ = false;  // the co-op log (logSet)
 
     // START: the host's choice (sent to each guest in once it is made), a guest's received
     coop::LobbyStart start_;

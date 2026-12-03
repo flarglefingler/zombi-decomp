@@ -284,6 +284,8 @@ public:
     bool ladderUnfolded(u32 key) const;  // 0x101BE130
     void pickupWrite(u32 key, bool taken);  // 0x101BFCA0
     bool pickupTaken(u32 key) const;  // 0x101BE310
+    // Ours (co-op, coop.md 12.28): the keys of the current world's pickups taken, for a guest that comes into it
+    std::vector<u32> pickupsTaken() const;
 
     // A loot container's items (rabbids_save::LootInventory, the world's lootInventories at
     // +0x8: {aiRef, inventory} with InventoryContent's {type, count} items) and its dialogues'

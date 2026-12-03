@@ -6,6 +6,8 @@
 // Was: pickable_object.cpp (moved only).
 #include "Rabbids/Gameplay/Loot/PickableObject.h"
 
+#include "Rabbids/Coop/CoopLink.h"
+
 #include <bit>
 
 #include "Rabbids/Library/Library.h"
@@ -201,29 +203,47 @@ bool PickableObject::use() {
 
     // (the map items 0x1C3..0x1C8: the objectives' notice 0x102E1280(0x21): [I] not mirrored)
     if (inventory && inventory->fits(m_Pickable_InventoryType, m_Pickable_CapacityCount)) {
+        // Ours (co-op, coop.md 12.28): a guest asks the host, which owns the world's items (the first claim wins)
+        if (CoopLink::pickupClaim(*this)) return true;
+
         Gear::Mat4 matrix = Gear::Mat4::identity();
         object->matrixGetM44(&matrix);  // vt+0x3C
         inventory->add(m_Pickable_InventoryType, matrix, m_Pickable_CapacityCount, m_Pickable_CapacityMax, true);
-        destroy();
-        if (m_Save && Universe::instance())
-            Universe::instance()->saves().pickupWrite(object->saveKeyGet(), true);  // 0x101BFCA0
-
-        // 0x101698D0 runs each bound m_PickedUpExecTriggers after the item is
-        // added, the pickup destroyed and its taken record written
-        for (const ai::Trigger& trigger : m_PickedUpExecTriggers)
-            if (trigger.hasMethod()) trigger.run();
-
-        // A resources manager's copy (+0x640): the manager told (0x102C4D80(type, count))
-        if (ressource_) {
-            if (RessourcesManager* ressourcesManager = RessourcesManager::instance())
-                ressourcesManager->taken(m_Pickable_InventoryType, m_Pickable_CapacityCount);
-        }
-
+        taken();
         return true;
     }
 
     callback.promptShow(false);
     return false;
+}
+
+void PickableObject::taken() {
+    destroy();
+    if (m_Save && Universe::instance())
+        Universe::instance()->saves().pickupWrite(object->saveKeyGet(), true);  // 0x101BFCA0
+
+    // 0x101698D0 runs each bound m_PickedUpExecTriggers after the item is
+    // added, the pickup destroyed and its taken record written
+    for (const ai::Trigger& trigger : m_PickedUpExecTriggers)
+        if (trigger.hasMethod()) trigger.run();
+
+    // A resources manager's copy (+0x640): the manager told (0x102C4D80(type, count))
+    if (ressource_) {
+        if (RessourcesManager* ressourcesManager = RessourcesManager::instance())
+            ressourcesManager->taken(m_Pickable_InventoryType, m_Pickable_CapacityCount);
+    }
+
+    CoopLink::pickupGone(*this);  // ours (co-op): the other machines' copies go
+}
+
+void PickableObject::takenBy(Inventory* inventory) {
+    if (inventory) {
+        Gear::Mat4 matrix = Gear::Mat4::identity();
+        object->matrixGetM44(&matrix);
+        inventory->add(m_Pickable_InventoryType, matrix, m_Pickable_CapacityCount, m_Pickable_CapacityMax, true);
+    }
+
+    taken();
 }
 
 void PickableObject::destroy() {

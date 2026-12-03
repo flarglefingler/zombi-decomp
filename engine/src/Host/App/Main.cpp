@@ -24,6 +24,7 @@
 #include "App/ExeOptions.h"
 #include "App/Viewer.h"
 #include "Gear/Logging/DebugSwitches.h"
+#include "Gear/Logging/CrashLog.h"
 #include "Gear/Logging/FatalBox.h"
 #include "Gear/Logging/Log.h"
 #include "Gear/Logging/LogSink.h"
@@ -113,6 +114,8 @@ int main(int argc, char** argv) {
 
         // The windowed game keeps a log file (Gear/Logging/LogFile.h), and its stderr leaves out the status lines
         Gear::useWindowedLog(Host::Platform::logDir());
+        // and a crash's signal and stack go into it (ours: coop.md 12.29, a friend's report)
+        Gear::installCrashLog();
 
         // The exe's options this port accepts and does not act on (docs/formats/engine_options.md): said once, and only when
         // one was given

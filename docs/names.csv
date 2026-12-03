@@ -19145,3 +19145,73 @@ member,Host::Overlay::StatusOverlay,,drawChatTyping_,engine/src/Host/Overlay/Sta
 constant,Host::Overlay,,kChatSystem,engine/src/Host/Overlay/StatusOverlay.cpp,,,invented,,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
 method,Host::Network::CoopSession,,localName,engine/src/Host/Network/CoopSession.h,,,invented,,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
 member,Host::Network::CoopSession,,localName_,engine/src/Host/Network/CoopSession.h,,,invented,,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
+constant,Rabbids,,kPacketPause,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op group 5, the pauses (docs/after-finishing/coop.md 12.27, 2026-12-02)",applied
+function,Rabbids,,pausesFreeze,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op group 5, the pauses (docs/after-finishing/coop.md 12.27, 2026-12-02)",applied
+function,Rabbids,,pauseReceive,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op group 5, the pauses (docs/after-finishing/coop.md 12.27, 2026-12-02)",applied
+method,Rabbids::CoopLink,,pausedSet,engine/src/Rabbids/Coop/CoopLink.h,,,invented,,"added: co-op group 5, the pauses (docs/after-finishing/coop.md 12.27, 2026-12-02)",applied
+constant,Rabbids,,kPacketPickupClaim,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op group 5, the items (docs/after-finishing/coop.md 12.28, 2026-12-02)",applied
+constant,Rabbids,,kPacketPickupGrant,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op group 5, the items (docs/after-finishing/coop.md 12.28, 2026-12-02)",applied
+constant,Rabbids,,kPacketPickupGone,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op group 5, the items (docs/after-finishing/coop.md 12.28, 2026-12-02)",applied
+constant,Rabbids,,kPacketPickupMade,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op group 5, the items (docs/after-finishing/coop.md 12.28, 2026-12-02)",applied
+constant,Rabbids,,kPacketPickupDrop,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op group 5, the items (docs/after-finishing/coop.md 12.28, 2026-12-02)",applied
+constant,Rabbids,,kPacketPickupsAsk,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op group 5, the items (docs/after-finishing/coop.md 12.28, 2026-12-02)",applied
+constant,Rabbids,,kLostItemsBagType,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op group 5, the items (docs/after-finishing/coop.md 12.28, 2026-12-02)",applied
+constant,Rabbids,,kMapPieceFirstType,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op group 5, the items (docs/after-finishing/coop.md 12.28, 2026-12-02)",applied
+constant,Rabbids,,kMapPieceLastType,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op group 5, the items (docs/after-finishing/coop.md 12.28, 2026-12-02)",applied
+constant,Rabbids,,kPickupInvisibleBit,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op group 5, the items (docs/after-finishing/coop.md 12.28, 2026-12-02)",applied
+type,Rabbids,,PickupCopy,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op group 5, the items (docs/after-finishing/coop.md 12.28, 2026-12-02)",applied
+function,Rabbids,,pickupKey,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op group 5, the items (docs/after-finishing/coop.md 12.28, 2026-12-02)",applied
+function,Rabbids,,pickupIn,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op group 5, the items (docs/after-finishing/coop.md 12.28, 2026-12-02)",applied
+function,Rabbids,,pickupRuntime,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op group 5, the items (docs/after-finishing/coop.md 12.28, 2026-12-02)",applied
+function,Rabbids,,pickupId,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op group 5, the items (docs/after-finishing/coop.md 12.28, 2026-12-02)",applied
+function,Rabbids,,pickupFind,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op group 5, the items (docs/after-finishing/coop.md 12.28, 2026-12-02)",applied
+function,Rabbids,,partyItem,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op group 5, the items (docs/after-finishing/coop.md 12.28, 2026-12-02)",applied
+function,Rabbids,,localInventory,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op group 5, the items (docs/after-finishing/coop.md 12.28, 2026-12-02)",applied
+function,Rabbids,,currentMapId,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op group 5, the items (docs/after-finishing/coop.md 12.28, 2026-12-02)",applied
+function,Rabbids,,pickupCopyMake,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op group 5, the items (docs/after-finishing/coop.md 12.28, 2026-12-02)",applied
+function,Rabbids,,matrixWrite,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op group 5, the items (docs/after-finishing/coop.md 12.28, 2026-12-02)",applied
+function,Rabbids,,matrixRead,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op group 5, the items (docs/after-finishing/coop.md 12.28, 2026-12-02)",applied
+function,Rabbids,,pickupMadeSend,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op group 5, the items (docs/after-finishing/coop.md 12.28, 2026-12-02)",applied
+function,Rabbids,,pickupGoneSend,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op group 5, the items (docs/after-finishing/coop.md 12.28, 2026-12-02)",applied
+function,Rabbids,,pickupClaimReceive,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op group 5, the items (docs/after-finishing/coop.md 12.28, 2026-12-02)",applied
+function,Rabbids,,pickupGrantReceive,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op group 5, the items (docs/after-finishing/coop.md 12.28, 2026-12-02)",applied
+function,Rabbids,,pickupGoneReceive,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op group 5, the items (docs/after-finishing/coop.md 12.28, 2026-12-02)",applied
+function,Rabbids,,pickupMadeReceive,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op group 5, the items (docs/after-finishing/coop.md 12.28, 2026-12-02)",applied
+function,Rabbids,,pickupDropReceive,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op group 5, the items (docs/after-finishing/coop.md 12.28, 2026-12-02)",applied
+function,Rabbids,,pickupsAskReceive,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op group 5, the items (docs/after-finishing/coop.md 12.28, 2026-12-02)",applied
+function,Rabbids,,pickupsAsk,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op group 5, the items (docs/after-finishing/coop.md 12.28, 2026-12-02)",applied
+method,Rabbids::CoopLink,,pickupClaim,engine/src/Rabbids/Coop/CoopLink.h,,,invented,,"added: co-op group 5, the items (docs/after-finishing/coop.md 12.28, 2026-12-02)",applied
+method,Rabbids::CoopLink,,pickupGone,engine/src/Rabbids/Coop/CoopLink.h,,,invented,,"added: co-op group 5, the items (docs/after-finishing/coop.md 12.28, 2026-12-02)",applied
+method,Rabbids::CoopLink,,pickupMade,engine/src/Rabbids/Coop/CoopLink.h,,,invented,,"added: co-op group 5, the items (docs/after-finishing/coop.md 12.28, 2026-12-02)",applied
+method,Rabbids::PickableObject,,coopId,engine/src/Rabbids/Gameplay/Loot/PickableObject.h,,,invented,,"added: co-op group 5, the items (docs/after-finishing/coop.md 12.28, 2026-12-02)",applied
+method,Rabbids::PickableObject,,coopIdSet,engine/src/Rabbids/Gameplay/Loot/PickableObject.h,,,invented,,"added: co-op group 5, the items (docs/after-finishing/coop.md 12.28, 2026-12-02)",applied
+member,Rabbids::PickableObject,,coopId_,engine/src/Rabbids/Gameplay/Loot/PickableObject.h,,,invented,,"added: co-op group 5, the items (docs/after-finishing/coop.md 12.28, 2026-12-02)",applied
+method,Rabbids::PickableObject,,takenBy,engine/src/Rabbids/Gameplay/Loot/PickableObject.h,,,invented,,"added: co-op group 5, the items (docs/after-finishing/coop.md 12.28, 2026-12-02)",applied
+method,Rabbids::PickableObject,,removed,engine/src/Rabbids/Gameplay/Loot/PickableObject.h,,,invented,,"added: co-op group 5, the items (docs/after-finishing/coop.md 12.28, 2026-12-02)",applied
+method,Rabbids::PickableObject,,taken,engine/src/Rabbids/Gameplay/Loot/PickableObject.h,,,invented,,"added: co-op group 5, the items (docs/after-finishing/coop.md 12.28, 2026-12-02)",applied
+method,Rabbids::SaveManager,,pickupsTaken,engine/src/Rabbids/Save/SaveManager/SaveManager.h,,,invented,,"added: co-op group 5, the items (docs/after-finishing/coop.md 12.28, 2026-12-02)",applied
+function,Rabbids,,guestSessionEnded,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op group 5, the friend's test (docs/after-finishing/coop.md 12.29, 2026-12-02)",applied
+function,Gear,,installCrashLog,engine/src/Gear/Logging/CrashLog.h,,,invented,,"added: co-op group 5, the friend's test (docs/after-finishing/coop.md 12.29, 2026-12-02)",applied
+constant,Gear,,kSignals,engine/src/Gear/Logging/CrashLog.cpp,,,invented,,"added: co-op group 5, the friend's test (docs/after-finishing/coop.md 12.29, 2026-12-02)",applied
+constant,Gear,,kFramesMost,engine/src/Gear/Logging/CrashLog.cpp,,,invented,,"added: co-op group 5, the friend's test (docs/after-finishing/coop.md 12.29, 2026-12-02)",applied
+function,Gear,,signalName,engine/src/Gear/Logging/CrashLog.cpp,,,invented,,"added: co-op group 5, the friend's test (docs/after-finishing/coop.md 12.29, 2026-12-02)",applied
+function,Gear,,writeText,engine/src/Gear/Logging/CrashLog.cpp,,,invented,,"added: co-op group 5, the friend's test (docs/after-finishing/coop.md 12.29, 2026-12-02)",applied
+function,Gear,,writeNumber,engine/src/Gear/Logging/CrashLog.cpp,,,invented,,"added: co-op group 5, the friend's test (docs/after-finishing/coop.md 12.29, 2026-12-02)",applied
+function,Gear,,onCrash,engine/src/Gear/Logging/CrashLog.cpp,,,invented,,"added: co-op group 5, the friend's test (docs/after-finishing/coop.md 12.29, 2026-12-02)",applied
+function,Gear,,logFileDescriptor,engine/src/Gear/Logging/LogFile.h,,,invented,,"added: co-op group 5, the friend's test (docs/after-finishing/coop.md 12.29, 2026-12-02)",applied
+function,Gear,,traceForce,engine/src/Gear/Logging/Trace.h,,,invented,,"added: co-op group 5, the friend's test (docs/after-finishing/coop.md 12.29, 2026-12-02)",applied
+method,coop::Lobby,,logOn,engine/src/Abi/Coop.h,,,invented,,"added: co-op group 5, the friend's test (docs/after-finishing/coop.md 12.29, 2026-12-02)",applied
+method,coop::Lobby,,logSet,engine/src/Abi/Coop.h,,,invented,,"added: co-op group 5, the friend's test (docs/after-finishing/coop.md 12.29, 2026-12-02)",applied
+method,coop::Lobby,,logFolder,engine/src/Abi/Coop.h,,,invented,,"added: co-op group 5, the friend's test (docs/after-finishing/coop.md 12.29, 2026-12-02)",applied
+method,Host::Tools::CoopLobby,,logOn,engine/src/Host/Tools/Play/CoopLobby.h,,,invented,,"added: co-op group 5, the friend's test (docs/after-finishing/coop.md 12.29, 2026-12-02)",applied
+method,Host::Tools::CoopLobby,,logSet,engine/src/Host/Tools/Play/CoopLobby.h,,,invented,,"added: co-op group 5, the friend's test (docs/after-finishing/coop.md 12.29, 2026-12-02)",applied
+method,Host::Tools::CoopLobby,,logFolder,engine/src/Host/Tools/Play/CoopLobby.h,,,invented,,"added: co-op group 5, the friend's test (docs/after-finishing/coop.md 12.29, 2026-12-02)",applied
+member,Host::Tools::CoopLobby,,logOn_,engine/src/Host/Tools/Play/CoopLobby.h,,,invented,,"added: co-op group 5, the friend's test (docs/after-finishing/coop.md 12.29, 2026-12-02)",applied
+member,Host::Tools::CoopLobby::Services,,logFolder,engine/src/Host/Tools/Play/CoopLobby.h,,,invented,plain-struct,"added: co-op group 5, the friend's test (docs/after-finishing/coop.md 12.29, 2026-12-02)",applied
+constant,Host::Tools,,kLogFile,engine/src/Host/Tools/Play/CoopLobby.cpp,,,invented,,"added: co-op group 5, the friend's test (docs/after-finishing/coop.md 12.29, 2026-12-02)",applied
+method,Host::Tools::CoopLobby,,configFile,engine/src/Host/Tools/Play/CoopLobby.h,,,invented,,"added: co-op group 5, the friend's test (docs/after-finishing/coop.md 12.29, 2026-12-02)",applied
+enumerator,Rabbids::CoopAction,,kCoopLog,engine/src/Rabbids/UserInterface/Menus/MainMenu/MainMenuCoop.cpp,,,invented,enum CoopAction,"added: co-op group 5, the friend's test (docs/after-finishing/coop.md 12.29, 2026-12-02)",applied
+constant,Rabbids,,kPerkFirstType,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op group 5, the items (docs/after-finishing/coop.md 12.28, 2026-12-02)",applied
+constant,Rabbids,,kPerkLastType,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op group 5, the items (docs/after-finishing/coop.md 12.28, 2026-12-02)",applied
+constant,Rabbids,,kBackpackFirstType,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op group 5, the items (docs/after-finishing/coop.md 12.28, 2026-12-02)",applied
+constant,Rabbids,,kBackpackLastType,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op group 5, the items (docs/after-finishing/coop.md 12.28, 2026-12-02)",applied

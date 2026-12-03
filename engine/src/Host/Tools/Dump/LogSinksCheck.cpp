@@ -18,6 +18,7 @@
 #include <vector>
 
 #include "Gear/Logging/Assert.h"
+#include "Gear/Logging/CrashLog.h"
 #include "Gear/Logging/FatalBox.h"
 #include "Gear/Logging/Log.h"
 #include "Gear/Logging/LogFile.h"
@@ -322,6 +323,15 @@ int logSinksProbe(int argc, char** argv) {
         throw std::runtime_error("probe exception");
     }
 
+    // A crash in the windowed game (CrashLog.h): its signal and stack to stderr and the file, then the signal's own end
+    if (mode == "crash") {
+        Gear::useWindowedLog("");
+        Gear::installCrashLog();
+        volatile int* nowhere = nullptr;
+        *nowhere = 1;
+        return 0;
+    }
+
     std::fprintf(stderr, "log-sinks-probe: unknown mode\n");
     return 2;
 }
@@ -603,6 +613,15 @@ int logSinksCheck(const char* executable) {
                "an uncaught exception writes its text and the box's line to stderr, then exits with status 3");
     expect(withoutStamps(readFile(scratch / "i.log"), &stamped),
            "fatal: probe exception\nfatal-box: Fatal error: probe exception\n", "and to the file");
+
+    run = runProbe(executable, {"crash"}, {{"ZD_LOG_FILE", (scratch / "c.log").string()}});
+    const std::string crashed = readFile(scratch / "c.log");
+    expectTrue(run.status == -1 && run.err.rfind("fatal: crash: signal 11 (SIGSEGV)\n", 0) == 0 &&
+                   run.err.find("logSinksProbe") != std::string::npos,
+               "a crash writes its signal and its stack (the probe's frame in it) to stderr and ends by the signal");
+    expectTrue(crashed.find("fatal: crash: signal 11 (SIGSEGV)\n") != std::string::npos &&
+                   crashed.find("logSinksProbe") != std::string::npos,
+               "and to the file");
 
     std::error_code error;
     std::filesystem::remove_all(scratch, error);

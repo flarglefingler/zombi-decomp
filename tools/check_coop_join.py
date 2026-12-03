@@ -89,14 +89,17 @@ def leave_and_rejoin(temp):
 
 
 def host_quits(temp):
-    """The host ends first: the guest is told, and plays on as a single player."""
+    """The host ends first: the guest is told, goes back to the menu and is shown why on the co-op page (coop.md 12.29; it played
+    on alone before)."""
     host_name, guest_name = "quit-host", "quit-guest"
     (temp / host_name).mkdir()
     saves_run(temp / host_name, *FIRST_RUN)
     host_text, guest_text = session(temp, host_name, guest_name, ["--continue", "0"], ["--input", "1500 ."], 200)
     assert re.search(r"coop (the host ended the session|the connection to the host was lost)", guest_text), \
         "the guest was not told the host ended"
-    print("ok    the host ends the session: the guest is told and plays on")
+    assert "coop guest back to the menu: the session is over" in guest_text, "the guest did not go back to the menu"
+    assert 'coop menu message "The host closed the session."' in guest_text, "the guest's menu did not say why"
+    print("ok    the host ends the session: the guest is told, goes back to the menu and is shown why")
 
 
 def bodies_stand(text, who):

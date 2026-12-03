@@ -633,6 +633,50 @@ Checks: `chat` (the guest says "hello" and the host "hi": both lines reach both 
 
 **Not done in group 4.** No pad typing (no on-screen keyboard, as for the name and the address); no chat log kept across runs; no mute or filter; the lines are not checked on screen by a picture (the overlay is drawn only in a window, and the checks are headless: they read the traces).
 
+### 12.27 Toward a friend's test, group 5a: the pauses (2026-12-02)
+
+Ours: the PC game pauses its one world. All of it is [I] and in `docs/deviations.md` (T550). Checked by `tools/check_coop_world.py`'s `pause_all` (fails on the build before: nothing froze the world).
+
+**Each player's pause.** In a session a pause menu is that player's own: the world runs on for everyone (group 1 had this already for the menu itself). The host keeps who is paused (its own, and each guest's, told with packet 29 as the guest's pause opens and closes: `GameFlow::pauseEnter` / `pauseExit` call `CoopLink::pausedSet`). **When everyone is paused** the host freezes the world (`WOR_PauseApply`, as the single-player pause does) and tells the guests, whose worlds freeze with it; the first pause closed runs everyone's world again.
+
+**No tags over a full-screen state.** A name tag is shown only in play with the mouse held by the game (`GameFlow::kPlay` and `PlayerManager::mouseHeld`): none over a pause menu, the backpack, a map, a cinematic's menu, or any other state that takes the screen.
+
+Check: `pause_all` (the host pauses: its tag of the guest goes at once and comes back as it closes; under the host's pause alone a zombie moved 1.6 m; with both pauses open the host traces "coop world frozen: everyone is paused", the guest "coop world frozen (the host's)", and no zombie moved (0.00 m); the guest's close runs both worlds again).
+
+**Not done in 5a.** The freeze is the world's pause only: each machine's own sounds and menus behave as a single-player pause would; there is no "the others are paused" notice on screen.
+
+### 12.28 Toward a friend's test, group 5b: the items (2026-12-02)
+
+Ours: the host owns the world's items, as section 7 planned for the world but against its per-player loot (the session's plan of 2026-12-02 overrides it: one world, the host's). All of it is [I] and in `docs/deviations.md` (T551). Checked by `tools/check_coop_world.py`'s `pickup_claim` and `pickup_first` (both fail with the claims off: the guest's E sends nothing and the ammo is had twice).
+
+**A pickup is the host's.** A guest's use of a pickup (`PickableObject::use`, `0x101698D0`, after its fit test) does not take it: it sends a claim (packet 30, the pickup's save key, or its run-time number). The host decides: the first claim wins; the host takes the pickup as its own use would (its destruction, its taken record in the host's save, its triggers, the resources manager's count: `PickableObject::takenBy`) and grants the item (31: its type, count, maximum and place), which the guest adds to its own inventory; everyone is told the pickup is gone (32) and drops its copy (`PickableObject::removed`: no record, no triggers). A claim of a pickup already gone is answered with its gone. The host's own use is its own and told the same way.
+
+**Copies.** A run-time copy (a resources spawner's, `RessourceSpawner::add` `0x10238CE0`; a leftover, `PlayableActor::itemLeftover`; a drop or throw, `itemThrow`) is made only by the host, numbered and told (33: its map, number, type, count, maximum, hidden bit and place), and the guests make the same copy under the same number; a guest's resources manager deals nothing (`RessourcesManager::update`). A guest's own drop is sent to the host (34) and its copy goes; the host makes it and tells everyone, the dropper too. A guest that comes into the host's level asks for the copies there and the placed pickups taken (35; the host's save's `pickups` records, `SaveManager::pickupsTaken`).
+
+**Mission items are the party's.** A quest item (`AppInventory::questItem`, `0x101F8530`) or a map piece (`0x259`..`0x266`) claimed by anyone goes into the host's inventory, so there is one copy per party and the mission's state (objectives, scripts' `Test_IsItemInInventory` / `Exec_InventoryRemoveItem`, the doors' key cards) stays the host's, read from one inventory. A mission item dropped (by the host: a guest has none) is a pickup like any other, back in the host's world. Two exceptions, the claimer's own: the weapon perks (451..456) and the backpacks (`0x214`..`0x216`), one survivor's upgrades. The lost mission items' bag (`0x204`) is never shared: each player's own, on its own machine, from its own save's record.
+
+**The census of the mission-item classes** (the PC campaign's, from `AppInventory::questItem` and the item tables, [docs/gameplay/inventory.md](../gameplay/inventory.md)): the lock pick kit (504, `0x1F8`) and the hammer (511, `0x1FF`), which `DoorBlocker` asks for; the medicament (505) and the auto-injector (507); the other mission objects `0x1FA`, `0x1FD`, `0x200`, `0x203`, `0x205`, `0x206`; the bag of lost mission items (516, `0x204`); the Prepper pad (520, 521); the USB key (522); the badge (523); the key cards and mission objects `0x20C`..`0x213` (the supermarket's key card is 524); the backpacks (532..534, the claimer's); the letter of Dee (536, `0x218`); the documents (the quest items' `isDocument` subset, held in the backpack's three mission slots); the map's pieces and the Queen's letters (`0x259`..`0x266`); the weapon perks (451..456, the claimer's). Items outside the list (ammunition, weapons, food, medikits, the wood planks 519, the collectibles 601) are each player's own once granted.
+
+**Saves.** The host's save is the campaign: its world (the taken pickups, the loot, the doors), its mission state and the party's mission items. A guest keeps its own inventory in its own save (`ZombiU_coopplayer_<hash>` as before), and its world is always the host's (its copy of the host's save, 12.25); a guest's taken records are never written (its pickups are the host's).
+
+**Not done in 5b.** Containers and corpses (`AI_InteractiveObjectCallback`, filled by `ItemsDropManager` with the shared random draws) are still each machine's own: a guest's corpses never become lootable (its zombies' health is the host's), and each machine loots its own copy of a container's contents. The plan: the container is the host's like a pickup, a guest's opening a claim, the host's contents sent with the grant and each item taken from it told. A guest cannot use a party lock pick or hammer (they are in the host's inventory). The drop path (a guest's backpack drop and leftover) is built but not checked: a headless run cannot open the backpack (it needs the Prepper pad's level, which the scripted M01 sets) nor overflow the inventory (an extra slot takes it). The party routing is not checked either: the Safe House subway's supermarket key card was not taken from a headless start by its side (why was not traced), and no other mission pickup was tried.
+
+### 12.29 Toward a friend's test, group 5c: ready for a friend (2026-12-02)
+
+All ours and [I], in `docs/deviations.md` (T552, T553). How to run the test: [coop-friend-test.md](coop-friend-test.md).
+
+**The co-op log.** The co-op page has a fourth row, CO-OP LOG: ON / OFF, kept in the config folder's coop_log.txt. On, the session's lines (the co-op trace channel, as `ZD_COOP_TRACE` turns on) go into the game's log file: in a windowed game `~/Library/Logs/ZOMBI` (`Platform::logDir`; the lobby gives the folder, `coop::Lobby::logFolder`). The host's switch (`Gear::traceForce`) is followed by the gamecode, whose library has its own copy of the switches, each frame. Checked by `tools/check_coop_lobby.py`'s `lobby_log` (fails on the build before: no such row): off, no co-op line is logged; CO-OP LOG turns them on, the choice is kept and the next run logs from its start.
+
+**A crash log.** A crash (SIGSEGV, SIGBUS, SIGILL, SIGFPE) writes `fatal: crash: signal N (NAME)` and the call stack to stderr and to the log file (`Gear::installCrashLog`, at the game's start in `Main.cpp`; the log file's descriptor, `Gear::logFileDescriptor`), then the default handler runs (the system's own crash report too). Checked by `zd_dump --check-log-sinks`'s crash probe.
+
+**The version.** Done in group 3 (12.25): "Co-op build XXXXXXXX" on the co-op rows, and a guest of another build refused and told why.
+
+**A session that ends.** When the host closes the session or the link is lost, a guest in a level is sent back to the front end (`GameFlow::quitToMenu`), whose top menu opens the co-op message page with the reason ("The host closed the session."); the host plays on alone (its guests' bodies go, as before). Checked by `tools/check_coop_join.py`'s `host_quits` (the guest traces "coop guest back to the menu: the session is over" and shows the message).
+
+**Three and four players.** The session takes up to four (`coop::kMaxPlayers`). Checked with three by `tools/check_coop_world.py`'s `three_players` (a host and two guests in one room: the host makes both guests' bodies, each guest makes the two others', the joins are told and the third player's chat line reaches all three). Four is not run by a check (four headless games at once are too heavy for the suite); the code has no per-count path between three and four.
+
+**Not done in 5c.** No in-game "report a bug" button (the friend sends the log folder by hand); the crash log does not name the frame's state (the level, the players); four players are not checked.
+
 ## 13. The merge ledger
 
 The existing files each step has changed, kept current as steps land, for checking a `git merge enhancements`.

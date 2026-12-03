@@ -1,6 +1,7 @@
 #include "Gear/Logging/LogFile.h"
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cstdio>
 #include <ctime>
@@ -31,6 +32,8 @@ struct FileState {
     bool atLineStart = true;
     std::filesystem::path path;
 };
+
+std::atomic<int> g_descriptor{-1};  // the open file's (logFileDescriptor)
 
 // Never destroyed: a line can be logged while the process exits (a statics' destructor), after this unit's statics are gone
 FileState& state() {
@@ -125,6 +128,7 @@ bool openLogFile(const std::filesystem::path& path) {
         file.atLineStart = true;
         file.path = path;
     }
+    g_descriptor = fileno(opened);
 
     addLogSink(kRecordSink);
     addSink(kTextSink);
@@ -163,10 +167,13 @@ void closeLogFile() {
     removeSink(kTextSink);
 
     std::lock_guard<std::mutex> guard(file.lock);
+    g_descriptor = -1;
     std::fclose(file.file);
     file.file = nullptr;
     file.path.clear();
 }
+
+int logFileDescriptor() { return g_descriptor; }
 
 std::filesystem::path logFilePath() {
     FileState& file = state();

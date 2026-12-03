@@ -33,6 +33,7 @@ enum CoopAction : i32 {
     kCoopCopy,
     kCoopLeave,
     kCoopOk,
+    kCoopLog,
 };
 
 // The longest name and address typed
@@ -60,6 +61,8 @@ std::string caret(const std::string& text) { return text + "_"; }
 }  // namespace
 
 void MainMenu::coopEnter() {
+    // The co-op log's switch for this library's own lines (its own copy of the switches; in play CoopLink::frame keeps it)
+    if (coop::Lobby* lobby = CoopLink::lobby()) Gear::traceForce(Gear::Channel::Coop, lobby->logOn());
     selection_ = 0;
     timer_ = 0;
     coopShown_.clear();
@@ -106,6 +109,10 @@ void MainMenu::coopShow() {
             list.addText("JOIN A GAME", kCoopJoin, "Join a session by its host's address. " + version);
             list.addText("NAME: " + (name.empty() ? std::string("(Player1, Player2... by joining order)") : name),
                          kCoopName, "The name over your head in a session. " + version);
+            const std::string folder = lobby->logFolder();
+            list.addText(std::string("CO-OP LOG: ") + (lobby->logOn() ? "ON" : "OFF"), kCoopLog,
+                         "Writes the session's lines into the game's log" +
+                             (folder.empty() ? std::string() : " (" + folder + ")") + ", for a bug report. " + version);
             break;
         }
         case CoopPage::HostChoice: {
@@ -156,7 +163,7 @@ void MainMenu::coopShow() {
     shown +=
         std::to_string(int(coopPage_)) + "|" + typed + "|" + std::to_string(selection_) + "|" + lobby->name() + "|";
     for (int i = 0; i < lobby->playerCount(); i++) shown += lobby->playerName(i) + ",";
-    shown += std::to_string(int(lobby->state()));
+    shown += std::to_string(int(lobby->state())) + (lobby->logOn() ? "|log" : "");
     if (shown == coopShown_) return;
 
     coopShown_ = shown;
@@ -260,6 +267,12 @@ void MainMenu::coopUpdate() {
                 case kCoopName:
                     coopPageSet(CoopPage::Name);
                     lobby->typingBegin(lobby->name(), kNameLength);
+                    return;
+                case kCoopLog:
+                    lobby->logSet(!lobby->logOn());
+                    Gear::traceForce(Gear::Channel::Coop,
+                                     lobby->logOn());  // (the gamecode's own lines: its own switches)
+                    coopShow();
                     return;
                 case kCoopContinue:
                 case kCoopNewGame: {

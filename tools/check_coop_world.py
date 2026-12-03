@@ -580,6 +580,152 @@ def chat(temp):
           f"W typed does not walk ({typed_moved:.2f} m), let go it does ({walked:.1f} m)")
 
 
+def pause_all(temp):
+    """The pauses (docs/after-finishing/coop.md 12.27): the host opens its pause menu, its tag of the guest goes at once (no tag over a
+    pause menu or any other full-screen state) and comes back when it closes; the world runs on under one player's pause and is frozen
+    only while everyone's is open (the guest's too): the host's zombies stand still then, on both machines, and move again as soon
+    as the guest closes its pause."""
+    wog = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1"]
+    host_text, guest_text = session(temp, "host", "guest",
+                                    # (all of it before the room's zombies reach anyone: they kill the guest after frame 600)
+                                    [*wog, "--start", "7,-7,55.5,-90", "--input", "100 .;1 Esc;250 .;1 Esc;150 ."],
+                                    [*wog, "--start", "4,-5.4,55.5,90", "--input", "160 .;1 Esc;100 .;1 Esc;240 ."], 502)
+    tags = re.findall(r"^coop name tags: (.*)$|^(coop pause opened)", host_text, re.M)
+    order = ["pause" if t[1] else ("shown" if t[0].strip() else "none") for t in tags]
+    assert "pause" in order, "the host's pause did not open"
+    at = order.index("pause")
+    assert "shown" in order[:at], f"the host showed no tag of the guest before its pause: {order}"
+    assert order[at + 1:at + 2] == ["none"], f"the host's tag of the guest stayed over its pause menu: {order}"
+    assert "shown" in order[at + 2:], f"the tag did not come back after the pause closed: {order}"
+    frozen = host_text.find("coop world frozen: everyone is paused")
+    again = host_text.find("coop world runs again", frozen)
+    assert frozen >= 0, "the world was not frozen with both pause menus open"
+    assert again > frozen, "the world did not run again when the guest closed its pause"
+    assert "coop world frozen (the host's)" in guest_text and "coop world runs again (the host's)" in guest_text, \
+        "the guest's world did not freeze and run again with the host's"
+    # before the freeze (the host alone paused) the zombies moved; from the freeze to the run again none did
+    states = [(m.start(), m[1], float(m[2]), float(m[3])) for m in re.finditer(
+        r"coop host zombie t=\d+ key=(\w+) n=0 x=(\S+) y=(\S+)", host_text)]
+    def last_before(position):
+        found = {}
+        for where, key, x, y in states:
+            if where < position:
+                found[key] = (x, y)
+        return found
+    def first_after(position):
+        found = {}
+        for where, key, x, y in states:
+            if where > position and key not in found:
+                found[key] = (x, y)
+        return found
+    # (from the first states after the freeze: the frame it is decided in has already moved them)
+    paused_alone = host_text.find("coop pause opened")
+    before, at_freeze, at_run = last_before(paused_alone), first_after(frozen), last_before(again)
+    moved_alone = max((math.dist(before[k], at_freeze[k]) for k in before if k in at_freeze), default=0.0)
+    moved_frozen = max((math.dist(at_freeze[k], at_run[k]) for k in at_freeze if k in at_run), default=0.0)
+    assert moved_alone > 0.1, f"no zombie moved under the host's pause alone ({moved_alone:.2f} m)"
+    assert moved_frozen < 0.01, f"a zombie moved while everyone was paused ({moved_frozen:.2f} m)"
+    print(f"ok    the pauses: the tag goes under the pause menu and comes back; the world runs under one pause (a zombie "
+          f"moved {moved_alone:.1f} m), is frozen under everyone's ({moved_frozen:.2f} m) and runs again")
+
+
+AMMO = "PFB_Pick_Ammo_Handgun($DAD)_4.obj"  # the Safe House subway's pistol ammo, 5 rounds, by the room's door
+
+
+def inventory_rows(text):
+    """The --inventory lines' items (type, count) per frame: [(frame, [(type, count)])]"""
+    return [(int(m[1]), [(int(t), int(c)) for t, c in re.findall(r"\d+:(\d+) (\d+)/\d+", m[2])])
+            for m in re.finditer(r"^\s*(\d+)\s+\S+ inventory nb .*?\|(.*)\| items", text, re.M)]
+
+
+def ammo_rounds(text):
+    """The pistol ammo (101) the run's last inventory line holds"""
+    rows = inventory_rows(text)
+    return sum(count for kind, count in rows[-1][1] if kind == 101) if rows else 0
+
+
+def pickup_claim(temp):
+    """The items (docs/after-finishing/coop.md 12.28): a guest's use of a pickup is a claim the host decides. The guest presses E
+    on the subway's pistol ammo: the host takes it (its record, its triggers) and grants it; the guest's inventory gets the five
+    rounds, the host's none, and the pickup is gone on both machines."""
+    wog = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1"]
+    host_text, guest_text = session(temp, "host", "guest",
+                                    [*wog, "--start", "7,-7,55.5,-90", "--inventory", "--every", "600", "--input", "500 ."],
+                                    [*wog, "--start", "12.6,-12.3,55.5,0", "--inventory", "--every", "600",
+                                     "--input", "100 .;20 . 0,12;30 E;200 ."], 500)
+    assert re.search(r"coop pickup claim sent id=\w+ type=101", guest_text), "the guest's E on the ammo sent no claim"
+    assert re.search(r"coop pickup claim from=1 id=\w+ type=101 granted", host_text), "the host did not grant the guest's claim"
+    assert re.search(r"coop pickup taken id=\w+ type=101", host_text), "the host did not take the pickup"
+    assert re.search(r"coop pickup granted id=\w+ type=101 count=5", guest_text), "the grant did not reach the guest"
+    assert ammo_rounds(guest_text) == 5, f"the guest's inventory has {ammo_rounds(guest_text)} pistol rounds, not the five"
+    assert ammo_rounds(host_text) == 0, f"the host's inventory got {ammo_rounds(host_text)} pistol rounds too"
+    print("ok    a guest's pickup is a claim: the host takes the ammo and grants it, five rounds in the guest's inventory, none "
+          "in the host's")
+
+
+def pickup_first(temp):
+    """The items (docs/after-finishing/coop.md 12.28): nothing is had twice. The host and the guest stand at the ammo and both press
+    E, the host first: the host has it, the guest's copy goes as the host takes it (or the guest's late claim is refused), and the
+    guest's inventory gets nothing."""
+    wog = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1"]
+    host_text, guest_text = session(temp, "host", "guest",
+                                    [*wog, "--start", "12.6,-12.0,55.5,0", "--inventory", "--every", "600",
+                                     "--input", "100 .;20 . 0,12;30 E;350 ."],
+                                    [*wog, "--start", "12.6,-12.6,55.5,0", "--inventory", "--every", "600",
+                                     "--input", "100 .;20 . 0,12;60 .;30 E;200 ."], 500)
+    assert ammo_rounds(host_text) == 5, f"the host, first, did not get the ammo ({ammo_rounds(host_text)} rounds)"
+    assert ammo_rounds(guest_text) == 0, f"the guest got the ammo the host had taken ({ammo_rounds(guest_text)} rounds)"
+    assert re.search(r"coop pickup taken id=\w+ type=101", host_text), "the host's own pickup was not told"
+    gone = re.search(r"coop pickup gone id=\w+$", guest_text, re.M)
+    refused = re.search(r"coop pickup claim from=1 id=\w+ refused: gone", host_text)
+    assert gone or refused, "the guest's copy did not go and its claim was not refused"
+    print(f"ok    the first take wins: the host has the five rounds, the guest none "
+          f"({'its copy went with the host' + chr(39) + 's take' if gone else 'its late claim refused'})")
+
+
+def three_players(temp):
+    """Three in a session (docs/after-finishing/coop.md 12.29: the friend's test is up to four): a host and two guests in one room. The
+    host makes a body for each guest, each guest makes the two others' bodies, the host tells both joins, and the second guest's chat
+    line reaches all three machines."""
+    from check_coop_join import start_in as start_folder
+    from check_coop_lobby import typed
+    wog = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1"]
+    for process in processes:
+        if process.poll() is None:
+            process.kill()
+    processes.clear()
+    host, host_out = start_folder(temp / "host", [*wog, "--start", "7,-7,55.5,-90", "--every", "600", "--input", "900 .",
+                                                  "--coop-host", "0,Host"])
+    port = int(wait_for(host_out, r"coop listening port=(\d+)", host, 120)[1])
+    second, second_out = start_folder(temp / "second", [*wog, "--start", "4,-5.4,55.5,90", "--every", "600", "--input", "800 .",
+                                                        "--coop-join", f"127.0.0.1:{port},Second"])
+    wait_for(second_out, r"coop joined as player 1", second, 120)
+    third, third_out = start_folder(temp / "third", [*wog, "--start", "5,-6.5,55.5,0", "--every", "600", "--input",
+                                                      "300 .;1 Y;1 .;" + typed("hi") + ";1 Enter;400 .",
+                                                      "--coop-join", f"127.0.0.1:{port},Third"])
+    try:
+        for process in (host, second, third):
+            finish(process, 300)
+    finally:
+        for process in processes:
+            if process.poll() is None:
+                process.kill()
+    texts = {name: out.read_text(errors="replace") for name, out in (("host", host_out), ("second", second_out),
+                                                                     ("third", third_out))}
+    assert "coop joined as player 2" in texts["third"], "the third player was not let in as player 2"
+    for player in (1, 2):
+        assert f"coop host body made for player {player}" in texts["host"], f"the host made no body for player {player}"
+    for name in ("second", "third"):
+        slots = set(re.findall(r"coop guest body made for slot (\d+)", texts[name]))
+        assert len(slots) >= 2, f"the {name} player did not make both other players' bodies: slots {sorted(slots)}"
+    assert 'coop chat "Second joined" (system)' in texts["host"] and 'coop chat "Third joined" (system)' in texts["host"], \
+        "the host's chat did not tell both joins"
+    for name, text in texts.items():
+        assert 'coop chat "Third: hi"' in text, f"the third player's line did not reach the {name}'s chat"
+    print("ok    three players: the host makes both guests' bodies, each guest makes the two others', the joins are told and a chat "
+          "line reaches all three")
+
+
 def pause_and_focus(temp):
     """In a session the host's pause menu leaves the world running (its zombies go on, the guest keeps getting them, its link goes on) and
     locks its player's input; a guest's window's focus loss pauses nothing: the host keeps its poses."""
@@ -1418,6 +1564,14 @@ def main():
         death_shown(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-chat-") as temp:
         chat(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-pauses-") as temp:
+        pause_all(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-three-") as temp:
+        three_players(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-claim-") as temp:
+        pickup_claim(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-first-") as temp:
+        pickup_first(Path(temp))
 
 
 if __name__ == "__main__":

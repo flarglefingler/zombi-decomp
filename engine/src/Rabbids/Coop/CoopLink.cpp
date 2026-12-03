@@ -27,9 +27,11 @@
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Save/SaveManager/SaveManager.h"
 #include "Rabbids/Gameplay/Doors/Door.h"
+#include "Rabbids/Gameplay/Loot/PickableObject.h"
 #include "Rabbids/Gameplay/Traversal/MovementAreas.h"
 #include "Rabbids/Gameplay/Interactive/InteractiveCallback.h"
 #include "Rabbids/Library/Library.h"
+#include "Rabbids/Player/Inventory.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Puppet/Outfits/CharactersCyclingManager.h"
 #include "Rabbids/Puppet/Outfits/Shape_Manager.h"
@@ -38,6 +40,7 @@
 #include "Rabbids/Triggers/ActivatorEvent.h"
 #include "Rabbids/Triggers/Trigger.h"
 #include "Rabbids/UserInterface/GamePad/AppAim/APPAim.h"
+#include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Weapons/DamageInfo.h"
 
@@ -48,11 +51,30 @@ namespace Rabbids {
 namespace {
 
 constexpr u8 kPacketPlayerPose = 1;
+constexpr u8 kPacketPause =
+    29;  // a guest's pause menu opened or closed, to the host; the host's world frozen or not, to the guests: events
+// The world's items (coop.md 12.28), all on the events channel: a guest's claim of a pickup, to the host; the host's grant of
+// it to the claimer; a pickup gone, from the host to everyone; a copy the host made in game (a resources spawner's, a drop),
+// to the guests; a guest's drop, to the host (which makes it); a guest come into a level, asking the host for its pickups
+constexpr u8 kPacketPickupClaim = 30;
+constexpr u8 kPacketPickupGrant = 31;
+constexpr u8 kPacketPickupGone = 32;
+constexpr u8 kPacketPickupMade = 33;
+constexpr u8 kPacketPickupDrop = 34;
+constexpr u8 kPacketPickupsAsk = 35;
+constexpr i32 kLostItemsBagType =
+    0x204;  // the bag a death leaves the mission items in (APPQuestItems): its owner's alone
+constexpr i32 kMapPieceFirstType = 0x259, kMapPieceLastType = 0x266;  // the map's pieces and the Queen's letters
+// [I] A survivor's own upgrades among the quest items (AppInventory::questItem, 0x101F8530): the weapon perks (451..456) and
+// the backpacks (0x214..0x216, little, medium, big): the claimer's, not the party's
+constexpr i32 kPerkFirstType = 0x1C3, kPerkLastType = 0x1C8;
+constexpr i32 kBackpackFirstType = 0x214, kBackpackLastType = 0x216;
+constexpr i64 kPickupInvisibleBit = 2;  // a resources spawner's hidden copy's custom bit (LootSpawners.cpp)
 constexpr u8 kPacketZombieStates = 2;
 constexpr i64 kAiModifierClass = 0x45;  // the AI modifier's class
 constexpr i32 kMaxAiModifiers = 8;
 constexpr u32 kLookPeriodPoses = 100;  // a look every 100 poses (5 s)
-constexpr u8 kPacketDoor = 13;         // a door's state and its locks', from the host: on the events channel
+constexpr u8 kPacketDoor = 13;  // a door's state and its locks', from the host: on the events channel
 constexpr u8 kPacketLockRequest = 14;  // a guest's change of a door's lock, to the host: on the events channel
 constexpr f32 kDoorResendSeconds = 8.0f;
 constexpr u8 kPacketZombieLook = 12;  // the look of a spawner's zombie, from the host: on the events channel
@@ -176,6 +198,28 @@ struct ZombieRef {
 coop::NoSession g_noSession;
 coop::Session* g_session = &g_noSession;
 coop::Lobby* g_lobby = nullptr;  // the menu's (CoopLink::lobbySet)
+
+// The pauses (docs/after-finishing/coop.md 12.27): whose pause menu is open (the host's view of everyone; a guest knows its
+// own), and whether the world is frozen because everyone's is
+std::array<bool, coop::kMaxPlayers> g_paused{};
+bool g_frozen = false;
+
+// The pickups (coop.md 12.28). A copy made in game is numbered by the host (both sides keep it by that number); a placed one
+// is its object's save key. `Runtime` is which of the two a pickup's id is.
+struct PickupCopy {
+    OBJ* object = nullptr;
+    i32 type = 0, count = 0, max = -1;
+    bool invisible = false;
+};
+std::unordered_map<u32, PickupCopy> g_pickups;
+std::vector<u64> g_pickupsGone;  // (runtime << 32 | id): gone on this machine, this level
+std::vector<u64> g_pickupsClaimed;  // a guest's claims sent, this level
+u32 g_pickupSerial = 0;
+bool g_pickupMaking = false;  // a copy being made from a message (not numbered or told again)
+bool g_pickupsAsked = false;  // a guest asked the host for this level's pickups
+
+// A guest whose session was on in this run: when it ends in game (the host closed it, the link was lost), back to the menu
+bool g_wasGuest = false;
 
 bool g_replaying = false;
 f32 g_sendClock = 0;
@@ -1111,9 +1155,13 @@ void nameTagsPublish() {
     const Player* local = players ? players->player(0) : nullptr;
     const PlayableActor* own = local ? local->actor : nullptr;
     const f32 dt = g_AIFunctionTable->TIME_GetDT();
+    // [I] No tag over anything but the game itself: the pause menu, the backpack, a GamePad application, the death screen
+    // and the other full-screen states hide them at once (the game's own HUD is not drawn under them either)
+    const GameFlow* flow = GameFlow::instance();
+    const bool playing = flow && flow->current() == GameFlow::kPlay && players && players->mouseHeld();
     for (u8 slot = 1; slot < coop::kMaxPlayers && players; slot++) {
         f32& alpha = g_tagAlpha[slot];
-        if (!g_remoteSeen[slot]) {
+        if (!g_remoteSeen[slot] || !playing) {
             alpha = 0.0f;
             continue;
         }
@@ -2308,6 +2356,369 @@ double hostMillisecondsShown() {
 
 }  // namespace
 
+namespace {
+
+// The host: the world frozen while every player in the session has its pause menu open, running again as soon as one
+// closes it or leaves; the guests are told, and freeze their own world with it
+void pausesFreeze() {
+    bool all = g_paused[coop::kHostPlayerId];
+    std::array<bool, coop::kMaxPlayers> present{};
+    present[coop::kHostPlayerId] = true;
+    for (int i = 0; i < g_session->peerCount(); i++) {
+        coop::Peer peer;
+        if (!g_session->peer(i, peer) || peer.playerId >= coop::kMaxPlayers) continue;
+        present[peer.playerId] = true;
+        all = all && g_paused[peer.playerId];
+    }
+
+    for (u8 id = 1; id < coop::kMaxPlayers; id++)
+        if (!present[id]) g_paused[id] = false;  // (one who left is paused no more)
+    if (all == g_frozen) return;
+
+    g_frozen = all;
+    if (all)
+        g_AIFunctionTable->WOR_PauseApply(0, 0, 1, 0);
+    else
+        g_AIFunctionTable->WOR_UnPauseApply(0, 0, 0, 0);
+    Gear::trace(Gear::Channel::Coop, "coop world %s\n", all ? "frozen: everyone is paused" : "runs again");
+    const u8 packet[2] = {kPacketPause, u8(all)};
+    g_session->sendToAll(coop::Channel::Events, packet, sizeof packet, true);
+}
+
+void pauseReceive(u8 from, Reader& reader) {
+    const u8 on = reader.u8v();
+    if (reader.bad || from >= coop::kMaxPlayers) return;
+
+    if (g_session->isHost()) {
+        g_paused[from] = on != 0;
+        Gear::trace(Gear::Channel::Coop, "coop pause of player %u: %d\n", unsigned(from), int(on));
+        return;
+    }
+
+    // A guest: the host's world frozen or running again, and this one's with it
+    if (bool(on) == g_frozen) return;
+    g_frozen = on != 0;
+    if (g_frozen)
+        g_AIFunctionTable->WOR_PauseApply(0, 0, 1, 0);
+    else
+        g_AIFunctionTable->WOR_UnPauseApply(0, 0, 0, 0);
+    Gear::trace(Gear::Channel::Coop, "coop world %s (the host's)\n", g_frozen ? "frozen" : "runs again");
+}
+
+}  // namespace
+
+namespace {
+
+// --- The pickups (coop.md 12.28): the host owns the world's items ---
+
+u64 pickupKey(bool runtime, u32 id) { return u64(runtime) << 32 | id; }
+
+bool pickupIn(const std::vector<u64>& list, u64 key) { return std::find(list.begin(), list.end(), key) != list.end(); }
+
+// A pickup's id: the host's number of a copy made in game, else its object's save key
+bool pickupRuntime(const PickableObject& pickup) { return pickup.coopId() != 0; }
+u32 pickupId(const PickableObject& pickup) { return pickup.coopId() ? pickup.coopId() : pickup.object->saveKeyGet(); }
+
+PickableObject* pickupFind(bool runtime, u32 id) {
+    if (!runtime) return modelOfKey<PickableObject>(id);
+
+    const auto found = g_pickups.find(id);
+    return found != g_pickups.end() && found->second.object ? instanceOf<PickableObject>(found->second.object)
+                                                            : nullptr;
+}
+
+// [I] One copy per party: the mission items, the map's pieces and the letters go to the host's inventory (the party's,
+// whose missions and scripts read it) whoever picks them up
+bool partyItem(i32 type) {
+    if ((kPerkFirstType <= type && type <= kPerkLastType) || (kBackpackFirstType <= type && type <= kBackpackLastType))
+        return false;
+    return AppInventory::questItem(type) || (kMapPieceFirstType <= type && type <= kMapPieceLastType);
+}
+
+Inventory* localInventory() {
+    PlayerManager* players = PlayerManager::instance();
+    Player* local = players ? players->player(0) : nullptr;
+    return local && local->actor ? local->actor->inventory() : nullptr;
+}
+
+i32 currentMapId() {
+    Universe* universe = Universe::instance();
+    return universe ? universe->gameFlow().mapId() : -1;
+}
+
+void matrixWrite(Writer& packet, const Gear::Mat4& matrix) { packet.raw(&matrix, sizeof matrix); }
+Gear::Mat4 matrixRead(Reader& reader) {
+    Gear::Mat4 matrix = Gear::Mat4::identity();
+    reader.read(&matrix, sizeof matrix);
+    return matrix;
+}
+
+// A copy of an item's pickup as the game makes one (the template of the local player's inventory, as RessourceSpawner::add and
+// PlayableActor::itemLeftover make theirs), at `matrix`
+OBJ* pickupCopyMake(i32 type, i32 count, i32 max, bool invisible, const Gear::Mat4& matrix) {
+    Inventory* inventory = localInventory();
+    OBJ* model = inventory ? inventory->itemTemplate(type) : nullptr;
+    if (!model) return nullptr;
+
+    OBJ* copy = g_AIFunctionTable->OBJ_Duplicate(model);
+    if (!copy) return nullptr;
+    copy->matrixSetM44(&matrix);
+    if (PickableObject* pickable = instanceOf<PickableObject>(copy)) {
+        pickable->capacitySet(count);
+        if (0 <= max) pickable->capacityMaxSet(max);
+    }
+
+    copy->controlRenderSet(!invisible);
+    copy->controlApplySet(true);
+    if (invisible) g_AIFunctionTable->OBJ_CustomBitsSet(copy, kPickupInvisibleBit, 0);
+    return copy;
+}
+
+void pickupMadeSend(u32 id, const PickupCopy& copy, u8 to) {
+    Writer packet;
+    packet.u8v(kPacketPickupMade);
+    packet.i32v(currentMapId());
+    packet.u32v(id);
+    packet.i32v(copy.type);
+    packet.i32v(copy.count);
+    packet.i32v(copy.max);
+    packet.u8v(u8(copy.invisible));
+    Gear::Mat4 matrix = Gear::Mat4::identity();
+    copy.object->matrixGetM44(&matrix);
+    matrixWrite(packet, matrix);
+    if (to == coop::kNoPlayer)
+        g_session->sendToAll(coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+    else
+        g_session->send(to, coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+}
+
+void pickupGoneSend(bool runtime, u32 id, u8 to) {
+    Writer packet;
+    packet.u8v(kPacketPickupGone);
+    packet.u8v(u8(runtime));
+    packet.u32v(id);
+    if (to == coop::kNoPlayer)
+        g_session->sendToAll(coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+    else
+        g_session->send(to, coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+}
+
+// The host: a guest's claim. The first wins: the pickup is taken here (its record, its triggers, its gone told to everyone)
+// and the item granted to the claimer, or, a party item, put in the host's inventory; a claim of one already gone is answered
+// with its gone
+void pickupClaimReceive(u8 from, Reader& reader) {
+    const bool runtime = reader.u8v() != 0;
+    const u32 id = reader.u32v();
+    if (reader.bad) return;
+
+    PickableObject* pickup = pickupFind(runtime, id);
+    if (!pickup || pickupIn(g_pickupsGone, pickupKey(runtime, id))) {
+        Gear::trace(Gear::Channel::Coop, "coop pickup claim from=%u id=%08X refused: gone\n", unsigned(from), id);
+        pickupGoneSend(runtime, id, from);
+        return;
+    }
+
+    const i32 type = pickup->inventoryType();
+    const bool party = partyItem(type);
+    if (!party) {
+        Writer packet;
+        packet.u8v(kPacketPickupGrant);
+        packet.u8v(u8(runtime));
+        packet.u32v(id);
+        packet.i32v(type);
+        packet.i32v(pickup->capacityCount());
+        packet.i32v(pickup->capacityMax());
+        Gear::Mat4 matrix = Gear::Mat4::identity();
+        pickup->object->matrixGetM44(&matrix);
+        matrixWrite(packet, matrix);
+        g_session->send(from, coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+    }
+
+    Gear::trace(Gear::Channel::Coop, "coop pickup claim from=%u id=%08X type=%d %s\n", unsigned(from), id, type,
+                party ? "to the party (the host's inventory)" : "granted");
+    pickup->takenBy(party ? localInventory() : nullptr);
+}
+
+// A guest: the host's grant of its claim: the item added to its inventory, its copy gone
+void pickupGrantReceive(Reader& reader) {
+    const bool runtime = reader.u8v() != 0;
+    const u32 id = reader.u32v();
+    const i32 type = reader.i32v();
+    const i32 count = reader.i32v();
+    const i32 max = reader.i32v();
+    const Gear::Mat4 matrix = matrixRead(reader);
+    if (reader.bad) return;
+
+    if (Inventory* inventory = localInventory()) inventory->add(type, matrix, count, max, true);
+    Gear::trace(Gear::Channel::Coop, "coop pickup granted id=%08X type=%d count=%d\n", id, type, count);
+    const u64 key = pickupKey(runtime, id);
+    if (pickupIn(g_pickupsGone, key)) return;
+    g_pickupsGone.push_back(key);
+    if (PickableObject* pickup = pickupFind(runtime, id)) pickup->removed();
+    if (runtime) g_pickups.erase(id);
+}
+
+// A guest: a pickup gone on the host: its copy here goes
+void pickupGoneReceive(Reader& reader) {
+    const bool runtime = reader.u8v() != 0;
+    const u32 id = reader.u32v();
+    if (reader.bad) return;
+
+    const u64 key = pickupKey(runtime, id);
+    if (pickupIn(g_pickupsGone, key)) return;
+    g_pickupsGone.push_back(key);
+    PickableObject* pickup = pickupFind(runtime, id);
+    Gear::trace(Gear::Channel::Coop, "coop pickup gone id=%08X%s\n", id, pickup ? "" : " (none here)");
+    if (pickup) pickup->removed();
+    if (runtime) g_pickups.erase(id);
+}
+
+// A guest: a copy the host made in this level, made here with the host's number
+void pickupMadeReceive(Reader& reader) {
+    const i32 map = reader.i32v();
+    const u32 id = reader.u32v();
+    PickupCopy copy;
+    copy.type = reader.i32v();
+    copy.count = reader.i32v();
+    copy.max = reader.i32v();
+    copy.invisible = reader.u8v() != 0;
+    const Gear::Mat4 matrix = matrixRead(reader);
+    if (reader.bad || map != currentMapId() || g_pickups.count(id) || pickupIn(g_pickupsGone, pickupKey(true, id)))
+        return;
+
+    g_pickupMaking = true;
+    copy.object = pickupCopyMake(copy.type, copy.count, copy.max, copy.invisible, matrix);
+    g_pickupMaking = false;
+    if (!copy.object) return;
+
+    if (PickableObject* pickable = instanceOf<PickableObject>(copy.object)) pickable->coopIdSet(id);
+    g_pickups[id] = copy;
+    Gear::trace(Gear::Channel::Coop, "coop pickup made id=%u type=%d count=%d (the host's)\n", id, copy.type,
+                copy.count);
+}
+
+// The host: a guest's drop, made here (numbered and told to everyone, the dropper too, by pickupMade)
+void pickupDropReceive(u8 from, Reader& reader) {
+    const i32 type = reader.i32v();
+    const i32 count = reader.i32v();
+    const i32 max = reader.i32v();
+    const Gear::Mat4 matrix = matrixRead(reader);
+    if (reader.bad) return;
+
+    Gear::trace(Gear::Channel::Coop, "coop pickup drop from=%u type=%d count=%d\n", unsigned(from), type, count);
+    if (OBJ* copy = pickupCopyMake(type, count, max, false, matrix))
+        CoopLink::pickupMade(copy, type, count, max, false);
+}
+
+// The host: a guest come into the host's level: the copies made in it, and the placed pickups taken from it
+void pickupsAskReceive(u8 from, Reader& reader) {
+    const i32 map = reader.i32v();
+    if (reader.bad || map != currentMapId()) return;
+
+    for (const auto& [id, copy] : g_pickups)
+        if (copy.object) pickupMadeSend(id, copy, from);
+    std::vector<u32> taken;
+    if (const Universe* universe = Universe::instance()) taken = universe->saves().pickupsTaken();
+    for (const u32 key : taken) pickupGoneSend(false, key, from);
+    Gear::trace(Gear::Channel::Coop, "coop pickups sent to player %u: %zu made, %zu taken\n", unsigned(from),
+                g_pickups.size(), taken.size());
+}
+
+// A guest: once in a level (its player there), the host is asked for its pickups
+void pickupsAsk() {
+    if (g_pickupsAsked || g_session->isHost() || !localInventory()) return;
+
+    g_pickupsAsked = true;
+    Writer packet;
+    packet.u8v(kPacketPickupsAsk);
+    packet.i32v(currentMapId());
+    g_session->send(coop::kHostPlayerId, coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+}
+
+}  // namespace
+
+bool CoopLink::pickupClaim(PickableObject& pickup) {
+    // [I] The lost mission items' bag is its owner's own, on its owner's machine only: taken there
+    if (!guest() || pickup.inventoryType() == kLostItemsBagType) return false;
+
+    const bool runtime = pickupRuntime(pickup);
+    const u32 id = pickupId(pickup);
+    const u64 key = pickupKey(runtime, id);
+    if (pickupIn(g_pickupsClaimed, key)) return true;  // (asked already: the host's answer is on its way)
+
+    g_pickupsClaimed.push_back(key);
+    Writer packet;
+    packet.u8v(kPacketPickupClaim);
+    packet.u8v(u8(runtime));
+    packet.u32v(id);
+    g_session->send(coop::kHostPlayerId, coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+    Gear::trace(Gear::Channel::Coop, "coop pickup claim sent id=%08X type=%d\n", id, pickup.inventoryType());
+    return true;
+}
+
+void CoopLink::pickupGone(const PickableObject& pickup) {
+    if (!host() || pickup.inventoryType() == kLostItemsBagType) return;  // (the bag: its owner's own)
+
+    const bool runtime = pickupRuntime(pickup);
+    const u32 id = pickupId(pickup);
+    const u64 key = pickupKey(runtime, id);
+    if (pickupIn(g_pickupsGone, key)) return;
+
+    g_pickupsGone.push_back(key);
+    if (runtime) g_pickups.erase(id);
+    pickupGoneSend(runtime, id, coop::kNoPlayer);
+    Gear::trace(Gear::Channel::Coop, "coop pickup taken id=%08X type=%d\n", id, pickup.inventoryType());
+}
+
+void CoopLink::pickupMade(OBJ* copy, i32 type, i32 count, i32 max, bool invisible) {
+    // [I] The lost mission items' bag stays its owner's, on its owner's machine (its record is that player's save's)
+    if (!copy || g_pickupMaking || type == kLostItemsBagType) return;
+
+    if (guest()) {
+
+        // A guest's drop: made by the host, for everyone (this machine's copy goes; the host's comes back)
+        Writer packet;
+        packet.u8v(kPacketPickupDrop);
+        packet.i32v(type);
+        packet.i32v(count);
+        packet.i32v(max);
+        Gear::Mat4 matrix = Gear::Mat4::identity();
+        copy->matrixGetM44(&matrix);
+        matrixWrite(packet, matrix);
+        g_session->send(coop::kHostPlayerId, coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+        if (PickableObject* pickable = instanceOf<PickableObject>(copy))
+            pickable->removed();
+        else
+            g_AIFunctionTable->OBJ_DestroyRequest(copy);
+        Gear::trace(Gear::Channel::Coop, "coop pickup drop sent type=%d count=%d\n", type, count);
+        return;
+    }
+
+    // The host: numbered, and told (a single player's game has no session to tell: a menu-made session is made before its
+    // level loads)
+    PickableObject* pickable = instanceOf<PickableObject>(copy);
+    if (!pickable || !active()) return;
+
+    const u32 id = ++g_pickupSerial;
+    pickable->coopIdSet(id);
+    PickupCopy made{copy, type, count, max, invisible};
+    g_pickups[id] = made;
+    pickupMadeSend(id, made, coop::kNoPlayer);
+    Gear::trace(Gear::Channel::Coop, "coop pickup made id=%u type=%d count=%d\n", id, type, count);
+}
+
+void CoopLink::pausedSet(bool paused) {
+    if (!active()) return;
+
+    if (g_session->isHost()) {
+        g_paused[coop::kHostPlayerId] = paused;
+        return;
+    }
+
+    const u8 packet[2] = {kPacketPause, u8(paused)};
+    g_session->send(coop::kHostPlayerId, coop::Channel::Events, packet, sizeof packet, true);
+}
+
 void CoopLink::sessionSet(coop::Session* session) { g_session = session ? session : &g_noSession; }
 
 coop::Session& CoopLink::session() { return *g_session; }
@@ -2318,7 +2729,38 @@ coop::Lobby* CoopLink::lobby() { return g_lobby; }
 
 bool CoopLink::active() { return g_session->active(); }
 
+namespace {
+
+// [I] A guest's session over in game (coop.md 12.29): the game goes back to the menu as the pause menu's quit does
+// (GameFlow::quitToMenu), from a state that has that way out (the death screen's and the loads' do not: it waits for one), and
+// the menu shows the lobby's message on the co-op page (MainMenu::topUpdate). The host plays on alone
+void guestSessionEnded() {
+    if (CoopLink::active()) {
+        g_wasGuest = !g_session->isHost();
+        return;
+    }
+
+    if (!g_wasGuest || !g_lobby || g_lobby->state() != coop::LobbyState::Closed) return;
+    GameFlow* flow = GameFlow::instance();
+    if (!flow) return;
+
+    const i32 state = flow->current();
+    if (state != GameFlow::kPlay && state != GameFlow::kPause && state != GameFlow::kBackpackPause &&
+        state != GameFlow::kInGameMenu && state != GameFlow::kState18 && state != GameFlow::kLifeEnd &&
+        state != GameFlow::kRoundEnd)
+        return;
+
+    g_wasGuest = false;
+    Gear::trace(Gear::Channel::Coop, "coop guest back to the menu: the session is over\n");
+    flow->quitToMenu();
+}
+
+}  // namespace
+
 void CoopLink::frame(f32 dt) {
+    // The co-op log's switch (coop.md 12.29): this library's own lines follow the lobby's choice (its own copy of the switches)
+    if (g_lobby) Gear::traceForce(Gear::Channel::Coop, g_lobby->logOn());
+    guestSessionEnded();
     if (!active()) return;
 
     if (!g_stepped) update(dt);
@@ -2350,6 +2792,10 @@ void CoopLink::playersReset() {
     g_zombieLooks.clear();
     g_zombieLookSent.clear();
     g_batchSeen = false;
+    g_pickups.clear();
+    g_pickupsGone.clear();
+    g_pickupsClaimed.clear();
+    g_pickupsAsked = false;
 }
 
 void CoopLink::bodyGone(u32 slot) {
@@ -2410,6 +2856,13 @@ void CoopLink::update(f32 dt) {
         if (kind == kPacketSurvivor) survivorReceive(reader);
         if (kind == kPacketLadder && !g_session->isHost()) ladderReceive(reader);
         if (kind == kPacketEventStart && !g_session->isHost()) eventStartReceive(reader);
+        if (kind == kPacketPause) pauseReceive(message.from, reader);
+        if (kind == kPacketPickupClaim && g_session->isHost()) pickupClaimReceive(message.from, reader);
+        if (kind == kPacketPickupGrant && !g_session->isHost()) pickupGrantReceive(reader);
+        if (kind == kPacketPickupGone && !g_session->isHost()) pickupGoneReceive(reader);
+        if (kind == kPacketPickupMade && !g_session->isHost()) pickupMadeReceive(reader);
+        if (kind == kPacketPickupDrop && g_session->isHost()) pickupDropReceive(message.from, reader);
+        if (kind == kPacketPickupsAsk && g_session->isHost()) pickupsAskReceive(message.from, reader);
         if (kind == kPacketThrow) throwReceive(message.from, reader);
         if (kind == kPacketZombieShown && !g_session->isHost()) zombieShownReceive(reader);
         if (kind == kPacketRagdolls && !g_session->isHost()) ragdollsReceive(reader);
@@ -2420,9 +2873,11 @@ void CoopLink::update(f32 dt) {
     deathsTell();
     playersUncollide();
     thrownForget();
+    pickupsAsk();
 
     if (g_session->isHost()) {
         playersGoneRemove();
+        pausesFreeze();
 
         // The last level change again now and then: a guest that joined after it, or loaded slowly, follows it too
         g_doorClock += dt;

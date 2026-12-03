@@ -692,6 +692,14 @@ void MainMenu::topUpdate() {
         topShow();
     }
 
+    // Ours (co-op, coop.md 12.29): back from a session that ended in game, its message on the co-op page (coopEnter)
+    if (coop::Lobby* lobby = CoopLink::lobby(); lobby && lobby->state() == coop::LobbyState::Closed && !quitPopup_) {
+        transitionQueue(kEventMultiplayer, kTransitionTime, selection_);
+        if (OutgameManager* outgame = OutgameManager::instance())
+            if (outgame->transition(0)) menuSound(kCueCameraTransition);
+        return;
+    }
+
     if (!quitPopup_) {
         const i32 code = menuInputRead(&selection_, menuListCount(), &timer_, false, kInputAllDevices);
         i32 transitionSelection = selection_;

@@ -2188,6 +2188,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                                        Host::Platform::executableDir() / "../Frameworks"};
         coopServices.clipboard = [](const std::string& text) { return Host::Platform::clipboardSet(text); };
         coopServices.keyText = [](u8 key, bool shift) { return Host::Console::keyText(key, shift); };
+        coopServices.logFolder = Host::Platform::logDir();
         coopServices.wallClock = true;
         playState.player->coopLobby().servicesSet(std::move(coopServices));
 

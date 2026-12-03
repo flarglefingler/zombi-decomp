@@ -167,6 +167,12 @@ public:
 
     // The chat's system line about this machine's player ("Alice died", "Alice was reborn"), told to everyone
     virtual void chatEvent(ChatEvent event) = 0;
+
+    // The co-op log (coop.md 12.29): the session's lines written into the game's log file, for a bug report; kept in the
+    // config folder. The folder the log files are in (empty: none is kept by this run)
+    virtual bool logOn() const = 0;
+    virtual void logSet(bool on) = 0;
+    virtual std::string logFolder() const = 0;
 };
 
 // What a single-player run has: no session, nothing sent, nothing received.

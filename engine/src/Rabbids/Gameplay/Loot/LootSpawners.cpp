@@ -1,5 +1,7 @@
 #include "Rabbids/Gameplay/Loot/LootSpawners.h"
 
+#include "Rabbids/Coop/CoopLink.h"
+
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Save/SaveManager/SaveManager.h"
 #include "Rabbids/Flow/Universe.h"
@@ -126,6 +128,7 @@ bool RessourceSpawner::add(i32 type, i32 count) {
 
     spawned_->posSet(&to);
     if (m_Invisible) functionTable.OBJ_CustomBitsSet(spawned_, kInvisibleCustomBit, 0);
+    CoopLink::pickupMade(spawned_, type, count, -1, m_Invisible);  // ours (co-op): the host's, made on the guests too
     count_++;  // +0x4C
     return true;
 }

@@ -7,7 +7,8 @@ real menus from the start screen, each with its own save and config folders, ove
    menu (a typed line keeps the keys from the game);
  - lobby_refuse: a guest of another build (--coop-build-id) is refused, and told so on its message page;
  - lobby_close: the host leaves its lobby (Esc) with a guest in: the guest is told the host closed the session and is back
-   on the co-op page.
+   on the co-op page;
+ - lobby_log: CO-OP LOG turns the session's lines on in the log file and keeps the choice for the next run.
 Uses the installed game Data and temporary save/config folders; nothing enters the repo."""
 import os
 import re
@@ -40,16 +41,20 @@ def free_port():
         return probe.getsockname()[1]
 
 
-def start(folder, script, frames, extra=()):
+def start(folder, script, frames, extra=(), trace=True, run="out"):
     folder.mkdir(exist_ok=True)
-    log = (folder / "out.txt").open("w")
-    env = {**os.environ, "ZD_SAVE_DIR": str(folder), "ZD_CONFIG_DIR": str(folder / "config"), "ZD_COOP_TRACE": "1",
-           "ZD_LOG_FILE": str(folder / "log.txt")}
+    log = (folder / f"{run}.txt").open("w")
+    env = {**os.environ, "ZD_SAVE_DIR": str(folder), "ZD_CONFIG_DIR": str(folder / "config"),
+           "ZD_LOG_FILE": str(folder / ("log.txt" if run == "out" else f"{run}-log.txt"))}
+    if trace:
+        env["ZD_COOP_TRACE"] = "1"
+    else:
+        env.pop("ZD_COOP_TRACE", None)
     process = subprocess.Popen([*HEADLESS, str(DATA), "--front-end-input", script, "--front-end-frames", str(frames),
                                 "--coop-pace", *extra], cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT,
                                text=True)
     processes.append(process)
-    return process, folder / "out.txt"
+    return process, folder / f"{run}.txt"
 
 
 def run_pair(temp, name, host_script, host_frames, guest_script, guest_frames, port, guest_extra=()):
@@ -131,6 +136,26 @@ def lobby_close(temp):
     print(f"ok    the host leaves its lobby: the guest is told \"{found[1]}\"")
 
 
+def lobby_log(temp):
+    """The co-op log (coop.md 12.29): with no trace switch set, CO-OP LOG (the co-op page's fourth row) turns the session's lines on
+    in the game's log file and keeps the choice in the config folder; the next run has them from its start."""
+    folder = temp / "log"
+    script = f"{TO_COOP};1 Down;20 .;1 Down;20 .;1 Down;20 .;1 Enter;60 .;1 Esc;90 .;1 Enter;120 ."
+    process, _ = start(folder, script, 700, trace=False, run="first")
+    finish(process, 300)
+    first = (folder / "first-log.txt").read_text(errors="replace")
+    assert "coop log on" in first, "CO-OP LOG did not turn the log on"
+    assert first.count("coop menu enter") == 1, \
+        f"the co-op lines were not off before CO-OP LOG and on after it ({first.count('coop menu enter')} menu entries logged)"
+    kept = (folder / "config" / "coop_log.txt")
+    assert kept.is_file() and kept.read_text().strip() == "1", "the choice was not kept in the config folder"
+    process, _ = start(folder, f"{TO_COOP};60 .", 300, trace=False, run="second")
+    finish(process, 300)
+    second = (folder / "second-log.txt").read_text(errors="replace")
+    assert "coop menu enter" in second, "the next run did not log from its start"
+    print("ok    CO-OP LOG turns the session's lines on in the log file, keeps the choice, and the next run logs from its start")
+
+
 class _Keep:
     def __init__(self, folder):
         self.folder = folder
@@ -154,7 +179,7 @@ def main():
         keep = arguments[at + 1]
         del arguments[at:at + 2]
     with (tempfile.TemporaryDirectory(prefix="zd-coop-lobby-") if not keep else _Keep(keep)) as temp:
-        for name in arguments or ["lobby_start", "lobby_refuse", "lobby_close"]:
+        for name in arguments or ["lobby_start", "lobby_refuse", "lobby_close", "lobby_log"]:
             try:
                 globals()[name](Path(temp))
             except AssertionError as error:

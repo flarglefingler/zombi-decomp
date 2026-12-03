@@ -421,6 +421,14 @@ bool SaveManager::pickupTaken(u32 key) const {
     return false;
 }
 
+std::vector<u32> SaveManager::pickupsTaken() const {
+    std::vector<u32> keys;
+    if (const World* world = currentWorld())
+        for (const auto& [key, taken] : world->pickups)
+            if (taken) keys.push_back(key);
+    return keys;
+}
+
 void SaveManager::lootWrite(u32 key, const std::vector<LootItem>& items) {
     if (World* world = currentWorld()) recordForWrite(world->loots, key) = items;
 }

@@ -1,5 +1,7 @@
 #include "Gear/Logging/Trace.h"
 
+#include <array>
+#include <atomic>
 #include <cstdarg>
 #include <cstdio>
 
@@ -107,9 +109,16 @@ void write(Channel channel, const char* fmt, va_list args) {
 
 }  // namespace
 
-bool traceOn(Channel channel) { return values()[size_t(channel)] != nullptr; }
+std::array<std::atomic<bool>, size_t(Channel::Count)> g_forced{};  // traceForce's
 
-const char* traceText(Channel channel) { return values()[size_t(channel)]; }
+bool traceOn(Channel channel) { return values()[size_t(channel)] != nullptr || g_forced[size_t(channel)]; }
+
+const char* traceText(Channel channel) {
+    const char* text = values()[size_t(channel)];
+    return text ? text : g_forced[size_t(channel)] ? "1" : nullptr;
+}
+
+void traceForce(Channel channel, bool on) { g_forced[size_t(channel)] = on; }
 
 const char* traceSwitch(Channel channel) { return kRows[size_t(channel)].switchName; }
 

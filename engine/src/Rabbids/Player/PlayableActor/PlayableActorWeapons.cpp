@@ -762,6 +762,7 @@ OBJ* PlayableActor::itemThrow(const Gear::Vec3& from, const Gear::Vec3& along, i
 
     ai.OBJ_ControlApplySet(copy, 1);
     ai.OBJ_ControlRenderSet(copy, 1);
+    CoopLink::pickupMade(copy, type, count, countMax, false);  // ours (co-op): a dropped item is the host's, shared
 
     // (0x1003C1F0: the result, the ray and the parameters released)
     if (result) physics.resultRelease(result);
@@ -792,6 +793,7 @@ OBJ* PlayableActor::itemLeftover(i32 type, i32 count, i32 countMax, const Gear::
 
     ai.OBJ_ControlApplySet(copy, 1);
     ai.OBJ_ControlRenderSet(copy, 1);
+    CoopLink::pickupMade(copy, type, count, countMax, false);  // ours (co-op): a dropped item is the host's, shared
     return copy;
 }
 

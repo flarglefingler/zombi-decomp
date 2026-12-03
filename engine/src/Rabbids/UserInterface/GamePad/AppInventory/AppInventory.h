@@ -40,6 +40,9 @@ struct InventoryLayout {
 
 class AppInventory final : public DRCApplication {
 public:
+    // 0x101F8530: a quest item (the quest items' application holds them, none in a slot); public for co-op's party items
+    static bool questItem(i32 type);
+
     static constexpr const char* kClassName = "rabbids::AppInventory";
     static constexpr i32 kSlots = 30;
 
@@ -546,9 +549,6 @@ private:
 
     // 0x101F91E0: the empty slots counted (+0x138)
     void emptyCount();
-
-    // 0x101F8530: a quest item (the quest items' application holds them, none in a slot)
-    static bool questItem(i32 type);
 
     // 0x101F84F0: a letter of Dee (0x218) or a map piece (0x259..0x266), outside the versus modes
     // (the game flags' bit 6: [I] 0)
