@@ -731,6 +731,14 @@ Reported: a guest that lost its connection in the lobby was not dropped, joined 
 
 **Not done.** The net checks (`zd_netcheck`) and the coop checks were not rerun; their hand-made `Hello` now carries a token. In a game (after START) a dead link is still noticed only after 20 to 60 s, unless the player comes back from the same run.
 
+### 12.34 A co-op campaign skips the Nightmare (2026-12-02)
+
+Asked for by the user while the Nightmare is broken in co-op (its zombies disappear; not traced, set aside). All ours and [I], in `docs/deviations.md` (T561). Built, not yet checked: the user tests it.
+
+A co-op campaign's new game still loads `M00_Nightmare` (the New Game's first level, `0x101AFEE0`), but two play frames into it the host fires the Nightmare's exit airlock's load itself (`SynchroLoading::load`, `0x101B46E0`, on the level's live `SynchroLoading` whose `m_TargetMapByMission` picks a state): the state the door loads after the title cinematic (`M01M02_SafeHouseRoomSASS`), with its `m_TargetMapId` and its mode (6, no ellipse), the session's snapshot first, exactly as the door does. So the Safe House comes with what the Nightmare's play leaves (the mission manager's `+0xB4`, T205; mission 19 for the walkthrough to validate) and plays M01's arrival as after the Nightmare: the dark room, the wake-up in the bed. The guests load the Nightmare too and follow the host's level change as at any airlock. Only a co-op new game asks for it (`CoopLink::nightmareSkipSet` from the menu's `coopLoad`), and only while the Nightmare is the level loaded; a continue, a single-player game and the `--coop-host` runs are unchanged. The intro cinematic of the New Game's load still plays.
+
+**Not done.** The coop checks that start a game from the menu's START (`tools/check_coop_join.py`, `check_coop_lobby.py`) expect the Nightmare and were not rerun; the Nightmare's own co-op bug is still there for when it is played again.
+
 ## 13. The merge ledger
 
 The existing files each step has changed, kept current as steps land, for checking a `git merge enhancements`.

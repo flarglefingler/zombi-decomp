@@ -51,6 +51,10 @@ public:
 
     // A session is running (cheap: every seam asks it first).
     static bool active();
+
+    // Ours (coop.md 12.34): a co-op campaign's new game skips the Nightmare: the host's first level (M00_Nightmare) loads the
+    // state its exit airlock loads (the Safe House, M01) once its play has begun, as the airlock does; the guests follow
+    static void nightmareSkipSet();
     static bool guest() { return active() && !session().isHost(); }
     static bool host() { return active() && session().isHost(); }
 

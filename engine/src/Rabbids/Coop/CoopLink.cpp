@@ -23,6 +23,8 @@
 #include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Bunnies/EnemyManager.h"
 #include "Rabbids/Bunnies/Spawning/AI_Spawner_Template.h"
+#include "Rabbids/Flow/Loading/LoadingKinds.h"
+#include "Rabbids/Flow/Loading/LoadingManager.h"
 #include "Rabbids/Behaviours/Zombies/ZombieHitReactions.h"
 #include "Rabbids/Entity/Entity.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
@@ -405,6 +407,11 @@ std::deque<double> g_clockOffsets;  // the last batches' own, one a batch (a win
 constexpr size_t kClockOffsetWindow = 90;  // three seconds of batches
 ShowDelay g_zombieDelay;  // a guest: the delay it shows the host's zombies with
 u32 g_sendTick = 0;
+bool g_nightmareSkip = false;  // the host of a co-op new game: the Nightmare's play not begun yet (nightmareSkipStep)
+u32 g_nightmareSkipFrames = 0;
+constexpr u32 kNightmareSkipFrames = 2;
+constexpr u32 kNightmareState =
+    0xADD199BF;  // M00_Nightmare.wog (the New Game's first level, MainMenu's kNightmare)  // play frames before the load (the mission manager's update has run in play)
 u32 g_traceTick = 0;
 
 // What the link costs a frame (traced every 120 frames: the link's update and the remote bodies' animation, in milliseconds a
@@ -2526,6 +2533,31 @@ bool flowPlaying() {
     return universe && universe->gameFlow().current() == GameFlow::kPlay;
 }
 
+// The host of a co-op new game (CoopLink::nightmareSkipSet): a few frames into the Nightmare's play (the mission manager has taken
+// its +0xB4 there, docs/deviations.md T205), its exit airlock's load (SynchroLoading::load, 0x101B46E0: the state its
+// m_TargetMapByMission picks, the Safe House's M01M02_SafeHouseRoomSASS, with its m_TargetMapId and mode), as the door does after
+// the title cinematic; the guests follow the host's level change. Ours, coop.md 12.34
+void nightmareSkipStep() {
+    if (!g_nightmareSkip || !flowPlaying()) return;
+    // only in the Nightmare (a skip asked for a session that never reached it is not done in another level)
+    Universe* universe = Universe::instance();
+    if (!universe || !universe->loading().isLoaded(kNightmareState)) {
+        g_nightmareSkip = false;
+        return;
+    }
+    if (++g_nightmareSkipFrames < kNightmareSkipFrames) return;
+
+    g_nightmareSkip = false;
+    for (SynchroLoading* door : SynchroLoading::allInstances()) {
+        if (!door || door->stateToPick() == 0) continue;
+
+        Gear::trace(Gear::Channel::Coop, "coop host skips the Nightmare: state %08X\n", door->stateToPick());
+        door->load();
+        return;
+    }
+    Gear::trace(Gear::Channel::Coop, "coop host could not skip the Nightmare: no airlock state\n");
+}
+
 // A guest has the zombies the host names and no others: one the host has not named for a while (its zombie died or went, or it
 // is one this guest's own spawner made before the first states came) is removed
 void zombiesReconcile() {
@@ -3192,6 +3224,7 @@ void CoopLink::update(f32 dt) {
     if (g_session->isHost()) {
         playersGoneRemove();
         pausesFreeze();
+        nightmareSkipStep();
 
         // The last level change again now and then: a guest that joined after it, or loaded slowly, follows it too
         g_doorClock += dt;
@@ -3653,6 +3686,11 @@ void CoopLink::entitySoundOut(Entity& entity, u8 kind, i32 item, const SoundInst
 }
 
 bool CoopLink::replaying() { return g_replaying; }
+
+void CoopLink::nightmareSkipSet() {
+    g_nightmareSkip = true;
+    g_nightmareSkipFrames = 0;
+}
 
 void CoopLink::replayingSet(bool on) { g_replaying = on; }
 

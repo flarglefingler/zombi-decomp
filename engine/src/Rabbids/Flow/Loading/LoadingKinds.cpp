@@ -304,10 +304,24 @@ void ShortcutLoading::visualsUpdate() {
     render(m_ClosedVisual, !unlocked_);
 }
 
+namespace {
+// The live SynchroLoadings (ours, co-op: a co-op new game's host loads the Nightmare's door's state at once, coop.md 12.34)
+std::vector<SynchroLoading*>& synchroLoadings() {
+    static std::vector<SynchroLoading*> instances;
+    return instances;
+}
+}  // namespace
+
+const std::vector<SynchroLoading*>& SynchroLoading::allInstances() { return synchroLoadings(); }
+
+SynchroLoading::~SynchroLoading() { std::erase(synchroLoadings(), this); }
+
 SynchroLoading::SynchroLoading(const reflx::View& values)
     : m_TriggerTest(values.structField("m_TriggerTest")), m_TargetMapId(enumValue(values, "m_TargetMapId")),
       m_TargetMapByMission(values.structField("m_TargetMapByMission")),
-      m_NoEllipseCine(values.boolField("m_NoEllipseCine").value_or(false)) {}
+      m_NoEllipseCine(values.boolField("m_NoEllipseCine").value_or(false)) {
+    synchroLoadings().push_back(this);
+}
 
 void SynchroLoading::reset() {
     // 0x101B48D0

@@ -19277,3 +19277,8 @@ member,Host::Network::Session,,pingedMilliseconds_,engine/src/Host/Network/Sessi
 member,Host::Network::Session,,hostHeardMilliseconds_,engine/src/Host/Network/Session.h,,,invented,,"added: co-op, when a guest last heard its host (docs/after-finishing/coop.md 12.33, 2026-12-02)",applied
 method,Host::Network::CoopSession,,silenceLimitSet,engine/src/Host/Network/CoopSession.h,,,invented,,"added: co-op, the session's silence limit, from the lobby (docs/after-finishing/coop.md 12.33, 2026-12-02)",applied
 constant,Host::Tools,,kLobbySilenceMilliseconds,engine/src/Host/Tools/Play/CoopLobby.cpp,,,invented,,"added: co-op, the lobby's silence limit (docs/after-finishing/coop.md 12.33, 2026-12-02)",applied
+method,Rabbids::CoopLink,,nightmareSkipSet,engine/src/Rabbids/Coop/CoopLink.h,,,invented,,"added: co-op, a co-op new game's skip of the Nightmare (docs/after-finishing/coop.md 12.34, 2026-12-02)",applied
+method,Rabbids::SynchroLoading,,allInstances,engine/src/Rabbids/Flow/Loading/LoadingKinds.h,,,invented,,"added: co-op, the live airlock loads (docs/after-finishing/coop.md 12.34, 2026-12-02)",applied
+method,Rabbids::SynchroLoading,,stateToPick,engine/src/Rabbids/Flow/Loading/LoadingKinds.h,,,invented,,"added: co-op, the state an airlock's load would pick (docs/after-finishing/coop.md 12.34, 2026-12-02)",applied
+constant,Rabbids,,kNightmareSkipFrames,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op, the Nightmare's play frames before the skip (docs/after-finishing/coop.md 12.34, 2026-12-02)",applied
+constant,Rabbids,,kNightmareState,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op, the Nightmare's level state key (docs/after-finishing/coop.md 12.34, 2026-12-02)",applied

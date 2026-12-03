@@ -1,5 +1,7 @@
 #pragma once
 
+#include <vector>
+
 #include "Abi/AiModel.h"
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Triggers/Trigger.h"
@@ -136,6 +138,11 @@ public:
     static constexpr const char* kClassName = "rabbids::SynchroLoading";
 
     explicit SynchroLoading(const reflx::View& values);
+    ~SynchroLoading() override;
+
+    // Ours (co-op, docs/after-finishing/coop.md 12.34): the live instances, and the state a load would pick now (0: none)
+    static const std::vector<SynchroLoading*>& allInstances();
+    u32 stateToPick() const { return m_TargetMapByMission.key(); }
 
     // 0x101B4910's methods (vt+0x28): Exec_Load
     static void methodsRegister();

@@ -222,6 +222,8 @@ void MainMenu::coopLoad(bool host, bool newGame, bool easy) {
     if (host || newGame) {
         stateToLoad_ = kNightmare;
         mapToLoad_ = kNightmareMap;
+        // (ours, coop.md 12.34: a co-op campaign skips the Nightmare; the host's play of it loads the Safe House at once)
+        if (host && newGame) CoopLink::nightmareSkipSet();
         slotChosen(host ? i32(kNormalSlot) : i32(coop::kGuestSaveSlot), newGame, easy);
         return;
     }
