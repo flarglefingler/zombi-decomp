@@ -1,6 +1,7 @@
 #include "Tools/Play/CoopLobby.h"
 
 #include <algorithm>
+#include <cctype>
 #include <chrono>
 #include <cstdio>
 #include <fstream>
@@ -35,6 +36,13 @@ constexpr int kKeyShift = 0x10;
 constexpr int kKeyEscape = 0x1B;
 constexpr int kKeyLeftShift = 0xA0;
 constexpr int kKeyRightShift = 0xA1;
+// ... and Ctrl+V / Cmd+V's (the Windows keys are the Mac's Command keys, Platform/Sdl/SdlInput.cpp)
+constexpr int kKeyControl = 0x11;
+constexpr int kKeyV = 0x56;
+constexpr int kKeyLeftWindows = 0x5B;
+constexpr int kKeyRightWindows = 0x5C;
+constexpr int kKeyLeftControl = 0xA2;
+constexpr int kKeyRightControl = 0xA3;
 
 constexpr int kDecimalBase = 10;
 
@@ -230,8 +238,12 @@ bool CoopLobby::host(uint16_t port, int saveSlot, std::string* message) {
 }
 
 bool CoopLobby::join(const std::string& text, std::string* message) {
-    // "address[:port]"
-    std::string address = text;
+    // "address[:port]": only what an address or a port is made of is kept (letters, digits, '.', '-', ':'), so a space or
+    // an invisible character typed or pasted with it does not make it unresolvable
+    std::string address;
+    for (const char character : text)
+        if (std::isalnum(u8(character)) || character == '.' || character == '-' || character == ':')
+            address += character;
     uint16_t port = coop::kDefaultPort;
     if (const size_t colon = address.rfind(':'); colon != std::string::npos) {
         port = uint16_t(std::strtoul(address.c_str() + colon + 1, nullptr, kDecimalBase));
@@ -403,9 +415,14 @@ void CoopLobby::typingKeys(const LyN::Input::Input& input) {
 
     if (pressed(kKeyBackspace)) dropLast(line_);
 
-    // The characters: the platform's typed text, or (none given) the keys' on a US layout [I]
+    // The characters: the platform's typed text, or (none given) the keys' on a US layout [I]. With Ctrl or Cmd held a key
+    // types nothing (a stray character of a shortcut never gets into the line); Ctrl+V or Cmd+V pastes the clipboard's text
     std::string typed;
-    if (textGiven_) {
+    const bool command = input.vk[kKeyControl] || input.vk[kKeyLeftControl] || input.vk[kKeyRightControl] ||
+                         input.vk[kKeyLeftWindows] || input.vk[kKeyRightWindows];
+    if (command) {
+        if (pressed(kKeyV) && services_.clipboardRead) typed = services_.clipboardRead();
+    } else if (textGiven_) {
         typed = text_;
     } else if (services_.keyText) {
         const bool shift = input.vk[kKeyShift] || input.vk[kKeyLeftShift] || input.vk[kKeyRightShift];

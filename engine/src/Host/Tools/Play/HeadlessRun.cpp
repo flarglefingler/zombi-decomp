@@ -136,6 +136,8 @@ int HeadlessRun::execute(int argc, char** argv) {
     coopServices.keyText = [](u8 key, bool shift) { return Host::Console::keyText(key, shift); };
     coopServices.wallClock = coopPace;
     coopServices.port = coopPort;
+    // (a test's clipboard, --coop-clipboard: a headless run has no window's)
+    if (!coopClipboard.empty()) coopServices.clipboardRead = [text = coopClipboard] { return text; };
     player.coopLobby().servicesSet(std::move(coopServices));
     if (coopBuildId) Host::Tools::CoopLobby::buildIdOverride(coopBuildId);
 

@@ -167,6 +167,8 @@ void fatalBox(const char* title, const char* text);
 // The clipboard's text set (the co-op lobby's COPY ADDRESS): false when it could not be (no window). Platform/MacOS/Clipboard.cpp
 // is SDL3's clipboard, which any OS SDL supports can reuse. Ours.
 bool clipboardSet(const std::string& text);
+// ... and its text read (a typed line's paste): empty when there is none or no window. Ours
+std::string clipboardGet();
 
 // Where ZOMBI.app keeps its parts (docs/engine.md, The ZOMBI app): the executable in
 // Contents/MacOS, the shader libraries and the cloned game Data in Contents/Resources, the

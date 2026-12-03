@@ -19215,3 +19215,12 @@ constant,Rabbids,,kPerkFirstType,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented
 constant,Rabbids,,kPerkLastType,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op group 5, the items (docs/after-finishing/coop.md 12.28, 2026-12-02)",applied
 constant,Rabbids,,kBackpackFirstType,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op group 5, the items (docs/after-finishing/coop.md 12.28, 2026-12-02)",applied
 constant,Rabbids,,kBackpackLastType,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op group 5, the items (docs/after-finishing/coop.md 12.28, 2026-12-02)",applied
+function,Host::Platform,,clipboardGet,engine/src/Host/Platform/Platform.h,,,invented,,"added: co-op, paste into a typed line (docs/after-finishing/coop.md 12.29, 2026-12-02)",applied
+member,Host::Tools::CoopLobby::Services,,clipboardRead,engine/src/Host/Tools/Play/CoopLobby.h,,,invented,plain-struct,"added: co-op, paste into a typed line (docs/after-finishing/coop.md 12.29, 2026-12-02)",applied
+member,Host::Tools::HeadlessOptions,,coopClipboard,engine/src/Host/Tools/Play/HeadlessOptions.h,,,invented,plain-struct,"added: co-op, a test's clipboard (docs/after-finishing/coop.md 12.29, 2026-12-02)",applied
+constant,Host::Tools,,kKeyControl,engine/src/Host/Tools/Play/CoopLobby.cpp,,,invented,,"added: co-op, paste into a typed line (docs/after-finishing/coop.md 12.29, 2026-12-02)",applied
+constant,Host::Tools,,kKeyV,engine/src/Host/Tools/Play/CoopLobby.cpp,,,invented,,"added: co-op, paste into a typed line (docs/after-finishing/coop.md 12.29, 2026-12-02)",applied
+constant,Host::Tools,,kKeyLeftWindows,engine/src/Host/Tools/Play/CoopLobby.cpp,,,invented,,"added: co-op, paste into a typed line (docs/after-finishing/coop.md 12.29, 2026-12-02)",applied
+constant,Host::Tools,,kKeyRightWindows,engine/src/Host/Tools/Play/CoopLobby.cpp,,,invented,,"added: co-op, paste into a typed line (docs/after-finishing/coop.md 12.29, 2026-12-02)",applied
+constant,Host::Tools,,kKeyLeftControl,engine/src/Host/Tools/Play/CoopLobby.cpp,,,invented,,"added: co-op, paste into a typed line (docs/after-finishing/coop.md 12.29, 2026-12-02)",applied
+constant,Host::Tools,,kKeyRightControl,engine/src/Host/Tools/Play/CoopLobby.cpp,,,invented,,"added: co-op, paste into a typed line (docs/after-finishing/coop.md 12.29, 2026-12-02)",applied

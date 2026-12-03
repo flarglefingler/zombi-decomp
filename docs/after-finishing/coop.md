@@ -675,6 +675,8 @@ All ours and [I], in `docs/deviations.md` (T552, T553). How to run the test: [co
 
 **Three and four players.** The session takes up to four (`coop::kMaxPlayers`). Checked with three by `tools/check_coop_world.py`'s `three_players` (a host and two guests in one room: the host makes both guests' bodies, each guest makes the two others', the joins are told and the third player's chat line reaches all three). Four is not run by a check (four headless games at once are too heavy for the suite); the code has no per-count path between three and four.
 
+**Paste, and a clean address** (2026-12-02, after the user's first two-window try: "cannot resolve '10.0.0.27'" after a Ctrl+V). A typed line (the name, the address, the chat) now takes Ctrl+V or Cmd+V as a paste of the clipboard's text (`Platform::clipboardGet`); with Ctrl or Cmd held a key types nothing, so no stray character of a shortcut gets into the line (before, the headless key map typed Ctrl+V's "v", and the window's text could carry one the menu does not draw). JOIN A GAME keeps only what an address is made of (letters, digits, `.`, `-`, `:`), so a space or an invisible character pasted with it is dropped. Checked by `tools/check_coop_lobby.py`'s `lobby_paste` (the guest pastes " 127.0.0.1:port" and a line end, with `--coop-clipboard` as the headless run's clipboard, and joins; with the paste off it fails with "cannot resolve 'v'").
+
 **Not done in 5c.** No in-game "report a bug" button (the friend sends the log folder by hand); the crash log does not name the frame's state (the level, the players); four players are not checked.
 
 ## 13. The merge ledger

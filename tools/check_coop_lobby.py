@@ -5,6 +5,7 @@ real menus from the start screen, each with its own save and config folders, ove
    host's address (JOIN A GAME) and is let in; both lobbies list "Alice" and "Player2"; the host's START loads M00 on both
    machines and the host makes the guest's body. Esc while typing the address goes back to the co-op page, not the top
    menu (a typed line keeps the keys from the game);
+ - lobby_paste: the host's address pasted (Ctrl+V) into JOIN A GAME's line joins, a space and a line end pasted with it dropped;
  - lobby_refuse: a guest of another build (--coop-build-id) is refused, and told so on its message page;
  - lobby_close: the host leaves its lobby (Esc) with a guest in: the guest is told the host closed the session and is back
    on the co-op page;
@@ -112,6 +113,19 @@ def lobby_start(temp):
           "START loads M00 on both and the host makes the guest's body")
 
 
+def lobby_paste(temp):
+    """A pasted address (Ctrl+V; Cmd+V in a window): JOIN A GAME's line takes the clipboard's text, the space and the line end
+    pasted with it dropped, and the guest joins. Before, Ctrl+V typed a stray "v" into the line and the address did not resolve."""
+    port = free_port()
+    host_script = f"{TO_COOP};1 Enter;30 .;1 Enter;900 ."
+    guest_script = f"{TO_COOP};1 Down;20 .;1 Enter;30 .;1 LCtrl+V;5 .;1 Enter;600 ."
+    host_text, guest_text = run_pair(temp, "paste", host_script, 1100, guest_script, 900, port,
+                                     ["--coop-clipboard", f" 127.0.0.1:{port}\n"])
+    assert "coop lobby joined as player 1" in guest_text, \
+        f"the pasted address did not join: {re.findall(r'coop menu message \"([^\"]*)\"', guest_text)}"
+    print("ok    JOIN A GAME takes a pasted address (Ctrl+V), the space and line end pasted with it dropped, and joins")
+
+
 def lobby_refuse(temp):
     port = free_port()
     host_script = f"{TO_COOP};1 Enter;30 .;1 Enter;900 ."
@@ -179,7 +193,7 @@ def main():
         keep = arguments[at + 1]
         del arguments[at:at + 2]
     with (tempfile.TemporaryDirectory(prefix="zd-coop-lobby-") if not keep else _Keep(keep)) as temp:
-        for name in arguments or ["lobby_start", "lobby_refuse", "lobby_close", "lobby_log"]:
+        for name in arguments or ["lobby_start", "lobby_paste", "lobby_refuse", "lobby_close", "lobby_log"]:
             try:
                 globals()[name](Path(temp))
             except AssertionError as error:

@@ -12,4 +12,12 @@ bool clipboardSet(const std::string& text) {
     return SDL_WasInit(SDL_INIT_VIDEO) != 0 && SDL_SetClipboardText(text.c_str());
 }
 
+std::string clipboardGet() {
+    if (SDL_WasInit(SDL_INIT_VIDEO) == 0) return {};
+    char* text = SDL_GetClipboardText();  // ("" when there is none; freed by the caller)
+    std::string out = text ? text : "";
+    SDL_free(text);
+    return out;
+}
+
 }  // namespace Host::Platform

@@ -312,6 +312,8 @@ int HeadlessOptions::parse(int argc, char** argv, const LyN::BigFile::Library& l
             coopPace = true;
         } else if (option == "--coop-port") {
             coopPort = u16(std::strtoul(value().c_str(), nullptr, 10));
+        } else if (option == "--coop-clipboard") {
+            coopClipboard = value();
         } else if (option == "--coop-build-id") {
             coopBuildId = std::strtoull(value().c_str(), nullptr, 10);
         } else if (option == "--teleport") {

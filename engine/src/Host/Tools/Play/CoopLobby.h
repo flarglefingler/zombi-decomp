@@ -44,6 +44,7 @@ public:
         std::filesystem::path configFolder;
         std::vector<std::filesystem::path> programFolders;
         std::function<bool(const std::string&)> clipboard;
+        std::function<std::string()> clipboardRead;  // its text, for Ctrl+V / Cmd+V in a typed line
         KeyText keyText;
         bool wallClock = false;
         u16 port = 0;  // HOST A GAME's port (0: coop::kDefaultPort): a test's

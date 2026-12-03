@@ -20,7 +20,7 @@ Each player needs **their own copy** of the PC game's `Data` folder (ZOMBI on St
 1. Both start the game. Optional: **CO-OP CAMPAIGN → NAME** to type the name the others see (else `Player1`, `Player2`, ...).
 2. **Both: CO-OP CAMPAIGN → CO-OP LOG: ON** (for the test's log, section 5).
 3. The host: **CO-OP CAMPAIGN → HOST A GAME**, then its saved campaign (when it has one) or **NEW GAME**. The lobby page shows the address to give (COPY ADDRESS puts it on the clipboard).
-4. The friend: **CO-OP CAMPAIGN → JOIN A GAME**, types the host's address (`192.168.1.20`, or `address:port` for another port than 27960), Enter. Both lobbies list the players.
+4. The friend: **CO-OP CAMPAIGN → JOIN A GAME**, types (or pastes with Cmd+V) the host's address (`192.168.1.20`, or `address:port` for another port than 27960), Enter. Both lobbies list the players.
 5. The host chooses **START**: everyone loads the game (a guest plays a copy of the host's campaign in its own slot; its own campaign is never touched).
 
 In play: **Y** opens the chat (Enter says it, Esc drops it). A pause menu is the player's own; the world stops only while everyone's is open. If the host leaves, the friend is sent back to the menu with the reason. Up to four players.
