@@ -506,6 +506,11 @@ def guest_rebirth(temp):
     poses = re.findall(r"coop host pose from=1 seq=\d+ sent=\d+ at=\d+ x=(\S+) y=(\S+) z=\S+", host_text)
     assert len(poses) > 600 and abs(float(poses[-1][0]) - 7.0) > 20.0, f"the host got no poses from the guest's new life: {poses[-1:]}"
     print("ok    a guest killed by the host's zombies is reborn on its own machine and the session goes on")
+    # the chat's system lines of it (coop.md 12.26): told by the host to everyone
+    for who, text in (("host", host_text), ("guest", guest_text)):
+        died, reborn = text.find('coop chat "Guest died" (system)'), text.find('coop chat "Guest was reborn" (system)')
+        assert 0 <= died < reborn, f"the {who}'s chat did not tell the guest's death and rebirth (at {died}, {reborn})"
+    print("ok    the chat tells both players that the guest died and was reborn")
 
 
 def gaps(texts, pattern):
@@ -536,6 +541,43 @@ def zombie_sync(temp):
     differ = [k for k in shared if host_looks[k] != guest_looks[k]]
     assert not differ, f"the guest's zombies {differ[:3]} do not look as the host's: {[(host_looks[k], guest_looks[k]) for k in differ[:2]]}"
     print(f"ok    each of the guest's {len(shared)} zombies wears the host's look (family, outfit, shape, head, skin, body materials, accessory, hat)")
+
+
+def chat(temp):
+    """The chat (docs/after-finishing/coop.md 12.26): Y opens a line, Enter says it, Esc drops it; a line goes through the host, which
+    names its sayer and tells everyone; the host tells who joined. While a line is typed the keys are its own: the guest's W types a
+    letter and does not walk, its Esc drops the line and opens no pause menu; let go, W walks again."""
+    from check_coop_lobby import typed
+    wog = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1"]
+    # (the guest's steps, each (frames, keys): its frame counts kept to find the typed W's frames)
+    steps = [(120, "."), (1, "Y"), (1, ".")] + [tuple(step.split(" ", 1)) for step in typed("hello").split(";")] + \
+        [(1, "Enter"), (60, "."), (1, "Y"), (1, ".")] + [tuple(step.split(" ", 1)) for step in typed("nope").split(";")] + \
+        [(1, "Esc"), (60, "."), (1, "Y"), (1, "."), (60, "W"), (1, "Esc"), (60, "."), (60, "W"), (200, ".")]
+    steps = [(int(frames), keys) for frames, keys in steps]
+    typing_w = sum(frames for frames, _ in steps[:steps.index((60, "W"))])
+    walking_w = sum(frames for frames, _ in steps[:len(steps) - 2])
+    frames = sum(frames for frames, _ in steps)
+    host_script = "300 .;1 Y;1 .;" + typed("hi") + f";1 Enter;{frames} ."
+    host_text, guest_text = session(temp, "host", "guest",
+                                    [*wog, "--start", "7,-7,55.5,-90", "--input", host_script],
+                                    [*wog, "--start", "-12.2,-11.5,60.92,270", "--every", "5",
+                                     "--input", ";".join(f"{n} {k}" for n, k in steps)], frames + 320)
+    for who, text in (("host", host_text), ("guest", guest_text)):
+        assert 'coop chat "Guest: hello"' in text, f"the guest's line did not reach the {who}'s chat"
+        assert 'coop chat "Host: hi"' in text, f"the host's line did not reach the {who}'s chat"
+        assert "nope" not in text, f"the line the guest dropped (Esc) reached the {who}'s chat"
+    assert 'coop chat "Guest joined" (system)' in host_text, "the host's chat did not tell that the guest joined"
+    assert "coop pause opened" not in guest_text, "the Esc that dropped the guest's line opened its pause menu"
+    rows = own_rows(guest_text)
+    still = [r for r in rows if typing_w < r[0] <= typing_w + 60]
+    walk = [r for r in rows if walking_w < r[0] <= walking_w + 60]
+    assert still and walk, "no rows of the guest"
+    typed_moved = max(math.dist(still[0][1:], r[1:]) for r in still)
+    walked = math.dist(walk[0][1:], walk[-1][1:])
+    assert typed_moved < 0.05, f"the guest walked {typed_moved:.2f} m while W was typed into its chat line"
+    assert walked > 1.0, f"the guest did not walk after its chat line ended ({walked:.2f} m)"
+    print(f"ok    the chat: the guest's and the host's lines reach both, a dropped one neither, the host tells who joined; "
+          f"W typed does not walk ({typed_moved:.2f} m), let go it does ({walked:.1f} m)")
 
 
 def pause_and_focus(temp):
@@ -846,10 +888,11 @@ def name_tags(temp):
     by the name its player gave (12.25: the session's names, 'Host' and 'Guest' here; 'Player1' and 'Player2' before them); the guest walks out of the room and the host's tag of it goes as the walls come between,
     while it is still well within the tag's 40 m reach (the zombies' sight ray: no tag through a wall)."""
     place = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1"]
-    host_text, guest_text = session(temp, "host", "guest", [*place, "--start", "7,-7,55.5,-90", "--input", "900 ."],
+    host_text, guest_text = session(temp, "host", "guest", [*place, "--start", "7,-7,55.5,-90", "--input", "1050 ."],
                                     # (walked past the door's sight line: the body stands at its true height since T537, its head no
-                                    # longer sunk below the doorway's edge)
-                                    [*place, "--start", "4,-5.4,55.5,90", "--input", "200 .;600 W;100 ."], 900)
+                                    # longer sunk below the doorway's edge; then a step aside along the far wall, out of the doorway's
+                                    # line: the walk's own drift left it at that wall anywhere from x 3.1 to 5.7, in sight at the low end)
+                                    [*place, "--start", "4,-5.4,55.5,90", "--input", "200 .;600 W;150 D;100 ."], 1050)
     assert "coop name tags: Guest" in host_text, "the host did not name the guest's body by the guest's name"
     assert "coop name tags: Host" in guest_text, "the guest did not name the host's body by the host's name"
     sight = [(int(m[1]), float(m[2])) for m in re.finditer(r"coop name tag of slot 1: seen=(\d) distance=(\S+)", host_text)]
@@ -1373,6 +1416,8 @@ def main():
         walk_legs(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-death-") as temp:
         death_shown(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-chat-") as temp:
+        chat(Path(temp))
 
 
 if __name__ == "__main__":

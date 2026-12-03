@@ -18,6 +18,7 @@
 #include <cstdlib>
 
 #include "BigFile/Archive.h"
+#include "Camera/View.h"
 #include "Gear/Logging/DebugSwitches.h"
 #include "K3D/WorldVisuals.h"
 #include "Overlay/NameTagPlace.h"
@@ -26,6 +27,7 @@
 #include "Platform/Platform.h"
 #include "Render/Renderer.h"
 #include "Time/Time.h"
+#include "Tools/Play/CoopLobby.h"
 #include "Tools/Play/PlayerSession.h"
 
 namespace Host::Overlay {
@@ -56,6 +58,8 @@ constexpr i32 kClipPaddings = 4;
 constexpr size_t kMaxBoxColumns = 80;
 
 constexpr Color kText{235, 235, 235, 255}, kBox{0, 0, 0, 150}, kTagRed{205, 40, 40, 255}, kTagShadow{0, 0, 0, 255};
+// The chat's system lines (joined, left, died, reborn) [I]: the tag's red, lighter
+constexpr Color kChatSystem{235, 150, 140, 255};
 
 std::string format(const char* formatText, ...) __attribute__((format(printf, 1, 2)));
 std::string format(const char* formatText, ...) {
@@ -214,7 +218,8 @@ void StatusOverlay::refreshZombies() {
 void StatusOverlay::attach(Host::Render::Renderer& renderer, Source source, std::string level) {
     source_ = std::move(source);
     setLevel(std::move(level));
-    if (!on_ && !(source_.coop && source_.coop())) return;
+    // (with co-op, from the start: a session the menu's lobby makes later has its tags and chat drawn too)
+    if (!on_ && !(source_.coop && source_.player)) return;
     renderer.setOverlay([this](void* commandBuffer, void* texture, u32 width,
                                u32 height) { draw(commandBuffer, texture, width, height); },
                         [this] { prepare(); });
@@ -223,6 +228,16 @@ void StatusOverlay::attach(Host::Render::Renderer& renderer, Source source, std:
 void StatusOverlay::prepare() {
     drawLines_ = on_ ? lines() : std::vector<std::string>{};
     drawScale_ = pixelScale();  // (AppKit's window list is the main thread's)
+
+    // The co-op chat's lines and the line being typed
+    drawChat_.clear();
+    drawChatTyping_ = false;
+    if (source_.coop && source_.player) {
+        const Host::Tools::CoopLobby& lobby = source_.player->coopLobby();
+        for (const Host::Tools::CoopLobby::ChatLine& line : lobby.chatLines())
+            drawChat_.push_back({line.text, line.alpha, line.system});
+        drawChatTyping_ = lobby.chatTyping(drawChatLine_);
+    }
 
     // The name tags the co-op session has this frame, with the camera that renders it
     drawTags_.clear();
@@ -289,6 +304,42 @@ void StatusOverlay::nameTagsDraw(u32 width, u32 height, f32 scale) {
     }
 }
 
+// The co-op chat [I] (ours: the PC game has none; coop.md 12.26): its lines up from the bottom left of the game's viewport
+// in the window (as the tags are placed: LyN::K3D::displayViewport), the newest lowest, each with a black copy a pixel down
+// and right as the tags have, in the overlay's own text (not the game's HUD font, which only its movies draw); the line
+// being typed under them, after a "> ", on a dark box
+void StatusOverlay::chatDraw(u32 width, u32 height, f32 scale) {
+    if (drawChat_.empty() && !drawChatTyping_) return;
+
+    LyN::K3D::Viewport viewport = LyN::K3D::displayViewport(LyN::K3D::renderGlobals().ratio, width, height);
+    if (viewport.width == 0 || viewport.height == 0) viewport = {0, 0, width, height};
+    const f32 lineHeight = text_.lineHeight();
+    const f32 charWidth = text_.charWidth();
+    const f32 padding = std::round(kPaddingPoints * scale);
+    const f32 shadow = std::max(1.0f, std::round(scale));
+    const f32 left = f32(viewport.x) + 2 * padding;
+    const size_t columns = size_t(std::max(1.0f, (f32(viewport.width) * 0.5f - 2 * padding) / charWidth));
+    f32 y = f32(viewport.y + viewport.height) - 2 * padding - lineHeight;
+
+    if (drawChatTyping_) {
+        const std::string line = "> " + drawChatLine_ + "_";
+        text_.rect(left - padding * 0.5f, y - padding * 0.25f, f32(columns) * charWidth + padding,
+                   lineHeight + padding * 0.5f, kBox);
+        text_.text(left, y, line, kText, columns);
+        y -= lineHeight + padding;
+    }
+
+    for (size_t i = drawChat_.size(); i-- > 0; y -= lineHeight) {
+        const DrawChat& line = drawChat_[i];
+        auto faded = [&](Color color) {
+            color.a = u8(std::clamp(f32(color.a) * line.alpha, 0.0f, 255.0f));
+            return color;
+        };
+        text_.text(left + shadow, y + shadow, line.text, faded(kTagShadow), columns);
+        text_.text(left, y, line.text, faded(line.system ? kChatSystem : kText), columns);
+    }
+}
+
 // One flat translucent box and the lines in it, from the top left corner: 13-point text at the
 // window's scale, clipped to the frame
 void StatusOverlay::draw(void* commandBuffer, void* texture, u32 width, u32 height) {
@@ -300,6 +351,7 @@ void StatusOverlay::draw(void* commandBuffer, void* texture, u32 width, u32 heig
 
     if (width < kClipPaddings * padding || height < kClipPaddings * padding + lineHeight) return;
     nameTagsDraw(width, height, scale);
+    chatDraw(width, height, scale);
     if (drawLines_.empty()) {
         text_.draw(commandBuffer, texture);
         return;

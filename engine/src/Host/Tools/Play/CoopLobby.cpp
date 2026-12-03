@@ -1,6 +1,7 @@
 #include "Tools/Play/CoopLobby.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cstdio>
 #include <fstream>
 
@@ -34,6 +35,35 @@ constexpr int kKeyLeftShift = 0xA0;
 constexpr int kKeyRightShift = 0xA1;
 
 constexpr int kDecimalBase = 10;
+
+// The chat's messages (coop.md 12.26), after START among the lobby's kinds: a guest's line to the host [kind, text], the
+// host's line to everyone [kind, system, text], a guest's event to the host [kind, coop::ChatEvent]
+constexpr u8 kChatSayPacket = Network::kLobbyFirstKind + 1;
+constexpr u8 kChatLinePacket = Network::kLobbyFirstKind + 2;
+constexpr u8 kChatEventPacket = Network::kLobbyFirstKind + 3;
+
+// The chat [I] (ours: the PC game has no chat): Y opens a line, PageUp and PageDown scroll the lines while it is typed
+constexpr int kKeyY = 0x59;
+constexpr int kKeyPageUp = 0x21;
+constexpr int kKeyPageDown = 0x22;
+constexpr int kChatLength = 80;              // the most characters a line takes
+constexpr size_t kChatKept = 50;             // the lines kept for the scroll
+constexpr size_t kChatShown = 8;             // the lines shown at once
+constexpr double kChatShowSeconds = 10.0;    // a line shown in full
+constexpr double kChatFadeSeconds = 2.0;     // then faded out
+
+double secondsNow() {
+    return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+
+// A line's text from a message: its printable characters, at most a line's length (a peer's bytes are not trusted)
+std::string chatText(const std::vector<u8>& data, size_t from) {
+    std::string text;
+    for (size_t i = from; i < data.size() && text.size() < size_t(kChatLength); i++)
+        if (data[i] >= 0x20 && data[i] != 0x7F) text += char(data[i]);
+
+    return text;
+}
 
 u64 g_buildIdOverride = 0;
 
@@ -221,13 +251,17 @@ std::string CoopLobby::messageTake() {
 }
 
 void CoopLobby::notice(const std::string& line) {
-    // The session's notices a player is told of (the others go to the log only)
-    if (line.rfind("join refused: ", 0) == 0)
+    // The session's notices a player is told of (the others go to the log only); in play, the chat tells a guest too
+    const bool playing = !session_ || state_ == coop::LobbyState::Started;
+    if (line.rfind("join refused: ", 0) == 0) {
         closedWith("The host refused to let you in: " + line.substr(14));
-    else if (line == "the host ended the session")
+    } else if (line == "the host ended the session") {
+        if (playing) chatAdd("The host closed the session.", true);
         closedWith("The host closed the session.");
-    else if (line == "the connection to the host was lost")
+    } else if (line == "the connection to the host was lost") {
+        if (playing) chatAdd("The connection to the host was lost.", true);
         closedWith("The connection to the host was lost.");
+    }
 }
 
 std::string CoopLobby::address() const {
@@ -363,13 +397,16 @@ void CoopLobby::typingKeys(const LyN::Input::Input& input) {
 }
 
 bool CoopLobby::frame(LyN::Input::Input& input) {
-    // The lobby's messages and the session's state
-    if (session_) {
-        coop::Message message;
-        while (session_->lobbyPoll(message))
-            if (!message.data.empty() && message.data[0] == kStartPacket && !session_->isHost())
-                startReceive(message.data);
+    // The lobby's messages (the menu's session's, or a --coop-host / --coop-join run's: the chat is in both)
+    Network::CoopSession* live = this->live();
+    if (live) lobbyMessages(*live);
+    if (live && live->active() && live->isHost())
+        chatPeersTell(*live);
+    else
+        chatPeers_.clear();
 
+    // The session's state
+    if (session_) {
         if (state_ == coop::LobbyState::Joining && session_->joined() && session_->packageReady()) {
             state_ = coop::LobbyState::Joined;
             Gear::trace(Gear::Channel::Coop, "coop lobby joined as player %u\n", unsigned(session_->localPlayerId()));
@@ -386,9 +423,12 @@ bool CoopLobby::frame(LyN::Input::Input& input) {
             closedWith("The connection to the host was lost.");
     }
 
+    // The chat's line: opened by Y, said or dropped as it ends (its Y not typed into it)
+    const bool opened = chatKeys(input);
+
     // A line being typed takes the keys; the keys held when it ends stay away from the game until they are let go
     const bool typing = typing_ != coop::Typing::Off;
-    if (typing && typing_ == coop::Typing::Typing) typingKeys(input);
+    if (typing && typing_ == coop::Typing::Typing && !opened) typingKeys(input);
     for (size_t key = 0; key < input.vk.size(); key++) {
         const bool down = input.vk[key];
         if (typing && down) held_[key] = true;
@@ -402,6 +442,172 @@ bool CoopLobby::frame(LyN::Input::Input& input) {
     input.mouseButtons = 0;
     input.wheel = 0;
     for (io::XInputPad& pad : input.pads) pad.buttons = 0;
+
+    return true;
+}
+
+Network::CoopSession* CoopLobby::live() const { return session_ ? session_.get() : PlayerSession::coopSessionLive(); }
+
+void CoopLobby::lobbyMessages(Network::CoopSession& session) {
+    coop::Message message;
+    while (session.lobbyPoll(message)) {
+        const std::vector<u8>& data = message.data;
+        if (data.empty()) continue;
+
+        const u8 kind = data[0];
+        if (kind == kStartPacket && &session == session_.get() && !session.isHost()) {
+            startReceive(data);
+        } else if (kind == kChatSayPacket && session.isHost()) {
+            const std::string text = chatText(data, 1);
+            if (!text.empty()) chatTell(nameOf(message.from) + ": " + text, false);
+        } else if (kind == kChatLinePacket && !session.isHost() && data.size() >= 2) {
+            chatAdd(chatText(data, 2), data[1] != 0);
+        } else if (kind == kChatEventPacket && session.isHost() && data.size() >= 2) {
+            const coop::ChatEvent event = coop::ChatEvent(data[1]);
+            if (event == coop::ChatEvent::Died) chatTell(nameOf(message.from) + " died", true);
+            if (event == coop::ChatEvent::Reborn) chatTell(nameOf(message.from) + " was reborn", true);
+        }
+    }
+}
+
+// The host: who joined and who left since the last frame, told to everyone (by the host's own list of its guests)
+void CoopLobby::chatPeersTell(Network::CoopSession& session) {
+    std::vector<std::pair<uint8_t, std::string>> now;
+    for (int i = 0; i < session.peerCount(); i++) {
+        coop::Peer peer;
+        if (session.peer(i, peer))
+            now.push_back(
+                {peer.playerId, peer.name.empty() ? "Player" + std::to_string(peer.playerId + 1) : peer.name});
+    }
+
+    const auto in = [](const std::vector<std::pair<uint8_t, std::string>>& list, uint8_t id) {
+        return std::any_of(list.begin(), list.end(), [id](const auto& entry) { return entry.first == id; });
+    };
+    for (const auto& [id, name] : now)
+        if (!in(chatPeers_, id)) chatTell(name + " joined", true);
+    for (const auto& [id, name] : chatPeers_)
+        if (!in(now, id)) chatTell(name + " left", true);
+    chatPeers_ = std::move(now);
+}
+
+bool CoopLobby::chatKeys(const LyN::Input::Input& input) {
+    Network::CoopSession* session = live();
+    const bool on = session && session->active();
+    const auto pressed = [&](int key) { return input.vk[size_t(key)] && !keysBefore_[size_t(key)]; };
+
+    if (chatOpen_) {
+        if (!on || typing_ == coop::Typing::Cancelled) {
+            typingEnd();
+            chatOpen_ = false;
+            return false;
+        }
+
+        if (typing_ == coop::Typing::Entered) {
+            const std::string text = line_;
+            typingEnd();
+            chatOpen_ = false;
+            if (text.empty()) return false;
+            if (session->isHost()) {
+                chatTell(nameOf(session->localPlayerId()) + ": " + text, false);
+            } else {
+                std::vector<u8> packet{kChatSayPacket};
+                packet.insert(packet.end(), text.begin(), text.end());
+                session->send(coop::kHostPlayerId, coop::Channel::Events, packet.data(), packet.size(), true);
+            }
+
+            return false;
+        }
+
+        const size_t most = chat_.size() > kChatShown ? chat_.size() - kChatShown : 0;
+        if (pressed(kKeyPageUp)) chatScroll_ = std::min(chatScroll_ + 1, most);
+        if (pressed(kKeyPageDown) && chatScroll_ > 0) chatScroll_--;
+
+        return false;
+    }
+
+    // Y in play opens it (never over a line the menu types, nor in the menu's lobby)
+    if (!on || typing_ != coop::Typing::Off) return false;
+    if (state_ != coop::LobbyState::Idle && state_ != coop::LobbyState::Started) return false;
+    if (!pressed(kKeyY)) return false;
+
+    chatOpen_ = true;
+    chatScroll_ = 0;
+    typingBegin({}, kChatLength);
+
+    return true;
+}
+
+void CoopLobby::chatAdd(const std::string& text, bool system) {
+    if (text.empty()) return;
+
+    chat_.push_back({text, system, secondsNow()});
+    if (chat_.size() > kChatKept) chat_.erase(chat_.begin());
+    Gear::trace(Gear::Channel::Coop, "coop chat \"%s\"%s\n", text.c_str(), system ? " (system)" : "");
+}
+
+void CoopLobby::chatTell(const std::string& text, bool system) {
+    chatAdd(text, system);
+    Network::CoopSession* session = live();
+    if (!session || !session->isHost()) return;
+
+    std::vector<u8> packet{kChatLinePacket, u8(system)};
+    packet.insert(packet.end(), text.begin(), text.end());
+    session->sendToAll(coop::Channel::Events, packet.data(), packet.size(), true);
+}
+
+std::string CoopLobby::nameOf(uint8_t playerId) const {
+    Network::CoopSession* session = live();
+    std::string name;
+    if (session && playerId == session->localPlayerId()) {
+        name = session->localName();
+    } else if (session) {
+        for (int i = 0; i < session->peerCount(); i++) {
+            coop::Peer peer;
+            if (session->peer(i, peer) && peer.playerId == playerId) name = peer.name;
+        }
+    }
+
+    return name.empty() ? "Player" + std::to_string(playerId + 1) : name;
+}
+
+void CoopLobby::chatEvent(coop::ChatEvent event) {
+    Network::CoopSession* session = live();
+    if (!session || !session->active()) return;
+
+    if (session->isHost()) {
+        const std::string name = nameOf(session->localPlayerId());
+        chatTell(name + (event == coop::ChatEvent::Died ? " died" : " was reborn"), true);
+    } else {
+        const u8 packet[2] = {kChatEventPacket, u8(event)};
+        session->send(coop::kHostPlayerId, coop::Channel::Events, packet, sizeof packet, true);
+    }
+}
+
+std::vector<CoopLobby::ChatLine> CoopLobby::chatLines() const {
+    std::vector<ChatLine> lines;
+    if (chatOpen_) {
+        // While a line is typed: the last ones (by the scroll), all shown
+        const size_t end = chat_.size() - std::min(chatScroll_, chat_.size());
+        for (size_t i = end > kChatShown ? end - kChatShown : 0; i < end; i++)
+            lines.push_back({chat_[i].text, 1.0f, chat_[i].system});
+
+        return lines;
+    }
+
+    const double now = secondsNow();
+    for (size_t i = chat_.size() > kChatShown ? chat_.size() - kChatShown : 0; i < chat_.size(); i++) {
+        const double age = now - chat_[i].saidAt;
+        if (age >= kChatShowSeconds + kChatFadeSeconds) continue;
+        const float alpha = age < kChatShowSeconds ? 1.0f : float(1.0 - (age - kChatShowSeconds) / kChatFadeSeconds);
+        lines.push_back({chat_[i].text, alpha, chat_[i].system});
+    }
+
+    return lines;
+}
+
+bool CoopLobby::chatTyping(std::string& text) const {
+    if (!chatOpen_ || typing_ != coop::Typing::Typing) return false;
+    text = line_;
 
     return true;
 }

@@ -1089,6 +1089,21 @@ void playersUncollide() {
     }
 }
 
+// The chat's line about this machine's player (docs/after-finishing/coop.md 12.26): its death and its rebirth (a survivor alive
+// again: the next one, or the same one revived), told through the lobby; nothing while there is no player (a level loading)
+void deathsTell() {
+    static i8 aliveBefore = -1;
+    PlayerManager* players = PlayerManager::instance();
+    const Player* local = players ? players->player(0) : nullptr;
+    const PlayableActor* own = local ? local->actor : nullptr;
+    if (!own) return;
+
+    const i8 alive = own->alive() ? 1 : 0;
+    if (aliveBefore >= 0 && alive != aliveBefore && g_lobby)
+        g_lobby->chatEvent(alive ? coop::ChatEvent::Reborn : coop::ChatEvent::Died);
+    aliveBefore = alive;
+}
+
 void nameTagsPublish() {
     coop::NameTag tags[coop::kMaxPlayers];
     int count = 0;
@@ -2402,6 +2417,7 @@ void CoopLink::update(f32 dt) {
     }
 
     nameTagsPublish();
+    deathsTell();
     playersUncollide();
     thrownForget();
 

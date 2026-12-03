@@ -117,6 +117,9 @@ struct LobbyStart {
     bool easy = false;  // a new game's Chicken (easy) mode
 };
 
+// What happened to this machine's player that the chat tells everyone (docs/after-finishing/coop.md 12.26)
+enum class ChatEvent : uint8_t { Died, Reborn };
+
 // A line being typed (the name, the address, a chat line): the text so far, and whether Enter or Esc ended it
 enum class Typing : uint8_t { Off, Typing, Entered, Cancelled };
 
@@ -161,6 +164,9 @@ public:
     virtual void typingBegin(const std::string& text, int maxLength) = 0;
     virtual Typing typing(std::string& text) const = 0;
     virtual void typingEnd() = 0;
+
+    // The chat's system line about this machine's player ("Alice died", "Alice was reborn"), told to everyone
+    virtual void chatEvent(ChatEvent event) = 0;
 };
 
 // What a single-player run has: no session, nothing sent, nothing received.

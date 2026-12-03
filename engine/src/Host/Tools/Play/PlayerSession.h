@@ -122,6 +122,7 @@ public:
     static void coopSessionSet(Host::Network::CoopSession* session);
     // ... and what the window's overlay reads of it (the name tags), null without one
     static const coop::Session* coopSession();
+    static Host::Network::CoopSession* coopSessionLive();  // (the same, to send and read: the co-op lobby's chat)
     // ... and the menu's co-op lobby (docs/after-finishing/coop.md 12.25): the gamecode's "coop::Lobby", and its
     // "coop::Session" when no session was set before the player session was made
     CoopLobby& coopLobby() { return *coopLobby_; }

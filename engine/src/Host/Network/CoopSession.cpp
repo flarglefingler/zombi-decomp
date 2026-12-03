@@ -49,6 +49,7 @@ std::unique_ptr<CoopSession> CoopSession::start(const CoopOptions& options, std:
 
     coop->package_ = options.package;
     coop->wallClock_ = options.wallClock;
+    coop->localName_ = options.playerName;
 
     SessionIdentity identity;
     identity.buildId = options.buildId;

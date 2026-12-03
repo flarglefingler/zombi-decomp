@@ -19093,3 +19093,55 @@ constant,Rabbids,,kOutgameTopTransition,engine/src/Rabbids/UserInterface/Menus/M
 constant,Rabbids,,kCueOutgameCamera,engine/src/Rabbids/UserInterface/Menus/MainMenu/MainMenuCoop.cpp,,,invented,,"added: co-op group 3, the menu's co-op lobby (docs/after-finishing/coop.md 12.25, 2026-12-02)",applied
 function,Rabbids,,saveManager,engine/src/Rabbids/UserInterface/Menus/MainMenu/MainMenuCoop.cpp,,,invented,,"added: co-op group 3, the menu's co-op lobby (docs/after-finishing/coop.md 12.25, 2026-12-02)",applied
 function,Rabbids,,caret,engine/src/Rabbids/UserInterface/Menus/MainMenu/MainMenuCoop.cpp,,,invented,,"added: co-op group 3, the menu's co-op lobby (docs/after-finishing/coop.md 12.25, 2026-12-02)",applied
+type,coop,,ChatEvent,engine/src/Abi/Coop.h,,,invented,,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
+enumerator,coop::ChatEvent,,Died,engine/src/Abi/Coop.h,,,invented,enum class ChatEvent,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
+enumerator,coop::ChatEvent,,Reborn,engine/src/Abi/Coop.h,,,invented,enum class ChatEvent,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
+method,coop::Lobby,,chatEvent,engine/src/Abi/Coop.h,,,invented,,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
+method,Host::Tools::CoopLobby,,chatEvent,engine/src/Host/Tools/Play/CoopLobby.h,,,invented,,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
+type,Host::Tools::CoopLobby,,ChatLine,engine/src/Host/Tools/Play/CoopLobby.h,,,invented,,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
+member,Host::Tools::CoopLobby::ChatLine,,text,engine/src/Host/Tools/Play/CoopLobby.h,,,invented,plain-struct,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
+member,Host::Tools::CoopLobby::ChatLine,,alpha,engine/src/Host/Tools/Play/CoopLobby.h,,,invented,plain-struct,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
+member,Host::Tools::CoopLobby::ChatLine,,system,engine/src/Host/Tools/Play/CoopLobby.h,,,invented,plain-struct,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
+method,Host::Tools::CoopLobby,,chatLines,engine/src/Host/Tools/Play/CoopLobby.h,,,invented,,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
+method,Host::Tools::CoopLobby,,chatTyping,engine/src/Host/Tools/Play/CoopLobby.h,,,invented,,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
+method,Host::Tools::CoopLobby,,live,engine/src/Host/Tools/Play/CoopLobby.h,,,invented,,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
+method,Host::Tools::CoopLobby,,lobbyMessages,engine/src/Host/Tools/Play/CoopLobby.h,,,invented,,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
+method,Host::Tools::CoopLobby,,chatKeys,engine/src/Host/Tools/Play/CoopLobby.h,,,invented,,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
+method,Host::Tools::CoopLobby,,chatPeersTell,engine/src/Host/Tools/Play/CoopLobby.h,,,invented,,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
+method,Host::Tools::CoopLobby,,chatAdd,engine/src/Host/Tools/Play/CoopLobby.h,,,invented,,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
+method,Host::Tools::CoopLobby,,chatTell,engine/src/Host/Tools/Play/CoopLobby.h,,,invented,,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
+method,Host::Tools::CoopLobby,,nameOf,engine/src/Host/Tools/Play/CoopLobby.h,,,invented,,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
+type,Host::Tools::CoopLobby,,ChatEntry,engine/src/Host/Tools/Play/CoopLobby.h,,,invented,,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
+member,Host::Tools::CoopLobby::ChatEntry,,text,engine/src/Host/Tools/Play/CoopLobby.h,,,invented,plain-struct,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
+member,Host::Tools::CoopLobby::ChatEntry,,system,engine/src/Host/Tools/Play/CoopLobby.h,,,invented,plain-struct,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
+member,Host::Tools::CoopLobby::ChatEntry,,saidAt,engine/src/Host/Tools/Play/CoopLobby.h,,,invented,plain-struct,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
+member,Host::Tools::CoopLobby,,chat_,engine/src/Host/Tools/Play/CoopLobby.h,,,invented,,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
+member,Host::Tools::CoopLobby,,chatOpen_,engine/src/Host/Tools/Play/CoopLobby.h,,,invented,,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
+member,Host::Tools::CoopLobby,,chatScroll_,engine/src/Host/Tools/Play/CoopLobby.h,,,invented,,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
+member,Host::Tools::CoopLobby,,chatPeers_,engine/src/Host/Tools/Play/CoopLobby.h,,,invented,,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
+constant,Host::Tools,,kChatSayPacket,engine/src/Host/Tools/Play/CoopLobby.cpp,,,invented,,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
+constant,Host::Tools,,kChatLinePacket,engine/src/Host/Tools/Play/CoopLobby.cpp,,,invented,,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
+constant,Host::Tools,,kChatEventPacket,engine/src/Host/Tools/Play/CoopLobby.cpp,,,invented,,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
+constant,Host::Tools,,kKeyY,engine/src/Host/Tools/Play/CoopLobby.cpp,,,invented,,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
+constant,Host::Tools,,kKeyPageUp,engine/src/Host/Tools/Play/CoopLobby.cpp,,,invented,,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
+constant,Host::Tools,,kKeyPageDown,engine/src/Host/Tools/Play/CoopLobby.cpp,,,invented,,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
+constant,Host::Tools,,kChatLength,engine/src/Host/Tools/Play/CoopLobby.cpp,,,invented,,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
+constant,Host::Tools,,kChatKept,engine/src/Host/Tools/Play/CoopLobby.cpp,,,invented,,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
+constant,Host::Tools,,kChatShown,engine/src/Host/Tools/Play/CoopLobby.cpp,,,invented,,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
+constant,Host::Tools,,kChatShowSeconds,engine/src/Host/Tools/Play/CoopLobby.cpp,,,invented,,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
+constant,Host::Tools,,kChatFadeSeconds,engine/src/Host/Tools/Play/CoopLobby.cpp,,,invented,,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
+function,Host::Tools,,secondsNow,engine/src/Host/Tools/Play/CoopLobby.cpp,,,invented,,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
+function,Host::Tools,,chatText,engine/src/Host/Tools/Play/CoopLobby.cpp,,,invented,,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
+method,Host::Tools::PlayerSession,,coopSessionLive,engine/src/Host/Tools/Play/PlayerSession.h,,,invented,,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
+function,Rabbids,,deathsTell,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
+method,Host::Overlay::StatusOverlay,,chatDraw,engine/src/Host/Overlay/StatusOverlay.h,,,invented,,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
+type,Host::Overlay::StatusOverlay,,DrawChat,engine/src/Host/Overlay/StatusOverlay.h,,,invented,,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
+member,Host::Overlay::StatusOverlay::DrawChat,,text,engine/src/Host/Overlay/StatusOverlay.h,,,invented,plain-struct,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
+member,Host::Overlay::StatusOverlay::DrawChat,,alpha,engine/src/Host/Overlay/StatusOverlay.h,,,invented,plain-struct,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
+member,Host::Overlay::StatusOverlay::DrawChat,,system,engine/src/Host/Overlay/StatusOverlay.h,,,invented,plain-struct,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
+member,Host::Overlay::StatusOverlay,,drawChat_,engine/src/Host/Overlay/StatusOverlay.h,,,invented,,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
+member,Host::Overlay::StatusOverlay,,drawChatLine_,engine/src/Host/Overlay/StatusOverlay.h,,,invented,,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
+member,Host::Overlay::StatusOverlay,,drawChatTyping_,engine/src/Host/Overlay/StatusOverlay.h,,,invented,,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
+constant,Host::Overlay,,kChatSystem,engine/src/Host/Overlay/StatusOverlay.cpp,,,invented,,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
+method,Host::Network::CoopSession,,localName,engine/src/Host/Network/CoopSession.h,,,invented,,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied
+member,Host::Network::CoopSession,,localName_,engine/src/Host/Network/CoopSession.h,,,invented,,"added: co-op group 4, the chat (docs/after-finishing/coop.md 12.26, 2026-12-02)",applied

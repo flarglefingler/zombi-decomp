@@ -615,6 +615,24 @@ Checks (`tools/check_coop_lobby.py`): `lobby_start` (the host names itself Alice
 
 **Not done in group 3.** Discovery on the local network (Bonjour's announce and browse exist in `Host/Network` but the JOIN page takes only an address); the host's package is its save as it stood when the lobby opened (a guest who joins later in the game gets that, not a newer save); the PC menu's mouse works on the rows but there is no on-screen keyboard for a pad (a name or an address needs the keyboard); the Chicken (easy) choice for a co-op new game is not offered (Standard).
 
+### 12.26 Toward a friend's test, group 4: the chat (2026-12-02)
+
+Ours (the PC game has no chat; the Wii U's co-op was on one screen). All of it is [I] and in `docs/deviations.md` (T549). Checked by `tools/check_coop_world.py`'s `chat` (fails on the build before: no line reaches the other machine) and `guest_rebirth`'s chat lines.
+
+**Typing.** In play with a session on (the menu's, or a `--coop-host` / `--coop-join` run's), Y opens a line at the bottom left of the game's picture; Enter says it, Esc drops it (an empty line says nothing); at most 80 characters. The line is the lobby's typed line (12.25): while it is open the game gets no keys, mouse buttons or pad buttons, and the keys still down when it ends (the Enter, the Esc, a W) stay away from the game until let go, so the Esc that drops a line opens no pause menu and a W typed into it walks nobody. Y does nothing in the menu's lobby pages (they type their own lines).
+
+**Through the host.** A guest's line goes to the host (the lobby's message `0xFB`), which puts its sayer's name before it ("Alice: hello") and tells everyone, itself included (`0xFC`, with whether it is a system line); a host's own line is told the same way. A guest's death or rebirth goes to the host as an event (`0xFD`, `coop::ChatEvent`) and comes back to everyone as a system line. The three are the lobby's kinds after START (`0xFA`), read before the world's link, so they work in any level and between levels.
+
+**System lines.** The host tells who joined and who left (from its own list of guests, each frame: "Alice joined", "Alice left"), and each player's death and rebirth ("Alice died", "Alice was reborn": the gamecode's link sees its own player's survivor go from alive to dead and back, `CoopLink`'s `deathsTell`, and says it through `coop::Lobby::chatEvent`). A guest whose host ends the session or whose connection is lost is told so in its own chat.
+
+**Shown.** The status overlay draws the lines up from the bottom left of the game's 16:9 viewport in the window (where the tags are placed), the newest lowest, at most 8: each shown 10 seconds, then faded out over 2; system lines in a light red. While a line is typed the last 8 all show, PageUp and PageDown scroll back through the 50 kept, and the typed line sits under them on a dark box after "> ". The text is the overlay's own (CoreText), not the game's HUD font: that font is drawn only by the HUD's Flash movies, which have no chat. Every line is also traced (`coop chat "…"`), which is what the check reads.
+
+**A fix to group 3.** The overlay put its drawing in only when a session was on as the level loaded, so a session the menu made later had neither tags nor (now) chat drawn; it now puts it in whenever the play session is there, and draws nothing while there is nothing to draw.
+
+Checks: `chat` (the guest says "hello" and the host "hi": both lines reach both machines with their sayers' names; a line dropped with Esc reaches neither; the host tells "Guest joined"; the guest's W typed into a line does not walk it and its Esc opens no pause; after the line the same W walks), `guest_rebirth` (both machines' chats tell "Guest died" then "Guest was reborn").
+
+**Not done in group 4.** No pad typing (no on-screen keyboard, as for the name and the address); no chat log kept across runs; no mute or filter; the lines are not checked on screen by a picture (the overlay is drawn only in a window, and the checks are headless: they read the traces).
+
 ## 13. The merge ledger
 
 The existing files each step has changed, kept current as steps land, for checking a `git merge enhancements`.

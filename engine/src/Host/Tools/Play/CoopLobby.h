@@ -5,6 +5,7 @@
 #include <functional>
 #include <memory>
 #include <set>
+#include <utility>
 #include <string>
 #include <vector>
 
@@ -85,6 +86,20 @@ public:
     coop::Typing typing(std::string& text) const override;
     void typingEnd() override;
 
+    void chatEvent(coop::ChatEvent event) override;
+
+    // The chat (coop.md 12.26): Y opens a line in a session, Enter says it, Esc drops it; a line goes through the host,
+    // which names its sayer and tells everyone. The lines the overlay draws, oldest first, each with its alpha (shown for
+    // 10 s, then fading out in 2; while a line is typed the last ones all shown, PageUp and PageDown scrolling them)
+    struct ChatLine {
+        std::string text;
+        float alpha = 1.0f;
+        bool system = false;  // a line about a player (joined, left, died, reborn), not one a player said
+    };
+    std::vector<ChatLine> chatLines() const;
+    // The chat's line being typed, false when none is
+    bool chatTyping(std::string& text) const;
+
     // coop::Session: the menu's session, or none
     void nameTagsSet(const coop::NameTag* tags, int count) override;
     int nameTagCount() const override;
@@ -109,6 +124,13 @@ private:
     void startSend(uint8_t playerId);
     void startReceive(const std::vector<u8>& data);
     void typingKeys(const LyN::Input::Input& input);
+    Network::CoopSession* live() const;  // the menu's session, or a --coop-host / --coop-join run's
+    void lobbyMessages(Network::CoopSession& session);
+    bool chatKeys(const LyN::Input::Input& input);  // (true: the chat's line was opened this frame)
+    void chatPeersTell(Network::CoopSession& session);
+    void chatAdd(const std::string& text, bool system);
+    void chatTell(const std::string& text, bool system);  // the host: a line to everyone (and here)
+    std::string nameOf(uint8_t playerId) const;
 
     std::unique_ptr<Network::CoopSession> session_;
     coop::LobbyState state_ = coop::LobbyState::Idle;
@@ -132,6 +154,18 @@ private:
     std::array<bool, 256> keysBefore_{};
     std::array<bool, 256> held_{};  // keys down while the line was typed, kept from the game until let go
     mutable u64 buildId_ = 0;
+
+    // The chat: its lines (the newest last, at most kChatKept), whether the typed line is the chat's, the scroll
+    struct ChatEntry {
+        std::string text;
+        bool system = false;
+        double saidAt = 0;  // seconds on the steady clock
+    };
+    std::vector<ChatEntry> chat_;
+    bool chatOpen_ = false;
+    size_t chatScroll_ = 0;
+    // The host: the guests in as of the last frame (id, name), whose joining and leaving the chat tells
+    std::vector<std::pair<uint8_t, std::string>> chatPeers_;
 };
 
 }  // namespace Host::Tools

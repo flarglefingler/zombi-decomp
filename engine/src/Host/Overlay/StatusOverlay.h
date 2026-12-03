@@ -82,6 +82,15 @@ private:
         f32 alpha = 1.0f;
     };
     std::vector<DrawTag> drawTags_;  // the name tags of the frame, in the world
+    void chatDraw(u32 width, u32 height, f32 scale);
+    struct DrawChat {
+        std::string text;
+        f32 alpha = 1.0f;
+        bool system = false;
+    };
+    std::vector<DrawChat> drawChat_;  // the co-op chat's lines of the frame, oldest first
+    std::string drawChatLine_;  // the chat's line being typed
+    bool drawChatTyping_ = false;
     TagView drawView_;  // the view the frame renders: the window's (the player's) or the free camera's
     f32 drawScale_ = 1;  // the window's pixels per point, taken by prepare()
 

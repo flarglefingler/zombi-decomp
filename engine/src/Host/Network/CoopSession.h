@@ -74,6 +74,8 @@ public:
     SessionState state() const { return session_->state(); }
     uint16_t listeningPort() { return session_->transport().listeningPort(); }
     bool refused() const { return refused_; }
+    // The name this machine's player gave the session (CoopOptions::playerName; empty: none, the session's "PlayerN")
+    const std::string& localName() const { return localName_; }
     const std::vector<std::string>& notices() const { return notices_; }
     void clearNotices() { notices_.clear(); }
 
@@ -108,6 +110,7 @@ private:
     double frameMilliseconds_ = 1000.0 / 60.0;
     uint64_t frames_ = 0;
     bool refused_ = false;
+    std::string localName_;
     void packageSend(uint8_t playerId);
     bool packageReceive(const std::vector<uint8_t>& data);
 
