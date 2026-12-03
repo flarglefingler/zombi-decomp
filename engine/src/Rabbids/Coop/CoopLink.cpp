@@ -74,7 +74,7 @@ constexpr i64 kPickupInvisibleBit = 2;  // a resources spawner's hidden copy's c
 constexpr u8 kPacketZombieStates = 2;
 constexpr i64 kAiModifierClass = 0x45;  // the AI modifier's class
 constexpr i32 kMaxAiModifiers = 8;
-constexpr u32 kLookPeriodPoses = 100;  // a look every 100 poses (5 s)
+constexpr u32 kLookPeriodPoses = 150;  // a look every 150 poses (5 s)
 constexpr u8 kPacketDoor = 13;  // a door's state and its locks', from the host: on the events channel
 constexpr u8 kPacketLockRequest = 14;  // a guest's change of a door's lock, to the host: on the events channel
 constexpr f32 kDoorResendSeconds = 8.0f;
@@ -95,9 +95,39 @@ constexpr u8 kPacketExec = 5;  // a script exec the host ran: on the events chan
 constexpr u8 kPacketUse = 4;  // a guest's use of an owner's callback: on the events channel, to the host
 constexpr u8 kPacketZombieHit = 3;  // a guest's hit on a zombie: on the events channel, to the host
 
-// How often each side sends (the plan's "about 20 a second"), and how far in the past a guest shows the others
-constexpr f32 kSendPeriodSeconds = 0.05f;
-constexpr f32 kShowDelayMilliseconds = 100.0f;
+// How often each side sends (30 a second, coop.md 12.32; it was 20), and how far in the past a machine shows the others: a
+// delay that follows the link (ShowDelay), from kShowDelayMilliseconds at the start
+constexpr f32 kSendPeriodSeconds = 1.0f / 30.0f;
+constexpr f64 kShowDelayMilliseconds = 100.0;
+constexpr f64 kShowDelayLeast = 40.0;  // ms: never less (a frame or two of a 60 Hz game over the send period)
+constexpr f64 kShowDelayMost = 250.0;  // ms: never more (a link worse than this is shown late, not later)
+constexpr f64 kShowDelayMargin = 15.0;  // ms over the send period and the arrivals' spread
+constexpr f64 kShowDelayRise =
+    200.0;  // ms a second: how fast the delay grows when the arrivals spread (a stall is short)
+constexpr f64 kShowDelayFall = 25.0;  // ms a second: how fast it shrinks when they tighten (no sudden jump ahead)
+constexpr size_t kShowDelayFewest = 8;  // arrivals needed before the delay follows them
+constexpr u32 kRagdollSendSkip =
+    3;  // the ragdolls go with two sends of every three (20 a second: they are the heavy part)
+
+// The delay a machine shows another's states with (ours, coop.md 12.32): the send period (a state must have come after the time
+// shown) and the spread of the arrivals (the 90th percentile of (arrival - sent) over the least: the link's jitter), with a
+// margin; it rises quickly and falls slowly, so the shown time moves smoothly. On a home network it settles near 50 ms, over the
+// internet it takes what the link's jitter needs
+struct ShowDelay {
+    f64 value = kShowDelayMilliseconds;
+
+    void follow(const std::deque<f64>& offsets, f64 seconds) {
+        if (offsets.size() < kShowDelayFewest) return;
+
+        std::vector<f64> sorted(offsets.begin(), offsets.end());
+        std::sort(sorted.begin(), sorted.end());
+        const f64 spread = sorted[sorted.size() * 9 / 10] - sorted.front();
+        const f64 target =
+            std::clamp(f64(kSendPeriodSeconds) * 1000.0 + spread + kShowDelayMargin, kShowDelayLeast, kShowDelayMost);
+        const f64 rate = target > value ? kShowDelayRise : kShowDelayFall;
+        value += std::clamp(target - value, -rate * seconds, rate * seconds);
+    }
+};
 
 // A batch holds this many zombies at most (47 bytes each; the rest wait for the next one, in turn)
 constexpr size_t kZombiesPerBatch = 40;
@@ -138,7 +168,7 @@ constexpr u32 kSoftColDeadBit = 8;  // a soft collision's custom bit of a dead b
 constexpr u8 kZombieDead = 4;  // a zombie's flags in the states: dead (its health out and not reviving)
 constexpr u8 kZombieRagdoll = 2;  // a zombie's flags in the states: its ragdoll's bodies (some) limp or powered
 constexpr u32 kRagdollRestPeriodTicks =
-    20;  // a ragdoll whose bodies all sleep is sent every 20th send (a second), an awake one every send
+    20;  // a ragdoll whose bodies all sleep is sent every 20th ragdoll send (a second), an awake one every ragdoll send
 constexpr size_t kRagdollSamples = 8;  // the guest keeps the last 8 streamed poses of a ragdoll
 constexpr u64 kRagdollFreshMilliseconds = 1500;  // a streamed pose older than this is not followed
 constexpr u8 kPacketThrownStates = 25;  // the host's thrown projectiles' places, to the guests: on the state channel
@@ -273,7 +303,7 @@ std::array<bool, coop::kMaxPlayers>
 std::array<f32, coop::kMaxPlayers> g_remoteSpeed{};  // the remote body's horizontal speed (m/s), from its poses
 std::array<std::array<f32, 2>, coop::kMaxPlayers> g_remoteVelocity{};  // ... and its velocity (x, y), for the walk
 // The poses of each body as they came (its owner's sent time), and the time of its owner's it shows: a body is shown a little in the past,
-// between two of them, so it moves every frame and not in the steps of the poses (20 a second)
+// between two of them, so it moves every frame and not in the steps of the poses (30 a second)
 struct PoseSample {
     u32 sent = 0;
     Pose pose;
@@ -287,12 +317,13 @@ std::array<f64, coop::kMaxPlayers> g_poseShownAt{};
 // passes here (a frame's step stood for it, and against the sends' milliseconds the body surged and stalled five times a second)
 std::array<std::deque<f64>, coop::kMaxPlayers> g_poseOffsets{};
 std::array<f64, coop::kMaxPlayers> g_poseOffset{};
-constexpr size_t kPoseOffsetsKept = 40;  // two seconds of poses
+constexpr size_t kPoseOffsetsKept = 60;  // two seconds of poses
 constexpr f64 kPoseOffsetSlewPerSecond = 20.0;  // ms a second: how fast the offset in use follows a new least
 std::array<Gear::Vec3, coop::kMaxPlayers> g_shownVelocity{};  // the shown velocity, smoothed (the gait reads it)
 constexpr f32 kShownVelocityRate = 8.0f;  // per second
 constexpr f32 kShownVelocityStill = 0.05f;  // m/s: slower is standing
-constexpr f64 kBodyDelayMilliseconds = 100.0;
+constexpr f64 kBodyDelayMilliseconds = 100.0;  // the start of each body's ShowDelay, and its new-owner test
+std::array<ShowDelay, coop::kMaxPlayers> g_bodyDelay{};  // the delay each other player's body is shown with
 constexpr f32 kBodyCutDistance = 0.5f;
 constexpr size_t kPoseSamplesKept = 16;
 constexpr f32 kFullTurn = 6.28318531f;  // rad
@@ -342,7 +373,9 @@ bool g_batchSeen = false;  // a guest: the host's states of this level have come
 double g_clockOffset = 0.0;  // local ms minus host ms, the smallest of the last few seconds' batches
 bool g_clockOffsetKnown = false;
 std::deque<double> g_clockOffsets;  // the last batches' own, one a batch (a window, so a clock that drifts is followed)
-constexpr size_t kClockOffsetWindow = 60;  // three seconds of batches
+constexpr size_t kClockOffsetWindow = 90;  // three seconds of batches
+ShowDelay g_zombieDelay;  // a guest: the delay it shows the host's zombies with
+u32 g_sendTick = 0;
 u32 g_traceTick = 0;
 
 // What the link costs a frame (traced every 120 frames: the link's update and the remote bodies' animation, in milliseconds a
@@ -770,6 +803,7 @@ void remoteBodyRemove(PlayerManager& players, u8 slot) {
     g_poseSamples[slot].clear();
     g_poseShownAt[slot] = 0;
     g_poseOffsets[slot].clear();
+    g_bodyDelay[slot] = ShowDelay{};
     g_shownVelocity[slot] = {};
     g_remoteExtra[slot] = BodyExtra{};
     g_remoteTurned[slot] = false;
@@ -2401,9 +2435,7 @@ bool replicaShown(const Replica& replica, double shownMilliseconds, Pose& pose, 
     return true;
 }
 
-double hostMillisecondsShown() {
-    return double(g_session->timeMilliseconds()) - g_clockOffset - double(kShowDelayMilliseconds);
-}
+double hostMillisecondsShown() { return double(g_session->timeMilliseconds()) - g_clockOffset - g_zombieDelay.value; }
 
 }  // namespace
 
@@ -2830,6 +2862,7 @@ void CoopLink::playersReset() {
     }
 
     g_replicas.clear();
+    g_zombieDelay = ShowDelay{};
     g_doors.clear();
     g_laddersUnfolded.clear();
     g_finishing.clear();
@@ -2948,6 +2981,7 @@ void CoopLink::update(f32 dt) {
         }
     } else {
         bodiesStaleRemove();
+        g_zombieDelay.follow(g_clockOffsets, f64(dt));
         areaFollow();
         zombiesReconcile();
         jammerApply();
@@ -2960,7 +2994,7 @@ void CoopLink::update(f32 dt) {
 
     if (g_session->isHost()) {
         zombieStatesSend();
-        {
+        if (g_sendTick++ % kRagdollSendSkip != kRagdollSendSkip - 1) {
             std::vector<ZombieRef> zombies;
             zombiesCollect(zombies);
             ragdollsSend(zombies);
@@ -3437,8 +3471,9 @@ bool CoopLink::replicaPlace(Entity& entity) {
                 offset += std::clamp(least - offset, -slew, slew);
                 if (std::fabs(least - offset) > 4.0 * kBodyDelayMilliseconds) offset = least;  // (a new owner's clock)
             }
+            g_bodyDelay[slot].follow(offsets, f64(g_AIFunctionTable->TIME_GetDT()));
             f64& at = g_poseShownAt[slot];
-            at = std::clamp(f64(g_session->timeMilliseconds()) - offset - kBodyDelayMilliseconds,
+            at = std::clamp(f64(g_session->timeMilliseconds()) - offset - g_bodyDelay[slot].value,
                             f64(samples.front().sent), latest);
             size_t i = 0;
             while (i + 2 < samples.size() && samples[i + 1].sent <= at) i++;

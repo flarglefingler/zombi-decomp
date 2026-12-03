@@ -38,7 +38,7 @@ constexpr uint8_t kNoPlayer = 0xFF;
 enum class Channel : uint8_t {
     Control = 0,  // reliable, ordered: the session's own notices
     Events = 1,   // reliable, ordered: doors, items, damage, objectives
-    State = 2,    // unreliable: positions and animation states, about 20 a second
+    State = 2,    // unreliable: positions and animation states, about 30 a second
 };
 
 // Another player in the session.

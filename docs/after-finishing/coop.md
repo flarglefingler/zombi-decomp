@@ -703,6 +703,14 @@ Reported from the first two-window play. All ours and [I], in `docs/deviations.m
 
 **Not done.** Nothing above has been run yet. A guest's corpse does not decay by itself (the decay is the brain's); it goes when the host's does.
 
+### 12.32 Playing as a guest: less delay (2026-12-02)
+
+Asked for after the first two-window play: as a guest everything came late, a zombie shot dead kept attacking until the host's word came back, and dead zombies jittered. All ours and [I], in `docs/deviations.md` (T556 to T559). Built, not yet checked: the user tests it, on one network and over the internet.
+
+**Why it was late.** A guest shows the host's zombies in the past (100 ms, so it always has a state on each side of the time shown), the host sent its states 20 times a second, and a guest's hit goes to the host, which applies it and tells the result in its next states: a kill showed some 200 ms after the shot plus the link's round trip, and the zombie's swing in that time still landed.
+
+**The delay follows the link** (T556). Each side sends 30 times a second (the ragdolls stay at 20: two sends of three carry them). The delay a machine shows the others with (the host's zombies, and every other player's body, on the host too) is no longer a fixed 100 ms: it is the send period (33 ms) plus the spread of the arrivals (the 90th percentile of arrival minus sent over the least, the link's jitter) plus 15 ms, between 40 and 250 ms. It grows at 200 ms a second when the arrivals spread and shrinks at 25, so the time shown never jumps. On a home network it settles near 50 ms; over the internet it takes what the link's jitter needs (the round trip itself is not in it: the least arrival already holds it).
+
 ## 13. The merge ledger
 
 The existing files each step has changed, kept current as steps land, for checking a `git merge enhancements`.
