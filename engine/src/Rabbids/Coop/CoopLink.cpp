@@ -23,12 +23,14 @@
 #include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Bunnies/EnemyManager.h"
 #include "Rabbids/Bunnies/Spawning/AI_Spawner_Template.h"
+#include "Rabbids/Bunnies/Spawning/PlayerZombieSpawner.h"
 #include "Rabbids/Flow/Loading/LoadingKinds.h"
 #include "Rabbids/Flow/Loading/LoadingManager.h"
 #include "Rabbids/Behaviours/Zombies/ZombieHitReactions.h"
 #include "Rabbids/Entity/Entity.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
 #include "Rabbids/Flow/Universe.h"
+#include "Rabbids/Reflection/Reflection.h"
 #include "Rabbids/Save/SaveManager/SaveManager.h"
 #include "Rabbids/Gameplay/Doors/Door.h"
 #include "Rabbids/Gameplay/Loot/PickableObject.h"
@@ -66,6 +68,11 @@ constexpr u8 kPacketPickupGone = 32;
 constexpr u8 kPacketPickupMade = 33;
 constexpr u8 kPacketPickupDrop = 34;
 constexpr u8 kPacketPickupsAsk = 35;
+constexpr u8 kPacketLastZombie =
+    36;  // the previous survivor's record: a guest's death's to the host, the host's zombie's to the guests
+// [I] The name of the previous survivor's zombie in the zombies' states (ours: a kit object's, not a spawner placed in the level, whose
+// save key would name it; one a level)
+constexpr u32 kPlayerZombieKey = 0x5A0D0001u;
 constexpr i32 kLostItemsBagType =
     0x204;  // the bag a death leaves the mission items in (APPQuestItems): its owner's alone
 constexpr i32 kMapPieceFirstType = 0x259, kMapPieceLastType = 0x266;  // the map's pieces and the Queen's letters
@@ -556,6 +563,19 @@ void zombiesCollect(std::vector<ZombieRef>& out) {
 
         out.push_back({const_cast<AI_Spawner_Template*>(spawner), bunny, spawner->object->saveKeyGet(), 0});
     }
+
+    // ... and the previous survivor's zombie (no spawner of the level: coop.md 12.39)
+    for (PlayerZombieSpawner* spawner : PlayerZombieSpawner::allInstances())
+        if (BunnyActor* bunny = spawner ? spawner->zombie() : nullptr; bunny && bunny->object) {
+            out.push_back({nullptr, bunny, kPlayerZombieKey, 0});
+            break;
+        }
+}
+
+// The previous survivor's zombie's spawners: its zombie removed (they make it again from the next record)
+void playerZombieRemove() {
+    for (PlayerZombieSpawner* spawner : PlayerZombieSpawner::allInstances())
+        if (spawner) spawner->reset();
 }
 
 void extraWrite(Writer& packet, const BodyExtra& extra) {
@@ -1896,7 +1916,10 @@ void zombieShownApply() {
 
                 g_replicas.erase(zombie.actor);
                 g_corpses.erase(zombie.actor);
-                zombie.spawner->zombieRemove();
+                if (zombie.spawner)
+                    zombie.spawner->zombieRemove();
+                else
+                    playerZombieRemove();
                 Gear::trace(Gear::Channel::Coop, "coop guest zombie gone key=%08X\n", heard.key);
             }
             continue;
@@ -2324,6 +2347,7 @@ void zombieLooksSend(const std::vector<ZombieRef>& zombies) {
     static u32 period = 0;
     const bool all = period++ % 100 == 0;
     for (const ZombieRef& zombie : zombies) {
+        if (!zombie.spawner) continue;  // (the previous survivor's is made from its record: kPacketLastZombie)
         const ZombieLook& look = zombie.spawner->zombieLook();
         const auto sent = g_zombieLookSent.find(zombie.key);
         if (!look.known || (!all && sent != g_zombieLookSent.end() && sent->second == zombie.actor)) continue;
@@ -2494,6 +2518,7 @@ void zombieCensusTrace() {
 
     // The look of each zombie as this machine made it, for the checks (the guests' are the host's)
     for (const ZombieRef& zombie : zombies) {
+        if (!zombie.spawner) continue;
         const ZombieLook& look = zombie.spawner->zombieLook();
         Gear::trace(
             Gear::Channel::Coop,
@@ -2604,6 +2629,8 @@ void zombiesReconcile() {
     zombiesCollect(zombies);
     const u64 now = g_session->timeMilliseconds();
     for (const ZombieRef& zombie : zombies) {
+        if (!zombie.spawner)
+            continue;  // (the previous survivor's goes with the host's word: its record, its gone event)
         const auto heard = g_zombieHeard.find(zombie.key);
         const auto host = g_zombieLooks.find(zombie.key);
         const bool differs = host != g_zombieLooks.end() && zombie.spawner->zombieLook().known &&
@@ -2990,6 +3017,77 @@ void pickupDropReceive(u8 from, Reader& reader) {
 }
 
 // The host: a guest come into the host's level: the copies made in it, and the placed pickups taken from it
+// The previous survivor's record on the wire (coop.md 12.39): its map, place, flags, score, backpack, items and DNA (reflx::encodeNode)
+void lastZombieWrite(Writer& packet, const SaveManager::LastZombie& record) {
+    packet.i32v(record.map);
+    packet.i32v(record.backpackLevel);
+    packet.raw(&record.position, sizeof record.position);
+    packet.u32v(record.score);
+    packet.u8v(u8((record.fake ? 1 : 0) | (record.infected ? 2 : 0)));
+    packet.u16v(u16(std::min<size_t>(record.inventory.size(), 0xFFFF)));
+    for (size_t i = 0; i < std::min<size_t>(record.inventory.size(), 0xFFFF); i++) {
+        packet.i32v(record.inventory[i].type);
+        packet.i32v(record.inventory[i].count);
+    }
+    const std::vector<u8> dna = record.dna.hash ? reflx::encodeNode(record.dna) : std::vector<u8>{};
+    packet.u32v(u32(dna.size()));
+    if (!dna.empty()) packet.raw(dna.data(), dna.size());
+}
+
+bool lastZombieRead(Reader& reader, SaveManager::LastZombie& record) {
+    record.map = reader.i32v();
+    record.backpackLevel = reader.i32v();
+    reader.read(&record.position, sizeof record.position);
+    record.score = reader.u32v();
+    const u8 flags = reader.u8v();
+    record.fake = (flags & 1) != 0;
+    record.infected = (flags & 2) != 0;
+    const u16 items = reader.u16v();
+    for (u16 i = 0; i < items && !reader.bad; i++) {
+        SaveManager::ZombieItem item;
+        item.type = reader.i32v();
+        item.count = reader.i32v();
+        record.inventory.push_back(item);
+    }
+    const u32 size = reader.u32v();
+    if (reader.bad || size > reader.bytes.size()) return false;
+    if (size > 0) {
+        std::vector<u8> dna(size);
+        if (!reader.read(dna.data(), size)) return false;
+        record.dna = reflx::decodeNode(dna);
+    }
+    return !reader.bad;
+}
+
+bool g_playerZombieMake = false;  // a guest: the host's record came, its spawner may make the zombie once
+
+void lastZombieSend(const SaveManager::LastZombie& record, i32 to) {
+    Writer packet;
+    packet.u8v(kPacketLastZombie);
+    lastZombieWrite(packet, record);
+    if (to < 0)
+        g_session->sendToAll(coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+    else
+        g_session->send(u8(to), coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+    Gear::trace(Gear::Channel::Coop, "coop last zombie sent to=%d map=%d fake=%d at=%.2f,%.2f,%.2f\n", to, record.map,
+                record.fake ? 1 : 0, double(record.position.x), double(record.position.y), double(record.position.z));
+}
+
+// The host: a guest's death's record is the session's now (its zombie made where the guest died, as the game's one previous
+// survivor: the earlier one goes). A guest: the host's zombie's record, made here from it
+void lastZombieReceive(u8 from, Reader& reader) {
+    SaveManager::LastZombie record;
+    if (!lastZombieRead(reader, record)) return;
+    Universe* universe = Universe::instance();
+    if (!universe) return;
+
+    universe->saves().lastZombieTake(record);
+    playerZombieRemove();
+    if (!g_session->isHost()) g_playerZombieMake = true;
+    Gear::trace(Gear::Channel::Coop, "coop last zombie from=%u map=%d fake=%d taken\n", unsigned(from), record.map,
+                record.fake ? 1 : 0);
+}
+
 void pickupsAskReceive(u8 from, Reader& reader) {
     const i32 map = reader.i32v();
     if (reader.bad || map != currentMapId()) return;
@@ -2997,8 +3095,15 @@ void pickupsAskReceive(u8 from, Reader& reader) {
     for (const auto& [id, copy] : g_pickups)
         if (copy.object) pickupMadeSend(id, copy, from);
     std::vector<u32> taken;
-    if (const Universe* universe = Universe::instance()) taken = universe->saves().pickupsTaken();
+    const Universe* universe = Universe::instance();
+    if (universe) taken = universe->saves().pickupsTaken();
     for (const u32 key : taken) pickupGoneSend(false, key, from);
+    // (and the previous survivor's zombie made here, for the guest to make its copy: coop.md 12.39)
+    for (PlayerZombieSpawner* spawner : PlayerZombieSpawner::allInstances())
+        if (spawner && spawner->zombie() && universe) {
+            lastZombieSend(universe->saves().lastZombie(), from);
+            break;
+        }
     Gear::trace(Gear::Channel::Coop, "coop pickups sent to player %u: %zu made, %zu taken\n", unsigned(from),
                 g_pickups.size(), taken.size());
 }
@@ -3194,6 +3299,7 @@ void CoopLink::playersReset() {
     g_pickupsGone.clear();
     g_pickupsClaimed.clear();
     g_pickupsAsked = false;
+    g_playerZombieMake = false;
 }
 
 void CoopLink::bodyGone(u32 slot) {
@@ -3261,6 +3367,7 @@ void CoopLink::update(f32 dt) {
         if (kind == kPacketPickupMade && !g_session->isHost()) pickupMadeReceive(reader);
         if (kind == kPacketPickupDrop && g_session->isHost()) pickupDropReceive(message.from, reader);
         if (kind == kPacketPickupsAsk && g_session->isHost()) pickupsAskReceive(message.from, reader);
+        if (kind == kPacketLastZombie) lastZombieReceive(message.from, reader);
         if (kind == kPacketThrow) throwReceive(message.from, reader);
         if (kind == kPacketZombieShown && !g_session->isHost()) zombieShownReceive(reader);
         if (kind == kPacketRagdolls && !g_session->isHost()) ragdollsReceive(reader);
@@ -3413,6 +3520,17 @@ bool CoopLink::finishForward(BunnyActor& zombie, bool end) {
 
     return true;
 }
+
+void CoopLink::lastZombieRecorded(const SaveManager& saves) {
+    if (guest()) lastZombieSend(saves.lastZombie(), coop::kHostPlayerId);
+}
+
+void CoopLink::playerZombieMade(const SaveManager& saves) {
+    if (host()) lastZombieSend(saves.lastZombie(), -1);
+    g_playerZombieMake = false;
+}
+
+bool CoopLink::playerZombieMayMake() { return !guest() || g_playerZombieMake; }
 
 bool CoopLink::replicaDead(const Entity& zombie) {
     if (host()) return false;

@@ -5,6 +5,7 @@
 
 #include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Bunnies/Spawning/AI_Spawner_Template.h"
+#include "Rabbids/Coop/CoopLink.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Entity/Entity.h"
 #include "Rabbids/Flow/Universe.h"
@@ -94,12 +95,16 @@ void PlayerZombieSpawner::update(f32) {
     const GameFlow* flow = GameFlow::instance();
     if (!flow || (flow->flags() & GameFlow::kFlagMultiplayer)) return;
 
+    // Ours (co-op, coop.md 12.39): the previous survivor's zombie is the host's; a guest makes its copy from the host's record only,
+    // and in a session the spawner stays for the next record (a player's death in this area makes one at once)
+    if (!CoopLink::playerZombieMayMake()) return;
+
     Universe* universe = Universe::instance();
     const SaveManager::LastZombie* record = universe ? universe->saves().lastZombieForMap(flow->mapId()) : nullptr;
     if (!record) {
         note("death: no previous survivor in this map");
         pending_ = false;
-        if (object) g_AIFunctionTable->OBJ_DestroyRequest(object);
+        if (object && !CoopLink::active()) g_AIFunctionTable->OBJ_DestroyRequest(object);
         return;
     }
 
@@ -207,6 +212,8 @@ void PlayerZombieSpawner::ready(Entity* entity) {
         players ? players->survivorName(reflx::View({}, &record->dna, {}, nullptr)) : std::string();
 
     zombie_->playerZombieRecordSet(record->fake, loot, 0, i32(record->score), name);
+    CoopLink::playerZombieMade(
+        universe->saves());  // ours (co-op): the host's record to the guests; a guest's copy made (coop.md 12.39)
 
     FlowEvent log{FlowEvent::kNote};
     std::snprintf(log.text, sizeof(log.text), "death: player zombie spawned at %.3f %.3f %.3f, fake %d, loot %zu",

@@ -58,6 +58,14 @@ public:
     static bool guest() { return active() && !session().isHost(); }
     static bool host() { return active() && session().isHost(); }
 
+    // Ours (coop.md 12.39): the previous survivor's zombie (PlayerZombieSpawner: John Doe in the Safe House, a dead player's
+    // survivor) is the host's, shown on the guests as its other zombies are. A death's record (SaveManager::lastZombieRecord): a
+    // guest's goes to the host; the host's spawner's zombie made (PlayerZombieSpawner::ready): its record goes to the guests; a guest's
+    // spawner makes one only from the host's record (each heard makes one)
+    static void lastZombieRecorded(const SaveManager& saves);
+    static void playerZombieMade(const SaveManager& saves);
+    static bool playerZombieMayMake();
+
     // A player manager was made (every level makes one, and drops the last level's bodies of the other players with it): the
     // link forgets the bodies it made, so each is made again in the new level when its player is next heard of.
     static void playersReset();

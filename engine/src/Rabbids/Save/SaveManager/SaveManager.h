@@ -230,6 +230,10 @@ public:
     // `infected`: the death's (0x101A03E0's second argument, the record's m_IsInfected +0xCB8)
     void lastZombieRecord(i32 map, Gear::Vec3 position, bool infected);
     const LastZombie* lastZombieForMap(i32 map) const;
+    // Ours (co-op, coop.md 12.39): the session's previous survivor is one record for everyone, the host's: a guest's death's record
+    // goes to the host and the host's to the guests, each taking it as its own (kept and written into the profile as a death's is)
+    const LastZombie& lastZombie() const { return lastZombie_; }
+    void lastZombieTake(const LastZombie& record);
     void lastZombieClear();  // 0x101BDE40: clear location, inventory, score and zombified map/state
     void lastZombieFamilySet(i32 family, u32 enumKey);  // 0x101BE8A0
     void rebirth(bool useRebirthState);
@@ -350,6 +354,7 @@ public:
     void scannedHubsRestore();  // 0x101BE5A0 -> 0x102C4EF0
 
 private:
+    void lastZombieWrite();  // lastZombie_ into the profile (0x101BFE90's second part)
     // The state machine's states (ids 4..17 as 0x101BBC70 registers them) and its events. The machine runs the
     // global (options) save's first read, then waits idle for an operation to be requested (requests_) and runs
     // it in the matching operation state.

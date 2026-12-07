@@ -765,6 +765,18 @@ The user's test: a rebirth sometimes woke the player in the Safe House and somet
 
 **Not done.** Built, not run: the user tests it.
 
+### 12.39 The previous survivor's zombie is the host's (2026-12-07)
+
+The user's tests: in the Safe House the "sleeping" zombie killed for the bug-out bag stood upright on a guest and could not be killed; a reborn player's previous survivor did not appear to the others, and on the dying player's own machine it stood stuck in a pose. That zombie is not a level spawner's: it is the previous survivor (John Doe on a new game: the save's `lastZombie`, `fakePlayerZombie`), made by the kit object `rabbids::PlayerZombieSpawner` (`0x10237C10`, `0x102373B0`) on every machine from that machine's own record. The zombies' replication named only `AI_Spawner_Template`'s, so a guest's copy was its own, with no brain (`BunnyActor::mayThink`): it never lay down in its stuck state (actions 608/607), took the guest's hits itself, and the host's was never touched.
+
+Now (all ours, [I], T566):
+
+- The session has one previous survivor, the host's: a guest's death's record (`SaveManager::lastZombieRecord`) goes to the host (`kPacketLastZombie`: map, place, flags, score, backpack, items and the DNA, `reflx::encodeNode`), which takes it as its own (`SaveManager::lastZombieTake`, written into the profile as a death's is) and makes the zombie at once where the guest died (its spawner reset; the earlier one goes, as the game keeps one).
+- The host's spawner's zombie made (`PlayerZombieSpawner::ready`), its record goes to every guest; a guest coming into the area gets it with the area's pickups (`kPacketPickupsAsk`). A guest's spawner makes its copy only from the host's record (`CoopLink::playerZombieMayMake`), and in a session the spawner stays when there is none (the game's destroys itself) so a death in the area can make one.
+- The zombie is named `kPlayerZombieKey` in the zombies' states, so the guests' copy is a replica as the others are (its actions, its category, its death, its ragdoll), the guests' hits go to the host's, and the host's gone event removes the copy. Its look is the record's DNA, not a spawner's look; the guests' reconcile leaves it to the host's word.
+
+**Not done.** Built, not run: the user tests it. The kit object's spawner is assumed one a level.
+
 ## 13. The merge ledger
 
 The existing files each step has changed, kept current as steps land, for checking a `git merge enhancements`.

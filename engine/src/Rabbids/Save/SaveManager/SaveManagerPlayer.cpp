@@ -16,6 +16,7 @@
 #include "Rabbids/UserInterface/GamePad/APPQuestItems.h"
 #include "Rabbids/UserInterface/GamePad/MacroMap/APPMacroMap.h"
 #include "Rabbids/Library/Library.h"
+#include "Rabbids/Coop/CoopLink.h"
 #include "Rabbids/Managers/AIManager.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Managers/GameManager.h"
@@ -412,9 +413,27 @@ void SaveManager::lastZombieRecord(i32 map, Gear::Vec3 position, bool infected) 
     }
 
     lastZombie_ = std::move(record);
+    lastZombieWrite();
+    CoopLink::lastZombieRecorded(*this);  // ours (co-op): a guest's goes to the host (coop.md 12.39)
+    note(infected ? "death: the previous survivor's zombie recorded (infected)"
+                  : "death: the previous survivor's zombie recorded (not infected: a body)");
+}
+
+void SaveManager::lastZombieTake(const LastZombie& record) {
+    if (!hasProfile_ || !record.map) return;
+
+    lastZombie_ = record;
+    lastZombieWrite();
+}
+
+void SaveManager::lastZombieWrite() {
+    // (0x101BFE90's profile part)
+    const i32 map = lastZombie_.map;
+    const bool infected = lastZombie_.infected;
+    const Gear::Vec3 position = lastZombie_.position;
     Node& player = objectField(profile_, "player", SaveClass::kPlayer);
     Node& zombie = objectField(player, "lastZombie", SaveClass::kPlayerZombie);
-    setBool(zombie, "fakePlayerZombie", false);
+    setBool(zombie, "fakePlayerZombie", lastZombie_.fake);
     setBool(zombie, "m_IsInfected", infected);
     setI32(zombie, "backpackLevel", lastZombie_.backpackLevel);
     setU32(zombie, "ScoreWhenDead", lastZombie_.score);
@@ -435,8 +454,6 @@ void SaveManager::lastZombieRecord(i32 map, Gear::Vec3 position, bool infected) 
     }
 
     setI32(objectField(player, "zombifiedMapId", SaveClass::kEnumRef), "m_value", map);
-    note(infected ? "death: the previous survivor's zombie recorded (infected)"
-                  : "death: the previous survivor's zombie recorded (not infected: a body)");
 }
 
 void SaveManager::lastZombieClear() {
