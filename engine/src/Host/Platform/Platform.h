@@ -180,8 +180,8 @@ std::string chooseFolder(const char* message);
 // A message box with a title, a text and one button, shown until it is clicked: the counterpart of the exe's
 // MessageBoxA(NULL, text, title, MB_ICONERROR) (0x45BED0, 0x45BCB6). The windowed game's start-up failures, uncaught
 // exceptions and failed asserts show it (Gear/Logging/FatalBox.h: Host/App/Main.cpp hands this function to Gear). Callable
-// before the window or SDL is up, and from the main thread only. Platform/MacOS/FatalBox.cpp is SDL3's simple message box,
-// which any OS SDL supports can reuse.
+// before the window or SDL is up, and from the main thread only. Platform/Sdl/SdlFatalBox.cpp is SDL3's simple message box,
+// which every OS SDL supports shares (macOS, Windows and Linux).
 void fatalBox(const char* title, const char* text);
 
 // Where ZOMBI.app keeps its parts (docs/engine.md, The ZOMBI app): the executable in

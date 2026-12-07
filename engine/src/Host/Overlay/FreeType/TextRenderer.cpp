@@ -265,7 +265,7 @@ f32 TextRenderer::text(f32 x, f32 y, const std::string& s, Color color, size_t m
 }
 
 // Hands the batch to the backend: the atlas is made (again) when the font size changed since it was
-void TextRenderer::draw(void* commandBuffer, void* texture) {
+void TextRenderer::draw(Render::CommandBufferHandle commandBuffer, Render::TextureHandle texture) {
     Impl& impl = *impl_;
     if (impl.vertices.empty() || !drawFunction()) return;
     if (impl.atlas.empty() || impl.atlasPixels != impl.metricsPixels) impl.buildAtlas();  // begin()'s layout

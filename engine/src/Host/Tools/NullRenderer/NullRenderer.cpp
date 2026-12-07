@@ -54,7 +54,7 @@ struct Renderer::Impl {
     DrawCounters counters;
 };
 
-Renderer::Renderer(void*, const std::string&) : impl_(std::make_unique<Impl>()) {}
+Renderer::Renderer(DeviceHandle, const std::string&) : impl_(std::make_unique<Impl>()) {}
 Renderer::~Renderer() = default;
 
 void Renderer::setScene(const LyN::K3D::Scene&, LyN::K3D::Assets&) {}
@@ -88,7 +88,7 @@ void Renderer::setDebugOverlay(Overlay, std::function<void()>) {}
 void Renderer::setConsoleOverlay(Overlay, std::function<void()>) {}
 void Renderer::advance(f32) {}
 
-FrameStats Renderer::encode(void*, void*, const Camera&, u32, u32) { return {}; }
+FrameStats Renderer::encode(const Platform::FrameTarget&, const Camera&) { return {}; }
 
 FrameSubmission Renderer::takeSubmission(const Camera& camera, u32 width, u32 height) {
     FrameSubmission submission;
@@ -98,7 +98,7 @@ FrameSubmission Renderer::takeSubmission(const Camera& camera, u32 width, u32 he
     return submission;
 }
 
-FrameStats Renderer::draw(FrameSubmission&, void*, void*) { return {}; }
+FrameStats Renderer::draw(FrameSubmission&, const Platform::FrameTarget&) { return {}; }
 
 bool Renderer::outputRead(const FrameSubmission&) const { return false; }
 
@@ -113,9 +113,9 @@ bool Renderer::renderSequenceToPngs(const std::vector<Camera>&, u32, u32, const 
     return false;
 }
 
-void Renderer::captureOutput(void*, void*, const std::string&) {}
+void Renderer::captureOutput(const Platform::FrameTarget&, const std::string&) {}
 
-f64 Renderer::submitOffscreenFrame(u32, u32, const std::function<void(void* commandBuffer, void* pass)>&) { return 0; }
+f64 Renderer::submitOffscreenFrame(u32, u32, const std::function<void(const Platform::FrameTarget&)>&) { return 0; }
 
 void Renderer::finishOffscreenFrames() {}
 f64 Renderer::offscreenGpuMs() const { return 0; }

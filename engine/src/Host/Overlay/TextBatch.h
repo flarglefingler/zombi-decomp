@@ -3,6 +3,7 @@
 #include <functional>
 
 #include "Gear/Types.h"
+#include "Render/GpuHandle.h"
 
 // TextBatch (header): what the portable text renderer (Overlay/FreeType/TextRenderer.cpp, Windows and Linux) hands to the
 // renderer backend to draw: the frame's quads and the glyph atlas as a plain RGBA texture, so the backend has only a
@@ -10,7 +11,7 @@
 // (Overlay/MacOS/TextRenderer.mm).
 // The backend registers one function with setTextDrawFunction when it starts (Vulkan: records the draw into the frame's
 // command buffer over the target image); TextRenderer::draw(commandBuffer, texture) calls it with the same two handles it was
-// given (the backend's own meaning for them) and the batch. Without one, draw() draws nothing.
+// given (Render/GpuHandle.h: the backend's own meaning for them) and the batch. Without one, draw() draws nothing.
 //
 // The pass the function has to make is shaders/zd/overlay/text.hlsl's, unchanged: one triangle list of `vertexCount`
 // vertices, blended over the target with (source alpha, one minus source alpha) on the colour and the target's alpha left
@@ -55,7 +56,8 @@ struct TextBatch {
     u64 atlasVersion = 0;
 };
 
-using TextDrawFunction = std::function<void(void* commandBuffer, void* texture, const TextBatch& batch)>;
+using TextDrawFunction = std::function<void(Render::CommandBufferHandle commandBuffer, Render::TextureHandle texture,
+                                            const TextBatch& batch)>;
 
 // The backend's drawing of a batch; an empty function (the default) is none
 void setTextDrawFunction(TextDrawFunction function);

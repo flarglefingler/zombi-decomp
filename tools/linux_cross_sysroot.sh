@@ -15,6 +15,8 @@ set -eu
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 sysroot=${1:-$root/engine/build-linux-sysroot}
+mkdir -p "$sysroot"
+sysroot=$(cd "$sysroot" && pwd)  # (an absolute path: the unpacking below changes folder)
 mirror=https://deb.debian.org/debian
 
 # <path under the mirror> <SHA-256>

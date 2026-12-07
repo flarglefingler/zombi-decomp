@@ -28,9 +28,9 @@ class Presenter {
 public:
     virtual ~Presenter() = default;
 
-    // The graphics device the host's renderer is made over (what Platform::createMetalDevice returns on macOS), a handle
-    // the renderer's constructor takes as void*. Made once, before run().
-    virtual void* createDevice() = 0;
+    // The graphics device the host's renderer is made over (what Platform::createGraphicsDevice returns: Metal's on macOS),
+    // the DeviceHandle the renderer's constructor takes. Made once, before run(); empty when there is none.
+    virtual Render::DeviceHandle createDevice() = 0;
 
     // The SDL window flags the backend needs beyond the portable ones (SDL_WINDOW_VULKAN for Vulkan: the window is made
     // with the flag, or SDL cannot make a surface over it)
@@ -55,12 +55,12 @@ public:
     // is the display's pacing, before the input is read; false when none came
     virtual bool acquire() = 0;
 
-    // The second half, after the handler's update: calls handler.render(commandBuffer, pass, width, height) with the
-    // frame's recording and its target, then submits and presents
+    // The second half, after the handler's update: makes the frame's FrameTarget (the command buffer and the acquired image's
+    // pass as handles, its format, size and clear colour), calls handler.render(target), then submits and presents
     virtual void renderAndPresent(AppHandler& handler) = 0;
 
     // One frame drawn from any thread, the render thread's (Platform::drawFrame's contract)
-    virtual bool drawFrame(u32 width, u32 height, const std::function<void(void* commandBuffer, void* pass)>& encode,
+    virtual bool drawFrame(u32 width, u32 height, const std::function<void(const FrameTarget& target)>& encode,
                            bool outputRead) = 0;
 };
 
