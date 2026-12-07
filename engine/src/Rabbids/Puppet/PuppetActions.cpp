@@ -133,6 +133,7 @@ void PuppetActions::play(i32 action, bool followsCommand, bool flagsOutlast, i32
     timer_ = -1.0f;
     speed_ = 1.0f;
     flags_ = flags;
+    plays_++;  // (ours: co-op, PuppetActions.h)
 }
 
 void PuppetActions::stop(i32 action) {

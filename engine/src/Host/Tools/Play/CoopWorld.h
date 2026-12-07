@@ -67,7 +67,10 @@ private:
     // guest
     std::unordered_map<u32, std::deque<Sample>> tracks_;
     std::deque<f64> offsets_;
-    f64 offset_ = 0;
+    f64 offset_ =
+        0;  // in use: follows offsetLeast_ smoothly (kOffsetSlewPerSecond), so the shown time never jumps (coop.md 12.68)
+    f64 offsetLeast_ = 0;  // the least (arrival - sent) of the window
+    f64 lastFrameMilliseconds_ = 0;
     bool offsetKnown_ = false;
     u32 traceTick_ = 0;
 };

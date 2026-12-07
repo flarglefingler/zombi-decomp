@@ -17,11 +17,16 @@ namespace {
 // The host layer's world message (the first byte of a packet; 0xF0 is the join package's)
 constexpr u8 kWorldPacket = 0xF1;
 
-constexpr f64 kSendPeriodMilliseconds = 50.0;  // about 20 a second
-constexpr f64 kShowDelayMilliseconds = 100.0;  // a guest shows the world this far in the past
-constexpr size_t kObjectsPerPacket = 200;
+constexpr f64 kSendPeriodMilliseconds = 1000.0 / 30.0;  // 30 a second, as the zombies (was 20: coop.md 12.68)
+constexpr f64 kShowDelayMilliseconds =
+    70.0;  // a guest shows the world this far in the past (two sends and a margin; was 100)
+constexpr size_t kObjectsPerPacket = 24;  // (52 bytes each: a packet fits one datagram, coop.md 12.68)
 constexpr size_t kMaxSamples = 6;
 constexpr size_t kOffsetWindow = 60;
+constexpr f64 kOffsetSlewPerSecond =
+    20.0;  // ms a second: how fast the offset in use follows a new least (coop.md 12.68)
+constexpr f64 kOffsetSnapMilliseconds =
+    400.0;  // ... and a least this far off is taken at once (the first, a host's new clock)
 constexpr f64 kRestMilliseconds = 500.0;  // set for this long after an object's last state, so its rest place shows
 
 // A matrix that moved less than this (a millimetre, a ten-thousandth of an axis) is not news
@@ -124,7 +129,8 @@ void CoopWorld::guestFrame() {
 
         offsets_.push_back(f64(session_.timeMilliseconds()) - f64(hostMilliseconds));
         if (offsets_.size() > kOffsetWindow) offsets_.pop_front();
-        offset_ = *std::min_element(offsets_.begin(), offsets_.end());
+        offsetLeast_ = *std::min_element(offsets_.begin(), offsets_.end());
+        if (!offsetKnown_ || std::fabs(offsetLeast_ - offset_) > kOffsetSnapMilliseconds) offset_ = offsetLeast_;
         offsetKnown_ = true;
 
         for (u16 i = 0; i < count; i++) {
@@ -144,6 +150,11 @@ void CoopWorld::guestFrame() {
     }
 
     if (!offsetKnown_) return;
+
+    const f64 now = f64(session_.timeMilliseconds());
+    const f64 slew = kOffsetSlewPerSecond * std::clamp(now - lastFrameMilliseconds_, 0.0, 100.0) * 0.001;
+    lastFrameMilliseconds_ = now;
+    offset_ += std::clamp(offsetLeast_ - offset_, -slew, slew);
 
     const f64 shown = f64(session_.timeMilliseconds()) - offset_ - kShowDelayMilliseconds;
     size_t placed = 0;

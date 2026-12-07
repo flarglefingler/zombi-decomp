@@ -164,6 +164,10 @@ public:
 
     i32 action() const { return action_; }  // +0xE8
     i32 kitAction() const { return kitAction_; }  // +0xEC
+    // Ours (co-op, docs/after-finishing/coop.md 12.68): the plays so far (a guest's copy of the host's zombie plays again when the
+    // host's did, the same action too), and the clip a play picked set to the host's (pick is random on each machine)
+    u8 plays() const { return plays_; }
+    void kitActionSet(i32 kitAction) { kitAction_ = kitAction; }
     i32 flags() const { return flags_; }  // +0x104: ACT_NodeActionSet's flags
     i32 generic() const { return generic_; }  // +0x21C
     f32 timer() const { return timer_; }  // +0xF8
@@ -208,6 +212,7 @@ private:
     void* endContext_ = nullptr;  // +0x208
     EndCallback endCallback_ = nullptr;  // +0x210
     i32 generic_ = -1;  // +0x21C: the generic action asked for (PlayGenericAction)
+    u8 plays_ = 0;  // ours: plays() (co-op)
 };
 
 }  // namespace Rabbids
