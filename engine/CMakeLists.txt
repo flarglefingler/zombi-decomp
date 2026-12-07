@@ -789,7 +789,8 @@ target_link_libraries(zd_bink PRIVATE zd_engine)
 # The shader start-up check (Render/ShaderManifest.h, wave 8d) reads the options' /shaderlog level and hashes with the data
 # pack's SHA-256 (DataPack/Hashing.cpp: CommonCrypto on Apple systems, a portable one elsewhere)
 add_library(zd_render STATIC src/Host/Render/DebugCollision.cpp src/Host/Render/RenderThread.cpp src/Host/Render/FireRecording.cpp
-  src/Host/Render/ScreenLayout.cpp src/Host/Render/ShaderManifest.cpp src/Host/DataPack/Hashing.cpp)
+  src/Host/Render/ScreenLayout.cpp src/Host/Render/ShaderManifest.cpp src/Host/Render/Backend.cpp
+  src/Host/DataPack/Hashing.cpp)
 target_link_libraries(zd_render PUBLIC zd_engine PRIVATE zd_exe_options)
 # The platform: SDL3's window, keyboard and gamepads (fetched at a pinned release,
 # src/Host/Platform/Sdl3.cmake); the window's frame, the audio output and the folders are the OS's.

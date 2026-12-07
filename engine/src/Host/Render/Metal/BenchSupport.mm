@@ -24,6 +24,7 @@
 #include <set>
 
 #include "Gear/Perf.h"
+#include "Platform/Platform.h"
 #include "Render/Metal/RendererImpl.h"
 
 namespace Host::Render {
@@ -63,7 +64,7 @@ using IndexType = MTLIndexType;
 }  // namespace
 
 f64 Renderer::submitOffscreenFrame(u32 width, u32 height,
-                                   const std::function<void(void* commandBuffer, void* pass)>& encode) {
+                                   const std::function<void(const Platform::FrameTarget&)>& encode) {
     Impl& renderer = *impl_;
 
     // The window's frame is an autorelease pool (Platform/MacOS/App.mm): what the encoding makes and drops
@@ -85,7 +86,7 @@ f64 Renderer::submitOffscreenFrame(u32 width, u32 height,
         id<MTLTexture> target = renderer.benchTargets[slot];
         if (!target || target.width != width || target.height != height) {
             MTLTextureDescriptor* descriptor =
-                [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormat(kColorFormat)
+                [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:metalPixelFormat(kColorFormat)
                                                                    width:width
                                                                   height:height
                                                                mipmapped:NO];
@@ -106,7 +107,15 @@ f64 Renderer::submitOffscreenFrame(u32 width, u32 height,
         id<MTLCommandBuffer> commandBuffer = [renderer.queue commandBuffer];
         {
             Gear::perf::Scope scope(Gear::perf::kRenderEncode);
-            encode((__bridge void*)commandBuffer, (__bridge void*)pass);
+            Platform::FrameTarget frameTarget;
+            frameTarget.commandBuffer = {(__bridge void*)commandBuffer};
+            frameTarget.pass = {(__bridge void*)pass};
+            frameTarget.format = kColorFormat;
+            frameTarget.width = width;
+            frameTarget.height = height;
+            frameTarget.clearColor[0] = frameTarget.clearColor[1] = frameTarget.clearColor[2] =
+                f32(kOffscreenClearGrey);
+            encode(frameTarget);
         }
 
         // The frame's time on the GPU (start of its first pass to the end of its last, from the command buffer),

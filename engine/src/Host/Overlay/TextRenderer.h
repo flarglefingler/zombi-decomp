@@ -4,6 +4,7 @@
 #include <string>
 
 #include "Gear/Types.h"
+#include "Render/GpuHandle.h"
 
 // Our plain text over the finished frame (the status overlay's, and the text of the retail game's
 // developer menus, Host/DebugFeatures): a monospace system font (SF Mono, through AppKit and
@@ -34,9 +35,9 @@ public:
     // names are), characters the atlas lacks as '?'. At most maxColumns characters; the x after it.
     f32 text(f32 x, f32 y, const std::string& s, Color color, size_t maxColumns = size_t(-1));
 
-    // Encodes the batch over the texture (commandBuffer: id<MTLCommandBuffer>, texture:
+    // Encodes the batch over the texture (Metal: commandBuffer an id<MTLCommandBuffer>, texture an
     // id<MTLTexture>); nothing when it's empty
-    void draw(void* commandBuffer, void* texture);
+    void draw(Render::CommandBufferHandle commandBuffer, Render::TextureHandle texture);
 
     // How many characters a UTF-8 string holds (as text() reads it)
     static size_t columns(const std::string& s);

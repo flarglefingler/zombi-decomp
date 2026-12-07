@@ -78,6 +78,7 @@ const std::vector<DebugSwitch>& debugSwitches() {
         {"ZD_LIST_COLLECTION_ORDER", "text", "render", "keeps the draws as collected: the letter f (forward list) and g (opaque list) choose which; e brings back the engine's own order of equal-distance items (the default is the exe's sector arrays' order, 0x47D820)"},
         {"ZD_PROFILE", "set", "render", "the passes' GPU times, a table every 120 frames"},
         {"ZD_RENDER_THREAD", "text", "render", "the render thread's order of the frame (docs/after-finishing/render-thread.md): 0 the draw at the frame's end, inline the exe's threaded order on one thread (the oracle), 1 the draw on the render thread; unset: the window draws on the render thread, --front-end-play and every headless run at the frame's end"},
+        {"ZD_RENDER_BACKEND", "text", "render", "the GPU API the renderer draws through (docs/after-finishing/vulkan-backend.md): metal, the only backend this build has; any other name is an error that lists the backends that exist; unset takes the build's"},
         {"ZD_LOAD_PROFILE", "set", "render", "level preparation and commit timings, the kit visuals prepared and what each resource sweep let go"},
         {"ZD_CPU_PROFILE", "set", "render", "CPU phase times per frame (median, 95th, 99th, max)"},
 

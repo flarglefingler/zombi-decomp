@@ -38,6 +38,7 @@
 #include "Render/Metal/UserInterface.h"
 #include "Render/Metal/FrameBuffers.h"
 #include "Render/Metal/GpuProfiler.h"
+#include "Render/Metal/PixelFormatMetal.h"
 
 #import <Metal/Metal.h>
 
@@ -958,7 +959,7 @@ struct Renderer::Impl {
                                                MTLVertexDescriptor* vertexDescriptor);
     Impl(id<MTLDevice> metalDevice, const std::string& shaderDirectory);
 
-    static MTLPixelFormat kDepthFormatMtl() { return MTLPixelFormat(kDepthFormat); }
+    static MTLPixelFormat kDepthFormatMtl() { return metalPixelFormat(kDepthFormat); }
 
     // ---- Textures, videos, materials and their setup (Resources.mm, UserInterface.mm, PostProcessing.mm) ----
 

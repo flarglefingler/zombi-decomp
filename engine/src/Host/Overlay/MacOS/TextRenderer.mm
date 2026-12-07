@@ -312,11 +312,11 @@ f32 TextRenderer::text(f32 x, f32 y, const std::string& s, Color color, size_t m
     return x;
 }
 
-void TextRenderer::draw(void* commandBuffer, void* texture) {
+void TextRenderer::draw(Render::CommandBufferHandle commandBuffer, Render::TextureHandle texture) {
     Impl& impl = *impl_;
     if (impl.vertices.empty()) return;
-    id<MTLCommandBuffer> metalCommandBuffer = (__bridge id<MTLCommandBuffer>)commandBuffer;
-    id<MTLTexture> target = (__bridge id<MTLTexture>)texture;
+    id<MTLCommandBuffer> metalCommandBuffer = (__bridge id<MTLCommandBuffer>)commandBuffer.native;
+    id<MTLTexture> target = (__bridge id<MTLTexture>)texture.native;
     if (!impl.ensurePipeline(metalCommandBuffer.device)) return;
     if (!impl.atlas || impl.atlasPixels != impl.metricsPixels) impl.buildAtlas();  // begin()'s layout
     MTLRenderPassDescriptor* passDescriptor = [MTLRenderPassDescriptor renderPassDescriptor];

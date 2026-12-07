@@ -58,7 +58,7 @@ struct DebugFeatures::Impl {
     }
 
     // Paints them (the render thread)
-    void draw(void* commandBuffer, void* texture, u32 width, u32 height) {
+    void draw(Render::CommandBufferHandle commandBuffer, Render::TextureHandle texture, u32 width, u32 height) {
         const DebugTextLineReport* lines = lines_;
         const i32 lineCount = lineCount_;
         if (lineCount <= 0) return;
@@ -134,8 +134,8 @@ void DebugFeatures::attach(Host::Render::Renderer* renderer, std::function<Host:
 
     if (!on() || !renderer) return;
     Impl* impl = impl_.get();
-    renderer->setDebugOverlay([impl](void* commandBuffer, void* texture, u32 width,
-                                     u32 height) { impl->draw(commandBuffer, texture, width, height); },
+    renderer->setDebugOverlay([impl](Render::CommandBufferHandle commandBuffer, Render::TextureHandle texture,
+                                     u32 width, u32 height) { impl->draw(commandBuffer, texture, width, height); },
                               [impl] { impl->prepare(); });
 }
 

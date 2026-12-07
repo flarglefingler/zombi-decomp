@@ -310,7 +310,7 @@ id<MTLRenderPipelineState> FirePass::pipeline(LyN::FIRe::VertexFormat format, co
     pipelineDescriptor.vertexFunction = vertexFunction;
     pipelineDescriptor.fragmentFunction = fragmentFunction;
     pipelineDescriptor.vertexDescriptor = vertexDescriptor;
-    pipelineDescriptor.colorAttachments[0].pixelFormat = MTLPixelFormat(Renderer::kColorFormat);
+    pipelineDescriptor.colorAttachments[0].pixelFormat = metalPixelFormat(Renderer::kColorFormat);
     pipelineDescriptor.stencilAttachmentPixelFormat = MTLPixelFormatStencil8;
     auto* colorAttachment = pipelineDescriptor.colorAttachments[0];
     auto setBlend = [&](MTLBlendOperation operation, MTLBlendFactor source, MTLBlendFactor destination) {
@@ -697,7 +697,7 @@ void Renderer::Impl::encodeStr(id<MTLCommandBuffer> commandBuffer, MTLRenderPass
                      [](const auto* first, const auto* second) { return first->order < second->order; });
     if (!strPipeline)
         strPipeline = makePipeline(fn("material/str_text", "VS_STR"), fn("material/str_text", "PS_STR"),
-                                   {MTLPixelFormat(kColorFormat)}, MTLPixelFormatInvalid, nil, true);
+                                   {metalPixelFormat(kColorFormat)}, MTLPixelFormatInvalid, nil, true);
 
     // 0x4AA9A0(view,1,0) marks 2D descriptors with flag 1; 0x48E0D0
     // retains it on their batch. 0x48DF00 skips them until the final

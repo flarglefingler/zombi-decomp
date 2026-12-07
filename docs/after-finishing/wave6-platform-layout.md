@@ -42,13 +42,13 @@ The survey ran over every file under `Host/` (the tools too: `Host/Tools` has no
 | `DebugFeatures/debug_features` (the `.mm`), its cmake file | no Objective-C at all; `-framework AppKit`, `-framework Metal` | portable | `DebugFeatures.cpp`; no framework |
 | `Overlay/status_overlay_draw` (the `.mm`) | AppKit: `NSApp.windows.firstObject.backingScaleFactor` (one call) | OS glue (one call) | the call is `Platform::windowBackingScale` (`Platform/MacOS/WindowScale.mm`); the overlay is one `StatusOverlay.cpp` |
 | `Overlay/text_renderer` (the `.mm` and the header) | AppKit, CoreText, Metal; the header names `id<MTL...>` in comments only | OS and GPU glue | `Overlay/MacOS/TextRenderer.mm`; the header is portable |
-| `Platform/app` (the header) | GPU objects as `void*` (comments name `id<MTL...>`) | portable interface | `Platform/Platform.h` |
+| `Platform/app` (the header) | GPU objects as `Render::GpuHandle`s and a `FrameTarget` (V1, 2026-12-07; `void*` before, comments naming `id<MTL...>`) | portable interface | `Platform/Platform.h` |
 | `Platform/Sdl/app` (the `.mm`) | SDL3, Metal, QuartzCore (`CAMetalLayer`), `@autoreleasepool` | OS and GPU glue | `Platform/MacOS/App.mm` |
 | `Platform/Sdl/folder_dialog` (the `.mm`) | AppKit (`NSOpenPanel`) | OS glue | `Platform/MacOS/FolderDialog.mm` |
 | `Platform/Sdl/keyboard`, `gamepad`, `mouse_diag` | SDL3 only | portable | `Platform/Sdl/SdlInput` |
 | `Platform/macos/audio` | AudioToolbox, CoreAudio | OS glue | `Platform/MacOS/Audio.cpp` |
 | `Render/frame_pool` (the header), `Render/Metal/frame_pool` (the `.mm`) | Foundation (`@autoreleasepool`) | OS glue | `Platform::inFramePool` (`Platform.h`), `Platform/MacOS/FramePool.mm` |
-| `Render/Renderer.h` | GPU objects as `void*`; `kColorFormat`, `kDepthFormat` are `MTLPixelFormat` numbers | portable interface with Metal's shape (see the README of `Platform`) | unchanged |
+| `Render/Renderer.h` | GPU objects as handles; `kColorFormat`, `kDepthFormat` are `PixelFormat` words each backend maps (V1; `void*` and `MTLPixelFormat` numbers before) | portable interface with Metal's shape (see the README of `Platform`) | unchanged |
 | `Render/Metal/*.mm` (31) and `*.h` (5) | Metal (`<Metal/Metal.h>`, `id<MTL...>`); `Renderer.mm` also CoreGraphics and ImageIO (the PNG writer); `Resources.mm` CoreFoundation (the clock); `BenchSupport.mm` swizzles Metal's encoder classes and uses an autorelease pool | GPU backend | stays in `Render/Metal/`; listed in `Platform/MacOS.cmake` |
 | `Render/DebugCollision.*` | none | portable | unchanged |
 | `engine/CMakeLists.txt`, `Overlay/Overlay.cmake`, `DebugFeatures/DebugFeatures.cmake` | `-framework Metal`, `CoreGraphics`, `ImageIO`, `Foundation`, `QuartzCore`, `AudioToolbox`, `CoreAudio`, `AppKit`, `CoreText` | OS build | every `-framework` is in `Platform/MacOS.cmake` |

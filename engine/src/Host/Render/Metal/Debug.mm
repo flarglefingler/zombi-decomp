@@ -404,7 +404,7 @@ bool Renderer::Impl::makeCollisionPipeline() {
     MTLRenderPipelineDescriptor* pipelineDescriptor = [MTLRenderPipelineDescriptor new];
     pipelineDescriptor.vertexFunction = fn("zd/debug/collision", "vs_Collision");
     pipelineDescriptor.fragmentFunction = fn("zd/debug/collision", "ps_Collision");
-    pipelineDescriptor.colorAttachments[0].pixelFormat = MTLPixelFormat(kColorFormat);
+    pipelineDescriptor.colorAttachments[0].pixelFormat = metalPixelFormat(kColorFormat);
     pipelineDescriptor.colorAttachments[0].blendingEnabled = YES;
     pipelineDescriptor.colorAttachments[0].sourceRGBBlendFactor = MTLBlendFactorSourceAlpha;
     pipelineDescriptor.colorAttachments[0].destinationRGBBlendFactor = MTLBlendFactorOneMinusSourceAlpha;

@@ -1,6 +1,7 @@
 // SPIR-V words read and made ready (SpirvModule.h).
-#include "Render/Vulkan/SpirvModule.h"
+#include "Render/Vulkan/Shader/SpirvModule.h"
 
+#include <algorithm>
 #include <cstdio>
 
 namespace Host::Render::Vulkan {
@@ -18,6 +19,24 @@ constexpr u32 kBuiltInPosition = 0;
 constexpr u32 kModelVertex = 0;
 
 }  // namespace
+
+bool instructionAt(const std::vector<u32>& words, size_t offset, SpirvInstruction& instruction) {
+    if (offset >= words.size()) return false;
+    const u32 count = words[offset] >> 16;
+    if (count == 0 || offset + count > words.size()) return false;
+    instruction.opcode = words[offset] & 0xFFFFu;
+    instruction.wordCount = count;
+    instruction.offset = offset;
+    instruction.words = &words[offset];
+    return true;
+}
+
+bool writeSpirv(const std::filesystem::path& file, const std::vector<u32>& words) {
+    FILE* out = std::fopen(file.string().c_str(), "wb");
+    if (!out) return false;
+    const bool written = std::fwrite(words.data(), 4, words.size(), out) == words.size();
+    return std::fclose(out) == 0 && written;
+}
 
 std::vector<u32> readSpirv(const std::filesystem::path& file) {
     std::vector<u32> words;
@@ -45,8 +64,36 @@ i32 executionModel(const std::vector<u32>& words) {
     return -1;
 }
 
-bool markPositionInvariant(std::vector<u32>& words) {
+bool positionIsInvariant(const std::vector<u32>& words) {
     if (executionModel(words) != i32(kModelVertex)) return false;
+    // The position output is a variable (OpDecorate %position BuiltIn Position) or a member of the output block
+    std::vector<u32> positions;
+    std::vector<std::pair<u32, u32>> memberPositions;
+    SpirvInstruction instruction;
+    for (size_t at = kHeaderWords; instructionAt(words, at, instruction); at += instruction.wordCount) {
+        const u32* w = instruction.words;
+        if (instruction.opcode == kOpDecorate && instruction.wordCount >= 4 && w[2] == kDecorationBuiltIn &&
+            w[3] == kBuiltInPosition)
+            positions.push_back(w[1]);
+        if (instruction.opcode == kOpMemberDecorate && instruction.wordCount >= 5 && w[3] == kDecorationBuiltIn &&
+            w[4] == kBuiltInPosition)
+            memberPositions.push_back({w[1], w[2]});
+    }
+    for (size_t at = kHeaderWords; instructionAt(words, at, instruction); at += instruction.wordCount) {
+        const u32* w = instruction.words;
+        if (instruction.opcode == kOpDecorate && instruction.wordCount >= 3 && w[2] == kDecorationInvariant &&
+            std::find(positions.begin(), positions.end(), w[1]) != positions.end())
+            return true;
+        if (instruction.opcode == kOpMemberDecorate && instruction.wordCount >= 4 && w[3] == kDecorationInvariant &&
+            std::find(memberPositions.begin(), memberPositions.end(), std::make_pair(w[1], w[2])) !=
+                memberPositions.end())
+            return true;
+    }
+    return false;
+}
+
+bool markPositionInvariant(std::vector<u32>& words) {
+    if (executionModel(words) != i32(kModelVertex) || positionIsInvariant(words)) return false;
     // The decoration of the position output: a variable (glslang's HLSL: OpDecorate %position BuiltIn Position) or a
     // member of the output block (OpMemberDecorate %block 0 BuiltIn Position)
     for (size_t at = kHeaderWords; at < words.size();) {
