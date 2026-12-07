@@ -28,6 +28,7 @@ class Projectile_Base;
 class ScannerPickable;
 class Weapon_Entity;
 class BunnyActor;
+class AI_Spawner_Template;
 class Door;
 struct WeaponPafRecord;
 class PlayableActor;
@@ -151,6 +152,14 @@ public:
     // The scanner's scan done here (APPAim's, 0x101DFB80 after the state): one the save keeps (a CCTV camera or hub, a door, a door's
     // hack) is every player's, done on the other machines' copies as it is here (coop.md 12.65)
     static void scanned(const ScannerPickable& pickable);
+    // A horde's zombie made (EnemyInWave::spawn, 0x10171C00: one spawner makes many, so the spawner's key names none of them): on the
+    // host it gets a key of its own (`key` 0), which its states, look and events carry; a guest's copy is made by the host's key
+    // (AI_Spawner_Template::coopSpawnAsk) and listed under it (coop.md 12.66)
+    static void hordeSpawned(AI_Spawner_Template& spawner, OBJ* made, u32 key);
+    // A player of this machine tried a door (Door::beginCheck, 0x101567B0, and DoorBlocker::beginCheck, 0x1016D660: the mark
+    // Test_PlayerTryToOpen reads): every machine's copy is tried too, so the scripts, hordes and music players that wait on it start
+    // everywhere (coop.md 12.66)
+    static void doorTried(const OBJ* doorObject);
     // A guest's copy of a zombie that is dead on the host (its health is the guest's own, untouched: the host's states say it): what the
     // finishing blow's offer reads, as the host's dead zombie offers none (BunnyActor::finishHimRefresh)
     static bool replicaDead(const Entity& zombie);

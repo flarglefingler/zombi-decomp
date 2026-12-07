@@ -330,6 +330,7 @@ void DoorBlocker::coopSet(bool on, i32 enable, bool usedOnce) {
 bool DoorBlocker::beginCheck(Player* player) {
     // 0x1016D660: the tool check selects the entry action and whether to walk into third person.
     tries_ = 2;
+    CoopLink::doorTried(door_);  // ours: every machine's copy of the door is tried (coop.md 12.66)
     if (m_LockType == kLockTypeBarricade) return barricadeBegin(player);
 
     if (m_LockType == kLockTypePadlock || m_LockType == kLockTypeDigicode) {

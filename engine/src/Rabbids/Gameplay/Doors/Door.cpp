@@ -785,6 +785,7 @@ bool Door::beginCheck(Player* player) {
     // 0x101567B0: a lock on the other side refuses, with m_Text_LockedOtherSide for 1.5 s to the
     // player (the callback's user set for it, then cleared) and the handle's rattle (item 10)
     triedToOpen_ = 2;
+    CoopLink::doorTried(object);  // ours: every machine's copy is tried (coop.md 12.66)
     if (lockedOtherSide()) {
         m_OpenCloseCallback->userSet(player);
         m_OpenCloseCallback->timedTextShow(textLockedOtherSide_, kLockedOtherSideTextTime);

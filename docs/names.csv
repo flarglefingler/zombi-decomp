@@ -19471,3 +19471,13 @@ constant,Rabbids,,kZombieEventSound,engine/src/Rabbids/Coop/CoopLink.cpp,,,inven
 method,Rabbids,,scanned,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op, a scan the save keeps is every player's (docs/after-finishing/coop.md 12.65, 2026-12-07)",applied
 function,Rabbids,,scannedReceive,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op, a scan the save keeps is every player's (docs/after-finishing/coop.md 12.65, 2026-12-07)",applied
 constant,Rabbids,,kPacketScanned,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op, a scan the save keeps is every player's (docs/after-finishing/coop.md 12.65, 2026-12-07)",applied
+method,Rabbids,,hordeSpawned,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op, the supermarket horde and its music on every machine (docs/after-finishing/coop.md 12.66, 2026-12-07)",applied
+method,Rabbids,,doorTried,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op, the supermarket horde and its music on every machine (docs/after-finishing/coop.md 12.66, 2026-12-07)",applied
+function,Rabbids,,doorTriedReceive,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op, the supermarket horde and its music on every machine (docs/after-finishing/coop.md 12.66, 2026-12-07)",applied
+function,Rabbids,,zombieCopyRemove,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op, the supermarket horde and its music on every machine (docs/after-finishing/coop.md 12.66, 2026-12-07)",applied
+constant,Rabbids,,kPacketDoorTried,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op, the supermarket horde and its music on every machine (docs/after-finishing/coop.md 12.66, 2026-12-07)",applied
+constant,Rabbids,,kHordeKeyMix,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op, the supermarket horde and its music on every machine (docs/after-finishing/coop.md 12.66, 2026-12-07)",applied
+type,Rabbids,,HordeZombie,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op, the supermarket horde and its music on every machine (docs/after-finishing/coop.md 12.66, 2026-12-07)",applied
+method,Rabbids,,coopTriedSet,engine/src/Rabbids/Gameplay/Doors/Door.h,,,invented,,"added: co-op, the supermarket horde and its music on every machine (docs/after-finishing/coop.md 12.66, 2026-12-07)",applied
+method,Rabbids,,coopHordeSpawn,engine/src/Rabbids/Bunnies/Spawning/AI_Spawner_Template.h,,,invented,,"added: co-op, the supermarket horde and its music on every machine (docs/after-finishing/coop.md 12.66, 2026-12-07)",applied
+method,Rabbids,,horde,engine/src/Rabbids/Bunnies/Spawning/AI_Spawner_Template.h,,,invented,,"added: co-op, the supermarket horde and its music on every machine (docs/after-finishing/coop.md 12.66, 2026-12-07)",applied

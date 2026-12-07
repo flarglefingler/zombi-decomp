@@ -164,6 +164,8 @@ public:
     // Test_PlayerTryToOpen's body (0x10155EF0): the player tried it lately (D+0x6A8) or one of its
     // locks (their +0x444)
     bool triedToOpen() const;
+    // Ours (co-op, coop.md 12.66): another machine's player tried it (CoopLink::doorTried): as beginCheck's mark
+    void coopTriedSet() { triedToOpen_ = 2; }
 
     // Exec_Break's body (0x101537C0, m_TimeToBreak; none: the time the damage takes): a zombie's hit
     // standing a metre in front of it (+0x64C), the shake and the damage of a frame scaled so it

@@ -142,6 +142,17 @@ public:
         coopForced_ = look;
     }
 
+    // ... and a horde's zombie (one spawner makes many: coop.md 12.66) made at once in the host's look, as the horde makes it
+    // (EnemyInWave::spawn, 0x10171F8A: spawn, then hordeSpawnSet): a horde's spawner is a template the level does not apply, so its
+    // update never runs. Its object, null when none
+    OBJ* coopHordeSpawn(const ZombieLook& look) {
+        coopForced_ = look;
+        OBJ* made = spawn();
+        hordeSpawnSet();
+        coopForced_ = ZombieLook{};
+        return made;
+    }
+
     // ... and the look its last zombie was made with (the host names it to the guests)
     const ZombieLook& zombieLook() const { return look_; }
 
@@ -165,6 +176,7 @@ public:
         horde_ = true;
         m_Save = false;
     }
+    bool horde() const { return horde_; }  // (+0x154)
 
     f32 timer() const { return timer_; }           // +0x15C
     f32 delay() const { return m_DelaiBeforeActivation; }           // +0x30 m_DelaiBeforeActivation

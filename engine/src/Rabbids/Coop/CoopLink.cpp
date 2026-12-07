@@ -119,6 +119,9 @@ constexpr u8 kPacketDoorPull = 46;  // a shelf pull began or ended, its door hel
 constexpr u8 kPacketImpacts = 47;  // a shot's impacts or a blow's miss, ahead of its event (coop.md 12.58)
 constexpr u8 kPacketScanned =
     48;  // a scan the save keeps, done by a player: both ways, the host relays (coop.md 12.65)
+constexpr u8 kPacketDoorTried =
+    49;  // a player tried a door (the mark Test_PlayerTryToOpen reads): both ways, the host relays (coop.md 12.66)
+constexpr u32 kHordeKeyMix = 0x9E3779B1u;  // [I] ours: mixes a horde's zombie's count into its spawner's key (T597)
 constexpr u8 kPacketSignalSound =
     44;  // a sound signal a player's first person crossed, to be heard at its body (coop.md 12.56)
 constexpr u8 kPacketDamage = 9;  // a paf for a guest's player (a zombie's hit), from the host: on the events channel
@@ -298,6 +301,8 @@ struct ZombieRef {
     BunnyActor* actor = nullptr;
     u32 key = 0;
     u16 ordinal = 0;
+    ZombieLook look;  // the look it was made with (its spawner's last, or a horde's zombie's own)
+    bool horde = false;  // a horde's zombie (coop.md 12.66): named by its own key, not its spawner's
 };
 
 void lootBusyPlayerGone(u8 player);  // (below: what a player gone was looting, freed)
@@ -417,6 +422,18 @@ std::unordered_map<u32, ZombieLook>
     g_zombieLooks;  // a guest: the look of the host's zombie of the spawner with this key
 std::unordered_map<u32, const BunnyActor*>
     g_zombieLookSent;  // the host: the zombie whose look each spawner's was last sent for
+// The hordes' zombies (coop.md 12.66): a horde's spawner makes many (EnemyInWave::spawn), so each has a key of its own, the host's,
+// kept here with its spawner's key, its object and its look; a guest lists its copies under the host's key
+struct HordeZombie {
+    u32 key = 0;
+    u32 spawnerKey = 0;
+    OBJRef* ref = nullptr;
+    ZombieLook look;
+};
+std::vector<HordeZombie> g_hordeZombies;
+u32 g_hordeKeyNext = 0;  // the host: the next key tried for a horde's zombie
+std::unordered_map<u32, u32>
+    g_zombieSpawnerOf;  // a guest: the key of the spawner that makes the host's zombie of this key (a horde's is another)
 struct DoorSent {
     i32 state = -1;
     f32 direction = 0;
@@ -585,8 +602,15 @@ Pose poseBlend(const Pose& from, const Pose& to, f32 t) {
 // level, so the key is the same on every machine). A spawner has one zombie at a time (the hordes' are not counted);
 // the entity manager's request queue is the id's source for the rest in C5 (docs/after-finishing/coop.md 12).
 void zombiesCollect(std::vector<ZombieRef>& out) {
+    std::unordered_map<u32, AI_Spawner_Template*> hordeSpawners;
     for (const AI_Spawner_Template* spawner : AI_Spawner_Template::allInstances()) {
-        if (!spawner || !spawner->object || !spawner->zombieObject()) continue;
+        if (!spawner || !spawner->object) continue;
+        // (a horde's spawner names none: its zombies are listed below, each by its own key)
+        if (spawner->horde()) {
+            hordeSpawners[spawner->object->saveKeyGet()] = const_cast<AI_Spawner_Template*>(spawner);
+            continue;
+        }
+        if (!spawner->zombieObject()) continue;
 
         // its live zombie, or its corpse (a death clears the spawner's actor, AI_Spawner_Template::spawnedGone, not its object's reference:
         // the corpse stays named until it decays, so the guests' copy falls, ragdolls and lies as the host's, coop.md 12.23)
@@ -594,7 +618,22 @@ void zombiesCollect(std::vector<ZombieRef>& out) {
         if (!bunny) bunny = instanceOf<BunnyActor>(spawner->zombieObject());
         if (!bunny || !bunny->object) continue;
 
-        out.push_back({const_cast<AI_Spawner_Template*>(spawner), bunny, spawner->object->saveKeyGet(), 0});
+        out.push_back({const_cast<AI_Spawner_Template*>(spawner), bunny, spawner->object->saveKeyGet(), 0,
+                       spawner->zombieLook()});
+    }
+
+    // ... the hordes' zombies, alive or lying (coop.md 12.66); one whose object went, or whose spawner did, is forgotten
+    for (auto it = g_hordeZombies.begin(); it != g_hordeZombies.end();) {
+        OBJ* made = it->ref ? g_AIFunctionTable->SCR_ObjRefResolve(it->ref) : nullptr;
+        BunnyActor* bunny = made ? instanceOf<BunnyActor>(made) : nullptr;
+        const auto spawner = hordeSpawners.find(it->spawnerKey);
+        if (!bunny || !bunny->object || spawner == hordeSpawners.end()) {
+            it = g_hordeZombies.erase(it);
+            continue;
+        }
+
+        out.push_back({spawner->second, bunny, it->key, 0, it->look, true});
+        ++it;
     }
 
     // ... and the previous survivor's zombie (no spawner of the level: coop.md 12.39)
@@ -609,6 +648,18 @@ void zombiesCollect(std::vector<ZombieRef>& out) {
 void playerZombieRemove() {
     for (PlayerZombieSpawner* spawner : PlayerZombieSpawner::allInstances())
         if (spawner) spawner->reset();
+}
+
+// A guest's copy removed: a spawner's through it (0x1023CCF0), a horde's zombie's object as that does (OBJ_DestroyRequest)
+void zombieCopyRemove(const ZombieRef& zombie) {
+    if (zombie.horde) {
+        if (zombie.actor && zombie.actor->object) g_AIFunctionTable->OBJ_DestroyRequest(zombie.actor->object);
+        std::erase_if(g_hordeZombies, [&](const HordeZombie& made) { return made.key == zombie.key; });
+    } else if (zombie.spawner) {
+        zombie.spawner->zombieRemove();
+    } else {
+        playerZombieRemove();
+    }
 }
 
 void extraWrite(Writer& packet, const BodyExtra& extra) {
@@ -2125,10 +2176,7 @@ void zombieShownApply() {
 
                 g_replicas.erase(zombie.actor);
                 g_corpses.erase(zombie.actor);
-                if (zombie.spawner)
-                    zombie.spawner->zombieRemove();
-                else
-                    playerZombieRemove();
+                zombieCopyRemove(zombie);
                 Gear::trace(Gear::Channel::Coop, "coop guest zombie gone key=%08X\n", heard.key);
             }
             continue;
@@ -2497,7 +2545,7 @@ void zombieLooksSend(const std::vector<ZombieRef>& zombies) {
     const bool all = period++ % 100 == 0;
     for (const ZombieRef& zombie : zombies) {
         if (!zombie.spawner) continue;  // (the previous survivor's is made from its record: kPacketLastZombie)
-        const ZombieLook& look = zombie.spawner->zombieLook();
+        const ZombieLook& look = zombie.look;
         const auto sent = g_zombieLookSent.find(zombie.key);
         if (!look.known || (!all && sent != g_zombieLookSent.end() && sent->second == zombie.actor)) continue;
 
@@ -2505,6 +2553,7 @@ void zombieLooksSend(const std::vector<ZombieRef>& zombies) {
         Writer packet;
         packet.u8v(kPacketZombieLook);
         packet.u32v(zombie.key);
+        packet.u32v(zombie.spawner->object->saveKeyGet());  // its spawner's (a horde's zombie's own key is another)
         lookWrite(packet, look.family, look.manager, look.data);
         packet.i32v(look.outfit);
         g_session->sendToAll(coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
@@ -2513,6 +2562,7 @@ void zombieLooksSend(const std::vector<ZombieRef>& zombies) {
 
 void zombieLookReceive(Reader& reader) {
     const u32 key = reader.u32v();
+    const u32 spawnerKey = reader.u32v();
     RemoteLook parsed;
     if (!lookRead(reader, parsed)) return;
 
@@ -2525,6 +2575,7 @@ void zombieLookReceive(Reader& reader) {
     if (reader.bad) return;
 
     g_zombieLooks[key] = look;
+    g_zombieSpawnerOf[key] = spawnerKey;
 }
 
 // ---- the doors: the host's states, followed by the guests ----
@@ -2678,7 +2729,7 @@ void zombieCensusTrace() {
     // The look of each zombie as this machine made it, for the checks (the guests' are the host's)
     for (const ZombieRef& zombie : zombies) {
         if (!zombie.spawner) continue;
-        const ZombieLook& look = zombie.spawner->zombieLook();
+        const ZombieLook& look = zombie.look;
         Gear::trace(
             Gear::Channel::Coop,
             "coop %s zombie look key=%08X known=%d family=%d manager=%d outfit=%d shape=%d head=%d skin=%d,%d body=%d,%d,%d,%d acc=%d hat=%d\n",
@@ -2792,13 +2843,12 @@ void zombiesReconcile() {
             continue;  // (the previous survivor's goes with the host's word: its record, its gone event)
         const auto heard = g_zombieHeard.find(zombie.key);
         const auto host = g_zombieLooks.find(zombie.key);
-        const bool differs = host != g_zombieLooks.end() && zombie.spawner->zombieLook().known &&
-                             !(zombie.spawner->zombieLook() == host->second);
+        const bool differs = host != g_zombieLooks.end() && zombie.look.known && !(zombie.look == host->second);
         if (!differs && heard != g_zombieHeard.end() && now < heard->second + kZombieGoneMilliseconds) continue;
 
         g_replicas.erase(zombie.actor);
         g_corpses.erase(zombie.actor);
-        zombie.spawner->zombieRemove();
+        zombieCopyRemove(zombie);
         Gear::trace(Gear::Channel::Coop, "coop guest zombie removed key=%08X\n", zombie.key);
     }
 }
@@ -2859,11 +2909,20 @@ void zombieStatesReceive(Reader& reader) {
             madeBefore != g_zombieMadeAt.end() && nowMs < madeBefore->second + kZombieMakeRetryMilliseconds;
         const auto look = g_zombieLooks.find(key);
         if (!present && !asked && look != g_zombieLooks.end() && made < kZombiesMadePerBatch && flowPlaying()) {
+            // (its spawner's key: a horde's zombie has its own, coop.md 12.66)
+            const auto of = g_zombieSpawnerOf.find(key);
+            const u32 spawnerKey = of != g_zombieSpawnerOf.end() ? of->second : key;
             for (AI_Spawner_Template* spawner : AI_Spawner_Template::allInstances()) {
-                if (!spawner || !spawner->object || spawner->object->saveKeyGet() != key) continue;
+                if (!spawner || !spawner->object || spawner->object->saveKeyGet() != spawnerKey) continue;
 
                 g_zombieMadeAt[key] = nowMs;
-                spawner->coopSpawnAsk(look->second);
+                if (spawnerKey == key) {
+                    spawner->coopSpawnAsk(look->second);
+                } else if (OBJ* copy = spawner->coopHordeSpawn(look->second)) {
+                    CoopLink::hordeSpawned(*spawner, copy, key);
+                    zombies.clear();
+                    zombiesCollect(zombies);  // (listed now: the states below follow it)
+                }
                 made++;
                 break;
             }
@@ -3923,6 +3982,28 @@ namespace {
 // A scan another player did (12.65): this machine's copy takes its state, its record and its result as the scanner gives them
 // (AppAimScan's end: stateSet, 0x101E0800; result, 0x101DFB80; a persistent one's mark, 0x101DF190), the Prepper's hack armed
 // with it. The host passes a guest's on
+// Another machine's player tried a door: this copy is tried too (Door::coopTriedSet), the host's told on to the others
+void doorTriedReceive(u8 from, Reader& reader) {
+    const u32 key = reader.u32v();
+    if (reader.bad) return;
+    if (g_session->isHost()) {
+        if (from == coop::kHostPlayerId || from >= coop::kMaxPlayers) return;
+        Writer relay;
+        relay.u8v(kPacketDoorTried);
+        relay.u32v(key);
+        for (int i = 0; i < g_session->peerCount(); i++) {
+            coop::Peer peer;
+            if (g_session->peer(i, peer) && peer.playerId != from && peer.playerId != coop::kHostPlayerId)
+                g_session->send(peer.playerId, coop::Channel::Events, relay.bytes.data(), relay.bytes.size(), true);
+        }
+    }
+
+    Door* door = modelOfKey<Door>(key);
+    if (door) door->coopTriedSet();
+    Gear::trace(Gear::Channel::Coop, "coop door tried from=%u key=%08X %s\n", unsigned(from), key,
+                door ? "marked here" : "no door here");
+}
+
 void scannedReceive(u8 from, Reader& reader) {
     const u32 key = reader.u32v();
     const i32 state = reader.i32v();
@@ -3972,6 +4053,41 @@ void CoopLink::scanned(const ScannerPickable& pickable) {
         g_session->send(coop::kHostPlayerId, coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
     Gear::trace(Gear::Channel::Coop, "coop scanned here key=%08X type=%d state=%d\n", pickable.object->saveKeyGet(),
                 type, pickable.state());
+}
+
+void CoopLink::hordeSpawned(AI_Spawner_Template& spawner, OBJ* made, u32 key) {
+    if (!active() || !made || !spawner.object) return;
+
+    const u32 spawnerKey = spawner.object->saveKeyGet();
+    if (key == 0) {
+        if (!host()) return;
+        // [I] ours (T597): a key of its own, which no placed object of the level has, nor another zombie named here
+        auto taken = [](u32 candidate) {
+            return candidate == 0 || candidate == kPlayerZombieKey || g_ai_EngineInterface->levelObjectGet(candidate) ||
+                   std::any_of(g_hordeZombies.begin(), g_hordeZombies.end(),
+                               [&](const HordeZombie& other) { return other.key == candidate; });
+        };
+        do {
+            key = spawnerKey ^ (kHordeKeyMix * ++g_hordeKeyNext);
+        } while (taken(key));
+    }
+
+    g_hordeZombies.push_back({key, spawnerKey, g_AIFunctionTable->OBJ_ObjRefGet(made), spawner.zombieLook()});
+    Gear::trace(Gear::Channel::Coop, "coop %s horde zombie key=%08X spawner=%08X\n", host() ? "host" : "guest", key,
+                spawnerKey);
+}
+
+void CoopLink::doorTried(const OBJ* doorObject) {
+    if (!active() || !doorObject || applying()) return;
+
+    Writer packet;
+    packet.u8v(kPacketDoorTried);
+    packet.u32v(doorObject->saveKeyGet());
+    if (g_session->isHost())
+        g_session->sendToAll(coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+    else
+        g_session->send(coop::kHostPlayerId, coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+    Gear::trace(Gear::Channel::Coop, "coop door tried here key=%08X\n", doorObject->saveKeyGet());
 }
 
 void CoopLink::pausedSet(bool paused) {
@@ -4080,6 +4196,8 @@ void CoopLink::playersReset() {
     g_corpses.clear();
     g_zombieLooks.clear();
     g_zombieLookSent.clear();
+    g_hordeZombies.clear();
+    g_zombieSpawnerOf.clear();
     g_batchSeen = false;
     g_pickups.clear();
     g_pickupsGone.clear();
@@ -4161,6 +4279,7 @@ void CoopLink::update(f32 dt) {
         if (kind == kPacketSignalSound) signalSoundReceive(message.from, reader);
         if (kind == kPacketImpacts) impactsReceive(message.from, reader);
         if (kind == kPacketScanned) scannedReceive(message.from, reader);
+        if (kind == kPacketDoorTried) doorTriedReceive(message.from, reader);
         if (kind == kPacketSurvivor) survivorReceive(reader);
         if (kind == kPacketLadder && !g_session->isHost()) ladderReceive(reader);
         if (kind == kPacketEventStart && !g_session->isHost()) eventStartReceive(reader);

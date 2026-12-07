@@ -5,6 +5,7 @@
 #include <bit>
 
 #include "Rabbids/Library/Library.h"
+#include "Rabbids/Coop/CoopLink.h"
 #include "Rabbids/Entity/Actor.h"
 #include "Rabbids/Entity/EntityManager.h"
 #include "Abi/Physics.h"
@@ -474,6 +475,9 @@ OBJ* EnemyInWave::pick() {
 bool EnemyInWave::spawn(OBJ* model, OBJ* spawnPoint, f32 radius, i32 count) {
     // 0x10171C00
     if (!spawnPoint || !model) return false;
+    // Ours (co-op, coop.md 12.66): a guest's horde makes none of its own; the host's horde's zombies are copied there (CoopLink), so
+    // its wave asks as the host's does and stays waiting
+    if (CoopLink::guest()) return true;
     const ai::AIFunctionTable& aiTable = *g_AIFunctionTable;
     physics::Interface& physicsInterface = *g_physics_Interface;
     const Gear::Vec3 up{0.0f, 0.0f, 1.0f};  // DAT_1035C0E8
@@ -522,6 +526,7 @@ bool EnemyInWave::spawn(OBJ* model, OBJ* spawnPoint, f32 radius, i32 count) {
         } else if (AI_Spawner_Template* spawner = instanceOf<AI_Spawner_Template>(model)) {  // 0x100931F0
             OBJ* made = spawner->spawn();  // 0x1023CF20
             spawner->hordeSpawnSet();  // +0x154 1, +0x140 0
+            if (made) CoopLink::hordeSpawned(*spawner, made, 0);  // ours: the host names each of its horde's zombies
             Entity* entity = made ? instanceOf<Entity>(made) : nullptr;  // 0x1001AF10
 
             if (entity) {
