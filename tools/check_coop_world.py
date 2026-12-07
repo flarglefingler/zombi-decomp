@@ -67,11 +67,12 @@ def crouch_shown(temp):
     owner's 0.80 m eye), walks crouched, and stands up again."""
     wog = ["--wog", "M01M02_SafeHouseRoomToSUB"]
     host_text, guest_text = session(temp, "host", "guest", [*wog, "--start", "-6.6,18.268,55.6,0", "--input", "650 ."],
-                                    [*wog, "--start", "-5.2,18.268,55.6,0", "--every", "10", "--input",
-                                     "30 .;2 E;120 .;60 W;120 .;100 W;218 ."], 650)
+                                    [*wog, "--start", "-5.2,18.268,55.6,0", "--every", "10", "--give", "WPN_HandGunBrowningMP_Entity",
+                                     "--input", "30 .;2 E;120 .;60 W;120 .;100 W;218 ."], 650)
     eyes = [float(m[1]) for m in re.finditer(r"^\s*\d+\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+(\S+)", guest_text, re.M)]
     assert eyes and min(eyes) < 0.85, f"the guest did not crouch (its eye at least {min(eyes, default=0):.2f} m over its feet)"
-    body = [(float(m[1]), float(m[2])) for m in re.finditer(r"coop body idle action=\S+ weapon=\S+ chest=\S+ head=[^,]+,[^,]+,(\S+) clock=\S+ span=\S+ crouch=(\S+)", host_text)]
+    rows = [(float(m[2]), float(m[3]), m[1]) for m in re.finditer(r"coop body idle action=\S+ weapon=(\S+) chest=\S+ head=[^,]+,[^,]+,(\S+) clock=\S+ span=\S+ crouch=(\S+)", host_text)]
+    body = [(head, crouch) for head, crouch, _ in rows]
     assert body, "the host traced no body of the guest"
     down = [head for head, crouch in body if crouch >= 0.99]
     assert down, f"the guest's body never crouched fully: {[c for _, c in body][:40]}"
@@ -80,6 +81,14 @@ def crouch_shown(temp):
     assert standing and min(standing[:3]) > 1.45 and body[-1][1] == 0.0 and body[-1][0] > 1.45, \
         f"the body did not stand before and after: first {body[:3]}, last {body[-1]}"
     print(f"ok    the guest's body crouches with its owner (its head {min(down):.2f} to {max(down):.2f} m up crouched, {body[-1][0]:.2f} standing again)")
+    # its pistol put away in the crouch area as its first person's is, and taken out again past it (coop.md 12.62)
+    # (the area's exit raises it as the body starts to stand: its last crouched samples may hold it again)
+    weapons = [weapon for _, crouch, weapon in rows if crouch >= 0.99][:-3]
+    assert weapons and all(w in ("0", "-1") for w in weapons), f"the crouched body still holds its weapon: {sorted(set(weapons))}"
+    before = [weapon for _, crouch, weapon in rows[:next(i for i, r in enumerate(rows) if r[1] > 0.0)]]
+    assert any(w not in ("0", "-1") for w in before) and rows[-1][2] not in ("0", "-1"), \
+        f"the body's weapon was not out before and after the crawl: {before}, {rows[-1][2]}"
+    print("ok    the guest's weapon is put away on its body in the crouch area and out again past it")
 
 
 def chute_all(temp):

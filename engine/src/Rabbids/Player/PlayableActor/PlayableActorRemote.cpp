@@ -420,6 +420,10 @@ i32 PlayableActor::weaponTypeShown() const {
         return 0;  // (the scanner puts it away)
     // ... nor in deep water: the bag is held over the head instead (BehaviourDeepWater lowers it, coop.md 12.23)
     if (deepWaterShown()) return 0;
+    // ... nor in a crouch area: its entry lowers it (BehaviourCrouchIn's 52 Weapon_StandToCrouch, 0x100F70D0) and its exit, past the
+    // area, raises it again (BehaviourCrouched::exit, 0x100F92D0: the area cleared, then 30 Weapon_TakeOut): the first person shows
+    // none in between (coop.md 12.62)
+    if (inCrouchArea()) return 0;
     // ... and so does an action of the third person (the first person's arms and weapon are not shown then: coop.md 12.23)
     if (const HumanPuppet* body = puppet(); body && body->kind() == kThirdPersonPuppetKind) return 0;
 

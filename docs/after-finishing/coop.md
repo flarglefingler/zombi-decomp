@@ -988,6 +988,10 @@ The user's ask: a weapon upgrade grabbed by one player should play its sound for
 
 **Not done.** Built, not run headless (no kit is reached in a check); the user tries it in two windows.
 
+### 12.62 The weapon put away in a crouch area (2026-12-07)
+
+The user's ask: crouching into something should put the weapon away on the other machine, and getting out take it out again, as the first person does. A crouch area's entry lowers the weapon (`BehaviourCrouchIn::enter`, `0x100F70D0`: 52 Weapon_StandToCrouch) and its exit, past the area, raises it (`BehaviourCrouched::exit`, `0x100F92D0`: the area cleared, then 30 Weapon_TakeOut). Now (ours, T593) the weapon a body is told to show (`PlayableActor::weaponTypeShown`) is none while its owner is in a crouch area, so the body puts it away as its owner enters and takes it out as the owner stands up past it. `coop_world` `crouch_shown`: the guest crawls the Safe House subway's tunnel with the pistol; the host's body of it holds none while crouched (but its last samples, where the raise begins as it stands) and holds it before and after.
+
 ## 13. The merge ledger
 
 The existing files each step has changed, kept current as steps land, for checking a `git merge enhancements`.
