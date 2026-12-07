@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
+#include "Gear/Logging/Trace.h"
 #include "Rabbids/Coop/CoopLink.h"
 #include "Rabbids/Bunnies/EnemyManager.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
@@ -934,6 +935,24 @@ i32 pivotInBV(ai::Model* instance, const reflx::MethodParams* params) {
                 }
             }
             if (noted) CoopLink::zoneEnteredAt(insideAt);
+
+            // Ours (co-op, coop.md 12.71, [I]): a sequencer that takes every player (CoopLink::everyPlayerSequencer) is in when
+            // every living player is
+            if (Sequencer_LD::everyPlayerTesting()) {
+                bool everyone = true;
+                if (PlayerManager* playerManager = PlayerManager::instance())
+                    for (u32 slot = 0; slot < PlayerManager::kSlotCount; slot++) {
+                        Player* player = playerManager->player(slot);
+                        if (present[slot] && player && player->actor && player->actor->health() > 0.0f)
+                            everyone = everyone && playerInside[slot];
+                    }
+                static bool held = false;
+                if (held != (inside && !everyone)) {
+                    held = inside && !everyone;
+                    Gear::trace(Gear::Channel::Coop, "coop every-player zone held=%d\n", held ? 1 : 0);
+                }
+                inside = everyone;
+            }
 
             // Ours (co-op, coop.md 12.50, [I]): in a mission step (a sequence that starts or completes a mission
             // objective, Sequencer_LD::missionStepTesting) each player is tested alone and the test passes for any

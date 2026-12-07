@@ -66,11 +66,15 @@ public:
     bool interaction35() const override { return noAction_; }
     bool isOn() const;        // Test_IsOn -> +0xF8 (0x1015FF60)
     void stopInteractions();  // Exec_StopInteractions -> 0x1015FD40
+    // Ours (co-op, coop.md 12.71): the use's mode step without its panel (the host's use, named to a guest, whose own copy runs
+    // the host's execs as replays), and whether the panel would be used now (a guest's forwarded use)
+    void coopUsedApply();
+    bool coopOffered() const { return active_ && available_ && active_->ready(); }
 
 private:
     // The action ids primaryAction() answers (the player's button actions)
     static constexpr i32 kInteractPrimaryAction = 10;  // INTERACTPRIMARY, the E key (docs/player.md)
-    static constexpr i32 kInteractAction8 = 8;         // m_Button 1's action (0x1015E080: "1 -> 8")
+    static constexpr i32 kInteractAction8 = 8;  // m_Button 1's action (0x1015E080: "1 -> 8")
 
     struct Panel {
         explicit Panel(const reflx::View& values);
@@ -83,9 +87,10 @@ private:
         void execute() const;
     };
 
-    void panelSelect();            // 0x10160160, 0x1015F8B0
-    void pointUpdate() const;      // 0x1015FDC0
+    void panelSelect();  // 0x10160160, 0x1015F8B0
+    void pointUpdate() const;  // 0x1015FDC0
     void directionUpdate() const;  // 0x1015FE80
+    void modeStep();  // 0x1015FF90's step after the panel: the one-shot retired, the toggle swapped
 
     f32 range_ = 0;
     f32 angle_ = 0;
@@ -155,11 +160,11 @@ public:
     // at one point, and the numbers they were scored with
     struct Candidate {
         std::vector<InteractiveTemplate*> templates;  // +0x04
-        f32 distance = 0;                             // +0x10: |T − P|
-        f32 angle = 0;                                // +0x14: the sight's angle to it (deg)
-        f32 range = 0;                                // +0x18
-        f32 allowed = 0;                              // +0x1C: the allowed angle (deg)
-        OBJ* object = nullptr;                     // +0x24: the templates' object (a handle)
+        f32 distance = 0;  // +0x10: |T − P|
+        f32 angle = 0;  // +0x14: the sight's angle to it (deg)
+        f32 range = 0;  // +0x18
+        f32 allowed = 0;  // +0x1C: the allowed angle (deg)
+        OBJ* object = nullptr;  // +0x24: the templates' object (a handle)
     };
 
     // Player `playerIndex`'s selection (+0x48 + playerIndex·0x28), for the tools
@@ -174,21 +179,21 @@ public:
 
 private:
     void pick(const Candidate& candidate, int playerIndex);  // 0x102B4E10
-    void noCandidate(int playerIndex);                       // 0x102B5170
-    InteractiveTemplate* firstBusy(int playerIndex) const;   // 0x102B5430
-    void playersCollect();                                   // 0x102DB580, the first step of managerUpdate
+    void noCandidate(int playerIndex);  // 0x102B5170
+    InteractiveTemplate* firstBusy(int playerIndex) const;  // 0x102B5430
+    void playersCollect();  // 0x102DB580, the first step of managerUpdate
     int
     bestCandidate(const std::vector<Candidate>& candidates) const;  // the scoring step of managerUpdate (0x102B5630)
 
-    MathCurve* m_CurveCoef_Angle = nullptr;         // +0x30 m_CurveCoef_Angle
-    MathCurve* m_CurveCoef_Distance = nullptr;      // +0x38 m_CurveCoef_Distance
+    MathCurve* m_CurveCoef_Angle = nullptr;  // +0x30 m_CurveCoef_Angle
+    MathCurve* m_CurveCoef_Distance = nullptr;  // +0x38 m_CurveCoef_Distance
     MathCurve* m_CurveCoef_AllowedAngle = nullptr;  // +0x40 m_CurveCoef_AllowedAngle
-    std::array<Candidate, 4> selections_;          // +0x48
-    std::array<Player*, 4> players_{};          // +0xE8
-    i32 playerCount_ = 0;                          // +0xFC
+    std::array<Candidate, 4> selections_;  // +0x48
+    std::array<Player*, 4> players_{};  // +0xE8
+    i32 playerCount_ = 0;  // +0xFC
     std::vector<InteractiveTemplate*> templates_;  // +0x104
-    bool promptShown_ = false;                     // +0x110 (shared by the players)
-    bool busy_ = false;                            // +0x111
+    bool promptShown_ = false;  // +0x110 (shared by the players)
+    bool busy_ = false;  // +0x111
 };
 
 }  // namespace Rabbids

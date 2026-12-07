@@ -1017,6 +1017,48 @@ def ladder_shared(temp):
     print("ok    a pull-down ladder is the host's: the guest's pull unfolds it on both machines, and so does the host's")
 
 
+def lift_shared(temp):
+    """Ravens Flat's basement lift (docs/after-finishing/coop.md 12.71): the guest's press of the call button goes to the host,
+    which uses it (the doors open and the hall's two zombies come on both machines); the guest's press of the button inside
+    waits while the host is still out of the car (a chat line says so) and moves the car once both are in; while it rises
+    each machine shows the other player standing on its own copy of the car, not sunk into it or floating above it."""
+    place = ["--wog", "M08_RavensFlattoRavensFlatSAS1", "--every", "10", "--object-matrix", "GHE_Asc_Base_Motion_0"]
+    guest = ["--start", "128.15,52.2,-9.0,90", "--input",
+             "30 .;2 E;330 .;20 D;45 W;30 . 31,0;10 .;34 D;60 .;2 E;700 .;2 E;2200 ."]
+    host = ["--start", "129.27,52.3,-9.0,90", "--input", "900 .;70 W;2600 ."]
+    sim = ["--coop-sim", "latency_ms=50,jitter_ms=10,loss=0.02,seed=3"]
+    cheats = os.environ.get("ZD_CHEATS")
+    os.environ["ZD_CHEATS"] = "god"  # (the hall's zombies would kill the idle players)
+    try:
+        host_text, guest_text = session(temp, "host", "guest", [*place, *host, *sim], [*place, *guest, *sim], 3600)
+    finally:
+        if cheats is None:
+            os.environ.pop("ZD_CHEATS")
+        else:
+            os.environ["ZD_CHEATS"] = cheats
+    assert "coop host use from=1 key=ADD1329D tag=2 used=1" in host_text, "the guest's call of the lift was not used by the host"
+    assert "coop guest button key=ADD1329D used found=1" in guest_text, "the guest's call button was not marked used"
+    assert "coop host lift waits key=ADD1329B user=1" in host_text, "the inside button did not wait for the host"
+    assert "coop host use from=1 key=ADD1329B tag=2 used=1" in host_text, "the guest's second press did not move the car"
+    print("ok    the guest calls the lift; its inside press waits for the host, then moves the car")
+    for name, text in (("host", host_text), ("guest", guest_text)):
+        assert "coop own riding=1 key=ADD1306E" in text, f"the {name} never rode the car"
+        frame, car, take, gaps = 0, None, False, []
+        for line in text.splitlines():
+            m = re.match(r"\s*(\d+)\s+\S+\s+object-state GHE_Asc_Base_Motion_0\.obj .* at [-\d.]+,[-\d.]+,([-\d.]+)", line)
+            if m:
+                frame, car, take = int(m[1]), float(m[2]), True
+                continue
+            m = re.search(r"coop shown body slot=1 .* z=([-\d.]+)", line)
+            if m and take and car is not None and -8.9 < car < 14.6:
+                gaps.append(float(m[1]) - car)
+            if m:
+                take = False
+        assert len(gaps) > 30, f"too few rows of the ride on the {name}: {len(gaps)}"
+        assert all(-0.05 < g < 0.3 for g in gaps), f"the {name}'s body of the other player leaves the car: {min(gaps):.3f}..{max(gaps):.3f}: {[round(g, 3) for g in gaps]}"
+    print("ok    while the car rises each machine shows the other player standing on its own copy of the car")
+
+
 def name_tag_places(temp):
     """The name tag stays over the head in any window (docs/after-finishing/coop.md 12.24): the game draws its frame into a 16:9
     viewport of the window (letterboxed or pillarboxed), so the overlay places the tag in that rectangle through the window
@@ -1537,6 +1579,8 @@ def main():
         aim_arms(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-ladder-") as temp:
         ladder_shared(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-lift-") as temp:
+        lift_shared(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-tags-") as temp:
         name_tags(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-tagplaces-") as temp:

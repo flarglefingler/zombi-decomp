@@ -42,6 +42,7 @@
 #include "Rabbids/Gameplay/Loot/PickableObject.h"
 #include "Rabbids/Gameplay/Traversal/MovementAreas.h"
 #include "Rabbids/Gameplay/Interactive/InteractiveCallback.h"
+#include "Rabbids/Gameplay/Interactive/InteractiveObjects.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Player/Inventory.h"
@@ -128,6 +129,25 @@ constexpr u8 kPacketManholeOpened =
 constexpr u8 kPacketInventoryEntered =
     51;  // a guest's GamePad inventory came on (the event Test_EnterInventory reads), to the host (coop.md 12.67)
 constexpr u8 kPacketMineExploded = 52;  // a guest's mine went off: its explosion, made by the host (coop.md 12.67)
+constexpr u8 kPacketInteractiveUsed =
+    53;  // a scripted button (InteractiveObjects) the host used, to the guests: its mode's step (coop.md 12.71)
+constexpr u8 kCoopTagInteractiveObjects = 2;  // a guest's use of a scripted button, forwarded (InteractiveObjects::use)
+
+// Ours (co-op, coop.md 12.71, [I]): the Ravens Flat lift's inside buttons (AI_Interaction_ASCMotion, ADD1329B, and its revisit's,
+// E4201754, children of the car GHE_Asc_Base_Motion_0) send the car up only with every living player in it, and the box that is
+// "in it", in the car's own axes from its pivot, measured by walking a player to its walls (x 127.4 to 131.1 and y 53.6 to 57.0
+// at the bottom, the car's pivot at 129.27, 55.65, -9.125): its local x is the world's y, its local y the world's -x
+constexpr u32 kLiftInsideButtons[] = {0xADD1329B, 0xE4201754};
+constexpr f32 kLiftDoorSide =
+    -2.0f;  // the car's local x past which a player is out of its door (53.62 - 55.65 = -2.03)
+constexpr f32 kLiftBackSide = 1.8f;  // ... and its back wall's (57.0 + a player's radius)
+constexpr f32 kLiftHalfWidth = 2.1f;  // its local y either side (1.85 + a player's radius)
+constexpr f32 kLiftBelow = -0.5f, kLiftAbove = 2.5f;  // its height, from the car's pivot (its floor)
+constexpr i64 kLiftToldEveryMilliseconds = 3000;  // the chat's word that the lift waits, at most this often
+
+// ... and the landing doors at its top close (SEQ_Close_PortesPalieres, 53D04395: its pivot entered a zone outside the car) only
+// when every player is in that zone: the first one out shut the other in the car for good
+constexpr u32 kEveryPlayerSequencers[] = {0x53D04395};
 constexpr u32 kArmourHelmet = 1;  // BunnyActor's m_Armored bit of the helmet (BehaviourHitReaction's armourClear(1))
 constexpr i32 kChestLootType = 6;  // AI_InteractiveObjectCallback's m_lootType of the Safe House's chest
 constexpr i16 kCategoryLyingBody =
@@ -216,6 +236,17 @@ constexpr u8 kBodyScanning = 8;
 constexpr u8 kBodyHighBeam = 16;
 constexpr u8 kBodyDeepWater = 32;  // in deep water: the bag over its head (BehaviourDeepWater, coop.md 12.23)
 constexpr u8 kBodyRunning = 64;  // its gait is the run: its steps sound the run's (coop.md 12.43)
+constexpr u8 kBodyRiding =
+    128;  // it stands on a moving level object (a lift's car): its key and place follow (coop.md 12.71)
+// A rider (ours, coop.md 12.71): the object under a player (its DYN's ground report, type 2, its field 206: the COB's modifier) that
+// moved since the last pose, or within this long of it (a car that stops at a floor keeps its riders till they step off)
+constexpr i64 kGroundReports = 2;
+constexpr i64 kReportCob = 206;
+constexpr f32 kRidingMoved = 0.0005f;  // m between two poses
+constexpr i64 kRidingKeptMilliseconds = 1000;
+constexpr f32 kRidingHeightKept =
+    0.3f;  // m: with no ground report, still on it while its height over it is this near the last
+constexpr f32 kRidingReach = 4.0f;  // m: ... and it stands this near its pivot (flat)
 constexpr u32 kHeadBoneKey = 0x07C159A2;  // the survivor skeleton's head
 constexpr f32 kNameTagAboveHead = 0.22f;  // m: a name tag over the head bone
 constexpr i64 kMotionComponent =
@@ -285,6 +316,9 @@ struct BodyExtra {
     f32 scanAim =
         0;  // while it scans: the yaw of the scanner's sight (BehaviourScanner's aim_, the application's object's sight)
     u8 crouchDrop = 0;  // cm: how far its hips are down for the crouch (PlayableActor::crouchDropShown), 0 standing
+    u32 platform =
+        0;  // kBodyRiding: the level object it stands on, and where that stood on its owner's machine with the pose
+    f32 platformAt[3] = {};
 };
 
 // A body's or a zombie's shown place past its latest state, and the jump a late state would make eased out (ours, coop.md 12.68):
@@ -438,6 +472,8 @@ struct PoseSample {
         0;  // the look through the pad that came with it (BodyExtra::scanAim), shown between two as the place is
     f32 facing =
         0;  // ... and its body's yaw (BodyExtra::facing), the same (it led the look by the delay: coop.md 12.68)
+    u32 platform = 0;  // ... and what it rode (BodyExtra::platform: shown on this machine's copy of it, coop.md 12.71)
+    f32 platformAt[3] = {};
 };
 std::array<std::deque<PoseSample>, coop::kMaxPlayers> g_poseSamples{};
 std::array<f64, coop::kMaxPlayers> g_poseShownAt{};
@@ -795,6 +831,10 @@ void extraWrite(Writer& packet, const BodyExtra& extra) {
     packet.raw(&extra.facing, sizeof extra.facing);
     packet.raw(&extra.scanAim, sizeof extra.scanAim);
     packet.u8v(extra.crouchDrop);
+    if (extra.flags & kBodyRiding) {
+        packet.u32v(extra.platform);
+        packet.raw(extra.platformAt, sizeof extra.platformAt);
+    }
 }
 
 BodyExtra extraRead(Reader& reader) {
@@ -806,7 +846,67 @@ BodyExtra extraRead(Reader& reader) {
     reader.read(&extra.facing, sizeof extra.facing);
     reader.read(&extra.scanAim, sizeof extra.scanAim);
     extra.crouchDrop = reader.u8v();
+    if (extra.flags & kBodyRiding) {
+        extra.platform = reader.u32v();
+        reader.read(extra.platformAt, sizeof extra.platformAt);
+    }
     return extra;
+}
+
+// The moving level object this machine's own player stands on, if any (coop.md 12.71)
+void ridingOf(const PlayableActor& actor, BodyExtra& extra) {
+    static u32 lastKey = 0;
+    static Gear::Vec3 lastAt{};
+    static f32 heightOver = 0;  // the player's height over it when last on it
+    static i64 movedAt = -1;
+    static bool wasRiding = false;
+    const HumanPuppet* body = actor.puppet();
+    MDF* dyn = body ? body->dyn() : nullptr;
+    OBJ* ground = nullptr;
+    if (dyn && g_AIFunctionTable->DYN_HasGroundReport(dyn) != 0)
+        if (MDF* cob = reinterpret_cast<MDF*>(g_AIFunctionTable->DYN_ReportGetI(dyn, 0, kGroundReports, kReportCob)))
+            ground = g_AIFunctionTable->MDF_OwnerGet(cob);
+    u32 key = ground ? ground->saveKeyGet() : 0;
+    const i64 now = i64(g_session->timeMilliseconds());
+    const Gear::Vec3 own = actor.object ? actor.object->posGet() : Gear::Vec3{};
+    // (no ground report under it, as on a car that rises under it: still on the last one while it keeps its height over it and
+    // stands within its reach)
+    if (!key && lastKey) {
+        ground = g_AIFunctionTable->OBJ_IsLoaded(lastKey);
+        const Gear::Vec3 at = ground ? ground->posGet() : Gear::Vec3{};
+        const f32 dx = own.x - at.x, dy = own.y - at.y;
+        if (ground && std::fabs(own.z - at.z - heightOver) < kRidingHeightKept &&
+            dx * dx + dy * dy < kRidingReach * kRidingReach)
+            key = lastKey;
+    }
+    if (!key || !ground || !actor.alive()) {
+        lastKey = 0;
+        if (wasRiding) Gear::trace(Gear::Channel::Coop, "coop own riding=0 key=00000000\n");
+        wasRiding = false;
+        return;
+    }
+
+    const Gear::Vec3 at = ground->posGet();
+    if (key == u32(ground->saveKeyGet())) heightOver = own.z - at.z;
+    const f32 moved = std::fabs(at.x - lastAt.x) + std::fabs(at.y - lastAt.y) + std::fabs(at.z - lastAt.z);
+    if (key != lastKey)
+        movedAt = -1;
+    else if (moved > kRidingMoved)
+        movedAt = now;
+    const bool riding = movedAt >= 0 && now - movedAt < kRidingKeptMilliseconds;
+    if (riding != wasRiding) {
+        wasRiding = riding;
+        Gear::trace(Gear::Channel::Coop, "coop own riding=%d key=%08X z=%.3f\n", riding ? 1 : 0, key, double(at.z));
+    }
+    lastKey = key;
+    lastAt = at;
+    if (!riding) return;
+
+    extra.flags |= kBodyRiding;
+    extra.platform = key;
+    extra.platformAt[0] = at.x;
+    extra.platformAt[1] = at.y;
+    extra.platformAt[2] = at.z;
 }
 
 // What this machine's own player shows of itself to the others
@@ -821,6 +921,7 @@ BodyExtra extraOf(const PlayableActor& actor) {
     if (actor.runningShown()) extra.flags |= kBodyRunning;
     extra.weapon = u16(actor.weaponTypeShown());
     extra.crouchDrop = u8(std::clamp(std::lround(actor.crouchDropShown() * 100.0f), 0L, 255L));
+    ridingOf(actor, extra);
     static u8 lastFlags = 0xFF;
     static u16 lastWeapon = 0xFFFF;
     if (extra.flags != lastFlags || extra.weapon != lastWeapon) {
@@ -1127,6 +1228,8 @@ void playerPoseReceive(u8 from, Reader& reader) {
     if (!g_poseSamples[from].empty() && g_poseSamples[from].back().sent == sentMilliseconds) {
         g_poseSamples[from].back().scanAim = extra.scanAim;
         g_poseSamples[from].back().facing = extra.facing;
+        g_poseSamples[from].back().platform = extra.platform;
+        std::copy(std::begin(extra.platformAt), std::end(extra.platformAt), g_poseSamples[from].back().platformAt);
     }
     remoteLookApply(from);  // (the look may have come before the body)
     // the other guests have it at once, with its owner's time (passed on at the host's own sends it waited for one, and was shown
@@ -1242,6 +1345,8 @@ void bodiesReceive(Reader& reader) {
         if (!g_poseSamples[slot].empty() && g_poseSamples[slot].back().sent == sentMilliseconds) {
             g_poseSamples[slot].back().scanAim = extra.scanAim;
             g_poseSamples[slot].back().facing = extra.facing;
+            g_poseSamples[slot].back().platform = extra.platform;
+            std::copy(std::begin(extra.platformAt), std::end(extra.platformAt), g_poseSamples[slot].back().platformAt);
         }
         g_remoteHeard[slot] = g_session->timeMilliseconds();
         static u32 heardCount = 0;
@@ -1800,8 +1905,30 @@ void useReceive(u8 from, Reader& reader) {
         }
     }
 
+    if (tag == kCoopTagInteractiveObjects) {
+        // A scripted button: used as the guest's body if the host's own copy offers it now (coop.md 12.71)
+        if (InteractiveObjects* button = modelOfKey<InteractiveObjects>(key); button && button->coopOffered()) {
+            const bool wasUsed = button->usedNow();
+            button->userSet(user);
+            button->use(user);
+            button->userSet(nullptr);
+            if (!wasUsed) button->usedClear();
+            used = true;
+        }
+    }
+
     Gear::trace(Gear::Channel::Coop, "coop host use from=%u key=%08X tag=%u used=%d\n", unsigned(from), key,
                 unsigned(tag), used ? 1 : 0);
+}
+
+// A scripted button the host used: its mode's step on this guest's copy (coop.md 12.71)
+void interactiveUsedReceive(Reader& reader) {
+    const u32 key = reader.u32v();
+    if (reader.bad) return;
+
+    InteractiveObjects* button = modelOfKey<InteractiveObjects>(key);
+    if (button) button->coopUsedApply();
+    Gear::trace(Gear::Channel::Coop, "coop guest button key=%08X used found=%d\n", key, button ? 1 : 0);
 }
 
 // ---- a guest's hits on the host's zombies ----
@@ -4511,6 +4638,7 @@ void CoopLink::update(f32 dt) {
         if (kind == kPacketWorldHit && g_session->isHost()) worldHitReceive(message.from, reader);
         if (kind == kPacketWorldPaf && !g_session->isHost()) worldPafReceive(reader);
         if (kind == kPacketUse && g_session->isHost()) useReceive(message.from, reader);
+        if (kind == kPacketInteractiveUsed && !g_session->isHost()) interactiveUsedReceive(reader);
         if (kind == kPacketExec && !g_session->isHost()) execReceive(reader);
         if (kind == kPacketLook && g_session->isHost()) playerLookReceive(message.from, reader);
         if (kind == kPacketBodies && !g_session->isHost()) bodiesReceive(reader);
@@ -5391,6 +5519,86 @@ bool CoopLink::interactiveForward(InteractiveCallback& callback, Player*) {
     return true;
 }
 
+// ---- the scripted buttons (InteractiveObjects, coop.md 12.71) ----
+
+namespace {
+
+i64 g_liftToldAt = -kLiftToldEveryMilliseconds;
+
+// Every living player of the session is in the lift whose inside button this is (its father, the car)
+bool liftEveryoneIn(const InteractiveObjects& button) {
+    OBJ* car = button.object ? g_AIFunctionTable->OBJ_HieGetFather(button.object) : nullptr;
+    PlayerManager* players = PlayerManager::instance();
+    if (!car || !players) return true;
+
+    const Gear::Vec3 carAt = car->posGet();
+    bool everyone = true;
+    for (u32 slot = 0; slot < PlayerManager::kSlotCount; slot++) {
+        Player* player = players->player(slot);
+        if (!player || !player->actor || !player->actor->object || player->actor->health() <= 0.0f) continue;
+        if (slot != 0 && !player->remote) continue;
+
+        const Gear::Vec3 world = player->actor->object->posGet() - carAt;
+        Gear::Vec3 local;
+        g_AIFunctionTable->OBJ_VecGlobalToLocal(car, &world, &local);
+        const bool in = local.x > kLiftDoorSide && local.x < kLiftBackSide && std::fabs(local.y) < kLiftHalfWidth &&
+                        local.z > kLiftBelow && local.z < kLiftAbove;
+        Gear::trace(Gear::Channel::Coop, "coop lift player %u local %.2f,%.2f,%.2f in=%d\n", slot, local.x, local.y,
+                    local.z, in ? 1 : 0);
+        everyone = everyone && in;
+    }
+
+    return everyone;
+}
+
+}  // namespace
+
+bool CoopLink::interactiveObjectsUse(InteractiveObjects& button, Player* player) {
+    if (!active() || !button.object) return false;
+
+    const u32 key = button.object->saveKeyGet();
+    if (guest()) {
+        Writer packet;
+        packet.u8v(kPacketUse);
+        packet.u32v(key);
+        packet.u8v(kCoopTagInteractiveObjects);
+        g_session->send(coop::kHostPlayerId, coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+        Gear::trace(Gear::Channel::Coop, "coop guest use sent key=%08X tag=%u\n", key,
+                    unsigned(kCoopTagInteractiveObjects));
+
+        return true;
+    }
+
+    // The host: the lift's inside button waits for every player in the car
+    const bool liftButton =
+        std::find(std::begin(kLiftInsideButtons), std::end(kLiftInsideButtons), key) != std::end(kLiftInsideButtons);
+    if (!liftButton || liftEveryoneIn(button)) return false;
+
+    const i64 now = i64(g_session->timeMilliseconds());
+    if (now - g_liftToldAt >= kLiftToldEveryMilliseconds) {
+        g_liftToldAt = now;
+        if (g_lobby) g_lobby->chatEvent(coop::ChatEvent::LiftWaits);
+    }
+    Gear::trace(Gear::Channel::Coop, "coop host lift waits key=%08X user=%d\n", key, player ? player->index : -1);
+
+    return true;
+}
+
+void CoopLink::interactiveObjectsUsed(const InteractiveObjects& button) {
+    if (!host() || !button.object) return;
+
+    Writer packet;
+    packet.u8v(kPacketInteractiveUsed);
+    packet.u32v(button.object->saveKeyGet());
+    g_session->sendToAll(coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+    Gear::trace(Gear::Channel::Coop, "coop host button key=%08X used\n", button.object->saveKeyGet());
+}
+
+bool CoopLink::everyPlayerSequencer(u32 key) {
+    return active() && std::find(std::begin(kEveryPlayerSequencers), std::end(kEveryPlayerSequencers), key) !=
+                           std::end(kEveryPlayerSequencers);
+}
+
 bool CoopLink::replicaPlace(Entity& entity) {
     if (!active()) return false;
 
@@ -5435,6 +5643,23 @@ bool CoopLink::replicaPlace(Entity& entity) {
             shown = poseCorrected(
                 g_poseCorrection[slot], samples, at, [](const PoseSample& sample) { return sample.sent; },
                 g_AIFunctionTable->TIME_GetDT());
+            // A rider (coop.md 12.71): where its owner stood on the object it rode (its place less the object's, between the two poses;
+            // the one that rode alone as the ride starts or ends), put on this machine's copy of that object as it is now (the copy and
+            // the body are each a little in the past by their own ways here, a car's speed apart)
+            const u32 rode = to.platform ? to.platform : from.platform;
+            if (rode && (!from.platform || !to.platform || from.platform == to.platform))
+                if (OBJ* platform = g_AIFunctionTable->OBJ_IsLoaded(rode)) {
+                    const Gear::Vec3 at = platform->posGet();
+                    const f32 here[3] = {at.x, at.y, at.z};
+                    for (int axis = 0; axis < 3; axis++) {
+                        const f32 before = from.pose.position[axis] - from.platformAt[axis];
+                        const f32 after = to.pose.position[axis] - to.platformAt[axis];
+                        const f32 offset = !from.platform ? after
+                                           : !to.platform ? before
+                                                          : before + (after - before) * t;
+                        shown.position[axis] = here[axis] + offset;
+                    }
+                }
             shownAim = from.scanAim + std::remainder(to.scanAim - from.scanAim, kFullTurn) * t;
             shownFacing = from.facing + std::remainder(to.facing - from.facing, kFullTurn) * t;
             if (span > 0.0) {

@@ -34,6 +34,8 @@ constexpr u32 kProfileDataFileVersion = 2;
 constexpr const char* kNameFile = "coop_name.txt";
 // ... and the one that keeps the co-op log's switch ("1": on)
 constexpr const char* kLogFile = "coop_log.txt";
+constexpr const char* kLiftWaitsText =
+    "The lift waits for everyone to be in it.";  // ChatEvent::LiftWaits (coop.md 12.71)
 
 // The keys a typed line reads itself (Windows virtual keys)
 constexpr int kKeyBackspace = 0x08;
@@ -526,6 +528,7 @@ void CoopLobby::lobbyMessages(Network::CoopSession& session) {
             const coop::ChatEvent event = coop::ChatEvent(data[1]);
             if (event == coop::ChatEvent::Died) chatTell(nameOf(message.from) + " died", true);
             if (event == coop::ChatEvent::Reborn) chatTell(nameOf(message.from) + " was reborn", true);
+            if (event == coop::ChatEvent::LiftWaits) chatTell(kLiftWaitsText, true);
         }
     }
 }
@@ -636,7 +639,10 @@ void CoopLobby::chatEvent(coop::ChatEvent event) {
 
     if (session->isHost()) {
         const std::string name = nameOf(session->localPlayerId());
-        chatTell(name + (event == coop::ChatEvent::Died ? " died" : " was reborn"), true);
+        if (event == coop::ChatEvent::LiftWaits)
+            chatTell(kLiftWaitsText, true);
+        else
+            chatTell(name + (event == coop::ChatEvent::Died ? " died" : " was reborn"), true);
     } else {
         const u8 packet[2] = {kChatEventPacket, u8(event)};
         session->send(coop::kHostPlayerId, coop::Channel::Events, packet, sizeof packet, true);

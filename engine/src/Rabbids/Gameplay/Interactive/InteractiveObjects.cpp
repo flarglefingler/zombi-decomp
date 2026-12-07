@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "Rabbids/Coop/CoopLink.h"
 #include "Rabbids/Managers/AIManager.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Library/Library.h"
@@ -237,9 +238,18 @@ OBJ* InteractiveObjects::reachWaypoint() const {
 
 void InteractiveObjects::use(Player* player) {
     // 0x1015FF90: the current panel runs before one-shot retirement or toggle-panel swap.
+    // Ours (co-op): a guest's use is the host's, and the host's lift button can wait (Rabbids/Coop/CoopLink.h)
+    if (CoopLink::interactiveObjectsUse(*this, player)) return;
+
     InteractiveTemplate::use(player);
     if (active_) active_->execute();
+    modeStep();
+    CoopLink::interactiveObjectsUsed(*this);  // (ours, co-op: the step named to the guests)
+}
 
+void InteractiveObjects::coopUsedApply() { modeStep(); }
+
+void InteractiveObjects::modeStep() {
     if (mode_ == kModeOneShot) {
         available_ = false;
         promptShow(false);

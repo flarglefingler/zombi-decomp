@@ -118,7 +118,8 @@ struct LobbyStart {
 };
 
 // What happened to this machine's player that the chat tells everyone (docs/after-finishing/coop.md 12.26)
-enum class ChatEvent : uint8_t { Died, Reborn };
+// (LiftWaits, the host's: a lift's button that waits for every player, coop.md 12.71)
+enum class ChatEvent : uint8_t { Died, Reborn, LiftWaits };
 
 // A game hosted on the local network, as JOIN A GAME's search finds it (docs/after-finishing/coop.md 12.30)
 struct LanGame {

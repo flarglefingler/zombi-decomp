@@ -31,6 +31,7 @@ class Weapon_Entity;
 class BunnyActor;
 class AI_Spawner_Template;
 class Door;
+class InteractiveObjects;
 struct WeaponPafRecord;
 class PlayableActor;
 class AI_InteractiveObjectCallback;
@@ -249,6 +250,17 @@ public:
     // is one the host runs) is not used here: its owner's key and tag go to the host (reliable), which uses its own as the
     // guest's body. True when forwarded.
     static bool interactiveForward(InteractiveCallback& callback, Player* player);
+
+    // InteractiveObjects::use (a scripted button, coop.md 12.71): true when it is not used here. A guest's goes to the host (its key,
+    // reliable), which uses its own as the guest's body; the host's own or a guest's use of the Ravens Flat lift's inside button
+    // waits, told in the chat, while a living player is out of the car. interactiveObjectsUsed: the host's use done, its mode's
+    // step named to the guests (InteractiveObjects::coopUsedApply)
+    static bool interactiveObjectsUse(InteractiveObjects& button, Player* player);
+    static void interactiveObjectsUsed(const InteractiveObjects& button);
+
+    // A sequencer whose player zone tests take every player of the session (Test_PivotInBV with the data's player: entered once
+    // all are in, coop.md 12.71): the Ravens Flat lift's landing doors
+    static bool everyPlayerSequencer(u32 key);
 
     // The scripts' execs (ai::Trigger::run): the host names each it ran (`execSend`, a trigger's coop id), a guest runs its own
     // copy of that trigger as a replay: `replaying` is true for its length, so the gates a guest has (Door::open) let it through

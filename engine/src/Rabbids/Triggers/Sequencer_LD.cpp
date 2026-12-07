@@ -1,4 +1,5 @@
 #include "Rabbids/Triggers/Sequencer_LD.h"
+#include "Rabbids/Coop/CoopLink.h"
 
 #include <cmath>
 #include <cstring>
@@ -299,6 +300,8 @@ void Sequencer_LD::update(f32 dt) {
     }
 
     const i32 count = i32(m_Sequences.size());
+    // Ours (co-op, coop.md 12.71): a sequencer whose player zones take every player (everyPlayerTesting)
+    everyPlayerTesting_ = object && CoopLink::everyPlayerSequencer(object->saveKeyGet());
     for (Sequence& sequence : m_Sequences) {
         if (sequence.complete) continue;
 
@@ -322,6 +325,7 @@ void Sequencer_LD::update(f32 dt) {
             execute(sequence, true);
         }
     }
+    everyPlayerTesting_ = false;
 }
 
 namespace {
