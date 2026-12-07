@@ -28,13 +28,19 @@ elseif(WIN32)
   # Cross-compiled with mingw-w64 (engine/cmake/mingw-w64-x86_64.cmake) or built natively under MSYS2 (where the
   # compiler's own triplet is the target and no cross prefix is wanted). The DLLs are installed in bin/, their import
   # libraries in lib/.
+  #
+  # The DLLs are linked with -static-libgcc -static, like the program and the gamecode library (engine/cmake/mingw-w64-x86_64.cmake):
+  # without it avutil-61.dll imports libwinpthread-1.dll (the GCC runtime it links in wants winpthreads; FFmpeg itself uses
+  # Windows threads), a DLL a PC does not have, and ZOMBI.exe then fails to load: Windows says "libwinpthread-1.dll was not
+  # found", Wine exits 53 and prints nothing. tools/package_windows.sh checks every import of the package.
   if(CMAKE_CROSSCOMPILING)
     get_filename_component(zdCompilerName "${CMAKE_C_COMPILER}" NAME)
     string(REGEX REPLACE "gcc(\\.exe)?$" "" zdCrossPrefix "${zdCompilerName}")
     set(ZD_FFMPEG_CONFIGURE_EXTRA --enable-cross-compile --target-os=mingw32 --arch=x86_64
-                                  --cross-prefix=${zdCrossPrefix} --pkg-config=false)
+                                  --cross-prefix=${zdCrossPrefix} --pkg-config=false
+                                  "--extra-ldflags=-static-libgcc -static")
   else()
-    set(ZD_FFMPEG_CONFIGURE_EXTRA --target-os=mingw32)
+    set(ZD_FFMPEG_CONFIGURE_EXTRA --target-os=mingw32 "--extra-ldflags=-static-libgcc -static")
   endif()
   set(ZD_FFMPEG_RUNTIME avformat-63.dll avcodec-63.dll avutil-61.dll)
   set(zdFfmpegByproducts

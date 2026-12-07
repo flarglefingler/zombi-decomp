@@ -30,12 +30,14 @@ if(ZD_NULL_RENDERER)
   include(${CMAKE_SOURCE_DIR}/src/Host/Tools/NullRenderer/NullRenderer.cmake)
 endif()
 
-# The libraries the program loads at run time sit beside it in app/: FFmpeg's (the gamecode library is built there already)
+# The libraries the program loads at run time sit beside it in app/: FFmpeg's (the gamecode library is built there already).
+# The copy depends on the built file itself, so that an FFmpeg that is rebuilt (its configure line changed) replaces the copy
+# in app/ (with only the target as the dependency, the first build's copy stayed for ever)
 set(ZD_PACKAGE_FFMPEG)
 foreach(lib ${ZD_FFMPEG_RUNTIME})
   add_custom_command(OUTPUT ${ZD_PACKAGE_DIR}/${lib}
     COMMAND ${CMAKE_COMMAND} -E copy_if_different ${ZD_FFMPEG_RUNTIME_DIR}/${lib} ${ZD_PACKAGE_DIR}/${lib}
-    DEPENDS zd_ffmpeg
+    DEPENDS zd_ffmpeg ${ZD_FFMPEG_RUNTIME_DIR}/${lib}
     COMMENT "Copying ${lib} into app/" VERBATIM)
   list(APPEND ZD_PACKAGE_FFMPEG ${ZD_PACKAGE_DIR}/${lib})
 endforeach()

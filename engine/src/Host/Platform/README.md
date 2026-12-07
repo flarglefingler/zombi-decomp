@@ -2,7 +2,7 @@
 
 Original: none. `Host` is what stands in for the exe's Windows and Direct3D layer, plus our own programs; the platform layer is the part of it that talks to the operating system: the window and its frame loop, the keyboard, the mouse and the pads, the audio output, the folder picker, and where the app and the user's files live.
 Namespace: `Host::Platform`      Folder before: host/platform
-Holds: `Platform.h` (the interface, one header, with `FrameTarget`, the colour target of a frame; the folders `executableDir`, `resourcesDir`, `bundleParentDir`, `userDataDir` and `logDir` are in `MacOS/Folders.cpp`); `Sdl3.cmake` (SDL3, fetched at a pinned release); `MacOS.cmake`, `Windows.cmake` and `Linux.cmake` (each OS's sources, libraries and package: the one per-OS build file; `MacOS.cmake` includes `MacOS/MetalShaders.cmake`, the macOS shader chain; the other two include `Sdl/SdlPlatform.cmake`); the folders `Sdl/` (`SdlInput`: SDL3's keys, pads and mouse diagnostics; `SdlFatalBox`: the message box; and, for Windows and Linux, `SdlWindow`, `SdlApp`, `SdlAudio`, `SdlFolderDialog`, `NoShaderChain.cmake`, `LinkData.cmake`, `SdlPlatform.cmake`), `MacOS/` (the macOS side), `Windows/` and `Linux/` (`Folders.cpp`, `BenchStats.cpp`; the Windows manifest `ZOMBI.rc` and `ZOMBI.manifest`).
+Holds: `Platform.h` (the interface, one header, with `FrameTarget`, the colour target of a frame; the folders `executableDir`, `resourcesDir`, `bundleParentDir`, `userDataDir` and `logDir` are in `MacOS/Folders.cpp`); `Sdl3.cmake` (SDL3, fetched at a pinned release); `MacOS.cmake`, `Windows.cmake` and `Linux.cmake` (each OS's sources, libraries and package: the one per-OS build file; `MacOS.cmake` includes `MacOS/MetalShaders.cmake`, the macOS shader chain; the other two include `Sdl/SdlPlatform.cmake`); the folders `Sdl/` (`SdlInput`: SDL3's keys, pads and mouse diagnostics; `SdlFatalBox`: the message box; and, for Windows and Linux, `SdlWindow`, `SdlApp`, `SdlAudio`, `SdlFolderDialog`, `NoShaderChain.cmake`, `LinkData.cmake`, `SdlPlatform.cmake`), `MacOS/` (the macOS side), `Windows/` and `Linux/` (`Folders.cpp`, `BenchStats.cpp`; Windows also `Console.cpp`/`Console.h`, the terminal of the GUI-subsystem exe, and the manifest `ZOMBI.rc` and `ZOMBI.manifest`).
 Wave 6 of the facelift ([wave6-platform-layout.md](../../../../docs/after-finishing/wave6-platform-layout.md)): the portable code and each OS's code are in different folders, and `engine/CMakeLists.txt` names no framework.
 
 ## The layout
@@ -17,7 +17,7 @@ Host/
     Sdl/SdlWindow.* SdlApp.cpp SdlAudio.cpp SdlFolderDialog.cpp   Windows's and Linux's window loop, audio and folder picker on SDL3 alone (a `Presenter` is the renderer backend's side of the window)
     Sdl/SdlPlatform.cmake the part of Windows.cmake and Linux.cmake that is the same
     MacOS.cmake         every macOS source, framework and the .app bundle, included by `if(APPLE)`
-    Windows.cmake, Windows/   Folders.cpp, BenchStats.cpp, ZOMBI.rc and its manifest, `if(WIN32)`
+    Windows.cmake, Windows/   Folders.cpp, BenchStats.cpp, Console.cpp/.h (AttachConsole for the GUI-subsystem ZOMBI.exe), ZOMBI.rc and its manifest, `if(WIN32)`
     Linux.cmake, Linux/       Folders.cpp, BenchStats.cpp, `elseif(UNIX)`
     MacOS/              App.mm (the window and its frame loop into a CAMetalLayer), FolderDialog.mm, Audio.cpp (CoreAudio),
                         FramePool.mm, WindowScale.mm, Folders.cpp, BenchStats.cpp, Info.plist.in, AppIcon.cmake, CloneData.cmake,
