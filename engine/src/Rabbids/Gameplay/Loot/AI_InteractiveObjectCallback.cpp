@@ -913,6 +913,31 @@ void AI_InteractiveObjectCallback::exitActivate() {
     if (bunny) bunny->playerCorpseSearched();  // 0x101776FD, after the optional loot snapshot
 }
 
+void AI_InteractiveObjectCallback::coopLootShow(bool open) {
+    BunnyActor* bunny = instanceOf<BunnyActor>(object);
+    BunnyPuppet* bunnyPuppet = bunny ? dynamic_cast<BunnyPuppet*>(bunny->body()) : nullptr;
+    if (open) {
+        sounds_.play(partsSound_, kSoundItemOpen, object, 0, false, kSoundFlags, -1, -1, 0);
+        if (!bunny)
+            sounds_.play(searchSound_, kSoundItemSearchObject, object, 0, false, kSoundFlags, -1, -1, 0);
+        else if (bunnyPuppet)
+            bunnyPuppet->lootSoundStart();
+        return;
+    }
+
+    if (!bunny)
+        soundListStop(searchSound_);
+    else if (bunnyPuppet)
+        bunnyPuppet->lootSoundStop();
+    if (!m_itemsToLoot.empty() || m_lootType == kChest)
+        sounds_.play(partsSound_, kSoundItemClose, object, 0, false, kSoundFlags, -1, -1, 0);
+}
+
+void AI_InteractiveObjectCallback::coopItemsSet(const std::vector<Item>& items) {
+    m_itemsToLoot = items;
+    recordWrite();
+}
+
 void AI_InteractiveObjectCallback::recordWrite() {
     if (!m_Save) return;
 

@@ -7,6 +7,7 @@
 #include <cstdio>
 #include <cstring>
 #include <deque>
+#include <map>
 #include <thread>
 #include <unordered_map>
 #include <unordered_set>
@@ -3579,13 +3580,25 @@ struct LootBusy {
 std::vector<LootBusy> g_lootBusy;
 constexpr u8 kPacketLootBusy = 42;  // a player opened or closed a container or a body: both ways, the host relays
 
-void lootBusyWrite(Writer& packet, const LootKey& key, u8 player, bool on) {
+// (a close carries what the looter left in it, `items`: every other copy is set to it, 12.63; a player gone's close carries none)
+void lootBusyWrite(Writer& packet, const LootKey& key, u8 player, bool on,
+                   const std::vector<AI_InteractiveObjectCallback::Item>* items = nullptr) {
     packet.u8v(kPacketLootBusy);
     packet.u8v(key.kind);
     packet.u32v(key.key);
     packet.u8v(player);
     packet.u8v(on ? 1 : 0);
+    packet.u8v(items ? 1 : 0);
+    if (!items) return;
+    packet.u16v(u16(items->size()));
+    for (const AI_InteractiveObjectCallback::Item& item : *items) {
+        packet.i32v(item.type);
+        packet.i32v(item.count);
+    }
 }
+
+// What a looter left in a container at its close, by the container (12.63): a copy made later here (another level, a reload) takes it
+std::map<std::pair<u8, u32>, std::vector<AI_InteractiveObjectCallback::Item>> g_containerLeft;
 
 void lootBusySet(const LootKey& key, u8 player, bool on) {
     g_lootBusy.erase(
@@ -3609,14 +3622,37 @@ void lootBusyReceive(u8 from, Reader& reader) {
     key.key = reader.u32v();
     const u8 player = reader.u8v();
     const bool on = reader.u8v() != 0;
+    const bool hasItems = reader.u8v() != 0;
+    std::vector<AI_InteractiveObjectCallback::Item> items;
+    if (hasItems) {
+        const u16 count = reader.u16v();
+        for (u16 i = 0; i < count && !reader.bad; i++) {
+            AI_InteractiveObjectCallback::Item item;
+            item.type = reader.i32v();
+            item.count = reader.i32v();
+            items.push_back(item);
+        }
+    }
     if (reader.bad) return;
     if (g_session->isHost()) {
         if (from == coop::kHostPlayerId || from >= coop::kMaxPlayers || player != from) return;
         Writer relay;
-        lootBusyWrite(relay, key, player, on);
+        lootBusyWrite(relay, key, player, on, hasItems ? &items : nullptr);
         lootBusyRelay(relay, from);
     }
+    const bool was = std::any_of(g_lootBusy.begin(), g_lootBusy.end(),
+                                 [&](const LootBusy& busy) { return busy.container == key && busy.player == player; });
     lootBusySet(key, player, on);
+    // The other player's loot heard at this copy (once per open and close), and what it left in it made this copy's (ours, coop.md 12.63)
+    if (AI_InteractiveObjectCallback* copy = lootOfKey(key)) {
+        if (was != on) copy->coopLootShow(on);
+        if (hasItems) copy->coopItemsSet(items);
+    }
+    if (hasItems) {
+        g_containerLeft[{key.kind, key.key}] = items;
+        Gear::trace(Gear::Channel::Coop, "coop loot left by player %u container=%u:%08X items=%zu copy=%d\n",
+                    unsigned(player), unsigned(key.kind), key.key, items.size(), lootOfKey(key) ? 1 : 0);
+    }
     Gear::trace(Gear::Channel::Coop, "coop loot busy from=%u container=%u:%08X player=%u on=%d\n", unsigned(from),
                 unsigned(key.kind), key.key, unsigned(player), int(on));
 }
@@ -4279,8 +4315,15 @@ void CoopLink::containerItemTaken(const AI_InteractiveObjectCallback& container,
 }
 
 void CoopLink::containerReady(AI_InteractiveObjectCallback& container) {
-    if (!active() || g_containerTaken.empty()) return;
+    if (!active()) return;
     const LootKey key = lootKeyOf(container);
+    // (what the last looter left in it, 12.63: the session's takes are in it already)
+    if (const auto left = g_containerLeft.find({key.kind, key.key}); left != g_containerLeft.end()) {
+        container.coopItemsSet(left->second);
+        Gear::trace(Gear::Channel::Coop, "coop loot left here container=%u:%08X items=%zu\n", unsigned(key.kind),
+                    key.key, left->second.size());
+        return;
+    }
     for (const ContainerTake& take : g_containerTaken) {
         if (!(take.container == key)) continue;
         for (i32 i = 0; i < container.entryCount(); i++) {
@@ -4309,7 +4352,10 @@ void CoopLink::lootOpened(const AI_InteractiveObjectCallback& container, bool op
     const u8 self = g_session->localPlayerId();
     lootBusySet(key, self, open);
     Writer packet;
-    lootBusyWrite(packet, key, self, open);
+    std::vector<AI_InteractiveObjectCallback::Item> left;
+    for (i32 i = 0; i < container.entryCount(); i++) left.push_back(container.item(i));
+    lootBusyWrite(packet, key, self, open, open ? nullptr : &left);
+    if (!open) g_containerLeft[{key.kind, key.key}] = left;
     if (g_session->isHost())
         g_session->sendToAll(coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
     else

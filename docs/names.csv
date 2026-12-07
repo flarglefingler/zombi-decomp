@@ -19464,3 +19464,5 @@ function,Rabbids,,kitSoundPlay,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,
 constant,Rabbids,,kPickupSoundItem,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op, weapon upgrade kits are every player's (docs/after-finishing/coop.md 12.61, 2026-12-07)",applied
 constant,Rabbids,,kNoticeTaken,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op, weapon upgrade kits are every player's (docs/after-finishing/coop.md 12.61, 2026-12-07)",applied
 constant,Rabbids,,kSoundItemNoSlot,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op, weapon upgrade kits are every player's (docs/after-finishing/coop.md 12.61, 2026-12-07)",applied
+method,Rabbids,,coopLootShow,engine/src/Rabbids/Gameplay/Loot/AI_InteractiveObjectCallback.cpp,,,invented,,"added: co-op, what a looter leaves is every copy's, the loot's sounds heard (docs/after-finishing/coop.md 12.63, 2026-12-07)",applied
+method,Rabbids,,coopItemsSet,engine/src/Rabbids/Gameplay/Loot/AI_InteractiveObjectCallback.cpp,,,invented,,"added: co-op, what a looter leaves is every copy's, the loot's sounds heard (docs/after-finishing/coop.md 12.63, 2026-12-07)",applied

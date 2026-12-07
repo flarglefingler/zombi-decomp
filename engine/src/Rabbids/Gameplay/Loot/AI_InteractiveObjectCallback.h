@@ -143,6 +143,14 @@ public:
     // closing sound, item 1, and the parts' close), a body's search sound stopped (0x1008DA10) or
     // its own (+0x60C), then the exit callback's use by `player` unless it's in use (0x10161CC0)
     void closeByApp(Player* player);
+
+    // Ours (co-op, coop.md 12.63): another player's loot of this container, heard on this machine's copy: at its open the open's
+    // sound and the search's (enterActivate's, 0x10177D70; a body's own on its puppet), at its close the search stopped and the
+    // closing sound (exitActivate's, 0x10177610)
+    void coopLootShow(bool open);
+
+    // Ours (co-op, coop.md 12.63): the items the other player left in it at its close, this copy's now (its record written)
+    void coopItemsSet(const std::vector<Item>& items);
     const InteractiveCallback& enterCallback() const { return *m_enterCallback; }
     const InteractiveCallback& exitCallback() const { return *m_exitCallback; }
     void bodyDetached();  // 0x10096850: restore ordinary body-search generics after decapitation

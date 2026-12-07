@@ -992,6 +992,14 @@ The user's ask: a weapon upgrade grabbed by one player should play its sound for
 
 The user's ask: crouching into something should put the weapon away on the other machine, and getting out take it out again, as the first person does. A crouch area's entry lowers the weapon (`BehaviourCrouchIn::enter`, `0x100F70D0`: 52 Weapon_StandToCrouch) and its exit, past the area, raises it (`BehaviourCrouched::exit`, `0x100F92D0`: the area cleared, then 30 Weapon_TakeOut). Now (ours, T593) the weapon a body is told to show (`PlayableActor::weaponTypeShown`) is none while its owner is in a crouch area, so the body puts it away as its owner enters and takes it out as the owner stands up past it. `coop_world` `crouch_shown`: the guest crawls the Safe House subway's tunnel with the pistol; the host's body of it holds none while crouched (but its last samples, where the raise begins as it stands) and holds it before and after.
 
+### 12.63 What a looter leaves is every copy's; the loot's sounds heard (2026-12-07)
+
+The user's asks: a container one player opened and emptied must be empty for the others too, and the looting's sounds should be heard by the other players. A container is each machine's own copy (12.28), so the others' copies kept their items (and a random container its own draw).
+
+Now (ours, T594): a close (`exitActivate`, `0x10177610` → `CoopLink::lootOpened`) carries what the looter left in it (`kPacketLootBusy` with its items; a guest's through the host). Every other copy is set to it (`AI_InteractiveObjectCallback::coopItemsSet`, its save record written), and a copy loaded later (another level, a reload) takes it as it is made (`containerReady`). The other machines also hear the loot at their copy (`coopLootShow`): at its open the open's sound (item 2) and the search's (`0x34`, a body's own on its puppet), at its close the search stopped and, unless empty, the closing sound (item 1), as `enterActivate` (`0x10177D70`) and `exitActivate` play them; once per open and close (a looter's close can come twice). `coop loot left by player … items=… copy=…` is traced. Headless (the `loot_badge_door` locker, `M01M02_SafeHouseRoomSASS`): the host opens the badge's locker, takes the badge and closes it; the guest's copy is set to 0 items.
+
+**Not done.** The sounds are not checked headless; the user listens in two windows.
+
 ## 13. The merge ledger
 
 The existing files each step has changed, kept current as steps land, for checking a `git merge enhancements`.
