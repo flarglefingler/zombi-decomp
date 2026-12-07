@@ -879,6 +879,16 @@ Headless: with both players leaving, the host alone, or the guest alone (the oth
 
 **Not done.** Objective 8's completion ([15], outside `LD_ZDE_Check_zombie_Here`, centred near -64.8, 3.9, 57.9) was not reached headless: the points tried were inside it for the host too. Its test takes the same path, but it is untested; the user tests it.
 
+### 12.51 A guest's corpse lies as the host's (2026-12-07)
+
+The user's test: a corpse the host saw as a twisted ragdoll lay on the guest in the same place but straight, as if asleep.
+
+Since 12.37 a dead zombie's ragdoll on a guest falls by the guest's own physics and is then left alone, so it lands where and how it happens to land there. Headless (the host's headshot kill of `Roaming_00` in `M01M02_SafeHouseSUBtoSafeHouseSAS1`), the guest's corpse came to rest 1.9 m from the host's, in another pose.
+
+Now (ours, T579) the ragdoll stream says when the host's ragdoll lies at rest (its bodies all asleep: bit `kRagdollIdleBit` of an entry's body count), and from then on a guest's own ragdoll of a dead zombie has each body moved `kRagdollRestFollowRate` (3) of its way per second to the host's rest pose, its position and its rotation, with no velocity. The fall is still the guest's own, and the corpse ends as the host's. `coop guest ragdoll rest key=… gap=…` is traced (`gap`: the farthest body from the host's). Headless: the guest's corpse within 6 mm of the host's about a second after the host's comes to rest.
+
+**Not done.** Not run in a window: whether the ease to the host's pose looks natural is for the user's test.
+
 ## 13. The merge ledger
 
 The existing files each step has changed, kept current as steps land, for checking a `git merge enhancements`.
