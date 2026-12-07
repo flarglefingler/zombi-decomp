@@ -68,6 +68,16 @@ void SaveManager::coopGuestPlayerApply() {
     // The host's profile is in `profile_`; the player block is this machine's own
     const u32 hostSurvivor = characterDna().u32Field("name").value_or(0);
     coopHostSurvivor_ = i32(hostSurvivor);
+    // The level to continue from is the player state's loadedWog / loadedMapId (treeRead, from the bed's 0x101BFC20): the
+    // host's, kept over the player block put in its place, so a guest loads where the host's save resumes (the block's own
+    // are a former session's, or none: a fresh block's 0 left the guest's load waiting on no level, coop.md 12.70)
+    const u32 hostResumeWog = resumeWog_;
+    const i32 hostResumeMapId = resumeMapId_;
+    const auto hostResumeKeep = [&] {
+        resumeWog_ = hostResumeWog;
+        resumeMapId_ = hostResumeMapId;
+        treeUpdate();
+    };
     std::vector<u8> payload;
     const bool found = g_savegame_SaveInterface->read(coopPlayerFileName().c_str(), payload, kPlayerFileVersion);
     Gear::trace(Gear::Channel::Coop, "coop guest player file %s: %s\n", coopPlayerFileName().c_str(),
@@ -78,6 +88,7 @@ void SaveManager::coopGuestPlayerApply() {
             if (own.hash == reflx::hashName("rabbids_save::Player")) {
                 field(profile_, "player", NodeType::kStruct).children = {std::move(own)};
                 treeRead();
+                hostResumeKeep();
                 note("co-op: the guest's own player block, from its last session with this host");
                 Gear::trace(Gear::Channel::Coop, "coop guest player survivor host=%u own=%u new=0\n", hostSurvivor,
                             characterDna().u32Field("name").value_or(0));
@@ -97,6 +108,7 @@ void SaveManager::coopGuestPlayerApply() {
 
     field(profile_, "player", NodeType::kStruct).children = {*fresh};
     treeRead();
+    hostResumeKeep();
     coopSurvivorPending_ = true;
     note("co-op: a new survivor for this guest, picked at the player manager's start");
     Gear::trace(Gear::Channel::Coop, "coop guest player survivor host=%u own=%u new=1\n", hostSurvivor,

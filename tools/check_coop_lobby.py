@@ -5,6 +5,9 @@ real menus from the start screen, each with its own save and config folders, ove
    host's address (JOIN A GAME) and is let in; both lobbies list "Alice" and "Player2"; the host's START loads M00 on both
    machines and the host makes the guest's body. Esc while typing the address goes back to the co-op page, not the top
    menu (a typed line keeps the keys from the game);
+ - lobby_continue: the host hosts its saved game (HOST A GAME, CONTINUE THE SAVED GAME, a Safe House bed's save made as
+   tools/check_coop_join.py makes it); the guest joins and, at START, loads the host's resume level as the host does (the
+   level is the save's player block's, which the guest replaces with its own: coop.md 12.70);
  - lobby_paste: the host's address pasted (Ctrl+V) into JOIN A GAME's line joins, a space and a line end pasted with it dropped;
  - lobby_lan: the guest finds the host's lobby on the local network (FIND GAMES ON THIS NETWORK, Bonjour) and joins it;
  - lobby_refuse: a guest of another build (--coop-build-id) is refused, and told so on its message page;
@@ -116,6 +119,26 @@ def lobby_start(temp):
           "START loads M00 on both and the host makes the guest's body")
 
 
+def lobby_continue(temp):
+    from check_coop_join import FIRST_RUN
+    from check_saves import run as saves_run
+    port = free_port()
+    saves_run(temp / "continue-host", *FIRST_RUN)
+    assert (temp / "continue-host" / "ZombiU_data_0").is_file(), "the host's save was not made"
+    # The host: HOST A GAME, CONTINUE THE SAVED GAME, START once the guest is in; the guest joins by address
+    host_script = f"{TO_COOP};1 Enter;30 .;1 Enter;1500 .;1 Enter;2400 ."
+    guest_script = f"{TO_COOP};{TO_ADDRESS};{typed(f'127.0.0.1:{port}')};1 Enter;3400 ."
+    host_text, guest_text = run_pair(temp, "continue", host_script, 4000, guest_script, 3700, port)
+
+    assert "coop lobby start new=0" in host_text, "the host did not start its saved game"
+    assert "coop lobby start received new=0" in guest_text, "the guest did not receive the START"
+    host_levels, guest_levels = levels(host_text), levels(guest_text)
+    assert host_levels and host_levels[0] != NIGHTMARE, f"the host did not continue its save: {host_levels}"
+    assert guest_levels[:1] == host_levels[:1], f"the guest did not load the host's level: {guest_levels} against {host_levels}"
+    assert "coop host body made for player 1" in host_text, "the host made no body for the guest"
+    print(f"ok    a saved game hosted from the menu: the guest loads the host's resume level ({host_levels[0]}) and is in")
+
+
 def lobby_paste(temp):
     """A pasted address (Ctrl+V; Cmd+V in a window): JOIN A GAME's line takes the clipboard's text, the space and the line end
     pasted with it dropped, and the guest joins. Before, Ctrl+V typed a stray "v" into the line and the address did not resolve."""
@@ -217,7 +240,7 @@ def main():
         keep = arguments[at + 1]
         del arguments[at:at + 2]
     with (tempfile.TemporaryDirectory(prefix="zd-coop-lobby-") if not keep else _Keep(keep)) as temp:
-        for name in arguments or ["lobby_start", "lobby_paste", "lobby_lan", "lobby_refuse", "lobby_close", "lobby_log"]:
+        for name in arguments or ["lobby_start", "lobby_continue", "lobby_paste", "lobby_lan", "lobby_refuse", "lobby_close", "lobby_log"]:
             try:
                 globals()[name](Path(temp))
             except AssertionError as error:
