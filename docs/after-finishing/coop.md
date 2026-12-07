@@ -889,6 +889,16 @@ Check: `ragdoll_gore_shown` (`tools/check_coop_world.py`): the same gore and com
 
 **Not done.** Not run in a window: the user tests it.
 
+### 12.52 A knocked-down zombie's limbs are each machine's own, its root the host's (2026-12-07)
+
+The user's call: a zombie knocked down (one that gets up) has its whole ragdoll simulated on each machine, and follows only a root position from the host, so it stays about where the host's is without the jitter of the host's bodies put on it.
+
+Now (ours, T580) the host streams only a live ragdoll's root, its first body (the Hips), at the same rate as before (12.32: 20 a second while it moves); 64 bytes instead of 704 a zombie. A guest's own ragdoll (started by the host's commands, 12.23) moves as its own physics moves it; each frame the whole ragdoll, every body by the same offset so its pose is kept, is moved `kRagdollFollowRate` (2) of the way per second from its root to the host's root at the shown time, or all of the way when more than `kRagdollSnapDistance` (1 m) off (`coop guest ragdoll snapped …`). A copy whose own ragdoll has not started is left to its action: no body of the host's is put on it any more (the 12.32 way, and its quaternion blend, are gone). Getting up is the host's command, as before. A dead zombie's ragdoll is not streamed at all (12.51).
+
+Headless (the regress `zombie_ragdoll_getup` knock-down, with a guest watching): the guest's own ragdoll went limp and got up on the host's commands, its root within 0.18 to 0.22 m of the host's, never snapped.
+
+**Not done.** Not run in a window: the user tests it.
+
 ## 13. The merge ledger
 
 The existing files each step has changed, kept current as steps land, for checking a `git merge enhancements`.
