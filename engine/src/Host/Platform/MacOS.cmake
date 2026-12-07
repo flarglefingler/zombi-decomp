@@ -54,9 +54,12 @@ target_sources(zd_render PRIVATE ${ZD_METAL_SOURCES})
 # engine/CMakeLists.txt.
 set(ZD_RENDER_DIR ${CMAKE_SOURCE_DIR}/src/Host/Render)
 set(ZD_RENDER_LOGIC_SOURCES
+  ${ZD_RENDER_DIR}/AmbientOcclusion/AmbientOcclusion.cpp
+  ${ZD_RENDER_DIR}/Constants/FrameConstants.cpp
   ${ZD_RENDER_DIR}/Lights/Lights.cpp
   ${ZD_RENDER_DIR}/Metal/ImplLayout.cpp
   ${ZD_RENDER_DIR}/Particles/Particles.cpp
+  ${ZD_RENDER_DIR}/PostProcessing/PostConstants.cpp
   ${ZD_RENDER_DIR}/Resources/Resources.cpp
   ${ZD_RENDER_DIR}/Scene/Scene.cpp
   ${ZD_RENDER_DIR}/Shadows/ShadowPool.cpp

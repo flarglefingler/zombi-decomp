@@ -801,6 +801,10 @@ TEXTS=(
   # the spot shadow maps' pool (K3D/ShadowMapPool.h) against the exe's own (the light's map 0x4A0500 with 0x4A0680 and
   # 0x49CC90, the update tick's release 0x49D5C0 under Unicorn): 400 sequences of frames with more lights than maps
   "shadow_pool|zd_dump --check-shadow-pool tools/shadow_pool_golden.txt"
+  # the frame's constants block (Render/Constants/FrameConstants.cpp, moved out of encodeScene) against the packing it was
+  # moved from: 512 input sets (every effect bit, the fog, the smog, the vignette, the depth fog, the noise of a capture
+  # face and of a frame), the block's hash against the golden file made from the original code (V2 of vulkan-backend.md)
+  "frame_constants|zd_dump --check-frame-constants tools/frame_constants_golden.txt"
   # the Safe House monitors' picture under its overlay in every view of three sweeps: the selector's count (every item of the list,
   # a particle system with no live particle among them) is 60 or more there, the stable radix sort (0x4A6BA0, render_order.md 7)
   "forward_sort_order|check_forward_sort_order.py"

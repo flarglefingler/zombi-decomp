@@ -17,6 +17,9 @@
 // A sector's item array (K3D/SectorItems.h) against the exe's own results (tools/sector_items_golden.py).
 // zd_dump <Data dir> --check-shadow-pool <file>
 // The spot shadow maps' pool (K3D/ShadowMapPool.h) against the exe's own results (tools/shadow_pool_golden.py).
+// zd_dump <Data dir> --check-frame-constants <file>
+// The frame's constants block (Render/Constants/FrameConstants.h) against the packing it was moved from (the golden file
+// tools/frame_constants_golden.txt, made by Host/Tools/Dump/FrameConstantsCheck.cpp's cases over the original code).
 // zd_dump <Data dir> --check-occluders <file>
 // The occluders (K3D/Occluder/) against the exe's own results (tools/occluder_golden.py).
 // zd_dump <Data dir> --check-assert
@@ -118,6 +121,7 @@
 #include "K3D/Material.h"
 #include "K3D/Visual/Skin.h"
 #include "K3D/Visual/Visual.h"
+#include "FrameConstantsCheck.h"
 #include "LightSetfCheck.h"
 #include "LogFormatCheck.h"
 #include "Math/Matrices.h"
@@ -1077,6 +1081,8 @@ int main(int argc, char** argv) {
         return Host::Tools::occluderCheck(argv[kOperandIndex]);
     if (std::strcmp(argv[kOptionIndex], "--check-particle-volume") == 0 && argc > kOperandIndex)
         return Host::Tools::particleVolumeCheck(argv[kOperandIndex]);
+    if (std::strcmp(argv[kOptionIndex], "--check-frame-constants") == 0 && argc > kOperandIndex)
+        return Host::Tools::frameConstantsCheck(argv[kOperandIndex]);
     if (std::strcmp(argv[kOptionIndex], "--check-lights") == 0) return checkLights(library);
     if (std::strcmp(argv[kOptionIndex], "--check-materials") == 0) return checkMaterials(library);
 
