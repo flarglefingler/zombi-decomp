@@ -784,15 +784,29 @@ i32 BunnyActor::playerZombieLootTake() {
     if (!inventory) return 0;
     i32 taken = inventory->add(kBugOutBag, 1, 1, true);
     if (DialogManager* dialogs = DialogManager::instance()) dialogs->skipRankSet(kPistolDiscoveryRank);
+    std::vector<CoopLink::BagItem> given;  // ours (co-op): what the others are given too
     if (AI_InteractiveObjectCallback* lootCallback = loot_ ? loot_ : instanceOf<AI_InteractiveObjectCallback>(object))
         for (i32 remaining = lootCallback->entryCount(); remaining != 0; remaining--) {
             const AI_InteractiveObjectCallback::Item item = lootCallback->item(0);
-            if (item.type >= 0 && item.count != 0)
+            if (item.type >= 0 && item.count != 0) {
                 taken += inventory->add(item.type, item.count, kCountMaxFromTemplate, true);
+                given.push_back({item.type, item.count});
+            }
             lootCallback->remove(0);
         }
+    CoopLink::bagTaken(given);  // ours (co-op, coop.md 12.45)
 
     return taken;
+}
+
+void BunnyActor::playerZombieLootEmpty() {
+    // Ours (co-op): what the take leaves (0x10097C80): the bag's body part hidden and the loot's entries gone
+    if (Puppet* bodyPuppet = puppet_ ? puppet_->puppetOfKind(0) : nullptr)
+        if (bodyPuppet->object)
+            if (Shape_Manager* shapes = instanceOf<Shape_Manager>(bodyPuppet->object))
+                shapes->partsShow(kBugOutBagBodyPart, false);
+    if (AI_InteractiveObjectCallback* lootCallback = loot_ ? loot_ : instanceOf<AI_InteractiveObjectCallback>(object))
+        while (lootCallback->entryCount() != 0) lootCallback->remove(0);
 }
 
 }  // namespace Rabbids

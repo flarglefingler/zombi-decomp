@@ -105,6 +105,7 @@ void HumanPuppetThird::objectPassEnd() {
         remoteStride(dt);
         remoteLook(dt);
         remoteArmsEnd();
+        remoteShouldersRaise(dt);
     }
 
     if (remoteAim_ && !remoteOwn) {

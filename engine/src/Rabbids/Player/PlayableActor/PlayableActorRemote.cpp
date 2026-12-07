@@ -44,6 +44,7 @@ constexpr i32 kVoiceKitRank = 1;  // the puppet's sound kits: 0 the effects, 1 t
 // take a zombie's, the game's own for the same kind of sound: its steps and its body's sounds the walk's footsteps
 // (Zmb_Bsc_Sfx_Fs_Wlk_Concrete: full to 1.5 m, gone by 15), its voice a zombie's voice (Zmb_Bsc_M1_Vox_Hit_Door_LightGrowl:
 // full to 4 m, gone by 30)
+constexpr i32 kWeaponTypeCricketBat = 6;  // its shoulders raised while it holds it (coop.md 12.46)
 constexpr u32 kBodyFalloffSet = 0xC2D01670;
 constexpr u32 kVoiceFalloffSet = 0xDDD0097D;
 constexpr i32 kActionPush = 46;  // the arms' shove, with or without a weapon (212 crouched): the first person's clip
@@ -377,6 +378,7 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
         third->remoteMoveSet(dead ? Gear::Vec3{} : shown.velocity);
         third->remoteCrouchSet(dead ? 0.0f : shown.crouchDrop);
         third->remoteRunSet(shown.running && !dead);
+        third->remoteShouldersRaiseSet(!dead && shown.weapon == kWeaponTypeCricketBat);
     }
 
     // The worn backpack: the party's (coop.md 12.40), as the owner's own puppet wears it (backpackShow, 0x100E35F0), shown again

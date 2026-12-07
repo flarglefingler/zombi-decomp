@@ -65,6 +65,13 @@ public:
     static void lastZombieRecorded(const SaveManager& saves);
     static void playerZombieMade(const SaveManager& saves);
     static bool playerZombieMayMake();
+    // ... and John Doe's bag (BunnyActor::playerZombieLootTake, 0x10097C80) is the party's (coop.md 12.45): whoever takes it, its
+    // contents go to every player and every machine's John Doe is emptied
+    struct BagItem {
+        i32 type = -1;
+        i32 count = 0;
+    };
+    static void bagTaken(const std::vector<BagItem>& items);
 
     // A player manager was made (every level makes one, and drops the last level's bodies of the other players with it): the
     // link forgets the bodies it made, so each is made again in the new level when its player is next heard of.

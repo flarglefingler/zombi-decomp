@@ -49,6 +49,7 @@
 #include "Rabbids/UserInterface/GamePad/AppAim/APPAim.h"
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
+#include "Rabbids/UserInterface/DialogManager.h"
 #include "Rabbids/UserInterface/GamePad/APPQuestItems.h"
 #include "Rabbids/Weapons/DamageInfo.h"
 
@@ -70,6 +71,7 @@ constexpr u8 kPacketPickupGone = 32;
 constexpr u8 kPacketPickupMade = 33;
 constexpr u8 kPacketPickupDrop = 34;
 constexpr u8 kPacketPickupsAsk = 35;
+constexpr u8 kPacketBagTaken = 40;  // John Doe's bag taken and its contents: both ways, the host relays (coop.md 12.45)
 constexpr u8 kPacketMissions = 39;  // the host's missions' records, to the guests whenever they change
 constexpr u8 kPacketDoorSound = 38;  // a door's sound one machine's code alone plays: both ways, the host relays
 constexpr u8 kPacketPartyGear =
@@ -3079,6 +3081,7 @@ bool lastZombieRead(Reader& reader, SaveManager::LastZombie& record) {
     return !reader.bad;
 }
 
+bool g_bagTaken = false;  // John Doe's bag was taken (coop.md 12.45)
 bool g_playerZombieMake = false;  // a guest: the host's record came, its spawner may make the zombie once
 
 void lastZombieSend(const SaveManager::LastZombie& record, i32 to) {
@@ -3101,6 +3104,10 @@ void lastZombieReceive(u8 from, Reader& reader) {
     Universe* universe = Universe::instance();
     if (!universe) return;
 
+    const SaveManager::LastZombie& was = universe->saves().lastZombie();
+    const Gear::Vec3 moved = was.position - record.position;
+    if (was.map != record.map || was.fake != record.fake || Gear::length(moved) > 0.01f)
+        g_bagTaken = false;  // (another survivor's zombie, not this one sent again: a new bag, coop.md 12.45)
     universe->saves().lastZombieTake(record);
     playerZombieRemove();
     if (!g_session->isHost()) g_playerZombieMake = true;
@@ -3112,6 +3119,9 @@ void lastZombieReceive(u8 from, Reader& reader) {
 // 0x10210AD0: 0 little, 1 medium, 2 big, −1 none) are everyone's: whoever takes the pad at the workbench or the bug-out bag from John
 // Doe, every player has them. A machine's own rise goes out (a guest's to the host, the host's to everyone); one heard raises this
 // machine's to it (the pad's level set as the game sets it, the backpack added as a loot's is)
+constexpr i32 kPistolDiscoveryRankOfBag = 0x8F;  // the pistol's first-time line, skipped by the take (0x10097CD7)
+constexpr i32 kPrepperPadQuestItem = 0x208;  // the quest items' pad, its count the level (APPQuestItems, 0x10211890)
+constexpr i32 kPrepperPadWorkbenchItem = 0x209;  // the workbench's pad (Inventory::itemInstance, 0x10249EC0)
 struct PartyGear {
     i32 padLevel = 0;
     i32 backpack = -1;
@@ -3143,6 +3153,13 @@ void partyGearSend(const PartyGear& gear, i32 to) {
 // Once a frame: this machine's own rise, sent
 void partyGearStep() {
     if (!localInventory()) return;
+    // (a level set while the quest items were not ready left the pad out of them, which the minimap and the scanner read,
+    // DRCManager::prepperPadUpdate: it is put in again)
+    PlayerManager* players = PlayerManager::instance();
+    if (Player* local = players ? players->player(0) : nullptr; local && local->drcLevel > 0)
+        if (const DRCManager* drc = DRCManager::instance())
+            if (const APPQuestItems* quest = drc->questItems(); quest && !quest->has(kPrepperPadQuestItem))
+                local->drcLevelSet(local->drcLevel);
     const PartyGear own = partyGearOwn();
     if (own.padLevel <= g_partyGearSent.padLevel && own.backpack <= g_partyGearSent.backpack) return;
 
@@ -3163,7 +3180,12 @@ void partyGearReceive(u8 from, Reader& reader) {
     if (!local || !inventory) return;
 
     const PartyGear own = partyGearOwn();
-    if (heard.padLevel > own.padLevel) local->drcLevelSet(heard.padLevel);
+    if (heard.padLevel > own.padLevel) {
+        // The pad itself as the workbench's pickup gives it (item 521 into the inventory: Inventory::itemInstance, 0x10249EC0,
+        // its entry, its notice and the first level), then the level heard
+        if (own.padLevel <= 0) inventory->add(kPrepperPadWorkbenchItem, 1, 1, true);
+        if (heard.padLevel > local->drcLevel) local->drcLevelSet(heard.padLevel);
+    }
     if (heard.backpack > own.backpack && heard.backpack <= 2)
         inventory->add(kBackpackLittle + heard.backpack, 1, 1, true);
     Gear::trace(Gear::Channel::Coop, "coop party gear from=%u pad=%d backpack=%d (was %d, %d)\n", unsigned(from),
@@ -3173,6 +3195,56 @@ void partyGearReceive(u8 from, Reader& reader) {
         g_partyGearSent.padLevel = std::max(g_partyGearSent.padLevel, heard.padLevel);
         g_partyGearSent.backpack = std::max(g_partyGearSent.backpack, heard.backpack);
     }
+}
+
+// John Doe's bag (ours, coop.md 12.45): the taker's machine sends what it was given (the bag and his loot's entries); every other
+// machine gives its own player the same (as the take does: each added with its notice, the pistol's discovery line skipped) and
+// empties its John Doe. Taken stays known for one made here later (a guest's copy, made from the host's record): g_bagTaken
+
+void johnDoeEmpty() {
+    for (PlayerZombieSpawner* spawner : PlayerZombieSpawner::allInstances())
+        if (BunnyActor* zombie = spawner ? spawner->zombie() : nullptr) zombie->playerZombieLootEmpty();
+}
+
+void bagTakenWrite(Writer& packet, const std::vector<CoopLink::BagItem>& items) {
+    packet.u8v(kPacketBagTaken);
+    packet.u8v(u8(std::min<size_t>(items.size(), 255)));
+    for (size_t i = 0; i < items.size() && i < 255; i++) {
+        packet.i32v(items[i].type);
+        packet.i32v(items[i].count);
+    }
+}
+
+void bagTakenReceive(u8 from, Reader& reader) {
+    std::vector<CoopLink::BagItem> items(reader.u8v());
+    for (CoopLink::BagItem& item : items) {
+        item.type = reader.i32v();
+        item.count = reader.i32v();
+    }
+    if (reader.bad) return;
+
+    if (g_session->isHost()) {
+        if (from == coop::kHostPlayerId || from >= coop::kMaxPlayers) return;
+        Writer relay;
+        bagTakenWrite(relay, items);
+        for (int i = 0; i < g_session->peerCount(); i++) {
+            coop::Peer peer;
+            if (g_session->peer(i, peer) && peer.playerId != from && peer.playerId != coop::kHostPlayerId)
+                g_session->send(peer.playerId, coop::Channel::Events, relay.bytes.data(), relay.bytes.size(), true);
+        }
+    }
+
+    g_bagTaken = true;
+    johnDoeEmpty();
+    Inventory* inventory = localInventory();
+    if (!inventory || items.empty()) return;  // (none: a late comer told only that the bag is gone)
+
+    const DRCManager* drc = DRCManager::instance();
+    const APPQuestItems* quest = drc ? drc->questItems() : nullptr;
+    if (!quest || quest->backpack() < 0) inventory->add(kBackpackLittle, 1, 1, true);
+    if (DialogManager* dialogs = DialogManager::instance()) dialogs->skipRankSet(kPistolDiscoveryRankOfBag);
+    for (const CoopLink::BagItem& item : items) inventory->add(item.type, item.count, -1, true);
+    Gear::trace(Gear::Channel::Coop, "coop bag taken from=%u: %zu items given\n", unsigned(from), items.size());
 }
 
 bool g_doorSoundHeard = false;  // a door's sound heard is being played (not sent again)
@@ -3292,6 +3364,11 @@ void pickupsAskReceive(u8 from, Reader& reader) {
     if (universe) taken = universe->saves().pickupsTaken();
     for (const u32 key : taken) pickupGoneSend(false, key, from);
     partyGearSend(partyGearOwn(), from);  // (the party's gear: coop.md 12.40)
+    if (g_bagTaken) {  // (John Doe's bag gone: coop.md 12.45)
+        Writer bag;
+        bagTakenWrite(bag, {});
+        g_session->send(from, coop::Channel::Events, bag.bytes.data(), bag.bytes.size(), true);
+    }
     if (std::vector<u8> missions = missionsBytes(); !missions.empty()) missionsSend(missions, from);  // (coop.md 12.42)
     // (and the previous survivor's zombie made here, for the guest to make its copy: coop.md 12.39)
     for (PlayerZombieSpawner* spawner : PlayerZombieSpawner::allInstances())
@@ -3564,6 +3641,7 @@ void CoopLink::update(f32 dt) {
         if (kind == kPacketPickupsAsk && g_session->isHost()) pickupsAskReceive(message.from, reader);
         if (kind == kPacketLastZombie) lastZombieReceive(message.from, reader);
         if (kind == kPacketPartyGear) partyGearReceive(message.from, reader);
+        if (kind == kPacketBagTaken) bagTakenReceive(message.from, reader);
         if (kind == kPacketDoorSound) doorSoundReceive(message.from, reader);
         if (kind == kPacketMissions && !g_session->isHost()) missionsReceive(reader);
         if (kind == kPacketThrow) throwReceive(message.from, reader);
@@ -3736,12 +3814,26 @@ void CoopLink::doorSound(Door& door, i32 item, bool tracked) {
 }
 
 void CoopLink::lastZombieRecorded(const SaveManager& saves) {
+    g_bagTaken = false;  // (a new survivor's zombie: a new bag)
     if (guest()) lastZombieSend(saves.lastZombie(), coop::kHostPlayerId);
 }
 
 void CoopLink::playerZombieMade(const SaveManager& saves) {
     if (host()) lastZombieSend(saves.lastZombie(), -1);
     g_playerZombieMake = false;
+    if (g_bagTaken) johnDoeEmpty();  // (its bag was taken already: coop.md 12.45)
+}
+
+void CoopLink::bagTaken(const std::vector<BagItem>& items) {
+    if (!active()) return;
+    g_bagTaken = true;
+    Writer packet;
+    bagTakenWrite(packet, items);
+    if (g_session->isHost())
+        g_session->sendToAll(coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+    else
+        g_session->send(coop::kHostPlayerId, coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+    Gear::trace(Gear::Channel::Coop, "coop bag taken here: %zu items sent\n", items.size());
 }
 
 bool CoopLink::playerZombieMayMake() { return !guest() || g_playerZombieMake; }

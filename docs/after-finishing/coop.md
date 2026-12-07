@@ -820,6 +820,24 @@ The user's test: a walking player's steps sounded like running to the others, an
 
 **Not done.** Built, not run: the user tests it. The falloffs are the zombies' and not measured against the retail game, which has no other player.
 
+### 12.45 The pad and John Doe's bag, whole (2026-12-07)
+
+The user's test: the scanner taken by one player reached the others without their minimap. The bug-out bag reached them without the pistol, the bat or the ammunition, and the host's take left the bag on the guests' John Doe, where a guest could take it again (and only then got the pistol).
+
+- **The pad.** A machine that heard the party's pad (12.40) only had its level set. The workbench's pickup is item 521 in the inventory (`Inventory::itemInstance`, `0x10249EC0`: its entry, its notice and the first level). Now (ours, [I], T572) a machine without the pad is given it that way and then the level heard. The quest items' pad (`0x208`, which `DRCManager::prepperPadUpdate`, `0x102AE9B0`, reads for the minimap's picture and the scanner) is put in again while a machine with a level lacks it, for a level set while the quest items were not ready.
+- **The bag.** John Doe's take (`BunnyActor::playerZombieLootTake`, `0x10097C80`) gives the bag and every entry of his loot. Now (ours, [I], T572) the taker's machine sends what it was given (`kPacketBagTaken`; a guest's through the host). Every other machine gives its own player the same as the take does: the bag unless one is worn, each entry added with its notice, and the pistol's discovery line skipped. It also empties its John Doe (`BunnyActor::playerZombieLootEmpty`: the bag's body part hidden, the loot's entries gone). A John Doe made later on a machine that knows the bag is taken (a guest's copy from the host's record) is emptied when made. A player coming into the area later is told only that the bag is gone. A new survivor's zombie (another record) has a new bag. `coop bag taken …` is traced.
+
+**Not done.** Built, not run: the user tests it. A player who joins after the take does not get the bag's contents (they could be given twice to one who rejoins).
+
+### 12.46 The left hand on the weapon, the bat's shoulders (2026-12-07)
+
+The user's test (a screenshot): aiming a pistol, a remote body's left hand came off the weapon depending on where its owner aimed. With the bat, its shoulders sat low and its neck looked stretched.
+
+- **The left hand.** `remoteArmsEnd` turns each upper arm by the aim's pitch at its own joint. The clip's shoulders are not side by side (the pistol's stance turns the chest), so the same turn about two joints moved the hands apart. The game's own aiming IK keeps each hand in its prop's frame and the props in the aim's pivot (`HumanPuppetThird::aimingIk`, `0x1007F890`). Now (ours, [I], T573), when the clip's hands are within 0.35 m (a weapon held in both), the left hand is put back where the clip has it against the right hand and its arm is solved to it (the elbow kept on the side it bends to).
+- **The bat's shoulders.** At the user's ask (ours, T573), while the body holds the cricket bat (weapon type 6) its clavicles are raised 5 cm, eased in and out (`HumanPuppetThird::remoteShouldersRaise`).
+
+**Not done.** Built, not run: the user tests it.
+
 ## 13. The merge ledger
 
 The existing files each step has changed, kept current as steps land, for checking a `git merge enhancements`.

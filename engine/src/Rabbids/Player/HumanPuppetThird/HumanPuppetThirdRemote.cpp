@@ -285,6 +285,13 @@ constexpr f32 kArmPitchDownMost = 70.0f * kDegrees;
 // behind the feet: the user found the shoulders too far back) and the upper arms turn back by as much, so the weapon stays on the look.
 // [I] (ours, coop.md 12.23)
 constexpr f32 kAimShoulderLean = 30.0f * kDegrees;
+// Two hands on the weapon: the left hand held where the clip has it against the right (the weapon's), its arm solved to it, as the game's
+// own aiming IK keeps each hand in its prop's frame (0x1007F890, HumanPuppetThirdIK.cpp); a clip whose hands are further apart than
+// this holds the weapon in one hand ([I], ours, coop.md 12.46)
+constexpr f32 kTwoHandsApartMost = 0.35f;  // m
+// The bat's raised shoulders (the user's ask, ours, coop.md 12.46): the clavicles up by this much, eased in and out at the rate
+constexpr f32 kBatShoulderRaise = 0.05f;  // m
+constexpr f32 kShoulderRaiseRate = 6.0f;  // per second
 constexpr u32 kArmBones[8] = {0xF60647E5,   0x2D4660A8,    kLeftArm,   kRightArm,
                               kLeftForeArm, kRightForeArm, 0xB675F36C, 0x75F94D30};
 // A bare shove's arms (ours, [I]): both hands at the chest, thrust ahead along the look and drawn back (the clip's own arms spin on this
@@ -441,6 +448,14 @@ void HumanPuppetThird::remoteArmsEnd() {
     // holds them level ahead: 150 degrees of elevation at most), each turned where it stands, so the shoulders stay on the body. The
     // elbows and the hands are the clip's (no reach is solved, nothing to flip or stretch)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    // (the clip's left hand against its right, before the turns below)
+    Gear::Mat4 clipRight;
+    Gear::Mat4 clipLeft;
+    ai.SKL_OwnerGet(skeleton_, kHands[1], &clipRight);
+    ai.SKL_OwnerGet(skeleton_, kHands[0], &clipLeft);
+    const bool twoHands = vLen(vSub(matPos(clipLeft), matPos(clipRight))) < kTwoHandsApartMost;
+    const Gear::Mat4 leftInRight = mulRows(clipLeft, inverseRows(clipRight));
+
     armsAim_ += (armsAimWanted_ - armsAim_) * std::min(1.0f, kArmsAimRate * ai.TIME_GetDT());
     const f32 yaw = lookYaw_[0] + (aimYawWanted_ - lookYaw_[0]) * armsAim_;
     const f32 pitchPast = (aimPitchWanted_ - lookPitch_[0]) * armsAim_;
@@ -465,6 +480,34 @@ void HumanPuppetThird::remoteArmsEnd() {
         ai.SKL_OwnerGet(skeleton_, kUpperArms[i], &arm);
         turnAxes(arm, right, armPitch);
         ai.SKL_OwnerSet(skeleton_, kUpperArms[i], &arm);
+    }
+
+    // Each shoulder turned at its own joint moves the hands apart (the clip's shoulders are not side by side): the left hand back on the
+    // weapon, its elbow on the side it bends to
+    if (twoHands) {
+        Gear::Mat4 rightHand;
+        ai.SKL_OwnerGet(skeleton_, kHands[1], &rightHand);
+        const Gear::Mat4 leftGoal = mulRows(leftInRight, rightHand);
+        Gear::Mat4 upper;
+        Gear::Mat4 elbow;
+        ai.SKL_OwnerGet(skeleton_, kUpperArms[0], &upper);
+        ai.SKL_OwnerGet(skeleton_, kForeArms[0], &elbow);
+        limbSolve(ai, skeleton_, kUpperArms[0], kForeArms[0], kHands[0], matPos(leftGoal),
+                  vSub(matPos(elbow), matPos(upper)));
+        ai.SKL_OwnerSet(skeleton_, kHands[0], &leftGoal);
+    }
+}
+
+void HumanPuppetThird::remoteShouldersRaise(f32 dt) {
+    shouldersRaise_ += (shouldersRaiseWanted_ - shouldersRaise_) * std::min(1.0f, kShoulderRaiseRate * dt);
+    if (!skeleton_ || shouldersRaise_ < 1e-3f) return;
+
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    for (u32 bone : kShoulderBones) {
+        Gear::Mat4 clavicle;
+        ai.SKL_OwnerGet(skeleton_, bone, &clavicle);
+        clavicle.m[14] += kBatShoulderRaise * shouldersRaise_;
+        ai.SKL_OwnerSet(skeleton_, bone, &clavicle);
     }
 }
 

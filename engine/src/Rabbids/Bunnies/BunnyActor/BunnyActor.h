@@ -247,6 +247,8 @@ public:
     const std::string& gamerTagName() const { return gamerTagName_; }
     const HudElement* gamerTag() const { return gamerTag_; }
     i32 playerZombieLootTake();  // 0x10097C80: John Doe's handover from his loot (the tools' for a real one)
+    // Ours (co-op, coop.md 12.45): another player took his bag: it is hidden and his loot emptied, as the take leaves it
+    void playerZombieLootEmpty();
 
     // 0x10099340 (the take's): the flag and the type; on, walking, no rage, no ragdoll and its
     // puppet's map for the type
@@ -265,9 +267,9 @@ public:
     // 0x100AD830: a copy of a spawner kept (+0xD0C)
     void screamerCopyAdd(OBJ* copy);
     u32 screamerCopyCount() const { return u32(screamerCopies_.size()); }  // +0xD10
-    u32 screamerMax() const { return screamerMax_; }                     // +0xD20
-    u32 screamerSpawnCount() const { return m_Screamer_NbZombiToSpawn; }       // +0x56C
-    f32 screamerAwakeRadius() const { return m_Screamer_AwakeSleepersRadius; }     // +0x570
+    u32 screamerMax() const { return screamerMax_; }  // +0xD20
+    u32 screamerSpawnCount() const { return m_Screamer_NbZombiToSpawn; }  // +0x56C
+    f32 screamerAwakeRadius() const { return m_Screamer_AwakeSleepersRadius; }  // +0x570
 
     // 0x10094AC0's end: his clock, his copies pruned, the aura's time
     void screamerUpdate(f32 dt);
@@ -326,9 +328,9 @@ public:
     // 0x10096480: a roaming destination for the detector (+0x428 / +0x463)
     void roam();
     f32 aggressiveRadius() const { return aggressiveRadius_; }  // +0x588 m_AggressiveRadius
-    f32 normalRadius() const { return normalRadius_; }          // +0x58C m_NormalRadius
-    f32 distanceFarSee() const { return distanceFarSee_; }      // +0xC28 m_DistanceFarSee
-    f32 idleExtra() const { return idleExtra_; }                // +0xE54
+    f32 normalRadius() const { return normalRadius_; }  // +0x58C m_NormalRadius
+    f32 distanceFarSee() const { return distanceFarSee_; }  // +0xC28 m_DistanceFarSee
+    f32 idleExtra() const { return idleExtra_; }  // +0xE54
     void idleExtraSet(f32 seconds) { idleExtra_ = seconds; }
 
     // 0x10098400: +0xE44, the target within the speed category's m_RageSettings radius
@@ -367,11 +369,11 @@ public:
 
     const EnvironmentGrabDistances& environmentGrabDistances() const { return environmentGrabDistances_; }
     f32 prepareGrabDistance() const { return prepareGrabDistance_; }  // +0xB6C m_DistanceThresholdForPrepareGrab
-    f32 avoidHeightMinGrab() const { return avoidHeightMinGrab_; }    // +0xB60 m_AvoidHeightMin_Grab
+    f32 avoidHeightMinGrab() const { return avoidHeightMinGrab_; }  // +0xB60 m_AvoidHeightMin_Grab
     f32 avoidHeightMinPunch() const { return avoidHeightMinPunch_; }  // +0xBB8 m_AvoidHeightMin_Punch
-    f32 forbiddenGrabAngle() const { return forbiddenGrabAngle_; }    // +0xBA8 m_ForbiddenGrabAngle
-    f32 distanceToLaunch() const { return distanceToLaunch_; }        // +0x5B0 m_DistanceToLaunchFirstattack
-    f32 margeToLaunch() const { return margeToLaunch_; }              // +0x5B4 m_MargeToLaunchFirstattack
+    f32 forbiddenGrabAngle() const { return forbiddenGrabAngle_; }  // +0xBA8 m_ForbiddenGrabAngle
+    f32 distanceToLaunch() const { return distanceToLaunch_; }  // +0x5B0 m_DistanceToLaunchFirstattack
+    f32 margeToLaunch() const { return margeToLaunch_; }  // +0x5B4 m_MargeToLaunchFirstattack
 
     // 0x100967E0: the health's coefficient of the profile's difficulty (0x101BD080 / 0x101BD280):
     // m_Health_EasyCoef (+0xBE0) in Easy, m_Health_SurvivorCoef (+0xBF4) in Survivor, else 1
@@ -406,13 +408,13 @@ public:
 
     const Avoid& avoidGrab() const { return avoidGrab_; }
     const Avoid& avoidPunch() const { return avoidPunch_; }
-    f32 prepareGrabCoolDown() const { return prepareGrabCoolDown_; }        // +0xB74 m_PrepareGrabCoolDownTime
-    f32 repelCoolDown() const { return repelCoolDown_; }                    // +0xB78 m_PrepareGrab_RepelCooldown
-    f32 biteDamage() const { return biteDamage_; }                          // +0x59C m_DamageFirstattack
+    f32 prepareGrabCoolDown() const { return prepareGrabCoolDown_; }  // +0xB74 m_PrepareGrabCoolDownTime
+    f32 repelCoolDown() const { return repelCoolDown_; }  // +0xB78 m_PrepareGrab_RepelCooldown
+    f32 biteDamage() const { return biteDamage_; }  // +0x59C m_DamageFirstattack
 
     // +0xBA0 m_PrepareGrab_RotationSpeedCoeffCurve
     MathCurve* prepareTurnCurve() const { return prepareTurnCurve_; }
-    f32 jammerPunchDamage() const { return jammerPunchDamage_; }            // +0x49C m_JammerDamageFirstattack_Punch
+    f32 jammerPunchDamage() const { return jammerPunchDamage_; }  // +0x49C m_JammerDamageFirstattack_Punch
     bool jammer() const { return m_RadarJammer_Enabled; }  // +0x478 m_RadarJammer_Enabled
 
     // 0x10054120: an explosive, radar jammer, armoured, spitter, screamer or super zombie (+0xD26,

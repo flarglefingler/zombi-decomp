@@ -204,6 +204,10 @@ public:
     // ... the scanner's clips are the game's own on this body (both hands on the pad): no look-at or arms' retarget of ours, the game's own
     // aiming IK where the clip's custom flags ask for it (0x20: the scanner's, objectPassEnd)
     void remoteOwnClipSet(bool on) { remoteOwnClip_ = on; }
+    // ... and with the cricket bat in its hands its shoulders raised (the user's ask: the bat's clip holds them low, the neck stretched
+    // over them; coop.md 12.46)
+    void remoteShouldersRaiseSet(bool on) { shouldersRaiseWanted_ = on ? 1.0f : 0.0f; }
+    void remoteShouldersRaise(f32 dt);
     void shoveRestart() { shoveTime_ = 0.0f; }  // a new shove's arms start from the guard
     void remoteShoveTrace() const;
     void remoteShoveArms(f32 dt);  // a bare shove's arms, drawn here (HumanPuppetThirdRemote.cpp)
@@ -362,6 +366,8 @@ private:
     f32 idleSpan_ = 0.0f;  // the idle loop's length
     f32 armsAim_ = 0.0f;  // 1 the arms follow the whole look (aimed), 0 as the spine does
     f32 armsAimWanted_ = 0.0f;
+    f32 shouldersRaise_ = 0.0f;  // ours (co-op): 0 to 1, the bat's raised shoulders
+    f32 shouldersRaiseWanted_ = 0.0f;
     bool idleKnown_ = false;  // the standing idle's locals of the masked bones were kept
     static constexpr int kMaskedBoneCount = 12;
     Gear::Mat4 idleLocal_[kMaskedBoneCount];  // ... (hips, spine, head, legs)
