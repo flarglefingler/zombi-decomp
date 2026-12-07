@@ -777,6 +777,14 @@ Now (all ours, [I], T566):
 
 **Not done.** Built, not run: the user tests it. The kit object's spawner is assumed one a level.
 
+### 12.40 The Prepper pad and the backpack are the party's (2026-12-07)
+
+The user's test: taking the scanner or the bug-out bag gave it to the taker only. The pad is the workbench's item 521 (`Inventory::itemInstance`, `0x10249EC0`, which sets the game player's pad level, `Player::drcLevelSet`, `0x1019A820`); as a quest item a guest's claim put it in the host's inventory (12.28), so the guest's level stayed 0 (no scanner, no map). The bag is John Doe's loot (`BunnyActor::playerZombieLootTake`, `0x10097C80`: item `0x214`).
+
+Now (ours, [I], T567) the pad's level and the backpack (`APPQuestItems::backpack`, `0x10210AD0`) are the party's: each machine sends its own rise once a frame (`kPacketPartyGear`: a guest's to the host, the host's to every guest), and one heard raises this machine's to it, the level as the game sets it (`drcLevelSet`, so the quest items' pad count, the scanner's and the minimap's levels follow) and a bigger backpack added as a loot's is (`Inventory::add(type, 1, 1, notice)`). The host gives its own to a guest coming into an area (with the pickups, `kPacketPickupsAsk`). Nothing is lowered. `coop party gear …` is traced.
+
+**Not done.** Built, not run: the user tests it.
+
 ## 13. The merge ledger
 
 The existing files each step has changed, kept current as steps land, for checking a `git merge enhancements`.

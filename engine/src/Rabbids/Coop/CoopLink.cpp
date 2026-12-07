@@ -48,6 +48,7 @@
 #include "Rabbids/UserInterface/GamePad/AppAim/APPAim.h"
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
+#include "Rabbids/UserInterface/GamePad/APPQuestItems.h"
 #include "Rabbids/Weapons/DamageInfo.h"
 
 // CoopLink: see CoopLink.h. The wire format is two packet kinds on the State channel, little-endian by the machine
@@ -68,11 +69,15 @@ constexpr u8 kPacketPickupGone = 32;
 constexpr u8 kPacketPickupMade = 33;
 constexpr u8 kPacketPickupDrop = 34;
 constexpr u8 kPacketPickupsAsk = 35;
+constexpr u8 kPacketPartyGear =
+    37;  // the Prepper pad's level and the backpack, the party's: each one's rise to everyone
 constexpr u8 kPacketLastZombie =
     36;  // the previous survivor's record: a guest's death's to the host, the host's zombie's to the guests
 // [I] The name of the previous survivor's zombie in the zombies' states (ours: a kit object's, not a spawner placed in the level, whose
 // save key would name it; one a level)
 constexpr u32 kPlayerZombieKey = 0x5A0D0001u;
+constexpr i32 kBackpackLittle =
+    0x214;  // the backpacks' items: 0x214 little, 0x215 medium, 0x216 big (APPQuestItems::backpackSize)
 constexpr i32 kLostItemsBagType =
     0x204;  // the bag a death leaves the mission items in (APPQuestItems): its owner's alone
 constexpr i32 kMapPieceFirstType = 0x259, kMapPieceLastType = 0x266;  // the map's pieces and the Queen's letters
@@ -3088,6 +3093,73 @@ void lastZombieReceive(u8 from, Reader& reader) {
                 record.fake ? 1 : 0);
 }
 
+// The party's gear (ours, coop.md 12.40): the Prepper pad's level (Player::drcLevel, 0x1019A820) and the backpack (APPQuestItems::backpack,
+// 0x10210AD0: 0 little, 1 medium, 2 big, −1 none) are everyone's: whoever takes the pad at the workbench or the bug-out bag from John
+// Doe, every player has them. A machine's own rise goes out (a guest's to the host, the host's to everyone); one heard raises this
+// machine's to it (the pad's level set as the game sets it, the backpack added as a loot's is)
+struct PartyGear {
+    i32 padLevel = 0;
+    i32 backpack = -1;
+};
+PartyGear g_partyGearSent;
+
+PartyGear partyGearOwn() {
+    PartyGear gear;
+    PlayerManager* players = PlayerManager::instance();
+    if (const Player* local = players ? players->player(0) : nullptr) gear.padLevel = local->drcLevel;
+    if (const DRCManager* drc = DRCManager::instance())
+        if (const APPQuestItems* quest = drc->questItems()) gear.backpack = quest->backpack();
+    return gear;
+}
+
+void partyGearSend(const PartyGear& gear, i32 to) {
+    Writer packet;
+    packet.u8v(kPacketPartyGear);
+    packet.i32v(gear.padLevel);
+    packet.i32v(gear.backpack);
+    if (to < 0)
+        g_session->sendToAll(coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+    else
+        g_session->send(u8(to), coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+    Gear::trace(Gear::Channel::Coop, "coop party gear sent to=%d pad=%d backpack=%d\n", to, gear.padLevel,
+                gear.backpack);
+}
+
+// Once a frame: this machine's own rise, sent
+void partyGearStep() {
+    if (!localInventory()) return;
+    const PartyGear own = partyGearOwn();
+    if (own.padLevel <= g_partyGearSent.padLevel && own.backpack <= g_partyGearSent.backpack) return;
+
+    g_partyGearSent.padLevel = std::max(g_partyGearSent.padLevel, own.padLevel);
+    g_partyGearSent.backpack = std::max(g_partyGearSent.backpack, own.backpack);
+    partyGearSend(g_partyGearSent, g_session->isHost() ? -1 : i32(coop::kHostPlayerId));
+}
+
+void partyGearReceive(u8 from, Reader& reader) {
+    PartyGear heard;
+    heard.padLevel = reader.i32v();
+    heard.backpack = reader.i32v();
+    if (reader.bad) return;
+
+    PlayerManager* players = PlayerManager::instance();
+    Player* local = players ? players->player(0) : nullptr;
+    Inventory* inventory = localInventory();
+    if (!local || !inventory) return;
+
+    const PartyGear own = partyGearOwn();
+    if (heard.padLevel > own.padLevel) local->drcLevelSet(heard.padLevel);
+    if (heard.backpack > own.backpack && heard.backpack <= 2)
+        inventory->add(kBackpackLittle + heard.backpack, 1, 1, true);
+    Gear::trace(Gear::Channel::Coop, "coop party gear from=%u pad=%d backpack=%d (was %d, %d)\n", unsigned(from),
+                heard.padLevel, heard.backpack, own.padLevel, own.backpack);
+    // (a guest's own sent mark follows, so what it was given does not go back; the host's rise goes on to the others next frame)
+    if (!g_session->isHost()) {
+        g_partyGearSent.padLevel = std::max(g_partyGearSent.padLevel, heard.padLevel);
+        g_partyGearSent.backpack = std::max(g_partyGearSent.backpack, heard.backpack);
+    }
+}
+
 void pickupsAskReceive(u8 from, Reader& reader) {
     const i32 map = reader.i32v();
     if (reader.bad || map != currentMapId()) return;
@@ -3098,6 +3170,7 @@ void pickupsAskReceive(u8 from, Reader& reader) {
     const Universe* universe = Universe::instance();
     if (universe) taken = universe->saves().pickupsTaken();
     for (const u32 key : taken) pickupGoneSend(false, key, from);
+    partyGearSend(partyGearOwn(), from);  // (the party's gear: coop.md 12.40)
     // (and the previous survivor's zombie made here, for the guest to make its copy: coop.md 12.39)
     for (PlayerZombieSpawner* spawner : PlayerZombieSpawner::allInstances())
         if (spawner && spawner->zombie() && universe) {
@@ -3368,6 +3441,7 @@ void CoopLink::update(f32 dt) {
         if (kind == kPacketPickupDrop && g_session->isHost()) pickupDropReceive(message.from, reader);
         if (kind == kPacketPickupsAsk && g_session->isHost()) pickupsAskReceive(message.from, reader);
         if (kind == kPacketLastZombie) lastZombieReceive(message.from, reader);
+        if (kind == kPacketPartyGear) partyGearReceive(message.from, reader);
         if (kind == kPacketThrow) throwReceive(message.from, reader);
         if (kind == kPacketZombieShown && !g_session->isHost()) zombieShownReceive(reader);
         if (kind == kPacketRagdolls && !g_session->isHost()) ragdollsReceive(reader);
@@ -3379,6 +3453,7 @@ void CoopLink::update(f32 dt) {
     playersUncollide();
     thrownForget();
     pickupsAsk();
+    partyGearStep();
 
     if (g_session->isHost()) {
         playersGoneRemove();
