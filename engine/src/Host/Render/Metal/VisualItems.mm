@@ -584,7 +584,7 @@ void Renderer::Impl::drawVisualItem(id<MTLRenderCommandEncoder> encoder, const D
 void Renderer::Impl::encodeGBufferDepth(id<MTLCommandBuffer> commandBuffer) {
     frameBuffers.attach(shFrameStamp, commandBuffer);
     if (!zFixRT || zFixRT.width != depthRT.width || zFixRT.height != depthRT.height)
-        zFixRT = makeTarget(MTLPixelFormat(kDepthFormat), u32(depthRT.width), u32(depthRT.height));
+        zFixRT = makeTarget(metalPixelFormat(kDepthFormat), u32(depthRT.width), u32(depthRT.height));
 
     MTLRenderPassDescriptor* descriptor = [MTLRenderPassDescriptor renderPassDescriptor];
     descriptor.depthAttachment.texture = zFixRT;

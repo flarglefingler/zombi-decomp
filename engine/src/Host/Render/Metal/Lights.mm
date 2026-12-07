@@ -1094,13 +1094,13 @@ void Renderer::Impl::captureEnvLight(id<MTLCommandBuffer> commandBuffer, const E
                           makeTarget(kNormalFormat, captureSize, captureSize),
                           makeTarget(kPrecompFormat, captureSize, captureSize),
                           makeTarget(kLightParamsFormat, captureSize, captureSize),
-                          makeTarget(MTLPixelFormat(kDepthFormat), captureSize, captureSize),
+                          makeTarget(metalPixelFormat(kDepthFormat), captureSize, captureSize),
                           makeTarget(kHdrFormat, captureSize, captureSize),
                           makeTarget(kHdrFormat, captureSize, captureSize),
                           makeTarget(MTLPixelFormatRGBA16Float, captureSize, captureSize),
                           makeTarget(MTLPixelFormatRGB10A2Unorm, captureSize / 4, captureSize / 4),
                           makeTarget(MTLPixelFormatRGBA8Unorm, captureSize / 4, captureSize / 4),
-                          makeTarget(MTLPixelFormat(kDepthFormat), captureSize, captureSize),
+                          makeTarget(metalPixelFormat(kDepthFormat), captureSize, captureSize),
                           makeTarget(kStencilFormat, captureSize, captureSize)};
     }
 

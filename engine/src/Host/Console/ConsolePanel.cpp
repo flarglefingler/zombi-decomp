@@ -52,8 +52,8 @@ Color toneColor(Tone tone) {
 void Console::attachRenderer(Host::Render::Renderer& renderer) {
     if (!enabled_) return;
     text_ = std::make_unique<Host::Overlay::TextRenderer>(true);
-    renderer.setConsoleOverlay([this](void* commandBuffer, void* texture, u32 width,
-                                      u32 height) { draw(commandBuffer, texture, width, height); },
+    renderer.setConsoleOverlay([this](Render::CommandBufferHandle commandBuffer, Render::TextureHandle texture,
+                                      u32 width, u32 height) { draw(commandBuffer, texture, width, height); },
                                [this] { prepare(); });
 }
 
@@ -70,7 +70,7 @@ void Console::prepare() {
 }
 
 // The render thread
-void Console::draw(void* commandBuffer, void* texture, u32 width, u32 height) {
+void Console::draw(Render::CommandBufferHandle commandBuffer, Render::TextureHandle texture, u32 width, u32 height) {
     const Snapshot& state = snapshot_;
     if (!state.open || !text_) return;
 

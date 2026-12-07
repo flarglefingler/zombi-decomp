@@ -108,6 +108,7 @@
 #include "Platform/Platform.h"
 #include "App/Bench.h"
 #include "App/MouseLog.h"
+#include "Render/Backend.h"
 #include "Render/Renderer.h"
 #include "Render/RenderThread.h"
 #include "Sound/SoundWorld.h"
@@ -966,10 +967,10 @@ public:
         return thread_ ? thread_->takeTimes() : Host::Render::RenderThread::Times{};
     }
 
-    void render(void* commandBuffer, void* pass, u32 width, u32 height) override {
+    void render(const Host::Platform::FrameTarget& target) override {
         renderer_.setDisplayGamma(play_.player ? play_.player->displayGamma() : 1.0f);
-        publish(renderer_.encode(commandBuffer, pass, camera_, width, height));
-        if (captureLeft_ > 0) captureFrame(commandBuffer, pass, width, height);
+        publish(renderer_.encode(target, camera_));
+        if (captureLeft_ > 0) captureFrame(target);
     }
 
     const char* status() override {
@@ -1196,7 +1197,7 @@ private:
         Host::Render::FrameStats stats;
         const bool drawn = Host::Platform::drawFrame(
             submission.width, submission.height,
-            [&](void* commandBuffer, void* pass) { stats = renderer_.draw(submission, commandBuffer, pass); },
+            [&](const Host::Platform::FrameTarget& target) { stats = renderer_.draw(submission, target); },
             renderer_.outputRead(submission));
         if (drawn) publish(stats);
     }
@@ -1365,14 +1366,15 @@ private:
         }
     }
 
-    void captureFrame(void* commandBuffer, void* pass, u32 width, u32 height) {
+    void captureFrame(const Host::Platform::FrameTarget& target) {
         const u32 i = kCaptureFrames - captureLeft_;
         char path[kFrameNameSize];
         std::snprintf(path, sizeof(path), "/live_%03u.png", i);
-        renderer_.captureOutput(commandBuffer, pass, captureDir_ + path);
+        renderer_.captureOutput(target, captureDir_ + path);
         char line[kFrameLineSize];
         if (i == 0) {
-            std::snprintf(line, sizeof(line), "# size %ux%u fov %.9g\n", width, height, camera_.fovY / kDegToRad);
+            std::snprintf(line, sizeof(line), "# size %ux%u fov %.9g\n", target.width, target.height,
+                          camera_.fovY / kDegToRad);
             captureLog_ << line;
         }
 
@@ -1949,6 +1951,15 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         return 0;
     }
 
+    // Every run from here on draws: the backend ZD_RENDER_BACKEND names must be one this build has (Render/Backend.h)
+    {
+        std::string backendError;
+        if (!Host::Render::chosenBackend(backendError)) {
+            LOG_ERROR("%s", backendError.c_str());
+            return kExitUsage;
+        }
+    }
+
     // --boot-time: the BootSequence rendered at that time, and the end
     if (bootTime >= 0) {
         if (screenshot.empty() || !worlds.empty() || !wogArg.empty() || !mapPart.empty()) {
@@ -1958,7 +1969,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
 
         LyN::K3D::Assets bootAssets(library);
         LyN::K3D::Scene bootScene;
-        void* bootDevice = Host::Platform::createMetalDevice();
+        const Host::Render::DeviceHandle bootDevice = Host::Platform::createGraphicsDevice();
         Host::Render::Renderer bootRenderer(bootDevice, (Host::Platform::resourcesDir() / "shaders").string());
 
         bootRenderer.setScene(bootScene, bootAssets);
@@ -2019,8 +2030,8 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
              scene.objectCount, scene.instances.size(), scene.objectsWithoutMesh, scene.objectsFailed,
              scene.groupMembers, scene.groups, scene.hierarchyChildren, scene.helperMeshes);
 
-    void* device = Host::Platform::createMetalDevice();
-    // 0x45B9B9 [I]: no Metal device plays the part of ViD's creation failing
+    const Host::Render::DeviceHandle device = Host::Platform::createGraphicsDevice();
+    // 0x45B9B9 [I]: no graphics device plays the part of ViD's creation failing
     if (!device) Host::App::startupError(Host::App::kNoEngineText);
     Host::Render::Renderer renderer(device, (Host::Platform::resourcesDir() / "shaders").string());
     renderer.setScene(scene, assets);
@@ -2898,9 +2909,8 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             // --bench: the frame the window would draw, committed offscreen with three in flight (the render thread's order
             // draws its own frames at the hand-over)
             if (bench && !viewer.threadedOrderOn())
-                bench->gpuWait(renderer.submitOffscreenFrame(width, height, [&](void* commandBuffer, void* pass) {
-                    viewer.render(commandBuffer, pass, width, height);
-                }));
+                bench->gpuWait(renderer.submitOffscreenFrame(
+                    width, height, [&](const Host::Platform::FrameTarget& target) { viewer.render(target); }));
             const double updateMs =
                 std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - updateStart).count();
 

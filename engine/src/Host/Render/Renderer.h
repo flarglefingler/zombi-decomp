@@ -1,9 +1,9 @@
-// The renderer's public interface, which the host and the viewer call; the only backend is Metal (Render/Metal/).
+// The renderer's public interface, which the host and the viewer call; the shipped backend is Metal (Render/Metal/).
 //
-// What a second backend implements: the GPU objects cross this header as void* (the device, the command
-// buffer, the render pass, the overlay's texture), and kColorFormat and kDepthFormat are MTLPixelFormat numbers
-// written as integers, so another backend gives its own. See engine/src/Host/Platform/README.md, section "What a
-// second renderer backend would have to implement".
+// What a second backend implements: the GPU objects cross this header as handles (Render/GpuHandle.h: the device, the
+// frame's FrameTarget with its command buffer and pass, the overlay's texture), and kColorFormat and kDepthFormat are
+// PixelFormat words (Render/PixelFormat.h) that each backend maps to its own formats. See
+// engine/src/Host/Platform/README.md, section "What a second renderer backend would have to implement".
 #pragma once
 
 #include <memory>
@@ -11,6 +11,8 @@
 #include <string>
 
 #include "Gear/Math/Math.h"
+#include "Render/GpuHandle.h"
+#include "Render/PixelFormat.h"
 #include "K3D/RenderParamsManager.h"
 #include "K3D/Scene.h"
 #include "K3D/EffectModifier.h"
@@ -40,8 +42,12 @@ namespace LyN::Pilot {
 class NavMeshManager;
 }
 
-// Renderer interface. The only backend is Metal (Render/Metal/Renderer.mm and the files next to
-// it); Objective-C types cross this header as void* so engine code stays plain C++.
+namespace Host::Platform {
+struct FrameTarget;
+}
+
+// Renderer interface. The shipped backend is Metal (Render/Metal/Renderer.mm and the files next to
+// it); the backend's own types cross this header as handles so engine code stays plain C++.
 namespace Host::Render {
 
 struct FrameStats {
@@ -91,9 +97,9 @@ struct DebugSettings {
 
 class Renderer {
 public:
-    // device: id<MTLDevice>. shaderDir: the folder holding the shader libraries, one per shaders/<dir>/<name>.hlsl
-    // (built with the engine).
-    Renderer(void* device, const std::string& shaderDir);
+    // device: Platform::createGraphicsDevice's (Metal: id<MTLDevice>). shaderDir: the folder holding the shader
+    // libraries, one per shaders/<dir>/<name>.hlsl (built with the engine).
+    Renderer(DeviceHandle device, const std::string& shaderDir);
     ~Renderer();
 
     // Uploads the meshes, materials and textures the scene uses.
@@ -206,13 +212,13 @@ public:
 
     // The host's own drawing over the finished frame, after FIRe's (the status overlay's,
     // Host/Overlay): called at the end of every frame's encode, the offscreen ones' too, with its
-    // command buffer (id<MTLCommandBuffer>), the output texture (id<MTLTexture>, kColorFormat) and
-    // its size. Without one the frame is unchanged.
+    // command buffer, the output texture (kColorFormat) and its size. Without one the frame is unchanged.
     //
     // `prepare` runs on the main thread when the frame is handed over (Renderer::takeSubmission, or at the start of the sync
     // path's encode), before the draw: the overlay reads the game's live state there, and its drawing, on the render
     // thread, reads only what prepare took
-    using Overlay = std::function<void(void* commandBuffer, void* texture, u32 width, u32 height)>;
+    using Overlay =
+        std::function<void(CommandBufferHandle commandBuffer, TextureHandle texture, u32 width, u32 height)>;
     void setOverlay(Overlay overlay, std::function<void()> prepare = {});
 
     // A second drawing over the finished frame, after the first's (the developer features' text,
@@ -227,9 +233,9 @@ public:
     // material clocks). dt is clamped to 1/6 s like the game's TIME.
     void advance(f32 dt);
 
-    // Encodes one frame. commandBuffer: id<MTLCommandBuffer>; pass: MTLRenderPassDescriptor*
-    // with one kColorFormat attachment (no depth); the final tone-mapped image goes there.
-    FrameStats encode(void* commandBuffer, void* pass, const Camera& camera, u32 width, u32 height);
+    // Encodes one frame into `target` (its pass has one kColorFormat attachment, no depth, `target.width` by
+    // `target.height`); the final tone-mapped image goes there.
+    FrameStats encode(const Platform::FrameTarget& target, const Camera& camera);
 
     // The render thread's frame (Render/RenderThread.h, docs/after-finishing/render-thread.md): takeSubmission takes what the
     // set* calls and advance() put in the pending submission, with the frame's camera and size, whole and leaves the
@@ -237,7 +243,7 @@ public:
     // also makes what the draw would otherwise read of the game's live objects its own copy (the submission owns it), so
     // the draw reads nothing the next frame's update changes.
     FrameSubmission takeSubmission(const Camera& camera, u32 width, u32 height);
-    FrameStats draw(FrameSubmission& submission, void* commandBuffer, void* pass);
+    FrameStats draw(FrameSubmission& submission, const Platform::FrameTarget& target);
 
     // Whether drawing this submission reads its output texture back (the capture's copy, a display entry's TV view image
     // copied before the view's FIRe players draw): the window's drawable must then be readable, not framebuffer-only
@@ -264,16 +270,16 @@ public:
                               const std::vector<std::string>& paths,
                               const std::function<void(size_t)>& beforeFrame = {});
 
-    // Live window: after encode, copies the pass's colour attachment (the drawable, which must not
+    // Live window: after encode, copies the target's colour attachment (the drawable, which must not
     // be framebuffer-only) into a PNG at path once the command buffer completes.
-    void captureOutput(void* commandBuffer, void* pass, const std::string& path);
+    void captureOutput(const Platform::FrameTarget& target, const std::string& path);
 
     // The benchmark runs (Host/App/Bench.h, tools/perf_bench.py). A frame as the window makes
     // one, into an offscreen target instead of a drawable: three in flight (the window's
     // maximumDrawableCount), so the CPU waits for the frame three back before it encodes, and no
-    // present. `encode` receives the command buffer and the pass (the Viewer's render).
+    // present. `encode` receives the frame's target (the Viewer's render).
     // Returns the milliseconds that wait took, the CPU's idle time when the GPU is the limit.
-    f64 submitOffscreenFrame(u32 width, u32 height, const std::function<void(void* commandBuffer, void* pass)>& encode);
+    f64 submitOffscreenFrame(u32 width, u32 height, const std::function<void(const Platform::FrameTarget&)>& encode);
 
     // Waits for every frame submitted so far
     void finishOffscreenFrames();
@@ -315,9 +321,10 @@ public:
 
     ResourceStats resourceStats() const;
 
-    // The pixel formats, as MTLPixelFormat numbers (see the note at the top of this file)
-    static constexpr u32 kColorFormat = 80;  // MTLPixelFormatBGRA8Unorm
-    static constexpr u32 kDepthFormat = 252;  // MTLPixelFormatDepth32Float, for the renderer's own targets
+    // The pixel formats the interface names, which each backend maps to its own (Render/PixelFormat.h)
+    static constexpr PixelFormat kColorFormat =
+        PixelFormat::Bgra8Unorm;  // the window's and the offscreen frames' colour
+    static constexpr PixelFormat kDepthFormat = PixelFormat::Depth32Float;  // for the renderer's own depth targets
 
 private:
     struct Impl;

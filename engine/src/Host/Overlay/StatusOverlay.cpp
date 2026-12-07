@@ -213,7 +213,7 @@ void StatusOverlay::attach(Host::Render::Renderer& renderer, Source source, std:
     source_ = std::move(source);
     setLevel(std::move(level));
     if (!on_) return;
-    renderer.setOverlay([this](void* commandBuffer, void* texture, u32 width,
+    renderer.setOverlay([this](Render::CommandBufferHandle commandBuffer, Render::TextureHandle texture, u32 width,
                                u32 height) { draw(commandBuffer, texture, width, height); },
                         [this] { prepare(); });
 }
@@ -225,7 +225,8 @@ void StatusOverlay::prepare() {
 
 // One flat translucent box and the lines in it, from the top left corner: 13-point text at the
 // window's scale, clipped to the frame
-void StatusOverlay::draw(void* commandBuffer, void* texture, u32 width, u32 height) {
+void StatusOverlay::draw(Render::CommandBufferHandle commandBuffer, Render::TextureHandle texture, u32 width,
+                         u32 height) {
     const f32 scale = drawScale_;
     text_.begin(width, height, kFontPoints * scale);
     const f32 charWidth = text_.charWidth();
