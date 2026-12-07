@@ -25,6 +25,7 @@
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Flow/LevelManager.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
+#include "Rabbids/Coop/CoopLink.h"
 
 namespace Rabbids {
 
@@ -187,6 +188,44 @@ std::vector<MissionManager::SaveMission> MissionManager::saveCapture() const {
     }
 
     return captured;
+}
+
+void MissionManager::coopFollow(const std::vector<SaveMission>& host) {
+    for (const SaveMission& hostMission : host) {
+        s_mission* missionData = mission(hostMission.id);
+        if (!missionData) continue;
+
+        if (hostMission.active && !missionData->active && !missionData->validated) {
+            missionStart(*missionData, 0);
+            activeAdd(missionData);
+        }
+
+        for (const SaveObjective& hostObjective : hostMission.objectives) {
+            s_objective* objectiveData = missionData->objective(hostObjective.id);
+            if (!objectiveData) continue;
+
+            if (hostObjective.validated && !objectiveData->validated) {
+                objectiveData->active = true;
+                objectiveComplete(*objectiveData);
+            } else if (hostObjective.active && !objectiveData->active && !objectiveData->validated) {
+                objectiveStart(*objectiveData, 0.0f);
+            } else if (!hostObjective.active && !hostObjective.validated &&
+                       (objectiveData->active || objectiveData->validated)) {
+                objectiveData->active = objectiveData->validated = false;
+                markerApply(*objectiveData, false);
+                recapChanged();
+            }
+        }
+
+        if (hostMission.validated && !missionData->validated) {
+            activeRemove(missionData);
+            missionComplete(*missionData);
+        } else if (!hostMission.active && !hostMission.validated && (missionData->active || missionData->validated)) {
+            missionData->active = missionData->validated = false;
+            activeRemove(missionData);
+            recapChanged();
+        }
+    }
 }
 
 void MissionManager::saveRestore(const std::vector<SaveMission>& saved) {
@@ -859,7 +898,8 @@ void MissionManager::update(f32 dt) {
     // +0xB4 from the DRC manager's +0x2A0 (AIManager +0x5C), once it has one
     if (!player_ && recapApplication()) player_ = true;
 
-    for (size_t i = 0; i < active_.size();) {
+    // Ours (co-op): a guest's missions follow the host's (coopFollow), none of its own progress
+    for (size_t i = 0; i < active_.size() && !CoopLink::guest();) {
         s_mission* missionData = active_[i];
         if (!missionStep(*missionData)) {
             i++;

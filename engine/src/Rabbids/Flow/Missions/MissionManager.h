@@ -142,6 +142,12 @@ public:
     // marker); nothing for an empty record list
     void saveRestore(const std::vector<SaveMission>& saved);
 
+    // Ours (co-op, coop.md 12.42): a guest's missions are the host's. Its own progress (the update's missionStep) does not run; the
+    // host's state (saveCapture's records, sent whenever they change) is followed here with the game's own steps, so its banners,
+    // markers, voice lines and recap come as the host's did: a mission the host started started, an objective started or completed,
+    // a mission completed; what this machine has that the host has not is put back without a show
+    void coopFollow(const std::vector<SaveMission>& host);
+
     // +0xB4: the DRC manager's application 21 (+0x2A0, AIManager +0x5C: the mission recap), taken at the
     // first update with one (0x102E8B50) and kept (only the constructor clears it), which the validation
     // (0x10023F50) needs

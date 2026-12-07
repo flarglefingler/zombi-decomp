@@ -795,6 +795,14 @@ The user's tests: a door (often one hacked with the scanner) stayed locked for t
 
 **Not done.** Built, not run: the user tests it. The scanner's analysis of a door is still each machine's own.
 
+### 12.42 A guest's missions are the host's (2026-12-07)
+
+The user's test: the missions went out of step between the players. A guest's mission manager ran its own progress (`MissionManager::update`'s `missionStep`, `0x102E80D0`): item objectives read the guest's own inventory (`objectiveDone`, `0x102E8240`), where the quest items, which go to the host's (12.28), never are, and the weapons' objectives completed on whichever machine held the weapon; only the scripts' plain activations and validations came from the host (their replays), and a replay the guest could not match was lost.
+
+Now (ours, [I], T569) the host's missions are the session's: the host sends its records (`MissionManager::saveCapture`, `0x102E7850`: each mission's and objective's active and validated flags, `kPacketMissions`) whenever they change and to a guest coming into an area (with the pickups); a guest's own progress does not run (the update's loop), and the host's records are followed by `MissionManager::coopFollow` with the game's own steps, so the banners, markers, voice lines and recap come as on the host: a mission the host started is started (`missionStart`, `activeAdd`), an objective started (`objectiveStart`) or completed (`objectiveComplete`), a mission completed (`missionComplete`); what the guest has that the host has not is put back without a show. `coop missions sent …` and `coop guest missions followed …` are traced.
+
+**Not done.** Built, not run: the user tests it. The scripts' own tests on a guest (its sequencers) still run on the guest's state.
+
 ## 13. The merge ledger
 
 The existing files each step has changed, kept current as steps land, for checking a `git merge enhancements`.

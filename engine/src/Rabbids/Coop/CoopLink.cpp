@@ -30,6 +30,7 @@
 #include "Rabbids/Entity/Entity.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
 #include "Rabbids/Flow/Universe.h"
+#include "Rabbids/Flow/Missions/MissionManager.h"
 #include "Rabbids/Reflection/Reflection.h"
 #include "Rabbids/Save/SaveManager/SaveManager.h"
 #include "Rabbids/Gameplay/Doors/Door.h"
@@ -69,6 +70,7 @@ constexpr u8 kPacketPickupGone = 32;
 constexpr u8 kPacketPickupMade = 33;
 constexpr u8 kPacketPickupDrop = 34;
 constexpr u8 kPacketPickupsAsk = 35;
+constexpr u8 kPacketMissions = 39;  // the host's missions' records, to the guests whenever they change
 constexpr u8 kPacketDoorSound = 38;  // a door's sound one machine's code alone plays: both ways, the host relays
 constexpr u8 kPacketPartyGear =
     37;  // the Prepper pad's level and the backpack, the party's: each one's rise to everyone
@@ -3201,6 +3203,82 @@ void doorSoundReceive(u8 from, Reader& reader) {
     Gear::trace(Gear::Channel::Coop, "coop door sound from=%u key=%08X item=%d\n", unsigned(from), key, item);
 }
 
+// The missions (ours, coop.md 12.42): the host's are the session's. Its records (MissionManager::saveCapture, 0x102E7850) go to the
+// guests whenever they change and to a guest coming into an area; a guest follows them (MissionManager::coopFollow), its own progress off
+std::vector<u8> g_missionsSent;  // the host: the records last sent
+std::vector<u8> g_missionsHeard;  // a guest: the host's last, still to follow (its manager may be loading)
+
+std::vector<u8> missionsBytes() {
+    Writer packet;
+    MissionManager* missions = MissionManager::instance();
+    if (!missions) return {};
+    const std::vector<MissionManager::SaveMission> records = missions->saveCapture();
+    packet.u16v(u16(records.size()));
+    for (const MissionManager::SaveMission& record : records) {
+        packet.i32v(record.id);
+        packet.u8v(u8((record.active ? 1 : 0) | (record.validated ? 2 : 0)));
+        packet.u16v(u16(record.objectives.size()));
+        for (const MissionManager::SaveObjective& objective : record.objectives) {
+            packet.i32v(objective.id);
+            packet.u8v(u8((objective.active ? 1 : 0) | (objective.validated ? 2 : 0)));
+        }
+    }
+    return packet.bytes;
+}
+
+void missionsSend(const std::vector<u8>& bytes, i32 to) {
+    Writer packet;
+    packet.u8v(kPacketMissions);
+    packet.raw(bytes.data(), bytes.size());
+    if (to < 0)
+        g_session->sendToAll(coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+    else
+        g_session->send(u8(to), coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+    Gear::trace(Gear::Channel::Coop, "coop missions sent to=%d bytes=%zu\n", to, bytes.size());
+}
+
+// Once a frame: the host's change sent; a guest's heard records followed once its manager is there and in play
+void missionsStep() {
+    if (g_session->isHost()) {
+        if (!flowPlaying()) return;
+        std::vector<u8> bytes = missionsBytes();
+        if (bytes.empty() || bytes == g_missionsSent) return;
+        g_missionsSent = std::move(bytes);
+        missionsSend(g_missionsSent, -1);
+        return;
+    }
+
+    MissionManager* missions = MissionManager::instance();
+    if (g_missionsHeard.empty() || !missions || !flowPlaying()) return;
+
+    Reader reader{g_missionsHeard};
+    std::vector<MissionManager::SaveMission> records(reader.u16v());
+    for (MissionManager::SaveMission& record : records) {
+        record.id = reader.i32v();
+        const u8 flags = reader.u8v();
+        record.active = (flags & 1) != 0;
+        record.validated = (flags & 2) != 0;
+        record.objectives.resize(reader.u16v());
+        for (MissionManager::SaveObjective& objective : record.objectives) {
+            objective.id = reader.i32v();
+            const u8 objectiveFlags = reader.u8v();
+            objective.active = (objectiveFlags & 1) != 0;
+            objective.validated = (objectiveFlags & 2) != 0;
+        }
+        if (reader.bad) break;
+    }
+    g_missionsHeard.clear();
+    if (reader.bad) return;
+
+    missions->coopFollow(records);
+    Gear::trace(Gear::Channel::Coop, "coop guest missions followed: %zu\n", records.size());
+}
+
+void missionsReceive(Reader& reader) {
+    if (reader.at > reader.bytes.size()) return;
+    g_missionsHeard.assign(reader.bytes.begin() + i64(reader.at), reader.bytes.end());
+}
+
 void pickupsAskReceive(u8 from, Reader& reader) {
     const i32 map = reader.i32v();
     if (reader.bad || map != currentMapId()) return;
@@ -3212,6 +3290,7 @@ void pickupsAskReceive(u8 from, Reader& reader) {
     if (universe) taken = universe->saves().pickupsTaken();
     for (const u32 key : taken) pickupGoneSend(false, key, from);
     partyGearSend(partyGearOwn(), from);  // (the party's gear: coop.md 12.40)
+    if (std::vector<u8> missions = missionsBytes(); !missions.empty()) missionsSend(missions, from);  // (coop.md 12.42)
     // (and the previous survivor's zombie made here, for the guest to make its copy: coop.md 12.39)
     for (PlayerZombieSpawner* spawner : PlayerZombieSpawner::allInstances())
         if (spawner && spawner->zombie() && universe) {
@@ -3484,6 +3563,7 @@ void CoopLink::update(f32 dt) {
         if (kind == kPacketLastZombie) lastZombieReceive(message.from, reader);
         if (kind == kPacketPartyGear) partyGearReceive(message.from, reader);
         if (kind == kPacketDoorSound) doorSoundReceive(message.from, reader);
+        if (kind == kPacketMissions && !g_session->isHost()) missionsReceive(reader);
         if (kind == kPacketThrow) throwReceive(message.from, reader);
         if (kind == kPacketZombieShown && !g_session->isHost()) zombieShownReceive(reader);
         if (kind == kPacketRagdolls && !g_session->isHost()) ragdollsReceive(reader);
@@ -3496,6 +3576,7 @@ void CoopLink::update(f32 dt) {
     thrownForget();
     pickupsAsk();
     partyGearStep();
+    missionsStep();
 
     if (g_session->isHost()) {
         playersGoneRemove();
