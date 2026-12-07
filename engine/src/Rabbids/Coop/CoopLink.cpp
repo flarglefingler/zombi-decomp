@@ -4861,6 +4861,15 @@ void CoopLink::bagTaken(const std::vector<BagItem>& items) {
 
 bool CoopLink::playerZombieMayMake() { return !guest() || g_playerZombieMake; }
 
+bool CoopLink::othersAlive() {
+    if (!active()) return false;
+
+    for (size_t slot = 0; slot < coop::kMaxPlayers; slot++)
+        if (g_remoteSeen[slot] && (g_remoteExtra[slot].flags & kBodyDead) == 0) return true;
+
+    return false;
+}
+
 bool CoopLink::replicaDead(const Entity& zombie) {
     if (host()) return false;
 

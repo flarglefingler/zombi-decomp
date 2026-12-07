@@ -180,6 +180,9 @@ public:
     // A guest's copy of a zombie that is dead on the host (its health is the guest's own, untouched: the host's states say it): what the
     // finishing blow's offer reads, as the host's dead zombie offers none (BunnyActor::finishHimRefresh)
     static bool replicaDead(const Entity& zombie);
+    // Another player of the session is here and alive (its body's state): a death then leaves the party's mission items with it, no lost
+    // items' bag (coop.md 12.69)
+    static bool othersAlive();
     static void throwSend(Weapon_Entity& weapon, Projectile_Base& projectile, const Gear::Vec3& start,
                           const WeaponPafRecord& record);
 

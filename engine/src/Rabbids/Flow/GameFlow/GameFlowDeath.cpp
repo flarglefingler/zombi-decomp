@@ -11,6 +11,7 @@
 #include "Rabbids/UserInterface/GamePad/APPQuestItems.h"
 #include "Rabbids/UserInterface/GamePad/MacroMap/APPMacroMap.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
+#include "Gear/Logging/Trace.h"
 #include "Rabbids/Coop/CoopLink.h"
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Flow/Loading/LoadingManager.h"
@@ -172,7 +173,12 @@ void GameFlow::deathBookkeeping(i32, bool infected) {
 
         // The quest items' application (0x102AAF70): the mission items lost at the death's position,
         // kept as a bag with rule bit 5 (0x10210D20)
-        if (drc)
+        // Ours (co-op, docs/after-finishing/coop.md 12.69, the user's choice): while another player lives the mission items are the
+        // party's (12.28) and stay with it, in the save's quest state, which the rebirth keeps: no bag to go back for. Everyone dead
+        // loses them as the game does
+        const bool partyKeeps = CoopLink::othersAlive();
+        if (partyKeeps) Gear::trace(Gear::Channel::Coop, "coop death: the mission items stay with the party\n");
+        if (drc && !partyKeeps)
             if (APPQuestItems* questItems = drc->questItems())
                 questItems->missionItemsLost(position, (rule_ & kRuleLostItemsBag) != 0);
 
