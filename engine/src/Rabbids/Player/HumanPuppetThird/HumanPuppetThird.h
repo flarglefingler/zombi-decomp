@@ -205,7 +205,7 @@ public:
     // aiming IK where the clip's custom flags ask for it (0x20: the scanner's, objectPassEnd)
     void remoteOwnClipSet(bool on) { remoteOwnClip_ = on; }
     // ... and with the cricket bat in its hands its shoulders raised (the user's ask: the bat's clip holds them low, the neck stretched
-    // over them; coop.md 12.46)
+    // over them; coop.md 12.46), and lowered a little while a weapon is aimed (12.48)
     void remoteShouldersRaiseSet(bool on) { shouldersRaiseWanted_ = on ? 1.0f : 0.0f; }
     void remoteShouldersRaise(f32 dt);
     void shoveRestart() { shoveTime_ = 0.0f; }  // a new shove's arms start from the guard

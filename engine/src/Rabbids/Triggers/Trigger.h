@@ -65,6 +65,7 @@ public:
 
     void resetState() { state_.reset(); }
     bool hasMethod() const { return method_ != nullptr; }  // +0x28
+    const char* methodName() const { return method_ ? method_->name : "-"; }  // ours (co-op's traces)
     u32 operation() const { return operation_; }           // m_operationId
     u32 objectKey() const { return objectKey_; }           // m_obj
     u32 classId() const { return classId_; }               // m_classId

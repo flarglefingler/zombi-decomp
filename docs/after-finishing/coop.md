@@ -844,6 +844,29 @@ The user's test: a player opening the inventory played the kneel for the others,
 
 **Not done.** Built, not run: the user tests it.
 
+### 12.48 The shoulders a little lower, the bat with the bag (2026-12-07)
+
+The user's test of 12.46 and 12.45: the bat's raised shoulders were a little too high, the shoulders should drop a little when the body aims, and a guest who takes John Doe's bag without a cricket bat should get one. Now (ours, T575):
+
+- The bat's raise of the clavicles is 0.035 (it was 0.05), and while the body's owner aims (its arms' aim weight, `armsAim_`, with the remote arms on) they drop by up to 0.015 (`HumanPuppetThird::remoteShouldersRaise`, `kAimShoulderDrop`); both together with the bat out and aimed.
+- A guest given the bag (`bagTakenReceive`) who holds no cricket bat (weapon type 6, `AppInventory::holds`) is given one, as the bag gives a naked survivor its bat in single player (`AppInventory::add`, `0x101F31E0`).
+
+Tools: the co-op trace names the execs the host sends and a guest runs (`coop host exec id=… NAME`, `coop guest exec id=… found=… NAME`, `ai::Trigger::methodName`), and prints the guest's minimap state when it changes (`coop minimap shown=… on=… naked=… pad=… level=… cinematic=… fire=… event=…`: the picture in picture's conditions, `MiniMap::update`).
+
+**Not done.** Built, not run in a window: the user tests it.
+
+### 12.49 A guest's own cutscene camera, its minimap given back (2026-12-07)
+
+The user's test: when the host took John Doe's bag, a guest saw its own character grab the bag in front of it, with its first-person gun floating and its camera not moving; and a guest given the pad had no minimap.
+
+The bag's cutscene is `CineEVT_RTC_SafeHouse_M01_BOB` (`87D1324B`, world `SafeHouse_M01_BOB_CINE.wor`), an event that starts on `Test_IsItemInInventory` of item 1, the pistol in the bag (`tools/level_scripts.py --world SafeHouse_M01_BOB_CINE`). A guest given the bag (12.45) has the pistol, so its own copy of the event plays on its own player. Its only cues are `Exec_StartCinematicCamera` and `Exec_StopCinematicCamera` (`--methods SafeHouse_M01_BOB_CINE`), and every use of those two in the data is a cue of an event's track (35 and 26, all in event lists). A cue's exec is a trigger made for the cue alone (`ai::eventTriggerRun`): a guest skips its own (the scripts' execs are the host's, replayed) and cannot find the host's by its name, so a guest's copy of any cutscene played without its camera.
+
+Now (ours, T576) a guest runs those two cues of its own copy of any event (`CoopLink::cuesLocal`, which also still runs every cue of the Nightmare's chute, 12.24): the view is each machine's own. An event that started the camera and then ends or is destroyed before its stop cue (a load cut it short) would leave the game flow's cinematic camera bit (`0x200`) set, which hides the minimap (`MiniMap::update`, `0x101EDF30`), so a guest clears it then (`CoopLink::cueRan`, `eventEnded` from `ActivatorEvent::sessionExit` and its destructor; `coop guest cinematic camera flag cleared…` is traced).
+
+The minimap was not reproduced headless: a guest given the pad (12.45) by a host who then takes the bag shows it (`coop minimap shown=1`), and the chute never sets the camera bit. Two ways a cutscene can leave it hidden on a guest are guarded: the camera bit above, and (ours, T577) the map's own hiding: `PlayerManager::cinematicSet` hides it (`0x10289660`, MiniMap.rdp applied) and only `cinematicRemove` of the current event shows it again (`0x10289730`); an event a load or the host's flow takes away first (`cinematicForget`) leaves it hidden. Once a frame a guest with the map on, no cinematic current and the HUD shown shows it again (`minimapGuard`, `coop guest minimap shown again…` traced). If the user's guest still has no minimap, the `coop minimap` line names the condition that fails.
+
+**Not done.** Built, not run in a window (the bag's cutscene needs the mission's own state, which the headless starts don't reach): the user tests it.
+
 ## 13. The merge ledger
 
 The existing files each step has changed, kept current as steps land, for checking a `git merge enhancements`.

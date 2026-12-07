@@ -98,6 +98,7 @@ ActivatorEvent::~ActivatorEvent() {
     // +0x518 until the game manager's next world reset (0x10289080, PlayerManager::cinematicReset);
     // the host's objects are freed, so it can't.
     if (PlayerManager* playerManager = PlayerManager::instance()) playerManager->cinematicForget(this);
+    CoopLink::eventEnded(*this);  // ours (co-op): a guest's camera bit its cue left set
 }
 
 bool ActivatorEvent::playerManagerSlot() const {
@@ -316,6 +317,7 @@ void ActivatorEvent::sessionExit() {
     }
 
     active_ = false;
+    CoopLink::eventEnded(*this);  // ours (co-op): a guest's camera bit its cue left set
 }
 
 void ActivatorEvent::eventEnter() {

@@ -234,7 +234,8 @@ i32 Trigger::run() const {
     trace(result);
 
     // Ours: the host names the exec it ran, for the guests (the host-only ones stay)
-    if (coopId_ && Rabbids::CoopLink::host() && !isHostOnly(method_->name)) Rabbids::CoopLink::execSend(coopId_);
+    if (coopId_ && Rabbids::CoopLink::host() && !isHostOnly(method_->name))
+        Rabbids::CoopLink::execSend(coopId_, method_->name);
 
     return result;
 }
@@ -320,11 +321,13 @@ i32 eventTriggerRun(const u8* stock, u64 size, OBJ* eventOwner) {
         trigger.bind(ownerAI);
 
         // Ours (co-op): a cue's exec is a trigger made for the cue alone, which a guest cannot find by the host's name of it; the events
-        // that take every player (the chute: CoopLink::cuesLocal) run their cues on the guest's own player as the host's do on its own
-        if (Rabbids::CoopLink::cuesLocal(eventOwner)) {
+        // that take every player (the chute: CoopLink::cuesLocal) run their cues on the guest's own player as the host's do on its own,
+        // and any event's cinematic camera cues run on the guest's own copy
+        if (Rabbids::CoopLink::cuesLocal(eventOwner, trigger.methodName())) {
             Rabbids::CoopLink::replayingSet(true);
             const i32 result = trigger.run();
             Rabbids::CoopLink::replayingSet(false);
+            Rabbids::CoopLink::cueRan(eventOwner, trigger.methodName());
             return result;
         }
 

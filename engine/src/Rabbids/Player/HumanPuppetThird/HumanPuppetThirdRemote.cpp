@@ -289,8 +289,10 @@ constexpr f32 kAimShoulderLean = 30.0f * kDegrees;
 // own aiming IK keeps each hand in its prop's frame (0x1007F890, HumanPuppetThirdIK.cpp); a clip whose hands are further apart than
 // this holds the weapon in one hand ([I], ours, coop.md 12.46)
 constexpr f32 kTwoHandsApartMost = 0.35f;  // m
-// The bat's raised shoulders (the user's ask, ours, coop.md 12.46): the clavicles up by this much, eased in and out at the rate
-constexpr f32 kBatShoulderRaise = 0.05f;  // m
+// The bat's raised shoulders (the user's ask, ours, coop.md 12.46, 12.48): the clavicles up by this much, eased in and out at the rate;
+// and down a little while a weapon is aimed (the user's ask, 12.48)
+constexpr f32 kBatShoulderRaise = 0.035f;  // m
+constexpr f32 kAimShoulderDrop = 0.015f;  // m, at the full aim (armsAim_)
 constexpr f32 kShoulderRaiseRate = 6.0f;  // per second
 constexpr u32 kArmBones[8] = {0xF60647E5,   0x2D4660A8,    kLeftArm,   kRightArm,
                               kLeftForeArm, kRightForeArm, 0xB675F36C, 0x75F94D30};
@@ -500,13 +502,15 @@ void HumanPuppetThird::remoteArmsEnd() {
 
 void HumanPuppetThird::remoteShouldersRaise(f32 dt) {
     shouldersRaise_ += (shouldersRaiseWanted_ - shouldersRaise_) * std::min(1.0f, kShoulderRaiseRate * dt);
-    if (!skeleton_ || shouldersRaise_ < 1e-3f) return;
+    const f32 aimed = remoteMasked_ ? armsAim_ : 0.0f;  // (the arms' aim, eased: remoteArmsEnd)
+    const f32 up = kBatShoulderRaise * shouldersRaise_ - kAimShoulderDrop * aimed;
+    if (!skeleton_ || std::fabs(up) < 1e-5f) return;
 
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     for (u32 bone : kShoulderBones) {
         Gear::Mat4 clavicle;
         ai.SKL_OwnerGet(skeleton_, bone, &clavicle);
-        clavicle.m[14] += kBatShoulderRaise * shouldersRaise_;
+        clavicle.m[14] += up;
         ai.SKL_OwnerSet(skeleton_, bone, &clavicle);
     }
 }

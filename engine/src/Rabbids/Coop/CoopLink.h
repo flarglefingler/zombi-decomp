@@ -166,8 +166,15 @@ public:
     // where the chute's event takes the others to (each player not within 1.5 m of it is moved there, then falls as its owner did)
     static void zoneEnteredAt(const Gear::Vec3& at);
     // ... and on a guest, that event's track's cues (its teleports of the player, its action) run there, on its own player
-    // (ai::eventTriggerRun): a cue's trigger is made for the cue alone, so the host's name of it finds nothing on a guest
-    static bool cuesLocal(const OBJ* eventOwner);
+    // (ai::eventTriggerRun): a cue's trigger is made for the cue alone, so the host's name of it finds nothing on a guest. Of any
+    // other event a guest's own copy plays (John Doe's bag, CineEVT_RTC_SafeHouse_M01_BOB, started by its own pistol), the
+    // cinematic camera's cues run there (method: the cue's; coop.md 12.49)
+    static bool cuesLocal(const OBJ* eventOwner, const char* method);
+    // ... a cue run there (the camera started by an event, or stopped), and an event ended or gone (ActivatorEvent::sessionExit and
+    // its destructor): one that started the camera and never stopped it (a load cut it short) leaves the game flow's cinematic
+    // camera bit set, which hides the minimap (MiniMap::update), so it is cleared
+    static void cueRan(const OBJ* eventOwner, const char* method);
+    static void eventEnded(const ActivatorEvent& event);
 
     // DoorBlocker::onSet: on a guest, a lock changed by its own player's use (a card, a lockpick, a shelf pulled): told to the host,
     // which sets its own and names the result. `applying` is true while a state the other machine named is being set
@@ -182,7 +189,7 @@ public:
 
     // The scripts' execs (ai::Trigger::run): the host names each it ran (`execSend`, a trigger's coop id), a guest runs its own
     // copy of that trigger as a replay: `replaying` is true for its length, so the gates a guest has (Door::open) let it through
-    static void execSend(u64 id);
+    static void execSend(u64 id, const char* name);
     static bool replaying();
     static void replayingSet(bool on);
 

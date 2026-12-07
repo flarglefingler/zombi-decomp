@@ -38,6 +38,7 @@
 #include "Rabbids/Gameplay/Traversal/MovementAreas.h"
 #include "Rabbids/Gameplay/Interactive/InteractiveCallback.h"
 #include "Rabbids/Library/Library.h"
+#include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Player/Inventory.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Puppet/Outfits/CharactersCyclingManager.h"
@@ -49,6 +50,7 @@
 #include "Rabbids/UserInterface/GamePad/AppAim/APPAim.h"
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
+#include "Rabbids/UserInterface/GamePad/MiniMap/MiniMap.h"
 #include "Rabbids/UserInterface/DialogManager.h"
 #include "Rabbids/UserInterface/GamePad/APPQuestItems.h"
 #include "Rabbids/Weapons/DamageInfo.h"
@@ -1356,8 +1358,8 @@ void execReceive(Reader& reader) {
     if (reader.bad) return;
 
     const ai::Trigger* trigger = ai::Trigger::coopFind(id);
-    Gear::trace(Gear::Channel::Coop, "coop guest exec id=%016llX found=%d\n", static_cast<unsigned long long>(id),
-                trigger ? 1 : 0);
+    Gear::trace(Gear::Channel::Coop, "coop guest exec id=%016llX found=%d %s\n", static_cast<unsigned long long>(id),
+                trigger ? 1 : 0, trigger ? trigger->methodName() : "-");
     if (trigger) trigger->runReplayed();
 }
 
@@ -3119,6 +3121,7 @@ void lastZombieReceive(u8 from, Reader& reader) {
 // 0x10210AD0: 0 little, 1 medium, 2 big, −1 none) are everyone's: whoever takes the pad at the workbench or the bug-out bag from John
 // Doe, every player has them. A machine's own rise goes out (a guest's to the host, the host's to everyone); one heard raises this
 // machine's to it (the pad's level set as the game sets it, the backpack added as a loot's is)
+constexpr i32 kCricketBatOfBag = 6;  // the cricket bat (weapon type 6)
 constexpr i32 kPistolDiscoveryRankOfBag = 0x8F;  // the pistol's first-time line, skipped by the take (0x10097CD7)
 constexpr i32 kPrepperPadQuestItem = 0x208;  // the quest items' pad, its count the level (APPQuestItems, 0x10211890)
 constexpr i32 kPrepperPadWorkbenchItem = 0x209;  // the workbench's pad (Inventory::itemInstance, 0x10249EC0)
@@ -3148,6 +3151,51 @@ void partyGearSend(const PartyGear& gear, i32 to) {
         g_session->send(u8(to), coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
     Gear::trace(Gear::Channel::Coop, "coop party gear sent to=%d pad=%d backpack=%d\n", to, gear.padLevel,
                 gear.backpack);
+}
+
+// For the checks and the user's logs: what the minimap's picture in picture reads (MiniMap's update, 0x101EDA10's caller), each
+// time it changes: shown, the inventory naked, the pad held, the pad's level, the cinematic camera's flag
+void minimapTrace() {
+    PlayerManager* players = PlayerManager::instance();
+    const Player* local = players ? players->player(0) : nullptr;
+    const DRCManager* drc = DRCManager::instance();
+    const GameFlow* flow = GameFlow::instance();
+    if (!local || !drc || !flow) return;
+    const AppInventory* slots = drc->inventory();
+    const bool naked = slots && slots->naked();
+    const bool cinematic = (flow->flags() & GameFlow::kFlagCinematicCamera) != 0;
+    const DRCApplication* map = drc->applicationAt(DRCManager::kMiniMap);
+    const bool on = map && map->on();
+    const ActivatorEvent* current = players->cinematicCurrent();
+    const u32 currentKey = current && current->object ? current->object->saveKeyGet() : 0;
+    const i64 key = (local->minimapShown ? 1 : 0) | (naked ? 2 : 0) | (drc->hasPrepperPad() ? 4 : 0) |
+                    (cinematic ? 8 : 0) | (i64(local->drcLevel) << 4) | (i64(flow->firePlayers()) << 12) |
+                    (i64(currentKey) << 24) | (i64(on) << 56);
+    static i64 last = -1;
+    if (key == last) return;
+    last = key;
+    Gear::trace(Gear::Channel::Coop,
+                "coop minimap shown=%d on=%d naked=%d pad=%d level=%d cinematic=%d fire=%X event=%08X\n",
+                local->minimapShown ? 1 : 0, on ? 1 : 0, naked ? 1 : 0, drc->hasPrepperPad() ? 1 : 0, local->drcLevel,
+                cinematic ? 1 : 0, unsigned(flow->firePlayers()), currentKey);
+}
+
+// [I] (ours, T577) Once a frame on a guest: the minimap left hidden by a cinematic that never gave it back (PlayerManager::cinematicSet
+// hides it and cinematicRemove shows it again only for the current event; one that a load or the host's flow took away first,
+// cinematicForget, leaves MiniMap.rdp applied and the map gone) is shown again once no cinematic is current and the HUD shows
+// (coop.md 12.49)
+void minimapGuard() {
+    if (!CoopLink::guest()) return;
+    const PlayerManager* players = PlayerManager::instance();
+    const GameManager* game = GameManager::instance();
+    DRCManager* drc = DRCManager::instance();
+    auto* map = drc ? dynamic_cast<MiniMap*>(drc->applicationAt(DRCManager::kMiniMap)) : nullptr;
+    if (!players || !map || !map->on() || map->visible() || players->cinematicCurrent() ||
+        (game && !game->hudGaugesShown()))
+        return;
+
+    map->visibleSet(true);
+    Gear::trace(Gear::Channel::Coop, "coop guest minimap shown again: no cinematic gave it back\n");
 }
 
 // Once a frame: this machine's own rise, sent
@@ -3244,6 +3292,10 @@ void bagTakenReceive(u8 from, Reader& reader) {
     if (!quest || quest->backpack() < 0) inventory->add(kBackpackLittle, 1, 1, true);
     if (DialogManager* dialogs = DialogManager::instance()) dialogs->skipRankSet(kPistolDiscoveryRankOfBag);
     for (const CoopLink::BagItem& item : items) inventory->add(item.type, item.count, -1, true);
+    // (and the cricket bat to one who has none, as a bag gives a naked survivor its bat: AppInventory::add, 0x101F31E0; the user's
+    // ask, coop.md 12.48)
+    if (const AppInventory* slots = drc ? drc->inventory() : nullptr; slots && !slots->holds(kCricketBatOfBag))
+        inventory->add(kCricketBatOfBag, 1, -1, true);
     Gear::trace(Gear::Channel::Coop, "coop bag taken from=%u: %zu items given\n", unsigned(from), items.size());
 }
 
@@ -3656,6 +3708,8 @@ void CoopLink::update(f32 dt) {
     thrownForget();
     pickupsAsk();
     partyGearStep();
+    minimapGuard();
+    minimapTrace();
     missionsStep();
 
     if (g_session->isHost()) {
@@ -4046,8 +4100,37 @@ void CoopLink::ladderUnfolded(const Ladder& ladder) {
 
 void CoopLink::zoneEnteredAt(const Gear::Vec3& at) { g_zoneEnteredAt = at; }
 
-bool CoopLink::cuesLocal(const OBJ* eventOwner) {
-    return guest() && eventOwner && eventOwner->saveKeyGet() == kNightmareChuteEvent;
+namespace {
+// [I] (ours, T576) The cues a guest's own copy of any event runs there: the cinematic camera's start and stop (each machine's view
+// is its own; the host's cue is a trigger made for the cue alone, which a guest cannot find by its name, coop.md 12.49)
+constexpr const char* kCameraCueStart = "Exec_StartCinematicCamera";
+constexpr const char* kCameraCueStop = "Exec_StopCinematicCamera";
+const OBJ* g_cameraEventOwner =
+    nullptr;  // a guest: the event whose cue started the cinematic camera, not stopped yet (compared only)
+}  // namespace
+
+bool CoopLink::cuesLocal(const OBJ* eventOwner, const char* method) {
+    if (!guest() || !eventOwner) return false;
+    if (eventOwner->saveKeyGet() == kNightmareChuteEvent) return true;
+
+    return method && (std::strcmp(method, kCameraCueStart) == 0 || std::strcmp(method, kCameraCueStop) == 0);
+}
+
+void CoopLink::cueRan(const OBJ* eventOwner, const char* method) {
+    if (!guest() || !method) return;
+    if (std::strcmp(method, kCameraCueStart) == 0) g_cameraEventOwner = eventOwner;
+    if (std::strcmp(method, kCameraCueStop) == 0) g_cameraEventOwner = nullptr;
+}
+
+void CoopLink::eventEnded(const ActivatorEvent& event) {
+    if (!g_cameraEventOwner || event.object != g_cameraEventOwner) return;
+
+    g_cameraEventOwner = nullptr;
+    GameFlow* flow = GameFlow::instance();
+    if (!guest() || !flow || !(flow->flags() & GameFlow::kFlagCinematicCamera)) return;
+
+    flow->flagsSet(GameFlow::kFlagCinematicCamera, false);
+    Gear::trace(Gear::Channel::Coop, "coop guest cinematic camera flag cleared: its event ended without its stop\n");
 }
 
 void CoopLink::eventStarted(ActivatorEvent& event) {
@@ -4122,14 +4205,14 @@ bool CoopLink::applying() { return g_applying; }
 
 void CoopLink::applyingSet(bool on) { g_applying = on; }
 
-void CoopLink::execSend(u64 id) {
+void CoopLink::execSend(u64 id, const char* name) {
     if (!host()) return;
 
     Writer packet;
     packet.u8v(kPacketExec);
     packet.raw(&id, sizeof id);
     g_session->sendToAll(coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
-    Gear::trace(Gear::Channel::Coop, "coop host exec id=%016llX\n", static_cast<unsigned long long>(id));
+    Gear::trace(Gear::Channel::Coop, "coop host exec id=%016llX %s\n", static_cast<unsigned long long>(id), name);
 }
 
 void CoopLink::bodyEventSend(u8 event, i32 weapon, i32 argument) {
