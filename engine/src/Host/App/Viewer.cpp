@@ -1894,7 +1894,12 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     dataDir = Host::App::findDataFolder(dataArg, dataPrompt);
     if (dataDir.empty()) {
         // 0x45B988: the window's boot ends here with the exe's box; offline runs go on to the return
+#ifdef __APPLE__
         Host::App::startupError(Host::App::kNoBigFileText);
+#else
+        // (the exe's text, then the folders that were searched: a first run without the game's files says where to put them)
+        Host::App::startupError("%s\n\n%s", Host::App::kNoBigFileText, Host::App::dataSearchReport().c_str());
+#endif
         return 1;
     }
 

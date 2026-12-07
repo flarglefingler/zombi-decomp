@@ -7,12 +7,17 @@
 > Vulkan one, [vulkan-backend.md](vulkan-backend.md)); section 5 is the checklist for the person who has the machines, section 6 is
 > every assumption nobody could check.
 > Nothing in the game's behaviour changed: the macOS build is the one it was (section 7).
+>
+> **Linux was never run by anyone, and the user has no Linux machine.** It is compiled (cross build) and that is all; there is no
+> Linux ARM64 target and none is planned. **Windows** is the target that will be tried: first perhaps in a Windows on ARM virtual
+> machine on the user's Mac (it runs the x64 build through Windows' own emulation), then on a friend's real x64 PC. Section 5.0 is
+> the zip for him and the user's own notes for the virtual machine.
 
 ## 1. What was done
 
 | Job | Where | What it is |
 |---|---|---|
-| Folders | `Host/Platform/Windows/Folders.cpp`, `Host/Platform/Linux/Folders.cpp`, `Gear/Core/Portable.*` | Windows: the Known Folders (`SHGetKnownFolderPath`: `RoamingAppData`\zdecomp for saves and config, `LocalAppData`\zdecomp\logs), `GetModuleFileNameW` for the program's folder. Linux: `$XDG_DATA_HOME` or `~/.local/share` + `zdecomp`, `$XDG_STATE_HOME` or `~/.local/state` + `zdecomp/logs`, `/proc/self/exe` |
+| Folders | `Host/Platform/Windows/Folders.cpp`, `Host/Platform/Linux/Folders.cpp`, `Gear/Core/Portable.*` | Windows: the Known Folders (`SHGetKnownFolderPath`: `RoamingAppData`\zdecomp for saves and config, `RoamingAppData`\zdecomp\logs for the log files, so `%APPDATA%` holds both), `GetModuleFileNameW` for the program's folder. Linux: `$XDG_DATA_HOME` or `~/.local/share` + `zdecomp`, `$XDG_STATE_HOME` or `~/.local/state` + `zdecomp/logs`, `/proc/self/exe` |
 | The window and its loop | `Host/Platform/Sdl/SdlWindow.*`, `SdlApp.cpp` | `Platform::run` and the rest of `Platform.h`'s window functions over SDL3 alone: `App.mm`'s loop with the Metal calls taken out. A `Presenter` (section 3) is what puts a picture in it |
 | Audio | `Host/Platform/Sdl/SdlAudio.cpp` | `AudioOutput` on an SDL3 audio stream (SDL finds WASAPI, PipeWire, PulseAudio or ALSA); the start-up failures log the exe's XAudio2 lines as the CoreAudio output does |
 | The fatal-error box | `Host/Platform/Sdl/SdlFatalBox.cpp` | `SDL_ShowSimpleMessageBox`; it was `FatalBox.cpp` in the macOS folder (moved: macOS now takes it from `Sdl/` too) |
@@ -53,7 +58,7 @@ names as `Platform/MacOS/` where the job is the same, and `Windows.cmake` and `L
 | `ZOMBI.app/Contents/MacOS/ZOMBI` in `tools/*.py` | 68 lines | not changed: every script reads `ZD_ZOMBI` (and `ZD_DATA`); set them to `app/ZOMBI` or `app/ZOMBI.exe`. `tools/regress.sh` and the fingerprint tools are macOS developer scripts |
 | The Homebrew codecs of `zd_pack` | `Pack.cmake` | not built for Windows or in a cross build (it reads and writes with `pread` and `pwrite` and finds the build machine's libraries); a native Linux build builds it when pkg-config finds the codecs |
 
-Not changed on purpose: `Host/Tools/VulkanSpike` (the Vulkan agent's) and `Host/Render/` and `Platform.h` (a parallel change).
+Not changed on purpose: `Host/Tools/VulkanSpike` (the Vulkan agent's) and `Host/Render/`. `Platform.h` got one comment fixed, after the seams merged (the fatal box is `Platform/Sdl/SdlFatalBox.cpp`).
 
 ## 3. The hand-offs to the renderer backend
 
@@ -62,12 +67,15 @@ fills in, so the platform layer needs no change when it lands:
 
 **The window.** `Host/Platform/Sdl/SdlWindow.h` declares `Host::Platform::Sdl::Presenter`: `windowFlags()` (`SDL_WINDOW_VULKAN`),
 `attach(window, vsync, framebufferOnly)` (the surface and the swapchain), `acquire()`, `drawFrame(...)` and `renderAndPresent(...)` (the render
-thread's present and the loop's), `surfaceSize`, `setVsync`, `detach`, and `createDevice()` for `Platform::createMetalDevice`
-(whose name is the seam agent's to change). The backend calls `Sdl::setPresenter(&it)` once before `Platform::run`. With no presenter
+thread's present and the loop's; both hand the handler or the callback a `Platform::FrameTarget`: the command buffer and the acquired image's
+pass as `Render::CommandBufferHandle` and `RenderPassHandle`, the `PixelFormat`, the size and the clear colour), `surfaceSize`, `setVsync`, `detach`,
+and `createDevice()`, which returns the `Render::DeviceHandle` that `Platform::createGraphicsDevice` returns and `Renderer(DeviceHandle, shaderDir)`
+takes. These are the shapes of the Vulkan seams that merged on 2026-12-07 (V1, `Render/GpuHandle.h`, `PixelFormat.h`, `Backend.h`); the first version of
+this layer was written against the earlier `void*` ones and was adapted to them. The backend calls `Sdl::setPresenter(&it)` once before `Platform::run`. With no presenter
 the window opens, reads its input, updates the game every frame and draws nothing.
 
 **The text.** `Host/Overlay/TextBatch.h`: the FreeType renderer builds the quads and the atlas on the CPU and, at `draw`, calls the
-function the backend registered with `setTextDrawFunction(...)` with a `TextBatch`: the vertices (20 bytes: position, uv, colour; the layout of
+function the backend registered with `setTextDrawFunction(...)` with the `CommandBufferHandle` and `TextureHandle` it was given (the overlay callback's, `Renderer::Overlay`) and a `TextBatch`: the vertices (20 bytes: position, uv, colour; the layout of
 `zd/overlay/text.hlsl`'s `vs_Text`), the atlas as RGBA8 (every channel holds the coverage; the cell at the top left is solid, which
 the rectangles sample), and a stable `atlasId` with an `atlasVersion` that changes when the atlas does, so the backend uploads once. The backend only draws
 textured quads over the finished frame. The atlas and its layout are the CoreText ones' (32 columns, a cell is the advance wide and
@@ -97,6 +105,12 @@ cross compiler) and the tools (`zd_dump.exe`, `zd_scene.exe`, ...). `ZOMBI.exe` 
 in statically. SDL3 builds with WASAPI, DirectSound, XInput, RawInput, HIDAPI and the Windows window driver.
 
 Never done: running any of it (there is no Wine here either).
+
+**Windows on ARM64 (not built).** A Windows on ARM machine or virtual machine runs the x64 `ZOMBI.exe` through its own emulation, which is the way to
+try it first. A native ARM64 build would be `aarch64-w64-mingw32` from [llvm-mingw](https://github.com/mstorsjo/llvm-mingw/releases) (a tarball that runs on
+macOS; Homebrew has no formula for it, so it is not fetched here). It needs a toolchain file beside `mingw-w64-x86_64.cmake` that names that compiler, and
+`--arch=aarch64` in the FFmpeg configure of `LyN/Bink/Ffmpeg.cmake`; nothing of that is written, so it is not claimed. The command, once both exist:
+`cmake -S engine -B engine/build-win-arm64 -G Ninja -DCMAKE_TOOLCHAIN_FILE=$PWD/engine/cmake/llvm-mingw-aarch64.cmake && ninja -C engine/build-win-arm64`. [I]
 
 ### 4.2 Linux (clang 23 and lld, glibc 2.36, x86-64)
 
@@ -133,6 +147,46 @@ dumped and looked at. That checks the renderer's logic and the font's coverage; 
 
 ## 5. The checklist for the tester
 
+### 5.0 The zip for a person who only runs it (Windows)
+
+`tools/package_windows.sh` (run on the Mac after `ninja -C engine/build-win`) writes `out/windows-package/ZOMBI-<commit>-windows-x64.zip`:
+`ZOMBI.exe` and `rabbids.dll` and FFmpeg's three DLLs (all stripped of debug information: 600 MB of it otherwise), the `resources/` folder of shader
+placeholders, `THIRD_PARTY_NOTICES.md` and `<zip>/README-WINDOWS.txt`. **No game data, and no tool** (the script stops if a `Data` folder, a `.bfz`, a `.big`
+or a `.bik` is in what it packs). libgcc, libstdc++ and winpthreads are linked into `ZOMBI.exe`; it imports Windows' own DLLs, the Universal C Runtime (part of Windows
+10 and 11) and FFmpeg's, so nothing is installed. The zip is never committed.
+
+`<zip>/README-WINDOWS.txt` is four lines, the build's commit in the first:
+
+```
+ZOMBI <commit>
+To play: put the "Data" folder from your legally obtained copy of the game into the same folder as this file and the exe, then run the exe.
+
+If you get a SmartScreen warning, ignore it; this isn't malicious.
+
+Logs are written to %APPDATA%\zdecomp\logs.
+```
+
+What lies behind those lines, for whoever helps him:
+
+- **Where the program looks for Data** (`Host/App/DataFolder.cpp`, in this order): `--data <folder>`; `resources\Data` beside the exe; **`Data` beside the exe** (the README's
+  way); the folder chosen in an earlier run (`%APPDATA%\zdecomp\data_folder.txt`); and last, with no option given, a window that asks for the folder and remembers the choice. A folder counts when it
+  holds at least one `.bfz` archive. In Steam the folder is: right-click the game, Manage, Browse local files; the `Data` folder is in it. It is 21 GB: a copy is not needed,
+  a junction is enough (`mklink /J Data "<the Steam folder>\Data"` in a command prompt run in the folder with the exe) or the window that asks.
+- **If there is no Data**: the start-up box (title "Startup error") says "There is no BigFile to load.", the folders it looked in and what to do, and the log file has the same
+  text; with `--data <folder that is not there>` the box is the exe's "Could not open BigFile <folder>". `Host/App/DataFolder.cpp: dataSearchReport` makes the first text, only on
+  Windows and Linux (deviations 22 and T660: the macOS box keeps the exe's words alone). Nothing about this can be silent: the box is `SDL_ShowSimpleMessageBox`, shown before the window exists.
+- **The log files** are `%APPDATA%\zdecomp\logs\ZOMBI-<date>-<time>.log` (the ten newest are kept). To send one back: open `%APPDATA%\zdecomp\logs` (type that in the Explorer's address bar),
+  select the newest `.log`, right-click, Send to, Compressed (zipped) folder.
+- **The saves and the settings** are in `%APPDATA%\zdecomp`. The console window that opens beside the game is normal (the program keeps the console subsystem, section 6.13): it shows the log as it is written, and closing it ends the game.
+- **SmartScreen** says "Windows protected your PC" because the exe is not signed (no certificate): More info, then Run anyway. **An antivirus** may quarantine a new unsigned program that loads a DLL (`rabbids.dll`) and
+  reads a 21 GB folder; if the exe or the DLL disappears from the folder, restore it from the quarantine and add the folder as an exception. [I] nobody has seen either.
+- **What to try and report**, in this order, stopping where it stops: it starts (a window opens, even with no picture: the renderer is the null one until the Vulkan backend lands); the log file exists; the menu or the first screen
+  is reached; a new game starts; five minutes of play; full screen on and off; the window resized; sound; a pad if there is one; quitting by the window's close button. For each: passed, or the text of the box
+  and the log file.
+- **For the user's own run in a virtual machine**: the same zip. To keep the machine's real files out of the way, start `ZOMBI.exe` from a command prompt with `set ZD_SAVE_DIR=C:\zd-test\save` and
+  `set ZD_CONFIG_DIR=C:\zd-test\config` first, and `ZOMBI.exe --data "\\Mac\...\Data"` (or the shared folder's path as the virtual machine shows it) so the 21 GB are not copied. The log files go to `%APPDATA%\zdecomp\logs` of the
+  virtual machine's user. In a Windows on ARM virtual machine the x64 exe runs under emulation (Windows 11 on ARM has the x64 emulation; use that, not Windows 10 on ARM). [I]
+
 Send back: which steps passed, the exact text of the first error, and the log lines a step asks for. A step that
 fails stops the list there; say where.
 
@@ -153,7 +207,7 @@ fails stops the list there; say where.
    console show the log lines of start-up.
 5. **Audio**: is there sound from the boot logos? Which device? (`[Sound]ERR6000`, `6001` or `6017` in the log are the audio failures.)
 6. **Input**: with the window focused, does the log show the keys and a plugged-in pad? Rumble, if the pad has it.
-7. **Folders**: after one run, do these exist: `%APPDATA%\zdecomp` (saves, config) and `%LOCALAPPDATA%\zdecomp\logs` (a log file)? Set `ZD_SAVE_DIR` and `ZD_CONFIG_DIR`
+7. **Folders**: after one run, do these exist: `%APPDATA%\zdecomp` (saves, config) and `%APPDATA%\zdecomp\logs` (a log file)? Set `ZD_SAVE_DIR` and `ZD_CONFIG_DIR`
    to temporary folders first if there is a real save you care about (the game writes there).
 8. **The picker**: start without `--data` and without a Data folder beside `ZOMBI.exe`: a "choose a folder" dialog should appear.
 9. **A fatal box**: `ZOMBI.exe --data C:\nonexistent` should show a "Startup error" box with the text, then end.
@@ -201,17 +255,20 @@ Each of these is an assumption of ours, not a trace of the original, and is in [
 12. **Thread names, main-thread test and the stack walk** (`Gear/Core/Portable.cpp`): `isMainThread` on Windows is "the thread that ran static initialisation"; the Windows backtrace is `CaptureStackBackTrace` without symbols.
 13. **The console subsystem on Windows**: `ZOMBI.exe` opens a console window beside the game window. A GUI-subsystem build (`-mwindows`) is a one-line change once the tester has seen it run.
 14. **No code signing, installer or icon** for Windows; no `.desktop` file or icon for Linux. The icon is the user's (`engine/assets/appIcon.png`, uncommitted).
-15. **Big-endian, 32-bit and ARM Windows or Linux**: nothing was considered; the targets are x86-64 only.
-16. **The `Presenter` and `TextBatch` interfaces**: designed from [vulkan-backend.md](vulkan-backend.md) 3.9, 3.10 and 7 (V5, V7) before the backend exists; the backend's author may change them.
+15. **Big-endian, 32-bit, Linux on ARM and a native Windows on ARM build**: nothing was considered; the targets are x86-64 only (Windows on ARM runs the x64 build by emulation, [I]; the native build is in 4.1, not made).
+16. **The `Presenter` and `TextBatch` interfaces**: designed from [vulkan-backend.md](vulkan-backend.md) 3.9, 3.10 and 7 (V5, V7) before the backend exists, and adapted to the merged V1 seams (`DeviceHandle`, `FrameTarget`, `CommandBufferHandle`, `TextureHandle`, `PixelFormat`); they compile against them, nothing draws through them; the backend's author may change them.
+17. **The package**: the zip was made on this Mac and never opened on Windows; `strip --strip-unneeded` on the PE files, the zip's layout, the README's CRLF lines, and everything in 5.0 about SmartScreen and an antivirus are assumptions. The first-run box (no Data folder) is compiled, not seen.
+18. **Linux, by decision**: never run by anyone and not to be, for now: the user has no Linux machine, so section 5.2 is for a third person who may never come.
 
 ## 7. The macOS build is unchanged
 
-Checked on 2026-12-07, on the code of the last commits of the port, against a build of the commit the branch started from (`git archive HEAD` built in another folder):
+Checked on 2026-12-07 twice: first on the code written against the old interfaces, then again after `enhancements` (Vulkan V1 `52c7ebc1e` and V4a) was merged into the branch and the layer was adapted to it. The last check is against a build of `enhancements` itself (`git archive enhancements` built in another folder):
 
-- `tools/cleanup_fingerprint.py`, before and after: 656 objects, 32001 functions before and after. 653 objects are identical. Three zd_dump objects differ and only by the build folder's name: `Dump.cpp` (identical when its assembly is compared), `AssertCheck.cpp` and `LogSinksCheck.cpp` (the assembly differs in the string of `__FILE__` and in its length, 107 against 121 characters, and nowhere else). The other changed files that the macOS build compiles (`LibraryLoading.cpp`, `PlayerSession.cpp`, `Archive.cpp`, `Log.cpp`, ...) are identical.
-- `ZD_BIN=engine/build-mac tools/regress.sh --texts` against the baselines of that start commit: 683 cases, 682 identical. `door_async_load` differs, and it differs the same way when the start commit's own build is run against its own baseline (asynchronous loading order: known noise), so it is not from the port.
-- Every edit that is not an `#ifdef`, a new file or a CMake branch is an inline wrapper over the POSIX call it replaced (always inline, the signature of the call), or a moved declaration. `--renders` was not run: no code that the renderer reads was touched (`Host/Render` is untouched).
-- `tools/cleanup_names.py validate` (0 errors, the 82 warnings were there before), `tools/check_doc_paths.py --baseline docs/after-finishing/doc-paths-baseline.txt` (no new miss) and `tools/format.sh --check` pass.
+- `tools/cleanup_fingerprint.py`, before and after: 657 objects, 32007 functions before and after. 654 objects are identical (`Viewer.cpp`, `DataFolder.cpp`, `Platform.h`'s users, `LibraryLoading.cpp`, `PlayerSession.cpp`, `Archive.cpp`, `Log.cpp` among them). Three zd_dump objects differ and only by the build folder's name: `Dump.cpp` (identical when its assembly is compared), `AssertCheck.cpp` and `LogSinksCheck.cpp` (`tools/cleanup_asm_compare.py`: the assembly differs in the string of `__FILE__` and in its length, 107 against 121 characters, and nowhere else).
+- `ZD_BIN=engine/build-mac tools/regress.sh` (everything: the texts and the renders, since V1 changed what the renderer reads) against the baselines of a build of `enhancements`: 963 cases, 962 identical; `door_async_load` differed (asynchronous loading order, the known noise: the start commit's own build differs the same way against its own baseline) and is identical when run alone.
+- Every edit that is not an `#ifdef`, a new file or a CMake branch is an inline wrapper over the POSIX call it replaced (always inline, the signature of the call), or a moved declaration. The start-up box that names the folders searched (5.0) is `#ifndef __APPLE__`, so the macOS box and its code are the exe's.
+- `tools/cleanup_names.py validate` (0 errors; 88 warnings, 82 of them there before), `tools/check_doc_paths.py --baseline docs/after-finishing/doc-paths-baseline.txt` (no new miss) and `tools/format.sh --check` pass.
+- The Windows and Linux cross builds were run again after the merge and after the last edit (4.1 and 4.2): `ninja` exits 0 for both.
 
 ## 8. Where each piece is
 
@@ -219,6 +276,7 @@ Checked on 2026-12-07, on the code of the last commits of the port, against a bu
 engine/cmake/mingw-w64-x86_64.cmake            the Windows cross toolchain
 engine/cmake/linux-clang-x86_64.cmake          the Linux cross toolchain (needs the sysroot)
 tools/linux_cross_sysroot.sh                   the pinned Debian sysroot
+tools/package_windows.sh                       the zip for a person who only runs it (5.0)
 engine/src/Host/Platform/Windows.cmake, Linux.cmake, Sdl/SdlPlatform.cmake
 engine/src/Host/Platform/Windows/              Folders, BenchStats, ZOMBI.rc, ZOMBI.manifest
 engine/src/Host/Platform/Linux/                Folders, BenchStats

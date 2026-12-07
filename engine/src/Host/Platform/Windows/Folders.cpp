@@ -2,7 +2,7 @@
 // package is one folder (docs/after-finishing/windows-linux-port.md): ZOMBI.exe, rabbids.dll (the gamecode) and FFmpeg's DLLs
 // side by side, and resources/ beside them (the shader libraries and, once `zombi_data` has cloned it, the game's Data).
 // A Data folder next to ZOMBI.exe is found too. The user's folder is the Known Folder RoamingAppData (%APPDATA%)\zdecomp, its log
-// files LocalAppData\zdecomp\logs (Gear/Core/Portable.h).
+// files %APPDATA%\zdecomp\logs, beside them (Gear/Core/Portable.h).
 // Ours, not the original's. Unverified: compiled with mingw-w64, never run on Windows.
 
 #include <windows.h>

@@ -31,7 +31,7 @@
 //                      (%APPDATA%) + zdecomp; Linux: $XDG_DATA_HOME or ~/.local/share + zdecomp. Empty when the OS has no
 //                      such folder (no HOME). Host::Platform::userDataDir is this on those OSes; LyN/SaveGame takes its
 //                      default from it.
-//   logFolder          the folder for log files: Windows: LocalAppData + zdecomp/logs; Linux: $XDG_STATE_HOME or
+//   logFolder          the folder for log files: Windows: RoamingAppData (%APPDATA%) + zdecomp/logs, beside the saves; Linux: $XDG_STATE_HOME or
 //                      ~/.local/state + zdecomp/logs. Empty likewise. Host::Platform::logDir.
 //   makeTempFolder     Windows only (mkdtemp is the POSIX call): a new, empty folder with an unpredictable name in the
 //                      temporary folder

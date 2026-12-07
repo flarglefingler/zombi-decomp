@@ -130,6 +130,21 @@ std::string findDataFolder(const std::string& given, DataPrompt prompt) {
     return "";
 }
 
+#ifndef __APPLE__
+std::string dataSearchReport() {
+    const std::filesystem::path remembered = rememberedFolder();
+    std::string text = "The game's Data folder (the one that holds the .bfz archives) was not found.\nLooked in:\n  ";
+    text += (Host::Platform::bundleParentDir() / "Data").string() + "\n  ";
+    text += (Host::Platform::resourcesDir() / "Data").string() + "\n";
+    if (!remembered.empty()) text += "  " + remembered.string() + " (chosen earlier)\n";
+
+    text +=
+        "Put a folder named Data next to the program, start it with --data \"<folder>\", or start it again and choose the "
+        "folder in the window that asks. The log file has the details.";
+    return text;
+}
+#endif
+
 void verifyInstallFiles(const std::string& dataFolder) {
     // The install folder is the Data folder's parent (a trailing slash on the given path is not a folder name)
     std::filesystem::path data(dataFolder);

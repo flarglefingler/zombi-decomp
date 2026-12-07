@@ -67,8 +67,9 @@ std::filesystem::path userDataFolder() {
 }
 
 std::filesystem::path logFolder() {
-    const std::filesystem::path local = knownFolder(FOLDERID_LocalAppData);
-    return local.empty() ? std::filesystem::path() : local / "zdecomp" / "logs";
+    // (in %APPDATA% beside the saves, so a person who is asked for the log finds it where the README says)
+    const std::filesystem::path roaming = knownFolder(FOLDERID_RoamingAppData);
+    return roaming.empty() ? std::filesystem::path() : roaming / "zdecomp" / "logs";
 }
 
 bool isMainThread() { return GetCurrentThreadId() == kStartThread; }
