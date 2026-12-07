@@ -7,7 +7,7 @@
 // Implemented in GpuProfiler.mm; the renderer owns one when the GPU can sample counters (create() says) and calls
 // beginFrame / attach / endFrame around each frame's passes.
 
-#import <Metal/Metal.h>
+#include "Render/MetalForPlainCpp.h"
 
 #include <map>
 #include <memory>

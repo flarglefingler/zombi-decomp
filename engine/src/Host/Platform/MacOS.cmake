@@ -34,6 +34,7 @@ set(ZD_METAL_SOURCES
   ${ZD_METAL_DIR}/FinalShading.mm
   ${ZD_METAL_DIR}/FrameBuffers.mm
   ${ZD_METAL_DIR}/GpuProfiler.mm
+  ${ZD_METAL_DIR}/MetalObjects.mm
   ${ZD_METAL_DIR}/Lights.mm
   ${ZD_METAL_DIR}/Particles.mm
   ${ZD_METAL_DIR}/PostEffects.mm
@@ -41,14 +42,24 @@ set(ZD_METAL_SOURCES
   ${ZD_METAL_DIR}/Projectors.mm
   ${ZD_METAL_DIR}/Renderer.mm
   ${ZD_METAL_DIR}/Resources.mm
-  ${ZD_METAL_DIR}/Scene.mm
   ${ZD_METAL_DIR}/Shadows.mm
-  ${ZD_METAL_DIR}/ShadowPool.mm
   ${ZD_METAL_DIR}/UserInterface.mm
-  ${ZD_METAL_DIR}/ViewSettings.mm
   ${ZD_METAL_DIR}/VisualItems.mm
 )
 target_sources(zd_render PRIVATE ${ZD_METAL_SOURCES})
+
+# The renderer's backend-neutral logic (docs/after-finishing/vulkan-backend.md, step V2): plain C++, one folder per concern.
+# These files are members of Renderer::Impl, which is still declared in Render/Metal/RendererImpl.h (its Metal objects
+# are read through Render/MetalForPlainCpp.h until the GPU layer, step V3, replaces them), so the list is here and not in
+# engine/CMakeLists.txt.
+set(ZD_RENDER_DIR ${CMAKE_SOURCE_DIR}/src/Host/Render)
+set(ZD_RENDER_LOGIC_SOURCES
+  ${ZD_RENDER_DIR}/Metal/ImplLayout.cpp
+  ${ZD_RENDER_DIR}/Scene/Scene.cpp
+  ${ZD_RENDER_DIR}/Shadows/ShadowPool.cpp
+  ${ZD_RENDER_DIR}/ViewSettings/ViewSettings.cpp
+)
+target_sources(zd_render PRIVATE ${ZD_RENDER_LOGIC_SOURCES})
 target_link_libraries(zd_render PUBLIC "-framework Metal" "-framework CoreGraphics" "-framework ImageIO"
                       "-framework Foundation")
 

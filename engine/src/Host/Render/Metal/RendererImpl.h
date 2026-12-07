@@ -37,10 +37,16 @@
 #include "Render/Metal/Device.h"
 #include "Render/Metal/UserInterface.h"
 #include "Render/Metal/FrameBuffers.h"
+#include "Render/Metal/ImplLayout.h"
 #include "Render/Metal/GpuProfiler.h"
-#include "Render/Metal/PixelFormatMetal.h"
+#include "Render/MetalForPlainCpp.h"
 
-#import <Metal/Metal.h>
+// The Metal files take the format table and the `PixelFormat` mapping; the plain C++ files (Render/Scene, Lights,
+// Shadows, Resources, Particles, ViewSettings: the backend-neutral half of Impl) read the same struct without them
+#ifdef __OBJC__
+#include "Render/Metal/PixelFormatMetal.h"
+#include "Render/Metal/GpuFormats.h"
+#endif
 
 #include <algorithm>
 #include <array>
@@ -61,16 +67,16 @@
 #include "K3D/GpuSprite/SpritePack.h"
 #include "Particles/ParticleSystem.h"
 
-#include "Render/Metal/GpuTypes.h"
-#include "Render/Metal/Lights.h"
-#include "Render/Metal/ViewSettings.h"
+#include "Render/Constants/GpuTypes.h"
+#include "Render/Lights/Lights.h"
+#include "Render/ViewSettings/ViewSettings.h"
 #include "Render/Metal/PostEffects.h"
 #include "Render/Metal/PostProcessing.h"
 #include "Render/Metal/AmbientOcclusionBloom.h"
 #include "Render/Metal/Projectors.h"
-#include "Render/Metal/Particles.h"
-#include "Render/Metal/Materials.h"
-#include "Render/Metal/DrawItem.h"
+#include "Render/Particles/Particles.h"
+#include "Render/Resources/Materials.h"
+#include "Render/Scene/DrawItem.h"
 
 namespace Host::Render {
 
@@ -623,6 +629,7 @@ struct Renderer::Impl {
     u64 benchFrames = 0;
 
     // Every pass goes through these: a label for GPU captures, and timestamps when profiling.
+#ifdef __OBJC__
     id<MTLRenderCommandEncoder> beginPass(id<MTLCommandBuffer> commandBuffer, MTLRenderPassDescriptor* descriptor,
                                           const char* label) {
         if (profiler) profiler->attach(descriptor, label);
@@ -648,6 +655,7 @@ struct Renderer::Impl {
         encoder.label = @(label);
         return encoder;
     }
+#endif
 
     // ---- The debugging switches and the G-buffer's targets ----
 
@@ -679,9 +687,11 @@ struct Renderer::Impl {
     // The "Z Color buffer" pass (0x4CA3C0, step 5 of render_order.md): each G-buffer pipeline's twin that writes no
     // colour (makePipeline's depthPassTwin), by the pipeline it twins
     std::unordered_map<const void*, id<MTLRenderPipelineState>> depthPassPipelines;
+#ifdef __OBJC__
     id<MTLRenderPipelineState> depthPassOf(id<MTLRenderPipelineState> gbufferPipeline) const {
         return depthPassPipelines.at((__bridge const void*)gbufferPipeline);
     }
+#endif
     id<MTLTexture> copyRT;  // RenderTargetID_CopyBackBuffer: the scene under refracting objects
     id<MTLTexture> smogRT;  // smogBuffer (0x4BE2E0): per pixel the smog volumes' depth span and thickness
 
@@ -959,13 +969,16 @@ struct Renderer::Impl {
                                                MTLVertexDescriptor* vertexDescriptor);
     Impl(id<MTLDevice> metalDevice, const std::string& shaderDirectory);
 
+#ifdef __OBJC__
     static MTLPixelFormat kDepthFormatMtl() { return metalPixelFormat(kDepthFormat); }
+#endif
 
     // ---- Textures, videos, materials and their setup (Resources.mm, UserInterface.mm, PostProcessing.mm) ----
 
     id<MTLTexture> makeShadowMaps(u32 slices);
     id<MTLTexture> uploadTexture(const LyN::K3D::TextureData& textureData, bool srgb = false);
     id<MTLTexture> texture(u32 texKey, LyN::K3D::Assets& assets);
+    void* textureBorrowed(u32 texKey, LyN::K3D::Assets& assets);  // texture(), for a plain C++ file (GpuRef::borrow)
     id<MTLSamplerState> textureSampler(u32 texKey, LyN::K3D::Assets& assets);
     void uploadVideoPlanes(VideoTexture& video, const LyN::Bink::Frame* frame);
     void encodeVideo(id<MTLCommandBuffer> commandBuffer);
@@ -1647,6 +1660,12 @@ struct Renderer::Impl {
     // (the maps the lighting pass reads) as the frame's command buffer completes, one line per map in the file:
     // frame, slice, resolution, hash. Two builds that leave the same maps give the same lines
     void hashShadowMaps(id<MTLCommandBuffer> commandBuffer, const char* path);
+
+    // ---- This struct's own layout, as the plain C++ files and the Objective-C++ files see it (ImplLayout.h) ----
+
+    static ImplLayout layoutPlain();
+    static ImplLayout layoutObjc();
+    static void checkLayout();  // the two agree, or the run stops (Impl's constructor calls it)
 };
 
 }  // namespace Host::Render

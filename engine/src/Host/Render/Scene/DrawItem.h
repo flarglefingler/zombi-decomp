@@ -7,7 +7,7 @@
 // and the render instance's flags that the view collection tests (0x47D820). Visual items (VisualItems.mm) and the
 // scene (Scene.mm) fill them; the G-buffer, the forward pass, the shadow passes and the projectors read them.
 
-#import <Metal/Metal.h>
+#include "Render/MetalForPlainCpp.h"
 
 #include <algorithm>
 #include <cmath>
@@ -19,8 +19,8 @@
 #include "K3D/Visual/Visual.h"
 #include "K3D/VolumeTest.h"
 #include "Particles/ParticleSystem.h"
-#include "Render/Metal/GpuTypes.h"
-#include "Render/Metal/Materials.h"
+#include "Render/Constants/GpuTypes.h"
+#include "Render/Resources/Materials.h"
 
 namespace Host::Render {
 namespace detail {

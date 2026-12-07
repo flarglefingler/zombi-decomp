@@ -5,7 +5,7 @@
 // flare placed in the scene with its textures, and the refraction effect's constant block (it must match
 // shaders/postprocess/refraction_3DPass.hlsl).
 
-#import <Metal/Metal.h>
+#include "Render/MetalForPlainCpp.h"
 
 #include <memory>
 #include <vector>

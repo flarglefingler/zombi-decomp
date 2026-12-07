@@ -6,7 +6,7 @@
 // parameter groups (wor::RenderSettings::groups) the engine resolves. Every field carries the offset of the settings
 // block it mirrors; docs/formats/postprocess.md specifies them.
 
-#import <Metal/Metal.h>
+#include "Render/MetalForPlainCpp.h"
 
 #include <algorithm>
 #include <memory>
@@ -14,7 +14,7 @@
 #include "Gear/Types.h"
 #include "Gear/Math/Math.h"
 #include "K3D/Curve.h"
-#include "Render/Metal/GpuTypes.h"
+#include "Render/Constants/GpuTypes.h"
 #include "World/World.h"
 
 namespace Host::Render {

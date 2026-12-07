@@ -8,7 +8,7 @@
 // draws them into a render pass over the frame's target, with the masks FIRe asks for kept in the stencil. Its
 // pipelines are made on first use or ahead of time by prepare().
 
-#import <Metal/Metal.h>
+#include "Render/MetalForPlainCpp.h"
 
 #include <functional>
 #include <map>

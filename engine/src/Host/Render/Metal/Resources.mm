@@ -271,6 +271,11 @@ id<MTLTexture> Renderer::Impl::texture(u32 texKey, LyN::K3D::Assets& assets) {
     return it->second;
 }
 
+// texture() as the borrowed pointer the plain C++ files wrap (MetalForPlainCpp.h): the cache holds the texture
+void* Renderer::Impl::textureBorrowed(u32 texKey, LyN::K3D::Assets& assets) {
+    return (__bridge void*)texture(texKey, assets);
+}
+
 // The sampler state of a texture's own state: 0x54D430 builds it at load from the .tex's address bytes (+0x4E U,
 // +0x4F V: 0 clamp, 1 wrap, 2 mirror, 3 mirror once, 4 border) and its filter bits (+0xC) through 0x54D970, and
 // 0x5BDA90 / 0x5A2320 hand its code to Direct3D 9 as the mag, min and mip filters. The code (0x54D970): bit 0 clear

@@ -215,7 +215,7 @@ Renderer::Impl::LightmapSet Renderer::Impl::lightmapSet(const LightmapKeys& keys
     if (!keys.key) return set;
 
     auto lightmapTexture = assets.texture(keys.key);
-    set.lightmap = lightmapTexture ? texture(keys.key, assets) : nil;
+    set.lightmap = lightmapTexture ? id<MTLTexture>::borrow(textureBorrowed(keys.key, assets)) : nil;
     if (!set.lightmap) return {};
 
     // ZD_NO_RNM=1: the first map as a plain lightmap, as the engine drew RNM sets before OT-0132 (to compare)
@@ -223,7 +223,8 @@ Renderer::Impl::LightmapSet Renderer::Impl::lightmapSet(const LightmapKeys& keys
     const bool rnm = keys.rnm[0] != 0 && !noRnm;
     if (rnm) {
         for (int i = 0; i < 2; i++) {
-            set.rnm[i] = assets.texture(keys.rnm[i]) ? texture(keys.rnm[i], assets) : nil;
+            set.rnm[i] =
+                assets.texture(keys.rnm[i]) ? id<MTLTexture>::borrow(textureBorrowed(keys.rnm[i], assets)) : nil;
             if (!set.rnm[i]) return {};
         }
     }

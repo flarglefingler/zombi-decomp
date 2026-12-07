@@ -17,7 +17,7 @@
 //
 // Implemented in FrameBuffers.mm; the renderer owns one (Renderer::Impl) and FirePass takes it by reference.
 
-#import <Metal/Metal.h>
+#include "Render/MetalForPlainCpp.h"
 
 #include <cstddef>
 #include <memory>
