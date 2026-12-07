@@ -34,6 +34,7 @@
 #include "Rabbids/Reflection/Reflection.h"
 #include "Rabbids/Save/SaveManager/SaveManager.h"
 #include "Rabbids/Gameplay/Doors/Door.h"
+#include "Rabbids/Gameplay/Loot/AI_InteractiveObjectCallback.h"
 #include "Rabbids/Gameplay/Loot/PickableObject.h"
 #include "Rabbids/Gameplay/Traversal/MovementAreas.h"
 #include "Rabbids/Gameplay/Interactive/InteractiveCallback.h"
@@ -73,6 +74,8 @@ constexpr u8 kPacketPickupGone = 32;
 constexpr u8 kPacketPickupMade = 33;
 constexpr u8 kPacketPickupDrop = 34;
 constexpr u8 kPacketPickupsAsk = 35;
+constexpr u8 kPacketPartyItem =
+    41;  // a mission item taken (a container's or a pickup): every player's; both ways, the host relays (coop.md 12.53)
 constexpr u8 kPacketBagTaken = 40;  // John Doe's bag taken and its contents: both ways, the host relays (coop.md 12.45)
 constexpr u8 kPacketMissions = 39;  // the host's missions' records, to the guests whenever they change
 constexpr u8 kPacketDoorSound = 38;  // a door's sound one machine's code alone plays: both ways, the host relays
@@ -3226,6 +3229,61 @@ void bagTakenReceive(u8 from, Reader& reader) {
     Gear::trace(Gear::Channel::Coop, "coop bag taken from=%u: %zu items given\n", unsigned(from), items.size());
 }
 
+// A mission item taken (ours, coop.md 12.53): out of a container (its object's save key) or a pickup (key 0, the host's take, told
+// with the pickup's gone). The taker's machine sends it (a guest's to the host, which relays it); every other machine gives its own
+// player the item unless it has one already, and takes it out of its copy of the container (each machine's own, 12.28)
+bool g_partyItemHeard = false;  // a heard item is being given (not sent again)
+
+void partyItemSend(u32 container, i32 type, i32 count, u8 except) {
+    Writer packet;
+    packet.u8v(kPacketPartyItem);
+    packet.u32v(container);
+    packet.i32v(type);
+    packet.i32v(count);
+    if (!g_session->isHost()) {
+        g_session->send(coop::kHostPlayerId, coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+        return;
+    }
+    for (int i = 0; i < g_session->peerCount(); i++) {
+        coop::Peer peer;
+        if (g_session->peer(i, peer) && peer.playerId != except && peer.playerId != coop::kHostPlayerId)
+            g_session->send(peer.playerId, coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+    }
+}
+
+void partyItemReceive(u8 from, Reader& reader) {
+    const u32 container = reader.u32v();
+    const i32 type = reader.i32v();
+    const i32 count = reader.i32v();
+    if (reader.bad) return;
+
+    if (g_session->isHost()) {
+        if (from == coop::kHostPlayerId || from >= coop::kMaxPlayers) return;
+        partyItemSend(container, type, count, from);
+    }
+
+    bool removed = false;
+    if (container != 0) {
+        if (AI_InteractiveObjectCallback* copy = modelOfKey<AI_InteractiveObjectCallback>(container)) {
+            for (i32 i = 0; i < copy->entryCount() && !removed; i++) {
+                if (copy->item(i).type == type) removed = copy->remove(i);
+            }
+        }
+    }
+
+    Inventory* inventory = localInventory();
+    const DRCManager* drc = DRCManager::instance();
+    const APPQuestItems* quest = drc ? drc->questItems() : nullptr;
+    const bool had = inventory && (inventory->has(type) || (quest && quest->has(type)));
+    if (inventory && !had) {
+        g_partyItemHeard = true;
+        inventory->add(type, std::max(count, 1), -1, true);
+        g_partyItemHeard = false;
+    }
+    Gear::trace(Gear::Channel::Coop, "coop party item from=%u container=%08X type=%d count=%d given=%d removed=%d\n",
+                unsigned(from), container, type, count, int(inventory && !had), int(removed));
+}
+
 bool g_doorSoundHeard = false;  // a door's sound heard is being played (not sent again)
 
 void doorSoundReceive(u8 from, Reader& reader) {
@@ -3403,6 +3461,9 @@ void CoopLink::pickupGone(const PickableObject& pickup) {
     if (runtime) g_pickups.erase(id);
     pickupGoneSend(runtime, id, coop::kNoPlayer);
     Gear::trace(Gear::Channel::Coop, "coop pickup taken id=%08X type=%d\n", id, pickup.inventoryType());
+    // a mission item (in the host's inventory, 12.28) is every player's too (ours, coop.md 12.53)
+    if (partyItem(pickup.inventoryType()))
+        partyItemSend(0, pickup.inventoryType(), pickup.capacityCount(), coop::kNoPlayer);
 }
 
 void CoopLink::pickupMade(OBJ* copy, i32 type, i32 count, i32 max, bool invisible) {
@@ -3621,6 +3682,7 @@ void CoopLink::update(f32 dt) {
         if (kind == kPacketLastZombie) lastZombieReceive(message.from, reader);
         if (kind == kPacketPartyGear) partyGearReceive(message.from, reader);
         if (kind == kPacketBagTaken) bagTakenReceive(message.from, reader);
+        if (kind == kPacketPartyItem) partyItemReceive(message.from, reader);
         if (kind == kPacketDoorSound) doorSoundReceive(message.from, reader);
         if (kind == kPacketMissions && !g_session->isHost()) missionsReceive(reader);
         if (kind == kPacketThrow) throwReceive(message.from, reader);
@@ -3803,6 +3865,13 @@ void CoopLink::playerZombieMade(const SaveManager& saves) {
     if (host()) lastZombieSend(saves.lastZombie(), -1);
     g_playerZombieMake = false;
     if (g_bagTaken) johnDoeEmpty();  // (its bag was taken already: coop.md 12.45)
+}
+
+void CoopLink::containerItemTaken(const AI_InteractiveObjectCallback& container, i32 type, i32 count) {
+    if (!active() || g_partyItemHeard || !partyItem(type) || !container.object) return;
+    partyItemSend(container.object->saveKeyGet(), type, count, coop::kNoPlayer);
+    Gear::trace(Gear::Channel::Coop, "coop party item taken here container=%08X type=%d count=%d\n",
+                container.object->saveKeyGet(), type, count);
 }
 
 void CoopLink::bagTaken(const std::vector<BagItem>& items) {

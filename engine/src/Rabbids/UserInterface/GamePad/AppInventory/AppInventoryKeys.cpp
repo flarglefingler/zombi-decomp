@@ -7,6 +7,7 @@
 
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
 #include "Rabbids/Gameplay/Loot/AI_InteractiveObjectCallback.h"
+#include "Rabbids/Coop/CoopLink.h"
 #include "Rabbids/UserInterface/Hud/HudBagItem.h"
 #include "Rabbids/UserInterface/Hud/HudElement.h"
 #include "Rabbids/Library/Library.h"
@@ -503,6 +504,7 @@ void AppInventory::lootKeys(Gear::Vec3& stick) {
     if (container) {
         container->remove(lootSelection_);  // 0x10178060
         if (placed < entryTaken.count) container->add(entryTaken.type, entryTaken.count - placed);  // vt+0x54
+        CoopLink::containerItemTaken(*container, entryTaken.type, placed);  // ours (co-op, coop.md 12.53)
         notice(kNoticeTaken);
     }
 

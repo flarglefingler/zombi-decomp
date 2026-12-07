@@ -899,6 +899,19 @@ Headless (the regress `zombie_ragdoll_getup` knock-down, with a guest watching):
 
 **Not done.** Not run in a window: the user tests it.
 
+### 12.53 Mission items are every player's (2026-12-07)
+
+The user's test: the guest took the badge from its locker (`GPE_Loot2_CasierHaut_Base`, item 523, mission 2's 'Find Badge', the pass that opens the way to Brick Lane) and nothing happened; the host then found it still in its own locker, took it, and only then did the mission go on. Containers are each machine's own (12.28's "not done"), so a guest's take went into the guest's inventory alone, and the mission, which reads the host's (12.42), never saw it. The user's ask: either player may take a mission item, and it goes to every player's.
+
+Now (ours, T581) a mission item (a party item, 12.28: `AppInventory::questItem`'s list and the map's pieces, less the weapon perks and the backpacks, which stay the taker's) is every player's:
+
+- **Out of a container.** The inventory application's takes from the loot (the use key's, 0x101F3720 in `AppInventoryKeys.cpp`; the drag into the bag; the drag onto a slot or into the quest items, `AppInventoryDrag.cpp`) tell `CoopLink::containerItemTaken` the container and the item. The taker's machine sends it (`kPacketPartyItem`: the container's save key, the type, the count; a guest's to the host, which passes it on). Every other machine takes the first entry of that type out of its own copy of the container (so it is not taken twice) and gives its own player the item, with its notice, unless it has it already.
+- **A pickup.** A mission item lying in the world was already the host's (12.28: a guest's claim put it in the host's inventory). Now the host's take of one (its own or a guest's claim, `PickableObject::taken` → `CoopLink::pickupGone`) also sends it to every guest, which is given it the same way.
+
+`coop party item taken here …` and `coop party item from=… given=… removed=…` are traced. Headless (the regress `loot_badge_door` take, `M01M02_SafeHouseRoomSASS`, mission 2 objective 3 active): a guest's take gives the host the badge, empties the host's locker and completes 'Find Badge'; the host's take gives the guest the badge and empties its locker.
+
+**Not done.** A mission pickup's sending to the guests is not run headless (no mission pickup reached). An item the mission takes away again (a script's `Exec_InventoryRemoveItem` is replayed on the guests; a door's key card used on the host is not) may stay in a guest's inventory. A player who joins after the take is not given it. The user tests it.
+
 ## 13. The merge ledger
 
 The existing files each step has changed, kept current as steps land, for checking a `git merge enhancements`.

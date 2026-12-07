@@ -4,6 +4,7 @@
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
 #include "Rabbids/UserInterface/GamePad/APPQuestItems.h"
 #include "Rabbids/Gameplay/Loot/AI_InteractiveObjectCallback.h"
+#include "Rabbids/Coop/CoopLink.h"
 #include "Rabbids/UserInterface/Hud/HudBagItem.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Player/Inventory.h"
@@ -583,6 +584,7 @@ bool AppInventory::dropElsewhere() {
             if (container) {
                 container->remove(dragged_);
                 if (placed < draggedItem_.count) container->add(draggedItem_.type, draggedItem_.count - placed);
+                CoopLink::containerItemTaken(*container, draggedItem_.type, placed);  // ours (co-op, coop.md 12.53)
                 notice(kNoticeTaken);
             }
 
@@ -749,7 +751,11 @@ void AppInventory::dropOnSlot(bool asked) {
 
             loot_[size_t(dragged_)] = Slot{};
             if (inventory_) inventory_->itemInstance(targetSlot.type, true);
-            if (AI_InteractiveObjectCallback* container = lootContainer()) container->remove(dragged_);
+            if (AI_InteractiveObjectCallback* container = lootContainer()) {
+                container->remove(dragged_);
+                CoopLink::containerItemTaken(*container, draggedItem_.type,
+                                             draggedItem_.count);  // ours (co-op, coop.md 12.53)
+            }
         }
 
         if (dragged_ == equipped_) {

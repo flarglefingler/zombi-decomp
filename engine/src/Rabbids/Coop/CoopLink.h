@@ -28,6 +28,7 @@ class Projectile_Base;
 class Weapon_Entity;
 class BunnyActor;
 class Door;
+class AI_InteractiveObjectCallback;
 class Ladder;
 class ActivatorEvent;
 class DoorBlocker;
@@ -72,6 +73,10 @@ public:
         i32 count = 0;
     };
     static void bagTaken(const std::vector<BagItem>& items);
+    // ... and a mission item (a party item: AppInventory::questItem, the map's pieces) taken out of a container by this machine's
+    // player (the inventory application's takes, 0x101F3720's callers) is every player's (coop.md 12.53): told to the others, who
+    // are given it and take it out of their copy of the container
+    static void containerItemTaken(const AI_InteractiveObjectCallback& container, i32 type, i32 count);
 
     // A player manager was made (every level makes one, and drops the last level's bodies of the other players with it): the
     // link forgets the bodies it made, so each is made again in the new level when its player is next heard of.
