@@ -19284,3 +19284,4 @@ constant,Rabbids,,kNightmareState,engine/src/Rabbids/Coop/CoopLink.cpp,,,invente
 function,Rabbids,,quitLeavesSession,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op, quitting to the menu leaves the session (docs/after-finishing/coop.md 12.36, 2026-12-07)",applied
 constant,Rabbids,,kRagdollFollowRate,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op, a guest's own ragdoll of a live zombie drawn toward the host's (docs/after-finishing/coop.md 12.37, 2026-12-07)",applied
 constant,Rabbids,,kRagdollSnapDistance,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op, a guest's own ragdoll of a live zombie drawn toward the host's (docs/after-finishing/coop.md 12.37, 2026-12-07)",applied
+method,Rabbids::GameFlow,,stateToLoad,engine/src/Rabbids/Flow/GameFlow/GameFlow.h,,,invented,,"added: co-op, the level state loaded last, for a rebirth in the session's area (docs/after-finishing/coop.md 12.38, 2026-12-07)",applied

@@ -3567,6 +3567,27 @@ void CoopLink::biteSend(Actor& player, BunnyActor* zombie, f32 damage, bool leth
 bool CoopLink::levelChangeGate(u32& state, i32& mapId, i32& mode) {
     if (!active()) return true;
 
+    // A rebirth in a session is in the session's area, the one loaded (ours, coop.md 12.38): the game's own goes to the Safe House
+    // (GameFlowDeath.cpp's resume, rebirthWogByMission), which would take the others with it or leave this player alone in another
+    // area; so every player, the host and the guests, wakes at the start of the area the session is in, and the others stay
+    if (mode == kLoadModeRebirth) {
+        u32 hereState = g_session->isHost() ? g_hostArea.state : g_guestArea.state;
+        i32 hereMap = g_session->isHost() ? g_hostArea.map : g_guestArea.map;
+        if ((g_session->isHost() ? g_hostArea.serial : g_guestArea.serial) == 0)
+            if (Universe* universe = Universe::instance()) {
+                hereState = universe->gameFlow().stateToLoad();
+                hereMap = universe->gameFlow().mapId();
+            }
+        if (hereState != 0) {
+            state = hereState;
+            mapId = hereMap;
+        }
+        if (!g_session->isHost()) g_areaApplied = g_guestArea.serial;
+        Gear::trace(Gear::Channel::Coop, "coop rebirth in the session's area state=%08X map=%d\n", state, mapId);
+
+        return true;  // (the host's is not named to the guests: they stay where they are)
+    }
+
     if (g_session->isHost()) {
         g_hostArea = {g_hostArea.serial + 1, state, mapId, mode};
         areaSend(g_hostArea);
@@ -3577,18 +3598,6 @@ bool CoopLink::levelChangeGate(u32& state, i32& mapId, i32& mode) {
     }
 
     if (g_areaFollowing) return true;
-
-    // A guest's rebirth goes where the host is
-    if (mode == kLoadModeRebirth && g_guestArea.serial > 0) {
-        state = g_guestArea.state;
-        mapId = g_guestArea.map;
-        g_areaApplied = g_guestArea.serial;
-        Gear::trace(Gear::Channel::Coop, "coop guest rebirth into the host's area state=%08X map=%d\n", state, mapId);
-
-        return true;
-    }
-
-    if (mode == kLoadModeRebirth) return true;  // the host has not left where the session began
 
     Gear::trace(Gear::Channel::Coop, "coop guest level change held back state=%08X map=%d mode=%d\n", state, mapId,
                 mode);

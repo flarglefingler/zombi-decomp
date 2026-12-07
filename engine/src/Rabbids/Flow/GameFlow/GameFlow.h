@@ -187,6 +187,7 @@ public:
     bool loadFlagD8() const { return loadFlagD8_; }  // +0xD8 (a direct start's: no black at the SFX reset)
     u32 rule() const { return rule_; }     // +0xE0: the rebirth rule (0x6F)
     i32 mapId() const { return mapId_; }   // +0xA8: the current map (an EnumRef's value)
+    u32 stateToLoad() const { return stateToLoad_; }  // +0xB0: the level state loaded last (or to load)
     void mapIdSet(i32 id) { mapId_ = id; }
 
     // +0xD4: the highest rabbids::MapOverwriter priority of the session (0xC's enter clears it)

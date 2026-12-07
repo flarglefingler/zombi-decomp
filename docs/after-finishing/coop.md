@@ -759,6 +759,12 @@ The user's test: the ragdolls a guest showed from the host's bodies (12.32) look
 
 **Not done.** Built, not run: the user tests it.
 
+### 12.38 A rebirth is in the session's area (2026-12-07)
+
+The user's test: a rebirth sometimes woke the player in the Safe House and sometimes at a checkpoint. The game's death bookkeeping sets the resume to the Safe House (`GameFlowDeath.cpp`, `rebirthWogByMission`); in co-op the host's rebirth went there and took every guest with it, while a guest's was turned into the host's last area (its own player start, which looked like a checkpoint), or kept the Safe House when the host had named none (a guest alone in another area). One rule now: in a session, every rebirth (`levelChange` mode 2), the host's and the guests', loads the area the session is in (the host's last named area, or the state the flow loaded when none was named: `GameFlow::stateToLoad`), at its start; the host's is not named to the guests, who stay where they are. Only one area is loaded at a time in co-op, so a Safe House wake-up for one player would split the party. `coop rebirth in the session's area state=… map=…` is traced. All ours, [I] (T565).
+
+**Not done.** Built, not run: the user tests it.
+
 ## 13. The merge ledger
 
 The existing files each step has changed, kept current as steps land, for checking a `git merge enhancements`.
