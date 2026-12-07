@@ -1,6 +1,8 @@
+#include <array>
 #include <cmath>
 #include <algorithm>
 #include <cstring>
+#include <optional>
 #include <vector>
 
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
@@ -8,7 +10,7 @@
 #include "Rabbids/Bunnies/EnemyManager.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
-#include "Rabbids/Flow/Loading/LoadingKinds.h"
+#include "Rabbids/Triggers/Sequencer_LD.h"
 #include "Rabbids/Triggers/Trigger.h"
 #include "Rabbids/Triggers/TriggerTest.h"
 #include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
@@ -702,6 +704,8 @@ struct PivotInBV {
     bool isInside = false;
     bool isOutside = false;
     bool includeZombiePlayer = false;
+    std::array<bool, PlayerManager::kSlotCount>
+        coopInside{};  // ours (co-op): each player's last state (a mission step)
 };
 
 // 0x10033AC0: one of the zone object's first five ZDE modifiers (OBJ_MDFGet 0x13) applies (MDF_IsApply)
@@ -756,13 +760,6 @@ const char* modelClassName(ai::Model* model) {
 
 bool hasClassName(ai::Model* model, const char* name) {
     return model && name && modelClassName(model) && std::strcmp(modelClassName(model), name) == 0;
-}
-
-// Ours (co-op): a loading object's zone (its rank-0 instance a DynLoading, ShortcutLoading or SynchroLoading)
-bool loadingZone(OBJ* zone) {
-    ai::Model* model = aiModelAt(zone, 0);
-    return hasClassName(model, DynLoading::kClassName) || hasClassName(model, ShortcutLoading::kClassName) ||
-           hasClassName(model, SynchroLoading::kClassName);
 }
 
 // 0x10031250 (mode 1, key type 2): an object in the zone whose rank-0 or rank-1 AI instance is of the
@@ -894,6 +891,7 @@ i32 pivotInBV(ai::Model* instance, const reflx::MethodParams* params) {
     // state bytes alone. 0x10033600 still tests and inverts those bytes.
     OBJ* pivot = nullptr;
     bool inside = false;
+    std::optional<bool> coopResult;  // ours (co-op): a mission step's any-player result
     if (pivotState.mode == kModeByObject) {
         if (pivotState.keyObject == 0 || pivotState.keyObject == 1) {
             if (PlayerManager* playerManager = PlayerManager::instance()) {
@@ -910,16 +908,12 @@ i32 pivotInBV(ai::Model* instance, const reflx::MethodParams* params) {
 
         // Ours (co-op, docs/after-finishing/coop.md 12.6): the data's player 0 is any player of the session: the
         // host's other players' bodies count too (a streaming zone loads for whoever stands in it)
-        // A "player left / player outside" of a zone that isn't a loading object's follows the host's own player
-        // alone ([I] ours, coop.md 12.50): with every body counted M01's 'Return Saferoom' (LD_MissionObj_SEQ_M01
-        // [14], outside LD_ZDE_Room_LastZombie) waited for every player to leave John Doe's room, and a guest
-        // left there held the mission back for good. A loading zone (the safe house shutter's
-        // CheckPlayerFarEnoughToCloseShutter) still waits for all of them.
-        const bool hostAlone =
-            (pivotState.state == kStateLeft || pivotState.state == kStateOutside) && !loadingZone(zone);
-        if (pivotState.keyObject == 0 && CoopLink::host() && !hostAlone) {
+        if (pivotState.keyObject == 0 && CoopLink::host()) {
             // (and where the first player found in it stands, for an event that takes every player: CoopLink::eventStarted)
             bool noted = inside && pivot;
+            std::array<bool, PlayerManager::kSlotCount> playerInside{}, present{};
+            playerInside[0] = inside;
+            present[0] = pivot != nullptr;
             Gear::Vec3 insideAt = noted ? pivot->posGet() : Gear::Vec3{};
             if (PlayerManager* playerManager = PlayerManager::instance()) {
                 for (u32 slot = 1; slot < PlayerManager::kSlotCount; slot++) {
@@ -935,9 +929,43 @@ i32 pivotInBV(ai::Model* instance, const reflx::MethodParams* params) {
                         insideAt = body->posGet();
                     }
                     inside = inside || bodyInside;
+                    playerInside[slot] = bodyInside;
+                    present[slot] = true;
                 }
             }
             if (noted) CoopLink::zoneEnteredAt(insideAt);
+
+            // Ours (co-op, coop.md 12.50, [I]): in a mission step (a sequence that starts or completes a mission
+            // objective, Sequencer_LD::missionStepTesting) each player is tested alone and the test passes for any
+            // of them, so a guest moves the mission on as the host does: with every body counted as one, "outside"
+            // and "left" waited for the last player (a guest left by John Doe held M01's 'Return Saferoom', [14],
+            // back for good). Elsewhere "outside" stays "no player inside" (the scripts' inside/outside toggles)
+            if (Sequencer_LD::missionStepTesting()) {
+                bool any = false;
+                for (u32 slot = 0; slot < PlayerManager::kSlotCount; slot++) {
+                    if (!present[slot]) continue;
+                    const bool was = pivotState.coopInside[slot], now = playerInside[slot];
+                    pivotState.coopInside[slot] = now;
+                    switch (pivotState.state) {
+                        case kStateEntered:
+                            any = any || (now && !was);
+                            break;
+                        case kStateLeft:
+                            any = any || (!now && was);
+                            break;
+                        case kStateInside:
+                            any = any || now;
+                            break;
+                        case kStateOutside:
+                            any = any || !now;
+                            break;
+                        default:
+                            any = any || now;
+                            break;
+                    }
+                }
+                coopResult = any;
+            }
         }
     } else if (pivotState.mode == kModeByType) {
         if (pivotState.keyType == kKeyTypeHumanPuppetFPS)
@@ -980,6 +1008,7 @@ i32 pivotInBV(ai::Model* instance, const reflx::MethodParams* params) {
             break;  // ([I] another state: the zone test's result, uVar4)
     }
 
+    if (coopResult) result = *coopResult;
     if (pivotState.invert) result = !result;
 
     return result ? 1 : 0;

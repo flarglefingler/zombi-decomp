@@ -72,6 +72,11 @@ public:
     // delay drawn), +0x40 cleared; with `apply` the modifier or object applied again (and saved: [I])
     void rearm(bool random, bool apply);
 
+    // Ours (co-op, docs/after-finishing/coop.md 12.50): true while activationTest tests a sequence whose
+    // execution starts or completes a mission objective (a mission step): a player-0 zone test then passes
+    // for any player of the session (TriggerTestObjects.cpp pivotInBV)
+    static bool missionStepTesting() { return missionStepTesting_; }
+
     bool allComplete() const { return allComplete_; }                      // +0x40 m_AllSequencesComplete
     const std::vector<Sequence>& sequences() const { return m_Sequences; }  // +0x30
 
@@ -86,6 +91,7 @@ private:
     void saveRecord();                               // 0x101C0190 -> 0x10248D30
     void bypassRun(const Sequence::Bypass& bypass);  // 0x1024E330
 
+    static inline bool missionStepTesting_ = false;  // ours (co-op): see missionStepTesting
     std::vector<Sequence> m_Sequences;           // +0x30 m_Sequences
     bool allComplete_ = false;                   // +0x40
     bool m_Reinit = false;                       // +0x41 m_Reinit

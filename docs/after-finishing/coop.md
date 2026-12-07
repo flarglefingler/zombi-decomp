@@ -867,15 +867,17 @@ The minimap was not reproduced headless: a guest given the pad (12.45) by a host
 
 **Not done.** Built, not run in a window (the bag's cutscene needs the mission's own state, which the headless starts don't reach): the user tests it.
 
-### 12.50 A mission's "player left" follows the host (2026-12-07)
+### 12.50 A mission step passes for any player (2026-12-07)
 
-The user's test: after the host killed John Doe and took his bag, both players got it, but no next objective came: the mission tab ended at "Equip BOB", the Prepper never sent them back to the monitors, and the guest had stayed near John Doe.
+The user's test: after the host killed John Doe and took his bag, both players got it, but no next objective came: the mission tab ended at "Equip BOB", the Prepper never sent them back to the monitors, and the guest had stayed near John Doe. Then: a guest should move the missions on as the host does, not only follow.
 
-Mission 1's objective 8 (`Return to Safe Room`) starts only from `LD_MissionObj_SEQ_M01` [14] (`Test_PivotInBV` of player 0 outside `LD_ZDE_Room_LastZombie`, with objective 7 done, then `Exec_ActivateMissionObjective(1,8)`); the backpack tutorial's two other routes wait on `Test_SubSeqOver` of sequence 0, which never counts (known-bugs #105). Since 12.6 the host counts every player's body as the data's player 0, so "outside" meant every player outside: a guest left in John Doe's room held objective 8, and the mission, back for good. Reproduced headless (a guest left by John Doe: no objective 8).
+Mission 1's objective 8 (`Return to Safe Room`) starts only from `LD_MissionObj_SEQ_M01` [14] (`Test_PivotInBV` of player 0 outside `LD_ZDE_Room_LastZombie`, with objective 7 done, then `Exec_ActivateMissionObjective(1,8)`); the backpack tutorial's two other routes wait on `Test_SubSeqOver` of sequence 0, which never counts (known-bugs #105). Since 12.6 the host counts every player's body as the data's player 0, all as one: "inside" is any player inside, so "outside" was every player outside, and a guest left in John Doe's room held objective 8, and the mission, back for good. Reproduced headless.
 
-Now (ours, T578) a `Test_PivotInBV` of player 0 for "left" or "outside" (m_state 1 or 3) follows the host's own player alone, unless its zone is a loading object's (a `DynLoading`, `ShortcutLoading` or `SynchroLoading`: `loadingZone`): a streaming zone, and the safe house shutter's `CheckPlayerFarEnoughToCloseShutter`, still wait for every player to leave. "Entered" and "inside" still take any player. Headless, with the guest left by John Doe and the host gone, objective 8 starts on both machines, and the "Return to Safe House Rest Rooms" recap shows.
+Now (ours, T578) in a mission step, a sequence whose execution starts or completes a mission objective (an exec whose name holds `MissionObjective` or `ValidateMission`: `Sequencer_LD::missionStepTesting`, raised while `activationTest` runs its tests), the host tests each player alone against a player-0 zone (each with its own last state, `PivotInBV::coopInside`), and the test passes if it passes for any of them: entered, left, inside or outside. Either player leaving John Doe's room starts objective 8. Elsewhere 12.6 stands ("outside" is no player inside): the scripts pair "inside → on" with "outside → off" (the nightclub music, `SEQ_RavenEnigma`, `SEQ_Default_HiddenTrap`, `SEQ_FinalRushMessage`), and an any-player "outside" there would fire both halves whenever the players split; the safe house shutter (`CheckPlayerFarEnoughToCloseShutter`) still waits for every player to leave.
 
-**Not done.** Built and checked headless only: the user tests it.
+Headless: with both players leaving, the host alone, or the guest alone (the other left by John Doe), objective 8 starts on both machines and the "Return to Safe House Rest Rooms." recap shows, and it is not completed early.
+
+**Not done.** Objective 8's completion ([15], outside `LD_ZDE_Check_zombie_Here`, centred near -64.8, 3.9, 57.9) was not reached headless: the points tried were inside it for the host too. Its test takes the same path, but it is untested; the user tests it.
 
 ## 13. The merge ledger
 

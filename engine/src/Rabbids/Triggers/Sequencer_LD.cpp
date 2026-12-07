@@ -1,6 +1,7 @@
 #include "Rabbids/Triggers/Sequencer_LD.h"
 
 #include <cmath>
+#include <cstring>
 #include <utility>
 
 #include "Gear/Logging/Log.h"
@@ -244,10 +245,19 @@ void Sequencer_LD::completeAll(bool save) {
 
 bool Sequencer_LD::activationTest(const Sequence& sequence) {
     // 0x10248A00
+    // Ours (co-op, coop.md 12.50): a mission step's tests are flagged (missionStepTesting)
+    bool missionStep = false;
+    for (const ai::Trigger& trigger : sequence.execution) {
+        const char* name = trigger.methodName();
+        missionStep = missionStep || std::strstr(name, "MissionObjective") || std::strstr(name, "ValidateMission");
+    }
+    missionStepTesting_ = missionStep;
+
     size_t passed = 0;
     for (const ai::Trigger& trigger : sequence.activation) {
         if (trigger.hasMethod() && trigger.run() != 0) passed++;
     }
+    missionStepTesting_ = false;
 
     if (sequence.connector == kConnectorAnd) return passed == sequence.activation.size();
 
