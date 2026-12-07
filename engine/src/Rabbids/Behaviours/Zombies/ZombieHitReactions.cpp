@@ -7,6 +7,7 @@
 #include "Rabbids/Bunnies/BaseEnemy_Puppet.h"
 #include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Bunnies/BunnyPuppet/BunnyPuppet.h"
+#include "Rabbids/Coop/CoopLink.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
@@ -382,6 +383,8 @@ void BehaviourHitReaction::dismember(EnterState& hit) {
                     SoundInstanceList soundList{{0}, 0};  // 0x1000D3F0
                     owner_->playSound(m_UseHeadHealth ? kSoundCutHead : kSoundCutLimb, soundList, -1, -1,
                                       0);  // vt+0x98
+                    CoopLink::zombieSoundSend(*owner_, m_UseHeadHealth ? kSoundCutHead : kSoundCutLimb, -1, -1,
+                                              0);  // ours (co-op, coop.md 12.64)
                 }
             }
         }
@@ -576,6 +579,8 @@ void BehaviourHitReaction::playSounds(EnterState& hit) {
         else
             owner_->playSoundAt(reaction.sound, soundList, owner_->object, reaction.switchVariable,
                                 reaction.switchValue, 0);  // vt+0x94
+        CoopLink::zombieSoundSend(*owner_, reaction.sound, reaction.switchVariable, reaction.switchValue,
+                                  0);  // ours (co-op, coop.md 12.64)
     }
 
     // Killed now by anything but a melee weapon or a push, not by the head (or +0xD2E): item 0x15
@@ -583,6 +588,7 @@ void BehaviourHitReaction::playSounds(EnterState& hit) {
         paf_.weaponType != kWeaponTypeBoots) {
         SoundInstanceList soundList{{0}, 0};
         owner_->playSound(kSoundDeathByWeapon, soundList, -1, -1, 0);
+        CoopLink::zombieSoundSend(*owner_, kSoundDeathByWeapon, -1, -1, 0);  // ours (co-op, coop.md 12.64)
     }
 }
 

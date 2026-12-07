@@ -197,6 +197,7 @@ constexpr u8 kPacketRagdolls = 27;  // the host's ragdolls' bodies, to the guest
 constexpr u8 kPacketZombieShown =
     26;  // a zombie's gore or ragdoll command on the host, to the guests: on the events channel
 constexpr u8 kZombieEventRagdoll = 6;  // kPacketZombieShown's kind of a ragdoll command (after CoopLink::GoreKind's)
+constexpr u8 kZombieEventSound = 8;  // kPacketZombieShown's kind of a hit reaction's sound (coop.md 12.64)
 constexpr u8 kZombieEventGone =
     7;  // kPacketZombieShown's kind of a zombie the host no longer has (destroyed: an explosive's blast, a decayed corpse)
 constexpr u32 kHeadBone = 0x07C159A2;  // the Head bone's hash (ZombieHitReactions' kHead)
@@ -2142,7 +2143,20 @@ void zombieShownApply() {
             Reader reader{heard.payload};
             const bool before = g_replaying;
             g_replaying = true;
-            if (heard.kind == kZombieEventRagdoll) {
+            if (heard.kind == kZombieEventSound) {
+                const i32 item = reader.i32v();
+                const i32 switchVariable = reader.i32v();
+                const i32 switchValue = reader.i32v();
+                const i32 kitRank = reader.i32v();
+                if (!reader.bad) {
+                    SoundInstanceList list{{0}, 0};  // (a one-shot, as BehaviourHitReaction's)
+                    if (switchVariable == -1)
+                        body->playSound(item, list, -1, -1, kitRank);
+                    else
+                        body->playSoundAt(item, list, body->object, switchVariable, switchValue, kitRank);
+                    Gear::trace(Gear::Channel::Coop, "coop guest zombie sound key=%08X item=%d\n", heard.key, item);
+                }
+            } else if (heard.kind == kZombieEventRagdoll) {
                 const i32 command = reader.i32v();
                 f32 value = 0;
                 reader.read(&value, sizeof value);
@@ -4401,6 +4415,17 @@ void CoopLink::goreSend(const Puppet& body, GoreKind kind, const Gear::Vec3& pos
     payload.u8v(flag ? 1 : 0);
     zombieShownSend(body, u8(kind), payload);
     Gear::trace(Gear::Channel::Coop, "coop host gore kind=%u bone=%08X\n", unsigned(kind), bone);
+}
+
+void CoopLink::zombieSoundSend(const Entity& zombie, i32 item, i32 switchVariable, i32 switchValue, i32 kitRank) {
+    if (!host() || !zombie.puppet()) return;
+
+    Writer payload;
+    payload.i32v(item);
+    payload.i32v(switchVariable);
+    payload.i32v(switchValue);
+    payload.i32v(kitRank);
+    zombieShownSend(*zombie.puppet(), kZombieEventSound, payload);
 }
 
 void CoopLink::ragdollCommandSend(const Puppet& body, i32 command, f32 value) {

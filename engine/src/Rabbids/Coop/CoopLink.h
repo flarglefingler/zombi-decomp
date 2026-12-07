@@ -144,6 +144,9 @@ public:
     static void goreSend(const Puppet& body, GoreKind kind, const Gear::Vec3& pos, const Gear::Vec3& dir, f32 damage,
                          u32 type, i32 weaponType, i32 level, u32 bone, bool flag);
     static void ragdollCommandSend(const Puppet& body, i32 command, f32 value);
+    // BehaviourHitReaction's sounds on the host's zombie (its reaction's, a cut's, a death by a weapon's): played at the guests' copies
+    // with the hit's blood, at the time their pose is the host's (coop.md 12.64)
+    static void zombieSoundSend(const Entity& zombie, i32 item, i32 switchVariable, i32 switchValue, i32 kitRank);
     // A guest's copy of a zombie that is dead on the host (its health is the guest's own, untouched: the host's states say it): what the
     // finishing blow's offer reads, as the host's dead zombie offers none (BunnyActor::finishHimRefresh)
     static bool replicaDead(const Entity& zombie);

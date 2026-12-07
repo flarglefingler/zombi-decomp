@@ -1000,6 +1000,12 @@ Now (ours, T594): a close (`exitActivate`, `0x10177610` → `CoopLink::lootOpene
 
 **Not done.** The sounds are not checked headless; the user listens in two windows.
 
+### 12.64 A zombie's hit sounds heard on every machine (2026-12-07)
+
+The user's test: the zombies' grunts when hit by a melee weapon or a bullet, the dismember and the bullet's and the blow's hit sounds were not heard on the other machine. Every hit is the host's (12.3): `BehaviourHitReaction` runs on the host's zombie alone, and its sounds (the reaction's own, `0x10260650`: the grunt or flesh hit by the weapon's kind, with its switch; a cut's, `kSoundCutHead` / `kSoundCutLimb`; a death by a weapon's, `0x15`) were played there only; a guest's copy plays only its animation's signals (12.15). Now (ours, T595) each is named to the guests with the hit's gore (`CoopLink::zombieSoundSend`, `kPacketZombieShown`'s kind 8: the item, the switch, the kit), and played at the copy when its pose reaches the host's time, as the blood is. `coop guest zombie sound key=… item=…` is traced. Headless (the roaming zombie in `M01M02_SafeHouseSUBtoSafeHouseSAS1`, four melee hits of 20 on the host): the guest plays the cut's (53) and the hit's (83) with their gore.
+
+**Not done.** The zombies' other one-shots that only the host's AI plays (a chase's voice, a reappearance's) are still the host's alone (12.15's design for the rest stands).
+
 ## 13. The merge ledger
 
 The existing files each step has changed, kept current as steps land, for checking a `git merge enhancements`.
