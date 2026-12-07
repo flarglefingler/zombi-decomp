@@ -8,6 +8,7 @@
 #include "Rabbids/Bunnies/EnemyManager.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
+#include "Rabbids/Flow/Loading/LoadingKinds.h"
 #include "Rabbids/Triggers/Trigger.h"
 #include "Rabbids/Triggers/TriggerTest.h"
 #include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
@@ -757,6 +758,13 @@ bool hasClassName(ai::Model* model, const char* name) {
     return model && name && modelClassName(model) && std::strcmp(modelClassName(model), name) == 0;
 }
 
+// Ours (co-op): a loading object's zone (its rank-0 instance a DynLoading, ShortcutLoading or SynchroLoading)
+bool loadingZone(OBJ* zone) {
+    ai::Model* model = aiModelAt(zone, 0);
+    return hasClassName(model, DynLoading::kClassName) || hasClassName(model, ShortcutLoading::kClassName) ||
+           hasClassName(model, SynchroLoading::kClassName);
+}
+
 // 0x10031250 (mode 1, key type 2): an object in the zone whose rank-0 or rank-1 AI instance is of the
 // class of the pivot's rank-0 or rank-1 instance (vt+0x20), with the life type
 bool zoneHasPivotClass(OBJ* pivot, OBJ* zone, i32 lifeType) {
@@ -902,7 +910,14 @@ i32 pivotInBV(ai::Model* instance, const reflx::MethodParams* params) {
 
         // Ours (co-op, docs/after-finishing/coop.md 12.6): the data's player 0 is any player of the session: the
         // host's other players' bodies count too (a streaming zone loads for whoever stands in it)
-        if (pivotState.keyObject == 0 && CoopLink::host()) {
+        // A "player left / player outside" of a zone that isn't a loading object's follows the host's own player
+        // alone ([I] ours, coop.md 12.50): with every body counted M01's 'Return Saferoom' (LD_MissionObj_SEQ_M01
+        // [14], outside LD_ZDE_Room_LastZombie) waited for every player to leave John Doe's room, and a guest
+        // left there held the mission back for good. A loading zone (the safe house shutter's
+        // CheckPlayerFarEnoughToCloseShutter) still waits for all of them.
+        const bool hostAlone =
+            (pivotState.state == kStateLeft || pivotState.state == kStateOutside) && !loadingZone(zone);
+        if (pivotState.keyObject == 0 && CoopLink::host() && !hostAlone) {
             // (and where the first player found in it stands, for an event that takes every player: CoopLink::eventStarted)
             bool noted = inside && pivot;
             Gear::Vec3 insideAt = noted ? pivot->posGet() : Gear::Vec3{};

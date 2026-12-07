@@ -867,6 +867,16 @@ The minimap was not reproduced headless: a guest given the pad (12.45) by a host
 
 **Not done.** Built, not run in a window (the bag's cutscene needs the mission's own state, which the headless starts don't reach): the user tests it.
 
+### 12.50 A mission's "player left" follows the host (2026-12-07)
+
+The user's test: after the host killed John Doe and took his bag, both players got it, but no next objective came: the mission tab ended at "Equip BOB", the Prepper never sent them back to the monitors, and the guest had stayed near John Doe.
+
+Mission 1's objective 8 (`Return to Safe Room`) starts only from `LD_MissionObj_SEQ_M01` [14] (`Test_PivotInBV` of player 0 outside `LD_ZDE_Room_LastZombie`, with objective 7 done, then `Exec_ActivateMissionObjective(1,8)`); the backpack tutorial's two other routes wait on `Test_SubSeqOver` of sequence 0, which never counts (known-bugs #105). Since 12.6 the host counts every player's body as the data's player 0, so "outside" meant every player outside: a guest left in John Doe's room held objective 8, and the mission, back for good. Reproduced headless (a guest left by John Doe: no objective 8).
+
+Now (ours, T578) a `Test_PivotInBV` of player 0 for "left" or "outside" (m_state 1 or 3) follows the host's own player alone, unless its zone is a loading object's (a `DynLoading`, `ShortcutLoading` or `SynchroLoading`: `loadingZone`): a streaming zone, and the safe house shutter's `CheckPlayerFarEnoughToCloseShutter`, still wait for every player to leave. "Entered" and "inside" still take any player. Headless, with the guest left by John Doe and the host gone, objective 8 starts on both machines, and the "Return to Safe House Rest Rooms" recap shows.
+
+**Not done.** Built and checked headless only: the user tests it.
+
 ## 13. The merge ledger
 
 The existing files each step has changed, kept current as steps land, for checking a `git merge enhancements`.
