@@ -77,6 +77,13 @@ public:
     // player (the inventory application's takes, 0x101F3720's callers) is every player's (coop.md 12.53): told to the others, who
     // are given it and take it out of their copy of the container
     static void containerItemTaken(const AI_InteractiveObjectCallback& container, i32 type, i32 count);
+    // A container ready here (AI_InteractiveObjectCallback::init: a level loaded, its record read): the mission items the session
+    // took out of it already taken out of this copy (coop.md 12.54)
+    static void containerReady(AI_InteractiveObjectCallback& container);
+    // One looter at a time (coop.md 12.54): this machine's player opened (the enter's activation) or closed (the exit's) a container
+    // or a body; lootHeld: another player is looting it (its enter test refuses)
+    static void lootOpened(const AI_InteractiveObjectCallback& container, bool open);
+    static bool lootHeld(const AI_InteractiveObjectCallback& container);
 
     // A player manager was made (every level makes one, and drops the last level's bodies of the other players with it): the
     // link forgets the bodies it made, so each is made again in the new level when its player is next heard of.

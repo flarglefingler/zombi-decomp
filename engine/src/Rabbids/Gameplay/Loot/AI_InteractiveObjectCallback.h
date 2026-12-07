@@ -122,6 +122,10 @@ public:
     // vt+0x68 (0x101775F0): the entries emptied
     void clear() { m_itemsToLoot.clear(); }
 
+    // 0x101BFBD0 (the close's, 0x10177610): with m_Save, the items into the save's lootInventories
+    // record (0x10178310); also the co-op's when another player's take empties this copy (coop.md 12.54)
+    void recordWrite();
+
     // 0x10178170: the entries replaced by saved {type, count} pairs (each 100%), m_isRandomGenerated
     // cleared. With a game player (`player` 0..3, not `noPlayer`), only the types that player may hold
     // (0x1019A210: [I] every type); with `weaponsCounted`, a weapon only with an ammunition type

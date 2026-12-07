@@ -912,6 +912,20 @@ Now (ours, T581) a mission item (a party item, 12.28: `AppInventory::questItem`'
 
 **Not done.** A mission pickup's sending to the guests is not run headless (no mission pickup reached). An item the mission takes away again (a script's `Exec_InventoryRemoveItem` is replayed on the guests; a door's key card used on the host is not) may stay in a guest's inventory. A player who joins after the take is not given it. The user tests it.
 
+### 12.54 Mission items not duplicated; one looter at a time (2026-12-07)
+
+The user's asks: a mission item (a key card, the badge, the gear, Dee's letters) must not be had twice once taken, its container or the world must lose it on every machine, and a container or a body one player is looting must not be looted by another until that player stops.
+
+Now (ours, T582):
+
+- **One name for a container on every machine.** A placed container by its object's save key; a zombie's body by the zombie's session key (the host's numbering, which every machine's copy shares), `lootKeyOf`. 12.53's takes now carry it, so a mission item on a body is taken out of every copy too.
+- **A take is remembered for the session** (`g_containerTaken`). A machine that hears it takes the item out of its copy and writes that copy's save record (`AI_InteractiveObjectCallback::recordWrite`, the close's 0x101BFBD0, now its own method), so a reload does not bring it back. A container made later on a machine (another level loaded, a reload) has the session's takes taken out of it as it is made (`CoopLink::containerReady`, from `init`, 0x10178540). Dee's letter (536) and the other mission objects are party items (12.28's census), so they go this way.
+- **One looter.** The looter's machine tells the others when its player opens a container or a body (the enter's activation, 0x10177D70) and when it closes it (the exit's activation, 0x10177610): `kPacketLootBusy`, a guest's through the host. While another player holds it, the enter's test (0x101774D0) refuses, so no prompt and no loot. A player who leaves the session frees what it held. Checked headless: a guest holding the badge's locker open, the host's E does nothing; once the guest closes it, the host opens it.
+
+`coop loot busy …`, `coop loot opened/closed here …`, `coop party item already taken …` are traced.
+
+**Not done.** A player who joins after a take is told nothing of it (its copy may still hold the item). Two players taking the same item in the same instant from two copies can still both have it (the lock makes it unlikely).
+
 ## 13. The merge ledger
 
 The existing files each step has changed, kept current as steps land, for checking a `git merge enhancements`.

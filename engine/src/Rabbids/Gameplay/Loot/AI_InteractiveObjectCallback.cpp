@@ -9,6 +9,7 @@
 #include <cstring>
 
 #include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
+#include "Rabbids/Coop/CoopLink.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
 #include "Rabbids/Save/SaveManager/SaveManager.h"
@@ -202,6 +203,7 @@ void AI_InteractiveObjectCallback::init() {
     }
 
     emptyShown_ = false;  // +0x5AD
+    CoopLink::containerReady(*this);  // ours (co-op, coop.md 12.54): the session's takes out of it
 }
 
 void AI_InteractiveObjectCallback::start() {
@@ -662,6 +664,9 @@ void scannerMark(OBJ* object) {
 }  // namespace
 
 bool AI_InteractiveObjectCallback::enterTest(Player* player) {
+    // Ours (co-op, docs/after-finishing/coop.md 12.54): not while another player loots it
+    if (CoopLink::lootHeld(*this)) return false;
+
     // 0x101774D0: a body only, at the player's height (within 0.5 m) unless either is in water
     // deeper than 0.1
     if (!isBody(m_lootType)) return true;
@@ -792,6 +797,7 @@ void AI_InteractiveObjectCallback::enterActivate() {
                                       : "NO open and NO screen: the parts aren't still");
 
     if (partsState_ == 0) {
+        CoopLink::lootOpened(*this, true);  // ours (co-op, coop.md 12.54): the others may not loot it meanwhile
         sounds_.play(partsSound_, kSoundItemOpen, object, 0, false, kSoundFlags, -1, -1, 0);  // item 2 on +0x5F8
 
         BunnyActor* bunny = instanceOf<BunnyActor>(object);
@@ -886,6 +892,7 @@ void AI_InteractiveObjectCallback::exitActivate() {
                      int(m_itemsToLoot.size()));
 
     BunnyActor* bunny = instanceOf<BunnyActor>(object);
+    CoopLink::lootOpened(*this, false);  // ours (co-op, coop.md 12.54): free for the others again
 
     if (partsState_ != 2) {
         if (!m_itemsToLoot.empty() || m_lootType == kChest) partsClose();
@@ -901,16 +908,20 @@ void AI_InteractiveObjectCallback::exitActivate() {
         drc->lootClose(this, true);  // 0x102ACC70
     }
 
-    if (m_Save) {
-        // 0x101BFBD0: the items into the save's lootInventories record (0x10178310)
-        if (Universe* universe = Universe::instance(); universe && object) {
-            std::vector<SaveManager::LootItem> saved;
-            for (const Item& item : m_itemsToLoot) saved.push_back({item.type, item.count});
-            universe->saves().lootWrite(object->saveKeyGet(), saved);
-        }
-    }
+    recordWrite();  // 0x101BFBD0
 
     if (bunny) bunny->playerCorpseSearched();  // 0x101776FD, after the optional loot snapshot
+}
+
+void AI_InteractiveObjectCallback::recordWrite() {
+    if (!m_Save) return;
+
+    // 0x101BFBD0: the items into the save's lootInventories record (0x10178310)
+    if (Universe* universe = Universe::instance(); universe && object) {
+        std::vector<SaveManager::LootItem> saved;
+        for (const Item& item : m_itemsToLoot) saved.push_back({item.type, item.count});
+        universe->saves().lootWrite(object->saveKeyGet(), saved);
+    }
 }
 
 void AI_InteractiveObjectCallback::closeByApp(Player* player) {

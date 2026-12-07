@@ -287,6 +287,8 @@ struct ZombieRef {
     u16 ordinal = 0;
 };
 
+void lootBusyPlayerGone(u8 player);  // (below: what a player gone was looting, freed)
+
 coop::NoSession g_noSession;
 coop::Session* g_session = &g_noSession;
 coop::Lobby* g_lobby = nullptr;  // the menu's (CoopLink::lobbySet)
@@ -905,6 +907,7 @@ void playersGoneRemove() {
         if (present) continue;
 
         remoteBodyRemove(*players, id);
+        lootBusyPlayerGone(id);  // (what it was looting, freed: coop.md 12.54)
         Gear::trace(Gear::Channel::Coop, "coop host body removed for player %u\n", unsigned(id));
     }
 }
@@ -3229,17 +3232,61 @@ void bagTakenReceive(u8 from, Reader& reader) {
     Gear::trace(Gear::Channel::Coop, "coop bag taken from=%u: %zu items given\n", unsigned(from), items.size());
 }
 
-// A mission item taken (ours, coop.md 12.53): out of a container (its object's save key) or a pickup (key 0, the host's take, told
-// with the pickup's gone). The taker's machine sends it (a guest's to the host, which relays it); every other machine gives its own
-// player the item unless it has one already, and takes it out of its copy of the container (each machine's own, 12.28)
-bool g_partyItemHeard = false;  // a heard item is being given (not sent again)
+// A container as every machine names it (ours, coop.md 12.53, 12.54): a placed one by its object's save key (kind 0), a zombie's body by
+// the zombie's session key (kind 1: the host's numbering, the same on every machine)
+struct LootKey {
+    u8 kind = 0;
+    u32 key = 0;
+    bool operator==(const LootKey& other) const { return kind == other.kind && key == other.key; }
+};
+constexpr u8 kLootPlaced = 0, kLootBody = 1;
 
-void partyItemSend(u32 container, i32 type, i32 count, u8 except) {
-    Writer packet;
+LootKey lootKeyOf(const AI_InteractiveObjectCallback& container) {
+    if (!container.object) return {};
+    if (BunnyActor* bunny = instanceOf<BunnyActor>(container.object)) {
+        std::vector<ZombieRef> zombies;
+        zombiesCollect(zombies);
+        for (const ZombieRef& zombie : zombies)
+            if (zombie.actor == bunny) return {kLootBody, zombie.key};
+        return {};
+    }
+    return {kLootPlaced, container.object->saveKeyGet()};
+}
+
+AI_InteractiveObjectCallback* lootOfKey(const LootKey& key) {
+    if (key.key == 0) return nullptr;
+    if (key.kind == kLootPlaced) return modelOfKey<AI_InteractiveObjectCallback>(key.key);
+    std::vector<ZombieRef> zombies;
+    zombiesCollect(zombies);
+    for (const ZombieRef& zombie : zombies)
+        if (zombie.key == key.key) return zombie.actor->loot();
+    return nullptr;
+}
+
+// A mission item taken (ours, coop.md 12.53): out of a container or a pickup (key 0, the host's take, told with the pickup's gone).
+// The taker's machine sends it (a guest's to the host, which relays it); every other machine gives its own player the item unless it
+// has one already, and takes it out of its copy of the container (each machine's own, 12.28). The takes are remembered for the
+// session (g_containerTaken): a container loaded later here (another level, a reload) loses them too (CoopLink::containerReady), and
+// a player coming into an area is told the host's (12.54)
+bool g_partyItemHeard = false;  // a heard item is being given (not sent again)
+struct ContainerTake {
+    LootKey container;
+    i32 type = -1;
+};
+std::vector<ContainerTake> g_containerTaken;
+
+void partyItemWrite(Writer& packet, const LootKey& container, i32 type, i32 count, bool give) {
     packet.u8v(kPacketPartyItem);
-    packet.u32v(container);
+    packet.u8v(container.kind);
+    packet.u32v(container.key);
     packet.i32v(type);
     packet.i32v(count);
+    packet.u8v(give ? 1 : 0);
+}
+
+void partyItemSend(const LootKey& container, i32 type, i32 count, u8 except) {
+    Writer packet;
+    partyItemWrite(packet, container, type, count, true);
     if (!g_session->isHost()) {
         g_session->send(coop::kHostPlayerId, coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
         return;
@@ -3251,10 +3298,34 @@ void partyItemSend(u32 container, i32 type, i32 count, u8 except) {
     }
 }
 
+// The first entry of `type` out of this machine's copy of the container (with its save's record written, so a reload does not
+// bring it back: 0x101BFBD0 as the close writes it)
+bool containerTakeApply(const LootKey& key, i32 type) {
+    AI_InteractiveObjectCallback* copy = lootOfKey(key);
+    if (!copy) return false;
+    for (i32 i = 0; i < copy->entryCount(); i++) {
+        if (copy->item(i).type != type) continue;
+        copy->remove(i);
+        copy->recordWrite();
+        return true;
+    }
+    return false;
+}
+
+void containerTakeRemember(const LootKey& key, i32 type) {
+    if (key.key == 0) return;
+    for (const ContainerTake& take : g_containerTaken)
+        if (take.container == key && take.type == type) return;
+    g_containerTaken.push_back({key, type});
+}
+
 void partyItemReceive(u8 from, Reader& reader) {
-    const u32 container = reader.u32v();
+    LootKey container;
+    container.kind = reader.u8v();
+    container.key = reader.u32v();
     const i32 type = reader.i32v();
     const i32 count = reader.i32v();
+    const bool give = reader.u8v() != 0;
     if (reader.bad) return;
 
     if (g_session->isHost()) {
@@ -3262,26 +3333,86 @@ void partyItemReceive(u8 from, Reader& reader) {
         partyItemSend(container, type, count, from);
     }
 
-    bool removed = false;
-    if (container != 0) {
-        if (AI_InteractiveObjectCallback* copy = modelOfKey<AI_InteractiveObjectCallback>(container)) {
-            for (i32 i = 0; i < copy->entryCount() && !removed; i++) {
-                if (copy->item(i).type == type) removed = copy->remove(i);
-            }
-        }
-    }
+    containerTakeRemember(container, type);
+    const bool removed = container.key != 0 && containerTakeApply(container, type);
 
     Inventory* inventory = localInventory();
     const DRCManager* drc = DRCManager::instance();
     const APPQuestItems* quest = drc ? drc->questItems() : nullptr;
     const bool had = inventory && (inventory->has(type) || (quest && quest->has(type)));
-    if (inventory && !had) {
+    if (give && inventory && !had) {
         g_partyItemHeard = true;
         inventory->add(type, std::max(count, 1), -1, true);
         g_partyItemHeard = false;
     }
-    Gear::trace(Gear::Channel::Coop, "coop party item from=%u container=%08X type=%d count=%d given=%d removed=%d\n",
-                unsigned(from), container, type, count, int(inventory && !had), int(removed));
+    Gear::trace(Gear::Channel::Coop, "coop party item from=%u container=%u:%08X type=%d count=%d given=%d removed=%d\n",
+                unsigned(from), unsigned(container.kind), container.key, type, count, int(give && inventory && !had),
+                int(removed));
+}
+
+// Who loots what (ours, coop.md 12.54): a container or a body one player is looting is not offered to the others until that player
+// closes it. The looter's machine sends its open and its close (kPacketLootBusy; a guest's to the host, which relays it); a player
+// who leaves frees what it held
+struct LootBusy {
+    LootKey container;
+    u8 player = coop::kNoPlayer;
+};
+std::vector<LootBusy> g_lootBusy;
+constexpr u8 kPacketLootBusy = 42;  // a player opened or closed a container or a body: both ways, the host relays
+
+void lootBusyWrite(Writer& packet, const LootKey& key, u8 player, bool on) {
+    packet.u8v(kPacketLootBusy);
+    packet.u8v(key.kind);
+    packet.u32v(key.key);
+    packet.u8v(player);
+    packet.u8v(on ? 1 : 0);
+}
+
+void lootBusySet(const LootKey& key, u8 player, bool on) {
+    g_lootBusy.erase(
+        std::remove_if(g_lootBusy.begin(), g_lootBusy.end(),
+                       [&](const LootBusy& busy) { return busy.container == key && busy.player == player; }),
+        g_lootBusy.end());
+    if (on) g_lootBusy.push_back({key, player});
+}
+
+void lootBusyRelay(const Writer& packet, u8 except) {
+    for (int i = 0; i < g_session->peerCount(); i++) {
+        coop::Peer peer;
+        if (g_session->peer(i, peer) && peer.playerId != except && peer.playerId != coop::kHostPlayerId)
+            g_session->send(peer.playerId, coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+    }
+}
+
+void lootBusyReceive(u8 from, Reader& reader) {
+    LootKey key;
+    key.kind = reader.u8v();
+    key.key = reader.u32v();
+    const u8 player = reader.u8v();
+    const bool on = reader.u8v() != 0;
+    if (reader.bad) return;
+    if (g_session->isHost()) {
+        if (from == coop::kHostPlayerId || from >= coop::kMaxPlayers || player != from) return;
+        Writer relay;
+        lootBusyWrite(relay, key, player, on);
+        lootBusyRelay(relay, from);
+    }
+    lootBusySet(key, player, on);
+    Gear::trace(Gear::Channel::Coop, "coop loot busy from=%u container=%u:%08X player=%u on=%d\n", unsigned(from),
+                unsigned(key.kind), key.key, unsigned(player), int(on));
+}
+
+// The host: a player gone frees what it was looting, here and on the guests
+void lootBusyPlayerGone(u8 player) {
+    std::vector<LootKey> freed;
+    for (const LootBusy& busy : g_lootBusy)
+        if (busy.player == player) freed.push_back(busy.container);
+    for (const LootKey& key : freed) {
+        lootBusySet(key, player, false);
+        Writer packet;
+        lootBusyWrite(packet, key, player, false);
+        lootBusyRelay(packet, coop::kNoPlayer);
+    }
 }
 
 bool g_doorSoundHeard = false;  // a door's sound heard is being played (not sent again)
@@ -3463,7 +3594,7 @@ void CoopLink::pickupGone(const PickableObject& pickup) {
     Gear::trace(Gear::Channel::Coop, "coop pickup taken id=%08X type=%d\n", id, pickup.inventoryType());
     // a mission item (in the host's inventory, 12.28) is every player's too (ours, coop.md 12.53)
     if (partyItem(pickup.inventoryType()))
-        partyItemSend(0, pickup.inventoryType(), pickup.capacityCount(), coop::kNoPlayer);
+        partyItemSend(LootKey{}, pickup.inventoryType(), pickup.capacityCount(), coop::kNoPlayer);
 }
 
 void CoopLink::pickupMade(OBJ* copy, i32 type, i32 count, i32 max, bool invisible) {
@@ -3610,6 +3741,7 @@ void CoopLink::playersReset() {
     g_pickups.clear();
     g_pickupsGone.clear();
     g_pickupsClaimed.clear();
+    g_lootBusy.clear();
     g_pickupsAsked = false;
     g_playerZombieMake = false;
 }
@@ -3683,6 +3815,7 @@ void CoopLink::update(f32 dt) {
         if (kind == kPacketPartyGear) partyGearReceive(message.from, reader);
         if (kind == kPacketBagTaken) bagTakenReceive(message.from, reader);
         if (kind == kPacketPartyItem) partyItemReceive(message.from, reader);
+        if (kind == kPacketLootBusy) lootBusyReceive(message.from, reader);
         if (kind == kPacketDoorSound) doorSoundReceive(message.from, reader);
         if (kind == kPacketMissions && !g_session->isHost()) missionsReceive(reader);
         if (kind == kPacketThrow) throwReceive(message.from, reader);
@@ -3869,9 +4002,51 @@ void CoopLink::playerZombieMade(const SaveManager& saves) {
 
 void CoopLink::containerItemTaken(const AI_InteractiveObjectCallback& container, i32 type, i32 count) {
     if (!active() || g_partyItemHeard || !partyItem(type) || !container.object) return;
-    partyItemSend(container.object->saveKeyGet(), type, count, coop::kNoPlayer);
-    Gear::trace(Gear::Channel::Coop, "coop party item taken here container=%08X type=%d count=%d\n",
-                container.object->saveKeyGet(), type, count);
+    const LootKey key = lootKeyOf(container);
+    containerTakeRemember(key, type);
+    partyItemSend(key, type, count, coop::kNoPlayer);
+    Gear::trace(Gear::Channel::Coop, "coop party item taken here container=%u:%08X type=%d count=%d\n",
+                unsigned(key.kind), key.key, type, count);
+}
+
+void CoopLink::containerReady(AI_InteractiveObjectCallback& container) {
+    if (!active() || g_containerTaken.empty()) return;
+    const LootKey key = lootKeyOf(container);
+    for (const ContainerTake& take : g_containerTaken) {
+        if (!(take.container == key)) continue;
+        for (i32 i = 0; i < container.entryCount(); i++) {
+            if (container.item(i).type != take.type) continue;
+            container.remove(i);
+            Gear::trace(Gear::Channel::Coop, "coop party item already taken container=%u:%08X type=%d\n",
+                        unsigned(key.kind), key.key, take.type);
+            break;
+        }
+    }
+}
+
+bool CoopLink::lootHeld(const AI_InteractiveObjectCallback& container) {
+    if (!active() || g_lootBusy.empty()) return false;
+    const LootKey key = lootKeyOf(container);
+    const u8 self = g_session->localPlayerId();
+    for (const LootBusy& busy : g_lootBusy)
+        if (busy.container == key && busy.player != self) return true;
+    return false;
+}
+
+void CoopLink::lootOpened(const AI_InteractiveObjectCallback& container, bool open) {
+    if (!active()) return;
+    const LootKey key = lootKeyOf(container);
+    if (key.key == 0) return;
+    const u8 self = g_session->localPlayerId();
+    lootBusySet(key, self, open);
+    Writer packet;
+    lootBusyWrite(packet, key, self, open);
+    if (g_session->isHost())
+        g_session->sendToAll(coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+    else
+        g_session->send(coop::kHostPlayerId, coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+    Gear::trace(Gear::Channel::Coop, "coop loot %s here container=%u:%08X\n", open ? "opened" : "closed",
+                unsigned(key.kind), key.key);
 }
 
 void CoopLink::bagTaken(const std::vector<BagItem>& items) {
