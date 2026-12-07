@@ -77,12 +77,17 @@ namespace Host::Render::Vulkan {
     X(CreateGraphicsPipelines)                                                                                         \
     X(CreateComputePipelines)                                                                                          \
     X(DestroyPipeline)                                                                                                 \
+    X(CreatePipelineCache)                                                                                             \
+    X(DestroyPipelineCache)                                                                                            \
+    X(GetPipelineCacheData)                                                                                            \
     X(CreateDescriptorPool)                                                                                            \
     X(DestroyDescriptorPool)                                                                                           \
+    X(ResetDescriptorPool)                                                                                             \
     X(AllocateDescriptorSets)                                                                                          \
     X(UpdateDescriptorSets)                                                                                            \
     X(CreateCommandPool)                                                                                               \
     X(DestroyCommandPool)                                                                                              \
+    X(ResetCommandPool)                                                                                                \
     X(AllocateCommandBuffers)                                                                                          \
     X(BeginCommandBuffer)                                                                                              \
     X(EndCommandBuffer)                                                                                                \
@@ -101,9 +106,23 @@ namespace Host::Render::Vulkan {
     X(CmdBindIndexBuffer)                                                                                              \
     X(CmdSetViewport)                                                                                                  \
     X(CmdSetScissor)                                                                                                   \
+    X(CmdSetCullMode)                                                                                                  \
+    X(CmdSetFrontFace)                                                                                                 \
+    X(CmdSetDepthTestEnable)                                                                                           \
+    X(CmdSetDepthWriteEnable)                                                                                          \
+    X(CmdSetDepthCompareOp)                                                                                            \
+    X(CmdSetDepthBiasEnable)                                                                                           \
+    X(CmdSetDepthBias)                                                                                                 \
+    X(CmdSetStencilTestEnable)                                                                                         \
+    X(CmdSetStencilOp)                                                                                                 \
+    X(CmdSetStencilCompareMask)                                                                                        \
+    X(CmdSetStencilWriteMask)                                                                                          \
+    X(CmdSetStencilReference)                                                                                          \
+    X(CmdSetBlendConstants)                                                                                            \
     X(CmdDraw)                                                                                                         \
     X(CmdDrawIndexed)                                                                                                  \
     X(CmdDispatch)                                                                                                     \
+    X(CmdCopyBuffer)                                                                                                   \
     X(CmdCopyBufferToImage)                                                                                            \
     X(CmdCopyImageToBuffer)                                                                                            \
     X(CmdCopyImage)                                                                                                    \

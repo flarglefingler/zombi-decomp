@@ -1,19 +1,18 @@
-// zd_vulkan_spike: the Vulkan backend's spike (docs/after-finishing/vulkan-backend.md, section 5). It is a tool, not the game:
-// it opens an SDL3 window with a Vulkan surface and swapchain, and
-//   (a) clears and presents frames, and reads one back to check the clear;
-//   (b) draws the game's own full-screen passes from the SPIR-V the build keeps (zd/core/gamma.hlsl's ps_DisplayGamma,
-//       postprocess/postprocess_downscale.hlsl's PS_Downscale2x2 with its baked sampler) into offscreen targets;
-//   (c) draws the downscale pass into the window's swapchain image and reads that back;
-// and, on Apple, draws each pass again through Metal with the game's .metallib libraries and prints how many pixels
-// differ and by how many levels: the evidence for the per-backend regress tolerance (vulkan-backend.md 6).
+// zd_vulkan_spike: the Vulkan backend's check tool (docs/after-finishing/vulkan-backend.md, section 5). It is a tool, not the
+// game. Where the first spike (step V0) held its own throwaway Vulkan code, this one runs the backend's: every check goes
+// through Render/Vulkan (the Context, the Allocator over VMA, the frames in flight, the constant ring and the staging
+// buffer, the state tracker's barriers, the shader library with its finished SPIR-V, the reflected descriptor layouts, the
+// pipeline builder with the persisted cache), and on Apple draws each full-screen pass again through Metal and counts the
+// pixels that differ.
 //
-//   zd_vulkan_spike [--build <dir>] [--frames N] [--validate] [--loader <libvulkan>] [--no-window] [--no-metal]
-//                   [--write-invariant <file>] [--check-invariant <folder>]
-//                   [--write-invariant <file>]
+//   zd_vulkan_spike [--build <dir>] [--frames N] [--validate] [--loader <libvulkan>] [--no-window] [--visible]
+//                   [--no-metal] [--cache-dir <dir>] [--expect-cache] [--stress N] [--no-recreate]
 //
-// <dir> is the build directory that made the shaders (the SPIR-V is in <dir>/shaders/hlsl/<library>/<entry>.spv, the Metal
-// libraries in <dir>/ZOMBI.app/Contents/Resources/shaders). Exit status 0 when every pass was drawn and the validation layer
-// (--validate) said nothing; the numbers are printed, and the tolerance is a decision of the doc, not of this tool.
+// <dir> is the build directory that made the shaders (the finished SPIR-V is in <dir>/shaders/vulkan/<library>/<entry>.spv
+// with its .finish, the Metal libraries in <dir>/ZOMBI.app/Contents/Resources/shaders). The window is hidden unless
+// --visible; --cache-dir is where the pipeline cache lives (ZD_CONFIG_DIR, else <dir>/spike-config); --expect-cache fails
+// the run when the cache the last run saved was not loaded. Exit status 0 when every check passed, the passes match Metal
+// to the pixel (when Metal is asked for) and the validation layer (--validate) said nothing.
 // Built only with -DZD_VULKAN=ON; not part of the game.
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_vulkan.h>
@@ -23,17 +22,20 @@
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
-#include <functional>
 #include <string>
 #include <vector>
 
+#include "Gear/Logging/DebugSwitches.h"
 #include "Render/Vulkan/Context.h"
-#include "Render/Vulkan/Memory.h"
-#include "Render/Vulkan/SpirvModule.h"
+#include "Render/Vulkan/Frame/Frames.h"
+#include "Render/Vulkan/Frame/Uploader.h"
 #include "Render/Vulkan/Swapchain.h"
+#include "Tools/VulkanSpike/BackendChecks.h"
 #include "Tools/VulkanSpike/FullScreenPass.h"
 #include "Tools/VulkanSpike/MetalReference.h"
 #include "Tools/VulkanSpike/PixelDifference.h"
+#include "Tools/VulkanSpike/Report.h"
+#include "Tools/VulkanSpike/SpikeHelpers.h"
 
 using namespace Host::Render::Vulkan;
 using namespace Host::Render::Vulkan::Spike;
@@ -42,7 +44,6 @@ namespace fs = std::filesystem;
 namespace {
 
 constexpr u32 kSourceWidth = 640, kSourceHeight = 360;
-constexpr u32 kFramesInFlight = 2;
 constexpr f32 kClear[4] = {0.2f, 0.4f, 0.6f, 1.0f};
 
 struct Options {
@@ -50,19 +51,13 @@ struct Options {
     u32 frames = 30;
     bool validate = false;
     bool window = true;
+    bool visible = false;
     bool metal = true;
+    bool recreate = true;
+    bool expectCache = false;
+    u32 stress = 3000;
     std::string loader;
-    std::string writeInvariant;  // the invariant-marked vs_Copy, written for spirv-val
-    std::string invariantDirectory;  // every vertex stage marked, written here (for spirv-val), then the run ends
-};
-
-// What the check says: a line per result, and whether any of them failed
-struct Report {
-    int failures = 0;
-    void line(bool ok, const char* name, const std::string& text) {
-        std::printf("%-5s %-34s %s\n", ok ? "ok" : "FAIL", name, text.c_str());
-        if (!ok) failures++;
-    }
+    std::string cacheDirectory;
 };
 
 // The source picture of every pass: a ramp in red and green and a hash in blue, so every level is met
@@ -81,127 +76,6 @@ std::vector<u8> sourcePicture() {
         }
     }
     return pixels;
-}
-
-// One-time command buffers on one pool: record, submit, wait
-class Commands {
-public:
-    bool create(Context& context) {
-        VkCommandPoolCreateInfo info{VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO};
-        info.flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
-        info.queueFamilyIndex = context.queueFamily;
-        return context.functions.vkCreateCommandPool(context.device, &info, nullptr, &pool) == VK_SUCCESS;
-    }
-
-    void destroy(Context& context) { context.functions.vkDestroyCommandPool(context.device, pool, nullptr); }
-
-    VkCommandBuffer allocate(Context& context) {
-        VkCommandBufferAllocateInfo info{VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO};
-        info.commandPool = pool;
-        info.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
-        info.commandBufferCount = 1;
-        VkCommandBuffer commands = VK_NULL_HANDLE;
-        context.functions.vkAllocateCommandBuffers(context.device, &info, &commands);
-        return commands;
-    }
-
-    void submitAndWait(Context& context, const std::function<void(VkCommandBuffer)>& record) {
-        const FunctionTable& calls = context.functions;
-        VkCommandBuffer commands = allocate(context);
-        VkCommandBufferBeginInfo begin{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
-        begin.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
-        calls.vkBeginCommandBuffer(commands, &begin);
-        record(commands);
-        calls.vkEndCommandBuffer(commands);
-        VkCommandBufferSubmitInfo commandInfo{VK_STRUCTURE_TYPE_COMMAND_BUFFER_SUBMIT_INFO};
-        commandInfo.commandBuffer = commands;
-        VkSubmitInfo2 submit{VK_STRUCTURE_TYPE_SUBMIT_INFO_2};
-        submit.commandBufferInfoCount = 1;
-        submit.pCommandBufferInfos = &commandInfo;
-        calls.vkQueueSubmit2(context.queue, 1, &submit, VK_NULL_HANDLE);
-        calls.vkQueueWaitIdle(context.queue);
-    }
-
-    VkCommandPool pool = VK_NULL_HANDLE;
-};
-
-// A layout change with the stages and accesses it orders (synchronization2)
-void transition(Context& context, VkCommandBuffer commands, VkImage image, VkImageLayout from, VkImageLayout to,
-                VkPipelineStageFlags2 sourceStage, VkAccessFlags2 sourceAccess, VkPipelineStageFlags2 destinationStage,
-                VkAccessFlags2 destinationAccess) {
-    VkImageMemoryBarrier2 barrier{VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2};
-    barrier.srcStageMask = sourceStage;
-    barrier.srcAccessMask = sourceAccess;
-    barrier.dstStageMask = destinationStage;
-    barrier.dstAccessMask = destinationAccess;
-    barrier.oldLayout = from;
-    barrier.newLayout = to;
-    barrier.srcQueueFamilyIndex = barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-    barrier.image = image;
-    barrier.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
-    VkDependencyInfo dependency{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
-    dependency.imageMemoryBarrierCount = 1;
-    dependency.pImageMemoryBarriers = &barrier;
-    context.functions.vkCmdPipelineBarrier2(commands, &dependency);
-}
-
-void copyImageToBuffer(Context& context, VkCommandBuffer commands, VkImage image, VkExtent2D extent, VkBuffer buffer) {
-    VkBufferImageCopy region{};
-    region.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
-    region.imageExtent = {extent.width, extent.height, 1};
-    context.functions.vkCmdCopyImageToBuffer(commands, image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, buffer, 1, &region);
-}
-
-// The source picture on the device, in a sampled image
-bool uploadSource(Context& context, Commands& commands, const std::vector<u8>& pixels, Image& image) {
-    if (!createImage(context, kSourceWidth, kSourceHeight, VK_FORMAT_R8G8B8A8_UNORM,
-                     VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT, image))
-        return false;
-    Buffer staging;
-    if (!createBuffer(context, pixels.size(), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, true, staging)) return false;
-    std::memcpy(staging.mapped, pixels.data(), pixels.size());
-    commands.submitAndWait(context, [&](VkCommandBuffer cmd) {
-        transition(context, cmd, image.image, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                   VK_PIPELINE_STAGE_2_NONE, VK_ACCESS_2_NONE, VK_PIPELINE_STAGE_2_COPY_BIT,
-                   VK_ACCESS_2_TRANSFER_WRITE_BIT);
-        VkBufferImageCopy region{};
-        region.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
-        region.imageExtent = {kSourceWidth, kSourceHeight, 1};
-        context.functions.vkCmdCopyBufferToImage(cmd, staging.buffer, image.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                                                 1, &region);
-        transition(context, cmd, image.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                   VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_PIPELINE_STAGE_2_COPY_BIT,
-                   VK_ACCESS_2_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
-                   VK_ACCESS_2_SHADER_SAMPLED_READ_BIT);
-    });
-    destroyBuffer(context, staging);
-    return true;
-}
-
-// One pass drawn offscreen at `extent` and read back as BGRA8
-bool drawOffscreen(Context& context, Commands& commands, FullScreenPass& pass, const Image& source,
-                   const void* uniforms, VkExtent2D extent, std::vector<u8>& bgra) {
-    Image target;
-    Buffer readback;
-    if (!createImage(context, extent.width, extent.height, VK_FORMAT_B8G8R8A8_UNORM,
-                     VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT, target))
-        return false;
-    const size_t bytes = size_t(extent.width) * extent.height * 4;
-    if (!createBuffer(context, bytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, true, readback)) return false;
-    commands.submitAndWait(context, [&](VkCommandBuffer cmd) {
-        transition(context, cmd, target.image, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-                   VK_PIPELINE_STAGE_2_NONE, VK_ACCESS_2_NONE, VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
-                   VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT);
-        pass.record(context, cmd, target.view, extent, source.view, uniforms);
-        transition(context, cmd, target.image, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-                   VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
-                   VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT, VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_TRANSFER_READ_BIT);
-        copyImageToBuffer(context, cmd, target.image, extent, readback.buffer);
-    });
-    bgra.assign(static_cast<const u8*>(readback.mapped), static_cast<const u8*>(readback.mapped) + bytes);
-    destroyBuffer(context, readback);
-    destroyImage(context, target);
-    return true;
 }
 
 // A float as a half's bits (round to nearest; the values here are small and positive)
@@ -233,55 +107,58 @@ std::vector<u8> scenePicture(u32 width, u32 height) {
     return pixels;
 }
 
-// A pass that fetches its target: the target starts as `initial`, is read as a subpass input through dynamic rendering's
-// local read, and comes back as it is (RGBA16Float)
-bool drawFetching(Context& context, Commands& commands, FullScreenPass& pass, const Image& source,
-                  const std::vector<u8>& initial, VkExtent2D extent, std::vector<u8>& pixels) {
+// One pass drawn offscreen at `extent` (the target starts as `initial` for a pass that fetches it) and read back
+bool drawOffscreen(Services& services, Uploader& uploader, FullScreenPass& pass, VkFormat format, const Image& source,
+                   const void* uniforms, VkExtent2D extent, const std::vector<u8>* initial, std::vector<u8>& pixels,
+                   std::string& error) {
+    const bool fetch = initial != nullptr;
+    const u32 texel = format == VK_FORMAT_R16G16B16A16_SFLOAT ? 8 : 4;
     Image target;
-    Buffer staging, readback;
-    if (!createImage(context, extent.width, extent.height, VK_FORMAT_R16G16B16A16_SFLOAT,
-                     VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT |
-                         VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT,
-                     target))
+    Buffer readback;
+    VkImageUsageFlags usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
+    if (fetch) usage |= VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
+    const size_t bytes = size_t(extent.width) * extent.height * texel;
+    if (!makeImage(services, extent.width, extent.height, format, usage, target) ||
+        !makeBuffer(services, bytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, MemoryUse::Readback, readback)) {
+        error = "cannot make the target";
         return false;
-    const size_t bytes = size_t(extent.width) * extent.height * 8;
-    if (!createBuffer(context, bytes, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, true, staging)) return false;
-    if (!createBuffer(context, bytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, true, readback)) return false;
-    std::memcpy(staging.mapped, initial.data(), bytes);
-    commands.submitAndWait(context, [&](VkCommandBuffer cmd) {
-        transition(context, cmd, target.image, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                   VK_PIPELINE_STAGE_2_NONE, VK_ACCESS_2_NONE, VK_PIPELINE_STAGE_2_COPY_BIT,
-                   VK_ACCESS_2_TRANSFER_WRITE_BIT);
-        VkBufferImageCopy region{};
-        region.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
-        region.imageExtent = {extent.width, extent.height, 1};
-        context.functions.vkCmdCopyBufferToImage(cmd, staging.buffer, target.image,
-                                                 VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
-        transition(context, cmd, target.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                   VK_IMAGE_LAYOUT_RENDERING_LOCAL_READ, VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT,
-                   VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
-                   VK_ACCESS_2_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT);
-        pass.record(context, cmd, target.view, extent, source.view, nullptr);
-        transition(context, cmd, target.image, VK_IMAGE_LAYOUT_RENDERING_LOCAL_READ,
-                   VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
-                   VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT, VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_TRANSFER_READ_BIT);
-        copyImageToBuffer(context, cmd, target.image, extent, readback.buffer);
+    }
+    const bool ran = runFrame(services, [&](Frame& frame) {
+        if (fetch && !uploader.uploadImage(frame, target, 0, 0, initial->data(), bytes)) return false;
+        if (!pass.record(services, frame, target.image, target.view, extent, source, uniforms, error)) return false;
+        copyImageToBuffer(services, frame, target, extent, readback.buffer);
+        return true;
     });
-    pixels.assign(static_cast<const u8*>(readback.mapped), static_cast<const u8*>(readback.mapped) + bytes);
-    destroyBuffer(context, staging);
-    destroyBuffer(context, readback);
-    destroyImage(context, target);
-    return true;
+    services.allocator.invalidate(readback);
+    if (ran) pixels.assign(static_cast<const u8*>(readback.mapped), static_cast<const u8*>(readback.mapped) + bytes);
+    dropBuffer(services, readback);
+    dropImage(services, target);
+    return ran;
+}
+
+const char* presentModeName(VkPresentModeKHR mode) {
+    switch (mode) {
+        case VK_PRESENT_MODE_IMMEDIATE_KHR:
+            return "IMMEDIATE";
+        case VK_PRESENT_MODE_MAILBOX_KHR:
+            return "MAILBOX";
+        case VK_PRESENT_MODE_FIFO_KHR:
+            return "FIFO";
+        case VK_PRESENT_MODE_FIFO_RELAXED_KHR:
+            return "FIFO_RELAXED";
+        default:
+            return "another present mode";
+    }
 }
 
 struct PassUnderTest {
     const char* name;
-    const char* library;  // shaders/hlsl/<library>/<entry>.spv and shaders/<library>.metallib
+    const char* library;
     const char* entry;
-    i32 uniformBinding;
     u32 uniformBytes;
-    i32 samplerBinding;
-    SamplerState sampler;
+    f32 first;  // the constant block's first float
+    bool downscale;  // half size, and the baked sampler
+    bool expectWhite;  // gamma 0: pow(x, 0) is 1 for every x, 0 included
 };
 
 }  // namespace
@@ -300,62 +177,32 @@ int main(int argc, char** argv) {
             options.loader = argv[++i];
         else if (argument == "--no-window")
             options.window = false;
+        else if (argument == "--visible")
+            options.visible = true;
         else if (argument == "--no-metal")
             options.metal = false;
-        else if (argument == "--write-invariant" && i + 1 < argc)
-            options.writeInvariant = argv[++i];
-        else if (argument == "--check-invariant" && i + 1 < argc)
-            options.invariantDirectory = argv[++i];
+        else if (argument == "--no-recreate")
+            options.recreate = false;
+        else if (argument == "--expect-cache")
+            options.expectCache = true;
+        else if (argument == "--cache-dir" && i + 1 < argc)
+            options.cacheDirectory = argv[++i];
+        else if (argument == "--stress" && i + 1 < argc)
+            options.stress = u32(std::atoi(argv[++i]));
         else {
             std::fprintf(
                 stderr,
-                "usage: zd_vulkan_spike [--build <dir>] [--frames N] [--validate] [--loader <libvulkan>] [--no-window] [--no-metal] [--write-invariant <file>]\n");
+                "usage: zd_vulkan_spike [--build <dir>] [--frames N] [--validate] [--loader <libvulkan>] [--no-window] "
+                "[--visible] [--no-metal] [--cache-dir <dir>] [--expect-cache] [--stress N] [--no-recreate]\n");
             return 2;
         }
     }
-    const fs::path spirvRoot = options.build / "shaders" / "hlsl";
+    const fs::path spirvRoot = options.build / "shaders" / "vulkan";
     const fs::path metalRoot = options.build / "ZOMBI.app" / "Contents" / "Resources" / "shaders";
     Report report;
 
-    // Every vertex stage of the build, marked: how many have a position to mark (the build's 42), the files for spirv-val
-    if (!options.invariantDirectory.empty()) {
-        u32 vertexStages = 0, marked = 0;
-        fs::create_directories(options.invariantDirectory);
-        for (const fs::directory_entry& entry : fs::recursive_directory_iterator(spirvRoot)) {
-            if (entry.path().extension() != ".spv") continue;
-            std::vector<u32> words = readSpirv(entry.path());
-            if (executionModel(words) != 0) continue;
-            vertexStages++;
-            if (!markPositionInvariant(words)) continue;
-            marked++;
-            std::string name = fs::relative(entry.path(), spirvRoot).string();
-            for (char& c : name) {
-                if (c == '/') c = '_';
-            }
-            if (FILE* out = std::fopen((fs::path(options.invariantDirectory) / name).c_str(), "wb")) {
-                std::fwrite(words.data(), 4, words.size(), out);
-                std::fclose(out);
-            }
-        }
-        report.line(marked == vertexStages, "invariant positions (all stages)",
-                    std::to_string(marked) + " of " + std::to_string(vertexStages) + " vertex stages marked");
-        return report.failures == 0 ? 0 : 1;
-    }
-
-    // The SPIR-V finishing the Metal chain does at build time: a vertex position marked Invariant (SpirvModule.h)
-    {
-        std::vector<u32> words = readSpirv(spirvRoot / "core/utils/vs_Copy.spv");
-        const bool first = markPositionInvariant(words);
-        const bool again = markPositionInvariant(words);
-        report.line(first && !again, "invariant position (vs_Copy)",
-                    first ? (again ? "marked twice" : "marked once, and a second call leaves it") : "not marked");
-        if (!options.writeInvariant.empty()) {
-            if (FILE* out = std::fopen(options.writeInvariant.c_str(), "wb")) {
-                std::fwrite(words.data(), 4, words.size(), out);
-                std::fclose(out);
-            }
-        }
-    }
+    // No device needed: the barrier inference
+    checkStateTracker(report);
 
     if (!SDL_Init(SDL_INIT_VIDEO)) {
         std::fprintf(stderr, "SDL_Init: %s\n", SDL_GetError());
@@ -370,7 +217,8 @@ int main(int argc, char** argv) {
     }
     SDL_Window* window = nullptr;
     if (options.window) {
-        window = SDL_CreateWindow("zd_vulkan_spike", int(kSourceWidth), int(kSourceHeight), SDL_WINDOW_VULKAN);
+        window = SDL_CreateWindow("zd_vulkan_spike", int(kSourceWidth), int(kSourceHeight),
+                                  SDL_WINDOW_VULKAN | (options.visible ? 0 : SDL_WINDOW_HIDDEN));
         if (!window) {
             std::fprintf(stderr, "SDL_CreateWindow: %s\n", SDL_GetError());
             return 1;
@@ -402,70 +250,125 @@ int main(int argc, char** argv) {
     std::printf("driver     %s %s (%s), Vulkan instance %u.%u.%u\n", device.driverName.c_str(),
                 device.driverInfo.c_str(), device.name.c_str(), VK_API_VERSION_MAJOR(device.instanceVersion),
                 VK_API_VERSION_MINOR(device.instanceVersion), VK_API_VERSION_PATCH(device.instanceVersion));
-    std::printf("device     api %u.%u.%u, vendor 0x%04x, %s%s\n", VK_API_VERSION_MAJOR(device.apiVersion),
+    std::printf("device     api %u.%u.%u, vendor 0x%04x device 0x%04x, %s%s\n", VK_API_VERSION_MAJOR(device.apiVersion),
                 VK_API_VERSION_MINOR(device.apiVersion), VK_API_VERSION_PATCH(device.apiVersion), device.vendorId,
+                device.deviceId,
                 device.type == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU ? "discrete" : "integrated or other",
                 device.portabilitySubset ? ", portability subset (layered on another API)" : "");
     std::printf(
-        "features   dynamicRendering %d, localRead %d, sync2 %d, timeline %d, subgroupSizeControl %d, float16 %d, BC %d, aniso %d\n",
+        "features   dynamicRendering %d, localRead %d, sync2 %d, timeline %d, subgroupSizeControl %d, fullSubgroups %d, float16 %d, BC %d, aniso %d, memoryBudget %d\n",
         device.dynamicRendering, device.dynamicRenderingLocalRead, device.synchronization2, device.timelineSemaphore,
-        device.subgroupSizeControl, device.shaderFloat16, device.textureCompressionBC, device.samplerAnisotropy);
+        device.subgroupSizeControl, device.computeFullSubgroups, device.shaderFloat16, device.textureCompressionBC,
+        device.samplerAnisotropy, device.memoryBudget);
     std::printf(
-        "limits     subgroup %u (%u..%u), samplers per stage %u, bound sets %u, allocations %u, D32S8 attachment %d, D24S8 attachment %d\n",
+        "limits     subgroup %u (%u..%u), samplers per stage %u, bound sets %u, allocations %u, uniform offset alignment %llu, D32S8 attachment %d, D24S8 attachment %d\n",
         device.subgroupSize, device.minSubgroupSize, device.maxSubgroupSize, device.maxSamplers,
-        device.maxBoundDescriptorSets, device.maxMemoryAllocationCount, device.depthStencil32, device.depthStencil24);
+        device.maxBoundDescriptorSets, device.maxMemoryAllocationCount,
+        (unsigned long long)context.limits.minUniformBufferOffsetAlignment, device.depthStencil32,
+        device.depthStencil24);
     std::printf("layers    ");
     for (const std::string& layer : device.layers) std::printf(" %s", layer.c_str());
     std::printf("\n");
 
-    Commands commands;
-    commands.create(context);
+    // The backend's pieces
+    Allocator allocator;
+    if (!allocator.create(context, error)) {
+        std::fprintf(stderr, "allocator: %s\n", error.c_str());
+        return 1;
+    }
+    checkAllocator(report, context, allocator, options.stress);
+    checkRings(report, context, allocator);
+
+    Frames frames;
+    if (!frames.create(context, allocator, FramesOptions(), error)) {
+        std::fprintf(stderr, "frames: %s\n", error.c_str());
+        return 1;
+    }
+    StateTracker tracker;
+    ShaderLibrary shaders;
+    shaders.create(context, spirvRoot);
+    SamplerCache samplers;
+    samplers.create(context);
+    PipelineLayouts layouts;
+    layouts.create(context, samplers);
+    PipelineCache cache;
+    fs::path cacheDirectory = options.cacheDirectory;
+    if (cacheDirectory.empty()) {
+        const char* configured = Gear::switchGet("ZD_CONFIG_DIR");
+        cacheDirectory = configured && *configured ? fs::path(configured) : options.build / "spike-config";
+    }
+    fs::create_directories(cacheDirectory);
+    const fs::path cacheFile = cacheDirectory / "vulkan_pipelines.cache";
+    cache.create(context, cacheFile);
+    if (options.expectCache)
+        report.line(cache.status().loaded, "pipeline cache from the last run",
+                    cache.status().loaded ? "loaded " + std::to_string(cache.status().loadedBytes) + " bytes"
+                                          : "not loaded: " + cache.status().rejected);
+    Services services{context, allocator, frames, tracker, shaders, samplers, layouts, cache};
+    Uploader uploader(context, allocator, tracker);
+
+    checkFrames(report, services);
+    checkUploads(report, services, uploader);
+    checkShaderLibrary(report, services);
+    for (const auto& [library, entry] : {std::pair<const char*, const char*>{"zd/core/gamma", "ps_DisplayGamma"},
+                                         {"postprocess/postprocess_downscale", "PS_Downscale2x2"},
+                                         {"zd/lighting/lightCulling", "cs_cull_lights"}}) {
+        if (const ShaderEntry* entryPtr = shaders.load(library, entry, error)) printReflection(report, *entryPtr);
+    }
+    checkComputePipelines(report, services, uploader);
+
+    // The source picture on the device
     const std::vector<u8> picture = sourcePicture();
     Image source;
-    if (!uploadSource(context, commands, picture, source)) {
+    if (!makeImage(services, kSourceWidth, kSourceHeight, VK_FORMAT_R8G8B8A8_UNORM,
+                   VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT, source) ||
+        !runFrame(services, [&](Frame& frame) {
+            return uploader.uploadImage(frame, source, 0, 0, picture.data(), picture.size());
+        })) {
         std::fprintf(stderr, "cannot make the source picture\n");
         return 1;
     }
 
-    // ---- (b) the passes, offscreen, against Metal ----
+    // ---- the passes, offscreen, against Metal ----
     const PassUnderTest passes[] = {
-        {"gamma 1/2.2", "zd/core/gamma", "ps_DisplayGamma", 0, 16, -1, {}},
-        {"gamma 1/0.8", "zd/core/gamma", "ps_DisplayGamma", 0, 16, -1, {}},
-        {"downscale 2x2 (baked sampler)",
-         "postprocess/postprocess_downscale",
-         "PS_Downscale2x2",
-         2,
-         48,
-         20,
-         {true, false, true, VK_SAMPLER_ADDRESS_MODE_MIRRORED_REPEAT}},
+        {"gamma 1/2.2", "zd/core/gamma", "ps_DisplayGamma", 16, 1.0f / 2.2f, false, false},
+        {"gamma 1/0.8", "zd/core/gamma", "ps_DisplayGamma", 16, 1.0f / 0.8f, false, false},
+        {"gamma 0 (the Pow guard)", "zd/core/gamma", "ps_DisplayGamma", 16, 0.0f, false, true},
+        {"downscale 2x2 (baked sampler)", "postprocess/postprocess_downscale", "PS_Downscale2x2", 48, 1.0f, true,
+         false},
     };
     for (const PassUnderTest& under : passes) {
         FullScreenPassDescription description;
-        description.vertexSpirv = spirvRoot / "core/utils/vs_Copy.spv";
-        description.fragmentSpirv = spirvRoot / under.library / (std::string(under.entry) + ".spv");
-        description.uniformBinding = under.uniformBinding;
+        description.library = under.library;
+        description.entry = under.entry;
         description.uniformBytes = under.uniformBytes;
-        description.samplerBinding = under.samplerBinding;
-        description.sampler = under.sampler;
         FullScreenPass pass;
-        if (!pass.create(context, description, error)) {
+        if (!pass.create(services, description, error)) {
             report.line(false, under.name, error);
             continue;
         }
         f32 uniforms[12] = {};
-        if (std::strstr(under.name, "gamma 1/2.2")) uniforms[0] = 1.0f / 2.2f;
-        if (std::strstr(under.name, "gamma 1/0.8")) uniforms[0] = 1.0f / 0.8f;
-        if (under.samplerBinding >= 0) uniforms[0] = 1.0f;  // BloomPass.params.x: the scene scale
-        const bool downscale = under.samplerBinding >= 0;
+        uniforms[0] = under.first;
         const VkExtent2D extent =
-            downscale ? VkExtent2D{kSourceWidth / 2, kSourceHeight / 2} : VkExtent2D{kSourceWidth, kSourceHeight};
+            under.downscale ? VkExtent2D{kSourceWidth / 2, kSourceHeight / 2} : VkExtent2D{kSourceWidth, kSourceHeight};
         std::vector<u8> vulkan;
-        if (!drawOffscreen(context, commands, pass, source, uniforms, extent, vulkan)) {
-            report.line(false, under.name, "the offscreen draw failed");
+        if (!drawOffscreen(services, uploader, pass, VK_FORMAT_B8G8R8A8_UNORM, source, uniforms, extent, nullptr,
+                           vulkan, error)) {
+            report.line(false, under.name, "the offscreen draw failed: " + error);
+            pass.destroy(services);
             continue;
         }
+        if (under.expectWhite) {
+            // pow(x, 0) = 1 for every x, 0 included (the source has red 0 down its first column and green 0 along its first row)
+            u64 notWhite = 0;
+            for (size_t i = 0; i < vulkan.size(); i += 4)
+                notWhite += vulkan[i] != 255 || vulkan[i + 1] != 255 || vulkan[i + 2] != 255;
+            report.line(notWhite == 0, under.name,
+                        std::to_string(notWhite) + " of " + std::to_string(vulkan.size() / 4) +
+                            " pixels are not white");
+        }
         if (!options.metal) {
-            report.line(true, under.name, "drawn (no Metal reference asked for)");
+            if (!under.expectWhite) report.line(true, under.name, "drawn (no Metal reference asked for)");
         } else {
             ReferencePass reference;
             reference.vertexLibrary = metalRoot / "core/utils.metallib";
@@ -475,7 +378,8 @@ int main(int argc, char** argv) {
             reference.sourceWidth = kSourceWidth;
             reference.sourceHeight = kSourceHeight;
             reference.sourceRgba = picture.data();
-            reference.uniformSlot = under.uniformBinding;
+            const LayoutBinding* constants = pass.layout()->first(0, DescriptorKind::UniformBuffer);
+            reference.uniformSlot = constants ? i32(constants->binding) : -1;
             reference.uniforms = uniforms;
             reference.uniformBytes = under.uniformBytes;
             reference.targetWidth = extent.width;
@@ -486,32 +390,32 @@ int main(int argc, char** argv) {
             } else {
                 const PixelDifference difference =
                     comparePixels(vulkan.data(), metal.data(), extent.width, extent.height);
-                report.line(true, under.name, describe(difference));
+                report.line(difference.differing == 0, under.expectWhite ? "gamma 0 vs Metal" : under.name,
+                            describe(difference));
             }
         }
-        pass.destroy(context);
+        pass.destroy(services);
     }
 
     // ---- the shaft composite: a subpass input, framebuffer fetch (core/utils.hlsl's ps_MulConst_Shaft) ----
     if (context.report.dynamicRenderingLocalRead) {
         FullScreenPassDescription description;
-        description.vertexSpirv = spirvRoot / "core/utils/vs_Copy.spv";
-        description.fragmentSpirv = spirvRoot / "core/utils/ps_MulConst_Shaft.spv";
-        description.samplerBinding = 0;
-        description.samplerBaked = false;
-        description.sampler = {true, false, true, VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE};
-        description.attachmentBinding = 0;
+        description.library = "core/utils";
+        description.entry = "ps_MulConst_Shaft";
         description.targetFormat = VK_FORMAT_R16G16B16A16_SFLOAT;
+        description.fetchesTarget = true;
+        description.hostSampler.minFilter = description.hostSampler.magFilter = VK_FILTER_LINEAR;
         FullScreenPass pass;
         const char* name = "shaft composite (input attachment)";
         const VkExtent2D extent{kSourceWidth / 2, kSourceHeight / 2};
-        if (!pass.create(context, description, error)) {
+        if (!pass.create(services, description, error)) {
             report.line(false, name, error);
         } else {
             const std::vector<u8> scene = scenePicture(extent.width, extent.height);
             std::vector<u8> vulkan;
-            if (!drawFetching(context, commands, pass, source, scene, extent, vulkan)) {
-                report.line(false, name, "the draw failed");
+            if (!drawOffscreen(services, uploader, pass, VK_FORMAT_R16G16B16A16_SFLOAT, source, nullptr, extent, &scene,
+                               vulkan, error)) {
+                report.line(false, name, "the draw failed: " + error);
             } else if (comparePixels(vulkan.data(), scene.data(), extent.width, extent.height * 2).differing == 0) {
                 report.line(false, name, "the target came back as it went in: the shader did not run");
             } else if (!options.metal) {
@@ -535,80 +439,91 @@ int main(int argc, char** argv) {
                 } else {
                     const PixelDifference steps =
                         compareHalfPixels(vulkan.data(), metal.data(), extent.width, extent.height);
-                    report.line(true, name, describe(steps) + " (half-float steps)");
+                    report.line(steps.differing == 0, name, describe(steps) + " (half-float steps)");
                 }
             }
-            pass.destroy(context);
+            pass.destroy(services);
         }
     } else {
         report.line(true, "shaft composite (input attachment)",
                     "skipped: the device has no dynamic rendering local read");
     }
 
-    // ---- (a) and (c): the window's frames ----
+    // ---- the window's frames: clear, then the downscale pass, through three frames in flight ----
     if (window) {
         Swapchain swapchain;
         if (!swapchain.create(context, kSourceWidth, kSourceHeight)) {
             report.line(false, "swapchain", "cannot make one");
             return 1;
         }
-        std::printf("swapchain  %ux%u, %zu images, B8G8R8A8_UNORM, FIFO\n", swapchain.extent.width,
-                    swapchain.extent.height, swapchain.images.size());
+        const auto addImages = [&] {
+            for (VkImage image : swapchain.images) tracker.addImage(image, VK_IMAGE_ASPECT_COLOR_BIT, 1, 1);
+        };
+        const auto removeImages = [&] {
+            for (VkImage image : swapchain.images) tracker.removeImage(image);
+        };
+        addImages();
+        std::printf("swapchain  %ux%u, %zu images, B8G8R8A8_UNORM, %s\n", swapchain.extent.width,
+                    swapchain.extent.height, swapchain.images.size(), presentModeName(swapchain.presentMode));
 
         FullScreenPassDescription description;
-        description.vertexSpirv = spirvRoot / "core/utils/vs_Copy.spv";
-        description.fragmentSpirv = spirvRoot / "postprocess/postprocess_downscale/PS_Downscale2x2.spv";
-        description.uniformBinding = 2;
+        description.library = "postprocess/postprocess_downscale";
+        description.entry = "PS_Downscale2x2";
         description.uniformBytes = 48;
-        description.samplerBinding = 20;
-        description.sampler = {true, false, true, VK_SAMPLER_ADDRESS_MODE_MIRRORED_REPEAT};
         FullScreenPass windowPass;
-        if (!windowPass.create(context, description, error)) {
+        if (!windowPass.create(services, description, error)) {
             report.line(false, "window pass", error);
             return 1;
         }
-
-        VkCommandBuffer frameCommands[kFramesInFlight];
-        VkFence fences[kFramesInFlight];
-        VkSemaphore imageAvailable[kFramesInFlight];
-        for (u32 i = 0; i < kFramesInFlight; i++) {
-            frameCommands[i] = commands.allocate(context);
-            VkFenceCreateInfo fenceInfo{VK_STRUCTURE_TYPE_FENCE_CREATE_INFO};
-            fenceInfo.flags = VK_FENCE_CREATE_SIGNALED_BIT;
-            context.functions.vkCreateFence(context.device, &fenceInfo, nullptr, &fences[i]);
-            VkSemaphoreCreateInfo semaphoreInfo{VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO};
-            context.functions.vkCreateSemaphore(context.device, &semaphoreInfo, nullptr, &imageAvailable[i]);
-        }
         Buffer readback;
-        const size_t readbackBytes = size_t(swapchain.extent.width) * swapchain.extent.height * 4;
-        createBuffer(context, readbackBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, true, readback);
+        const size_t readbackBytes = size_t(kSourceWidth) * kSourceHeight * 4;
+        makeBuffer(services, readbackBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, MemoryUse::Readback, readback);
 
-        // The clear frames, then the pass frames; the last frame of each kind is read back
-        const u32 total = std::max<u32>(options.frames, 4);
+        // The clear frames, then the pass frames; the last frame of each kind is read back. Half-way the swapchain is made
+        // again, smaller (the window was resized): the old one is the new one's oldSwapchain.
+        const u32 total = std::max<u32>(options.frames, 6);
         std::vector<u8> clearFrame, passFrame;
-        u32 frame = 0;
+        VkExtent2D clearExtent{}, passExtent{};
+        u32 recreated = 0;
+        bool acquireFailed = false;
         for (u32 count = 0; count < total; count++) {
             const bool isClear = count < total / 2;
             const bool lastOfKind = count == total / 2 - 1 || count == total - 1;
-            const u32 slot = frame % kFramesInFlight;
-            context.functions.vkWaitForFences(context.device, 1, &fences[slot], VK_TRUE, UINT64_MAX);
+            if (options.recreate && count == total / 2) {
+                frames.waitIdle();
+                removeImages();
+                const u32 width = kSourceWidth * 3 / 4, height = kSourceHeight * 3 / 4;
+                if (window) SDL_SetWindowSize(window, int(width), int(height));
+                if (!swapchain.create(context, width, height)) {
+                    report.line(false, "swapchain recreate", "cannot make the new one");
+                    break;
+                }
+                addImages();
+                recreated++;
+            }
+            Frame& frame = frames.begin();
             u32 index = 0;
-            const int acquired = swapchain.acquire(context, imageAvailable[slot], index);
+            const int acquired = swapchain.acquire(context, frame.imageAvailable, index);
             if (acquired != 0) {
-                report.line(false, "acquire", acquired > 0 ? "out of date" : "failed");
+                frames.cancel(frame);
+                acquireFailed = true;
+                report.line(false, "acquire",
+                            acquired > 0
+                                ? "the swapchain is out of date"
+                                : "no image came from the window system within 5 s (a window that is not shown?)");
                 break;
             }
-            context.functions.vkResetFences(context.device, 1, &fences[slot]);
-            VkCommandBuffer cmd = frameCommands[slot];
-            VkCommandBufferBeginInfo begin{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
-            context.functions.vkBeginCommandBuffer(cmd, &begin);
-            transition(context, cmd, swapchain.images[index], VK_IMAGE_LAYOUT_UNDEFINED,
-                       VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
-                       VK_ACCESS_2_NONE, VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
-                       VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT);
+            // The acquired image's contents are dropped; its first use waits for the image-available semaphore's stage
+            tracker.invalidateImage(swapchain.images[index], VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT);
+            Image view;  // the swapchain image as the pass's target
+            view.image = swapchain.images[index];
+            view.view = swapchain.views[index];
+            view.aspect = VK_IMAGE_ASPECT_COLOR_BIT;
             if (isClear) {
+                tracker.use(view.image, ImageUse::ColorAttachment);
+                tracker.flush(context.functions, frame.commands);
                 VkRenderingAttachmentInfo colour{VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO};
-                colour.imageView = swapchain.views[index];
+                colour.imageView = view.view;
                 colour.imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
                 colour.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
                 colour.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
@@ -618,68 +533,53 @@ int main(int argc, char** argv) {
                 rendering.layerCount = 1;
                 rendering.colorAttachmentCount = 1;
                 rendering.pColorAttachments = &colour;
-                context.functions.vkCmdBeginRendering(cmd, &rendering);
-                context.functions.vkCmdEndRendering(cmd);
+                context.functions.vkCmdBeginRendering(frame.commands, &rendering);
+                context.functions.vkCmdEndRendering(frame.commands);
             } else {
                 f32 uniforms[12] = {1.0f};
-                windowPass.record(context, cmd, swapchain.views[index], swapchain.extent, source.view, uniforms, slot);
+                std::string passError;
+                if (!windowPass.record(services, frame, view.image, view.view, swapchain.extent, source, uniforms,
+                                       passError)) {
+                    report.line(false, "window pass", passError);
+                    frames.cancel(frame);
+                    break;
+                }
             }
-            if (lastOfKind) {
-                transition(context, cmd, swapchain.images[index], VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-                           VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
-                           VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT, VK_PIPELINE_STAGE_2_COPY_BIT,
-                           VK_ACCESS_2_TRANSFER_READ_BIT);
-                copyImageToBuffer(context, cmd, swapchain.images[index], swapchain.extent, readback.buffer);
-                transition(context, cmd, swapchain.images[index], VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-                           VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_TRANSFER_READ_BIT,
-                           VK_PIPELINE_STAGE_2_NONE, VK_ACCESS_2_NONE);
-            } else {
-                transition(context, cmd, swapchain.images[index], VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-                           VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
-                           VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT, VK_PIPELINE_STAGE_2_NONE, VK_ACCESS_2_NONE);
-            }
-            context.functions.vkEndCommandBuffer(cmd);
-            VkSemaphoreSubmitInfo wait{VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO};
-            wait.semaphore = imageAvailable[slot];
-            wait.stageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT;
-            VkSemaphoreSubmitInfo signal{VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO};
-            signal.semaphore = swapchain.renderFinished[index];
-            signal.stageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
-            VkCommandBufferSubmitInfo commandInfo{VK_STRUCTURE_TYPE_COMMAND_BUFFER_SUBMIT_INFO};
-            commandInfo.commandBuffer = cmd;
-            VkSubmitInfo2 submit{VK_STRUCTURE_TYPE_SUBMIT_INFO_2};
-            submit.waitSemaphoreInfoCount = 1;
-            submit.pWaitSemaphoreInfos = &wait;
-            submit.commandBufferInfoCount = 1;
-            submit.pCommandBufferInfos = &commandInfo;
-            submit.signalSemaphoreInfoCount = 1;
-            submit.pSignalSemaphoreInfos = &signal;
-            context.functions.vkQueueSubmit2(context.queue, 1, &submit, fences[slot]);
+            if (lastOfKind) copyImageToBuffer(services, frame, view, swapchain.extent, readback.buffer);
+            tracker.use(view.image, ImageUse::Present);
+            tracker.flush(context.functions, frame.commands);
+            frames.submit(frame, true, swapchain.renderFinished[index]);
             const int presented = swapchain.present(context, index);
             if (presented < 0) report.line(false, "present", "failed");
             if (lastOfKind) {
-                context.functions.vkWaitForFences(context.device, 1, &fences[slot], VK_TRUE, UINT64_MAX);
+                frames.wait(frame);
+                allocator.invalidate(readback);
                 std::vector<u8>& into = isClear ? clearFrame : passFrame;
-                into.assign(static_cast<const u8*>(readback.mapped),
-                            static_cast<const u8*>(readback.mapped) + readbackBytes);
+                const size_t bytes = size_t(swapchain.extent.width) * swapchain.extent.height * 4;
+                into.assign(static_cast<const u8*>(readback.mapped), static_cast<const u8*>(readback.mapped) + bytes);
+                (isClear ? clearExtent : passExtent) = swapchain.extent;
             }
-            frame++;
             SDL_Event event;
             while (SDL_PollEvent(&event)) {}
         }
-        context.functions.vkDeviceWaitIdle(context.device);
+        frames.waitIdle();
+        if (!acquireFailed)
+            report.line(true, "window frames (3 in flight)",
+                        std::to_string(total) + " frames, " + std::to_string(recreated) + " swapchain recreation, " +
+                            std::to_string(tracker.totalBarriers()) + " barriers the tracker has emitted so far");
 
-        // (a) the clear: B8G8R8A8, the colour as bytes
+        // the clear: B8G8R8A8, the colour as bytes
         if (!clearFrame.empty()) {
             const u8 expected[4] = {u8(kClear[2] * 255.0f + 0.5f), u8(kClear[1] * 255.0f + 0.5f),
                                     u8(kClear[0] * 255.0f + 0.5f), 255};
             u64 wrong = 0;
-            for (size_t i = 0; i < readbackBytes; i += 4) wrong += std::memcmp(&clearFrame[i], expected, 4) != 0;
+            const size_t bytes = size_t(clearExtent.width) * clearExtent.height * 4;
+            for (size_t i = 0; i < bytes; i += 4) wrong += std::memcmp(&clearFrame[i], expected, 4) != 0;
             report.line(wrong == 0, "clear frame (presented)",
                         std::to_string(wrong) + " pixels differ from the clear colour, of " +
-                            std::to_string(readbackBytes / 4));
+                            std::to_string(bytes / 4));
         }
-        // (c) the window pass against Metal at the swapchain's size
+        // the window pass against Metal at the swapchain's size
         if (!passFrame.empty() && options.metal) {
             f32 uniforms[12] = {1.0f};
             ReferencePass reference;
@@ -690,32 +590,38 @@ int main(int argc, char** argv) {
             reference.sourceWidth = kSourceWidth;
             reference.sourceHeight = kSourceHeight;
             reference.sourceRgba = picture.data();
-            reference.uniformSlot = 2;
+            const LayoutBinding* constants = windowPass.layout()->first(0, DescriptorKind::UniformBuffer);
+            reference.uniformSlot = constants ? i32(constants->binding) : -1;
             reference.uniforms = uniforms;
             reference.uniformBytes = 48;
-            reference.targetWidth = swapchain.extent.width;
-            reference.targetHeight = swapchain.extent.height;
+            reference.targetWidth = passExtent.width;
+            reference.targetHeight = passExtent.height;
             std::vector<u8> metal;
             if (!renderMetalReference(reference, metal, error)) {
                 report.line(false, "window pass vs Metal", error);
             } else {
                 const PixelDifference difference =
-                    comparePixels(passFrame.data(), metal.data(), swapchain.extent.width, swapchain.extent.height);
-                report.line(true, "window pass vs Metal (presented)", describe(difference));
+                    comparePixels(passFrame.data(), metal.data(), passExtent.width, passExtent.height);
+                report.line(difference.differing == 0, "window pass vs Metal (presented)", describe(difference));
             }
         }
-
-        destroyBuffer(context, readback);
-        for (u32 i = 0; i < kFramesInFlight; i++) {
-            context.functions.vkDestroyFence(context.device, fences[i], nullptr);
-            context.functions.vkDestroySemaphore(context.device, imageAvailable[i], nullptr);
-        }
-        windowPass.destroy(context);
+        dropBuffer(services, readback);
+        windowPass.destroy(services);
+        removeImages();
         swapchain.destroy(context);
     }
 
-    destroyImage(context, source);
-    commands.destroy(context);
+    // The pipeline cache is saved once the run's pipelines are made
+    checkPipelineCache(report, services, cacheFile);
+
+    frames.waitIdle();
+    dropImage(services, source);
+    layouts.destroy();
+    samplers.destroy();
+    shaders.destroy();
+    cache.destroy();
+    frames.destroy();
+    allocator.destroy();
     const u32 errors = context.validationErrors, warnings = context.validationWarnings;
     context.destroy();
     if (window) SDL_DestroyWindow(window);
