@@ -44,6 +44,12 @@ constexpr i32 kVoiceKitRank = 1;  // the puppet's sound kits: 0 the effects, 1 t
 // take a zombie's, the game's own for the same kind of sound: its steps and its body's sounds the walk's footsteps
 // (Zmb_Bsc_Sfx_Fs_Wlk_Concrete: full to 1.5 m, gone by 15), its voice a zombie's voice (Zmb_Bsc_M1_Vox_Hit_Door_LightGrowl:
 // full to 4 m, gone by 30)
+// The backpack's kneel (BehaviourBackpack, 0x100FADD0): its third person's search clips (BackPack_Search_Start, _Search, _Search_End),
+// the bag's bone in them and the outfit's worn backpack part (PlayerInteraction.cpp)
+constexpr i32 kActionBagSearchStart = 0x14A;
+constexpr i32 kActionBagSearchEnd = 0x14C;
+constexpr u32 kSearchBagBone = 0x9BD6CFAB;
+constexpr u32 kWornBackpackPart = 8;
 constexpr i32 kWeaponTypeCricketBat = 6;  // its shoulders raised while it holds it (coop.md 12.46)
 constexpr u32 kBodyFalloffSet = 0xC2D01670;
 constexpr u32 kVoiceFalloffSet = 0xDDD0097D;
@@ -119,6 +125,8 @@ void PlayableActor::remoteBodySetup(i32 family, i32 outfit, const Shape_Manager:
     puppetSet(body);
     remoteFalloffSet(body->object);
     remoteBackpackShown_ = -2;  // (the new puppet wears none yet)
+    remoteSearchBag_ = false;  // (nor holds one)
+    remoteSearchBagLink_ = -1;
     if (auto* third = dynamic_cast<HumanPuppetThird*>(body)) third->remoteAimSet(true);
     body->kindSet(kKindThirdPerson);
     body->otherSet(nullptr);
@@ -292,6 +300,29 @@ void PlayableActor::remoteSoundPlay(u8 kind, i32 item, i32 switchVariable, i32 s
     if (instance > 0 && kitRank == kVoiceKitRank) g_slib_ai->instanceFalloffSet(instance, kVoiceFalloffSet);
 }
 
+void PlayableActor::remoteSearchBagShow(bool on) {
+    // Ours (co-op): what the owner's BehaviourBackpack does on its puppet (0x100FADD0's search start): the puppet's copy of the
+    // backpack shown and linked to the bag's bone, the outfit's worn part off; and back at its end (bagRelease, 0x100F8E00's: hidden and
+    // unlinked), the worn part shown again as the puppets' set-up does when the first person comes back (backpackShow, 0x100E35F0)
+    if (on == remoteSearchBag_) return;
+    HumanPuppet* body = puppet();
+    OBJ* bag = body ? body->backpackObject() : nullptr;
+    if (!bag) return;
+    remoteSearchBag_ = on;
+    if (on) {
+        g_AIFunctionTable->OBJ_ControlRenderSet(bag, 1);
+        if (remoteSearchBagLink_ == -1) remoteSearchBagLink_ = body->boneLink(bag, kSearchBagBone, nullptr);
+        if (Shape_Manager* shapes = instanceOf<Shape_Manager>(body->object))
+            shapes->partsShow(kWornBackpackPart, false);
+    } else {
+        g_AIFunctionTable->OBJ_ControlRenderSet(bag, 0);
+        if (remoteSearchBagLink_ != -1) body->boneUnlink(remoteSearchBagLink_);
+        remoteSearchBagLink_ = -1;
+        backpackShow();
+    }
+    Gear::trace(Gear::Channel::Coop, "coop body bag in hands=%d\n", on ? 1 : 0);
+}
+
 void PlayableActor::remoteFalloffSet(OBJ* object) {
     // Ours (co-op): the body's sounds heard by distance, the object's previous one's let go (a body made again, its end)
     if (object == remoteFalloffObject_) return;
@@ -390,6 +421,9 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
         remoteBackpackShown_ = backpack;
         backpackShow();
     }
+    // ... and in its hands while its owner searches it (coop.md 12.47)
+    remoteSearchBagShow(!dead && shown.thirdAction >= kActionBagSearchStart &&
+                        shown.thirdAction <= kActionBagSearchEnd);
 
     // The torch as its owner has it (the actor's own update of it follows the body's head)
     flashLightRemoteSet(shown.torchOn && !dead);

@@ -1205,6 +1205,10 @@ private:
     OBJ* remoteFalloffObject_ = nullptr;
     // ours (co-op): the backpack a remote body wears (the party's, coop.md 12.40), as backpackShow last showed it; -2 not yet
     i32 remoteBackpackShown_ = -2;
+    // ours (co-op): a remote body's bag in its hands while its owner searches it (the backpack's kneel, coop.md 12.47), and its link
+    bool remoteSearchBag_ = false;
+    i32 remoteSearchBagLink_ = -1;
+    void remoteSearchBagShow(bool on);  // (PlayableActorRemote.cpp)
     void remoteFalloffSet(OBJ* object);  // (PlayableActorRemote.cpp; nullptr lets the last one go)
 
     void remoteShotShow(i32 attack);  // ours (co-op): a gun's shot shown on a remote body (PlayableActorRemote.cpp)

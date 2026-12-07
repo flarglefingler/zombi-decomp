@@ -838,6 +838,12 @@ The user's test (a screenshot): aiming a pistol, a remote body's left hand came 
 
 **Not done.** Built, not run: the user tests it.
 
+### 12.47 The bag in the hands at the backpack's kneel (2026-12-07)
+
+The user's test: a player opening the inventory played the kneel for the others, but the bag stayed on the body's back. On the owner's puppet the kneel's behaviour takes it off (`BehaviourBackpack`, `0x100FADD0`): at the search's start the puppet's copy of the backpack (`HumanPuppet::backpackObject`) is shown and linked to the bag's bone (`0x9BD6CFAB`) and the outfit's worn part (8) is turned off; at its end the copy is hidden and unlinked (`bagRelease`, `0x100F8E00`) and the first person's set-up wears it again (`backpackShow`, `0x100E35F0`). A remote body played the search's clips (330 to 332, its owner's third-person action) without any of it. Now (ours, T574) it does the same while its owner's third-person action is one of them (`PlayableActor::remoteSearchBagShow`); `coop body bag in hands=…` is traced.
+
+**Not done.** Built, not run: the user tests it.
+
 ## 13. The merge ledger
 
 The existing files each step has changed, kept current as steps land, for checking a `git merge enhancements`.
