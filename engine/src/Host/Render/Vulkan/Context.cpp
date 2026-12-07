@@ -199,6 +199,10 @@ bool Context::create(const ContextOptions& options, std::string& error) {
     report.subgroupSize = properties11.subgroupSize;
     report.minSubgroupSize = properties13.minSubgroupSize;
     report.maxSubgroupSize = properties13.maxSubgroupSize;
+    report.requiredSubgroupSizeStages = properties13.requiredSubgroupSizeStages;
+    report.deviceId = properties.properties.deviceID;
+    report.driverVersion = properties.properties.driverVersion;
+    std::memcpy(report.pipelineCacheUuid, properties.properties.pipelineCacheUUID, VK_UUID_SIZE);
     report.maxSamplers = limits.maxPerStageDescriptorSamplers;
     report.maxBoundDescriptorSets = limits.maxBoundDescriptorSets;
     report.maxMemoryAllocationCount = limits.maxMemoryAllocationCount;
@@ -218,6 +222,7 @@ bool Context::create(const ContextOptions& options, std::string& error) {
     report.dynamicRendering = features13.dynamicRendering;
     report.synchronization2 = features13.synchronization2;
     report.subgroupSizeControl = features13.subgroupSizeControl;
+    report.computeFullSubgroups = features13.computeFullSubgroups;
     report.timelineSemaphore = features12.timelineSemaphore;
     report.shaderFloat16 = features12.shaderFloat16;
     report.dynamicRenderingLocalRead =
@@ -241,8 +246,13 @@ bool Context::create(const ContextOptions& options, std::string& error) {
         VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DYNAMIC_RENDERING_LOCAL_READ_FEATURES};
     enableLocalRead.dynamicRenderingLocalRead = report.dynamicRenderingLocalRead;
     if (report.dynamicRenderingLocalRead) enable13.pNext = &enableLocalRead;
+    // shaderFloat16 is optional: the one entry that needs it (PS_ComputeZoomBlur, the HALF library) has a 32-bit variant
+    // for a device without it (vulkan-backend.md 3.6, item 4)
+    VkPhysicalDeviceVulkan12Features enable12{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES};
+    enable12.shaderFloat16 = features12.shaderFloat16;
+    enable12.pNext = &enable13;
     VkPhysicalDeviceFeatures2 enable{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2};
-    enable.pNext = &enable13;
+    enable.pNext = &enable12;
     enable.features.samplerAnisotropy = features.features.samplerAnisotropy;
     enable.features.textureCompressionBC = features.features.textureCompressionBC;
     enable.features.independentBlend = features.features.independentBlend;
@@ -253,6 +263,8 @@ bool Context::create(const ContextOptions& options, std::string& error) {
         enabledDeviceExtensions.push_back(
             VK_KHR_SWAPCHAIN_EXTENSION_NAME);  // a run without a window has no surface extension
     if (report.portabilitySubset) enabledDeviceExtensions.push_back(kPortabilitySubset);
+    report.memoryBudget = hasExtension(deviceExtensions, VK_EXT_MEMORY_BUDGET_EXTENSION_NAME);
+    if (report.memoryBudget) enabledDeviceExtensions.push_back(VK_EXT_MEMORY_BUDGET_EXTENSION_NAME);
     if (report.dynamicRenderingLocalRead && report.apiVersion < VK_API_VERSION_1_4)
         enabledDeviceExtensions.push_back(VK_KHR_DYNAMIC_RENDERING_LOCAL_READ_EXTENSION_NAME);
     const f32 priority = 1.0f;
