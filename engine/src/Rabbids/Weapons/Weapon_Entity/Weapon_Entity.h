@@ -309,6 +309,8 @@ public:
 
     static std::vector<Press> pressesTake();
     const std::vector<WeaponPafRecord>& pafRecords() const { return pafRecords_; }
+    // Ours (co-op, coop.md 12.58): another player's shot's records as its owner's machine made them
+    void pafRecordsSet(std::vector<WeaponPafRecord> records) { pafRecords_ = std::move(records); }
 
     // --- The perks (WeaponUpgrades.cpp; docs/gameplay/workbench.md 2) ---
     // 0x10054460: the perk's bit (+0x3E0, +0x3FC, +0x418, +0x434, +0x450, +0x468) when the weapon

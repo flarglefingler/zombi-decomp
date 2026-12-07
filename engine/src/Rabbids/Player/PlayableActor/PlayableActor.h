@@ -265,7 +265,17 @@ public:
     // on are the throwables and traps)
     static constexpr i32 kRemoteThrowableTypeFirst = 0x51;
     // (a Push's argument is its arms' action; a ReloadRound's the arms' action of a one-by-one reload's next round or its end)
-    enum class RemoteBodyEvent : u8 { Shot = 1, Reload = 2, Push = 3, ReloadRound = 4 };
+    // (Blood: 1 on, 0 off; ReloadCancel: the arms' cancel action; Breath: the breath's voice item, -1 none; Anxious: 1 while it plays)
+    enum class RemoteBodyEvent : u8 {
+        Shot = 1,
+        Reload = 2,
+        Push = 3,
+        ReloadRound = 4,
+        Blood = 5,
+        ReloadCancel = 6,
+        Breath = 7,
+        Anxious = 8
+    };
     void remoteBodyEvent(RemoteBodyEvent event, i32 argument);
     // The body is another machine's player (its Player is a remote one)
     bool remoteBody() const;
@@ -273,6 +283,13 @@ public:
     bool soundShared(const SoundInstanceList* list) const;
     // ... and the sound its owner made, played at the remote body (`kind` 0 a sound, 1 an item; the puppet plays it as it plays its own)
     void remoteSoundPlay(u8 kind, i32 item, i32 switchVariable, i32 switchValue, i32 kitRank);
+    // ... and a sound signal of its owner's first person (CoopLink::signalSoundOut): its voice's from its owner's survivor's bank, the
+    // others by its puppet as its owner's played them (Puppet::signalSoundMirror)
+    void remoteSignalSound(bool start, bool held, i32 item, i32 rank, u32 bank);
+    // The owner's breath or anxious voice at the body: `item` kept playing in `list` (-1 stops it)
+    void remoteVoiceLoop(SoundInstanceList& list, i32 item);
+    // Ours (co-op): the local player's breath item (-1 none) told to the others when it changes
+    void breathTell(i32 item);
     // What this player shows the others (CoopLink): the weapon type in hand, 0 when none or lowered, and whether it aims
     i32 weaponTypeShown() const;
     // Ours (co-op): its puppet is in deep water (BehaviourDeepWater's flag, Puppet::deepWaterFlag, on either of its puppets)
@@ -1193,6 +1210,17 @@ private:
         false;  // ours (co-op): the crouch the body was last shown in (the weapon's StandToCrouch on the change)
     f32 remoteBusyTime_ =
         0.0f;  // ours (co-op): seconds the busy action has been playing (a bare shove's clip never ends)
+    f32 remoteBloodTime_ =
+        -1.0f;  // ours (co-op): seconds its owner's blood has been shown on it, -1 none (coop.md 12.55)
+    // ours (co-op, coop.md 12.56): its owner's breath's and anxious voice's items (-1 none), kept playing at the body as the owner's
+    // lists play them (not restarted while one plays), and the voice's held signal sounds; on the owner's side what was last told
+    i32 remoteBreathItem_ = -1;
+    i32 remoteAnxiousItem_ = -1;
+    SoundInstanceList remoteBreath_;
+    SoundInstanceList remoteAnxious_;
+    std::vector<SoundInstanceList> remoteVoiceSignals_;
+    i32 breathTold_ = -1;
+    bool anxiousTold_ = false;
     i32 remoteBusyAction_ = -1;  // ours (co-op): the action of an event a remote body plays (a shot, a reload), -1 none
     bool remoteAimingNow_ = false;  // ours (co-op): the owner aims (its aim's own pose)
     // ours (co-op): a remote body's bag over its head in deep water (BehaviourDeepWater's states: 0 none, 1 the take-out, 2 held,

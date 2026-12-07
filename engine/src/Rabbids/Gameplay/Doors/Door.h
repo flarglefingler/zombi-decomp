@@ -132,6 +132,10 @@ public:
     // Ours (co-op, docs/after-finishing/coop.md 12.10): the door as the host has it: opened-ish (opening or opened) or closed-ish
     // (closing, closed), opened or closed here the way a script's replay does (`direction` the host's -1 or +1)
     void coopApply(i32 hostState, f32 hostDirection);
+    // Ours (co-op, coop.md 12.57): a player of the session pulls one of its shelves (behaviour 0x4C, on this machine or another): the
+    // door can't be used meanwhile, as alone nobody else could use it during the pull that closed it
+    void pullSet(bool on) { pulls_ = on ? pulls_ + 1 : (pulls_ > 0 ? pulls_ - 1 : 0); }
+    bool pulled() const { return pulls_ > 0; }
 
     // Exec_OpenDoor's body (0x10153B50): the open (0x10156000) by the player of that slot (none when
     // the slot isn't active), forced or not, with its sound, in that direction
@@ -190,10 +194,7 @@ public:
     i32 initialState() const { return m_InitialState; }
 
     // 0x10155FE0(opener, fast): the fast close (D+0x6A5) and event 7 (close); the opener isn't read
-    void closeFast(bool fast) {
-        fastClose_ = fast;
-        machine_.post(kClose);  // 0x100144C0
-    }
+    void closeFast(bool fast);
 
     // The zombies' damage bookkeeping (D+0x644 and D+0x640), which the push clears every frame
     // (0x10101A60)
@@ -414,6 +415,7 @@ private:
     i32 previousState_ = kInit;  // +0x698
     i32 state_ = kInit;  // +0x69C
     bool fastClose_ = false;  // +0x6A5
+    i32 pulls_ = 0;  // ours (co-op): the shelf pulls under way in the session (pullSet)
     u32 triedToOpen_ = 0;  // +0x6A8
     i32 minimapFloorsFrame_ = -1;  // +0x6AC: the players list's floors' frame its floor was found at
     i32 minimapFloor_ = -1;  // +0x6B0: its minimap floor's index (−1 none)

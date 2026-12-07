@@ -155,6 +155,7 @@ private:
     i32 beginFrames_ = 0;  // +0x54
     MDF* kit_ = nullptr;  // +0x58: the commode's sound kit (OBJ_MDFGet class 0x16)
     i64 loopSound_ = 0;  // +0x5C: the loop's sound instance
+    bool pullTold_ = false;  // ours (co-op): its door held for the pull (Door::pullSet, coop.md 12.57)
 };
 
 }  // namespace Rabbids

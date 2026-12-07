@@ -1,3 +1,5 @@
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
+#include "Rabbids/Coop/CoopLink.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity_HandToHand.h"
 
 #include <algorithm>
@@ -244,6 +246,10 @@ bool Weapon_Entity_HandToHand::pafSend(const WeaponPafRecord& record) {
         if (missAllowed_) {
             if (SFXManager* sfx = SFXManager::instance())
                 sfx->impact(nullptr, record.position, record.normal, i32(record.material), m_WeaponType);
+            // ours (co-op, coop.md 12.58): the local player's miss shown on the other machines too
+            if (const auto* holder = owner() ? dynamic_cast<const PlayableActor*>(owner()->playableGet()) : nullptr;
+                holder && !holder->remoteBody())
+                CoopLink::impactSend(record.position, record.normal, i32(record.material), m_WeaponType);
             missAllowed_ = false;
         }
 

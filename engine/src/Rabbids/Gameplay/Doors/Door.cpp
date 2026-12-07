@@ -704,6 +704,10 @@ void Door::update1(f32 dt) {
         // The navigation link one-way while a commode holds the door (0x1014C760: its
         // m_NavLink_IsUniDirectional)
         if (navlink_) navlink_->uniDirectionalSet(commodeOn);
+
+        // Ours (co-op, coop.md 12.57, [I]): a shelf that came in front of a door another player opened during its pull (the pull's
+        // start closes only a door open then) closes it fast, as that start does; alone it can't be: the host's, which owns the doors
+        if (commodeOn && state_ == kOpened && CoopLink::active() && !CoopLink::guest()) closeFast(true);
     }
 
     machine_.tick(dt);  // 0x10014800
@@ -763,10 +767,18 @@ void Door::callbackEnable() {
     // 0x10156D40 (the position and sight it keeps, +0x4A0 / +0x494, are the callback's +0x228 /
     // +0x21C's neighbours; nothing here reads them)
     if (m_DoorType != kDoorTypeFake) {
-        m_OpenCloseCallback->enable((flags_ & kFlagIdle) != 0 && !lockPromptHere() && !hackArmed());
+        m_OpenCloseCallback->enable((flags_ & kFlagIdle) != 0 && !lockPromptHere() && !hackArmed() && !pulled());
     }
 
     if (specialGameState()) m_OpenCloseCallback->promptShow(false);
+}
+
+void Door::closeFast(bool fast) {
+    // 0x10155FE0
+    // Ours (co-op, coop.md 12.57): a guest's door is the host's, which closes it (a shelf pulled in front of it on the guest)
+    if (CoopLink::doorCloseForward(*this, fast)) return;
+    fastClose_ = fast;
+    machine_.post(kClose);  // 0x100144C0
 }
 
 bool Door::beginCheck(Player* player) {

@@ -1,3 +1,4 @@
+#include "Rabbids/Coop/CoopLink.h"
 #include "Rabbids/Behaviours/Player/PlayerTraversal.h"
 
 #include <cmath>
@@ -884,6 +885,12 @@ void BehaviourCommode::enter(bool) {
     loopSound_ = 0;
     if (OBJ* commodeObject = commode()) kit_ = g_AIFunctionTable->OBJ_MDFGet(commodeObject, kSoundKitClass, 0);
     if (HumanPuppet* puppet = actor.puppet()) puppet->softColGet()->excludedSet(kSoftColExcludedBits, 0);
+    // ours (co-op, coop.md 12.57): the door held for the pull on every machine of the session
+    if (Door* door = lock_ ? doorOf(lock_) : nullptr; door && CoopLink::active()) {
+        door->pullSet(true);
+        CoopLink::doorPullTell(*door, true);
+        pullTold_ = true;
+    }
 }
 
 i32 BehaviourCommode::update(f32 dt, bool abort) {
@@ -1159,6 +1166,11 @@ void BehaviourCommode::exit(bool aborted) {
     actor.raiseWeapon(true);
     if (callback_) callback_->endUse(aborted);
     if (puppet) puppet->softColGet()->excludedSet(0, kSoftColExcludedBits);
+    if (Door* door = pullTold_ && lock_ ? doorOf(lock_) : nullptr) {  // ours (co-op): and let go
+        door->pullSet(false);
+        CoopLink::doorPullTell(*door, false);
+    }
+    pullTold_ = false;
 }
 
 }  // namespace Rabbids

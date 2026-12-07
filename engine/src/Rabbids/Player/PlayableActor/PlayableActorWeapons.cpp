@@ -520,8 +520,11 @@ void PlayableActor::shoot(i32 attack, const WeaponHits& hits) {
 
     // Ours (co-op): the other players see the shot on this player's body (a remote body's own shot is its owner's)
     // (a gun's shot here; a blow's and a throw's are told when their action starts: BehaviourShoot::enter)
-    if (!remoteBody() && !weapon->handToHand() && weapon->weaponType() < kRemoteThrowableTypeFirst)
+    // (its impacts first, coop.md 12.58: the body shows them where this machine's rays found them)
+    if (!remoteBody() && !weapon->handToHand() && weapon->weaponType() < kRemoteThrowableTypeFirst) {
+        CoopLink::shotImpactsSend(weapon->pafRecords(), weapon->weaponType());
         CoopLink::bodyEventSend(u8(RemoteBodyEvent::Shot), weapon->weaponType(), attack);
+    }
 }
 
 bool PlayableActor::aimWanted() const {

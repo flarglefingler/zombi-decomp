@@ -397,6 +397,8 @@ public:
     // and the follow (+0x1CC) set on the helper's tracked list, not on the one it played into
     // (docs/known-bugs.md #71)
     void playItem(i32 item, i32 kitRank);
+    // Ours (co-op): another player's first person's sound signal, played again on this puppet (its body here)
+    void signalSoundMirror(bool start, bool held, i32 soundId, i32 rank, u32 bank);
 
     // 0x10274DB0 (what the actor's vt+0x9C reaches): `next` (+0x1E0) of the kit of rank `nextKitRank`
     // (+0x1E8) to play once `item`'s instance (+0x1E4, kept by playItem into +0x1EC) has ended

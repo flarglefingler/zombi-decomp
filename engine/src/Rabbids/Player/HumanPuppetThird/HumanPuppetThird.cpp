@@ -240,6 +240,7 @@ void HumanPuppetThird::movementStep(f32 dt) {
     const f32 angle = std::fabs(signedAngle(target_.dir, object->sightGet(), object->bankingGet()));
     f32 rate;
 
+    if (remoteFaceLook_) turning_ = true;  // ours (co-op): a moving remote body follows its look (coop.md 12.59)
     if (turning_) {
         rate = kSightFollowRate;
         if (angle < kSightFollowEndAngle) turning_ = false;

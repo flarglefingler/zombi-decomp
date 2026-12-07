@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "Rabbids/Coop/CoopLink.h"
 #include "Rabbids/Behaviours/DeathBehaviours.h"
 #include "Rabbids/Behaviours/Player/PlayerHit.h"
 #include "Rabbids/Behaviours/Behaviour.h"
@@ -406,6 +407,14 @@ OBJ* puppetObject(const Entity* entity) {
 }  // namespace
 
 void PlayableActor::headshotBlood() {
+    // Ours (co-op, docs/after-finishing/coop.md 12.55): another machine's player's body (a guest's hit on the host) is not painted
+    // here (its update, which takes the blood off, never runs: it stayed on its upper body); its owner's machine is told to run its
+    // own, which its own player's arms show and the others' copies of its body show whole (RemoteBodyEvent::Blood)
+    if (remoteBody()) {
+        CoopLink::playerBloodTell(*this);
+        return;
+    }
+
     // 0x100DC660
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     GoreEvent event;
@@ -447,6 +456,8 @@ void PlayableActor::headshotBlood() {
 
     bloodOn_ = true;  // +0xF88
     bloodCount_ = kBloodFrames;  // +0xF84
+    CoopLink::bodyEventSend(u8(RemoteBodyEvent::Blood), 0,
+                            1);  // ours (co-op, coop.md 12.55): the others' copies of this body
     event.to = bloodCount_;
     goreLogAdd(event);  // (tools: ZOMBI --headless --gore)
 }
@@ -522,6 +533,8 @@ void PlayableActor::headshotBloodUpdate() {
                 event.count = mutableArms->channelEntries(bloodChannel_, kArmsRegion);
                 mutableArms->channelSet(bloodChannel_, false, kArmsRegion);
                 mutableArms->channelSet(bloodChannel_, false, kArmsOtherRegion);
+                CoopLink::bodyEventSend(u8(RemoteBodyEvent::Blood), 0,
+                                        0);  // ours (co-op, coop.md 12.55): off there too
             }
         }
     }

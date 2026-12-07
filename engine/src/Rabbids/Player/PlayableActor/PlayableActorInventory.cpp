@@ -309,8 +309,10 @@ void PlayableActor::reloadCancel() {
     if (!weapon) return;
 
     const u32 level = player_ ? player_->weaponLevel(u32(weapon->handlingCategory())) : 0;
-    if (HumanPuppet* humanPuppet = puppet())
-        humanPuppet->playAction(expertReload(i32(level)) ? kReloadCancelExpert : kReloadCancel, true, false, 0);
+    const i32 cancel = expertReload(i32(level)) ? kReloadCancelExpert : kReloadCancel;
+    if (HumanPuppet* humanPuppet = puppet()) humanPuppet->playAction(cancel, true, false, 0);
+    if (!remoteBody())  // ours (co-op, coop.md 12.56): its body cancels too on the other machines
+        CoopLink::bodyEventSend(u8(RemoteBodyEvent::ReloadCancel), weapon->weaponType(), cancel);
 
     if (weaponInUse_) weaponInUse_->readyAgain();
 }

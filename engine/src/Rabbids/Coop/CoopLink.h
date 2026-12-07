@@ -28,6 +28,8 @@ class Projectile_Base;
 class Weapon_Entity;
 class BunnyActor;
 class Door;
+struct WeaponPafRecord;
+class PlayableActor;
 class AI_InteractiveObjectCallback;
 class Ladder;
 class ActivatorEvent;
@@ -191,6 +193,19 @@ public:
     // DoorBlocker::onSet: on a guest, a lock changed by its own player's use (a card, a lockpick, a shelf pulled): told to the host,
     // which sets its own and names the result. `applying` is true while a state the other machine named is being set
     static void lockChanged(OBJ* doorObject, const DoorBlocker& lock, bool on);
+    // Door::closeFast on a guest (a shelf pulled in front of an open door): sent to the host, which closes its door (true: sent)
+    static bool doorCloseForward(const Door& door, bool fast);
+    // A shelf pull of this machine's player began or ended (behaviour 0x4C): the others hold the door (Door::pullSet), the host refusing
+    // its use meanwhile (reliable; a guest tells the host, which tells the others)
+    static void doorPullTell(const Door& door, bool on);
+
+    // A gun's shot of the local player: its impacts (its weapon's paf records, PlayableActor::shoot) sent ahead of the shot's event, so
+    // its body on the other machines shows them at those very points, not where its own rays from the body would find them (coop.md
+    // 12.58); and a blow's miss (Weapon_Entity_HandToHand::pafSend), whose lone impact is shown there too
+    static void shotImpactsSend(const std::vector<WeaponPafRecord>& records, i32 weaponType);
+    static void impactSend(Gear::Vec3 position, Gear::Vec3 normal, i32 material, i32 weaponType);
+    // ... and for that body's shot (PlayableActor::remoteShotShow): the records its owner sent for it, taken (false: none came)
+    static bool shotImpactsTake(const PlayableActor& body, std::vector<WeaponPafRecord>& out);
     static bool applying();
     static void applyingSet(bool on);
 
@@ -222,6 +237,9 @@ public:
     // PlayableActor::RemoteBodyEvent, `weapon` the weapon type in hand and `argument` the attack's index or whether a reload starts
     // from the aim
     static void bodyEventSend(u8 event, i32 weapon, i32 argument);
+    // The host: a close headshot's blood for a guest's player (a zombie's hit reaction's bloodOnPlayer, on its body here): told to that
+    // guest, whose own player runs it (coop.md 12.55)
+    static void playerBloodTell(const PlayableActor& body);
 
     // The local player's pause menu opened or closed (GameFlow's pause): in a session the world runs on under it, and is
     // frozen only while every player's is open (docs/after-finishing/coop.md 12.27)
@@ -241,6 +259,10 @@ public:
     // its owner's alone (its heartbeat and breath)
     static void entitySoundOut(Entity& entity, u8 kind, i32 item, const SoundInstanceList* list, i32 switchVariable,
                                i32 switchValue, i32 kitRank);
+    // Puppet::signalsPlay's sounds (the anims' sound signals: the voice's yells and breaths, the reload's and the blows' sounds): the
+    // local player's first person's played again at its body on the other machines (reliable, coop.md 12.56): a start (`held` a sound
+    // that stops with its signal) or a held one's stop
+    static void signalSoundOut(const Puppet& puppet, bool start, bool held, i32 item, i32 rank, u32 bank);
 };
 
 }  // namespace Rabbids

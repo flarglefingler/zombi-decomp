@@ -22,6 +22,22 @@
 namespace Rabbids {
 
 namespace {
+// The blood shown on another machine's player's body (coop.md 12.55): the headshot blood's channel (PlayableActorHealth.cpp's
+// kBloodGroup), its clock parameter, and every region of the outfit
+constexpr i32 kRemoteBloodChannel = 0xE;
+constexpr i32 kRemoteBloodClockParam = 0x1C;
+constexpr u32 kRemoteBloodRegions = 0x7F;
+// [I] The longest the blood stays shown without its owner's off (the arms' layer fades by its material's own clock)
+constexpr f32 kRemoteBloodHoldSeconds = 12.0f;
+
+void remoteBloodShow(HumanPuppet* body, bool on) {
+    for (HumanPuppet* shown = body; shown; shown = shown->other()) {
+        if (Shape_Manager* shapes = instanceOf<Shape_Manager>(shown->object)) {
+            shapes->channelSet(kRemoteBloodChannel, on, kRemoteBloodRegions);
+            if (on) shapes->channelFloatSet(kRemoteBloodChannel, kRemoteBloodClockParam, 0.0f);
+        }
+    }
+}
 constexpr i32 kActionDeath = 2;  // the kit's death (the generic 0x100000's action): the body falls and lies
 constexpr i32 kActionStand =
     283;  // a standing idle of the third-person kit (found by playing each action on a remote body and reading its
@@ -63,6 +79,10 @@ constexpr i32 kActionReload = 34;  // Reload
 constexpr i32 kActionReloadFromAim = 64;  // Reload from the aim's end
 constexpr i32 kActionReloadEnd = 36;  // a one-by-one reload's end (ReloadCancel), 84 the expert's
 constexpr i32 kActionReloadEndExpert = 84;
+constexpr f32 kRemoteFaceLookSpeed = 0.3f;  // m/s: a body moving faster faces its look (coop.md 12.59)
+constexpr i32 kActionReloadRound =
+    35;  // a one-by-one reload's next round, 83 the expert's (PlayableActor::reloadRoundEnded)
+constexpr i32 kActionReloadRoundExpert = 83;
 constexpr i32 kActionStandToCrouch =
     52;  // Weapon_*_StandToCrouch: the weapon lowered at the crouch-in (its kit's, at 1.5)
 constexpr f32 kStandToCrouchSpeed = 1.5f;
@@ -73,6 +93,9 @@ constexpr i32 kActionReloadShotgunFromAim = 76;
 constexpr i32 kWeaponTypeDoubleBarrel = 0xF;
 constexpr i32 kWeaponPuppetReload = 3;  // Weapon_Puppet's actions: 1 Shoot, 3 Reload
 constexpr i32 kWeaponPuppetShoot = 1;
+constexpr i32 kWeaponPuppetWait = 0;  // Weapon_Puppet's 0 Wait, the ready state's (0x10053F50)
+constexpr i32 kRemoteAnxiousItem =
+    4;  // the anxious voice's item, ONO_ISANXIOUS (PlayableActor::anxiousVoice, 0x100DB340)
 constexpr i32 kThirdPersonPuppetKind = 2;  // the puppet kinds (PlayableActorPuppets.cpp): 1 first person, 2 third
 constexpr i32 kWeaponPuppetReloadEnd = 4;  // Weapon_Puppet's 4 ReloadEnd (the pump shotgun's, WeaponEntityReload.cpp)
 constexpr u32 kLeftFootBone = 0x58988870;
@@ -300,6 +323,61 @@ void PlayableActor::remoteSoundPlay(u8 kind, i32 item, i32 switchVariable, i32 s
     if (instance > 0 && kitRank == kVoiceKitRank) g_slib_ai->instanceFalloffSet(instance, kVoiceFalloffSet);
 }
 
+void PlayableActor::remoteSignalSound(bool start, bool held, i32 item, i32 rank, u32 bank) {
+    // Ours (co-op, coop.md 12.56): its voice's (the kit of rank 1) from its owner's survivor's bank, as remoteSoundPlay's; the others by
+    // its puppet
+    HumanPuppet* body = puppet();
+    if (!body) return;
+
+    MDF* voice = rank == kVoiceKitRank && player_ ? CoopLink::remoteVoiceKit(u32(player_->index)) : nullptr;
+    if (!voice) {
+        body->signalSoundMirror(start, held, item, rank, bank);
+        return;
+    }
+
+    size_t found = remoteVoiceSignals_.size();
+    for (size_t k = 0; k < remoteVoiceSignals_.size(); k++)
+        if (remoteVoiceSignals_[k].item == item) found = k;
+    if (!start) {
+        if (found == remoteVoiceSignals_.size()) return;
+        soundListStop(remoteVoiceSignals_[found]);
+        remoteVoiceSignals_.erase(remoteVoiceSignals_.begin() + i64(found));
+        return;
+    }
+    if (held && found != remoteVoiceSignals_.size()) return;
+
+    const i32 instance = soundKitItemPlay(voice, bank, item, body->object, true);
+    if (instance) g_slib_ai->instanceFalloffSet(instance, kVoiceFalloffSet);
+    if (held && instance) remoteVoiceSignals_.push_back({{instance}, item});
+}
+
+void PlayableActor::remoteVoiceLoop(SoundInstanceList& list, i32 item) {
+    // Ours (co-op, coop.md 12.56): as its owner's breathe (0x100E0D60) and anxiousVoice (0x100DB340) keep theirs: the item not
+    // restarted while it plays, started again when it ended, stopped when it is no longer wanted
+    if (item < 0) {
+        if (list.item != -1) soundListStop(list);
+        list.instances.clear();
+        return;
+    }
+    if (list.item == item && soundListPlaying(list)) return;
+
+    soundListStop(list);
+    list.instances.clear();
+    list.item = item;
+    HumanPuppet* body = puppet();
+    if (!body) return;
+
+    if (MDF* voice = player_ ? CoopLink::remoteVoiceKit(u32(player_->index)) : nullptr) {
+        const i32 instance = soundKitItemPlay(voice, 0, item, body->object, true);
+        if (instance) {
+            g_slib_ai->instanceFalloffSet(instance, kVoiceFalloffSet);
+            list.instances.push_back(instance);
+        }
+        return;
+    }
+    body->playSound(item, list, -1, -1, kVoiceKitRank);
+}
+
 void PlayableActor::remoteSearchBagShow(bool on) {
     // Ours (co-op): what the owner's BehaviourBackpack does on its puppet (0x100FADD0's search start): the puppet's copy of the
     // backpack shown and linked to the bag's bone, the outfit's worn part off; and back at its end (bagRelease, 0x100F8E00's: hidden and
@@ -405,11 +483,25 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
     const bool dead = shown.dead;
     HumanPuppet* body = puppet();
     if (!body) return;
+    // its owner's blood off at the latest kRemoteBloodHoldSeconds after it came (coop.md 12.55)
+    if (remoteBloodTime_ >= 0.0f) {
+        remoteBloodTime_ += g_AIFunctionTable->TIME_GetDT();
+        if (remoteBloodTime_ > kRemoteBloodHoldSeconds) {
+            remoteBloodShow(body, false);
+            remoteBloodTime_ = -1.0f;
+        }
+    }
+    remoteVoiceLoop(remoteBreath_, dead ? -1 : remoteBreathItem_);
+    remoteVoiceLoop(remoteAnxious_, dead ? -1 : remoteAnxiousItem_);
     if (auto* third = dynamic_cast<HumanPuppetThird*>(body)) {
         third->remoteMoveSet(dead ? Gear::Vec3{} : shown.velocity);
+        // (moving, it faces its look; standing, it turns past 0.8 rad as the original's: coop.md 12.59)
+        const f32 moving = std::sqrt(shown.velocity.x * shown.velocity.x + shown.velocity.y * shown.velocity.y);
+        third->remoteFaceLookSet(!dead && !shown.scanning && moving > kRemoteFaceLookSpeed);
         third->remoteCrouchSet(dead ? 0.0f : shown.crouchDrop);
         third->remoteRunSet(shown.running && !dead);
         third->remoteShouldersRaiseSet(!dead && shown.weapon == kWeaponTypeCricketBat);
+        third->remoteMeleeReadySet(!dead && shown.aiming && weaponInUse_ && weaponInUse_->handToHand());
     }
 
     // The worn backpack: the party's (coop.md 12.40), as the owner's own puppet wears it (backpackShow, 0x100E35F0), shown again
@@ -744,7 +836,13 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
         if (Puppet* weaponPuppet = weaponInUse_->puppet()) weaponPuppet->depthRangeSet(false, false);
 
     // Only the clip's arms are the body's while it holds a weapon or the pad
-    if (third) third->remoteMaskSet(remoteWeaponType_ > 0 || shoving, shown.aiming || shoving);
+    // (and while it reloads, as aimed: the arms on the look, not at the clip's chest, coop.md 12.59)
+    const bool reloading = remoteBusyAction_ == kActionReload || remoteBusyAction_ == kActionReloadFromAim ||
+                           remoteBusyAction_ == kActionReloadShotgun ||
+                           remoteBusyAction_ == kActionReloadShotgunFromAim ||
+                           remoteBusyAction_ == kActionReloadRound || remoteBusyAction_ == kActionReloadRoundExpert ||
+                           remoteBusyAction_ == kActionReloadEnd || remoteBusyAction_ == kActionReloadEndExpert;
+    if (third) third->remoteMaskSet(remoteWeaponType_ > 0 || shoving, shown.aiming || shoving || reloading);
 
     // What it plays: an event's action (a shot, a reload, the take-out) to its end, else the aim, the weapon's wait or the standing
     // action
@@ -824,7 +922,12 @@ void PlayableActor::remoteShotShow(i32 attack) {
     weapon->matrixUpdate();
     const Gear::Mat4& matrix = weapon->matrix();
     weapon->shoot(attack, {matrix.m[12], matrix.m[13], matrix.m[14]}, {matrix.m[4], matrix.m[5], matrix.m[6]});
-    weapon->pafRecordsFrom(hits);
+    // its impacts where its owner's rays found them, sent ahead of the shot (coop.md 12.58); its own rays' only when none came
+    std::vector<WeaponPafRecord> sent;
+    if (CoopLink::shotImpactsTake(*this, sent))
+        weapon->pafRecordsSet(std::move(sent));
+    else
+        weapon->pafRecordsFrom(hits);
 }
 
 void PlayableActor::remoteBodyEvent(RemoteBodyEvent event, i32 argument) {
@@ -847,7 +950,41 @@ void PlayableActor::remoteBodyEvent(RemoteBodyEvent event, i32 argument) {
         return;
     }
 
+    // Ours (coop.md 12.55, [I]): its owner's close headshot's blood (PlayableActor::headshotBlood on its arms) shown on the whole body
+    // (the blood channel, 0xE, in every region of its outfit), and taken off when its owner's goes off
+    if (event == RemoteBodyEvent::Blood) {
+        remoteBloodShow(body, argument != 0);
+        remoteBloodTime_ = argument != 0 ? 0.0f : -1.0f;
+        Gear::trace(Gear::Channel::Coop, "coop body blood on=%d\n", argument != 0 ? 1 : 0);
+        return;
+    }
+
+    // Ours (coop.md 12.56): its owner's breath and anxious voice, kept playing by remoteBodyAnimate
+    if (event == RemoteBodyEvent::Breath) {
+        remoteBreathItem_ = argument;
+        return;
+    }
+    if (event == RemoteBodyEvent::Anxious) {
+        remoteAnxiousItem_ = argument != 0 ? kRemoteAnxiousItem : -1;
+        return;
+    }
+
     if (!weapon) return;
+
+    // Ours (coop.md 12.56): its owner's reload cancelled (PlayableActor::reloadCancel, 0x100E5990): the arms' cancel action it played
+    // (36, 84 the expert's) and the weapon puppet back to its wait (action 0, the ready state's, 0x10053F50)
+    if (event == RemoteBodyEvent::ReloadCancel) {
+        if (body->hasAction(argument, false)) {
+            body->playAction(argument, true, false, 0);
+            remoteBusyAction_ = argument;
+            remoteBusyTime_ = 0.0f;
+        }
+        if (Puppet* weaponPuppet = weapon->puppet())
+            if (weaponPuppet->hasAction(kWeaponPuppetWait, false))
+                weaponPuppet->playAction(kWeaponPuppetWait, true, false, 0);
+        Gear::trace(Gear::Channel::Coop, "coop body reload cancel action=%d\n", argument);
+        return;
+    }
 
     // A one-by-one reload's next round or its end (the pump shotgun's shells, docs/after-finishing/coop.md 12.23): the arms' action its
     // owner played (35 / 83 a round, 36 / 84 the end: PlayableActor::reloadRoundEnded, 0x100E5F50), and the weapon puppet's reload

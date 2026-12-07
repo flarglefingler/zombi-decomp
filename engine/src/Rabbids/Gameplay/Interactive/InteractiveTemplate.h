@@ -159,10 +159,13 @@ public:
     u32 type() const { return type_; }         // +0x30 m_InteractiveTemplateType (the classes set it)
     bool enabled() const { return enabled_; }  // +0xA1
     bool inUse() const { return inUse_; }      // +0xA0
-    Player* user() const { return user_; }     // +0xA8
+    // Ours (co-op): +0xA2, for the host's use of a guest's forwarded use, which no end of use clears there (coop.md 12.57)
+    bool usedNow() const { return used_; }
+    void usedClear() { used_ = false; }
+    Player* user() const { return user_; }  // +0xA8
     void userSet(Player* newUser) { user_ = newUser; }  // (a door's begin check writes it, 0x101567B0)
-    bool forced() const { return forced_; }             // +0xBC: never set in the shipped code paths
-    bool cancelled() const { return cancelled_; }       // +0xA3
+    bool forced() const { return forced_; }  // +0xBC: never set in the shipped code paths
+    bool cancelled() const { return cancelled_; }  // +0xA3
     void cancelledClear() { cancelled_ = false; }
     void cancelledSet(bool value) { cancelled_ = value; }  // (a barricade's: its use refused, a door's burst)
     bool needToUseThirdPersonView() const { return m_needToUseThirdPersonView; }  // +0x34
@@ -218,24 +221,24 @@ private:
     // FUN_10161CC0: StartUse when there's a player
     void startUseFor(Player* player);
 
-    bool m_needToUseThirdPersonView = false;      // +0x34 m_needToUseThirdPersonView
-    bool m_CanUseInteractiveTemp = false;         // +0x36 m_CanUseInteractiveTemp
-    bool m_needToResetAimOrientation = false;     // +0x35 m_needToResetAimOrientation
-    Camera camera_;                               // +0x48..+0x9C
+    bool m_needToUseThirdPersonView = false;  // +0x34 m_needToUseThirdPersonView
+    bool m_CanUseInteractiveTemp = false;  // +0x36 m_CanUseInteractiveTemp
+    bool m_needToResetAimOrientation = false;  // +0x35 m_needToResetAimOrientation
+    Camera camera_;  // +0x48..+0x9C
     std::vector<u32> m_CollisionExclusionObject;  // +0x38 m_CollisionExclusionObject (object references)
-    std::vector<OBJ*> exclusions_;                // +0xC4: their objects (null for one that isn't there)
-    bool inUse_ = false;                          // +0xA0
-    bool enabled_ = false;                        // +0xA1
-    bool used_ = false;                           // +0xA2: locks the user
-    bool cancelled_ = false;                      // +0xA3
-    bool registered_ = false;                     // +0xA4
-    Player* user_ = nullptr;                      // +0xA8
-    bool selected_ = false;                       // +0xAD
-    bool cooldown_ = false;                       // +0xAE: 2 s after a single-press use
-    f32 cooldownTime_ = 0;                        // +0xB0
-    bool holdArmed_ = false;                      // +0xB4
-    f32 holdTime_ = 0;                            // +0xB8
-    bool forced_ = false;                         // +0xBC
+    std::vector<OBJ*> exclusions_;  // +0xC4: their objects (null for one that isn't there)
+    bool inUse_ = false;  // +0xA0
+    bool enabled_ = false;  // +0xA1
+    bool used_ = false;  // +0xA2: locks the user
+    bool cancelled_ = false;  // +0xA3
+    bool registered_ = false;  // +0xA4
+    Player* user_ = nullptr;  // +0xA8
+    bool selected_ = false;  // +0xAD
+    bool cooldown_ = false;  // +0xAE: 2 s after a single-press use
+    f32 cooldownTime_ = 0;  // +0xB0
+    bool holdArmed_ = false;  // +0xB4
+    f32 holdTime_ = 0;  // +0xB8
+    bool forced_ = false;  // +0xBC
     std::shared_ptr<const char> life_ = std::make_shared<const char>(0);  // (tools, life)
 };
 

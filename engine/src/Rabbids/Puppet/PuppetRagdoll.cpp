@@ -338,6 +338,7 @@ void Puppet::signalsPlay() {
             if (followMode_ != 0) {  // 0x10039CE0
                 for (i32 instance : list.instances) g_slib_ai->instanceOwnerSet(instance, object, 1, 1, followMode_);
             }
+            CoopLink::signalSoundOut(*this, true, false, soundId, rank, bank);  // ours (co-op, coop.md 12.56)
 
             continue;
         }
@@ -368,6 +369,7 @@ void Puppet::signalsPlay() {
             if (followMode_ != 0) {
                 for (i32 instance : list.instances) g_slib_ai->instanceOwnerSet(instance, object, 1, 1, followMode_);
             }
+            CoopLink::signalSoundOut(*this, true, true, soundId, rank, bank);  // ours (co-op)
 
             continue;
         }
@@ -375,6 +377,7 @@ void Puppet::signalsPlay() {
         if (stop && found != signalSounds_.size()) {
             soundListStop(signalSounds_[found]);                      // 0x1003A440
             signalSounds_.erase(signalSounds_.begin() + i64(found));  // 0x1024DDE0
+            CoopLink::signalSoundOut(*this, false, true, soundId, 0, 0);  // ours (co-op)
         }
     }
 
@@ -468,6 +471,33 @@ void Puppet::signalsPlay() {
         }
     }
     // (0x10071D10's lists, 0x10074860's 6000 and the others are the survivors' puppets': human_puppet.cpp)
+}
+
+void Puppet::signalSoundMirror(bool start, bool held, i32 soundId, i32 rank, u32 bank) {
+    // Ours (co-op, coop.md 12.56, [I]): a sound signal another player's first person crossed (signalsPlay's two kinds, as its owner
+    // played them: a sound to its end in a list of its own, or a held one in the signal lists, +0x1D4, stopped as its signal ends),
+    // played again by this body, the player's third-person puppet, whose own kit's anims have no such signals
+    size_t found = signalSounds_.size();
+    for (size_t k = 0; k < signalSounds_.size(); k++) {
+        if (signalSounds_[k].item == soundId) found = k;
+    }
+
+    if (!start) {
+        if (found == signalSounds_.size()) return;
+        soundListStop(signalSounds_[found]);
+        signalSounds_.erase(signalSounds_.begin() + i64(found));
+        return;
+    }
+
+    SoundInstanceList once{{0}, 0};
+    if (held && found != signalSounds_.size()) return;
+    if (held) signalSounds_.push_back({{0}, 0});
+    SoundInstanceList& list = held ? signalSounds_.back() : once;
+    sounds_.play(list, soundId, object, rank, false, kPlayAllFlags, -1, -1, bank);
+    soundListParamSet(list, kSoundInstanceParameter, soundParam10_ ? 1.0f : 0.0f);
+    if (followMode_ != 0) {
+        for (i32 instance : list.instances) g_slib_ai->instanceOwnerSet(instance, object, 1, 1, followMode_);
+    }
 }
 
 void Puppet::signalSoundsForget() {

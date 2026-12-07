@@ -294,6 +294,8 @@ constexpr f32 kTwoHandsApartMost = 0.35f;  // m
 constexpr f32 kBatShoulderRaise = 0.035f;  // m
 constexpr f32 kAimShoulderDrop = 0.015f;  // m, at the full aim (armsAim_)
 constexpr f32 kShoulderRaiseRate = 6.0f;  // per second
+// A melee weapon readied (the aim held with it: the user's ask, coop.md 12.59): no aim's drop, and up by this much more
+constexpr f32 kMeleeReadyShoulderRaise = 0.01f;  // m
 constexpr u32 kArmBones[8] = {0xF60647E5,   0x2D4660A8,    kLeftArm,   kRightArm,
                               kLeftForeArm, kRightForeArm, 0xB675F36C, 0x75F94D30};
 // A bare shove's arms (ours, [I]): both hands at the chest, thrust ahead along the look and drawn back (the clip's own arms spin on this
@@ -502,8 +504,10 @@ void HumanPuppetThird::remoteArmsEnd() {
 
 void HumanPuppetThird::remoteShouldersRaise(f32 dt) {
     shouldersRaise_ += (shouldersRaiseWanted_ - shouldersRaise_) * std::min(1.0f, kShoulderRaiseRate * dt);
+    meleeReady_ += (meleeReadyWanted_ - meleeReady_) * std::min(1.0f, kShoulderRaiseRate * dt);
     const f32 aimed = remoteMasked_ ? armsAim_ : 0.0f;  // (the arms' aim, eased: remoteArmsEnd)
-    const f32 up = kBatShoulderRaise * shouldersRaise_ - kAimShoulderDrop * aimed;
+    const f32 up = kBatShoulderRaise * shouldersRaise_ - kAimShoulderDrop * aimed * (1.0f - meleeReady_) +
+                   (kAimShoulderDrop * aimed + kMeleeReadyShoulderRaise) * meleeReady_;
     if (!skeleton_ || std::fabs(up) < 1e-5f) return;
 
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;

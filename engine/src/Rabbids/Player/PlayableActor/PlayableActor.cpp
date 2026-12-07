@@ -1,3 +1,4 @@
+#include "Rabbids/Coop/CoopLink.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 
 #include <cmath>
@@ -672,6 +673,7 @@ void PlayableActor::breathe() {
         // puppet's 0x10274FF0 -> 0x1003A440: what plays stopped when it holds an item, the item
         // forgotten)
         if (puppet_) soundListStop(breath_);
+        breathTell(kNoItem);
 
         return;
     }
@@ -681,6 +683,14 @@ void PlayableActor::breathe() {
     // other. Then instance parameter 5 is the stamina on the list's instances (0x10039E00).
     playSound(item, breath_, -1, -1, kVoiceKit);
     soundListParamSet(breath_, kStaminaParam, stamina_);
+    breathTell(item);
+}
+
+void PlayableActor::breathTell(i32 item) {
+    // Ours (co-op, coop.md 12.56): the breath's item told to the others when it changes (not each frame), its body keeping it playing
+    if (item == breathTold_ || remoteBody()) return;
+    breathTold_ = item;
+    CoopLink::bodyEventSend(u8(RemoteBodyEvent::Breath), 0, item);
 }
 
 void PlayableActor::runCollision() {
@@ -740,6 +750,11 @@ void PlayableActor::anxiousVoice() {
         playSound(kAnxious, anxiousSounds_, -1, -1, kVoiceKit);
     else if (puppet_)
         soundListStop(anxiousSounds_);
+    // ours (co-op, coop.md 12.56): told to the others when it starts or stops, its body plays it there
+    if (anxious_ != anxiousTold_ && !remoteBody()) {
+        anxiousTold_ = anxious_;
+        CoopLink::bodyEventSend(u8(RemoteBodyEvent::Anxious), 0, anxious_ ? 1 : 0);
+    }
 
     anxious_ = false;
 }

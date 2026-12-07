@@ -926,6 +926,45 @@ Now (ours, T582):
 
 **Not done.** A player who joins after a take is told nothing of it (its copy may still hold the item). Two players taking the same item in the same instant from two copies can still both have it (the lock makes it unlikely).
 
+### 12.55 A player's blood shown on the whole body (2026-12-07)
+
+The user's ask: a guest's upper body sometimes showed a blood overlay it had done nothing to earn, and the overlay should cover the whole body. The close headshot's blood (`PlayableActor::headshotBlood`, the arms' blood channel) is the shooter's own: on the host it ran for whichever player the zombie's hit reaction named, so the host's copy of a guest's arms bled, and the other machines never saw it.
+
+Now (ours, T583): the host tells a guest whose player made the close headshot (`kPacketPlayerBlood`, `CoopLink::playerBloodTell`) and that guest's own player runs it; the host's copy of the guest's body does nothing of it. The shooter's machine tells the others when its blood comes on and goes off (`RemoteBodyEvent::Blood`, 1 and 0), and its body there shows it on every region of its outfit (`remoteBloodShow`: the Shape_Manager's blood channel 0xE on the body and its other puppet, its clock 0x1C at 0), taken off at the latest after 12 s (`kRemoteBloodHoldSeconds`). The blood, the breath and the anxious voice no longer change the weapon a body holds (their events carry none).
+
+### 12.56 Voices, reload and blow sounds heard at the body (2026-12-07)
+
+The user's asks: breaths and yells, the reload's sounds and the melee weapons' sounds were not heard at the other players' bodies, and a cancelled reload went on there. These sounds are the first person's animation signals (`Puppet::signalsPlay`, 0x10271420: list 2000's sound signals of the arms' kit, `docs/gameplay/melee.md` 3.3 and 8), which the third-person body's kit does not have; the run and recovery breath and the anxious voice are lists the player's own update keeps playing (`breathe`, 0x100E0D60; `anxiousVoice`, 0x100DB340), which 12.18 left out on purpose.
+
+Now (ours, T584):
+
+- **Signals.** The local player's first-person puppet's sound signals are sent as they start and, for a held one, as it stops (`CoopLink::signalSoundOut`, `kPacketSignalSound`: the item, the kit's rank and the bank). The body plays them as its owner did (`Puppet::signalSoundMirror`: a sound to its end, or a held one in the signal lists), its voice's (rank 1) from its owner's survivor's bank (`PlayableActor::remoteSignalSound`).
+- **Breath and the anxious voice.** Their item is told when it changes (`RemoteBodyEvent::Breath`, `Anxious`) and the body keeps it playing as the owner's lists do: not restarted while it plays, started again when it ended, stopped when it is no longer wanted (`remoteVoiceLoop`).
+- **The reload's cancel** (`reloadCancel`, 0x100E5990) is sent (`RemoteBodyEvent::ReloadCancel`): the body plays the arms' cancel action (36, 84 the expert's) and its weapon puppet goes back to its wait (action 0, 0x10053F50).
+
+`coop body signal …`, `coop body reload cancel …` are traced.
+
+### 12.57 A door held while a shelf is pulled (2026-12-07)
+
+The user's report: a shelf pushed in front of a door by one player could leave the door dead for another (no "locked" from the other side, and after the shelf was pulled away, no opening or closing). Reproduced headless: the host opened the door while the guest was pulling the shelf; the shelf came in front of an open door; the guest's own interaction then stayed stuck on the door and its pull back never came. Alone this can't happen: the pull's start closes an open door (`0x10155FE0`, commodes.md 5), and nobody else can open it during the pull.
+
+Now (ours, T585):
+
+- **The door is held for the pull on every machine.** The puller's behaviour 0x4C tells the others when it starts and ends (`CoopLink::doorPullTell`, `kPacketDoorPull`); while any player pulls, the door's prompt is off (`Door::pullSet`, `pulled`) and the host refuses a forwarded use of it.
+- **A guest's pull closes the host's door.** `Door::closeFast` on a guest is sent to the host (`doorCloseForward`, `kPacketDoorClose`), which owns the door.
+- **The host closes a door its shelf blocks.** In a session, a door opened while a shelf stands in front of it closes fast, as the pull's start would.
+- **A forwarded use leaves the host's callback as it was** (its +0xA2 mark, which no end of use clears on the host, held the host's own selection's user off).
+
+Checked headless (`M01M02_SafeHouseRoomSASS`, the shelf of `$DAD`): the host can't open the door while the guest pulls; after it the host's E says "Locked Door" and rattles the handle on both machines; the guest pulls it back and the host opens it.
+
+### 12.58 A shot's impacts where its shooter saw them (2026-12-07)
+
+The user's report: a gun's bullet holes and hit effects landed in different places on the two machines. The body showed a shot by casting the weapon's rays again from its own head with its own random spread (12.14), so it found other points. Now (ours, T586) the shooter's machine sends its shot's impact records (the weapon's paf records: the point, the normal, the material, the distance, the order and, on a zombie, its session key and body part) ahead of the shot's event (`CoopLink::shotImpactsSend`, `kPacketImpacts`), and the body's shot takes them in place of its own (`shotImpactsTake`, `Weapon_Entity::pafRecordsSet`); its own rays only when none came. A blow's miss (`Weapon_Entity_HandToHand::pafSend`'s lone impact) is sent the same way and shown at once.
+
+### 12.59 Reload arms, the blade's shoulders and the body's facing (2026-12-07)
+
+The user's asks: a reloading body's arms should point where its owner looks, as aimed ones do; a readied melee weapon's shoulders sat too low; a body that moves should face its look (strafing looked wrong with the 0.8 rad dead zone). Now (ours, T587): while the body plays a reload's action (34, 64, 72, 76, the rounds 35 / 83, the ends 36 / 84) its arms follow the whole look as for the aim; with a hand-to-hand weapon readied (aimed) the shoulders go 1 cm up (`kMeleeReadyShoulderRaise`) instead of 12.48's drop; and a body moving faster than 0.3 m/s faces its look all the time (`HumanPuppetThird::remoteFaceLookSet`: `movementStep`'s follow, 40 / s, without the 0.8 rad keep), standing it turns as the original does.
+
 ## 13. The merge ledger
 
 The existing files each step has changed, kept current as steps land, for checking a `git merge enhancements`.

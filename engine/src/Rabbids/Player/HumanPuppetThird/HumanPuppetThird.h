@@ -178,6 +178,9 @@ public:
     // head toward the aim (the owner's look) within the original's limits and reaches the hands for the weapon's props, runs
     // for the spine and the head and leaves the arms to the animation, whatever the action's flags say
     void remoteAimSet(bool on) { remoteAim_ = on; }
+    // Ours (co-op, coop.md 12.59): another player's body that moves faces its look all the time (movementStep follows it at once), so
+    // a strafe walks sideways under a body that keeps facing ahead; standing, the original's turn past 0.8 rad stays
+    void remoteFaceLookSet(bool on) { remoteFaceLook_ = on; }
     void remoteLook(f32 dt);
     void remoteMoveSet(const Gear::Vec3& velocity) { strideVelocity_ = velocity; }
     // ... and crouched as its owner is (a crouch area's crouch: its first person's hips drop, metres, 0 standing; remoteStride squats it)
@@ -207,6 +210,8 @@ public:
     // ... and with the cricket bat in its hands its shoulders raised (the user's ask: the bat's clip holds them low, the neck stretched
     // over them; coop.md 12.46), and lowered a little while a weapon is aimed (12.48)
     void remoteShouldersRaiseSet(bool on) { shouldersRaiseWanted_ = on ? 1.0f : 0.0f; }
+    // Ours (co-op, coop.md 12.55): its owner readies a melee weapon (holds the aim with it): the shoulders up a little more, no aim's drop
+    void remoteMeleeReadySet(bool on) { meleeReadyWanted_ = on ? 1.0f : 0.0f; }
     void remoteShouldersRaise(f32 dt);
     void shoveRestart() { shoveTime_ = 0.0f; }  // a new shove's arms start from the guard
     void remoteShoveTrace() const;
@@ -366,8 +371,11 @@ private:
     f32 idleSpan_ = 0.0f;  // the idle loop's length
     f32 armsAim_ = 0.0f;  // 1 the arms follow the whole look (aimed), 0 as the spine does
     f32 armsAimWanted_ = 0.0f;
+    bool remoteFaceLook_ = false;  // ours (co-op): remoteFaceLookSet
     f32 shouldersRaise_ = 0.0f;  // ours (co-op): 0 to 1, the bat's raised shoulders
     f32 shouldersRaiseWanted_ = 0.0f;
+    f32 meleeReadyWanted_ = 0.0f;  // ours (co-op): remoteMeleeReadySet's, 0 or 1
+    f32 meleeReady_ = 0.0f;  // ours (co-op): eased toward it at kShoulderRaiseRate
     bool idleKnown_ = false;  // the standing idle's locals of the masked bones were kept
     static constexpr int kMaskedBoneCount = 12;
     Gear::Mat4 idleLocal_[kMaskedBoneCount];  // ... (hips, spine, head, legs)
