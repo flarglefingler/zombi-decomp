@@ -747,6 +747,12 @@ So now, on a remote body while its owner scans: its yaw is its owner's body's (`
 
 **Not done.** Built, not run: the user tests it.
 
+### 12.36 Quitting to the menu leaves the session (2026-12-07)
+
+The user's test: a player who quit the game to the menu (instead of closing the window) stayed in the session, and the others kept its place and its body. Now, in a session, the flow's front-end load (`GameFlow::kFrontEndLoad`, entered by event 0x14 from the pause menu's quit, the death screen's or after the credits: `GameFlow::quitToMenu`) makes this machine leave the session as the menu's co-op page's leave does (`Lobby::leave`): a host's guests are told the session closed and go back to the menu (12.29), a guest's place is freed and its body leaves the others' games (`PlayerLeft`, `PlayerManager::remotePlayerRemove`). `coop left the session: this player quit to the menu` is traced. All ours, [I] (T563). The `--coop-host` / `--coop-join` runs, which have no lobby, are unchanged.
+
+**Not done.** Built, not run: the user tests it.
+
 ## 13. The merge ledger
 
 The existing files each step has changed, kept current as steps land, for checking a `git merge enhancements`.

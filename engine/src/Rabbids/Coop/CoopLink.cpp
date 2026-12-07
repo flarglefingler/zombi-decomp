@@ -3099,11 +3099,26 @@ void guestSessionEnded() {
     flow->quitToMenu();
 }
 
+// [I] This machine's player quits the game to the menu (the pause menu's quit, the death screen's, the credits': the flow's event
+// 0x14 into its front end's load, GameFlow::quitToMenu) while in a session: it leaves the session as the menu's co-op page's leave
+// does (Lobby::leave: a host's guests are told it closed and go back to the menu, a guest's place is freed and its body goes on the
+// others' machines), not only when the window closes (ours, coop.md 12.36)
+void quitLeavesSession() {
+    if (!CoopLink::active() || !g_lobby) return;
+    GameFlow* flow = GameFlow::instance();
+    if (!flow || flow->current() != GameFlow::kFrontEndLoad) return;
+
+    Gear::trace(Gear::Channel::Coop, "coop left the session: this player quit to the menu\n");
+    g_wasGuest = false;
+    g_lobby->leave();
+}
+
 }  // namespace
 
 void CoopLink::frame(f32 dt) {
     // The co-op log's switch (coop.md 12.29): this library's own lines follow the lobby's choice (its own copy of the switches)
     if (g_lobby) Gear::traceForce(Gear::Channel::Coop, g_lobby->logOn());
+    quitLeavesSession();
     guestSessionEnded();
     if (!active()) return;
 
