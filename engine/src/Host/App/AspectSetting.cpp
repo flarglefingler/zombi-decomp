@@ -6,6 +6,7 @@
 #include <fstream>
 #include <string>
 
+#include "Gear/Core/Portable.h"
 #include "Gear/Logging/DebugSwitches.h"
 #include "Gear/Logging/Log.h"
 #include "Platform/Platform.h"
@@ -41,7 +42,7 @@ void aspectSettingLoad(bool readFile) {
         std::string word;
         if (!path.empty() && std::ifstream(path) >> word) {
             if (!Host::Render::aspectModeParse(word.c_str(), mode))
-                LOG_ERROR("%s: '%s' is not letterbox or fill", path.c_str(), word.c_str());
+                LOG_ERROR("%s: '%s' is not letterbox or fill", Gear::printable(path).c_str(), word.c_str());
         }
     }
 

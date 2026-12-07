@@ -191,10 +191,10 @@ PlayerSession::PlayerSession(const LyN::BigFile::Library& library, LyN::Collisio
     }
 
     LyN::Sound::nativesSet(&slibAi_, &snk_);
-    library_ = std::make_unique<LyN::AiNative::Library>("librabbids.dylib", registry_);
+    library_ = std::make_unique<LyN::AiNative::Library>(GAMECODE_LIBRARY_FILE, registry_);
     const auto toolsGet = reinterpret_cast<RabbidsToolsGetFn>(library_->symbol(kRabbidsToolsGet));
     tools_ = toolsGet ? toolsGet() : nullptr;
-    if (!tools_) throw Gear::LoadError("librabbids.dylib: no tools interface");
+    if (!tools_) throw Gear::LoadError(GAMECODE_LIBRARY_FILE ": no tools interface");
 
     // The FIR modifier's localizer with the gamecode's FireLocalizer (0x710380), once its classes are
     // registered

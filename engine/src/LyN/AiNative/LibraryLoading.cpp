@@ -1,9 +1,9 @@
 #include "AiNative/LibraryLoading.h"
 
-#include <dlfcn.h>
 #include <filesystem>
 
 #include "Actions/ActionNatives.h"
+#include "AiNative/DynamicLibrary.h"
 #include "Camera/View.h"
 #include "Dynamics/DynamicsModifier.h"
 #include "Events/EventModifier.h"
@@ -29,7 +29,7 @@
 #include "Zones/ZoneModifier.h"
 
 // LibraryLoading (source): loading the gamecode library and building the AI function table.
-//   Library::Library              dlopen the library next to the executable (or in the app bundle's Frameworks), find
+//   Library::Library              load (dlopen, LoadLibrary) the library next to the executable (or in the app bundle's Frameworks), find
 //                                 its start function and call it with the interface registry (0x61F240)
 //   InterfaceRegistryImplementation::interfaceGet   the registry's lookup by interface name
 //   functionTable()               the AI function table, built once: one line per native the engine implements, the
@@ -44,13 +44,7 @@ namespace {
 
 // The folder of the executable this engine is linked into.
 std::filesystem::path executableDir() {
-    Dl_info info{};
-    if (!dladdr(reinterpret_cast<const void*>(&executableDir), &info) || !info.dli_fname) return ".";
-
-    std::error_code ec;
-    const std::filesystem::path executablePath = std::filesystem::canonical(info.dli_fname, ec);
-
-    return ec ? std::filesystem::path(".") : executablePath.parent_path();
+    return DynamicLibrary::moduleFolder(reinterpret_cast<const void*>(&executableDir));
 }
 
 // Where the executable keeps its libraries: an app bundle's executable (ZOMBI.app's
@@ -71,21 +65,22 @@ std::filesystem::path libraryDir() {
 Library::Library(const std::string& fileName, InterfaceRegistry& registry) {
     const std::string path = (libraryDir() / fileName).string();
 
-    handle_ = dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL);
-    if (!handle_) throw Gear::LoadError(Gear::format("%s: %s", path.c_str(), dlerror()));
+    handle_ = DynamicLibrary::open(path);
+    if (!handle_) throw Gear::LoadError(Gear::format("%s: %s", path.c_str(), DynamicLibrary::lastError()));
 
-    const auto start = reinterpret_cast<LibraryStartFn>(dlsym(handle_, kRabbidsLibraryStart));
+    const auto start = reinterpret_cast<LibraryStartFn>(DynamicLibrary::symbol(handle_, kRabbidsLibraryStart));
     if (!start) throw Gear::LoadError(Gear::format("%s: no %s", path.c_str(), kRabbidsLibraryStart));
 
     // Ours: the library's own copy of Gear writes its log lines through the engine's sinks (Abi/Library.h)
-    if (const auto attach = reinterpret_cast<LogAttachFn>(dlsym(handle_, kRabbidsLogAttach))) attach(&Gear::logRecord);
+    if (const auto attach = reinterpret_cast<LogAttachFn>(DynamicLibrary::symbol(handle_, kRabbidsLogAttach)))
+        attach(&Gear::logRecord);
 
     LibraryContext context;
     context.registry = &registry;
     start(nullptr, &context);
 }
 
-void* Library::symbol(const char* name) const { return dlsym(handle_, name); }
+void* Library::symbol(const char* name) const { return DynamicLibrary::symbol(handle_, name); }
 
 void* InterfaceRegistryImplementation::interfaceGet(const char* name) {
     const auto found = interfaces_.find(name ? name : "");

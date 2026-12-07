@@ -15,8 +15,19 @@
 
 namespace LyN::AiNative {
 
+// The file name the gamecode library has on this operating system (CMake names the `rabbids` target's file the same way:
+// CMakeLists.txt): Rabbids.win32.f.dll's counterpart
+// (a macro, so a message can join the name to its text as a literal, as it always did)
+#if defined(_WIN32)
+#define GAMECODE_LIBRARY_FILE "rabbids.dll"
+#elif defined(__APPLE__)
+#define GAMECODE_LIBRARY_FILE "librabbids.dylib"
+#else
+#define GAMECODE_LIBRARY_FILE "librabbids.so"
+#endif
+
 // The gamecode library as the exe loads it (0x61F240, "Loading dynamic libraries"): a dynamic
-// library next to the executable (librabbids.dylib for Rabbids.win32.f.dll; in ZOMBI.app, the
+// library next to the executable (librabbids.dylib, librabbids.so or rabbids.dll for Rabbids.win32.f.dll; in ZOMBI.app, the
 // bundle's Contents/Frameworks), whose rabbids_Library_start is called with the engine's interface
 // registry. It stays loaded for the process's life.
 class Library {

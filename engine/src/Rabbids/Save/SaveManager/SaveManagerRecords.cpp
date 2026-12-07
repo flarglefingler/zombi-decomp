@@ -12,6 +12,7 @@
 #include "Rabbids/Save/SaveManager/SaveRecordNodes.h"
 
 #include <ctime>
+#include "Gear/Core/Portable.h"
 #include "Gear/Types.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
@@ -609,7 +610,7 @@ void SaveManager::profileFilesPrepare() {
     // 0x103019D0 provides local time; 0x101BF100 retains year, month, day, hour, min, sec.
     const std::time_t now = std::time(nullptr);
     std::tm local{};
-    localtime_r(&now, &local);
+    Gear::localTimeOf(now, local);
     Node& date = objectField(info, "dateAndTime", "rabbids_save::DateAndTime");
     setU32(date, "year", local.tm_year + kTmYearBase);
     setU32(date, "month", local.tm_mon + 1);

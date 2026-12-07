@@ -119,7 +119,11 @@ public:
     std::vector<u8> read(u64 offset, size_t size) const;  // throws core::LoadError on a short read
 
 private:
+#ifdef _WIN32
+    void* handle_;  // the file's HANDLE (CreateFileW; reads by ReadFile with an offset)
+#else
     int fd_;
+#endif
 };
 
 // The process's open archive files. There are 531 archives, more than the default descriptor limit

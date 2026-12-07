@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include "Gear/Core/Portable.h"
 #include "Gear/Logging/LogSink.h"
 #include "Gear/Logging/Module.h"
 #include "Gear/Logging/Sink.h"
@@ -46,7 +47,7 @@ void writeStamp(std::FILE* file) {
         int(std::chrono::duration_cast<std::chrono::milliseconds>(now.time_since_epoch()).count() % 1000);
 
     std::tm local{};
-    localtime_r(&seconds, &local);
+    localTimeOf(seconds, local);
 
     char stamp[kStampCapacity];
     std::snprintf(stamp, sizeof(stamp), "%02d:%02d:%02d.%03d ", local.tm_hour, local.tm_min, local.tm_sec,
@@ -144,7 +145,7 @@ bool openDefaultLogFile(const std::filesystem::path& folder) {
 
     const std::time_t now = std::time(nullptr);
     std::tm local{};
-    localtime_r(&now, &local);
+    localTimeOf(now, local);
 
     char name[64];
     std::snprintf(name, sizeof(name), "%s%04d%02d%02d-%02d%02d%02d%s", kFilePrefix, local.tm_year + 1900,

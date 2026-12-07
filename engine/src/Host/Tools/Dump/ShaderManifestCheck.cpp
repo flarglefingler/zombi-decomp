@@ -4,7 +4,7 @@
 #include <filesystem>
 #include <fstream>
 #include <string>
-#include <unistd.h>
+#include "PosixShim.h"
 
 #include "Render/ShaderManifest.h"
 

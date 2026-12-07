@@ -1,5 +1,7 @@
 #include "ExeOptionsCheck.h"
 
+#include "PosixShim.h"
+
 #include <cstdio>
 #include <cstdlib>
 #include <string>

@@ -1,3 +1,5 @@
+#include <algorithm>
+
 #include "Rabbids/Gameplay/MiniMapElements.h"
 #include "Rabbids/Gameplay/Scanner/ScannerPickableKinds.h"
 #include "Rabbids/Library/Library.h"

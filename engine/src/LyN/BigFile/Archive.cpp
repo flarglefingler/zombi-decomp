@@ -4,11 +4,19 @@
 #include <atomic>
 #include <cctype>
 #include <cstring>
+
+#ifdef _WIN32
+#include <windows.h>
+#undef near  // (windows.h's empty macros: the engine has members of those names)
+#undef far
+#else
 #include <fcntl.h>
 #include <unistd.h>
+#endif
 
 #include "BigFile/ChunkCache.h"
 #include "BigFile/Lzo.h"
+#include "Gear/Core/Portable.h"
 #include "Gear/Types.h"
 #include "Gear/Logging/Log.h"
 
@@ -127,7 +135,7 @@ std::function<std::shared_ptr<const std::vector<u8>>()> Archive::chunkDecoder(co
         long decodedSize = lzo1xDecompress(packed.data(), packed.size(), data->data(), data->size());
 
         if (decodedSize != long(chunk.size)) {
-            throw Gear::LoadError(Gear::format("%s: bad LZO chunk at 0x%llx", path.filename().c_str(),
+            throw Gear::LoadError(Gear::format("%s: bad LZO chunk at 0x%llx", Gear::printable(path.filename()).c_str(),
                                                (unsigned long long)chunk.fileOffset));
         }
 
@@ -163,8 +171,8 @@ std::vector<u8> Archive::read(const Entry& entry, u64 offset, u64 size) const {
     }
 
     if (covered != end) {
-        throw Gear::LoadError(
-            Gear::format("%s: %s not mapped by the chunk table", path_.filename().c_str(), entry.name.c_str()));
+        throw Gear::LoadError(Gear::format("%s: %s not mapped by the chunk table",
+                                           Gear::printable(path_.filename()).c_str(), entry.name.c_str()));
     }
 
     // A file over several chunks has them decoded side by side on the cache's workers
@@ -258,6 +266,44 @@ u32 Library::keyByName(std::string_view name) const {
     return it == keysByName_.end() ? 0 : it->second;
 }
 
+#ifdef _WIN32
+
+// Windows: the file opened for reading by CreateFileW (the path as UTF-16, so any folder name opens), shared with other readers;
+// read() is ReadFile with the offset in an OVERLAPPED on a handle that is not overlapped: the read happens at that offset
+// whatever the file pointer is, so any number of threads read one handle (the system serialises the calls on it).
+OpenFile::OpenFile(const std::filesystem::path& path)
+    : handle_(CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING,
+                          FILE_ATTRIBUTE_NORMAL | FILE_FLAG_RANDOM_ACCESS, nullptr)) {
+    if (handle_ == INVALID_HANDLE_VALUE) throw Gear::LoadError("can't open " + path.string());
+}
+
+OpenFile::~OpenFile() {
+    if (handle_ != INVALID_HANDLE_VALUE) CloseHandle(handle_);
+}
+
+std::vector<u8> OpenFile::read(u64 offset, size_t size) const {
+    // ReadFile takes a 32-bit count: a read of a gigabyte or more goes in pieces
+    constexpr size_t kPieceLimit = size_t(1) << 30;
+
+    std::vector<u8> bytes(size);
+    size_t done = 0;
+    while (done < size) {
+        OVERLAPPED position{};
+        position.Offset = DWORD((offset + done) & 0xFFFFFFFFull);
+        position.OffsetHigh = DWORD((offset + done) >> 32);
+        DWORD bytesRead = 0;
+        const DWORD wanted = DWORD(std::min(size - done, kPieceLimit));
+        if (!ReadFile(handle_, bytes.data() + done, wanted, &bytesRead, &position) || bytesRead == 0)
+            throw Gear::LoadError("short read");
+
+        done += bytesRead;
+    }
+
+    return bytes;
+}
+
+#else
+
 OpenFile::OpenFile(const std::filesystem::path& path) : fd_(::open(path.c_str(), O_RDONLY)) {
     if (fd_ < 0) throw Gear::LoadError("can't open " + path.string());
 }
@@ -277,6 +323,8 @@ std::vector<u8> OpenFile::read(u64 offset, size_t size) const {
 
     return bytes;
 }
+
+#endif
 
 OpenFiles& OpenFiles::shared() {
     static OpenFiles* files = new OpenFiles;  // (never destroyed: a thread may still read at exit)

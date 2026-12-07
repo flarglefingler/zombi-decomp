@@ -8,8 +8,10 @@ FetchContent_Declare(SDL3
   URL https://github.com/libsdl-org/SDL/releases/download/release-${ZD_SDL_VERSION}/SDL3-${ZD_SDL_VERSION}.tar.gz
   URL_HASH SHA256=7322236cd12090c3eb40b9728be4d49c76f66ad17d04369584d4ecad5cf77c68
   SYSTEM)
-# A static library with only what the host uses: the video (Cocoa, Metal) and the joystick and
-# gamepad API. The sound stays on CoreAudio (Platform/MacOS/Audio.cpp).
+# A static library with only what the host uses: the video and the joystick and gamepad API. On macOS the sound stays on
+# CoreAudio (Platform/MacOS/Audio.cpp) and the folder dialog is AppKit's (Platform/MacOS/FolderDialog.mm); on Windows and
+# Linux both are SDL's (Platform/Windows, Platform/Linux: AudioOutput over an SDL audio stream, chooseFolder over
+# SDL_ShowOpenFolderDialog), and the Vulkan window support is on (SDL opens the Vulkan loader at run time: nothing links it).
 set(SDL_SHARED OFF)
 set(SDL_STATIC ON)
 set(SDL_TEST_LIBRARY OFF)
@@ -19,6 +21,11 @@ set(SDL_INSTALL OFF)
 foreach(part AUDIO GPU RENDER CAMERA HAPTIC POWER DIALOG TRAY OPENGL OPENGLES VULKAN)
   set(SDL_${part} OFF)
 endforeach()
+if(NOT APPLE)
+  set(SDL_AUDIO ON)
+  set(SDL_DIALOG ON)
+  set(SDL_VULKAN ON)
+endif()
 # The Vulkan backend (ZD_VULKAN) needs SDL_Vulkan_*: the loader is opened at run time, the surface made over the window
 if(ZD_VULKAN)
   set(SDL_VULKAN ON)

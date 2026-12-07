@@ -1,6 +1,21 @@
 cmake_minimum_required(VERSION 3.25)
 # The version ZOMBI.app carries in its Info.plist: the reimplementation's own
-project(zombi_engine VERSION 0.1.0 LANGUAGES C CXX OBJCXX)
+project(zombi_engine VERSION 0.1.0 LANGUAGES C CXX)
+# Objective-C++ is the macOS platform layer's and the Metal backend's language (Host/Platform/MacOS.cmake); the other
+# operating systems (Windows.cmake, Linux.cmake beside it) have no such compiler to ask for
+if(APPLE)
+  enable_language(OBJCXX)
+endif()
+# Windows: the program's manifest is a resource (Host/Platform/Windows/ZOMBI.rc), compiled by windres
+if(WIN32)
+  enable_language(RC)
+endif()
+
+# The gamecode is a shared library that links the static Gear and reflection libraries: their code is position independent (macOS's
+# compilers make it so by default, Linux's do not; set before the first target is made)
+if(UNIX AND NOT APPLE)
+  set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+endif()
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -11,6 +26,28 @@ if(NOT CMAKE_BUILD_TYPE)
 endif()
 
 add_compile_options(-Wall -Wextra -Wno-unused-parameter)
+
+# Windows (MinGW-w64 or clang): the C library's printf is the standard one (%zu, %lld, the standard rounding), the API is
+# Windows 10's, and <windows.h> brings no min and max macros
+if(WIN32)
+  add_compile_definitions(__USE_MINGW_ANSI_STDIO=1 _WIN32_WINNT=0x0A00 WIN32_LEAN_AND_MEAN NOMINMAX)
+  if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    # GCC checks a format(printf) function against Microsoft's printf (no %zu) whatever the C library does at run time;
+    # the macOS and clang builds check the formats
+    add_compile_options(-Wno-format)
+  endif()
+endif()
+
+# Where a Windows or Linux build puts what it makes (docs/after-finishing/windows-linux-port.md): one folder, app/, holding
+# the executables, the gamecode library and FFmpeg's libraries side by side (the loader finds them next to the program: a
+# Windows DLL beside the exe, a Linux $ORIGIN run path) and resources/ (the shader libraries, the fonts' folder, the cloned
+# game Data). macOS keeps ZOMBI.app (Platform/MacOS.cmake).
+if(NOT APPLE)
+  set(ZD_PACKAGE_DIR ${CMAKE_BINARY_DIR}/app)
+  set(ZD_PACKAGE_RESOURCES ${ZD_PACKAGE_DIR}/resources)
+  set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${ZD_PACKAGE_DIR})
+  set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${ZD_PACKAGE_DIR})
+endif()
 
 # Release options (docs/performance_report.md section 7 and 16): both off, the development build is what it was. They change the
 # code the compiler makes, never the arithmetic's meaning: no -ffast-math, and the per-file -ffp-contract=off of the bit-exact
@@ -51,6 +88,10 @@ endif()
 # The base code both sides compile in (the DLL imports only system DLLs, so LyN's base code is
 # linked into it as well): types, byte readers, math, logging, the random table.
 add_library(zd_core STATIC src/Gear/Logging/Log.cpp src/Gear/Math/Random.cpp src/Gear/Math/SineTable.cpp src/Gear/Logging/DebugSwitches.cpp src/Gear/Logging/DebugSwitchTable.cpp src/Gear/Logging/Trace.cpp src/Gear/Logging/Assert.cpp src/Gear/Logging/Sink.cpp src/Gear/Logging/FatalBox.cpp src/Gear/Logging/Module.cpp src/Gear/Logging/LogSink.cpp src/Gear/Logging/LogFile.cpp src/Gear/Core/PerfReport.cpp src/Gear/Thread/Thread.cpp)
+if(NOT APPLE)
+  # The user's folders on Windows and Linux, and the three Windows calls with no inline POSIX twin (Gear/Core/Portable.h)
+  target_sources(zd_core PRIVATE src/Gear/Core/Portable.cpp)
+endif()
 
 # The gamecode's include root: only src/Abi, src/Gear and src/Rabbids (its reflection reader
 # is src/Rabbids/Reflection), so the gamecode can't include an engine or host module
@@ -59,7 +100,19 @@ set(ZD_GAMECODE_INCLUDE ${CMAKE_BINARY_DIR}/gamecode_include)
 file(MAKE_DIRECTORY ${ZD_GAMECODE_INCLUDE})
 foreach(dir Abi Gear Rabbids)
   get_filename_component(name ${dir} NAME)
-  file(CREATE_LINK ${CMAKE_SOURCE_DIR}/src/${dir} ${ZD_GAMECODE_INCLUDE}/${name} SYMBOLIC)
+  if(CMAKE_HOST_WIN32)
+    # A directory junction: making a symbolic link on Windows needs a privilege (or Developer Mode), a junction does not
+    if(NOT EXISTS ${ZD_GAMECODE_INCLUDE}/${name})
+      file(TO_NATIVE_PATH ${ZD_GAMECODE_INCLUDE}/${name} zdJunction)
+      file(TO_NATIVE_PATH ${CMAKE_SOURCE_DIR}/src/${dir} zdJunctionTarget)
+      execute_process(COMMAND cmd /c mklink /J "${zdJunction}" "${zdJunctionTarget}" OUTPUT_QUIET RESULT_VARIABLE zdJunctionResult)
+      if(NOT zdJunctionResult EQUAL 0)
+        message(FATAL_ERROR "Could not make the junction ${zdJunction} -> ${zdJunctionTarget}")
+      endif()
+    endif()
+  else()
+    file(CREATE_LINK ${CMAKE_SOURCE_DIR}/src/${dir} ${ZD_GAMECODE_INCLUDE}/${name} SYMBOLIC)
+  endif()
 endforeach()
 target_include_directories(zd_core PRIVATE ${ZD_GAMECODE_INCLUDE})
 
@@ -76,6 +129,11 @@ include(src/LyN/Bink/Ffmpeg.cmake)
 # tool targets on macOS.
 if(APPLE)
   set(CMAKE_BUILD_RPATH "@executable_path/ffmpeg/lib")
+elseif(UNIX)
+  # Linux: the program's own folder first (the package keeps FFmpeg's libraries beside it) as DT_RPATH, which the loader also
+  # applies to the libraries those libraries need (libavformat finds libavcodec and libavutil there)
+  set(CMAKE_BUILD_RPATH "$ORIGIN")
+  add_link_options(-Wl,--disable-new-dtags)
 endif()
 
 # Engine core: data formats and systems, no platform code. Mirrors LyN's modules. The gamecode
@@ -632,6 +690,10 @@ target_include_directories(rabbids PRIVATE ${ZD_GAMECODE_INCLUDE})
 target_link_libraries(rabbids PRIVATE zd_reflx zd_core)
 # Only the two exports are visible: the base code linked in stays the library's own.
 set_target_properties(rabbids zd_reflx zd_core PROPERTIES CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
+if(WIN32)
+  # rabbids.dll, the name the engine loads (LyN/AiNative/LibraryLoading.h, GAMECODE_LIBRARY_FILE), with no "lib" in front
+  set_target_properties(rabbids PROPERTIES PREFIX "")
+endif()
 # The torch's placement, the ground ray and the footsteps, landing, first move and breath follow the DLL's SSE
 # arithmetic (Rabbids/Math/Matrix.h): no fused multiply-adds
 set_source_files_properties(src/Rabbids/Player/PlayableActor/PlayableActorFlashLight.cpp src/Rabbids/Puppet/PuppetActions.cpp
@@ -752,6 +814,10 @@ include(src/Host/Console/Console.cmake)
 # The operating system's part of all of the above, one file per OS
 if(APPLE)
   include(src/Host/Platform/MacOS.cmake)
+elseif(WIN32)
+  include(src/Host/Platform/Windows.cmake)
+elseif(UNIX)
+  include(src/Host/Platform/Linux.cmake)
 endif()
 # Shaders: laid out like the game's Shaders/ folders (docs/engine.md, Shaders); HLSL and Metal libraries, built through the
 # operating system's shader chain (src/Host/Platform/MacOS/MetalShaders.cmake) into ZOMBI.app's Resources
