@@ -51,6 +51,7 @@
 #include "Rabbids/Triggers/ActivatorEvent.h"
 #include "Rabbids/Triggers/Trigger.h"
 #include "Rabbids/UserInterface/GamePad/AppAim/APPAim.h"
+#include "Rabbids/Gameplay/Scanner/ScannerPickable.h"
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/UserInterface/GamePad/MiniMap/MiniMap.h"
@@ -116,6 +117,8 @@ constexpr u8 kPacketDoorClose =
     45;  // a guest's fast close of a door (a shelf pulled in front of it), to the host (coop.md 12.57)
 constexpr u8 kPacketDoorPull = 46;  // a shelf pull began or ended, its door held meanwhile (coop.md 12.57)
 constexpr u8 kPacketImpacts = 47;  // a shot's impacts or a blow's miss, ahead of its event (coop.md 12.58)
+constexpr u8 kPacketScanned =
+    48;  // a scan the save keeps, done by a player: both ways, the host relays (coop.md 12.65)
 constexpr u8 kPacketSignalSound =
     44;  // a sound signal a player's first person crossed, to be heard at its body (coop.md 12.56)
 constexpr u8 kPacketDamage = 9;  // a paf for a guest's player (a zombie's hit), from the host: on the events channel
@@ -3915,6 +3918,62 @@ void CoopLink::pickupMade(OBJ* copy, i32 type, i32 count, i32 max, bool invisibl
     Gear::trace(Gear::Channel::Coop, "coop pickup made id=%u type=%d count=%d\n", id, type, count);
 }
 
+namespace {
+
+// A scan another player did (12.65): this machine's copy takes its state, its record and its result as the scanner gives them
+// (AppAimScan's end: stateSet, 0x101E0800; result, 0x101DFB80; a persistent one's mark, 0x101DF190), the Prepper's hack armed
+// with it. The host passes a guest's on
+void scannedReceive(u8 from, Reader& reader) {
+    const u32 key = reader.u32v();
+    const i32 state = reader.i32v();
+    if (reader.bad) return;
+    if (g_session->isHost()) {
+        if (from == coop::kHostPlayerId || from >= coop::kMaxPlayers) return;
+        Writer relay;
+        relay.u8v(kPacketScanned);
+        relay.u32v(key);
+        relay.i32v(state);
+        for (int i = 0; i < g_session->peerCount(); i++) {
+            coop::Peer peer;
+            if (g_session->peer(i, peer) && peer.playerId != from && peer.playerId != coop::kHostPlayerId)
+                g_session->send(peer.playerId, coop::Channel::Events, relay.bytes.data(), relay.bytes.size(), true);
+        }
+    }
+
+    ScannerPickable* pickable = modelOfKey<ScannerPickable>(key);
+    const bool done = pickable && pickable->state() == state;
+    if (pickable && !done) {
+        pickable->scanningSet(false);
+        pickable->stateSet(state, true);
+        pickable->result(pickable->object);
+        if (pickable->persistant()) pickable->mark(pickable->object, -1, nullptr, 0, 0);
+    }
+    Gear::trace(Gear::Channel::Coop, "coop scanned from=%u key=%08X state=%d %s\n", unsigned(from), key, state,
+                !pickable ? "none here"
+                : done    ? "already"
+                          : "done here");
+}
+
+}  // namespace
+
+void CoopLink::scanned(const ScannerPickable& pickable) {
+    if (!active() || !pickable.object) return;
+    const i32 type = pickable.type();
+    if (type != ScannerPickable::kCctvHub && type != ScannerPickable::kCctvHubAnalysed && !APPAim::blockerType(type))
+        return;
+
+    Writer packet;
+    packet.u8v(kPacketScanned);
+    packet.u32v(pickable.object->saveKeyGet());
+    packet.i32v(pickable.state());
+    if (g_session->isHost())
+        g_session->sendToAll(coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+    else
+        g_session->send(coop::kHostPlayerId, coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+    Gear::trace(Gear::Channel::Coop, "coop scanned here key=%08X type=%d state=%d\n", pickable.object->saveKeyGet(),
+                type, pickable.state());
+}
+
 void CoopLink::pausedSet(bool paused) {
     if (!active()) return;
 
@@ -4101,6 +4160,7 @@ void CoopLink::update(f32 dt) {
         if (kind == kPacketBodySound) bodySoundReceive(message.from, reader);
         if (kind == kPacketSignalSound) signalSoundReceive(message.from, reader);
         if (kind == kPacketImpacts) impactsReceive(message.from, reader);
+        if (kind == kPacketScanned) scannedReceive(message.from, reader);
         if (kind == kPacketSurvivor) survivorReceive(reader);
         if (kind == kPacketLadder && !g_session->isHost()) ladderReceive(reader);
         if (kind == kPacketEventStart && !g_session->isHost()) eventStartReceive(reader);

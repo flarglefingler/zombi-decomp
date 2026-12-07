@@ -1006,6 +1006,14 @@ The user's test: the zombies' grunts when hit by a melee weapon or a bullet, the
 
 **Not done.** The zombies' other one-shots that only the host's AI plays (a chase's voice, a reappearance's) are still the host's alone (12.15's design for the rest stands).
 
+### 12.65 A scan the save keeps is every player's (2026-12-07)
+
+The user's test: a CCTV junction box the guest scanned unlocked for the guest only; the host had to scan it too before the mission went on. And a door the guest scanned for the Prepper's hack (Brick Lane's first mission) unlocked, but the Prepper's line did not play. A scan is each machine's own (the scanner pickable's state on its copy), and the missions and scripts that read it are the host's (12.42).
+
+Now (ours, T596) a scan finished here (`AppAimScan`'s end: `stateSet`, `0x101E0800`; `result`, `0x101DFB80`; a persistent one's mark) of a kind the save keeps (a CCTV camera or hub, a door, a door's hack: `stateSet`'s record types) is sent (`kPacketScanned`: the object's key, the state; a guest's through the host). Every other machine's copy takes it as the scanner gives it: its state and record, its result (a hub's cameras and floors, a hack's lock armed with the Prepper's line, `DoorBlocker::hackArm`, `0x1016D120`), its mark. So the host's missions and scripts see the guest's scan, and their execs reach the guest as before. `coop scanned here …` and `coop scanned from=… key=… state=… done here` are traced. Headless (the supermarket's Prepper door, `M02_SupermarketSAS1`, the guest's scan): the host's copy is analysed, its hack armed, and the host's `Exec_PlayDialog` is replayed on the guest.
+
+**Not done.** A CCTV hub's scan is not run headless (same path); the hub's own sound and score stay the scanner's.
+
 ## 13. The merge ledger
 
 The existing files each step has changed, kept current as steps land, for checking a `git merge enhancements`.

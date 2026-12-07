@@ -19468,3 +19468,6 @@ method,Rabbids,,coopLootShow,engine/src/Rabbids/Gameplay/Loot/AI_InteractiveObje
 method,Rabbids,,coopItemsSet,engine/src/Rabbids/Gameplay/Loot/AI_InteractiveObjectCallback.cpp,,,invented,,"added: co-op, what a looter leaves is every copy's, the loot's sounds heard (docs/after-finishing/coop.md 12.63, 2026-12-07)",applied
 method,Rabbids,,zombieSoundSend,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op, a zombie's hit sounds heard on every machine (docs/after-finishing/coop.md 12.64, 2026-12-07)",applied
 constant,Rabbids,,kZombieEventSound,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op, a zombie's hit sounds heard on every machine (docs/after-finishing/coop.md 12.64, 2026-12-07)",applied
+method,Rabbids,,scanned,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op, a scan the save keeps is every player's (docs/after-finishing/coop.md 12.65, 2026-12-07)",applied
+function,Rabbids,,scannedReceive,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op, a scan the save keeps is every player's (docs/after-finishing/coop.md 12.65, 2026-12-07)",applied
+constant,Rabbids,,kPacketScanned,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op, a scan the save keeps is every player's (docs/after-finishing/coop.md 12.65, 2026-12-07)",applied

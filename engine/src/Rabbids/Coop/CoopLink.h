@@ -25,6 +25,7 @@ namespace Rabbids {
 class Actor;
 class Puppet;
 class Projectile_Base;
+class ScannerPickable;
 class Weapon_Entity;
 class BunnyActor;
 class Door;
@@ -147,6 +148,9 @@ public:
     // BehaviourHitReaction's sounds on the host's zombie (its reaction's, a cut's, a death by a weapon's): played at the guests' copies
     // with the hit's blood, at the time their pose is the host's (coop.md 12.64)
     static void zombieSoundSend(const Entity& zombie, i32 item, i32 switchVariable, i32 switchValue, i32 kitRank);
+    // The scanner's scan done here (APPAim's, 0x101DFB80 after the state): one the save keeps (a CCTV camera or hub, a door, a door's
+    // hack) is every player's, done on the other machines' copies as it is here (coop.md 12.65)
+    static void scanned(const ScannerPickable& pickable);
     // A guest's copy of a zombie that is dead on the host (its health is the guest's own, untouched: the host's states say it): what the
     // finishing blow's offer reads, as the host's dead zombie offers none (BunnyActor::finishHimRefresh)
     static bool replicaDead(const Entity& zombie);

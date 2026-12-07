@@ -18,6 +18,7 @@
 #include "Rabbids/UserInterface/GamePad/MiniMap/MiniMap.h"
 #include "Rabbids/Entity/Entity.h"
 #include "Rabbids/Gameplay/Scanner/ScannerPickable.h"
+#include "Rabbids/Coop/CoopLink.h"
 #include "Rabbids/UserInterface/Hud/HudElement.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Managers/GameManager.h"
@@ -477,6 +478,7 @@ void APPAim::scanUpdate(f32 dt) {
                     pickable->stateSet(state, true);
                     pickable->result(targetObject);
                     if (pickable->persistant()) pickable->mark(targetObject, contents, nullptr, 0, 0);
+                    CoopLink::scanned(*pickable);  // ours (co-op, coop.md 12.65): every player's
                     display(true, kProgressScanDone, &target, notOver ? 1 : 0);
                     scanning_.clear();
 
