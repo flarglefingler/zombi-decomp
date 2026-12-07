@@ -209,10 +209,6 @@ constexpr u64 kRagdollFreshMilliseconds = 1500;  // a streamed pose older than t
 // (m) it is put on the host's at once
 constexpr f32 kRagdollFollowRate = 2.0f;
 constexpr f32 kRagdollSnapDistance = 1.0f;
-// [I] A guest's own ragdoll of a dead zombie, once the host's lies at rest (coop.md 12.51): the share of its way to the host's rest
-// pose each body is moved each second, and the bodies' count byte's bit that says the host's sleeps
-constexpr f32 kRagdollRestFollowRate = 3.0f;
-constexpr u8 kRagdollIdleBit = 0x80;
 constexpr u8 kPacketThrownStates = 25;  // the host's thrown projectiles' places, to the guests: on the state channel
 constexpr u8 kPacketThrow =
     24;  // a player's throw: to the host from a guest, to the guests from the host (its own and relayed), events
@@ -1992,7 +1988,6 @@ void zombieShownSend(const Puppet& body, u8 kind, const Writer& payload) {
 // are limp or powered; a guest keeps the last few with the host's time and puts its copy's bodies on them, interpolated
 struct RagdollSample {
     u32 hostMilliseconds = 0;
-    bool idle = false;  // the host's ragdoll's bodies all sleep (coop.md 12.51)
     std::vector<Gear::Mat4> bodies;
 };
 std::unordered_map<u32, std::deque<RagdollSample>> g_ragdolls;  // a guest: by the zombie's key
@@ -2014,6 +2009,9 @@ void ragdollsSend(const std::vector<ZombieRef>& zombies) {
         const BaseEnemy_Puppet* body = zombie.actor->body();
         const u32 flags = body ? body->ragdollFlagsGet() : 0;
         if (!(flags & 1)) continue;
+        // Ours (coop.md 12.51, [I]): a dead zombie's ragdoll is each machine's own (the same death, the same commands, its own fall),
+        // so its bodies are not sent; only a live one's (knocked down, to get up where the host's does) is
+        if (!(0.0f < zombie.actor->health() || zombie.actor->reviving())) continue;
 
         const bool idle = (flags & 2) != 0;
         if (idle && g_ragdollTick % kRagdollRestPeriodTicks != 0) continue;
@@ -2021,7 +2019,7 @@ void ragdollsSend(const std::vector<ZombieRef>& zombies) {
         physics::Entity* entity = ragdollEntityOf(*body);
         if (!entity) continue;
 
-        const u32 bodies = std::min<u32>(entity->bodyCountGet(), kRagdollIdleBit - 1);
+        const u32 bodies = std::min<u32>(entity->bodyCountGet(), 255);
         if (bodies > 0) {
             Gear::Vec3 first{};
             entity->bodyGet(0)->positionGet(&first);
@@ -2030,7 +2028,7 @@ void ragdollsSend(const std::vector<ZombieRef>& zombies) {
                         double(first.z));
         }
         entries.u32v(zombie.key);
-        entries.u8v(u8(bodies | (idle ? kRagdollIdleBit : 0)));
+        entries.u8v(u8(bodies));
         for (u32 i = 0; i < bodies; i++) {
             Gear::Mat4 matrix;
             entity->bodyGet(i)->matrixGet(&matrix);
@@ -2050,11 +2048,9 @@ void ragdollsReceive(Reader& reader) {
     const u16 count = reader.u16v();
     for (u16 i = 0; i < count && !reader.bad; i++) {
         const u32 key = reader.u32v();
-        const u8 counted = reader.u8v();
-        const u8 bodies = counted & u8(kRagdollIdleBit - 1);
+        const u8 bodies = reader.u8v();
         RagdollSample sample;
         sample.hostMilliseconds = hostMilliseconds;
-        sample.idle = (counted & kRagdollIdleBit) != 0;
         sample.bodies.resize(bodies);
         for (Gear::Mat4& matrix : sample.bodies) reader.read(&matrix, sizeof matrix);
         if (reader.bad) return;
@@ -2148,39 +2144,7 @@ void ragdollShow(u32 key, BaseEnemy_Puppet& body, bool ragdolled, bool dead, dou
     if (!entity || entity->bodyCountGet() != from->bodies.size() || from->bodies.size() != to->bodies.size()) return;
 
     const bool own = (body.ragdollFlagsGet() & 1) != 0;
-    if (own && dead) {
-        // Ours (coop.md 12.51, [I]): a dead zombie's own ragdoll falls by this machine's physics (12.37); once the host's lies at
-        // rest, each body is moved a share of its way to the host's rest pose each second (its position and its rotation), still,
-        // so the corpse lies as the host's does instead of where and how it happened to land here
-        const RagdollSample& rest = samples.back();
-        if (!rest.idle || rest.bodies.size() != entity->bodyCountGet()) return;
-        const f32 share = std::min(1.0f, g_AIFunctionTable->TIME_GetDT() * kRagdollRestFollowRate);
-        const Gear::Vec3 still{};
-        f32 farthest = 0.0f;
-        for (u32 i = 0; i < entity->bodyCountGet(); i++) {
-            physics::Body* physicsBody = entity->bodyGet(i);
-            if (!physicsBody->isEnabled()) continue;
-            Gear::Mat4 matrix;
-            physicsBody->matrixGet(&matrix);
-            const Gear::Mat4& target = rest.bodies[i];
-            const Gear::Vec3 gap{target.m[12] - matrix.m[12], target.m[13] - matrix.m[13], target.m[14] - matrix.m[14]};
-            farthest = std::max(farthest, std::sqrt(gap.x * gap.x + gap.y * gap.y + gap.z * gap.z));
-            quaternionInto(quaternionBlend(quaternionOf(matrix), quaternionOf(target), share), matrix);
-            matrix.m[12] += gap.x * share;
-            matrix.m[13] += gap.y * share;
-            matrix.m[14] += gap.z * share;
-            physicsBody->matrixSet(&matrix);
-            physicsBody->linearVelocitySet(&still, false);
-            physicsBody->angularVelocitySet(&still, false);
-        }
-        if (g_traceTick % 3 == 0 && entity->bodyCountGet() > 0) {
-            Gear::Vec3 first{};
-            entity->bodyGet(0)->positionGet(&first);
-            Gear::trace(Gear::Channel::Coop, "coop guest ragdoll rest key=%08X gap=%.3f body=%.3f,%.3f,%.3f\n", key,
-                        double(farthest), double(first.x), double(first.y), double(first.z));
-        }
-        return;
-    }
+    if (own && dead) return;
     if (own && entity->bodyCountGet() > 0) {
         const Gear::Vec3 host{from->bodies[0].m[12] + (to->bodies[0].m[12] - from->bodies[0].m[12]) * t,
                               from->bodies[0].m[13] + (to->bodies[0].m[13] - from->bodies[0].m[13]) * t,

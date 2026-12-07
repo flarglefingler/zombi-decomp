@@ -424,8 +424,8 @@ def throw_shared(temp):
 def ragdoll_gore_shown(temp):
     """A zombie's death on the guest's screen (docs/after-finishing/coop.md 12.23): the host kills its zombie with a shot to the head; the
     guest's copy of it takes the same gore (the cut and the splash, CharacterVFX's calls named by the host), the same ragdoll commands
-    (limp at the host's moment), and its ragdoll's bodies lie where the host's do (the host's stream, within a centimetre, to the same rest
-    pose); the corpse stays (a dead zombie is still named, so the guest's copy is not removed as gone)."""
+    (limp at the host's moment), and falls by its own physics (a dead zombie's bodies are not streamed, coop.md 12.51); the corpse
+    stays (a dead zombie is still named, so the guest's copy is not removed as gone)."""
     wog = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1"]
     host_text, guest_text = session(
         temp, "host", "guest",
@@ -442,22 +442,10 @@ def ragdoll_gore_shown(temp):
     commands = lambda text, who: [c for c in re.findall(rf"coop {who} ragdoll command (?:key={key} )?command=(\d+) value=\S+", text) if c in ("50", "51")]
     assert commands(guest_text, "guest") and commands(guest_text, "guest") == commands(host_text, "host")[-len(commands(guest_text, "guest")):], \
         "the guest's ragdoll took other commands than the host's"
-    host = [(int(t), tuple(map(float, b.split(",")))) for t, b in re.findall(rf"coop host ragdoll key={key} t=(\d+) idle=\d body=(\S+)", host_text)]
-    guest = [(float(t), tuple(map(float, b.split(",")))) for t, b in re.findall(rf"coop guest ragdoll key={key} shown=(\S+) body=(\S+)", guest_text)]
-    assert len(host) > 10 and len(guest) > 10, f"the ragdoll was not streamed: {len(host)} / {len(guest)}"
-    import bisect, math
-    times = [t for t, _ in host]
-    gaps = []
-    for shown, at in guest:
-        i = bisect.bisect_right(times, shown) - 1
-        if i < 0 or i + 1 >= len(host): continue
-        (t0, p0), (t1, p1) = host[i], host[i + 1]
-        f = (shown - t0) / (t1 - t0) if t1 > t0 else 0.0
-        gaps.append(math.dist([a + (b - a) * f for a, b in zip(p0, p1)], at))
-    assert gaps and max(gaps) < 0.01, f"the guest's ragdoll is not the host's: {max(gaps) if gaps else None}"
-    assert math.dist(host[-1][1], guest[-1][1]) < 0.01, "the corpse does not lie where the host's does"
+    # a dead zombie's ragdoll is each machine's own (coop.md 12.51): the host sends none of its bodies
+    assert f"coop host ragdoll key={key} " not in host_text, "the host streamed a dead zombie's ragdoll"
     assert f"coop guest zombie removed key={key}" not in guest_text, "the guest's copy of the corpse was removed"
-    print("ok    a zombie's death shows on the guest: the host's gore, its ragdoll's commands and bodies, and the corpse kept")
+    print("ok    a zombie's death shows on the guest: the host's gore and ragdoll commands, its own fall, and the corpse kept")
 
 
 def zombie_hurts(temp):

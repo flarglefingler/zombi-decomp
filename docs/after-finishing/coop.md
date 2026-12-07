@@ -879,15 +879,15 @@ Headless: with both players leaving, the host alone, or the guest alone (the oth
 
 **Not done.** Objective 8's completion ([15], outside `LD_ZDE_Check_zombie_Here`, centred near -64.8, 3.9, 57.9) was not reached headless: the points tried were inside it for the host too. Its test takes the same path, but it is untested; the user tests it.
 
-### 12.51 A guest's corpse lies as the host's (2026-12-07)
+### 12.51 A corpse's fall is each machine's own (2026-12-07)
 
-The user's test: a corpse the host saw as a twisted ragdoll lay on the guest in the same place but straight, as if asleep.
+The user's test: a corpse the host saw as a twisted ragdoll lay on the guest in the same place but straight. The user's call: a killed zombie's ragdoll is simulated on each machine by itself, as the physics mostly match without replication; a corpse that lands a little differently does not matter, as long as the death and the loot are the same.
 
-Since 12.37 a dead zombie's ragdoll on a guest falls by the guest's own physics and is then left alone, so it lands where and how it happens to land there. Headless (the host's headshot kill of `Roaming_00` in `M01M02_SafeHouseSUBtoSafeHouseSAS1`), the guest's corpse came to rest 1.9 m from the host's, in another pose.
+Since 12.37 a guest's own ragdoll of a dead zombie was already left alone, but the host still streamed its bodies (`kPacketRagdolls`, 64 bytes a body, 11 bodies, 20 times a second while it falls, then once a second for as long as it lay). Now (ours, T579) the host sends no bodies of a dead zombie: only a live one's (knocked down) is streamed, so it gets up where the host's does (12.37). What a death sends is unchanged: its gore and its ragdoll's commands at the host's moment (12.23), the dead flag (the corpse kept, walked through, lootable, no finishing blow: 12.31), and its removal when the host's decays or explodes. A first try that eased the guest's corpse onto the host's rest pose (1fa03de2b) was reverted by this.
 
-Now (ours, T579) the ragdoll stream says when the host's ragdoll lies at rest (its bodies all asleep: bit `kRagdollIdleBit` of an entry's body count), and from then on a guest's own ragdoll of a dead zombie has each body moved `kRagdollRestFollowRate` (3) of its way per second to the host's rest pose, its position and its rotation, with no velocity. The fall is still the guest's own, and the corpse ends as the host's. `coop guest ragdoll rest key=… gap=…` is traced (`gap`: the farthest body from the host's). Headless: the guest's corpse within 6 mm of the host's about a second after the host's comes to rest.
+Check: `ragdoll_gore_shown` (`tools/check_coop_world.py`): the same gore and commands, no bodies streamed for the dead zombie, the corpse kept.
 
-**Not done.** Not run in a window: whether the ease to the host's pose looks natural is for the user's test.
+**Not done.** Not run in a window: the user tests it.
 
 ## 13. The merge ledger
 
