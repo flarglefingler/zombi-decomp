@@ -69,8 +69,6 @@ constexpr i32 kActionScannerLoop = 351;
 constexpr i32 kActionScannerTakeIn = 352;
 constexpr f32 kBlueLightAlongZ = 0.03f;  // m (APPAim::blueLightPlace)
 constexpr i32 kActionScannerLast = 357;  // the scanner's actions: 350 to 357
-constexpr f32 kPadHeldReach = 0.2f;  // m: a pad nearer the body's axis than this (being raised) gives no way it is held
-constexpr f32 kPi = 3.14159265f;
 constexpr i32 kActionNeutralToAim =
     47;  // the arms' raise of the aim and its release (the firearms' 10.3: right mouse, release)
 constexpr i32 kActionAimToNeutral = 48;
@@ -390,37 +388,19 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
     const f32 pitch = shown.pitch;
     const f32 flat = std::sqrt(sight.x * sight.x + sight.y * sight.y);
     const Gear::Vec3 flatLook = flat > 1e-4f ? Gear::Vec3{sight.x / flat, sight.y / flat, 0.0f} : Gear::Vec3{0, 1, 0};
-    // While its owner scans it looks through the pad (the scanner's sight, BodyExtra::scanAim) and its body is turned so that the pad points
-    // there [I]: the body's yaw follows the look less the way the pad is held off the body's forward in the clip now playing (the pad's flat
-    // way from the body against the body's yaw, read from the last frame's pose), so the owner's own clips (its loop, its turns) play as they
-    // are with the pad on the look at any angle. The game turns its third-person body only with the turn clips past 1.3 rad (the first
-    // person's loop leans in between, which no one sees of the third person in single player)
+    // While its owner scans it looks through the pad (the scanner's sight, BodyExtra::scanAim, and its pitch), and its body keeps its own
+    // yaw (BodyExtra::facing), as the game's does: behaviour 0x47 (0x10102830) keeps the body's sight in its command and turns the body
+    // only with the turn clips (354..357) past 1.3 rad, which come through its owner's third-person action; the scanner's clips carry
+    // custom flag 0x20, so the aiming IK (HumanPuppetThird::aimingIk, 0x1007FBA0) turns and bends the spine, the shoulders and the head
+    // toward the look within 1.2 rad of the body's sight, the legs staying (coop.md 12.35)
     Gear::Vec3 direction = flatLook;
     Gear::Vec3 bodyFacing = direction;
     if (shown.scanning) {
         direction = Gear::Vec3{std::cos(shown.scanAim), std::sin(shown.scanAim), 0.0f};
-        if (!remoteScanYawKnown_) {
-            const Gear::Vec3 facing = body->object->sightGet();
-            remoteScanYaw_ = std::atan2(facing.y, facing.x);
-            remoteScanYawKnown_ = true;
-        }
-        f32 held = 0.0f;  // the pad's way off the body's forward in the clip
-        const i32 playing = body->actions().action();
-        if (playing >= kActionScannerLoop && playing <= kActionScannerLast && playing != kActionScannerTakeIn &&
-            remoteScannerRef_)
-            if (OBJ* pad = g_AIFunctionTable->SCR_ObjRefResolve(remoteScannerRef_)) {
-                const Gear::Vec3 at = pad->posGet(), from = body->object->posGet();
-                const f32 dx = at.x - from.x, dy = at.y - from.y;
-                if (dx * dx + dy * dy > kPadHeldReach * kPadHeldReach)
-                    held = std::remainder(std::atan2(dy, dx) - remoteScanYaw_, 2.0f * kPi);
-            }
-        // (the look is shown between its poses as the place is, CoopLink::replicaPlace; the clip's own way of holding the pad as it is)
-        remoteScanYaw_ = std::remainder(shown.scanAim - held, 2.0f * kPi);
-        bodyFacing = Gear::Vec3{std::cos(remoteScanYaw_), std::sin(remoteScanYaw_), 0.0f};
+        bodyFacing = Gear::Vec3{std::cos(shown.facing), std::sin(shown.facing), 0.0f};
         const Gear::Vec3 up{0.0f, 0.0f, 1.0f};
         body->object->sightBankingSet(&bodyFacing, &up);
     } else {
-        remoteScanYawKnown_ = false;
         // Ours (co-op, coop.md 12.23): in an action of the third person (a bar removed, a loot, a vault...) the owner's body is placed and
         // turned by the interaction (its waypoint and its sight), not by its look: the body takes its owner's facing as it is, not after
         // the steering's 0.8 rad
@@ -580,9 +560,9 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
             "coop body scan angle=%.2f action=%d owner=%d leftpad=%.3f rightpad=%.3f yaw=%.2f owneryaw=%.2f weapon=%d "
             "pad=%.4f,%.4f,%.4f lookyaw=%.3f ratio=%.3f\n",
             double(angle), body->actions().action(), shown.thirdAction, double(leftPad), double(rightPad),
-            double(remoteScanYaw_), double(shown.facing), remoteWeaponType_, double(padAt.x - bodyAt.x),
-            double(padAt.y - bodyAt.y), double(padAt.z - bodyAt.z), double(std::atan2(direction.y, direction.x)),
-            double(body->actions().nodeRatio(body->actions().action())));
+            double(std::atan2(body->object->sightGet().y, body->object->sightGet().x)), double(shown.facing),
+            remoteWeaponType_, double(padAt.x - bodyAt.x), double(padAt.y - bodyAt.y), double(padAt.z - bodyAt.z),
+            double(std::atan2(direction.y, direction.x)), double(body->actions().nodeRatio(body->actions().action())));
 
         return;
     }

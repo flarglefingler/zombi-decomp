@@ -98,11 +98,19 @@ void HumanPuppetThird::objectPassEnd() {
 
     // The aiming IK while the action's custom flags (vt+0x118) have 0x20, its blend (+0x5DC) up
     // at 20 / s; else the blend down at 20 / s and the room ahead FLT_MAX
+    // Ours (co-op, HumanPuppetThirdRemote.cpp): a remote body's walk, and its head and spine follow its owner's look; while it plays one of
+    // the game's own third-person clips (the scanner's, a loot...: remoteOwnClipSet) the game's own IK does as above (coop.md 12.35)
+    const bool remoteOwn = remoteAim_ && remoteOwnClip_;
     if (remoteAim_) {
-        // ours (co-op, HumanPuppetThirdRemote.cpp): a remote body's walk, and its head and spine follow its owner's look
         remoteStride(dt);
         remoteLook(dt);
         remoteArmsEnd();
+    }
+
+    if (remoteAim_ && !remoteOwn) {
+        m_Aiming_Blend_Factor =
+            0.0f;  // (the look's own turns stay; the IK's blend comes up from nothing in the next own clip)
+        aimRoom_ = kAimRoomClear;
     } else if ((customFlags() >> kCustomFlagAimingShift) & 1u) {
         aimingIk(dt);
     } else {
@@ -112,7 +120,7 @@ void HumanPuppetThird::objectPassEnd() {
         aimRoom_ = kAimRoomClear;
     }
 
-    if (ikRan_) aimingPoseBlend(anim);
+    if (ikRan_ && !(remoteAim_ && !remoteOwn)) aimingPoseBlend(anim);
     ai.SKL_GlobalGet(skeleton_, kHead, &head_);      // Head into +0x668
     ai.SKL_GlobalGet(skeleton_, kCamBox, &camBox_);  // CamBox into +0x6A8
 }

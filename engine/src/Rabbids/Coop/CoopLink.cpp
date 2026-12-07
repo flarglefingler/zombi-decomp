@@ -608,6 +608,8 @@ BodyExtra extraOf(const PlayableActor& actor) {
             const APPAim* application = drc ? dynamic_cast<APPAim*>(drc->applicationAt(DRCManager::kAim)) : nullptr;
             const Gear::Vec3 aim = application && application->object ? application->object->sightGet() : facing;
             extra.scanAim = std::atan2(aim.y, aim.x);
+            // ... and its pitch too: the look the third-person body's aiming IK bends its spine toward (coop.md 12.35)
+            extra.pitch = std::asin(std::clamp(aim.z, -1.0f, 1.0f));
         }
         // Whatever puts the player in the third person (the backpack's kneel, a loot, a vault...) plays an action of the third-person puppet:
         // the other machines' body of it plays that one

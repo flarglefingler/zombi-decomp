@@ -1174,8 +1174,6 @@ private:
     bool survivorAppearanceBound_ = false;
     i32 remoteThirdAction_ = -1;  // ours (co-op): the third-person action of its owner this body plays
     u32 remoteThirdTraceClock_ = 0;  // ours (co-op): the third-person action's trace, every tenth frame
-    f32 remoteScanYaw_ = 0.0f;  // ours (co-op): the body's yaw while its owner scans (the pad on the look)
-    bool remoteScanYawKnown_ = false;
     f32 remoteLife_ = 0;  // ours (co-op): a remote body's health while it lives (restored when its owner is reborn)
     i32 remoteWeaponType_ = 0;  // ours (co-op): the weapon type in a remote body's hand (0 none)
     i32 remoteWeaponAsked_ =

@@ -170,7 +170,7 @@ void HumanPuppetThird::remoteLook(f32 dt) {
 
     const f32 follow = std::min(1.0f, dt * kLookFollowRate);
     if (remoteOwnClip_) {
-        // The clip is the game's own (the scanner's): the head and the spine are its, the look is only measured
+        // The clip is the game's own (the scanner's): the game's own aiming IK turns the spine and the head (objectPassEnd); the look is only measured
         for (int i = 0; i < 3; i++) {
             lookYaw_[i] -= lookYaw_[i] * follow;
             lookPitch_[i] -= lookPitch_[i] * follow;

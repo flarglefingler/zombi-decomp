@@ -739,6 +739,14 @@ A co-op campaign's new game still loads `M00_Nightmare` (the New Game's first le
 
 **Not done.** The coop checks that start a game from the menu's START (`tools/check_coop_join.py`, `check_coop_lobby.py`) expect the Nightmare and were not rerun; the Nightmare's own co-op bug is still there for when it is played again.
 
+### 12.35 The scanner on a remote body: the game's own aiming IK, the body turned only by its turns (2026-12-07)
+
+The user's test: a remote body that scans turned its whole body to the look at once and never looked up or down. The game's own: behaviour `0x47` (`0x10102830`) keeps the body's sight in its command and looks along the scanner's (`aim_`); the body turns only with the turn clips (354..357) once the scanner's sight is 1.3 rad off; the scanner's third-person actions (350, 351, 353–357) carry custom flag `0x20`, so the puppet's aiming IK (`HumanPuppetThird::aimingIk`, `0x1007FBA0`) turns and bends the spine, the shoulders and the head toward the look, kept within 1.2 rad of the body's sight, while the legs stay as the clip has them ([player.md](../player.md), The survivor's puppets).
+
+So now, on a remote body while its owner scans: its yaw is its owner's body's (`BodyExtra::facing`, which only the owner's turn clips move, and those clips come with the owner's third-person action); its target look is the scanner's sight, its yaw (`scanAim`) and its pitch (`BodyExtra::pitch` is the scanner's sight's while it is raised); and the game's aiming IK runs on it whenever the game's own clip it plays (`remoteOwnClipSet`) asks for it, its blend up and down at 20 / s as in the game. Out of those clips our look-at (`remoteLook`) is as before and the IK's blend is held at 0. T529's turning of the whole body by the way the clip holds the pad is gone (T562 replaces it).
+
+**Not done.** Built, not run: the user tests it.
+
 ## 13. The merge ledger
 
 The existing files each step has changed, kept current as steps land, for checking a `git merge enhancements`.

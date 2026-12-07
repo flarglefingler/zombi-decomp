@@ -198,7 +198,8 @@ public:
         remoteMasked_ = masked;
         armsAimWanted_ = aimed ? 1.0f : 0.0f;
     }
-    // ... the scanner's clips are the game's own on this body (the head upright, both hands on the pad): no look-at, no arms' retarget
+    // ... the scanner's clips are the game's own on this body (both hands on the pad): no look-at or arms' retarget of ours, the game's own
+    // aiming IK where the clip's custom flags ask for it (0x20: the scanner's, objectPassEnd)
     void remoteOwnClipSet(bool on) { remoteOwnClip_ = on; }
     void shoveRestart() { shoveTime_ = 0.0f; }  // a new shove's arms start from the guard
     void remoteShoveTrace() const;
