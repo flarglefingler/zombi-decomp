@@ -11,7 +11,7 @@ set(ZD_MACOS_DIR ${CMAKE_CURRENT_LIST_DIR}/MacOS)
 target_sources(zd_platform PRIVATE
   ${ZD_MACOS_DIR}/App.mm
   ${ZD_MACOS_DIR}/FolderDialog.mm
-  ${ZD_MACOS_DIR}/FatalBox.cpp
+  ${CMAKE_CURRENT_LIST_DIR}/Sdl/SdlFatalBox.cpp
   ${ZD_MACOS_DIR}/Audio.cpp
   ${ZD_MACOS_DIR}/FramePool.mm
   ${ZD_MACOS_DIR}/WindowScale.mm
