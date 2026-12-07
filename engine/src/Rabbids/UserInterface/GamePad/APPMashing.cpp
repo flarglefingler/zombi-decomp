@@ -6,6 +6,7 @@
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
+#include "Rabbids/Coop/CoopLink.h"
 #include "Rabbids/Flow/Loading/LoadingKinds.h"
 #include "Rabbids/UserInterface/Hud/Hud.h"
 #include "Rabbids/UserInterface/Hud/HudElement.h"
@@ -256,8 +257,10 @@ void APPMashing::update(f32 dt) {
                 if (mode_ == kModeManhole) {
                     OBJ* target = target_ ? g_AIFunctionTable->SCR_ObjRefResolve(target_) : nullptr;
 
-                    if (ShortcutLoading* shortcut = target ? instanceOf<ShortcutLoading>(target) : nullptr)
+                    if (ShortcutLoading* shortcut = target ? instanceOf<ShortcutLoading>(target) : nullptr) {
                         shortcut->unlock();
+                        CoopLink::manholeOpened(*shortcut);  // ours (co-op, coop.md 12.67): every player's copy
+                    }
                 } else if (mode_ == kModeEye || mode_ == kModeDose) {
                     if (AppInventory* inventory = manager_ ? manager_->inventory() : nullptr)
                         inventory->add(mode_ == kModeEye ? kItemEye : kItemDose, Gear::Mat4::identity(), 1, 1);
@@ -331,8 +334,11 @@ void APPMashing::update(f32 dt) {
                     static const i32 kItems[6] = {-1, 1, 4, 5, 3, 2};
                     const i32 item = kModeManhole <= mode_ && mode_ <= kModeBar ? kItems[mode_] : -1;
 
-                    if (kit_ && item != -1 && player_->actor)
+                    if (kit_ && item != -1 && player_->actor) {
                         g_AIFunctionTable->SND_Play(kit_, item, player_->actor->object, 0);
+                        // ours (co-op, coop.md 12.67): heard at its body on the others' machines
+                        CoopLink::bodyEventSend(u8(PlayableActor::RemoteBodyEvent::Mash), 0, item);
+                    }
                 }
             }
 

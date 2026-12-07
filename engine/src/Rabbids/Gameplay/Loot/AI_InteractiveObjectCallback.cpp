@@ -922,6 +922,8 @@ void AI_InteractiveObjectCallback::coopLootShow(bool open) {
             sounds_.play(searchSound_, kSoundItemSearchObject, object, 0, false, kSoundFlags, -1, -1, 0);
         else if (bunnyPuppet)
             bunnyPuppet->lootSoundStart();
+        // (its lid, door or drawer opened as its looter's, enterActivate's 0x10177E90; ours, coop.md 12.67)
+        if (!bunny) partsOpen();
         return;
     }
 
@@ -929,8 +931,13 @@ void AI_InteractiveObjectCallback::coopLootShow(bool open) {
         soundListStop(searchSound_);
     else if (bunnyPuppet)
         bunnyPuppet->lootSoundStop();
-    if (!m_itemsToLoot.empty() || m_lootType == kChest)
-        sounds_.play(partsSound_, kSoundItemClose, object, 0, false, kSoundFlags, -1, -1, 0);
+    if (!m_itemsToLoot.empty() || m_lootType == kChest) {
+        // (closed again as its looter's, exitActivate's partsClose with its sound; ours, coop.md 12.67)
+        if (!bunny && partsState_ != 2 && (open_ || partsState_ == 1))
+            partsClose();
+        else
+            sounds_.play(partsSound_, kSoundItemClose, object, 0, false, kSoundFlags, -1, -1, 0);
+    }
 }
 
 void AI_InteractiveObjectCallback::coopItemsSet(const std::vector<Item>& items) {

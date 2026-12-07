@@ -1,4 +1,5 @@
 #include "Rabbids/Behaviours/Player/PlayerMovement.h"
+#include "Rabbids/Coop/CoopLink.h"
 
 #include <cmath>
 
@@ -104,7 +105,10 @@ i32 BehaviourWalk::update(f32 dt, bool abort) {
         stopBreath = true;
     }
 
-    if (stopBreath) soundListStop(breath_);
+    if (stopBreath) {
+        CoopLink::entitySoundStopOut(actor, breath_, 1);  // ours (co-op, coop.md 12.67): the body's breath stops too
+        soundListStop(breath_);
+    }
     if (0.0f <= firstMoveTimer_) firstMoveTimer_ = firstMoveTimer_ + dt;
 
     return abort ? kAborted : kRunning;
@@ -112,7 +116,10 @@ i32 BehaviourWalk::update(f32 dt, bool abort) {
 
 void BehaviourWalk::exit(bool) {
     // 0x100F9930: the crouched breath's list stopped
-    if (breath_.item != -1) soundListStop(breath_);
+    if (breath_.item != -1) {
+        CoopLink::entitySoundStopOut(*actor_, breath_, 1);  // ours (co-op, coop.md 12.67)
+        soundListStop(breath_);
+    }
 }
 
 namespace {

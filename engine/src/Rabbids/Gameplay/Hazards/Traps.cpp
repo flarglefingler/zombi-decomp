@@ -1,6 +1,7 @@
 #include "Rabbids/Gameplay/Hazards/Traps.h"
 
 #include "Abi/Physics.h"
+#include "Rabbids/Coop/CoopLink.h"
 #include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Bunnies/BunnyPuppet/BunnyPuppet.h"
 #include "Rabbids/Library/Library.h"
@@ -429,8 +430,18 @@ void AI_MineTrap::haloDestroy() {
 
 void AI_MineTrap::explode() {
     // 0x10166380: start, then apply the explosion at this position with no owner/projectile.
-    OBJ* model = explosion_ ? g_ai_EngineInterface->objectGet(explosion_) : nullptr;
-    const auto position = object->posGet();
+    // Ours (co-op, docs/after-finishing/coop.md 12.67): a guest's explosion is the host's (Effect_Base::apply drops a guest's own); a
+    // guest's mine's is made there (CoopLink::mineExploded), and the host's comes back to every guest
+    if (CoopLink::guest()) {
+        CoopLink::mineExploded(explosion_, object->posGet(), object->bankingGet());
+        return;
+    }
+    explosionMake(explosion_, object->posGet(), object->bankingGet());
+}
+
+void AI_MineTrap::explosionMake(u32 explosion, const Gear::Vec3& position, const Gear::Vec3& normal) {
+    // (0x10166380's copy, start and apply)
+    OBJ* model = explosion ? g_ai_EngineInterface->objectGet(explosion) : nullptr;
     OBJ* copy = model ? g_AIFunctionTable->OBJ_DuplicatePosSet(model, &position) : nullptr;
 
     if (!copy) return;
@@ -443,7 +454,7 @@ void AI_MineTrap::explode() {
         effect->pafFlag2C = 0;
         WeaponPafRecord record;
         record.position = position;
-        record.part.normal = object->bankingGet();
+        record.part.normal = normal;
         effect->apply({0, 0, 1}, record, true, nullptr, kMineWeaponType, nullptr, 0, true);
     }
 }

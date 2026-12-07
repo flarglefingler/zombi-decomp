@@ -17,11 +17,13 @@
 #include "Gear/Logging/Trace.h"
 #include "Rabbids/Behaviours/Zombies/ZombieSpecials.h"
 #include "Rabbids/Gameplay/Hazards/Destructible.h"
+#include "Rabbids/Gameplay/Hazards/Traps.h"
 #include "Rabbids/Weapons/Projectiles/Effect_Explosion.h"
 #include "Rabbids/Weapons/Projectiles/Projectile_SentFromHand.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 #include "Rabbids/Bunnies/BaseEnemy_Puppet.h"
 #include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
+#include "Rabbids/Bunnies/BunnyPuppet/BunnyPuppet.h"
 #include "Rabbids/Bunnies/EnemyManager.h"
 #include "Rabbids/Bunnies/Spawning/AI_Spawner_Template.h"
 #include "Rabbids/Bunnies/Spawning/PlayerZombieSpawner.h"
@@ -121,6 +123,20 @@ constexpr u8 kPacketScanned =
     48;  // a scan the save keeps, done by a player: both ways, the host relays (coop.md 12.65)
 constexpr u8 kPacketDoorTried =
     49;  // a player tried a door (the mark Test_PlayerTryToOpen reads): both ways, the host relays (coop.md 12.66)
+constexpr u8 kPacketManholeOpened =
+    50;  // a player opened a manhole (a ShortcutLoading's unlock): both ways, the host relays (coop.md 12.67)
+constexpr u8 kPacketInventoryEntered =
+    51;  // a guest's GamePad inventory came on (the event Test_EnterInventory reads), to the host (coop.md 12.67)
+constexpr u8 kPacketMineExploded = 52;  // a guest's mine went off: its explosion, made by the host (coop.md 12.67)
+constexpr u32 kArmourHelmet = 1;  // BunnyActor's m_Armored bit of the helmet (BehaviourHitReaction's armourClear(1))
+constexpr i32 kChestLootType = 6;  // AI_InteractiveObjectCallback's m_lootType of the Safe House's chest
+constexpr i16 kCategoryLyingBody =
+    2;  // a dead body's stance, the scripted move's ragdoll's category (ZombiePursuit.cpp)
+constexpr i32 kRagdollCommandScripted =
+    0x35;  // the scripted move's ragdoll start and its value (ZombiePursuit.cpp, 0x10276080)
+constexpr f32 kRagdollCommandScriptedValue = 0.1f;
+bool g_inventoryEnteredByGuest =
+    false;  // the host: a guest's inventory came on since its DRC manager's last update (coop.md 12.67)
 constexpr u32 kHordeKeyMix = 0x9E3779B1u;  // [I] ours: mixes a horde's zombie's count into its spawner's key (T597)
 constexpr u8 kPacketSignalSound =
     44;  // a sound signal a player's first person crossed, to be heard at its body (coop.md 12.56)
@@ -227,6 +243,9 @@ constexpr u64 kRagdollFreshMilliseconds = 1500;  // a streamed pose older than t
 // [I] A guest's own ragdoll of a live zombie (coop.md 12.37, 12.52): the share of its root's way to the host's root it is moved each
 // second, and how far off (m) it is moved there at once
 constexpr f32 kRagdollFollowRate = 2.0f;
+// [I] ours (coop.md 12.67): the host's root's velocity is taken from two streamed states at most this far apart (a resting ragdoll's
+// come a second apart: its velocity is not steered)
+constexpr u32 kRagdollSteerSpanMilliseconds = 200;
 constexpr f32 kRagdollSnapDistance = 1.0f;
 constexpr u8 kPacketThrownStates = 25;  // the host's thrown projectiles' places, to the guests: on the state channel
 constexpr u8 kPacketThrow =
@@ -1172,7 +1191,8 @@ void bodyEventShow(u8 id, const BodyEvent& event) {
     // are about no weapon
     using Event = PlayableActor::RemoteBodyEvent;
     const auto kind = Event(event.event);
-    const bool weaponless = kind == Event::Blood || kind == Event::Breath || kind == Event::Anxious;
+    const bool weaponless =
+        kind == Event::Blood || kind == Event::Breath || kind == Event::Anxious || kind == Event::Mash;
     if (!weaponless && i32(event.weapon) != actor->remoteWeaponAsked()) actor->remoteWeaponSet(i32(event.weapon));
     Gear::trace(Gear::Channel::Coop, "coop body event of=%u event=%u weapon=%u argument=%d\n", unsigned(id),
                 unsigned(event.event), unsigned(event.weapon), event.argument);
@@ -1205,6 +1225,8 @@ void bodyEventReceive(u8 from, Reader& reader) {
 }
 
 // ---- what a player's body sounds ----
+
+constexpr u8 kSoundStopped = 2;  // a body sound's kind: its owner stopped the item's sound (coop.md 12.67)
 
 struct BodySound {
     u8 kind = 0;
@@ -1632,7 +1654,9 @@ void useReceive(u8 from, Reader& reader) {
 
     bool used = false;
     if (tag == 0) {
-        if (Door* door = modelOfKey<Door>(key); door && !door->pulled()) {
+        // (not while it moves: the host's own callback is off then, Door.cpp's update (its kFlagIdle), and a use it never takes would
+        // turn an opening door back, closing an airlock or a teleport door before its loading; ours, coop.md 12.67)
+        if (Door* door = modelOfKey<Door>(key); door && !door->pulled() && (door->flags() & Door::kFlagIdle) != 0) {
             InteractiveCallback& callback = door->callback();
             // The user only for the use: a remote player has no controller for the callback's input to read
             // (its use's mark, +0xA2, as it was: no end of use comes for a remote player's use, which would hold the host's own
@@ -2134,6 +2158,13 @@ void zombieShownShow(BaseEnemy_Puppet& body, u32 key, u8 kind, Reader& reader) {
         case CoopLink::GoreKind::Explode:
             effects.explode(0, flag);
             break;
+        case CoopLink::GoreKind::HatEject:
+            // (its helmet or hat thrown as the host's, BunnyPuppet::hatEject, 0x1008CA20, with its sound when the host's had it; a
+            // riot zombie's helmet's armour goes with it, as the host's BehaviourHitReaction clears it; ours, coop.md 12.67)
+            if (auto* bunnyPuppet = dynamic_cast<BunnyPuppet*>(&body)) bunnyPuppet->hatEject(dir, pos, flag);
+            if (flag)
+                if (auto* bunny = instanceOf<BunnyActor>(body.object)) bunny->armourClear(kArmourHelmet);
+            break;
     }
     Gear::trace(Gear::Channel::Coop, "coop guest gore key=%08X kind=%u bone=%08X\n", key, unsigned(kind), bone);
 }
@@ -2361,6 +2392,24 @@ void ragdollShow(u32 key, BaseEnemy_Puppet& body, bool ragdolled, bool dead, dou
     const f32 distance = std::sqrt(gap.x * gap.x + gap.y * gap.y + gap.z * gap.z);
     const bool snap = distance > kRagdollSnapDistance;
     const f32 share = snap ? 1.0f : std::min(1.0f, g_AIFunctionTable->TIME_GetDT() * kRagdollFollowRate);
+
+    // Ours (coop.md 12.67, [I]): the hit that knocked it down pushed the host's ragdoll (its paf's impulse, which no guest gets), so the
+    // guest's fell where it stood and was dragged after the host's along the floor. Its root moves at the host's root's velocity
+    // (between the two states round the shown time), every body by the same change (the pose's own motion kept), so it flies and
+    // lands with the host's; the drag above only takes up what is left
+    Gear::Vec3 hostVelocity{};
+    if (span > 0.0) {
+        const f32 seconds = f32(span / 1000.0);
+        hostVelocity = {(to->bodies[0].m[12] - from->bodies[0].m[12]) / seconds,
+                        (to->bodies[0].m[13] - from->bodies[0].m[13]) / seconds,
+                        (to->bodies[0].m[14] - from->bodies[0].m[14]) / seconds};
+    }
+    Gear::Vec3 rootVelocity{};
+    entity->bodyGet(0)->linearVelocityGet(&rootVelocity);
+    const Gear::Vec3 change{hostVelocity.x - rootVelocity.x, hostVelocity.y - rootVelocity.y,
+                            hostVelocity.z - rootVelocity.z};
+    const bool steer = span > 0.0 && span <= f64(kRagdollSteerSpanMilliseconds);
+
     for (u32 i = 0; i < entity->bodyCountGet(); i++) {
         physics::Body* physicsBody = entity->bodyGet(i);
         if (!physicsBody->isEnabled()) continue;
@@ -2370,6 +2419,12 @@ void ragdollShow(u32 key, BaseEnemy_Puppet& body, bool ragdolled, bool dead, dou
         matrix.m[13] += gap.y * share;
         matrix.m[14] += gap.z * share;
         physicsBody->matrixSet(&matrix);
+        if (steer) {
+            Gear::Vec3 velocity{};
+            physicsBody->linearVelocityGet(&velocity);
+            velocity = {velocity.x + change.x, velocity.y + change.y, velocity.z + change.z};
+            physicsBody->linearVelocitySet(&velocity, true);
+        }
     }
     if (snap)
         Gear::trace(Gear::Channel::Coop, "coop guest ragdoll snapped key=%08X gap=%.3f\n", key, double(distance));
@@ -3721,8 +3776,8 @@ void lootBusyReceive(u8 from, Reader& reader) {
     lootBusySet(key, player, on);
     // The other player's loot heard at this copy (once per open and close), and what it left in it made this copy's (ours, coop.md 12.63)
     if (AI_InteractiveObjectCallback* copy = lootOfKey(key)) {
+        if (hasItems) copy->coopItemsSet(items);  // (first: an emptied container stays open, as its looter's)
         if (was != on) copy->coopLootShow(on);
-        if (hasItems) copy->coopItemsSet(items);
     }
     if (hasItems) {
         g_containerLeft[{key.kind, key.key}] = items;
@@ -3982,6 +4037,38 @@ namespace {
 // A scan another player did (12.65): this machine's copy takes its state, its record and its result as the scanner gives them
 // (AppAimScan's end: stateSet, 0x101E0800; result, 0x101DFB80; a persistent one's mark, 0x101DF190), the Prepper's hack armed
 // with it. The host passes a guest's on
+// Another machine's player opened a manhole: this copy is unlocked as its opener's was (ShortcutLoading::unlock, 0x101B3AB0: its
+// prompt, the macro map's discovery, the scanner's mark, its visuals), not through the mashing; one this machine has not loaded
+// is discovered (GameManager::shortcutDiscover), which its init reads when it loads. The host's told on to the others
+void manholeOpenedReceive(u8 from, Reader& reader) {
+    const u32 key = reader.u32v();
+    const i32 shortcutId = reader.i32v();
+    if (reader.bad) return;
+    if (g_session->isHost()) {
+        if (from == coop::kHostPlayerId || from >= coop::kMaxPlayers) return;
+        Writer relay;
+        relay.u8v(kPacketManholeOpened);
+        relay.u32v(key);
+        relay.i32v(shortcutId);
+        for (int i = 0; i < g_session->peerCount(); i++) {
+            coop::Peer peer;
+            if (g_session->peer(i, peer) && peer.playerId != from && peer.playerId != coop::kHostPlayerId)
+                g_session->send(peer.playerId, coop::Channel::Events, relay.bytes.data(), relay.bytes.size(), true);
+        }
+    }
+
+    ShortcutLoading* manhole = modelOfKey<ShortcutLoading>(key);
+    CoopLink::applyingSet(true);
+    if (manhole) {
+        if (!manhole->unlocked()) manhole->unlock();
+    } else if (GameManager* gameManager = GameManager::instance()) {
+        gameManager->shortcutDiscover(shortcutId);
+    }
+    CoopLink::applyingSet(false);
+    Gear::trace(Gear::Channel::Coop, "coop manhole opened from=%u key=%08X shortcut=%d %s\n", unsigned(from), key,
+                shortcutId, manhole ? "unlocked here" : "discovered");
+}
+
 // Another machine's player tried a door: this copy is tried too (Door::coopTriedSet), the host's told on to the others
 void doorTriedReceive(u8 from, Reader& reader) {
     const u32 key = reader.u32v();
@@ -4088,6 +4175,46 @@ void CoopLink::doorTried(const OBJ* doorObject) {
     else
         g_session->send(coop::kHostPlayerId, coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
     Gear::trace(Gear::Channel::Coop, "coop door tried here key=%08X\n", doorObject->saveKeyGet());
+}
+
+void CoopLink::mineExploded(u32 explosion, const Gear::Vec3& position, const Gear::Vec3& normal) {
+    if (!guest()) return;
+    Writer packet;
+    packet.u8v(kPacketMineExploded);
+    packet.u32v(explosion);
+    packet.raw(&position, sizeof position);
+    packet.raw(&normal, sizeof normal);
+    g_session->send(coop::kHostPlayerId, coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+    Gear::trace(Gear::Channel::Coop, "coop guest mine exploded at=%.2f,%.2f,%.2f\n", double(position.x),
+                double(position.y), double(position.z));
+}
+
+void CoopLink::inventoryEntered() {
+    if (!guest()) return;
+    const u8 packet[] = {kPacketInventoryEntered};
+    g_session->send(coop::kHostPlayerId, coop::Channel::Events, packet, sizeof packet, true);
+    Gear::trace(Gear::Channel::Coop, "coop guest inventory entered\n");
+}
+
+bool CoopLink::inventoryEnteredTake() {
+    const bool entered = g_inventoryEnteredByGuest;
+    g_inventoryEnteredByGuest = false;
+    return entered && host();
+}
+
+void CoopLink::manholeOpened(const ShortcutLoading& manhole) {
+    if (!active() || !manhole.object || applying()) return;
+
+    Writer packet;
+    packet.u8v(kPacketManholeOpened);
+    packet.u32v(manhole.object->saveKeyGet());
+    packet.i32v(manhole.shortcutId());
+    if (g_session->isHost())
+        g_session->sendToAll(coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+    else
+        g_session->send(coop::kHostPlayerId, coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+    Gear::trace(Gear::Channel::Coop, "coop manhole opened here key=%08X shortcut=%d\n", manhole.object->saveKeyGet(),
+                manhole.shortcutId());
 }
 
 void CoopLink::pausedSet(bool paused) {
@@ -4280,6 +4407,22 @@ void CoopLink::update(f32 dt) {
         if (kind == kPacketImpacts) impactsReceive(message.from, reader);
         if (kind == kPacketScanned) scannedReceive(message.from, reader);
         if (kind == kPacketDoorTried) doorTriedReceive(message.from, reader);
+        if (kind == kPacketManholeOpened) manholeOpenedReceive(message.from, reader);
+        if (kind == kPacketMineExploded && g_session->isHost() && message.from != coop::kHostPlayerId) {
+            const u32 explosion = reader.u32v();
+            Gear::Vec3 position{}, normal{};
+            reader.read(&position, sizeof position);
+            reader.read(&normal, sizeof normal);
+            if (!reader.bad) {
+                AI_MineTrap::explosionMake(explosion, position, normal);
+                Gear::trace(Gear::Channel::Coop, "coop host mine exploded for player %u at=%.2f,%.2f,%.2f\n",
+                            unsigned(message.from), double(position.x), double(position.y), double(position.z));
+            }
+        }
+        if (kind == kPacketInventoryEntered && g_session->isHost() && message.from != coop::kHostPlayerId) {
+            g_inventoryEnteredByGuest = true;
+            Gear::trace(Gear::Channel::Coop, "coop host inventory entered by player %u\n", unsigned(message.from));
+        }
         if (kind == kPacketSurvivor) survivorReceive(reader);
         if (kind == kPacketLadder && !g_session->isHost()) ladderReceive(reader);
         if (kind == kPacketEventStart && !g_session->isHost()) eventStartReceive(reader);
@@ -4547,8 +4690,10 @@ void CoopLink::lootOpened(const AI_InteractiveObjectCallback& container, bool op
     Writer packet;
     std::vector<AI_InteractiveObjectCallback::Item> left;
     for (i32 i = 0; i < container.entryCount(); i++) left.push_back(container.item(i));
-    lootBusyWrite(packet, key, self, open, open ? nullptr : &left);
-    if (!open) g_containerLeft[{key.kind, key.key}] = left;
+    // (the Safe House's chest holds each player's own, coop.md 1: what this one left in it is no other's; ours, coop.md 12.67)
+    const bool shared = container.lootType() != kChestLootType;
+    lootBusyWrite(packet, key, self, open, open || !shared ? nullptr : &left);
+    if (!open && shared) g_containerLeft[{key.kind, key.key}] = left;
     if (g_session->isHost())
         g_session->sendToAll(coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
     else
@@ -5014,6 +5159,11 @@ void CoopLink::entitySoundOut(Entity& entity, u8 kind, i32 item, const SoundInst
         g_session->send(coop::kHostPlayerId, coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
 }
 
+void CoopLink::entitySoundStopOut(Entity& entity, const SoundInstanceList& list, i32 kitRank) {
+    if (list.item == -1) return;
+    entitySoundOut(entity, kSoundStopped, list.item, &list, -1, -1, kitRank);
+}
+
 void CoopLink::signalSoundOut(const Puppet& puppet, bool start, bool held, i32 item, i32 rank, u32 bank) {
     if (!active()) return;
 
@@ -5223,6 +5373,22 @@ bool CoopLink::replicaPlace(Entity& entity) {
                     body->effects().burnStop();
                 Gear::trace(Gear::Channel::Coop, "coop guest zombie fire key=%08X burning=%d\n", found->second.key,
                             int(burning));
+            }
+        }
+        // A body made lying in its ragdoll (a spawner's phase with m_Ragdoll: BehaviourScriptedMove::enter, 0x100ADA60, the puppet in
+        // category 2, its +0x284 and the command 0x35) is dead and its ragdoll each machine's own (12.51); the host's command came once,
+        // at its spawn, which a copy made later (or in an area this guest came to after) never heard, and it lay in its action's pose.
+        // Its ragdoll is started here as the scripted move does when the host's lies ragdolled and dead and this one's is not (ours,
+        // coop.md 12.67)
+        if (!found->second.samples.empty()) {
+            const ZombieSample& last = found->second.samples.back();
+            if ((last.flags & kZombieRagdoll) != 0 && (last.flags & kZombieDead) != 0 &&
+                last.category == kCategoryLyingBody && (body->ragdollFlagsGet() & 1) == 0) {
+                body->Puppet::categorySet(kCategoryLyingBody);
+                body->ragdollUsedSet(true);
+                body->ragdollCommand(kRagdollCommandScripted, kRagdollCommandScriptedValue);
+                Gear::trace(Gear::Channel::Coop, "coop guest zombie lying ragdoll started key=%08X\n",
+                            found->second.key);
             }
         }
         // the host's ragdoll: its bodies where the host's are while it runs (the commands that make them limp came as events)

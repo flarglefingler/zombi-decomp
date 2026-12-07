@@ -26,6 +26,7 @@ class Actor;
 class Puppet;
 class Projectile_Base;
 class ScannerPickable;
+class ShortcutLoading;
 class Weapon_Entity;
 class BunnyActor;
 class AI_Spawner_Template;
@@ -142,7 +143,14 @@ public:
     // the zombie at the moment its pose is the host's: the CharacterVFX calls (a cut, a hit's effect, the splash behind, the head smashed,
     // an explosion's own effect: each cut of it is named by itself) and each of its ragdoll's effector commands (Puppet::ragdollCommand,
     // with the flags +0x283 and +0x284 that let it run); the ragdoll's bodies follow the host's stream while it lies (CoopLink.cpp)
-    enum class GoreKind : u8 { Cut = 1, HitEffect = 2, Splash = 3, HeadSmash = 4, Explode = 5 };
+    enum class GoreKind : u8 {
+        Cut = 1,
+        HitEffect = 2,
+        Splash = 3,
+        HeadSmash = 4,
+        Explode = 5,
+        HatEject = 9
+    };  // (6 to 8: kZombieEvent*)
     static void goreSend(const Puppet& body, GoreKind kind, const Gear::Vec3& pos, const Gear::Vec3& dir, f32 damage,
                          u32 type, i32 weaponType, i32 level, u32 bone, bool flag);
     static void ragdollCommandSend(const Puppet& body, i32 command, f32 value);
@@ -160,6 +168,15 @@ public:
     // Test_PlayerTryToOpen reads): every machine's copy is tried too, so the scripts, hordes and music players that wait on it start
     // everywhere (coop.md 12.66)
     static void doorTried(const OBJ* doorObject);
+    // A player opened a manhole (APPMashing's success): every machine's copy is unlocked (coop.md 12.67)
+    static void manholeOpened(const ShortcutLoading& manhole);
+    // A guest's GamePad inventory came on (its DRC manager's kInventoryEntered): told to the host, whose next update takes it as its own
+    // (inventoryEnteredTake), so a mission step's Test_EnterInventory there sees it (coop.md 12.67)
+    static void inventoryEntered();
+    // A guest's mine went off (AI_MineTrap::explode): its explosion is made by the host (AI_MineTrap::explosionMake), whose own comes
+    // back to every guest (coop.md 12.67)
+    static void mineExploded(u32 explosion, const Gear::Vec3& position, const Gear::Vec3& normal);
+    static bool inventoryEnteredTake();
     // A guest's copy of a zombie that is dead on the host (its health is the guest's own, untouched: the host's states say it): what the
     // finishing blow's offer reads, as the host's dead zombie offers none (BunnyActor::finishHimRefresh)
     static bool replicaDead(const Entity& zombie);
@@ -275,6 +292,9 @@ public:
     // its owner's alone (its heartbeat and breath)
     static void entitySoundOut(Entity& entity, u8 kind, i32 item, const SoundInstanceList* list, i32 switchVariable,
                                i32 switchValue, i32 kitRank);
+    // ... and the local player's stop of such a sound's list (the walk's crouched breath, BehaviourWalk, 0x100F9930 and its update):
+    // the body's on the other machines stops too (kind 2; coop.md 12.67)
+    static void entitySoundStopOut(Entity& entity, const SoundInstanceList& list, i32 kitRank);
     // Puppet::signalsPlay's sounds (the anims' sound signals: the voice's yells and breaths, the reload's and the blows' sounds): the
     // local player's first person's played again at its body on the other machines (reliable, coop.md 12.56): a start (`held` a sound
     // that stops with its signal) or a held one's stop

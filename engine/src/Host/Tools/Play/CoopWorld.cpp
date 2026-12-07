@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <iterator>
 
 #include "Gear/Logging/Trace.h"
 #include "Network/CoopSession.h"
@@ -27,13 +28,27 @@ constexpr f64 kRestMilliseconds = 500.0;  // set for this long after an object's
 constexpr f32 kMoveEpsilon = 0.001f;
 constexpr f32 kTurnEpsilon = 0.0001f;
 
+// Ours (co-op, docs/after-finishing/coop.md 12.67): the weather manager's camera rain, each machine's own, placed at its own player's
+// view every frame (docs/gameplay/weather.md 3: the cone VFX_Camera_Rain 06D0D2FF, the aim applications' VFX_CameraDRC_Rain 06D1172C
+// and VFX_Camera_Rain_OnLens 06D0FDC4, of the kit's _kit_VFX_camera_rain.wor, 06D0FC5C). Sent, the host's cone stood round the host's
+// body on a guest and fought the guest's own (two cones, flickering)
+constexpr u32 kCameraRainWorld = 0x06D0FC5C;
+constexpr u32 kCameraRainObjects[] = {0x06D0D2FF, 0x06D1172C, 0x06D0FDC4};
+
+bool perMachine(const LyN::Objects::GameObject& object) {
+    if (object.worldKey == kCameraRainWorld) return true;
+    return std::find(std::begin(kCameraRainObjects), std::end(kCameraRainObjects), object.key()) !=
+           std::end(kCameraRainObjects);
+}
+
 }  // namespace
 
 CoopWorld::CoopWorld(LyN::World::Objects& objects, Network::CoopSession& session)
     : objects_(objects), session_(session) {
     if (session_.isHost()) {
-        objects_.matrixObserverSet(
-            [this](const LyN::Objects::GameObject& object) { pending_[object.key()] = matrixOf(object.matrix); });
+        objects_.matrixObserverSet([this](const LyN::Objects::GameObject& object) {
+            if (!perMachine(object)) pending_[object.key()] = matrixOf(object.matrix);
+        });
     }
 }
 
@@ -136,7 +151,7 @@ void CoopWorld::guestFrame() {
         if (track.empty()) continue;
 
         LyN::Objects::GameObject* object = objects_.loadedObject(key);
-        if (!object) continue;
+        if (!object || perMachine(*object)) continue;
 
         const Sample* before = &track.front();
         const Sample* after = &track.back();

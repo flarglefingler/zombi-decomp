@@ -1132,6 +1132,11 @@ bool Door::hackArmed() const {
 void Door::locksOff() {
     // 0x10155F40: every lock off, a commode's only while it blocks (its visual stays); the others'
     // visuals off (0x1016D5A0) and switched off (0x1016DE80(0))
+    // Ours (co-op, coop.md 12.67): on a guest every lock off here is the host's word (its script's Exec_UnlockAll replayed, a scan
+    // the host passed on, the door's opening it sent), not the guest's use: none is told to the host as one, whose answer to a
+    // key card's use would open the door
+    const bool applyingBefore = CoopLink::applying();
+    CoopLink::applyingSet(true);
     for (DoorBlocker& lock : m_Locks) {
         if (lock.type() == kLockCommode) {
             if (lock.active() && lock.on()) lock.enableSet(0);
@@ -1142,6 +1147,7 @@ void Door::locksOff() {
         lock.onSet(false);
         lock.enableSet(0);
     }
+    CoopLink::applyingSet(applyingBefore);
 
     // 0x10155FC8: the door's record is written here, at once (0x101BFB20), not at the next update's comparison of the
     // locks' mask: a door scanned with the door hacking device, or opened by a script, whose update doesn't come

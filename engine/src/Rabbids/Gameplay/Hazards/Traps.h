@@ -69,6 +69,9 @@ public:
     u32 pafRecords() const;
     bool pickupEnabled() { return pickupCallback().enabled(); }
     bool playerSafe() const { return playerSafe_; }
+    // 0x10166380's explosion: the effect's copy at the place, started and applied as the mine's (weapon 303, no owner); a guest's
+    // mine's is made by the host through it (co-op, docs/after-finishing/coop.md 12.67)
+    static void explosionMake(u32 explosion, const Gear::Vec3& position, const Gear::Vec3& normal);
 
 protected:
     void refresh() override;

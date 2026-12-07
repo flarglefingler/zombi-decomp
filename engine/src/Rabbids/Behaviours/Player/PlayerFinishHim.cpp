@@ -1,4 +1,5 @@
 #include "Rabbids/Behaviours/Player/PlayerFinishHim.h"
+#include "Rabbids/Coop/CoopLink.h"
 
 #include <cmath>
 
@@ -304,6 +305,10 @@ void BehaviourFinishHim::enter(bool) {
     if (puppet) {
         puppet->playGenericAction(generic, false, false, 0);  // the actor's 0x1025BF90
         puppet->softColGet()->excludedSet(kFinishSoftColBits, 0);  // vt+0xE0 -> 0x100130C0
+        // ours (co-op, coop.md 12.67): the blow played on this player's body on the other machines
+        if (!player.remoteBody())
+            CoopLink::bodyEventSend(u8(PlayableActor::RemoteBodyEvent::Finish), player.weaponTypeShown(),
+                                    puppet->genericLookup(generic));
     }
 
     player.followModeSet(2);  // +0x1A4

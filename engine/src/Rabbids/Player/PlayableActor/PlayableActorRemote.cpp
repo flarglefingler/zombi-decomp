@@ -16,6 +16,7 @@
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/UserInterface/GamePad/APPQuestItems.h"
 #include "Rabbids/UserInterface/GamePad/AppAim/APPAim.h"
+#include "Rabbids/UserInterface/GamePad/DRCApplication.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
@@ -29,12 +30,28 @@ constexpr i32 kRemoteBloodClockParam = 0x1C;
 constexpr u32 kRemoteBloodRegions = 0x7F;
 // [I] The longest the blood stays shown without its owner's off (the arms' layer fades by its material's own clock)
 constexpr f32 kRemoteBloodHoldSeconds = 12.0f;
+constexpr i32 kGenericFinishHim = 0x1000003;  // the finishing blow's generic action (PlayerFinishHim.cpp's kFinishHim)
+constexpr i64 kMashingKitClass =
+    0x16;  // the mashing application's sound kit's MDF class (APPMashing.cpp's kSoundKitClass)
+constexpr u8 kSoundStopped =
+    2;  // remoteSoundPlay's kind: its owner's stop of the item's sound (CoopLink::entitySoundStopOut)
 
-void remoteBloodShow(HumanPuppet* body, bool on) {
+// [I] Where the layer's clock has it fully on (measured on a body: its opacity rises from 0 at the clock's 0, 0.6 at 0.15 s, to 1 at
+// 2.5 s, then fades)
+constexpr f32 kRemoteBloodFullClock = 2.5f;
+
+// `again`: its owner's blood came again while this body's shows (another blow): the layer is held at its fullest, not started over
+// from its clock's 0, where it is all but clear (coop.md 12.67)
+void remoteBloodShow(HumanPuppet* body, bool on, bool again = false) {
     for (HumanPuppet* shown = body; shown; shown = shown->other()) {
         if (Shape_Manager* shapes = instanceOf<Shape_Manager>(shown->object)) {
             shapes->channelSet(kRemoteBloodChannel, on, kRemoteBloodRegions);
-            if (on) shapes->channelFloatSet(kRemoteBloodChannel, kRemoteBloodClockParam, 0.0f);
+            if (!on) continue;
+            if (!again) {
+                shapes->channelFloatSet(kRemoteBloodChannel, kRemoteBloodClockParam, 0.0f);
+            } else if (shapes->channelFloatGet(kRemoteBloodChannel, kRemoteBloodClockParam) > kRemoteBloodFullClock) {
+                shapes->channelFloatSet(kRemoteBloodChannel, kRemoteBloodClockParam, kRemoteBloodFullClock);
+            }
         }
     }
 }
@@ -305,12 +322,25 @@ void PlayableActor::remoteSoundPlay(u8 kind, i32 item, i32 switchVariable, i32 s
     HumanPuppet* body = puppet();
     if (!body) return;
 
+    // Its owner stopped a sound of the item (the crouched breath it holds while walking in a crouch area, BehaviourWalk's): the one
+    // played here stops with it (coop.md 12.67)
+    if (kind == kSoundStopped) {
+        const auto last = remoteSoundLast_.find(item);
+        if (last == remoteSoundLast_.end()) return;
+        if (last->second > 0 && g_AIFunctionTable->SND_InstanceIsPlaying(last->second) != 0)
+            g_AIFunctionTable->SND_InstanceStop(last->second);
+        Gear::trace(Gear::Channel::Coop, "coop body sound stopped item=%d instance=%d\n", item, last->second);
+        remoteSoundLast_.erase(last);
+        return;
+    }
+
     // Its voice (the kit of rank 1) is its owner's survivor's, from that survivor's bank, not the local one's that its puppet copied
     if (kitRank == kVoiceKitRank && player_)
         if (MDF* voice = CoopLink::remoteVoiceKit(u32(player_->index))) {
             if (switchVariable >= 0 && switchValue >= 0) g_slib_ai->switchSet(voice, switchVariable, switchValue);
             const i32 instance = soundKitItemPlay(voice, 0, item, body->object, true);
             if (instance) g_slib_ai->instanceFalloffSet(instance, kVoiceFalloffSet);
+            remoteSoundLast_[item] = instance;
             Gear::trace(Gear::Channel::Coop, "coop body voice item=%d instance=%d\n", item, instance);
             return;
         }
@@ -324,6 +354,7 @@ void PlayableActor::remoteSoundPlay(u8 kind, i32 item, i32 switchVariable, i32 s
         list;  // (a sound of its own that nobody stops: a one-shot, as its owner's lists of this kind are)
     const i32 instance = body->playSound(item, list, switchVariable, switchValue, kitRank);
     if (instance > 0 && kitRank == kVoiceKitRank) g_slib_ai->instanceFalloffSet(instance, kVoiceFalloffSet);
+    remoteSoundLast_[item] = instance;
 }
 
 void PlayableActor::remoteSignalSound(bool start, bool held, i32 item, i32 rank, u32 bank) {
@@ -957,10 +988,37 @@ void PlayableActor::remoteBodyEvent(RemoteBodyEvent event, i32 argument) {
         return;
     }
 
+    // Ours (coop.md 12.67, [I]): its owner's finishing blow, the melee kit's FinishHim (BehaviourFinishHim's generic 0x1000003): the
+    // action its first person played, which the body's merged weapon kit has by the same number, else the body's own generic
+    if (event == RemoteBodyEvent::Finish) {
+        const i32 action = body->hasAction(argument, false) ? argument : body->genericLookup(kGenericFinishHim);
+        const bool played = action >= 0 && body->hasAction(action, false);
+        if (played) {
+            body->playAction(action, true, false, 0);
+            remoteBusyAction_ = action;
+            remoteBusyTime_ = 0.0f;
+        }
+        Gear::trace(Gear::Channel::Coop, "coop body finish action=%d played=%d\n", action, played ? 1 : 0);
+        return;
+    }
+
+    // Ours (coop.md 12.67): a rise of its owner's mashing (the bar lifted, the planks pulled, a manhole's cover): the mashing kit's item
+    // its owner heard (APPMashing's SND_Play at its actor, 0x1022FB10), here at the body, from this machine's mashing application's kit
+    if (event == RemoteBodyEvent::Mash) {
+        // (the kit the application's ready takes, 0x1022F4E0: its object's MDF of class 0x16)
+        const DRCManager* drc = DRCManager::instance();
+        const DRCApplication* mashing = drc ? drc->applicationAt(DRCManager::kMashingApplication) : nullptr;
+        MDF* kit =
+            mashing && mashing->object ? g_AIFunctionTable->OBJ_MDFGet(mashing->object, kMashingKitClass, 0) : nullptr;
+        if (kit && argument >= 0) g_AIFunctionTable->SND_Play(kit, argument, body->object, 0);
+        Gear::trace(Gear::Channel::Coop, "coop body mash item=%d kit=%d\n", argument, kit ? 1 : 0);
+        return;
+    }
+
     // Ours (coop.md 12.55, [I]): its owner's close headshot's blood (PlayableActor::headshotBlood on its arms) shown on the whole body
     // (the blood channel, 0xE, in every region of its outfit), and taken off when its owner's goes off
     if (event == RemoteBodyEvent::Blood) {
-        remoteBloodShow(body, argument != 0);
+        remoteBloodShow(body, argument != 0, argument != 0 && remoteBloodTime_ >= 0.0f);
         remoteBloodTime_ = argument != 0 ? 0.0f : -1.0f;
         Gear::trace(Gear::Channel::Coop, "coop body blood on=%d\n", argument != 0 ? 1 : 0);
         return;

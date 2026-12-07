@@ -283,8 +283,9 @@ void DoorBlocker::visualOff() {
 }
 
 void DoorBlocker::onSet(bool on) {
-    // Ours (co-op): a guest's own use of a lock (a card, a lockpick, a shelf pulled) is told to the host, which owns the door's state
-    if (on_ != on && !CoopLink::applying()) CoopLink::lockChanged(door_, *this, on);
+    // Ours (co-op): a guest's own use of a lock (a card, a lockpick, a shelf pulled) is told to the host, which owns the door's state;
+    // not a change the host's own word made here (its replayed exec, coop.md 12.67), which the host made already
+    if (on_ != on && !CoopLink::applying() && !CoopLink::replaying()) CoopLink::lockChanged(door_, *this, on);
 
     // 0x1016DE80: the changed state runs its trigger list before storing m_IsOn.
     if (on_ != on) {

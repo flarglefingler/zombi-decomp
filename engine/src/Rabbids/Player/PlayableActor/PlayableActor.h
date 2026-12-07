@@ -274,14 +274,18 @@ public:
         Blood = 5,
         ReloadCancel = 6,
         Breath = 7,
-        Anxious = 8
+        Anxious = 8,
+        Finish = 9,  // ours (coop.md 12.67): its owner's finishing blow (the melee kit's FinishHim), played on the body
+        Mash =
+            10  // ours (coop.md 12.67): a rise of its owner's mashing (a bar, planks, a manhole): the mashing kit's item at the body
     };
     void remoteBodyEvent(RemoteBodyEvent event, i32 argument);
     // The body is another machine's player (its Player is a remote one)
     bool remoteBody() const;
     // A sound of the local player the others hear too (not its heartbeat, its breath or its anxious voice: its own alone)
     bool soundShared(const SoundInstanceList* list) const;
-    // ... and the sound its owner made, played at the remote body (`kind` 0 a sound, 1 an item; the puppet plays it as it plays its own)
+    // ... and the sound its owner made, played at the remote body (`kind` 0 a sound, 1 an item; the puppet plays it as it plays its own;
+    // 2 its owner's stop of a sound of that item it started: the last one played here for it is stopped, coop.md 12.67)
     void remoteSoundPlay(u8 kind, i32 item, i32 switchVariable, i32 switchValue, i32 kitRank);
     // ... and a sound signal of its owner's first person (CoopLink::signalSoundOut): its voice's from its owner's survivor's bank, the
     // others by its puppet as its owner's played them (Puppet::signalSoundMirror)
@@ -1219,6 +1223,8 @@ private:
     SoundInstanceList remoteBreath_;
     SoundInstanceList remoteAnxious_;
     std::vector<SoundInstanceList> remoteVoiceSignals_;
+    std::map<i32, i32>
+        remoteSoundLast_;  // ours (co-op): the last instance each item's sound played here (remoteSoundPlay's stop)
     i32 breathTold_ = -1;
     bool anxiousTold_ = false;
     i32 remoteBusyAction_ = -1;  // ours (co-op): the action of an event a remote body plays (a shot, a reload), -1 none

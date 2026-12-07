@@ -41,6 +41,9 @@ void Weapon_Entity_Disposable::init() {
 void Weapon_Entity_Disposable::armingEnter() {
     Weapon_Entity::armingEnter();  // 0x1006B3A0 -> 0x10052CC0
     if (auto* weaponPuppet = dynamic_cast<Weapon_Puppet*>(puppet_)) {
+        // Ours (co-op, docs/after-finishing/coop.md 12.67, [I]): another player's body holds the third-person puppet that puppetsSetup
+        // swapped in, which init never gave its effects (the lit molotov's flame); made here once (no change for one made by init)
+        weaponPuppet->idleEffectsCreate();
         weaponPuppet->idleEffectsShow(true);
         if (Puppet* mainPuppet = weaponPuppet->puppetOfKind(0))
             g_AIFunctionTable->OBJ_ControlRenderSet(mainPuppet->object, 1);

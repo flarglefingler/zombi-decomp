@@ -2,6 +2,7 @@
 
 #include "Rabbids/UserInterface/GamePad/MacroMap/APPMacroMap.h"
 #include "Rabbids/Behaviours/Player/PlayerInteraction.h"
+#include "Rabbids/Coop/CoopLink.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
 #include "Rabbids/UserInterface/GamePad/APPMashing.h"
@@ -508,6 +509,9 @@ void DRCManager::managerUpdate(f32 dt) {
     // pair set during the frame seen the next (0x20 / 0x40 → 0x80 / 0x100, the inventory's 0x800 /
     // 0x1000 → 0x200 / 0x400, 0x2000 / 0x4000 → 0x8000 / 0x10000, 0x20000 / 0x40000 → 0x80000 /
     // 0x100000), the last frame's cleared
+    // Ours (co-op, coop.md 12.67): a guest's inventory came on is the host's own entering (its mission steps' Test_EnterInventory, with
+    // their zone tests' any player)
+    if (CoopLink::inventoryEnteredTake()) events_ |= kInventoryEntering;
     for (u32 set : {kScannerEntering, kInventoryEntering, kEventsUnnamedEntering, kDoorPickingEntering}) {
         u32 seen = set << 2;  // the others' seen bit is two places up
         if (set == kScannerEntering) {
@@ -520,6 +524,7 @@ void DRCManager::managerUpdate(f32 dt) {
         if (events_ & set) events_ = (events_ & ~set) | seen;
         if (events_ & (set << 1)) events_ = (events_ & ~(set << 1)) | (seen << 1);
     }
+    if (events_ & kInventoryEntered) CoopLink::inventoryEntered();  // (a guest's: to the host)
 }
 
 bool DRCManager::readyTest() {

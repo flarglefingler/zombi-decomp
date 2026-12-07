@@ -1,6 +1,7 @@
 #include "Rabbids/Bunnies/BunnyPuppet/BunnyPuppet.h"
 
 #include <cmath>
+#include "Rabbids/Coop/CoopLink.h"
 #include "Rabbids/Entity/Actor.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Managers/GameManager.h"
@@ -302,6 +303,9 @@ void BunnyPuppet::hatEject(Gear::Vec3 dir, Gear::Vec3 pos, bool sound) {
     if (hatEjected_) return;
 
     hatEjected_ = true;
+    // Ours (co-op, docs/after-finishing/coop.md 12.67): the host's thrown off on the guests' copies too (a riot zombie's helmet, a hat
+    // with the head); their hit reactions run on the host only
+    CoopLink::goreSend(*this, CoopLink::GoreKind::HatEject, pos, dir, 0, 0, 0, 0, 0, sound);
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     Shape_Manager* shapes = instanceOf<Shape_Manager>(object);  // 0x100717C0
     if (!shapes) return;
