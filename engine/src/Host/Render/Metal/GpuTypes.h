@@ -10,6 +10,7 @@
 #import <Metal/Metal.h>
 
 #include <cmath>
+#include <cstddef>
 #include <vector>
 
 #include "Gear/Types.h"
@@ -113,6 +114,20 @@ struct GpuLight {
     u32 misc[4];
     f32 shadowViewProj[16];
 };
+
+// The three structs above exist twice, here and in shaders/include/CommonReg.hlsli, and the shaders read ours byte for byte.
+// The sizes and the last member's offset are what `spirv-cross --reflect` reports for the build's SPIR-V (the `frame` and
+// `draw` blocks of rabbids/basic/FW_ps_Main.spv, the `lights` array stride of lighting/deferredLight/ps_Main_Lighting2D.spv),
+// the layout a Vulkan backend binds the same structs with (docs/after-finishing/vulkan-backend.md 3.4): a field added to one
+// side and not the other stops the build here.
+static_assert(sizeof(FrameUniforms) == 896, "FrameUniforms: the shaders' `frame` block is 896 bytes");
+static_assert(offsetof(FrameUniforms, postExtra) == 880,
+              "FrameUniforms::postExtra: the shaders' last member is at 880");
+static_assert(sizeof(DrawUniforms) == 528, "DrawUniforms: the shaders' `draw` block is 528 bytes");
+static_assert(offsetof(DrawUniforms, forwardCounts) == 512,
+              "DrawUniforms::forwardCounts: the shaders' last member is at 512");
+static_assert(sizeof(GpuLight) == 160, "GpuLight: the shaders' light array has a 160 byte stride");
+static_assert(offsetof(GpuLight, shadowViewProj) == 96, "GpuLight::shadowViewProj: the shaders' last member is at 96");
 
 // A view's clip volume as six planes (xyz: normal pointing in, w: offset), from its
 // view-projection with Metal's 0..1 depth.

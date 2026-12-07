@@ -487,17 +487,17 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
     // The final post-process passes and the display passes
     postPassHdr = makePipeline(quad, fn("postprocess/postprocess_main", "PS_Main"), {kHdrFormat}, noDepth, nil);
     chromaticPass = makePipeline(quad, fn("postprocess/postprocess_main", "PS_Main_ChromaticAberration"),
-                                 {MTLPixelFormat(kColorFormat)}, noDepth, nil);
+                                 {metalPixelFormat(kColorFormat)}, noDepth, nil);
     dofBorder = makePipeline(quad, fn("postprocess/postprocess_main", "PS_DOF_BorderPass"), {kLdrFormat}, noDepth, nil);
     dofBlur = makePipeline(quad, fn("postprocess/postprocess_main", "PS_DOF_BlurPass"), {kLdrFormat}, noDepth, nil);
-    postPass =
-        makePipeline(quad, fn("postprocess/postprocess_main", "PS_Main"), {MTLPixelFormat(kColorFormat)}, noDepth, nil);
+    postPass = makePipeline(quad, fn("postprocess/postprocess_main", "PS_Main"), {metalPixelFormat(kColorFormat)},
+                            noDepth, nil);
     gammaPass =
-        makePipeline(quad, fn("zd/core/gamma", "ps_DisplayGamma"), {MTLPixelFormat(kColorFormat)}, noDepth, nil);
+        makePipeline(quad, fn("zd/core/gamma", "ps_DisplayGamma"), {metalPixelFormat(kColorFormat)}, noDepth, nil);
     viewportPass =
-        makePipeline(quad, fn("zd/core/gamma", "ps_DisplayViewport"), {MTLPixelFormat(kColorFormat)}, noDepth, nil);
+        makePipeline(quad, fn("zd/core/gamma", "ps_DisplayViewport"), {metalPixelFormat(kColorFormat)}, noDepth, nil);
     gammaViewportPass = makePipeline(quad, fn("zd/core/gamma", "ps_DisplayGammaViewport"),
-                                     {MTLPixelFormat(kColorFormat)}, noDepth, nil);
+                                     {metalPixelFormat(kColorFormat)}, noDepth, nil);
 
     {
         // Blend state 14 (0x4ABA00): SrcAlpha / One, into the A8R8G8B8 lens flare buffer (lensRT).
@@ -911,7 +911,7 @@ void Renderer::Impl::ensureTargets(u32 w, u32 h) {
     normalRT = makeTarget(kNormalFormat, w, h);
     precompRT = makeTarget(kPrecompFormat, w, h);
     lightParamsRT = makeTarget(kLightParamsFormat, w, h);
-    depthRT = makeTarget(MTLPixelFormat(kDepthFormat), w, h);
+    depthRT = makeTarget(metalPixelFormat(kDepthFormat), w, h);
     stencilRT = makeTarget(kStencilFormat, w, h);
     hdrRT = makeTarget(kHdrFormat, w, h);
     copyRT = makeTarget(kHdrFormat, w, h);
@@ -920,7 +920,7 @@ void Renderer::Impl::ensureTargets(u32 w, u32 h) {
                          std::max(h / kShaftTargetDivisor, 1u));
     shaftTempRT = makeTarget(MTLPixelFormatRGBA8Unorm, std::max(w / kShaftTargetDivisor, 1u),
                              std::max(h / kShaftTargetDivisor, 1u));
-    sceneDepthRT = makeTarget(MTLPixelFormat(kDepthFormat), w, h);
+    sceneDepthRT = makeTarget(metalPixelFormat(kDepthFormat), w, h);
 
     sceneRT = makeTarget(kHdrFormat, w, h);
     aaRT = makeTarget(kHdrFormat, w, h);

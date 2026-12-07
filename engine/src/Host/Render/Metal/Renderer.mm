@@ -29,6 +29,7 @@
 #include "Gear/Logging/Trace.h"
 #include "Gear/Perf.h"
 #include "K3D/WorldVisuals.h"
+#include "Platform/Platform.h"
 #include "Strings/StringSystem.h"
 
 // Frame structure, after the game's deferred renderer:
@@ -717,7 +718,7 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> commandBuffer, MTLRenderP
         if (!foldViewport &&
             (!viewportTarget || viewportTarget.width != viewport.width || viewportTarget.height != viewport.height)) {
             MTLTextureDescriptor* descriptor =
-                [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormat(kColorFormat)
+                [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:metalPixelFormat(kColorFormat)
                                                                    width:viewport.width
                                                                   height:viewport.height
                                                                mipmapped:NO];
@@ -747,7 +748,7 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> commandBuffer, MTLRenderP
     if (gammaRamp) {
         if (!gammaTarget || gammaTarget.width != width || gammaTarget.height != height) {
             MTLTextureDescriptor* descriptor =
-                [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormat(kColorFormat)
+                [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:metalPixelFormat(kColorFormat)
                                                                    width:width
                                                                   height:height
                                                                mipmapped:NO];
@@ -938,13 +939,13 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> commandBuffer, MTLRenderP
     }
 
     if (overlay)  // the host's
-        overlay((__bridge void*)commandBuffer, (__bridge void*)windowOutput.colorAttachments[0].texture, windowWidth,
-                windowHeight);
+        overlay({(__bridge void*)commandBuffer}, {(__bridge void*)windowOutput.colorAttachments[0].texture},
+                windowWidth, windowHeight);
     if (debugOverlay)  // the developer features' text, over the console's
-        debugOverlay((__bridge void*)commandBuffer, (__bridge void*)windowOutput.colorAttachments[0].texture,
+        debugOverlay({(__bridge void*)commandBuffer}, {(__bridge void*)windowOutput.colorAttachments[0].texture},
                      windowWidth, windowHeight);
     if (consoleOverlay)  // the developer console (ZD_CONSOLE), over the others
-        consoleOverlay((__bridge void*)commandBuffer, (__bridge void*)windowOutput.colorAttachments[0].texture,
+        consoleOverlay({(__bridge void*)commandBuffer}, {(__bridge void*)windowOutput.colorAttachments[0].texture},
                        windowWidth, windowHeight);
     if (profiler)
         profiler->endFrame(commandBuffer,
@@ -1071,7 +1072,7 @@ void Renderer::Impl::encodeDisplayView(id<MTLCommandBuffer> commandBuffer, MTLRe
     viewCamera.ndcOffset[1] = viewProjection.offset[1];
     if (!displayTarget || displayTarget.width != width || displayTarget.height != height) {
         MTLTextureDescriptor* descriptor =
-            [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormat(kColorFormat)
+            [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:metalPixelFormat(kColorFormat)
                                                                width:width
                                                               height:height
                                                            mipmapped:NO];
@@ -1086,7 +1087,7 @@ void Renderer::Impl::encodeDisplayView(id<MTLCommandBuffer> commandBuffer, MTLRe
         pipelineDescriptor.vertexFunction = [shaderLibrary("core/utils") newFunctionWithName:@"vs_Copy"];
         pipelineDescriptor.fragmentFunction =
             [shaderLibrary("zd/core/display_view") newFunctionWithName:@"ps_DisplayView"];
-        pipelineDescriptor.colorAttachments[0].pixelFormat = MTLPixelFormat(kColorFormat);
+        pipelineDescriptor.colorAttachments[0].pixelFormat = metalPixelFormat(kColorFormat);
         NSError* error = nil;
         displayViewPass = [device newRenderPipelineStateWithDescriptor:pipelineDescriptor error:&error];
         if (!displayViewPass) {
@@ -2019,7 +2020,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> commandBuffer, co
 
 bool Renderer::Impl::renderToPng(const Camera& camera, u32 width, u32 height, const std::string& path, u32 frames) {
     MTLTextureDescriptor* colorDescriptor =
-        [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormat(kColorFormat)
+        [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:metalPixelFormat(kColorFormat)
                                                            width:width
                                                           height:height
                                                        mipmapped:NO];
@@ -2105,7 +2106,7 @@ bool Renderer::Impl::renderSequenceToPngs(const std::vector<Camera>& cameras, u3
                                           const std::vector<std::string>& paths,
                                           const std::function<void(size_t)>& beforeFrame) {
     MTLTextureDescriptor* colorDescriptor =
-        [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormat(kColorFormat)
+        [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:metalPixelFormat(kColorFormat)
                                                            width:width
                                                           height:height
                                                        mipmapped:NO];
@@ -2211,8 +2212,8 @@ bool Renderer::Impl::writePng(const std::string& path, void* pixels, u32 width, 
     return ok;
 }
 
-Renderer::Renderer(void* device, const std::string& shaderDir)
-    : impl_(std::make_unique<Impl>((__bridge id<MTLDevice>)device, shaderDir)) {}
+Renderer::Renderer(DeviceHandle device, const std::string& shaderDir)
+    : impl_(std::make_unique<Impl>((__bridge id<MTLDevice>)device.native, shaderDir)) {}
 
 Renderer::~Renderer() = default;
 
@@ -2434,15 +2435,15 @@ FrameSubmission Renderer::takeSubmission(const Camera& camera, u32 width, u32 he
     return submission;
 }
 
-FrameStats Renderer::draw(FrameSubmission& submission, void* commandBuffer, void* pass) {
+FrameStats Renderer::draw(FrameSubmission& submission, const Platform::FrameTarget& target) {
     const LyN::K3D::RenderGlobalsScope globals(submission.globals);  // the frame's own render globals
     impl_->apply(submission);
-    FrameStats stats =
-        impl_->encode((__bridge id<MTLCommandBuffer>)commandBuffer, (__bridge MTLRenderPassDescriptor*)pass,
-                      submission.camera, submission.width, submission.height);
+    FrameStats stats = impl_->encode((__bridge id<MTLCommandBuffer>)target.commandBuffer.native,
+                                     (__bridge MTLRenderPassDescriptor*)target.pass.native, submission.camera,
+                                     submission.width, submission.height);
     if (!submission.capturePath.empty())
-        impl_->captureOutput((__bridge id<MTLCommandBuffer>)commandBuffer, (__bridge MTLRenderPassDescriptor*)pass,
-                             submission.capturePath);
+        impl_->captureOutput((__bridge id<MTLCommandBuffer>)target.commandBuffer.native,
+                             (__bridge MTLRenderPassDescriptor*)target.pass.native, submission.capturePath);
 
     return stats;
 }
@@ -2457,17 +2458,18 @@ bool Renderer::outputRead(const FrameSubmission& submission) const {
 
 void Renderer::drawOffscreen(FrameSubmission& submission) {
     submitOffscreenFrame(submission.width, submission.height,
-                         [&](void* commandBuffer, void* pass) { draw(submission, commandBuffer, pass); });
+                         [&](const Platform::FrameTarget& target) { draw(submission, target); });
 }
 
-FrameStats Renderer::encode(void* commandBuffer, void* pass, const Camera& camera, u32 width, u32 height) {
-    impl_->applyPending(width, height);
-    return impl_->encode((__bridge id<MTLCommandBuffer>)commandBuffer, (__bridge MTLRenderPassDescriptor*)pass, camera,
-                         width, height);
+FrameStats Renderer::encode(const Platform::FrameTarget& target, const Camera& camera) {
+    impl_->applyPending(target.width, target.height);
+    return impl_->encode((__bridge id<MTLCommandBuffer>)target.commandBuffer.native,
+                         (__bridge MTLRenderPassDescriptor*)target.pass.native, camera, target.width, target.height);
 }
 
-void Renderer::captureOutput(void* commandBuffer, void* pass, const std::string& path) {
-    impl_->captureOutput((__bridge id<MTLCommandBuffer>)commandBuffer, (__bridge MTLRenderPassDescriptor*)pass, path);
+void Renderer::captureOutput(const Platform::FrameTarget& target, const std::string& path) {
+    impl_->captureOutput((__bridge id<MTLCommandBuffer>)target.commandBuffer.native,
+                         (__bridge MTLRenderPassDescriptor*)target.pass.native, path);
 }
 
 bool Renderer::renderToPng(const Camera& camera, u32 width, u32 height, const std::string& path, u32 frames) {

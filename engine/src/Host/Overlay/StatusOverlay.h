@@ -6,6 +6,7 @@
 
 #include "Gear/Types.h"
 #include "Overlay/TextRenderer.h"
+#include "Render/GpuHandle.h"
 
 namespace LyN::BigFile {
 class Library;
@@ -66,7 +67,8 @@ public:
 private:
     void refreshZombies();
     void prepare();  // the lines of the frame (the main thread, at the hand-over)
-    void draw(void* commandBuffer, void* texture, u32 width, u32 height);  // paints them (the render thread)
+    void draw(Render::CommandBufferHandle commandBuffer, Render::TextureHandle texture, u32 width,
+              u32 height);  // paints them (the render thread)
     std::vector<std::string> drawLines_;
     f32 drawScale_ = 1;  // the window's pixels per point, taken by prepare()
 
