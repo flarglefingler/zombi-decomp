@@ -24,6 +24,16 @@ option(ZD_O3 "-O3 in place of -O2 for the RelWithDebInfo and Release builds" OFF
 # On, SDL3 is built with its Vulkan support and the Vulkan spike (src/Host/Tools/VulkanSpike) and the backend's first files
 # (src/Host/Render/Vulkan) are built beside the game; the game itself still draws through Metal.
 option(ZD_VULKAN "Build the Vulkan backend's spike and its support (not wired into the game yet)" OFF)
+# The picture's aspect (docs/after-finishing/widescreen.md): the mode a run starts in when neither ZD_ASPECT nor aspect.cfg says.
+#   fill       the 3D view and the post chain fill the window at any aspect (the default of this branch)
+#   letterbox  the classic 16:9 picture in black bars
+set(ZD_ASPECT_DEFAULT "fill" CACHE STRING "Start-up aspect mode: fill or letterbox")
+set_property(CACHE ZD_ASPECT_DEFAULT PROPERTY STRINGS fill letterbox)
+if(ZD_ASPECT_DEFAULT STREQUAL "letterbox")
+  add_compile_definitions(ZD_ASPECT_DEFAULT_LETTERBOX=1)
+elseif(NOT ZD_ASPECT_DEFAULT STREQUAL "fill")
+  message(FATAL_ERROR "ZD_ASPECT_DEFAULT must be fill or letterbox, not '${ZD_ASPECT_DEFAULT}'")
+endif()
 if(ZD_LTO)
   add_compile_options(-flto=thin)
   add_link_options(-flto=thin)
@@ -295,6 +305,8 @@ add_library(zd_engine STATIC
   src/LyN/FIRe/DisplayList/DisplayObject.cpp
   src/LyN/FIRe/DisplayList/MovieClip.cpp
   src/LyN/FIRe/Draw.cpp
+  src/LyN/FIRe/EdgeAnchors.cpp
+  src/LyN/FIRe/EdgeShift.cpp
   src/LyN/FIRe/Tessellation/Fix16Math.cpp
   src/LyN/FIRe/Tessellation/Edge.cpp
   src/LyN/FIRe/Tessellation/Mesh.cpp
@@ -715,7 +727,7 @@ target_link_libraries(zd_bink PRIVATE zd_engine)
 # The shader start-up check (Render/ShaderManifest.h, wave 8d) reads the options' /shaderlog level and hashes with the data
 # pack's SHA-256 (DataPack/Hashing.cpp: CommonCrypto on Apple systems, a portable one elsewhere)
 add_library(zd_render STATIC src/Host/Render/DebugCollision.cpp src/Host/Render/RenderThread.cpp src/Host/Render/FireRecording.cpp
-  src/Host/Render/ShaderManifest.cpp src/Host/DataPack/Hashing.cpp)
+  src/Host/Render/ScreenLayout.cpp src/Host/Render/ShaderManifest.cpp src/Host/DataPack/Hashing.cpp)
 target_link_libraries(zd_render PUBLIC zd_engine PRIVATE zd_exe_options)
 # The platform: SDL3's window, keyboard and gamepads (fetched at a pinned release,
 # src/Host/Platform/Sdl3.cmake); the window's frame, the audio output and the folders are the OS's.

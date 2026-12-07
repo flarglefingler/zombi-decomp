@@ -462,7 +462,7 @@ void Renderer::Impl::encodePost(id<MTLCommandBuffer> commandBuffer, MTLRenderPas
 // (0x4C30F0's rectangles (0, 0, 1, f) and (0, 1 - f, 1, 1)). The cinematics' black bars:
 // CINE_FX_BackBorder.rdp, which rabbids::ActivatorEvent applies (0x1014DA20).
 void Renderer::Impl::encodeBorder(id<MTLCommandBuffer> commandBuffer, MTLRenderPassDescriptor* output, u32 width,
-                                  u32 height) {
+                                  u32 height, u32 safeTop, u32 safeHeight) {
     if (!(tvBorder.enabled & 1) || !width || !height) return;
     const f32 fraction = std::min(tvBorder.size, kBorderMaxPercent) * kPercentToFraction;
     if (fraction == 0.0f) return;
@@ -480,9 +480,17 @@ void Renderer::Impl::encodeBorder(id<MTLCommandBuffer> commandBuffer, MTLRenderP
     id<MTLRenderCommandEncoder> encoder = beginPass(commandBuffer, pass, "view: border");
     [encoder setRenderPipelineState:borderPass];
     [encoder setFragmentBytes:tvBorder.rgba length:sizeof(tvBorder.rgba) atIndex:0];
-    const double bar = double(height) * double(fraction);
-    for (const double top : {0.0, double(height) - bar}) {
-        [encoder setViewport:MTLViewport{0.0, top, double(width), bar, 0.0, 1.0}];
+    // Fill: the bars are the safe area's and reach out to the window's sides, the bands above and below the safe
+    // area are the bars' colour too, so the cinematic's border covers the picture the whole way [I]
+    const double safeSpan = safeHeight ? double(safeHeight) : double(height);
+    const double bar = safeSpan * double(fraction);
+    const double topBar = double(safeTop) + bar;
+    const double bottomStart = double(safeTop) + safeSpan - bar;
+    const double starts[2] = {0.0, bottomStart};
+    const double sizes[2] = {topBar, safeHeight ? double(height) - bottomStart : bar};
+    for (u32 index = 0; index < 2; ++index) {
+        const double top = starts[index];
+        [encoder setViewport:MTLViewport{0.0, top, double(width), sizes[index], 0.0, 1.0}];
         [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
     }
 
