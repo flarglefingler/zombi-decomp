@@ -31,6 +31,10 @@
 #include "Platform/Platform.h"
 #include "Tools/Play/PlayerTool.h"
 
+#ifdef _WIN32
+#include "Platform/Windows/Console.h"
+#endif
+
 namespace {
 
 // --headless: the Data folder given first (as the former zd_player took it) or with --data, else
@@ -73,6 +77,12 @@ int runHeadless(int argc, char** argv) {
 }  // namespace
 
 int main(int argc, char** argv) {
+#ifdef _WIN32
+    // ZOMBI.exe is a GUI-subsystem program (no console window beside the game): the terminal it was started from, if any, is
+    // joined first, so that the modes below print where the tester ran them (Platform/Windows/Console.cpp)
+    Host::Platform::attachParentConsole();
+#endif
+
     // The exe's own options (0x5FEA10) come out of the arguments first: the modes below see only their own
     std::vector<char*> arguments;
     Host::App::exeOptionsFromCommandLine(argc, argv, arguments);

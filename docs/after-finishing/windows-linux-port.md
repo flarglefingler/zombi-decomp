@@ -104,7 +104,13 @@ ninja -C engine/build-win
 cross compiler) and the tools (`zd_dump.exe`, `zd_scene.exe`, ...). `ZOMBI.exe` imports only Windows system DLLs, FFmpeg's and the UCRT: libgcc, libstdc++ and winpthreads are linked
 in statically. SDL3 builds with WASAPI, DirectSound, XInput, RawInput, HIDAPI and the Windows window driver.
 
-Never done: running any of it (there is no Wine here either).
+**FFmpeg's DLLs and winpthreads.** The first package for a friend failed to start under Wine (CrossOver, on this Mac): exit 53 and nothing printed, even for `--list-switches`. `avutil-61.dll` imported
+`libwinpthread-1.dll` (the GCC runtime that mingw's GCC links in; FFmpeg's own threads are Windows threads) and the zip did not hold it; a real Windows PC would have shown "libwinpthread-1.dll was not found".
+The fix is at the root: `LyN/Bink/Ffmpeg.cmake` configures FFmpeg with `--extra-ldflags="-static-libgcc -static"`, the flags the program and `rabbids.dll` already had (`engine/cmake/mingw-w64-x86_64.cmake`), so no DLL of the package imports
+winpthreads any more. **Wine's exit 53 means a DLL the program imports was not found** (the loader fails before any code of ours runs, and the CrossOver wrapper prints nothing); on Windows it is the box "<name>.dll was not found".
+`tools/package_windows.sh` now refuses to ship such a package (section 5.0).
+
+Never done: running any of it on Windows (the package has been started under Wine, section 5.0).
 
 **Windows on ARM64 (not built).** A Windows on ARM machine or virtual machine runs the x64 `ZOMBI.exe` through its own emulation, which is the way to
 try it first. A native ARM64 build would be `aarch64-w64-mingw32` from [llvm-mingw](https://github.com/mstorsjo/llvm-mingw/releases) (a tarball that runs on
@@ -155,6 +161,17 @@ placeholders, `THIRD_PARTY_NOTICES.md` and `<zip>/README-WINDOWS.txt`. **No game
 or a `.bik` is in what it packs). libgcc, libstdc++ and winpthreads are linked into `ZOMBI.exe`; it imports Windows' own DLLs, the Universal C Runtime (part of Windows
 10 and 11) and FFmpeg's, so nothing is installed. The zip is never committed.
 
+**The two checks of `tools/package_windows.sh`**, which stop the packaging when they fail (so a package with a missing dependency cannot be made):
+
+1. **Imports.** `x86_64-w64-mingw32-objdump -p` reads the import table of every `.exe` and `.dll` in the package; each imported DLL must be on the script's short allow-list of Windows' own DLLs (`kernel32`, `user32`, `gdi32`, `advapi32`, `shell32`,
+   `ole32`, `oleaut32`, `winmm`, `imm32`, `setupapi`, `version`, `bcrypt`, `ws2_32` and `api-ms-win-crt-*`, the Universal C Runtime's API sets: what the program, `rabbids.dll` and FFmpeg import today) or be in the package. A new name stops the script; it is
+   looked at before it is added. On the first build this check printed `avutil-61.dll imports libwinpthread-1.dll, which is neither a Windows DLL on the allow-list nor in the package` and nothing else: the bug above.
+2. **Wine smoke**, only when CrossOver's `wine` exists (`/Applications/CrossOver.app/Contents/SharedSupport/CrossOver/bin/wine`, the bottle `Gaming`; `--wine PROGRAM`, `--bottle NAME`, `--no-wine`; otherwise it says it was skipped). The script unpacks the zip in
+   a temporary folder, with `ZD_SAVE_DIR` and `ZD_CONFIG_DIR` in it, and runs (a) `ZOMBI.exe --list-switches`: exit 0 and the switch table on standard output (this also proves the GUI-subsystem exe prints on the terminal that started it, section 6.13);
+   (b) `ZOMBI.exe` with no Data and no `--data`, with Wine's display driver off (`WINEDLLOVERRIDES=winemac.drv=`) so that no window opens on the Mac, killed by its process id after 20 seconds: it must not die while loading (exit 53 or a
+   loader message). Both are started and killed by the script, which also stops any wine server it started, by id. **What this can see and what it cannot:** it proves the files are enough to load and to run the command line, and that the
+   start-up with no Data does not crash at once; it cannot see the "There is no BigFile to load." box (a message box needs a display, and none is open), nor anything of the game, nor Windows' loader (Wine's is a re-implementation).
+
 `<zip>/README-WINDOWS.txt` is four lines, the build's commit in the first:
 
 ```
@@ -177,7 +194,7 @@ What lies behind those lines, for whoever helps him:
   Windows and Linux (deviations 22 and T660: the macOS box keeps the exe's words alone). Nothing about this can be silent: the box is `SDL_ShowSimpleMessageBox`, shown before the window exists.
 - **The log files** are `%APPDATA%\zdecomp\logs\ZOMBI-<date>-<time>.log` (the ten newest are kept). To send one back: open `%APPDATA%\zdecomp\logs` (type that in the Explorer's address bar),
   select the newest `.log`, right-click, Send to, Compressed (zipped) folder.
-- **The saves and the settings** are in `%APPDATA%\zdecomp`. The console window that opens beside the game is normal (the program keeps the console subsystem, section 6.13): it shows the log as it is written, and closing it ends the game.
+- **The saves and the settings** are in `%APPDATA%\zdecomp`. No console window opens beside the game: `ZOMBI.exe` is a GUI-subsystem program (section 6.13). Started from a terminal it prints there (`--list-switches`, `--headless`, the log lines); note that `cmd` does not wait for a GUI program, so for the tool modes use `start /wait ZOMBI.exe --list-switches` or redirect the output.
 - **SmartScreen** says "Windows protected your PC" because the exe is not signed (no certificate): More info, then Run anyway. **An antivirus** may quarantine a new unsigned program that loads a DLL (`rabbids.dll`) and
   reads a 21 GB folder; if the exe or the DLL disappears from the folder, restore it from the quarantine and add the folder as an exception. [I] nobody has seen either.
 - **What to try and report**, in this order, stopping where it stops: it starts (a window opens, even with no picture: the renderer is the null one until the Vulkan backend lands); the log file exists; the menu or the first screen
@@ -203,8 +220,8 @@ fails stops the list there; say where.
 3. **Data**: copy or point at the game's `Data` folder (it is not in the repository). Either `ninja -C engine/build-win zombi_data` after
    `cmake ... -DZD_DATA_SOURCE=C:/path/to/Data` (makes a junction; nothing is copied), or run with `--data C:\path\to\Data`.
 4. **Start**: `engine\build-win\app\ZOMBI.exe --data C:\path\to\Data`. Expected today: **a window with no picture** (the renderer is the null one), the game clock
-   running, the boot sound if the audio works. Report: does a window open, its title and size, does it close on its close button, does the
-   console show the log lines of start-up.
+   running, the boot sound if the audio works. Report: does a window open, its title and size, does it close on its close button. (No console window opens; the log lines of
+   start-up are in the log file, and in the terminal if `ZOMBI.exe` was started from one.)
 5. **Audio**: is there sound from the boot logos? Which device? (`[Sound]ERR6000`, `6001` or `6017` in the log are the audio failures.)
 6. **Input**: with the window focused, does the log show the keys and a plugged-in pad? Rumble, if the pad has it.
 7. **Folders**: after one run, do these exist: `%APPDATA%\zdecomp` (saves, config) and `%APPDATA%\zdecomp\logs` (a log file)? Set `ZD_SAVE_DIR` and `ZD_CONFIG_DIR`
@@ -253,7 +270,7 @@ Each of these is an assumption of ours, not a trace of the original, and is in [
 10. **FreeType's rendering**: the atlas is rasterised with `FT_LOAD_TARGET_NORMAL` (anti-aliased) or, for the status overlay's `crisp` text, `FT_LOAD_TARGET_MONO` (the hinted outline, hard pixels); how either looks was seen as an image from the harness on this Mac only.
 11. **`SDL_UNIX_CONSOLE_BUILD`** was used for the cross build only; a normal Linux build uses the real video drivers.
 12. **Thread names, main-thread test and the stack walk** (`Gear/Core/Portable.cpp`): `isMainThread` on Windows is "the thread that ran static initialisation"; the Windows backtrace is `CaptureStackBackTrace` without symbols.
-13. **The console subsystem on Windows**: `ZOMBI.exe` opens a console window beside the game window. A GUI-subsystem build (`-mwindows`) is a one-line change once the tester has seen it run.
+13. **The GUI subsystem on Windows**: `ZOMBI.exe` is built with `-mwindows` (`WIN32_EXECUTABLE` in `Platform/Windows.cmake`), so no console window opens beside the game, and `main` starts with `Host::Platform::attachParentConsole` (`Platform/Windows/Console.cpp`: `AttachConsole(ATTACH_PARENT_PROCESS)`, and `CONOUT$` or `CONIN$` for each of standard input, output and error that the process was started without; a redirected stream keeps its own). The log file is written as before. Seen under Wine only (`--list-switches` prints on the terminal, exit 0); on Windows itself nobody has seen it, and `cmd` returns to its prompt before a GUI program ends, so the text of a tool mode may appear after the prompt (`start /wait`, or a redirect, avoids that). The tools (`zd_dump.exe`...) keep the console subsystem. [I]
 14. **No code signing, installer or icon** for Windows; no `.desktop` file or icon for Linux. The icon is the user's (`engine/assets/appIcon.png`, uncommitted).
 15. **Big-endian, 32-bit, Linux on ARM and a native Windows on ARM build**: nothing was considered; the targets are x86-64 only (Windows on ARM runs the x64 build by emulation, [I]; the native build is in 4.1, not made).
 16. **The `Presenter` and `TextBatch` interfaces**: designed from [vulkan-backend.md](vulkan-backend.md) 3.9, 3.10 and 7 (V5, V7) before the backend exists, and adapted to the merged V1 seams (`DeviceHandle`, `FrameTarget`, `CommandBufferHandle`, `TextureHandle`, `PixelFormat`); they compile against them, nothing draws through them; the backend's author may change them.
@@ -278,7 +295,7 @@ engine/cmake/linux-clang-x86_64.cmake          the Linux cross toolchain (needs 
 tools/linux_cross_sysroot.sh                   the pinned Debian sysroot
 tools/package_windows.sh                       the zip for a person who only runs it (5.0)
 engine/src/Host/Platform/Windows.cmake, Linux.cmake, Sdl/SdlPlatform.cmake
-engine/src/Host/Platform/Windows/              Folders, BenchStats, ZOMBI.rc, ZOMBI.manifest
+engine/src/Host/Platform/Windows/              Folders, BenchStats, Console (the GUI-subsystem exe's terminal), ZOMBI.rc, ZOMBI.manifest
 engine/src/Host/Platform/Linux/                Folders, BenchStats
 engine/src/Host/Platform/Sdl/                  SdlWindow, SdlApp, SdlAudio, SdlFolderDialog, SdlFatalBox, NoShaderChain.cmake, LinkData.cmake
 engine/src/Host/Overlay/FreeType/              TextRenderer.cpp, FreeType.cmake, EmbedFont.cmake, FontData.h
