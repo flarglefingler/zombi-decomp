@@ -273,6 +273,9 @@ public:
     };
 
     void trackObject(InstanceId id, const void* object);
+    // Ours (co-op, slib::ai::instanceFalloffSet): the instance's sets without a 3D volume insert take the 3D volume and
+    // the pan inserts of the set `setKey` (0 none)
+    void falloffSet(InstanceId id, u32 setKey);
 
     // slib::ai's InstanceOwnerSet and every kit's start (vt+0x2C, 0x5D01C0; the exe joins only an instance already
     // started, T331): the instance's propagation probe follows the keyed probe of (object, bone) when `position`, the

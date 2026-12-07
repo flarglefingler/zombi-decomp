@@ -78,6 +78,8 @@ i32 SlibAi::play(const SLibSound* sound, u32 flags, MDF* owner) {
     }
 
     const System::InstanceId id = system_->play(item->key, item->type, params);
+    if (const LyN::Objects::Modifier* kit = LyN::Objects::Modifier::from(owner); id && kit && kit->owner())
+        if (const u32 falloff = falloffOf(kit->owner())) system_->falloffSet(id, falloff);  // ours (co-op)
     if (id && spy()) Gear::logCoded("Sound", Gear::Severity::Msg, kSpyCodeSndPlay, "SPY:\tSCR SND_Play.");  // 0xC330A7
     if (id) started_.push_back(id);
 
@@ -107,6 +109,8 @@ void SlibAi::instanceOwnerSet(i32 instance, OBJ* object, i32 position, i32 orien
                        "SPY:\tSCR SND_InstanceOwnerSet $k%08X.", 0u);
 
     system_->trackObject(System::InstanceId(instance), LyN::Objects::GameObject::from(object));
+    if (const u32 falloff = falloffOf(LyN::Objects::GameObject::from(object)))
+        system_->falloffSet(System::InstanceId(instance), falloff);  // ours (co-op)
     system_->followObject(System::InstanceId(instance), LyN::Objects::GameObject::from(object),
                           LyN::Objects::GameObject::from(object)->ref(), u32(mode),
                           position != 0);  // the instance's +0x84 (vt+0x2C's first argument)
@@ -157,6 +161,27 @@ void SlibAi::instancePosSet(i32 instance, const Gear::Vec3* position) {
                        [&](const Following& following) { return following.instance == System::InstanceId(instance); }),
         following_.end());
     system_->setPosition(System::InstanceId(instance), *position);
+}
+
+u32 SlibAi::falloffOf(const LyN::Objects::GameObject* object) const {
+    for (const auto& [marked, setKey] : falloffObjects_)
+        if (marked == object) return setKey;
+
+    return 0;
+}
+
+void SlibAi::objectFalloffSet(OBJ* object, u32 setKey) {
+    // Ours (co-op, docs/after-finishing/coop.md 12.44): another player's body's sounds, heard by distance
+    if (!object) return;
+
+    const LyN::Objects::GameObject* gameObject = LyN::Objects::GameObject::from(object);
+    std::erase_if(falloffObjects_, [&](const auto& entry) { return entry.first == gameObject; });
+    if (setKey) falloffObjects_.push_back({gameObject, setKey});
+}
+
+void SlibAi::instanceFalloffSet(i32 instance, u32 setKey) {
+    // Ours (co-op): one instance's (another player's voice)
+    if (system_ && instance) system_->falloffSet(System::InstanceId(instance), setKey);
 }
 
 const SLibSound* SlibAi::bankItemGet(const SnkBank* bank, u32 item) {

@@ -295,6 +295,11 @@ void System::applyGains(Instance& inst) {
         const Gear::Vec3 where = soundPosition(inst, sp);
         const Insert* volume3dInsert = sp.set ? sp.set->insert(Insert::kVolume3d) : nullptr;
         const Insert* panInsert = sp.set ? sp.set->insert(Insert::kPan) : nullptr;
+        // Ours (co-op, falloffSet): another player's body's set, made for the listener, heard by another set's distance
+        if (inst.falloff && !volume3dInsert) {
+            volume3dInsert = inst.falloff->insert(Insert::kVolume3d);
+            panInsert = inst.falloff->insert(Insert::kPan);
+        }
         const Insert* filter = sp.set ? sp.set->insert(Insert::kFilter) : nullptr;
         const bool is3d = volume3dInsert && inst.params.positioned;
         i64 levelMb = i64(sp.volume) + inst.params.volume + inst.frameVolume + fade(inst, sp) +

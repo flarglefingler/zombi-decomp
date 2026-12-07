@@ -72,7 +72,6 @@ constexpr i32 kItemKeyCardRefused = 0x15;   // the reader's sound without the ca
 constexpr i32 kItemBarricadeOn = 0x1E;      // GPE_Door_BarricadeOn_Gen (0x1016D290)
 constexpr i32 kItemHandleShake = 10;        // Handle_Shake: a failed use's rattle (0x1016CC78)
 constexpr i32 kItemHackDone = 0x1A;         // [I] named by use: the end of a hack (0x1016D080)
-constexpr i64 kNoFlags = i64(0xFFFFFFFFu);  // the helper's play flags
 
 // The texts of a refusal: AITexts' file 7 of the players list's bank, and its lines (0x1016D660); the failure's rank.
 constexpr i32 kAiTextsFile = 7;                  // the file of AITexts the refusals read

@@ -102,6 +102,15 @@ public:
     // 0x101A0D00 -> 0x10004820 applies the saved volume / 100 each frame.
     virtual void outputVolumeSet(f32 linear) = 0;
 
+    // Ours (co-op, docs/after-finishing/coop.md 12.44): the distance falloff of another player's body. The survivor's own
+    // sets have no 3D volume insert and a fixed pan (they are heard at the camera, the survivor being the listener), so
+    // on a body that is not the listener they would play at full level wherever it is. A set without a 3D volume
+    // insert takes the 3D volume and the pan inserts of the set `setKey` instead: every sound of a kit `object` owns,
+    // or that follows `object`, from now on (objectFalloffSet; 0 gives them their own back), or one instance
+    // (instanceFalloffSet)
+    virtual void objectFalloffSet(OBJ* object, u32 setKey) = 0;
+    virtual void instanceFalloffSet(i32 instance, u32 setKey) = 0;
+
 protected:
     ~ai() = default;
 };

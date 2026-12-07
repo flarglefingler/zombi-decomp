@@ -241,6 +241,7 @@ public:
         bool scanning = false;  // the scanner (the pad) raised in its hands
         bool deepWater = false;  // in deep water (behaviour 0x58): the bag held over its head, the weapon away
         f32 crouchDrop = 0.0f;  // m: how far its hips are down for the crouch (its first person's crouch hips curves)
+        bool running = false;  // its owner's gait is the run (its steps sound the run's)
         f32 facing = 0.0f;  // the yaw of its owner's body (which the scanner's clips turn)
         f32 scanAim = 0.0f;  // while it scans: the yaw its owner looks at through the pad (the scanner's sight)
         i32 thirdAction =
@@ -278,6 +279,8 @@ public:
     bool deepWaterShown() const;
     // Ours (co-op): how far its first person's hips are down for the crouch (HumanPuppetFPS::crouchHipsZ, metres, 0 standing)
     f32 crouchDropShown() const;
+    // Ours (co-op): its first person's gait is the run (HumanPuppet::gait 1, what its footsteps' sounds follow, 0x10075D60)
+    bool runningShown() const;
     bool aimingShown() const { return aiming_; }
     // ... and where its head, neck and hands are, traced (the checks)
     void remoteBodyBonesTrace() const;
@@ -1198,6 +1201,11 @@ private:
     i32 remoteBagLink_ = -1;
     bool remoteBagKit_ = false;  // ... the first person's bag actions (120 to 123) merged into its kit
     void remoteBagShow(bool on);  // (PlayableActorRemote.cpp)
+    // ours (co-op): the object of a remote body whose sounds are heard by distance (slib::ai::objectFalloffSet, coop.md 12.44)
+    OBJ* remoteFalloffObject_ = nullptr;
+    // ours (co-op): the backpack a remote body wears (the party's, coop.md 12.40), as backpackShow last showed it; -2 not yet
+    i32 remoteBackpackShown_ = -2;
+    void remoteFalloffSet(OBJ* object);  // (PlayableActorRemote.cpp; nullptr lets the last one go)
 
     void remoteShotShow(i32 attack);  // ours (co-op): a gun's shot shown on a remote body (PlayableActorRemote.cpp)
 

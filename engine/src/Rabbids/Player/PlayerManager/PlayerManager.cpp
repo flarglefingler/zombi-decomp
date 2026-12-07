@@ -341,6 +341,11 @@ void PlayerManager::start() {
     }
 
     newCharacterSettle(saves);
+
+    // Ours (co-op, coop.md 12.43): an actor made before the session's survivor was settled (the host's early createPlayer) takes the
+    // settled one's family, template and look while it has no puppet yet, so its arms and the body the others see are the same survivor
+    if (CoopLink::active() && actor_ && !actor_->puppet())
+        actor_->survivorAppearanceSet(saves.family(), saves.kind(), survivorSpawnData());
 }
 
 void PlayerManager::newCharacterSettle(SaveManager& saves) {

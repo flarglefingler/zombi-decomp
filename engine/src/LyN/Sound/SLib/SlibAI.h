@@ -42,6 +42,8 @@ public:
     void instanceOwnerSet(i32 instance, OBJ* object, i32 position, i32 orientation, i32 mode) override;
 
     void instancePosSet(i32 instance, const Gear::Vec3* position) override;  // 0xC32C10
+    void objectFalloffSet(OBJ* object, u32 setKey) override;                 // ours (co-op)
+    void instanceFalloffSet(i32 instance, u32 setKey) override;              // ours (co-op)
     const SLibSound* bankItemGet(const SnkBank* bank, u32 item) override;    // 0xC33180
 
     // 0xC33120
@@ -114,6 +116,10 @@ private:
 
     std::vector<Following> following_;
     std::vector<System::InstanceId> started_;
+
+    // Ours (co-op): the objects whose sounds take another set's falloff (objectFalloffSet), and that set's key
+    std::vector<std::pair<const LyN::Objects::GameObject*, u32>> falloffObjects_;
+    u32 falloffOf(const LyN::Objects::GameObject* object) const;
 };
 
 }  // namespace LyN::Sound

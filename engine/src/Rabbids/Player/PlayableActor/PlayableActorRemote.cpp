@@ -14,6 +14,7 @@
 #include "Rabbids/Puppet/Outfits/Shape_Manager.h"
 #include "Rabbids/Player/Inventory.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
+#include "Rabbids/UserInterface/GamePad/APPQuestItems.h"
 #include "Rabbids/UserInterface/GamePad/AppAim/APPAim.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
@@ -39,6 +40,12 @@ constexpr u32 kSpine2Bone = 0x1630ABF4;
 constexpr u32 kHeadBone = 0x07C159A2;  // the skeleton's bones (HumanPuppetThirdIK.cpp)
 constexpr u32 kNeckBone = 0x8023796D;
 constexpr i32 kVoiceKitRank = 1;  // the puppet's sound kits: 0 the effects, 1 the voice (docs/player.md)
+// The falloff another player's body is heard with (coop.md 12.44): the survivor's sets are made for the listener, so its sounds
+// take a zombie's, the game's own for the same kind of sound: its steps and its body's sounds the walk's footsteps
+// (Zmb_Bsc_Sfx_Fs_Wlk_Concrete: full to 1.5 m, gone by 15), its voice a zombie's voice (Zmb_Bsc_M1_Vox_Hit_Door_LightGrowl:
+// full to 4 m, gone by 30)
+constexpr u32 kBodyFalloffSet = 0xC2D01670;
+constexpr u32 kVoiceFalloffSet = 0xDDD0097D;
 constexpr i32 kActionPush = 46;  // the arms' shove, with or without a weapon (212 crouched): the first person's clip
 constexpr i32 kActionPushCrouched = 212;
 constexpr f32 kShoveSeconds = 0.9f;  // a shove is over by then: the empty-handed kit's clip never ends on its own
@@ -109,6 +116,8 @@ void PlayableActor::remoteBodySetup(i32 family, i32 outfit, const Shape_Manager:
     if (!body) return;
 
     puppetSet(body);
+    remoteFalloffSet(body->object);
+    remoteBackpackShown_ = -2;  // (the new puppet wears none yet)
     if (auto* third = dynamic_cast<HumanPuppetThird*>(body)) third->remoteAimSet(true);
     body->kindSet(kKindThirdPerson);
     body->otherSet(nullptr);
@@ -266,6 +275,7 @@ void PlayableActor::remoteSoundPlay(u8 kind, i32 item, i32 switchVariable, i32 s
         if (MDF* voice = CoopLink::remoteVoiceKit(u32(player_->index))) {
             if (switchVariable >= 0 && switchValue >= 0) g_slib_ai->switchSet(voice, switchVariable, switchValue);
             const i32 instance = soundKitItemPlay(voice, 0, item, body->object, true);
+            if (instance) g_slib_ai->instanceFalloffSet(instance, kVoiceFalloffSet);
             Gear::trace(Gear::Channel::Coop, "coop body voice item=%d instance=%d\n", item, instance);
             return;
         }
@@ -277,7 +287,16 @@ void PlayableActor::remoteSoundPlay(u8 kind, i32 item, i32 switchVariable, i32 s
 
     SoundInstanceList
         list;  // (a sound of its own that nobody stops: a one-shot, as its owner's lists of this kind are)
-    body->playSound(item, list, switchVariable, switchValue, kitRank);
+    const i32 instance = body->playSound(item, list, switchVariable, switchValue, kitRank);
+    if (instance > 0 && kitRank == kVoiceKitRank) g_slib_ai->instanceFalloffSet(instance, kVoiceFalloffSet);
+}
+
+void PlayableActor::remoteFalloffSet(OBJ* object) {
+    // Ours (co-op): the body's sounds heard by distance, the object's previous one's let go (a body made again, its end)
+    if (object == remoteFalloffObject_) return;
+    if (remoteFalloffObject_) g_slib_ai->objectFalloffSet(remoteFalloffObject_, 0);
+    remoteFalloffObject_ = object;
+    if (object) g_slib_ai->objectFalloffSet(object, kBodyFalloffSet);
 }
 
 bool PlayableActor::remoteBody() const { return player_ && player_->remote; }
@@ -300,6 +319,14 @@ f32 PlayableActor::crouchDropShown() const {
     if (!body) return 0.0f;
     const auto* first = dynamic_cast<const HumanPuppetFPS*>(body->puppetOfKind(0));
     return first ? std::max(0.0f, -first->crouchHipsZ()) : 0.0f;
+}
+
+bool PlayableActor::runningShown() const {
+    // The first person's gait (HumanPuppetFPS::setGait, 1 the run), whichever of the survivor's puppets is in use
+    HumanPuppet* body = const_cast<HumanPuppet*>(puppet());
+    if (!body) return false;
+    const auto* first = dynamic_cast<const HumanPuppet*>(body->puppetOfKind(0));
+    return first && first->gait() == 1;
 }
 
 bool PlayableActor::deepWaterShown() const {
@@ -349,6 +376,17 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
     if (auto* third = dynamic_cast<HumanPuppetThird*>(body)) {
         third->remoteMoveSet(dead ? Gear::Vec3{} : shown.velocity);
         third->remoteCrouchSet(dead ? 0.0f : shown.crouchDrop);
+        third->remoteRunSet(shown.running && !dead);
+    }
+
+    // The worn backpack: the party's (coop.md 12.40), as the owner's own puppet wears it (backpackShow, 0x100E35F0), shown again
+    // when it changes (the local player's is shown by the inventory's pick-up of one, APPQuestItems)
+    const DRCManager* drc = DRCManager::instance();
+    const APPQuestItems* quest = drc ? drc->questItems() : nullptr;
+    const i32 backpack = quest ? quest->backpack() : -1;
+    if (backpack != remoteBackpackShown_) {
+        remoteBackpackShown_ = backpack;
+        backpackShow();
     }
 
     // The torch as its owner has it (the actor's own update of it follows the body's head)

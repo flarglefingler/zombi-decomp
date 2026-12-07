@@ -803,6 +803,23 @@ Now (ours, [I], T569) the host's missions are the session's: the host sends its 
 
 **Not done.** Built, not run: the user tests it. The scripts' own tests on a guest (its sequencers) still run on the guest's state.
 
+### 12.43 The survivor's look is one survivor's (2026-12-07)
+
+The user's test: a player's arms did not match their body, and the look could differ between machines: one player wore the police officer's outfit, another machine showed them in a brown shirt, and their own sleeves were short. The session's survivor pick (`SaveManager::coopSurvivorMake`) sets the cached family and template (`family()`, `kind()`) at once, but the profile's DNA changes only with the loadout (`coopLoadoutMake`, in `PlayerManager::start`). An actor made in between (the host's early `createPlayer`) took the pick's family and template with the former survivor's spawn data (`spawnData()`, the outfit's materials and colours) and set its first person's arms up from that mix (`setupPuppets`, the arms' template by `puppetTemplate`). The look sent to the others (`kPacketLook`) was the one its body really wore, so the other machines saw one survivor and the player's own arms showed another.
+
+Now (ours, [I], T570) while a pick waits for its loadout, `spawnData()` and `characterDna()` are the pick's, and `PlayerManager::start` sets an actor that has no puppet yet up again with the settled survivor (`survivorAppearanceSet`), so the arms, the body and what the others are sent come from one DNA. A remote body also wears the backpack now (`backpackShow`, `0x100E35F0`): it is the party's (12.40), and the body shows it again when it changes (`remoteBodyAnimate`).
+
+**Not done.** Built, not run: the user tests it.
+
+### 12.44 Another player's steps and sounds (2026-12-07)
+
+The user's test: a walking player's steps sounded like running to the others, and the other players' sounds seemed to play at full volume wherever they were.
+
+- **Walk or run.** A remote body picked its steps' sounds by its speed (`HumanPuppetThirdRemote.cpp`: the run's from 2.6 m/s), but the survivor's normal pace is 3.0 m/s (docs/player.md), so a walk played the run's. The game picks them by the first person's gait (`HumanPuppetFPS::footsteps`, `0x10075D60`: `HumanPuppet::gait` 1 the run). Now (ours, T571) the owner sends that gait (`kBodyRunning`, `PlayableActor::runningShown`) and the body's steps and foley follow it (`HumanPuppetThird::remoteRunSet`). The legs' gait is still blended by the speed.
+- **Heard by distance.** The survivor's own sets have no 3D volume insert and a fixed pan (`PC_Fol_Run_L`, `PC_Fs_Male_Walk_L_Concrete`, `PC_Sfx_Male_Jump`: pan flags `0x20000`), because the survivor is the listener. On a body that is not the listener they played at full level and centred at any distance. Now (ours, [I], T571) a remote body's object is marked in SLib (`slib::ai::objectFalloffSet`; `instanceFalloffSet` for one instance). Every sound of a kit it owns, or that follows it, takes the 3D volume and pan inserts of a zombie's set for the same kind of sound, but only where its own set has no 3D volume: the steps and the body's sounds take the walk's footsteps (`Zmb_Bsc_Sfx_Fs_Wlk_Concrete`, full to 1.5 m, gone by 15 m), and the voice takes a zombie's voice (`Zmb_Bsc_M1_Vox_Hit_Door_LightGrowl`, full to 4 m, gone by 30 m). The mark is let go when the body is made again or torn down.
+
+**Not done.** Built, not run: the user tests it. The falloffs are the zombies' and not measured against the retail game, which has no other player.
+
 ## 13. The merge ledger
 
 The existing files each step has changed, kept current as steps land, for checking a `git merge enhancements`.

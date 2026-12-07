@@ -555,6 +555,10 @@ void SaveManager::rebirth(bool useRebirthState) {
 
 reflx::View SaveManager::spawnData() const {
     if (!hasProfile_) return {};
+    // Ours (co-op, coop.md 12.43): between a session's survivor pick and its loadout (coopSurvivorMake, coopLoadoutMake) the cached
+    // family and template are the pick's (the kits are chosen by them), so its DNA is too: an actor made then (the host's early
+    // createPlayer) wears the pick's outfit with the pick's materials, not the profile's former survivor's
+    if (coopDnaHeld_ && !coopLoadoutDone_) return viewOf(coopDna_).structField("m_SpawnData");
     return viewOf(profile_)
         .structField("player")
         .structField("state")
@@ -564,6 +568,7 @@ reflx::View SaveManager::spawnData() const {
 
 reflx::View SaveManager::characterDna() const {
     if (!hasProfile_) return {};
+    if (coopDnaHeld_ && !coopLoadoutDone_) return viewOf(coopDna_);  // (the pick's, as spawnData)
     return viewOf(profile_).structField("player").structField("state").structField("character");
 }
 

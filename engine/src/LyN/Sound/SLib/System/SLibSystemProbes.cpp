@@ -43,6 +43,11 @@ void System::trackObject(InstanceId id, const void* object) {
     if (Instance* instance = find(id)) instance->trackedObject = object;
 }
 
+void System::falloffSet(InstanceId id, u32 setKey) {
+    // Ours (co-op): another player's body's sounds, heard by distance (docs/after-finishing/coop.md 12.44)
+    if (Instance* instance = find(id)) instance->falloff = setKey ? set(setKey) : nullptr;
+}
+
 bool System::stopRequested(InstanceId id) const {
     const Instance* instance = find(id);
 

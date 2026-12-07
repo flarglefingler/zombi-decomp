@@ -643,7 +643,7 @@ void HumanPuppetThird::remoteStride(f32 dt) {
             foot.plant = landing;
             foot.foleyDone = false;
             strideSteps_++;
-            if (speed > kStepSoundSpeedMin) footstepPlay(strideRun_ > 0.5f ? 8 + i : i);
+            if (speed > kStepSoundSpeedMin) footstepPlay(remoteRunning_ ? 8 + i : i);
         } else if (!stance && foot.stance) {  // lifts (from its toes: the ankle up by the heel's rise)
             foot.stance = false;
             foot.liftoff = vAdd(foot.plant, vMul(up, heelRise));
@@ -675,7 +675,7 @@ void HumanPuppetThird::remoteStride(f32 dt) {
             const f32 swingSeconds = (1.0f - duty) * cycleSeconds;
             if (!foot.foleyDone && q >= 1.0f - kFootstepFoleyLead / std::max(swingSeconds, 1e-3f)) {
                 foot.foleyDone = true;
-                if (speed > kStepSoundSpeedMin) footstepPlay(strideRun_ > 0.5f ? 10 + i : 6 + i);
+                if (speed > kStepSoundSpeedMin) footstepPlay(remoteRunning_ ? 10 + i : 6 + i);
             }
         }
 

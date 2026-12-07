@@ -172,6 +172,7 @@ constexpr u8 kBodyAiming = 4;
 constexpr u8 kBodyScanning = 8;
 constexpr u8 kBodyHighBeam = 16;
 constexpr u8 kBodyDeepWater = 32;  // in deep water: the bag over its head (BehaviourDeepWater, coop.md 12.23)
+constexpr u8 kBodyRunning = 64;  // its gait is the run: its steps sound the run's (coop.md 12.43)
 constexpr u32 kHeadBoneKey = 0x07C159A2;  // the survivor skeleton's head
 constexpr f32 kNameTagAboveHead = 0.22f;  // m: a name tag over the head bone
 constexpr i64 kMotionComponent =
@@ -617,6 +618,7 @@ BodyExtra extraOf(const PlayableActor& actor) {
     if (actor.scannerRaised()) extra.flags |= kBodyScanning;
     if (actor.flashLightHighBeam()) extra.flags |= kBodyHighBeam;
     if (actor.deepWaterShown()) extra.flags |= kBodyDeepWater;
+    if (actor.runningShown()) extra.flags |= kBodyRunning;
     extra.weapon = u16(actor.weaponTypeShown());
     extra.crouchDrop = u8(std::clamp(std::lround(actor.crouchDropShown() * 100.0f), 0L, 255L));
     static u8 lastFlags = 0xFF;
@@ -4184,6 +4186,7 @@ bool CoopLink::replicaPlace(Entity& entity) {
         body.scanning = (g_remoteExtra[slot].flags & kBodyScanning) != 0;
         body.highBeam = (g_remoteExtra[slot].flags & kBodyHighBeam) != 0;
         body.deepWater = (g_remoteExtra[slot].flags & kBodyDeepWater) != 0;
+        body.running = (g_remoteExtra[slot].flags & kBodyRunning) != 0;
         body.crouchDrop = f32(g_remoteExtra[slot].crouchDrop) * 0.01f;
         body.weapon = g_remoteExtra[slot].weapon;
         body.thirdAction = g_remoteExtra[slot].thirdAction;

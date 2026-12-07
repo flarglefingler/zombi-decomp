@@ -238,6 +238,7 @@ struct System::Instance {
     const void* trackedObject = nullptr;
 
     f32 instanceParams[kInstanceParamCount] = {};  // +0xDC (a multi-player copies them to its children, 0x5DAD30)
+    std::shared_ptr<const SoundSet> falloff;  // ours (co-op, falloffSet): the set whose 3D volume and pan stand in
 
     // +0x9C / +0x90: the object the instance's position follows and its bone (the instance's vt+0x2C, 0x5D5700), none /
     // 0xFF; a position set clears them (0x5D58A0)

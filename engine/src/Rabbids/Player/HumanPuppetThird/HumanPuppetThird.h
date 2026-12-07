@@ -182,6 +182,9 @@ public:
     void remoteMoveSet(const Gear::Vec3& velocity) { strideVelocity_ = velocity; }
     // ... and crouched as its owner is (a crouch area's crouch: its first person's hips drop, metres, 0 standing; remoteStride squats it)
     void remoteCrouchSet(f32 drop) { crouchDrop_ = drop; }
+    // ... and its steps' sounds walking or running as its owner's (its first person's gait, HumanPuppet::gait, 1 running: the
+    // original's footsteps pick the run's by it, 0x10075D60), not by the speed
+    void remoteRunSet(bool running) { remoteRunning_ = running; }
     f32 crouchShare() const;  // how far into the crouch, 0 standing to 1 down
     void remoteStride(f32 dt);
     f32 strideBlend() const { return strideBlend_; }
@@ -350,6 +353,7 @@ private:
     f32 strideSpeed_ = 0.0f;
     u32 strideSteps_ = 0;
     f32 crouchDrop_ = 0.0f;  // ours (co-op): the owner's crouch hips drop, m
+    bool remoteRunning_ = false;  // ours (co-op): the owner's gait is the run (its steps' sounds the run's)
     bool strideArmsFree_ = true;
     bool remoteMasked_ = false;
     bool remoteOwnClip_ = false;
