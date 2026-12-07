@@ -49,6 +49,12 @@ struct Camera {
     f32 pitch = 0;  // radians, positive looks up
     f32 fovY = 1.05f;
 
+    // The vertical field of view the game set for its 16:9 picture, when `fovY` is the one the window's shape draws
+    // with (ScreenLayout::cameraFor, the setting "Aspect: Fill", docs/after-finishing/widescreen.md 4.2); 0 when `fovY`
+    // is the game's. The item view distances and the LOD measure keep the game's
+    f32 gameFovY = 0;
+    f32 gameAspect = 0;  // the aspect of the game's picture (the safe area's) with it; 0 with `gameFovY`
+
     // An explicit orientation instead of yaw and pitch (the faces of an environment light's
     // capture): the camera looks along `look` with `up` up. Unused while `up` is zero.
     Gear::Vec3 look, up;

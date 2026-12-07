@@ -22,6 +22,7 @@
 #include <utility>
 
 #include "FIRe/Draw.h"
+#include "FIRe/EdgeShift.h"
 #include "FIRe/FIRePlayer.h"
 #include "Gear/Logging/DebugSwitches.h"
 #include "Gear/Logging/Log.h"
@@ -400,7 +401,8 @@ void FirePass::displayFor(u32 ratio, u32 targetWidth, u32 targetHeight, u32& wid
 }
 
 void FirePass::encode(id<MTLCommandBuffer> commandBuffer, id<MTLTexture> target, u32 targetWidth, u32 targetHeight,
-                      u32 ratio, const FireRecording& player, const f32 rect[4], const f32* clip, u64 frame) {
+                      u32 ratio, const FireRecording& player, const f32 rect[4], const f32* clip, u64 frame,
+                      const EdgeMargins* margins) {
     cb_ = commandBuffer;
     frame_ = frame;
     target_ = target;
@@ -449,7 +451,26 @@ void FirePass::encode(id<MTLCommandBuffer> commandBuffer, id<MTLTexture> target,
         stencil_ = [device_ newTextureWithDescriptor:descriptor];
     }
 
-    player.replay(*this);
+    // The widescreen setting (docs/after-finishing/widescreen.md 4.5): the display's rectangle is the safe area and the
+    // target is larger; the tagged draws move out by their edge's margin, in display pixels
+    extended_ = margins != nullptr;
+    wideScissor_ = {0, 0, targetWidth, targetHeight};
+    if (margins && rect_[2] > 0 && rect_[3] > 0) {
+        LyN::FIRe::EdgeShift shift;
+        shift.left = margins->left * f32(displayWidth_) / f32(rect_[2]);
+        shift.right = margins->right * f32(displayWidth_) / f32(rect_[2]);
+        shift.top = margins->top * f32(displayHeight_) / f32(rect_[3]);
+        shift.bottom = margins->bottom * f32(displayHeight_) / f32(rect_[3]);
+        shift.displayWidth = displayWidth_;
+        shift.displayHeight = displayHeight_;
+
+        LyN::FIRe::EdgeShiftDevice shifted(*this, shift);
+        player.replay(shifted);
+    } else {
+        player.replay(*this);
+    }
+
+    extended_ = false;
     cb_ = nil;
     target_ = nil;
 }
@@ -490,6 +511,7 @@ void FirePass::drawTriangles(const LyN::FIRe::DrawState& drawState, LyN::FIRe::V
     const u8 reference = u8(stencilMode_ == kIncrement ? reference_ - 1 : reference_);
     commands_.push_back(
         {drawState, format, offset, count, stencilMode_, reference, std::exchange(clearPending_, false)});
+    commands_.back().wide = extended_ && drawState.anchor != LyN::FIRe::Anchor::None;
 }
 
 // BeginSubmitMask (0x4C1440): the reference up by one, the stencil cleared on a frame's first mask
@@ -575,10 +597,17 @@ void FirePass::flush() {
     const f32 clipBiasX = 2.0f * f32(rect_[0]) / width_ - 1.0f;
     const f32 clipBiasY = 1.0f - 2.0f * f32(rect_[1]) / height_;
 
+    bool scissorWide = false;  // the encoder holds wideScissor_ (a pass starts with the display's)
     for (const Command& command : commands_) {
         if (command.clearStencil && !cleanPass) {
             beginRenderPass(true);
             cleanPass = true;
+            scissorWide = false;
+        }
+
+        if (command.wide != scissorWide) {
+            [encoder_ setScissorRect:command.wide ? wideScissor_ : scissor_];
+            scissorWide = command.wide;
         }
 
         const LyN::FIRe::DrawState& drawState = command.state;
@@ -626,11 +655,11 @@ void FirePass::flush() {
 // and the cinematic bars (0x47FD00 -> 0x4C1050 -> 0x62A6D0)
 void Renderer::Impl::encodeFire(id<MTLCommandBuffer> commandBuffer, MTLRenderPassDescriptor* output, u32 targetWidth,
                                 u32 targetHeight, const std::vector<FireRecording>& players, const f32 rect[4],
-                                const f32* clip) {
+                                const f32* clip, const EdgeMargins* margins) {
     FirePass& fire = fireDevice();
     for (const FireRecording& player : players)
         fire.encode(commandBuffer, output.colorAttachments[0].texture, targetWidth, targetHeight,
-                    LyN::K3D::renderGlobals().ratio, player, rect, clip, shFrameStamp);
+                    LyN::K3D::renderGlobals().ratio, player, rect, clip, shFrameStamp, margins);
     fire.finish();  // (the players' displays share a pass where they can: the next pass starts after it)
 }
 
@@ -649,7 +678,8 @@ bool Renderer::Impl::prepareFirePipelines() {
 }
 
 void Renderer::Impl::encodeStr(id<MTLCommandBuffer> commandBuffer, MTLRenderPassDescriptor* output, u32 targetWidth,
-                               u32 targetHeight, u32 viewport, const f32 rect[4]) {
+                               u32 targetHeight, u32 viewport, const f32 rect[4], const u32* layoutSize,
+                               const f32* scissor) {
     // 0x4AA9A0 selects a viewport and sorts its entries by +0x16 order.
     // The main renderer is viewport zero; a later display entry draws its own (the controller's
     // pointer, 0x10198190, is viewport 3's) in its view's rectangle (Renderer::setDisplays).
@@ -685,14 +715,27 @@ void Renderer::Impl::encodeStr(id<MTLCommandBuffer> commandBuffer, MTLRenderPass
     const u32 top = edgeInPixels(rect[1], targetHeight);
     const u32 right = std::max(edgeInPixels(rect[0] + rect[2], targetWidth), left);
     const u32 bottom = std::max(edgeInPixels(rect[1] + rect[3], targetHeight), top);
-    const f32 scaleX = f32(right - left) / f32(targetWidth);
-    const f32 scaleY = f32(bottom - top) / f32(targetHeight);
+    const u32 layoutWidth = layoutSize ? layoutSize[0] : targetWidth;
+    const u32 layoutHeight = layoutSize ? layoutSize[1] : targetHeight;
+    const f32 scaleX = f32(right - left) / f32(layoutWidth);
+    const f32 scaleY = f32(bottom - top) / f32(layoutHeight);
 
-    [encoder setScissorRect:(MTLScissorRect){left, top, right - left, bottom - top}];
+    if (scissor) {
+        const u32 scissorLeft = edgeInPixels(scissor[0], targetWidth);
+        const u32 scissorTop = edgeInPixels(scissor[1], targetHeight);
+        const u32 scissorRight = std::max(edgeInPixels(scissor[0] + scissor[2], targetWidth), scissorLeft);
+        const u32 scissorBottom = std::max(edgeInPixels(scissor[1] + scissor[3], targetHeight), scissorTop);
+
+        [encoder setScissorRect:(MTLScissorRect){scissorLeft, scissorTop, scissorRight - scissorLeft,
+                                                 scissorBottom - scissorTop}];
+    } else {
+        [encoder setScissorRect:(MTLScissorRect){left, top, right - left, bottom - top}];
+    }
+
     [encoder setRenderPipelineState:strPipeline];
     [encoder setFragmentSamplerState:clampSampler atIndex:0];
     for (const LyN::Strings::Entry* entry : selected) {
-        const LyN::Strings::TextLayout textLayout = LyN::Strings::layout(*entry, sources, targetWidth, targetHeight);
+        const LyN::Strings::TextLayout textLayout = LyN::Strings::layout(*entry, sources, layoutWidth, layoutHeight);
         for (const LyN::Strings::GlyphQuad& quad : textLayout.glyphs) {
             id<MTLTexture> glyphTexture = rawTexture(quad.textureKey, *assets);
             if (!glyphTexture || quad.width <= 0 || quad.height <= 0) continue;

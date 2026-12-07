@@ -643,10 +643,10 @@ void Renderer::Impl::applyPending() { apply(pending); }
 // The frame's target size: the game's viewport (the 16:9 the gamecode set) in a window of another shape is drawn at its own
 // size (encode's `boxed`)
 void Renderer::Impl::frameTargetSize(u32 width, u32 height, u32& targetWidth, u32& targetHeight) {
-    const LyN::K3D::Viewport viewport = LyN::K3D::displayViewport(LyN::K3D::renderGlobals().ratio, width, height);
-    const bool boxed = !viewport.covers(width, height) && viewport.width > 0 && viewport.height > 0;
-    targetWidth = boxed ? viewport.width : width;
-    targetHeight = boxed ? viewport.height : height;
+    const ScreenLayout layout = screenLayout(LyN::K3D::renderGlobals().ratio, width, height);
+    const bool boxed = !layout.safe.covers(width, height) && layout.safe.width > 0 && layout.safe.height > 0;
+    targetWidth = boxed && !layout.fill ? layout.safe.width : width;
+    targetHeight = boxed && !layout.fill ? layout.safe.height : height;
 }
 
 // What the draw reads of the game's live state, for a frame of this size: FIRe's players walked into recordings, the STR
@@ -688,15 +688,21 @@ void Renderer::Impl::applyPending(u32 width, u32 height) {
 // into the window and the overlays, in the order of the exe's frame; each step is its own call or its own encoder,
 // and the steps share the frame's output, size and stats.
 FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> commandBuffer, MTLRenderPassDescriptor* output,
-                                  const Camera& camera, u32 width, u32 height) {
+                                  const Camera& gameCamera, u32 width, u32 height) {
     // The game draws everything (the 3D view, the post chain, the cinematic bars, FIRe, STR) into a
     // viewport of the window at the screen ratio the gamecode set, 16:9 (0x48D2D0), and clears the
     // rest of the back buffer each frame (0x482BB0 -> 0x4828E0, K3D_ClearUncoveredScreenSet). In a
     // window of that aspect the viewport is the window; otherwise the frame is drawn at the
     // viewport's size into viewportTarget and set into the window after the ramp (docs/formats/
-    // postprocess.md, The game's viewport in the window)
+    // postprocess.md, The game's viewport in the window).
+    // The setting "Aspect: Fill" (docs/after-finishing/widescreen.md) is not the exe's: the 3D scene and its post
+    // chain are drawn into the whole window, with the field of view widened for a taller one, and only the 2D layers
+    // keep the 16:9 safe area (the HUD's edge elements move out to the window's edges)
     const LyN::K3D::RenderGlobals& globals = LyN::K3D::renderGlobals();
-    const LyN::K3D::Viewport viewport = LyN::K3D::displayViewport(globals.ratio, width, height);
+    const ScreenLayout layout = screenLayout(globals.ratio, width, height);
+    const Camera camera = layout.cameraFor(gameCamera);
+    const LyN::K3D::Viewport viewport =
+        layout.fill ? LyN::K3D::Viewport{0, 0, width, height} : LyN::K3D::displayViewport(globals.ratio, width, height);
     MTLRenderPassDescriptor* const windowOutput = output;
     const u32 windowWidth = width, windowHeight = height;
     const bool boxed = !viewport.covers(width, height) && viewport.width > 0 && viewport.height > 0;
@@ -776,8 +782,9 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> commandBuffer, MTLRenderP
     collectLightItems();  // the run-time objects' lights, after the scene's
     encodeView(commandBuffer, frameOutput, camera, width, height, false, stats);
     encodeFullScreenVideo(commandBuffer, frameOutput, width, height);
-    encodeBorder(commandBuffer, frameOutput, width,
-                 height);  // 0x4B8F70: after the scene's post chain or the video, before FIRe
+    encodeBorder(commandBuffer, frameOutput, width, height, layout.fill ? layout.safe.y : 0,
+                 layout.fill ? layout.safe.height
+                             : 0);  // 0x4B8F70: after the scene's post chain or the video, before FIRe
     encodeBootImage(commandBuffer, frameOutput, width, height);
 
     // With a later display entry's view, the TV view's image as its scene and post chain left it: the
@@ -814,20 +821,35 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> commandBuffer, MTLRenderP
 
     // ZD_SHOW_NAVMESH (debug.mm)
     if (debug.navMesh && ensureNavMesh()) encodeNavMesh(commandBuffer, frameOutput, camera, width, height);
+    // Under Fill the 2D layers are laid by the safe area (the 16:9 rectangle retail draws everything into) in the
+    // window-sized target; the HUD's edge elements move out by the margins (4.5, 4.6 of the doc)
+    f32 safeRect[4] = {0, 0, 1, 1};
+    const u32 safeSize[2] = {layout.safe.width, layout.safe.height};
+    const EdgeMargins safeMargins = layout.margins();
+    if (layout.fill) layout.safeFractions(safeRect);
     {
         Gear::perf::Scope scope(Gear::perf::kFireEncode);
-        if (!fireRecorded.empty()) encodeFire(commandBuffer, frameOutput, width, height, fireRecorded, kFullRect);
+        if (!fireRecorded.empty())
+            encodeFire(commandBuffer, frameOutput, width, height, fireRecorded, layout.fill ? safeRect : kFullRect,
+                       nullptr, layout.extended() ? &safeMargins : nullptr);
     }  // the HUD (fire.mm)
 
     // 0x4802C0 -> 0x47F5E0 -> 0x48E550(1,...,0): 2D STR is queued before
     // the scene, but its batch flag 1 excludes it from 0x47FD00's early flush.
     // Draw after that function's post/FIRe passes, before the display gamma ramp.
-    encodeStr(commandBuffer, frameOutput, width, height);
+    if (layout.fill)
+        encodeStr(commandBuffer, frameOutput, width, height, 0, safeRect, safeSize, kFullRect);
+    else
+        encodeStr(commandBuffer, frameOutput, width, height);
 
     // The later display entries the TV shows, each in its rectangle: its view of the level with one,
     // its FIRe players, then its STR viewport's 2D text (the same order as view 0's: 0x47FD00's scene and
     // FIRe, then 0x47F5E0's 2D batch)
-    for (const Renderer::Display& display : displays) {
+    for (const Renderer::Display& entry : displays) {
+        // Under Fill the entry's rectangle (fractions of the safe area) is mapped onto the real viewport, a corner's
+        // rectangle (the minimap's picture-in-picture) moved by that corner's margins
+        Renderer::Display display = entry;
+        if (layout.fill) layout.mapRect(entry.rect, display.rect);
         Renderer::Display content = display;
         const bool fitMap = display.scene && display.strViewport == 1 && !display.fireRecorded.empty();
         if (fitMap) {
@@ -949,7 +971,8 @@ void Renderer::Impl::encodeView(id<MTLCommandBuffer> commandBuffer, MTLRenderPas
 
         // The LOD sets' levels from this camera (0x537810); the spot shadow maps draw the casters' levels as
         // the view picks them, so a map whose kept casters' levels changed redraws (updateShadowCasters)
-        viewFovY = camera.fovY;
+        viewFovY =
+            camera.gameFovY > 0 ? camera.gameFovY : camera.fovY;  // Fill: the game's field, the LOD levels are retail's
         updateLods(camera.position, viewFovY);
     }
 
@@ -1149,8 +1172,17 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> commandBuffer, co
 
     // The view's object distance scale (view +0x2F0, 0x47C7B0): a perspective projection (its _34 is not 0)
     // takes the smaller of _11 and _22 x 0.6553853, times the settings' +0xE0 / 100
+    // Under Fill the game's own picture (its field and the safe area's aspect) gives the number, so the distances
+    // objects are shown at stay retail's whatever the window's shape
+    Gear::Mat4 gameProjection = projection;
+    if (camera.gameAspect > 0) {
+        Camera gameCamera = camera;
+        gameCamera.fovY = camera.gameFovY;
+        gameProjection = gameCamera.projection(camera.gameAspect, clipNear, clipFar);
+    }
+
     itemViewScale = debug.viewDistances
-                        ? std::min(projection.at(0, 0), projection.at(1, 1)) * kViewDistanceProjectionScale *
+                        ? std::min(gameProjection.at(0, 0), gameProjection.at(1, 1)) * kViewDistanceProjectionScale *
                               (viewSettings.camera.distanceScale * kObjectDistanceScaleUnit)
                         : 0.0f;
     setPassViewProj(projection, camera.view());
@@ -2053,13 +2085,14 @@ bool Renderer::Impl::renderToPng(const Camera& camera, u32 width, u32 height, co
     if (const char* prefix = Gear::switchGet("ZD_ENV_DUMP")) dumpEnvCaptures(prefix);
     if (const char* spec = Gear::switchGet("ZD_SHADOW_DUMP")) dumpShadowMaps(spec);
     if (Gear::switchGet("ZD_LIST_LODS")) {  // the levels the last frame drew
-        updateLods(camera.position, camera.fovY);
+        const f32 lodFovY = camera.gameFovY > 0 ? camera.gameFovY : camera.fovY;
+        updateLods(camera.position, lodFovY);
         for (size_t i = 0; i < lodGroups.size(); i++) {
             const LodGroup& lodGroup = lodGroups[i];
             Gear::traceWrite(Gear::Channel::Lods, "LOD %zu at %.1f %.1f %.1f: level %u (measure %.2f)\n", i,
                              lodGroup.center.x, lodGroup.center.y, lodGroup.center.z, unsigned(lodGroup.current),
                              std::max(Gear::length(lodGroup.center - camera.position) - lodGroup.halfDiagonal, 0.0f) *
-                                 camera.fovY);
+                                 lodFovY);
         }
     }
 

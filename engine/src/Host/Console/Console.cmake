@@ -14,5 +14,5 @@ add_library(zd_console STATIC
   ${ZD_CONSOLE_DIR}/GameCommands.cpp
   ${ZD_CONSOLE_DIR}/PlayerCommands.cpp)
 target_include_directories(zd_console PRIVATE ${CMAKE_SOURCE_DIR}/src/Host)
-target_link_libraries(zd_console PUBLIC zd_engine PRIVATE zd_overlay zd_play)
+target_link_libraries(zd_console PUBLIC zd_engine PRIVATE zd_overlay zd_play zd_render)
 target_link_libraries(ZOMBI PRIVATE zd_console)

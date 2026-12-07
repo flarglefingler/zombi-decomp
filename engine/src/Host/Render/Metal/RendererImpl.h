@@ -973,7 +973,10 @@ struct Renderer::Impl {
     void encodeBootImage(id<MTLCommandBuffer> commandBuffer, MTLRenderPassDescriptor* output, u32 width, u32 height);
 
     // 0x4B8F70 -> 0x4B9C20: the view's border, two bars over its finished image (view_settings.mm)
-    void encodeBorder(id<MTLCommandBuffer> commandBuffer, MTLRenderPassDescriptor* output, u32 width, u32 height);
+    // Under the setting Fill the bars are measured on the safe area (the 16:9 rectangle retail draws into) of the
+    // window-sized frame: `safeTop` and `safeHeight` in pixels; 0 for both (Letterbox): the whole frame
+    void encodeBorder(id<MTLCommandBuffer> commandBuffer, MTLRenderPassDescriptor* output, u32 width, u32 height,
+                      u32 safeTop = 0, u32 safeHeight = 0);
     static bool neverInSceneColour(const LyN::K3D::MaterialLayer& layer);
     std::vector<int> drawnLayers(u32 mtaKey, LyN::K3D::Assets& assets);
     std::vector<const GpuMaterial*> refractionLayers(u32 mtaKey, LyN::K3D::Assets& assets);
@@ -1213,12 +1216,16 @@ struct Renderer::Impl {
 
     // The players over the frame in a view's rectangle of the window (x, y, width, height)
     void encodeFire(id<MTLCommandBuffer> commandBuffer, MTLRenderPassDescriptor* output, u32 width, u32 height,
-                    const std::vector<FireRecording>& players, const f32 rect[4], const f32* clip = nullptr);
+                    const std::vector<FireRecording>& players, const f32 rect[4], const f32* clip = nullptr,
+                    const EdgeMargins* margins = nullptr);
     id<MTLRenderPipelineState> strPipeline;
 
-    // STR's 2D text of a viewport in its view's rectangle (view 0's: the whole window)
+    // STR's 2D text of a viewport in its view's rectangle (view 0's: the whole window). Under the setting Fill,
+    // `rect` is the safe area, `layoutSize` its size in pixels (the text is laid out for it, not for the window) and
+    // `scissor` the whole window (the menu pointer draws outside the safe area)
     void encodeStr(id<MTLCommandBuffer> commandBuffer, MTLRenderPassDescriptor* output, u32 width, u32 height,
-                   u32 viewport = 0, const f32 rect[4] = kFullRect);
+                   u32 viewport = 0, const f32 rect[4] = kFullRect, const u32* layoutSize = nullptr,
+                   const f32* scissor = nullptr);
 
     // The host's drawing over the finished frame (Renderer::setOverlay: the developer console)
     Renderer::Overlay overlay;

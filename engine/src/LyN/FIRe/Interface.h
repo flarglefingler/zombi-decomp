@@ -7,6 +7,7 @@
 
 #include "Abi/FIRe.h"
 #include "FIRe/Draw.h"
+#include "FIRe/EdgeAnchors.h"
 #include "FIRe/Swf/Records.h"
 #include "Gear/Types.h"
 
@@ -143,6 +144,10 @@ struct DrawState {
     bool smooth = true;       // SetBitmap's (vt+0x2C): bilinear, else nearest
     bool repeat = false;      // SetWrap's (vt+0x34): wrap, else clamp
     BlendMode blend = BlendMode::Normal;
+
+    // The screen edge of the HUD element the draw belongs to (FIRe/EdgeAnchors.h): none in the exe; the host's Fill
+    // setting moves the draw out by that edge's margin (docs/after-finishing/widescreen.md 4.5)
+    Anchor anchor = Anchor::None;
 };
 
 class RenderDevice {

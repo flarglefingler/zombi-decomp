@@ -14,6 +14,7 @@
 #include "FIRe/DisplayList/MovieClip.h"
 #include "FIRe/FIRePlayer.h"
 #include "FIRe/Interface.h"
+#include "FIRe/EdgeShift.h"
 #include "FIRe/DisplayList/DisplayObject.h"
 #include "FIRe/Tessellation/Fix16Math.h"
 #include "FIRe/Swf/Shape.h"
@@ -132,11 +133,37 @@ struct Context {
     struct Mask {
         const DisplayObject* object;
         Matrix parent;  // its parent's matrix to the display
+        Anchor anchor;  // the HUD element it belongs to (the widescreen setting, EdgeAnchors.h)
     };
 
     std::vector<Mask> masks;
     bool submittingMask = false;
     Matrix stage;  // the stage's matrix to the display (0xADF8F0), under every object
+
+    // The widescreen setting's tag: the device stamps the anchor of the element being drawn on its draws
+    // (EdgeShift.h); `anchor` is the element's, kept here for the masks' redraws. Nothing in the exe
+    AnchorTagDevice* tag = nullptr;
+    Anchor anchor = Anchor::None;
+    u32 depth = 0;  // how deep in the display list the clip being drawn is (the table's names are at depth 1 and 2)
+};
+
+// The widescreen table's names are looked up for the root's children and their children (EdgeAnchors.h)
+constexpr u32 kAnchorDepth = 2;
+
+// Draws `object` as part of the element `anchor` (the draws it makes are tagged with it)
+struct AnchorScope {
+    Context& context;
+    Anchor saved;
+
+    AnchorScope(Context& scopeContext, Anchor anchor) : context(scopeContext), saved(scopeContext.anchor) {
+        context.anchor = anchor;
+        if (context.tag) context.tag->anchorSet(anchor);
+    }
+
+    ~AnchorScope() {
+        context.anchor = saved;
+        if (context.tag) context.tag->anchorSet(saved);
+    }
 };
 
 void warnOnce(const char* what, u32 value) {
@@ -425,6 +452,7 @@ void submitMasks(Context& context) {
             context.device.nextNestedMask();
 
         const Context::Mask& entry = context.masks[i];
+        const AnchorScope anchorScope(context, entry.anchor);
         drawObject(context, *entry.object, entry.parent, ColorTransform{}, BlendMode::Normal);
     }
 
@@ -497,14 +525,24 @@ void drawChildren(Context& context, const MovieClip& clip, const Matrix& matrix,
             }
 
             clipDepths.push_back(child->clipDepth());
-            context.masks.push_back({child.get(), matrix});
+            context.masks.push_back({child.get(), matrix, context.anchor});
             submitMasks(context);
             continue;
         }
 
         if (emptyUntil) continue;
 
+        // The widescreen setting: an element the movie's table names (the root's children and theirs) carries its edge
+        Anchor anchor = context.anchor;
+        if (context.tag && context.depth < kAnchorDepth) {
+            const Anchor named = edgeAnchorOf(child->name());
+            if (named != Anchor::None) anchor = named;
+        }
+
+        const AnchorScope anchorScope(context, anchor);
+        context.depth++;
         drawObject(context, *child, matrix, transform, blend);
+        context.depth--;
     }
 
     while (!clipDepths.empty()) popMask();
@@ -564,7 +602,7 @@ void drawObject(Context& context, const DisplayObject& object, const Matrix& par
     if (scriptMask) {
         if (!drawsInto(*scriptMask)) return;
 
-        context.masks.push_back({scriptMask, worldOfParent(context, *scriptMask)});
+        context.masks.push_back({scriptMask, worldOfParent(context, *scriptMask), context.anchor});
         submitMasks(context);
     }
 
@@ -637,7 +675,10 @@ void fireDisplaySize(u32 ratio, u32 viewportWidth, u32 viewportHeight, u32 targe
 }
 
 void drawPlayer(Player& player, RenderDevice& device) {
-    Context context{player, device, {}, false, {}};
+    // The widescreen setting's tagging device in front of the recording: with no element in an anchored table the draws
+    // pass through untouched
+    AnchorTagDevice tag(device);
+    Context context{player, tag, {}, false, {}, &tag};
 
     u32 displayWidth = 0;
     u32 displayHeight = 0;
@@ -647,9 +688,9 @@ void drawPlayer(Player& player, RenderDevice& device) {
     const Matrix stage = stageMatrix(player.movie().stage(), displayWidth, displayHeight);
     context.stage = stage;
 
-    device.beginDisplay();
+    tag.beginDisplay();
     drawObject(context, player.root(), stage, ColorTransform{}, BlendMode::Normal);
-    device.endDisplay();
+    tag.endDisplay();
 }
 
 namespace {

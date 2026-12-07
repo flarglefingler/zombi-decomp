@@ -277,10 +277,29 @@ RENDERS=(
   "ui_start_screen_return||--front-end-play 200~.;1~Enter;80~.;1~Esc;120~."
   "ui_pause_root||--wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-input 120~.;1~Esc;60~."
   "ui_pause_cursor||--wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-input 120~.;1~Esc;60~pointer=0.5,0.5"
-  "ui_pause_tall||--size 1440x900 --wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-input 120~.;1~Esc;60~."
-  "ui_pause_wide||--size 2560x1080 --wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-input 120~.;1~Esc;60~."
-  "view_viewport_tall||--size 1440x900 --wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-input 120~."
-  "view_viewport_wide||--size 2560x1080 --wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-input 120~."
+  "ui_pause_tall|ZD_ASPECT=letterbox|--size 1440x900 --wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-input 120~.;1~Esc;60~."
+  "ui_pause_wide|ZD_ASPECT=letterbox|--size 2560x1080 --wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-input 120~.;1~Esc;60~."
+  "view_viewport_tall|ZD_ASPECT=letterbox|--size 1440x900 --wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-input 120~."
+  "view_viewport_wide|ZD_ASPECT=letterbox|--size 2560x1080 --wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-input 120~."
+  # The setting "Aspect: Fill" (docs/after-finishing/widescreen.md): the 3D view and the post chain fill the window, the HUD
+  # and the menus keep the 16:9 layout with the edge elements out at the window's edges. The five above stay on the faithful
+  # line (ZD_ASPECT=letterbox); these render at 21:9, 32:9, 16:10 and 4:3 (the size is the case's own, after the default)
+  "widescreen_hud_219|ZD_ASPECT=fill|--size 2560x1080 --wog M01M02_SafeHouseRoomSASS --play --play-generator --play-torch-full --play-paf 0x1008001,20,1 --play-input 90~."
+  "widescreen_hud_329|ZD_ASPECT=fill|--size 3840x1080 --wog M01M02_SafeHouseRoomSASS --play --play-generator --play-torch-full --play-paf 0x1008001,20,1 --play-input 90~."
+  "widescreen_hud_1610|ZD_ASPECT=fill|--size 1440x900 --wog M01M02_SafeHouseRoomSASS --play --play-generator --play-torch-full --play-paf 0x1008001,20,1 --play-input 90~."
+  "widescreen_hud_43|ZD_ASPECT=fill|--size 1024x768 --wog M01M02_SafeHouseRoomSASS --play --play-generator --play-torch-full --play-paf 0x1008001,20,1 --play-input 90~."
+  "widescreen_menu_219|ZD_ASPECT=fill|--size 2560x1080 --front-end-play 200~.;1~Enter;100~.;1~Down;40~.~pointer=0.3,0.55"
+  "widescreen_menu_43|ZD_ASPECT=fill|--size 1024x768 --front-end-play 200~.;1~Enter;100~.;1~Down;40~.~pointer=0.3,0.55"
+  "widescreen_pause_219|ZD_ASPECT=fill|--size 2560x1080 --wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-input 120~.;1~Esc;60~."
+  "widescreen_pause_329|ZD_ASPECT=fill|--size 3840x1080 --wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-input 120~.;1~Esc;60~."
+  "widescreen_pause_43|ZD_ASPECT=fill|--size 1024x768 --wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-input 120~.;1~Esc;60~."
+  "widescreen_inventory_219|ZD_ASPECT=fill|--size 2560x1080 --wog M01M02_SafeHouseRoomSASS --play --play-generator --play-profile rebirth --play-give-item 520,1 --play-give-item 532,1 --play-input 200~.;1~Tab;120~."
+  "widescreen_minimap_219|ZD_ASPECT=fill|--size 2560x1080 --wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start -47.7,-11.41,57.93,180 --play-drc-level 2 --play-input 120~."
+  "widescreen_minimap_43|ZD_ASPECT=fill|--size 1024x768 --wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start -47.7,-11.41,57.93,180 --play-drc-level 2 --play-input 120~."
+  "widescreen_scanner_219|ZD_ASPECT=fill|--size 2560x1080 --wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start -47.7,-11.41,57.93,180 --play-drc-level 2 --play-input 60~.;90~c"
+  "widescreen_lockpick_219|ZD_ASPECT=fill|--size 2560x1080 --wog M04M05_FrontGatestoFrontGatesSASshelter --play --play-teleport 0.5,-31.3,7.5,-0.13,103 --play-give-item 504,1 --play-input 60~.;6~E;40~.;30~LMB~pointer=0.5763,0.555"
+  "widescreen_cinematic_219|ZD_ASPECT=fill|--size 2560x1080 --wog M13_ChurchCatacombstoChurchCircus --play --play-event CineEVT_RTC_CBrkLnChurch_MeetChavs --play-input 750~."
+  "widescreen_cinematic_43|ZD_ASPECT=fill|--size 1024x768 --wog M13_ChurchCatacombstoChurchCircus --play --play-event CineEVT_RTC_CBrkLnChurch_MeetChavs --play-input 750~."
   "ui_pause_options||--wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-input 120~.;1~Esc;20~.;1~Down;20~.;1~Enter;60~."
   # the M00 exit's airlock load 3 frames into its loading's end: "Loading..." over the black, top right (the menu
   # movie's title under its empty mask, docs/deviations.md T169)
@@ -352,7 +371,7 @@ RENDERS=(
   # minimap's camera at the TV's bottom right, the player's icon and the floors' indicator over it;
   # minimap_pip_sonar the manual sonar's wave and a zombie's dot (minimap.md 4.4)
   "minimap_pip||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start -47.7,-11.41,57.93,180 --play-drc-level 2 --play-input 120~."
-  "minimap_pip_tall||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start -47.7,-11.41,57.93,180 --play-drc-level 2 --play-input 120~. --size 1200x800"
+  "minimap_pip_tall|ZD_ASPECT=letterbox|--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start -47.7,-11.41,57.93,180 --play-drc-level 2 --play-input 120~. --size 1200x800"
   "minimap_pip_sonar||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start -3.31,-17.5,60.95,270 --play-drc-level 2,10 --play-input 200~.;2~t;24~."
   # minimap_pip_doors the subway's bathroom door the roaming zombie hits (as zombie_door_bash) red on its
   # hit's frame (MINI_MAP_ITEM's mc_door_attack), the other doors' bars; minimap_pip_marker the office's loot

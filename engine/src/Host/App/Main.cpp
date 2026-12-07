@@ -20,6 +20,7 @@
 #include <string>
 #include <vector>
 
+#include "App/AspectSetting.h"
 #include "App/DataFolder.h"
 #include "App/ExeOptions.h"
 #include "App/Viewer.h"
@@ -123,6 +124,10 @@ int main(int argc, char** argv) {
 
         if (!ignored.empty()) LOG_INFO("exe options accepted and not acted on in this port: %s", ignored.c_str());
     }
+
+    // The setting "Aspect: Letterbox (classic) / Fill" (docs/after-finishing/widescreen.md): ZD_ASPECT, or for the window
+    // the config folder's aspect.cfg
+    Host::App::aspectSettingLoad(windowed);
 
     // The window's title is the game's name alone; the version is in Info.plist and the console's overlay
     return viewerMain(argc, argv, "ZOMBI");
