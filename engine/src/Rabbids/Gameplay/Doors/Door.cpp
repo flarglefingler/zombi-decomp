@@ -777,7 +777,7 @@ bool Door::beginCheck(Player* player) {
         m_OpenCloseCallback->userSet(player);
         m_OpenCloseCallback->timedTextShow(textLockedOtherSide_, kLockedOtherSideTextTime);
         m_OpenCloseCallback->userSet(nullptr);
-        sounds_.playItem(kItemHandleShake, false, nullptr, 0, false, kNoFlags);
+        sharedSoundPlay(kItemHandleShake, false);
 
         return false;
     }
@@ -788,7 +788,7 @@ bool Door::beginCheck(Player* player) {
 void Door::use() {
     // 0x101569C0 (the callback's activation)
     if (!(flags_ & kFlagIdle) || !triggersOk()) {
-        sounds_.playItem(kItemHandleShake, false, nullptr, 0, false, kNoFlags);  // Handle_Shake
+        sharedSoundPlay(kItemHandleShake, false);  // Handle_Shake
         return;
     }
 
@@ -904,7 +904,7 @@ void Door::coopApply(i32 hostState, f32 hostDirection) {
         // opened as a script's replay opens it, in the host's direction (open's direction 1 is backward, 2 forward)
         const bool before = CoopLink::replaying();
         CoopLink::replayingSet(true);
-        open(nullptr, true, false, hostDirection < 0.0f ? 1 : 2);
+        open(nullptr, true, true, hostDirection < 0.0f ? 1 : 2);  // (its start's sound too: coop.md 12.41)
         CoopLink::replayingSet(before);
     } else if (hostClosed && openHere) {
         fastClose_ = false;
@@ -975,7 +975,7 @@ void Door::smash(bool stimulus, bool hit) {
     // path radius 20, priority 2, follow 0, no emitter, type 0x10, for all))
     flags_ = (flags_ & ~kFlagUsed) | kFlagSmash;
     hitEnemies_ = hit;
-    sounds_.playItem(hit ? kItemBashHit : kItemBashOpen, true, nullptr, 0, false, kNoFlags);
+    sharedSoundPlay(hit ? kItemBashHit : kItemBashOpen, true);
     if (stimulus) {
         if (InterestManager* interests = InterestManager::instance()) {
             interests->emit(object->posGet(), kBashNoiseLife, kBashNoiseRadius, kBashNoisePathRadius,
@@ -1477,5 +1477,10 @@ reflx::Method g_methods[] = {
 }  // namespace
 
 void Door::methodsRegister() { Rabbids::methodsRegister(kClassName, g_methods); }
+
+void Door::sharedSoundPlay(i32 item, bool tracked) {
+    sounds_.playItem(item, tracked, nullptr, 0, false, kNoFlags);
+    CoopLink::doorSound(*this, item, tracked);
+}
 
 }  // namespace Rabbids

@@ -172,6 +172,9 @@ public:
 
     // off, then switched
     void lockOpen(Player* user) { open(user, false, true, 0); }  // 0x10156000(user, 0, 1, 0)
+    // Ours (co-op, coop.md 12.41): one of the kit's sounds played as the game plays it (0x1003A180, flags −1, 0), and on the session's
+    // other machines (CoopLink::doorSound) where only this machine's code plays it
+    void sharedSoundPlay(i32 item, bool tracked);
     void locksOff();  // 0x10155F40
 
     // 0x101E05D0 (the scanner's analysis of a door with a hack lock, docs/gameplay/scanner.md 5): each

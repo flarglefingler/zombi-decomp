@@ -785,6 +785,16 @@ Now (ours, [I], T567) the pad's level and the backpack (`APPQuestItems::backpack
 
 **Not done.** Built, not run: the user tests it.
 
+### 12.41 Doors: hacked locks, a guest's unlock, the sounds (2026-12-07)
+
+The user's tests: a door (often one hacked with the scanner) stayed locked for the other player, and a guest heard only the doors' stops. Found in the code (all ours, [I], T568):
+
+- **A hack ended twice locked the door for good.** A hack's end toggles its lock (`DoorBlocker::useEnd`, `0x1016E110`: `onSet(!on_)`); when the other machine had unlocked the door first, the hack still armed here toggled it on again and sent that, with both hacks done. A lock the other machine sets off (`DoorBlocker::coopSet`) now ends a hack armed here (done, its wait cleared), which also gives the door's prompt back (it is off while a hack is armed, `Door::callbackEnable`).
+- **A guest's unlock left the door closed.** A guest's door leaves its opening to the host, so the unlock's `lockOpen` did nothing there and the host only switched the lock. The host now, on a guest's unlock of a lock whose unlock opens the door (`DoorBlocker::unlockOpensDoor`: the padlock, key card, card lock, digicode and hack, as `useEnd`), switches the padlocks off and opens the door for that guest's player when it is closed and no lock is left.
+- **The sounds.** A guest opened its copy without the opening's start sound (`Door::open`'s `sound` false, the host's door opened by `coopApply`): it is played now. The sounds only one machine's code plays (a bash, the handle's rattle, a zombie's bangs and break, the key card's, the barricade's, a hack's end) go through `Door::sharedSoundPlay`, which plays it as the game does and sends it (`kPacketDoorSound`, the door's key and the kit's item) to the other machines (a guest's through the host); the opening's and closing's own start and stop each machine plays itself.
+
+**Not done.** Built, not run: the user tests it. The scanner's analysis of a door is still each machine's own.
+
 ## 13. The merge ledger
 
 The existing files each step has changed, kept current as steps land, for checking a `git merge enhancements`.

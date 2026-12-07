@@ -307,6 +307,11 @@ void DoorBlocker::onSet(bool on) {
     placePending_ = true;  // +0x3E4
 }
 
+bool DoorBlocker::unlockOpensDoor() const {
+    return m_LockType == kLockTypePadlock || m_LockType == kLockTypeKeyCard || m_LockType == kLockTypeCardLock ||
+           m_LockType == kLockTypeDigicode || m_LockType == kLockTypeDrcHack;
+}
+
 void DoorBlocker::coopSet(bool on, i32 enable, bool usedOnce) {
     const bool applyingBefore = CoopLink::applying();
     CoopLink::applyingSet(true);
@@ -314,6 +319,12 @@ void DoorBlocker::coopSet(bool on, i32 enable, bool usedOnce) {
     usedOnce_ = usedOnce;
     onSet(on);
     placePending_ = true;
+    // Ours (co-op, coop.md 12.41): unlocked by the other machine, a hack armed here is over (its end would toggle the lock on again,
+    // useEnd's onSet(!on_), and keep the door's prompt off until this machine's own test passes)
+    if (!on && hackArmed_) {
+        hackDone_ = true;
+        hackWait_ = -1.0f;
+    }
     CoopLink::applyingSet(applyingBefore);
 }
 
@@ -681,8 +692,7 @@ void DoorBlocker::activation() {
 
             // The door's 0x1016D2B0: item 0x14 accepted, 0x15 refused (0x1003A180 on its helper)
             if (doorAi) {
-                doorAi->sounds().playItem(succeeded_ ? kItemKeyCardAccepted : kItemKeyCardRefused, false, nullptr, 0,
-                                          false, kNoFlags);
+                doorAi->sharedSoundPlay(succeeded_ ? kItemKeyCardAccepted : kItemKeyCardRefused, false);
             }
 
             break;
@@ -704,7 +714,7 @@ void DoorBlocker::activation() {
                 callback_->genericActionSet(kGenericActionInteractionEnd);
                 if (Door* doorAi = door()) {
                     doorAi->damageSet(0.0f);
-                    doorAi->sounds().playItem(kItemBarricadeOn, false, nullptr, 0, false, kNoFlags);
+                    doorAi->sharedSoundPlay(kItemBarricadeOn, false);
                 }
             } else if (!inventory || inventory->countOf(kItemHammer) < 1) {
                 // Removing without the hammer any more (0x1016D540): the use cancelled
@@ -821,7 +831,7 @@ void DoorBlocker::failShow(bool sound) {
 
     // The door's sound 10 (0x1003A180 on the helper of the door of 0x100F6650)
     if (!sound) return;
-    if (Door* doorAi = door()) doorAi->sounds().playItem(kItemHandleShake, false, nullptr, 0, false, kNoFlags);
+    if (Door* doorAi = door()) doorAi->sharedSoundPlay(kItemHandleShake, false);
 }
 
 void DoorBlocker::visualPlace() {
@@ -961,7 +971,7 @@ void DoorBlocker::hackEnd() {
     useEnd(true);  // 0x1016E110(1)
 
     // The door's sound 0x1A (0x1003A180(0x1A, 0, 0, 0, 0, -1, 0) on its helper)
-    if (Door* doorAi = door()) doorAi->sounds().playItem(kItemHackDone, false, nullptr, 0, false, kNoFlags);
+    if (Door* doorAi = door()) doorAi->sharedSoundPlay(kItemHackDone, false);
 }
 
 void DoorBlocker::hackUpdate(f32 dt) {

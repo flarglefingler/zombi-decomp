@@ -142,7 +142,7 @@ void Door::closedUpdate(f32 dt) {
             open(nullptr, true, false, 0);
             flags_ = (flags_ & ~kFlagUsed) | kFlagSmash;
             hitEnemies_ = true;
-            sounds_.playItem(kItemExplo, true, nullptr, 0, false, kNoFlags);
+            sharedSoundPlay(kItemExplo, true);
             dust_ = dustTemplate(kDustStep3);  // DAT_103734D8 / E4 (0x1001DD40)
             dustSpawn(dust_);
         } else {
@@ -494,7 +494,7 @@ void Door::destroyedEnter() {
     flags_ = (flags_ & ~kFlagClosed) | kFlagBroken | kFlagOpen;
     damage_ = damagePrev_ = 0;
     navDelay_ = 0;
-    sounds_.playItem(kItemExplo, true, nullptr, 0, false, kNoFlags);
+    sharedSoundPlay(kItemExplo, true);
 
     const ai::AIFunctionTable& aiTable = *g_AIFunctionTable;
     aiTable.OBJ_ControlRenderSet(object, 0);
@@ -557,7 +557,7 @@ void Door::zombieHit(f32 amount, bool hit) {
 
         if (!hitLatch_) {
             hitLatch_ = true;
-            sounds_.playItem(kItemBoom, false, nullptr, 0, false, kNoFlags);  // 0x1003A180(6, 0, ...)
+            sharedSoundPlay(kItemBoom, false);  // 0x1003A180(6, 0, ...)
         }
 
         return;
@@ -571,8 +571,7 @@ void Door::zombieHit(f32 amount, bool hit) {
         hitLatch_ = true;
 
         // Boom through its first part (with the locks' strength), Crac past it
-        sounds_.playItem(damage_ <= damageExtra_ + breaking1_ ? kItemBoom : kItemCrac, false, nullptr, 0, false,
-                         kNoFlags);
+        sharedSoundPlay(damage_ <= damageExtra_ + breaking1_ ? kItemBoom : kItemCrac, false);
     }
 
     flags_ &= ~kFlagLate;
@@ -626,7 +625,7 @@ void Door::shake(f32 dt) {
         flags_ |= kFlagDustPending;
         shakeTimer_ = 0.0f;
         shaking_ = true;
-        sounds_.playItem(kItemShake, true, nullptr, 0, false, kNoFlags);
+        sharedSoundPlay(kItemShake, true);
     }
 
     f32 offset = 0.0f;

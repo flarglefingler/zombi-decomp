@@ -141,6 +141,10 @@ public:
     // ("Open" or "Close") and its shelf's blocking read the same state; each machine traces the door's state and prompt
     // when they change (for the checks)
     static void doorUpdate(Door& door);
+    // Ours (coop.md 12.41): a door's sound that only one machine's code plays (a bash, the handle's rattle, a zombie's bangs, a card,
+    // a barricade, a hack's end) is played on the others too (a guest's through the host); the opening's and closing's own sounds
+    // each machine plays itself
+    static void doorSound(Door& door, i32 item, bool tracked);
 
     // Ladder::unfold, a pull-down ladder unfolded (docs/after-finishing/coop.md 12.23): on the host, named to the guests (reliable, and
     // all of them again now and then); on a guest, only the host's word unfolds its copy (a guest's use of the top goes to the host)

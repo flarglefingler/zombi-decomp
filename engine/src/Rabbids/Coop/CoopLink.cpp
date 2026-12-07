@@ -69,6 +69,7 @@ constexpr u8 kPacketPickupGone = 32;
 constexpr u8 kPacketPickupMade = 33;
 constexpr u8 kPacketPickupDrop = 34;
 constexpr u8 kPacketPickupsAsk = 35;
+constexpr u8 kPacketDoorSound = 38;  // a door's sound one machine's code alone plays: both ways, the host relays
 constexpr u8 kPacketPartyGear =
     37;  // the Prepper pad's level and the backpack, the party's: each one's rise to everyone
 constexpr u8 kPacketLastZombie =
@@ -2504,6 +2505,16 @@ void lockRequestReceive(u8 from, Reader& reader) {
 
     DoorBlocker& lock = door->locksEdit()[index];
     lock.coopSet(on, lock.enable(), true);
+    // A guest's unlock opens the door, as its use's end does where the door is the machine's own (DoorBlocker::useEnd, 0x1016E110:
+    // the padlocks switched off, lockOpen for its user), which a guest's door leaves to the host (ours, coop.md 12.41)
+    if (!on) {
+        if (lock.unlockOpensDoor()) {
+            door->padlocksSet(false);
+            PlayerManager* players = PlayerManager::instance();
+            if (!door->locked() && door->state() == Door::kClosed)
+                door->lockOpen(players ? players->player(from) : nullptr);
+        }
+    }
     Gear::trace(Gear::Channel::Coop, "coop host lock request from=%u key=%08X lock=%u on=%d\n", unsigned(from), key,
                 unsigned(index), on ? 1 : 0);
 }
@@ -3160,6 +3171,36 @@ void partyGearReceive(u8 from, Reader& reader) {
     }
 }
 
+bool g_doorSoundHeard = false;  // a door's sound heard is being played (not sent again)
+
+void doorSoundReceive(u8 from, Reader& reader) {
+    const u32 key = reader.u32v();
+    const i32 item = reader.i32v();
+    const bool tracked = reader.u8v() != 0;
+    if (reader.bad) return;
+
+    if (g_session->isHost()) {
+        if (from == coop::kHostPlayerId || from >= coop::kMaxPlayers) return;
+        Writer relay;
+        relay.u8v(kPacketDoorSound);
+        relay.u32v(key);
+        relay.i32v(item);
+        relay.u8v(tracked ? 1 : 0);
+        for (int i = 0; i < g_session->peerCount(); i++) {
+            coop::Peer peer;
+            if (g_session->peer(i, peer) && peer.playerId != from && peer.playerId != coop::kHostPlayerId)
+                g_session->send(peer.playerId, coop::Channel::Events, relay.bytes.data(), relay.bytes.size(), true);
+        }
+    }
+
+    Door* door = modelOfKey<Door>(key);
+    if (!door) return;
+    g_doorSoundHeard = true;
+    door->sharedSoundPlay(item, tracked);
+    g_doorSoundHeard = false;
+    Gear::trace(Gear::Channel::Coop, "coop door sound from=%u key=%08X item=%d\n", unsigned(from), key, item);
+}
+
 void pickupsAskReceive(u8 from, Reader& reader) {
     const i32 map = reader.i32v();
     if (reader.bad || map != currentMapId()) return;
@@ -3442,6 +3483,7 @@ void CoopLink::update(f32 dt) {
         if (kind == kPacketPickupsAsk && g_session->isHost()) pickupsAskReceive(message.from, reader);
         if (kind == kPacketLastZombie) lastZombieReceive(message.from, reader);
         if (kind == kPacketPartyGear) partyGearReceive(message.from, reader);
+        if (kind == kPacketDoorSound) doorSoundReceive(message.from, reader);
         if (kind == kPacketThrow) throwReceive(message.from, reader);
         if (kind == kPacketZombieShown && !g_session->isHost()) zombieShownReceive(reader);
         if (kind == kPacketRagdolls && !g_session->isHost()) ragdollsReceive(reader);
@@ -3594,6 +3636,20 @@ bool CoopLink::finishForward(BunnyActor& zombie, bool end) {
     }
 
     return true;
+}
+
+void CoopLink::doorSound(Door& door, i32 item, bool tracked) {
+    if (!active() || g_doorSoundHeard || !door.object) return;
+
+    Writer packet;
+    packet.u8v(kPacketDoorSound);
+    packet.u32v(door.object->saveKeyGet());
+    packet.i32v(item);
+    packet.u8v(tracked ? 1 : 0);
+    if (g_session->isHost())
+        g_session->sendToAll(coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+    else
+        g_session->send(coop::kHostPlayerId, coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
 }
 
 void CoopLink::lastZombieRecorded(const SaveManager& saves) {

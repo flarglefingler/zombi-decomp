@@ -72,7 +72,9 @@ public:
     bool active() const;
     bool on() const { return on_; }              // +0x34 m_IsOn
     i32 type() const { return m_LockType; }      // +0x54 m_LockType
-    i32 enable() const { return m_IsEnable; }    // +0x30 m_IsEnable
+    // Ours (co-op, coop.md 12.41): a lock whose unlock opens the door (useEnd's padlock, key card, card lock, digicode and hack)
+    bool unlockOpensDoor() const;
+    i32 enable() const { return m_IsEnable; }  // +0x30 m_IsEnable
     void enableSet(i32 enabled) { m_IsEnable = enabled; }
 
     // 0x1016DE20 / 0x1016D600: the bit the save captures and applies for this blocker.
@@ -109,9 +111,9 @@ public:
     i32 inventoryItem() const { return m_InventoryItem; }
 
     // --- The barricade (type 4) and the zombies (the door's 0x101524B0, 0x10152ED0, 0x10156000) ---
-    f32 overtime() const { return m_Overtime; }        // +0x100 m_Overtime: a nailed one's strength
+    f32 overtime() const { return m_Overtime; }  // +0x100 m_Overtime: a nailed one's strength
     f32 overtimeDrc() const { return m_OvertimeApplicationDRC; }  // +0x104 m_OvertimeApplicationDRC: while used
-    bool used() const { return used_; }               // +0x3E1: a use to finish
+    bool used() const { return used_; }  // +0x3E1: a use to finish
 
     // 0x1016D1D0: the door's damage: off, kept as the base (+0x3FC); on, past the base, the boards'
     // stage (+0x3F8) 1 past a third of m_Overtime, 2 past two thirds, 3 past it (0x1016D2E0)
@@ -170,8 +172,8 @@ public:
     // --- The commode (type 5), for the player's push (behaviour 0x4C) ---
     InteractiveCallback& callback() { return *callback_; }  // +0x108 m_LockUnlockCallback
     const InteractiveCallback& callback() const { return *callback_; }
-    i32 commodeSide() const { return m_CommodeSide; }             // +0x5C m_CommodeSide
-    f32 commodeDistance() const { return m_CommodeDistance; }     // +0x60 m_CommodeDistance
+    i32 commodeSide() const { return m_CommodeSide; }  // +0x5C m_CommodeSide
+    f32 commodeDistance() const { return m_CommodeDistance; }  // +0x60 m_CommodeDistance
     f32 commodeSynchroOffset() const { return m_CommodeSynchroOffset; }  // +0x64 m_CommodeSynchroOffset
 
     // +0x418 / +0x424: the commode's place in front of the door and aside, as the last placement
@@ -236,68 +238,68 @@ private:
     // (OBJ_DuplicatePosSet), applied and rendered
     void damageShow(i32 stage);
 
-    i32 m_IsEnable = 0;                // +0x30 m_IsEnable
-    bool on_ = false;                  // +0x34 m_IsOn
-    u32 blockerKey_ = 0;               // +0x38 m_Visual.m_Blocker
-    Gear::Vec3 visualPosition_;        // +0x40 m_Visual.m_Position
-    u32 destroyedKey_ = 0;             // +0x4C m_Visual.m_DestroyedBlocker
-    i32 m_LockType = 0;                // +0x54 m_LockType
-    i32 m_InventoryItem = 0;           // +0x58 m_InventoryItem
-    i32 m_CommodeSide = 0;             // +0x5C m_CommodeSide
-    f32 m_CommodeDistance = 0;         // +0x60 m_CommodeDistance
-    f32 m_CommodeSynchroOffset = 0;    // +0x64 m_CommodeSynchroOffset
-    bool m_UseOneTime = false;         // +0xFC m_UseOneTime
-    f32 m_Overtime = 0;                // +0x100 m_Overtime
+    i32 m_IsEnable = 0;  // +0x30 m_IsEnable
+    bool on_ = false;  // +0x34 m_IsOn
+    u32 blockerKey_ = 0;  // +0x38 m_Visual.m_Blocker
+    Gear::Vec3 visualPosition_;  // +0x40 m_Visual.m_Position
+    u32 destroyedKey_ = 0;  // +0x4C m_Visual.m_DestroyedBlocker
+    i32 m_LockType = 0;  // +0x54 m_LockType
+    i32 m_InventoryItem = 0;  // +0x58 m_InventoryItem
+    i32 m_CommodeSide = 0;  // +0x5C m_CommodeSide
+    f32 m_CommodeDistance = 0;  // +0x60 m_CommodeDistance
+    f32 m_CommodeSynchroOffset = 0;  // +0x64 m_CommodeSynchroOffset
+    bool m_UseOneTime = false;  // +0xFC m_UseOneTime
+    f32 m_Overtime = 0;  // +0x100 m_Overtime
     f32 m_OvertimeApplicationDRC = 0;  // +0x104 m_OvertimeApplicationDRC
 
     // +0x108 m_LockUnlockCallback (its delegates point at this lock: the door's m_Locks isn't
     // resized after its constructor)
     std::unique_ptr<InteractiveCallback> callback_;
-    StringStruct m_Text_Lock;        // +0x378 m_Text_Lock
+    StringStruct m_Text_Lock;  // +0x378 m_Text_Lock
     StringStruct m_Text_FailUnlock;  // +0x38C m_Text_FailUnlock (its rank +0x398)
-    StringStruct m_Text_Unlock;      // +0x3A0 m_Text_Unlock
-    OBJ* door_ = nullptr;            // +0x3D8
+    StringStruct m_Text_Unlock;  // +0x3A0 m_Text_Unlock
+    OBJ* door_ = nullptr;  // +0x3D8
 
     // +0x3DC: the user its activation keeps (0x1016D960, the callback's +0xA8); a commode's push
     // doesn't activate it: null, so its switch-off's open (useEnd) is the door's own opener's
     Player* user_ = nullptr;
-    bool offered_ = false;              // +0x3D4
-    bool succeeded_ = false;            // +0x3D5: the last use succeeded
-    bool used_ = false;                 // +0x3E1: a use to finish (the switch once the callback isn't in use)
+    bool offered_ = false;  // +0x3D4
+    bool succeeded_ = false;  // +0x3D5: the last use succeeded
+    bool used_ = false;  // +0x3E1: a use to finish (the switch once the callback isn't in use)
     bool applicationStepDone_ = false;  // +0x3E2: the use's GamePad step done (types 3, 4, 6, 9's)
-    bool appClosed_ = false;            // +0x3E0: the GamePad application's second flag (its +0xBC)
-    bool applicationUsed_ = false;      // +0x3E3: the use went through a GamePad application (set by the activation)
-    bool placePending_ = true;          // +0x3E4: the visual placed at the next update
-    bool usedOnce_ = false;             // +0x3E5
-    bool initialOn_ = false;            // +0x3E6: m_IsOn at init
-    i32 damageStage_ = 0;               // +0x3F8: the boards' stage (not reset by the init)
-    f32 damageBase_ = 0;                // +0x3FC: the door's damage when nailed
-    i32 m_AnimToPlay = 0;               // +0x400: the callback's m_AnimToPlay at init (vt+0xB0)
-    Gear::Vec3 onPosition_;             // +0x418
-    Gear::Vec3 offPosition_;            // +0x424
+    bool appClosed_ = false;  // +0x3E0: the GamePad application's second flag (its +0xBC)
+    bool applicationUsed_ = false;  // +0x3E3: the use went through a GamePad application (set by the activation)
+    bool placePending_ = true;  // +0x3E4: the visual placed at the next update
+    bool usedOnce_ = false;  // +0x3E5
+    bool initialOn_ = false;  // +0x3E6: m_IsOn at init
+    i32 damageStage_ = 0;  // +0x3F8: the boards' stage (not reset by the init)
+    f32 damageBase_ = 0;  // +0x3FC: the door's damage when nailed
+    i32 m_AnimToPlay = 0;  // +0x400: the callback's m_AnimToPlay at init (vt+0xB0)
+    Gear::Vec3 onPosition_;  // +0x418
+    Gear::Vec3 offPosition_;  // +0x424
 
     // +0x430: a type 5 a save restored as moved from its initial state (0x101BDFA0 -> 0x10156330 ->
     // 0x1016D600: not active, its m_DestroyedBlocker shown in its place), set by saveUnlockedRestore.
     bool restoredMoved_ = false;
     Door* door() const;  // +0x434: the door's AI (0x100A6800 on +0x3D8)
-    u32 tries_ = 0;      // +0x444: 2 at a begin, counting down by the updates
+    u32 tries_ = 0;  // +0x444: 2 at a begin, counting down by the updates
 
     // 0x1016C0C0's end: an armed hack not done counts its wait down (by dt, at most what's left); at
     // its end the Prepper's test (m_PrepperHack_trigTest's run when it has a method, else the door's
     // gate 0x10152680) ends it (0x1016D080); the hack's time (+0x440) counted
     void hackUpdate(f32 dt);
 
-    std::vector<ai::Trigger> lockExec_;    // +0x3B4 trig_exec_lock
+    std::vector<ai::Trigger> lockExec_;  // +0x3B4 trig_exec_lock
     std::vector<ai::Trigger> unlockExec_;  // +0x3C4 trig_exec_unlock
-    ai::Trigger m_PrepperHack_trigTest;    // +0x70 m_PrepperHack_trigTest
-    i32 m_PrepperHack_dialogInit = -1;     // +0xF0 m_PrepperHack_dialogInit
-    i32 m_PrepperHack_dialogEnd = -1;      // +0xF4 m_PrepperHack_dialogEnd
-    f32 hackWait_ = -1.0f;                 // +0x438
-    f32 hackTime_ = 0.0f;                  // +0x440
-    bool hackArmed_ = false;               // +0x43C
-    bool hackDone_ = false;                // +0x43D
-    mutable OBJ* blocker_ = nullptr;       // m_Visual.m_Blocker's object, once resolved
-    mutable OBJ* destroyed_ = nullptr;     // m_Visual.m_DestroyedBlocker's
+    ai::Trigger m_PrepperHack_trigTest;  // +0x70 m_PrepperHack_trigTest
+    i32 m_PrepperHack_dialogInit = -1;  // +0xF0 m_PrepperHack_dialogInit
+    i32 m_PrepperHack_dialogEnd = -1;  // +0xF4 m_PrepperHack_dialogEnd
+    f32 hackWait_ = -1.0f;  // +0x438
+    f32 hackTime_ = 0.0f;  // +0x440
+    bool hackArmed_ = false;  // +0x43C
+    bool hackDone_ = false;  // +0x43D
+    mutable OBJ* blocker_ = nullptr;  // m_Visual.m_Blocker's object, once resolved
+    mutable OBJ* destroyed_ = nullptr;  // m_Visual.m_DestroyedBlocker's
     mutable bool blockerResolved_ = false;
     mutable bool destroyedResolved_ = false;
 };

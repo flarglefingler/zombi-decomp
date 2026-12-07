@@ -19305,3 +19305,8 @@ function,Rabbids,,partyGearOwn,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,
 function,Rabbids,,partyGearSend,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op, the Prepper pad's level and the backpack are the party's (docs/after-finishing/coop.md 12.40, 2026-12-07)",applied
 function,Rabbids,,partyGearStep,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op, the Prepper pad's level and the backpack are the party's (docs/after-finishing/coop.md 12.40, 2026-12-07)",applied
 function,Rabbids,,partyGearReceive,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op, the Prepper pad's level and the backpack are the party's (docs/after-finishing/coop.md 12.40, 2026-12-07)",applied
+constant,Rabbids,,kPacketDoorSound,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op doors (docs/after-finishing/coop.md 12.41, 2026-12-07)",applied
+function,Rabbids,,doorSoundReceive,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op doors (docs/after-finishing/coop.md 12.41, 2026-12-07)",applied
+method,Rabbids::CoopLink,,doorSound,engine/src/Rabbids/Coop/CoopLink.h,,,invented,,"added: co-op doors (docs/after-finishing/coop.md 12.41, 2026-12-07)",applied
+method,Rabbids::Door,,sharedSoundPlay,engine/src/Rabbids/Gameplay/Doors/Door.h,,,invented,,"added: co-op doors (docs/after-finishing/coop.md 12.41, 2026-12-07)",applied
+method,Rabbids::DoorBlocker,,unlockOpensDoor,engine/src/Rabbids/Gameplay/Doors/DoorBlocker.h,,,invented,,"added: co-op doors (docs/after-finishing/coop.md 12.41, 2026-12-07)",applied
