@@ -16,8 +16,8 @@ namespace Host::Render {
 
 namespace {
 
-// The mode: Fill, the default on the enhancements branch, until the start-up or the console sets it
-std::atomic<u8> g_aspectMode{u8(AspectMode::Fill)};
+// The mode: the build's default (Fill unless built with ZD_ASPECT_DEFAULT=letterbox) until the start-up or the console sets it
+std::atomic<u8> g_aspectMode{u8(kDefaultAspectMode)};
 
 // A rectangle whose centre is within this part of the safe area's edge belongs to that edge (the picture in picture,
 // (0.68, 0.68, 0.28, 0.28), sits in the bottom right corner); one that spans the area is not moved

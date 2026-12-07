@@ -24,6 +24,13 @@ struct Camera;
 
 enum class AspectMode : u8 { Letterbox, Fill };
 
+// The mode a run starts in: the build's choice (the CMake option ZD_ASPECT_DEFAULT, fill unless the build says letterbox)
+#ifdef ZD_ASPECT_DEFAULT_LETTERBOX
+constexpr AspectMode kDefaultAspectMode = AspectMode::Letterbox;
+#else
+constexpr AspectMode kDefaultAspectMode = AspectMode::Fill;
+#endif
+
 // The current mode: Fill until something sets it (ZD_ASPECT, then aspect.cfg in the config folder, read at start-up by
 // Host/App/AspectSetting; the console's `aspect` command) through aspectModeSet, which takes effect with the next frame
 AspectMode aspectMode();

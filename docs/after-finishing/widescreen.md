@@ -66,6 +66,7 @@ Per-texel post effects, shadow cascades, light tiles, SSAO, DOF, motion blur (no
 
 `Aspect: Letterbox (classic) / Fill`. Letterbox is the faithful line, bit for bit; Fill is the default on `enhancements`.
 
+- The build's default (the CMake option `-DZD_ASPECT_DEFAULT=fill|letterbox`, `fill` unless set; `Host::Render::kDefaultAspectMode`) is the mode of a run that none of the three below sets. There is no in-game page: a build chooses the starting mode, the user's `aspect.cfg` and the console's `aspect` command change it per machine.
 - `ZD_AspectMode`, read once through `Gear::switchGet("ZD_ASPECT")`: `letterbox` or `fill` (anything else is Fill with a warning).
 - Else `aspect.cfg` in the config folder (`ZD_CONFIG_DIR`, else the OS's folder): one word.
 - Else Fill.

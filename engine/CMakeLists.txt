@@ -24,6 +24,16 @@ option(ZD_O3 "-O3 in place of -O2 for the RelWithDebInfo and Release builds" OFF
 # On, SDL3 is built with its Vulkan support and the Vulkan spike (src/Host/Tools/VulkanSpike) and the backend's first files
 # (src/Host/Render/Vulkan) are built beside the game; the game itself still draws through Metal.
 option(ZD_VULKAN "Build the Vulkan backend's spike and its support (not wired into the game yet)" OFF)
+# The picture's aspect (docs/after-finishing/widescreen.md): the mode a run starts in when neither ZD_ASPECT nor aspect.cfg says.
+#   fill       the 3D view and the post chain fill the window at any aspect (the default of this branch)
+#   letterbox  the classic 16:9 picture in black bars
+set(ZD_ASPECT_DEFAULT "fill" CACHE STRING "Start-up aspect mode: fill or letterbox")
+set_property(CACHE ZD_ASPECT_DEFAULT PROPERTY STRINGS fill letterbox)
+if(ZD_ASPECT_DEFAULT STREQUAL "letterbox")
+  add_compile_definitions(ZD_ASPECT_DEFAULT_LETTERBOX=1)
+elseif(NOT ZD_ASPECT_DEFAULT STREQUAL "fill")
+  message(FATAL_ERROR "ZD_ASPECT_DEFAULT must be fill or letterbox, not '${ZD_ASPECT_DEFAULT}'")
+endif()
 if(ZD_LTO)
   add_compile_options(-flto=thin)
   add_link_options(-flto=thin)

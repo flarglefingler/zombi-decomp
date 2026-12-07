@@ -32,7 +32,7 @@ std::filesystem::path settingPath() {
 }  // namespace
 
 void aspectSettingLoad(bool readFile) {
-    Host::Render::AspectMode mode = Host::Render::AspectMode::Fill;
+    Host::Render::AspectMode mode = Host::Render::kDefaultAspectMode;
 
     if (const char* asked = Gear::switchGet("ZD_ASPECT")) {
         if (!Host::Render::aspectModeParse(asked, mode)) LOG_ERROR("ZD_ASPECT=%s: letterbox or fill", asked);
