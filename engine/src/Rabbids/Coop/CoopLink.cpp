@@ -185,6 +185,10 @@ constexpr u32 kRagdollRestPeriodTicks =
     20;  // a ragdoll whose bodies all sleep is sent every 20th ragdoll send (a second), an awake one every ragdoll send
 constexpr size_t kRagdollSamples = 8;  // the guest keeps the last 8 streamed poses of a ragdoll
 constexpr u64 kRagdollFreshMilliseconds = 1500;  // a streamed pose older than this is not followed
+// [I] A guest's own ragdoll of a live zombie (coop.md 12.37): the share of its way to the host's it is moved each second, and how far off
+// (m) it is put on the host's at once
+constexpr f32 kRagdollFollowRate = 2.0f;
+constexpr f32 kRagdollSnapDistance = 1.0f;
 constexpr u8 kPacketThrownStates = 25;  // the host's thrown projectiles' places, to the guests: on the state channel
 constexpr u8 kPacketThrow =
     24;  // a player's throw: to the host from a guest, to the guests from the host (its own and relayed), events
@@ -2070,10 +2074,12 @@ void quaternionInto(const Quaternion& q, Gear::Mat4& m) {
     m.m[10] = 1.0f - 2.0f * (xx + yy);
 }
 
-// A guest's copy of a zombie whose host's ragdoll runs: its bodies on the host's at the shown time (their positions and rotations
-// blended between the two samples round it), moving with the velocity between them (ours, coop.md 12.32: the guest's physics steps
-// them on to where the next frame puts them, where a still body sagged under gravity each step and was set back, a jitter)
-void ragdollShow(u32 key, BaseEnemy_Puppet& body, bool ragdolled, double shown) {
+// A guest's copy of a zombie whose host's ragdoll runs. Its own ragdoll (started by the host's commands, kZombieEventRagdoll) is
+// stepped by this machine's physics (ours, coop.md 12.37): a dead one's is left alone (it lies where it falls here); a live one's
+// (knocked down) is drawn toward the host's, its bodies moved a share of the way to the host's first body each frame, and put on the
+// host's when it is more than kRagdollSnapDistance off. Without its own ragdoll running, its bodies are the host's at the shown time
+// (their positions and rotations blended between the two samples round it), moving with the velocity between them (coop.md 12.32)
+void ragdollShow(u32 key, BaseEnemy_Puppet& body, bool ragdolled, bool dead, double shown) {
     const auto found = g_ragdolls.find(key);
     if (found == g_ragdolls.end()) return;
     if (!ragdolled) {
@@ -2096,6 +2102,35 @@ void ragdollShow(u32 key, BaseEnemy_Puppet& body, bool ragdolled, double shown) 
 
     physics::Entity* entity = ragdollEntityOf(body);
     if (!entity || entity->bodyCountGet() != from->bodies.size() || from->bodies.size() != to->bodies.size()) return;
+
+    const bool own = (body.ragdollFlagsGet() & 1) != 0;
+    if (own && dead) return;
+    if (own && entity->bodyCountGet() > 0) {
+        const Gear::Vec3 host{from->bodies[0].m[12] + (to->bodies[0].m[12] - from->bodies[0].m[12]) * t,
+                              from->bodies[0].m[13] + (to->bodies[0].m[13] - from->bodies[0].m[13]) * t,
+                              from->bodies[0].m[14] + (to->bodies[0].m[14] - from->bodies[0].m[14]) * t};
+        Gear::Vec3 here{};
+        entity->bodyGet(0)->positionGet(&here);
+        const Gear::Vec3 gap{host.x - here.x, host.y - here.y, host.z - here.z};
+        const f32 distance = std::sqrt(gap.x * gap.x + gap.y * gap.y + gap.z * gap.z);
+        if (distance <= kRagdollSnapDistance) {
+            const f32 share = std::min(1.0f, g_AIFunctionTable->TIME_GetDT() * kRagdollFollowRate);
+            for (u32 i = 0; i < entity->bodyCountGet(); i++) {
+                physics::Body* physicsBody = entity->bodyGet(i);
+                if (!physicsBody->isEnabled()) continue;
+                Gear::Mat4 matrix;
+                physicsBody->matrixGet(&matrix);
+                matrix.m[12] += gap.x * share;
+                matrix.m[13] += gap.y * share;
+                matrix.m[14] += gap.z * share;
+                physicsBody->matrixSet(&matrix);
+            }
+            if (g_traceTick % 3 == 0)
+                Gear::trace(Gear::Channel::Coop, "coop guest ragdoll own key=%08X gap=%.3f\n", key, double(distance));
+            return;
+        }
+        Gear::trace(Gear::Channel::Coop, "coop guest ragdoll snapped key=%08X gap=%.3f\n", key, double(distance));
+    }
 
     const Gear::Vec3 still{};
     const bool moving = span > 0.0 && t < 1.0f;
@@ -3864,7 +3899,8 @@ bool CoopLink::replicaPlace(Entity& entity) {
         }
         // the host's ragdoll: its bodies where the host's are while it runs (the commands that make them limp came as events)
         if (!found->second.samples.empty())
-            ragdollShow(found->second.key, *body, (found->second.samples.back().flags & kZombieRagdoll) != 0, shownAt);
+            ragdollShow(found->second.key, *body, (found->second.samples.back().flags & kZombieRagdoll) != 0,
+                        (found->second.samples.back().flags & kZombieDead) != 0, shownAt);
         // the host's death: BehaviourDeath (enter and every update, DeathBehaviours.cpp) lets the soft collision go and marks
         // its zone a dead body's (custom bit 8), on the host only (the brain's); a copy the host's states call dead does the
         // same, so a guest no longer bumps into the corpse (nothing turns it on again, as on the host; ours, coop.md 12.31)

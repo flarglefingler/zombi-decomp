@@ -19282,3 +19282,5 @@ method,Rabbids::SynchroLoading,,stateToPick,engine/src/Rabbids/Flow/Loading/Load
 constant,Rabbids,,kNightmareSkipFrames,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op, the Nightmare's play frames before the skip (docs/after-finishing/coop.md 12.34, 2026-12-02)",applied
 constant,Rabbids,,kNightmareState,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op, the Nightmare's level state key (docs/after-finishing/coop.md 12.34, 2026-12-02)",applied
 function,Rabbids,,quitLeavesSession,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op, quitting to the menu leaves the session (docs/after-finishing/coop.md 12.36, 2026-12-07)",applied
+constant,Rabbids,,kRagdollFollowRate,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op, a guest's own ragdoll of a live zombie drawn toward the host's (docs/after-finishing/coop.md 12.37, 2026-12-07)",applied
+constant,Rabbids,,kRagdollSnapDistance,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op, a guest's own ragdoll of a live zombie drawn toward the host's (docs/after-finishing/coop.md 12.37, 2026-12-07)",applied

@@ -753,6 +753,12 @@ The user's test: a player who quit the game to the menu (instead of closing the 
 
 **Not done.** Built, not run: the user tests it.
 
+### 12.37 A guest's zombie ragdolls are its own (2026-12-07)
+
+The user's test: the ragdolls a guest showed from the host's bodies (12.32) looked wrong, and the game's physics give much the same fall on every machine. Now a guest's copy whose own ragdoll runs (the host's commands start it there, `kZombieEventRagdoll`) is stepped by the guest's own physics: a **dead** zombie's is left alone (it may lie a little differently from the host's; its state, its death and its loot are the host's); a **live** zombie's (knocked down) is drawn toward the host's: each frame every body is moved `kRagdollFollowRate` (2) of its way per second toward the host's first body at the shown time, and put on the host's bodies at once when more than `kRagdollSnapDistance` (1 m) off. A copy whose own ragdoll is not running still shows the host's bodies as in 12.32. `coop guest ragdoll own key=… gap=…` and `… snapped …` are traced. All ours, [I] (T564).
+
+**Not done.** Built, not run: the user tests it.
+
 ## 13. The merge ledger
 
 The existing files each step has changed, kept current as steps land, for checking a `git merge enhancements`.
