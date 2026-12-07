@@ -79,6 +79,9 @@ constexpr i32 kActionReload = 34;  // Reload
 constexpr i32 kActionReloadFromAim = 64;  // Reload from the aim's end
 constexpr i32 kActionReloadEnd = 36;  // a one-by-one reload's end (ReloadCancel), 84 the expert's
 constexpr i32 kActionReloadEndExpert = 84;
+constexpr f32 kRemoteReloadSpeedScale = 1024.0f;  // a reload's speed in its event, in 1024ths (coop.md 12.60)
+constexpr i64 kReloadSpeedSoundGlobal =
+    0xA5;  // the sound global the reload's speed goes to (Weapon_Entity::reloadEnter, 0x10056E20)
 constexpr f32 kRemoteFaceLookSpeed = 0.3f;  // m/s: a body moving faster faces its look (coop.md 12.59)
 constexpr i32 kActionReloadRound =
     35;  // a one-by-one reload's next round, 83 the expert's (PlayableActor::reloadRoundEnded)
@@ -1005,7 +1008,12 @@ void PlayableActor::remoteBodyEvent(RemoteBodyEvent event, i32 argument) {
         return;
     }
 
-    const bool aiming = event == RemoteBodyEvent::Reload ? argument != 0 : remoteAimingNow_;
+    const bool aiming = event == RemoteBodyEvent::Reload ? (argument & 1) != 0 : remoteAimingNow_;
+    // a reload's speed (its owner's handling modifiers' ratio, in 1024ths; 1 from an older event): its arms and weapon puppet at it, and
+    // the sound global the weapon's reload sets from it (Weapon_Entity::reloadEnter, 0x10056E20: 0xA5), which the reload sounds' pitch
+    // follows (coop.md 12.60)
+    const i32 speedCode = event == RemoteBodyEvent::Reload ? (argument >> 1) : 0;
+    const f32 reloadSpeed = speedCode > 0 ? f32(speedCode) / kRemoteReloadSpeedScale : 1.0f;
     i32 action = -1;
     switch (event) {
         case RemoteBodyEvent::Shot:
@@ -1027,8 +1035,11 @@ void PlayableActor::remoteBodyEvent(RemoteBodyEvent event, i32 argument) {
             else
                 action = aiming ? kActionReloadFromAim : kActionReload;
             if (Puppet* weaponPuppet = weapon->puppet())
-                if (weaponPuppet->hasAction(kWeaponPuppetReload, false))
+                if (weaponPuppet->hasAction(kWeaponPuppetReload, false)) {
                     weaponPuppet->playAction(kWeaponPuppetReload, true, false, 0);
+                    weaponPuppet->actions().speedSet(kWeaponPuppetReload, reloadSpeed);
+                }
+            g_AIFunctionTable->SND_InstanceParamSet(-1, kReloadSpeedSoundGlobal, reloadSpeed);
             break;
     }
 
@@ -1037,6 +1048,7 @@ void PlayableActor::remoteBodyEvent(RemoteBodyEvent event, i32 argument) {
 
     if (action != -1 && body->hasAction(action, false)) {
         body->playAction(action, true, false, 0);
+        if (event == RemoteBodyEvent::Reload) body->actions().speedSet(action, reloadSpeed);
         remoteBusyAction_ = action;
     }
 }

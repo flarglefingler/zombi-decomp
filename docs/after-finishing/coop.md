@@ -965,6 +965,29 @@ The user's report: a gun's bullet holes and hit effects landed in different plac
 
 The user's asks: a reloading body's arms should point where its owner looks, as aimed ones do; a readied melee weapon's shoulders sat too low; a body that moves should face its look (strafing looked wrong with the 0.8 rad dead zone). Now (ours, T587): while the body plays a reload's action (34, 64, 72, 76, the rounds 35 / 83, the ends 36 / 84) its arms follow the whole look as for the aim; with a hand-to-hand weapon readied (aimed) the shoulders go 1 cm up (`kMeleeReadyShoulderRaise`) instead of 12.48's drop; and a body moving faster than 0.3 m/s faces its look all the time (`HumanPuppetThird::remoteFaceLookSet`: `movementStep`'s follow, 40 / s, without the 0.8 rad keep), standing it turns as the original does.
 
+### 12.60 Reload pitch, no friendly harm, the dead survivor's zombie at the rebirth, the rebirth's state (2026-12-07)
+
+The user's test: another player's reload sounded very low; the host's bat killed the guest and an empty-handed shove took 1 HP; a dead player's body was made at once, not when its player pressed Enter to be reborn; and a guest reborn in the Safe House woke in its arrival (dark, "GET PREPARED", the Prepper pad back on the workbench) with its former body on the host's screen only.
+
+- **Reload pitch** (T588). The reload sounds' pitch follows the sound global `0xA5`, which the owner's `Weapon_Entity::reloadEnter` (`0x10056E20`) sets to its reload speed (the handling modifiers' ratio); the other machine never set it. The Reload event now carries the speed (1024ths, over the aim bit), and the body sets the global, its action's speed and its weapon puppet's reload speed from it.
+- **No friendly harm** (T589). A hit whose sender is a player's actor on another player's actor is dropped in `CoopLink::pafIntercept` (`coop player hit dropped type=… damage=…`): the bat, the shove and the rest no longer hurt a teammate. The original has no co-op and no rule for it.
+- **The dead survivor's zombie at the rebirth** (T590). A guest's death's record (`SaveManager::lastZombieRecord`, `0x101BFE90`) is held (`CoopLink::lastZombieRecorded`) and sent to the host at the guest's rebirth (`levelChangeGate`, mode 2), so the host makes the zombie or body then, as the game makes it with the rebirth's load; the host's own record is already made only by its rebirth's load.
+- **The rebirth's state** (T591, amending 12.38). A rebirth in the session's area kept the state the session loaded that area with, which in the Safe House is M01's arrival (`M01M02_SafeHouseRoomSASS`: its scripts darken the room and put the pad back, and it has no previous survivor's spawner, so the guest made no copy of its former body). Now the game's own rebirth (the death's resume: the level's rebirth state, or `rebirthWogByMission`) is kept when its map is the session's area; another map is still turned into the session's area at its state.
+- **The aim_arms check** (`coop_world`). Since 12.46 the support arm's hand is solved back onto the weapon, so its elbow bends as the pitch takes the shoulders apart (49 degrees over the sweep); the check held both elbows to 3 degrees and failed since. It now holds the trigger elbow to 3 degrees and lets the support elbow bend only while the hands' gap stays within 3 cm.
+
+**Not done.** Built and checked headless; the user tries it in two windows. A guest's world records are still its own copy's (the host's save at the join plus what it saw): a difference beyond the arrival's state would need the host's live records sent before a load.
+
+### 12.61 Weapon upgrade kits are every player's (2026-12-07)
+
+The user's ask: a weapon upgrade grabbed by one player should play its sound for, and give it to, every other player. The perk kits (items `0x1C3`..`0x1C8`, [../gameplay/workbench.md](../gameplay/workbench.md)) stayed the taker's (12.53 left them out of the party items). Now (ours, T592) a kit is one per player: whoever takes one, each other player is given one more (`kitItem`; whatever they already hold, unlike a mission item), with the grab's sound.
+
+- **A kit lying in the world.** The host owns the take (12.28). Its `CoopLink::pickupGone` sends the kit (`kPacketPartyItem`) to every guest but the claimer, whose grant is its own kit, and gives the host one when the take was a guest's claim. Each other machine hears the pickup's own sound (its kit's item 1, `PickableObject::use`, `0x101698D0`) at its own player's body as the pickup goes (`kPacketPickupGone` now says whether the take is live, so a player coming into the area later, told the area's takes, hears nothing).
+- **A kit in a container or on a body.** It goes the way 12.53's items go (`containerItemTaken`): every copy of the container loses it, and each other player is given one, with the inventory's take notice (`0x2A`, as the take out of a container plays it, `0x101F3720`).
+
+`coop party item from=… type=451..456 given=1` is traced on each machine given one.
+
+**Not done.** Built, not run headless (no kit is reached in a check); the user tries it in two windows.
+
 ## 13. The merge ledger
 
 The existing files each step has changed, kept current as steps land, for checking a `git merge enhancements`.

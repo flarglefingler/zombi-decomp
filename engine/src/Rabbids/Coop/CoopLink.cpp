@@ -2982,6 +2982,10 @@ bool partyItem(i32 type) {
     return AppInventory::questItem(type) || (kMapPieceFirstType <= type && type <= kMapPieceLastType);
 }
 
+// A weapon upgrade's kit (ours, coop.md 12.61): unlike a mission item, one is every player's own, so a kit taken by any player
+// gives one to each of the others (one more, whatever they hold)
+bool kitItem(i32 type) { return kPerkFirstType <= type && type <= kPerkLastType; }
+
 Inventory* localInventory() {
     PlayerManager* players = PlayerManager::instance();
     Player* local = players ? players->player(0) : nullptr;
@@ -3039,15 +3043,37 @@ void pickupMadeSend(u32 id, const PickupCopy& copy, u8 to) {
         g_session->send(to, coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
 }
 
-void pickupGoneSend(bool runtime, u32 id, u8 to) {
+// (`live`: taken now, not a record told to a player coming into the area: a kit's grab heard only then, 12.61)
+void pickupGoneSend(bool runtime, u32 id, u8 to, bool live = true) {
     Writer packet;
     packet.u8v(kPacketPickupGone);
     packet.u8v(u8(runtime));
     packet.u32v(id);
+    packet.u8v(live ? 1 : 0);
     if (to == coop::kNoPlayer)
         g_session->sendToAll(coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
     else
         g_session->send(to, coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+}
+
+// The host: the guest whose claim is being taken (its grant is its kit: the others are given theirs, 12.61)
+u8 g_pickupClaimer = coop::kNoPlayer;
+
+// A kit given here: the grab's sound with it, as the taker heard it. A pickup's own (its kit's item 1, PickableObject::use,
+// 0x101698D0) at this player's body; from a container, the inventory's take notice (0x2A, 0x101F3720's) at its camera
+constexpr i32 kPickupSoundItem = 1;
+constexpr i32 kNoticeTaken = 0x2A;
+constexpr i64 kSoundItemNoSlot = -1;
+
+void kitSoundPlay(PickableObject* pickup) {
+    PlayerManager* players = PlayerManager::instance();
+    PlayableActor* local = players ? players->actor() : nullptr;
+    if (pickup && local && local->object) {
+        pickup->sounds().playItem(kPickupSoundItem, false, local->object, 0, false, kSoundItemNoSlot);
+        return;
+    }
+    if (const DRCManager* drc = DRCManager::instance())
+        if (const AppInventory* inventory = drc->inventory()) inventory->notice(kNoticeTaken);
 }
 
 // The host: a guest's claim. The first wins: the pickup is taken here (its record, its triggers, its gone told to everyone)
@@ -3061,7 +3087,7 @@ void pickupClaimReceive(u8 from, Reader& reader) {
     PickableObject* pickup = pickupFind(runtime, id);
     if (!pickup || pickupIn(g_pickupsGone, pickupKey(runtime, id))) {
         Gear::trace(Gear::Channel::Coop, "coop pickup claim from=%u id=%08X refused: gone\n", unsigned(from), id);
-        pickupGoneSend(runtime, id, from);
+        pickupGoneSend(runtime, id, from, false);
         return;
     }
 
@@ -3083,7 +3109,9 @@ void pickupClaimReceive(u8 from, Reader& reader) {
 
     Gear::trace(Gear::Channel::Coop, "coop pickup claim from=%u id=%08X type=%d %s\n", unsigned(from), id, type,
                 party ? "to the party (the host's inventory)" : "granted");
+    g_pickupClaimer = from;
     pickup->takenBy(party ? localInventory() : nullptr);
+    g_pickupClaimer = coop::kNoPlayer;
 }
 
 // A guest: the host's grant of its claim: the item added to its inventory, its copy gone
@@ -3109,6 +3137,7 @@ void pickupGrantReceive(Reader& reader) {
 void pickupGoneReceive(Reader& reader) {
     const bool runtime = reader.u8v() != 0;
     const u32 id = reader.u32v();
+    const bool live = reader.u8v() != 0;
     if (reader.bad) return;
 
     const u64 key = pickupKey(runtime, id);
@@ -3116,6 +3145,8 @@ void pickupGoneReceive(Reader& reader) {
     g_pickupsGone.push_back(key);
     PickableObject* pickup = pickupFind(runtime, id);
     Gear::trace(Gear::Channel::Coop, "coop pickup gone id=%08X%s\n", id, pickup ? "" : " (none here)");
+    if (pickup && live && kitItem(pickup->inventoryType()))
+        kitSoundPlay(pickup);  // (another player's kit: this one's comes, 12.61)
     if (pickup) pickup->removed();
     if (runtime) g_pickups.erase(id);
 }
@@ -3202,6 +3233,8 @@ bool lastZombieRead(Reader& reader, SaveManager::LastZombie& record) {
 
 bool g_bagTaken = false;  // John Doe's bag was taken (coop.md 12.45)
 bool g_playerZombieMake = false;  // a guest: the host's record came, its spawner may make the zombie once
+SaveManager::LastZombie g_deathRecord;  // a guest: its own death's record, sent to the host at its rebirth (12.60)
+bool g_deathRecordHeld = false;
 
 void lastZombieSend(const SaveManager::LastZombie& record, i32 to) {
     Writer packet;
@@ -3523,11 +3556,13 @@ void partyItemReceive(u8 from, Reader& reader) {
     Inventory* inventory = localInventory();
     const DRCManager* drc = DRCManager::instance();
     const APPQuestItems* quest = drc ? drc->questItems() : nullptr;
-    const bool had = inventory && (inventory->has(type) || (quest && quest->has(type)));
+    const bool kit = kitItem(type);  // (a kit: one more, whatever this player holds, 12.61)
+    const bool had = !kit && inventory && (inventory->has(type) || (quest && quest->has(type)));
     if (give && inventory && !had) {
         g_partyItemHeard = true;
         inventory->add(type, std::max(count, 1), -1, true);
         g_partyItemHeard = false;
+        if (kit && container.key != 0) kitSoundPlay(nullptr);  // (a pickup's sound came with its gone)
     }
     Gear::trace(Gear::Channel::Coop, "coop party item from=%u container=%u:%08X type=%d count=%d given=%d removed=%d\n",
                 unsigned(from), unsigned(container.kind), container.key, type, count, int(give && inventory && !had),
@@ -3714,7 +3749,7 @@ void pickupsAskReceive(u8 from, Reader& reader) {
     std::vector<u32> taken;
     const Universe* universe = Universe::instance();
     if (universe) taken = universe->saves().pickupsTaken();
-    for (const u32 key : taken) pickupGoneSend(false, key, from);
+    for (const u32 key : taken) pickupGoneSend(false, key, from, false);
     partyGearSend(partyGearOwn(), from);  // (the party's gear: coop.md 12.40)
     if (g_bagTaken) {  // (John Doe's bag gone: coop.md 12.45)
         Writer bag;
@@ -3779,6 +3814,18 @@ void CoopLink::pickupGone(const PickableObject& pickup) {
     // a mission item (in the host's inventory, 12.28) is every player's too (ours, coop.md 12.53)
     if (partyItem(pickup.inventoryType()))
         partyItemSend(LootKey{}, pickup.inventoryType(), pickup.capacityCount(), coop::kNoPlayer);
+    // a weapon upgrade's kit, one to every player (12.61): the claimer was granted its own; the host is given one when it was not
+    // its own take
+    if (kitItem(pickup.inventoryType())) {
+        partyItemSend(LootKey{}, pickup.inventoryType(), pickup.capacityCount(), g_pickupClaimer);
+        if (g_pickupClaimer != coop::kNoPlayer)
+            if (Inventory* inventory = localInventory()) {
+                g_partyItemHeard = true;
+                inventory->add(pickup.inventoryType(), std::max(pickup.capacityCount(), 1), -1, true);
+                g_partyItemHeard = false;
+                kitSoundPlay(const_cast<PickableObject*>(&pickup));
+            }
+    }
 }
 
 void CoopLink::pickupMade(OBJ* copy, i32 type, i32 count, i32 max, bool invisible) {
@@ -3830,7 +3877,10 @@ void CoopLink::pausedSet(bool paused) {
     g_session->send(coop::kHostPlayerId, coop::Channel::Events, packet, sizeof packet, true);
 }
 
-void CoopLink::sessionSet(coop::Session* session) { g_session = session ? session : &g_noSession; }
+void CoopLink::sessionSet(coop::Session* session) {
+    g_session = session ? session : &g_noSession;
+    g_deathRecordHeld = false;
+}
 
 coop::Session& CoopLink::session() { return *g_session; }
 
@@ -4099,6 +4149,20 @@ void CoopLink::update(f32 dt) {
 }
 
 bool CoopLink::pafIntercept(ai::Model* instance, const DamageInfo& paf) {
+    // No player hurts another (coop.md 12.61, the user's ask): a blow, a shove or a shot of one player's on another's body is dropped on
+    // every machine, before it is sent to that body's owner or taken by the copy here; a player's own (its explosion) still reaches it
+    if (active()) {
+        const auto* target = dynamic_cast<const PlayableActor*>(instance);
+        Entity* from = target ? paf.sender.entity : nullptr;  // (the actor, or what it holds: its playable)
+        const auto* sender =
+            from ? dynamic_cast<const PlayableActor*>(from->playableGet() ? from->playableGet() : from) : nullptr;
+        if (sender && sender != target) {
+            Gear::trace(Gear::Channel::Coop, "coop player hit dropped type=%#x damage=%.2f\n", paf.type,
+                        double(paf.damage));
+            return true;
+        }
+    }
+
     // The host: what hits a guest's body goes to that guest, whose own player takes it (the body never updates)
     if (host()) {
         auto* body = dynamic_cast<PlayableActor*>(instance);
@@ -4191,7 +4255,12 @@ void CoopLink::doorSound(Door& door, i32 item, bool tracked) {
 
 void CoopLink::lastZombieRecorded(const SaveManager& saves) {
     g_bagTaken = false;  // (a new survivor's zombie: a new bag)
-    if (guest()) lastZombieSend(saves.lastZombie(), coop::kHostPlayerId);
+    if (!guest()) return;
+
+    // (held until this guest's rebirth: levelChangeGate, 12.60)
+    g_deathRecord = saves.lastZombie();
+    g_deathRecordHeld = true;
+    Gear::trace(Gear::Channel::Coop, "coop last zombie held until the rebirth map=%d\n", g_deathRecord.map);
 }
 
 void CoopLink::playerZombieMade(const SaveManager& saves) {
@@ -4201,7 +4270,7 @@ void CoopLink::playerZombieMade(const SaveManager& saves) {
 }
 
 void CoopLink::containerItemTaken(const AI_InteractiveObjectCallback& container, i32 type, i32 count) {
-    if (!active() || g_partyItemHeard || !partyItem(type) || !container.object) return;
+    if (!active() || g_partyItemHeard || !(partyItem(type) || kitItem(type)) || !container.object) return;
     const LootKey key = lootKeyOf(container);
     containerTakeRemember(key, type);
     partyItemSend(key, type, count, coop::kNoPlayer);
@@ -4427,11 +4496,20 @@ bool CoopLink::levelChangeGate(u32& state, i32& mapId, i32& mode) {
                 hereState = universe->gameFlow().stateToLoad();
                 hereMap = universe->gameFlow().mapId();
             }
-        if (hereState != 0) {
+        // The game's own rebirth is kept when it is in the session's area (the Safe House's state by the mission, 12.60): the
+        // state the session loaded the area with may be its arrival (M01's dark room, the pad on the workbench, no previous
+        // survivor's spawner), which a rebirth there does not replay
+        if (hereState != 0 && hereMap != mapId) {
             state = hereState;
             mapId = hereMap;
         }
         if (!g_session->isHost()) g_areaApplied = g_guestArea.serial;
+        // A guest's death's record goes to the host now, at the rebirth, not at the death (12.60): the dead survivor's zombie or
+        // body is made when its player wakes, as the game's own is made by the rebirth's load
+        if (!g_session->isHost() && g_deathRecordHeld) {
+            lastZombieSend(g_deathRecord, coop::kHostPlayerId);
+            g_deathRecordHeld = false;
+        }
         Gear::trace(Gear::Channel::Coop, "coop rebirth in the session's area state=%08X map=%d\n", state, mapId);
 
         return true;  // (the host's is not named to the guests: they stay where they are)

@@ -744,7 +744,8 @@ def pause_and_focus(temp):
 
 def host_death(temp):
     """The host dies (a zombie goes for it, the guest is far): its link goes on through the death screen (the guest keeps getting
-    the zombies, the host the guest's poses), and the host's rebirth, a level change, is followed by the guest, the bodies made again."""
+    the zombies, the host the guest's poses), and the host's rebirth is in the session's area with the guest staying where it is
+    (coop.md 12.38), the bodies made again."""
     wog = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1"]
     host_text, guest_text = session(temp, "host", "guest",
                                     [*wog, "--start", "7,-7,55.5,-90", "--zombies", "--zombie", "Roaming_00", "--omniscient",
@@ -753,10 +754,12 @@ def host_death(temp):
     assert "REBIRTH_Cine.wor" in host_text, "the host did not die and be reborn"
     assert gaps(guest_text, r"coop guest batch host=(\d+)") < 1500, "the host's link stopped through its death"
     assert gaps(host_text, r"coop host pose from=1 seq=\d+ sent=\d+ at=(\d+)") < 1500, "the guest's poses stopped through the host's death"
-    assert re.search(r"coop guest area followed serial=1 state=\w+ map=\d+", guest_text), "the guest did not follow the host's rebirth"
+    # (a rebirth is in the session's area and the others stay where they are: coop.md 12.38)
+    assert "coop rebirth in the session's area" in host_text, "the host's rebirth was not in the session's area"
+    assert not re.search(r"coop guest area followed serial=\d+", guest_text), "the guest followed the host's rebirth"
     assert guest_text.count("coop guest body made for slot 1") >= 2, "the guest did not make the host's body again"
     assert host_text.count("coop host body made for player 1") == 2, "the host did not make the guest's body again"
-    print("ok    the host's death does not stop the link; its rebirth is followed by the guest")
+    print("ok    the host's death does not stop the link; it is reborn in the session's area and the guest stays")
 
 
 def body_series(text, pattern):
@@ -908,8 +911,8 @@ def aim_arms(temp):
     """The other player's aimed arms through the whole pitch (docs/after-finishing/coop.md 12.21, item D): the guest aims a pistol, a
     shotgun and the bat and sweeps its look from all the way down to all the way up and back. On the host's body of it the weapon's
     forward follows the look's pitch, the hands stay ahead of the shoulders, the shoulder joints stay where the body has them (aiming up
-    swung them back into the head and the arms behind it: 40 cm), the elbows bend within 0 to 145 degrees and the hands stay within the arms'
-    reach."""
+    swung them back into the head and the arms behind it: 40 cm), the elbows bend within 0 to 145 degrees (the trigger arm's not with the
+    pitch; the support arm's only to keep its hand on the weapon) and the hands stay within the arms' reach."""
     import math
     import statistics
     place = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1"]
@@ -958,12 +961,17 @@ def aim_arms(temp):
         name = weapon.split("_")[1]
         least_flex = min(min(f) for f in flexions)
         most_flex = max(max(f) for f in flexions)
-        # the elbows are the clip's (the first person's: the shotgun's folds the trigger arm 155 degrees with the hand at the shoulder,
-        # coop.md 12.21): the pitch turns the arm at the shoulder and bends no elbow
-        flex_spread = max(max(f) - min(f) for f in flexions)
+        # the trigger arm's elbow is the clip's (the first person's: the shotgun's folds it 155 degrees with the hand at the shoulder,
+        # coop.md 12.21): the pitch turns the arm at the shoulder and bends no elbow. The support arm's hand is put back on the weapon
+        # (coop.md 12.46): its elbow bends as the pitch takes the shoulders apart, the hand kept where the clip holds it against the other
+        flex_spread = max(flexions[0]) - min(flexions[0])
+        support_spread = max(flexions[1]) - min(flexions[1])
+        gaps = [math.dist(*r["hands"]) for r in rows]
+        gap_spread = max(gaps) - min(gaps)
         print(f"  {name}: look {min(looks):.0f}..{max(looks):.0f} deg; weapon off the look's pitch at most {worst_pitch:.1f} deg; "
               f"shoulders moved at most {100 * worst_shift:.1f} cm, {100 * forward:.1f} cm ahead of the feet at a level aim; hands ahead of the shoulders at least {100 * worst_back:.1f} cm; "
-              f"elbow flexion {least_flex:.0f}..{most_flex:.0f} deg (changed by at most {flex_spread:.1f}); reach past the arm "
+              f"elbow flexion {least_flex:.0f}..{most_flex:.0f} deg (the trigger arm's changed by at most {flex_spread:.1f}, the support "
+              f"arm's {support_spread:.1f} with the hands' gap changed {100 * gap_spread:.1f} cm); reach past the arm "
               f"{100 * worst_reach:.2f} cm")
         # (a shoulder joint rises and moves with the shoulder blade as the arm goes up, by up to about 10 cm)
         # (the aimed lean of coop.md 12.23 adds a little to it: 13 cm still catches the 40 cm swing it guards against)
@@ -971,7 +979,9 @@ def aim_arms(temp):
         # aimed, the shoulders lean forward over the feet (the clip's chest held them 18 to 26 cm behind: coop.md 12.23)
         assert forward > -0.16, f"{name}: the aimed shoulders are {-100 * forward:.1f} cm behind the feet"
         assert worst_back > -0.05, f"{name}: a hand went behind its shoulder ({100 * worst_back:.1f} cm) as the aim pitches"
-        assert flex_spread < 3.0 and least_flex >= 0.0, f"{name}: the pitch bends an elbow ({flex_spread:.1f} degrees)"
+        assert flex_spread < 3.0 and least_flex >= 0.0, f"{name}: the pitch bends the trigger arm's elbow ({flex_spread:.1f} degrees)"
+        assert support_spread < 3.0 or gap_spread < 0.03, \
+            f"{name}: the support elbow bends {support_spread:.1f} degrees and its hand leaves the weapon ({100 * gap_spread:.1f} cm)"
         assert most_flex <= 145.0 or name == "ShotGun01", f"{name}: an elbow bends {most_flex:.0f} degrees"
         assert worst_reach < 0.01, f"{name}: a hand is past its arm's reach ({100 * worst_reach:.2f} cm)"
         if gun:

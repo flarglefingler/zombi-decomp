@@ -121,6 +121,10 @@ void PlayableActor::reloadPromptUpdate() {
     hud->activeTextSet(show, text.text(), icon);
 }
 
+namespace {
+constexpr f32 kRemoteSpeedScale = 1024.0f;  // ours (co-op): a reload's speed in the body's event, in 1024ths
+}  // namespace
+
 void PlayableActor::reloadStart(f32 length, f32 speed) {
     // vt+0x1DC (0x100E64C0): +0xDEC cleared; with a weapon in hand, its arms' action: 34 Reload, 64
     // from the aim's end (48), 81 / 82 the expert ones (vt+0x210 at its handling level); for type
@@ -162,11 +166,6 @@ void PlayableActor::reloadStart(f32 length, f32 speed) {
 
     humanPuppet->playAction(action, true, false, 0);
 
-    // Ours (co-op): the other players see the reload on this player's body
-    if (!remoteBody())
-        CoopLink::bodyEventSend(u8(RemoteBodyEvent::Reload), weapon->weaponType(),
-                                currentAction == kAimToNeutre ? 1 : 0);
-
     const GameManager* gameManager = GameManager::instance();
     const WeaponModifiers* modifiers =
         gameManager ? gameManager->weaponModifiers(u32(weapon->handlingCategory()), i32(level)) : nullptr;
@@ -177,6 +176,12 @@ void PlayableActor::reloadStart(f32 length, f32 speed) {
         speed = modifiers->reload;
         duration = duration / speed;
     }
+
+    // Ours (co-op): the other players see the reload on this player's body: from the aim's end (bit 0) and at its speed (the rest, in
+    // 1024ths: the reload sounds' pitch follows the sound global the weapon sets from it, coop.md 12.60)
+    if (!remoteBody())
+        CoopLink::bodyEventSend(u8(RemoteBodyEvent::Reload), weapon->weaponType(),
+                                (currentAction == kAimToNeutre ? 1 : 0) | (i32(speed * kRemoteSpeedScale + 0.5f) << 1));
 
     if (weapon->reloadOneByOne() && !doubleBarrel) {
         humanPuppet->actions().endCallbackSet(this, &reloadRoundCallback);  // 0x1025BC10
