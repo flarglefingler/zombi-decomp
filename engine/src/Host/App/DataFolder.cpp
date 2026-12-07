@@ -14,6 +14,7 @@
 
 #include "AiNative/Engine.h"
 #include "Platform/Platform.h"
+#include "Gear/Core/Portable.h"
 #include "Gear/Logging/Log.h"
 #include "Gear/Logging/DebugSwitches.h"
 
@@ -75,7 +76,8 @@ void rememberFolder(const std::filesystem::path& folder) {
 
     std::ofstream remembered(configFolder / kRememberedFile);
     remembered << folder.string() << "\n";
-    if (!remembered) LOG_ERROR("can't remember the Data folder in %s", (configFolder / kRememberedFile).c_str());
+    if (!remembered)
+        LOG_ERROR("can't remember the Data folder in %s", Gear::printable(configFolder / kRememberedFile).c_str());
 }
 
 // The plain boot's picker, asked again until the folder holds archives or it's cancelled
@@ -118,8 +120,13 @@ std::string findDataFolder(const std::string& given, DataPrompt prompt) {
         return chosen.string();
     }
 
+#ifdef __APPLE__
     LOG_ERROR("no game Data folder: pass --data <folder> (the game's Data folder, with the .bfz archives), "
               "clone it into ZOMBI.app with `ninja zombi_data`, or put it next to ZOMBI.app as Data");
+#else
+    LOG_ERROR("no game Data folder: pass --data <folder> (the game's Data folder, with the .bfz archives), "
+              "link it into the package with `ninja zombi_data`, or put it next to the program as Data");
+#endif
     return "";
 }
 

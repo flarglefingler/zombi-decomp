@@ -1,5 +1,6 @@
 #include "Rabbids/Bunnies/InterestManager.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>

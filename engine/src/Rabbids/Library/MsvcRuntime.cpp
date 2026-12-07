@@ -2,6 +2,8 @@
 
 #include <ctime>
 
+#include "Gear/Core/Portable.h"
+
 // The local clock's second the gamecode reads from the C runtime (the other half of MsvcRuntime.h; the
 // header says what the rest of the file's family holds).
 // Was: LocalTime.cpp
@@ -18,7 +20,7 @@ i32 localSecond() {
     // 0x103019D0: _time64, _localtime64, tm_sec
     const std::time_t now = std::time(nullptr);
     std::tm localTime{};
-    localtime_r(&now, &localTime);
+    Gear::localTimeOf(now, localTime);
 
     return localTime.tm_sec;
 }

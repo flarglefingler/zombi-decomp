@@ -135,7 +135,7 @@ CrtRand g_zd_CrtRand;
 // original asks for 44; these are the ones the gamecode uses so far), the AI function table from
 // ai::EngineInterface, then the classes registered with the engine's class registrator. [I] In
 // the DLL the classes' registration functions run from its static initialisers.
-extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void*, LibraryContext* context) {
+extern "C" ABI_LIBRARY_EXPORT int rabbids_Library_start(void*, LibraryContext* context) {
     using namespace Rabbids;
 
     InterfaceRegistry& registry = *context->registry;

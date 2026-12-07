@@ -31,6 +31,15 @@ struct LibraryContext {
     const void* library = nullptr;             // +4: the DLL writes its own descriptor here (0x1039A0A8)
 };
 
+// How the library marks its three exports (rabbids_Library_start, rabbids_Log_attach, rabbidsToolsGet; everything else of the
+// library is hidden: CMakeLists.txt): visibility "default" under -fvisibility=hidden on macOS and Linux, dllexport on Windows
+// (where the attribute is the only way to put a symbol in the DLL's export table)
+#if defined(_WIN32)
+#define ABI_LIBRARY_EXPORT __declspec(dllexport)
+#else
+#define ABI_LIBRARY_EXPORT __attribute__((visibility("default")))
+#endif
+
 // The export, extern "C": returns 0 (the DLL always does). The first argument isn't read.
 using LibraryStartFn = int (*)(void* unused, LibraryContext* context);
 constexpr const char* kRabbidsLibraryStart = "rabbids_Library_start";

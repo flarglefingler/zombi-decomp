@@ -1,5 +1,7 @@
 #include "FIRe/Swf/Shape.h"
 
+#include <cmath>
+
 // The shape tag parsers (source): DefineShape, DefineShape2, DefineShape3 and DefineShape4 (tags 2, 22, 32, 83) into a
 // Shape (fill and line style tables, then the SHAPE records as edges with the styles on their two sides), and
 // DefineMorphShape (46) into a MorphShape, with the shape it makes at a ratio.
