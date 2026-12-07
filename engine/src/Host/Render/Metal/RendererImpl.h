@@ -432,6 +432,7 @@ struct Renderer::Impl {
     };
 
     id<MTLBuffer> buildTrails(const Camera& camera, std::vector<TrailVertex>& vertices, std::vector<TrailDraw>& draws);
+    bool collectTrails(const Camera& camera, std::vector<TrailVertex>& vertices, std::vector<TrailDraw>& draws);
     struct EffectDraw {
         u32 first = 0;
         u32 count = 0;
@@ -443,6 +444,8 @@ struct Renderer::Impl {
 
     id<MTLBuffer> buildEffects(const Camera& camera, std::vector<LyN::Particles::ParticleVertex>& vertices,
                                std::vector<EffectDraw>& draws);
+    bool collectEffects(const Camera& camera, std::vector<LyN::Particles::ParticleVertex>& vertices,
+                        std::vector<EffectDraw>& draws);
 
     // The GPU sprite packs (Render/Metal/Particles.mm, shaders/material/GPUSprite.hlsl): the
     // world's manager (setSpritePacks), whose drawn packs' expired sprites the draw drops
@@ -460,6 +463,8 @@ struct Renderer::Impl {
 
     id<MTLBuffer> buildGpuSprites(const Camera& camera, std::vector<LyN::K3D::SpriteRecord>& sprites,
                                   std::vector<GpuSpriteDraw>& draws, bool viewFog);
+    bool collectGpuSprites(const Camera& camera, std::vector<LyN::K3D::SpriteRecord>& sprites,
+                           std::vector<GpuSpriteDraw>& draws, bool viewFog);
     std::unordered_map<const LyN::Particles::Emitter*, EmitterGpu> runtimeEmitterGpu;
     EmitterGpu emitterGpuMake(const LyN::Particles::Emitter& emitter, const LyN::K3D::SectorList& sectors, u32 drawMask,
                               LyN::K3D::Assets& assets);
@@ -976,10 +981,12 @@ struct Renderer::Impl {
     // ---- Textures, videos, materials and their setup (Resources.mm, UserInterface.mm, PostProcessing.mm) ----
 
     id<MTLTexture> makeShadowMaps(u32 slices);
+    void* makeShadowMapsOwned(u32 slices);  // for a plain C++ file, which takes the one reference (GpuRef::adopt)
     id<MTLTexture> uploadTexture(const LyN::K3D::TextureData& textureData, bool srgb = false);
     id<MTLTexture> texture(u32 texKey, LyN::K3D::Assets& assets);
     void* textureBorrowed(u32 texKey, LyN::K3D::Assets& assets);  // texture(), for a plain C++ file (GpuRef::borrow)
     id<MTLSamplerState> textureSampler(u32 texKey, LyN::K3D::Assets& assets);
+    void* textureSamplerBorrowed(u32 texKey, LyN::K3D::Assets& assets);  // for a plain C++ file (GpuRef::borrow)
     void uploadVideoPlanes(VideoTexture& video, const LyN::Bink::Frame* frame);
     void encodeVideo(id<MTLCommandBuffer> commandBuffer);
     void encodeFullScreenVideo(id<MTLCommandBuffer> commandBuffer, MTLRenderPassDescriptor* output, u32 width,
@@ -1380,6 +1387,9 @@ struct Renderer::Impl {
     id<MTLBuffer> buildParticles(const Camera& camera, std::vector<LyN::Particles::ParticleVertex>& vertices,
                                  std::vector<LyN::Particles::ParticleBatch>& batches, std::vector<ParticleDraw>& draws,
                                  std::vector<ParticleDraw>& refractionDraws);
+    bool collectParticleQuads(const Camera& camera, std::vector<LyN::Particles::ParticleVertex>& vertices,
+                              std::vector<LyN::Particles::ParticleBatch>& batches, std::vector<ParticleDraw>& draws,
+                              std::vector<ParticleDraw>& refractionDraws, u32& maxQuads);
     const GpuMesh& uploadMesh(u32 key, const LyN::K3D::Assets::Mesh& mesh);
     void setupMeshParticles(EmitterGpu& gpu, const LyN::Particles::Emitter& emitter, LyN::K3D::Assets& assets);
     void buildMeshParticles(std::vector<DrawItem>& opaqueOut, std::vector<DrawItem>& maskOut,

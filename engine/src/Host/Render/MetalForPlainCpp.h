@@ -64,6 +64,8 @@ struct MTLScissorRect {
 void gpuObjectRetain(void* object);
 void gpuObjectRelease(void* object);
 long gpuObjectRetainCount(const void* object);
+const void* gpuBufferContents(const void* buffer);  // MTLBuffer contents, of a shared buffer
+size_t gpuBufferLength(const void* buffer);         // MTLBuffer length
 
 // One Metal object, as a plain C++ file holds it: the pointer, with the reference count kept by copies and destructors.
 // A plain C++ file never calls a function that returns or takes a bare `id` (the two kinds of file pass it in different
@@ -78,6 +80,13 @@ public:
     static GpuRef borrow(void* object) {
         GpuRef ref;
         gpuObjectRetain(object);
+        ref.object_ = object;
+        return ref;
+    }
+
+    // An object the Metal half made for this caller, handed over with its one reference (`__bridge_retained`)
+    static GpuRef adopt(void* object) {
+        GpuRef ref;
         ref.object_ = object;
         return ref;
     }

@@ -2,6 +2,7 @@
 // (Render/MetalForPlainCpp.h), the retain count the sweep reads, and the check that Renderer::Impl has the same layout
 // in a plain C++ file as in an Objective-C++ one.
 //   gpuObjectRetain, gpuObjectRelease, gpuObjectRetainCount   what ARC does for an `id` member, for a GpuRef
+//   gpuBufferContents, gpuBufferLength                        a buffer's bytes, for the hashes of the shadow casters
 //   layoutObjc, checkLayout                                   the measurement here, and the comparison Impl's
 //                                                             constructor runs (Device.mm)
 // Nothing in the original: a tool of the port, replaced by the GPU layer's handles (vulkan-backend.md, V3).
@@ -20,6 +21,12 @@ void gpuObjectRelease(void* object) {
 }
 
 long gpuObjectRetainCount(const void* object) { return object ? long(CFGetRetainCount(object)) : 0; }
+
+const void* gpuBufferContents(const void* buffer) {
+    return buffer ? [(__bridge id<MTLBuffer>)buffer contents] : nullptr;
+}
+
+size_t gpuBufferLength(const void* buffer) { return buffer ? size_t([(__bridge id<MTLBuffer>)buffer length]) : 0; }
 
 namespace Host::Render {
 
