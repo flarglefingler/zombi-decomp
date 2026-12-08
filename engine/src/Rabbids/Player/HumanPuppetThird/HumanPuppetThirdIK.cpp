@@ -82,7 +82,7 @@ void HumanPuppetThird::objectPassEnd() {
     if (!skeleton_) return;
 
     // Ours (co-op): a body holding a weapon or the pad takes the idle's pose but its clip's arms, before the animation's locals are read
-    if (remoteAim_) remoteArmsBegin();
+    if (remoteAim_ && !remoteWholeClip_) remoteArmsBegin();
 
     // The animation's locals of the IK's bones
     AimingLocals anim;
@@ -100,13 +100,15 @@ void HumanPuppetThird::objectPassEnd() {
     // at 20 / s; else the blend down at 20 / s and the room ahead FLT_MAX
     // Ours (co-op, HumanPuppetThirdRemote.cpp): a remote body's walk, and its head and spine follow its owner's look; while it plays one of
     // the game's own third-person clips (the scanner's, a loot...: remoteOwnClipSet) the game's own IK does as above (coop.md 12.35)
-    const bool remoteOwn = remoteAim_ && remoteOwnClip_;
-    if (remoteAim_) {
+    // (a whole-body clip, remoteWholeClipSet: none of ours, as the game's own clip)
+    const bool remoteOwn = remoteAim_ && (remoteOwnClip_ || remoteWholeClip_);
+    if (remoteAim_ && !remoteWholeClip_) {
         remoteStride(dt);
         remoteLook(dt);
         remoteArmsEnd();
         remoteShouldersRaise(dt);
     }
+    if (remoteAim_ && remoteWholeClip_) remoteGroundFit();
 
     if (remoteAim_ && !remoteOwn) {
         m_Aiming_Blend_Factor =

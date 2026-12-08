@@ -233,11 +233,9 @@ def zombie_switch(temp):
     print(f"ok    a zombie leaves the guest for the host who comes nearer, by the margin ({'and back to the guest' if back else 'no switch back this run'})")
 
 
-def finish_guest(temp):
-    """A guest's finishing blow (docs/after-finishing/coop.md 12.23): the host knocks a zombie down (the combo's three pafs, as
-    zombie_finish); the guest's copy is lying too (the host's puppet category comes with its state, and the offer reads it), the
-    guest walks up with a bat and holds the left mouse: its finishing blow (0x53) starts, the begin and the end go to the host, whose
-    zombie freezes (and plays its own blow when its category has one) and dies."""
+def finish_offered(temp, give):
+    """One session of finish_guest's (the host knocks the zombie down, the guest walks up and holds the left mouse), up to four
+    until the guest is offered the blow; the host's and the guest's texts."""
     wog = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1"]
     # (where the zombie lands, and so whether the guest is offered the blow, varies with the session's timing; the guest is offered
     # it in about two runs of three: up to four sessions until it is, the rest checked strictly)
@@ -253,11 +251,29 @@ def finish_guest(temp):
             # off the zombie's way, never 2 m nearer it than the host (a zombie takes the nearest detected player since T534, and
             # turned to it, or met by a walking guest, the pafs knock it another way), and walks up once it is down, to where
             # zombie_finish's player is offered the blow, on the side the zombie faced)
-            [*wog, "--start", "2.5,1.0,55.5,319", "--give", "WPN_BaseballBat_Entity", "--melee", "--interact", "--every", "60", "--input",
+            [*wog, "--start", "2.5,1.0,55.5,319", *give, "--melee", "--interact", "--every", "60", "--input",
              "495 .;50 W;5 .;" + "30 LMB;10 .;" * 12 + "370 ."], 1400)
         if re.search(r"interact prompt .* beh \[[^]]*53", guest_text):
             break
     assert re.search(r"interact prompt .* beh \[[^]]*53", guest_text), "the guest was never offered (or never started) the finishing blow"
+    return host_text, guest_text
+
+
+def finishing_feet(host_text):
+    """The host's body of the guest while its finishing blow plays whole (coop.md 12.72): its feet's heights over the ground."""
+    feet = [(float(a), float(b)) for a, b in re.findall(r"coop body finishing action=\d+ feet=(\S+),(\S+) head=", host_text)]
+    assert feet, "the host's body of the guest never played the finishing blow whole (its IK and stride off)"
+    assert min(min(f) for f in feet) >= -0.02, f"a foot of the guest's body went under the ground in the blow: {min(min(f) for f in feet)}"
+    return feet
+
+
+def finish_guest(temp):
+    """A guest's finishing blow (docs/after-finishing/coop.md 12.23): the host knocks a zombie down (the combo's three pafs, as
+    zombie_finish); the guest's copy is lying too (the host's puppet category comes with its state, and the offer reads it), the
+    guest walks up with a bat and holds the left mouse: its finishing blow (0x53) starts, the begin and the end go to the host, whose
+    zombie freezes (and plays its own blow when its category has one) and dies. The host's body of the guest plays the bat's blow
+    whole, its feet on the ground (coop.md 12.72)."""
+    host_text, guest_text = finish_offered(temp, ["--give", "WPN_BaseballBat_Entity"])
     sent = re.findall(r"coop guest finish sent key=(\w+) (begin|end)", guest_text)
     assert [w for _, w in sent] == ["begin", "end"], f"the guest did not send the blow's begin and end: {sent}"
     got = re.findall(r"coop host finish from=1 key=(\w+) (begin|end) alive=(\d) taken=(\d)", host_text)
@@ -267,7 +283,71 @@ def finish_guest(temp):
     rows = re.findall(r"zombie LD_Spawner_Scripted_Roaming_00\.obj act \S+ node \S+ cat \d+ beh \[([^]]*)\] brain \S+ hp (\S+)", after)
     assert any("59" in b for b, _ in rows), "the host's zombie was not frozen for the blow"
     assert rows and float(rows[-1][1]) == 0.0, f"the host's zombie is not dead after the blow: {rows[-1] if rows else None}"
+    feet = finishing_feet(host_text)
+    assert max(max(f) for f in feet) < 0.2, f"the bat's blow lifted a foot of the guest's body: {max(max(f) for f in feet)}"
     print("ok    a guest's finishing blow on a downed zombie: offered on the guest, begun and ended on the host, which kills it")
+    print("ok    the host's body of the guest plays the bat's blow whole, both feet on the ground")
+
+
+def finish_stomp(temp):
+    """A guest's finishing blow without the bat (its default SA80, drawn or not as the session's start gives it): the first person's
+    stomp on the head (the merged weapon kit's action, or with empty hands the first person's own, merged into the body's kit), shown whole on the host's body of the guest (coop.md 12.72): no leg IK pinning the stomping foot, no stride, no
+    look; the body set on its lower foot, so the stomping foot rises and comes down and neither goes under the ground."""
+    host_text, _ = finish_offered(temp, [])
+    feet = finishing_feet(host_text)
+    assert max(max(f) for f in feet) > 0.4, f"the stomp never lifted a foot of the guest's body: {max(max(f) for f in feet)}"
+    print("ok    the host's body of the guest stomps whole: a foot rises over 0.4 m, none under the ground")
+
+
+def crawler_grab_guest(temp):
+    """A crawler's grab of the guest (coop.md 12.72): the guest stands where crawlg's player did and the host's crawler (the shin
+    hit's) comes for it. The guest's body carries its owner's health, so the punch curve lets the crawler grab after a few punches; the
+    host's grab of the body tells each step to the guest, whose player is held in it (the paired actions, partnerless) and sees the
+    counter's prompt. Without a press: the struggle lost, the lethal bite in the third person, the guest dead. Pressing through the
+    window: the counter goes to the host, the zombie is thrown off, the guest lives. The host's body of the guest shows each step."""
+    wog = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1"]
+
+    def grabbed(name, guest_input):
+        folder = Path(temp) / name
+        folder.mkdir()
+        return session(folder, "host", "guest",
+                       [*wog, "--start", "0.5,9.0,55.5,-90", "--local-second", "1", "--every", "15", "--zombie", "Roaming_00",
+                        "--input", "2400 ."],
+                       [*wog, "--start", "3.99,5,55.5,-90", "--give-item", "507,1,1", "--zpaf", "0x100,150,1,1,2,0.5,1",
+                        "--local-second", "1", "--every", "15", "--melee", "--drc", "--hud", "--anim", "--input", guest_input], 2400)
+
+    def steps(host_text, guest_text):
+        sent = [int(g, 16) for g in re.findall(r"coop host grab step to=1 zombie=\w+ generic=([0-9A-F]+) ", host_text)]
+        got = [int(g, 16) for g in re.findall(r"coop guest grab step zombie=\w+ generic=([0-9A-F]+) .* found=1", guest_text)]
+        assert sent and got == sent, f"the guest did not get the host's grab steps: {sent} / {got}"
+        shown = [int(a) for a in re.findall(r"coop body grab action=(-?\d+) has=1", host_text)]
+        return sent, shown
+
+    host_text, guest_text = grabbed("lost", "2400 .")
+    sent, shown = steps(host_text, guest_text)
+    assert sent[:4] == [0x200005, 0x200019, 0x200017, 0x20000E], f"not the crawler's grab, struggle, lost and lethal bite: {sent}"
+    assert 'displayActiveText2Event("1", "COUNTER"' in guest_text, "the guest was never shown the counter's prompt"
+    assert re.search(r"coop guest bite from zombie=\w+ damage=\S+ lethal=1 health=0\.00", guest_text), "the guest was not bitten to death"
+    assert 'coop chat "Guest died"' in host_text, "the host did not see the guest die"
+    assert shown[:2] == [251, 255] and "coop body third-person action=242" in host_text, \
+        f"the host's body of the guest did not show the struggle, the lost one and the bite: {shown}"
+    print("ok    a crawler grabs the guest: held on the guest, the struggle's prompt, lost, bitten to death; the host's body shows it")
+
+    presses = "600 ." + ";1 LMB;9 ." * 90 + ";900 ."
+    host_text, guest_text = grabbed("counter", presses)
+    sent, shown = steps(host_text, guest_text)
+    assert sent[:3] == [0x200005, 0x200019, 0x200015], f"not the crawler's grab, struggle and throw-off: {sent}"
+    assert "coop guest grab counter sent" in guest_text and re.search(r"coop host grab counter from=1 zombie=\w+ taken=1", host_text), \
+        "the guest's counter did not reach the host's grab"
+    # (only the first grab's outcome, to its release: another zombie of the subway may grab the guest later, once the presses are over)
+    def first_grab(text, release):
+        found = re.search(release, text)
+        return text[:found.end()] if found else text
+    guest_first = first_grab(guest_text, r"coop guest grab step zombie=\w+ generic=FFFFFFFF done=1 ")
+    host_first = first_grab(host_text, r"coop host grab step to=1 zombie=\w+ generic=FFFFFFFF done=1 ")
+    assert "coop guest bite from" not in guest_first and 'coop chat "Guest died"' not in host_first, "the guest died after its counter"
+    assert shown[:2] == [251, 253], f"the host's body of the guest did not show the struggle and the throw-off: {shown}"
+    print("ok    the guest's counter in the struggle reaches the host: the crawler is thrown off and the guest lives")
 
 
 def shotgun_reload(temp):
@@ -1545,6 +1625,10 @@ def main():
         zombie_switch(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-finish-") as temp:
         finish_guest(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-stomp-") as temp:
+        finish_stomp(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-crawler-grab-") as temp:
+        crawler_grab_guest(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-reload-") as temp:
         shotgun_reload(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-bar-") as temp:

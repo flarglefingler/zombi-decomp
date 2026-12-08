@@ -116,6 +116,11 @@ public:
     // BehaviourGrab::bite: a zombie of the host bit the body of a guest's player. The bite goes to that guest (reliable),
     // whose own player takes it: its health less `damage` (all of it when `lethal`), killed at 0. `player` is the body.
     static void biteSend(Actor& player, BunnyActor* zombie, f32 damage, bool lethal);
+    // ... and each phase of its grab (docs/after-finishing/coop.md 12.72): the player's side of the pair (a generic action, -1 the grab
+    // over), done once played or not, with the struggle's prompt or the kill's third person, to that guest, whose player plays it
+    static constexpr u8 kGrabStepPrompt = 1;
+    static constexpr u8 kGrabStepThirdPerson = 2;
+    static void grabStepSend(Actor& player, BunnyActor* zombie, i32 generic, bool done, u8 flags);
 
     // A guest's finishing blow on one of the host's zombies (docs/after-finishing/coop.md 12.23): its begin (`end` false) or its end,
     // sent to the host, which runs the game's own on its zombie. True on a guest (the caller leaves the zombie's part to the host)

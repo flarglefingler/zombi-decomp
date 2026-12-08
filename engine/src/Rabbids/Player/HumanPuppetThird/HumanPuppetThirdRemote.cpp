@@ -521,6 +521,19 @@ void HumanPuppetThird::remoteShouldersRaise(f32 dt) {
 
 f32 HumanPuppetThird::crouchShare() const { return std::clamp(crouchDrop_ / kCrouchDropFull, 0.0f, 1.0f); }
 
+void HumanPuppetThird::remoteGroundFit() {
+    if (!skeleton_) return;
+
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    Gear::Mat4 left, right, hips;
+    ai.SKL_OwnerGet(skeleton_, kLeftFoot, &left);
+    ai.SKL_OwnerGet(skeleton_, kRightFoot, &right);
+    const f32 lowest = std::min(matPos(left).z, matPos(right).z);
+    ai.SKL_OwnerGet(skeleton_, kHips, &hips);
+    matPosSet(hips, vAdd(matPos(hips), Vec{0.0f, 0.0f, -lowest}));
+    ai.SKL_OwnerSet(skeleton_, kHips, &hips);
+}
+
 void HumanPuppetThird::remoteStride(f32 dt) {
     if (!skeleton_ || dt <= 0.0f) return;
 

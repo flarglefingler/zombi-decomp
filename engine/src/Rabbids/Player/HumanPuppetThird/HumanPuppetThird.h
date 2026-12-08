@@ -190,6 +190,9 @@ public:
     void remoteRunSet(bool running) { remoteRunning_ = running; }
     f32 crouchShare() const;  // how far into the crouch, 0 standing to 1 down
     void remoteStride(f32 dt);
+    // ... a whole-body clip (remoteWholeClipSet) lowered or raised as one so its lower foot is on the floor: a first person's clip has its
+    // hips where the camera wants them, and its stomp lands below the standing foot (coop.md 12.72)
+    void remoteGroundFit();
     f32 strideBlend() const { return strideBlend_; }
     f32 stridePhase() const { return stridePhase_; }
     const Gear::Vec3& strideVelocity() const { return strideVelocity_; }
@@ -207,6 +210,9 @@ public:
     // ... the scanner's clips are the game's own on this body (both hands on the pad): no look-at or arms' retarget of ours, the game's own
     // aiming IK where the clip's custom flags ask for it (0x20: the scanner's, objectPassEnd)
     void remoteOwnClipSet(bool on) { remoteOwnClip_ = on; }
+    // ... and a clip that is the whole body's (its owner's finishing blow, whose stomp is the legs': coop.md 12.72): none of ours on it at
+    // all, no mask, gait, look, arms or shoulders, the game's own aiming IK where the clip asks for it
+    void remoteWholeClipSet(bool on) { remoteWholeClip_ = on; }
     // ... and with the cricket bat in its hands its shoulders raised (the user's ask: the bat's clip holds them low, the neck stretched
     // over them; coop.md 12.46), and lowered a little while a weapon is aimed (12.48)
     void remoteShouldersRaiseSet(bool on) { shouldersRaiseWanted_ = on ? 1.0f : 0.0f; }
@@ -366,6 +372,7 @@ private:
     bool strideArmsFree_ = true;
     bool remoteMasked_ = false;
     bool remoteOwnClip_ = false;
+    bool remoteWholeClip_ = false;  // ours (co-op): remoteWholeClipSet's
     Gear::Mat4 chestInClip_;  // the clip's chest (Spine2) in the object's space, before the mask (remoteArmsBegin)
     f32 idleClock_ = 0.0f;  // s into the idle's clip while a weapon's clip has the arms
     f32 idleSpan_ = 0.0f;  // the idle loop's length

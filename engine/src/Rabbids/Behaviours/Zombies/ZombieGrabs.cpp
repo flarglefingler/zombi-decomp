@@ -143,7 +143,7 @@ void BehaviourGrab::configure(const Entity* target) {
 }
 
 void BehaviourGrab::pair(Actor& on, bool zombieSide, Actor& partner, i32 generic, u32 startUpdate, i32 alignMode,
-                         bool done, BehaviourHandle* handleToKeep) {
+                         bool done, BehaviourHandle* handleToKeep, bool partnerless) {
     std::unique_ptr<Behaviour> behaviour = on.behaviourTable().create(kBehaviourPairedAction);  // 0x1025D300
     if (!behaviour) {
         if (zombieSide)
@@ -152,8 +152,10 @@ void BehaviourGrab::pair(Actor& on, bool zombieSide, Actor& partner, i32 generic
             behaviour = std::make_unique<BehaviourPairedPlayer>();
     }
 
-    if (auto* pairedAction = dynamic_cast<BehaviourPairedAction*>(behaviour.get()))
+    if (auto* pairedAction = dynamic_cast<BehaviourPairedAction*>(behaviour.get())) {
         pairedAction->configure(generic, &partner, startUpdate, 0, alignMode, done);
+        pairedAction->partnerlessSet(partnerless);
+    }
 
     BehaviourHandle droppedHandle;
     on.startDirect(handleToKeep ? *handleToKeep : droppedHandle,
@@ -188,13 +190,13 @@ void BehaviourGrab::enter(bool resumed) {
     bites_ = false;
 
     // Ours (co-op): the body of a guest's player is grabbed by its zombie and bitten, but the bite is the guest's own
-    // (CoopLink::biteSend): no counter (its inventory is the guest's), a lethal bite, and the host's death bookkeeping
-    // (player 0's) not run
+    // (CoopLink::biteSend): a crawler's struggle with the guest's counter (coop.md 12.72; an injector's is not offered, the inventory
+    // is the guest's), a lethal bite, and the host's death bookkeeping (player 0's) not run
     remote_ = playable && playable->player() && playable->player()->remote;
     if (remote_) {
-        struggle_ = false;
+        struggle_ = !(bunny && bunny->jammer()) && !crouchArea_ && crawling;
         lethal_ = true;
-        bites_ = true;
+        bites_ = !struggle_;
     } else if (!struggle_) {
         bites_ = true;
         if (GameFlow* flow = GameFlow::instance(); lethal_ && flow)
@@ -468,35 +470,113 @@ i32 BehaviourGrab::update(f32, bool abort) {
 }
 
 i32 BehaviourGrab::updateRemote(Actor& player) {
-    // Ours (co-op): the grab of a guest's body, the zombie's side of it only (the body runs no behaviours): its grab
-    // pair, the bite pair, and the bite, which is the guest's
+    // Ours (co-op, coop.md 12.72): the grab of a guest's body, the zombie's side of the phases as update's (the body runs no behaviours),
+    // and each phase's player side told to the guest (CoopLink::grabStepSend), whose own player plays it; the counter comes from the
+    // guest (coopCounter); the bite is the guest's
     Actor& zombie = *owner_;
     auto* bunny = dynamic_cast<BunnyActor*>(owner_);
+    Puppet* zombiePuppet = owner_->puppet();
+    const bool crawling = zombiePuppet && zombiePuppet->category(kCrawlerCategory);
+    const bool zombieDeep = zombiePuppet && zombiePuppet->inDeepWater();
+    auto both = [&](i32 zombieSide, i32 playerSide, bool playerDone, u8 flags) {
+        pair(zombie, true, player, zombieSide, nextUpdate(), kAlignPartnerFaced, true, &paired_, true);
+        CoopLink::grabStepSend(player, bunny, playerSide, playerDone, flags);
+    };
     switch (phase_) {
         case kPhaseStart:
-            pair(zombie, true, player, kGrabAction, nextUpdate(), kAlignPartnerFaced, true, &paired_);
-            phase_ = kPhaseBiteLeadIn;
+            both(kGrabAction, crawling ? kGrabCrawlerAction : kGrabAction, false, 0);
+            phase_ = (crawling || struggle_) ? kPhaseGrab : kPhaseBiteLeadIn;
             return kRunning;
-        case kPhaseBiteLeadIn:
+        case kPhaseGrab: {
+            if (!paired_.ended()) return kRunning;
+            if (!paired_.succeeded()) return kFailed;
+
+            i32 playerAction = struggle_ ? kStrugglePlayerCounterAction : kStruggleAction;
+            if (crawling) playerAction = zombieDeep ? kStruggleCrawlerDeepWaterAction : kStruggleCrawlerAction;
+            both(kStruggleAction, playerAction, false, struggle_ ? CoopLink::kGrabStepPrompt : 0);
+            phase_ = kPhaseStruggle;
+            thrownOff_ = false;
+            return kRunning;
+        }
+        case kPhaseStruggle: {
+            if (!paired_.ended()) return kRunning;
+            if (!paired_.succeeded()) return kFailed;
+
+            if (!(struggle_ && thrownOff_)) {
+                i32 playerAction = kStruggleLostAction;
+                if (crawling)
+                    playerAction = zombieDeep ? kStruggleLostCrawlerDeepWaterAction : kStruggleLostCrawlerAction;
+                both(kStruggleLostAction, playerAction, false, 0);
+                bites_ = true;
+                phase_ = kPhaseBiteLeadIn;
+                return kRunning;
+            }
+
+            i32 playerAction = kThrowOffAction;
+            if (crawling) playerAction = zombieDeep ? kThrowOffCrawlerDeepWaterAction : kThrowOffCrawlerAction;
+            both(kThrowOffAction, playerAction, true, 0);
+            phase_ = kPhaseBite;
+            return kRunning;
+        }
+        case kPhaseBiteLeadIn: {
             if (!paired_.ended()) return kRunning;
             if (!paired_.succeeded()) return kFailed;
 
             paired_.release();
-            pair(zombie, true, player, kBiteLethalAction, nextUpdate(), kAlignPartnerFaced, true, &paired_);
+            i32 playerAction;
+            if (!crawling)
+                playerAction = (bunny && bunny->jammer()) ? kBiteJammerLethalAction : kBiteLethalAction;
+            else
+                playerAction = zombieDeep ? kBiteCrawlerDeepWaterLethalAction : kBiteCrawlerLethalAction;
+            // (the kill's camera: the player's third person, as update's thirdPersonRequest)
+            both(kBiteLethalAction, playerAction, false, CoopLink::kGrabStepThirdPerson);
             phase_ = kPhaseBite;
             return kRunning;
+        }
         case kPhaseBite:
             if (paired_.ended()) {
                 bite(player);
                 return paired_.succeeded() ? kDone : kFailed;
             }
 
-            if (Puppet* zombiePuppet = owner_->puppet(); zombiePuppet && zombiePuppet->hitSignal()) bite(player);
+            if (zombiePuppet && zombiePuppet->hitSignal()) bite(player);
             return kRunning;
         default:
-            (void)bunny;
             return kDone;
     }
+}
+
+void BehaviourGrab::coopCounter() {
+    // Ours (co-op): the guest's counter in time, read while the struggle runs as update reads the local player's
+    if (remote_ && struggle_ && phase_ == kPhaseStruggle && !thrownOff_) thrownOff_ = true;
+}
+
+void BehaviourGrab::coopCounterPrompt(bool on) {
+    // Ours (co-op): the struggle's prompt on a guest's own machine, as update shows it (menu file 5, the crawler's line, its icon)
+    Hud* hud = gameHud();
+    if (!hud) return;
+    if (!on) {
+        hud->activeTextSet(false, "", -1);
+        return;
+    }
+
+    const PlayerManager* players = PlayerManager::instance();
+    const Player* local = players ? players->player(0) : nullptr;
+    const PlayerManager* controller = local ? local->controller : nullptr;
+    StringStruct message;
+    message.owner = players ? players->localizationMenuBank() : 0;
+    message.txtRank = kStruggleTextFile;
+    message.txdRank = kStruggleTextCrawler;
+    const i32 icon = controller ? Hud::icon(controller->inputType(), kCounterCrawler, 0) : 1;
+    hud->activeTextSet(true, message.text(), icon);
+}
+
+bool BehaviourGrab::coopCounterPressed() {
+    // Ours (co-op): the counter's press on a guest's own machine, as update reads it (gameplay set 0, down and changed)
+    const PlayerManager* players = PlayerManager::instance();
+    const Player* local = players ? players->player(0) : nullptr;
+    const PlayerManager* controller = local ? local->controller : nullptr;
+    return controller && controller->held(kCounterCrawler) && controller->changed(kCounterCrawler);
 }
 
 void BehaviourGrab::bite(Actor& player) {
@@ -552,6 +632,10 @@ void BehaviourGrab::bite(Actor& player) {
 }
 
 void BehaviourGrab::exit(bool aborted) {
+    // Ours (co-op): a guest's grab over: its player let go on its machine (coop.md 12.72)
+    if (remote_)
+        if (auto* target = dynamic_cast<Actor*>(entityOfRef(target_)))
+            CoopLink::grabStepSend(*target, dynamic_cast<BunnyActor*>(owner_), -1, true, 0);
     // 0x100A1E80: the zombie's paired action killed unless it has ended (0x10097990), the handle
     // nulled
     if (!paired_.null()) {

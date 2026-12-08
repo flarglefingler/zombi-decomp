@@ -77,6 +77,10 @@ public:
     i32 generic() const { return generic_; }     // +0x50
     u32 startUpdate() const { return update_; }  // +0x54
 
+    // Ours (co-op, docs/after-finishing/coop.md 12.72): the player's side of a grab on a guest's own machine, whose zombie is the host's
+    // (its copy here runs no paired action): played at once, without waiting for the partner's paired action of the same update
+    void partnerlessSet(bool on) { partnerless_ = on; }
+
 protected:
     // +8: where the paired action is
     enum State : i32 { kWaiting = 0, kPlaying = 1, kPlayed = 2 };
@@ -85,11 +89,11 @@ protected:
     enum AlignMode : i32 {
         kAlignOff = 0,
         kAlignPartnerReference = 1,  // the partner's reference
-        kAlignOwnReference = 2,      // its own reference
-        kAlignHalfway = 3,           // halfway between the two
-        kAlignPartnerFaced = 4,      // the partner's, turned to face from the partner when the actors face away
-        kAlignOwnFacing = 5,         // its own, with the object turned to face the partner
-        kAlignFixedFrame = 6         // the fixed frame (+0x60)
+        kAlignOwnReference = 2,  // its own reference
+        kAlignHalfway = 3,  // halfway between the two
+        kAlignPartnerFaced = 4,  // the partner's, turned to face from the partner when the actors face away
+        kAlignOwnFacing = 5,  // its own, with the object turned to face the partner
+        kAlignFixedFrame = 6  // the fixed frame (+0x60)
     };
 
     // The update of both sides (the zombie's 0x10091A60; the player's 0x10101880, which also waits
@@ -125,16 +129,17 @@ protected:
     // toward it by 8·dt kept to 0..1. `before` is the matrix as it was.
     Gear::Mat4 placement(Gear::Mat4& before);
 
-    i32 state_ = kWaiting;       // +8
+    i32 state_ = kWaiting;  // +8
     OBJRef* partner_ = nullptr;  // +0xC
-    Gear::Mat4 frame_;           // +0x10
-    i32 generic_ = -1;           // +0x50
-    u32 update_ = 0;             // +0x54
-    i32 reference_ = 0;          // +0x58
+    Gear::Mat4 frame_;  // +0x10
+    i32 generic_ = -1;  // +0x50
+    u32 update_ = 0;  // +0x54
+    i32 reference_ = 0;  // +0x58
     i32 align_ = kAlignHalfway;  // +0x5C
-    Gear::Mat4 fixedFrame_;      // +0x60
-    f32 verticalScale_ = 1.0f;   // +0xAC
-    bool done_ = true;           // +0xA0
+    Gear::Mat4 fixedFrame_;  // +0x60
+    f32 verticalScale_ = 1.0f;  // +0xAC
+    bool done_ = true;  // +0xA0
+    bool partnerless_ = false;  // ours (co-op): partnerlessSet's
 };
 
 }  // namespace Rabbids

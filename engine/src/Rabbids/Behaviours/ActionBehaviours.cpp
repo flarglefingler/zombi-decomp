@@ -215,15 +215,20 @@ i32 BehaviourPairedAction::pairedUpdate(bool abort, bool player, void (*hook)(vo
             // The player's side also waits while its start update (+0x54) is -1
             if (player && update_ == u32(-1)) break;
 
-            const AIManager* aiManager = AIManager::instance();
-            const u32 currentUpdate = aiManager ? aiManager->updates() : 0;  // DAT_1038D7B4 +0x34
-            if (currentUpdate != update_) break;
+            // (ours, co-op: a partnerless side plays at once, partnerlessSet)
+            if (!partnerless_) {
+                const AIManager* aiManager = AIManager::instance();
+                const u32 currentUpdate = aiManager ? aiManager->updates() : 0;  // DAT_1038D7B4 +0x34
+                if (currentUpdate != update_) break;
 
-            const BehaviourRecord* partnerRecord = partner->behaviours().first(kBehaviourId);  // 0x1025D940, 0x100A4620
-            const auto* partnerPaired =
-                partnerRecord ? dynamic_cast<const BehaviourPairedAction*>(partnerRecord->behaviour.get()) : nullptr;
+                const BehaviourRecord* partnerRecord =
+                    partner->behaviours().first(kBehaviourId);  // 0x1025D940, 0x100A4620
+                const auto* partnerPaired =
+                    partnerRecord ? dynamic_cast<const BehaviourPairedAction*>(partnerRecord->behaviour.get())
+                                  : nullptr;
 
-            if (!partnerPaired || partnerPaired->update_ != currentUpdate) break;
+                if (!partnerPaired || partnerPaired->update_ != currentUpdate) break;
+            }
 
             if (ownPuppet) {
                 ownPuppet->playGenericAction(generic_, false, false, 0);  // 0x1025BF90(generic, 0, 0)

@@ -116,6 +116,7 @@ constexpr i32 kWeaponPuppetShoot = 1;
 constexpr i32 kWeaponPuppetWait = 0;  // Weapon_Puppet's 0 Wait, the ready state's (0x10053F50)
 constexpr i32 kRemoteAnxiousItem =
     4;  // the anxious voice's item, ONO_ISANXIOUS (PlayableActor::anxiousVoice, 0x100DB340)
+constexpr i32 kFirstPersonPuppetKind = 1;
 constexpr i32 kThirdPersonPuppetKind = 2;  // the puppet kinds (PlayableActorPuppets.cpp): 1 first person, 2 third
 constexpr i32 kWeaponPuppetReloadEnd = 4;  // Weapon_Puppet's 4 ReloadEnd (the pump shotgun's, WeaponEntityReload.cpp)
 constexpr u32 kLeftFootBone = 0x58988870;
@@ -146,6 +147,8 @@ constexpr u32 kBagBone = 0x9820BF06;  // RightProp1
 constexpr f32 kBagWalkingSpeed = 0.05f;
 constexpr i64 kActionKitComponent = 0xF;  // the action kit's component type (HumanPuppetFPS::kitMerge)
 constexpr i64 kKitMergeEverySlot = 0;
+constexpr i32 kWeaponActionsFirst = 20;  // the weapons' kits' actions (their merge into the survivor's kit)
+constexpr i32 kWeaponActionsLast = 100;
 enum : i32 { kBagNone = 0, kBagTakeOut = 1, kBagHeld = 2, kBagTakeIn = 3 };
 }  // namespace
 
@@ -533,6 +536,7 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
     remoteVoiceLoop(remoteAnxious_, dead ? -1 : remoteAnxiousItem_);
     if (auto* third = dynamic_cast<HumanPuppetThird*>(body)) {
         third->remoteMoveSet(dead ? Gear::Vec3{} : shown.velocity);
+        third->remoteWholeClipSet(false);  // (on below while a finishing blow plays)
         // (moving, it faces its look; standing, it turns past 0.8 rad as the original's: coop.md 12.59)
         const f32 moving = std::sqrt(shown.velocity.x * shown.velocity.x + shown.velocity.y * shown.velocity.y);
         third->remoteFaceLookSet(!dead && !shown.scanning && moving > kRemoteFaceLookSpeed);
@@ -583,6 +587,10 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
     }
 
     if (health() <= 0.0f && remoteLife_ > 0.0f) healthSet(remoteLife_, false, false);
+
+    // Its owner's health while it lives (coop.md 12.72): the zombies' choice between the punch and the grab rolls on the target's
+    // health (punchChosen, 0x10255200(0) in the punch curve), so a body left at its full health would be punched for ever
+    if (shown.health > 0.0f && shown.health != health()) healthSet(shown.health, false, false);
 
     // What the actor's command would give the puppet each frame: the way it looks (its owner's yaw and pitch). The puppet's steering
     // turns the body toward the yaw only once it is more than 0.8 rad off and until it is within 0.3 (HumanPuppetThird::movementStep,
@@ -650,6 +658,13 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
         return;
     }
 
+    // (out of a grab: the body's own clip back in the slot its first person's took, before a third person's action plays)
+    if (shown.grabAction < 0 && remoteGrabAction_ != -1) {
+        remoteGrabAction_ = -1;
+        remoteClipRestore();
+        Gear::trace(Gear::Channel::Coop, "coop body grab action=-1\n");
+    }
+
     // Whatever puts its owner in the third person (the backpack's kneel, a loot, a vault, a grab...) is an action of the third-person
     // puppet, which this body plays too, as the game's own clip (no mask, no look-at, no arm placement of ours) from its start: the action
     // its owner is playing, once each time it changes, until the owner is in the first person again
@@ -675,6 +690,34 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
 
         return;
     }
+    // Ours (coop.md 12.72, [I]): in a zombie's grab its owner's first person plays the grab's paired action (the struggle, the kick, the
+    // throw-off): the body plays it whole, as the finishing blow (none of ours on it, its lower foot on the floor), the weapon away
+    if (shown.grabAction >= 0 && !shown.scanning && third) {
+        // (the first person's clip in the body's kit for that number, as the bag's are merged: the third person's kit has its own clips
+        // by some of these numbers, which are other clips; put back when the grab's action changes. Not one of the weapons' 20 to 100,
+        // which are the held weapon's)
+        if (shown.grabAction != remoteGrabAction_) {
+            remoteClipRestore();
+            if (shown.grabAction < kWeaponActionsFirst || shown.grabAction > kWeaponActionsLast)
+                if (remoteKitSlotMerge(kFirstPersonPuppetKind, shown.grabAction)) remoteClipSwapped_ = shown.grabAction;
+        }
+        const bool has = body->hasAction(shown.grabAction, false);
+        if (shown.grabAction != remoteGrabAction_) {
+            remoteGrabAction_ = shown.grabAction;
+            remoteBusyAction_ = -1;
+            if (has) body->playAction(shown.grabAction, false, true, 0);
+            Gear::trace(Gear::Channel::Coop, "coop body grab action=%d has=%d\n", shown.grabAction, has ? 1 : 0);
+        }
+        if (has) {
+            third->remoteMaskSet(false);
+            third->strideArmsSet(false);
+            third->remoteWholeClipSet(true);
+            if (remoteWeaponAsked_ != 0) remoteWeaponSet(0);
+            remoteWholeClipTrace("grab");
+            return;
+        }
+    }
+
     // (the scanner's block below keeps its own: the owner's clip is played once each time it changes, not again every frame)
     if (!shown.scanning) {
         if (remoteThirdAction_ != -1) Gear::trace(Gear::Channel::Coop, "coop body third-person action=-1\n");
@@ -881,6 +924,15 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
                            remoteBusyAction_ == kActionReloadRound || remoteBusyAction_ == kActionReloadRoundExpert ||
                            remoteBusyAction_ == kActionReloadEnd || remoteBusyAction_ == kActionReloadEndExpert;
     if (third) third->remoteMaskSet(remoteWeaponType_ > 0 || shoving, shown.aiming || shoving || reloading);
+    // Ours (coop.md 12.72, [I]): its owner's finishing blow is the whole body's (the stomp is the legs'; the bat's swing bends the back):
+    // the clip as it is, none of the body's own gait, look, arms or shoulders on it
+    const bool finishing = remoteBusyAction_ != -1 && remoteBusyAction_ == remoteFinishAction_;
+    if (third) third->remoteWholeClipSet(finishing);
+    if (!finishing && remoteFinishAction_ != -1) {
+        remoteFinishAction_ = -1;
+        if (remoteGrabAction_ == -1) remoteClipRestore();
+    }
+    if (finishing) remoteWholeClipTrace("finishing");
 
     // What it plays: an event's action (a shot, a reload, the take-out) to its end, else the aim, the weapon's wait or the standing
     // action
@@ -991,12 +1043,20 @@ void PlayableActor::remoteBodyEvent(RemoteBodyEvent event, i32 argument) {
     // Ours (coop.md 12.67, [I]): its owner's finishing blow, the melee kit's FinishHim (BehaviourFinishHim's generic 0x1000003): the
     // action its first person played, which the body's merged weapon kit has by the same number, else the body's own generic
     if (event == RemoteBodyEvent::Finish) {
+        // (with no weapon in its hands the body's kit holds the third person's own clip by that number, not the first person's stomp: the
+        // first person's merged in for the blow, put back after it)
+        remoteClipRestore();
+        if (remoteWeaponType_ <= 0 && remoteKitSlotMerge(kFirstPersonPuppetKind, argument))
+            remoteClipSwapped_ = argument;
         const i32 action = body->hasAction(argument, false) ? argument : body->genericLookup(kGenericFinishHim);
         const bool played = action >= 0 && body->hasAction(action, false);
         if (played) {
             body->playAction(action, true, false, 0);
             remoteBusyAction_ = action;
             remoteBusyTime_ = 0.0f;
+            remoteFinishAction_ = action;
+        } else {
+            remoteClipRestore();
         }
         Gear::trace(Gear::Channel::Coop, "coop body finish action=%d played=%d\n", action, played ? 1 : 0);
         return;
@@ -1194,6 +1254,39 @@ void PlayableActor::remoteBodyArmsTrace() const {
                 double(at[2].x), double(at[2].y), double(at[2].z), double(at[3].x), double(at[3].y), double(at[3].z),
                 double(at[4].x), double(at[4].y), double(at[4].z), double(at[5].x), double(at[5].y), double(at[5].z),
                 double(facing.x), double(facing.y), double(facing.z));
+}
+
+bool PlayableActor::remoteKitSlotMerge(i32 kind, i32 action) {
+    // One action of a survivor puppet's kit (its fixed part's: 1 the first person's, 2 the third person's) into this body's kit
+    HumanPuppet* body = puppet();
+    OBJ* fixedPart = puppetFixedPart(kind);
+    MDF* source = fixedPart ? g_AIFunctionTable->OBJ_MDFGet(fixedPart, kActionKitComponent, 0) : nullptr;
+    MDF* kit = body ? body->actions().kit() : nullptr;
+    if (!source || !kit) return false;
+    g_AIFunctionTable->ACT_KitMerge(kit, source, kKitMergeEverySlot, action, action);
+    return true;
+}
+
+void PlayableActor::remoteClipRestore() {
+    // The body's own clip put back where a grab's or a finishing blow's first-person one was merged (the third person's kit's, if it
+    // has one there; a weapon's action is left to the weapon's kit when one has been merged since)
+    if (remoteClipSwapped_ == -1) return;
+    const bool weaponAction = remoteClipSwapped_ >= kWeaponActionsFirst && remoteClipSwapped_ <= kWeaponActionsLast;
+    if (!(weaponAction && remoteWeaponType_ > 0)) remoteKitSlotMerge(kThirdPersonPuppetKind, remoteClipSwapped_);
+    remoteClipSwapped_ = -1;
+}
+
+void PlayableActor::remoteWholeClipTrace(const char* what) const {
+    // For the checks: the feet and the head over the body's place while it plays a whole-body clip (coop.md 12.72), the last frame's pose
+    const HumanPuppet* body = puppet();
+    if (!body || !body->skeleton()) return;
+    const Gear::Vec3 at = object->posGet();
+    Gear::Vec3 left{}, right{}, head{};
+    g_AIFunctionTable->SKL_GlobalTranslationGet(body->skeleton(), kLeftFootBone, &left);
+    g_AIFunctionTable->SKL_GlobalTranslationGet(body->skeleton(), kRightFootBone, &right);
+    g_AIFunctionTable->SKL_GlobalTranslationGet(body->skeleton(), kHeadBone, &head);
+    Gear::trace(Gear::Channel::Coop, "coop body %s action=%d feet=%.2f,%.2f head=%.2f\n", what,
+                body->actions().action(), double(left.z - at.z), double(right.z - at.z), double(head.z - at.z));
 }
 
 void PlayableActor::remoteBodyBonesTrace() const {

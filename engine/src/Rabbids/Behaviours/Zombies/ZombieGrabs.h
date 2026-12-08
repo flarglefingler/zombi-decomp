@@ -48,13 +48,20 @@ public:
     // 0x100A1E80
     void exit(bool aborted) override;
 
+    // Ours (co-op, docs/after-finishing/coop.md 12.72): a guest's counter of its crawler's grab, from its machine; and on a guest's
+    // machine, the struggle's prompt shown or hidden and the counter's press read, as update does them for the local player
+    void coopCounter();
+    static void coopCounterPrompt(bool on);
+    static bool coopCounterPressed();
+
 private:
     // 0x100A1920 (the zombie, the default class Rabbids/Behaviours/Zombies/ZombieGrabs.h) / 0x100A1970
     // (the player, Rabbids/Behaviours/Player/PlayerPaired.h): the actor's table's 0x3D (0x1025D300) or the
     // default; 0x100A3360(generic, partner, update, 0, align, the identity, done); started at once
     // (0x10253F60), its handle kept in `handleToKeep` or dropped
+    // (partnerless: ours, co-op: a guest's body runs no paired action, so the zombie's side plays without waiting for one)
     void pair(Actor& on, bool zombieSide, Actor& partner, i32 generic, u32 startUpdate, i32 alignMode, bool done,
-              BehaviourHandle* handleToKeep);
+              BehaviourHandle* handleToKeep, bool partnerless = false);
 
     // 0x100A3440: the bite, once (+0x18)
     void bite(Actor& player);

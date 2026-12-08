@@ -246,6 +246,9 @@ public:
         f32 scanAim = 0.0f;  // while it scans: the yaw its owner looks at through the pad (the scanner's sight)
         i32 thirdAction =
             -1;  // the action its owner's third-person puppet plays (a loot, the backpack, a vault...), -1 when it is in the first person
+        i32 grabAction =
+            -1;  // the action its owner's first person plays in a zombie's grab (its paired action), -1 none
+        f32 health = 0.0f;  // its owner's health (the zombies' punch-or-grab roll reads the body's), 0 not known
         i32 weapon = 0;
     };
     void remoteBodyAnimate(const RemoteBodyShown& shown);
@@ -305,6 +308,11 @@ public:
     bool aimingShown() const { return aiming_; }
     // ... and where its head, neck and hands are, traced (the checks)
     void remoteBodyBonesTrace() const;
+    // ours (co-op, coop.md 12.72): one action of a survivor puppet's kit (by its kind) merged into the body's; a grab's first-person
+    // clip put back to the body's own; a whole-body clip's feet and head traced (the checks)
+    bool remoteKitSlotMerge(i32 kind, i32 action);
+    void remoteClipRestore();
+    void remoteWholeClipTrace(const char* what) const;
     void remoteBodyArmsTrace() const;  // each frame while the owner aims (coop.md 12.21)
     // ... and its walk's numbers, traced more often (the walk's check)
     void remoteBodyStrideTrace() const;
@@ -1227,6 +1235,10 @@ private:
         remoteSoundLast_;  // ours (co-op): the last instance each item's sound played here (remoteSoundPlay's stop)
     i32 breathTold_ = -1;
     bool anxiousTold_ = false;
+    i32 remoteClipSwapped_ =
+        -1;  // ours (co-op): the action whose slot holds the first person's clip (a grab's, a finishing blow's), -1 none
+    i32 remoteGrabAction_ = -1;  // ours (co-op): its owner's grab action it plays (coop.md 12.72), -1 none
+    i32 remoteFinishAction_ = -1;  // ours (co-op): the finishing blow's action while the body plays it (coop.md 12.72)
     i32 remoteBusyAction_ = -1;  // ours (co-op): the action of an event a remote body plays (a shot, a reload), -1 none
     bool remoteAimingNow_ = false;  // ours (co-op): the owner aims (its aim's own pose)
     // ours (co-op): a remote body's bag over its head in deep water (BehaviourDeepWater's states: 0 none, 1 the take-out, 2 held,
