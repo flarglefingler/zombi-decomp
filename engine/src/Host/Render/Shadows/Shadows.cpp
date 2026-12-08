@@ -222,7 +222,7 @@ void Renderer::Impl::lightSwitchedOn(size_t index) {
 // Every frame from the camera position (0x506AC0, lighting.md Spot shadow maps): with d the camera's distance to the
 // light and L its +0xC4, f = (2L - d) / L gives the level (+0x93: the light's own at f >= 1, one lower below, none
 // below 0), the fade (+0x98) and the resolution the map would be drawn at. Whether the light gets a map is the pool's
-// answer (assignShadowMaps, ShadowPool.mm), which needs this frame's sectors.
+// answer (assignShadowMaps, ShadowPool.cpp), which needs this frame's sectors.
 void Renderer::Impl::updateShadowLevels(Gear::Vec3 camera) {
     for (ShadowJob& job : shadowJobs) {
         const f32 distance = Gear::length(camera - job.position);

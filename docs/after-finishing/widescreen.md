@@ -25,7 +25,7 @@ Everything after the target size is chosen is already resolution- and aspect-agn
 |---|---|---|---|
 | 3D projection | `Host/Render/FrameSubmission.h` `Camera::projection`, `Renderer::Impl::encodeView`/`encodeScene` (`aspect` = the target's) | vertical field of view from the view's focal, aspect from the target; nothing fixed at 16:9 | Window-sized target: wider windows widen the picture (Hor+) with no change; taller ones need the field widened (4.2) |
 | Item view distances | `Renderer.mm` `encodeScene` (`itemViewScale`: the smaller of `_11` and `_22`, `0x47C7B0`) | `_11 = cot(f/2) / aspect` is the smaller one in any window wider than 1:1, so a wider aspect would pull every prop's authored view distance in | Computed as if 16:9 (the retail picture), 4.3 |
-| LOD levels | `Renderer.mm` `encodeView` (`viewFovY`), `Scene.mm` `updateLods` | measured with the camera's field | The game's own focal, 4.3 |
+| LOD levels | `Renderer.mm` `encodeView` (`viewFovY`), `Scene.cpp` `updateLods` | measured with the camera's field | The game's own focal, 4.3 |
 | AO, bloom, flare, DOF, TAA, shafts | `AmbientOcclusionBloom.mm`, `PostProcessing.mm`, `PostEffects.mm` | per-texel or from the target's aspect: `AO` scales y by the aspect, bloom's taps are in texels with the settings' own aspect factor | nothing to change |
 | Shadows, lights, tiles | `Shadows.mm`, `Lights.mm` | from the camera and the target size | nothing to change |
 | The cinematic bars | `PostProcessing.mm` `encodeBorder` (`0x4B8F70`) | two bars, each a fraction of the *height* | bars measured on the safe area's height (4.4) |

@@ -16,7 +16,7 @@ The order the exe draws a frame in: which passes run, which lists feed them, how
 
 | Step | Exe | What | Engine (`Render/Metal`) |
 |---|---|---|---|
-| 1 | `0x47DDD0` → `0x47D990` / `0x47D820` | The view's visibility: sectors, portals, frustum; each visible item goes through the view's add (vt+8, `0x4A93C0`) into the lists of section 2 | `Scene.mm` (`updateSectors`, `visible`) |
+| 1 | `0x47DDD0` → `0x47D990` / `0x47D820` | The view's visibility: sectors, portals, frustum; each visible item goes through the view's add (vt+8, `0x4A93C0`) into the lists of section 2 | `Scene.cpp` (`updateSectors`, `visible`) |
 | 2 | view vt+`0xC` (`0x4A9C40`) | Sorts the lists (section 3) | `Forward.mm` sorts the transparency entries; the other lists aren't sorted (section 7) |
 | 3 | `0x4B3F30` | Spot shadow maps | `Shadows.mm` |
 | 4 | `0x4BA7E0` (settings `+0x264`) | Reads the last frame's luminance for the exposure | `PostProcessing.mm` |

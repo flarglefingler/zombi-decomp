@@ -5,7 +5,7 @@
 // A DrawItem is one part of one mesh with its material, its uniforms (DrawUniforms: what the G-buffer shaders read),
 // its bounding sphere or box for the culling, the keys that say where it comes from (ZD_PICK, the .vii, the object),
 // and the render instance's flags that the view collection tests (0x47D820). Visual items (VisualItems.mm) and the
-// scene (Scene.mm) fill them; the G-buffer, the forward pass, the shadow passes and the projectors read them.
+// scene (Scene.cpp) fill them; the G-buffer, the forward pass, the shadow passes and the projectors read them.
 
 #include "Render/MetalForPlainCpp.h"
 

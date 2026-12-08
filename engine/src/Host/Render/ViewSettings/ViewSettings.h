@@ -1,6 +1,6 @@
 #pragma once
 
-// The render settings resolved for a view (ViewSettings.mm): the effect parameters the renderer reads each frame (the
+// The render settings resolved for a view (ViewSettings.cpp): the effect parameters the renderer reads each frame (the
 // ambient light, fog, bloom, depth of field, colour remap, vignette, remanence, anti-aliasing, camera planes, the
 // cinematics' border...), the sources they are blended from (a world modifier or a render-parameter volume) and the
 // parameter groups (wor::RenderSettings::groups) the engine resolves. Every field carries the offset of the settings
