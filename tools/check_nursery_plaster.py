@@ -7,7 +7,7 @@ GPEcollapseFloor.wor, in the level state M12_NurserySAS1toNursery) and moves eac
 rotation and scale tracks). The plasters' visuals lack the render-at-start bit (`tools/data_census.py hidden`,
 docs/formats/visual.md, Rendered at start): nothing but a script or an event reaches them, and the engine's world takes
 an object in when it is first named (`wor::Objects::levelObject`). This plays the cinematic (`--play-event`) and reads
-the renderer's own account of the objects' visuals (ZD_LOG_HIDDEN, Render/Metal/Scene.mm: the object's scene draws
+the renderer's own account of the objects' visuals (ZD_LOG_HIDDEN, Render/Scene/Scene.cpp: the object's scene draws
 that show, as its hidden visuals change):
 
   - without the event no plaster object is placed (it is in no script's reach), the planks are (the level places them);

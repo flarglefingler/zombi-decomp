@@ -46,15 +46,15 @@ Next five if the ten move: OT-0178 (global parameter 0 fade in the ID-5 sound zo
 | Lane | Area | Items | Files | Conflicts |
 |---|---|---|---|---|
 | L1 | gamecode flow | OT-1207 (and OT-1209, OT-1210 afterwards) | Rabbids/Flow or gpe (a new file), library.cpp registration; LyN/Actions only for OT-1209 | disjoint from every other lane |
-| L2 | post chain | OT-0147, OT-0151, OT-0150, OT-0101 | Host/Render/Metal PostEffects.mm, ViewSettings.mm, post shaders; rabbids/vfx/sfx_manager for OT-0101 | shares ViewSettings.mm with L7: run L2 before L7 or give both to one agent |
+| L2 | post chain | OT-0147, OT-0151, OT-0150, OT-0101 | Host/Render/Metal PostEffects.mm, ViewSettings.cpp, post shaders; rabbids/vfx/sfx_manager for OT-0101 | shares ViewSettings.cpp with L7: run L2 before L7 or give both to one agent |
 | L3 | lighting shaders | OT-0132 (done 2026-11-14), OT-0131 (done 2026-11-14) | Host/Render/Metal basic.hlsl, SfxMat.hlsl, GPUSprite.hlsl, lightmap code, smog.h; LyN/K3D light parser | shares RendererImpl.h with L2 and L7: small header edits, merge main often |
 | L4 | materials | OT-0144 (done 2026-11-13) | LyN/K3D/Material.cpp, Host/Render/Metal/Resources.mm | disjoint from L2/L3 apart from Resources.mm comments |
 | L5 | world volumes | OT-0010, OT-0066, OT-0073, OT-0081 (+ A-03 chain only if time) | LyN/World, lyn/vfx/modifier, K3D/ObjectVolume.h, K3D/Scene.cpp | disjoint from L4 (material.cpp) if the scene's hidden-instance code is left to this lane |
 | L6 | physics queries | OT-0047, OT-0050 | LyN/MotionLibrary/Collision/Overlaps.cpp, MotionLibrary/Queries, physics/motion/extraction.cpp, Physics/Queries.cpp | disjoint from everything above; full physics regress (--texts and `zd_physics`) |
-| L7 | render parameters | OT-0097, OT-0098, OT-0099, OT-0152 | lyn/k3d/render_params_manager, LyN/RenderParams, ViewSettings.mm | after L2 (ViewSettings.mm) |
+| L7 | render parameters | OT-0097, OT-0098, OT-0099, OT-0152 | lyn/k3d/render_params_manager, LyN/RenderParams, ViewSettings.cpp | after L2 (ViewSettings.cpp) |
 | L8 | zombies | OT-0325, OT-0350 | Rabbids/Bunnies | disjoint from every other lane; `--texts` regress. **Done 2026-11-13** |
 
-Lanes L1, L4, L5, L6 and L8 touch disjoint files and can start the same day. L2, L3 and L7 all end in `Host/Render/Metal` and share `RendererImpl.h` or `ViewSettings.mm`: start L2 and L3 together (small header edits, merge `main` often) and L7 after L2. The full-suite rounds (A-01, A-02's OT-0028, A-05) move baselines: never in parallel with another lane that is merging; do them one at a time at a quiet point. Nothing in L1 to L8 needs a retail answer first, except OT-0137 (A-16), which waits for C-07.
+Lanes L1, L4, L5, L6 and L8 touch disjoint files and can start the same day. L2, L3 and L7 all end in `Host/Render/Metal` and share `RendererImpl.h` or `ViewSettings.cpp`: start L2 and L3 together (small header edits, merge `main` often) and L7 after L2. The full-suite rounds (A-01, A-02's OT-0028, A-05) move baselines: never in parallel with another lane that is merging; do them one at a time at a quiet point. Nothing in L1 to L8 needs a retail answer first, except OT-0137 (A-16), which waits for C-07.
 
 ### 1.4 For the user
 
@@ -175,7 +175,7 @@ Each cluster merges rows that name the same piece; `OT-` numbers are in `docs/op
 #### A-11. Render-parameter groups: cross-fade restart, volumes' composite, update sources, per-view blocks
 
 - **Rows:** OT-0072, OT-0090, OT-0097, OT-0098, OT-0099, OT-0100, OT-0103, OT-0143, OT-0152 (S 3, M 6, L 0)
-- **Where:** LyN/K3D (render_params_manager), LyN/RenderParams, Host/Render/Metal (ViewSettings.mm, RendererImpl.h)
+- **Where:** LyN/K3D (render_params_manager), LyN/RenderParams, Host/Render/Metal (ViewSettings.cpp, RendererImpl.h)
 - **Visible or audible?** visible: two blocks tied at the top priority restart the group's cross-fade every update so the group freezes at the view output copied at the switch (0x6A7C50; known-bugs #7 and #153); (2026-11-14: the view-output copy and the volumes' composite are mirrored, the Nursery floor fall's post-processing returns over 2 s; check_nursery_fall_post.py) the objects' class-40 blocks' switching is not an update source.
 - **Start from:** 0x6A6940 (the update), 0x6A7C50 (cross-fade copy), 0x6A94F0 (group blend), 0x6AADC0 (smog group), 0x7E7730 / 0x7E8750 (MDF_Getf/Setf offsets for keys 202-204, 302, 400-402, 500-502); only view 0 (the TV's) is updated, kit-world blocks arrive with the session kit.
 
@@ -196,7 +196,7 @@ Each cluster merges rows that name the same piece; `OT-` numbers are in `docs/op
 #### A-14. Post-process chain: scanner mask objects, remanence, vignette blend, the SFX manager's fades
 
 - **Rows:** OT-0147, OT-0150, OT-0151, OT-0101, OT-0148 (S 3, M 2, L 0)
-- **Where:** Host/Render/Metal (PostEffects.mm, ViewSettings.mm), LyN/K3D, Rabbids/Effects (sfx_manager), drc/macro_map
+- **Where:** Host/Render/Metal (PostEffects.mm, ViewSettings.cpp), LyN/K3D, Rabbids/Effects (sfx_manager), drc/macro_map
 - **Visible or audible?** visible: PostProcessMask objects (K3D_material_PostProcessMask, 68 materials: the scanner-highlighted pickups) are not drawn into the mask texture, so the colour remap, box blur and fullscreen colour cover the whole screen (known-bugs #6); remanence (2 .rdp: Eye and _kit_PC_character_Blood) and a vignette blend between two textures (66 settings have vignette textures) are absent.
 - **Start from:** OT-0147: mask texture 0x4B8950 / 0x4B9120 (bug 0x4B9604); OT-0151: post slot 6, mask bit 6, group 0x1000, fields +0x190 / +0x194 / +0x1A0, half-size accumulation buffer; OT-0150: `ENABLE_VIGNETTING_BLEND`, old texture +0x2D0, factor +0x2D4, group blend 0x6A94F0; OT-0101: `Exec_FadeToBlack/White` 0x1028DBC0 / 0x1028DBF0 (1 s) and the GamePad map's fades 0x10216770 are not registered.
 

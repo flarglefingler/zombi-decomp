@@ -929,14 +929,14 @@ function,Host::Platform,,logDir,engine/src/Host/Platform/Platform.h,,,invented,,
 function,Host::Platform,,drawFrame,engine/src/Host/Platform/Platform.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): one frame of the window drawn from the calling thread (the render thread's present, 0x482830)",applied
 function,Host::Platform,,surfaceSize,engine/src/Host/Platform/Platform.h,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
 function,Host::Render,,vertexBytes,engine/src/Host/Render/FireRecording.cpp,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30): the vertex formats' sizes (0x4BF970)",applied
-function,Host::Render,,setFloat4,engine/src/Host/Render/Metal/Particles.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+function,Host::Render,,setFloat4,engine/src/Host/Render/Particles/Particles.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 function,Host::Render,,distanceBandOf,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 function,Host::Render,,samplerFilterCode,engine/src/Host/Render/Metal/Resources.mm,,,invented,,added: M014: 0x54D970's code from the .tex's filter bits,applied
-function,Host::Render,,assignShadowMaps,engine/src/Host/Render/Metal/ShadowPool.mm,,,invented,,"added: the spot shadow maps' pool (0x4A0500, 0x4A0680, 0x49CC90, 0x49D5C0), M016, docs/formats/lighting.md (Spot shadow maps)",applied
-function,Host::Render,,lightCollectionRank,engine/src/Host/Render/Metal/ShadowPool.mm,,,invented,,"added: a light's place in the view's collection (0x47D820: the first pair, then the sector array's index), M016",applied
-function,Host::Render,,applyShadowResolutions,engine/src/Host/Render/Metal/Shadows.mm,,,invented,,"added: the spot shadow maps' pool (0x4A0500, 0x4A0680, 0x49CC90, 0x49D5C0), M016, docs/formats/lighting.md (Spot shadow maps)",applied
+function,Host::Render,,assignShadowMaps,engine/src/Host/Render/Shadows/ShadowPool.cpp,,,invented,,"added: the spot shadow maps' pool (0x4A0500, 0x4A0680, 0x49CC90, 0x49D5C0), M016, docs/formats/lighting.md (Spot shadow maps)",applied
+function,Host::Render,,lightCollectionRank,engine/src/Host/Render/Shadows/ShadowPool.cpp,,,invented,,"added: a light's place in the view's collection (0x47D820: the first pair, then the sector array's index), M016",applied
+function,Host::Render,,applyShadowResolutions,engine/src/Host/Render/Shadows/Shadows.cpp,,,invented,,"added: the spot shadow maps' pool (0x4A0500, 0x4A0680, 0x49CC90, 0x49D5C0), M016, docs/formats/lighting.md (Spot shadow maps)",applied
 function,Host::Render,,edgeInPixels,engine/src/Host/Render/Metal/UserInterface.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-function,Host::Render,,fogFlagsSet,engine/src/Host/Render/Metal/ViewSettings.mm,,,invented,,added: M015: the fog flags word's two switches (+0xFC),applied
+function,Host::Render,,fogFlagsSet,engine/src/Host/Render/ViewSettings/ViewSettings.cpp,,,invented,,added: M015: the fog flags word's two switches (+0xFC),applied
 function,Host::Render,,copyMatrix,engine/src/Host/Render/Metal/renderer_impl.h,,,invented,,"added: wave 5.3b readability rewrite: file-local constants, steps and renamed names of Visibility, Occluder, OccluderFile, OccluderSelect, OccluderNarrow, ShapeSpriteGen, SpritePack, MaterialAnimation, MaterialAnimationProjector",applied
 function,Host::Render,,millisecondsSince,engine/src/Host/Render/RenderThread.cpp,,,invented,,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
 function,Host::Render,,aspectMode,engine/src/Host/Render/ScreenLayout.cpp,,,invented,,"added: the widescreen setting Aspect Letterbox / Fill (docs/after-finishing/widescreen.md, 2026-12-07)",applied
@@ -1010,7 +1010,7 @@ function,Host::Render::Vulkan::Spike,,dropImage,engine/src/Host/Tools/VulkanSpik
 function,Host::Render::Vulkan::Spike,,makeBuffer,engine/src/Host/Tools/VulkanSpike/SpikeHelpers.h,,,invented,,"added: the Vulkan backend's foundation, step V4a (docs/after-finishing/vulkan-backend.md, 2026-12-07)",applied
 function,Host::Render::Vulkan::Spike,,makeImage,engine/src/Host/Tools/VulkanSpike/SpikeHelpers.h,,,invented,,"added: the Vulkan backend's foundation, step V4a (docs/after-finishing/vulkan-backend.md, 2026-12-07)",applied
 function,Host::Render::Vulkan::Spike,,runFrame,engine/src/Host/Tools/VulkanSpike/SpikeHelpers.h,,,invented,,"added: the Vulkan backend's foundation, step V4a (docs/after-finishing/vulkan-backend.md, 2026-12-07)",applied
-function,Host::Render::detail,,cullVolumeOf,engine/src/Host/Render/Metal/DrawItem.h,,,invented,,"added: M009 (2026-11-24): the item's volume tests of 0x47D820 (0xB70D30, 0xB65A20, 0xB79080), docs/formats/world.md (The volume test)",applied
+function,Host::Render::detail,,cullVolumeOf,engine/src/Host/Render/Scene/DrawItem.h,,,invented,,"added: M009 (2026-11-24): the item's volume tests of 0x47D820 (0xB70D30, 0xB65A20, 0xB79080), docs/formats/world.md (The volume test)",applied
 function,Host::Tools,,assertCheck,engine/src/Host/Tools/Dump/AssertCheck.h,,,invented,,added: wave 8a (docs/after-finishing/wave8-logging-parity.md 3.1),applied
 function,Host::Tools,,putWord,engine/src/Host/Tools/Dump/DisplayStartCheck.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
 function,Host::Tools,,putRecord,engine/src/Host/Tools/Dump/DisplayStartCheck.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
@@ -2272,7 +2272,7 @@ method,RampSource,ended,,engine/src/Host/Tools/Sound/sound.cpp,,,invented,moved 
 method,RampSource,read,,engine/src/Host/Tools/Sound/sound.cpp,,,invented,moved by the wave 6b split,removed: wave 6b: the sound tool's commands split into files by topic (the file-local functions are Host::Tools functions of their file),applied
 method,RampSource,ready,,engine/src/Host/Tools/Sound/sound.cpp,,,invented,moved by the wave 6b split,removed: wave 6b: the sound tool's commands split into files by topic (the file-local functions are Host::Tools functions of their file),applied
 method,RampSource,sampleRate,,engine/src/Host/Tools/Sound/sound.cpp,,,invented,moved by the wave 6b split,removed: wave 6b: the sound tool's commands split into files by topic (the file-local functions are Host::Tools functions of their file),applied
-method,Renderer::Impl,,idleParticleItems,engine/src/Host/Render/Metal/Particles.mm,,,invented,,"added: the particle items the view collects (0x4A93C0) that draw nothing this frame, which the transparency list sort counts (0x4A6BA0)",applied
+method,Renderer::Impl,,idleParticleItems,engine/src/Host/Render/Particles/Particles.cpp,,,invented,,"added: the particle items the view collects (0x4A93C0) that draw nothing this frame, which the transparency list sort counts (0x4A6BA0)",applied
 method,ai,,methodParams,engine/src/Rabbids/Triggers/Trigger.cpp,,,invented,,added: wave 4 merge (4.6a): the census reads the name in another kind or scope after the merge,applied
 method,ai,,methodStock,engine/src/Rabbids/Triggers/Trigger.cpp,,,invented,,added: wave 4 merge (4.6a): the census reads the name in another kind or scope after the merge,applied
 method,ai,,methodStockOut,engine/src/Rabbids/Triggers/Trigger.cpp,,,invented,,added: wave 4 merge (4.6a): the census reads the name in another kind or scope after the merge,applied
@@ -3355,11 +3355,11 @@ member,Host::Render::FrameSubmission,,stringEntries,engine/src/Host/Render/Frame
 member,Host::Render::FrameSubmission,,globals,engine/src/Host/Render/FrameSubmission.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
 member,Host::Render::FrameSubmission,,ownedSystems,engine/src/Host/Render/FrameSubmission.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
 member,Host::Render::FrameSubmission,,ownedFrames,engine/src/Host/Render/FrameSubmission.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
-member,Host::Render::GpuMaterial,,selfIllumFinalShading,engine/src/Host/Render/Metal/Materials.h,,,invented,plain-struct,"added: the SelfIllum layers' pass mask (0x4F5FA0) and the pass End final shading (0x4C90C0), docs/formats/render_order.md 1 step 7",applied
-member,Host::Render::GpuMaterial,,selfIllumUnlisted,engine/src/Host/Render/Metal/Materials.h,,,invented,plain-struct,"added: the SelfIllum layers' pass mask (0x4F5FA0) and the pass End final shading (0x4C90C0), docs/formats/render_order.md 1 step 7",applied
-member,Host::Render::GpuMaterial,,basicRabbids,engine/src/Host/Render/Metal/Materials.h,,,invented,plain-struct,"added: the instance's colour alpha, parameter 0x10006 of BasicRabbids (+0x78, 0x4FFA20) and VertexLitTransparency (+0x1C0, 0x4F64E0), M017",applied
-member,Host::Render::GpuMaterial,,diffuseIntensity,engine/src/Host/Render/Metal/Materials.h,,,invented,plain-struct,"added: the instance's colour alpha, parameter 0x10006 of BasicRabbids (+0x78, 0x4FFA20) and VertexLitTransparency (+0x1C0, 0x4F64E0), M017",applied
-member,Host::Render::GpuMaterial,,diffuseDxt1,engine/src/Host/Render/Metal/Materials.h,,,invented,plain-struct,"added: DXT1_ALPHATEST of an alpha-tested BasicRabbids layer (key builder 0x4FFDC0; the PC cache's basic.fx variants), M023 D1 / D2",applied
+member,Host::Render::GpuMaterial,,selfIllumFinalShading,engine/src/Host/Render/Resources/Materials.h,,,invented,plain-struct,"added: the SelfIllum layers' pass mask (0x4F5FA0) and the pass End final shading (0x4C90C0), docs/formats/render_order.md 1 step 7",applied
+member,Host::Render::GpuMaterial,,selfIllumUnlisted,engine/src/Host/Render/Resources/Materials.h,,,invented,plain-struct,"added: the SelfIllum layers' pass mask (0x4F5FA0) and the pass End final shading (0x4C90C0), docs/formats/render_order.md 1 step 7",applied
+member,Host::Render::GpuMaterial,,basicRabbids,engine/src/Host/Render/Resources/Materials.h,,,invented,plain-struct,"added: the instance's colour alpha, parameter 0x10006 of BasicRabbids (+0x78, 0x4FFA20) and VertexLitTransparency (+0x1C0, 0x4F64E0), M017",applied
+member,Host::Render::GpuMaterial,,diffuseIntensity,engine/src/Host/Render/Resources/Materials.h,,,invented,plain-struct,"added: the instance's colour alpha, parameter 0x10006 of BasicRabbids (+0x78, 0x4FFA20) and VertexLitTransparency (+0x1C0, 0x4F64E0), M017",applied
+member,Host::Render::GpuMaterial,,diffuseDxt1,engine/src/Host/Render/Resources/Materials.h,,,invented,plain-struct,"added: DXT1_ALPHATEST of an alpha-tested BasicRabbids layer (key builder 0x4FFDC0; the PC cache's basic.fx variants), M023 D1 / D2",applied
 member,Host::Render::GpuProfiler,,frameCpuMs_,engine/src/Host/Render/Metal/GpuProfiler.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 member,Host::Render::GpuProfiler,,framesSinceReport_,engine/src/Host/Render/Metal/GpuProfiler.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 member,Host::Render::Impl,,gbufferMaskDxt1,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,plain-struct,"added: DXT1_ALPHATEST of an alpha-tested BasicRabbids layer (key builder 0x4FFDC0; the PC cache's basic.fx variants), M023 D1 / D2",applied
@@ -3408,7 +3408,7 @@ member,Host::Render::TrailRender,,points,engine/src/Host/Render/FrameSubmission.
 member,Host::Render::TrailRender,,alpha,engine/src/Host/Render/FrameSubmission.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
 member,Host::Render::TrailRender,,edges,engine/src/Host/Render/FrameSubmission.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
 member,Host::Render::TrailRender,,sectors,engine/src/Host/Render/FrameSubmission.h,,,invented,plain-struct,"added: the render thread (docs/after-finishing/render-thread.md, 2026-11-30)",applied
-member,Host::Render::ViewSettings::Fog,,flags,engine/src/Host/Render/Metal/ViewSettings.h,,,invented,plain-struct,added: M015: the fog flags word (+0xFC) the blend and the composite carry,applied
+member,Host::Render::ViewSettings::Fog,,flags,engine/src/Host/Render/ViewSettings/ViewSettings.h,,,invented,plain-struct,added: M015: the fog flags word (+0xFC) the blend and the composite carry,applied
 member,Host::Render::Vulkan::Allocator,,context_,engine/src/Host/Render/Vulkan/Memory/Allocator.h,,,invented,,"added: the Vulkan backend's foundation, step V4a (docs/after-finishing/vulkan-backend.md, 2026-12-07)",applied
 member,Host::Render::Vulkan::Allocator,,vma_,engine/src/Host/Render/Vulkan/Memory/Allocator.h,,,invented,,"added: the Vulkan backend's foundation, step V4a (docs/after-finishing/vulkan-backend.md, 2026-12-07)",applied
 member,Host::Render::Vulkan::ConstantRing,,alignment_,engine/src/Host/Render/Vulkan/Memory/ConstantRing.h,,,invented,,"added: the Vulkan backend's foundation, step V4a (docs/after-finishing/vulkan-backend.md, 2026-12-07)",applied
@@ -5388,28 +5388,28 @@ constant,Host::Render,,kKeyframedRed,engine/src/Host/Render/DebugCollision.cpp,,
 constant,Host::Render,,kOpaque,engine/src/Host/Render/DebugCollision.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kRoundRings,engine/src/Host/Render/DebugCollision.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kRoundSides,engine/src/Host/Render/DebugCollision.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kAoBlurDepthScale,engine/src/Host/Render/Metal/AmbientOcclusionBloom.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kAoBlurDepthThreshold,engine/src/Host/Render/Metal/AmbientOcclusionBloom.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kAoBlurShiftPixels,engine/src/Host/Render/Metal/AmbientOcclusionBloom.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kAoCandidateCount,engine/src/Host/Render/Metal/AmbientOcclusionBloom.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kAoEdgeShiftPixels,engine/src/Host/Render/Metal/AmbientOcclusionBloom.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kAoFalloffBias,engine/src/Host/Render/Metal/AmbientOcclusionBloom.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kAoFalloffScale,engine/src/Host/Render/Metal/AmbientOcclusionBloom.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kAoHalfSampleCount,engine/src/Host/Render/Metal/AmbientOcclusionBloom.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kAoMinimumQuarterSize,engine/src/Host/Render/Metal/AmbientOcclusionBloom.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kAoOffsetFactor,engine/src/Host/Render/Metal/AmbientOcclusionBloom.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kAoParameterX,engine/src/Host/Render/Metal/AmbientOcclusionBloom.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kAoParameterY,engine/src/Host/Render/Metal/AmbientOcclusionBloom.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kAoPatternSeed,engine/src/Host/Render/Metal/AmbientOcclusionBloom.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kAoQuarterScale,engine/src/Host/Render/Metal/AmbientOcclusionBloom.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kAoResolveShiftPixels,engine/src/Host/Render/Metal/AmbientOcclusionBloom.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kAoSampleCount,engine/src/Host/Render/Metal/AmbientOcclusionBloom.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kAoSizeRoundMask,engine/src/Host/Render/Metal/AmbientOcclusionBloom.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kRandomMantissaMask,engine/src/Host/Render/Metal/AmbientOcclusionBloom.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kRandomScale,engine/src/Host/Render/Metal/AmbientOcclusionBloom.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kXorshiftLeftFirst,engine/src/Host/Render/Metal/AmbientOcclusionBloom.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kXorshiftLeftSecond,engine/src/Host/Render/Metal/AmbientOcclusionBloom.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kXorshiftRight,engine/src/Host/Render/Metal/AmbientOcclusionBloom.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kAoBlurDepthScale,engine/src/Host/Render/AmbientOcclusion/AmbientOcclusion.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kAoBlurDepthThreshold,engine/src/Host/Render/AmbientOcclusion/AmbientOcclusion.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kAoBlurShiftPixels,engine/src/Host/Render/AmbientOcclusion/AmbientOcclusion.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kAoCandidateCount,engine/src/Host/Render/AmbientOcclusion/AmbientOcclusion.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kAoEdgeShiftPixels,engine/src/Host/Render/AmbientOcclusion/AmbientOcclusion.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kAoFalloffBias,engine/src/Host/Render/AmbientOcclusion/AmbientOcclusion.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kAoFalloffScale,engine/src/Host/Render/AmbientOcclusion/AmbientOcclusion.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kAoHalfSampleCount,engine/src/Host/Render/AmbientOcclusion/AmbientOcclusion.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kAoMinimumQuarterSize,engine/src/Host/Render/AmbientOcclusion/AmbientOcclusion.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kAoOffsetFactor,engine/src/Host/Render/AmbientOcclusion/AmbientOcclusion.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kAoParameterX,engine/src/Host/Render/AmbientOcclusion/AmbientOcclusion.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kAoParameterY,engine/src/Host/Render/AmbientOcclusion/AmbientOcclusion.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kAoPatternSeed,engine/src/Host/Render/AmbientOcclusion/AmbientOcclusion.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kAoQuarterScale,engine/src/Host/Render/AmbientOcclusion/AmbientOcclusion.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kAoResolveShiftPixels,engine/src/Host/Render/AmbientOcclusion/AmbientOcclusion.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kAoSampleCount,engine/src/Host/Render/AmbientOcclusion/AmbientOcclusion.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kAoSizeRoundMask,engine/src/Host/Render/AmbientOcclusion/AmbientOcclusion.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kRandomMantissaMask,engine/src/Host/Render/AmbientOcclusion/AmbientOcclusion.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kRandomScale,engine/src/Host/Render/AmbientOcclusion/AmbientOcclusion.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kXorshiftLeftFirst,engine/src/Host/Render/AmbientOcclusion/AmbientOcclusion.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kXorshiftLeftSecond,engine/src/Host/Render/AmbientOcclusion/AmbientOcclusion.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kXorshiftRight,engine/src/Host/Render/AmbientOcclusion/AmbientOcclusion.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kBloomTargets,engine/src/Host/Render/Metal/BenchSupport.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kDrawablesInFlight,engine/src/Host/Render/Metal/BenchSupport.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kMicrosecondsPerMillisecond,engine/src/Host/Render/Metal/BenchSupport.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
@@ -5537,84 +5537,84 @@ constant,Host::Render,,kFramesPerReport,engine/src/Host/Render/Metal/GpuProfiler
 constant,Host::Render,,kNanosecondsToMilliseconds,engine/src/Host/Render/Metal/GpuProfiler.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kRepeatedPassThreshold,engine/src/Host/Render/Metal/GpuProfiler.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kSecondsToMilliseconds,engine/src/Host/Render/Metal/GpuProfiler.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kAlphaShift,engine/src/Host/Render/Metal/Lights.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kAnyListMask,engine/src/Host/Render/Metal/Lights.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kAlphaShift,engine/src/Host/Render/Lights/Lights.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kAnyListMask,engine/src/Host/Render/Lights/Lights.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kBitsPerByte,engine/src/Host/Render/Metal/Lights.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kBoxCornerCount,engine/src/Host/Render/Metal/Lights.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kBrightThreshold,engine/src/Host/Render/Metal/Lights.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kBoxCornerCount,engine/src/Host/Render/Lights/Lights.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kBrightThreshold,engine/src/Host/Render/Lights/Lights.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kByteMask,engine/src/Host/Render/Metal/Lights.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kByteMax,engine/src/Host/Render/Metal/Lights.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kByteMax,engine/src/Host/Render/Lights/Lights.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kCaptureCullScale,engine/src/Host/Render/Metal/Lights.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kCaptureFieldOfView,engine/src/Host/Render/Metal/Lights.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kConeAngleEpsilon,engine/src/Host/Render/Metal/Lights.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kConeAngleEpsilon,engine/src/Host/Render/Lights/Lights.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kCullDepthScale,engine/src/Host/Render/Metal/Lights.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kCullRadiusPad,engine/src/Host/Render/Metal/Lights.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kCullRadiusScale,engine/src/Host/Render/Metal/Lights.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kDeferredListMask,engine/src/Host/Render/Metal/Lights.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kDeferredListMask,engine/src/Host/Render/Lights/Lights.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kEnvCaptureLevels,engine/src/Host/Render/Metal/Lights.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kEnvFilterOffset,engine/src/Host/Render/Metal/Lights.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kEnvNearGap,engine/src/Host/Render/Metal/Lights.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kEverywhereReach,engine/src/Host/Render/Metal/Lights.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kFarNearGap,engine/src/Host/Render/Metal/Lights.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kForwardEnvSlots,engine/src/Host/Render/Metal/Lights.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kForwardFullLogLimit,engine/src/Host/Render/Metal/Lights.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kForwardListMask,engine/src/Host/Render/Metal/Lights.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kForwardOmniSlots,engine/src/Host/Render/Metal/Lights.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kForwardSpotSlots,engine/src/Host/Render/Metal/Lights.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kLightKindCount,engine/src/Host/Render/Metal/Lights.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kLightTypeBoxEnv,engine/src/Host/Render/Metal/Lights.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kLightTypeInfiniteEnv,engine/src/Host/Render/Metal/Lights.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kLightTypeOmni,engine/src/Host/Render/Metal/Lights.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kLightTypeSphericEnv,engine/src/Host/Render/Metal/Lights.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kLightTypeSpot,engine/src/Host/Render/Metal/Lights.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kLuminanceBlue,engine/src/Host/Render/Metal/Lights.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kLuminanceGreen,engine/src/Host/Render/Metal/Lights.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kLuminanceRed,engine/src/Host/Render/Metal/Lights.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kMatrixFloats,engine/src/Host/Render/Metal/Lights.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kEverywhereReach,engine/src/Host/Render/Lights/Lights.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kFarNearGap,engine/src/Host/Render/Lights/Lights.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kForwardEnvSlots,engine/src/Host/Render/Lights/Lights.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kForwardFullLogLimit,engine/src/Host/Render/Lights/Lights.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kForwardListMask,engine/src/Host/Render/Lights/Lights.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kForwardOmniSlots,engine/src/Host/Render/Lights/Lights.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kForwardSpotSlots,engine/src/Host/Render/Lights/Lights.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kLightKindCount,engine/src/Host/Render/Lights/Lights.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kLightTypeBoxEnv,engine/src/Host/Render/Lights/Lights.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kLightTypeInfiniteEnv,engine/src/Host/Render/Lights/Lights.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kLightTypeOmni,engine/src/Host/Render/Lights/Lights.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kLightTypeSphericEnv,engine/src/Host/Render/Lights/Lights.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kLightTypeSpot,engine/src/Host/Render/Lights/Lights.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kLuminanceBlue,engine/src/Host/Render/Lights/Lights.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kLuminanceGreen,engine/src/Host/Render/Lights/Lights.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kLuminanceRed,engine/src/Host/Render/Lights/Lights.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kMatrixFloats,engine/src/Host/Render/Lights/Lights.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kMinBufferBytes,engine/src/Host/Render/Metal/Lights.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kSetBytesLimit,engine/src/Host/Render/Metal/Lights.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kShadowBiasTexelDivisor,engine/src/Host/Render/Metal/Lights.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kShadowMaxFieldOfView,engine/src/Host/Render/Metal/Lights.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kShadowMinFar,engine/src/Host/Render/Metal/Lights.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kShadowNearRatio,engine/src/Host/Render/Metal/Lights.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kShadowedShaftFlags,engine/src/Host/Render/Metal/Lights.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kShaftIntensityScale,engine/src/Host/Render/Metal/Lights.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kShaftScaleModulatorFactor,engine/src/Host/Render/Metal/Lights.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kShaftVolumeScale,engine/src/Host/Render/Metal/Lights.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kSpotAngleGap,engine/src/Host/Render/Metal/Lights.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kUseShadowMaskFlag,engine/src/Host/Render/Metal/Lights.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kAllSectorLayers,engine/src/Host/Render/Metal/Particles.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kBitsPerChannel,engine/src/Host/Render/Metal/Particles.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kBlueShift,engine/src/Host/Render/Metal/Particles.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kChannelMask,engine/src/Host/Render/Metal/Particles.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kChannelMax,engine/src/Host/Render/Metal/Particles.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kColorComponents,engine/src/Host/Render/Metal/Particles.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kCosSeries0,engine/src/Host/Render/Metal/Particles.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kCosSeries1,engine/src/Host/Render/Metal/Particles.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kCosSeries2,engine/src/Host/Render/Metal/Particles.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kCosSeries3,engine/src/Host/Render/Metal/Particles.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kDefaultMaterialId,engine/src/Host/Render/Metal/Particles.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kExtrusionConstAxis,engine/src/Host/Render/Metal/Particles.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kExtrusionHanging,engine/src/Host/Render/Metal/Particles.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kExtrusionHangingTilted,engine/src/Host/Render/Metal/Particles.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kExtrusionNone,engine/src/Host/Render/Metal/Particles.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kExtrusionPlanar,engine/src/Host/Render/Metal/Particles.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kExtrusionPlanarZ,engine/src/Host/Render/Metal/Particles.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kExtrusionStanding,engine/src/Host/Render/Metal/Particles.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kExtrusionStandingTilted,engine/src/Host/Render/Metal/Particles.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kGreenShift,engine/src/Host/Render/Metal/Particles.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kShadowBiasTexelDivisor,engine/src/Host/Render/Lights/Lights.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kShadowMaxFieldOfView,engine/src/Host/Render/Lights/Lights.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kShadowMinFar,engine/src/Host/Render/Lights/Lights.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kShadowNearRatio,engine/src/Host/Render/Lights/Lights.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kShadowedShaftFlags,engine/src/Host/Render/Lights/Lights.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kShaftIntensityScale,engine/src/Host/Render/Lights/Lights.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kShaftScaleModulatorFactor,engine/src/Host/Render/Lights/Lights.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kShaftVolumeScale,engine/src/Host/Render/Lights/Lights.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kSpotAngleGap,engine/src/Host/Render/Lights/Lights.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kUseShadowMaskFlag,engine/src/Host/Render/Lights/Lights.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kAllSectorLayers,engine/src/Host/Render/Particles/Particles.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kBitsPerChannel,engine/src/Host/Render/Particles/Particles.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kBlueShift,engine/src/Host/Render/Particles/Particles.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kChannelMask,engine/src/Host/Render/Particles/Particles.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kChannelMax,engine/src/Host/Render/Particles/Particles.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kColorComponents,engine/src/Host/Render/Particles/Particles.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kCosSeries0,engine/src/Host/Render/Particles/Particles.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kCosSeries1,engine/src/Host/Render/Particles/Particles.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kCosSeries2,engine/src/Host/Render/Particles/Particles.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kCosSeries3,engine/src/Host/Render/Particles/Particles.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kDefaultMaterialId,engine/src/Host/Render/Particles/Particles.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kExtrusionConstAxis,engine/src/Host/Render/Particles/Particles.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kExtrusionHanging,engine/src/Host/Render/Particles/Particles.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kExtrusionHangingTilted,engine/src/Host/Render/Particles/Particles.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kExtrusionNone,engine/src/Host/Render/Particles/Particles.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kExtrusionPlanar,engine/src/Host/Render/Particles/Particles.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kExtrusionPlanarZ,engine/src/Host/Render/Particles/Particles.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kExtrusionStanding,engine/src/Host/Render/Particles/Particles.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kExtrusionStandingTilted,engine/src/Host/Render/Particles/Particles.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kGreenShift,engine/src/Host/Render/Particles/Particles.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kIndicesPerQuad,engine/src/Host/Render/Metal/Particles.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kLastGpuSpriteBlend,engine/src/Host/Render/Metal/Particles.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kLineEffectVertexCount,engine/src/Host/Render/Metal/Particles.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kLastGpuSpriteBlend,engine/src/Host/Render/Particles/Particles.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kLineEffectVertexCount,engine/src/Host/Render/Particles/Particles.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kMinQuadIndexCapacity,engine/src/Host/Render/Metal/Particles.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kSinSeries0,engine/src/Host/Render/Metal/Particles.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kSinSeries1,engine/src/Host/Render/Metal/Particles.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kSinSeries2,engine/src/Host/Render/Metal/Particles.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kSinSeries3,engine/src/Host/Render/Metal/Particles.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kTileEdgeScale,engine/src/Host/Render/Metal/Particles.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kTrailPairsPerSample,engine/src/Host/Render/Metal/Particles.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kTrailSectorRadius,engine/src/Host/Render/Metal/Particles.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kVerticesPerQuad,engine/src/Host/Render/Metal/Particles.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kSinSeries0,engine/src/Host/Render/Particles/Particles.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kSinSeries1,engine/src/Host/Render/Particles/Particles.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kSinSeries2,engine/src/Host/Render/Particles/Particles.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kSinSeries3,engine/src/Host/Render/Particles/Particles.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kTileEdgeScale,engine/src/Host/Render/Particles/Particles.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kTrailPairsPerSample,engine/src/Host/Render/Particles/Particles.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kTrailSectorRadius,engine/src/Host/Render/Particles/Particles.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kVerticesPerQuad,engine/src/Host/Render/Particles/Particles.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kColourByteMask,engine/src/Host/Render/Metal/PostEffects.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kColourByteRange,engine/src/Host/Render/Metal/PostEffects.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kCubeCornerFloats,engine/src/Host/Render/Metal/PostEffects.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
@@ -5650,20 +5650,20 @@ constant,Host::Render,,kSquareSlices,engine/src/Host/Render/Metal/PostEffects.mm
 constant,Host::Render,,kSquareSpacing,engine/src/Host/Render/Metal/PostEffects.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kTriangleCorners,engine/src/Host/Render/Metal/PostEffects.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kWalkStep,engine/src/Host/Render/Metal/PostEffects.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kBloomDirectionCount,engine/src/Host/Render/Metal/PostProcessing.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kBloomLateAlphaWeight,engine/src/Host/Render/Metal/PostProcessing.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kBloomPassCount,engine/src/Host/Render/Metal/PostProcessing.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kBloomReversedScale,engine/src/Host/Render/Metal/PostProcessing.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kBloomWeightFifteenth,engine/src/Host/Render/Metal/PostProcessing.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kBloomWeightQuarter,engine/src/Host/Render/Metal/PostProcessing.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kBloomWeightThird,engine/src/Host/Render/Metal/PostProcessing.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kBloomDirectionCount,engine/src/Host/Render/PostProcessing/PostConstants.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kBloomLateAlphaWeight,engine/src/Host/Render/PostProcessing/PostConstants.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kBloomPassCount,engine/src/Host/Render/PostProcessing/PostConstants.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kBloomReversedScale,engine/src/Host/Render/PostProcessing/PostConstants.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kBloomWeightFifteenth,engine/src/Host/Render/PostProcessing/PostConstants.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kBloomWeightQuarter,engine/src/Host/Render/PostProcessing/PostConstants.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kBloomWeightThird,engine/src/Host/Render/PostProcessing/PostConstants.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kBorderMaxPercent,engine/src/Host/Render/Metal/PostProcessing.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kByteQuantiseRound,engine/src/Host/Render/Metal/PostProcessing.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kByteQuantiseScale,engine/src/Host/Render/Metal/PostProcessing.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kByteRange,engine/src/Host/Render/Metal/PostProcessing.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kDofBlurHeightTexels,engine/src/Host/Render/Metal/PostProcessing.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kDofBlurTapOffset,engine/src/Host/Render/Metal/PostProcessing.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kDofBlurWidthTexels,engine/src/Host/Render/Metal/PostProcessing.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kByteQuantiseRound,engine/src/Host/Render/PostProcessing/PostConstants.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kByteQuantiseScale,engine/src/Host/Render/PostProcessing/PostConstants.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kByteRange,engine/src/Host/Render/PostProcessing/PostConstants.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kDofBlurHeightTexels,engine/src/Host/Render/PostProcessing/PostConstants.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kDofBlurTapOffset,engine/src/Host/Render/PostProcessing/PostConstants.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kDofBlurWidthTexels,engine/src/Host/Render/PostProcessing/PostConstants.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kEffectAntiAliasing,engine/src/Host/Render/Metal/PostProcessing.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kEffectBoxBlur,engine/src/Host/Render/Metal/PostProcessing.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kEffectColourRemap,engine/src/Host/Render/Metal/PostProcessing.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
@@ -5672,7 +5672,7 @@ constant,Host::Render,,kEffectRefraction,engine/src/Host/Render/Metal/PostProces
 constant,Host::Render,,kEffectRemanence,engine/src/Host/Render/Metal/PostProcessing.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kFullscreenIgnoresMask,engine/src/Host/Render/Metal/PostProcessing.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kLastViewIndex,engine/src/Host/Render/Metal/PostProcessing.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kLowByteMask,engine/src/Host/Render/Metal/PostProcessing.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kLowByteMask,engine/src/Host/Render/PostProcessing/PostConstants.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kMainBloomSlot,engine/src/Host/Render/Metal/PostProcessing.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kMainDepthSlot,engine/src/Host/Render/Metal/PostProcessing.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kMainDofSlot,engine/src/Host/Render/Metal/PostProcessing.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
@@ -5722,9 +5722,9 @@ constant,Host::Render,,kStencilReferenceVolume,engine/src/Host/Render/Metal/Proj
 constant,Host::Render,,kStencilVertexBytesSlot,engine/src/Host/Render/Metal/Projectors.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kStencilVolumeReadMask,engine/src/Host/Render/Metal/Projectors.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kBitsPerComponent,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kByteScale,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kChromaticBlueStep,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kChromaticRedStep,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kByteScale,engine/src/Host/Render/Constants/FrameConstants.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kChromaticBlueStep,engine/src/Host/Render/Constants/FrameConstants.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kChromaticRedStep,engine/src/Host/Render/Constants/FrameConstants.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kDisplayGammaIdentityEpsilon,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kDistanceBandCount,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kDistanceBandFar,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
@@ -5732,13 +5732,13 @@ constant,Host::Render,,kDistanceBandFarthest,engine/src/Host/Render/Metal/Render
 constant,Host::Render,,kDistanceBandMid,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kDistanceBandNear,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kDrawMaskCastsShadow,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kEffectBloom,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kEffectChromaticAberration,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kEffectDepthOfField,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kEffectFullscreenColor,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kEffectVignette,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kEffectZoomBlur,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kFogUnboundedCoefficient,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kEffectBloom,engine/src/Host/Render/Constants/FrameConstants.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kEffectChromaticAberration,engine/src/Host/Render/Constants/FrameConstants.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kEffectDepthOfField,engine/src/Host/Render/Constants/FrameConstants.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kEffectFullscreenColor,engine/src/Host/Render/Constants/FrameConstants.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kEffectVignette,engine/src/Host/Render/Constants/FrameConstants.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kEffectZoomBlur,engine/src/Host/Render/Constants/FrameConstants.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kFogUnboundedCoefficient,engine/src/Host/Render/Constants/FrameConstants.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kInverseTwoPi,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kLayerMask,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kLightingEnvMapFirstSlot,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
@@ -5748,20 +5748,20 @@ constant,Host::Render,,kMaterialClockWrap,engine/src/Host/Render/Metal/Renderer.
 constant,Host::Render,,kMinDisplayGamma,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kNearPlaneCeilingOfFar,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kNearPlaneFloorOfFar,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kNoiseHashMask,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kNoiseHashMultiplier,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kNoiseHashRange,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kNoiseHashShift,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kNoiseOffsetGain,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kNoiseScaleGain,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kNoiseScaleHigh,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kNoiseScaleLow,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kNoiseTilePixels,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kNoiseHashMask,engine/src/Host/Render/Constants/FrameConstants.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kNoiseHashMultiplier,engine/src/Host/Render/Constants/FrameConstants.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kNoiseHashRange,engine/src/Host/Render/Constants/FrameConstants.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kNoiseHashShift,engine/src/Host/Render/Constants/FrameConstants.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kNoiseOffsetGain,engine/src/Host/Render/Constants/FrameConstants.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kNoiseScaleGain,engine/src/Host/Render/Constants/FrameConstants.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kNoiseScaleHigh,engine/src/Host/Render/Constants/FrameConstants.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kNoiseScaleLow,engine/src/Host/Render/Constants/FrameConstants.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kNoiseTilePixels,engine/src/Host/Render/Constants/FrameConstants.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kObjectDistanceMargin,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kObjectDistanceScaleUnit,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kPartLayerStride,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kPrewarmSliceMilliseconds,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kRemapLutEntries,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kRemapLutEntries,engine/src/Host/Render/Constants/FrameConstants.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kShaftBlurStep,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kShaftClockStep,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kShaftClockWrap,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
@@ -5769,12 +5769,12 @@ constant,Host::Render,,kSkyConstantCount,engine/src/Host/Render/Metal/Renderer.m
 constant,Host::Render,,kSkyLayerColorFirstRow,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kSkyLayerColorRowStride,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kSkyLayerCount,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kSmogDensityScale,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kSmogNearPlaneOffset,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kSmogDensityScale,engine/src/Host/Render/Constants/FrameConstants.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kSmogNearPlaneOffset,engine/src/Host/Render/Constants/FrameConstants.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kViewDistanceProjectionScale,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kWorldFogDensityScale,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kWorldFogLeastTransmission,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kZoomBlurLeast,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kWorldFogDensityScale,engine/src/Host/Render/Constants/FrameConstants.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kWorldFogLeastTransmission,engine/src/Host/Render/Constants/FrameConstants.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kZoomBlurLeast,engine/src/Host/Render/Constants/FrameConstants.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kAddressBorder,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kAddressClamp,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kAddressKeyShift,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
@@ -5782,52 +5782,52 @@ constant,Host::Render,,kAddressMirror,engine/src/Host/Render/Metal/Resources.mm,
 constant,Host::Render,,kAddressMirrorOnce,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kAddressWrap,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kBlockPixels,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kCastShadowOnlyAlphaThreshold,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kColourChannels,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kCurveMinSegmentWidth,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kCurveSampleCount,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kCurveSegmentCount,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kDecalBlendClassAdditive,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kDecalBlendClassMultiply,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kDecalSlotBump,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kDecalSlotDiffuse,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kDecalSlotSpecular,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kFeatureInstanceColor,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kFeatureInstanceColor2,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kFeatureNormalMap,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kFeatureNormalMapBc5,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kForwardBlendModeFirst,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kForwardBlendModeLast,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kLayerIndexShift,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kRetainCountOfCacheOnly,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kSfxAxisCount,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kSfxBlendAdditive,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kSfxBlendAlpha,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kSfxBlendGBuffer,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kSfxCubeIntensityScale,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kSfxCurveCount,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kSfxCurveTableRows,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kSfxDefaultClockWrap,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kSfxForwardSpecIntensityScale,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kSfxGBufferSpecPowerScale,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kSfxNoiseNegativeLimit,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kSfxRefractionSlot1,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kSfxRefractionSlot2,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kSfxUvMapperCount,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kSkyBackColorTolerance,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kSkyColorBack,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kSkyColorDown,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kSkyColorUp,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kSkyFirstLayer,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kSkyFlagColorBack,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kSkyFlagHalo,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kSkyFlagSun,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kSkyGradient,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kSkyHalo,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kSkyMinIntensity,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kSkyPowers,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kSkySun,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kSkySunDirection,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kCastShadowOnlyAlphaThreshold,engine/src/Host/Render/Resources/Resources.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kColourChannels,engine/src/Host/Render/Resources/Resources.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kCurveMinSegmentWidth,engine/src/Host/Render/Resources/Resources.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kCurveSampleCount,engine/src/Host/Render/Resources/Resources.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kCurveSegmentCount,engine/src/Host/Render/Resources/Resources.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kDecalBlendClassAdditive,engine/src/Host/Render/Resources/Resources.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kDecalBlendClassMultiply,engine/src/Host/Render/Resources/Resources.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kDecalSlotBump,engine/src/Host/Render/Resources/Resources.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kDecalSlotDiffuse,engine/src/Host/Render/Resources/Resources.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kDecalSlotSpecular,engine/src/Host/Render/Resources/Resources.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kFeatureInstanceColor,engine/src/Host/Render/Resources/Resources.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kFeatureInstanceColor2,engine/src/Host/Render/Resources/Resources.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kFeatureNormalMap,engine/src/Host/Render/Resources/Resources.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kFeatureNormalMapBc5,engine/src/Host/Render/Resources/Resources.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kForwardBlendModeFirst,engine/src/Host/Render/Resources/Resources.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kForwardBlendModeLast,engine/src/Host/Render/Resources/Resources.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kLayerIndexShift,engine/src/Host/Render/Resources/Resources.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kRetainCountOfCacheOnly,engine/src/Host/Render/Resources/Resources.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kSfxAxisCount,engine/src/Host/Render/Resources/Resources.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kSfxBlendAdditive,engine/src/Host/Render/Resources/Resources.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kSfxBlendAlpha,engine/src/Host/Render/Resources/Resources.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kSfxBlendGBuffer,engine/src/Host/Render/Resources/Resources.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kSfxCubeIntensityScale,engine/src/Host/Render/Resources/Resources.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kSfxCurveCount,engine/src/Host/Render/Resources/Resources.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kSfxCurveTableRows,engine/src/Host/Render/Resources/Resources.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kSfxDefaultClockWrap,engine/src/Host/Render/Resources/Resources.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kSfxForwardSpecIntensityScale,engine/src/Host/Render/Resources/Resources.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kSfxGBufferSpecPowerScale,engine/src/Host/Render/Resources/Resources.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kSfxNoiseNegativeLimit,engine/src/Host/Render/Resources/Resources.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kSfxRefractionSlot1,engine/src/Host/Render/Resources/Resources.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kSfxRefractionSlot2,engine/src/Host/Render/Resources/Resources.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kSfxUvMapperCount,engine/src/Host/Render/Resources/Resources.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kSkyBackColorTolerance,engine/src/Host/Render/Resources/Resources.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kSkyColorBack,engine/src/Host/Render/Resources/Resources.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kSkyColorDown,engine/src/Host/Render/Resources/Resources.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kSkyColorUp,engine/src/Host/Render/Resources/Resources.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kSkyFirstLayer,engine/src/Host/Render/Resources/Resources.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kSkyFlagColorBack,engine/src/Host/Render/Resources/Resources.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kSkyFlagHalo,engine/src/Host/Render/Resources/Resources.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kSkyFlagSun,engine/src/Host/Render/Resources/Resources.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kSkyGradient,engine/src/Host/Render/Resources/Resources.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kSkyHalo,engine/src/Host/Render/Resources/Resources.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kSkyMinIntensity,engine/src/Host/Render/Resources/Resources.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kSkyPowers,engine/src/Host/Render/Resources/Resources.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kSkySun,engine/src/Host/Render/Resources/Resources.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kSkySunDirection,engine/src/Host/Render/Resources/Resources.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kTexFlagColourMap,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kTexFlagLightmap,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kFilterKeyShift,engine/src/Host/Render/Metal/Resources.mm,,,invented,,added: M014: the sampler cache key's filter byte,applied
@@ -5837,47 +5837,47 @@ constant,Host::Render,,kFilterAnisotropic,engine/src/Host/Render/Metal/Resources
 constant,Host::Render,,kFilterTrilinear,engine/src/Host/Render/Metal/Resources.mm,,,invented,,added: M014: 0x54D970's filter code 6,applied
 constant,Host::Render,,kFilterTrilinearAnisotropic,engine/src/Host/Render/Metal/Resources.mm,,,invented,,added: M014: 0x54D970's filter code 7,applied
 constant,Host::Render,,kTextureAnisotropy,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: M014: K3D_core_AnisotropopyLevel, the anisotropy of codes 5 and 7",applied
-constant,Host::Render,,kAugmentedColumnCount,engine/src/Host/Render/Metal/Scene.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kCullSphereMargin,engine/src/Host/Render/Metal/Scene.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kCullSphereScale,engine/src/Host/Render/Metal/Scene.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kDrawMaskBackFaceCulled,engine/src/Host/Render/Metal/Scene.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kDrawMaskDepthTest,engine/src/Host/Render/Metal/Scene.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kDynamicStateTakesSh,engine/src/Host/Render/Metal/Scene.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kLightBrightEnough,engine/src/Host/Render/Metal/Scene.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kLightRenderMaskInLists,engine/src/Host/Render/Metal/Scene.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kLightTypeEnvironmentBox,engine/src/Host/Render/Metal/Scene.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kLodLastLevel,engine/src/Host/Render/Metal/Scene.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kLumaBlue,engine/src/Host/Render/Metal/Scene.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kLumaGreen,engine/src/Host/Render/Metal/Scene.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kLumaRed,engine/src/Host/Render/Metal/Scene.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kMatrixDimension,engine/src/Host/Render/Metal/Scene.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kMirrorAxisBits,engine/src/Host/Render/Metal/Scene.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kPrecompGroupCount,engine/src/Host/Render/Metal/Scene.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kByteToUnit,engine/src/Host/Render/Metal/Shadows.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kCasterBiasTexelDivisor,engine/src/Host/Render/Metal/Shadows.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kColorChannels,engine/src/Host/Render/Metal/Shadows.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kFnvOffsetBasis,engine/src/Host/Render/Metal/Shadows.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kFnvPrime,engine/src/Host/Render/Metal/Shadows.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kHashMixMultiplier,engine/src/Host/Render/Metal/Shadows.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kHashMixShift,engine/src/Host/Render/Metal/Shadows.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kMapSignatureSeed,engine/src/Host/Render/Metal/Shadows.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kMaxSunCascades,engine/src/Host/Render/Metal/Shadows.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kMinLightBrightness,engine/src/Host/Render/Metal/Shadows.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kAugmentedColumnCount,engine/src/Host/Render/Scene/Scene.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kCullSphereMargin,engine/src/Host/Render/Scene/Scene.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kCullSphereScale,engine/src/Host/Render/Scene/Scene.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kDrawMaskBackFaceCulled,engine/src/Host/Render/Scene/Scene.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kDrawMaskDepthTest,engine/src/Host/Render/Scene/Scene.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kDynamicStateTakesSh,engine/src/Host/Render/Scene/Scene.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kLightBrightEnough,engine/src/Host/Render/Scene/Scene.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kLightRenderMaskInLists,engine/src/Host/Render/Scene/Scene.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kLightTypeEnvironmentBox,engine/src/Host/Render/Scene/Scene.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kLodLastLevel,engine/src/Host/Render/Scene/Scene.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kLumaBlue,engine/src/Host/Render/Scene/Scene.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kLumaGreen,engine/src/Host/Render/Scene/Scene.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kLumaRed,engine/src/Host/Render/Scene/Scene.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kMatrixDimension,engine/src/Host/Render/Scene/Scene.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kMirrorAxisBits,engine/src/Host/Render/Scene/Scene.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kPrecompGroupCount,engine/src/Host/Render/Scene/Scene.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kByteToUnit,engine/src/Host/Render/Shadows/Shadows.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kCasterBiasTexelDivisor,engine/src/Host/Render/Shadows/Shadows.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kColorChannels,engine/src/Host/Render/Shadows/Shadows.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kFnvOffsetBasis,engine/src/Host/Render/Shadows/Shadows.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kFnvPrime,engine/src/Host/Render/Shadows/Shadows.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kHashMixMultiplier,engine/src/Host/Render/Shadows/Shadows.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kHashMixShift,engine/src/Host/Render/Shadows/Shadows.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kMapSignatureSeed,engine/src/Host/Render/Shadows/Shadows.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kMaxSunCascades,engine/src/Host/Render/Shadows/Shadows.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kMinLightBrightness,engine/src/Host/Render/Shadows/Shadows.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kQuadCorners,engine/src/Host/Render/Metal/Shadows.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kRenderMaskDeferredList,engine/src/Host/Render/Metal/Shadows.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kRenderMaskLightLists,engine/src/Host/Render/Metal/Shadows.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kShaftReachScale,engine/src/Host/Render/Metal/Shadows.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kSpotShadowLevelZeroTexels,engine/src/Host/Render/Metal/Shadows.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kRenderMaskDeferredList,engine/src/Host/Render/Shadows/Shadows.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kRenderMaskLightLists,engine/src/Host/Render/Shadows/Shadows.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kShaftReachScale,engine/src/Host/Render/Shadows/Shadows.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kSpotShadowLevelZeroTexels,engine/src/Host/Render/Shadows/Shadows.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kSpotShadowLightPushScale,engine/src/Host/Render/Metal/Shadows.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kSunBiasBaseGain,engine/src/Host/Render/Metal/Shadows.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kSunBiasDistGain,engine/src/Host/Render/Metal/Shadows.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kSunBiasDistScale,engine/src/Host/Render/Metal/Shadows.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kSunBiasDistScale,engine/src/Host/Render/Shadows/Shadows.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kSunBiasSlopeGain,engine/src/Host/Render/Metal/Shadows.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kSunCascadeMargin,engine/src/Host/Render/Metal/Shadows.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kSunStencilFacingCosine,engine/src/Host/Render/Metal/Shadows.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kViewportValidConstant,engine/src/Host/Render/Metal/Shadows.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kViewportValidScaleX,engine/src/Host/Render/Metal/Shadows.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kViewportValidScaleY,engine/src/Host/Render/Metal/Shadows.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kSunStencilFacingCosine,engine/src/Host/Render/Shadows/Shadows.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kViewportValidConstant,engine/src/Host/Render/Shadows/Shadows.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kViewportValidScaleX,engine/src/Host/Render/Shadows/Shadows.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kViewportValidScaleY,engine/src/Host/Render/Shadows/Shadows.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kSunMiniScale,engine/src/Host/Render/Metal/Shadows.mm,,,invented,,"added: M008 (2026-11-29): the sun's shadow mask quarter-size pass (0x4B4BA0), docs/formats/lighting.md (The shadow mask)",applied
 constant,Host::Render,,kSunMiniRounding,engine/src/Host/Render/Metal/Shadows.mm,,,invented,,"added: M008 (2026-11-29): the sun's shadow mask quarter-size pass (0x4B4BA0), docs/formats/lighting.md (The shadow mask)",applied
 constant,Host::Render,,kHalfPixel,engine/src/Host/Render/Metal/Shadows.mm,,,invented,,"added: M008 (2026-11-29): the sun's shadow mask quarter-size pass (0x4B4BA0), docs/formats/lighting.md (The shadow mask)",applied
@@ -5924,35 +5924,35 @@ constant,Host::Render,,kVertexSizeXYColor,engine/src/Host/Render/Metal/UserInter
 constant,Host::Render,,kVertexSizeXYUV,engine/src/Host/Render/Metal/UserInterface.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kVertexSizeXYUVColor,engine/src/Host/Render/Metal/UserInterface.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kWhiteByte,engine/src/Host/Render/Metal/UserInterface.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kAllViewports,engine/src/Host/Render/Metal/ViewSettings.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kBlankBlockIndexByte,engine/src/Host/Render/Metal/ViewSettings.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kBloomThresholdLanes,engine/src/Host/Render/Metal/ViewSettings.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kBoxAxes,engine/src/Host/Render/Metal/ViewSettings.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kEffectChromatic,engine/src/Host/Render/Metal/ViewSettings.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kEffectDof,engine/src/Host/Render/Metal/ViewSettings.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kEffectGrade,engine/src/Host/Render/Metal/ViewSettings.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kEffectNoise,engine/src/Host/Render/Metal/ViewSettings.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kFogFlagOn,engine/src/Host/Render/Metal/ViewSettings.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kFogFlagSmog,engine/src/Host/Render/Metal/ViewSettings.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kFogFlagSmogDebug,engine/src/Host/Render/Metal/ViewSettings.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kForcedFullscreenAlpha,engine/src/Host/Render/Metal/ViewSettings.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kForcedFullscreenMaskDefault,engine/src/Host/Render/Metal/ViewSettings.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kForcedFullscreenValues,engine/src/Host/Render/Metal/ViewSettings.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kGroupSlots,engine/src/Host/Render/Metal/ViewSettings.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kMasterCurve,engine/src/Host/Render/Metal/ViewSettings.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kMaxChannelValue,engine/src/Host/Render/Metal/ViewSettings.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kMinLuminance,engine/src/Host/Render/Metal/ViewSettings.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kNeutralBloomRadius,engine/src/Host/Render/Metal/ViewSettings.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kPrecompGroups,engine/src/Host/Render/Metal/ViewSettings.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kRemapCurveCount,engine/src/Host/Render/Metal/ViewSettings.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kRemapLastSample,engine/src/Host/Render/Metal/ViewSettings.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kRemapLutSamples,engine/src/Host/Render/Metal/ViewSettings.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kRemapLutStep,engine/src/Host/Render/Metal/ViewSettings.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kRgbChannels,engine/src/Host/Render/Metal/ViewSettings.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kRgbaChannels,engine/src/Host/Render/Metal/ViewSettings.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kViewIndexMask,engine/src/Host/Render/Metal/ViewSettings.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kViewportsGroup,engine/src/Host/Render/Metal/ViewSettings.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render,,kZoomBlurLanes,engine/src/Host/Render/Metal/ViewSettings.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kAllViewports,engine/src/Host/Render/ViewSettings/ViewSettings.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kBlankBlockIndexByte,engine/src/Host/Render/ViewSettings/ViewSettings.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kBloomThresholdLanes,engine/src/Host/Render/ViewSettings/ViewSettings.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kBoxAxes,engine/src/Host/Render/ViewSettings/ViewSettings.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kEffectChromatic,engine/src/Host/Render/ViewSettings/ViewSettings.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kEffectDof,engine/src/Host/Render/ViewSettings/ViewSettings.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kEffectGrade,engine/src/Host/Render/ViewSettings/ViewSettings.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kEffectNoise,engine/src/Host/Render/ViewSettings/ViewSettings.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kFogFlagOn,engine/src/Host/Render/ViewSettings/ViewSettings.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kFogFlagSmog,engine/src/Host/Render/ViewSettings/ViewSettings.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kFogFlagSmogDebug,engine/src/Host/Render/ViewSettings/ViewSettings.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kForcedFullscreenAlpha,engine/src/Host/Render/ViewSettings/ViewSettings.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kForcedFullscreenMaskDefault,engine/src/Host/Render/ViewSettings/ViewSettings.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kForcedFullscreenValues,engine/src/Host/Render/ViewSettings/ViewSettings.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kGroupSlots,engine/src/Host/Render/ViewSettings/ViewSettings.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kMasterCurve,engine/src/Host/Render/ViewSettings/ViewSettings.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kMaxChannelValue,engine/src/Host/Render/ViewSettings/ViewSettings.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kMinLuminance,engine/src/Host/Render/ViewSettings/ViewSettings.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kNeutralBloomRadius,engine/src/Host/Render/ViewSettings/ViewSettings.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kPrecompGroups,engine/src/Host/Render/ViewSettings/ViewSettings.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kRemapCurveCount,engine/src/Host/Render/ViewSettings/ViewSettings.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kRemapLastSample,engine/src/Host/Render/ViewSettings/ViewSettings.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kRemapLutSamples,engine/src/Host/Render/ViewSettings/ViewSettings.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kRemapLutStep,engine/src/Host/Render/ViewSettings/ViewSettings.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kRgbChannels,engine/src/Host/Render/ViewSettings/ViewSettings.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kRgbaChannels,engine/src/Host/Render/ViewSettings/ViewSettings.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kViewIndexMask,engine/src/Host/Render/ViewSettings/ViewSettings.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kViewportsGroup,engine/src/Host/Render/ViewSettings/ViewSettings.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render,,kZoomBlurLanes,engine/src/Host/Render/ViewSettings/ViewSettings.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kDepthRangeLimit,engine/src/Host/Render/Metal/VisualItems.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kDepthRangeScale,engine/src/Host/Render/Metal/VisualItems.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render,,kDrawMaskCullBackFaces,engine/src/Host/Render/Metal/VisualItems.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
@@ -5973,10 +5973,10 @@ constant,Host::Render::FirePass,,kDisplayHeightDefault,engine/src/Host/Render/Me
 constant,Host::Render::FirePass,,kDisplayWidthDefault,engine/src/Host/Render/Metal/UserInterface.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render::FirePass,,kReferenceIdle,engine/src/Host/Render/Metal/UserInterface.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render::FrameBuffers,,kDrawUniformsSlot,engine/src/Host/Render/Metal/FrameBuffers.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::GpuMaterial,,kForwardDxt1Alpha,engine/src/Host/Render/Metal/Materials.h,,,invented,,"added: DXT1_ALPHATEST of an alpha-tested BasicRabbids layer (key builder 0x4FFDC0; the PC cache's basic.fx variants), M023 D1 / D2",applied
+constant,Host::Render::GpuMaterial,,kForwardDxt1Alpha,engine/src/Host/Render/Resources/Materials.h,,,invented,,"added: DXT1_ALPHATEST of an alpha-tested BasicRabbids layer (key builder 0x4FFDC0; the PC cache's basic.fx variants), M023 D1 / D2",applied
 constant,Host::Render::GpuProfiler,,kMaxPasses,engine/src/Host/Render/Metal/GpuProfiler.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::Lights,,kCubeFaceCount,engine/src/Host/Render/Metal/Lights.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::Particles,,kAlphaShift,engine/src/Host/Render/Metal/Particles.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::Lights,,kCubeFaceCount,engine/src/Host/Render/Lights/Lights.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::Particles,,kAlphaShift,engine/src/Host/Render/Particles/Particles.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render::PostEffects,,kBlueShift,engine/src/Host/Render/Metal/PostEffects.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render::PostEffects,,kDrawUniformsSlot,engine/src/Host/Render/Metal/PostEffects.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render::PostEffects,,kFrameUniformsSlot,engine/src/Host/Render/Metal/PostEffects.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
@@ -5986,9 +5986,9 @@ constant,Host::Render::Projectors,,kBoxCornerCount,engine/src/Host/Render/Metal/
 constant,Host::Render::Projectors,,kMatrixFloats,engine/src/Host/Render/Metal/Projectors.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render::Projectors,,kPercentToFraction,engine/src/Host/Render/Metal/Projectors.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render::Projectors,,kUvMatrixFloats,engine/src/Host/Render/Metal/Projectors.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::Renderer,,kByteMask,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::Renderer,,kByteMask,engine/src/Host/Render/Constants/FrameConstants.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render::Renderer,,kBytesPerPixel,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::Renderer,,kEffectAntiAliasing,engine/src/Host/Render/Metal/Renderer.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::Renderer,,kEffectAntiAliasing,engine/src/Host/Render/Constants/FrameConstants.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render::Renderer,,kBenchDrawableSlots,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render::Renderer,,kBlendModeSlots,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render::Renderer,,kBloomTargetSlots,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
@@ -6012,31 +6012,31 @@ constant,Host::Render::Renderer,,kSunShadowHeight,engine/src/Host/Render/Metal/R
 constant,Host::Render::Renderer,,kVideoPlaneSlots,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render::Renderer,,kViewFovYDefault,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render::Renderer,,kZListDefault,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::Resources,,kDecalTargetAlbedo,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::Resources,,kDecalTargetLightParams,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::Resources,,kDecalTargetNormal,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::Resources,,kInverseTwoPi,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::Resources,,kDecalTargetAlbedo,engine/src/Host/Render/Resources/Resources.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::Resources,,kDecalTargetLightParams,engine/src/Host/Render/Resources/Resources.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::Resources,,kDecalTargetNormal,engine/src/Host/Render/Resources/Resources.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::Resources,,kInverseTwoPi,engine/src/Host/Render/Resources/Resources.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render::Resources,,kSamplerMaxAnisotropy,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::Resources,,kSkyLayerCount,engine/src/Host/Render/Metal/Resources.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::Scene,,kBoxCornerCount,engine/src/Host/Render/Metal/Scene.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::Scene,,kDrawMaskCastsShadow,engine/src/Host/Render/Metal/Scene.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::Resources,,kSkyLayerCount,engine/src/Host/Render/Resources/Resources.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::Scene,,kBoxCornerCount,engine/src/Host/Render/Scene/Scene.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::Scene,,kDrawMaskCastsShadow,engine/src/Host/Render/Scene/Scene.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render::Shadows,,kBoxCorners,engine/src/Host/Render/Metal/Shadows.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::Shadows,,kLuminanceBlue,engine/src/Host/Render/Metal/Shadows.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::Shadows,,kLuminanceGreen,engine/src/Host/Render/Metal/Shadows.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::Shadows,,kLuminanceRed,engine/src/Host/Render/Metal/Shadows.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::Shadows,,kLuminanceBlue,engine/src/Host/Render/Shadows/Shadows.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::Shadows,,kLuminanceGreen,engine/src/Host/Render/Shadows/Shadows.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::Shadows,,kLuminanceRed,engine/src/Host/Render/Shadows/Shadows.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render::UserInterface,,kBytesPerPixel,engine/src/Host/Render/Metal/UserInterface.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render::UserInterface,,kColorChannels,engine/src/Host/Render/Metal/UserInterface.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render::UserInterface,,kMatrixFloats,engine/src/Host/Render/Metal/UserInterface.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::ViewSettings,,kBitsPerChannel,engine/src/Host/Render/Metal/ViewSettings.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::ViewSettings,,kByteScale,engine/src/Host/Render/Metal/ViewSettings.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::ViewSettings,,kChannelMask,engine/src/Host/Render/Metal/ViewSettings.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::ViewSettings,,kEffectAntiAliasing,engine/src/Host/Render/Metal/ViewSettings.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::ViewSettings,,kEffectBloom,engine/src/Host/Render/Metal/ViewSettings.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::ViewSettings,,kEffectFullscreenColor,engine/src/Host/Render/Metal/ViewSettings.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::ViewSettings,,kEffectRefraction,engine/src/Host/Render/Metal/ViewSettings.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::ViewSettings,,kEffectRemanence,engine/src/Host/Render/Metal/ViewSettings.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::ViewSettings,,kEffectVignette,engine/src/Host/Render/Metal/ViewSettings.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::ViewSettings,,kEffectZoomBlur,engine/src/Host/Render/Metal/ViewSettings.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::ViewSettings,,kBitsPerChannel,engine/src/Host/Render/ViewSettings/ViewSettings.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::ViewSettings,,kByteScale,engine/src/Host/Render/ViewSettings/ViewSettings.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::ViewSettings,,kChannelMask,engine/src/Host/Render/ViewSettings/ViewSettings.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::ViewSettings,,kEffectAntiAliasing,engine/src/Host/Render/ViewSettings/ViewSettings.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::ViewSettings,,kEffectBloom,engine/src/Host/Render/ViewSettings/ViewSettings.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::ViewSettings,,kEffectFullscreenColor,engine/src/Host/Render/ViewSettings/ViewSettings.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::ViewSettings,,kEffectRefraction,engine/src/Host/Render/ViewSettings/ViewSettings.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::ViewSettings,,kEffectRemanence,engine/src/Host/Render/ViewSettings/ViewSettings.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::ViewSettings,,kEffectVignette,engine/src/Host/Render/ViewSettings/ViewSettings.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::ViewSettings,,kEffectZoomBlur,engine/src/Host/Render/ViewSettings/ViewSettings.cpp,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render::VisualItems,,kBitsPerChannel,engine/src/Host/Render/Metal/VisualItems.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render::VisualItems,,kBoxCornerCount,engine/src/Host/Render/Metal/VisualItems.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render::VisualItems,,kChannelMask,engine/src/Host/Render/Metal/VisualItems.mm,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
@@ -6110,63 +6110,63 @@ constant,Host::Render::Vulkan,,kStorageUniform,engine/src/Host/Render/Vulkan/Sha
 constant,Host::Render::Vulkan,,kStorageUniformConstant,engine/src/Host/Render/Vulkan/Shader/SpirvReflection.cpp,,,invented,,"added: the Vulkan backend's foundation, step V4a (docs/after-finishing/vulkan-backend.md, 2026-12-07)",applied
 constant,Host::Render::Vulkan,,kDescriptorSetCount,engine/src/Host/Render/Vulkan/Shader/SpirvReflection.h,,,invented,,"added: the Vulkan backend's foundation, step V4a (docs/after-finishing/vulkan-backend.md, 2026-12-07)",applied
 constant,Host::Render::Vulkan,,kWriteAccesses,engine/src/Host/Render/Vulkan/Sync/StateTracker.cpp,,,invented,,"added: the Vulkan backend's foundation, step V4a (docs/after-finishing/vulkan-backend.md, 2026-12-07)",applied
-constant,Host::Render::detail,,kDrawItemAllLightsMask,engine/src/Host/Render/Metal/DrawItem.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::detail,,kDrawItemAllViewports,engine/src/Host/Render/Metal/DrawItem.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::detail,,kDrawItemDefaultZList,engine/src/Host/Render/Metal/DrawItem.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::detail,,kDrawItemNoViewDistance,engine/src/Host/Render/Metal/DrawItem.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::detail,,kDrawMaskProjectable,engine/src/Host/Render/Metal/DrawItem.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::detail,,kStencilReferencePlain,engine/src/Host/Render/Metal/DrawItem.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::detail,,kStencilReferenceProjectable,engine/src/Host/Render/Metal/DrawItem.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::detail,,kForwardLightIndexWords,engine/src/Host/Render/Metal/GpuTypes.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::detail,,kRemapSteps,engine/src/Host/Render/Metal/GpuTypes.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::detail,,kSkyConstRegisters,engine/src/Host/Render/Metal/GpuTypes.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::detail,,kSfxCurveTableVectors,engine/src/Host/Render/Metal/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::detail,,kSfxUvMapperFloats,engine/src/Host/Render/Metal/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::detail,,kSfxUvMapperSlots,engine/src/Host/Render/Metal/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::detail,,kSfxUvRowVectors,engine/src/Host/Render/Metal/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::detail,,kSkyLayerSlots,engine/src/Host/Render/Metal/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::detail,,kDrawItemAllLightsMask,engine/src/Host/Render/Scene/DrawItem.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::detail,,kDrawItemAllViewports,engine/src/Host/Render/Scene/DrawItem.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::detail,,kDrawItemDefaultZList,engine/src/Host/Render/Scene/DrawItem.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::detail,,kDrawItemNoViewDistance,engine/src/Host/Render/Scene/DrawItem.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::detail,,kDrawMaskProjectable,engine/src/Host/Render/Scene/DrawItem.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::detail,,kStencilReferencePlain,engine/src/Host/Render/Scene/DrawItem.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::detail,,kStencilReferenceProjectable,engine/src/Host/Render/Scene/DrawItem.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::detail,,kForwardLightIndexWords,engine/src/Host/Render/Constants/GpuTypes.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::detail,,kRemapSteps,engine/src/Host/Render/Constants/GpuTypes.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::detail,,kSkyConstRegisters,engine/src/Host/Render/Constants/GpuTypes.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::detail,,kSfxCurveTableVectors,engine/src/Host/Render/Resources/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::detail,,kSfxUvMapperFloats,engine/src/Host/Render/Resources/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::detail,,kSfxUvMapperSlots,engine/src/Host/Render/Resources/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::detail,,kSfxUvRowVectors,engine/src/Host/Render/Resources/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::detail,,kSkyLayerSlots,engine/src/Host/Render/Resources/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render::detail,,kFlareCubeCorners,engine/src/Host/Render/Metal/PostEffects.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render::detail,,kLensDirtByteMax,engine/src/Host/Render/Metal/PostEffects.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render::detail,,kLensDirtPeakByte,engine/src/Host/Render/Metal/PostEffects.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render::detail,,kProjUniformsMatrixRows,engine/src/Host/Render/Metal/Projectors.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Render::detail,,kProjUniformsProjections,engine/src/Host/Render/Metal/Projectors.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::detail,,kFogBytesAllFull,engine/src/Host/Render/Metal/ViewSettings.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::detail,,kSettingsAllViewports,engine/src/Host/Render/Metal/ViewSettings.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::detail::Frustum,,kPlaneCount,engine/src/Host/Render/Metal/GpuTypes.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::detail::Proj,,kAlphaTest,engine/src/Host/Render/Metal/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::detail::Proj,,kAngularFade,engine/src/Host/Render/Metal/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::detail::Proj,,kBump,engine/src/Host/Render/Metal/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::detail::Proj,,kDiffuse,engine/src/Host/Render/Metal/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::detail::Proj,,kForce,engine/src/Host/Render/Metal/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::detail::Proj,,kSpecularLighting,engine/src/Host/Render/Metal/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::detail::Proj,,kUvTransform,engine/src/Host/Render/Metal/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::detail::Refr,,kAlphaMask,engine/src/Host/Render/Metal/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::detail::Refr,,kAnimatedBlend,engine/src/Host/Render/Metal/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::detail::Refr,,kAnimatedTexture,engine/src/Host/Render/Metal/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::detail::Sfx,,kAlphaTest,engine/src/Host/Render/Metal/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::detail::Sfx,,kAngularFade,engine/src/Host/Render/Metal/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::detail::Sfx,,kAnimatedBlend,engine/src/Host/Render/Metal/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::detail::Sfx,,kAnimatedLines,engine/src/Host/Render/Metal/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::detail::Sfx,,kBc5,engine/src/Host/Render/Metal/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::detail::Sfx,,kBoxEnv,engine/src/Host/Render/Metal/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::detail::Sfx,,kDepthTransparency,engine/src/Host/Render/Metal/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::detail::Sfx,,kDiffuseLighting,engine/src/Host/Render/Metal/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::detail::Sfx,,kEncoded,engine/src/Host/Render/Metal/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::detail::Sfx,,kFog,engine/src/Host/Render/Metal/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::detail::Sfx,,kInstanceColor,engine/src/Host/Render/Metal/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::detail::Sfx,,kLightingToAlpha,engine/src/Host/Render/Metal/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::detail::Sfx,,kNoiseY,engine/src/Host/Render/Metal/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::detail::Sfx,,kNoiseZ,engine/src/Host/Render/Metal/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::detail::Sfx,,kParticleTime,engine/src/Host/Render/Metal/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::detail::Sfx,,kPlanar2,engine/src/Host/Render/Metal/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::detail::Sfx,,kRefraction1,engine/src/Host/Render/Metal/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::detail::Sfx,,kRefraction2,engine/src/Host/Render/Metal/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::detail::Sfx,,kRefractionMask,engine/src/Host/Render/Metal/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::detail::Sfx,,kSpecularLighting,engine/src/Host/Render/Metal/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::detail::Sfx,,kSpriteNoNormal,engine/src/Host/Render/Metal/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::detail::Sfx,,kUv2Details,engine/src/Host/Render/Metal/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::detail::ViewSettings::RemapCurves,,kCurveCount,engine/src/Host/Render/Metal/ViewSettings.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
-constant,Host::Render::detail::ViewSettings::RemapCurves,,kSampleCount,engine/src/Host/Render/Metal/ViewSettings.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::detail,,kFogBytesAllFull,engine/src/Host/Render/ViewSettings/ViewSettings.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::detail,,kSettingsAllViewports,engine/src/Host/Render/ViewSettings/ViewSettings.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::detail::Frustum,,kPlaneCount,engine/src/Host/Render/Constants/GpuTypes.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::detail::Proj,,kAlphaTest,engine/src/Host/Render/Resources/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::detail::Proj,,kAngularFade,engine/src/Host/Render/Resources/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::detail::Proj,,kBump,engine/src/Host/Render/Resources/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::detail::Proj,,kDiffuse,engine/src/Host/Render/Resources/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::detail::Proj,,kForce,engine/src/Host/Render/Resources/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::detail::Proj,,kSpecularLighting,engine/src/Host/Render/Resources/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::detail::Proj,,kUvTransform,engine/src/Host/Render/Resources/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::detail::Refr,,kAlphaMask,engine/src/Host/Render/Resources/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::detail::Refr,,kAnimatedBlend,engine/src/Host/Render/Resources/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::detail::Refr,,kAnimatedTexture,engine/src/Host/Render/Resources/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::detail::Sfx,,kAlphaTest,engine/src/Host/Render/Resources/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::detail::Sfx,,kAngularFade,engine/src/Host/Render/Resources/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::detail::Sfx,,kAnimatedBlend,engine/src/Host/Render/Resources/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::detail::Sfx,,kAnimatedLines,engine/src/Host/Render/Resources/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::detail::Sfx,,kBc5,engine/src/Host/Render/Resources/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::detail::Sfx,,kBoxEnv,engine/src/Host/Render/Resources/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::detail::Sfx,,kDepthTransparency,engine/src/Host/Render/Resources/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::detail::Sfx,,kDiffuseLighting,engine/src/Host/Render/Resources/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::detail::Sfx,,kEncoded,engine/src/Host/Render/Resources/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::detail::Sfx,,kFog,engine/src/Host/Render/Resources/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::detail::Sfx,,kInstanceColor,engine/src/Host/Render/Resources/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::detail::Sfx,,kLightingToAlpha,engine/src/Host/Render/Resources/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::detail::Sfx,,kNoiseY,engine/src/Host/Render/Resources/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::detail::Sfx,,kNoiseZ,engine/src/Host/Render/Resources/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::detail::Sfx,,kParticleTime,engine/src/Host/Render/Resources/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::detail::Sfx,,kPlanar2,engine/src/Host/Render/Resources/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::detail::Sfx,,kRefraction1,engine/src/Host/Render/Resources/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::detail::Sfx,,kRefraction2,engine/src/Host/Render/Resources/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::detail::Sfx,,kRefractionMask,engine/src/Host/Render/Resources/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::detail::Sfx,,kSpecularLighting,engine/src/Host/Render/Resources/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::detail::Sfx,,kSpriteNoNormal,engine/src/Host/Render/Resources/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::detail::Sfx,,kUv2Details,engine/src/Host/Render/Resources/Materials.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::detail::ViewSettings::RemapCurves,,kCurveCount,engine/src/Host/Render/ViewSettings/ViewSettings.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
+constant,Host::Render::detail::ViewSettings::RemapCurves,,kSampleCount,engine/src/Host/Render/ViewSettings/ViewSettings.h,,,invented,,"added: wave 6a readability rewrite of the host: a literal, a step or a type gets a name",applied
 constant,Host::Tools,,kSignature,engine/src/Host/Tools/Dump/DisplayStartCheck.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
 constant,Host::Tools,,kDefaultWidth,engine/src/Host/Tools/Dump/DisplayStartCheck.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
 constant,Host::Tools,,kDefaultHeight,engine/src/Host/Tools/Dump/DisplayStartCheck.cpp,,,invented,,"added: the display start (T361), mirrors 0x6D81B0 / 0x45B590 (the address is in the file's comment)",applied
@@ -19117,3 +19117,60 @@ function,Host::App,,dataSearchReport,engine/src/Host/App/DataFolder.h,,,invented
 file,engine/src/Host/Platform/Windows,Console.cpp,Console.cpp,engine/src/Host/Platform/Windows/Console.cpp,engine/src/Host/Platform/Windows/Console.cpp,,invented,,"added: the GUI-subsystem ZOMBI.exe gets its terminal back (docs/after-finishing/windows-linux-port.md 6.13, 2026-12-07)",applied
 file,engine/src/Host/Platform/Windows,Console.h,Console.h,engine/src/Host/Platform/Windows/Console.h,engine/src/Host/Platform/Windows/Console.h,,invented,,"added: the GUI-subsystem ZOMBI.exe gets its terminal back (docs/after-finishing/windows-linux-port.md 6.13, 2026-12-07)",applied
 function,Host::Platform,,attachParentConsole,engine/src/Host/Platform/Windows/Console.h,,,invented,,"added: the GUI-subsystem ZOMBI.exe gets its terminal back (docs/after-finishing/windows-linux-port.md 6.13, 2026-12-07)",applied
+type,Host::Render,,GpuRef,engine/src/Host/Render/MetalForPlainCpp.h,,,invented,class,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/ (a Metal object as a plain C++ file holds it),applied
+function,,,gpuObjectRetain,engine/src/Host/Render/MetalForPlainCpp.h,,,invented,,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+function,,,gpuObjectRelease,engine/src/Host/Render/MetalForPlainCpp.h,,,invented,,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+function,,,gpuObjectRetainCount,engine/src/Host/Render/MetalForPlainCpp.h,,,invented,,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+function,,,gpuBufferContents,engine/src/Host/Render/MetalForPlainCpp.h,,,invented,,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+function,,,gpuBufferLength,engine/src/Host/Render/MetalForPlainCpp.h,,,invented,,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+type,Host::Render,,ImplLayout,engine/src/Host/Render/Metal/ImplLayout.h,,,invented,struct,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+member,Host::Render::ImplLayout,,size,engine/src/Host/Render/Metal/ImplLayout.h,,,invented,plain-struct,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+member,Host::Render::ImplLayout,,device,engine/src/Host/Render/Metal/ImplLayout.h,,,invented,plain-struct,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+member,Host::Render::ImplLayout,,gbufferOpaque,engine/src/Host/Render/Metal/ImplLayout.h,,,invented,plain-struct,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+member,Host::Render::ImplLayout,,textures,engine/src/Host/Render/Metal/ImplLayout.h,,,invented,plain-struct,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+member,Host::Render::ImplLayout,,lightBuffer,engine/src/Host/Render/Metal/ImplLayout.h,,,invented,plain-struct,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+member,Host::Render::ImplLayout,,noiseTexture,engine/src/Host/Render/Metal/ImplLayout.h,,,invented,plain-struct,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+member,Host::Render::ImplLayout,,benchTargets,engine/src/Host/Render/Metal/ImplLayout.h,,,invented,plain-struct,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+member,Host::Render::ImplLayout,,firePass,engine/src/Host/Render/Metal/ImplLayout.h,,,invented,plain-struct,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+member,Host::Render::ImplLayout,,sun,engine/src/Host/Render/Metal/ImplLayout.h,,,invented,plain-struct,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+method,Host::Render::Renderer::Impl,,layoutPlain,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+method,Host::Render::Renderer::Impl,,layoutObjc,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+method,Host::Render::Renderer::Impl,,checkLayout,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+method,Host::Render::Renderer::Impl,,textureBorrowed,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+method,Host::Render::Renderer::Impl,,textureSamplerBorrowed,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+method,Host::Render::Renderer::Impl,,makeShadowMapsOwned,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+method,Host::Render::Renderer::Impl,,collectTrails,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+method,Host::Render::Renderer::Impl,,collectEffects,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+method,Host::Render::Renderer::Impl,,collectGpuSprites,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+method,Host::Render::Renderer::Impl,,collectParticleQuads,engine/src/Host/Render/Metal/RendererImpl.h,,,invented,,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+type,Host::Render,,FrameConstantsInput,engine/src/Host/Render/Constants/FrameConstants.h,,,invented,struct,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+member,Host::Render::FrameConstantsInput,,viewSettings,engine/src/Host/Render/Constants/FrameConstants.h,,,invented,plain-struct,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+member,Host::Render::FrameConstantsInput,,debug,engine/src/Host/Render/Constants/FrameConstants.h,,,invented,plain-struct,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+member,Host::Render::FrameConstantsInput,,projection,engine/src/Host/Render/Constants/FrameConstants.h,,,invented,plain-struct,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+member,Host::Render::FrameConstantsInput,,viewProjection,engine/src/Host/Render/Constants/FrameConstants.h,,,invented,plain-struct,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+member,Host::Render::FrameConstantsInput,,inverseViewProjection,engine/src/Host/Render/Constants/FrameConstants.h,,,invented,plain-struct,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+member,Host::Render::FrameConstantsInput,,cameraPosition,engine/src/Host/Render/Constants/FrameConstants.h,,,invented,plain-struct,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+member,Host::Render::FrameConstantsInput,,cameraForward,engine/src/Host/Render/Constants/FrameConstants.h,,,invented,plain-struct,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+member,Host::Render::FrameConstantsInput,,clipNear,engine/src/Host/Render/Constants/FrameConstants.h,,,invented,plain-struct,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+member,Host::Render::FrameConstantsInput,,width,engine/src/Host/Render/Constants/FrameConstants.h,,,invented,plain-struct,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+member,Host::Render::FrameConstantsInput,,height,engine/src/Host/Render/Constants/FrameConstants.h,,,invented,plain-struct,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+member,Host::Render::FrameConstantsInput,,capture,engine/src/Host/Render/Constants/FrameConstants.h,,,invented,plain-struct,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+member,Host::Render::FrameConstantsInput,,globalTime,engine/src/Host/Render/Constants/FrameConstants.h,,,invented,plain-struct,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+member,Host::Render::FrameConstantsInput,,frameIndex,engine/src/Host/Render/Constants/FrameConstants.h,,,invented,plain-struct,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+member,Host::Render::FrameConstantsInput,,lightCount,engine/src/Host/Render/Constants/FrameConstants.h,,,invented,plain-struct,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+member,Host::Render::FrameConstantsInput,,smogThisFrame,engine/src/Host/Render/Constants/FrameConstants.h,,,invented,plain-struct,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+function,Host::Render,,buildFrameUniforms,engine/src/Host/Render/Constants/FrameConstants.h,,,invented,,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+function,Host::Render,,remanencePassUniforms,engine/src/Host/Render/PostProcessing/PostConstants.h,,,invented,,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+function,Host::Render,,dofFirstPassUniforms,engine/src/Host/Render/PostProcessing/PostConstants.h,,,invented,,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+function,Host::Render,,dofBorderPassUniforms,engine/src/Host/Render/PostProcessing/PostConstants.h,,,invented,,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+function,Host::Render,,dofBlurPassUniforms,engine/src/Host/Render/PostProcessing/PostConstants.h,,,invented,,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+function,Host::Render,,bloomBrightpassUniforms,engine/src/Host/Render/PostProcessing/PostConstants.h,,,invented,,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+function,Host::Render,,bloomBlurPassUniforms,engine/src/Host/Render/PostProcessing/PostConstants.h,,,invented,,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+type,Host::Render,,AoQuarterSize,engine/src/Host/Render/AmbientOcclusion/AmbientOcclusion.h,,,invented,struct,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+member,Host::Render::AoQuarterSize,,width,engine/src/Host/Render/AmbientOcclusion/AmbientOcclusion.h,,,invented,plain-struct,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+member,Host::Render::AoQuarterSize,,height,engine/src/Host/Render/AmbientOcclusion/AmbientOcclusion.h,,,invented,plain-struct,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+function,Host::Render,,aoQuarterSize,engine/src/Host/Render/AmbientOcclusion/AmbientOcclusion.h,,,invented,,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+function,Host::Render,,buildAoUniforms,engine/src/Host/Render/AmbientOcclusion/AmbientOcclusion.h,,,invented,,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+function,Host::Render,,aoSetSampleOffsets,engine/src/Host/Render/AmbientOcclusion/AmbientOcclusion.h,,,invented,,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+function,Host::Render,,aoSetBlurShift,engine/src/Host/Render/AmbientOcclusion/AmbientOcclusion.h,,,invented,,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
+function,Host::Tools,,frameConstantsCheck,engine/src/Host/Tools/Dump/FrameConstantsCheck.h,,,invented,,added: V2 of docs/after-finishing/vulkan-backend.md: zd_dump --check-frame-constants,applied

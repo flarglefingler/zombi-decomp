@@ -274,6 +274,8 @@ id<MTLRenderPipelineState> Renderer::Impl::makeSfxPipeline(id<MTLFunction> verte
 // bloom, shadows; the skinned variants; the light shafts; the CrackDirt decals; the depth-stencil states; the
 // samplers; the 1x1 fallback textures and the empty light buffer.
 Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(dev), shaderDir(shaderDir) {
+    checkLayout();  // the plain C++ files read this struct too (Render/MetalForPlainCpp.h)
+
     debug.profile = Gear::switchGet("ZD_PROFILE") != nullptr;
     if (debug.profile) {
         profilerStore = GpuProfiler::create(device);

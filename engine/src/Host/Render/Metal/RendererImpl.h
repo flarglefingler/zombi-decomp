@@ -3,31 +3,42 @@
 // Renderer::Impl: the private state of the Metal renderer and the declaration of all its passes.
 //
 // Renderer (Render/Renderer.h) is the public face; everything behind it lives in this one struct, which the files of
-// Render/Metal/ define a group of members each (every .mm includes this header and uses the members of the passes
-// before and after its own, as the frame runs one pass into the next):
+// Render/Metal/ and of the neutral folders beside it define a group of members each (every file includes this header
+// and uses the members of the passes before and after its own, as the frame runs one pass into the next). The files
+// marked (plain) are plain C++ in a folder of Render/ of their own (V2 of docs/after-finishing/vulkan-backend.md): they
+// call no Metal function and read the Metal objects of this struct through MetalForPlainCpp.h:
 //   Device.mm            the constructor, the shader libraries, every pipeline and sampler state, the render targets
 //   Renderer.mm          the frame (encode, encodeView, encodeDisplayView, encodeScene), the scene and particle
 //                        set-up, the engine clocks (advance), the offscreen renders and the PNG writer
-//   Resources.mm         textures, meshes and materials on the device, the preparation over the loading frames, the
-//                        sweep of the resources of earlier level states
-//   Scene.mm             the draw lists built from the scene, the LODs, the sectors, the placements, the matrices
+//   Constants/FrameConstants.cpp (plain)  the frame's constants block (FrameUniforms) from the view's settings
+//   Resources.mm         textures and meshes on the device (uploads, the cached objects)
+//   Resources/Resources.cpp (plain)  materials, the preparation over the loading frames, the sweep of the resources of
+//                        earlier level states
+//   Scene/Scene.cpp (plain)  the draw lists built from the scene, the LODs, the sectors, the placements, the matrices
 //   VisualItems.mm       the run-time objects' visual items (the first-person body's parts)
 //   FrameBuffers.mm      the draw of one scene item into the G-buffer (drawItem and its helpers)
-//   Lights.mm            the lights of the frame, the light culling, the environment lights' cube captures
-//   Shadows.mm           the spot lights' shadow maps and the sun's cascades and screen mask
+//   Lights.mm            the environment lights' cube captures, the tiled light culling pass
+//   Lights/Lights.cpp (plain)  the lights of the frame, their bounds and the forward pick
+//   Shadows.mm           the passes of the spot lights' shadow maps and the sun's shadow map and screen mask
+//   Shadows/Shadows.cpp, Shadows/ShadowPool.cpp (plain)  the maps' levels, casters and redraw rules, the sun's pick
+//                        and cascades, which shadowed spots get a map
 //   Forward.mm           the forward pass (the transparency list) and the SplashRabbids constants and bindings
-//   Particles.mm         the particle quads, mesh particles, trails, line effects and GPU sprites
+//   Particles.mm         the particle, trail, effect and sprite vertex buffers and the draw
+//   Particles/Particles.cpp (plain)  the particle quads, mesh particles, trails, line effects and GPU sprites
 //   Projectors.mm        the Projector material layer and the texture projectors
 //   PostEffects.mm       the light shaft mesh, the lens flares and the refraction pass
 //   PostProcessing.mm    the post chain (tone mapping to chromatic aberration), the post-process mask, the border
+//   PostProcessing/PostConstants.cpp (plain)  the remanence, DOF and bloom passes' constants
 //   AmbientOcclusionBloom.mm  the LDR bloom batch and the screen-space ambient occlusion
-//   ViewSettings.mm      where a view's render settings come from and how they are combined
+//   AmbientOcclusion/AmbientOcclusion.cpp (plain)  the AO's constants block and its sample pattern
+//   ViewSettings/ViewSettings.cpp (plain)  where a view's render settings come from and how they are combined
 //   UserInterface.mm     FIRe's draws, the STR strings and the Bink videos
 //   Debug.mm             the debug draws and dumps (ZD_PICK, ZD_SHOW_COLLISION, ZD_SHOW_NAVMESH, the shadow dumps)
 //   BenchSupport.mm      the benchmark runs' offscreen frames, the draw counters and the resources' sizes
-// The shader-matching structs and constants are in the other headers of the folder (GpuTypes.h, Materials.h,
-// DrawItem.h, Lights.h, ViewSettings.h, PostEffects.h, ...); the array sizes of the structs declared in this file that
-// mirror a shader's constants are float4 counts of the .hlsl file next to them (matrices 16, vectors 3 or 4).
+// The shader-matching structs and constants are in the other headers (Render/Constants/GpuTypes.h,
+// Render/Resources/Materials.h, Render/Scene/DrawItem.h, Render/Lights/Lights.h, Render/ViewSettings/ViewSettings.h,
+// Metal/PostEffects.h, ...); the array sizes of the structs declared in this file that mirror a shader's constants are
+// float4 counts of the .hlsl file next to them (matrices 16, vectors 3 or 4).
 // docs/engine.md, Renderer, lists which file holds what.
 //
 // The members are grouped under heading comments by the pass that owns them. Their ORDER is the object's layout and the
@@ -37,10 +48,16 @@
 #include "Render/Metal/Device.h"
 #include "Render/Metal/UserInterface.h"
 #include "Render/Metal/FrameBuffers.h"
+#include "Render/Metal/ImplLayout.h"
 #include "Render/Metal/GpuProfiler.h"
-#include "Render/Metal/PixelFormatMetal.h"
+#include "Render/MetalForPlainCpp.h"
 
-#import <Metal/Metal.h>
+// The Metal files take the format table and the `PixelFormat` mapping; the plain C++ files (Render/Scene, Lights,
+// Shadows, Resources, Particles, ViewSettings: the backend-neutral half of Impl) read the same struct without them
+#ifdef __OBJC__
+#include "Render/Metal/PixelFormatMetal.h"
+#include "Render/Metal/GpuFormats.h"
+#endif
 
 #include <algorithm>
 #include <array>
@@ -61,16 +78,16 @@
 #include "K3D/GpuSprite/SpritePack.h"
 #include "Particles/ParticleSystem.h"
 
-#include "Render/Metal/GpuTypes.h"
-#include "Render/Metal/Lights.h"
-#include "Render/Metal/ViewSettings.h"
+#include "Render/Constants/GpuTypes.h"
+#include "Render/Lights/Lights.h"
+#include "Render/ViewSettings/ViewSettings.h"
 #include "Render/Metal/PostEffects.h"
-#include "Render/Metal/PostProcessing.h"
-#include "Render/Metal/AmbientOcclusionBloom.h"
+#include "Render/PostProcessing/PostProcessing.h"
+#include "Render/AmbientOcclusion/AmbientOcclusionBloom.h"
 #include "Render/Metal/Projectors.h"
-#include "Render/Metal/Particles.h"
-#include "Render/Metal/Materials.h"
-#include "Render/Metal/DrawItem.h"
+#include "Render/Particles/Particles.h"
+#include "Render/Resources/Materials.h"
+#include "Render/Scene/DrawItem.h"
 
 namespace Host::Render {
 
@@ -321,7 +338,7 @@ struct Renderer::Impl {
     void sweepStep();  // once a frame (advance)
     void sweepRun();
 
-    // ---- The draw lists of the scene's instances (Scene.mm) and the lists of each pass ----
+    // ---- The draw lists of the scene's instances (Scene.cpp) and the lists of each pass ----
 
     std::vector<DrawItem> opaque;
     std::vector<DrawItem> mask;
@@ -426,6 +443,7 @@ struct Renderer::Impl {
     };
 
     id<MTLBuffer> buildTrails(const Camera& camera, std::vector<TrailVertex>& vertices, std::vector<TrailDraw>& draws);
+    bool collectTrails(const Camera& camera, std::vector<TrailVertex>& vertices, std::vector<TrailDraw>& draws);
     struct EffectDraw {
         u32 first = 0;
         u32 count = 0;
@@ -437,6 +455,8 @@ struct Renderer::Impl {
 
     id<MTLBuffer> buildEffects(const Camera& camera, std::vector<LyN::Particles::ParticleVertex>& vertices,
                                std::vector<EffectDraw>& draws);
+    bool collectEffects(const Camera& camera, std::vector<LyN::Particles::ParticleVertex>& vertices,
+                        std::vector<EffectDraw>& draws);
 
     // The GPU sprite packs (Render/Metal/Particles.mm, shaders/material/GPUSprite.hlsl): the
     // world's manager (setSpritePacks), whose drawn packs' expired sprites the draw drops
@@ -454,6 +474,8 @@ struct Renderer::Impl {
 
     id<MTLBuffer> buildGpuSprites(const Camera& camera, std::vector<LyN::K3D::SpriteRecord>& sprites,
                                   std::vector<GpuSpriteDraw>& draws, bool viewFog);
+    bool collectGpuSprites(const Camera& camera, std::vector<LyN::K3D::SpriteRecord>& sprites,
+                           std::vector<GpuSpriteDraw>& draws, bool viewFog);
     std::unordered_map<const LyN::Particles::Emitter*, EmitterGpu> runtimeEmitterGpu;
     EmitterGpu emitterGpuMake(const LyN::Particles::Emitter& emitter, const LyN::K3D::SectorList& sectors, u32 drawMask,
                               LyN::K3D::Assets& assets);
@@ -578,7 +600,7 @@ struct Renderer::Impl {
     id<MTLTexture> shadowMaps;
     bool shadowsDirty = false;
 
-    // ---- The render options, the settings' sources and the noise texture (ViewSettings.mm) ----
+    // ---- The render options, the settings' sources and the noise texture (ViewSettings.cpp) ----
 
     RenderOptions options;
     std::vector<SettingsSource> sources;
@@ -623,6 +645,7 @@ struct Renderer::Impl {
     u64 benchFrames = 0;
 
     // Every pass goes through these: a label for GPU captures, and timestamps when profiling.
+#ifdef __OBJC__
     id<MTLRenderCommandEncoder> beginPass(id<MTLCommandBuffer> commandBuffer, MTLRenderPassDescriptor* descriptor,
                                           const char* label) {
         if (profiler) profiler->attach(descriptor, label);
@@ -648,6 +671,7 @@ struct Renderer::Impl {
         encoder.label = @(label);
         return encoder;
     }
+#endif
 
     // ---- The debugging switches and the G-buffer's targets ----
 
@@ -679,9 +703,11 @@ struct Renderer::Impl {
     // The "Z Color buffer" pass (0x4CA3C0, step 5 of render_order.md): each G-buffer pipeline's twin that writes no
     // colour (makePipeline's depthPassTwin), by the pipeline it twins
     std::unordered_map<const void*, id<MTLRenderPipelineState>> depthPassPipelines;
+#ifdef __OBJC__
     id<MTLRenderPipelineState> depthPassOf(id<MTLRenderPipelineState> gbufferPipeline) const {
         return depthPassPipelines.at((__bridge const void*)gbufferPipeline);
     }
+#endif
     id<MTLTexture> copyRT;  // RenderTargetID_CopyBackBuffer: the scene under refracting objects
     id<MTLTexture> smogRT;  // smogBuffer (0x4BE2E0): per pixel the smog volumes' depth span and thickness
 
@@ -781,7 +807,7 @@ struct Renderer::Impl {
     u32 targetWidth = 0;
     u32 targetHeight = 0;
 
-    // ---- Sector visibility and the per-light visibility (Scene.mm, Lights.mm) ----
+    // ---- Sector visibility and the per-light visibility (Scene.cpp, Lights.mm) ----
 
     // Sector visibility (K3D/Visibility.h, the view traversal 0x47DDD0): each frame the sectors
     // the camera reaches and through which volumes; an item (draw, light, particle system, lens
@@ -873,7 +899,7 @@ struct Renderer::Impl {
         return view.accepts(sectorLists[draw.sectors], draw.center, draw.radius);
     }
 
-    // ---- The level objects' placements and the scene's lights by object (Scene.mm) ----
+    // ---- The level objects' placements and the scene's lights by object (Scene.cpp) ----
 
     // The level objects the engine's world runs (Renderer::setObjectPlacements, scene.mm): their
     // scene draws, found on their first placement, and what was applied to them last.
@@ -959,14 +985,19 @@ struct Renderer::Impl {
                                                MTLVertexDescriptor* vertexDescriptor);
     Impl(id<MTLDevice> metalDevice, const std::string& shaderDirectory);
 
+#ifdef __OBJC__
     static MTLPixelFormat kDepthFormatMtl() { return metalPixelFormat(kDepthFormat); }
+#endif
 
     // ---- Textures, videos, materials and their setup (Resources.mm, UserInterface.mm, PostProcessing.mm) ----
 
     id<MTLTexture> makeShadowMaps(u32 slices);
+    void* makeShadowMapsOwned(u32 slices);  // for a plain C++ file, which takes the one reference (GpuRef::adopt)
     id<MTLTexture> uploadTexture(const LyN::K3D::TextureData& textureData, bool srgb = false);
     id<MTLTexture> texture(u32 texKey, LyN::K3D::Assets& assets);
+    void* textureBorrowed(u32 texKey, LyN::K3D::Assets& assets);  // texture(), for a plain C++ file (GpuRef::borrow)
     id<MTLSamplerState> textureSampler(u32 texKey, LyN::K3D::Assets& assets);
+    void* textureSamplerBorrowed(u32 texKey, LyN::K3D::Assets& assets);  // for a plain C++ file (GpuRef::borrow)
     void uploadVideoPlanes(VideoTexture& video, const LyN::Bink::Frame* frame);
     void encodeVideo(id<MTLCommandBuffer> commandBuffer);
     void encodeFullScreenVideo(id<MTLCommandBuffer> commandBuffer, MTLRenderPassDescriptor* output, u32 width,
@@ -1108,7 +1139,7 @@ struct Renderer::Impl {
     void encodeTextureProjection(id<MTLCommandBuffer> commandBuffer, const FrameUniforms& frameUniforms,
                                  const Gear::Mat4& viewProjection, FrameStats& stats);
 
-    // ---- The forward lights, the view's settings and the debug pick (PostEffects.mm, Lights.mm, ViewSettings.mm) ----
+    // ---- The forward lights, the view's settings and the debug pick (PostEffects.mm, Lights.mm, ViewSettings.cpp) ----
 
     void buildShaftMesh();
     void collectForwardLights(const std::vector<GpuLight>& frameList, const Frustum& frustum);
@@ -1237,7 +1268,7 @@ struct Renderer::Impl {
     void encodeCollision(id<MTLCommandBuffer> commandBuffer, MTLRenderPassDescriptor* output, const Camera& camera,
                          u32 width, u32 height);
 
-    // ---- The scene's set-up, the LOD sets and the AO's compute passes (Renderer.mm, Scene.mm) ----
+    // ---- The scene's set-up, the LOD sets and the AO's compute passes (Renderer.mm, Scene.cpp) ----
 
     void setScene(const LyN::K3D::Scene& scene, LyN::K3D::Assets& assets);
     bool prepareSceneResources(const LyN::K3D::Scene& scene, LyN::K3D::Assets& assets, u64 generation);
@@ -1266,7 +1297,7 @@ struct Renderer::Impl {
 
     f32 viewFovY = kViewFovYDefault;  // the main camera's vertical field of view (camera +0x84), for the LOD measure
 
-    // ---- One item's draw, the per-draw constants, the pass matrices (Scene.mm, FrameBuffers.mm) ----
+    // ---- One item's draw, the per-draw constants, the pass matrices (Scene.cpp, FrameBuffers.mm) ----
 
     void addInstance(const LyN::K3D::DrawInstance& instance, u32 meshKey, const std::vector<u32>& partMaterials,
                      const std::vector<u8>& partNoMaterial, i32 lodGroup, u8 lodLevel, LyN::K3D::Assets& assets);
@@ -1367,6 +1398,9 @@ struct Renderer::Impl {
     id<MTLBuffer> buildParticles(const Camera& camera, std::vector<LyN::Particles::ParticleVertex>& vertices,
                                  std::vector<LyN::Particles::ParticleBatch>& batches, std::vector<ParticleDraw>& draws,
                                  std::vector<ParticleDraw>& refractionDraws);
+    bool collectParticleQuads(const Camera& camera, std::vector<LyN::Particles::ParticleVertex>& vertices,
+                              std::vector<LyN::Particles::ParticleBatch>& batches, std::vector<ParticleDraw>& draws,
+                              std::vector<ParticleDraw>& refractionDraws, u32& maxQuads);
     const GpuMesh& uploadMesh(u32 key, const LyN::K3D::Assets::Mesh& mesh);
     void setupMeshParticles(EmitterGpu& gpu, const LyN::Particles::Emitter& emitter, LyN::K3D::Assets& assets);
     void buildMeshParticles(std::vector<DrawItem>& opaqueOut, std::vector<DrawItem>& maskOut,
@@ -1390,7 +1424,7 @@ struct Renderer::Impl {
     std::vector<u64> shadowSfxHashes;
     bool shadowLightCollected(const ShadowJob& job) const;
 
-    // The spot shadow maps' pool (ShadowPool.mm; K3D/ShadowMapPool.h): a new update tick and draw frame, then each
+    // The spot shadow maps' pool (ShadowPool.cpp; K3D/ShadowMapPool.h): a new update tick and draw frame, then each
     // shadowed spot of the view's deferred list in collection order takes a map of its level or is left without
     void assignShadowMaps(const Frustum& frustum);
     u64 lightCollectionRank(size_t light) const;
@@ -1647,6 +1681,12 @@ struct Renderer::Impl {
     // (the maps the lighting pass reads) as the frame's command buffer completes, one line per map in the file:
     // frame, slice, resolution, hash. Two builds that leave the same maps give the same lines
     void hashShadowMaps(id<MTLCommandBuffer> commandBuffer, const char* path);
+
+    // ---- This struct's own layout, as the plain C++ files and the Objective-C++ files see it (ImplLayout.h) ----
+
+    static ImplLayout layoutPlain();
+    static ImplLayout layoutObjc();
+    static void checkLayout();  // the two agree, or the run stops (Impl's constructor calls it)
 };
 
 }  // namespace Host::Render

@@ -7,7 +7,7 @@
 // A struct's field order is the layout the shader reads: it must match the shader's struct (the file named in the
 // comment above each one, under engine/shaders). Used by every Metal .mm of the renderer, through RendererImpl.h.
 
-#import <Metal/Metal.h>
+#include "Render/MetalForPlainCpp.h"
 
 #include <cmath>
 #include <cstddef>
@@ -174,22 +174,8 @@ struct Frustum {
     }
 };
 
-// The pixel formats of the render targets
-constexpr MTLPixelFormat kAlbedoFormat = MTLPixelFormatRGBA8Unorm;
-constexpr MTLPixelFormat kNormalFormat = MTLPixelFormatRGBA16Float;
-constexpr MTLPixelFormat kPrecompFormat = MTLPixelFormatRGBA16Float;
-constexpr MTLPixelFormat kLightParamsFormat = MTLPixelFormatRGBA8Unorm;
-constexpr MTLPixelFormat kHdrFormat = MTLPixelFormatRGBA16Float;
-constexpr MTLPixelFormat kPackedFormat = MTLPixelFormatRGB10A2Unorm;  // A2R10G10B10, colour / 4
-constexpr MTLPixelFormat kLdrFormat = MTLPixelFormatRGBA8Unorm;  // A8R8G8B8 (bloom, DOF)
-
+// The render targets' pixel formats are the backend's (Metal/GpuFormats.h)
 constexpr f32 kMaxRgb10a2Range = 4.0f;  // postprocess/hdr.fxh
-
-constexpr MTLPixelFormat kShadowFormat = MTLPixelFormatDepth32Float;
-
-// The G-buffer's stencil (the D3D depth buffer's D24S8 stencil), a target of its own beside the
-// depth: the G-buffer's draws mark it (DrawItem::stencil) and the texture projectors test it
-constexpr MTLPixelFormat kStencilFormat = MTLPixelFormatStencil8;
 
 // The bit a G-buffer draw marks (reference 0x01, 0x81 for a texture projector's draw), which the fog quad's state tests
 // with the mark it puts on its own pixels (bit 1): 0x4C3550, 0x518F50, 0x5190E0

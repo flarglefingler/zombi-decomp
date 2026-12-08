@@ -15,14 +15,14 @@
 // feature defines (rabbids/SfxMat.hlsl, postprocess/refraction_3DPass.hlsl, material/ProjectorMaterial.hlsl).
 // Used by Resources.mm (builds them), Forward.mm, Renderer.mm and the passes that draw a layer.
 
-#import <Metal/Metal.h>
+#include "Render/MetalForPlainCpp.h"
 
 #include <memory>
 
 #include "Gear/Types.h"
 #include "K3D/Curve.h"
 #include "K3D/Material.h"
-#include "Render/Metal/GpuTypes.h"
+#include "Render/Constants/GpuTypes.h"
 
 namespace Host::Render {
 namespace detail {

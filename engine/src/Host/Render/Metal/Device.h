@@ -21,7 +21,7 @@
 // bone palette, the frame's light list). Implemented in Device.mm; every pass of the Metal renderer uses it, through
 // RendererImpl.h.
 
-#import <Metal/Metal.h>
+#include "Render/MetalForPlainCpp.h"
 
 #include "Gear/Types.h"
 

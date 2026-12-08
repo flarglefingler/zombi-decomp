@@ -9,6 +9,10 @@
 namespace Host::Render {
 namespace detail {
 
+// A particle quad: four vertices drawn as two triangles (six indices)
+constexpr int kVerticesPerQuad = 4;
+constexpr int kIndicesPerQuad = 6;
+
 // Must match GpuSpriteUniforms in shaders/material/GPUSprite.hlsl (Render/Metal/Particles.mm)
 struct GpuSpriteUniforms {
     f32 viewProj[16];

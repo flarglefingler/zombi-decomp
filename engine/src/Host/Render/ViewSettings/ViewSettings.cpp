@@ -215,7 +215,7 @@ ViewSettings Renderer::Impl::resolveSettings(const LyN::World::RenderSettings& r
         }
 
         if (useStandIn) key = kWiiUVignetteStandIn;
-        settings.vignette = texture(key, assets);
+        settings.vignette = id<MTLTexture>::borrow(textureBorrowed(key, assets));
         settings.vignetteKey = key;
         settings.vignetteStrength = post.vignetteStrength;
         settings.vignetteCenter = post.vignetteCenter;
