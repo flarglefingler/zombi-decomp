@@ -42,6 +42,9 @@ struct SimulatedLinkCounters {
     uint64_t sends = 0;
     uint64_t droppedUnreliable = 0;
     uint64_t duplicated = 0;
+    // Control pings are also unreliable. Count state packets separately for the network test.
+    uint64_t droppedStates = 0;
+    uint64_t duplicatedStates = 0;
     uint64_t retransmitted = 0;  // reliable sends held back as lost
     uint64_t released = 0;       // packets handed to the wrapped transport
     uint64_t dropHash = 0;       // a running hash of the send numbers that were dropped (the repeatability proof)

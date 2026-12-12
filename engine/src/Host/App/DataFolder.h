@@ -23,6 +23,14 @@ enum class DataPrompt {
 // The Data folder, or empty when there's none (the reason logged) or the picker was cancelled.
 std::string findDataFolder(const std::string& given, DataPrompt prompt);
 
+#ifndef __APPLE__
+// What the start-up box says on Windows and Linux when findDataFolder found nothing (and, for the plain boot, the picker was
+// cancelled): the folders it looked in and the three ways to give it the Data folder, so a first run without the game's
+// files ends in a message that names them and not a silent exit. The macOS box keeps the exe's own text alone
+// (docs/deviations.md, Fatal errors; docs/after-finishing/windows-linux-port.md).
+std::string dataSearchReport();
+#endif
+
 // The files the exe reads from its install folder, the Data folder's parent: AIFunctionsMapping.txt (0x61E5F0), checked
 // against the compiled function table (LyN/AiNative/Engine.h, Engine::verifyFunctionsMapping). Silent when the file is
 // not there, as a copy of the Data folder alone has none. Call it once, after findDataFolder.

@@ -66,8 +66,11 @@ std::unique_ptr<Modifier> Modifier::load(const LyN::BigFile::Library& library, u
     LyN::Objects::readModifierHeader(tbl);
     reader.skip(kModifierHeaderBytes);
 
-    const u32 groupKey = tbl.keyAt(reader.pos(), reader.readU32());
-    const u32 shapeKey = tbl.keyAt(reader.pos(), reader.readU32());
+    // Save the reference offset before advancing. Function arguments can be evaluated in either order.
+    const size_t groupAt = reader.pos();
+    const u32 groupKey = tbl.keyAt(groupAt, reader.readU32());
+    const size_t shapeAt = reader.pos();
+    const u32 shapeKey = tbl.keyAt(shapeAt, reader.readU32());
     const u32 defaultShape = reader.readU32();
     const u32 defaultSkeleton = reader.readU32();
     auto group = groupKey ? std::make_shared<const Group>(parseGroup(read(groupKey))) : nullptr;
@@ -83,7 +86,8 @@ u32 Modifier::groupKey(const LyN::Resource::Resource& tbl) {
     LyN::Objects::readModifierHeader(tbl);
     reader.skip(kModifierHeaderBytes);
 
-    return tbl.keyAt(reader.pos(), reader.readU32());
+    const size_t groupAt = reader.pos();
+    return tbl.keyAt(groupAt, reader.readU32());
 }
 
 std::unique_ptr<LyN::Objects::Modifier> Modifier::copy() const {

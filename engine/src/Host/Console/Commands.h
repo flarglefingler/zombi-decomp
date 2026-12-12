@@ -58,7 +58,7 @@ void runCommand(Context& context, const Words& words);
 std::vector<std::string> completions(Services& services, const Words& before, const std::string& prefix);
 
 // The groups of the table, each appended by its file
-void addBuiltinCommands(std::vector<Command>& table);  // ConsoleCommands.cpp: help, clear, switches
+void addBuiltinCommands(std::vector<Command>& table);  // ConsoleCommands.cpp: help, clear, switches, aspect
 void addGameCommands(std::vector<Command>& table);     // GameCommands.cpp: cheat, debug, display, notarget
 void addPlayerCommands(std::vector<Command>& table);   // PlayerCommands.cpp: pos, teleport, give, weapon, area ...
 

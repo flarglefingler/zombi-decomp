@@ -5,6 +5,7 @@
 #include <thread>
 
 #include "Network/CoopSession.h"
+#include "coop_build.h"
 #include "SaveGame/SaveImplementation.h"
 #include "Tools/Play/PlayerSession.h"
 
@@ -59,6 +60,7 @@ int CoopLaunch::start(std::unique_ptr<Network::CoopSession>& coop, int& continue
                       const std::function<void(const std::string&)>& say) const {
     Network::CoopOptions options;
     options.host = host;
+    options.buildId = ZD_COOP_BUILD_ID;
     options.port = port;
     options.address = address;
     options.playerName = name;

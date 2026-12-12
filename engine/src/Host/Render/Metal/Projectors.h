@@ -5,7 +5,7 @@
 // (Materials.h holds the layer's material, ProjectorMaterial).
 
 #include "Gear/Types.h"
-#include "Render/Metal/GpuTypes.h"
+#include "Render/Constants/GpuTypes.h"
 
 namespace Host::Render {
 namespace detail {

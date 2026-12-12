@@ -8,7 +8,7 @@
 // draws them into a render pass over the frame's target, with the masks FIRe asks for kept in the stencil. Its
 // pipelines are made on first use or ahead of time by prepare().
 
-#import <Metal/Metal.h>
+#include "Render/MetalForPlainCpp.h"
 
 #include <functional>
 #include <map>
@@ -18,6 +18,7 @@
 #include "Render/Metal/FrameBuffers.h"
 
 #include "Render/FireRecording.h"
+#include "Render/ScreenLayout.h"
 
 namespace Host::Render {
 
@@ -35,8 +36,12 @@ public:
     // `frame` is the renderer's frame (FrameBuffers). The players of one loop of encode()s share a render
     // pass where the stencil's clear can't be seen (a display whose first draws use no stencil), so a pass
     // stays open after encode() until finish(), which the caller calls before it encodes anything else.
+    // `margins`: under the setting Fill, what the target has outside `rect` in pixels on each side (null under
+    // Letterbox and for a rectangle that is not the whole safe area): the draws the movie tagged with a screen edge
+    // (FIRe/EdgeAnchors.h) are moved out by their edge's margin and drawn over the target, the others stay in `rect`
     void encode(id<MTLCommandBuffer> commandBuffer, id<MTLTexture> target, u32 targetWidth, u32 targetHeight, u32 ratio,
-                const FireRecording& player, const f32 rect[4], const f32* clip, u64 frame);
+                const FireRecording& player, const f32 rect[4], const f32* clip, u64 frame,
+                const EdgeMargins* margins = nullptr);
 
     // The display's size for the game's ratio and a target of this size (0x4C1620); the recording of a player is made for
     // it (ZD_FIRE_DISPLAY_RATIO overrides the ratio)
@@ -84,6 +89,7 @@ private:
         Stencil stencil;
         u8 reference;
         bool clearStencil;  // before it (0x5A0460 flag 0x20)
+        bool wide = false;  // an anchored element's draw: scissored to the target, not the display's rectangle
     };
 
     static u32 pipelineKey(LyN::FIRe::VertexFormat format, const LyN::FIRe::DrawState& drawState, bool mask);
@@ -118,6 +124,8 @@ private:
     // top, width, height
     u32 rect_[4] = {0, 0, 0, 0};
     MTLScissorRect scissor_{};
+    MTLScissorRect wideScissor_{};  // the whole target, for the anchored draws
+    bool extended_ = false;         // margins were given: the draws' scissor follows their anchor
     id<MTLTexture> target_ = nil;
     u32 width_ = 0;   // the target
     u32 height_ = 0;

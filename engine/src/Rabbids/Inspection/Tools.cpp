@@ -4,6 +4,8 @@
 
 #include "Rabbids/Inspection/Tools.h"
 
+#include "Abi/Library.h"
+
 namespace Rabbids::Inspection {
 
 namespace {
@@ -15,6 +17,4 @@ Tools tools;
 
 }  // namespace Rabbids::Inspection
 
-extern "C" __attribute__((visibility("default"))) RabbidsTools* rabbidsToolsGet() {
-    return &Rabbids::Inspection::tools;
-}
+extern "C" ABI_LIBRARY_EXPORT RabbidsTools* rabbidsToolsGet() { return &Rabbids::Inspection::tools; }

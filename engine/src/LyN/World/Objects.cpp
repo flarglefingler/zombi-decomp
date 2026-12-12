@@ -371,7 +371,8 @@ std::unique_ptr<LyN::Objects::GameObject> Objects::read(u32 key, bool inWorld) {
                     object->modifierAdd(LyN::Tables::Modifier::load(library_, ref.key, key));
                 } catch (const std::exception& failure) {
                     logFailure(failure);
-                    object->modifierAdd(std::make_unique<LyN::Objects::Modifier>(ref.role, ref.key, key));
+                    // TBL calls cast by component number. Keep an empty table with the correct concrete type.
+                    object->modifierAdd(std::make_unique<LyN::Tables::Modifier>(ref.key, key, nullptr, nullptr, 0, 0));
                 }
 
                 break;

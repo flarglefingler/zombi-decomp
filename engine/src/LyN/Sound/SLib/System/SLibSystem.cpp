@@ -9,6 +9,7 @@
 #include <cstring>
 #include <sstream>
 
+#include "Gear/Core/Portable.h"
 #include "Gear/Logging/Log.h"
 #include "Sound/SLib/Mixer/Positioning.h"
 #include "Sound/SLib/Resources/Set.h"
@@ -301,7 +302,8 @@ System::System(const LyN::BigFile::Library& library, const std::filesystem::path
 
     if (!headers_.load(dataDir / "SoundHeaders.bin")) {
         Gear::logCoded("Sound", Gear::Severity::Warning, 9012,
-                       "no SoundHeaders.bin in %s; wave headers are read from the archives", dataDir.c_str());
+                       "no SoundHeaders.bin in %s; wave headers are read from the archives",
+                       Gear::printable(dataDir).c_str());
     }
 }
 

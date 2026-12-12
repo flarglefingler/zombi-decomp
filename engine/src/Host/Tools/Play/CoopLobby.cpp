@@ -11,6 +11,7 @@
 #include "Gear/Logging/Trace.h"
 #include "Input/Input.h"
 #include "Network/CoopSession.h"
+#include "coop_build.h"
 #include "Network/Discovery.h"
 #include "Network/LocalAddress.h"
 #include "SaveGame/SaveImplementation.h"
@@ -85,30 +86,6 @@ std::string chatText(const std::vector<u8>& data, size_t from) {
 
 u64 g_buildIdOverride = 0;
 
-// FNV-1a over the program's files (the executable and the gamecode's library beside it), in name order: two machines
-// with the same build have the same bytes, so the same id
-u64 programHash(const std::vector<std::filesystem::path>& folders) {
-    u64 hash = 1469598103934665603ull;
-    std::vector<std::filesystem::path> files;
-    for (const std::filesystem::path& folder : folders) {
-        std::error_code error;
-        for (const auto& entry : std::filesystem::directory_iterator(folder, error))
-            if (entry.is_regular_file(error)) files.push_back(entry.path());
-    }
-
-    std::sort(files.begin(), files.end());
-    std::vector<char> buffer(1 << 16);
-    for (const std::filesystem::path& file : files) {
-        std::ifstream in(file, std::ios::binary);
-        while (in) {
-            in.read(buffer.data(), std::streamsize(buffer.size()));
-            for (std::streamsize i = 0; i < in.gcount(); i++) hash = (hash ^ u8(buffer[size_t(i)])) * 1099511628211ull;
-        }
-    }
-
-    return hash;
-}
-
 // The last UTF-8 character of `text` removed
 void dropLast(std::string& text) {
     if (text.empty()) return;
@@ -161,10 +138,7 @@ void CoopLobby::logSet(bool on) {
 }
 
 u64 CoopLobby::buildId() const {
-    if (g_buildIdOverride) return g_buildIdOverride;
-    if (!buildId_) buildId_ = programHash(services_.programFolders);
-
-    return buildId_;
+    return g_buildIdOverride ? g_buildIdOverride : ZD_COOP_BUILD_ID;
 }
 
 std::string CoopLobby::version() const {

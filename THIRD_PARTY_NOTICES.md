@@ -45,3 +45,27 @@ WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEM
 COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
 OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
+
+## FreeType 2.14.1 and DejaVu Sans Mono 2.37 (the Windows and Linux overlay text)
+
+The Windows and Linux builds draw the status overlay's and the developer menus' text with FreeType, fetched at the pinned
+release by CMake, built statically and unmodified, and the DejaVu Sans Mono font, fetched at the pinned release and embedded
+in the program as bytes. Neither is in the repository.
+
+- FreeType is used under the FreeType License (FTL, a BSD-style licence with a credit clause). This portion of the software
+  is based in part on the work of the FreeType Team ([freetype.org](https://freetype.org)). The licence text is FTL.TXT in the
+  release's docs folder.
+- DejaVu Sans Mono is released under the Bitstream Vera licence with the DejaVu changes in the public domain: the font may be
+  embedded and redistributed with software, unmodified; it must not be sold on its own and a modified version must not be
+  called "Bitstream Vera" or "DejaVu". The licence text is the release's `LICENSE`
+  ([dejavu-fonts](https://github.com/dejavu-fonts/dejavu-fonts/releases/tag/version_2_37)).
+
+The macOS build draws its text with the system's CoreText and carries neither.
+
+## The Linux cross build's sysroot (a developer's build aid only)
+
+`tools/linux_cross_sysroot.sh` downloads Debian 12 packages (glibc, the kernel's headers, libstdc++, libgcc and libcrypt) from
+`deb.debian.org`, checks their SHA-256 and unpacks their headers and libraries into a build folder, so the engine can be
+cross-compiled for Linux from macOS. Nothing of them is shipped or linked into a release: a Linux user's program links the
+system's own. Their licences are the GNU C Library's and GCC's runtime library exception, among others, and are in the
+packages.

@@ -55,7 +55,7 @@ enum class Channel : u8 {
     // The diagnostics a switch turned on with a plain Info line (wave 8b-2): a windowed run's console leaves the plain
     // Info lines out, a channel is written whenever its switch asks. The text of each is what the Info line wrote.
     LoadProfile,  // ZD_LOAD_PROFILE: the level preparation, commit and renderer sweep timings (Host/Tools/Play, Host/Render/Metal)
-    ViewSettings,  // ZD_LOG_VIEW: the combined view settings every frame (Host/Render/Metal/ViewSettings.mm, PostProcessing.mm)
+    ViewSettings,  // ZD_LOG_VIEW: the combined view settings every frame (Host/Render/ViewSettings/ViewSettings.cpp, PostProcessing.mm)
     Sectors,  // ZD_LOG_SECTORS: the camera's sectors, the lights and shadow maps they leave out
     Items,  // ZD_LOG_ITEMS: the run-time items (the value filters by object name)
     ForwardList,  // ZD_LOG_FORWARD: the forward pass's draw list and the sort selector's count

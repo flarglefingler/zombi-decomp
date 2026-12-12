@@ -8,6 +8,7 @@
 // passes' order) and docs/deviations.md T222, T250, T282 and T313 (the display entries and the viewport).
 // Was: renderer.mm.
 #include "Render/Metal/RendererImpl.h"
+#include "Render/Constants/FrameConstants.h"
 
 #import <CoreGraphics/CoreGraphics.h>
 #import <ImageIO/ImageIO.h>
@@ -29,6 +30,7 @@
 #include "Gear/Logging/Trace.h"
 #include "Gear/Perf.h"
 #include "K3D/WorldVisuals.h"
+#include "Platform/Platform.h"
 #include "Strings/StringSystem.h"
 
 // Frame structure, after the game's deferred renderer:
@@ -65,39 +67,8 @@ constexpr f32 kNearPlaneCeilingOfFar = 0.999f;
 constexpr f32 kObjectDistanceMargin = 1.05f;
 constexpr f32 kObjectDistanceScaleUnit = 0.01f;  // the settings' distance scale (+0xE0) is per cent
 
-// The post-process effect bits of ViewSettings::effects (PostProcessSettings::effects), with the test that reads each
-constexpr u32 kEffectBloom = 0x1;  // the bloom test (0x4BC8A0)
-constexpr u32 kEffectAntiAliasing = 0x2;  // AA (slot 1), constants 0x51C940 / 0x51CAD0
-constexpr u32 kEffectDepthOfField = 0x4;  // the DOF test (0x521BE0) always passes
-constexpr u32 kEffectZoomBlur = 0x100;  // 0x51EBA0
-constexpr u32 kEffectVignette = 0x4000;  // 0x521F10
-constexpr u32 kEffectFullscreenColor = 0x8000;  // test 0x522070, constant 0x521FF0
-constexpr u32 kEffectChromaticAberration = 0x10000;  // 0x5221D0, 0x522150
-
-// encodeScene: the frame's constants
+// encodeScene: the view's object distance scale (the frame's constants are Render/Constants/FrameConstants.cpp)
 constexpr f32 kViewDistanceProjectionScale = 0.6553853f;  // view +0x2F0, 0x47C7B0: the smaller of _11 and _22 x this
-constexpr f32 kByteScale = 255.0f;  // a colour byte over this is a channel; also the bloom weights' least (1 / 255)
-constexpr u32 kByteMask = 0xFF;
-constexpr int kRemapLutEntries = 16;  // fu.remap, the colour remap's table
-constexpr f32 kSmogDensityScale = 0.1f;  // PS_GlobalSmog3D.f4_SmogCurve
-constexpr f32 kSmogNearPlaneOffset = 0.01f;  // VS_Smog3D.f4_NearPlane (0x4FD470): 1 cm past the near plane
-constexpr f32 kWorldFogDensityScale = 1e-4f;  // 0x4BE4B0
-constexpr f32 kWorldFogLeastTransmission = 1e-6f;  // 0x4BE4B0
-constexpr f32 kZoomBlurLeast = 0.01f;  // 0x51EBA0: strength and opacity must both exceed this
-constexpr f32 kNoiseScaleGain = 0.25f;  // post[1] and post[2]: the settings' noise x 0.25, x -0.125
-constexpr f32 kNoiseOffsetGain = -0.125f;
-constexpr f32 kFogUnboundedCoefficient = 1e6f;  // [I] the depth fog's ramp when the bloom range is 0: a huge slope
-constexpr f32 kChromaticRedStep = 0.01f;  // 0x5221D0: the aberration per cent, the two channels' scales
-constexpr f32 kChromaticBlueStep = 0.02f;
-
-// The noise's per-frame transform (0x51FFE0): about one tile per 32 pixels, rescaled between 1.1 and 1.2 times
-constexpr f32 kNoiseTilePixels = 32.0f;
-constexpr f32 kNoiseScaleLow = 1.1f;
-constexpr f32 kNoiseScaleHigh = 1.2f;
-constexpr u32 kNoiseHashMultiplier = 2654435761u;  // [I] Knuth's multiplicative hash: this engine's random table
-constexpr u32 kNoiseHashShift = 15;
-constexpr u32 kNoiseHashMask = 0xFFFF;
-constexpr f32 kNoiseHashRange = 65535.0f;
 
 // The G-buffer list's entries (GEntry): the group key's kind in its top bits, and a mesh item's draw record
 constexpr int kPartLayerStride = 64;  // sub: the part's index x this + the layer (0x3F)
@@ -643,10 +614,10 @@ void Renderer::Impl::applyPending() { apply(pending); }
 // The frame's target size: the game's viewport (the 16:9 the gamecode set) in a window of another shape is drawn at its own
 // size (encode's `boxed`)
 void Renderer::Impl::frameTargetSize(u32 width, u32 height, u32& targetWidth, u32& targetHeight) {
-    const LyN::K3D::Viewport viewport = LyN::K3D::displayViewport(LyN::K3D::renderGlobals().ratio, width, height);
-    const bool boxed = !viewport.covers(width, height) && viewport.width > 0 && viewport.height > 0;
-    targetWidth = boxed ? viewport.width : width;
-    targetHeight = boxed ? viewport.height : height;
+    const ScreenLayout layout = screenLayout(LyN::K3D::renderGlobals().ratio, width, height);
+    const bool boxed = !layout.safe.covers(width, height) && layout.safe.width > 0 && layout.safe.height > 0;
+    targetWidth = boxed && !layout.fill ? layout.safe.width : width;
+    targetHeight = boxed && !layout.fill ? layout.safe.height : height;
 }
 
 // What the draw reads of the game's live state, for a frame of this size: FIRe's players walked into recordings, the STR
@@ -688,15 +659,21 @@ void Renderer::Impl::applyPending(u32 width, u32 height) {
 // into the window and the overlays, in the order of the exe's frame; each step is its own call or its own encoder,
 // and the steps share the frame's output, size and stats.
 FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> commandBuffer, MTLRenderPassDescriptor* output,
-                                  const Camera& camera, u32 width, u32 height) {
+                                  const Camera& gameCamera, u32 width, u32 height) {
     // The game draws everything (the 3D view, the post chain, the cinematic bars, FIRe, STR) into a
     // viewport of the window at the screen ratio the gamecode set, 16:9 (0x48D2D0), and clears the
     // rest of the back buffer each frame (0x482BB0 -> 0x4828E0, K3D_ClearUncoveredScreenSet). In a
     // window of that aspect the viewport is the window; otherwise the frame is drawn at the
     // viewport's size into viewportTarget and set into the window after the ramp (docs/formats/
-    // postprocess.md, The game's viewport in the window)
+    // postprocess.md, The game's viewport in the window).
+    // The setting "Aspect: Fill" (docs/after-finishing/widescreen.md) is not the exe's: the 3D scene and its post
+    // chain are drawn into the whole window, with the field of view widened for a taller one, and only the 2D layers
+    // keep the 16:9 safe area (the HUD's edge elements move out to the window's edges)
     const LyN::K3D::RenderGlobals& globals = LyN::K3D::renderGlobals();
-    const LyN::K3D::Viewport viewport = LyN::K3D::displayViewport(globals.ratio, width, height);
+    const ScreenLayout layout = screenLayout(globals.ratio, width, height);
+    const Camera camera = layout.cameraFor(gameCamera);
+    const LyN::K3D::Viewport viewport =
+        layout.fill ? LyN::K3D::Viewport{0, 0, width, height} : LyN::K3D::displayViewport(globals.ratio, width, height);
     MTLRenderPassDescriptor* const windowOutput = output;
     const u32 windowWidth = width, windowHeight = height;
     const bool boxed = !viewport.covers(width, height) && viewport.width > 0 && viewport.height > 0;
@@ -711,7 +688,7 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> commandBuffer, MTLRenderP
         if (!foldViewport &&
             (!viewportTarget || viewportTarget.width != viewport.width || viewportTarget.height != viewport.height)) {
             MTLTextureDescriptor* descriptor =
-                [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormat(kColorFormat)
+                [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:metalPixelFormat(kColorFormat)
                                                                    width:viewport.width
                                                                   height:viewport.height
                                                                mipmapped:NO];
@@ -741,7 +718,7 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> commandBuffer, MTLRenderP
     if (gammaRamp) {
         if (!gammaTarget || gammaTarget.width != width || gammaTarget.height != height) {
             MTLTextureDescriptor* descriptor =
-                [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormat(kColorFormat)
+                [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:metalPixelFormat(kColorFormat)
                                                                    width:width
                                                                   height:height
                                                                mipmapped:NO];
@@ -776,8 +753,9 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> commandBuffer, MTLRenderP
     collectLightItems();  // the run-time objects' lights, after the scene's
     encodeView(commandBuffer, frameOutput, camera, width, height, false, stats);
     encodeFullScreenVideo(commandBuffer, frameOutput, width, height);
-    encodeBorder(commandBuffer, frameOutput, width,
-                 height);  // 0x4B8F70: after the scene's post chain or the video, before FIRe
+    encodeBorder(commandBuffer, frameOutput, width, height, layout.fill ? layout.safe.y : 0,
+                 layout.fill ? layout.safe.height
+                             : 0);  // 0x4B8F70: after the scene's post chain or the video, before FIRe
     encodeBootImage(commandBuffer, frameOutput, width, height);
 
     // With a later display entry's view, the TV view's image as its scene and post chain left it: the
@@ -814,20 +792,35 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> commandBuffer, MTLRenderP
 
     // ZD_SHOW_NAVMESH (debug.mm)
     if (debug.navMesh && ensureNavMesh()) encodeNavMesh(commandBuffer, frameOutput, camera, width, height);
+    // Under Fill the 2D layers are laid by the safe area (the 16:9 rectangle retail draws everything into) in the
+    // window-sized target; the HUD's edge elements move out by the margins (4.5, 4.6 of the doc)
+    f32 safeRect[4] = {0, 0, 1, 1};
+    const u32 safeSize[2] = {layout.safe.width, layout.safe.height};
+    const EdgeMargins safeMargins = layout.margins();
+    if (layout.fill) layout.safeFractions(safeRect);
     {
         Gear::perf::Scope scope(Gear::perf::kFireEncode);
-        if (!fireRecorded.empty()) encodeFire(commandBuffer, frameOutput, width, height, fireRecorded, kFullRect);
+        if (!fireRecorded.empty())
+            encodeFire(commandBuffer, frameOutput, width, height, fireRecorded, layout.fill ? safeRect : kFullRect,
+                       nullptr, layout.extended() ? &safeMargins : nullptr);
     }  // the HUD (fire.mm)
 
     // 0x4802C0 -> 0x47F5E0 -> 0x48E550(1,...,0): 2D STR is queued before
     // the scene, but its batch flag 1 excludes it from 0x47FD00's early flush.
     // Draw after that function's post/FIRe passes, before the display gamma ramp.
-    encodeStr(commandBuffer, frameOutput, width, height);
+    if (layout.fill)
+        encodeStr(commandBuffer, frameOutput, width, height, 0, safeRect, safeSize, kFullRect);
+    else
+        encodeStr(commandBuffer, frameOutput, width, height);
 
     // The later display entries the TV shows, each in its rectangle: its view of the level with one,
     // its FIRe players, then its STR viewport's 2D text (the same order as view 0's: 0x47FD00's scene and
     // FIRe, then 0x47F5E0's 2D batch)
-    for (const Renderer::Display& display : displays) {
+    for (const Renderer::Display& entry : displays) {
+        // Under Fill the entry's rectangle (fractions of the safe area) is mapped onto the real viewport, a corner's
+        // rectangle (the minimap's picture-in-picture) moved by that corner's margins
+        Renderer::Display display = entry;
+        if (layout.fill) layout.mapRect(entry.rect, display.rect);
         Renderer::Display content = display;
         const bool fitMap = display.scene && display.strViewport == 1 && !display.fireRecorded.empty();
         if (fitMap) {
@@ -916,13 +909,13 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> commandBuffer, MTLRenderP
     }
 
     if (overlay)  // the host's
-        overlay((__bridge void*)commandBuffer, (__bridge void*)windowOutput.colorAttachments[0].texture, windowWidth,
-                windowHeight);
+        overlay({(__bridge void*)commandBuffer}, {(__bridge void*)windowOutput.colorAttachments[0].texture},
+                windowWidth, windowHeight);
     if (debugOverlay)  // the developer features' text, over the console's
-        debugOverlay((__bridge void*)commandBuffer, (__bridge void*)windowOutput.colorAttachments[0].texture,
+        debugOverlay({(__bridge void*)commandBuffer}, {(__bridge void*)windowOutput.colorAttachments[0].texture},
                      windowWidth, windowHeight);
     if (consoleOverlay)  // the developer console (ZD_CONSOLE), over the others
-        consoleOverlay((__bridge void*)commandBuffer, (__bridge void*)windowOutput.colorAttachments[0].texture,
+        consoleOverlay({(__bridge void*)commandBuffer}, {(__bridge void*)windowOutput.colorAttachments[0].texture},
                        windowWidth, windowHeight);
     if (profiler)
         profiler->endFrame(commandBuffer,
@@ -949,7 +942,8 @@ void Renderer::Impl::encodeView(id<MTLCommandBuffer> commandBuffer, MTLRenderPas
 
         // The LOD sets' levels from this camera (0x537810); the spot shadow maps draw the casters' levels as
         // the view picks them, so a map whose kept casters' levels changed redraws (updateShadowCasters)
-        viewFovY = camera.fovY;
+        viewFovY =
+            camera.gameFovY > 0 ? camera.gameFovY : camera.fovY;  // Fill: the game's field, the LOD levels are retail's
         updateLods(camera.position, viewFovY);
     }
 
@@ -1048,7 +1042,7 @@ void Renderer::Impl::encodeDisplayView(id<MTLCommandBuffer> commandBuffer, MTLRe
     viewCamera.ndcOffset[1] = viewProjection.offset[1];
     if (!displayTarget || displayTarget.width != width || displayTarget.height != height) {
         MTLTextureDescriptor* descriptor =
-            [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormat(kColorFormat)
+            [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:metalPixelFormat(kColorFormat)
                                                                width:width
                                                               height:height
                                                            mipmapped:NO];
@@ -1063,7 +1057,7 @@ void Renderer::Impl::encodeDisplayView(id<MTLCommandBuffer> commandBuffer, MTLRe
         pipelineDescriptor.vertexFunction = [shaderLibrary("core/utils") newFunctionWithName:@"vs_Copy"];
         pipelineDescriptor.fragmentFunction =
             [shaderLibrary("zd/core/display_view") newFunctionWithName:@"ps_DisplayView"];
-        pipelineDescriptor.colorAttachments[0].pixelFormat = MTLPixelFormat(kColorFormat);
+        pipelineDescriptor.colorAttachments[0].pixelFormat = metalPixelFormat(kColorFormat);
         NSError* error = nil;
         displayViewPass = [device newRenderPipelineStateWithDescriptor:pipelineDescriptor error:&error];
         if (!displayViewPass) {
@@ -1149,28 +1143,22 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> commandBuffer, co
 
     // The view's object distance scale (view +0x2F0, 0x47C7B0): a perspective projection (its _34 is not 0)
     // takes the smaller of _11 and _22 x 0.6553853, times the settings' +0xE0 / 100
+    // Under Fill the game's own picture (its field and the safe area's aspect) gives the number, so the distances
+    // objects are shown at stay retail's whatever the window's shape
+    Gear::Mat4 gameProjection = projection;
+    if (camera.gameAspect > 0) {
+        Camera gameCamera = camera;
+        gameCamera.fovY = camera.gameFovY;
+        gameProjection = gameCamera.projection(camera.gameAspect, clipNear, clipFar);
+    }
+
     itemViewScale = debug.viewDistances
-                        ? std::min(projection.at(0, 0), projection.at(1, 1)) * kViewDistanceProjectionScale *
+                        ? std::min(gameProjection.at(0, 0), gameProjection.at(1, 1)) * kViewDistanceProjectionScale *
                               (viewSettings.camera.distanceScale * kObjectDistanceScaleUnit)
                         : 0.0f;
     setPassViewProj(projection, camera.view());
-    copyMatrix(viewProjection, frameUniforms.viewProj);
-    passInverseViewProj(frameUniforms.invViewProj);
-    frameUniforms.zBufferParam[0] = projection.at(2, 3);  // GBufferZRead's linear z (fGetLinearZ), from the projection
-    frameUniforms.zBufferParam[1] = -projection.at(2, 2);  // the draws were transformed with
-    frameUniforms.cameraPos[0] = camera.position.x;
-    frameUniforms.cameraPos[1] = camera.position.y;
-    frameUniforms.cameraPos[2] = camera.position.z;
-    std::copy(viewSettings.ambient, viewSettings.ambient + 3, frameUniforms.ambient);
-    std::copy(viewSettings.fillColor, viewSettings.fillColor + 3, frameUniforms.fillColor);
-    frameUniforms.viewport[0] = f32(width);
-    frameUniforms.viewport[1] = f32(height);
-    frameUniforms.viewport[2] = 1.0f / f32(width);
-    frameUniforms.viewport[3] = 1.0f / f32(height);
-    frameUniforms.exposure[0] = viewSettings.exposure;
-    frameUniforms.exposure[1] = kLumWhite;
-    frameUniforms.exposure[2] = debug.toneMap ? 0.0f : 1.0f;
-    frameUniforms.counts[1] = capture ? 0 : debug.debugView;
+    f32 inverseViewProj[16];
+    passInverseViewProj(inverseViewProj);
 
     // This view's sectors (0x47D990 from its camera; a capture face is a view of its own,
     // 0x4B2ED0 with sectors on): the lights of sectors it doesn't reach aren't collected, so
@@ -1196,80 +1184,6 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> commandBuffer, co
         LOG_ERROR("renderer: %zu lights, only the first %u are drawn", frameLightList.size(), kMaxCulledLights);
     }
 
-    frameUniforms.counts[0] = u32(std::min<size_t>(frameLightList.size(), kMaxCulledLights));
-    frameUniforms.debug[0] = debug.sectionCut;
-    frameUniforms.time[0] = globalTime;
-    std::copy(viewSettings.rimColor, viewSettings.rimColor + 3, frameUniforms.rimColor);
-    frameUniforms.lighting[0] = viewSettings.lightFactor;
-    frameUniforms.lighting[1] = viewSettings.envIntensity;
-
-    // The AO (group 0x8, view +0x2E68 / +0x2E6C, 0x480C60): applied in the lighting pass
-    frameUniforms.lighting[2] = viewSettings.ao ? 1.0f : 0.0f;
-    frameUniforms.lighting[3] = viewSettings.aoContrast;
-    frameUniforms.post[0] = viewSettings.saturation;
-    frameUniforms.post[1] = viewSettings.noise * kNoiseScaleGain;
-    frameUniforms.post[2] = viewSettings.noise * kNoiseOffsetGain;
-    frameUniforms.post[3] = viewSettings.remap ? 1.0f : 0.0f;
-
-    // The vignette runs when the effect's bit is set and a texture is (0x521F10: the new one, +0x2CC, or the old
-    // one, +0x2D0). 0x521DF0: with both, the old is samp_VignettingPrevious and ENABLE_VIGNETTING_BLEND blends the
-    // two by +0x2D4; with the old alone it is read as the vignette (the new one gone: the group's target has none);
-    // the constants are the same
-    if ((viewSettings.vignette || viewSettings.vignetteOld) && (viewSettings.effects & kEffectVignette)) {
-        f32 rampLow = viewSettings.vignetteCenter - viewSettings.vignetteWidth;
-        f32 rampRange = (viewSettings.vignetteWidth + viewSettings.vignetteCenter) - rampLow;
-        frameUniforms.vignette[0] = viewSettings.vignetteBlend;
-        frameUniforms.vignette[1] = rampRange == 0 ? 0 : 1.0f / rampRange;
-        frameUniforms.vignette[2] = rampRange == 0 ? 0 : -(frameUniforms.vignette[1] * rampLow);
-        frameUniforms.vignette[3] = viewSettings.vignetteStrength;
-        frameUniforms.postExtra[0] =
-            viewSettings.vignetteOld && viewSettings.vignette && !debug.noVignetteBlend ? 1.0f : 0.0f;
-    }
-
-    for (int i = 0; i < kRemapLutEntries; i++)
-        for (int c = 0; c < 3; c++) frameUniforms.remap[i][c] = viewSettings.remapLut[i][c];
-
-    // +0x4 is always on; the mask decides, and the bloom test (0x4BC8A0) needs a blur weight.
-    const bool bloomWeights =
-        viewSettings.bloomWeight >= 1.0f / kByteScale || viewSettings.bloomAlphaWeight >= 1.0f / kByteScale;
-    frameUniforms.bloom[0] = !debug.noBloom && (viewSettings.effects & kEffectBloom) && bloomWeights ? 1.0f : 0.0f;
-    const Gear::Vec3 forward = camera.forward();
-    frameUniforms.cameraForward[0] = forward.x;
-    frameUniforms.cameraForward[1] = forward.y;
-    frameUniforms.cameraForward[2] = forward.z;
-    if (frameUniforms.bloom[0] > 0 && viewSettings.bloomExtra.depthFog) {
-        // bloomDepthFogParams (0x4BC6D0): colours per byte / 255; the ramp over the bloom
-        // value per channel, the other over view depth.
-        const ViewSettings::BloomExtra& bloomExtra = viewSettings.bloomExtra;
-        for (int k = 0; k < 3; k++) {
-            auto byteOf = [k](u32 colour) { return f32((colour >> (8 * k)) & kByteMask) / kByteScale; };
-            const f32 low = byteOf(bloomExtra.fogColorLow);
-            const f32 high = byteOf(bloomExtra.fogColorHigh);
-            const f32 range = byteOf(bloomExtra.fogBloomRange);
-
-            frameUniforms.fogCoef[k] = range > 0 ? (high - low) / range : kFogUnboundedCoefficient;
-            frameUniforms.fogOffset[k] = low;
-        }
-
-        const f32 depthRange = bloomExtra.fogDepth[1] - bloomExtra.fogDepth[0];
-        frameUniforms.fogCoef[3] = 1.0f / depthRange;
-        frameUniforms.fogOffset[3] = -bloomExtra.fogDepth[0] / depthRange;
-        frameUniforms.fogParams[0] = bloomExtra.fogSaturation;
-        frameUniforms.fogParams[1] = bloomExtra.mergeScale;
-        frameUniforms.fogParams[2] = bloomExtra.fogDensity;
-        frameUniforms.fogParams[3] = bloomExtra.fogStrength;  // x +0xD8, the cross-fade weight (1 when settled)
-        frameUniforms.bloom[2] = 1.0f;
-    }
-
-    // 0x51EBA0: strength and opacity must both exceed 0.01.
-    frameUniforms.zoomBlur[0] = (viewSettings.effects & kEffectZoomBlur) && viewSettings.zoomBlur[2] > kZoomBlurLeast &&
-                                        viewSettings.zoomBlur[3] > kZoomBlurLeast
-                                    ? 1.0f
-                                    : 0.0f;
-    frameUniforms.dof[0] =
-        (viewSettings.effects & kEffectDepthOfField) ? 1.0f : 0.0f;  // the DOF test (0x521BE0) always passes
-    std::copy(viewSettings.fog.color, viewSettings.fog.color + 3, frameUniforms.worldFog);  // also the smog colour
-
     // Smog (0x4BE2E0 / 0x4BE060): when the settings allow it and a smog volume is in view
     bool smogThisFrame = false;
     if (viewSettings.fog.smog && smogObjectsPass) {
@@ -1277,69 +1191,24 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> commandBuffer, co
         for (const DrawItem& smogItem : smogItems) smogThisFrame |= visible(view, smogItem);
     }
 
-    if (smogThisFrame) {
-        frameUniforms.smog[0] = viewSettings.fog.smogDensity * kSmogDensityScale;  // PS_GlobalSmog3D.f4_SmogCurve
-        frameUniforms.smog[1] = viewSettings.fog.smogPower;
-        frameUniforms.smog[2] = 1;
-        frameUniforms.smog[3] = debug.smogScale;
-
-        // VS_Smog3D.f4_NearPlane (0x4FD470): the forward axis through a point 1 cm past the near plane
-        const Gear::Vec3 axis = camera.forward(), point = camera.position + axis * (clipNear + kSmogNearPlaneOffset);
-        frameUniforms.smogNearPlane[0] = axis.x;
-        frameUniforms.smogNearPlane[1] = axis.y;
-        frameUniforms.smogNearPlane[2] = axis.z;
-        frameUniforms.smogNearPlane[3] = -Gear::dot(axis, point);
-    }
-
-    if (viewSettings.fog.on) {  // 0x4BE4B0
-        frameUniforms.worldFog[3] =
-            std::log2(std::max(1.0f - viewSettings.fog.density * kWorldFogDensityScale, kWorldFogLeastTransmission));
-        frameUniforms.worldFogRange[0] = 1.0f - viewSettings.fog.maxFog;
-        frameUniforms.worldFogRange[1] = 1.0f;
-    }
-
-    if ((viewSettings.effects & kEffectFullscreenColor) &&
-        viewSettings.fullscreenColor != 0) {  // test 0x522070, constant 0x521FF0
-        for (int k = 0; k < 4; k++)
-            frameUniforms.fullscreen[k] = f32((viewSettings.fullscreenColor >> (8 * k)) & kByteMask) / kByteScale;
-    }
-
-    if (viewSettings.effects & kEffectAntiAliasing) {  // AA (slot 1), constants 0x51C940 / 0x51CAD0
-        const f32 sum = viewSettings.aa.weights[0] + viewSettings.aa.weights[1] + viewSettings.aa.weights[2];
-        for (int k = 0; k < 3; k++) frameUniforms.aaWeights[k] = sum != 0 ? viewSettings.aa.weights[k] / sum : 0.0f;
-        frameUniforms.aaWeights[3] = viewSettings.aa.threshold;
-        frameUniforms.aaParams[0] = viewSettings.aa.step;
-        frameUniforms.aaParams[1] = viewSettings.aa.zWeight;
-        frameUniforms.aaParams[2] = (viewSettings.aa.flags & 1) ? 1.0f : 0.0f;
-    }
-
-    if ((viewSettings.effects & kEffectChromaticAberration) &&
-        viewSettings.chromaticAberration > 0.0f) {  // 0x5221D0, 0x522150
-        frameUniforms.chromatic[0] = 1.0f - viewSettings.chromaticAberration * kChromaticRedStep;
-        frameUniforms.chromatic[1] = 1.0f - viewSettings.chromaticAberration * kChromaticBlueStep;
-        frameUniforms.chromatic[3] = 1.0f;
-    }
-
-    if (!capture) {
-        // 0x51FFE0: the noise tiles about once per 32 pixels, rescaled and moved each
-        // frame from a random table (+0x178 / +0x17C taken as 1). The Y scale mixes width
-        // and height exactly as the original does.
-        auto noiseRandom = [this](u32 k) {
-            u32 hash = (frameIndex * 4 + k) * kNoiseHashMultiplier;
-            hash ^= hash >> kNoiseHashShift;
-            return f32(hash & kNoiseHashMask) / kNoiseHashRange;
-        };
-
-        f32 tileColumns = f32(width) / kNoiseTilePixels, tileRows = f32(height) / kNoiseTilePixels;
-        frameUniforms.noiseTransform[0] =
-            (tileColumns * kNoiseScaleHigh - tileColumns * kNoiseScaleLow) * noiseRandom(0) +
-            tileColumns * kNoiseScaleLow;
-        frameUniforms.noiseTransform[1] =
-            (tileColumns * kNoiseScaleHigh - tileRows * kNoiseScaleLow) * noiseRandom(1) + tileRows * kNoiseScaleLow;
-        frameUniforms.noiseTransform[2] = (tileColumns + tileColumns) * noiseRandom(2) - tileColumns;
-        frameUniforms.noiseTransform[3] = (tileRows + tileRows) * noiseRandom(3) - tileRows;
-        frameIndex++;
-    }
+    FrameConstantsInput frameConstants;
+    frameConstants.viewSettings = &viewSettings;
+    frameConstants.debug = &debug;
+    frameConstants.projection = &projection;
+    frameConstants.viewProjection = &viewProjection;
+    frameConstants.inverseViewProjection = inverseViewProj;
+    frameConstants.cameraPosition = camera.position;
+    frameConstants.cameraForward = camera.forward();
+    frameConstants.clipNear = clipNear;
+    frameConstants.width = width;
+    frameConstants.height = height;
+    frameConstants.capture = capture;
+    frameConstants.globalTime = globalTime;
+    frameConstants.frameIndex = frameIndex;
+    frameConstants.lightCount = u32(std::min<size_t>(frameLightList.size(), kMaxCulledLights));
+    frameConstants.smogThisFrame = smogThisFrame;
+    frameUniforms = buildFrameUniforms(frameConstants);
+    if (!capture) frameIndex++;  // the noise's random table steps with each frame of a view that is not a capture face
 
     // Particles: this frame's quads (the G-buffer takes blend mode 0, the forward pass the rest)
     std::vector<LyN::Particles::ParticleVertex> particleQuads;
@@ -1987,7 +1856,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> commandBuffer, co
 
 bool Renderer::Impl::renderToPng(const Camera& camera, u32 width, u32 height, const std::string& path, u32 frames) {
     MTLTextureDescriptor* colorDescriptor =
-        [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormat(kColorFormat)
+        [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:metalPixelFormat(kColorFormat)
                                                            width:width
                                                           height:height
                                                        mipmapped:NO];
@@ -2053,13 +1922,14 @@ bool Renderer::Impl::renderToPng(const Camera& camera, u32 width, u32 height, co
     if (const char* prefix = Gear::switchGet("ZD_ENV_DUMP")) dumpEnvCaptures(prefix);
     if (const char* spec = Gear::switchGet("ZD_SHADOW_DUMP")) dumpShadowMaps(spec);
     if (Gear::switchGet("ZD_LIST_LODS")) {  // the levels the last frame drew
-        updateLods(camera.position, camera.fovY);
+        const f32 lodFovY = camera.gameFovY > 0 ? camera.gameFovY : camera.fovY;
+        updateLods(camera.position, lodFovY);
         for (size_t i = 0; i < lodGroups.size(); i++) {
             const LodGroup& lodGroup = lodGroups[i];
             Gear::traceWrite(Gear::Channel::Lods, "LOD %zu at %.1f %.1f %.1f: level %u (measure %.2f)\n", i,
                              lodGroup.center.x, lodGroup.center.y, lodGroup.center.z, unsigned(lodGroup.current),
                              std::max(Gear::length(lodGroup.center - camera.position) - lodGroup.halfDiagonal, 0.0f) *
-                                 camera.fovY);
+                                 lodFovY);
         }
     }
 
@@ -2072,7 +1942,7 @@ bool Renderer::Impl::renderSequenceToPngs(const std::vector<Camera>& cameras, u3
                                           const std::vector<std::string>& paths,
                                           const std::function<void(size_t)>& beforeFrame) {
     MTLTextureDescriptor* colorDescriptor =
-        [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormat(kColorFormat)
+        [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:metalPixelFormat(kColorFormat)
                                                            width:width
                                                           height:height
                                                        mipmapped:NO];
@@ -2178,8 +2048,8 @@ bool Renderer::Impl::writePng(const std::string& path, void* pixels, u32 width, 
     return ok;
 }
 
-Renderer::Renderer(void* device, const std::string& shaderDir)
-    : impl_(std::make_unique<Impl>((__bridge id<MTLDevice>)device, shaderDir)) {}
+Renderer::Renderer(DeviceHandle device, const std::string& shaderDir)
+    : impl_(std::make_unique<Impl>((__bridge id<MTLDevice>)device.native, shaderDir)) {}
 
 Renderer::~Renderer() = default;
 
@@ -2401,15 +2271,15 @@ FrameSubmission Renderer::takeSubmission(const Camera& camera, u32 width, u32 he
     return submission;
 }
 
-FrameStats Renderer::draw(FrameSubmission& submission, void* commandBuffer, void* pass) {
+FrameStats Renderer::draw(FrameSubmission& submission, const Platform::FrameTarget& target) {
     const LyN::K3D::RenderGlobalsScope globals(submission.globals);  // the frame's own render globals
     impl_->apply(submission);
-    FrameStats stats =
-        impl_->encode((__bridge id<MTLCommandBuffer>)commandBuffer, (__bridge MTLRenderPassDescriptor*)pass,
-                      submission.camera, submission.width, submission.height);
+    FrameStats stats = impl_->encode((__bridge id<MTLCommandBuffer>)target.commandBuffer.native,
+                                     (__bridge MTLRenderPassDescriptor*)target.pass.native, submission.camera,
+                                     submission.width, submission.height);
     if (!submission.capturePath.empty())
-        impl_->captureOutput((__bridge id<MTLCommandBuffer>)commandBuffer, (__bridge MTLRenderPassDescriptor*)pass,
-                             submission.capturePath);
+        impl_->captureOutput((__bridge id<MTLCommandBuffer>)target.commandBuffer.native,
+                             (__bridge MTLRenderPassDescriptor*)target.pass.native, submission.capturePath);
 
     return stats;
 }
@@ -2424,17 +2294,18 @@ bool Renderer::outputRead(const FrameSubmission& submission) const {
 
 void Renderer::drawOffscreen(FrameSubmission& submission) {
     submitOffscreenFrame(submission.width, submission.height,
-                         [&](void* commandBuffer, void* pass) { draw(submission, commandBuffer, pass); });
+                         [&](const Platform::FrameTarget& target) { draw(submission, target); });
 }
 
-FrameStats Renderer::encode(void* commandBuffer, void* pass, const Camera& camera, u32 width, u32 height) {
-    impl_->applyPending(width, height);
-    return impl_->encode((__bridge id<MTLCommandBuffer>)commandBuffer, (__bridge MTLRenderPassDescriptor*)pass, camera,
-                         width, height);
+FrameStats Renderer::encode(const Platform::FrameTarget& target, const Camera& camera) {
+    impl_->applyPending(target.width, target.height);
+    return impl_->encode((__bridge id<MTLCommandBuffer>)target.commandBuffer.native,
+                         (__bridge MTLRenderPassDescriptor*)target.pass.native, camera, target.width, target.height);
 }
 
-void Renderer::captureOutput(void* commandBuffer, void* pass, const std::string& path) {
-    impl_->captureOutput((__bridge id<MTLCommandBuffer>)commandBuffer, (__bridge MTLRenderPassDescriptor*)pass, path);
+void Renderer::captureOutput(const Platform::FrameTarget& target, const std::string& path) {
+    impl_->captureOutput((__bridge id<MTLCommandBuffer>)target.commandBuffer.native,
+                         (__bridge MTLRenderPassDescriptor*)target.pass.native, path);
 }
 
 bool Renderer::renderToPng(const Camera& camera, u32 width, u32 height, const std::string& path, u32 frames) {

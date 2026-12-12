@@ -1,5 +1,7 @@
 #include "Rabbids/Player/Inventory.h"
 
+#include <algorithm>
+
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Math/Vector.h"
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"

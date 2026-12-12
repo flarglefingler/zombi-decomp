@@ -575,7 +575,8 @@ ShapeSpriteGenFile parseShapeSpriteGen(const LyN::Resource::Resource& resource) 
     const u32 count = file.version < kVersionSubsystemList ? 1 : reader.readU32();
     for (u32 i = 0; i < count; i++) file.subsystems.push_back(readSubsystem(reader, file.version));
     if (file.version != 0) {
-        file.shapeKey = resource.keyAt(reader.pos(), reader.readU32());
+        const size_t referenceAt = reader.pos();
+        file.shapeKey = resource.keyAt(referenceAt, reader.readU32());
 
         // 0xC15830: the parts, then the shape's box
         file.parts.resize(reader.readU32());

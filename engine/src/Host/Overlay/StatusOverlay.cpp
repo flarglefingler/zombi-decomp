@@ -220,7 +220,7 @@ void StatusOverlay::attach(Host::Render::Renderer& renderer, Source source, std:
     setLevel(std::move(level));
     // (with co-op, from the start: a session the menu's lobby makes later has its tags and chat drawn too)
     if (!on_ && !(source_.coop && source_.player)) return;
-    renderer.setOverlay([this](void* commandBuffer, void* texture, u32 width,
+    renderer.setOverlay([this](Render::CommandBufferHandle commandBuffer, Render::TextureHandle texture, u32 width,
                                u32 height) { draw(commandBuffer, texture, width, height); },
                         [this] { prepare(); });
 }
@@ -342,7 +342,8 @@ void StatusOverlay::chatDraw(u32 width, u32 height, f32 scale) {
 
 // One flat translucent box and the lines in it, from the top left corner: 13-point text at the
 // window's scale, clipped to the frame
-void StatusOverlay::draw(void* commandBuffer, void* texture, u32 width, u32 height) {
+void StatusOverlay::draw(Render::CommandBufferHandle commandBuffer, Render::TextureHandle texture, u32 width,
+                         u32 height) {
     const f32 scale = drawScale_;
     text_.begin(width, height, kFontPoints * scale);
     const f32 charWidth = text_.charWidth();

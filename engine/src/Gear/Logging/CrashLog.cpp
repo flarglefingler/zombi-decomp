@@ -2,8 +2,14 @@
 
 #include <csignal>
 #include <cstring>
+#ifdef _WIN32
+#include <windows.h>
+#include <io.h>
+#include <cstdio>
+#else
 #include <execinfo.h>
 #include <unistd.h>
+#endif
 
 #include "Gear/Logging/LogFile.h"
 
@@ -11,6 +17,20 @@ namespace Gear {
 
 namespace {
 
+#ifdef _WIN32
+// Keep Windows and Wine's normal crash reporting after recording the fault.
+LONG WINAPI onException(EXCEPTION_POINTERS* info) {
+    char line[192];
+    const auto* record = info->ExceptionRecord;
+    const int count = std::snprintf(line, sizeof(line), "fatal: exception 0x%08lx at %p\n",
+                                    record->ExceptionCode, record->ExceptionAddress);
+    if (count > 0 && count < int(sizeof(line))) {
+        const int fd = logFileDescriptor();
+        if (fd >= 0) _write(fd, line, unsigned(count));
+    }
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+#else
 constexpr int kSignals[] = {SIGSEGV, SIGBUS, SIGILL, SIGFPE};
 constexpr int kFramesMost = 64;
 
@@ -69,6 +89,7 @@ void onCrash(int signal) {
     raise(signal);
 }
 
+#endif
 }  // namespace
 
 void installCrashLog() {
@@ -76,11 +97,15 @@ void installCrashLog() {
     if (installed) return;
     installed = true;
 
+#ifdef _WIN32
+    SetUnhandledExceptionFilter(onException);
+#else
     struct sigaction action{};
     action.sa_handler = onCrash;
     sigemptyset(&action.sa_mask);
     action.sa_flags = SA_RESETHAND;
     for (const int signal : kSignals) sigaction(signal, &action, nullptr);
+#endif
 }
 
 }  // namespace Gear

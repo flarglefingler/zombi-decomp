@@ -219,8 +219,8 @@ int runScenario(const ScenarioOptions& options) {
                 std::vector<uint8_t> done = {static_cast<uint8_t>(Kind::Done)};
                 putU32(done, tally.statesSent);
                 putU32(done, tally.eventsSent);
-                putU32(done, link != nullptr ? static_cast<uint32_t>(link->counters().droppedUnreliable) : 0);
-                putU32(done, link != nullptr ? static_cast<uint32_t>(link->counters().duplicated) : 0);
+                putU32(done, link != nullptr ? static_cast<uint32_t>(link->counters().droppedStates) : 0);
+                putU32(done, link != nullptr ? static_cast<uint32_t>(link->counters().duplicatedStates) : 0);
                 session.send(peerId, Channel::Events, done.data(), done.size(), true);
                 doneSent = true;
             }

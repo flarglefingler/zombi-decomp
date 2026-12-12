@@ -9,14 +9,17 @@
 
 #include "Abi/Input.h"
 #include "Gear/Types.h"
+#include "Render/GpuHandle.h"
+#include "Render/PixelFormat.h"
 
 // Platform (header): the list of what the host needs from an operating system, and the one header the rest of the host
 // includes for it. Each OS folder (Platform/MacOS/ today; Windows and Linux later) implements these functions, and
 // Platform/README.md says which file of the macOS folder implements which: the window and its frame loop
-// (createMetalDevice, run, quit, rumble, displayModes, displayPresentationSet), the audio output (AudioOutput), the
+// (createGraphicsDevice, run, quit, rumble, displayModes, displayPresentationSet), the audio output (AudioOutput), the
 // folder picker (chooseFolder), the fatal-error box (fatalBox), where the program and the user's files live (executableDir, resourcesDir,
 // bundleParentDir, userDataDir, logDir), the frame pool (inFramePool) and the window's backing scale (windowBackingScale).
-// The header is portable C++: no Cocoa and no Metal type (a GPU object crosses it as void*).
+// The header is portable C++: no Cocoa, no Metal and no Vulkan type (a GPU object crosses it as a Render::GpuHandle: the
+// device, the frame's command buffer and pass, the overlay's texture; the frame's target is a FrameTarget).
 // Was: app.h (Input, AppHandler), audio.h (AudioOutput), folder_dialog.h (chooseFolder), bundle.h (executableDir,
 // resourcesDir, bundleParentDir; Host::App before), frame_pool.h (inFramePool; Host::Render before).
 
@@ -72,13 +75,27 @@ struct Input {
     bool key(char c) const { return keys[u8(c) & (kKeyCount - 1)]; }
 };
 
+// The colour target of one frame, as the window (or an offscreen frame) hands it to the renderer: what the renderer records
+// into and the platform then submits and presents. The handles are the backend's own (Render/GpuHandle.h): Metal's are an
+// id<MTLCommandBuffer> and the MTLRenderPassDescriptor of the drawable, cleared to `clearColor`; a Vulkan backend's name its
+// command buffer and the acquired swapchain image with its view (docs/after-finishing/vulkan-backend.md 3.9). Nothing in the
+// exe: its device is Direct3D 9's one object, which draws into the back buffer it holds.
+struct FrameTarget {
+    Render::CommandBufferHandle commandBuffer;
+    Render::RenderPassHandle pass;  // the colour attachment, `format`, no depth; the final image goes there
+    Render::PixelFormat format = Render::PixelFormat::Bgra8Unorm;
+    u32 width = 0;  // the target's size in pixels
+    u32 height = 0;
+    f32 clearColor[4] = {0, 0, 0, 1};  // what `pass` clears the target to (red, green, blue, alpha)
+};
+
 class AppHandler {
 public:
     virtual ~AppHandler() = default;
     virtual void update(f32 dt, const Input& input) = 0;
 
-    // commandBuffer: id<MTLCommandBuffer>; pass: MTLRenderPassDescriptor* for the drawable.
-    virtual void render(void* commandBuffer, void* pass, u32 width, u32 height) = 0;
+    // The frame's drawing into the window's drawable.
+    virtual void render(const FrameTarget& target) = 0;
 
     // Text shown in the window title (e.g. stats); empty keeps the title.
     virtual const char* status() { return ""; }
@@ -103,22 +120,25 @@ public:
     virtual bool wantsMouseCapture() { return false; }
 };
 
-void* createMetalDevice();  // id<MTLDevice>, retained for the process lifetime
+// The GPU device of the backend this build draws through (Render/Backend.h), retained for the process lifetime: Metal's
+// id<MTLDevice> on macOS. Empty when there is no such device.
+Render::DeviceHandle createGraphicsDevice();
 
 // Runs until the window closes (or quit()). The window opens at `width` by `height` points, or full screen (at the desktop's
 // resolution: the size is the windowed mode's) when `fullscreen`, so the first frame is already full screen,
 // and with the display's vertical sync on or off from the first frame (0x45B710).
-int run(const char* title, u32 width, u32 height, bool fullscreen, bool vsync, void* device, AppHandler& handler);
+int run(const char* title, u32 width, u32 height, bool fullscreen, bool vsync, Render::DeviceHandle device,
+        AppHandler& handler);
 
 // One frame of the window drawn from the calling thread, which may be the render thread (the one place the window's drawable
 // is acquired, written and presented): waits for a drawable (the display's pacing: the layer's three), makes the pass
-// (the drawable cleared to grey) and the command buffer, calls `encode(commandBuffer, pass)` and presents and commits it. It
+// (the drawable cleared to grey) and the command buffer as one FrameTarget, calls `encode(target)` and presents and commits it. It
 // draws nothing, and returns false, when no drawable comes or its size is not `width` x `height`, the size the caller's
 // frame was made for (surfaceSize() at its hand-over: a resize between them drops the frame). `outputRead`: the frame
 // reads its drawable back after drawing it (the capture's copy, the TV view's image): the drawable is then readable;
 // otherwise it is a render target only (the layer's framebufferOnly, which lets the system keep the drawable's compressed
 // layout and put it on the screen without a conversion pass).
-bool drawFrame(u32 width, u32 height, const std::function<void(void* commandBuffer, void* pass)>& encode,
+bool drawFrame(u32 width, u32 height, const std::function<void(const FrameTarget& target)>& encode,
                bool outputRead = false);
 
 // The window's drawable size in pixels now (the layer's), 0 x 0 without a window
@@ -160,11 +180,11 @@ std::string chooseFolder(const char* message);
 // A message box with a title, a text and one button, shown until it is clicked: the counterpart of the exe's
 // MessageBoxA(NULL, text, title, MB_ICONERROR) (0x45BED0, 0x45BCB6). The windowed game's start-up failures, uncaught
 // exceptions and failed asserts show it (Gear/Logging/FatalBox.h: Host/App/Main.cpp hands this function to Gear). Callable
-// before the window or SDL is up, and from the main thread only. Platform/MacOS/FatalBox.cpp is SDL3's simple message box,
-// which any OS SDL supports can reuse.
+// before the window or SDL is up, and from the main thread only. Platform/Sdl/SdlFatalBox.cpp is SDL3's simple message box,
+// which every OS SDL supports shares (macOS, Windows and Linux).
 void fatalBox(const char* title, const char* text);
 
-// The clipboard's text set (the co-op lobby's COPY ADDRESS): false when it could not be (no window). Platform/MacOS/Clipboard.cpp
+// The clipboard's text set (the co-op lobby's COPY ADDRESS): false when it could not be (no window). Platform/Sdl/SdlClipboard.cpp
 // is SDL3's clipboard, which any OS SDL supports can reuse. Ours.
 bool clipboardSet(const std::string& text);
 // ... and its text read (a typed line's paste): empty when there is none or no window. Ours

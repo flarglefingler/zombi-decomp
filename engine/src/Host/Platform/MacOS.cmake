@@ -5,14 +5,22 @@
 # like this one (Linux.cmake, Windows.cmake) with its own `if`; Platform/README.md lists what it must give.
 set(ZD_MACOS_DIR ${CMAKE_CURRENT_LIST_DIR}/MacOS)
 
-# The platform layer: the window and its frame loop into a CAMetalLayer, the Cocoa folder picker, the fatal-error box, the clipboard, the
+if(ZD_VULKAN)
+  target_sources(zd_platform PRIVATE
+    ${CMAKE_CURRENT_LIST_DIR}/Sdl/SdlApp.cpp ${CMAKE_CURRENT_LIST_DIR}/Sdl/SdlWindow.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/Sdl/SdlFatalBox.cpp ${ZD_MACOS_DIR}/FolderDialog.mm
+    ${ZD_MACOS_DIR}/Audio.cpp ${ZD_MACOS_DIR}/Folders.cpp ${ZD_MACOS_DIR}/BenchStats.cpp)
+  set_source_files_properties(${ZD_MACOS_DIR}/FolderDialog.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+  target_link_libraries(zd_platform PRIVATE "-framework AudioToolbox" "-framework CoreAudio" "-framework AppKit")
+  include(${CMAKE_SOURCE_DIR}/src/Host/Overlay/FreeType/FreeType.cmake)
+else()
+# The platform layer: the window and its frame loop into a CAMetalLayer, the Cocoa folder picker, the fatal-error box, the
 # CoreAudio output, the frame's autorelease pool, the app's and the user's folders, and the benchmark's
 # process measurements (mach and libmalloc)
 target_sources(zd_platform PRIVATE
   ${ZD_MACOS_DIR}/App.mm
   ${ZD_MACOS_DIR}/FolderDialog.mm
-  ${ZD_MACOS_DIR}/FatalBox.cpp
-  ${ZD_MACOS_DIR}/Clipboard.cpp
+  ${CMAKE_CURRENT_LIST_DIR}/Sdl/SdlFatalBox.cpp
   ${ZD_MACOS_DIR}/Audio.cpp
   ${ZD_MACOS_DIR}/FramePool.mm
   ${ZD_MACOS_DIR}/WindowScale.mm
@@ -35,6 +43,7 @@ set(ZD_METAL_SOURCES
   ${ZD_METAL_DIR}/FinalShading.mm
   ${ZD_METAL_DIR}/FrameBuffers.mm
   ${ZD_METAL_DIR}/GpuProfiler.mm
+  ${ZD_METAL_DIR}/MetalObjects.mm
   ${ZD_METAL_DIR}/Lights.mm
   ${ZD_METAL_DIR}/Particles.mm
   ${ZD_METAL_DIR}/PostEffects.mm
@@ -42,14 +51,13 @@ set(ZD_METAL_SOURCES
   ${ZD_METAL_DIR}/Projectors.mm
   ${ZD_METAL_DIR}/Renderer.mm
   ${ZD_METAL_DIR}/Resources.mm
-  ${ZD_METAL_DIR}/Scene.mm
   ${ZD_METAL_DIR}/Shadows.mm
-  ${ZD_METAL_DIR}/ShadowPool.mm
   ${ZD_METAL_DIR}/UserInterface.mm
-  ${ZD_METAL_DIR}/ViewSettings.mm
   ${ZD_METAL_DIR}/VisualItems.mm
 )
 target_sources(zd_render PRIVATE ${ZD_METAL_SOURCES})
+
+target_sources(zd_render PRIVATE ${ZD_METAL_DIR}/ImplLayout.cpp)
 target_link_libraries(zd_render PUBLIC "-framework Metal" "-framework CoreGraphics" "-framework ImageIO"
                       "-framework Foundation")
 
@@ -67,6 +75,8 @@ set_source_files_properties(
   ${CMAKE_SOURCE_DIR}/src/Host/Overlay/MacOS/TextRenderer.mm
   ${ZD_MACOS_DIR}/WindowScale.mm
   PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+
+endif()
 
 # ZOMBI.app (docs/engine.md, The ZOMBI app): the bundle around the App.cmake executable:
 #   Contents/MacOS/ZOMBI           the executable (App/Main.cpp, App/Viewer.cpp, Tools/Play/player.cpp)
@@ -140,4 +150,11 @@ add_custom_target(zombi_data DEPENDS ${ZD_APP_DATA_STAMP})
 
 # The shader chain (HLSL to the .metallib files in Contents/Resources/shaders): the two functions that engine/shaders/
 # Shaders.cmake calls, and the check that its compilers are installed
-include(${ZD_MACOS_DIR}/MetalShaders.cmake)
+if(ZD_VULKAN)
+  set(ZD_PACKAGE_RESOURCES ${ZD_APP_RESOURCES})
+  find_library(ZD_MOLTENVK MoltenVK REQUIRED)
+  add_custom_command(TARGET ZOMBI POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different
+    ${ZD_MOLTENVK} ${ZD_APP_FRAMEWORKS}/libMoltenVK.dylib VERBATIM)
+else()
+  include(${ZD_MACOS_DIR}/MetalShaders.cmake)
+endif()

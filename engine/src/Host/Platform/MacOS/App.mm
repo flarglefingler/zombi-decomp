@@ -1,7 +1,7 @@
 // The live window (docs/engine.md, Build and run): SDL3's window, events and gamepads, with the frame drawn into the
 // CAMetalLayer of SDL's Metal view. It stands in for the exe's window and input layer; the game reads what it gathers
 // through the engine's IO (LyN/Input).
-// The file holds the macOS side of Platform.h's window functions (createMetalDevice, run, quit, rumble, displayModes,
+// The file holds the macOS side of Platform.h's window functions (createGraphicsDevice, run, quit, rumble, displayModes,
 // displayPresentationSet) and `Loop`, the window's frame loop: SDL's events into Input (the keys and the pads are in
 // Platform/Sdl/SdlInput), the mouse capture, and a frame per display refresh (update, then the handler's encode into
 // the drawable's command buffer, then present).
@@ -24,6 +24,7 @@
 #include "Gear/Perf.h"
 #include "Input/Input.h"
 #include "Platform/Sdl/SdlInput.h"
+#include "Render/Metal/PixelFormatMetal.h"
 #include "Render/Renderer.h"
 
 namespace {
@@ -73,13 +74,27 @@ u32 buttonBit(Uint8 button) {
     }
 }
 
+// The frame's target as the renderer takes it: the command buffer and the pass over the drawable (cleared to kClearGrey)
+Host::Platform::FrameTarget frameTargetOf(id<MTLCommandBuffer> commandBuffer, MTLRenderPassDescriptor* pass, u32 width,
+                                          u32 height) {
+    Host::Platform::FrameTarget target;
+    target.commandBuffer = {(__bridge void*)commandBuffer};
+    target.pass = {(__bridge void*)pass};
+    target.format = Host::Render::Renderer::kColorFormat;
+    target.width = width;
+    target.height = height;
+    target.clearColor[0] = target.clearColor[1] = target.clearColor[2] = float(kClearGrey);
+
+    return target;
+}
+
 // The drawable as MTKView made it before SDL: the renderer's colour format, readable (the capture
 // key, P, copies it out) unless the frame is drawn on the render thread, which asks for a readable drawable
 // when it reads one (drawFrame's `outputRead`), sRGB-tagged as MTKView's layer was, three drawables, vsync
 CAMetalLayer* setUpLayer(SDL_MetalView view, id<MTLDevice> device, bool vsync, bool framebufferOnly) {
     CAMetalLayer* layer = (__bridge CAMetalLayer*)SDL_Metal_GetLayer(view);
     layer.device = device;
-    layer.pixelFormat = MTLPixelFormat(Host::Render::Renderer::kColorFormat);
+    layer.pixelFormat = Host::Render::metalPixelFormat(Host::Render::Renderer::kColorFormat);
     layer.framebufferOnly = framebufferOnly ? YES : NO;
 
     CGColorSpaceRef srgb = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
@@ -334,8 +349,8 @@ private:
             id<MTLCommandBuffer> commandBuffer = [queue_ commandBuffer];
             {
                 Gear::perf::Scope scope(Gear::perf::kRenderEncode);
-                handler_.render((__bridge void*)commandBuffer, (__bridge void*)pass, u32(drawable.texture.width),
-                                u32(drawable.texture.height));
+                handler_.render(
+                    frameTargetOf(commandBuffer, pass, u32(drawable.texture.width), u32(drawable.texture.height)));
             }
             {
                 Gear::perf::Scope scope(Gear::perf::kPresentCommit);
@@ -448,8 +463,7 @@ void displayPresentationSet(u32 width, u32 height, bool fullscreen, bool vsync) 
     }
 }
 
-bool drawFrame(u32 width, u32 height, const std::function<void(void* commandBuffer, void* pass)>& encode,
-               bool outputRead) {
+bool drawFrame(u32 width, u32 height, const std::function<void(const FrameTarget& target)>& encode, bool outputRead) {
     if (!gLayer || !gQueue) return false;
     @autoreleasepool {
         // (the property is set only when it changes: the layer makes its drawables again for the new use)
@@ -465,7 +479,7 @@ bool drawFrame(u32 width, u32 height, const std::function<void(void* commandBuff
         pass.colorAttachments[0].clearColor = MTLClearColorMake(kClearGrey, kClearGrey, kClearGrey, 1);
 
         id<MTLCommandBuffer> commandBuffer = [gQueue commandBuffer];
-        encode((__bridge void*)commandBuffer, (__bridge void*)pass);
+        encode(frameTargetOf(commandBuffer, pass, width, height));
         [commandBuffer presentDrawable:drawable];
         [commandBuffer commit];
         std::lock_guard<std::mutex> lock(gLastFrameMutex);
@@ -480,9 +494,9 @@ void surfaceSize(u32& width, u32& height) {
     height = gLayer ? u32(gLayer.drawableSize.height) : 0;
 }
 
-void* createMetalDevice() {
+Render::DeviceHandle createGraphicsDevice() {
     gDevice = MTLCreateSystemDefaultDevice();
-    return (__bridge void*)gDevice;
+    return {(__bridge void*)gDevice};
 }
 
 void quit() {
@@ -497,7 +511,8 @@ void rumble(i32 pad, u16 low, u16 high, u32 durationMs) {
     if (gLiveLoop) gLiveLoop->rumble(pad, low, high, durationMs);
 }
 
-int run(const char* title, u32 width, u32 height, bool fullscreen, bool vsync, void* device, AppHandler& handler) {
+int run(const char* title, u32 width, u32 height, bool fullscreen, bool vsync, Render::DeviceHandle device,
+        AppHandler& handler) {
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
         LOG_ERROR("SDL: %s", SDL_GetError());
         return 1;
@@ -528,7 +543,7 @@ int run(const char* title, u32 width, u32 height, bool fullscreen, bool vsync, v
     }
 
     @autoreleasepool {
-        id<MTLDevice> metalDevice = (__bridge id<MTLDevice>)device;
+        id<MTLDevice> metalDevice = (__bridge id<MTLDevice>)device.native;
         CAMetalLayer* layer = setUpLayer(view, metalDevice, vsync, handler.drawsOnThread());
         gWindow = window;
         gLayer = layer;

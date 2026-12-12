@@ -5,7 +5,7 @@
 
 namespace Host::Render::Vulkan {
 
-bool Swapchain::create(Context& context, u32 width, u32 height) {
+bool Swapchain::create(Context& context, u32 width, u32 height, bool vsync) {
     const FunctionTable& calls = context.functions;
     VkSurfaceCapabilitiesKHR capabilities{};
     if (calls.vkGetPhysicalDeviceSurfaceCapabilitiesKHR(context.physicalDevice, context.surface, &capabilities) !=
@@ -31,7 +31,8 @@ bool Swapchain::create(Context& context, u32 width, u32 height) {
         extent.width = std::clamp(width, capabilities.minImageExtent.width, capabilities.maxImageExtent.width);
         extent.height = std::clamp(height, capabilities.minImageExtent.height, capabilities.maxImageExtent.height);
     }
-    u32 imageCount = capabilities.minImageCount + 1;
+    if (!extent.width || !extent.height) return false;
+    u32 imageCount = std::max<u32>(capabilities.minImageCount + 1, 3);  // a frame in flight each
     if (capabilities.maxImageCount > 0) imageCount = std::min(imageCount, capabilities.maxImageCount);
 
     VkSwapchainCreateInfoKHR info{VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR};
@@ -45,9 +46,39 @@ bool Swapchain::create(Context& context, u32 width, u32 height) {
     info.imageSharingMode = VK_SHARING_MODE_EXCLUSIVE;
     info.preTransform = capabilities.currentTransform;
     info.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
-    info.presentMode = VK_PRESENT_MODE_FIFO_KHR;  // the one mode every driver has; the game's vsync option picks later
+    info.presentMode = VK_PRESENT_MODE_FIFO_KHR;  // the one mode every driver has
+    if (!vsync) {
+        u32 modeCount = 0;
+        calls.vkGetPhysicalDeviceSurfacePresentModesKHR(context.physicalDevice, context.surface, &modeCount, nullptr);
+        std::vector<VkPresentModeKHR> modes(modeCount);
+        calls.vkGetPhysicalDeviceSurfacePresentModesKHR(context.physicalDevice, context.surface, &modeCount,
+                                                        modes.data());
+        for (VkPresentModeKHR mode : {VK_PRESENT_MODE_MAILBOX_KHR, VK_PRESENT_MODE_IMMEDIATE_KHR}) {
+            if (std::find(modes.begin(), modes.end(), mode) != modes.end()) {
+                info.presentMode = mode;
+                break;
+            }
+        }
+    }
+    presentMode = info.presentMode;
+    // A swapchain being replaced: its images and semaphores go once the new one exists, its handle is the new one's `old`
+    const VkSwapchainKHR oldSwapchain = swapchain;
+    std::vector<VkImageView> oldViews;
+    std::vector<VkSemaphore> oldSemaphores;
+    oldViews.swap(views);
+    oldSemaphores.swap(renderFinished);
+    images.clear();
+    swapchain = VK_NULL_HANDLE;
     info.clipped = VK_TRUE;
-    if (calls.vkCreateSwapchainKHR(context.device, &info, nullptr, &swapchain) != VK_SUCCESS) return false;
+    info.oldSwapchain = oldSwapchain;
+    const VkResult created = calls.vkCreateSwapchainKHR(context.device, &info, nullptr, &swapchain);
+    for (VkSemaphore semaphore : oldSemaphores) calls.vkDestroySemaphore(context.device, semaphore, nullptr);
+    for (VkImageView view : oldViews) calls.vkDestroyImageView(context.device, view, nullptr);
+    if (oldSwapchain) calls.vkDestroySwapchainKHR(context.device, oldSwapchain, nullptr);
+    if (created != VK_SUCCESS) {
+        swapchain = VK_NULL_HANDLE;
+        return false;
+    }
 
     calls.vkGetSwapchainImagesKHR(context.device, swapchain, &imageCount, nullptr);
     images.resize(imageCount);
@@ -80,8 +111,8 @@ void Swapchain::destroy(Context& context) {
     swapchain = VK_NULL_HANDLE;
 }
 
-int Swapchain::acquire(Context& context, VkSemaphore imageAvailable, u32& index) {
-    const VkResult result = context.functions.vkAcquireNextImageKHR(context.device, swapchain, UINT64_MAX,
+int Swapchain::acquire(Context& context, VkSemaphore imageAvailable, u32& index, u64 timeoutNanoseconds) {
+    const VkResult result = context.functions.vkAcquireNextImageKHR(context.device, swapchain, timeoutNanoseconds,
                                                                     imageAvailable, VK_NULL_HANDLE, &index);
     if (result == VK_SUCCESS || result == VK_SUBOPTIMAL_KHR) return 0;
     return result == VK_ERROR_OUT_OF_DATE_KHR ? 1 : -1;

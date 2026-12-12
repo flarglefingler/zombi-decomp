@@ -34,14 +34,19 @@ bool FunctionTable::loadInstance(VkInstance instance, bool debugUtils) {
     return all;
 }
 
-bool FunctionTable::loadDevice(VkInstance instance, VkDevice device, const char** missing) {
-    (void)instance;
+bool FunctionTable::loadDevice(bool extensions, VkDevice device, const char** missing) {
     *missing = nullptr;
 #define ZD_VK_LOAD_DEVICE(name)                                                                                        \
     vk##name = reinterpret_cast<PFN_vk##name>(vkGetDeviceProcAddr(device, "vk" #name));                                \
     if (!vk##name && !*missing) *missing = "vk" #name;
     ZD_VK_DEVICE_FUNCTIONS(ZD_VK_LOAD_DEVICE)
 #undef ZD_VK_LOAD_DEVICE
+#define ZD_VK_LOAD_PROMOTED(name, suffix)                                                                              \
+    vk##name =                                                                                                         \
+        reinterpret_cast<PFN_vk##name>(vkGetDeviceProcAddr(device, extensions ? "vk" #name #suffix : "vk" #name));     \
+    if (!vk##name && !*missing) *missing = extensions ? "vk" #name #suffix : "vk" #name;
+    ZD_VK_PROMOTED_FUNCTIONS(ZD_VK_LOAD_PROMOTED)
+#undef ZD_VK_LOAD_PROMOTED
 #define ZD_VK_LOAD_SWAPCHAIN(name) vk##name = reinterpret_cast<PFN_vk##name>(vkGetDeviceProcAddr(device, "vk" #name));
     ZD_VK_SWAPCHAIN_FUNCTIONS(ZD_VK_LOAD_SWAPCHAIN)
 #undef ZD_VK_LOAD_SWAPCHAIN

@@ -24,7 +24,8 @@
 #include <set>
 
 #include "Gear/Perf.h"
-#include "Render/Metal/RendererImpl.h"
+#include "Platform/Platform.h"
+#include "Render/Resources/ResourceStats.h"
 
 namespace Host::Render {
 
@@ -63,7 +64,7 @@ using IndexType = MTLIndexType;
 }  // namespace
 
 f64 Renderer::submitOffscreenFrame(u32 width, u32 height,
-                                   const std::function<void(void* commandBuffer, void* pass)>& encode) {
+                                   const std::function<void(const Platform::FrameTarget&)>& encode) {
     Impl& renderer = *impl_;
 
     // The window's frame is an autorelease pool (Platform/MacOS/App.mm): what the encoding makes and drops
@@ -85,7 +86,7 @@ f64 Renderer::submitOffscreenFrame(u32 width, u32 height,
         id<MTLTexture> target = renderer.benchTargets[slot];
         if (!target || target.width != width || target.height != height) {
             MTLTextureDescriptor* descriptor =
-                [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormat(kColorFormat)
+                [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:metalPixelFormat(kColorFormat)
                                                                    width:width
                                                                   height:height
                                                                mipmapped:NO];
@@ -106,7 +107,15 @@ f64 Renderer::submitOffscreenFrame(u32 width, u32 height,
         id<MTLCommandBuffer> commandBuffer = [renderer.queue commandBuffer];
         {
             Gear::perf::Scope scope(Gear::perf::kRenderEncode);
-            encode((__bridge void*)commandBuffer, (__bridge void*)pass);
+            Platform::FrameTarget frameTarget;
+            frameTarget.commandBuffer = {(__bridge void*)commandBuffer};
+            frameTarget.pass = {(__bridge void*)pass};
+            frameTarget.format = kColorFormat;
+            frameTarget.width = width;
+            frameTarget.height = height;
+            frameTarget.clearColor[0] = frameTarget.clearColor[1] = frameTarget.clearColor[2] =
+                f32(kOffscreenClearGrey);
+            encode(frameTarget);
         }
 
         // The frame's time on the GPU (start of its first pass to the end of its last, from the command buffer),
@@ -543,67 +552,8 @@ Renderer::ResourceStats Renderer::resourceStats() const {
     stats.deviceAllocatedBytes = u64(renderer.device.currentAllocatedSize);
     stats.deviceWorkingSetBytes = u64(renderer.device.recommendedMaxWorkingSetSize);
 
-    auto addTexture = [&](id<MTLTexture> texture) {
-        if (!texture) return;
-
-        stats.textureCount++;
-        stats.textureBytes += u64(texture.allocatedSize);
-    };
-
-    for (const auto& [key, texture] : renderer.textures) addTexture(texture);
-    for (const auto& [key, texture] : renderer.rawTextures) addTexture(texture);
-    for (const auto& [key, texture] : renderer.restoredDirts) addTexture(texture);
-
-    auto addMesh = [&](const GpuMesh& mesh) {
-        stats.meshCount++;
-        for (id<MTLBuffer> buffer : {mesh.vertices, mesh.indices, mesh.blend})
-            if (buffer) stats.meshBytes += u64(buffer.allocatedSize);
-    };
-
-    for (const auto& [key, mesh] : renderer.meshes) addMesh(mesh);
-    for (const auto& [key, mesh] : renderer.skinnedMeshes) addMesh(mesh);
-    stats.skinnedMeshCount = renderer.skinnedMeshes.size();
-    stats.materialCount = renderer.materials.size();
-
-    auto addTarget = [&](const char* name, id<MTLTexture> texture) {
-        if (!texture) return;
-
-        stats.targets.push_back({name, u64(texture.allocatedSize)});
-        stats.targetBytes += u64(texture.allocatedSize);
-    };
-
-    addTarget("albedo", renderer.albedoRT);
-    addTarget("normal", renderer.normalRT);
-    addTarget("precomp", renderer.precompRT);
-    addTarget("lightParams", renderer.lightParamsRT);
-    addTarget("depth", renderer.depthRT);
-    addTarget("stencil", renderer.stencilRT);
-    addTarget("hdr", renderer.hdrRT);
-    addTarget("copy", renderer.copyRT);
-    addTarget("smog", renderer.smogRT);
-    addTarget("shaft", renderer.shaftRT);
-    addTarget("shaftTemp", renderer.shaftTempRT);
-    addTarget("sceneDepth", renderer.sceneDepthRT);
-    addTarget("scene", renderer.sceneRT);
-    addTarget("aa", renderer.aaRT);
-    addTarget("post", renderer.postRT);
-
-    addTarget("half", renderer.halfRT);
-    addTarget("dof", renderer.dofRT);
-    addTarget("dofTemp", renderer.dofTempRT);
-    addTarget("zoomBlur", renderer.zoomBlurRT);
-    for (int i = 0; i < kBloomTargets; i++) addTarget(("bloom" + std::to_string(i)).c_str(), renderer.bloomRT[i]);
-    addTarget("lens", renderer.lensRT);
-    addTarget("perturbation", renderer.perturbationRT);
-    addTarget("ao", renderer.aoRT);
-    addTarget("aoPos", renderer.aoPosRT);
-    addTarget("aoTemp", renderer.aoTempRT);
-    addTarget("aoResult", renderer.aoResultRT);
-    addTarget("viewport", renderer.viewportTarget);
-    addTarget("gamma", renderer.gammaTarget);
-    addTarget("tvViewCopy", renderer.tvViewCopy);
-    addTarget("shadowMaps", renderer.shadowMaps);
-
+    collectResourceStats(renderer, stats, [](id<MTLTexture> texture) { return u64(texture.allocatedSize); },
+                         [](id<MTLBuffer> buffer) { return u64(buffer.allocatedSize); });
     return stats;
 }
 

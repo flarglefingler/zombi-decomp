@@ -5,7 +5,7 @@
 // name them: Trans_VS_Global, ps_GlobalLighting, PS_GlobalSmog3D, the post-process registers,
 // VS_Object_param, PS_MatConst, PS_SHData, ...), in one buffer per frame and per draw, so they
 // don't split into a vsConst and a psConst. The texture and sampler slots (samplerConst.fxh)
-// are in each function's resources. Render/Metal/GpuTypes.h has the matching C++ structs: field for field the same as
+// are in each function's resources. Render/Constants/GpuTypes.h has the matching C++ structs: field for field the same as
 // these (FrameUniforms, DrawUniforms and GpuLight), kept equal by hand; no C++ file includes this header.
 #ifndef ZD_COMMON_REG_HLSLI
 #define ZD_COMMON_REG_HLSLI
@@ -62,7 +62,7 @@ struct FrameUniforms {
 struct DrawUniforms {
     float4x4 model;
     float4x4 modelViewProj;  // VS_Object_param.m_matWorldViewProj: the model and the view's projection x view,
-                             // combined on the CPU (Render/Metal/Scene.mm worldViewProj), for the position
+                             // combined on the CPU (Render/Scene/Scene.cpp worldViewProj), for the position
     float4 lmScale;    // PS_LMScale; w = 1 when the draw has a lightmap
     float4 lmOffset;   // PS_LMOffset
     float4 sh[4];      // PS_SHData c0..c3 (packed units)

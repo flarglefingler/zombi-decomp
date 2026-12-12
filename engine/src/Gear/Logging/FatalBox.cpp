@@ -4,10 +4,10 @@
 #include <cstdlib>
 #include <cstring>
 #include <exception>
-#include <pthread.h>
 #include <string>
 #include <unistd.h>
 
+#include "Gear/Core/Portable.h"
 #include "Gear/Logging/DebugSwitches.h"
 #include "Gear/Logging/LogSink.h"
 
@@ -54,7 +54,7 @@ void fatalBox(const char* title, const char* text) {
 
     // A box blocks until the click and belongs to the main thread: from another one it could wait for a main thread that
     // is waiting for it, so the text stays on stderr
-    if (boxFunction && pthread_main_np()) boxFunction(title, text);
+    if (boxFunction && isMainThread()) boxFunction(title, text);
 }
 
 void installWindowedFatalHandler() {
@@ -66,7 +66,7 @@ void installWindowedFatalHandler() {
 
         // A box is the main thread's: from another thread the process keeps its crash (a block here, with the main thread
         // waiting for this one, would hang instead of ending)
-        if (!pthread_main_np()) std::abort();
+        if (!isMainThread()) std::abort();
 
         fatalBox(kFatalBoxTitle, what.c_str());
         _exit(kExitStatus);

@@ -1,6 +1,8 @@
 #include "Gear/Logging/Log.h"
 
+#ifndef _WIN32
 #include <execinfo.h>
+#endif
 
 #include <cstdarg>
 #include <cstdio>
@@ -12,6 +14,7 @@
 #include <unistd.h>
 #include <vector>
 
+#include "Gear/Core/Portable.h"
 #include "Gear/Logging/DebugSwitches.h"
 #include "Gear/Logging/LogSink.h"
 #include "Gear/Logging/Trace.h"
@@ -119,11 +122,15 @@ void nanTraceReport(const char* what, const float* v, int n) {
 
     trace(Channel::NanTrace, "%s\n", line.c_str());
 
+#ifdef _WIN32
+    for (const std::string& frame : backtraceLines(24)) trace(Channel::NanTrace, "%s\n", frame.c_str());
+#else
     void* frames[24];
     const int count = backtrace(frames, 24);
     char** symbols = backtrace_symbols(frames, count);
     for (int i = 0; symbols && i < count; i++) trace(Channel::NanTrace, "%s\n", symbols[i]);
     std::free(symbols);
+#endif
 
     if (Gear::switchGet("ZD_NAN_TRAP")) std::abort();
 }
@@ -154,12 +161,17 @@ void isolateUserFolders() {
     if (save && config) return;
 
     std::error_code error;
+#ifdef _WIN32
+    std::string pattern = makeTempFolder("zd-offline-");
+    if (pattern.empty()) return;
+#else
     std::string pattern = (std::filesystem::temp_directory_path(error) / "zd-offline-XXXXXX").string();
     if (!mkdtemp(pattern.data())) return;
+#endif
 
     offlineFolder = pattern;
-    if (!save) setenv("ZD_SAVE_DIR", (pattern + "/saves").c_str(), 1);
-    if (!config) setenv("ZD_CONFIG_DIR", (pattern + "/config").c_str(), 1);
+    if (!save) setEnvironment("ZD_SAVE_DIR", (pattern + "/saves").c_str());
+    if (!config) setEnvironment("ZD_CONFIG_DIR", (pattern + "/config").c_str());
 
     std::atexit(removeOfflineFolder);
     log(LogLevel::Info, "offline: %s%s unset, using %s (the real saves and config are untouched)",

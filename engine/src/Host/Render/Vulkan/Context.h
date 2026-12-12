@@ -21,6 +21,7 @@ struct ContextOptions {
     std::vector<std::string> instanceExtensions;  // the window system's (SDL_Vulkan_GetInstanceExtensions)
     // Makes the window's surface on the instance (SDL_Vulkan_CreateSurface); null: a device without a surface
     std::function<VkSurfaceKHR(VkInstance)> createSurface;
+    bool presentation = false; // SDL creates the window after the renderer
     bool validation = false;  // VK_LAYER_KHRONOS_validation and the debug messenger, when installed
     std::string applicationName = "ZOMBI";
 };
@@ -31,6 +32,7 @@ struct DeviceReport {
     std::string driverName;
     std::string driverInfo;
     u32 vendorId = 0;
+    u32 negotiatedVersion = 0;  // API in use by the renderer and allocator
     u32 instanceVersion = 0;
     u32 apiVersion = 0;  // the device's
     VkPhysicalDeviceType type = VK_PHYSICAL_DEVICE_TYPE_OTHER;
@@ -41,15 +43,38 @@ struct DeviceReport {
     bool synchronization2 = false;
     bool timelineSemaphore = false;
     bool subgroupSizeControl = false;
+    bool computeFullSubgroups = false;
     u32 subgroupSize = 0, minSubgroupSize = 0, maxSubgroupSize = 0;
     u32 maxSamplers = 0;  // maxPerStageDescriptorSamplers
     u32 maxBoundDescriptorSets = 0;
     u32 maxMemoryAllocationCount = 0;
     bool textureCompressionBC = false;
     bool samplerAnisotropy = false;
-    bool shaderFloat16 = false;
+    bool shaderFloat16 = false;  // the device has it; the backend switches it on when it does (it is optional)
+    bool memoryBudget = false;  // VK_EXT_memory_budget is on (VMA's heap budgets, the resource statistics)
+    VkShaderStageFlags requiredSubgroupSizeStages = 0;  // the stages a pipeline may ask a subgroup size for
+    u32 deviceId = 0;
+    u32 driverVersion = 0;
+    u8 pipelineCacheUuid[VK_UUID_SIZE] = {};  // what a persisted pipeline cache is keyed by (Pipeline/PipelineCache.h)
     bool depthStencil32 = false;  // D32_SFLOAT_S8_UINT as an attachment
     bool depthStencil24 = false;  // D24_UNORM_S8_UINT as an attachment (Apple GPUs have none)
+    // Whether a compute pipeline may ask for a subgroup of exactly `size` lanes (VkPipelineShaderStageRequiredSubgroupSizeCreateInfo):
+    // subgroupSizeControl, the compute stage allowed, and the size inside the device's range (vulkan-backend.md 3.6)
+    bool canRequireSubgroupSize(u32 size) const {
+        return subgroupSizeControl && (requiredSubgroupSizeStages & VK_SHADER_STAGE_COMPUTE_BIT) &&
+               minSubgroupSize <= size && size <= maxSubgroupSize;
+    }
+    // How a compute pipeline gets a subgroup of exactly `size` lanes on this device: asked for (Required), or the device's own
+    // subgroup size is that and the pipeline asks for nothing (Default: MoltenVK has the subgroup size control feature and
+    // lists no stage that may require a size, but its subgroup is 32 on every Apple GPU), or not at all (Unavailable: the
+    // pipeline is refused, the kernel has a second variant, vulkan-backend.md 3.6)
+    enum class SubgroupAccess : u8 { Required, Default, Unavailable };
+    SubgroupAccess subgroupAccess(u32 size) const {
+        if (canRequireSubgroupSize(size)) return SubgroupAccess::Required;
+        if (subgroupSize == size && minSubgroupSize <= size && size <= maxSubgroupSize) return SubgroupAccess::Default;
+        return SubgroupAccess::Unavailable;
+    }
+
     std::vector<std::string> extensions;  // the device's, for the report
     std::vector<std::string> layers;  // the instance's, for the report
 };

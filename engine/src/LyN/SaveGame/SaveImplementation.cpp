@@ -8,6 +8,7 @@
 #include <iterator>
 #include <string_view>
 
+#include "Gear/Core/Portable.h"
 #include "Gear/Types.h"
 #include "Gear/Logging/DebugSwitches.h"
 #include "Gear/Logging/Log.h"
@@ -79,8 +80,14 @@ u32 versionOf(const std::string& name) {
 SaveImplementation::SaveImplementation() {
     if (const char* directoryOverride = Gear::switchGet("ZD_SAVE_DIR")) {
         directory_ = directoryOverride;
+#ifdef __APPLE__
     } else if (const char* home = std::getenv("HOME")) {
         directory_ = std::filesystem::path(home) / "Library/Application Support/zdecomp/saves";
+#else
+    } else if (const std::filesystem::path userData = Gear::userDataFolder(); !userData.empty()) {
+        // Windows: %APPDATA%/zdecomp/saves; Linux: $XDG_DATA_HOME/zdecomp/saves (Gear/Core/Portable.h)
+        directory_ = userData / "saves";
+#endif
     } else {
         directory_ = std::filesystem::temp_directory_path() / "zdecomp/saves";
     }

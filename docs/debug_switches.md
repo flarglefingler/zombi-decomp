@@ -78,6 +78,7 @@ Details of the larger families are in [engine.md](engine.md) (renderer, tools), 
 | `ZD_LIST_COLLECTION_ORDER` | text | keeps the draws as collected: the letter f (forward list) and g (opaque list) choose which; e brings back the engine's own order of equal-distance items (the default is the exe's sector arrays' order, 0x47D820) |
 | `ZD_PROFILE` | set | the passes' GPU times, a table every 120 frames |
 | `ZD_RENDER_THREAD` | text | the render thread's order of the frame (docs/after-finishing/render-thread.md): 0 the draw at the frame's end, inline the exe's threaded order on one thread (the oracle), 1 the draw on the render thread; unset: the window draws on the render thread, --front-end-play and every headless run at the frame's end |
+| `ZD_RENDER_BACKEND` | text | the GPU API the renderer draws through (docs/after-finishing/vulkan-backend.md): metal, the only backend this build has; any other name is an error that lists the backends that exist; unset takes the build's |
 | `ZD_LOAD_PROFILE` | set | level preparation and commit timings, the kit visuals prepared and what each resource sweep let go |
 | `ZD_CPU_PROFILE` | set | CPU phase times per frame (median, 95th, 99th, max) |
 
@@ -198,6 +199,7 @@ Details of the larger families are in [engine.md](engine.md) (renderer, tools), 
 | `ZD_FIRE_QUEUE_BUCKETS` | set | FIRe: a frame's constructors run ahead of its scripts as Flash 8 does |
 | `ZD_FIRE_GC` | set | FIRe: collects the ActionScript heap on every frame |
 | `ZD_FIRE_DISPLAY_RATIO` | number | FIRe: 0 draws the display at the target's size (the engine's old layout) |
+| `ZD_ASPECT` | text | the setting Aspect: letterbox (classic: the picture is 16:9 in black bars) or fill (the 3D view fills the window; the default); it overrides aspect.cfg in the config folder (docs/after-finishing/widescreen.md) |
 | `ZD_LOOT_STALL_GUARD` | on | closes a loot container that would stall the player's use (docs/gameplay/loot.md 10, a deviation of ours) |
 | `ZD_PC_SCANNER_CORPSES` | text | 1: the scanner closes on the live list only, as the DLL does (deviation 12) |
 | `ZD_AUDIO_STATS` | on | the mixer's callback times and lock waits, per second and in total |
@@ -230,4 +232,4 @@ Details of the larger families are in [engine.md](engine.md) (renderer, tools), 
 | `ZD_NAN_TRACE` | set | the writers of positions and matrices report a non-finite value with the call stack |
 | `ZD_NAN_TRAP` | set | with ZD_NAN_TRACE: aborts there, for a debugger |
 
-172 switches.
+174 switches.

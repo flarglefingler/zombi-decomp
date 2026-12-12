@@ -1,5 +1,5 @@
 #include "AssertCheck.h"
-
+#ifndef _WIN32  // (fork has no Windows form: the stub at the end of the file)
 #include <signal.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -307,3 +307,15 @@ int assertCheck() {
 }
 
 }  // namespace Host::Tools
+#else
+// Windows has no fork(): this check runs a child process and reads what it ends with, so it is compiled out there and says so
+// (a tester on Windows runs the logging checks on another OS; docs/after-finishing/windows-linux-port.md)
+#include <cstdio>
+
+namespace Host::Tools {
+int assertCheck() {
+    std::printf("FAIL the assert check forks child processes: it is not built on Windows\n");
+    return 1;
+}
+}  // namespace Host::Tools
+#endif  // _WIN32

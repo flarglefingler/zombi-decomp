@@ -7,6 +7,7 @@
 // docs/formats/material.md (PostProcessMask); the sources of the numbers are the addresses in the comments below.
 
 #include "Render/Metal/RendererImpl.h"
+#include "Render/PostProcessing/PostConstants.h"
 
 #include "Gear/Logging/DebugSwitches.h"
 #include "Gear/Logging/Trace.h"
@@ -25,12 +26,6 @@ constexpr u32 kBytesPerPixel = 4;
 // (written u32(kLastViewIndex) in std::min: the reference to the constant would change the compiled code)
 constexpr u32 kLastViewIndex = 3;
 
-// A [0, 1] factor quantised as 0x4AC880 does: x 255.5 + 0.5, the low byte, over 255
-constexpr f32 kByteQuantiseScale = 255.5f;
-constexpr f32 kByteQuantiseRound = 0.5f;
-constexpr int kLowByteMask = 0xFF;
-constexpr f32 kByteRange = 255.0f;
-
 // The settings' effect bits (PostProcessSettings::effects, post+0x2F8)
 constexpr u32 kEffectColourRemap = 0x10;         // the colour remap and desaturation (COLOREMAP_USE_MASK)
 constexpr u32 kEffectAntiAliasing = 0x2;         // the AA pass (0x4B8830, 0x4B9120)
@@ -48,23 +43,6 @@ constexpr u32 kFullscreenIgnoresMask = 2;
 // The zoom blur's third value is per cent, then times 1.5 [I: the 1.5 is not traced]
 constexpr f32 kZoomBlurPercent = 0.01f;
 constexpr f32 kZoomBlurTapScale = 1.5f;
-
-// DOF's f4_LogBlurParams: the blur's fixed UV units (width, height), and the four taps at +/-0.25 of it
-constexpr f32 kDofBlurWidthTexels = 640.0f;
-constexpr f32 kDofBlurHeightTexels = 240.0f;
-constexpr f32 kDofBlurTapOffset = 0.25f;
-
-// The bloom's blur: eight log-blur passes, four directions at 6 texels, then the same four reversed at a third of
-// the length (0x4BAC30)
-constexpr int kBloomDirectionCount = 4;
-constexpr int kBloomPassCount = 8;
-constexpr f32 kBloomReversedScale = -0.33f;  // the second four passes' direction scale
-
-// The four directions' weights are the settings' bloom weight times 0.5, 2 x 1/3, 3 x 1/4 and 12 x 1/15
-constexpr f32 kBloomWeightThird = 0.33333334f;
-constexpr f32 kBloomWeightQuarter = 0.25f;
-constexpr f32 kBloomWeightFifteenth = 0.06666667f;
-constexpr f32 kBloomLateAlphaWeight = 0.5f;  // the first four passes' alpha weight factor (the last four: 1)
 
 // The main pass's texture slots (postprocess_main.fx's samplers)
 constexpr NSUInteger kMainSceneSlot = 0;
@@ -171,11 +149,7 @@ void Renderer::Impl::encodeRemanence(id<MTLCommandBuffer> commandBuffer, FrameUn
     }
 
     remanenceTime = std::min(remanenceTime + frameDt, viewSettings.remanenceCap);
-    BloomPassUniforms passUniforms{};
-
-    // f4_RemanenceParams: (+0x198 x3, +0x190 x +0x198)
-    passUniforms.params[0] = passUniforms.params[1] = passUniforms.params[2] = viewSettings.remanenceScale;
-    passUniforms.params[3] = created ? 0.0f : viewSettings.remanenceWeight * viewSettings.remanenceScale;
+    BloomPassUniforms passUniforms = remanencePassUniforms(viewSettings, created);
     id<MTLTexture> previous = prevKept && remanencePrev[view] ? remanencePrev[view] : halfRT;
 
     MTLRenderPassDescriptor* descriptor = [MTLRenderPassDescriptor renderPassDescriptor];
@@ -207,29 +181,13 @@ template <typename QuadPass>
 void Renderer::Impl::encodeDof(QuadPass& quadPass, const ViewSettings& viewSettings) {
     const ViewSettings::Dof& dof = viewSettings.dof;
     const f32 halfWidth = f32(halfRT.width);
-    BloomPassUniforms passUniforms{};
-
-    // f4_DOFParams: near = saturate((d - F8) / (F8 - F4)), far = saturate((d - F104) / (F104 - F100))
-    const f32 nearRange = dof.nearRamp[1] - dof.nearRamp[0];
-    const f32 farRange = dof.farRamp[1] - dof.farRamp[0];
-    passUniforms.params[0] = 1.0f / nearRange;
-    passUniforms.params[1] = -dof.nearRamp[1] / nearRange;
-    passUniforms.params[2] = 1.0f / farRange;
-    passUniforms.params[3] = -dof.farRamp[1] / farRange;
+    BloomPassUniforms passUniforms = dofFirstPassUniforms(dof);
     quadPass(dofRT, dofFirst, halfRT, &passUniforms, postDepth, "post: DOF");
 
-    // f4_DOFBorderParams = (F10C/W, F10C/W, -F10C/2W, -F10C/2W), taps at +/-xw and +/-zy
-    passUniforms = {};
-    passUniforms.params[0] = dof.border / halfWidth;
-    passUniforms.params[1] = -0.5f * dof.border / halfWidth;
-    passUniforms.params[2] = -0.5f * dof.border / halfWidth;
-    passUniforms.params[3] = dof.border / halfWidth;
+    passUniforms = dofBorderPassUniforms(dof, halfWidth);
     quadPass(dofTempRT, dofBorder, dofRT, &passUniforms, nil, "post: DOF");
 
-    // f4_LogBlurParams = (-F108/640, -F108/240), four taps at +/-0.25 of it (fixed UV units)
-    passUniforms = {};
-    passUniforms.params[0] = kDofBlurTapOffset * -dof.blurSpread / kDofBlurWidthTexels;
-    passUniforms.params[1] = kDofBlurTapOffset * -dof.blurSpread / kDofBlurHeightTexels;
+    passUniforms = dofBlurPassUniforms(dof);
     quadPass(dofRT, dofBlur, dofTempRT, &passUniforms, nil, "post: DOF");
 }
 
@@ -237,55 +195,15 @@ template <typename QuadPass, typename AfterBrightpass>
 void Renderer::Impl::encodeBloom(QuadPass& quadPass, const ViewSettings& viewSettings,
                                  AfterBrightpass&& afterBrightpass) {
     const ViewSettings::BloomExtra& bloomExtra = viewSettings.bloomExtra;
-    const f32 texelWidth = 1.0f / f32(bloomWidth);
-    const f32 texelHeight = 1.0f / f32(bloomHeight);
-    BloomPassUniforms passUniforms{};
-
-    passUniforms.params[0] = texelWidth;
-    passUniforms.params[1] = texelHeight;
-
-    // Feedback (+0x14) blends the brightpass into last frame's bloom with BLENDFACTOR +0x5C,
-    // but the target is cleared first, so on PC it only scales the brightpass (not on the
-    // first frame it's on).
-    passUniforms.params[2] = 1.0f;
-    if (bloomExtra.feedback && bloomFeedbackPrev) {
-        const f32 quantised =
-            f32(int(bloomExtra.feedbackFactor * kByteQuantiseScale + kByteQuantiseRound) & kLowByteMask);
-        passUniforms.params[2] = quantised / kByteRange;
-    }
-
+    BloomPassUniforms passUniforms = bloomBrightpassUniforms(viewSettings, bloomWidth, bloomHeight, bloomFeedbackPrev);
     bloomFeedbackPrev = bloomExtra.feedback;
-    std::copy(viewSettings.bloomThreshold, viewSettings.bloomThreshold + 4, passUniforms.threshold);
     quadPass(bloomRT[1], bloomBrightpass, bloomRT[0], &passUniforms, nil, "post: bloom");
     afterBrightpass(bloomRT[1]);  // 0x4BAC30 "Bloom #2 (after brightpass copy)": the LDR bloom batch buffer is added
 
-    const f32 weight = viewSettings.bloomWeight;
-    const f32 alphaWeight = viewSettings.bloomAlphaWeight;
-    const f32 radius = bloomExtra.radius;
-    f32 aspectX = viewSettings.bloomAspect;  // +0x58 over 1 shortens y instead
-    f32 aspectY = 1.0f;
-
-    if (aspectX > 1.0f) {
-        aspectY = 1.0f / aspectX;
-        aspectX = 1.0f;
-    }
-
-    // (the name `dirs` stays: another name for this table moves the unwind blocks of encodePost)
-    const f32 dirs[kBloomDirectionCount][2] = {{-1.0f, -1.5f}, {-1.5f, 1.0f}, {1.5f, -1.0f}, {1.0f, 1.5f}};
-    const f32 weights[kBloomDirectionCount] = {weight * 0.5f, weight * 2.0f * kBloomWeightThird,
-                                               weight * 3.0f * kBloomWeightQuarter,
-                                               weight * 12.0f * kBloomWeightFifteenth};
     int source = 1;
 
     for (int i = 0; i < kBloomPassCount; i++) {
-        const int direction = i % kBloomDirectionCount;
-        const f32 scale = i < kBloomDirectionCount ? 1.0f : kBloomReversedScale;
-        passUniforms = {};
-        passUniforms.params[0] = dirs[direction][0] * texelWidth * radius * aspectX * scale;
-        passUniforms.params[1] = dirs[direction][1] * texelHeight * radius * aspectY * scale;
-        passUniforms.params[2] = weights[direction];
-        passUniforms.params[3] =
-            weights[direction] * alphaWeight * (i < kBloomDirectionCount ? kBloomLateAlphaWeight : 1.0f);
+        passUniforms = bloomBlurPassUniforms(viewSettings, bloomWidth, bloomHeight, i);
         const int destination = source == 1 ? 2 : 1;
         quadPass(bloomRT[destination], bloomBlur, bloomRT[source], &passUniforms, nil, "post: bloom");
         source = destination;
@@ -462,7 +380,7 @@ void Renderer::Impl::encodePost(id<MTLCommandBuffer> commandBuffer, MTLRenderPas
 // (0x4C30F0's rectangles (0, 0, 1, f) and (0, 1 - f, 1, 1)). The cinematics' black bars:
 // CINE_FX_BackBorder.rdp, which rabbids::ActivatorEvent applies (0x1014DA20).
 void Renderer::Impl::encodeBorder(id<MTLCommandBuffer> commandBuffer, MTLRenderPassDescriptor* output, u32 width,
-                                  u32 height) {
+                                  u32 height, u32 safeTop, u32 safeHeight) {
     if (!(tvBorder.enabled & 1) || !width || !height) return;
     const f32 fraction = std::min(tvBorder.size, kBorderMaxPercent) * kPercentToFraction;
     if (fraction == 0.0f) return;
@@ -480,9 +398,17 @@ void Renderer::Impl::encodeBorder(id<MTLCommandBuffer> commandBuffer, MTLRenderP
     id<MTLRenderCommandEncoder> encoder = beginPass(commandBuffer, pass, "view: border");
     [encoder setRenderPipelineState:borderPass];
     [encoder setFragmentBytes:tvBorder.rgba length:sizeof(tvBorder.rgba) atIndex:0];
-    const double bar = double(height) * double(fraction);
-    for (const double top : {0.0, double(height) - bar}) {
-        [encoder setViewport:MTLViewport{0.0, top, double(width), bar, 0.0, 1.0}];
+    // Fill: the bars are the safe area's and reach out to the window's sides, the bands above and below the safe
+    // area are the bars' colour too, so the cinematic's border covers the picture the whole way [I]
+    const double safeSpan = safeHeight ? double(safeHeight) : double(height);
+    const double bar = safeSpan * double(fraction);
+    const double topBar = double(safeTop) + bar;
+    const double bottomStart = double(safeTop) + safeSpan - bar;
+    const double starts[2] = {0.0, bottomStart};
+    const double sizes[2] = {topBar, safeHeight ? double(height) - bottomStart : bar};
+    for (u32 index = 0; index < 2; ++index) {
+        const double top = starts[index];
+        [encoder setViewport:MTLViewport{0.0, top, double(width), sizes[index], 0.0, 1.0}];
         [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
     }
 

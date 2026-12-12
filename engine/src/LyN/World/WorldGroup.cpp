@@ -141,10 +141,11 @@ const std::vector<KitGroup>& kitGroups(const LyN::BigFile::Library& lib) {
     // (a scene can be built on the loader's worker while the main thread builds another)
     static std::mutex lock;
     static std::unordered_map<const LyN::BigFile::Library*, std::vector<KitGroup>> cache;
-    std::lock_guard<std::mutex> guard(lock);
-
-    if (auto it = cache.find(&lib); it != cache.end()) return it->second;
-    std::vector<KitGroup>& out = cache[&lib];
+    {
+        std::lock_guard<std::mutex> guard(lock);
+        if (auto it = cache.find(&lib); it != cache.end()) return it->second;
+    }
+    std::vector<KitGroup> out;
     for (u32 worldKey : kitWorlds(lib)) {
         try {
             auto bytes = lib.read(worldKey);
@@ -163,7 +164,8 @@ const std::vector<KitGroup>& kitGroups(const LyN::BigFile::Library& lib) {
         }
     }
 
-    return out;
+    std::lock_guard<std::mutex> guard(lock);
+    return cache.try_emplace(&lib, std::move(out)).first->second;
 }
 
 namespace {
@@ -173,11 +175,14 @@ namespace {
 const std::vector<u32>& worldObjects(const LyN::BigFile::Library& lib, u32 worldKey) {
     static std::mutex lock;
     static std::unordered_map<const LyN::BigFile::Library*, std::unordered_map<u32, std::vector<u32>>> cache;
-    std::lock_guard<std::mutex> guard(lock);
-    auto& worlds = cache[&lib];
-
-    if (auto it = worlds.find(worldKey); it != worlds.end()) return it->second;
-    std::vector<u32>& out = worlds[worldKey];
+    // A kit request on the main thread can overlap a level worker walking
+    // another world. Never hold the cache lock across archive I/O or parsing.
+    {
+        std::lock_guard<std::mutex> guard(lock);
+        auto& worlds = cache[&lib];
+        if (auto it = worlds.find(worldKey); it != worlds.end()) return it->second;
+    }
+    std::vector<u32> out;
     auto read = [&](u32 key) -> std::optional<LyN::Resource::Resource> {
         auto bytes = lib.read(key);
         if (!bytes) return std::nullopt;
@@ -186,7 +191,10 @@ const std::vector<u32>& worldObjects(const LyN::BigFile::Library& lib, u32 world
 
     try {
         auto worldResource = read(worldKey);
-        if (!worldResource) return out;
+        if (!worldResource) {
+            std::lock_guard<std::mutex> guard(lock);
+            return cache[&lib].try_emplace(worldKey).first->second;
+        }
         const World world = parse(worldKey, *worldResource);
         std::vector<u32> queue(world.objectKeys.rbegin(), world.objectKeys.rend());
         std::unordered_set<u32> seen;
@@ -221,7 +229,8 @@ const std::vector<u32>& worldObjects(const LyN::BigFile::Library& lib, u32 world
                        lib.nameOf(worldKey).c_str(), error.what());
     }
 
-    return out;
+    std::lock_guard<std::mutex> guard(lock);
+    return cache[&lib].try_emplace(worldKey, std::move(out)).first->second;
 }
 
 }  // namespace
@@ -369,6 +378,9 @@ void Loading::frameEnd() {
 }
 
 void Loading::prefetchStep() {
+    // A request can abandon a unit while its worker is still reading.
+    // Replacing a live std::async future would join it on the main thread.
+    if (prefetchFinished_ && !prefetchFinished_()) return;
     const std::optional<Prefetch::Unit> unit = prefetch_->idleStep();
     if (!unit) return;
 

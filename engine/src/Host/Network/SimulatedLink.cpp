@@ -156,11 +156,13 @@ bool SimulatedLink::send(PeerId peer, Channel channel, const uint8_t* data, size
     } else {
         if (lossRoll < config_.loss) {
             ++counters_.droppedUnreliable;
+            if (channel == Channel::State) ++counters_.droppedStates;
             counters_.dropHash = (counters_.dropHash ^ counters_.sends) * kFnvPrime;
             return true;
         }
         if (duplicateRoll < config_.duplication) {
             ++counters_.duplicated;
+            if (channel == Channel::State) ++counters_.duplicatedStates;
             Pending copy = pending;
             enqueue(tick_ + delayFor(duplicateJitterRoll), std::move(copy));
         }

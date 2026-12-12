@@ -42,3 +42,6 @@ target_include_directories(zd_network PUBLIC ${ZD_NETWORK_HOST} ${ZD_NETWORK_HOS
 # the ENet header is private to the one file that uses it
 target_include_directories(zd_network PRIVATE ${enet_SOURCE_DIR}/include)
 target_link_libraries(zd_network PUBLIC enet)
+if(WIN32)
+  target_link_libraries(zd_network PUBLIC ws2_32 winmm iphlpapi)
+endif()

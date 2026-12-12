@@ -20,11 +20,18 @@ void vs_Copy(uint vid : SV_VertexID, out float4 position : SV_Position, out floa
 // / 4). The blend is done here, reading the target. The target is read as a subpass input: Metal
 // framebuffer fetch, Vulkan's input attachment; D3D12 has nothing like it.
 [[vk::input_attachment_index(0)]] SubpassInput<float4> scene : SHADER_ATTACHMENT(0);
+#ifdef ZD_VULKAN
+Texture2D<float4> sceneCopy : SHADER_TEXTURE(15);
+#endif
 Texture2D<float4> shaft : SHADER_TEXTURE(0);
 SamplerState linearSampler : SHADER_SAMPLER(0);
 
 float4 ps_MulConst_Shaft(float4 position : SV_Position, float2 uv : TEXCOORD0) : SV_Target0 {
+#ifdef ZD_VULKAN
+    const float4 sceneColor = sceneCopy.Load(int3(position.xy, 0));
+#else
     const float4 sceneColor = scene.SubpassLoad();
+#endif
     const float3 add = shaft.Sample(linearSampler, uv).rgb;
     return float4(sceneColor.rgb + add * (1.0 - sceneColor.rgb / kMaxRgb10a2Range), sceneColor.a);
 }

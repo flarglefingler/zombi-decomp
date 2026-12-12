@@ -133,9 +133,8 @@ int HeadlessRun::execute(int argc, char** argv) {
     player_ = &player;
 
     // The co-op lobby's services (ours, docs/after-finishing/coop.md 12.25): ZD_CONFIG_DIR is the config folder here; the
-    // program's files for the build id (or --coop-build-id's), the US keys' characters for a typed line, the scripted port
+    // US keys' characters for a typed line, the scripted port
     Host::Tools::CoopLobby::Services coopServices;
-    coopServices.programFolders = {Host::Platform::executableDir(), Host::Platform::executableDir() / "../Frameworks"};
     coopServices.keyText = [](u8 key, bool shift) { return Host::Console::keyText(key, shift); };
     coopServices.wallClock = coopPace;
     coopServices.port = coopPort;

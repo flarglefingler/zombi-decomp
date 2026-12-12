@@ -39,11 +39,10 @@ public:
     CoopLobby& operator=(const CoopLobby&) = delete;
 
     // The run's set-up (ZOMBI's window and headless mode give it; zd_play links no platform code): the config folder when
-    // ZD_CONFIG_DIR is not set, the program's folders (the build id hashes their files), the clipboard's writer, the
+    // ZD_CONFIG_DIR is not set, the clipboard's writer, the
     // key-to-character map, and whether the session's clock is the wall clock (a window, a paced run)
     struct Services {
         std::filesystem::path configFolder;
-        std::vector<std::filesystem::path> programFolders;
         std::function<bool(const std::string&)> clipboard;
         std::function<std::string()> clipboardRead;  // its text, for Ctrl+V / Cmd+V in a typed line
         KeyText keyText;
@@ -169,7 +168,6 @@ private:
     bool textGiven_ = false;
     std::array<bool, 256> keysBefore_{};
     std::array<bool, 256> held_{};  // keys down while the line was typed, kept from the game until let go
-    mutable u64 buildId_ = 0;
 
     // The chat: its lines (the newest last, at most kChatKept), whether the typed line is the chat's, the scroll
     struct ChatEntry {

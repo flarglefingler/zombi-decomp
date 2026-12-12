@@ -20,6 +20,7 @@
 #include <string>
 #include <vector>
 
+#include "App/AspectSetting.h"
 #include "App/DataFolder.h"
 #include "App/ExeOptions.h"
 #include "App/Viewer.h"
@@ -30,6 +31,10 @@
 #include "Gear/Logging/LogSink.h"
 #include "Platform/Platform.h"
 #include "Tools/Play/PlayerTool.h"
+
+#ifdef _WIN32
+#include "Platform/Windows/Console.h"
+#endif
 
 namespace {
 
@@ -73,6 +78,12 @@ int runHeadless(int argc, char** argv) {
 }  // namespace
 
 int main(int argc, char** argv) {
+#ifdef _WIN32
+    // ZOMBI.exe is a GUI-subsystem program (no console window beside the game): the terminal it was started from, if any, is
+    // joined first, so that the modes below print where the tester ran them (Platform/Windows/Console.cpp)
+    Host::Platform::attachParentConsole();
+#endif
+
     // The exe's own options (0x5FEA10) come out of the arguments first: the modes below see only their own
     std::vector<char*> arguments;
     Host::App::exeOptionsFromCommandLine(argc, argv, arguments);
@@ -126,6 +137,10 @@ int main(int argc, char** argv) {
 
         if (!ignored.empty()) LOG_INFO("exe options accepted and not acted on in this port: %s", ignored.c_str());
     }
+
+    // The setting "Aspect: Letterbox (classic) / Fill" (docs/after-finishing/widescreen.md): ZD_ASPECT, or for the window
+    // the config folder's aspect.cfg
+    Host::App::aspectSettingLoad(windowed);
 
     // The window's title is the game's name alone; the version is in Info.plist and the console's overlay
     return viewerMain(argc, argv, "ZOMBI");

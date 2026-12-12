@@ -17,7 +17,9 @@
 #include <cstdlib>
 #include <map>
 
+#ifdef __APPLE__
 #include <malloc/malloc.h>
+#endif
 
 #include "Gear/Logging/DebugSwitches.h"
 #include "Gear/Perf.h"
@@ -132,8 +134,16 @@ void Run::endFrame(f64 wallMs) {
 
         // The malloc zones' live bytes and what they have taken from the system (a loop of level loads that is flat
         // in the first and rising in the second is the allocator's fragmentation, not a leak)
+#ifdef __APPLE__
         malloc_statistics_t heap{};
         malloc_zone_statistics(nullptr, &heap);
+#else
+        // Windows and Linux have no malloc zones: the three heap numbers read 0 (Platform/Windows|Linux/BenchStats.cpp)
+        struct {
+            u64 size_in_use = 0, size_allocated = 0;
+            u32 blocks_in_use = 0;
+        } heap;
+#endif
 
         std::printf(
             "ZD_BENCH_TICK frame=%u footprint_mib=%.1f resident_mib=%.1f instr_m_per_frame=%.2f cpu_ms_per_frame=%.3f "

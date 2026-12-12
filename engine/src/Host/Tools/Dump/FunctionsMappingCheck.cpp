@@ -1,6 +1,6 @@
 #include "FunctionsMappingCheck.h"
 
-#include <unistd.h>
+#include "PosixShim.h"
 
 #include <cstdio>
 #include <filesystem>

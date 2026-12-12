@@ -11,6 +11,7 @@
 #include "Console/Commands.h"
 #include "Console/InputLine.h"
 #include "Gear/Types.h"
+#include "Render/GpuHandle.h"
 
 namespace Host::Render {
 class Renderer;
@@ -94,7 +95,7 @@ private:
     void complete();
     bool repeats(u8 key, bool held, bool edge, f32 dt);
     void prepare();
-    void draw(void* commandBuffer, void* texture, u32 width, u32 height);
+    void draw(Render::CommandBufferHandle commandBuffer, Render::TextureHandle texture, u32 width, u32 height);
 
     bool enabled_ = false;
     bool open_ = false;
