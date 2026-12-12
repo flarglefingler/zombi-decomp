@@ -13,7 +13,7 @@
 // The Bink call layer: the binkw32.dll functions the exe calls (BinkOpen, BinkDoFrame, BinkNextFrame, BinkWait,
 // BinkShouldSkip, BinkSetWillLoop, BinkPause, BinkClose), answered by the host's own decoder.
 //   Frame, AudioChunk   one decoded video frame (its Y, U, V and alpha planes) and one block of decoded sound
-//   Stream              the codec: a Bink 1 clip read from memory and decoded through FFmpeg, frame by frame
+//   Stream              the codec: a Bink 1 clip read from an archive or memory and decoded through FFmpeg, frame by frame
 //   Bink                the exe's HBINK handle: the fields the frame worker (0x6AF890) reads, plus the host's
 //                       decoding state, and the `Bink*` functions that work on it
 // Was: Binkw32.h / Binkw32.cpp (Bink), BinkStream.h / BinkStream.cpp (Frame, AudioChunk, Stream).
@@ -46,6 +46,8 @@ struct AudioChunk {
 class Stream {
 public:
     explicit Stream(std::vector<u8> encoded);
+    // The library owning the archive must outlive playback.
+    explicit Stream(LyN::BigFile::Library::Location clip);
     ~Stream();
     Stream(const Stream&) = delete;
     Stream& operator=(const Stream&) = delete;

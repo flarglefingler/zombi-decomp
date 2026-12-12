@@ -57,10 +57,11 @@ endif()
 #   ZD_O3   -O3 in place of -O2 in the RelWithDebInfo and Release builds
 option(ZD_LTO "ThinLTO for release builds (-flto=thin at compile and link; slow links)" OFF)
 option(ZD_O3 "-O3 in place of -O2 for the RelWithDebInfo and Release builds" OFF)
-# The Vulkan backend (docs/after-finishing/vulkan-backend.md): off, the build is the Metal build and nothing of Vulkan is configured.
-# On, SDL3 is built with its Vulkan support and the Vulkan spike (src/Host/Tools/VulkanSpike) and the backend's first files
-# (src/Host/Render/Vulkan) are built beside the game; the game itself still draws through Metal.
-option(ZD_VULKAN "Build the Vulkan backend's spike and its support (not wired into the game yet)" OFF)
+if(APPLE)
+  option(ZD_VULKAN "Use Vulkan through MoltenVK instead of Metal" OFF)
+else()
+  option(ZD_VULKAN "Use Vulkan instead of the headless null renderer" ON)
+endif()
 # The picture's aspect (docs/after-finishing/widescreen.md): the mode a run starts in when neither ZD_ASPECT nor aspect.cfg says.
 #   fill       the 3D view and the post chain fill the window at any aspect (the default of this branch)
 #   letterbox  the classic 16:9 picture in black bars
@@ -792,6 +793,23 @@ add_library(zd_render STATIC src/Host/Render/DebugCollision.cpp src/Host/Render/
   src/Host/Render/ScreenLayout.cpp src/Host/Render/ShaderManifest.cpp src/Host/Render/Backend.cpp
   src/Host/DataPack/Hashing.cpp)
 target_link_libraries(zd_render PUBLIC zd_engine PRIVATE zd_exe_options)
+# Shared scene building, resource selection and constants.
+if(APPLE OR ZD_VULKAN)
+  set(ZD_RENDER_DIR ${CMAKE_SOURCE_DIR}/src/Host/Render)
+  set(ZD_RENDER_LOGIC_SOURCES
+    ${ZD_RENDER_DIR}/AmbientOcclusion/AmbientOcclusion.cpp
+    ${ZD_RENDER_DIR}/Constants/FrameConstants.cpp
+    ${ZD_RENDER_DIR}/Lights/Lights.cpp
+    ${ZD_RENDER_DIR}/Particles/Particles.cpp
+    ${ZD_RENDER_DIR}/PostProcessing/PostConstants.cpp
+    ${ZD_RENDER_DIR}/Resources/Resources.cpp
+    ${ZD_RENDER_DIR}/Scene/Scene.cpp
+    ${ZD_RENDER_DIR}/Shadows/ShadowPool.cpp
+    ${ZD_RENDER_DIR}/Shadows/Shadows.cpp
+    ${ZD_RENDER_DIR}/ViewSettings/ViewSettings.cpp
+  )
+  target_sources(zd_render PRIVATE ${ZD_RENDER_LOGIC_SOURCES})
+endif()
 # The platform: SDL3's window, keyboard and gamepads (fetched at a pinned release,
 # src/Host/Platform/Sdl3.cmake); the window's frame, the audio output and the folders are the OS's.
 include(src/Host/Platform/Sdl3.cmake)
@@ -821,11 +839,11 @@ elseif(UNIX)
 endif()
 # Shaders: laid out like the game's Shaders/ folders (docs/engine.md, Shaders); HLSL and Metal libraries, built through the
 # operating system's shader chain (src/Host/Platform/MacOS/MetalShaders.cmake) into ZOMBI.app's Resources
-include(shaders/Shaders.cmake)
-
-# The Vulkan backend's library and its spike (ZD_VULKAN, docs/after-finishing/vulkan-backend.md): not part of the game yet
 if(ZD_VULKAN)
   include(src/Host/Render/Vulkan/Vulkan.cmake)
+endif()
+include(shaders/Shaders.cmake)
+if(ZD_VULKAN)
   include(src/Host/Tools/VulkanSpike/VulkanSpike.cmake)
 endif()
 

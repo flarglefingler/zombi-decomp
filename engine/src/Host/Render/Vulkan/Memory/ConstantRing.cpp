@@ -8,11 +8,13 @@ namespace Host::Render::Vulkan {
 
 bool ConstantRing::create(Context& context, Allocator& allocator, VkDeviceSize capacity) {
     allocator_ = &allocator;
-    alignment_ = std::max<u32>(u32(context.limits.minUniformBufferOffsetAlignment), 1);
+    alignment_ = std::max<u32>(
+        {u32(context.limits.minUniformBufferOffsetAlignment), u32(context.limits.minStorageBufferOffsetAlignment), 4});
     maxRange_ = context.limits.maxUniformBufferRange;
     BufferDescription description;
     description.size = capacity;
-    description.usage = VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT;
+    description.usage =
+        VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT | VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_VERTEX_BUFFER_BIT;
     description.use = MemoryUse::Upload;
     used_ = 0;
     peak_ = 0;

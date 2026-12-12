@@ -50,6 +50,7 @@ struct GraphicsPipelineDescription {
     std::vector<VkVertexInputBindingDescription> vertexBindings;
     std::vector<VkVertexInputAttributeDescription> vertexAttributes;
     VkPrimitiveTopology topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
+    bool wireframe = false;
     std::vector<VkFormat> colorFormats;
     std::vector<BlendState> blends;  // one per colour attachment; fewer: the rest do not blend
     VkFormat depthFormat = VK_FORMAT_UNDEFINED;

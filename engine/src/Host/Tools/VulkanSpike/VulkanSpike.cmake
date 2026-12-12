@@ -2,7 +2,9 @@
 # -DZD_VULKAN=ON. A tool beside the build's others, not part of the game: it runs the backend's own pieces
 # (Render/Vulkan) on the build's finished SPIR-V and, on Apple, draws through Metal as well to count the pixels that differ.
 set(ZD_VULKAN_SPIKE_DIR ${CMAKE_CURRENT_LIST_DIR})
-add_executable(zd_vulkan_spike
+get_property(spikeEntries GLOBAL PROPERTY ZD_SPIKE_ENTRIES)
+add_executable(zd_vulkan_spike EXCLUDE_FROM_ALL
+  ${spikeEntries}
   ${ZD_VULKAN_SPIKE_DIR}/VulkanSpike.cpp
   ${ZD_VULKAN_SPIKE_DIR}/BackendChecks.cpp
   ${ZD_VULKAN_SPIKE_DIR}/FullScreenPass.cpp

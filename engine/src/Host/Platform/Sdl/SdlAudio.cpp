@@ -4,12 +4,15 @@
 // SDL picks the device's driver: WASAPI on Windows, PipeWire, PulseAudio or ALSA on Linux (SDL_AUDIO_DRIVER overrides it).
 // A start-up failure is logged with the exe's own XAudio2 lines and codes (0x5C1940), as the macOS output does.
 // Ours, not the original's. The failure-to-code mapping is [I], as on macOS (docs/deviations.md, coded log lines).
-// Unverified: compiled for Windows (mingw-w64) and Linux (clang, Debian sysroot), never run.
+// CrossOver uses DirectSound first. SDL_AUDIO_DRIVER overrides this choice.
 
 #include <SDL3/SDL.h>
+#ifdef _WIN32
+#include <windows.h>
+#endif
 
 #include <algorithm>
-#include <vector>
+#include <array>
 
 #include "Gear/Logging/Log.h"
 #include "Platform/Platform.h"
@@ -43,6 +46,14 @@ public:
     i32 failureCode() const { return failureCode_; }
 
     bool start(u32 sampleRate) {
+#ifdef _WIN32
+        // Wine provides both drivers. Prefer buffered DirectSound there and
+        // leave an explicit SDL_AUDIO_DRIVER (and native Windows) alone.
+        if (GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "wine_get_version")) {
+            SDL_SetHintWithPriority(SDL_HINT_AUDIO_DRIVER, "directsound,wasapi", SDL_HINT_DEFAULT);
+            SDL_SetHintWithPriority(SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES, "1024", SDL_HINT_DEFAULT);
+        }
+#endif
         if (!SDL_InitSubSystem(SDL_INIT_AUDIO)) return fail("SDL_InitSubSystem", kInitFailedCode);
 
         initialised_ = true;
@@ -57,6 +68,12 @@ public:
         spec.freq = int(sampleRate);
         stream_ = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, &SdlAudioOutput::pull, this);
         if (!stream_) return fail("SDL_OpenAudioDeviceStream", kMasteringVoiceFailedCode);
+
+        SDL_AudioSpec actual{};
+        int frames = 0;
+        if (SDL_GetAudioDeviceFormat(SDL_GetAudioStreamDevice(stream_), &actual, &frames))
+            LOG_INFO("audio output: %s, %d Hz, %d channels, %d frames", SDL_GetCurrentAudioDriver(), actual.freq,
+                     actual.channels, frames);
 
         // (a device opened through a stream starts paused)
         if (!SDL_ResumeAudioStreamDevice(stream_))
@@ -74,7 +91,6 @@ private:
 
         u32 frames = u32(additional) / (kChannelCount * sizeof(f32));
         if (frames == 0) frames = 1;
-        output->buffer_.resize(size_t(kPullFrames) * kChannelCount);
         while (frames > 0) {
             const u32 piece = std::min(frames, kPullFrames);
             output->render_(output->buffer_.data(), piece);
@@ -109,7 +125,7 @@ private:
     SDL_AudioStream* stream_ = nullptr;
     bool initialised_ = false;
     i32 failureCode_ = 0;
-    std::vector<f32> buffer_;  // the callback's piece (only the audio thread touches it)
+    std::array<f32, kPullFrames * kChannelCount> buffer_{};
 };
 
 }  // namespace

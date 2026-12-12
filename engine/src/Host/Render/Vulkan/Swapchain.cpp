@@ -31,6 +31,7 @@ bool Swapchain::create(Context& context, u32 width, u32 height, bool vsync) {
         extent.width = std::clamp(width, capabilities.minImageExtent.width, capabilities.maxImageExtent.width);
         extent.height = std::clamp(height, capabilities.minImageExtent.height, capabilities.maxImageExtent.height);
     }
+    if (!extent.width || !extent.height) return false;
     u32 imageCount = std::max<u32>(capabilities.minImageCount + 1, 3);  // a frame in flight each
     if (capabilities.maxImageCount > 0) imageCount = std::min(imageCount, capabilities.maxImageCount);
 

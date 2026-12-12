@@ -1,4 +1,7 @@
 #include "Render/Backend.h"
+#ifdef ZD_USE_VULKAN
+#include "Render/Vulkan/Passes/Presentation.h"
+#endif
 
 #include <cctype>
 
@@ -20,6 +23,8 @@ std::string lowercase(std::string text) {
 
 const char* backendName(Backend backend) {
     switch (backend) {
+        case Backend::Vulkan:
+            return "vulkan";
         case Backend::Metal:
             return "metal";
     }
@@ -28,13 +33,16 @@ const char* backendName(Backend backend) {
 }
 
 std::optional<Backend> chosenBackend(std::string& error) {
+#ifdef ZD_USE_VULKAN
+    Vulkan::registerPresenter();
+#endif
     const char* text = Gear::switchGet("ZD_RENDER_BACKEND");
     if (!text || !*text) return kBuiltBackend;
 
-    if (lowercase(text) == backendName(Backend::Metal)) return Backend::Metal;
+    if (lowercase(text) == backendName(kBuiltBackend)) return kBuiltBackend;
 
     error = std::string("ZD_RENDER_BACKEND=") + text +
-            ": no such backend in this build; the backends that exist: " + backendName(Backend::Metal);
+            ": no such backend in this build; the backends that exist: " + backendName(kBuiltBackend);
 
     return std::nullopt;
 }

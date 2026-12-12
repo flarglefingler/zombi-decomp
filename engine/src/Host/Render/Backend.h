@@ -15,10 +15,15 @@ namespace Host::Render {
 
 enum class Backend {
     Metal,
+    Vulkan,
 };
 
 // The backend this build draws through: the only one it has
+#ifdef ZD_USE_VULKAN
+constexpr Backend kBuiltBackend = Backend::Vulkan;
+#else
 constexpr Backend kBuiltBackend = Backend::Metal;
+#endif
 
 // The backend's name as ZD_RENDER_BACKEND spells it (lowercase)
 const char* backendName(Backend backend);

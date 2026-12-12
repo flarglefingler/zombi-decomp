@@ -35,6 +35,7 @@ struct LayoutBinding {
     u32 count = 1;
     VkShaderStageFlags stages = 0;
     u32 blockSize = 0;  // a buffer's declared size (the range of its descriptor)
+    bool readOnly = false;
     bool bakedSampler = false;  // immutable: nothing to write
     u32 inputAttachmentIndex = 0;
 };

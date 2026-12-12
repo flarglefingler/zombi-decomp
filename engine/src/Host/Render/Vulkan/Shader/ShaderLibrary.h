@@ -37,7 +37,7 @@ struct ShaderEntry {
 
 class ShaderLibrary {
 public:
-    void create(Context& context, const std::filesystem::path& root);
+    void create(Context& context, const std::filesystem::path& root, const std::filesystem::path& overrides = {});
     void destroy();
 
     // The entry point, loaded on first use; null with `error` set when a file is missing or invalid, the module was not
@@ -49,7 +49,7 @@ public:
 
 private:
     Context* context_ = nullptr;
-    std::filesystem::path root_;
+    std::filesystem::path root_, overrides_;
     std::map<std::string, std::unique_ptr<ShaderEntry>> entries_;  // by "library/entry"
 };
 

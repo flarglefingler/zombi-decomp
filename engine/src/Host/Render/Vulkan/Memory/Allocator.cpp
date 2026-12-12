@@ -40,7 +40,7 @@ bool Allocator::create(Context& context, std::string& error) {
     info.physicalDevice = context.physicalDevice;
     info.device = context.device;
     info.instance = context.instance;
-    info.vulkanApiVersion = VK_API_VERSION_1_3;
+    info.vulkanApiVersion = context.report.negotiatedVersion;
     info.pVulkanFunctions = &functions;
     if (context.report.memoryBudget) info.flags |= VMA_ALLOCATOR_CREATE_EXT_MEMORY_BUDGET_BIT;
     VmaAllocator allocator = VK_NULL_HANDLE;
@@ -79,6 +79,7 @@ bool Allocator::createBuffer(const BufferDescription& description, Buffer& buffe
             break;
         case MemoryUse::Readback:
             allocation.usage = VMA_MEMORY_USAGE_AUTO_PREFER_HOST;
+            allocation.requiredFlags = VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
             allocation.flags |= VMA_ALLOCATION_CREATE_HOST_ACCESS_RANDOM_BIT | VMA_ALLOCATION_CREATE_MAPPED_BIT;
             break;
     }
@@ -125,6 +126,9 @@ bool Allocator::createImage(const ImageDescription& description, Image& image) {
         return false;
     }
     image.allocation = handle;
+    VmaAllocationInfo allocationInfo{};
+    vmaGetAllocationInfo(allocatorOf(vma_), handle, &allocationInfo);
+    image.bytes = allocationInfo.size;
     image.format = description.format;
     image.width = description.width;
     image.height = description.height;
@@ -138,12 +142,14 @@ bool Allocator::createImage(const ImageDescription& description, Image& image) {
     VkImageViewCreateInfo view{VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO};
     view.image = image.image;
     view.format = description.format;
+    view.components = description.swizzle;
     if (description.depth > 1)
         view.viewType = VK_IMAGE_VIEW_TYPE_3D;
     else if (description.cube)
         view.viewType = description.arrayLayers > 6 ? VK_IMAGE_VIEW_TYPE_CUBE_ARRAY : VK_IMAGE_VIEW_TYPE_CUBE;
     else
-        view.viewType = description.arrayLayers > 1 ? VK_IMAGE_VIEW_TYPE_2D_ARRAY : VK_IMAGE_VIEW_TYPE_2D;
+        view.viewType =
+            description.arrayView || description.arrayLayers > 1 ? VK_IMAGE_VIEW_TYPE_2D_ARRAY : VK_IMAGE_VIEW_TYPE_2D;
     view.subresourceRange = {image.aspect, 0, description.mipLevels, 0, description.arrayLayers};
     // The view above has every aspect the image has, which an attachment may use; a shader samples one aspect, so a depth
     // image that is sampled gets a second view of its depth alone below

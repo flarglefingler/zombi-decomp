@@ -286,7 +286,12 @@ void PlayerSession::frontEndFrame(f32 dt, const LyN::Input::Input& input) {
     // before that state commits and its objects initialise, as in the exe,
     // where the kit (MAP_kit) is there from the boot. Without the default bank:
     // the voice kit's comes with the kits' request (kitBanksLoad). [I, T10]
-    if (!kitLoaded_ && sessionStateAsked_) kitLoad(false);
+    if (!kitLoaded_ && sessionStateAsked_) {
+        const auto start = std::chrono::steady_clock::now();
+        kitLoad(false);
+        LOG_INFO("loading: session kit %.1f ms",
+                 std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count());
+    }
 }
 
 void PlayerSession::runToPlay(f32 dt, const std::function<void(u32)>& onFrame) {
@@ -410,12 +415,22 @@ void PlayerSession::frameRun(f32 dt, const LyN::Input::Input& input, bool hooked
         hooks_.handOver(dt);
     }
 
+    const auto updating = std::chrono::steady_clock::now();
     frameUpdate(dt, true);
+    const auto waiting = std::chrono::steady_clock::now();
 
     // 0x480BE0: the wait for the draw, before the world's tail (0x6014C0 and the loader run with the thread idle)
     if (hooks_.waitFinished) hooks_.waitFinished();
+    const auto finishing = std::chrono::steady_clock::now();
     submitPending_ = true;
     frameEnd();
+    const auto end = std::chrono::steady_clock::now();
+    if (end - updating >= std::chrono::milliseconds(250)) {
+        using Milliseconds = std::chrono::duration<double, std::milli>;
+        LOG_INFO("slow session frame: update %.1f ms, render wait %.1f ms, world and loader %.1f ms",
+                 Milliseconds(waiting - updating).count(), Milliseconds(finishing - waiting).count(),
+                 Milliseconds(end - finishing).count());
+    }
 }
 
 void PlayerSession::submitNow() {

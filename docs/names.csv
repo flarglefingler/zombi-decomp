@@ -19174,3 +19174,7 @@ function,Host::Render,,buildAoUniforms,engine/src/Host/Render/AmbientOcclusion/A
 function,Host::Render,,aoSetSampleOffsets,engine/src/Host/Render/AmbientOcclusion/AmbientOcclusion.h,,,invented,,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
 function,Host::Render,,aoSetBlurShift,engine/src/Host/Render/AmbientOcclusion/AmbientOcclusion.h,,,invented,,added: V2 of docs/after-finishing/vulkan-backend.md: the renderer's neutral logic out of Metal/,applied
 function,Host::Tools,,frameConstantsCheck,engine/src/Host/Tools/Dump/FrameConstantsCheck.h,,,invented,,added: V2 of docs/after-finishing/vulkan-backend.md: zd_dump --check-frame-constants,applied
+type,Host::Render::Vulkan,,Runtime,engine/src/Host/Render/Vulkan/Passes/Runtime.h,,,invented,,added: Vulkan pass integration 2026-12-12,applied
+type,Host::Render::Vulkan,,WindowPresenter,engine/src/Host/Render/Vulkan/Passes/Presentation.cpp,,,invented,,added: Vulkan pass integration 2026-12-12,applied
+type,,,PassObject,engine/src/Host/Render/Vulkan/Passes/Commands.h,,,invented,,added: Vulkan pass integration 2026-12-12,applied
+type,,,PassBindings,engine/src/Host/Render/Vulkan/Passes/Commands.h,,,invented,,added: Vulkan pass integration 2026-12-12,applied

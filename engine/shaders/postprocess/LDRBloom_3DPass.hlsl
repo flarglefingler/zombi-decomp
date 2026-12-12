@@ -44,7 +44,11 @@ SamplerState samp : SHADER_SAMPLER(0);
 // PS_RenderBloom3D: tex2D(samp_Bloom, uv) * color, added to the batch buffer (blend state 5, One / One,
 // done here by reading the target)
 float4 ps_RenderBloom3D(LdrBloomOut input) : SV_Target0 {
-    return batch.SubpassLoad() + bloom.Sample(samp, input.uv) * input.color;
+    return
+#ifndef ZD_VULKAN
+        batch.SubpassLoad() +
+#endif
+        bloom.Sample(samp, input.uv) * input.color;
 }
 
 // The batch buffer added to the brightpass result (tech_Copy of postprocess_utils.fx, blend state 5): the
@@ -53,7 +57,11 @@ float4 ps_RenderBloom3D(LdrBloomOut input) : SV_Target0 {
 Texture2D<float4> batchTex : SHADER_TEXTURE(0);
 
 float4 ps_LdrBloomComposite(float4 position : SV_Position, float2 uv : TEXCOORD0) : SV_Target0 {
-    return bright.SubpassLoad() + batchTex.Sample(samp, uv);
+    return
+#ifndef ZD_VULKAN
+        bright.SubpassLoad() +
+#endif
+        batchTex.Sample(samp, uv);
 }
 
 // ---- tech_RenderMask: the K3D_material_PostProcessMask class's draw (post_process_mask.mm, 0x4B8950) ----

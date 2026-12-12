@@ -43,6 +43,8 @@ struct ImageDescription {
     u32 depth = 1;
     u32 mipLevels = 1;
     u32 arrayLayers = 1;
+    VkComponentMapping swizzle{};
+    bool arrayView = false;
     bool cube = false;  // six layers (a multiple of 6) viewed as a cube map
     VkFormat format = VK_FORMAT_UNDEFINED;
     VkImageUsageFlags usage = 0;
@@ -51,6 +53,7 @@ struct ImageDescription {
 
 struct Image {
     VkImage image = VK_NULL_HANDLE;
+    VkDeviceSize bytes = 0;
     VkImageView view = VK_NULL_HANDLE;  // every level and layer, as a 2D, 2D array, cube or 3D view
     VkImageView depthView = VK_NULL_HANDLE;  // a depth-stencil image's depth aspect alone, the one a shader samples
     void* allocation = nullptr;

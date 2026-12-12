@@ -41,6 +41,7 @@ constexpr u32 kDecorationBufferBlock = 3;
 constexpr u32 kDecorationRowMajor = 4;
 constexpr u32 kDecorationArrayStride = 6;
 constexpr u32 kDecorationMatrixStride = 7;
+constexpr u32 kDecorationNonWritable = 24;
 constexpr u32 kDecorationBinding = 33;
 constexpr u32 kDecorationDescriptorSet = 34;
 constexpr u32 kDecorationOffset = 35;
@@ -299,6 +300,13 @@ bool reflectSpirv(const std::vector<u32>& words, ShaderReflection& reflection, s
             const bool storage =
                 variable.storage == kStorageStorageBuffer || module.decorated(pointee, kDecorationBufferBlock);
             binding.kind = storage ? DescriptorKind::StorageBuffer : DescriptorKind::UniformBuffer;
+            if (storage) {
+                // A read-only structured buffer can be marked on the variable or on every block member.
+                bool allReadOnly = !declaration.operands.empty();
+                for (u32 i = 0; i < declaration.operands.size(); ++i)
+                    allReadOnly &= module.memberDecorated(pointee, i, kDecorationNonWritable);
+                binding.readOnly = allReadOnly || module.decorated(variable.id, kDecorationNonWritable);
+            }
             binding.blockSize = declaredSize(module, pointee, binding.runtimeArray);
         } else {
             continue;

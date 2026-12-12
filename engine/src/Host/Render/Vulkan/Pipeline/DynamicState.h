@@ -64,7 +64,8 @@ inline constexpr VkDynamicState kDynamicStates[] = {
 VkViewport metalViewport(u32 width, u32 height);
 
 // Sets everything in kDynamicStates on the command buffer
-void applyDynamicState(const FunctionTable& calls, VkCommandBuffer commands, const DynamicState& state);
+void applyDynamicState(const FunctionTable& calls, VkCommandBuffer commands, const DynamicState& state,
+                       const DynamicState* previous = nullptr);
 
 // The state of a pass that draws full-screen triangles over a target: the Metal viewport and a scissor over all of it, no
 // culling, no depth, no stencil

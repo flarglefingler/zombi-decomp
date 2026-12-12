@@ -54,8 +54,12 @@ struct MTLBlitPassDescriptor;
 
 using NSUInteger = unsigned long;
 
+#ifdef ZD_USE_VULKAN
+#include "Render/Vulkan/Passes/Formats.h"
+#else
 enum MTLPixelFormat : NSUInteger { MTLPixelFormatInvalid = 0 };
 enum MTLCullMode : NSUInteger { MTLCullModeNone = 0 };
+#endif
 
 struct MTLScissorRect {
     NSUInteger x, y, width, height;
@@ -91,6 +95,10 @@ public:
         return ref;
     }
 
+#ifdef ZD_USE_VULKAN
+    Protocol* operator->() const { return static_cast<Protocol*>(object_); }
+    Protocol& operator*() const { return *static_cast<Protocol*>(object_); }
+#endif
     void* raw() const { return object_; }
     long retainCount() const { return gpuObjectRetainCount(object_); }
     GpuRef(const GpuRef& other) : object_(other.object_) { gpuObjectRetain(object_); }

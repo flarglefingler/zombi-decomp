@@ -1,4 +1,32 @@
-# The Vulkan backend: design, spike and foundation (steps V0 and V4a)
+# Vulkan backend
+
+## Build and integration, 2026-12-12
+
+A build contains one renderer. New Linux and Windows builds select Vulkan. macOS defaults to Metal and selects Vulkan with `-DZD_VULKAN=ON`. The macOS Vulkan app loads its bundled MoltenVK directly through SDL. `ZD_RENDER_BACKEND=vulkan` checks the selected backend at startup. It cannot switch a Metal executable to Vulkan.
+
+Use Ninja, CMake, Python 3, glslang, Vulkan headers, and a C++20 compiler. On a Mac install `glslang vulkan-headers molten-vk` with Homebrew and add `mingw-w64` to cross-compile. Cross builds compile the shader finisher with a host C++ compiler or use `-DZD_HOST_FINISH=/path/to/zd_spirv_finish`. VMA and the FreeType dependencies are fetched by CMake. FFmpeg requires a build path without spaces.
+
+```sh
+cmake -S engine -B /tmp/zombi-vk -G Ninja -DCMAKE_BUILD_TYPE=Release -DZD_VULKAN=ON
+cmake --build /tmp/zombi-vk --target ZOMBI
+cmake -S engine -B /tmp/zombi-win -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_TOOLCHAIN_FILE="$PWD/engine/cmake/mingw-w64-x86_64.cmake"
+cmake --build /tmp/zombi-win --target ZOMBI
+```
+
+The first pair also builds natively on Linux. Run the Mac app or the executable in the build's `app` folder. Keep that folder together. Game data stays separate.
+
+The two backends use the same scene builders and pass bodies. Vulkan's `Passes/Translate.py` converts the subset of Objective-C++ used by the pass files to C++ in the build tree during configuration. This is a maintenance constraint. Changes to message syntax, properties, shader loading or the Metal profiler may require updating the converter. The Vulkan build compiles the generated pass bodies against `Passes/Commands.h`. Only the Vulkan implementation records GPU work for this build.
+
+The game uses a shared-memory ballot for tile lighting, additive blending for both LDR bloom draws and an explicit colour copy for the shaft composite. The G-buffer shares a depth/stencil image. A pass sampling its own depth gets a copy. Vulkan shaders use 32-bit arithmetic for half types. The optional spike retains separate shader variants for its original local-read and wave checks. The game's modules and finishing records ship under the application's `shaders` directory.
+
+The loader and GPU must both support Vulkan 1.2. On 1.2 the renderer checks and enables `VK_KHR_dynamic_rendering`, `VK_KHR_synchronization2`, `VK_EXT_extended_dynamic_state` and `VK_EXT_extended_dynamic_state2`. On 1.3 and newer it uses core entry points. The startup log prints the selected API version. The Windows executable calls Vulkan directly.
+
+Graphics pipelines compile in the background for the usual triangle-list draws. Loading frames stage pending textures before drawing. Each frame reuses matching descriptor sets with fresh uniform offsets. The encoder skips unchanged pipeline, vertex buffer and dynamic state commands. Fog and shaft snapshots reuse images owned by their source targets.
+
+Release builds compiled for macOS arm64 and Windows x64. All 116 application shaders validated for Vulkan 1.2. A standalone renderer check on the M4 submitted eight offscreen draws on native MoltenVK (1.3) and through CrossOver (1.2). The check used two descriptor sets across all eight draws. CrossOver presented gameplay in the 1.2 build. The intro skip crash reached player setup after a failed table load. Reading the offset before advancing the reader restores the group and shape references on MinGW. An empty typed table handles load failures. The affected table (38D020CC) returned 24 shapes on both builds.
+
+Early texture uploads yield between images after 3 ms or when the staging ring fills. Textures needed for the current draw can still upload on demand. The window and session logs flag frames taking 250 ms or longer. The Vulkan log separates acquisition and early uploads, encoding, and submission and presentation. CrossOver prefers SDL DirectSound with WASAPI as a fallback. Set `SDL_AUDIO_DRIVER=wasapi` to select WASAPI explicitly. The second round of checks covered clip startup and seeking and silent audio callbacks. Gameplay verification of the fixes remains open. The Metal per-pass profiler and redundant bind counters have no Vulkan equivalent yet. Vulkan reports frame timestamps and draw counts. The historical design and spike results below predate integration.
 
 > **Status 2026-11-30.** Step 1 of the Vulkan backend is done: this design, and a spike (`zd_vulkan_spike`, built with `-DZD_VULKAN=ON`, section 5) that opens an SDL3 window with a Vulkan surface and swapchain, clears and presents, and draws three of the game's own passes from the SPIR-V the build already keeps: the display gamma ramp (with two gammas), the post chain's 2x2 downscale with its baked sampler, and the shaft composite, which reads the target as a subpass input. Each pass is drawn again through Metal with the game's `.metallib` libraries, and **on this Mac (MoltenVK 1.4.2 over the Apple M4) every pixel of every pass is identical to Metal's**, with **no validation-layer message**. That number is a floor, not a promise: MoltenVK turns the same SPIR-V into the same Metal shaders (section 5.4). Nothing of the renderer moved: the Metal build, with the option off, is the build it was. The game does not use Vulkan yet; the plan to make it do so is section 7.
 >

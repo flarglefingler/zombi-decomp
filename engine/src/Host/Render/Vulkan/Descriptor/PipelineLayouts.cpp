@@ -33,7 +33,9 @@ std::string signatureOf(const std::vector<LayoutBinding>& bindings, const std::v
     for (size_t i = 0; i < bindings.size(); i++) {
         const LayoutBinding& binding = bindings[i];
         key += std::to_string(binding.binding) + ":" + std::to_string(int(binding.type)) + ":" +
-               std::to_string(binding.count) + ":" + std::to_string(binding.stages);
+               std::to_string(binding.blockSize) + ":" + std::to_string(binding.count) + ":" +
+               std::to_string(binding.stages);
+        if (binding.readOnly) key += ":ro";
         if (binding.bakedSampler) key += ":" + baked[i].toText();
         key += ";";
     }
@@ -116,6 +118,7 @@ const PipelineLayout* PipelineLayouts::get(const std::vector<const ShaderEntry*>
             binding.count = reflected.count;
             binding.stages = stage->stage;
             binding.blockSize = reflected.blockSize;
+            binding.readOnly = reflected.readOnly;
             binding.inputAttachmentIndex = reflected.inputAttachmentIndex;
             const std::pair<u32, u32> at{reflected.set, reflected.binding};
             const BakedSampler* baked = reflected.kind == DescriptorKind::Sampler && reflected.set == kSamplerSet
@@ -145,6 +148,7 @@ const PipelineLayout* PipelineLayouts::get(const std::vector<const ShaderEntry*>
                 bakedOf[at] = *baked;
             }
             into.stages |= stage->stage;
+            into.readOnly &= binding.readOnly;
             into.blockSize = std::max(into.blockSize, binding.blockSize);
         }
     }

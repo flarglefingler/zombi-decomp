@@ -242,7 +242,8 @@ TrailDef parseTrail(const LyN::Resource::Resource& resource) {
     reader.skip(kBoneOffsetDirectionSize);  // bone offset and direction
     reader.skip(kLocalBoundsSize);          // local bounds
     reader.skip(kXMenTailSize);  // tail of the modifier's XMen data; material reference is at 0x91
-    trail.materialKey = resource.keyAt(reader.pos(), reader.readU32());
+    const size_t referenceAt = reader.pos();
+    trail.materialKey = resource.keyAt(referenceAt, reader.readU32());
     if (reader.remaining()) {
         throw Gear::LoadError("TRG: trailing bytes");
     }

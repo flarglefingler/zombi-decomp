@@ -1,6 +1,6 @@
 # The Vulkan backend's build (docs/after-finishing/vulkan-backend.md): the library zd_render_vulkan, built only with
 # -DZD_VULKAN=ON (engine/CMakeLists.txt), the Vulkan headers and the Vulkan Memory Allocator it compiles against, and the
-# Vulkan shader chain's finishing step (zd_spirv_finish, and shaders/vulkan/ in the build folder).
+# Vulkan shader chain's finishing step (zd_spirv_finish, and the application shader directory).
 #
 # Nothing here links the Vulkan loader: the entry points come through SDL3's vkGetInstanceProcAddr (Render/Vulkan/FunctionTable.h), so a
 # build needs only the headers. Where they come from, in this order:
@@ -70,56 +70,116 @@ target_include_directories(zd_render_vulkan SYSTEM PUBLIC ${zdVulkanInclude})
 # Vulkan's structures are written `{VK_STRUCTURE_TYPE_...}` with the rest zero: -Wextra's missing-field-initializers warns on every one
 target_compile_options(zd_render_vulkan PUBLIC -Wno-missing-field-initializers)
 
-# ---- The Vulkan shader chain: glslang's SPIR-V, finished (Shader/SpirvFinish.h), into shaders/vulkan/ ----
-# The Vulkan twin of the Metal chain's SPIR-V-to-MSL step. The SPIR-V is the very file the Metal chain compiled (vulkan-backend.md
-# 3.6: "the Vulkan chain finishes the same files"), so the two backends cannot be built from different shaders: zd_spirv_finish
-# reads build/shaders/hlsl/<library>/<entry>.spv, the Metal chain's intermediate (the macOS chain's last product per entry, its
-# `.air`, is what the rule below waits for: a Windows or Linux chain, V7 of the plan, runs glslang itself and finishes its own
-# output), and writes build/shaders/vulkan/<library>/<entry>.spv and <entry>.finish. The flags are the ones of Shaders.cmake's
-# entries (`noinvariant`) and the HLSL's own (`//zd:sampler`); the one Vulkan-only fact, the subgroup size a kernel asks for,
-# is in the list below until V7 moves the chain into Shaders.cmake as an entry flag.
-include(${CMAKE_SOURCE_DIR}/src/Host/Tools/SpirvFinish/SpirvFinish.cmake)
-
-# library:entry:lanes. cs_cull_lights ORs a ballot of 32 lights, one per lane, into a 32-bit mask (zd/lighting/lightCulling.hlsl)
-set(ZD_VULKAN_SUBGROUP_ENTRIES "zd/lighting/lightCulling:cs_cull_lights:32")
-
-set(ZD_VULKAN_SHADER_DIR ${CMAKE_BINARY_DIR}/shaders/vulkan)
-get_property(zdVulkanShaderTable GLOBAL PROPERTY ZD_SHADER_LIBRARY_TABLE)
-set(zdVulkanFinished)
-foreach(row ${zdVulkanShaderTable})
-  string(REPLACE "|" ";" rowParts "${row}")
-  list(GET rowParts 0 libraryName)
-  list(GET rowParts 1 entryText)
-  string(REPLACE "," ";" entries "${entryText}")
-  set(source ${ZD_SHADER_DIR}/${libraryName}.hlsl)
-  set(samplerArgs --samplers ${source})
-  foreach(header ${ZD_SHADER_HLSL_HEADERS})
-    list(APPEND samplerArgs --samplers ${header})
+target_compile_definitions(zd_render PUBLIC ZD_USE_VULKAN)
+target_link_libraries(zd_render PRIVATE zd_render_vulkan SDL3::SDL3-static)
+find_program(ZD_GLSLANG NAMES glslangValidator glslang REQUIRED)
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+if(CMAKE_CROSSCOMPILING)
+  set(ZD_HOST_FINISH "" CACHE FILEPATH "Native zd_spirv_finish executable from a host build")
+  if(NOT ZD_HOST_FINISH)
+    find_program(zdHostCxx NAMES c++ clang++ g++ REQUIRED NO_CMAKE_FIND_ROOT_PATH)
+    set(ZD_HOST_FINISH ${CMAKE_BINARY_DIR}/host-tools/native-finish)
+    file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/host-tools)
+    set(hostSources ${CMAKE_SOURCE_DIR}/src/Host/Tools/SpirvFinish/SpirvFinish.cpp
+      ${zdVulkanDir}/Shader/BakedSampler.cpp ${zdVulkanDir}/Shader/SpirvFinish.cpp
+      ${zdVulkanDir}/Shader/SpirvModule.cpp ${zdVulkanDir}/Shader/SpirvReflection.cpp)
+    add_custom_command(OUTPUT ${ZD_HOST_FINISH}
+      COMMAND ${zdHostCxx} -std=c++20 -I${CMAKE_SOURCE_DIR}/src -I${CMAKE_SOURCE_DIR}/src/Host
+        ${hostSources} -o ${ZD_HOST_FINISH}
+      DEPENDS ${hostSources} ${zdVulkanDir}/Shader/BakedSampler.h ${zdVulkanDir}/Shader/SpirvFinish.h
+        ${zdVulkanDir}/Shader/SpirvModule.h ${zdVulkanDir}/Shader/SpirvReflection.h VERBATIM)
+    add_custom_target(zd_host_finish DEPENDS ${ZD_HOST_FINISH})
+  elseif(NOT EXISTS "${ZD_HOST_FINISH}")
+    message(FATAL_ERROR "Cross builds require -DZD_HOST_FINISH=/path/to/native/zd_spirv_finish")
+  endif()
+  add_executable(zd_spirv_finish IMPORTED)
+  set_target_properties(zd_spirv_finish PROPERTIES IMPORTED_LOCATION "${ZD_HOST_FINISH}")
+  if(TARGET zd_host_finish)
+    add_dependencies(zd_spirv_finish zd_host_finish)
+  endif()
+else()
+  include(${CMAKE_SOURCE_DIR}/src/Host/Tools/SpirvFinish/SpirvFinish.cmake)
+endif()
+set(ZD_SHADER_OUTPUT_DIR ${ZD_PACKAGE_RESOURCES}/shaders)
+set(ZD_VULKAN_SHADER_DIR ${ZD_SHADER_OUTPUT_DIR})
+set(ZD_SHADER_LIBRARY_EXTENSION .index)
+set(ZD_SHADER_GENERATED_EXTENSION .spv)
+execute_process(COMMAND ${ZD_GLSLANG} --version OUTPUT_VARIABLE version)
+string(REGEX MATCH "[^\n\r]+" version "${version}")
+set(ZD_SHADER_TOOLS "glslang ${version}|zd_spirv_finish 1")
+function(zd_platform_shader_library)
+  cmake_parse_arguments(A "HALF" "NAME;SOURCE" "HEADERS;ENTRIES" ${ARGN})
+  set(raw ${CMAKE_BINARY_DIR}/shaders/hlsl/${A_NAME})
+  set(out ${ZD_SHADER_OUTPUT_DIR}/${A_NAME})
+  file(MAKE_DIRECTORY ${raw} ${out})
+  set(samplers --samplers ${A_SOURCE})
+  foreach(header IN LISTS A_HEADERS)
+    list(APPEND samplers --samplers ${header})
   endforeach()
-  set(rawDir ${CMAKE_BINARY_DIR}/shaders/hlsl/${libraryName})
-  set(finishedDir ${ZD_VULKAN_SHADER_DIR}/${libraryName})
-  file(MAKE_DIRECTORY ${finishedDir})
-  foreach(entry ${entries})
+  set(files)
+  foreach(entry IN LISTS A_ENTRIES)
     string(REPLACE ":" ";" parts ${entry})
-    list(GET parts 0 function)
+    list(GET parts 0 name)
+    list(GET parts 1 stage)
     set(flags)
     if("noinvariant" IN_LIST parts)
       list(APPEND flags --no-invariant)
     endif()
-    foreach(subgroupEntry ${ZD_VULKAN_SUBGROUP_ENTRIES})
-      string(REPLACE ":" ";" subgroupParts ${subgroupEntry})
-      list(GET subgroupParts 0 subgroupLibrary)
-      list(GET subgroupParts 1 subgroupFunction)
-      list(GET subgroupParts 2 subgroupLanes)
-      if(subgroupLibrary STREQUAL libraryName AND subgroupFunction STREQUAL function)
-        list(APPEND flags --subgroup ${subgroupLanes})
+    # Keep half as float so shaderFloat16 is optional on older GPUs.
+    add_custom_command(OUTPUT ${out}/${name}.spv ${out}/${name}.finish ${raw}/${name}.spv
+      COMMAND ${ZD_GLSLANG} --quiet -D -DZD_VULKAN=1 -V --target-env vulkan1.1 -e ${name} -S ${stage}
+              -I${ZD_SHADER_DIR} ${A_SOURCE} -o ${raw}/${name}.spv
+      COMMAND zd_spirv_finish ${raw}/${name}.spv ${out}/${name}.spv ${flags} ${samplers}
+      DEPENDS zd_spirv_finish ${A_SOURCE} ${A_HEADERS} VERBATIM)
+    list(APPEND files ${out}/${name}.spv ${out}/${name}.finish)
+    # The stand-alone spike measures the original input attachments and ballot,
+    # even when the game uses the portable alternatives.
+    if("fetch" IN_LIST parts OR name STREQUAL "cs_cull_lights")
+      set(spike ${CMAKE_BINARY_DIR}/shaders/vulkan/${A_NAME})
+      file(MAKE_DIRECTORY ${spike})
+      if(name STREQUAL "cs_cull_lights")
+        list(APPEND flags --subgroup 32)
       endif()
-    endforeach()
-    add_custom_command(OUTPUT ${finishedDir}/${function}.spv ${finishedDir}/${function}.finish
-      COMMAND zd_spirv_finish ${rawDir}/${function}.spv ${finishedDir}/${function}.spv ${flags} ${samplerArgs}
-      DEPENDS zd_spirv_finish ${rawDir}/${function}.air ${source} ${ZD_SHADER_HLSL_HEADERS}
-      COMMENT "Finishing SPIR-V ${libraryName}:${function}" VERBATIM)
-    list(APPEND zdVulkanFinished ${finishedDir}/${function}.spv ${finishedDir}/${function}.finish)
+      add_custom_command(OUTPUT ${spike}/${name}.spv ${spike}/${name}.finish
+        COMMAND ${ZD_GLSLANG} --quiet -D -V --target-env vulkan1.1 -e ${name} -S ${stage}
+                -I${ZD_SHADER_DIR} ${A_SOURCE} -o ${raw}/${name}.spike.spv
+        COMMAND zd_spirv_finish ${raw}/${name}.spike.spv ${spike}/${name}.spv ${flags} ${samplers}
+        DEPENDS zd_spirv_finish ${A_SOURCE} ${A_HEADERS} VERBATIM)
+      set_property(GLOBAL APPEND PROPERTY ZD_SPIKE_ENTRIES ${spike}/${name}.spv)
+    endif()
   endforeach()
+  add_custom_command(OUTPUT ${out}.index
+    COMMAND ${Python3_EXECUTABLE} ${zdVulkanDir}/Shader/Index.py ${out}.index ${files}
+    DEPENDS ${files} ${zdVulkanDir}/Shader/Index.py VERBATIM)
+  set_property(GLOBAL APPEND PROPERTY ZD_SHADER_LIBRARY_FILES ${out}.index)
+endfunction()
+add_custom_target(zd_vulkan_shaders)
+add_dependencies(zd_vulkan_shaders zd_shaders)
+
+# Compile the same pass bodies on all platforms. The generated files are private
+# to zd_render and never enter a Metal build.
+set(passDir ${CMAKE_BINARY_DIR}/passes)
+set(passSource ${zdVulkanDir}/../Metal)
+set(passNames Device Renderer Forward FinalShading FrameBuffers Lights Particles PostEffects PostProcessing
+              Projectors Resources Shadows UserInterface VisualItems AmbientOcclusionBloom Debug)
+set(passInputs RendererImpl.h GpuFormats.h PixelFormatMetal.h)
+file(MAKE_DIRECTORY ${passDir}/Render/Metal)
+foreach(name IN LISTS passNames)
+  list(APPEND passInputs ${name}.mm)
+  target_sources(zd_render PRIVATE ${passDir}/Render/Metal/${name}.cpp)
 endforeach()
-add_custom_target(zd_vulkan_shaders ALL DEPENDS ${zdVulkanFinished})
+foreach(file IN LISTS passInputs)
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${passSource}/${file})
+endforeach()
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${zdVulkanDir}/Passes/Translate.py)
+execute_process(COMMAND ${Python3_EXECUTABLE} ${zdVulkanDir}/Passes/Translate.py
+  ${passSource} ${passDir}/Render/Metal ${passInputs} COMMAND_ERROR_IS_FATAL ANY)
+target_include_directories(zd_render BEFORE PRIVATE ${passDir})
+target_sources(zd_render PRIVATE
+  ${zdVulkanDir}/Passes/Draw.cpp
+  ${zdVulkanDir}/Passes/Offscreen.cpp
+  ${zdVulkanDir}/Passes/Overlay.cpp
+  ${zdVulkanDir}/Passes/Presentation.cpp
+  ${zdVulkanDir}/Passes/Resources.cpp
+  ${zdVulkanDir}/Passes/Transfer.cpp)
+target_link_libraries(zd_render PRIVATE zd_overlay)

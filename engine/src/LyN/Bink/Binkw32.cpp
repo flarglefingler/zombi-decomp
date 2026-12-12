@@ -155,11 +155,11 @@ bool nextFrameDue(const Bink& bink) {
 }  // namespace
 
 std::unique_ptr<Bink> BinkOpen(const LyN::BigFile::Library& library, u32 key, LyN::Sound::Mixer* mixer) {
-    auto encoded = library.read(key);
-    if (!encoded) throw std::runtime_error("BinkOpen: clip is absent from the user's Data folder");
+    auto clip = library.find(key);
+    if (!clip) throw std::runtime_error("BinkOpen: clip is absent from the user's Data folder");
 
     auto bink = std::make_unique<Bink>();
-    bink->stream = std::make_unique<Stream>(std::move(*encoded));
+    bink->stream = std::make_unique<Stream>(*clip);
     bink->Width = bink->stream->width();
     bink->Height = bink->stream->height();
     bink->mixer = mixer;
@@ -231,9 +231,10 @@ void BinkPause(Bink& bink, bool pause) {
 
 
 // The codec behind the exe's BinkOpen/DoFrame/NextFrame/Wait/Close call layer: FFmpeg's demuxer and decoders
-// over the clip's bytes in memory (a custom I/O context reads and seeks them).
+// over seekable archive ranges during playback or bytes supplied by the tools.
 struct Stream::Impl {
-    explicit Impl(std::vector<u8> bytes) : encoded(std::move(bytes)) {}
+    explicit Impl(std::vector<u8> bytes) : encoded(std::move(bytes)), length(encoded.size()) {}
+    explicit Impl(LyN::BigFile::Library::Location clip) : source(clip), length(clip.entry->size) {}
 
     ~Impl() {
         av_packet_free(&packet);
@@ -247,10 +248,22 @@ struct Stream::Impl {
     // FFmpeg's read callback: the next `requested` bytes of the clip
     static int read(void* opaque, u8* destination, int requested) {
         auto& self = *static_cast<Impl*>(opaque);
-        size_t count = std::min<size_t>(requested, self.encoded.size() - self.cursor);
+        size_t count = std::min<size_t>(requested, self.length - self.cursor);
         if (!count) return AVERROR_EOF;
 
-        std::memcpy(destination, self.encoded.data() + self.cursor, count);
+        if (self.source.archive) {
+            // Archive caches decoded BFZ chunks. Read only the range FFmpeg needs,
+            // including after a seek. Exceptions cannot cross the C callback.
+            try {
+                const auto bytes = self.source.archive->read(*self.source.entry, self.cursor, count);
+                if (bytes.size() != count) return AVERROR(EIO);
+                std::memcpy(destination, bytes.data(), count);
+            } catch (...) {
+                return AVERROR(EIO);
+            }
+        } else {
+            std::memcpy(destination, self.encoded.data() + self.cursor, count);
+        }
         self.cursor += count;
 
         return int(count);
@@ -259,7 +272,7 @@ struct Stream::Impl {
     // FFmpeg's seek callback: the clip's size, or a new read position
     static int64_t seek(void* opaque, int64_t offset, int whence) {
         auto& self = *static_cast<Impl*>(opaque);
-        if (whence == AVSEEK_SIZE) return int64_t(self.encoded.size());
+        if (whence == AVSEEK_SIZE) return int64_t(self.length);
 
         int64_t base = 0;
         switch (whence & ~AVSEEK_FORCE) {
@@ -269,13 +282,13 @@ struct Stream::Impl {
                 base = int64_t(self.cursor);
                 break;
             case SEEK_END:
-                base = int64_t(self.encoded.size());
+                base = int64_t(self.length);
                 break;
             default:
                 return AVERROR(EINVAL);
         }
 
-        if (offset < -base || offset > int64_t(self.encoded.size()) - base) return AVERROR(EINVAL);
+        if (offset < -base || offset > int64_t(self.length) - base) return AVERROR(EINVAL);
         self.cursor = size_t(base + offset);
 
         return int64_t(self.cursor);
@@ -284,9 +297,12 @@ struct Stream::Impl {
     // Opens the demuxer over the clip's bytes, finds the first video and audio tracks and opens their decoders
     void open() {
         // A Bink 1 stream starts with "BIK"
-        if (encoded.size() < kMinimumClipBytes || std::memcmp(encoded.data(), "BIK", kSignatureLength) != 0)
+        u8 header[kMinimumClipBytes];
+        if (read(this, header, sizeof(header)) != int(sizeof(header)) ||
+            std::memcmp(header, "BIK", kSignatureLength) != 0)
             throw std::runtime_error("BinkOpen: input is not a Bink 1 stream");
 
+        cursor = 0;
         u8* buffer = static_cast<u8*>(av_malloc(kIoBufferSize));
         if (!buffer) throw std::bad_alloc();
 
@@ -440,7 +456,9 @@ struct Stream::Impl {
         }
     }
 
-    std::vector<u8> encoded;  // the clip's bytes
+    LyN::BigFile::Library::Location source{};
+    std::vector<u8> encoded;
+    size_t length;
     size_t cursor = 0;        // the custom I/O's read position
     AVIOContext* io = nullptr;
     AVFormatContext* format = nullptr;
@@ -455,6 +473,7 @@ struct Stream::Impl {
 };
 
 Stream::Stream(std::vector<u8> encoded) : impl_(std::make_unique<Impl>(std::move(encoded))) { impl_->open(); }
+Stream::Stream(LyN::BigFile::Library::Location clip) : impl_(std::make_unique<Impl>(clip)) { impl_->open(); }
 Stream::~Stream() = default;
 bool Stream::nextFrame(Frame& out) { return impl_->next(out); }
 std::vector<AudioChunk> Stream::takeAudio() { return std::exchange(impl_->chunks, {}); }

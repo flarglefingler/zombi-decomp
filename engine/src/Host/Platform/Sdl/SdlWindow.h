@@ -46,6 +46,7 @@ public:
     virtual void detach() = 0;
 
     // The display's vertical sync on or off from the next frame (the swapchain's present mode)
+    virtual void resized(u32, u32) {}
     virtual void setVsync(bool vsync) = 0;
 
     // The swapchain's size in pixels now, 0 x 0 without one

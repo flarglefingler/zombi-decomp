@@ -58,6 +58,10 @@ bool Context::create(const ContextOptions& options, std::string& error) {
     u32 version = VK_API_VERSION_1_0;
     functions.vkEnumerateInstanceVersion(&version);
     report.instanceVersion = version;
+    if (version < VK_API_VERSION_1_2) {
+        error = "Vulkan 1.2 or newer is required from the loader";
+        return false;
+    }
 
     u32 count = 0;
     functions.vkEnumerateInstanceExtensionProperties(nullptr, &count, nullptr);
@@ -94,7 +98,7 @@ bool Context::create(const ContextOptions& options, std::string& error) {
     VkApplicationInfo application{VK_STRUCTURE_TYPE_APPLICATION_INFO};
     application.pApplicationName = options.applicationName.c_str();
     application.pEngineName = "ZOMBI";
-    application.apiVersion = VK_API_VERSION_1_3;  // the backend's floor (vulkan-backend.md 3.1); a newer driver is fine
+    application.apiVersion = std::min(version, VK_API_VERSION_1_3);
     VkInstanceCreateInfo instanceInfo{VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO};
     instanceInfo.flags = instanceFlags;
     instanceInfo.pApplicationInfo = &application;
@@ -132,7 +136,12 @@ bool Context::create(const ContextOptions& options, std::string& error) {
         }
     }
 
-    // The device: the first that has 1.3 and a queue family with graphics, compute and presentation; a discrete GPU first
+    // These four extensions supply the 1.3 commands used by the renderer.
+    constexpr const char* promoted[] = {
+        VK_KHR_DYNAMIC_RENDERING_EXTENSION_NAME, VK_KHR_SYNCHRONIZATION_2_EXTENSION_NAME,
+        VK_EXT_EXTENDED_DYNAMIC_STATE_EXTENSION_NAME, VK_EXT_EXTENDED_DYNAMIC_STATE_2_EXTENSION_NAME};
+    bool extensions = false;
+    std::string reason = "requires Vulkan 1.2 or newer";
     functions.vkEnumeratePhysicalDevices(instance, &count, nullptr);
     std::vector<VkPhysicalDevice> devices(count);
     functions.vkEnumeratePhysicalDevices(instance, &count, devices.data());
@@ -144,7 +153,38 @@ bool Context::create(const ContextOptions& options, std::string& error) {
     for (VkPhysicalDevice candidate : devices) {
         VkPhysicalDeviceProperties2 properties{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2};
         functions.vkGetPhysicalDeviceProperties2(candidate, &properties);
-        if (properties.properties.apiVersion < VK_API_VERSION_1_3) continue;
+        const u32 api = std::min(application.apiVersion, properties.properties.apiVersion);
+        if (api < VK_API_VERSION_1_2) continue;
+        const bool legacy = api < VK_API_VERSION_1_3;
+        functions.vkEnumerateDeviceExtensionProperties(candidate, nullptr, &count, nullptr);
+        std::vector<VkExtensionProperties> available(count);
+        functions.vkEnumerateDeviceExtensionProperties(candidate, nullptr, &count, available.data());
+        std::string missing;
+        if ((surface || options.presentation) && !hasExtension(available, VK_KHR_SWAPCHAIN_EXTENSION_NAME))
+            missing += " VK_KHR_swapchain";
+        if (legacy)
+            for (auto name : promoted)
+                if (!hasExtension(available, name)) missing += std::string(" ") + name;
+        if (!missing.empty()) {
+            reason = std::string(properties.properties.deviceName) + " lacks" + missing;
+            continue;
+        }
+        VkPhysicalDeviceExtendedDynamicState2FeaturesEXT state2{
+            VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_EXTENDED_DYNAMIC_STATE_2_FEATURES_EXT};
+        VkPhysicalDeviceExtendedDynamicStateFeaturesEXT state{
+            VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_EXTENDED_DYNAMIC_STATE_FEATURES_EXT, &state2};
+        VkPhysicalDeviceSynchronization2Features sync{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SYNCHRONIZATION_2_FEATURES,
+                                                      legacy ? &state : nullptr};
+        VkPhysicalDeviceDynamicRenderingFeatures rendering{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DYNAMIC_RENDERING_FEATURES,
+                                                           &sync};
+        VkPhysicalDeviceFeatures2 supported{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, &rendering};
+        functions.vkGetPhysicalDeviceFeatures2(candidate, &supported);
+        if (!rendering.dynamicRendering || !sync.synchronization2 ||
+            (legacy && (!state.extendedDynamicState || !state2.extendedDynamicState2))) {
+            reason = "requires dynamic rendering, synchronization2 and extended dynamic state 1 and 2";
+            continue;
+        }
+        reason = "requires a graphics, compute and presenting queue";
         functions.vkGetPhysicalDeviceQueueFamilyProperties(candidate, &count, nullptr);
         std::vector<VkQueueFamilyProperties> families(count);
         functions.vkGetPhysicalDeviceQueueFamilyProperties(candidate, &count, families.data());
@@ -163,12 +203,14 @@ bool Context::create(const ContextOptions& options, std::string& error) {
         const int score = properties.properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU ? 2 : 1;
         if (score > bestScore) {
             bestScore = score;
+            extensions = legacy;
+            report.negotiatedVersion = legacy ? VK_API_VERSION_1_2 : VK_API_VERSION_1_3;
             physicalDevice = candidate;
             queueFamily = u32(family);
         }
     }
     if (physicalDevice == VK_NULL_HANDLE) {
-        error = "no Vulkan 1.3 device with a graphics, compute and presenting queue";
+        error = "no compatible Vulkan device: " + reason;
         return false;
     }
 
@@ -183,7 +225,7 @@ bool Context::create(const ContextOptions& options, std::string& error) {
     VkPhysicalDeviceVulkan12Properties properties12{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_PROPERTIES};
     VkPhysicalDeviceVulkan13Properties properties13{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_PROPERTIES};
     properties11.pNext = &properties12;
-    properties12.pNext = &properties13;
+    if (!extensions) properties12.pNext = &properties13;
     VkPhysicalDeviceProperties2 properties{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2};
     properties.pNext = &properties11;
     functions.vkGetPhysicalDeviceProperties2(physicalDevice, &properties);
@@ -197,8 +239,8 @@ bool Context::create(const ContextOptions& options, std::string& error) {
     report.apiVersion = properties.properties.apiVersion;
     report.type = properties.properties.deviceType;
     report.subgroupSize = properties11.subgroupSize;
-    report.minSubgroupSize = properties13.minSubgroupSize;
-    report.maxSubgroupSize = properties13.maxSubgroupSize;
+    report.minSubgroupSize = extensions ? report.subgroupSize : properties13.minSubgroupSize;
+    report.maxSubgroupSize = extensions ? report.subgroupSize : properties13.maxSubgroupSize;
     report.requiredSubgroupSizeStages = properties13.requiredSubgroupSizeStages;
     report.deviceId = properties.properties.deviceID;
     report.driverVersion = properties.properties.driverVersion;
@@ -214,13 +256,13 @@ bool Context::create(const ContextOptions& options, std::string& error) {
     VkPhysicalDeviceVulkan12Features features12{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES};
     VkPhysicalDeviceVulkan13Features features13{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES};
     features11.pNext = &features12;
-    features12.pNext = &features13;
+    if (!extensions) features12.pNext = &features13;
     features13.pNext = &localRead;
     VkPhysicalDeviceFeatures2 features{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2};
     features.pNext = &features11;
     functions.vkGetPhysicalDeviceFeatures2(physicalDevice, &features);
-    report.dynamicRendering = features13.dynamicRendering;
-    report.synchronization2 = features13.synchronization2;
+    report.dynamicRendering = extensions || features13.dynamicRendering;
+    report.synchronization2 = extensions || features13.synchronization2;
     report.subgroupSizeControl = features13.subgroupSizeControl;
     report.computeFullSubgroups = features13.computeFullSubgroups;
     report.timelineSemaphore = features12.timelineSemaphore;
@@ -250,16 +292,34 @@ bool Context::create(const ContextOptions& options, std::string& error) {
     // for a device without it (vulkan-backend.md 3.6, item 4)
     VkPhysicalDeviceVulkan12Features enable12{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES};
     enable12.shaderFloat16 = features12.shaderFloat16;
-    enable12.pNext = &enable13;
+    VkPhysicalDeviceExtendedDynamicState2FeaturesEXT state2{
+        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_EXTENDED_DYNAMIC_STATE_2_FEATURES_EXT, nullptr, VK_TRUE};
+    VkPhysicalDeviceExtendedDynamicStateFeaturesEXT state{
+        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_EXTENDED_DYNAMIC_STATE_FEATURES_EXT, &state2, VK_TRUE};
+    VkPhysicalDeviceSynchronization2Features sync{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SYNCHRONIZATION_2_FEATURES, &state,
+                                                  VK_TRUE};
+    VkPhysicalDeviceDynamicRenderingFeatures rendering{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DYNAMIC_RENDERING_FEATURES,
+                                                       &sync, VK_TRUE};
+    if (extensions)
+        enable12.pNext = &rendering;
+    else
+        enable12.pNext = &enable13;
     VkPhysicalDeviceFeatures2 enable{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2};
     enable.pNext = &enable12;
     enable.features.samplerAnisotropy = features.features.samplerAnisotropy;
     enable.features.textureCompressionBC = features.features.textureCompressionBC;
     enable.features.independentBlend = features.features.independentBlend;
     enable.features.depthClamp = features.features.depthClamp;
+    enable.features.fragmentStoresAndAtomics = features.features.fragmentStoresAndAtomics;
+    enable.features.shaderSampledImageArrayDynamicIndexing = features.features.shaderSampledImageArrayDynamicIndexing;
+    enable.features.shaderStorageImageWriteWithoutFormat = features.features.shaderStorageImageWriteWithoutFormat;
+    enable.features.fillModeNonSolid = features.features.fillModeNonSolid;
+    enable12.samplerMirrorClampToEdge = features12.samplerMirrorClampToEdge;
 
     std::vector<const char*> enabledDeviceExtensions;
-    if (surface)
+    if (extensions)
+        for (auto name : promoted) enabledDeviceExtensions.push_back(name);
+    if (surface || options.presentation)
         enabledDeviceExtensions.push_back(
             VK_KHR_SWAPCHAIN_EXTENSION_NAME);  // a run without a window has no surface extension
     if (report.portabilitySubset) enabledDeviceExtensions.push_back(kPortabilitySubset);
@@ -284,7 +344,7 @@ bool Context::create(const ContextOptions& options, std::string& error) {
         return false;
     }
     const char* missing = nullptr;
-    if (!functions.loadDevice(instance, device, &missing)) {
+    if (!functions.loadDevice(extensions, device, &missing)) {
         error = std::string("the device function ") + missing + " is missing";
         return false;
     }

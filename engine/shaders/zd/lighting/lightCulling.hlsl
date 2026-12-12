@@ -27,11 +27,18 @@ Texture2D<float> depthTex : SHADER_TEXTURE(0);
 groupshared uint depthMin;
 groupshared uint depthMax;
 
+#ifdef ZD_VULKAN
+groupshared uint masks[8];
+#endif
 [numthreads(16, 16, 1)]
 void cs_cull_lights(uint2 tile : SV_GroupID, uint2 local : SV_GroupThreadID, uint groupIndex : SV_GroupIndex) {
+#ifdef ZD_VULKAN
+    const uint lane = groupIndex % 32, simd = groupIndex / 32, simds = 8;
+#else
     const uint lane = WaveGetLaneIndex();
     const uint simd = groupIndex / WaveGetLaneCount();
     const uint simds = 256 / WaveGetLaneCount();
+#endif
     if (groupIndex == 0) {
         depthMin = 0x7F800000u;  // as_type<uint>(INFINITY)
         depthMax = 0u;
@@ -42,12 +49,19 @@ void cs_cull_lights(uint2 tile : SV_GroupID, uint2 local : SV_GroupThreadID, uin
     const uint2 size = uint2(cull.viewport.xy);
     const uint2 px = tile * kLightTileSize + local;
     float z = all(px < size) ? depthTex.Load(int3(px, 0)) : 1.0;
+#ifdef ZD_VULKAN
+    if (z < 1.0) {
+        InterlockedMin(depthMin, asuint(z));
+        InterlockedMax(depthMax, asuint(z));
+    }
+#else
     const float zMinSimd = WaveActiveMin(z < 1.0 ? z : asfloat(0x7F800000u));
     const float zMaxSimd = WaveActiveMax(z < 1.0 ? z : 0.0);
     if (lane == 0) {
         InterlockedMin(depthMin, asuint(zMinSimd));
         InterlockedMax(depthMax, asuint(zMaxSimd));
     }
+#endif
     GroupMemoryBarrierWithGroupSync();
 
     const uint zMin = depthMin;
@@ -72,8 +86,14 @@ void cs_cull_lights(uint2 tile : SV_GroupID, uint2 local : SV_GroupThreadID, uin
         normalize(float3(0.0, cull.proj.y, ndcLo.y)),    // bottom
         normalize(float3(0.0, -cull.proj.y, -ndcHi.y)),  // top
     };
+#ifdef ZD_VULKAN
+    // All 256 threads must reach both barriers, including lanes past the last light.
+    const uint wordLimit = (words + 7) & ~7u;
+#else
+    const uint wordLimit = words;
+#endif
     // Each wave tests 32 lights at a time, a lane each, and its ballot is the mask word.
-    for (uint w = simd; w < words; w += simds) {
+    for (uint w = simd; w < wordLimit; w += simds) {
         const uint i = w * 32 + lane;
         bool hit = i < cull.counts.x;
         if (hit && cull.counts.w != 0) {
@@ -82,7 +102,15 @@ void cs_cull_lights(uint2 tile : SV_GroupID, uint2 local : SV_GroupThreadID, uin
             hit = s.w >= 0.0 && d + s.w >= dNear && d - s.w <= dFar;
             for (uint k = 0; k < 4; k++) hit = hit && dot(planes[k], s.xyz) >= -s.w;
         }
+#ifdef ZD_VULKAN
+        if (!lane) masks[simd] = 0;
+        GroupMemoryBarrierWithGroupSync();
+        if (hit) InterlockedOr(masks[simd], 1u << lane);
+        GroupMemoryBarrierWithGroupSync();
+        if (!lane && w < words) tileMasks[outBase + w] = masks[simd];
+#else
         const uint bits = WaveActiveBallot(hit).x;
         if (lane == 0) tileMasks[outBase + w] = bits;
+#endif
     }
 }

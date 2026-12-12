@@ -7,8 +7,8 @@
 // kDeviceFunctions below gives the member `vkName` and its loading.
 // docs/after-finishing/vulkan-backend.md, 3.7 (why a table and not the loader's prototypes).
 //
-// The device functions are the Vulkan 1.3 core ones (dynamic rendering, synchronization2: the backend asks for a 1.3
-// device, docs/after-finishing/vulkan-backend.md 3.1).
+// Vulkan 1.2 loads the KHR and EXT names of commands promoted to 1.3.
+// The renderer uses the same table on both paths.
 
 #define VK_NO_PROTOTYPES
 #include <vulkan/vulkan.h>
@@ -43,13 +43,28 @@ namespace Host::Render::Vulkan {
     X(GetPhysicalDeviceSurfaceFormatsKHR)                                                                              \
     X(GetPhysicalDeviceSurfacePresentModesKHR)
 
+// Vulkan 1.2 uses the original extension entry points.
+#define ZD_VK_PROMOTED_FUNCTIONS(X)                                                                                    \
+    X(QueueSubmit2, KHR)                                                                                               \
+    X(CmdPipelineBarrier2, KHR)                                                                                        \
+    X(CmdBeginRendering, KHR)                                                                                          \
+    X(CmdEndRendering, KHR)                                                                                            \
+    X(CmdSetCullMode, EXT)                                                                                             \
+    X(CmdSetFrontFace, EXT)                                                                                            \
+    X(CmdSetDepthTestEnable, EXT)                                                                                      \
+    X(CmdSetDepthWriteEnable, EXT)                                                                                     \
+    X(CmdSetDepthCompareOp, EXT)                                                                                       \
+    X(CmdSetDepthBiasEnable, EXT)                                                                                      \
+    X(CmdSetStencilTestEnable, EXT)                                                                                    \
+    X(CmdSetStencilOp, EXT)                                                                                            \
+    X(CmdWriteTimestamp2, KHR)
+
 // X(name): loaded with the device (vkGetDeviceProcAddr: no loader trampoline)
 #define ZD_VK_DEVICE_FUNCTIONS(X)                                                                                      \
     X(DestroyDevice)                                                                                                   \
     X(GetDeviceQueue)                                                                                                  \
     X(DeviceWaitIdle)                                                                                                  \
     X(QueueWaitIdle)                                                                                                   \
-    X(QueueSubmit2)                                                                                                    \
     X(CreateImage)                                                                                                     \
     X(DestroyImage)                                                                                                    \
     X(GetImageMemoryRequirements)                                                                                      \
@@ -97,24 +112,13 @@ namespace Host::Render::Vulkan {
     X(DestroyFence)                                                                                                    \
     X(WaitForFences)                                                                                                   \
     X(ResetFences)                                                                                                     \
-    X(CmdPipelineBarrier2)                                                                                             \
-    X(CmdBeginRendering)                                                                                               \
-    X(CmdEndRendering)                                                                                                 \
     X(CmdBindPipeline)                                                                                                 \
     X(CmdBindDescriptorSets)                                                                                           \
     X(CmdBindVertexBuffers)                                                                                            \
     X(CmdBindIndexBuffer)                                                                                              \
     X(CmdSetViewport)                                                                                                  \
     X(CmdSetScissor)                                                                                                   \
-    X(CmdSetCullMode)                                                                                                  \
-    X(CmdSetFrontFace)                                                                                                 \
-    X(CmdSetDepthTestEnable)                                                                                           \
-    X(CmdSetDepthWriteEnable)                                                                                          \
-    X(CmdSetDepthCompareOp)                                                                                            \
-    X(CmdSetDepthBiasEnable)                                                                                           \
     X(CmdSetDepthBias)                                                                                                 \
-    X(CmdSetStencilTestEnable)                                                                                         \
-    X(CmdSetStencilOp)                                                                                                 \
     X(CmdSetStencilCompareMask)                                                                                        \
     X(CmdSetStencilWriteMask)                                                                                          \
     X(CmdSetStencilReference)                                                                                          \
@@ -122,6 +126,11 @@ namespace Host::Render::Vulkan {
     X(CmdDraw)                                                                                                         \
     X(CmdDrawIndexed)                                                                                                  \
     X(CmdDispatch)                                                                                                     \
+    X(CreateQueryPool)                                                                                                 \
+    X(DestroyQueryPool)                                                                                                \
+    X(CmdResetQueryPool)                                                                                               \
+    X(GetQueryPoolResults)                                                                                             \
+    X(CmdFillBuffer)                                                                                                   \
     X(CmdCopyBuffer)                                                                                                   \
     X(CmdCopyBufferToImage)                                                                                            \
     X(CmdCopyImageToBuffer)                                                                                            \
@@ -145,6 +154,9 @@ struct FunctionTable {
     ZD_VK_SURFACE_FUNCTIONS(ZD_VK_MEMBER)
     ZD_VK_DEVICE_FUNCTIONS(ZD_VK_MEMBER)
     ZD_VK_SWAPCHAIN_FUNCTIONS(ZD_VK_MEMBER)
+#define ZD_VK_PROMOTED_MEMBER(name, suffix) ZD_VK_MEMBER(name)
+    ZD_VK_PROMOTED_FUNCTIONS(ZD_VK_PROMOTED_MEMBER)
+#undef ZD_VK_PROMOTED_MEMBER
 #undef ZD_VK_MEMBER
     // The instance extension's debug names, when the extension is on (null otherwise)
     PFN_vkCreateDebugUtilsMessengerEXT vkCreateDebugUtilsMessengerEXT = nullptr;
@@ -157,7 +169,7 @@ struct FunctionTable {
     bool loadInstance(VkInstance instance, bool debugUtils);
 
     // Loads the device functions through vkGetDeviceProcAddr; false (with `missing` naming the first) when one is missing
-    bool loadDevice(VkInstance instance, VkDevice device, const char** missing);
+    bool loadDevice(bool extensions, VkDevice device, const char** missing);
 };
 
 }  // namespace Host::Render::Vulkan

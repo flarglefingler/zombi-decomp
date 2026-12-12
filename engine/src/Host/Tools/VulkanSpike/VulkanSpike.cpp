@@ -197,8 +197,11 @@ int main(int argc, char** argv) {
             return 2;
         }
     }
-    const fs::path spirvRoot = options.build / "shaders" / "vulkan";
+
     const fs::path metalRoot = options.build / "ZOMBI.app" / "Contents" / "Resources" / "shaders";
+    const fs::path spirvRoot =
+        fs::exists(metalRoot / "core/utils.index") ? metalRoot : options.build / "app" / "resources" / "shaders";
+    if (!fs::exists(metalRoot / "core/utils.metallib")) options.metal = false;
     Report report;
 
     // No device needed: the barrier inference
@@ -286,7 +289,7 @@ int main(int argc, char** argv) {
     }
     StateTracker tracker;
     ShaderLibrary shaders;
-    shaders.create(context, spirvRoot);
+    shaders.create(context, spirvRoot, options.build / "shaders" / "vulkan");
     SamplerCache samplers;
     samplers.create(context);
     PipelineLayouts layouts;

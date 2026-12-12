@@ -40,6 +40,7 @@ struct ReflectedBinding {
     u32 count = 1;  // the length of an array of descriptors (the lighting pass's cube maps are one)
     u32 blockSize = 0;  // a buffer's declared size in bytes (its fixed part, when it ends in a runtime array)
     bool runtimeArray = false;  // a storage buffer that ends in an array of unknown length
+    bool readOnly = false;
     u32 inputAttachmentIndex = 0;  // an input attachment's [[vk::input_attachment_index(n)]]
 };
 

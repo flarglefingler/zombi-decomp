@@ -21,6 +21,7 @@ struct ContextOptions {
     std::vector<std::string> instanceExtensions;  // the window system's (SDL_Vulkan_GetInstanceExtensions)
     // Makes the window's surface on the instance (SDL_Vulkan_CreateSurface); null: a device without a surface
     std::function<VkSurfaceKHR(VkInstance)> createSurface;
+    bool presentation = false; // SDL creates the window after the renderer
     bool validation = false;  // VK_LAYER_KHRONOS_validation and the debug messenger, when installed
     std::string applicationName = "ZOMBI";
 };
@@ -31,6 +32,7 @@ struct DeviceReport {
     std::string driverName;
     std::string driverInfo;
     u32 vendorId = 0;
+    u32 negotiatedVersion = 0;  // API in use by the renderer and allocator
     u32 instanceVersion = 0;
     u32 apiVersion = 0;  // the device's
     VkPhysicalDeviceType type = VK_PHYSICAL_DEVICE_TYPE_OTHER;

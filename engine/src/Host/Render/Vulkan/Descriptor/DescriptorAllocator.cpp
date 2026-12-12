@@ -14,6 +14,7 @@ void DescriptorAllocator::create(Context& context, u32 setsPerPool) {
 }
 
 void DescriptorAllocator::destroy() {
+    sets_.clear();
     if (context_) {
         for (VkDescriptorPool pool : pools_)
             context_->functions.vkDestroyDescriptorPool(context_->device, pool, nullptr);
@@ -67,6 +68,7 @@ VkDescriptorSet DescriptorAllocator::allocate(VkDescriptorSetLayout layout) {
 }
 
 void DescriptorAllocator::reset() {
+    sets_.clear();
     for (VkDescriptorPool pool : pools_) context_->functions.vkResetDescriptorPool(context_->device, pool, 0);
     current_ = 0;
     allocated_ = 0;
@@ -146,6 +148,34 @@ DescriptorWriter& DescriptorWriter::inputAttachment(u32 binding, VkImageView vie
     write.pImageInfo = &images_.back();
     writes_.push_back(write);
     return *this;
+}
+
+VkDescriptorSet DescriptorWriter::resolve(DescriptorAllocator& pool, VkDescriptorSetLayout layout) {
+    // Layout fixes the type, binding order, array lengths and immutable samplers.
+    key_.clear();
+    key_.push_back(u64(layout));
+    for (const auto& b : buffers_) {
+        key_.push_back(u64(b.buffer));
+        key_.push_back(b.offset);
+        key_.push_back(b.range);
+    }
+    for (const auto& image : images_) {
+        key_.push_back(u64(image.sampler));
+        key_.push_back(u64(image.imageView));
+        key_.push_back(image.imageLayout);
+    }
+    auto& set = pool.sets_[key_];
+    if (!set) {
+        set = pool.allocate(layout);
+        if (set) {
+            for (auto& write : writes_) write.dstSet = set;
+            update(*pool.context_);
+        }
+    }
+    writes_.clear();
+    buffers_.clear();
+    images_.clear();
+    return set;
 }
 
 void DescriptorWriter::update(Context& context) {

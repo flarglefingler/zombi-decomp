@@ -20,13 +20,15 @@ target_sources(zd_platform PRIVATE
 include(${CMAKE_SOURCE_DIR}/src/Host/Overlay/FreeType/FreeType.cmake)
 
 # The shaders: a placeholder chain unless a backend has defined its own (Sdl/NoShaderChain.cmake)
-include(${ZD_SDL_PLATFORM_DIR}/NoShaderChain.cmake)
+if(NOT ZD_VULKAN)
+  include(${ZD_SDL_PLATFORM_DIR}/NoShaderChain.cmake)
+endif()
 
 # The renderer: until a backend of Windows's and Linux's own is wired in, the null one (Host/Tools/NullRenderer): every call a
 # no-op, so the program links, opens its window and runs, and the headless checks run; ZD_NULL_RENDERER=OFF leaves the
 # renderer to the backend's own file
 option(ZD_NULL_RENDERER "Link the null renderer (no picture) instead of a GPU backend" ON)
-if(ZD_NULL_RENDERER)
+if(ZD_NULL_RENDERER AND NOT ZD_VULKAN)
   include(${CMAKE_SOURCE_DIR}/src/Host/Tools/NullRenderer/NullRenderer.cmake)
 endif()
 

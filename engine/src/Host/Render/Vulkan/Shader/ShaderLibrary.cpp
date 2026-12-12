@@ -15,7 +15,9 @@ const BakedSampler* ShaderEntry::bakedSampler(u32 binding) const {
     return nullptr;
 }
 
-void ShaderLibrary::create(Context& context, const std::filesystem::path& root) {
+void ShaderLibrary::create(Context& context, const std::filesystem::path& root,
+                           const std::filesystem::path& overrides) {
+    overrides_ = overrides;
     context_ = &context;
     root_ = root;
 }
@@ -38,6 +40,10 @@ const ShaderEntry* ShaderLibrary::load(const std::string& library, const std::st
     entry->library = library;
     entry->name = entryName;
     entry->file = root_ / library / (entryName + ".spv");
+    if (!overrides_.empty()) {
+        const auto alternative = overrides_ / library / (entryName + ".spv");
+        if (std::filesystem::exists(alternative)) entry->file = alternative;
+    }
     std::vector<u32> words = readSpirv(entry->file);
     if (words.empty()) {
         error = "cannot read the finished shader " + entry->file.string() +

@@ -114,6 +114,9 @@ private:
     void event(const SDL_Event& sdlEvent) {
         Input& input = input_;
         switch (sdlEvent.type) {
+            case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
+                if (presenter_) presenter_->resized(sdlEvent.window.data1, sdlEvent.window.data2);
+                break;
             case SDL_EVENT_QUIT:
             case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
                 gRunning = false;
@@ -266,6 +269,8 @@ private:
         {
             Gear::perf::Scope scope(Gear::perf::kUpdate);
             handler_.update(dt, input_);
+            const auto elapsed = SDL_GetTicksNS() - now;
+            if (elapsed >= 250000000) LOG_INFO("slow window update: %.1f ms", double(elapsed) / 1e6);
         }
 
         deliveredButtons_ = input_.mouseButtons;
@@ -380,14 +385,14 @@ int Window::run(const char* title, u32 width, u32 height, bool fullscreen, bool 
 
     if (!window) {
         LOG_ERROR("SDL: %s", SDL_GetError());
-        SDL_Quit();
+        SDL_QuitSubSystem(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD);
         return 1;
     }
 
     if (gPresenter && !gPresenter->attach(window, vsync, handler.drawsOnThread())) {
         LOG_ERROR("window: the renderer could not attach to the window");
         SDL_DestroyWindow(window);
-        SDL_Quit();
+        SDL_QuitSubSystem(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD);
         return 1;
     }
 
@@ -416,7 +421,7 @@ int Window::run(const char* title, u32 width, u32 height, bool fullscreen, bool 
     if (gPresenter) gPresenter->detach();
     gWindow = nullptr;
     SDL_DestroyWindow(window);
-    SDL_Quit();
+    SDL_QuitSubSystem(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD);
 
     return 0;
 }

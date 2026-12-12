@@ -1,6 +1,7 @@
 #pragma once
 
 #include <deque>
+#include <map>
 #include <vector>
 
 #include "Render/Vulkan/Context.h"
@@ -33,6 +34,8 @@ public:
     u32 allocated() const { return allocated_; }  // sets handed out since the last reset
 
 private:
+    friend class DescriptorWriter;
+    std::map<std::vector<u64>, VkDescriptorSet> sets_;
     VkDescriptorPool openPool();
 
     Context* context_ = nullptr;
@@ -58,8 +61,12 @@ public:
     DescriptorWriter& inputAttachment(u32 binding, VkImageView view, VkImageLayout layout);
 
     void update(Context& context);
+    // Resolve a complete set in layout order. The frame owns all referenced
+    // objects until its allocator resets. Dynamic offsets belong to the bind.
+    VkDescriptorSet resolve(DescriptorAllocator& pool, VkDescriptorSetLayout layout);
 
 private:
+    std::vector<u64> key_;
     VkDescriptorSet set_;
     std::deque<VkDescriptorBufferInfo> buffers_;  // deques: the writes point into them
     std::deque<VkDescriptorImageInfo> images_;
