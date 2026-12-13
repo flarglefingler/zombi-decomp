@@ -122,9 +122,7 @@
 #include "AiNative/UniverseConfig.h"
 #include "Tools/Play/InputScript.h"
 #include "Network/CoopSession.h"
-#if defined(__APPLE__)
-#include "Network/MacOS/BonjourDiscovery.h"  // the co-op lobby's local network games (ours)
-#endif
+#include "Network/Discovery.h"
 #include "Tools/Play/CoopLaunch.h"
 #include "Tools/Play/CoopLobby.h"
 #include "Tools/Play/PlayerSession.h"
@@ -2205,9 +2203,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         coopServices.configFolder = Host::Platform::userDataDir();
         coopServices.clipboard = [](const std::string& text) { return Host::Platform::clipboardSet(text); };
         coopServices.clipboardRead = [] { return Host::Platform::clipboardGet(); };
-#if defined(__APPLE__)
-        coopServices.discoveryMake = [] { return std::make_unique<Host::Network::BonjourDiscovery>(); };
-#endif
+        coopServices.discoveryMake = Host::Network::makeLanDiscovery;
         coopServices.keyText = [](u8 key, bool shift) { return Host::Console::keyText(key, shift); };
         coopServices.logFolder = Host::Platform::logDir();
         coopServices.wallClock = true;

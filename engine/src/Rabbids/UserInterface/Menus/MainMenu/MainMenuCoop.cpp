@@ -109,67 +109,55 @@ void MainMenu::coopShow() {
     MenuList list;
     std::string typed;
     const coop::Typing typing = lobby->typing(typed);
-    const std::string version = "Co-op " + lobby->version() + ".";
     switch (coopPage_) {
         case CoopPage::Root: {
             const std::string name = lobby->name();
-            list.addText("HOST A GAME", kCoopHost, "Start a session other players can join. " + version);
-            list.addText("JOIN A GAME", kCoopJoin,
-                         "Join a session on this network, or by its host's address. " + version);
-            list.addText("NAME: " + (name.empty() ? std::string("(Player1, Player2... by joining order)") : name),
-                         kCoopName, "The name over your head in a session. " + version);
-            const std::string folder = lobby->logFolder();
+            list.addText("HOST A GAME", kCoopHost, "Create a lobby.");
+            list.addText("JOIN A GAME", kCoopJoin, "Join a friend's lobby.");
+            list.addText("NAME: " + (name.empty() ? std::string("AUTO") : name), kCoopName, "Change your name.");
             list.addText(std::string("CO-OP LOG: ") + (lobby->logOn() ? "ON" : "OFF"), kCoopLog,
-                         "Writes the session's lines into the game's log" +
-                             (folder.empty() ? std::string() : " (" + folder + ")") + ", for a bug report. " + version);
+                         "Log connection details.");
+            list.addText(lobby->version(), kCoopNone, "");
             break;
         }
         case CoopPage::HostChoice: {
             const SaveManager* saves = saveManager();
             if (saves && saves->slotInfo(kNormalSlot).present)
-                list.addText("CONTINUE THE SAVED GAME", kCoopContinue,
-                             "Your campaign's save: each player joins it with a survivor of their own.");
-            list.addText("NEW GAME", kCoopNewGame, "A new campaign from the start, for everyone in the session.");
+                list.addText("CONTINUE", kCoopContinue, "Resume your campaign.");
+            list.addText("NEW GAME", kCoopNewGame, "Start a new campaign.");
             break;
         }
         case CoopPage::Name:
             list.addText("NAME: " + caret(typing == coop::Typing::Typing ? typed : lobby->name()), kCoopNone,
-                         "Type your name, then Enter. Esc keeps the old one.");
+                         "Press Enter to save your name.");
             break;
         case CoopPage::Address:
             list.addText("HOST: " + caret(typing == coop::Typing::Typing ? typed : coopAddress_), kCoopNone,
-                         "Type the host's address (as 192.168.1.20 or 192.168.1.20:" +
-                             std::to_string(coop::kDefaultPort) + "), then Enter. Esc goes back.");
+                         "Enter the host's IP or IP:port.");
             break;
         case CoopPage::Lobby: {
             const coop::LobbyState state = lobby->state();
             std::string players;
             for (int i = 0; i < lobby->playerCount(); i++) players += (i ? ", " : "") + lobby->playerName(i);
             if (state == coop::LobbyState::Hosting) {
-                list.addText("START", kCoopStart, "Everyone in the session plays from here.");
-                list.addText("COPY ADDRESS " + lobby->address(), kCoopCopy,
-                             "Give this address to the players who join (port " + std::to_string(coop::kDefaultPort) +
-                                 ", UDP). " + version);
+                list.addText("START", kCoopStart, "Start the game.");
+                list.addText("COPY LAN ADDRESS " + lobby->address(), kCoopCopy, "For players on your network.");
             } else if (state == coop::LobbyState::Joining) {
-                list.addText("JOINING " + coopAddress_ + "...", kCoopNone, "Waiting for the host's answer. " + version);
+                list.addText("JOINING " + coopAddress_ + "...", kCoopNone, "Connecting...");
             } else {
-                list.addText("WAITING FOR THE HOST TO START", kCoopNone, "The host chooses when to start. " + version);
+                list.addText("WAITING FOR HOST", kCoopNone, "The host starts the game.");
             }
-
             list.addText("PLAYERS: " + (players.empty() ? std::string("-") : players), kCoopNone,
-                         "Who is in the session.");
-            list.addText("LEAVE", kCoopLeave, "Leave the session.");
+                         "Players in the lobby.");
+            list.addText("LEAVE", kCoopLeave, "Leave the lobby.");
             break;
         }
         case CoopPage::Message:
             list.addText("OK", kCoopOk, coopMessageText_);
             break;
         case CoopPage::JoinChoice:
-            list.addText("JOIN BY ADDRESS", kCoopJoinAddress,
-                         "Type or paste the host's address: over the internet, or when the search finds nothing. " +
-                             version);
-            list.addText("FIND GAMES ON THIS NETWORK", kCoopJoinLan,
-                         "The games hosted on your local network (the same Wi-Fi or home network). " + version);
+            list.addText("JOIN BY ADDRESS", kCoopJoinAddress, "Enter the host's IP to play online.");
+            list.addText("FIND LAN GAMES", kCoopJoinLan, "Find games on your network.");
             break;
         case CoopPage::LocalNetwork: {
             coop::LanGame game;
@@ -180,15 +168,10 @@ void MainMenu::coopShow() {
                     row += " (ANOTHER BUILD)";
                 else if (game.playing)
                     row += " (PLAYING)";
-                list.addText(
-                    row, kCoopLanFirst + i,
-                    "Join this game (" + game.address + ")." +
-                        (game.sameBuild ? std::string() : " The host runs another build: it will refuse you."));
+                list.addText(row, kCoopLanFirst + i,
+                             game.sameBuild ? "Join " + game.address : "Your builds don't match.");
             }
-            if (list.count() == 0)
-                list.addText(
-                    "SEARCHING...", kCoopNone,
-                    "Looking for games hosted on this network. Esc goes back; JOIN BY ADDRESS works anywhere.");
+            if (list.count() == 0) list.addText("SEARCHING...", kCoopNone, "On another network? Use Join by Address.");
             break;
         }
     }
@@ -202,7 +185,8 @@ void MainMenu::coopShow() {
     shown += std::to_string(int(lobby->state())) + (lobby->logOn() ? "|log" : "");
     coop::LanGame game;
     for (int i = 0; coopPage_ == CoopPage::LocalNetwork && lobby->lanGame(i, game); i++)
-        shown += "|" + game.name + game.address + std::to_string(game.players) + std::to_string(int(game.playing));
+        shown += "|" + game.name + game.address + std::to_string(game.players) + std::to_string(int(game.playing)) +
+                 std::to_string(int(game.sameBuild));
     if (shown == coopShown_) return;
 
     coopShown_ = shown;
@@ -291,7 +275,9 @@ void MainMenu::coopUpdate() {
     coopShow();
     if (typing == coop::Typing::Typing) return;
 
-    const i32 code = menuInputRead(&selection_, menuListCount(), &timer_, false, kInputAllDevices);
+    // The build below CO-OP LOG is a read-only footer.
+    const u32 choices = menuListCount() - (coopPage_ == CoopPage::Root ? 1u : 0u);
+    const i32 code = menuInputRead(&selection_, choices, &timer_, false, kInputAllDevices);
     switch (code) {
         case kMenuConfirm:
         case kMenuStart: {

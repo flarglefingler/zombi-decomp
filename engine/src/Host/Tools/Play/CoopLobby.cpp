@@ -137,13 +137,11 @@ void CoopLobby::logSet(bool on) {
     out << (on ? "1" : "0") << "\n";
 }
 
-u64 CoopLobby::buildId() const {
-    return g_buildIdOverride ? g_buildIdOverride : ZD_COOP_BUILD_ID;
-}
+u64 CoopLobby::buildId() const { return g_buildIdOverride ? g_buildIdOverride : ZD_COOP_BUILD_ID; }
 
 std::string CoopLobby::version() const {
     char text[32];
-    std::snprintf(text, sizeof text, "build %08X", unsigned(buildId() >> 32));
+    std::snprintf(text, sizeof text, "BUILD %016llX", static_cast<unsigned long long>(buildId()));
 
     return text;
 }
@@ -235,12 +233,14 @@ bool CoopLobby::join(const std::string& text, std::string* message) {
             address += character;
     uint16_t port = coop::kDefaultPort;
     if (const size_t colon = address.rfind(':'); colon != std::string::npos) {
-        port = uint16_t(std::strtoul(address.c_str() + colon + 1, nullptr, kDecimalBase));
+        char* end = nullptr;
+        const auto value = std::strtoul(address.c_str() + colon + 1, &end, kDecimalBase);
+        port = *end || value > UINT16_MAX ? 0 : uint16_t(value);
         address.resize(colon);
     }
 
-    if (address.empty() || port == 0) {
-        if (message) *message = "Type the host's address, as 192.168.1.20 or 192.168.1.20:27960.";
+    if (address.empty() || address.find(':') != std::string::npos || port == 0) {
+        if (message) *message = "Enter a valid host IP or IP:port.";
 
         return false;
     }
@@ -278,7 +278,11 @@ std::string CoopLobby::messageTake() {
 void CoopLobby::notice(const std::string& line) {
     // The session's notices a player is told of (the others go to the log only); in play, the chat tells a guest too
     const bool playing = !session_ || state_ == coop::LobbyState::Started;
-    if (line.rfind("join refused: ", 0) == 0) {
+    if (line == "join refused: the host did not answer") {
+        closedWith("No reply. Check the host's IP and UDP port.");
+    } else if (line.rfind("join refused: the host runs build ", 0) == 0) {
+        closedWith("Join refused. Your builds don't match.");
+    } else if (line.rfind("join refused: ", 0) == 0) {
         closedWith("The host refused to let you in: " + line.substr(14));
     } else if (line == "the host ended the session") {
         if (playing) chatAdd("The host closed the session.", true);
@@ -684,7 +688,7 @@ bool CoopLobby::poll(coop::Message& out) { return session_ && session_->poll(out
 
 uint64_t CoopLobby::timeMilliseconds() const { return session_ ? session_->timeMilliseconds() : 0; }
 
-// The local network (docs/after-finishing/coop.md 12.30) [I]: a hosted lobby is a Bonjour record ("Alice's game", its port,
+// The local network (docs/after-finishing/coop.md 12.30) [I]: a hosted lobby is a LAN record ("Alice's game", its port,
 // the build, the players, whether START was chosen) until it is left; JOIN A GAME's search lists the records found
 Network::Discovery* CoopLobby::discovery() {
     if (!discovery_ && !discoveryTried_ && services_.discoveryMake) discovery_ = services_.discoveryMake();
@@ -699,8 +703,7 @@ void CoopLobby::lanAnnounce() {
     Network::ServiceInfo record;
     record.name = (name_.empty() ? std::string("Player1") : name_) + "'s game";
     record.port = port_;
-    char build[16];
-    std::snprintf(build, sizeof build, "%08X", unsigned(buildId() >> 32));
+    const std::string build = version();
     record.text = {
         {"version", build}, {"players", std::to_string(playerCount())}, {"playing", startChosen_ ? "1" : "0"}};
     std::string key = record.name + "|" + std::to_string(record.port);
@@ -738,6 +741,7 @@ void CoopLobby::lanSearch(bool on) {
 
     std::string error;
     if (!lan->browse(&error)) {
+        closedWith("LAN search unavailable. Use Join by Address.");
         Gear::trace(Gear::Channel::Coop, "coop lan search failed: %s\n", error.c_str());
         return;
     }
@@ -746,16 +750,20 @@ void CoopLobby::lanSearch(bool on) {
 }
 
 void CoopLobby::lanPoll() {
-    if (!lanSearching_ || !discovery_) return;
+    if (!discovery_ || (!lanSearching_ && lanAnnounced_.empty())) return;
 
     std::vector<Network::DiscoveryEvent> events;
     discovery_->poll(events);
-    char build[16];
-    std::snprintf(build, sizeof build, "%08X", unsigned(buildId() >> 32));
+    if (!lanSearching_ || events.empty()) return;
+    const std::string build = version();
     for (const Network::DiscoveryEvent& event : events) {
         const std::string& name = event.service.name;
-        std::erase_if(lanGames_, [&](const coop::LanGame& game) { return game.name == name; });
+        const std::string endpoint = event.service.address + ":" + std::to_string(event.service.port);
+        const auto existing = std::find_if(lanGames_.begin(), lanGames_.end(), [&](const coop::LanGame& game) {
+            return event.service.address.empty() ? game.name == name : game.address == endpoint;
+        });
         if (event.type == Network::DiscoveryEventType::Lost) {
+            if (existing != lanGames_.end()) lanGames_.erase(existing);
             Gear::trace(Gear::Channel::Coop, "coop lan lost \"%s\"\n", name.c_str());
             continue;
         }
@@ -766,11 +774,14 @@ void CoopLobby::lanPoll() {
         };
         coop::LanGame game;
         game.name = name;
-        game.address = event.service.address + ":" + std::to_string(event.service.port);
+        game.address = endpoint;
         game.players = std::atoi(field("players").c_str());
         game.sameBuild = field("version") == build;
         game.playing = field("playing") == "1";
-        lanGames_.push_back(game);
+        if (existing == lanGames_.end())
+            lanGames_.push_back(game);
+        else
+            *existing = game;
         Gear::trace(Gear::Channel::Coop, "coop lan found \"%s\" at %s players=%d same_build=%d playing=%d\n",
                     name.c_str(), game.address.c_str(), game.players, int(game.sameBuild), int(game.playing));
     }

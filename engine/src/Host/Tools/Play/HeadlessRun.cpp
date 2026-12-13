@@ -12,9 +12,7 @@
 
 #include "Console/KeyText.h"
 #include "Network/CoopSession.h"
-#if defined(__APPLE__)
-#include "Network/MacOS/BonjourDiscovery.h"  // the co-op lobby's local network games (ours)
-#endif
+#include "Network/Discovery.h"
 #include "Platform/Platform.h"
 #include "Tools/Play/CoopLobby.h"
 
@@ -138,9 +136,7 @@ int HeadlessRun::execute(int argc, char** argv) {
     coopServices.keyText = [](u8 key, bool shift) { return Host::Console::keyText(key, shift); };
     coopServices.wallClock = coopPace;
     coopServices.port = coopPort;
-#if defined(__APPLE__)
-    coopServices.discoveryMake = [] { return std::make_unique<Host::Network::BonjourDiscovery>(); };
-#endif
+    coopServices.discoveryMake = Host::Network::makeLanDiscovery;
     // (a test's clipboard, --coop-clipboard: a headless run has no window's)
     if (!coopClipboard.empty()) coopServices.clipboardRead = [text = coopClipboard] { return text; };
     player.coopLobby().servicesSet(std::move(coopServices));

@@ -1,7 +1,10 @@
 #include "Network/EnetTransport.h"
+#include "Network/Discovery.h"
+#include "Network/Message.h"
 
 #include <enet/enet.h>
 
+#include <algorithm>
 #include <chrono>
 #include <mutex>
 #include <thread>
@@ -96,14 +99,14 @@ bool EnetTransport::listen(uint16_t port, uint32_t maxPeers, std::string* error)
 uint16_t EnetTransport::listeningPort() const { return state_->port; }
 
 PeerId EnetTransport::connect(const Address& address, std::string* error) {
+    // Initialize Winsock before resolving the address, even on a guest-only launch.
+    if (!state_->ensureHost(nullptr, kMaxPeers, error)) return kInvalidPeer;
     ENetAddress target;
     if (enet_address_set_host(&target, address.host.c_str()) != 0) {
         if (error) *error = "cannot resolve '" + address.host + "'";
         return kInvalidPeer;
     }
     target.port = address.port;
-    // A transport that only connects gets an ephemeral port of its own
-    if (!state_->ensureHost(nullptr, kMaxPeers, error)) return kInvalidPeer;
     ENetPeer* peer = enet_host_connect(state_->host, &target, kChannelCount, 0);
     if (peer == nullptr) {
         if (error) *error = "no free peer slot";
@@ -233,5 +236,144 @@ void EnetTransport::shutdown() {
         state_->acquired = false;
     }
 }
+
+// LAN announcements use a separate, nonblocking socket. Direct joins never
+// depend on a broadcast making it through the router or local firewall.
+namespace {
+
+constexpr uint16_t kLanPort = 27961;
+constexpr uint8_t kLanRecord = 1;
+constexpr uint32_t kLanMagic = 0x5A434F50;  // ZCOP
+constexpr size_t kLanLimit = 8;  // the lobby menu's visible rows
+using Clock = std::chrono::steady_clock;
+
+class LanDiscovery final : public Discovery {
+public:
+    ~LanDiscovery() override { closeSocket(); }
+    const char* name() const override { return "UDP LAN"; }
+
+    bool announce(const ServiceInfo& service, std::string* error) override {
+        MessageWriter record(kLanRecord);
+        record.u32(kLanMagic).u16(service.port).string(service.name);
+        for (const char* key : {"version", "players", "playing"}) {
+            const auto field = service.text.find(key);
+            if (field == service.text.end()) return false;
+            record.string(field->second);
+        }
+        if (!record.ok() || !service.port) return false;
+        if (announcement_.empty() && !openSocket(false, error)) return false;
+        announcement_ = record.finish();
+        next_ = {};
+        return true;
+    }
+
+    void withdraw() override {
+        if (!announcement_.empty()) closeSocket();
+    }
+
+    bool browse(std::string* error) override { return openSocket(true, error); }
+    void stopBrowsing() override {
+        if (announcement_.empty()) closeSocket();
+    }
+
+    void poll(std::vector<DiscoveryEvent>& events) override {
+        if (socket_ == ENET_SOCKET_NULL) return;
+        const auto now = Clock::now();
+        if (!announcement_.empty()) {
+            if (now < next_) return;
+            next_ = now + std::chrono::seconds(1);
+            const ENetAddress target{ENET_HOST_BROADCAST, kLanPort};
+            ENetBuffer buffer;
+            buffer.data = announcement_.data();
+            buffer.dataLength = announcement_.size();
+            enet_socket_send(socket_, &target, &buffer, 1);
+            return;
+        }
+
+        for (auto it = seen_.begin(); it != seen_.end();) {
+            if (now - it->second.last < std::chrono::seconds(4)) {
+                ++it;
+                continue;
+            }
+            events.push_back({DiscoveryEventType::Lost, it->second.info});
+            it = seen_.erase(it);
+        }
+        // Bound both work per frame and the set of remembered senders.
+        for (int i = 0; i < 16; ++i) {
+            uint8_t packet[256];
+            ENetBuffer buffer;
+            buffer.data = packet;
+            buffer.dataLength = sizeof packet;
+            ENetAddress from{};
+            const int size = enet_socket_receive(socket_, &from, &buffer, 1);
+            if (size <= 0) break;
+            MessageReader record(packet, size_t(size));
+            if (record.type() != kLanRecord || record.u32() != kLanMagic) continue;
+            ServiceInfo info;
+            info.port = record.u16();
+            info.name = record.string(40);
+            info.text["version"] = record.string(22);
+            info.text["players"] = record.string(1);
+            info.text["playing"] = record.string(1);
+            if (!record.atEnd() || !info.port || info.name.empty() ||
+                std::any_of(info.name.begin(), info.name.end(), [](unsigned char c) { return c < 32 || c == 127; }) ||
+                info.text["players"] < "1" || info.text["players"] > "4" ||
+                (info.text["playing"] != "0" && info.text["playing"] != "1"))
+                continue;
+            char ip[16];
+            if (enet_address_get_host_ip(&from, ip, sizeof ip) != 0) continue;
+            info.address = ip;
+            auto key = std::make_pair(from.host, info.port);
+            if (seen_.size() >= kLanLimit && !seen_.count(key)) continue;
+            auto& entry = seen_[key];
+            entry.last = now;
+            if (entry.info.name == info.name && entry.info.text == info.text) continue;
+            entry.info = info;
+            events.push_back({DiscoveryEventType::Found, info});
+        }
+    }
+
+private:
+    bool openSocket(bool listen, std::string* error) {
+        closeSocket();
+        if (enetAcquire()) {
+            socket_ = enet_socket_create(ENET_SOCKET_TYPE_DATAGRAM);
+            if (socket_ != ENET_SOCKET_NULL) {
+                const ENetAddress local{ENET_HOST_ANY, kLanPort};
+                if (enet_socket_set_option(socket_, ENET_SOCKOPT_NONBLOCK, 1) == 0 &&
+                    enet_socket_set_option(socket_, listen ? ENET_SOCKOPT_REUSEADDR : ENET_SOCKOPT_BROADCAST, 1) == 0 &&
+                    (!listen || enet_socket_bind(socket_, &local) == 0))
+                    return true;
+                enet_socket_destroy(socket_);
+                socket_ = ENET_SOCKET_NULL;
+            }
+            enetRelease();
+        }
+        if (error) *error = "Could not open the LAN socket.";
+        return false;
+    }
+
+    void closeSocket() {
+        if (socket_ == ENET_SOCKET_NULL) return;
+        enet_socket_destroy(socket_);
+        socket_ = ENET_SOCKET_NULL;
+        enetRelease();
+        announcement_.clear();
+        seen_.clear();
+    }
+
+    struct Entry {
+        Clock::time_point last;
+        ServiceInfo info;
+    };
+    ENetSocket socket_ = ENET_SOCKET_NULL;
+    Clock::time_point next_{};
+    std::vector<uint8_t> announcement_;
+    std::map<std::pair<uint32_t, uint16_t>, Entry> seen_;
+};
+
+}  // namespace
+
+std::unique_ptr<Discovery> makeLanDiscovery() { return std::make_unique<LanDiscovery>(); }
 
 }  // namespace Host::Network

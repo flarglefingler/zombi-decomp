@@ -679,17 +679,14 @@ All ours and [I], in `docs/deviations.md` (T552, T553). How to run the test: [co
 
 **Not done in 5c.** No in-game "report a bug" button (the friend sends the log folder by hand); the crash log does not name the frame's state (the level, the players); four players are not checked.
 
-### 12.30 Joining on the local network (2026-12-02)
+### 12.30 Joining a game (2026-12-12)
 
-Asked for after the first two-window try. All ours and [I], in `docs/deviations.md` (T554). Checked by `tools/check_coop_lobby.py`'s `lobby_lan` (fails with the announce off: "the host's lobby was not announced").
+Compare the full build ID under **CO-OP LOG** on both machines. The lobby uses the same 64-bit ID in the join handshake and in LAN announcements. Metal and Vulkan builds from the same sources can play together.
 
-**JOIN A GAME** is now a choice: **JOIN BY ADDRESS** (the typed or pasted address, 12.25, for the internet or when the search finds nothing) and **FIND GAMES ON THIS NETWORK**, a list of the lobbies hosted on the local network, each "Alice's game - 2/4 PLAYERS" (with "(PLAYING)" once its host chose START, "(ANOTHER BUILD)" for a host whose build would refuse this one); Enter on one joins it by its address, as a typed one would. While nothing is found the list shows SEARCHING...; Esc goes back to the choice (as Esc while typing the address now does).
+- **Join by Address** accepts the host's IPv4 address or hostname with an optional UDP port. The default is 27960. For internet play, forward that UDP port to the host and share the public address. **Copy LAN Address** supplies the local address only.
+- **Find LAN Games** lists up to eight lobbies on the local broadcast network. It needs no internet service. If the router blocks broadcasts, join by address.
 
-**The record.** A hosted lobby (the menu's HOST A GAME) announces itself through the network library's discovery (`Host/Network/Discovery.h`; on macOS Bonjour, `MacOS/BonjourDiscovery`, `_zombi-coop._udp`): its name (the host's name and "'s game", `Player1's game` with none set), its port, and the text fields `version` (the build id), `players` and `playing`; it is announced again when one of them changes and withdrawn when the lobby is left. The search runs only while the list is shown. The app's Info.plist declares the service type (`NSBonjourServices`) and why it uses the local network (`NSLocalNetworkUsageDescription`): macOS 15 and later ask the player once, at the first search or announce; refused, the list stays empty and JOIN BY ADDRESS still works. A `--coop-host` run is not announced (the menu's lobbies only).
-
-Check: `lobby_lan` (the host names itself `Lan<port>` and hosts a new game; the guest's FIND GAMES ON THIS NETWORK lists "Lan<port>'s game - 1/4 PLAYERS" without any address typed, and Enter on it joins; the host's record follows its lobby: 2 players, then withdrawn as it leaves).
-
-**Not done.** Only Bonjour (macOS): another OS would need its own `Discovery`; games on another subnet or over the internet are not found (that is what an address, a forwarded port or Tailscale is for); the list shows at most what the menu's list holds (eight rows).
+The Windows and macOS lobbies use the same nonblocking ENet UDP socket API for discovery. Hosts advertise once per second on UDP 27961. A guest uses the sender's IP and the advertised game port. Records expire after four seconds and are keyed by endpoint so two hosts with the same name can coexist. Choosing a result follows the same join path as entering the address. The Bonjour implementation remains available to the standalone network tool.
 
 ### 12.31 A guest's corpses: looted, walked through, and gone with the host's (2026-12-02)
 

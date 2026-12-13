@@ -12,6 +12,7 @@
 
 #include <cstdint>
 #include <map>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -54,6 +55,9 @@ public:
 
     virtual const char* name() const = 0;
 };
+
+// Shared by the Windows and macOS lobbies. Poll also pumps host announcements.
+std::unique_ptr<Discovery> makeLanDiscovery();
 
 // The size of a record's text fields as they go on the wire: each is a length byte and "key=value".
 inline size_t discoveryTextBytes(const std::map<std::string, std::string>& text) {

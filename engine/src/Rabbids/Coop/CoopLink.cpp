@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cmath>
 #include <chrono>
 #include <cstdio>
@@ -235,6 +236,13 @@ struct Pose {
     f32 sight[3] = {0, 1, 0};
     f32 banking[3] = {0, 0, 1};
 };
+
+// These gameplay fields go on the wire as raw bytes. Reject an incompatible
+// target at build time even if it has the same source fingerprint.
+static_assert(std::endian::native == std::endian::little);
+static_assert(sizeof(f32) == 4 && sizeof(Pose) == 36);
+static_assert(sizeof(Gear::Vec3) == 12 && sizeof(Gear::Mat4) == 64);
+static_assert(sizeof(DamageInfoBodyPart) == 36 && offsetof(DamageInfoBodyPart, position) == 4);
 
 // What a player's body shows besides where it stands (docs/after-finishing/coop.md 12.9): dead or alive, the torch on or off, and the
 // pitch of its look (its yaw is the pose's sight)

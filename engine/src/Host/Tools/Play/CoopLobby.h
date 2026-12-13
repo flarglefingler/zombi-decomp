@@ -49,7 +49,7 @@ public:
         bool wallClock = false;
         u16 port = 0;  // HOST A GAME's port (0: coop::kDefaultPort): a test's
         std::filesystem::path logFolder;  // where the game's log files are (the window's: Platform::logDir)
-        // The local network's discovery (Bonjour on macOS: Network/MacOS/BonjourDiscovery.h); none: no LAN games
+        // The lobby uses the same UDP announcements on every platform.
         std::function<std::unique_ptr<Network::Discovery>()> discoveryMake;
     };
     void servicesSet(Services services);  // (the saved name read)
