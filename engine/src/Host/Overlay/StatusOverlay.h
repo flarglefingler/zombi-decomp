@@ -43,7 +43,7 @@ struct Source {
     std::function<bool()> playing;
 
     // The viewer's status line: while flying, the camera as --camera takes it, the draws, the
-    // camera's sector and the sound areas. Set once the viewer exists (setStatus).
+    // camera's sector and the sound areas. Set once the viewer exists (setViewer).
     std::function<const char*()> status;
 
     // Ours (co-op): the session whose name tags are drawn over the frame (nothing else of the overlay with it off)
@@ -63,7 +63,12 @@ public:
 
     // An in-process area change: the new level state's name
     void setLevel(std::string level);
-    void setStatus(std::function<const char*()> status) { source_.status = std::move(status); }
+    void setViewer(std::function<Host::Render::Camera&()> camera, std::function<bool()> playing,
+                   std::function<const char*()> status) {
+        source_.camera = std::move(camera);
+        source_.playing = std::move(playing);
+        source_.status = std::move(status);
+    }
 
     // Every live frame: the real frame time, for the frame rate
     void frame(f32 dt);

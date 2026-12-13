@@ -2827,6 +2827,10 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         });
     Viewer viewer(renderer, particles, camera, soundWorld, playState, play,
                   !frontEndPlay.empty() && !frontEndPlayAsync);
+    // The startup camera and --play only describe captures before the viewer exists.
+    // A menu lobby enters play later and the viewer owns its own moving camera.
+    statusOverlay.setViewer([&viewer]() -> Host::Render::Camera& { return viewer.camera(); },
+                            [&viewer] { return viewer.playing(); }, [&viewer] { return viewer.status(); });
     viewer.setConsole(&console);  // ZD_CONSOLE (the window's and --front-end-play's frames)
     if (retailBoot && playState.player)
         viewer.setRetailBoot(library, soundSystem ? &soundSystem->mixer() : nullptr,
@@ -3135,7 +3139,6 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     // The window
     viewer.setHud(hud.get(), Gear::switchGet("ZD_FIRE_PLAY") != nullptr);
     viewer.setStatusOverlay(&statusOverlay);
-    statusOverlay.setStatus([&viewer] { return viewer.status(); });
 
     // The window opens as the exe's does (0x45B830: the profile first, 0x6D81B0, then the window, 0x45B590): the saved
     // window mode decides from the first frame, the logos included. Only the plain boot (no size asked for, no
