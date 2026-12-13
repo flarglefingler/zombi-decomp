@@ -258,6 +258,10 @@ struct Stream::Impl {
                 const auto bytes = self.source.archive->read(*self.source.entry, self.cursor, count);
                 if (bytes.size() != count) return AVERROR(EIO);
                 std::memcpy(destination, bytes.data(), count);
+                // Keep a chunk ahead of playback while the level loader is reading
+                // from the same drive. A seek simply starts a new read-ahead window.
+                constexpr size_t kLookAhead = 512 * 1024;
+                self.source.archive->readAhead(*self.source.entry, self.cursor + count + kLookAhead);
             } catch (...) {
                 return AVERROR(EIO);
             }

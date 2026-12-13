@@ -96,6 +96,13 @@ public:
         return dropped;
     }
 
+    // Move missing entries from a private loader batch into the live generation.
+    void take(AssetCache& batch, u64 generation) {
+        for (auto& [key, entry] : batch.entries_) {
+            if (!find(key, generation)) put(key, std::move(entry.value), generation);
+        }
+    }
+
     size_t size() const { return entries_.size(); }
 
 private:
@@ -154,6 +161,7 @@ public:
     // The caches follow the level state: beginGeneration() when a new state starts to load, and
     // dropUnused() once it runs lets go of what it never asked for (an entry some other holder
     // still uses stays). Returns how many entries went.
+    void takePrepared(Assets& batch);
     void beginGeneration();
     size_t dropUnused();
     std::shared_ptr<const Light> light(u32 ligKey);

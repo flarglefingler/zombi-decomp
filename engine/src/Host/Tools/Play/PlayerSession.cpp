@@ -286,6 +286,7 @@ void PlayerSession::frontEndFrame(f32 dt, const LyN::Input::Input& input) {
     // before that state commits and its objects initialise, as in the exe,
     // where the kit (MAP_kit) is there from the boot. Without the default bank:
     // the voice kit's comes with the kits' request (kitBanksLoad). [I, T10]
+    if (asyncLoading_ && !kitLoaded_ && !sessionStateAsked_) prepareKitIndex();
     if (!kitLoaded_ && sessionStateAsked_) {
         const auto start = std::chrono::steady_clock::now();
         kitLoad(false);

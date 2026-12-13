@@ -344,6 +344,12 @@ void Renderer::Impl::setScene(const LyN::K3D::Scene& scene, LyN::K3D::Assets& as
 // here: no draw list, sector, light or view state may change until setScene at the commit.
 bool Renderer::Impl::prepareSceneResources(const LyN::K3D::Scene& scene, LyN::K3D::Assets& assets, u64 generation) {
     if (warmScene != &scene || warmGeneration != generation) {
+        // A superseded batch may still be reading. Never join it in a loading frame.
+        if (warmBatch.valid()) {
+            if (warmBatch.wait_for(std::chrono::seconds(0)) != std::future_status::ready) return false;
+            warmBatch.get();
+        }
+        warmRemaining = 0;
         sweepBegin(scene, assets);
         warmScene = &scene;
         warmGeneration = generation;
@@ -388,20 +394,25 @@ bool Renderer::Impl::prepareSceneResources(const LyN::K3D::Scene& scene, LyN::K3
 
     do {
         if (warmMeshAt < warmMeshes.size()) {
+            if (!batchReady(WarmKind::Mesh, warmMeshes, warmMeshAt, assets)) break;
             const u32 key = warmMeshes[warmMeshAt++];
             if (auto mesh = assets.mesh(key); mesh && !mesh->render.vertices.empty()) uploadMesh(key, *mesh);
             sweepKeepMesh(key);
         } else if (warmLightmapAt < warmLightmaps.size()) {
+            if (!batchReady(WarmKind::Texture, warmLightmaps, warmLightmapAt, assets)) break;
             const u32 key = warmLightmaps[warmLightmapAt++];
             texture(key, assets);
             sweepKeepTexture(key);
         } else if (warmMaterialAt < warmMaterials.size()) {
+            if (!batchReady(WarmKind::Material, warmMaterials, warmMaterialAt, assets)) break;
             const u32 key = warmMaterials[warmMaterialAt++];
             warmMaterial(key, assets);
-        } else if (warmKitMaterialAt < warmKitMaterials.size()) {
-            warmMaterial(warmKitMaterials[warmKitMaterialAt++], assets, true);
         } else if (warmVisualAt < warmVisuals.size()) {
+            if (!batchReady(WarmKind::Visual, warmVisuals, warmVisualAt, assets)) break;
             warmKitVisual(warmVisuals[warmVisualAt++], assets);
+        } else if (warmKitMaterialAt < warmKitMaterials.size()) {
+            if (!batchReady(WarmKind::Material, warmKitMaterials, warmKitMaterialAt, assets)) break;
+            warmMaterial(warmKitMaterials[warmKitMaterialAt++], assets, true);
         } else if (!prepareFirePipelines()) {
             // (a FIRe pipeline made here, not at the first draw that needs it: the HUD's, the first state's)
         } else {

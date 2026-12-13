@@ -116,6 +116,56 @@ void PlayerSession::kitBanksLoad(const u32* kits, u32 count) {
     }
 }
 
+// Only inspect files while the front end is running. Object creation must
+// still happen in kitLoad, in kit order, after the menu's WOR_Reinit.
+PlayerSession::KitIndex PlayerSession::indexKit(const LyN::BigFile::Library& library) {
+    KitIndex index;
+    const char* playerKits[] = {"_kit_PC_Puppet_Casual.wor",    "_kit_PC_Puppet_BeefEater.wor",
+                                "_kit_PC_Puppet_Butler.wor",    "_kit_PC_Puppet_Chav.wor",
+                                "_kit_PC_Puppet_Cook.wor",      "_kit_PC_Puppet_Cop.wor",
+                                "_kit_PC_Puppet_Military.wor",  "_kit_PC_Puppet_Rotten.wor",
+                                "_kit_PC_Puppet_ScotGuard.wor", "_kit_PC_Puppet_Trader.wor"};
+
+    for (const char* name : playerKits) {
+        const u32 key = library.keyByName(name);
+        if (!key) {
+            LOG_WARN("player: no %s", name);
+            continue;
+        }
+        try {
+            const auto world = LyN::World::parse(key, LyN::Resource::Resource(readFile(library, key)));
+            for (u32 objectKey : world.objectKeys) {
+                try {
+                    auto component = LyN::AiNative::findComponent(library, objectKey);
+                    if (component && component->className == "rabbids::EnumObjectManager")
+                        index.managers.push_back(objectKey);
+                } catch (const std::exception&) {
+                    continue;
+                }
+            }
+        } catch (const std::exception& error) {
+            LOG_WARN("player: %s: %s", name, error.what());
+        }
+    }
+
+    for (u32 worldKey : LyN::World::kitWorlds(library)) {
+        const LyN::World::World world =
+            LyN::World::parse(worldKey, LyN::Resource::Resource(readFile(library, worldKey)));
+        for (u32 key : world.objectKeys)
+            if (LyN::AiNative::findComponent(library, key, "rabbids::ActivatorEvent")) index.events.push_back(key);
+    }
+
+    return index;
+}
+
+void PlayerSession::prepareKitIndex() {
+    if (kitLoaded_ || kitIndex_.valid()) return;
+    kitIndex_ = std::async(std::launch::async, [library = &objects_.library()] {
+        Gear::setThreadQos(Gear::ThreadQos::UserInitiated);
+        return indexKit(*library);
+    });
+}
+
 // kitLoad is the original's own list of loads in its order (the managers before the objects that register with them),
 // each "take the kit object by name, warn when it is missing". It stays one function: its steps use the session's
 // private members, and a step cut out of the class would need the header, which this rewrite leaves as it is.
@@ -370,13 +420,8 @@ void PlayerSession::kitLoad(bool defaultBank) {
     // 0x1019DB90 requests the survivor's character kit and, when its record is on this map,
     // the previous survivor's kit. The offline host loads kit objects individually. Their
     // three EnumObjectManagers include the zombie body at family+3 (0x102DB3C0).
-    const char* playerKits[] = {"_kit_PC_Puppet_Casual.wor",    "_kit_PC_Puppet_BeefEater.wor",
-                                "_kit_PC_Puppet_Butler.wor",    "_kit_PC_Puppet_Chav.wor",
-                                "_kit_PC_Puppet_Cook.wor",      "_kit_PC_Puppet_Cop.wor",
-                                "_kit_PC_Puppet_Military.wor",  "_kit_PC_Puppet_Rotten.wor",
-                                "_kit_PC_Puppet_ScotGuard.wor", "_kit_PC_Puppet_Trader.wor"};
-
-    for (const char* kit : playerKits) loadKitObjects(kit, {"rabbids::EnumObjectManager"});
+    const auto index = kitIndex_.valid() ? kitIndex_.get() : indexKit(library);
+    for (u32 key : index.managers) objects_.load(key);
 
     // The effects' template worlds (docs/gameplay/gore.md 2): their objects the models the
     // gamecode copies (the footsteps' puffs, the blood, the impacts; [I] docs/deviations.md T42).
@@ -395,12 +440,7 @@ void PlayerSession::kitLoad(bool defaultBank) {
     // instance for m_EllipseList, not an unloaded object model. The host
     // still loads kit classes separately [I, T10]; take every ActivatorEvent
     // from the actual kit membership, retaining its file's apply flags.
-    for (u32 worldKey : LyN::World::kitWorlds(library)) {
-        const LyN::World::World world =
-            LyN::World::parse(worldKey, LyN::Resource::Resource(readFile(library, worldKey)));
-        for (u32 key : world.objectKeys)
-            if (LyN::AiNative::findComponent(library, key, "rabbids::ActivatorEvent")) loadKitObject(key);
-    }
+    for (u32 key : index.events) loadKitObject(key);
 
     // The level's objects, added first, then initialised by the walk (wor::Objects::levelLoadBegin:
     // the load step 0x60EF60's adds, then 0x601CF0), each at its turn of the scene's order
@@ -475,38 +515,6 @@ void PlayerSession::zombieKitsLoad(u32 state) {
 
     zombieKitObjects_ = wantedSet;
     LOG_INFO("player: %zu of the zombies' kit managers (%s)", managers, library.nameOf(state).c_str());
-}
-
-size_t PlayerSession::loadKitObjects(const char* worldName, std::initializer_list<const char*> classes) {
-    const LyN::BigFile::Library& library = objects_.library();
-    const u32 key = library.keyByName(worldName);
-    if (!key) {
-        LOG_WARN("player: no %s", worldName);
-        return 0;
-    }
-
-    size_t loaded = 0;
-    try {
-        const LyN::World::World world = LyN::World::parse(key, LyN::Resource::Resource(readFile(library, key)));
-        for (u32 objectKey : world.objectKeys) {
-            std::optional<LyN::AiNative::Component> component;
-            try {
-                component = LyN::AiNative::findComponent(library, objectKey);
-            } catch (const std::exception&) {
-                continue;
-            }
-
-            if (!component) continue;
-
-            bool wanted = false;
-            for (const char* className : classes) wanted = wanted || component->className == className;
-            if (wanted && objects_.load(objectKey)) loaded++;
-        }
-    } catch (const std::exception& error) {
-        LOG_WARN("player: %s: %s", worldName, error.what());
-    }
-
-    return loaded;
 }
 
 void PlayerSession::setLevelMotion(const LyN::BigFile::Library& library,

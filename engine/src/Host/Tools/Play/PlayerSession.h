@@ -794,6 +794,13 @@ private:
     // world to load
     bool levelSwap(u32 state);
     void kitLoad(bool defaultBank = true);
+    struct KitIndex {
+        std::vector<u32> managers;
+        std::vector<u32> events;
+    };
+    static KitIndex indexKit(const LyN::BigFile::Library& library);
+    void prepareKitIndex();
+    std::future<KitIndex> kitIndex_;
 
     // The zombie kit a level state names (wor::zombieKitWorlds: its area's `_kit_ZombiePuppet_<area>.wog`):
     // the outfit families' managers and the heads', accessories', colours' and materials' lists of those
@@ -915,9 +922,6 @@ private:
     bool submitPending_ = false;  // a frame's data waits to be handed over (the hand-over order's)
     std::array<bool, 256> debugKeysPrev_{};  // the last frame's keys, for debugKeysFrame's presses
 
-    // [I] The objects of a kit world whose AI is one of `classes`, loaded into the world (the game
-    // loads the whole kit worlds; docs/deviations.md T10); how many.
-    size_t loadKitObjects(const char* worldName, std::initializer_list<const char*> classes);
     const std::vector<LyN::K3D::SceneAiObject>* levelObjects_ = nullptr;
     const std::vector<LyN::K3D::SceneAiObject>* levelEvents_ = nullptr;
     const std::vector<LyN::K3D::SceneAiObject>* levelZones_ = nullptr;

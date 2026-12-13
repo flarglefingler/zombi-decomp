@@ -432,9 +432,14 @@ The benchmark (the performance report, [performance_report.md](performance_repor
 
 `ZD_CHECK_OBJECT_LISTS=1` compares every per-frame sweep of the world's objects (`World/ObjectLists.h`: the per-kind lists of the modifiers that the item, placement and render-update sweeps walk, in the order the original `dynamic_cast` sweeps gave) with the original sweep each time it runs, in the same frame, and aborts at the first difference (`World/ObjectLists.cpp`, the original sweeps kept as the reference). It ends with a line `ZD_CHECK_OBJECT_LISTS: N sweeps compared with the original sweeps, no difference`. Slow (every sweep runs twice); for checking changes to the objects' lists, run through `tools/perf_bench.py` (the environment is inherited).
 
-The live loader prepares scene and COB data on a worker, then commits objects, zones, MOTION entities,
+While the menu runs, the live loader indexes survivor managers and kit events on a worker.
+The session still creates those objects in order when the player starts a game.
+Preparation and commit retain the same MAP_kit worlds so the commit can reuse the scene,
+collision data and object table. The loader then commits objects, zones, MOTION entities,
 props and world modifiers in sequence within a 5 ms frame budget. An indivisible initializer may exceed
-that budget. The renderer prewarms mesh/material/lightmap caches before swapping scene draw lists.
+that budget. Both renderers decode batches of meshes, lightmaps, materials and kit visuals in a private
+asset cache. The render thread takes completed batches and uploads them within its frame budget.
+A new load discards any outstanding batch once it finishes.
 `ZD_ASYNC_LOADING=1` exercises this path in offline checks; `ZD_NO_SCENE_PREWARM=1` disables preparation. While the asynchronous loader is idle it walks the loaded state's later slots and parses their worlds ahead (the exe's prefetch, [gameplay/flow/streaming.md](gameplay/flow/streaming.md) 3.1, T374); `ZD_PREFETCH=0` turns that off, `ZD_LOAD_PROFILE=1` prints each unit. Anything the host finishes after the loader (NAV Attach, [formats/nav.md](formats/nav.md) 4) waits for the slices: the Ravens Flat lift lost its car's navigation on every live arrival until 2026-11-11 (`nav_lift_arrival`).
 See `Host/Tools/Play/PlayerSessionLevel.cpp` and `Host/Render/Metal/Renderer.mm`.
 

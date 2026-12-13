@@ -48,6 +48,9 @@ public:
     const std::filesystem::path& path() const { return path_; }
     const std::vector<Entry>& entries() const { return entries_; }
 
+    // Queue the chunk containing the next byte of a streaming read.
+    void readAhead(const Entry& entry, u64 offset) const;
+
     // Throws core::LoadError (a file the chunk table doesn't map: none in the shipped data).
     std::vector<u8> read(const Entry& entry) const;
 

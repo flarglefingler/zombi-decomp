@@ -64,6 +64,7 @@
 #include <atomic>
 #include <cmath>
 #include <cstdlib>
+#include <future>
 #include <memory>
 #include <optional>
 #include <string>
@@ -303,6 +304,10 @@ struct Renderer::Impl {
     std::vector<u32> warmMaterials;
     std::vector<u32> warmVisuals;  // Scene::kitVisuals: the .vii keys of the objects the gamecode spawns
     std::vector<u32> warmKitMaterials;  // their parts' materials
+    enum class WarmKind { Mesh, Texture, Material, Visual };
+    std::future<std::unique_ptr<LyN::K3D::Assets>> warmBatch;
+    size_t warmRemaining = 0;
+    bool batchReady(WarmKind kind, const std::vector<u32>& keys, size_t at, LyN::K3D::Assets& assets);
     size_t warmMeshAt = 0;
     size_t warmLightmapAt = 0;
     size_t warmMaterialAt = 0;

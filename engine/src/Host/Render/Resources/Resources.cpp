@@ -729,6 +729,61 @@ void Renderer::Impl::setupDecal(GpuMaterial& gpu, const LyN::K3D::MaterialLayer&
     }
 }
 
+// A single cold texture can take much longer than the upload slice. Decode a
+// bounded batch on a private cache, then give the render thread its entries.
+// The job owns all its inputs except the immutable game library. It never
+// touches a scene, a graphics device, or the live asset cache's mutex.
+bool Renderer::Impl::batchReady(WarmKind kind, const std::vector<u32>& keys, size_t at, LyN::K3D::Assets& assets) {
+    if (warmBatch.valid()) {
+        if (warmBatch.wait_for(std::chrono::seconds(0)) != std::future_status::ready) return false;
+        auto batch = warmBatch.get();
+        assets.takePrepared(*batch);
+    }
+    if (warmRemaining) {
+        --warmRemaining;
+        return true;
+    }
+
+    constexpr size_t kBatchSize = 32;
+    constexpr size_t kMaterialBatchSize = 12;  // each layer may name several textures
+    warmRemaining = std::min(keys.size() - at, kind == WarmKind::Material ? kMaterialBatchSize : kBatchSize);
+    std::vector<u32> work(keys.begin() + at, keys.begin() + at + warmRemaining);
+    std::unordered_set<u32> resident;
+    if (kind == WarmKind::Material || kind == WarmKind::Texture) {
+        resident.reserve(textures.size());
+        for (const auto& [key, texture] : textures) resident.insert(key);
+    }
+    warmBatch = std::async(std::launch::async, [kind, work = std::move(work), resident = std::move(resident),
+                                                library = &assets.library()] {
+        Gear::setThreadQos(Gear::ThreadQos::UserInitiated);
+        auto batch = std::make_unique<LyN::K3D::Assets>(*library);
+        auto readTexture = [&](u32 key) {
+            if (key && !resident.count(key)) batch->texture(key);
+        };
+        for (u32 key : work) {
+            if (kind == WarmKind::Mesh) {
+                batch->mesh(key);
+            } else if (kind == WarmKind::Texture) {
+                readTexture(key);
+            } else if (kind == WarmKind::Material) {
+                if (auto material = batch->material(key))
+                    for (const auto& layer : material->layers)
+                        for (u32 slot : layer.textureSlots) readTexture(slot);
+            } else {
+                auto visual = batch->visualInstance(key);
+                if (!visual || !visual->visualKey) continue;
+                auto mesh = batch->mesh(visual->visualKey);
+                if (!mesh) continue;
+                const u32 list = visual->materialListKey ? visual->materialListKey : mesh->materialListKey;
+                if (list) batch->materialList(list);
+            }
+        }
+        return batch;
+    });
+    return false;
+}
+
+
 // A visual of an object the gamecode spawns (Scene::kitVisuals), prepared as collectVisualItems makes it the
 // first time one shows (visual_items.mm): its mesh (the skinned vertices with their blend data for a skinned
 // mesh, else the rigid mesh), then, as further steps of the prewarm, the materials of its parts' list. The
