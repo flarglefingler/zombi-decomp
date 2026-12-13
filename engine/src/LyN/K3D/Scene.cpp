@@ -325,6 +325,17 @@ void Assets::releaseTexturePixels(u32 texKey) {
     textures_.replace(texKey, std::move(stripped));
 }
 
+// Only called after the prewarm worker has handed its private cache back.
+void Assets::takePrepared(Assets& batch) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    meshes_.take(batch.meshes_, generation_);
+    visualInstances_.take(batch.visualInstances_, generation_);
+    materialLists_.take(batch.materialLists_, generation_);
+    materials_.take(batch.materials_, generation_);
+    textures_.take(batch.textures_, generation_);
+    failed_.merge(batch.failed_);
+}
+
 void Assets::beginGeneration() {
     std::lock_guard<std::mutex> lock(mutex_);
     generation_++;

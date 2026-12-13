@@ -147,6 +147,17 @@ std::shared_ptr<const std::vector<u8>> Archive::chunkData(const Chunk& chunk) co
     return ChunkCache::shared().get({id_, chunk.unpackedOffset}, chunkDecoder(chunk));
 }
 
+void Archive::readAhead(const Entry& entry, u64 offset) const {
+    if (offset >= entry.size) return;
+    const u64 pos = entry.offset + offset;
+    auto next = std::upper_bound(chunks_.begin(), chunks_.end(), pos,
+                                 [](u64 value, const Chunk& chunk) { return value < chunk.unpackedOffset; });
+    if (next == chunks_.begin()) return;
+    const auto& chunk = *std::prev(next);
+    if (pos < chunk.unpackedOffset + chunk.size)
+        ChunkCache::shared().request({id_, chunk.unpackedOffset}, chunkDecoder(chunk));
+}
+
 std::vector<u8> Archive::read(const Entry& entry) const { return read(entry, 0, entry.size); }
 
 std::vector<u8> Archive::read(const Entry& entry, u64 offset, u64 size) const {

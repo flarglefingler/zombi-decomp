@@ -54,6 +54,22 @@ void keepNewest(std::vector<std::unique_ptr<T>>& list) {
     if (list.size() > 1) list.erase(list.begin(), list.end() - 1);
 }
 
+// Preparation and commit must agree on the persistent worlds. A different list
+// forces the commit to discard the prepared scene and rebuild it on the game thread.
+std::unordered_set<u32> keptWorlds(const LyN::BigFile::Library& library, u32 state) {
+    const auto named = LyN::World::worldsToLoad(library, state, true);
+    std::unordered_set<u32> keep(named.begin(), named.end());
+
+    // MAP_kit is a fixed set of worlds outside the area's streamed slot-0
+    // list. _kit_outgame happens to name _kit_fixe directly; entering M00
+    // must retain its already live managers when that menu world goes away.
+    // 0x613670 keeps worlds from the named group, while MAP_kit is skipped
+    // by this host's slot-0 expansion [I, T10].
+    for (u32 worldKey : LyN::World::kitWorlds(library)) keep.insert(worldKey);
+
+    return keep;
+}
+
 }  // namespace
 
 void PlayerSession::setLevelState(u32 state, const std::vector<u32>& worlds) {
@@ -101,8 +117,7 @@ void PlayerSession::levelPrepBegin(u32 state) {
         prepared.loadedObjects = LyN::World::loadedObjects(*library, state);
 
         const auto load = LyN::World::worldsToLoad(*library, state);
-        const auto named = LyN::World::worldsToLoad(*library, state, true);
-        const std::unordered_set<u32> keep(named.begin(), named.end());
+        const auto keep = keptWorlds(*library, state);
 
         for (u32 worldKey : currentWorlds) {
             if (keep.count(worldKey)) prepared.worlds.push_back(worldKey);
@@ -188,7 +203,6 @@ bool PlayerSession::levelSwap(u32 state) {
     // the commit keeps (0x613670); [I] the kit groups left out as the boot's load leaves them (the
     // tools' kits, docs/deviations.md T10)
     const std::vector<u32> load = LyN::World::worldsToLoad(library, state);
-    const std::vector<u32> named = LyN::World::worldsToLoad(library, state, true);
     if (load.empty()) {
         LOG_ERROR("loading: %08X (%s): no world to load", state, library.nameOf(state).c_str());
         return false;
@@ -199,14 +213,7 @@ bool PlayerSession::levelSwap(u32 state) {
     // every object at once (0x6028F0, 0x63C700, 0x63C690: Objects::levelSet), then the adds
     objects_.flush();
 
-    std::unordered_set<u32> keep(named.begin(), named.end());
-
-    // MAP_kit is a fixed set of worlds outside the area's streamed slot-0
-    // list. _kit_outgame happens to name _kit_fixe directly; entering M00
-    // must retain its already live managers when that menu world goes away.
-    // 0x613670 keeps worlds from the named group, while MAP_kit is skipped
-    // by this host's slot-0 expansion [I, T10].
-    for (u32 worldKey : LyN::World::kitWorlds(library)) keep.insert(worldKey);
+    const auto keep = keptWorlds(library, state);
 
     std::vector<u32> worlds;  // the kept ones in their order, then the new ones
     std::unordered_set<u32> dropped;
@@ -297,13 +304,14 @@ bool PlayerSession::levelSwap(u32 state) {
                               : std::make_unique<LyN::CollisionObject::World>(
                                     LyN::CollisionObject::buildWorld(library, scene->collisionObjects));
 
+    auto loaded = prebuilt ? std::move(preparedLevel_->loadedObjects) : LyN::World::loadedObjects(library, state);
     preparedLevel_.reset();
     const double collisionMs = elapsedMs();
     objects_.levelSet(objects_.collision() ? collision.get() : nullptr, &scene->sectors, &scene->placedObjects);
 
     // [I] The loader's table as the commit leaves it: the new state's objects (the exe's loading
     // thread made them before the commit, which drops the old worlds' then: both are found meanwhile)
-    objects_.loadedObjectsSet(LyN::World::loadedObjects(library, state));
+    objects_.loadedObjectsSet(std::move(loaded));
     projectors_.setSectors(&scene->sectors);
     levelObjects_ = &scene->aiObjects;
     levelZones_ = &scene->zoneObjects;
