@@ -125,6 +125,7 @@ These systems run; individual limits and retail checks remain in their specs.
 
 ## After the faithful game is complete
 
+- [x] **Simplify third-party notices** (Owner: Codex, 2026-12-14). Remove the zd_pack section.
 - [ ] Publish a faithful `pc` branch and `v1.0-pc` tag after the game can be completed and verified.
 - Keep faithful behavior the default. Optional Wii U parity, per-bug fixes, mod support, co-op, achievements, performance work, additional platforms and companion support are planned separately in [after-finishing](after-finishing/README.md).
 
