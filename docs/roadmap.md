@@ -131,7 +131,7 @@ These systems run; individual limits and retail checks remain in their specs.
 - [x] **Co-op virucide counters** (Owner: Codex, 2026-12-14). Guest dose and counter support. Live grab and audio verification pending.
 - [x] **Co-op radar cones and mounted guns** (Owner: Codex, 2026-12-14).
 - [x] **Improve teammate cone visibility** (Owner: Codex, 2026-12-14).
-- [ ] **Late join survivor outfits and horde music** (Owner: Codex, 2026-12-14).
+- [x] **Late join survivor outfits and horde music** (Owner: Codex, 2026-12-14).
 - [ ] Publish a faithful `pc` branch and `v1.0-pc` tag after the game can be completed and verified.
 - [x] **Co-op first pad and bag pickups** (Owner: Codex, 2026-12-14). Prevent early campaign softlocks, trim the debug log and orient teammate icons.
 - [x] **Co-op teammate radar icons** (Owner: Codex, 2026-12-14). Fade teammates on other floors.

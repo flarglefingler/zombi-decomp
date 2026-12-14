@@ -52,7 +52,11 @@ public:
 
     // 0x102BBA80: a music other than the current one, with a higher priority than the current one's,
     // plays (snl::Interface vt+0xC) at `position` (vt+0x18), and holds `priorityPlaying`
-    void play(i32 id, i32 priority, i32 priorityPlaying, Gear::Vec3 position);
+    void play(i32 id, i32 priority, i32 priorityPlaying, Gear::Vec3 position, bool level = false);
+
+    // Death and recap cues belong to the local player.
+    i32 levelCue() const { return current_ < 0 ? 0 : personal_ ? -1 : current_; }
+    void followLevelCue(i32 id);
 
     // 0x102BBAD0: the music 0 (the silence) played at the origin, priority 0, when the current music's
     // id + 1 is above its priority: the argument isn't read (docs/known-bugs.md #159)
@@ -62,6 +66,8 @@ public:
     i32 priority() const { return priority_; }  // +0x3C: its priority, -1 none
 
 private:
+    bool personal_ = false;
+    i32 followedCue_ = -1;
     MDF* snl_ = nullptr;  // +0x34: the object's SNL modifier (OBJ_MDFGetByID 0x29, ID 0)
     i32 current_ = -1;    // +0x38
     i32 priority_ = -1;   // +0x3C

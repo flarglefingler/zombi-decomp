@@ -409,6 +409,7 @@ public:
     // 0x102DB6C0: the character kit (m_WogList's m_WogKey, a .wog) of a family (the m_Family enum's
     // value, 38D018F8), the null key for a family the list doesn't name
     u32 wogOf(i32 family) const;
+    std::vector<i32> survivorFamilies() const;
 
     // 0x102D8FB0 / 0x1026E3A0: the next survivor in m_NameDatabase and its body table picks.
     struct Survivor {

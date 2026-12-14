@@ -1,3 +1,4 @@
+#include "Rabbids/Audio/Music.h"
 #include "Rabbids/Gameplay/MountedWeapon.h"
 #include "Rabbids/Behaviours/Player/PlayerWeapons.h"
 #include "Rabbids/Coop/CoopLink.h"
@@ -1384,6 +1385,8 @@ void bodiesSend() {
     packet.u32v(g_hostArea.serial);
     packet.u8v(1);
     packet.u8v(coop::kHostPlayerId);
+    const MusicManager* music = MusicManager::instance();
+    packet.i32v(music ? music->levelCue() : -1);
     packet.u32v(u32(g_session->timeMilliseconds()));
     packet.pose(poseOf(actor->object));
     extraWrite(packet, extraOf(*actor));
@@ -1415,12 +1418,20 @@ void bodiesReceive(Reader& reader) {
     const u8 own = g_session->localPlayerId();
     for (u8 i = 0; i < count && !reader.bad; i++) {
         const u8 id = reader.u8v();
+        const i32 cue = id == coop::kHostPlayerId ? reader.i32v() : -1;
         // (each body's own owner's time: the host's own, or a guest's as it sent it; each slot follows its own clock's offset)
         const u32 sentMilliseconds = reader.u32v();
         const Pose pose = reader.pose();
         const BodyExtra extra = extraRead(reader);
         if (reader.bad || id == own || id >= coop::kMaxPlayers) continue;
         if (!players || !players->actor() || !players->spawned()) continue;  // not in play yet
+
+        // Only the host's own snapshot carries the level music. Ignore older
+        // areas and leave local death and recap audio alone.
+        if (cue >= 0 && serial == g_areaApplied && GameFlow::instance() &&
+            GameFlow::instance()->current() == GameFlow::kPlay) {
+            if (MusicManager* music = MusicManager::instance()) music->followLevelCue(cue);
+        }
 
         // A live join uses the first playable host pose in the loaded area, never a pose
         // queued during a transition. A normal continue keeps its bed spawn.
@@ -6310,23 +6321,21 @@ bool CoopLink::survivorsStep(SaveManager& saves, std::vector<u32>& extraKits) {
         return false;
     }
 
-    // The kits: the families of the others' survivors, once each, besides this one's
+    // A late join cannot add a character kit to an already running level. Include every
+    // playable family on every peer so puppetTemplate never needs the casual fallback.
     const PlayerManager* players = PlayerManager::instance();
-    g_loadedFamilies.clear();
-    g_loadedFamilies.push_back(g_survivors[me].family);
-    for (int id = 0; id < coop::kMaxPlayers; id++) {
-        if (id == me || !g_survivors[id].known) continue;
-
-        const i32 family = g_survivors[id].family;
-        if (std::find(g_loadedFamilies.begin(), g_loadedFamilies.end(), family) != g_loadedFamilies.end()) continue;
-
+    g_loadedFamilies = {g_survivors[me].family};
+    auto addFamily = [&](i32 family) {
+        if (std::find(g_loadedFamilies.begin(), g_loadedFamilies.end(), family) != g_loadedFamilies.end()) return;
         const u32 kit = players ? players->wogOf(family) : 0;
-        if (!kit) continue;
-
+        if (!kit) return;
         g_loadedFamilies.push_back(family);
         extraKits.push_back(kit);
-        Gear::trace(Gear::Channel::Coop, "coop kit of family %d for player %d: %08X\n", family, id, kit);
-    }
+    };
+    for (const auto& survivor : g_survivors)
+        if (survivor.known) addFamily(survivor.family);
+    if (players)
+        for (i32 family : players->survivorFamilies()) addFamily(family);
 
     // ... and their voices' kits (a woman's bank is not a man's)
     if (const CharactersCyclingManager* cycling = CharactersCyclingManager::instance()) {

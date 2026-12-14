@@ -1,6 +1,7 @@
 #include "Rabbids/Audio/Music.h"
 
 #include "Rabbids/Flow/Universe.h"
+#include "Rabbids/Coop/CoopLink.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Managers/AIManager.h"
 #include "Rabbids/Reflection/Reflection.h"
@@ -67,6 +68,8 @@ void MusicManager::init() {
     snl_ = g_AIFunctionTable->OBJ_MDFGetByID(object, kMusicComponent, 0);
     priority_ = -1;
     current_ = -1;
+    followedCue_ = -1;
+    personal_ = false;
 }
 
 void MusicManager::managerUpdate(f32) {
@@ -79,18 +82,30 @@ void MusicManager::managerUpdate(f32) {
     }
 }
 
-void MusicManager::play(i32 id, i32 priority, i32 priorityPlaying, Gear::Vec3 position) {
+void MusicManager::play(i32 id, i32 priority, i32 priorityPlaying, Gear::Vec3 position, bool level) {
     // 0x102BBA80 (signed compares)
     const bool plays = id != current_ && priority > priority_;
     musicLog(id, priority, plays ? kLogRequestStarted : kLogRequestRefused);
     if (!plays) return;
 
+    personal_ = !level;
+    if (personal_) followedCue_ = -1;
     priority_ = priorityPlaying;
     current_ = id;
     if (!snl_ || !g_snl_Interface) return;
 
     g_snl_Interface->start(snl_, u32(id));     // vt+0xC
     g_snl_Interface->posSet(snl_, &position);  // vt+0x18
+}
+
+void MusicManager::followLevelCue(i32 id) {
+    // The host already resolved priorities. Never restart a finished one-shot
+    // on the next snapshot, or interrupt a local death/recap.
+    if (id < 0 || id == followedCue_ || levelCue() < 0 || !snl_ || !g_snl_Interface) return;
+    followedCue_ = id;
+    if (levelCue() == id) return;
+    priority_ = -1;
+    play(id, 0, 0, {}, true);
 }
 
 void MusicManager::stop(i32) {
@@ -101,6 +116,7 @@ void MusicManager::stop(i32) {
     musicLog(current_, priority_, stops ? kLogSilenceStarted : kLogStopRefused);
     if (!stops) return;
 
+    personal_ = false;
     priority_ = 0;
     current_ = kSilenceMusic;
     if (!snl_ || !g_snl_Interface) return;
@@ -202,8 +218,9 @@ void MusicPlayer::update(f32 dt) {
                 if (music_Priority_Playing == -1) music_Priority_Playing = music_Priority;
 
                 musicLog(music_ID, music_Priority, kLogPlayerAsks, object);
-                musicManager->play(music_ID, music_Priority, music_Priority_Playing,
-                                   object ? object->posGet() : Gear::Vec3{});
+                if (!CoopLink::guest())
+                    musicManager->play(music_ID, music_Priority, music_Priority_Playing,
+                                       object ? object->posGet() : Gear::Vec3{}, true);
                 AlreadyPlayed = true;
 
                 for (const ai::Trigger& trigger : m_ExecutionTriggers)
@@ -234,7 +251,7 @@ void MusicPlayer::update(f32 dt) {
     MusicManager* musicManager = MusicManager::instance();
     if (m_OperatorStop == kOperatorBoth && count == kTestsInPair && musicManager) {
         musicLog(music_ID, music_Priority, kLogStopTestsPassed, object);
-        musicManager->stop(music_ID);
+        if (!CoopLink::guest()) musicManager->stop(music_ID);
         state_ = kStateStopped;
     }
 }

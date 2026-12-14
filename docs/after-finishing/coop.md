@@ -1146,6 +1146,18 @@ blend and IK as the operator. Reliable events replay shot effects, empty clicks,
 audio and dismounts. Only the operator launches the projectile. A timeout releases the
 gun if the operator disappears. Use matching builds. Gameplay verification is pending.
 
+### 12.78 Late joins after the Safe House defence (2026-12-14)
+
+The session loads each playable outfit family listed in the survivor database, including
+families absent from the starting lobby. This lets an existing player render a late
+joiner's saved outfit without falling back to the casual template. It can add to initial
+co-op loading time and memory use.
+
+The host includes its level music cue in its own body snapshots. Guests still run the
+level's trigger logic, but only the host selects level music. Guests follow changes
+for the current area, including silence. A local death or recap takes precedence.
+The cue starts locally without seeking to the host's playback position.
+
 ## 13. The merge ledger
 
 The existing files each step has changed, kept current as steps land, for checking a `git merge enhancements`.

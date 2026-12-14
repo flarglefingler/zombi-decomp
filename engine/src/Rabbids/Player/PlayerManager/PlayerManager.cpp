@@ -551,6 +551,26 @@ std::string PlayerManager::survivorName(const reflx::View& dna) const {
     return firstName + " " + lastName;
 }
 
+namespace {
+i32 survivorFamilyAt(const reflx::View& spawn, size_t index) {
+    const reflx::View element = spawn.element("m_FamilyTab", index);
+    return element.valid() ? element.i32Field("m_value").value_or(-1)
+                           : i32(spawn.keyElement("m_FamilyTab", index).value_or(0));
+}
+}  // namespace
+
+std::vector<i32> PlayerManager::survivorFamilies() const {
+    std::vector<i32> families;
+    for (const auto& entry : m_NameDatabase) {
+        for (size_t i = 0; i < entry.spawn.arraySize("m_FamilyTab"); ++i) {
+            const i32 family = survivorFamilyAt(entry.spawn, i);
+            if (family > 0 && std::find(families.begin(), families.end(), family) == families.end())
+                families.push_back(family);
+        }
+    }
+    return families;
+}
+
 PlayerManager::Survivor PlayerManager::survivorNext(i32 current, std::vector<u8>& used,
                                                     const SurvivorRestrict& restrict) {
     // 0x102D8FB0: starting after the old DNA's name index, skip only an entry that is
@@ -565,9 +585,7 @@ PlayerManager::Survivor PlayerManager::survivorNext(i32 current, std::vector<u8>
         const reflx::View& spawn = m_NameDatabase[i].spawn;
         if (!spawn.arraySize("m_FamilyTab")) return -1;
 
-        const reflx::View element = spawn.element("m_FamilyTab", 0);
-        return element.valid() ? element.i32Field("m_value").value_or(-1)
-                               : i32(spawn.keyElement("m_FamilyTab", 0).value_or(0));
+        return survivorFamilyAt(spawn, 0);
     };
     auto accepted = [&](size_t i) {
         const NameEntry& candidate = m_NameDatabase[i];
