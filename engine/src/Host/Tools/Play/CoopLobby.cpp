@@ -137,7 +137,7 @@ void CoopLobby::servicesSet(Services services) {
     std::ifstream logIn(configFile(kLogFile));
     std::getline(logIn, log);
     logOn_ = log == "1";
-    Gear::traceForce(Gear::Channel::Coop, logOn_);
+    Gear::traceForce(Gear::Channel::CoopEvent, logOn_);
 }
 
 std::filesystem::path CoopLobby::configFile(const char* name) const {
@@ -151,8 +151,8 @@ std::filesystem::path CoopLobby::nameFile() const { return configFile(kNameFile)
 
 void CoopLobby::logSet(bool on) {
     logOn_ = on;
-    Gear::traceForce(Gear::Channel::Coop, on);
-    Gear::trace(Gear::Channel::Coop, "coop log %s\n", on ? "on" : "off");
+    Gear::traceForce(Gear::Channel::CoopEvent, on);
+    Gear::trace(Gear::Channel::CoopEvent, "coop log %s\n", on ? "on" : "off");
     const std::filesystem::path file = configFile(kLogFile);
     if (file.empty()) return;
 
@@ -180,7 +180,7 @@ void CoopLobby::nameSet(const std::string& name) {
     std::filesystem::create_directories(file.parent_path(), error);
     std::ofstream out(file);
     out << name_ << "\n";
-    Gear::trace(Gear::Channel::Coop, "coop lobby name set \"%s\"\n", name_.c_str());
+    Gear::trace(Gear::Channel::CoopEvent, "coop lobby name set \"%s\"\n", name_.c_str());
 }
 
 bool CoopLobby::sessionMake(bool host, const std::string& address, uint16_t port, std::vector<u8> package,
@@ -200,7 +200,7 @@ bool CoopLobby::sessionMake(bool host, const std::string& address, uint16_t port
     session_ = Network::CoopSession::start(options, &error);
     if (!session_) {
         if (message) *message = error;
-        Gear::trace(Gear::Channel::Coop, "coop lobby could not start: %s\n", error.c_str());
+        Gear::trace(Gear::Channel::CoopEvent, "coop lobby could not start: %s\n", error.c_str());
 
         return false;
     }
@@ -220,7 +220,7 @@ void CoopLobby::sessionDrop() {
     if (discovery_ && !lanAnnounced_.empty()) {
         discovery_->withdraw();
         lanAnnounced_.clear();
-        Gear::trace(Gear::Channel::Coop, "coop lan withdrawn\n");
+        Gear::trace(Gear::Channel::CoopEvent, "coop lan withdrawn\n");
     }
     if (!session_) return;
     PlayerSession::coopSessionSet(nullptr);
@@ -253,7 +253,7 @@ bool CoopLobby::host(uint16_t port, int saveSlot, std::string* message) {
     }
     state_ = coop::LobbyState::Hosting;
     session_->silenceLimitSet(kLobbySilenceMilliseconds);
-    Gear::trace(Gear::Channel::Coop, "coop lobby hosting port=%u save=%d version=%s\n", unsigned(port_), saveSlot,
+    Gear::trace(Gear::Channel::CoopEvent, "coop lobby hosting port=%u save=%d version=%s\n", unsigned(port_), saveSlot,
                 version().c_str());
 
     return true;
@@ -284,14 +284,14 @@ bool CoopLobby::join(const std::string& text, std::string* message) {
 
     state_ = coop::LobbyState::Joining;
     session_->silenceLimitSet(kLobbySilenceMilliseconds);
-    Gear::trace(Gear::Channel::Coop, "coop lobby joining %s:%u version=%s\n", address.c_str(), unsigned(port),
+    Gear::trace(Gear::Channel::CoopEvent, "coop lobby joining %s:%u version=%s\n", address.c_str(), unsigned(port),
                 version().c_str());
 
     return true;
 }
 
 void CoopLobby::leave() {
-    Gear::trace(Gear::Channel::Coop, "coop lobby left (was %d)\n", int(state_));
+    Gear::trace(Gear::Channel::CoopEvent, "coop lobby left (was %d)\n", int(state_));
     sessionDrop();
     state_ = coop::LobbyState::Idle;
 }
@@ -300,7 +300,7 @@ void CoopLobby::closedWith(const std::string& message) {
     if (state_ == coop::LobbyState::Closed) return;
     message_ = message;
     state_ = coop::LobbyState::Closed;
-    Gear::trace(Gear::Channel::Coop, "coop lobby closed: %s\n", message.c_str());
+    Gear::trace(Gear::Channel::CoopEvent, "coop lobby closed: %s\n", message.c_str());
 }
 
 std::string CoopLobby::messageTake() {
@@ -337,7 +337,7 @@ std::string CoopLobby::address() const {
 bool CoopLobby::addressCopy() {
     const std::string text = address();
     const bool copied = services_.clipboard && services_.clipboard(text);
-    Gear::trace(Gear::Channel::Coop, "coop lobby address %s %s\n", text.c_str(), copied ? "copied" : "not copied");
+    Gear::trace(Gear::Channel::CoopEvent, "coop lobby address %s %s\n", text.c_str(), copied ? "copied" : "not copied");
 
     return copied;
 }
@@ -369,7 +369,7 @@ bool CoopLobby::start(const coop::LobbyStart& start) {
     session_->deferJoins();
     state_ = coop::LobbyState::Started;
     session_->silenceLimitSet(0);  // the levels load now: the link's own timeout
-    Gear::trace(Gear::Channel::Coop, "coop lobby start new=%d easy=%d players=%d\n", int(start.newGame),
+    Gear::trace(Gear::Channel::CoopEvent, "coop lobby start new=%d easy=%d players=%d\n", int(start.newGame),
                 int(start.easy), playerCount());
     for (int i = 0; i < session_->peerCount(); i++) {
         coop::Peer peer;
@@ -421,7 +421,7 @@ void CoopLobby::startReceive(const std::vector<u8>& data) {
     startReceived_ = true;
     state_ = coop::LobbyState::Started;
     session_->silenceLimitSet(0);  // the levels load now: the link's own timeout
-    Gear::trace(Gear::Channel::Coop, "coop lobby start received new=%d easy=%d\n", int(start_.newGame),
+    Gear::trace(Gear::Channel::CoopEvent, "coop lobby start received new=%d easy=%d\n", int(start_.newGame),
                 int(start_.easy));
 }
 
@@ -493,7 +493,7 @@ bool CoopLobby::frame(LyN::Input::Input& input) {
     // The final package chunk and START can arrive in one pump. Promote the guest before draining START.
     if (session_ && state_ == coop::LobbyState::Joining && session_->joined() && session_->packageReady()) {
         state_ = coop::LobbyState::Joined;
-        Gear::trace(Gear::Channel::Coop, "coop lobby joined as player %u\n", unsigned(session_->localPlayerId()));
+        Gear::trace(Gear::Channel::CoopEvent, "coop lobby joined as player %u\n", unsigned(session_->localPlayerId()));
     }
     if (live) lobbyMessages(*live);
     if (live && live->active() && live->isHost())
@@ -627,7 +627,7 @@ void CoopLobby::chatAdd(const std::string& text, bool system) {
 
     chat_.push_back({text, system, secondsNow()});
     if (chat_.size() > kChatKept) chat_.erase(chat_.begin());
-    Gear::trace(Gear::Channel::Coop, "coop chat \"%s\"%s\n", text.c_str(), system ? " (system)" : "");
+    Gear::trace(Gear::Channel::CoopEvent, "coop chat \"%s\"%s\n", text.c_str(), system ? " (system)" : "");
 }
 
 void CoopLobby::chatTell(const std::string& text, bool system) {
@@ -766,14 +766,15 @@ void CoopLobby::lanAnnounce() {
 
     std::string error;
     if (!lan->announce(record, &error)) {
-        Gear::trace(Gear::Channel::Coop, "coop lan announce failed: %s\n", error.c_str());
+        Gear::trace(Gear::Channel::CoopEvent, "coop lan announce failed: %s\n", error.c_str());
         lanAnnounced_ = key;  // (not tried again until it changes)
         return;
     }
 
     lanAnnounced_ = key;
-    Gear::trace(Gear::Channel::Coop, "coop lan announced \"%s\" port=%u players=%s playing=%s\n", record.name.c_str(),
-                unsigned(record.port), record.text["players"].c_str(), record.text["playing"].c_str());
+    Gear::trace(Gear::Channel::CoopEvent, "coop lan announced \"%s\" port=%u players=%s playing=%s\n",
+                record.name.c_str(), unsigned(record.port), record.text["players"].c_str(),
+                record.text["playing"].c_str());
 }
 
 void CoopLobby::lanSearch(bool on) {
@@ -786,18 +787,18 @@ void CoopLobby::lanSearch(bool on) {
 
     if (!on) {
         lan->stopBrowsing();
-        Gear::trace(Gear::Channel::Coop, "coop lan search off\n");
+        Gear::trace(Gear::Channel::CoopEvent, "coop lan search off\n");
         return;
     }
 
     std::string error;
     if (!lan->browse(&error)) {
         closedWith("LAN search unavailable. Use Join by Address.");
-        Gear::trace(Gear::Channel::Coop, "coop lan search failed: %s\n", error.c_str());
+        Gear::trace(Gear::Channel::CoopEvent, "coop lan search failed: %s\n", error.c_str());
         return;
     }
 
-    Gear::trace(Gear::Channel::Coop, "coop lan search on\n");
+    Gear::trace(Gear::Channel::CoopEvent, "coop lan search on\n");
 }
 
 void CoopLobby::lanPoll() {
@@ -815,7 +816,7 @@ void CoopLobby::lanPoll() {
         });
         if (event.type == Network::DiscoveryEventType::Lost) {
             if (existing != lanGames_.end()) lanGames_.erase(existing);
-            Gear::trace(Gear::Channel::Coop, "coop lan lost \"%s\"\n", name.c_str());
+            Gear::trace(Gear::Channel::CoopEvent, "coop lan lost \"%s\"\n", name.c_str());
             continue;
         }
 
@@ -833,7 +834,7 @@ void CoopLobby::lanPoll() {
             lanGames_.push_back(game);
         else
             *existing = game;
-        Gear::trace(Gear::Channel::Coop, "coop lan found \"%s\" at %s players=%d same_build=%d playing=%d\n",
+        Gear::trace(Gear::Channel::CoopEvent, "coop lan found \"%s\" at %s players=%d same_build=%d playing=%d\n",
                     name.c_str(), game.address.c_str(), game.players, int(game.sameBuild), int(game.playing));
     }
 }

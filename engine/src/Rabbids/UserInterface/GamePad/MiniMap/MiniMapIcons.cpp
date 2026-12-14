@@ -379,8 +379,17 @@ void MiniMap::playerUpdate() {
             u32 floor = 0;
             if (players->minimapFloorOf(at, &floor) && floor < players->minimapFloors().size())
                 sameFloor = players->minimapFloors()[floor].floor == floorId_;
+            // Project both ends before edge clamping. The artwork points up at zero rotation.
+            const HumanPuppet* body = actor->puppet();
+            const Gear::Vec3 sight = body && body->object ? body->object->sightGet() : actor->object->sightGet();
+            const Gear::Vec3 ahead{at.x + sight.x, at.y + sight.y, at.z};
+            Gear::Vec3 origin{}, tip{};
+            g_AIFunctionTable->CAM_View3Dto2D(1, &at, &origin);
+            g_AIFunctionTable->CAM_View3Dto2D(1, &ahead, &tip);
+            const f32 heading = std::atan2((tip.x - origin.x) * HudElement::kLayout1Width,
+                                           (origin.y - tip.y) * HudElement::kLayout1Height);
             copies[count++] = {place.x * HudElement::kLayout1Width, place.y * HudElement::kLayout1Height,
-                               sameFloor ? 1.0f : 0.35f};
+                               sameFloor ? 1.0f : 0.35f, heading};
         }
         g_FIRe_FIRe_Interface->movieElementCopies(icon->player(), icon->element(), copies, count);
     }

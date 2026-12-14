@@ -761,6 +761,21 @@ void BunnyActor::playerZombieRecordSet(bool fake, const std::vector<PlayerZombie
 }
 
 i32 BunnyActor::playerZombieLootTake() {
+    // Capture the whole handoff before removing any entries. Co-op always grants
+    // to the local survivor, even if a remote actor becomes available first.
+    if (CoopLink::active() && fakePlayerZombie()) {
+        auto* loot = loot_ ? loot_ : instanceOf<AI_InteractiveObjectCallback>(object);
+        std::vector<CoopLink::BagItem> items;
+        for (i32 i = 0; loot && i < loot->entryCount(); ++i) {
+            const auto item = loot->item(i);
+            if (item.type >= 0 && item.count != 0) items.push_back({item.type, item.count});
+        }
+        if (items.empty()) return 0;
+        CoopLink::bagTaken(items, true);
+        playerZombieLootEmpty();
+        return i32(items.size());
+    }
+
     // 0x10097C80: John Doe's bug-out bag (0x214) and every entry of his loot given to the first game
     // player's actor (0x102DB610(…, 4): a player of state 0 with an actor), whose inventory adds each
     // (0x100DC1E0 -> Inventory 0x1024A1C0(type, count, countMax, 1): the item seen with its notice, so
@@ -794,7 +809,7 @@ i32 BunnyActor::playerZombieLootTake() {
             }
             lootCallback->remove(0);
         }
-    CoopLink::bagTaken(given);  // ours (co-op, coop.md 12.45)
+    CoopLink::bagTaken(given, false);  // ours (co-op, coop.md 12.45)
 
     return taken;
 }

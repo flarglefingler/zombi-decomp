@@ -667,7 +667,7 @@ Ours: the host owns the world's items, as section 7 planned for the world but ag
 
 All ours and [I], in `docs/deviations.md` (T552, T553). How to run the test: [coop-friend-test.md](coop-friend-test.md).
 
-**The co-op log.** The co-op page has a fourth row, CO-OP LOG: ON / OFF, kept in the config folder's coop_log.txt. On, the session's lines (the co-op trace channel, as `ZD_COOP_TRACE` turns on) go into the game's log file: in a windowed game `~/Library/Logs/ZOMBI` (`Platform::logDir`; the lobby gives the folder, `coop::Lobby::logFolder`). The host's switch (`Gear::traceForce`) is followed by the gamecode, whose library has its own copy of the switches, each frame. Checked by `tools/check_coop_lobby.py`'s `lobby_log` (fails on the build before: no such row): off, no co-op line is logged; CO-OP LOG turns them on, the choice is kept and the next run logs from its start.
+**DEBUG LOG** records connections, pickups, mission updates and saves. The setting persists in the config folder's `coop_log.txt`. Use `ZD_COOP_TRACE=1` for detailed frame and replication traces.
 
 **A crash log.** A crash (SIGSEGV, SIGBUS, SIGILL, SIGFPE) writes `fatal: crash: signal N (NAME)` and the call stack to stderr and to the log file (`Gear::installCrashLog`, at the game's start in `Main.cpp`; the log file's descriptor, `Gear::logFileDescriptor`), then the default handler runs (the system's own crash report too). Checked by `zd_dump --check-log-sinks`'s crash probe.
 
@@ -683,7 +683,7 @@ All ours and [I], in `docs/deviations.md` (T552, T553). How to run the test: [co
 
 ### 12.30 Joining a game (2026-12-12)
 
-Compare the full build ID under **CO-OP LOG** on both machines. The lobby uses the same 64-bit ID in the join handshake and in LAN announcements. Metal and Vulkan builds from the same sources can play together.
+Compare the full build ID under **DEBUG LOG** on both machines. The lobby uses the same 64-bit ID in the join handshake and in LAN announcements. Metal and Vulkan builds from the same sources can play together.
 
 - **Join by Address** accepts the host's IPv4 address or hostname with an optional UDP port. The default is 27960. For internet play, forward that UDP port to the host and share the public address. **Copy LAN Address** supplies the local address only.
 - **Find LAN Games** lists up to eight lobbies on the local broadcast network. It needs no internet service. If the router blocks broadcasts, join by address.
@@ -1125,6 +1125,14 @@ A join keeps the host's quest items, bag, pad level and macro map. A returning p
 The radar draws extra instances of the player clip behind the local icon, using the local camera and edge clamp. Like objectives, it compares floor IDs and falls back to the objective height range outside mapped floors. Other floors use 35% opacity.
 
 Focused checks cover the BOB marker after a guest mission reset, guest checkpoints and radar floor changes in `check_coop_join.py` and `check_coop_world.py`.
+
+### 12.76 First Safe House pickups and radar headings (2026-12-14)
+
+The host waits for the workbench pickup and inventory before resolving a guest's claim. Each machine retains the party's highest pad level and backpack size through player initialization. The pad travels as a level so an upgrade applies once.
+
+John Doe's live handoff keeps the loot until each local player can receive the bag and pistol. A late join only clears the body. The existing cinematic tests the inventory. The paired first_pickups check keeps the opening enabled and runs with each player taking both items.
+
+Teammate icons use the projected direction of the remote body before edge clamping. Their opacity still follows the floor.
 
 ## 13. The merge ledger
 

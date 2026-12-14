@@ -483,7 +483,7 @@ void PlayerSession::frameStart(f32 dt, const LyN::Input::Input& input) {
     if (g_coopSession) {  // ours: the co-op session read, before the frame
         g_coopSession->update(double(dt) * 1000.0);
         for (const std::string& line : g_coopSession->notices()) {
-            Gear::trace(Gear::Channel::Coop, "coop %s\n", line.c_str());
+            Gear::trace(Gear::Channel::CoopEvent, "coop %s\n", line.c_str());
             coopLobby_->notice(line);
         }
         g_coopSession->clearNotices();

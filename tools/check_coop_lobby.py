@@ -13,7 +13,7 @@ real menus from the start screen, each with its own save and config folders, ove
  - lobby_refuse: a guest of another build (--coop-build-id) is refused, and told so on its message page;
  - lobby_close: the host leaves its lobby (Esc) with a guest in: the guest is told the host closed the session and is back
    on the co-op page;
- - lobby_log: CO-OP LOG turns the session's lines on in the log file and keeps the choice for the next run.
+ - lobby_log: DEBUG LOG turns the session's lines on in the log file and keeps the choice for the next run.
 Uses the installed game Data and temporary save/config folders; nothing enters the repo."""
 import os
 import re
@@ -231,23 +231,25 @@ def lobby_close(temp):
 
 
 def lobby_log(temp):
-    """The co-op log (coop.md 12.29): with no trace switch set, CO-OP LOG (the co-op page's fourth row) turns the session's lines on
+    """The co-op log (coop.md 12.29): with no trace switch set, DEBUG LOG (the co-op page's fourth row) turns the session's lines on
     in the game's log file and keeps the choice in the config folder; the next run has them from its start."""
     folder = temp / "log"
     script = f"{TO_COOP};1 Down;20 .;1 Down;20 .;1 Down;20 .;1 Enter;60 .;1 Esc;90 .;1 Enter;120 ."
     process, _ = start(folder, script, 700, trace=False, run="first")
     finish(process, 300)
     first = (folder / "first-log.txt").read_text(errors="replace")
-    assert "coop log on" in first, "CO-OP LOG did not turn the log on"
+    assert "coop log on" in first, "DEBUG LOG did not turn the log on"
     assert first.count("coop menu enter") == 1, \
-        f"the co-op lines were not off before CO-OP LOG and on after it ({first.count('coop menu enter')} menu entries logged)"
+        f"the co-op lines were not off before DEBUG LOG and on after it ({first.count('coop menu enter')} menu entries logged)"
     kept = (folder / "config" / "coop_log.txt")
     assert kept.is_file() and kept.read_text().strip() == "1", "the choice was not kept in the config folder"
     process, _ = start(folder, f"{TO_COOP};60 .", 300, trace=False, run="second")
     finish(process, 300)
     second = (folder / "second-log.txt").read_text(errors="replace")
+    for text in (first, second):
+        assert not any(line in text for line in ("coop shown zombie", "coop body arms", "coop guest batch"))
     assert "coop menu enter" in second, "the next run did not log from its start"
-    print("ok    CO-OP LOG turns the session's lines on in the log file, keeps the choice, and the next run logs from its start")
+    print("ok    DEBUG LOG turns the session's lines on in the log file, keeps the choice, and the next run logs from its start")
 
 
 class _Keep:

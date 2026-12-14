@@ -1254,7 +1254,7 @@ void playersGoneRemove() {
         g_survivors[id] = {};
         remoteBodyRemove(*players, id);
         lootBusyPlayerGone(id);  // (what it was looting, freed: coop.md 12.54)
-        Gear::trace(Gear::Channel::Coop, "coop host body removed for player %u\n", unsigned(id));
+        Gear::trace(Gear::Channel::CoopEvent, "coop host body removed for player %u\n", unsigned(id));
     }
 }
 
@@ -1400,7 +1400,7 @@ void bodiesReceive(Reader& reader) {
             at.at(1, 1) = std::sin(extra.facing);
             players->teleport(at);
             g_spawnAtHost = false;
-            Gear::trace(Gear::Channel::Coop, "coop joined at host serial=%u\n", serial);
+            Gear::trace(Gear::Channel::CoopEvent, "coop joined at host serial=%u\n", serial);
         }
 
         const u8 slot = slotOf(id);
@@ -1442,7 +1442,7 @@ void bodiesStaleRemove() {
             continue;
 
         remoteBodyRemove(*players, slot);
-        Gear::trace(Gear::Channel::Coop, "coop guest body removed for slot %u\n", unsigned(slot));
+        Gear::trace(Gear::Channel::CoopEvent, "coop guest body removed for slot %u\n", unsigned(slot));
     }
 }
 
@@ -2843,7 +2843,7 @@ void areaReceive(Reader& reader) {
     if (reader.bad || area.serial <= g_guestArea.serial) return;
 
     g_guestArea = area;
-    Gear::trace(Gear::Channel::Coop, "coop guest area heard serial=%u state=%08X map=%d mode=%d\n", area.serial,
+    Gear::trace(Gear::Channel::CoopEvent, "coop guest area heard serial=%u state=%08X map=%d mode=%d\n", area.serial,
                 area.state, area.map, area.mode);
 }
 
@@ -2860,7 +2860,7 @@ void areaFollow() {
     g_areaFollowing = true;
     universe->gameFlow().levelChange(g_guestArea.state, g_guestArea.map, g_guestArea.mode, true);
     g_areaFollowing = false;
-    Gear::trace(Gear::Channel::Coop, "coop guest area followed serial=%u state=%08X map=%d\n", g_guestArea.serial,
+    Gear::trace(Gear::Channel::CoopEvent, "coop guest area followed serial=%u state=%08X map=%d\n", g_guestArea.serial,
                 g_guestArea.state, g_guestArea.map);
 }
 
@@ -3084,8 +3084,8 @@ void chuteJoin(const Gear::Vec3& at) {
         to.m[12] = at.x, to.m[13] = at.y, to.m[14] = at.z;
         players->teleport(to);
     }
-    Gear::trace(Gear::Channel::Coop, "coop chute join at=%.2f,%.2f,%.2f from=%.2f,%.2f,%.2f moved=%d\n", double(at.x),
-                double(at.y), double(at.z), double(feet.x), double(feet.y), double(feet.z),
+    Gear::trace(Gear::Channel::CoopEvent, "coop chute join at=%.2f,%.2f,%.2f from=%.2f,%.2f,%.2f moved=%d\n",
+                double(at.x), double(at.y), double(at.z), double(feet.x), double(feet.y), double(feet.z),
                 flat > kChuteTogether ? 1 : 0);
 }
 
@@ -3287,7 +3287,7 @@ void nightmareSkipStep() {
         door->load();
         return;
     }
-    Gear::trace(Gear::Channel::Coop, "coop host could not skip the Nightmare: no airlock state\n");
+    Gear::trace(Gear::Channel::CoopEvent, "coop host could not skip the Nightmare: no airlock state\n");
 }
 
 // A guest has the zombies the host names and no others: one the host has not named for a while (its zombie died or went, or it
@@ -3487,7 +3487,7 @@ void pauseReceive(u8 from, Reader& reader) {
 
     if (g_session->isHost()) {
         g_paused[from] = on != 0;
-        Gear::trace(Gear::Channel::Coop, "coop pause of player %u: %d\n", unsigned(from), int(on));
+        Gear::trace(Gear::Channel::CoopEvent, "coop pause of player %u: %d\n", unsigned(from), int(on));
         return;
     }
 
@@ -3623,14 +3623,43 @@ void kitSoundPlay(PickableObject* pickup) {
 // The host: a guest's claim. The first wins: the pickup is taken here (its record, its triggers, its gone told to everyone)
 // and the item granted to the claimer, or, a party item, put in the host's inventory; a claim of one already gone is answered
 // with its gone
-void pickupClaimReceive(u8 from, Reader& reader) {
-    const bool runtime = reader.u8v() != 0;
-    const u32 id = reader.u32v();
-    if (reader.bad) return;
+constexpr i32 kPrepperPadQuestItem = 0x208;  // the quest items' pad, its count the level (APPQuestItems, 0x10211890)
+constexpr i32 kPrepperPadWorkbenchItem = 0x209;  // the workbench's pad (Inventory::itemInstance, 0x10249EC0)
+struct PartyGear {
+    i32 padLevel = 0;
+    i32 backpack = -1;
+};
+PartyGear g_partyGearSent;
 
+PartyGear g_partyGearWanted;
+std::vector<CoopLink::BagItem> g_pendingBag;
+constexpr u32 kBagCinematic = 0x87D1324B;  // CineEVT_RTC_SafeHouse_M01_BOB
+
+bool gearReady() {
+    const DRCManager* drc = DRCManager::instance();
+    return drc && drc->inventory() && drc->questItems() && drc->questItems()->isReady() && localInventory();
+}
+
+// The workbench may stream in later on the host. Hold only one request per peer,
+// scoped to this world. Only the host's actual pickup can authorize a grant.
+struct PadClaim {
+    u32 id = 0;
+    bool pending = false;
+};
+std::array<PadClaim, coop::kMaxPlayers> g_padClaims{};
+
+void pickupResolve(u8 from, bool runtime, u32 id, bool pad) {
     PickableObject* pickup = pickupFind(runtime, id);
-    if (!pickup || pickupIn(g_pickupsGone, pickupKey(runtime, id))) {
-        Gear::trace(Gear::Channel::Coop, "coop pickup claim from=%u id=%08X refused: gone\n", unsigned(from), id);
+    const bool gone = pickupIn(g_pickupsGone, pickupKey(runtime, id));
+    if (pad && !runtime && !gone) {
+        if (pickup && pickup->inventoryType() != kPrepperPadWorkbenchItem) return;
+        if (!pickup || !gearReady()) {
+            g_padClaims[from] = {id, true};
+            return;
+        }
+    }
+    if (!pickup || gone) {
+        Gear::trace(Gear::Channel::CoopEvent, "coop pickup claim from=%u id=%08X refused: gone\n", unsigned(from), id);
         pickupGoneSend(runtime, id, from, false);
         return;
     }
@@ -3651,11 +3680,28 @@ void pickupClaimReceive(u8 from, Reader& reader) {
         g_session->send(from, coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
     }
 
-    Gear::trace(Gear::Channel::Coop, "coop pickup claim from=%u id=%08X type=%d %s\n", unsigned(from), id, type,
+    Gear::trace(Gear::Channel::CoopEvent, "coop pickup claim from=%u id=%08X type=%d %s\n", unsigned(from), id, type,
                 party ? "to the party (the host's inventory)" : "granted");
     g_pickupClaimer = from;
     pickup->takenBy(party ? localInventory() : nullptr);
     g_pickupClaimer = coop::kNoPlayer;
+}
+
+void pickupClaimReceive(u8 from, Reader& reader) {
+    const bool runtime = reader.u8v() != 0;
+    const u32 id = reader.u32v();
+    const i32 type = reader.i32v();
+    if (reader.bad || from >= coop::kMaxPlayers) return;
+    pickupResolve(from, runtime, id, type == kPrepperPadWorkbenchItem);
+}
+
+void padClaimsStep() {
+    for (u8 from = 0; from < g_padClaims.size(); ++from) {
+        PadClaim& claim = g_padClaims[from];
+        if (!claim.pending) continue;
+        claim.pending = false;
+        pickupResolve(from, false, claim.id, true);
+    }
 }
 
 // A guest: the host's grant of its claim: the item added to its inventory, its copy gone
@@ -3669,7 +3715,7 @@ void pickupGrantReceive(Reader& reader) {
     if (reader.bad) return;
 
     if (Inventory* inventory = localInventory()) inventory->add(type, matrix, count, max, true);
-    Gear::trace(Gear::Channel::Coop, "coop pickup granted id=%08X type=%d count=%d\n", id, type, count);
+    Gear::trace(Gear::Channel::CoopEvent, "coop pickup granted id=%08X type=%d count=%d\n", id, type, count);
     const u64 key = pickupKey(runtime, id);
     if (pickupIn(g_pickupsGone, key)) return;
     g_pickupsGone.push_back(key);
@@ -3788,8 +3834,9 @@ void lastZombieSend(const SaveManager::LastZombie& record, i32 to) {
         g_session->sendToAll(coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
     else
         g_session->send(u8(to), coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
-    Gear::trace(Gear::Channel::Coop, "coop last zombie sent to=%d map=%d fake=%d at=%.2f,%.2f,%.2f\n", to, record.map,
-                record.fake ? 1 : 0, double(record.position.x), double(record.position.y), double(record.position.z));
+    Gear::trace(Gear::Channel::CoopEvent, "coop last zombie sent to=%d map=%d fake=%d at=%.2f,%.2f,%.2f\n", to,
+                record.map, record.fake ? 1 : 0, double(record.position.x), double(record.position.y),
+                double(record.position.z));
 }
 
 // The host: a guest's death's record is the session's now (its zombie made where the guest died, as the game's one previous
@@ -3807,7 +3854,7 @@ void lastZombieReceive(u8 from, Reader& reader) {
     universe->saves().lastZombieTake(record);
     playerZombieRemove();
     if (!g_session->isHost()) g_playerZombieMake = true;
-    Gear::trace(Gear::Channel::Coop, "coop last zombie from=%u map=%d fake=%d taken\n", unsigned(from), record.map,
+    Gear::trace(Gear::Channel::CoopEvent, "coop last zombie from=%u map=%d fake=%d taken\n", unsigned(from), record.map,
                 record.fake ? 1 : 0);
 }
 
@@ -3817,14 +3864,6 @@ void lastZombieReceive(u8 from, Reader& reader) {
 // machine's to it (the pad's level set as the game sets it, the backpack added as a loot's is)
 constexpr i32 kCricketBatOfBag = 6;  // the cricket bat (weapon type 6)
 constexpr i32 kPistolDiscoveryRankOfBag = 0x8F;  // the pistol's first-time line, skipped by the take (0x10097CD7)
-constexpr i32 kPrepperPadQuestItem = 0x208;  // the quest items' pad, its count the level (APPQuestItems, 0x10211890)
-constexpr i32 kPrepperPadWorkbenchItem = 0x209;  // the workbench's pad (Inventory::itemInstance, 0x10249EC0)
-struct PartyGear {
-    i32 padLevel = 0;
-    i32 backpack = -1;
-};
-PartyGear g_partyGearSent;
-
 PartyGear partyGearOwn() {
     PartyGear gear;
     PlayerManager* players = PlayerManager::instance();
@@ -3843,7 +3882,7 @@ void partyGearSend(const PartyGear& gear, i32 to) {
         g_session->sendToAll(coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
     else
         g_session->send(u8(to), coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
-    Gear::trace(Gear::Channel::Coop, "coop party gear sent to=%d pad=%d backpack=%d\n", to, gear.padLevel,
+    Gear::trace(Gear::Channel::CoopEvent, "coop party gear sent to=%d pad=%d backpack=%d\n", to, gear.padLevel,
                 gear.backpack);
 }
 
@@ -3889,19 +3928,22 @@ void minimapGuard() {
         return;
 
     map->visibleSet(true);
-    Gear::trace(Gear::Channel::Coop, "coop guest minimap shown again: no cinematic gave it back\n");
+    Gear::trace(Gear::Channel::CoopEvent, "coop guest minimap shown again: no cinematic gave it back\n");
 }
 
-// Once a frame: this machine's own rise, sent
+// Keep the absolute campaign gear across actor replacement and late quest initialization.
 void partyGearStep() {
-    if (!localInventory()) return;
-    // (a level set while the quest items were not ready left the pad out of them, which the minimap and the scanner read,
-    // DRCManager::prepperPadUpdate: it is put in again)
-    PlayerManager* players = PlayerManager::instance();
-    if (Player* local = players ? players->player(0) : nullptr; local && local->drcLevel > 0)
-        if (const DRCManager* drc = DRCManager::instance())
-            if (const APPQuestItems* quest = drc->questItems(); quest && !quest->has(kPrepperPadQuestItem))
-                local->drcLevelSet(local->drcLevel);
+    if (!gearReady() || DRCManager::instance()->inventory()->naked()) return;
+    Player* local = PlayerManager::instance()->player(0);
+    const APPQuestItems* quest = DRCManager::instance()->questItems();
+    Inventory* inventory = localInventory();
+    PartyGear& wanted = g_partyGearWanted;
+    wanted.padLevel = std::max(wanted.padLevel, local->drcLevel);
+    wanted.backpack = std::max(wanted.backpack, quest->backpack());
+    if (local->drcLevel == 0 && wanted.padLevel >= 2) inventory->add(kPrepperPadWorkbenchItem, 1, 1, true);
+    if (wanted.padLevel > local->drcLevel || (wanted.padLevel && !quest->has(kPrepperPadQuestItem)))
+        local->drcLevelSet(wanted.padLevel);
+    if (wanted.backpack > quest->backpack()) inventory->add(kBackpackLittle + wanted.backpack, 1, 1, true);
     const PartyGear own = partyGearOwn();
     if (own.padLevel <= g_partyGearSent.padLevel && own.backpack <= g_partyGearSent.backpack) return;
 
@@ -3914,23 +3956,11 @@ void partyGearReceive(u8 from, Reader& reader) {
     PartyGear heard;
     heard.padLevel = reader.i32v();
     heard.backpack = reader.i32v();
-    if (reader.bad) return;
-
-    PlayerManager* players = PlayerManager::instance();
-    Player* local = players ? players->player(0) : nullptr;
-    Inventory* inventory = localInventory();
-    if (!local || !inventory) return;
-
+    if (reader.bad || heard.padLevel < 0 || heard.padLevel > 5 || heard.backpack < -1 || heard.backpack > 2) return;
     const PartyGear own = partyGearOwn();
-    if (heard.padLevel > own.padLevel) {
-        // The pad itself as the workbench's pickup gives it (item 521 into the inventory: Inventory::itemInstance, 0x10249EC0,
-        // its entry, its notice and the first level), then the level heard
-        if (own.padLevel <= 0) inventory->add(kPrepperPadWorkbenchItem, 1, 1, true);
-        if (heard.padLevel > local->drcLevel) local->drcLevelSet(heard.padLevel);
-    }
-    if (heard.backpack > own.backpack && heard.backpack <= 2)
-        inventory->add(kBackpackLittle + heard.backpack, 1, 1, true);
-    Gear::trace(Gear::Channel::Coop, "coop party gear from=%u pad=%d backpack=%d (was %d, %d)\n", unsigned(from),
+    g_partyGearWanted.padLevel = std::max(g_partyGearWanted.padLevel, heard.padLevel);
+    g_partyGearWanted.backpack = std::max(g_partyGearWanted.backpack, heard.backpack);
+    Gear::trace(Gear::Channel::CoopEvent, "coop party gear from=%u pad=%d backpack=%d (was %d, %d)\n", unsigned(from),
                 heard.padLevel, heard.backpack, own.padLevel, own.backpack);
     // (a guest's own sent mark follows, so what it was given does not go back; the host's rise goes on to the others next frame)
     if (!g_session->isHost()) {
@@ -3963,7 +3993,7 @@ void bagTakenReceive(u8 from, Reader& reader) {
         item.type = reader.i32v();
         item.count = reader.i32v();
     }
-    if (reader.bad) return;
+    if (reader.bad || (g_bagTaken && !items.empty())) return;
 
     if (g_session->isHost()) {
         if (from == coop::kHostPlayerId || from >= coop::kMaxPlayers) return;
@@ -3976,21 +4006,35 @@ void bagTakenReceive(u8 from, Reader& reader) {
         }
     }
 
+    if (!items.empty()) g_pendingBag = std::move(items);
     g_bagTaken = true;
     johnDoeEmpty();
-    Inventory* inventory = localInventory();
-    if (!inventory || items.empty()) return;  // (none: a late comer told only that the bag is gone)
+}
 
+// Keep a live handoff until the local survivor can receive it. Empty late-join
+// snapshots only hide the bag. Never replay ammunition while waiting on the pistol.
+void bagGrantStep() {
+    if (g_pendingBag.empty() || !gearReady()) return;
+    Inventory* inventory = localInventory();
     const DRCManager* drc = DRCManager::instance();
-    const APPQuestItems* quest = drc ? drc->questItems() : nullptr;
-    if (!quest || quest->backpack() < 0) inventory->add(kBackpackLittle, 1, 1, true);
-    if (DialogManager* dialogs = DialogManager::instance()) dialogs->skipRankSet(kPistolDiscoveryRankOfBag);
-    for (const CoopLink::BagItem& item : items) inventory->add(item.type, item.count, -1, true);
-    // (and the cricket bat to one who has none, as a bag gives a naked survivor its bat: AppInventory::add, 0x101F31E0; the user's
-    // ask, coop.md 12.48)
-    if (const AppInventory* slots = drc ? drc->inventory() : nullptr; slots && !slots->holds(kCricketBatOfBag))
-        inventory->add(kCricketBatOfBag, 1, -1, true);
-    Gear::trace(Gear::Channel::Coop, "coop bag taken from=%u: %zu items given\n", unsigned(from), items.size());
+    const APPQuestItems* quest = drc->questItems();
+    if (quest->backpack() < 0) inventory->add(kBackpackLittle, 1, 1, true);
+    if (quest->backpack() < 0) return;
+
+    constexpr i32 pistol = 1;  // SafeHouse_M01_BOB_CINE tests for this entry.
+    const AppInventory* slots = drc->inventory();
+    for (const auto& item : g_pendingBag) {
+        if (item.type != pistol || slots->holds(pistol)) continue;
+        if (DialogManager* dialogs = DialogManager::instance()) dialogs->skipRankSet(kPistolDiscoveryRankOfBag);
+        inventory->add(pistol, item.count, -1, true);
+        if (!slots->holds(pistol)) return;
+    }
+    for (const auto& item : g_pendingBag)
+        if (item.type != pistol) inventory->add(item.type, item.count, -1, true);
+    if (!slots->holds(kCricketBatOfBag)) inventory->add(kCricketBatOfBag, 1, -1, true);
+    Gear::trace(Gear::Channel::CoopEvent, "coop bag granted locally: %zu items, pistol=%d\n", g_pendingBag.size(),
+                int(slots->holds(pistol)));
+    g_pendingBag.clear();
 }
 
 // A container as every machine names it (ours, coop.md 12.53, 12.54): a placed one by its object's save key (kind 0), a zombie's body by
@@ -4108,9 +4152,9 @@ void partyItemReceive(u8 from, Reader& reader) {
         g_partyItemHeard = false;
         if (kit && container.key != 0) kitSoundPlay(nullptr);  // (a pickup's sound came with its gone)
     }
-    Gear::trace(Gear::Channel::Coop, "coop party item from=%u container=%u:%08X type=%d count=%d given=%d removed=%d\n",
-                unsigned(from), unsigned(container.kind), container.key, type, count, int(give && inventory && !had),
-                int(removed));
+    Gear::trace(Gear::Channel::CoopEvent,
+                "coop party item from=%u container=%u:%08X type=%d count=%d given=%d removed=%d\n", unsigned(from),
+                unsigned(container.kind), container.key, type, count, int(give && inventory && !had), int(removed));
 }
 
 // Who loots what (ours, coop.md 12.54): a container or a body one player is looting is not offered to the others until that player
@@ -4274,7 +4318,7 @@ void missionsSend(const std::vector<u8>& bytes, i32 to) {
         g_session->sendToAll(coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
     else
         g_session->send(u8(to), coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
-    Gear::trace(Gear::Channel::Coop, "coop missions sent to=%d bytes=%zu\n", to, bytes.size());
+    Gear::trace(Gear::Channel::CoopEvent, "coop missions sent to=%d bytes=%zu\n", to, bytes.size());
 }
 
 // Once a frame: the host's change sent; a guest's heard records followed once its manager is there and in play
@@ -4315,7 +4359,7 @@ void missionsReceive(Reader& reader) {
     }
     if (reader.bad || reader.at != reader.bytes.size()) return;
     g_hostMissions = std::move(records);
-    Gear::trace(Gear::Channel::Coop, "coop guest missions received: %zu\n", g_hostMissions.size());
+    Gear::trace(Gear::Channel::CoopEvent, "coop guest missions received: %zu\n", g_hostMissions.size());
 }
 
 void pickupsAskReceive(u8 from, Reader& reader) {
@@ -4329,11 +4373,6 @@ void pickupsAskReceive(u8 from, Reader& reader) {
     if (universe) taken = universe->saves().pickupsTaken();
     for (const u32 key : taken) pickupGoneSend(false, key, from, false);
     partyGearSend(partyGearOwn(), from);  // (the party's gear: coop.md 12.40)
-    if (g_bagTaken) {  // (John Doe's bag gone: coop.md 12.45)
-        Writer bag;
-        bagTakenWrite(bag, {});
-        g_session->send(from, coop::Channel::Events, bag.bytes.data(), bag.bytes.size(), true);
-    }
     if (std::vector<u8> missions = missionsBytes(); !missions.empty()) missionsSend(missions, from);  // (coop.md 12.42)
     // (and the previous survivor's zombie made here, for the guest to make its copy: coop.md 12.39)
     for (PlayerZombieSpawner* spawner : PlayerZombieSpawner::allInstances())
@@ -4341,6 +4380,11 @@ void pickupsAskReceive(u8 from, Reader& reader) {
             lastZombieSend(universe->saves().lastZombie(), from);
             break;
         }
+    if (g_bagTaken) {  // (John Doe's bag gone: coop.md 12.45)
+        Writer bag;
+        bagTakenWrite(bag, {});
+        g_session->send(from, coop::Channel::Events, bag.bytes.data(), bag.bytes.size(), true);
+    }
     Gear::trace(Gear::Channel::Coop, "coop pickups sent to player %u: %zu made, %zu taken\n", unsigned(from),
                 g_pickups.size(), taken.size());
 }
@@ -4372,8 +4416,9 @@ bool CoopLink::pickupClaim(PickableObject& pickup) {
     packet.u8v(kPacketPickupClaim);
     packet.u8v(u8(runtime));
     packet.u32v(id);
+    packet.i32v(pickup.inventoryType());
     g_session->send(coop::kHostPlayerId, coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
-    Gear::trace(Gear::Channel::Coop, "coop pickup claim sent id=%08X type=%d\n", id, pickup.inventoryType());
+    Gear::trace(Gear::Channel::CoopEvent, "coop pickup claim sent id=%08X type=%d\n", id, pickup.inventoryType());
     return true;
 }
 
@@ -4388,9 +4433,15 @@ void CoopLink::pickupGone(const PickableObject& pickup) {
     g_pickupsGone.push_back(key);
     if (runtime) g_pickups.erase(id);
     pickupGoneSend(runtime, id, coop::kNoPlayer);
-    Gear::trace(Gear::Channel::Coop, "coop pickup taken id=%08X type=%d\n", id, pickup.inventoryType());
+    Gear::trace(Gear::Channel::CoopEvent, "coop pickup taken id=%08X type=%d\n", id, pickup.inventoryType());
     // a mission item (in the host's inventory, 12.28) is every player's too (ours, coop.md 12.53)
-    if (partyItem(pickup.inventoryType()))
+    // The pad is an absolute level. Replaying its pickup separately can downgrade it or apply an upgrade twice.
+    if (pickup.inventoryType() == kPrepperPadWorkbenchItem || pickup.inventoryType() == kPrepperPadQuestItem) {
+        g_partyGearWanted.padLevel =
+            std::max(g_partyGearWanted.padLevel,
+                     pickup.inventoryType() == kPrepperPadWorkbenchItem ? 2 : partyGearOwn().padLevel);
+        partyGearStep();
+    } else if (partyItem(pickup.inventoryType()))
         partyItemSend(LootKey{}, pickup.inventoryType(), pickup.capacityCount(), coop::kNoPlayer);
     // a weapon upgrade's kit, one to every player (12.61): the claimer was granted its own; the host is given one when it was not
     // its own take
@@ -4653,6 +4704,9 @@ void CoopLink::campaignBegin(bool late, u32 areaSerial) {
     g_survivorSentAt = 0;
     g_deferred.clear();
     g_partyGearSent = {};
+    g_partyGearWanted = {};
+    g_pendingBag.clear();
+    g_padClaims = {};
     g_bagTaken = false;
     g_missionsSent.clear();
     g_hostMissions.clear();
@@ -4710,7 +4764,7 @@ void guestSessionEnded() {
         return;
 
     g_wasGuest = false;
-    Gear::trace(Gear::Channel::Coop, "coop guest back to the menu: the session is over\n");
+    Gear::trace(Gear::Channel::CoopEvent, "coop guest back to the menu: the session is over\n");
     flow->quitToMenu();
 }
 
@@ -4723,7 +4777,7 @@ void quitLeavesSession() {
     GameFlow* flow = GameFlow::instance();
     if (!flow || flow->current() != GameFlow::kFrontEndLoad) return;
 
-    Gear::trace(Gear::Channel::Coop, "coop left the session: this player quit to the menu\n");
+    Gear::trace(Gear::Channel::CoopEvent, "coop left the session: this player quit to the menu\n");
     g_wasGuest = false;
     g_lobby->leave();
 }
@@ -4743,7 +4797,7 @@ void campaignStep() {
     if (CoopLink::guest()) {
         g_checkpointPending = false;
         const bool saved = saves.coopCheckpoint();
-        Gear::trace(Gear::Channel::Coop, "coop guest checkpoint saved=%d\n", int(saved));
+        Gear::trace(Gear::Channel::CoopEvent, "coop guest checkpoint saved=%d\n", int(saved));
         if (!saved) Gear::logCoded("Rabbids", Gear::Severity::Warning, 9016, "co-op: guest save failed");
         return;
     }
@@ -4771,7 +4825,7 @@ void campaignStep() {
 
 void CoopLink::frame(f32 dt) {
     // The co-op log's switch (coop.md 12.29): this library's own lines follow the lobby's choice (its own copy of the switches)
-    if (g_lobby) Gear::traceForce(Gear::Channel::Coop, g_lobby->logOn());
+    if (g_lobby) Gear::traceForce(Gear::Channel::CoopEvent, g_lobby->logOn());
     quitLeavesSession();
     guestSessionEnded();
     if (!active()) return;
@@ -4817,6 +4871,7 @@ void CoopLink::playersReset() {
     g_pickups.clear();
     g_pickupsGone.clear();
     g_pickupsClaimed.clear();
+    g_padClaims = {};
     g_lootBusy.clear();
     g_pickupsAsked = false;
     g_playerZombieMake = false;
@@ -4943,6 +4998,8 @@ void CoopLink::update(f32 dt) {
     playersUncollide();
     thrownForget();
     pickupsAsk();
+    padClaimsStep();
+    bagGrantStep();
     partyGearStep();
     minimapGuard();
     minimapTrace();
@@ -5138,7 +5195,7 @@ void CoopLink::lastZombieRecorded(const SaveManager& saves) {
     // (held until this guest's rebirth: levelChangeGate, 12.60)
     g_deathRecord = saves.lastZombie();
     g_deathRecordHeld = true;
-    Gear::trace(Gear::Channel::Coop, "coop last zombie held until the rebirth map=%d\n", g_deathRecord.map);
+    Gear::trace(Gear::Channel::CoopEvent, "coop last zombie held until the rebirth map=%d\n", g_deathRecord.map);
 }
 
 void CoopLink::playerZombieMade(const SaveManager& saves) {
@@ -5156,7 +5213,7 @@ void CoopLink::containerItemTaken(const AI_InteractiveObjectCallback& container,
     const LootKey key = lootKeyOf(container);
     containerTakeRemember(key, type);
     partyItemSend(key, type, count, coop::kNoPlayer);
-    Gear::trace(Gear::Channel::Coop, "coop party item taken here container=%u:%08X type=%d count=%d\n",
+    Gear::trace(Gear::Channel::CoopEvent, "coop party item taken here container=%u:%08X type=%d count=%d\n",
                 unsigned(key.kind), key.key, type, count);
 }
 
@@ -5175,7 +5232,7 @@ void CoopLink::containerReady(AI_InteractiveObjectCallback& container) {
         for (i32 i = 0; i < container.entryCount(); i++) {
             if (container.item(i).type != take.type) continue;
             container.remove(i);
-            Gear::trace(Gear::Channel::Coop, "coop party item already taken container=%u:%08X type=%d\n",
+            Gear::trace(Gear::Channel::CoopEvent, "coop party item already taken container=%u:%08X type=%d\n",
                         unsigned(key.kind), key.key, take.type);
             break;
         }
@@ -5212,8 +5269,12 @@ void CoopLink::lootOpened(const AI_InteractiveObjectCallback& container, bool op
                 unsigned(key.kind), key.key);
 }
 
-void CoopLink::bagTaken(const std::vector<BagItem>& items) {
-    if (!active()) return;
+void CoopLink::bagTaken(const std::vector<BagItem>& items, bool giveLocally) {
+    if (!active() || g_bagTaken || items.empty()) return;
+    if (giveLocally) {
+        g_pendingBag = items;
+        bagGrantStep();
+    }
     g_bagTaken = true;
     Writer packet;
     bagTakenWrite(packet, items);
@@ -5221,7 +5282,7 @@ void CoopLink::bagTaken(const std::vector<BagItem>& items) {
         g_session->sendToAll(coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
     else
         g_session->send(coop::kHostPlayerId, coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
-    Gear::trace(Gear::Channel::Coop, "coop bag taken here: %zu items sent\n", items.size());
+    Gear::trace(Gear::Channel::CoopEvent, "coop bag taken here: %zu items sent\n", items.size());
 }
 
 bool CoopLink::playerZombieMayMake() { return !guest() || g_playerZombieMake; }
@@ -5524,6 +5585,7 @@ void CoopLink::eventStarted(ActivatorEvent& event) {
     if (!active() || !event.object) return;
 
     const u32 key = event.object->saveKeyGet();
+    if (key == kBagCinematic) Gear::trace(Gear::Channel::CoopEvent, "coop bag cinematic started\n");
     if (key != kNightmareChuteEvent) return;
 
     if (host()) {

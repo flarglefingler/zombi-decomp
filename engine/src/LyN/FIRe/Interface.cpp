@@ -252,7 +252,9 @@ void Interface::movieElementCopies(u32 player, i32 element, const Placement* cop
     if (elementLog_) {
         for (const Placement& copy : placed)
             logged(player, element, "copy",
-                   formatNumber(copy.x) + "," + formatNumber(copy.y) + "," + formatNumber(copy.alpha), true);
+                   formatNumber(copy.x) + "," + formatNumber(copy.y) + "," + formatNumber(copy.alpha) + "," +
+                       formatNumber(copy.radians),
+                   true);
     }
 }
 

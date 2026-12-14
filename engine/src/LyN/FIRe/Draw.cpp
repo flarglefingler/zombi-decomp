@@ -619,7 +619,9 @@ void drawObject(Context& context, const DisplayObject& object, const Matrix& par
             if (!context.submittingMask) {
                 constexpr f32 kTwipsPerPixel = 20.0f;
                 for (const auto& copy : clip.copies) {
-                    Matrix local = object.matrix();
+                    ScaleRotation pose = scaleRotationOf(object.matrix());
+                    pose.rotation = copy.radians * 57.29577951308232;
+                    Matrix local = matrixFromScaleRotation(object.matrix(), pose);
                     local.tx = i32(copy.x * kTwipsPerPixel);
                     local.ty = i32(copy.y * kTwipsPerPixel);
                     ColorTransform tint = transform;

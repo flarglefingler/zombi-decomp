@@ -1207,7 +1207,10 @@ def teammate_radar(temp):
         alphas = re.findall(r"dps_player\.copy = [\d.]+,[\d.]+,([\d.]+)", trace)
         changes = [alpha for i, alpha in enumerate(alphas) if not i or alpha != alphas[i - 1]]
         assert changes[-3:] == ["1", "0.35", "1"], f"expected solid, faded, solid teammate icon: {changes}"
-    print("ok    both radars fade teammates on other floors")
+    # The guest turns 90 degrees while changing floors, then turns back.
+    headings = [float(x) for x in re.findall(r"dps_player\.copy = [\d.]+,[\d.]+,[\d.]+,([-\d.]+)", host)]
+    assert headings and any(math.cos(h - headings[-1]) < 0.4 for h in headings if h != 0), "guest arrow did not turn"
+    print("ok    both radars fade teammates on other floors and the guest arrow turns")
 
 
 def dry_click(temp):

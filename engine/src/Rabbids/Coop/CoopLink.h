@@ -78,7 +78,7 @@ public:
         i32 type = -1;
         i32 count = 0;
     };
-    static void bagTaken(const std::vector<BagItem>& items);
+    static void bagTaken(const std::vector<BagItem>& items, bool giveLocally);
     // Upgrade kits are spent individually, even though each pickup goes to everyone.
     static bool personalKit(i32 type);
     // ... and a mission item (a party item: AppInventory::questItem, the map's pieces) taken out of a container by this machine's

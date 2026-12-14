@@ -177,7 +177,7 @@ void GameFlow::deathBookkeeping(i32, bool infected) {
         // party's (12.28) and stay with it, in the save's quest state, which the rebirth keeps: no bag to go back for. Everyone dead
         // loses them as the game does
         const bool partyKeeps = CoopLink::othersAlive();
-        if (partyKeeps) Gear::trace(Gear::Channel::Coop, "coop death: the mission items stay with the party\n");
+        if (partyKeeps) Gear::trace(Gear::Channel::CoopEvent, "coop death: the mission items stay with the party\n");
         if (drc && !partyKeeps)
             if (APPQuestItems* questItems = drc->questItems())
                 questItems->missionItemsLost(position, (rule_ & kRuleLostItemsBag) != 0);

@@ -541,7 +541,7 @@ void GameFlow::pauseEnter() {
     if (!CoopLink::active()) {
         g_AIFunctionTable->WOR_PauseApply(0, 0, 1, 0);
     } else {
-        Gear::trace(Gear::Channel::Coop, "coop pause opened: the world keeps running\n");
+        Gear::trace(Gear::Channel::CoopEvent, "coop pause opened: the world keeps running\n");
         CoopLink::pausedSet(true);  // (frozen only while everyone's pause is open, 12.27)
     }
     mainMenu_.pauseReset();  // 0x101A46A0

@@ -92,7 +92,7 @@ bool SaveManager::coopCheckpoint() {
 }
 
 void SaveManager::coopPlayerFilePrepare() {
-    Gear::trace(Gear::Channel::Coop, "coop guest player file %s: queued\n", coopPlayerFileName().c_str());
+    Gear::trace(Gear::Channel::CoopEvent, "coop guest player file %s: queued\n", coopPlayerFileName().c_str());
     coopPlayerBuffer() = playerBytes(profile_);
 }
 
@@ -126,7 +126,7 @@ void SaveManager::coopGuestPlayerApply() {
     };
     std::vector<u8> payload;
     const bool found = g_savegame_SaveInterface->read(coopPlayerFileName().c_str(), payload, kPlayerFileVersion);
-    Gear::trace(Gear::Channel::Coop, "coop guest player file %s: %s\n", coopPlayerFileName().c_str(),
+    Gear::trace(Gear::Channel::CoopEvent, "coop guest player file %s: %s\n", coopPlayerFileName().c_str(),
                 found ? "read" : "none");
     if (found) {
         try {
@@ -136,7 +136,7 @@ void SaveManager::coopGuestPlayerApply() {
                 treeRead();
                 campaignRestore();
                 note("co-op: the guest's own player block, from its last session with this host");
-                Gear::trace(Gear::Channel::Coop, "coop guest player survivor host=%u own=%u new=0\n", hostSurvivor,
+                Gear::trace(Gear::Channel::CoopEvent, "coop guest player survivor host=%u own=%u new=0\n", hostSurvivor,
                             characterDna().u32Field("name").value_or(0));
 
                 return;
@@ -166,7 +166,7 @@ void SaveManager::coopGuestPlayerApply() {
     campaignRestore();
     coopSurvivorPending_ = true;
     note("co-op: a new survivor for this guest, picked at the player manager's start");
-    Gear::trace(Gear::Channel::Coop, "coop guest player survivor host=%u own=%u new=1\n", hostSurvivor,
+    Gear::trace(Gear::Channel::CoopEvent, "coop guest player survivor host=%u own=%u new=1\n", hostSurvivor,
                 characterDna().u32Field("name").value_or(0));
 }
 
@@ -235,7 +235,8 @@ void SaveManager::coopSurvivorMake() {
     coopUniform_ = false;
     coopExcluded_ = -1;
 
-    Gear::trace(Gear::Channel::Coop, "coop %s survivor picked: %d\n", CoopLink::guest() ? "guest" : "host", coopIndex_);
+    Gear::trace(Gear::Channel::CoopEvent, "coop %s survivor picked: %d\n", CoopLink::guest() ? "guest" : "host",
+                coopIndex_);
 }
 
 }  // namespace Rabbids

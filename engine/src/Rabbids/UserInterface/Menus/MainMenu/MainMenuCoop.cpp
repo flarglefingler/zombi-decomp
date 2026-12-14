@@ -65,7 +65,7 @@ std::string caret(const std::string& text) { return text + "_"; }
 
 void MainMenu::coopEnter() {
     // The co-op log's switch for this library's own lines (its own copy of the switches; in play CoopLink::frame keeps it)
-    if (coop::Lobby* lobby = CoopLink::lobby()) Gear::traceForce(Gear::Channel::Coop, lobby->logOn());
+    if (coop::Lobby* lobby = CoopLink::lobby()) Gear::traceForce(Gear::Channel::CoopEvent, lobby->logOn());
     selection_ = 0;
     timer_ = 0;
     coopShown_.clear();
@@ -76,7 +76,7 @@ void MainMenu::coopEnter() {
         lobby->leave();
     }
 
-    Gear::trace(Gear::Channel::Coop, "coop menu enter\n");
+    Gear::trace(Gear::Channel::CoopEvent, "coop menu enter\n");
 }
 
 void MainMenu::coopExit() {
@@ -93,13 +93,13 @@ void MainMenu::coopPageSet(CoopPage page) {
     coopPage_ = page;
     selection_ = 0;
     coopShown_.clear();
-    Gear::trace(Gear::Channel::Coop, "coop menu page %d\n", int(page));
+    Gear::trace(Gear::Channel::CoopEvent, "coop menu page %d\n", int(page));
 }
 
 void MainMenu::coopMessage(const std::string& text) {
     coopMessageText_ = text.empty() ? std::string("The session ended.") : text;
     coopPageSet(CoopPage::Message);
-    Gear::trace(Gear::Channel::Coop, "coop menu message \"%s\"\n", coopMessageText_.c_str());
+    Gear::trace(Gear::Channel::CoopEvent, "coop menu message \"%s\"\n", coopMessageText_.c_str());
 }
 
 void MainMenu::coopShow() {
@@ -115,8 +115,8 @@ void MainMenu::coopShow() {
             list.addText("HOST A GAME", kCoopHost, "Create a lobby.");
             list.addText("JOIN A GAME", kCoopJoin, "Join a friend's lobby.");
             list.addText("NAME: " + (name.empty() ? std::string("AUTO") : name), kCoopName, "Change your name.");
-            list.addText(std::string("CO-OP LOG: ") + (lobby->logOn() ? "ON" : "OFF"), kCoopLog,
-                         "Log connection details.");
+            list.addText(std::string("DEBUG LOG: ") + (lobby->logOn() ? "ON" : "OFF"), kCoopLog,
+                         "Log connections and game progress.");
             list.addText(lobby->version(), kCoopNone, "");
             break;
         }
@@ -204,7 +204,8 @@ void MainMenu::coopLoad(bool host, bool newGame, bool easy) {
 
     saves->coopReset();
     if (host) CoopLink::campaignBegin(false, 0);
-    Gear::trace(Gear::Channel::Coop, "coop menu load host=%d new=%d easy=%d\n", int(host), int(newGame), int(easy));
+    Gear::trace(Gear::Channel::CoopEvent, "coop menu load host=%d new=%d easy=%d\n", int(host), int(newGame),
+                int(easy));
     if (host || newGame) {
         stateToLoad_ = kNightmare;
         mapToLoad_ = kNightmareMap;
@@ -278,7 +279,7 @@ void MainMenu::coopUpdate() {
     coopShow();
     if (typing == coop::Typing::Typing) return;
 
-    // The build below CO-OP LOG is a read-only footer.
+    // The build below DEBUG LOG is a read-only footer.
     const u32 choices = menuListCount() - (coopPage_ == CoopPage::Root ? 1u : 0u);
     const i32 code = menuInputRead(&selection_, choices, &timer_, false, kInputAllDevices);
     switch (code) {
@@ -306,7 +307,7 @@ void MainMenu::coopUpdate() {
                     return;
                 case kCoopLog:
                     lobby->logSet(!lobby->logOn());
-                    Gear::traceForce(Gear::Channel::Coop,
+                    Gear::traceForce(Gear::Channel::CoopEvent,
                                      lobby->logOn());  // (the gamecode's own lines: its own switches)
                     coopShow();
                     return;
@@ -341,7 +342,7 @@ void MainMenu::coopUpdate() {
                         !lobby->lanGame(menuListAction(selection_) - kCoopLanFirst, game))
                         return;
                     coopAddress_ = game.address;
-                    Gear::trace(Gear::Channel::Coop, "coop menu lan join \"%s\" %s\n", game.name.c_str(),
+                    Gear::trace(Gear::Channel::CoopEvent, "coop menu lan join \"%s\" %s\n", game.name.c_str(),
                                 game.address.c_str());
                     if (lobby->join(game.address, &message))
                         coopPageSet(CoopPage::Lobby);

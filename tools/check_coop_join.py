@@ -166,6 +166,30 @@ def host_checkpoint(temp):
     print("ok    host save restored the guest's survivor and inventory")
 
 
+def first_pickups(temp, guest_takes):
+    """Keep the opening enabled. Direct starts mark the BOB movie as already seen."""
+    base = ["--wog", "M01M02_SafeHouseRoomSASS", "--opening", "--drc", "--inventory",
+            "--missions", "--cinematic-locks", "--every", "60", "--interact"]
+    take = ["--teleport", "9,-77.06,6.9,57.92,90", "--input", "600 .;5 E;100 .;5 E;820 .",
+            "--teleport", "13,-47.03,-7.8,57.91,0", "--loot-zombie", "15"]
+    wait = ["--teleport", "9,-78.82,2.08,57.92,0", "--drc-level", "0,760"]
+    kill = ["--zpaf", "0x100032,10000,6,6,14,.1,1"]
+    who = "guest" if guest_takes else "host"
+    host, guest = session(temp, who + "-takes-host", who + "-takes-guest",
+                          base + (wait if guest_takes else take) + kill,
+                          base + (take if guest_takes else wait + ["--input", "1470 ."]),
+                          1600 if guest_takes else 1530)
+    assert host.count("coop pickup taken id=DAD01CA1 type=521") == 1
+    for trace in (host, guest):
+        assert "0:520/2 18:532/1" in trace
+        assert trace.count("coop bag granted locally: 3 items, pistol=1") == 1
+        assert trace.count("coop bag cinematic started") == 1
+        after = trace.split("coop bag cinematic started")[1]
+        assert "cinematic locks inputs 0 third person 0" in after
+        assert "mission 1 objective 7 completed" in trace
+    print(f"ok    {who} takes the pad and bag, both survivors see the cinematic and regain control")
+
+
 def bag_objective(temp):
     """After the BOB, even a late guest script reset cannot leave the marker active."""
     place = ["--wog", "M01M02_SafeHouseRoomSASS", "--missions", "--minimap"]
@@ -233,6 +257,8 @@ def main():
 
         host_checkpoint(temp)
         bag_objective(temp)
+        first_pickups(temp, True)
+        first_pickups(temp, False)
         leave_and_rejoin(temp)
         host_quits(temp)
 
