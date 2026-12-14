@@ -128,7 +128,7 @@ These systems run; individual limits and retail checks remain in their specs.
 ## After the faithful game is complete
 
 - [ ] Publish a faithful `pc` branch and `v1.0-pc` tag after the game can be completed and verified.
-- [ ] **Document co-op playtest bugs** (Owner: Codex, 2026-12-13). Record the seven reports from the Mac and Windows session.
+- [x] **Document co-op playtest bugs** (Owner: Codex, 2026-12-13). Recorded seven reports in [Co-op known bugs](coop-known-bugs.md).
 - [x] **Co-op platform integration** (Owner: Codex, 2026-12-12). Merged enhancements into coop. Built macOS Metal and Windows Vulkan with a common source ID. A headless Mac host and Windows guest under CrossOver joined by address, started a campaign and exchanged poses. See [playtest guide](coop-playtest.md).
 - **Co-op** (Owner: Claude, session `coop`, 2026-11-30): phase 0 done (the audit, the original's hooks, the build order C1 to C11), in [after-finishing/coop.md](after-finishing/coop.md); lives on the `coop` branch, which receives updates from `enhancements`.
 - Keep faithful behavior the default. Optional Wii U parity, per-bug fixes, mod support, co-op, achievements, performance work, additional platforms and companion support are planned separately in [after-finishing](after-finishing/README.md).

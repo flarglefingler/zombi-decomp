@@ -1,5 +1,7 @@
 # Co-op playtest
 
+See [Co-op known bugs](coop-known-bugs.md) for open playtest reports.
+
 Use the matching co-op builds on both computers. Check the build number in **Co-op Campaign**. Each player needs their own PC game data. Extract the whole package, launch ZOMBI and select the retail Data folder.
 
 Back up existing saves before starting a new game. The host uses campaign slot 0 and the guest uses slot 2.
