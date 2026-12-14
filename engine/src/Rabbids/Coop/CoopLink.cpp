@@ -171,7 +171,7 @@ bool g_inventoryEnteredByGuest =
     false;  // the host: a guest's inventory came on since its DRC manager's last update (coop.md 12.67)
 constexpr u32 kHordeKeyMix = 0x9E3779B1u;  // [I] ours: mixes a horde's zombie's count into its spawner's key (T597)
 constexpr u8 kPacketSignalSound =
-    44;  // a sound signal a player's first person crossed, to be heard at its body (coop.md 12.56)
+    44;  // a sound signal a player's active puppet crossed, to be heard at its body (coop.md 12.56)
 constexpr u8 kPacketDamage = 9;  // a paf for a guest's player (a zombie's hit), from the host: on the events channel
 constexpr u8 kPacketBodies = 7;  // the host's players' poses, to the guests: on the state channel
 constexpr u8 kPacketSurvivor =
@@ -1575,7 +1575,7 @@ void bodySoundReceive(u8 from, Reader& reader) {
     bodySoundShow(player, sound);
 }
 
-// A sound signal of a player's first person (Puppet::signalsPlay: its voice's yells and breaths, its reload's and its blows' sounds),
+// A sound signal of a player's active puppet (Puppet::signalsPlay: its voice's yells and breaths, its reload's and its blows' sounds),
 // heard at its body on the other machines (coop.md 12.56): `flags` 1 a start (else the held one's stop), 2 a held one
 struct SignalSound {
     u8 flags = 0;
@@ -5712,12 +5712,11 @@ void CoopLink::entitySoundStopOut(Entity& entity, const SoundInstanceList& list,
 void CoopLink::signalSoundOut(const Puppet& puppet, bool start, bool held, i32 item, i32 rank, u32 bank) {
     if (!active()) return;
 
-    // the local player's first person's alone: its third-person puppet's and every other puppet's signals stay their own
-    const auto* first = dynamic_cast<const HumanPuppetFPS*>(&puppet);
-    PlayableActor* actor = first ? first->playableActor() : nullptr;
+    // Door interactions switch to third person. Forward only the local actor's active puppet.
     PlayerManager* players = PlayerManager::instance();
     const Player* local = players ? players->player(PlayerManager::kLocalSlot) : nullptr;
-    if (!actor || actor->remoteBody() || !local || local->actor != actor) return;
+    const PlayableActor* actor = local ? local->actor : nullptr;
+    if (!actor || actor->remoteBody() || actor->puppet() != &puppet) return;
 
     Writer packet;
     SignalSound sound;

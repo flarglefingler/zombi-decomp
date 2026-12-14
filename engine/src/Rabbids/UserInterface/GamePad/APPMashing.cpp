@@ -336,8 +336,9 @@ void APPMashing::update(f32 dt) {
 
                     if (kit_ && item != -1 && player_->actor) {
                         g_AIFunctionTable->SND_Play(kit_, item, player_->actor->object, 0);
-                        // ours (co-op, coop.md 12.67): heard at its body on the others' machines
-                        CoopLink::bodyEventSend(u8(PlayableActor::RemoteBodyEvent::Mash), 0, item);
+                        // Door button taps are local feedback. Share the animation sounds instead.
+                        if (mode_ != kModeBarricade && mode_ != kModeBar)
+                            CoopLink::bodyEventSend(u8(PlayableActor::RemoteBodyEvent::Mash), 0, item);
                     }
                 }
             }

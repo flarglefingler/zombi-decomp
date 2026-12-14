@@ -128,7 +128,7 @@ These systems run; individual limits and retail checks remain in their specs.
 ## After the faithful game is complete
 
 - [ ] Publish a faithful `pc` branch and `v1.0-pc` tag after the game can be completed and verified.
-- [ ] **Co-op interaction sounds, pause cursor and empty triggers** (Owner: Codex, 2026-12-13). Address [playtest issues 6, 7 and 8](coop-known-bugs.md).
+- [x] **Co-op interaction sounds, pause cursor and empty triggers** (Owner: Codex, 2026-12-13). Address [playtest issues 6, 7 and 8](coop-known-bugs.md).
 - [x] **Co-op reconnect, survivor saves and Prepper Pad replication** (Owner: Codex, 2026-12-13). Implemented [playtest issues 1, 2 and 5](coop-known-bugs.md).
 - [x] **Document co-op playtest bugs** (Owner: Codex, 2026-12-13). Recorded eight reports in [Co-op known bugs](coop-known-bugs.md).
 - [x] **Co-op platform integration** (Owner: Codex, 2026-12-12). Merged enhancements into coop. Built macOS Metal and Windows Vulkan with a common source ID. A headless Mac host and Windows guest under CrossOver joined by address, started a campaign and exchanged poses. See [playtest guide](coop-playtest.md).

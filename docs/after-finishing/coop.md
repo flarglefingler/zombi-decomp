@@ -1108,6 +1108,14 @@ Checked by `tools/check_coop_world.py finish_guest` (the bat's blow whole, feet 
 
 Focused checks are `lobby_rejoin` in `check_coop_lobby.py`, `host_checkpoint` in `check_coop_join.py` and `scanner_weapon` in `check_coop_world.py`.
 
+### 12.74 Door audio, pause cursor and empty triggers (2026-12-13)
+
+Door and barricade button taps stay local. The active player puppet sends animation sounds in either camera mode, so teammates hear the bar, planks and survivor effort. Held sounds keep their kit rank on stop so the receiver can stop voice and action sounds separately.
+
+The controller skips mouse recentering while the pause menu is open. The last round still sends a shot and impacts. An empty trigger sends only the dry click (body event 11).
+
+Paired headless checks covered bar removal, planks, the last round and the mouse capture transitions. The separate world freeze assertion in `pause_all` still flagged about 3 cm of zombie movement between the first two snapshots after everyone paused. Positions then held steady.
+
 ## 13. The merge ledger
 
 The existing files each step has changed, kept current as steps land, for checking a `git merge enhancements`.

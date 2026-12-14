@@ -318,7 +318,7 @@ public:
     // the body's on the other machines stops too (kind 2; coop.md 12.67)
     static void entitySoundStopOut(Entity& entity, const SoundInstanceList& list, i32 kitRank);
     // Puppet::signalsPlay's sounds (the anims' sound signals: the voice's yells and breaths, the reload's and the blows' sounds): the
-    // local player's first person's played again at its body on the other machines (reliable, coop.md 12.56): a start (`held` a sound
+    // local player's active puppet's sounds played again at its body on the other machines (reliable, coop.md 12.56): a start (`held` a sound
     // that stops with its signal) or a held one's stop
     static void signalSoundOut(const Puppet& puppet, bool start, bool held, i32 item, i32 rank, u32 bank);
 };

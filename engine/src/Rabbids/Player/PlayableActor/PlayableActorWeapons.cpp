@@ -510,6 +510,7 @@ void PlayableActor::shoot(i32 attack, const WeaponHits& hits) {
     weapon->movingSet(1e-07f < speed());
     weapon->matrixUpdate();
     const Gear::Mat4& matrix = weapon->matrix();
+    const bool dry = weapon->clipEmpty();
     weapon->shoot(attack, {matrix.m[12], matrix.m[13], matrix.m[14]}, {matrix.m[4], matrix.m[5], matrix.m[6]});
     weapon->pafRecordsFrom(hits);
 
@@ -522,6 +523,10 @@ void PlayableActor::shoot(i32 attack, const WeaponHits& hits) {
     // (a gun's shot here; a blow's and a throw's are told when their action starts: BehaviourShoot::enter)
     // (its impacts first, coop.md 12.58: the body shows them where this machine's rays found them)
     if (!remoteBody() && !weapon->handToHand() && weapon->weaponType() < kRemoteThrowableTypeFirst) {
+        if (dry) {
+            CoopLink::bodyEventSend(u8(RemoteBodyEvent::DryClick), weapon->weaponType(), 0);
+            return;
+        }
         CoopLink::shotImpactsSend(weapon->pafRecords(), weapon->weaponType());
         CoopLink::bodyEventSend(u8(RemoteBodyEvent::Shot), weapon->weaponType(), attack);
     }

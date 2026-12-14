@@ -387,7 +387,23 @@ def bar_shown(temp):
     assert bar and bar[-1] == "0", "the bar is still on the host's door"
     opened = re.findall(r"door moves GPE_Door_MetalClassicBlue\.obj state (\d+)", host_text)
     assert "10" in opened, "the host could not open the door the guest unbarred"
+    assert "coop body mash" not in host_text, "the guest's button taps reached the host"
+    assert "item=101 rank=0" in host_text and "item=8 rank=1" in host_text, "missing bar or effort sound"
     print("ok    the bar's removal is shown in place (turned as its owner, no weapon) and the door it unbarred opens for the other player")
+
+
+def plank_audio(temp):
+    """Only the guest hears the prompt. Both hear the planks and survivor."""
+    place = ["--wog", "M01M02_SafeHouseRoomSASS", "--sound"]
+    host, guest = session(
+        temp, "host", "guest", place,
+        [*place, "--give-item", "511,1", "--teleport", "0.5,-47.6,-11.08,57.932,0",
+         "--input", "60 .;6 Q;150 .;" + "1 E;3 .;" * 14 + "300 .", "--interact", "--drc"], 700)
+    for trace in (host, guest):
+        assert "Door_Brcd_Cy" in trace and "Door_Brcd_Up" in trace, "missing plank audio"
+        assert "ONO_EFF_GEN_HARD" in trace, "missing survivor effort"
+    assert "HUD_DRC_AppMashing_PointGen_Up" in guest and "HUD_DRC_AppMashing_PointGen_Up" not in host
+    print("ok    plank removal and effort sounds shared, button feedback local")
 
 
 def deep_water_shown(temp):
@@ -665,7 +681,7 @@ def pause_all(temp):
     wog = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1"]
     host_text, guest_text = session(temp, "host", "guest",
                                     # (all of it before the room's zombies reach anyone: they kill the guest after frame 600)
-                                    [*wog, "--start", "7,-7,55.5,-90", "--input", "100 .;1 Esc;250 .;1 Esc;150 ."],
+                                    [*wog, "--start", "7,-7,55.5,-90", "--mouse", "--input", "100 .;1 Esc;250 .;1 Esc;150 ."],
                                     [*wog, "--start", "4,-5.4,55.5,90", "--input", "160 .;1 Esc;100 .;1 Esc;240 ."], 502)
     tags = re.findall(r"^coop name tags: (.*)$|^(coop pause opened)", host_text, re.M)
     order = ["pause" if t[1] else ("shown" if t[0].strip() else "none") for t in tags]
@@ -674,6 +690,8 @@ def pause_all(temp):
     assert "shown" in order[:at], f"the host showed no tag of the guest before its pause: {order}"
     assert order[at + 1:at + 2] == ["none"], f"the host's tag of the guest stayed over its pause menu: {order}"
     assert "shown" in order[at + 2:], f"the tag did not come back after the pause closed: {order}"
+    cursor = re.findall(r"mouse held \d centred (\d)", host_text.split("coop pause opened", 1)[1])
+    assert cursor == ["0", "1"], f"cursor should release on pause and recapture on resume, got {cursor}"
     frozen = host_text.find("coop world frozen: everyone is paused")
     again = host_text.find("coop world runs again", frozen)
     assert frozen >= 0, "the world was not frozen with both pause menus open"
@@ -1178,6 +1196,22 @@ def name_tags(temp):
     print(f"ok    each machine names the other's body, and the tag goes when a wall comes between ({min(hidden):.1f} m away, within the 40 m reach)")
 
 
+def dry_click(temp):
+    """The last round fires once. The next trigger only clicks on the other machine."""
+    place = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1", "--sound"]
+    host_text, guest_text = session(
+        temp, "host", "guest",
+        [*place, "--start", "-12.2,-14.278,60.92,180"],
+        [*place, "--start", "4,-5.4,55.5,90", "--give", "WPN_HandGunBrowningMP_Entity,1,0",
+         "--input", "150 .;40 RMB;2 RMB+LMB;100 RMB;2 RMB+LMB;100 RMB;50 ."], 550)
+    events = re.findall(r"coop body event of=1 event=(1|11) weapon=1 ", host_text)
+    assert events == ["1", "11"], f"expected one shot then a click, got {events}"
+    assert host_text.count("coop body impacts of=1 ") == 1, "expected only the live impact"
+    for trace in (host_text, guest_text):
+        assert trace.count("Wea_HandGun_Shoot_Empty.set") == 1, "expected one empty click"
+    print("ok    the guest's last round fires and the empty trigger only clicks")
+
+
 def weapon_shown(temp):
     """The other player's weapon is shown (docs/after-finishing/coop.md 12.14): the guest holds a pistol, aims and fires, the host holds
     the bat and swings; each machine's body of the other has the weapon in its hand (the weapon's own object where the hand's bone is),
@@ -1635,6 +1669,8 @@ def main():
         shotgun_reload(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-bar-") as temp:
         bar_shown(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-planks-") as temp:
+        plank_audio(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-water-") as temp:
         deep_water_shown(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-jammer-") as temp:
@@ -1661,6 +1697,8 @@ def main():
         host_death(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-weapon-") as temp:
         weapon_shown(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-click-") as temp:
+        dry_click(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-aim-") as temp:
         aim_arms(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-ladder-") as temp:

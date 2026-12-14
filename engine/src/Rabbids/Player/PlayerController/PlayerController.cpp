@@ -140,7 +140,11 @@ void PlayerController::forcedMoveUpdate() {
 
 void PlayerController::update(f32 dt, const ControlInput& input) {
     // 0x100F4380: the keyboard input's (DAT_1035C184) recentring first (0x10004500)
-    if (const PlayerManager* playerManager = PlayerManager::instance()) playerManager->mouseRecentre();
+    // Co-op keeps ticking the controller while the pause menu owns the cursor.
+    const GameFlow* flow = GameFlow::instance();
+    if (!flow || !(flow->flags() & GameFlow::kFlagPaused)) {
+        if (const PlayerManager* playerManager = PlayerManager::instance()) playerManager->mouseRecentre();
+    }
     in_ = &input;
     machine_.tick(dt);  // 0x10014800
     dpadInventoryUpdate();

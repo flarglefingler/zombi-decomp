@@ -174,6 +174,7 @@ public:
     // manager's value at the weapon (0x102A46C0): through the puppet's play (0x10274DE0), or for a
     // continuous primary attack its direct play (0x1005EDB0), the instance kept (+0x65C); nothing
     // without a weapon puppet
+    void dryClick();
     void soundPlay(i32 item, SoundInstanceList& list, i32 kitRank);
 
     // The first part of vt+0x98 / vt+0x94 (0x10053020, 0x100531C0): items 0, 1 and 3 (not while the

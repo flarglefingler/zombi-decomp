@@ -377,7 +377,9 @@ void Puppet::signalsPlay() {
         if (stop && found != signalSounds_.size()) {
             soundListStop(signalSounds_[found]);                      // 0x1003A440
             signalSounds_.erase(signalSounds_.begin() + i64(found));  // 0x1024DDE0
-            CoopLink::signalSoundOut(*this, false, true, soundId, 0, 0);  // ours (co-op)
+            // The receiver tracks survivor voice signals separately from action sounds.
+            const i32 rank = i32(ai.ACT_CurSignalSoundModifierRankGet(kit, kSounds, i));
+            CoopLink::signalSoundOut(*this, false, true, soundId, rank, 0);
         }
     }
 
@@ -474,9 +476,9 @@ void Puppet::signalsPlay() {
 }
 
 void Puppet::signalSoundMirror(bool start, bool held, i32 soundId, i32 rank, u32 bank) {
-    // Ours (co-op, coop.md 12.56, [I]): a sound signal another player's first person crossed (signalsPlay's two kinds, as its owner
+    // Ours (co-op, coop.md 12.56, [I]): a sound signal another player's active puppet crossed (signalsPlay's two kinds, as its owner
     // played them: a sound to its end in a list of its own, or a held one in the signal lists, +0x1D4, stopped as its signal ends),
-    // played again by this body, the player's third-person puppet, whose own kit's anims have no such signals
+    // played again by this body, the player's third-person puppet, which skips local signal playback
     size_t found = signalSounds_.size();
     for (size_t k = 0; k < signalSounds_.size(); k++) {
         if (signalSounds_[k].item == soundId) found = k;
@@ -490,7 +492,12 @@ void Puppet::signalSoundMirror(bool start, bool held, i32 soundId, i32 rank, u32
     }
 
     SoundInstanceList once{{0}, 0};
-    if (held && found != signalSounds_.size()) return;
+    // Remote bodies skip afterPhysics and its cleanup. A new start can follow natural completion.
+    if (held && found != signalSounds_.size()) {
+        if (soundListPlaying(signalSounds_[found])) return;
+        soundListStop(signalSounds_[found]);
+        signalSounds_.erase(signalSounds_.begin() + i64(found));
+    }
     if (held) signalSounds_.push_back({{0}, 0});
     SoundInstanceList& list = held ? signalSounds_.back() : once;
     sounds_.play(list, soundId, object, rank, false, kPlayAllFlags, -1, -1, bank);

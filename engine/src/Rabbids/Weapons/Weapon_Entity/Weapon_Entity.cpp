@@ -617,6 +617,11 @@ void Weapon_Entity::heldFireStop() {
     heldFireArmed_ = heldFirePlaying_ = false;
 }
 
+void Weapon_Entity::dryClick() {
+    SoundInstanceList list{{0}, 0};
+    soundPlay(kSoundItemDryClick, list, 0);
+}
+
 void Weapon_Entity::shotUpdate() {
     // 0x10059050: once after the shot's start (+0x4CD), with a clip: event 0xB when the attack
     // charges (m_Charging_Duration > 0), else 0xC. An empty clip: the dry click (vt+0x98 with the
@@ -625,8 +630,7 @@ void Weapon_Entity::shotUpdate() {
     if (!shotStarted_) return;
     shotStarted_ = false;
     if (clipEmpty()) {
-        SoundInstanceList list{{0}, 0};  // 0x1000D3F0(0, 0)
-        soundPlay(kSoundItemDryClick, list, 0);
+        dryClick();
         machine_.dispatch(m_HaveAutoReload_Allowed ? kEventReloadWait : kEventReady);
         return;
     }

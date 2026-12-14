@@ -382,7 +382,11 @@ void PlayableActor::remoteSignalSound(bool start, bool held, i32 item, i32 rank,
         remoteVoiceSignals_.erase(remoteVoiceSignals_.begin() + i64(found));
         return;
     }
-    if (held && found != remoteVoiceSignals_.size()) return;
+    if (held && found != remoteVoiceSignals_.size()) {
+        if (soundListPlaying(remoteVoiceSignals_[found])) return;
+        soundListStop(remoteVoiceSignals_[found]);
+        remoteVoiceSignals_.erase(remoteVoiceSignals_.begin() + i64(found));
+    }
 
     const i32 instance = soundKitItemPlay(voice, bank, item, body->object, true);
     if (instance) g_slib_ai->instanceFalloffSet(instance, kVoiceFalloffSet);
@@ -1081,7 +1085,7 @@ void PlayableActor::remoteBodyEvent(RemoteBodyEvent event, i32 argument) {
         return;
     }
 
-    // Ours (coop.md 12.67): a rise of its owner's mashing (the bar lifted, the planks pulled, a manhole's cover): the mashing kit's item
+    // Ours (coop.md 12.67): a rise of its owner's mashing (such as a manhole's cover): the mashing kit's item
     // its owner heard (APPMashing's SND_Play at its actor, 0x1022FB10), here at the body, from this machine's mashing application's kit
     if (event == RemoteBodyEvent::Mash) {
         // (the kit the application's ready takes, 0x1022F4E0: its object's MDF of class 0x16)
@@ -1114,6 +1118,10 @@ void PlayableActor::remoteBodyEvent(RemoteBodyEvent event, i32 argument) {
     }
 
     if (!weapon) return;
+    if (event == RemoteBodyEvent::DryClick) {
+        weapon->dryClick();
+        return;
+    }
 
     // Ours (coop.md 12.56): its owner's reload cancelled (PlayableActor::reloadCancel, 0x100E5990): the arms' cancel action it played
     // (36, 84 the expert's) and the weapon puppet back to its wait (action 0, the ready state's, 0x10053F50)

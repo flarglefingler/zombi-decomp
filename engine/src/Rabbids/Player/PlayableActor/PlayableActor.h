@@ -280,8 +280,8 @@ public:
         Breath = 7,
         Anxious = 8,
         Finish = 9,  // ours (coop.md 12.67): its owner's finishing blow (the melee kit's FinishHim), played on the body
-        Mash =
-            10  // ours (coop.md 12.67): a rise of its owner's mashing (a bar, planks, a manhole): the mashing kit's item at the body
+        Mash = 10,  // mashing kit feedback for shared actions
+        DryClick = 11
     };
     void remoteBodyEvent(RemoteBodyEvent event, i32 argument);
     // The body is another machine's player (its Player is a remote one)
@@ -291,7 +291,7 @@ public:
     // ... and the sound its owner made, played at the remote body (`kind` 0 a sound, 1 an item; the puppet plays it as it plays its own;
     // 2 its owner's stop of a sound of that item it started: the last one played here for it is stopped, coop.md 12.67)
     void remoteSoundPlay(u8 kind, i32 item, i32 switchVariable, i32 switchValue, i32 kitRank);
-    // ... and a sound signal of its owner's first person (CoopLink::signalSoundOut): its voice's from its owner's survivor's bank, the
+    // ... and a sound signal of its owner's active puppet (CoopLink::signalSoundOut): its voice's from its owner's survivor's bank, the
     // others by its puppet as its owner's played them (Puppet::signalSoundMirror)
     void remoteSignalSound(bool start, bool held, i32 item, i32 rank, u32 bank);
     // The owner's breath or anxious voice at the body: `item` kept playing in `list` (-1 stops it)
