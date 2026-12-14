@@ -338,6 +338,7 @@ struct BodyExtra {
     u8 crouchDrop = 0;  // cm: how far its hips are down for the crouch (PlayableActor::crouchDropShown), 0 standing
     i16 grabAction =
         -1;  // the action of its first person in a zombie's grab (its paired action's, coop.md 12.72), -1 none
+    bool hasDose = false;
     u16 health = 0;  // its health in tenths (healthPacked): the zombies' punch-or-grab roll reads it (coop.md 12.72)
     u32 platform =
         0;  // kBodyRiding: the level object it stands on, and where that stood on its owner's machine with the pose
@@ -858,6 +859,7 @@ void extraWrite(Writer& packet, const BodyExtra& extra) {
     packet.u8v(extra.crouchDrop);
     packet.u16v(u16(extra.grabAction));
     packet.u16v(extra.health);
+    packet.u8v(extra.hasDose);
     if (extra.flags & kBodyRiding) {
         packet.u32v(extra.platform);
         packet.raw(extra.platformAt, sizeof extra.platformAt);
@@ -875,6 +877,7 @@ BodyExtra extraRead(Reader& reader) {
     extra.crouchDrop = reader.u8v();
     extra.grabAction = i16(reader.u16v());
     extra.health = reader.u16v();
+    extra.hasDose = reader.u8v() != 0;
     if (extra.flags & kBodyRiding) {
         extra.platform = reader.u32v();
         reader.read(extra.platformAt, sizeof extra.platformAt);
@@ -946,6 +949,7 @@ BodyExtra extraOf(const PlayableActor& actor) {
     BodyExtra extra;
     if (!actor.alive()) extra.flags |= kBodyDead;
     extra.health = healthPacked(actor.healthOf(false));
+    extra.hasDose = BehaviourGrab::coopHasDose();
     if (actor.flashLightOn()) extra.flags |= kBodyTorchOn;
     if (actor.aimingShown()) extra.flags |= kBodyAiming;
     // BehaviourScanner sets scannerRaised before it even starts waiting for the weapon.
@@ -2879,6 +2883,7 @@ bool shownDead(u32 zombieKey) {
 // A guest: the zombie's grab of its player, the host's (coop.md 12.72): the paired action of each phase its player plays (the game's
 // player side, BehaviourPairedPlayer, partnerless: the zombie here is the host's copy), the struggle's prompt and its counter
 struct GuestGrab {
+    bool injector = false;
     u32 zombieKey = 0;
     bool prompt = false;
     BehaviourHandle paired;
@@ -2892,6 +2897,7 @@ void guestGrabRelease() {
     }
     if (g_guestGrab.prompt) BehaviourGrab::coopCounterPrompt(false);
     g_guestGrab.prompt = false;
+    g_guestGrab.injector = false;
     g_guestGrab.zombieKey = 0;
 }
 
@@ -2909,6 +2915,10 @@ void grabStepReceive(Reader& reader) {
         if (replica.key == zombieKey) zombie = entity;
     Gear::trace(Gear::Channel::Coop, "coop guest grab step zombie=%08X generic=%X done=%d flags=%u found=%d\n",
                 zombieKey, unsigned(generic), done ? 1 : 0, unsigned(flags), zombie ? 1 : 0);
+    if ((flags & CoopLink::kGrabStepInjected) && g_guestGrab.injector && g_guestGrab.zombieKey == zombieKey) {
+        BehaviourGrab::coopInject();
+        g_guestGrab.injector = false;
+    }
     if (generic == -1 || !local || !zombie || local->health() <= 0.0f) {
         if (generic == -1 || !zombie) guestGrabRelease();
         return;
@@ -2930,13 +2940,14 @@ void grabStepReceive(Reader& reader) {
     local->startDirect(g_guestGrab.paired, std::move(behaviour));
 
     const bool prompt = (flags & CoopLink::kGrabStepPrompt) != 0;
-    if (prompt != g_guestGrab.prompt) BehaviourGrab::coopCounterPrompt(prompt);
+    g_guestGrab.injector = (flags & CoopLink::kGrabStepInjector) != 0;
+    if (prompt != g_guestGrab.prompt) BehaviourGrab::coopCounterPrompt(prompt, g_guestGrab.injector);
     g_guestGrab.prompt = prompt;
 }
 
 // ... each frame: the counter pressed while the prompt is up goes to the host, which throws the zombie off (BehaviourGrab::coopCounter)
 void guestGrabStep() {
-    if (!g_guestGrab.prompt || !BehaviourGrab::coopCounterPressed()) return;
+    if (!g_guestGrab.prompt || !BehaviourGrab::coopCounterPressed(g_guestGrab.injector)) return;
 
     BehaviourGrab::coopCounterPrompt(false);
     g_guestGrab.prompt = false;
@@ -2959,8 +2970,7 @@ void grabCounterReceive(u8 from, Reader& reader) {
         if (zombie.key != zombieKey || !zombie.actor) continue;
         if (const BehaviourRecord* record = zombie.actor->behaviours().first(kBehaviourGrab))
             if (auto* grab = dynamic_cast<BehaviourGrab*>(record->behaviour.get())) {
-                grab->coopCounter();
-                taken = true;
+                taken = grab->coopCounter(from);
             }
     }
     Gear::trace(Gear::Channel::Coop, "coop host grab counter from=%u zombie=%08X taken=%d\n", unsigned(from), zombieKey,
@@ -5455,6 +5465,10 @@ void CoopLink::biteSend(Actor& player, BunnyActor* zombie, f32 damage, bool leth
     g_session->send(u8(owner->index), coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
     Gear::trace(Gear::Channel::Coop, "coop host bite sent to=%u zombie=%08X damage=%.2f lethal=%d\n",
                 unsigned(owner->index), zombieKey, double(damage), lethal ? 1 : 0);
+}
+
+bool CoopLink::remoteHasDose(u32 slot) {
+    return host() && slot < g_remoteExtra.size() && g_remoteSeen[slot] && g_remoteExtra[slot].hasDose;
 }
 
 void CoopLink::grabStepSend(Actor& player, BunnyActor* zombie, i32 generic, bool done, u8 flags) {

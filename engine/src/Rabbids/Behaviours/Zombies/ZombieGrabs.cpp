@@ -189,12 +189,11 @@ void BehaviourGrab::enter(bool resumed) {
     lethal_ = !(playable && spared(*playable));
     bites_ = false;
 
-    // Ours (co-op): the body of a guest's player is grabbed by its zombie and bitten, but the bite is the guest's own
-    // (CoopLink::biteSend): a crawler's struggle with the guest's counter (coop.md 12.72; an injector's is not offered, the inventory
-    // is the guest's), a lethal bite, and the host's death bookkeeping (player 0's) not run
+    // A guest owns its doses. Only the host decides whether the counter succeeded.
     remote_ = playable && playable->player() && playable->player()->remote;
     if (remote_) {
-        struggle_ = !(bunny && bunny->jammer()) && !crouchArea_ && crawling;
+        struggle_ = !(bunny && bunny->jammer()) &&
+                    ((!crouchArea_ && crawling) || CoopLink::remoteHasDose(playable->player()->index));
         lethal_ = true;
         bites_ = !struggle_;
     } else if (!struggle_) {
@@ -493,7 +492,8 @@ i32 BehaviourGrab::updateRemote(Actor& player) {
 
             i32 playerAction = struggle_ ? kStrugglePlayerCounterAction : kStruggleAction;
             if (crawling) playerAction = zombieDeep ? kStruggleCrawlerDeepWaterAction : kStruggleCrawlerAction;
-            both(kStruggleAction, playerAction, false, struggle_ ? CoopLink::kGrabStepPrompt : 0);
+            const u8 flags = struggle_ ? CoopLink::kGrabStepPrompt | (crawling ? 0 : CoopLink::kGrabStepInjector) : 0;
+            both(kStruggleAction, playerAction, false, flags);
             phase_ = kPhaseStruggle;
             thrownOff_ = false;
             return kRunning;
@@ -514,7 +514,9 @@ i32 BehaviourGrab::updateRemote(Actor& player) {
 
             i32 playerAction = kThrowOffAction;
             if (crawling) playerAction = zombieDeep ? kThrowOffCrawlerDeepWaterAction : kThrowOffCrawlerAction;
-            both(kThrowOffAction, playerAction, true, 0);
+            if (!crawling)
+                if (EnemyManager* enemies = EnemyManager::instance()) enemies->registrationsReset();
+            both(kThrowOffAction, playerAction, true, crawling ? 0 : CoopLink::kGrabStepInjected);
             phase_ = kPhaseBite;
             return kRunning;
         }
@@ -546,12 +548,26 @@ i32 BehaviourGrab::updateRemote(Actor& player) {
     }
 }
 
-void BehaviourGrab::coopCounter() {
-    // Ours (co-op): the guest's counter in time, read while the struggle runs as update reads the local player's
-    if (remote_ && struggle_ && phase_ == kPhaseStruggle && !thrownOff_) thrownOff_ = true;
+bool BehaviourGrab::coopCounter(u8 from) {
+    auto* target = dynamic_cast<PlayableActor*>(entityOfRef(target_));
+    if (!remote_ || !struggle_ || phase_ != kPhaseStruggle || thrownOff_ || !target || !target->player() ||
+        target->player()->index != from)
+        return false;
+    thrownOff_ = true;
+    return true;
 }
 
-void BehaviourGrab::coopCounterPrompt(bool on) {
+bool BehaviourGrab::coopHasDose() {
+    const AppInventory* inventory = grabInventory();
+    return inventory && inventory->countOf(kAutoInjector) > 0;
+}
+
+void BehaviourGrab::coopInject() {
+    if (AppInventory* inventory = grabInventory()) inventory->take(kAutoInjector, 1);
+    if (EnemyManager* enemies = EnemyManager::instance()) enemies->registrationsReset();
+}
+
+void BehaviourGrab::coopCounterPrompt(bool on, bool injector) {
     // Ours (co-op): the struggle's prompt on a guest's own machine, as update shows it (menu file 5, the crawler's line, its icon)
     Hud* hud = gameHud();
     if (!hud) return;
@@ -566,17 +582,19 @@ void BehaviourGrab::coopCounterPrompt(bool on) {
     StringStruct message;
     message.owner = players ? players->localizationMenuBank() : 0;
     message.txtRank = kStruggleTextFile;
-    message.txdRank = kStruggleTextCrawler;
-    const i32 icon = controller ? Hud::icon(controller->inputType(), kCounterCrawler, 0) : 1;
+    message.txdRank = injector ? kStruggleTextInjector : kStruggleTextCrawler;
+    const i32 icon =
+        controller ? Hud::icon(controller->inputType(), injector ? kCounterWithInjector : kCounterCrawler, 0) : 1;
     hud->activeTextSet(true, message.text(), icon);
 }
 
-bool BehaviourGrab::coopCounterPressed() {
+bool BehaviourGrab::coopCounterPressed(bool injector) {
     // Ours (co-op): the counter's press on a guest's own machine, as update reads it (gameplay set 0, down and changed)
     const PlayerManager* players = PlayerManager::instance();
     const Player* local = players ? players->player(0) : nullptr;
     const PlayerManager* controller = local ? local->controller : nullptr;
-    return controller && controller->held(kCounterCrawler) && controller->changed(kCounterCrawler);
+    const u32 action = injector ? kCounterWithInjector : kCounterCrawler;
+    return controller && (!injector || coopHasDose()) && controller->held(action) && controller->changed(action);
 }
 
 void BehaviourGrab::bite(Actor& player) {

@@ -48,11 +48,13 @@ public:
     // 0x100A1E80
     void exit(bool aborted) override;
 
-    // Ours (co-op, docs/after-finishing/coop.md 12.72): a guest's counter of its crawler's grab, from its machine; and on a guest's
+    // Ours (co-op, docs/after-finishing/coop.md 12.72): a guest's counter of a grab, from its machine; and on a guest's
     // machine, the struggle's prompt shown or hidden and the counter's press read, as update does them for the local player
-    void coopCounter();
-    static void coopCounterPrompt(bool on);
-    static bool coopCounterPressed();
+    bool coopCounter(u8 from);
+    static void coopCounterPrompt(bool on, bool injector = false);
+    static bool coopCounterPressed(bool injector);
+    static bool coopHasDose();
+    static void coopInject();
 
 private:
     // 0x100A1920 (the zombie, the default class Rabbids/Behaviours/Zombies/ZombieGrabs.h) / 0x100A1970
