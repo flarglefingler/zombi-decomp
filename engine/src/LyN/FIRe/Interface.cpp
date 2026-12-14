@@ -243,6 +243,19 @@ bool setPositionXY(const Target& resolved, f32 x, f32 y) {
 
 }  // namespace
 
+void Interface::movieElementCopies(u32 player, i32 element, const Placement* copies, u32 count) {
+    const Target target = resolveTarget(manager_, player, element);
+    if (!target.object || target.object->kind() != DisplayObject::Kind::MovieClip) return;
+    auto& placed = static_cast<MovieClip*>(target.object)->copies;
+    placed.clear();
+    if (count) placed.assign(copies, copies + count);
+    if (elementLog_) {
+        for (const Placement& copy : placed)
+            logged(player, element, "copy",
+                   formatNumber(copy.x) + "," + formatNumber(copy.y) + "," + formatNumber(copy.alpha), true);
+    }
+}
+
 // 0x6E4F10 -> 0x70DCE0 -> 0xAB46F0: property 0x1A, both coordinates
 bool Interface::movieElementSetPosXY(u32 player, i32 element, f32 x, f32 y) {
     return logged(player, element, "x,y", formatNumber(x) + "," + formatNumber(y),

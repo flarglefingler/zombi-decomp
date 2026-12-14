@@ -13,6 +13,8 @@
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
+#include "Rabbids/Coop/CoopLink.h"
 #include "Rabbids/Gameplay/Loot/AI_InteractiveObjectCallback.h"
 #include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
@@ -358,6 +360,30 @@ void MiniMap::playerUpdate() {
 
     HudElement* icon = hud->playerIcon();    // +0x10
     HudElement* arrow = hud->playerArrow();  // +0x0C
+    // Co-op: project the actual remote bodies through the same radar camera and edge clamp.
+    // Floor volumes can share a floor number. Compare the number as objective markers do.
+    if (CoopLink::active() && g_FIRe_FIRe_Interface && icon->element() >= 0) {
+        FIRe::FIRe_Interface::Placement copies[PlayerManager::kSlotCount - 1];
+        u32 count = 0;
+        PlayerManager* players = PlayerManager::instance();
+        for (u32 slot = 1; players && slot < PlayerManager::kSlotCount; ++slot) {
+            const Player* teammate = players->player(slot);
+            const PlayableActor* actor = teammate && teammate->remote ? teammate->actor : nullptr;
+            if (!actor || !actor->object || !actor->alive()) continue;
+            const Gear::Vec3 at = actor->object->posGet();
+            Gear::Vec3 place;
+            f32 unusedAngle = 0;
+            ellipseClamp(at, &place, &unusedAngle, true, {0.5f, 0.5f, 0.0f}, false);
+            const f32 dz = at.z - playerPos().z;
+            bool sameFloor = objectiveZMin_ <= dz && dz <= objectiveZMax_;
+            u32 floor = 0;
+            if (players->minimapFloorOf(at, &floor) && floor < players->minimapFloors().size())
+                sameFloor = players->minimapFloors()[floor].floor == floorId_;
+            copies[count++] = {place.x * HudElement::kLayout1Width, place.y * HudElement::kLayout1Height,
+                               sameFloor ? 1.0f : 0.35f};
+        }
+        g_FIRe_FIRe_Interface->movieElementCopies(icon->player(), icon->element(), copies, count);
+    }
     const Gear::Vec3 player = playerPos();
     Gear::Vec3 iconPlace;
     f32 angle = 0;

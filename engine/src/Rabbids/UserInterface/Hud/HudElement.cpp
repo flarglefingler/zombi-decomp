@@ -25,8 +25,6 @@ constexpr f32 kStageHeight = 720.0f;
 // The two other screen layouts the position ratios are taken over (layout 0 and layout 1 of the callers).
 constexpr f32 kLayout0Width = 684.0f;
 constexpr f32 kLayout0Height = 384.0f;
-constexpr f32 kLayout1Width = 854.0f;
-constexpr f32 kLayout1Height = 480.0f;
 
 // A crosshair's second set of frames follows the first by this many frames (Viseur::update, 0x101287F0).
 constexpr i32 kSecondSetFrameOffset = 400;

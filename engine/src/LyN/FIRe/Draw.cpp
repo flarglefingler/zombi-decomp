@@ -613,9 +613,23 @@ void drawObject(Context& context, const DisplayObject& object, const Matrix& par
             drawShape(context, static_cast<const ShapeObject&>(object).shape(), object.movie(), matrix, transform,
                       blend);
             break;
-        case DisplayObject::Kind::MovieClip:
-            drawChildren(context, static_cast<const MovieClip&>(object), matrix, transform, blend);
+        case DisplayObject::Kind::MovieClip: {
+            const auto& clip = static_cast<const MovieClip&>(object);
+            // Draw extras first so the original stays on top when positions overlap.
+            if (!context.submittingMask) {
+                constexpr f32 kTwipsPerPixel = 20.0f;
+                for (const auto& copy : clip.copies) {
+                    Matrix local = object.matrix();
+                    local.tx = i32(copy.x * kTwipsPerPixel);
+                    local.ty = i32(copy.y * kTwipsPerPixel);
+                    ColorTransform tint = transform;
+                    tint.mult[3] = i32(f32(tint.mult[3]) * copy.alpha);
+                    drawChildren(context, clip, parent * local, tint, blend);
+                }
+            }
+            drawChildren(context, clip, matrix, transform, blend);
             break;
+        }
         case DisplayObject::Kind::TextField:
             drawText(context, static_cast<const TextField&>(object), matrix, transform, blend);
             break;

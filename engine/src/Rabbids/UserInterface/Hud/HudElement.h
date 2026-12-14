@@ -60,6 +60,8 @@ public:
 
     // 0x10125570: the position from a ratio of the screen: without `ratio` 1280 × 720, else by the
     // layout 0 (684 × 384), 1 (854 × 480) or another (1280 × 720); the position set (vt+4) and +0x34
+    static constexpr f32 kLayout1Width = 854.0f;
+    static constexpr f32 kLayout1Height = 480.0f;
     void positionSetRatio(f32 x, f32 y, i32 layout, bool ratio);
 
     // 0x101258C0: its size (FIRe vt+0x94, +0x20 / +0x24) and place (vt+0x9C, +0x18 / +0x1C) read

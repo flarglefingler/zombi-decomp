@@ -3526,14 +3526,9 @@ PickableObject* pickupFind(bool runtime, u32 id) {
 // [I] One copy per party: the mission items, the map's pieces and the letters go to the host's inventory (the party's,
 // whose missions and scripts read it) whoever picks them up
 bool partyItem(i32 type) {
-    if ((kPerkFirstType <= type && type <= kPerkLastType) || (kBackpackFirstType <= type && type <= kBackpackLastType))
-        return false;
+    if (CoopLink::personalKit(type) || (kBackpackFirstType <= type && type <= kBackpackLastType)) return false;
     return AppInventory::questItem(type) || (kMapPieceFirstType <= type && type <= kMapPieceLastType);
 }
-
-// A weapon upgrade's kit (ours, coop.md 12.61): unlike a mission item, one is every player's own, so a kit taken by any player
-// gives one to each of the others (one more, whatever they hold)
-bool kitItem(i32 type) { return kPerkFirstType <= type && type <= kPerkLastType; }
 
 Inventory* localInventory() {
     PlayerManager* players = PlayerManager::instance();
@@ -3694,7 +3689,7 @@ void pickupGoneReceive(Reader& reader) {
     g_pickupsGone.push_back(key);
     PickableObject* pickup = pickupFind(runtime, id);
     Gear::trace(Gear::Channel::Coop, "coop pickup gone id=%08X%s\n", id, pickup ? "" : " (none here)");
-    if (pickup && live && kitItem(pickup->inventoryType()))
+    if (pickup && live && CoopLink::personalKit(pickup->inventoryType()))
         kitSoundPlay(pickup);  // (another player's kit: this one's comes, 12.61)
     if (pickup) pickup->removed();
     if (runtime) g_pickups.erase(id);
@@ -4105,7 +4100,7 @@ void partyItemReceive(u8 from, Reader& reader) {
     Inventory* inventory = localInventory();
     const DRCManager* drc = DRCManager::instance();
     const APPQuestItems* quest = drc ? drc->questItems() : nullptr;
-    const bool kit = kitItem(type);  // (a kit: one more, whatever this player holds, 12.61)
+    const bool kit = CoopLink::personalKit(type);  // (a kit: one more, whatever this player holds, 12.61)
     const bool had = !kit && inventory && (inventory->has(type) || (quest && quest->has(type)));
     if (give && inventory && !had) {
         g_partyItemHeard = true;
@@ -4251,7 +4246,7 @@ void doorSoundReceive(u8 from, Reader& reader) {
 // The missions (ours, coop.md 12.42): the host's are the session's. Its records (MissionManager::saveCapture, 0x102E7850) go to the
 // guests whenever they change and to a guest coming into an area; a guest follows them (MissionManager::coopFollow), its own progress off
 std::vector<u8> g_missionsSent;  // the host: the records last sent
-std::vector<u8> g_missionsHeard;  // a guest: the host's last, still to follow (its manager may be loading)
+std::vector<MissionManager::SaveMission> g_hostMissions;
 
 std::vector<u8> missionsBytes() {
     Writer packet;
@@ -4293,35 +4288,34 @@ void missionsStep() {
         return;
     }
 
-    MissionManager* missions = MissionManager::instance();
-    if (g_missionsHeard.empty() || !missions || !flowPlaying()) return;
+    // A level script can still change the guest's state after the last host update.
+    // Reconcile locally without another packet, including after a world reload.
+    if (g_hostMissions.empty() || !flowPlaying()) return;
+    if (MissionManager* missions = MissionManager::instance()) missions->coopFollow(g_hostMissions);
+}
 
-    Reader reader{g_missionsHeard};
-    std::vector<MissionManager::SaveMission> records(reader.u16v());
+void missionsReceive(Reader& reader) {
+    const size_t count = reader.u16v();
+    if (reader.bad || count > (reader.bytes.size() - reader.at) / 7) return;
+    std::vector<MissionManager::SaveMission> records(count);
     for (MissionManager::SaveMission& record : records) {
         record.id = reader.i32v();
         const u8 flags = reader.u8v();
         record.active = (flags & 1) != 0;
         record.validated = (flags & 2) != 0;
-        record.objectives.resize(reader.u16v());
+        const size_t objectives = reader.u16v();
+        if (reader.bad || objectives > (reader.bytes.size() - reader.at) / 5) return;
+        record.objectives.resize(objectives);
         for (MissionManager::SaveObjective& objective : record.objectives) {
             objective.id = reader.i32v();
             const u8 objectiveFlags = reader.u8v();
             objective.active = (objectiveFlags & 1) != 0;
             objective.validated = (objectiveFlags & 2) != 0;
         }
-        if (reader.bad) break;
     }
-    g_missionsHeard.clear();
-    if (reader.bad) return;
-
-    missions->coopFollow(records);
-    Gear::trace(Gear::Channel::Coop, "coop guest missions followed: %zu\n", records.size());
-}
-
-void missionsReceive(Reader& reader) {
-    if (reader.at > reader.bytes.size()) return;
-    g_missionsHeard.assign(reader.bytes.begin() + i64(reader.at), reader.bytes.end());
+    if (reader.bad || reader.at != reader.bytes.size()) return;
+    g_hostMissions = std::move(records);
+    Gear::trace(Gear::Channel::Coop, "coop guest missions received: %zu\n", g_hostMissions.size());
 }
 
 void pickupsAskReceive(u8 from, Reader& reader) {
@@ -4400,7 +4394,7 @@ void CoopLink::pickupGone(const PickableObject& pickup) {
         partyItemSend(LootKey{}, pickup.inventoryType(), pickup.capacityCount(), coop::kNoPlayer);
     // a weapon upgrade's kit, one to every player (12.61): the claimer was granted its own; the host is given one when it was not
     // its own take
-    if (kitItem(pickup.inventoryType())) {
+    if (CoopLink::personalKit(pickup.inventoryType())) {
         partyItemSend(LootKey{}, pickup.inventoryType(), pickup.capacityCount(), g_pickupClaimer);
         if (g_pickupClaimer != coop::kNoPlayer)
             if (Inventory* inventory = localInventory()) {
@@ -4660,8 +4654,8 @@ void CoopLink::campaignBegin(bool late, u32 areaSerial) {
     g_deferred.clear();
     g_partyGearSent = {};
     g_bagTaken = false;
-    g_missionsHeard.clear();
     g_missionsSent.clear();
+    g_hostMissions.clear();
     g_remoteLook = {};
     g_poseSamples = {};
     g_poseOffsets = {};
@@ -5153,8 +5147,12 @@ void CoopLink::playerZombieMade(const SaveManager& saves) {
     if (g_bagTaken) johnDoeEmpty();  // (its bag was taken already: coop.md 12.45)
 }
 
+// A weapon upgrade's kit (ours, coop.md 12.61): unlike a mission item, one is every player's own, so a kit taken by any player
+// gives one to each of the others (one more, whatever they hold)
+bool CoopLink::personalKit(i32 type) { return kPerkFirstType <= type && type <= kPerkLastType; }
+
 void CoopLink::containerItemTaken(const AI_InteractiveObjectCallback& container, i32 type, i32 count) {
-    if (!active() || g_partyItemHeard || !(partyItem(type) || kitItem(type)) || !container.object) return;
+    if (!active() || g_partyItemHeard || !(partyItem(type) || CoopLink::personalKit(type)) || !container.object) return;
     const LootKey key = lootKeyOf(container);
     containerTakeRemember(key, type);
     partyItemSend(key, type, count, coop::kNoPlayer);

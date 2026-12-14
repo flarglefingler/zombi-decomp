@@ -1196,6 +1196,20 @@ def name_tags(temp):
     print(f"ok    each machine names the other's body, and the tag goes when a wall comes between ({min(hidden):.1f} m away, within the 40 m reach)")
 
 
+def teammate_radar(temp):
+    """The guest visits the next subway floor and comes back. Both radars follow."""
+    base = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1", "--drc-level", "2,10", "--minimap", "--hud"]
+    host, guest = session(
+        temp, "host", "guest", [*base, "--start", "7,-7,55.5,-90"],
+        [*base, "--start", "4,-5.4,55.5,90", "--teleport", "3,-12.2,-14.278,60.92,180",
+         "--teleport", "6,4,-5.4,55.5,90", "--input", "500 ."], 580)
+    for trace in (host, guest):
+        alphas = re.findall(r"dps_player\.copy = [\d.]+,[\d.]+,([\d.]+)", trace)
+        changes = [alpha for i, alpha in enumerate(alphas) if not i or alpha != alphas[i - 1]]
+        assert changes[-3:] == ["1", "0.35", "1"], f"expected solid, faded, solid teammate icon: {changes}"
+    print("ok    both radars fade teammates on other floors")
+
+
 def dry_click(temp):
     """The last round fires once. The next trigger only clicks on the other machine."""
     place = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1", "--sound"]
@@ -1699,6 +1713,8 @@ def main():
         weapon_shown(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-click-") as temp:
         dry_click(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-radar-") as temp:
+        teammate_radar(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-aim-") as temp:
         aim_arms(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-ladder-") as temp:

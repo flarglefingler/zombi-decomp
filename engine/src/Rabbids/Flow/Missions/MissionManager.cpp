@@ -195,7 +195,8 @@ void MissionManager::coopFollow(const std::vector<SaveMission>& host) {
         s_mission* missionData = mission(hostMission.id);
         if (!missionData) continue;
 
-        if (hostMission.active && !missionData->active && !missionData->validated) {
+        if (hostMission.active && !hostMission.validated && (!missionData->active || missionData->validated)) {
+            missionData->validated = false;
             missionStart(*missionData, 0);
             activeAdd(missionData);
         }
@@ -204,15 +205,18 @@ void MissionManager::coopFollow(const std::vector<SaveMission>& host) {
             s_objective* objectiveData = missionData->objective(hostObjective.id);
             if (!objectiveData) continue;
 
-            if (hostObjective.validated && !objectiveData->validated) {
+            // validate() leaves both flags set until missionStep, which guests skip.
+            // Finish the transition even if a local script already awarded validation.
+            if (hostObjective.validated && (objectiveData->active || !objectiveData->validated)) {
                 objectiveData->active = true;
                 objectiveComplete(*objectiveData);
-            } else if (hostObjective.active && !objectiveData->active && !objectiveData->validated) {
+            } else if (hostObjective.active && !hostObjective.validated &&
+                       (!objectiveData->active || objectiveData->validated)) {
+                objectiveData->validated = false;
                 objectiveStart(*objectiveData, 0.0f);
             } else if (!hostObjective.active && !hostObjective.validated &&
                        (objectiveData->active || objectiveData->validated)) {
-                objectiveData->active = objectiveData->validated = false;
-                markerApply(*objectiveData, false);
+                objectiveReset(*objectiveData);
                 recapChanged();
             }
         }

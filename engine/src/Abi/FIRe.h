@@ -116,6 +116,12 @@ public:
     // vt+0xA4 (0x6E5890): out of its slot; true when it wasn't registered
     virtual bool listenerRemove(Listener* listener) = 0;
 
+    // Port extension: draw the same clip at extra stage positions, within its original masks.
+    struct Placement {
+        f32 x, y, alpha;
+    };
+    virtual void movieElementCopies(u32 player, i32 element, const Placement* copies, u32 count) = 0;
+
 protected:
     ~FIRe_Interface() = default;
 };

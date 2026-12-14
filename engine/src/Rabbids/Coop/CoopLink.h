@@ -79,6 +79,8 @@ public:
         i32 count = 0;
     };
     static void bagTaken(const std::vector<BagItem>& items);
+    // Upgrade kits are spent individually, even though each pickup goes to everyone.
+    static bool personalKit(i32 type);
     // ... and a mission item (a party item: AppInventory::questItem, the map's pieces) taken out of a container by this machine's
     // player (the inventory application's takes, 0x101F3720's callers) is every player's (coop.md 12.53): told to the others, who
     // are given it and take it out of their copy of the container

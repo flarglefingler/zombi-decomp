@@ -144,20 +144,42 @@ def host_checkpoint(temp):
     from check_saves import child, read_save, value
     host = temp / "checkpoint-host"
     host.mkdir()
-    saves_run(host, *FIRST_RUN)
+    saves_run(host, *FIRST_RUN, "--drc-level", "2,120", "--give-item", "523,1,245",
+              "--give-item", "511,1,255", "--give-item", "451,1,260")
     guest = temp / "checkpoint-guest"
     _, text = session(temp, host.name, guest.name, ["--continue", "0", *BED],
-                      ["--input", "1000 .", "--give-item", "101,13,228"], 1000)
+                      ["--input", "1000 .", "--inventory", "--drc", "--give-item", "101,13,228",
+                       "--give-item", "452,1,230"], 1000)
+    assert "1:6 -1/-1 2:1 6/13" in text, "missing starter bat or loaded pistol"
+    assert all(item in text for item in (":520/2", ":511/1", ":523/1", ":532/1")), "missing party gear"
+    assert ":451/1" not in text, "the guest inherited the host's personal upgrade kit"
     assert 'coop chat "Game saved." (system)' in text
     assert "coop guest checkpoint saved=1" in text
     who = re.search(r"coop guest survivor picked: (\d+)", text)[1]
     player = read_save(guest, next(guest.glob("ZombiU_coopplayer_*")).name, 0)
     items = child(child(child(player, "state"), "inventoryLayout"), "items").children
     assert any(value(item, "type") == 101 and value(item, "count") == 13 for item in items)
-    _, text = session(temp, host.name, guest.name, ["--continue", "0"], ["--input", "480 .", "--inventory"], 500)
+    _, text = session(temp, host.name, guest.name, ["--continue", "0"], ["--input", "480 .", "--inventory", "--drc"], 500)
     assert re.search(r"coop guest player survivor host=\d+ own=" + who + " new=0", text)
-    assert "101 13/20" in text
+    assert "101 13/20" in text and ":452/1" in text
+    assert ":451/1" not in text and ":523/1" in text
     print("ok    host save restored the guest's survivor and inventory")
+
+
+def bag_objective(temp):
+    """After the BOB, even a late guest script reset cannot leave the marker active."""
+    place = ["--wog", "M01M02_SafeHouseRoomSASS", "--missions", "--minimap"]
+    host, guest = session(
+        temp, "bag-host", "bag-guest",
+        [*place, "--mission", "activate,1,7,0.5", "--give-item", "532,1,145"],
+        [*place, "--mission", "reset,1,0,5", "--mission", "activate,1,7,5.1", "--input", "410 ."], 470)
+    assert "mission 1 objective 7 completed" in host
+    before, after = guest.split("mission 1 reset", 1)
+    assert "mission 1 objective 7 completed" in before and "mission 1 objective 7 completed" in after
+    assert "mission 1 objective 8 completed" in before
+    marker = re.findall(r"minimap LD_MissionObjective_07\.obj (on|off) the objectives", guest)
+    assert "on" in marker and marker[-1] == "off", f"stale BOB marker: {marker}"
+    print("ok    the guest clears the BOB objective and marker and follows the host after a local reset")
 
 
 def main():
@@ -210,6 +232,7 @@ def main():
         print("ok    the next session with the same host gives the guest its own survivor back")
 
         host_checkpoint(temp)
+        bag_objective(temp)
         leave_and_rejoin(temp)
         host_quits(temp)
 

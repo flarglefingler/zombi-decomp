@@ -1,5 +1,7 @@
 #pragma once
 
+#include <vector>
+#include "Abi/FIRe.h"
 #include <map>
 #include <memory>
 #include <optional>
@@ -28,6 +30,9 @@ public:
     // (none: a static view)
     MovieClip(const Movie& movie, u16 id, const SpriteDef& def, ScriptHost* host);
     ~MovieClip() override;
+
+    // Additional draws share the current frame without starting another timeline.
+    std::vector<::FIRe::FIRe_Interface::Placement> copies;
 
     const SpriteDef& def() const { return def_; }
     ScriptHost* host() const { return host_; }

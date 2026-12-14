@@ -1116,6 +1116,16 @@ The controller skips mouse recentering while the pause menu is open. The last ro
 
 Paired headless checks covered bar removal, planks, the last round and the mouse capture transitions. The separate world freeze assertion in `pause_all` still flagged about 3 cm of zombie movement between the first two snapshots after everyone paused. Positions then held steady.
 
+### 12.75 Objectives, joining a campaign and teammate radar (2026-12-14)
+
+Guests keep the latest host mission records and reconcile them during play. A script can leave an objective both active and validated until the next mission update. Guests skip that update, so they now finish the objective and clear the marker even if a local script already validated it. The host still sends only changes and area snapshots.
+
+A join keeps the host's quest items, bag, pad level and macro map. A returning player keeps their own survivor, inventory and unspent upgrade kits. A first-time guest gets the flashlight and, once the host has the bag, the retail starter bat and pistol with six rounds. The layout must be ready before the player manager copies it during restore.
+
+The radar draws extra instances of the player clip behind the local icon, using the local camera and edge clamp. Like objectives, it compares floor IDs and falls back to the objective height range outside mapped floors. Other floors use 35% opacity.
+
+Focused checks cover the BOB marker after a guest mission reset, guest checkpoints and radar floor changes in `check_coop_join.py` and `check_coop_world.py`.
+
 ## 13. The merge ledger
 
 The existing files each step has changed, kept current as steps land, for checking a `git merge enhancements`.

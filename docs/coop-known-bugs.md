@@ -9,7 +9,7 @@ Reported during the December 13, 2026 [playtest](coop-playtest.md) with a macOS 
 
 ## Missions and pickups
 
-- [ ] **3. The BOB objective stays active for the guest.** After the team collected the BOB, the guest still saw the collection objective and the green circle at the original pickup location. Both should clear for everyone.
+- [x] **3. The BOB objective stays active for the guest.** After the team collected the BOB, the guest still saw the collection objective and the green circle at the original pickup location. Both should clear for everyone.
 - [ ] **4. The guest sometimes misses the Prepper Pad.** During the first safehouse mission, the guest sometimes failed to receive the pad. Having the host pick it up worked around the issue. Either player should be able to collect it for the team.
 
 ## Animation, audio and input

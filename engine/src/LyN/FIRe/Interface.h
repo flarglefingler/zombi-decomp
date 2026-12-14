@@ -57,6 +57,7 @@ public:
     bool isMovieElementVisible(u32 player, i32 element) override;
     bool movieElementSizeGet(u32 player, i32 element, f32* width, f32* height) override;
     bool movieElementScaleGet(u32 player, i32 element, f32* x, f32* y) override;
+    void movieElementCopies(u32 player, i32 element, const Placement* copies, u32 count) override;
     bool movieElementPosGet(u32 player, i32 element, f32* x, f32* y) override;
     i32 listenerAdd(::FIRe::Listener* listener) override;
     bool listenerRemove(::FIRe::Listener* listener) override;

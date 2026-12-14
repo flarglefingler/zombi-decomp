@@ -383,6 +383,8 @@ void MiniMap::iconsForget() {
     dots_.clear();
     if (player_)
         if (HudDrc* hud = hudDrc()) {
+            if (HudElement* icon = hud->playerIcon(); icon && icon->element() >= 0 && g_FIRe_FIRe_Interface)
+                g_FIRe_FIRe_Interface->movieElementCopies(icon->player(), icon->element(), nullptr, 0);
             for (u32 i = u32(markerIcons_.size()); i != 0; i--) HudDrc::itemRemove(i - 1);  // 0x1012AE60
 
             // 0x1012AEB0

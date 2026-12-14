@@ -106,7 +106,20 @@ void SaveManager::coopGuestPlayerApply() {
     // are a former session's, or none: a fresh block's 0 left the guest's load waiting on no level, coop.md 12.70)
     const u32 hostResumeWog = resumeWog_;
     const i32 hostResumeMapId = resumeMapId_;
-    const auto hostResumeKeep = [&] {
+    // The player block mixes personal gear with campaign state. Keep the host's progression
+    // even when the guest checkpoint predates a pickup or the guest has never played here.
+    const QuestState hostQuest = quest_;
+    const auto hostMap = macromap_;
+    const i32 hostPad = drcLevel_;
+    const auto campaignRestore = [&] {
+        auto personal = [](const QuestItem& item) { return CoopLink::personalKit(item.type); };
+        auto ownItems = std::move(quest_.items);
+        quest_ = hostQuest;
+        std::erase_if(quest_.items, personal);
+        for (const auto& item : ownItems)
+            if (personal(item)) quest_.items.push_back(item);
+        macromap_ = hostMap;
+        drcLevel_ = hostPad;
         resumeWog_ = hostResumeWog;
         resumeMapId_ = hostResumeMapId;
         treeUpdate();
@@ -121,7 +134,7 @@ void SaveManager::coopGuestPlayerApply() {
             if (own.hash == reflx::hashName("rabbids_save::Player")) {
                 field(profile_, "player", NodeType::kStruct).children = {std::move(own)};
                 treeRead();
-                hostResumeKeep();
+                campaignRestore();
                 note("co-op: the guest's own player block, from its last session with this host");
                 Gear::trace(Gear::Channel::Coop, "coop guest player survivor host=%u own=%u new=0\n", hostSurvivor,
                             characterDna().u32Field("name").value_or(0));
@@ -140,8 +153,17 @@ void SaveManager::coopGuestPlayerApply() {
     if (!fresh || !fresh->hash) return;
 
     field(profile_, "player", NodeType::kStruct).children = {*fresh};
+    // restore() copies the layout into PlayerManager before coopLoadoutMake runs.
+    // Use the retail rebirth layout (bat and pistol with six rounds) only after the BOB.
+    Node& state = objectField(objectField(profile_, "player", SaveClass::kPlayer), "state", SaveClass::kPlayerState);
+    if (hostQuest.backpack.type != -1 && hostQuest.backpack.count > 0) {
+        const Node* layout = viewOf(rebirthState_).structField("inventoryLayout").rawNode();
+        if (layout && layout->hash) field(state, "inventoryLayout", NodeType::kStruct).children = {*layout};
+        setI32(objectField(state, "inventoryState", "rabbids_save::PlayerInventoryState"), "currentItem", -1);
+    }
+    rebirthTorchesFill(state);
     treeRead();
-    hostResumeKeep();
+    campaignRestore();
     coopSurvivorPending_ = true;
     note("co-op: a new survivor for this guest, picked at the player manager's start");
     Gear::trace(Gear::Channel::Coop, "coop guest player survivor host=%u own=%u new=1\n", hostSurvivor,
@@ -149,11 +171,19 @@ void SaveManager::coopGuestPlayerApply() {
 }
 
 void SaveManager::coopLoadoutMake() {
-    // The new survivor's gear: the rebirth's replacement of the state (the inventory, the stats), as a guest's first continue gave it (T502), with
-    // the DNA that was picked before the level's kits put back in. The rebirth counted a death for the survivor that never lived
     if (!coopDnaHeld_ || coopLoadoutDone_) return;
 
     coopLoadoutDone_ = true;
+    if (CoopLink::guest() && continued_) {
+        // The join profile already contains the right gear and destination. Only settle the identity.
+        Node& state =
+            objectField(objectField(profile_, "player", SaveClass::kPlayer), "state", SaveClass::kPlayerState);
+        objectField(state, "character", SaveClass::kPlayerDna) = coopDna_;
+        setBool(state, "newCharacter", true);
+        treeRead();
+        return;
+    }
+    // Direct starts still use rebirth with the chosen DNA, without counting a death.
     newCharacter_ = false;  // (rebirth does nothing for a profile whose survivor is still to be made)
     coopKeepDna_ = true;
     rebirth(true);
