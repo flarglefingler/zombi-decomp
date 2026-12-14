@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cmath>
 #include <string>
 #include <cstdio>
@@ -360,7 +361,7 @@ void MiniMap::playerUpdate() {
 
     HudElement* icon = hud->playerIcon();    // +0x10
     HudElement* arrow = hud->playerArrow();  // +0x0C
-    // Co-op: project the actual remote bodies through the same radar camera and edge clamp.
+    // Co-op: keep teammates at their projected positions up to the rectangular radar edge.
     // Floor volumes can share a floor number. Compare the number as objective markers do.
     if (CoopLink::active() && g_FIRe_FIRe_Interface && icon->element() >= 0) {
         FIRe::FIRe_Interface::Placement copies[PlayerManager::kSlotCount - 1];
@@ -371,9 +372,6 @@ void MiniMap::playerUpdate() {
             const PlayableActor* actor = teammate && teammate->remote ? teammate->actor : nullptr;
             if (!actor || !actor->object || !actor->alive()) continue;
             const Gear::Vec3 at = actor->object->posGet();
-            Gear::Vec3 place;
-            f32 unusedAngle = 0;
-            ellipseClamp(at, &place, &unusedAngle, true, {0.5f, 0.5f, 0.0f}, false);
             const f32 dz = at.z - playerPos().z;
             bool sameFloor = objectiveZMin_ <= dz && dz <= objectiveZMax_;
             u32 floor = 0;
@@ -388,8 +386,14 @@ void MiniMap::playerUpdate() {
             g_AIFunctionTable->CAM_View3Dto2D(1, &ahead, &tip);
             const f32 heading = std::atan2((tip.x - origin.x) * HudElement::kLayout1Width,
                                            (origin.y - tip.y) * HudElement::kLayout1Height);
-            copies[count++] = {place.x * HudElement::kLayout1Width, place.y * HudElement::kLayout1Height,
-                               sameFloor ? 1.0f : 0.35f, heading};
+            constexpr f32 halfW = HudElement::kLayout1Width * 0.5f;
+            constexpr f32 halfH = HudElement::kLayout1Height * 0.5f;
+            constexpr f32 inset = 12.0f;
+            const f32 dx = (origin.x - 0.5f) * HudElement::kLayout1Width;
+            const f32 dy = (origin.y - 0.5f) * HudElement::kLayout1Height;
+            const f32 scale = std::max({1.0f, std::fabs(dx) / (halfW - inset), std::fabs(dy) / (halfH - inset)});
+            copies[count++] = {halfW + dx / scale, halfH + dy / scale, sameFloor ? 1.0f : 0.35f, heading,
+                               scale == 1.0f};
         }
         g_FIRe_FIRe_Interface->movieElementCopies(icon->player(), icon->element(), copies, count);
     }

@@ -58,6 +58,8 @@ public:
 
     // A session is running (cheap: every seam asks it first).
     static bool active();
+    enum class MountEvent : u8 { Shot, Stop, Reload, Empty, Leave };
+    static void mountedEvent(u32 key, MountEvent event, i32 ammo);
 
     // Ours (coop.md 12.34): a co-op campaign's new game skips the Nightmare: the host's first level (M00_Nightmare) loads the
     // state its exit airlock loads (the Safe House, M01) once its play has begun, as the airlock does; the guests follow

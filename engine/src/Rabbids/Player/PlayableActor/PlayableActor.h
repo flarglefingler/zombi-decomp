@@ -231,6 +231,7 @@ public:
     // ... and what its owner shows of itself each frame: how it moves (velocity, metres a second), its look, whether it lives, its
     // torch, the weapon it holds (a weapon type, 0 none) and whether it aims
     struct RemoteBodyShown {
+        bool mounted = false;
         Gear::Vec3 velocity{};
         Gear::Vec3 sight{0, 1, 0};
         f32 pitch = 0;

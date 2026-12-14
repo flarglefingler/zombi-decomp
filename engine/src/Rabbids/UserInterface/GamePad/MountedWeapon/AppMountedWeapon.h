@@ -8,6 +8,7 @@
 namespace Rabbids {
 
 class MountedWeapon;
+class HumanPuppet;
 class CAM_BaseCamera;
 class BehaviourMountedWeapon;
 
@@ -33,6 +34,11 @@ public:
 
 private:
     friend class BehaviourMountedWeapon;
+    friend class MountedWeapon;
+    static constexpr i32 kBodyActionIdle = 0x178;    // standing at the gun
+    static constexpr i32 kBodyActionFiring = 0x179;  // firing it
+
+    static void blendPose(MountedWeapon& gun, HumanPuppet& human, i32 poseAction);
 
     // The gun's bones (their name hashes, the skeleton's joints): the camera's (0x10209BD0), the root the yaw turns
     // (0x1020A1D0), the barrel the pitch turns (0x1020A1D0, 0x1020D1F0), the muzzle where the shot and its flash start
@@ -65,11 +71,6 @@ private:
     void puppetVisibility(bool visible);
     void dispersionApply(Gear::Vec3& direction);
     bool cameraOriginBlocked() const;
-    void muzzleFlash();
-    void cartridgeUpdate();
-    void cartridgeEmissionSet(bool on);
-    void cartridgeEndUpdate();
-    void cartridgeDestroy();
     void cameraShake();
     void rumble();
 
@@ -111,8 +112,6 @@ private:
     i32 savedAmmo_ = 0;
     f32 shotDelay_ = 0;
     f32 dispersionTime_ = 0;
-    OBJRef* cartridge_ = nullptr;
-    bool cartridgeEnding_ = false;
     bool puppetHidden_ = false;
     bool exit_ = false;
     bool hudDirty_ = false;

@@ -680,6 +680,7 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
         third->strideArmsSet(false);
         if (remoteWeaponAsked_ != 0)
             remoteWeaponSet(0);  // (put away: its owner shows none in the third person, weaponTypeShown)
+        if (shown.mounted) third->remoteWholeClipSet(true);
         if (shown.thirdAction != remoteThirdAction_) {
             remoteThirdAction_ = shown.thirdAction;
             remoteBusyAction_ = -1;

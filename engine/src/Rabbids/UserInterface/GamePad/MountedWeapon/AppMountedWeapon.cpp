@@ -1,3 +1,4 @@
+#include "Rabbids/Coop/CoopLink.h"
 #include "Rabbids/UserInterface/GamePad/MountedWeapon/AppMountedWeapon.h"
 
 #include <algorithm>
@@ -185,8 +186,8 @@ void AppMountedWeapon::openingPhase(f32 dt) {
 
     idle_ = true;
     shotDelay_ = 0;
-    cartridge_ = nullptr;
-    cartridgeEnding_ = false;
+    weapon_->cartridge_ = nullptr;
+    weapon_->cartridgeEnding_ = false;
 
     // The player's controller and the actor's weapon flag, then the app's own camera
     controller_ = PlayerManager::instance();
@@ -212,12 +213,13 @@ void AppMountedWeapon::closingPhase(f32) {
     if (!weapon_) return;
 
     puppetHidden_ = false;
-    weapon_->firing_ = false;
-    cartridgeEmissionSet(false);
+    if (weapon_->localMounted_)
+        CoopLink::mountedEvent(weapon_->object->saveKeyGet(), CoopLink::MountEvent::Leave, weapon_->ammunition_);
+    weapon_->localMounted_ = false;
+    weapon_->user_ = nullptr;
+    weapon_->stopEffects();
     dispersionTime_ = shotDelay_ = 0;
-    soundListStop(weapon_->shots_);
-    soundListStop(weapon_->firingSound_);
-    cartridgeDestroy();
+    weapon_->cartridgeDestroy();
     if (resultPointer_) *resultPointer_ = true;
     if (controller_) controller_->actionSetSet(0);
 
@@ -251,7 +253,7 @@ void AppMountedWeapon::shownPhase(f32 dt) {
     if (idle_ || firing_ || (reload_ && weapon_->reloadCamera_)) cameraUpdate(dt);
 
     hudUpdate(dt);
-    if (cartridgeEnding_) cartridgeEndUpdate();
+    if (weapon_->cartridgeEnding_) weapon_->cartridgeEndUpdate();
 
     // Q (the exit)
     if (controller_->held(action::InteractSecondary) && controller_->changed(action::InteractSecondary)) exitRequest();
@@ -262,11 +264,8 @@ void AppMountedWeapon::exitRequest() {
     exit_ = true;
     if (!firing_) return;
 
-    weapon_->firing_ = false;
-    cartridgeEmissionSet(false);
+    weapon_->stopEffects();
     dispersionTime_ = shotDelay_ = 0;
-    soundListStop(weapon_->shots_);
-    soundListStop(weapon_->firingSound_);
 }
 
 void AppMountedWeapon::cameraUpdate(f32 dt) {
@@ -318,7 +317,10 @@ void AppMountedWeapon::inputUpdate() {
     // 0x1020C6B0: fire and reload are held actions, not rising-edge tests.
     if (controller_->held(action::Fire)) {
         if (!weapon_->canFire_ || weapon_->ammunition_ < 1) {
-            weapon_->sounds_.play(weapon_->shots_, kEmptyClickSoundItem, weapon_->object, 0, false, -1, -1, -1, 0);
+            weapon_->emptyClick();
+            if (controller_->changed(action::Fire))
+                CoopLink::mountedEvent(weapon_->object->saveKeyGet(), CoopLink::MountEvent::Empty,
+                                       weapon_->ammunition_);
         } else {
             shakeFirst_ = shakeSecond_ = false;
             firing_ = true;
@@ -336,13 +338,20 @@ void AppMountedWeapon::inputUpdate() {
     }
 }
 
-void AppMountedWeapon::firingStop() {
-    // 0x1020D190: caller chooses the next app state.
-    weapon_->firing_ = false;
+void MountedWeapon::stopEffects() {
+    firing_ = false;
     cartridgeEmissionSet(false);
+    soundListStop(shots_);
+    soundListStop(firingSound_);
+}
+
+void MountedWeapon::emptyClick() { sounds_.play(shots_, kEmptyClickSoundItem, object, 0, false, -1, -1, -1, 0); }
+
+void AppMountedWeapon::firingStop() {
+    CoopLink::mountedEvent(weapon_->object->saveKeyGet(), CoopLink::MountEvent::Stop, weapon_->ammunition_);
+    // 0x1020D190: caller chooses the next app state.
+    weapon_->stopEffects();
     dispersionTime_ = shotDelay_ = 0;
-    soundListStop(weapon_->shots_);
-    soundListStop(weapon_->firingSound_);
 }
 
 void AppMountedWeapon::reloadUpdate() {
@@ -566,6 +575,61 @@ void AppMountedWeapon::lookUpdate(f32 dt) {
     rootAxis_ = root;
     const Gear::Mat4 matrix = rotation(root);
     ai.SKL_LocalRotationSet(weapon_->skeleton_, kRootBone, &matrix);
+}
+
+MountedWeapon::Pose MountedWeapon::pose() const {
+    Pose out;
+    if (!localMounted_ || !object || !skeleton_) return out;
+    out.key = object->saveKeyGet();
+    out.ammo = ammunition_;
+    out.firing = firing_;
+    out.reload = reloading_;
+    const auto& ai = *g_AIFunctionTable;
+    ai.SKL_LocalSightGet(skeleton_, AppMountedWeapon::kRootBone, &out.root);
+    ai.SKL_LocalSightGet(skeleton_, AppMountedWeapon::kBarrelBone, &out.barrel);
+    return out;
+}
+
+void MountedWeapon::remotePose(const Pose& pose, HumanPuppet* human, i32 action) {
+    if (!skeleton_ || localUse()) return;
+    remote_ = true;
+    remoteTimeout_ = 1.0f;
+    if (pose.ammo >= -1) ammunition_ = pose.ammo;
+    firing_ = pose.firing;
+    const auto& ai = *g_AIFunctionTable;
+    if (action_ && pose.reload != remoteReload_) {
+        ai.MDF_ControlApplySet(action_, true);
+        ai.ACT_CurSet(action_, pose.reload ? 2 : 1, pose.reload ? 2 : 0);
+    }
+    remoteReload_ = pose.reload;
+    if (pose.reload) return;
+    if (action_) ai.MDF_ControlApplySet(action_, false);
+    auto orient = [&](i64 bone, Gear::Vec3 axis) {
+        const f32 length = Gear::length(axis);
+        if (!(length > 0.99f && length < 1.01f) || axis.x * axis.x + axis.y * axis.y < 1e-8f) return;
+        const Gear::Mat4 matrix = rotation(axis);
+        ai.SKL_LocalRotationSet(skeleton_, bone, &matrix);
+    };
+    orient(AppMountedWeapon::kRootBone, pose.root);
+    orient(AppMountedWeapon::kBarrelBone, pose.barrel);
+    if (human && (action == AppMountedWeapon::kBodyActionIdle || action == AppMountedWeapon::kBodyActionFiring))
+        AppMountedWeapon::blendPose(*this, *human, action);
+}
+
+void MountedWeapon::remoteRelease(i32 ammo) {
+    if (localUse() || !object) return;
+    stopEffects();
+    cartridgeDestroy();
+    remote_ = remoteReload_ = false;
+    const auto& ai = *g_AIFunctionTable;
+    if (action_) {
+        ai.MDF_ControlApplySet(action_, true);
+        ai.ACT_CurSet(action_, 1, 0);
+    }
+    if (skeleton_) ai.SKL_GlobalSet(skeleton_, AppMountedWeapon::kBarrelBone, &initialBarrel_);
+    if (ammo >= -1) ammunition_ = ammo;
+    if (Universe* universe = Universe::instance())
+        universe->saves().mountedWeaponWrite(object->saveKeyGet(), ammunition_);
 }
 
 }  // namespace Rabbids

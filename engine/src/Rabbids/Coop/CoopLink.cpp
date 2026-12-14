@@ -1,3 +1,5 @@
+#include "Rabbids/Gameplay/MountedWeapon.h"
+#include "Rabbids/Behaviours/Player/PlayerWeapons.h"
 #include "Rabbids/Coop/CoopLink.h"
 
 #include <algorithm>
@@ -137,6 +139,7 @@ constexpr u8 kPacketInventoryEntered =
 constexpr u8 kPacketMineExploded = 52;  // a guest's mine went off: its explosion, made by the host (coop.md 12.67)
 constexpr u8 kPacketGrabStep =
     54;  // a phase of a zombie's grab of a guest's player, to that guest: events (coop.md 12.72)
+constexpr u8 kPacketMounted = 57;
 constexpr u8 kPacketSaved = 56;  // reliable, only after the host's profile commit succeeds
 constexpr u8 kPacketGrabCounter = 55;  // that guest's counter of its crawler's grab, to the host: events
 constexpr i32 kAlignOwnFacingMode =
@@ -338,6 +341,7 @@ struct BodyExtra {
     u8 crouchDrop = 0;  // cm: how far its hips are down for the crouch (PlayableActor::crouchDropShown), 0 standing
     i16 grabAction =
         -1;  // the action of its first person in a zombie's grab (its paired action's, coop.md 12.72), -1 none
+    MountedWeapon::Pose mount;
     bool hasDose = false;
     u16 health = 0;  // its health in tenths (healthPacked): the zombies' punch-or-grab roll reads it (coop.md 12.72)
     u32 platform =
@@ -859,7 +863,15 @@ void extraWrite(Writer& packet, const BodyExtra& extra) {
     packet.u8v(extra.crouchDrop);
     packet.u16v(u16(extra.grabAction));
     packet.u16v(extra.health);
-    packet.u8v(extra.hasDose);
+    packet.u8v((extra.hasDose ? 1 : 0) | (extra.mount.key ? 2 : 0));
+    if (extra.mount.key) {
+        packet.u32v(extra.mount.key);
+        packet.raw(&extra.mount.root, sizeof extra.mount.root);
+        packet.raw(&extra.mount.barrel, sizeof extra.mount.barrel);
+        packet.i32v(extra.mount.ammo);
+        packet.u8v(extra.mount.firing);
+        packet.u8v(extra.mount.reload);
+    }
     if (extra.flags & kBodyRiding) {
         packet.u32v(extra.platform);
         packet.raw(extra.platformAt, sizeof extra.platformAt);
@@ -877,7 +889,17 @@ BodyExtra extraRead(Reader& reader) {
     extra.crouchDrop = reader.u8v();
     extra.grabAction = i16(reader.u16v());
     extra.health = reader.u16v();
-    extra.hasDose = reader.u8v() != 0;
+    const u8 equipment = reader.u8v();
+    extra.hasDose = (equipment & 1) != 0;
+    extra.mount = {};
+    if (equipment & 2) {
+        extra.mount.key = reader.u32v();
+        reader.read(&extra.mount.root, sizeof extra.mount.root);
+        reader.read(&extra.mount.barrel, sizeof extra.mount.barrel);
+        extra.mount.ammo = reader.i32v();
+        extra.mount.firing = reader.u8v() != 0;
+        extra.mount.reload = reader.u8v() != 0;
+    }
     if (extra.flags & kBodyRiding) {
         extra.platform = reader.u32v();
         reader.read(extra.platformAt, sizeof extra.platformAt);
@@ -950,6 +972,12 @@ BodyExtra extraOf(const PlayableActor& actor) {
     if (!actor.alive()) extra.flags |= kBodyDead;
     extra.health = healthPacked(actor.healthOf(false));
     extra.hasDose = BehaviourGrab::coopHasDose();
+    if (actor.alive()) {
+        if (const BehaviourRecord* record = actor.behaviours().first(kBehaviourMountedWeapon)) {
+            const auto* mounted = dynamic_cast<const BehaviourMountedWeapon*>(record->behaviour.get());
+            if (mounted && mounted->mountedGun()) extra.mount = mounted->mountedGun()->pose();
+        }
+    }
     if (actor.flashLightOn()) extra.flags |= kBodyTorchOn;
     if (actor.aimingShown()) extra.flags |= kBodyAiming;
     // BehaviourScanner sets scannerRaised before it even starts waiting for the weapon.
@@ -989,7 +1017,7 @@ BodyExtra extraOf(const PlayableActor& actor) {
         // the other machines' body of it plays that one
         if (lowering)
             extra.thirdAction = PlayableActor::RemoteBodyShown::kLowerForScanner;
-        else if (actor.alive() && body->kind() == kThirdPersonKind)
+        else if (actor.alive() && (body->kind() == kThirdPersonKind || extra.mount.key))
             extra.thirdAction = i16(body->actions().action());
 
         // ... and a zombie's grab, the first person's paired action (a pair's generic, 0x2000xx: BehaviourGrab::pair): the other machines'
@@ -4205,7 +4233,7 @@ void lootBusySet(const LootKey& key, u8 player, bool on) {
     if (on) g_lootBusy.push_back({key, player});
 }
 
-void lootBusyRelay(const Writer& packet, u8 except) {
+void relayEventExcept(const Writer& packet, u8 except) {
     for (int i = 0; i < g_session->peerCount(); i++) {
         coop::Peer peer;
         if (g_session->peer(i, peer) && peer.playerId != except && peer.playerId != coop::kHostPlayerId)
@@ -4235,7 +4263,7 @@ void lootBusyReceive(u8 from, Reader& reader) {
         if (from == coop::kHostPlayerId || from >= coop::kMaxPlayers || player != from) return;
         Writer relay;
         lootBusyWrite(relay, key, player, on, hasItems ? &items : nullptr);
-        lootBusyRelay(relay, from);
+        relayEventExcept(relay, from);
     }
     const bool was = std::any_of(g_lootBusy.begin(), g_lootBusy.end(),
                                  [&](const LootBusy& busy) { return busy.container == key && busy.player == player; });
@@ -4263,11 +4291,59 @@ void lootBusyPlayerGone(u8 player) {
         lootBusySet(key, player, false);
         Writer packet;
         lootBusyWrite(packet, key, player, false);
-        lootBusyRelay(packet, coop::kNoPlayer);
+        relayEventExcept(packet, coop::kNoPlayer);
     }
 }
 
 bool g_doorSoundHeard = false;  // a door's sound heard is being played (not sent again)
+
+void mountedSend(u32 key, CoopLink::MountEvent event, i32 ammo, u8 except) {
+    Writer packet;
+    packet.u8v(kPacketMounted);
+    packet.u32v(key);
+    packet.u8v(u8(event));
+    packet.i32v(ammo);
+    if (g_session->isHost())
+        relayEventExcept(packet, except);
+    else
+        g_session->send(coop::kHostPlayerId, coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+}
+
+void mountedReceive(u8 from, Reader& reader) {
+    using Event = CoopLink::MountEvent;
+    const u32 key = reader.u32v();
+    const Event event = Event(reader.u8v());
+    const i32 ammo = reader.i32v();
+    if (reader.bad || !key || event > Event::Leave || from >= coop::kMaxPlayers) return;
+    if (g_session->isHost()) {
+        if (from == coop::kHostPlayerId) return;
+        mountedSend(key, event, ammo, from);
+    }
+    // A reliable leave can arrive before the next body snapshot.
+    if (event == Event::Leave) {
+        for (auto& body : g_remoteExtra)
+            if (body.mount.key == key) body.mount = {};
+    }
+    auto* gun = modelOfKey<MountedWeapon>(key);
+    if (!gun || gun->localUse()) return;
+    switch (event) {
+        case Event::Shot:
+            gun->remoteShot();
+            break;
+        case Event::Stop:
+            gun->stopEffects();
+            break;
+        case Event::Empty:
+            gun->emptyClick();
+            break;
+        case Event::Reload:
+            gun->reloadSound();
+            break;
+        case Event::Leave:
+            gun->remoteRelease(ammo);
+            break;
+    }
+}
 
 void doorSoundReceive(u8 from, Reader& reader) {
     const u32 key = reader.u32v();
@@ -4995,6 +5071,7 @@ void CoopLink::update(f32 dt) {
         if (kind == kPacketBagTaken) bagTakenReceive(message.from, reader);
         if (kind == kPacketPartyItem) partyItemReceive(message.from, reader);
         if (kind == kPacketLootBusy) lootBusyReceive(message.from, reader);
+        if (kind == kPacketMounted) mountedReceive(message.from, reader);
         if (kind == kPacketDoorSound) doorSoundReceive(message.from, reader);
         if (kind == kPacketMissions && !g_session->isHost()) missionsReceive(reader);
         if (kind == kPacketThrow) throwReceive(message.from, reader);
@@ -5196,6 +5273,10 @@ void CoopLink::doorSound(Door& door, i32 item, bool tracked) {
         g_session->sendToAll(coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
     else
         g_session->send(coop::kHostPlayerId, coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+}
+
+void CoopLink::mountedEvent(u32 key, MountEvent event, i32 ammo) {
+    if (active() && key) mountedSend(key, event, ammo, coop::kNoPlayer);
 }
 
 void CoopLink::lastZombieRecorded(const SaveManager& saves) {
@@ -6054,7 +6135,13 @@ bool CoopLink::replicaPlace(Entity& entity) {
         body.health = f32(g_remoteExtra[slot].health) / kHealthScale;
         body.facing = shownFacing;
         body.scanAim = shownAim;
+        const auto& mount = g_remoteExtra[slot].mount;
+        body.mounted = mount.key != 0;
         actor->remoteBodyAnimate(body);
+        if (body.mounted) {
+            if (auto* gun = modelOfKey<MountedWeapon>(mount.key))
+                gun->remotePose(mount, actor->puppet(), body.thirdAction);
+        }
         if (g_bodyTraceClock % 30 == 0) actor->remoteBodyBonesTrace();
         actor->remoteBodyArmsTrace();
         if (g_bodyTraceClock++ % 6 == 0) actor->remoteBodyStrideTrace();

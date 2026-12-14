@@ -119,6 +119,7 @@ public:
     // Port extension: draw the same clip at extra stage positions, within its original masks.
     struct Placement {
         f32 x, y, alpha, radians;
+        bool showHeading = false;
     };
     virtual void movieElementCopies(u32 player, i32 element, const Placement* copies, u32 count) = 0;
 

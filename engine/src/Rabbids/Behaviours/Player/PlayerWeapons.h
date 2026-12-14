@@ -24,6 +24,7 @@ public:
     BehaviourMountedWeapon(InteractiveTemplate* interaction = nullptr, MountedWeapon* weapon = nullptr)
         : template_(interaction), weapon_(weapon) {}
     i32 id() const override { return kBehaviourMountedWeapon; }
+    MountedWeapon* mountedGun() const { return weapon_; }
     void enter(bool resumed) override;        // 0x100F7C50
     i32 update(f32 dt, bool abort) override;  // 0x101005B0
     void exit(bool aborted) override;         // 0x100F97E0

@@ -1,3 +1,4 @@
+#include "Rabbids/Coop/CoopLink.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -28,9 +29,6 @@ namespace Rabbids {
 namespace {
 
 // The body's puppet actions (0x1020D1F0): raw puppet actions, not generic-action-map IDs
-constexpr i32 kBodyActionIdle = 0x178;    // standing at the gun
-constexpr i32 kBodyActionFiring = 0x179;  // firing it
-
 // The body's pose blend: five weights (the pose and four corners of the gun's aim range) and the aim's dead zone
 constexpr i32 kBlendWeightCount = 5;
 constexpr f32 kBlendDeadZone = 0.001f;
@@ -83,29 +81,33 @@ void AppMountedWeapon::bodyBlend() {
     if (!human || !weapon_) return;
 
     const i32 poseAction = firing_ ? kBodyActionFiring : kBodyActionIdle;
-    Puppet* puppet = human->puppetOfKind(kCurrentPuppetKind);
+    blendPose(*weapon_, *human, poseAction);
+}
+
+void AppMountedWeapon::blendPose(MountedWeapon& gun, HumanPuppet& human, i32 poseAction) {
+    Puppet* puppet = human.puppetOfKind(kCurrentPuppetKind);
     if (!puppet) return;
 
-    if (human->actions().action() != poseAction) {
-        human->playAction(poseAction, false, false, 0);  // 0x1025BF60 -> vt+0x128
+    if (human.actions().action() != poseAction) {
+        human.playAction(poseAction, false, false, 0);  // 0x1025BF60 -> vt+0x128
         return;
     }
 
     // The barrel's yaw (about world Z) and pitch (about X) against the aim's initial values
     const auto& ai = *g_AIFunctionTable;
     Gear::Mat4 local, global;
-    ai.SKL_LocalGet(weapon_->skeleton_, kBarrelBone, &local);
-    ai.SKL_GlobalGet(weapon_->skeleton_, kBarrelBone, &global);
-    const Gear::Vec3 initialWorld{weapon_->barrelWorldSight_.x, weapon_->barrelWorldSight_.y, 0};
+    ai.SKL_LocalGet(gun.skeleton_, kBarrelBone, &local);
+    ai.SKL_GlobalGet(gun.skeleton_, kBarrelBone, &global);
+    const Gear::Vec3 initialWorld{gun.barrelWorldSight_.x, gun.barrelWorldSight_.y, 0};
     const Gear::Vec3 currentWorld{global.at(0, 1), global.at(1, 1), 0};
     const f32 yaw = -vecAngle(initialWorld, currentWorld, {0, 0, 1});
-    const Gear::Vec3 initialLocal{0, weapon_->barrelSight_.y, weapon_->barrelSight_.z};
+    const Gear::Vec3 initialLocal{0, gun.barrelSight_.y, gun.barrelSight_.z};
     const Gear::Vec3 currentLocal{0, local.at(1, 1), local.at(2, 1)};
     const f32 pitch = vecAngle(initialLocal, currentLocal, {1, 0, 0});
 
     // The aim range's rectangle and the diagonal's slope; the aim falls in one of its four triangles
-    const f32 horizontal = weapon_->maxHorizontalAngle_ * kRadians;
-    const f32 vertical = weapon_->maxVerticalAngle_ * -kRadians;
+    const f32 horizontal = gun.maxHorizontalAngle_ * kRadians;
+    const f32 vertical = gun.maxVerticalAngle_ * -kRadians;
     const f32 slope = vertical / horizontal;
     Gear::Vec3 cornerFirst, cornerSecond;
     i32 quadrant;
@@ -168,37 +170,52 @@ void AppMountedWeapon::bodyBlend() {
     for (i32 i = 0; i < kBlendWeightCount; ++i) puppet->actionVariableSet(poseAction, i, std::max(0.0f, weights[i]));
 }
 
-void AppMountedWeapon::muzzleFlash() {
+void MountedWeapon::shotEffects() {
+    muzzleFlash();
+    cartridgeUpdate();
+    sounds_.play(shots_, kShotSoundItem, object, 0, false, -1, -1, -1, 0);
+    sounds_.play(firingSound_, kFiringSoundItem, object, 0, false, -1, -1, -1, 0);
+}
+
+void MountedWeapon::remoteShot() {
+    if (localUse() || !skeleton_) return;
+    remote_ = true;
+    remoteTimeout_ = 1.0f;
+    firing_ = true;
+    shotEffects();
+}
+
+void MountedWeapon::muzzleFlash() {
     // 0x1020C2D0: a fresh muzzle effect for each shot, oriented with world up.
     const auto& ai = *g_AIFunctionTable;
     Gear::Vec3 position, sight;
     const Gear::Vec3 up{0, 0, 1};
 
-    ai.SKL_GlobalTranslationGet(weapon_->skeleton_, kMuzzleBone, &position);
-    ai.SKL_GlobalSightGet(weapon_->skeleton_, kMuzzleBone, &sight);
-    OBJ* model = g_ai_EngineInterface->objectGet(weapon_->muzzleFlashKey_);
+    ai.SKL_GlobalTranslationGet(skeleton_, AppMountedWeapon::kMuzzleBone, &position);
+    ai.SKL_GlobalSightGet(skeleton_, AppMountedWeapon::kMuzzleBone, &sight);
+    OBJ* model = g_ai_EngineInterface->objectGet(muzzleFlashKey_);
     if (!model) return;
 
     OBJ* flash = ai.OBJ_DuplicatePosSet(model, &position);
     flash->controlApplySet(true);
     flash->controlRenderSet(true);
     flash->sightBankingSet(&sight, &up);
-    if (weapon_->animation_) ai.TBL_LinkCreate(weapon_->animation_, kMuzzleBone, flash);
+    if (animation_) ai.TBL_LinkCreate(animation_, AppMountedWeapon::kMuzzleBone, flash);
 }
 
-void AppMountedWeapon::cartridgeUpdate() {
+void MountedWeapon::cartridgeUpdate() {
     // 0x1020C0D0: reuse the casing emitter; its attachment is distinct from the muzzle.
     const auto& ai = *g_AIFunctionTable;
     Gear::Vec3 position, sight, bank;
-    ai.SKL_GlobalTranslationGet(weapon_->skeleton_, kCartridgeBone, &position);
-    ai.SKL_GlobalSightGet(weapon_->skeleton_, kCartridgeBone, &sight);
-    ai.SKL_GlobalBankingGet(weapon_->skeleton_, kCartridgeBone, &bank);
+    ai.SKL_GlobalTranslationGet(skeleton_, AppMountedWeapon::kCartridgeBone, &position);
+    ai.SKL_GlobalSightGet(skeleton_, AppMountedWeapon::kCartridgeBone, &sight);
+    ai.SKL_GlobalBankingGet(skeleton_, AppMountedWeapon::kCartridgeBone, &bank);
     cartridgeEnding_ = false;
 
     OBJ* cartridge = resolveObject(cartridge_);
     if (!cartridge) {
         // The first shot makes the emitter: a duplicate of the template, linked to the casing's bone
-        OBJ* model = g_ai_EngineInterface->objectGet(weapon_->cartridgeKey_);
+        OBJ* model = g_ai_EngineInterface->objectGet(cartridgeKey_);
         if (!model) return;
 
         cartridge = ai.OBJ_DuplicatePosSet(model, &position);
@@ -207,7 +224,7 @@ void AppMountedWeapon::cartridgeUpdate() {
         cartridge->controlRenderSet(true);
         cartridge->posSet(&position);
         cartridge->sightBankingSet(&sight, &bank);
-        if (weapon_->animation_) ai.TBL_LinkCreate(weapon_->animation_, kCartridgeBone, cartridge);
+        if (animation_) ai.TBL_LinkCreate(animation_, AppMountedWeapon::kCartridgeBone, cartridge);
 
         return;
     }
@@ -217,7 +234,7 @@ void AppMountedWeapon::cartridgeUpdate() {
     cartridge->sightBankingSet(&sight, &bank);
 }
 
-void AppMountedWeapon::cartridgeEmissionSet(bool on) {
+void MountedWeapon::cartridgeEmissionSet(bool on) {
     // 0x1020BFA0: every sub-system in the rank-0 PAR modifier.
     OBJ* cartridge = resolveObject(cartridge_);
     if (!cartridge) return;
@@ -230,7 +247,7 @@ void AppMountedWeapon::cartridgeEmissionSet(bool on) {
     if (!on) cartridgeEnding_ = true;
 }
 
-void AppMountedWeapon::cartridgeEndUpdate() {
+void MountedWeapon::cartridgeEndUpdate() {
     // 0x1020BEF0: as with the barrel smoke, only the last PAR's count is tested.
     OBJ* cartridge = resolveObject(cartridge_);
     if (!cartridge) return;
@@ -245,7 +262,7 @@ void AppMountedWeapon::cartridgeEndUpdate() {
     if (!activeParticles) cartridgeDestroy();
 }
 
-void AppMountedWeapon::cartridgeDestroy() {
+void MountedWeapon::cartridgeDestroy() {
     // 0x1020C060
     if (OBJ* cartridge = resolveObject(cartridge_)) {
         cartridgeEnding_ = false;
@@ -410,16 +427,13 @@ void AppMountedWeapon::firingUpdate(f32 dt) {
         // The shot's effects: the HUD, the shake, the flash, the casing, the rumble, the noise and the sounds
         hudDirty_ = true;
         cameraShake();
-        muzzleFlash();
-        cartridgeUpdate();
         rumble();
         if (InterestManager* interests = InterestManager::instance()) {
             interests->emit(weapon_->object->posGet(), kShotNoiseLife, kShotNoiseRadius, kShotNoisePathRadius,
                             kShotNoisePriority, false, nullptr, kShotNoiseType, nullptr);
         }
 
-        weapon_->sounds_.play(weapon_->shots_, kShotSoundItem, weapon_->object, 0, false, -1, -1, -1, 0);
-        weapon_->sounds_.play(weapon_->firingSound_, kFiringSoundItem, weapon_->object, 0, false, -1, -1, -1, 0);
+        weapon_->shotEffects();
         shotDelay_ = weapon_->shotDelay_;
 
         // 0x1020D0D0: BasicGlobal's constructor always allocates +0x40 (0x1018DB00).
@@ -430,6 +444,7 @@ void AppMountedWeapon::firingUpdate(f32 dt) {
         } else if (BasicGlobal::instance()) {
             --weapon_->ammunition_;
         }
+        CoopLink::mountedEvent(weapon_->object->saveKeyGet(), CoopLink::MountEvent::Shot, weapon_->ammunition_);
     }
 
     if (dispersionTime_ < g_AIFunctionTable->MTH_FloatCurveMaxXGet(weapon_->dispersionCurve_))

@@ -277,6 +277,34 @@ void drawGradientFill(Context& context, const FillStyle& fill, const ColorTransf
     uvMatrix.ty = inverse.ty / kGradientSquareTwips + 0.5f;
 }
 
+// Teammate markers share the player's registration point. Keep the fan in map
+// coordinates so the symbol's own scaling doesn't change its reach.
+void drawHeading(Context& context, const Matrix& parent, const auto& copy, const ColorTransform& tint,
+                 BlendMode blend) {
+    constexpr int segments = 14, bands = 5;
+    constexpr f32 halfAngle = 0.46f, radius = 31.0f, twips = 20.0f;
+    DrawState state;
+    state.matrix = deviceMatrix(parent);
+    state.blend = blend;
+    auto point = [&](int i, f32 distance) {
+        const f32 angle = copy.radians + halfAngle * (2.0f * i / segments - 1.0f);
+        return VertexXYUV{twips * (copy.x + distance * std::sin(angle)), twips * (copy.y - distance * std::cos(angle)),
+                          0, 0};
+    };
+    for (int band = 0; band < bands; ++band) {
+        std::array<VertexXYUV, segments * 6> vertices;
+        const f32 inner = radius * band / bands, outer = radius * (band + 1) / bands;
+        for (int i = 0; i < segments; ++i) {
+            const auto a = point(i, inner), b = point(i, outer);
+            const auto c = point(i + 1, outer), d = point(i + 1, inner);
+            const std::array<VertexXYUV, 6> quad{a, b, c, a, c, d};
+            std::copy(quad.begin(), quad.end(), vertices.begin() + 6 * i);
+        }
+        colorConstants(tint, Rgba{111, 211, 255, u8(100 - band * 19)}, true, state);
+        context.device.drawTriangles(state, VertexFormat::XYUV, vertices.data(), u32(vertices.size()));
+    }
+}
+
 void drawShape(Context& context, const Shape& shape, const Movie& movie, const Matrix& matrix,
                const ColorTransform& transform, BlendMode blend) {
     // the world matrix's elements are the tessellator's scale as they stand (16.16 quarter pixels per twip)
@@ -618,6 +646,11 @@ void drawObject(Context& context, const DisplayObject& object, const Matrix& par
             // Draw extras first so the original stays on top when positions overlap.
             if (!context.submittingMask) {
                 constexpr f32 kTwipsPerPixel = 20.0f;
+                for (const auto& copy : clip.copies) {
+                    ColorTransform tint = transform;
+                    tint.mult[3] = i32(f32(tint.mult[3]) * copy.alpha);
+                    if (copy.showHeading) drawHeading(context, parent, copy, tint, blend);
+                }
                 for (const auto& copy : clip.copies) {
                     ScaleRotation pose = scaleRotationOf(object.matrix());
                     pose.rotation = copy.radians * 57.29577951308232;

@@ -1134,6 +1134,18 @@ John Doe's live handoff keeps the loot until each local player can receive the b
 
 Teammate icons use the projected direction of the remote body before edge clamping. Their opacity still follows the floor.
 
+### 12.77 Teammate bearings and mounted guns (2026-12-14)
+
+Teammates keep their projected positions until they reach the rectangular radar edge.
+A light blue fan follows each visible teammate’s heading and fades with the floor marker.
+Pinned markers omit the fan.
+
+The operator sends the gun’s save key, aim axes, ammunition and firing/reload state with
+the body pose. Observers use the full third-person action and the same five-way pose
+blend and IK as the operator. Reliable events replay shot effects, empty clicks, reload
+audio and dismounts. Only the operator launches the projectile. A timeout releases the
+gun if the operator disappears. Use matching builds. Gameplay verification is pending.
+
 ## 13. The merge ledger
 
 The existing files each step has changed, kept current as steps land, for checking a `git merge enhancements`.

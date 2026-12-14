@@ -1,3 +1,4 @@
+#include "Rabbids/Coop/CoopLink.h"
 #include "Rabbids/Behaviours/Player/PlayerWeapons.h"
 
 #include "Rabbids/Camera/CAM_PlayableActorCamera.h"
@@ -49,6 +50,8 @@ constexpr i32 kTakeOut = 0x1E;  // puppet action 30 Weapon_TakeOut
 constexpr i32 kModeNextMelee = 0;  // BehaviourWeaponSwitch's mode: the wheel up, the next melee weapon
 constexpr i32 kModePreviousGun = 1;  // the wheel down, the previous gun
 }  // namespace
+
+void MountedWeapon::reloadSound() { sounds().playItem(kMountedReloadSoundItem, false, nullptr, 0, false, -1); }
 
 void BehaviourMountedWeapon::enter(bool) {
     // 0x100F7C50
@@ -156,7 +159,9 @@ i32 BehaviourMountedWeapon::update(f32, bool abort) {
             } else {
                 if (weapon_->action_) aiFunctions.MDF_ControlApplySet(weapon_->action_, true);
                 if (puppet) puppet->playAction(kMountedReloadAction, false, false, 0);
-                weapon_->sounds().playItem(kMountedReloadSoundItem, false, nullptr, 0, false, -1);  // 0x10106050
+                weapon_->reloadSound();
+                CoopLink::mountedEvent(weapon_->object->saveKeyGet(), CoopLink::MountEvent::Reload,
+                                       weapon_->ammunition_);
                 if (weapon_->action_) aiFunctions.ACT_CurSet(weapon_->action_, 2, 2);  // 0x1015B140
             }
 

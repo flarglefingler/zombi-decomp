@@ -123,6 +123,9 @@ void MountedWeapon::reset() {
     // 0x1015B720 does not call Entity's reset.
     skeleton_ = animation_ = visual_ = action_ = nullptr;
     user_ = nullptr;
+    remote_ = remoteReload_ = localMounted_ = false;
+    cartridge_ = nullptr;
+    cartridgeEnding_ = false;
     heat_ = heatTime_ = barrelColor_ = 0;
     canFire_ = true;
     firing_ = result_ = smokeEnding_ = false;
@@ -187,6 +190,7 @@ void MountedWeapon::activate() {
     // 0x1015B190
     exitRequested_ = false;
     user_ = enter_.user();
+    localMounted_ = true;
 
     if (AppMountedWeapon* gamepadApplication = application()) {
         gamepadApplication->resultPointerSet(&result_);
@@ -236,10 +240,13 @@ void MountedWeapon::reloadReset(bool resetGun) {
 
 void MountedWeapon::update1(f32 dt) {
     // 0x1015A340 / 0x1015B420. Only the enter callback gets an update here.
+    // A dropped operator cannot send the normal leave event.
+    if (remote_ && (remoteTimeout_ -= dt) <= 0) remoteRelease(ammunition_);
     heatUpdate(dt);
 
     enter_.baseSet(object->posGet(), object->sightGet());
-    enter_.enable(user_ == nullptr);
+    enter_.enable(user_ == nullptr && !remote_);
+    if (remote_ && cartridgeEnding_) cartridgeEndUpdate();
     exit_.baseSet(object->posGet(), object->sightGet());
     exit_.enable(user_ != nullptr);
 
@@ -256,6 +263,10 @@ f32 MountedWeapon::range() const {
 void MountedWeapon::beforeDestroy(ai::Model* model) {
     // 0x10159CB0 -> 0x1015A3C0: both callbacks' vt+0xF4.
     auto* weapon = static_cast<MountedWeapon*>(model);
+    if (weapon->remote_) {
+        weapon->stopEffects();
+        weapon->cartridgeDestroy();
+    }
     weapon->enter_.beforeDestroy();
     weapon->exit_.beforeDestroy();
 }

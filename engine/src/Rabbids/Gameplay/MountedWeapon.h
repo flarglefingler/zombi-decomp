@@ -10,6 +10,7 @@ struct MountedWeaponState;
 
 namespace Rabbids {
 
+class HumanPuppet;
 class AppMountedWeapon;
 class BehaviourMountedWeapon;
 
@@ -30,7 +31,22 @@ public:
     i32 ammunition() const { return ammunition_; }
     f32 heat() const { return heat_; }
     bool canFire() const { return canFire_; }
-    bool occupied() const { return user_ != nullptr; }
+    bool occupied() const { return user_ != nullptr || remote_; }
+
+    struct Pose {
+        u32 key = 0;
+        Gear::Vec3 root{}, barrel{};
+        i32 ammo = 0;
+        bool firing = false, reload = false;
+    };
+    Pose pose() const;
+    void remotePose(const Pose& pose, HumanPuppet* human, i32 action);
+    void remoteShot();
+    void stopEffects();
+    void emptyClick();
+    void reloadSound();
+    void remoteRelease(i32 ammo);
+    bool localUse() const { return localMounted_; }
 
 protected:
     i32 rank() const override { return 30; }  // vt+0xC4: 0x100A09B0
@@ -74,6 +90,17 @@ private:
     PadRumbleDescriptor rumble_;
     f32 cameraLength_ = 0, cameraHeight_ = 0, aimLength_ = 0, aimHeight_ = 0, aimZoom_ = 0;
     u32 muzzleFlashKey_ = 0, smokeKey_ = 0, burningBarrelKey_ = 0, cartridgeKey_ = 0;
+
+    f32 remoteTimeout_ = 0;
+    bool localMounted_ = false, remote_ = false, remoteReload_ = false;
+    OBJRef* cartridge_ = nullptr;
+    bool cartridgeEnding_ = false;
+    void muzzleFlash();
+    void cartridgeUpdate();
+    void cartridgeEmissionSet(bool on);
+    void cartridgeEndUpdate();
+    void cartridgeDestroy();
+    void shotEffects();
 
     Player* user_ = nullptr;         // +0x744
     bool exitRequested_ = false;
