@@ -282,7 +282,7 @@ void drawGradientFill(Context& context, const FillStyle& fill, const ColorTransf
 void drawHeading(Context& context, const Matrix& parent, const auto& copy, const ColorTransform& tint,
                  BlendMode blend) {
     constexpr int segments = 14, bands = 5;
-    constexpr f32 halfAngle = 0.46f, radius = 31.0f, twips = 20.0f;
+    constexpr f32 halfAngle = 0.46f, radius = 46.0f, twips = 20.0f;
     DrawState state;
     state.matrix = deviceMatrix(parent);
     state.blend = blend;
@@ -291,16 +291,20 @@ void drawHeading(Context& context, const Matrix& parent, const auto& copy, const
         return VertexXYUV{twips * (copy.x + distance * std::sin(angle)), twips * (copy.y - distance * std::cos(angle)),
                           0, 0};
     };
-    for (int band = 0; band < bands; ++band) {
+    // The icon covers most of the inner bands. Keep the exposed end bright
+    // against blue rooms and finish it with a thin arc.
+    for (int band = 0; band <= bands; ++band) {
         std::array<VertexXYUV, segments * 6> vertices;
-        const f32 inner = radius * band / bands, outer = radius * (band + 1) / bands;
+        const f32 inner = radius * band / bands;
+        const f32 outer = band == bands ? radius + 2.5f : radius * (band + 1) / bands;
         for (int i = 0; i < segments; ++i) {
             const auto a = point(i, inner), b = point(i, outer);
             const auto c = point(i + 1, outer), d = point(i + 1, inner);
             const std::array<VertexXYUV, 6> quad{a, b, c, a, c, d};
             std::copy(quad.begin(), quad.end(), vertices.begin() + 6 * i);
         }
-        colorConstants(tint, Rgba{111, 211, 255, u8(100 - band * 19)}, true, state);
+        const Rgba color = band == bands ? Rgba{205, 249, 255, 185} : Rgba{126, 226, 255, u8(168 - band * 22)};
+        colorConstants(tint, color, true, state);
         context.device.drawTriangles(state, VertexFormat::XYUV, vertices.data(), u32(vertices.size()));
     }
 }
