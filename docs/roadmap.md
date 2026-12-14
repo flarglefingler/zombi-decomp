@@ -128,7 +128,7 @@ These systems run; individual limits and retail checks remain in their specs.
 ## After the faithful game is complete
 
 - [ ] Publish a faithful `pc` branch and `v1.0-pc` tag after the game can be completed and verified.
-- [ ] **Co-op first pad and bag pickups** (Owner: Codex, 2026-12-14). Prevent early campaign softlocks.
+- [ ] **Co-op first pad and bag pickups** (Owner: Codex, 2026-12-14). Prevent early campaign softlocks, trim the debug log and orient teammate icons.
 - [x] **Co-op teammate radar icons** (Owner: Codex, 2026-12-14). Fade teammates on other floors.
 - [x] **Co-op objectives and late join loadouts** (Owner: Codex, 2026-12-13). Sync campaign progress and preserve returning guests.
 - [x] **Co-op interaction sounds, pause cursor and empty triggers** (Owner: Codex, 2026-12-13). Address [playtest issues 6, 7 and 8](coop-known-bugs.md).
