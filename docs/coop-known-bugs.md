@@ -1,6 +1,6 @@
 # Co-op known bugs
 
-Reported during the December 13, 2026 [playtest](coop-playtest.md) with a macOS host and a Windows guest over the internet. All seven issues are open.
+Reported during the December 13, 2026 [playtest](coop-playtest.md) with a macOS host and a Windows guest over the internet. All eight issues are open.
 
 ## Session and saves
 
@@ -17,6 +17,7 @@ Reported during the December 13, 2026 [playtest](coop-playtest.md) with a macOS 
 - [ ] **5. Other players see the Prepper Pad appear instantly.** Hold `C` with a weapon equipped. The local player puts the weapon away before drawing the pad. Other players see the pad immediately and its light points at the ceiling instead of forward.
 - [ ] **6. Other players hear button presses while unbarring a door.** When someone tears planks off a wall or door, nearby players hear the repeated `E` prompt sound but miss the wood ripping and the survivor's grunts. Only the interacting player should hear the button feedback.
 - [ ] **7. Pausing leaves the cursor locked.** Opening the pause menu should release the cursor. Resuming gameplay should capture it again.
+- [ ] **8. An empty gun appears to fire for other players.** When a player tries to shoot with no ammo, they hear the expected click, but teammates see the gun fire. Teammates should hear the same click and see no shot. Whether the apparent shot deals damage is unknown.
 
 ## Suggested improvements
 
