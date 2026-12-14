@@ -554,7 +554,10 @@ void SaveManager::jobSuccess() {
             if (id > kBeginWorkJob) slotInfos_[slot_].present = false;
             break;
         case kStateProfileWrite:  // 0x101BDD30
-            if (jobs_.empty()) slotRead(slot_, infoBuffer_);
+            if (jobs_.empty()) {
+                slotRead(slot_, infoBuffer_);
+                if (CoopLink::host()) CoopLink::profileSaved();
+            }
             break;
         case kStateProfileRead:  // 0x101BDCF0
             if (id != kNoJobId) profileRead(profileBuffer_);

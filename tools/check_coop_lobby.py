@@ -119,6 +119,39 @@ def lobby_start(temp):
           "START loads M00 on both and the host makes the guest's body")
 
 
+def lobby_rejoin(temp):
+    """Kill the guest in play and reconnect from a fresh process before the old peer times out."""
+    from check_coop_join import FIRST_RUN
+    from check_saves import run as saves_run
+    port = free_port()
+    host_dir, guest_dir = temp / "rejoin-host", temp / "rejoin-guest"
+    host_dir.mkdir(exist_ok=True)
+    saves_run(host_dir, *FIRST_RUN)
+    script = f"{TO_COOP};{TO_ADDRESS};{typed(f'127.0.0.1:{port}')};1 Enter;4500 ."
+    host, out = start(host_dir, f"{TO_COOP};1 Enter;30 .;1 Enter;1200 .;1 Enter;7200 .",
+                      8700, ["--coop-port", str(port)])
+    try:
+        wait_for(out, "coop lobby hosting port=", host, 120)
+        first, _ = start(guest_dir, script, 4900)
+        wait_for(host_dir / "log.txt", "coop host body made for player 1", host, 120)
+        first.kill()
+        finish(first, 10)
+        second, _ = start(guest_dir, script, 4900, run="second")
+        log = guest_dir / "second-log.txt"
+        wait_for(log, "coop joined at host serial=", second, 90)
+        text = log.read_text(errors="replace")
+        assert "coop lobby joined as player 1" in text, "the guest left a second player behind"
+        assert "coop lobby start received new=0" in text
+        assert "coop guest player survivor" in text
+        print("ok    restarted guest reused its slot and spawned at the live host")
+    finally:
+        for process in processes:
+            if process.poll() is None:
+                process.kill()
+                process.wait()
+        processes.clear()
+
+
 def lobby_continue(temp):
     from check_coop_join import FIRST_RUN
     from check_saves import run as saves_run
@@ -240,7 +273,7 @@ def main():
         keep = arguments[at + 1]
         del arguments[at:at + 2]
     with (tempfile.TemporaryDirectory(prefix="zd-coop-lobby-") if not keep else _Keep(keep)) as temp:
-        for name in arguments or ["lobby_start", "lobby_continue", "lobby_paste", "lobby_lan", "lobby_refuse", "lobby_close", "lobby_log"]:
+        for name in arguments or ["lobby_start", "lobby_continue", "lobby_rejoin", "lobby_paste", "lobby_lan", "lobby_refuse", "lobby_close", "lobby_log"]:
             try:
                 globals()[name](Path(temp))
             except AssertionError as error:

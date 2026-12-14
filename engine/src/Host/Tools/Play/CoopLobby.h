@@ -4,7 +4,6 @@
 #include <filesystem>
 #include <functional>
 #include <memory>
-#include <set>
 #include <utility>
 #include <string>
 #include <vector>
@@ -132,7 +131,10 @@ private:
                      std::string* message);
     void sessionDrop();
     void closedWith(const std::string& message);
-    void startSend(uint8_t playerId);
+    void startSend(uint8_t playerId, bool late = false, uint32_t serial = 0);
+    uint32_t pendingJoins() const override;
+    void admitGuest(uint8_t id, const std::vector<uint8_t>& package, uint32_t serial) override;
+    uint32_t campaignId() const override { return campaignId_; }
     void startReceive(const std::vector<u8>& data);
     void typingKeys(const LyN::Input::Input& input);
     Network::CoopSession* live() const;  // the menu's session, or a --coop-host / --coop-join run's
@@ -158,7 +160,7 @@ private:
     coop::LobbyStart start_;
     bool startChosen_ = false;
     bool startReceived_ = false;
-    std::set<uint8_t> startSentTo_;
+    uint32_t campaignId_ = 0;
 
     // The line being typed
     coop::Typing typing_ = coop::Typing::Off;

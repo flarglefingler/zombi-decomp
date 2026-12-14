@@ -139,6 +139,27 @@ def bodies_stand(text, who):
     assert seen >= 3, f"{who}: the body's bones were read {seen} times with its action playing"
 
 
+def host_checkpoint(temp):
+    """Only the host uses the bed. The returning guest must keep its own survivor and inventory."""
+    from check_saves import child, read_save, value
+    host = temp / "checkpoint-host"
+    host.mkdir()
+    saves_run(host, *FIRST_RUN)
+    guest = temp / "checkpoint-guest"
+    _, text = session(temp, host.name, guest.name, ["--continue", "0", *BED],
+                      ["--input", "1000 .", "--give-item", "101,13,228"], 1000)
+    assert 'coop chat "Game saved." (system)' in text
+    assert "coop guest checkpoint saved=1" in text
+    who = re.search(r"coop guest survivor picked: (\d+)", text)[1]
+    player = read_save(guest, next(guest.glob("ZombiU_coopplayer_*")).name, 0)
+    items = child(child(child(player, "state"), "inventoryLayout"), "items").children
+    assert any(value(item, "type") == 101 and value(item, "count") == 13 for item in items)
+    _, text = session(temp, host.name, guest.name, ["--continue", "0"], ["--input", "480 .", "--inventory"], 500)
+    assert re.search(r"coop guest player survivor host=\d+ own=" + who + " new=0", text)
+    assert "101 13/20" in text
+    print("ok    host save restored the guest's survivor and inventory")
+
+
 def main():
     with tempfile.TemporaryDirectory(prefix="zd-coop-join-") as temp:
         temp = Path(temp)
@@ -188,6 +209,7 @@ def main():
         assert "coop guest survivor picked" not in guest_text
         print("ok    the next session with the same host gives the guest its own survivor back")
 
+        host_checkpoint(temp)
         leave_and_rejoin(temp)
         host_quits(temp)
 

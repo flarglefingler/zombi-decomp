@@ -122,6 +122,7 @@ constexpr i32 kWeaponPuppetReloadEnd = 4;  // Weapon_Puppet's 4 ReloadEnd (the p
 constexpr u32 kLeftFootBone = 0x58988870;
 constexpr u32 kRightFootBone = 0x9B14362C;
 constexpr u32 kPadBone = 0x9820BF06;  // the third-person puppet's bone the scanner's model hangs on (RightProp1)
+constexpr i32 kActionWeaponTakeIn = 49;  // PlayableActorWeapons.cpp, Weapon_TakeIn
 constexpr i32 kActionScannerTakeOut = 350;
 constexpr i32 kActionScannerLoop = 351;
 constexpr i32 kActionScannerTakeIn = 352;
@@ -727,6 +728,19 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
     // (the arms swing with the legs only with nothing in the hands: set before the scanner's early return)
     if (third) third->strideArmsSet(shown.weapon <= 0 && !shown.scanning);
 
+    // Keep the current weapon attached until the owner finishes lowering it. A repeated pose
+    // must not restart the clip. If the owner cancels, normal weapon selection resumes below.
+    if (shown.thirdAction == RemoteBodyShown::kLowerForScanner && !remoteScanner_) {
+        if (third) third->remoteMaskSet(remoteWeaponType_ > 0);
+        if (remoteWeaponType_ > 0 && remoteBusyAction_ != kActionWeaponTakeIn &&
+            body->hasAction(kActionWeaponTakeIn, false)) {
+            body->playAction(kActionWeaponTakeIn, true, false, 0);
+            remoteBusyAction_ = kActionWeaponTakeIn;
+            remoteBusyTime_ = 0.0f;
+        }
+        return;
+    }
+
     // The pad in its hands: raised with the take-out (350) and held in the loop (351), lowered with the take-in (352)
     if (shown.scanning != remoteScanner_) {
         remoteScanner_ = shown.scanning;
@@ -754,6 +768,11 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
             matrix.m[13] += z.y * kBlueLightAlongZ;
             matrix.m[14] += z.z * kBlueLightAlongZ;
             light->matrixSetM44(&matrix);
+            // The third-person prop bone tilts with the wrists. Aim along the replicated
+            // scanner sight instead, keeping the light at the prop's offset.
+            const Gear::Vec3 look = body->target().look;
+            const Gear::Vec3 up{-direction.x * std::sin(pitch), -direction.y * std::sin(pitch), std::cos(pitch)};
+            light->sightBankingSet(&look, &up);
         }
     }
     // The scanner's actions are the game's own, as its owner's third-person puppet plays them (the scanner is the third person's: the take-out

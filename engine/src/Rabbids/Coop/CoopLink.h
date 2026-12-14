@@ -93,6 +93,8 @@ public:
 
     // A player manager was made (every level makes one, and drops the last level's bodies of the other players with it): the
     // link forgets the bodies it made, so each is made again in the new level when its player is next heard of.
+    static void campaignBegin(bool late, u32 areaSerial);
+    static void profileSaved();
     static void playersReset();
     // ... and one body that went by itself
     static void bodyGone(u32 slot);

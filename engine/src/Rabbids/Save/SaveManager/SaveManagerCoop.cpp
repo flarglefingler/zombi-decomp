@@ -32,6 +32,11 @@ constexpr u32 kRandomStartRange = 1024;
 // The generator's state is 17 bits (Gear::Rand17)
 constexpr u32 kRandomStateMask = 0x1FFFF;
 
+std::vector<u8> playerBytes(const Node& profile) {
+    const Node& player = *viewOf(profile).structField("player").rawNode();
+    return g_reflx_IdentifiableServicesInterface->write(player, player.hash, kSaveStreamKind, kSaveStreamAllFields);
+}
+
 }  // namespace
 
 std::vector<u8>& SaveManager::coopPlayerBuffer() {
@@ -41,7 +46,12 @@ std::vector<u8>& SaveManager::coopPlayerBuffer() {
 }
 
 std::string SaveManager::coopPlayerFileName() {
-    // [I] The host's name stands for the campaign (a stable id of the host's campaign is a later step's): a hash of it
+    // New campaigns keep a stable id across host renames. Keep reading older name-based saves.
+    if (auto* lobby = CoopLink::lobby(); lobby && lobby->campaignId()) {
+        char name[48];
+        std::snprintf(name, sizeof name, "ZombiU_coopplayer_c%08X", lobby->campaignId());
+        return name;
+    }
     u32 hash = 2166136261u;
     coop::Peer host;
     coop::Session& session = CoopLink::session();
@@ -56,11 +66,34 @@ std::string SaveManager::coopPlayerFileName() {
     return name;
 }
 
+void SaveManager::coopReset() {
+    coopSurvivorDone_ = coopSurvivorPending_ = false;
+    coopDnaHeld_ = coopKeepDna_ = coopLoadoutDone_ = false;
+    coopHostSurvivor_ = coopIndex_ = -1;
+}
+
+std::vector<u8> SaveManager::coopJoinProfile(u32 wog, i32 map) {
+    if (!hasProfile_ || !wog) return {};
+    snapshot();
+    // Redirect only the network copy. The host's bed and any queued disk write stay untouched.
+    Node copy = profile_;
+    Node& state = objectField(objectField(copy, "player", SaveClass::kPlayer), "state", SaveClass::kPlayerState);
+    setKey(state, "loadedWog", wog);
+    setI32(objectField(state, "loadedMapId", SaveClass::kEnumRef), "m_value", map);
+    return g_reflx_IdentifiableServicesInterface->write(copy, copy.hash, kSaveStreamKind, kSaveStreamAllFields);
+}
+
+bool SaveManager::coopCheckpoint() {
+    if (!hasProfile_ || !g_savegame_SaveInterface || !CoopLink::guest()) return false;
+    snapshot();
+    const auto bytes = playerBytes(profile_);
+    return !bytes.empty() && g_savegame_SaveInterface->write(coopPlayerFileName().c_str(), bytes.data(),
+                                                           u32(bytes.size()), kPlayerFileVersion);
+}
+
 void SaveManager::coopPlayerFilePrepare() {
-    Gear::trace(Gear::Channel::Coop, "coop guest player file %s: written\n", coopPlayerFileName().c_str());
-    const Node& player = *viewOf(profile_).structField("player").rawNode();
-    coopPlayerBuffer() =
-        g_reflx_IdentifiableServicesInterface->write(player, player.hash, kSaveStreamKind, kSaveStreamAllFields);
+    Gear::trace(Gear::Channel::Coop, "coop guest player file %s: queued\n", coopPlayerFileName().c_str());
+    coopPlayerBuffer() = playerBytes(profile_);
 }
 
 void SaveManager::coopGuestPlayerApply() {

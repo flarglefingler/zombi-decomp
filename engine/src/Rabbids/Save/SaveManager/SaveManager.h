@@ -136,6 +136,9 @@ public:
     // profile is its own: its last one for this host (a file of its own, written with each profile save) or, the first
     // time, a new survivor picked at random among the unused ones, from the rebirth state.
     void coopGuestPlayerApply();
+    void coopReset();
+    bool coopCheckpoint();
+    std::vector<u8> coopJoinProfile(u32 wog, i32 map);
     void
     coopSurvivorMake();  // the new survivor, once the player manager is there to pick it (the session's kits, or its start)
     void

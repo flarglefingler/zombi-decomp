@@ -1098,6 +1098,16 @@ The user's report: the finishing blows looked wrong on the others' screens (ever
 
 Checked by `tools/check_coop_world.py finish_guest` (the bat's blow whole, feet on the ground), `finish_stomp` (the gun's or the empty hands' stomp: a foot over 0.4 m, none under the ground) and `crawler_grab_guest` (both outcomes above).
 
+### 12.73 Rejoining, guest checkpoints and the scanner (2026-12-13)
+
+[Playtest reports 1, 2 and 5](../coop-known-bugs.md). These changes are specific to co-op.
+
+- The menu guest keeps its last endpoint and random Hello token in `coop_reconnect.txt`. Reconnecting to the same address replaces a stale peer even after a process restart. Once play starts, each new connection waits for a playable host frame. The host sends a snapshot with the current map and level in the network copy, then START on the same reliable channel. The guest accepts both in one pump. The area serial in START and body updates lets the guest place itself at the first live host pose from the right area without replaying that area's transition.
+- After a host profile commit succeeds, a reliable event asks each connected guest to snapshot its player locally. The chat line confirms the host commit. Guests write independently, so a disconnected guest still has its last local checkpoint. New campaigns key the guest file by a random campaign ID that the host keeps alongside slot 0. Older campaigns retain the name-based lookup.
+- `BehaviourScanner::enter` marks the scanner raised before `updateWaitingForWeapon` clears. During that interval the pose carries a lowering action marker. The remote body plays the take-in once with the weapon attached, then raises the pad. The prop supplies the light position and the replicated scanner yaw and pitch supply its direction.
+
+Focused checks are `lobby_rejoin` in `check_coop_lobby.py`, `host_checkpoint` in `check_coop_join.py` and `scanner_weapon` in `check_coop_world.py`.
+
 ## 13. The merge ledger
 
 The existing files each step has changed, kept current as steps land, for checking a `git merge enhancements`.

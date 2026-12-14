@@ -115,11 +115,13 @@ enum class LobbyState : uint8_t {
 struct LobbyStart {
     bool newGame = true;
     bool easy = false;  // a new game's Chicken (easy) mode
+    bool late = false;
+    uint32_t areaSerial = 0;  // the area already contained in a live join package
 };
 
 // What happened to this machine's player that the chat tells everyone (docs/after-finishing/coop.md 12.26)
 // (LiftWaits, the host's: a lift's button that waits for every player, coop.md 12.71)
-enum class ChatEvent : uint8_t { Died, Reborn, LiftWaits };
+enum class ChatEvent : uint8_t { Died, Reborn, LiftWaits, Saved };
 
 // A game hosted on the local network, as JOIN A GAME's search finds it (docs/after-finishing/coop.md 12.30)
 struct LanGame {
@@ -176,6 +178,11 @@ public:
     virtual void typingEnd() = 0;
 
     // The chat's system line about this machine's player ("Alice died", "Alice was reborn"), told to everyone
+    // The menu host defers a late connection until the game can snapshot a playable area.
+    virtual uint32_t pendingJoins() const { return 0; }
+    virtual void admitGuest(uint8_t, const std::vector<uint8_t>&, uint32_t) {}
+    virtual uint32_t campaignId() const { return 0; }
+
     virtual void chatEvent(ChatEvent event) = 0;
 
     // The co-op log (coop.md 12.29): the session's lines written into the game's log file, for a bug report; kept in the

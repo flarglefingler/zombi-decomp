@@ -30,6 +30,7 @@ struct CoopOptions {
     bool simulate = false;    // the simulated link between the transport and the session (tests)
     SimulatedLinkConfig simulation;
     uint64_t buildId = 0;
+    uint64_t reconnectToken = 0;  // the menu guest's last connection to this endpoint
     // The session's clock follows the wall clock, not the frames' lengths added up: a window, or a paced run. A frame that
     // takes longer than its length (a loaded machine) would otherwise slow the clock the others' states are shown by
     bool wallClock = false;
@@ -66,6 +67,9 @@ public:
     }
 
     // A guest: the host's package, once all of it has come (the host's own messages, never the gamecode's)
+    void deferJoins() { deferJoins_ = true; }
+    uint32_t pendingJoins() const { return pendingJoins_; }
+    void packageSend(uint8_t playerId, const std::vector<uint8_t>& package);
     bool packageReady() const { return packageReady_; }
     const std::vector<uint8_t>& package() const { return package_; }
 
@@ -114,7 +118,8 @@ private:
     uint64_t frames_ = 0;
     bool refused_ = false;
     std::string localName_;
-    void packageSend(uint8_t playerId);
+    bool deferJoins_ = false;
+    uint32_t pendingJoins_ = 0;
     bool packageReceive(const std::vector<uint8_t>& data);
 
     std::vector<coop::NameTag> tags_;  // the frame's name tags (nameTagsSet)

@@ -6,6 +6,8 @@
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
+#include <cstring>
+#include <random>
 
 #include "Gear/Logging/DebugSwitches.h"
 #include "Gear/Logging/Trace.h"
@@ -94,6 +96,29 @@ void dropLast(std::string& text) {
     text.resize(at);
 }
 
+// Reuse Hello's token for a retry after the guest process exits. A different address
+// gets a fresh token, so two unrelated hosts never receive the same identifier.
+u64 reconnectToken(const std::filesystem::path& file, const std::string& address, uint16_t port) {
+    if (file.empty()) return 0;
+
+    const auto endpoint = address + ":" + std::to_string(port);
+    std::string last;
+    u64 token = 0;
+    {
+        std::ifstream in(file);
+        if (in >> last >> token && last == endpoint && token != 0) return token;
+    }
+
+    std::random_device random;
+    token = (u64(random()) << 32) | random();
+    if (!token) return 0;
+    std::error_code error;
+    std::filesystem::create_directories(file.parent_path(), error);
+    std::ofstream out(file);
+    out << endpoint << " " << token << "\n";
+    return out ? token : 0;
+}
+
 }  // namespace
 
 void CoopLobby::buildIdOverride(u64 id) { g_buildIdOverride = id; }
@@ -166,6 +191,7 @@ bool CoopLobby::sessionMake(bool host, const std::string& address, uint16_t port
     options.port = port;
     options.address = address;
     options.playerName = name_;
+    if (!host) options.reconnectToken = reconnectToken(configFile("coop_reconnect.txt"), address, port);
     options.wallClock = services_.wallClock;
     options.buildId = buildId();
     options.package = std::move(package);
@@ -184,7 +210,7 @@ bool CoopLobby::sessionMake(bool host, const std::string& address, uint16_t port
     message_.clear();
     start_ = {};
     startChosen_ = startReceived_ = false;
-    startSentTo_.clear();
+    campaignId_ = 0;
 
     return true;
 }
@@ -216,6 +242,15 @@ bool CoopLobby::host(uint16_t port, int saveSlot, std::string* message) {
     const uint16_t listen = port ? port : services_.port ? services_.port : coop::kDefaultPort;
     if (!sessionMake(true, {}, listen, std::move(package), message)) return false;
 
+    // A new campaign must not inherit a previous guest's inventory, even with the same host name.
+    if (saveSlot < 0) {
+        campaignId_ = std::random_device{}() | 1u;
+    } else {
+        LyN::SaveGame::SaveImplementation files;
+        std::vector<u8> id;
+        if (files.read("ZombiU_coopcampaign", id, 0) && id.size() == sizeof campaignId_)
+            std::memcpy(&campaignId_, id.data(), sizeof campaignId_);
+    }
     state_ = coop::LobbyState::Hosting;
     session_->silenceLimitSet(kLobbySilenceMilliseconds);
     Gear::trace(Gear::Channel::Coop, "coop lobby hosting port=%u save=%d version=%s\n", unsigned(port_), saveSlot,
@@ -331,6 +366,7 @@ bool CoopLobby::start(const coop::LobbyStart& start) {
 
     start_ = start;
     startChosen_ = true;
+    session_->deferJoins();
     state_ = coop::LobbyState::Started;
     session_->silenceLimitSet(0);  // the levels load now: the link's own timeout
     Gear::trace(Gear::Channel::Coop, "coop lobby start new=%d easy=%d players=%d\n", int(start.newGame),
@@ -343,16 +379,31 @@ bool CoopLobby::start(const coop::LobbyStart& start) {
     return true;
 }
 
-void CoopLobby::startSend(uint8_t playerId) {
-    const u8 packet[3] = {kStartPacket, u8(start_.newGame), u8(start_.easy)};
+uint32_t CoopLobby::pendingJoins() const {
+    return session_ && startChosen_ ? session_->pendingJoins() : 0;
+}
+
+void CoopLobby::admitGuest(uint8_t id, const std::vector<u8>& package, uint32_t serial) {
+    if (id >= coop::kMaxPlayers || !(pendingJoins() & (1u << id))) return;
+    session_->packageSend(id, package);
+    startSend(id, true, serial);
+}
+
+void CoopLobby::startSend(uint8_t playerId, bool late, uint32_t serial) {
+    // Same reliable channel as the profile. Both supported platforms use little-endian u32s.
+    u8 packet[12] = {kStartPacket, u8(!late && start_.newGame), u8(start_.easy), u8(late)};
+    std::memcpy(packet + 4, &serial, sizeof serial);
+    std::memcpy(packet + 8, &campaignId_, sizeof campaignId_);
     session_->send(playerId, coop::Channel::Events, packet, sizeof packet, true);
-    startSentTo_.insert(playerId);
 }
 
 void CoopLobby::startReceive(const std::vector<u8>& data) {
-    if (data.size() < 3 || state_ != coop::LobbyState::Joined) return;
+    if (data.size() != 12 || state_ != coop::LobbyState::Joined) return;
 
     start_.newGame = data[1] != 0;
+    start_.late = data[3] != 0;
+    std::memcpy(&start_.areaSerial, data.data() + 4, sizeof start_.areaSerial);
+    std::memcpy(&campaignId_, data.data() + 8, sizeof campaignId_);
     start_.easy = data[2] != 0;
 
     // A continue: the guest's copy of the host's save goes in its own slot of the host's campaign
@@ -439,6 +490,11 @@ bool CoopLobby::frame(LyN::Input::Input& input) {
 
     // The lobby's messages (the menu's session's, or a --coop-host / --coop-join run's: the chat is in both)
     Network::CoopSession* live = this->live();
+    // The final package chunk and START can arrive in one pump. Promote the guest before draining START.
+    if (session_ && state_ == coop::LobbyState::Joining && session_->joined() && session_->packageReady()) {
+        state_ = coop::LobbyState::Joined;
+        Gear::trace(Gear::Channel::Coop, "coop lobby joined as player %u\n", unsigned(session_->localPlayerId()));
+    }
     if (live) lobbyMessages(*live);
     if (live && live->active() && live->isHost())
         chatPeersTell(*live);
@@ -447,18 +503,6 @@ bool CoopLobby::frame(LyN::Input::Input& input) {
 
     // The session's state
     if (session_) {
-        if (state_ == coop::LobbyState::Joining && session_->joined() && session_->packageReady()) {
-            state_ = coop::LobbyState::Joined;
-            Gear::trace(Gear::Channel::Coop, "coop lobby joined as player %u\n", unsigned(session_->localPlayerId()));
-        }
-
-        // The host's START to a guest that came in after it
-        if (startChosen_ && session_->isHost())
-            for (int i = 0; i < session_->peerCount(); i++) {
-                coop::Peer peer;
-                if (session_->peer(i, peer) && !startSentTo_.count(peer.playerId)) startSend(peer.playerId);
-            }
-
         if (!session_->isHost() && session_->state() == Network::SessionState::Ended)
             closedWith("The connection to the host was lost.");
     }
@@ -617,7 +661,14 @@ void CoopLobby::chatEvent(coop::ChatEvent event) {
 
     if (session->isHost()) {
         const std::string name = nameOf(session->localPlayerId());
-        if (event == coop::ChatEvent::LiftWaits)
+        if (event == coop::ChatEvent::Saved) {
+            LyN::SaveGame::SaveImplementation files;
+            if (campaignId_ && !files.write("ZombiU_coopcampaign", reinterpret_cast<const u8*>(&campaignId_),
+                                            sizeof campaignId_, 0))
+                chatTell("Could not save the co-op campaign ID.", true);
+            else
+                chatTell("Game saved.", true);
+        } else if (event == coop::ChatEvent::LiftWaits)
             chatTell(kLiftWaitsText, true);
         else
             chatTell(name + (event == coop::ChatEvent::Died ? " died" : " was reborn"), true);

@@ -1447,6 +1447,8 @@ def scanner_weapon(temp):
     # the weapon is put away while the pad is out (the game lowers it) and taken out again after
     scan = re.findall(r"coop body scan angle=\S+ action=\d+ owner=-?\d+ leftpad=\S+ rightpad=\S+ yaw=\S+ owneryaw=\S+ weapon=(\d+)", host_text)
     assert scan and all(w == "0" for w in scan), f"the weapon stayed in the hand while the pad was out: {sorted(set(scan))}"
+    before = host_text[:host_text.index("coop body scan")]
+    assert "coop body weapon type=1 action=49 " in before, "missing remote take-in before scanner"
     after = host_text[host_text.rindex("coop body scan"):]
     assert re.search(r"coop body weapon type=1 ", after), "the weapon was not taken out again after the scan"
     print("ok    the other player's weapon is put away while it scans and taken out after")

@@ -202,6 +202,8 @@ void MainMenu::coopLoad(bool host, bool newGame, bool easy) {
     SaveManager* saves = saveManager();
     if (!saves) return;
 
+    saves->coopReset();
+    if (host) CoopLink::campaignBegin(false, 0);
     Gear::trace(Gear::Channel::Coop, "coop menu load host=%d new=%d easy=%d\n", int(host), int(newGame), int(easy));
     if (host || newGame) {
         stateToLoad_ = kNightmare;
@@ -243,6 +245,7 @@ void MainMenu::coopUpdate() {
     // A guest's START
     coop::LobbyStart start;
     if (coopPage_ == CoopPage::Lobby && lobby->started(start)) {
+        CoopLink::campaignBegin(start.late, start.areaSerial);
         coopLoad(false, start.newGame, start.easy);
         return;
     }

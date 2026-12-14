@@ -53,6 +53,7 @@ std::unique_ptr<CoopSession> CoopSession::start(const CoopOptions& options, std:
 
     SessionIdentity identity;
     identity.buildId = options.buildId;
+    identity.token = options.reconnectToken;
     identity.dataFingerprint.fill(options.fingerprintByte);
     identity.playerName = options.playerName;
     coop->session_ = std::make_unique<Network::Session>(std::move(transport), identity);
@@ -124,9 +125,15 @@ void CoopSession::update(double frameMilliseconds) {
                 break;
             case SessionEventType::PlayerJoined:
                 notices_.push_back(notice("player joined: %s", event.text));
-                if (session_->isHost()) packageSend(event.playerId);
+                if (session_->isHost()) {
+                    if (deferJoins_)
+                        pendingJoins_ |= 1u << event.playerId;
+                    else
+                        packageSend(event.playerId, package_);
+                }
                 break;
             case SessionEventType::PlayerLeft:
+                if (session_->isHost()) pendingJoins_ &= ~(1u << event.playerId);
                 notices_.push_back(notice("player left: %s", event.text));
                 break;
             case SessionEventType::HostQuit:
@@ -140,20 +147,21 @@ void CoopSession::update(double frameMilliseconds) {
 }
 
 // The host sends a guest its package: a start (the size), then the chunks, reliable and in order on the events channel
-void CoopSession::packageSend(uint8_t playerId) {
+void CoopSession::packageSend(uint8_t playerId, const std::vector<uint8_t>& package) {
+    pendingJoins_ &= ~(1u << playerId);
     // (no package: a start of size 0, so a guest knows there is none to wait for)
     std::vector<uint8_t> start{kPackageMagic, kPackageStart};
-    put32(start, uint32_t(package_.size()));
+    put32(start, uint32_t(package.size()));
     session_->send(playerId, Channel::Events, start.data(), start.size(), true);
 
-    for (size_t at = 0; at < package_.size(); at += kPackageChunkBytes) {
-        const size_t count = std::min(kPackageChunkBytes, package_.size() - at);
+    for (size_t at = 0; at < package.size(); at += kPackageChunkBytes) {
+        const size_t count = std::min(kPackageChunkBytes, package.size() - at);
         std::vector<uint8_t> chunk{kPackageMagic, kPackageChunk};
-        chunk.insert(chunk.end(), package_.begin() + long(at), package_.begin() + long(at + count));
+        chunk.insert(chunk.end(), package.begin() + long(at), package.begin() + long(at + count));
         session_->send(playerId, Channel::Events, chunk.data(), chunk.size(), true);
     }
 
-    if (!package_.empty()) notices_.push_back("package sent: " + std::to_string(package_.size()) + " bytes");
+    if (!package.empty()) notices_.push_back("package sent: " + std::to_string(package.size()) + " bytes");
 }
 
 bool CoopSession::packageReceive(const std::vector<uint8_t>& data) {

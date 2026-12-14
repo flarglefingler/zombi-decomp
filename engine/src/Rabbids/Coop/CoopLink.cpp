@@ -137,6 +137,7 @@ constexpr u8 kPacketInventoryEntered =
 constexpr u8 kPacketMineExploded = 52;  // a guest's mine went off: its explosion, made by the host (coop.md 12.67)
 constexpr u8 kPacketGrabStep =
     54;  // a phase of a zombie's grab of a guest's player, to that guest: events (coop.md 12.72)
+constexpr u8 kPacketSaved = 56;  // reliable, only after the host's profile commit succeeds
 constexpr u8 kPacketGrabCounter = 55;  // that guest's counter of its crawler's grab, to the host: events
 constexpr i32 kAlignOwnFacingMode =
     5;  // BehaviourPairedAction's alignment: its own reference, turned to face the partner
@@ -466,6 +467,8 @@ Area g_hostArea;
 Area g_guestArea;
 u32 g_areaApplied = 0;
 bool g_areaFollowing = false;
+bool g_spawnAtHost = false;
+bool g_checkpointPending = false;
 f32 g_areaClock = 0;
 bool g_stepped = false;  // `update` ran this frame (from the player manager)
 
@@ -945,7 +948,9 @@ BodyExtra extraOf(const PlayableActor& actor) {
     extra.health = healthPacked(actor.healthOf(false));
     if (actor.flashLightOn()) extra.flags |= kBodyTorchOn;
     if (actor.aimingShown()) extra.flags |= kBodyAiming;
-    if (actor.scannerRaised()) extra.flags |= kBodyScanning;
+    // BehaviourScanner sets scannerRaised before it even starts waiting for the weapon.
+    const bool lowering = actor.scannerRaised() && actor.puppet() && !actor.loweredOrNone();
+    if (actor.scannerRaised() && !lowering) extra.flags |= kBodyScanning;
     if (actor.flashLightHighBeam()) extra.flags |= kBodyHighBeam;
     if (actor.deepWaterShown()) extra.flags |= kBodyDeepWater;
     if (actor.runningShown()) extra.flags |= kBodyRunning;
@@ -968,7 +973,7 @@ BodyExtra extraOf(const PlayableActor& actor) {
         // reads it into aim_ each frame, 0x101D7F00), not the body's, which the scanner's clips turn a quarter at a time
         extra.scanAim =
             extra.facing;  // (the body's own when not scanning: the shown look goes on from it when the pad comes out)
-        if (actor.scannerRaised()) {
+        if (extra.flags & kBodyScanning) {
             DRCManager* drc = DRCManager::instance();
             const APPAim* application = drc ? dynamic_cast<APPAim*>(drc->applicationAt(DRCManager::kAim)) : nullptr;
             const Gear::Vec3 aim = application && application->object ? application->object->sightGet() : facing;
@@ -978,7 +983,10 @@ BodyExtra extraOf(const PlayableActor& actor) {
         }
         // Whatever puts the player in the third person (the backpack's kneel, a loot, a vault...) plays an action of the third-person puppet:
         // the other machines' body of it plays that one
-        if (actor.alive() && body->kind() == kThirdPersonKind) extra.thirdAction = i16(body->actions().action());
+        if (lowering)
+            extra.thirdAction = PlayableActor::RemoteBodyShown::kLowerForScanner;
+        else if (actor.alive() && body->kind() == kThirdPersonKind)
+            extra.thirdAction = i16(body->actions().action());
 
         // ... and a zombie's grab, the first person's paired action (a pair's generic, 0x2000xx: BehaviourGrab::pair): the other machines'
         // body plays that one whole (coop.md 12.72)
@@ -1243,6 +1251,7 @@ void playersGoneRemove() {
             present = g_session->peer(i, peer) && peer.playerId == id;
         if (present) continue;
 
+        g_survivors[id] = {};
         remoteBodyRemove(*players, id);
         lootBusyPlayerGone(id);  // (what it was looting, freed: coop.md 12.54)
         Gear::trace(Gear::Channel::Coop, "coop host body removed for player %u\n", unsigned(id));
@@ -1278,6 +1287,7 @@ void playerPoseReceive(u8 from, Reader& reader) {
     if (g_session->peerCount() > 1) {
         Writer packet;
         packet.u8v(kPacketBodies);
+        packet.u32v(g_hostArea.serial);
         packet.u8v(1);
         packet.u8v(from);
         packet.u32v(sentMilliseconds);
@@ -1339,6 +1349,7 @@ void bodiesSend() {
 
     Writer packet;
     packet.u8v(kPacketBodies);
+    packet.u32v(g_hostArea.serial);
     packet.u8v(1);
     packet.u8v(coop::kHostPlayerId);
     packet.u32v(u32(g_session->timeMilliseconds()));
@@ -1366,6 +1377,7 @@ void bodiesSend() {
 }
 
 void bodiesReceive(Reader& reader) {
+    const u32 serial = reader.u32v();
     const u8 count = reader.u8v();
     PlayerManager* players = PlayerManager::instance();
     const u8 own = g_session->localPlayerId();
@@ -1377,6 +1389,19 @@ void bodiesReceive(Reader& reader) {
         const BodyExtra extra = extraRead(reader);
         if (reader.bad || id == own || id >= coop::kMaxPlayers) continue;
         if (!players || !players->actor() || !players->spawned()) continue;  // not in play yet
+
+        // A live join uses the first playable host pose in the loaded area, never a pose
+        // queued during a transition. A normal continue keeps its bed spawn.
+        if (g_spawnAtHost && id == coop::kHostPlayerId && serial == g_areaApplied &&
+            !(extra.flags & kBodyDead) && GameFlow::instance() && GameFlow::instance()->current() == GameFlow::kPlay) {
+            Gear::Mat4 at = Gear::Mat4::identity();
+            for (int axis = 0; axis < 3; ++axis) at.at(axis, 3) = pose.position[axis];
+            at.at(0, 1) = std::cos(extra.facing);
+            at.at(1, 1) = std::sin(extra.facing);
+            players->teleport(at);
+            g_spawnAtHost = false;
+            Gear::trace(Gear::Channel::Coop, "coop joined at host serial=%u\n", serial);
+        }
 
         const u8 slot = slotOf(id);
         if (slot == PlayerManager::kLocalSlot || !remoteBodyEnsure(*players, slot)) continue;
@@ -4621,6 +4646,41 @@ void CoopLink::pausedSet(bool paused) {
     g_session->send(coop::kHostPlayerId, coop::Channel::Events, packet, sizeof packet, true);
 }
 
+void CoopLink::campaignBegin(bool late, u32 areaSerial) {
+    // The menu reuses the lobby and the game library across disconnects.
+    g_hostArea = {};
+    g_guestArea = {};
+    g_areaApplied = areaSerial;
+    g_spawnAtHost = late;
+    g_checkpointPending = false;
+    g_survivors = {};
+    g_survivorOwnDone = false;
+    g_survivorStarted = {};
+    g_survivorSentAt = 0;
+    g_deferred.clear();
+    g_partyGearSent = {};
+    g_bagTaken = false;
+    g_missionsHeard.clear();
+    g_missionsSent.clear();
+    g_remoteLook = {};
+    g_poseSamples = {};
+    g_poseOffsets = {};
+    g_poseCorrection = {};
+    g_poseShownAt = {};
+    g_clockOffsets.clear();
+    g_clockOffsetKnown = false;
+    g_paused = {};
+    g_nightmareSkip = false;
+    g_deathRecordHeld = false;
+}
+
+void CoopLink::profileSaved() {
+    if (!host()) return;
+    const u8 packet[] = {kPacketSaved};
+    g_session->sendToAll(coop::Channel::Events, packet, sizeof packet, true);
+    if (g_lobby) g_lobby->chatEvent(coop::ChatEvent::Saved);
+}
+
 void CoopLink::sessionSet(coop::Session* session) {
     g_session = session ? session : &g_noSession;
     g_deathRecordHeld = false;
@@ -4672,6 +4732,45 @@ void quitLeavesSession() {
     Gear::trace(Gear::Channel::Coop, "coop left the session: this player quit to the menu\n");
     g_wasGuest = false;
     g_lobby->leave();
+}
+
+// The lobby only handles transport. Take a live profile on the game thread, after the
+// local player has spawned, so a connection during a load waits for the destination.
+void campaignStep() {
+    const u32 joins = g_lobby ? g_lobby->pendingJoins() : 0;
+    if (!joins && !g_checkpointPending) return;
+    PlayerManager* players = PlayerManager::instance();
+    Universe* universe = Universe::instance();
+    if (!universe || !players || !players->spawned() || !players->actor()) return;
+    const auto& flow = universe->gameFlow();
+    if (!flowPlaying() || flow.lifeEnded() || g_nightmareSkip) return;
+
+    SaveManager& saves = universe->saves();
+    if (CoopLink::guest()) {
+        g_checkpointPending = false;
+        const bool saved = saves.coopCheckpoint();
+        Gear::trace(Gear::Channel::Coop, "coop guest checkpoint saved=%d\n", int(saved));
+        if (!saved) Gear::logCoded("Rabbids", Gear::Severity::Warning, 9016, "co-op: guest save failed");
+        return;
+    }
+
+    const auto package = saves.coopJoinProfile(flow.stateToLoad(), flow.mapId());
+    if (package.empty()) return;
+    for (u8 id = 1; id < coop::kMaxPlayers; ++id) {
+        if (!(joins & (1u << id))) continue;
+        // A retry can replace its old connection in the same pump, with no frame in between.
+        g_survivors[id] = {};
+        if (g_remoteSeen[id]) remoteBodyRemove(*players, id);
+        lootBusyPlayerGone(id);
+        g_paused[id] = false;
+        g_lobby->admitGuest(id, package, g_hostArea.serial);
+        for (u8 other = 0; other < coop::kMaxPlayers; ++other) {
+            if (!g_survivors[other].known || (joins & (1u << other))) continue;
+            Writer identity;
+            survivorWrite(identity, other, g_survivors[other]);
+            g_session->send(id, coop::Channel::Events, identity.bytes.data(), identity.bytes.size(), true);
+        }
+    }
 }
 
 }  // namespace
@@ -4763,6 +4862,7 @@ void CoopLink::update(f32 dt) {
 
         Reader reader{message.data};
         const u8 kind = reader.u8v();
+        if (kind == kPacketSaved && guest() && message.from == coop::kHostPlayerId) g_checkpointPending = true;
         if (kind == kPacketPlayerPose && g_session->isHost()) playerPoseReceive(message.from, reader);
         if (kind == kPacketZombieStates && !g_session->isHost()) zombieStatesReceive(reader);
         if (kind == kPacketZombieHit && g_session->isHost()) zombieHitReceive(message.from, reader);
@@ -4854,6 +4954,8 @@ void CoopLink::update(f32 dt) {
     minimapTrace();
     missionsStep();
     if (!g_session->isHost()) guestGrabStep();
+
+    campaignStep();
 
     if (g_session->isHost()) {
         playersGoneRemove();

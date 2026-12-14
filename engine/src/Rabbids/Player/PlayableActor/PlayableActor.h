@@ -238,6 +238,7 @@ public:
         bool torchOn = false;
         bool aiming = false;
         bool highBeam = false;  // the torch's high beam (its halo and flare are the third person's)
+        static constexpr i16 kLowerForScanner = -2;  // owner is still playing Weapon_TakeIn
         bool scanning = false;  // the scanner (the pad) raised in its hands
         bool deepWater = false;  // in deep water (behaviour 0x58): the bag held over its head, the weapon away
         f32 crouchDrop = 0.0f;  // m: how far its hips are down for the crouch (its first person's crouch hips curves)
