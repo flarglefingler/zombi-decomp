@@ -128,6 +128,7 @@ These systems run; individual limits and retail checks remain in their specs.
 ## After the faithful game is complete
 
 - [x] **Simplify third-party notices** (Owner: Codex, 2026-12-14). Remove the zd_pack section.
+- [ ] **Co-op virucide counters** (Owner: Codex, 2026-12-14). Sync guest counters and check remote sounds.
 - [ ] Publish a faithful `pc` branch and `v1.0-pc` tag after the game can be completed and verified.
 - [x] **Co-op first pad and bag pickups** (Owner: Codex, 2026-12-14). Prevent early campaign softlocks, trim the debug log and orient teammate icons.
 - [x] **Co-op teammate radar icons** (Owner: Codex, 2026-12-14). Fade teammates on other floors.
