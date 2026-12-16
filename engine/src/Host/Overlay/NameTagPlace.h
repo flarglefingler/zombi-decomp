@@ -3,7 +3,7 @@
 // Ours (co-op, docs/after-finishing/coop.md 12.24): where a name tag's point falls in a window. The game draws its frame
 // into a viewport of the window at the screen ratio (LyN::K3D::displayViewport, 0x48D2D0: 16:9, letterboxed or
 // pillarboxed in a window of another shape), so a point is placed by the view's camera across that rectangle, at its
-// aspect, and moved to the rectangle's corner. The status overlay draws the tags there; the headless
+// aspect, and moved to the rectangle's corner. The HUD draws the tags there; the headless
 // --name-tag-places sets it against the game's own projection (CAM_View3Dto2D) at several window sizes.
 
 #include "Gear/Math/Math.h"

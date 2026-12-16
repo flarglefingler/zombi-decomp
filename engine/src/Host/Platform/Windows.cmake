@@ -14,7 +14,7 @@ target_link_libraries(zd_core PUBLIC ole32 shell32 uuid dbghelp)
 
 # The program's manifest, as a resource compiled by windres: UTF-8 as the ANSI code page, long paths, per-monitor DPI
 target_sources(ZOMBI PRIVATE ${ZD_WINDOWS_DIR}/ZOMBI.rc)
-set_source_files_properties(${ZD_WINDOWS_DIR}/ZOMBI.rc PROPERTIES OBJECT_DEPENDS ${ZD_WINDOWS_DIR}/ZOMBI.manifest)
+set_source_files_properties(${ZD_WINDOWS_DIR}/ZOMBI.rc PROPERTIES OBJECT_DEPENDS "${ZD_WINDOWS_DIR}/ZOMBI.manifest;${ZD_WINDOWS_DIR}/ZOMBI.ico")
 
 # ZOMBI.exe is a GUI-subsystem program (-mwindows): no black console window opens beside the game when it is started from
 # Explorer. main() starts with Console.cpp's attachParentConsole, which gives it back the terminal it was started from (cmd,

@@ -1,8 +1,5 @@
 #pragma once
 
-#include "Overlay/NameTagPlace.h"
-
-#include "Abi/Coop.h"
 #include "Render/FrameSubmission.h"
 #include <functional>
 #include <string>
@@ -45,9 +42,6 @@ struct Source {
     // The viewer's status line: while flying, the camera as --camera takes it, the draws, the
     // camera's sector and the sound areas. Set once the viewer exists (setViewer).
     std::function<const char*()> status;
-
-    // Ours (co-op): the session whose name tags are drawn over the frame (nothing else of the overlay with it off)
-    std::function<const coop::Session*()> coop;
 };
 
 class StatusOverlay {
@@ -81,24 +75,7 @@ private:
     void prepare();  // the lines of the frame (the main thread, at the hand-over)
     void draw(Render::CommandBufferHandle commandBuffer, Render::TextureHandle texture, u32 width,
               u32 height);  // paints them (the render thread)
-    void nameTagsDraw(u32 width, u32 height, f32 scale);
     std::vector<std::string> drawLines_;
-    struct DrawTag {
-        Gear::Vec3 position;
-        std::string text;
-        f32 alpha = 1.0f;
-    };
-    std::vector<DrawTag> drawTags_;  // the name tags of the frame, in the world
-    void chatDraw(u32 width, u32 height, f32 scale);
-    struct DrawChat {
-        std::string text;
-        f32 alpha = 1.0f;
-        bool system = false;
-    };
-    std::vector<DrawChat> drawChat_;  // the co-op chat's lines of the frame, oldest first
-    std::string drawChatLine_;  // the chat's line being typed
-    bool drawChatTyping_ = false;
-    TagView drawView_;  // the view the frame renders: the window's (the player's) or the free camera's
     f32 drawScale_ = 1;  // the window's pixels per point, taken by prepare()
 
     // State: whether ZD_OVERLAY asked for it, what the lines read, the frame rate and the zombie line

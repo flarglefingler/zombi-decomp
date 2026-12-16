@@ -97,6 +97,8 @@
 #include "Overlay/StatusOverlay.h"  // ZD_OVERLAY: build, frame rate, level and player text over the frame
 #include "Dynamics/Dyn.h"
 #include "FIRe/Movie.h"
+#include "FIRe/Manager.h"
+#include "Overlay/CoopHud.h"
 #include "K3D/Material.h"
 #include "Strings/StringSystem.h"
 #include "FIRe/DisplayList/MovieClip.h"
@@ -411,6 +413,10 @@ Host::Render::Camera pcPlayerCamera(const Host::Tools::PlayerSession& player, u3
 }
 
 std::vector<LyN::FIRe::Player*> pcPlayerFire(Host::Tools::PlayerSession& player, u32 captureDisplay = 0) {
+    if (!captureDisplay && player.fire()) {
+        if (auto* hud = player.fire()->player(4); hud && hud->player)
+            Host::Overlay::updateCoopHud(*hud->player, player.coopSession(), player.viewMatrix(), player.coopLobby());
+    }
     return player.fireDrawn(i16(captureDisplay));
 }
 
@@ -2263,8 +2269,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                           playState.player.get(),
                           [&camera]() -> Host::Render::Camera& { return camera; },
                           [play] { return play; },
-                          {},
-                          [] { return Host::Tools::PlayerSession::coopSession(); }},
+                          {}},
                          !wogArg.empty()    ? wogArg
                          : !mapPart.empty() ? mapPart
                                             : std::to_string(worlds.size()) + " worlds");
