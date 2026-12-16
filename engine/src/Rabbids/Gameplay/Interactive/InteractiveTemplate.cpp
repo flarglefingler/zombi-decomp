@@ -10,6 +10,8 @@
 
 #include <algorithm>
 
+#include "Rabbids/Coop/CoopLink.h"
+
 #include "Rabbids/Managers/AIManager.h"
 #include "Rabbids/Gameplay/Interactive/InteractiveObjects.h"
 #include "Rabbids/Library/Library.h"
@@ -175,7 +177,7 @@ bool InteractiveTemplate::canInteract(Player* player) {
             deep = puppet->inDeepWater();
     }
 
-    if (!alive(player)) return false;
+    if (!alive(player) || CoopLink::interactionBlocked(*this)) return false;
 
     PlayableActor& actor = *player->actor;
     if (actor.currentInteraction() == this) return false;
@@ -193,7 +195,7 @@ void InteractiveTemplate::startUse(Player* player) {
 
 void InteractiveTemplate::startUseFor(Player* player) {
     // FUN_10161CC0
-    if (player) startUse(player);
+    if (player && CoopLink::interactionAcquire(*this)) startUse(player);
 }
 
 void InteractiveTemplate::use(Player* player) {

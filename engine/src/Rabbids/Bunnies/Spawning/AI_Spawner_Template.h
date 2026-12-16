@@ -142,6 +142,9 @@ public:
         coopForced_ = look;
     }
 
+    bool coopSpawnPending() const { return coopSpawnAsked_; }
+    void coopSpawnProcess();
+
     // ... and a horde's zombie (one spawner makes many: coop.md 12.66) made at once in the host's look, as the horde makes it
     // (EnemyInWave::spawn, 0x10171F8A: spawn, then hordeSpawnSet): a horde's spawner is a template the level does not apply, so its
     // update never runs. Its object, null when none

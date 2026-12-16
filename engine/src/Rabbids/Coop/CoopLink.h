@@ -31,6 +31,7 @@ class Weapon_Entity;
 class BunnyActor;
 class AI_Spawner_Template;
 class Door;
+class InteractiveTemplate;
 class InteractiveObjects;
 struct WeaponPafRecord;
 class PlayableActor;
@@ -93,6 +94,8 @@ public:
     // One looter at a time (coop.md 12.54): this machine's player opened (the enter's activation) or closed (the exit's) a container
     // or a body; lootHeld: another player is looting it (its enter test refuses)
     static void lootOpened(const AI_InteractiveObjectCallback& container, bool open);
+    static bool interactionBlocked(InteractiveTemplate& target);
+    static bool interactionAcquire(InteractiveTemplate& target);
     static bool lootHeld(const AI_InteractiveObjectCallback& container);
 
     // A player manager was made (every level makes one, and drops the last level's bodies of the other players with it): the

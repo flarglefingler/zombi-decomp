@@ -140,6 +140,7 @@ constexpr u8 kPacketInventoryEntered =
 constexpr u8 kPacketMineExploded = 52;  // a guest's mine went off: its explosion, made by the host (coop.md 12.67)
 constexpr u8 kPacketGrabStep =
     54;  // a phase of a zombie's grab of a guest's player, to that guest: events (coop.md 12.72)
+constexpr u8 kPacketInteraction = 58;
 constexpr u8 kPacketMounted = 57;
 constexpr u8 kPacketSaved = 56;  // reliable, only after the host's profile commit succeeds
 constexpr u8 kPacketGrabCounter = 55;  // that guest's counter of its crawler's grab, to the host: events
@@ -231,6 +232,7 @@ constexpr f32 kActionSpeedScale = 1000.0f;  // a zombie's play speed in its stat
 constexpr u8 kZombieBurning = 1;  // a zombie's flags in the states: on fire
 constexpr size_t kMaxSamples = 8;
 constexpr u32 kZombiesMadePerBatch = 4;  // a guest makes this many of the host's zombies from one batch
+constexpr u64 kSpawnerWakeMilliseconds = 100;
 constexpr u64 kZombieMakeRetryMilliseconds =
     3000;  // ... and is not asked again for this long (the zombie is ready on a later frame)
 constexpr u64 kZombieGoneMilliseconds = 1500;  // a guest's zombie the host has not named for this long is removed
@@ -293,6 +295,9 @@ constexpr u64 kPredictionGraceMilliseconds =
 constexpr f32 kHealthScale =
     10.0f;  // the states' health: tenths, rounded up (a prediction never calls a kill the host won't)
 constexpr u32 kSoftColDeadBit = 8;  // a soft collision's custom bit of a dead body (BehaviourDeath's 0x10012CC0(8, 0))
+constexpr u8 kZombieJammerOff = 8;
+constexpr u8 kZombieActorVisible = 16;
+constexpr u8 kZombieBodyVisible = 32;
 constexpr u8 kZombieDead = 4;  // a zombie's flags in the states: dead (its health out and not reviving)
 constexpr u8 kZombieRagdoll = 2;  // a zombie's flags in the states: its ragdoll's bodies (some) limp or powered
 constexpr u32 kRagdollRestPeriodTicks =
@@ -3289,8 +3294,11 @@ void zombieStatesSend() {
             const bool burning = body && body->effects().burning();
             const bool ragdolled = body && (body->ragdollFlagsGet() & 1) != 0;
             const bool dead = !(0.0f < zombie.actor->health() || zombie.actor->reviving());
-            packet.u8v(
-                u8((burning ? kZombieBurning : 0) | (ragdolled ? kZombieRagdoll : 0) | (dead ? kZombieDead : 0)));
+            u8 flags = (burning ? kZombieBurning : 0) | (ragdolled ? kZombieRagdoll : 0) | (dead ? kZombieDead : 0);
+            if (zombie.actor->jammerDeathHandled()) flags |= kZombieJammerOff;
+            if (zombie.actor->object->controlRenderGet()) flags |= kZombieActorVisible;
+            if (body && body->object && body->object->controlRenderGet()) flags |= kZombieBodyVisible;
+            packet.u8v(flags);
             packet.u16v(healthPacked(zombie.actor->healthOf(false)));
             packet.u16v(healthPacked(zombie.actor->healthOf(true)));
 
@@ -3424,15 +3432,31 @@ void zombieStatesReceive(Reader& reader) {
         const bool asked =
             madeBefore != g_zombieMadeAt.end() && nowMs < madeBefore->second + kZombieMakeRetryMilliseconds;
         const auto look = g_zombieLooks.find(key);
-        if (!present && !asked && look != g_zombieLooks.end() && made < kZombiesMadePerBatch && flowPlaying()) {
+        const bool checkPending = asked && nowMs >= madeBefore->second + kSpawnerWakeMilliseconds;
+        if (!present && (!asked || checkPending) && look != g_zombieLooks.end() && made < kZombiesMadePerBatch && flowPlaying()) {
             // (its spawner's key: a horde's zombie has its own, coop.md 12.66)
             const auto of = g_zombieSpawnerOf.find(key);
             const u32 spawnerKey = of != g_zombieSpawnerOf.end() ? of->second : key;
             for (AI_Spawner_Template* spawner : AI_Spawner_Template::allInstances()) {
                 if (!spawner || !spawner->object || spawner->object->saveKeyGet() != spawnerKey) continue;
 
+                // The guest may still be outside the trigger that keeps the spawner awake.
+                // Consume an unprocessed request once, never duplicate an in-flight entity.
+                if (checkPending) {
+                    if (spawnerKey == key && spawner->coopSpawnPending()) {
+                        spawner->coopSpawnProcess();
+                        g_zombieMadeAt[key] = nowMs;
+                        ++made;
+                    }
+                    break;
+                }
                 g_zombieMadeAt[key] = nowMs;
                 if (spawnerKey == key) {
+                    // Revisit sections roll their active spawners independently. A dormant
+                    // guest spawner never processes coopSpawnAsk in update(). Wake only
+                    // the placed spawner for the zombie the host actually sent.
+                    if (!g_AIFunctionTable->OBJ_IsApply(spawner->object))
+                        g_AIFunctionTable->OBJ_ControlApplySet(spawner->object, 1);
                     spawner->coopSpawnAsk(look->second);
                 } else if (OBJ* copy = spawner->coopHordeSpawn(look->second)) {
                     CoopLink::hordeSpawned(*spawner, copy, key);
@@ -3452,6 +3476,25 @@ void zombieStatesReceive(Reader& reader) {
             replica.ordinal = ordinal;
             if (!replica.samples.empty() && replica.samples.back().hostMilliseconds >= hostMilliseconds) break;
 
+            g_zombieMadeAt.erase(key);
+            // Guests skip the AI death behaviour that switches off the nurse's jammer.
+            if (zombie.actor->jammer() && (sample.flags & (kZombieJammerOff | kZombieDead)) &&
+                !zombie.actor->jammerDeathHandled()) {
+                zombie.actor->jammerDeathHandledSet();
+                Gear::trace(Gear::Channel::Coop, "coop guest jammer disabled key=%08X\n", key);
+            }
+            // A local scripted section can leave a perfectly matched actor or its puppet
+            // dormant. Restore visible host replicas before their next update, including
+            // the first grab. The nurse's teleport has its own visibility events.
+            if (!zombie.actor->jammer() && !(sample.flags & kZombieDead)) {
+                const auto wake = [&](OBJ* obj, u8 flag) {
+                    if (!obj || !(sample.flags & flag)) return;
+                    if (!g_AIFunctionTable->OBJ_IsApply(obj)) g_AIFunctionTable->OBJ_ControlApplySet(obj, 1);
+                    if (!obj->controlRenderGet()) obj->controlRenderSet(true);
+                };
+                wake(zombie.actor->object, kZombieActorVisible);
+                if (auto* body = zombie.actor->body()) wake(body->object, kZombieBodyVisible);
+            }
             replica.samples.push_back(sample);
             if (replica.samples.size() > kMaxSamples) replica.samples.erase(replica.samples.begin());
             matched++;
@@ -4293,8 +4336,95 @@ void lootBusyReceive(u8 from, Reader& reader) {
                 unsigned(key.kind), key.key, unsigned(player), int(on));
 }
 
+// One reservation per player. All blockers on the same door share its placed key.
+// Requests, grants and releases use the same ordered channel as the actual use.
+std::array<u32, coop::kMaxPlayers> g_interactions{};
+struct LocalInteraction {
+    InteractiveTemplate* target = nullptr;
+    std::weak_ptr<const char> life;
+    u32 key = 0;
+    bool waiting = false;
+} g_localInteraction;
+
+u32 interactionKey(InteractiveTemplate& target) {
+    if (!target.object) return 0;
+    if (auto* sewer = dynamic_cast<ShortcutLoading*>(&target))
+        return sewer->unlocked() ? 0 : target.object->saveKeyGet();
+    if (dynamic_cast<InteractiveObjects*>(&target) || instanceOf<Door>(target.object))
+        return target.object->saveKeyGet();
+    return 0;
+}
+
+bool interactionTaken(u32 key, u8 self) {
+    for (u8 id = 0; id < coop::kMaxPlayers; ++id)
+        if (id != self && g_interactions[id] == key) return true;
+    return false;
+}
+
+void interactionSend(u8 id, u32 key, bool release = false) {
+    Writer packet;
+    packet.u8v(kPacketInteraction);
+    packet.u8v(id);
+    packet.u32v(key);
+    if (g_session->isHost()) {
+        g_interactions[id] = key;
+        // An echo of a voluntary release could be mistaken for denial of the next request.
+        relayEventExcept(packet, release ? id : coop::kNoPlayer);
+    } else {
+        g_session->send(coop::kHostPlayerId, coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+    }
+    Gear::trace(Gear::Channel::Coop, "coop interaction player=%u key=%08X\n", unsigned(id), key);
+}
+
+Player* interactionPlayer() {
+    PlayerManager* players = PlayerManager::instance();
+    return players ? players->player(0) : nullptr;
+}
+
+void interactionStep() {
+    const auto& local = g_localInteraction;
+    if (!local.target || local.waiting) return;
+    Player* player = interactionPlayer();
+    if (!local.life.expired() && player && player->actor && player->actor->currentInteraction() == local.target)
+        return;
+    g_localInteraction = {};
+    interactionSend(g_session->localPlayerId(), 0);
+}
+
+void interactionReceive(u8 from, Reader& reader) {
+    const u8 id = reader.u8v();
+    const u32 key = reader.u32v();
+    if (reader.bad || id >= coop::kMaxPlayers) return;
+    if (g_session->isHost()) {
+        if (id != from || id == coop::kHostPlayerId) return;
+        const bool allowed = key && !interactionTaken(key, id) &&
+            (modelOfKey<Door>(key) || modelOfKey<ShortcutLoading>(key) || modelOfKey<InteractiveObjects>(key));
+        interactionSend(id, allowed ? key : 0, !key);
+        return;
+    }
+    if (from != coop::kHostPlayerId) return;
+    g_interactions[id] = key;
+    if (id != g_session->localPlayerId()) return;
+    auto& local = g_localInteraction;
+    if (!key) {
+        if (local.waiting) local = {};
+        return;
+    }
+    Player* player = interactionPlayer();
+    if (local.waiting && local.key == key && !local.life.expired() && local.target->selected() &&
+        player && player->actor && player->actor->canSelectInteraction() &&
+        interactionKey(*local.target) == key && local.target->canInteract(player)) {
+        local.waiting = false;
+        local.target->startUse(player);
+    } else {
+        local = {};
+        interactionSend(id, 0);
+    }
+}
+
 // The host: a player gone frees what it was looting, here and on the guests
 void lootBusyPlayerGone(u8 player) {
+    if (player < coop::kMaxPlayers && g_interactions[player]) interactionSend(player, 0);
     std::vector<LootKey> freed;
     for (const LootBusy& busy : g_lootBusy)
         if (busy.player == player) freed.push_back(busy.container);
@@ -4970,6 +5100,8 @@ void CoopLink::playersReset() {
     g_pickupsClaimed.clear();
     g_padClaims = {};
     g_lootBusy.clear();
+    g_interactions = {};
+    g_localInteraction = {};
     g_pickupsAsked = false;
     g_playerZombieMake = false;
 }
@@ -4989,6 +5121,7 @@ void CoopLink::bodyGone(u32 slot) {
 void CoopLink::update(f32 dt) {
     if (!active()) return;
 
+    interactionStep();
     PerfSpan perf(g_perf.updateSeconds);
     g_stepped = true;
     if (++g_perf.frames >= 120) {
@@ -5081,6 +5214,7 @@ void CoopLink::update(f32 dt) {
         if (kind == kPacketPartyGear) partyGearReceive(message.from, reader);
         if (kind == kPacketBagTaken) bagTakenReceive(message.from, reader);
         if (kind == kPacketPartyItem) partyItemReceive(message.from, reader);
+        if (kind == kPacketInteraction) interactionReceive(message.from, reader);
         if (kind == kPacketLootBusy) lootBusyReceive(message.from, reader);
         if (kind == kPacketMounted) mountedReceive(message.from, reader);
         if (kind == kPacketDoorSound) doorSoundReceive(message.from, reader);
@@ -5339,6 +5473,24 @@ void CoopLink::containerReady(AI_InteractiveObjectCallback& container) {
             break;
         }
     }
+}
+
+bool CoopLink::interactionBlocked(InteractiveTemplate& target) {
+    if (!active() || std::none_of(g_interactions.begin(), g_interactions.end(), [](u32 key) { return key != 0; }))
+        return false;
+    const u32 key = interactionKey(target);
+    return key && interactionTaken(key, g_session->localPlayerId());
+}
+
+bool CoopLink::interactionAcquire(InteractiveTemplate& target) {
+    if (!active()) return true;
+    const u32 key = interactionKey(target);
+    if (!key) return true;
+    const u8 id = g_session->localPlayerId();
+    if (id >= coop::kMaxPlayers || g_localInteraction.target || interactionTaken(key, id)) return false;
+    g_localInteraction = {&target, target.life(), key, !g_session->isHost()};
+    interactionSend(id, key);
+    return g_session->isHost();
 }
 
 bool CoopLink::lootHeld(const AI_InteractiveObjectCallback& container) {
