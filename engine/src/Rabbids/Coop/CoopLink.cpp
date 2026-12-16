@@ -326,8 +326,9 @@ constexpr u8 kPacketJammer = 20;  // the radar jammer's teleport on the host, to
 constexpr u8 kPacketFinish =
     19;  // a guest's finishing blow's begin or end on a zombie, to the host: on the events channel
 constexpr u8 kPacketEventStart =
-    28;  // an event the host started that takes every player (the chute), to the guests: events
+    28;  // an event the host started that takes every player, to the guests: events
 constexpr u32 kNightmareChuteEvent = 0xD4900400;  // CineEVT_RTC_MNm__M01_Nightmare_Fall.obj
+constexpr u32 kTowerEvacEvent = 0xA6D032A1;  // CineEVT_BK_FailedEvac_Continue.obj
 constexpr f32 kChuteTogether = 1.5f;  // m: a player this near the chute's entry (flat) is in it already
 constexpr u8 kPacketLadder = 18;  // a pull-down ladder the host unfolded, to the guests: on the events channel
 constexpr u8 kCoopTagLadderUnfold = 1;  // the ladder's top callback's coop tag (Ladder::reset)
@@ -3150,11 +3151,22 @@ void eventStartReceive(Reader& reader) {
     reader.read(&at, sizeof at);
     if (reader.bad) return;
 
-    chuteJoin(at);
+    if (key == kNightmareChuteEvent)
+        chuteJoin(at);
+    else if (key != kTowerEvacEvent)
+        return;
 
     ActivatorEvent* event = modelOfKey<ActivatorEvent>(key);
     const bool already = event && event->running();
-    if (event && !already) event->coopStart();
+    if (event && !already && !event->over()) {
+        // The helicopter's SCR normally applies the movie. Guests don't run
+        // that script, so a pending start alone would never be processed.
+        if (key == kTowerEvacEvent) {
+            g_AIFunctionTable->OBJ_ControlApplySet(event->object, 1);
+            g_AIFunctionTable->MDF_ControlApplySet(event->modifier, 1);
+        }
+        event->coopStart();
+    }
     Gear::trace(Gear::Channel::Coop, "coop guest event key=%08X found=%d already=%d\n", key, event ? 1 : 0,
                 already ? 1 : 0);
 }
@@ -5210,7 +5222,8 @@ void CoopLink::update(f32 dt) {
         }
         if (kind == kPacketSurvivor) survivorReceive(reader);
         if (kind == kPacketLadder && !g_session->isHost()) ladderReceive(reader);
-        if (kind == kPacketEventStart && !g_session->isHost()) eventStartReceive(reader);
+        if (kind == kPacketEventStart && !g_session->isHost() && message.from == coop::kHostPlayerId)
+            eventStartReceive(reader);
         if (kind == kPacketPause) pauseReceive(message.from, reader);
         if (kind == kPacketPickupClaim && g_session->isHost()) pickupClaimReceive(message.from, reader);
         if (kind == kPacketPickupGrant && !g_session->isHost()) pickupGrantReceive(reader);
@@ -5825,7 +5838,8 @@ const OBJ* g_cameraEventOwner =
 
 bool CoopLink::cuesLocal(const OBJ* eventOwner, const char* method) {
     if (!guest() || !eventOwner) return false;
-    if (eventOwner->saveKeyGet() == kNightmareChuteEvent) return true;
+    const u32 key = eventOwner->saveKeyGet();
+    if (key == kNightmareChuteEvent || key == kTowerEvacEvent) return true;
 
     return method && (std::strcmp(method, kCameraCueStart) == 0 || std::strcmp(method, kCameraCueStop) == 0);
 }
@@ -5852,10 +5866,10 @@ void CoopLink::eventStarted(ActivatorEvent& event) {
 
     const u32 key = event.object->saveKeyGet();
     if (key == kBagCinematic) Gear::trace(Gear::Channel::CoopEvent, "coop bag cinematic started\n");
-    if (key != kNightmareChuteEvent) return;
+    if (key != kNightmareChuteEvent && key != kTowerEvacEvent) return;
 
     if (host()) {
-        chuteJoin(g_zoneEnteredAt);
+        if (key == kNightmareChuteEvent) chuteJoin(g_zoneEnteredAt);
         Writer packet;
         packet.u8v(kPacketEventStart);
         packet.u32v(key);

@@ -229,7 +229,8 @@ public:
     // ActivatorEvent::sessionEnter, an event started (docs/after-finishing/coop.md 12.24): [I] (ours, T547) the Nightmare's chute
     // (CineEVT_RTC_MNm__M01_Nightmare_Fall, started by its Test_PivotInBV on LD_entre_teleport, which on the host any player's body
     // passes, T507) takes every player: on the host its start is named to the guests (reliable), and a guest's copy starts at its
-    // next update (ActivatorEvent::coopStart), its own player falling with it. Other events stay each machine's own
+    // next update (ActivatorEvent::coopStart), its own player falling with it. The Tower evacuation movie also starts
+    // for every guest, with no relocation. Its final cue advances the door and the two exit spawners.
     static void eventStarted(ActivatorEvent& event);
     // ... the place of the player the host's last passed Test_PivotInBV of the data's player 0 found in its zone (TriggerTestObjects.cpp):
     // where the chute's event takes the others to (each player not within 1.5 m of it is moved there, then falls as its owner did)
