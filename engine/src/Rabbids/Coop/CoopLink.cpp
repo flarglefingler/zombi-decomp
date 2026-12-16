@@ -61,6 +61,7 @@
 #include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Puppet/SoftCol.h"
 #include "Rabbids/Triggers/ActivatorEvent.h"
+#include "Rabbids/Triggers/Sequencer_LD.h"
 #include "Rabbids/Triggers/Trigger.h"
 #include "Rabbids/UserInterface/GamePad/AppAim/APPAim.h"
 #include "Rabbids/Gameplay/Scanner/ScannerPickable.h"
@@ -140,6 +141,12 @@ constexpr u8 kPacketInventoryEntered =
 constexpr u8 kPacketMineExploded = 52;  // a guest's mine went off: its explosion, made by the host (coop.md 12.67)
 constexpr u8 kPacketGrabStep =
     54;  // a phase of a zombie's grab of a guest's player, to that guest: events (coop.md 12.72)
+constexpr u8 kPacketTowerPassages = 59;
+// Thames_Mission_Gen.wor. These scanner glyphs drive SEQ_Scan and SEQ_Scan_2, not Door locks.
+struct TowerPassage {
+    u32 glyph, sequencer;
+};
+constexpr TowerPassage kTowerPassages[] = {{0xAED04882, 0x110002DC}, {0xE4200E76, 0xE4200E7B}};
 constexpr u8 kPacketInteraction = 58;
 constexpr u8 kPacketMounted = 57;
 constexpr u8 kPacketSaved = 56;  // reliable, only after the host's profile commit succeeds
@@ -167,8 +174,6 @@ constexpr i64 kLiftToldEveryMilliseconds = 3000;  // the chat's word that the li
 constexpr u32 kEveryPlayerSequencers[] = {0x53D04395};
 constexpr u32 kArmourHelmet = 1;  // BunnyActor's m_Armored bit of the helmet (BehaviourHitReaction's armourClear(1))
 constexpr i32 kChestLootType = 6;  // AI_InteractiveObjectCallback's m_lootType of the Safe House's chest
-constexpr i16 kCategoryLyingBody =
-    2;  // a dead body's stance, the scripted move's ragdoll's category (ZombiePursuit.cpp)
 constexpr i32 kRagdollCommandScripted =
     0x35;  // the scripted move's ragdoll start and its value (ZombiePursuit.cpp, 0x10276080)
 constexpr f32 kRagdollCommandScriptedValue = 0.1f;
@@ -298,11 +303,12 @@ constexpr u32 kSoftColDeadBit = 8;  // a soft collision's custom bit of a dead b
 constexpr u8 kZombieJammerOff = 8;
 constexpr u8 kZombieActorVisible = 16;
 constexpr u8 kZombieBodyVisible = 32;
+constexpr u8 kZombieFullRagdoll = 128;
 constexpr u8 kZombieCarrier = 64;
 constexpr u8 kZombieDead = 4;  // a zombie's flags in the states: dead (its health out and not reviving)
 constexpr u8 kZombieRagdoll = 2;  // a zombie's flags in the states: its ragdoll's bodies (some) limp or powered
 constexpr u32 kRagdollRestPeriodTicks =
-    20;  // a ragdoll whose bodies all sleep is sent every 20th ragdoll send (a second), an awake one every ragdoll send
+    20;  // sleeping roots update once a second
 constexpr size_t kRagdollSamples = 8;  // the guest keeps the last 8 streamed poses of a ragdoll
 constexpr u64 kRagdollFreshMilliseconds = 1500;  // a streamed pose older than this is not followed
 // [I] A guest's own ragdoll of a live zombie (coop.md 12.37, 12.52): the share of its root's way to the host's root it is moved each
@@ -328,6 +334,8 @@ constexpr u8 kPacketFinish =
 constexpr u8 kPacketEventStart =
     28;  // an event the host started that takes every player, to the guests: events
 constexpr u32 kNightmareChuteEvent = 0xD4900400;  // CineEVT_RTC_MNm__M01_Nightmare_Fall.obj
+constexpr u32 kRavensChuteEvent = 0xA6D02BAE;  // CineEVT_RTC_MBrkLnRF__M08_RavensFlat.obj
+constexpr bool chuteEvent(u32 key) { return key == kNightmareChuteEvent || key == kRavensChuteEvent; }
 constexpr u32 kTowerEvacEvent = 0xA6D032A1;  // CineEVT_BK_FailedEvac_Continue.obj
 constexpr f32 kChuteTogether = 1.5f;  // m: a player this near the chute's entry (flat) is in it already
 constexpr u8 kPacketLadder = 18;  // a pull-down ladder the host unfolded, to the guests: on the events channel
@@ -405,6 +413,7 @@ struct HitPrediction {
 
 // A zombie of the other machine's simulation: its id and the states the host sent
 struct Replica {
+    u32 corpseRetryAt = 0;
     u32 key = 0;
     u16 ordinal = 0;
     std::vector<ZombieSample> samples;
@@ -1153,7 +1162,8 @@ void survivorReceive(Reader& reader) {
     who.known = !reader.bad;
     if (!who.known || player >= coop::kMaxPlayers || player == g_session->localPlayerId()) return;
 
-    const bool fresh = !g_survivors[player].known;
+    const auto& old = g_survivors[player];
+    const bool fresh = !old.known || old.index != who.index || old.kind != who.kind || old.voice != who.voice;
     g_survivors[player] = who;
     if (fresh)
         Gear::trace(Gear::Channel::Coop, "coop survivor of player %u: entry=%d family=%d template=%d voice=%d\n",
@@ -2632,7 +2642,9 @@ void zombieShownSend(const Puppet& body, u8 kind, const Writer& payload) {
 
 // The ragdolls' bodies: the host's world matrices of each zombie's ragdoll (its puppet's MOTION component 1) while some of its bodies
 // are limp or powered; a guest keeps the last few with the host's time and puts its copy's bodies on them, interpolated
+constexpr u8 kCorpseRoot = 0x80;  // high bit of the streamed body count
 struct RagdollSample {
+    bool dead = false;
     u32 hostMilliseconds = 0;
     std::vector<Gear::Mat4> bodies;
 };
@@ -2655,12 +2667,12 @@ void ragdollsSend(const std::vector<ZombieRef>& zombies) {
         const BaseEnemy_Puppet* body = zombie.actor->body();
         const u32 flags = body ? body->ragdollFlagsGet() : 0;
         if (!(flags & 1)) continue;
-        // Ours (coop.md 12.51, [I]): a dead zombie's ragdoll is each machine's own (the same death, the same commands, its own fall),
-        // so its bodies are not sent; only a live one's (knocked down, to get up where the host's does) is
-        if (!(0.0f < zombie.actor->health() || zombie.actor->reviving())) continue;
-
+        // Stagger sparse corpse anchors so a pile of sleeping bodies doesn't
+        // produce a burst of updates. Live knockdowns still stream at full rate.
+        const bool dead = !(0.0f < zombie.actor->health() || zombie.actor->reviving());
         const bool idle = (flags & 2) != 0;
-        if (idle && g_ragdollTick % kRagdollRestPeriodTicks != 0) continue;
+        const u32 period = idle ? kRagdollRestPeriodTicks : (dead ? 4u : 1u);
+        if ((g_ragdollTick + zombie.key) % period != 0) continue;
 
         physics::Entity* entity = ragdollEntityOf(*body);
         if (!entity) continue;
@@ -2670,12 +2682,12 @@ void ragdollsSend(const std::vector<ZombieRef>& zombies) {
         if (bodies > 0) {
             Gear::Vec3 first{};
             entity->bodyGet(0)->positionGet(&first);
-            Gear::trace(Gear::Channel::Coop, "coop host ragdoll key=%08X t=%u idle=%d body=%.3f,%.3f,%.3f\n",
+            Gear::trace(Gear::Channel::Coop, "coop host ragdoll key=%08X t=%u idle=%d body=%.3f,%.3f,%.3f dead=%d\n",
                         zombie.key, u32(g_session->timeMilliseconds()), idle ? 1 : 0, double(first.x), double(first.y),
-                        double(first.z));
+                        double(first.z), int(dead));
         }
         entries.u32v(zombie.key);
-        entries.u8v(u8(bodies));
+        entries.u8v(u8(bodies) | (dead ? kCorpseRoot : 0));
         for (u32 i = 0; i < bodies; i++) {
             Gear::Mat4 matrix;
             entity->bodyGet(i)->matrixGet(&matrix);
@@ -2695,8 +2707,11 @@ void ragdollsReceive(Reader& reader) {
     const u16 count = reader.u16v();
     for (u16 i = 0; i < count && !reader.bad; i++) {
         const u32 key = reader.u32v();
-        const u8 bodies = reader.u8v();
+        const u8 header = reader.u8v();
+        const u8 bodies = header & ~kCorpseRoot;
+        if (bodies > 1) return;
         RagdollSample sample;
+        sample.dead = (header & kCorpseRoot) != 0;
         sample.hostMilliseconds = hostMilliseconds;
         sample.bodies.resize(bodies);
         for (Gear::Mat4& matrix : sample.bodies) reader.read(&matrix, sizeof matrix);
@@ -2704,13 +2719,14 @@ void ragdollsReceive(Reader& reader) {
 
         std::deque<RagdollSample>& samples = g_ragdolls[key];
         if (!samples.empty() && samples.back().hostMilliseconds >= hostMilliseconds) continue;
+        if (!samples.empty() && samples.back().dead != sample.dead) samples.clear();
         samples.push_back(std::move(sample));
         while (samples.size() > kRagdollSamples) samples.pop_front();
     }
 }
 
 // A guest's copy of a zombie whose host's ragdoll runs, knocked down: its own ragdoll (the host's commands, kZombieEventRagdoll) with
-// its root drawn toward the host's (coop.md 12.37, 12.52); a dead one's is its own alone (12.51)
+// its root drawn toward the host's (coop.md 12.37, 12.52); corpses only recover large displacements
 void ragdollShow(u32 key, BaseEnemy_Puppet& body, bool ragdolled, bool dead, double shown) {
     const auto found = g_ragdolls.find(key);
     if (found == g_ragdolls.end()) return;
@@ -2740,7 +2756,7 @@ void ragdollShow(u32 key, BaseEnemy_Puppet& body, bool ragdolled, bool dead, dou
     // the host's root at the shown time each second, or all of it when more than kRagdollSnapDistance off. A copy whose own
     // ragdoll is not running (the commands not come yet) is left to its action
     const bool own = (body.ragdollFlagsGet() & 1) != 0;
-    if (!own || dead) return;
+    if (!own || from->dead != dead) return;
 
     const Gear::Vec3 host{from->bodies[0].m[12] + (to->bodies[0].m[12] - from->bodies[0].m[12]) * t,
                           from->bodies[0].m[13] + (to->bodies[0].m[13] - from->bodies[0].m[13]) * t,
@@ -2750,6 +2766,7 @@ void ragdollShow(u32 key, BaseEnemy_Puppet& body, bool ragdolled, bool dead, dou
     const Gear::Vec3 gap{host.x - here.x, host.y - here.y, host.z - here.z};
     const f32 distance = std::sqrt(gap.x * gap.x + gap.y * gap.y + gap.z * gap.z);
     const bool snap = distance > kRagdollSnapDistance;
+    if (dead && !snap) return;
     const f32 share = snap ? 1.0f : std::min(1.0f, g_AIFunctionTable->TIME_GetDT() * kRagdollFollowRate);
 
     // Ours (coop.md 12.67, [I]): the hit that knocked it down pushed the host's ragdoll (its paf's impulse, which no guest gets), so the
@@ -2778,7 +2795,10 @@ void ragdollShow(u32 key, BaseEnemy_Puppet& body, bool ragdolled, bool dead, dou
         matrix.m[13] += gap.y * share;
         matrix.m[14] += gap.z * share;
         physicsBody->matrixSet(&matrix);
-        if (steer) {
+        if (dead) {
+            const Gear::Vec3 stopped{};
+            physicsBody->linearVelocitySet(&stopped, true);
+        } else if (steer) {
             Gear::Vec3 velocity{};
             physicsBody->linearVelocityGet(&velocity);
             velocity = {velocity.x + change.x, velocity.y + change.y, velocity.z + change.z};
@@ -3134,7 +3154,8 @@ void chuteJoin(const Gear::Vec3& at) {
 
     const Gear::Vec3 feet = own->position();
     const f32 flat = std::sqrt((feet.x - at.x) * (feet.x - at.x) + (feet.y - at.y) * (feet.y - at.y));
-    if (flat > kChuteTogether) {
+    const bool move = flat > kChuteTogether || std::fabs(feet.z - at.z) > kChuteTogether;
+    if (move) {
         Gear::Mat4 to;
         own->object->matrixGetM44(&to);
         to.m[12] = at.x, to.m[13] = at.y, to.m[14] = at.z;
@@ -3142,7 +3163,7 @@ void chuteJoin(const Gear::Vec3& at) {
     }
     Gear::trace(Gear::Channel::CoopEvent, "coop chute join at=%.2f,%.2f,%.2f from=%.2f,%.2f,%.2f moved=%d\n",
                 double(at.x), double(at.y), double(at.z), double(feet.x), double(feet.y), double(feet.z),
-                flat > kChuteTogether ? 1 : 0);
+                move ? 1 : 0);
 }
 
 void eventStartReceive(Reader& reader) {
@@ -3151,17 +3172,16 @@ void eventStartReceive(Reader& reader) {
     reader.read(&at, sizeof at);
     if (reader.bad) return;
 
-    if (key == kNightmareChuteEvent)
-        chuteJoin(at);
-    else if (key != kTowerEvacEvent)
-        return;
+    if (!chuteEvent(key) && key != kTowerEvacEvent) return;
 
     ActivatorEvent* event = modelOfKey<ActivatorEvent>(key);
     const bool already = event && event->running();
     if (event && !already && !event->over()) {
-        // The helicopter's SCR normally applies the movie. Guests don't run
-        // that script, so a pending start alone would never be processed.
-        if (key == kTowerEvacEvent) {
+        // Guests can enter the chute first. Never move someone back to the
+        // entrance once their own fall has begun or finished.
+        if (chuteEvent(key)) chuteJoin(at);
+        // Wake scripted events before queuing their start on the guest.
+        if (key == kTowerEvacEvent || key == kRavensChuteEvent) {
             g_AIFunctionTable->OBJ_ControlApplySet(event->object, 1);
             g_AIFunctionTable->MDF_ControlApplySet(event->modifier, 1);
         }
@@ -3308,6 +3328,7 @@ void zombieStatesSend() {
             const bool ragdolled = body && (body->ragdollFlagsGet() & 1) != 0;
             const bool dead = !(0.0f < zombie.actor->health() || zombie.actor->reviving());
             u8 flags = (burning ? kZombieBurning : 0) | (ragdolled ? kZombieRagdoll : 0) | (dead ? kZombieDead : 0);
+            if (body && body->ragdollFull()) flags |= kZombieFullRagdoll;
             if (zombie.actor->coopCarrier()) flags |= kZombieCarrier;
             if (zombie.actor->jammerDeathHandled()) flags |= kZombieJammerOff;
             if (zombie.actor->object->controlRenderGet()) flags |= kZombieActorVisible;
@@ -3501,7 +3522,7 @@ void zombieStatesReceive(Reader& reader) {
             // A local scripted section can leave a perfectly matched actor or its puppet
             // dormant. Restore visible host replicas before their next update, including
             // the first grab. The nurse's teleport has its own visibility events.
-            if (!zombie.actor->jammer() && !(sample.flags & kZombieDead)) {
+            if (!zombie.actor->jammer()) {
                 const auto wake = [&](OBJ* obj, u8 flag) {
                     if (!obj || !(sample.flags & flag)) return;
                     if (!g_AIFunctionTable->OBJ_IsApply(obj)) g_AIFunctionTable->OBJ_ControlApplySet(obj, 1);
@@ -4609,6 +4630,35 @@ void missionsReceive(Reader& reader) {
     Gear::trace(Gear::Channel::CoopEvent, "coop guest missions received: %zu\n", g_hostMissions.size());
 }
 
+// A rebirth can reinitialize both sequencers several times during one load.
+// Ask once from the next game update, when the guest can apply the reply.
+bool g_passagesPending = false;
+
+// Reconstruct the finished passages on a fresh level without replaying the
+// opening sounds, rat cinematic, dialogue or sleeper spawn.
+void towerPassagesSend(u8 to) {
+    u8 mask = 0;
+    for (size_t i = 0; i < std::size(kTowerPassages); ++i) {
+        const auto* seq = modelOfKey<Sequencer_LD>(kTowerPassages[i].sequencer);
+        if (seq && !seq->sequences().empty() && seq->sequences().front().complete) mask |= u8(1u << i);
+    }
+    Gear::trace(Gear::Channel::Coop, "coop passages sent to=%u mask=%u\n", unsigned(to), unsigned(mask));
+    const u8 packet[] = {kPacketTowerPassages, mask};
+    g_session->send(to, coop::Channel::Events, packet, sizeof packet, true);
+}
+
+void towerPassagesReceive(Reader& reader) {
+    const u8 mask = reader.u8v();
+    if (reader.bad) return;
+    for (size_t i = 0; i < std::size(kTowerPassages); ++i) {
+        if (!(mask & (1u << i))) continue;
+        if (auto* seq = modelOfKey<Sequencer_LD>(kTowerPassages[i].sequencer)) {
+            seq->coopRestorePassage();
+            Gear::trace(Gear::Channel::Coop, "coop restored passage key=%08X\n", kTowerPassages[i].sequencer);
+        }
+    }
+}
+
 void pickupsAskReceive(u8 from, Reader& reader) {
     const i32 map = reader.i32v();
     if (reader.bad || map != currentMapId()) return;
@@ -4833,10 +4883,20 @@ void scannedReceive(u8 from, Reader& reader) {
 
 }  // namespace
 
+void CoopLink::passageLoaded(u32 key) {
+    if (!guest()) return;
+    for (const auto& wall : kTowerPassages)
+        if (wall.sequencer == key) g_passagesPending = true;
+}
+
 void CoopLink::scanned(const ScannerPickable& pickable) {
     if (!active() || !pickable.object) return;
     const i32 type = pickable.type();
-    if (type != ScannerPickable::kCctvHub && type != ScannerPickable::kCctvHubAnalysed && !APPAim::blockerType(type))
+    const u32 key = pickable.object->saveKeyGet();
+    const bool passage = std::any_of(std::begin(kTowerPassages), std::end(kTowerPassages),
+                                     [key](const TowerPassage& wall) { return key == wall.glyph; });
+    if (!passage && type != ScannerPickable::kCctvHub && type != ScannerPickable::kCctvHubAnalysed &&
+        !APPAim::blockerType(type))
         return;
 
     Writer packet;
@@ -4945,6 +5005,7 @@ void CoopLink::campaignBegin(bool late, u32 areaSerial) {
     g_areaApplied = areaSerial;
     g_spawnAtHost = late;
     g_checkpointPending = false;
+    g_passagesPending = false;
     g_survivors = {};
     g_survivorOwnDone = false;
     g_survivorStarted = {};
@@ -5202,6 +5263,12 @@ void CoopLink::update(f32 dt) {
         if (kind == kPacketBodySound) bodySoundReceive(message.from, reader);
         if (kind == kPacketSignalSound) signalSoundReceive(message.from, reader);
         if (kind == kPacketImpacts) impactsReceive(message.from, reader);
+        if (kind == kPacketTowerPassages) {
+            if (g_session->isHost())
+                towerPassagesSend(message.from);
+            else
+                towerPassagesReceive(reader);
+        }
         if (kind == kPacketScanned) scannedReceive(message.from, reader);
         if (kind == kPacketDoorTried) doorTriedReceive(message.from, reader);
         if (kind == kPacketManholeOpened) manholeOpenedReceive(message.from, reader);
@@ -5250,6 +5317,11 @@ void CoopLink::update(f32 dt) {
     deathsTell();
     playersUncollide();
     thrownForget();
+    if (g_passagesPending && guest()) {
+        const u8 request = kPacketTowerPassages;
+        g_session->send(coop::kHostPlayerId, coop::Channel::Events, &request, sizeof request, true);
+        g_passagesPending = false;
+    }
     pickupsAsk();
     padClaimsStep();
     bagGrantStep();
@@ -5839,7 +5911,7 @@ const OBJ* g_cameraEventOwner =
 bool CoopLink::cuesLocal(const OBJ* eventOwner, const char* method) {
     if (!guest() || !eventOwner) return false;
     const u32 key = eventOwner->saveKeyGet();
-    if (key == kNightmareChuteEvent || key == kTowerEvacEvent) return true;
+    if (chuteEvent(key) || key == kTowerEvacEvent) return true;
 
     return method && (std::strcmp(method, kCameraCueStart) == 0 || std::strcmp(method, kCameraCueStop) == 0);
 }
@@ -5866,10 +5938,10 @@ void CoopLink::eventStarted(ActivatorEvent& event) {
 
     const u32 key = event.object->saveKeyGet();
     if (key == kBagCinematic) Gear::trace(Gear::Channel::CoopEvent, "coop bag cinematic started\n");
-    if (key != kNightmareChuteEvent && key != kTowerEvacEvent) return;
+    if (!chuteEvent(key) && key != kTowerEvacEvent) return;
 
     if (host()) {
-        if (key == kNightmareChuteEvent) chuteJoin(g_zoneEnteredAt);
+        if (chuteEvent(key)) chuteJoin(g_zoneEnteredAt);
         Writer packet;
         packet.u8v(kPacketEventStart);
         packet.u32v(key);
@@ -6397,26 +6469,22 @@ bool CoopLink::replicaPlace(Entity& entity) {
                             int(burning));
             }
         }
-        // A body made lying in its ragdoll (a spawner's phase with m_Ragdoll: BehaviourScriptedMove::enter, 0x100ADA60, the puppet in
-        // category 2, its +0x284 and the command 0x35) is dead and its ragdoll each machine's own (12.51); the host's command came once,
-        // at its spawn, which a copy made later (or in an area this guest came to after) never heard, and it lay in its action's pose.
-        // Its ragdoll is started here as the scripted move does when the host's lies ragdolled and dead and this one's is not (ours,
-        // coop.md 12.67)
-        if (!found->second.samples.empty()) {
-            const ZombieSample& last = found->second.samples.back();
-            if ((last.flags & kZombieRagdoll) != 0 && (last.flags & kZombieDead) != 0 &&
-                last.category == kCategoryLyingBody && (body->ragdollFlagsGet() & 1) == 0) {
-                body->Puppet::categorySet(kCategoryLyingBody);
-                body->ragdollUsedSet(true);
-                body->ragdollCommand(kRagdollCommandScripted, kRagdollCommandScriptedValue);
-                Gear::trace(Gear::Channel::Coop, "coop guest zombie lying ragdoll started key=%08X\n",
-                            found->second.key);
-            }
+        // The reliable command can arrive before this replica exists. Recover from
+        // snapshots even for ordinary kills, keeping the host's exact category.
+        const ZombieSample& last = replica.samples.back();
+        const bool dead = (last.flags & kZombieDead) != 0;
+        const bool ragdolled = (last.flags & kZombieRagdoll) != 0;
+        const bool missing = !(body->ragdollFlagsGet() & 1) ||
+                             ((last.flags & kZombieFullRagdoll) && !body->ragdollFull());
+        if (!dead || !ragdolled || !missing) {
+            replica.corpseRetryAt = 0;
+        } else if (!replica.corpseRetryAt || last.hostMilliseconds >= replica.corpseRetryAt) {
+            body->ragdollUsedSet(true);
+            body->ragdollCommand(kRagdollCommandScripted, kRagdollCommandScriptedValue);
+            replica.corpseRetryAt = last.hostMilliseconds + 500;
+            Gear::trace(Gear::Channel::Coop, "coop guest zombie lying ragdoll started key=%08X\n", replica.key);
         }
-        // the host's ragdoll: its bodies where the host's are while it runs (the commands that make them limp came as events)
-        if (!found->second.samples.empty())
-            ragdollShow(found->second.key, *body, (found->second.samples.back().flags & kZombieRagdoll) != 0,
-                        (found->second.samples.back().flags & kZombieDead) != 0, shownAt);
+        ragdollShow(replica.key, *body, ragdolled, dead, shownAt);
         // the host's death: BehaviourDeath (enter and every update, DeathBehaviours.cpp) lets the soft collision go and marks
         // its zone a dead body's (custom bit 8), on the host only (the brain's); a copy the host's states call dead does the
         // same, so a guest no longer bumps into the corpse (nothing turns it on again, as on the host; ours, coop.md 12.31)
@@ -6462,6 +6530,11 @@ bool CoopLink::survivorsStep(SaveManager& saves, std::vector<u32>& extraKits) {
     }
 
     // This machine's: a guest's after the host's is known (it takes another entry than the host's)
+    // The connection survives rebirth, but the profile now describes a different survivor.
+    const auto& previous = g_survivors[me];
+    if (g_survivorOwnDone && (previous.index != saves.coopSurvivorEntry() || previous.family != saves.family() ||
+                              previous.kind != saves.kind() || previous.voice != saves.voice()))
+        g_survivorOwnDone = false;
     if (!g_survivorOwnDone && (g_session->isHost() || g_survivors[coop::kHostPlayerId].known || timedOut)) {
         if (g_survivors[coop::kHostPlayerId].known) saves.coopHostSurvivorSet(g_survivors[coop::kHostPlayerId].index);
         saves.coopSurvivorMake();
@@ -6511,18 +6584,16 @@ bool CoopLink::survivorsStep(SaveManager& saves, std::vector<u32>& extraKits) {
     if (players)
         for (i32 family : players->survivorFamilies()) addFamily(family);
 
-    // ... and their voices' kits (a woman's bank is not a man's)
-    if (const CharactersCyclingManager* cycling = CharactersCyclingManager::instance()) {
-        const u32 ownVoice = cycling->soundBankWog(g_survivors[me].kind, g_survivors[me].voice);
-        for (int id = 0; id < coop::kMaxPlayers; id++) {
-            if (id == me || !g_survivors[id].known) continue;
-
-            const u32 kit = cycling->soundBankWog(g_survivors[id].kind, g_survivors[id].voice);
-            if (!kit || kit == ownVoice || std::find(extraKits.begin(), extraKits.end(), kit) != extraKits.end())
-                continue;
-
-            extraKits.push_back(kit);
-            Gear::trace(Gear::Channel::Coop, "coop voice kit for player %d: %08X\n", id, kit);
+    // Another player can respawn or join without this peer reloading its level.
+    // Keep all six voice banks available just like the playable family kits.
+    if (const auto* cycling = CharactersCyclingManager::instance()) {
+        const u32 own = cycling->soundBankWog(saves.kind(), saves.voice());
+        for (i32 kind : {1, 2}) {
+            for (i32 voice = 0; voice < 3; ++voice) {
+                const u32 kit = cycling->soundBankWog(kind, voice);
+                if (kit && kit != own && std::find(extraKits.begin(), extraKits.end(), kit) == extraKits.end())
+                    extraKits.push_back(kit);
+            }
         }
     }
 
@@ -6546,6 +6617,12 @@ OBJ* voiceBankObject(const SurvivorIdentity& who) {
 }
 
 }  // namespace
+
+OBJ* CoopLink::localVoiceBank() {
+    if (!active()) return nullptr;
+    const u8 me = g_session->localPlayerId();
+    return me < coop::kMaxPlayers ? voiceBankObject(g_survivors[me]) : nullptr;
+}
 
 MDF* CoopLink::remoteVoiceKit(u32 slot) {
     if (!active()) return nullptr;

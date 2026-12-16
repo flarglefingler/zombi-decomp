@@ -1,4 +1,6 @@
 #include "Rabbids/Audio/SoundPlayers.h"
+#include "Gear/Logging/Trace.h"
+#include "Rabbids/Coop/CoopLink.h"
 
 #include <cmath>
 #include <algorithm>
@@ -339,8 +341,13 @@ void SoundAreaForManager::beforeDestroy(ai::Model* model) {
 void SoundBankObject::init() {
     // 0x102BDD50: through the game's managers (DAT_1038D7B4 +0x8C, the characters manager; [I]
     // found as the one in the world), 0x102BD710 sets its +0xF4
-    if (CharactersCyclingManager* charactersManager = CharactersCyclingManager::instance())
+    // Multiple banks coexist in co-op. Only the local survivor's belongs on the player puppets.
+    if (OBJ* own = CoopLink::localVoiceBank(); own && object && own->saveKeyGet() != object->saveKeyGet()) return;
+    if (CharactersCyclingManager* charactersManager = CharactersCyclingManager::instance()) {
         charactersManager->setSoundBankObject(this);
+        if (CoopLink::active() && object)
+            Gear::trace(Gear::Channel::Coop, "coop local voice bank=%08X\n", object->saveKeyGet());
+    }
 }
 
 }  // namespace Rabbids

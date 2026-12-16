@@ -178,6 +178,7 @@ public:
     static void zombieSoundSend(const Entity& zombie, i32 item, i32 switchVariable, i32 switchValue, i32 kitRank);
     // The scanner's scan done here (APPAim's, 0x101DFB80 after the state): one the save keeps (a CCTV camera or hub, a door, a door's
     // hack) is every player's, done on the other machines' copies as it is here (coop.md 12.65)
+    static void passageLoaded(u32 key);
     static void scanned(const ScannerPickable& pickable);
     // A horde's zombie made (EnemyInWave::spawn, 0x10171C00: one spawner makes many, so the spawner's key names none of them): on the
     // host it gets a key of its own (`key` 0), which its states, look and events carry; a guest's copy is made by the host's key
@@ -229,7 +230,8 @@ public:
     // ActivatorEvent::sessionEnter, an event started (docs/after-finishing/coop.md 12.24): [I] (ours, T547) the Nightmare's chute
     // (CineEVT_RTC_MNm__M01_Nightmare_Fall, started by its Test_PivotInBV on LD_entre_teleport, which on the host any player's body
     // passes, T507) takes every player: on the host its start is named to the guests (reliable), and a guest's copy starts at its
-    // next update (ActivatorEvent::coopStart), its own player falling with it. The Tower evacuation movie also starts
+    // next update (ActivatorEvent::coopStart), its own player falling with it. Ravens Flat uses the same
+    // handling for its escape chute. The Tower evacuation movie also starts
     // for every guest, with no relocation. Its final cue advances the door and the two exit spawners.
     static void eventStarted(ActivatorEvent& event);
     // ... the place of the player the host's last passed Test_PivotInBV of the data's player 0 found in its zone (TriggerTestObjects.cpp):
@@ -297,6 +299,7 @@ public:
     static const std::vector<i32>& loadedFamilies();
     // Another player's body plays its voice's items from its owner's survivor's voice bank (the object PC_SoundBank_<Male|Female>_<NN>.obj of the
     // voice kit the session loaded for it): that bank's sound kit ID 1, null when it is not loaded
+    static OBJ* localVoiceBank();
     static MDF* remoteVoiceKit(u32 slot);
 
     // The local player's weapon's events (PlayableActor::shoot, reloadStart): sent to the others (reliable) as what that player's body

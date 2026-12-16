@@ -529,7 +529,7 @@ def throw_shared(temp):
 def ragdoll_gore_shown(temp):
     """A zombie's death on the guest's screen (docs/after-finishing/coop.md 12.23): the host kills its zombie with a shot to the head; the
     guest's copy of it takes the same gore (the cut and the splash, CharacterVFX's calls named by the host), the same ragdoll commands
-    (limp at the host's moment), and falls by its own physics (a dead zombie's bodies are not streamed, coop.md 12.51); the corpse
+    (limp at the host's moment), and falls by its own physics (sparse hip anchors correct large discrepancies); the corpse
     stays (a dead zombie is still named, so the guest's copy is not removed as gone)."""
     wog = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1"]
     host_text, guest_text = session(
@@ -547,8 +547,9 @@ def ragdoll_gore_shown(temp):
     commands = lambda text, who: [c for c in re.findall(rf"coop {who} ragdoll command (?:key={key} )?command=(\d+) value=\S+", text) if c in ("50", "51")]
     assert commands(guest_text, "guest") and commands(guest_text, "guest") == commands(host_text, "host")[-len(commands(guest_text, "guest")):], \
         "the guest's ragdoll took other commands than the host's"
-    # a dead zombie's ragdoll is each machine's own (coop.md 12.51): the host sends none of its bodies
-    assert f"coop host ragdoll key={key} " not in host_text, "the host streamed a dead zombie's ragdoll"
+    assert re.search(rf"coop host ragdoll key={key} .*dead=1", host_text), "missing corpse anchor"
+    assert f"coop guest zombie corpse key={key}" in guest_text, "guest never applied the death"
+    assert f"coop guest zombie gone key={key}" not in guest_text, "host retired the corpse early"
     assert f"coop guest zombie removed key={key}" not in guest_text, "the guest's copy of the corpse was removed"
     print("ok    a zombie's death shows on the guest: the host's gore and ragdoll commands, its own fall, and the corpse kept")
 

@@ -136,6 +136,7 @@ void Sequencer_LD::init() {
     }
 
     for (ai::Trigger& trigger : m_SkipActivate.exec) trigger.bind(modifier);
+    if (object) CoopLink::passageLoaded(object->saveKeyGet());
     if (saveOnChange_ && object) {
         if (Universe* universe = Universe::instance()) {
             const auto record = universe->saves().sequencerRead(object->saveKeyGet());
@@ -154,6 +155,17 @@ void Sequencer_LD::init() {
             }
         }
     }
+}
+
+void Sequencer_LD::coopRestorePassage() {
+    if (m_Sequences.empty()) return;
+    // The first wall saves sequence 0. The second saves the whole sequencer.
+    // Trigger::run normally suppresses local guest execs, including saved bypasses.
+    const bool before = CoopLink::replaying();
+    CoopLink::replayingSet(true);
+    completeAll(false);
+    bypassRun(m_Save ? m_SkipActivate : m_Sequences.front().skip);
+    CoopLink::replayingSet(before);
 }
 
 void Sequencer_LD::bypassRun(const Sequence::Bypass& bypass) {

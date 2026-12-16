@@ -67,6 +67,7 @@ public:
     // 0x101C0190: [I] no saves), then switched off: its AI modifier (MDF_ControlApplySet) or, with
     // m_DeactivateObjectWhenComplete, its object (OBJ_ControlApplySet)
     void completeAll(bool save);
+    void coopRestorePassage();
 
     // 0x10248BA0: every sequence re-armed (delays back, flags cleared; with `random` the activation
     // delay drawn), +0x40 cleared; with `apply` the modifier or object applied again (and saved: [I])

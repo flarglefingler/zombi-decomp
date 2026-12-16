@@ -182,6 +182,9 @@ void SaveManager::coopLoadoutMake() {
     if (!coopDnaHeld_ || coopLoadoutDone_) return;
 
     coopLoadoutDone_ = true;
+    // The profile takes ownership of the pick below. Future rebirths must
+    // advertise the current profile's entry, not the initial lobby pick.
+    coopDnaHeld_ = false;
     if (CoopLink::guest() && continued_) {
         // The join profile already contains the right gear and destination. Only settle the identity.
         Node& state =
