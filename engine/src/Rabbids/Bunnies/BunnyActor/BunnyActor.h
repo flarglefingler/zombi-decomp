@@ -219,6 +219,12 @@ public:
 
     // The virucide (BunnyActorLoot.cpp): 0x100974D0, it carries it (+0xEB0)
     bool virucide() const { return virucide_; }
+    // The carrier roll is shared. Each survivor can extract once from a normal carrier.
+    bool coopCarrier() const { return virucide_ || serumTaken_; }
+    void coopCarrierSet(bool carries) {
+        virucideRolled_ = true;
+        virucide_ = carries && !serumTaken_;
+    }
 
     // 0x10097840: once a local player's actor has an inventory (then +0xEE0 set), a plain zombie
     // (not 0x10054120's special) carries it when the quest items hold the auto-injector (0x1FB) and
@@ -791,6 +797,7 @@ private:
     // detectable while alive and its puppet not in category 6 by its command update (0x1009AFF0), out
     // when it's killed (0x10097500), at its teardown (0x10097E10) and its end (0x10093C00)
     SonarActor sonar_;
+    bool serumTaken_ = false;
     bool virucide_ = false;  // +0xEB0
     bool virucideRolled_ = false;  // +0xEE0: 0x10097840 found the player (or the policy isn't 0)
     i32 m_VirucidePolicy = 0;  // +0xEE4: the tuning's m_VirucidePolicy (0x100994A0)

@@ -298,6 +298,7 @@ constexpr u32 kSoftColDeadBit = 8;  // a soft collision's custom bit of a dead b
 constexpr u8 kZombieJammerOff = 8;
 constexpr u8 kZombieActorVisible = 16;
 constexpr u8 kZombieBodyVisible = 32;
+constexpr u8 kZombieCarrier = 64;
 constexpr u8 kZombieDead = 4;  // a zombie's flags in the states: dead (its health out and not reviving)
 constexpr u8 kZombieRagdoll = 2;  // a zombie's flags in the states: its ragdoll's bodies (some) limp or powered
 constexpr u32 kRagdollRestPeriodTicks =
@@ -3295,6 +3296,7 @@ void zombieStatesSend() {
             const bool ragdolled = body && (body->ragdollFlagsGet() & 1) != 0;
             const bool dead = !(0.0f < zombie.actor->health() || zombie.actor->reviving());
             u8 flags = (burning ? kZombieBurning : 0) | (ragdolled ? kZombieRagdoll : 0) | (dead ? kZombieDead : 0);
+            if (zombie.actor->coopCarrier()) flags |= kZombieCarrier;
             if (zombie.actor->jammerDeathHandled()) flags |= kZombieJammerOff;
             if (zombie.actor->object->controlRenderGet()) flags |= kZombieActorVisible;
             if (body && body->object && body->object->controlRenderGet()) flags |= kZombieBodyVisible;
@@ -3477,6 +3479,7 @@ void zombieStatesReceive(Reader& reader) {
             if (!replica.samples.empty() && replica.samples.back().hostMilliseconds >= hostMilliseconds) break;
 
             g_zombieMadeAt.erase(key);
+            if (!zombie.actor->d2e()) zombie.actor->coopCarrierSet((sample.flags & kZombieCarrier) != 0);
             // Guests skip the AI death behaviour that switches off the nurse's jammer.
             if (zombie.actor->jammer() && (sample.flags & (kZombieJammerOff | kZombieDead)) &&
                 !zombie.actor->jammerDeathHandled()) {
@@ -4240,7 +4243,12 @@ void partyItemReceive(u8 from, Reader& reader) {
     const bool had = !kit && inventory && (inventory->has(type) || (quest && quest->has(type)));
     if (give && inventory && !had) {
         g_partyItemHeard = true;
-        inventory->add(type, std::max(count, 1), -1, true);
+        // The case grants an empty injector. Its count is the survivor's serum,
+        // not the number of items. Use the normal pickup path for the loot HUD.
+        if (type == CoopLink::kAutoInjector)
+            inventory->add(type, 0, 1, true);
+        else
+            inventory->add(type, std::max(count, 1), -1, true);
         g_partyItemHeard = false;
         if (kit && container.key != 0) kitSoundPlay(nullptr);  // (a pickup's sound came with its gone)
     }

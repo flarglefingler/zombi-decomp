@@ -116,6 +116,14 @@ void SaveManager::coopGuestPlayerApply() {
         auto ownItems = std::move(quest_.items);
         quest_ = hostQuest;
         std::erase_if(quest_.items, personal);
+        // The host unlocks the injector for everyone, but only this survivor's save
+        // can supply its dose. A first join after the quarantine box starts empty.
+        for (auto& item : quest_.items) {
+            if (item.type != CoopLink::kAutoInjector) continue;
+            item.count = 0;
+            for (const auto& own : ownItems)
+                if (own.type == item.type && own.count > 0) item.count = 1;
+        }
         for (const auto& item : ownItems)
             if (personal(item)) quest_.items.push_back(item);
         macromap_ = hostMap;

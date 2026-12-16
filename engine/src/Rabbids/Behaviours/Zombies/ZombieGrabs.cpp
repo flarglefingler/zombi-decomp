@@ -477,6 +477,7 @@ i32 BehaviourGrab::updateRemote(Actor& player) {
     Puppet* zombiePuppet = owner_->puppet();
     const bool crawling = zombiePuppet && zombiePuppet->category(kCrawlerCategory);
     const bool zombieDeep = zombiePuppet && zombiePuppet->inDeepWater();
+    const bool injector = !crawling || crouchArea_;
     auto both = [&](i32 zombieSide, i32 playerSide, bool playerDone, u8 flags) {
         pair(zombie, true, player, zombieSide, nextUpdate(), kAlignPartnerFaced, true, &paired_, true);
         CoopLink::grabStepSend(player, bunny, playerSide, playerDone, flags);
@@ -492,7 +493,7 @@ i32 BehaviourGrab::updateRemote(Actor& player) {
 
             i32 playerAction = struggle_ ? kStrugglePlayerCounterAction : kStruggleAction;
             if (crawling) playerAction = zombieDeep ? kStruggleCrawlerDeepWaterAction : kStruggleCrawlerAction;
-            const u8 flags = struggle_ ? CoopLink::kGrabStepPrompt | (crawling ? 0 : CoopLink::kGrabStepInjector) : 0;
+            const u8 flags = struggle_ ? CoopLink::kGrabStepPrompt | (injector ? CoopLink::kGrabStepInjector : 0) : 0;
             both(kStruggleAction, playerAction, false, flags);
             phase_ = kPhaseStruggle;
             thrownOff_ = false;
@@ -514,9 +515,9 @@ i32 BehaviourGrab::updateRemote(Actor& player) {
 
             i32 playerAction = kThrowOffAction;
             if (crawling) playerAction = zombieDeep ? kThrowOffCrawlerDeepWaterAction : kThrowOffCrawlerAction;
-            if (!crawling)
+            if (injector)
                 if (EnemyManager* enemies = EnemyManager::instance()) enemies->registrationsReset();
-            both(kThrowOffAction, playerAction, true, crawling ? 0 : CoopLink::kGrabStepInjected);
+            both(kThrowOffAction, playerAction, true, injector ? CoopLink::kGrabStepInjected : 0);
             phase_ = kPhaseBite;
             return kRunning;
         }

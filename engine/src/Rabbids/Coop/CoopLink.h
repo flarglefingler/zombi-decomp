@@ -127,6 +127,7 @@ public:
     static void biteSend(Actor& player, BunnyActor* zombie, f32 damage, bool lethal);
     // ... and each phase of its grab (docs/after-finishing/coop.md 12.72): the player's side of the pair (a generic action, -1 the grab
     // over), done once played or not, with the struggle's prompt or the kill's third person, to that guest, whose player plays it
+    static constexpr i32 kAutoInjector = 0x1FB;
     static bool remoteHasDose(u32 slot);
     static constexpr u8 kGrabStepInjector = 4;
     static constexpr u8 kGrabStepInjected = 8;

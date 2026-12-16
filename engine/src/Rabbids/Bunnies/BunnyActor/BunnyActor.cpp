@@ -372,6 +372,7 @@ void BunnyActor::reset() {
 
     // The virucide's state (0x1009BC8E..0x1009BCA1: +0xEB0, +0xEE0, +0xEE4 cleared)
     virucide_ = false;
+    serumTaken_ = false;
     virucideRolled_ = false;
     m_VirucidePolicy = 0;
 

@@ -150,7 +150,7 @@ void BunnyActor::virucideCallbackRefresh(bool lootable) {
     // 0x1008DE20 -> 0x100974D0: the body's linked actor carries Virucide. A timed
     // message or a doctor with an eligible loot pose also reaches the enable store.
     m_takeSerumCallback->enable(
-        virucide_ && !alive() &&
+        virucide_ && (!alive() || CoopLink::replicaDead(*this)) &&
         (m_takeSerumCallback->busyValue() >= 0.0f || (carrier && carrier->virucide()) || (doctor_ && lootable)));
 }
 
@@ -160,7 +160,10 @@ void BunnyActor::virucideExtractionResult(bool success) {
         m_takeSerumCallback->genericActionSet(success ? kGenericDoctorEyeSuccess : kGenericDoctorEyeFailure);
     else
         m_takeSerumCallback->genericActionSet(success ? kGenericSerumSuccess : kGenericSerumFailure);
-    if (success) virucide_ = false;
+    if (success) {
+        serumTaken_ = !doctor_;
+        virucide_ = false;
+    }
 }
 
 // rabbids::BunnyActor: its body's loot (its object's rabbids::AI_InteractiveObjectCallback, +0xE5C):
