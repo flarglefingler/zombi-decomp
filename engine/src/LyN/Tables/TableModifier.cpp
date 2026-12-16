@@ -74,7 +74,24 @@ std::unique_ptr<Modifier> Modifier::load(const LyN::BigFile::Library& library, u
     const u32 defaultShape = reader.readU32();
     const u32 defaultSkeleton = reader.readU32();
     auto group = groupKey ? std::make_shared<const Group>(parseGroup(read(groupKey))) : nullptr;
-    auto shapes = shapeKey ? std::make_shared<const ShapeTable>(parseShapeTable(read(shapeKey))) : nullptr;
+    auto shapes = shapeKey ? std::make_shared<ShapeTable>(parseShapeTable(read(shapeKey))) : nullptr;
+
+    // COP_H_M_First_Reg_Test_Fluo ships with Arms00 on Spine2 and Arms01 on
+    // Hips. Match the other fluorescent police outfit: Arms01 on Spine2,
+    // LoBody00 on Hips. Leave corrected or replaced outfit tables alone.
+    if (shapeKey == 0x05D19EC0 && groupKey == 0x05D19EBE && shapes->shapes.size() == 2) {
+        auto& fluo = shapes->shapes[1];
+        const auto& normal = shapes->shapes[0].entries;
+        if (fluo.name == "COP_H_M_First_Reg_Test_Fluo" && fluo.entries.size() == 2 && normal.size() == 2) {
+            auto& arms = fluo.entries[0];
+            auto& legs = fluo.entries[1];
+            if (arms.channel == 0x1630ABF4 && arms.object == 0 && legs.channel == 0xDED10611 && legs.object == 2 &&
+                normal[1].channel == legs.channel && normal[1].object == 1) {
+                arms.object = legs.object;
+                legs.object = normal[1].object;
+            }
+        }
+    }
 
     return std::make_unique<Modifier>(tblKey, objectKey, std::move(group), std::move(shapes), defaultShape,
                                       defaultSkeleton);
