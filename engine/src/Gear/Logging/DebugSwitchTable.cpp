@@ -72,7 +72,7 @@ const std::vector<DebugSwitch>& debugSwitches() {
         {"ZD_NAVMESH_DEPTH", "number", "render", "0 draws the navmesh through everything"},
         {"ZD_PC_NORMALS", "set", "render", "the PC build's ignored normal maps (deviations.md #2)"},
         {"ZD_RESTORE_VIGNETTE", "set", "render", "the Wii U vignette (the retired deviation #1; the default is the PC build's flat vignette)"},
-        {"ZD_RESTORE_LENS_DIRT", "set", "render", "the enhancement that stretches the PC's lens dirt (retired deviation #3)"},
+        {"ZD_RESTORE_LENS_DIRT", "number", "render", "1 for Wii U-style lens dirt (co-op default), 0 for the original PC texture"},
         {"ZD_LENS_DIRT_STRENGTH", "number", "render", "the lens dirt enhancement's strength"},
         {"ZD_SHADOW_REDRAW_ALL", "set", "render", "redraws every spot shadow map every frame"},
         {"ZD_LIST_COLLECTION_ORDER", "text", "render", "keeps the draws as collected: the letter f (forward list) and g (opaque list) choose which; e brings back the engine's own order of equal-distance items (the default is the exe's sector arrays' order, 0x47D820)"},

@@ -72,7 +72,7 @@ Details of the larger families are in [engine.md](engine.md) (renderer, tools), 
 | `ZD_NAVMESH_DEPTH` | number | 0 draws the navmesh through everything |
 | `ZD_PC_NORMALS` | set | the PC build's ignored normal maps (deviations.md #2) |
 | `ZD_RESTORE_VIGNETTE` | set | the Wii U vignette (the retired deviation #1; the default is the PC build's flat vignette) |
-| `ZD_RESTORE_LENS_DIRT` | set | the enhancement that stretches the PC's lens dirt (retired deviation #3) |
+| `ZD_RESTORE_LENS_DIRT` | number | 1 for Wii U-style lens dirt (co-op default), 0 for the original PC texture |
 | `ZD_LENS_DIRT_STRENGTH` | number | the lens dirt enhancement's strength |
 | `ZD_SHADOW_REDRAW_ALL` | set | redraws every spot shadow map every frame |
 | `ZD_LIST_COLLECTION_ORDER` | text | keeps the draws as collected: the letter f (forward list) and g (opaque list) choose which; e brings back the engine's own order of equal-distance items (the default is the exe's sector arrays' order, 0x47D820) |

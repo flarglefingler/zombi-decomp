@@ -320,7 +320,7 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
     // the retired deviation #1: the Wii U look, off by default
     if (Gear::switchGet("ZD_RESTORE_VIGNETTE")) options.restoreVignette = true;
     if (Gear::switchGet("ZD_PC_NORMALS")) options.normalMaps = false;
-    if (Gear::switchGet("ZD_RESTORE_LENS_DIRT")) options.restoreLensDirt = true;  // an enhancement, not the PC look
+    if (const char* value = Gear::switchGet("ZD_RESTORE_LENS_DIRT")) options.restoreLensDirt = std::atoi(value) != 0;
     if (const char* value = Gear::switchGet("ZD_LENS_DIRT_STRENGTH")) options.lensDirtStrength = f32(std::atof(value));
 
     // The scene's vertex layout: k3d::Vertex in buffer 0

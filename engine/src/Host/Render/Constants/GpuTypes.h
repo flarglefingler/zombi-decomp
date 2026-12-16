@@ -199,8 +199,8 @@ struct RenderOptions {
     // use normal maps in the G-buffer like the Wii U (ZD_PC_NORMALS=1 for the PC's vertex normals)
     bool normalMaps = true;
 
-    // enhancement, off: stretch the PC's faint lens dirt texture (ZD_RESTORE_LENS_DIRT=1)
-    bool restoreLensDirt = false;
+    // Co-op uses the Wii U-style lens dirt by default (ZD_RESTORE_LENS_DIRT=0 for PC).
+    bool restoreLensDirt = true;
     f32 lensDirtStrength = 1;  // multiplies the restored dirt (ZD_LENS_DIRT_STRENGTH)
 };
 
