@@ -1008,6 +1008,8 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
             } else if (reloading) {
                 if (remoteWeaponType_ == kDoubleBarrel)
                     grip = Grip::BarrelReload;
+                else if (remoteWeaponType_ == kBenelliM4)
+                    grip = Grip::BenelliReload;
                 else if (remoteWeaponType_ == kPumpShotgun &&
                          (action == kActionReloadEnd || action == kActionReloadEndExpert))
                     grip = Grip::PumpEnd;
@@ -1048,6 +1050,10 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
         // Hold the last frame between reliable shell events. Bound the wait if interrupted.
         if (remoteWeaponType_ == kDoubleBarrel && barrelStage(remoteBusyAction_) >= 0 &&
             barrelStage(remoteBusyAction_) < 3 && remoteBusyTime_ < body->actionDuration(remoteBusyAction_) + 0.5f)
+            return;
+        if (remoteWeaponType_ == kBenelliM4 && reloading && remoteBusyAction_ != kActionReloadEnd &&
+            remoteBusyAction_ != kActionReloadEndExpert &&
+            remoteBusyTime_ < body->actionDuration(remoteBusyAction_) + 0.15f)
             return;
         const bool shoveOver = shoving && remoteBusyTime_ > kShoveSeconds;
         if (!shoveOver && body->actions().action() == remoteBusyAction_ &&
@@ -1305,6 +1311,7 @@ void PlayableActor::remoteBodyEvent(RemoteBodyEvent event, i32 argument) {
             break;
 
         case RemoteBodyEvent::Reload:
+            remoteBusyTime_ = 0.0f;
             action = aiming ? kActionReloadFromAim : kActionReload;
             if (Puppet* weaponPuppet = weapon->puppet())
                 if (weaponPuppet->hasAction(kWeaponPuppetReload, false)) {

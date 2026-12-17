@@ -365,6 +365,22 @@ def shotgun_reload(temp):
     print(f"ok    the pump shotgun's reload is shown shell by shell ({len(shells)} shells) and ended on the other machine")
 
 
+def benelli_reload(temp):
+    """Check trigger hand clearance throughout both aimed and idle Benelli reloads."""
+    place = ["--wog", WOG, "--give", "WPN_BenelliM4_Entity,2,20"]
+    host, guest = session(temp, "host", "guest",
+                          [*place, "--start", "7,-7,55.5,-90", "--input", "130 .;4 R;450 ."],
+                          [*place, "--start", "4,-5.4,55.5,90", "--input", "130 .;40 RMB;4 RMB+R;120 RMB;250 ."], 584)
+    for log, opening in ((host, "64"), (guest, "34")):
+        rows = re.findall(r"body Benelli reload action=(\d+) depth=([-\d.]+)", log)
+        for action in (opening, "35", "36"):
+            depths = [float(depth) for a, depth in rows if a == action]
+            assert depths and min(depths) >= 0.23, f"Benelli hand too close or missing for {action}: {depths}"
+        actions = [a for a, _ in rows]
+        assert "39" not in actions[actions.index(opening):actions.index("36")], "idle between Benelli shells"
+    print("ok    Benelli reload clearance from idle and aim")
+
+
 def double_barrel_reload(temp):
     """After one shot the host needs one shell and the guest needs both."""
     place = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1"]
@@ -1799,6 +1815,8 @@ def main():
         crawler_grab_guest(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-reload-") as temp:
         shotgun_reload(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-benelli-") as temp:
+        benelli_reload(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-barrels-") as temp:
         double_barrel_reload(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-vault-") as temp:

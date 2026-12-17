@@ -457,6 +457,8 @@ void HumanPuppetThird::remoteArmsEnd() {
     const bool pump = supportGrip_ == SupportGrip::Pump;
     const bool pumpEnd = supportGrip_ == SupportGrip::PumpEnd;
     const bool barrelReload = supportGrip_ == SupportGrip::BarrelReload;
+    const bool benelliReload = supportGrip_ == SupportGrip::BenelliReload;
+    const bool stockReload = pumpEnd || barrelReload || benelliReload;
     const bool doubleBarrel = supportGrip_ == SupportGrip::DoubleBarrel;
     const bool longStock = pump || doubleBarrel || supportGrip_ == SupportGrip::LongStock;
     // The hands can separate during a draw or push. Keep both shoulders anchored
@@ -469,7 +471,7 @@ void HumanPuppetThird::remoteArmsEnd() {
     const f32 followClip = movingGrip ? smoothStep((1.0f - phase) / 0.3f) *
                                            (shoving ? smoothStep(phase / 0.15f) : 1.0f)
                                      : 0.0f;
-    const bool grip = movingGrip || melee || throwing || pumpEnd || barrelReload || supportGrip_ == SupportGrip::Reload ||
+    const bool grip = movingGrip || melee || throwing || stockReload || supportGrip_ == SupportGrip::Reload ||
                       ((longStock || supportGrip_ == SupportGrip::Hold) && gripDistance < 0.58f);
     const f32 step = std::min(1.0f, 16.0f * ai.TIME_GetDT());
     // Rifle and shotgun idle poses already hold the stock clear of the shoulder.
@@ -494,7 +496,7 @@ void HumanPuppetThird::remoteArmsEnd() {
         // A tight stock (especially the shotgun) already folds the wrist close
         // to the shoulder. Ease off the correction before the elbow folds shut.
         const f32 clearance = vLen(vSub(matPos(goal), matPos(upper)));
-        const f32 blend = trigger && !movingGrip && !melee && !throwing && !pumpEnd && !barrelReload ? supportBlend_ * smoothStep((clearance - 0.10f) / 0.14f) : supportBlend_;
+        const f32 blend = trigger && !movingGrip && !melee && !throwing && !stockReload ? supportBlend_ * smoothStep((clearance - 0.10f) / 0.14f) : supportBlend_;
         if (trigger && blend < 0.001f) return;
         if (blend > 0.001f) {
             // Anchor the clavicle to the actual third-person chest. The FPS
@@ -557,14 +559,17 @@ void HumanPuppetThird::remoteArmsEnd() {
         const Vec forward{-right.y * std::cos(pitch), right.x * std::cos(pitch), std::sin(pitch)};
         const f32 shift = (movingGrip || melee || throwing) ? 0.0f : stockBlend_ * supportBlend_;
         f32 reach = (doubleBarrel ? 0.26f : 0.20f) * shift + (grip && !movingGrip ? reloadReach_ : 0.0f);
-        if (pumpEnd || barrelReload) {
-            // The pump returns past the camera at the end of a reload. Only
-            // correct the part of the stroke that would put the wrist in the body.
+        if (stockReload) {
+            // Keep the Benelli clear through each shell without pushing it
+            // farther out when the closing stroke already clears the chest.
             const f32 depth = vDot(vSub(matPos(rightHand), matPos(chestNow)), forward);
-            reach = std::max(reach, (pumpEnd ? 0.24f : 0.21f) - depth);
+            reach = std::max(reach, (barrelReload ? 0.21f : 0.24f) - depth);
         }
         matPosSet(rightHand, vAdd(matPos(rightHand), vMul(forward, reach)));
         if (supportBlend_ > 0.001f) solveArm(true, rightHand);
+        if (benelliReload && Gear::traceOn(Gear::Channel::Coop))
+            Gear::trace(Gear::Channel::Coop, "coop body Benelli reload action=%d depth=%.3f\n",
+                        actions_.action(), vDot(vSub(matPos(rightHand), matPos(chestNow)), forward));
         Gear::Mat4 leftGoal = mulRows(leftInRight, rightHand);
         // During a throw each arm travels independently. During the pump the
         // fore-end travels with the barrel, which pitches separately from the view.
