@@ -174,11 +174,36 @@ void remoteBeamOnly(OBJ* object) {
     for (i64 i = 0; MDF* light = ai.OBJ_MDFGet(object, kLightComponent, i); ++i)
         if (ai.LIG_TypeGet(light) == kOmni) ai.MDF_Seti(light, kDisable, 0, 1);
 }
+// The four linked shells are separate objects, outside Puppet::depthRangeSet.
+// Only change the remote gun's copies, never the first-person template.
+void remoteShellsWorldDepth(Weapon_Puppet& gun) {
+    constexpr i64 kVisual = 3;
+    constexpr u32 kDepthRange = 0x100;
+    const auto& ai = *g_AIFunctionTable;
+    int visuals = 0, ranged = 0;
+    for (int i = 0; i < 4; ++i) {
+        OBJ* shell = gun.cartridge(i);
+        if (!shell) continue;
+        const i64 count = ai.OBJ_MdfCountGetByType(shell, kVisual);
+        for (i64 rank = 0; rank < count; ++rank) {
+            MDF* visual = ai.OBJ_MDFGet(shell, kVisual, rank);
+            if (!visual) continue;
+            ai.VIS_DrawMaskSet(visual, 0, kDepthRange);
+            ++visuals;
+            if (ai.VIS_DrawMaskGet(visual) & kDepthRange) ++ranged;
+        }
+    }
+    Gear::trace(Gear::Channel::Coop, "coop shell visuals=%d firstPerson=%d\n", visuals, ranged);
+}
+
 }  // namespace
 
 void PlayableActor::remoteBodySetup(i32 family, i32 outfit, const Shape_Manager::SpawnData& look) {
     survivorAppearanceSet(family, outfit, look);
     survivorAppearanceBound_ = true;
+    if (remoteBagLink_ != -1) remoteBagShow(false);
+    remoteBagState_ = kBagNone;
+    remoteBagKit_ = false;
     remoteScannerSet(false);  // (its pad was on the old puppet)
     remoteScanner_ = false;
     if (weaponInUse_)
@@ -252,6 +277,8 @@ void PlayableActor::remoteWeaponSet(i32 type) {
             remoteWeaponType_ = type;
             weapon->armedBy(this);
             body->weaponSet(weapon);
+            if (type == kDoubleBarrel)
+                if (auto* gun = dynamic_cast<Weapon_Puppet*>(weapon->puppet())) remoteShellsWorldDepth(*gun);
         }
     }
 
@@ -549,10 +576,17 @@ void PlayableActor::remoteBagShow(bool on) {
         }
         g_AIFunctionTable->OBJ_ControlRenderSet(bag, 1);
         if (remoteBagLink_ == -1) remoteBagLink_ = body->boneLink(bag, kBagBone, nullptr);
+        if (remoteBagLink_ != -1) {
+            if (auto* shapes = instanceOf<Shape_Manager>(body->object))
+                shapes->partsShow(kWornBackpackPart, false);
+        } else {
+            g_AIFunctionTable->OBJ_ControlRenderSet(bag, 0);
+        }
     } else {
         g_AIFunctionTable->OBJ_ControlRenderSet(bag, 0);
         if (remoteBagLink_ != -1) body->boneUnlink(remoteBagLink_);
         remoteBagLink_ = -1;
+        backpackShow();
     }
 }
 
@@ -1243,6 +1277,7 @@ void PlayableActor::remoteBodyEvent(RemoteBodyEvent event, i32 argument) {
         if (auto* gun = dynamic_cast<Weapon_Puppet*>(weapon->puppet())) {
             if (opening) {
                 if (!gun->cartridgesMade()) gun->cartridges(2);
+                remoteShellsWorldDepth(*gun);
                 gun->cartridges((argument & 0x100) ? 1 : 0);
                 g_AIFunctionTable->SND_InstanceParamSet(-1, kReloadSpeedSoundGlobal, speed);
             } else if (stage == 1) {

@@ -349,7 +349,7 @@ void PlayableActor::backpackShow() {
     const i32 size = questItems ? questItems->backpack() : -1;
 
     if (Shape_Manager* shapes = instanceOf<Shape_Manager>(humanPuppet->object)) {
-        shapes->partsShow(kBackpackPart, size >= 0);
+        shapes->partsShow(kBackpackPart, size >= 0 && remoteBagLink_ == -1 && !remoteSearchBag_);
         if (size >= 0) shapes->partMaterialLevelSet(kBackpackPart, 0, size);
     }
 

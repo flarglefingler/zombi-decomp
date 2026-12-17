@@ -397,6 +397,8 @@ def double_barrel_reload(temp):
                           [*place, "--start", "7,-7,55.5,-90", "--give", "WPN_HunterShotGun_Entity,2,20", *fire],
                           [*place, "--start", "4,-5.4,55.5,90", "--give", "WPN_HunterShotGun_Entity,1,20", *fire], 660)
     for log, expected in ((host, [0, 1, 2, 3]), (guest, [0, 1, 3])):
+        masks = re.findall(r"coop shell visuals=(\d+) firstPerson=(\d+)", log)
+        assert masks and masks[-1] == ("4", "0"), f"remote shells need world depth: {masks}"
         stages = [int(value) for value in re.findall(r"coop double-barrel stage=(\d+)", log)]
         assert stages == expected, f"double-barrel stages {stages}, expected {expected}"
     print("ok    double-barrel opens, inserts one or two shells and closes on the other machine")
