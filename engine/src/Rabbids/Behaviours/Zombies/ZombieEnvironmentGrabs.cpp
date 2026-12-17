@@ -24,6 +24,7 @@
 #include "Rabbids/Puppet/SoftCol.h"
 #include "Rabbids/UserInterface/DialogManager.h"
 #include "Rabbids/Behaviours/Player/PlayerPosture.h"
+#include "Rabbids/Coop/CoopLink.h"
 #include "Rabbids/Behaviours/Player/PlayerTraversal.h"
 #include "Rabbids/Gameplay/Traversal/MovementAreas.h"
 #include "Rabbids/Weapons/DamageInfo.h"
@@ -155,6 +156,13 @@ void BehaviourEnvironmentGrab::pair(PlayableActor& player, i32 generic, i32 refe
 
     auto zombieAction = std::make_unique<BehaviourPairedBunny>();
     zombieAction->configure(generic, &player, startUpdate, reference, zombieAlign, true, frame_, zombieScale);
+    // The host's remote body has no behaviour manager driving its side of the pair.
+    if (id() == kBehaviourCrouchGrab && player.remoteBody()) {
+        zombieAction->partnerlessSet(true);
+        owner_->startDirect(zombiePair_, std::move(zombieAction));
+        CoopLink::grabStepSend(player, static_cast<BunnyActor*>(owner_), generic, playerDone, 0, &frame_);
+        return;
+    }
     owner_->startDirect(zombiePair_, std::move(zombieAction));
 
     auto playerAction = std::make_unique<BehaviourPairedPlayer>();
@@ -228,7 +236,7 @@ i32 BehaviourCrouchGrab::update(f32, bool abort) {
     Puppet* zombie = owner_->puppet();
     switch (phase_) {
         case kPhaseStart: {
-            CrouchArea* area = target->crouchAreaIn();
+            CrouchArea* area = CoopLink::grabArea(*target);
             if (!area) return kFailed;
 
             i32 generic = kCrouchGrabSameFacingAction;
@@ -247,8 +255,8 @@ i32 BehaviourCrouchGrab::update(f32, bool abort) {
 
             area->object->matrixGetM44(&frame_);
             pair(*target, generic, 0, kAlignFixedFrame, kAlignFixedFrame, false);
-            target->rumbleGrabEnter();
-            phase_ = kPhaseWaitPlayerPair;
+            if (!target->remoteBody()) target->rumbleGrabEnter();
+            phase_ = target->remoteBody() ? kPhaseStruggleStart : kPhaseWaitPlayerPair;
 
             return kRunning;
         }
@@ -314,7 +322,9 @@ i32 BehaviourCrouchGrab::update(f32, bool abort) {
 
 i32 BehaviourCrouchGrab::stop(i32 reason) {
     PlayableActor* target = player();
-    pairStop(target, reason != kDone);
+    const bool remote = target && target->remoteBody();
+    if (remote) CoopLink::grabStepSend(*target, static_cast<BunnyActor*>(owner_), -1, true, 0);
+    pairStop(target, !remote && reason != kDone);
     if (target && !spared_) bite(*target);
     excludeGrabCollision(*owner_, false);
 

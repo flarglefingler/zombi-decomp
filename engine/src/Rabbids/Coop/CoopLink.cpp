@@ -22,6 +22,7 @@
 #include "Rabbids/Behaviours/Zombies/ZombieSpecials.h"
 #include "Rabbids/Behaviours/Zombies/ZombieGrabs.h"
 #include "Rabbids/Behaviours/Player/PlayerPaired.h"
+#include "Rabbids/Behaviours/Player/PlayerPosture.h"
 #include "Rabbids/Behaviours/ActionBehaviours.h"
 #include "Rabbids/Managers/AIManager.h"
 #include "Rabbids/Camera/CAM_PlayableActorCamera.h"
@@ -373,6 +374,7 @@ struct BodyExtra {
     i16 grabAction =
         -1;  // the action of its first person in a zombie's grab (its paired action's, coop.md 12.72), -1 none
     MountedWeapon::Pose mount;
+    u32 passage = 0;
     bool hasDose = false;
     u16 health = 0;  // its health in tenths (healthPacked): the zombies' punch-or-grab roll reads it (coop.md 12.72)
     u32 platform =
@@ -903,7 +905,8 @@ void extraWrite(Writer& packet, const BodyExtra& extra) {
     packet.u8v(extra.crouchDrop);
     packet.u16v(u16(extra.grabAction));
     packet.u16v(extra.health);
-    packet.u8v((extra.hasDose ? 1 : 0) | (extra.mount.key ? 2 : 0) | (extra.ladderPhase >= 0 ? 4 : 0));
+    packet.u8v((extra.hasDose ? 1 : 0) | (extra.mount.key ? 2 : 0) | (extra.ladderPhase >= 0 ? 4 : 0) | (extra.passage ? 8 : 0));
+    if (extra.passage) packet.u32v(extra.passage);
     if (extra.ladderPhase >= 0) packet.u8v(u8(std::lround(extra.ladderPhase * 255.0f)));
     if (extra.mount.key) {
         packet.u32v(extra.mount.key);
@@ -931,6 +934,7 @@ BodyExtra extraRead(Reader& reader) {
     extra.grabAction = i16(reader.u16v());
     extra.health = reader.u16v();
     const u8 equipment = reader.u8v();
+    if (equipment & 8) extra.passage = reader.u32v();
     extra.ladderPhase = (equipment & 4) ? f32(reader.u8v()) / 255.0f : -1.0f;
     extra.hasDose = (equipment & 1) != 0;
     extra.mount = {};
@@ -1035,6 +1039,8 @@ BodyExtra extraOf(const PlayableActor& actor) {
         extra.flags |= kBodyDeepWater;
     if (actor.runningShown()) extra.flags |= kBodyRunning;
     extra.weapon = u16(actor.weaponTypeShown());
+    if (auto* area = actor.crouchAreaIn(); area && area->object && actor.alive())
+        extra.passage = area->object->saveKeyGet();
     extra.crouchDrop = u8(std::clamp(std::lround(actor.crouchDropShown() * 100.0f), 0L, 255L));
     ridingOf(actor, extra);
     static u8 lastFlags = 0xFF;
@@ -3012,6 +3018,9 @@ void grabStepReceive(Reader& reader) {
     const i32 generic = i32(reader.u32v());
     const bool done = reader.u8v() != 0;
     const u8 flags = reader.u8v();
+    const bool passage = (flags & CoopLink::kGrabStepPassage) != 0;
+    Gear::Mat4 frame{};
+    if (passage) reader.read(&frame, sizeof frame);
     if (reader.bad) return;
 
     PlayerManager* players = PlayerManager::instance();
@@ -3033,14 +3042,19 @@ void grabStepReceive(Reader& reader) {
     // (the kill's camera, the third person's, before its pair: BehaviourGrab::update's thirdPersonRequest)
     if (flags & CoopLink::kGrabStepThirdPerson)
         if (CAM_PlayableActorCamera* camera = local->camera()) camera->thirdPersonRequest(0);
-    if (g_guestGrab.zombieKey == 0) local->lowerWeapon(-1.0f);  // (the grab starts with the weapon down)
+    if (passage) {
+        if (auto* crouched = local->behaviours().first(kBehaviourCrouched))
+            static_cast<BehaviourCrouched&>(*crouched->behaviour).keepWeaponLowered();
+    } else if (g_guestGrab.zombieKey == 0) local->lowerWeapon(-1.0f);  // (the grab starts with the weapon down)
     g_guestGrab.zombieKey = zombieKey;
 
     std::unique_ptr<Behaviour> behaviour = local->behaviourTable().create(kBehaviourPairedAction);
     if (!behaviour) behaviour = std::make_unique<BehaviourPairedPlayer>();
     if (auto* paired = dynamic_cast<BehaviourPairedAction*>(behaviour.get())) {
         const AIManager* ai = AIManager::instance();
-        paired->configure(generic, zombie, ai ? ai->updates() : 0, 0, kAlignOwnFacingMode, done);
+        constexpr i32 kAlignFixedFrame = 6;
+        paired->configure(generic, zombie, ai ? ai->updates() : 0, 0, passage ? kAlignFixedFrame : kAlignOwnFacingMode,
+                          done, frame);
         paired->partnerlessSet(true);
     }
     local->startDirect(g_guestGrab.paired, std::move(behaviour));
@@ -5929,7 +5943,18 @@ bool CoopLink::remoteHasDose(u32 slot) {
     return host() && slot < g_remoteExtra.size() && g_remoteSeen[slot] && g_remoteExtra[slot].hasDose;
 }
 
-void CoopLink::grabStepSend(Actor& player, BunnyActor* zombie, i32 generic, bool done, u8 flags) {
+CrouchArea* CoopLink::grabArea(PlayableActor& player) {
+    if (!player.remoteBody()) return player.inCrouchArea() ? player.crouchAreaIn() : nullptr;
+    const Player* owner = player.player();
+    if (!host() || !owner) return nullptr;
+    const u32 slot = owner->index;
+    if (slot >= g_remoteExtra.size() || !g_remoteSeen[slot]) return nullptr;
+    const u32 key = g_remoteExtra[slot].passage;
+    return key ? modelOfKey<CrouchArea>(key) : nullptr;
+}
+
+void CoopLink::grabStepSend(Actor& player, BunnyActor* zombie, i32 generic, bool done, u8 flags,
+                            const Gear::Mat4* passage) {
     if (!host()) return;
 
     auto* body = dynamic_cast<PlayableActor*>(&player);
@@ -5947,7 +5972,9 @@ void CoopLink::grabStepSend(Actor& player, BunnyActor* zombie, i32 generic, bool
     packet.u32v(zombieKey);
     packet.u32v(u32(generic));
     packet.u8v(done ? 1 : 0);
+    if (passage) flags |= kGrabStepPassage;
     packet.u8v(flags);
+    if (passage) packet.raw(passage, sizeof *passage);
     g_session->send(u8(owner->index), coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
     Gear::trace(Gear::Channel::Coop, "coop host grab step to=%u zombie=%08X generic=%X done=%d flags=%u\n",
                 unsigned(owner->index), zombieKey, unsigned(generic), done ? 1 : 0, unsigned(flags));

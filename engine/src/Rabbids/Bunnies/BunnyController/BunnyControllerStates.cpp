@@ -10,6 +10,7 @@
 #include <limits>
 
 #include "Gear/Logging/Log.h"
+#include "Rabbids/Coop/CoopLink.h"
 #include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Behaviours/Zombies/ZombieEnvironmentGrabs.h"
 #include "Rabbids/Behaviours/Zombies/ZombieGrabs.h"
@@ -1265,8 +1266,8 @@ bool BunnyController::tryEnvironmentGrab(PlayableActor& player, bool crawling) {
     const Gear::Vec3 delta = feet - zombie;
     const f32 distance = Gear::length(delta);
 
-    if (player.inCrouchArea() && !crawling && distance < limits.crouch) {
-        const CrouchArea* area = player.crouchAreaIn();
+    if (!crawling && distance < limits.crouch) {
+        const CrouchArea* area = CoopLink::grabArea(player);
         if (area && !area->noZombieGrab() &&
             Gear::dot(area->object->sightGet(), area->object->posGet() - zombie) > 0.0f) {
             machine_.dispatch(kEventCrouchGrab);

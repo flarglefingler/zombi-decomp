@@ -37,6 +37,7 @@ struct WeaponPafRecord;
 class PlayableActor;
 class AI_InteractiveObjectCallback;
 class Ladder;
+class CrouchArea;
 class ActivatorEvent;
 class DoorBlocker;
 class Entity;
@@ -135,7 +136,10 @@ public:
     static constexpr u8 kGrabStepInjected = 8;
     static constexpr u8 kGrabStepPrompt = 1;
     static constexpr u8 kGrabStepThirdPerson = 2;
-    static void grabStepSend(Actor& player, BunnyActor* zombie, i32 generic, bool done, u8 flags);
+    static constexpr u8 kGrabStepPassage = 16;
+    static CrouchArea* grabArea(PlayableActor& player);
+    static void grabStepSend(Actor& player, BunnyActor* zombie, i32 generic, bool done, u8 flags,
+                             const Gear::Mat4* passage = nullptr);
 
     // A guest's finishing blow on one of the host's zombies (docs/after-finishing/coop.md 12.23): its begin (`end` false) or its end,
     // sent to the host, which runs the game's own on its zombie. True on a guest (the caller leaves the zombie's part to the host)

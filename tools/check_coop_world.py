@@ -299,6 +299,30 @@ def finish_stomp(temp):
     print("ok    the host's body of the guest stomps whole: a foot rises over 0.4 m, none under the ground")
 
 
+def passage_grabs(temp):
+    """Either player enters first. Both machines must play both halves of the ambush and release the victim."""
+    for place, world, entry, behind, zombie, victim, attacker in [
+        ("tower", "M10_TowerBeachtoTowerCastleInterior", "-211.809,-66.940,-20,91.1", "-211.809,-69.94,-20,91.1",
+         "LD_SPW_SleeperTraitor_002_Grab", 400, 573),
+        ("palace", "M06_PalaceSAS1toPalace", "-321.543,-12.556,6,89.6", "-321.543,-12.906,6,89.6",
+         "SPW_Zombie_Chambre01", 405, 637),
+    ]:
+        base = ["--wog", world, "--every", "6", "--zombie", zombie, "--interact", "--anim", "--melee"]
+        for lead in (0, 1):
+            name = place + ("guest" if lead else "host")
+            args = [[*base, "--start", entry if i == lead else behind,
+                     "--input", "180 .;2 E;300 W;260 ." if i == lead else "742 ."] for i in (0, 1)]
+            logs = session(temp, name + "h", name + "g", *args, 742)
+            own = re.findall(r"coop own grab action=(-?\d+)", logs[lead])
+            shown = re.findall(r"coop body grab action=(\d+) has=1", logs[1 - lead])
+            stages = [str(victim + i) for i in range(3)]
+            assert own[-4:] == stages + ["-1"] and shown[:3] == stages, (name, own, shown)
+            for side, log in enumerate(logs):
+                actions = re.findall(rf"zombie {zombie}\.obj st .*? act (-?\d+) node", log)
+                assert all(str(attacker + i) in actions for i in range(3)), (name, side, actions)
+            print(f"ok    {name} both players see the victim and the attacking zombie through the grab")
+
+
 def crawler_grab_guest(temp):
     """A crawler's grab of the guest (coop.md 12.72): the guest stands where crawlg's player did and the host's crawler (the shin
     hit's) comes for it. The guest's body carries its owner's health, so the punch curve lets the crawler grab after a few punches; the
@@ -1831,6 +1855,8 @@ def main():
         finish_stomp(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-crawler-grab-") as temp:
         crawler_grab_guest(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-passage-") as temp:
+        passage_grabs(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-reload-") as temp:
         shotgun_reload(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-benelli-") as temp:
