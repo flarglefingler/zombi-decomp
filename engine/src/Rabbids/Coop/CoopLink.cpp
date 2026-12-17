@@ -1026,7 +1026,13 @@ BodyExtra extraOf(const PlayableActor& actor) {
     const bool lowering = actor.scannerRaised() && actor.puppet() && !actor.loweredOrNone();
     if (actor.scannerRaised() && !lowering) extra.flags |= kBodyScanning;
     if (actor.flashLightHighBeam()) extra.flags |= kBodyHighBeam;
-    if (actor.deepWaterShown()) extra.flags |= kBodyDeepWater;
+    // BehaviourDeepWater stays active through the entire put-away. Send the
+    // falling edge when the owner starts Backpack_Lift_TakeIn, not at exit.
+    constexpr i32 kLiftTakeIn = 123;
+    const bool water = actor.deepWaterShown() && actor.puppet();
+    const bool waterLower = water && !actor.loweredOrNone();
+    if (water && !waterLower && actor.puppet()->actions().action() != kLiftTakeIn)
+        extra.flags |= kBodyDeepWater;
     if (actor.runningShown()) extra.flags |= kBodyRunning;
     extra.weapon = u16(actor.weaponTypeShown());
     extra.crouchDrop = u8(std::clamp(std::lround(actor.crouchDropShown() * 100.0f), 0L, 255L));
@@ -1069,7 +1075,7 @@ BodyExtra extraOf(const PlayableActor& actor) {
                 extra.ladderPhase = std::clamp(body->actions().nodeRatio(action), 0.0f, 1.0f);
             } else if (actor.lowerPending() || actor.lowering())
                 extra.thirdAction = PlayableActor::RemoteBodyShown::kLowerForLadder;
-        } else if (approaching && (actor.lowerPending() || actor.lowering()))
+        } else if (waterLower || (approaching && (actor.lowerPending() || actor.lowering())))
             extra.thirdAction = PlayableActor::RemoteBodyShown::kLowerForTraversal;
         else if (actor.alive() && (body->kind() == kThirdPersonKind || extra.mount.key || vault))
             extra.thirdAction = i16(body->actions().action());

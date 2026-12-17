@@ -358,10 +358,18 @@ def shotgun_reload(temp):
     host_text, guest_text = session(temp, "host", "guest", [*place, "--start", "7,-7,55.5,-90", "--input", "900 ."],
                                     [*place, "--start", "4,-5.4,55.5,90", "--give", "WPN_ShotGun01_Entity,4,9", "--input",
                                      "150 .;10 RMB;5 RMB+LMB;60 RMB;5 RMB+LMB;60 RMB;30 .;3 R;500 ."], 900)
+    recoil = [float(v) for v in re.findall(r"coop body stride .* recoil=([0-9.]+)", host_text)]
+    kicks = sum(a < 1.0 <= b for a, b in zip(recoil, recoil[1:]))
+    assert kicks == 2 and recoil[-1] == 0, f"expected two separate kicks and recovery, got {recoil}"
     rounds = re.findall(r"coop body reload round action=(\d+) end=(\d)", host_text)
     shells = [a for a, e in rounds if e == "0"]
     assert len(shells) >= 2, f"the body did not put the shells in one by one: {rounds}"
     assert rounds and rounds[-1][1] == "1", f"the body did not end the reload: {rounds}"
+    # A gap between shell events used to put the gun back at the chest (weapon wait 39).
+    start = host_text.index("coop body reload round action=")
+    end = host_text.index(f"coop body reload round action={rounds[-1][0]} end=1", start)
+    inserts = host_text[start:end]
+    assert "coop body idle action=39 weapon=2 " not in inserts, "pump shotgun returned to idle between shells"
     print(f"ok    the pump shotgun's reload is shown shell by shell ({len(shells)} shells) and ended on the other machine")
 
 
@@ -500,6 +508,11 @@ def deep_water_shown(temp):
     rows = [(int(a), int(b), float(c), int(w)) for a, b, c, w in
             re.findall(r"coop body deep water state=(\d) action=(\d+) has=1 bag=\d above=(\S+) weapon=(\d+)", host_text)]
     assert rows, "the guest's deep water was not shown on its body"
+    before = host_text.split("coop body deep water", 1)[0]
+    assert "coop body weapon type=1 action=49 " in before, "pistol vanished without lowering before the bag lift"
+    flags = [(int(f) & 32, int(w)) for f, w in re.findall(r"coop own flags=(\d+) weapon=(\d+)", guest_text)]
+    raised = flags.index((32, 0))
+    assert (0, 0) in flags[raised:flags.index((0, 1), raised)], "bag lowering was delayed until weapon draw"
     actions = {a for _, a, _, _ in rows}
     assert {120, 121, 122, 123} <= actions, f"the bag's actions were not all played: {sorted(actions)}"
     held = [c for s, a, c, _ in rows if s == 2 and a in (121, 122)]
@@ -1414,12 +1427,15 @@ def gait(temp):
         [*place, "--start", "4,-5.4,55.5,90", "--input", "300 .;200 W;60 .;150 W+LShift;60 .;250 W+LCtrl;300 ."], 1300)
     rows = []
     for line in host_text.splitlines():
-        m = re.search(r"coop body stride speed=(\S+) blend=(\S+) phase=(\S+) at=(\S+),(\S+) left=\S+ right=\S+ feet=(\S+) stance=(\d)(\d) steps=(\d+) run=(\S+)", line)
+        m = re.search(r"coop body stride speed=(\S+) blend=(\S+) phase=(\S+) at=(\S+),(\S+) left=\S+ right=\S+ feet=(\S+) stance=(\d)(\d) steps=(\d+) run=(\S+) sprint=(\S+)", line)
         if m:
             f = [float(v) for v in m[6].split(",")]
             rows.append((float(m[1]), float(m[2]), (f[:3], f[3:]), (int(m[7]), int(m[8])), int(m[9]), float(m[10]), float(m[3]),
-                         (float(m[4]), float(m[5]))))
+                         (float(m[4]), float(m[5])), float(m[11])))
     assert len(rows) >= 60, f"too few samples: {len(rows)}"
+    assert any(r[8] > 0.85 and r[0] > 4.3 for r in rows), "sprint pose never blended in at speed"
+    assert any(r[8] < 0.05 and r[5] > 0.8 and 2.6 < r[0] < 3.6 for r in rows), "sprint pose leaked into the jog"
+    assert rows[-1][8] < 0.05, "sprint pose persisted after stopping"
     moved = []
     for a, b in zip(rows, rows[1:]):
         if a[1] < 0.95 or b[1] < 0.95 or a[0] < 1.0:

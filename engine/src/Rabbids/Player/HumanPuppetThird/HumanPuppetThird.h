@@ -190,6 +190,8 @@ public:
     void remoteRunSet(bool running) { remoteRunning_ = running; }
     f32 crouchShare() const;  // how far into the crouch, 0 standing to 1 down
     void remoteStride(f32 dt);
+    void remoteShotKick(f32 degrees);
+    f32 recoilDegrees() const { return recoilDegrees_; }
     // ... a whole-body clip (remoteWholeClipSet) lowered or raised as one so its lower foot is on the floor: a first person's clip has its
     // hips where the camera wants them, and its stomp lands below the standing foot (coop.md 12.72)
     void remoteGroundFit();
@@ -245,6 +247,7 @@ public:
     void remoteArmsBegin();
     void remoteArmsEnd();
     f32 strideRun() const { return strideRun_; }
+    f32 strideSprint() const { return strideSprint_; }
     f32 strideSpeed() const { return strideSpeed_; }
     u32 strideSteps() const { return strideSteps_; }
     // A foot of the gait (0 left, 1 right): where the gait put it (world), whether it is on its plant, and its roll
@@ -292,6 +295,9 @@ private:
     void aimingSpine(f32 dt, f32 yaw, f32 pitch);
     void aimingHead(f32 dt, const Gear::Vec3& target);
     void remoteLookPose(f32 dt);
+    void remoteRecoil(f32 dt);
+    f32 recoilDegrees_ = 0.0f;
+    f32 recoilVelocity_ = 0.0f;
 
     // 0x1007FBA0's end while the IK has run (+0xADC): each bone from the animation's local toward
     // the kept one by the blend (+0x5DC) and set back
@@ -377,6 +383,7 @@ private:
     Gear::Vec3 strideWay_{0.0f, 1.0f, 0.0f};  // the way it moves in its object's space, the swing's across
     f32 stridePhase_ = 0.0f;  // turns: 0 to 1 over a cycle of two steps
     f32 strideBlend_ = 0.0f;
+    f32 strideSprint_ = 0.0f;  // sprint posture over the normal jog
     f32 strideRun_ = 0.0f;  // 0 a walk, 1 a run
     f32 strideSpeed_ = 0.0f;
     u32 strideSteps_ = 0;

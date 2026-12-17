@@ -1228,6 +1228,7 @@ private:
         false;  // ours (co-op): the aim the body was last shown in (its raise 47 and release 48 play on the change)
     bool remoteCrouchEdge_ =
         false;  // ours (co-op): the crouch the body was last shown in (the weapon's StandToCrouch on the change)
+    f32 remoteShellSpeed_ = 1.0f;  // shared by the opening, each shell and the closing action
     f32 remoteBusyTime_ =
         0.0f;  // ours (co-op): seconds the busy action has been playing (a bare shove's clip never ends)
     f32 remoteBloodTime_ =

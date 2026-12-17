@@ -132,6 +132,43 @@ void turnAxes(Gear::Mat4& m, const Gear::Vec3& axis, f32 angle) {
 
 }  // namespace
 
+namespace {
+constexpr f32 kKickRate = 23.0f;  // peak after 43 ms
+}
+
+void HumanPuppetThird::remoteShotKick(f32 degrees) {
+    // An impulse on a critically damped spring. Limit stacked shots in a burst.
+    recoilVelocity_ = std::min(380.0f, std::max(0.0f, recoilVelocity_) + degrees * kKickRate * std::exp(1.0f));
+}
+
+void HumanPuppetThird::remoteRecoil(f32 dt) {
+    if (remoteOwnClip_ || (recoilDegrees_ < 0.01f && recoilVelocity_ <= 0.0f)) {
+        recoilDegrees_ = recoilVelocity_ = 0.0f;
+        return;
+    }
+    const f32 slope = recoilVelocity_ + kKickRate * recoilDegrees_;
+    const f32 decay = std::exp(-kKickRate * dt);
+    recoilDegrees_ = std::min(7.0f, (recoilDegrees_ + slope * dt) * decay);
+    recoilVelocity_ = (recoilVelocity_ - kKickRate * slope * dt) * decay;
+    if (recoilDegrees_ >= 7.0f) recoilVelocity_ = 0.0f;
+
+    // Move both solved grips with the chest. Let the firing shoulder give
+    // slightly and keep the head steadier than the stock.
+    const auto& ai = *g_AIFunctionTable;
+    const Gear::Vec3 right{std::cos(aimYawWanted_), std::sin(aimYawWanted_), 0.0f};
+    const f32 kick = recoilDegrees_ * kDegrees;
+    auto bend = [&](u32 bone, f32 pitch, f32 twist) {
+        Gear::Mat4 m;
+        ai.SKL_OwnerGet(skeleton_, bone, &m);
+        turnAxes(m, right, pitch * kick);
+        turnAxes(m, {0, 0, 1}, twist * kick);
+        ai.SKL_OwnerSet(skeleton_, bone, &m);
+    };
+    bend(kSpine, 0.45f, 0.0f);
+    bend(kSpine1, 0.55f, -0.30f);
+    bend(kNeck, -0.55f, 0.20f);
+}
+
 void HumanPuppetThird::remoteLook(f32 dt) {
     if (!skeleton_) return;
 
@@ -834,6 +871,7 @@ void HumanPuppetThird::remoteStride(f32 dt) {
     if (strideBlend_ < 1e-3f) {
         strideBlend_ = 0.0f;
         stridePhase_ = 0.0f;
+        strideSprint_ = 0.0f;
         for (StrideFoot& foot : strideFoot_) foot = StrideFoot{};
         if (crouch <= 0.0f)
             return;  // (crouched, the legs are solved standing still too: the feet where the idle has them)
@@ -844,6 +882,11 @@ void HumanPuppetThird::remoteStride(f32 dt) {
     // while the foot is down)
     const f32 runTarget = std::clamp((speed - kWalkMost) / (kRunFrom - kWalkMost), 0.0f, 1.0f);
     strideRun_ += (runTarget - strideRun_) * std::min(1.0f, dt * kRunRate);
+    // The jog already uses the running cycle at 3 m/s. Only lean into a sprint
+    // when the owner is running and actually gaining ground.
+    const f32 sprintTarget = remoteRunning_ ? smoothStep((speed - 3.0f) / 1.5f) : 0.0f;
+    strideSprint_ += (sprintTarget - strideSprint_) * (1.0f - std::exp(-10.0f * dt));
+    const f32 sprint = remoteOwnClip_ ? 0.0f : strideSprint_ * (1.0f - crouch) * strideBlend_;
     const f32 safeSpeed = std::max(speed, kMovingSpeed);
     const f32 dutyWalk = kDutyWalk + (kDutyWalkFast - kDutyWalk) * std::min(speed / kWalkMost, 1.0f);
     const f32 stepWalk = kStepWalkBase + kStepWalkPerSpeed * speed;
@@ -853,13 +896,15 @@ void HumanPuppetThird::remoteStride(f32 dt) {
     const f32 stepRun = kStepRunBase + kStepRunPerSpeed * speed;
     const f32 cycleRun = 2.0f * stepRun / safeSpeed;
     const f32 contact = std::clamp(kContactRun - kContactRunPerSpeed * (speed - 3.0f), 0.18f, 0.34f);
-    const f32 stanceRun = std::min(safeSpeed * contact, kFrontRun + kRearMost);
+    const f32 stanceRun = std::min(safeSpeed * contact, kFrontRun + kRearMost) - 0.08f * sprint;
     const f32 dutyRun = std::clamp(stanceRun / (safeSpeed * cycleRun), 0.2f, 0.5f);
     const f32 run = strideRun_;
     const f32 front = frontWalk + (kFrontRun - frontWalk) * run;
     const f32 duty = dutyWalk + (dutyRun - dutyWalk) * run;
     const f32 cycleSeconds = cycleWalk + (cycleRun - cycleWalk) * run;
-    const f32 heelRise = kHeelRiseWalk + (kHeelRiseRun - kHeelRiseWalk) * run;
+    const f32 heelRise = kHeelRiseWalk + (kHeelRiseRun - kHeelRiseWalk) * run + 0.035f * sprint;
+    const f32 strike = kHeelStrike - 0.22f * sprint;
+    const f32 pushOff = kPushOff - 0.24f * sprint;
     stridePhase_ += dt / cycleSeconds;
     stridePhase_ -= std::floor(stridePhase_);
     const f32 phase = stridePhase_;
@@ -881,6 +926,7 @@ void HumanPuppetThird::remoteStride(f32 dt) {
 
     const Vec way{strideWay_.x, strideWay_.y, 0.0f};  // forward of the gait, in the object's space
     const Vec lateral{strideWay_.y, -strideWay_.x, 0.0f};  // its right
+    const Vec travel = vAdd(vMul(right, way.x), vMul(forward, way.y));
     const Vec velocityWorld{strideVelocity_.x, strideVelocity_.y, strideVelocity_.z};
 
     // The animation's pose as it stands (the idle: the feet flat on the floor under the hips), in the object's space
@@ -906,7 +952,7 @@ void HumanPuppetThird::remoteStride(f32 dt) {
     const f32 weight = strideBlend_;
     const f32 drop = (legMost - std::sqrt(std::max(legMost * legMost - front * front, 0.0f)) + kHipDropExtra) * weight;
     // (up over the stance leg walking, down on it running: the walk's and the run's bobs blended)
-    const f32 bobAmplitude = kBobWalk * (1.0f - run) - kBobRun * run;
+    const f32 bobAmplitude = kBobWalk * (1.0f - run) - kBobRun * run - 0.015f * sprint;
     const f32 twoPi = 6.2831853f;
     // (a game-own clip's hips are its own but for the drop the legs' reach needs: the pad, hung on a bone of its own, stays in the hands)
     const f32 own = remoteOwnClip_ ? 0.0f : 1.0f;
@@ -926,16 +972,26 @@ void HumanPuppetThird::remoteStride(f32 dt) {
             Gear::Mat4 spine;
             ai.SKL_OwnerGet(skeleton_, kSpine, &spine);
             turnAxes(spine, {0.0f, 0.0f, 1.0f}, -pelvisYaw * (kSpineAgainst / kPelvisYaw));
-            turnAxes(spine, lateral, -(kLeanBase + kLeanPerSpeed * std::min(speed, 5.0f)) * weight);
+            const f32 lean = (kLeanBase + kLeanPerSpeed * std::min(speed, 5.0f)) * weight;
+            turnAxes(spine, lateral, -lean - 7.0f * kDegrees * sprint);
             turnAxes(spine, {1.0f, 0.0f, 0.0f}, -kCrouchLean * crouch);
             ai.SKL_OwnerSet(skeleton_, kSpine, &spine);
+            if (sprint > 0.001f) {
+                // Round the upper back and counter the lead knee with the opposite
+                // shoulder. The look and weapon solves follow this chest pose.
+                Gear::Mat4 upper;
+                ai.SKL_OwnerGet(skeleton_, kSpine1, &upper);
+                turnAxes(upper, lateral, -4.0f * kDegrees * sprint);
+                turnAxes(upper, {0, 0, 1}, 5.0f * kDegrees * sprint * std::cos(twoPi * phase));
+                ai.SKL_OwnerSet(skeleton_, kSpine1, &upper);
+            }
         }
     }
 
     // The arms against the legs, from the animation's pose; with a weapon in the hands they are its kit's
     if (strideArmsFree_ && !remoteOwnClip_) {
-        const f32 armSwing = (kArmSwingBase + kArmSwingPerSpeed * speed) * weight;
-        const f32 foreArm = (kForeArmWalk + (kForeArmRun - kForeArmWalk) * strideRun_) * weight;
+        const f32 armSwing = (kArmSwingBase + kArmSwingPerSpeed * speed) * weight + 0.16f * sprint;
+        const f32 foreArm = (kForeArmWalk + (kForeArmRun - kForeArmWalk) * strideRun_) * weight + 0.23f * sprint;
         const f32 swing = std::cos(twoPi * phase);
         struct Limb {
             u32 bone;
@@ -990,7 +1046,7 @@ void HumanPuppetThird::remoteStride(f32 dt) {
         if (foot.stance) {
             const f32 t = p / duty;  // 0 at the heel's strike, 1 at the toe's push-off
             target = foot.plant;
-            roll = kHeelStrike * (1.0f - smoothStep(t / 0.25f)) + kPushOff * smoothStep((t - 0.6f) / 0.4f);
+            roll = strike * (1.0f - smoothStep(t / 0.25f)) + pushOff * smoothStep((t - 0.6f) / 0.4f);
             // the heel comes up from 0.6 of the stance, the foot rolling onto its toes: the ankle rises (the toes stay where they stand)
             target = vAdd(target, vMul(up, heelRise * smoothStep((t - 0.6f) / 0.4f)));
         } else {
@@ -1004,7 +1060,13 @@ void HumanPuppetThird::remoteStride(f32 dt) {
             // the swing foot passes the other leg's side, over the middle line, not out to the side
             target = vAdd(target, vMul(right, (idleFoot.x > 0.0f ? -kSwingCross : kSwingCross) *
                                                   std::sin(3.14159265f * q) * weight));
-            roll = kPushOff + (kHeelStrike - kPushOff) * smoothStep(q);
+            // Fold the trailing leg early, then drive the knee forward. Both
+            // offsets vanish at toe-off and touchdown, leaving the plants fixed.
+            const f32 tuck = sprint * smoothStep(q / 0.28f) * smoothStep((0.76f - q) / 0.48f);
+            target = vAdd(target, vMul(up, 0.18f * tuck));
+            const f32 drive = sprint * smoothStep((q - 0.25f) / 0.38f) * smoothStep((1.0f - q) / 0.37f);
+            target = vAdd(target, vMul(travel, 0.14f * drive));
+            roll = pushOff + (strike - pushOff) * smoothStep(q) - 0.22f * tuck;
 
             // The foley comes before the step
             const f32 swingSeconds = (1.0f - duty) * cycleSeconds;

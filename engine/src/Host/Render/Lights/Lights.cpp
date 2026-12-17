@@ -510,10 +510,16 @@ void Renderer::Impl::addLight(const LyN::K3D::SceneLight& sceneLight, const LyN:
 
         // USE_SHADOW_MASK (0x4B5060): flag 0x400 and a first texture (+0xD4) project it
         // through the shadow term
-        if ((light.flags & kUseShadowMaskFlag) && light.textures[0] && spotMasks.size() < kMaxSpotMasks) {
+        if ((light.flags & kUseShadowMaskFlag) && light.textures[0]) {
             if (id<MTLTexture> projectedMask = id<MTLTexture>::borrow(textureBorrowed(light.textures[0], assets))) {
-                spotMasks.push_back(projectedMask);
-                gpuLight.normalAtt[2] = f32(spotMasks.size());
+                // Players share beam artwork, but each has its own shadow map.
+                const auto found = std::find(spotMasks.begin(), spotMasks.end(), projectedMask);
+                if (found != spotMasks.end()) {
+                    gpuLight.normalAtt[2] = f32(found - spotMasks.begin() + 1);
+                } else if (spotMasks.size() < kMaxSpotMasks) {
+                    spotMasks.push_back(projectedMask);
+                    gpuLight.normalAtt[2] = f32(spotMasks.size());
+                }
             }
         }
 

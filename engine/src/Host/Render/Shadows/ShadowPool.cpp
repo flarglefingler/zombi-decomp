@@ -73,10 +73,27 @@ void Renderer::Impl::assignShadowMaps(const Frustum& frustum) {
     std::stable_sort(order.begin(), order.end(),
                      [](const Candidate& left, const Candidate& right) { return left.rank < right.rank; });
 
+    // Runtime player spots already have individual texture-array slices. The
+    // single-player pool only budgets one full-size map. Charge it once and
+    // keep the other beams on their own slices, including their projected masks.
+    constexpr u32 kTorch = 0x44D0529D, kScanner = 0x36000950;
+    u32 playerBeams = 0;
     u32 asked[LyN::K3D::ShadowMapPool::kLevels] = {};
     std::string lostNames;
     for (const Candidate& candidate : order) {
         ShadowJob& job = shadowJobs[candidate.job];
+        const bool playerBeam = candidate.job >= sceneLights.shadowJobs &&
+            (lightObjects[job.light] == kTorch || lightObjects[job.light] == kScanner);
+        if (playerBeam) {
+            // A distant player's beam can still reach the room in view. Reduce
+            // its resolution with distance but never fade away wall occlusion.
+            job.fade = 1.0f;
+            if (job.level < 0) {
+                job.level = 0;
+                job.wantedResolution = kShadowSize / 4;
+            }
+            if (++playerBeams > 1) continue;
+        }
         if (job.level < 0) continue;  // 0x49CF40 leaves a light without a level alone
 
         asked[LyN::K3D::ShadowMapPool::poolOf(job.level)]++;
@@ -84,7 +101,7 @@ void Renderer::Impl::assignShadowMaps(const Frustum& frustum) {
         if (shadowPool.acquire(candidate.job, job.level, map)) {
             bool stale = false;
             shadowPool.drawn(candidate.job, stale);  // 0x4AF9E0 draws the map the frame it is given
-        } else {
+        } else if (!playerBeam) {
             job.lost = true;
             if (library && job.light < lightObjects.size()) lostNames += " " + library->nameOf(lightObjects[job.light]);
         }
@@ -98,7 +115,8 @@ void Renderer::Impl::assignShadowMaps(const Frustum& frustum) {
                       "shadow pool: level 0 %u of %u, level 1 %u of %u, level 2 %u of %u; without:", asked[0],
                       LyN::K3D::ShadowMapPool::kMapCounts[0], asked[1], LyN::K3D::ShadowMapPool::kMapCounts[1],
                       asked[2], LyN::K3D::ShadowMapPool::kMapCounts[2]);
-        const std::string text = std::string(line) + (lostNames.empty() ? " none" : lostNames);
+        const std::string text = std::string(line) + (lostNames.empty() ? " none" : lostNames) +
+                                 " player beams: " + std::to_string(playerBeams);
         if (text != loggedShadowPool) {
             Gear::traceWrite(Gear::Channel::ShadowPool, "%s\n", text.c_str());
             loggedShadowPool = text;

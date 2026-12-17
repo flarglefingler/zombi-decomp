@@ -164,6 +164,16 @@ constexpr i64 kKitMergeEverySlot = 0;
 constexpr i32 kWeaponActionsFirst = 20;  // the weapons' kits' actions (their merge into the survivor's kit)
 constexpr i32 kWeaponActionsLast = 100;
 enum : i32 { kBagNone = 0, kBagTakeOut = 1, kBagHeld = 2, kBagTakeIn = 3 };
+
+// Keep the projected beam. The owner's short-range hand and specular fills
+// are unshadowed omnis and bleed through walls on a remote copy.
+void remoteBeamOnly(OBJ* object) {
+    if (!object) return;
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    constexpr i64 kLightComponent = 9, kOmni = 0, kDisable = 3;
+    for (i64 i = 0; MDF* light = ai.OBJ_MDFGet(object, kLightComponent, i); ++i)
+        if (ai.LIG_TypeGet(light) == kOmni) ai.MDF_Seti(light, kDisable, 0, 1);
+}
 }  // namespace
 
 void PlayableActor::remoteBodySetup(i32 family, i32 outfit, const Shape_Manager::SpawnData& look) {
@@ -184,6 +194,7 @@ void PlayableActor::remoteBodySetup(i32 family, i32 outfit, const Shape_Manager:
 
     puppetSet(body);
     remoteFalloffSet(body->object);
+    remoteBeamOnly(flashLight_);
     remoteBackpackShown_ = -2;  // (the new puppet wears none yet)
     remoteSearchBag_ = false;  // (nor holds one)
     remoteSearchBagLink_ = -1;
@@ -267,6 +278,7 @@ void PlayableActor::remoteScannerSet(bool on) {
         remoteScannerRef_ = ai.OBJ_ObjRefGet(copy);
         if (OBJ* light = application->blueLight())
             if (OBJ* lightCopy = ai.OBJ_Duplicate(light)) {
+                remoteBeamOnly(lightCopy);
                 remoteScannerLight_ = ai.OBJ_ObjRefGet(lightCopy);
                 ai.OBJ_ControlRenderSet(lightCopy, 1);
             }
@@ -891,7 +903,7 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
 
     // Deep water: the bag over its head as its owner's BehaviourDeepWater plays it (0x10105900): the weapon away, the lift's take-out
     // (120) with the body's backpack shown on RightProp1, then held, still (121) or, faster than 0.05 m/s, walking (122), and the
-    // take-in (123) when its owner is out of it, the bag hidden after. The clips are the first person's: their arms over the body's
+    // take-in (123) as soon as the owner starts lowering the bag, the bag hidden after. The clips are the first person's: their arms over the body's
     // own legs and spine, as a weapon's are
     if (third && (shown.deepWater || remoteBagState_ != kBagNone)) {
         if (remoteWeaponAsked_ != 0) remoteWeaponSet(0);
@@ -1051,9 +1063,10 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
         if (remoteWeaponType_ == kDoubleBarrel && barrelStage(remoteBusyAction_) >= 0 &&
             barrelStage(remoteBusyAction_) < 3 && remoteBusyTime_ < body->actionDuration(remoteBusyAction_) + 0.5f)
             return;
-        if (remoteWeaponType_ == kBenelliM4 && reloading && remoteBusyAction_ != kActionReloadEnd &&
+        if ((remoteWeaponType_ == kPumpShotgun || remoteWeaponType_ == kBenelliM4) && reloading &&
+            remoteBusyAction_ != kActionReloadEnd &&
             remoteBusyAction_ != kActionReloadEndExpert &&
-            remoteBusyTime_ < body->actionDuration(remoteBusyAction_) + 0.15f)
+            remoteBusyTime_ < body->actionDuration(remoteBusyAction_) / remoteShellSpeed_ + 0.35f)
             return;
         const bool shoveOver = shoving && remoteBusyTime_ > kShoveSeconds;
         if (!shoveOver && body->actions().action() == remoteBusyAction_ &&
@@ -1276,13 +1289,17 @@ void PlayableActor::remoteBodyEvent(RemoteBodyEvent event, i32 argument) {
     if (event == RemoteBodyEvent::ReloadRound) {
         if (body->hasAction(argument, false)) {
             body->playAction(argument, true, false, 0);
+            body->actions().speedSet(argument, remoteShellSpeed_);
             remoteBusyAction_ = argument;
             remoteBusyTime_ = 0.0f;
         }
         const bool end = argument == kActionReloadEnd || argument == kActionReloadEndExpert;
         if (Puppet* weaponPuppet = weapon->puppet()) {
             const i32 own = end ? kWeaponPuppetReloadEnd : kWeaponPuppetReload;
-            if (weaponPuppet->hasAction(own, false)) weaponPuppet->playAction(own, true, false, 0);
+            if (weaponPuppet->hasAction(own, false)) {
+                weaponPuppet->playAction(own, true, false, 0);
+                weaponPuppet->actions().speedSet(own, remoteShellSpeed_);
+            }
         }
         Gear::trace(Gear::Channel::Coop, "coop body reload round action=%d end=%d\n", argument, end ? 1 : 0);
 
@@ -1311,6 +1328,7 @@ void PlayableActor::remoteBodyEvent(RemoteBodyEvent event, i32 argument) {
             break;
 
         case RemoteBodyEvent::Reload:
+            remoteShellSpeed_ = reloadSpeed;
             remoteBusyTime_ = 0.0f;
             action = aiming ? kActionReloadFromAim : kActionReload;
             if (Puppet* weaponPuppet = weapon->puppet())
@@ -1322,8 +1340,15 @@ void PlayableActor::remoteBodyEvent(RemoteBodyEvent event, i32 argument) {
             break;
     }
 
-    if (event == RemoteBodyEvent::Shot && !weapon->handToHand() && weapon->weaponType() < kRemoteThrowableTypeFirst)
+    if (event == RemoteBodyEvent::Shot && !weapon->handToHand() && weapon->weaponType() < kRemoteThrowableTypeFirst) {
         remoteShotShow(argument);
+        if (auto* third = dynamic_cast<HumanPuppetThird*>(body)) {
+            const i32 type = weapon->weaponType();
+            const bool shotgun = type == kPumpShotgun || type == kDoubleBarrel || type == kBenelliM4;
+            const bool rifle = type == kLeeEnfield || type == kRemington770;
+            third->remoteShotKick(shotgun ? 6.0f : rifle ? 4.8f : 2.9f);
+        }
+    }
 
     if (action != -1 && body->hasAction(action, false)) {
         body->playAction(action, true, false, 0);
@@ -1376,13 +1401,13 @@ void PlayableActor::remoteBodyStrideTrace() const {
     Gear::trace(
         Gear::Channel::Coop,
         "coop body stride speed=%.2f blend=%.2f phase=%.2f at=%.2f,%.2f left=%.2f,%.2f,%.2f right=%.2f,%.2f,%.2f "
-        "feet=%.3f,%.3f,%.3f,%.3f,%.3f,%.3f stance=%d%d steps=%u run=%.2f\n",
+        "feet=%.3f,%.3f,%.3f,%.3f,%.3f,%.3f stance=%d%d steps=%u run=%.2f sprint=%.2f recoil=%.2f\n",
         double(std::sqrt(velocity.x * velocity.x + velocity.y * velocity.y)), double(third->strideBlend()),
         double(third->stridePhase()), double(feet.x), double(feet.y), double(shins[0].x), double(shins[0].y),
         double(shins[0].z), double(shins[1].x), double(shins[1].y), double(shins[1].z), double(foot[0].x),
         double(foot[0].y), double(foot[0].z), double(foot[1].x), double(foot[1].y), double(foot[1].z),
         third->strideFootStance(0) ? 1 : 0, third->strideFootStance(1) ? 1 : 0, third->strideSteps(),
-        double(third->strideRun()));
+        double(third->strideRun()), double(third->strideSprint()), double(third->recoilDegrees()));
 }
 
 void PlayableActor::remoteBodyArmsTrace() const {

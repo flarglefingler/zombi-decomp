@@ -108,6 +108,9 @@ void HumanPuppetThird::objectPassEnd() {
         remoteLook(dt);
         remoteArmsEnd();
         remoteShouldersRaise(dt);
+        remoteRecoil(dt);
+    } else if (remoteAim_) {
+        recoilDegrees_ = recoilVelocity_ = 0.0f;
     }
     if (remoteAim_ && remoteWholeClip_) remoteGroundFit();
 
