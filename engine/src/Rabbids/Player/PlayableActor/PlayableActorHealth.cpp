@@ -300,6 +300,10 @@ void PlayableActor::pafReceive(const DamageInfo& paf) {
 }
 
 std::unique_ptr<Behaviour> PlayableActor::deathBehaviour() {
+    if (CoopLink::churchRespawn(*this)) {
+        healthSet(maxHealth(), false, false);
+        return nullptr;
+    }
     // 0x1019AF50 with the player's table: its slot 2's factory (0x1000D9D0)
     return behaviourCreate(2);
 }

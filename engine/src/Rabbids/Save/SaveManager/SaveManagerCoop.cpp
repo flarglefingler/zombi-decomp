@@ -37,6 +37,22 @@ std::vector<u8> playerBytes(const Node& profile) {
     return g_reflx_IdentifiableServicesInterface->write(player, player.hash, kSaveStreamKind, kSaveStreamAllFields);
 }
 
+// The confiscation box lives in the world section, outside the personal player record.
+// Keep the game's LootInventory format and the same campaign suffix as the player file.
+std::vector<u8> churchBytes(const Node& profile) {
+    const auto root = viewOf(profile);
+    for (size_t i = 0; i < root.arraySize("worlds"); ++i) {
+        const auto world = root.element("worlds", i);
+        for (size_t j = 0; j < world.arraySize("lootInventories"); ++j) {
+            const auto loot = world.element("lootInventories", j);
+            if (loot.structField("aiRef").u32Field("ownerKey").value_or(0) != CoopLink::kChurchBox) continue;
+            const Node& node = *loot.rawNode();
+            return g_reflx_IdentifiableServicesInterface->write(node, node.hash, kSaveStreamKind, kSaveStreamAllFields);
+        }
+    }
+    return {};
+}
+
 }  // namespace
 
 std::vector<u8>& SaveManager::coopPlayerBuffer() {
@@ -66,6 +82,11 @@ std::string SaveManager::coopPlayerFileName() {
     return name;
 }
 
+std::string SaveManager::coopChurchFileName() {
+    const auto player = coopPlayerFileName();
+    return "ZombiU_coopbox_" + player.substr(player.rfind('_') + 1);
+}
+
 void SaveManager::coopReset() {
     coopSurvivorDone_ = coopSurvivorPending_ = false;
     coopDnaHeld_ = coopKeepDna_ = coopLoadoutDone_ = false;
@@ -86,6 +107,9 @@ std::vector<u8> SaveManager::coopJoinProfile(u32 wog, i32 map) {
 bool SaveManager::coopCheckpoint() {
     if (!hasProfile_ || !g_savegame_SaveInterface || !CoopLink::guest()) return false;
     snapshot();
+    const auto box = churchBytes(profile_);
+    if (!box.empty() && !g_savegame_SaveInterface->write(coopChurchFileName().c_str(), box.data(),
+                                                         u32(box.size()), kPlayerFileVersion)) return false;
     const auto bytes = playerBytes(profile_);
     return !bytes.empty() && g_savegame_SaveInterface->write(coopPlayerFileName().c_str(), bytes.data(),
                                                            u32(bytes.size()), kPlayerFileVersion);
@@ -94,6 +118,7 @@ bool SaveManager::coopCheckpoint() {
 void SaveManager::coopPlayerFilePrepare() {
     Gear::trace(Gear::Channel::CoopEvent, "coop guest player file %s: queued\n", coopPlayerFileName().c_str());
     coopPlayerBuffer() = playerBytes(profile_);
+    coopChurchBuffer_ = churchBytes(profile_);
 }
 
 void SaveManager::coopGuestPlayerApply() {
@@ -130,6 +155,26 @@ void SaveManager::coopGuestPlayerApply() {
         drcLevel_ = hostPad;
         resumeWog_ = hostResumeWog;
         resumeMapId_ = hostResumeMapId;
+        // Only restore the box if the campaign has reached confiscation. A new
+        // guest or an older save has no personal contents to recover.
+        for (auto& entry : worlds_) {
+            for (auto& [key, items] : entry.second.loots) {
+                if (key != CoopLink::kChurchBox) continue;
+                items.clear();
+                std::vector<u8> bytes;
+                if (!g_savegame_SaveInterface->read(coopChurchFileName().c_str(), bytes, kPlayerFileVersion)) continue;
+                try {
+                    const Node box = rabbids_save::recordRead(bytes, "rabbids_save::LootInventory");
+                    const auto content = viewOf(box).structField("inventory");
+                    for (size_t i = 0; i < content.arraySize("items"); ++i) {
+                        const auto item = content.element("items", i);
+                        items.push_back({item.i32Field("type").value_or(-1), item.i32Field("count").value_or(0)});
+                    }
+                } catch (const std::exception& error) {
+                    Gear::logCoded("Rabbids", Gear::Severity::Warning, 9016, "co-op: church box: %s", error.what());
+                }
+            }
+        }
         treeUpdate();
     };
     std::vector<u8> payload;

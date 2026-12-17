@@ -103,6 +103,8 @@ public:
     static void campaignBegin(bool late, u32 areaSerial);
     static void profileSaved();
     static void playersReset();
+    static constexpr u32 kChurchBox = 0x53D0313B;
+    static bool churchRespawn(PlayableActor& actor);
     // ... and one body that went by itself
     static void bodyGone(u32 slot);
 
@@ -200,6 +202,7 @@ public:
     // A guest's copy of a zombie that is dead on the host (its health is the guest's own, untouched: the host's states say it): what the
     // finishing blow's offer reads, as the host's dead zombie offers none (BunnyActor::finishHimRefresh)
     static bool replicaDead(const Entity& zombie);
+    static bool replicaCanFinish(const Entity& zombie);
     // Another player of the session is here and alive (its body's state): a death then leaves the party's mission items with it, no lost
     // items' bag (coop.md 12.69)
     static bool othersAlive();

@@ -5,6 +5,7 @@
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/HumanPuppetThird/HumanPuppetThird.h"
 #include "Rabbids/Puppet/HumanPuppet.h"
+#include <algorithm>
 #include <cmath>
 
 #include "Gear/Logging/Trace.h"
@@ -19,6 +20,7 @@
 #include "Rabbids/UserInterface/GamePad/DRCApplication.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
+#include "Rabbids/Weapons/Weapon_Puppet.h"
 
 namespace Rabbids {
 
@@ -83,6 +85,11 @@ constexpr i32 kActionBagSearchStart = 0x14A;
 constexpr i32 kActionBagSearchEnd = 0x14C;
 constexpr u32 kSearchBagBone = 0x9BD6CFAB;
 constexpr u32 kWornBackpackPart = 8;
+constexpr i32 kPumpShotgun = 2;
+constexpr i32 kDoubleBarrel = 0x0F;
+constexpr i32 kBenelliM4 = 0x10;
+constexpr i32 kLeeEnfield = 0x11;
+constexpr i32 kRemington770 = 0x12;
 constexpr i32 kWeaponTypeCricketBat = 6;  // its shoulders raised while it holds it (coop.md 12.46)
 constexpr u32 kBodyFalloffSet = 0xC2D01670;
 constexpr u32 kVoiceFalloffSet = 0xDDD0097D;
@@ -110,7 +117,13 @@ constexpr i32 kActionWeaponWait = 39;  // Weapon_Wait: its owner's idle (holds t
 constexpr i32 kActionIronSightWait = 42;  // IronSight_Wait: the aim
 constexpr i32 kActionReloadShotgun = 72;  // the double-barrelled shotgun's reloads
 constexpr i32 kActionReloadShotgunFromAim = 76;
-constexpr i32 kWeaponTypeDoubleBarrel = 0xF;
+// Four clips per sequence: open, right shell, left shell, close.
+// The aimed and expert sequences have separate bases (WeaponEntityReload.cpp).
+int barrelStage(i32 action) {
+    for (i32 base : {kActionReloadShotgun, kActionReloadShotgunFromAim, 85, 89})
+        if (action >= base && action < base + 4) return action - base;
+    return -1;
+}
 constexpr i32 kWeaponPuppetReload = 3;  // Weapon_Puppet's actions: 1 Shoot, 3 Reload
 constexpr i32 kWeaponPuppetShoot = 1;
 constexpr i32 kWeaponPuppetWait = 0;  // Weapon_Puppet's 0 Wait, the ready state's (0x10053F50)
@@ -462,7 +475,7 @@ i32 PlayableActor::weaponTypeShown() const {
     // ... nor in a crouch area: its entry lowers it (BehaviourCrouchIn's 52 Weapon_StandToCrouch, 0x100F70D0) and its exit, past the
     // area, raises it again (BehaviourCrouched::exit, 0x100F92D0: the area cleared, then 30 Weapon_TakeOut): the first person shows
     // none in between (coop.md 12.62)
-    if (inCrouchArea()) return 0;
+    if (inCrouchArea() || isRunning(kBehaviourSlide) || isRunning(kBehaviourObstacle) || isRunning(kBehaviourLadder)) return 0;
     // ... and so does an action of the third person (the first person's arms and weapon are not shown then: coop.md 12.23)
     if (const HumanPuppet* body = puppet(); body && body->kind() == kThirdPersonPuppetKind) return 0;
 
@@ -470,6 +483,14 @@ i32 PlayableActor::weaponTypeShown() const {
 }
 
 f32 PlayableActor::crouchDropShown() const {
+    // The walk-in and weapon lowering precede action 349. Duck and stand within that clip.
+    if (isRunning(kBehaviourSlide)) {
+        const auto* body = puppet();
+        if (!body || body->actions().action() != RemoteBodyShown::kSlideUnder) return 0.0f;
+        const f32 t = body->actions().nodeRatio(-1);
+        const f32 blend = std::clamp(std::min(t, 1.0f - t) / 0.22f, 0.0f, 1.0f);
+        return 0.80f * blend * blend * (3.0f - 2.0f * blend);
+    }
     // The first person's crouch (a crouch area's: docs/player.md, Crouch), whichever of the survivor's puppets is in use
     HumanPuppet* body = const_cast<HumanPuppet*>(puppet());
     if (!body) return 0.0f;
@@ -670,22 +691,47 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
         Gear::trace(Gear::Channel::Coop, "coop body grab action=-1\n");
     }
 
-    // Whatever puts its owner in the third person (the backpack's kneel, a loot, a vault, a grab...) is an action of the third-person
+    // Take traversal poses from the FPS kit. The replicated position already carries the obstacle's root motion.
+    const bool vault = third && !shown.scanning && RemoteBodyShown::vaultAction(shown.thirdAction);
+    const bool ladder = third && !shown.scanning && shown.ladderPhase >= 0 && RemoteBodyShown::ladderAction(shown.thirdAction);
+    const bool traversal = vault || ladder;
+    if ((RemoteBodyShown::vaultAction(remoteClipSwapped_) || RemoteBodyShown::ladderAction(remoteClipSwapped_)) &&
+        (!traversal || remoteClipSwapped_ != shown.thirdAction)) {
+        remoteClipRestore();
+        remoteThirdAction_ = -1;
+    }
+    if (traversal && remoteClipSwapped_ != shown.thirdAction) {
+        remoteClipRestore();
+        if (remoteWeaponAsked_ != 0) remoteWeaponSet(0);
+        if (remoteKitSlotMerge(kFirstPersonPuppetKind, shown.thirdAction)) {
+            remoteClipSwapped_ = shown.thirdAction;
+            if (ladder && (shown.thirdAction == 311 || shown.thirdAction == 312))
+                remoteKitSlotMerge(kFirstPersonPuppetKind, shown.thirdAction == 311 ? 314 : 313);
+        }
+    }
+    // Whatever puts its owner in the third person (the backpack's kneel, a loot, a grab...) is an action of the third-person
     // puppet, which this body plays too, as the game's own clip (no mask, no look-at, no arm placement of ours) from its start: the action
     // its owner is playing, once each time it changes, until the owner is in the first person again
     if (third) third->remoteOwnClipSet(shown.thirdAction >= 0 || shown.scanning);
     // (the scanner is the third person's too, and has its own handling below: its pad, its light, its lean and its weapon)
-    if (shown.thirdAction >= 0 && !shown.scanning && third && body->hasAction(shown.thirdAction, false)) {
+    if (shown.thirdAction >= 0 && !shown.scanning && third && (!traversal || remoteClipSwapped_ == shown.thirdAction) &&
+        body->hasAction(shown.thirdAction, false)) {
         third->remoteMaskSet(false);
         third->strideArmsSet(false);
         if (remoteWeaponAsked_ != 0)
             remoteWeaponSet(0);  // (put away: its owner shows none in the third person, weaponTypeShown)
-        if (shown.mounted) third->remoteWholeClipSet(true);
+        if (traversal || shown.mounted) third->remoteWholeClipSet(true, shown.ladderPhase);
+        if (vault && remoteThirdAction_ != shown.thirdAction) third->remoteVaultStart(body->object->posGet());
+        if (vault && Gear::traceOn(Gear::Channel::Coop)) remoteWholeClipTrace("vault");
         if (shown.thirdAction != remoteThirdAction_) {
             remoteThirdAction_ = shown.thirdAction;
             remoteBusyAction_ = -1;
             body->playAction(shown.thirdAction, false, true, 0);
             Gear::trace(Gear::Channel::Coop, "coop body third-person action=%d\n", shown.thirdAction);
+        }
+        if (ladder) {
+            body->actions().speedSet(shown.thirdAction, 0.0f);
+            body->actions().ratioSet(std::min(shown.ladderPhase, 0.9999f));
         }
         // (for the check: the body's facing against its owner's, and the weapon shown, every tenth frame)
         if (remoteThirdTraceClock_++ % 10 == 0) {
@@ -735,11 +781,15 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
 
     // Keep the current weapon attached until the owner finishes lowering it. A repeated pose
     // must not restart the clip. If the owner cancels, normal weapon selection resumes below.
-    if (shown.thirdAction == RemoteBodyShown::kLowerForScanner && !remoteScanner_) {
+    const bool traversalLower = shown.thirdAction == RemoteBodyShown::kLowerForTraversal;
+    const bool ladderLower = shown.thirdAction == RemoteBodyShown::kLowerForLadder;
+    if ((ladderLower || traversalLower || shown.thirdAction == RemoteBodyShown::kLowerForScanner) && !remoteScanner_) {
+        if (third) third->strideArmsSet(false);
         if (third) third->remoteMaskSet(remoteWeaponType_ > 0);
         if (remoteWeaponType_ > 0 && remoteBusyAction_ != kActionWeaponTakeIn &&
             body->hasAction(kActionWeaponTakeIn, false)) {
             body->playAction(kActionWeaponTakeIn, true, false, 0);
+            if (traversalLower || ladderLower) body->actions().speedSet(kActionWeaponTakeIn, ladderLower ? 1.3f : 1.5f);
             remoteBusyAction_ = kActionWeaponTakeIn;
             remoteBusyTime_ = 0.0f;
         }
@@ -943,11 +993,44 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
     // Only the clip's arms are the body's while it holds a weapon or the pad
     // (and while it reloads, as aimed: the arms on the look, not at the clip's chest, coop.md 12.59)
     const bool reloading = remoteBusyAction_ == kActionReload || remoteBusyAction_ == kActionReloadFromAim ||
-                           remoteBusyAction_ == kActionReloadShotgun ||
-                           remoteBusyAction_ == kActionReloadShotgunFromAim ||
+                           (remoteWeaponType_ == kDoubleBarrel && barrelStage(remoteBusyAction_) >= 0) ||
                            remoteBusyAction_ == kActionReloadRound || remoteBusyAction_ == kActionReloadRoundExpert ||
                            remoteBusyAction_ == kActionReloadEnd || remoteBusyAction_ == kActionReloadEndExpert;
-    if (third) third->remoteMaskSet(remoteWeaponType_ > 0 || shoving, shown.aiming || shoving || reloading);
+    if (third) {
+        using Grip = HumanPuppetThird::SupportGrip;
+        Grip grip = Grip::None;
+        if (!shoving && remoteWeaponType_ > 0 && weaponInUse_ && weaponInUse_->handToHand()) {
+            grip = Grip::Melee;
+        } else if (!shoving && remoteWeaponType_ > 0 && remoteWeaponType_ < kRemoteThrowableTypeFirst && weaponInUse_) {
+            const i32 action = body->actions().action();
+            if (remoteBusyAction_ == kActionTakeOut) {
+                grip = Grip::Draw;
+            } else if (reloading) {
+                if (remoteWeaponType_ == kDoubleBarrel)
+                    grip = Grip::BarrelReload;
+                else if (remoteWeaponType_ == kPumpShotgun &&
+                         (action == kActionReloadEnd || action == kActionReloadEndExpert))
+                    grip = Grip::PumpEnd;
+                else
+                    grip = Grip::Reload;
+            } else if (shown.aiming || action == kActionShoot || action == kActionWeaponWait || action == kActionAimToNeutral ||
+                     action == kActionIronSightWait) {
+                if (remoteWeaponType_ == kDoubleBarrel)
+                    grip = Grip::DoubleBarrel;
+                else if (remoteWeaponType_ == kPumpShotgun)
+                    grip = Grip::Pump;
+                else if (remoteWeaponType_ == kBenelliM4 ||
+                         remoteWeaponType_ == kLeeEnfield || remoteWeaponType_ == kRemington770)
+                    grip = Grip::LongStock;
+                else
+                    grip = Grip::Hold;
+            }
+        }
+        if (!shoving && remoteWeaponType_ >= 0x51 && remoteWeaponType_ <= 0x55 &&
+            (shown.aiming || remoteBusyAction_ == kActionShoot || remoteBusyAction_ == kActionAimToNeutral))
+            grip = Grip::Throw;
+        third->remoteMaskSet(remoteWeaponType_ > 0 || shoving, shown.aiming || shoving || reloading, grip);
+    }
     // Ours (coop.md 12.72, [I]): its owner's finishing blow is the whole body's (the stomp is the legs'; the bat's swing bends the back):
     // the clip as it is, none of the body's own gait, look, arms or shoulders on it
     const bool finishing = remoteBusyAction_ != -1 && remoteBusyAction_ == remoteFinishAction_;
@@ -962,11 +1045,17 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
     // action
     if (remoteBusyAction_ != -1) {
         remoteBusyTime_ += g_AIFunctionTable->TIME_GetDT();
+        // Hold the last frame between reliable shell events. Bound the wait if interrupted.
+        if (remoteWeaponType_ == kDoubleBarrel && barrelStage(remoteBusyAction_) >= 0 &&
+            barrelStage(remoteBusyAction_) < 3 && remoteBusyTime_ < body->actionDuration(remoteBusyAction_) + 0.5f)
+            return;
         const bool shoveOver = shoving && remoteBusyTime_ > kShoveSeconds;
         if (!shoveOver && body->actions().action() == remoteBusyAction_ &&
             !body->actions().notPlaying(remoteBusyAction_))
             return;
 
+        if (remoteWeaponType_ == kDoubleBarrel && barrelStage(remoteBusyAction_) >= 0 && weaponInUse_)
+            if (auto* gun = dynamic_cast<Weapon_Puppet*>(weaponInUse_->puppet())) gun->cartridgesRender(false);
         remoteBusyAction_ = -1;
     }
 
@@ -1124,6 +1213,39 @@ void PlayableActor::remoteBodyEvent(RemoteBodyEvent event, i32 argument) {
         return;
     }
 
+    if (weapon->weaponType() == kDoubleBarrel &&
+        (event == RemoteBodyEvent::Reload || event == RemoteBodyEvent::ReloadRound)) {
+        const bool opening = event == RemoteBodyEvent::Reload;
+        const i32 arms = opening ? argument & 0xff : argument;
+        const int stage = barrelStage(arms);
+        if (stage < 0 || opening != (stage == 0)) return;
+        const i32 gunAction = (arms >= 85 ? 14 : 9) + stage;
+        const f32 speed = opening ? std::clamp(f32(argument >> 9) / kRemoteReloadSpeedScale, 0.1f, 4.0f) : 1.0f;
+        if (auto* gun = dynamic_cast<Weapon_Puppet*>(weapon->puppet())) {
+            if (opening) {
+                if (!gun->cartridgesMade()) gun->cartridges(2);
+                gun->cartridges((argument & 0x100) ? 1 : 0);
+                g_AIFunctionTable->SND_InstanceParamSet(-1, kReloadSpeedSoundGlobal, speed);
+            } else if (stage == 1) {
+                gun->cartridgesShow(true, true);
+            } else {
+                gun->cartridgesShownSet(stage == 2);
+            }
+            if (gun->hasAction(gunAction, false)) {
+                gun->playAction(gunAction, true, false, 0);
+                gun->actions().speedSet(gunAction, speed);
+            }
+        }
+        if (body->hasAction(arms, false)) {
+            body->playAction(arms, true, false, 0);
+            body->actions().speedSet(arms, speed);
+            Gear::trace(Gear::Channel::Coop, "coop double-barrel stage=%d arms=%d gun=%d\n", stage, arms, gunAction);
+            remoteBusyAction_ = arms;
+            remoteBusyTime_ = 0.0f;
+        }
+        return;
+    }
+
     // Ours (coop.md 12.56): its owner's reload cancelled (PlayableActor::reloadCancel, 0x100E5990): the arms' cancel action it played
     // (36, 84 the expert's) and the weapon puppet back to its wait (action 0, the ready state's, 0x10053F50)
     if (event == RemoteBodyEvent::ReloadCancel) {
@@ -1132,9 +1254,12 @@ void PlayableActor::remoteBodyEvent(RemoteBodyEvent event, i32 argument) {
             remoteBusyAction_ = argument;
             remoteBusyTime_ = 0.0f;
         }
-        if (Puppet* weaponPuppet = weapon->puppet())
+        if (Puppet* weaponPuppet = weapon->puppet()) {
+            if (weapon->weaponType() == kDoubleBarrel)
+                if (auto* gun = dynamic_cast<Weapon_Puppet*>(weaponPuppet)) gun->cartridgesRender(false);
             if (weaponPuppet->hasAction(kWeaponPuppetWait, false))
                 weaponPuppet->playAction(kWeaponPuppetWait, true, false, 0);
+        }
         Gear::trace(Gear::Channel::Coop, "coop body reload cancel action=%d\n", argument);
         return;
     }
@@ -1180,10 +1305,7 @@ void PlayableActor::remoteBodyEvent(RemoteBodyEvent event, i32 argument) {
             break;
 
         case RemoteBodyEvent::Reload:
-            if (weapon->weaponType() == kWeaponTypeDoubleBarrel)
-                action = aiming ? kActionReloadShotgunFromAim : kActionReloadShotgun;
-            else
-                action = aiming ? kActionReloadFromAim : kActionReload;
+            action = aiming ? kActionReloadFromAim : kActionReload;
             if (Puppet* weaponPuppet = weapon->puppet())
                 if (weaponPuppet->hasAction(kWeaponPuppetReload, false)) {
                     weaponPuppet->playAction(kWeaponPuppetReload, true, false, 0);
@@ -1272,16 +1394,17 @@ void PlayableActor::remoteBodyArmsTrace() const {
     const Gear::Vec3 points = weaponInUse_->puppet()->object->sightGet();
     const Gear::Vec3 look = body->target().look;
     const Gear::Vec3 facing = body->object->sightGet();
+    const auto chest = from(kSpine2Bone);
     const Gear::Vec3 at[6] = {from(kRightArmBone),    from(kLeftArmBone),   from(kRightForeArmBone),
                               from(kLeftForeArmBone), from(kRightHandBone), from(kLeftHandBone)};
     Gear::trace(Gear::Channel::Coop,
                 "coop body arms points=%.3f,%.3f,%.3f look=%.3f,%.3f,%.3f shoulders=%.3f,%.3f,%.3f,%.3f,%.3f,%.3f "
-                "elbows=%.3f,%.3f,%.3f,%.3f,%.3f,%.3f hands=%.3f,%.3f,%.3f,%.3f,%.3f,%.3f facing=%.3f,%.3f,%.3f\n",
+                "elbows=%.3f,%.3f,%.3f,%.3f,%.3f,%.3f hands=%.3f,%.3f,%.3f,%.3f,%.3f,%.3f facing=%.3f,%.3f,%.3f chest=%.3f,%.3f,%.3f\n",
                 double(points.x), double(points.y), double(points.z), double(look.x), double(look.y), double(look.z),
                 double(at[0].x), double(at[0].y), double(at[0].z), double(at[1].x), double(at[1].y), double(at[1].z),
                 double(at[2].x), double(at[2].y), double(at[2].z), double(at[3].x), double(at[3].y), double(at[3].z),
                 double(at[4].x), double(at[4].y), double(at[4].z), double(at[5].x), double(at[5].y), double(at[5].z),
-                double(facing.x), double(facing.y), double(facing.z));
+                double(facing.x), double(facing.y), double(facing.z), double(chest.x), double(chest.y), double(chest.z));
 }
 
 bool PlayableActor::remoteKitSlotMerge(i32 kind, i32 action) {
@@ -1299,6 +1422,8 @@ void PlayableActor::remoteClipRestore() {
     // The body's own clip put back where a grab's or a finishing blow's first-person one was merged (the third person's kit's, if it
     // has one there; a weapon's action is left to the weapon's kit when one has been merged since)
     if (remoteClipSwapped_ == -1) return;
+    if (remoteClipSwapped_ == 311 || remoteClipSwapped_ == 312)
+        remoteKitSlotMerge(kThirdPersonPuppetKind, remoteClipSwapped_ == 311 ? 314 : 313);
     const bool weaponAction = remoteClipSwapped_ >= kWeaponActionsFirst && remoteClipSwapped_ <= kWeaponActionsLast;
     if (!(weaponAction && remoteWeaponType_ > 0)) remoteKitSlotMerge(kThirdPersonPuppetKind, remoteClipSwapped_);
     remoteClipSwapped_ = -1;

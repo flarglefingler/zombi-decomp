@@ -451,7 +451,7 @@ void BunnyActor::finishHimRefresh() {
                   (stuck() && stuckType() == kStuckTypeUnderShutter);
         // (ours, co-op: a guest's copy of a zombie the host's states call dead, coop.md 12.23)
         const bool alive = (0.0f < health() || reviving()) && !CoopLink::replicaDead(*this);
-        offered = offered && alive;
+        offered = offered && alive && CoopLink::replicaCanFinish(*this);
         offered = offered && !enemyBody->effects().boneCut(kHead);
         offered = offered && !callback.inUse();  // 0x10161CB0
 

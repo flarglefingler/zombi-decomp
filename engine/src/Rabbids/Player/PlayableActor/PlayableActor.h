@@ -239,6 +239,12 @@ public:
         bool torchOn = false;
         bool aiming = false;
         bool highBeam = false;  // the torch's high beam (its halo and flare are the third person's)
+        static constexpr i16 kLowerForLadder = -4;
+        static bool ladderAction(i32 action) { return action >= 310 && action <= 327; }
+        f32 ladderPhase = -1.0f;
+        static bool vaultAction(i32 action) { return action == 0xE8 || action == 0xE9; }  // JumpOver, ClimbOver
+        static constexpr i16 kLowerForTraversal = -3;
+        static constexpr i32 kSlideUnder = 349;
         static constexpr i16 kLowerForScanner = -2;  // owner is still playing Weapon_TakeIn
         bool scanning = false;  // the scanner (the pad) raised in its hands
         bool deepWater = false;  // in deep water (behaviour 0x58): the bag held over its head, the weapon away
@@ -247,7 +253,7 @@ public:
         f32 facing = 0.0f;  // the yaw of its owner's body (which the scanner's clips turn)
         f32 scanAim = 0.0f;  // while it scans: the yaw its owner looks at through the pad (the scanner's sight)
         i32 thirdAction =
-            -1;  // the action its owner's third-person puppet plays (a loot, the backpack, a vault...), -1 when it is in the first person
+            -1;  // third-person action or first-person obstacle clip, -1 for ordinary movement
         i32 grabAction =
             -1;  // the action its owner's first person plays in a zombie's grab (its paired action), -1 none
         f32 health = 0.0f;  // its owner's health (the zombies' punch-or-grab roll reads the body's), 0 not known

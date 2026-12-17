@@ -365,6 +365,73 @@ def shotgun_reload(temp):
     print(f"ok    the pump shotgun's reload is shown shell by shell ({len(shells)} shells) and ended on the other machine")
 
 
+def double_barrel_reload(temp):
+    """After one shot the host needs one shell and the guest needs both."""
+    place = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1"]
+    fire = ["--input", "120 .;60 RMB;3 RMB+LMB;130 RMB;25 .;4 R;310 ."]
+    host, guest = session(temp, "host", "guest",
+                          [*place, "--start", "7,-7,55.5,-90", "--give", "WPN_HunterShotGun_Entity,2,20", *fire],
+                          [*place, "--start", "4,-5.4,55.5,90", "--give", "WPN_HunterShotGun_Entity,1,20", *fire], 660)
+    for log, expected in ((host, [0, 1, 2, 3]), (guest, [0, 1, 3])):
+        stages = [int(value) for value in re.findall(r"coop double-barrel stage=(\d+)", log)]
+        assert stages == expected, f"double-barrel stages {stages}, expected {expected}"
+    print("ok    double-barrel opens, inserts one or two shells and closes on the other machine")
+
+
+def ladder_shown(temp):
+    """Climb the supermarket ladder with a bat, pausing on the way up."""
+    place = ["--wog", "M02_SupermarketEXTtoSupermarketSAS1", "--profile", "rebirth",
+             "--give", "WPN_BaseballBat_Entity", "--melee", "--every", "2"]
+    for name, start, script, frames, steps in (
+        ("up", "-29.03,106.65,0.08,0", "130 .;3 E;110 .;80 W;50 .;250 W;100 .", 723, (311, 312)),
+        ("down", "-27.2,106.665,4.05,180", "130 .;3 E;210 .;320 S;110 .", 773, (313, 314)),
+    ):
+        host, guest = session(temp, name, "g" + name, [*place, "--start", start, "--input", script],
+                              [*place, "--start", "-31,106.65,0.08,0", "--input", f"{frames} ."], frames)
+        assert "coop own third-person action=-4" in host, "missing ladder weapon lowering"
+        own = re.findall(r"coop own third-person action=(3[12]\d)", host)
+        seen = re.findall(r"coop body third-person action=(3[12]\d)", guest)
+        assert seen == own and len(seen) >= 4, (own, seen)
+        climb, _, after = guest.partition("coop body third-person action=" + seen[-1])
+        assert "coop body weapon type=6 action=30" in after, "missing redraw"
+        assert set(re.findall(r"coop body third-person facing=.*? weapon=(\d+)", climb)) == {"0"}
+        for step in steps:
+            rows = re.findall(rf"body ladder action={step} phase=([\d.]+) gazeZ=([-\d.]+) feet=([\d.,-]+)", guest)
+            gaps = [float(feet.split(",")[1]) - float(feet.split(",")[3]) for _, _, feet in rows]
+            assert gaps and min(gaps) < -0.18 and max(gaps) > 0.18, f"feet did not alternate on {step}"
+            if name == "up":
+                assert min(float(z) for _, z, _ in rows) > 0.2, f"head looking down on {step}"
+        if name == "up":
+            held = re.findall(r"body ladder action=312 phase=1.000 gazeZ=[-\d.]+ feet=([\d.,-]+)", guest)
+            assert len(held) > 10 and len(set(held[-10:])) == 1, "unstable pose on the rung"
+    print("ok    ladder steps, pause, weapon lowering and redraw")
+
+
+def vault_shown(temp):
+    """Vault the Safe House wall with a bat. Track the visible head in world space
+    so the late rise of the movement box cannot hide in a relative bone trace."""
+    place = ["--wog", "M01M02_SafeHouseRoomSASS", "--profile", "rebirth", "--give", "WPN_BaseballBat_Entity"]
+    host, guest = session(temp, "host", "guest",
+                          [*place, "--start", "-58.6,-2.37,57.913,0", "--input", "140 .;3 E;250 ."],
+                          [*place, "--start", "-61,-1.4,57.913,0", "--input", "393 ."], 393)
+    assert re.search(r"coop own third-person action=-3.*coop own third-person action=232", host, re.S), \
+        "weapon lowering was not sent before the vault"
+    _, vault, after = guest.partition("coop body third-person action=232")
+    assert vault and "coop body weapon type=6 action=30" in after, "bat was not drawn after vaulting"
+    assert set(re.findall(r"coop body third-person facing=.*? weapon=(\d+)", after)) == {"0"}, \
+        "weapon visible during vault"
+    height = []
+    z = None
+    for line in guest.splitlines():
+        if "coop shown body slot=1 " in line:
+            z = float(line.split(" z=")[1].split()[0])
+        if "coop body vault action=232 " in line and z is not None:
+            height.append(z - 57.913 + float(line.split("head=")[1]))
+    assert len(height) > 50 and 1.8 < max(height) < 2.4, f"unexpected head arc: {height}"
+    assert max(height[-10:]) < 1.9, f"late rise at landing: {height[-10:]}"
+    print(f"ok    weapon lowered and drawn around vault, head peaks at {max(height):.2f} m")
+
+
 def bar_shown(temp):
     """An action of the third person shown in place (docs/after-finishing/coop.md 12.23): the guest, a pistol in hand, removes the
     subway door's bar (player_door_bar: teleported to the bar's waypoint, facing the door, 0x1000038 in the third person, the mashing);
@@ -933,9 +1000,7 @@ def bodies_live(temp):
 
 
 def look_bones(temp):
-    """The head and the spine of the other player's body follow its look as the original's third person does it, with the pitch on the
-    head and neck: with the owner looking up and down, the head bone's pitch changes by about the look's pitch (0.6 of it at least)
-    while the upper spine's changes by a few degrees at most, and a look turned sideways is followed by the head before the body."""
+    """Ordinary looks turn the chest and head in both directions using the scanner curves."""
     place = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1"]
     host_text, guest_text = session(
         temp, "host", "guest", [*place, "--start", "-12.2,-14.278,60.92,180", "--input", "1200 ."],
@@ -966,11 +1031,11 @@ def look_bones(temp):
     for name, group, sign in (("up", up, 1), ("down", down, -1)):
         settled = group[len(group) // 2:]
         head_turn = sum(sign * (r[1] - head0) for r in settled) / len(settled)
-        spine_turn = max(abs(r[2] - spine0) for r in settled)
+        spine_turn = sum(sign * (r[2] - spine0) for r in settled) / len(settled)
         want = 0.6 * sum(abs(r[0]) for r in settled) / len(settled)
         assert head_turn >= want, f"looking {name} the head turned {head_turn:.0f} degrees, the look {want / 0.6:.0f}"
-        assert spine_turn <= 12.0, f"looking {name} the upper spine leaned {spine_turn:.0f} degrees"
-    print("ok    the other player's head tilts up and down with its look (the neck a little, the upper spine hardly): the torso stays upright")
+        assert 9.0 < spine_turn < 40.0, f"looking {name} the upper spine leaned {spine_turn:.0f} degrees"
+    print("ok    the head and spine both follow the vertical look")
 
 
 def walk_legs(temp):
@@ -1019,8 +1084,7 @@ def aim_arms(temp):
     """The other player's aimed arms through the whole pitch (docs/after-finishing/coop.md 12.21, item D): the guest aims a pistol, a
     shotgun and the bat and sweeps its look from all the way down to all the way up and back. On the host's body of it the weapon's
     forward follows the look's pitch, the hands stay ahead of the shoulders, the shoulder joints stay where the body has them (aiming up
-    swung them back into the head and the arms behind it: 40 cm), the elbows bend within 0 to 145 degrees (the trigger arm's not with the
-    pitch; the support arm's only to keep its hand on the weapon) and the hands stay within the arms' reach."""
+    swung them back into the head and the arms behind it: 40 cm), both elbows can bend to keep the wrists on the gun without stretching either arm."""
     import math
     import statistics
     place = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1"]
@@ -1030,10 +1094,10 @@ def aim_arms(temp):
         host_text, _ = session(temp / weapon, "host", "guest", [*place, "--start", "7,-7,55.5,-90", "--input", "860 ."],
                                [*place, "--start", "4,-5.4,55.5,90", "--give", weapon, "--input", sweep], 860)
         rows = []
-        for m in re.finditer(r"coop body arms points=(\S+) look=(\S+) shoulders=(\S+) elbows=(\S+) hands=(\S+) facing=(\S+)", host_text):
+        for m in re.finditer(r"coop body arms points=(\S+) look=(\S+) shoulders=(\S+) elbows=(\S+) hands=(\S+) facing=(\S+) chest=(\S+)", host_text):
             v = [[float(x) for x in g.split(",")] for g in m.groups()]
             rows.append(dict(points=v[0], look=v[1], shoulders=(v[2][0:3], v[2][3:6]), elbows=(v[3][0:3], v[3][3:6]),
-                             hands=(v[4][0:3], v[4][3:6]), facing=v[5]))
+                             hands=(v[4][0:3], v[4][3:6]), facing=v[5], chest=v[6]))
         rows = rows[20:]  # (the arms on their way to the aim)
         assert len(rows) > 300, f"{weapon}: too few aimed frames ({len(rows)})"
         pitch = lambda d: math.degrees(math.asin(max(-1.0, min(1.0, d[2] / max(1e-6, math.hypot(*d))))))
@@ -1047,7 +1111,8 @@ def aim_arms(temp):
             f = r["facing"]
             n = math.hypot(f[0], f[1])
             return [f[0] / n, f[1] / n, 0.0]
-        rest = [statistics.median(r["shoulders"][s][k] for r in level) for s in (0, 1) for k in (0, 1, 2)]
+        # The chest now moves with pitch. Measure shoulder displacement relative to that moving joint.
+        rest = [statistics.median(r["shoulders"][s][k] - r["chest"][k] for r in level) for s in (0, 1) for k in (0, 1, 2)]
         # how far the shoulder joints are ahead of the feet along the facing at a level aim (the user found them too far back)
         forward = statistics.median(dot([(a + b) / 2 for a, b in zip(*r["shoulders"])], flat(r)) for r in level)
         worst_shift = worst_reach = worst_pitch = 0.0
@@ -1057,11 +1122,21 @@ def aim_arms(temp):
             ahead = flat(r)
             for side in (0, 1):
                 shoulder, elbow, hand = r["shoulders"][side], r["elbows"][side], r["hands"][side]
-                worst_shift = max(worst_shift, math.dist(shoulder, rest[3 * side:3 * side + 3]))
+                worst_shift = max(worst_shift, math.dist(sub(shoulder, r["chest"]), rest[3 * side:3 * side + 3]))
                 worst_back = min(worst_back, dot(sub(hand, shoulder), ahead))
                 upper, fore = sub(elbow, shoulder), sub(hand, elbow)
                 flexions[side].append(math.degrees(math.acos(max(-1.0, min(1.0, dot(upper, fore) / (math.hypot(*upper) * math.hypot(*fore)))))))
                 worst_reach = max(worst_reach, math.hypot(*sub(hand, shoulder)) - math.hypot(*upper) - math.hypot(*fore))
+        if gun:
+            # Check the shoulder against the chest, even when the grip stays perfectly steady.
+            def left_offset(r):
+                x, y, _ = sub(r["shoulders"][1], r["chest"])
+                fx, fy, _ = flat(r)
+                return y * fx - x * fy
+            outside = min(map(left_offset, rows))
+            assert outside > 0.05, f"{weapon}: left shoulder collapsed toward the chest ({outside * 100:.1f} cm)"
+            lengths = [math.dist(r["elbows"][1], r["hands"][1]) for r in rows]
+            assert max(lengths) - min(lengths) < 0.01, f"{weapon}: support forearm stretched while aiming"
         # the weapon against the look once the look has held still (the arms follow a turn at their own rate)
         for i in range(20, len(rows)):
             if gun and max(looks[i - 20:i + 1]) - min(looks[i - 20:i + 1]) < 1.5:
@@ -1069,9 +1144,7 @@ def aim_arms(temp):
         name = weapon.split("_")[1]
         least_flex = min(min(f) for f in flexions)
         most_flex = max(max(f) for f in flexions)
-        # the trigger arm's elbow is the clip's (the first person's: the shotgun's folds it 155 degrees with the hand at the shoulder,
-        # coop.md 12.21): the pitch turns the arm at the shoulder and bends no elbow. The support arm's hand is put back on the weapon
-        # (coop.md 12.46): its elbow bends as the pitch takes the shoulders apart, the hand kept where the clip holds it against the other
+        # Both elbows now bend to preserve the grip as the torso turns.
         flex_spread = max(flexions[0]) - min(flexions[0])
         support_spread = max(flexions[1]) - min(flexions[1])
         gaps = [math.dist(*r["hands"]) for r in rows]
@@ -1087,7 +1160,21 @@ def aim_arms(temp):
         # aimed, the shoulders lean forward over the feet (the clip's chest held them 18 to 26 cm behind: coop.md 12.23)
         assert forward > -0.16, f"{name}: the aimed shoulders are {-100 * forward:.1f} cm behind the feet"
         assert worst_back > -0.05, f"{name}: a hand went behind its shoulder ({100 * worst_back:.1f} cm) as the aim pitches"
-        assert flex_spread < 3.0 and least_flex >= 0.0, f"{name}: the pitch bends the trigger arm's elbow ({flex_spread:.1f} degrees)"
+        if gun:
+            def right_offset(r):
+                x, y, _ = sub(r["shoulders"][0], r["chest"])
+                fx, fy, _ = flat(r)
+                return x * fy - y * fx
+            assert min(map(right_offset, rows)) > 0.05, f"{name}: right shoulder collapsed toward the chest"
+            for joint, end in (("shoulders", "elbows"), ("elbows", "hands")):
+                lengths = [math.dist(r[joint][0], r[end][0]) for r in rows]
+                assert max(lengths) - min(lengths) < 0.01, f"{name}: trigger arm stretched while aiming"
+        else:
+            # Melee IK bends both elbows to preserve the grip through pitch changes.
+            for side in (0, 1):
+                for joint, end in (("shoulders", "elbows"), ("elbows", "hands")):
+                    lengths = [math.dist(r[joint][side], r[end][side]) for r in rows]
+                    assert max(lengths) - min(lengths) < 0.01, f"{name}: arm {side} stretched while aiming"
         assert support_spread < 3.0 or gap_spread < 0.03, \
             f"{name}: the support elbow bends {support_spread:.1f} degrees and its hand leaves the weapon ({100 * gap_spread:.1f} cm)"
         assert most_flex <= 145.0 or name == "ShotGun01", f"{name}: an elbow bends {most_flex:.0f} degrees"
@@ -1288,6 +1375,14 @@ def weapon_shown(temp):
     rows = [r for r in weapon_rows(guest_text) if r[0] == 6]
     assert rows, "the guest's body of the host never held the bat"
     assert re.search(r"coop body event of=0 event=1 weapon=6", guest_text), "the host's swing did not reach the guest"
+    # During a downswing the FPS clip used to pull the shoulder below the chest.
+    heights = []
+    for m in re.finditer(r"coop body arms points=\S+ look=\S+ shoulders=(\S+) elbows=\S+ hands=(\S+) facing=\S+ chest=(\S+)", guest_text):
+        shoulders, hands, chest = [[float(x) for x in group.split(",")] for group in m.groups()]
+        if hands[2] < chest[2]:
+            heights.extend((shoulders[2] - chest[2], shoulders[5] - chest[2]))
+    assert heights, "no replicated bat downswing"
+    assert min(heights) > 0.10, f"shoulder dropped to {min(heights):.3f} m above the chest during a swing"
     print("ok    the other player's weapon is in its hand (pistol, bat), aimed and waiting, its shot heard and shown")
 
 
@@ -1436,6 +1531,25 @@ def scanner_live(temp):
     errors = sorted(abs(math.remainder(math.atan2(r[2][1], r[2][0]) - r[3], 2 * math.pi)) for r in held)
     assert errors[int(len(errors) * 0.95)] < 0.15 and errors[-1] < 0.25, f"the pad is off the look: p95 {errors[int(len(errors) * 0.95)]:.3f} rad, most {errors[-1]:.3f} rad"
     print(f"ok    the other player's scanner is held live: the loop plays on, the left hand on the pad ({left:.3f} m), no shake (p95 {shake[int(len(shake) * 0.95)]:.4f} m), the pad on the look (p95 {errors[int(len(errors) * 0.95)]:.3f} rad) through {swept:.1f} rad of turning")
+
+
+def armed_shove_shown(temp):
+    """Both peers draw a gun and shove twice without dropping shoulder IK."""
+    def player(at, weapon):
+        return ["--wog", "M01M02_SafeHouseRoomSASS", "--profile", "rebirth", "--start", at,
+                "--give", weapon, "--input", "130 .;5 LMB;110 .;5 LMB;120 ."]
+
+    logs = session(temp, "host", "guest", player("-58.6,-2.37,57.913,0", "WPN_UMP45_Entity,12,200"),
+                   player("-61,-1.4,57.913,0", "WPN_Remington770_Entity,5,20"), 370)
+    for log in logs:
+        draw = re.findall(r"coop body arm IK action=30 blend=([\d.]+)", log)
+        assert len(draw) >= 10 and float(draw[-1]) > 0.95, "arm IK missing during draw"
+        pushes = re.split(r"coop body event of=\d+ event=3 weapon=\d+ argument=46", log)[1:]
+        assert len(pushes) == 2, "missing armed shove"
+        for push in pushes:
+            weights = re.findall(r"coop body arm IK action=46 blend=([\d.]+)", push)
+            assert len(weights) >= 10 and min(map(float, weights)) > 0.95, "arm IK dropped during shove"
+    print("ok    shoulder IK during gun draws and armed shoves")
 
 
 def shove_shown(temp):
@@ -1685,6 +1799,12 @@ def main():
         crawler_grab_guest(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-reload-") as temp:
         shotgun_reload(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-barrels-") as temp:
+        double_barrel_reload(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-vault-") as temp:
+        vault_shown(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-ladder-") as temp:
+        ladder_shown(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-bar-") as temp:
         bar_shown(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-planks-") as temp:
@@ -1739,6 +1859,8 @@ def main():
         player_sounds(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-shove-") as temp:
         shove_shown(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-armed-shove-") as temp:
+        armed_shove_shown(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-scanner-weapon-") as temp:
         scanner_weapon(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-kits-") as temp:

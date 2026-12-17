@@ -225,6 +225,13 @@ void AI_Spawner_Template::ready(Entity* entity) {
         return;
     }
 
+    // A delayed entity request can finish after a retry has already filled this slot.
+    // Never overwrite the tracked actor and leave an unowned puppet in the level.
+    if (!horde_ && CoopLink::guest() && zombieObject()) {
+        if (entity && zombieObject() != entity->object) aiTable.OBJ_DestroyRequest(entity->object);
+        return;
+    }
+
     // The perception's capacity from the five stimuli (+0x88)
     u32 capacity = 0;
     if (tuning_.stimulusVision) capacity = kPerceptionVision;

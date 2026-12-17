@@ -1,8 +1,4 @@
-// A remote player's body in a co-op session: a walk, and its head and upper spine following the look its owner sends. Ours: the original's
-// third-person survivor turns them only through the aiming IK (HumanPuppetThird::aimingIk, 0x1007FBA0's flag-0x20 branch), which
-// turns the spine by curves authored for aiming a weapon and reaches the hands for its props: for a body with none of that it
-// leaned the torso back when its owner looked up. This puts the pitch where a look belongs, on the head and the neck, with a small
-// share on the upper spine, and the yaw the same way, each bone within its own limit (docs/after-finishing/coop.md 12.12).
+// Remote survivors use the scanner's spine and head IK while keeping their weapon clips.
 // The body's own turn is the original's (movementStep, 0x1007F490: the body turns after the look is 0.8 rad off).
 //
 // The walk and the run (remoteStride) are ours [I]: the data has no locomotion for the survivor's body (docs/after-finishing/coop.md
@@ -17,6 +13,7 @@
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Player/HumanPuppetThird/HumanPuppetThird.h"
+#include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
 namespace Rabbids {
 
@@ -27,25 +24,7 @@ constexpr u32 kSpine2 = 0x1630ABF4;
 constexpr u32 kNeck = 0x8023796D;
 constexpr u32 kHead = 0x07C159A2;
 
-// The look's yaw and pitch shared out along the chain, bottom up, and what each bone may turn at most (radians). The total yaw the
-// chain turns, 72 degrees, is past the 0.8 rad (46 degrees) at which the body turns; the pitch, 88 degrees up and 83 down, past
-// the 80 degrees the owner's look can be clamped to.
-struct LookBone {
-    u32 bone;
-    u32 parent;
-    f32 yawShare;
-    f32 pitchShare;
-    f32 yawLimit;
-    f32 pitchUpLimit;
-    f32 pitchDownLimit;
-};
-
 constexpr f32 kDegrees = 0.017453293f;
-constexpr LookBone kLookBones[3] = {
-    {kSpine2, kSpine1, 0.15f, 0.08f, 12.0f * kDegrees, 8.0f * kDegrees, 8.0f * kDegrees},
-    {kNeck, kSpine2, 0.30f, 0.25f, 20.0f * kDegrees, 25.0f * kDegrees, 25.0f * kDegrees},
-    {kHead, kNeck, 0.55f, 0.67f, 40.0f * kDegrees, 55.0f * kDegrees, 50.0f * kDegrees},
-};
 
 // The walk's bones (H_M_reg_Skelet.skn, the ragdoll's table in docs/formats/motion.md): thighs, shins, upper arms, forearms
 constexpr u32 kRightUpLeg = 0x757F1291;
@@ -127,7 +106,6 @@ constexpr f32 kCrouchHipsHeight = 0.50f;  // m over the object's floor
 constexpr f32 kCrouchHipsBack = 0.12f;  // m behind
 constexpr f32 kCrouchLean = 0.60f;  // rad
 
-constexpr f32 kLookFollowRate = 14.0f;  // per second: how fast a bone's angle goes to its target
 constexpr f32 kPitchLimit = 80.0f * kDegrees;
 
 // A vector turned about the unit axis by the angle (Rodrigues)
@@ -168,37 +146,7 @@ void HumanPuppetThird::remoteLook(f32 dt) {
     aimYawWanted_ = yawWanted;
     aimPitchWanted_ = pitchWanted;
 
-    const f32 follow = std::min(1.0f, dt * kLookFollowRate);
-    if (remoteOwnClip_) {
-        // The clip is the game's own (the scanner's): the game's own aiming IK turns the spine and the head (objectPassEnd); the look is only measured
-        for (int i = 0; i < 3; i++) {
-            lookYaw_[i] -= lookYaw_[i] * follow;
-            lookPitch_[i] -= lookPitch_[i] * follow;
-        }
-
-        return;
-    }
-
-    f32 cumulativeYaw = 0.0f;
-    for (int i = 0; i < 3; i++) {
-        const LookBone& bone = kLookBones[i];
-        const f32 yawTarget = std::clamp(yawWanted * bone.yawShare, -bone.yawLimit, bone.yawLimit);
-        const f32 pitchTarget = std::clamp(pitchWanted * bone.pitchShare, -bone.pitchDownLimit, bone.pitchUpLimit);
-        lookYaw_[i] += (yawTarget - lookYaw_[i]) * follow;
-        lookPitch_[i] += (pitchTarget - lookPitch_[i]) * follow;
-        cumulativeYaw += lookYaw_[i];
-
-        // The bone's matrix in the object's space, turned about the object's up by its yaw and then about the heading's right by its
-        // pitch (the bones below it have been turned already, so it carries theirs); its local against its parent's current matrix
-        Gear::Mat4 owner;
-        Gear::Mat4 parent;
-        ai.SKL_OwnerGet(skeleton_, bone.bone, &owner);
-        ai.SKL_OwnerGet(skeleton_, bone.parent, &parent);
-        turnAxes(owner, {0.0f, 0.0f, 1.0f}, lookYaw_[i]);
-        turnAxes(owner, {std::cos(cumulativeYaw), std::sin(cumulativeYaw), 0.0f}, lookPitch_[i]);
-        const Gear::Mat4 localPose = mulRows(owner, inverseRows(parent));
-        ai.SKL_LocalSet(skeleton_, bone.bone, &localPose);
-    }
+    if (!remoteOwnClip_) remoteLookPose(dt);
 }
 
 namespace {
@@ -433,7 +381,11 @@ void HumanPuppetThird::remoteShoveTrace() const {
 void HumanPuppetThird::remoteArmsEnd() {
     const bool shoving = actions_.action() == kActionPush || actions_.action() == kActionPushCrouched;
     if (!shoving || !strideArmsFree_) shoveTime_ = 0.0f;
-    if (!skeleton_ || !remoteMasked_ || !idleKnown_) return;
+    if (!skeleton_ || !remoteMasked_ || !idleKnown_) {
+        stockBlend_ = reloadReach_ = mineGrip_ = 0.0f;
+        supportBlend_ = 0.0f;
+        return;
+    }
     faceKept_ = faceOffIdle(*g_AIFunctionTable, skeleton_, idleFaceNow_);  // (against this frame's idle)
 
     if (shoving && strideArmsFree_) {
@@ -450,19 +402,30 @@ void HumanPuppetThird::remoteArmsEnd() {
     // head and the arms behind it when the owner looked up): it is shared out as a body's is, the clavicles a quarter of it (at most
     // 20 degrees up and 10 down), the upper arms the rest at their own joints (at most 60 up and 70 down past the clip's own, which
     // holds them level ahead: 150 degrees of elevation at most), each turned where it stands, so the shoulders stay on the body. The
-    // elbows and the hands are the clip's (no reach is solved, nothing to flip or stretch)
+    // resulting hand transforms are the targets for the weapon IK below.
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     // (the clip's left hand against its right, before the turns below)
     Gear::Mat4 clipRight;
     Gear::Mat4 clipLeft;
     ai.SKL_OwnerGet(skeleton_, kHands[1], &clipRight);
     ai.SKL_OwnerGet(skeleton_, kHands[0], &clipLeft);
-    const bool twoHands = vLen(vSub(matPos(clipLeft), matPos(clipRight))) < kTwoHandsApartMost;
+    // Bolt rifles hang from the support hand. Preserve the animated receiver
+    // relative to the moving trigger hand before shortening the support reach.
+    const bool bolt = weapon() && weapon()->attachIndex() == 0 &&
+                      (weapon()->weaponType() == 0x11 || weapon()->weaponType() == 0x12);
+    Gear::Mat4 receiverInHand;
+    if (bolt) {
+        Gear::Mat4 receiver;
+        ai.SKL_OwnerGet(skeleton_, m_Weapon_AttachmentBoneIndexes[0], &receiver);
+        receiverInHand = mulRows(receiver, inverseRows(clipRight));
+    }
+    const f32 gripDistance = vLen(vSub(matPos(clipLeft), matPos(clipRight)));
+    const bool twoHands = gripDistance < kTwoHandsApartMost;
     const Gear::Mat4 leftInRight = mulRows(clipLeft, inverseRows(clipRight));
 
     armsAim_ += (armsAimWanted_ - armsAim_) * std::min(1.0f, kArmsAimRate * ai.TIME_GetDT());
-    const f32 yaw = lookYaw_[0] + (aimYawWanted_ - lookYaw_[0]) * armsAim_;
-    const f32 pitchPast = (aimPitchWanted_ - lookPitch_[0]) * armsAim_;
+    const f32 yaw = chestYaw_ + (aimYawWanted_ - chestYaw_) * armsAim_;
+    const f32 pitchPast = (aimPitchWanted_ - chestPitch_) * armsAim_;
     const f32 claviclePitch =
         std::clamp(pitchPast * kClaviclePitchShare, -kClaviclePitchDownMost, kClaviclePitchUpMost);
     const f32 lean = kAimShoulderLean * armsAim_;
@@ -472,7 +435,7 @@ void HumanPuppetThird::remoteArmsEnd() {
     ai.SKL_OwnerGet(skeleton_, kSpine2, &chestNow);
     Gear::Mat4 chest = chestInClip_;
     turnAxes(chest, {0.0f, 0.0f, 1.0f}, yaw);
-    turnAxes(chest, right, lookPitch_[0] - lean);
+    turnAxes(chest, right, chestPitch_ - lean);
     matPosSet(chest, matPos(chestNow));
     for (int i = 0; i < 2; i++) {
         Gear::Mat4 local;
@@ -486,19 +449,176 @@ void HumanPuppetThird::remoteArmsEnd() {
         ai.SKL_OwnerSet(skeleton_, kUpperArms[i], &arm);
     }
 
-    // Each shoulder turned at its own joint moves the hands apart (the clip's shoulders are not side by side): the left hand back on the
-    // weapon, its elbow on the side it bends to
-    if (twoHands) {
-        Gear::Mat4 rightHand;
-        ai.SKL_OwnerGet(skeleton_, kHands[1], &rightHand);
-        const Gear::Mat4 leftGoal = mulRows(leftInRight, rightHand);
+    // Long guns can place the foregrip beyond the general two-hand threshold.
+    // During reloads the hand leaves the foregrip. Keep the clavicle anchored
+    // and follow the moving hand target sampled from each frame of the clip.
+    const bool melee = supportGrip_ == SupportGrip::Melee;
+    const bool throwing = supportGrip_ == SupportGrip::Throw;
+    const bool pump = supportGrip_ == SupportGrip::Pump;
+    const bool pumpEnd = supportGrip_ == SupportGrip::PumpEnd;
+    const bool barrelReload = supportGrip_ == SupportGrip::BarrelReload;
+    const bool doubleBarrel = supportGrip_ == SupportGrip::DoubleBarrel;
+    const bool longStock = pump || doubleBarrel || supportGrip_ == SupportGrip::LongStock;
+    // The hands can separate during a draw or push. Keep both shoulders anchored
+    // through the entire clip, including the frames before the off hand finds the gun.
+    // Bare pushes already returned through remoteShoveArms above.
+    const bool movingGrip = supportGrip_ == SupportGrip::Draw || shoving;
+    // Return to the idle elbow guide before the clip ends, so the elbow
+    // doesn't change direction on the first frame of the weapon wait.
+    const f32 phase = movingGrip ? actions_.nodeRatio(-1) : 0.0f;
+    const f32 followClip = movingGrip ? smoothStep((1.0f - phase) / 0.3f) *
+                                           (shoving ? smoothStep(phase / 0.15f) : 1.0f)
+                                     : 0.0f;
+    const bool grip = movingGrip || melee || throwing || pumpEnd || barrelReload || supportGrip_ == SupportGrip::Reload ||
+                      ((longStock || supportGrip_ == SupportGrip::Hold) && gripDistance < 0.58f);
+    const f32 step = std::min(1.0f, 16.0f * ai.TIME_GetDT());
+    // Rifle and shotgun idle poses already hold the stock clear of the shoulder.
+    const f32 stockTarget = grip && longStock ? armsAimWanted_ : 0.0f;
+    // Leave room for the elbow as the shotgun comes back to cycle or break open.
+    const f32 reloadTarget = barrelReload ? 0.12f : 0.0f;
+    reloadReach_ += (reloadTarget - reloadReach_) * step;
+    stockBlend_ += (stockTarget - stockBlend_) * step;
+    supportBlend_ += ((grip ? 1.0f : 0.0f) - supportBlend_) * step;
+    // Solve the trigger arm first, preserving the weapon orientation. Build the
+    // support target from the final trigger hand so both hands follow the same gun.
+    Vec weaponPole{};
+    auto solveArm = [&](bool trigger, Gear::Mat4& goal) {
+        // Arm chains are left/right, clavicles in the kit are right/left.
+        const int arm = trigger ? 1 : 0;
+        const int collarIndex = 1 - arm;
         Gear::Mat4 upper;
         Gear::Mat4 elbow;
-        ai.SKL_OwnerGet(skeleton_, kUpperArms[0], &upper);
-        ai.SKL_OwnerGet(skeleton_, kForeArms[0], &elbow);
-        limbSolve(ai, skeleton_, kUpperArms[0], kForeArms[0], kHands[0], matPos(leftGoal),
-                  vSub(matPos(elbow), matPos(upper)));
-        ai.SKL_OwnerSet(skeleton_, kHands[0], &leftGoal);
+        ai.SKL_OwnerGet(skeleton_, kUpperArms[arm], &upper);
+        ai.SKL_OwnerGet(skeleton_, kForeArms[arm], &elbow);
+        Vec pole = vSub(matPos(elbow), matPos(upper));
+        // A tight stock (especially the shotgun) already folds the wrist close
+        // to the shoulder. Ease off the correction before the elbow folds shut.
+        const f32 clearance = vLen(vSub(matPos(goal), matPos(upper)));
+        const f32 blend = trigger && !movingGrip && !melee && !throwing && !pumpEnd && !barrelReload ? supportBlend_ * smoothStep((clearance - 0.10f) / 0.14f) : supportBlend_;
+        if (trigger && blend < 0.001f) return;
+        if (blend > 0.001f) {
+            // Anchor the clavicle to the actual third-person chest. The FPS
+            // chest is rotated for the camera and can pull the shoulder inside the ribs.
+            Gear::Mat4 shoulder;
+            ai.SKL_OwnerGet(skeleton_, kShoulderBones[collarIndex], &shoulder);
+            const auto anchor = mulRows(idleArm_[collarIndex], chestNow);
+            auto anchored = matrixSlerp(shoulder, anchor, blend);
+            matPosSet(anchored, vAdd(matPos(shoulder), vMul(vSub(matPos(anchor), matPos(shoulder)), blend)));
+            ai.SKL_OwnerSet(skeleton_, kShoulderBones[collarIndex], &anchored);
+            ai.SKL_OwnerGet(skeleton_, kUpperArms[arm], &upper);
+            // Swing the clavicle forward only as far as needed to keep a small
+            // elbow bend. Its base stays on the chest and its length is fixed.
+            Gear::Mat4 hand;
+            ai.SKL_OwnerGet(skeleton_, kForeArms[arm], &elbow);
+            ai.SKL_OwnerGet(skeleton_, kHands[arm], &hand);
+            const f32 span = vLen(vSub(matPos(elbow), matPos(upper))) + vLen(vSub(matPos(hand), matPos(elbow)));
+            const Vec collar = vSub(matPos(upper), matPos(anchored));
+            const Vec target = vSub(matPos(goal), matPos(anchored));
+            const f32 a = vLen(collar), b = vLen(target);
+            if (a > 1e-4f && b > 1e-4f) {
+                const Vec axis = vCross(collar, target);
+                const f32 angle = std::atan2(vLen(axis), vDot(collar, target));
+                const f32 reachLimit = span * 0.95f;
+                const f32 wanted = std::acos(std::clamp((a*a + b*b - reachLimit*reachLimit) / (2.0f*a*b), -1.0f, 1.0f));
+                // A downward strike should extend the arm without dragging the shoulder down.
+                const f32 limit = (melee || shoving) ? 16.0f : 30.0f;
+                const f32 swing = std::clamp(angle - wanted, 0.0f, limit * kDegrees);
+                if (swing > 0.0f && vLen(axis) > 1e-6f) {
+                    turnAxes(anchored, vUnit(axis, {0, 0, 1}), swing * blend);
+                    ai.SKL_OwnerSet(skeleton_, kShoulderBones[collarIndex], &anchored);
+                    ai.SKL_OwnerGet(skeleton_, kUpperArms[arm], &upper);
+                }
+            }
+            const Vec reach = vUnit(vSub(matPos(goal), matPos(upper)), {0, 1, 0});
+            // Keep the elbow below and outside the grip as aim rotates.
+            const Vec outward = vMul(right, trigger ? 1.0f : -1.0f);
+            const Vec guide = vAdd(vCross(reach, right), vMul(outward, trigger ? 1.2f : 0.85f));
+            // Keep the swing's elbow direction through the wind-up and follow-through.
+            const f32 guideWeight = (melee || throwing) ? 0.35f * blend : (1.0f - 0.65f * followClip) * blend;
+            pole = vAdd(vMul(vUnit(pole, guide), 1.0f - guideWeight), vMul(guide, guideWeight));
+            if (trigger) weaponPole = pole;
+        }
+        limbSolve(ai, skeleton_, kUpperArms[arm], kForeArms[arm], kHands[arm], matPos(goal), pole);
+        if (grip || trigger) {
+            // Carry the grip rotation without stretching the wrist past a fully extended arm.
+            Gear::Mat4 solved;
+            ai.SKL_OwnerGet(skeleton_, kHands[arm], &solved);
+            matPosSet(goal, matPos(solved));
+        }
+        ai.SKL_OwnerSet(skeleton_, kHands[arm], &goal);
+    };
+    if (twoHands || grip) {
+        Gear::Mat4 rightHand;
+        ai.SKL_OwnerGet(skeleton_, kHands[1], &rightHand);
+        // The long-stock FPS grip sits almost at the shoulder. Move the stock
+        // clear of the torso and let the support hand sit closer to the receiver
+        // along the same fore-end so the left elbow still has room to bend.
+        const f32 pitch = chestPitch_ + pitchPast;
+        const Vec forward{-right.y * std::cos(pitch), right.x * std::cos(pitch), std::sin(pitch)};
+        const f32 shift = (movingGrip || melee || throwing) ? 0.0f : stockBlend_ * supportBlend_;
+        f32 reach = (doubleBarrel ? 0.26f : 0.20f) * shift + (grip && !movingGrip ? reloadReach_ : 0.0f);
+        if (pumpEnd || barrelReload) {
+            // The pump returns past the camera at the end of a reload. Only
+            // correct the part of the stroke that would put the wrist in the body.
+            const f32 depth = vDot(vSub(matPos(rightHand), matPos(chestNow)), forward);
+            reach = std::max(reach, (pumpEnd ? 0.24f : 0.21f) - depth);
+        }
+        matPosSet(rightHand, vAdd(matPos(rightHand), vMul(forward, reach)));
+        if (supportBlend_ > 0.001f) solveArm(true, rightHand);
+        Gear::Mat4 leftGoal = mulRows(leftInRight, rightHand);
+        // During a throw each arm travels independently. During the pump the
+        // fore-end travels with the barrel, which pitches separately from the view.
+        if (throwing || (movingGrip && gripDistance >= 0.58f)) ai.SKL_OwnerGet(skeleton_, kHands[0], &leftGoal);
+        Vec rail = forward;
+        if (pump && weapon() && weapon()->attachIndex() == 1) {
+            Gear::Mat4 gun;
+            ai.SKL_OwnerGet(skeleton_, m_Weapon_AttachmentBoneIndexes[1], &gun);
+            rail = vUnit({gun.m[4], gun.m[5], gun.m[6]}, forward);
+        }
+        matPosSet(leftGoal, vSub(matPos(leftGoal), vMul(rail, 0.14f * shift)));
+        const Vec supportTarget = matPos(leftGoal);
+        solveArm(false, leftGoal);
+        // If the off hand reaches its limit on a two-handed swing, bring the
+        // handle back with it instead of stretching the wrist or losing the grip.
+        const Vec correction = vSub(matPos(leftGoal), supportTarget);
+        if (((melee && twoHands) || (shoving && gripDistance < 0.58f)) && vLen(correction) > 0.001f) {
+            const Vec goal = vAdd(matPos(rightHand), correction);
+            limbSolve(ai, skeleton_, kUpperArms[1], kForeArms[1], kHands[1], goal, weaponPole);
+            Gear::Mat4 solved;
+            ai.SKL_OwnerGet(skeleton_, kHands[1], &solved);
+            matPosSet(rightHand, matPos(solved));
+            ai.SKL_OwnerSet(skeleton_, kHands[1], &rightHand);
+        }
+    }
+    if (movingGrip && Gear::traceOn(Gear::Channel::Coop))
+        Gear::trace(Gear::Channel::Coop, "coop body arm IK action=%d blend=%.3f grip=%.3f\n",
+                    actions_.action(), supportBlend_, gripDistance);
+    if (bolt && grip) {
+        Gear::Mat4 hand;
+        ai.SKL_OwnerGet(skeleton_, kHands[1], &hand);
+        const auto gun = mulRows(receiverInHand, hand);
+        ai.SKL_OwnerSet(skeleton_, m_Weapon_AttachmentBoneIndexes[0], &gun);
+    }
+
+    // The mine's idle uses the flare pose with a camera-relative prop offset.
+    // Match the wrist position measured in the mine's ready pose, in prop space.
+    if (weapon() && weapon()->weaponType() == 0x12F && weapon()->attachIndex() == 1 && !shoving) {
+        const int action = actions_.action();
+        // Take out, idle, lower from aim, and put away. Leave placement alone.
+        const bool carried = action == 30 || action == 39 || action == 48 || action == 49;
+        mineGrip_ += ((carried ? 1.0f : 0.0f) - mineGrip_) * step;
+        if (mineGrip_ > 0.001f && action != 42 && action != 40) {
+            Gear::Mat4 hand, prop;
+            ai.SKL_OwnerGet(skeleton_, kHands[1], &hand);
+            ai.SKL_OwnerGet(skeleton_, m_Weapon_AttachmentBoneIndexes[1], &prop);
+            Gear::Mat4 wrist = Gear::Mat4::identity();
+            matPosSet(wrist, {-0.186f, -0.004f, 0.079f});
+            const Vec delta = vSub(matPos(hand), matPos(mulRows(wrist, prop)));
+            matPosSet(prop, vAdd(matPos(prop), vMul(delta, mineGrip_)));
+            ai.SKL_OwnerSet(skeleton_, m_Weapon_AttachmentBoneIndexes[1], &prop);
+        }
+    } else {
+        mineGrip_ = 0.0f;
     }
 }
 
@@ -525,13 +645,159 @@ void HumanPuppetThird::remoteGroundFit() {
     if (!skeleton_) return;
 
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    // Ladder clips are relative to the rung, including the mount and dismount. Never plant them on the floor.
+    if (remoteLadderPhase_ >= 0) {
+        const i32 action = actions_.action();
+        // The FPS ascent looks about 35 degrees down. Lift the gaze toward the
+        // next handhold without moving the shoulders or losing the clip's side-to-side look.
+        f32 lookUp = 0.0f;
+        switch (action) {
+            case 310: lookUp = smoothStep(remoteLadderPhase_ / 0.8f); break;  // mount
+            case 311: case 312: lookUp = 1.0f; break;
+            case 319: case 320: case 326:  // reverse to up or finish peeking
+                lookUp = smoothStep(remoteLadderPhase_);
+                break;
+            case 315: case 316:  // step off
+                lookUp = 1.0f - smoothStep(remoteLadderPhase_ / 0.35f);
+                break;
+            case 317: case 318: case 324: case 325:  // reverse to down or peek
+                lookUp = 1.0f - smoothStep(remoteLadderPhase_);
+                break;
+        }
+        if (lookUp > 0.0f) {
+            Gear::Mat4 neck, head;
+            ai.SKL_OwnerGet(skeleton_, kNeck, &neck);
+            turnAxes(neck, {1, 0, 0}, 0.36f * lookUp);
+            ai.SKL_OwnerSet(skeleton_, kNeck, &neck);
+            ai.SKL_OwnerGet(skeleton_, kHead, &head);
+            turnAxes(head, {1, 0, 0}, 0.64f * lookUp);
+            ai.SKL_OwnerSet(skeleton_, kHead, &head);
+        }
+        if (action == 311 || action == 312) {
+            // Up has dangling legs. Reverse the opposite descent step at the owner's normalized phase.
+            const i32 down = action == 311 ? 314 : 313;
+            MDF* kit = actions_.kit();
+            if (!kit || ai.ACT_ActionItemsNbGet(kit, down) <= 0) return;
+            const f32 time = (1.0f - remoteLadderPhase_) * ai.ACT_ActionDurationGet(kit, down, 0);
+            Gear::Mat4 downHips = Gear::Mat4::identity(), upHips;
+            if (!ai.ACT_ActionItemBonePosGet(kit, down, 0, time, kHips, &downHips)) return;
+            ai.SKL_LocalGet(skeleton_, kHips, &upHips);
+            const auto align = mulRows(downHips, inverseRows(upHips));
+            for (u32 bone : {kLeftUpLeg, kRightUpLeg, kLeftLeg, kRightLeg, kLeftFoot, kRightFoot}) {
+                Gear::Mat4 local = Gear::Mat4::identity();
+                if (!ai.ACT_ActionItemBonePosGet(kit, down, 0, time, bone, &local)) continue;
+                if (bone == kLeftUpLeg || bone == kRightUpLeg) {
+                    const auto joint = matPos(local);
+                    local = mulRows(local, align);
+                    matPosSet(local, joint);
+                }
+                ai.SKL_LocalSet(skeleton_, bone, &local);
+            }
+
+            // The up clip rises earlier than the reversed down clip. Its stationary hand is
+            // 1.345 m above the opposite ankle on entry. Keep that spacing through the step.
+            const bool leftPlanted = action == 311;
+            Gear::Mat4 grip, planted;
+            ai.SKL_OwnerGet(skeleton_, kHands[leftPlanted ? 1 : 0], &grip);
+            ai.SKL_OwnerGet(skeleton_, leftPlanted ? kLeftFoot : kRightFoot, &planted);
+            const f32 lift = std::clamp(matPos(grip).z - 1.345f - matPos(planted).z, -0.15f, 0.15f);
+            for (bool left : {true, false}) {
+                const u32 thigh = left ? kLeftUpLeg : kRightUpLeg;
+                const u32 shin = left ? kLeftLeg : kRightLeg;
+                const u32 foot = left ? kLeftFoot : kRightFoot;
+                Gear::Mat4 hip, knee, ankle, solved;
+                ai.SKL_OwnerGet(skeleton_, thigh, &hip);
+                ai.SKL_OwnerGet(skeleton_, shin, &knee);
+                ai.SKL_OwnerGet(skeleton_, foot, &ankle);
+                Vec goal = matPos(ankle);
+                goal.z += lift;
+                limbSolve(ai, skeleton_, thigh, shin, foot, goal, vSub(matPos(knee), matPos(hip)));
+                ai.SKL_OwnerGet(skeleton_, foot, &solved);
+                matPosSet(ankle, matPos(solved));
+                ai.SKL_OwnerSet(skeleton_, foot, &ankle);
+            }
+        }
+        if (Gear::traceOn(Gear::Channel::Coop)) {
+            Gear::Mat4 l, r, head;
+            ai.SKL_OwnerGet(skeleton_, kHead, &head);
+            ai.SKL_OwnerGet(skeleton_, kLeftFoot, &l);
+            ai.SKL_OwnerGet(skeleton_, kRightFoot, &r);
+            Gear::trace(Gear::Channel::Coop, "coop body ladder action=%d phase=%.3f gazeZ=%.3f feet=%.3f,%.3f,%.3f,%.3f\n",
+                        action, remoteLadderPhase_, head.m[6], matPos(l).y, matPos(l).z, matPos(r).y, matPos(r).z);
+        }
+        return;
+    }
     Gear::Mat4 left, right, hips;
     ai.SKL_OwnerGet(skeleton_, kLeftFoot, &left);
     ai.SKL_OwnerGet(skeleton_, kRightFoot, &right);
     const f32 lowest = std::min(matPos(left).z, matPos(right).z);
     ai.SKL_OwnerGet(skeleton_, kHips, &hips);
+    if (actions_.action() == 232 || actions_.action() == 233) {
+        remoteVaultFit(hips, lowest, actions_.action() == 233);
+        return;
+    }
     matPosSet(hips, vAdd(matPos(hips), Vec{0.0f, 0.0f, -lowest}));
     ai.SKL_OwnerSet(skeleton_, kHips, &hips);
+}
+
+// The FPS movement box rises before it travels. Keep the clip's limb articulation, but
+// carry the pelvis over the obstacle in one arc. Only the rendered skeleton moves here.
+void HumanPuppetThird::remoteVaultFit(Gear::Mat4 hips, f32 lowest, bool climb) {
+    const auto& ai = *g_AIFunctionTable;
+    const f32 t = actions_.nodeRatio(-1);
+    const f32 weight = smoothStep(t / 0.14f) * smoothStep((1.0f - t) / 0.31f);
+    Gear::Vec3 delta = vSub(object->posGet(), vaultOrigin_);
+    Gear::Vec3 travel{};
+    ai.OBJ_VecGlobalToLocal(object, &delta, &travel);
+
+    // Use a single rounded crest. The feet tuck during the clip, so fitting
+    // to the lower foot throughout would add the knee lift to the body's rise.
+    const f32 rise = smoothStep((t - 0.06f) / 0.40f);
+    const f32 fall = climb ? 0.0f : smoothStep((t - 0.46f) / 0.38f);
+    const f32 height = 0.89f + (climb ? 0.82f : 0.67f) * rise * (1.0f - fall);
+    const f32 forward = (climb ? 1.0f : 1.72f) * smoothStep((t - 0.04f) / 0.81f) - 0.09f;
+    const f32 carry = climb ? weight : smoothStep(t / 0.13f) * smoothStep((1.0f - t) / 0.16f);
+    hips.m[13] += carry * std::clamp(forward - travel.y - hips.m[13], -0.80f, 0.80f);
+    hips.m[14] -= lowest;
+    if (climb) {
+        // A climb ends on the upper surface, at the owner's actual height.
+        hips.m[14] += weight * std::clamp(height - travel.z - hips.m[14], -1.2f, 1.2f);
+    } else {
+        // JumpOver lands before the collision box comes down. Ground the feet
+        // at the takeoff elevation until the replicated position settles.
+        const f32 contact = smoothStep((t - 0.80f) / 0.15f);
+        const f32 target = height + contact * (hips.m[14] - height) - travel.z;
+        hips.m[14] += smoothStep(t / 0.13f) * std::clamp(target - hips.m[14], -1.65f, 1.65f);
+        if (t >= 0.80f) vaultLanding_ = 0.20f;
+    }
+    ai.SKL_OwnerSet(skeleton_, kHips, &hips);
+
+    // The camera clip leans backwards on takeoff. Lean into the obstacle and let
+    // the head track the landing without forcing the arms into an aiming pose.
+    Gear::Mat4 spine, head;
+    ai.SKL_OwnerGet(skeleton_, kSpine, &spine);
+    ai.SKL_OwnerGet(skeleton_, kHead, &head);
+    const Vec torso = vSub(matPos(head), matPos(spine));
+    const f32 lean = std::atan2(torso.y, torso.z);
+    const f32 target = 0.12f + 0.32f * smoothStep(t / 0.32f) * smoothStep((0.84f - t) / 0.35f);
+    turnAxes(spine, {1, 0, 0}, weight * std::clamp(lean - target, -0.85f, 0.45f));
+    ai.SKL_OwnerSet(skeleton_, kSpine, &spine);
+    ai.SKL_OwnerGet(skeleton_, kHead, &head);
+    const Vec gaze{head.m[4], head.m[5], head.m[6]};
+    const Vec ahead{0, 1, -0.18f};
+    aimTurn(head, gaze, vUnit(vAdd(gaze, vMul(vSub(ahead, gaze), weight * 0.8f)), gaze));
+    ai.SKL_OwnerSet(skeleton_, kHead, &head);
+}
+
+void HumanPuppetThird::remoteVaultLand(f32 dt) {
+    if (!skeleton_) return;
+    const auto& ai = *g_AIFunctionTable;
+    Gear::Mat4 hips;
+    ai.SKL_OwnerGet(skeleton_, kHips, &hips);
+    const f32 above = object->posGet().z - vaultOrigin_.z;
+    hips.m[14] -= std::clamp(above, 0.0f, 1.65f) * smoothStep(vaultLanding_ / 0.20f);
+    ai.SKL_OwnerSet(skeleton_, kHips, &hips);
+    vaultLanding_ = std::max(0.0f, vaultLanding_ - dt);
 }
 
 void HumanPuppetThird::remoteStride(f32 dt) {

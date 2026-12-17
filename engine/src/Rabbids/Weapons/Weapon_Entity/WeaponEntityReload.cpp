@@ -1,5 +1,6 @@
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 #include "Rabbids/Flow/Cheats.h"
+#include "Rabbids/Coop/CoopLink.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Player/Inventory.h"
@@ -604,6 +605,10 @@ void Weapon_Entity::specialReloadPlay(i32 action, i32 arms, i32 armsFromAim, i32
     // (a nested ternary: an if chain compiles to other instructions)
     const i32 armsAction = reloadFromAim_ ? (expert ? armsFromAimExpert : armsFromAim) : (expert ? armsExpert : arms);
     if (owner_ && owner_->puppet()) owner_->puppet()->playAction(armsAction, true, false, 0);
+    // The double-barrel bypasses PlayableActor::reloadRoundEnded. Relay its
+    // actual insert and close clips from the same clock that drives the shells.
+    if (auto* player = playableOf(owner_); player && !player->remoteBody() && player->weaponInUse() == this)
+        CoopLink::bodyEventSend(u8(PlayableActor::RemoteBodyEvent::ReloadRound), m_WeaponType, armsAction);
 }
 
 void Weapon_Entity::specialReloadUpdate(f32 dt) {

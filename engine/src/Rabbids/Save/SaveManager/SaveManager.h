@@ -149,6 +149,8 @@ public:
     void coopHostSurvivorSet(i32 index) {
         coopHostSurvivor_ = index;
     }  // the host's survivor's entry, which a guest leaves out
+    std::vector<u8> coopChurchBuffer_;
+    static std::string coopChurchFileName();
     static std::vector<u8>& coopPlayerBuffer();  // the player block's bytes a profile save writes
     static std::string coopPlayerFileName();  // its file, named by the host
     void coopPlayerFilePrepare();  // the buffer filled from the profile's player block

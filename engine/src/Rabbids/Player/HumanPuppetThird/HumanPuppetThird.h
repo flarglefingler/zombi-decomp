@@ -193,6 +193,9 @@ public:
     // ... a whole-body clip (remoteWholeClipSet) lowered or raised as one so its lower foot is on the floor: a first person's clip has its
     // hips where the camera wants them, and its stomp lands below the standing foot (coop.md 12.72)
     void remoteGroundFit();
+    void remoteVaultStart(const Gear::Vec3& origin) { vaultOrigin_ = origin; vaultLanding_ = 0.0f; }
+    void remoteVaultLand(f32 dt);
+    void remoteVaultFit(Gear::Mat4 hips, f32 lowest, bool climb);
     f32 strideBlend() const { return strideBlend_; }
     f32 stridePhase() const { return stridePhase_; }
     const Gear::Vec3& strideVelocity() const { return strideVelocity_; }
@@ -203,7 +206,9 @@ public:
     // spine, the head, the face and the legs are the standing idle's (then the gait's and the look's) (docs/after-finishing/coop.md 12.19)
     // The arms keep the clip's own orientation in the body (the clip's chest's, which the first person's camera holds level, so a weapon points
     // ahead and not at the ground) turned by the look: fully while the weapon is aimed (`aimed`), as the spine takes it while it is held
-    void remoteMaskSet(bool masked, bool aimed = false) {
+    enum class SupportGrip { None, Draw, Hold, LongStock, DoubleBarrel, Pump, PumpEnd, BarrelReload, Reload, Melee, Throw };
+    void remoteMaskSet(bool masked, bool aimed = false, SupportGrip supportGrip = SupportGrip::None) {
+        supportGrip_ = supportGrip;
         remoteMasked_ = masked;
         armsAimWanted_ = aimed ? 1.0f : 0.0f;
     }
@@ -212,7 +217,10 @@ public:
     void remoteOwnClipSet(bool on) { remoteOwnClip_ = on; }
     // ... and a clip that is the whole body's (its owner's finishing blow, whose stomp is the legs': coop.md 12.72): none of ours on it at
     // all, no mask, gait, look, arms or shoulders, the game's own aiming IK where the clip asks for it
-    void remoteWholeClipSet(bool on) { remoteWholeClip_ = on; }
+    void remoteWholeClipSet(bool on, f32 ladderPhase = -1.0f) {
+        remoteWholeClip_ = on;
+        remoteLadderPhase_ = ladderPhase;
+    }
     // ... and with the cricket bat in its hands its shoulders raised (the user's ask: the bat's clip holds them low, the neck stretched
     // over them; coop.md 12.46), and lowered a little while a weapon is aimed (12.48)
     void remoteShouldersRaiseSet(bool on) { shouldersRaiseWanted_ = on ? 1.0f : 0.0f; }
@@ -281,6 +289,9 @@ private:
     // shoulders, the arms' chains to their hands' targets and the head's turn, set on the skeleton
     // and kept (+0x79C..+0xADB)
     void aimingIk(f32 dt);
+    void aimingSpine(f32 dt, f32 yaw, f32 pitch);
+    void aimingHead(f32 dt, const Gear::Vec3& target);
+    void remoteLookPose(f32 dt);
 
     // 0x1007FBA0's end while the IK has run (+0xADC): each bone from the animation's local toward
     // the kept one by the blend (+0x5DC) and set back
@@ -358,8 +369,10 @@ private:
     Gear::Mat4 leftArmPose_[3];
     Gear::Mat4 rightArmPose_[3];
     Gear::Mat4 neckPose_, headPose_;
-    f32 lookYaw_[3] = {};  // ours (co-op): the angle each of Spine2, Neck and Head is turned (remoteLook)
-    f32 lookPitch_[3] = {};
+    f32 remoteSpineAngles_[3][2] = {};
+    f32 remoteHeadAngle_ = 0;
+    f32 chestYaw_ = 0.0f;
+    f32 chestPitch_ = 0.0f;
     Gear::Vec3 strideVelocity_{};  // ours (co-op): a remote body's velocity (world, m/s), from its poses (remoteStride)
     Gear::Vec3 strideWay_{0.0f, 1.0f, 0.0f};  // the way it moves in its object's space, the swing's across
     f32 stridePhase_ = 0.0f;  // turns: 0 to 1 over a cycle of two steps
@@ -371,7 +384,15 @@ private:
     bool remoteRunning_ = false;  // ours (co-op): the owner's gait is the run (its steps' sounds the run's)
     bool strideArmsFree_ = true;
     bool remoteMasked_ = false;
+    SupportGrip supportGrip_ = SupportGrip::None;
+    f32 stockBlend_ = 0.0f;
+    f32 reloadReach_ = 0.0f;
+    f32 mineGrip_ = 0.0f;
+    f32 supportBlend_ = 0.0f;
     bool remoteOwnClip_ = false;
+    Gear::Vec3 vaultOrigin_{};
+    f32 vaultLanding_ = 0.0f;
+    f32 remoteLadderPhase_ = -1.0f;
     bool remoteWholeClip_ = false;  // ours (co-op): remoteWholeClipSet's
     Gear::Mat4 chestInClip_;  // the clip's chest (Spine2) in the object's space, before the mask (remoteArmsBegin)
     f32 idleClock_ = 0.0f;  // s into the idle's clip while a weapon's clip has the arms

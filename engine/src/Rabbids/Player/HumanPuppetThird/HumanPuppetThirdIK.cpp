@@ -104,6 +104,7 @@ void HumanPuppetThird::objectPassEnd() {
     const bool remoteOwn = remoteAim_ && (remoteOwnClip_ || remoteWholeClip_);
     if (remoteAim_ && !remoteWholeClip_) {
         remoteStride(dt);
+        if (vaultLanding_ > 0.0f) remoteVaultLand(dt);
         remoteLook(dt);
         remoteArmsEnd();
         remoteShouldersRaise(dt);
@@ -237,27 +238,7 @@ void HumanPuppetThird::aimingIk(f32 dt) {
     const f32 pitch = signedAngle({0.0f, 0.0f, 1.0f}, {0.0f, inTurned.y, inTurned.z}, {1.0f, 0.0f, 0.0f});
     rotateLocalX(pivot, pitch);
 
-    // The spine: each bone's local turned about its X by its yaw curve's value and about its Z by
-    // its pitch curve's, each turn following its curve at the bone's speed (+0x760..), set and kept
-    for (int i = 0; i < kSpineCount; i++) {
-        Gear::Mat4 local;
-        ai.SKL_LocalGet(skeleton_, kSpine[i], &local);
-        const f32 follow = blendStep(m_Aiming_BlendSpeed_Spine0[i], dt);
-        if (m_HorizontalAiming_Spine0[i]) {
-            f32& angle = spineAngles_[i][0];
-            angle = (ai.MTH_FloatCurve(m_HorizontalAiming_Spine0[i], yaw) - angle) * follow + angle;
-            rotateLocalX(local, angle);
-        }
-
-        if (m_VerticalAiming_Spine0[i]) {
-            f32& angle = spineAngles_[i][1];
-            angle = (ai.MTH_FloatCurve(m_VerticalAiming_Spine0[i], pitch) - angle) * follow + angle;
-            rotateLocalZ(local, angle);
-        }
-
-        spinePose_[i] = local;
-        ai.SKL_LocalSet(skeleton_, kSpine[i], &local);
-    }
+    aimingSpine(dt, yaw, pitch);
 
     // The shoulders: the yaw curve's turn about their Z (the right one +, the left one −), the
     // pitch curve's about their Y (the same), at the shoulders' speed
@@ -318,6 +299,43 @@ void HumanPuppetThird::aimingIk(f32 dt) {
         leftArmPose_[2] = mulRows(handTarget, inverseRows(chain[1]));
     }
 
+    aimingHead(dt, target);
+
+    // vt+0xB8, vt+0xF8, vt+0xC8
+    if (result) physicsInterface.resultRelease(result);
+    physicsInterface.queryParamsRelease(queryParams);
+    physicsInterface.sphereSweepRelease(sweep);
+}
+
+void HumanPuppetThird::aimingSpine(f32 dt, f32 yaw, f32 pitch) {
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    // Keep ordinary look smoothing separate from the scanner's clip transitions.
+    auto& angles = remoteAim_ && !remoteOwnClip_ && !remoteWholeClip_ ? remoteSpineAngles_ : spineAngles_;
+    // The spine: each bone's local turned about its X by its yaw curve's value and about its Z by
+    // its pitch curve's, each turn following its curve at the bone's speed (+0x760..), set and kept
+    for (int i = 0; i < kSpineCount; i++) {
+        Gear::Mat4 local;
+        ai.SKL_LocalGet(skeleton_, kSpine[i], &local);
+        const f32 follow = blendStep(m_Aiming_BlendSpeed_Spine0[i], dt);
+        if (m_HorizontalAiming_Spine0[i]) {
+            f32& angle = angles[i][0];
+            angle = (ai.MTH_FloatCurve(m_HorizontalAiming_Spine0[i], yaw) - angle) * follow + angle;
+            rotateLocalX(local, angle);
+        }
+
+        if (m_VerticalAiming_Spine0[i]) {
+            f32& angle = angles[i][1];
+            angle = (ai.MTH_FloatCurve(m_VerticalAiming_Spine0[i], pitch) - angle) * follow + angle;
+            rotateLocalZ(local, angle);
+        }
+
+        spinePose_[i] = local;
+        ai.SKL_LocalSet(skeleton_, kSpine[i], &local);
+    }
+}
+
+void HumanPuppetThird::aimingHead(f32 dt, const Gear::Vec3& target) {
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     // Neck and Head: with m_Aiming_Head, the angle from Head's sight (its Y) to the aimed point,
     // about the axis (direction × sight) (0x10300540), through the curve, followed at the head's
     // speed (+0x794); its rotation (0x102FF480) 0.2 of the way from the identity for Neck's axes
@@ -361,8 +379,9 @@ void HumanPuppetThird::aimingIk(f32 dt) {
             }
 
             const f32 angle = ai.MTH_FloatCurve(m_Aiming_Head, signedAngle(headSight, direction, axis));
-            headAngle_ = (angle - headAngle_) * follow + headAngle_;
-            const Gear::Mat4 turn = axisRotation(axis, headAngle_);
+            auto& headAngle = remoteAim_ && !remoteOwnClip_ && !remoteWholeClip_ ? remoteHeadAngle_ : headAngle_;
+            headAngle = (angle - headAngle) * follow + headAngle;
+            const Gear::Mat4 turn = axisRotation(axis, headAngle);
             const Gear::Mat4 identity;
             const Gear::Mat4 neckTurn = matrixSlerp(identity, turn, kNeckTurnShare);
             const Gear::Mat4 headTurn = matrixSlerp(identity, turn, kHeadTurnShare);
@@ -389,11 +408,31 @@ void HumanPuppetThird::aimingIk(f32 dt) {
         neckPose_ = mulRows(neck, spine2Inv);
         headPose_ = mulRows(head, neckInv);
     }
+}
 
-    // vt+0xB8, vt+0xF8, vt+0xC8
-    if (result) physicsInterface.resultRelease(result);
-    physicsInterface.queryParamsRelease(queryParams);
-    physicsInterface.sphereSweepRelease(sweep);
+// Use the scanner's curves without sweeping for prop clearance or solving its hand targets.
+void HumanPuppetThird::remoteLookPose(f32 dt) {
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    Gear::Mat4 before, after, head;
+    ai.SKL_OwnerGet(skeleton_, kSpine[2], &before);
+    Gear::Vec3 sight{0.0f, 1.0f, 0.0f};
+    Gear::Vec3 look;
+    ai.OBJ_VecGlobalToLocal(object, &frameLook_, &look);
+    const auto aim = coneClamp(look, sight, kAimConeLimit);
+    // The idle and weapon clips have no aligned scanner pivot. In its neutral frame
+    // X points right, Y down and Z forward. Keep the target relative to the head.
+    aimingSpine(dt, std::atan2(aim.x, aim.y), std::atan2(aim.z, std::hypot(aim.x, aim.y)));
+    ai.SKL_OwnerGet(skeleton_, kHead, &head);
+    const Gear::Vec3 target{head.m[12] + aim.x, head.m[13] + aim.y, head.m[14] + aim.z};
+    aimingHead(dt, target);
+    ai.SKL_LocalSet(skeleton_, kNeck, &neckPose_);
+    ai.SKL_LocalSet(skeleton_, kHead, &headPose_);
+
+    // The weapon clip needs the combined chest turn, so only the remaining aim goes to the arms.
+    ai.SKL_OwnerGet(skeleton_, kSpine[2], &after);
+    const auto delta = mulRows(inverseRows(before), after);
+    chestYaw_ = std::atan2(-delta.m[4], delta.m[5]);
+    chestPitch_ = std::atan2(delta.m[6], std::hypot(delta.m[4], delta.m[5]));
 }
 
 void HumanPuppetThird::aimingPoseBlend(AimingLocals& anim) {

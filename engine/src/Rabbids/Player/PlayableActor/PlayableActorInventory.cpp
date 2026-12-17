@@ -179,9 +179,14 @@ void PlayableActor::reloadStart(f32 length, f32 speed) {
 
     // Ours (co-op): the other players see the reload on this player's body: from the aim's end (bit 0) and at its speed (the rest, in
     // 1024ths: the reload sounds' pitch follows the sound global the weapon sets from it, coop.md 12.60)
-    if (!remoteBody())
-        CoopLink::bodyEventSend(u8(RemoteBodyEvent::Reload), weapon->weaponType(),
-                                (currentAction == kAimToNeutre ? 1 : 0) | (i32(speed * kRemoteSpeedScale + 0.5f) << 1));
+    if (!remoteBody()) {
+        const i32 speedCode = i32(speed * kRemoteSpeedScale + 0.5f);
+        // Double-barrel reloads also need the exact opening clip and shell count.
+        const bool both = doubleBarrel && weapon->ammunition() == 0 && weapon->reserve() != 1;
+        const i32 argument = doubleBarrel ? action | (both ? 0x100 : 0) | (speedCode << 9)
+                                          : (currentAction == kAimToNeutre ? 1 : 0) | (speedCode << 1);
+        CoopLink::bodyEventSend(u8(RemoteBodyEvent::Reload), weapon->weaponType(), argument);
+    }
 
     if (weapon->reloadOneByOne() && !doubleBarrel) {
         humanPuppet->actions().endCallbackSet(this, &reloadRoundCallback);  // 0x1025BC10

@@ -72,6 +72,7 @@ void saving(bool on) {
 
 // Ours: the job id of a co-op guest's player file write, beside the profile's (1), the info's (2) and the commit's (3)
 constexpr i32 kCoopPlayerJob = 4;
+constexpr i32 kCoopChurchJob = 5;
 
 std::string slotFile(const char* type, u32 slot) { return std::string("ZombiU_") + type + "_" + std::to_string(slot); }
 }  // namespace
@@ -420,6 +421,8 @@ void SaveManager::operationEnter(i32 state) {
             if (CoopLink::guest()) {  // ours: a guest's own player block too
                 coopPlayerFilePrepare();
                 queue(Job::kWrite, kCoopPlayerJob, coopPlayerFileName().c_str(), &coopPlayerBuffer());
+                if (!coopChurchBuffer_.empty())
+                    queue(Job::kWrite, kCoopChurchJob, coopChurchFileName().c_str(), &coopChurchBuffer_);
             }
             queue(Job::kCommit, 3);
             requests_[kRequestProfileSave] = 0;
