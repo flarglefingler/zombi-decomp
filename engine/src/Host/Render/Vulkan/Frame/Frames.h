@@ -26,6 +26,7 @@
 namespace Host::Render::Vulkan {
 
 constexpr u32 kFramesInFlight = 3;
+constexpr VkPipelineStageFlags2 kAcquireStage = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT;
 
 struct Frame {
     u32 index = 0;  // 0 to kFramesInFlight - 1
@@ -51,6 +52,7 @@ struct FramesOptions {
     VkDeviceSize constantCapacity = 8u << 20;  // per frame: the Safe House needs well under 4 MiB
     VkDeviceSize stagingCapacity = 16u << 20;  // per frame: the budget of texture uploads a frame
     u32 descriptorSetsPerPool = 256;
+    void (*diagnostic)(const char*) = nullptr;
 };
 
 class Frames {
@@ -80,6 +82,8 @@ public:
     u64 framesBegun() const { return counter_; }
 
 private:
+    void (*diagnostic_)(const char*) = nullptr;
+    void check(VkResult result, const char* operation, const Frame& frame) const;
     Context* context_ = nullptr;
     Frame frames_[kFramesInFlight];
     u64 counter_ = 0;

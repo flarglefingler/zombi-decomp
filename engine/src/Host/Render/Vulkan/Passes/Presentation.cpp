@@ -118,8 +118,10 @@ public:
         if (!names) fail(SDL_GetError());
         options.instanceExtensions.assign(names, names + count);
         std::string error;
+        FramesOptions frameOptions{32u << 20, 16u << 20, 1024};
+        frameOptions.diagnostic = [](const char* message) { LOG_WARN("%s", message); };
         if (!r.context.create(options, error) || !r.allocator.create(r.context, error) ||
-            !r.frames.create(r.context, r.allocator, {32u << 20, 16u << 20, 1024}, error))
+            !r.frames.create(r.context, r.allocator, frameOptions, error))
             fail(error);
         r.samplers.create(r.context);
         r.layouts.create(r.context, r.samplers);
@@ -192,6 +194,9 @@ public:
             dirty_ = true;
             return false;
         }
+        // We clear the acquired image. Order its first layout transition after
+        // the image-available wait, including the first frame after resize.
+        r.tracker.invalidateImage(r.chain.images[index_], kAcquireStage);
         r.stageTextures();
         commands_ = makeObject<MTLCommandBuffer>();
         commands_->frame = r.frame;
