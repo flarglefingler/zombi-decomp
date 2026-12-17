@@ -5,6 +5,7 @@ namespace Host::Render::Vulkan {
 
 bool Frames::create(Context& context, Allocator& allocator, const FramesOptions& options, std::string& error) {
     context_ = &context;
+    diagnostic_ = options.diagnostic;
     const FunctionTable& calls = context.functions;
     for (u32 i = 0; i < kFramesInFlight; i++) {
         Frame& frame = frames_[i];
@@ -56,17 +57,17 @@ void Frames::destroy() {
 Frame& Frames::begin() {
     const FunctionTable& calls = context_->functions;
     Frame& frame = frames_[next_];
-    calls.vkWaitForFences(context_->device, 1, &frame.fence, VK_TRUE, UINT64_MAX);
+    wait(frame);
     // The GPU is done with this frame's last use: everything it owned is free again
     frame.constants.reset();
     frame.staging.reset();
     frame.descriptors.reset();
     for (auto& destroy : frame.retired_) destroy();
     frame.retired_.clear();
-    calls.vkResetCommandPool(context_->device, frame.pool, 0);
+    check(calls.vkResetCommandPool(context_->device, frame.pool, 0), "vkResetCommandPool", frame);
     VkCommandBufferBeginInfo begin{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
     begin.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
-    calls.vkBeginCommandBuffer(frame.commands, &begin);
+    check(calls.vkBeginCommandBuffer(frame.commands, &begin), "vkBeginCommandBuffer", frame);
     frame.number = ++counter_;
     frame.submitted_ = false;
     next_ = (next_ + 1) % kFramesInFlight;
@@ -79,10 +80,10 @@ bool Frames::submit(Frame& frame, bool waitImageAvailable, VkSemaphore signal) {
     frame.staging.flush();
     if (calls.vkEndCommandBuffer(frame.commands) != VK_SUCCESS) return false;
     // The fence is reset only now that the frame will be submitted, so a begun frame that is cancelled leaves it signalled
-    calls.vkResetFences(context_->device, 1, &frame.fence);
+    check(calls.vkResetFences(context_->device, 1, &frame.fence), "vkResetFences", frame);
     VkSemaphoreSubmitInfo wait{VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO};
     wait.semaphore = frame.imageAvailable;
-    wait.stageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT;
+    wait.stageMask = kAcquireStage;
     VkSemaphoreSubmitInfo signalInfo{VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO};
     signalInfo.semaphore = signal;
     signalInfo.stageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
@@ -96,6 +97,7 @@ bool Frames::submit(Frame& frame, bool waitImageAvailable, VkSemaphore signal) {
     submit.signalSemaphoreInfoCount = signal ? 1 : 0;
     submit.pSignalSemaphoreInfos = &signalInfo;
     const VkResult result = calls.vkQueueSubmit2(context_->queue, 1, &submit, frame.fence);
+    check(result, "vkQueueSubmit2", frame);
     frame.submitted_ = result == VK_SUCCESS;
     return frame.submitted_;
 }
@@ -107,8 +109,30 @@ void Frames::cancel(Frame& frame) {
     counter_--;
 }
 
+void Frames::check(VkResult result, const char* operation, const Frame& frame) const {
+    if (result == VK_SUCCESS) return;
+    const std::string message = std::string("Vulkan: ") + operation + " failed (VkResult " +
+        std::to_string(result) + ") on frame " + std::to_string(frame.number) + ", slot " + std::to_string(frame.index);
+    if (diagnostic_) diagnostic_(message.c_str());
+    throw Gear::LoadError(message);
+}
+
 void Frames::wait(Frame& frame) {
-    context_->functions.vkWaitForFences(context_->device, 1, &frame.fence, VK_TRUE, UINT64_MAX);
+    // A timeout does not release any GPU resources. Retry the same fence,
+    // reporting prolonged stalls without flooding the log or reusing the slot.
+    for (u64 retries = 0;; ++retries) {
+        const VkResult result = context_->functions.vkWaitForFences(context_->device, 1, &frame.fence, VK_TRUE, 2000000000ULL);
+        if (result != VK_TIMEOUT) {
+            check(result, "vkWaitForFences", frame);
+            return;
+        }
+        if (diagnostic_ && retries % 15 == 0) {
+            const std::string message = "Vulkan: GPU fence still pending for frame " + std::to_string(frame.number) +
+                ", slot " + std::to_string(frame.index) + ", last frame begun " + std::to_string(counter_) +
+                ", timeouts " + std::to_string(retries + 1);
+            diagnostic_(message.c_str());
+        }
+    }
 }
 
 void Frames::waitIdle() { context_->functions.vkDeviceWaitIdle(context_->device); }
