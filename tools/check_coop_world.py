@@ -690,6 +690,20 @@ def throw_shared(temp):
     print("ok    a throw is launched on every machine from the thrower's body, the copies follow the host's, and its effect is the host's")
 
 
+def ragdoll_impulse(temp):
+    """Disable a leg, then hit the grounded zombie. Replay each knockback once on the same part."""
+    place = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1"]
+    host, guest = session(
+        temp, "host", "guest",
+        [*place, "--start", "3.99,5,55.5,-90", "--local-second", "1", "--zombie", "Roaming_00",
+         "--zpaf", "0x100,150,1,1,2,0.5,1", "--zpaf", "0x100,10,1,3,3.5,1,5", "--melee", "--input", "650 ."],
+        [*place, "--start", "0.5,9.0,55.5,-90", "--input", "650 ."], 650)
+    sent = re.findall(r"coop host ragdoll impulse part=(\d+)", host)
+    received = re.findall(r"coop guest ragdoll impulse key=\w+ part=(\d+)", guest)
+    assert "3" in sent and sent == received, f"knockback events differ: {sent} vs {received}"
+    print(f"ok    guest replayed {len(sent)} knockback impulses on the matching body parts")
+
+
 def ragdoll_gore_shown(temp):
     """A zombie's death on the guest's screen (docs/after-finishing/coop.md 12.23): the host kills its zombie with a shot to the head; the
     guest's copy of it takes the same gore (the cut and the splash, CharacterVFX's calls named by the host), the same ragdoll commands
@@ -713,7 +727,19 @@ def ragdoll_gore_shown(temp):
         "the guest's ragdoll took other commands than the host's"
     assert re.search(rf"coop host ragdoll key={key} .*dead=1", host_text), "missing corpse anchor"
     turns = re.findall(rf"coop guest ragdoll turn key={key} radians=(\S+) share=(\S+) dead=1", guest_text)
-    assert turns and all(0 < float(a) <= 3.142 and 0 < float(b) <= 1 for a, b in turns), turns[:4]
+    # At 60 Hz even a half-turn mismatch gets at most 0.8 rad/s plus trace rounding.
+    assert turns and all(0 < float(a) <= 3.142 and 0 <= float(b) and float(a) * float(b) < 0.016
+                         for a, b in turns), turns[:4]
+    assert f"coop guest ragdoll snapped key={key}" not in guest_text, "ordinary knockdown teleported"
+    settled = False
+    for event in re.finditer(rf"coop guest ragdoll (settled|resume|turn|own) key={key}(?: moved=(\S+))?", guest_text):
+        if event[1] == "resume":
+            assert settled and float(event[2]) >= 0.45, "corpse woke for minor host drift"
+            settled = False
+        else:
+            assert not settled, "corpse kept correcting after settling"
+            settled = event[1] == "settled"
+    assert settled, "corpse never settled"
     assert f"coop guest zombie corpse key={key}" in guest_text, "guest never applied the death"
     assert f"coop guest zombie gone key={key}" not in guest_text, "host retired the corpse early"
     assert f"coop guest zombie removed key={key}" not in guest_text, "the guest's copy of the corpse was removed"
@@ -2001,6 +2027,8 @@ def main():
         zombie_fire_shown(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-throw-") as temp:
         throw_shared(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-impulse-") as temp:
+        ragdoll_impulse(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-ragdoll-") as temp:
         ragdoll_gore_shown(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-hurt-") as temp:

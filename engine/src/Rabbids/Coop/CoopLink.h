@@ -178,6 +178,7 @@ public:
     };  // (6 to 8: kZombieEvent*)
     static void goreSend(const Puppet& body, GoreKind kind, const Gear::Vec3& pos, const Gear::Vec3& dir, f32 damage,
                          u32 type, i32 weaponType, i32 level, u32 bone, bool flag);
+    static void ragdollImpulseSend(const Puppet& body, u8 kind, u16 part, const Gear::Vec3& impulse);
     static void ragdollCommandSend(const Puppet& body, i32 command, f32 value);
     // BehaviourHitReaction's sounds on the host's zombie (its reaction's, a cut's, a death by a weapon's): played at the guests' copies
     // with the hit's blood, at the time their pose is the host's (coop.md 12.64)

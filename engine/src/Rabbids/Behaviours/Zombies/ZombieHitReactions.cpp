@@ -666,6 +666,7 @@ void BehaviourHitReactionRagdoll::enter(bool resumed) {
     const Gear::Vec3 impulse{impulseScale * (k * x), impulseScale * (k * y), impulseScale * (k * z)};
 
     body->impulseApply(&impulse, true, true);
+    CoopLink::ragdollImpulseSend(*enemyPuppet, u8(record.kind()), u16(record.part()), impulse);
 }
 
 i32 BehaviourHitReactionRagdoll::update(f32 dt, bool abort) {

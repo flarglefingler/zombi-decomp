@@ -308,6 +308,7 @@ constexpr u8 kPacketRagdolls = 27;  // the host's ragdolls' bodies, to the guest
 constexpr u8 kPacketZombieShown =
     26;  // a zombie's gore or ragdoll command on the host, to the guests: on the events channel
 constexpr u8 kZombieEventRagdoll = 6;  // kPacketZombieShown's kind of a ragdoll command (after CoopLink::GoreKind's)
+constexpr u8 kZombieEventImpulse = u8(CoopLink::GoreKind::HatEject) + 1;
 constexpr u8 kZombieEventSound = 8;  // kPacketZombieShown's kind of a hit reaction's sound (coop.md 12.64)
 constexpr u8 kZombieEventGone =
     7;  // kPacketZombieShown's kind of a zombie the host no longer has (destroyed: an explosive's blast, a decayed corpse)
@@ -334,13 +335,10 @@ constexpr u32 kRagdollRestPeriodTicks =
     20;  // sleeping roots update once a second
 constexpr size_t kRagdollSamples = 8;  // the guest keeps the last 8 streamed poses of a ragdoll
 constexpr u64 kRagdollFreshMilliseconds = 1500;  // a streamed pose older than this is not followed
-// [I] A guest's own ragdoll of a live zombie (coop.md 12.37, 12.52): the share of its root's way to the host's root it is moved each
-// second, and how far off (m) it is moved there at once
-constexpr f32 kRagdollFollowRate = 2.0f;
-// [I] ours (coop.md 12.67): the host's root's velocity is taken from two streamed states at most this far apart (a resting ragdoll's
-// come a second apart: its velocity is not steered)
 constexpr u32 kRagdollSteerSpanMilliseconds = 200;
-constexpr f32 kRagdollSnapDistance = 1.0f;
+constexpr f32 kCorpseFollowSeconds = 0.8f;
+constexpr f32 kCorpseWakeDistance = 0.45f;  // displacement of the host, never local collision drift
+constexpr f32 kRagdollRecoveryDistance = 3.0f;  // initial placement or a live zombie far out of reach
 constexpr u8 kPacketThrownStates = 25;  // the host's thrown projectiles' places, to the guests: on the state channel
 constexpr u8 kPacketThrow =
     24;  // a player's throw: to the host from a guest, to the guests from the host (its own and relayed), events
@@ -451,8 +449,10 @@ struct RagdollSample {
 };
 struct RagdollTrack {
     std::deque<RagdollSample> samples;
-    Quat restingRotation{};
-    f32 restingTime = 0;
+    Gear::Vec3 hostAtRest{};
+    f32 followTime = 0;
+    bool placed = false;
+    bool settled = false;
 };
 std::unordered_map<u32, RagdollTrack> g_ragdolls;  // a guest: by the zombie's key
 
@@ -2710,6 +2710,23 @@ void zombieShownApply() {
                         body->playSoundAt(item, list, body->object, switchVariable, switchValue, kitRank);
                     Gear::trace(Gear::Channel::Coop, "coop guest zombie sound key=%08X item=%d\n", heard.key, item);
                 }
+            } else if (heard.kind == kZombieEventImpulse) {
+                // Same ordered channel as the limp command. Replay the hit once,
+                // before subsequent pose samples steer the whole ragdoll.
+                const u8 kind = reader.u8v();
+                const u16 part = reader.u16v();
+                Gear::Vec3 impulse{};
+                if (reader.read(&impulse, sizeof impulse) && kind <= 3 && std::isfinite(Gear::length(impulse))) {
+                    MDF* motion = g_AIFunctionTable->OBJ_MDFGet(body->object, kMotionComponent, kind);
+                    auto* entity = motion ? g_physics_Interface->entityGet(motion) : nullptr;
+                    if (entity && part < entity->bodyCountGet()) {
+                        if (auto* hit = entity->bodyGet(part)) {
+                            hit->impulseApply(&impulse, true, true);
+                            Gear::trace(Gear::Channel::Coop, "coop guest ragdoll impulse key=%08X part=%u\n",
+                                        heard.key, unsigned(part));
+                        }
+                    }
+                }
             } else if (heard.kind == kZombieEventRagdoll) {
                 const i32 command = reader.i32v();
                 f32 value = 0;
@@ -2822,8 +2839,7 @@ void ragdollsReceive(Reader& reader) {
         auto& samples = track.samples;
         if (!samples.empty() && samples.back().hostMilliseconds >= hostMilliseconds) continue;
         if (!samples.empty() && samples.back().dead != sample.dead) {
-            samples.clear();
-            track.restingTime = 0;
+            track = RagdollTrack{};
         }
         samples.push_back(std::move(sample));
         while (samples.size() > kRagdollSamples) samples.pop_front();
@@ -2857,48 +2873,53 @@ void ragdollShow(u32 key, BaseEnemy_Puppet& body, bool ragdolled, bool dead, dou
     physics::Entity* entity = ragdollEntityOf(body);
     if (!entity || entity->bodyCountGet() == 0) return;
 
-    // Ours (coop.md 12.52, [I]): the limbs are this machine's own ragdoll (started by the host's commands); only its root follows
-    // the host's. The whole ragdoll is moved, every body by the same offset (its pose kept), a share of the way from its root to
-    // the host's root at the shown time each second, or all of it when more than kRagdollSnapDistance off. A copy whose own
-    // ragdoll is not running (the commands not come yet) is left to its action
-    const bool own = (body.ragdollFlagsGet() & 1) != 0;
-    if (!own || from->dead != dead) return;
-
-    const Gear::Vec3 host{from->root.x + (to->root.x - from->root.x) * t,
-                          from->root.y + (to->root.y - from->root.y) * t,
-                          from->root.z + (to->root.z - from->root.z) * t};
+    if (!(body.ragdollFlagsGet() & 1) || from->dead != dead) return;
+    const f32 dt = std::clamp(g_AIFunctionTable->TIME_GetDT(), 0.0f, 0.05f);
+    if (dt == 0) return;
+    const Gear::Vec3 host = from->root + (to->root - from->root) * t;
+    // matrixSet wakes every link. Stop entirely after a short correction
+    // window, even when terrain keeps the two simulations far apart.
+    if (dead) {
+        if (track.settled) {
+            const f32 moved = Gear::length(host - track.hostAtRest);
+            if (moved < kCorpseWakeDistance) return;
+            Gear::trace(Gear::Channel::Coop, "coop guest ragdoll resume key=%08X moved=%.3f\n", key, double(moved));
+            track.settled = false;
+            track.followTime = 0;
+        }
+        track.followTime += dt;
+        if (track.followTime >= kCorpseFollowSeconds || (from->idle && track.followTime >= 0.3f)) {
+            track.settled = true;
+            track.hostAtRest = host;
+            Gear::trace(Gear::Channel::Coop, "coop guest ragdoll settled key=%08X\n", key);
+            return;
+        }
+    }
     Gear::Mat4 root;
     entity->bodyGet(0)->matrixGet(&root);
     const Gear::Vec3 here{root.m[12], root.m[13], root.m[14]};
     const Quat hereQ = quatFromMatrix(root);
     const Quat target = quatSlerp(from->rotation, to->rotation, t);
-    auto angleFrom = [&](const Quat& q) {
-        const f32 dot = q.x * target.x + q.y * target.y + q.z * target.z + q.w * target.w;
-        return 2.0f * std::acos(std::min(std::fabs(dot), 1.0f));
-    };
-    const Gear::Vec3 gap{host.x - here.x, host.y - here.y, host.z - here.z};
-    const f32 distance = std::sqrt(gap.x * gap.x + gap.y * gap.y + gap.z * gap.z);
-    const bool snap = distance > kRagdollSnapDistance;
-    // Leave sleeping bodies alone within six degrees. Rotation alone must
-    // never pull a settled corpse across the ground.
-    const f32 dt = g_AIFunctionTable->TIME_GetDT();
-    // A sleeping corpse may rest on different debris here. Give it one
-    // settling window, reopening only when the host moves it again.
-    if (dead && from->idle && !snap) {
-        if (track.restingTime == 0 || angleFrom(track.restingRotation) > 0.105f) {
-            track.restingRotation = target;
-            track.restingTime = 0;
-        }
-        if (track.restingTime >= 0.5f) return;
-        track.restingTime += dt;
-    } else {
-        track.restingTime = 0;
-    }
-    const f32 angle = angleFrom(hereQ);
-    const bool rotate = angle > (dead ? 0.105f : 0.005f);
-    if (dead && !snap && !rotate) return;
-    const f32 share = snap ? 1.0f : dead ? 0.0f : std::min(1.0f, dt * kRagdollFollowRate);
-    const f32 turn = !rotate ? 0.0f : snap ? 1.0f : 1.0f - std::exp(-8.0f * dt);
+    const f32 dot = hereQ.x * target.x + hereQ.y * target.y + hereQ.z * target.z + hereQ.w * target.w;
+    const f32 angle = 2.0f * std::acos(std::min(std::fabs(dot), 1.0f));
+    const Gear::Vec3 gap = host - here;
+    const f32 distance = Gear::length(gap);
+    const bool snap = distance > kRagdollRecoveryDistance && (!dead || !track.placed);
+    track.placed = true;
+
+    // Keep limb contacts intact. Bound both the rate and the maximum step
+    // under frame stalls, and don't twist a sleeping body to match a slope.
+    const f32 fade = dead ? std::clamp((kCorpseFollowSeconds - track.followTime) / 0.3f, 0.0f, 1.0f) : 1.0f;
+    const f32 speed = dead ? 1.6f : 3.0f;
+    f32 share = 0;
+    if (snap)
+        share = 1.0f;
+    else if (distance > (dead ? 0.10f : 0.025f))
+        share = fade * std::min(1.0f - std::exp(-3.0f * dt), speed * dt / distance);
+    const bool rotate = !from->idle && !(body.ragdollFlagsGet() & 2) && angle > (dead ? 0.20f : 0.07f);
+    const f32 turn = rotate ? fade * std::min(1.0f - std::exp(-2.0f * dt), (dead ? 0.8f : 1.6f) * dt / angle) : 0;
+    const bool steer = !dead && !from->idle && span > 0.0 && span <= f64(kRagdollSteerSpanMilliseconds);
+    if (!rotate && share == 0 && !steer) return;
     // Apply one rigid change of frame to every link, including its velocity.
     // With row vectors the change is inverse(local root) * corrected root.
     auto corrected = matrixFromQuat(quatSlerp(hereQ, target, turn));
@@ -2911,31 +2932,26 @@ void ragdollShow(u32 key, BaseEnemy_Puppet& body, bool ragdolled, bool dead, dou
         Gear::trace(Gear::Channel::Coop, "coop guest ragdoll turn key=%08X radians=%.3f share=%.3f dead=%d\n",
                     key, double(angle), double(turn), int(dead));
 
-    // Ours (coop.md 12.67, [I]): the hit that knocked it down pushed the host's ragdoll (its paf's impulse, which no guest gets), so the
-    // guest's fell where it stood and was dragged after the host's along the floor. Its root moves at the host's root's velocity
-    // (between the two states round the shown time), every body by the same change (the pose's own motion kept), so it flies and
-    // lands with the host's; the drag above only takes up what is left
-    Gear::Vec3 hostVelocity{};
-    if (span > 0.0) {
-        const f32 seconds = f32(span / 1000.0);
-        hostVelocity = {(to->root.x - from->root.x) / seconds,
-                        (to->root.y - from->root.y) / seconds,
-                        (to->root.z - from->root.z) / seconds};
+    // The initial hit already supplies momentum. Blend out velocity
+    // differences rather than overwriting a guest's collision response.
+    Gear::Vec3 change{};
+    if (steer) {
+        const Gear::Vec3 hostVelocity = (to->root - from->root) * f32(1000.0 / span);
+        Gear::Vec3 rootVelocity{};
+        entity->bodyGet(0)->linearVelocityGet(&rootVelocity);
+        const Gear::Vec3 error = hostVelocity - vecInFrame(inverse, rootVelocity);
+        change = error * std::min(1.0f - std::exp(-5.0f * dt), 12.0f * dt / std::max(0.01f, Gear::length(error)));
     }
-    Gear::Vec3 rootVelocity{};
-    entity->bodyGet(0)->linearVelocityGet(&rootVelocity);
-    rootVelocity = vecInFrame(inverse, rootVelocity);
-    const Gear::Vec3 change{hostVelocity.x - rootVelocity.x, hostVelocity.y - rootVelocity.y,
-                            hostVelocity.z - rootVelocity.z};
-    const bool steer = !dead && span > 0.0 && span <= f64(kRagdollSteerSpanMilliseconds);
 
     for (u32 i = 0; i < entity->bodyCountGet(); i++) {
         physics::Body* physicsBody = entity->bodyGet(i);
         if (!physicsBody->isEnabled()) continue;
-        Gear::Mat4 matrix;
-        physicsBody->matrixGet(&matrix);
-        matrix = mulRows(matrix, delta);
-        physicsBody->matrixSet(&matrix);
+        if (rotate || share > 0) {
+            Gear::Mat4 matrix;
+            physicsBody->matrixGet(&matrix);
+            matrix = mulRows(matrix, delta);
+            physicsBody->matrixSet(&matrix);
+        }
         if (dead && snap) {
             const Gear::Vec3 stopped{};
             physicsBody->linearVelocitySet(&stopped, true);
@@ -6001,6 +6017,16 @@ void CoopLink::zombieSoundSend(const Entity& zombie, i32 item, i32 switchVariabl
     payload.i32v(switchValue);
     payload.i32v(kitRank);
     zombieShownSend(*zombie.puppet(), kZombieEventSound, payload);
+}
+
+void CoopLink::ragdollImpulseSend(const Puppet& body, u8 kind, u16 part, const Gear::Vec3& impulse) {
+    if (!host() || !std::isfinite(Gear::length(impulse))) return;
+    Writer payload;
+    payload.u8v(kind);
+    payload.u16v(part);
+    payload.raw(&impulse, sizeof impulse);
+    zombieShownSend(body, kZombieEventImpulse, payload);
+    Gear::trace(Gear::Channel::Coop, "coop host ragdoll impulse part=%u\n", unsigned(part));
 }
 
 void CoopLink::ragdollCommandSend(const Puppet& body, i32 command, f32 value) {
