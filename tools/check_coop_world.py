@@ -12,6 +12,7 @@ import re
 import sys
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
 
 from check_coop_join import start_in, session
 from check_coop_spike import DATA, finish, processes, wait_for
@@ -320,6 +321,26 @@ def passage_grabs(temp):
             for side, log in enumerate(logs):
                 actions = re.findall(rf"zombie {zombie}\.obj st .*? act (-?\d+) node", log)
                 assert all(str(attacker + i) in actions for i in range(3)), (name, side, actions)
+            # Compare the local victim and attacker during the middle of the
+            # struggle against the host-led run. Correct clip IDs alone can
+            # still leave the two actors metres apart.
+            import math
+            player_xy = {int(f): (float(x), float(y)) for f, x, y in re.findall(
+                r"^ *(\d+) +[\d.]+ +\d+ +\d+ +[-\d.]+ +([-\d.]+) +([-\d.]+) ", logs[lead], re.M)}
+            pairs = [(*player_xy[int(f)], float(x), float(y)) for f, x, y in re.findall(
+                rf"^ *(\d+) +[\d.]+ zombie {zombie}\.obj st \S+ at ([^,]+),([^,]+),\S+ sight \S+ act {attacker + 1} ",
+                logs[lead], re.M) if int(f) in player_xy]
+            assert pairs, name
+            middle = pairs[len(pairs) // 2]
+            if not lead:
+                reference = middle
+            else:
+                assert math.dist(reference, middle) < 0.35, (name, reference, middle)
+            # The victim's action starts immediately. A buffered zombie used to
+            # run several frames behind it even on localhost.
+            for phase in range(attacker, attacker + 3):
+                first = re.search(rf"coop shown zombie key=\w+ now=\d+ at=(\S+) latest=(\d+) .*? action={phase}\n", logs[1])
+                assert first and float(first[1]) >= int(first[2]), (name, phase, first)
             print(f"ok    {name} both players see the victim and the attacking zombie through the grab")
 
 
@@ -530,10 +551,15 @@ def deep_water_shown(temp):
     wog = ["--wog", "M04M05_FrontSwamptoFrontGates"]
     host_text, guest_text = session(
         temp, "host", "guest", [*wog, "--start", "-126,-31,-5,0", "--input", "900 ."],
-        [*wog, "--start", "-126,-28,-5,0", "--give", "WPN_HandGunBrowningMP_Entity", "--input", "240 .;300 W;200 .;300 S;200 ."], 900)
+        [*wog, "--start", "-126,-28,-5,0", "--give", "WPN_HandGunBrowningMP_Entity", "--input", "240 .;50 S;310 W;300 ."], 900)
     rows = [(int(a), int(b), float(c), int(w)) for a, b, c, w in
             re.findall(r"coop body deep water state=(\d) action=(\d+) has=1 bag=\d above=(\S+) weapon=(\d+)", host_text)]
     assert rows, "the guest's deep water was not shown on its body"
+    lifts = re.findall(r"coop bag shoulder arm=(\d) lift=(\S+) rise=(\S+)", host_text)
+    assert {arm for arm, lift, rise in lifts if float(lift) > 0.9 and float(rise) > 0} == {"0", "1"}, \
+        "both clavicles must rise during the overhead carry"
+    assert re.search(r"coop body water contact=1 ripple=1.*?coop body water contact=0 ripple=0", host_text, re.S), \
+        "the remote puppet never entered and left the water effect zone"
     before = host_text.split("coop body deep water", 1)[0]
     assert "coop body weapon type=1 action=49 " in before, "pistol vanished without lowering before the bag lift"
     flags = [(int(f) & 32, int(w)) for f, w in re.findall(r"coop own flags=(\d+) weapon=(\d+)", guest_text)]
@@ -670,6 +696,8 @@ def ragdoll_gore_shown(temp):
     assert commands(guest_text, "guest") and commands(guest_text, "guest") == commands(host_text, "host")[-len(commands(guest_text, "guest")):], \
         "the guest's ragdoll took other commands than the host's"
     assert re.search(rf"coop host ragdoll key={key} .*dead=1", host_text), "missing corpse anchor"
+    turns = re.findall(rf"coop guest ragdoll turn key={key} radians=(\S+) share=(\S+) dead=1", guest_text)
+    assert turns and all(0 < float(a) <= 3.142 and 0 < float(b) <= 1 for a, b in turns), turns[:4]
     assert f"coop guest zombie corpse key={key}" in guest_text, "guest never applied the death"
     assert f"coop guest zombie gone key={key}" not in guest_text, "host retired the corpse early"
     assert f"coop guest zombie removed key={key}" not in guest_text, "the guest's copy of the corpse was removed"
@@ -743,6 +771,9 @@ def zombie_sync(temp):
     host = re.findall(r"coop host census alive=\d+ spawners=(\d+) following=0", host_text)
     guest = re.findall(r"coop guest census alive=\d+ spawners=(\d+) following=(\d+)", guest_text)
     assert host and guest, "no census lines"
+    packets = [(int(n), int(size)) for n, size in re.findall(r"coop zombie packet count=(\d+) bytes=(\d+)", host_text)]
+    assert packets and all(7 + 37*n <= size <= min(1200, 7 + 61*n) for n, size in packets)
+    assert any(size < 7 + 61*n for n, size in packets), "no zombie snapshots used compact fields"
     assert guest[-1][0] == host[-1] and guest[-1][1] == host[-1], f"the guest has {guest[-1]} zombies, the host {host[-1]}"
     print("ok    a guest's zombies are the host's: the same number, each following one of the host's")
 
@@ -1376,6 +1407,18 @@ def teammate_radar(temp):
     print("ok    both radars fade teammates on other floors and the guest arrow turns")
 
 
+@patch.dict(os.environ, ZD_INTEREST_TRACE="1")
+def mounted_noise(temp):
+    """Guest turret fire must create an audible interest point on the host."""
+    base = ["--wog", "M04M05_FrontGatestoFrontGatesSASshelter", "--mounted", "--every", "20"]
+    host, guest = session(temp, "host", "guest", [*base, "--start", "2,28,-0.09,180"],
+                          [*base, "--start", "0.1,28.27,-0.09,201.36", "--input", "180 .;1 E;60 LMB;100 ."], 400)
+    for log in (host, guest):
+        assert "interest type 0x110 at -1.323,27.719,-0.088 life 2.00 radius 40.00" in log
+    print("ok    guest turret fire alerts the host's AI at the mount")
+
+
+@patch.dict(os.environ, ZD_INTEREST_TRACE="1")
 def dry_click(temp):
     """The last round fires once. The next trigger only clicks on the other machine."""
     place = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1", "--sound"]
@@ -1385,6 +1428,7 @@ def dry_click(temp):
         [*place, "--start", "4,-5.4,55.5,90", "--give", "WPN_HandGunBrowningMP_Entity,1,0",
          "--input", "150 .;40 RMB;2 RMB+LMB;100 RMB;2 RMB+LMB;100 RMB;50 ."], 550)
     events = re.findall(r"coop body event of=1 event=(1|11) weapon=1 ", host_text)
+    assert host_text.count("life 2.00 radius 35.00 path 10.00 priority 0 follow 1") == 1, "expected one audible shot"
     assert events == ["1", "11"], f"expected one shot then a click, got {events}"
     assert host_text.count("coop body impacts of=1 ") == 1, "expected only the live impact"
     for trace in (host_text, guest_text):
@@ -1723,9 +1767,16 @@ def scanner_weapon(temp):
     scan = re.findall(r"coop body scan angle=\S+ action=\d+ owner=-?\d+ leftpad=\S+ rightpad=\S+ yaw=\S+ owneryaw=\S+ weapon=(\d+)", host_text)
     assert scan and all(w == "0" for w in scan), f"the weapon stayed in the hand while the pad was out: {sorted(set(scan))}"
     before = host_text[:host_text.index("coop body scan")]
-    assert "coop body weapon type=1 action=49 " in before, "missing remote take-in before scanner"
-    after = host_text[host_text.rindex("coop body scan"):]
-    assert re.search(r"coop body weapon type=1 ", after), "the weapon was not taken out again after the scan"
+    holster = re.findall(r"coop body holster action=49 weapon=1 ratio=(\S+)", before)
+    assert holster and max(map(float, holster)) > 0.8, "weapon holster cut short before scanner"
+    heights = [(float(t), float(z)) for t, z in re.findall(
+        r"coop body holster action=49 weapon=1 ratio=(\S+) height=(\S+)", before)]
+    assert heights and any(0.45 <= t <= 0.7 and z < heights[0][1] - 0.15 for t, z in heights), "gun stayed high until the last frames"
+    after = host_text[host_text.rindex("coop body scan angle="):]
+    away = re.findall(r"coop body pad away action=352 linked=1 ratio=(\S+)", after)
+    assert away and max(map(float, away)) > 0.8, "scanner detached before put-away finished"
+    assert "coop body weapon type=1 " not in after[:after.rindex("coop body pad away")]
+    assert "coop body weapon type=1 action=30 " in after[after.rindex("coop body pad away"):], "missing redraw"
     print("ok    the other player's weapon is put away while it scans and taken out after")
 
 
@@ -1952,6 +2003,8 @@ def main():
         weapon_shown(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-click-") as temp:
         dry_click(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-turret-") as temp:
+        mounted_noise(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-radar-") as temp:
         teammate_radar(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-aim-") as temp:

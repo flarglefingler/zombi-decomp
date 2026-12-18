@@ -272,6 +272,7 @@ public:
     void remoteWeaponRelease();
     // ... the Prepper pad in its hands while its owner scans: a copy of the pad's model hung on the third person's bone the original hangs
     // it on (behaviour 0x47, docs/gameplay/scanner.md), the scanner's take-out (350) and loop (351)
+    void remoteScannerStop();
     void remoteScannerSet(bool on);
     // ... what its owner did with the weapon (the events the owner's machine sent): a shot (the attack's index) or a reload
     // (a Shot's argument is the attack's index for a gun, the arms' action for a blow or a throw: weapon types from kRemoteThrowableTypeFirst

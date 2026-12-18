@@ -171,6 +171,10 @@ void AppMountedWeapon::blendPose(MountedWeapon& gun, HumanPuppet& human, i32 pos
 }
 
 void MountedWeapon::shotEffects() {
+    // Both the local and replicated shot reach this point exactly once.
+    if (InterestManager* interests = InterestManager::instance())
+        interests->emit(object->posGet(), kShotNoiseLife, kShotNoiseRadius, kShotNoisePathRadius,
+                        kShotNoisePriority, false, nullptr, kShotNoiseType, nullptr);
     muzzleFlash();
     cartridgeUpdate();
     sounds_.play(shots_, kShotSoundItem, object, 0, false, -1, -1, -1, 0);
@@ -428,11 +432,6 @@ void AppMountedWeapon::firingUpdate(f32 dt) {
         hudDirty_ = true;
         cameraShake();
         rumble();
-        if (InterestManager* interests = InterestManager::instance()) {
-            interests->emit(weapon_->object->posGet(), kShotNoiseLife, kShotNoiseRadius, kShotNoisePathRadius,
-                            kShotNoisePriority, false, nullptr, kShotNoiseType, nullptr);
-        }
-
         weapon_->shotEffects();
         shotDelay_ = weapon_->shotDelay_;
 

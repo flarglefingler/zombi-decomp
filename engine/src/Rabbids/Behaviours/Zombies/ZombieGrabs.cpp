@@ -224,6 +224,7 @@ i32 BehaviourGrab::update(f32, bool abort) {
     auto* playable = dynamic_cast<PlayableActor*>(player->playableGet());
     if (!playable) return kFailed;
 
+    if (CoopLink::active() && owner_->health() <= 0.0f && !bitten_) return kAborted;
     if (remote_) return updateRemote(*player);
 
     Actor& zombie = *owner_;
@@ -670,13 +671,16 @@ void BehaviourGrab::exit(bool aborted) {
         }
 
         prompt_ = false;
-        if (bites_ && !bitten_) bite(*player);
+        // A teammate can kill the attacker before the bite signal. Don't
+        // apply the pending bite as part of tearing down that grab.
+        const bool rescued = CoopLink::active() && owner_->health() <= 0.0f && !bitten_;
+        if (bites_ && !bitten_ && !rescued) bite(*player);
         syringeHold(*playable, false);  // 0x100A2012
 
         // Aborted with the player alive: a paired action with no partner started on the player
         // (0x100A1970(−1, none, 0, 0, 5, the identity, 1)), which displaces its own and fails at
         // once, so its exit lets the grab go
-        if (aborted && 0.0f < player->health()) {
+        if (!remote_ && (aborted || rescued) && 0.0f < player->health()) {
             std::unique_ptr<Behaviour> behaviour = player->behaviourTable().create(kBehaviourPairedAction);
             if (!behaviour) behaviour = std::make_unique<BehaviourPairedPlayer>();
             if (auto* pairedAction = dynamic_cast<BehaviourPairedAction*>(behaviour.get()))

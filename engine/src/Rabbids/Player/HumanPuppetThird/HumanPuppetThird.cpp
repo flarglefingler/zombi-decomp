@@ -129,6 +129,11 @@ HumanPuppetThird::HumanPuppetThird(const reflx::View& puppet) {
 }
 
 HumanPuppetThird::~HumanPuppetThird() {
+    // A co-op body can disappear mid-wade without a final dry waterRay().
+    if (g_AIFunctionTable) {
+        if (ripple_) effectDestroy(ripple_);
+        if (deadRipple_) effectDestroy(deadRipple_);
+    }
     // 0x1007D7F0: the listener out of the user manager (0x10071A50's), the AI modifier's callbacks
     // (ai::EngineInterface vt+0x58)
     if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->userRemove(&user_);

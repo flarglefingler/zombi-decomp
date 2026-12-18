@@ -287,6 +287,19 @@ bool BehaviourPairedAction::align() {
     auto* partner = dynamic_cast<Actor*>(entityOfRef(partner_));
     Puppet* ownPuppet = owner_->puppet();
 
+    // A co-op passage grab runs one half on each machine. The passage
+    // supplies a shared frame, so each half can align its own reference bone
+    // without a behaviour record on the other machine's replica.
+    if (partnerless_ && align_ == kAlignFixedFrame) {
+        if (!late || !ownPuppet || generic_ != ownPuppet->actions().generic()) return false;
+        if (ownPuppet->signalNow(kSignalAlignOff)) {
+            align_ = kAlignOff;
+            return false;
+        }
+        frame_ = fixedFrame_;
+        return true;
+    }
+
     if (!ownPuppet || !partner) return false;
     Puppet* partnerPuppet = partner->puppet();
     if (!partnerPuppet || !late) return false;

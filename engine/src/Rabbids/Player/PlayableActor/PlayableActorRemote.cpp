@@ -285,6 +285,15 @@ void PlayableActor::remoteWeaponSet(i32 type) {
     body->kitMergeRequest(true);
 }
 
+void PlayableActor::remoteScannerStop() {
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    soundListStop(remoteScannerLoop_);
+    if (remoteScannerLight_) {
+        if (OBJ* light = ai.SCR_ObjRefResolve(remoteScannerLight_)) ai.OBJ_DestroyRequest(light);
+        remoteScannerLight_ = nullptr;
+    }
+}
+
 void PlayableActor::remoteScannerSet(bool on) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     HumanPuppet* body = puppet();
@@ -325,12 +334,7 @@ void PlayableActor::remoteScannerSet(bool on) {
         remoteScannerLink_ = -1;
     }
 
-    soundListStop(remoteScannerLoop_);
-    if (remoteScannerLight_) {
-        if (OBJ* light = ai.SCR_ObjRefResolve(remoteScannerLight_)) ai.OBJ_DestroyRequest(light);
-        remoteScannerLight_ = nullptr;
-    }
-
+    remoteScannerStop();
     if (remoteScannerRef_) {
         if (OBJ* copy = ai.SCR_ObjRefResolve(remoteScannerRef_)) ai.OBJ_DestroyRequest(copy);
         remoteScannerRef_ = nullptr;
@@ -598,6 +602,15 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
     const bool dead = shown.dead;
     HumanPuppet* body = puppet();
     if (!body) return;
+    // Only the local FPS puppet normally probes the water. Use the replica's
+    // interpolated feet so its surface effects follow the body on this machine.
+    if (body->object && g_physics_Interface) {
+        const bool wasWet = body->inWater();
+        body->waterRay();
+        if (wasWet != body->inWater())
+            Gear::trace(Gear::Channel::Coop, "coop body water contact=%d ripple=%d depth=%.3f\n",
+                        int(body->inWater()), int(body->rippleHeld()), body->waterDepth());
+    }
     // its owner's blood off at the latest kRemoteBloodHoldSeconds after it came (coop.md 12.55)
     if (remoteBloodTime_ >= 0.0f) {
         remoteBloodTime_ += g_AIFunctionTable->TIME_GetDT();
@@ -747,6 +760,39 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
         Gear::trace(Gear::Channel::Coop, "coop body grab action=-1\n");
     }
 
+    // Release can arrive as Weapon_TakeOut while the owner is still in third person.
+    // Finish the pad clip locally before letting that action replace it. Grabs and
+    // other full-body interactions still take priority.
+    if (remoteScanner_ && (!shown.scanning || remoteBusyAction_ == kActionScannerTakeIn)) {
+        const bool releasing = !shown.scanning && shown.grabAction < 0 && !shown.deepWater && !shown.mounted &&
+                               (shown.thirdAction < 0 || shown.thirdAction == kActionTakeOut ||
+                                shown.thirdAction == kActionScannerTakeIn);
+        if (third && releasing && body->hasAction(kActionScannerTakeIn, false)) {
+            if (remoteBusyAction_ != kActionScannerTakeIn) {
+                remoteScannerStop();
+                body->playAction(kActionScannerTakeIn, false, true, 0);
+                remoteBusyAction_ = kActionScannerTakeIn;
+                remoteBusyTime_ = 0.0f;
+            } else {
+                remoteBusyTime_ += g_AIFunctionTable->TIME_GetDT();
+            }
+            if (remoteBusyTime_ < body->actionDuration(kActionScannerTakeIn) + 0.25f &&
+                (remoteBusyTime_ == 0 || body->actions().pending(kActionScannerTakeIn) ||
+                 !body->actions().notPlaying(kActionScannerTakeIn))) {
+                third->remoteOwnClipSet(true);
+                third->remoteMaskSet(false);
+                third->strideArmsSet(false);
+                Gear::trace(Gear::Channel::Coop, "coop body pad away action=%d linked=%d ratio=%.3f\n",
+                            body->actions().action(), int(remoteScannerLink_ != -1),
+                            double(body->actions().nodeRatio(kActionScannerTakeIn)));
+                return;
+            }
+        }
+        remoteScannerSet(false);
+        remoteScanner_ = false;
+        remoteBusyAction_ = remoteThirdAction_ = -1;
+    }
+
     // Take traversal poses from the FPS kit. The replicated position already carries the obstacle's root motion.
     const bool vault = third && !shown.scanning && RemoteBodyShown::vaultAction(shown.thirdAction);
     const bool ladder = third && !shown.scanning && shown.clipPhase >= 0 && RemoteBodyShown::ladderAction(shown.thirdAction);
@@ -845,30 +891,48 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
     // must not restart the clip. If the owner cancels, normal weapon selection resumes below.
     const bool traversalLower = shown.thirdAction == RemoteBodyShown::kLowerForTraversal;
     const bool ladderLower = shown.thirdAction == RemoteBodyShown::kLowerForLadder;
-    if ((ladderLower || traversalLower || shown.thirdAction == RemoteBodyShown::kLowerForScanner) && !remoteScanner_) {
-        if (third) third->strideArmsSet(false);
-        if (third) third->remoteMaskSet(remoteWeaponType_ > 0);
-        if (remoteWeaponType_ > 0 && remoteBusyAction_ != kActionWeaponTakeIn &&
-            body->hasAction(kActionWeaponTakeIn, false)) {
+    const bool scannerLower = shown.thirdAction == RemoteBodyShown::kLowerForScanner;
+    // The lowering snapshot may be brief or missed entirely. Keep the gun and
+    // its kit until the remote holster has actually played.
+    if (!remoteScanner_ && (ladderLower || traversalLower || scannerLower || (shown.scanning && remoteWeaponType_ > 0))) {
+        const bool lowering = remoteWeaponType_ > 0 && body->hasAction(kActionWeaponTakeIn, false);
+        const bool start = lowering && remoteBusyAction_ != kActionWeaponTakeIn;
+        if (start) {
             body->playAction(kActionWeaponTakeIn, true, false, 0);
-            if (traversalLower || ladderLower) body->actions().speedSet(kActionWeaponTakeIn, ladderLower ? 1.3f : 1.5f);
+            body->actions().speedSet(kActionWeaponTakeIn, ladderLower ? 1.3f : traversalLower ? 1.5f : 1.0f);
             remoteBusyAction_ = kActionWeaponTakeIn;
             remoteBusyTime_ = 0.0f;
         }
-        return;
+        if (lowering && !start) remoteBusyTime_ += g_AIFunctionTable->TIME_GetDT();
+        const bool playing = lowering && remoteBusyTime_ < body->actionDuration(kActionWeaponTakeIn) + 0.25f &&
+                             (body->actions().pending(kActionWeaponTakeIn) || !body->actions().notPlaying(kActionWeaponTakeIn));
+        if (!shown.scanning || start || playing) {
+            if (third) {
+                third->remoteOwnClipSet(false);
+                third->remoteViewSet(false);
+                third->strideArmsSet(false);
+                using Grip = HumanPuppetThird::SupportGrip;
+                third->remoteMaskSet(remoteWeaponType_ > 0, false, traversalLower || ladderLower ? Grip::None : Grip::Draw);
+            }
+            if (lowering && Gear::traceOn(Gear::Channel::Coop)) {
+                OBJ* gun = weaponInUse_ && weaponInUse_->puppet() ? weaponInUse_->puppet()->object : nullptr;
+                const f32 height = gun ? gun->posGet().z - body->object->posGet().z : 0;
+                Gear::trace(Gear::Channel::Coop, "coop body holster action=%d weapon=%d ratio=%.3f height=%.3f\n",
+                            body->actions().action(), remoteWeaponType_, double(body->actions().nodeRatio(kActionWeaponTakeIn)),
+                            double(height));
+            }
+            return;
+        }
     }
 
-    // The pad in its hands: raised with the take-out (350) and held in the loop (351), lowered with the take-in (352)
-    if (shown.scanning != remoteScanner_) {
-        remoteScanner_ = shown.scanning;
-        remoteScannerSet(shown.scanning);
-        const i32 entering = shown.scanning ? kActionScannerTakeOut : kActionScannerTakeIn;
-        if (body->hasAction(entering, false)) {
-            body->playAction(entering, false, true,
-                             0);  // (as BehaviourScanner plays them: the steering not following the command)
-            remoteBusyAction_ = shown.scanning ? -1 : entering;
-            remoteBusyTime_ = 0.0f;
-            remoteThirdAction_ = entering;  // (the owner's own, when it comes, is this one: not played again)
+    if (shown.scanning && !remoteScanner_) {
+        if (remoteWeaponAsked_ != 0) remoteWeaponSet(0);
+        remoteScanner_ = true;
+        remoteScannerSet(true);
+        remoteBusyAction_ = -1;
+        if (body->hasAction(kActionScannerTakeOut, false)) {
+            body->playAction(kActionScannerTakeOut, false, true, 0);
+            remoteThirdAction_ = kActionScannerTakeOut;
         }
     }
 
@@ -897,7 +961,6 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
     // owner's changes; the loop leans toward the look as loopLean does, from the angle between the body (turned as the owner's) and the look.
     // The body's own look-at, arm placement, arm swing, spine lean and hips' sway are off (HumanPuppetThird::remoteOwnClipSet), and the
     // weapon is put away while the pad is out (the game lowers it), taken out again after
-    if (third && shown.scanning != remoteScanner_) third->remoteMaskSet(false);
     if (remoteScanner_ && third) {
         third->remoteMaskSet(false);
         if (remoteWeaponAsked_ != 0) remoteWeaponSet(0);
@@ -959,7 +1022,7 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
         if (remoteWeaponAsked_ != 0) remoteWeaponSet(0);
         remoteBusyAction_ = -1;
         remoteAimEdge_ = false;
-        third->remoteMaskSet(true);
+        third->remoteMaskSet(true, false, HumanPuppetThird::SupportGrip::Independent);
         third->strideArmsSet(false);
         auto over = [&](i32 action) { return !body->actions().pending(action) && body->actions().notPlaying(action); };
         auto play = [&](i32 action) {
@@ -1092,9 +1155,8 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
                     grip = Grip::Hold;
             }
         }
-        if (!shoving && remoteWeaponType_ >= 0x51 && remoteWeaponType_ <= 0x55 &&
-            (shown.aiming || remoteBusyAction_ == kActionShoot || remoteBusyAction_ == kActionAimToNeutral))
-            grip = Grip::Throw;
+        // Keep the shoulders anchored through idle, ready, release and mine placement.
+        if (!shoving && remoteWeaponType_ >= kRemoteThrowableTypeFirst) grip = Grip::Independent;
         third->remoteMaskSet(remoteWeaponType_ > 0 || shoving, shown.aiming || shoving || reloading, grip);
     }
     // Ours (coop.md 12.72, [I]): its owner's finishing blow is the whole body's (the stomp is the legs'; the bat's swing bends the back):

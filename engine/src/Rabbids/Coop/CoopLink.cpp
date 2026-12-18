@@ -56,6 +56,7 @@
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Player/Inventory.h"
+#include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Puppet/Outfits/CharactersCyclingManager.h"
 #include "Rabbids/Puppet/Outfits/Shape_Manager.h"
@@ -244,9 +245,18 @@ struct BodyDelay : ShowDelay<120> {
     BodyDelay() : ShowDelay(50.0) {}
 };
 
-// A batch holds this many zombies at most (59 bytes each: a batch fits one datagram, about 1.2 KB, so a lost fragment no longer loses
-// the whole of a larger one; the rest go in more batches of the same send, coop.md 12.68)
-constexpr size_t kZombiesPerBatch = 20;
+// Keep each state datagram under 1.2 KB. Upright actors need only the
+// horizontal sight vector. Tilted actors keep both full axes.
+constexpr size_t kZombiePacketBytes = 1200;
+constexpr size_t kZombieHeaderBytes = 7;
+constexpr size_t kZombieFullBytes = 25 + sizeof(f32) * 9;
+constexpr u8 kCanFinish = 1, kPairedAction = 2, kUprightPose = 4;
+constexpr u8 kHasOrdinal = 8, kHasKitOverride = 16, kHasSpeed = 32;
+constexpr size_t zombieStateBytes(u8 fields) {
+    return kZombieFullBytes - ((fields & kUprightPose) ? 16 : 0) - ((fields & kHasOrdinal) ? 0 : 2) -
+           ((fields & kHasKitOverride) ? 0 : 4) - ((fields & kHasSpeed) ? 0 : 2);
+}
+constexpr size_t kZombiesPerBatch = (kZombiePacketBytes - kZombieHeaderBytes) / zombieStateBytes(kUprightPose);
 constexpr f32 kActionSpeedScale = 1000.0f;  // a zombie's play speed in its states, in thousandths
 constexpr u8 kZombieBurning = 1;  // a zombie's flags in the states: on fire
 constexpr size_t kMaxSamples = 8;
@@ -411,6 +421,7 @@ struct ZombieSample {
     i16 category =
         0;  // its puppet's category (Puppet::categoryCurrent): what the finishing blow's offer reads (coop.md 12.23)
     bool canFinish = false;
+    bool paired = false;
     u8 flags = 0;  // kZombieBurning: its effects' fire (CharacterVFX::burning)
     f32 health = 0.0f;  // the body's and the head's health (Actor::healthOf), for a guest's prediction of its own kill
     f32 headHealth = 0.0f;
@@ -433,10 +444,17 @@ struct HitPrediction {
 // A zombie of the other machine's simulation: its id and the states the host sent
 struct RagdollSample {
     bool dead = false;
+    bool idle = false;
     u32 hostMilliseconds = 0;
     Gear::Vec3 root{};
+    Quat rotation{};
 };
-std::unordered_map<u32, std::deque<RagdollSample>> g_ragdolls;  // a guest: by the zombie's key
+struct RagdollTrack {
+    std::deque<RagdollSample> samples;
+    Quat restingRotation{};
+    f32 restingTime = 0;
+};
+std::unordered_map<u32, RagdollTrack> g_ragdolls;  // a guest: by the zombie's key
 
 struct Replica {
     OBJRef* objectRef = nullptr;
@@ -447,6 +465,7 @@ struct Replica {
     std::vector<ZombieSample> samples;
     HitPrediction prediction;
     ShownCorrection correction;  // the shown place's easing over a late state (coop.md 12.68)
+    u32 pairedFloor = 0;  // never replay buffered pre-grab states after release
     u8 playsShown = 0;  // the host's plays the copy last played as (coop.md 12.68)
     bool playsKnown = false;
 };
@@ -2266,7 +2285,7 @@ bool zombieKillPredictionStep(Replica& replica, BaseEnemy_Puppet& body) {
 // The host time a replica is shown at: the guest's delayed time, or the host's newest state for a kill confirmed here (no smoothing
 // left to wait for: the death is shown as soon as the host's word is in)
 double replicaShownAt(const Replica& replica) {
-    const double shown = hostMillisecondsShown();
+    const double shown = std::max(hostMillisecondsShown(), double(replica.pairedFloor));
     if (!replica.prediction.confirmed || replica.samples.empty()) return shown;
     return std::max(shown, double(replica.samples.back().hostMilliseconds));
 }
@@ -2724,9 +2743,9 @@ void zombieShownSend(const Puppet& body, u8 kind, const Writer& payload) {
     g_session->sendToAll(coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
 }
 
-// Only the root translation feeds the guest's physics. Keep a batch below 1200 bytes
-// even during a horde (7 bytes of header, 17 bytes per anchor).
-constexpr u16 kRagdollsPerBatch = 70;
+// Root position plus four signed normalized quaternion components.
+constexpr size_t kAnchorBytes = 17 + 4 * sizeof(i16);
+constexpr u16 kRagdollsPerBatch = (1200 - 7) / kAnchorBytes;
 u32 g_ragdollTick = 0;
 
 physics::Entity* ragdollEntityOf(const Puppet& body) {
@@ -2759,19 +2778,23 @@ void ragdollsSend(const std::vector<ZombieRef>& zombies) {
 
         physics::Entity* entity = ragdollEntityOf(*body);
         if (!entity || !entity->bodyCountGet()) continue;
-        Gear::Vec3 root{};
-        entity->bodyGet(0)->positionGet(&root);
+        Gear::Mat4 frame;
+        entity->bodyGet(0)->matrixGet(&frame);
+        const Gear::Vec3 root{frame.m[12], frame.m[13], frame.m[14]};
+        const Quat rotation = quatFromMatrix(frame);
         Gear::trace(Gear::Channel::Coop, "coop host ragdoll key=%08X t=%u idle=%d body=%.3f,%.3f,%.3f dead=%d\n",
                     zombie.key, sent, int(idle), double(root.x), double(root.y), double(root.z), int(dead));
         if (!count) {
-            packet.bytes.reserve(7 + 17 * std::min<size_t>(zombies.size(), kRagdollsPerBatch));
+            packet.bytes.reserve(7 + kAnchorBytes * std::min<size_t>(zombies.size(), kRagdollsPerBatch));
             packet.u8v(kPacketRagdolls);
             packet.u32v(sent);
             packet.u16v(0);
         }
         packet.u32v(zombie.key);
-        packet.u8v(u8(dead));
+        packet.u8v((dead ? 1 : 0) | (idle ? 2 : 0));
         packet.raw(&root, sizeof root);
+        for (f32 component : {rotation.x, rotation.y, rotation.z, rotation.w})
+            packet.u16v(u16(i16(std::lround(component * 32767.0f))));
         if (++count == kRagdollsPerBatch) flush();
     }
     flush();
@@ -2784,20 +2807,31 @@ void ragdollsReceive(Reader& reader) {
     for (u16 i = 0; i < count; i++) {
         const u32 key = reader.u32v();
         RagdollSample sample;
-        sample.dead = reader.u8v() != 0;
+        const u8 flags = reader.u8v();
+        sample.dead = (flags & 1) != 0;
+        sample.idle = (flags & 2) != 0;
         sample.hostMilliseconds = hostMilliseconds;
         if (!reader.read(&sample.root, sizeof sample.root)) return;
+        auto component = [&] { return f32(i16(reader.u16v())) / 32767.0f; };
+        const Quat q{component(), component(), component(), component()};
+        const f32 norm = std::sqrt(q.x*q.x + q.y*q.y + q.z*q.z + q.w*q.w);
+        if (reader.bad || norm < 0.99f || norm > 1.01f) return;
+        sample.rotation = {q.x / norm, q.y / norm, q.z / norm, q.w / norm};
 
-        std::deque<RagdollSample>& samples = g_ragdolls[key];
+        auto& track = g_ragdolls[key];
+        auto& samples = track.samples;
         if (!samples.empty() && samples.back().hostMilliseconds >= hostMilliseconds) continue;
-        if (!samples.empty() && samples.back().dead != sample.dead) samples.clear();
+        if (!samples.empty() && samples.back().dead != sample.dead) {
+            samples.clear();
+            track.restingTime = 0;
+        }
         samples.push_back(std::move(sample));
         while (samples.size() > kRagdollSamples) samples.pop_front();
     }
 }
 
 // A guest's copy of a zombie whose host's ragdoll runs, knocked down: its own ragdoll (the host's commands, kZombieEventRagdoll) with
-// its root drawn toward the host's (coop.md 12.37, 12.52); corpses only recover large displacements
+// its root drawn toward the host's (coop.md 12.37, 12.52); corpses ignore small position and rotation errors
 void ragdollShow(u32 key, BaseEnemy_Puppet& body, bool ragdolled, bool dead, double shown) {
     const auto found = g_ragdolls.find(key);
     if (found == g_ragdolls.end()) return;
@@ -2806,7 +2840,8 @@ void ragdollShow(u32 key, BaseEnemy_Puppet& body, bool ragdolled, bool dead, dou
         return;
     }
 
-    const std::deque<RagdollSample>& samples = found->second;
+    auto& track = found->second;
+    const auto& samples = track.samples;
     if (samples.empty() || double(samples.back().hostMilliseconds) + double(kRagdollFreshMilliseconds) < shown) return;
 
     const RagdollSample* from = &samples.front();
@@ -2832,13 +2867,49 @@ void ragdollShow(u32 key, BaseEnemy_Puppet& body, bool ragdolled, bool dead, dou
     const Gear::Vec3 host{from->root.x + (to->root.x - from->root.x) * t,
                           from->root.y + (to->root.y - from->root.y) * t,
                           from->root.z + (to->root.z - from->root.z) * t};
-    Gear::Vec3 here{};
-    entity->bodyGet(0)->positionGet(&here);
+    Gear::Mat4 root;
+    entity->bodyGet(0)->matrixGet(&root);
+    const Gear::Vec3 here{root.m[12], root.m[13], root.m[14]};
+    const Quat hereQ = quatFromMatrix(root);
+    const Quat target = quatSlerp(from->rotation, to->rotation, t);
+    auto angleFrom = [&](const Quat& q) {
+        const f32 dot = q.x * target.x + q.y * target.y + q.z * target.z + q.w * target.w;
+        return 2.0f * std::acos(std::min(std::fabs(dot), 1.0f));
+    };
     const Gear::Vec3 gap{host.x - here.x, host.y - here.y, host.z - here.z};
     const f32 distance = std::sqrt(gap.x * gap.x + gap.y * gap.y + gap.z * gap.z);
     const bool snap = distance > kRagdollSnapDistance;
-    if (dead && !snap) return;
-    const f32 share = snap ? 1.0f : std::min(1.0f, g_AIFunctionTable->TIME_GetDT() * kRagdollFollowRate);
+    // Leave sleeping bodies alone within six degrees. Rotation alone must
+    // never pull a settled corpse across the ground.
+    const f32 dt = g_AIFunctionTable->TIME_GetDT();
+    // A sleeping corpse may rest on different debris here. Give it one
+    // settling window, reopening only when the host moves it again.
+    if (dead && from->idle && !snap) {
+        if (track.restingTime == 0 || angleFrom(track.restingRotation) > 0.105f) {
+            track.restingRotation = target;
+            track.restingTime = 0;
+        }
+        if (track.restingTime >= 0.5f) return;
+        track.restingTime += dt;
+    } else {
+        track.restingTime = 0;
+    }
+    const f32 angle = angleFrom(hereQ);
+    const bool rotate = angle > (dead ? 0.105f : 0.005f);
+    if (dead && !snap && !rotate) return;
+    const f32 share = snap ? 1.0f : dead ? 0.0f : std::min(1.0f, dt * kRagdollFollowRate);
+    const f32 turn = !rotate ? 0.0f : snap ? 1.0f : 1.0f - std::exp(-8.0f * dt);
+    // Apply one rigid change of frame to every link, including its velocity.
+    // With row vectors the change is inverse(local root) * corrected root.
+    auto corrected = matrixFromQuat(quatSlerp(hereQ, target, turn));
+    corrected.m[12] = here.x + gap.x * share;
+    corrected.m[13] = here.y + gap.y * share;
+    corrected.m[14] = here.z + gap.z * share;
+    const auto delta = mulRows(rigidInverseRows(root), corrected);
+    const auto inverse = rigidInverseRows(delta);
+    if (rotate && g_traceTick % 3 == 0 && Gear::traceOn(Gear::Channel::Coop))
+        Gear::trace(Gear::Channel::Coop, "coop guest ragdoll turn key=%08X radians=%.3f share=%.3f dead=%d\n",
+                    key, double(angle), double(turn), int(dead));
 
     // Ours (coop.md 12.67, [I]): the hit that knocked it down pushed the host's ragdoll (its paf's impulse, which no guest gets), so the
     // guest's fell where it stood and was dragged after the host's along the floor. Its root moves at the host's root's velocity
@@ -2853,27 +2924,37 @@ void ragdollShow(u32 key, BaseEnemy_Puppet& body, bool ragdolled, bool dead, dou
     }
     Gear::Vec3 rootVelocity{};
     entity->bodyGet(0)->linearVelocityGet(&rootVelocity);
+    rootVelocity = vecInFrame(inverse, rootVelocity);
     const Gear::Vec3 change{hostVelocity.x - rootVelocity.x, hostVelocity.y - rootVelocity.y,
                             hostVelocity.z - rootVelocity.z};
-    const bool steer = span > 0.0 && span <= f64(kRagdollSteerSpanMilliseconds);
+    const bool steer = !dead && span > 0.0 && span <= f64(kRagdollSteerSpanMilliseconds);
 
     for (u32 i = 0; i < entity->bodyCountGet(); i++) {
         physics::Body* physicsBody = entity->bodyGet(i);
         if (!physicsBody->isEnabled()) continue;
         Gear::Mat4 matrix;
         physicsBody->matrixGet(&matrix);
-        matrix.m[12] += gap.x * share;
-        matrix.m[13] += gap.y * share;
-        matrix.m[14] += gap.z * share;
+        matrix = mulRows(matrix, delta);
         physicsBody->matrixSet(&matrix);
-        if (dead) {
+        if (dead && snap) {
             const Gear::Vec3 stopped{};
             physicsBody->linearVelocitySet(&stopped, true);
-        } else if (steer) {
-            Gear::Vec3 velocity{};
-            physicsBody->linearVelocityGet(&velocity);
-            velocity = {velocity.x + change.x, velocity.y + change.y, velocity.z + change.z};
-            physicsBody->linearVelocitySet(&velocity, true);
+            physicsBody->angularVelocitySet(&stopped, true);
+        } else {
+            if (rotate) {
+                Gear::Vec3 spin{};
+                physicsBody->angularVelocityGet(&spin);
+                spin = vecInFrame(inverse, spin);
+                physicsBody->angularVelocitySet(&spin, false);
+            }
+            if (rotate || steer) {
+                Gear::Vec3 velocity{};
+                physicsBody->linearVelocityGet(&velocity);
+                velocity = vecInFrame(inverse, velocity);
+                if (steer)
+                    velocity = {velocity.x + change.x, velocity.y + change.y, velocity.z + change.z};
+                physicsBody->linearVelocitySet(&velocity, !dead);
+            }
         }
     }
     if (snap)
@@ -3020,6 +3101,8 @@ bool shownDead(u32 zombieKey) {
 // A guest: the zombie's grab of its player, the host's (coop.md 12.72): the paired action of each phase its player plays (the game's
 // player side, BehaviourPairedPlayer, partnerless: the zombie here is the host's copy), the struggle's prompt and its counter
 struct GuestGrab {
+    bool restoreWeapon = false;
+    bool loweredWeapon = false;
     bool injector = false;
     u32 zombieKey = 0;
     bool prompt = false;
@@ -3032,6 +3115,10 @@ void guestGrabRelease() {
         if (!g_guestGrab.paired.ended()) g_guestGrab.paired.kill(true);
         g_guestGrab.paired.release();
     }
+    // A partnerless pair can finish before the host's release, or be killed
+    // before it even enters. In either case its exit may never raise the gun.
+    if (g_guestGrab.loweredWeapon) g_guestGrab.restoreWeapon = true;
+    g_guestGrab.loweredWeapon = false;
     if (g_guestGrab.prompt) BehaviourGrab::coopCounterPrompt(false);
     g_guestGrab.prompt = false;
     g_guestGrab.injector = false;
@@ -3070,7 +3157,10 @@ void grabStepReceive(Reader& reader) {
     if (passage) {
         if (auto* crouched = local->behaviours().first(kBehaviourCrouched))
             static_cast<BehaviourCrouched&>(*crouched->behaviour).keepWeaponLowered();
-    } else if (g_guestGrab.zombieKey == 0) local->lowerWeapon(-1.0f);  // (the grab starts with the weapon down)
+    } else if (g_guestGrab.zombieKey == 0) {
+        g_guestGrab.loweredWeapon = local->weaponInUse() != nullptr;
+        local->lowerWeapon(-1.0f);
+    }
     g_guestGrab.zombieKey = zombieKey;
 
     std::unique_ptr<Behaviour> behaviour = local->behaviourTable().create(kBehaviourPairedAction);
@@ -3092,6 +3182,17 @@ void grabStepReceive(Reader& reader) {
 
 // ... each frame: the counter pressed while the prompt is up goes to the host, which throws the zombie off (BehaviourGrab::coopCounter)
 void guestGrabStep() {
+    if (g_guestGrab.restoreWeapon && !g_guestGrab.zombieKey) {
+        PlayerManager* players = PlayerManager::instance();
+        PlayableActor* local = players ? players->actor() : nullptr;
+        if (local && local->isRunning(kBehaviourPairedAction)) return;
+        g_guestGrab.restoreWeapon = false;
+        if (local && local->alive() && local->health() > 0 && local->puppet() && !local->inCrouchArea() &&
+            !local->puppet()->inDeepWater() && !local->puppet()->weapon() && local->weaponInUse()) {
+            local->raiseWeapon(true);
+            Gear::trace(Gear::Channel::Coop, "coop guest restored weapon after grab\n");
+        }
+    }
     if (!g_guestGrab.prompt || !BehaviourGrab::coopCounterPressed(g_guestGrab.injector)) return;
 
     BehaviourGrab::coopCounterPrompt(false);
@@ -3369,6 +3470,7 @@ void zombieStatesSend(const std::vector<ZombieRef>& zombies) {
     // A zombie the last states named and these don't is gone on the host (its object destroyed: an explosive's blast kills it
     // outright, ActorDamage's kPafTypeKilled, and a corpse decays). This event is reliable.
     std::vector<u32> named;
+    named.reserve(zombies.size());
     for (const ZombieRef& zombie : zombies) named.push_back(zombie.key);
     for (const u32 key : g_zombiesNamed) {
         if (std::find(named.begin(), named.end(), key) != named.end()) continue;
@@ -3382,28 +3484,43 @@ void zombieStatesSend(const std::vector<ZombieRef>& zombies) {
         Gear::trace(Gear::Channel::Coop, "coop host zombie gone key=%08X t=%u\n", key, hostMilliseconds);
     }
     g_zombiesNamed = std::move(named);
-    for (size_t first = 0; first < zombies.size(); first += kZombiesPerBatch) {
-        const size_t count = std::min(kZombiesPerBatch, zombies.size() - first);
-        Writer packet;
-        packet.bytes.reserve(7 + count * 59);
+    Writer packet;
+    packet.bytes.reserve(std::min(kZombiePacketBytes, kZombieHeaderBytes + zombies.size() * kZombieFullBytes));
+    for (size_t i = 0; i < zombies.size();) {
+        packet.bytes.clear();
         packet.u8v(kPacketZombieStates);
         packet.u32v(hostMilliseconds);
-        packet.u16v(u16(count));
-
-        for (size_t i = first; i < first + count; i++) {
+        packet.u16v(0);
+        u16 count = 0;
+        while (i < zombies.size()) {
             const ZombieRef& zombie = zombies[i];
+            const Pose pose = poseOf(zombie.actor->object);
+            const bool upright = std::abs(pose.sight[2]) < 1e-6f && std::abs(pose.banking[0]) < 1e-6f &&
+                                 std::abs(pose.banking[1]) < 1e-6f && std::abs(pose.banking[2] - 1) < 1e-6f;
             const BaseEnemy_Puppet* body = zombie.actor->body();
+            const i32 action = body ? body->actions().action() : kNoAction;
+            const i32 kit = body ? body->actions().kitAction() : -1;
+            const u16 speed = u16(std::clamp(body ? body->actions().speed() : 1.0f, 0.0f, 65.0f) * kActionSpeedScale + 0.5f);
+            // All defaults are local to this record. A dropped packet never
+            // invalidates a later snapshot or a mid-game join.
+            const u8 fields = (upright ? kUprightPose : 0) | (zombie.ordinal ? kHasOrdinal : 0) |
+                              (kit != action ? kHasKitOverride : 0) | (speed != kActionSpeedScale ? kHasSpeed : 0);
+            if (packet.bytes.size() + zombieStateBytes(fields) > kZombiePacketBytes) break;
+            ++i;
+            ++count;
+            const bool dead = !(0.0f < zombie.actor->health() || zombie.actor->reviving());
             packet.u32v(zombie.key);
-            packet.u16v(zombie.ordinal);
-            packet.pose(poseOf(zombie.actor->object));
-            packet.i32v(body ? body->actions().action() : kNoAction);
-            packet.i32v(body ? body->actions().kitAction() : -1);
-            packet.u16v(u16(std::clamp(body ? body->actions().speed() : 1.0f, 0.0f, 65.0f) * kActionSpeedScale + 0.5f));
+            packet.u8v(fields | (!dead && zombie.actor->finishHimOffered() ? kCanFinish : 0) |
+                       (!dead && zombie.actor->isRunning(kBehaviourPairedAction) ? kPairedAction : 0));
+            if (fields & kHasOrdinal) packet.u16v(zombie.ordinal);
+            packet.raw(&pose, upright ? 5 * sizeof(f32) : sizeof pose);
+            packet.i32v(action);
+            if (fields & kHasKitOverride) packet.i32v(kit);
+            if (fields & kHasSpeed) packet.u16v(speed);
             packet.u8v(body ? body->actions().plays() : 0);
             packet.u16v(u16(body ? body->categoryCurrent() : 0));
             const bool burning = body && body->effects().burning();
             const bool ragdolled = body && (body->ragdollFlagsGet() & 1) != 0;
-            const bool dead = !(0.0f < zombie.actor->health() || zombie.actor->reviving());
             u8 flags = (burning ? kZombieBurning : 0) | (ragdolled ? kZombieRagdoll : 0) | (dead ? kZombieDead : 0);
             if (body && body->ragdollFull()) flags |= kZombieFullRagdoll;
             if (zombie.actor->coopCarrier()) flags |= kZombieCarrier;
@@ -3411,11 +3528,11 @@ void zombieStatesSend(const std::vector<ZombieRef>& zombies) {
             if (zombie.actor->object->controlRenderGet()) flags |= kZombieActorVisible;
             if (body && body->object && body->object->controlRenderGet()) flags |= kZombieBodyVisible;
             packet.u8v(flags);
-            packet.u8v(u8(!dead && zombie.actor->finishHimOffered()));
             packet.u16v(healthPacked(zombie.actor->healthOf(false)));
             packet.u16v(healthPacked(zombie.actor->healthOf(true)));
 
-            const Gear::Vec3 position = zombie.actor->object->posGet();
+            if (!Gear::traceOn(Gear::Channel::Coop)) continue;
+            const Gear::Vec3 position{pose.position[0], pose.position[1], pose.position[2]};
             Gear::trace(
                 Gear::Channel::Coop,
                 "coop host zombie t=%u key=%08X n=%u x=%.3f y=%.3f z=%.3f action=%d burning=%d kit=%d plays=%u speed=%.2f\n",
@@ -3425,6 +3542,8 @@ void zombieStatesSend(const std::vector<ZombieRef>& zombies) {
                 double(body ? body->actions().speed() : 1.0f));
         }
 
+        std::memcpy(packet.bytes.data() + kZombieHeaderBytes - sizeof count, &count, sizeof count);
+        Gear::trace(Gear::Channel::Coop, "coop zombie packet count=%u bytes=%zu\n", unsigned(count), packet.bytes.size());
         g_session->sendToAll(coop::Channel::State, packet.bytes.data(), packet.bytes.size(), false);
     }
 }
@@ -3532,17 +3651,20 @@ void zombieStatesReceive(Reader& reader) {
     u32 made = 0;
     for (u16 i = 0; i < count; i++) {
         const u32 key = reader.u32v();
-        const u16 ordinal = reader.u16v();
+        const u8 interaction = reader.u8v();
+        const u16 ordinal = (interaction & kHasOrdinal) ? reader.u16v() : 0;
         ZombieSample sample;
         sample.hostMilliseconds = hostMilliseconds;
-        sample.pose = reader.pose();
+        sample.canFinish = (interaction & kCanFinish) != 0;
+        sample.paired = (interaction & kPairedAction) != 0;
+        // Pose defaults supply the omitted vertical sight and up axis.
+        if (!reader.read(&sample.pose, (interaction & kUprightPose) ? 5 * sizeof(f32) : sizeof(Pose))) return;
         sample.action = reader.i32v();
-        sample.kitAction = reader.i32v();
-        sample.speed = f32(reader.u16v()) / kActionSpeedScale;
+        sample.kitAction = (interaction & kHasKitOverride) ? reader.i32v() : sample.action;
+        if (interaction & kHasSpeed) sample.speed = f32(reader.u16v()) / kActionSpeedScale;
         sample.plays = reader.u8v();
         sample.category = i16(reader.u16v());
         sample.flags = reader.u8v();
-        sample.canFinish = reader.u8v() != 0;
         sample.health = f32(reader.u16v()) / kHealthScale;
         sample.headHealth = f32(reader.u16v()) / kHealthScale;
         if (reader.bad) return;
@@ -3559,8 +3681,9 @@ void zombieStatesReceive(Reader& reader) {
         latest = hostMilliseconds;
 
         // The host has this zombie and this guest has none at that spawner: it makes one (a few a frame)
-        const bool present =
-            std::any_of(zombies.begin(), zombies.end(), [&](const ZombieRef& zombie) { return zombie.key == key; });
+        const auto matches = [key](const ZombieRef& zombie) { return zombie.key == key; };
+        auto firstMatch = std::find_if(zombies.begin(), zombies.end(), matches);
+        const bool present = firstMatch != zombies.end();
         const u64 nowMs = g_session->timeMilliseconds();
         const auto madeBefore = g_zombieMadeAt.find(key);
         const bool asked =
@@ -3595,14 +3718,16 @@ void zombieStatesReceive(Reader& reader) {
                 } else if (OBJ* copy = spawner->coopHordeSpawn(look->second)) {
                     CoopLink::hordeSpawned(*spawner, copy, key);
                     zombies.clear();
-                    zombiesCollect(zombies);  // (listed now: the states below follow it)
+                    zombiesCollect(zombies);  // the rebuild invalidates the old iterator
+                    firstMatch = std::find_if(zombies.begin(), zombies.end(), matches);
                 }
                 made++;
                 break;
             }
         }
 
-        for (const ZombieRef& zombie : zombies) {
+        for (auto candidate = firstMatch; candidate != zombies.end(); ++candidate) {
+            const ZombieRef& zombie = *candidate;
             if (zombie.key != key || zombie.ordinal != ordinal) continue;
 
             Replica& replica = g_replicas[zombie.actor];
@@ -3630,6 +3755,12 @@ void zombieStatesReceive(Reader& reader) {
                 };
                 wake(zombie.actor->object, kZombieActorVisible);
                 if (auto* body = zombie.actor->body()) wake(body->object, kZombieBodyVisible);
+            }
+            // Show both sides of a grab on arrival, including the first unpaired
+            // state. Let the interpolation clock catch up without rewinding.
+            if (sample.paired || (!replica.samples.empty() && replica.samples.back().paired)) {
+                replica.pairedFloor = hostMilliseconds;
+                replica.correction = {};
             }
             replica.samples.push_back(sample);
             if (replica.samples.size() > kMaxSamples) replica.samples.erase(replica.samples.begin());
@@ -5343,6 +5474,8 @@ void CoopLink::playersReset() {
     g_laddersUnfolded.clear();
     g_finishing.clear();
     g_guestGrab.paired.release();
+    g_guestGrab.restoreWeapon = g_guestGrab.loweredWeapon = false;
+    g_guestGrab.injector = false;
     g_guestGrab.prompt = false;
     g_guestGrab.zombieKey = 0;
     g_jammerHeard.clear();
