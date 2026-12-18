@@ -236,6 +236,7 @@ void HumanPuppetThird::movementStep(f32 dt) {
     // The target's sight (+0x74) kept on the object's while it's within 0.8 rad of it (MTH_VecAngle
     // about the object's banking, 0x10300540); past it followed (slerp, 0x10300CA0) from the
     // object's at 1 / s the first frame, then 40 / s until within 0.3 rad
+    if (remoteAim_) remoteTurnStep(dt);
     Gear::Vec3 to = target_.dir;
     const f32 angle = std::fabs(signedAngle(target_.dir, object->sightGet(), object->bankingGet()));
     f32 rate;
@@ -254,8 +255,9 @@ void HumanPuppetThird::movementStep(f32 dt) {
         rate = 1.0f;
     }
 
-    target_.dir = vecSlerp(object->sightGet(), to, rate * dt, true);
-    frameLook_ = vecSlerp(frameLook_, target_.look, dt * kFrameLookRate, true);  // +0xB2C toward +0x8C
+    if (!remoteView_) target_.dir = vecSlerp(object->sightGet(), to, rate * dt, true);
+    // The remote scanner/scope view is already interpolated with the body's turn.
+    frameLook_ = remoteView_ ? target_.look : vecSlerp(frameLook_, target_.look, dt * kFrameLookRate, true);
 
     // 0x1027F1E0: the object turned by the sight steering (its own rates, +0x204)
     Gear::Mat4 objectMatrix;

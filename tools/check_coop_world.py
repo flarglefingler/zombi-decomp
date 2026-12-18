@@ -972,6 +972,26 @@ def pause_and_focus(temp):
     print("ok    a pause (the host's, the guest's) and a focus loss leave the world and the link running")
 
 
+def tower_helicopter_rebirth(temp):
+    """Fall on the beach, respawn, then release the approach as the catacombs exit would."""
+    from check_helicopter_attachments import tracks
+
+    place = ["--wog", "M09M10_FrontSwampSAS1toFrontSwamp", "--start", "-100.68,-45.92,-4.997,270",
+             "--mission", "activate,10,8,0", "--every", "20", "--object-state", "Helico", "--sound-sources",
+             "--flow", "--custom-bits", "LD_ZDE_Helico_Start,1,0,20"]
+    host, guest = session(temp, "host", "guest", [*place, "--area-change", "M10_TowerSAS1toTowerBeach,10,2"],
+                          [*place, "--teleport", "7,-206,-108,-4,270", "--input", "980 .;2 Enter;200 .;2 Enter;216 ."], 1400)
+    assert re.search(r"coop rebirth in the session's area state=\w+ map=10\b", guest)
+    for log in (host, guest):
+        states = tracks(log, "Helico")["Helico"]
+        dormant = [(a, r) for frame, a, r, _ in states if 980 <= frame < 1200]
+        assert dormant and not any(a or r for a, r in dormant), "parked helicopter appeared at rebirth"
+        assert any(a and r for frame, a, r, _ in states if frame > 1200), "approach failed after rebirth"
+        rotors = [int(f) for f in re.findall(r"^\s*(\d+)\s+[\d.]+ ambient source kit Helico\.obj GPE_Helicopter_Lp\.set", log, re.M)]
+        assert not any(980 <= f < 1200 for f in rotors) and any(f >= 1200 for f in rotors), rotors
+    print("ok  Tower helicopter stays hidden and silent through rebirth until the approach")
+
+
 def host_death(temp):
     """The host dies (a zombie goes for it, the guest is far): its link goes on through the death screen (the guest keeps getting
     the zombies, the host the guest's poses), and the host's rebirth is in the session's area with the guest staying where it is
@@ -1441,6 +1461,37 @@ def weapon_shown(temp):
     print("ok    the other player's weapon is in its hand (pistol, bat), aimed and waiting, its shot heard and shown")
 
 
+def beach_footing(temp):
+    """Drop onto Tower Beach, walk downhill, stop, and climb back up."""
+    place = ["--wog", "M10_TowerBeachtoTowerSAS1", "--profile", "rebirth"]
+    host, _ = session(
+        temp, "host", "guest", [*place, "--start", "-206,-110,-20.3,90", "--input", "700 ."],
+        [*place, "--start", "-206,-108,-16.3,270", "--input", "130 .;220 W;100 .;160 S+LShift;90 ."], 700)
+    rows = []
+    root = None
+    for line in host.splitlines():
+        if line.startswith("coop shown body slot=1 "):
+            root = float(line.split(" z=")[1].split()[0])
+        if root is not None and line.startswith("coop body stride speed="):
+            feet = tuple(map(float, line.split(" feet=")[1].split()[0].split(",")))
+            rows.append((root, feet, float(line.split("speed=")[1].split()[0])))
+    assert rows and max(z for z, _, _ in rows) - min(z for z, _, _ in rows) > 3, "missed the drop"
+    for z, feet, _ in rows:
+        assert all(-0.25 < feet[i] - z < 0.78 for i in (2, 5)), f"ankles out of reach at {z}: {feet}"
+    moving = [z for z, _, speed in rows if speed > 1]
+    assert moving and max(moving) - min(moving) > 0.45, "did not traverse the slope"
+    # Check a settled stance on uneven ground using actual ankle bones.
+    for i in range(5, len(rows)):
+        stance = rows[i-5:i]
+        if any(speed or abs(f[2] - f[5]) < 0.015 for _, f, speed in stance):
+            continue
+        if all(max(axis) - min(axis) < 0.015 for axis in zip(*(f for _, f, _ in stance))):
+            break
+    else:
+        raise AssertionError("no stable split-height stance on the beach")
+    print("ok    ankles stayed below the hips during the drop and planted separately on Tower Beach")
+
+
 def gait(temp):
     """The other player's walk and run (docs/after-finishing/coop.md 12.16, 12.21): the guest goes at the normal speed, runs, then walks
     crouched; its body's feet stay where they land through each stance (the planted foot moves a millimetre between two samples, 6 frames
@@ -1895,6 +1946,8 @@ def main():
         pause_and_focus(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-hostdeath-") as temp:
         host_death(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-helicopter-") as temp:
+        tower_helicopter_rebirth(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-weapon-") as temp:
         weapon_shown(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-click-") as temp:
@@ -1917,6 +1970,8 @@ def main():
         scanner_live(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-gait-") as temp:
         gait(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-beach-") as temp:
+        beach_footing(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-sounds-") as temp:
         player_sounds(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-shove-") as temp:

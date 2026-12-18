@@ -242,7 +242,8 @@ public:
         static constexpr i16 kScopedAim = -5;  // keep the normal gun kit, ease into the optic
         static constexpr i16 kLowerForLadder = -4;
         static bool ladderAction(i32 action) { return action >= 310 && action <= 327; }
-        f32 ladderPhase = -1.0f;
+        static constexpr i16 kBedAction = 500;  // third person sleeps, first person gets up
+        f32 clipPhase = -1.0f;
         static bool vaultAction(i32 action) { return action == 0xE8 || action == 0xE9; }  // JumpOver, ClimbOver
         static constexpr i16 kLowerForTraversal = -3;
         static constexpr i32 kSlideUnder = 349;

@@ -6,6 +6,7 @@
 // Was: cctv_office.cpp, workbench.cpp, InteractiveBed.cpp, in that order (the classes have no other file).
 // Docs: docs/gameplay/flow/macro_map.md (the desk), docs/gameplay/workbench.md 3, docs/gameplay/flow/saves.md 1.
 #include "Rabbids/Gameplay/Interactive/SafeHouseStations.h"
+#include "Rabbids/Coop/CoopLink.h"
 
 #include "Rabbids/UserInterface/GamePad/APP_CCTV.h"
 #include "Rabbids/UserInterface/Hud/Hud.h"
@@ -226,12 +227,12 @@ void InteractiveBed::reset() {
 
 void InteractiveBed::update(f32 dt) {
     // 0x1017CAA0
-    m_interactiveCallback->enable(on_);         // cb+0xA1 (+0xD1) = +0x338
+    m_interactiveCallback->enable(on_ && !CoopLink::guest());         // cb+0xA1 (+0xD1) = +0x338
     m_interactiveCallback->callbackUpdate(dt);  // vt+0x48 (0x1015D790)
 }
 
 bool InteractiveBed::useForCheck(Player* player) {
-    if (!player || !m_interactiveCallback->canInteract(player)) return false;
+    if (CoopLink::guest() || !player || !m_interactiveCallback->canInteract(player)) return false;
 
     // The test injects the use at the callback, after the same eligibility check; an input-driven
     // interaction reaches this call after its approach animation (0x101049C0).
@@ -240,6 +241,7 @@ bool InteractiveBed::useForCheck(Player* player) {
 }
 
 bool InteractiveBed::beginCheck(Player* player) {
+    if (CoopLink::guest()) return false;
     // 0x1017C8D0: with a test method (+0x2C8), a zero from m_TriggerTest (Test_PivotInBV, inverted:
     // a living zombie in the bed's zone) refuses: the player made the callback's user (+0xD8) for
     // the menu bank's file 5 entry 0x89 ("It's not safe to sleep!") shown 1.5 s (0x1015DF70), then
@@ -259,7 +261,7 @@ void InteractiveBed::activate() {
     // 0x1031AAA4), holding the bed's object's reference (OBJ_ObjRefGet into +0xC), started direct
     // (0x10253F60) and its handle let go (0x10024360)
     Player* player = m_interactiveCallback->user();
-    if (!player || !player->actor) return;
+    if (CoopLink::guest() || !player || !player->actor) return;
 
     PlayableActor& actor = *player->actor;
     std::unique_ptr<Behaviour> made = actor.behaviourTable().create(BehaviourSleep::kSlotId);  // 0x4A

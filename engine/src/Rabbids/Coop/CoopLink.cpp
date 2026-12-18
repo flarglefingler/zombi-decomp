@@ -362,7 +362,7 @@ constexpr i32 kGrabGenericHigh = 0x20;  // a zombie's grab pair's generic action
 constexpr i32 kThirdPersonKind = 2;  // the puppet kinds (PlayableActorPuppets.cpp): 1 first person, 2 third
 
 struct BodyExtra {
-    f32 ladderPhase = -1.0f;
+    f32 clipPhase = -1.0f;
     u8 flags = 0;
     f32 pitch = 0;
     u16 weapon = 0;  // the weapon type in its hand, 0 none
@@ -549,8 +549,10 @@ struct PoseSample {
         0;  // ... and its body's yaw (BodyExtra::facing), the same (it led the look by the delay: coop.md 12.68)
     u32 platform = 0;  // ... and what it rode (BodyExtra::platform: shown on this machine's copy of it, coop.md 12.71)
     f32 platformAt[3] = {};
+    f32 pitch = 0;
+    bool scanning = false;
     i16 thirdAction = -1;
-    f32 ladderPhase = -1.0f;
+    f32 clipPhase = -1.0f;
     u16 weapon = 0;
 };
 std::array<std::deque<PoseSample>, coop::kMaxPlayers> g_poseSamples{};
@@ -905,9 +907,9 @@ void extraWrite(Writer& packet, const BodyExtra& extra) {
     packet.u8v(extra.crouchDrop);
     packet.u16v(u16(extra.grabAction));
     packet.u16v(extra.health);
-    packet.u8v((extra.hasDose ? 1 : 0) | (extra.mount.key ? 2 : 0) | (extra.ladderPhase >= 0 ? 4 : 0) | (extra.passage ? 8 : 0));
+    packet.u8v((extra.hasDose ? 1 : 0) | (extra.mount.key ? 2 : 0) | (extra.clipPhase >= 0 ? 4 : 0) | (extra.passage ? 8 : 0));
     if (extra.passage) packet.u32v(extra.passage);
-    if (extra.ladderPhase >= 0) packet.u8v(u8(std::lround(extra.ladderPhase * 255.0f)));
+    if (extra.clipPhase >= 0) packet.u8v(u8(std::lround(extra.clipPhase * 255.0f)));
     if (extra.mount.key) {
         packet.u32v(extra.mount.key);
         packet.raw(&extra.mount.root, sizeof extra.mount.root);
@@ -935,7 +937,7 @@ BodyExtra extraRead(Reader& reader) {
     extra.health = reader.u16v();
     const u8 equipment = reader.u8v();
     if (equipment & 8) extra.passage = reader.u32v();
-    extra.ladderPhase = (equipment & 4) ? f32(reader.u8v()) / 255.0f : -1.0f;
+    extra.clipPhase = (equipment & 4) ? f32(reader.u8v()) / 255.0f : -1.0f;
     extra.hasDose = (equipment & 1) != 0;
     extra.mount = {};
     if (equipment & 2) {
@@ -1070,7 +1072,12 @@ BodyExtra extraOf(const PlayableActor& actor) {
         if ((extra.flags & kBodyScanning) || scoped) {
             const auto app = scoped ? DRCManager::kSniper : DRCManager::kAim;
             const auto* application = display ? dynamic_cast<const APPAim*>(display->applicationAt(app)) : nullptr;
-            const Gear::Vec3 aim = application && application->object ? application->object->sightGet() : facing;
+            Gear::Vec3 aim = facing;
+            if (application && application->object) {
+                const auto& view = application->viewMatrix();
+                if (std::hypot(view.m[4], view.m[5]) > 1e-4f)
+                    aim = {view.m[4], view.m[5], view.m[6]};
+            }
             extra.scanAim = std::atan2(aim.y, aim.x);
             // ... and its pitch too: the look the third-person body's aiming IK bends its spine toward (coop.md 12.35)
             extra.pitch = std::asin(std::clamp(aim.z, -1.0f, 1.0f));
@@ -1080,13 +1087,19 @@ BodyExtra extraOf(const PlayableActor& actor) {
         const bool vault = obstacle && PlayableActor::RemoteBodyShown::vaultAction(body->actions().action());
         const bool approaching = (obstacle && !vault) ||
             (actor.isRunning(kBehaviourSlide) && body->actions().action() != PlayableActor::RemoteBodyShown::kSlideUnder);
-        if (lowering)
+        // The cinematic's third-person sleep and the first-person get-up
+        // share slot 500. Only the get-up carries the first-person clip phase.
+        if (actor.alive() && body->kind() != kThirdPersonKind && actor.isRunning(kBehaviourPlayerAction) &&
+            body->actions().action() == PlayableActor::RemoteBodyShown::kBedAction) {
+            extra.thirdAction = PlayableActor::RemoteBodyShown::kBedAction;
+            extra.clipPhase = std::clamp(body->actions().nodeRatio(extra.thirdAction), 0.0f, 1.0f);
+        } else if (lowering)
             extra.thirdAction = PlayableActor::RemoteBodyShown::kLowerForScanner;
         else if (actor.alive() && actor.isRunning(kBehaviourLadder)) {
             const i32 action = body->actions().action();
             if (PlayableActor::RemoteBodyShown::ladderAction(action)) {
                 extra.thirdAction = i16(action);
-                extra.ladderPhase = std::clamp(body->actions().nodeRatio(action), 0.0f, 1.0f);
+                extra.clipPhase = std::clamp(body->actions().nodeRatio(action), 0.0f, 1.0f);
             } else if (actor.lowerPending() || actor.lowering())
                 extra.thirdAction = PlayableActor::RemoteBodyShown::kLowerForLadder;
         } else if (waterLower || (approaching && (actor.lowerPending() || actor.lowering())))
@@ -1342,8 +1355,10 @@ bool remotePoseUpdate(u8 slot, const Pose& pose, const BodyExtra& extra, u32 sen
     g_bodyDelay[slot].arrive(offset, kBodySendPeriodSeconds * 1000.0, 6.0);
     g_remoteExtra[slot] = extra;
     samples.push_back({sentMilliseconds, pose, extra.scanAim, extra.facing, extra.platform});
+    samples.back().pitch = extra.pitch;
+    samples.back().scanning = (extra.flags & kBodyScanning) != 0;
     samples.back().thirdAction = extra.thirdAction;
-    samples.back().ladderPhase = extra.ladderPhase;
+    samples.back().clipPhase = extra.clipPhase;
     samples.back().weapon = extra.weapon;
     std::copy(std::begin(extra.platformAt), std::end(extra.platformAt), samples.back().platformAt);
     while (samples.size() > kPoseSamplesKept) samples.pop_front();
@@ -4762,6 +4777,36 @@ void missionsReceive(Reader& reader) {
 // Ask once from the next game update, when the guest can apply the reply.
 bool g_passagesPending = false;
 
+// M10's retained Mission_Helico_Script is already waiting for the catacombs
+// exit. WOR_Reinit restores the parked model's authored flags without running
+// its hide track again. Restore only a dormant aircraft, before sound updates.
+class TowerHelicopterRebirth final : public LyNUser {
+    static constexpr u32 kHelicopter = 0x110004C3;
+
+public:
+    void arm() {
+        if (!g_LyNUserManagerInterface) return;
+        OBJ* helicopter = g_AIFunctionTable->OBJ_IsLoaded(kHelicopter);
+        if (helicopter && !g_AIFunctionTable->OBJ_IsApply(helicopter) && !helicopter->controlRenderGet())
+            g_LyNUserManagerInterface->userAdd(this, LyNUserManagerInterface::kWorldReinitEnd);
+    }
+
+    void cancel() {
+        if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->userRemove(this);
+    }
+
+    void worldReinitEnd() override {
+        cancel();
+        if (!CoopLink::active() || currentMapId() != 10) return;
+        if (OBJ* helicopter = g_AIFunctionTable->OBJ_IsLoaded(kHelicopter)) {
+            helicopter->controlApplySet(false);
+            helicopter->controlRenderSet(false);
+        }
+    }
+};
+
+TowerHelicopterRebirth g_towerHelicopter;
+
 // Reconstruct the finished passages on a fresh level without replaying the
 // opening sounds, rat cinematic, dialogue or sleeper spawn.
 void towerPassagesSend(u8 to) {
@@ -5135,6 +5180,7 @@ void CoopLink::campaignBegin(bool late, u32 areaSerial) {
     g_spawnAtHost = late;
     g_checkpointPending = false;
     g_passagesPending = false;
+    g_towerHelicopter.cancel();
     g_survivors = {};
     g_survivorOwnDone = false;
     g_survivorStarted = {};
@@ -5993,6 +6039,7 @@ void CoopLink::grabStepSend(Actor& player, BunnyActor* zombie, i32 generic, bool
 bool CoopLink::levelChangeGate(u32& state, i32& mapId, i32& mode) {
     if (!active()) return true;
 
+    g_towerHelicopter.cancel();
     // A rebirth in a session is in the session's area, the one loaded (ours, coop.md 12.38): the game's own goes to the Safe House
     // (GameFlowDeath.cpp's resume, rebirthWogByMission), which would take the others with it or leave this player alone in another
     // area; so every player, the host and the guests, wakes at the start of the area the session is in, and the others stay
@@ -6011,6 +6058,7 @@ bool CoopLink::levelChangeGate(u32& state, i32& mapId, i32& mode) {
             state = hereState;
             mapId = hereMap;
         }
+        if (mapId == 10) g_towerHelicopter.arm();
         if (!g_session->isHost()) g_areaApplied = g_guestArea.serial;
         // A guest's death's record goes to the host now, at the rebirth, not at the death (12.60): the dead survivor's zombie or
         // body is made when its player wakes, as the game's own is made by the rebirth's load
@@ -6448,8 +6496,9 @@ bool CoopLink::replicaPlace(Entity& entity) {
         // clock's offset and the delay: g_bodyDelay), and its velocity that pair's
         Pose shown = g_remotePose[slot];
         f32 shownAim = g_remoteExtra[slot].scanAim;
+        f32 shownPitch = g_remoteExtra[slot].pitch;
         i16 shownAction = g_remoteExtra[slot].thirdAction;
-        f32 ladderPhase = g_remoteExtra[slot].ladderPhase;
+        f32 clipPhase = g_remoteExtra[slot].clipPhase;
         u16 shownWeapon = g_remoteExtra[slot].weapon;
         f32 shownFacing = g_remoteExtra[slot].facing;
         Gear::Vec3 velocity{g_remoteVelocity[slot][0], g_remoteVelocity[slot][1], 0.0f};
@@ -6494,18 +6543,29 @@ bool CoopLink::replicaPlace(Entity& entity) {
                         shown.position[axis] = here[axis] + offset;
                     }
                 }
-            shownAim = from.scanAim + std::remainder(to.scanAim - from.scanAim, kFullTurn) * t;
-            // Keep the rung pose and weapon transitions on the same clock as the interpolated position.
-            const auto onLadder = [](const auto& sample) {
-                return sample.ladderPhase >= 0 || sample.thirdAction == PlayableActor::RemoteBodyShown::kLowerForLadder;
+            // Both camera axes must describe the same instant. Outside these modes
+            // scanAim holds the feet's yaw, so never blend across a mode change.
+            const bool scanning = (g_remoteExtra[slot].flags & kBodyScanning) != 0;
+            const bool scoped = shownAction == PlayableActor::RemoteBodyShown::kScopedAim;
+            const auto sameView = [&](const PoseSample& sample) {
+                return sample.scanning == scanning &&
+                       (sample.thirdAction == PlayableActor::RemoteBodyShown::kScopedAim) == scoped;
             };
-            if (onLadder(from) || onLadder(to) || onLadder(g_remoteExtra[slot])) {
+            if ((scanning || scoped) && sameView(from) && sameView(to)) {
+                shownAim = from.scanAim + std::remainder(to.scanAim - from.scanAim, kFullTurn) * t;
+                shownPitch = from.pitch + (to.pitch - from.pitch) * t;
+            }
+            // Keep the ladder or wake pose and weapon transitions on the same clock as the interpolated position.
+            const auto phaseDriven = [](const auto& sample) {
+                return sample.clipPhase >= 0 || sample.thirdAction == PlayableActor::RemoteBodyShown::kLowerForLadder;
+            };
+            if (phaseDriven(from) || phaseDriven(to) || phaseDriven(g_remoteExtra[slot])) {
                 const auto& nearest = t < 0.5f ? from : to;
                 shownAction = nearest.thirdAction;
                 shownWeapon = nearest.weapon;
-                ladderPhase = nearest.ladderPhase;
-                if (from.thirdAction == to.thirdAction && from.ladderPhase >= 0 && to.ladderPhase >= 0)
-                    ladderPhase = from.ladderPhase + (to.ladderPhase - from.ladderPhase) * t;
+                clipPhase = nearest.clipPhase;
+                if (from.thirdAction == to.thirdAction && from.clipPhase >= 0 && to.clipPhase >= 0)
+                    clipPhase = from.clipPhase + (to.clipPhase - from.clipPhase) * t;
             }
             shownFacing = from.facing + std::remainder(to.facing - from.facing, kFullTurn) * t;
             velocity = {};
@@ -6550,7 +6610,7 @@ bool CoopLink::replicaPlace(Entity& entity) {
         PlayableActor::RemoteBodyShown body;
         body.velocity = velocity;
         body.sight = Gear::Vec3{shown.sight[0], shown.sight[1], shown.sight[2]};
-        body.pitch = g_remoteExtra[slot].pitch;
+        body.pitch = shownPitch;
         body.dead = (g_remoteExtra[slot].flags & kBodyDead) != 0;
         body.torchOn = (g_remoteExtra[slot].flags & kBodyTorchOn) != 0;
         body.aiming = (g_remoteExtra[slot].flags & kBodyAiming) != 0;
@@ -6560,7 +6620,7 @@ bool CoopLink::replicaPlace(Entity& entity) {
         body.running = (g_remoteExtra[slot].flags & kBodyRunning) != 0;
         body.crouchDrop = f32(g_remoteExtra[slot].crouchDrop) * 0.01f;
         body.weapon = shownWeapon;
-        body.ladderPhase = ladderPhase;
+        body.clipPhase = clipPhase;
         body.thirdAction = shownAction;
         body.grabAction = g_remoteExtra[slot].grabAction;
         body.health = f32(g_remoteExtra[slot].health) / kHealthScale;

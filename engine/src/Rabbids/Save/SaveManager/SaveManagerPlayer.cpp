@@ -365,7 +365,8 @@ bool SaveManager::lostItemsFound(u32 id) {
 }
 
 void SaveManager::requestProfileSave() {
-    if (hasProfile_) ++requests_[4];  // 0x101BE7D0, +0xEC8
+    // Guests persist their survivor through coopCheckpoint when the host saves.
+    if (hasProfile_ && !CoopLink::guest()) ++requests_[4];  // 0x101BE7D0, +0xEC8
 }
 
 void SaveManager::resumeSet(u32 wog, i32 mapId) {

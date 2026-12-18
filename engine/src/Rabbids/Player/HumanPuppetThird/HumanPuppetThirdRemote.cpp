@@ -9,10 +9,12 @@
 #include <algorithm>
 #include <cmath>
 
+#include "Abi/Physics.h"
 #include "Gear/Logging/Trace.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Player/HumanPuppetThird/HumanPuppetThird.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
 namespace Rabbids {
@@ -134,39 +136,47 @@ void turnAxes(Gear::Mat4& m, const Gear::Vec3& axis, f32 angle) {
 
 namespace {
 constexpr f32 kKickRate = 23.0f;  // peak after 43 ms
+constexpr f32 kMaxKick = 8.5f;  // degrees, including automatic bursts
 }
 
 void HumanPuppetThird::remoteShotKick(f32 degrees) {
     // An impulse on a critically damped spring. Limit stacked shots in a burst.
-    recoilVelocity_ = std::min(440.0f, std::max(0.0f, recoilVelocity_) + degrees * kKickRate * std::exp(1.0f));
+    recoilVelocity_ = std::min(kMaxKick * kKickRate * std::exp(1.0f),
+                               std::max(0.0f, recoilVelocity_) + degrees * kKickRate * std::exp(1.0f));
 }
 
 void HumanPuppetThird::remoteRecoil(f32 dt) {
     if (remoteOwnClip_ || (recoilDegrees_ < 0.01f && recoilVelocity_ <= 0.0f)) {
-        recoilDegrees_ = recoilVelocity_ = 0.0f;
+        recoilDegrees_ = recoilVelocity_ = recoilTwist_ = 0.0f;
         return;
     }
     const f32 slope = recoilVelocity_ + kKickRate * recoilDegrees_;
     const f32 decay = std::exp(-kKickRate * dt);
-    recoilDegrees_ = std::min(7.0f, (recoilDegrees_ + slope * dt) * decay);
+    recoilDegrees_ = std::min(kMaxKick, (recoilDegrees_ + slope * dt) * decay);
     recoilVelocity_ = (recoilVelocity_ - kKickRate * slope * dt) * decay;
-    if (recoilDegrees_ >= 7.0f) recoilVelocity_ = 0.0f;
+    if (recoilDegrees_ >= kMaxKick) recoilVelocity_ = 0.0f;
 
     // Move both solved grips with the chest. Let the firing shoulder give
     // slightly and keep the head steadier than the stock.
     const auto& ai = *g_AIFunctionTable;
     const Gear::Vec3 right{std::cos(aimYawWanted_), std::sin(aimYawWanted_), 0.0f};
     const f32 kick = recoilDegrees_ * kDegrees;
+    // Keep the initial rise sharp. Let the firing shoulder follow through
+    // a little longer, without accumulating extra rotation on every shot.
+    recoilTwist_ += (kick - recoilTwist_) * (1.0f - std::exp(-dt / 0.045f));
+    const f32 turn = 0.60f * kick + 0.22f * recoilTwist_;
     auto bend = [&](u32 bone, f32 pitch, f32 twist) {
         Gear::Mat4 m;
         ai.SKL_OwnerGet(skeleton_, bone, &m);
         turnAxes(m, right, pitch * kick);
-        turnAxes(m, {0, 0, 1}, twist * kick);
+        turnAxes(m, {0, 0, 1}, twist * turn);
         ai.SKL_OwnerSet(skeleton_, bone, &m);
     };
-    bend(kSpine, 0.45f, 0.0f);
-    bend(kSpine1, 0.55f, -0.30f);
-    bend(kNeck, -0.55f, 0.20f);
+    // Let the right shoulder recoil farther than the support shoulder.
+    // Counter most of that twist at the neck so the gaze stays on target.
+    bend(kSpine, 0.45f, -0.35f);
+    bend(kSpine1, 0.55f, -0.65f);
+    bend(kNeck, -0.60f, 0.80f);
 }
 
 void HumanPuppetThird::remoteLook(f32 dt) {
@@ -415,19 +425,53 @@ void HumanPuppetThird::remoteShoveTrace() const {
                 double(left.m[12]), double(left.m[13]), double(left.m[14]));
 }
 
+// Brace behind the weapon after the look solve. The arm solver uses this
+// chest for the shoulder anchors but still aims both grips along the camera.
+void HumanPuppetThird::remoteAimStance(f32 dt) {
+    const bool gun = supportGrip_ == SupportGrip::Hold || supportGrip_ == SupportGrip::LongStock ||
+                     supportGrip_ == SupportGrip::Pump || supportGrip_ == SupportGrip::DoubleBarrel;
+    const bool aiming = gun && armsAimWanted_ > 0 && !remoteView_;
+    const f32 duration = aiming ? 0.20f : 0.28f;
+    aimStance_ = std::clamp(aimStance_ + (aiming ? dt : -dt) / duration, 0.0f, 1.0f);
+    if (aimStance_ == 0) return;
+
+    const f32 weight = smoothStep(aimStance_) * (1.0f - smoothStep(scopeBlend_));
+    const f32 lean = 6.0f * kDegrees * weight * (1.0f - 0.4f * crouchShare());
+    const f32 twist = -8.0f * kDegrees * weight;
+    const Vec right{std::cos(aimYawWanted_), std::sin(aimYawWanted_), 0};
+    const Vec forward{-right.y, right.x, 0};
+    const auto& ai = *g_AIFunctionTable;
+    auto pose = [&](u32 bone, f32 pitch, f32 yaw, f32 roll) {
+        Gear::Mat4 m;
+        ai.SKL_OwnerGet(skeleton_, bone, &m);
+        turnAxes(m, {0, 0, 1}, yaw);
+        turnAxes(m, right, pitch);
+        turnAxes(m, forward, roll);
+        ai.SKL_OwnerSet(skeleton_, bone, &m);
+    };
+    pose(kSpine, -0.55f * lean, 0.4f * twist, 0);
+    pose(kSpine1, -0.45f * lean, 0.6f * twist, 0);
+    // Bring the cheek toward the sights, then raise the chin to keep looking forward.
+    pose(kNeck, -3.0f * kDegrees * weight, -0.6f * twist, 2.0f * kDegrees * weight);
+    pose(kHead, lean + 3.0f * kDegrees * weight, -0.4f * twist, 2.0f * kDegrees * weight);
+}
+
 void HumanPuppetThird::remoteArmsEnd() {
     const bool shoving = actions_.action() == kActionPush || actions_.action() == kActionPushCrouched;
     if (!shoving || !strideArmsFree_) shoveTime_ = 0.0f;
     if (!skeleton_ || !remoteMasked_ || !idleKnown_) {
         reloadTurn_ = {};
+        reloadRelease_ = 0.0f;
         scopeBlend_ = stockBlend_ = reloadReach_ = mineGrip_ = 0.0f;
-        supportBlend_ = 0.0f;
+        aimStance_ = supportBlend_ = 0.0f;
         return;
     }
     faceKept_ = faceOffIdle(*g_AIFunctionTable, skeleton_, idleFaceNow_);  // (against this frame's idle)
 
     if (shoving && strideArmsFree_) {
         reloadTurn_ = {};
+        reloadRelease_ = 0.0f;
+        aimStance_ = 0.0f;
         remoteShoveArms(g_AIFunctionTable->TIME_GetDT());
         remoteShoveTrace();
 
@@ -462,8 +506,13 @@ void HumanPuppetThird::remoteArmsEnd() {
     const bool twoHands = gripDistance < kTwoHandsApartMost;
     const Gear::Mat4 leftInRight = mulRows(clipLeft, inverseRows(clipRight));
 
+    remoteAimStance(ai.TIME_GetDT());
     armsAim_ += (armsAimWanted_ - armsAim_) * std::min(1.0f, kArmsAimRate * ai.TIME_GetDT());
-    const f32 yaw = chestYaw_ + (aimYawWanted_ - chestYaw_) * armsAim_;
+    // The held clips point slightly left of the optic. Turn both hands
+    // together by the measured sight offset as the scope comes up.
+    const f32 opticBias = supportGrip_ == SupportGrip::ScopedBow ? 0.070f :
+                          supportGrip_ == SupportGrip::ScopedRifle ? 0.026f : 0.0f;
+    const f32 yaw = chestYaw_ + (aimYawWanted_ - chestYaw_) * armsAim_ - opticBias * scopeBlend_;
     const f32 pitchPast = (aimPitchWanted_ - chestPitch_) * armsAim_;
     const f32 claviclePitch =
         std::clamp(pitchPast * kClaviclePitchShare, -kClaviclePitchDownMost, kClaviclePitchUpMost);
@@ -697,8 +746,16 @@ void HumanPuppetThird::remoteArmsEnd() {
         }
     }
     if (reloading || vLen(reloadTurn_) > 0.001f) {
-        const f32 follow = 1.0f - std::exp(-(reloading ? 11.0f : 15.0f) * ai.TIME_GetDT());
-        reloadTurn_ = vAdd(reloadTurn_, vMul(vSub(wanted, reloadTurn_), follow));
+        if (reloading) {
+            const f32 follow = 1.0f - std::exp(-11.0f * ai.TIME_GetDT());
+            reloadTurn_ = vAdd(reloadTurn_, vMul(vSub(wanted, reloadTurn_), follow));
+            reloadRelease_ = 1.0f;
+        } else if (reloadRelease_ > 0.0f) {
+            // Ease both ends of the return, retaining the current pose if another shell starts.
+            const f32 previous = smoothStep(reloadRelease_);
+            reloadRelease_ = std::max(0.0f, reloadRelease_ - ai.TIME_GetDT() / 0.42f);
+            reloadTurn_ = vMul(reloadTurn_, smoothStep(reloadRelease_) / previous);
+        }
         const f32 angle = vLen(reloadTurn_);
         if (angle > 0.001f) {
             const Vec axis = vMul(reloadTurn_, 1.0f / angle);
@@ -754,7 +811,8 @@ void HumanPuppetThird::remoteShouldersRaise(f32 dt) {
 f32 HumanPuppetThird::crouchShare() const { return std::clamp(crouchDrop_ / kCrouchDropFull, 0.0f, 1.0f); }
 
 void HumanPuppetThird::remoteGroundFit() {
-    if (!skeleton_) return;
+    // Sleep and wake are authored relative to the bed. Feet can be above the floor.
+    if (!skeleton_ || actions_.action() == PlayableActor::RemoteBodyShown::kBedAction) return;
 
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     // Ladder clips are relative to the rung, including the mount and dismount. Never plant them on the floor.
@@ -912,13 +970,145 @@ void HumanPuppetThird::remoteVaultLand(f32 dt) {
     vaultLanding_ = std::max(0.0f, vaultLanding_ - dt);
 }
 
-void HumanPuppetThird::remoteStride(f32 dt) {
-    if (!skeleton_ || dt <= 0.0f) return;
+// Borrow the scanner's quarter turns without changing the active weapon kit
+// action. MagicBox is the clip's independent root, sampled at the legs' clock.
+void HumanPuppetThird::remoteTurnStep(f32 dt) {
+    MDF* kit = actions_.kit();
+    // The puppet initializes its steering during the first idle frame.
+    // Align it once that pose exists, before measuring any turn.
+    if (!facingInitialized_ && idleKnown_) {
+        const Vec up{0, 0, 1};
+        object->sightBankingSet(&target_.dir, &up);
+        facingInitialized_ = true;
+    }
+    if (!remoteCanStep_ || remoteOwnClip_ || remoteWholeClip_ || !kit || !idleKnown_) {
+        turnFading_ = false;
+        turnClip_ = -1;
+        turnWeight_ = 0.0f;
+        return;
+    }
+    const auto& ai = *g_AIFunctionTable;
+    // Let steering take over immediately on movement, but fade the last
+    // step pose under the walk instead of snapping the legs back to idle.
+    if (turnFading_ || std::hypot(strideVelocity_.x, strideVelocity_.y) > kMovingSpeed) {
+        turnWeight_ = std::max(0.0f, turnWeight_ - dt / 0.12f);
+        turnFading_ = turnWeight_ > 0.0f;
+        if (!turnFading_) turnClip_ = -1;
+        return;
+    }
+    const Vec facing = object->sightGet();
+    const f32 yaw = std::atan2(facing.y, facing.x);
+    const f32 gap = std::atan2(vCross(facing, target_.dir).z, vDot(facing, target_.dir));
+    // BehaviourScanner::raisedTurns starts at 1.3 radians, then chains
+    // the shorter follow-up when still over 1 radian off near the end.
+    const bool follow = turnClip_ >= 0 && turnClock_ >= turnSpan_ * 0.95f && std::fabs(gap) > 1.0f;
+    if (follow || (turnClip_ < 0 && std::fabs(gap) > 1.3f)) {
+        const i32 clip = (gap > 0 ? 354 : 355) + (follow ? 2 : 0);
+        if (ai.ACT_ActionItemsNbGet(kit, clip) <= 0) return;
+        turnSpan_ = ai.ACT_ActionDurationGet(kit, clip, 0);
+        if (turnSpan_ <= 0.0f) return;
+        turnClip_ = clip;
+        turnStartYaw_ = yaw;
+        turnClock_ = 0.0f;
+        Gear::trace(Gear::Channel::Coop, "coop idle turn clip=%d yaw=%.3f gap=%.3f\n", clip, yaw, gap);
+    }
+    if (turnClip_ >= 0) {
+        turnClock_ = std::min(turnSpan_, turnClock_ + dt);
+        Gear::Mat4 root = Gear::Mat4::identity();
+        constexpr u32 kMagicBox = 0x9D9EEAFF;
+        if (!ai.ACT_ActionItemBonePosGet(kit, turnClip_, 0, turnClock_, kMagicBox, &root)) {
+            turnClip_ = -1;
+            return;
+        }
+        const f32 next = turnStartYaw_ + std::atan2(root.m[1], root.m[0]);
+        const Vec sight{std::cos(next), std::sin(next), 0}, up{0, 0, 1};
+        object->sightBankingSet(&sight, &up);
+        const f32 phase = turnClock_ / turnSpan_;
+        // The scanner settles into a bent-knee stance. Fade its hips and legs
+        // back to the live idle over the same time even on shorter follow-ups.
+        constexpr f32 kTurnFadeSeconds = 0.40f;
+        const f32 remaining = turnSpan_ - turnClock_;
+        turnWeight_ = smoothStep(phase / 0.18f) * smoothStep(remaining / kTurnFadeSeconds);
+        if (turnClock_ >= turnSpan_) turnClip_ = -1;
+    }
+    target_.dir = object->sightGet();
+    turning_ = false;
+}
 
-    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+void HumanPuppetThird::remoteTurnLegs() {
+    if (turnClip_ < 0 || turnWeight_ <= 0.0f || !actions_.kit()) return;
+    const auto& ai = *g_AIFunctionTable;
+    Gear::Mat4 spine;
+    ai.SKL_OwnerGet(skeleton_, kSpine, &spine);
+    for (u32 bone : {kHips, kLeftUpLeg, kRightUpLeg, kLeftLeg, kRightLeg, kLeftFoot, kRightFoot}) {
+        Gear::Mat4 idle;
+        ai.SKL_LocalGet(skeleton_, bone, &idle);
+        auto sample = idle;
+        if (!ai.ACT_ActionItemBonePosGet(actions_.kit(), turnClip_, 0, turnClock_, bone, &sample)) continue;
+        auto pose = matrixSlerp(idle, sample, turnWeight_);
+        matPosSet(pose, vAdd(matPos(idle), vMul(vSub(matPos(sample), matPos(idle)), turnWeight_)));
+        ai.SKL_LocalSet(skeleton_, bone, &pose);
+    }
+    // Carry the hip shift through the waist, but keep the idle spine orientation
+    // for the look and arm solvers. No scanner shoulder or hand tracks.
+    Gear::Mat4 moved;
+    ai.SKL_OwnerGet(skeleton_, kSpine, &moved);
+    matPosSet(spine, matPos(moved));
+    ai.SKL_OwnerSet(skeleton_, kSpine, &spine);
+}
 
+
+namespace {
+struct FloorHit {
+    Vec normal{0, 0, 1};
+    f32 offset = 0;
+    bool found = false;
+};
+
+// Only accept walkable surfaces within a step of the replicated root. A miss
+// must never drag a leg down to the bottom of a shaft or onto a wall.
+FloorHit strideFloor(OBJ* body, Vec at, f32 rootZ) {
+    FloorHit floor;
+    if (!g_physics_Interface) return floor;
+    auto& physics = *g_physics_Interface;
+    auto* world = physics.worldGet(0);
+    if (!world) return floor;
+    auto* params = physics.queryParamsNew();
+    auto* ray = physics.rayNew();
+    at.z = rootZ + 0.36f;
+    const Vec down{0, 0, -0.72f};
+    ray->set(&at, &down);
+    params->ignoreObject(body);
+    params->queryMaskSet(0x1002, 0);
+    ray->commit();
+    params->commit();
+    auto* result = physics.castRayWorld(0, world, ray, 1, params);
+    physics.queriesRun(0);
+    if (result && result->countGet()) {
+        const auto* hit = result->hitGet(0);
+        if (hit->normal.z > 0.60f) {
+            floor.normal = hit->normal;
+            floor.offset = std::clamp(hit->position.z - rootZ, -0.26f, 0.26f);
+            floor.found = true;
+        }
+    }
+    if (result) physics.resultRelease(result);
+    physics.queryParamsRelease(params);
+    physics.rayRelease(ray);
+    return floor;
+}
+}  // namespace
+
+void HumanPuppetThird::resetStrideContacts() {
+    for (auto& foot : strideFoot_) foot = {};
+    for (auto& contact : contacts_) contact = {};
+    pelvisOffset_ = airborne_ = strideBlend_ = stridePhase_ = strideSprint_ = strideRun_ = 0;
+    haveRoot_ = false;
+}
+
+void HumanPuppetThird::updateStrideMotion(f32 dt, f32 speed) {
+    const auto& ai = *g_AIFunctionTable;
     // The way the body moves in its own space, kept while it stands still (so a stop doesn't turn the gait about another axis)
-    const f32 speed = std::sqrt(strideVelocity_.x * strideVelocity_.x + strideVelocity_.y * strideVelocity_.y);
     strideSpeed_ = speed;
     if (speed > kMovingSpeed) {
         Gear::Vec3 way{strideVelocity_.x / speed, strideVelocity_.y / speed, 0.0f};
@@ -937,14 +1127,113 @@ void HumanPuppetThird::remoteStride(f32 dt) {
 
     const f32 moving = std::clamp((speed - kMovingSpeed) / (kMovingFull - kMovingSpeed), 0.0f, 1.0f);
     strideBlend_ += (moving - strideBlend_) * std::min(1.0f, dt * kBlendRate);
-    const f32 crouch = crouchShare();
     if (strideBlend_ < 1e-3f) {
-        strideBlend_ = 0.0f;
-        stridePhase_ = 0.0f;
-        strideSprint_ = 0.0f;
-        for (StrideFoot& foot : strideFoot_) foot = StrideFoot{};
-        if (crouch <= 0.0f)
-            return;  // (crouched, the legs are solved standing still too: the feet where the idle has them)
+        strideBlend_ = stridePhase_ = strideSprint_ = 0;
+        for (auto& foot : strideFoot_) foot = {};
+    }
+}
+
+// Resolve both contacts before moving the pelvis so neither leg invalidates
+// the other. Stride targets already include heel lift and swing clearance.
+void HumanPuppetThird::fitStrideFeet(f32 dt, const Gear::Mat4& frame, const Gear::Mat4 (&feet)[2]) {
+    const auto& ai = *g_AIFunctionTable;
+    const Vec root = matPos(frame);
+    const Vec up{0, 0, 1};
+    const f32 follow = 1.0f - std::exp(-20.0f * dt);
+    const f32 grounded = 1.0f - airborne_;
+    const bool idle = strideBlend_ < 0.02f && turnWeight_ == 0 && !remoteOwnClip_ && airborne_ == 0;
+    f32 lower = 0;
+    for (int i = 0; i < 2; ++i) {
+        auto& contact = contacts_[i];
+        auto& foot = strideFoot_[i];
+        Vec& target = foot.world;
+        contact.refresh -= dt;
+        if (idle) {
+            // Keep breathing from sliding the soles. Release for turns, a
+            // moving platform or a position correction.
+            if (!contact.locked || vLen(vSub(target, contact.anchor)) > 0.075f) {
+                contact.anchor = target;
+                contact.refresh = 0;
+            }
+            target = contact.anchor;
+            foot.stance = true;
+        }
+        contact.locked = idle;
+        // Recheck stationary contacts at 8 Hz. In free fall only the root
+        // probe needs to run until the surface is in reach again.
+        if (!idle || contact.refresh <= 0) {
+            const auto floor = grounded > 0 ? strideFloor(object, target, root.z) : FloorHit{};
+            contact.sampledHeight = floor.offset;
+            contact.sampledNormal = floor.normal;
+            contact.refresh = 0.125f;
+        }
+        contact.height += (contact.sampledHeight * grounded - contact.height) * follow;
+        contact.normal = vUnit(vAdd(contact.normal, vMul(vSub(contact.sampledNormal, contact.normal), follow)), up);
+        target.z += contact.height;
+        if (foot.stance || strideBlend_ == 0) lower = std::min(lower, contact.height);
+    }
+
+    pelvisOffset_ += (std::max(-0.17f, lower) - pelvisOffset_) * follow;
+    Gear::Mat4 hips;
+    ai.SKL_OwnerGet(skeleton_, kHips, &hips);
+    hips.m[14] += pelvisOffset_;
+    ai.SKL_OwnerSet(skeleton_, kHips, &hips);
+
+    const u32 thighs[] = {kLeftUpLeg, kRightUpLeg};
+    const u32 shins[] = {kLeftLeg, kRightLeg};
+    const u32 ankles[] = {kLeftFoot, kRightFoot};
+    for (int i = 0; i < 2; ++i) {
+        auto& foot = strideFoot_[i];
+        Vec delta = vSub(foot.world, root), goal{}, normal{};
+        ai.OBJ_VecGlobalToLocal(object, &delta, &goal);
+        ai.OBJ_VecGlobalToLocal(object, &contacts_[i].normal, &normal);
+        // A loose stagger in free fall, independent of the last stair or step.
+        const Vec loose{feet[i].m[12], i ? -0.12f : 0.09f, feet[i].m[14] + (i ? 0.13f : 0.06f)};
+        goal = vAdd(goal, vMul(vSub(loose, goal), airborne_));
+        Gear::Mat4 hip;
+        ai.SKL_OwnerGet(skeleton_, thighs[i], &hip);
+        goal.z = std::clamp(goal.z, -0.20f, std::max(0.0f, hip.m[14] - 0.14f));
+        limbSolve(ai, skeleton_, thighs[i], shins[i], ankles[i], goal, {0, 1, 0});
+
+        Gear::Mat4 ankle;
+        ai.SKL_OwnerGet(skeleton_, ankles[i], &ankle);
+        Gear::Mat4 flat = feet[i];
+        aimTurn(flat, up, vUnit(vAdd(up, vMul(vSub(normal, up), grounded)), up));
+        turnAxes(flat, {1, 0, 0}, foot.roll * grounded - 0.32f * airborne_);
+        matPosSet(flat, matPos(ankle));
+        ai.SKL_OwnerSet(skeleton_, ankles[i], &flat);
+    }
+}
+
+void HumanPuppetThird::remoteStride(f32 dt) {
+    if (!skeleton_ || dt <= 0.0f) return;
+
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+
+    remoteTurnLegs();
+
+    const Vec root = object->posGet();
+    const Vec delta = vSub(root, lastRoot_);
+    if (haveRoot_ && vLen(delta) > 0.8f) resetStrideContacts();
+    const bool vertical = haveRoot_ && std::abs(delta.z) > dt * 0.5f;
+    lastRoot_ = root;
+    haveRoot_ = true;
+    bool unsupported = false;
+    if (vertical || airborne_ > 0.0f) {
+        const auto floor = strideFloor(object, root, root.z);
+        unsupported = !floor.found || floor.offset < -0.22f;
+    }
+    airborne_ = std::clamp(airborne_ + dt * (unsupported ? 8.0f : -6.0f), 0.0f, 1.0f);
+    if (unsupported) {
+        for (auto& foot : strideFoot_) foot = {};
+    }
+
+    const f32 speed = unsupported ? 0.0f : std::hypot(strideVelocity_.x, strideVelocity_.y);
+    updateStrideMotion(dt, speed);
+    const f32 crouch = crouchShare();
+    if (strideBlend_ == 0 && crouch == 0 && (remoteOwnClip_ || vaultLanding_ > 0)) {
+        resetStrideContacts();
+        return;
     }
 
     // Walk or run, and the gait's numbers by the speed: the step's length gives the cycle (two steps), the stance's way under the body is
@@ -975,7 +1264,7 @@ void HumanPuppetThird::remoteStride(f32 dt) {
     const f32 heelRise = kHeelRiseWalk + (kHeelRiseRun - kHeelRiseWalk) * run + 0.035f * sprint;
     const f32 strike = kHeelStrike - 0.22f * sprint;
     const f32 pushOff = kPushOff - 0.24f * sprint;
-    stridePhase_ += dt / cycleSeconds;
+    if (strideBlend_ > 0) stridePhase_ += dt / cycleSeconds;
     stridePhase_ -= std::floor(stridePhase_);
     const f32 phase = stridePhase_;
 
@@ -986,10 +1275,6 @@ void HumanPuppetThird::remoteStride(f32 dt) {
     const Vec forward{objectMatrix.m[4], objectMatrix.m[5], objectMatrix.m[6]};
     const Vec up{objectMatrix.m[8], objectMatrix.m[9], objectMatrix.m[10]};
     const Vec origin = matPos(objectMatrix);
-    auto toLocal = [&](const Vec& world) {
-        const Vec d = vSub(world, origin);
-        return Vec{vDot(d, right), vDot(d, forward), vDot(d, up)};
-    };
     auto toWorld = [&](const Vec& local) {
         return vAdd(origin, vAdd(vAdd(vMul(right, local.x), vMul(forward, local.y)), vMul(up, local.z)));
     };
@@ -997,7 +1282,8 @@ void HumanPuppetThird::remoteStride(f32 dt) {
     const Vec way{strideWay_.x, strideWay_.y, 0.0f};  // forward of the gait, in the object's space
     const Vec lateral{strideWay_.y, -strideWay_.x, 0.0f};  // its right
     const Vec travel = vAdd(vMul(right, way.x), vMul(forward, way.y));
-    const Vec velocityWorld{strideVelocity_.x, strideVelocity_.y, strideVelocity_.z};
+    const Vec velocityWorld{strideVelocity_.x, strideVelocity_.y, 0};
+    const Vec across = vUnit({velocityWorld.y, -velocityWorld.x, 0}, right);
 
     // The animation's pose as it stands (the idle: the feet flat on the floor under the hips), in the object's space
     struct Pose {
@@ -1107,10 +1393,13 @@ void HumanPuppetThird::remoteStride(f32 dt) {
             if (speed > kStepSoundSpeedMin) footstepPlay(remoteRunning_ ? 8 + i : i);
         } else if (!stance && foot.stance) {  // lifts (from its toes: the ankle up by the heel's rise)
             foot.stance = false;
-            foot.liftoff = vAdd(foot.plant, vMul(up, heelRise));
+            foot.liftoff = foot.plant;
             foot.foleyDone = false;
         }
 
+        // Only XY stays planted in world space. Never carry the old floor height into a fall.
+        foot.plant.z = origin.z + footHeight;
+        foot.liftoff.z = origin.z + footHeight + heelRise;
         Vec target;
         f32 roll;
         if (foot.stance) {
@@ -1149,20 +1438,14 @@ void HumanPuppetThird::remoteStride(f32 dt) {
         // Standing to walking and back: the foot goes from where the animation had it to where the gait puts it
         const Vec idleWorld = toWorld(idleFoot);
         target = vAdd(idleWorld, vMul(vSub(target, idleWorld), weight));
-        foot.world = target;
+        // A sudden change of direction can leave the old plant far out
+        // to the side. Let it slip inward only when beyond a natural stance.
+        const f32 side = vDot(vSub(target, origin), across);
+        const f32 excess = side - std::clamp(side, -0.135f, 0.135f);
+        foot.world = vSub(target, vMul(across, excess * weight));
         foot.roll = roll * weight;
-
-        // The two-bone solve in the object's space: the knee toward the front
-        limbSolve(ai, skeleton_, upLegs[i], legs[i], feet[i], toLocal(target), Vec{0.0f, 1.0f, 0.0f});
-        Gear::Mat4 ankle;
-
-        // The foot flat as the animation has it, turned about its axis across by the roll (toe up positive)
-        ai.SKL_OwnerGet(skeleton_, feet[i], &ankle);
-        Gear::Mat4 flat = idle.foot[i];
-        turnAxes(flat, {1.0f, 0.0f, 0.0f}, foot.roll);
-        matPosSet(flat, matPos(ankle));
-        ai.SKL_OwnerSet(skeleton_, feet[i], &flat);
     }
+    fitStrideFeet(dt, objectMatrix, idle.foot);
 }
 
 }  // namespace Rabbids

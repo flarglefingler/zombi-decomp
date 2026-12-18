@@ -177,10 +177,15 @@ public:
     // Ours (co-op, PlayableActorRemote.cpp): a remote player's body has no weapon, so its aiming IK, which turns the spine and the
     // head toward the aim (the owner's look) within the original's limits and reaches the hands for the weapon's props, runs
     // for the spine and the head and leaves the arms to the animation, whatever the action's flags say
+    void remotePadSet(OBJRef* pad) { remotePad_ = pad; }
+    void remoteViewSet(bool on) { remoteView_ = on; }
     void remoteAimSet(bool on) { remoteAim_ = on; }
     // Ours (co-op, coop.md 12.59): another player's body that moves faces its look all the time (movementStep follows it at once), so
-    // a strafe walks sideways under a body that keeps facing ahead; standing, the original's turn past 0.8 rad stays
-    void remoteFaceLookSet(bool on) { remoteFaceLook_ = on; }
+    // a strafe walks sideways under a body that keeps facing ahead; standing, use the scanner steps
+    void remoteFaceLookSet(bool on, bool canStep) {
+        remoteFaceLook_ = on;
+        remoteCanStep_ = canStep;
+    }
     void remoteLook(f32 dt);
     void remoteMoveSet(const Gear::Vec3& velocity) { strideVelocity_ = velocity; }
     // ... and crouched as its owner is (a crouch area's crouch: its first person's hips drop, metres, 0 standing; remoteStride squats it)
@@ -295,9 +300,12 @@ private:
     void aimingSpine(f32 dt, f32 yaw, f32 pitch);
     void aimingHead(f32 dt, const Gear::Vec3& target);
     void remoteLookPose(f32 dt);
+    void remoteTurnStep(f32 dt);
+    void remoteTurnLegs();
     void remoteRecoil(f32 dt);
     f32 recoilDegrees_ = 0.0f;
     f32 recoilVelocity_ = 0.0f;
+    f32 recoilTwist_ = 0.0f;  // trailing shoulder rotation, radians
 
     // 0x1007FBA0's end while the IK has run (+0xADC): each bone from the animation's local toward
     // the kept one by the blend (+0x5DC) and set back
@@ -392,6 +400,11 @@ private:
     bool strideArmsFree_ = true;
     bool remoteMasked_ = false;
     SupportGrip supportGrip_ = SupportGrip::None;
+    OBJRef* remotePad_ = nullptr;
+    bool remoteView_ = false;
+    f32 reloadRelease_ = 0.0f;
+    void remoteAimStance(f32 dt);
+    f32 aimStance_ = 0.0f;
     f32 scopeBlend_ = 0.0f;
     f32 stockBlend_ = 0.0f;
     Gear::Vec3 reloadTurn_{};  // smoothed neck/head rotation in body space, radians
@@ -408,6 +421,14 @@ private:
     f32 idleSpan_ = 0.0f;  // the idle loop's length
     f32 armsAim_ = 0.0f;  // 1 the arms follow the whole look (aimed), 0 as the spine does
     f32 armsAimWanted_ = 0.0f;
+    bool remoteCanStep_ = false;
+    bool facingInitialized_ = false;
+    bool turnFading_ = false;
+    i32 turnClip_ = -1;
+    f32 turnClock_ = 0.0f;
+    f32 turnSpan_ = 0.0f;
+    f32 turnStartYaw_ = 0.0f;
+    f32 turnWeight_ = 0.0f;
     bool remoteFaceLook_ = false;  // ours (co-op): remoteFaceLookSet
     f32 shouldersRaise_ = 0.0f;  // ours (co-op): 0 to 1, the bat's raised shoulders
     f32 shouldersRaiseWanted_ = 0.0f;
@@ -438,6 +459,23 @@ private:
         f32 roll = 0.0f;
     };
     StrideFoot strideFoot_[2];
+    struct FootContact {
+        Gear::Vec3 anchor{};
+        Gear::Vec3 normal{0, 0, 1};
+        f32 height = 0;
+        f32 refresh = 0;
+        f32 sampledHeight = 0;
+        Gear::Vec3 sampledNormal{0, 0, 1};
+        bool locked = false;
+    };
+    FootContact contacts_[2];
+    Gear::Vec3 lastRoot_{};
+    bool haveRoot_ = false;
+    f32 airborne_ = 0;
+    f32 pelvisOffset_ = 0;
+    void resetStrideContacts();
+    void fitStrideFeet(f32 dt, const Gear::Mat4& frame, const Gear::Mat4 (&feet)[2]);
+    void updateStrideMotion(f32 dt, f32 speed);
     bool remoteAim_ =
         false;  // ours (co-op): a remote player's body: its head and spine follow its owner's look (remoteLook)
     bool ikRan_ = false;  // +0xADC: the aiming IK has run (never cleared)

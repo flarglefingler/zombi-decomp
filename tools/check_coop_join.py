@@ -8,7 +8,7 @@ joins with nothing but the host's address (`--coop-join`), each with its own sav
  - the guest continues the host's save (the same level state, "save: continued slot 2") and plays in the session: its
    pose reaches the host, which makes its body;
  - the player block of the profile is the guest's own: the first time a new survivor, picked at random among the unused
-   ones (not the host's); a bed saves it, in a file of its own named by the host, and the next session with the same
+   ones (not the host's); the host's bed saves it, in a file of its own named by the host, and the next session with the same
    host takes it back (the same survivor, "from its last session").
 Uses the installed game Data and temporary save/config folders; nothing enters the repo."""
 import os
@@ -217,7 +217,8 @@ def main():
         host_bytes = data.read_bytes()
 
         # the host plays from its save, the guest joins with nothing
-        host_text, guest_text = session(temp, "join-host", "join-guest", ["--continue", "0"], ["--input", "900 .", *BED], 900)
+        host_text, guest_text = session(temp, "join-host", "join-guest", ["--continue", "0", *BED],
+                                        ["--input", "1450 .", *BED], 1450)
         sent = int(re.search(r"coop package sent: (\d+) bytes", host_text)[1])
         got = int(re.search(r"coop package received: (\d+) bytes", guest_text)[1])
         assert sent == got == len(host_bytes) - 16, f"package {sent}/{got} against the save's {len(host_bytes) - 16}"
@@ -239,12 +240,17 @@ def main():
         print("ok    each body stands as a survivor does: the head 1.6 m up, the hands at its sides (the bones are read)")
         first_survivor = picked[1]
 
-        # the guest sleeps at a bed: its profile and its player block are saved; the host stands
-        assert "bed use WP_LD_Trigg_REST: done" in guest_text, "the guest never slept at the bed"
-        assert list(guest_folder.glob("ZombiU_coopplayer_*")), "no player file of the guest's was written:\n" + "\n".join(
-            line for line in guest_text.splitlines() if "player file" in line or "bed" in line)
-        assert (guest_folder / "ZombiU_data_2").is_file() and (guest_folder / "ZombiU_info_2").is_file()
-        print("ok    the guest's bed saves its profile in slot 2 and its own player block in a file named by the host")
+        # Both try the bed. Only the host sleeps, and the save checkpoints the guest.
+        assert "bed use WP_LD_Trigg_REST: done" in host_text
+        assert "bed use WP_LD_Trigg_REST: refused" in guest_text
+        assert "save: slept at a bed" not in guest_text
+        assert "coop body bed sleep" not in host_text
+        sleep = guest_text.index("coop body bed sleep")
+        wake = guest_text.index("coop body bed wake", sleep)
+        assert "coop body third-person action=-1" in guest_text[wake:], "host never stood back up"
+        assert "coop guest checkpoint saved=1" in guest_text
+        assert list(guest_folder.glob("ZombiU_coopplayer_*")), "no guest checkpoint written"
+        print("ok    only the host sleeps and the guest keeps a personal checkpoint")
 
         # the next session with the same host: the guest's own survivor again, and nothing new picked
         host_text, guest_text = session(temp, "join-host", "join-guest", ["--continue", "0"], ["--input", "300 ."], 300)

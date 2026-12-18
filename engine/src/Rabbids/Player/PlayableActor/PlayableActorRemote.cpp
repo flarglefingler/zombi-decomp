@@ -303,6 +303,7 @@ void PlayableActor::remoteScannerSet(bool on) {
         if (!copy) return;
 
         remoteScannerRef_ = ai.OBJ_ObjRefGet(copy);
+        if (auto* third = dynamic_cast<HumanPuppetThird*>(body)) third->remotePadSet(remoteScannerRef_);
         if (OBJ* light = application->blueLight())
             if (OBJ* lightCopy = ai.OBJ_Duplicate(light)) {
                 remoteBeamOnly(lightCopy);
@@ -317,6 +318,7 @@ void PlayableActor::remoteScannerSet(bool on) {
         return;
     }
 
+    if (auto* third = dynamic_cast<HumanPuppetThird*>(body)) third->remotePadSet(nullptr);
     if (remoteScannerLink_ != -1) {
         MDF* table = body->table();
         if (table && ai.TBL_LinkExists(table, remoteScannerLink_) != 0) ai.TBL_LinkDestroy(table, remoteScannerLink_);
@@ -609,9 +611,13 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
     if (auto* third = dynamic_cast<HumanPuppetThird*>(body)) {
         third->remoteMoveSet(dead ? Gear::Vec3{} : shown.velocity);
         third->remoteWholeClipSet(false);  // (on below while a finishing blow plays)
-        // (moving, it faces its look; standing, it turns past 0.8 rad as the original's: coop.md 12.59)
+        // (moving, it faces its look; standing, the lower body can step in place)
         const f32 moving = std::sqrt(shown.velocity.x * shown.velocity.x + shown.velocity.y * shown.velocity.y);
-        third->remoteFaceLookSet(!dead && !shown.scanning && moving > kRemoteFaceLookSpeed);
+        const bool canStep = !dead && !shown.scanning && !shown.mounted && !shown.deepWater &&
+                             shown.thirdAction == -1 && shown.grabAction < 0 && shown.crouchDrop == 0.0f &&
+                             std::abs(shown.velocity.z) < 0.3f;
+        third->remoteViewSet(!dead && (shown.scanning || shown.thirdAction == RemoteBodyShown::kScopedAim));
+        third->remoteFaceLookSet(!dead && !shown.scanning && moving > kRemoteFaceLookSpeed, canStep);
         third->remoteCrouchSet(dead ? 0.0f : shown.crouchDrop);
         third->remoteRunSet(shown.running && !dead);
         third->remoteShouldersRaiseSet(!dead && shown.weapon == kWeaponTypeCricketBat);
@@ -664,10 +670,7 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
     // health (punchChosen, 0x10255200(0) in the punch curve), so a body left at its full health would be punched for ever
     if (shown.health > 0.0f && shown.health != health()) healthSet(shown.health, false, false);
 
-    // What the actor's command would give the puppet each frame: the way it looks (its owner's yaw and pitch). The puppet's steering
-    // turns the body toward the yaw only once it is more than 0.8 rad off and until it is within 0.3 (HumanPuppetThird::movementStep,
-    // 0x1007F490), and its aiming IK turns the spine and the head toward the look within 1.2 rad of the body's sight
-    // (aimingIk, 0x1007FBA0), as it does for a survivor aiming
+    // Leave look independent from the feet, including while stepping in place.
     const Gear::Vec3& sight = shown.sight;
     const f32 pitch = shown.pitch;
     const f32 flat = std::sqrt(sight.x * sight.x + sight.y * sight.y);
@@ -681,7 +684,14 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
     Gear::Vec3 bodyFacing = direction;
     if (shown.scanning || shown.thirdAction == RemoteBodyShown::kScopedAim) {
         direction = Gear::Vec3{std::cos(shown.scanAim), std::sin(shown.scanAim), 0.0f};
-        bodyFacing = Gear::Vec3{std::cos(shown.facing), std::sin(shown.facing), 0.0f};
+        // The feet start their turn beyond the IK cone. Carry just the excess
+        // with the body so the hands can still reach the camera ray at high pitch.
+        // Fold back toward neutral when the camera passes behind the feet.
+        // Clamping the signed angle directly would flip the pose at +/- pi.
+        const f32 gap = std::asin(std::clamp(std::sin(shown.scanAim - shown.facing), -1.0f, 1.0f));
+        const f32 limit = std::acos(std::cos(1.2f) / std::max(std::cos(1.2f), std::cos(pitch)));
+        const f32 facing = shown.scanAim - std::clamp(gap, -limit, limit);
+        bodyFacing = Gear::Vec3{std::cos(facing), std::sin(facing), 0.0f};
         const Gear::Vec3 up{0.0f, 0.0f, 1.0f};
         body->object->sightBankingSet(&bodyFacing, &up);
     } else {
@@ -739,18 +749,23 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
 
     // Take traversal poses from the FPS kit. The replicated position already carries the obstacle's root motion.
     const bool vault = third && !shown.scanning && RemoteBodyShown::vaultAction(shown.thirdAction);
-    const bool ladder = third && !shown.scanning && shown.ladderPhase >= 0 && RemoteBodyShown::ladderAction(shown.thirdAction);
-    const bool traversal = vault || ladder;
-    if ((RemoteBodyShown::vaultAction(remoteClipSwapped_) || RemoteBodyShown::ladderAction(remoteClipSwapped_)) &&
-        (!traversal || remoteClipSwapped_ != shown.thirdAction)) {
+    const bool ladder = third && !shown.scanning && shown.clipPhase >= 0 && RemoteBodyShown::ladderAction(shown.thirdAction);
+    const bool bed = third && !shown.scanning && shown.thirdAction == RemoteBodyShown::kBedAction;
+    const bool wake = bed && shown.clipPhase >= 0;
+    const bool useFirstPerson = vault || ladder || wake;
+    if ((RemoteBodyShown::vaultAction(remoteClipSwapped_) || RemoteBodyShown::ladderAction(remoteClipSwapped_) ||
+         remoteClipSwapped_ == RemoteBodyShown::kBedAction) &&
+        (!useFirstPerson || remoteClipSwapped_ != shown.thirdAction)) {
         remoteClipRestore();
-        remoteThirdAction_ = -1;
+        // A switch between the two bed clips keeps the same action number.
+        if (remoteThirdAction_ == shown.thirdAction) remoteThirdAction_ = -1;
     }
-    if (traversal && remoteClipSwapped_ != shown.thirdAction) {
+    if (useFirstPerson && remoteClipSwapped_ != shown.thirdAction) {
         remoteClipRestore();
         if (remoteWeaponAsked_ != 0) remoteWeaponSet(0);
         if (remoteKitSlotMerge(kFirstPersonPuppetKind, shown.thirdAction)) {
             remoteClipSwapped_ = shown.thirdAction;
+            if (wake) remoteThirdAction_ = -1;  // restart slot 500 with the get-up kit
             if (ladder && (shown.thirdAction == 311 || shown.thirdAction == 312))
                 remoteKitSlotMerge(kFirstPersonPuppetKind, shown.thirdAction == 311 ? 314 : 313);
         }
@@ -760,24 +775,25 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
     // its owner is playing, once each time it changes, until the owner is in the first person again
     if (third) third->remoteOwnClipSet(shown.thirdAction >= 0 || shown.scanning);
     // (the scanner is the third person's too, and has its own handling below: its pad, its light, its lean and its weapon)
-    if (shown.thirdAction >= 0 && !shown.scanning && third && (!traversal || remoteClipSwapped_ == shown.thirdAction) &&
+    if (shown.thirdAction >= 0 && !shown.scanning && third && (!useFirstPerson || remoteClipSwapped_ == shown.thirdAction) &&
         body->hasAction(shown.thirdAction, false)) {
         third->remoteMaskSet(false);
         third->strideArmsSet(false);
         if (remoteWeaponAsked_ != 0)
             remoteWeaponSet(0);  // (put away: its owner shows none in the third person, weaponTypeShown)
-        if (traversal || shown.mounted) third->remoteWholeClipSet(true, shown.ladderPhase);
+        if (useFirstPerson || bed || shown.mounted) third->remoteWholeClipSet(true, ladder ? shown.clipPhase : -1.0f);
         if (vault && remoteThirdAction_ != shown.thirdAction) third->remoteVaultStart(body->object->posGet());
         if (vault && Gear::traceOn(Gear::Channel::Coop)) remoteWholeClipTrace("vault");
         if (shown.thirdAction != remoteThirdAction_) {
             remoteThirdAction_ = shown.thirdAction;
             remoteBusyAction_ = -1;
             body->playAction(shown.thirdAction, false, true, 0);
+            if (bed) Gear::trace(Gear::Channel::Coop, "coop body bed %s\n", wake ? "wake" : "sleep");
             Gear::trace(Gear::Channel::Coop, "coop body third-person action=%d\n", shown.thirdAction);
         }
-        if (ladder) {
+        if (ladder || wake) {
             body->actions().speedSet(shown.thirdAction, 0.0f);
-            body->actions().ratioSet(std::min(shown.ladderPhase, 0.9999f));
+            body->actions().ratioSet(std::min(shown.clipPhase, 0.9999f));
         }
         // (for the check: the body's facing against its owner's, and the weapon shown, every tenth frame)
         if (remoteThirdTraceClock_++ % 10 == 0) {
@@ -1383,7 +1399,7 @@ void PlayableActor::remoteBodyEvent(RemoteBodyEvent event, i32 argument) {
             const i32 type = weapon->weaponType();
             const bool shotgun = type == kPumpShotgun || type == kDoubleBarrel || type == kBenelliM4;
             const bool rifle = type == kLeeEnfield || type == kRemington770;
-            third->remoteShotKick(shotgun ? 7.0f : rifle ? 5.65f : 3.4f);
+            third->remoteShotKick(shotgun ? 8.4f : rifle ? 6.8f : 4.1f);
         }
     }
 

@@ -5,6 +5,7 @@
 // sets each bone from the animation's local toward the kept IK pose. Built with -ffp-contract=off
 // (the order of every float operation is the DLL's: no expression is split).
 // docs/player.md, The survivor's puppets.
+#include <algorithm>
 #include <cmath>
 
 #include "Abi/Physics.h"
@@ -81,6 +82,14 @@ void HumanPuppetThird::objectPassEnd() {
     // [I] The original has no test: the third-person puppet always has its skeleton
     if (!skeleton_) return;
 
+    // The turn clip applies root yaw after network placement. Restore the
+    // sampled facing before solving the arms in the rendered body's space.
+    if (remoteView_) {
+        frameLook_ = target_.look;
+        const Gear::Vec3 up{0, 0, 1};
+        object->sightBankingSet(&target_.dir, &up);
+    }
+
     // Ours (co-op): a body holding a weapon or the pad takes the idle's pose but its clip's arms, before the animation's locals are read
     if (remoteAim_ && !remoteWholeClip_) remoteArmsBegin();
 
@@ -110,7 +119,9 @@ void HumanPuppetThird::objectPassEnd() {
         remoteShouldersRaise(dt);
         remoteRecoil(dt);
     } else if (remoteAim_) {
-        recoilDegrees_ = recoilVelocity_ = 0.0f;
+        resetStrideContacts();
+        aimStance_ = 0.0f;
+        recoilDegrees_ = recoilVelocity_ = recoilTwist_ = 0.0f;
     }
     if (remoteAim_ && remoteWholeClip_) remoteGroundFit();
 
@@ -128,6 +139,15 @@ void HumanPuppetThird::objectPassEnd() {
     }
 
     if (ikRan_ && !(remoteAim_ && !remoteOwn)) aimingPoseBlend(anim);
+    // The table link may already have consumed the previous pose this frame.
+    // Refresh its identity-offset attachment after the final hand solve.
+    if (remoteView_ && remotePad_) {
+        if (OBJ* pad = ai.SCR_ObjRefResolve(remotePad_)) {
+            Gear::Mat4 grip;
+            ai.SKL_GlobalGet(skeleton_, kRightProp, &grip);
+            pad->matrixSetM44(&grip);
+        }
+    }
     ai.SKL_GlobalGet(skeleton_, kHead, &head_);      // Head into +0x668
     ai.SKL_GlobalGet(skeleton_, kCamBox, &camBox_);  // CamBox into +0x6A8
 }
@@ -269,6 +289,20 @@ void HumanPuppetThird::aimingIk(f32 dt) {
         shoulderPose_[1] = left;
         ai.SKL_LocalSet(skeleton_, kShoulder[0], &right);
         ai.SKL_LocalSet(skeleton_, kShoulder[1], &left);
+    }
+
+    // The turn clips move the scanner pivot sideways. Keep the pad near the
+    // camera ray, carrying both grip targets together before solving either arm.
+    if (remoteView_ && remoteOwnClip_) {
+        const auto pad = mulRows(rightPropInPivot, pivot);
+        const f32 flat = std::hypot(aimLocal.x, aimLocal.y);
+        if (flat > 0.001f) {
+            const f32 x = aimLocal.y / flat, y = -aimLocal.x / flat;
+            const f32 side = pad.m[12] * x + pad.m[13] * y;
+            const f32 correction = 0.85f * std::clamp(side, -0.14f, 0.14f);
+            pivot.m[12] -= correction * x;
+            pivot.m[13] -= correction * y;
+        }
     }
 
     // The arms: each prop carried from the pivot's first frame to its turned one (P·V⁻¹·V'), the
