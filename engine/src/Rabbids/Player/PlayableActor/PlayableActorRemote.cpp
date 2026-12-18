@@ -679,7 +679,7 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
     // toward the look within 1.2 rad of the body's sight, the legs staying (coop.md 12.35)
     Gear::Vec3 direction = flatLook;
     Gear::Vec3 bodyFacing = direction;
-    if (shown.scanning) {
+    if (shown.scanning || shown.thirdAction == RemoteBodyShown::kScopedAim) {
         direction = Gear::Vec3{std::cos(shown.scanAim), std::sin(shown.scanAim), 0.0f};
         bodyFacing = Gear::Vec3{std::cos(shown.facing), std::sin(shown.facing), 0.0f};
         const Gear::Vec3 up{0.0f, 0.0f, 1.0f};
@@ -1063,7 +1063,9 @@ void PlayableActor::remoteBodyAnimate(const RemoteBodyShown& shown) {
                     grip = Grip::Reload;
             } else if (shown.aiming || action == kActionShoot || action == kActionWeaponWait || action == kActionAimToNeutral ||
                      action == kActionIronSightWait) {
-                if (remoteWeaponType_ == kDoubleBarrel)
+                if (shown.thirdAction == RemoteBodyShown::kScopedAim && shown.aiming)
+                    grip = remoteWeaponType_ == kRemington770 ? Grip::ScopedRifle : Grip::ScopedBow;
+                else if (remoteWeaponType_ == kDoubleBarrel)
                     grip = Grip::DoubleBarrel;
                 else if (remoteWeaponType_ == kPumpShotgun)
                     grip = Grip::Pump;
@@ -1381,7 +1383,7 @@ void PlayableActor::remoteBodyEvent(RemoteBodyEvent event, i32 argument) {
             const i32 type = weapon->weaponType();
             const bool shotgun = type == kPumpShotgun || type == kDoubleBarrel || type == kBenelliM4;
             const bool rifle = type == kLeeEnfield || type == kRemington770;
-            third->remoteShotKick(shotgun ? 6.0f : rifle ? 4.8f : 2.9f);
+            third->remoteShotKick(shotgun ? 6.7f : rifle ? 5.4f : 3.25f);
         }
     }
 

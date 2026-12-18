@@ -239,6 +239,7 @@ public:
         bool torchOn = false;
         bool aiming = false;
         bool highBeam = false;  // the torch's high beam (its halo and flare are the third person's)
+        static constexpr i16 kScopedAim = -5;  // keep the normal gun kit, ease into the optic
         static constexpr i16 kLowerForLadder = -4;
         static bool ladderAction(i32 action) { return action >= 310 && action <= 327; }
         f32 ladderPhase = -1.0f;

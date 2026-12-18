@@ -208,7 +208,7 @@ public:
     // spine, the head, the face and the legs are the standing idle's (then the gait's and the look's) (docs/after-finishing/coop.md 12.19)
     // The arms keep the clip's own orientation in the body (the clip's chest's, which the first person's camera holds level, so a weapon points
     // ahead and not at the ground) turned by the look: fully while the weapon is aimed (`aimed`), as the spine takes it while it is held
-    enum class SupportGrip { None, Draw, Hold, LongStock, DoubleBarrel, Pump, PumpEnd, BarrelReload, BenelliReload, Reload, Melee, Throw };
+    enum class SupportGrip { None, Draw, Hold, LongStock, ScopedRifle, ScopedBow, DoubleBarrel, Pump, PumpEnd, BarrelReload, BenelliReload, Reload, Melee, Throw };
     void remoteMaskSet(bool masked, bool aimed = false, SupportGrip supportGrip = SupportGrip::None) {
         supportGrip_ = supportGrip;
         remoteMasked_ = masked;
@@ -392,6 +392,7 @@ private:
     bool strideArmsFree_ = true;
     bool remoteMasked_ = false;
     SupportGrip supportGrip_ = SupportGrip::None;
+    f32 scopeBlend_ = 0.0f;
     f32 stockBlend_ = 0.0f;
     f32 reloadReach_ = 0.0f;
     f32 mineGrip_ = 0.0f;

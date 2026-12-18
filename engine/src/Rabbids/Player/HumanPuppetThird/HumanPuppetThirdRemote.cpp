@@ -138,7 +138,7 @@ constexpr f32 kKickRate = 23.0f;  // peak after 43 ms
 
 void HumanPuppetThird::remoteShotKick(f32 degrees) {
     // An impulse on a critically damped spring. Limit stacked shots in a burst.
-    recoilVelocity_ = std::min(380.0f, std::max(0.0f, recoilVelocity_) + degrees * kKickRate * std::exp(1.0f));
+    recoilVelocity_ = std::min(425.0f, std::max(0.0f, recoilVelocity_) + degrees * kKickRate * std::exp(1.0f));
 }
 
 void HumanPuppetThird::remoteRecoil(f32 dt) {
@@ -419,7 +419,7 @@ void HumanPuppetThird::remoteArmsEnd() {
     const bool shoving = actions_.action() == kActionPush || actions_.action() == kActionPushCrouched;
     if (!shoving || !strideArmsFree_) shoveTime_ = 0.0f;
     if (!skeleton_ || !remoteMasked_ || !idleKnown_) {
-        stockBlend_ = reloadReach_ = mineGrip_ = 0.0f;
+        scopeBlend_ = stockBlend_ = reloadReach_ = mineGrip_ = 0.0f;
         supportBlend_ = 0.0f;
         return;
     }
@@ -497,7 +497,9 @@ void HumanPuppetThird::remoteArmsEnd() {
     const bool benelliReload = supportGrip_ == SupportGrip::BenelliReload;
     const bool stockReload = pumpEnd || barrelReload || benelliReload;
     const bool doubleBarrel = supportGrip_ == SupportGrip::DoubleBarrel;
-    const bool longStock = pump || doubleBarrel || supportGrip_ == SupportGrip::LongStock;
+    const bool scoped = supportGrip_ == SupportGrip::ScopedRifle || supportGrip_ == SupportGrip::ScopedBow;
+    const bool longStock = pump || doubleBarrel || supportGrip_ == SupportGrip::LongStock ||
+                           supportGrip_ == SupportGrip::ScopedRifle;
     // The hands can separate during a draw or push. Keep both shoulders anchored
     // through the entire clip, including the frames before the off hand finds the gun.
     // Bare pushes already returned through remoteShoveArms above.
@@ -508,7 +510,7 @@ void HumanPuppetThird::remoteArmsEnd() {
     const f32 followClip = movingGrip ? smoothStep((1.0f - phase) / 0.3f) *
                                            (shoving ? smoothStep(phase / 0.15f) : 1.0f)
                                      : 0.0f;
-    const bool grip = movingGrip || melee || throwing || stockReload || supportGrip_ == SupportGrip::Reload ||
+    const bool grip = scoped || movingGrip || melee || throwing || stockReload || supportGrip_ == SupportGrip::Reload ||
                       ((longStock || supportGrip_ == SupportGrip::Hold) && gripDistance < 0.58f);
     const f32 step = std::min(1.0f, 16.0f * ai.TIME_GetDT());
     // Rifle and shotgun idle poses already hold the stock clear of the shoulder.
@@ -516,6 +518,7 @@ void HumanPuppetThird::remoteArmsEnd() {
     // Leave room for the elbow as the shotgun comes back to cycle or break open.
     const f32 reloadTarget = barrelReload ? 0.12f : 0.0f;
     reloadReach_ += (reloadTarget - reloadReach_) * step;
+    scopeBlend_ += ((scoped ? 1.0f : 0.0f) - scopeBlend_) * step;
     stockBlend_ += (stockTarget - stockBlend_) * step;
     supportBlend_ += ((grip ? 1.0f : 0.0f) - supportBlend_) * step;
     // Solve the trigger arm first, preserving the weapon orientation. Build the
@@ -601,6 +604,37 @@ void HumanPuppetThird::remoteArmsEnd() {
             // farther out when the closing stroke already clears the chest.
             const f32 depth = vDot(vSub(matPos(rightHand), matPos(chestNow)), forward);
             reach = std::max(reach, (barrelReload ? 0.21f : 0.24f) - depth);
+        }
+        // The crossbow's ordinary aim pulls the support arm across the chest.
+        // Move both grips together, fading this offset out as the optic takes over.
+        constexpr i32 kCrossbow = 4;
+        if ((supportGrip_ == SupportGrip::Hold || supportGrip_ == SupportGrip::ScopedBow) &&
+            weapon() && weapon()->weaponType() == kCrossbow) {
+            const f32 weight = smoothStep(armsAim_) * (1.0f - smoothStep(scopeBlend_));
+            matPosSet(rightHand, vSub(matPos(rightHand), vMul(right, 0.10f * weight)));
+        }
+        // Translate the grip before solving either arm, keeping both hands
+        // together. Roll toward the stock around the current line of sight.
+        if (scopeBlend_ > 0.001f && !movingGrip && !melee && !throwing) {
+            const f32 weight = smoothStep(scopeBlend_);
+            const bool bow = weapon() && weapon()->weaponType() == kCrossbow;
+            const Vec up = vCross(right, forward);
+            reach -= (bow ? 0.065f : 0.045f) * weight;
+            Vec offset = vMul(right, bow ? -0.135f : -0.085f);
+            if (bow) offset = vAdd(offset, vMul(up, 0.115f));
+            matPosSet(rightHand, vAdd(matPos(rightHand), vMul(offset, weight)));
+
+            // Lean the neck toward the eyepiece, then lift the chin back
+            // toward the sight line. Split the sideways tilt across both joints.
+            Gear::Mat4 neck, head;
+            ai.SKL_OwnerGet(skeleton_, kNeck, &neck);
+            turnAxes(neck, right, -0.32f * weight);
+            turnAxes(neck, forward, 0.22f * weight);
+            ai.SKL_OwnerSet(skeleton_, kNeck, &neck);
+            ai.SKL_OwnerGet(skeleton_, kHead, &head);
+            turnAxes(head, forward, 0.17f * weight);
+            turnAxes(head, right, 0.24f * weight);
+            ai.SKL_OwnerSet(skeleton_, kHead, &head);
         }
         matPosSet(rightHand, vAdd(matPos(rightHand), vMul(forward, reach)));
         if (supportBlend_ > 0.001f) solveArm(true, rightHand);

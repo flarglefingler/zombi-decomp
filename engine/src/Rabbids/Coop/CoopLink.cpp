@@ -1039,6 +1039,15 @@ BodyExtra extraOf(const PlayableActor& actor) {
         extra.flags |= kBodyDeepWater;
     if (actor.runningShown()) extra.flags |= kBodyRunning;
     extra.weapon = u16(actor.weaponTypeShown());
+    // The scope switches puppets for the local camera. Its aim and release
+    // are weapon actions, not full-body interactions on the remote survivor.
+    const DRCManager* display = DRCManager::instance();
+    const auto* held = actor.weaponInUse();
+    const bool optic = held && (held->weaponType() == 4 || held->weaponType() == 0x12);
+    const bool scoped = optic && display && display->current() == DRCManager::kSniper;
+    const bool scopeExit = optic && actor.puppet() && actor.puppet()->kind() == kThirdPersonKind &&
+                           actor.puppet()->actions().action() == 48;
+    if (actor.alive() && (scoped || scopeExit)) extra.weapon = u16(held->weaponType());
     if (auto* area = actor.crouchAreaIn(); area && area->object && actor.alive())
         extra.passage = area->object->saveKeyGet();
     extra.crouchDrop = u8(std::clamp(std::lround(actor.crouchDropShown() * 100.0f), 0L, 255L));
@@ -1055,13 +1064,12 @@ BodyExtra extraOf(const PlayableActor& actor) {
         extra.pitch = body->pitch();
         const Gear::Vec3 facing = body->object->sightGet();
         extra.facing = std::atan2(facing.y, facing.x);
-        // While the scanner is raised the player looks through the pad: where it looks is the scanner application's sight (BehaviourScanner
-        // reads it into aim_ each frame, 0x101D7F00), not the body's, which the scanner's clips turn a quarter at a time
-        extra.scanAim =
-            extra.facing;  // (the body's own when not scanning: the shown look goes on from it when the pad comes out)
-        if (extra.flags & kBodyScanning) {
-            DRCManager* drc = DRCManager::instance();
-            const APPAim* application = drc ? dynamic_cast<APPAim*>(drc->applicationAt(DRCManager::kAim)) : nullptr;
+        // Both pad views rotate separately from the survivor. Send their
+        // actual sight so the spine can turn while the feet stay planted.
+        extra.scanAim = extra.facing;
+        if ((extra.flags & kBodyScanning) || scoped) {
+            const auto app = scoped ? DRCManager::kSniper : DRCManager::kAim;
+            const auto* application = display ? dynamic_cast<const APPAim*>(display->applicationAt(app)) : nullptr;
             const Gear::Vec3 aim = application && application->object ? application->object->sightGet() : facing;
             extra.scanAim = std::atan2(aim.y, aim.x);
             // ... and its pitch too: the look the third-person body's aiming IK bends its spine toward (coop.md 12.35)
@@ -1083,6 +1091,8 @@ BodyExtra extraOf(const PlayableActor& actor) {
                 extra.thirdAction = PlayableActor::RemoteBodyShown::kLowerForLadder;
         } else if (waterLower || (approaching && (actor.lowerPending() || actor.lowering())))
             extra.thirdAction = PlayableActor::RemoteBodyShown::kLowerForTraversal;
+        else if (actor.alive() && (scoped || scopeExit) && !extra.mount.key && !vault)
+            extra.thirdAction = scoped && actor.aimingShown() ? PlayableActor::RemoteBodyShown::kScopedAim : -1;
         else if (actor.alive() && (body->kind() == kThirdPersonKind || extra.mount.key || vault))
             extra.thirdAction = i16(body->actions().action());
 
