@@ -395,6 +395,22 @@ def crawler_grab_guest(temp):
     print("ok    the guest's counter in the struggle reaches the host: the crawler is thrown off and the guest lives")
 
 
+def reload_cancel(temp):
+    """Sprint out of magazine reloads on both peers. Empty cancel slots must release the arms."""
+    place = ["--wog", WOG]
+    script = ["--input", "150 .;3 R;18 .;45 W+LShift;175 ."]
+    host, guest = session(temp, "host", "guest",
+                          [*place, "--start", "7,-7,55.5,-90", "--give", "WPN_HandGunBrowningMP_Entity,2,20", *script],
+                          [*place, "--start", "4,-5.4,55.5,90", "--give", "WPN_UMP45_Entity,3,60", *script], 391)
+    for log, gun in ((host, 11), (guest, 1)):
+        before, cancel, after = log.partition("coop body reload cancel action=")
+        assert cancel and f"coop body idle action=34 weapon={gun} " in before, f"missing reload or cancel for {gun}"
+        # Pose samples are six frames apart. Allow one in-flight sample at the event boundary.
+        actions = re.findall(rf"coop body idle action=(\d+) weapon={gun} ", after)
+        assert "39" in actions[:2] and "34" not in actions[1:], f"arms kept reloading for {gun}: {actions[:8]}"
+    print("ok    both peers return to weapon idle when sprint cancels a magazine reload")
+
+
 def shotgun_reload(temp):
     """The pump shotgun's reload shown shell by shell (docs/after-finishing/coop.md 12.23): the guest fires it twice and reloads; its
     owner's reload goes a round at a time (PlayableActor::reloadRoundEnded, 0x100E5F50: 35 a shell, 36 the end); the host's body of it
@@ -1959,6 +1975,8 @@ def main():
         crawler_grab_guest(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-passage-") as temp:
         passage_grabs(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-cancel-") as temp:
+        reload_cancel(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-reload-") as temp:
         shotgun_reload(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-benelli-") as temp:

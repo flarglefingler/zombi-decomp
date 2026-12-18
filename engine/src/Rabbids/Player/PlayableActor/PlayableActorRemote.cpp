@@ -1383,10 +1383,14 @@ void PlayableActor::remoteBodyEvent(RemoteBodyEvent event, i32 argument) {
     // Ours (coop.md 12.56): its owner's reload cancelled (PlayableActor::reloadCancel, 0x100E5990): the arms' cancel action it played
     // (36, 84 the expert's) and the weapon puppet back to its wait (action 0, the ready state's, 0x10053F50)
     if (event == RemoteBodyEvent::ReloadCancel) {
-        if (body->hasAction(argument, false)) {
+        // Some kits omit 36/84 or leave them empty. Release the old reload
+        // either way so the next pose can select aim or idle without waiting
+        // for the interrupted clip. Shell loaders can still play their close.
+        remoteBusyAction_ = -1;
+        remoteBusyTime_ = 0.0f;
+        if ((argument == kActionReloadEnd || argument == kActionReloadEndExpert) && body->hasAction(argument, true)) {
             body->playAction(argument, true, false, 0);
             remoteBusyAction_ = argument;
-            remoteBusyTime_ = 0.0f;
         }
         if (Puppet* weaponPuppet = weapon->puppet()) {
             if (weapon->weaponType() == kDoubleBarrel)
