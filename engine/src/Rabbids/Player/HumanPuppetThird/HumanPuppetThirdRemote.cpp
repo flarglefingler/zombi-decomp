@@ -138,7 +138,7 @@ constexpr f32 kKickRate = 23.0f;  // peak after 43 ms
 
 void HumanPuppetThird::remoteShotKick(f32 degrees) {
     // An impulse on a critically damped spring. Limit stacked shots in a burst.
-    recoilVelocity_ = std::min(425.0f, std::max(0.0f, recoilVelocity_) + degrees * kKickRate * std::exp(1.0f));
+    recoilVelocity_ = std::min(440.0f, std::max(0.0f, recoilVelocity_) + degrees * kKickRate * std::exp(1.0f));
 }
 
 void HumanPuppetThird::remoteRecoil(f32 dt) {
@@ -419,6 +419,7 @@ void HumanPuppetThird::remoteArmsEnd() {
     const bool shoving = actions_.action() == kActionPush || actions_.action() == kActionPushCrouched;
     if (!shoving || !strideArmsFree_) shoveTime_ = 0.0f;
     if (!skeleton_ || !remoteMasked_ || !idleKnown_) {
+        reloadTurn_ = {};
         scopeBlend_ = stockBlend_ = reloadReach_ = mineGrip_ = 0.0f;
         supportBlend_ = 0.0f;
         return;
@@ -426,6 +427,7 @@ void HumanPuppetThird::remoteArmsEnd() {
     faceKept_ = faceOffIdle(*g_AIFunctionTable, skeleton_, idleFaceNow_);  // (against this frame's idle)
 
     if (shoving && strideArmsFree_) {
+        reloadTurn_ = {};
         remoteShoveArms(g_AIFunctionTable->TIME_GetDT());
         remoteShoveTrace();
 
@@ -674,6 +676,40 @@ void HumanPuppetThird::remoteArmsEnd() {
         ai.SKL_OwnerGet(skeleton_, kHands[1], &hand);
         const auto gun = mulRows(receiverInHand, hand);
         ai.SKL_OwnerSet(skeleton_, m_Weapon_AttachmentBoneIndexes[0], &gun);
+    }
+
+    // Follow the receiver after solving both arms. Filter the turn rather
+    // than the world position so a moving player never looks behind the gun.
+    const bool reloading = stockReload || supportGrip_ == SupportGrip::Reload;
+    Vec wanted{};
+    if (reloading && weapon()) {
+        const int attach = weapon()->attachIndex();
+        if (attach >= 0 && attach < 3 && m_Weapon_AttachmentBoneIndexes[attach] != u32(-1)) {
+            Gear::Mat4 head, gun;
+            ai.SKL_OwnerGet(skeleton_, kHead, &head);
+            ai.SKL_OwnerGet(skeleton_, m_Weapon_AttachmentBoneIndexes[attach], &gun);
+            const Vec gaze = vUnit({head.m[4], head.m[5], head.m[6]}, {0, 1, 0});
+            const Vec target = vUnit(vSub(matPos(gun), matPos(head)), gaze);
+            const Vec axis = vCross(gaze, target);
+            const f32 angle = std::atan2(vLen(axis), vDot(gaze, target));
+            // Leave the last part of the glance to the eyes.
+            wanted = vMul(vUnit(axis, {}), std::min(36.0f * kDegrees, 0.72f * angle));
+        }
+    }
+    if (reloading || vLen(reloadTurn_) > 0.001f) {
+        const f32 follow = 1.0f - std::exp(-(reloading ? 11.0f : 15.0f) * ai.TIME_GetDT());
+        reloadTurn_ = vAdd(reloadTurn_, vMul(vSub(wanted, reloadTurn_), follow));
+        const f32 angle = vLen(reloadTurn_);
+        if (angle > 0.001f) {
+            const Vec axis = vMul(reloadTurn_, 1.0f / angle);
+            Gear::Mat4 neck, head;
+            ai.SKL_OwnerGet(skeleton_, kNeck, &neck);
+            turnAxes(neck, axis, 0.4f * angle);
+            ai.SKL_OwnerSet(skeleton_, kNeck, &neck);
+            ai.SKL_OwnerGet(skeleton_, kHead, &head);
+            turnAxes(head, axis, 0.6f * angle);
+            ai.SKL_OwnerSet(skeleton_, kHead, &head);
+        }
     }
 
     // The mine's idle uses the flare pose with a camera-relative prop offset.

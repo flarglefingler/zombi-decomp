@@ -1383,7 +1383,7 @@ void PlayableActor::remoteBodyEvent(RemoteBodyEvent event, i32 argument) {
             const i32 type = weapon->weaponType();
             const bool shotgun = type == kPumpShotgun || type == kDoubleBarrel || type == kBenelliM4;
             const bool rifle = type == kLeeEnfield || type == kRemington770;
-            third->remoteShotKick(shotgun ? 6.7f : rifle ? 5.4f : 3.25f);
+            third->remoteShotKick(shotgun ? 7.0f : rifle ? 5.65f : 3.4f);
         }
     }
 

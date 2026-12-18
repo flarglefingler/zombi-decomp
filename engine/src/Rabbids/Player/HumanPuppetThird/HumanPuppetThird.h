@@ -394,6 +394,7 @@ private:
     SupportGrip supportGrip_ = SupportGrip::None;
     f32 scopeBlend_ = 0.0f;
     f32 stockBlend_ = 0.0f;
+    Gear::Vec3 reloadTurn_{};  // smoothed neck/head rotation in body space, radians
     f32 reloadReach_ = 0.0f;
     f32 mineGrip_ = 0.0f;
     f32 supportBlend_ = 0.0f;
