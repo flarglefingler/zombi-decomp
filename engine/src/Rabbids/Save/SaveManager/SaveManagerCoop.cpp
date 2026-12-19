@@ -87,7 +87,18 @@ std::string SaveManager::coopChurchFileName() {
     return "ZombiU_coopbox_" + player.substr(player.rfind('_') + 1);
 }
 
-void SaveManager::coopReset() {
+i32 SaveManager::coopInitialJob(i32 drawn) {
+    if (coopJob_ < 0 || !CoopLink::active() || i32(survivorIndex()) != coopEntry_) return drawn;
+    const i32 job = coopJob_;
+    Gear::trace(Gear::Channel::Coop, "coop appearance settled entry=%d job=%d\n", coopEntry_, job);
+    coopEntry_ = coopModel_ = coopJob_ = -1;
+    return job;
+}
+
+void SaveManager::coopReset(i32 entry, i32 model, i32 job) {
+    coopEntry_ = entry;
+    coopModel_ = model;
+    coopJob_ = job;
     coopSurvivorDone_ = coopSurvivorPending_ = false;
     coopDnaHeld_ = coopKeepDna_ = coopLoadoutDone_ = false;
     coopHostSurvivor_ = coopIndex_ = -1;
@@ -302,6 +313,10 @@ namespace Rabbids {
 SurvivorRestrict SaveManager::coopRestrict() const {
     SurvivorRestrict restrict;
     restrict.uniform = coopUniform_;
+    if (coopUniform_) {
+        restrict.chosenEntry = coopEntry_;
+        restrict.chosenTemplate = coopModel_;
+    }
     restrict.excluded = coopExcluded_;
     // A rebirth in a session takes only the families whose character kits the level loaded (the others' bodies would have no clothes
     // on the other machine): the session's own set, empty before it is known

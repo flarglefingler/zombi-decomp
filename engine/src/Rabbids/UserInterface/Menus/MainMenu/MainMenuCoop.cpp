@@ -6,12 +6,14 @@
 // message page for a session that ended or could not start. The session is the host's (CoopLink::lobby, Abi/Coop.h);
 // the texts are ours and English [I] (the menu bank has no co-op strings on PC).
 
+#include <algorithm>
 #include <string>
 
 #include "Abi/Coop.h"
 #include "Gear/Logging/Trace.h"
 #include "Rabbids/Coop/CoopLink.h"
 #include "Rabbids/Flow/LevelManager.h"
+#include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Save/SaveManager/SaveManager.h"
 #include "Rabbids/UserInterface/Menus/MainMenu/MainMenu.h"
@@ -34,6 +36,11 @@ enum CoopAction : i32 {
     kCoopLeave,
     kCoopOk,
     kCoopLog,
+    kCoopSettings,
+    kCoopTags,
+    kCoopAppearance,
+    kCoopGender,
+    kCoopProfession,
     kCoopJoinAddress,
     kCoopJoinLan,
     kCoopLanFirst = 100,  // the local network's games: kCoopLanFirst + its index (coop::Lobby::lanGame)
@@ -81,6 +88,7 @@ void MainMenu::coopEnter() {
 
 void MainMenu::coopExit() {
     if (coop::Lobby* lobby = CoopLink::lobby()) {
+        lobby->campaignIntroShow(false);
         lobby->typingEnd();
         lobby->lanSearch(false);
     }
@@ -90,6 +98,11 @@ void MainMenu::coopExit() {
 void MainMenu::coopPageSet(CoopPage page) {
     // The local network is searched while its list is shown
     if (coop::Lobby* lobby = CoopLink::lobby()) lobby->lanSearch(page == CoopPage::LocalNetwork);
+    if (page == CoopPage::Root || page == CoopPage::HostChoice || page == CoopPage::JoinChoice) {
+        coopWoman_ = false;
+        coopProfession_ = -1;
+        coopJobs_.clear();
+    }
     coopPage_ = page;
     selection_ = 0;
     coopShown_.clear();
@@ -100,6 +113,13 @@ void MainMenu::coopMessage(const std::string& text) {
     coopMessageText_ = text.empty() ? std::string("The session ended.") : text;
     coopPageSet(CoopPage::Message);
     Gear::trace(Gear::Channel::CoopEvent, "coop menu message \"%s\"\n", coopMessageText_.c_str());
+}
+
+void MainMenu::coopProfessionsLoad() {
+    coopJobs_.clear();
+    if (auto* players = PlayerManager::instance())
+        for (const auto& job : players->professions(coopWoman_)) coopJobs_.push_back(job.label);
+    Gear::trace(Gear::Channel::Coop, "coop appearance woman=%d jobs=%zu\n", int(coopWoman_), coopJobs_.size());
 }
 
 void MainMenu::coopShow() {
@@ -115,9 +135,24 @@ void MainMenu::coopShow() {
             list.addText("HOST A GAME", kCoopHost, "Create a lobby.");
             list.addText("JOIN A GAME", kCoopJoin, "Join a friend's lobby.");
             list.addText("NAME: " + (name.empty() ? std::string("AUTO") : name), kCoopName, "Change your name.");
+            list.addText("SETTINGS", kCoopSettings, "Configure co-op settings.");
+            list.addText(lobby->version(), kCoopNone, "");
+            break;
+        }
+        case CoopPage::Settings: {
             list.addText(std::string("DEBUG LOG: ") + (lobby->logOn() ? "ON" : "OFF"), kCoopLog,
                          "Log connections and game progress.");
-            list.addText(lobby->version(), kCoopNone, "");
+            list.addText(std::string("DISPLAY NAMETAGS: ") + (lobby->nameTagsOn() ? "ON" : "OFF"), kCoopTags,
+                         "Toggle nametags above players' heads");
+            break;
+        }
+        case CoopPage::Appearance: {
+            const std::string sex = coopWoman_ ? "F" : "M";
+            const std::string job = coopProfession_ < 0 ? "RANDOM" : coopJobs_[coopProfession_];
+            list.addText(std::string("GENDER: ") + (coopWoman_ ? "Female" : "Male"), kCoopGender,
+                         "Choose your survivor's gender.");
+            list.addText("PROFESSION: " + job, kCoopProfession, "Choose your survivor's profession.");
+            list.addText("Character: " + sex + " " + job, kCoopNone, "");
             break;
         }
         case CoopPage::HostChoice: {
@@ -149,6 +184,9 @@ void MainMenu::coopShow() {
             }
             list.addText("PLAYERS: " + (players.empty() ? std::string("-") : players), kCoopNone,
                          "Players in the lobby.");
+            if (lobby->freshLobby())
+                list.addText("APPEARANCE", kCoopAppearance, "Choose your first survivor.");
+            list.addText("SETTINGS", kCoopSettings, "Configure co-op settings.");
             list.addText("LEAVE", kCoopLeave, "Leave the lobby.");
             break;
         }
@@ -183,6 +221,7 @@ void MainMenu::coopShow() {
         std::to_string(int(coopPage_)) + "|" + typed + "|" + std::to_string(selection_) + "|" + lobby->name() + "|";
     for (int i = 0; i < lobby->playerCount(); i++) shown += lobby->playerName(i) + ",";
     shown += std::to_string(int(lobby->state())) + (lobby->logOn() ? "|log" : "");
+    shown += (lobby->nameTagsOn() ? "|tags" : "|hidden") + std::to_string(coopProfession_) + (coopWoman_ ? "F" : "M");
     coop::LanGame game;
     for (int i = 0; coopPage_ == CoopPage::LocalNetwork && lobby->lanGame(i, game); i++)
         shown += "|" + game.name + game.address + std::to_string(game.players) + std::to_string(int(game.playing)) +
@@ -190,6 +229,7 @@ void MainMenu::coopShow() {
     if (shown == coopShown_) return;
 
     coopShown_ = shown;
+    lobby->campaignIntroShow(coopPage_ == CoopPage::Root);
     list.show(selection_, 0, false, true);
     menuEvent(kHudCommanderPlayer, "displaySoloMultiDRCEvent", {"1", "0"});
     menuEvent(kHudMenuPlayer, "hideMultiplayerElementsEvent", {});
@@ -202,7 +242,15 @@ void MainMenu::coopLoad(bool host, bool newGame, bool easy) {
     SaveManager* saves = saveManager();
     if (!saves) return;
 
-    saves->coopReset();
+    if (newGame && coopProfession_ >= 0 && PlayerManager::instance()) {
+        const auto jobs = PlayerManager::instance()->professions(coopWoman_);
+        if (size_t(coopProfession_) < jobs.size()) {
+            const auto& choice = jobs[coopProfession_];
+            saves->coopReset(choice.entry, choice.model, choice.job);
+            Gear::trace(Gear::Channel::Coop, "coop appearance selected entry=%d model=%d job=%d\n",
+                        choice.entry, choice.model, choice.job);
+        } else saves->coopReset();
+    } else saves->coopReset();
     if (host) CoopLink::campaignBegin(false, 0);
     Gear::trace(Gear::Channel::CoopEvent, "coop menu load host=%d new=%d easy=%d\n", int(host), int(newGame),
                 int(easy));
@@ -245,7 +293,8 @@ void MainMenu::coopUpdate() {
 
     // A guest's START
     coop::LobbyStart start;
-    if (coopPage_ == CoopPage::Lobby && lobby->started(start)) {
+    if ((coopPage_ == CoopPage::Lobby || coopPage_ == CoopPage::Settings || coopPage_ == CoopPage::Appearance) &&
+        lobby->started(start)) {
         CoopLink::campaignBegin(start.late, start.areaSerial);
         coopLoad(false, start.newGame, start.easy);
         return;
@@ -279,10 +328,17 @@ void MainMenu::coopUpdate() {
     coopShow();
     if (typing == coop::Typing::Typing) return;
 
-    // The build below DEBUG LOG is a read-only footer.
-    const u32 choices = menuListCount() - (coopPage_ == CoopPage::Root ? 1u : 0u);
+    const bool footer = coopPage_ == CoopPage::Root || coopPage_ == CoopPage::Appearance;
+    const u32 choices = menuListCount() - (footer ? 1u : 0u);
     const i32 code = menuInputRead(&selection_, choices, &timer_, false, kInputAllDevices);
+    const bool left = code == kMenuLeft || code == kMenuStickLeft;
+    const bool right = code == kMenuRight || code == kMenuStickRight;
+    if ((left || right) && coopPage_ != CoopPage::Appearance && coopPage_ != CoopPage::Settings) return;
     switch (code) {
+        case kMenuLeft:
+        case kMenuRight:
+        case kMenuStickLeft:
+        case kMenuStickRight:
         case kMenuConfirm:
         case kMenuStart: {
             menuSound(kCueConfirm);
@@ -304,6 +360,38 @@ void MainMenu::coopUpdate() {
                 case kCoopName:
                     coopPageSet(CoopPage::Name);
                     lobby->typingBegin(lobby->name(), kNameLength);
+                    return;
+                case kCoopSettings:
+                    coopPageSet(CoopPage::Settings);
+                    return;
+                case kCoopTags:
+                    lobby->nameTagsEnable(!lobby->nameTagsOn());
+                    coopShow();
+                    return;
+                case kCoopAppearance:
+                    if (lobby->freshLobby()) {
+                        coopProfessionsLoad();
+                        if (!coopJobs_.empty()) {
+                            if (size_t(coopProfession_) >= coopJobs_.size()) coopProfession_ = 0;
+                            coopPageSet(CoopPage::Appearance);
+                        }
+                    }
+                    return;
+                case kCoopGender: {
+                    const auto previous = coopProfession_ < 0 ? std::string{} : coopJobs_[coopProfession_];
+                    coopWoman_ = !coopWoman_;
+                    coopProfessionsLoad();
+                    const auto match = std::find(coopJobs_.begin(), coopJobs_.end(), previous);
+                    coopProfession_ = coopJobs_.empty() ? -1 : match == coopJobs_.end() ? 0 : i32(match - coopJobs_.begin());
+                    coopShow();
+                    return;
+                }
+                case kCoopProfession:
+                    if (!coopJobs_.empty()) {
+                        const i32 count = i32(coopJobs_.size());
+                        coopProfession_ = (coopProfession_ + (left ? -1 : 1) + count) % count;
+                        coopShow();
+                    }
                     return;
                 case kCoopLog:
                     lobby->logSet(!lobby->logOn());
@@ -360,6 +448,10 @@ void MainMenu::coopUpdate() {
                     if (OutgameManager* outgame = OutgameManager::instance())
                         if (outgame->transition(kOutgameTopTransition)) menuSound(kCueOutgameCamera);
                     transitionQueue(kEventBack, kTransitionTime, -1);
+                    return;
+                case CoopPage::Settings:
+                case CoopPage::Appearance:
+                    coopPageSet(state == coop::LobbyState::Idle ? CoopPage::Root : CoopPage::Lobby);
                     return;
                 case CoopPage::Lobby:
                     lobby->leave();

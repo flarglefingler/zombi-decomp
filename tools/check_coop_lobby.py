@@ -152,6 +152,28 @@ def lobby_rejoin(temp):
         processes.clear()
 
 
+def lobby_appearance(temp):
+    port = free_port()
+    down = "1 Down;20 .;"
+    choose = "1 Down;30 .;1 Right;30 .;1 Esc;30 .;"
+    # Choose independently, then check the guest’s Settings while the host starts.
+    advance = "150 .;1 Enter;" * 14 + "500 ."
+    host = (f"{TO_COOP};1 Enter;30 .;1 Enter;70 .;{down * 3}1 Enter;30 .;1 Right;30 .;"
+            f"{choose}1500 .;1 Enter;{advance}")
+    guest = (f"{TO_COOP};{TO_ADDRESS};{typed(f'127.0.0.1:{port}')};1 Enter;180 .;{down * 2}1 Enter;30 .;"
+             f"{choose}{down * 3}1 Enter;30 .;1 Down;30 .;1 Enter;30 .;1 Esc;30 .;{advance}")
+    h, g = run_pair(temp, "appearance", host, 4700, guest, 4400, port)
+    for log, sex in ((h, "F"), (g, "M")):
+        assert "|APPEARANCE |SETTINGS |LEAVE" in log
+        assert f"|Character: {sex} " in log
+        selected = re.search(r"coop appearance selected entry=(\d+) model=(\d+) job=(\d+)", log)
+        assert selected and f"coop appearance settled entry={selected[1]} job={selected[3]}" in log
+        assert NIGHTMARE in levels(log)
+    assert "DISPLAY NAMETAGS: ON" in g and "DISPLAY NAMETAGS: OFF" in g
+    assert (temp / "appearance-guest/config/coop_nametags.txt").read_text().strip() == "0"
+    print("ok    fresh lobby survivors and local nametag preference")
+
+
 def lobby_continue(temp):
     from check_coop_join import FIRST_RUN
     from check_saves import run as saves_run
@@ -163,6 +185,8 @@ def lobby_continue(temp):
     guest_script = f"{TO_COOP};{TO_ADDRESS};{typed(f'127.0.0.1:{port}')};1 Enter;3400 ."
     host_text, guest_text = run_pair(temp, "continue", host_script, 4000, guest_script, 3700, port)
 
+    for log in (host_text, guest_text):
+        assert "|SETTINGS |LEAVE" in log and "|APPEARANCE" not in log
     assert "coop lobby start new=0" in host_text, "the host did not start its saved game"
     assert "coop lobby start received new=0" in guest_text, "the guest did not receive the START"
     host_levels, guest_levels = levels(host_text), levels(guest_text)
@@ -231,10 +255,10 @@ def lobby_close(temp):
 
 
 def lobby_log(temp):
-    """The co-op log (coop.md 12.29): with no trace switch set, DEBUG LOG (the co-op page's fourth row) turns the session's lines on
+    """The co-op log (coop.md 12.29): with no trace switch set, DEBUG LOG in SETTINGS turns the session's lines on
     in the game's log file and keeps the choice in the config folder; the next run has them from its start."""
     folder = temp / "log"
-    script = f"{TO_COOP};1 Down;20 .;1 Down;20 .;1 Down;20 .;1 Enter;60 .;1 Esc;90 .;1 Enter;120 ."
+    script = f"{TO_COOP};1 Down;20 .;1 Down;20 .;1 Down;20 .;1 Enter;25 .;1 Enter;60 .;1 Esc;30 .;1 Esc;90 .;1 Enter;120 ."
     process, _ = start(folder, script, 700, trace=False, run="first")
     finish(process, 300)
     first = (folder / "first-log.txt").read_text(errors="replace")
@@ -275,7 +299,7 @@ def main():
         keep = arguments[at + 1]
         del arguments[at:at + 2]
     with (tempfile.TemporaryDirectory(prefix="zd-coop-lobby-") if not keep else _Keep(keep)) as temp:
-        for name in arguments or ["lobby_start", "lobby_continue", "lobby_rejoin", "lobby_paste", "lobby_lan", "lobby_refuse", "lobby_close", "lobby_log"]:
+        for name in arguments or ["lobby_start", "lobby_appearance", "lobby_continue", "lobby_rejoin", "lobby_paste", "lobby_lan", "lobby_refuse", "lobby_close", "lobby_log"]:
             try:
                 globals()[name](Path(temp))
             except AssertionError as error:

@@ -11,6 +11,10 @@
 
 #include "Gear/Logging/DebugSwitches.h"
 #include "Gear/Logging/Trace.h"
+#include "FIRe/DisplayList/MovieClip.h"
+#include "FIRe/FIRePlayer.h"
+#include "FIRe/Movie.h"
+#include "FIRe/TextLayout.h"
 #include "Input/Input.h"
 #include "Network/CoopSession.h"
 #include "coop_build.h"
@@ -35,7 +39,8 @@ constexpr u32 kProfileDataFileVersion = 2;
 
 // The file in the config folder that keeps the player's co-op name
 constexpr const char* kNameFile = "coop_name.txt";
-// ... and the one that keeps the co-op log's switch ("1": on)
+// Local display and logging preferences ("1": on)
+constexpr const char* kTagsFile = "coop_nametags.txt";
 constexpr const char* kLogFile = "coop_log.txt";
 constexpr const char* kLiftWaitsText =
     "The lift waits for everyone to be in it.";  // ChatEvent::LiftWaits (coop.md 12.71)
@@ -137,6 +142,10 @@ void CoopLobby::servicesSet(Services services) {
     std::ifstream logIn(configFile(kLogFile));
     std::getline(logIn, log);
     logOn_ = log == "1";
+    std::string tags;
+    std::ifstream tagsIn(configFile(kTagsFile));
+    std::getline(tagsIn, tags);
+    nameTagsOn_ = tags != "0";
     Gear::traceForce(Gear::Channel::CoopEvent, logOn_);
 }
 
@@ -153,7 +162,74 @@ void CoopLobby::logSet(bool on) {
     logOn_ = on;
     Gear::traceForce(Gear::Channel::CoopEvent, on);
     Gear::trace(Gear::Channel::CoopEvent, "coop log %s\n", on ? "on" : "off");
-    const std::filesystem::path file = configFile(kLogFile);
+    toggleSave(kLogFile, on);
+}
+
+// HUD_MENU's list owns the left column. Keep this text on a separate depth so
+// selection changes never reset it or interfere with the menu's hit targets.
+void CoopLobby::updateCampaignIntro(LyN::FIRe::Player& menu) const {
+    using namespace LyN::FIRe;
+    auto& root = menu.root();
+    constexpr auto name = "_coopCampaignIntro";
+    auto* layer = root.childByName(name);
+    if (!introVisible_) {
+        if (layer) root.removeChild(layer->depth());
+        return;
+    }
+    const auto& movie = menu.movie();
+    if (layer || movie.fonts().empty()) return;
+    static const SpriteDef empty;
+    auto clip = std::make_unique<MovieClip>(movie, 0, empty, nullptr);
+    clip->setName(name);
+
+    // TextField retains its definition. HUD_MENU always uses the same stage and font table.
+    static const EditTextDef style = [&] {
+        EditTextDef def;
+        def.flags = EditTextDef::kHasFont | EditTextDef::kHasTextColor | EditTextDef::kNoSelect |
+                    EditTextDef::kReadOnly | EditTextDef::kMultiline | EditTextDef::kWordWrap;
+        def.fontId = movie.fonts().front().id;
+        for (const auto& font : movie.fonts())
+            if (font.name == "FetteMitD") def.fontId = font.id;
+        def.height = movie.stage().yMax / 31;
+        def.bounds = {0, movie.stage().xMax * 42 / 100, 0, movie.stage().yMax * 7 / 10};
+        def.color = {255, 255, 255, 255};
+        return def;
+    }();
+    for (int shadow = 1; shadow >= 0; --shadow) {
+        auto field = std::make_unique<TextField>(movie, 0, style);
+        field->setText("Play with up to 4 players in the streets of London. The Prepper said to keep quiet. "
+                       "Good luck with that.\n\n"
+                       "Cover the door while your mates search for supplies. If you hear a scream, "
+                       "count heads before you open it.\n\n"
+                       "And if your best mate comes back for a bite, remember who lent you that cricket bat.");
+        const int offset = shadow * style.height / 14;
+        field->setTranslation(movie.stage().xMax * 53 / 100 + offset, movie.stage().yMax * 19 / 100 + offset);
+        if (shadow) {
+            ColorTransform dark;
+            dark.mult[0] = dark.mult[1] = dark.mult[2] = 0;
+            field->setColorTransform(dark);
+        } else {
+            Gear::trace(Gear::Channel::Coop, "coop intro font=%u height=%.1f available=%d\n",
+                        style.fontId, double(menu.layout(*field).textHeight), style.bounds.yMax / 20);
+        }
+        clip->addChild(std::move(field), 2 - shadow);
+    }
+    root.addChild(std::move(clip), std::max(kScriptDepthOffset, root.highestDepth() + 1));
+}
+
+bool CoopLobby::freshLobby() const {
+    // A continue transfers its profile before Joined. A new game has no package.
+    return session_ && (state_ == coop::LobbyState::Hosting || state_ == coop::LobbyState::Joined) &&
+           session_->package().empty();
+}
+
+void CoopLobby::nameTagsEnable(bool on) {
+    nameTagsOn_ = on;
+    toggleSave(kTagsFile, on);
+}
+
+void CoopLobby::toggleSave(const char* name, bool on) const {
+    const std::filesystem::path file = configFile(name);
     if (file.empty()) return;
 
     std::error_code error;

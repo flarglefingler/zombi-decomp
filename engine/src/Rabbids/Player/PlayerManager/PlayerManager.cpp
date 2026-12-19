@@ -360,6 +360,7 @@ void PlayerManager::newCharacterSettle(SaveManager& saves) {
         identity = survivorIdentityDraw(saves.survivorIndex(), enumValue(dna.structField("m_SpawnData"), "m_Template"),
                                         identity);
 
+        identity.job = saves.coopInitialJob(identity.job);
         saves.newCharacterIdentitySet(identity.firstName, identity.lastName, identity.job, identity.age,
                                       identity.woman);
         saves.newCharacterClear();
@@ -405,10 +406,39 @@ std::string PlayerManager::survivorAge(const reflx::View& dna) {
 
 std::string PlayerManager::survivorJob(const reflx::View& dna) const {
     // 0x102DA720
-    const u32 index = dna.u32Field("name").value_or(0);
+    return survivorJob(dna.u32Field("name").value_or(0), dna.structField("idInfos").u32Field("m_Job").value_or(0));
+}
+
+std::vector<PlayerManager::Profession> PlayerManager::professions(bool woman) const {
+    std::vector<Profession> choices;
+    for (size_t i = 0; i < m_NameDatabase.size(); ++i) {
+        const auto& spawn = m_NameDatabase[i].spawn;
+        for (size_t t = 0; t < spawn.arraySize("m_TemplateTab"); ++t) {
+            const auto entry = spawn.element("m_TemplateTab", t);
+            const i32 model = entry.valid() ? entry.i32Field("m_value").value_or(0)
+                                            : i32(spawn.keyElement("m_TemplateTab", t).value_or(0));
+            if (woman ? model != kFemaleTemplate && model != kFemaleTemplateAlt
+                      : model != kMaleTemplate && model != kMaleTemplateAlt) continue;
+            size_t jobs = spawn.arraySize("m_cJobTabIdInTxd");
+            if (!jobs) jobs = std::max<size_t>(1, spawn.arraySize("m_cJobTab"));
+            for (size_t j = 0; j < jobs; ++j) {
+                const auto label = survivorJob(u32(i), u32(j));
+                if (label.empty()) continue;
+                choices.push_back({i32(i), model, i32(j), label});
+            }
+        }
+    }
+    std::stable_sort(choices.begin(), choices.end(),
+                     [](const Profession& a, const Profession& b) { return a.label < b.label; });
+    choices.erase(std::unique(choices.begin(), choices.end(),
+                              [](const Profession& a, const Profession& b) { return a.label == b.label; }),
+                  choices.end());
+    return choices;
+}
+
+std::string PlayerManager::survivorJob(u32 index, u32 job) const {
     if (index >= m_NameDatabase.size()) return "Unknown";
     const NameEntry& entry = m_NameDatabase[index];
-    const u32 job = dna.structField("idInfos").u32Field("m_Job").value_or(0);
     if (job < entry.spawn.arraySize("m_cJobTabIdInTxd")) {
         const i32 id = i32(entry.spawn.keyElement("m_cJobTabIdInTxd", job).value_or(0));
         return StringStruct::textOf(object, 1, id, 0);  // 0x10006150 / 0x10010D10 on +0x1C
@@ -597,7 +627,10 @@ PlayerManager::Survivor PlayerManager::survivorNext(i32 current, std::vector<u8>
         return candidate.reusable || !candidate.used;
     };
 
-    if (restrict.uniform) {
+    const bool chosen = restrict.uniform && restrict.chosenEntry >= 0 && size_t(restrict.chosenEntry) < m_NameDatabase.size();
+    if (chosen) {
+        index = size_t(restrict.chosenEntry);
+    } else if (restrict.uniform) {
         // (ours, co-op: a draw among the accepted entries: a walk from a random start would favour the entry after the longest gap)
         std::vector<size_t> candidates;
         for (size_t i = 0; i < m_NameDatabase.size(); i++)
@@ -632,6 +665,7 @@ PlayerManager::Survivor PlayerManager::survivorNext(i32 current, std::vector<u8>
                                                    : i32(data.keyElement(tables[fieldIndex], choice).value_or(0));
     }
 
+    if (chosen) result.spawn[kSpawnTemplate] = restrict.chosenTemplate;
     result.spawn[kSpawnVoice] = i32(g_zd_Random.step() % kVoiceCount);
     result.woman =
         result.spawn[kSpawnTemplate] == kFemaleTemplate || result.spawn[kSpawnTemplate] == kFemaleTemplateAlt;

@@ -289,7 +289,11 @@ private:
         Message,  // why a session ended or could not start
         JoinChoice,  // JOIN BY ADDRESS, or FIND GAMES ON THIS NETWORK
         LocalNetwork,  // the local network's games (coop.md 12.30), searched for while shown
+        Settings,
+        Appearance,
     };
+    void coopProfessionsLoad();
+    std::vector<std::string> coopJobs_;
     void coopEnter();
     void coopExit();
     void coopUpdate();
@@ -348,6 +352,8 @@ private:
     std::string coopShown_;
     std::string coopAddress_;
     std::string coopMessageText_;
+    bool coopWoman_ = false;
+    i32 coopProfession_ = -1;
     bool coopHostNewGame_ = true;  // the host's choice: a new game (else its saved one)
 
     // The credits' end (+0xE1, +0xE4, +0xE8)

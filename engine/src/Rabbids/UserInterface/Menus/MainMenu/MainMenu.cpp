@@ -666,7 +666,7 @@ void MainMenu::topShow() {
     MenuList list;
     list.add(kTopCampaignLabel, kActionCampaign, kTopCampaignDescription);
     // Ours (co-op, docs/after-finishing/coop.md 12.25, T548): CO-OP CAMPAIGN, the multiplayer action, when the host has a lobby
-    if (CoopLink::lobby()) list.addText("CO-OP CAMPAIGN", kActionMultiplayer, "Play with friends.");
+    if (CoopLink::lobby()) list.addText("CO-OP CAMPAIGN", kActionMultiplayer, "Play the Multiplayer game mode: up to four survivors, how long will you survive?");
     list.add(kOptionsLabel, kActionOptions, kOptionsDescription);
     if (const Universe* universe = Universe::instance(); universe && universe->mapLauncher())
         list.addText("MAP LAUNCHER", kActionMapLauncher, "");  // 0x10006380(L"MAP LAUNCHER", 4, 0), with +0x113A

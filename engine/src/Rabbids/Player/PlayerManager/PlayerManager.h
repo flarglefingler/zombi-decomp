@@ -48,6 +48,8 @@ struct View;
 // database (`uniform`; the original walks on from the dead survivor's), leaves one entry out (the host's) and, when `families` is not
 // empty, takes only entries of the families whose character kits the session has loaded
 struct SurvivorRestrict {
+    i32 chosenEntry = -1;
+    i32 chosenTemplate = -1;
     bool uniform = false;
     i32 excluded = -1;
     std::vector<i32> families;
@@ -438,6 +440,12 @@ public:
     // database): m_Job (+0x10) indexes the entry's m_SpawnData.m_cJobTabIdInTxd, whose id is the
     // entry's text in Mng_Player's own text file 1 (TextGet on its object, +0x1C); else
     // m_cJobTab's string; else the entry's m_cJob
+    struct Profession {
+        i32 entry, model, job;
+        std::string label;
+    };
+    std::vector<Profession> professions(bool woman) const;
+    std::string survivorJob(u32 index, u32 job) const;
     std::string survivorJob(const reflx::View& dna) const;
 
     // 0x102DA680: the DNA's sex, Mng_Player's own text file 1 entry 6 for a woman (CharacterIdInfos'

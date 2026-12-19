@@ -187,6 +187,10 @@ public:
 
     // The co-op log (coop.md 12.29): the session's lines written into the game's log file, for a bug report; kept in the
     // config folder. The folder the log files are in (empty: none is kept by this run)
+    virtual void campaignIntroShow(bool visible) = 0;
+    virtual bool freshLobby() const = 0;
+    virtual bool nameTagsOn() const = 0;
+    virtual void nameTagsEnable(bool on) = 0;
     virtual bool logOn() const = 0;
     virtual void logSet(bool on) = 0;
     virtual std::string logFolder() const = 0;

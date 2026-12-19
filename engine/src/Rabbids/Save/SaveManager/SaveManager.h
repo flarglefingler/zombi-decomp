@@ -136,7 +136,8 @@ public:
     // profile is its own: its last one for this host (a file of its own, written with each profile save) or, the first
     // time, a new survivor picked at random among the unused ones, from the rebirth state.
     void coopGuestPlayerApply();
-    void coopReset();
+    void coopReset(i32 entry = -1, i32 model = -1, i32 job = -1);
+    i32 coopInitialJob(i32 drawn);
     bool coopCheckpoint();
     std::vector<u8> coopJoinProfile(u32 wog, i32 map);
     void
@@ -512,6 +513,7 @@ private:
     bool coopDnaHeld_ = false;
     bool coopKeepDna_ = false;
     bool coopLoadoutDone_ = false;
+    i32 coopEntry_ = -1, coopModel_ = -1, coopJob_ = -1;
     i32 coopIndex_ = -1;  // ours (co-op): the picked survivor's entry
     i32 coopHostSurvivor_ = -1;  // ours (co-op): the host's survivor in its save, as a guest read it
     bool hasHealth_ = false;

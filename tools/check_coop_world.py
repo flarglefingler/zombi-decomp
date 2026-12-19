@@ -1045,6 +1045,24 @@ def pause_and_focus(temp):
     print("ok    a pause (the host's, the guest's) and a focus loss leave the world and the link running")
 
 
+def tower_beach_approach(temp):
+    """The direct co-op launcher skips M09. The actual catacombs exit must release both aircraft."""
+    from check_helicopter_attachments import tracks
+    place = ["--wog", "M10_TowerBeachtoTowerSAS1", "--start", "-238.28,-49.87,-20,90",
+             "--seq", "--object-state", "Helico", "--sound-sources", "--every", "30", "--input", "660 ."]
+    host, guest = session(temp, "host", "guest",
+                          [*place, "--teleport", "3,-220,-59,-16.8,90", "--zpaf", "0x100,5000,1,6,3.25,0.2,30"],
+                          place, 660)
+    assert "seq SEQSAV_Helico_Start.obj all complete" in host, "catacombs exit did not start the approach"
+    for log in (host, guest):
+        states = tracks(log, "Helico")["Helico"]
+        assert not any(a or r for frame, a, r, _ in states if 30 <= frame < 180), "parked aircraft visible"
+        flight = [p for frame, a, r, p in states if frame > 180 and a and r]
+        assert len(flight) >= 2 and abs(flight[-1][1] - flight[0][1]) > 5, "aircraft never flew"
+        assert re.search(r"^\s*[3-6]\d\d\s+[\d.]+ ambient source kit Helico\.obj GPE_Helicopter_Lp", log, re.M)
+    print("ok    Tower Beach co-op catacombs exit starts the helicopter on both peers")
+
+
 def tower_helicopter_rebirth(temp):
     """Fall on the beach, respawn, then release the approach as the catacombs exit would."""
     from check_helicopter_attachments import tracks
@@ -2043,6 +2061,8 @@ def main():
         pause_and_focus(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-hostdeath-") as temp:
         host_death(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-approach-") as temp:
+        tower_beach_approach(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-helicopter-") as temp:
         tower_helicopter_rebirth(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-weapon-") as temp:

@@ -1982,7 +1982,9 @@ void nameTagsPublish() {
     // [I] No tag over anything but the game itself: the pause menu, the backpack, a GamePad application, the death screen
     // and the other full-screen states hide them at once (the game's own HUD is not drawn under them either)
     const GameFlow* flow = GameFlow::instance();
-    const bool playing = flow && flow->current() == GameFlow::kPlay && players && players->mouseHeld();
+    const auto* lobby = CoopLink::lobby();
+    const bool playing = (!lobby || lobby->nameTagsOn()) && flow && flow->current() == GameFlow::kPlay &&
+                         players && players->mouseHeld();
     for (u8 slot = 1; slot < coop::kMaxPlayers && players; slot++) {
         f32& alpha = g_tagAlpha[slot];
         if (!g_remoteSeen[slot] || !playing) {

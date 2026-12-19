@@ -342,6 +342,11 @@ void PlayerSession::runToPlay(f32 dt, const std::function<void(u32)>& onFrame) {
         throw Gear::LoadError(Gear::format("the game flow made no player (state %#x after %u frames)",
                                            u32(tools_->flowStateGet()), startFrames_));
 
+    // A direct Tower Beach co-op start skips the Swamp mission handoff.
+    // Arm the normal M10 sequencer. The catacombs encounter still gates flight.
+    if (g_coopSession && !continueOk_ && state_ == library.keyByName("M10_TowerBeachtoTowerSAS1.wog"))
+        tools_->missionAct(0, 10, 1);
+
     // What the player is made of (the actor, the camera, the puppet's fixed part and DYN, the
     // survivor's skeleton)
     const PlayerObjects player = tools_->playerObjectsGet();
@@ -652,6 +657,8 @@ void PlayerSession::frameSubmit(f32 dt) {
             pointer.released = LyN::Input::IO_MouseButtonJustReleased(kFireMouseButton) != 0;
             fire_->feedPointer(pointer);
             fire_->advance(dt);
+            if (auto* menu = fire_->player(8); menu && menu->player)
+                coopLobby_->updateCampaignIntro(*menu->player);
         }
     }
 }

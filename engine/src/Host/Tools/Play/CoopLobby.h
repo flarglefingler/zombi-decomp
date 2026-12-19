@@ -11,6 +11,7 @@
 #include "Abi/Coop.h"
 #include "Gear/Types.h"
 
+namespace LyN::FIRe { class Player; }
 namespace LyN::Input {
 struct Input;
 }
@@ -90,6 +91,11 @@ public:
     void typingEnd() override;
 
     void chatEvent(coop::ChatEvent event) override;
+    void campaignIntroShow(bool visible) override { introVisible_ = visible; }
+    void updateCampaignIntro(LyN::FIRe::Player& menu) const;
+    bool freshLobby() const override;
+    bool nameTagsOn() const override { return nameTagsOn_; }
+    void nameTagsEnable(bool on) override;
     bool logOn() const override { return logOn_; }
     void logSet(bool on) override;
     std::string logFolder() const override { return services_.logFolder.string(); }
@@ -154,6 +160,9 @@ private:
     std::string name_;
     Services services_;
     u16 port_ = 0;
+    void toggleSave(const char* name, bool on) const;
+    bool introVisible_ = false;
+    bool nameTagsOn_ = true;
     bool logOn_ = false;  // the co-op log (logSet)
 
     // START: the host's choice (sent to each guest in once it is made), a guest's received
