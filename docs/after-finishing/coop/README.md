@@ -10,11 +10,13 @@ There might still be a few bugs, some of them were intentionally preserved, but 
 
 # How to install
 
+You need the **PC release of the game (Ubisoft Connect / Steam)**. You only need to copy the `Data` folder.
+
 ## Windows
 
-1. In your Steam Library, right-click **ZOMBI** and choose **Manage → Browse local files**.
+1. Open the folder where Ubisoft Connect installed **ZOMBI**. If you use Steam instead, go to your Library, right-click **ZOMBI** and choose **Manage → Browse local files**.
 2. Extract the Windows ZIP into a new folder.
-3. Copy/Move the entire `Data` folder from the Steam install into that folder, next to `ZOMBI.exe`.
+3. Copy/Move the entire `Data` folder from your ZOMBI install into that folder, next to `ZOMBI.exe`.
 4. Run `ZOMBI.exe`. Keep the DLLs and `resources` folder beside it.
 5. Profit
 
@@ -22,7 +24,7 @@ There might still be a few bugs, some of them were intentionally preserved, but 
 
 This build is for Apple silicon Macs.
 
-1. Get the `Data` folder from your Steam copy of the Windows game. If it's on another computer, copy it to your Mac.
+1. Get the `Data` folder from your PC copy of ZOMBI (Ubisoft Connect / Steam). If it's on another computer, copy it to your Mac.
 2. Unzip the macOS build and move the folder somewhere you want to keep it.
 3. Put `Data` next to `ZOMBI.app`, outside the app.
 4. Open `ZOMBI.app`. If the game asks for a folder, select `Data`.
