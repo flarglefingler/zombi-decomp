@@ -619,6 +619,8 @@ Checks (`tools/check_coop_lobby.py`): `lobby_start` (the host names itself Alice
 
 **Co-op menu update.** Host, Join and Settings use the main menu's row animation before switching pages. Back uses the same transition with no selected row, including when cancelling name or address entry. Esc in lobby chat only drops the draft. In fresh lobbies, Appearance opens the selected profession's page in the sorted list for that gender. Next and Previous show six more choices at a time. Back keeps the old choice. Both packages include the same [player guide](coop/README.md).
 
+**Placed signal jammers.** Guest shots on a RadarJammer use the reliable destructible hit path. The host relays accepted damage so each copy runs its own destruction and stops jamming nearby players. Other AI_Paffable objects stay local. Tested with the Gas Station rotor in `check_coop_world.py` case `radio_jammer`.
+
 **C4 walls.** The host checks the wall and charge before accepting a plant from either player. The live plant spends one charge per player with that item. A guest loading the wall asks for its state by key, including the remaining fuse if armed. Only the host triggers the explosion. The open message updates collision, visuals and the save on guests. See `check_coop_world.py` case `c4_wall`.
 
 ### 12.26 Toward a friend's test, group 4: the chat (2026-12-02)

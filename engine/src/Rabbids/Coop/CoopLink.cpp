@@ -28,6 +28,7 @@
 #include "Rabbids/Managers/AIManager.h"
 #include "Rabbids/Camera/CAM_PlayableActorCamera.h"
 #include "Rabbids/Gameplay/Hazards/Destructible.h"
+#include "Rabbids/Gameplay/Hazards/Paffable.h"
 #include "Rabbids/Gameplay/Hazards/Traps.h"
 #include "Rabbids/Weapons/Projectiles/Effect_Explosion.h"
 #include "Rabbids/Weapons/Projectiles/Projectile_SentFromHand.h"
@@ -2992,6 +2993,13 @@ u8 hitterOf(const DamageInfo& paf) {
     return kNoHitter;
 }
 
+// Placed radio jammers listen for the same hits as destructibles but derive from AI_Paffable.
+// Keep the network targets narrow: other paffables can fire unrelated level scripts.
+Entity* worldHitTarget(u32 key) {
+    if (auto* prop = modelOfKey<GPE_Destructible_Gen>(key)) return prop;
+    return modelOfKey<RadarJammer>(key);
+}
+
 // A guest's player's hit on a destructible, on the host: the hit of that guest's body, taken by the host's copy (whose onPaf names it on)
 void worldHitReceive(u8 from, Reader& reader) {
     const u32 key = reader.u32v();
@@ -3000,7 +3008,7 @@ void worldHitReceive(u8 from, Reader& reader) {
 
     PlayerManager* players = PlayerManager::instance();
     Player* sender = players ? players->player(from) : nullptr;
-    GPE_Destructible_Gen* destructible = modelOfKey<GPE_Destructible_Gen>(key);
+    Entity* destructible = worldHitTarget(key);
     if (!sender || !sender->actor || !destructible) return;
 
     paf.sender = sender->actor->handle();
@@ -3016,7 +3024,7 @@ void worldPafReceive(Reader& reader) {
     DamageInfo paf;
     if (!pafRead(reader, paf)) return;
 
-    GPE_Destructible_Gen* destructible = modelOfKey<GPE_Destructible_Gen>(key);
+    Entity* destructible = worldHitTarget(key);
     if (!destructible) return;
 
     PlayerManager* players = PlayerManager::instance();
@@ -5801,7 +5809,9 @@ bool CoopLink::pafIntercept(ai::Model* instance, const DamageInfo& paf) {
 
     // A destructible's hits are the host's (coop.md 12.23): this guest's own player's goes there, the host's copy's are named back
     // (worldPafReceive, delivered past this), and no other is taken here
-    if (auto* destructible = dynamic_cast<GPE_Destructible_Gen*>(instance)) {
+    Entity* destructible = dynamic_cast<GPE_Destructible_Gen*>(instance);
+    if (!destructible) destructible = dynamic_cast<RadarJammer*>(instance);
+    if (destructible) {
         PlayerManager* players = PlayerManager::instance();
         PlayableActor* local = players ? players->actor() : nullptr;
         if (local && paf.sender.entity == local) {

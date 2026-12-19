@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "Rabbids/Coop/CoopLink.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Weapons/DamageInfo.h"
 #include "Rabbids/Library/MsvcRuntime.h"
@@ -231,6 +232,7 @@ void RadarJammer::update1(f32 dt) {
 
 void RadarJammer::onHit(const DamageInfo& paf) {
     // 0x1017D1F0
+    CoopLink::destructiblePaf(*this, paf);  // Relay accepted hits before the object can be destroyed.
     health_ = std::max(0.0f, health_ - paf.damage);
     if (health_ != 0.0f) return;
 

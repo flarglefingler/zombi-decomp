@@ -139,7 +139,7 @@ These systems run; individual limits and retail checks remain in their specs.
 - [x] **Co-op interaction sounds, pause cursor and empty triggers** (Owner: Codex, 2026-12-13). Address [playtest issues 6, 7 and 8](coop-known-bugs.md).
 - [x] **Co-op reconnect, survivor saves and Prepper Pad replication** (Owner: Codex, 2026-12-13). Implemented [playtest issues 1, 2 and 5](coop-known-bugs.md).
 - [x] **Document co-op playtest bugs** (Owner: Codex, 2026-12-13). Recorded eight reports in [Co-op known bugs](coop-known-bugs.md).
-- [ ] **Co-op signal jammer destruction** (Owner: Codex)
+- [x] **Co-op signal jammer destruction** (Owner: Codex)
 - [x] **Co-op Back transitions, campaign text and player guide refresh** (Owner: Codex)
 - [x] **Co-op lobby chat, menu transitions, profession list, C4 walls and shared build README** (Owner: Codex)
 - [x] **Co-op platform integration** (Owner: Codex, 2026-12-12). Merged enhancements into coop. Built macOS Metal and Windows Vulkan with a common source ID. A headless Mac host and Windows guest under CrossOver joined by address, started a campaign and exchanged poses. See [playtest guide](coop-playtest.md).

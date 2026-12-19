@@ -622,6 +622,23 @@ def jammer_shown(temp):
     print("ok    the radar jammer vanishes, whispers and reappears on the guest, and her death and the zombies' sounds play there")
 
 
+def radio_jammer(temp):
+    """Shoot the rotating head, then probe its collision on both machines."""
+    common = ["--wog", "M11_GasStationSAS1toGasStation", "--give", "WPN_HandGunBrowningMP_Entity,3,0",
+              "--drc-level", "2,10", "--give-item", "520,1", "--give-item", "532,1", "--sound", "--bullets",
+              "--ray-eye", "119,5", "--ray", "260,-158.4,97.16,-1.05,-4,0,0", "--every", "60"]
+    shoot = common + ["--start", "-158,97.16,-2.1,180", "--input", "60 .;1 . 0,115;60 RMB;2 RMB+LMB;180 ."]
+    watch = common + ["--start", "-158,98.66,-2.1,180", "--input", "333 ."]
+    for owner, host, guest in (("guest", watch, shoot), ("host", shoot, watch)):
+        h, g = session(temp, owner + "-host", owner + "-guest", host, guest, 333)
+        assert "GPE_Jammer_Up.obj" in (g if owner == "guest" else h)
+        for log in (h, g):
+            assert log.count("GPE_RadarJammer_Explo.set") == 1
+            assert log.index("MiniMap_Sonar_Static_02_Start.set") < log.index("MiniMap_Sonar_Static_Stop.set")
+            assert re.search(r"260 +4.333 ray from .*: hit 0, 0 hits", log)
+    print("ok    either player can destroy the Gas Station jammer and clear both radars")
+
+
 def explosion_shared(temp):
     """Explosives on both machines (docs/after-finishing/coop.md 12.23): the guest shoots the subway's gas tank; its hit goes to the host,
     which takes it on its own tank and tells the guests; the tank leaks and blows up on both; the host's explosion is replayed on the
@@ -2053,6 +2070,8 @@ def main():
         plank_audio(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-water-") as temp:
         deep_water_shown(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-radio-") as temp:
+        radio_jammer(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-jammer-") as temp:
         jammer_shown(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-explosion-") as temp:
