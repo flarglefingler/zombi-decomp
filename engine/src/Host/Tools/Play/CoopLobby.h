@@ -93,6 +93,8 @@ public:
     void chatEvent(coop::ChatEvent event) override;
     void campaignIntroShow(bool visible) override { introVisible_ = visible; }
     void updateCampaignIntro(LyN::FIRe::Player& menu) const;
+    bool hideIp() const override { return hideIp_; }
+    void hideIpSet(bool on) override;
     bool freshLobby() const override;
     bool nameTagsOn() const override { return nameTagsOn_; }
     void nameTagsEnable(bool on) override;
@@ -161,6 +163,8 @@ private:
     Services services_;
     u16 port_ = 0;
     void toggleSave(const char* name, bool on) const;
+    bool hideIp_ = false;
+    std::string joinedAddress_;
     bool introVisible_ = false;
     bool nameTagsOn_ = true;
     bool logOn_ = false;  // the co-op log (logSet)

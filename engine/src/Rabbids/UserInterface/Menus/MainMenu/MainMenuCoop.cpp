@@ -38,6 +38,7 @@ enum CoopAction : i32 {
     kCoopLog,
     kCoopSettings,
     kCoopTags,
+    kCoopHideIp,
     kCoopAppearance,
     kCoopGender,
     kCoopProfession,
@@ -58,7 +59,7 @@ constexpr u32 kNightmare = 0xADD199BF;
 constexpr i32 kNightmareMap = 0x68;
 
 // The outgame camera's way back to the top menu (MainMenuSlots.cpp's: transition 4, cue 6)
-constexpr i32 kOutgameTopTransition = 4;
+constexpr i32 kOutgameTopTransition = 6;  // CAM04 to CAM01
 constexpr i32 kCueOutgameCamera = 6;
 
 SaveManager* saveManager() {
@@ -129,6 +130,7 @@ void MainMenu::coopShow() {
     MenuList list;
     std::string typed;
     const coop::Typing typing = lobby->typing(typed);
+    const bool hideIp = lobby->hideIp();
     switch (coopPage_) {
         case CoopPage::Root: {
             const std::string name = lobby->name();
@@ -136,7 +138,6 @@ void MainMenu::coopShow() {
             list.addText("JOIN A GAME", kCoopJoin, "Join a friend's lobby.");
             list.addText("NAME: " + (name.empty() ? std::string("AUTO") : name), kCoopName, "Change your name.");
             list.addText("SETTINGS", kCoopSettings, "Configure co-op settings.");
-            list.addText(lobby->version(), kCoopNone, "");
             break;
         }
         case CoopPage::Settings: {
@@ -144,6 +145,8 @@ void MainMenu::coopShow() {
                          "Log connections and game progress.");
             list.addText(std::string("DISPLAY NAMETAGS: ") + (lobby->nameTagsOn() ? "ON" : "OFF"), kCoopTags,
                          "Toggle nametags above players' heads");
+            list.addText(std::string("HIDE IP ADDRESS: ") + (hideIp ? "ON" : "OFF"), kCoopHideIp,
+                         "Hide addresses on screen while streaming or recording.");
             break;
         }
         case CoopPage::Appearance: {
@@ -167,7 +170,7 @@ void MainMenu::coopShow() {
                          "Press Enter to save your name.");
             break;
         case CoopPage::Address:
-            list.addText("HOST: " + caret(typing == coop::Typing::Typing ? typed : coopAddress_), kCoopNone,
+            list.addText("HOST: " + caret(hideIp ? std::string(typed.size(), '*') : typed), kCoopNone,
                          "Enter the host's IP or IP:port.");
             break;
         case CoopPage::Lobby: {
@@ -176,11 +179,11 @@ void MainMenu::coopShow() {
             for (int i = 0; i < lobby->playerCount(); i++) players += (i ? ", " : "") + lobby->playerName(i);
             if (state == coop::LobbyState::Hosting) {
                 list.addText("START", kCoopStart, "Start the game.");
-                list.addText("COPY LAN ADDRESS " + lobby->address(), kCoopCopy, "For players on your network.");
+                list.addText(hideIp ? "COPY LAN ADDRESS" : "COPY LAN ADDRESS " + lobby->address(), kCoopCopy, "For players on your network.");
             } else if (state == coop::LobbyState::Joining) {
-                list.addText("JOINING " + coopAddress_ + "...", kCoopNone, "Connecting...");
+                list.addText(hideIp ? "JOINING..." : "JOINING " + coopAddress_ + "...", kCoopNone, "Connecting...");
             } else {
-                list.addText("WAITING FOR HOST", kCoopNone, "The host starts the game.");
+                list.addText("WAITING FOR HOST", kCoopCopy, "Select to copy the host's address.");
             }
             list.addText("PLAYERS: " + (players.empty() ? std::string("-") : players), kCoopNone,
                          "Players in the lobby.");
@@ -207,7 +210,7 @@ void MainMenu::coopShow() {
                 else if (game.playing)
                     row += " (PLAYING)";
                 list.addText(row, kCoopLanFirst + i,
-                             game.sameBuild ? "Join " + game.address : "Your builds don't match.");
+                             !game.sameBuild ? "Your builds don't match." : hideIp ? "Join this game." : "Join " + game.address);
             }
             if (list.count() == 0) list.addText("SEARCHING...", kCoopNone, "On another network? Use Join by Address.");
             break;
@@ -222,6 +225,7 @@ void MainMenu::coopShow() {
     for (int i = 0; i < lobby->playerCount(); i++) shown += lobby->playerName(i) + ",";
     shown += std::to_string(int(lobby->state())) + (lobby->logOn() ? "|log" : "");
     shown += (lobby->nameTagsOn() ? "|tags" : "|hidden") + std::to_string(coopProfession_) + (coopWoman_ ? "F" : "M");
+    shown += hideIp ? "|private" : "|public";
     coop::LanGame game;
     for (int i = 0; coopPage_ == CoopPage::LocalNetwork && lobby->lanGame(i, game); i++)
         shown += "|" + game.name + game.address + std::to_string(game.players) + std::to_string(int(game.playing)) +
@@ -328,7 +332,7 @@ void MainMenu::coopUpdate() {
     coopShow();
     if (typing == coop::Typing::Typing) return;
 
-    const bool footer = coopPage_ == CoopPage::Root || coopPage_ == CoopPage::Appearance;
+    const bool footer = coopPage_ == CoopPage::Appearance;
     const u32 choices = menuListCount() - (footer ? 1u : 0u);
     const i32 code = menuInputRead(&selection_, choices, &timer_, false, kInputAllDevices);
     const bool left = code == kMenuLeft || code == kMenuStickLeft;
@@ -363,6 +367,10 @@ void MainMenu::coopUpdate() {
                     return;
                 case kCoopSettings:
                     coopPageSet(CoopPage::Settings);
+                    return;
+                case kCoopHideIp:
+                    lobby->hideIpSet(!lobby->hideIp());
+                    coopShow();
                     return;
                 case kCoopTags:
                     lobby->nameTagsEnable(!lobby->nameTagsOn());
@@ -431,7 +439,7 @@ void MainMenu::coopUpdate() {
                         return;
                     coopAddress_ = game.address;
                     Gear::trace(Gear::Channel::CoopEvent, "coop menu lan join \"%s\" %s\n", game.name.c_str(),
-                                game.address.c_str());
+                                lobby->hideIp() ? "[hidden]" : game.address.c_str());
                     if (lobby->join(game.address, &message))
                         coopPageSet(CoopPage::Lobby);
                     else

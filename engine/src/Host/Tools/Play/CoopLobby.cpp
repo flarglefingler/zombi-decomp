@@ -40,6 +40,7 @@ constexpr u32 kProfileDataFileVersion = 2;
 // The file in the config folder that keeps the player's co-op name
 constexpr const char* kNameFile = "coop_name.txt";
 // Local display and logging preferences ("1": on)
+constexpr const char* kHideIpFile = "coop_hide_ip.txt";
 constexpr const char* kTagsFile = "coop_nametags.txt";
 constexpr const char* kLogFile = "coop_log.txt";
 constexpr const char* kLiftWaitsText =
@@ -146,6 +147,10 @@ void CoopLobby::servicesSet(Services services) {
     std::ifstream tagsIn(configFile(kTagsFile));
     std::getline(tagsIn, tags);
     nameTagsOn_ = tags != "0";
+    std::string privacy;
+    std::ifstream privacyIn(configFile(kHideIpFile));
+    std::getline(privacyIn, privacy);
+    hideIp_ = privacy == "1";
     Gear::traceForce(Gear::Channel::CoopEvent, logOn_);
 }
 
@@ -197,11 +202,11 @@ void CoopLobby::updateCampaignIntro(LyN::FIRe::Player& menu) const {
     }();
     for (int shadow = 1; shadow >= 0; --shadow) {
         auto field = std::make_unique<TextField>(movie, 0, style);
-        field->setText("Play with up to 4 players in the streets of London. The Prepper said to keep quiet. "
-                       "Good luck with that.\n\n"
-                       "Cover the door while your mates search for supplies. If you hear a scream, "
-                       "count heads before you open it.\n\n"
-                       "And if your best mate comes back for a bite, remember who lent you that cricket bat.");
+        field->setText("Play with up to 4 players in a fight for survival across London!\n\n"
+                       "From the tunnels of the Underground to the gates of Buckingham Palace, scavenge for supplies "
+                       "and hold off the infected together.\n\n"
+                       "One bite is all it takes. Will you risk going back for a fallen survivor's gear "
+                       "when they're still wearing it?\n\n" + version());
         const int offset = shadow * style.height / 14;
         field->setTranslation(movie.stage().xMax * 53 / 100 + offset, movie.stage().yMax * 19 / 100 + offset);
         if (shadow) {
@@ -221,6 +226,11 @@ bool CoopLobby::freshLobby() const {
     // A continue transfers its profile before Joined. A new game has no package.
     return session_ && (state_ == coop::LobbyState::Hosting || state_ == coop::LobbyState::Joined) &&
            session_->package().empty();
+}
+
+void CoopLobby::hideIpSet(bool on) {
+    hideIp_ = on;
+    toggleSave(kHideIpFile, on);
 }
 
 void CoopLobby::nameTagsEnable(bool on) {
@@ -275,8 +285,8 @@ bool CoopLobby::sessionMake(bool host, const std::string& address, uint16_t port
     std::string error;
     session_ = Network::CoopSession::start(options, &error);
     if (!session_) {
-        if (message) *message = error;
-        Gear::trace(Gear::Channel::CoopEvent, "coop lobby could not start: %s\n", error.c_str());
+        if (message) *message = hideIp_ && !host ? "Cannot connect. Check the host address and port." : error;
+        Gear::trace(Gear::Channel::CoopEvent, "coop lobby could not start: %s\n", hideIp_ ? "[hidden]" : error.c_str());
 
         return false;
     }
@@ -358,9 +368,10 @@ bool CoopLobby::join(const std::string& text, std::string* message) {
 
     if (!sessionMake(false, address, port, {}, message)) return false;
 
+    joinedAddress_ = address + ":" + std::to_string(port);
     state_ = coop::LobbyState::Joining;
     session_->silenceLimitSet(kLobbySilenceMilliseconds);
-    Gear::trace(Gear::Channel::CoopEvent, "coop lobby joining %s:%u version=%s\n", address.c_str(), unsigned(port),
+    Gear::trace(Gear::Channel::CoopEvent, "coop lobby joining %s version=%s\n", hideIp_ ? "[hidden]" : joinedAddress_.c_str(),
                 version().c_str());
 
     return true;
@@ -411,9 +422,9 @@ std::string CoopLobby::address() const {
 }
 
 bool CoopLobby::addressCopy() {
-    const std::string text = address();
+    const std::string text = state_ == coop::LobbyState::Joined ? joinedAddress_ : address();
     const bool copied = services_.clipboard && services_.clipboard(text);
-    Gear::trace(Gear::Channel::CoopEvent, "coop lobby address %s %s\n", text.c_str(), copied ? "copied" : "not copied");
+    Gear::trace(Gear::Channel::CoopEvent, "coop lobby address %s %s\n", hideIp_ ? "[hidden]" : text.c_str(), copied ? "copied" : "not copied");
 
     return copied;
 }
@@ -911,7 +922,7 @@ void CoopLobby::lanPoll() {
         else
             *existing = game;
         Gear::trace(Gear::Channel::CoopEvent, "coop lan found \"%s\" at %s players=%d same_build=%d playing=%d\n",
-                    name.c_str(), game.address.c_str(), game.players, int(game.sameBuild), int(game.playing));
+                    name.c_str(), hideIp_ ? "[hidden]" : game.address.c_str(), game.players, int(game.sameBuild), int(game.playing));
     }
 }
 

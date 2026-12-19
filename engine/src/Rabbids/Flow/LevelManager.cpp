@@ -185,9 +185,15 @@ OutgameManager::OutgameManager(const reflx::View& values) {
                                                 "m_transition_4_1", "m_transition_5_1"};
 
     for (size_t i = 0; i < transitions_.size(); ++i) transitions_[i] = values.keyField(transitionFields[i]).value_or(0);
+
     for (size_t i = 0; i < fixedCameras_.size(); ++i) {
         fixedCameras_[i] = values.keyElement("m_camfixe", i).value_or(0);
     }
+    // The PC menu cine world still ships the multiplayer camera and both
+    // transitions, but Mng_Outgame no longer references those three tracks.
+    if (!transitions_[2]) transitions_[2] = 0x9CD01333;     // CineEVT_CAM01-04
+    if (!transitions_[6]) transitions_[6] = 0x9CD0133E;     // CineEVT_CAM04-01
+    if (!fixedCameras_[3]) fixedCameras_[3] = 0x9CD01356;   // CineEVT_CAM04
 }
 
 OutgameManager::~OutgameManager() {

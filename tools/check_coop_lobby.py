@@ -209,6 +209,21 @@ def lobby_paste(temp):
     print("ok    JOIN A GAME takes a pasted address (Ctrl+V), the space and line end pasted with it dropped, and joins")
 
 
+def lobby_privacy(temp):
+    port = free_port()
+    down = "1 Down;20 .;"
+    private = f"{TO_COOP};{down * 3}1 Enter;30 .;{down * 2}1 Enter;30 .;1 Esc;30 ."
+    host = f"{private};1 Enter;30 .;1 Enter;90 .;1 Down;30 .;1 Enter;1350 ."
+    guest = f"{private};{TO_ADDRESS};{typed(f'127.0.0.1:{port}')};1 Enter;180 .;1 Enter;600 ."
+    h, g = run_pair(temp, "privacy", host, 2050, guest, 1530, port)
+    assert "COPY LAN ADDRESS |" in h and "coop lobby joined as player 1" in g
+    for log in (h, g):
+        assert "HIDE IP ADDRESS: ON" in log
+        assert "coop lobby address [hidden]" in log
+        assert not any("127.0." in row or f":{port}" in row for row in lists(log))
+    print("ok    hidden addresses can still be entered, joined and selected for copying")
+
+
 def lobby_lan(temp):
     """The local network (coop.md 12.30): a hosted lobby announces itself (Bonjour); the guest's JOIN A GAME, FIND GAMES ON THIS
     NETWORK lists it ("Lan<port>'s game - 1/4 PLAYERS") without any address typed, and Enter on it joins."""
@@ -299,7 +314,7 @@ def main():
         keep = arguments[at + 1]
         del arguments[at:at + 2]
     with (tempfile.TemporaryDirectory(prefix="zd-coop-lobby-") if not keep else _Keep(keep)) as temp:
-        for name in arguments or ["lobby_start", "lobby_appearance", "lobby_continue", "lobby_rejoin", "lobby_paste", "lobby_lan", "lobby_refuse", "lobby_close", "lobby_log"]:
+        for name in arguments or ["lobby_start", "lobby_appearance", "lobby_continue", "lobby_rejoin", "lobby_paste", "lobby_privacy", "lobby_lan", "lobby_refuse", "lobby_close", "lobby_log"]:
             try:
                 globals()[name](Path(temp))
             except AssertionError as error:

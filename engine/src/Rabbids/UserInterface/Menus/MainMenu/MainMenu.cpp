@@ -695,7 +695,7 @@ void MainMenu::topUpdate() {
     if (coop::Lobby* lobby = CoopLink::lobby(); lobby && lobby->state() == coop::LobbyState::Closed && !quitPopup_) {
         transitionQueue(kEventMultiplayer, kTransitionTime, selection_);
         if (OutgameManager* outgame = OutgameManager::instance())
-            if (outgame->transition(0)) menuSound(kCueCameraTransition);
+            if (outgame->transition(2)) menuSound(kCueCameraTransition);
         return;
     }
 
@@ -734,11 +734,11 @@ void MainMenu::topUpdate() {
                         transitionQueue(kEventMapLauncher, kTransitionTime, selection_);
                         return;
                     }
-                    // Ours: CO-OP CAMPAIGN (T548): the multiplayer pages (event 0x1A), the campaign's camera transition [I]
+                    // Ours: CO-OP CAMPAIGN (T548): the multiplayer pages (event 0x1A), CAM01 to CAM04
                     case kActionMultiplayer:
                         transitionQueue(kEventMultiplayer, kTransitionTime, selection_);
                         if (OutgameManager* outgame = OutgameManager::instance())
-                            if (outgame->transition(0)) menuSound(kCueCameraTransition);
+                            if (outgame->transition(2)) menuSound(kCueCameraTransition);
                         return;
                     default:  // (2 Uplay: not in this list)
                         return;
