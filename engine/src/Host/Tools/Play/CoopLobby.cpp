@@ -227,12 +227,13 @@ void CoopLobby::updateCampaignIntro(LyN::FIRe::Player& menu) const {
     auto& body = text(2);
     if (!lobby) {
         if (!body.text().empty()) return;
-        body.setText("Play with up to 4 players in the streets and tunnels of London.\n\n"
-                     "Search Buckingham Palace for supplies and fight your way through the Tower of London. "
-                     "While you dig through your bag, someone had better watch the door.\n\n"
-                     "Die and you'll return as a new survivor. Your old one is still out there, "
-                     "infected and carrying everything you lost.\n\n"
-                     "How long will you survive?\n\n" + version());
+        body.setText("Play with up to 4 players as you venture through the labyrinth of London's streets and "
+                     "underground canals, abandoned by the outside world and overrun by the infected.\n\n"
+                     "Scavenge for supplies and weapons, explore the forgotten corners of London, and fight "
+                     "together against the ever-growing horde of undead.\n\n"
+                     "Resources are scarce, danger lurks around every corner, and survival is never guaranteed. "
+                     "Work together, watch each other's backs, and make every decision count.\n\n"
+                     "Death is permanent, and every mistake could cost you everything. How long will you survive?\n\n" + version());
     } else {
         // Keep the latest messages visible while waiting. Leave room for the prompt even
         // when a long player name or message wraps onto another line.

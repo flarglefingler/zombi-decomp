@@ -111,6 +111,7 @@ void MainMenu::coopPageSet(CoopPage page) {
         coopProfession_ = -1;
         coopJobs_.clear();
     }
+    coopTransition_ = 0;
     coopPage_ = page;
     selection_ = 0;
     coopShown_.clear();
@@ -320,15 +321,22 @@ void MainMenu::coopUpdate() {
         return;
     }
 
-    // The root pages share one state, so wait for the usual row animation here
+    // The co-op pages share one state, so wait for the usual row animation here
     // instead of posting an event that would leave the multiplayer state.
     if (coopTransition_ > 0) {
         coopTransition_ -= dt_;
         if (coopTransition_ > 0) return;
         coopPageSet(coopDestination_);
+        if (coopDestination_ == CoopPage::Appearance) selection_ = 1;  // Back from professions
         coopShow();
         return;
     }
+
+    const auto transition = [this](CoopPage page, i32 row = -1) {
+        coopDestination_ = page;
+        coopTransition_ = kTransitionTime;
+        menuTransitionShow(row);
+    };
 
     // A line being typed: its keys are the lobby's until Enter or Esc
     std::string typed;
@@ -336,23 +344,24 @@ void MainMenu::coopUpdate() {
     if (typing == coop::Typing::Entered || typing == coop::Typing::Cancelled) {
         lobby->typingEnd();
         const bool entered = typing == coop::Typing::Entered;
+        if (!entered) {
+            menuSound(kCueBack);
+            transition(coopPage_ == CoopPage::Name ? CoopPage::Settings : CoopPage::JoinChoice);
+            return;
+        }
         if (coopPage_ == CoopPage::Name) {
-            if (entered) lobby->nameSet(typed);
+            lobby->nameSet(typed);
             coopPageSet(CoopPage::Settings);
         } else if (coopPage_ == CoopPage::Address) {
-            if (!entered) {
-                coopPageSet(CoopPage::JoinChoice);
-            } else {
-                coopAddress_ = typed;
-                std::string message;
-                if (lobby->join(typed, &message))
-                    coopPageSet(CoopPage::Lobby);
-                else
-                    coopMessage(message);
-            }
+            coopAddress_ = typed;
+            std::string message;
+            if (lobby->join(typed, &message))
+                coopPageSet(CoopPage::Lobby);
+            else
+                coopMessage(message);
         }
-
-        menuSound(entered ? kCueConfirm : kCueBack);
+        menuSound(kCueConfirm);
+        return;
     }
 
     coopShow();
@@ -380,9 +389,7 @@ void MainMenu::coopUpdate() {
                     const auto page = action == kCoopHost ? CoopPage::HostChoice
                                     : action == kCoopJoin ? CoopPage::JoinChoice : CoopPage::Settings;
                     if (coopPage_ == CoopPage::Root) {
-                        coopDestination_ = page;
-                        coopTransition_ = kTransitionTime;
-                        menuTransitionShow(selection_);
+                        transition(page, selection_);
                     } else {
                         coopPageSet(page);
                     }
@@ -472,10 +479,10 @@ void MainMenu::coopUpdate() {
                     return;
                 case kCoopLeave:
                     lobby->leave();
-                    coopPageSet(CoopPage::Root);
+                    transition(CoopPage::Root);
                     return;
                 case kCoopOk:
-                    coopPageSet(CoopPage::Root);
+                    transition(CoopPage::Root);
                     return;
                 default: {
                     // A game of the local network's list: joined by its address
@@ -503,22 +510,21 @@ void MainMenu::coopUpdate() {
                     transitionQueue(kEventBack, kTransitionTime, -1);
                     return;
                 case CoopPage::Professions:
-                    coopPageSet(CoopPage::Appearance);
-                    selection_ = 1;
+                    transition(CoopPage::Appearance);
                     return;
                 case CoopPage::Settings:
                 case CoopPage::Appearance:
-                    coopPageSet(state == coop::LobbyState::Idle ? CoopPage::Root : CoopPage::Lobby);
+                    transition(state == coop::LobbyState::Idle ? CoopPage::Root : CoopPage::Lobby);
                     return;
                 case CoopPage::Lobby:
                     lobby->leave();
-                    coopPageSet(CoopPage::Root);
+                    transition(CoopPage::Root);
                     return;
                 case CoopPage::LocalNetwork:
-                    coopPageSet(CoopPage::JoinChoice);
+                    transition(CoopPage::JoinChoice);
                     return;
                 default:
-                    coopPageSet(CoopPage::Root);
+                    transition(CoopPage::Root);
                     return;
             }
         case kMenuDown:
