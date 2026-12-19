@@ -281,7 +281,7 @@ private:
     // MainMenuCoop.cpp (ours, docs/after-finishing/coop.md 12.25): the CO-OP CAMPAIGN pages in the multiplayer state (0x21,
     // which the PC DLL leaves empty): host or join through the host's lobby (CoopLink::lobby), the name, the lobby, START
     enum class CoopPage : u8 {
-        Root,  // HOST A GAME, JOIN A GAME, NAME
+        Root,  // HOST A GAME, JOIN A GAME, SETTINGS
         HostChoice,  // the host's saved game or a new one
         Name,  // the name being typed
         Address,  // the host's address being typed
@@ -291,6 +291,7 @@ private:
         LocalNetwork,  // the local network's games (coop.md 12.30), searched for while shown
         Settings,
         Appearance,
+        Professions,
     };
     void coopProfessionsLoad();
     std::vector<std::string> coopJobs_;
@@ -349,6 +350,9 @@ private:
 
     // The co-op pages (ours, MainMenuCoop.cpp): the page, the list last sent, the address last typed, the message shown
     CoopPage coopPage_ = CoopPage::Root;
+    CoopPage coopDestination_ = CoopPage::Root;
+    f32 coopTransition_ = 0;
+    i32 coopJobStart_ = 0;
     std::string coopShown_;
     std::string coopAddress_;
     std::string coopMessageText_;

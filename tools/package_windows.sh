@@ -1,7 +1,7 @@
 #!/bin/bash
 # Packages the Windows build for a person who only runs it (docs/after-finishing/windows-linux-port.md, section 5.0):
-# a zip with ZOMBI.exe, rabbids.dll, FFmpeg's three DLLs, the shader folder, the licence notices and a four-line
-# README-WINDOWS.txt. No game data goes in (the zip is checked for it), and no tool. libgcc, libstdc++ and winpthreads are
+# a zip with ZOMBI.exe, rabbids.dll, FFmpeg's three DLLs, the shader folder, the licence notices and the shared
+# README.md. No game data goes in (the zip is checked for it), and no tool. libgcc, libstdc++ and winpthreads are
 # linked into the exe, so the person installs nothing (the exe imports only Windows' own DLLs, the UCRT and FFmpeg's).
 #
 #   tools/package_windows.sh                    from engine/build-win, to out/windows-package/ZOMBI-<commit>-windows-x64.zip
@@ -84,15 +84,7 @@ rsync -a --exclude=Data "$APP/resources/" "$STAGE/resources/"
 
 cp THIRD_PARTY_NOTICES.md "$STAGE/THIRD_PARTY_NOTICES.md"
 
-# The README: four lines, the commit stamped in the first; CRLF so that Notepad shows the lines
-{
-  printf 'ZOMBI %s\n' "$COMMIT"
-  printf 'To play: put the "Data" folder from your legally obtained copy of the game into the same folder as this file and the exe, then run the exe.\n'
-  printf '\n'
-  printf 'If you get a SmartScreen warning, ignore it; this isn'"'"'t malicious.\n'
-  printf '\n'
-  printf 'Logs are written to %%APPDATA%%\\zdecomp\\logs.\n'
-} | sed 's/$/\r/' > "$STAGE/README-WINDOWS.txt"
+cp docs/after-finishing/coop/README.md "$STAGE/README.md"
 
 # Nothing of the game goes into the zip: no Data folder, no archive
 if find "$STAGE" \( -iname Data -o -iname '*.bfz' -o -iname '*.big' -o -iname '*.bik' \) | grep -q .; then

@@ -1045,6 +1045,22 @@ def pause_and_focus(temp):
     print("ok    a pause (the host's, the guest's) and a focus loss leave the world and the link running")
 
 
+def c4_wall(temp):
+    """Either player plants the Front Swamp charge. Both see one explosion and an open path."""
+    common = ["--wog", "M04M05_FrontSwampSASStoFrontSwamp", "--profile", "rebirth",
+              "--give-item", "512,1,60", "--c4", "--every", "30"]
+    plant = common + ["--start", "-164.0,-50.6,-6.157,196", "--input", "150 .;2 E;540 ."]
+    watch = common + ["--start", "-161.0,-50.6,-6.157,196", "--input", "720 ."]
+    for owner, host, guest in (("host", plant, watch), ("guest", watch, plant)):
+        h, g = session(temp, owner + "-host", owner + "-guest", host, guest, 720)
+        for log in (h, g):
+            rows = [row for row in log.splitlines() if " c4 5F10C6E0 " in row]
+            assert any("available 0 prompt 0 timer 4." in row for row in rows)
+            assert "exploded 1 available 0 prompt 0" in rows[-1] and "charge 0 collision 0 visuals 2" in rows[-1]
+        assert h.count("coop host explosion model=44D05CB3") == g.count("coop guest explosion model=44D05CB3") == 1
+    print("ok    host and guest C4 plants open the wall on both machines")
+
+
 def tower_beach_approach(temp):
     """The direct co-op launcher skips M09. The actual catacombs exit must release both aircraft."""
     from check_helicopter_attachments import tracks
@@ -2061,6 +2077,8 @@ def main():
         pause_and_focus(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-hostdeath-") as temp:
         host_death(Path(temp))
+    with tempfile.TemporaryDirectory(prefix="zd-coop-c4-") as temp:
+        c4_wall(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-approach-") as temp:
         tower_beach_approach(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-helicopter-") as temp:

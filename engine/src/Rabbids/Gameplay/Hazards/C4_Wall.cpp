@@ -1,6 +1,7 @@
 #include "Rabbids/Gameplay/Hazards/C4_Wall.h"
 
 #include "Rabbids/Library/Library.h"
+#include "Rabbids/Coop/CoopLink.h"
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Save/SaveManager/SaveManager.h"
@@ -89,6 +90,7 @@ void C4_Wall::init() {
     m_interactiveCallback.baseSet(object->posGet(), object->sightGet());
     m_interactiveCallback.pointHeightSet(0);
     m_interactiveCallback.enable(false);
+    syncRetry_ = 0;
     finalBeep_ = false;
     sounds_.init(object);
 
@@ -110,13 +112,53 @@ bool C4_Wall::beginCheck(Player* player) {
 }
 
 void C4_Wall::activate() {
+    if (!available_) return;
+    if (CoopLink::guest()) {
+        coopSend(Sync::Plant);
+        return;
+    }
+    arm(true);
+    if (CoopLink::host()) coopSend(Sync::Plant);
+}
+
+void C4_Wall::coopReceive(Sync action, f32 remaining, u8 from) {
+    if (CoopLink::host()) {
+        if (action == Sync::Plant && available_ && inventory_ && inventory_->countOf(kChargeInventoryType) > 0)
+            activate();
+        else if (action == Sync::Query || action == Sync::Plant)
+            coopSend(exploded_ ? Sync::Open : available_ ? Sync::Intact : Sync::Armed, from);
+        return;
+    }
+
+    // Only the live plant spends a shared charge. A join snapshot already
+    // contains the host's inventory and must not spend it again.
+    if (!CoopLink::guest() || from != coop::kHostPlayerId || exploded_) return;
+    if (action == Sync::Open) {
+        openWall();
+    } else if (action == Sync::Intact && available_) {
+        syncRetry_ = -1;
+    } else if ((action == Sync::Plant || action == Sync::Armed) && remaining > 0 && remaining <= timeBeforeExplosion_) {
+        if (available_) arm(action == Sync::Plant);
+        countdown_ = remaining;
+        syncRetry_ = remaining + 1.0f;
+    }
+}
+
+void C4_Wall::openWall() {
+    if (Universe* universe = Universe::instance()) universe->saves().c4Write(object->saveKeyGet(), true);
+    m_interactiveCallback.enable(false);
+    m_interactiveCallback.promptOff();
+    stateApply(true);
+}
+
+void C4_Wall::arm(bool spend) {
     // 0x10184240: normal material replaces the ghost, then take the quest item.
     if (OBJ* chargeInstance = charge()) {
         layerSet(chargeInstance, 0, true);
         layerSet(chargeInstance, 1, false);
     }
 
-    if (inventory_) inventory_->take(kChargeInventoryType, 1);
+    if (spend && inventory_ && inventory_->countOf(kChargeInventoryType) > 0) inventory_->take(kChargeInventoryType, 1);
     m_interactiveCallback.promptOff();
     countdown_ = timeBeforeExplosion_;
     available_ = false;
@@ -187,6 +229,11 @@ void C4_Wall::chargeLight(bool on) {
 }
 
 void C4_Wall::update(f32 dt) {
+    // Query once after loading, retrying if the host was still loading its wall.
+    if (CoopLink::guest() && !exploded_ && syncRetry_ >= 0 && (syncRetry_ -= dt) <= 0) {
+        coopSend(Sync::Query);
+        syncRetry_ = 2.0f;
+    }
     // 0x10184500: the callback runs even while its enable bit is clear.
     m_interactiveCallback.enable(available_ && ((inventory_ && inventory_->countOf(kChargeInventoryType) > 0) ||
                                                 (scanner_ && scanner_->scanDone())));
@@ -194,6 +241,8 @@ void C4_Wall::update(f32 dt) {
     if (countdown_ <= 0) return;
     countdown_ -= dt;
     if (countdown_ <= 0) {
+        // The host replicates the explosion separately through Effect_Explosion.
+        if (CoopLink::guest()) return;
         if (OBJ* model = g_ai_EngineInterface->objectGet(explosionTemplate_)) {
             OBJ* copy = g_AIFunctionTable->OBJ_Duplicate(model);
             Gear::Mat4 matrix;
@@ -206,8 +255,8 @@ void C4_Wall::update(f32 dt) {
             }
         }
 
-        if (Universe* universe = Universe::instance()) universe->saves().c4Write(object->saveKeyGet(), true);
-        stateApply(true);
+        openWall();
+        if (CoopLink::host()) coopSend(Sync::Open);
     } else if (countdown_ <= 1.0f) {
         if (finalBeep_) return;
         sounds_.playItem(kSoundFinalBeep, false, object, 0, false, -1);

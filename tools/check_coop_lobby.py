@@ -30,8 +30,8 @@ NIGHTMARE = "ADD199BF"  # M00_Nightmare's level state, the new game's first
 # From the start screen to the co-op page: the start screen's press, the top menu's CO-OP CAMPAIGN (the row under CAMPAIGN)
 TO_COOP = "29 .;1 Enter;60 .;1 Down;20 .;1 Enter;90 ."
 # From the co-op page to the typed address: JOIN A GAME, then its first choice, JOIN BY ADDRESS (coop.md 12.30)
-TO_NAME = "1 Down;20 .;1 Down;20 .;1 Enter;30 .;" + "1 Down;20 .;" * 3 + "1 Enter;30 ."
-TO_ADDRESS = "1 Down;20 .;1 Enter;30 .;1 Enter;30 ."
+TO_NAME = "1 Down;20 .;1 Down;20 .;1 Enter;60 .;" + "1 Down;20 .;" * 3 + "1 Enter;30 ."
+TO_ADDRESS = "1 Down;20 .;1 Enter;60 .;1 Enter;30 ."
 
 
 def typed(text):
@@ -96,7 +96,7 @@ def lobby_start(temp):
     port = free_port()
     # The host: NAME "Alice", HOST A GAME, NEW GAME, then START once the guest is in
     host_script = (f"{TO_COOP};{TO_NAME};{typed('Alice')};1 Enter;30 .;1 Esc;30 .;"
-                   "1 Enter;30 .;1 Enter;1800 .;1 Enter;" + ";".join(["150 .;1 Enter"] * 12) + ";600 .")
+                   "1 Enter;60 .;1 Enter;1800 .;1 Enter;" + ";".join(["150 .;1 Enter"] * 12) + ";600 .")
     # The guest: JOIN A GAME, Esc (back to the co-op page), JOIN A GAME again, the address, Enter
     guest_script = (f"{TO_COOP};{TO_ADDRESS};{typed('12')};1 Esc;30 .;1 Enter;30 .;"
                     f"{typed(f'127.0.0.1:{port}')};1 Enter;" + ";".join(["150 .;1 Enter"] * 24) + ";300 .")
@@ -129,7 +129,7 @@ def lobby_rejoin(temp):
     host_dir.mkdir(exist_ok=True)
     saves_run(host_dir, *FIRST_RUN)
     script = f"{TO_COOP};{TO_ADDRESS};{typed(f'127.0.0.1:{port}')};1 Enter;4500 ."
-    host, out = start(host_dir, f"{TO_COOP};1 Enter;30 .;1 Enter;1200 .;1 Enter;7200 .",
+    host, out = start(host_dir, f"{TO_COOP};1 Enter;60 .;1 Enter;1200 .;1 Enter;7200 .",
                       8700, ["--coop-port", str(port)])
     try:
         wait_for(out, "coop lobby hosting port=", host, 120)
@@ -156,17 +156,18 @@ def lobby_rejoin(temp):
 def lobby_appearance(temp):
     port = free_port()
     down = "1 Down;20 .;"
-    choose = "1 Down;30 .;1 Right;30 .;1 Esc;30 .;"
+    choose = f"{down}1 Enter;30 .;{down * 6}1 Enter;30 .;{down}1 Enter;30 .;1 Esc;30 .;"
     # Choose independently, then check the guest’s Settings while the host starts.
     advance = "150 .;1 Enter;" * 14 + "500 ."
-    host = (f"{TO_COOP};1 Enter;30 .;1 Enter;70 .;{down * 3}1 Enter;30 .;1 Right;30 .;"
+    host = (f"{TO_COOP};1 Enter;60 .;1 Enter;70 .;{down * 3}1 Enter;30 .;1 Right;30 .;"
             f"{choose}1500 .;1 Enter;{advance}")
     guest = (f"{TO_COOP};{TO_ADDRESS};{typed(f'127.0.0.1:{port}')};1 Enter;180 .;{down * 2}1 Enter;30 .;"
              f"{choose}{down * 3}1 Enter;30 .;1 Down;30 .;1 Enter;30 .;1 Esc;30 .;{advance}")
     h, g = run_pair(temp, "appearance", host, 4700, guest, 4400, port)
-    for log, sex in ((h, "F"), (g, "M")):
+    for log, sex in ((h, "Female"), (g, "Male")):
         assert "|APPEARANCE |SETTINGS |LEAVE" in log
-        assert f"|Character: {sex} " in log
+        assert f"GENDER: {sex} |Profession: " in log and "Character: " not in log
+        assert "|PREVIOUS" in log and "coop menu page 10" in log
         selected = re.search(r"coop appearance selected entry=(\d+) model=(\d+) job=(\d+)", log)
         assert selected and f"coop appearance settled entry={selected[1]} job={selected[3]}" in log
         assert NIGHTMARE in levels(log)
@@ -182,7 +183,7 @@ def lobby_continue(temp):
     saves_run(temp / "continue-host", *FIRST_RUN)
     assert (temp / "continue-host" / "ZombiU_data_0").is_file(), "the host's save was not made"
     # The host: HOST A GAME, CONTINUE THE SAVED GAME, START once the guest is in; the guest joins by address
-    host_script = f"{TO_COOP};1 Enter;30 .;1 Enter;1500 .;1 Enter;2400 ."
+    host_script = f"{TO_COOP};1 Enter;60 .;1 Enter;1500 .;1 Enter;2400 ."
     guest_script = f"{TO_COOP};{TO_ADDRESS};{typed(f'127.0.0.1:{port}')};1 Enter;3400 ."
     host_text, guest_text = run_pair(temp, "continue", host_script, 4000, guest_script, 3700, port)
 
@@ -201,7 +202,7 @@ def lobby_paste(temp):
     """A pasted address (Ctrl+V; Cmd+V in a window): JOIN A GAME's line takes the clipboard's text, the space and the line end
     pasted with it dropped, and the guest joins. Before, Ctrl+V typed a stray "v" into the line and the address did not resolve."""
     port = free_port()
-    host_script = f"{TO_COOP};1 Enter;30 .;1 Enter;900 ."
+    host_script = f"{TO_COOP};1 Enter;60 .;1 Enter;900 ."
     guest_script = f"{TO_COOP};{TO_ADDRESS};1 LCtrl+V;5 .;1 Enter;600 ."
     host_text, guest_text = run_pair(temp, "paste", host_script, 1100, guest_script, 900, port,
                                      ["--coop-clipboard", f" 127.0.0.1:{port}\n"])
@@ -210,11 +211,26 @@ def lobby_paste(temp):
     print("ok    JOIN A GAME takes a pasted address (Ctrl+V), the space and line end pasted with it dropped, and joins")
 
 
+def lobby_chat(temp):
+    """Enter and Esc belong to the draft even when START is highlighted."""
+    port = free_port()
+    host = (f"{TO_COOP};1 Enter;60 .;1 Enter;950 .;1 Y;2 .;{typed('ready')};1 Enter;450 .")
+    guest = (f"{TO_COOP};{TO_ADDRESS};{typed(f'127.0.0.1:{port}')};1 Enter;180 .;"
+             f"1 Y;2 .;{typed('cancel')};1 Esc;30 .;1 Y;2 .;{typed('hello')};1 Enter;820 .")
+    h, g = run_pair(temp, "chat", host, 1770, guest, 1500, port)
+    for log in (h, g):
+        assert log.count('coop chat "Player1: ready"') == 1
+        assert log.count('coop chat "Player2: hello"') == 1
+        assert "Player2: cancel" not in log
+        assert "coop lobby start" not in log and "coop lobby left" not in log.split('coop chat "Player1: ready"')[0]
+    print("ok    both players can chat and cancel drafts before START")
+
+
 def lobby_privacy(temp):
     port = free_port()
     down = "1 Down;20 .;"
-    private = f"{TO_COOP};{down * 2}1 Enter;30 .;{down * 2}1 Enter;30 .;1 Esc;30 ."
-    host = f"{private};1 Enter;30 .;1 Enter;90 .;1 Down;30 .;1 Enter;1350 ."
+    private = f"{TO_COOP};{down * 2}1 Enter;60 .;{down * 2}1 Enter;30 .;1 Esc;30 ."
+    host = f"{private};1 Enter;60 .;1 Enter;90 .;1 Down;30 .;1 Enter;1350 ."
     guest = f"{private};{TO_ADDRESS};{typed(f'127.0.0.1:{port}')};1 Enter;180 .;1 Enter;600 ."
     h, g = run_pair(temp, "privacy", host, 2050, guest, 1530, port)
     assert "COPY LAN ADDRESS |" in h and "coop lobby joined as player 1" in g
@@ -232,9 +248,9 @@ def lobby_lan(temp):
     name = f"Lan{port}"
     # the host: NAME (a name of its own, so its record is told from any other on the network), HOST A GAME, NEW GAME
     host_script = (f"{TO_COOP};{TO_NAME};{typed(name)};1 Enter;30 .;1 Esc;30 .;"
-                   "1 Enter;30 .;1 Enter;1500 .")
+                   "1 Enter;60 .;1 Enter;1500 .")
     # the guest: JOIN A GAME, FIND GAMES ON THIS NETWORK, a few seconds' search, Enter on the first game
-    guest_script = f"{TO_COOP};1 Down;20 .;1 Enter;30 .;1 Down;20 .;1 Enter;300 .;1 Enter;600 ."
+    guest_script = f"{TO_COOP};1 Down;20 .;1 Enter;60 .;1 Down;20 .;1 Enter;300 .;1 Enter;600 ."
     host_text, guest_text = run_pair(temp, "lan", host_script, 1800, guest_script, 1300, port)
     assert re.search(r'coop lan announced "%s\'s game" port=%d' % (name, port), host_text), "the host's lobby was not announced"
     found = re.search(r'coop lan found "%s\'s game" at (\S+) players=1 same_build=1' % name, guest_text)
@@ -248,7 +264,7 @@ def lobby_lan(temp):
 
 def lobby_refuse(temp):
     port = free_port()
-    host_script = f"{TO_COOP};1 Enter;30 .;1 Enter;900 ."
+    host_script = f"{TO_COOP};1 Enter;60 .;1 Enter;900 ."
     guest_script = f"{TO_COOP};{TO_ADDRESS};{typed(f'127.0.0.1:{port}')};1 Enter;600 ."
     host_text, guest_text = run_pair(temp, "refuse", host_script, 1100, guest_script, 900, port,
                                      ["--coop-build-id", "7"])
@@ -261,7 +277,7 @@ def lobby_refuse(temp):
 
 def lobby_close(temp):
     port = free_port()
-    host_script = f"{TO_COOP};1 Enter;30 .;1 Enter;1500 .;1 Esc;300 ."
+    host_script = f"{TO_COOP};1 Enter;60 .;1 Enter;1500 .;1 Esc;300 ."
     guest_script = f"{TO_COOP};{TO_ADDRESS};{typed(f'127.0.0.1:{port}')};1 Enter;1800 ."
     host_text, guest_text = run_pair(temp, "close", host_script, 1900, guest_script, 2100, port)
     assert "coop lobby joined as player 1" in guest_text, "the guest did not join"
@@ -274,7 +290,7 @@ def lobby_log(temp):
     """The co-op log (coop.md 12.29): with no trace switch set, DEBUG LOG in SETTINGS turns the session's lines on
     in the game's log file and keeps the choice in the config folder; the next run has them from its start."""
     folder = temp / "log"
-    script = f"{TO_COOP};1 Down;20 .;1 Down;20 .;1 Enter;25 .;1 Enter;60 .;1 Esc;30 .;1 Esc;90 .;1 Enter;120 ."
+    script = f"{TO_COOP};1 Down;20 .;1 Down;20 .;1 Enter;60 .;1 Enter;60 .;1 Esc;30 .;1 Esc;90 .;1 Enter;120 ."
     process, _ = start(folder, script, 700, trace=False, run="first")
     finish(process, 300)
     first = (folder / "first-log.txt").read_text(errors="replace")
@@ -315,7 +331,7 @@ def main():
         keep = arguments[at + 1]
         del arguments[at:at + 2]
     with (tempfile.TemporaryDirectory(prefix="zd-coop-lobby-") if not keep else _Keep(keep)) as temp:
-        for name in arguments or ["lobby_start", "lobby_appearance", "lobby_continue", "lobby_rejoin", "lobby_paste", "lobby_privacy", "lobby_lan", "lobby_refuse", "lobby_close", "lobby_log"]:
+        for name in arguments or ["lobby_start", "lobby_appearance", "lobby_continue", "lobby_rejoin", "lobby_paste", "lobby_chat", "lobby_privacy", "lobby_lan", "lobby_refuse", "lobby_close", "lobby_log"]:
             try:
                 globals()[name](Path(temp))
             except AssertionError as error:

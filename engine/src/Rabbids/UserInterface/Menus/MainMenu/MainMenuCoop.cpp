@@ -42,10 +42,16 @@ enum CoopAction : i32 {
     kCoopAppearance,
     kCoopGender,
     kCoopProfession,
+    kCoopJob,
+    kCoopPrevious,
+    kCoopNext,
     kCoopJoinAddress,
     kCoopJoinLan,
     kCoopLanFirst = 100,  // the local network's games: kCoopLanFirst + its index (coop::Lobby::lanGame)
 };
+
+// Eight visible rows, with room for both page controls.
+constexpr i32 kJobsPerPage = 6;
 
 // The longest name and address typed
 constexpr int kNameLength = 15;
@@ -77,6 +83,7 @@ void MainMenu::coopEnter() {
     selection_ = 0;
     timer_ = 0;
     coopShown_.clear();
+    coopTransition_ = 0;
     coopPage_ = CoopPage::Root;
     // A lobby left over from a session that ended in game (the menu comes back to its first page)
     if (coop::Lobby* lobby = CoopLink::lobby(); lobby && lobby->state() == coop::LobbyState::Closed) {
@@ -151,12 +158,18 @@ void MainMenu::coopShow() {
             break;
         }
         case CoopPage::Appearance: {
-            const std::string sex = coopWoman_ ? "F" : "M";
             const std::string job = coopProfession_ < 0 ? "RANDOM" : coopJobs_[coopProfession_];
             list.addText(std::string("GENDER: ") + (coopWoman_ ? "Female" : "Male"), kCoopGender,
                          "Choose your survivor's gender.");
-            list.addText("PROFESSION: " + job, kCoopProfession, "Choose your survivor's profession.");
-            list.addText("Character: " + sex + " " + job, kCoopNone, "");
+            list.addText("Profession: " + job, kCoopProfession, "Choose your survivor's profession.");
+            break;
+        }
+        case CoopPage::Professions: {
+            const i32 end = std::min(coopJobStart_ + kJobsPerPage, i32(coopJobs_.size()));
+            for (i32 i = coopJobStart_; i < end; ++i)
+                list.addText(coopJobs_[i], kCoopJob, "Choose your survivor's profession.");
+            if (end < i32(coopJobs_.size())) list.addText("NEXT", kCoopNext, "More professions.");
+            if (coopJobStart_ > 0) list.addText("PREVIOUS", kCoopPrevious, "Previous professions.");
             break;
         }
         case CoopPage::HostChoice: {
@@ -300,10 +313,20 @@ void MainMenu::coopUpdate() {
     // A guest's START
     coop::LobbyStart start;
     if ((coopPage_ == CoopPage::Lobby || coopPage_ == CoopPage::Settings || coopPage_ == CoopPage::Appearance ||
-         coopPage_ == CoopPage::Name) && lobby->started(start)) {
+         coopPage_ == CoopPage::Professions || coopPage_ == CoopPage::Name) && lobby->started(start)) {
         if (coopPage_ == CoopPage::Name) lobby->typingEnd();
         CoopLink::campaignBegin(start.late, start.areaSerial);
         coopLoad(false, start.newGame, start.easy);
+        return;
+    }
+
+    // The root pages share one state, so wait for the usual row animation here
+    // instead of posting an event that would leave the multiplayer state.
+    if (coopTransition_ > 0) {
+        coopTransition_ -= dt_;
+        if (coopTransition_ > 0) return;
+        coopPageSet(coopDestination_);
+        coopShow();
         return;
     }
 
@@ -335,8 +358,7 @@ void MainMenu::coopUpdate() {
     coopShow();
     if (typing == coop::Typing::Typing) return;
 
-    const bool footer = coopPage_ == CoopPage::Appearance;
-    const u32 choices = menuListCount() - (footer ? 1u : 0u);
+    const u32 choices = menuListCount();
     const i32 code = menuInputRead(&selection_, choices, &timer_, false, kInputAllDevices);
     const bool left = code == kMenuLeft || code == kMenuStickLeft;
     const bool right = code == kMenuRight || code == kMenuStickRight;
@@ -352,11 +374,20 @@ void MainMenu::coopUpdate() {
             std::string message;
             switch (menuListAction(selection_)) {
                 case kCoopHost:
-                    coopPageSet(CoopPage::HostChoice);
-                    return;
                 case kCoopJoin:
-                    coopPageSet(CoopPage::JoinChoice);
+                case kCoopSettings: {
+                    const i32 action = menuListAction(selection_);
+                    const auto page = action == kCoopHost ? CoopPage::HostChoice
+                                    : action == kCoopJoin ? CoopPage::JoinChoice : CoopPage::Settings;
+                    if (coopPage_ == CoopPage::Root) {
+                        coopDestination_ = page;
+                        coopTransition_ = kTransitionTime;
+                        menuTransitionShow(selection_);
+                    } else {
+                        coopPageSet(page);
+                    }
                     return;
+                }
                 case kCoopJoinAddress:
                     coopPageSet(CoopPage::Address);
                     lobby->typingBegin(coopAddress_, kAddressLength);
@@ -367,9 +398,6 @@ void MainMenu::coopUpdate() {
                 case kCoopName:
                     coopPageSet(CoopPage::Name);
                     lobby->typingBegin(lobby->name(), kNameLength);
-                    return;
-                case kCoopSettings:
-                    coopPageSet(CoopPage::Settings);
                     return;
                 case kCoopHideIp:
                     lobby->hideIpSet(!lobby->hideIp());
@@ -398,11 +426,26 @@ void MainMenu::coopUpdate() {
                     return;
                 }
                 case kCoopProfession:
-                    if (!coopJobs_.empty()) {
+                    if (coopJobs_.empty()) return;
+                    if (!left && !right) {
+                        coopJobStart_ = coopProfession_ / kJobsPerPage * kJobsPerPage;
+                        coopPageSet(CoopPage::Professions);
+                        selection_ = coopProfession_ - coopJobStart_;
+                    } else {
                         const i32 count = i32(coopJobs_.size());
                         coopProfession_ = (coopProfession_ + (left ? -1 : 1) + count) % count;
                         coopShow();
                     }
+                    return;
+                case kCoopNext:
+                case kCoopPrevious:
+                    coopJobStart_ += menuListAction(selection_) == kCoopNext ? kJobsPerPage : -kJobsPerPage;
+                    coopPageSet(CoopPage::Professions);
+                    return;
+                case kCoopJob:
+                    coopProfession_ = coopJobStart_ + selection_;
+                    coopPageSet(CoopPage::Appearance);
+                    selection_ = 1;
                     return;
                 case kCoopLog:
                     lobby->logSet(!lobby->logOn());
@@ -458,6 +501,10 @@ void MainMenu::coopUpdate() {
                     if (OutgameManager* outgame = OutgameManager::instance())
                         if (outgame->transition(kOutgameTopTransition)) menuSound(kCueOutgameCamera);
                     transitionQueue(kEventBack, kTransitionTime, -1);
+                    return;
+                case CoopPage::Professions:
+                    coopPageSet(CoopPage::Appearance);
+                    selection_ = 1;
                     return;
                 case CoopPage::Settings:
                 case CoopPage::Appearance:

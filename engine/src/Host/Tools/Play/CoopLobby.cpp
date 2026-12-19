@@ -63,7 +63,7 @@ constexpr int kKeyRightControl = 0xA3;
 
 constexpr int kDecimalBase = 10;
 
-// The chat's messages (coop.md 12.26), after START among the lobby's kinds: a guest's line to the host [kind, text], the
+// The chat's messages (coop.md 12.26), shared by the lobby and gameplay: a guest's line to the host [kind, text], the
 // host's line to everyone [kind, system, text], a guest's event to the host [kind, coop::ChatEvent]
 constexpr u8 kChatSayPacket = Network::kLobbyFirstKind + 1;
 constexpr u8 kChatLinePacket = Network::kLobbyFirstKind + 2;
@@ -175,17 +175,23 @@ void CoopLobby::logSet(bool on) {
 void CoopLobby::updateCampaignIntro(LyN::FIRe::Player& menu) const {
     using namespace LyN::FIRe;
     auto& root = menu.root();
+    const bool lobby = state_ == coop::LobbyState::Hosting || state_ == coop::LobbyState::Joined;
     constexpr auto name = "_coopCampaignIntro";
     auto* layer = root.childByName(name);
-    if (!introVisible_) {
+    if (!introVisible_ && !lobby) {
         if (layer) root.removeChild(layer->depth());
         return;
     }
     const auto& movie = menu.movie();
-    if (layer || movie.fonts().empty()) return;
-    static const SpriteDef empty;
-    auto clip = std::make_unique<MovieClip>(movie, 0, empty, nullptr);
-    clip->setName(name);
+    if (movie.fonts().empty()) return;
+    if (!layer) {
+        static const SpriteDef empty;
+        auto clip = std::make_unique<MovieClip>(movie, 0, empty, nullptr);
+        clip->setName(name);
+        layer = root.addChild(std::move(clip), std::max(kScriptDepthOffset, root.highestDepth() + 1));
+    }
+    if (!layer || layer->kind() != DisplayObject::Kind::MovieClip) return;
+    auto& clip = static_cast<MovieClip&>(*layer);
 
     // TextField retains its definition. HUD_MENU always uses the same stage and font table.
     static const EditTextDef style = [&] {
@@ -200,26 +206,49 @@ void CoopLobby::updateCampaignIntro(LyN::FIRe::Player& menu) const {
         def.color = {255, 255, 255, 255};
         return def;
     }();
-    for (int shadow = 1; shadow >= 0; --shadow) {
-        auto field = std::make_unique<TextField>(movie, 0, style);
-        field->setText("Play with up to 4 players in a fight for survival across London!\n\n"
-                       "From the tunnels of the Underground to the gates of Buckingham Palace, scavenge for supplies "
-                       "and hold off the infected together.\n\n"
-                       "One bite is all it takes. Will you risk going back for a fallen survivor's gear "
-                       "when they're still wearing it?\n\n" + version());
-        const int offset = shadow * style.height / 14;
+    static const EditTextDef chatStyle = [] {
+        auto def = style;
+        def.height = style.height * 4 / 5;
+        return def;
+    }();
+    const auto& format = lobby ? chatStyle : style;
+    auto text = [&](int depth) -> TextField& {
+        if (auto* child = clip.childAt(depth)) return static_cast<TextField&>(*child);
+        auto field = std::make_unique<TextField>(movie, 0, format);
+        const int offset = depth == 1 ? format.height / 14 : 0;
         field->setTranslation(movie.stage().xMax * 53 / 100 + offset, movie.stage().yMax * 19 / 100 + offset);
-        if (shadow) {
+        if (depth == 1) {
             ColorTransform dark;
             dark.mult[0] = dark.mult[1] = dark.mult[2] = 0;
             field->setColorTransform(dark);
-        } else {
-            Gear::trace(Gear::Channel::Coop, "coop intro font=%u height=%.1f available=%d\n",
-                        style.fontId, double(menu.layout(*field).textHeight), style.bounds.yMax / 20);
         }
-        clip->addChild(std::move(field), 2 - shadow);
+        return static_cast<TextField&>(*clip.addChild(std::move(field), depth));
+    };
+    auto& body = text(2);
+    if (!lobby) {
+        if (!body.text().empty()) return;
+        body.setText("Play with up to 4 players in the streets and tunnels of London.\n\n"
+                     "Search Buckingham Palace for supplies and fight your way through the Tower of London. "
+                     "While you dig through your bag, someone had better watch the door.\n\n"
+                     "Die and you'll return as a new survivor. Your old one is still out there, "
+                     "infected and carrying everything you lost.\n\n"
+                     "How long will you survive?\n\n" + version());
+    } else {
+        // Keep the latest messages visible while waiting. Leave room for the prompt even
+        // when a long player name or message wraps onto another line.
+        const size_t end = chat_.size() - std::min(chatScroll_, chat_.size());
+        size_t first = end > kChatShown ? end - kChatShown : 0;
+        std::string value = "LOBBY CHAT\n\n";
+        for (size_t i = first; i < end; ++i) value += chat_[i].text + "\n";
+        value += chatOpen_ ? "\n> " + line_ + "_" : "\n[Y] Chat";
+        if (body.text() == value) return;
+        body.setText(value);
+        while (first < end && menu.layout(body).textHeight * 20 > format.bounds.yMax) {
+            value.erase(sizeof("LOBBY CHAT\n\n") - 1, chat_[first++].text.size() + 1);
+            body.setText(value);
+        }
     }
-    root.addChild(std::move(clip), std::max(kScriptDepthOffset, root.highestDepth() + 1));
+    text(1).setText(body.text());
 }
 
 bool CoopLobby::freshLobby() const {
@@ -309,6 +338,10 @@ void CoopLobby::sessionDrop() {
         Gear::trace(Gear::Channel::CoopEvent, "coop lan withdrawn\n");
     }
     if (!session_) return;
+    if (chatOpen_) typingEnd();
+    chat_.clear();
+    chatPeers_.clear();
+    chatScroll_ = 0;
     PlayerSession::coopSessionSet(nullptr);
     session_.reset();
 }
@@ -505,6 +538,7 @@ void CoopLobby::startReceive(const std::vector<u8>& data) {
         }
     }
 
+    if (chatOpen_) typingEnd();
     startReceived_ = true;
     state_ = coop::LobbyState::Started;
     session_->silenceLimitSet(0);  // the levels load now: the link's own timeout
@@ -528,12 +562,17 @@ void CoopLobby::typingBegin(const std::string& text, int maxLength) {
 }
 
 coop::Typing CoopLobby::typing(std::string& text) const {
+    // The menu must never consume a chat Enter or Esc as a name/address edit.
+    if (chatOpen_) return coop::Typing::Typing;
     text = line_;
-
     return typing_;
 }
 
-void CoopLobby::typingEnd() { typing_ = coop::Typing::Off; }
+void CoopLobby::typingEnd() {
+    typing_ = coop::Typing::Off;
+    chatOpen_ = false;
+    chatScroll_ = 0;
+}
 
 void CoopLobby::typingKeys(const LyN::Input::Input& input) {
     const auto pressed = [&](int key) { return input.vk[size_t(key)] && !keysBefore_[size_t(key)]; };
@@ -670,14 +709,12 @@ bool CoopLobby::chatKeys(const LyN::Input::Input& input) {
     if (chatOpen_) {
         if (!on || typing_ == coop::Typing::Cancelled) {
             typingEnd();
-            chatOpen_ = false;
             return false;
         }
 
         if (typing_ == coop::Typing::Entered) {
             const std::string text = line_;
             typingEnd();
-            chatOpen_ = false;
             if (text.empty()) return false;
             if (session->isHost()) {
                 chatTell(nameOf(session->localPlayerId()) + ": " + text, false);
@@ -697,9 +734,10 @@ bool CoopLobby::chatKeys(const LyN::Input::Input& input) {
         return false;
     }
 
-    // Y in play opens it (never over a line the menu types, nor in the menu's lobby)
+    // Y opens chat once connected, unless the menu is editing another field.
     if (!on || typing_ != coop::Typing::Off) return false;
-    if (state_ != coop::LobbyState::Idle && state_ != coop::LobbyState::Started) return false;
+    if (state_ != coop::LobbyState::Idle && state_ != coop::LobbyState::Started &&
+        state_ != coop::LobbyState::Hosting && state_ != coop::LobbyState::Joined) return false;
     if (!pressed(kKeyY)) return false;
 
     chatOpen_ = true;

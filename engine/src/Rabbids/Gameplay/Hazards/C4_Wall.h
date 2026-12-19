@@ -15,6 +15,9 @@ public:
     static constexpr const char* kClassName = "rabbids::C4_Wall";
     static constexpr u32 kHash = 0xD59B5579;
 
+    enum class Sync : u8 { Query, Plant, Armed, Open, Intact };
+    void coopReceive(Sync action, f32 remaining, u8 from);
+
     explicit C4_Wall(const reflx::View& values);
     static void methodsRegister();
     void init() override;                  // 0x10184350
@@ -28,6 +31,10 @@ public:
 private:
     static void beforeDestroy(ai::Model* model);
     bool beginCheck(Player* player);       // 0x101841E0
+    void coopSend(Sync action, int target = -1) const;
+    void arm(bool spend);
+    void openWall();
+    f32 syncRetry_ = 0;
     void activate();                          // 0x10184240
     void stateApply(bool exploded);           // 0x10183C90
     void chargeLight(bool on);

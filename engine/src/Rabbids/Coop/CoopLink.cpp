@@ -1,5 +1,6 @@
 #include "Rabbids/Audio/Music.h"
 #include "Rabbids/Gameplay/MountedWeapon.h"
+#include "Rabbids/Gameplay/Hazards/C4_Wall.h"
 #include "Rabbids/Behaviours/Player/PlayerWeapons.h"
 #include "Rabbids/Coop/CoopLink.h"
 
@@ -144,6 +145,7 @@ constexpr u8 kPacketMineExploded = 52;  // a guest's mine went off: its explosio
 constexpr u8 kPacketGrabStep =
     54;  // a phase of a zombie's grab of a guest's player, to that guest: events (coop.md 12.72)
 constexpr u8 kPacketTowerPassages = 59;
+constexpr u8 kPacketC4Wall = 60;
 // Thames_Mission_Gen.wor. These scanner glyphs drive SEQ_Scan and SEQ_Scan_2, not Door locks.
 struct TowerPassage {
     u32 glyph, sequencer;
@@ -5281,6 +5283,19 @@ void CoopLink::mineExploded(u32 explosion, const Gear::Vec3& position, const Gea
                 double(position.y), double(position.z));
 }
 
+void C4_Wall::coopSend(Sync action, int target) const {
+    Writer packet;
+    packet.u8v(kPacketC4Wall);
+    packet.u32v(object->saveKeyGet());
+    packet.u8v(u8(action));
+    packet.raw(&countdown_, sizeof countdown_);
+    if (CoopLink::guest()) target = coop::kHostPlayerId;
+    if (target >= 0)
+        g_session->send(u8(target), coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+    else
+        g_session->sendToAll(coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+}
+
 void CoopLink::inventoryEntered() {
     if (!guest()) return;
     const u8 packet[] = {kPacketInventoryEntered};
@@ -5585,6 +5600,14 @@ void CoopLink::update(f32 dt) {
         if (kind == kPacketZombieLook && !g_session->isHost()) zombieLookReceive(reader);
         if (kind == kPacketDoor && !g_session->isHost()) doorReceive(reader);
         if (kind == kPacketLockRequest && g_session->isHost()) lockRequestReceive(message.from, reader);
+        if (kind == kPacketC4Wall && message.from < coop::kMaxPlayers &&
+            (message.from == coop::kHostPlayerId) != g_session->isHost()) {
+            const u32 key = reader.u32v();
+            const auto action = C4_Wall::Sync(reader.u8v());
+            f32 remaining = 0;
+            if (reader.read(&remaining, sizeof remaining) && !reader.bad)
+                if (auto* wall = modelOfKey<C4_Wall>(key)) wall->coopReceive(action, remaining, message.from);
+        }
         if (kind == kPacketDoorPull) doorPullReceive(message.from, reader);
         if (kind == kPacketDoorClose && g_session->isHost()) {
             const u32 key = reader.u32v();
