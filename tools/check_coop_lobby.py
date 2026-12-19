@@ -30,6 +30,7 @@ NIGHTMARE = "ADD199BF"  # M00_Nightmare's level state, the new game's first
 # From the start screen to the co-op page: the start screen's press, the top menu's CO-OP CAMPAIGN (the row under CAMPAIGN)
 TO_COOP = "29 .;1 Enter;60 .;1 Down;20 .;1 Enter;90 ."
 # From the co-op page to the typed address: JOIN A GAME, then its first choice, JOIN BY ADDRESS (coop.md 12.30)
+TO_NAME = "1 Down;20 .;1 Down;20 .;1 Enter;30 .;" + "1 Down;20 .;" * 3 + "1 Enter;30 ."
 TO_ADDRESS = "1 Down;20 .;1 Enter;30 .;1 Enter;30 ."
 
 
@@ -94,7 +95,7 @@ def levels(text):
 def lobby_start(temp):
     port = free_port()
     # The host: NAME "Alice", HOST A GAME, NEW GAME, then START once the guest is in
-    host_script = (f"{TO_COOP};1 Down;20 .;1 Down;20 .;1 Enter;30 .;{typed('Alice')};1 Enter;30 .;"
+    host_script = (f"{TO_COOP};{TO_NAME};{typed('Alice')};1 Enter;30 .;1 Esc;30 .;"
                    "1 Enter;30 .;1 Enter;1800 .;1 Enter;" + ";".join(["150 .;1 Enter"] * 12) + ";600 .")
     # The guest: JOIN A GAME, Esc (back to the co-op page), JOIN A GAME again, the address, Enter
     guest_script = (f"{TO_COOP};{TO_ADDRESS};{typed('12')};1 Esc;30 .;1 Enter;30 .;"
@@ -212,7 +213,7 @@ def lobby_paste(temp):
 def lobby_privacy(temp):
     port = free_port()
     down = "1 Down;20 .;"
-    private = f"{TO_COOP};{down * 3}1 Enter;30 .;{down * 2}1 Enter;30 .;1 Esc;30 ."
+    private = f"{TO_COOP};{down * 2}1 Enter;30 .;{down * 2}1 Enter;30 .;1 Esc;30 ."
     host = f"{private};1 Enter;30 .;1 Enter;90 .;1 Down;30 .;1 Enter;1350 ."
     guest = f"{private};{TO_ADDRESS};{typed(f'127.0.0.1:{port}')};1 Enter;180 .;1 Enter;600 ."
     h, g = run_pair(temp, "privacy", host, 2050, guest, 1530, port)
@@ -230,7 +231,7 @@ def lobby_lan(temp):
     port = free_port()
     name = f"Lan{port}"
     # the host: NAME (a name of its own, so its record is told from any other on the network), HOST A GAME, NEW GAME
-    host_script = (f"{TO_COOP};1 Down;20 .;1 Down;20 .;1 Enter;30 .;{typed(name)};1 Enter;30 .;"
+    host_script = (f"{TO_COOP};{TO_NAME};{typed(name)};1 Enter;30 .;1 Esc;30 .;"
                    "1 Enter;30 .;1 Enter;1500 .")
     # the guest: JOIN A GAME, FIND GAMES ON THIS NETWORK, a few seconds' search, Enter on the first game
     guest_script = f"{TO_COOP};1 Down;20 .;1 Enter;30 .;1 Down;20 .;1 Enter;300 .;1 Enter;600 ."
@@ -273,7 +274,7 @@ def lobby_log(temp):
     """The co-op log (coop.md 12.29): with no trace switch set, DEBUG LOG in SETTINGS turns the session's lines on
     in the game's log file and keeps the choice in the config folder; the next run has them from its start."""
     folder = temp / "log"
-    script = f"{TO_COOP};1 Down;20 .;1 Down;20 .;1 Down;20 .;1 Enter;25 .;1 Enter;60 .;1 Esc;30 .;1 Esc;90 .;1 Enter;120 ."
+    script = f"{TO_COOP};1 Down;20 .;1 Down;20 .;1 Enter;25 .;1 Enter;60 .;1 Esc;30 .;1 Esc;90 .;1 Enter;120 ."
     process, _ = start(folder, script, 700, trace=False, run="first")
     finish(process, 300)
     first = (folder / "first-log.txt").read_text(errors="replace")

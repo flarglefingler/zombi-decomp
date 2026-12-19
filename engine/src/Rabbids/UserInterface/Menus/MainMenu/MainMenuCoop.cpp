@@ -59,7 +59,7 @@ constexpr u32 kNightmare = 0xADD199BF;
 constexpr i32 kNightmareMap = 0x68;
 
 // The outgame camera's way back to the top menu (MainMenuSlots.cpp's: transition 4, cue 6)
-constexpr i32 kOutgameTopTransition = 6;  // CAM04 to CAM01
+constexpr i32 kOutgameTopTransition = 5;  // CAM03 to CAM01
 constexpr i32 kCueOutgameCamera = 6;
 
 SaveManager* saveManager() {
@@ -133,10 +133,8 @@ void MainMenu::coopShow() {
     const bool hideIp = lobby->hideIp();
     switch (coopPage_) {
         case CoopPage::Root: {
-            const std::string name = lobby->name();
             list.addText("HOST A GAME", kCoopHost, "Create a lobby.");
             list.addText("JOIN A GAME", kCoopJoin, "Join a friend's lobby.");
-            list.addText("NAME: " + (name.empty() ? std::string("AUTO") : name), kCoopName, "Change your name.");
             list.addText("SETTINGS", kCoopSettings, "Configure co-op settings.");
             break;
         }
@@ -147,6 +145,9 @@ void MainMenu::coopShow() {
                          "Toggle nametags above players' heads");
             list.addText(std::string("HIDE IP ADDRESS: ") + (hideIp ? "ON" : "OFF"), kCoopHideIp,
                          "Hide addresses on screen while streaming or recording.");
+            const auto name = lobby->name();
+            list.addText("NAME: " + (name.empty() ? std::string("AUTO") : name), kCoopName,
+                         lobby->state() == coop::LobbyState::Idle ? "Change your name." : "Change your name for the next lobby.");
             break;
         }
         case CoopPage::Appearance: {
@@ -291,14 +292,16 @@ void MainMenu::coopUpdate() {
     // A session that ended (a refusal, the host closing it, the link lost) is told on the message page
     const coop::LobbyState state = lobby->state();
     if (state == coop::LobbyState::Closed && coopPage_ != CoopPage::Message) {
+        lobby->typingEnd();
         coopMessage(lobby->messageTake());
         lobby->leave();
     }
 
     // A guest's START
     coop::LobbyStart start;
-    if ((coopPage_ == CoopPage::Lobby || coopPage_ == CoopPage::Settings || coopPage_ == CoopPage::Appearance) &&
-        lobby->started(start)) {
+    if ((coopPage_ == CoopPage::Lobby || coopPage_ == CoopPage::Settings || coopPage_ == CoopPage::Appearance ||
+         coopPage_ == CoopPage::Name) && lobby->started(start)) {
+        if (coopPage_ == CoopPage::Name) lobby->typingEnd();
         CoopLink::campaignBegin(start.late, start.areaSerial);
         coopLoad(false, start.newGame, start.easy);
         return;
@@ -312,7 +315,7 @@ void MainMenu::coopUpdate() {
         const bool entered = typing == coop::Typing::Entered;
         if (coopPage_ == CoopPage::Name) {
             if (entered) lobby->nameSet(typed);
-            coopPageSet(CoopPage::Root);
+            coopPageSet(CoopPage::Settings);
         } else if (coopPage_ == CoopPage::Address) {
             if (!entered) {
                 coopPageSet(CoopPage::JoinChoice);
@@ -452,7 +455,6 @@ void MainMenu::coopUpdate() {
             menuSound(kCueBack);
             switch (coopPage_) {
                 case CoopPage::Root:
-                    // Back to the top menu, the campaign's camera back (transition 4 returns from camera 1)
                     if (OutgameManager* outgame = OutgameManager::instance())
                         if (outgame->transition(kOutgameTopTransition)) menuSound(kCueOutgameCamera);
                     transitionQueue(kEventBack, kTransitionTime, -1);

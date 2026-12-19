@@ -189,11 +189,9 @@ OutgameManager::OutgameManager(const reflx::View& values) {
     for (size_t i = 0; i < fixedCameras_.size(); ++i) {
         fixedCameras_[i] = values.keyElement("m_camfixe", i).value_or(0);
     }
-    // The PC menu cine world still ships the multiplayer camera and both
-    // transitions, but Mng_Outgame no longer references those three tracks.
-    if (!transitions_[2]) transitions_[2] = 0x9CD01333;     // CineEVT_CAM01-04
-    if (!transitions_[6]) transitions_[6] = 0x9CD0133E;     // CineEVT_CAM04-01
-    if (!fixedCameras_[3]) fixedCameras_[3] = 0x9CD01356;   // CineEVT_CAM04
+    // PC keeps both CAM01 <-> CAM03 tracks but omits the resting camera
+    // from m_camfixe. The menu cine world still ships CineEVT_CAM03.obj.
+    if (!fixedCameras_[2] && transitions_[1] == 0x9CD0131C) fixedCameras_[2] = 0x9CD01353;
 }
 
 OutgameManager::~OutgameManager() {

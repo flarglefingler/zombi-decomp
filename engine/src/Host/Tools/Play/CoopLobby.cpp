@@ -435,7 +435,7 @@ std::string CoopLobby::playerName(int index) const {
     if (!session_) return {};
 
     // Everyone in player-id order: this machine among the others
-    std::vector<std::pair<u8, std::string>> everyone{{session_->localPlayerId(), name_}};
+    std::vector<std::pair<u8, std::string>> everyone{{session_->localPlayerId(), session_->localName()}};
     for (int i = 0; i < session_->peerCount(); i++) {
         coop::Peer peer;
         if (session_->peer(i, peer)) everyone.push_back({peer.playerId, peer.name});
@@ -839,7 +839,7 @@ void CoopLobby::lanAnnounce() {
     if (!session_ || !session_->isHost() || !session_->active()) return;
 
     Network::ServiceInfo record;
-    record.name = (name_.empty() ? std::string("Player1") : name_) + "'s game";
+    record.name = (session_->localName().empty() ? std::string("Player1") : session_->localName()) + "'s game";
     record.port = port_;
     const std::string build = version();
     record.text = {
