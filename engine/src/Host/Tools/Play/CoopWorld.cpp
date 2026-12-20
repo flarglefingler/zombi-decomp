@@ -1,6 +1,7 @@
 #include "Tools/Play/CoopWorld.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstring>
 #include <iterator>
@@ -21,6 +22,9 @@ constexpr f64 kSendPeriodMilliseconds = 1000.0 / 30.0;  // 30 a second, as the z
 constexpr f64 kShowDelayMilliseconds =
     70.0;  // a guest shows the world this far in the past (two sends and a margin; was 100)
 constexpr size_t kObjectsPerPacket = 24;  // (52 bytes each: a packet fits one datagram, coop.md 12.68)
+constexpr size_t kCountOffset = sizeof(u8) + sizeof(u32);
+constexpr size_t kWorldHeaderBytes = kCountOffset + sizeof(u16);
+constexpr size_t kObjectBytes = sizeof(u32) + 12 * sizeof(f32);
 constexpr size_t kMaxSamples = 6;
 constexpr size_t kOffsetWindow = 60;
 constexpr f64 kOffsetSlewPerSecond =
@@ -72,7 +76,20 @@ void CoopWorld::hostFrame(f64 frameMilliseconds) {
     if (sendClock_ < kSendPeriodMilliseconds) return;
     sendClock_ -= kSendPeriodMilliseconds;
 
-    std::vector<std::pair<u32, Matrix12>> moved;
+    // Stream changes into one datagram at a time. The transport copies the payload on send.
+    static_assert(sizeof(Matrix12) == 12 * sizeof(f32));
+    std::array<u8, kWorldHeaderBytes + kObjectsPerPacket * kObjectBytes> packet;
+    const u32 hostMilliseconds = u32(session_.timeMilliseconds());
+    packet[0] = kWorldPacket;
+    std::memcpy(packet.data() + 1, &hostMilliseconds, sizeof hostMilliseconds);
+    u16 count = 0;
+    auto flush = [&] {
+        std::memcpy(packet.data() + kCountOffset, &count, sizeof count);
+        session_.sendToAll(coop::Channel::State, packet.data(), kWorldHeaderBytes + count * kObjectBytes, false);
+        count = 0;
+    };
+
+    lastMoved_ = 0;
     for (const auto& [key, matrix] : pending_) {
         const auto before = sent_.find(key);
         if (before != sent_.end()) {
@@ -85,47 +102,30 @@ void CoopWorld::hostFrame(f64 frameMilliseconds) {
             if (!differs) continue;
         }
 
-        moved.emplace_back(key, matrix);
+        u8* at = packet.data() + kWorldHeaderBytes + count * kObjectBytes;
+        std::memcpy(at, &key, sizeof key);
+        std::memcpy(at + sizeof key, &matrix, sizeof matrix);
         sent_[key] = matrix;
+        ++lastMoved_;
+        if (++count == kObjectsPerPacket) flush();
     }
 
+    if (count) flush();
     pending_.clear();
-    lastMoved_ = moved.size();
-    Gear::trace(Gear::Channel::Coop, "coop world host moved=%zu\n", moved.size());
-
-    const u32 hostMilliseconds = u32(session_.timeMilliseconds());
-    for (size_t first = 0; first < moved.size(); first += kObjectsPerPacket) {
-        const size_t count = std::min(kObjectsPerPacket, moved.size() - first);
-        std::vector<u8> packet;
-        packet.reserve(7 + count * 52);
-        packet.push_back(kWorldPacket);
-        auto put = [&](const void* data, size_t size) {
-            const u8* bytes = static_cast<const u8*>(data);
-            packet.insert(packet.end(), bytes, bytes + size);
-        };
-        put(&hostMilliseconds, sizeof hostMilliseconds);
-        const u16 count16 = u16(count);
-        put(&count16, sizeof count16);
-        for (size_t i = first; i < first + count; i++) {
-            put(&moved[i].first, sizeof(u32));
-            put(&moved[i].second, sizeof(Matrix12));
-        }
-
-        session_.sendToAll(coop::Channel::State, packet.data(), packet.size(), false);
-    }
+    Gear::trace(Gear::Channel::Coop, "coop world host moved=%zu\n", lastMoved_);
 }
 
 void CoopWorld::guestFrame() {
     coop::Message message;
     while (session_.layerPoll(message)) {
         const std::vector<u8>& data = message.data;
-        if (data.size() < 7 || data[0] != kWorldPacket) continue;
+        if (data.size() < kWorldHeaderBytes || data[0] != kWorldPacket) continue;
 
         u32 hostMilliseconds = 0;
         u16 count = 0;
         std::memcpy(&hostMilliseconds, data.data() + 1, sizeof hostMilliseconds);
-        std::memcpy(&count, data.data() + 5, sizeof count);
-        if (data.size() != 7 + size_t(count) * 52) continue;
+        std::memcpy(&count, data.data() + kCountOffset, sizeof count);
+        if (data.size() != kWorldHeaderBytes + size_t(count) * kObjectBytes) continue;
 
         offsets_.push_back(f64(session_.timeMilliseconds()) - f64(hostMilliseconds));
         if (offsets_.size() > kOffsetWindow) offsets_.pop_front();
@@ -134,12 +134,12 @@ void CoopWorld::guestFrame() {
         offsetKnown_ = true;
 
         for (u16 i = 0; i < count; i++) {
-            const u8* at = data.data() + 7 + size_t(i) * 52;
+            const u8* at = data.data() + kWorldHeaderBytes + size_t(i) * kObjectBytes;
             u32 key = 0;
             Sample sample;
             sample.hostMilliseconds = hostMilliseconds;
             std::memcpy(&key, at, sizeof key);
-            std::memcpy(&sample.matrix, at + 4, sizeof(Matrix12));
+            std::memcpy(&sample.matrix, at + sizeof key, sizeof(Matrix12));
 
             std::deque<Sample>& track = tracks_[key];
             if (!track.empty() && track.back().hostMilliseconds >= hostMilliseconds) continue;

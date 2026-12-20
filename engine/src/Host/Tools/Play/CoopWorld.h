@@ -18,9 +18,9 @@ class CoopSession;
 
 // CoopWorld: the level objects' places in a co-op session (docs/after-finishing/coop.md 12, step C5), engine level and
 // the host's. The host's world moves its level objects (the doors, the lifts, the movers, the props the physics
-// pushes): the flush names each whose matrix changed (Objects::matrixObserverSet), and about 20 times a second the host
+// pushes): the flush names each whose matrix changed (Objects::matrixObserverSet), and about 30 times a second the host
 // sends those that moved since they were last sent (a first byte of 0xF1 on the state channel, unreliable). A guest
-// shows each 100 ms in the past, between the two states round that time, set on the object after its own object pass
+// shows each 70 ms in the past, between the two states round that time, set on the object after its own object pass
 // and before the flush, so whatever its own gamecode did to that object this frame is not what shows. The exe's own
 // replication natives (`REP_*`, dead reckoning) are empty stubs with no caller: this is ours.
 //
@@ -37,7 +37,7 @@ public:
     // The guest's, before the flush: the states received read, the shown places set
     void guestFrame();
 
-    // The host's, after the flush: the places that changed since the last send, about 20 times a second
+    // The host's, after the flush: the places that changed since the last send, about 30 times a second
     void hostFrame(f64 frameMilliseconds);
 
     // How many objects the last frames moved (the checks' trace)

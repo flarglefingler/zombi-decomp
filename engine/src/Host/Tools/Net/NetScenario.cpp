@@ -165,10 +165,17 @@ int runScenario(const ScenarioOptions& options) {
     int frame = 0;
     std::vector<SessionEvent> events;
 
+    auto pump = [&] {
+        events.clear();
+        // Simulated pings must occupy the same place in the seeded send sequence even if the
+        // two processes start a frame apart. The outer frame still drives delivery and timeout.
+        const int sessionFrame = link ? streamFrame : frame;
+        session.update(static_cast<uint64_t>(sessionFrame) * frameMilliseconds, events);
+    };
+
     for (; frame < maxFrames; ++frame) {
         if (link != nullptr) link->setTick(static_cast<uint64_t>(frame));
-        events.clear();
-        session.update(static_cast<uint64_t>(frame) * frameMilliseconds, events);
+        pump();
         for (const SessionEvent& event : events) {
             if (event.type == SessionEventType::JoinAccepted) {
                 inSession = true;
@@ -281,15 +288,13 @@ int runScenario(const ScenarioOptions& options) {
         session.leave();
         for (int step = 0; step < 20; ++step) {
             if (link != nullptr) link->setTick(static_cast<uint64_t>(++frame));
-            events.clear();
-            session.update(static_cast<uint64_t>(frame) * frameMilliseconds, events);
+            pump();
             std::this_thread::sleep_for(std::chrono::milliseconds(frameMilliseconds));
         }
     } else if (!peerLeft) {
         for (int step = 0; step < 300 && !peerLeft; ++step) {
             if (link != nullptr) link->setTick(static_cast<uint64_t>(++frame));
-            events.clear();
-            session.update(static_cast<uint64_t>(frame) * frameMilliseconds, events);
+            pump();
             for (const SessionEvent& event : events) {
                 if (event.type != SessionEventType::PlayerLeft) continue;
                 peerLeft = true;

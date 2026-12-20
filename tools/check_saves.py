@@ -165,6 +165,13 @@ def main():
         assert 0 <= hidden < arrived < shown, "health gauge did not return after area change"
         print("ok  health gauge returns after a late area change")
 
+        # A valid guest copy on disk is still off limits to an offline campaign.
+        guest_copy = folder / "ZombiU_data_2"
+        guest_copy.write_bytes((folder / "ZombiU_data_0").read_bytes())
+        run(folder, "--continue", "2", "--input", "3 .", succeeds=False)
+        assert guest_copy.read_bytes() == (folder / "ZombiU_data_0").read_bytes()
+        print("ok  single-player cannot continue from the co-op guest slot")
+
         # Files with a bad checksum must fail before a profile or a level is loaded.
         corrupt = folder / "corrupt"
         corrupt.mkdir()

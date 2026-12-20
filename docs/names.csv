@@ -20203,3 +20203,12 @@ type,Host::Render::Vulkan,,Runtime,engine/src/Host/Render/Vulkan/Passes/Runtime.
 type,Host::Render::Vulkan,,WindowPresenter,engine/src/Host/Render/Vulkan/Passes/Presentation.cpp,,,invented,,added: Vulkan pass integration 2026-12-12,applied
 type,,,PassObject,engine/src/Host/Render/Vulkan/Passes/Commands.h,,,invented,,added: Vulkan pass integration 2026-12-12,applied
 type,,,PassBindings,engine/src/Host/Render/Vulkan/Passes/Commands.h,,,invented,,added: Vulkan pass integration 2026-12-12,applied
+method,Host::Network::CoopSession,,rosterRevision,engine/src/Host/Network/CoopSession.h,,,invented,,"detect membership changes without polling peer statistics (docs/after-finishing/coop.md 12.79)",applied
+method,Host::Network::CoopSession,,messageReceive,engine/src/Host/Network/CoopSession.h,,,invented,,"route a received packet to its inbox (docs/after-finishing/coop.md 12.79)",applied
+method,Host::Tools::PlayerSession,,coopWorldUpdate,engine/src/Host/Tools/Play/PlayerSession.h,,,invented,,"keep world replication scoped to an active session (docs/after-finishing/coop.md 12.79)",applied
+function,Host::Tools::Net,,checkCoopRoster,engine/src/Host/Tools/Net/NetSessionChecks.cpp,,,invented,,"exercise roster and package delivery over UDP (docs/after-finishing/coop.md 12.79)",applied
+function,Rabbids,,campaignSlot,engine/src/Rabbids/Save/SaveManager/SaveManager.cpp,,,invented,,"reserve the guest save slot for active guests (docs/after-finishing/coop.md 12.79)",applied
+function,Rabbids,,hostPacketReceive,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"dispatch host requests (docs/after-finishing/coop.md 12.79)",applied
+function,Rabbids,,guestPacketReceive,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"dispatch guest updates (docs/after-finishing/coop.md 12.79)",applied
+function,Rabbids,,packetReceive,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"route shared and role-specific packets (docs/after-finishing/coop.md 12.79)",applied
+function,Rabbids,,packetsReceive,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"process deferred and live packets in order (docs/after-finishing/coop.md 12.79)",applied

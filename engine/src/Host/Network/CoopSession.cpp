@@ -10,8 +10,7 @@ namespace Host::Network {
 
 namespace {
 
-// The package's own messages: a first byte the gamecode's never starts with (the gamecode's are 1 and 2 so far; the
-// host's layer keeps the top of the range), then 1 + total size, or 2 + a chunk
+// The host reserves 0xF0 for the join package, followed by a start and byte count or a chunk.
 constexpr uint8_t kPackageMagic = 0xF0;
 constexpr uint8_t kPackageStart = 1;
 constexpr uint8_t kPackageChunk = 2;
@@ -82,40 +81,17 @@ void CoopSession::update(double frameMilliseconds) {
     frames_++;
     if (link_) link_->setTick(frames_);
 
-    std::vector<SessionEvent> events;
-    session_->update(uint64_t(clockMilliseconds_), events);
+    events_.clear();
+    session_->update(uint64_t(clockMilliseconds_), events_);
 
-    for (SessionEvent& event : events) {
+    // Only membership and connection events change the roster. A frame of pose packets can reuse it.
+    bool rosterChanged = false;
+    for (SessionEvent& event : events_) {
+        if (event.type != SessionEventType::Received) rosterChanged = true;
         switch (event.type) {
-            case SessionEventType::Received: {
-                if (!event.data.empty() && event.data[0] == kPackageMagic) {
-                    if (!session_->isHost()) packageReceive(event.data);
-                    break;
-                }
-
-                coop::Message message;
-                if (!event.data.empty() && event.data[0] >= kLobbyFirstKind) {
-                    message.from = event.playerId;
-                    message.channel = coop::Channel(uint8_t(event.channel));
-                    message.data = std::move(event.data);
-                    lobbyInbox_.push_back(std::move(message));
-                    break;
-                }
-
-                if (!event.data.empty() && event.data[0] > kPackageMagic) {
-                    message.from = event.playerId;
-                    message.channel = coop::Channel(uint8_t(event.channel));
-                    message.data = std::move(event.data);
-                    layerInbox_.push_back(std::move(message));
-                    break;
-                }
-
-                message.from = event.playerId;
-                message.channel = coop::Channel(uint8_t(event.channel));
-                message.data = std::move(event.data);
-                inbox_.push_back(std::move(message));
+            case SessionEventType::Received:
+                messageReceive(event);
                 break;
-            }
             case SessionEventType::JoinAccepted:
                 notices_.push_back("joined as player " + std::to_string(event.playerId));
                 break;
@@ -144,6 +120,32 @@ void CoopSession::update(double frameMilliseconds) {
                 break;
         }
     }
+
+    if (rosterChanged) {
+        ++rosterRevision_;
+        peers_ = session_->players();
+        std::erase_if(peers_, [this](const PlayerInfo& player) { return player.id == localPlayerId(); });
+    }
+}
+
+void CoopSession::messageReceive(SessionEvent& event) {
+    if (event.data.empty()) return;
+    const uint8_t kind = event.data.front();
+    if (kind == kPackageMagic) {
+        if (!isHost()) packageReceive(event.data);
+        return;
+    }
+
+    coop::Message message;
+    message.from = event.playerId;
+    message.channel = coop::Channel(uint8_t(event.channel));
+    message.data = std::move(event.data);
+    if (kind >= kLobbyFirstKind)
+        lobbyInbox_.push_back(std::move(message));
+    else if (kind > kPackageMagic)
+        layerInbox_.push_back(std::move(message));
+    else
+        inbox_.push_back(std::move(message));
 }
 
 // The host sends a guest its package: a start (the size), then the chunks, reliable and in order on the events channel
@@ -154,34 +156,43 @@ void CoopSession::packageSend(uint8_t playerId, const std::vector<uint8_t>& pack
     put32(start, uint32_t(package.size()));
     session_->send(playerId, Channel::Events, start.data(), start.size(), true);
 
+    if (package.empty()) return;
+    std::vector<uint8_t> chunk{kPackageMagic, kPackageChunk};
+    chunk.reserve(2 + std::min(kPackageChunkBytes, package.size()));
     for (size_t at = 0; at < package.size(); at += kPackageChunkBytes) {
         const size_t count = std::min(kPackageChunkBytes, package.size() - at);
-        std::vector<uint8_t> chunk{kPackageMagic, kPackageChunk};
-        chunk.insert(chunk.end(), package.begin() + long(at), package.begin() + long(at + count));
+        chunk.resize(2);
+        chunk.insert(chunk.end(), package.data() + at, package.data() + at + count);
         session_->send(playerId, Channel::Events, chunk.data(), chunk.size(), true);
     }
 
-    if (!package.empty()) notices_.push_back("package sent: " + std::to_string(package.size()) + " bytes");
+    notices_.push_back("package sent: " + std::to_string(package.size()) + " bytes");
 }
 
 bool CoopSession::packageReceive(const std::vector<uint8_t>& data) {
     if (data.size() < 2) return false;
 
-    if (data[1] == kPackageStart && data.size() == 6) {
-        packageExpected_ = get32(data.data() + 2);
-        if (packageExpected_ > kPackageMaxBytes) return false;
-
+    if (data[1] == kPackageStart) {
         package_.clear();
+        packageReady_ = false;
+        packageExpected_ = 0;
+        if (data.size() != 6) return false;
+        const uint32_t expected = get32(data.data() + 2);
+        if (expected > kPackageMaxBytes) return false;
+
+        packageExpected_ = expected;
+        package_.reserve(expected);
         packageReady_ = packageExpected_ == 0;
 
         return true;
     }
 
-    if (data[1] != kPackageChunk || packageReady_) return false;
+    if (data[1] != kPackageChunk || packageReady_ || !packageExpected_) return false;
+    const size_t count = data.size() - 2;
+    if (!count || count > kPackageChunkBytes || count > packageExpected_ - package_.size()) return false;
 
     package_.insert(package_.end(), data.begin() + 2, data.end());
-    if (package_.size() >= packageExpected_) {
-        package_.resize(packageExpected_);
+    if (package_.size() == packageExpected_) {
         packageReady_ = true;
         notices_.push_back("package received: " + std::to_string(package_.size()) + " bytes");
     }
@@ -195,25 +206,15 @@ bool CoopSession::active() const {
     return current == SessionState::Hosting || current == SessionState::Joined;
 }
 
-std::vector<PlayerInfo> CoopSession::others() const {
-    std::vector<PlayerInfo> result;
-    const uint8_t self = session_->localPlayerId();
-    for (const PlayerInfo& info : session_->players()) {
-        if (info.id != self) result.push_back(info);
-    }
-
-    return result;
-}
-
-int CoopSession::peerCount() const { return int(others().size()); }
+int CoopSession::peerCount() const { return int(peers_.size()); }
 
 bool CoopSession::peer(int index, coop::Peer& out) const {
-    const std::vector<PlayerInfo> list = others();
-    if (index < 0 || size_t(index) >= list.size()) return false;
+    if (index < 0 || size_t(index) >= peers_.size()) return false;
 
+    const PlayerInfo& player = peers_[size_t(index)];
     out = coop::Peer{};
-    out.playerId = list[size_t(index)].id;
-    out.name = list[size_t(index)].name;
+    out.playerId = player.id;
+    out.name = player.name;
     out.isHost = out.playerId == kHostPlayerId;
 
     PeerStatistics statistics;

@@ -90,6 +90,7 @@ public:
     bool active() const override;
     bool isHost() const override { return session_->isHost(); }
     uint8_t localPlayerId() const override { return session_->localPlayerId(); }
+    uint64_t rosterRevision() const { return rosterRevision_; }
     int peerCount() const override;
     bool peer(int index, coop::Peer& out) const override;
     bool send(uint8_t playerId, coop::Channel channel, const uint8_t* data, size_t size, bool reliable) override;
@@ -106,7 +107,10 @@ public:
 
 private:
     CoopSession() = default;
-    std::vector<PlayerInfo> others() const;
+    void messageReceive(SessionEvent& event);
+    std::vector<SessionEvent> events_;
+    uint64_t rosterRevision_ = 0;
+    std::vector<PlayerInfo> peers_;  // In session order, excluding this machine. Statistics are read live.
 
     // (`Session` alone would be the base class's name)
     std::unique_ptr<Network::Session> session_;

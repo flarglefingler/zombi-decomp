@@ -929,6 +929,7 @@ private:
     LyN::Input::PadInterface pads_;
     LyN::AiNative::InterfaceRegistryImplementation registry_;
     std::unique_ptr<CoopLobby> coopLobby_;  // ours (co-op): the menu's lobby (before coopWorld_: it goes after it)
+    void coopWorldUpdate();
     const Host::Network::CoopSession* coopWorldSession_ = nullptr;  // the session coopWorld_ was made for
     std::unique_ptr<CoopWorld> coopWorld_;  // ours (co-op): the level objects' places in a session
     std::unique_ptr<LyN::AiNative::Library> library_;

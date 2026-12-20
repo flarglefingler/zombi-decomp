@@ -5,9 +5,8 @@ A headless host and a headless guest in the Safe House subway (`M01M02_SafeHouse
 roaming zombie), both paced in real time (`--coop-pace`), each with its own save and config folders, over real UDP
 on a port the host picks. The guest walks; the host stands. What it checks:
  - the handshake: the host reports the guest in, the guest reports it joined as player 1;
- - the guest's pose reaches the host (about 20 a second) and the host makes a body for it in slot 1 (a
-   PlayableActor with Player::remote), which stands where the last pose put it (the body's place read at each
-   pose is the previous pose's, to a few millimetres);
+ - the guest's pose reaches the host, which places the body at the first pose and then interpolates
+   the movement on the sender's clock;
  - the host's zombies reach the guest, each matched to the guest's own copy by its save key and its place among
    that key's zombies, and the guest shows each where the host had it at the host time it shows (100 ms in the past,
    interpolated between the two states round it): the worst difference is printed with the delay numbers (lines
@@ -113,12 +112,11 @@ def check(host_text, guest_text):
     assert len(poses) > 50, f"few poses reached the host: {len(poses)}"
     sequences = [p[0] for p in poses]
     assert sequences == sorted(set(sequences)), "poses out of order or repeated"
-    moved = max(abs(a - b) for a, b in zip(poses[0][3], poses[-1][3]))
+    assert poses[0][3] == poses[0][4], f"guest body started at the model template: {poses[0]}"
     travelled = sum(((a[3][0] - b[3][0]) ** 2 + (a[3][1] - b[3][1]) ** 2) ** 0.5 for a, b in zip(poses[1:], poses))
     assert travelled > 3.0, f"the guest barely moved on the host's side: {travelled:.2f} m"
-    # the body stands where the poses put the guest a little before the newest one's stamp (docs/deviations.md T528, T530: shown in the
-    # past, between two poses, at the sender's clock; the body is read a frame before the pose arrives, and the link's latency varies by
-    # a few ms; poses at 60 a second, coop.md 12.68: within 20 to 130 ms)
+    # Network packets can bunch up before a physics step. Compare the actual placement time in
+    # replicaPlace against the sender's track, including the first step after a teleport.
     def along(when):
         for earlier, later in zip(poses, poses[1:]):
             if earlier[1] <= when <= later[1] and later[1] > earlier[1]:
@@ -126,13 +124,33 @@ def check(host_text, guest_text):
                 return [a + (b - a) * share for a, b in zip(earlier[3], later[3])]
         return None
 
-    worst_body = 0.0
-    for index in range(3, len(poses)):
-        shown = [along(poses[index][1] - delay) for delay in range(20, 131, 2)]
-        shown = [place for place in shown if place]
-        if shown:
-            worst_body = max(worst_body, min(max(abs(a - b) for a, b in zip(place, poses[index][4])) for place in shown))
-    assert worst_body < 0.05, f"the host's body is not where the poses put it 20 to 130 ms before the newest: {worst_body:.3f} m"
+    errors = []
+    placed = None
+    pose_index = 0
+    for line in host_text.splitlines():
+        if line.startswith("coop host pose from=1 "):
+            actual = poses[pose_index][4]
+            pose_index += 1
+            if placed is not None:
+                assert actual == placed, f"body moved between placement and the next pose: {actual} vs {placed}"
+        match = re.match(r"coop shown body slot=1 now=\d+ at=(\S+) latest=(\d+) x=(\S+) y=(\S+) z=(\S+)", line)
+        if not match:
+            continue
+        placed = tuple(map(float, match.groups()[2:]))
+        when, latest = float(match[1]), int(match[2])
+        if not when:  # only one sample, no interpolation yet
+            when = latest
+        assert latest - when <= 130, f"guest body fell behind by {latest - when:.1f} ms"
+        if when > latest:  # prediction beyond the last received sample
+            assert when - latest <= 120, "guest body extrapolated beyond the prediction limit"
+            continue
+        expected = along(when)
+        assert expected is not None, f"no received pose brackets {when}"
+        errors.append(max(abs(a - b) for a, b in zip(expected, placed)))
+    assert pose_index == len(poses)
+    assert len(errors) > 50, f"few guest body placements on the host: {len(errors)}"
+    worst_body = max(errors)
+    assert worst_body < 0.05, f"guest body off its track at the displayed time: {worst_body:.3f} m"
     print("ok    the guest's pose reaches the host and its body follows it (slot 1, Player::remote)")
     delays = [p[2] - p[1] for p in poses]
     base = min(delays)

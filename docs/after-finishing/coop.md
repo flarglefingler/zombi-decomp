@@ -1164,6 +1164,16 @@ level's trigger logic, but only the host selects level music. Guests follow chan
 for the current area, including silence. A local death or recap takes precedence.
 The cue starts locally without seeking to the host's playback position.
 
+### 12.79 Session lifetime and replication
+
+The lobby still handles menu input and LAN searches before a game starts. In single-player it only tracks key edges once keys held over from editing have been released. The world observer and in-game chat and nametag layer require an active session. A disconnect still runs the lobby pump so a guest can return to the menu.
+
+Only an active guest can start or continue in slot 2. Solo survivor selection ignores pending co-op appearance, outfit and loadout state. A newly created remote actor starts at its first network pose, before the first physics step. The first eight arrivals seed the clock from the least delayed sample so a slow first frame does not delay the next few seconds of movement. Destroying the body clears its motion samples and corrections.
+
+The host and guests cache peer names and IDs until a connection or membership event. Latency and loss still come from the transport. Chat checks the roster revision, and LAN announcements only need rebuilding when player count or game start changes. The host batches up to 24 changed matrices in one reusable datagram at 30 Hz. Save transfers reuse a chunk buffer and reserve the announced size on receipt. The wire layout is unchanged.
+
+The network self-check exercises a host and two guests, a multi-chunk save and a departure. The movement check compares the body with the first pose, then checks its placement against the sender's timeline and reads it back at the next packet. The save check attempts a solo continue with a valid guest file.
+
 ## 13. The merge ledger
 
 The existing files each step has changed, kept current as steps land, for checking a `git merge enhancements`.

@@ -119,11 +119,12 @@ bool SaveManager::coopCheckpoint() {
     if (!hasProfile_ || !g_savegame_SaveInterface || !CoopLink::guest()) return false;
     snapshot();
     const auto box = churchBytes(profile_);
-    if (!box.empty() && !g_savegame_SaveInterface->write(coopChurchFileName().c_str(), box.data(),
-                                                         u32(box.size()), kPlayerFileVersion)) return false;
+    if (!box.empty() &&
+        !g_savegame_SaveInterface->write(coopChurchFileName().c_str(), box.data(), u32(box.size()), kPlayerFileVersion))
+        return false;
     const auto bytes = playerBytes(profile_);
     return !bytes.empty() && g_savegame_SaveInterface->write(coopPlayerFileName().c_str(), bytes.data(),
-                                                           u32(bytes.size()), kPlayerFileVersion);
+                                                             u32(bytes.size()), kPlayerFileVersion);
 }
 
 void SaveManager::coopPlayerFilePrepare() {
@@ -235,7 +236,7 @@ void SaveManager::coopGuestPlayerApply() {
 }
 
 void SaveManager::coopLoadoutMake() {
-    if (!coopDnaHeld_ || coopLoadoutDone_) return;
+    if (!coopDnaHeld_ || coopLoadoutDone_ || !CoopLink::active()) return;
 
     coopLoadoutDone_ = true;
     // The profile takes ownership of the pick below. Future rebirths must
@@ -263,6 +264,8 @@ void SaveManager::coopLoadoutMake() {
 }
 
 void SaveManager::coopSurvivorMake() {
+    if (!CoopLink::active()) return;
+
     // A guest that started at a level directly (no host save, so no guest player block to read) is a new survivor too,
     // and so is a host whose campaign is new (not continued from a save: it has no survivor of its own yet)
     if (!coopSurvivorPending_ && !coopSurvivorDone_ &&
@@ -311,6 +314,8 @@ void SaveManager::coopSurvivorMake() {
 namespace Rabbids {
 
 SurvivorRestrict SaveManager::coopRestrict() const {
+    if (!CoopLink::active()) return {};
+
     SurvivorRestrict restrict;
     restrict.uniform = coopUniform_;
     if (coopUniform_) {
@@ -320,7 +325,7 @@ SurvivorRestrict SaveManager::coopRestrict() const {
     restrict.excluded = coopExcluded_;
     // A rebirth in a session takes only the families whose character kits the level loaded (the others' bodies would have no clothes
     // on the other machine): the session's own set, empty before it is known
-    if (CoopLink::active() && !coopUniform_) restrict.families = CoopLink::loadedFamilies();
+    if (!coopUniform_) restrict.families = CoopLink::loadedFamilies();
 
     return restrict;
 }

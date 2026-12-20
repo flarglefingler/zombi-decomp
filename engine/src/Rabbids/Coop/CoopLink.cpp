@@ -1,14 +1,10 @@
-#include "Rabbids/Audio/Music.h"
-#include "Rabbids/Gameplay/MountedWeapon.h"
-#include "Rabbids/Gameplay/Hazards/C4_Wall.h"
-#include "Rabbids/Behaviours/Player/PlayerWeapons.h"
 #include "Rabbids/Coop/CoopLink.h"
 
 #include <algorithm>
 #include <array>
 #include <bit>
-#include <cmath>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <deque>
@@ -20,64 +16,68 @@
 
 #include "Abi/Physics.h"
 #include "Gear/Logging/Trace.h"
-#include "Rabbids/Behaviours/Zombies/ZombieSpecials.h"
-#include "Rabbids/Behaviours/Zombies/ZombieGrabs.h"
+#include "Rabbids/Audio/Music.h"
+#include "Rabbids/Behaviours/ActionBehaviours.h"
 #include "Rabbids/Behaviours/Player/PlayerPaired.h"
 #include "Rabbids/Behaviours/Player/PlayerPosture.h"
-#include "Rabbids/Behaviours/ActionBehaviours.h"
-#include "Rabbids/Managers/AIManager.h"
-#include "Rabbids/Camera/CAM_PlayableActorCamera.h"
-#include "Rabbids/Gameplay/Hazards/Destructible.h"
-#include "Rabbids/Gameplay/Hazards/Paffable.h"
-#include "Rabbids/Gameplay/Hazards/Traps.h"
-#include "Rabbids/Weapons/Projectiles/Effect_Explosion.h"
-#include "Rabbids/Weapons/Projectiles/Projectile_SentFromHand.h"
-#include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
+#include "Rabbids/Behaviours/Player/PlayerWeapons.h"
+#include "Rabbids/Behaviours/Zombies/ZombieGrabs.h"
+#include "Rabbids/Behaviours/Zombies/ZombieHitReactions.h"
+#include "Rabbids/Behaviours/Zombies/ZombieSpecials.h"
 #include "Rabbids/Bunnies/BaseEnemy_Puppet.h"
 #include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Bunnies/BunnyPuppet/BunnyPuppet.h"
 #include "Rabbids/Bunnies/EnemyManager.h"
 #include "Rabbids/Bunnies/Spawning/AI_Spawner_Template.h"
 #include "Rabbids/Bunnies/Spawning/PlayerZombieSpawner.h"
-#include "Rabbids/Flow/Loading/LoadingKinds.h"
-#include "Rabbids/Flow/Loading/LoadingManager.h"
-#include "Rabbids/Behaviours/Zombies/ZombieHitReactions.h"
+#include "Rabbids/Camera/CAM_PlayableActorCamera.h"
 #include "Rabbids/Effects/SFXManager.h"
 #include "Rabbids/Entity/Entity.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
-#include "Rabbids/Flow/Universe.h"
+#include "Rabbids/Flow/Loading/LoadingKinds.h"
+#include "Rabbids/Flow/Loading/LoadingManager.h"
 #include "Rabbids/Flow/Missions/MissionManager.h"
-#include "Rabbids/Reflection/Reflection.h"
-#include "Rabbids/Save/SaveManager/SaveManager.h"
+#include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Gameplay/Doors/Door.h"
-#include "Rabbids/Gameplay/Loot/AI_InteractiveObjectCallback.h"
-#include "Rabbids/Gameplay/Loot/PickableObject.h"
-#include "Rabbids/Gameplay/Traversal/MovementAreas.h"
+#include "Rabbids/Gameplay/Hazards/C4_Wall.h"
+#include "Rabbids/Gameplay/Hazards/Destructible.h"
+#include "Rabbids/Gameplay/Hazards/Paffable.h"
+#include "Rabbids/Gameplay/Hazards/Traps.h"
 #include "Rabbids/Gameplay/Interactive/InteractiveCallback.h"
 #include "Rabbids/Gameplay/Interactive/InteractiveObjects.h"
+#include "Rabbids/Gameplay/Loot/AI_InteractiveObjectCallback.h"
+#include "Rabbids/Gameplay/Loot/PickableObject.h"
+#include "Rabbids/Gameplay/MountedWeapon.h"
+#include "Rabbids/Gameplay/Scanner/ScannerPickable.h"
+#include "Rabbids/Gameplay/Traversal/MovementAreas.h"
 #include "Rabbids/Library/Library.h"
+#include "Rabbids/Managers/AIManager.h"
 #include "Rabbids/Managers/GameManager.h"
-#include "Rabbids/Player/Inventory.h"
 #include "Rabbids/Math/Matrix.h"
+#include "Rabbids/Player/Inventory.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Puppet/Outfits/CharactersCyclingManager.h"
 #include "Rabbids/Puppet/Outfits/Shape_Manager.h"
 #include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Puppet/SoftCol.h"
+#include "Rabbids/Reflection/Reflection.h"
+#include "Rabbids/Save/SaveManager/SaveManager.h"
 #include "Rabbids/Triggers/ActivatorEvent.h"
 #include "Rabbids/Triggers/Sequencer_LD.h"
 #include "Rabbids/Triggers/Trigger.h"
+#include "Rabbids/UserInterface/DialogManager.h"
+#include "Rabbids/UserInterface/GamePad/APPQuestItems.h"
 #include "Rabbids/UserInterface/GamePad/AppAim/APPAim.h"
-#include "Rabbids/Gameplay/Scanner/ScannerPickable.h"
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/UserInterface/GamePad/MiniMap/MiniMap.h"
-#include "Rabbids/UserInterface/DialogManager.h"
-#include "Rabbids/UserInterface/GamePad/APPQuestItems.h"
 #include "Rabbids/Weapons/DamageInfo.h"
+#include "Rabbids/Weapons/Projectiles/Effect_Explosion.h"
+#include "Rabbids/Weapons/Projectiles/Projectile_SentFromHand.h"
+#include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
-// CoopLink: see CoopLink.h. The wire format is two packet kinds on the State channel, little-endian by the machine
-// (both ends are the same macOS build, a protocol version of the session's handshake guards the rest).
+// Gameplay messages use the same little-endian layout on macOS and Windows.
+// The session handshake checks the build before the first game message.
 namespace Rabbids {
 
 namespace {
@@ -334,8 +334,7 @@ constexpr u8 kZombieFullRagdoll = 128;
 constexpr u8 kZombieCarrier = 64;
 constexpr u8 kZombieDead = 4;  // a zombie's flags in the states: dead (its health out and not reviving)
 constexpr u8 kZombieRagdoll = 2;  // a zombie's flags in the states: its ragdoll's bodies (some) limp or powered
-constexpr u32 kRagdollRestPeriodTicks =
-    20;  // sleeping roots update once a second
+constexpr u32 kRagdollRestPeriodTicks = 20;  // sleeping roots update once a second
 constexpr size_t kRagdollSamples = 8;  // the guest keeps the last 8 streamed poses of a ragdoll
 constexpr u64 kRagdollFreshMilliseconds = 1500;  // a streamed pose older than this is not followed
 constexpr u32 kRagdollSteerSpanMilliseconds = 200;
@@ -355,8 +354,7 @@ constexpr u8 kNoHitter = 0xFF;  // a destructible's hit that no player made
 constexpr u8 kPacketJammer = 20;  // the radar jammer's teleport on the host, to the guests: on the events channel
 constexpr u8 kPacketFinish =
     19;  // a guest's finishing blow's begin or end on a zombie, to the host: on the events channel
-constexpr u8 kPacketEventStart =
-    28;  // an event the host started that takes every player, to the guests: events
+constexpr u8 kPacketEventStart = 28;  // an event the host started that takes every player, to the guests: events
 constexpr u32 kNightmareChuteEvent = 0xD4900400;  // CineEVT_RTC_MNm__M01_Nightmare_Fall.obj
 constexpr u32 kRavensChuteEvent = 0xA6D02BAE;  // CineEVT_RTC_MBrkLnRF__M08_RavensFlat.obj
 constexpr bool chuteEvent(u32 key) { return key == kNightmareChuteEvent || key == kRavensChuteEvent; }
@@ -896,7 +894,7 @@ void zombiesCollect(std::vector<ZombieRef>& out) {
     // ... and the previous survivor's zombie (no spawner of the level: coop.md 12.39)
     for (PlayerZombieSpawner* spawner : PlayerZombieSpawner::allInstances())
         if (BunnyActor* bunny = spawner ? spawner->zombie() : nullptr; bunny && bunny->object) {
-            out.push_back({nullptr, bunny, kPlayerZombieKey, 0});
+            out.push_back({nullptr, bunny, kPlayerZombieKey, 0, {}});
             break;
         }
 }
@@ -929,7 +927,8 @@ void extraWrite(Writer& packet, const BodyExtra& extra) {
     packet.u8v(extra.crouchDrop);
     packet.u16v(u16(extra.grabAction));
     packet.u16v(extra.health);
-    packet.u8v((extra.hasDose ? 1 : 0) | (extra.mount.key ? 2 : 0) | (extra.clipPhase >= 0 ? 4 : 0) | (extra.passage ? 8 : 0));
+    packet.u8v((extra.hasDose ? 1 : 0) | (extra.mount.key ? 2 : 0) | (extra.clipPhase >= 0 ? 4 : 0) |
+               (extra.passage ? 8 : 0));
     if (extra.passage) packet.u32v(extra.passage);
     if (extra.clipPhase >= 0) packet.u8v(u8(std::lround(extra.clipPhase * 255.0f)));
     if (extra.mount.key) {
@@ -1059,8 +1058,7 @@ BodyExtra extraOf(const PlayableActor& actor) {
     constexpr i32 kLiftTakeIn = 123;
     const bool water = actor.deepWaterShown() && actor.puppet();
     const bool waterLower = water && !actor.loweredOrNone();
-    if (water && !waterLower && actor.puppet()->actions().action() != kLiftTakeIn)
-        extra.flags |= kBodyDeepWater;
+    if (water && !waterLower && actor.puppet()->actions().action() != kLiftTakeIn) extra.flags |= kBodyDeepWater;
     if (actor.runningShown()) extra.flags |= kBodyRunning;
     extra.weapon = u16(actor.weaponTypeShown());
     // The scope switches puppets for the local camera. Its aim and release
@@ -1097,8 +1095,7 @@ BodyExtra extraOf(const PlayableActor& actor) {
             Gear::Vec3 aim = facing;
             if (application && application->object) {
                 const auto& view = application->viewMatrix();
-                if (std::hypot(view.m[4], view.m[5]) > 1e-4f)
-                    aim = {view.m[4], view.m[5], view.m[6]};
+                if (std::hypot(view.m[4], view.m[5]) > 1e-4f) aim = {view.m[4], view.m[5], view.m[6]};
             }
             extra.scanAim = std::atan2(aim.y, aim.x);
             // ... and its pitch too: the look the third-person body's aiming IK bends its spine toward (coop.md 12.35)
@@ -1107,8 +1104,9 @@ BodyExtra extraOf(const PlayableActor& actor) {
         // Slides and vaults both play Weapon_TakeIn at 1.5x before traversal.
         const bool obstacle = actor.isRunning(kBehaviourObstacle);
         const bool vault = obstacle && PlayableActor::RemoteBodyShown::vaultAction(body->actions().action());
-        const bool approaching = (obstacle && !vault) ||
-            (actor.isRunning(kBehaviourSlide) && body->actions().action() != PlayableActor::RemoteBodyShown::kSlideUnder);
+        const bool approaching =
+            (obstacle && !vault) || (actor.isRunning(kBehaviourSlide) &&
+                                     body->actions().action() != PlayableActor::RemoteBodyShown::kSlideUnder);
         // The cinematic's third-person sleep and the first-person get-up
         // share slot 500. Only the get-up carries the first-person clip phase.
         if (actor.alive() && body->kind() != kThirdPersonKind && actor.isRunning(kBehaviourPlayerAction) &&
@@ -1319,9 +1317,14 @@ void remoteLookKeep(u8 slot, const RemoteLook& parsed) {
 }
 
 // The body of the player in a slot, made when it is first heard of (false when it cannot be)
-bool remoteBodyEnsure(PlayerManager& players, u8 slot) {
+bool remoteBodyEnsure(PlayerManager& players, u8 slot, const Pose& pose) {
     if (g_remoteSeen[slot]) return true;
-    if (!players.remotePlayerMake(slot)) return false;
+    PlayableActor* actor = players.remotePlayerMake(slot);
+    if (!actor) return false;
+
+    // The template can be in a different room. Place the actor before any queries this frame,
+    // even if more poses arrive before the first after-physics placement.
+    poseApply(actor->object, pose);
 
     g_remoteSeen[slot] = true;
     g_remoteLook[slot].applied = false;
@@ -1373,9 +1376,14 @@ bool remotePoseUpdate(u8 slot, const Pose& pose, const BodyExtra& extra, u32 sen
     }
 
     const f64 offset = f64(now) - f64(sentMilliseconds);
-    if (!g_bodyDelay[slot].count) g_poseOffset[slot] = offset;
-    g_bodyDelay[slot].arrive(offset, kBodySendPeriodSeconds * 1000.0, 6.0);
+    // The first pose may have waited through a level load. Use the least delayed arrival
+    // during warmup, then let replicaPlace adjust the clock gradually during play.
+    BodyDelay& delay = g_bodyDelay[slot];
+    delay.arrive(offset, kBodySendPeriodSeconds * 1000.0, 6.0);
+    if (delay.count <= kShowDelayFewest) g_poseOffset[slot] = delay.least;
     g_remoteExtra[slot] = extra;
+    // A spawn or teleport is shown immediately, without interpolating across the discontinuity.
+    if (samples.empty()) g_poseShownAt[slot] = sentMilliseconds;
     samples.push_back({sentMilliseconds, pose, extra.scanAim, extra.facing, extra.platform});
     samples.back().pitch = extra.pitch;
     samples.back().scanning = (extra.flags & kBodyScanning) != 0;
@@ -1393,10 +1401,7 @@ bool remotePoseUpdate(u8 slot, const Pose& pose, const BodyExtra& extra, u32 sen
 void remoteBodyRemove(PlayerManager& players, u8 slot) {
     players.remotePlayerRemove(slot);
     g_remoteLook[slot] = RemoteLook{};
-    motionReset(slot);
-    g_remoteExtra[slot] = BodyExtra{};
-    g_remoteTurned[slot] = false;
-    g_remoteSeen[slot] = false;
+    CoopLink::bodyGone(slot);
 }
 
 // ---- the host's bodies of the guests (a guest that left: its body goes, its slot is free again) ----
@@ -1430,7 +1435,7 @@ void playerPoseReceive(u8 from, Reader& reader) {
 
     PlayerManager* players = PlayerManager::instance();
     if (!players || !players->actor()) return;  // not in play yet: the next pose finds it
-    if (!remoteBodyEnsure(*players, from)) return;
+    if (!remoteBodyEnsure(*players, from, pose)) return;
 
     // The body as it stands now: where the last pose put it (it is placed after each frame's physics)
     const Player* remote = players->player(from);
@@ -1553,7 +1558,7 @@ void bodiesReceive(Reader& reader) {
         if (!players || !players->actor() || !players->spawned()) continue;  // not in play yet
 
         const u8 slot = slotOf(id);
-        if (slot == PlayerManager::kLocalSlot || !remoteBodyEnsure(*players, slot)) continue;
+        if (slot == PlayerManager::kLocalSlot || !remoteBodyEnsure(*players, slot, pose)) continue;
         if (!remotePoseUpdate(slot, pose, extra, sentMilliseconds)) continue;
 
         // Only the host's snapshot carries music for the current area.
@@ -1564,8 +1569,8 @@ void bodiesReceive(Reader& reader) {
 
         // A live join uses the first playable host pose in the loaded area, never a pose
         // queued during a transition. A normal continue keeps its bed spawn.
-        if (g_spawnAtHost && id == coop::kHostPlayerId && serial == g_areaApplied &&
-            !(extra.flags & kBodyDead) && GameFlow::instance() && GameFlow::instance()->current() == GameFlow::kPlay) {
+        if (g_spawnAtHost && id == coop::kHostPlayerId && serial == g_areaApplied && !(extra.flags & kBodyDead) &&
+            GameFlow::instance() && GameFlow::instance()->current() == GameFlow::kPlay) {
             Gear::Mat4 at = Gear::Mat4::identity();
             for (int axis = 0; axis < 3; ++axis) at.at(axis, 3) = pose.position[axis];
             at.at(0, 1) = std::cos(extra.facing);
@@ -1986,8 +1991,8 @@ void nameTagsPublish() {
     // and the other full-screen states hide them at once (the game's own HUD is not drawn under them either)
     const GameFlow* flow = GameFlow::instance();
     const auto* lobby = CoopLink::lobby();
-    const bool playing = (!lobby || lobby->nameTagsOn()) && flow && flow->current() == GameFlow::kPlay &&
-                         players && players->mouseHeld();
+    const bool playing = (!lobby || lobby->nameTagsOn()) && flow && flow->current() == GameFlow::kPlay && players &&
+                         players->mouseHeld();
     for (u8 slot = 1; slot < coop::kMaxPlayers && players; slot++) {
         f32& alpha = g_tagAlpha[slot];
         if (!g_remoteSeen[slot] || !playing) {
@@ -2727,8 +2732,8 @@ void zombieShownApply() {
                     if (entity && part < entity->bodyCountGet()) {
                         if (auto* hit = entity->bodyGet(part)) {
                             hit->impulseApply(&impulse, true, true);
-                            Gear::trace(Gear::Channel::Coop, "coop guest ragdoll impulse key=%08X part=%u\n",
-                                        heard.key, unsigned(part));
+                            Gear::trace(Gear::Channel::Coop, "coop guest ragdoll impulse key=%08X part=%u\n", heard.key,
+                                        unsigned(part));
                         }
                     }
                 }
@@ -2836,7 +2841,7 @@ void ragdollsReceive(Reader& reader) {
         if (!reader.read(&sample.root, sizeof sample.root)) return;
         auto component = [&] { return f32(i16(reader.u16v())) / 32767.0f; };
         const Quat q{component(), component(), component(), component()};
-        const f32 norm = std::sqrt(q.x*q.x + q.y*q.y + q.z*q.z + q.w*q.w);
+        const f32 norm = std::sqrt(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w);
         if (reader.bad || norm < 0.99f || norm > 1.01f) return;
         sample.rotation = {q.x / norm, q.y / norm, q.z / norm, q.w / norm};
 
@@ -2934,8 +2939,8 @@ void ragdollShow(u32 key, BaseEnemy_Puppet& body, bool ragdolled, bool dead, dou
     const auto delta = mulRows(rigidInverseRows(root), corrected);
     const auto inverse = rigidInverseRows(delta);
     if (rotate && g_traceTick % 3 == 0 && Gear::traceOn(Gear::Channel::Coop))
-        Gear::trace(Gear::Channel::Coop, "coop guest ragdoll turn key=%08X radians=%.3f share=%.3f dead=%d\n",
-                    key, double(angle), double(turn), int(dead));
+        Gear::trace(Gear::Channel::Coop, "coop guest ragdoll turn key=%08X radians=%.3f share=%.3f dead=%d\n", key,
+                    double(angle), double(turn), int(dead));
 
     // The initial hit already supplies momentum. Blend out velocity
     // differences rather than overwriting a guest's collision response.
@@ -2972,8 +2977,7 @@ void ragdollShow(u32 key, BaseEnemy_Puppet& body, bool ragdolled, bool dead, dou
                 Gear::Vec3 velocity{};
                 physicsBody->linearVelocityGet(&velocity);
                 velocity = vecInFrame(inverse, velocity);
-                if (steer)
-                    velocity = {velocity.x + change.x, velocity.y + change.y, velocity.z + change.z};
+                if (steer) velocity = {velocity.x + change.x, velocity.y + change.y, velocity.z + change.z};
                 physicsBody->linearVelocitySet(&velocity, !dead);
             }
         }
@@ -3370,8 +3374,7 @@ void chuteJoin(const Gear::Vec3& at) {
         players->teleport(to);
     }
     Gear::trace(Gear::Channel::CoopEvent, "coop chute join at=%.2f,%.2f,%.2f from=%.2f,%.2f,%.2f moved=%d\n",
-                double(at.x), double(at.y), double(at.z), double(feet.x), double(feet.y), double(feet.z),
-                move ? 1 : 0);
+                double(at.x), double(at.y), double(at.z), double(feet.x), double(feet.y), double(feet.z), move ? 1 : 0);
 }
 
 void eventStartReceive(Reader& reader) {
@@ -3528,7 +3531,8 @@ void zombieStatesSend(const std::vector<ZombieRef>& zombies) {
             const BaseEnemy_Puppet* body = zombie.actor->body();
             const i32 action = body ? body->actions().action() : kNoAction;
             const i32 kit = body ? body->actions().kitAction() : -1;
-            const u16 speed = u16(std::clamp(body ? body->actions().speed() : 1.0f, 0.0f, 65.0f) * kActionSpeedScale + 0.5f);
+            const u16 speed =
+                u16(std::clamp(body ? body->actions().speed() : 1.0f, 0.0f, 65.0f) * kActionSpeedScale + 0.5f);
             // All defaults are local to this record. A dropped packet never
             // invalidates a later snapshot or a mid-game join.
             const u8 fields = (upright ? kUprightPose : 0) | (zombie.ordinal ? kHasOrdinal : 0) |
@@ -3571,7 +3575,8 @@ void zombieStatesSend(const std::vector<ZombieRef>& zombies) {
         }
 
         std::memcpy(packet.bytes.data() + kZombieHeaderBytes - sizeof count, &count, sizeof count);
-        Gear::trace(Gear::Channel::Coop, "coop zombie packet count=%u bytes=%zu\n", unsigned(count), packet.bytes.size());
+        Gear::trace(Gear::Channel::Coop, "coop zombie packet count=%u bytes=%zu\n", unsigned(count),
+                    packet.bytes.size());
         g_session->sendToAll(coop::Channel::State, packet.bytes.data(), packet.bytes.size(), false);
     }
 }
@@ -3642,7 +3647,8 @@ void zombieStatesReceive(Reader& reader) {
     // once so the jitter estimate doesn't depend on the number of zombies.
     if (!g_clockOffsetKnown || hostMilliseconds > g_clockSampleAt) {
         g_clockSampleAt = hostMilliseconds;
-        g_zombieDelay.arrive(double(g_session->timeMilliseconds()) - hostMilliseconds, kSendPeriodSeconds * 1000.0, 15.0);
+        g_zombieDelay.arrive(double(g_session->timeMilliseconds()) - hostMilliseconds, kSendPeriodSeconds * 1000.0,
+                             15.0);
         if (!g_clockOffsetKnown || std::fabs(g_zombieDelay.least - g_clockOffset) > kClockResetMilliseconds)
             g_clockOffset = g_zombieDelay.least;
         g_clockOffsetKnown = true;
@@ -3718,7 +3724,8 @@ void zombieStatesReceive(Reader& reader) {
             madeBefore != g_zombieMadeAt.end() && nowMs < madeBefore->second + kZombieMakeRetryMilliseconds;
         const auto look = g_zombieLooks.find(key);
         const bool checkPending = asked && nowMs >= madeBefore->second + kSpawnerWakeMilliseconds;
-        if (!present && (!asked || checkPending) && look != g_zombieLooks.end() && made < kZombiesMadePerBatch && flowPlaying()) {
+        if (!present && (!asked || checkPending) && look != g_zombieLooks.end() && made < kZombiesMadePerBatch &&
+            flowPlaying()) {
             // (its spawner's key: a horde's zombie has its own, coop.md 12.66)
             const auto of = g_zombieSpawnerOf.find(key);
             const u32 spawnerKey = of != g_zombieSpawnerOf.end() ? of->second : key;
@@ -4061,9 +4068,7 @@ bool gearReady() {
     return drc && drc->inventory() && drc->questItems() && drc->questItems()->isReady() && localInventory();
 }
 
-bool churchPickup(bool runtime, u32 id) {
-    return !runtime && (id == kChurchPistol || id == kChurchBackpack);
-}
+bool churchPickup(bool runtime, u32 id) { return !runtime && (id == kChurchPistol || id == kChurchBackpack); }
 
 void pickupGrantSend(const PickableObject& pickup, bool runtime, u32 id, u8 to) {
     Writer packet;
@@ -4728,8 +4733,7 @@ void interactionStep() {
     const auto& local = g_localInteraction;
     if (!local.target || local.waiting) return;
     Player* player = interactionPlayer();
-    if (!local.life.expired() && player && player->actor && player->actor->currentInteraction() == local.target)
-        return;
+    if (!local.life.expired() && player && player->actor && player->actor->currentInteraction() == local.target) return;
     g_localInteraction = {};
     interactionSend(g_session->localPlayerId(), 0);
 }
@@ -4740,7 +4744,8 @@ void interactionReceive(u8 from, Reader& reader) {
     if (reader.bad || id >= coop::kMaxPlayers) return;
     if (g_session->isHost()) {
         if (id != from || id == coop::kHostPlayerId) return;
-        const bool allowed = key && !interactionTaken(key, id) &&
+        const bool allowed =
+            key && !interactionTaken(key, id) &&
             (modelOfKey<Door>(key) || modelOfKey<ShortcutLoading>(key) || modelOfKey<InteractiveObjects>(key));
         interactionSend(id, allowed ? key : 0, !key);
         return;
@@ -4754,9 +4759,9 @@ void interactionReceive(u8 from, Reader& reader) {
         return;
     }
     Player* player = interactionPlayer();
-    if (local.waiting && local.key == key && !local.life.expired() && local.target->selected() &&
-        player && player->actor && player->actor->canSelectInteraction() &&
-        interactionKey(*local.target) == key && local.target->canInteract(player)) {
+    if (local.waiting && local.key == key && !local.life.expired() && local.target->selected() && player &&
+        player->actor && player->actor->canSelectInteraction() && interactionKey(*local.target) == key &&
+        local.target->canInteract(player)) {
         local.waiting = false;
         local.target->startUse(player);
     } else {
@@ -5350,6 +5355,8 @@ void CoopLink::campaignBegin(bool late, u32 areaSerial) {
     g_guestArea = {};
     g_areaApplied = areaSerial;
     g_spawnAtHost = late;
+    g_stepped = false;
+    g_inventoryEnteredByGuest = false;
     g_checkpointPending = false;
     g_passagesPending = false;
     g_towerHelicopter.cancel();
@@ -5500,13 +5507,7 @@ bool CoopLink::churchRespawn(PlayableActor& actor) {
 
 void CoopLink::playersReset() {
     g_churchPlaced = false;
-    for (u8 slot = 0; slot < coop::kMaxPlayers; slot++) {
-        g_remoteSeen[slot] = false;
-        motionReset(slot);
-        g_remoteExtra[slot] = BodyExtra{};
-        g_remoteTurned[slot] = false;
-        g_remoteLook[slot].applied = false;
-    }
+    for (u8 slot = 0; slot < coop::kMaxPlayers; slot++) bodyGone(slot);
 
     g_replicas.clear();
     g_zombieDelay = ShowDelay<90>{kShowDelayMilliseconds};
@@ -5549,13 +5550,267 @@ void CoopLink::bodyGone(u32 slot) {
     if (slot >= coop::kMaxPlayers) return;
 
     g_remoteSeen[slot] = false;
-    g_remoteSpeed[slot] = 0;
-    g_remoteVelocity[slot] = {};
-    g_remotePoseTime[slot] = 0;
+    motionReset(u8(slot));
     g_remoteExtra[slot] = BodyExtra{};
     g_remoteTurned[slot] = false;
     g_remoteLook[slot].applied = false;
 }
+
+namespace {
+
+void hostPacketReceive(u8 kind, u8 from, Reader& reader) {
+    switch (kind) {
+        case kPacketPlayerPose:
+            playerPoseReceive(from, reader);
+            return;
+        case kPacketZombieHit:
+            zombieHitReceive(from, reader);
+            return;
+        case kPacketFinish:
+            finishReceive(from, reader);
+            return;
+        case kPacketWorldHit:
+            worldHitReceive(from, reader);
+            return;
+        case kPacketUse:
+            useReceive(from, reader);
+            return;
+        case kPacketLook:
+            playerLookReceive(from, reader);
+            return;
+        case kPacketGrabCounter:
+            grabCounterReceive(from, reader);
+            return;
+        case kPacketLockRequest:
+            lockRequestReceive(from, reader);
+            return;
+        case kPacketDoorClose: {
+            const u32 key = reader.u32v();
+            const bool fast = reader.u8v() != 0;
+            if (Door* door = reader.bad ? nullptr : modelOfKey<Door>(key); door && door->openOrHidden())
+                door->closeFast(fast);
+            Gear::trace(Gear::Channel::Coop, "coop host door close from=%u key=%08X\n", unsigned(from), key);
+            return;
+        }
+        case kPacketMineExploded:
+            if (from != coop::kHostPlayerId) {
+                const u32 explosion = reader.u32v();
+                Gear::Vec3 position{}, normal{};
+                reader.read(&position, sizeof position);
+                reader.read(&normal, sizeof normal);
+                if (!reader.bad) {
+                    AI_MineTrap::explosionMake(explosion, position, normal);
+                    Gear::trace(Gear::Channel::Coop, "coop host mine exploded for player %u at=%.2f,%.2f,%.2f\n",
+                                unsigned(from), double(position.x), double(position.y), double(position.z));
+                }
+            }
+            return;
+        case kPacketInventoryEntered:
+            if (from != coop::kHostPlayerId) {
+                g_inventoryEnteredByGuest = true;
+                Gear::trace(Gear::Channel::Coop, "coop host inventory entered by player %u\n", unsigned(from));
+            }
+            return;
+        case kPacketPickupClaim:
+            pickupClaimReceive(from, reader);
+            return;
+        case kPacketPickupDrop:
+            pickupDropReceive(from, reader);
+            return;
+        case kPacketPickupsAsk:
+            pickupsAskReceive(from, reader);
+            return;
+        default:
+            return;
+    }
+}
+
+void guestPacketReceive(u8 kind, u8 from, Reader& reader) {
+    switch (kind) {
+        case kPacketSaved:
+            if (from == coop::kHostPlayerId) g_checkpointPending = true;
+            return;
+        case kPacketZombieStates:
+            zombieStatesReceive(reader);
+            return;
+        case kPacketJammer:
+            jammerReceive(reader);
+            return;
+        case kPacketExplosion:
+            explosionReceive(reader);
+            return;
+        case kPacketWorldPaf:
+            worldPafReceive(reader);
+            return;
+        case kPacketInteractiveUsed:
+            interactiveUsedReceive(reader);
+            return;
+        case kPacketExec:
+            execReceive(reader);
+            return;
+        case kPacketBodies:
+            bodiesReceive(reader);
+            return;
+        case kPacketDamage:
+            damageReceive(reader);
+            return;
+        case kPacketPlayerBlood: {
+            // the host's word that this guest's player made a close headshot: its own blood, as a single game's
+            if (PlayerManager* players = PlayerManager::instance())
+                if (Player* local = players->player(0); local && local->actor) local->actor->headshotBlood();
+            Gear::trace(Gear::Channel::Coop, "coop player blood from the host\n");
+            return;
+        }
+        case kPacketBite:
+            biteReceive(reader);
+            return;
+        case kPacketGrabStep:
+            grabStepReceive(reader);
+            return;
+        case kPacketArea:
+            areaReceive(reader);
+            return;
+        case kPacketZombieLook:
+            zombieLookReceive(reader);
+            return;
+        case kPacketDoor:
+            doorReceive(reader);
+            return;
+        case kPacketLookOf:
+            lookOfReceive(reader);
+            return;
+        case kPacketLadder:
+            ladderReceive(reader);
+            return;
+        case kPacketEventStart:
+            if (from == coop::kHostPlayerId) eventStartReceive(reader);
+            return;
+        case kPacketPickupGrant:
+            pickupGrantReceive(reader);
+            return;
+        case kPacketPickupGone:
+            pickupGoneReceive(reader);
+            return;
+        case kPacketPickupMade:
+            pickupMadeReceive(reader);
+            return;
+        case kPacketMissions:
+            missionsReceive(reader);
+            return;
+        case kPacketZombieShown:
+            zombieShownReceive(reader);
+            return;
+        case kPacketRagdolls:
+            ragdollsReceive(reader);
+            return;
+        case kPacketThrownStates:
+            thrownStatesReceive(reader);
+            return;
+        default:
+            return;
+    }
+}
+
+// Shared messages may travel either way. The remaining kinds are specific to the receiver's role.
+void packetReceive(const coop::Message& message, bool isHost) {
+    if (message.data.empty()) return;
+    const u8 from = message.from;
+    Reader reader{message.data};
+    const u8 kind = reader.u8v();
+    switch (kind) {
+        case kPacketC4Wall:
+            if (from < coop::kMaxPlayers && (from == coop::kHostPlayerId) != isHost) {
+                const u32 key = reader.u32v();
+                const auto action = C4_Wall::Sync(reader.u8v());
+                f32 remaining = 0;
+                if (reader.read(&remaining, sizeof remaining) && !reader.bad)
+                    if (auto* wall = modelOfKey<C4_Wall>(key)) wall->coopReceive(action, remaining, from);
+            }
+            return;
+        case kPacketDoorPull:
+            doorPullReceive(from, reader);
+            return;
+        case kPacketBodyEvent:
+            bodyEventReceive(from, reader);
+            return;
+        case kPacketBodySound:
+            bodySoundReceive(from, reader);
+            return;
+        case kPacketSignalSound:
+            signalSoundReceive(from, reader);
+            return;
+        case kPacketImpacts:
+            impactsReceive(from, reader);
+            return;
+        case kPacketTowerPassages: {
+            if (isHost)
+                towerPassagesSend(from);
+            else
+                towerPassagesReceive(reader);
+            return;
+        }
+        case kPacketScanned:
+            scannedReceive(from, reader);
+            return;
+        case kPacketDoorTried:
+            doorTriedReceive(from, reader);
+            return;
+        case kPacketManholeOpened:
+            manholeOpenedReceive(from, reader);
+            return;
+        case kPacketSurvivor:
+            survivorReceive(reader);
+            return;
+        case kPacketPause:
+            pauseReceive(from, reader);
+            return;
+        case kPacketLastZombie:
+            lastZombieReceive(from, reader);
+            return;
+        case kPacketPartyGear:
+            partyGearReceive(from, reader);
+            return;
+        case kPacketBagTaken:
+            bagTakenReceive(from, reader);
+            return;
+        case kPacketPartyItem:
+            partyItemReceive(from, reader);
+            return;
+        case kPacketInteraction:
+            interactionReceive(from, reader);
+            return;
+        case kPacketLootBusy:
+            lootBusyReceive(from, reader);
+            return;
+        case kPacketMounted:
+            mountedReceive(from, reader);
+            return;
+        case kPacketDoorSound:
+            doorSoundReceive(from, reader);
+            return;
+        case kPacketThrow:
+            throwReceive(from, reader);
+            return;
+        default:
+            break;
+    }
+
+    if (isHost)
+        hostPacketReceive(kind, from, reader);
+    else
+        guestPacketReceive(kind, from, reader);
+}
+
+// Survivor selection can read ahead during loading. Drain those messages first, in arrival order.
+void packetsReceive() {
+    const bool isHost = g_session->isHost();
+    std::vector<coop::Message> deferred;
+    deferred.swap(g_deferred);
+    for (const auto& message : deferred) packetReceive(message, isHost);
+    for (coop::Message message; g_session->poll(message);) packetReceive(message, isHost);
+}
+
+}  // namespace
 
 void CoopLink::update(f32 dt) {
     if (!active()) return;
@@ -5572,113 +5827,7 @@ void CoopLink::update(f32 dt) {
         g_perf = PerfClock{};
     }
 
-    std::vector<coop::Message> pending;
-    pending.swap(g_deferred);
-    for (coop::Message incoming; g_session->poll(incoming);) pending.push_back(std::move(incoming));
-    for (coop::Message& message : pending) {
-        if (message.data.empty()) continue;
-
-        Reader reader{message.data};
-        const u8 kind = reader.u8v();
-        if (kind == kPacketSaved && guest() && message.from == coop::kHostPlayerId) g_checkpointPending = true;
-        if (kind == kPacketPlayerPose && g_session->isHost()) playerPoseReceive(message.from, reader);
-        if (kind == kPacketZombieStates && !g_session->isHost()) zombieStatesReceive(reader);
-        if (kind == kPacketZombieHit && g_session->isHost()) zombieHitReceive(message.from, reader);
-        if (kind == kPacketFinish && g_session->isHost()) finishReceive(message.from, reader);
-        if (kind == kPacketJammer && !g_session->isHost()) jammerReceive(reader);
-        if (kind == kPacketExplosion && !g_session->isHost()) explosionReceive(reader);
-        if (kind == kPacketWorldHit && g_session->isHost()) worldHitReceive(message.from, reader);
-        if (kind == kPacketWorldPaf && !g_session->isHost()) worldPafReceive(reader);
-        if (kind == kPacketUse && g_session->isHost()) useReceive(message.from, reader);
-        if (kind == kPacketInteractiveUsed && !g_session->isHost()) interactiveUsedReceive(reader);
-        if (kind == kPacketExec && !g_session->isHost()) execReceive(reader);
-        if (kind == kPacketLook && g_session->isHost()) playerLookReceive(message.from, reader);
-        if (kind == kPacketBodies && !g_session->isHost()) bodiesReceive(reader);
-        if (kind == kPacketDamage && !g_session->isHost()) damageReceive(reader);
-        if (kind == kPacketPlayerBlood && !g_session->isHost()) {
-            // the host's word that this guest's player made a close headshot: its own blood, as a single game's
-            if (PlayerManager* players = PlayerManager::instance())
-                if (Player* local = players->player(0); local && local->actor) local->actor->headshotBlood();
-            Gear::trace(Gear::Channel::Coop, "coop player blood from the host\n");
-        }
-        if (kind == kPacketBite && !g_session->isHost()) biteReceive(reader);
-        if (kind == kPacketGrabStep && !g_session->isHost()) grabStepReceive(reader);
-        if (kind == kPacketGrabCounter && g_session->isHost()) grabCounterReceive(message.from, reader);
-        if (kind == kPacketArea && !g_session->isHost()) areaReceive(reader);
-        if (kind == kPacketZombieLook && !g_session->isHost()) zombieLookReceive(reader);
-        if (kind == kPacketDoor && !g_session->isHost()) doorReceive(reader);
-        if (kind == kPacketLockRequest && g_session->isHost()) lockRequestReceive(message.from, reader);
-        if (kind == kPacketC4Wall && message.from < coop::kMaxPlayers &&
-            (message.from == coop::kHostPlayerId) != g_session->isHost()) {
-            const u32 key = reader.u32v();
-            const auto action = C4_Wall::Sync(reader.u8v());
-            f32 remaining = 0;
-            if (reader.read(&remaining, sizeof remaining) && !reader.bad)
-                if (auto* wall = modelOfKey<C4_Wall>(key)) wall->coopReceive(action, remaining, message.from);
-        }
-        if (kind == kPacketDoorPull) doorPullReceive(message.from, reader);
-        if (kind == kPacketDoorClose && g_session->isHost()) {
-            const u32 key = reader.u32v();
-            const bool fast = reader.u8v() != 0;
-            if (Door* door = reader.bad ? nullptr : modelOfKey<Door>(key); door && door->openOrHidden())
-                door->closeFast(fast);
-            Gear::trace(Gear::Channel::Coop, "coop host door close from=%u key=%08X\n", unsigned(message.from), key);
-        }
-        if (kind == kPacketLookOf && !g_session->isHost()) lookOfReceive(reader);
-        if (kind == kPacketBodyEvent) bodyEventReceive(message.from, reader);
-        if (kind == kPacketBodySound) bodySoundReceive(message.from, reader);
-        if (kind == kPacketSignalSound) signalSoundReceive(message.from, reader);
-        if (kind == kPacketImpacts) impactsReceive(message.from, reader);
-        if (kind == kPacketTowerPassages) {
-            if (g_session->isHost())
-                towerPassagesSend(message.from);
-            else
-                towerPassagesReceive(reader);
-        }
-        if (kind == kPacketScanned) scannedReceive(message.from, reader);
-        if (kind == kPacketDoorTried) doorTriedReceive(message.from, reader);
-        if (kind == kPacketManholeOpened) manholeOpenedReceive(message.from, reader);
-        if (kind == kPacketMineExploded && g_session->isHost() && message.from != coop::kHostPlayerId) {
-            const u32 explosion = reader.u32v();
-            Gear::Vec3 position{}, normal{};
-            reader.read(&position, sizeof position);
-            reader.read(&normal, sizeof normal);
-            if (!reader.bad) {
-                AI_MineTrap::explosionMake(explosion, position, normal);
-                Gear::trace(Gear::Channel::Coop, "coop host mine exploded for player %u at=%.2f,%.2f,%.2f\n",
-                            unsigned(message.from), double(position.x), double(position.y), double(position.z));
-            }
-        }
-        if (kind == kPacketInventoryEntered && g_session->isHost() && message.from != coop::kHostPlayerId) {
-            g_inventoryEnteredByGuest = true;
-            Gear::trace(Gear::Channel::Coop, "coop host inventory entered by player %u\n", unsigned(message.from));
-        }
-        if (kind == kPacketSurvivor) survivorReceive(reader);
-        if (kind == kPacketLadder && !g_session->isHost()) ladderReceive(reader);
-        if (kind == kPacketEventStart && !g_session->isHost() && message.from == coop::kHostPlayerId)
-            eventStartReceive(reader);
-        if (kind == kPacketPause) pauseReceive(message.from, reader);
-        if (kind == kPacketPickupClaim && g_session->isHost()) pickupClaimReceive(message.from, reader);
-        if (kind == kPacketPickupGrant && !g_session->isHost()) pickupGrantReceive(reader);
-        if (kind == kPacketPickupGone && !g_session->isHost()) pickupGoneReceive(reader);
-        if (kind == kPacketPickupMade && !g_session->isHost()) pickupMadeReceive(reader);
-        if (kind == kPacketPickupDrop && g_session->isHost()) pickupDropReceive(message.from, reader);
-        if (kind == kPacketPickupsAsk && g_session->isHost()) pickupsAskReceive(message.from, reader);
-        if (kind == kPacketLastZombie) lastZombieReceive(message.from, reader);
-        if (kind == kPacketPartyGear) partyGearReceive(message.from, reader);
-        if (kind == kPacketBagTaken) bagTakenReceive(message.from, reader);
-        if (kind == kPacketPartyItem) partyItemReceive(message.from, reader);
-        if (kind == kPacketInteraction) interactionReceive(message.from, reader);
-        if (kind == kPacketLootBusy) lootBusyReceive(message.from, reader);
-        if (kind == kPacketMounted) mountedReceive(message.from, reader);
-        if (kind == kPacketDoorSound) doorSoundReceive(message.from, reader);
-        if (kind == kPacketMissions && !g_session->isHost()) missionsReceive(reader);
-        if (kind == kPacketThrow) throwReceive(message.from, reader);
-        if (kind == kPacketZombieShown && !g_session->isHost()) zombieShownReceive(reader);
-        if (kind == kPacketRagdolls && !g_session->isHost()) ragdollsReceive(reader);
-        if (kind == kPacketThrownStates && !g_session->isHost()) thrownStatesReceive(reader);
-    }
-
+    packetsReceive();
     nameTagsPublish();
     deathsTell();
     playersUncollide();
@@ -6014,8 +6163,8 @@ bool CoopLink::othersAlive() {
 bool CoopLink::replicaCanFinish(const Entity& zombie) {
     if (!guest()) return true;
     const auto found = g_replicas.find(&zombie);
-    return found != g_replicas.end() && !found->second.samples.empty() &&
-           found->second.samples.back().canFinish && !found->second.prediction.killedAt;
+    return found != g_replicas.end() && !found->second.samples.empty() && found->second.samples.back().canFinish &&
+           !found->second.prediction.killedAt;
 }
 
 bool CoopLink::replicaDead(const Entity& zombie) {
@@ -6709,8 +6858,7 @@ bool CoopLink::replicaPlace(Entity& entity) {
             f64& at = g_poseShownAt[slot];
             // (past the latest pose a little: carried on while the next is late, coop.md 12.68)
             const f64 desired = f64(g_session->timeMilliseconds()) - offset - delay.value;
-            at = std::clamp(std::max(at, desired),
-                            f64(samples.front().sent), latest + kExtrapolateMostMilliseconds);
+            at = std::clamp(std::max(at, desired), f64(samples.front().sent), latest + kExtrapolateMostMilliseconds);
             size_t i = 0;
             while (i + 2 < samples.size() && samples[i + 1].sent <= at) i++;
             const PoseSample& from = samples[i];
@@ -6904,8 +7052,8 @@ bool CoopLink::replicaPlace(Entity& entity) {
         const ZombieSample& last = replica.samples.back();
         const bool dead = (last.flags & kZombieDead) != 0;
         const bool ragdolled = (last.flags & kZombieRagdoll) != 0;
-        const bool missing = !(body->ragdollFlagsGet() & 1) ||
-                             ((last.flags & kZombieFullRagdoll) && !body->ragdollFull());
+        const bool missing =
+            !(body->ragdollFlagsGet() & 1) || ((last.flags & kZombieFullRagdoll) && !body->ragdollFull());
         if (!dead || !ragdolled || !missing) {
             replica.corpseRetryAt = 0;
         } else if (!replica.corpseRetryAt || last.hostMilliseconds >= replica.corpseRetryAt) {

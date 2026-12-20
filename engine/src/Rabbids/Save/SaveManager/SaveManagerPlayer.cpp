@@ -543,7 +543,7 @@ void SaveManager::rebirth(bool useRebirthState) {
     Node& state = objectField(player, "state", SaveClass::kPlayerState);
     rebirthTorchesFill(state);  // 0x101BDDF0
     setBool(state, "newCharacter", true);
-    if (coopKeepDna_) {
+    if (coopKeepDna_ && CoopLink::active()) {
         // (ours, co-op: the survivor was picked before the kits: its DNA goes back into the replaced state)
         objectField(state, "character", SaveClass::kPlayerDna) = coopDna_;
     } else {
@@ -559,17 +559,12 @@ reflx::View SaveManager::spawnData() const {
     // Ours (co-op, coop.md 12.43): between a session's survivor pick and its loadout (coopSurvivorMake, coopLoadoutMake) the cached
     // family and template are the pick's (the kits are chosen by them), so its DNA is too: an actor made then (the host's early
     // createPlayer) wears the pick's outfit with the pick's materials, not the profile's former survivor's
-    if (coopDnaHeld_ && !coopLoadoutDone_) return viewOf(coopDna_).structField("m_SpawnData");
-    return viewOf(profile_)
-        .structField("player")
-        .structField("state")
-        .structField("character")
-        .structField("m_SpawnData");
+    return characterDna().structField("m_SpawnData");
 }
 
 reflx::View SaveManager::characterDna() const {
     if (!hasProfile_) return {};
-    if (coopDnaHeld_ && !coopLoadoutDone_) return viewOf(coopDna_);  // (the pick's, as spawnData)
+    if (coopDnaHeld_ && !coopLoadoutDone_ && CoopLink::active()) return viewOf(coopDna_);  // (the pick's, as spawnData)
     return viewOf(profile_).structField("player").structField("state").structField("character");
 }
 

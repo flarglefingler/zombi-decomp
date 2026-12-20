@@ -114,9 +114,10 @@ void names(Player& hud, MovieClip& list, const coop::Session* session, int count
         if (!session->nameTag(i, tag) || !(tag.alpha > 0)) continue;
         TagPlace place;
         const Gear::Vec3 point{tag.position[0], tag.position[1], tag.position[2]};
-        if (!nameTagPlace(camera, LyN::K3D::renderGlobals().ratio, width, height, point, &place) ||
-            place.depth > 40 || place.x < -0.05f * width || place.x > 1.05f * width ||
-            place.y < -0.05f * height || place.y > 1.05f * height) continue;
+        if (!nameTagPlace(camera, LyN::K3D::renderGlobals().ratio, width, height, point, &place) || place.depth > 40 ||
+            place.x < -0.05f * width || place.x > 1.05f * width || place.y < -0.05f * height ||
+            place.y > 1.05f * height)
+            continue;
 
         Label label(list, 3 * i + 1, tag.text, tag.alpha, false);
         const auto& layout = hud.layout(label.text);
@@ -147,12 +148,17 @@ void updateCoopHud(LyN::FIRe::Player& hud, const coop::Session* session, const G
     constexpr auto layerName = "_coopHud";
     static const SpriteDef empty;
     const auto& movie = hud.movie();
+    auto& root = hud.root();
+    auto* layer = root.childByName(layerName);
+    if (!session || !session->active()) {
+        if (layer) root.removeChild(layer->depth());
+        return;
+    }
+
     const auto lines = lobby.chatLines();
     std::string input;
     const bool typing = lobby.chatTyping(input);
-    auto& root = hud.root();
-    auto* layer = root.childByName(layerName);
-    const int count = session ? session->nameTagCount() : 0;
+    const int count = session->nameTagCount();
     if (!count && lines.empty() && !typing) {
         if (layer) root.removeChild(layer->depth());
         return;
@@ -183,8 +189,7 @@ void updateCoopHud(LyN::FIRe::Player& hud, const coop::Session* session, const G
         depth += 3;
     };
     if (typing) row("> " + input + "_", 1.0f, false, true);
-    for (auto it = lines.rbegin(); it != lines.rend(); ++it)
-        row(it->text, it->alpha, it->system, false);
+    for (auto it = lines.rbegin(); it != lines.rend(); ++it) row(it->text, it->alpha, it->system, false);
 }
 
 }  // namespace Host::Overlay

@@ -3,6 +3,7 @@
 #include <functional>
 #include <thread>
 
+#include "Network/CoopSession.h"
 #include "Network/EnetTransport.h"
 #include "Network/Message.h"
 #include "Tools/Net/NetCheckSupport.h"
@@ -17,6 +18,9 @@ using namespace Host::Network;
 
 SessionIdentity SessionRig::identity(const char* name) {
     SessionIdentity identity;
+    // The rig simulates separate processes. Sharing the process default token would replace the previous guest.
+    static uint64_t nextToken = 1000;
+    identity.token = ++nextToken;
     identity.buildId = 100;
     identity.dataFingerprint.fill(7);
     identity.playerName = name;
@@ -210,8 +214,9 @@ void checkHandshake(Checker& checker) {
         rig.pump();
         const SessionEvent* refused = old.first(SessionEventType::JoinRefused);
         checker.check(refused != nullptr && refused->reason == ReasonCode::ProtocolVersion &&
-                          contains(refused->text, "protocol 1") && contains(refused->text, "99") &&
-                          host.session->players().size() == 1 && host.count(SessionEventType::PlayerJoined) == 0,
+                          contains(refused->text, "protocol " + std::to_string(kProtocolVersion)) &&
+                          contains(refused->text, "99") && host.session->players().size() == 1 &&
+                          host.count(SessionEventType::PlayerJoined) == 0,
                       "refuses_a_wrong_protocol_version", refused ? refused->text : "");
 
         SessionIdentity otherData = SessionRig::identity("Data");
@@ -486,9 +491,73 @@ Member makeEnetMember(const SessionIdentity& identity) {
     return member;
 }
 
+void checkCoopRoster(Checker& checker) {
+    CoopOptions options;
+    options.host = true;
+    options.playerName = "Host";
+    options.package.resize(32001, 42);  // two full chunks and a final byte
+    std::string error;
+    auto host = CoopSession::start(options, &error);
+    if (!host) {
+        checker.check(false, "coop_roster_host", error);
+        return;
+    }
+
+    const auto package = std::move(options.package);
+    options.host = false;
+    options.address = "127.0.0.1";
+    options.port = host->listeningPort();
+    options.playerName = "Ann";
+    options.reconnectToken = 1;
+    auto ann = CoopSession::start(options, &error);
+    options.playerName = "Bob";
+    options.reconnectToken = 2;
+    auto bob = CoopSession::start(options, &error);
+    if (!ann || !bob) {
+        checker.check(false, "coop_roster_guests", error);
+        return;
+    }
+
+    auto wait = [&](auto done) {
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+        do {
+            host->update(2);
+            ann->update(2);
+            if (bob) bob->update(2);
+            if (done()) return true;
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        } while (std::chrono::steady_clock::now() < deadline);
+        return false;
+    };
+
+    coop::Peer peer;
+    const bool joined = wait([&] {
+        return host->peerCount() == 2 && ann->peerCount() == 2 && bob->peerCount() == 2 && ann->packageReady() &&
+               bob->packageReady();
+    });
+    checker.check(joined && ann->peer(0, peer) && peer.isHost && ann->peer(1, peer) && peer.name == "Bob" &&
+                      !ann->peer(2, peer) && !ann->peer(-1, peer),
+                  "coop_roster_excludes_self");
+    checker.check(ann->package() == package && bob->package() == package, "coop_join_package_chunk_order");
+
+    const auto revision = host->rosterRevision();
+    const uint8_t event[] = {1, 2};
+    ann->send(kHostPlayerId, coop::Channel::Events, event, sizeof event, true);
+    coop::Message received;
+    checker.check(wait([&] { return host->poll(received); }) && received.from == ann->localPlayerId() &&
+                      host->rosterRevision() == revision,
+                  "coop_payload_keeps_roster");
+
+    bob.reset();
+    checker.check(wait([&] { return host->peerCount() == 1 && ann->peerCount() == 1; }) && host->peer(0, peer) &&
+                      peer.name == "Ann" && host->rosterRevision() != revision,
+                  "coop_roster_after_leave");
+}
+
 }  // namespace
 
 void checkEnet(Checker& checker) {
+    checkCoopRoster(checker);
     Member host = makeEnetMember(SessionRig::identity("Sam"));
     Member guest = makeEnetMember(SessionRig::identity("Ann"));
     std::string error;

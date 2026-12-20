@@ -233,7 +233,8 @@ void CoopLobby::updateCampaignIntro(LyN::FIRe::Player& menu) const {
                      "together against the ever-growing horde of undead.\n\n"
                      "Resources are scarce, danger lurks around every corner, and survival is never guaranteed. "
                      "Work together, watch each other's backs, and make every decision count.\n\n"
-                     "Death is permanent, and every mistake could cost you everything. How long will you survive?\n\n" + version());
+                     "Death is permanent, and every mistake could cost you everything. How long will you survive?\n\n" +
+                     version());
     } else {
         // Keep the latest messages visible while waiting. Leave room for the prompt even
         // when a long player name or message wraps onto another line.
@@ -333,14 +334,15 @@ bool CoopLobby::sessionMake(bool host, const std::string& address, uint16_t port
 
 void CoopLobby::sessionDrop() {
     // (a hosted lobby's record goes with it)
-    if (discovery_ && !lanAnnounced_.empty()) {
+    if (discovery_ && announcedPlayers_ != 0) {
         discovery_->withdraw();
-        lanAnnounced_.clear();
+        announcedPlayers_ = 0;
         Gear::trace(Gear::Channel::CoopEvent, "coop lan withdrawn\n");
     }
     if (!session_) return;
     if (chatOpen_) typingEnd();
     chat_.clear();
+    chatRosterRevision_ = 0;
     chatPeers_.clear();
     chatScroll_ = 0;
     PlayerSession::coopSessionSet(nullptr);
@@ -405,8 +407,8 @@ bool CoopLobby::join(const std::string& text, std::string* message) {
     joinedAddress_ = address + ":" + std::to_string(port);
     state_ = coop::LobbyState::Joining;
     session_->silenceLimitSet(kLobbySilenceMilliseconds);
-    Gear::trace(Gear::Channel::CoopEvent, "coop lobby joining %s version=%s\n", hideIp_ ? "[hidden]" : joinedAddress_.c_str(),
-                version().c_str());
+    Gear::trace(Gear::Channel::CoopEvent, "coop lobby joining %s version=%s\n",
+                hideIp_ ? "[hidden]" : joinedAddress_.c_str(), version().c_str());
 
     return true;
 }
@@ -458,7 +460,8 @@ std::string CoopLobby::address() const {
 bool CoopLobby::addressCopy() {
     const std::string text = state_ == coop::LobbyState::Joined ? joinedAddress_ : address();
     const bool copied = services_.clipboard && services_.clipboard(text);
-    Gear::trace(Gear::Channel::CoopEvent, "coop lobby address %s %s\n", hideIp_ ? "[hidden]" : text.c_str(), copied ? "copied" : "not copied");
+    Gear::trace(Gear::Channel::CoopEvent, "coop lobby address %s %s\n", hideIp_ ? "[hidden]" : text.c_str(),
+                copied ? "copied" : "not copied");
 
     return copied;
 }
@@ -500,9 +503,7 @@ bool CoopLobby::start(const coop::LobbyStart& start) {
     return true;
 }
 
-uint32_t CoopLobby::pendingJoins() const {
-    return session_ && startChosen_ ? session_->pendingJoins() : 0;
-}
+uint32_t CoopLobby::pendingJoins() const { return session_ && startChosen_ ? session_->pendingJoins() : 0; }
 
 void CoopLobby::admitGuest(uint8_t id, const std::vector<u8>& package, uint32_t serial) {
     if (id >= coop::kMaxPlayers || !(pendingJoins() & (1u << id))) return;
@@ -611,12 +612,19 @@ void CoopLobby::typingKeys(const LyN::Input::Input& input) {
 }
 
 bool CoopLobby::frame(LyN::Input::Input& input) {
+    // Keep the edge detector current in solo play, without consuming any input. Finish suppressing
+    // keys held over from a text field before taking this shortcut.
+    Network::CoopSession* live = this->live();
+    if (!live && !lanSearching_ && typing_ == coop::Typing::Off && !filteringKeys_ && !chatOpen_) {
+        keysBefore_ = input.vk;
+        return false;
+    }
+
     // The local network: the host's record kept up to date, the search's finds
     lanAnnounce();
     lanPoll();
 
     // The lobby's messages (the menu's session's, or a --coop-host / --coop-join run's: the chat is in both)
-    Network::CoopSession* live = this->live();
     // The final package chunk and START can arrive in one pump. Promote the guest before draining START.
     if (session_ && state_ == coop::LobbyState::Joining && session_->joined() && session_->packageReady()) {
         state_ = coop::LobbyState::Joined;
@@ -640,12 +648,16 @@ bool CoopLobby::frame(LyN::Input::Input& input) {
     // A line being typed takes the keys; the keys held when it ends stay away from the game until they are let go
     const bool typing = typing_ != coop::Typing::Off;
     if (typing && typing_ == coop::Typing::Typing && !opened) typingKeys(input);
+    filteringKeys_ = false;
     for (size_t key = 0; key < input.vk.size(); key++) {
         const bool down = input.vk[key];
         if (typing && down) held_[key] = true;
         if (!down) held_[key] = false;
         keysBefore_[key] = down;
-        if (held_[key]) input.vk[key] = false;
+        if (held_[key]) {
+            filteringKeys_ = true;
+            input.vk[key] = false;
+        }
     }
 
     if (!typing) return false;
@@ -684,6 +696,9 @@ void CoopLobby::lobbyMessages(Network::CoopSession& session) {
 
 // The host: who joined and who left since the last frame, told to everyone (by the host's own list of its guests)
 void CoopLobby::chatPeersTell(Network::CoopSession& session) {
+    if (chatRosterRevision_ == session.rosterRevision()) return;
+    chatRosterRevision_ = session.rosterRevision();
+
     std::vector<std::pair<uint8_t, std::string>> now;
     for (int i = 0; i < session.peerCount(); i++) {
         coop::Peer peer;
@@ -738,7 +753,8 @@ bool CoopLobby::chatKeys(const LyN::Input::Input& input) {
     // Y opens chat once connected, unless the menu is editing another field.
     if (!on || typing_ != coop::Typing::Off) return false;
     if (state_ != coop::LobbyState::Idle && state_ != coop::LobbyState::Started &&
-        state_ != coop::LobbyState::Hosting && state_ != coop::LobbyState::Joined) return false;
+        state_ != coop::LobbyState::Hosting && state_ != coop::LobbyState::Joined)
+        return false;
     if (!pressed(kKeyY)) return false;
 
     chatOpen_ = true;
@@ -789,8 +805,8 @@ void CoopLobby::chatEvent(coop::ChatEvent event) {
         const std::string name = nameOf(session->localPlayerId());
         if (event == coop::ChatEvent::Saved) {
             LyN::SaveGame::SaveImplementation files;
-            if (campaignId_ && !files.write("ZombiU_coopcampaign", reinterpret_cast<const u8*>(&campaignId_),
-                                            sizeof campaignId_, 0))
+            if (campaignId_ &&
+                !files.write("ZombiU_coopcampaign", reinterpret_cast<const u8*>(&campaignId_), sizeof campaignId_, 0))
                 chatTell("Could not save the co-op campaign ID.", true);
             else
                 chatTell("Game saved.", true);
@@ -877,27 +893,27 @@ Network::Discovery* CoopLobby::discovery() {
 void CoopLobby::lanAnnounce() {
     if (!session_ || !session_->isHost() || !session_->active()) return;
 
+    // Name, build and port are fixed for the life of a hosted session.
+    const int players = playerCount();
+    if (players == announcedPlayers_ && startChosen_ == announcedPlaying_) return;
+
     Network::ServiceInfo record;
     record.name = (session_->localName().empty() ? std::string("Player1") : session_->localName()) + "'s game";
     record.port = port_;
     const std::string build = version();
-    record.text = {
-        {"version", build}, {"players", std::to_string(playerCount())}, {"playing", startChosen_ ? "1" : "0"}};
-    std::string key = record.name + "|" + std::to_string(record.port);
-    for (const auto& [field, value] : record.text) key += "|" + field + "=" + value;
-    if (key == lanAnnounced_) return;
-
+    record.text = {{"version", build}, {"players", std::to_string(players)}, {"playing", startChosen_ ? "1" : "0"}};
     Network::Discovery* lan = discovery();
     if (!lan) return;
 
     std::string error;
+    // Retry even a failed announcement only when the record changes.
+    announcedPlayers_ = players;
+    announcedPlaying_ = startChosen_;
     if (!lan->announce(record, &error)) {
         Gear::trace(Gear::Channel::CoopEvent, "coop lan announce failed: %s\n", error.c_str());
-        lanAnnounced_ = key;  // (not tried again until it changes)
         return;
     }
 
-    lanAnnounced_ = key;
     Gear::trace(Gear::Channel::CoopEvent, "coop lan announced \"%s\" port=%u players=%s playing=%s\n",
                 record.name.c_str(), unsigned(record.port), record.text["players"].c_str(),
                 record.text["playing"].c_str());
@@ -928,7 +944,7 @@ void CoopLobby::lanSearch(bool on) {
 }
 
 void CoopLobby::lanPoll() {
-    if (!discovery_ || (!lanSearching_ && lanAnnounced_.empty())) return;
+    if (!discovery_ || (!lanSearching_ && announcedPlayers_ == 0)) return;
 
     std::vector<Network::DiscoveryEvent> events;
     discovery_->poll(events);
@@ -961,7 +977,8 @@ void CoopLobby::lanPoll() {
         else
             *existing = game;
         Gear::trace(Gear::Channel::CoopEvent, "coop lan found \"%s\" at %s players=%d same_build=%d playing=%d\n",
-                    name.c_str(), hideIp_ ? "[hidden]" : game.address.c_str(), game.players, int(game.sameBuild), int(game.playing));
+                    name.c_str(), hideIp_ ? "[hidden]" : game.address.c_str(), game.players, int(game.sameBuild),
+                    int(game.playing));
     }
 }
 

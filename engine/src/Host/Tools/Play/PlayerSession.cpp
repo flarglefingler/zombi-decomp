@@ -126,6 +126,15 @@ namespace {
 Host::Network::CoopSession* g_coopSession = nullptr;
 }  // namespace
 
+// A joining or disconnected guest still needs the lobby pump, but has no world to replicate.
+void PlayerSession::coopWorldUpdate() {
+    auto* live = g_coopSession && g_coopSession->active() ? g_coopSession : nullptr;
+    if (live == coopWorldSession_) return;
+    coopWorld_.reset();
+    coopWorldSession_ = live;
+    if (live) coopWorld_ = std::make_unique<CoopWorld>(objects_, *live);
+}
+
 void PlayerSession::coopSessionSet(Host::Network::CoopSession* session) { g_coopSession = session; }
 
 const coop::Session* PlayerSession::coopSession() { return g_coopSession; }
@@ -190,8 +199,7 @@ PlayerSession::PlayerSession(const LyN::BigFile::Library& library, LyN::Collisio
     registry_.add(coop::kSessionInterface, g_coopSession ? static_cast<coop::Session*>(g_coopSession)
                                                          : static_cast<coop::Session*>(coopLobby_.get()));
     registry_.add(coop::kLobbyInterface, static_cast<coop::Lobby*>(coopLobby_.get()));
-    if (g_coopSession) coopWorld_ = std::make_unique<CoopWorld>(objects_, *g_coopSession);
-    coopWorldSession_ = g_coopSession;
+    coopWorldUpdate();
     LyN::World::nativesSet(&objects_);  // PTR_DAT_00D32724: the WOR_* natives' world
     objects_.setRenderParams(&renderParams_);
     objects_.setNavigationEditor(&navEditor_);
@@ -498,11 +506,7 @@ void PlayerSession::frameStart(f32 dt, const LyN::Input::Input& input) {
     // session the lobby made or dropped
     LyN::Input::Input frameInput = input;
     coopLobby_->frame(frameInput);
-    if (coopWorldSession_ != g_coopSession) {
-        coopWorld_.reset();
-        if (g_coopSession) coopWorld_ = std::make_unique<CoopWorld>(objects_, *g_coopSession);
-        coopWorldSession_ = g_coopSession;
-    }
+    coopWorldUpdate();
 
     LyN::Time::frame(dt);
     projectors_.setClock(LyN::Time::TIME_Get());  // [I] the render's clock (+0x33C) taken as TIME's
@@ -623,9 +627,10 @@ void PlayerSession::frameSubmit(f32 dt) {
             (flowNow >= kFlowStateLoadingFirst && flowNow <= kFlowStateLoadingLast) || flowNow == kFlowStateDirectStart;
         if (!loadingNow) tools_->coopFrame(dt);
     }
-    if (coopWorld_ && g_coopSession && !g_coopSession->isHost()) coopWorld_->guestFrame();
+    coopWorldUpdate();  // A quit to the menu can drop the session during the gamecode update.
+    if (coopWorld_ && !coopWorldSession_->isHost()) coopWorld_->guestFrame();
     objects_.flush();
-    if (coopWorld_ && g_coopSession && g_coopSession->isHost()) coopWorld_->hostFrame(double(dt) * 1000.0);
+    if (coopWorld_ && coopWorldSession_->isHost()) coopWorld_->hostFrame(double(dt) * 1000.0);
 
     // [I] The render's update of the registered K3D items (the run-time particle systems' steps,
     // 0x538420): after the flush, with the frame's dt
@@ -657,8 +662,7 @@ void PlayerSession::frameSubmit(f32 dt) {
             pointer.released = LyN::Input::IO_MouseButtonJustReleased(kFireMouseButton) != 0;
             fire_->feedPointer(pointer);
             fire_->advance(dt);
-            if (auto* menu = fire_->player(8); menu && menu->player)
-                coopLobby_->updateCampaignIntro(*menu->player);
+            if (auto* menu = fire_->player(8); menu && menu->player) coopLobby_->updateCampaignIntro(*menu->player);
         }
     }
 }

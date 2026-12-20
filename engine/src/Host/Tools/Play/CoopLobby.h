@@ -11,7 +11,9 @@
 #include "Abi/Coop.h"
 #include "Gear/Types.h"
 
-namespace LyN::FIRe { class Player; }
+namespace LyN::FIRe {
+class Player;
+}
 namespace LyN::Input {
 struct Input;
 }
@@ -182,6 +184,7 @@ private:
     std::string text_;
     bool textGiven_ = false;
     std::array<bool, 256> keysBefore_{};
+    bool filteringKeys_ = false;
     std::array<bool, 256> held_{};  // keys down while the line was typed, kept from the game until let go
 
     // The chat: its lines (the newest last, at most kChatKept), whether the typed line is the chat's, the scroll
@@ -194,13 +197,15 @@ private:
     bool chatOpen_ = false;
     size_t chatScroll_ = 0;
     // The host: the guests in as of the last frame (id, name), whose joining and leaving the chat tells
+    uint64_t chatRosterRevision_ = 0;
     std::vector<std::pair<uint8_t, std::string>> chatPeers_;
 
     // The local network (coop.md 12.30): the discovery, the record announced (its text, to announce again only on a change),
     // whether the menu searches, and what it found (by the record's name)
     std::unique_ptr<Network::Discovery> discovery_;
     bool discoveryTried_ = false;
-    std::string lanAnnounced_;
+    int announcedPlayers_ = 0;  // zero until a host publishes its first record
+    bool announcedPlaying_ = false;
     bool lanSearching_ = false;
     std::vector<coop::LanGame> lanGames_;
 };
