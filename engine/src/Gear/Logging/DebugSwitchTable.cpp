@@ -185,7 +185,7 @@ const std::vector<DebugSwitch>& debugSwitches() {
         {"ZD_FIRE_GC", "set", "engine", "FIRe: collects the ActionScript heap on every frame"},
         {"ZD_FIRE_DISPLAY_RATIO", "number", "engine", "FIRe: 0 draws the display at the target's size (the engine's old layout)"},
         {"ZD_ASPECT", "text", "engine", "the setting Aspect: letterbox (classic: the picture is 16:9 in black bars) or fill (the 3D view fills the window; the default); it overrides aspect.cfg in the config folder (docs/after-finishing/widescreen.md)"},
-        {"ZD_LOOT_STALL_GUARD", "on", "engine", "closes a loot container that would stall the player's use (docs/gameplay/loot.md 10, a deviation of ours)"},
+        {"ZD_LOOT_STALL_GUARD", "number", "engine", "set to 0 to reproduce the original stuck loot kneel (docs/gameplay/loot.md 10)"},
         {"ZD_PC_SCANNER_CORPSES", "text", "engine", "1: the scanner closes on the live list only, as the DLL does (deviation 12)"},
         {"ZD_AUDIO_STATS", "on", "engine", "the mixer's callback times and lock waits, per second and in total"},
 

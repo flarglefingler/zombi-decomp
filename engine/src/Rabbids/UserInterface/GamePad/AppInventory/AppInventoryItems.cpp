@@ -612,7 +612,7 @@ void AppInventory::lootStart(AI_InteractiveObjectCallback* container) {
 bool AppInventory::lootStallGuard() {
     static const bool enabled = [] {
         const char* value = Gear::switchGet("ZD_LOOT_STALL_GUARD");
-        return value && *value && std::string(value) != "0";
+        return !value || std::string(value) != "0";
     }();
 
     return enabled;

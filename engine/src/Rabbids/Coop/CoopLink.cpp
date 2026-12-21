@@ -951,6 +951,9 @@ void playerZombieRemove() {
 
 // A guest's copy removed: a spawner's through it (0x1023CCF0), a horde's zombie's object as that does (OBJ_DestroyRequest)
 void zombieCopyRemove(const ZombieRef& zombie) {
+    // An explosion can remove the actor before a dead snapshot gets sent.
+    if (zombie.actor && zombie.actor->explosive())
+        if (auto* body = dynamic_cast<BunnyPuppet*>(zombie.actor->body())) body->gasLeakSet(false);
     if (zombie.horde) {
         if (zombie.actor && zombie.actor->object) g_AIFunctionTable->OBJ_DestroyRequest(zombie.actor->object);
         std::erase_if(g_hordeZombies, [&](const HordeZombie& made) { return made.key == zombie.key; });
@@ -3826,6 +3829,8 @@ void zombieStatesReceive(Reader& reader) {
 
             g_zombieMadeAt.erase(key);
             if (!zombie.actor->d2e()) zombie.actor->coopCarrierSet((sample.flags & kZombieCarrier) != 0);
+            if ((sample.flags & kZombieDead) && zombie.actor->explosive())
+                if (auto* body = dynamic_cast<BunnyPuppet*>(zombie.actor->body())) body->gasLeakSet(false);
             // Guests skip the AI death behaviour that switches off the nurse's jammer.
             if (zombie.actor->jammer() && (sample.flags & (kZombieJammerOff | kZombieDead)) &&
                 !zombie.actor->jammerDeathHandled()) {
@@ -6294,7 +6299,7 @@ bool CoopLink::replicaCanFinish(const Entity& zombie) {
 }
 
 bool CoopLink::replicaDead(const Entity& zombie) {
-    if (host()) return false;
+    if (!guest()) return false;
 
     const auto found = g_replicas.find(&zombie);
     return found != g_replicas.end() && !found->second.samples.empty() &&

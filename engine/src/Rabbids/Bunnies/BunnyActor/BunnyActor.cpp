@@ -602,7 +602,7 @@ void BunnyActor::update3(f32 dt) {
         std::sqrt((zombiePosition.x - playerPosition.x) * (zombiePosition.x - playerPosition.x) + dy * dy +
                   (zombiePosition.z - playerPosition.z) * (zombiePosition.z - playerPosition.z));
 
-    gasLeakUpdate(distance);
+    if (!explosive_ || !CoopLink::replicaDead(*this)) gasLeakUpdate(distance);
     jammerTorchUpdate(*firstPlayer, distance, dt);
 
     // The former survivor's name tag (BunnyActorDamage.cpp)

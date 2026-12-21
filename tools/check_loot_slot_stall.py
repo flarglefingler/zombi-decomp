@@ -11,7 +11,7 @@ The case: the supermarket's hanged corpse (head cut at 6 s) is looted at 6.9 s w
 the crawler's prepare takes the puncher slot 0.75 s into the loot (the screen goes, `loot list: the player is
 PUNCHED`), and a `--zpaf` kills it at 8.3 s, before its blow connects (the slot is free again, `puncher -`). The player
 has full health, no screen, the prompt of the minimap's tab and the kneel, for as long as the run goes (known bug 257);
-with `ZD_LOOT_STALL_GUARD=1` (a deviation of ours) the screen's going off closes the container and the exit's
+with the default guard (a deviation of ours) the screen's going off closes the container and the exit's
 use ends the kneel a frame later.
 """
 import os
@@ -37,9 +37,9 @@ def trace(log):
 def stall_case(folder, guard):
     os.environ["ZD_LOOT_TRACE"] = "1"
     if guard:
-        os.environ["ZD_LOOT_STALL_GUARD"] = "1"
-    else:
         os.environ.pop("ZD_LOOT_STALL_GUARD", None)
+    else:
+        os.environ["ZD_LOOT_STALL_GUARD"] = "0"
     try:
         # E at 6.9 s (frame 414); 25 s of waiting; Tab at the end, which a stuck kneel can't use
         return hanged(folder, "414 .;3 E;1500 .;1 Tab;120 .", extra=CRAWLER)
@@ -90,11 +90,8 @@ def main():
               "and ends the kneel (behaviours back to [3C 12], Tab opens the backpack)")
 
         # The guard changes nothing else: the corpse looted and closed with Tab
-        os.environ["ZD_LOOT_STALL_GUARD"] = "1"
-        try:
-            log = hanged(folder / "plain", "414 .;3 E;130 .;1 Tab;300 .")
-        finally:
-            del os.environ["ZD_LOOT_STALL_GUARD"]
+        log = hanged(folder / "plain", "414 .;3 E;390 .;1 Tab;300 .")
+        assert "34" in [b for f, b in player_behaviours(log) if f < 804][-1], "active search timed out"
         check_closed(log, "the guard on, no crawler")
         print("ok  with the guard on an ordinary loot opens and closes as before")
 

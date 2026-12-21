@@ -6,6 +6,7 @@
 #include "Rabbids/Camera/CAM_PlayableActorCamera.h"
 #include "Rabbids/Entity/EntityCommand.h"
 #include "Rabbids/Managers/AIManager.h"
+#include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Gameplay/Interactive/InteractiveObjects.h"
@@ -585,6 +586,7 @@ i32 BehaviourInteraction::update(f32 dt, bool abort) {
                 puppet->playGenericAction(generic, false, false, 0);  // 0x1025BF90
             }
 
+            timer_ = 0.0f;  // The walk-in is over. Time only a missing loot screen from here.
             state_ = kStateAction;
         } else {
             state_ = kStateDone;
@@ -602,6 +604,25 @@ i32 BehaviourInteraction::update(f32 dt, bool abort) {
 
         if (puppet && puppet->actions().genericDone(generic_)) state_ = kStateDone;  // 0x1025BEA0
         if (puppet && puppet->signalNow(kSignalWalk)) actor.walkCommand();  // 0x100F5A50
+
+        // A body search loops until the inventory starts its exit. A failed open or a lost
+        // container can leave no app to do that. Finish through endUse so the camera, weapon
+        // and co-op lock are released together (docs/gameplay/loot.md 10).
+        constexpr i32 kWaterBodyLoot = 0x1000027;
+        constexpr f32 kMissingLootSeconds = 3.0f;
+        if (state_ == kStateAction && (generic == kGenericBodyLoot || generic == kWaterBodyLoot) &&
+            AppInventory::lootStallGuard()) {
+            DRCManager* drc = DRCManager::instance();
+            AppInventory* inventory = drc ? drc->inventory() : nullptr;
+            const bool searching = inventory && inventory->looting() && inventory->on() &&
+                                   drc->current() == DRCManager::kInventory && inventory->lootContainer();
+            timer_ = searching ? 0.0f : timer_ + dt;
+            if (timer_ >= kMissingLootSeconds) {
+                loot_trace::line("body search ended: missing loot screen");
+                if (inventory && inventory->looting()) inventory->lootEndAs(false);
+                state_ = kStateDone;
+            }
+        }
 
         if (loot_trace::on()) {
             // ZD_LOOT_TRACE: every half second of the wait, where it stands (a loot that never ends)

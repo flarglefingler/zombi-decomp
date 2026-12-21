@@ -1183,6 +1183,12 @@ The network self-check exercises a host and two guests, a multi-chunk save and a
 - The Raven's Flat crash stack went through Actor::groundMaterialUpdate and MDF_OwnerGet after the chute streamed in the landing. Collision reports can point into the previous world. Objects::levelSet now clears them on collision replacement in all modes. This is a suspected cause. The chute remains a shared event.
 - Checks in tools/check_coop_world.py exercise the guest's sewer map, a distant airlock and the Raven's Flat chute. tools/check_coop_lobby.py checks the pad and visible minimap after joining in progress.
 
+### 12.81 Loot recovery and guest zombie deaths (1.0.3)
+
+The loot interruption guard now runs by default in solo play and co-op. A body search also ends if the inventory stays missing for three seconds. See docs/gameplay/loot.md section 10.
+
+Guests keep local zombie AI disabled. The host's confirmed death flag now clears hostile targeting, prevents another sonar ping, removes existing dots and stops the explosive zombie's gas sound. Removal also stops the sound when the blast skips the dead snapshot. These changes leave corpse physics and loot in place.
+
 ## 13. The merge ledger
 
 The existing files each step has changed, kept current as steps land, for checking a `git merge enhancements`.

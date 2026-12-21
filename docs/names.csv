@@ -20227,3 +20227,5 @@ method,Rabbids::CoopLink,,areaRelease,engine/src/Rabbids/Coop/CoopLink.h,,,inven
 method,Rabbids::DynLoading,,streamSend,engine/src/Rabbids/Flow/Loading/LoadingKinds.h,,,invented,,"added: co-op party travel (docs/after-finishing/coop.md 12.80)",applied
 method,Rabbids::DynLoading,,streamReady,engine/src/Rabbids/Flow/Loading/LoadingKinds.h,,,invented,,"added: co-op party travel (docs/after-finishing/coop.md 12.80)",applied
 method,Rabbids::DynLoading,,streamFollow,engine/src/Rabbids/Flow/Loading/LoadingKinds.h,,,invented,,"added: co-op party travel (docs/after-finishing/coop.md 12.80)",applied
+constant,Rabbids,,kWaterBodyLoot,engine/src/Rabbids/Behaviours/Player/PlayerInteraction.cpp,,,invented,,"added: body search recovery (docs/gameplay/loot.md 10)",applied
+constant,Rabbids,,kMissingLootSeconds,engine/src/Rabbids/Behaviours/Player/PlayerInteraction.cpp,,,invented,,"added: body search recovery (docs/gameplay/loot.md 10)",applied

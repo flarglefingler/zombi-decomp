@@ -3,6 +3,7 @@
 #include "Abi/Physics.h"
 #include "Rabbids/Bunnies/BunnyPuppet/BunnyPuppet.h"
 #include "Rabbids/Entity/Actor.h"
+#include "Rabbids/Coop/CoopLink.h"
 #include "Rabbids/Gameplay/GPE_Raven.h"
 #include "Rabbids/Managers/GameMaterialManagers.h"
 #include "Rabbids/Math/Vector.h"
@@ -234,7 +235,7 @@ void Weapon_Entity::crosshairTargetUpdate() {
                     hostile = false;
                     targetKept = false;
                 } else if (const Actor* actor = dynamic_cast<const Actor*>(puppet->entity())) {
-                    if (actor->health() <= 0.0f) {
+                    if (actor->health() <= 0.0f || CoopLink::replicaDead(*actor)) {
                         hostile = false;
                         targetKept = false;
                     }

@@ -841,6 +841,7 @@ void MiniMap::sonarUpdate(f32 dt) {
 
         // The icon's frame: a zombie's (0x10049490) 7, a previous survivor's (+0xE7A) 6, another 0x19
         const BunnyActor* zombie = instanceOf<BunnyActor>(entryObject);
+        if (zombie && CoopLink::replicaDead(*zombie)) continue;
         i32 frame = kDotFrameOther;
         if (zombie) frame = zombie->playerZombie() ? kDotFramePreviousSurvivor : kDotFrameZombie;
 
@@ -875,7 +876,9 @@ void MiniMap::sonarUpdate(f32 dt) {
     for (size_t i = 0; i < dots_.size();) {
         Dot& dot = dots_[i];
         OBJ* dotObject = resolve(dot.object);
-        if (dotLifetime() <= dot.time || !dotObject) {
+        // A previous ping can still be on screen when the host confirms the kill.
+        const auto* replica = dotObject && CoopLink::guest() ? instanceOf<BunnyActor>(dotObject) : nullptr;
+        if (dotLifetime() <= dot.time || !dotObject || (replica && CoopLink::replicaDead(*replica))) {
             dots_.erase(dots_.begin() + i32(i));  // 0x100D8C20
             continue;
         }

@@ -620,12 +620,13 @@ attacking; the sectors keep the corpse active at the user's spot (`--object-acti
 the walk-in's teleport places the player at 1.0 m from the callback point (it can't produce the report's 0.5 to 0.65 m from the corpse, which
 is a player placed there by something else, or a corpse that lay elsewhere).
 
-**The guard** (a deviation, deviations.md 14, off by default): `ZD_LOOT_STALL_GUARD=1` makes `AppInventory::activeSet(false)`
+**The guard** (a deviation, deviations.md 14, on by default in co-op builds including solo play): `ZD_LOOT_STALL_GUARD=1` makes `AppInventory::activeSet(false)`
 close the container (`lootEndAs(true)`, `0x101FA320(0)` as it runs with the application on) when the application goes
 off with the looting and its reference still set. The container's close then starts the exit callback's use (the
 third-person `0x1000009`), the kneel ends a frame later with the screen gone, and the zombie's blow, if it comes, finds
-a standing player. The container-gone case can't be closed (no container) and is not guarded. With it off the run is
-the DLL's. The retail check: whether the Wii U / PC game stalls the same way (a zombie that begins its attack while the
+a standing player. For body and water searches, BehaviourInteraction also ends the use after three seconds without a live loot
+screen. Time spent in the inventory does not count. This covers a missing container or a screen that never opened.
+Set `ZD_LOOT_STALL_GUARD=0` to reproduce the original stall. The retail check: whether the Wii U / PC game stalls the same way (a zombie that begins its attack while the
 screen is open, then dies or misses).
 
 **Diagnostics for a live stall** (`ZD_LOOT_TRACE=1`, [engine.md](../engine.md) debug variables): the lines now say who
