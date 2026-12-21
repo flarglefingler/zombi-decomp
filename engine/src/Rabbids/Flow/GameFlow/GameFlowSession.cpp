@@ -309,7 +309,7 @@ void GameFlow::loadingUpdate() {
     if (!loaded_) {
         const bool idle = ready && loading->idle();  // 0x101B1E30
         const SaveManager* saves = saveManager();
-        if (idle && downloadsIdle && !(saves && saves->busy())) loaded_ = true;  // 0x101BD0E0
+        if (idle && downloadsIdle && !(saves && saves->busy()) && CoopLink::areaReady()) loaded_ = true;  // 0x101BD0E0
     }
 }
 
@@ -357,6 +357,7 @@ void GameFlow::loadingEndUpdate() {
 
     DebugText::print(0.5f, 0.05f, kDebugTextWhite, "LOADING...");
     if (loaded_) {
+        CoopLink::areaRelease();
         if (SaveManager* saves = saveManager()) saves->restore();
         post(kEventLoaded);
         g_AIFunctionTable->WOR_Reinit();
@@ -692,8 +693,8 @@ void GameFlow::saveAndGoToMainMenu() {
     // 0x101BFB60(1) without rule bit 0, then bit 2's 0x101BE7D0), and the death video's stop list comes here.
     if (!lifeEnded_) {
         SaveManager& saves = Universe::instance()->saves();
-        saves.snapshot();            // 0x101C0020
-        saves.gameOverMark();        // 0x101BFB60(0): the profile's gameover flag, no death counted
+        saves.snapshot();  // 0x101C0020
+        saves.gameOverMark();  // 0x101BFB60(0): the profile's gameover flag, no death counted
         saves.requestProfileSave();  // 0x101BE7D0: the counter at +0xEC8, serviced by the save manager
         // Then, for the local players that have an actor (0x102DB660), the online statistics
         // (0x1019A960(1) unless the profile is Easy, 0x1019A780(1): its body, 0x1000FC80, is a bare

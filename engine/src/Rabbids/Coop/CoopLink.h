@@ -219,6 +219,9 @@ public:
     // change level too, to the same state and map: a guest never changes level by itself. True when the change goes on;
     // on a guest, false for everything but the host's (its door, its rebirth: the host's last area, when it has one,
     // in place of the rebirth's own).
+    static bool areaReady();
+    static void areaRelease();
+    static bool areaReleased();
     static bool levelChangeGate(u32& state, i32& mapId, i32& mode);
 
     // Door::update3, every machine's doors: the host names a door's state and its locks' when they change (reliable, and all of

@@ -139,7 +139,7 @@ def lobby_rejoin(temp):
     port = free_port()
     host_dir, guest_dir = temp / "rejoin-host", temp / "rejoin-guest"
     host_dir.mkdir(exist_ok=True)
-    saves_run(host_dir, *FIRST_RUN)
+    saves_run(host_dir, *FIRST_RUN, "--drc-level", "2,120")
     script = f"{TO_COOP};{TO_ADDRESS};{typed(f'127.0.0.1:{port}')};1 Enter;4500 ."
     host, out = start(host_dir, f"{TO_COOP};1 Enter;60 .;1 Enter;1200 .;1 Enter;7200 .",
                       8700, ["--coop-port", str(port)])
@@ -152,6 +152,7 @@ def lobby_rejoin(temp):
         second, _ = start(guest_dir, script, 4900, run="second")
         log = guest_dir / "second-log.txt"
         wait_for(log, "coop joined at host serial=", second, 90)
+        wait_for(log, "coop minimap shown=1 on=1 naked=0 pad=1 level=2 cinematic=0", second, 90)
         text = log.read_text(errors="replace")
         assert "coop lobby joined as player 1" in text, "the guest left a second player behind"
         assert "coop lobby start received new=0" in text

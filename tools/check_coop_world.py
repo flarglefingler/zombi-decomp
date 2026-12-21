@@ -780,6 +780,43 @@ def zombie_hurts(temp):
     print("ok    a zombie's punch on the guest's body goes to the guest, which takes it on its own player")
 
 
+def guest_travel(temp):
+    """Use the shipped manhole and exit door with the host far away. Only the host presses skip."""
+    common = ["--wog", "M01M02_SafeHouseRoomToSUB", "--give-item", "520,1,0", "--give-item", "532,1,0",
+              "--drc-level", "2,10", "--shortcut", "2,20", "--flow"]
+    travel = "90 .;20 0,10;5 .;1 e;60 .;20 pad:lx=32000;60 .;1 e;30 .;1 e;450 ."
+    door = ["--wog", WOG, "--mission", "activate,2,1,0.1", "--flow"]
+    for name, base, host_at, guest_at, script, mode in [
+            ("sewer", common, "-83.3,-6.8,57.913,-90", "-77.91,-8.42,58.03,240", travel, 3),
+            ("exit", door, "7,-7,55.5,-90", "-34.17,-50.4,60.9,270", "115 .;2 E;600 .", 5)]:
+        host, guest = session(temp, name + "-host", name + "-guest",
+                              [*base, "--start", host_at, "--input", "390 .;3 Enter;50 .;3 Enter;50 .;3 Enter;220 ."],
+                              [*base, "--start", guest_at, "--input", script], 720)
+        change = re.search(rf"coop host area serial=1 state=(\w+) map=(\d+) mode={mode}", host)
+        assert change, f"guest {name} did not start party travel"
+        assert f"coop guest area followed serial=1 state={change[1]} map={change[2]}" in guest
+        for trace in (host, guest):
+            assert "coop area ready serial=1" in trace and "coop area resumed serial=1" in trace
+            assert "coop load wait timed out" not in trace
+        stream = re.search(r"coop host stream state=(\w+) serial=(\d+)", host.split("coop area resumed serial=1", 1)[1])
+        assert stream and f"coop guest stream ready state={stream[1]} serial={stream[2]}" in guest
+        print(f"ok    guest {name}, host skips and both finish loading")
+
+
+def raven_chute(temp):
+    """A guest starts the chute while both players are in the upper room."""
+    base = ["--wog", "M08_RavensFlattoRavensFlatSASS", "--every", "30", "--flow",
+            "--start", "120,62,19,0", "--input", "750 ."]
+    host, guest = session(temp, "chute-host", "chute-guest", base,
+                          [*base, "--teleport", "2,120.48,59.45,19.55,0"], 750)
+    for trace in (host, guest):
+        assert "event key=A6D02BAE started" in trace
+        assert "M08_RavensFlattoRavensFlatSAS2.wog" in trace
+        assert re.search(r"coop shown body .* z=-11\.", trace), "peer never landed"
+    assert "coop guest stream ready state=ADD19CD0" in guest
+    print("ok    Raven's Flat chute, both land after collision world replacement")
+
+
 def area_follow(temp):
     """The host changes level (an airlock's load, `--area-change`): the guest is told, makes the same level change, and both make the
     other's body again in the new level (the old level's bodies went with it) and go on sending poses."""
@@ -2088,6 +2125,8 @@ def main():
         zombie_hurts(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-area-") as temp:
         area_follow(Path(temp))
+        guest_travel(Path(temp))
+        raven_chute(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-rebirth-") as temp:
         guest_rebirth(Path(temp))
     with tempfile.TemporaryDirectory(prefix="zd-coop-sync-") as temp:

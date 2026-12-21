@@ -1174,6 +1174,15 @@ The host and guests cache peer names and IDs until a connection or membership ev
 
 The network self-check exercises a host and two guests, a multi-chunk save and a departure. The movement check compares the body with the first pose, then checks its placement against the sender's timeline and reads it back at the next packet. The save check attempts a solo continue with a valid guest file.
 
+### 12.80 Party travel, Raven's Flat and late joins
+
+- A guest using the sewer map sends the area serial and destination map (61). The host checks discovery and picks the state from its mission. If no trip comes back in eight seconds, the guest fades back in. Door use still runs the host's normal checks. An opened co-op loading door keeps ticking outside the local camera sectors.
+- For full area changes the host takes a list of connected players, excluding pending joins. Each guest reports ready (62) once loading and saving finish. The host releases the party (63) on leaving the loading screen, including on skip. During loading only control traffic is handled here. Other messages stay queued. Disconnected peers drop out and waits expire after 60 seconds. Individual rebirths do not start a party change.
+- For streaming within an area the host names the trigger and mission state (64). Guests follow that pick and acknowledge the serial once idle (65). Streaming door gates on the host wait for these acknowledgements. The party still shares one set of loaded rooms.
+- Live joins take the current loaded state after streaming settles and get the party gear. A guest can reattach the minimap to an empty second camera slot when the pad is active and no app switch is pending.
+- The Raven's Flat crash stack went through Actor::groundMaterialUpdate and MDF_OwnerGet after the chute streamed in the landing. Collision reports can point into the previous world. Objects::levelSet now clears them on collision replacement in all modes. This is a suspected cause. The chute remains a shared event.
+- Checks in tools/check_coop_world.py exercise the guest's sewer map, a distant airlock and the Raven's Flat chute. tools/check_coop_lobby.py checks the pad and visible minimap after joining in progress.
+
 ## 13. The merge ledger
 
 The existing files each step has changed, kept current as steps land, for checking a `git merge enhancements`.

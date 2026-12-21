@@ -296,6 +296,13 @@ void Objects::levelSet(LyN::CollisionObject::World* collision, const LyN::K3D::S
     // keeps and adds (docs/deviations.md T80): the kept level objects' COBs linked to the new
     // instances (by their object and .coi, as takeIn links them), every object placed again in the
     // new sectors, the placed objects' index rebuilt
+    // Kept actors can read last frame's wall contact before their next physics pass.
+    // Drop those references before PlayerSession frees the previous collision world.
+    if (collision_ && collision_ != collision) {
+        for (const auto& object : objects_)
+            for (const auto& modifier : object->modifiers())
+                if (auto* dyn = dynamic_cast<LyN::Dynamics::Modifier*>(modifier.get())) dyn->dyn.initReportList();
+    }
     collision_ = collision;
     setSectors(sectors);
     setPlaced(placed);

@@ -554,6 +554,11 @@ void GameFlow::loadingCineExit() {
 void GameFlow::loadingCineUpdate() {
     // 0x1019D710: once loaded (+1) with a cinematic the player can skip: the skip button shown once,
     // and a press hides it and ends the screen; the cinematic over ends it too (event 0x19)
+    if (loaded_ && (CoopLink::areaReleased() || (CoopLink::active() && !cine_.instance))) {
+        if (cine_.instance && !cine_.instance->over()) cine_.instance->cancel();
+        post(kEventNext);
+        return;
+    }
     bool skipped = false;
 
     if (loaded_ && cine_.instance && cine_.instance->userCanSkip()) {

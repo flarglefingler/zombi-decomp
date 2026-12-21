@@ -124,6 +124,11 @@ constexpr u8 kPacketDoor = 13;  // a door's state and its locks', from the host:
 constexpr u8 kPacketLockRequest = 14;  // a guest's change of a door's lock, to the host: on the events channel
 constexpr f32 kDoorResendSeconds = 8.0f;
 constexpr u8 kPacketZombieLook = 12;  // the look of a spawner's zombie, from the host: on the events channel
+constexpr u8 kPacketStream = 64;
+constexpr u8 kPacketStreamReady = 65;
+constexpr u8 kPacketTravel = 61;
+constexpr u8 kPacketAreaReady = 62;
+constexpr u8 kPacketAreaRelease = 63;
 constexpr u8 kPacketArea = 11;  // the host's level change, to the guests: on the events channel
 constexpr i32 kLoadModeRebirth = 2;  // the game flow's load mode of a rebirth
 constexpr f32 kAreaAnnouncePeriodSeconds = 2.0f;
@@ -537,6 +542,45 @@ Area g_hostArea;
 Area g_guestArea;
 u32 g_areaApplied = 0;
 bool g_areaFollowing = false;
+struct AreaWait {
+    u32 serial = 0;
+    std::array<bool, coop::kMaxPlayers> waiting{};
+    bool reported = false;
+    bool released = false;
+    std::chrono::steady_clock::time_point since{};
+};
+std::chrono::steady_clock::time_point g_sewerRequested{};
+AreaWait g_areaWait;
+AreaWait g_streamWait;
+u32 g_streamState = 0;
+u32 g_streamSerial = 0;
+
+AreaWait waitForParty(u32 serial) {
+    AreaWait wait;
+    wait.serial = serial;
+    // These peers cannot receive their starting save until this load finishes.
+    const u32 joining = g_lobby ? g_lobby->pendingJoins() : 0;
+    coop::Peer peer;
+    for (int i = 0; i < g_session->peerCount(); ++i)
+        if (g_session->peer(i, peer) && !peer.isHost && peer.playerId < wait.waiting.size() &&
+            !(joining & (1u << peer.playerId)))
+            wait.waiting[peer.playerId] = true;
+    return wait;
+}
+
+bool partyReady(AreaWait& wait) {
+    if (wait.since == std::chrono::steady_clock::time_point{}) wait.since = std::chrono::steady_clock::now();
+    if (std::chrono::steady_clock::now() - wait.since > std::chrono::seconds(60)) {
+        Gear::trace(Gear::Channel::CoopEvent, "coop load wait timed out serial=%u\n", wait.serial);
+        return true;
+    }
+    if (!g_session->isHost()) return wait.released;
+    coop::Peer peer;
+    for (int i = 0; i < g_session->peerCount(); ++i)
+        if (g_session->peer(i, peer) && peer.playerId < wait.waiting.size() && wait.waiting[peer.playerId])
+            return false;
+    return true;
+}
 bool g_spawnAtHost = false;
 bool g_checkpointPending = false;
 f32 g_areaClock = 0;
@@ -3096,6 +3140,7 @@ void areaReceive(Reader& reader) {
     area.mode = reader.i32v();
     if (reader.bad || area.serial <= g_guestArea.serial) return;
 
+    g_sewerRequested = {};
     g_guestArea = area;
     Gear::trace(Gear::Channel::CoopEvent, "coop guest area heard serial=%u state=%08X map=%d mode=%d\n", area.serial,
                 area.state, area.map, area.mode);
@@ -3104,6 +3149,12 @@ void areaReceive(Reader& reader) {
 // A guest makes the host's last level change when the game flow is playing (its own save kept first, as the flow's own
 // airlock does)
 void areaFollow() {
+    // The macro map already faded to black. Recover if the host could not accept the destination.
+    if (g_sewerRequested != std::chrono::steady_clock::time_point{} &&
+        std::chrono::steady_clock::now() - g_sewerRequested > std::chrono::seconds(8)) {
+        g_sewerRequested = {};
+        if (auto* sfx = SFXManager::instance()) sfx->fade({1, 0.25f, 0, -1});
+    }
     if (g_guestArea.serial <= g_areaApplied) return;
 
     Universe* universe = Universe::instance();
@@ -3111,6 +3162,8 @@ void areaFollow() {
 
     if (!universe->gameFlow().lifeEnded()) universe->saves().snapshot();
     g_areaApplied = g_guestArea.serial;
+    g_areaWait = {};
+    g_areaWait.serial = g_areaApplied;
     g_areaFollowing = true;
     universe->gameFlow().levelChange(g_guestArea.state, g_guestArea.map, g_guestArea.mode, true);
     g_areaFollowing = false;
@@ -4358,10 +4411,15 @@ void minimapGuard() {
     const GameManager* game = GameManager::instance();
     DRCManager* drc = DRCManager::instance();
     auto* map = drc ? dynamic_cast<MiniMap*>(drc->applicationAt(DRCManager::kMiniMap)) : nullptr;
-    if (!players || !map || !map->on() || map->visible() || players->cinematicCurrent() ||
-        (game && !game->hudGaugesShown()))
-        return;
+    if (!players || !map || !map->on() || players->cinematicCurrent() || (game && !game->hudGaugesShown())) return;
 
+    // A live join can set up the map before the player's second camera exists.
+    // Only repair an empty slot while the map itself owns the GamePad.
+    Player* local = PlayerManager::instance()->player(0);
+    if (local && local->drcLevel > 0 && !local->cameras[1] && drc->current() == DRCManager::kMiniMap &&
+        !drc->requestPending() && map->camera() && flowPlaying())
+        local->cameraSet(1, map->camera());
+    if (map->visible()) return;
     map->visibleSet(true);
     Gear::trace(Gear::Channel::CoopEvent, "coop guest minimap shown again: no cinematic gave it back\n");
 }
@@ -5352,7 +5410,11 @@ void CoopLink::pausedSet(bool paused) {
 void CoopLink::campaignBegin(bool late, u32 areaSerial) {
     // The menu reuses the lobby and the game library across disconnects.
     g_hostArea = {};
+    g_streamWait = {};
+    g_sewerRequested = {};
+    g_streamState = g_streamSerial = 0;
     g_guestArea = {};
+    g_areaWait = {};
     g_areaApplied = areaSerial;
     g_spawnAtHost = late;
     g_stepped = false;
@@ -5464,7 +5526,10 @@ void campaignStep() {
         return;
     }
 
-    const auto package = saves.coopJoinProfile(flow.stateToLoad(), flow.mapId());
+    // The party may have streamed through several rooms since the last full level change.
+    const auto& loading = universe->loading();
+    if (!loading.idle() || g_areaWait.serial) return;
+    const auto package = saves.coopJoinProfile(loading.loaded() ? loading.loaded() : flow.stateToLoad(), flow.mapId());
     if (package.empty()) return;
     for (u8 id = 1; id < coop::kMaxPlayers; ++id) {
         if (!(joins & (1u << id))) continue;
@@ -5474,6 +5539,7 @@ void campaignStep() {
         lootBusyPlayerGone(id);
         g_paused[id] = false;
         g_lobby->admitGuest(id, package, g_hostArea.serial);
+        partyGearSend(partyGearOwn(), id);
         for (u8 other = 0; other < coop::kMaxPlayers; ++other) {
             if (!g_survivors[other].known || (joins & (1u << other))) continue;
             Writer identity;
@@ -5560,6 +5626,26 @@ namespace {
 
 void hostPacketReceive(u8 kind, u8 from, Reader& reader) {
     switch (kind) {
+        case kPacketStreamReady: {
+            const u32 serial = reader.u32v();
+            if (!reader.bad && serial == g_streamWait.serial && from < coop::kMaxPlayers)
+                g_streamWait.waiting[from] = false;
+            return;
+        }
+        case kPacketTravel: {
+            const u32 serial = reader.u32v();
+            const i32 map = reader.i32v();
+            Universe* universe = Universe::instance();
+            if (reader.bad || !universe || serial != g_hostArea.serial || g_areaWait.serial || !flowPlaying()) return;
+            const auto* game = GameManager::instance();
+            const auto* item = game ? game->shortcutOfMap(map) : nullptr;
+            if (!item || !item->discovered) return;
+            const u32 destination = item->targetMap.key();
+            if (!destination) return;
+            universe->saves().snapshot();
+            universe->gameFlow().levelChange(destination, map, 3, true);
+            return;
+        }
         case kPacketPlayerPose:
             playerPoseReceive(from, reader);
             return;
@@ -5667,6 +5753,17 @@ void guestPacketReceive(u8 kind, u8 from, Reader& reader) {
         case kPacketGrabStep:
             grabStepReceive(reader);
             return;
+        case kPacketStream: {
+            const u32 area = reader.u32v(), serial = reader.u32v(), key = reader.u32v(), state = reader.u32v();
+            auto* universe = Universe::instance();
+            if (reader.bad || !state || !serial || !universe || area != g_areaApplied || g_areaWait.serial) return;
+            if (auto* trigger = modelOfKey<DynLoading>(key)) trigger->streamFollow(state);
+            g_streamState = state;
+            g_streamSerial = serial;
+            auto& loading = universe->loading();
+            if (!loading.isLoaded(state) && !loading.isWantedLoad(state)) loading.request(state, 3, true);
+            return;
+        }
         case kPacketArea:
             areaReceive(reader);
             return;
@@ -5711,9 +5808,25 @@ void guestPacketReceive(u8 kind, u8 from, Reader& reader) {
     }
 }
 
+// During loading the normal player update is suspended. Consume only barrier
+// traffic here, preserving gameplay messages until their objects exist again.
+bool areaControl(const coop::Message& message) {
+    if (message.data.empty()) return false;
+    Reader reader{message.data};
+    const u8 kind = reader.u8v();
+    if (kind != kPacketAreaReady && kind != kPacketAreaRelease) return false;
+    const u32 serial = reader.u32v();
+    if (reader.bad || !serial || serial != g_areaWait.serial) return true;
+    if (kind == kPacketAreaReady && g_session->isHost() && message.from < coop::kMaxPlayers)
+        g_areaWait.waiting[message.from] = false;
+    if (kind == kPacketAreaRelease && !g_session->isHost() && message.from == coop::kHostPlayerId)
+        g_areaWait.released = true;
+    return true;
+}
+
 // Shared messages may travel either way. The remaining kinds are specific to the receiver's role.
 void packetReceive(const coop::Message& message, bool isHost) {
-    if (message.data.empty()) return;
+    if (message.data.empty() || areaControl(message)) return;
     const u8 from = message.from;
     Reader reader{message.data};
     const u8 kind = reader.u8v();
@@ -5875,6 +5988,19 @@ void CoopLink::update(f32 dt) {
             g_clockOffset += std::clamp(g_zombieDelay.least - g_clockOffset, -slew, slew);
         }
         areaFollow();
+        if (g_streamState && !g_areaWait.serial && Universe::instance()) {
+            auto& loading = Universe::instance()->loading();
+            if (loading.isLoaded(g_streamState) && loading.idle()) {
+                Writer packet;
+                packet.u8v(kPacketStreamReady);
+                packet.u32v(g_streamSerial);
+                g_session->send(coop::kHostPlayerId, coop::Channel::Events, packet.bytes.data(), packet.bytes.size(),
+                                true);
+                Gear::trace(Gear::Channel::CoopEvent, "coop guest stream ready state=%08X serial=%u\n", g_streamState,
+                            g_streamSerial);
+                g_streamState = 0;
+            }
+        }
         zombiesReconcile();
         jammerApply();
         zombieShownApply();
@@ -6379,10 +6505,66 @@ void CoopLink::grabStepSend(Actor& player, BunnyActor* zombie, i32 generic, bool
                 unsigned(owner->index), zombieKey, unsigned(generic), done ? 1 : 0, unsigned(flags));
 }
 
+void DynLoading::streamSend(u32 objectKey, u32 state) {
+    if (g_areaWait.serial || !state) return;
+    g_streamState = state;
+    g_streamWait = waitForParty(++g_streamSerial);
+    Writer packet;
+    packet.u8v(kPacketStream);
+    packet.u32v(g_hostArea.serial);
+    packet.u32v(g_streamSerial);
+    packet.u32v(objectKey);
+    packet.u32v(state);
+    g_session->sendToAll(coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+    Gear::trace(Gear::Channel::CoopEvent, "coop host stream state=%08X serial=%u\n", state, g_streamSerial);
+}
+
+bool DynLoading::streamReady() {
+    if (!CoopLink::host() || !g_streamWait.serial) return true;
+    if (!partyReady(g_streamWait)) return false;
+    g_streamWait = {};
+    return true;
+}
+
+bool CoopLink::areaReady() {
+    if (!active() || !g_areaWait.serial) return true;
+    for (coop::Message incoming; g_session->poll(incoming);)
+        if (!areaControl(incoming)) g_deferred.push_back(std::move(incoming));
+    if (!g_areaWait.reported) {
+        g_areaWait.reported = true;
+        if (guest()) {
+            Writer packet;
+            packet.u8v(kPacketAreaReady);
+            packet.u32v(g_areaWait.serial);
+            g_session->send(coop::kHostPlayerId, coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+        }
+        Gear::trace(Gear::Channel::CoopEvent, "coop area ready serial=%u\n", g_areaWait.serial);
+    }
+    return partyReady(g_areaWait);
+}
+
+bool CoopLink::areaReleased() { return guest() && g_areaWait.serial && g_areaWait.released; }
+
+void CoopLink::areaRelease() {
+    if (!g_areaWait.serial) return;
+    if (host()) {
+        Writer packet;
+        packet.u8v(kPacketAreaRelease);
+        packet.u32v(g_areaWait.serial);
+        g_session->sendToAll(coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+    }
+    Gear::trace(Gear::Channel::CoopEvent, "coop area resumed serial=%u\n", g_areaWait.serial);
+    g_areaWait = {};
+}
+
 bool CoopLink::levelChangeGate(u32& state, i32& mapId, i32& mode) {
     if (!active()) return true;
 
-    g_towerHelicopter.cancel();
+    if (g_session->isHost() || g_areaFollowing || mode == kLoadModeRebirth) {
+        g_towerHelicopter.cancel();
+        g_streamWait = {};
+        g_streamState = 0;
+    }
     // A rebirth in a session is in the session's area, the one loaded (ours, coop.md 12.38): the game's own goes to the Safe House
     // (GameFlowDeath.cpp's resume, rebirthWogByMission), which would take the others with it or leave this player alone in another
     // area; so every player, the host and the guests, wakes at the start of the area the session is in, and the others stay
@@ -6416,6 +6598,7 @@ bool CoopLink::levelChangeGate(u32& state, i32& mapId, i32& mode) {
 
     if (g_session->isHost()) {
         g_hostArea = {g_hostArea.serial + 1, state, mapId, mode};
+        g_areaWait = waitForParty(g_hostArea.serial);
         areaSend(g_hostArea);
         Gear::trace(Gear::Channel::Coop, "coop host area serial=%u state=%08X map=%d mode=%d\n", g_hostArea.serial,
                     state, mapId, mode);
@@ -6425,6 +6608,15 @@ bool CoopLink::levelChangeGate(u32& state, i32& mapId, i32& mode) {
 
     if (g_areaFollowing) return true;
 
+    // Doors already go through the host's use checks. The sewer map needs its own request.
+    if (state && mode == 3 && !g_areaWait.serial) {
+        g_sewerRequested = std::chrono::steady_clock::now();
+        Writer packet;
+        packet.u8v(kPacketTravel);
+        packet.u32v(g_areaApplied);
+        packet.i32v(mapId);
+        g_session->send(coop::kHostPlayerId, coop::Channel::Events, packet.bytes.data(), packet.bytes.size(), true);
+    }
     Gear::trace(Gear::Channel::Coop, "coop guest level change held back state=%08X map=%d mode=%d\n", state, mapId,
                 mode);
 
@@ -7098,6 +7290,7 @@ bool CoopLink::survivorsStep(SaveManager& saves, std::vector<u32>& extraKits) {
     // What the others said so far (the packets the link's update has not yet read: the session's pump runs every frame, the link's
     // update not while a level loads)
     for (coop::Message incoming; g_session->poll(incoming);) {
+        if (areaControl(incoming)) continue;
         if (!incoming.data.empty() && incoming.data[0] == kPacketSurvivor) {
             Reader reader{incoming.data};
             reader.u8v();

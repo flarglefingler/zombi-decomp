@@ -851,6 +851,14 @@ void Door::open(Player* opener, bool force, bool sound, i32 direction) {
     if (specialGameState()) return;
     if (!force && locked()) return;
 
+    // The remote opener does not run PlayableActor::landing on this machine.
+    // Keep the door ticking outside the local sectors without enabling a
+    // SynchroLoading modifier that the mission intentionally switched off.
+    if (CoopLink::active() && (streaming_ || (flags_ & kFlagSynchro))) {
+        constexpr i64 kControlIgnoreSectors = 0x40000;
+        g_AIFunctionTable->OBJ_ControlSet(object, kControlIgnoreSectors, 0);
+    }
+
     flags_ = sound ? (flags_ | kFlagStartSound) : (flags_ & ~kFlagStartSound);
     i32 mode = m_RotationDirection;
     if (0 < direction) mode = direction != 1 ? kRotationDirectionForward : kRotationDirectionBackward;
@@ -1197,7 +1205,7 @@ bool Door::gateOk() {
     };
 
     if (streaming_) {
-        if (!streamingLoaded()) return refuse();
+        if (!streamingLoaded() || !DynLoading::streamReady()) return refuse();
 
         Universe* universe = Universe::instance();
         if (universe && universe->loading().committing()) return refuse();
@@ -1210,7 +1218,7 @@ bool Door::gateOk() {
 bool Door::hackGateOk() const {
     // 0x10152680
     if (streaming_) {
-        if (!streamingLoaded()) return false;
+        if (!streamingLoaded() || !DynLoading::streamReady()) return false;
 
         Universe* universe = Universe::instance();
         if (universe && universe->loading().committing()) return false;

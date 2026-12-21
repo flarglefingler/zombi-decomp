@@ -2,6 +2,7 @@
 
 #include <cmath>
 
+#include "Rabbids/Coop/CoopLink.h"
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Flow/Loading/LoadingManager.h"
 #include "Rabbids/Triggers/Trigger.h"
@@ -91,6 +92,12 @@ void DynLoading::update(f32) {
 
     // No state picked: the trigger firing picks one
     if (picked_ == 0) {
+        if (CoopLink::guest()) {
+            // Late arrivals can already be in the streamed room without having seen the trigger.
+            const u32 state = m_TargetMapByMission.key();
+            if (state && manager->isLoaded(state)) picked_ = state;
+            return;
+        }
         if (m_TriggerTest.hasMethod() && m_TriggerTest.run() != 0) load();
         return;
     }
@@ -110,13 +117,17 @@ void DynLoading::update(f32) {
 
 void DynLoading::load() {
     // 0x101B12B0
+    if (CoopLink::guest()) return;
     picked_ = m_TargetMapByMission.key();
     LoadingManager* manager = loadingManager();
     if (picked_ != 0) {
         loadingLog(*this, kLogStateAsked, picked_);
 
         // 0x101B2310(state, 3, 1) (0x101B24D0 before it, unread)
-        if (manager) manager->request(picked_, kLoadModeArea, true);
+        if (manager) {
+            if (CoopLink::host()) streamSend(object->saveKeyGet(), picked_);
+            manager->request(picked_, kLoadModeArea, true);
+        }
         return;
     }
 

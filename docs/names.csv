@@ -20212,3 +20212,18 @@ function,Rabbids,,hostPacketReceive,engine/src/Rabbids/Coop/CoopLink.cpp,,,inven
 function,Rabbids,,guestPacketReceive,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"dispatch guest updates (docs/after-finishing/coop.md 12.79)",applied
 function,Rabbids,,packetReceive,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"route shared and role-specific packets (docs/after-finishing/coop.md 12.79)",applied
 function,Rabbids,,packetsReceive,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"process deferred and live packets in order (docs/after-finishing/coop.md 12.79)",applied
+type,Rabbids,,AreaWait,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op party travel (docs/after-finishing/coop.md 12.80)",applied
+function,Rabbids,,waitForParty,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op party travel (docs/after-finishing/coop.md 12.80)",applied
+function,Rabbids,,partyReady,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op party travel (docs/after-finishing/coop.md 12.80)",applied
+function,Rabbids,,areaControl,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op party travel (docs/after-finishing/coop.md 12.80)",applied
+constant,Rabbids,,kPacketTravel,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op party travel (docs/after-finishing/coop.md 12.80)",applied
+constant,Rabbids,,kPacketAreaReady,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op party travel (docs/after-finishing/coop.md 12.80)",applied
+constant,Rabbids,,kPacketAreaRelease,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op party travel (docs/after-finishing/coop.md 12.80)",applied
+constant,Rabbids,,kPacketStream,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op party travel (docs/after-finishing/coop.md 12.80)",applied
+constant,Rabbids,,kPacketStreamReady,engine/src/Rabbids/Coop/CoopLink.cpp,,,invented,,"added: co-op party travel (docs/after-finishing/coop.md 12.80)",applied
+method,Rabbids::CoopLink,,areaReady,engine/src/Rabbids/Coop/CoopLink.h,,,invented,,"added: co-op party travel (docs/after-finishing/coop.md 12.80)",applied
+method,Rabbids::CoopLink,,areaReleased,engine/src/Rabbids/Coop/CoopLink.h,,,invented,,"added: co-op party travel (docs/after-finishing/coop.md 12.80)",applied
+method,Rabbids::CoopLink,,areaRelease,engine/src/Rabbids/Coop/CoopLink.h,,,invented,,"added: co-op party travel (docs/after-finishing/coop.md 12.80)",applied
+method,Rabbids::DynLoading,,streamSend,engine/src/Rabbids/Flow/Loading/LoadingKinds.h,,,invented,,"added: co-op party travel (docs/after-finishing/coop.md 12.80)",applied
+method,Rabbids::DynLoading,,streamReady,engine/src/Rabbids/Flow/Loading/LoadingKinds.h,,,invented,,"added: co-op party travel (docs/after-finishing/coop.md 12.80)",applied
+method,Rabbids::DynLoading,,streamFollow,engine/src/Rabbids/Flow/Loading/LoadingKinds.h,,,invented,,"added: co-op party travel (docs/after-finishing/coop.md 12.80)",applied

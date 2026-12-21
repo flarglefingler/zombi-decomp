@@ -55,6 +55,11 @@ public:
     // Exec_Load's body (0x101B11A0): unless a whole-session load is wanted, the load with none picked
     void execLoad();
 
+    // Co-op uses the host's mission pick, including when the opener is far from this player.
+    void streamFollow(u32 state) { picked_ = state; }
+    static void streamSend(u32 objectKey, u32 state);
+    static bool streamReady();
+
 private:
     ai::Trigger m_TriggerTest;          // +0x28 m_TriggerTest
     KeyByMission m_TargetMapByMission;  // +0xA8 m_TargetMapByMission
