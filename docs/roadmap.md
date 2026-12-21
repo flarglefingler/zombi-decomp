@@ -140,6 +140,7 @@ These systems run; individual limits and retail checks remain in their specs.
 - [x] **Co-op reconnect, survivor saves and Prepper Pad replication** (Owner: Codex, 2026-12-13). Implemented [playtest issues 1, 2 and 5](coop-known-bugs.md).
 - [x] **Document co-op playtest bugs** (Owner: Codex, 2026-12-13). Recorded eight reports in [Co-op known bugs](coop-known-bugs.md).
 - [x] **Co-op single-player isolation and runtime cleanup** (Owner: Codex). [Session lifetime and replication](after-finishing/coop.md#1279-session-lifetime-and-replication).
+- [ ] **Loot softlock recovery and co-op 1.0.3** (Owner: Codex).
 - [x] **Co-op party travel, chute crash and late join map** (Owner: Codex).
 - [x] **Co-op 1.0.1 PC installation guide** (Owner: Codex)
 - [x] **Co-op signal jammer destruction** (Owner: Codex)
