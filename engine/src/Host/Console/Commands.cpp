@@ -3,8 +3,10 @@
 #include "Console/Commands.h"
 
 #include <algorithm>
+#include <cctype>
 
 #include "Abi/Inspection.h"
+#include "BigFile/Archive.h"
 #include "Tools/Play/PlayerSession.h"
 
 namespace Host::Console {
@@ -65,6 +67,34 @@ std::vector<std::string> completions(Services& services, const Words& before, co
     std::vector<std::string> names;
     if (before.empty()) {
         for (const Command& command : commands()) names.push_back(command.name);
+    } else if (before.size() == 1 && services.library && (before[0] == "weapon" || before[0] == "give")) {
+        // Use the installed game data. Multiple world archives can share one weapon.
+        const auto starts = [](std::string_view text, std::string_view part) {
+            return text.size() >= part.size() &&
+                   std::equal(part.begin(), part.end(), text.begin(),
+                              [](unsigned char a, unsigned char b) { return std::tolower(a) == std::tolower(b); });
+        };
+        const bool full = starts(prefix, "WPN_");
+        std::vector<std::string> matches;
+        for (const auto& archive : services.library->archives()) {
+            for (const auto& entry : archive->entries()) {
+                std::string_view name = entry.name;
+                constexpr std::string_view suffix = "_Entity.obj";
+                if (name.size() <= 4 + suffix.size() || !starts(name, "WPN_") ||
+                    !starts(name.substr(name.size() - suffix.size()), suffix))
+                    continue;
+                if (full)
+                    name.remove_suffix(4);
+                else {
+                    name.remove_prefix(4);
+                    name.remove_suffix(suffix.size());
+                }
+                if (starts(name, prefix)) matches.emplace_back(name);
+            }
+        }
+        std::sort(matches.begin(), matches.end());
+        matches.erase(std::unique(matches.begin(), matches.end()), matches.end());
+        return matches;
     } else if (before.size() == 1 && (before[0] == "cheat" || before[0] == "debug" || before[0] == "display")) {
         if (Host::Tools::PlayerSession* session = services.session ? services.session() : nullptr) {
             DeveloperRowReport rows[kMostRows];

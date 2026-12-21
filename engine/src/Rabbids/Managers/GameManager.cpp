@@ -346,6 +346,7 @@ void GameManager::shortcutsRead(const reflx::View& values) {
         item.shortcutId = enumValue(element, "m_ShortcutId");
         item.targetMapId = enumValue(element, "m_TargetMapId");
         item.discovered = element.boolField("m_Discovered").value_or(false);
+        item.discoveredAtStart = item.discovered;
         item.targetMap = KeyByMission(element.structField("m_TargetMapByMission"));
         m_ShortcutMap.push_back(std::move(item));
     }
@@ -427,14 +428,13 @@ void GameManager::shortcutLock(i32 shortcutId) {
 
 void GameManager::shortcutsRestore(const std::vector<i32>& ids) {
     // 0x101B3430
-    if (ids.empty()) return;
-
+    // The manager survives a return to the menu. Empty profiles still need a reset.
     for (ShortcutItem& item : m_ShortcutMap) {
-        bool listed = false;
+        bool listed = ids.empty() && item.discoveredAtStart;
         for (i32 id : ids) listed = listed || id == item.shortcutId;
-
         item.discovered = listed;
     }
+    shortcutsCount();
 }
 
 std::vector<i32> GameManager::shortcutsRecord() const {

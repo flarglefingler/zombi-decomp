@@ -475,6 +475,14 @@ void PlayableActor::moveInput(f32 dt, const ControlInput& controlInput) {
         puppet.accelScaleSet(step * (difference < 0.0f ? -1.0f : 1.0f) + current);
     }
 
+    // High-FPS movement (ours). Keep the distance of a 60 Hz ground input on shorter
+    // frames. The override expires at frameEnd, so physics, vaults and AI keep real dt.
+    constexpr f32 kMovementFrame = 1.0f / 60.0f;
+    if (!inAir && !blocked && speed > 0.0f && dt > 0.0f && dt < kMovementFrame) {
+        const f32 factor = kMovementFrame / dt;
+        speed *= factor;
+        puppet.steeringMutable().maxSpeedOverrideSet(maxSpeed * factor);
+    }
     moveVelocity_ = direction * speed;
 }
 

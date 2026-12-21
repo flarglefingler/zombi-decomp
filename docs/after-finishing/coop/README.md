@@ -47,6 +47,8 @@ Under **Settings** you can change:
 2. Invite your friends using one of the options below.
 3. Once everyone's ready, press **Start**. Only the host can sleep to save the campaign.
 
+The host can turn on **Cheats** in the lobby under **Settings**. Press **~** in game to open the console. Type `give ` and press **Tab** to list weapons, or try `give UMP45 25 100`. Cheats turn off when you leave.
+
 ## How to share
 
 If you are on the same network as ur friends:

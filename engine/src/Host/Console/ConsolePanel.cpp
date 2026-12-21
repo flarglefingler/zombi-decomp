@@ -50,7 +50,7 @@ Color toneColor(Tone tone) {
 }  // namespace
 
 void Console::attachRenderer(Host::Render::Renderer& renderer) {
-    if (!enabled_) return;
+    // A host can enable the console after the renderer starts.
     text_ = std::make_unique<Host::Overlay::TextRenderer>(true);
     renderer.setConsoleOverlay([this](Render::CommandBufferHandle commandBuffer, Render::TextureHandle texture,
                                       u32 width, u32 height) { draw(commandBuffer, texture, width, height); },

@@ -8,6 +8,8 @@
 #include "Console/KeyText.h"
 #include "Gear/Logging/DebugSwitches.h"
 #include "Overlay/TextRenderer.h"
+#include "Tools/Play/CoopLobby.h"
+#include "Tools/Play/PlayerSession.h"
 
 namespace Host::Console {
 
@@ -59,6 +61,15 @@ Console::Console() {
 }
 
 Console::~Console() = default;
+
+bool Console::enabled() const {
+    const auto* session = Host::Tools::PlayerSession::coopSession();
+    if (session && session->active() && !session->isHost()) return false;
+    auto* player = services_.session ? services_.session() : nullptr;
+    if (player && player->coopLobby().state() != coop::LobbyState::Idle)
+        return player->coopLobby().state() == coop::LobbyState::Started && player->coopLobby().cheatsOn();
+    return enabled_;
+}
 
 void Console::print(const std::string& text, Tone tone) {
     size_t at = 0;
@@ -118,7 +129,14 @@ void Console::complete() {
         completed += " ";
     } else {
         std::string list;
-        for (const std::string& match : matches) list += (list.empty() ? "" : "  ") + match;
+        for (const std::string& match : matches) {
+            if (!list.empty() && list.size() + match.size() + 2 > 60) {
+                print(list, Tone::Output);
+                list.clear();
+            }
+            if (!list.empty()) list += "  ";
+            list += match;
+        }
         print(list, Tone::Output);
     }
 
@@ -140,13 +158,20 @@ bool Console::repeats(u8 key, bool held, bool edge, f32 dt) {
 }
 
 bool Console::escape() {
-    if (!enabled_ || !open_) return false;
+    if (!open_) return false;
     open_ = false;
     return true;
 }
 
 bool Console::frame(f32 dt, const FrameKeys& keys) {
-    if (!enabled_ || !keys.vk) return false;
+    if (!enabled() || !keys.vk) {
+        if (open_) {
+            open_ = false;
+            line_.set("");
+            previous_.fill(false);
+        }
+        return false;
+    }
     clock_ += dt;
 
     const auto held = [&](u8 key) { return keys.vk[key]; };

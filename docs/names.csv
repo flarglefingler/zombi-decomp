@@ -20229,3 +20229,9 @@ method,Rabbids::DynLoading,,streamReady,engine/src/Rabbids/Flow/Loading/LoadingK
 method,Rabbids::DynLoading,,streamFollow,engine/src/Rabbids/Flow/Loading/LoadingKinds.h,,,invented,,"added: co-op party travel (docs/after-finishing/coop.md 12.80)",applied
 constant,Rabbids,,kWaterBodyLoot,engine/src/Rabbids/Behaviours/Player/PlayerInteraction.cpp,,,invented,,"added: body search recovery (docs/gameplay/loot.md 10)",applied
 constant,Rabbids,,kMissingLootSeconds,engine/src/Rabbids/Behaviours/Player/PlayerInteraction.cpp,,,invented,,"added: body search recovery (docs/gameplay/loot.md 10)",applied
+constant,Rabbids,,kMovementFrame,engine/src/Rabbids/Player/PlayableActor/PlayableActorSenses.cpp,,,invented,,"added: 1.0.4 movement and host console (docs/after-finishing/coop.md 12.82)",applied
+constant,Rabbids,,kCoopCheats,engine/src/Rabbids/UserInterface/Menus/MainMenu/MainMenuCoop.cpp,,,invented,,"added: 1.0.4 movement and host console (docs/after-finishing/coop.md 12.82)",applied
+method,coop::Lobby,,cheatsOn,engine/src/Abi/Coop.h,,,invented,,"added: 1.0.4 movement and host console (docs/after-finishing/coop.md 12.82)",applied
+method,coop::Lobby,,cheatsSet,engine/src/Abi/Coop.h,,,invented,,"added: 1.0.4 movement and host console (docs/after-finishing/coop.md 12.82)",applied
+method,Host::Tools::CoopLobby,,cheatsOn,engine/src/Host/Tools/Play/CoopLobby.h,,,invented,,"added: 1.0.4 movement and host console (docs/after-finishing/coop.md 12.82)",applied
+method,Host::Tools::CoopLobby,,cheatsSet,engine/src/Host/Tools/Play/CoopLobby.h,,,invented,,"added: 1.0.4 movement and host console (docs/after-finishing/coop.md 12.82)",applied

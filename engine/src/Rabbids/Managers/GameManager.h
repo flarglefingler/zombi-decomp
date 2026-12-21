@@ -177,6 +177,7 @@ public:
         std::string name;             // +0x00 m_Name
         i32 shortcutId = 0;           // +0x04 m_ShortcutId (a data::EnumRef's value)
         i32 targetMapId = 0;          // +0x0C m_TargetMapId (a data::EnumRef's value)
+        bool discoveredAtStart = false;  // authored default before any campaign unlocks
         bool discovered = false;      // +0x14 m_Discovered
         KeyByMission targetMap;       // +0x18 m_TargetMapByMission: the state the travel loads
     };
@@ -198,7 +199,7 @@ public:
     void shortcutLock(i32 shortcutId);
 
     // 0x101B3430 (the save manager's restore, 0x101BE4F0 / 0x101BE6B0): with ids, each item discovered
-    // when its m_ShortcutId is among them (none: the items as they are)
+    // when its m_ShortcutId is among them (none: the authored defaults)
     void shortcutsRestore(const std::vector<i32>& ids);
 
     // 0x101B34A0 (the save manager's snapshot 0x101C0020 and record 0x101C01B0): the discovered items'

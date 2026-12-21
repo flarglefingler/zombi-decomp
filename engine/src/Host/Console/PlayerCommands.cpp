@@ -97,14 +97,17 @@ void teleport(Context& context, const Words& words) {
     context.say(format("teleport %.3f,%.3f,%.3f yaw %.1f", point.x, point.y, point.z, yaw));
 }
 
+void weapon(Context& context, const Words& words);
+
 // give <type> [count] [maximum]: --give-item type,count,countMax: an item as a script's Exec_InventoryAddItem gives it
 void give(Context& context, const Words& words) {
     Host::Tools::PlayerSession* session = playingSession(context);
     if (!session) return;
 
     i32 type = 0, count = 1, countMax = -1;
-    if (words.size() < 2 || words.size() > 4 || !whole(words[1], type) ||
-        (words.size() > 2 && !whole(words[2], count)) || (words.size() > 3 && !whole(words[3], countMax))) {
+    if (words.size() >= 2 && !whole(words[1], type)) return weapon(context, words);
+    if (words.size() < 2 || words.size() > 4 || (words.size() > 2 && !whole(words[2], count)) ||
+        (words.size() > 3 && !whole(words[3], countMax))) {
         context.fail("give <item type> [count] [maximum]");
         return;
     }
@@ -123,6 +126,7 @@ void weapon(Context& context, const Words& words) {
     }
 
     std::string spec = words[1];
+    if (!context.services.library->keyByName(spec + ".obj")) spec = "WPN_" + spec + "_Entity";
     for (size_t i = 2; i < words.size(); ++i) spec += "," + words[i];
     if (words.size() == 3) spec += ",0";  // (a clip without a reserve: none)
     context.say(session->weaponGive(*context.services.library, spec) ? "weapon " + spec + ": given"
@@ -184,9 +188,10 @@ void shortcut(Context& context, const Words& words) {
 void addPlayerCommands(std::vector<Command>& table) {
     table.push_back({"pos", "pos", "the player's feet, yaw and pitch, and the teleport that comes back", pos});
     table.push_back({"teleport", "teleport <x> <y> <z> [yaw]", "places the player (--teleport)", teleport});
-    table.push_back({"give", "give <type> [count] [maximum]", "an inventory item (--give-item)", give});
     table.push_back(
-        {"weapon", "weapon <entity> [clip [reserve]]", "a weapon entity through the inventory (--give)", weapon});
+        {"give", "give <type> [count] [maximum] or give <weapon> [clip] [reserve]", "Tab lists weapons", give});
+    table.push_back(
+        {"weapon", "weapon <entity> [clip [reserve]]", "Tab lists weapons, e.g. weapon UMP45 25 100", weapon});
     table.push_back({"area", "area <level state> [map]", "an area change (--area-change)", area});
     table.push_back({"drclevel", "drclevel <level>", "the Prepper pad's upgrade level (--drc-level)", drclevel});
     table.push_back({"shortcut", "shortcut <id>", "a macro map shortcut discovered (--shortcut)", shortcut});

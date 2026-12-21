@@ -5413,6 +5413,16 @@ void CoopLink::pausedSet(bool paused) {
 }
 
 void CoopLink::campaignBegin(bool late, u32 areaSerial) {
+    // Per-level state and the loot that intentionally persists between areas both
+    // belong to the previous campaign. A continue rebuilds them from the chosen save.
+    playersReset();
+    g_containerLeft.clear();
+    g_containerTaken.clear();
+    g_pickupSerial = 0;
+    g_pickupClaimer = coop::kNoPlayer;
+    g_doorResendAll = false;
+    g_shotImpactsHeld = {};
+    for (auto& impacts : g_shotImpacts) impacts.clear();
     // The menu reuses the lobby and the game library across disconnects.
     g_hostArea = {};
     g_streamWait = {};

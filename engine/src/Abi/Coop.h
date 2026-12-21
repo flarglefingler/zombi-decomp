@@ -193,6 +193,8 @@ public:
     virtual bool freshLobby() const = 0;
     virtual bool nameTagsOn() const = 0;
     virtual void nameTagsEnable(bool on) = 0;
+    virtual bool cheatsOn() const = 0;
+    virtual void cheatsSet(bool on) = 0;
     virtual bool logOn() const = 0;
     virtual void logSet(bool on) = 0;
     virtual std::string logFolder() const = 0;

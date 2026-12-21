@@ -39,6 +39,7 @@ enum CoopAction : i32 {
     kCoopSettings,
     kCoopTags,
     kCoopHideIp,
+    kCoopCheats,
     kCoopAppearance,
     kCoopGender,
     kCoopProfession,
@@ -153,9 +154,13 @@ void MainMenu::coopShow() {
                          "Toggle nametags above players' heads");
             list.addText(std::string("HIDE IP ADDRESS: ") + (hideIp ? "ON" : "OFF"), kCoopHideIp,
                          "Hide addresses on screen while streaming or recording.");
+            if (lobby->state() == coop::LobbyState::Hosting)
+                list.addText(std::string("CHEATS: ") + (lobby->cheatsOn() ? "ON" : "OFF"), kCoopCheats,
+                             "Host only. Press ~ in game to open the console. Press Tab for suggestions.");
             const auto name = lobby->name();
             list.addText("NAME: " + (name.empty() ? std::string("AUTO") : name), kCoopName,
-                         lobby->state() == coop::LobbyState::Idle ? "Change your name." : "Change your name for the next lobby.");
+                         lobby->state() == coop::LobbyState::Idle ? "Change your name."
+                                                                  : "Change your name for the next lobby.");
             break;
         }
         case CoopPage::Appearance: {
@@ -194,7 +199,8 @@ void MainMenu::coopShow() {
             for (int i = 0; i < lobby->playerCount(); i++) players += (i ? ", " : "") + lobby->playerName(i);
             if (state == coop::LobbyState::Hosting) {
                 list.addText("START", kCoopStart, "Start the game.");
-                list.addText(hideIp ? "COPY LAN ADDRESS" : "COPY LAN ADDRESS " + lobby->address(), kCoopCopy, "For players on your network.");
+                list.addText(hideIp ? "COPY LAN ADDRESS" : "COPY LAN ADDRESS " + lobby->address(), kCoopCopy,
+                             "For players on your network.");
             } else if (state == coop::LobbyState::Joining) {
                 list.addText(hideIp ? "JOINING..." : "JOINING " + coopAddress_ + "...", kCoopNone, "Connecting...");
             } else {
@@ -202,8 +208,7 @@ void MainMenu::coopShow() {
             }
             list.addText("PLAYERS: " + (players.empty() ? std::string("-") : players), kCoopNone,
                          "Players in the lobby.");
-            if (lobby->freshLobby())
-                list.addText("APPEARANCE", kCoopAppearance, "Choose your first survivor.");
+            if (lobby->freshLobby()) list.addText("APPEARANCE", kCoopAppearance, "Choose your first survivor.");
             list.addText("SETTINGS", kCoopSettings, "Configure co-op settings.");
             list.addText("LEAVE", kCoopLeave, "Leave the lobby.");
             break;
@@ -225,7 +230,9 @@ void MainMenu::coopShow() {
                 else if (game.playing)
                     row += " (PLAYING)";
                 list.addText(row, kCoopLanFirst + i,
-                             !game.sameBuild ? "Your builds don't match." : hideIp ? "Join this game." : "Join " + game.address);
+                             !game.sameBuild ? "Your builds don't match."
+                             : hideIp        ? "Join this game."
+                                             : "Join " + game.address);
             }
             if (list.count() == 0) list.addText("SEARCHING...", kCoopNone, "On another network? Use Join by Address.");
             break;
@@ -266,10 +273,12 @@ void MainMenu::coopLoad(bool host, bool newGame, bool easy) {
         if (size_t(coopProfession_) < jobs.size()) {
             const auto& choice = jobs[coopProfession_];
             saves->coopReset(choice.entry, choice.model, choice.job);
-            Gear::trace(Gear::Channel::Coop, "coop appearance selected entry=%d model=%d job=%d\n",
-                        choice.entry, choice.model, choice.job);
-        } else saves->coopReset();
-    } else saves->coopReset();
+            Gear::trace(Gear::Channel::Coop, "coop appearance selected entry=%d model=%d job=%d\n", choice.entry,
+                        choice.model, choice.job);
+        } else
+            saves->coopReset();
+    } else
+        saves->coopReset();
     if (host) CoopLink::campaignBegin(false, 0);
     Gear::trace(Gear::Channel::CoopEvent, "coop menu load host=%d new=%d easy=%d\n", int(host), int(newGame),
                 int(easy));
@@ -314,7 +323,8 @@ void MainMenu::coopUpdate() {
     // A guest's START
     coop::LobbyStart start;
     if ((coopPage_ == CoopPage::Lobby || coopPage_ == CoopPage::Settings || coopPage_ == CoopPage::Appearance ||
-         coopPage_ == CoopPage::Professions || coopPage_ == CoopPage::Name) && lobby->started(start)) {
+         coopPage_ == CoopPage::Professions || coopPage_ == CoopPage::Name) &&
+        lobby->started(start)) {
         if (coopPage_ == CoopPage::Name) lobby->typingEnd();
         CoopLink::campaignBegin(start.late, start.areaSerial);
         coopLoad(false, start.newGame, start.easy);
@@ -386,8 +396,9 @@ void MainMenu::coopUpdate() {
                 case kCoopJoin:
                 case kCoopSettings: {
                     const i32 action = menuListAction(selection_);
-                    const auto page = action == kCoopHost ? CoopPage::HostChoice
-                                    : action == kCoopJoin ? CoopPage::JoinChoice : CoopPage::Settings;
+                    const auto page = action == kCoopHost   ? CoopPage::HostChoice
+                                      : action == kCoopJoin ? CoopPage::JoinChoice
+                                                            : CoopPage::Settings;
                     if (coopPage_ == CoopPage::Root) {
                         transition(page, selection_);
                     } else {
@@ -405,6 +416,10 @@ void MainMenu::coopUpdate() {
                 case kCoopName:
                     coopPageSet(CoopPage::Name);
                     lobby->typingBegin(lobby->name(), kNameLength);
+                    return;
+                case kCoopCheats:
+                    lobby->cheatsSet(!lobby->cheatsOn());
+                    coopShow();
                     return;
                 case kCoopHideIp:
                     lobby->hideIpSet(!lobby->hideIp());
@@ -428,7 +443,9 @@ void MainMenu::coopUpdate() {
                     coopWoman_ = !coopWoman_;
                     coopProfessionsLoad();
                     const auto match = std::find(coopJobs_.begin(), coopJobs_.end(), previous);
-                    coopProfession_ = coopJobs_.empty() ? -1 : match == coopJobs_.end() ? 0 : i32(match - coopJobs_.begin());
+                    coopProfession_ = coopJobs_.empty()          ? -1
+                                      : match == coopJobs_.end() ? 0
+                                                                 : i32(match - coopJobs_.begin());
                     coopShow();
                     return;
                 }

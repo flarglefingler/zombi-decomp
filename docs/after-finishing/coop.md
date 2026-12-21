@@ -1189,6 +1189,24 @@ The loot interruption guard now runs by default in solo play and co-op. A body s
 
 Guests keep local zombie AI disabled. The host's confirmed death flag now clears hostile targeting, prevents another sonar ping, removes existing dots and stops the explosive zombie's gas sound. Removal also stops the sound when the blast skips the dead snapshot. These changes leave corpse physics and loot in place.
 
+### 12.82 Host console, movement and starting over (1.0.4)
+
+The host can enable CHEATS in lobby Settings for this session. Leaving drops the flag.
+The console takes input once the campaign starts. Active guests cannot use it, even with
+`ZD_CONSOLE`. Tab after `give ` or `weapon ` lists weapons from the installed archives.
+The numeric item command still works. Run `tools/check_coop_lobby.py lobby_cheats`
+to check a weapon grant and leaving and hosting again with cheats off.
+
+Ground movement uses the distance of a 60 Hz input on shorter frames. This is our
+approximation of the reported retail speed increase. We have no retail measurements
+for the curve. The steering override lasts one frame and leaves the game clock alone.
+In the Safe House, one second of walking reached 3, 6 and about 12 m/s at 60, 120
+and 240 FPS. The same movement code runs in solo and co-op.
+
+A new profile restores the authored shortcut defaults even with an empty list.
+Starting a campaign clears the prior party's container and pickup records.
+Changing areas within that campaign still keeps looted containers empty.
+
 ## 13. The merge ledger
 
 The existing files each step has changed, kept current as steps land, for checking a `git merge enhancements`.

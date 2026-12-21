@@ -50,7 +50,7 @@ public:
     Console& operator=(const Console&) = delete;
 
     // Whether ZD_CONSOLE asked for it
-    bool enabled() const { return enabled_; }
+    bool enabled() const;
     bool open() const { return open_; }
 
     // What the commands reach, and where each printed line is also written (the log; the headless mode's rows)
@@ -71,7 +71,7 @@ public:
     void run(const std::string& line);
 
     // Whether the window should deliver typed text (Platform::AppHandler::wantsTextInput)
-    bool wantsText() const { return enabled_ && open_; }
+    bool wantsText() const { return open_ && enabled(); }
 
 private:
     struct Line {

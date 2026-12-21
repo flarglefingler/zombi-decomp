@@ -333,6 +333,7 @@ bool CoopLobby::sessionMake(bool host, const std::string& address, uint16_t port
 }
 
 void CoopLobby::sessionDrop() {
+    cheats_ = false;
     // (a hosted lobby's record goes with it)
     if (discovery_ && announcedPlayers_ != 0) {
         discovery_->withdraw();

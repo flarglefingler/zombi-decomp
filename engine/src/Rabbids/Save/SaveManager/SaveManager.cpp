@@ -8,6 +8,7 @@
 #include "Gear/Logging/Log.h"
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Library/Library.h"
+#include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Player/PlayerManager/PlayerManager.h"
 #include "Rabbids/Save/Records/Records.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
@@ -134,6 +135,7 @@ void SaveManager::newGame(u32 slot) {
     hasProfile_ = true;
     continued_ = false;
     treeRead();
+    if (GameManager* game = GameManager::instance()) game->shortcutsRestore(shortcuts_);
 
     // The survivors an earlier campaign of this process used would stay marked in the player manager (the
     // shipped default profile's list is empty, so nothing is restored, 0x101BE360); retail starts a new game

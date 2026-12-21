@@ -166,6 +166,30 @@ def lobby_rejoin(temp):
         processes.clear()
 
 
+def lobby_cheats(temp):
+    """A hosted campaign can use Tab to give a weapon. Leaving and hosting again resets permission."""
+    down = "1 Down;20 .;"
+    host = "1 Enter;60 .;1 Enter;90 .;"
+    toggle = down * 4 + "1 Enter;60 .;" + down * 3 + "1 Enter;35 .;1 Esc;90 .;"
+    give = f"1 grave;2 .;{typed('give')};1 Space;2 .;{typed('um')};1 Tab;2 .;1 Enter;2 .;1 grave;30 ."
+    for name, setup in (("on", toggle), ("reset", toggle + "1 Esc;90 .;" + host)):
+        script = TO_COOP + ";" + host + setup + "1 Enter;" + "130 .;1 Enter;" * 11 + "300 .;" + give
+        folder = (temp / f"cheats-{name}").resolve()
+        folder.mkdir(exist_ok=True)
+        env = {**os.environ, "ZD_SAVE_DIR": str(folder), "ZD_CONFIG_DIR": str(folder / "config"),
+               "ZD_COOP_TRACE": "1", "ZD_CONSOLE": "0"}
+        frames = sum(int(step.split()[0]) for step in script.split(";"))
+        out = subprocess.check_output([*HEADLESS, str(DATA), "--front-end-input", script,
+                                       "--front-end-frames", str(frames), "--coop-port", str(free_port())],
+                                      cwd=ROOT, env=env, stderr=subprocess.STDOUT, text=True, timeout=180)
+        assert "coop lobby start new=1" in out
+        assert out.count("coop lobby hosting port=") == (2 if name == "reset" else 1)
+        assert ("console weapon WPN_UMP45_Entity: given" in out) == (name == "on")
+        if name == "reset":
+            assert "console >" not in out
+    print("ok  host weapon completion and lobby cheat reset")
+
+
 def lobby_appearance(temp):
     port = free_port()
     down = "1 Down;20 .;"
@@ -344,7 +368,7 @@ def main():
         keep = arguments[at + 1]
         del arguments[at:at + 2]
     with (tempfile.TemporaryDirectory(prefix="zd-coop-lobby-") if not keep else _Keep(keep)) as temp:
-        for name in arguments or ["lobby_back", "lobby_start", "lobby_appearance", "lobby_continue", "lobby_rejoin", "lobby_paste", "lobby_chat", "lobby_privacy", "lobby_lan", "lobby_refuse", "lobby_close", "lobby_log"]:
+        for name in arguments or ["lobby_back", "lobby_start", "lobby_cheats", "lobby_appearance", "lobby_continue", "lobby_rejoin", "lobby_paste", "lobby_chat", "lobby_privacy", "lobby_lan", "lobby_refuse", "lobby_close", "lobby_log"]:
             try:
                 globals()[name](Path(temp))
             except AssertionError as error:

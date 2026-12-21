@@ -1067,7 +1067,7 @@ public:
     // The developer console (ZD_CONSOLE) reads the frame's keys first; while it holds the keyboard the game gets an
     // input with nothing pressed (the window's focus and the pointer kept). Off, the input is the window's own.
     const Host::Platform::Input& consoleFiltered(f32 dt, const Host::Platform::Input& input) {
-        if (!console_ || !console_->enabled()) return input;
+        if (!console_) return input;
         if (!console_->frame(dt, {input.vk, input.text, input.textGiven})) return input;
 
         consoleHeld_ = Host::Platform::Input{};

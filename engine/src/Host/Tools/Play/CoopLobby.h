@@ -100,6 +100,10 @@ public:
     bool freshLobby() const override;
     bool nameTagsOn() const override { return nameTagsOn_; }
     void nameTagsEnable(bool on) override;
+    bool cheatsOn() const override { return cheats_ && isHost(); }
+    void cheatsSet(bool on) override {
+        if (state_ == coop::LobbyState::Hosting && isHost()) cheats_ = on;
+    }
     bool logOn() const override { return logOn_; }
     void logSet(bool on) override;
     std::string logFolder() const override { return services_.logFolder.string(); }
@@ -169,6 +173,7 @@ private:
     std::string joinedAddress_;
     bool introVisible_ = false;
     bool nameTagsOn_ = true;
+    bool cheats_ = false;  // local to this hosted campaign
     bool logOn_ = false;  // the co-op log (logSet)
 
     // START: the host's choice (sent to each guest in once it is made), a guest's received

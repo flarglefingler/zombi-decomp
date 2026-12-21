@@ -261,6 +261,12 @@ int HeadlessRun::frontEndProbeRun() {
                 frame == 30 || frame == 60 || (!Gear::switchGet("ZD_FRONT_HOLD") && (frame == 120 || frame == 160));
         }
 
+        // Match the window's console input filtering for scripted lobby starts.
+        if (!scriptedInput.empty() && console_.frame(dt, {input.vk.data(), {}, false})) {
+            const bool active = input.windowActive;
+            input = {};
+            input.windowActive = active;
+        }
         player.frontEndFrame(dt, input);
         if (verbose) {
             // The pointer's glyph (0x10009A60's STR_DisplayViewport_W): when it appears, moves or
