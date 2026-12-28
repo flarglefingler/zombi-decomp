@@ -26,6 +26,7 @@
 #include "VR/Controllers.h"
 #include "VR/EyeCamera.h"
 #include "VR/EyeOverlay.h"
+#include "VR/RecentreTwist.h"
 #include "VR/RestingHeight.h"
 #include "VR/Shove.h"
 
@@ -196,7 +197,9 @@ struct Headset::Impl {
     PadMap padMap;  // the game thread's
     std::atomic<bool> menu{false};  // the game is in a menu (steer)
     bool hadPlayer = false;  // the game thread's
-    std::atomic<bool> viewChanged{false};  // a player or the menu's camera came: ahead is where the head looks now
+    std::atomic<bool> recentre{
+        false};  // asked for, or a player or the menu's camera came: ahead is where the head looks
+    RecentreTwist recentreTwist;         // the game thread's
     std::mutex inputMutex;
     HeadLook head;
     ControllerState controls;
@@ -455,7 +458,7 @@ struct Headset::Impl {
             originSet = stillSet = false;
         }
 
-        if (viewChanged.exchange(false)) originSet = stillSet = false;
+        if (recentre.exchange(false)) originSet = stillSet = false;
         headLast = headNow;
         headLastAt = now;
         if (!originSet) {
@@ -840,11 +843,17 @@ void Headset::steer(LyN::Input::Input& input, const GameLook& game, f32 dt) {
     }
 
     impl_->menu = game.menu;
-    if (game.player != impl_->hadPlayer) impl_->viewChanged = true;
+    if (game.player != impl_->hadPlayer) impl_->recentre = true;
     impl_->hadPlayer = game.player;
     impl_->handUse = game.handUse;
     // The headset is the game's display: it does not pause when the Mac's window is not the active one
     input.windowActive = true;
+    const Pose headPose = headOf(hand.eyes);
+    if (hand.valid && impl_->recentreTwist.update(hand.hands, headPose, dt)) {
+        LOG_INFO("vr: both hands twisted: recentred");
+        impl_->recentre = true;
+    }
+
     if (controls.pad.connected) input.pads[0] = impl_->padMap.pad(controls, game.menu);
 
     // In a menu the right controller is the mouse: its trigger clicks where it points
@@ -872,7 +881,7 @@ void Headset::steer(LyN::Input::Input& input, const GameLook& game, f32 dt) {
     // The right hand for the gamecode, turned with the view as the next eyes will be
     input.hands = {};
     input.hands.eyes = true;
-    const bool shoved = impl_->shove.update(hand.hands, headOf(hand.eyes), dt);
+    const bool shoved = impl_->shove.update(hand.hands, headPose, dt);
     if (hand.valid && !game.cinematic && hand.hands.valid[HandPoses::kRight]) {
         const ViewHeading heading = impl_->aim.heading();
         turnAroundHead(hand.origin, hand.eyes[0], hand.eyes[1], heading.yaw - hand.heading.yaw);

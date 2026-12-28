@@ -382,6 +382,9 @@ void PlayerController::weaponControl(f32 dt) {
 
             auto pushBehaviour = std::make_unique<BehaviourPush>();  // 0x100EB6F0
             pushBehaviour->init(hits);  // 0x10105F80
+#ifdef ZD_VR
+            if (g_io_Interface->hands().shove) pushBehaviour->handsPushSet();
+#endif
             actor.startResumable(push_, std::move(pushBehaviour));  // 0x10253DA0
             pushPress_ = -1.0f;
             attackPress_ = -1.0f;

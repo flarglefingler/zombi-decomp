@@ -15,7 +15,7 @@ private:
     f32 reach_[HandPoses::kHandCount] = {};  // metres ahead of the head
     f32 speed_[HandPoses::kHandCount] = {};  // metres a second, smoothed
     bool known_ = false;                     // reach_ is the last frame's
-    bool armed_ = true;                      // the hands have stopped since the last one
+    bool armed_ = true;                      // a hand has stopped since the last one
 };
 
 }  // namespace Host::VR

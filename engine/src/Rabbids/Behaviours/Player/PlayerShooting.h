@@ -142,6 +142,10 @@ public:
 
     // 0x10105F80: the hits found at the press (+0x1C list)
     void init(const WeaponHits& hits) { hits_ = hits; }
+#ifdef ZD_VR
+    // The player's own hands push: the hit does not wait for the hidden arms' (docs/after-finishing/vr.md)
+    void handsPushSet() { handsPush_ = true; }
+#endif
 
     // 0x100F7B50
     void enter(bool resumed) override;
@@ -169,6 +173,9 @@ private:
     f32 strain_ = 0;           // +0x14
     bool voiceAllowed_ = true; // +0x18
     WeaponHits hits_;       // +0x1C
+#ifdef ZD_VR
+    bool handsPush_ = false;
+#endif
     bool shot_ = false;        // +0x2C: the push's shot made
 };
 

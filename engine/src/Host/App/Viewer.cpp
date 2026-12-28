@@ -1269,9 +1269,7 @@ private:
     bool headsetScene_ = false;  // the frame handed over has a 3D view to show in it
     Host::VR::ViewHeading headsetHeading_;  // and its heading
 
-    bool scannerInHand() const {
-        return feed_.kind == Feed::Kind::Play && playing_ && play_.player->handUse() == ::io::HandUse::Scanning;
-    }
+    bool scannerInHand() const { return playing_ && play_.player->handUse() == ::io::HandUse::Scanning; }
 
     // The scanner's movie (FIRe's player 4, the GamePad's) and its camera's view on its own screen, off the window's
     void handScreenSet() {

@@ -19211,3 +19211,4 @@ type,io,,HandScanner,engine/src/Abi/Input.h,,,invented,struct,"added: VR (docs/a
 type,Host::Render,,HandScreen,engine/src/Host/Render/FrameSubmission.h,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
 type,Host::VR,,RestingHeight,engine/src/Host/VR/RestingHeight.h,,,invented,class,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
 type,Host::VR,,ViewHeading,engine/src/Host/VR/EyeCamera.h,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
+type,Host::VR,,RecentreTwist,engine/src/Host/VR/RecentreTwist.h,,,invented,class,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied

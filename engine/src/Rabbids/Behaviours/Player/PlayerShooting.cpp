@@ -425,7 +425,11 @@ i32 BehaviourPush::update(f32 dt, bool abort) {
         case kPushing:
             if (!shot_) {
                 // The push's signal list 1001 live last frame (the puppet's +0x144, from its signals)
-                if (puppet->hitSignal()) {
+                bool hits = puppet->hitSignal();
+#ifdef ZD_VR
+                hits = hits || (handsPush_ && boots && boots->ready());
+#endif
+                if (hits) {
                     shot_ = true;
                     if (boots && boots->ready()) {
                         // Shoot the push attack (1) from the boots' matrix (0x10057500): its

@@ -47,6 +47,8 @@ In a menu the right controller is the mouse: the game's cursor goes where its la
 
 Both controllers are drawn where the hands are (`EyeOverlay`), half transparent and with light of their own so that they show in the dark, with a laser from the right one along its aim. The level hides them in play, nothing does in a menu. The headset's grip pose is taken as the middle of the art's handle [I].
 
+The sticks' clicks (run, torch) do not reach the Mac with OXRSys 1.3.0: its Quest app has no action for them. Its source has had one since (1.4.0, not released on 2026-12-28).
+
 The game's U-turn (RB) has no button: it swings the camera for 0.4 s. The holsters (D-pad left and right) have none either.
 
 The game always counts as the active window in a `ZD_VR` run: it does not pause when another program on the Mac is in front.
@@ -61,7 +63,7 @@ While the right controller is tracked and the player is in first person, the wea
 - A gun's barrel lies on the right controller's aim, where the laser is. The game's aim matrix is that aim instead of the camera's, so the press's rays leave from the hand along the laser, and the bullets' trails from the muzzle. The game's own dispersion stays. The game's crosshair is not shown.
 - The aim's behaviour channel (`0x40`), without which the game neither shoots nor swings, is always on, without the aim itself: no slow walk, no zoom, and none of the aiming arms' pose (behaviour `0x13`).
 - The bat lies along the controller's handle. A swing is the hand's: above 4.5 m/s, measured 1.1 m along the bat so that a flick of the wrist is enough, it starts the game's shot of the bat, whose capsule sweeps between the bat's places as in the game's own swing; under 2 m/s it ends. It costs the bash's stamina. The trigger plays the game's swing, and the bat goes with the hidden arms while it does.
-- Both hands pushed out ahead of the head at once (`Shove`: 1.2 m/s each, at least 0.3 m away) is the game's shove. The hands stop before the next one.
+- Both hands pushed out ahead of the head at once (`Shove`: 0.75 m/s between them, at least 0.2 m away, and not together on the bat) is the game's shove. One of them stops before the next. Its hit comes at once: the game's own waits for the arms' animation, which is hidden here.
 
 The speeds are guesses to be tuned on the headset. The torch, the interactions and the walk still follow the head.
 
@@ -81,7 +83,7 @@ Held up (the left grip) with the right controller tracked, the scanner is in the
 
 The head's resting height stands for the game's eyes, sitting or standing (`RestingHeight`): it moves to where the head has stayed, within 8 cm, for 0.8 s when that is higher and 2.5 s when it is lower, so a short crouch or lean is the player's own. A longer crouch ends up at the game's height.
 
-Recentring (the Meta button held) sets the height, the place and the heading again. OXRSys was not seen to report it (`XrEventDataReferenceSpaceChangePending`), so a head that moves 0.25 m or turns 34 degrees in one frame counts as one too.
+Recentring (the Meta button held) sets the height, the place and the heading again. OXRSys was not seen to report it (`XrEventDataReferenceSpaceChangePending`), so a head that moves 0.25 m or turns 34 degrees in one frame counts as one too. So does turning both controllers over, the backs of the hands to each other, for 0.4 s (`RecentreTwist`).
 
 ## The menu's camera
 
