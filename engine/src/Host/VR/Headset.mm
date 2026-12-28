@@ -8,6 +8,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
+#include <mutex>
 #include <string>
 #include <vector>
 
@@ -22,6 +23,7 @@
 #include "Platform/MacOS/WindowQueue.h"
 #include "Platform/Platform.h"
 #include "Render/EyeView.h"
+#include "VR/Controllers.h"
 #include "VR/EyeCamera.h"
 
 namespace Host::VR {
@@ -31,6 +33,9 @@ constexpr int kEyes = 2;
 constexpr f32 kPreviewEyeOffset = 0.032f;  // metres from the head's centre: half of a usual 64 mm
 constexpr f32 kPreviewTanOuter = 1.1f;     // the preview's field of view, off-centre as a headset's is
 constexpr f32 kPreviewTanInner = 0.9f;
+constexpr f32 kPreviewLookYaw = 1.0f;      // radians to each side
+constexpr f32 kPreviewLookPitch = 0.4f;
+constexpr f64 kPreviewLookRate = 1.5;      // radians of the swing a second
 constexpr f32 kSmallestScale = 0.25f;
 constexpr f32 kLargestScale = 2.0f;
 constexpr auto kRetryAfter = std::chrono::seconds(3);  // between two looks for a headset
@@ -72,6 +77,17 @@ void nameRuntime() {
     if (!error) setenv("XR_RUNTIME_JSON", manifest.c_str(), 0);
 }
 
+// The preview's head turned to the left and right and up and down, as someone looking around a room does
+void lookAround(EyePose& eye) {
+    const f64 seconds = std::chrono::duration<f64>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    const f32 halfYaw = 0.5f * kPreviewLookYaw * f32(std::sin(seconds * kPreviewLookRate));
+    const f32 halfPitch = 0.5f * kPreviewLookPitch * f32(std::sin(seconds * kPreviewLookRate * 1.7));
+    eye.orientation[0] = std::cos(halfYaw) * std::sin(halfPitch);
+    eye.orientation[1] = std::sin(halfYaw) * std::cos(halfPitch);
+    eye.orientation[2] = -std::sin(halfYaw) * std::sin(halfPitch);
+    eye.orientation[3] = std::cos(halfYaw) * std::cos(halfPitch);
+}
+
 EyePose poseOf(const XrView& view) {
     EyePose eye;
     eye.position = {view.pose.position.x, view.pose.position.y, view.pose.position.z};
@@ -108,6 +124,17 @@ struct Headset::Impl {
     u32 width = 0, height = 0;
     HeadOrigin origin;
     bool originSet = false;
+    f32 drawnHeading = 0;
+    Controllers controllers;
+    bool previewLooks = false;  // ZD_VR=look: the preview's head looks around
+
+    // What the drawing thread read for the game's
+    std::mutex inputMutex;
+    HeadLook head;
+    ControllerState controls;
+    std::atomic<f32> aimError{0};  // the game thread's, for the report
+
+    HeadAim aim;  // the game thread's
     id<MTLTexture> previewImages[kEyes];
 
     // The frame rate line
@@ -140,7 +167,7 @@ struct Headset::Impl {
         XrInstanceProperties properties{XR_TYPE_INSTANCE_PROPERTIES};
         xrGetInstanceProperties(instance, &properties);
         LOG_INFO("vr: runtime %s", properties.runtimeName);
-        return true;
+        return controllers.create(instance);
     }
 
     // The session, its space and the eyes' images. False when there is no headset yet
@@ -177,7 +204,8 @@ struct Headset::Impl {
         XrReferenceSpaceCreateInfo spaceInfo{XR_TYPE_REFERENCE_SPACE_CREATE_INFO};
         spaceInfo.referenceSpaceType = XR_REFERENCE_SPACE_TYPE_LOCAL;
         spaceInfo.poseInReferenceSpace.orientation.w = 1;
-        if (!ok(xrCreateReferenceSpace(session, &spaceInfo, &space), "xrCreateReferenceSpace") || !createImages()) {
+        if (!ok(xrCreateReferenceSpace(session, &spaceInfo, &space), "xrCreateReferenceSpace") ||
+            !controllers.attach(session) || !createImages()) {
             destroySession();
             return false;
         }
@@ -309,15 +337,24 @@ struct Headset::Impl {
     }
 
     void drawEyes(Render::Renderer& renderer, Render::FrameSubmission& submission, const EyePose (&poses)[kEyes],
-                  id<MTLCommandBuffer> commandBuffer, id<MTLTexture> const (&images)[kEyes],
+                  f32 heading, id<MTLCommandBuffer> commandBuffer, id<MTLTexture> const (&images)[kEyes],
                   Render::FrameStats& stats) {
-        if (!originSet) origin = headOriginOf(poses[0], poses[1]);
-        originSet = true;
+        if (!originSet) {
+            origin = headOriginOf(poses[0], poses[1]);
+            originSet = true;
+            const std::lock_guard<std::mutex> lock(inputMutex);
+            ++head.origin;
+        } else {
+            turnAroundHead(origin, poses[0], poses[1], heading - drawnHeading);
+        }
+
+        drawnHeading = heading;
+        publishHead(poses);
 
         MTLRenderPassDescriptor* const passes[kEyes] = {passInto(images[0]), passInto(images[1])};
         Render::EyeView views[kEyes];
         for (int eye = 0; eye < kEyes; ++eye) {
-            views[eye].camera = eyeCamera(submission.camera, poses[eye], origin);
+            views[eye].camera = eyeCamera(submission.camera, heading, poses[eye], origin);
             views[eye].target = targetOf(commandBuffer, passes[eye], u32(images[eye].width), u32(images[eye].height));
         }
 
@@ -337,12 +374,26 @@ struct Headset::Impl {
         if (passed < kReportEvery) return;
         const u32 finished = std::max(gpuFrames.exchange(0), 1u);
         const u64 gpu = gpuMicroseconds.exchange(0);
-        LOG_INFO("vr: %.1f frames a second, GPU %.1f ms a frame (both eyes)",
-                 (reportFrames - 1) / std::chrono::duration<double>(passed).count(), double(gpu) / 1000.0 / finished);
+        LOG_INFO("vr: %.1f frames a second, GPU %.1f ms a frame (both eyes), the aim within %.1f degrees of the head",
+                 (reportFrames - 1) / std::chrono::duration<double>(passed).count(), double(gpu) / 1000.0 / finished,
+                 double(aimError.exchange(0)) * 180.0 / M_PI);
         reportFrames = 0;
     }
 
-    bool drawPreview(Render::Renderer& renderer, Render::FrameSubmission& submission, Render::FrameStats& stats) {
+    void publishHead(const EyePose (&poses)[kEyes]) {
+        const std::lock_guard<std::mutex> lock(inputMutex);
+        head.valid = true;
+        headAngles(poses[0], poses[1], origin, head.yaw, head.pitch);
+    }
+
+    void clearInput() {
+        const std::lock_guard<std::mutex> lock(inputMutex);
+        head.valid = false;
+        controls = {};
+    }
+
+    bool drawPreview(Render::Renderer& renderer, Render::FrameSubmission& submission, f32 heading,
+                     Render::FrameStats& stats) {
         return Platform::drawFrame(
             submission.width, submission.height,
             [&](const Platform::FrameTarget& target) {
@@ -370,11 +421,12 @@ struct Headset::Impl {
                     poses[eye].tanRight = left ? kPreviewTanInner : kPreviewTanOuter;
                     poses[eye].tanUp = tanVertical;
                     poses[eye].tanDown = -tanVertical;
+                    if (previewLooks) lookAround(poses[eye]);
                 }
 
                 const std::string capture = std::move(submission.capturePath);
                 submission.capturePath.clear();
-                drawEyes(renderer, submission, poses, commandBuffer, previewImages, stats);
+                drawEyes(renderer, submission, poses, heading, commandBuffer, previewImages, stats);
                 id<MTLBlitCommandEncoder> blit = [commandBuffer blitCommandEncoder];
                 for (int eye = 0; eye < kEyes; ++eye)
                     [blit copyFromTexture:previewImages[eye]
@@ -392,18 +444,29 @@ struct Headset::Impl {
             true);
     }
 
-    bool drawHeadset(Render::Renderer& renderer, Render::FrameSubmission& submission, bool scene,
+    bool drawHeadset(Render::Renderer& renderer, Render::FrameSubmission& submission, bool scene, f32 heading,
                      Render::FrameStats& stats) {
-        if (!ready()) return false;
+        if (!ready()) {
+            clearInput();
+            return false;
+        }
 
         XrFrameState frame{XR_TYPE_FRAME_STATE};
         if (!ok(xrWaitFrame(session, nullptr, &frame), "xrWaitFrame")) return false;
         if (!ok(xrBeginFrame(session, nullptr), "xrBeginFrame")) return false;
 
+        const ControllerState read = controllers.read(session);
+        {
+            const std::lock_guard<std::mutex> lock(inputMutex);
+            if (read.pad.connected != controls.pad.connected)
+                LOG_INFO("vr: controllers %s", read.pad.connected ? "on" : "off");
+            controls = read;
+        }
+
         XrCompositionLayerProjectionView layers[kEyes] = {{XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW},
                                                           {XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW}};
-        const bool drawn =
-            scene && frame.shouldRender && drawViews(renderer, submission, frame.predictedDisplayTime, layers, stats);
+        const bool drawn = scene && frame.shouldRender &&
+                           drawViews(renderer, submission, frame.predictedDisplayTime, heading, layers, stats);
 
         XrCompositionLayerProjection projection{XR_TYPE_COMPOSITION_LAYER_PROJECTION};
         projection.space = space;
@@ -420,7 +483,7 @@ struct Headset::Impl {
         return drawn;
     }
 
-    bool drawViews(Render::Renderer& renderer, Render::FrameSubmission& submission, XrTime time,
+    bool drawViews(Render::Renderer& renderer, Render::FrameSubmission& submission, XrTime time, f32 heading,
                    XrCompositionLayerProjectionView (&layers)[kEyes], Render::FrameStats& stats) {
         XrViewLocateInfo locate{XR_TYPE_VIEW_LOCATE_INFO};
         locate.viewConfigurationType = XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO;
@@ -457,7 +520,7 @@ struct Headset::Impl {
             }
 
             id<MTLCommandBuffer> commandBuffer = [Platform::windowQueue() commandBuffer];
-            drawEyes(renderer, submission, poses, commandBuffer, images, stats);
+            drawEyes(renderer, submission, poses, heading, commandBuffer, images, stats);
             [commandBuffer commit];  // before the images go back: the runtime orders its reads after the work committed
         }
 
@@ -474,15 +537,37 @@ std::unique_ptr<Headset> Headset::create() {
     const char* mode = Gear::switchGet("ZD_VR");
     if (!mode || !*mode || std::strcmp(mode, "0") == 0) return nullptr;
     auto impl = std::make_unique<Impl>();
-    impl->preview = std::strcmp(mode, "preview") == 0;
+    impl->previewLooks = std::strcmp(mode, "look") == 0;
+    impl->preview = impl->previewLooks || std::strcmp(mode, "preview") == 0;
     return std::unique_ptr<Headset>(new Headset(std::move(impl)));
 }
 
-bool Headset::draw(Render::Renderer& renderer, Render::FrameSubmission& submission, bool scene,
+void Headset::steer(LyN::Input::Input& input, const GameLook& game, f32 dt) {
+    HeadLook head;
+    ControllerState controls;
+    {
+        const std::lock_guard<std::mutex> lock(impl_->inputMutex);
+        head = impl_->head;
+        controls = impl_->controls;
+    }
+
+    // The headset is the game's display: it does not pause when the Mac's window is not the active one
+    input.windowActive = true;
+    if (controls.pad.connected) input.pads[0] = controls.pad;
+
+    const MouseMove move = impl_->aim.update(head, game, controls.turnStick, controls.turnAround, dt);
+    input.mouseX += move.x;
+    input.mouseY += move.y;
+    impl_->aimError = std::max(impl_->aimError.load(), impl_->aim.largestErrorTake());
+}
+
+f32 Headset::heading() const { return impl_->aim.heading(); }
+
+bool Headset::draw(Render::Renderer& renderer, Render::FrameSubmission& submission, bool scene, f32 heading,
                    Render::FrameStats& stats) {
     @autoreleasepool {
-        if (impl_->preview) return scene && impl_->drawPreview(renderer, submission, stats);
-        return impl_->drawHeadset(renderer, submission, scene, stats);
+        if (impl_->preview) return scene && impl_->drawPreview(renderer, submission, heading, stats);
+        return impl_->drawHeadset(renderer, submission, scene, heading, stats);
     }
 }
 

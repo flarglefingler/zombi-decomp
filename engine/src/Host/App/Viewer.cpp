@@ -765,6 +765,9 @@ public:
 
             LyN::Input::Input gameInput = rawInput(platformInput);
             if (frontEscapeQueued_) gameInput.vk[kVirtualKeyEscape] = true;
+#ifdef ZD_VR
+            if (headset_) headsetSteer(gameInput, dt);
+#endif
             playerFrame([&] { play_.player->frontEndFrame(gameDt(dt, !frontEndFrameSeen_), gameInput); });
             cursorHeld_ = play_.player->cursorCentredTake();
             if (Host::App::MouseLog::enabled())
@@ -795,6 +798,9 @@ public:
                 LyN::Input::Input gameInput = rawInput(platformInput);
                 if (frontEscapeQueued_) gameInput.vk[kVirtualKeyEscape] = true;
                 frontEscapeQueued_ = false;
+#ifdef ZD_VR
+                if (headset_) headsetSteer(gameInput, dt);
+#endif
                 playerFrame([&] { play_.player->frame(gameDt(dt, firstPlayFrame_), gameInput); });
                 cursorHeld_ = play_.player->cursorCentredTake();
                 if (Host::App::MouseLog::enabled())
@@ -1187,6 +1193,7 @@ private:
         Host::Render::FrameSubmission submission = renderer_.takeSubmission(camera_, width, height);
 #ifdef ZD_VR
         headsetScene_ = playing_ && feed_.kind == Feed::Kind::Play && play_.player->eventVideoFrames().empty();
+        if (headset_) headsetHeading_ = headset_->heading();
 #endif
         submission.capturePath = std::move(pngNext_);
         pngNext_.clear();
@@ -1210,7 +1217,7 @@ private:
 
         Host::Render::FrameStats stats;
 #ifdef ZD_VR
-        if (headset_ && headset_->draw(renderer_, submission, headsetScene_, stats)) {
+        if (headset_ && headset_->draw(renderer_, submission, headsetScene_, headsetHeading_, stats)) {
             publish(stats);
             return;
         }
@@ -1250,6 +1257,21 @@ private:
 #ifdef ZD_VR
     std::unique_ptr<Host::VR::Headset> headset_;  // ZD_VR
     bool headsetScene_ = false;  // the frame handed over has a 3D view to show in it
+    f32 headsetHeading_ = 0;  // and its heading
+
+    // The headset's controllers and the head's aim into the frame's input, from where the game looks now
+    void headsetSteer(LyN::Input::Input& input, f32 dt) {
+        Host::VR::GameLook look;
+        look.cameraYaw = camera_.yaw;
+        look.player = playing_ && play_.player->puppetObject() != nullptr;
+        if (look.player) {
+            const Gear::Mat4& body = play_.player->puppetMatrix();
+            look.yaw = std::atan2(body.at(1, 1), body.at(0, 1));
+            look.pitch = play_.player->state().pitch;
+        }
+
+        headset_->steer(input, look, dt);
+    }
 #endif
     std::unique_ptr<Host::Render::RenderThread>
         thread_;  // the render thread's order of the frame, null: the sync order

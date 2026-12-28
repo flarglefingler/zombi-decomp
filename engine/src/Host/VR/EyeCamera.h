@@ -21,9 +21,15 @@ struct HeadOrigin {
 
 HeadOrigin headOriginOf(const EyePose& left, const EyePose& right);
 
-// The game's camera seen from an eye. The game gives the place and the heading; the head gives the rest (the game's own
-// pitch and roll are left out: the horizon stays level). The game's field of view stays in `gameFovY` and `gameAspect`, so
+// The head's yaw from the origin's and its pitch (radians, left and up positive)
+void headAngles(const EyePose& left, const EyePose& right, const HeadOrigin& origin, f32& yaw, f32& pitch);
+
+// The origin moved for a view turned by `angle`, so that it turns around the head and not around the origin
+void turnAroundHead(HeadOrigin& origin, const EyePose& left, const EyePose& right, f32 angle);
+
+// The game's camera seen from an eye. The game gives the place; the head gives the direction, from the game heading `heading`
+// that the origin looks along (HeadAim). The game's own pitch and roll are left out: the horizon stays level. The game's field of view stays in `gameFovY` and `gameAspect`, so
 // the item view distances and the LOD levels are retail's
-Render::Camera eyeCamera(const Render::Camera& game, const EyePose& eye, const HeadOrigin& origin);
+Render::Camera eyeCamera(const Render::Camera& game, f32 heading, const EyePose& eye, const HeadOrigin& origin);
 
 }  // namespace Host::VR

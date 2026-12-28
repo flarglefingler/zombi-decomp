@@ -21,19 +21,32 @@ Gear::Vec3 turn(Gear::Vec3 v, f32 angle) {
     return {cosine * v.x + sine * v.z, v.y, cosine * v.z - sine * v.x};
 }
 
+Gear::Vec3 headForward(const EyePose& left, const EyePose& right) {
+    return rotate(left.orientation, {0, 0, -1}) + rotate(right.orientation, {0, 0, -1});
+}
+
 }  // namespace
 
 HeadOrigin headOriginOf(const EyePose& left, const EyePose& right) {
     HeadOrigin origin;
     origin.position = (left.position + right.position) * 0.5f;
-    const Gear::Vec3 forward = rotate(left.orientation, {0, 0, -1}) + rotate(right.orientation, {0, 0, -1});
+    const Gear::Vec3 forward = headForward(left, right);
     origin.yaw = std::atan2(-forward.x, -forward.z);
     return origin;
 }
 
-Render::Camera eyeCamera(const Render::Camera& game, const EyePose& eye, const HeadOrigin& origin) {
-    const Gear::Vec3 gameForward = game.forward();
-    const f32 heading = std::atan2(gameForward.y, gameForward.x);
+void headAngles(const EyePose& left, const EyePose& right, const HeadOrigin& origin, f32& yaw, f32& pitch) {
+    const Gear::Vec3 forward = headForward(left, right);
+    yaw = std::atan2(-forward.x, -forward.z) - origin.yaw;
+    pitch = std::atan2(forward.y, std::sqrt(forward.x * forward.x + forward.z * forward.z));
+}
+
+void turnAroundHead(HeadOrigin& origin, const EyePose& left, const EyePose& right, f32 angle) {
+    const Gear::Vec3 head = (left.position + right.position) * 0.5f;
+    origin.position = head - turn(head - origin.position, -angle);
+}
+
+Render::Camera eyeCamera(const Render::Camera& game, f32 heading, const EyePose& eye, const HeadOrigin& origin) {
     const Gear::Vec3 forward{std::cos(heading), std::sin(heading), 0};
     const Gear::Vec3 right{std::sin(heading), -std::cos(heading), 0};
 
