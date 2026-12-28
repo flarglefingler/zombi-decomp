@@ -28,11 +28,12 @@ constexpr int kStaminaHandToHandBash = 2;   // updateStamina's kind
 constexpr u32 kFirstView = 1;               // the player's view, in a viewport mask
 constexpr f32 kMuzzleReach = 0.2f;          // metres: a muzzle further from the weapon's own line is not taken
 constexpr f32 kBatSlide = 0.08f;            // metres: one fist near the end, not the upper of two
-constexpr f32 kSwingLength = 0.8f;          // metres from the hand to the part of the bat whose speed counts
-constexpr f32 kSwingStart = 5.0f;           // metres a second
-constexpr f32 kSwingEnd = 2.5f;
+constexpr f32 kSwingLength =
+    1.1f;  // metres from the hand to where the speed counts, past the bat's end: a flick of the wrist is enough
+constexpr f32 kSwingStart = 4.5f;  // metres a second
+constexpr f32 kSwingEnd = 2.0f;
 constexpr f32 kSwingImpossible = 40.0f;     // faster is the view's turn in steps or lost tracking
-constexpr f32 kSwingSmoothing = 0.04f;      // seconds: the hand's place is not new in every game frame
+constexpr f32 kSwingSmoothing = 0.02f;  // seconds: the hand's place is not new in every game frame
 
 enum Axis { kRight, kAhead, kUp, kPlace };
 
@@ -92,6 +93,8 @@ void PlayableActor::handUpdate(f32 dt) {
     // The arms' visibility went to what was linked to them
     const u32 shown = arms->viewportMask();
     g_AIFunctionTable->OBJ_SetViewportVisibility(weapon->puppet()->object, shown, ~shown);
+    // Nor is it drawn before the level (the depth range of the first person's): it is at its place
+    if (weapon->puppet()->hasDepthRange()) weapon->puppet()->depthRangeSet(false, false);
     if (weapon->handToHand()) {
         g_io_Interface->handUseSet(io::HandUse::Swinging);
         handSwing(*weapon, hand.grip, eye, dt);
@@ -104,8 +107,11 @@ void PlayableActor::handUpdate(f32 dt) {
 void PlayableActor::handWeaponLeave() {
     if (!handWeapon_) return;
     if (!aiming_) behaviourMaskSet(behaviours().mask() & ~kAimChannel);
-    if (weaponInUse_ && puppet() && puppet()->weapon() == weaponInUse_)
+    if (weaponInUse_ && puppet() && puppet()->weapon() == weaponInUse_) {
         puppet()->weaponSet(weaponInUse_);  // back on the arms' bone
+        if (weaponInUse_->puppet()) weaponInUse_->puppet()->depthRangeSet(true, false);
+    }
+
     handWeapon_ = handSwinging_ = false;
 }
 

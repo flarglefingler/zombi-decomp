@@ -26,6 +26,7 @@
 #include "VR/Controllers.h"
 #include "VR/EyeCamera.h"
 #include "VR/EyeOverlay.h"
+#include "VR/RestingHeight.h"
 #include "VR/Shove.h"
 
 namespace Host::VR {
@@ -38,6 +39,10 @@ constexpr f32 kPreviewTanInner = 0.9f;
 constexpr f32 kPreviewLookYaw = 1.0f;      // radians to each side
 constexpr f32 kPreviewLookPitch = 0.4f;
 constexpr f64 kPreviewLookRate = 1.5;      // radians of the swing a second
+constexpr f32 kPointerStill = 0.004f;  // of the panel
+constexpr f32 kHeadJump = 0.25f;     // metres in a frame
+constexpr f32 kHeadJumpTurn = 0.6f;  // radians in a frame
+constexpr f32 kLongestFrame = 0.1f;  // seconds
 constexpr u32 kHudWidth = 1600, kHudHeight = 900;  // the HUD's image, 16:9 as the game's 2D layers are
 constexpr f32 kHudDistance = 2.0f;               // metres ahead of the eyes, which it goes with
 constexpr f32 kHudPanelWidth = 2.3f;             // 60 degrees wide: the game's 91 would put its corners out of sight
@@ -50,6 +55,13 @@ constexpr f32 kSmallestScale = 0.25f;
 constexpr f32 kLargestScale = 2.0f;
 constexpr auto kRetryAfter = std::chrono::seconds(3);  // between two looks for a headset
 constexpr auto kReportEvery = std::chrono::seconds(5);
+
+// Further than a head moves in a frame
+bool recentred(const HeadOrigin& before, const HeadOrigin& now) {
+    const Gear::Vec3 moved = now.position - before.position;
+    return std::sqrt(Gear::dot(moved, moved)) > kHeadJump ||
+           std::fabs(std::remainder(now.yaw - before.yaw, 2.0f * f32(M_PI))) > kHeadJumpTurn;
+}
 
 f32 eyeScale() {
     const char* text = Gear::switchGet("ZD_VR_SCALE");
@@ -173,6 +185,9 @@ struct Headset::Impl {
     id<MTLTexture> flatImage;  // the window's frame, for the screen and the window
     HeadOrigin origin;
     bool originSet = false;
+    RestingHeight restingHeight;
+    HeadOrigin headLast;  // the head a frame ago, and when
+    std::chrono::steady_clock::time_point headLastAt;
     f32 drawnHeading = 0;
     Controllers controllers;
     bool previewLooks = false;  // ZD_VR=look: the preview's head looks around
@@ -197,6 +212,7 @@ struct Headset::Impl {
         f32 x = 0, y = 0;            // 0 to 1 across the panel's image, y down
         u32 width = 0, height = 0;  // the image's
     } pointer;                       // where the right controller points in a menu
+    f32 menuPointerX = 0, menuPointerY = 0;  // where the game last heard it move to (the game thread's)
     std::atomic<f32> aimError{0};  // the game thread's, for the report
 
     HeadAim aim;  // the game thread's
@@ -428,13 +444,26 @@ struct Headset::Impl {
     void drawEyes(Render::Renderer& renderer, Render::FrameSubmission& submission, const EyePose (&poses)[kEyes],
                   f32 heading, id<MTLCommandBuffer> commandBuffer, id<MTLTexture> const (&images)[kEyes],
                   const HandPoses& held, Render::FrameStats& stats) {
+        // The runtime says nothing of a recentring (the Meta button held): the head is suddenly elsewhere
+        const HeadOrigin headNow = headOriginOf(poses[0], poses[1]);
+        const auto now = std::chrono::steady_clock::now();
+        const f32 dt = std::chrono::duration<f32>(now - headLastAt).count();
+        if (originSet && recentred(headLast, headNow)) {
+            LOG_INFO("vr: the head jumped: recentred");
+            originSet = stillSet = false;
+        }
+
+        headLast = headNow;
+        headLastAt = now;
         if (!originSet) {
-            origin = headOriginOf(poses[0], poses[1]);
+            origin = headNow;
+            restingHeight.reset(headNow.position.y);
             originSet = true;
             const std::lock_guard<std::mutex> lock(inputMutex);
             ++head.origin;
         } else {
             turnAroundHead(origin, poses[0], poses[1], heading - drawnHeading);
+            origin.position.y = restingHeight.update(headNow.position.y, std::min(dt, kLongestFrame));
         }
 
         drawnHeading = heading;
@@ -819,6 +848,15 @@ void Headset::steer(LyN::Input::Input& input, const GameLook& game, f32 dt) {
                                     i32(pointer.height), input.pointerX, input.pointerY);
         if (controls.pad.rightTrigger > kTriggerClick) input.mouseButtons |= 1;
         input.pads[0].rightTrigger = 0;
+
+        // The menus' rows answer a mouse that moves: not the hand's shake, or the stick could not choose
+        const f32 movedX = pointer.x - impl_->menuPointerX, movedY = pointer.y - impl_->menuPointerY;
+        if (std::fabs(movedX) > kPointerStill || std::fabs(movedY) > kPointerStill) {
+            input.mouseX += movedX * f32(pointer.width);
+            input.mouseY += movedY * f32(pointer.height);
+            impl_->menuPointerX = pointer.x;
+            impl_->menuPointerY = pointer.y;
+        }
     }
 
     const f32 turnStick =

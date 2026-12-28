@@ -19209,3 +19209,4 @@ type,io,,Hands,engine/src/Abi/Input.h,,,invented,struct,"added: VR (docs/after-f
 type,io,,HandUse,engine/src/Abi/Input.h,,,invented,enum class,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
 type,io,,HandScanner,engine/src/Abi/Input.h,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
 type,Host::Render,,HandScreen,engine/src/Host/Render/FrameSubmission.h,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
+type,Host::VR,,RestingHeight,engine/src/Host/VR/RestingHeight.h,,,invented,class,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied

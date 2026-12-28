@@ -43,7 +43,7 @@ The two controllers are the game's first Xbox pad ([player.md](../player.md), Th
 | A, B, X, Y | the same | use, secondary, reload, scan |
 | Menu | Start | pause |
 
-In a menu the right controller is the mouse: the game's cursor goes where its laser meets the panel, and the trigger is the left button. Off the panel the trigger is RT again. The right stick is the pad's right stick and the whole D-pad, and does not turn the view; the right grip is RB, so the grips turn the inventory's pages, and B closes it. A menu is told by the cursor: the gamecode centres it in play and frees it for a menu.
+In a menu the right controller is the mouse: the game's cursor goes where its laser meets the panel, and the trigger is the left button. A row lights up under the laser: the move is given to the game as the mouse's, past a hand's shake. Off the panel the trigger is RT again. The prompts are always the pad's in a headset. The right stick is the pad's right stick and the whole D-pad, and does not turn the view; the right grip is RB, so the grips turn the inventory's pages, and B closes it. A menu is told by the cursor: the gamecode centres it in play and frees it for a menu.
 
 Both controllers are drawn where the hands are (`EyeOverlay`), half transparent and with light of their own so that they show in the dark, with a laser from the right one along its aim. The level hides them in play, nothing does in a menu. The headset's grip pose is taken as the middle of the art's handle [I].
 
@@ -56,9 +56,10 @@ The game always counts as the active window in a `ZD_VR` run: it does not pause 
 While the right controller is tracked and the player is in first person, the weapon is in the player's own hand (`PlayableActorHand.cpp`; the hand's place crosses the boundary as `io::Hands`):
 
 - The first-person arms are not drawn. The weapon's link to their bone is ended and its object is set to the hand once the camera has its place for the frame.
+- The weapon is drawn at its place in the level, without the first person's depth range, which puts it before everything.
 - A gun's barrel lies on the right controller's aim, where the laser is. The game's aim matrix is that aim instead of the camera's, so the press's rays leave from the hand along the laser, and the bullets' trails from the muzzle. The game's own dispersion stays. The game's crosshair is not shown.
 - The aim's behaviour channel (`0x40`), without which the game neither shoots nor swings, is always on, without the aim itself: no slow walk, no zoom, and none of the aiming arms' pose (behaviour `0x13`).
-- The bat lies along the controller's handle. A swing is the hand's: above 5 m/s, measured 0.8 m along the bat, it starts the game's shot of the bat, whose capsule sweeps between the bat's places as in the game's own swing; under 2.5 m/s it ends. It costs the bash's stamina. The trigger plays the game's swing, and the bat goes with the hidden arms while it does.
+- The bat lies along the controller's handle. A swing is the hand's: above 4.5 m/s, measured 1.1 m along the bat so that a flick of the wrist is enough, it starts the game's shot of the bat, whose capsule sweeps between the bat's places as in the game's own swing; under 2 m/s it ends. It costs the bash's stamina. The trigger plays the game's swing, and the bat goes with the hidden arms while it does.
 - Both hands pushed out ahead of the head at once (`Shove`: 1.2 m/s each, at least 0.3 m away) is the game's shove. The hands stop before the next one.
 
 The speeds are guesses to be tuned on the headset. The torch, the interactions and the walk still follow the head.
@@ -67,13 +68,19 @@ The speeds are guesses to be tuned on the headset. The torch, the interactions a
 
 Held up (the left grip) with the right controller tracked, the scanner is in the player's right hand, by its right edge (`AppAimHand.cpp`). The view and the body stay the player's: the game's own way, the scanner's camera in view 0 and the pad on the third-person body, is not taken.
 
-- The pad (`GPE_DRC.obj`) stands across the controller's aim. A camera on its back looks along the aim, with the game's scanner focal. The scan is made from that camera: the candidates' tags, the circle in the middle, the sight rays. The blue light is on the pad and shines where it points.
+- The pad (`GPE_DRC.obj`) stands across the controller's aim, 1.35 times its size, for its print to be read. A camera on its back looks along the aim, with the game's scanner focal. The scan is made from that camera: the candidates' tags, the circle in the middle, the sight rays. The blue light is on the pad and shines where it points.
 - The pad's screen shows what that camera sees with the GamePad's movie (FIRe player 4: the scanner's HUD) over it, in place of the glass. The movie is not on the HUD's panel meanwhile. The two cross the boundary as `io::HandScanner` and reach the renderer as a `Display` with a `handScreen`.
 - The picture is 960x600, with the lights and the shadow maps the eyes made, and ends with the tone mapping: no post chain. It has targets of its own beside the eyes'. It is drawn after the eyes, so they show the frame before's.
 - The scanner's post-process modifier (`0xCC`) stays off: the eyes see the level as before.
-- Its image is 1600x900, but at arm's length the screen is only some 250 pixels wide in a Quest 2 eye, and OXRSys streams less than the eye has (`resolution_scale`, 0.75 as shipped). `EyeOverlay` takes four samples a pixel of a larger mipmap; the small print still needs the scanner near the face.
+- Its image is 1600x900, but at arm's length the screen is only some 250 pixels wide in a Quest 2 eye, and OXRSys streams less than the eye has (`resolution_scale`, 0.75 as shipped). `EyeOverlay` takes four samples a pixel of a larger mipmap and sharpens them; the small print still needs the scanner near the face.
 - The movie is 16:9 on a 16:10 screen: it is a tenth taller than drawn.
 - Lost tracking leaves the pad where it was. With no tracked hand when it is raised, the scanner is the game's.
+
+## The height
+
+The head's resting height stands for the game's eyes, sitting or standing (`RestingHeight`): it moves to where the head has stayed, within 8 cm, for 0.8 s when that is higher and 2.5 s when it is lower, so a short crouch or lean is the player's own. A longer crouch ends up at the game's height.
+
+Recentring (the Meta button held) sets the height, the place and the heading again. OXRSys was not seen to report it (`XrEventDataReferenceSpaceChangePending`), so a head that moves 0.25 m or turns 34 degrees in one frame counts as one too.
 
 ## The aim
 
@@ -104,7 +111,7 @@ Held up (the left grip) with the right controller tracked, the scanner is in the
 
 ## Seen working
 
-In the preview only, not yet on the headset: the controllers, the laser and the menus' pointer (the cursor lands under the laser, a click on RESUME closes the pause); the pistol in the hand (the trigger fires without the aim), the bat (a made-up swing hits a door, and a wall after a switch from the pistol) and the shove (seven of seven made-up pushes). No zombie has been hit yet. The scanner: with the hand turned 39 degrees from the head, the thing it pointed at was scanned to the end; the pistol and the torch came back on its release.
+In the preview only, not yet on the headset: the controllers, the laser and the menus' pointer (the cursor lands under the laser, a click on RESUME closes the pause); the pistol in the hand (the trigger fires without the aim), the bat (a made-up swing hits a door, and a wall after a switch from the pistol) and the shove (seven of seven made-up pushes). No zombie has been hit yet. The scanner: with the hand turned 39 degrees from the head, the thing it pointed at was scanned to the end; the pistol and the torch came back on its release. The pause menu's rows follow the laser; a made-up flick, the hand's place still, starts a swing. The resting height was checked with made-up heads only, the recentring not at all.
 
 2026-12-28, a Quest 2 over USB from an M4 MacBook Air, the Safe House standing still with the torch on: 72 frames a second (the headset's rate), about 10 ms of GPU time a frame for both eyes at 1512x1680 each. Not measured: a long session, combat, the outdoor levels.
 

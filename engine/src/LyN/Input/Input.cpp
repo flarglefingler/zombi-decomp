@@ -205,6 +205,14 @@ bool padActivity(const Input& before, const Input& now) {
 void lastDeviceUpdate(const Input& before, const Input& now) {
     if (!now.windowActive) return;
 
+#ifdef ZD_VR
+    // In a headset the mouse is the right controller's laser: the prompts stay the pad's
+    if (now.hands.eyes) {
+        g_lastDevice = LastDevice::Pad;
+        return;
+    }
+#endif
+
     // Both in one frame: the pad (a mouse's tiny moves are noise next to a stick or a button)
     if (padActivity(before, now))
         g_lastDevice = LastDevice::Pad;

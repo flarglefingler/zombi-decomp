@@ -18,13 +18,15 @@ namespace Rabbids {
 
 namespace {
 
-// GPE_DRC.obj's own axes: Z out of its back, Y up, X to the left of who looks at its screen. Metres
-constexpr f32 kPadHalfWidth = 0.105f;
+// GPE_DRC.obj's own axes: Z out of its back, Y up, X to the left of who looks at its screen. Metres; it is held larger than
+// it is, for its print to be read in a headset
+constexpr f32 kPadScale = 1.35f;
+constexpr f32 kPadHalfWidth = 0.105f * kPadScale;
 constexpr f32 kGripInside = 0.01f;     // the fist's middle, inside the edge
-constexpr f32 kScreenWidth = 0.1622f;  // between its bezels
-constexpr f32 kScreenHeight = 0.1009f;
-constexpr f32 kScreenUp = 0.0105f;
-constexpr f32 kScreenOut = 0.0183f;    // to the eye's side: a millimetre over the glass
+constexpr f32 kScreenWidth = 0.1622f * kPadScale;  // between its bezels
+constexpr f32 kScreenHeight = 0.1009f * kPadScale;
+constexpr f32 kScreenUp = 0.0105f * kPadScale;
+constexpr f32 kScreenOut = 0.0183f * kPadScale;    // to the eye's side: a millimetre over the glass
 constexpr f32 kLensAhead = 0.03f;
 constexpr f32 kDegreesToRadians = 3.14159265f / 180.0f;
 constexpr int kDefaultFovDegrees = 60;
@@ -61,9 +63,9 @@ void APPAim::hold(const Gear::Mat4& aim, Gear::Vec3 grip) {
     const Gear::Vec3 middle = grip - right * (kPadHalfWidth - kGripInside);
 
     Gear::Mat4 pad = aim;
-    rowSet(pad, 0, right * -1.0f);
-    rowSet(pad, 1, up);
-    rowSet(pad, 2, ahead);
+    rowSet(pad, 0, right * -kPadScale);
+    rowSet(pad, 1, up * kPadScale);
+    rowSet(pad, 2, ahead * kPadScale);
     rowSet(pad, 3, middle);
     model->matrixSetM44(&pad);
 

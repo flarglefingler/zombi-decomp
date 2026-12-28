@@ -72,7 +72,10 @@ fragment float4 panelFragment(Out in [[stage_in]], texture2d<float> image [[text
     float3 sum = 0;
     for (const float2 at : {float2(-0.125, -0.375), float2(0.375, -0.125), float2(0.125, 0.375), float2(-0.375, 0.125)})
         sum += image.sample(linear, in.uv + x * at.x + y * at.y, gradient2d(x * 0.5, y * 0.5)).rgb;
-    return float4(sum * 0.25, 1);
+    // And sharpened by what is around it, as the stream and the lenses soften it
+    const float3 here = sum * 0.25;
+    const float3 around = image.sample(linear, in.uv, gradient2d(x * 2.5, y * 2.5)).rgb;
+    return float4(saturate(here + (here - around) * 0.8), 1);
 }
 
 vertex Out laserVertex(uint id [[vertex_id]], constant Uniforms& u [[buffer(1)]]) {

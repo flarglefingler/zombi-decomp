@@ -20,7 +20,7 @@ if(zdLoaderOptions)
   set_target_properties(openxr_loader PROPERTIES COMPILE_OPTIONS "${zdLoaderOptions}")
 endif()
 
-add_library(zd_vr STATIC ${CMAKE_CURRENT_LIST_DIR}/EyeCamera.cpp ${CMAKE_CURRENT_LIST_DIR}/HeadAim.cpp ${CMAKE_CURRENT_LIST_DIR}/Shove.cpp
+add_library(zd_vr STATIC ${CMAKE_CURRENT_LIST_DIR}/EyeCamera.cpp ${CMAKE_CURRENT_LIST_DIR}/HeadAim.cpp ${CMAKE_CURRENT_LIST_DIR}/RestingHeight.cpp ${CMAKE_CURRENT_LIST_DIR}/Shove.cpp
   ${CMAKE_CURRENT_LIST_DIR}/Controllers.cpp ${CMAKE_CURRENT_LIST_DIR}/EyeOverlay.mm ${CMAKE_CURRENT_LIST_DIR}/Headset.mm)
 target_include_directories(zd_vr PRIVATE ${CMAKE_SOURCE_DIR}/src/Host)
 target_link_libraries(zd_vr PRIVATE zd_engine zd_render zd_platform openxr_loader "-framework Metal" "-framework Foundation"
