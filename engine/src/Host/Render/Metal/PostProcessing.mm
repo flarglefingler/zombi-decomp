@@ -316,6 +316,11 @@ void Renderer::Impl::encodePost(id<MTLCommandBuffer> commandBuffer, MTLRenderPas
             (viewSettings.refractionFlags & kRefractionMaskFlag) ? 1.0f : 0.0f;  // REFRACTION_MASK
     }
 
+#ifdef ZD_VR
+    // The lenses before the eyes have their own, which the headset undoes: the effect only blurs
+    if (eyeView) frameUniforms.chromatic[3] = 0;
+#endif
+
     // Chromatic aberration is its own last pass (0x522120) unless nothing else runs.
     const bool mainEffects = frameUniforms.zoomBlur[0] > 0 || frameUniforms.bloom[0] > 0 || frameUniforms.dof[0] > 0 ||
                              frameUniforms.post[3] > 0 || frameUniforms.post[0] != 1.0f ||

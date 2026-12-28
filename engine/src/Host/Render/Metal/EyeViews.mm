@@ -3,6 +3,7 @@
 #include "Render/Metal/RendererImpl.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <iterator>
 #include <utility>
@@ -26,15 +27,18 @@ void mipmapsMake(id<MTLCommandBuffer> commandBuffer, MTLRenderPassDescriptor* ou
 
 }  // namespace
 
-FrameStats Renderer::Impl::encodeEyes(const EyeView (&eyes)[2], const Platform::FrameTarget& hud,
+FrameStats Renderer::Impl::encodeEyes(const EyeView (&eyes)[2], f32 scale, const Platform::FrameTarget& hud,
                                       const Platform::FrameTarget& handScreen, const EyeDrawn& eyeDrawn) {
     FrameStats stats;
     id<MTLCommandBuffer> commandBuffer = (__bridge id<MTLCommandBuffer>)eyes[0].target.commandBuffer.native;
-    const u32 width = eyes[0].target.width;
-    const u32 height = eyes[0].target.height;
+    const auto scaled = [scale](u32 size) { return std::max(u32(std::lround(f32(size) * scale)) & ~1u, 2u); };
+    const u32 width = scaled(eyes[0].target.width);
+    const u32 height = scaled(eyes[0].target.height);
 
     encodeVideo(commandBuffer);
-    profiler = nullptr;
+    const auto cpuStart = std::chrono::steady_clock::now();
+    profiler = debug.profile ? profilerStore.get() : nullptr;
+    if (profiler) profiler->beginFrame();
     ++shFrameStamp;
     ensureTargets(width, height);
     collectLightItems();
@@ -66,21 +70,17 @@ FrameStats Renderer::Impl::encodeEyes(const EyeView (&eyes)[2], const Platform::
         scene.colorAttachments[0].storeAction = MTLStoreActionStore;
 
         // The second eye is a later view of the same frame: the spot shadow maps and the run-time visuals are the first's
+        eyeView = true;
         encodeView(commandBuffer, scene, eyes[eye].camera, width, height, eye == 1, stats);
+        eyeView = false;
 
-        const f32 inverse = 1.0f / displayGamma;
         MTLRenderPassDescriptor* output = (__bridge MTLRenderPassDescriptor*)eyes[eye].target.pass.native;
-        id<MTLRenderCommandEncoder> encoder = beginPass(commandBuffer, output, "vr: eye");
-        [encoder setRenderPipelineState:gammaPass];
-        [encoder setFragmentBytes:&inverse length:sizeof(inverse) atIndex:0];
-        [encoder setFragmentTexture:gammaTarget atIndex:0];
-        [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
-        [encoder endEncoding];
+        encodeEyeResolve(commandBuffer, output, eyes[eye].target.width, eyes[eye].target.height);
         const Gear::Mat4 worldToClip =
             eyes[eye].camera.projection(f32(width) / f32(height), clipNear, clipFar) * eyes[eye].camera.view();
-        encodeStr(commandBuffer, output, width, height, u32(io::kWorldTextViewport), kFullRect, nullptr, nullptr,
-                  &worldToClip);
-        eyeDrawn(eye, worldToClip, (__bridge void*)depthRT);
+        encodeStr(commandBuffer, output, eyes[eye].target.width, eyes[eye].target.height, u32(io::kWorldTextViewport),
+                  kFullRect, nullptr, nullptr, &worldToClip);
+        eyeDrawn(eye, worldToClip, (__bridge void*)eyeDepth);
     }
 
     // Last, with the shadow maps and the visuals the eyes made: the eyes show the picture of the frame before
@@ -89,7 +89,50 @@ FrameStats Renderer::Impl::encodeEyes(const EyeView (&eyes)[2], const Platform::
 
     debug.noRemanence = savedRemanence;
     debug.occluders = savedOccluders;
+    if (profiler)
+        profiler->endFrame(commandBuffer,
+                           std::chrono::duration<f64, std::milli>(std::chrono::steady_clock::now() - cpuStart).count());
     return stats;
+}
+
+// gammaTarget and the view's depth at the size of the eye's image
+void Renderer::Impl::encodeEyeResolve(id<MTLCommandBuffer> commandBuffer, MTLRenderPassDescriptor* output, u32 width,
+                                      u32 height) {
+    if (!eyeResolvePass) {
+        MTLRenderPipelineDescriptor* descriptor = [MTLRenderPipelineDescriptor new];
+        descriptor.vertexFunction = [shaderLibrary("core/utils") newFunctionWithName:@"vs_Copy"];
+        descriptor.fragmentFunction = [shaderLibrary("zd/core/eye_resolve") newFunctionWithName:@"ps_EyeResolve"];
+        descriptor.colorAttachments[0].pixelFormat = metalPixelFormat(kColorFormat);
+        descriptor.depthAttachmentPixelFormat = metalPixelFormat(kDepthFormat);
+        NSError* error = nil;
+        eyeResolvePass = [device newRenderPipelineStateWithDescriptor:descriptor error:&error];
+        if (!eyeResolvePass) {
+            LOG_ERROR("eye pipeline: %s", error.localizedDescription.UTF8String);
+            return;
+        }
+
+        MTLDepthStencilDescriptor* depth = [MTLDepthStencilDescriptor new];
+        depth.depthCompareFunction = MTLCompareFunctionAlways;
+        depth.depthWriteEnabled = YES;
+        eyeResolveDepth = [device newDepthStencilStateWithDescriptor:depth];
+    }
+
+    if (!eyeDepth || eyeDepth.width != width || eyeDepth.height != height)
+        eyeDepth = makeTarget(metalPixelFormat(kDepthFormat), width, height);
+    MTLRenderPassDescriptor* pass = [output copy];
+    pass.depthAttachment.texture = eyeDepth;
+    pass.depthAttachment.loadAction = MTLLoadActionDontCare;
+    pass.depthAttachment.storeAction = MTLStoreActionStore;
+    const f32 uniforms[4] = {f32(gammaTarget.width), f32(gammaTarget.height), 1.0f / displayGamma, 0};
+    id<MTLRenderCommandEncoder> encoder = beginPass(commandBuffer, pass, "vr: eye");
+    [encoder setRenderPipelineState:eyeResolvePass];
+    [encoder setDepthStencilState:eyeResolveDepth];
+    [encoder setFragmentBytes:uniforms length:sizeof(uniforms) atIndex:0];
+    [encoder setFragmentTexture:gammaTarget atIndex:0];
+    [encoder setFragmentTexture:depthRT atIndex:1];
+    [encoder setFragmentSamplerState:clampSampler atIndex:0];
+    [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+    [encoder endEncoding];
 }
 
 // The HUD on a transparent image (16:9, premultiplied colours): the 2D layers in encode's order. The map's geometry is left
@@ -193,11 +236,12 @@ void Renderer::Impl::handTargetsSwap() {
     std::swap(bloomHeight, handTargetSizes[3]);
 }
 
-FrameStats Renderer::drawEyes(FrameSubmission& submission, const EyeView (&eyes)[2], const Platform::FrameTarget& hud,
-                              const Platform::FrameTarget& handScreen, const EyeDrawn& eyeDrawn) {
+FrameStats Renderer::drawEyes(FrameSubmission& submission, const EyeView (&eyes)[2], f32 scale,
+                              const Platform::FrameTarget& hud, const Platform::FrameTarget& handScreen,
+                              const EyeDrawn& eyeDrawn) {
     const LyN::K3D::RenderGlobalsScope globals(submission.globals);
     impl_->apply(submission);
-    const FrameStats stats = impl_->encodeEyes(eyes, hud, handScreen, eyeDrawn);
+    const FrameStats stats = impl_->encodeEyes(eyes, scale, hud, handScreen, eyeDrawn);
     if (!submission.capturePath.empty())
         impl_->captureOutput((__bridge id<MTLCommandBuffer>)eyes[0].target.commandBuffer.native,
                              (__bridge MTLRenderPassDescriptor*)eyes[0].target.pass.native, submission.capturePath);

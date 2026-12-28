@@ -28,6 +28,9 @@ struct ViewHeading {
     f32 pitch = 0;  // the menu camera's; 0 with a player, whose horizon stays level
 };
 
+// A direction of the pose's own in the headset's space
+Gear::Vec3 turned(const Pose& pose, Gear::Vec3 direction);
+
 HeadOrigin headOriginOf(const EyePose& left, const EyePose& right);
 
 // The head's yaw from the origin's and its pitch (radians, left and up positive)

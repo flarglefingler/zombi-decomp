@@ -259,9 +259,10 @@ public:
 
 #ifdef ZD_VR
     // The frame's 3D view drawn once per eye of a headset, without its 2D layers (Render/Metal/EyeViews.mm); the caller
-    // commits the eyes' command buffer. A capture request writes the left eye
-    FrameStats drawEyes(FrameSubmission& submission, const EyeView (&eyes)[2], const Platform::FrameTarget& hud,
-                        const Platform::FrameTarget& handScreen, const EyeDrawn& eyeDrawn);
+    // commits the eyes' command buffer. The view is drawn at `scale` of the eyes' size. A capture request writes the left eye
+    FrameStats drawEyes(FrameSubmission& submission, const EyeView (&eyes)[2], f32 scale,
+                        const Platform::FrameTarget& hud, const Platform::FrameTarget& handScreen,
+                        const EyeDrawn& eyeDrawn);
 #endif
 
     // draw into an offscreen target as the window's frame is (three in flight, no present): with `submission.capturePath`

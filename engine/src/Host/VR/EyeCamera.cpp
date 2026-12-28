@@ -46,6 +46,8 @@ Gear::Vec3 headForward(const EyePose& left, const EyePose& right) {
 
 }  // namespace
 
+Gear::Vec3 turned(const Pose& pose, Gear::Vec3 direction) { return rotate(pose.orientation, direction); }
+
 HeadOrigin headOriginOf(const EyePose& left, const EyePose& right) {
     HeadOrigin origin;
     origin.position = (left.position + right.position) * 0.5f;

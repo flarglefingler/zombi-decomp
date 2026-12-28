@@ -81,6 +81,7 @@ zd_shader_library(zd/core/display_view ENTRIES ps_DisplayView:frag)
 zd_shader_library(zd/core/gamma ENTRIES ps_DisplayGamma:frag ps_DisplayViewport:frag ps_DisplayGammaViewport:frag)
 if(ZD_VR)
   zd_shader_library(zd/core/hand_screen ENTRIES ps_HandScreen:frag)
+  zd_shader_library(zd/core/eye_resolve ENTRIES ps_EyeResolve:frag)
 endif()
 zd_shader_library(zd/core/gbufferDepth ENTRIES fs_gbuffer_depth:frag)
 # The lighting: the shadow maps and the sun's mask, the shafts, the ambient occlusion, the environment maps' filtering and

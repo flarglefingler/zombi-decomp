@@ -134,10 +134,14 @@ void Controllers::detach() {
 HandPoses Controllers::poses(XrSpace space, XrTime time) const {
     constexpr XrSpaceLocationFlags kNeeded =
         XR_SPACE_LOCATION_ORIENTATION_VALID_BIT | XR_SPACE_LOCATION_POSITION_VALID_BIT;
+    constexpr XrSpaceVelocityFlags kMeasured = XR_SPACE_VELOCITY_LINEAR_VALID_BIT | XR_SPACE_VELOCITY_ANGULAR_VALID_BIT;
     HandPoses poses;
+    poses.time = f64(time) * 1e-9;
     for (int hand = 0; hand < HandPoses::kHandCount; ++hand) {
         const auto locate = [&](PoseKind kind, Pose& pose) {
+            XrSpaceVelocity velocity{XR_TYPE_SPACE_VELOCITY};
             XrSpaceLocation location{XR_TYPE_SPACE_LOCATION};
+            location.next = &velocity;
             if (!poseSpaces_[hand][kind] || XR_FAILED(xrLocateSpace(poseSpaces_[hand][kind], space, time, &location)) ||
                 (location.locationFlags & kNeeded) != kNeeded)
                 return false;
@@ -147,6 +151,12 @@ HandPoses Controllers::poses(XrSpace space, XrTime time) const {
             pose.orientation[1] = at.orientation.y;
             pose.orientation[2] = at.orientation.z;
             pose.orientation[3] = at.orientation.w;
+            if (hand == HandPoses::kRight && kind == kGrip) {
+                poses.moving = (velocity.velocityFlags & kMeasured) == kMeasured;
+                poses.linear = {velocity.linearVelocity.x, velocity.linearVelocity.y, velocity.linearVelocity.z};
+                poses.angular = {velocity.angularVelocity.x, velocity.angularVelocity.y, velocity.angularVelocity.z};
+            }
+
             return true;
         };
         poses.valid[hand] = locate(kAim, poses.aim[hand]) && locate(kGrip, poses.grip[hand]);

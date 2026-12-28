@@ -28,12 +28,10 @@ constexpr int kStaminaHandToHandBash = 2;   // updateStamina's kind
 constexpr u32 kFirstView = 1;               // the player's view, in a viewport mask
 constexpr f32 kMuzzleReach = 0.2f;          // metres: a muzzle further from the weapon's own line is not taken
 constexpr f32 kBatSlide = 0.08f;            // metres: one fist near the end, not the upper of two
-constexpr f32 kSwingLength =
-    1.1f;  // metres from the hand to where the speed counts, past the bat's end: a flick of the wrist is enough
-constexpr f32 kSwingStart = 4.5f;  // metres a second
-constexpr f32 kSwingEnd = 2.0f;
-constexpr f32 kSwingImpossible = 40.0f;     // faster is the view's turn in steps or lost tracking
-constexpr f32 kSwingSmoothing = 0.02f;  // seconds: the hand's place is not new in every game frame
+constexpr f32 kSwingRunning = 9.0f;  // metres a second: in a run, over what the pumping arms do
+constexpr f32 kPathKept = 0.3f;      // seconds
+constexpr f32 kPathJump = 0.7f;      // metres between two places of the bat's end: the view turned in a step
+constexpr f32 kPathEnd = 0.9f;       // metres from the hand to that end
 
 enum Axis { kRight, kAhead, kUp, kPlace };
 
@@ -82,11 +80,7 @@ void PlayableActor::handUpdate(f32 dt) {
 
     // The aim's channel, without which nothing shoots or swings (0x100DC1F0): the hand always aims
     behaviourMaskSet(behaviours().mask() | kAimChannel);
-    if (!handWeapon_) {
-        handTip_ = axisOf(hand.grip, kPlace) + axisOf(hand.grip, kAhead) * kSwingLength;
-        handSpeed_ = 0;
-    }
-
+    if (!handWeapon_) handPath_.clear();
     handWeapon_ = true;
     arms->weaponLinkBreak();
 
@@ -144,41 +138,49 @@ void PlayableActor::handGunPlace(Weapon_Entity& weapon, Gear::Vec3 grip) {
 void PlayableActor::handSwing(Weapon_Entity& weapon, const Gear::Mat4& grip, Gear::Vec3 eye, f32 dt) {
     // The trigger's swing is the arms': the bat goes with their bone while it plays
     OBJ* object = weapon.puppet()->object;
-    const Gear::Vec3 along = axisOf(grip, kAhead);
-    const Gear::Vec3 tip = axisOf(grip, kPlace) + along * kSwingLength;
-    const Gear::Vec3 moved = tip - handTip_;
-    handTip_ = tip;
-    if (isRunning(kBehaviourMeleeAttack)) {
+    auto* bat = dynamic_cast<Weapon_Entity_HandToHand*>(weapon.handToHand());
+    if (isRunning(kBehaviourMeleeAttack) || !bat) {
         handSwinging_ = false;
-        handSpeed_ = 0;
+        handPath_.clear();
         Gear::Mat4 bone;
         if (puppet()->weaponBoneGet(weapon, bone)) object->matrixSetM44(&bone);
         return;
     }
 
+    const Gear::Vec3 along = axisOf(grip, kAhead);
     Gear::Mat4 place = grip;  // the bat's length is its Z
     axisSet(place, kUp, along);
     axisSet(place, kAhead, axisOf(grip, kUp) * -1.0f);
     axisSet(place, kPlace, axisOf(grip, kPlace) + eye + along * kBatSlide);
     object->matrixSetM44(&place);
     if (dt <= 0) return;
-    const f32 speed = std::sqrt(Gear::dot(moved, moved)) / dt;
-    if (speed > kSwingImpossible) {
-        handSwinging_ = false;
-        handSpeed_ = 0;
-        return;
+    if (!handPath_.empty()) {
+        const Gear::Mat4& last = handPath_.back().place;
+        const Gear::Vec3 moved =
+            axisOf(place, kPlace) + axisOf(place, kUp) * kPathEnd - axisOf(last, kPlace) - axisOf(last, kUp) * kPathEnd;
+        if (Gear::dot(moved, moved) > kPathJump * kPathJump) handPath_.clear();
     }
 
-    handSpeed_ += (speed - handSpeed_) * std::min(dt / kSwingSmoothing, 1.0f);
-    // Nothing swings in a run, as the aim ends one (0x100ED48F): the arms' own swing would use up the stamina
-    const bool runs = isRunning(kBehaviourRun);
+    for (HandPlace& kept : handPath_) kept.age += dt;
+    std::erase_if(handPath_, [](const HandPlace& kept) { return kept.age > kPathKept; });
+    handPath_.push_back({place, 0});
+
+    const io::Hands& hand = g_io_Interface->hands();
+    const bool swung = hand.swing > (isRunning(kBehaviourRun) ? kSwingRunning : 0.0f);
     if (handSwinging_) {
         updateStamina(kStaminaHandToHandBash, dt);  // as BehaviourMeleeAttack's update
-        if (runs || handSpeed_ < kSwingEnd) handSwinging_ = false;
-        if (!handSwinging_ && weapon.shotRunning()) weapon.shotEnd();
-    } else if (!runs && handSpeed_ > kSwingStart && weapon.ready() && canDo(kBehaviourMeleeAttack, false)) {
+        if (swung) {
+            bat->handPathAdd(place);
+        } else if (!bat->handPathWaits() || !weapon.shotRunning()) {
+            handSwinging_ = false;
+            if (weapon.shotRunning()) weapon.shotEnd();
+        }
+    } else if (swung && weapon.ready() && canDo(kBehaviourMeleeAttack, false)) {
+        // The hits are looked for from where the motion began: a quick one is half over when it is known for a swing
         handSwinging_ = true;
-        if (auto* bat = dynamic_cast<Weapon_Entity_HandToHand*>(weapon.handToHand())) bat->sweepForget();
+        bat->handPathStart();
+        for (const HandPlace& kept : handPath_)
+            if (kept.age <= hand.swingAge) bat->handPathAdd(kept.place);
         shoot(0, {});
     }
 }

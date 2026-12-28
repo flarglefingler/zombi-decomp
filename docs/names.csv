@@ -19212,3 +19212,6 @@ type,Host::Render,,HandScreen,engine/src/Host/Render/FrameSubmission.h,,,invente
 type,Host::VR,,RestingHeight,engine/src/Host/VR/RestingHeight.h,,,invented,class,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
 type,Host::VR,,ViewHeading,engine/src/Host/VR/EyeCamera.h,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
 type,Host::VR,,RecentreTwist,engine/src/Host/VR/RecentreTwist.h,,,invented,class,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
+type,Host::VR,,Swing,engine/src/Host/VR/Swing.h,,,invented,class,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
+type,Host::VR,,EyeResolution,engine/src/Host/VR/EyeResolution.h,,,invented,class,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied
+type,Rabbids::PlayableActor,,HandPlace,engine/src/Rabbids/Player/PlayableActor/PlayableActor.h,,,invented,struct,"added: VR (docs/after-finishing/vr.md, 2026-12-28)",applied

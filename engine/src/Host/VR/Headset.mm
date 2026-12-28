@@ -26,9 +26,11 @@
 #include "VR/Controllers.h"
 #include "VR/EyeCamera.h"
 #include "VR/EyeOverlay.h"
+#include "VR/EyeResolution.h"
 #include "VR/RecentreTwist.h"
 #include "VR/RestingHeight.h"
 #include "VR/Shove.h"
+#include "VR/Swing.h"
 
 namespace Host::VR {
 namespace {
@@ -53,7 +55,8 @@ constexpr f32 kLaserLength = 12.0f;               // in play; in a menu it ends 
 constexpr f32 kMenuLaserLength = 3.0f;           // beside the panel
 constexpr u8 kTriggerClick = 128;                // the trigger as the mouse's button
 constexpr f32 kSmallestScale = 0.25f;
-constexpr f32 kLargestScale = 2.0f;
+constexpr i64 kFramesAhead = 2;                  // on the GPU at once: more only makes the picture later
+constexpr i64 kLongestWait = 1'000'000'000;      // nanoseconds
 constexpr auto kRetryAfter = std::chrono::seconds(3);  // between two looks for a headset
 constexpr auto kReportEvery = std::chrono::seconds(5);
 
@@ -64,10 +67,11 @@ bool recentred(const HeadOrigin& before, const HeadOrigin& now) {
            std::fabs(std::remainder(now.yaw - before.yaw, 2.0f * f32(M_PI))) > kHeadJumpTurn;
 }
 
-f32 eyeScale() {
+// 0 when the GPU's time decides
+f32 fixedScale() {
     const char* text = Gear::switchGet("ZD_VR_SCALE");
-    const f32 scale = text ? f32(std::atof(text)) : 1.0f;
-    return scale > 0 ? std::clamp(scale, kSmallestScale, kLargestScale) : 1.0f;
+    const f32 scale = text ? f32(std::atof(text)) : 0.0f;
+    return scale > 0 ? std::clamp(scale, kSmallestScale, 1.0f) : 0.0f;
 }
 
 Platform::FrameTarget targetOf(id<MTLCommandBuffer> commandBuffer, MTLRenderPassDescriptor* pass, u32 width,
@@ -222,6 +226,7 @@ struct Headset::Impl {
 
     HeadAim aim;  // the game thread's
     Shove shove;  // the game thread's
+    Swing swing;  // the game thread's
     id<MTLTexture> previewImages[kEyes];
 
     // The frame rate line
@@ -229,6 +234,20 @@ struct Headset::Impl {
     u32 reportFrames = 0;
     std::atomic<u32> gpuFrames{0};
     std::atomic<u64> gpuMicroseconds{0};
+
+    EyeResolution resolution;
+    const f32 scaleFixed = fixedScale();
+    f32 scale = 1;                   // the 3D view's, in an eye's image
+    std::atomic<f32> gpuLast{0};     // seconds, the last eyes'
+    f32 period = 0;                  // seconds between two of the headset's frames
+    dispatch_semaphore_t framesAhead = framesAheadMake();
+
+    // Made empty and filled: it may be let go while a frame is still on the GPU
+    static dispatch_semaphore_t framesAheadMake() {
+        dispatch_semaphore_t made = dispatch_semaphore_create(0);
+        for (i64 i = 0; i < kFramesAhead; ++i) dispatch_semaphore_signal(made);
+        return made;
+    }
 
     bool ok(XrResult result, const char* what) {
         if (XR_SUCCEEDED(result)) return true;
@@ -373,12 +392,8 @@ struct Headset::Impl {
             return false;
         }
 
-        const f32 scale = eyeScale();
-        const auto sized = [scale](u32 size, u32 limit) {
-            return std::min(u32(std::lround(f32(size) * scale)) & ~7u, limit);
-        };
-        width = sized(views[0].recommendedImageRectWidth, views[0].maxImageRectWidth);
-        height = sized(views[0].recommendedImageRectHeight, views[0].maxImageRectHeight);
+        width = views[0].recommendedImageRectWidth;
+        height = views[0].recommendedImageRectHeight;
 
         for (Images& eye : eyes)
             if (!makeImages(eye, width, height)) return false;
@@ -500,7 +515,9 @@ struct Headset::Impl {
             }
 
         handImageDrawn = screened;
-        stats = renderer.drawEyes(submission, views, targetOf(commandBuffer, passInto(hudImage), kHudWidth, kHudHeight),
+        scaleUpdate();
+        stats = renderer.drawEyes(submission, views, scale,
+                                  targetOf(commandBuffer, passInto(hudImage), kHudWidth, kHudHeight),
                                   targetOf(commandBuffer, passInto(handImage), kHudWidth, kHudHeight),
                                   [&](int eye, const Gear::Mat4& viewProjection, void* depth) {
                                       // In a menu nothing of the level hides the hands
@@ -508,10 +525,19 @@ struct Headset::Impl {
                                                viewProjection, views[eye].camera.position, over);
                                   });
         [commandBuffer addCompletedHandler:^(id<MTLCommandBuffer> done) {
-          gpuMicroseconds += u64((done.GPUEndTime - done.GPUStartTime) * 1e6);
+          const f64 seconds = done.GPUEndTime - done.GPUStartTime;
+          gpuMicroseconds += u64(seconds * 1e6);
+          gpuLast = f32(seconds);
           ++gpuFrames;
         }];
         report();
+    }
+
+    void scaleUpdate() {
+        if (!scaleFixed) resolution.update(gpuLast.exchange(0), period);
+        const f32 now = scaleFixed ? scaleFixed : preview ? 1.0f : resolution.scale();
+        if (now != scale) LOG_INFO("vr: the 3D view at %.0f%% of the eyes' size", now * 100);
+        scale = now;
     }
 
     void drawOver(id<MTLCommandBuffer> commandBuffer, id<MTLTexture> image, id<MTLTexture> depth,
@@ -655,6 +681,7 @@ struct Headset::Impl {
     // The preview's hands: held out ahead, the right one a little turned
     static HandPoses previewHands() {
         HandPoses held;
+        held.time = std::chrono::duration<f64>(std::chrono::steady_clock::now().time_since_epoch()).count();
         for (int hand = 0; hand < HandPoses::kHandCount; ++hand) {
             const f32 side = hand == HandPoses::kLeft ? -1.0f : 1.0f;
             held.valid[hand] = true;
@@ -678,10 +705,15 @@ struct Headset::Impl {
             return false;
         }
 
+        // Until a frame before is off the GPU: the head is read as late as it can be
+        dispatch_semaphore_wait(framesAhead, dispatch_time(DISPATCH_TIME_NOW, kLongestWait));
+        dispatch_semaphore_signal(framesAhead);
+
         XrFrameState frame{XR_TYPE_FRAME_STATE};
         if (!ok(xrWaitFrame(session, nullptr, &frame), "xrWaitFrame")) return false;
         if (!ok(xrBeginFrame(session, nullptr), "xrBeginFrame")) return false;
 
+        period = f32(f64(frame.predictedDisplayPeriod) * 1e-9);
         const ControllerState read = controllers.read(session);
         {
             const std::lock_guard<std::mutex> lock(inputMutex);
@@ -721,6 +753,13 @@ struct Headset::Impl {
         u32 count = 0;
         return ok(xrLocateViews(session, &locate, &state, kEyes, &count, views), "xrLocateViews") &&
                (state.viewStateFlags & XR_VIEW_STATE_ORIENTATION_VALID_BIT);
+    }
+
+    void commitCounted(id<MTLCommandBuffer> commandBuffer) {
+        dispatch_semaphore_t counted = framesAhead;
+        const bool taken = dispatch_semaphore_wait(counted, DISPATCH_TIME_NOW) == 0;
+        if (taken) [commandBuffer addCompletedHandler:^(id<MTLCommandBuffer>) { dispatch_semaphore_signal(counted); }];
+        [commandBuffer commit];
     }
 
     bool acquireEyes(id<MTLTexture> __strong (&images)[kEyes]) {
@@ -765,7 +804,8 @@ struct Headset::Impl {
         projectionOf(views, layers);
         id<MTLCommandBuffer> commandBuffer = [Platform::windowQueue() commandBuffer];
         drawEyes(renderer, submission, poses, heading, commandBuffer, images, hands, stats);
-        [commandBuffer commit];  // before the images go back: the runtime orders its reads after the work committed
+        // Before the images go back: the runtime orders its reads after the work committed
+        commitCounted(commandBuffer);
         releaseEyes();
         return true;
     }
@@ -802,7 +842,8 @@ struct Headset::Impl {
                      camera.position, over);
         }
 
-        [commandBuffer commit];
+        commitCounted(commandBuffer);
+        resolution.restart();
         releaseEyes();
         Platform::drawFrame(
             frameWidth, frameHeight,
@@ -882,11 +923,17 @@ void Headset::steer(LyN::Input::Input& input, const GameLook& game, f32 dt) {
     input.hands = {};
     input.hands.eyes = true;
     const bool shoved = impl_->shove.update(hand.hands, headPose, dt);
+    impl_->swing.update(hand.hands, headPose);
     if (hand.valid && !game.cinematic && hand.hands.valid[HandPoses::kRight]) {
         const ViewHeading heading = impl_->aim.heading();
         turnAroundHead(hand.origin, hand.eyes[0], hand.eyes[1], heading.yaw - hand.heading.yaw);
-        input.hands = {true, true, placeInGame({}, heading, hand.hands.aim[HandPoses::kRight], hand.origin),
-                       placeInGame({}, heading, hand.hands.grip[HandPoses::kRight], hand.origin), shoved && !game.menu};
+        input.hands = {true,
+                       true,
+                       placeInGame({}, heading, hand.hands.aim[HandPoses::kRight], hand.origin),
+                       placeInGame({}, heading, hand.hands.grip[HandPoses::kRight], hand.origin),
+                       shoved && !game.menu,
+                       impl_->swing.speed(),
+                       impl_->swing.age()};
     }
 
     impl_->aimError = std::max(impl_->aimError.load(), impl_->aim.largestErrorTake());

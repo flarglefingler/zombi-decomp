@@ -81,7 +81,10 @@ public:
 
     const Sweep& lastSweep() const { return lastSweep_; }
 #ifdef ZD_VR
-    void sweepForget() { lastValid_ = false; }  // a swing of the player's own hand starts
+    // A swing of the player's own hand: the bat's places, swept in order at the shot's next update
+    void handPathStart() { handPath_.clear(); }
+    void handPathAdd(const Gear::Mat4& place) { handPath_.push_back(place); }
+    bool handPathWaits() const { return handPath_.size() > 1; }
 #endif
     u32 entitiesThisShot() const { return entitiesThisShot_; }  // +0x788
 
@@ -104,6 +107,10 @@ private:
     // 0x10066970, 0x100676F0
     bool capsuleHits(WeaponHits& hits);
     bool pushHits(WeaponHits& hits);
+#ifdef ZD_VR
+    bool handPathHits(WeaponHits& hits);
+    std::vector<Gear::Mat4> handPath_;
+#endif
 
     // The steps of capsuleHits (0x10066970): the capsule the bone's turn sweeps since the last matrix (false when it
     // did not turn; `tangent` the swing's tangent, the walls' impulse direction), then the cast and its hits

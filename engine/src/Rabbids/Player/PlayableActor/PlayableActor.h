@@ -1093,8 +1093,11 @@ private:
     void handGunPlace(Weapon_Entity& weapon, Gear::Vec3 grip);
     void handSwing(Weapon_Entity& weapon, const Gear::Mat4& grip, Gear::Vec3 eye, f32 dt);
     Gear::Mat4 handAim_;
-    Gear::Vec3 handTip_;
-    f32 handSpeed_ = 0;
+    struct HandPlace {
+        Gear::Mat4 place;
+        f32 age = 0;  // seconds
+    };
+    std::vector<HandPlace> handPath_;  // the bat's last places in the hand, the newest last
     bool handWeapon_ = false, handSwinging_ = false, handArmsHidden_ = false;
     bool scannerInHand_ = false;
 #endif

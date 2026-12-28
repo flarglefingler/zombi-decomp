@@ -15,6 +15,11 @@ struct HandPoses {
     bool valid[kHandCount] = {};
     Pose aim[kHandCount];   // looks where the controller points
     Pose grip[kHandCount];  // in the middle of the handle
+    f64 time = 0;           // seconds on the headset's clock
+
+    // The right grip's motion as its sensors have it, when the runtime gives it: metres and radians a second
+    bool moving = false;
+    Gear::Vec3 linear, angular;
 };
 
 struct ControllerState {

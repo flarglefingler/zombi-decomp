@@ -17,12 +17,14 @@ The game takes the runtime OXRSys Home registered (`~/.config/openxr/1/active_ru
 for p in 9944 9945 9946 9948; do adb reverse tcp:$p tcp:$p; done
 ```
 
+`tools/play_vr.sh` does it all for a normal game: the ports, the game with VR's own saves and settings (`~/.cache/zdecomp/vr-save`, `vr-config`), then the headset's app. The game goes first: the app falls back to Wi-Fi when nothing answers on the cable.
+
 | Switch | What |
 |---|---|
 | `ZD_VR=1` | the headset; the window shows the menus, the loading and the videos, and stands still while the headset has the 3D view |
 | `ZD_VR=preview` | no headset: both eyes from fixed poses, side by side in the window |
 | `ZD_VR=look` | the preview with a head that looks around by itself: the aim's check |
-| `ZD_VR_SCALE` | the size of an eye's image, times the runtime's recommendation (0.25 to 2) |
+| `ZD_VR_SCALE` | the 3D view's size in an eye's image (0.25 to 1), instead of the size the GPU's time gives (The picture) |
 
 The log has a line every five seconds: the frames a second, the GPU's time for both eyes and the largest angle between the head and the player's aim (a turn step counts in it for a frame).
 
@@ -47,7 +49,7 @@ In a menu the right controller is the mouse: the game's cursor goes where its la
 
 Both controllers are drawn where the hands are (`EyeOverlay`), half transparent and with light of their own so that they show in the dark, with a laser from the right one along its aim. The level hides them in play, nothing does in a menu. The headset's grip pose is taken as the middle of the art's handle [I].
 
-The sticks' clicks (run, torch) do not reach the Mac with OXRSys 1.3.0: its Quest app has no action for them. Its source has had one since (1.4.0, not released on 2026-12-28).
+The sticks' clicks (run, torch) do not reach the Mac with OXRSys 1.3.0: its Quest app has no action for them. Its source has had one since (1.4.0, not released on 2026-12-28): both the Mac's runtime and the Quest app are built from commit `9c9582859` here, with one change of ours in the app (The picture).
 
 The game's U-turn (RB) has no button: it swings the camera for 0.4 s. The holsters (D-pad left and right) have none either.
 
@@ -59,10 +61,10 @@ While the right controller is tracked and the player is in first person, the wea
 
 - The first-person arms are not drawn. The weapon's link to their bone is ended and its object is set to the hand once the camera has its place for the frame.
 - The weapon is drawn at its place in the level, without the first person's depth range, which puts it before everything.
-- Nothing swings in a run, as the game's aim ends one: the running arms' swings used up the stamina, which ended the run and kept it from coming back.
+- In a run only a hard swing counts (9 m/s): the running arms' own used up the stamina, which ended the run and kept it from coming back.
 - A gun's barrel lies on the right controller's aim, where the laser is. The game's aim matrix is that aim instead of the camera's, so the press's rays leave from the hand along the laser, and the bullets' trails from the muzzle. The game's own dispersion stays. The game's crosshair is not shown.
 - The aim's behaviour channel (`0x40`), without which the game neither shoots nor swings, is always on, without the aim itself: no slow walk, no zoom, and none of the aiming arms' pose (behaviour `0x13`).
-- The bat lies along the controller's handle. A swing is the hand's: above 4.5 m/s, measured 1.1 m along the bat so that a flick of the wrist is enough, it starts the game's shot of the bat, whose capsule sweeps between the bat's places as in the game's own swing; under 2 m/s it ends. It costs the bash's stamina. The trigger plays the game's swing, and the bat goes with the hidden arms while it does.
+- The bat lies along the controller's handle. A swing is the hand's (`Swing`): the controller's measured speed, taken 0.65 m along the bat, over 5.5 m/s once it has gone 0.2 m, and not when the bat is drawn back towards the player; under 3 m/s it ends. It starts the game's shot of the bat. A quick swing is half over by then, so the capsule sweeps the bat's places from where the motion began (`handPathHits`), none left out. The game's capsule is 1.2 m long and 0.4 m thick, for its own animation: a hand's is 0.9 m and 0.24 m, about the bat that is seen [I]. It costs the bash's stamina. The trigger plays the game's swing, and the bat goes with the hidden arms while it does.
 - Both hands pushed out ahead of the head at once (`Shove`: 0.75 m/s between them, at least 0.2 m away, and not together on the bat) is the game's shove. One of them stops before the next. Its hit comes at once: the game's own waits for the arms' animation, which is hidden here.
 
 The speeds are guesses to be tuned on the headset. The torch, the interactions and the walk still follow the head.
@@ -97,6 +99,15 @@ The game's sound plays on the Mac. OXRSys has a port reserved for the headset's 
 
 `HeadAim` (`Host/VR/HeadAim.cpp`) keeps the game heading that the headset's origin looks along. The view is that heading and the head, nothing else. Before each game frame it asks the game's own mouse look for the turn between the player's sight and the head's, so the torch, the interactions and the walk's direction follow through the gamecode; a sensitivity other than the default, or the inverted mouse, is measured from the game's answer, once several answers agree (a turn the game makes by itself is not one). While the game turns the player itself (a vault, a ladder, a cinematic) or shows a menu, nothing is asked: the view stays still and the player comes back to the head after it. The aim is one frame behind the head. The view goes with the camera only in a cinematic, when that cuts or stays more than 20 degrees away: the recoil, the aim assist and a vault do not move it.
 
+## The picture
+
+- The eye's image has the size the runtime recommends. OXRSys's Quest 2 preset is 1440x1584, less than the panel's 1832x1920, and stretching it blurs. In OXRSys Home the custom resolution takes 1744x1920 (the same shape); Home keeps it in `headset_profiles.json` and writes `oxrsys-runtime.toml` over from there when it starts, so an edit by hand with Home closed goes in both. Used with 72 Hz, 120 Mbit/s and a sharpening of 0.40. Not tried on the headset yet.
+- The 3D view is drawn at 67 to 100% of that image (`EyeResolution`): a step smaller when the GPU's mean time is over 80% of the headset's period, a step larger when it would fit for three seconds. `ps_EyeResolve` brings it to the image with a Catmull-Rom filter. The panel, the hands and the laser are drawn after it at the image's own size.
+- The chromatic aberration of the game's settings is left out in an eye: it stands for a lens, and only blurs one's own.
+- Two frames at most are on the GPU at once. With more, the picture was up to 90 ms old at Brick Lane, and so were the hands.
+- The headset must be at the rate the Mac draws at. OXRSys's Quest app asks for 72 Hz but told the Mac the 90 Hz it still had for some 50 ms: a quarter of the frames were drawn for nothing. Our build of the app tells the rate it asked for.
+- Measured on an M4 with the GPU kept busy, the Supermarket's outside, 1440x1584 an eye: 8.1 ms a frame for both eyes at 100%, 6.0 at 83%, 4.4 at 67%. `ZD_PROFILE=1` times the eyes' passes too; at a light load the GPU slows its clock, and the times say little.
+
 ## How a frame goes
 
 1. The viewer hands the frame over to the render thread as always; `Host::VR::Headset::draw` takes it before the window does. `ZD_RENDER_THREAD=0` (the sync order) has no headset.
@@ -122,7 +133,7 @@ The game's sound plays on the Mac. OXRSys has a port reserved for the headset's 
 
 ## Seen working
 
-In the preview only, not yet on the headset: the controllers, the laser and the menus' pointer (the cursor lands under the laser, a click on RESUME closes the pause); the pistol in the hand (the trigger fires without the aim), the bat (a made-up swing hits a door, and a wall after a switch from the pistol) and the shove (seven of seven made-up pushes). No zombie has been hit yet. The scanner: with the hand turned 39 degrees from the head, the thing it pointed at was scanned to the end; the pistol and the torch came back on its release. The pause menu's rows follow the laser; a made-up flick, the hand's place still, starts a swing. A run with swinging arms lasts as long as the stamina does; the main menu and the start of the game are drawn for both eyes from a normal boot. The resting height was checked with made-up heads only, the recentring not at all.
+In the preview only, not yet on the headset: the controllers, the laser and the menus' pointer (the cursor lands under the laser, a click on RESUME closes the pause); the pistol in the hand (the trigger fires without the aim), the bat (a made-up swing hits a door, and a wall after a switch from the pistol) and the shove (seven of seven made-up pushes). A made-up swing of 0.1 to 0.3 s hits the Supermarket's zombies, and the same way back slowly does nothing. The scanner: with the hand turned 39 degrees from the head, the thing it pointed at was scanned to the end; the pistol and the torch came back on its release. The pause menu's rows follow the laser; a made-up flick, the hand's place still, starts a swing. A run with swinging arms lasts as long as the stamina does; the main menu and the start of the game are drawn for both eyes from a normal boot. The resting height was checked with made-up heads only, the recentring not at all.
 
 2026-12-28, a Quest 2 over USB from an M4 MacBook Air, the Safe House standing still with the torch on: 72 frames a second (the headset's rate), about 10 ms of GPU time a frame for both eyes at 1512x1680 each. Not measured: a long session, combat, the outdoor levels.
 

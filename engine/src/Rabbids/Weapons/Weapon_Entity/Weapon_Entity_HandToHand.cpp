@@ -1,8 +1,8 @@
-#include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity_HandToHand.h"
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 #include "Rabbids/Bunnies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Entity/Actor.h"
@@ -10,6 +10,7 @@
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Puppet/HumanPuppet.h"
 #include "Rabbids/Math/Vector.h"
+#include "Rabbids/Player/PlayableActor/PlayableActor.h"
 #include "Rabbids/Library/MsvcRuntime.h"
 #include "Rabbids/Effects/SFXManager.h"
 #include "Rabbids/Reflection/Reflection.h"
@@ -87,6 +88,11 @@ constexpr f32 kAnimalDamage = 100.0f;        // 0x42C80000: the damage a crow or
 constexpr f32 kTurnEpsilon = 1e-07f;         // 0x10012A20: under it a vector counts as zero
 constexpr f32 kPushPitchLimit = 0.4f;        // the push's pitch is clamped to +-0.4
 constexpr double kQuarterTurn = 1.5707963705062866;  // pi / 2 as the DLL's float, widened
+
+#ifdef ZD_VR
+constexpr f32 kHandHalfLength = 0.45f;  // metres
+constexpr f32 kHandRadius = 0.12f;
+#endif
 
 // A swing hits two entities at most
 constexpr u32 kMaxEntitiesPerSwing = 2;
@@ -415,6 +421,12 @@ bool Weapon_Entity_HandToHand::capsuleHits(WeaponHits& hits) {
         return false;
     }
 
+#ifdef ZD_VR
+    if (const auto* playable = owner_ ? dynamic_cast<const PlayableActor*>(owner_->playableGet()) : nullptr;
+        playable && playable->handSwinging())
+        return handPathHits(hits);
+#endif
+
     Gear::Mat4 matrix;
     puppet_->object->matrixGetM44(&matrix);  // its object's vt+0x3C
     lastSweep_.valid = false;
@@ -422,12 +434,7 @@ bool Weapon_Entity_HandToHand::capsuleHits(WeaponHits& hits) {
 
     // While the holder's puppet's signal list 1001 is live this frame (vt+0x64 with 0x3E9), from
     // the last matrix: the capsule the bone's turn sweeps, then its hits
-    bool swinging = holderPuppet && holderPuppet->signalNow(kSwingSignalList);
-#ifdef ZD_VR
-    if (const auto* playable = owner_ ? dynamic_cast<const PlayableActor*>(owner_->playableGet()) : nullptr)
-        swinging = swinging || playable->handSwinging();
-#endif
-    if (lastValid_ && swinging) {
+    if (lastValid_ && holderPuppet && holderPuppet->signalNow(kSwingSignalList)) {
         Sweep capsule;
         Gear::Vec3 tangent;
         if (swingCapsule(matrix, capsule, tangent)) found = sweepSwing(hits, capsule, tangent);
@@ -437,6 +444,27 @@ bool Weapon_Entity_HandToHand::capsuleHits(WeaponHits& hits) {
     lastValid_ = true;
     return found;
 }
+
+#ifdef ZD_VR
+bool Weapon_Entity_HandToHand::handPathHits(WeaponHits& hits) {
+    // The game's capsule reaches past the bat, which its animation makes up for: a hand's is as long as the bat seen
+    const f32 length = std::exchange(m_CapsuleCast_Length, std::min(m_CapsuleCast_Length, kHandHalfLength));
+    const f32 radius = std::exchange(m_CapsuleCast_Radius, std::min(m_CapsuleCast_Radius, kHandRadius));
+    bool found = false;
+    for (size_t i = 1; i < handPath_.size(); ++i) {
+        lastMatrix_ = handPath_[i - 1];
+        Sweep capsule;
+        Gear::Vec3 tangent;
+        if (swingCapsule(handPath_[i], capsule, tangent)) found = sweepSwing(hits, capsule, tangent) || found;
+    }
+
+    if (handPath_.size() > 1) handPath_.erase(handPath_.begin(), handPath_.end() - 1);
+    m_CapsuleCast_Length = length;
+    m_CapsuleCast_Radius = radius;
+    lastValid_ = false;
+    return found;
+}
+#endif
 
 bool Weapon_Entity_HandToHand::swingCapsule(const Gear::Mat4& matrix, Sweep& capsule, Gear::Vec3& tangent) const {
     // 0x10066970: the capsule from the bone's last matrix to this one; false when the bone didn't turn

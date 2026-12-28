@@ -30,6 +30,8 @@ struct Hands {
     Gear::Mat4 aim;   // where it points
     Gear::Mat4 grip;  // in the fist, ahead along what it holds
     bool shove = false;  // both were pushed out ahead, this frame
+    f32 swing = 0;       // metres a second of what it swings, 0 without a swing
+    f32 swingAge = 0;    // seconds since that motion began
 };
 
 // STR's viewport whose entries' positions are places in the world, which each eye projects for itself
