@@ -50,6 +50,10 @@ struct FrameTarget;
 // it); the backend's own types cross this header as handles so engine code stays plain C++.
 namespace Host::Render {
 
+#ifdef ZD_VR
+struct EyeView;
+#endif
+
 struct FrameStats {
     u32 drawCalls = 0;
 };
@@ -249,6 +253,12 @@ public:
     // copied before the view's FIRe players draw): the window's drawable must then be readable, not framebuffer-only
     // (Platform::drawFrame's `outputRead`). Asked on the render thread before the drawable is taken
     bool outputRead(const FrameSubmission& submission) const;
+
+#ifdef ZD_VR
+    // The frame's 3D view drawn once per eye of a headset, without its 2D layers (Render/Metal/EyeViews.mm); the caller
+    // commits the eyes' command buffer. A capture request writes the left eye
+    FrameStats drawEyes(FrameSubmission& submission, const EyeView (&eyes)[2]);
+#endif
 
     // draw into an offscreen target as the window's frame is (three in flight, no present): with `submission.capturePath`
     // the output is written to that PNG (finishOffscreenFrames waits for it)

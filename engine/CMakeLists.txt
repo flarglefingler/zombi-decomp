@@ -62,6 +62,14 @@ if(APPLE)
 else()
   option(ZD_VULKAN "Use Vulkan instead of the headless null renderer" ON)
 endif()
+# VR (docs/after-finishing/vr.md): the 3D view in a headset through OpenXR, on the Metal renderer; a run asks for it with ZD_VR=1
+option(ZD_VR "Build the OpenXR headset view (macOS, Metal)" OFF)
+if(ZD_VR)
+  if(NOT APPLE OR ZD_VULKAN)
+    message(FATAL_ERROR "ZD_VR needs macOS and the Metal renderer")
+  endif()
+  add_compile_definitions(ZD_VR=1)
+endif()
 # The picture's aspect (docs/after-finishing/widescreen.md): the mode a run starts in when neither ZD_ASPECT nor aspect.cfg says.
 #   fill       the 3D view and the post chain fill the window at any aspect (the default of this branch)
 #   letterbox  the classic 16:9 picture in black bars

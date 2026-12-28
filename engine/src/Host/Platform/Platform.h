@@ -108,6 +108,11 @@ public:
     // drawFrame() below. render() is the draw in line of the sync order, the host's default.
     virtual bool drawsOnThread() const { return false; }
 
+#ifdef ZD_VR
+    // True when the frames go on while the window can't be seen (a headset shows them)
+    virtual bool drawsWithoutWindow() const { return false; }
+#endif
+
     // Called once when the loop has ended and before the window goes: the handler stops its render thread
     virtual void stop() {}
 

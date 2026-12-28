@@ -1,0 +1,34 @@
+#pragma once
+
+#include <memory>
+
+#include "Render/FrameSubmission.h"
+#include "Render/Renderer.h"
+
+// Headset: the game's 3D view drawn into a VR headset through OpenXR (docs/after-finishing/vr.md), in a build with
+// -DZD_VR=ON and a run with ZD_VR=1. Ours, not the game's. Every call but the constructor is the thread's that draws.
+namespace Host::VR {
+
+class Headset {
+public:
+    // Null when ZD_VR is unset or 0. ZD_VR=preview needs no headset: both eyes from fixed poses, side by side in the window
+    static std::unique_ptr<Headset> create();
+    ~Headset();
+    Headset(const Headset&) = delete;
+    Headset& operator=(const Headset&) = delete;
+
+    // One frame of the headset, paced by it. With `scene` the submission's 3D view is drawn once per eye; without, the
+    // headset gets an empty frame. True when the frame was drawn (the submission is used up); false leaves the frame to
+    // the window (no scene, or no headset to draw for)
+    bool draw(Render::Renderer& renderer, Render::FrameSubmission& submission, bool scene, Render::FrameStats& stats);
+
+    // Ends the session. On the drawing thread's side: after its last draw
+    void stop();
+
+private:
+    struct Impl;
+    explicit Headset(std::unique_ptr<Impl> impl);
+    std::unique_ptr<Impl> impl_;
+};
+
+}  // namespace Host::VR

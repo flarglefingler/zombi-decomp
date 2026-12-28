@@ -55,6 +55,9 @@ set(ZD_METAL_SOURCES
   ${ZD_METAL_DIR}/UserInterface.mm
   ${ZD_METAL_DIR}/VisualItems.mm
 )
+if(ZD_VR)
+  list(APPEND ZD_METAL_SOURCES ${ZD_METAL_DIR}/EyeViews.mm)
+endif()
 target_sources(zd_render PRIVATE ${ZD_METAL_SOURCES})
 
 target_sources(zd_render PRIVATE ${ZD_METAL_DIR}/ImplLayout.cpp)
@@ -75,6 +78,10 @@ set_source_files_properties(
   ${CMAKE_SOURCE_DIR}/src/Host/Overlay/MacOS/TextRenderer.mm
   ${ZD_MACOS_DIR}/WindowScale.mm
   PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+
+if(ZD_VR)
+  include(${CMAKE_SOURCE_DIR}/src/Host/VR/VR.cmake)
+endif()
 
 endif()
 

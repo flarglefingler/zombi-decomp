@@ -111,6 +111,9 @@
 #include "Render/Backend.h"
 #include "Render/Renderer.h"
 #include "Render/RenderThread.h"
+#ifdef ZD_VR
+#include "VR/Headset.h"
+#endif
 #include "Sound/SoundWorld.h"
 #include "Sound/SLib/System/PropagationWorld.h"
 #include "App/DataFolder.h"
@@ -956,10 +959,18 @@ public:
     }
 
     bool drawsOnThread() const override { return thread_ != nullptr && !offscreenWidth_; }
+#ifdef ZD_VR
+    // The headset's frames are drawn at the hand-over: the render thread's order is needed (ZD_RENDER_THREAD=0 has none)
+    void setHeadset(std::unique_ptr<Host::VR::Headset> headset) { headset_ = std::move(headset); }
+    bool drawsWithoutWindow() const override { return headset_ != nullptr; }
+#endif
     void stop() override {
         LyN::K3D::SectorItems::lockHookSet(nullptr, nullptr);
         gRenderThread = nullptr;
         thread_.reset();
+#ifdef ZD_VR
+        headset_.reset();
+#endif
     }
 
     // The render thread's times since the last call (the stopwatch)
@@ -1174,6 +1185,9 @@ private:
         if (!offscreenWidth_) Host::Platform::surfaceSize(width, height);
         renderer_.setDisplayGamma(play_.player ? play_.player->displayGamma() : 1.0f);
         Host::Render::FrameSubmission submission = renderer_.takeSubmission(camera_, width, height);
+#ifdef ZD_VR
+        headsetScene_ = playing_ && feed_.kind == Feed::Kind::Play && play_.player->eventVideoFrames().empty();
+#endif
         submission.capturePath = std::move(pngNext_);
         pngNext_.clear();
         if (captureLeft_ > 0) captureRequest(submission);
@@ -1195,6 +1209,12 @@ private:
         }
 
         Host::Render::FrameStats stats;
+#ifdef ZD_VR
+        if (headset_ && headset_->draw(renderer_, submission, headsetScene_, stats)) {
+            publish(stats);
+            return;
+        }
+#endif
         const bool drawn = Host::Platform::drawFrame(
             submission.width, submission.height,
             [&](const Host::Platform::FrameTarget& target) { stats = renderer_.draw(submission, target); },
@@ -1227,6 +1247,10 @@ private:
     std::string pngNext_;  // the next hand-over's PNG
     std::mutex resultsMutex_;  // stats_ and sectors_ (written by the draw)
     std::string sectors_;
+#ifdef ZD_VR
+    std::unique_ptr<Host::VR::Headset> headset_;  // ZD_VR
+    bool headsetScene_ = false;  // the frame handed over has a 3D view to show in it
+#endif
     std::unique_ptr<Host::Render::RenderThread>
         thread_;  // the render thread's order of the frame, null: the sync order
 
@@ -2798,6 +2822,10 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         else
             viewer.setRenderThread(*renderThreadMode);
     }
+
+#ifdef ZD_VR
+    if (frontEndPlay.empty() && renderThreadMode) viewer.setHeadset(Host::VR::Headset::create());
+#endif
 
     if (!frontEndPlay.empty()) {
         // --front-end-play: the live loop's frames (Viewer::update) at 60 Hz with the script's input,

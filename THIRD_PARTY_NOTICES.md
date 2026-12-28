@@ -14,6 +14,11 @@ The linked source archive includes the GNU LGPL 2.1 or later license.
   is embedded unmodified under the Bitstream Vera license. The DejaVu changes are in the public domain.
   See `LICENSE` in the font release for redistribution and naming terms.
 
+## VR
+
+Builds with `ZD_VR` link the Khronos [OpenXR loader 1.1.67](https://github.com/KhronosGroup/OpenXR-SDK/releases/tag/release-1.1.67),
+used under the Apache License 2.0 (`LICENSE` in the source archive).
+
 ## Linux cross-compilation
 
 `tools/linux_cross_sysroot.sh` uses Debian 12 packages to build for Linux from macOS.

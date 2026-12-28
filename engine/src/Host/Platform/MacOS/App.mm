@@ -24,6 +24,9 @@
 #include "Gear/Perf.h"
 #include "Input/Input.h"
 #include "Platform/Sdl/SdlInput.h"
+#ifdef ZD_VR
+#include "Platform/MacOS/WindowQueue.h"
+#endif
 #include "Render/Metal/PixelFormatMetal.h"
 #include "Render/Renderer.h"
 
@@ -139,11 +142,14 @@ public:
             if (!gRunning) break;
 
             // No frames while the window can't be seen (MTKView drew none either)
-            if (SDL_GetWindowFlags(window_) & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_HIDDEN | SDL_WINDOW_OCCLUDED)) {
-                syncCapture();
-                SDL_WaitEventTimeout(nullptr, kHiddenWindowWaitMilliseconds);
-                continue;
-            }
+#ifdef ZD_VR
+            if (!handler_.drawsWithoutWindow())
+#endif
+                if (SDL_GetWindowFlags(window_) & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_HIDDEN | SDL_WINDOW_OCCLUDED)) {
+                    syncCapture();
+                    SDL_WaitEventTimeout(nullptr, kHiddenWindowWaitMilliseconds);
+                    continue;
+                }
 
             frame();
             Gear::perf::frameEnd(
@@ -488,6 +494,10 @@ bool drawFrame(u32 width, u32 height, const std::function<void(const FrameTarget
 
     return true;
 }
+
+#ifdef ZD_VR
+id<MTLCommandQueue> windowQueue() { return gQueue; }
+#endif
 
 void surfaceSize(u32& width, u32& height) {
     width = gLayer ? u32(gLayer.drawableSize.width) : 0;
