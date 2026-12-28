@@ -1262,7 +1262,7 @@ struct Renderer::Impl {
     // `scissor` the whole window (the menu pointer draws outside the safe area)
     void encodeStr(id<MTLCommandBuffer> commandBuffer, MTLRenderPassDescriptor* output, u32 width, u32 height,
                    u32 viewport = 0, const f32 rect[4] = kFullRect, const u32* layoutSize = nullptr,
-                   const f32* scissor = nullptr);
+                   const f32* scissor = nullptr, const Gear::Mat4* worldToClip = nullptr);
 
     // The host's drawing over the finished frame (Renderer::setOverlay: the developer console)
     Renderer::Overlay overlay;

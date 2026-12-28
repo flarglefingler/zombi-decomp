@@ -7,6 +7,7 @@
 #include <iterator>
 #include <utility>
 
+#include "Abi/Input.h"
 #include "Render/EyeView.h"
 #include "Render/Metal/PixelFormatMetal.h"
 
@@ -75,9 +76,11 @@ FrameStats Renderer::Impl::encodeEyes(const EyeView (&eyes)[2], const Platform::
         [encoder setFragmentTexture:gammaTarget atIndex:0];
         [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
         [encoder endEncoding];
-        const f32 aspect = f32(width) / f32(height);
-        eyeDrawn(eye, eyes[eye].camera.projection(aspect, clipNear, clipFar) * eyes[eye].camera.view(),
-                 (__bridge void*)depthRT);
+        const Gear::Mat4 worldToClip =
+            eyes[eye].camera.projection(f32(width) / f32(height), clipNear, clipFar) * eyes[eye].camera.view();
+        encodeStr(commandBuffer, output, width, height, u32(io::kWorldTextViewport), kFullRect, nullptr, nullptr,
+                  &worldToClip);
+        eyeDrawn(eye, worldToClip, (__bridge void*)depthRT);
     }
 
     // Last, with the shadow maps and the visuals the eyes made: the eyes show the picture of the frame before
@@ -147,6 +150,11 @@ void Renderer::Impl::encodeHandScreen(const Display& display, const Platform::Fr
     [encoder endEncoding];
     handTargetsSwap();
 
+    const Gear::Mat4 worldToClip =
+        display.camera.projection(f32(kHandViewWidth) / f32(kHandViewHeight), clipNear, clipFar) *
+        display.camera.view();
+    encodeStr(commandBuffer, output, target.width, target.height, u32(io::kWorldTextViewport), kFullRect, nullptr,
+              nullptr, &worldToClip);
     static constexpr f32 kWhole[4] = {0, 0, 1, 1};
     if (!display.fireRecorded.empty())
         encodeFire(commandBuffer, output, target.width, target.height, display.fireRecorded, kWhole, nullptr, nullptr);

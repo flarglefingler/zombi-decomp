@@ -409,7 +409,7 @@ constexpr const char16_t* kOrange = u"/C000088FF/";
 constexpr const char16_t* kLight = u"/C00ACB523/";
 constexpr const char16_t* kBlack = u"/C00000000/";
 
-void markerDraw(const Gear::Vec3& at, int alpha, const char16_t* colour) {
+void markerDraw(const Gear::Vec3& at, i64 viewport, int alpha, const char16_t* colour) {
     char head[32];
     std::snprintf(head, sizeof(head), "/jxcyc//F8//A%02X", alpha);
     std::u16string text;
@@ -417,7 +417,21 @@ void markerDraw(const Gear::Vec3& at, int alpha, const char16_t* colour) {
     text += u"/";
     text += colour;
     text += u"/S0.3/F";
-    g_AIFunctionTable->STR_DisplayViewport_W(text.c_str(), &at, 0, 0);
+    g_AIFunctionTable->STR_DisplayViewport_W(text.c_str(), &at, 0, viewport);
+}
+
+// Where a marker of `at` is displayed: its point in view 0, unless behind it; for a headset's eyes, `at` itself
+bool markerPlace(const Gear::Vec3& at, Gear::Vec3& place, i64& viewport) {
+#ifdef ZD_VR
+    if (g_io_Interface && g_io_Interface->hands().eyes) {
+        place = at;
+        viewport = io::kWorldTextViewport;
+        return true;
+    }
+#endif
+    viewport = 0;
+    g_AIFunctionTable->CAM_View3Dto2D(0, &at, &place);
+    return place.z > 0.0f;
 }
 
 // 0x10098720: a zombie's marker stays while its loot callback (0x10093150) has entries (vt+0x58) or it
@@ -455,10 +469,10 @@ bool ScannerPickable::worldMarkerDraw() {
         MiniMap_Objective* objective = instanceOf<MiniMap_Objective>(object);  // 0x1001AFB0
         if (!objective || objective->objectiveEnumId() != MiniMap_Objective::kGetBackLostItemsObjective) return false;
         const Gear::Vec3 at = point(true, {});
-        Gear::Vec3 screen{};
-        ai.CAM_View3Dto2D(0, &at, &screen);
-        if (screen.z <= 0.0f) return false;
-        markerDraw(screen, kAlphaOpaque, kGreen);
+        Gear::Vec3 place{};
+        i64 viewport = 0;
+        if (!markerPlace(at, place, viewport)) return false;
+        markerDraw(place, viewport, kAlphaOpaque, kGreen);
 
         return true;
     }
@@ -539,14 +553,14 @@ bool ScannerPickable::worldMarkerDraw() {
     const f32 range = scanner->distanceDetection();
 
     if (range <= playerDistance) return false;
-    Gear::Vec3 screen{};
-    ai.CAM_View3Dto2D(0, &at, &screen);
-    if (screen.z <= 0.0f) return false;
+    Gear::Vec3 place{};
+    i64 viewport = 0;
+    if (!markerPlace(at, place, viewport)) return false;
     const f32 fade = (range - playerDistance) * 0.2f;
     f32 clamped = fade;
     if (fade < 0.0f) clamped = 0.0f;
     if (1.0f - fade < 0.0f) clamped = 1.0f;
-    markerDraw(screen, int(std::lrint(clamped * 255.0f)), colour);  // 255: the alpha's full scale (0xFF)
+    markerDraw(place, viewport, int(std::lrint(clamped * 255.0f)), colour);  // 255: the alpha's full scale (0xFF)
 
     return true;
 }

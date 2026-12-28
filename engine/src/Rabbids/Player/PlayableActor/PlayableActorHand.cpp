@@ -24,7 +24,6 @@ namespace {
 
 constexpr int kFirstPersonKind = 1;
 constexpr u32 kAimChannel = 0x40;
-constexpr i32 kWeaponStatePutAway = 4;
 constexpr int kStaminaHandToHandBash = 2;   // updateStamina's kind
 constexpr u32 kFirstView = 1;               // the player's view, in a viewport mask
 constexpr f32 kMuzzleReach = 0.2f;          // metres: a muzzle further from the weapon's own line is not taken
@@ -72,7 +71,8 @@ void PlayableActor::handUpdate(f32 dt) {
         return;
     }
 
-    Weapon_Entity* weapon = weaponState_ == kWeaponStatePutAway ? nullptr : weaponInUse_;
+    // Put away, the weapon in use is not the arms' (0x100E62B0)
+    Weapon_Entity* weapon = arms && arms->weapon() == weaponInUse_ ? weaponInUse_ : nullptr;
     if (!tracked || !weapon || !weapon->puppet() || weapon->puppet()->kind() != kFirstPersonKind) {
         handWeaponLeave();
         g_io_Interface->handUseSet(io::HandUse::Free);
@@ -104,7 +104,7 @@ void PlayableActor::handUpdate(f32 dt) {
 void PlayableActor::handWeaponLeave() {
     if (!handWeapon_) return;
     if (!aiming_) behaviourMaskSet(behaviours().mask() & ~kAimChannel);
-    if (weaponInUse_ && weaponState_ != kWeaponStatePutAway && puppet())
+    if (weaponInUse_ && puppet() && puppet()->weapon() == weaponInUse_)
         puppet()->weaponSet(weaponInUse_);  // back on the arms' bone
     handWeapon_ = handSwinging_ = false;
 }

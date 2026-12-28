@@ -71,6 +71,7 @@ Held up (the left grip) with the right controller tracked, the scanner is in the
 - The pad's screen shows what that camera sees with the GamePad's movie (FIRe player 4: the scanner's HUD) over it, in place of the glass. The movie is not on the HUD's panel meanwhile. The two cross the boundary as `io::HandScanner` and reach the renderer as a `Display` with a `handScreen`.
 - The picture is 960x600, with the lights and the shadow maps the eyes made, and ends with the tone mapping: no post chain. It has targets of its own beside the eyes'. It is drawn after the eyes, so they show the frame before's.
 - The scanner's post-process modifier (`0xCC`) stays off: the eyes see the level as before.
+- Its image is 1600x900, but at arm's length the screen is only some 250 pixels wide in a Quest 2 eye, and OXRSys streams less than the eye has (`resolution_scale`, 0.75 as shipped). `EyeOverlay` takes four samples a pixel of a larger mipmap; the small print still needs the scanner near the face.
 - The movie is 16:9 on a 16:10 screen: it is a tenth taller than drawn.
 - Lost tracking leaves the pad where it was. With no tracked hand when it is raised, the scanner is the game's.
 
@@ -89,6 +90,7 @@ Held up (the left grip) with the right controller tracked, the scanner is in the
 ## The HUD, the menus and the videos
 
 - In play the 2D layers (FIRe, STR) are drawn once on a transparent 1600x900 image, which `EyeOverlay` draws over each eye as a panel 2 m ahead of the eyes, 60 degrees wide, that goes with the head. Its colours are premultiplied: FIRe's blend states write what they cover to the alpha in a `ZD_VR` build.
+- The markers of what was scanned (`ScannerPickable`, STR glyphs) are not on the panel: their entries carry the place in the world (`io::kWorldTextViewport`), and each eye, and the scanner's camera, projects it for itself. As in the game, walls do not hide them.
 - In a menu the panel stands still where the head looked when it opened.
 - A frame without a 3D view (the front end, the loading, the videos) is the window's whole picture on a still screen in the dark, 2.5 m away.
 - `ZD_VR=preview` and `look` show the panel too, and two hands held out ahead.
@@ -102,7 +104,7 @@ Held up (the left grip) with the right controller tracked, the scanner is in the
 
 ## Seen working
 
-In the preview only, not yet on the headset: the controllers, the laser and the menus' pointer (the cursor lands under the laser, a click on RESUME closes the pause); the pistol in the hand (the trigger fires without the aim), the bat (a made-up swing hits a door) and the shove (seven of seven made-up pushes). No zombie has been hit yet. The scanner: with the hand turned 39 degrees from the head, the thing it pointed at was scanned to the end; the pistol and the torch came back on its release.
+In the preview only, not yet on the headset: the controllers, the laser and the menus' pointer (the cursor lands under the laser, a click on RESUME closes the pause); the pistol in the hand (the trigger fires without the aim), the bat (a made-up swing hits a door, and a wall after a switch from the pistol) and the shove (seven of seven made-up pushes). No zombie has been hit yet. The scanner: with the hand turned 39 degrees from the head, the thing it pointed at was scanned to the end; the pistol and the torch came back on its release.
 
 2026-12-28, a Quest 2 over USB from an M4 MacBook Air, the Safe House standing still with the torch on: 72 frames a second (the headset's rate), about 10 ms of GPU time a frame for both eyes at 1512x1680 each. Not measured: a long session, combat, the outdoor levels.
 

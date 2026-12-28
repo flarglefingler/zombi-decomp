@@ -65,8 +65,14 @@ vertex Out panelVertex(uint id [[vertex_id]], constant Uniforms& u [[buffer(1)]]
 fragment float4 panelFragment(Out in [[stage_in]], texture2d<float> image [[texture(0)]],
                               constant Uniforms& u [[buffer(1)]]) {
     constexpr sampler linear(filter::linear, mip_filter::linear, max_anisotropy(4));
-    const float4 colour = image.sample(linear, in.uv);
-    return float4(colour.rgb, max(colour.a, u.from.z));
+    if (u.from.z == 0) return image.sample(linear, in.uv);
+    // The scanner's screen is far smaller in the eye than its image: four samples a pixel of the next larger mipmap keep
+    // its small print sharper than one of the right size
+    const float2 x = dfdx(in.uv), y = dfdy(in.uv);
+    float3 sum = 0;
+    for (const float2 at : {float2(-0.125, -0.375), float2(0.375, -0.125), float2(0.125, 0.375), float2(-0.375, 0.125)})
+        sum += image.sample(linear, in.uv + x * at.x + y * at.y, gradient2d(x * 0.5, y * 0.5)).rgb;
+    return float4(sum * 0.25, 1);
 }
 
 vertex Out laserVertex(uint id [[vertex_id]], constant Uniforms& u [[buffer(1)]]) {

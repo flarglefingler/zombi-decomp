@@ -25,11 +25,15 @@ struct XInputPad {
 // Ours, not the exe's (docs/after-finishing/vr.md): the player's hands in a headset. The matrices are the right one's: their axes are the game's
 // (X right, Y ahead, Z up); their places are from the player's camera's, in the world's directions.
 struct Hands {
+    bool eyes = false;  // the level is drawn for a headset's eyes: STR shows kWorldTextViewport's entries
     bool tracked = false;
     Gear::Mat4 aim;   // where it points
     Gear::Mat4 grip;  // in the fist, ahead along what it holds
     bool shove = false;  // both were pushed out ahead, this frame
 };
+
+// STR's viewport whose entries' positions are places in the world, which each eye projects for itself
+constexpr i64 kWorldTextViewport = 0x40;
 
 // What the gamecode has put in that hand
 enum class HandUse { Free, Pointing, Swinging, Scanning };

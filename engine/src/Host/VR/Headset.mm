@@ -828,11 +828,12 @@ void Headset::steer(LyN::Input::Input& input, const GameLook& game, f32 dt) {
     input.mouseY += move.y;
     // The right hand for the gamecode, turned with the view as the next eyes will be
     input.hands = {};
+    input.hands.eyes = true;
     const bool shoved = impl_->shove.update(hand.hands, headOf(hand.eyes), dt);
     if (hand.valid && !game.cinematic && hand.hands.valid[HandPoses::kRight]) {
         const f32 heading = impl_->aim.heading();
         turnAroundHead(hand.origin, hand.eyes[0], hand.eyes[1], heading - hand.heading);
-        input.hands = {true, placeInGame({}, heading, hand.hands.aim[HandPoses::kRight], hand.origin),
+        input.hands = {true, true, placeInGame({}, heading, hand.hands.aim[HandPoses::kRight], hand.origin),
                        placeInGame({}, heading, hand.hands.grip[HandPoses::kRight], hand.origin), shoved && !game.menu};
     }
 

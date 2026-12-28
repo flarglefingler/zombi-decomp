@@ -685,7 +685,7 @@ bool Renderer::Impl::prepareFirePipelines() {
 
 void Renderer::Impl::encodeStr(id<MTLCommandBuffer> commandBuffer, MTLRenderPassDescriptor* output, u32 targetWidth,
                                u32 targetHeight, u32 viewport, const f32 rect[4], const u32* layoutSize,
-                               const f32* scissor) {
+                               const f32* scissor, const Gear::Mat4* worldToClip) {
     // 0x4AA9A0 selects a viewport and sorts its entries by +0x16 order.
     // The main renderer is viewport zero; a later display entry draws its own (the controller's
     // pointer, 0x10198190, is viewport 3's) in its view's rectangle (Renderer::setDisplays).
@@ -698,6 +698,24 @@ void Renderer::Impl::encodeStr(id<MTLCommandBuffer> commandBuffer, MTLRenderPass
     for (const auto& candidate : entries)
         if ((candidate.displayed || candidate.expiring) && candidate.viewport == viewport && !candidate.threeD)
             selected.push_back(&candidate);
+    // (a ZD_VR build: the entries' places are in the world, seen through this projection)
+    std::vector<LyN::Strings::Entry> projected;
+    if (worldToClip) {
+        projected.reserve(selected.size());
+        for (const auto* entry : selected) {
+            const auto& m = worldToClip->m;
+            const auto [x, y, z] = entry->position;
+            const f32 w = m[3] * x + m[7] * y + m[11] * z + m[15];
+            if (w <= 0) continue;
+            projected.push_back(*entry);
+            projected.back().position = {0.5f + 0.5f * (m[0] * x + m[4] * y + m[8] * z + m[12]) / w,
+                                         0.5f - 0.5f * (m[1] * x + m[5] * y + m[9] * z + m[13]) / w, 0};
+        }
+
+        selected.clear();
+        for (const auto& entry : projected) selected.push_back(&entry);
+    }
+
     if (selected.empty()) return;
     std::stable_sort(selected.begin(), selected.end(),
                      [](const auto* first, const auto* second) { return first->order < second->order; });
