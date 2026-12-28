@@ -186,6 +186,7 @@ public:
     bool cursorCentredTake() { return pads_.cursorCentredTake(); }
 #ifdef ZD_VR
     ::io::HandUse handUse() const { return pads_.handUse(); }
+    const ::io::HandScanner& handScanner() const { return pads_.handScanner(); }
 #endif
 
     // The local time's second the gamecode reads (Abi/Inspection.h): fixed (the default: 0, so a run is
@@ -724,6 +725,12 @@ public:
     LyN::FIRe::Manager* fire() { return fire_.get(); }
     std::vector<LyN::FIRe::Player*> fireDrawn(i16 display) {
         return fire_ ? fire_->drawn(display) : std::vector<LyN::FIRe::Player*>{};
+    }
+
+    // One of FIRe's players by its index, null when it has no movie
+    LyN::FIRe::Player* firePlayer(u32 index) {
+        LyN::FIRe::Manager::PlayerSlot* slot = fire_ ? fire_->player(index) : nullptr;
+        return slot ? slot->player.get() : nullptr;
     }
 
     bool quitRequested() const { return displays_.quitRequested(); }

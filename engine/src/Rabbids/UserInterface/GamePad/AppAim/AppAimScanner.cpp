@@ -371,10 +371,12 @@ void APPAim::scannerLook(bool on) {
     // 0x101D8640 / 0x101D88C0: the worlds' post-process modifiers of class 0x28, 0xCB off and 0xCC on
     // (the scanner's), or the other way round
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    if (MDF* ordinaryModifier = ai.WOR_MDFGetByID(kLookModifierClass, kLookOrdinaryModifier))
-        ai.MDF_ControlApplySet(ordinaryModifier, on ? 0 : 1);
-    if (MDF* scannerModifier = ai.WOR_MDFGetByID(kLookModifierClass, kLookScannerModifier))
-        ai.MDF_ControlApplySet(scannerModifier, on ? 1 : 0);
+    if (!inHand()) {
+        if (MDF* ordinaryModifier = ai.WOR_MDFGetByID(kLookModifierClass, kLookOrdinaryModifier))
+            ai.MDF_ControlApplySet(ordinaryModifier, on ? 0 : 1);
+        if (MDF* scannerModifier = ai.WOR_MDFGetByID(kLookModifierClass, kLookScannerModifier))
+            ai.MDF_ControlApplySet(scannerModifier, on ? 1 : 0);
+    }
 
     // The blue light (m_BlueLight_Object, ScannerBlueLight.obj: a blue spot and omni) rendered and placed
     // (0x101D8520), or hidden and its matrix the identity (DAT_1035C090); its flares on the pad
@@ -447,12 +449,12 @@ void APPAim::scannerOpening() {
     // The object's CAM_BaseCamera (0x1001AE70) in the game player's camera slot 1 with that zoom, and
     // the views laid out (0x102DF440)
     camera_ = instanceOf<CAM_BaseCamera>(object);
-    if (player_) {
+    if (player_ && !inHand()) {
         player_->cameraSet(1, camera_);
         if (player_->cameras[1]) player_->cameras[1]->zoom = openingZoom_;
     }
 
-    if (ViewportManager* views = ViewportManager::instance()) views->layout();
+    if (ViewportManager* views = ViewportManager::instance(); views && !inHand()) views->layout();
 
     // After vt+0x98 in the original: the candidates emptied; the zombies alive (the enemy manager's
     // m_type 9, 0x10291E90), dead (0x10291550) and cadavers (0x10291480) that carry the virucide (their

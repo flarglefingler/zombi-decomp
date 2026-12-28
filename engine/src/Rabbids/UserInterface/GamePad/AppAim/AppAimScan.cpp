@@ -184,8 +184,7 @@ void APPAim::scanUpdate(f32 dt) {
 
     // The camera's position (CAM_ViewPosGet(0)). (The pad's cursor in 3D, CAM_View2Dto3D with +0x30C, isn't
     // read: the GamePad's)
-    Gear::Vec3 camera;
-    ai.CAM_ViewPosGet(0, &camera);
+    const Gear::Vec3 camera = scanEye();
     std::vector<Target> scannables;
     bool readyToScan = player_ && controller_;  // (+0x98 and its +0x34)
     u32 inCircle = 0;
@@ -699,8 +698,7 @@ bool APPAim::targetTest(f32 dt, const Target& candidate, const Gear::Vec3& camer
 
     // On screen: its distance from the centre; within the validation circle (+0x14C, + its hysteresis
     // for the one being scanned), unless another is being scanned
-    Gear::Vec3 screenPoint;
-    ai.CAM_View3Dto2D(0, &pos, &screenPoint);
+    const Gear::Vec3 screenPoint = scanPoint(pos);
     const f32 offsetY = screenPoint.y - 0.5f;
     const f32 offsetX = screenPoint.x - 0.5f;
     const bool behind = screenPoint.z < 0.0f;
@@ -785,8 +783,7 @@ bool APPAim::targetTest(f32 dt, const Target& candidate, const Gear::Vec3& camer
         if (!visible) return false;
     }
 
-    Gear::Vec3 tagPoint;
-    ai.CAM_View3Dto2D(0, &pos, &tagPoint);
+    const Gear::Vec3 tagPoint = scanPoint(pos);
     if (tagPoint.z < 0.0f) return false;
 
     // (A zombie analysed with a virucide gland (m_ZombieVirucideGland): its marker, +0x3B4: [I] the

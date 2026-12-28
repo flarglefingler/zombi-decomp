@@ -1111,6 +1111,12 @@ private:
                 }
 
                 if (!hud_) renderer_.setFire(pcPlayerFire(*play_.player));
+#ifdef ZD_VR
+                if (headset_ && scannerInHand()) {
+                    handScreenSet();
+                    break;
+                }
+#endif
                 renderer_.setDisplays(pcPlayerDisplays(*play_.player));
                 break;
             case Feed::Kind::Fly:
@@ -1258,6 +1264,36 @@ private:
     std::unique_ptr<Host::VR::Headset> headset_;  // ZD_VR
     bool headsetScene_ = false;  // the frame handed over has a 3D view to show in it
     f32 headsetHeading_ = 0;  // and its heading
+
+    bool scannerInHand() const {
+        return feed_.kind == Feed::Kind::Play && playing_ && play_.player->handUse() == ::io::HandUse::Scanning;
+    }
+
+    // The scanner's movie (FIRe's player 4, the GamePad's) and its camera's view on its own screen, off the window's
+    void handScreenSet() {
+        constexpr u32 kGamePadPlayer = 4;
+        std::vector<Host::Render::Renderer::Display> displays = pcPlayerDisplays(*play_.player);
+        std::vector<LyN::FIRe::Player*> window = pcPlayerFire(*play_.player);
+        const auto movie = std::find(window.begin(), window.end(), play_.player->firePlayer(kGamePadPlayer));
+        const ::io::HandScanner& scanner = play_.player->handScanner();
+        const Gear::Mat4& view = scanner.view;
+        Host::Render::Renderer::Display screen;
+        screen.scene = true;
+        screen.handScreen = {scanner.screen, scanner.width, scanner.height};
+        screen.camera.position = {view.m[12], view.m[13], view.m[14]};
+        screen.camera.look = {view.m[4], view.m[5], view.m[6]};
+        screen.camera.up = {view.m[8], view.m[9], view.m[10]};
+        screen.camera.fovY = scanner.fovY;
+        screen.camera.aspect = scanner.width / scanner.height;
+        if (movie != window.end()) {
+            screen.fire = {*movie};
+            window.erase(movie);
+        }
+
+        displays.push_back(std::move(screen));
+        if (!hud_) renderer_.setFire(std::move(window));
+        renderer_.setDisplays(std::move(displays));
+    }
 
     // The headset's controllers and the head's aim into the frame's input, from where the game looks now
     void headsetSteer(LyN::Input::Input& input, f32 dt) {

@@ -2,6 +2,9 @@
 
 #include <cmath>
 
+#ifdef ZD_VR
+#include "Abi/Input.h"
+#endif
 #include "Rabbids/Camera/BaseCameras.h"
 #include "Rabbids/Camera/CAM_PlayableActorCamera.h"
 #include "Rabbids/Entity/EntityCommand.h"
@@ -882,6 +885,13 @@ APPAim* scanner() {
 std::unique_ptr<Behaviour> behaviourScannerMake() { return std::make_unique<BehaviourScanner>(); }
 
 void BehaviourScanner::modelUnlink() {
+#ifdef ZD_VR
+    // In the player's own hand it is linked to nothing
+    if (actor_ && actor_->scannerInHand())
+        if (const APPAim* application = scanner())
+            if (OBJ* model = application->scannerObject()) model->controlRenderSet(false);
+#endif
+
     // (+0xC, its puppet's object +0x10 resolved and that object's puppet, 0x10140E70)
     if (link_ == -1) return;
 
@@ -925,6 +935,9 @@ void BehaviourScanner::enter(bool resumed) {
     PlayableActor& actor = *actor_;
     actor.lowerWeapon(1.0f);  // 0x100E5A40(1)
     actor.scannerRaisedSet(true);  // +0xCAE
+#ifdef ZD_VR
+    actor.scannerInHandSet(g_io_Interface->hands().tracked);
+#endif
 
     if (HumanPuppet* puppet = actor.puppet())
         if (Puppet* firstPerson = puppet->puppetOfKind(1))
@@ -1048,6 +1061,21 @@ i32 BehaviourScanner::updateWaitingForWeapon(PlayableActor& actor, HumanPuppet* 
 }
 
 void BehaviourScanner::updateRaised(PlayableActor& actor, HumanPuppet* puppet, bool cameraSettled) {
+#ifdef ZD_VR
+    // In the player's own hand (APPAim::hold): the body and the look stay the player's
+    if (actor.scannerInHand()) {
+        const APPAim* application = scanner();
+        if (OBJ* model = application && application->held() ? application->scannerObject() : nullptr)
+            model->controlRenderSet(true);
+        if ((!actor.scannerRaised() || !keyHeld(actor)) && cameraSettled) {
+            timer_ = 0.0f;
+            state_ = kStateReleased;
+        }
+
+        return;
+    }
+#endif
+
     // The scanner's model linked once (0x10272150)
     modelLink(puppet);
 
@@ -1100,6 +1128,9 @@ i32 BehaviourScanner::updateLowered(PlayableActor& actor) {
     // its AI 0x10140E70; 0x102722D0) and hidden (vt+0x74(0)); the body turned to the scanner's
     // horizontal sight (0x1025C8C0 with it, look and cut) and the command along it (exact); done
     modelUnlink();
+#ifdef ZD_VR
+    if (actor.scannerInHand()) return kDone;
+#endif
 
     Gear::Vec3 horizontal{aim_.x, aim_.y, 0.0f};
     if (1e-07f < std::fabs(horizontal.x) || 1e-07f < std::fabs(horizontal.y)) {

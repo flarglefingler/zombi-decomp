@@ -6,8 +6,8 @@
 
 #include "Gear/Math/Math.h"
 
-// EyeOverlay: what the headset view draws over an eye's finished picture: the panel of the 2D layers, the two controllers and
-// the pointing laser (docs/after-finishing/vr.md). Ours, not the game's.
+// EyeOverlay: what the headset view draws over an eye's finished picture: the panel of the 2D layers, the scanner's screen,
+// the two controllers and the pointing laser (docs/after-finishing/vr.md). Ours, not the game's.
 namespace Host::VR {
 
 // The places are matrices whose axes are right, ahead and up, in metres, in the world of the eyes' cameras
@@ -15,6 +15,9 @@ struct OverlayFrame {
     id<MTLTexture> panel;  // premultiplied colours, null for none; it stands across the `ahead` axis
     Gear::Mat4 panelPlace;
     f32 panelWidth = 0, panelHeight = 0;
+    id<MTLTexture> screen;  // opaque, the one in the hand; null for none
+    Gear::Mat4 screenPlace;
+    f32 screenWidth = 0, screenHeight = 0;
 
     struct Controller {
         bool shown = false;

@@ -1632,7 +1632,18 @@ struct Renderer::Impl {
     std::atomic<u32> captureWrites{0};  // captures whose PNG is not written yet (finishOffscreenFrames waits for them)
     void applyPending();
 #ifdef ZD_VR
-    FrameStats encodeEyes(const EyeView (&eyes)[2], const Platform::FrameTarget& hud, const EyeDrawn& eyeDrawn);
+    FrameStats encodeEyes(const EyeView (&eyes)[2], const Platform::FrameTarget& hud,
+                          const Platform::FrameTarget& handScreen, const EyeDrawn& eyeDrawn);
+    void encodeHandScreen(const Display& display, const Platform::FrameTarget& target, FrameStats& stats);
+    void encodeToneMap(id<MTLCommandBuffer> commandBuffer, const FrameUniforms& frameUniforms);
+    void handTargetsSwap();
+
+    // The targets a view of the hand's screen's size is drawn in, kept beside the eyes' (EyeViews.mm)
+    static constexpr int kHandTargets = 40;
+    id<MTLTexture> handTargets[kHandTargets];
+    u32 handTargetSizes[4] = {};
+    id<MTLRenderPipelineState> handScreenPass;
+    bool viewWithoutPost = false;  // encodeView ends with the tone mapping, in sceneRT
     void encodeHud(const Platform::FrameTarget& target);  // Renderer::drawEyes (EyeViews.mm)
 #endif
     void apply(FrameSubmission& submission);

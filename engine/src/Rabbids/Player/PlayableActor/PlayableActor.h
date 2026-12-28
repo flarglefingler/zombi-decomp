@@ -367,6 +367,10 @@ public:
     void handUpdate(f32 dt);
     bool handWeapon() const { return handWeapon_; }
     bool handSwinging() const { return handSwinging_; }
+
+    // Whether the scanner is raised in that hand: asked when it is raised (behaviour 0x47), kept until the next time
+    bool scannerInHand() const { return scannerInHand_; }
+    void scannerInHandSet(bool on) { scannerInHand_ = on; }
 #endif
 
     // 0x100E1EC0 / 0x100E1EF0: rain channels and emitters on the held weapon.
@@ -1085,12 +1089,14 @@ private:
     void weaponAimUpdate(f32 dt);  // 0x100E6DF0
 #ifdef ZD_VR
     void handArmsHide(bool hidden);
+    void handWeaponLeave();
     void handGunPlace(Weapon_Entity& weapon, Gear::Vec3 grip);
     void handSwing(Weapon_Entity& weapon, const Gear::Mat4& grip, Gear::Vec3 eye, f32 dt);
     Gear::Mat4 handAim_;
     Gear::Vec3 handTip_;
     f32 handSpeed_ = 0;
     bool handWeapon_ = false, handSwinging_ = false, handArmsHidden_ = false;
+    bool scannerInHand_ = false;
 #endif
     void reloadRequestUpdate(f32 dt);  // 0x100E6DF0's reload part
 

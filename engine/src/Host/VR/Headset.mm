@@ -168,6 +168,8 @@ struct Headset::Impl {
     bool stillSet = false;  // placed where the head looked when it came
     std::unique_ptr<EyeOverlay> overlay;
     id<MTLTexture> hudImage;   // the 2D layers
+    id<MTLTexture> handImage;  // the scanner's screen
+    bool handImageDrawn = false;
     id<MTLTexture> flatImage;  // the window's frame, for the screen and the window
     HeadOrigin origin;
     bool originSet = false;
@@ -447,10 +449,24 @@ struct Headset::Impl {
 
         if (!hudImage) hudImage = plainImage(commandBuffer.device, kHudWidth, kHudHeight, true);
         if (!menu) stillSet = false;
-        const OverlayFrame over = overlayFrame(hudImage, headOf(poses), held, menu, [&](const Pose& pose) {
+        OverlayFrame over = overlayFrame(hudImage, headOf(poses), held, menu, [&](const Pose& pose) {
             return placeInGame(submission.camera.position, heading, pose, origin);
         });
+        if (!handImage) handImage = plainImage(commandBuffer.device, kHudWidth, kHudHeight, true);
+        bool screened = false;
+        if (submission.displays)
+            for (const Render::Display& display : *submission.displays) {
+                if (!display.handScreen) continue;
+                screened = true;
+                over.screen = handImageDrawn ? handImage : nil;  // the frame before's
+                over.screenPlace = display.handScreen->place;
+                over.screenWidth = display.handScreen->width;
+                over.screenHeight = display.handScreen->height;
+            }
+
+        handImageDrawn = screened;
         stats = renderer.drawEyes(submission, views, targetOf(commandBuffer, passInto(hudImage), kHudWidth, kHudHeight),
+                                  targetOf(commandBuffer, passInto(handImage), kHudWidth, kHudHeight),
                                   [&](int eye, const Gear::Mat4& viewProjection, void* depth) {
                                       // In a menu nothing of the level hides the hands
                                       drawOver(commandBuffer, images[eye], menu ? nil : (__bridge id<MTLTexture>)depth,
@@ -490,7 +506,7 @@ struct Headset::Impl {
 
         for (int hand = 0; hand < HandPoses::kHandCount; ++hand) {
             if (!held.valid[hand]) continue;
-            // A weapon takes the right one's place
+            // A weapon or the scanner takes the right one's place
             if (hand == HandPoses::kRight && !still && handUse != ::io::HandUse::Free) continue;
             Pose pose = held.aim[hand];
             pose.position = held.grip[hand].position;
@@ -498,7 +514,8 @@ struct Headset::Impl {
         }
 
         Pointer found;
-        if (held.valid[HandPoses::kRight] && (still || handUse != ::io::HandUse::Swinging)) {
+        if (held.valid[HandPoses::kRight] &&
+            (still || handUse == ::io::HandUse::Free || handUse == ::io::HandUse::Pointing)) {
             const Gear::Mat4 aimed = place(held.aim[HandPoses::kRight]);
             const Gear::Vec3 from{aimed.m[12], aimed.m[13], aimed.m[14]};
             const Gear::Vec3 along{aimed.m[4], aimed.m[5], aimed.m[6]};

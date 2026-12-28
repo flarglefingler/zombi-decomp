@@ -38,7 +38,7 @@ The two controllers are the game's first Xbox pad ([player.md](../player.md), Th
 | Right stick up and down, its click | D-pad up and down, the same | next and previous weapon, torch |
 | Right trigger | RT | fire or swing the weapon in the hand at any time; without one, shove |
 | Left trigger | LT | shove, with a weapon in the hand |
-| Left grip | LB | scanner |
+| Left grip | LB, held | the scanner, in the right hand |
 | Right grip | Back | inventory (it needs the backpack) |
 | A, B, X, Y | the same | use, secondary, reload, scan |
 | Menu | Start | pause |
@@ -62,6 +62,17 @@ While the right controller is tracked and the player is in first person, the wea
 - Both hands pushed out ahead of the head at once (`Shove`: 1.2 m/s each, at least 0.3 m away) is the game's shove. The hands stop before the next one.
 
 The speeds are guesses to be tuned on the headset. The torch, the interactions and the walk still follow the head.
+
+## The scanner
+
+Held up (the left grip) with the right controller tracked, the scanner is in the player's right hand, by its right edge (`AppAimHand.cpp`). The view and the body stay the player's: the game's own way, the scanner's camera in view 0 and the pad on the third-person body, is not taken.
+
+- The pad (`GPE_DRC.obj`) stands across the controller's aim. A camera on its back looks along the aim, with the game's scanner focal. The scan is made from that camera: the candidates' tags, the circle in the middle, the sight rays. The blue light is on the pad and shines where it points.
+- The pad's screen shows what that camera sees with the GamePad's movie (FIRe player 4: the scanner's HUD) over it, in place of the glass. The movie is not on the HUD's panel meanwhile. The two cross the boundary as `io::HandScanner` and reach the renderer as a `Display` with a `handScreen`.
+- The picture is 960x600, with the lights and the shadow maps the eyes made, and ends with the tone mapping: no post chain. It has targets of its own beside the eyes'. It is drawn after the eyes, so they show the frame before's.
+- The scanner's post-process modifier (`0xCC`) stays off: the eyes see the level as before.
+- The movie is 16:9 on a 16:10 screen: it is a tenth taller than drawn.
+- Lost tracking leaves the pad where it was. With no tracked hand when it is raised, the scanner is the game's.
 
 ## The aim
 
@@ -91,14 +102,14 @@ The speeds are guesses to be tuned on the headset. The torch, the interactions a
 
 ## Seen working
 
-In the preview only, not yet on the headset: the controllers, the laser and the menus' pointer (the cursor lands under the laser, a click on RESUME closes the pause); the pistol in the hand (the trigger fires without the aim), the bat (a made-up swing hits a door) and the shove (seven of seven made-up pushes). No zombie has been hit yet.
+In the preview only, not yet on the headset: the controllers, the laser and the menus' pointer (the cursor lands under the laser, a click on RESUME closes the pause); the pistol in the hand (the trigger fires without the aim), the bat (a made-up swing hits a door) and the shove (seven of seven made-up pushes). No zombie has been hit yet. The scanner: with the hand turned 39 degrees from the head, the thing it pointed at was scanned to the end; the pistol and the torch came back on its release.
 
 2026-12-28, a Quest 2 over USB from an M4 MacBook Air, the Safe House standing still with the torch on: 72 frames a second (the headset's rate), about 10 ms of GPU time a frame for both eyes at 1512x1680 each. Not measured: a long session, combat, the outdoor levels.
 
 ## Not done
 
 - The minimap's 3D view on the HUD's panel. The multiply and darken blend modes of FIRe have no meaning over a transparent image.
-- Arms on the hands. The scanner in the hand. A two-handed hold. The controllers do not rumble.
+- Arms on the hands. A two-handed hold. The controllers do not rumble.
 - The sniper rifles' scope: it opens with the aim, which the hand replaces. The throwables are untried.
 - The recoil's lasting kick: the aim goes back to the head's direction by itself.
 - The looks of the ladder and the mounted weapons, which read the mouse in their own ways (not tried).

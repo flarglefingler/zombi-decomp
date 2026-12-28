@@ -28,7 +28,7 @@ struct Uniforms {
     float4x4 viewProjection;
     float4x4 place;
     float4 eye;
-    float4 from;  // the laser's ends; the panel's half width and half height
+    float4 from;  // the laser's ends; the panel's half width and half height, and 1 for an opaque one
     float4 to;    // w: the ribbon's width
 };
 struct MeshVertex { packed_float3 position; packed_float3 normal; packed_float2 uv; };
@@ -62,9 +62,11 @@ vertex Out panelVertex(uint id [[vertex_id]], constant Uniforms& u [[buffer(1)]]
     out.normal = out.toEye = 0;
     return out;
 }
-fragment float4 panelFragment(Out in [[stage_in]], texture2d<float> image [[texture(0)]]) {
+fragment float4 panelFragment(Out in [[stage_in]], texture2d<float> image [[texture(0)]],
+                              constant Uniforms& u [[buffer(1)]]) {
     constexpr sampler linear(filter::linear, mip_filter::linear, max_anisotropy(4));
-    return image.sample(linear, in.uv);
+    const float4 colour = image.sample(linear, in.uv);
+    return float4(colour.rgb, max(colour.a, u.from.z));
 }
 
 vertex Out laserVertex(uint id [[vertex_id]], constant Uniforms& u [[buffer(1)]]) {
@@ -289,6 +291,19 @@ void EyeOverlay::draw(id<MTLCommandBuffer> commandBuffer, id<MTLTexture> color, 
         [encoder setFragmentBytes:&uniforms length:sizeof(uniforms) atIndex:1];
     };
     const auto quad = [&] { [encoder drawPrimitives:MTLPrimitiveTypeTriangleStrip vertexStart:0 vertexCount:4]; };
+
+    if (frame.screen) {
+        uniforms.place = frame.screenPlace;
+        uniforms.from[0] = frame.screenWidth * 0.5f;
+        uniforms.from[1] = frame.screenHeight * 0.5f;
+        uniforms.from[2] = 1;
+        set();
+        [encoder setRenderPipelineState:own.panel];
+        [encoder setDepthStencilState:own.tests];
+        [encoder setFragmentTexture:frame.screen atIndex:0];
+        quad();
+        uniforms.from[2] = 0;
+    }
 
     if (frame.panel) {
         uniforms.place = frame.panelPlace;

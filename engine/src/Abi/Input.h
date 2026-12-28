@@ -32,7 +32,16 @@ struct Hands {
 };
 
 // What the gamecode has put in that hand
-enum class HandUse { Free, Pointing, Swinging };
+enum class HandUse { Free, Pointing, Swinging, Scanning };
+
+// The scanner in that hand, in the world: its screen, and the camera whose picture it shows. The matrices' axes are the
+// game's: the screen is seen looking ahead
+struct HandScanner {
+    Gear::Mat4 screen;  // at its middle
+    f32 width = 0, height = 0;
+    Gear::Mat4 view;
+    f32 fovY = 0;
+};
 #endif
 
 class Interface {
@@ -93,6 +102,7 @@ public:
 #ifdef ZD_VR
     virtual const Hands& hands() const = 0;
     virtual void handUseSet(HandUse use) = 0;
+    virtual void handScannerSet(const HandScanner& scanner) = 0;  // while the hand's use is Scanning
 #endif
 
 protected:

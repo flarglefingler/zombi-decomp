@@ -567,6 +567,7 @@ engine/shaders/
   zd/debug/collision.hlsl              vs_Collision, ps_Collision: ZD_SHOW_COLLISION's overlay
   zd/core/border.hlsl                  ps_Border: the view's border bars (the exe's tech_FillConst)
   zd/core/display_view.hlsl            ps_DisplayView: the minimap's picture in picture filtered into its rectangle
+  zd/core/hand_screen.hlsl             ps_HandScreen: the picture on the scanner's screen (a ZD_VR build)
   zd/core/gamma.hlsl                   ps_DisplayGamma, ps_DisplayViewport: the display ramp and the game's viewport set into the window
   zd/core/gbufferDepth.hlsl            fs_gbuffer_depth: the G-buffer's depth with the draws' depth ranges undone
   zd/overlay/text.hlsl                 vs_Text, ps_Text: the status overlay's and the developer menus' text and rectangles (Host/Overlay)

@@ -660,6 +660,7 @@ add_library(rabbids SHARED
   src/Rabbids/UserInterface/GamePad/AppAim/APPAim.cpp
   src/Rabbids/UserInterface/GamePad/AppAim/AppAimScanner.cpp
   src/Rabbids/UserInterface/GamePad/AppAim/AppAimScannerHud.cpp
+  src/Rabbids/UserInterface/GamePad/AppAim/AppAimHand.cpp
   src/Rabbids/UserInterface/GamePad/AppAim/AppAimScan.cpp
   src/Rabbids/UserInterface/GamePad/APPMashing.cpp
   src/Rabbids/UserInterface/GamePad/AppDoorPicking.cpp

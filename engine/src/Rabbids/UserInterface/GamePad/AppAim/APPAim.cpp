@@ -314,7 +314,7 @@ void APPAim::shownPhase(f32 dt) {
     DRCApplication::shownPhase(dt);
     if (currentType_ == kModeScanner) {
         sightViews();  // 0x101D8090
-        viewUpdate(dt);  // 0x101D6100
+        if (!inHand()) viewUpdate(dt);  // 0x101D6100
 
         // 0x101D7A80: the zoom m_ScannerFocal (+0x2B8), the game player's camera slot 1's +0x34
         openingZoom_ = m_ScannerFocal;
@@ -403,6 +403,8 @@ void APPAim::closingPhase(f32 dt) {
 }
 
 void APPAim::sightViews() {
+    if (inHand()) return;  // view 0 is still the player's
+
     // 0x101D8090: the sniper's, and the scanner's before its time on counts (+0x3A0 ≤ 0)
     if (!(currentType_ == kModeSniper || (scanTime_ <= 0.0f && currentType_ == kModeScanner)) || !player_ ||
         !player_->actor)

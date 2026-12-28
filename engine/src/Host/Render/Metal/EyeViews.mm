@@ -4,14 +4,29 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
+#include <utility>
 
 #include "Render/EyeView.h"
 #include "Render/Metal/PixelFormatMetal.h"
 
 namespace Host::Render {
+namespace {
+
+constexpr u32 kHandViewWidth = 960, kHandViewHeight = 600;  // the scanner's camera's picture, the shape of its screen
+
+void mipmapsMake(id<MTLCommandBuffer> commandBuffer, MTLRenderPassDescriptor* output) {
+    id<MTLTexture> image = output.colorAttachments[0].texture;
+    if (image.mipmapLevelCount < 2) return;
+    id<MTLBlitCommandEncoder> blit = [commandBuffer blitCommandEncoder];
+    [blit generateMipmapsForTexture:image];
+    [blit endEncoding];
+}
+
+}  // namespace
 
 FrameStats Renderer::Impl::encodeEyes(const EyeView (&eyes)[2], const Platform::FrameTarget& hud,
-                                      const EyeDrawn& eyeDrawn) {
+                                      const Platform::FrameTarget& handScreen, const EyeDrawn& eyeDrawn) {
     FrameStats stats;
     id<MTLCommandBuffer> commandBuffer = (__bridge id<MTLCommandBuffer>)eyes[0].target.commandBuffer.native;
     const u32 width = eyes[0].target.width;
@@ -65,6 +80,10 @@ FrameStats Renderer::Impl::encodeEyes(const EyeView (&eyes)[2], const Platform::
                  (__bridge void*)depthRT);
     }
 
+    // Last, with the shadow maps and the visuals the eyes made: the eyes show the picture of the frame before
+    for (const Display& display : displays)
+        if (display.handScreen) encodeHandScreen(display, handScreen, stats);
+
     debug.noRemanence = savedRemanence;
     debug.occluders = savedOccluders;
     return stats;
@@ -85,6 +104,7 @@ void Renderer::Impl::encodeHud(const Platform::FrameTarget& target) {
         encodeFire(commandBuffer, output, target.width, target.height, fireRecorded, kWhole, nullptr, nullptr);
     encodeStr(commandBuffer, output, target.width, target.height, 0, kWhole, nullptr, nullptr);
     for (const Renderer::Display& display : displays) {
+        if (display.handScreen) continue;
         if (!display.fireRecorded.empty())
             encodeFire(commandBuffer, output, target.width, target.height, display.fireRecorded, display.rect, nullptr,
                        nullptr);
@@ -92,18 +112,84 @@ void Renderer::Impl::encodeHud(const Platform::FrameTarget& target) {
                   nullptr);
     }
 
-    id<MTLTexture> image = output.colorAttachments[0].texture;
-    if (image.mipmapLevelCount < 2) return;
-    id<MTLBlitCommandEncoder> blit = [commandBuffer blitCommandEncoder];
-    [blit generateMipmapsForTexture:image];
-    [blit endEncoding];
+    mipmapsMake(commandBuffer, output);
+}
+
+// The scanner's camera's view with the lights and without the post chain, and its movie over it
+void Renderer::Impl::encodeHandScreen(const Display& display, const Platform::FrameTarget& target, FrameStats& stats) {
+    id<MTLCommandBuffer> commandBuffer = (__bridge id<MTLCommandBuffer>)target.commandBuffer.native;
+    MTLRenderPassDescriptor* output = (__bridge MTLRenderPassDescriptor*)target.pass.native;
+    if (!handScreenPass) {
+        MTLRenderPipelineDescriptor* descriptor = [MTLRenderPipelineDescriptor new];
+        descriptor.vertexFunction = [shaderLibrary("core/utils") newFunctionWithName:@"vs_Copy"];
+        descriptor.fragmentFunction = [shaderLibrary("zd/core/hand_screen") newFunctionWithName:@"ps_HandScreen"];
+        descriptor.colorAttachments[0].pixelFormat = metalPixelFormat(kColorFormat);
+        NSError* error = nil;
+        handScreenPass = [device newRenderPipelineStateWithDescriptor:descriptor error:&error];
+        if (!handScreenPass) {
+            LOG_ERROR("hand screen pipeline: %s", error.localizedDescription.UTF8String);
+            return;
+        }
+    }
+
+    handTargetsSwap();
+    ensureTargets(kHandViewWidth, kHandViewHeight);
+    viewWithoutPost = true;
+    encodeView(commandBuffer, nil, display.camera, kHandViewWidth, kHandViewHeight, true, stats);
+    viewWithoutPost = false;
+    const f32 inverse = 1.0f / displayGamma;
+    id<MTLRenderCommandEncoder> encoder = beginPass(commandBuffer, output, "vr: hand screen");
+    [encoder setRenderPipelineState:handScreenPass];
+    [encoder setFragmentBytes:&inverse length:sizeof(inverse) atIndex:0];
+    [encoder setFragmentTexture:sceneRT atIndex:0];
+    [encoder setFragmentSamplerState:clampSampler atIndex:0];
+    [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+    [encoder endEncoding];
+    handTargetsSwap();
+
+    static constexpr f32 kWhole[4] = {0, 0, 1, 1};
+    if (!display.fireRecorded.empty())
+        encodeFire(commandBuffer, output, target.width, target.height, display.fireRecorded, kWhole, nullptr, nullptr);
+    mipmapsMake(commandBuffer, output);
+}
+
+void Renderer::Impl::encodeToneMap(id<MTLCommandBuffer> commandBuffer, const FrameUniforms& frameUniforms) {
+    MTLRenderPassDescriptor* descriptor = [MTLRenderPassDescriptor renderPassDescriptor];
+    descriptor.colorAttachments[0].texture = sceneRT;
+    descriptor.colorAttachments[0].loadAction = MTLLoadActionDontCare;
+    descriptor.colorAttachments[0].storeAction = MTLStoreActionStore;
+    id<MTLRenderCommandEncoder> encoder = beginPass(commandBuffer, descriptor, "vr: hand tone mapping");
+    [encoder setRenderPipelineState:scenePass];
+    [encoder setFragmentBytes:&frameUniforms length:sizeof(frameUniforms) atIndex:1];
+    [encoder setFragmentTexture:hdrRT atIndex:0];
+    [encoder setFragmentSamplerState:clampSampler atIndex:0];
+    [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+    [encoder endEncoding];
+}
+
+// Every target made at the view's size (ensureTargets, and those made at their use): remade each frame if one set served
+// both sizes
+void Renderer::Impl::handTargetsSwap() {
+    id<MTLTexture> __strong* const targets[] = {
+        &albedoRT,   &normalRT, &precompRT,      &lightParamsRT, &depthRT,      &stencilRT,  &hdrRT,
+        &copyRT,     &smogRT,   &shaftRT,        &shaftTempRT,   &sceneDepthRT, &sceneRT,    &aaRT,
+        &postRT,     &halfRT,   &dofRT,          &dofTempRT,     &zoomBlurRT,   &bloomRT[0], &bloomRT[1],
+        &bloomRT[2], &lensRT,   &perturbationRT, &ldrBloomRT,    &aoPosRT,      &aoRT,       &aoTempRT,
+        &aoResultRT, &sun.mask, &sun.miniShadow, &sun.miniEdge,  &zFixRT,
+    };
+    static_assert(std::size(targets) <= kHandTargets);
+    for (size_t i = 0; i < std::size(targets); ++i) std::swap(*targets[i], handTargets[i]);
+    std::swap(targetWidth, handTargetSizes[0]);
+    std::swap(targetHeight, handTargetSizes[1]);
+    std::swap(bloomWidth, handTargetSizes[2]);
+    std::swap(bloomHeight, handTargetSizes[3]);
 }
 
 FrameStats Renderer::drawEyes(FrameSubmission& submission, const EyeView (&eyes)[2], const Platform::FrameTarget& hud,
-                              const EyeDrawn& eyeDrawn) {
+                              const Platform::FrameTarget& handScreen, const EyeDrawn& eyeDrawn) {
     const LyN::K3D::RenderGlobalsScope globals(submission.globals);
     impl_->apply(submission);
-    const FrameStats stats = impl_->encodeEyes(eyes, hud, eyeDrawn);
+    const FrameStats stats = impl_->encodeEyes(eyes, hud, handScreen, eyeDrawn);
     if (!submission.capturePath.empty())
         impl_->captureOutput((__bridge id<MTLCommandBuffer>)eyes[0].target.commandBuffer.native,
                              (__bridge MTLRenderPassDescriptor*)eyes[0].target.pass.native, submission.capturePath);

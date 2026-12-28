@@ -1026,6 +1026,12 @@ void Renderer::Impl::encodeView(id<MTLCommandBuffer> commandBuffer, MTLRenderPas
     }
 
     depthCull.distance = 0;
+#ifdef ZD_VR
+    if (viewWithoutPost) {
+        encodeToneMap(commandBuffer, frameUniforms);
+        return;
+    }
+#endif
     {
         Gear::perf::Scope scope(Gear::perf::kPostEncode);
         encodePost(commandBuffer, output, camera, width, height, viewSettings, frameUniforms, viewProjection,

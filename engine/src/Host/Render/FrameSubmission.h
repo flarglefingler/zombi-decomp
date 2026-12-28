@@ -91,6 +91,16 @@ struct Display {
     Camera camera;
     u32 required = 0, excluded = 0;
     LyN::K3D::RenderParamsManager::View params;
+
+#ifdef ZD_VR
+    // The screen of the scanner in the player's hand (docs/after-finishing/vr.md), which this entry's view and players are
+    // drawn on in place of a rectangle of the window: at its middle, the axes right, ahead and up, in metres
+    struct HandScreen {
+        Gear::Mat4 place;
+        f32 width = 0, height = 0;
+    };
+    std::optional<HandScreen> handScreen;
+#endif
 };
 
 // What the draw reads of a run-time trail (K3D_Trail XMen, 0x543F40 / 0x53B300), as the frame's set call took it: the

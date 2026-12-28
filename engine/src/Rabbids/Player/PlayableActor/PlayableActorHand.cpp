@@ -9,6 +9,8 @@
 #include "Rabbids/Camera/CAM_PlayableActorCamera.h"
 #include "Rabbids/Library/Library.h"
 #include "Rabbids/Puppet/HumanPuppet.h"
+#include "Rabbids/UserInterface/GamePad/AppAim/APPAim.h"
+#include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity_HandToHand.h"
 
@@ -22,6 +24,7 @@ namespace {
 
 constexpr int kFirstPersonKind = 1;
 constexpr u32 kAimChannel = 0x40;
+constexpr i32 kWeaponStatePutAway = 4;
 constexpr int kStaminaHandToHandBash = 2;   // updateStamina's kind
 constexpr u32 kFirstView = 1;               // the player's view, in a viewport mask
 constexpr f32 kMuzzleReach = 0.2f;          // metres: a muzzle further from the weapon's own line is not taken
@@ -50,12 +53,28 @@ void PlayableActor::handUpdate(f32 dt) {
     HumanPuppet* arms = puppet();
     const io::Hands& hand = g_io_Interface->hands();
     const bool tracked = hand.tracked && camera_ && arms && arms->kind() == kFirstPersonKind;
-    handArmsHide(tracked);
-    Weapon_Entity* weapon = weaponInUse_;
+    const bool scans = scannerRaised_ && scannerInHand_;
+    handArmsHide(tracked || scans);
+    Gear::Mat4 camera;
+    if (tracked) {
+        camera_->object->matrixGetM44(&camera);
+        handAim_ = hand.aim;
+        axisSet(handAim_, kPlace, axisOf(hand.aim, kPlace) + axisOf(camera, kPlace));
+    }
+
+    const Gear::Vec3 eye = axisOf(camera, kPlace);
+    DRCManager* drc = scans ? DRCManager::instance() : nullptr;
+    APPAim* scanner = drc ? dynamic_cast<APPAim*>(drc->applicationAt(DRCManager::kAim)) : nullptr;
+    if (scanner && scanner->held()) {
+        handWeaponLeave();
+        if (tracked) scanner->hold(handAim_, axisOf(hand.grip, kPlace) + eye);  // else where it was
+        g_io_Interface->handUseSet(io::HandUse::Scanning);
+        return;
+    }
+
+    Weapon_Entity* weapon = weaponState_ == kWeaponStatePutAway ? nullptr : weaponInUse_;
     if (!tracked || !weapon || !weapon->puppet() || weapon->puppet()->kind() != kFirstPersonKind) {
-        if (handWeapon_ && !aiming_) behaviourMaskSet(behaviours().mask() & ~kAimChannel);
-        if (handWeapon_ && weapon && arms) arms->weaponSet(weapon);  // back on the arms' bone
-        handWeapon_ = handSwinging_ = false;
+        handWeaponLeave();
         g_io_Interface->handUseSet(io::HandUse::Free);
         return;
     }
@@ -68,11 +87,6 @@ void PlayableActor::handUpdate(f32 dt) {
     }
 
     handWeapon_ = true;
-    Gear::Mat4 camera;
-    camera_->object->matrixGetM44(&camera);
-    const Gear::Vec3 eye = axisOf(camera, kPlace);
-    handAim_ = hand.aim;
-    axisSet(handAim_, kPlace, axisOf(hand.aim, kPlace) + eye);
     arms->weaponLinkBreak();
 
     // The arms' visibility went to what was linked to them
@@ -85,6 +99,14 @@ void PlayableActor::handUpdate(f32 dt) {
         g_io_Interface->handUseSet(io::HandUse::Pointing);
         handGunPlace(*weapon, axisOf(hand.grip, kPlace) + eye);
     }
+}
+
+void PlayableActor::handWeaponLeave() {
+    if (!handWeapon_) return;
+    if (!aiming_) behaviourMaskSet(behaviours().mask() & ~kAimChannel);
+    if (weaponInUse_ && weaponState_ != kWeaponStatePutAway && puppet())
+        puppet()->weaponSet(weaponInUse_);  // back on the arms' bone
+    handWeapon_ = handSwinging_ = false;
 }
 
 void PlayableActor::handArmsHide(bool hidden) {

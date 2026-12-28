@@ -103,6 +103,13 @@ public:
     // kit's object; behaviour 0x47 links it, 0x10102830), null without one
     OBJ* scannerObject() const;
 
+#ifdef ZD_VR
+    // The scanner in the player's own hand (AppAimHand.cpp): out, and put where the hand is, once a frame. `aim` is where
+    // the hand points, `grip` its fist
+    bool held() const;
+    void hold(const Gear::Mat4& aim, Gear::Vec3 grip);
+#endif
+
     // 0x101DB2D0: the door hacking device (+0x196) on a code lock (types 0x12, 0x16) or its scan (+0x3D0)
     bool doorHackingDevice(const ScannerPickable* pickable) const;
 
@@ -161,6 +168,15 @@ private:
     // view's base (viewOpen); the camera in the game player's slot 1; the pickups' scanner highlight
     // on (0x10169C50)
     void scannerOpening();
+
+    // The point of view the scan is made from: view 0, which the scanner's camera has while it is up; with the scanner in
+    // the player's own hand (ZD_VR), its own
+    Gear::Vec3 scanEye() const;
+    Gear::Vec3 scanPoint(const Gear::Vec3& position) const;  // as CAM_View3Dto2D
+    bool inHand() const;
+#ifdef ZD_VR
+    f32 handFocal() const;
+#endif
 
     // --- The view (Rabbids/UserInterface/GamePad/AppAim/APPAim.cpp), the sniper's and the scanner's ---
     // 0x101D6CF0's common part, once an activation: the view's base (the player camera's matrix,
