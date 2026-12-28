@@ -101,7 +101,7 @@ The game's sound plays on the Mac. OXRSys has a port reserved for the headset's 
 
 ## The picture
 
-- The eye's image has the size the runtime recommends. OXRSys's Quest 2 preset is 1440x1584, less than the panel's 1832x1920, and stretching it blurs. In OXRSys Home the custom resolution takes 1744x1920 (the same shape); Home keeps it in `headset_profiles.json` and writes `oxrsys-runtime.toml` over from there when it starts, so an edit by hand with Home closed goes in both. Used with 72 Hz, 120 Mbit/s and a sharpening of 0.40. Not tried on the headset yet.
+- The eye's image has the size the runtime recommends. OXRSys's Quest 2 preset is 1440x1584, less than the panel's 1832x1920, and stretching it blurs. In OXRSys Home the custom resolution takes 1744x1920 (the same shape); Home keeps it in its own file of headset profiles beside `oxrsys-runtime.toml`, and writes the latter over from there, so an edit by hand with Home closed goes in both. Used with 72 Hz, 120 Mbit/s and a sharpening of 0.40. Not tried on the headset yet.
 - The 3D view is drawn at 67 to 100% of that image (`EyeResolution`): a step smaller when the GPU's mean time is over 80% of the headset's period, a step larger when it would fit for three seconds. `ps_EyeResolve` brings it to the image with a Catmull-Rom filter. The panel, the hands and the laser are drawn after it at the image's own size.
 - The chromatic aberration of the game's settings is left out in an eye: it stands for a lens, and only blurs one's own.
 - Two frames at most are on the GPU at once. With more, the picture was up to 90 ms old at Brick Lane, and so were the hands.
